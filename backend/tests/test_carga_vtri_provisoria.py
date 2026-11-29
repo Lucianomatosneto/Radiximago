@@ -157,3 +157,14 @@ def test_sinonimo_no_formato_do_arquivo_vtri(db, sufixo):
     assert rel.sinonimos == 2
     termo = _termo(db, f"Lesão Teste {sufixo}")
     assert {s.sinonimo for s in termo.sinonimos} == {f"Periapical lesion {sufixo}", f"Lesión periapical {sufixo}"}
+
+
+def test_termo_so_com_nome_em_ingles_fica_de_fora(db, sufixo):
+    """Curador so ve termos em portugues; ingles/espanhol so como sinonimos."""
+    rel = carregar(db, [
+        _item(f"Lesão Teste {sufixo}", [{"texto": f"Periapical lesion {sufixo}", "idioma": "en"}], idioma_rotulo="pt"),
+        _item(f"Plasmablastic Test {sufixo}", idioma_rotulo="en"),
+    ], aplicar=True)
+    assert rel.criados == 1 and rel.sem_portugues == 1
+    assert _termo(db, f"Plasmablastic Test {sufixo}") is None
+    assert _termo(db, f"Lesão Teste {sufixo}") is not None

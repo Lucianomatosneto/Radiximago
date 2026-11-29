@@ -13,7 +13,10 @@ completa do VTRI vem depois da licenca DeCS. Por isso esta carga:
 - e IDEMPOTENTE: rodar duas vezes da o mesmo resultado (a 2a vez nao cria
   nem altera nada);
 - grava na auditoria (audit_logs) uma linha "vocabulario_carga_vtri" com as
-  contagens e a lista dos termos criados.
+  contagens e a lista dos termos criados;
+- so carrega termos com NOME EM PORTUGUES (idioma_rotulo = "pt"); ingles e
+  espanhol entram como sinonimos deles. Os descritores so em ingles (sem
+  traducao ainda) ficam de fora ate a revisao com a licenca DeCS.
 
 Comparacao de textos: sempre com app.modules.vocabulario.normalizar()
 (minusculas, sem acento, espacos simples) - "Lesão periapical" e
@@ -68,6 +71,7 @@ class Relatorio:
     atualizados: int = 0
     sinonimos: int = 0
     pulados: int = 0
+    sem_portugues: int = 0
     ja_existentes_sem_mudanca: int = 0
     ids_criados: list[int] = field(default_factory=list)
     termos_pulados: list[str] = field(default_factory=list)
@@ -79,6 +83,7 @@ class Relatorio:
             "atualizados": self.atualizados,
             "sinonimos": self.sinonimos,
             "pulados": self.pulados,
+            "sem_portugues": self.sem_portugues,
             "sem_mudanca": self.ja_existentes_sem_mudanca,
         }
 
@@ -131,6 +136,14 @@ def carregar(db: Session, itens: list[dict], aplicar: bool) -> Relatorio:
             if not chave:
                 rel.pulados += 1
                 rel.termos_pulados.append(f"(sem nome) {json.dumps(item, ensure_ascii=False)[:80]}")
+                continue
+            # 29/11/2026 (Luciano): so entram termos com NOME EM PORTUGUES - o
+            # curador so ve opcoes em portugues; ingles e espanhol entram como
+            # SINONIMOS deles. Termo so com nome em ingles (descritor MeSH sem
+            # traducao, aguardando a licenca DeCS) fica de fora por enquanto.
+            idioma = _texto(item.get("idioma_rotulo")).lower()
+            if idioma and idioma != "pt":
+                rel.sem_portugues += 1
                 continue
             if len(nome) > MAX_TERMO:
                 rel.pulados += 1
@@ -273,6 +286,7 @@ def imprimir(rel: Relatorio, aplicar: bool) -> None:
     print(f"Termos que ja existiam e foram completados (codigo/definicao vazios): {rel.atualizados}")
     print(f"Termos que ja existiam, sem mudanca: {rel.ja_existentes_sem_mudanca}")
     print(f"Sinonimos acrescentados: {rel.sinonimos}")
+    print(f"Termos deixados de fora por nao terem nome em portugues (aguardam DeCS): {rel.sem_portugues}")
     print(f"Termos pulados: {rel.pulados}")
     for linha in rel.termos_pulados:
         print(f"   - {linha}")
