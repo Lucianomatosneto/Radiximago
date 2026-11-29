@@ -3391,7 +3391,12 @@
     "opcao": "{nome} ({total})",
     "triagem": "Separar as intraorais por tipo (triagem)",
     "corrigir": "Corrigir modalidade",
-    "corrigirDica": "Abrir a triagem desta modalidade para mover as imagens que não são dela"
+    "corrigirDica": "Abrir a triagem desta modalidade para mover as imagens que não são dela",
+    "etiqueta": "Curadoria",
+    "nenhuma": "nenhuma na fila",
+    "comOutroTitulo": "Em andamento com outro curador",
+    "comOutro": "{total, plural, one {# exame} other {# exames}} de {tipo} aberto(s) por {curador}",
+    "comOutroExplica": "Quem abre um exame fica responsável por ele; ele continua na fila dessa pessoa. Para assumir, peça a ela ou ao administrador."
   },
   "SituacaoDentaria": {
     "denticao": "Dentição",
