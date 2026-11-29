@@ -156,6 +156,14 @@ const FILTROS_VAZIOS: Filtros = {
 // tem forma propria (lista + modo) e nao se encaixam nesse mecanismo de
 // "1 parametro = 1 chave de Filtros", entao ficam de fora dele.
 type ChaveFiltroTexto = Exclude<keyof Filtros, 'dentesSelecionados' | 'modoDentes' | 'termos' | 'errosTecnicos'>
+// Parametros de URL que fazem a tela abrir JA com uma busca (Banco de imagens,
+// links salvos) - os mesmos lidos no efeito "Se a URL veio com filtros".
+const PARAMETROS_BUSCA_AUTOMATICA = ['termos', 'achado_principal', 'achado', 'termo_id', 'texto', 'erros_tecnicos']
+
+function urlTemFiltros(params: { get(chave: string): string | null }): boolean {
+  return [...CHAVES_FILTRO, ...PARAMETROS_BUSCA_AUTOMATICA].some((chave) => !!params.get(chave))
+}
+
 const CHAVES_FILTRO: ChaveFiltroTexto[] = [
   'tipo_radiografia',
   'arcada',
@@ -278,6 +286,12 @@ function PesquisaConteudo() {
 
   const [autenticado, setAutenticado] = useState(false)
   const [carregandoPagina, setCarregandoPagina] = useState(true)
+  // 29/11/2026 (relatorio, ponto 05): vindo do Banco de imagens com um filtro
+  // na URL (ex.: clique em "Panorâmica"), a tela NAO mostra o formulario da
+  // Busca avancada enquanto espera o vocabulario e a busca automatica - antes
+  // ele aparecia por menos de 1 s antes das miniaturas. Fica no "Carregando"
+  // ate a busca comecar (ai as miniaturas/skeleton ja aparecem).
+  const [aguardandoBuscaDaUrl, setAguardandoBuscaDaUrl] = useState(() => urlTemFiltros(searchParams))
 
   const [filtros, setFiltros] = useState<Filtros>(FILTROS_VAZIOS)
   const [resultados, setResultados] = useState<ResultadoImagem[]>([])
@@ -458,6 +472,7 @@ function PesquisaConteudo() {
       setFiltros(filtrosDaUrl)
       void pesquisar(filtrosDaUrl)
     }
+    setAguardandoBuscaDaUrl(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autenticado, vocabularioCarregado])
 
@@ -616,7 +631,7 @@ function PesquisaConteudo() {
     }))
 
   if (semConexao) return <AvisoSemConexao aoTentar={tentarDeNovo} ocupado={verificando} />
-  if (carregandoPagina) {
+  if (carregandoPagina || aguardandoBuscaDaUrl) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-base">
         <p className="text-slate-300">{tComum('carregando')}</p>
