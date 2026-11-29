@@ -3509,6 +3509,8 @@
     "afastar": "Zoom out",
     "ajustar": "Fit to screen",
     "restaurarBrilho": "Reset brightness and contrast",
-    "dicaVer": "Ctrl + wheel: zoom. Drag: pan. Right-button drag: brightness (↑↓) and contrast (←→)."
+    "dicaVer": "Ctrl + wheel: zoom. Drag: pan. Right-button drag: brightness (↑↓) and contrast (←→).",
+    "retomado": "Picking up where you left off (your points and settings were kept).",
+    "verInstrucoes": "Show instructions"
   }
 }
