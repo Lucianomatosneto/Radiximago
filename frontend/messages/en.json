@@ -2063,7 +2063,8 @@
     "respostaEnviadaResponderDeNovo": "Reply sent to {nome}. Reply again",
     "erroRespostaVazia": "Write the reply before sending.",
     "erroResponder": "Could not send the reply.",
-    "permitirResposta": "Allow the person to reply"
+    "permitirResposta": "Allow the person to reply",
+    "fechar": "Close"
   },
   "CompartilhadasComigo": {
     "tituloPrefixo": "Shared",

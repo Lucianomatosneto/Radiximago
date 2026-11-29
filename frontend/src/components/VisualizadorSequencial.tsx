@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import MiniaturaImagem from './MiniaturaImagem'
 import ImagemPrincipalMarcada from './detalhe/ImagemPrincipalMarcada'
+import CompartilharImagem from './compartilhar/CompartilharImagem'
 import AnotacoesImagem from './detalhe/AnotacoesImagem'
 import Logo from './Logo'
 import FundoMapaMundi from './fundo/FundoMapaMundi'
@@ -590,6 +591,9 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
       },
       girando: salvandoGiro,
       dicaGirar: podeSalvarGiro ? t('girar.salvarDica') : t('girar.dicaR'),
+      // ponto 10: com uma imagem por tela, "Compartilhar" fica na barra de
+      // acoes; na grade (varias imagens) continua no quadro de cada imagem
+      semCompartilhar: !emGrade,
     }
   }
 
@@ -1170,6 +1174,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
           <AnotacoesImagem
             curationId={atual.curation_id}
             filaVisivel={false}
+            semBotaoNova
           />
         )}
       </div>
@@ -1259,6 +1264,11 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
               grupos={gruposPrancha}
               className={CLASSE_BOTAO_COMPACTO}
             />
+            {/* COMPARTILHAR (29/11/2026, ponto 10): junto de Imprimir, Baixar e
+                E-mail - antes ficava embaixo de "Minhas anotações" */}
+            {!emGrade && (
+              <CompartilharImagem key={atual.curation_id} curationId={atual.curation_id} emBotao={CLASSE_BOTAO_COMPACTO} />
+            )}
           </div>
 
         </div>
@@ -1285,6 +1295,7 @@ function SelosImagem({
   onGirar,
   girando = false,
   dicaGirar,
+  semCompartilhar = false,
   className = '',
 }: {
   item: ItemSequencia
@@ -1301,6 +1312,7 @@ function SelosImagem({
   onGirar?: () => void
   girando?: boolean
   dicaGirar?: string
+  semCompartilhar?: boolean
   className?: string
 }) {
   const t = useTranslations('Visualizador.marcacoes')
@@ -1380,6 +1392,7 @@ function SelosImagem({
         onIsolarMarcacao={onIsolarMarcacao}
         curationId={item.curation_id}
         compartilhamento={item.compartilhamento}
+        semCompartilhar={semCompartilhar}
         ampliado={ampliado}
         onAmpliar={onAmpliar}
         areaAmpliada={areaAmpliada}

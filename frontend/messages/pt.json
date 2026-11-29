@@ -2063,7 +2063,8 @@
     "respostaEnviadaResponderDeNovo": "Resposta enviada para {nome}. Responder de novo",
     "erroRespostaVazia": "Escreva a resposta antes de enviar.",
     "erroResponder": "Não foi possível enviar a resposta.",
-    "permitirResposta": "Permitir que a pessoa responda"
+    "permitirResposta": "Permitir que a pessoa responda",
+    "fechar": "Fechar"
   },
   "CompartilhadasComigo": {
     "tituloPrefixo": "Compartilhadas",
