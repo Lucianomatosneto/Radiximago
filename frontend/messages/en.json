@@ -3391,7 +3391,12 @@
     "opcao": "{nome} ({total})",
     "triagem": "Sort the intraoral images by type (triage)",
     "corrigir": "Fix modality",
-    "corrigirDica": "Open the triage of this modality to move the images that do not belong to it"
+    "corrigirDica": "Open the triage of this modality to move the images that do not belong to it",
+    "etiqueta": "Curation",
+    "nenhuma": "none in the queue",
+    "comOutroTitulo": "In progress with another curator",
+    "comOutro": "{total, plural, one {# exam} other {# exams}} of {tipo} opened by {curador}",
+    "comOutroExplica": "Whoever opens an exam is responsible for it; it stays in that person's queue. To take it over, ask them or the administrator."
   },
   "SituacaoDentaria": {
     "denticao": "Dentition",
