@@ -381,16 +381,15 @@ export default function MinhasImagensPage() {
                     <button type="button" onClick={selecionarTodas} className="rounded-md px-2 py-0.5 text-xs text-slate-300 hover:bg-white/5 hover:text-brand-300">
                       {tPesquisa('selecionarTodas', { quantidade: visiveis.length })}
                     </button>
-                    {[10, 15, 20, 25].map((n) => (
-                      <button
-                        key={n}
-                        type="button"
-                        onClick={() => selecionarMais(n)}
-                        className="rounded-md px-1.5 py-0.5 text-xs text-slate-300 hover:bg-white/5 hover:text-brand-300"
-                      >
-                        +{n}
-                      </button>
-                    ))}
+                    {/* 29/11/2026 (relatorio, pontos 06 e 16): so o atalho +10; os +15/+20/+25
+                        sairam - qualquer outra quantidade vai no campo ao lado */}
+                    <button
+                      type="button"
+                      onClick={() => selecionarMais(10)}
+                      className="rounded-md px-1.5 py-0.5 text-xs text-slate-300 hover:bg-white/5 hover:text-brand-300"
+                    >
+                      +10
+                    </button>
                     <span className="mx-0.5 h-4 w-px bg-base-border" aria-hidden="true" />
                     <input
                       type="number"
