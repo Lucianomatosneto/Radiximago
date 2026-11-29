@@ -177,8 +177,8 @@ describe.each(TELAS)('$nome', (tela) => {
 // Falhas que as proprias telas tinham, alem da pergunta da sessao
 describe('telas que mandavam ao login por conta propria quando a rede falhava', () => {
   it.each([
-    ['Início (dashboard): numeros', TELAS[7], 'GET /admin/stats'],
-    ['Usuários: lista', TELAS[21], 'GET /users/'],
+    ['Início (dashboard): numeros', TELAS.find((t) => t.nome === 'Início (dashboard)') as (typeof TELAS)[number], 'GET /admin/stats'],
+    ['Usuários: lista', TELAS.find((t) => t.nome === 'Usuários') as (typeof TELAS)[number], 'GET /users/'],
   ])('%s sem conexao: aviso, sem ir ao login', async (_n, tela, rota) => {
     servidorFalso({ 'GET /auth/me': { corpo: ADMIN }, [rota]: 'SEM_CONEXAO' })
     await act(async () => {
