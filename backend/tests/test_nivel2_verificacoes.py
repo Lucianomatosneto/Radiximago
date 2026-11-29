@@ -291,12 +291,17 @@ def test_14_3_3_navegador_guarda_so_preferencias():
     chaves = set()
     for a, c in _codigo_frontend():
         chaves |= set(re.findall(r"(?:local|session)Storage\.setItem\(\s*([A-Z_a-z'\"][^,]*),", c))
-    permitidas = {"CHAVE", "CHAVE_VISTO"}  # tema e "guia de laudo ja visto"
+    # tema e "guia de laudo ja visto"; 29/11/2026 (ponto 28): pontos da curva
+    # da reconstrucao panoramica em sessionStorage (some ao fechar a aba; so
+    # coordenadas de uma imagem anonimizada - nenhum dado pessoal ou de sessao)
+    permitidas = {"CHAVE", "CHAVE_VISTO", "CHAVE_TRABALHO + ref"}
     assert chaves <= permitidas, chaves
     tema = (FRONTEND / "lib" / "tema.ts").read_text(encoding="utf-8")
     guia = (FRONTEND / "components" / "curadoria" / "GuiaLaudo.tsx").read_text(encoding="utf-8")
     assert re.search(r"CHAVE\s*=\s*['\"]tema['\"]", tema)
     assert "CHAVE_VISTO" in guia
+    reconstrucao = (FRONTEND / "app" / "curadoria" / "reconstrucao" / "page.tsx").read_text(encoding="utf-8")
+    assert "sessionStorage.setItem(CHAVE_TRABALHO" in reconstrucao and "localStorage.setItem(CHAVE_TRABALHO" not in reconstrucao
 
 
 # ---------------------------------------------------------------- V15 codigo seguro
