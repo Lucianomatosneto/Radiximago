@@ -2026,3 +2026,104 @@ window.config = {
   }
   setInterval(verificar, 700);
 })();
+
+// ---------------------------------------------------------------------
+// IDENTIFICADOR RADIX COMPLETO E BOTAO DE COPIAR (relatorio de auditoria,
+// ponto 22 - 29/11/2026). Em "Patient" (seta ao lado), o OHIF mostra o
+// identificador do paciente ficticio que a anonimizacao do Radix grava
+// ("RADIX-" + 20 caracteres, ver backend uids_anonimizados.py) cortado com
+// reticencias. Aqui, onde quer que esse valor apareca na tela do OHIF, ele
+// passa a ser mostrado INTEIRO (sem reticencias) e ganha um botao "Copiar"
+// que copia o valor exato. Nada muda no arquivo DICOM nem nos dados do OHIF
+// - so a apresentacao. O OHIF so troca o conteudo quando abre/fecha o menu;
+// um observador de mudancas da pagina reaplica (com espera curta).
+// ---------------------------------------------------------------------
+;(function () {
+  var PADRAO = /^RADIX-[0-9A-F]{6,}$/i;
+
+  function copiar(valor, botao) {
+    function ok() {
+      botao.textContent = 'Copiado ✓';
+      setTimeout(function () { botao.textContent = 'Copiar'; }, 1500);
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(valor).then(ok, function () { copiarAntigo(valor) && ok(); });
+        return;
+      }
+    } catch (e) { /* tenta o jeito antigo */ }
+    if (copiarAntigo(valor)) ok();
+  }
+
+  function copiarAntigo(valor) {
+    try {
+      var campo = document.createElement('textarea');
+      campo.value = valor;
+      campo.setAttribute('readonly', '');
+      campo.style.cssText = 'position:fixed;left:-9999px;top:0';
+      document.body.appendChild(campo);
+      campo.select();
+      var feito = document.execCommand('copy');
+      document.body.removeChild(campo);
+      return feito;
+    } catch (e) { return false; }
+  }
+
+  function soltar(el) {
+    // tira o corte com reticencias do proprio elemento e de ate 3 "pais"
+    // estreitos (as classes do OHIF limitam a largura em mais de um nivel)
+    var alvo = el;
+    for (var i = 0; i < 4 && alvo && alvo !== document.body; i++) {
+      alvo.style.maxWidth = 'none';
+      alvo.style.overflow = 'visible';
+      alvo.style.textOverflow = 'clip';
+      alvo = alvo.parentElement;
+    }
+    el.style.whiteSpace = 'nowrap';
+    el.style.userSelect = 'text';
+  }
+
+  function tratar() {
+    if (!document.body) return;
+    var caminho = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    var achados = [];
+    var no;
+    while ((no = caminho.nextNode())) {
+      var texto = (no.nodeValue || '').trim();
+      if (texto.length < 12 || texto.length > 64 || !PADRAO.test(texto)) continue;
+      var el = no.parentElement;
+      if (el && !el.closest('[data-radix-id-copiar]')) achados.push({ el: el, valor: texto });
+    }
+    achados.forEach(function (a) {
+      var el = a.el;
+      if (el.getAttribute('data-radix-id') === a.valor) return;
+      el.setAttribute('data-radix-id', a.valor);
+      el.title = a.valor;
+      soltar(el);
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = 'Copiar';
+      b.setAttribute('data-radix-id-copiar', '1');
+      b.setAttribute('aria-label', 'Copiar o identificador ' + a.valor);
+      b.style.cssText = 'margin-left:6px;padding:0 8px;height:20px;border-radius:999px;border:1px solid #2dd4bf88;background:#020617cc;color:#ccfbf1;font:11px system-ui;cursor:pointer;vertical-align:middle';
+      b.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        copiar(a.valor, b);
+      });
+      el.insertAdjacentElement('afterend', b);
+    });
+  }
+
+  var espera = null;
+  function agendar() {
+    if (espera) return;
+    espera = setTimeout(function () { espera = null; tratar(); }, 150);
+  }
+  function ligar() {
+    if (!document.body) { setTimeout(ligar, 300); return; }
+    try { new MutationObserver(agendar).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) { /* sem observador */ }
+    agendar();
+  }
+  ligar();
+})();
