@@ -28,7 +28,7 @@ from app.modules.curations import DENTES_FDI
 
 PASTA = Path(__file__).resolve().parents[1] / "assets" / "anatomia_dentes"
 ARQUIVO = PASTA / "conteudo.json"
-IMAGEM_VALIDA = re.compile(r"^[0-9]{2}\.(png|jpg|jpeg|webp)$")
+IMAGEM_VALIDA = re.compile(r"^[0-9]{2}\.(png|jpg|jpeg|webp)$", re.IGNORECASE)
 
 
 def _conteudo() -> dict:
@@ -46,14 +46,29 @@ def dente_valido(fdi: int) -> bool:
     return fdi in DENTES_FDI
 
 
+EXTENSOES_IMAGEM = ("png", "jpg", "jpeg", "webp")
+
+
 def caminho_imagem(fdi: int) -> Path | None:
+    """Imagem anatomica do dente: basta SALVAR NA PASTA um arquivo com o
+    numero do dente (11.png, 12.jpg, 46.webp...). Nao precisa cadastrar em
+    lugar nenhum - o "?" da marcacao do dente 11 acha sozinho o 11.png
+    (pedido do Luciano, 29/11/2026). Se o conteudo.json indicar outro nome
+    para o dente, vale o nome indicado."""
+    if not dente_valido(fdi):
+        return None
     entrada = _conteudo().get(str(fdi)) or {}
     nome = entrada.get("imagem")
-    # so nome simples "11.png" - nunca caminho (evita ler fora da pasta)
-    if not isinstance(nome, str) or not IMAGEM_VALIDA.match(nome) or not nome.startswith(str(fdi)):
-        return None
-    caminho = PASTA / nome
-    return caminho if caminho.is_file() else None
+    candidatos = [nome] if isinstance(nome, str) else []
+    candidatos += [f"{fdi}.{ext}" for ext in EXTENSOES_IMAGEM]
+    for candidato in candidatos:
+        # so nome simples "11.png" - nunca caminho (evita ler fora da pasta)
+        if not IMAGEM_VALIDA.match(candidato) or not candidato.startswith(str(fdi)):
+            continue
+        caminho = PASTA / candidato
+        if caminho.is_file():
+            return caminho
+    return None
 
 
 def anatomia_do_dente(fdi: int) -> dict:

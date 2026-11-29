@@ -74,3 +74,15 @@ def test_marcacao_guarda_dentes_fdi():
     assert m.dentes == [11, 21] and m.achado_rotulo == "Cárie em dentina"
     with pytest.raises(ValidationError):
         Marcacao(id="m2", tipo="seta", x1=0.1, y1=0.1, x2=0.2, y2=0.2, dentes=[19])
+
+
+def test_basta_salvar_a_imagem_com_o_numero_do_dente(client, cab, tmp_path, monkeypatch):
+    """Sem cadastro: 12.jpg salvo na pasta aparece no '?' do dente 12; o 13 nao tem."""
+    (tmp_path / "12.jpg").write_bytes(b"\xff\xd8\xffteste")
+    (tmp_path / "conteudo.json").write_text('{"dentes": {}}', encoding="utf-8")
+    monkeypatch.setattr(anatomia_dentaria, "PASTA", tmp_path)
+    monkeypatch.setattr(anatomia_dentaria, "ARQUIVO", tmp_path / "conteudo.json")
+    r = client.get("/anatomia/dentes/12", headers=cab).json()
+    assert r["tem_imagem"] is True and r["pendente"] is True  # imagem sim, texto ainda nao
+    assert client.get("/anatomia/dentes/12/imagem", headers=cab).content.startswith(b"\xff\xd8")
+    assert client.get("/anatomia/dentes/13", headers=cab).json()["tem_imagem"] is False
