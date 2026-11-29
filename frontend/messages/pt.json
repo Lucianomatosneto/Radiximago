@@ -2086,7 +2086,10 @@
     "info": "Descrição da imagem",
     "todasCompartilhadas": "Todas as compartilhadas",
     "quantidade": "{quantidade, plural, one {1 imagem compartilhada} other {# imagens compartilhadas}}",
-    "anotacoesNoVisualizador": "abra com ▶ Ver para ler"
+    "anotacoesNoVisualizador": "abra com ▶ Ver para ler",
+    "abas": "O que foi compartilhado",
+    "abaImagens": "Imagens",
+    "abaPranchas": "Pranchas"
   },
   "Vocabulario": {
     "tituloPrefixo": "Vocabulário",

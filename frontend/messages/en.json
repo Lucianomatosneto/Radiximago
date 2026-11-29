@@ -2086,7 +2086,10 @@
     "info": "Image description",
     "todasCompartilhadas": "All shared",
     "quantidade": "{quantidade, plural, one {1 shared image} other {# shared images}}",
-    "anotacoesNoVisualizador": "open with ▶ View to read"
+    "anotacoesNoVisualizador": "open with ▶ View to read",
+    "abas": "What was shared",
+    "abaImagens": "Images",
+    "abaPranchas": "Sheets"
   },
   "Vocabulario": {
     "tituloPrefixo": "Controlled",
