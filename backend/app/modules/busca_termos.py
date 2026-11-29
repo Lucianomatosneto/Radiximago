@@ -32,6 +32,7 @@ from sqlalchemy.orm import Session
 from app.modules.achados import REGIAO_PADRAO_POR_ACHADO, REGIOES_PADRAO_POR_EXAME, Achado, ErroTecnico, RegiaoAnatomica, TipoAchado
 from app.modules.busca_texto import condicao_busca_texto, condicao_termo
 from app.modules.curations import Curation, EstruturaExtradental, SituacaoDente
+from app.modules.busca_identificador import condicao_identificador
 from app.modules.vocabulario import TermoVocabulario
 from app.modules.vocabulario_ponte import ligacao_do_termo
 
@@ -245,5 +246,7 @@ def condicao_token(db: Session, token: str):
     if tipo == "dente":
         return condicao_dente(valor)
     if tipo == "texto":
-        return condicao_busca_texto(db, valor)
+        # 29/11/2026 (pontos 20 e 22): numero/ID da imagem ou "RADIX-..."
+        por_identificador = condicao_identificador(valor)
+        return por_identificador if por_identificador is not None else condicao_busca_texto(db, valor)
     raise HTTPException(status_code=422, detail=f"Tipo de termo desconhecido: {tipo[:20]}")
