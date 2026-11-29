@@ -7,7 +7,7 @@ Rotas da ficha de cada achado (ver descritores_achados.py).
 Qualquer usuario logado le (material didatico, sem dado de paciente).
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from fastapi.responses import FileResponse
 
 from app.modules.auth import obter_usuario_atual
@@ -32,7 +32,10 @@ def ficha(
 
 
 @router.get("/imagem/{codigo}")
-def imagem(codigo: str, usuario: User = Depends(obter_usuario_atual)):  # noqa: ARG001
+def imagem(
+    codigo: str = Path(min_length=1, max_length=60),  # ASVS 1.3.3: todo texto recebido tem tamanho maximo
+    usuario: User = Depends(obter_usuario_atual),  # noqa: ARG001
+):
     caminho = caminho_imagem(codigo)
     if caminho is None:
         raise HTTPException(status_code=404, detail="Imagem ainda não disponível para este achado.")
