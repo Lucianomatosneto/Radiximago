@@ -22,7 +22,7 @@ from app.modules.auth import exigir_perfis, PERFIS_ADMIN, PERFIS_CURADORIA
 from app.modules.users import User, UserRole
 from app.modules.orthanc_references import OrthancReference, filtro_exame_unico
 from app.modules.audit_logs import AuditLog
-from app.modules.curations import Curation, so_fichas_ativas
+from app.modules.curations import Curation, StatusCuradoria, so_fichas_ativas
 
 from app.core.migracoes import estado_das_migracoes  # noqa: E402
 
@@ -30,12 +30,19 @@ router = APIRouter(prefix="/admin", tags=["Administracao"])
 
 
 def _contar_por_achado(db) -> dict:
-    """Fichas por achado (alteracoes observadas). Soma pode passar do total de fichas."""
+    """Fichas APROVADAS por achado (alteracoes observadas). Soma pode passar
+    do total de fichas. 29/11/2026 (ponto 25): so o acervo curado - antes
+    contava tambem fichas so abertas/em analise (rascunhos)."""
     achado = func.unnest(Curation.alteracoes_observadas).label("achado")
-    linhas = so_fichas_ativas(db.query(achado, func.count(Curation.id))).group_by("achado").all()
+    linhas = (
+        so_fichas_ativas(db.query(achado, func.count(Curation.id)))
+        .filter(Curation.status == StatusCuradoria.APROVADA.value)
+        .group_by("achado").all()
+    )
     contagem = {valor: total for valor, total in linhas if valor}
     sem = (
         so_fichas_ativas(db.query(func.count(Curation.id)))
+        .filter(Curation.status == StatusCuradoria.APROVADA.value)
         .filter((Curation.alteracoes_observadas.is_(None)) | (func.cardinality(Curation.alteracoes_observadas) == 0))
         .scalar()
     )
@@ -61,6 +68,43 @@ def _contar_por(db, coluna):
     """Conta fichas de curadoria agrupadas por uma coluna. Retorna dict {valor: total}."""
     linhas = (
         so_fichas_ativas(db.query(coluna, func.count(Curation.id)))
+        .group_by(coluna)
+        .all()
+    )
+    return {(valor if valor is not None else "nao_informado"): total for valor, total in linhas}
+
+
+# 29/11/2026 (relatorio de auditoria, ponto 25): CRITERIO DE CONTAGEM de
+# "Curadorias por curador". Antes contava TODA ficha com curador, em qualquer
+# situacao - e, desde 23/11/2026, abrir uma imagem ja cria a ficha: cada
+# imagem so aberta, descartada ou ainda em analise virava "curadoria" (ex.:
+# 1 curadoria real e o painel mostrando 6 e 27). Agora conta so a curadoria
+# CONCLUIDA (ficha APROVADA), de imagem ativa, feita por usuario REAL - os de
+# demonstracao (e-mail @radiximago.example.com, ver
+# scripts/limpar_dados_demo.py) ficam fora dos indicadores. O detalhe por
+# situacao (aberta, em analise, descartada...) continua para o administrador.
+DOMINIO_DEMO = "@radiximago.example.com"
+
+
+def _curadorias_concluidas_por_curador(db) -> dict[str, int]:
+    linhas = (
+        so_fichas_ativas(db.query(Curation.curador_id, func.count(Curation.id)))
+        .join(User, User.id == Curation.curador_id)
+        .filter(Curation.status == StatusCuradoria.APROVADA.value)
+        .filter(~func.lower(User.email).endswith(DOMINIO_DEMO))
+        .group_by(Curation.curador_id)
+        .all()
+    )
+    return {str(curador_id): total for curador_id, total in linhas}
+
+
+def _contar_aprovadas_por(db, coluna):
+    """Como _contar_por, so com fichas APROVADAS (o acervo curado) - 29/11/2026
+    (ponto 25): tipo de exame e qualidade tecnica descrevem o acervo; antes
+    somavam tambem fichas so abertas ou em analise."""
+    linhas = (
+        so_fichas_ativas(db.query(coluna, func.count(Curation.id)))
+        .filter(Curation.status == StatusCuradoria.APROVADA.value)
         .group_by(coluna)
         .all()
     )
@@ -190,7 +234,7 @@ def obter_indicadores(
         .all()
     )
 
-    por_curador = {str(k) if k != "nao_informado" else k: v for k, v in _contar_por(db, Curation.curador_id).items()}
+    por_curador = _curadorias_concluidas_por_curador(db)
     # 18/11/2026 (decisao do Luciano): so o ADMINISTRADOR ve quem e quem.
     # Curador e suporte recebem so a POSICAO ("curador_1" = quem mais curou)
     # e o numero de curadorias - sem nome, numero de cadastro ou instituicao.
@@ -233,7 +277,7 @@ def obter_indicadores(
             for ficha, curador_nome in atividade_recente
         ],
         "por_status": _contar_por(db, Curation.status),
-        "por_tipo_radiografia": _contar_por(db, Curation.tipo_radiografia),
+        "por_tipo_radiografia": _contar_aprovadas_por(db, Curation.tipo_radiografia),
         # 01/11/2026: por ACHADO a partir das alteracoes observadas (o que o
         # curador marca hoje) - o antigo "achado principal" ficou vazio desde a
         # ficha com varios achados. Uma ficha com 3 achados conta nos 3; ficha
@@ -241,7 +285,7 @@ def obter_indicadores(
         "por_achado": _contar_por_achado(db),
         # "Dificuldade" saiu do relatorio: nao existe campo na Curadoria para
         # preenche-la (decisao de 01/11/2026 - docs/REGRAS_DE_NEGOCIO.md).
-        "por_qualidade_tecnica": _contar_por(db, Curation.qualidade_tecnica),
+        "por_qualidade_tecnica": _contar_aprovadas_por(db, Curation.qualidade_tecnica),
         "por_curador": por_curador,
         # 01/11/2026 (A2): saude do sistema para o Painel administrativo
         "erros_24h": db.query(func.count(AuditLog.id)).filter(
