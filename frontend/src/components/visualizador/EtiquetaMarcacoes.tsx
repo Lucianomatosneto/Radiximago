@@ -50,6 +50,7 @@ export default function EtiquetaMarcacoes({
   areaAmpliada,
   areaPropria,
   janela = false,
+  semCompartilhar = false,
 }: {
   item: ItemDescritivel
   className?: string
@@ -78,6 +79,9 @@ export default function EtiquetaMarcacoes({
    *  da imagem (elemento com data-cartao-imagem mais proximo), sem cobrir a
    *  propria imagem; a caixa pode ser arrastada pela barra e fechada no x */
   janela?: boolean
+  /** 29/11/2026 (ponto 10): o "Compartilhar" esta na barra de acoes do
+   *  visualizador - nao repete aqui, embaixo de "Minhas anotações" */
+  semCompartilhar?: boolean
 }) {
   const t = useTranslations('Visualizador.marcacoes')
   const descrever = useDescricaoCuradoria()
@@ -368,7 +372,7 @@ export default function EtiquetaMarcacoes({
           <NotasVisualizador curationId={curationId} onAbrir={() => setFixada(true)} />
         </div>
       )}
-      {curationId !== undefined && !flutuante && (
+      {curationId !== undefined && !flutuante && !semCompartilhar && (
         <CompartilharImagem curationId={curationId} onAbrir={() => setFixada(true)} />
       )}
     </>
