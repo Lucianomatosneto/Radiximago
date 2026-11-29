@@ -100,6 +100,16 @@ def _texto(valor) -> str:
     return valor.strip() if isinstance(valor, str) else ""
 
 
+def _texto_sinonimo(valor) -> str:
+    """O arquivo do VTRI traz cada sinonimo como objeto
+    {"texto": ..., "idioma": ..., "tipo": ..., "status": ...}; aceita
+    tambem texto simples. So o texto entra no Radix (a tabela existente
+    nao tem idioma/status - esses dados continuam no pacote do VTRI)."""
+    if isinstance(valor, dict):
+        return _texto(valor.get("texto"))
+    return _texto(valor)
+
+
 def _bool(valor, padrao: bool) -> bool:
     return valor if isinstance(valor, bool) else padrao
 
@@ -179,7 +189,7 @@ def carregar(db: Session, itens: list[dict], aplicar: bool) -> Relatorio:
                     rel.ja_existentes_sem_mudanca += 1
 
             for bruto in item.get("sinonimos") or []:
-                sinonimo = _texto(bruto)
+                sinonimo = _texto_sinonimo(bruto)
                 s_chave = normalizar(sinonimo)
                 if not s_chave or s_chave == termo.termo_normalizado:
                     continue  # vazio ou igual ao proprio termo

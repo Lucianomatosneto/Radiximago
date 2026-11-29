@@ -146,3 +146,14 @@ def test_definicao_carregada_aparece_no_interrogacao(client, db, sufixo, criar_u
     r = client.get("/vocabulario/definicao", params={"texto": f"granuloma {sufixo}"}, headers=cab)
     assert r.status_code == 200, r.text
     assert r.json()["termo"] == nome and r.json()["fonte"] == "VTRI 0.1.0 (teste)"
+
+
+def test_sinonimo_no_formato_do_arquivo_vtri(db, sufixo):
+    """O arquivo real traz cada sinonimo como objeto (texto, idioma, tipo, status)."""
+    rel = carregar(db, [_item(f"Lesão Teste {sufixo}", [
+        {"texto": f"Periapical lesion {sufixo}", "idioma": "en", "tipo": "sinonimo", "status": "oficial_fonte"},
+        {"texto": f"Lesión periapical {sufixo}", "idioma": "es", "tipo": "preferido", "status": "conferir_na_fonte"},
+    ])], aplicar=True)
+    assert rel.sinonimos == 2
+    termo = _termo(db, f"Lesão Teste {sufixo}")
+    assert {s.sinonimo for s in termo.sinonimos} == {f"Periapical lesion {sufixo}", f"Lesión periapical {sufixo}"}
