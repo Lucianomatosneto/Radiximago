@@ -522,3 +522,43 @@ describe('reconstrucao no painel', () => {
     expect(within(painel()).queryByRole('button', { name: 'Panorâmica reconstruída' })).toBeNull()
   })
 })
+
+
+// 29/11/2026 (relatorio, ponto 32): ampliar UM plano sem recriar nada
+describe('ampliar um plano', () => {
+  const quadro = (id: string) => document.querySelector(`[data-viewport-uid="${id}"]`) as HTMLElement
+  const botaoAmpliar = (id: string) => quadro(id).querySelector('[data-radix-ampliar]') as HTMLButtonElement
+
+  it('cada plano tem o botao; ampliar cobre a area e esconde os outros sem recriar os quadros', () => {
+    const { comandos } = montar('CT', 120)
+    expect(botaoAmpliar('ax').getAttribute('aria-label')).toBe('Ampliar este plano')
+    expect(botaoAmpliar('d3')).toBeTruthy()
+    const antes = comandos.mock.calls.length
+    fireEvent.click(botaoAmpliar('ax'))
+    expect(quadro('ax').style.width).toBe('100%')
+    expect(quadro('ax').style.height).toBe('100%')
+    expect(quadro('d3').style.visibility).toBe('hidden')
+    expect(botaoAmpliar('ax').textContent).toContain('Restaurar')
+    // nada de trocar o protocolo (isso recriaria os quadros e perderia zoom/corte)
+    expect(comandos.mock.calls.slice(antes).some((c) => c[0] === 'setHangingProtocol')).toBe(false)
+    fireEvent.click(botaoAmpliar('ax'))
+    expect(quadro('ax').style.width).toBe('')
+    expect(quadro('d3').style.visibility).toBe('')
+  })
+
+  it('duplo clique na imagem amplia e outro duplo clique restaura', () => {
+    montar('CT', 120)
+    fireEvent.dblClick(quadro('d3').querySelector('canvas') as HTMLCanvasElement)
+    expect(quadro('d3').style.width).toBe('100%')
+    expect(quadro('ax').style.visibility).toBe('hidden')
+    fireEvent.dblClick(quadro('d3').querySelector('canvas') as HTMLCanvasElement)
+    expect(quadro('ax').style.visibility).toBe('')
+  })
+
+  it('trocar os planos no painel desfaz a ampliacao', () => {
+    montar('CT', 120)
+    fireEvent.click(botaoAmpliar('ax'))
+    fireEvent.click(botao('Sagital'))
+    expect(quadro('d3').style.visibility).toBe('')
+  })
+})
