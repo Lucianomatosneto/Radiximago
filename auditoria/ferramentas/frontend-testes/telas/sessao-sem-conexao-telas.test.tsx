@@ -34,7 +34,6 @@ import MeusAcessosPage from '../../../../frontend/src/app/meus-acessos/page'
 import MinhasImagensPage from '../../../../frontend/src/app/minhas-imagens/page'
 import PainelAdminPage from '../../../../frontend/src/app/painel-admin/page'
 import PesquisaPage from '../../../../frontend/src/app/pesquisa/page'
-import PranchasRecebidasPage from '../../../../frontend/src/app/pranchas-recebidas/page'
 import RelatoriosPage from '../../../../frontend/src/app/relatorios/page'
 import SegundaOpiniaoPage from '../../../../frontend/src/app/segunda-opiniao/page'
 import SugestoesPage from '../../../../frontend/src/app/sugestoes/page'
@@ -86,7 +85,8 @@ const TELAS: Tela[] = [
   { nome: 'Minhas imagens', montar: () => <MinhasImagensPage /> },
   { nome: 'Painel administrativo', montar: () => <PainelAdminPage /> },
   { nome: 'Pesquisa', montar: () => <PesquisaPage /> },
-  { nome: 'Pranchas recebidas', montar: () => <PranchasRecebidasPage />, login: '/login?volta=%2Fpranchas-recebidas' },
+  // 29/11/2026 (ponto 18): Pranchas recebidas virou aba de Compartilhadas comigo
+  // (o endereco antigo so redireciona; a sessao e conferida la)
   { nome: 'Relatórios', montar: () => <RelatoriosPage /> },
   { nome: 'Segunda opinião', montar: () => <SegundaOpiniaoPage /> },
   { nome: 'Sugestões', montar: () => <SugestoesPage /> },
