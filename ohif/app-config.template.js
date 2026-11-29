@@ -838,6 +838,10 @@ window.config = {
   }, { capture: true, passive: false });
 
   window.addEventListener('dblclick', function (ev) {
+    // um duplo clique = uma acao, mesmo se o script tiver sido carregado de novo
+    // (sem isso, dois ouvintes ampliavam e restauravam no mesmo clique)
+    if (ev.__radixTratado) return;
+    ev.__radixTratado = true;
     var achado = viewportSob(ev.target);
     if (!achado) return;
     // tomografia com varios planos na tela: o duplo clique AMPLIA aquele
