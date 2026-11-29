@@ -1277,7 +1277,16 @@ window.config = {
 //  - 3D e SO OSSO: o quadro 3D abre com a predefinicao CT-Bone do
 //    cornerstone3D, convertida para a escala do exame do mesmo jeito;
 //  - Espessura nos planos: 0,625 mm (corte fino), 2, 5 e 10 mm (corte
-//    grosso pela MEDIA dos cortes, como nos programas de TCFC);
+//    grosso por PROJECAO DE INTENSIDADE MAXIMA - MIP). 29/11/2026 (relatorio,
+//    ponto 33): antes o corte grosso era pela MEDIA e a imagem SUMIA em 2, 5
+//    e 10 mm. Causa (conferida no codigo publicado do vtk.js 32.1.1 e do
+//    @cornerstonejs/core 2.2.20): o modo media so considera os valores dentro
+//    de uma faixa (ipScalarRange) que o vtk.js so envia ao processador de
+//    video quando a textura traz "dataComputedScale" - e a textura do
+//    cornerstone3D 2.x nao traz; a faixa fica 0..0, todo valor e descartado e
+//    a soma da zero (tela preta). O MIP nao usa essa faixa e funciona. Se a
+//    espessura for maior que o exame naquele plano, o plano fica no corte
+//    fino e o painel avisa (nada some);
 //  - Reconstrucao: series que o Radix gerou (panoramica, cortes, canal);
 //  - Linhas de referencia (23/11/2026): em cada quadro de plano, a linha do
 //    corte que esta no quadro ATIVO (ferramenta ReferenceLines do OHIF, no
@@ -1301,9 +1310,11 @@ window.config = {
   ];
   var JANELAS = [['Osso', 3000, 900], ['Partes moles', 1000, 150], ['Dentes', 3000, 1000], ['Original', 0, 0]];
   var ESPESSURAS = [['0,625 mm', 0.625], ['2 mm', 2], ['5 mm', 5], ['10 mm', 10]];
-  // cornerstone3D BlendModes: 0 = COMPOSITE (corte normal), 3 = AVERAGE_INTENSITY_BLEND (media)
+  // cornerstone3D BlendModes: 0 = COMPOSITE (corte normal), 1 = MAXIMUM_INTENSITY_BLEND (MIP)
+  // (3 = media: NAO usar - imagem preta no cornerstone3D 2.x, ver acima)
   var MISTURA_NORMAL = 0;
-  var MISTURA_MEDIA = 3;
+  var MISTURA_MIP = 1;
+  var avisoEspessura = '';
   var painel = null;
   var recolhido = false;
   var escolhas = { planos: 'asc3', janela: '', espessura: 0.625 };
@@ -1599,16 +1610,45 @@ window.config = {
     });
   }
 
+  // tamanho do exame (mm) na direcao em que o plano olha - para nao pedir
+  // uma espessura maior que o proprio exame (ai a projecao nao faz sentido)
+  function alcanceDoExame(vp) {
+    try {
+      var d = vp.getImageData();
+      var n = vp.getCamera().viewPlaneNormal;
+      if (!d || !n || !d.dimensions || !d.spacing) return Infinity;
+      var dir = d.direction || [1, 0, 0, 0, 1, 0, 0, 0, 1];
+      var total = 0;
+      for (var i = 0; i < 3; i++) {
+        var eixo = [dir[i * 3], dir[i * 3 + 1], dir[i * 3 + 2]];
+        var cos = Math.abs(eixo[0] * n[0] + eixo[1] * n[1] + eixo[2] * n[2]);
+        total += cos * d.dimensions[i] * d.spacing[i];
+      }
+      return total > 0 ? total : Infinity;
+    } catch (e) { return Infinity; }
+  }
+
   function espessura(mm) {
     escolhas.espessura = mm;
+    var limitados = [];
     quadros().forEach(function (q) {
       if (q.e3d || !q.vp.setBlendMode) return;
+      var efetiva = mm;
+      if (mm > 0.625 && mm >= alcanceDoExame(q.vp)) {
+        efetiva = 0.625; // exame fino demais nesse plano: fica no corte fino
+        limitados.push(q.vp.id || '');
+      }
       try {
-        q.vp.setBlendMode(mm > 0.625 ? MISTURA_MEDIA : MISTURA_NORMAL);
-        q.vp.setProperties({ slabThickness: mm });
+        q.vp.setBlendMode(efetiva > 0.625 ? MISTURA_MIP : MISTURA_NORMAL);
+        q.vp.setProperties({ slabThickness: efetiva });
         q.vp.render();
       } catch (e) { /* ignora */ }
     });
+    avisoEspessura = mm > 0.625
+      ? (limitados.length
+        ? 'Exame fino demais para ' + String(mm).replace('.', ',') + ' mm em ' + limitados.length + ' plano(s): mantido o corte fino.'
+        : 'Corte grosso por MIP (intensidade máxima).')
+      : '';
     montar(true);
   }
 
@@ -1815,6 +1855,13 @@ window.config = {
     painel.appendChild(grupo('Espessura', ESPESSURAS.map(function (e) {
       return botao(e[0], escolhas.espessura === e[1], function () { espessura(e[1]); });
     })));
+    if (avisoEspessura) {
+      var nota = document.createElement('p');
+      nota.setAttribute('role', 'status');
+      nota.textContent = avisoEspessura;
+      nota.style.cssText = 'margin:-4px 0 0;font-size:11px;line-height:1.3;color:#99f6e4';
+      painel.appendChild(nota);
+    }
     var gLinhas = grupo('Referência', [botao('Linhas de referência', linhasLigadas, alternarLinhas)]);
     gLinhas.lastChild.style.gridTemplateColumns = '1fr';
     painel.appendChild(gLinhas);
@@ -1852,6 +1899,7 @@ window.config = {
       // abre sozinha com os 4 planos (axial, sagital, coronal e 3D), uma vez por estudo
       estudosAbertos[estudo] = true;
       escolhas = { planos: 'asc3', janela: '', espessura: 0.625 };
+      avisoEspessura = '';
       aplicarPlanos('asc3');
     }
     ossoNo3d();
