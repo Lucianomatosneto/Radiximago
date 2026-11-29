@@ -31,7 +31,8 @@ export const LARGURA_COLUNA_LOGIN = 640
 interface Props {
   controleRef: MutableRefObject<ControleCena | null>
   aoMudarFoco: (indice: number) => void
-  aoMudarLongitude: (longitude: number) => void
+  /** opcional desde 29/11/2026: o login nao mostra mais o hemisferio */
+  aoMudarLongitude?: (longitude: number) => void
 }
 
 export default function CenaLogin({ controleRef, aoMudarFoco, aoMudarLongitude }: Props) {
@@ -59,7 +60,7 @@ export default function CenaLogin({ controleRef, aoMudarFoco, aoMudarLongitude }
         rastro: rastroRef.current,
         obterMargemEsquerda: () => LARGURA_COLUNA_LOGIN,
         aoMudarFoco: (i) => focoRef.current(i),
-        aoMudarLongitude: (l) => lonRef.current(l),
+        aoMudarLongitude: (l) => lonRef.current?.(l),
         imagens: IMAGENS,
         mascaraContinentes: '/login/continentes.png',
       })

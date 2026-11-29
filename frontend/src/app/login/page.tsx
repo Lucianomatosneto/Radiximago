@@ -6,7 +6,6 @@ import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import Logo from '../../components/Logo'
 import SeletorIdioma from '../../components/SeletorIdioma'
-import { regiaoDe } from '../../lib/regiaoGeografica'
 import CenaLogin from '../../components/login/CenaLogin'
 import type { ControleCena } from '../../components/login/motorCenaLogin'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
@@ -34,7 +33,7 @@ const API = process.env.NEXT_PUBLIC_API_URL
 // branco-gelo girando sobre o fundo "noite ate turquesa", com 7 imagens
 // ilustrativas (geradas por IA, sem dados de pacientes) correndo em duas
 // faixas retas. Uma etiqueta embaixo do globo mostra a area da imagem em
-// destaque, e uma leitura no canto mostra o hemisferio voltado para a frente.
+// destaque. (29/11/2026: sem leitura de hemisferio e sem barra de controles.)
 
 // Area de cada imagem (mesma ordem de CenaLogin) e a cor da etiqueta,
 // alinhada a paleta dos cartoes do Banco de imagens.
@@ -48,15 +47,6 @@ const AREAS = [
   { chave: 'areaRadiologia', cor: '#3B82F6' },
   { chave: 'areaOdontologia', cor: '#F59E0B' },
 ] as const
-
-const ICONES_FERRAMENTA = {
-  pausar: <><rect x="7" y="5" width="3.5" height="14" rx="1" fill="currentColor" stroke="none" /><rect x="13.5" y="5" width="3.5" height="14" rx="1" fill="currentColor" stroke="none" /></>,
-  retomar: <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor" stroke="none" />,
-  avancar: <><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v4h-4" /></>,
-  aproximar: <><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5M11 8.5v5M8.5 11h5" /></>,
-  afastar: <><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5M8.5 11h5" /></>,
-  redefinir: <><path d="M4 12a8 8 0 1 0 2.34-5.66" /><path d="M4 4v4h4" /><circle cx="12" cy="12" r="1.6" fill="currentColor" /></>,
-}
 
 const FUNDO =
   'radial-gradient(70% 45% at 50% 100%, rgba(45,212,191,.45), transparent 70%),' +
@@ -80,10 +70,7 @@ export default function LoginPage() {
   const router = useRouter()
   const controleRef = useRef<ControleCena | null>(null)
   const [foco, setFoco] = useState(-1)
-  const [longitude, setLongitude] = useState<number | null>(null)
-  const [pausado, setPausado] = useState(false)
   const aoMudarFoco = useCallback((i: number) => setFoco(i), [])
-  const aoMudarLongitude = useCallback((l: number) => setLongitude(l), [])
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [mostrarSenha, setMostrarSenha] = useState(false)
@@ -273,20 +260,13 @@ export default function LoginPage() {
   const sombraTexto = { textShadow: '0 1px 10px rgba(0,0,0,.95)' }
   const campo =
     'w-full border-0 border-b border-slate-600 bg-transparent px-0.5 py-3 text-base text-white outline-hidden transition placeholder:text-slate-500 focus:border-teal-300 focus-visible:outline-hidden'
-  const ferramentas: { id: keyof typeof ICONES_FERRAMENTA; rotulo: string; cor: string; acao: () => void }[] = [
-    { id: pausado ? 'retomar' : 'pausar', rotulo: pausado ? t('retomarRotacao') : t('pausarRotacao'), cor: '#60A5FA', acao: () => setPausado(controleRef.current?.alternarPausa() ?? false) },
-    { id: 'avancar', rotulo: t('proximaImagem'), cor: '#4ADE80', acao: () => controleRef.current?.avancar() },
-    { id: 'aproximar', rotulo: t('aproximar'), cor: '#2DD4BF', acao: () => controleRef.current?.aproximar() },
-    { id: 'afastar', rotulo: t('afastar'), cor: '#2DD4BF', acao: () => controleRef.current?.afastar() },
-    { id: 'redefinir', rotulo: t('redefinirVista'), cor: '#FACC15', acao: () => controleRef.current?.redefinir() },
-  ]
   const area = foco >= 0 ? AREAS[foco] : null
 
   return (
     <main className="tela-login relative isolate min-h-screen overflow-x-hidden text-white" style={{ background: FUNDO }}>
       {/* animacao da etiqueta da area em destaque */}
       <style>{'@keyframes etiquetaEntra{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.etiqueta-area{animation:none!important}}'}</style>
-      <CenaLogin controleRef={controleRef} aoMudarFoco={aoMudarFoco} aoMudarLongitude={aoMudarLongitude} />
+      <CenaLogin controleRef={controleRef} aoMudarFoco={aoMudarFoco} />
 
       {/* barra superior: marca e idioma */}
       <header className="relative z-20 flex h-12 items-center justify-between border-b border-white/10 bg-black/60 px-4 backdrop-blur-xs lg:fixed lg:inset-x-0 lg:top-0">
@@ -416,24 +396,9 @@ export default function LoginPage() {
           </Link>
         </section>
 
-        {/* barra de ferramentas do visualizador (canto superior direito) */}
-        <div role="toolbar" aria-label={t('ferramentasVisualizador')} className="fixed right-4 top-16 z-20 hidden flex-col gap-1.5 rounded-xl border border-slate-700/70 bg-[#0A0C10]/80 p-1.5 backdrop-blur-md lg:flex">
-          {ferramentas.map((f) => (
-            <button
-              key={f.rotulo}
-              type="button"
-              title={f.rotulo}
-              aria-label={f.rotulo}
-              onClick={f.acao}
-              className="grid h-9 w-9 place-items-center rounded-lg border transition hover:brightness-150 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-teal-300"
-              style={{ color: f.cor, borderColor: `${f.cor}73`, background: `linear-gradient(135deg, ${f.cor}38, #0A0C10)` }}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-[17px] w-[17px]" aria-hidden="true">
-                {ICONES_FERRAMENTA[f.id]}
-              </svg>
-            </button>
-          ))}
-        </div>
+        {/* 29/11/2026 (relatorio, ponto 03): a barra de controles do globo
+            (parar, girar, zoom +/-, redefinir) saiu da tela de login. As
+            ferramentas de imagem das telas internas nao mudam. */}
 
         {/* etiqueta unica: area da imagem em destaque */}
         {area && (
@@ -449,14 +414,8 @@ export default function LoginPage() {
           </div>
         )}
 
-        {/* hemisferio voltado para a frente */}
-        {longitude !== null && (
-          <p className="fixed bottom-14 right-6 z-10 hidden text-right font-mono text-xs uppercase leading-relaxed tracking-wider text-slate-300 lg:block" style={sombraTexto}>
-            {t('hemisferio')} <b className="font-semibold text-teal-300">{longitude < 0 ? t('ocidental') : t('oriental')}</b>
-            <br />
-            {t(regiaoDe(longitude))}
-          </p>
-        )}
+        {/* 29/11/2026 (relatorio, ponto 02): sem legenda geografica
+            (hemisferio/continente) no canto inferior direito */}
       </div>
 
       {/* rodape: aviso sobre as imagens ilustrativas */}
