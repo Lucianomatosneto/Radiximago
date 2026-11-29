@@ -198,11 +198,13 @@ export function marcacoesSincronizadas(marcacoes: Marcacao[], achados: AchadoFic
     // 29/11/2026: a marcacao leva o(s) dente(s) do achado - e assim que o
     // "?" acha sozinho a anatomia do dente marcado
     const dentes = dono.dentes.length ? [...dono.dentes] : null
-    if (dono.termo_id) return { ...m, achado: 'outro', achado_descricao: dono.rotulo ?? null, dentes }
+    // nome especifico do achado (o "?" procura a descricao por ele)
+    const achado_rotulo = dono.termo_id ? dono.rotulo ?? null : rotuloTipo(dono.tipo)
+    if (dono.termo_id) return { ...m, achado: 'outro', achado_descricao: dono.rotulo ?? null, dentes, achado_rotulo }
     const equivalente = EQUIVALENTE_MARCACAO[dono.tipo]
     return equivalente
-      ? { ...m, achado: equivalente, achado_descricao: null, dentes }
-      : { ...m, achado: 'outro', achado_descricao: rotuloTipo(dono.tipo), dentes }
+      ? { ...m, achado: equivalente, achado_descricao: null, dentes, achado_rotulo }
+      : { ...m, achado: 'outro', achado_descricao: rotuloTipo(dono.tipo), dentes, achado_rotulo }
   })
 }
 

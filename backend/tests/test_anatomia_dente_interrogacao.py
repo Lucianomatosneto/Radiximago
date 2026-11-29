@@ -69,7 +69,8 @@ def test_imagem_nunca_sai_da_pasta(client, cab, conteudo_teste):
 
 
 def test_marcacao_guarda_dentes_fdi():
-    m = Marcacao(id="m1", tipo="seta", x1=0.1, y1=0.1, x2=0.2, y2=0.2, achado="carie", dentes=[21, 11, 11])
-    assert m.dentes == [11, 21]
+    m = Marcacao(id="m1", tipo="seta", x1=0.1, y1=0.1, x2=0.2, y2=0.2, achado="carie", dentes=[21, 11, 11],
+                 achado_rotulo="Cárie em dentina")
+    assert m.dentes == [11, 21] and m.achado_rotulo == "Cárie em dentina"
     with pytest.raises(ValidationError):
         Marcacao(id="m2", tipo="seta", x1=0.1, y1=0.1, x2=0.2, y2=0.2, dentes=[19])

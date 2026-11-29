@@ -44,17 +44,31 @@ export function useDefinicaoAchado() {
   const definicoes = useRef(new Map<string, Definicao>()).current
   const anatomias = useRef(new Map<number, Anatomia>()).current
 
-  async function alternar(chave: string, texto: string, dentes: number[] = []) {
+  /** `consulta`: nome especifico do achado ("Cárie em dentina"), procurado
+   *  antes do rotulo mostrado ("Cárie"); sem definicao para ele, usa o rotulo. */
+  async function alternar(chave: string, texto: string, dentes: number[] = [], consulta?: string) {
     if (abertas[chave]) {
       setAbertas(({ [chave]: _fechada, ...resto }) => resto)
       return
     }
     setAbertas((a) => ({ ...a, [chave]: 'carregando' }))
+    const buscar = async (t: string) => {
+      const guardada = definicoes.get(t)
+      if (guardada) return guardada
+      const nova = await buscarDefinicao(t)
+      if (nova.tipo !== 'erro') definicoes.set(t, nova)
+      return nova
+    }
     const [definicao, ...listaAnatomias] = await Promise.all([
-      definicoes.get(texto) ?? buscarDefinicao(texto),
+      (async () => {
+        if (consulta && consulta !== texto) {
+          const especifica = await buscar(consulta)
+          if (especifica.tipo === 'ok') return especifica
+        }
+        return buscar(texto)
+      })(),
       ...dentes.map((d) => anatomias.get(d) ?? buscarAnatomia(d)),
     ])
-    if (definicao.tipo !== 'erro') definicoes.set(texto, definicao)
     listaAnatomias.forEach((a) => a.tipo === 'ok' && anatomias.set(a.dente, a))
     const resultado: Resultado = { definicao, anatomias: listaAnatomias }
     setAbertas((a) => (a[chave] ? { ...a, [chave]: resultado } : a))
@@ -158,7 +172,7 @@ export function TextoDefinicao({ achado, resultado }: { achado: string; resultad
       <section>
         {anatomias.length > 0 && (
           <p className="font-semibold text-teal-200">
-            {t('achado')} <span className="font-normal text-slate-300">· {achado}</span>
+            {t('achado')} <span className="font-normal text-slate-300">· {definicao.tipo === 'ok' ? definicao.termo : achado}</span>
           </p>
         )}
         {definicao.tipo === 'ok' ? (

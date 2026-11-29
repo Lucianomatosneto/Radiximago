@@ -33,6 +33,10 @@ export interface Marcacao {
   // esta ligada (copiado do achado da ficha - achadosFicha.ts). O "?" usa
   // para mostrar a anatomia do dente marcado.
   dentes?: number[] | null
+  // 29/11/2026: nome ESPECIFICO do achado ligado (ex.: "Cárie em dentina"),
+  // enquanto `achado` guarda so o grupo ("carie") para a cor. E por ele que
+  // o "?" procura a descricao no Vocabulario/VTRI.
+  achado_rotulo?: string | null
   // Inclinacao (graus, sentido horario, em volta do centro) do retangulo ou
   // oval (27/10/2026) - medida em PIXELS da imagem, entao a proporcao da
   // imagem nao deforma a forma.

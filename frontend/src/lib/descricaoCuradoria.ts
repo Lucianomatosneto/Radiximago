@@ -27,6 +27,8 @@ export interface LinhaDescricao {
   cor?: string
   /** linhas "Marcação N": dente(s) FDI da marcacao (anatomia no "?") */
   dentes?: number[]
+  /** linhas "Marcação N": nome especifico do achado, procurado primeiro no "?" */
+  consulta?: string
   /** grupo de dados da prancha (o mesmo de prancha.py CAMPOS_PRANCHA) */
   campo?: 'tipo' | 'regiao' | 'achados' | 'descricao' | 'marcadores'
 }
@@ -103,6 +105,7 @@ export function useDescricaoCuradoria() {
         cor: corMarcacao(m),
         campo: 'marcadores',
         dentes: dentesDaMarcacao(m, item.dentes),
+        consulta: m.achado_rotulo?.trim() || undefined,
       })
     )
     return linhas
