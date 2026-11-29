@@ -117,7 +117,8 @@ export default function PranchasRecebidasPage() {
 
   return (
     <div className="flex min-h-screen bg-base">
-      <Sidebar />
+      {/* 29/11/2026 (relatorio, pontos 16-19): menu comeca RECOLHIDO a cada entrada; o botao abre */}
+      <Sidebar recolhivel />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />
         <main className="min-w-0 flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
