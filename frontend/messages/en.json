@@ -826,7 +826,37 @@
       "carregando": "Loading…",
       "fonte": "Source: {fonte}",
       "semDefinicao": "There is no definition registered for this finding yet.",
-      "erro": "Could not load the definition."
+      "erro": "Could not load the definition.",
+      "achado": "Finding",
+      "anatomia": "Anatomy — tooth {numero}",
+      "anatomiaVarios": "Anatomy of the marked teeth",
+      "anatomiaPendente": "Anatomical description of this tooth in preparation.",
+      "semDente": "This marking is not linked to a tooth.",
+      "imagemAnatomia": "Anatomical image of tooth {numero}",
+      "nomeDente": "{lado} {deciduo, select, sim {primary } other {}}{posicao}",
+      "posicoes": {
+        "1": "central incisor",
+        "2": "lateral incisor",
+        "3": "canine",
+        "4": "first premolar",
+        "5": "second premolar",
+        "6": "first molar",
+        "7": "second molar",
+        "8": "third molar"
+      },
+      "posicoesDeciduos": {
+        "1": "central incisor",
+        "2": "lateral incisor",
+        "3": "canine",
+        "4": "first molar",
+        "5": "second molar"
+      },
+      "lados": {
+        "1": "Upper right",
+        "2": "Upper left",
+        "3": "Lower left",
+        "4": "Lower right"
+      }
     }
   },
   "Curadoria": {

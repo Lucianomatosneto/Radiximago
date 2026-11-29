@@ -72,6 +72,22 @@ class Marcacao(BaseModel):
     # eles e marcacao de radiografia, como sempre.
     plano: Optional[Literal["axial", "sagital", "coronal"]] = None
     corte: Optional[int] = Field(default=None, ge=0, le=100000)
+    # 29/11/2026 ("?" automatico): dente(s) FDI do achado a que a marcacao
+    # esta ligada - copiado do achado da ficha (achadosFicha.ts). E com ele
+    # que o "?" mostra a anatomia do dente marcado (GET /anatomia/dentes).
+    dentes: Optional[List[int]] = Field(default=None, max_length=MAX_DENTES)
+    # 29/11/2026: nome especifico do achado ligado ("Cárie em dentina") -
+    # o "?" procura a descricao no Vocabulario/VTRI por ele
+    achado_rotulo: Optional[TextoCurto] = None
+
+    @model_validator(mode="after")
+    def _dentes_fdi(self):
+        if self.dentes:
+            invalidos = [d for d in self.dentes if d not in DENTES_FDI]
+            if invalidos:
+                raise ValueError(f"Dente fora da numeração FDI na marcação: {invalidos}")
+            self.dentes = sorted(set(self.dentes))
+        return self
 
     @model_validator(mode="after")
     def _plano_e_corte_juntos(self):
