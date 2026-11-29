@@ -204,6 +204,7 @@ export const GRUPOS_ACOES: GrupoAcoes[] = [
       a('vocabulario_sinonimo_removido', 'Sinônimo removido', 'Synonym removed'),
       a('vocabulario_fichas_vinculadas', 'Termos ligados à ficha', 'Terms linked to record'),
       a('vocabulario_ficha_desvinculada', 'Termo desligado da ficha', 'Term unlinked from record'),
+      a('vocabulario_carga_vtri', 'Carga do vocabulário VTRI', 'VTRI vocabulary load'),
       a('macro_criada', 'Macro criada', 'Macro created'),
       a('macro_editada', 'Macro editada', 'Macro edited'),
       a('macro_desativada', 'Macro desativada', 'Macro deactivated'),

@@ -291,3 +291,7 @@ videos/credenciais.local.json
 videos/node_modules/
 videos/saida/
 videos/sessoes/
+
+# VTRI (29/11/2026): copia local do JSON da carga provisoria - contem termos
+# pt/es ainda a conferir contra o DeCS (licenca BIREME: proteger contra copia)
+backend/docs/vtri/*.json
