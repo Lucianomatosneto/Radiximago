@@ -45,8 +45,11 @@ def pronta_para_curadoria():
     tomografia nunca passa pelo recorte. Um exame em volume importado sem o
     resultado do recorte (ou marcado "incerto") ficava fora da fila para
     sempre - e as tomografias nao apareciam para a curadora."""
+    # coalesce: sem isso, enquadramento NULO dava NULL no SQL e o "nao pronta"
+    # (~pronta) tambem saia NULL - as imagens que esperam o recorte sumiam da
+    # contagem "aguardando recorte"
     return or_(
-        OrthancReference.enquadramento.in_(ENQUADRAMENTOS_PRONTOS_PARA_CURADORIA),
+        func.coalesce(OrthancReference.enquadramento, "").in_(ENQUADRAMENTOS_PRONTOS_PARA_CURADORIA),
         OrthancReference.em_volume.is_(True),
     )
 
