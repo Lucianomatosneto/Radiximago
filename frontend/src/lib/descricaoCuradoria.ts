@@ -25,6 +25,8 @@ export interface LinhaDescricao {
   /** linhas "Marcação N": indice da marcacao (0, 1, 2...) e a cor dela */
   marcacao?: number
   cor?: string
+  /** linhas "Marcação N": dente(s) FDI da marcacao (anatomia no "?") */
+  dentes?: number[]
   /** grupo de dados da prancha (o mesmo de prancha.py CAMPOS_PRANCHA) */
   campo?: 'tipo' | 'regiao' | 'achados' | 'descricao' | 'marcadores'
 }
@@ -47,6 +49,17 @@ const QUALIDADES = ['otima', 'boa', 'regular', 'insatisfatoria']
 export function textoMarcacao(m: Marcacao): string {
   const achado = m.achado === 'outro' && m.achado_descricao ? m.achado_descricao : rotularAchadoMarcacao(m.achado)
   return achado || '—'
+}
+
+/**
+ * Dente(s) de uma marcacao para o "?": os do achado ligado a ela; sem
+ * isso (fichas antigas), o dente da ficha SE ela tiver um so - com varios
+ * nao da para saber qual, e nada e presumido.
+ */
+export function dentesDaMarcacao(m: Marcacao, dentesFicha?: number[] | null): number[] | undefined {
+  if (m.dentes && m.dentes.length) return m.dentes
+  if (dentesFicha && dentesFicha.length === 1) return [dentesFicha[0]]
+  return undefined
 }
 
 /** Devolve uma funcao que transforma um item em linhas "rotulo: valor" (so as preenchidas). */
@@ -83,7 +96,14 @@ export function useDescricaoCuradoria() {
     add(t('achadosDetalhados'), item.achados_detalhe, 'achados')
     add(t('descricao'), item.descricao_didatica, 'descricao')
     ;(item.marcacoes ?? []).forEach((m, i) =>
-      linhas.push({ rotulo: t('marcacaoN', { numero: i + 1 }), valor: textoMarcacao(m), marcacao: i, cor: corMarcacao(m), campo: 'marcadores' })
+      linhas.push({
+        rotulo: t('marcacaoN', { numero: i + 1 }),
+        valor: textoMarcacao(m),
+        marcacao: i,
+        cor: corMarcacao(m),
+        campo: 'marcadores',
+        dentes: dentesDaMarcacao(m, item.dentes),
+      })
     )
     return linhas
   }

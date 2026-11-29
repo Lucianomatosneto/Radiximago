@@ -345,7 +345,7 @@ export default function EtiquetaMarcacoes({
                 <dd className="flex min-w-0 flex-1 flex-wrap items-center gap-1 text-ink">
                   <span className="whitespace-pre-line">{l.valor}</span>
                   {l.valor !== '—' && (
-                    <BotaoDefinicao achado={l.valor} aberta={!!definicoes.abertas[l.rotulo]} onClick={() => void definicoes.alternar(l.rotulo, l.valor)} />
+                    <BotaoDefinicao achado={l.valor} aberta={!!definicoes.abertas[l.rotulo]} onClick={() => void definicoes.alternar(l.rotulo, l.valor, l.dentes)} />
                   )}
                   {definicoes.abertas[l.rotulo] && (
                     <span className="basis-full" onClick={(e) => e.stopPropagation()}>

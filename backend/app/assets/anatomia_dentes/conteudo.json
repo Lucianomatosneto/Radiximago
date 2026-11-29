@@ -1,0 +1,5 @@
+{
+  "_leia_me": "Conteudo OFICIAL da anatomia de cada dente (numeracao FDI), mostrado no '?' de cada marcacao do visualizador. So entra aqui texto/imagem enviados e aprovados pelo responsavel do projeto (Relatorio de auditoria, pontos 09 e 34). Enquanto um dente nao tiver entrada, o '?' mostra 'descricao anatomica em preparacao'. Formato de cada entrada: \"11\": {\"descricao\": \"...\", \"fonte\": \"...\", \"imagem\": \"11.png\"} - a imagem fica nesta mesma pasta.",
+  "versao": "0 (piloto do dente 11 aguardando material)",
+  "dentes": {}
+}

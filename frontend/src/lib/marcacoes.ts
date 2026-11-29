@@ -29,6 +29,10 @@ export interface Marcacao {
   // (GET /reconstrucao/{ref}/plano.png). Sem eles: radiografia.
   plano?: 'axial' | 'sagital' | 'coronal' | null
   corte?: number | null
+  // 29/11/2026 ("?" automatico): dente(s) FDI do achado a que a marcacao
+  // esta ligada (copiado do achado da ficha - achadosFicha.ts). O "?" usa
+  // para mostrar a anatomia do dente marcado.
+  dentes?: number[] | null
   // Inclinacao (graus, sentido horario, em volta do centro) do retangulo ou
   // oval (27/10/2026) - medida em PIXELS da imagem, entao a proporcao da
   // imagem nao deforma a forma.

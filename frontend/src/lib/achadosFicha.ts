@@ -195,11 +195,14 @@ export function marcacoesSincronizadas(marcacoes: Marcacao[], achados: AchadoFic
   return marcacoes.map((m) => {
     const dono = achados.find((a) => a.marcacoes.includes(m.id))
     if (!dono) return m
-    if (dono.termo_id) return { ...m, achado: 'outro', achado_descricao: dono.rotulo ?? null }
+    // 29/11/2026: a marcacao leva o(s) dente(s) do achado - e assim que o
+    // "?" acha sozinho a anatomia do dente marcado
+    const dentes = dono.dentes.length ? [...dono.dentes] : null
+    if (dono.termo_id) return { ...m, achado: 'outro', achado_descricao: dono.rotulo ?? null, dentes }
     const equivalente = EQUIVALENTE_MARCACAO[dono.tipo]
     return equivalente
-      ? { ...m, achado: equivalente, achado_descricao: null }
-      : { ...m, achado: 'outro', achado_descricao: rotuloTipo(dono.tipo) }
+      ? { ...m, achado: equivalente, achado_descricao: null, dentes }
+      : { ...m, achado: 'outro', achado_descricao: rotuloTipo(dono.tipo), dentes }
   })
 }
 

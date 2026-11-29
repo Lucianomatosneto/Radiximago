@@ -826,7 +826,37 @@
       "carregando": "Carregando…",
       "fonte": "Fonte: {fonte}",
       "semDefinicao": "Ainda não há definição cadastrada para este achado.",
-      "erro": "Não foi possível carregar a definição."
+      "erro": "Não foi possível carregar a definição.",
+      "achado": "Achado",
+      "anatomia": "Anatomia — dente {numero}",
+      "anatomiaVarios": "Anatomia dos dentes marcados",
+      "anatomiaPendente": "Descrição anatômica deste dente em preparação.",
+      "semDente": "Esta marcação não está ligada a um dente.",
+      "imagemAnatomia": "Imagem anatômica do dente {numero}",
+      "nomeDente": "{posicao} {deciduo, select, sim {decíduo } other {}}{lado}",
+      "posicoes": {
+        "1": "Incisivo central",
+        "2": "Incisivo lateral",
+        "3": "Canino",
+        "4": "Primeiro pré-molar",
+        "5": "Segundo pré-molar",
+        "6": "Primeiro molar",
+        "7": "Segundo molar",
+        "8": "Terceiro molar"
+      },
+      "posicoesDeciduos": {
+        "1": "Incisivo central",
+        "2": "Incisivo lateral",
+        "3": "Canino",
+        "4": "Primeiro molar",
+        "5": "Segundo molar"
+      },
+      "lados": {
+        "1": "superior direito",
+        "2": "superior esquerdo",
+        "3": "inferior esquerdo",
+        "4": "inferior direito"
+      }
     }
   },
   "Curadoria": {
