@@ -1,0 +1,279 @@
+{
+  "_leia_me": "FICHA DE CADA ACHADO para o '?' das marcacoes (29/11/2026, pedido do Luciano). Ao marcar um achado (ex.: Carie em dentina), o '?' mostra AUTOMATICAMENTE: definicao, 'principais achados radiograficos' e uma imagem ilustrativa, junto com a anatomia do dente. Chaves = codigos da ficha da curadoria (achados) e grupos (ex.: 'carie' vale para todas as caries que nao tiverem ficha propria). IMAGEM: basta salvar nesta pasta um arquivo com o codigo: carie.png, carie_dentina.png... (o especifico tem preferencia sobre o do grupo). SO APARECE o que estiver com \"aprovado\": true - rascunhos ficam guardados aqui ate a validacao do Luciano/especialista.",
+  "versao": "0.1 (carie aprovada; demais em rascunho)",
+  "grupos": {
+    "carie": {
+      "nome": "Cárie Dental",
+      "definicao": "Doença crônica, multifatorial, caracterizada pela desmineralização dos tecidos duros do dente, com perda mineral e formação de cavidade, causada pela ação de ácidos produzidos por biofilme bacteriano.",
+      "achados_radiograficos": [
+        "Radiolucidez localizada na superfície oclusal.",
+        "Perda de continuidade do esmalte e/ou dentina.",
+        "Alteração de forma e contorno da superfície."
+      ],
+      "fonte": "Material enviado pelo responsável do projeto (Luciano, 29/11/2026)",
+      "aprovado": true
+    }
+  },
+  "achados": {
+    "carie_esmalte": {
+      "definicao": "Lesão de cárie restrita ao esmalte, sem atingir a junção amelodentinária.",
+      "achados_radiograficos": [
+        "Radiolucidez limitada ao esmalte, muitas vezes em forma de triângulo com a base na superfície externa.",
+        "Mais visível nas faces proximais (abaixo do ponto de contato), em radiografias interproximais (bite-wing).",
+        "Contorno da dentina subjacente preservado."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "carie_dentina": {
+      "definicao": "Lesão de cárie que ultrapassa a junção amelodentinária e atinge a dentina.",
+      "achados_radiograficos": [
+        "Radiolucidez que cruza a junção amelodentinária e se espalha na dentina.",
+        "Forma frequentemente triangular com a base na junção amelodentinária.",
+        "A lesão real costuma ser maior do que aparece na radiografia."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "carie_proxima_polpa": {
+      "definicao": "Lesão de cárie profunda em dentina, com pequena ou nenhuma camada de dentina aparente entre a lesão e a câmara pulpar.",
+      "achados_radiograficos": [
+        "Radiolucidez extensa que se aproxima do corno pulpar.",
+        "Faixa de dentina radiopaca entre a lesão e a polpa muito fina ou não visível.",
+        "A radiografia não confirma exposição pulpar; a relação com a polpa precisa de avaliação clínica."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "carie_secundaria": {
+      "definicao": "Cárie que se desenvolve na margem ou sob uma restauração existente (cárie recorrente).",
+      "achados_radiograficos": [
+        "Radiolucidez junto à margem da restauração, principalmente na região cervical/proximal.",
+        "Diferenciar de material forrador radiolúcido e de 'burn-out' cervical.",
+        "Comparar com radiografias anteriores ajuda na interpretação."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "perda_ossea_horizontal": {
+      "definicao": "Redução da altura da crista óssea alveolar em nível semelhante em vários dentes vizinhos.",
+      "achados_radiograficos": [
+        "Crista óssea distante mais de ~2 mm da junção cemento-esmalte.",
+        "Nível ósseo aproximadamente paralelo à linha que une as junções cemento-esmalte.",
+        "Lâmina dura da crista pode estar indistinta."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "perda_ossea_vertical": {
+      "definicao": "Perda óssea angular, localizada junto a um dente, formando um defeito em cunha.",
+      "achados_radiograficos": [
+        "Defeito ósseo oblíquo ao longo da raiz, mais profundo junto ao dente.",
+        "Aspecto em 'V' entre o dente e a crista vizinha.",
+        "Pode envolver furca em dentes multirradiculares."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "calculo_dentario": {
+      "definicao": "Depósito mineralizado aderido à superfície dentária (tártaro).",
+      "achados_radiograficos": [
+        "Projeções radiopacas irregulares nas faces proximais, junto à região cervical.",
+        "Aspecto de 'espículas' ou faixa irregular sobre a raiz.",
+        "Frequentemente associado a perda óssea."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "alargamento_ligamento_periodontal": {
+      "definicao": "Aumento da espessura do espaço do ligamento periodontal ao redor da raiz.",
+      "achados_radiograficos": [
+        "Linha radiolúcida ao redor da raiz mais larga que o normal (normal: fina e uniforme).",
+        "Pode ser localizado (ex.: apical) ou ao longo de toda a raiz.",
+        "Associado a inflamação, trauma oclusal ou movimentação dentária."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "lesao_periapical": {
+      "definicao": "Alteração na região do ápice radicular, geralmente de origem inflamatória pulpar.",
+      "achados_radiograficos": [
+        "Radiolucidez em torno do ápice, com perda da lâmina dura apical.",
+        "Limites que variam de difusos a bem definidos.",
+        "A radiografia não diferencia granuloma, cisto, abscesso ou periodontite apical."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "reabsorcao_radicular_externa": {
+      "definicao": "Perda de tecido dentário que começa na superfície externa da raiz.",
+      "achados_radiograficos": [
+        "Encurtamento ou arredondamento do ápice, ou defeito na superfície lateral da raiz.",
+        "O contorno do canal radicular permanece visível e contínuo através da área.",
+        "Pode estar ligada a ortodontia, trauma, dente incluso vizinho ou lesões."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "reabsorcao_radicular_interna": {
+      "definicao": "Perda de tecido dentário que começa na parede do canal radicular ou da câmara pulpar.",
+      "achados_radiograficos": [
+        "Alargamento radiolúcido arredondado ou oval do canal, de contorno nítido.",
+        "O contorno original do canal 'some' dentro da lesão.",
+        "A posição em relação ao canal se mantém em radiografias com ângulos diferentes."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "tratamento_endodontico_presente": {
+      "definicao": "Dente com canal(is) radicular(es) obturado(s) por tratamento endodôntico.",
+      "achados_radiograficos": [
+        "Material radiopaco preenchendo o(s) canal(is) radicular(es).",
+        "Pode haver núcleo/pino e restauração coronária associados.",
+        "Avaliar extensão e densidade da obturação e a região periapical."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "tratamento_endodontico_inadequado": {
+      "definicao": "Tratamento endodôntico com sinais radiográficos de falha técnica.",
+      "achados_radiograficos": [
+        "Obturação curta (aquém) ou longa (além do ápice), ou com espaços vazios.",
+        "Canal visível não obturado.",
+        "Pode estar associado a lesão periapical persistente."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "fratura_radicular": {
+      "definicao": "Solução de continuidade na raiz do dente.",
+      "achados_radiograficos": [
+        "Linha radiolúcida atravessando a raiz (horizontal ou oblíqua).",
+        "Fraturas verticais costumam ser difíceis de ver; podem aparecer como perda óssea em 'halo' ou alargamento do ligamento.",
+        "Pode ser necessário mais de um ângulo de incidência ou tomografia."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "restauracao_presente": {
+      "definicao": "Material restaurador na coroa do dente.",
+      "achados_radiograficos": [
+        "Área de radiopacidade variável conforme o material (amálgama muito radiopaco; resina de radiopaca a pouco radiopaca).",
+        "Contorno compatível com preparo cavitário.",
+        "Avaliar adaptação marginal e excessos."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "restauracao_com_infiltracao": {
+      "definicao": "Restauração com falha de adaptação ou vedamento na margem.",
+      "achados_radiograficos": [
+        "Radiolucidez ou degrau entre a restauração e o dente.",
+        "Excesso ou falta de material na margem proximal.",
+        "Pode estar associada a cárie secundária."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "coroa_protetica": {
+      "definicao": "Coroa artificial que recobre a coroa do dente.",
+      "achados_radiograficos": [
+        "Radiopacidade envolvendo toda a coroa, com contorno regular.",
+        "Coroas metálicas ou metalocerâmicas são muito radiopacas.",
+        "Avaliar adaptação cervical e a região sob a coroa."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "nucleo_pino": {
+      "definicao": "Retentor colocado no canal radicular para sustentar a restauração.",
+      "achados_radiograficos": [
+        "Estrutura radiopaca retilínea dentro do canal radicular.",
+        "Geralmente associada a obturação endodôntica no terço apical.",
+        "Pinos de fibra são menos radiopacos que os metálicos."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "cisto": {
+      "definicao": "Cavidade patológica revestida por epitélio, geralmente de crescimento lento.",
+      "achados_radiograficos": [
+        "Área radiolúcida bem definida, frequentemente com halo radiopaco (cortical).",
+        "Forma arredondada ou oval; pode deslocar dentes ou expandir a cortical.",
+        "O tipo de cisto depende de confirmação histopatológica."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "lesao_radiopaca": {
+      "definicao": "Área de densidade aumentada nos maxilares, de natureza variada.",
+      "achados_radiograficos": [
+        "Imagem mais branca (radiopaca) que o osso vizinho.",
+        "Pode ter halo radiolúcido ou ser contínua com o osso.",
+        "Exemplos: osteosclerose, cementoma, odontoma; o diagnóstico depende de correlação."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "lesao_radiolucida_inespecifica": {
+      "definicao": "Área de densidade diminuída nos maxilares sem características que definam um tipo.",
+      "achados_radiograficos": [
+        "Imagem mais escura (radiolúcida) que o osso vizinho.",
+        "Registrar limites (definidos ou difusos), localização e relação com dentes.",
+        "Sinal de alerta: limites irregulares ou destruição de corticais."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "dente_incluso": {
+      "definicao": "Dente que não irrompeu na época esperada e permanece dentro do osso ou da gengiva.",
+      "achados_radiograficos": [
+        "Dente completamente ou parcialmente envolvido por osso.",
+        "Registrar posição/angulação e relação com dentes vizinhos e estruturas (canal mandibular, seio maxilar).",
+        "Pode ter folículo pericoronário; folículo largo merece atenção."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "dente_supranumerario": {
+      "definicao": "Dente além do número normal da dentição.",
+      "achados_radiograficos": [
+        "Estrutura dentária extra, com forma normal ou alterada (ex.: mesiodente entre os incisivos centrais superiores).",
+        "Pode estar incluso e atrapalhar a erupção dos vizinhos.",
+        "Localização precisa pode exigir tomografia."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "agenesia_dentaria": {
+      "definicao": "Ausência congênita de um ou mais dentes.",
+      "achados_radiograficos": [
+        "Ausência do germe dentário na idade em que já deveria estar visível.",
+        "Mais comum: terceiros molares, incisivos laterais superiores e segundos pré-molares.",
+        "Confirmar com histórico (exodontia anterior exclui agenesia)."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "alteracao_seio_maxilar": {
+      "definicao": "Alteração no aspecto do seio maxilar.",
+      "achados_radiograficos": [
+        "Espessamento da mucosa, nível líquido ou velamento (perda da transparência do seio).",
+        "Imagem em cúpula na parede/assoalho (ex.: pseudocisto).",
+        "Relação com raízes dos dentes posteriores superiores deve ser descrita."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    },
+    "corpo_estranho": {
+      "definicao": "Objeto ou material que não pertence às estruturas anatômicas.",
+      "achados_radiograficos": [
+        "Imagem geralmente muito radiopaca e de contorno nítido.",
+        "Exemplos: fragmentos de material restaurador, de instrumento ou de projétil.",
+        "Distinguir de artefatos da imagem (brincos, piercings, aparelhos)."
+      ],
+      "fonte": "Rascunho da equipe técnica com base na literatura de radiologia odontológica (ex.: White & Pharoah, Radiologia Oral) - A VALIDAR por especialista",
+      "aprovado": false
+    }
+  }
+}

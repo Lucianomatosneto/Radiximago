@@ -858,7 +858,9 @@
         "3": "Lower left",
         "4": "Lower right"
       },
-      "rotuloIlustracao": "Teaching illustration — not a real exam."
+      "rotuloIlustracao": "Teaching illustration — not a real exam.",
+      "principaisAchados": "Main radiographic findings",
+      "imagemAchado": "Illustration of the finding: {achado}"
     }
   },
   "Curadoria": {
