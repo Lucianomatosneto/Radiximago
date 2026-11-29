@@ -562,3 +562,40 @@ describe('ampliar um plano', () => {
     expect(quadro('d3').style.visibility).toBe('')
   })
 })
+
+// 29/11/2026 (relatorio, ponto 31): cada predefinicao pode ser ajustada na
+// mao e salva neste navegador; "Restaurar padrao" volta a de fabrica
+describe('ajuste manual das janelas', () => {
+  afterEach(() => window.localStorage.clear())
+  const campo = (nome: string) => within(painel()).getByLabelText(nome) as HTMLInputElement
+
+  it('digitar largura e nivel, salvar como Osso: vale de agora em diante e o botao mostra o ajuste', () => {
+    const { vps } = montar('CT', 120)
+    fireEvent.click(botao('Osso'))
+    fireEvent.change(campo('Largura (Osso)'), { target: { value: '2000' } })
+    fireEvent.change(campo('Nível (Osso)'), { target: { value: '500' } })
+    fireEvent.click(within(painel()).getByRole('button', { name: 'Salvar esta janela como a predefinição Osso neste navegador' }))
+    expect(vps.ax.setProperties).toHaveBeenLastCalledWith({ voiRange: { lower: -500, upper: 1500 } })
+    expect(JSON.parse(window.localStorage.getItem('radix-janelas-tomografia') || '{}')).toEqual({ Osso: [2000, 500] })
+    // outra janela e volta: Osso usa o ajuste salvo
+    fireEvent.click(botao('Partes moles'))
+    fireEvent.click(botao('Osso (ajuste seu)'))
+    expect(vps.ax.setProperties).toHaveBeenLastCalledWith({ voiRange: { lower: -500, upper: 1500 } })
+  })
+
+  it('restaurar padrao volta aos valores de fabrica', () => {
+    window.localStorage.setItem('radix-janelas-tomografia', JSON.stringify({ Osso: [2000, 500] }))
+    const { vps } = montar('CT', 120)
+    fireEvent.click(botao('Osso (ajuste seu)'))
+    fireEvent.click(within(painel()).getByRole('button', { name: 'Voltar Osso aos valores de fábrica' }))
+    expect(vps.ax.setProperties).toHaveBeenLastCalledWith({ voiRange: { lower: -600, upper: 2400 } })
+    expect(window.localStorage.getItem('radix-janelas-tomografia')).toBe('{}')
+    expect(within(painel()).getByRole('button', { name: 'Osso' })).toBeTruthy()
+  })
+
+  it('Original nao tem ajuste (usa o que vem no exame)', () => {
+    montar('CT', 120)
+    fireEvent.click(botao('Original'))
+    expect(within(painel()).queryByRole('group', { name: 'Ajustar Original' })).toBeNull()
+  })
+})
