@@ -613,7 +613,8 @@
     "errosMaisUm": "Adicionar outro erro…",
     "servidorOcupado": "O servidor está ocupado ou reiniciando. Já tentamos de novo automaticamente.",
     "semConexao": "Sem conexão com o servidor. Verifique a internet e tente de novo.",
-    "tentarDeNovo": "Tentar de novo"
+    "tentarDeNovo": "Tentar de novo",
+    "avisoTermoEspecifico": "Mostrando imagens marcadas como {mostrando}: a radiografia, sozinha, não permite confirmar “{termo}”; o curador marca o achado que a imagem mostra."
   },
   "AlteracoesObservadas": {
     "categorias": {
