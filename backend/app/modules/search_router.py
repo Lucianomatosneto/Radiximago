@@ -54,7 +54,7 @@ from app.modules.curations import (
 from app.modules.achados import Achado, ErroTecnico, TipoAchado, RegiaoAnatomica, TipoErroTecnico, erros_por_ficha
 
 from app.modules.busca_texto import condicao_busca_texto, condicao_termo
-from app.modules.busca_termos import GRUPOS_ACHADO, MAX_CARACTERES_TOKEN, MAX_TERMOS_BUSCA, condicao_grupo, condicao_regiao, condicao_token
+from app.modules.busca_termos import GRUPOS_ACHADO, MAX_CARACTERES_TOKEN, MAX_TERMOS_BUSCA, avisos_dos_termos, condicao_grupo, condicao_regiao, condicao_token
 
 logger = logging.getLogger(__name__)
 
@@ -500,6 +500,9 @@ def pesquisar_imagens(
         "limit": limit,
         "quantidade_retornada": len(itens),
         "itens": itens,
+        # 29/11/2026: termo "mais especifico" (ex.: Granuloma Periapical) -> a
+        # tela avisa que mostra o achado mais geral que o curador marca
+        "avisos_termos": avisos_dos_termos(db, termos),
     }
 
 

@@ -284,6 +284,9 @@ function PesquisaConteudo() {
   const [filtros, setFiltros] = useState<Filtros>(FILTROS_VAZIOS)
   const [resultados, setResultados] = useState<ResultadoImagem[]>([])
   const [totalResultados, setTotalResultados] = useState(0)
+  // 29/11/2026 (VTRI): termo "mais especifico" (ex.: Granuloma Periapical) -
+  // o servidor avisa que mostra o achado mais geral que o curador marca
+  const [avisosTermos, setAvisosTermos] = useState<{ termo: string; mostrando: string[] }[]>([])
   const [totalDisponivel, setTotalDisponivel] = useState<number | null>(null)
   const [jaPesquisou, setJaPesquisou] = useState(false)
   const [pesquisando, setPesquisando] = useState(false)
@@ -567,6 +570,7 @@ function PesquisaConteudo() {
       setPodeTentarDeNovo(false)
       const dados = await resposta.json()
       setResultados(dados.itens ?? [])
+      setAvisosTermos(Array.isArray(dados.avisos_termos) ? dados.avisos_termos : [])
       setTotalResultados(dados.total ?? (dados.itens ?? []).length)
       setSelecionados([])
     } catch {
@@ -1045,6 +1049,24 @@ function PesquisaConteudo() {
           </div>
 
           <div className={filtrosRecolhidos ? 'mt-2' : 'mt-6'}>
+            {/* 29/11/2026: termo de diagnostico mais especifico que a radiografia
+                permite confirmar - mostra o achado da ficha e explica por que */}
+            {jaPesquisou && !pesquisando && avisosTermos.length > 0 && (
+              <div role="note" className="mb-3 space-y-1 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-sm text-ink">
+                {avisosTermos.map((a) => (
+                  <p key={a.termo}>
+                    {t('avisoTermoEspecifico', {
+                      termo: a.termo,
+                      mostrando: a.mostrando
+                        .map((tk) =>
+                          tk.startsWith('estrutura:') ? tSit(`estruturas.${tk.slice(10)}`) : rotuloDoToken(tk) ?? tk
+                        )
+                        .join(', '),
+                    })}
+                  </p>
+                ))}
+              </div>
+            )}
             {!jaPesquisou ? (
               <p className="py-4 text-center text-slate-500">
                 {t('dicaUseFiltros')}

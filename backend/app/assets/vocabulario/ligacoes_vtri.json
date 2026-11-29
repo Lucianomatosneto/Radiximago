@@ -1,0 +1,299 @@
+{
+  "_leia_me": "Ligações entre termos do Vocabulário (VTRI) e o que o curador marca na ficha (29/11/2026). PROPOSTA DA EQUIPE TÉCNICA - A REVISAR por especialista em odontologia. Relações: sinonimo (mesmo conceito), mais_amplo (o termo cobre várias opções da ficha), mais_especifico (diagnóstico que a radiografia sozinha não confirma: a busca mostra o achado da ficha com um aviso), anatomia (estrutura -> região), sem_ligacao. Valores: achados (TipoAchado), regioes (RegiaoAnatomica), grupos (GRUPOS_ACHADO), situacoes (SituacaoDente), estruturas (EstruturaExtradental). Termos com o MESMO NOME de um achado/região da ficha já são ligados sozinhos (vocabulario_ponte.py).",
+  "versao": "0.1 (proposta)",
+  "situacao": "proposta_equipe_a_validar",
+  "ligacoes": [
+    {
+      "termo": "Dente Impactado",
+      "relacao": "sinonimo",
+      "achados": [
+        "dente_incluso"
+      ],
+      "situacoes": [
+        "incluso"
+      ],
+      "observacao": ""
+    },
+    {
+      "termo": "Obturação do Canal Radicular",
+      "relacao": "sinonimo",
+      "achados": [
+        "tratamento_endodontico_presente"
+      ],
+      "situacoes": [
+        "endodontia"
+      ],
+      "observacao": ""
+    },
+    {
+      "termo": "Pinos Dentários",
+      "relacao": "sinonimo",
+      "achados": [
+        "nucleo_pino"
+      ],
+      "observacao": ""
+    },
+    {
+      "termo": "Restauração Dentária Permanente",
+      "relacao": "sinonimo",
+      "achados": [
+        "restauracao_presente"
+      ],
+      "situacoes": [
+        "restaurado"
+      ],
+      "observacao": ""
+    },
+    {
+      "termo": "Falha de Restauração Dentária",
+      "relacao": "sinonimo",
+      "achados": [
+        "restauracao_com_infiltracao"
+      ],
+      "observacao": "Aproximado: falha inclui fratura/desadaptação; a ficha registra infiltração. Conferir."
+    },
+    {
+      "termo": "Placa Aterosclerótica",
+      "relacao": "sinonimo",
+      "estruturas": [
+        "ateroma_carotideo"
+      ],
+      "observacao": "Na radiografia odontológica, só a placa calcificada na carótida (ateroma)."
+    },
+    {
+      "termo": "Cárie Dentária",
+      "relacao": "mais_amplo",
+      "grupos": [
+        "carie"
+      ],
+      "situacoes": [
+        "carie"
+      ],
+      "observacao": ""
+    },
+    {
+      "termo": "Reabsorção da Raiz",
+      "relacao": "mais_amplo",
+      "grupos": [
+        "reabsorcao"
+      ],
+      "observacao": ""
+    },
+    {
+      "termo": "Fraturas dos Dentes",
+      "relacao": "mais_amplo",
+      "achados": [
+        "fratura_radicular"
+      ],
+      "observacao": "A ficha só tem fratura radicular por enquanto."
+    },
+    {
+      "termo": "Doenças Maxilomandibulares",
+      "relacao": "mais_amplo",
+      "grupos": [
+        "lesoes_osseas"
+      ],
+      "estruturas": [
+        "lesao_ossea_radiolucida",
+        "lesao_ossea_radiopaca"
+      ],
+      "observacao": ""
+    },
+    {
+      "termo": "Boca Edêntula",
+      "relacao": "mais_amplo",
+      "situacoes": [
+        "ausente"
+      ],
+      "observacao": "Traz imagens com algum dente marcado como ausente. Conferir se deve exigir ausência total."
+    },
+    {
+      "termo": "Doenças das Artérias Carótidas",
+      "relacao": "mais_amplo",
+      "estruturas": [
+        "ateroma_carotideo"
+      ],
+      "observacao": ""
+    },
+    {
+      "termo": "Cálculos",
+      "relacao": "mais_amplo",
+      "achados": [
+        "calculo_dentario"
+      ],
+      "estruturas": [
+        "sialolito",
+        "tonsilolito"
+      ],
+      "observacao": "MeSH 'Calculi' cobre qualquer cálculo (dentário, salivar, tonsilar). Conferir."
+    },
+    {
+      "termo": "Granuloma Periapical",
+      "relacao": "mais_especifico",
+      "achados": [
+        "lesao_periapical"
+      ],
+      "observacao": "A radiografia não diferencia granuloma, cisto, abscesso e periodontite apical; o curador marca 'Lesão periapical'."
+    },
+    {
+      "termo": "Abscesso Periapical",
+      "relacao": "mais_especifico",
+      "achados": [
+        "lesao_periapical"
+      ],
+      "observacao": "A radiografia não diferencia granuloma, cisto, abscesso e periodontite apical; o curador marca 'Lesão periapical'."
+    },
+    {
+      "termo": "Periodontite Periapical",
+      "relacao": "mais_especifico",
+      "achados": [
+        "lesao_periapical"
+      ],
+      "observacao": "A radiografia não diferencia granuloma, cisto, abscesso e periodontite apical; o curador marca 'Lesão periapical'."
+    },
+    {
+      "termo": "Cisto Radicular",
+      "relacao": "mais_especifico",
+      "achados": [
+        "lesao_periapical"
+      ],
+      "observacao": "A radiografia não diferencia granuloma, cisto, abscesso e periodontite apical; o curador marca 'Lesão periapical'."
+    },
+    {
+      "termo": "Cisto Dentígero",
+      "relacao": "mais_especifico",
+      "achados": [
+        "cisto"
+      ],
+      "observacao": "O tipo de cisto depende de confirmação histopatológica."
+    },
+    {
+      "termo": "Cistos Odontogênicos",
+      "relacao": "mais_especifico",
+      "achados": [
+        "cisto"
+      ],
+      "observacao": "O tipo de cisto depende de confirmação histopatológica."
+    },
+    {
+      "termo": "Cementoma",
+      "relacao": "mais_especifico",
+      "achados": [
+        "lesao_radiopaca"
+      ],
+      "estruturas": [
+        "lesao_ossea_radiopaca"
+      ],
+      "observacao": "A imagem mostra uma lesão radiopaca; o diagnóstico depende de outros dados."
+    },
+    {
+      "termo": "Osteosclerose",
+      "relacao": "mais_especifico",
+      "achados": [
+        "lesao_radiopaca"
+      ],
+      "estruturas": [
+        "lesao_ossea_radiopaca"
+      ],
+      "observacao": "A imagem mostra uma lesão radiopaca; o diagnóstico depende de outros dados."
+    },
+    {
+      "termo": "Ossificação Heterotópica",
+      "relacao": "mais_especifico",
+      "achados": [
+        "lesao_radiopaca"
+      ],
+      "estruturas": [
+        "lesao_ossea_radiopaca"
+      ],
+      "observacao": "A imagem mostra uma lesão radiopaca; o diagnóstico depende de outros dados."
+    },
+    {
+      "termo": "Sinusite Maxilar",
+      "relacao": "mais_especifico",
+      "achados": [
+        "alteracao_seio_maxilar"
+      ],
+      "estruturas": [
+        "seio_maxilar"
+      ],
+      "observacao": "Sinusite é diagnóstico clínico; a imagem mostra alteração do seio."
+    },
+    {
+      "termo": "Exposição da Polpa Dentária",
+      "relacao": "mais_especifico",
+      "achados": [
+        "carie_proxima_polpa"
+      ],
+      "observacao": "A exposição pulpar não se confirma pela radiografia."
+    },
+    {
+      "termo": "Estenose das Carótidas",
+      "relacao": "mais_especifico",
+      "estruturas": [
+        "ateroma_carotideo"
+      ],
+      "observacao": "A radiografia odontológica mostra a calcificação, não o grau de estenose."
+    },
+    {
+      "termo": "Restauração Dentária Temporária",
+      "relacao": "mais_especifico",
+      "achados": [
+        "restauracao_presente"
+      ],
+      "situacoes": [
+        "restaurado"
+      ],
+      "observacao": "A ficha não separa restauração temporária de permanente."
+    },
+    {
+      "termo": "Esmalte Dentário",
+      "relacao": "anatomia",
+      "regioes": [
+        "coroa"
+      ],
+      "observacao": ""
+    },
+    {
+      "termo": "Dentina",
+      "relacao": "anatomia",
+      "regioes": [
+        "coroa",
+        "raiz"
+      ],
+      "observacao": ""
+    },
+    {
+      "termo": "Ligamento Periodontal",
+      "relacao": "anatomia",
+      "regioes": [
+        "periodonto"
+      ],
+      "observacao": ""
+    },
+    {
+      "termo": "Ápice Dentário",
+      "relacao": "anatomia",
+      "regioes": [
+        "regiao_periapical"
+      ],
+      "observacao": ""
+    },
+    {
+      "termo": "Nervo Mandibular",
+      "relacao": "anatomia",
+      "regioes": [
+        "canal_mandibular"
+      ],
+      "estruturas": [
+        "canal_mandibular"
+      ],
+      "observacao": ""
+    },
+    {
+      "termo": "Radiografia Dentária",
+      "relacao": "sem_ligacao",
+      "observacao": "Descreve o tipo de exame (todas as imagens do acervo); não vira filtro."
+    }
+  ]
+}
