@@ -33,6 +33,7 @@ from app.modules.achados import REGIAO_PADRAO_POR_ACHADO, REGIOES_PADRAO_POR_EXA
 from app.modules.busca_texto import condicao_busca_texto, condicao_termo
 from app.modules.curations import Curation
 from app.modules.vocabulario import TermoVocabulario
+from app.modules.vocabulario_ponte import achado_do_termo, regiao_do_termo
 
 MAX_TERMOS_BUSCA = 12
 MAX_CARACTERES_TOKEN = 160
@@ -168,8 +169,20 @@ def condicao_vocabulario(db: Session, termo_id: int):
     if termo.na_busca is False:
         # 08/11/2026: o curador escolheu nao oferecer este termo na Pesquisa avancada
         raise HTTPException(status_code=422, detail=f"O termo '{termo.termo}' não está disponível na Pesquisa avançada.")
+    partes = [condicao_termo(termo_id)]
     texto = condicao_busca_texto(db, termo.termo)
-    return or_(condicao_termo(termo_id), texto) if texto is not None else condicao_termo(termo_id)
+    if texto is not None:
+        partes.append(texto)
+    # 29/11/2026 (VTRI): termo com o mesmo nome de um achado/regiao da ficha
+    # e o mesmo conceito - a busca por ele (ou por um sinonimo em ingles ou
+    # espanhol) traz as fichas que o curador marcou com aquele achado/regiao
+    achado = achado_do_termo(termo.termo_normalizado)
+    if achado:
+        partes.append(condicao_achado(achado))
+    regiao = regiao_do_termo(termo.termo_normalizado)
+    if regiao:
+        partes.append(condicao_regiao(regiao))
+    return or_(*partes) if len(partes) > 1 else partes[0]
 
 
 def condicao_token(db: Session, token: str):

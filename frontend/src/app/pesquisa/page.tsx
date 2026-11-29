@@ -38,7 +38,9 @@ import {
   type ItemCatalogo,
   type TermoBusca,
   type TermoVocabularioApi,
+  juntarVocabularioAosAchados,
 } from '../../lib/catalogoTermos'
+import { NOMES_PT_ACHADOS_REGIOES } from '../../lib/nomesPtAchados'
 
 // `chave` referencia o namespace Pesquisa.opcoes das mensagens de traducao
 // (messages/pt.json e messages/en.json) - o rotulo (label) visivel vem de
@@ -368,7 +370,7 @@ function PesquisaConteudo() {
       rotulo,
       chaves: [rotulo, ...extras].map(normalizarBusca),
     })
-    return [
+    const base = [
       ...GRUPOS_TERMOS.map((g) => item('grupo', g, t(`grupos.${g}`), [t(`gruposPalavras.${g}`)])),
       ...TIPOS_ACHADO.filter((v) => v !== 'outro').map((v) => item('achado', v, tAlteracoesItens(v))),
       ...REGIOES_ANATOMICAS.map((v) =>
@@ -376,8 +378,14 @@ function PesquisaConteudo() {
       ),
       ...GRUPOS_DENTES.map((g) => item('dentes', g, tTermos(`dentes.${g}`), [tTermos(`dentesPalavras.${g}`)])),
       ...DENTES_FDI.map((n) => item('dente', String(n), tTermos('denteNumero', { numero: n }), [String(n)])),
-      ...itensDoVocabulario(termosVocabulario, (sin) => tTermos('sinonimos', { lista: sin })),
     ]
+    // 29/11/2026: sinonimos do vocabulario (VTRI, en/es) ligados ao achado ou
+    // regiao de mesmo nome em portugues - o que o curador marca
+    return juntarVocabularioAosAchados(
+      base,
+      itensDoVocabulario(termosVocabulario, (sin) => tTermos('sinonimos', { lista: sin })),
+      NOMES_PT_ACHADOS_REGIOES
+    )
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [termosVocabulario])
   const rotuloDoToken = (tk: string) => catalogo.find((i) => token(i) === tk)?.rotulo
