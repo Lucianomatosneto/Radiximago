@@ -1300,6 +1300,55 @@ window.config = {
     ['3', '3D', 'volume3d', 'coronal'],
   ];
   var JANELAS = [['Osso', 3000, 900], ['Partes moles', 1000, 150], ['Dentes', 3000, 1000], ['Original', 0, 0]];
+  // AJUSTE MANUAL DAS PREDEFINICOES (relatorio de auditoria, ponto 31 -
+  // 29/11/2026, pedido do Luciano): cada janela (Osso, Partes moles, Dentes)
+  // pode ser ajustada na mao - arrastando o mouse com a ferramenta de
+  // janela do OHIF ou digitando Largura e Nivel - e SALVA como a nova
+  // predefinicao daquele nome. Fica guardada NESTE navegador (localStorage),
+  // so para quem usa este computador: nao muda o DICOM nem a predefinicao
+  // dos outros. "Restaurar padrao" volta aos valores de fabrica acima.
+  // Os valores ficam na escala HU (como os de fabrica) e sao convertidos
+  // para a escala de cada exame na hora de aplicar, como os de fabrica.
+  var CHAVE_JANELAS = 'radix-janelas-tomografia';
+  function janelasSalvas() {
+    try { return JSON.parse(window.localStorage.getItem(CHAVE_JANELAS) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function guardarJanelas(dados) {
+    try { window.localStorage.setItem(CHAVE_JANELAS, JSON.stringify(dados)); return true; } catch (e) { return false; }
+  }
+  // as janelas em uso: as de fabrica com os ajustes salvos por cima
+  function janelasAtuais() {
+    var salvas = janelasSalvas();
+    return JANELAS.map(function (j) {
+      var s = salvas[j[0]];
+      return s && isFinite(s[0]) && isFinite(s[1]) && s[0] > 0 ? [j[0], s[0], s[1]] : j;
+    });
+  }
+  function salvarJanela(nome, largura, nivel) {
+    var dados = janelasSalvas();
+    dados[nome] = [Math.round(largura), Math.round(nivel)];
+    guardarJanelas(dados);
+    janela(nome, dados[nome][0], dados[nome][1]);
+  }
+  function restaurarJanela(nome) {
+    var dados = janelasSalvas();
+    delete dados[nome];
+    guardarJanelas(dados);
+    var j = JANELAS.filter(function (x) { return x[0] === nome; })[0];
+    if (j) janela(j[0], j[1], j[2]);
+  }
+  // janela que esta na tela agora (a do quadro de plano), na escala HU
+  function janelaNaTela() {
+    var planos = quadros().filter(function (q) { return !q.e3d; });
+    if (!planos.length) return null;
+    try {
+      var voi = planos[0].vp.getProperties().voiRange;
+      if (!voi || !isFinite(voi.lower) || !isFinite(voi.upper)) return null;
+      var e = escalaDoExame(planos[0].vp);
+      var a = e.a || 1;
+      return { largura: (voi.upper - voi.lower) / a, nivel: ((voi.lower + voi.upper) / 2 - e.b) / a };
+    } catch (err) { return null; }
+  }
   var ESPESSURAS = [['0,625 mm', 0.625], ['2 mm', 2], ['5 mm', 5], ['10 mm', 10]];
   // cornerstone3D BlendModes: 0 = COMPOSITE (corte normal), 3 = AVERAGE_INTENSITY_BLEND (media)
   var MISTURA_NORMAL = 0;
@@ -1613,7 +1662,7 @@ window.config = {
   }
 
   function reaplicar() {
-    var j = JANELAS.filter(function (x) { return x[0] === escolhas.janela; })[0];
+    var j = janelasAtuais().filter(function (x) { return x[0] === escolhas.janela; })[0];
     if (j && j[1]) janela(j[0], j[1], j[2]);
     if (escolhas.espessura !== 0.625) espessura(escolhas.espessura);
   }
@@ -1768,6 +1817,59 @@ window.config = {
     return b;
   }
 
+  // ajuste manual da janela escolhida (ponto 31): Largura e Nivel em HU
+  function formularioJanela(j, temAjuste) {
+    var g = document.createElement('div');
+    g.setAttribute('role', 'group');
+    g.setAttribute('aria-label', 'Ajustar ' + j[0]);
+    g.style.cssText = 'display:flex;flex-direction:column;gap:4px;padding:6px;border:1px solid #2dd4bf33;border-radius:8px';
+    var titulo = document.createElement('span');
+    titulo.textContent = 'Ajustar ' + j[0];
+    titulo.style.cssText = 'color:#99f6e4;font:600 11px Inter,system-ui,sans-serif';
+    g.appendChild(titulo);
+    function campo(rotulo, valor) {
+      var l = document.createElement('label');
+      l.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:4px;color:#cbd5e1;font:11px Inter,system-ui,sans-serif';
+      l.appendChild(document.createTextNode(rotulo));
+      var i = document.createElement('input');
+      i.type = 'number';
+      i.step = '10';
+      i.value = String(Math.round(valor));
+      i.setAttribute('aria-label', rotulo + ' (' + j[0] + ')');
+      i.style.cssText = 'width:64px;padding:2px 4px;border-radius:4px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font:12px Inter,system-ui,sans-serif';
+      i.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
+      l.appendChild(i);
+      g.appendChild(l);
+      return i;
+    }
+    var na = janelaNaTela();
+    var cLargura = campo('Largura', na ? na.largura : j[1]);
+    var cNivel = campo('Nível', na ? na.nivel : j[2]);
+    var dica = document.createElement('span');
+    dica.textContent = 'Ou arraste na imagem (ferramenta Janela) e salve.';
+    dica.style.cssText = 'color:#94a3b8;font:10px Inter,system-ui,sans-serif';
+    g.appendChild(dica);
+    g.appendChild(botao('Aplicar', null, function () {
+      var la = Number(cLargura.value), ni = Number(cNivel.value);
+      if (la > 0 && isFinite(ni)) janela(j[0], la, ni);
+    }, 'Aplicar a largura e o nível digitados'));
+    g.appendChild(botao('Salvar como ' + j[0], null, function () {
+      var la = Number(cLargura.value), ni = Number(cNivel.value);
+      var tela = janelaNaTela();
+      // se a pessoa arrastou na imagem depois de abrir o painel, vale a tela
+      if (tela && (Math.abs(tela.largura - la) > 1 || Math.abs(tela.nivel - ni) > 1) &&
+          String(Math.round(la)) === cLargura.defaultValue && String(Math.round(ni)) === cNivel.defaultValue) {
+        la = tela.largura; ni = tela.nivel;
+      }
+      if (la > 0 && isFinite(ni)) salvarJanela(j[0], la, ni);
+    }, 'Salvar esta janela como a predefinição ' + j[0] + ' neste navegador'));
+    if (temAjuste) {
+      g.appendChild(botao('Restaurar padrão', null, function () { restaurarJanela(j[0]); },
+        'Voltar ' + j[0] + ' aos valores de fábrica'));
+    }
+    return g;
+  }
+
   function grupo(titulo, itens) {
     var g = document.createElement('div');
     g.setAttribute('role', 'group');
@@ -1809,9 +1911,15 @@ window.config = {
     painel.appendChild(grupo('Planos', PLANOS.map(function (p) {
       return botao(p[1], (escolhas.planos || '').indexOf(p[0]) >= 0, function () { alternarPlano(p[0]); });
     })));
-    painel.appendChild(grupo('Janela', JANELAS.map(function (j) {
-      return botao(j[0], escolhas.janela === j[0], function () { janela(j[0], j[1], j[2]); });
+    var salvas = janelasSalvas();
+    painel.appendChild(grupo('Janela', janelasAtuais().map(function (j) {
+      var nomeBotao = salvas[j[0]] ? j[0] + ' •' : j[0];
+      var b = botao(nomeBotao, escolhas.janela === j[0], function () { janela(j[0], j[1], j[2]); },
+        salvas[j[0]] ? j[0] + ' (ajuste seu)' : j[0]);
+      return b;
     })));
+    var atual = janelasAtuais().filter(function (x) { return x[0] === escolhas.janela && x[1]; })[0];
+    if (atual) painel.appendChild(formularioJanela(atual, !!salvas[atual[0]]));
     painel.appendChild(grupo('Espessura', ESPESSURAS.map(function (e) {
       return botao(e[0], escolhas.espessura === e[1], function () { espessura(e[1]); });
     })));
