@@ -541,8 +541,12 @@ describe('escolher a modalidade', () => {
     const servidor = await abrir(varias())
     const escolha = await screen.findByRole('group', { name: 'Qual modalidade você quer curar agora?' })
     expect(within(escolha).getAllByRole('button').map((b) => b.textContent)).toEqual([
-      'Panorâmica3',
+      // 29/11/2026 (ponto 21): as 5 modalidades principais sempre aparecem
       'Periapical1',
+      'Interproximalnenhuma na fila0',
+      'Oclusalnenhuma na fila0',
+      'Panorâmica3',
+      'Tomografianenhuma na fila0',
       'Intraoral (tipo não informado)2',
       'Não informado1',
       'Todas7',
@@ -618,8 +622,11 @@ describe('escolher a modalidade', () => {
     const caixa = screen.getByRole('combobox', { name: 'Modalidade' }) as HTMLSelectElement
     expect(Array.from(caixa.options).map((o) => o.textContent)).toEqual([
       'Todas (7)',
-      'Panorâmica (3)',
       'Periapical (1)',
+      'Interproximal (0)',
+      'Oclusal (0)',
+      'Panorâmica (3)',
+      'Tomografia (0)',
       'Intraoral (tipo não informado) (2)',
       'Não informado (1)',
     ])
@@ -639,11 +646,22 @@ describe('escolher a modalidade', () => {
     expect(servidor.alteracoes()[0]).toEqual({ metodo: 'POST', caminho: '/curation/302', corpo: {} })
   })
 
-  it('uma so modalidade na fila: abre sozinha, sem perguntar', async () => {
-    await abrirComFicha(
+  // 29/11/2026 (ponto 21): antes, com uma so modalidade, abria sozinha; agora
+  // a tela inicial mostra SEMPRE as 5 modalidades (nenhuma ficha e criada)
+  it('uma so modalidade na fila: tambem mostra as 5 modalidades antes de abrir', async () => {
+    const servidor = await abrir(
       rotasPadrao({ [FILA]: { corpo: { itens: [IMAGEM(301), IMAGEM(302)], total_pendentes: 2, aguardando_recorte: 0, por_tipo: { periapical: 2 } } } }),
     )
-    expect(screen.queryByRole('group', { name: 'Qual modalidade você quer curar agora?' })).toBeNull()
+    const escolha = await screen.findByRole('group', { name: 'Qual modalidade você quer curar agora?' })
+    expect(within(escolha).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Periapical2',
+      'Interproximalnenhuma na fila0',
+      'Oclusalnenhuma na fila0',
+      'Panorâmicanenhuma na fila0',
+      'Tomografianenhuma na fila0',
+      'Todas2',
+    ])
+    expect(servidor.alteracoes()).toEqual([])
   })
 })
 
