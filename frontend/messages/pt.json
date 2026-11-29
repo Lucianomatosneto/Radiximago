@@ -1434,7 +1434,8 @@
     "confirmarEmailTitulo": "Enviar por e-mail?",
     "confirmarEmailLote": "{quantidade, plural, one {A imagem selecionada vai} other {As # imagens selecionadas vão}} para o e-mail cadastrado na sua conta. Confirma o envio?",
     "simEnviar": "Sim, enviar",
-    "cancelarEnvio": "Cancelar"
+    "cancelarEnvio": "Cancelar",
+    "indisponiveis": "{quantidade, plural, one {# imagem salva está indisponível} other {# imagens salvas estão indisponíveis}} no momento (em revisão ou arquivada pela curadoria). Ela volta a aparecer quando for aprovada de novo."
   },
   "VisualizarImagem": {
     "tituloPrefixo": "Detalhes",
@@ -3357,7 +3358,7 @@
     }
   },
   "EnviarParaGrupo": {
-    "botao": "Enviar para um grupo",
+    "botao": "Enviar para pessoas ou grupos",
     "explica": "{n, plural, one {A imagem selecionada vai} other {As # imagens selecionadas vão}} para os grupos que você escolher, com as marcações oficiais da ficha.",
     "meusGrupos": "Meus grupos",
     "semGrupos": "Você ainda não tem grupos. Crie um abaixo.",
@@ -3366,15 +3367,19 @@
     "convidarAjuda": "Quem você escolher recebe um convite e entra no grupo quando aceitar.",
     "criar": "Criar grupo",
     "cancelar": "Cancelar",
-    "recado": "Recado para o grupo (opcional)",
-    "comentar": "Participantes podem comentar",
+    "recado": "Recado (opcional)",
+    "comentar": "Quem recebe pode comentar/responder",
     "prepararAula": "Preparar aula com marcações próprias (só esta imagem)",
     "enviar": "Enviar {n, plural, one {1 imagem} other {# imagens}}",
     "fechar": "Fechar",
     "resultado": "Enviadas: {enviadas} · já estavam no grupo: {ja}.",
     "erroEnviar": "Não foi possível enviar. Tente de novo.",
     "erroLimite": "Muitos envios em pouco tempo. Espere um minuto e envie o restante.",
-    "erroCriar": "Não foi possível criar o grupo."
+    "erroCriar": "Não foi possível criar o grupo.",
+    "explicaGeral": "{n, plural, one {A imagem selecionada vai} other {As # imagens selecionadas vão}} para as pessoas e os grupos que você escolher, com as marcações oficiais da ficha.",
+    "pessoas": "Pessoas (nome ou e-mail)",
+    "limitePessoas": "São {total} envios para pessoas; o limite é {limite} por vez. Escolha menos imagens ou menos pessoas e envie em partes.",
+    "resultadoGeral": "Enviadas para pessoas: {pessoas} · para grupos: {enviadas} · já estavam no grupo: {ja}."
   },
   "ModalidadeFila": {
     "periapical": "Periapical",

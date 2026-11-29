@@ -259,7 +259,8 @@ export default function CompartilhadasComigoPage() {
 
   return (
     <div className="flex min-h-screen bg-base">
-      <Sidebar />
+      {/* 29/11/2026 (relatorio, pontos 16-19): menu comeca RECOLHIDO a cada entrada; o botao abre */}
+      <Sidebar recolhivel />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />
         <main ref={areaPrincipalRef} className="flex-1 overflow-x-clip px-3 pb-3 sm:px-6">
