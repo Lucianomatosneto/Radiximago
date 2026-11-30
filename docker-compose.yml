@@ -11,7 +11,7 @@ x-registros: &registros
 services:
   # --- Banco de dados PostgreSQL ---
   radix-postgres:
-    image: postgres:16
+    image: postgres:19
     container_name: radix-postgres
     logging: *registros
     restart: unless-stopped
@@ -34,7 +34,7 @@ services:
   # BACKUP_RETENCAO mais recentes de cada tipo. E so local (grava em
   # ./backups no host) - nao substitui um backup off-site.
   radix-backup:
-    image: postgres:16-alpine
+    image: postgres:19-alpine
     container_name: radix-backup
     logging: *registros
     restart: unless-stopped
