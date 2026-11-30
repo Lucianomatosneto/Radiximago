@@ -1,6 +1,7 @@
 'use client'
 
 import { ReactNode, useState } from 'react'
+import ResultadosDesafio from '../../components/relatorios/ResultadosDesafio'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import Sidebar from '../../components/Sidebar'
@@ -429,6 +430,8 @@ export default function RelatoriosPage() {
                   </table>
                 </section>
               )}
+              {/* 30/11/2026: resultados do modo desafio (pesquisa), so administrador */}
+              {perfil === 'administrador' && <ResultadosDesafio />}
             </>
           )}
         </main>

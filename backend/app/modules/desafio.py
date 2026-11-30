@@ -160,3 +160,86 @@ def revogar_consentimento(usuario: User = Depends(obter_usuario_atual), db: Sess
         ))
     db.commit()
     return {"aceito": False}
+
+
+# ------------------------------------------------------------------ resultados
+# 30/11/2026 (pedido do Luciano: "preciso ter tudo ativado enquanto esta
+# localhost, vamos testar"): o pesquisador precisa VER os resultados
+# guardados para avaliar a funcao. So o ADMINISTRADOR (o pesquisador
+# responsavel). Saida PSEUDONIMIZADA (LGPD art. 13, par. 4): cada estudante
+# vira um codigo "P-xxxxxxxx" (HMAC do numero de cadastro com a chave do
+# sistema) - o mesmo estudante tem sempre o mesmo codigo, mas o codigo nao
+# revela quem e. Sem nome, e-mail ou numero de cadastro. Cada consulta fica
+# na auditoria.
+import csv  # noqa: E402
+import hashlib  # noqa: E402
+import hmac  # noqa: E402
+import io  # noqa: E402
+
+from fastapi import Query  # noqa: E402
+from fastapi.responses import Response  # noqa: E402
+
+from app.modules.auth import PERFIS_ADMIN, exigir_perfis  # noqa: E402
+
+
+def codigo_participante(usuario_id: int) -> str:
+    chave = settings.JWT_SECRET_KEY.encode()
+    return "P-" + hmac.new(chave, f"desafio:{usuario_id}".encode(), hashlib.sha256).hexdigest()[:8]
+
+
+@router.get("/resultados")
+def listar_resultados(
+    formato: str = Query("json", max_length=4, pattern="^(json|csv)$"),
+    usuario: User = Depends(exigir_perfis(*PERFIS_ADMIN)),
+    db: Session = Depends(get_db),
+):
+    from app.modules.curations import Curation
+
+    linhas = (
+        db.query(ResultadoDesafio, Curation.tipo_radiografia)
+        .join(Curation, Curation.id == ResultadoDesafio.curation_id)
+        .order_by(ResultadoDesafio.id)
+        .all()
+    )
+    itens = [
+        {
+            "participante": codigo_participante(r.usuario_id),
+            "ficha": r.curation_id,
+            "tipo_exame": tipo,
+            "total_lesoes": r.total_lesoes,
+            "encontradas": r.encontradas,
+            "palpites": r.palpites,
+            "acerto": round(r.encontradas / r.total_lesoes, 4) if r.total_lesoes else None,
+            "versao_tcle": r.versao_tcle,
+            "data": r.criado_em.isoformat() if r.criado_em else None,
+        }
+        for r, tipo in linhas
+    ]
+    participantes = {i["participante"] for i in itens}
+    consentimentos = db.query(func.count(ConsentimentoPesquisa.id)).filter(ConsentimentoPesquisa.revogado_em.is_(None)).scalar() or 0
+    db.add(AuditLog(
+        usuario_id=usuario.id, acao="consulta_resultados_desafio", entidade="resultados_desafio", entidade_id=None,
+        resultado="sucesso", detalhes=f"Consultou os resultados do modo desafio ({formato}): {len(itens)} rodadas, pseudonimizadas.",
+    ))
+    db.commit()
+    if formato == "csv":
+        saida = io.StringIO()
+        campos = ["participante", "ficha", "tipo_exame", "total_lesoes", "encontradas", "palpites", "acerto", "versao_tcle", "data"]
+        escritor = csv.DictWriter(saida, fieldnames=campos, delimiter=";")
+        escritor.writeheader()
+        escritor.writerows(itens)
+        return Response(
+            content=saida.getvalue().encode("utf-8-sig"),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="radix-imago-resultados-desafio.csv"', "Cache-Control": "no-store"},
+        )
+    acertos = [i["acerto"] for i in itens if i["acerto"] is not None]
+    return {
+        "registro_ativo": settings.DESAFIO_REGISTRO_ATIVO,
+        "versao_tcle": settings.TCLE_PESQUISA_VERSAO.strip() or None,
+        "consentimentos_vigentes": consentimentos,
+        "total_rodadas": len(itens),
+        "total_participantes": len(participantes),
+        "acerto_medio": round(sum(acertos) / len(acertos), 4) if acertos else None,
+        "itens": itens,
+    }

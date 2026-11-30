@@ -3666,5 +3666,40 @@
     "preservacao": "Os arquivos DICOM originais não são alterados; a série nova fica ligada ao estudo e à série de origem.",
     "verTitulo": "Série {n} (MPR)",
     "fechar": "Fechar"
+  },
+  "ConsentimentoDesafio": {
+    "titulo": "Pesquisa do mestrado",
+    "participando": "Você participa (TCLE versão {versao}): os resultados do desafio são guardados.",
+    "naoParticipando": "Você não participa: os resultados não são guardados.",
+    "registroDesligado": "(registro desligado no servidor)",
+    "verTermo": "Ver o termo",
+    "fecharTermo": "Fechar o termo",
+    "avisoTeste": "TEXTO PROVISÓRIO, SÓ PARA TESTE LOCAL. Não é o TCLE aprovado pelo Comitê de Ética.",
+    "resumo1": "Esta pesquisa de mestrado (PPGINFOS) avalia se o modo desafio ajuda no aprendizado da leitura de tomografias.",
+    "resumo2": "Se você aceitar, o Rádix guarda só contagens de cada rodada (quantas lesões havia, quantas você encontrou e quantos cliques deu), ligadas a um código, sem o seu nome. Nada muda na sua nota ou no seu acesso.",
+    "resumo3": "A participação é voluntária. Você pode retirar o consentimento quando quiser, aqui mesmo; depois disso nada novo é guardado.",
+    "versao": "Versão do termo: {versao}",
+    "aceitar": "Li e aceito participar",
+    "retirar": "Retirar meu consentimento",
+    "erro": "Não foi possível registrar agora. Tente de novo."
+  },
+  "ResultadosDesafio": {
+    "titulo": "Modo desafio: resultados para a pesquisa",
+    "baixarCsv": "Baixar CSV",
+    "ligado": "Registro ligado",
+    "desligado": "Registro desligado",
+    "versao": "TCLE versão {versao}",
+    "semTcle": "sem TCLE configurado",
+    "resumo": "{consentimentos} consentimentos vigentes, {rodadas} rodadas de {participantes} participantes, acerto médio {acerto}",
+    "avisoTeste": "Versão de TESTE: estes resultados vêm do teste local e devem ser apagados antes da coleta real.",
+    "vazio": "Nenhum resultado guardado ainda.",
+    "participante": "Participante (código)",
+    "ficha": "Ficha",
+    "encontradas": "Encontradas",
+    "palpites": "Cliques",
+    "acerto": "Acerto",
+    "tcle": "TCLE",
+    "data": "Data",
+    "erro": "Não foi possível carregar os resultados."
   }
 }

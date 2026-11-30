@@ -26,6 +26,7 @@ import CamadaSegmentacoes from '../segmentacao/CamadaSegmentacoes'
 import LocalizadorTomografia, { type PlanoTomografia } from '../curadoria/LocalizadorTomografia'
 import MedidasTomografia, { type FerramentaMedida, type Medida } from '../curadoria/MedidasTomografia'
 import { CHAVE_ACHADO } from '../segundaOpiniao/tipos'
+import ConsentimentoDesafio from './ConsentimentoDesafio'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
 import type { Marcacao } from '../../lib/marcacoes'
 import { listarSegmentacoes, type Segmentacao } from '../../lib/segmentacoes'
@@ -276,6 +277,8 @@ export default function LeituraTomografia({
               </div>
             )}
           </div>
+          {/* 30/11/2026: aceite do TCLE da pesquisa (so com TCLE configurado) */}
+          {desafio && <ConsentimentoDesafio />}
           {escondido && <p className="rounded-md bg-violet-500/10 px-2 py-1 text-xs text-violet-800 dark:text-violet-200">{t('desafioInstrucao', { n: lesoes.length })}</p>}
           {resultado && (
             <p role="status" className="rounded-md bg-violet-500/10 px-2 py-1 text-sm font-semibold text-violet-800 dark:text-violet-100">
