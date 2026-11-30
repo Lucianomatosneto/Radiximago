@@ -133,6 +133,17 @@ describe('lista, cartoes e filtros', () => {
     expect(screen.getByRole('button', { name: /Solicitações pendentes\s*2/ })).toBeTruthy()
   })
 
+  // 30/11/2026 (ponto 25): cartoes contam as mesmas pessoas do Painel -
+  // contas de demonstracao ficam fora da contagem, mas continuam na lista
+  it('contas de demonstracao ficam fora dos cartoes e aparecem a parte', async () => {
+    const DEMO = { ...CURADORA, id: 9, nome: 'Curador Demo', email: 'curador.demo@radiximago.example.com' }
+    await abrir(rotasPadrao({ [LISTA]: { corpo: [...USUARIOS, DEMO] } }))
+    expect(screen.getByRole('button', { name: /Total de usuários\s*4/ })).toBeTruthy()
+    expect(screen.getByText('+ 1 de demonstração (fora da contagem)')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Curadores\s*1/ })).toBeTruthy()
+    expect(linha('Curador Demo')).toBeTruthy()
+  })
+
   it('cartao filtra por perfil; clicar de novo mostra todos', async () => {
     const usuario = userEvent.setup()
     await abrir(rotasPadrao())

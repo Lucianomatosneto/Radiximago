@@ -9,7 +9,9 @@ Uma vez por dia, enquanto o servidor estiver ligado:
   precisam ser iguais (conferido em tests/test_registros_seguranca.py);
 - sessoes encerradas ha mais de 30 dias sao apagadas;
 - janelas de envio de foto (app/modules/janela_foto.py) com mais de 30
-  dias sao apagadas.
+  dias sao apagadas;
+- dados do paciente do envio do estudante (app/modules/dados_paciente.py)
+  sem movimento ha mais de 30 dias sao anonimizados (29/11/2026).
 Referencia do prazo: 5 anos, o mesmo exigido para a guarda de dados de
 pesquisa (Resolucao CNS 466/2012, item XI.2.f).
 """
@@ -52,8 +54,10 @@ def limpar_registros_vencidos() -> dict:
             .filter(JanelaEnvioFoto.expira_em < agora - timedelta(days=DIAS_GUARDAR_JANELAS))
             .delete(synchronize_session=False)
         )
+        from app.modules.dados_paciente import anonimizar_vencidos
+        pacientes = anonimizar_vencidos(db)
         db.commit()
-        return {"auditoria": auditoria, "sessoes": sessoes, "janelas_foto": janelas}
+        return {"auditoria": auditoria, "sessoes": sessoes, "janelas_foto": janelas, "dados_paciente": pacientes}
     finally:
         db.close()
 

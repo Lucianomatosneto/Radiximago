@@ -1,5 +1,6 @@
 'use client'
 
+import EnviarParaGrupo from '../../components/envios/EnviarParaGrupo'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useConfirmacao } from '../../components/useConfirmacao'
@@ -86,6 +87,8 @@ export default function MinhasImagensPage() {
 
   const [carregando, setCarregando] = useState(true)
   const [itens, setItens] = useState<ImagemSalva[]>([])
+  // 29/11/2026 (ponto 16): salvas cuja ficha nao esta mais aprovada/ativa
+  const [indisponiveis, setIndisponiveis] = useState(0)
   const [erro, setErro] = useState('')
   const [selecionados, setSelecionados] = useState<number[]>([])
   const [quantidadeLote, setQuantidadeLote] = useState(10)
@@ -135,6 +138,7 @@ export default function MinhasImagensPage() {
       }
       const dados = await resposta.json()
       setItens(dados.itens ?? [])
+      setIndisponiveis(Number(dados.indisponiveis) || 0)
     } catch {
       setErro(t('erroCarregar'))
     } finally {
@@ -330,7 +334,8 @@ export default function MinhasImagensPage() {
 
   return (
     <div className="flex min-h-screen bg-base">
-      <Sidebar />
+      {/* 29/11/2026 (relatorio, pontos 16-19): menu comeca RECOLHIDO a cada entrada; o botao abre */}
+      <Sidebar recolhivel />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />
         <main ref={areaPrincipalRef} className="flex-1 overflow-x-clip px-6 pb-3">
@@ -352,6 +357,11 @@ export default function MinhasImagensPage() {
             </p>
           )}
           {mensagemLote && <p className="mt-3 text-sm text-emerald-400">{mensagemLote}</p>}
+          {indisponiveis > 0 && (
+            <p className="mt-3 text-xs text-ink-2" role="note">
+              {t('indisponiveis', { quantidade: indisponiveis })}
+            </p>
+          )}
 
           {itens.length === 0 ? (
             <p className="py-12 text-center text-slate-500">
@@ -381,16 +391,15 @@ export default function MinhasImagensPage() {
                     <button type="button" onClick={selecionarTodas} className="rounded-md px-2 py-0.5 text-xs text-slate-300 hover:bg-white/5 hover:text-brand-300">
                       {tPesquisa('selecionarTodas', { quantidade: visiveis.length })}
                     </button>
-                    {[10, 15, 20, 25].map((n) => (
-                      <button
-                        key={n}
-                        type="button"
-                        onClick={() => selecionarMais(n)}
-                        className="rounded-md px-1.5 py-0.5 text-xs text-slate-300 hover:bg-white/5 hover:text-brand-300"
-                      >
-                        +{n}
-                      </button>
-                    ))}
+                    {/* 29/11/2026 (relatorio, pontos 06 e 16): so o atalho +10; os +15/+20/+25
+                        sairam - qualquer outra quantidade vai no campo ao lado */}
+                    <button
+                      type="button"
+                      onClick={() => selecionarMais(10)}
+                      className="rounded-md px-1.5 py-0.5 text-xs text-slate-300 hover:bg-white/5 hover:text-brand-300"
+                    >
+                      +10
+                    </button>
                     <span className="mx-0.5 h-4 w-px bg-base-border" aria-hidden="true" />
                     <input
                       type="number"
@@ -440,6 +449,8 @@ export default function MinhasImagensPage() {
                       paraBaixo
                       className={botaoBarra}
                     />
+                    {/* 29/11/2026 (ponto 16): enviar as selecionadas a pessoas ou grupos */}
+                    {selecionados.length > 0 && <EnviarParaGrupo curationIds={selecionados} soIcone={barraRolada} />}
                     {podeCurar && (
                       <PedirSegundaOpiniaoLote
                         curationIds={selecionados}
@@ -720,7 +731,7 @@ export default function MinhasImagensPage() {
       </div>
 
       {indiceVisualizador !== null && itensSelecionados.length > 0 && (
-        <VisualizadorSequencial itens={itensSelecionados} indiceInicial={indiceVisualizador} onFechar={() => setIndiceVisualizador(null)} />
+        <VisualizadorSequencial itens={itensSelecionados} indiceInicial={indiceVisualizador} onFechar={() => setIndiceVisualizador(null)} descricaoAoLado />
       )}
       {quadroConfirmacao}
     </div>

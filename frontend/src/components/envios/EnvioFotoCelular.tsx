@@ -20,6 +20,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Camera, ImageUp, Send, Timer } from 'lucide-react'
 import EditorFoto from './EditorFoto'
+import { DADOS_PACIENTE_VAZIO, FormularioDadosPaciente, enviarDadosPaciente, erroDadosPaciente, type DadosPacienteFormulario } from './DadosPaciente'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 const AVISO_SEGUNDOS = 60
@@ -50,6 +51,7 @@ export default function EnvioFotoCelular({
 }) {
   const t = useTranslations('EnviarImagem')
   const tf = useTranslations('EnviarImagem.foto')
+  const tp = useTranslations('DadosPaciente')
   const [janela, setJanela] = useState<Janela | null>(null)
   const [restante, setRestante] = useState(0)
   const [etapa, setEtapa] = useState<Etapa>('inicio')
@@ -59,6 +61,9 @@ export default function EnvioFotoCelular({
   const [confirmado, setConfirmado] = useState(false)
   const [destino, setDestino] = useState<Destino>(opcoes[0])
   const [analistaId, setAnalistaId] = useState('')
+  // ponto 14 (29/11/2026): dados do paciente + termo (so foto para analise)
+  const [paciente, setPaciente] = useState<DadosPacienteFormulario>(DADOS_PACIENTE_VAZIO)
+  const [dadosPendentes, setDadosPendentes] = useState<number | null>(null)
   const [tipoExame, setTipoExame] = useState('')
   const [nota, setNota] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -164,6 +169,11 @@ export default function EnvioFotoCelular({
       setErro(t('escolhaAnalista'))
       return
     }
+    const erroPaciente = destino === 'analise' ? erroDadosPaciente(paciente) : null
+    if (erroPaciente) {
+      setErro(tp(erroPaciente))
+      return
+    }
     setEnviando(true)
     const dados = new FormData()
     dados.append('arquivo', foto, 'foto.jpg')
@@ -178,9 +188,14 @@ export default function EnvioFotoCelular({
     try {
       const r = await fetch(`${API}/envios/foto`, { method: 'POST', credentials: 'include', body: dados })
       if (r.ok) {
+        const corpo = await r.json().catch(() => null)
         descartar()
         setMensagem(`${tf('recebida')} ${t(`enviado.${destino}`)}`)
         setEtapa('feito')
+        // a imagem ja foi; agora os dados do paciente (cifrados no servidor)
+        if (destino === 'analise' && paciente.ativo && corpo?.orthanc_reference_id) {
+          await gravarPaciente(Number(corpo.orthanc_reference_id))
+        }
       } else if (r.status === 410 || r.status === 409) {
         descartar()
         setErro(await lerErro(r, tf('tempoAcabou')))
@@ -195,6 +210,18 @@ export default function EnvioFotoCelular({
     }
   }
 
+  async function gravarPaciente(imagemId: number) {
+    const falha = await enviarDadosPaciente(imagemId, paciente, tp('erroEnviar'))
+    if (falha) {
+      setDadosPendentes(imagemId)
+      setErro(`${tp('erroEnviar')} ${falha === tp('erroEnviar') ? '' : falha}`.trim())
+    } else {
+      setDadosPendentes(null)
+      setPaciente(DADOS_PACIENTE_VAZIO)
+      setMensagem((m) => `${m} ${tp('dadosSalvos')}`.trim())
+    }
+  }
+
   const minutos = Math.floor(restante / 60)
   const segundos = String(restante % 60).padStart(2, '0')
   const pouco = restante > 0 && restante <= AVISO_SEGUNDOS
@@ -204,9 +231,9 @@ export default function EnvioFotoCelular({
     'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-base-border px-4 text-sm text-ink hover:border-brand'
 
   return (
-    <section className="max-w-3xl space-y-4 rounded-2xl border border-base-border bg-base-surface p-4 sm:p-6" data-teste="envio-foto">
+    <section className="cartao-secao max-w-3xl space-y-4" data-teste="envio-foto">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-ink">{tf('titulo')}</h2>
+        <h2 className="cartao-secao-titulo">{tf('titulo')}</h2>
         {janela && etapa !== 'feito' && etapa !== 'expirou' && (
           <p role="timer" aria-live={pouco ? 'assertive' : 'off'} data-teste="contagem"
              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold tabular-nums ${
@@ -305,6 +332,7 @@ export default function EnvioFotoCelular({
                           className="w-full rounded-lg border border-base-border bg-base-surface2 px-3 py-2 text-sm text-ink"
                           placeholder={t('recadoExemplo')} />
               </div>
+              <FormularioDadosPaciente valor={paciente} onMudar={setPaciente} />
             </div>
           )}
 
@@ -318,6 +346,11 @@ export default function EnvioFotoCelular({
       {(etapa === 'feito' || etapa === 'expirou') && (
         <div className="flex flex-col gap-2 sm:flex-row">
           {etapa === 'expirou' && !erro && <p className="text-sm text-ink">{tf('tempoAcabou')}</p>}
+          {etapa === 'feito' && dadosPendentes !== null && (
+            <button type="button" onClick={() => void gravarPaciente(dadosPendentes)} className={botaoSecundario}>
+              {tp('tentarDadosDeNovo')}
+            </button>
+          )}
           <button type="button" onClick={abrirJanela} className={botaoPrincipal} data-teste="nova-foto">
             <Camera aria-hidden="true" className="h-4 w-4" /> {etapa === 'feito' ? tf('outraFoto') : tf('recomecar')}
           </button>

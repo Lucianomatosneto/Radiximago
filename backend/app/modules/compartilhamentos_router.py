@@ -52,6 +52,7 @@ from app.modules.curations import Curation, StatusCuradoria
 from app.modules.orthanc_references import OrthancReference
 from app.modules.users import User
 from app.modules.segmentacoes import contar_por_ficha
+from app.modules.curation.schemas import Marcacao
 
 router = APIRouter(prefix="/shares", tags=["Compartilhamentos"])
 
@@ -173,7 +174,9 @@ def compartilhar(
 
 
 def _gravar_compartilhamento(db: Session, remetente_id: int, destinatario_id: int, curation_id: int, mensagem: Optional[str],
-                             permite_resposta: bool = False) -> None:
+                             permite_resposta: bool = False, marcacoes_locais: list | None = None) -> None:
+    """marcacoes_locais (ponto 17): so a RESPOSTA leva; um compartilhamento
+    comum (sem elas) apaga as que houvesse no registro."""
     existente = (
         db.query(CompartilhamentoImagem)
         .filter(
@@ -190,6 +193,7 @@ def _gravar_compartilhamento(db: Session, remetente_id: int, destinatario_id: in
             existente.mensagem_oculta = False  # recado novo volta a aparecer
         existente.visto_em = None
         existente.permite_resposta = permite_resposta
+        existente.marcacoes_locais = marcacoes_locais or None
     else:
         db.add(CompartilhamentoImagem(
             remetente_id=remetente_id,
@@ -197,11 +201,18 @@ def _gravar_compartilhamento(db: Session, remetente_id: int, destinatario_id: in
             curation_id=curation_id,
             mensagem=mensagem,
             permite_resposta=permite_resposta,
+            marcacoes_locais=marcacoes_locais or None,
         ))
+
+
+MARCACOES_LOCAIS_MAX = 20
 
 
 class ResponderEntrada(BaseModel):
     mensagem: str = Field(min_length=1, max_length=500)
+    # 29/11/2026 (ponto 17): marcacoes LOCAIS de quem responde (mesmo formato
+    # das marcacoes da ficha; validadas pelo mesmo esquema)
+    marcacoes_locais: list[Marcacao] = Field(default_factory=list, max_length=MARCACOES_LOCAIS_MAX)
 
 
 @router.post("/recebidas/{compartilhamento_id}/responder")
@@ -225,8 +236,11 @@ def responder(
     if not comp.permite_resposta:
         raise HTTPException(status_code=403, detail="Quem enviou esta imagem não permitiu respostas.")
     # a resposta tambem permite resposta: a conversa segue
-    _gravar_compartilhamento(db, usuario.id, remetente.id, ficha.id, mensagem, permite_resposta=True)
-    _auditar(db, usuario.id, "resposta_compartilhamento", ficha.id, f"destinatario_id={remetente.id}")
+    locais = [m.model_dump(exclude_none=True) for m in dados.marcacoes_locais]
+    _gravar_compartilhamento(db, usuario.id, remetente.id, ficha.id, mensagem, permite_resposta=True,
+                             marcacoes_locais=locais)
+    _auditar(db, usuario.id, "resposta_compartilhamento", ficha.id,
+             f"destinatario_id={remetente.id}; marcacoes_locais={len(locais)}")
     try:
         db.commit()
     except IntegrityError as causa:
@@ -327,6 +341,8 @@ def listar_recebidas(
             "achados_detalhe": ficha.achados_detalhe,
             "alteracoes_observadas": ficha.alteracoes_observadas,
             "marcacoes": ficha.marcacoes,
+            # ponto 17: anotacoes locais de quem respondeu (so nesta conversa)
+            "marcacoes_locais": comp.marcacoes_locais or [],
             "total_segmentacoes": segmentacoes.get(ficha.id, 0),
             "qualidade_tecnica": ficha.qualidade_tecnica,
             "descricao_didatica": ficha.descricao_didatica,

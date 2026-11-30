@@ -58,6 +58,10 @@ interface Props {
   // (e o aviso R/I logo abaixo dele) precisam comecar mais pra direita
   // nesse caso, senao ficam escondidos atras da fila.
   filaVisivel?: boolean
+  /** 29/11/2026 (relatorio, ponto 12): sem o botao "+ Anotação" sobre a
+   *  imagem - as anotacoes sao criadas/editadas em "Minhas anotações", no
+   *  painel de informacoes. As ja feitas continuam aparecendo na imagem. */
+  semBotaoNova?: boolean
 }
 
 function posicaoRelativa(retangulo: DOMRect, clientX: number, clientY: number) {
@@ -86,7 +90,7 @@ function idCorParaMarcador(cor: string) {
 // anotar": uma camada transparente cobre a imagem inteira (inclusive o
 // OHIF) so ate o proximo clique (ou arrastar) - depois volta ao normal, sem
 // atrapalhar a rolagem/zoom do visualizador o resto do tempo.
-export default function AnotacoesImagem({ curationId, filaVisivel }: Props) {
+export default function AnotacoesImagem({ curationId, filaVisivel, semBotaoNova = false }: Props) {
   const t = useTranslations('Visualizador.anotacoes')
   const [anotacoes, setAnotacoes] = useState<Anotacao[]>([])
   const [modoAdicionar, setModoAdicionar] = useState(false)
@@ -382,22 +386,24 @@ export default function AnotacoesImagem({ curationId, filaVisivel }: Props) {
 
   return (
     <div className="pointer-events-none absolute inset-0" data-anotacoes-raiz>
-      <button
-        type="button"
-        onClick={() => {
-          setEditando(null)
-          setModoAdicionar((atual) => !atual)
-        }}
-        className={`pointer-events-auto absolute bottom-24 z-50 rounded-lg border px-3 py-1.5 text-xs font-medium backdrop-blur-sm transition ${
-          filaVisivel ? 'left-[300px] sm:left-[364px]' : 'left-3 sm:left-6'
-        } ${
-          modoAdicionar
-            ? 'border-brand bg-brand text-white'
-            : 'border-base-border bg-black/60 text-white/90 hover:border-brand hover:text-brand-300'
-        }`}
-      >
-        {modoAdicionar ? t('cancelar') : t('novaAnotacao')}
-      </button>
+      {!semBotaoNova && (
+        <button
+          type="button"
+          onClick={() => {
+            setEditando(null)
+            setModoAdicionar((atual) => !atual)
+          }}
+          className={`pointer-events-auto absolute bottom-24 z-50 rounded-lg border px-3 py-1.5 text-xs font-medium backdrop-blur-sm transition ${
+            filaVisivel ? 'left-[300px] sm:left-[364px]' : 'left-3 sm:left-6'
+          } ${
+            modoAdicionar
+              ? 'border-brand bg-brand text-white'
+              : 'border-base-border bg-black/60 text-white/90 hover:border-brand hover:text-brand-300'
+          }`}
+        >
+          {modoAdicionar ? t('cancelar') : t('novaAnotacao')}
+        </button>
+      )}
 
       {modoAdicionar && (
         // camada de desenho: gesto de mouse (clicar e arrastar), sem papel para leitor de tela

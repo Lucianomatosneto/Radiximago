@@ -134,21 +134,22 @@ export default function GruposParticipo({ ehEstudante }: { ehEstudante: boolean 
 
   const data = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(locale === 'en' ? 'en-US' : 'pt-BR') : '')
 
-  const caixa = 'max-w-4xl space-y-3 rounded-2xl border border-base-border bg-base-surface p-4'
-  const titulo = 'text-base font-semibold text-ink'
-  const item = 'flex flex-wrap items-center justify-between gap-2 rounded-lg border border-base-border p-3 text-sm text-ink-2'
-  const botao = 'rounded-md border border-base-border px-3 py-1 text-xs text-ink hover:border-brand'
+  // 29/11/2026 (ponto 15): so aparencia - mesmas secoes, textos e funcoes
+  const caixa = 'cartao-secao max-w-4xl space-y-3'
+  const titulo = 'cartao-secao-titulo'
+  const item = 'item-lista flex flex-wrap items-center justify-between gap-2 text-sm text-ink-2'
+  const botao = 'botao-secundario'
 
   return (
     <div className="space-y-6">
           <p className="max-w-3xl text-sm text-slate-400">{t('subtitulo')}</p>
-          {aviso && <p role="status" className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-800 dark:text-emerald-300">{aviso}</p>}
-          {erro && <p role="alert" className="rounded-lg bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">{erro}</p>}
+          {aviso && <p role="status" className="aviso-ok max-w-4xl">{aviso}</p>}
+          {erro && <p role="alert" className="aviso-erro max-w-4xl">{erro}</p>}
 
           <section aria-labelledby="titulo-convites" className={caixa}>
             <h2 id="titulo-convites" className={titulo}>{t('convitesTitulo')}</h2>
             {convites.length === 0 ? (
-              <p className="text-sm text-ink-3">{t('convitesVazio')}</p>
+              <p className="estado-vazio">{t('convitesVazio')}</p>
             ) : (
               <ul className="space-y-2">
                 {convites.map((c) => (
@@ -174,7 +175,7 @@ export default function GruposParticipo({ ehEstudante }: { ehEstudante: boolean 
                 <div className="min-w-0 flex-1">
                   <label htmlFor="busca-grupo" className="mb-1 block text-sm font-medium text-ink">{t('procurarCampo')}</label>
                   <input id="busca-grupo" value={busca} onChange={(e) => setBusca(e.target.value)} maxLength={80}
-                         className="w-full rounded-lg border border-base-border bg-base-surface2 px-3 py-2 text-sm text-ink" />
+                         className="campo-vidro" />
                 </div>
                 <button type="submit" className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover">{t('procurar')}</button>
               </form>
@@ -221,11 +222,11 @@ export default function GruposParticipo({ ehEstudante }: { ehEstudante: boolean 
           <section aria-labelledby="titulo-participo" className={caixa}>
             <h2 id="titulo-participo" className={titulo}>{t('participoTitulo')}</h2>
             {participo.length === 0 ? (
-              <p className="text-sm text-ink-3">{t('participoVazio')}</p>
+              <p className="estado-vazio">{t('participoVazio')}</p>
             ) : (
               <ul className="space-y-2">
                 {participo.map((g) => (
-                  <li key={g.id} className="space-y-2 rounded-lg border border-base-border p-3 text-sm text-ink-2">
+                  <li key={g.id} className="item-lista space-y-2 text-sm text-ink-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span>
                         <strong className="text-ink">{g.nome}</strong> · {t('criadoPor', { quem: g.criador })}

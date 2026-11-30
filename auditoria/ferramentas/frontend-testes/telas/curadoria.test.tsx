@@ -11,7 +11,7 @@
 // (microfone), o giro da imagem e a COLUNA DA FICHA (ColunaFichaCuradoria),
 // trocada por uma ficha simplificada com os campos que a conferencia usa.
 // Dados inventados; nenhuma imagem real.
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CuradoriaPage from '../../../../frontend/src/app/curadoria/page'
@@ -541,8 +541,12 @@ describe('escolher a modalidade', () => {
     const servidor = await abrir(varias())
     const escolha = await screen.findByRole('group', { name: 'Qual modalidade você quer curar agora?' })
     expect(within(escolha).getAllByRole('button').map((b) => b.textContent)).toEqual([
-      'Panorâmica3',
+      // 29/11/2026 (ponto 21): as 5 modalidades principais sempre aparecem
       'Periapical1',
+      'Interproximalnenhuma na fila0',
+      'Oclusalnenhuma na fila0',
+      'Panorâmica3',
+      'Tomografianenhuma na fila0',
       'Intraoral (tipo não informado)2',
       'Não informado1',
       'Todas7',
@@ -618,8 +622,11 @@ describe('escolher a modalidade', () => {
     const caixa = screen.getByRole('combobox', { name: 'Modalidade' }) as HTMLSelectElement
     expect(Array.from(caixa.options).map((o) => o.textContent)).toEqual([
       'Todas (7)',
-      'Panorâmica (3)',
       'Periapical (1)',
+      'Interproximal (0)',
+      'Oclusal (0)',
+      'Panorâmica (3)',
+      'Tomografia (0)',
       'Intraoral (tipo não informado) (2)',
       'Não informado (1)',
     ])
@@ -639,11 +646,22 @@ describe('escolher a modalidade', () => {
     expect(servidor.alteracoes()[0]).toEqual({ metodo: 'POST', caminho: '/curation/302', corpo: {} })
   })
 
-  it('uma so modalidade na fila: abre sozinha, sem perguntar', async () => {
-    await abrirComFicha(
+  // 29/11/2026 (ponto 21): antes, com uma so modalidade, abria sozinha; agora
+  // a tela inicial mostra SEMPRE as 5 modalidades (nenhuma ficha e criada)
+  it('uma so modalidade na fila: tambem mostra as 5 modalidades antes de abrir', async () => {
+    const servidor = await abrir(
       rotasPadrao({ [FILA]: { corpo: { itens: [IMAGEM(301), IMAGEM(302)], total_pendentes: 2, aguardando_recorte: 0, por_tipo: { periapical: 2 } } } }),
     )
-    expect(screen.queryByRole('group', { name: 'Qual modalidade você quer curar agora?' })).toBeNull()
+    const escolha = await screen.findByRole('group', { name: 'Qual modalidade você quer curar agora?' })
+    expect(within(escolha).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Periapical2',
+      'Interproximalnenhuma na fila0',
+      'Oclusalnenhuma na fila0',
+      'Panorâmicanenhuma na fila0',
+      'Tomografianenhuma na fila0',
+      'Todas2',
+    ])
+    expect(servidor.alteracoes()).toEqual([])
   })
 })
 
@@ -664,9 +682,22 @@ describe('layout da panoramica', () => {
     expect(link.getAttribute('href')).toBe('/curadoria/reconstrucao?ref=301')
   })
 
+  // 30/11/2026 (ponto 30): MPR dentro da Curadoria - salva o rascunho e abre
+  // a area de trabalho MPR, levando a ficha para voltar nela
+  it('tomografia: botao "MPR" salva o rascunho e abre a tela MPR do mesmo exame', async () => {
+    const servidor = await abrirComFicha(rotasPadrao({
+      'GET /curation/501': { corpo: ficha(501, { tipo_radiografia: 'tomografia' }) },
+      'PATCH /curation/501': { corpo: {} },
+    }))
+    fireEvent.click(screen.getByRole('button', { name: /MPR/ }))
+    await waitFor(() => expect(roteador.push).toHaveBeenCalledWith(expect.stringMatching(/^\/curadoria\/mpr\?ref=301&ficha=501/)))
+    expect(servidor.pedidos.some((p) => p.metodo === 'PATCH' && p.caminho === '/curation/501')).toBe(true)
+  })
+
   it('panoramica: sem o atalho da reconstrucao', async () => {
     await abrirComFicha(rotasPadrao({ 'GET /curation/501': { corpo: ficha(501, { tipo_radiografia: 'panoramica' }) } }))
     expect(screen.queryByRole('link', { name: 'Reconstrução panorâmica' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^⊞ MPR$|^MPR$/ })).toBeNull()
   })
 
   it.each([['periapical'], ['interproximal']])('%s: continua lado a lado, ficha em uma coluna', async (tipo) => {
@@ -685,5 +716,22 @@ describe('layout da panoramica', () => {
     expect(linha.className).toContain('flex-nowrap')
     // a ficha nao repete a barra
     expect(within(screen.getByRole('region', { name: 'ficha simplificada' })).queryByLabelText('barra da voz')).toBeNull()
+  })
+})
+
+// 29/11/2026 (relatorio, ponto 27a): a tentativa de tela cheia dentro da
+// Curadoria nao pode acontecer no meio do clique (pointerdown) - a barra de
+// cima sumia, o botao subia e o clique se perdia. So depois do clique.
+describe('ponto 27a: primeiro clique nao se perde', () => {
+  it('pointerdown nao pede tela cheia; o clique completo pede (uma vez)', async () => {
+    const pedir = vi.fn(() => Promise.reject(new Error('negado')))
+    document.documentElement.requestFullscreen = pedir as unknown as typeof document.documentElement.requestFullscreen
+    await abrir(rotasPadrao())
+    fireEvent.pointerDown(document.body)
+    expect(pedir).not.toHaveBeenCalled()
+    fireEvent.click(document.body)
+    expect(pedir).toHaveBeenCalledTimes(1)
+    fireEvent.click(document.body)
+    expect(pedir).toHaveBeenCalledTimes(1)
   })
 })

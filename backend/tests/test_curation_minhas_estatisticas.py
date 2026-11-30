@@ -1,7 +1,11 @@
 """
 GET /curation/minhas-estatisticas - resumo pessoal do curador (mes
-corrente): quantas fichas ele aprovou e sua posicao no ranking de volume
-de curadorias, sem expor nome/id/contagem de nenhum outro curador.
+corrente): quantas fichas ele aprovou e sua posicao no ranking de
+curadorias, sem expor nome/id/contagem de nenhum outro curador.
+
+30/11/2026 (relatorio, ponto 25): "curadoria" = ficha APROVADA (mesmo
+criterio do painel, docs/CRITERIOS_DOS_INDICADORES.md). So ABRIR uma imagem
+(que ja cria a ficha) nao conta mais.
 """
 
 from app.modules.users import UserRole
@@ -51,8 +55,10 @@ def test_curador_conta_propria_ficha_e_aprovacao_no_mes(client, criar_usuario, c
     ).json()
 
     resposta_meio = client.get("/curation/minhas-estatisticas", headers=cabecalho_auth(token)).json()
-    assert resposta_meio["curadorias_no_mes"] == 1
+    # so aberta: ainda nao e curadoria concluida (mas aparece em "meus dados")
+    assert resposta_meio["curadorias_no_mes"] == 0
     assert resposta_meio["aprovadas_no_mes"] == 0
+    assert resposta_meio["minhas_fichas_total"] == 1
 
     client.patch(
         f"/curation/{criada['curation_id']}",
@@ -73,18 +79,28 @@ def test_curador_conta_propria_ficha_e_aprovacao_no_mes(client, criar_usuario, c
     assert 1 <= resposta_final["posicao_ranking"] <= resposta_final["total_curadores"]
 
 
+def _curar(client, token, criar_referencia):
+    ref = criar_referencia()
+    ficha = client.post(f"/curation/{ref.id}", headers=cabecalho_auth(token), json={"tipo_radiografia": "periapical"}).json()
+    client.patch(f"/curation/{ficha['curation_id']}", headers=cabecalho_auth(token),
+                 json={"dentes": [36], "alteracoes_observadas": ["carie_dentina"], "qualidade_tecnica": "boa",
+                       "descricao_didatica": "Teste."})
+    r = client.post(f"/curation/{ficha['curation_id']}/approve", headers=cabecalho_auth(token), json={"anonimizacao_validada": True})
+    assert r.status_code == 200, r.text
+    return ficha["curation_id"]
+
+
 def test_ranking_reflete_posicao_sem_revelar_outros_curadores(client, criar_usuario, criar_referencia):
-    curador_a = criar_usuario(perfil=UserRole.curador)  # abre 2 fichas
-    curador_b = criar_usuario(perfil=UserRole.curador)  # abre 1 ficha
+    curador_a = criar_usuario(perfil=UserRole.curador)  # aprova 2 fichas
+    curador_b = criar_usuario(perfil=UserRole.curador)  # aprova 1 ficha e so abre outra
     token_a = obter_token(client, curador_a.email)
     token_b = obter_token(client, curador_b.email)
 
     for _ in range(2):
-        ref = criar_referencia()
-        client.post(f"/curation/{ref.id}", headers=cabecalho_auth(token_a), json={"tipo_radiografia": "periapical"})
-
-    ref_b = criar_referencia()
-    client.post(f"/curation/{ref_b.id}", headers=cabecalho_auth(token_b), json={"tipo_radiografia": "periapical"})
+        _curar(client, token_a, criar_referencia)
+    _curar(client, token_b, criar_referencia)
+    so_aberta = criar_referencia()
+    client.post(f"/curation/{so_aberta.id}", headers=cabecalho_auth(token_b), json={"tipo_radiografia": "periapical"})
 
     corpo_a = client.get("/curation/minhas-estatisticas", headers=cabecalho_auth(token_a)).json()
     corpo_b = client.get("/curation/minhas-estatisticas", headers=cabecalho_auth(token_b)).json()
@@ -113,4 +129,4 @@ def test_ranking_reflete_posicao_sem_revelar_outros_curadores(client, criar_usua
         "minhas_fichas_total",
         "minhas_por_status",
     }
-    assert corpo_b["minhas_fichas_total"] == 1
+    assert corpo_b["minhas_fichas_total"] == 2  # meus dados: a aprovada e a so aberta

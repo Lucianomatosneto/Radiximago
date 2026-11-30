@@ -146,7 +146,17 @@ def _serializar(termo: TermoVocabulario, quantidade: int = 0, aprovadas: int | N
 
 
 def _contagem_fichas(db: Session) -> dict[int, int]:
-    linhas = db.query(CurationTermo.termo_id, func.count(CurationTermo.curation_id)).group_by(CurationTermo.termo_id).all()
+    """Fichas ligadas ao termo (qualquer situacao). 30/11/2026 (ponto 25):
+    so de imagens ATIVAS - as de imagens desativadas nao aparecem em nenhuma
+    tela e inflavam o numero."""
+    from app.modules.curations import so_fichas_ativas
+
+    linhas = (
+        so_fichas_ativas(db.query(CurationTermo.termo_id, func.count(CurationTermo.curation_id))
+                         .join(Curation, Curation.id == CurationTermo.curation_id))
+        .group_by(CurationTermo.termo_id)
+        .all()
+    )
     return {termo_id: n for termo_id, n in linhas}
 
 
