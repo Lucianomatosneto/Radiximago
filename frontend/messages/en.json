@@ -358,7 +358,8 @@
     "rotulos": {
       "tipoRadiografia": "Radiograph type",
       "achadoPrincipal": "Main finding",
-      "qualidadeTecnica": "Technical quality"
+      "qualidadeTecnica": "Technical quality",
+      "achadosEQualidade": "Findings and quality"
     },
     "categorias": {
       "periapicais": "Periapicals",
@@ -374,6 +375,16 @@
       "errosTecnicos": "Technical errors",
       "altaQualidade": "High teaching-quality images",
       "tomografias": "CBCT scans"
+    },
+    "descricoes": {
+      "anatomiaNormal": "no alterations, anatomical reference",
+      "carie": "enamel, dentin and secondary caries",
+      "lesoesPeriapicais": "changes around the root apex",
+      "perdaOssea": "horizontal and vertical bone loss",
+      "dentesInclusos": "retained, unerupted teeth",
+      "tratamentoEndodontico": "filled canals, posts and failures",
+      "errosTecnicos": "positioning, exposure and processing",
+      "altaQualidade": "excellent technical quality for teaching"
     },
     "totalSingular": "image available in total",
     "totalPlural": "images available in total",
