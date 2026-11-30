@@ -259,7 +259,8 @@
     "carregando": "Carregando...",
     "pularConteudo": "Pular para o conteúdo",
     "semConexao": "Sem conexão com o servidor. Tente de novo.",
-    "tentarDeNovo": "Tentar de novo"
+    "tentarDeNovo": "Tentar de novo",
+    "areaImagemAltura": "Imagem da tomografia: as setas mudam a altura do corte axial"
   },
   "Sidebar": {
     "navegacao": "Navegação",
@@ -1402,7 +1403,8 @@
       "modo": "Modo de marcação",
       "abaFormas": "Formas",
       "abaPintura": "Pintura",
-      "erroExportar": "Não foi possível registrar a exportação; o arquivo não foi baixado. Tente de novo."
+      "erroExportar": "Não foi possível registrar a exportação; o arquivo não foi baixado. Tente de novo.",
+      "areaImagem": "Imagem do corte: as setas mudam o corte"
     },
     "localizador": {
       "alt": "Localizador: {miniatura} com a posição do corte {plano}",
@@ -1517,7 +1519,8 @@
       "altPanoramica": "Panorâmica reconstruída da tomografia",
       "corteTransversal": "Corte transversal",
       "corteDe": "Corte transversal {n} de {total} · {mm} mm ao longo da arcada",
-      "altCorte": "Corte transversal {n}"
+      "altCorte": "Corte transversal {n}",
+      "areaImagem": "Corte transversal: as setas mudam o corte"
     }
   },
   "NavegacaoCasos": {

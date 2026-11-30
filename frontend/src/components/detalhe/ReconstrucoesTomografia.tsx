@@ -175,6 +175,16 @@ export default function ReconstrucoesTomografia({ curationId }: { curationId: nu
         ref={areaRef}
         data-testid="area-corte-transversal"
         tabIndex={0}
+        // 30/11/2026 (SonarCloud S6845/S6848): a area da imagem e um controle de
+        // verdade (setas trocam o corte), entao tem o papel de controle
+        // deslizante, com o corte atual anunciado pelo leitor de tela
+        role="slider"
+        aria-label={t('areaImagem')}
+        aria-orientation="horizontal"
+        aria-valuemin={1}
+        aria-valuemax={Math.max(1, rec.total_cortes)}
+        aria-valuenow={n}
+        aria-valuetext={t('corteDe', { n, total: rec.total_cortes, mm: mm((n - 1) * rec.intervalo_mm) })}
         onKeyDown={(e) => {
           const passos: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }
           if (e.key in passos) {

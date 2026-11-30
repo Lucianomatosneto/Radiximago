@@ -492,7 +492,7 @@ function EditorMarcacoesSugeridas({
     return () => window.removeEventListener('keydown', aoTeclar, true)
   }, [onCancelar])
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onKeyDown={(e) => e.stopPropagation()}>
+    <div role="presentation" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onKeyDown={(e) => e.stopPropagation()}>
       <div
         role="dialog"
         aria-modal="true"

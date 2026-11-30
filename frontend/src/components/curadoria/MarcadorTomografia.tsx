@@ -435,6 +435,16 @@ export default function MarcadorTomografia({
           ref={areaRef}
           data-testid="area-tomografia"
           tabIndex={0}
+          // 30/11/2026 (SonarCloud S6845/S6848): a area da imagem e um controle de
+          // verdade (setas trocam o corte), entao tem o papel de controle
+          // deslizante, com o corte atual anunciado pelo leitor de tela
+          role="slider"
+          aria-label={t('areaImagem')}
+          aria-orientation="vertical"
+          aria-valuemin={1}
+          aria-valuemax={Math.max(1, total)}
+          aria-valuenow={corte + 1}
+          aria-valuetext={t('corteDe', { n: corte + 1, total })}
           onMouseDown={aoApertar}
           onMouseMove={aoMover}
           onMouseUp={aoSoltar}

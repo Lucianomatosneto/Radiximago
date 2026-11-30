@@ -118,7 +118,10 @@ function Secao({
       data-secao={id}
       data-etapa={simples ? undefined : id}
       aria-current={holofote ? 'step' : undefined}
-      onMouseDown={() => !ativa && !simples && onAtivar()}
+      // 30/11/2026 (SonarCloud S6848): a etapa e ativada pelo ponteiro (mouse,
+      // toque ou caneta) E pelo teclado - quando o foco entra num campo dela
+      onPointerDown={() => !ativa && !simples && onAtivar()}
+      onFocus={() => !ativa && !simples && onAtivar()}
       className={`scroll-mt-2 rounded-xl border relative transition-[opacity,border-color,box-shadow] duration-200 ${compacta ? 'h-full p-2' : 'p-3'} ${
         holofote
           ? `z-10 border-teal-300 bg-base-surface shadow-[0_0_0_3px_rgba(45,212,191,.28),0_0_40px_-2px_rgba(45,212,191,.55)] ${compacta ? '' : 'zoom-[1.5]'}`

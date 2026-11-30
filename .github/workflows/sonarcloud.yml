@@ -122,7 +122,9 @@ jobs:
               por_regra = collections.Counter((i["rule"], i["message"][:90]) for i in sel)
               for (r, m), n in por_regra.most_common(12):
                   print("- %dx %s — %s" % (n, r, m))
-              if q == "SECURITY":
+              # 30/11/2026: confiabilidade tambem com arquivo e linha, para
+              # corrigir sem precisar abrir o painel do SonarCloud
+              if q in ("SECURITY", "RELIABILITY"):
                   for i in sel:
                       print("  * %s:%s [%s] %s" % (i["component"].split(":", 1)[-1], i.get("line"), i["severity"], i["message"][:120]))
           PY

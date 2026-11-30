@@ -441,6 +441,16 @@ export default function ReconstrucaoPage() {
                   ref={janelaRef}
                   data-testid="janela-imagem"
                   tabIndex={0}
+                  // 30/11/2026 (SonarCloud S6845/S6848): a area da imagem e um controle de
+                  // verdade (setas trocam o corte), entao tem o papel de controle
+                  // deslizante, com o corte atual anunciado pelo leitor de tela
+                  role="slider"
+                  aria-label={tComum('areaImagemAltura')}
+                  aria-orientation="vertical"
+                  aria-valuemin={0}
+                  aria-valuemax={geo.altura_mm}
+                  aria-valuenow={altura}
+                  aria-valuetext={`${altura} mm`}
                   onMouseDown={aoApertar}
                   onMouseMove={aoMover}
                   onMouseUp={aoSoltar}
@@ -472,6 +482,8 @@ export default function ReconstrucaoPage() {
                 )}
                 <div
                   data-testid="area-curva"
+                  // pontos da curva: so com o mouse (o teclado muda a altura, acima)
+                  role="presentation"
                   onClick={clicar}
                   className="absolute inset-0 cursor-crosshair"
                   style={{ transform: `translate(${desloc.x}px, ${desloc.y}px) scale(${zoom})`, transformOrigin: '0 0' }}

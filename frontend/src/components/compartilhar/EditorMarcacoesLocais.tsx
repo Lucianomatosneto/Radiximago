@@ -35,7 +35,7 @@ export default function EditorMarcacoesLocais({
     return () => window.removeEventListener('keydown', aoTeclar, true)
   }, [onCancelar])
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onKeyDown={(e) => e.stopPropagation()}>
+    <div role="presentation" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onKeyDown={(e) => e.stopPropagation()}>
       <div role="dialog" aria-modal="true" aria-labelledby="titulo-marcacoes-locais"
            className="flex max-h-[92vh] w-full max-w-4xl flex-col gap-3 overflow-y-auto rounded-xl border border-pink-400/60 bg-base-surface p-4 shadow-2xl">
         <h2 id="titulo-marcacoes-locais" className="text-sm font-semibold text-ink">{t('titulo')}</h2>

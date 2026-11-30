@@ -45,8 +45,10 @@ async function abrir(r: Record<string, Rota>) {
   await screen.findByRole('img', { name: 'Axial' })
   return servidor
 }
-const quadro = (nome: string) => screen.getByRole('group', { name: new RegExp(`^Plano ${nome}`) })
-const imagemDo = (nome: string) => within(quadro(nome)).getByRole('img', { name: nome }) as HTMLImageElement
+// 30/11/2026 (SonarCloud S6845): cada quadro e um controle deslizante (as setas
+// trocam o corte); por isso a imagem dentro dele e achada pelo texto alternativo
+const quadro = (nome: string) => screen.getByRole('slider', { name: new RegExp(`^Plano ${nome}`) })
+const imagemDo = (nome: string) => within(quadro(nome)).getByAltText(nome) as HTMLImageElement
 
 // o navegador simulado nao mede nada: cada quadro "tem" 600 x 400 px
 const medidas = { clientWidth: 600, clientHeight: 400 }
@@ -69,6 +71,9 @@ afterEach(cleanup)
 it('abre os tres planos ja ajustados a area (proporcao real) e mostra a escala', async () => {
   await abrir(rotas())
   for (const p of ['Axial', 'Sagital', 'Coronal']) expect(quadro(p)).toBeTruthy()
+  // o leitor de tela anuncia o corte atual do quadro (aria-valuenow/valuetext)
+  expect(quadro('Axial').getAttribute('aria-valuenow')).toBe('51')
+  expect(quadro('Axial').getAttribute('aria-valuetext')).toMatch(/51/)
   // axial 75 x 50 mm (1,5:1) num quadro 600 x 400: ocupa 600 px de largura
   const caixaAxial = imagemDo('Axial').parentElement as HTMLElement
   expect(caixaAxial.getAttribute('data-largura-mostrada')).toBe('600')
@@ -103,7 +108,7 @@ it('clicar no axial posiciona sagital e coronal; a roda passa os cortes; duplo c
   expect(imagemDo('Axial').src).toContain('plano=axial&indice=42')
   expect(within(quadro('Axial').closest('section') as HTMLElement).getByText('Corte 43 de 100')).toBeTruthy()
   fireEvent.doubleClick(quadro('Coronal'))
-  expect(screen.queryByRole('group', { name: /^Plano Axial/ })).toBeNull()
+  expect(screen.queryByRole('slider', { name: /^Plano Axial/ })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Restaurar' }))
   expect(quadro('Axial')).toBeTruthy()
 })

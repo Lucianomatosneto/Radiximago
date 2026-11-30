@@ -39,7 +39,12 @@ def _corte(n: int) -> dict:
 # --- funcoes puras ------------------------------------------------------------
 
 def test_mesmo_original_gera_sempre_o_mesmo_uid():
-    assert uid_derivado(CHAVE, "StudyInstanceUID", "1.2.3") == uid_derivado(CHAVE, "StudyInstanceUID", "1.2.3")
+    # duas chamadas separadas (SonarCloud S5863: comparar a mesma expressao
+    # dos dois lados parece engano; aqui o objetivo e provar que o resultado
+    # nao muda de uma chamada para outra)
+    primeira = uid_derivado(CHAVE, "StudyInstanceUID", "1.2.3")
+    segunda = uid_derivado(CHAVE, "StudyInstanceUID", "1.2.3")
+    assert primeira == segunda and primeira.startswith("2.25.")
 
 
 def test_uid_derivado_e_valido_no_padrao_dicom():

@@ -71,9 +71,9 @@ export function FormularioDadosPaciente({ valor, onMudar }: { valor: DadosPacien
     <fieldset className="space-y-3 rounded-xl border border-base-border p-3" data-teste="dados-paciente">
       <label className="flex cursor-pointer items-start gap-2 text-sm text-ink">
         <input type="checkbox" checked={valor.ativo} onChange={(e) => mudar({ ativo: e.target.checked })} className="mt-1" />
-        <span>
-          <span className="font-medium">{t('marcar')}</span>
-          <span className="block text-xs text-ink-3">{t('explica')}</span>
+        <span className="font-medium">
+          {t('marcar')}
+          <span className="block text-xs font-normal text-ink-3">{t('explica')}</span>
         </span>
       </label>
       {valor.ativo && (
