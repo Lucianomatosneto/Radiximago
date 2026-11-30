@@ -36,8 +36,9 @@ type Analista = { id: number; nome: string; perfil: string }
 // aviso: arquivo repetido - o Radix ja tinha esta imagem (18/11/2026)
 type Resultado = { nome: string; ok: boolean; texto: string; aviso?: boolean }
 
-const campo =
-  'w-full rounded-lg border border-base-border bg-base-surface2 px-3 py-2 text-sm text-ink outline-hidden focus:border-brand'
+// 29/11/2026 (relatorio, ponto 13): so aparencia - textos de confirmacao,
+// opcoes (foto e DICOM), validacoes e envio continuam iguais
+const campo = 'campo-vidro'
 
 async function lerErro(r: Response, padrao: string) {
   try {
@@ -192,9 +193,9 @@ export default function EnviarImagemPage() {
               role="dialog"
               aria-modal="false"
               aria-labelledby="aviso-envio-titulo"
-              className="max-w-3xl rounded-2xl border border-amber-400/50 bg-amber-400/5 p-4 sm:p-6"
+              className="cartao-secao max-w-3xl !border-amber-400/50"
             >
-              <h2 id="aviso-envio-titulo" className="text-base font-semibold text-ink">{t('avisoEnvio.titulo')}</h2>
+              <h2 id="aviso-envio-titulo" className="cartao-secao-titulo">{t('avisoEnvio.titulo')}</h2>
               <p className="mt-2 text-sm text-ink-2">{t('avisoEnvio.finalidade')}</p>
               <p className="mt-2 text-sm text-ink-2">{t('avisoEnvio.prontuario')}</p>
               {erroCiente && <p role="alert" className="mt-3 text-sm text-red-400">{erroCiente}</p>}
@@ -204,7 +205,7 @@ export default function EnviarImagemPage() {
                   {t('avisoEnvio.ciente')}
                 </button>
                 <button type="button" onClick={() => router.push('/')}
-                        className="inline-flex min-h-11 items-center justify-center rounded-lg border border-base-border px-4 text-sm text-ink hover:border-brand">
+                        className="botao-secundario min-h-11 !px-5 !text-sm">
                   {t('avisoEnvio.voltar')}
                 </button>
               </div>
@@ -212,8 +213,11 @@ export default function EnviarImagemPage() {
           ) : modoFoto ? (
             <EnvioFotoCelular opcoes={opcoes} analistas={analistas} onSair={() => setModoFoto(false)} />
           ) : (
-            <section className="max-w-3xl rounded-2xl border border-brand/40 bg-brand/5 p-4 sm:p-6">
-              <h2 className="text-base font-semibold text-ink">{t('foto.titulo')}</h2>
+            <section className="cartao-secao max-w-3xl !border-brand/40">
+              <h2 className="cartao-secao-titulo">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand/15 text-brand"><Camera aria-hidden="true" className="h-4 w-4" /></span>
+                {t('foto.titulo')}
+              </h2>
               <p className="mt-1 text-sm text-ink-2">{t('foto.explica')}</p>
               <button type="button" onClick={() => setModoFoto(true)} data-teste="abrir-envio-foto"
                       className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-medium text-white hover:bg-brand-hover sm:w-auto">
@@ -223,16 +227,16 @@ export default function EnviarImagemPage() {
           )}
 
           {ciente && !modoFoto && (
-          <form method="post" onSubmit={enviar} className="max-w-3xl space-y-5 rounded-2xl border border-base-border bg-base-surface p-4 sm:p-6">
+          <form method="post" onSubmit={enviar} className="cartao-secao max-w-3xl space-y-6">
             <fieldset>
-              <legend className="mb-2 text-sm font-medium text-ink">{t('passo1')}</legend>
+              <legend className="rotulo-passo">{t('passo1')}</legend>
               <div className="flex flex-wrap gap-3">
                 <button
                   type="button"
                   onClick={() => entradaArquivo.current?.click()}
-                  className="inline-flex items-center gap-2 rounded-lg border border-base-border px-4 py-2 text-sm text-ink hover:border-brand"
+                  className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-base-border px-4 py-6 text-sm font-medium text-ink transition hover:border-brand hover:bg-brand/5"
                 >
-                  <FileUp aria-hidden="true" className="h-4 w-4" /> {t('escolherArquivo')}
+                  <FileUp aria-hidden="true" className="h-6 w-6 text-brand" /> {t('escolherArquivo')}
                 </button>
               </div>
               <input ref={entradaArquivo} type="file" multiple accept=".dcm,application/dicom"
@@ -242,7 +246,7 @@ export default function EnviarImagemPage() {
               {arquivos.length > 0 && (
                 <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4" data-teste="arquivos-escolhidos">
                   {arquivos.map((a, i) => (
-                    <li key={`${a.name}-${i}`} className="overflow-hidden rounded-lg border border-base-border bg-base-surface2 text-xs">
+                    <li key={`${a.name}-${i}`} className="item-lista overflow-hidden !p-0 text-xs">
                       {previas[i] ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={previas[i]} alt={a.name} className="h-24 w-full object-cover" />
@@ -263,7 +267,7 @@ export default function EnviarImagemPage() {
             <TipoExameEnvio id="tipo-exame" valor={tipoExame} aoMudar={setTipoExame} className={campo} />
 
             <fieldset>
-              <legend className="mb-2 text-sm font-medium text-ink">{t('passo2')}</legend>
+              <legend className="rotulo-passo">{t('passo2')}</legend>
               <div className="space-y-2">
                 {opcoes.map((op) => (
                   <label key={op} htmlFor={`destino-${op}`} className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${destino === op ? 'border-brand bg-brand/5' : 'border-base-border'}`}>
@@ -306,7 +310,7 @@ export default function EnviarImagemPage() {
 
             <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-ink-2">{t('avisoDados')}</p>
 
-            {erro && <p className="rounded-lg bg-red-500/10 p-3 text-sm text-red-600 dark:text-red-300" role="alert">{erro}</p>}
+            {erro && <p className="aviso-erro" role="alert">{erro}</p>}
 
             <button type="submit" disabled={enviando}
                     className="inline-flex items-center gap-2 rounded-lg bg-brand px-5 py-2 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-50">
