@@ -20,7 +20,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.modules.auth import exigir_perfis, PERFIS_ADMIN, PERFIS_CURADORIA
 from app.modules.users import User, UserRole
-from app.modules.orthanc_references import OrthancReference, filtro_exame_unico
+from app.modules.orthanc_references import DestinoImagem, OrthancReference, filtro_exame_unico
 from app.modules.audit_logs import AuditLog
 from app.modules.curations import Curation, StatusCuradoria, so_fichas_ativas
 
@@ -169,6 +169,10 @@ def contar_imagens_por_situacao(db: Session) -> dict:
         .select_from(OrthancReference)
         .outerjoin(Curation, Curation.orthanc_reference_id == OrthancReference.id)
         .filter(OrthancReference.ativo.is_(True))
+        # 29/11/2026 (relatorio, ponto 25): so o ACERVO (destino "fila"). As
+        # imagens "so para mim" e "em analise" dos estudantes nao sao do
+        # acervo e inflavam o total e o "aguardando curadoria"; vao a parte.
+        .filter(OrthancReference.destino == DestinoImagem.FILA.value)
         # tomografia (18/11/2026): um exame conta UMA vez, nao um por corte
         .filter(filtro_exame_unico())
         .group_by(Curation.status)
@@ -181,11 +185,17 @@ def contar_imagens_por_situacao(db: Session) -> dict:
     total = sum(por_situacao.values())
     desativadas = (db.query(func.count(OrthancReference.id))
                    .filter(OrthancReference.ativo.is_(False), filtro_exame_unico()).scalar() or 0)
+    fora_do_acervo = (db.query(func.count(OrthancReference.id))
+                      .filter(OrthancReference.ativo.is_(True),
+                              OrthancReference.destino != DestinoImagem.FILA.value,
+                              filtro_exame_unico()).scalar() or 0)
     return {
         "total": total,
         "aguardando_curadoria": por_situacao["sem_ficha"] + por_situacao["pendente"] + por_situacao["em_analise"],
         "por_situacao": por_situacao,
         "desativadas": desativadas,
+        # envios pessoais e em analise (estudantes), ativos, fora do acervo
+        "fora_do_acervo": fora_do_acervo,
     }
 
 
@@ -203,18 +213,15 @@ def obter_indicadores(
     imagens = contar_imagens_por_situacao(db)
     total_imagens = imagens["total"]
     total_fichas = so_fichas_ativas(db.query(func.count(Curation.id))).scalar()
-    usuarios_ativos = (
-        db.query(func.count(User.id))
-        .filter(User.ativo == True, User.bloqueado == False)
-        .scalar()
-    )
-    usuarios_bloqueados = (
-        db.query(func.count(User.id))
-        .filter(User.bloqueado == True)
-        .scalar()
-    )
+    # 29/11/2026 (ponto 25): contas excluidas e de DEMONSTRACAO fora dos
+    # numeros de usuarios (eram contadas como pessoas reais)
+    def _contas_reais():
+        return (db.query(func.count(User.id))
+                .filter(User.excluido.is_(False), ~func.lower(User.email).endswith(DOMINIO_DEMO)))
+    usuarios_ativos = _contas_reais().filter(User.ativo == True, User.bloqueado == False).scalar()
+    usuarios_bloqueados = _contas_reais().filter(User.bloqueado == True).scalar()
     alunos_ativos = (
-        db.query(func.count(User.id))
+        _contas_reais()
         .filter(User.perfil == UserRole.estudante, User.ativo == True, User.bloqueado == False)
         .scalar()
     )
