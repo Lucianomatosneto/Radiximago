@@ -1,0 +1,78 @@
+'use client'
+
+/**
+ * MOTOR DE IMAGENS DA ESTACAO DE TRABALHO (30/11/2026, etapa 1a).
+ *
+ * A Estacao usa o mesmo motor do OHIF (cornerstone3D), mas direto na tela do
+ * Radix - o layout, os paineis e as ferramentas sao nossos. Este arquivo
+ * liga o motor UMA vez por pagina.
+ *
+ * QUALIDADE (pedido do Luciano: "sem perder qualidade das imagens
+ * volumetricas quando usar o MPR"): o cornerstone3D 5.x pode REDUZIR o
+ * volume na placa de video quando falta memoria ("lossy downsampling") ou
+ * enquanto a imagem carrega. Aqui isso fica DESLIGADO: o volume vai inteiro,
+ * na resolucao original, e a interpolacao e linear. Se a placa de video nao
+ * tiver memoria para o volume inteiro, o motor avisa (indicador de
+ * fidelidade) em vez de mostrar uma imagem pior sem dizer.
+ */
+import * as core from '@cornerstonejs/core'
+import * as tools from '@cornerstonejs/tools'
+import dicomImageLoader from '@cornerstonejs/dicom-image-loader'
+import { registerDefaultProviders } from '@cornerstonejs/metadata'
+
+let pronto: Promise<void> | null = null
+
+/** ferramentas que a Estacao registra (nomes do cornerstone3D) */
+export const FERRAMENTAS = {
+  janela: tools.WindowLevelTool.toolName,
+  mover: tools.PanTool.toolName,
+  zoom: tools.ZoomTool.toolName,
+  cortes: tools.StackScrollTool.toolName,
+  linhas: tools.CrosshairsTool.toolName,
+  distancia: tools.LengthTool.toolName,
+  angulo: tools.AngleTool.toolName,
+  densidade: tools.ProbeTool.toolName,
+  area: tools.EllipticalROITool.toolName,
+  retangulo: tools.RectangleROITool.toolName,
+  seta: tools.ArrowAnnotateTool.toolName,
+  girar3d: tools.TrackballRotateTool.toolName,
+  recorte3d: tools.VolumeCroppingTool.toolName,
+  escala: tools.ScaleOverlayTool.toolName,
+  orientacao: tools.OrientationMarkerTool.toolName,
+} as const
+
+export type NomeFerramenta = keyof typeof FERRAMENTAS
+
+export function iniciarMotor(): Promise<void> {
+  if (pronto) return pronto
+  pronto = (async () => {
+    registerDefaultProviders()
+    const nucleos = typeof navigator !== 'undefined' && navigator.hardwareConcurrency ? navigator.hardwareConcurrency : 2
+    dicomImageLoader.init({ maxWebWorkers: Math.max(1, Math.min(4, Math.floor(nucleos / 2))) })
+    core.volumeLoader.registerUnknownVolumeLoader(core.cornerstoneStreamingImageVolumeLoader as never)
+    core.volumeLoader.registerVolumeLoader('cornerstoneStreamingImageVolume', core.cornerstoneStreamingImageVolumeLoader as never)
+    await core.init({
+      rendering: {
+        preferSizeOverAccuracy: false,
+        // qualidade total: nunca reduzir o volume (nem no fim, nem enquanto carrega)
+        lossyDownsampling: { final: false, interactive: false, interleavedLoading: false },
+      },
+    } as never)
+    await tools.init()
+    Object.values(FERRAMENTAS).forEach((nome) => {
+      const classe = Object.values(tools).find(
+        (t) => typeof t === 'function' && (t as { toolName?: string }).toolName === nome,
+      )
+      if (classe) {
+        try {
+          tools.addTool(classe as never)
+        } catch {
+          // ja registrada (recarga da pagina em desenvolvimento)
+        }
+      }
+    })
+  })()
+  return pronto
+}
+
+export { core, tools, dicomImageLoader }

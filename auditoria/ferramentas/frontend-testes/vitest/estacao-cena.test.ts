@@ -1,0 +1,475 @@
+// @vitest-environment jsdom
+//
+// CENA DA ESTACAO DE TRABALHO (30/11/2026, etapa 1a): frontend/src/lib/estacao/cena.ts
+// A placa de video (WebGL) nao existe no navegador simulado; o motor
+// (cornerstone3D) e trocado por um FALSO que anota cada pedido. Confere-se a
+// LOGICA da cena: quadros e ferramentas criados, mouse de cada botao, troca de
+// ferramenta, janela em HU convertida para a escala do exame, espessura e
+// modo do corte espesso (sem reduzir nada no fino), 3D so osso (limiar
+// automatico e manual), medidas em texto, cursor, foto e fechamento.
+// O desenho de verdade foi conferido num Chrome com volume sintetico.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+// ------------------------------------------------------------ motor falso
+const falso = vi.hoisted(() => {
+  const B = { Primary: 1, Secondary: 2, Auxiliary: 4, Wheel: 524288 }
+  const E = {
+    IMAGE_VOLUME_MODIFIED: 'IMAGE_VOLUME_MODIFIED', IMAGE_VOLUME_LOADING_COMPLETED: 'IMAGE_VOLUME_LOADING_COMPLETED',
+    CAMERA_MODIFIED: 'CAMERA_MODIFIED', VOI_MODIFIED: 'VOI_MODIFIED', VOLUME_NEW_IMAGE: 'VOLUME_NEW_IMAGE',
+  }
+  const EA = { ANNOTATION_COMPLETED: 'AC', ANNOTATION_MODIFIED: 'AM', ANNOTATION_REMOVED: 'AR' }
+  const BM = { COMPOSITE: 'composite', MAXIMUM_INTENSITY_BLEND: 'mip', MINIMUM_INTENSITY_BLEND: 'minip', AVERAGE_INTENSITY_BLEND: 'media' }
+  const estado = {
+    eventTarget: new EventTarget(),
+    viewports: {} as Record<string, ReturnType<typeof criarVp>>,
+    grupos: {} as Record<string, ReturnType<typeof criarGrupo>>,
+    anotacoes: [] as unknown[],
+    volume: null as null | { dimensions: number[]; spacing: number[]; voxelManager: { getAtIndex: (i: number) => number }; isReduced?: () => boolean },
+    motoresDestruidos: 0,
+    renders: 0,
+    resize: 0,
+    criarVolume: vi.fn(),
+    carregar: vi.fn(),
+    resetCrosshairs: vi.fn(),
+    falhaCanvas: false,
+    falhaAtor: false,
+  }
+  function criarVp(id: string, tipo: string) {
+    const opac: number[][] = []
+    const cor: number[][] = []
+    const vp = {
+      id, tipo,
+      props: {} as Record<string, unknown>,
+      blend: null as unknown,
+      slab: 0,
+      corte: 10,
+      fatias: 128,
+      zoom: 1.5,
+      renders: 0,
+      resets: [] as unknown[],
+      opac, cor,
+      render: () => { vp.renders += 1 },
+      setProperties: (p: Record<string, unknown>) => Object.assign(vp.props, p),
+      getProperties: () => vp.props,
+      setBlendMode: (m: unknown) => { vp.blend = m },
+      setSlabThickness: (mm: number) => { vp.slab = mm },
+      resetSlabThickness: () => { vp.slab = 0 },
+      getSliceIndex: () => { if (tipo === '3d') throw new Error('3D'); return vp.corte },
+      getNumberOfSlices: () => vp.fatias,
+      getZoom: () => vp.zoom,
+      resetCamera: (o: unknown) => vp.resets.push(o),
+      getActors: () => {
+        if (estado.falhaAtor) throw new Error('sem ator')
+        return [{ actor: { getProperty: () => ({
+          getScalarOpacity: () => ({ removeAllPoints: () => { opac.length = 0 }, addPointLong: (...a: number[]) => opac.push(a) }),
+          getRGBTransferFunction: () => ({ removeAllPoints: () => { cor.length = 0 }, addRGBPointLong: (...a: number[]) => cor.push(a) }),
+        }) } }]
+      },
+      canvasToWorld: (p: [number, number]) => [p[0] / 10, p[1] / 10, 5] as [number, number, number],
+      getIntensityFromWorld: (m: number[]) => (m[0] > 50 ? Number.NaN : 1040),
+      getCamera: () => ({ viewUp: [0, -1, 0], viewPlaneNormal: [0, 0, -1] }),
+      canvas: { toDataURL: () => { if (estado.falhaCanvas) throw new Error('tainted'); return 'data:image/png;base64,FOTO' } },
+    }
+    return vp
+  }
+  function criarGrupo(id: string) {
+    const g = {
+      id,
+      viewports: [] as string[],
+      ferramentas: [] as { nome: string; config?: Record<string, (x?: string) => unknown> }[],
+      estado: {} as Record<string, { modo: string; bindings?: unknown[] }>,
+      addViewport: (vp: string) => g.viewports.push(vp),
+      addTool: (nome: string, config?: Record<string, (x?: string) => unknown>) => g.ferramentas.push({ nome, config }),
+      setToolActive: (nome: string, o: { bindings: unknown[] }) => { g.estado[nome] = { modo: 'ativa', bindings: o.bindings } },
+      setToolPassive: (nome: string) => { g.estado[nome] = { modo: 'passiva' } },
+      setToolEnabled: (nome: string) => { g.estado[nome] = { modo: 'ligada' } },
+      getToolInstance: () => ({ resetCrosshairs: estado.resetCrosshairs }),
+    }
+    return g
+  }
+  class RenderingEngine {
+    constructor(public id: string) {}
+    setViewports(lista: { viewportId: string; type: string }[]) {
+      estado.viewports = {}
+      for (const v of lista) estado.viewports[v.viewportId] = criarVp(v.viewportId, v.type)
+    }
+    getViewport(id: string) { return estado.viewports[id] }
+    render() { estado.renders += 1 }
+    resize() { estado.resize += 1; throw new Error('quadro escondido') }
+    destroy() { estado.motoresDestruidos += 1 }
+  }
+  const FERRAMENTAS = {
+    janela: 'WindowLevel', mover: 'Pan', zoom: 'Zoom', cortes: 'StackScroll', linhas: 'Crosshairs',
+    distancia: 'Length', angulo: 'Angle', densidade: 'Probe', area: 'EllipticalROI', retangulo: 'RectangleROI',
+    seta: 'ArrowAnnotate', girar3d: 'TrackballRotate', recorte3d: 'VolumeCropping', escala: 'ScaleOverlay', orientacao: 'OrientationMarker',
+  }
+  const core = {
+    eventTarget: estado.eventTarget,
+    RenderingEngine,
+    Enums: {
+      OrientationAxis: { AXIAL: 'axial', SAGITTAL: 'sagittal', CORONAL: 'coronal' },
+      ViewportType: { ORTHOGRAPHIC: 'orto', VOLUME_3D: '3d' },
+      Events: E,
+      BlendModes: BM,
+    },
+    volumeLoader: {
+      createAndCacheVolume: async (id: string, o: unknown) => { estado.criarVolume(id, o); return { load: estado.carregar } },
+    },
+    setVolumesForViewports: async () => undefined,
+    cache: { getVolume: () => estado.volume },
+  }
+  const tools = {
+    ToolGroupManager: {
+      createToolGroup: (id: string) => (estado.grupos[id] = criarGrupo(id)),
+      getToolGroup: (id: string) => estado.grupos[id],
+      destroyToolGroup: (id: string) => {
+        if (!estado.grupos[id]) throw new Error('nao existe')
+        delete estado.grupos[id]
+      },
+    },
+    Enums: { MouseBindings: B, KeyboardBindings: { Ctrl: 17 }, Events: EA },
+    annotation: {
+      state: {
+        getAllAnnotations: () => estado.anotacoes,
+        removeAnnotation: (uid: string) => { estado.anotacoes = estado.anotacoes.filter((a) => (a as { annotationUID: string }).annotationUID !== uid) },
+        removeAllAnnotations: () => { estado.anotacoes = [] },
+      },
+    },
+  }
+  return { estado, core, tools, FERRAMENTAS, B, E, EA, BM, iniciarMotor: vi.fn(async () => undefined) }
+})
+
+vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
+  core: falso.core, tools: falso.tools, FERRAMENTAS: falso.FERRAMENTAS, iniciarMotor: falso.iniciarMotor,
+}))
+vi.mock('../../../../frontend/src/lib/estacao/dados', () => ({
+  carregarSerie: vi.fn(async () => ['wadors:a', 'wadors:b']),
+}))
+
+import { Cena, type Plano } from '../../../../frontend/src/lib/estacao/cena'
+
+const { estado, B, E, EA, BM } = falso
+
+// volume "do aparelho" (0..4095): ar, partes moles ~1000, osso ~2600
+function volumeSintetico(reduzido = false) {
+  const valores: number[] = []
+  for (let i = 0; i < 3000; i++) valores.push(i % 7)
+  for (let i = 0; i < 5000; i++) valores.push(1000 + (i % 41) - 20)
+  for (let i = 0; i < 2000; i++) valores.push(2600 + (i % 201) - 100)
+  return {
+    dimensions: [20, 20, 25], spacing: [0.3, 0.3, 0.4],
+    voxelManager: { getAtIndex: (i: number) => valores[i % valores.length] },
+    isReduced: () => reduzido,
+  }
+}
+
+function elementos(): Record<Plano, HTMLDivElement> {
+  return {
+    axial: document.createElement('div'), sagital: document.createElement('div'),
+    coronal: document.createElement('div'), tresD: document.createElement('div'),
+  }
+}
+
+async function abrirCena() {
+  const ouvintes = { aoQuadro: vi.fn(), aoVolume: vi.fn(), aoMedidas: vi.fn(), aoCursor: vi.fn() }
+  const cena = new Cena(ouvintes)
+  const els = elementos()
+  await cena.abrir('1.2.3', '1.2.3.1', els)
+  return { cena, ouvintes, els }
+}
+
+function volumeCompleto(id = 'cornerstoneStreamingImageVolume:radix-1.2.3.1') {
+  estado.eventTarget.dispatchEvent(new CustomEvent(E.IMAGE_VOLUME_LOADING_COMPLETED, { detail: { volumeId: id } }))
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  estado.volume = volumeSintetico()
+  estado.anotacoes = []
+  estado.grupos = {}
+  estado.falhaCanvas = false
+  estado.falhaAtor = false
+  estado.criarVolume.mockClear()
+  estado.carregar.mockClear()
+  estado.resetCrosshairs.mockClear()
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe('abrir', () => {
+  it('cria 3 planos + 3D, interpolacao linear, ferramentas e comeca a carregar', async () => {
+    const { cena } = await abrirCena()
+    expect(falso.iniciarMotor).toHaveBeenCalled()
+    expect(estado.criarVolume).toHaveBeenCalledWith('cornerstoneStreamingImageVolume:radix-1.2.3.1', { imageIds: ['wadors:a', 'wadors:b'] })
+    expect(estado.carregar).toHaveBeenCalled()
+    expect(Object.keys(estado.viewports)).toEqual(['axial', 'sagital', 'coronal', 'tresD'])
+    for (const p of ['axial', 'sagital', 'coronal']) expect(estado.viewports[p].props.interpolationType).toBe(1)
+    expect(estado.viewports.tresD.props.preset).toBe('CT-Bone')
+
+    const planos = estado.grupos['radix-estacao-planos']
+    expect(planos.viewports).toEqual(['axial', 'sagital', 'coronal'])
+    // mouse: esquerdo = linhas; direito = janela; meio = mover; roda = cortes; Ctrl+roda = zoom
+    expect(planos.estado.Crosshairs).toEqual({ modo: 'ativa', bindings: [{ mouseButton: B.Primary }] })
+    expect(planos.estado.WindowLevel.bindings).toEqual([{ mouseButton: B.Secondary }])
+    expect(planos.estado.Pan.bindings).toEqual([{ mouseButton: B.Auxiliary }])
+    expect(planos.estado.StackScroll.bindings).toEqual([{ mouseButton: B.Wheel }])
+    expect(planos.estado.Zoom.bindings).toEqual([{ mouseButton: B.Wheel, modifierKey: 17 }])
+    expect(planos.estado.ScaleOverlay.modo).toBe('ligada')
+    expect(planos.estado.Length.modo).toBe('passiva')
+    // as linhas giram, cada plano com a sua cor; quadradinhos de espessura desligados
+    const linhas = planos.ferramentas.find((f) => f.nome === 'Crosshairs')!.config!
+    expect(linhas.getReferenceLineColor('sagital')).toBe('#facc15')
+    expect(linhas.getReferenceLineColor('outro')).toBe('#94a3b8')
+    expect(linhas.getReferenceLineDraggableRotatable()).toBe(true)
+    expect(linhas.getReferenceLineControllable()).toBe(true)
+    expect(linhas.getReferenceLineSlabThicknessControlsOn()).toBe(false)
+
+    const tres = estado.grupos['radix-estacao-3d']
+    expect(tres.estado.TrackballRotate.bindings).toEqual([{ mouseButton: B.Primary }])
+    expect(cena.ferramentaAtual()).toBe('linhas')
+  })
+
+  it('progresso da carga e volume pronto com escala, limiar automatico e qualidade total', async () => {
+    const { cena, ouvintes } = await abrirCena()
+    const modificado = (volumeId: string, framesProcessed: number, numberOfFrames: number) =>
+      estado.eventTarget.dispatchEvent(new CustomEvent(E.IMAGE_VOLUME_MODIFIED, { detail: { volumeId, framesProcessed, numberOfFrames } }))
+    modificado('outro', 1, 2)
+    expect(ouvintes.aoVolume).not.toHaveBeenCalled()
+    modificado('cornerstoneStreamingImageVolume:radix-1.2.3.1', 32, 128)
+    expect(ouvintes.aoVolume).toHaveBeenLastCalledWith(expect.objectContaining({ carregado: false, progresso: 25 }))
+    // mesmo percentual: nao avisa de novo; 100% so quando o volume termina
+    modificado('cornerstoneStreamingImageVolume:radix-1.2.3.1', 32, 128)
+    modificado('cornerstoneStreamingImageVolume:radix-1.2.3.1', 128, 128)
+    expect(ouvintes.aoVolume).toHaveBeenCalledTimes(2)
+    expect(ouvintes.aoVolume).toHaveBeenLastCalledWith(expect.objectContaining({ carregado: false, progresso: 99 }))
+    volumeCompleto('outro')
+    expect(ouvintes.aoVolume).toHaveBeenCalledTimes(2)
+    volumeCompleto()
+    const est = ouvintes.aoVolume.mock.calls.at(-1)![0]
+    expect(est).toMatchObject({ carregado: true, progresso: 100, dimensoes: [20, 20, 25], espacamento: [0.3, 0.3, 0.4], reduzido: false })
+    expect(est.escala.emHu).toBe(false)
+    const hu = cena.limiarAtualHu()!
+    expect(hu).toBeGreaterThan(40)
+    // 3D so osso: abaixo do limiar transparente (primeiros pontos com opacidade 0)
+    const opac = estado.viewports.tresD.opac
+    expect(opac).toHaveLength(4)
+    expect(opac[0][1]).toBe(0)
+    expect(opac[1][1]).toBe(0)
+    expect(opac[3][1]).toBeGreaterThan(0.5)
+  })
+
+  it('volume reduzido pelo motor e avisado; volume ausente nao quebra', async () => {
+    estado.volume = volumeSintetico(true)
+    const { ouvintes } = await abrirCena()
+    volumeCompleto()
+    expect(ouvintes.aoVolume.mock.calls.at(-1)![0].reduzido).toBe(true)
+    estado.volume = null
+    ouvintes.aoVolume.mockClear()
+    volumeCompleto()
+    expect(ouvintes.aoVolume).not.toHaveBeenCalled()
+  })
+})
+
+describe('ferramentas', () => {
+  it('a anterior sai do botao esquerdo e volta ao seu botao proprio', async () => {
+    const { cena } = await abrirCena()
+    const g = estado.grupos['radix-estacao-planos']
+    cena.escolherFerramenta('linhas') // a mesma: nada muda
+    cena.escolherFerramenta('janela')
+    expect(g.estado.Crosshairs.modo).toBe('passiva')
+    expect(g.estado.WindowLevel.bindings).toEqual([{ mouseButton: B.Primary }, { mouseButton: B.Secondary }])
+    cena.escolherFerramenta('mover')
+    expect(g.estado.WindowLevel.bindings).toEqual([{ mouseButton: B.Secondary }])
+    expect(g.estado.Pan.bindings).toEqual([{ mouseButton: B.Primary }, { mouseButton: B.Auxiliary }])
+    cena.escolherFerramenta('zoom')
+    expect(g.estado.Pan.bindings).toEqual([{ mouseButton: B.Auxiliary }])
+    expect(g.estado.Zoom.bindings).toEqual([{ mouseButton: B.Primary }, { mouseButton: B.Wheel, modifierKey: 17 }])
+    cena.escolherFerramenta('distancia')
+    expect(g.estado.Zoom.bindings).toEqual([{ mouseButton: B.Wheel, modifierKey: 17 }])
+    expect(g.estado.Length).toEqual({ modo: 'ativa', bindings: [{ mouseButton: B.Primary }] })
+    cena.escolherFerramenta('linhas')
+    expect(g.estado.Length.modo).toBe('passiva')
+    expect(cena.ferramentaAtual()).toBe('linhas')
+  })
+
+  it('sem grupo (cena fechada) escolher nao faz nada', () => {
+    const cena = new Cena()
+    cena.escolherFerramenta('zoom')
+    expect(cena.ferramentaAtual()).toBe('linhas')
+  })
+
+  it('restaurar angulos e zoom', async () => {
+    const { cena } = await abrirCena()
+    cena.restaurarAngulos()
+    expect(estado.resetCrosshairs).toHaveBeenCalled()
+    expect(estado.viewports.axial.resets.at(-1)).toEqual({ resetPan: true, resetZoom: true, resetToCenter: true, resetRotation: true })
+    expect(estado.viewports.tresD.resets).toHaveLength(0)
+    cena.restaurarZoom()
+    expect(estado.viewports.tresD.resets.at(-1)).toEqual({ resetPan: true, resetZoom: true })
+    // redimensionar com quadro escondido nao quebra
+    expect(() => cena.redimensionar()).not.toThrow()
+  })
+})
+
+describe('janela, inverter, nitidez e espessura', () => {
+  it('janela em HU vira faixa na escala do exame; "original" usa a faixa do volume', async () => {
+    const { cena, ouvintes } = await abrirCena()
+    // antes do volume: sem escala, nada muda
+    cena.janela(3000, 900)
+    expect(estado.viewports.axial.props.voiRange).toBeUndefined()
+    volumeCompleto()
+    cena.janela(3000, 900)
+    const voi = estado.viewports.axial.props.voiRange as { lower: number; upper: number }
+    expect(voi.upper).toBeGreaterThan(voi.lower)
+    cena.janela(null, null)
+    const faixa = ouvintes.aoVolume.mock.calls.at(-1)![0].faixa
+    expect(estado.viewports.coronal.props.voiRange).toEqual({ lower: faixa[0], upper: faixa[1] })
+  })
+
+  it('inverter e nitidez valem nos tres planos', async () => {
+    const { cena } = await abrirCena()
+    cena.inverter(true)
+    cena.nitidez(0.4)
+    for (const p of ['axial', 'sagital', 'coronal']) {
+      expect(estado.viewports[p].props.invert).toBe(true)
+      expect(estado.viewports[p].props.sharpening).toBe(0.4)
+    }
+    expect(estado.viewports.tresD.props.invert).toBeUndefined()
+  })
+
+  it('espessura: fino = resolucao original; espesso no modo escolhido', async () => {
+    const { cena } = await abrirCena()
+    volumeCompleto()
+    cena.espessura(5, 'mip')
+    expect(estado.viewports.axial).toMatchObject({ blend: BM.MAXIMUM_INTENSITY_BLEND, slab: 5 })
+    cena.espessura(5, 'minip')
+    expect(estado.viewports.sagital.blend).toBe(BM.MINIMUM_INTENSITY_BLEND)
+    cena.espessura(2, 'media')
+    expect(estado.viewports.coronal).toMatchObject({ blend: BM.AVERAGE_INTENSITY_BLEND, slab: 2 })
+    // menor ou igual ao voxel (0,3 mm) = corte fino
+    cena.espessura(0.3, 'mip')
+    expect(estado.viewports.axial).toMatchObject({ blend: BM.COMPOSITE, slab: 0 })
+    cena.espessura(0, 'mip')
+    expect(estado.viewports.axial.blend).toBe(BM.COMPOSITE)
+  })
+})
+
+describe('3D so osso', () => {
+  it('limiar manual em HU, volta ao automatico; sem escala = sem limiar', async () => {
+    const { cena } = await abrirCena()
+    expect(cena.limiarAtualHu()).toBeNull()
+    volumeCompleto()
+    const auto = cena.limiarAtualHu()
+    cena.limiar3d(800)
+    expect(cena.limiarAtualHu()).toBe(800)
+    const primeiro = estado.viewports.tresD.opac[1][0]
+    cena.limiar3d(1200)
+    expect(estado.viewports.tresD.opac[1][0]).toBeGreaterThan(primeiro)
+    cena.limiar3d(null)
+    expect(cena.limiarAtualHu()).toBe(auto)
+    // ator 3D ainda nao montado: nao quebra
+    estado.falhaAtor = true
+    expect(() => cena.limiar3d(500)).not.toThrow()
+  })
+})
+
+describe('quadros, cursor, medidas, foto e fechar', () => {
+  it('cada quadro avisa corte, total, zoom e janela em HU', async () => {
+    const { ouvintes, els } = await abrirCena()
+    vi.runAllTimers()
+    expect(ouvintes.aoQuadro).toHaveBeenCalledWith('axial', { corte: 11, total: 128, largura: null, nivel: null, zoom: 1.5 })
+    expect(ouvintes.aoQuadro).toHaveBeenCalledWith('tresD', expect.objectContaining({ corte: 0 }))
+    volumeCompleto()
+    estado.viewports.axial.props.voiRange = { lower: 0, upper: 0 }
+    const escala = ouvintes.aoVolume.mock.calls.at(-1)![0].escala
+    // janela de 1000 HU de largura e nivel 40 HU na escala do exame
+    estado.viewports.axial.props.voiRange = { lower: escala.b + escala.a * -460, upper: escala.b + escala.a * 540 }
+    els.axial.dispatchEvent(new Event(E.VOI_MODIFIED))
+    expect(ouvintes.aoQuadro).toHaveBeenLastCalledWith('axial', expect.objectContaining({ largura: 1000, nivel: 40 }))
+  })
+
+  it('cursor mostra coordenada e densidade (so com volume carregado, fora do 3D)', async () => {
+    const { ouvintes, els } = await abrirCena()
+    const mover = (el: HTMLElement, x: number) => el.dispatchEvent(new MouseEvent('mousemove', { clientX: x, clientY: 20 }))
+    mover(els.axial, 100)
+    expect(ouvintes.aoCursor).not.toHaveBeenCalled()
+    volumeCompleto()
+    mover(els.axial, 100)
+    expect(ouvintes.aoCursor.mock.calls.at(-1)![0]).toMatch(/^10\.0 · 2\.0 · 5\.0 mm {2}\| {2}1040 \(≈ -?\d+ HU\)$/)
+    ouvintes.aoCursor.mockClear()
+    mover(els.axial, 900) // fora do volume (NaN)
+    mover(els.tresD, 100)
+    expect(ouvintes.aoCursor).not.toHaveBeenCalled()
+  })
+
+  it('medidas viram texto (mm, graus, HU, area) e podem ser apagadas', async () => {
+    const { cena, ouvintes } = await abrirCena()
+    volumeCompleto()
+    estado.anotacoes = [
+      { annotationUID: 'd', metadata: { toolName: 'Length', viewportId: 'axial' }, data: { cachedStats: { x: { length: 31.336 } } } },
+      { annotationUID: 'a', metadata: { toolName: 'Angle', viewportId: 'coronal' }, data: { cachedStats: { x: { angle: 92 } } } },
+      { annotationUID: 'h', metadata: { toolName: 'Probe', viewportId: 'sagital' }, data: { cachedStats: { x: { value: 1040 } } } },
+      { annotationUID: 'r', metadata: { toolName: 'EllipticalROI' }, data: { cachedStats: { x: { area: 12.34, mean: 2600 } } } },
+      { annotationUID: 'q', metadata: { toolName: 'RectangleROI', viewportId: 'axial' }, data: {} },
+      { annotationUID: 's', metadata: { toolName: 'ArrowAnnotate', viewportId: 'axial' }, data: { text: 'canal' } },
+      { annotationUID: 'x', metadata: { toolName: 'Crosshairs', viewportId: 'axial' }, data: {} },
+    ]
+    estado.eventTarget.dispatchEvent(new Event(EA.ANNOTATION_COMPLETED))
+    const lista = ouvintes.aoMedidas.mock.calls.at(-1)![0]
+    expect(lista.map((m: { uid: string }) => m.uid)).toEqual(['d', 'a', 'h', 'r', 'q', 's'])
+    expect(lista[0]).toEqual({ uid: 'd', tipo: 'distancia', plano: 'axial', texto: '31,34 mm' })
+    expect(lista[1].texto).toBe('92,0°')
+    expect(lista[2].texto).toMatch(/^1040 \(≈ -?\d+ HU\)$/)
+    expect(lista[3]).toMatchObject({ plano: null })
+    expect(lista[3].texto).toMatch(/^12,3 mm² · média ≈ \d+ HU$/)
+    expect(lista[4].texto).toBe('— mm² · média —')
+    expect(lista[5].texto).toBe('canal')
+
+    cena.apagarMedida('d')
+    expect(ouvintes.aoMedidas.mock.calls.at(-1)![0]).toHaveLength(5)
+    cena.apagarMedidas()
+    expect(ouvintes.aoMedidas.mock.calls.at(-1)![0]).toEqual([])
+  })
+
+  it('medidas num exame ja em HU e sem escala', async () => {
+    estado.volume = {
+      dimensions: [10, 10, 10], spacing: [0.2, 0.2, 0.2],
+      voxelManager: { getAtIndex: (i: number) => [-1000, -1000, 40, 40, 40, 1200][i % 6] },
+    }
+    const { cena, ouvintes } = await abrirCena()
+    estado.anotacoes = [{ annotationUID: 'h', metadata: { toolName: 'Probe' }, data: { cachedStats: { x: { value: 333 } } } }]
+    cena.apagarMedida('zzz') // sem escala ainda: numero cru
+    expect(ouvintes.aoMedidas.mock.calls.at(-1)![0][0].texto).toBe('333')
+    volumeCompleto()
+    estado.anotacoes = [
+      { annotationUID: 'h', metadata: { toolName: 'Probe' }, data: { cachedStats: { x: { value: 333 } } } },
+      { annotationUID: 'r', metadata: { toolName: 'RectangleROI' }, data: { cachedStats: { x: { area: 4, mean: 700 } } } },
+    ]
+    estado.eventTarget.dispatchEvent(new Event(EA.ANNOTATION_MODIFIED))
+    const lista = ouvintes.aoMedidas.mock.calls.at(-1)![0]
+    expect(lista[0].texto).toBe('333 HU')
+    expect(lista[1].texto).toBe('4,0 mm² · média 700 HU')
+  })
+
+  it('foto do quadro; falha do canvas devolve null', async () => {
+    const { cena } = await abrirCena()
+    expect(cena.foto('axial')).toBe('data:image/png;base64,FOTO')
+    estado.falhaCanvas = true
+    expect(cena.foto('axial')).toBeNull()
+  })
+
+  it('fechar desliga os avisos, apaga os grupos e o motor (e pode repetir)', async () => {
+    const { cena, ouvintes, els } = await abrirCena()
+    const antes = estado.motoresDestruidos
+    cena.fechar()
+    expect(estado.motoresDestruidos).toBe(antes + 1)
+    expect(estado.grupos['radix-estacao-planos']).toBeUndefined()
+    expect(cena.vp('axial')).toBeNull()
+    ouvintes.aoQuadro.mockClear()
+    els.axial.dispatchEvent(new Event(E.CAMERA_MODIFIED))
+    estado.eventTarget.dispatchEvent(new Event(EA.ANNOTATION_REMOVED))
+    expect(ouvintes.aoQuadro).not.toHaveBeenCalled()
+    expect(() => cena.fechar()).not.toThrow()
+  })
+})

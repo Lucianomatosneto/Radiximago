@@ -1,0 +1,66 @@
+// MOTOR DA ESTACAO (30/11/2026, etapa 1a): frontend/src/lib/estacao/motor.ts
+// Confere a REGRA DE QUALIDADE pedida pelo Luciano ("sem perder qualidade no
+// MPR"): o motor e ligado com a reducao do volume (lossy downsampling)
+// DESLIGADA em todas as fases. Tambem: liga uma vez so por pagina e registra
+// as ferramentas. O cornerstone3D e trocado por um falso.
+import { expect, it, vi } from 'vitest'
+
+const falso = vi.hoisted(() => {
+  const ferramenta = (nome: string) => Object.assign(function Ferramenta() {}, { toolName: nome })
+  return {
+    initCore: vi.fn(async () => undefined),
+    initTools: vi.fn(async () => undefined),
+    addTool: vi.fn((c: { toolName: string }) => { if (c.toolName === 'Pan') throw new Error('ja registrada') }),
+    initLoader: vi.fn(),
+    providers: vi.fn(),
+    registerUnknown: vi.fn(),
+    registerLoader: vi.fn(),
+    ferramenta,
+  }
+})
+
+vi.mock('@cornerstonejs/core', () => ({
+  init: falso.initCore,
+  volumeLoader: { registerUnknownVolumeLoader: falso.registerUnknown, registerVolumeLoader: falso.registerLoader },
+  cornerstoneStreamingImageVolumeLoader: () => undefined,
+}))
+vi.mock('@cornerstonejs/tools', () => {
+  const f = falso.ferramenta
+  return {
+    init: falso.initTools,
+    addTool: falso.addTool,
+    WindowLevelTool: f('WindowLevel'), PanTool: f('Pan'), ZoomTool: f('Zoom'), StackScrollTool: f('StackScroll'),
+    CrosshairsTool: f('Crosshairs'), LengthTool: f('Length'), AngleTool: f('Angle'), ProbeTool: f('Probe'),
+    EllipticalROITool: f('EllipticalROI'), RectangleROITool: f('RectangleROI'), ArrowAnnotateTool: f('ArrowAnnotate'),
+    TrackballRotateTool: f('TrackballRotate'), VolumeCroppingTool: f('VolumeCropping'), ScaleOverlayTool: f('ScaleOverlay'),
+    OrientationMarkerTool: f('OrientationMarker'),
+  }
+})
+vi.mock('@cornerstonejs/dicom-image-loader', () => ({ default: { init: falso.initLoader } }))
+vi.mock('@cornerstonejs/metadata', () => ({ registerDefaultProviders: falso.providers }))
+
+import { FERRAMENTAS, iniciarMotor } from '../../../../frontend/src/lib/estacao/motor'
+
+it('liga o motor uma vez, sem reduzir o volume, e registra as ferramentas', async () => {
+  const a = iniciarMotor()
+  const b = iniciarMotor()
+  expect(a).toBe(b)
+  await a
+  expect(falso.initCore).toHaveBeenCalledTimes(1)
+  expect(falso.initCore).toHaveBeenCalledWith({
+    rendering: {
+      preferSizeOverAccuracy: false,
+      lossyDownsampling: { final: false, interactive: false, interleavedLoading: false },
+    },
+  })
+  expect(falso.providers).toHaveBeenCalled()
+  // leitores em paralelo: metade dos nucleos, entre 1 e 4
+  const { maxWebWorkers } = falso.initLoader.mock.calls[0][0] as { maxWebWorkers: number }
+  expect(maxWebWorkers).toBeGreaterThanOrEqual(1)
+  expect(maxWebWorkers).toBeLessThanOrEqual(4)
+  expect(falso.registerLoader).toHaveBeenCalledWith('cornerstoneStreamingImageVolume', expect.any(Function))
+  expect(falso.initTools).toHaveBeenCalled()
+  // cada ferramenta tentada uma vez; a ja registrada nao derruba as outras
+  expect(falso.addTool).toHaveBeenCalledTimes(Object.keys(FERRAMENTAS).length)
+  expect(FERRAMENTAS.linhas).toBe('Crosshairs')
+})

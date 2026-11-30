@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão do documento | 1.24 — 30/11/2026 |
+| Versão do documento | 1.25 — 30/11/2026 |
 | Responsável | Luciano de Matos Neto (PPGINFOS/UFSC) |
 | Referência | OWASP Application Security Verification Standard (ASVS) 5.0.0 — alvo: **Nível 2** |
 | Atende diretamente | ASVS 2.1.1, 5.1.1, 6.1.1, 6.3.1 (com o código), 7.1.1, 7.1.2, 8.1.1, 15.1.1 |
@@ -260,6 +260,7 @@ Testes: `test_auth.py`, `test_acesso_imagens.py`, `test_saved_images.py`, `test_
 
 - Exceção: a documentação interativa da API (`/docs`) não recebe a CSP restrita, porque usa scripts. Deve ser desligada no servidor de produção.
 - **Limite declarado da CSP das telas:** `'unsafe-inline'` em scripts e estilos continua permitido, porque o Next.js escreve pequenos scripts dentro da página e o tema é aplicado antes da primeira pintura. Tirá-lo exige "nonce" por resposta, exigência do Nível 3. `'unsafe-eval'` e `ws:` só existem em desenvolvimento (`npm run dev`).
+- **Estação de trabalho (30/11/2026):** a CSP das telas ganhou `'wasm-unsafe-eval'`, que só permite **compilar WebAssembly** (os decodificadores de imagem DICOM do motor de imagens são WebAssembly). Ele **não** libera `eval()` de texto; `'unsafe-eval'` continua só em desenvolvimento. Conferido na montagem de produção num Chrome real: a Estação carrega o volume inteiro sem nenhuma recusa da política. As imagens da Estação são pedidas em `/dicom-web` da própria tela e repassadas pelo Next.js à **portaria das imagens** (`radix-orthanc-cors`), que faz a mesma conferência do OHIF (login + permissão do estudo, `auth_request` → `/visualizador/autorizar`) a cada pedido; o repasse nunca vai direto ao Orthanc (teste `tests/test_estacao_trabalho.py`).
 - **Comprovação em navegador real (18/10):** 12 telas visitadas com o administrador, inclusive o visualizador com o OHIF em moldura, e **nenhuma** recusa da política. Já script, `<object>`, moldura, `<base>` e conexão para um site de fora, inseridos à força na página, foram **todos recusados** pelo navegador.
 - **OHIF (porta 3001 / `viewer.`), desde 12/11/2026 (ASVS 3.4.6 e 3.5.5):** responde `Content-Security-Policy: frame-ancestors <telas do Radix>`, então só as telas do Radix mostram o visualizador em moldura. O endereço das telas vem da configuração `RADIX_ORIGEM_CONFIAVEL` (`http://localhost:3000` no computador; `https://app.radiximago.com.br` no servidor). O cabeçalho vai em cada bloco do Nginx da imagem, porque um `add_header` dentro de um bloco faz o bloco ignorar os do servidor. **Não** se envia `X-Frame-Options`: ele só sabe `DENY`/`SAMEORIGIN`, e telas e OHIF são origens diferentes, então ele quebraria o visualizador; o `frame-ancestors` o substitui nos navegadores atuais. As mensagens entre as telas e o OHIF (`postMessage`) só são aceitas dessa mesma origem, nos dois lados; antes, o OHIF confiava em quem o colocava em moldura (`document.referrer`). Montagem: `ohif/gerar-config.sh` (origem inválida impede o OHIF de ligar). Testes: `tests/test_ohif_origem_confiavel.py`, inclusive com um Nginx de verdade conferindo o cabeçalho.
 - Pendente (implantação): cabeçalhos no proxy do Orthanc (porta 8042).
@@ -356,6 +357,7 @@ Tabela `audit_logs`: usuário, ação, entidade, resultado, detalhes e horário 
 | 1.6 | 18/10/2026 | Índice dos documentos complementares; seção 6 completa (5.1.1) |
 | 1.7 | 18/10/2026 | Meus acessos, encerramento pelo administrador, reautenticação e crachá com emissor/público/tipo (seção 4) |
 | 1.24 | 30/11/2026 | Revisão ASVS das rotas criadas depois de 13/11: autorização por instituição (5.1 e 5.2, coluna do administrador da instituição), rotas públicas novas, dados do paciente, marcações locais, MPR e resultados do desafio; 2 etapas obrigatória para o administrador da instituição (3.4) |
+| 1.25 | 30/11/2026 | Estação de trabalho da tomografia: `'wasm-unsafe-eval'` na CSP das telas e repasse `/dicom-web` só pela portaria das imagens (5.1) |
 | 1.23 | 18/11/2026 | Anonimização (6.1): UIDs calculados com chave secreta (`ANONIMIZACAO_CHAVE_UID`) no lugar do sorteio — cortes de tomografia no mesmo exame, arquivo repetido reconhecido sem tocar na imagem do acervo; paciente fictício por estudo |
 | 1.22 | 12/11/2026 | "Redefinir 2 etapas" exige dois meios de conferência de identidade (lista fechada) e registra quais na auditoria (3.4.1, ASVS 6.4.4) |
 | 1.21 | 12/11/2026 | Procedimento de conferência de identidade quando o segundo fator é perdido (3.4.1, ASVS 6.4.4) e lacuna do registro na auditoria |

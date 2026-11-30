@@ -101,3 +101,59 @@ As séries geradas ficam no mesmo exame, para visualizar e ensinar. Elas não en
   longo da arcada. Por isso o Rádix gera esses recursos no servidor, como
   séries novas (seção acima).
 - O canal mandibular é marcado na panorâmica (seção acima). A posição vestibulolingual dele não é marcada.
+
+## Estação de trabalho da tomografia (30/11/2026, etapa 1a)
+
+Além do OHIF, a tomografia pode ser aberta na **Estação de trabalho**, um
+visualizador do próprio Rádix montado com o mesmo motor gráfico do OHIF
+(cornerstone3D 5.24), mas com tela, painéis e ferramentas nossos. O botão
+**"Estação de trabalho"** aparece no visualizador de imagens sempre que a imagem
+é uma série de tomografia; ele abre `/estacao?estudo=<UID>&serie=<UID>` numa
+nova aba. O OHIF continua disponível e é a alternativa se algo falhar.
+
+**Qualidade (pedido do Luciano: "sem perder qualidade no MPR").** O motor pode
+reduzir o volume na placa de vídeo para economizar memória ("lossy
+downsampling"). Na Estação isso fica **desligado** em todas as fases (no fim,
+durante a interação e durante a carga), e a interpolação entre voxels é linear.
+A barra de baixo mostra **"Resolução total · sem redução"** e o tamanho do
+voxel; se um dia o motor precisar reduzir, ela mostra o aviso em amarelo em vez
+de mostrar uma imagem pior sem dizer. Código: `frontend/src/lib/estacao/motor.ts`.
+
+| Parte da tela | O que tem |
+|---|---|
+| Barra de cima | Voltar, nome da série, **layouts** (2 × 2 com 3D, plano principal grande + três, três planos lado a lado, um quadro), atalhos, tela cheia, painel |
+| Barra da esquerda | Ferramenta do botão esquerdo: **Linhas** (mover e GIRAR os planos — MPR oblíquo), janela, mover, zoom; medidas: **distância, ângulo, densidade (HU), área elíptica, retângulo e seta**; restaurar ângulos, restaurar zoom e foto do quadro (PNG) |
+| Quadros | Axial (vermelho), sagital (amarelo), coronal (verde) e 3D (azul). Cada quadro mostra a cor das suas linhas, as **letras de orientação** (D/E, A/P, S/I, que acompanham o plano girado), corte, zoom e janela, e a régua de escala em mm. Duplo clique amplia/restaura |
+| Painel da direita | Série (se houver mais de uma), matriz, voxel e escala; **janelas** Osso 3000/900, Partes moles 1000/150, Dentes 3000/1000, Implante 4000/1500, Original, Inverter e Nitidez (só na tela); **espessura** fino/1/2/5/10 mm em **MIP, Média ou MinIP** (o "fino" é a resolução original); planos oblíquos; **3D só osso** com limiar automático (método de Otsu no próprio exame) ou manual; **lista de medidas** com apagar uma ou todas |
+| Barra de baixo | Posição (mm) e densidade sob o cursor, carga do volume e o selo de qualidade |
+
+Mouse nos planos: esquerdo = ferramenta escolhida; direito = janela; meio =
+mover; roda = cortes; Ctrl + roda = zoom. No 3D: esquerdo gira, meio move,
+direito e roda dão zoom. Teclado: L W M Z (navegação), D A H R Q T (medidas),
+1–4 (layouts), F (tela cheia), I (inverter), P (painel), ? (atalhos), Esc
+(volta às Linhas).
+
+**Exames fora de HU.** Muitas TCFC vêm em 0–4095. A Estação acha o ar e o pico
+das partes moles no próprio exame e converte (ar = −1000 HU; pico = 40 HU), a
+mesma regra do OHIF; janelas, densidade e limiar do osso usam essa conversão
+(o valor aparece com "≈").
+
+**Acesso às imagens.** A Estação pede as imagens em `/dicom-web` **da própria
+tela**; o Next.js repassa para a **portaria das imagens** (`radix-orthanc-cors`,
+variável `RADIX_DICOMWEB_INTERNO`), que confere o login e se a pessoa pode ver
+aquele estudo, exatamente como no OHIF. A senha do Orthanc nunca chega ao
+navegador. Nada é gravado: medidas, janelas e ângulos ficam só na tela.
+
+**Próximas etapas (já combinadas):** 1b — gerar uma série nova a partir do
+volume na angulação escolhida (gravada no estudo); 1c — 3D avançado (caixa de
+recorte, predefinições de osso/dentes/vias aéreas, foto 3D); 1d — planejamento
+de implante (biblioteca, posição nos planos e no 3D, distância ao canal
+mandibular).
+
+**Testes:** `vitest/estacao.test.ts` (escala, Otsu, janelas, letras),
+`vitest/estacao-cena.test.ts` (lógica do motor com um motor falso),
+`vitest/estacao-motor.test.ts` (qualidade sem redução),
+`telas/estacao.test.tsx` e `telas/estacao-pagina.test.tsx` (tela, página e
+dados). O desenho real foi conferido num Chrome com um volume sintético
+(`auditoria/ferramentas/estacao/servidor_dicomweb_teste.py`), em modo de
+desenvolvimento e na montagem de produção (com a CSP valendo).
