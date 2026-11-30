@@ -11,6 +11,12 @@
 //   tela Grupos), que ja fica escolhido;
 // - com UMA imagem, atalho para "Preparar aula" (marcacoes so do envio).
 // Quem decide de verdade e o servidor (dono do grupo, ficha aprovada).
+//
+// 29/11/2026 (relatorio de auditoria, pontos 07 e 16): tambem para PESSOAS -
+// qualquer perfil escolhe pessoas (busca por nome ou e-mail, a mesma do
+// "Compartilhar") e cada imagem vai pelo POST /shares/{id} de sempre
+// (permissoes, auditoria e limite do servidor valem igual). Grupos continuam
+// so para quem cria grupos. Usado no Banco de imagens e em Minhas imagens.
 
 import { useState } from 'react'
 import Link from 'next/link'
@@ -23,6 +29,9 @@ import { fetchOuNulo } from '../../lib/fetchSeguro'
 const API = process.env.NEXT_PUBLIC_API_URL
 const PERFIS = ['professor', 'pesquisador', 'curador', 'administrador']
 const RECADO_MAX = 1000
+// o servidor aceita 20 compartilhamentos por minuto (/shares): acima disso,
+// a tela pede para enviar em partes em vez de parar no meio
+const LIMITE_PESSOAS_POR_VEZ = 20
 type Grupo = { id: number; nome: string }
 
 export default function EnviarParaGrupo({ curationIds, soIcone = false }: { curationIds: number[]; soIcone?: boolean }) {
@@ -37,18 +46,20 @@ export default function EnviarParaGrupo({ curationIds, soIcone = false }: { cura
   const [criando, setCriando] = useState(false)
   const [nomeNovo, setNomeNovo] = useState('')
   const [convidar, setConvidar] = useState<Pessoa[]>([])
+  const [pessoas, setPessoas] = useState<Pessoa[]>([])
   const [ocupado, setOcupado] = useState(false)
   const [mensagem, setMensagem] = useState('')
   const [erro, setErro] = useState('')
 
-  if (!sessao || !PERFIS.includes(sessao.perfil)) return null
+  if (!sessao) return null
+  const criaGrupos = PERFIS.includes(sessao.perfil)
 
   async function abrir() {
     const vaiAbrir = !aberto
     setAberto(vaiAbrir)
     setMensagem('')
     setErro('')
-    if (vaiAbrir && grupos === null) {
+    if (vaiAbrir && criaGrupos && grupos === null) {
       const r = await fetchOuNulo(`${API}/grupos`, { credentials: 'include' })
       setGrupos(r && r.ok ? ((await r.json()).grupos ?? []).map((g: Grupo) => ({ id: g.id, nome: g.nome })) : [])
     }
@@ -83,7 +94,31 @@ export default function EnviarParaGrupo({ curationIds, soIcone = false }: { cura
     setMensagem('')
     let enviadas = 0
     let jaEstavam = 0
+    let paraPessoas = 0
     try {
+      for (const pessoa of pessoas) {
+        for (const curationId of curationIds) {
+          const r = await fetchOuNulo(`${API}/shares/${curationId}`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ usuario_id: pessoa.id, mensagem: recado.trim() || null, permite_resposta: comentar }),
+          })
+          if (!r) {
+            setErro(tComum('semConexao'))
+            return
+          }
+          if (r.status === 429) {
+            setErro(t('erroLimite'))
+            return
+          }
+          if (!r.ok) {
+            setErro(t('erroEnviar'))
+            return
+          }
+          paraPessoas += 1
+        }
+      }
       for (const grupoId of escolhidos) {
         for (const curationId of curationIds) {
           const r = await fetchOuNulo(`${API}/grupos/${grupoId}/envios`, {
@@ -106,13 +141,15 @@ export default function EnviarParaGrupo({ curationIds, soIcone = false }: { cura
           } else enviadas += 1
         }
       }
-      setMensagem(t('resultado', { enviadas, ja: jaEstavam }))
+      setMensagem(t('resultadoGeral', { pessoas: paraPessoas, enviadas, ja: jaEstavam }))
     } finally {
       setOcupado(false)
     }
   }
 
   const n = curationIds.length
+  const envioPessoas = pessoas.length * n
+  const passaDoLimite = envioPessoas > LIMITE_PESSOAS_POR_VEZ
   return (
     <div className="relative">
       <button
@@ -127,8 +164,24 @@ export default function EnviarParaGrupo({ curationIds, soIcone = false }: { cura
       </button>
       {aberto && (
         <div className="absolute right-0 z-50 mt-1 w-80 space-y-3 rounded-xl border border-base-border bg-base-surface p-3 text-left text-sm text-ink shadow-xl">
-          <p className="text-xs text-ink-2">{t('explica', { n })}</p>
-          {grupos === null ? (
+          <p className="text-xs text-ink-2">{t('explicaGeral', { n })}</p>
+          <fieldset className="space-y-1">
+            <legend className="mb-1 text-xs font-semibold">{t('pessoas')}</legend>
+            <SeletorPessoasGrupos
+              pessoas={pessoas}
+              grupos={[]}
+              aoMudar={(p) => setPessoas(p)}
+              somentePessoas
+              urlBusca="/prancha/pessoas"
+              minimoBusca={3}
+            />
+          </fieldset>
+          {passaDoLimite && (
+            <p role="alert" className="text-xs text-amber-700 dark:text-amber-300">
+              {t('limitePessoas', { limite: LIMITE_PESSOAS_POR_VEZ, total: envioPessoas })}
+            </p>
+          )}
+          {!criaGrupos ? null : grupos === null ? (
             <p className="text-xs text-ink-3">{tComum('carregando')}</p>
           ) : grupos.length === 0 && !criando ? (
             <p className="text-xs text-ink-3">{t('semGrupos')}</p>
@@ -144,7 +197,7 @@ export default function EnviarParaGrupo({ curationIds, soIcone = false }: { cura
             </fieldset>
           )}
 
-          {criando ? (
+          {!criaGrupos ? null : criando ? (
             <div className="space-y-2 rounded-lg border border-base-border p-2">
               <input value={nomeNovo} onChange={(e) => setNomeNovo(e.target.value)} maxLength={80} aria-label={t('nomeNovo')}
                      placeholder={t('nomeNovo')} className="w-full rounded border border-base-border bg-base-surface2 px-2 py-1 text-xs" />
@@ -175,7 +228,7 @@ export default function EnviarParaGrupo({ curationIds, soIcone = false }: { cura
           {erro && <p role="alert" className="text-xs text-red-600 dark:text-red-300">{erro}</p>}
           {mensagem && <p role="status" className="text-xs text-emerald-700 dark:text-emerald-300">{mensagem}</p>}
           <div className="flex gap-2">
-            <button type="button" disabled={ocupado || !escolhidos.length || !n} onClick={() => void enviar()}
+            <button type="button" disabled={ocupado || (!escolhidos.length && !pessoas.length) || !n || passaDoLimite} onClick={() => void enviar()}
                     className="rounded bg-brand px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">
               {t('enviar', { n })}
             </button>

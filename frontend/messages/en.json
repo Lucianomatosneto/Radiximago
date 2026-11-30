@@ -1434,7 +1434,8 @@
     "confirmarEmailTitulo": "Send by e-mail?",
     "confirmarEmailLote": "{quantidade, plural, one {The selected image goes} other {The # selected images go}} to the e-mail registered in your account. Confirm sending?",
     "simEnviar": "Yes, send",
-    "cancelarEnvio": "Cancel"
+    "cancelarEnvio": "Cancel",
+    "indisponiveis": "{quantidade, plural, one {# saved image is} other {# saved images are}} unavailable right now (under review or archived by curation). It shows up again once approved."
   },
   "VisualizarImagem": {
     "tituloPrefixo": "Image",
@@ -3357,7 +3358,7 @@
     }
   },
   "EnviarParaGrupo": {
-    "botao": "Send to a group",
+    "botao": "Send to people or groups",
     "explica": "{n, plural, one {The selected image goes} other {The # selected images go}} to the groups you choose, with the record's official markings.",
     "meusGrupos": "My groups",
     "semGrupos": "You have no groups yet. Create one below.",
@@ -3366,15 +3367,19 @@
     "convidarAjuda": "People you choose get an invitation and join when they accept.",
     "criar": "Create group",
     "cancelar": "Cancel",
-    "recado": "Message to the group (optional)",
-    "comentar": "Participants may comment",
+    "recado": "Message (optional)",
+    "comentar": "Recipients may comment/reply",
     "prepararAula": "Prepare a lesson with its own markings (this image only)",
     "enviar": "Send {n, plural, one {1 image} other {# images}}",
     "fechar": "Close",
     "resultado": "Sent: {enviadas} · already in the group: {ja}.",
     "erroEnviar": "Could not send. Please try again.",
     "erroLimite": "Too many sends in a short time. Wait a minute and send the rest.",
-    "erroCriar": "Could not create the group."
+    "erroCriar": "Could not create the group.",
+    "explicaGeral": "{n, plural, one {The selected image goes} other {The # selected images go}} to the people and groups you choose, with the record's official markings.",
+    "pessoas": "People (name or e-mail)",
+    "limitePessoas": "That is {total} sends to people; the limit is {limite} at a time. Choose fewer images or people and send in parts.",
+    "resultadoGeral": "Sent to people: {pessoas} · to groups: {enviadas} · already in the group: {ja}."
   },
   "ModalidadeFila": {
     "periapical": "Periapical",
