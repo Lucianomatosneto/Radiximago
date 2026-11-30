@@ -245,36 +245,23 @@ describe('login em duas etapas: primeiro cadastro do aplicativo', () => {
 })
 
 describe('animacao de fundo', () => {
-  it('botoes do visualizador comandam a animacao; pausar vira "Retomar"', async () => {
-    const usuario = userEvent.setup()
+  // 29/11/2026 (relatorio, pontos 02 e 03): o login nao tem mais a barra de
+  // controles do globo nem a legenda geografica (hemisferio/continente)
+  it('sem barra de controles do globo', () => {
     abrir({})
-    const barra = screen.getByRole('toolbar', { name: 'Ferramentas do visualizador' })
-    expect(barra).toBeTruthy()
-    await usuario.click(screen.getByRole('button', { name: 'Pausar rotação' }))
-    expect(cena.controles.alternarPausa).toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Retomar rotação' })).toBeTruthy()
-    for (const [nome, acao] of [
-      ['Próxima imagem', cena.controles.avancar],
-      ['Aproximar', cena.controles.aproximar],
-      ['Afastar', cena.controles.afastar],
-      ['Redefinir vista', cena.controles.redefinir],
-    ] as const) {
-      await usuario.click(screen.getByRole('button', { name: nome }))
-      expect(acao).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('toolbar', { name: 'Ferramentas do visualizador' })).toBeNull()
+    for (const nome of ['Pausar rotação', 'Próxima imagem', 'Aproximar', 'Afastar', 'Redefinir vista']) {
+      expect(screen.queryByRole('button', { name: nome })).toBeNull()
     }
   })
 
-  it('a animacao avisa a area em destaque e o hemisferio voltado para a frente', () => {
+  it('a animacao avisa a area em destaque; sem legenda de hemisferio', () => {
     abrir({})
     act(() => {
       cena.aoMudarFoco(2)
-      cena.aoMudarLongitude(-45)
     })
     expect(screen.getByText('03').parentElement?.textContent).toBe('03Radiologia médica')
-    expect(screen.getByText('Ocidental')).toBeTruthy()
-    expect(screen.getByText(/Américas/)).toBeTruthy()
-    act(() => cena.aoMudarLongitude(100))
-    expect(screen.getByText('Oriental')).toBeTruthy()
-    expect(screen.getByText(/Ásia/)).toBeTruthy()
+    expect(screen.queryByText('Ocidental')).toBeNull()
+    expect(screen.queryByText(/Américas/)).toBeNull()
   })
 })
