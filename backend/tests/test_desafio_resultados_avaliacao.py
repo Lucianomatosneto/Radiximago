@@ -70,6 +70,18 @@ def test_codigo_e_estavel_e_diferente_entre_pessoas():
     assert codigo_participante(10) != codigo_participante(11)
 
 
+def test_codigo_nao_usa_a_chave_das_sessoes_diretamente():
+    """ASVS 11.1.1 (30/11/2026): a chave dos codigos e derivada (HKDF, contexto
+    proprio); um HMAC feito direto com a JWT_SECRET_KEY nao reproduz o codigo."""
+    import hashlib
+    import hmac
+
+    from app.core.config import settings
+
+    direto = "P-" + hmac.new(settings.JWT_SECRET_KEY.encode(), b"desafio:10", hashlib.sha256).hexdigest()[:8]
+    assert codigo_participante(10) != direto
+
+
 def test_caixa_de_email_falsa_so_no_perfil_avaliacao_e_so_local():
     compose = (RAIZ / "docker-compose.yml").read_text(encoding="utf-8")
     bloco = compose.split("radix-mailpit:")[1].split("\n\n")[0]

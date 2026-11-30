@@ -2,9 +2,9 @@
 
 | Campo | Valor |
 |---|---|
-| Versão do documento | 1.2 — 12/11/2026 |
+| Versão do documento | 1.3 — 30/11/2026 |
 | Base | OWASP ASVS 5.0: 11.1.1 (política de chaves), 11.1.2 (inventário), 11.2.2 (agilidade) |
-| Conferido com | `backend/app/core/security.py`, `config.py`, `modules/auth.py`, `modules/mfa.py`, `modules/sessoes.py`, `core/email.py`, `docker-compose.yml` |
+| Conferido com | `backend/app/core/security.py`, `config.py`, `modules/auth.py`, `modules/mfa.py`, `modules/sessoes.py`, `core/email.py`, `docker-compose.yml`, `modules/dados_paciente.py`, `modules/uids_anonimizados.py`, `modules/desafio.py` (30/11/2026) |
 
 Glossário rápido:
 - **Resumo (hash):** "impressão digital" de um dado. Não dá para voltar ao original.
@@ -27,7 +27,8 @@ Glossário rápido:
 | Envio de e-mail | TLS via STARTTLS (`SMTP_USE_TLS=true`) | depende do provedor | `smtplib` | `email.py` |
 | Navegador ↔ Radix | **HTTPS: ainda não** (risco aceito até a implantação, `SEGURANCA.md` seção 9) | — | nginx (na implantação) | — |
 | Serviços internos (API ↔ Orthanc, banco, voz) | sem TLS; rede interna do Docker (ASVS 12.3.x, grupo de implantação) | — | — | `docker-compose.yml` |
-| UIDs DICOM novos na anonimização | gerados pelo Orthanc (não é uso criptográfico) | — | Orthanc | `orthanc_client.py` |
+| UIDs DICOM novos na anonimização (desde 18/11/2026) | **HMAC-SHA256** do UID original com a chave própria `ANONIMIZACAO_CHAVE_UID` (tipo do UID na conta), virando `2.25.<128 bits>`: os cortes de uma tomografia ficam no mesmo exame e o arquivo repetido é reconhecido, sem guardar o UID original | 128 bits no UID; chave com no mínimo 32 caracteres | Python `hmac`, `hashlib` | `uids_anonimizados.py` |
+| Código de participante do modo desafio (`P-xxxxxxxx`, 30/11/2026) | **HMAC-SHA256** do número da conta com chave **derivada** da `JWT_SECRET_KEY` por HKDF-SHA256 (contexto `radix-imago/desafio-pseudonimo/v1`); só os 8 primeiros caracteres (32 bits) aparecem. Serve para separar participantes nos resultados sem nome, e-mail ou número de cadastro | adequada para pseudônimo (não é senha nem segredo) | `cryptography`, Python `hmac` | `desafio.py` (`codigo_participante`) |
 
 Proibidos no código (conferido por `test_11_4_3_e_11_5_1`):
 - MD5 ou SHA-1 para segurança;
@@ -43,6 +44,8 @@ Proibidos no código (conferido por `test_11_4_3_e_11_5_1`):
 | `ORTHANC_PASSWORD` | API e portaria acessam o Orthanc | `.env` | acesso às imagens sem passar pelo Radix |
 | `SMTP_PASSWORD` | envio de e-mail | `.env` | envio de e-mails em nome do Radix |
 | `WHISPER_CHAVE` | a API se identifica para o serviço de voz | `.env` | uso do serviço de voz por outro programa da rede interna |
+| `ANONIMIZACAO_CHAVE_UID` | calcula os UIDs DICOM novos na anonimização (18/11/2026) | `.env` | quem tiver a chave **e** um UID original poderia conferir se aquele exame está no acervo |
+| `DADOS_PACIENTE_CHAVE` | cifra os dados do paciente e o termo no envio do estudante (29/11/2026) | `.env`; em produção, sem ela, a função fica desligada | com uma cópia do banco, leitura das identificações ainda não apagadas (no máximo 30 dias) e dos termos |
 
 **Regras:**
 1. **Geração:** sempre com gerador criptográfico, por exemplo:
@@ -58,6 +61,9 @@ Proibidos no código (conferido por `test_11_4_3_e_11_5_1`):
    - imediatamente se houver suspeita de vazamento, saída de alguém com acesso ao servidor ou exposição acidental (Git, captura de tela).
 5. **Efeito da troca:**
    - a troca da `JWT_SECRET_KEY` **encerra todas as sessões**, e todos entram de novo. Ela também **invalida os cadastros do login em duas etapas** (a chave que protege os segredos é derivada dela): quem tinha o aplicativo cadastra de novo no próximo login. Na implantação isso não pesa, porque o banco começa vazio;
+   - a troca da `JWT_SECRET_KEY` também **muda os códigos de participante** do modo desafio (P-xxxxxxxx); exportar os resultados antes, se a análise ainda estiver em andamento;
+   - a troca da `ANONIMIZACAO_CHAVE_UID` faz os arquivos enviados de novo **não** serem reconhecidos como repetidos (o que já está no acervo não muda);
+   - a troca da `DADOS_PACIENTE_CHAVE` torna **ilegíveis** as identificações e os termos guardados até ali. Trocar só quando a fila de análise estiver vazia, ou aceitar a perda (os dados são temporários);
    - a da senha do banco ou do Orthanc exige atualizar o `.env` e reiniciar os serviços (`docker compose up -d`).
 6. **Cópia de segurança dos segredos:** o `.env` **não** entra no backup automático, de propósito. O responsável guarda uma cópia num gerenciador de senhas pessoal.
 7. **Destruição:** valores antigos são apagados após a troca. Não ficam em arquivos, históricos de terminal ou anotações.
@@ -79,3 +85,4 @@ Proibidos no código (conferido por `test_11_4_3_e_11_5_1`):
 | 1.0 | 18/10/2026 | Criação (auditoria OWASP ASVS 5.0, Nível 2). Também passou a vigorar: chave do JWT com 32 bytes ou mais obrigatória em produção, e regravação automática de senhas em padrão antigo |
 | 1.1 | 19/10/2026 | Senhas em Argon2id (bcrypt só para conferir as antigas); segredos do login em duas etapas cifrados; `WHISPER_CHAVE` na política de segredos |
 | 1.2 | 12/11/2026 | Códigos de recuperação em Argon2id com ~119 bits (ASVS 6.5.2); código do aplicativo só no intervalo do momento (ASVS 6.5.5) |
+| 1.3 | 30/11/2026 | Revisão ASVS das rotas novas: inventário corrigido (UIDs da anonimização deixaram de ser do Orthanc em 18/11) e ampliado (código de participante do desafio, agora com chave derivada por HKDF); `ANONIMIZACAO_CHAVE_UID` e `DADOS_PACIENTE_CHAVE` na política de segredos, com o efeito de cada troca |

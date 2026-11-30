@@ -287,3 +287,17 @@ def test_radix_nao_cria_admin_de_instituicao_direto_e_vincula_nomes_antigos(clie
 def test_admin_da_instituicao_exige_2_etapas():
     from app.modules.mfa import PERFIS_MFA_OBRIGATORIO
     assert UserRole.administrador_instituicao in PERFIS_MFA_OBRIGATORIO
+
+
+def test_cadastro_publico_tem_limite_de_tentativas(client, monkeypatch):
+    """ASVS 2.4.1 / anti-abuso da especificacao (secao 6): o cadastro publico
+    de instituicao aceita no maximo 3 por minuto por endereco."""
+    from app.main import app
+    from app.modules import instituicoes_router
+    monkeypatch.setattr(instituicoes_router, "enviar_email", lambda *a, **k: None)
+    app.state.limiter.reset()
+    codigos = [client.post("/instituicoes/cadastro", json={**CADASTRO, "nome": f"Limite Exemplo {n}",
+                                                            "admin_email": f"lim-{uuid.uuid4().hex[:6]}@teste.example"}).status_code
+               for n in range(4)]
+    app.state.limiter.reset()
+    assert codigos[:3] == [201, 201, 201] and codigos[3] == 429
