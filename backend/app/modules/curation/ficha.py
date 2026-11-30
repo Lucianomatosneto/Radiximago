@@ -9,7 +9,7 @@ from app.modules.users import User
 from app.modules.orthanc_references import DestinoImagem, OrthancReference
 from app.modules.curations import Curation, StatusCuradoria, TipoRadiografia
 from app.modules.vocabulario import CurationTermo, TermoVocabulario
-from app.modules.achados import Achado, ErroTecnico, regiao_do_achado
+from app.modules.achados import Achado, ErroTecnico, regiao_e_origem
 from app.modules.curations import AlteracaoObservada
 
 from .common import STATUS_EDITAVEIS, _buscar_ficha, _perfil_de, e_rascunho_do_professor, _registrar_auditoria, _registrar_historico, _valor
@@ -229,11 +229,15 @@ def _sincronizar_achados(db: Session, ficha: Curation, achados: list, usuario_id
         tipo = "outro" if termo else item.tipo.value
         descricao = item.descricao or (termo.termo if termo else None)
         _validar_outros(tipo, descricao)
+        # 30/11/2026: regiao mandada = escolhida pelo curador; sem regiao, a
+        # sugerida pelo sistema (a tela manda vazio quando so ha sugestao)
+        regiao, origem = regiao_e_origem(tipo, item.regiao_anatomica.value if item.regiao_anatomica else None)
         novos.append(Achado(
             curation_id=ficha.id,
             termo_id=termo.id if termo else None,
             tipo=tipo,
-            regiao_anatomica=regiao_do_achado(tipo, item.regiao_anatomica.value if item.regiao_anatomica else None),
+            regiao_anatomica=regiao,
+            regiao_origem=origem,
             dentes=dentes,
             dente_nao_identificado=item.dente_nao_identificado,
             descricao=descricao,

@@ -352,6 +352,19 @@ export default function PainelAchadosFicha({
           </option>
         ))}
       </select>
+      {/* 30/11/2026 (VTRI): regiao so SUGERIDA pelo sistema - aparece marcada
+          e o curador confirma com um clique (passa a ser afirmacao dele) */}
+      {a && !a.regiao && regiaoDoAchado(a) && (
+        <button
+          type="button"
+          onClick={() => mudar({ regiao: regiaoDoAchado(a) })}
+          title={t('regiaoSugeridaDica')}
+          aria-label={t('confirmarRegiao', { regiao: tRegioes(regiaoDoAchado(a)) })}
+          className="rounded-md border border-dashed border-sky-400/60 px-1.5 py-0.5 text-[11px] text-sky-300 hover:bg-sky-500/10"
+        >
+          {t('regiaoSugerida')} · {t('confirmar')}
+        </button>
+      )}
     </div>
   )
 

@@ -642,7 +642,8 @@
     "servidorOcupado": "O servidor está ocupado ou reiniciando. Já tentamos de novo automaticamente.",
     "semConexao": "Sem conexão com o servidor. Verifique a internet e tente de novo.",
     "tentarDeNovo": "Tentar de novo",
-    "avisoTermoEspecifico": "Mostrando imagens marcadas como {mostrando}: a radiografia, sozinha, não permite confirmar “{termo}”; o curador marca o achado que a imagem mostra."
+    "avisoTermoEspecifico": "Mostrando imagens marcadas como {mostrando}: a radiografia, sozinha, não permite confirmar “{termo}”; o curador marca o achado que a imagem mostra.",
+    "soRegiaoConfirmada": "Só regiões confirmadas pelo curador"
   },
   "AlteracoesObservadas": {
     "categorias": {
@@ -1289,7 +1290,7 @@
       "semMarcacaoAntigos": "Achados sem marcação (fichas anteriores):",
       "textoAntigo": "Texto livre antigo (achados detalhados):",
       "chaveNormal": "sem alterações",
-      "regiaoPadrao": "Região padrão deste achado. Troque se for outra.",
+      "regiaoPadrao": "Região sugerida pelo sistema a partir do achado (ainda não confirmada). Troque se for outra.",
       "outrosOpcao": "Outros: acrescentar um termo que não está na lista…",
       "outrosComTexto": "Outros: acrescentar “{texto}”…",
       "outrosTitulo": "Acrescentar termo novo",
@@ -1302,7 +1303,11 @@
       "outrosErro": "Não foi possível acrescentar o termo. Tente de novo.",
       "nenhumaOpcao": "Nenhuma opção com essas letras.",
       "termosSemMarcacao": "Termos ligados a esta imagem sem marcação (de antes):",
-      "removerTermo": "Tirar {nome}"
+      "removerTermo": "Tirar {nome}",
+      "regiaoSugerida": "sugerida",
+      "confirmar": "confirmar",
+      "confirmarRegiao": "Confirmar a região sugerida: {regiao}",
+      "regiaoSugeridaDica": "O sistema sugeriu esta região a partir do achado. Confirme se estiver certa, ou escolha outra na lista. Na pesquisa, só a confirmada conta como afirmação do curador."
     },
     "errosFicha": {
       "paraTipo": "Erros possíveis para {tipo}:",

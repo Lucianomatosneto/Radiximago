@@ -182,6 +182,19 @@ describe('filtros e pesquisa', () => {
     expect([p.get('denticao'), p.get('situacao_dente'), p.get('estrutura')]).toEqual(['mista', 'implante', 'ateroma_carotideo'])
   })
 
+  it('30/11 (VTRI): com uma regiao escolhida, "Só regiões confirmadas pelo curador" vai na pesquisa', async () => {
+    const usuario = userEvent.setup()
+    const servidor = await abrir(rotasPadrao())
+    // so aparece depois de escolher a regiao
+    expect(screen.queryByRole('checkbox', { name: 'Só regiões confirmadas pelo curador' })).toBeNull()
+    await usuario.selectOptions(screen.getByRole('combobox', { name: 'Região anatômica' }), 'Região periapical')
+    await usuario.click(screen.getByRole('checkbox', { name: 'Só regiões confirmadas pelo curador' }))
+    await usuario.click(screen.getByRole('button', { name: /Pesquisar/ }))
+    await screen.findByText(/^3 imagens encontradas/)
+    const p = ultimaPesquisa(servidor)
+    expect([p.get('regiao_anatomica'), p.get('regiao_confirmada')]).toEqual(['regiao_periapical', 'true'])
+  })
+
   it('23/11: "Decíduos" mostra os dentes 51-85 no odontograma da pesquisa', async () => {
     const usuario = userEvent.setup()
     const servidor = await abrir(rotasPadrao())

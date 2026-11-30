@@ -27,7 +27,7 @@ from app.core.database import get_db
 from app.modules.auth import exigir_perfis, PERFIS_FICHA_LEITURA, PERFIS_FICHA_ESCRITA
 from app.modules.users import User
 from app.modules.curations import DENTES_FDI
-from app.modules.achados import Achado, TipoAchado, regiao_do_achado
+from app.modules.achados import ORIGEM_CURADOR, Achado, TipoAchado, regiao_e_origem
 
 from .common import STATUS_EDITAVEIS, _buscar_ficha, _registrar_auditoria, _registrar_historico
 from .router import router
@@ -131,10 +131,12 @@ def criar_achado(
     dentes_normalizados = _normalizar_dentes(dados.dentes, dados.dente_nao_identificado)
     _validar_outros(dados.tipo.value, dados.descricao)
 
+    regiao, origem = regiao_e_origem(dados.tipo.value, dados.regiao_anatomica.value if dados.regiao_anatomica else None)
     achado = Achado(
         curation_id=curation_id,
         tipo=dados.tipo.value,
-        regiao_anatomica=regiao_do_achado(dados.tipo.value, dados.regiao_anatomica.value if dados.regiao_anatomica else None),
+        regiao_anatomica=regiao,
+        regiao_origem=origem,
         dentes=dentes_normalizados,
         dente_nao_identificado=dados.dente_nao_identificado,
         descricao=dados.descricao,
@@ -229,8 +231,14 @@ def atualizar_achado(
 
     if dados.tipo is not None:
         achado.tipo = dados.tipo.value
+        # regiao so SUGERIDA (ou nenhuma) acompanha o tipo novo; a escolhida
+        # pelo curador nunca e trocada pelo sistema
+        if achado.regiao_origem != ORIGEM_CURADOR:
+            achado.regiao_anatomica, achado.regiao_origem = regiao_e_origem(achado.tipo, None)
     if dados.regiao_anatomica is not None:
+        # mandar a regiao (mesmo igual a sugerida) e o curador CONFIRMANDO
         achado.regiao_anatomica = dados.regiao_anatomica.value
+        achado.regiao_origem = ORIGEM_CURADOR
     if dados.dentes is not None or dados.dente_nao_identificado is not None:
         achado.dentes = dentes_normalizados
         achado.dente_nao_identificado = dente_nao_identificado_final

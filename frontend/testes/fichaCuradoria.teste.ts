@@ -111,7 +111,12 @@ caso('mesmo achado com marcacao nova: junta a marcacao', comMarcacao.achados?.le
 caso('mesmo tipo em outro dente vira outra linha', adicionarAchado(completado, { tipo: 'carie_dentina', dentes: [47] }).achados?.length === 2)
 // formato da API
 const api = achadosParaApi([a1, termo], base.marcacoes)
-caso('para a API: regiao padrao preenchida e marcacoes completas', api[0].regiao_anatomica === 'coroa' && api[0].marcacoes.length === 1 && api[0].marcacoes[0].id === 'm1')
+// 30/11/2026 (VTRI, origem da regiao): a regiao so SUGERIDA nao vai como escolha
+// do curador - o servidor grava a sugestao marcada como "sugerida"
+caso('para a API: regiao sugerida NAO vai como escolha do curador; marcacoes completas', api[0].regiao_anatomica === null && api[0].marcacoes.length === 1 && api[0].marcacoes[0].id === 'm1')
+caso('para a API: regiao escolhida pelo curador vai', achadosParaApi([{ ...a1, regiao: 'raiz' }], [{ id: 'm1', tipo: 'oval' }])[0].regiao_anatomica === 'raiz')
+caso('da API: regiao "sugerida" volta como sem escolha (a tela mostra a sugestao)', achadosDaApi([{ tipo: 'carie_dentina', regiao_anatomica: 'coroa', regiao_origem: 'sugerida' }], [])[0].regiao === '')
+caso('da API: regiao do curador volta como escolhida', achadosDaApi([{ tipo: 'carie_dentina', regiao_anatomica: 'coroa', regiao_origem: 'curador' }], [])[0].regiao === 'coroa')
 caso('para a API: termo vai como "outro" com termo_id e descricao', api[1].tipo === 'outro' && 'termo_id' in api[1] && api[1].termo_id === 7 && api[1].descricao === 'Pérola de esmalte')
 const daApi = achadosDaApi([{ tipo: 'carie_dentina', dentes: null, regiao_anatomica: null, marcacoes: [{ id: 'm1' }, {}] }, { tipo: 'invalido' }], ['cisto'])
 caso('da API: tipo invalido descartado, marcacao sem id descartada', daApi.length === 1 && daApi[0].marcacoes.join() === 'm1' && daApi[0].dentes.length === 0)

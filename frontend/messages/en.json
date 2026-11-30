@@ -642,7 +642,8 @@
     "servidorOcupado": "The server is busy or restarting. We already retried automatically.",
     "semConexao": "No connection to the server. Check the internet and try again.",
     "tentarDeNovo": "Try again",
-    "avisoTermoEspecifico": "Showing images marked as {mostrando}: the radiograph alone cannot confirm “{termo}”; the curator marks the finding the image shows."
+    "avisoTermoEspecifico": "Showing images marked as {mostrando}: the radiograph alone cannot confirm “{termo}”; the curator marks the finding the image shows.",
+    "soRegiaoConfirmada": "Only regions confirmed by the curator"
   },
   "AlteracoesObservadas": {
     "categorias": {
@@ -1289,7 +1290,7 @@
       "semMarcacaoAntigos": "Findings without marking (older records):",
       "textoAntigo": "Old free text (detailed findings):",
       "chaveNormal": "no changes",
-      "regiaoPadrao": "Default region for this finding. Change it if different.",
+      "regiaoPadrao": "Region suggested by the system from the finding (not yet confirmed). Change it if it is another.",
       "outrosOpcao": "Other: add a term that is not on the list…",
       "outrosComTexto": "Other: add “{texto}”…",
       "outrosTitulo": "Add new term",
@@ -1302,7 +1303,11 @@
       "outrosErro": "Could not add the term. Try again.",
       "nenhumaOpcao": "No option with these letters.",
       "termosSemMarcacao": "Terms linked to this image without a marking (from before):",
-      "removerTermo": "Remove {nome}"
+      "removerTermo": "Remove {nome}",
+      "regiaoSugerida": "suggested",
+      "confirmar": "confirm",
+      "confirmarRegiao": "Confirm the suggested region: {regiao}",
+      "regiaoSugeridaDica": "The system suggested this region from the finding. Confirm it if correct, or pick another in the list. In research, only confirmed regions count as the curator's statement."
     },
     "errosFicha": {
       "paraTipo": "Possible errors for {tipo}:",
