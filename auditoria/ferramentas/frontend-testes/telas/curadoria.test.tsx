@@ -682,9 +682,22 @@ describe('layout da panoramica', () => {
     expect(link.getAttribute('href')).toBe('/curadoria/reconstrucao?ref=301')
   })
 
+  // 30/11/2026 (ponto 30): MPR dentro da Curadoria - salva o rascunho e abre
+  // a area de trabalho MPR, levando a ficha para voltar nela
+  it('tomografia: botao "MPR" salva o rascunho e abre a tela MPR do mesmo exame', async () => {
+    const servidor = await abrirComFicha(rotasPadrao({
+      'GET /curation/501': { corpo: ficha(501, { tipo_radiografia: 'tomografia' }) },
+      'PATCH /curation/501': { corpo: {} },
+    }))
+    fireEvent.click(screen.getByRole('button', { name: /MPR/ }))
+    await waitFor(() => expect(roteador.push).toHaveBeenCalledWith(expect.stringMatching(/^\/curadoria\/mpr\?ref=301&ficha=501/)))
+    expect(servidor.pedidos.some((p) => p.metodo === 'PATCH' && p.caminho === '/curation/501')).toBe(true)
+  })
+
   it('panoramica: sem o atalho da reconstrucao', async () => {
     await abrirComFicha(rotasPadrao({ 'GET /curation/501': { corpo: ficha(501, { tipo_radiografia: 'panoramica' }) } }))
     expect(screen.queryByRole('link', { name: 'Reconstrução panorâmica' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^⊞ MPR$|^MPR$/ })).toBeNull()
   })
 
   it.each([['periapical'], ['interproximal']])('%s: continua lado a lado, ficha em uma coluna', async (tipo) => {
