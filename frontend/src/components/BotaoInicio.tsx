@@ -1,6 +1,9 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { paginaInicial } from '../lib/navegacao'
+import { useSessaoAtual } from '../lib/useVerificarSessao'
 
 /**
  * Botao "Inicio" das telas de trabalho sem barra lateral (Curadoria,
@@ -8,18 +11,27 @@ import { useRouter } from 'next/navigation'
  * a lugar nenhum - agora sai da tela cheia antes de ir para o inicio (a
  * tela inicial de cada perfil e decidida em /dashboard).
  */
+// 29/11/2026 (relatorio, ponto 23 - "Inicio demora muito"): ia para
+// /dashboard, que conferia a sessao de novo e so DEPOIS mandava quem nao e
+// administrador para o Banco de imagens - duas telas carregadas, duas idas
+// ao servidor. Agora vai direto para a tela inicial do perfil (ja conhecida)
+// e a tela inicial e pre-carregada (prefetch) assim que o botao aparece.
 export default function BotaoInicio({ rotulo }: { rotulo: string }) {
   const router = useRouter()
+  const sessao = useSessaoAtual()
+  const destino = paginaInicial(sessao?.perfil)
+  const [indo, setIndo] = useState(false)
+  useEffect(() => {
+    if (sessao) router.prefetch(destino)
+  }, [router, sessao, destino])
   return (
     <button
       type="button"
-      onClick={async () => {
-        try {
-          if (document.fullscreenElement) await document.exitFullscreen()
-        } catch {
-          // segue mesmo assim
-        }
-        router.push('/dashboard')
+      aria-busy={indo}
+      onClick={() => {
+        setIndo(true)
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+        router.push(destino)
       }}
       className="ml-1 inline-flex items-center gap-1.5 rounded-full border border-teal-500/40 bg-teal-500/10 px-3 py-1.5 text-xs font-semibold text-teal-800 shadow-sm transition hover:border-teal-400 hover:bg-teal-500/20 dark:text-teal-100"
     >
@@ -28,6 +40,7 @@ export default function BotaoInicio({ rotulo }: { rotulo: string }) {
         <path d="M5 10v10h5v-6h4v6h5V10" />
       </svg>
       {rotulo}
+      {indo && <span aria-hidden="true" className="ml-0.5 h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />}
     </button>
   )
 }
