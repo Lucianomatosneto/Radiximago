@@ -2654,8 +2654,8 @@
   {
    "type": "library",
    "name": "@next/env",
-   "version": "15.5.28",
-   "purl": "pkg:npm/%40next/env@15.5.28",
+   "version": "15.5.29",
+   "purl": "pkg:npm/%40next/env@15.5.29",
    "properties": [
     {
      "name": "radix:parte",
@@ -2670,13 +2670,13 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/%40next/env@15.5.28|frontend"
+   "bom-ref": "pkg:npm/%40next/env@15.5.29|frontend"
   },
   {
    "type": "library",
    "name": "@next/swc-darwin-arm64",
-   "version": "15.5.28",
-   "purl": "pkg:npm/%40next/swc-darwin-arm64@15.5.28",
+   "version": "15.5.29",
+   "purl": "pkg:npm/%40next/swc-darwin-arm64@15.5.29",
    "properties": [
     {
      "name": "radix:parte",
@@ -2691,13 +2691,13 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/%40next/swc-darwin-arm64@15.5.28|frontend"
+   "bom-ref": "pkg:npm/%40next/swc-darwin-arm64@15.5.29|frontend"
   },
   {
    "type": "library",
    "name": "@next/swc-darwin-x64",
-   "version": "15.5.28",
-   "purl": "pkg:npm/%40next/swc-darwin-x64@15.5.28",
+   "version": "15.5.29",
+   "purl": "pkg:npm/%40next/swc-darwin-x64@15.5.29",
    "properties": [
     {
      "name": "radix:parte",
@@ -2712,13 +2712,13 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/%40next/swc-darwin-x64@15.5.28|frontend"
+   "bom-ref": "pkg:npm/%40next/swc-darwin-x64@15.5.29|frontend"
   },
   {
    "type": "library",
    "name": "@next/swc-linux-arm64-gnu",
-   "version": "15.5.28",
-   "purl": "pkg:npm/%40next/swc-linux-arm64-gnu@15.5.28",
+   "version": "15.5.29",
+   "purl": "pkg:npm/%40next/swc-linux-arm64-gnu@15.5.29",
    "properties": [
     {
      "name": "radix:parte",
@@ -2733,13 +2733,13 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/%40next/swc-linux-arm64-gnu@15.5.28|frontend"
+   "bom-ref": "pkg:npm/%40next/swc-linux-arm64-gnu@15.5.29|frontend"
   },
   {
    "type": "library",
    "name": "@next/swc-linux-arm64-musl",
-   "version": "15.5.28",
-   "purl": "pkg:npm/%40next/swc-linux-arm64-musl@15.5.28",
+   "version": "15.5.29",
+   "purl": "pkg:npm/%40next/swc-linux-arm64-musl@15.5.29",
    "properties": [
     {
      "name": "radix:parte",
@@ -2754,13 +2754,13 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/%40next/swc-linux-arm64-musl@15.5.28|frontend"
+   "bom-ref": "pkg:npm/%40next/swc-linux-arm64-musl@15.5.29|frontend"
   },
   {
    "type": "library",
    "name": "@next/swc-linux-x64-gnu",
-   "version": "15.5.28",
-   "purl": "pkg:npm/%40next/swc-linux-x64-gnu@15.5.28",
+   "version": "15.5.29",
+   "purl": "pkg:npm/%40next/swc-linux-x64-gnu@15.5.29",
    "properties": [
     {
      "name": "radix:parte",
@@ -2775,13 +2775,13 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/%40next/swc-linux-x64-gnu@15.5.28|frontend"
+   "bom-ref": "pkg:npm/%40next/swc-linux-x64-gnu@15.5.29|frontend"
   },
   {
    "type": "library",
    "name": "@next/swc-linux-x64-musl",
-   "version": "15.5.28",
-   "purl": "pkg:npm/%40next/swc-linux-x64-musl@15.5.28",
+   "version": "15.5.29",
+   "purl": "pkg:npm/%40next/swc-linux-x64-musl@15.5.29",
    "properties": [
     {
      "name": "radix:parte",
@@ -2796,13 +2796,13 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/%40next/swc-linux-x64-musl@15.5.28|frontend"
+   "bom-ref": "pkg:npm/%40next/swc-linux-x64-musl@15.5.29|frontend"
   },
   {
    "type": "library",
    "name": "@next/swc-win32-arm64-msvc",
-   "version": "15.5.28",
-   "purl": "pkg:npm/%40next/swc-win32-arm64-msvc@15.5.28",
+   "version": "15.5.29",
+   "purl": "pkg:npm/%40next/swc-win32-arm64-msvc@15.5.29",
    "properties": [
     {
      "name": "radix:parte",
@@ -2817,13 +2817,13 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/%40next/swc-win32-arm64-msvc@15.5.28|frontend"
+   "bom-ref": "pkg:npm/%40next/swc-win32-arm64-msvc@15.5.29|frontend"
   },
   {
    "type": "library",
    "name": "@next/swc-win32-x64-msvc",
-   "version": "15.5.28",
-   "purl": "pkg:npm/%40next/swc-win32-x64-msvc@15.5.28",
+   "version": "15.5.29",
+   "purl": "pkg:npm/%40next/swc-win32-x64-msvc@15.5.29",
    "properties": [
     {
      "name": "radix:parte",
@@ -2838,7 +2838,7 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/%40next/swc-win32-x64-msvc@15.5.28|frontend"
+   "bom-ref": "pkg:npm/%40next/swc-win32-x64-msvc@15.5.29|frontend"
   },
   {
    "type": "library",
@@ -4691,8 +4691,8 @@
   {
    "type": "library",
    "name": "next",
-   "version": "15.5.28",
-   "purl": "pkg:npm/next@15.5.28",
+   "version": "15.5.29",
+   "purl": "pkg:npm/next@15.5.29",
    "properties": [
     {
      "name": "radix:parte",
@@ -4707,7 +4707,7 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/next@15.5.28|frontend"
+   "bom-ref": "pkg:npm/next@15.5.29|frontend"
   },
   {
    "type": "library",
