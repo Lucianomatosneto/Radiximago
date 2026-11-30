@@ -11,7 +11,7 @@
 // (microfone), o giro da imagem e a COLUNA DA FICHA (ColunaFichaCuradoria),
 // trocada por uma ficha simplificada com os campos que a conferencia usa.
 // Dados inventados; nenhuma imagem real.
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CuradoriaPage from '../../../../frontend/src/app/curadoria/page'
@@ -685,5 +685,22 @@ describe('layout da panoramica', () => {
     expect(linha.className).toContain('flex-nowrap')
     // a ficha nao repete a barra
     expect(within(screen.getByRole('region', { name: 'ficha simplificada' })).queryByLabelText('barra da voz')).toBeNull()
+  })
+})
+
+// 29/11/2026 (relatorio, ponto 27a): a tentativa de tela cheia dentro da
+// Curadoria nao pode acontecer no meio do clique (pointerdown) - a barra de
+// cima sumia, o botao subia e o clique se perdia. So depois do clique.
+describe('ponto 27a: primeiro clique nao se perde', () => {
+  it('pointerdown nao pede tela cheia; o clique completo pede (uma vez)', async () => {
+    const pedir = vi.fn(() => Promise.reject(new Error('negado')))
+    document.documentElement.requestFullscreen = pedir as unknown as typeof document.documentElement.requestFullscreen
+    await abrir(rotasPadrao())
+    fireEvent.pointerDown(document.body)
+    expect(pedir).not.toHaveBeenCalled()
+    fireEvent.click(document.body)
+    expect(pedir).toHaveBeenCalledTimes(1)
+    fireEvent.click(document.body)
+    expect(pedir).toHaveBeenCalledTimes(1)
   })
 })
