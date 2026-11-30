@@ -23,8 +23,9 @@ import { useLocale, useTranslations } from 'next-intl'
 import {
   ArrowLeft, ArrowUpRight, Camera, LogOut, ChevronDown, CircleDashed, Columns3, Contrast, Crosshair, Expand, Keyboard, LayoutGrid,
   LayoutPanelLeft, Maximize2, Minimize2, Move, PanelRightClose, PanelRightOpen, RotateCcw, Ruler, Scan, Shrink, Square,
-  SquareDashed, Target, Trash, TriangleRight, ZoomIn, type LucideIcon,
+  SquareDashed, Target, Trash, TriangleRight, ZoomIn, Layers, type LucideIcon,
 } from 'lucide-react'
+import { useConfirmacao } from '../useConfirmacao'
 import { JANELAS, type ChaveJanela } from '../../lib/estacao/escala'
 import { letrasDasBordas } from '../../lib/estacao/orientacao'
 import type { NomeFerramenta } from '../../lib/estacao/motor'
@@ -116,9 +117,30 @@ export interface PropsEstacao {
   serieInicial?: string | null
   /** volta para onde a pessoa estava */
   onVoltar: () => void
+  /** curador e administrador: gerar serie nova pela angulacao (etapa 1b) */
+  podeGerarSerie?: boolean
 }
 
-export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar }: PropsEstacao) {
+/** serie gerada pela angulacao (resposta do servidor) */
+interface SerieGerada {
+  id: number
+  serie_uid: string
+  numero_serie: number
+  total_cortes: number
+  criado_em: string | null
+  criado_por: string | null
+  parametros: { nome?: string; intervalo_mm?: number; espessura_mm?: number; modo?: string }
+}
+
+const API = process.env.NEXT_PUBLIC_API_URL
+
+/** cortes que o trecho vai gerar (a mesma conta do servidor) */
+export function contarCortes(de: number, ate: number, intervalo: number): number {
+  if (!(intervalo > 0) || !Number.isFinite(de) || !Number.isFinite(ate)) return 0
+  return Math.floor(Math.abs(ate - de) / intervalo + 1e-9) + 1
+}
+
+export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false }: PropsEstacao) {
   const t = useTranslations('Estacao')
   const idioma = useLocale() === 'en' ? 'en' : 'pt'
   const raiz = useRef<HTMLDivElement>(null)
@@ -150,6 +172,17 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar }: Prop
   const [modo, setModo] = useState<ModoEspessura>('mip')
   const [limiar, setLimiar] = useState<number | null>(null)
   const [atalhos, setAtalhos] = useState(false)
+  // etapa 1b: serie por angulacao
+  const [gerDe, setGerDe] = useState(-10)
+  const [gerAte, setGerAte] = useState(10)
+  const [gerIntervalo, setGerIntervalo] = useState(1)
+  const [gerNome, setGerNome] = useState('')
+  const [gerando, setGerando] = useState(false)
+  const [gerMensagem, setGerMensagem] = useState('')
+  const [gerErro, setGerErro] = useState('')
+  const [geradas, setGeradas] = useState<SerieGerada[]>([])
+  const [recarregarSeries, setRecarregarSeries] = useState(0)
+  const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao()
 
   // ---------------------------------------------------------------- series
   useEffect(() => {
@@ -168,17 +201,22 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar }: Prop
       vivo = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [estudo])
+  }, [estudo, recarregarSeries])
 
   // ---------------------------------------------------------------- motor
   useEffect(() => {
     if (!serie) return
     let vivo = true
+    // a cena DESTE efeito: a limpeza fecha so ela (trocar de serie depressa,
+    // ou o React montar a tela duas vezes, nao mistura duas cenas)
+    let minha: Cena | null = null
     setVolume(null)
     setMedidas([])
+    setErro('')
     ;(async () => {
       try {
         const { Cena } = await import('../../lib/estacao/cena')
+        if (!vivo) return
         const c = new Cena({
           aoQuadro: (p, i) => {
             if (!vivo) return
@@ -190,6 +228,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar }: Prop
           aoMedidas: (m) => vivo && setMedidas(m),
           aoCursor: (texto) => vivo && setCursor(texto),
         })
+        minha = c
         cena.current?.fechar()
         cena.current = c
         await c.abrir(estudo, serie, {
@@ -204,11 +243,26 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar }: Prop
     })()
     return () => {
       vivo = false
-      cena.current?.fechar()
-      cena.current = null
+      if (minha) {
+        minha.fechar()
+        if (cena.current === minha) cena.current = null
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [estudo, serie])
+
+  // series ja geradas pela angulacao a partir desta serie (so curadoria)
+  useEffect(() => {
+    if (!podeGerarSerie || !serie) return
+    let vivo = true
+    fetch(`${API}/reconstrucao/serie/${encodeURIComponent(serie)}/obliqua`, { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((lista: SerieGerada[]) => vivo && setGeradas(Array.isArray(lista) ? lista : []))
+      .catch(() => vivo && setGeradas([]))
+    return () => {
+      vivo = false
+    }
+  }, [podeGerarSerie, serie, recarregarSeries])
 
   // a janela escolhida vale assim que o volume chega (escala do exame conhecida)
   useEffect(() => {
@@ -280,6 +334,55 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar }: Prop
     }
     // recarrega a pagina inteira: descarta da memoria o que foi carregado com o login (ASVS 14.3.1)
     window.location.replace('/login')
+  }
+
+  // ETAPA 1b: gera uma SERIE NOVA no estudo, paralela ao plano do quadro ativo
+  // (com as linhas giradas, o plano obliquo). O servidor calcula na resolucao
+  // do menor voxel e grava como tomografia reformatada.
+  async function gerarSerie() {
+    setGerMensagem('')
+    setGerErro('')
+    const plano = ativo === 'tresD' ? null : cena.current?.planoAtual(ativo)
+    if (!plano || !serie) {
+      setGerErro(t('gerar.escolhaPlano'))
+      return
+    }
+    const cortes = contarCortes(gerDe, gerAte, gerIntervalo)
+    const ok = await pedirConfirmacao({
+      titulo: t('gerar.confirmarTitulo'),
+      texto: t('gerar.confirmarTexto', { cortes, plano: t(`plano.${ativo}`) }),
+      botao: t('gerar.confirmarBotao'),
+      cancelar: t('gerar.cancelar'),
+    })
+    if (!ok) return
+    setGerando(true)
+    try {
+      const r = await fetch(`${API}/reconstrucao/serie/${encodeURIComponent(serie)}/obliqua`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...plano,
+          inicio_mm: gerDe,
+          fim_mm: gerAte,
+          intervalo_mm: gerIntervalo,
+          espessura_mm: espessura,
+          modo,
+          nome: gerNome.trim(),
+        }),
+      })
+      const dados = await r.json().catch(() => ({}))
+      if (!r.ok) {
+        setGerErro(typeof dados?.detail === 'string' ? dados.detail : t('gerar.erro'))
+        return
+      }
+      setGerMensagem(t('gerar.pronta', { numero: dados.numero_serie, cortes: dados.total_cortes }))
+      setRecarregarSeries((n) => n + 1)
+    } catch {
+      setGerErro(t('gerar.erro'))
+    } finally {
+      setGerando(false)
+    }
   }
 
   function alternarAmpliar(p: Plano) {
@@ -428,7 +531,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar }: Prop
               {/* rotulo do plano, com a cor das linhas dele */}
               <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5 rounded-md bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
                 <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: COR[p] }} />
-                {t(`plano.${p}`)}
+                {p === 'axial' && volume?.nativo ? t('planoDaSerie') : t(`plano.${p}`)}
               </div>
               <button
                 type="button"
@@ -589,6 +692,70 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar }: Prop
             )}
           </Secao>
 
+          {podeGerarSerie && (
+            <Secao titulo={t('secao.gerar')}>
+              <p className="text-[11px] leading-relaxed text-slate-400">{t('gerar.dica', { plano: t(`plano.${ativo}`) })}</p>
+              <div className="grid grid-cols-3 gap-1.5 text-xs">
+                <label className="block text-slate-400">
+                  {t('gerar.de')}
+                  <input type="number" step={0.5} min={-300} max={300} value={gerDe} onChange={(e) => setGerDe(Number(e.target.value))}
+                    className="mt-0.5 w-full rounded-lg border border-white/10 bg-slate-900/80 px-2 py-1 font-mono text-slate-100" />
+                </label>
+                <label className="block text-slate-400">
+                  {t('gerar.ate')}
+                  <input type="number" step={0.5} min={-300} max={300} value={gerAte} onChange={(e) => setGerAte(Number(e.target.value))}
+                    className="mt-0.5 w-full rounded-lg border border-white/10 bg-slate-900/80 px-2 py-1 font-mono text-slate-100" />
+                </label>
+                <label className="block text-slate-400">
+                  {t('gerar.intervalo')}
+                  <input type="number" step={0.1} min={0.2} max={10} value={gerIntervalo} onChange={(e) => setGerIntervalo(Number(e.target.value))}
+                    className="mt-0.5 w-full rounded-lg border border-white/10 bg-slate-900/80 px-2 py-1 font-mono text-slate-100" />
+                </label>
+              </div>
+              <label className="block text-xs text-slate-400">
+                {t('gerar.nome')}
+                <input type="text" maxLength={40} value={gerNome} onChange={(e) => setGerNome(e.target.value)} placeholder={t('gerar.nomeExemplo')}
+                  className="mt-0.5 w-full rounded-lg border border-white/10 bg-slate-900/80 px-2 py-1 text-slate-100 placeholder:text-slate-500" />
+              </label>
+              <p className="font-mono text-[11px] text-slate-300" role="status">
+                {t('gerar.resumo', {
+                  cortes: contarCortes(gerDe, gerAte, gerIntervalo),
+                  espessura: espessura ? t('espessuraMm', { mm: espessura }) : t('fino'),
+                  modo: t(`modo.${modo}`),
+                })}
+              </p>
+              <button
+                type="button"
+                onClick={() => void gerarSerie()}
+                disabled={gerando || ativo === 'tresD' || !volume?.carregado}
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-teal-300/60 bg-teal-400/20 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-400/30 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Layers aria-hidden="true" className="h-4 w-4" />
+                {gerando ? t('gerar.gerando') : t('gerar.botao')}
+              </button>
+              {gerErro && <p role="alert" className="text-xs text-red-300">{gerErro}</p>}
+              {gerMensagem && <p role="status" className="text-xs text-teal-200">{gerMensagem}</p>}
+              {geradas.length > 0 && (
+                <ul className="space-y-1" aria-label={t('gerar.geradas')}>
+                  {geradas.map((g) => (
+                    <li key={g.id} className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.03] px-2 py-1.5 text-xs">
+                      <span className="min-w-0 flex-1 truncate text-slate-200" title={g.criado_por ?? ''}>
+                        {t('gerar.item', { numero: g.numero_serie, nome: g.parametros?.nome || t('gerar.semNome'), cortes: g.total_cortes })}
+                      </span>
+                      {g.total_cortes >= 10 ? (
+                        <button type="button" onClick={() => setSerie(g.serie_uid)} className="rounded px-1.5 py-0.5 text-teal-200 hover:bg-white/10">
+                          {t('gerar.abrir')}
+                        </button>
+                      ) : (
+                        <span className="text-[10px] text-slate-500" title={t('gerar.poucosCortes')}>{t('gerar.soOhif')}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Secao>
+          )}
+
           <Secao titulo={t('secao.medidas', { n: medidas.length })}>
             {medidas.length === 0 ? (
               <p className="text-[11px] leading-relaxed text-slate-500">{t('semMedidas')}</p>
@@ -614,6 +781,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar }: Prop
       ) : (
         <div />
       )}
+
+      {quadroConfirmacao}
 
       {/* ------------------------------------------------ status */}
       <footer className={`col-span-3 flex items-center gap-4 rounded-xl px-3 font-mono text-[11px] text-slate-400 ${vidro}`}>

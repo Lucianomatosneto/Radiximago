@@ -33,6 +33,8 @@ const falso = vi.hoisted(() => {
     resetCrosshairs: vi.fn(),
     falhaCanvas: false,
     falhaAtor: false,
+    planos: {} as Record<string, { rowCosines: number[]; columnCosines: number[] } | undefined>,
+    orientacoes: {} as Record<string, unknown>,
   }
   function criarVp(id: string, tipo: string) {
     const opac: number[][] = []
@@ -67,7 +69,7 @@ const falso = vi.hoisted(() => {
       },
       canvasToWorld: (p: [number, number]) => [p[0] / 10, p[1] / 10, 5] as [number, number, number],
       getIntensityFromWorld: (m: number[]) => (m[0] > 50 ? Number.NaN : 1040),
-      getCamera: () => ({ viewUp: [0, -1, 0], viewPlaneNormal: [0, 0, -1] }),
+      getCamera: () => ({ viewUp: [0, -0.70710678, 0.70710678], viewPlaneNormal: [0, 0.70710678, 0.70710678], focalPoint: [10.1234567, 20, 30] }),
       canvas: { toDataURL: () => { if (estado.falhaCanvas) throw new Error('tainted'); return 'data:image/png;base64,FOTO' } },
     }
     return vp
@@ -89,9 +91,12 @@ const falso = vi.hoisted(() => {
   }
   class RenderingEngine {
     constructor(public id: string) {}
-    setViewports(lista: { viewportId: string; type: string }[]) {
+    setViewports(lista: { viewportId: string; type: string; defaultOptions?: { orientation?: unknown } }[]) {
       estado.viewports = {}
-      for (const v of lista) estado.viewports[v.viewportId] = criarVp(v.viewportId, v.type)
+      for (const v of lista) {
+        estado.viewports[v.viewportId] = criarVp(v.viewportId, v.type)
+        estado.orientacoes[v.viewportId] = v.defaultOptions?.orientation
+      }
     }
     getViewport(id: string) { return estado.viewports[id] }
     render() { estado.renders += 1 }
@@ -107,7 +112,7 @@ const falso = vi.hoisted(() => {
     eventTarget: estado.eventTarget,
     RenderingEngine,
     Enums: {
-      OrientationAxis: { AXIAL: 'axial', SAGITTAL: 'sagittal', CORONAL: 'coronal' },
+      OrientationAxis: { AXIAL: 'axial', SAGITTAL: 'sagittal', CORONAL: 'coronal', ACQUISITION: 'acquisition' },
       ViewportType: { ORTHOGRAPHIC: 'orto', VOLUME_3D: '3d' },
       Events: E,
       BlendModes: BM,
@@ -117,6 +122,7 @@ const falso = vi.hoisted(() => {
     },
     setVolumesForViewports: async () => undefined,
     cache: { getVolume: () => estado.volume },
+    metaData: { get: (_m: string, id: string) => estado.planos[id] },
   }
   const tools = {
     ToolGroupManager: {
@@ -146,9 +152,10 @@ vi.mock('../../../../frontend/src/lib/estacao/dados', () => ({
   carregarSerie: vi.fn(async () => ['wadors:a', 'wadors:b']),
 }))
 
-import { Cena, type Plano } from '../../../../frontend/src/lib/estacao/cena'
+import { Cena, cortesInclinados, type Plano } from '../../../../frontend/src/lib/estacao/cena'
 
 const { estado, B, E, EA, BM } = falso
+const grupo = (fim: string) => Object.values(estado.grupos).find((g) => g.id.endsWith(fim))
 
 // volume "do aparelho" (0..4095): ar, partes moles ~1000, osso ~2600
 function volumeSintetico(reduzido = false) {
@@ -207,7 +214,7 @@ describe('abrir', () => {
     for (const p of ['axial', 'sagital', 'coronal']) expect(estado.viewports[p].props.interpolationType).toBe(1)
     expect(estado.viewports.tresD.props.preset).toBe('CT-Bone')
 
-    const planos = estado.grupos['radix-estacao-planos']
+    const planos = grupo('-planos')!
     expect(planos.viewports).toEqual(['axial', 'sagital', 'coronal'])
     // mouse: esquerdo = linhas; direito = janela; meio = mover; roda = cortes; Ctrl+roda = zoom
     expect(planos.estado.Crosshairs).toEqual({ modo: 'ativa', bindings: [{ mouseButton: B.Primary }] })
@@ -225,7 +232,7 @@ describe('abrir', () => {
     expect(linhas.getReferenceLineControllable()).toBe(true)
     expect(linhas.getReferenceLineSlabThicknessControlsOn()).toBe(false)
 
-    const tres = estado.grupos['radix-estacao-3d']
+    const tres = grupo('-3d')!
     expect(tres.estado.TrackballRotate.bindings).toEqual([{ mouseButton: B.Primary }])
     expect(cena.ferramentaAtual()).toBe('linhas')
   })
@@ -259,6 +266,30 @@ describe('abrir', () => {
     expect(opac[3][1]).toBeGreaterThan(0.5)
   })
 
+  it('serie com cortes inclinados (gerada por angulacao): o 1o quadro mostra o plano da serie', async () => {
+    const axial = await abrirCena()
+    expect(estado.orientacoes.axial).toBe('axial')
+    volumeCompleto()
+    expect(axial.ouvintes.aoVolume.mock.calls.at(-1)![0].nativo).toBe(false)
+    estado.planos['wadors:a'] = { rowCosines: [1, 0, 0], columnCosines: [0, 0.5, -0.866] }
+    const { ouvintes } = await abrirCena()
+    expect(estado.orientacoes.axial).toBe('acquisition')
+    expect(estado.orientacoes.sagital).toBe('sagittal')
+    volumeCompleto()
+    expect(ouvintes.aoVolume.mock.calls.at(-1)![0].nativo).toBe(true)
+    estado.planos = {}
+  })
+
+  it('cortesInclinados: axial reto ou sem metadados = nao', () => {
+    estado.planos.x = { rowCosines: [1, 0, 0], columnCosines: [0, 1, 0] }
+    estado.planos.y = { rowCosines: [0, 1, 0], columnCosines: [0, 0, -1] }
+    expect(cortesInclinados('x')).toBe(false)
+    expect(cortesInclinados('y')).toBe(true)
+    expect(cortesInclinados('nada')).toBe(false)
+    expect(cortesInclinados(undefined)).toBe(false)
+    estado.planos = {}
+  })
+
   it('volume reduzido pelo motor e avisado; volume ausente nao quebra', async () => {
     estado.volume = volumeSintetico(true)
     const { ouvintes } = await abrirCena()
@@ -274,7 +305,7 @@ describe('abrir', () => {
 describe('ferramentas', () => {
   it('a anterior sai do botao esquerdo e volta ao seu botao proprio', async () => {
     const { cena } = await abrirCena()
-    const g = estado.grupos['radix-estacao-planos']
+    const g = grupo('-planos')!
     cena.escolherFerramenta('linhas') // a mesma: nada muda
     cena.escolherFerramenta('janela')
     expect(g.estado.Crosshairs.modo).toBe('passiva')
@@ -452,6 +483,14 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     expect(lista[1].texto).toBe('4,0 mm² · média 700 HU')
   })
 
+  it('plano do quadro (serie por angulacao): normal, cima e centro arredondados; o 3D nao tem plano', async () => {
+    const { cena } = await abrirCena()
+    expect(cena.planoAtual('coronal')).toEqual({ normal: [0, 0.707107, 0.707107], cima: [0, -0.707107, 0.707107], centro: [10.123457, 20, 30] })
+    expect(cena.planoAtual('tresD')).toBeNull()
+    cena.fechar()
+    expect(cena.planoAtual('axial')).toBeNull()
+  })
+
   it('foto do quadro; falha do canvas devolve null', async () => {
     const { cena } = await abrirCena()
     expect(cena.foto('axial')).toBe('data:image/png;base64,FOTO')
@@ -459,12 +498,31 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     expect(cena.foto('axial')).toBeNull()
   })
 
+  it('fechar no meio da carga: a cena para e nao cria motor nem ferramentas', async () => {
+    const ouvintes = { aoQuadro: vi.fn(), aoVolume: vi.fn(), aoMedidas: vi.fn(), aoCursor: vi.fn() }
+    const antes = Object.keys(estado.viewports).length
+    estado.viewports = {}
+    const cena = new Cena(ouvintes)
+    const carga = cena.abrir('1.2.3', '1.2.3.1', elementos())
+    cena.fechar() // fechou antes de os dados chegarem
+    await carga
+    expect(Object.keys(estado.viewports)).toHaveLength(0)
+    expect(grupo('-planos')).toBeUndefined()
+    expect(antes).toBeGreaterThanOrEqual(0)
+    // e cada cena tem os seus nomes: duas cenas nao dividem grupos
+    const a = await abrirCena()
+    const idA = grupo('-planos')!.id
+    a.cena.fechar()
+    await abrirCena()
+    expect(grupo('-planos')!.id).not.toBe(idA)
+  })
+
   it('fechar desliga os avisos, apaga os grupos e o motor (e pode repetir)', async () => {
     const { cena, ouvintes, els } = await abrirCena()
     const antes = estado.motoresDestruidos
     cena.fechar()
     expect(estado.motoresDestruidos).toBe(antes + 1)
-    expect(estado.grupos['radix-estacao-planos']).toBeUndefined()
+    expect(grupo('-planos')).toBeUndefined()
     expect(cena.vp('axial')).toBeNull()
     ouvintes.aoQuadro.mockClear()
     els.axial.dispatchEvent(new Event(E.CAMERA_MODIFIED))

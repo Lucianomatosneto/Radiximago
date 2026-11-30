@@ -144,8 +144,48 @@ variável `RADIX_DICOMWEB_INTERNO`), que confere o login e se a pessoa pode ver
 aquele estudo, exatamente como no OHIF. A senha do Orthanc nunca chega ao
 navegador. Nada é gravado: medidas, janelas e ângulos ficam só na tela.
 
-**Próximas etapas (já combinadas):** 1b — gerar uma série nova a partir do
-volume na angulação escolhida (gravada no estudo); 1c — 3D avançado (caixa de
+### Série por angulação (etapa 1b, 30/11/2026)
+
+Pedido do Luciano: *"gerar séries originadas do volume pela angulação desejada,
+diferente da aquisição original"*. Só **curador e administrador** veem o
+painel **"Gerar série por angulação"** (o servidor confere de novo).
+
+1. Com a ferramenta **Linhas**, gire os planos até o corte ficar alinhado com a
+   estrutura (ex.: longo eixo de um dente).
+2. Clique no quadro cujo plano vai ser a série (axial, sagital ou coronal).
+3. No painel: trecho **de/até** em mm (medido a partir do corte atual, ao longo
+   da perpendicular), **intervalo** entre cortes e um nome opcional. A
+   espessura e o modo (fino, MIP, Média, MinIP) são os da seção "Espessura do
+   corte".
+4. **Gerar série no estudo** → confirmação → o servidor calcula e grava.
+
+Como o servidor calcula (`backend/app/modules/reconstrucao/motor.py`,
+`plano_obliquo` e `corte_obliquo`): cada pixel é o valor do volume naquele
+ponto, por **interpolação trilinear**; o pixel tem o tamanho do **menor voxel**
+do exame (nada é reduzido) e a imagem cobre toda a tomografia vista naquele
+plano. Na faixa, vários planos a cada voxel são combinados (média, máximo ou
+mínimo). Limites: até 400 cortes, 2048 pixels por lado e um teto de cálculo por
+pedido; uma reconstrução por vez no servidor.
+
+Como grava (`dicom_derivado.gerar_instancia_reformatada`): série **nova** de
+**tomografia reformatada** (CT Image Storage, `ImageType`
+DERIVED\SECONDARY\REFORMATTED) **no mesmo estudo** e no mesmo referencial
+(`FrameOfReferenceUID`), com a **posição e a orientação** de cada corte, a
+referência à série de origem e a descrição dos parâmetros. Assim a série nova
+abre como volume no OHIF e na própria Estação: o 1º quadro passa a se chamar
+**"Plano da série"** e mostra os cortes como foram gerados, e os outros planos
+continuam funcionando. Quem gerou, quando e com quais parâmetros ficam na
+tabela `reconstrucoes_mpr` (plano `obliquo`) e na auditoria
+(`reconstrucao_obliqua`). A tomografia original não muda, e os cortes gerados
+não entram na fila nem na pesquisa como imagens novas.
+
+Rotas: `POST /reconstrucao/serie/{serie_uid}/obliqua` e
+`GET /reconstrucao/serie/{serie_uid}/obliqua` (lista). Testes:
+`backend/tests/test_serie_obliqua.py` (plano reto reproduz o corte original;
+uma esfera continua um disco do mesmo raio em qualquer ângulo; faixa; DICOM
+gerado; permissões) e as telas da Estação.
+
+**Próximas etapas (já combinadas):** 1c — 3D avançado (caixa de
 recorte, predefinições de osso/dentes/vias aéreas, foto 3D); 1d — planejamento
 de implante (biblioteca, posição nos planos e no 3D, distância ao canal
 mandibular).

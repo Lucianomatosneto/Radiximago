@@ -52,7 +52,8 @@ class ReconstrucaoMPR(Base):
     tomografia original nao muda; as instancias nao entram na fila.
     """
     __tablename__ = "reconstrucoes_mpr"
-    __table_args__ = (CheckConstraint("plano in ('axial','sagital','coronal')", name="ck_reconstrucoes_mpr_plano"),)
+    # "obliquo" (30/11/2026, Estacao etapa 1b): serie por angulacao
+    __table_args__ = (CheckConstraint("plano in ('axial','sagital','coronal','obliquo')", name="ck_reconstrucoes_mpr_plano"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     orthanc_reference_id: Mapped[int] = mapped_column(

@@ -163,9 +163,10 @@ def curva_suave(pontos_mm, passo_mm: float) -> tuple[np.ndarray, np.ndarray]:
 
 
 # --------------------------------------------------------------------- amostragem
-def amostrar(vol: Volume, z_mm, y_mm, x_mm) -> np.ndarray:
+def amostrar(vol: Volume, z_mm, y_mm, x_mm, fundo: float | None = None) -> np.ndarray:
     """valor do volume em pontos quaisquer (mm), por interpolacao trilinear;
-    fora do volume = fundo (menor valor)"""
+    fora do volume = fundo (menor valor; pode vir pronto, para nao recalcular
+    o minimo do volume inteiro a cada chamada)"""
     d = vol.dados
     nz, ny, nx = d.shape
     dz, dy, dx = vol.espacamento
@@ -188,7 +189,7 @@ def amostrar(vol: Volume, z_mm, y_mm, x_mm) -> np.ndarray:
     c0 = c00 * (1 - wy) + c01 * wy
     c1 = c10 * (1 - wy) + c11 * wy
     saida = c0 * (1 - wz) + c1 * wz
-    return np.where(fora, np.float32(vol.fundo), saida)
+    return np.where(fora, np.float32(vol.fundo if fundo is None else fundo), saida)
 
 
 def _passo_padrao(vol: Volume, passo_mm: float | None) -> float:
@@ -348,3 +349,140 @@ def _reamostrar(img: np.ndarray, linhas: int, colunas: int) -> np.ndarray:
     topo = img[y0][:, x0] * (1 - fx) + img[y0][:, x1] * fx
     base = img[y1][:, x0] * (1 - fx) + img[y1][:, x1] * fx
     return topo * (1 - fy) + base * fy
+
+
+# --------------------------------------------------------------------- serie obliqua
+# SERIE POR ANGULACAO (30/11/2026, Estacao de trabalho etapa 1b; pedido do
+# Luciano: "gerar series originadas do volume pela angulacao desejada,
+# diferente da aquisicao original").
+#
+# O curador gira as linhas na Estacao ate o plano ficar alinhado com a
+# estrutura (ex.: longo eixo de um dente). A tela manda o plano em
+# coordenadas do PACIENTE (mm, sistema DICOM "LPS"):
+#  - normal: direcao perpendicular ao plano (de um corte para o proximo);
+#  - cima: o que fica para cima na imagem;
+#  - centro: um ponto do corte atual.
+# O motor gera cortes paralelos a esse plano, de `inicio_mm` a `fim_mm`
+# (medidos ao longo da normal a partir do centro), a cada `intervalo_mm`.
+# Cada pixel e o valor do volume naquele ponto (interpolacao TRILINEAR);
+# com espessura, a MEDIA, o MAXIMO (MIP) ou o MINIMO (MinIP) de varios
+# planos dentro da faixa. O pixel tem o tamanho do MENOR voxel do exame
+# (qualidade total: nada e reduzido) e a imagem cobre toda a tomografia
+# vista naquele plano.
+OBLIQUO_MAX_LADO = 2048  # pixels por lado
+OBLIQUO_MAX_AMOSTRAS = 400_000_000  # pixels x cortes x planos da faixa (tempo de calculo)
+MODOS_FAIXA = ("media", "mip", "minip")
+
+
+def _unitario(v, nome: str) -> np.ndarray:
+    a = np.asarray(v, dtype=np.float64)
+    if a.shape != (3,) or not np.all(np.isfinite(a)):
+        raise ValueError(f"Vetor '{nome}' inválido (precisa de 3 números).")
+    n = float(np.linalg.norm(a))
+    if n < 1e-6:
+        raise ValueError(f"Vetor '{nome}' sem direção (comprimento zero).")
+    return a / n
+
+
+@dataclass
+class PlanoObliquo:
+    """Grade de um corte obliquo em coordenadas do paciente (mm)."""
+    normal: np.ndarray       # de um corte para o proximo
+    direita: np.ndarray      # colunas crescem para ca (DICOM: 1a metade do ImageOrientationPatient)
+    baixo: np.ndarray        # linhas crescem para ca (2a metade)
+    origem_centro: np.ndarray  # canto de cima/esquerda da imagem no corte do centro
+    linhas: int
+    colunas: int
+    pixel_mm: float
+    posicoes_mm: list[float]  # deslocamento de cada corte ao longo da normal
+
+
+def plano_obliquo(vol: Volume, origem_volume, normal, cima, centro, inicio_mm: float, fim_mm: float,
+                  intervalo_mm: float, espessura_mm: float = 0.0) -> PlanoObliquo:
+    """
+    Monta a grade dos cortes. `origem_volume` = posicao (mm, paciente) do
+    1o voxel do volume (ImagePositionPatient do corte mais baixo); o volume
+    e axial (linhas = +y, colunas = +x, cortes = +z).
+    """
+    n = _unitario(normal, "normal")
+    up = np.asarray(cima, dtype=np.float64) - np.dot(cima, n) * n  # "cima" perpendicular a normal
+    up = _unitario(up, "cima")
+    c = np.asarray(centro, dtype=np.float64)
+    o = np.asarray(origem_volume, dtype=np.float64)
+    if c.shape != (3,) or not np.all(np.isfinite(c)):
+        raise ValueError("Centro do plano inválido.")
+    if intervalo_mm < INTERVALO_MIN or intervalo_mm > INTERVALO_MAX:
+        raise ValueError(f"Intervalo entre cortes fora do permitido ({INTERVALO_MIN:g} a {INTERVALO_MAX:g} mm).")
+    if espessura_mm < 0 or espessura_mm > MPR_ESPESSURA_MAX:
+        raise ValueError(f"Espessura fora do permitido (0 a {MPR_ESPESSURA_MAX:g} mm).")
+    direita = np.cross(up, n)  # o mesmo sentido da tela da Estacao
+    baixo = -up
+    # o centro precisa estar dentro da tomografia
+    nz, ny, nx = vol.dados.shape
+    dz, dy, dx = vol.espacamento
+    tamanho = np.array([(nx - 1) * dx, (ny - 1) * dy, (nz - 1) * dz])  # x, y, z
+    rel = c - o
+    if np.any(rel < -1e-3) or np.any(rel > tamanho + 1e-3):
+        raise ValueError("O centro do plano está fora da tomografia.")
+    a, b = sorted((float(inicio_mm), float(fim_mm)))
+    total = int(np.floor((b - a) / intervalo_mm + 1e-9)) + 1
+    if total > MPR_MAX_CORTES:
+        raise ValueError(f"Cortes demais ({total}); o máximo é {MPR_MAX_CORTES}. Aumente o intervalo ou diminua o trecho.")
+    posicoes = [a + i * intervalo_mm for i in range(total)]
+    # area da imagem: a tomografia inteira projetada no plano
+    cantos = np.array([[i, j, k] for i in (0, 1) for j in (0, 1) for k in (0, 1)], dtype=np.float64) * tamanho + o
+    pr = (cantos - c) @ direita
+    pb = (cantos - c) @ baixo
+    pixel = float(min(vol.espacamento))
+    colunas = int(np.floor((pr.max() - pr.min()) / pixel)) + 1
+    linhas = int(np.floor((pb.max() - pb.min()) / pixel)) + 1
+    if max(linhas, colunas) > OBLIQUO_MAX_LADO:
+        raise ValueError(f"A imagem ficaria grande demais ({colunas} × {linhas} pixels; máximo {OBLIQUO_MAX_LADO}).")
+    planos = len(_offsets_faixa(espessura_mm, pixel))
+    if linhas * colunas * total * planos > OBLIQUO_MAX_AMOSTRAS:
+        raise ValueError("Cálculo grande demais para uma vez só: diminua o trecho, aumente o intervalo ou a espessura menor.")
+    origem_centro = c + pr.min() * direita + pb.min() * baixo
+    return PlanoObliquo(n, direita, baixo, origem_centro, linhas, colunas, pixel, posicoes)
+
+
+def _offsets_faixa(espessura_mm: float, passo_mm: float) -> np.ndarray:
+    """planos dentro da faixa (centrados no corte), no maximo a cada `passo_mm`"""
+    if espessura_mm <= passo_mm:
+        return np.array([0.0])
+    m = int(np.ceil(espessura_mm / passo_mm)) + 1
+    return np.linspace(-espessura_mm / 2, espessura_mm / 2, m)
+
+
+def corte_obliquo(vol: Volume, origem_volume, plano: PlanoObliquo, indice: int, espessura_mm: float = 0.0,
+                  modo: str = "media", fundo: float | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """
+    O corte `indice` da serie, em unidades do exame. Retorna (imagem
+    [linhas, colunas], posicao do canto de cima/esquerda em mm do paciente -
+    o ImagePositionPatient do DICOM).
+    """
+    if modo not in MODOS_FAIXA:
+        raise ValueError("Modo da faixa desconhecido (use media, mip ou minip).")
+    fundo = vol.fundo if fundo is None else fundo
+    canto = plano.origem_centro + plano.posicoes_mm[indice] * plano.normal
+    o = np.asarray(origem_volume, dtype=np.float64)
+    jj = np.arange(plano.colunas, dtype=np.float64) * plano.pixel_mm
+    ii = np.arange(plano.linhas, dtype=np.float64) * plano.pixel_mm
+    # pontos do corte: canto + coluna*direita + linha*baixo (mm, relativos ao 1o voxel)
+    base = (canto - o)[None, None, :] + ii[:, None, None] * plano.baixo + jj[None, :, None] * plano.direita
+    saida: np.ndarray | None = None
+    for desloc in _offsets_faixa(espessura_mm, plano.pixel_mm):
+        p = base + desloc * plano.normal
+        valores = amostrar(vol, p[..., 2], p[..., 1], p[..., 0], fundo=fundo)
+        if saida is None:
+            saida = valores.astype(np.float32)
+        elif modo == "mip":
+            np.maximum(saida, valores, out=saida)
+        elif modo == "minip":
+            np.minimum(saida, valores, out=saida)
+        else:
+            saida += valores
+    if saida is None:  # nunca: a faixa tem pelo menos um plano
+        raise ValueError("Faixa vazia.")
+    if modo == "media":
+        saida /= len(_offsets_faixa(espessura_mm, plano.pixel_mm))
+    return saida, canto

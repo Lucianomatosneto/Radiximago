@@ -3971,7 +3971,8 @@
       "corte": "Slice thickness",
       "obliquo": "Oblique planes",
       "tresD": "3D bone only",
-      "medidas": "Measurements ({n})"
+      "medidas": "Measurements ({n})",
+      "gerar": "Angled series"
     },
     "matriz": "Matrix",
     "voxel": "Voxel",
@@ -4022,6 +4023,31 @@
     "erroEstudo": "Address without the CT study.",
     "abrirNaEstacao": "Workstation",
     "abrirNaEstacaoDica": "Open this CT in the Workstation (MPR, oblique, 3D and measurements)",
-    "sair": "Sign out"
+    "sair": "Sign out",
+    "gerar": {
+      "dica": "Rotate the lines until the plane lines up with the structure (e.g. a tooth's long axis). The new series is parallel to the active pane's plane ({plano}), with the thickness and mode chosen above, at the smallest voxel resolution.",
+      "de": "From (mm)",
+      "ate": "To (mm)",
+      "intervalo": "Every (mm)",
+      "nome": "Series name (optional)",
+      "nomeExemplo": "e.g. Long axis of 36",
+      "resumo": "{cortes} slices · {espessura} · {modo}",
+      "botao": "Generate series in the study",
+      "gerando": "Generating the series…",
+      "escolhaPlano": "Click a plane pane (axial, sagittal or coronal) to choose the angulation.",
+      "confirmarTitulo": "Generate a new series in the study?",
+      "confirmarTexto": "{cortes} slices parallel to the {plano} plane will become a new series INSIDE this study, visible to everyone who can see the study. The original CT does not change.",
+      "confirmarBotao": "Generate series",
+      "cancelar": "Cancel",
+      "erro": "Could not generate the series. Try again.",
+      "pronta": "Series {numero} generated with {cortes} slices. It is already in the series list.",
+      "geradas": "Series generated from this one",
+      "item": "Series {numero} · {nome} · {cortes} slices",
+      "semNome": "unnamed",
+      "abrir": "Open",
+      "soOhif": "view in OHIF",
+      "poucosCortes": "Fewer than 10 slices: the Workstation builds a volume from 10 slices; open it in OHIF."
+    },
+    "planoDaSerie": "Series plane"
   }
 }

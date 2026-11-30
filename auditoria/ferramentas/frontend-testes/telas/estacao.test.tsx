@@ -50,6 +50,7 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     }
     fechar() { motor.fechar() }
     vp() { return { getCamera: () => ({ viewUp: [0, -1, 0], viewPlaneNormal: [0, 0, -1] }) } }
+    planoAtual(p: string) { return p === 'tresD' ? null : { normal: [0, 0.5, 0.866], cima: [0, -0.866, 0.5], centro: [10, 20, 30] } }
     escolherFerramenta(n: string) { motor.escolherFerramenta(n) }
     janela(l: number | null, n: number | null) { motor.janela(l, n) }
     espessura(mm: number, modo: string) { motor.espessura(mm, modo) }
@@ -98,7 +99,7 @@ async function abrir(props: Partial<Parameters<typeof EstacaoTrabalho>[0]> = {})
   return { voltar }
 }
 
-const volumeChegou = () => act(() => motor.callbacks!.aoVolume(VOLUME))
+const volumeChegou = (extra = {}) => act(() => motor.callbacks!.aoVolume({ ...VOLUME, ...extra }))
 
 it('abre a primeira serie de volume, mostra quadros, matriz, voxel e a qualidade total', async () => {
   await abrir()
@@ -116,6 +117,12 @@ it('abre a primeira serie de volume, mostra quadros, matriz, voxel e a qualidade
   // a janela "Osso" e aplicada assim que o volume chega
   expect(motor.janela).toHaveBeenLastCalledWith(3000, 900)
   expect(document.querySelector('[data-qualidade="total"]')?.textContent).toMatch(/Resolução total/)
+})
+
+it('serie com cortes inclinados: o 1o quadro se chama "Plano da série"', async () => {
+  await abrir()
+  await volumeChegou({ nativo: true })
+  expect(within(screen.getByRole('region', { name: 'Axial' })).getByText('Plano da série')).toBeTruthy()
 })
 
 it('respeita a serie pedida no endereco e troca de serie pelo seletor', async () => {
@@ -290,4 +297,90 @@ it('estudo sem volume, sem permissao e falha ao carregar', async () => {
   motor.falhaAbrir = 'falha-dicomweb'
   montarTela(<EstacaoTrabalho estudo="1.2.3" onVoltar={() => undefined} />)
   expect((await screen.findByRole('alert')).textContent).toMatch(/Não foi possível/)
+})
+
+// ------------------------------------------------------------------ etapa 1b
+const GERADA = {
+  id: 3, serie_uid: '1.2.3.77', numero_serie: 9803, total_cortes: 21, criado_em: '2026-11-30T20:00:00Z', criado_por: 'Curador Teste',
+  parametros: { nome: 'Longo eixo 36', intervalo_mm: 1, espessura_mm: 0, modo: 'media' },
+}
+
+it('sem permissao (estudante) o painel de gerar serie nao aparece', async () => {
+  await abrir()
+  expect(screen.queryByRole('button', { name: 'Gerar série no estudo' })).toBeNull()
+})
+
+it('curadoria: gera serie pela angulacao do quadro ativo, com confirmacao, e a lista atualiza', async () => {
+  let lista = [GERADA]
+  const s = servidorFalso({
+    'GET /reconstrucao/serie/1.2.3.1/obliqua': () => ({ corpo: lista }),
+    'POST /reconstrucao/serie/1.2.3.1/obliqua': () => {
+      lista = [{ ...GERADA, id: 4, serie_uid: '1.2.3.78', numero_serie: 9804, total_cortes: 5, parametros: {} }, GERADA]
+      return { status: 201, corpo: { numero_serie: 9804, total_cortes: 5 } }
+    },
+  })
+  await abrir({ podeGerarSerie: true })
+  expect(await screen.findByText(/Série 9803 · Longo eixo 36 · 21 cortes/)).toBeTruthy()
+  const botao = screen.getByRole('button', { name: 'Gerar série no estudo' }) as HTMLButtonElement
+  expect(botao.disabled).toBe(true) // volume ainda nao carregou
+  await volumeChegou()
+  expect(botao.disabled).toBe(false)
+
+  fireEvent.change(screen.getByLabelText('De (mm)'), { target: { value: '-2' } })
+  fireEvent.change(screen.getByLabelText('Até (mm)'), { target: { value: '2' } })
+  fireEvent.change(screen.getByLabelText('A cada (mm)'), { target: { value: '1' } })
+  fireEvent.change(screen.getByLabelText('Nome da série (opcional)'), { target: { value: ' Longo eixo 46 ' } })
+  fireEvent.click(within(screen.getByRole('group', { name: 'Espessura do corte' })).getByRole('button', { name: '2 mm' }))
+  expect(screen.getByText('5 cortes · 2 mm · MIP')).toBeTruthy()
+
+  // cancelar nao envia nada
+  fireEvent.click(botao)
+  const pergunta = await screen.findByRole('alertdialog', { name: 'Gerar série nova no estudo?' })
+  expect(pergunta.textContent).toMatch(/5 cortes paralelos ao plano Axial/)
+  fireEvent.click(within(pergunta).getAllByRole('button', { name: 'Cancelar' }).at(-1)!)
+  expect(s.pedidos.filter((p) => p.metodo === 'POST')).toHaveLength(0)
+
+  fireEvent.click(botao)
+  fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Gerar série' }))
+  expect(await screen.findByText(/Série 9804 gerada com 5 cortes/)).toBeTruthy()
+  const post = s.pedidos.find((p) => p.metodo === 'POST')!
+  expect(post.corpo).toEqual({
+    normal: [0, 0.5, 0.866], cima: [0, -0.866, 0.5], centro: [10, 20, 30],
+    inicio_mm: -2, fim_mm: 2, intervalo_mm: 1, espessura_mm: 2, modo: 'mip', nome: 'Longo eixo 46',
+  })
+  // lista e series recarregadas; a serie de 5 cortes so abre no OHIF
+  await screen.findByText(/Série 9804 · sem nome · 5 cortes/)
+  expect(screen.getByText('ver no OHIF')).toBeTruthy()
+  expect(dados.listarSeries).toHaveBeenCalledTimes(2)
+  // abrir a serie gerada (21 cortes) na propria Estacao
+  fireEvent.click(screen.getByRole('button', { name: 'Abrir' }))
+  await waitFor(() => expect(motor.abrir).toHaveBeenLastCalledWith('1.2.3', '1.2.3.77', expect.anything()))
+})
+
+it('curadoria: erros do servidor aparecem; quadro 3D ativo pede um plano', async () => {
+  let resposta: unknown = { status: 422, corpo: { detail: 'O centro do plano está fora da tomografia.' } }
+  servidorFalso({
+    'GET /reconstrucao/serie/1.2.3.1/obliqua': { status: 404, corpo: {} },
+    'POST /reconstrucao/serie/1.2.3.1/obliqua': () => resposta as never,
+  })
+  await abrir({ podeGerarSerie: true })
+  await volumeChegou()
+  const botao = screen.getByRole('button', { name: 'Gerar série no estudo' })
+  const confirmar = async () => {
+    fireEvent.click(botao)
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Gerar série' }))
+  }
+  await confirmar()
+  expect((await screen.findByText(/fora da tomografia/)).getAttribute('role')).toBe('alert')
+  resposta = { status: 500, corpo: {} }
+  await confirmar()
+  expect(await screen.findByText('Não foi possível gerar a série. Tente de novo.')).toBeTruthy()
+  resposta = 'SEM_CONEXAO'
+  await confirmar()
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Gerar série no estudo' })).toBeTruthy())
+  expect(screen.getByText('Não foi possível gerar a série. Tente de novo.')).toBeTruthy()
+
+  // com o 3D ativo o botao fica desligado (o 3D nao tem plano)
+  fireEvent.pointerDown(screen.getByRole('region', { name: '3D' }))
+  expect((screen.getByRole('button', { name: 'Gerar série no estudo' }) as HTMLButtonElement).disabled).toBe(true)
 })

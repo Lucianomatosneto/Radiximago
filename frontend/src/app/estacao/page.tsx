@@ -20,7 +20,13 @@ function Pagina() {
   const params = useSearchParams()
   const estudo = params.get('estudo') ?? ''
   const [pronto, setPronto] = useState(false)
-  const { semConexao, verificando, tentarDeNovo } = useVerificarSessao(() => setPronto(true))
+  // etapa 1b: curador e administrador geram series pela angulacao (o servidor
+  // confere de novo; aqui so mostra ou esconde o painel)
+  const [podeGerarSerie, setPodeGerarSerie] = useState(false)
+  const { semConexao, verificando, tentarDeNovo } = useVerificarSessao((sessao) => {
+    setPodeGerarSerie(['curador', 'administrador'].includes(String(sessao.perfil)))
+    setPronto(true)
+  })
   if (semConexao) return <AvisoSemConexao aoTentar={tentarDeNovo} ocupado={verificando} />
   if (!pronto) return <main className="flex min-h-screen items-center justify-center bg-[#05070c] text-sm text-slate-400">{t('carregando')}</main>
   if (!/^[0-9.]{1,64}$/.test(estudo)) {
@@ -31,6 +37,7 @@ function Pagina() {
     <EstacaoTrabalho
       estudo={estudo}
       serieInicial={serie && /^[0-9.]{1,64}$/.test(serie) ? serie : null}
+      podeGerarSerie={podeGerarSerie}
       onVoltar={() => (window.history.length > 1 ? router.back() : router.push('/banco-imagens'))}
     />
   )
