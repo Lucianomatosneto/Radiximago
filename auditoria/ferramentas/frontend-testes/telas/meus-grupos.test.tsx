@@ -84,7 +84,10 @@ describe('o que cada perfil ve', () => {
     const usuario = userEvent.setup()
     await abrir('professor')
     expect(screen.getByRole('tab', { name: /Grupos de que participo/ }).getAttribute('aria-selected')).toBe('true')
-    expect(screen.getByRole('tab', { name: /Grupos de que participo/ }).textContent).toContain('3')
+    // o numero de pendencias chega depois da lista (outra resposta do
+    // servidor): esperar por ele - sem isso o teste falhava as vezes no CI
+    // (teste instavel registrado em 23/11/2026)
+    await waitFor(() => expect(screen.getByRole('tab', { name: /Grupos de que participo/ }).textContent).toContain('3'))
     await usuario.click(screen.getByRole('tab', { name: /Grupos que criei/ }))
     expect(screen.getByText('grupos que criei')).toBeTruthy()
     expect(window.location.search).toBe('')
