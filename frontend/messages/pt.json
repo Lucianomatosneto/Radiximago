@@ -858,6 +858,14 @@
         "3": "inferior esquerdo",
         "4": "inferior direito"
       }
+    },
+    "identificadores": {
+      "titulo": "Identificação da imagem",
+      "numero": "Nº da imagem",
+      "id": "ID",
+      "botaoCopiar": "Copiar",
+      "copiado": "Copiado ✓",
+      "copiar": "Copiar {rotulo}"
     }
   },
   "Curadoria": {
