@@ -509,6 +509,17 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     const janela = ohifRef.current?.getBoundingClientRect()
     if (janela && quadrosOhif.length > 0 && (ohifUnico || (emGrade && urlGrade))) {
       const quadros = [...quadrosOhif].sort((a, b) => a.y - b.y || a.x - b.x)
+      // 30/11/2026 (tomografia): fora da grade, um exame so pode ocupar
+      // VARIOS quadros no OHIF (axial, sagital, coronal, 3D). A "imagem" e o
+      // conjunto deles; antes o quadro ampliado se encaixava ao lado so do 1o
+      // (axial) e cobria o sagital e o painel da tomografia.
+      if (!emGrade && quadros.length > 1) {
+        const x0 = Math.min(...quadros.map((q) => q.x))
+        const y0 = Math.min(...quadros.map((q) => q.y))
+        const x1 = Math.max(...quadros.map((q) => q.x + q.w))
+        const y1 = Math.max(...quadros.map((q) => q.y + q.h))
+        return { left: janela.left + x0, top: janela.top + y0, width: x1 - x0, height: y1 - y0 }
+      }
       const q = quadros[emGrade ? k : 0]
       if (q) return { left: janela.left + q.x, top: janela.top + q.y, width: q.w, height: q.h }
     }

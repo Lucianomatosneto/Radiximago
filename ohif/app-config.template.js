@@ -451,10 +451,20 @@ window.config = {
     pai.__radixEspaco = chave;
     pai.style.boxSizing = 'border-box';
     pai.style.paddingRight = '0px';
+    moverPainelTomografia(pai);
     if (!px) return;
     var sobra = grade.getBoundingClientRect().right - (window.innerWidth - px);
     pai.style.paddingRight = Math.max(0, Math.round(sobra)) + 'px';
+    moverPainelTomografia(pai);
   }
+  // 30/11/2026: o painel "Tomografia" fica na borda direita da area de imagens
+  // ENCOLHIDA (antes ficava na borda da janela, escondido atras do quadro de
+  // informacoes do Radix).
+  function moverPainelTomografia(pai) {
+    var painel = pai.querySelector('[role="toolbar"][aria-label="Tomografia"]');
+    if (painel) painel.style.right = ((parseInt(pai.style.paddingRight, 10) || 0) + 10) + 'px';
+  }
+  window.__radixMoverPainelTomografia = moverPainelTomografia;
   window.addEventListener('resize', function () { if (estado.espacoDireita) aplicarEspaco(0); });
 
   document.addEventListener('keydown', function (ev) {
@@ -2239,6 +2249,8 @@ window.config = {
       var pai = grade.parentElement;
       if (getComputedStyle(pai).position === 'static') pai.style.position = 'relative';
       pai.appendChild(painel);
+      // area encolhida pelo quadro de informacoes do Radix: o painel acompanha
+      if (window.__radixMoverPainelTomografia) window.__radixMoverPainelTomografia(pai);
     }
     while (painel.firstChild) painel.removeChild(painel.firstChild);
     if (recolhido) {
