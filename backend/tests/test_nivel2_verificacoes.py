@@ -204,11 +204,22 @@ def test_7_4_4_botao_sair_em_todas_as_telas_logadas():
                 # 29/11/2026 (ponto 18): so redireciona para a aba Pranchas de
                 # Compartilhadas comigo (que tem a barra com o Sair)
                 "pranchas-recebidas"}
+    def tem_sair_proprio(pagina):
+        # 30/11/2026 (Estacao de trabalho): tela cheia sem a Topbar, com o proprio
+        # botao Sair num componente importado pela pagina (POST /auth/logout)
+        for caminho in re.findall(r"(?:from |import\()'(\.[^']+)'", pagina.read_text(encoding="utf-8")):
+            for ext in (".tsx", ".ts"):
+                alvo = (pagina.parent / (caminho + ext)).resolve()
+                if alvo.is_file() and "/auth/logout" in alvo.read_text(encoding="utf-8"):
+                    return True
+        return False
+
     sem_layout = [str(p.relative_to(FRONTEND)) for p in paginas
                   # 30/11/2026: /instituicao/cadastro e /instituicao/confirmar (cadastro publico de instituicao)
                   if p.parent.name not in publicas and p.parent.parent.name != "instituicao"
                   and "Topbar" not in p.read_text(encoding="utf-8")
-                  and "AppShell" not in p.read_text(encoding="utf-8") and "Layout" not in p.read_text(encoding="utf-8")]
+                  and "AppShell" not in p.read_text(encoding="utf-8") and "Layout" not in p.read_text(encoding="utf-8")
+                  and not tem_sair_proprio(p)]
     layout_raiz = (FRONTEND / "app" / "layout.tsx").read_text(encoding="utf-8")
     assert not sem_layout or "Topbar" in layout_raiz or "AppShell" in layout_raiz, sem_layout
 

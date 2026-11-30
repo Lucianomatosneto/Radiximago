@@ -21,7 +21,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import {
-  ArrowLeft, ArrowUpRight, Camera, ChevronDown, CircleDashed, Columns3, Contrast, Crosshair, Expand, Keyboard, LayoutGrid,
+  ArrowLeft, ArrowUpRight, Camera, LogOut, ChevronDown, CircleDashed, Columns3, Contrast, Crosshair, Expand, Keyboard, LayoutGrid,
   LayoutPanelLeft, Maximize2, Minimize2, Move, PanelRightClose, PanelRightOpen, RotateCcw, Ruler, Scan, Shrink, Square,
   SquareDashed, Target, Trash, TriangleRight, ZoomIn, type LucideIcon,
 } from 'lucide-react'
@@ -270,6 +270,18 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar }: Prop
     a.click()
   }
 
+  // "Sair": o mesmo da Topbar (a Estacao ocupa a tela inteira, sem a Topbar)
+  async function sair() {
+    cena.current?.fechar()
+    try {
+      await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/logout`, { method: 'POST', credentials: 'include' })
+    } catch {
+      // mesmo sem resposta, volta ao login
+    }
+    // recarrega a pagina inteira: descarta da memoria o que foi carregado com o login (ASVS 14.3.1)
+    window.location.replace('/login')
+  }
+
   function alternarAmpliar(p: Plano) {
     setAtivo(p)
     setLayout((l) => (l === 'um' ? 'quatro' : 'um'))
@@ -348,6 +360,11 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar }: Prop
         </button>
         <button type="button" onClick={() => setPainel((v) => !v)} aria-pressed={painel} aria-label={painel ? t('fecharPainel') : t('abrirPainel')} title={`${painel ? t('fecharPainel') : t('abrirPainel')} (P)`} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
           {painel ? <PanelRightClose aria-hidden="true" className="h-4 w-4" /> : <PanelRightOpen aria-hidden="true" className="h-4 w-4" />}
+        </button>
+        <div className="h-6 w-px bg-white/10" />
+        <button type="button" onClick={() => void sair()} aria-label={t('sair')} title={t('sair')} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-slate-400 hover:bg-white/10 hover:text-white">
+          <LogOut aria-hidden="true" className="h-4 w-4" />
+          <span className="hidden xl:inline">{t('sair')}</span>
         </button>
       </header>
 

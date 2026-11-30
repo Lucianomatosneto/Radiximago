@@ -4021,6 +4021,7 @@
     "erroCarregar": "Não foi possível carregar as imagens. Tente de novo.",
     "erroEstudo": "Endereço sem o estudo da tomografia.",
     "abrirNaEstacao": "Estação de trabalho",
-    "abrirNaEstacaoDica": "Abrir esta tomografia na Estação de trabalho (MPR, oblíquo, 3D e medidas)"
+    "abrirNaEstacaoDica": "Abrir esta tomografia na Estação de trabalho (MPR, oblíquo, 3D e medidas)",
+    "sair": "Sair"
   }
 }

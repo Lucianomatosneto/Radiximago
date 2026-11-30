@@ -11,7 +11,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import EstacaoTrabalho from '../../../../frontend/src/components/estacao/EstacaoTrabalho'
-import { montarTela } from './apoio/montar'
+import { montarTela, servidorFalso } from './apoio/montar'
 
 type Callbacks = {
   aoQuadro: (p: string, i: unknown) => void
@@ -258,6 +258,22 @@ it('cursor, carga do volume, foto, painel, atalhos e voltar', async () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
   expect(voltar).toHaveBeenCalled()
+})
+
+it('Sair: encerra a sessao, desliga o motor e recarrega no login (mesmo sem resposta)', async () => {
+  const substituir = vi.fn()
+  const local = window.location
+  Object.defineProperty(window, 'location', { configurable: true, value: { ...local, replace: substituir } })
+  try {
+    const s = servidorFalso({ 'POST /auth/logout': 'SEM_CONEXAO' })
+    await abrir()
+    fireEvent.click(screen.getByRole('button', { name: 'Sair' }))
+    await waitFor(() => expect(substituir).toHaveBeenCalledWith('/login'))
+    expect(s.pedidos.some((p) => p.metodo === 'POST' && p.caminho === '/auth/logout')).toBe(true)
+    expect(motor.fechar).toHaveBeenCalled()
+  } finally {
+    Object.defineProperty(window, 'location', { configurable: true, value: local })
+  }
 })
 
 it('estudo sem volume, sem permissao e falha ao carregar', async () => {

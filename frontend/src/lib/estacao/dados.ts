@@ -40,7 +40,7 @@ export async function listarSeries(estudo: string): Promise<SerieResumo[]> {
   return lista
     .map((s) => ({
       uid: String(valor(s, '0020000E') ?? ''),
-      numero: valor(s, '00200011') != null ? Number(valor(s, '00200011')) : null,
+      numero: valor(s, '00200011') === undefined || valor(s, '00200011') === null ? null : Number(valor(s, '00200011')),
       modalidade: String(valor(s, '00080060') ?? ''),
       cortes: Number(valor(s, '00201209') ?? 0),
       descricao: String(valor(s, '0008103E') ?? ''),

@@ -4021,6 +4021,7 @@
     "erroCarregar": "Could not load the images. Please try again.",
     "erroEstudo": "Address without the CT study.",
     "abrirNaEstacao": "Workstation",
-    "abrirNaEstacaoDica": "Open this CT in the Workstation (MPR, oblique, 3D and measurements)"
+    "abrirNaEstacaoDica": "Open this CT in the Workstation (MPR, oblique, 3D and measurements)",
+    "sair": "Sign out"
   }
 }
