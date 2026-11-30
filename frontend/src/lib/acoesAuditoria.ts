@@ -158,6 +158,8 @@ export const GRUPOS_ACOES: GrupoAcoes[] = [
       a('imagem_girada', 'Imagem girada', 'Image rotated'),
       a('triagem_modalidade', 'Triagem da modalidade', 'Modality triage'),
       a('reconstrucao_panoramica', 'Reconstrução panorâmica da tomografia', 'Panoramic reconstruction from CT'),
+      a('consentimento_pesquisa_aceito', 'Aceitou o TCLE da pesquisa (modo desafio)', 'Accepted the research consent form (challenge mode)'),
+      a('consentimento_pesquisa_revogado', 'Revogou o consentimento da pesquisa', 'Withdrew the research consent'),
       a('exportacao_marcacoes_tc', 'Exportação das marcações da tomografia (JSON)', 'Export of CT marks (JSON)'),
       a('reconstrucao_mpr', 'Reconstrução multiplanar (MPR) salva no estudo', 'Multiplanar reconstruction (MPR) saved in the study'),
       a('marcacao_canal_mandibular', 'Canal mandibular marcado na reconstrução', 'Mandibular canal marked on the reconstruction'),

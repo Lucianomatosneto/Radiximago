@@ -102,6 +102,14 @@ class Settings(BaseSettings):
     # desenvolvimento so avisa (UIDs voltam a ser sorteados); em producao o
     # sistema nao liga.
     ANONIMIZACAO_CHAVE_UID: str = ""
+    # MODO DESAFIO - RESULTADOS PARA A PESQUISA (24/11/2026, pedido do
+    # Luciano: "nao vou rodar ate que consigamos o TCLE"). Duas travas: o
+    # registro so liga com DESAFIO_REGISTRO_ATIVO=true E com a versao do TCLE
+    # aprovado em TCLE_PESQUISA_VERSAO (ex.: "1.0"), e cada estudante ainda
+    # precisa aceitar ESSA versao. Padrao: desligado, sem TCLE.
+    DESAFIO_REGISTRO_ATIVO: bool = False
+    TCLE_PESQUISA_VERSAO: str = ""
+
     # Chave dos DADOS DO PACIENTE no envio do estudante (29/11/2026, ponto 14;
     # app/modules/dados_paciente.py): nome, nascimento, prontuario, queixa e
     # o termo de autorizacao ficam CIFRADOS no banco com esta chave. Gerar
