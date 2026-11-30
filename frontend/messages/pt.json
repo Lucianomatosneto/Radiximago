@@ -869,7 +869,9 @@
         "3": "inferior esquerdo",
         "4": "inferior direito"
       },
-      "rotuloIlustracao": "Ilustração didática — não é um exame real."
+      "rotuloIlustracao": "Ilustração didática — não é um exame real.",
+      "principaisAchados": "Principais achados radiográficos",
+      "imagemAchado": "Ilustração do achado: {achado}"
     },
     "identificadores": {
       "titulo": "Identificação da imagem",
