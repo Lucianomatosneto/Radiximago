@@ -1579,9 +1579,9 @@
     "usuariosAtivos": "Usuários ativos",
     "usuariosBloqueados": "Usuários bloqueados",
     "fichasPorStatus": "Fichas por status",
-    "fichasPorTipoRadiografia": "Fichas por tipo de radiografia",
-    "fichasPorQualidadeTecnica": "Fichas por qualidade técnica",
-    "fichasPorCurador": "Fichas por curador",
+    "fichasPorTipoRadiografia": "Acervo curado por tipo de radiografia",
+    "fichasPorQualidadeTecnica": "Acervo curado por qualidade técnica",
+    "fichasPorCurador": "Curadorias concluídas por curador",
     "naoInformado": "Não informado",
     "semCuradorAtribuido": "Sem curador atribuído",
     "usuarioNumero": "Usuário #{id}",
@@ -1594,8 +1594,8 @@
       "semCuradoriasNoMes": "Sem curadorias este mês",
       "notaAnonimizado": "A classificação mostra só a sua posição - o desempenho dos demais curadores não é exibido."
     },
-    "fichasPorAchado": "Fichas por achado (alterações observadas)",
-    "fichasPorAchadoNota": "Conta as alterações marcadas na Curadoria. A porcentagem é sobre o total de fichas; uma ficha com vários achados entra em cada um deles, por isso a soma das linhas pode passar de 100%.",
+    "fichasPorAchado": "Acervo curado por achado (alterações observadas)",
+    "fichasPorAchadoNota": "Conta as alterações marcadas nas fichas aprovadas. A porcentagem é sobre o total de fichas aprovadas; uma ficha com vários achados entra em cada um deles, por isso a soma das linhas pode passar de 100%.",
     "semAlteracoes": "Sem alterações",
     "totalImagensDetalhe": "Todas as imagens ativas, em qualquer situação (na fila, em análise, aprovadas, descartadas…). Por isso é maior que a fila da Curadoria.",
     "curadorPosicao": "Curador {posicao}",
@@ -1609,7 +1609,8 @@
     "curadasNoBanco": "Curadas (no banco)",
     "cadaCurador": "Cada curador por situação",
     "curador": "Curador",
-    "total": "Total"
+    "total": "Total",
+    "criterioAcervo": "Acervo curado = fichas aprovadas de imagens ativas. Fichas só abertas, em análise, descartadas ou em segunda opinião aparecem apenas em \"Fichas por status\". Usuários de demonstração não entram em \"Curadorias concluídas por curador\"."
   },
   "Integracoes": {
     "titulo": "Integrações",

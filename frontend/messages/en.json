@@ -1579,9 +1579,9 @@
     "usuariosAtivos": "Active users",
     "usuariosBloqueados": "Blocked users",
     "fichasPorStatus": "Records by status",
-    "fichasPorTipoRadiografia": "Records by radiograph type",
-    "fichasPorQualidadeTecnica": "Records by technical quality",
-    "fichasPorCurador": "Records by curator",
+    "fichasPorTipoRadiografia": "Curated collection by radiograph type",
+    "fichasPorQualidadeTecnica": "Curated collection by technical quality",
+    "fichasPorCurador": "Completed curations per curator",
     "naoInformado": "Not informed",
     "semCuradorAtribuido": "No curator assigned",
     "usuarioNumero": "User #{id}",
@@ -1594,8 +1594,8 @@
       "semCuradoriasNoMes": "No curations this month",
       "notaAnonimizado": "The ranking shows only your position - other curators' performance isn't displayed."
     },
-    "fichasPorAchado": "Records by finding (observed changes)",
-    "fichasPorAchadoNota": "Counts the changes marked in Curation. The percentage is over the total of records; a record with several findings counts in each, so the rows can add up to more than 100%.",
+    "fichasPorAchado": "Curated collection by finding (observed changes)",
+    "fichasPorAchadoNota": "Counts the changes marked in approved records. The percentage is over all approved records; a record with several findings counts in each, so rows may add up to more than 100%.",
     "semAlteracoes": "No changes",
     "totalImagensDetalhe": "All active images, in any situation (queue, under review, approved, discarded…). That is why it is larger than the Curation queue.",
     "curadorPosicao": "Curator {posicao}",
@@ -1609,7 +1609,8 @@
     "curadasNoBanco": "Curated (in the bank)",
     "cadaCurador": "Each curator by status",
     "curador": "Curator",
-    "total": "Total"
+    "total": "Total",
+    "criterioAcervo": "Curated collection = approved records of active images. Records only opened, under analysis, discarded or in second opinion appear only in \"Records by status\". Demo users are not counted in \"Completed curations per curator\"."
   },
   "Integracoes": {
     "titulo": "Integrations",
