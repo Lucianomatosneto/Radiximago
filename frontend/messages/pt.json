@@ -268,7 +268,8 @@
       "sugestoes": "Sugestões",
       "enviarImagem": "Enviar imagem",
       "grupos": "Grupos",
-      "aparelhos": "Aparelhos da rede"
+      "aparelhos": "Aparelhos da rede",
+      "pranchasRecebidas": "Pranchas recebidas"
     },
     "novasCompartilhadas": "{quantidade} novas",
     "abrirMenu": "Abrir o menu de navegação",
@@ -376,6 +377,12 @@
       "altaQualidade": "Imagens de alta qualidade didática",
       "tomografias": "Tomografias (TCFC)"
     },
+    "totalSingular": "imagem disponível no total",
+    "totalPlural": "imagens disponíveis no total",
+    "carregandoTotal": "Carregando total de imagens disponíveis...",
+    "verImagens": "Ver imagens →",
+    "doAcervo": "{pct}% do acervo",
+    "abrir": "Abrir",
     "descricoes": {
       "anatomiaNormal": "estruturas sem alterações, referência anatômica",
       "carie": "em esmalte, em dentina e secundária",
@@ -385,13 +392,7 @@
       "tratamentoEndodontico": "canais obturados, núcleos e falhas",
       "errosTecnicos": "posicionamento, exposição e processamento",
       "altaQualidade": "qualidade técnica ótima para o ensino"
-    },
-    "totalSingular": "imagem disponível no total",
-    "totalPlural": "imagens disponíveis no total",
-    "carregandoTotal": "Carregando total de imagens disponíveis...",
-    "verImagens": "Ver imagens →",
-    "doAcervo": "{pct}% do acervo",
-    "abrir": "Abrir"
+    }
   },
   "ImagensRecebidas": {
     "titulo": "Imagens recebidas",
@@ -867,7 +868,8 @@
         "2": "superior esquerdo",
         "3": "inferior esquerdo",
         "4": "inferior direito"
-      }
+      },
+      "rotuloIlustracao": "Ilustração didática — não é um exame real."
     },
     "identificadores": {
       "titulo": "Identificação da imagem",

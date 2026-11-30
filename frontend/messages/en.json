@@ -268,7 +268,8 @@
       "sugestoes": "Suggestions",
       "enviarImagem": "Send image",
       "grupos": "Groups",
-      "aparelhos": "Network devices"
+      "aparelhos": "Network devices",
+      "pranchasRecebidas": "Received plates"
     },
     "novasCompartilhadas": "{quantidade} new",
     "abrirMenu": "Open the navigation menu",
@@ -376,6 +377,12 @@
       "altaQualidade": "High teaching-quality images",
       "tomografias": "CBCT scans"
     },
+    "totalSingular": "image available in total",
+    "totalPlural": "images available in total",
+    "carregandoTotal": "Loading total available images...",
+    "verImagens": "View images →",
+    "doAcervo": "{pct}% of collection",
+    "abrir": "Open",
     "descricoes": {
       "anatomiaNormal": "no alterations, anatomical reference",
       "carie": "enamel, dentin and secondary caries",
@@ -385,13 +392,7 @@
       "tratamentoEndodontico": "filled canals, posts and failures",
       "errosTecnicos": "positioning, exposure and processing",
       "altaQualidade": "excellent technical quality for teaching"
-    },
-    "totalSingular": "image available in total",
-    "totalPlural": "images available in total",
-    "carregandoTotal": "Loading total available images...",
-    "verImagens": "View images →",
-    "doAcervo": "{pct}% of collection",
-    "abrir": "Open"
+    }
   },
   "ImagensRecebidas": {
     "titulo": "Received images",
@@ -867,7 +868,8 @@
         "2": "Upper left",
         "3": "Lower left",
         "4": "Lower right"
-      }
+      },
+      "rotuloIlustracao": "Teaching illustration — not a real exam."
     },
     "identificadores": {
       "titulo": "Image identification",

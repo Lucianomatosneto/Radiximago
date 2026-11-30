@@ -136,10 +136,12 @@ function SecaoAnatomia({ anatomia }: { anatomia: Anatomia }) {
             <img
               src={`${API}/anatomia/dentes/${anatomia.dente}/imagem`}
               alt={t('imagemAnatomia', { numero: anatomia.dente })}
-              className="my-1 max-h-40 rounded border border-white/10 bg-black object-contain"
+              className="mt-1 max-h-48 w-full rounded border border-white/10 bg-black object-contain"
               loading="lazy"
             />
           )}
+          {/* 29/11/2026: ilustracao nunca pode parecer exame real (regra do atlas) */}
+          {anatomia.temImagem && <p className="mb-1 text-[10px] italic text-slate-400">{t('rotuloIlustracao')}</p>}
           {anatomia.descricao ? (
             <>
               <p className="whitespace-pre-line">{anatomia.descricao}</p>
