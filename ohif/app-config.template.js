@@ -1223,7 +1223,11 @@ window.config = {
       caixa = document.createElement('div');
       caixa.setAttribute('role', 'group');
       caixa.setAttribute('aria-label', 'Tamanho da imagem');
-      caixa.style.cssText = 'position:absolute;top:6px;right:10px;z-index:20;display:flex;gap:6px';
+      // 30/11/2026 (pedido do Luciano): os selos do Radix (R girar, marcacoes,
+      // holofote, "i") ficam no canto de CIMA a direita e cobriam estes botoes.
+      // Agora ficam EMBAIXO, no centro - la so ha a janela (W/L) a esquerda e
+      // o numero do corte a direita de cada quadro.
+      caixa.style.cssText = 'position:absolute;bottom:8px;left:50%;transform:translateX(-50%);z-index:20;display:flex;gap:6px;white-space:nowrap';
       caixa.appendChild(botao('1:1', umPraUm));
       real = botao('Tamanho real', tamanhoReal);
       caixa.appendChild(real);
@@ -1376,7 +1380,22 @@ window.config = {
   var escolhas = { planos: 'asc3', janela: '', espessura: 0.625 };
   var estudosAbertos = {};
   var escalas = {};
+  // 3D SO OSSO com limiar (30/11/2026, pedido do Luciano: "gerar somente a
+  // imagem ossea livre de partes moles"). Limiar em HU (equivalente, quando o
+  // exame nao e HU); null = automatico (calculado no proprio exame).
+  var CHAVE_LIMIAR = 'radix-limiar-osso-3d';
+  var limiarOsso = (function () {
+    try { var v = Number(window.localStorage.getItem(CHAVE_LIMIAR)); return v ? v : null; } catch (e) { return null; }
+  })();
+  var limiares = {}; // por exame: { auto (escala do exame), min, max }
   var linhasLigadas = true;
+  // MPR OBLIQUO (30/11/2026, pedido do Luciano: "rotacionar as linhas para
+  // angular conforme a estrutura"): liga a ferramenta Crosshairs do OHIF
+  // (cornerstone3D) no grupo "mpr". Com ela, cada plano mostra as linhas dos
+  // outros dois; arrastar a BOLINHA da ponta de uma linha GIRA o plano
+  // daquela linha (o corte fica obliquo, acompanhando a estrutura) e
+  // arrastar a linha a MOVE. "Restaurar ângulos" volta aos planos retos.
+  var obliquo = false;
   var origemLinhas = '';
 
   function servicos() { return window.services || null; }
@@ -1630,41 +1649,158 @@ window.config = {
     montar(true);
   }
 
-  function remapear(funcao, tamanho) {
-    var nos = [];
-    for (var i = 0; i < funcao.getSize(); i++) {
-      var v = new Array(tamanho).fill(0);
-      funcao.getNodeValue(i, v);
-      nos.push(v);
+  // LIMIAR AUTOMATICO DO OSSO (30/11/2026): no proprio exame, separa as
+  // partes moles do osso pelo metodo de Otsu (o corte que melhor divide os
+  // dois grupos do histograma), so com os valores acima do pico das partes
+  // moles. Assim funciona em HU e na escala propria de cada tomografia.
+  // Devolve null enquanto o volume ainda esta vazio (carregando).
+  function limiarDoExame(vp) {
+    var ds = displaySetAtivo();
+    var chave = (ds && ds.displaySetInstanceUID) || 'atual';
+    if (limiares[chave]) return limiares[chave];
+    var leitor = valoresDo(vp);
+    if (!leitor || !leitor.n) return null;
+    var passo = Math.max(1, Math.floor(leitor.n / 200000));
+    var amostra = [];
+    for (var i = 0; i < leitor.n; i += passo) {
+      var valor = leitor.em(i);
+      if (typeof valor === 'number' && !isNaN(valor)) amostra.push(valor);
     }
-    return nos;
+    if (amostra.length < 10) return null;
+    amostra.sort(function (x, y) { return x - y; });
+    var pct = function (p) { return amostra[Math.min(amostra.length - 1, Math.floor(p * amostra.length))]; };
+    var base = pct(0.02);
+    var topo = pct(0.999);
+    if (!(topo > base)) return null; // volume ainda vazio
+    var e = escalaDoExame(vp);
+    // pico das partes moles (equivale a 40 HU na escala do exame)
+    var pico = e.b + e.a * 40;
+    var acima = amostra.filter(function (v) { return v > pico && v <= topo; });
+    var auto = e.b + e.a * 400; // reserva: 400 HU
+    if (acima.length > 20) {
+      var N = 128;
+      var largura = (topo - pico) / N;
+      var h = new Array(N).fill(0);
+      acima.forEach(function (v) { h[Math.min(N - 1, Math.floor((v - pico) / largura))] += 1; });
+      var total = acima.length, somaTotal = 0;
+      for (var k = 0; k < N; k++) somaTotal += k * h[k];
+      var pesoA = 0, somaA = 0, melhor = -1, corte = -1;
+      for (var t = 0; t < N - 1; t++) {
+        pesoA += h[t]; somaA += t * h[t];
+        var pesoB = total - pesoA;
+        if (!pesoA || !pesoB) continue;
+        var mA = somaA / pesoA, mB = (somaTotal - somaA) / pesoB;
+        var entre = pesoA * pesoB * (mA - mB) * (mA - mB);
+        if (entre > melhor) { melhor = entre; corte = t; }
+      }
+      if (corte >= 0) auto = pico + (corte + 1) * largura;
+    }
+    limiares[chave] = { auto: auto, min: pico, max: topo, escala: e };
+    return limiares[chave];
   }
 
-  // 3D so osso: CT-Bone, levado para a escala do exame quando nao e HU
-  function ossoNo3d() {
+  // HU (equivalente) <-> escala do exame
+  function paraHu(l, v) { return (v - l.escala.b) / (l.escala.a || 1); }
+  function doHu(l, hu) { return l.escala.b + (l.escala.a || 1) * hu; }
+
+  // funcoes de cor e opacidade SO DO OSSO: abaixo do limiar, transparente
+  // (partes moles, ar e ruido somem); acima, osso em tom de marfim
+  function aplicarOsso(vp, l) {
+    var prop = vp.getActors()[0].actor.getProperty();
+    var limiar = limiarOsso !== null ? doHu(l, limiarOsso) : l.auto;
+    var faixa = Math.max(1, (l.max - limiar) * 0.15);
+    var opac = prop.getScalarOpacity(0);
+    opac.removeAllPoints();
+    opac.addPointLong(Math.min(l.min, limiar) - 1, 0, 0.5, 0);
+    opac.addPointLong(limiar, 0, 0.5, 0);
+    opac.addPointLong(limiar + faixa, 0.6, 0.5, 0);
+    opac.addPointLong(Math.max(l.max, limiar + 2 * faixa), 0.9, 0.5, 0);
+    var cor = prop.getRGBTransferFunction(0);
+    cor.removeAllPoints();
+    cor.addRGBPointLong(limiar, 0.75, 0.62, 0.48, 0.5, 0);
+    cor.addRGBPointLong(limiar + faixa, 0.93, 0.87, 0.76, 0.5, 0);
+    cor.addRGBPointLong(Math.max(l.max, limiar + 2 * faixa), 1, 1, 0.97, 0.5, 0);
+    return limiar;
+  }
+
+  // 3D so osso: predefinicao CT-Bone (sombreamento) com as funcoes de cor e
+  // opacidade trocadas pelas do osso. 30/11/2026: antes, se o volume ainda
+  // estava vazio quando o 3D abria, o CT-Bone ficava na escala HU num exame
+  // que nao e HU, e o 3D virava um bloco vermelho (ruido e partes moles).
+  // Agora so marca como pronto depois que o exame tem valores.
+  function ossoNo3d(forcar) {
     quadros().forEach(function (q) {
       if (!q.e3d) return;
       var ds = displaySetAtivo();
-      var chave = (ds && ds.displaySetInstanceUID) || 'atual';
-      if (q.vp.__radixOsso === chave) return;
+      var chave = ((ds && ds.displaySetInstanceUID) || 'atual') + '|' + (limiarOsso === null ? 'auto' : limiarOsso);
+      if (q.vp.__radixOsso === chave && !forcar) return;
       try {
-        q.vp.setProperties({ preset: 'CT-Bone' });
-        var e = escalaDoExame(q.vp);
-        if (e.a !== 1 || e.b !== 0) {
-          var prop = q.vp.getActors()[0].actor.getProperty();
-          var opac = prop.getScalarOpacity(0);
-          var nosO = remapear(opac, 4);
-          opac.removeAllPoints();
-          nosO.forEach(function (n) { opac.addPointLong(e.b + e.a * n[0], n[1], n[2], n[3]); });
-          var cor = prop.getRGBTransferFunction(0);
-          var nosC = remapear(cor, 6);
-          cor.removeAllPoints();
-          nosC.forEach(function (n) { cor.addRGBPointLong(e.b + e.a * n[0], n[1], n[2], n[3], n[4], n[5]); });
-        }
+        var l = limiarDoExame(q.vp);
+        if (!l) return; // volume ainda carregando: tenta de novo
+        if (q.vp.__radixPreset !== true) { q.vp.setProperties({ preset: 'CT-Bone' }); q.vp.__radixPreset = true; }
+        q.vp.__radixLimiar = aplicarOsso(q.vp, l);
         q.vp.__radixOsso = chave;
         q.vp.render();
       } catch (err) { /* volume ainda carregando: tenta de novo */ }
     });
+  }
+
+  function mudarLimiar(hu) {
+    limiarOsso = hu;
+    try {
+      if (hu === null) window.localStorage.removeItem(CHAVE_LIMIAR);
+      else window.localStorage.setItem(CHAVE_LIMIAR, String(Math.round(hu)));
+    } catch (e) { /* sem guardar */ }
+    ossoNo3d(true);
+  }
+
+  // controle "Limiar do osso" no painel (so com o 3D na tela)
+  function controleLimiar() {
+    var q = quadros().filter(function (x) { return x.e3d; })[0];
+    var l = q && limiarDoExame(q.vp);
+    var g = document.createElement('div');
+    g.setAttribute('role', 'group');
+    g.setAttribute('aria-label', '3D só osso');
+    g.style.cssText = 'display:flex;flex-direction:column;gap:4px';
+    var t = document.createElement('span');
+    t.textContent = '3D só osso';
+    t.style.cssText = 'color:#94a3b8;font:600 11px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.04em';
+    g.appendChild(t);
+    if (!l) {
+      var esp = document.createElement('span');
+      esp.textContent = 'Carregando o volume…';
+      esp.style.cssText = 'color:#94a3b8;font:11px Inter,system-ui,sans-serif';
+      g.appendChild(esp);
+      return g;
+    }
+    var minHu = Math.floor(paraHu(l, l.min) / 25) * 25;
+    var maxHu = Math.ceil(paraHu(l, l.max) / 25) * 25;
+    var atual = limiarOsso !== null ? limiarOsso : Math.round(paraHu(l, l.auto));
+    var r = document.createElement('input');
+    r.type = 'range';
+    r.min = String(minHu);
+    r.max = String(Math.max(maxHu, minHu + 50));
+    r.step = '25';
+    r.value = String(Math.min(Math.max(atual, minHu), maxHu));
+    r.setAttribute('aria-label', 'Limiar do osso (HU)');
+    r.setAttribute('aria-valuetext', '≈ ' + atual + ' HU');
+    r.style.cssText = 'width:100%;accent-color:#2dd4bf';
+    var valor = document.createElement('span');
+    valor.textContent = 'Limiar ≈ ' + atual + ' HU' + (limiarOsso === null ? ' (automático)' : '');
+    valor.style.cssText = 'color:#ccfbf1;font:11px Inter,system-ui,sans-serif';
+    r.addEventListener('input', function () { valor.textContent = 'Limiar ≈ ' + r.value + ' HU'; });
+    r.addEventListener('change', function () { mudarLimiar(Number(r.value)); montar(true); });
+    r.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
+    g.appendChild(valor);
+    g.appendChild(r);
+    var dica = document.createElement('span');
+    dica.textContent = 'Suba o limiar para tirar o que restar de partes moles; desça para mostrar osso fino.';
+    dica.style.cssText = 'color:#94a3b8;font:10px Inter,system-ui,sans-serif';
+    g.appendChild(dica);
+    if (limiarOsso !== null) {
+      g.appendChild(botao('Automático', null, function () { mudarLimiar(null); montar(true); }, 'Voltar ao limiar automático do exame'));
+    }
+    return g;
   }
 
   // tamanho do exame (mm) na direcao em que o plano olha - para nao pedir
@@ -1713,6 +1849,11 @@ window.config = {
     var j = janelasAtuais().filter(function (x) { return x[0] === escolhas.janela; })[0];
     if (j && j[1]) janela(j[0], j[1], j[2]);
     if (escolhas.espessura !== 0.625) espessura(escolhas.espessura);
+    // planos novos na tela com o obliquo ligado: a Crosshairs recalcula o centro
+    if (obliquo) {
+      var g = grupoObliquo();
+      try { if (g) { g.setToolDisabled('Crosshairs'); g.setToolActive('Crosshairs', { bindings: [{ mouseButton: 1 }] }); } } catch (e) { /* segue */ }
+    }
   }
 
   // ---- miniatura localizadora (um plano so) -----------------------------
@@ -1949,7 +2090,8 @@ window.config = {
     var g = grupoPlanos();
     if (!g) return;
     try {
-      if (!linhasLigadas) { if (g.__radixLinhas) { g.setToolDisabled('ReferenceLines'); g.__radixLinhas = false; } return; }
+      // no modo obliquo as linhas sao as da Crosshairs (que giram)
+      if (!linhasLigadas || obliquo) { if (g.__radixLinhas) { g.setToolDisabled('ReferenceLines'); g.__radixLinhas = false; } return; }
       var ativo = servicos().viewportGridService.getState().activeViewportId;
       if (ativo && ativo !== origemLinhas) {
         origemLinhas = ativo;
@@ -1957,6 +2099,42 @@ window.config = {
       }
       if (!g.__radixLinhas) { g.setToolEnabled('ReferenceLines'); g.__radixLinhas = true; }
     } catch (e) { /* quadros ainda montando */ }
+  }
+
+  function grupoObliquo() {
+    var g = grupoPlanos();
+    return g && g.hasTool && g.hasTool('Crosshairs') ? g : null;
+  }
+
+  function ligarObliquo(ligar) {
+    var g = grupoObliquo();
+    if (!g) return;
+    obliquo = ligar;
+    try {
+      if (ligar) {
+        // sem os quadrados de espessura da Crosshairs: a espessura e a do painel
+        var inst = g.getToolInstance && g.getToolInstance('Crosshairs');
+        if (inst) inst._getReferenceLineSlabThicknessControlsOn = function () { return false; };
+        if (g.__radixLinhas) { g.setToolDisabled('ReferenceLines'); g.__radixLinhas = false; }
+        if (g.hasTool('Pan')) g.setToolPassive('Pan', { removeAllBindings: true });
+        g.setToolActive('Crosshairs', { bindings: [{ mouseButton: 1 }] });
+      } else {
+        g.setToolDisabled('Crosshairs');
+        if (g.hasTool('Pan')) g.setToolActive('Pan', { bindings: [{ mouseButton: 1 }] });
+        origemLinhas = '';
+        linhasDeReferencia();
+      }
+    } catch (e) { /* quadros ainda montando */ }
+    montar(true);
+  }
+
+  function restaurarAngulos() {
+    var g = grupoObliquo();
+    var inst = g && g.getToolInstance && g.getToolInstance('Crosshairs');
+    try {
+      if (inst && inst.resetCrosshairs) { inst.resetCrosshairs(); return; }
+    } catch (e) { /* refaz os planos abaixo */ }
+    if (escolhas.planos) aplicarPlanos(escolhas.planos);
   }
 
   function alternarLinhas() {
@@ -2092,9 +2270,23 @@ window.config = {
       nota.style.cssText = 'margin:-4px 0 0;font-size:11px;line-height:1.3;color:#99f6e4';
       painel.appendChild(nota);
     }
-    var gLinhas = grupo('Referência', [botao('Linhas de referência', linhasLigadas, alternarLinhas)]);
+    if ((escolhas.planos || '').indexOf('3') >= 0) painel.appendChild(controleLimiar());
+    var itensRef = [botao('Linhas de referência', linhasLigadas && !obliquo, alternarLinhas)];
+    if (grupoObliquo()) {
+      itensRef.push(botao('Girar linhas (oblíquo)', obliquo, function () { ligarObliquo(!obliquo); },
+        'Girar linhas (oblíquo): angular os planos conforme a estrutura'));
+      if (obliquo) itensRef.push(botao('Restaurar ângulos', null, restaurarAngulos, 'Voltar os planos aos ângulos retos'));
+    }
+    var gLinhas = grupo('Referência', itensRef);
     gLinhas.lastChild.style.gridTemplateColumns = '1fr';
     painel.appendChild(gLinhas);
+    if (obliquo) {
+      var dicaObl = document.createElement('p');
+      dicaObl.setAttribute('role', 'note');
+      dicaObl.textContent = 'Passe o mouse numa linha: arraste a bolinha da ponta para girar o plano e a linha para movê-lo. O botão esquerdo fica com as linhas; zoom no botão do meio.';
+      dicaObl.style.cssText = 'margin:-4px 0 0;font-size:10px;line-height:1.3;color:#99f6e4';
+      painel.appendChild(dicaObl);
+    }
     var rec = reconstrucoes();
     var itens = [];
     if (rec.pano) itens.push(botao('Panorâmica reconstruída', false, function () { abrirSerie(rec.pano); }));
@@ -2133,6 +2325,9 @@ window.config = {
       aplicarPlanos('asc3');
     }
     ossoNo3d();
+    // o volume terminou de carregar: o controle do limiar troca o "Carregando"
+    if (painel && !recolhido && painel.textContent.indexOf('Carregando o volume') >= 0 &&
+        quadros().some(function (q) { return q.e3d && limiarDoExame(q.vp); })) montar(true);
     linhasDeReferencia();
     montar(false);
   }
