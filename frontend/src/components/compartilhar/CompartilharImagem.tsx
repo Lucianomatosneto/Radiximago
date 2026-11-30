@@ -26,9 +26,21 @@ interface Enviado {
   destinatario_email: string
 }
 
-export default function CompartilharImagem({ curationId, onAbrir }: { curationId: number; onAbrir?: () => void }) {
+// 29/11/2026 (relatorio, ponto 10): com `emBotao` (classe do botao), vira um
+// botao "Compartilhar" na barra de acoes do visualizador (junto de Imprimir,
+// Baixar e E-mail) e o mesmo formulario abre num painel por cima do botao.
+export default function CompartilharImagem({
+  curationId,
+  onAbrir,
+  emBotao,
+}: {
+  curationId: number
+  onAbrir?: () => void
+  emBotao?: string
+}) {
   const t = useTranslations('Compartilhar')
   const [aberto, setAberto] = useState(false)
+  const [painel, setPainel] = useState(false)
   const [email, setEmail] = useState('')
   const [mensagem, setMensagem] = useState('')
   // 22/11/2026 (video): quem compartilha decide se a pessoa pode responder
@@ -153,11 +165,30 @@ export default function CompartilharImagem({ curationId, onAbrir }: { curationId
     }
   }
 
-  return (
+  const conteudo = (
     // role="group": o leitor de tela anuncia "Compartilhar"; as teclas digitadas aqui nao acionam atalhos da tela
-    <div role="group" aria-label={t('titulo')} className="mt-3 border-t border-white/10 pt-2" onKeyDown={(e) => e.stopPropagation()}>
+    <div
+      role="group"
+      aria-label={t('titulo')}
+      className={emBotao ? '' : 'mt-3 border-t border-white/10 pt-2'}
+      onKeyDown={(e) => {
+        e.stopPropagation()
+        if (emBotao && e.key === 'Escape') setPainel(false)
+      }}
+    >
       <div className="flex items-center justify-between gap-2">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-teal-200">{t('titulo')}</p>
+        {emBotao && (
+          <button
+            type="button"
+            onClick={() => setPainel(false)}
+            aria-label={t('fechar')}
+            title={t('fechar')}
+            className="ml-auto rounded-md px-1.5 text-sm leading-none text-slate-400 hover:bg-white/10 hover:text-ink"
+          >
+            ×
+          </button>
+        )}
         {!aberto && (
           <button
             type="button"
@@ -325,6 +356,35 @@ export default function CompartilharImagem({ curationId, onAbrir }: { curationId
               </li>
             ))}
           </ul>
+        </div>
+      )}
+    </div>
+  )
+
+  if (!emBotao) return conteudo
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        aria-expanded={painel}
+        aria-haspopup="dialog"
+        title={t('abrir')}
+        onClick={() => {
+          setPainel((v) => !v)
+          setAberto(true)
+          onAbrir?.()
+        }}
+        className={emBotao}
+      >
+        {t('titulo')}
+      </button>
+      {painel && (
+        <div
+          role="dialog"
+          aria-label={t('titulo')}
+          className="absolute bottom-full right-0 z-50 mb-2 w-80 max-w-[90vw] rounded-lg border border-teal-500/30 bg-slate-950/95 p-3 text-left shadow-2xl backdrop-blur-md"
+        >
+          {conteudo}
         </div>
       )}
     </div>

@@ -334,7 +334,8 @@ def listar_imagens(
             # 01/11/2026 (QA item 9): sem ficha e com a moldura resolvida = esta
             # na fila da Curadoria; sem ficha e moldura pendente = aguarda recorte
             "aguarda_recorte": imagem.id not in status_mais_recente_por_imagem
-            and imagem.enquadramento not in ENQUADRAMENTOS_PRONTOS_PARA_CURADORIA,
+            and imagem.enquadramento not in ENQUADRAMENTOS_PRONTOS_PARA_CURADORIA
+            and not imagem.em_volume,  # tomografia nao passa pelo recorte (ponto 27b)
             "destino": imagem.destino,
             "em_volume": imagem.em_volume,
             "cortes": cortes[imagem.id],

@@ -12,6 +12,7 @@ import MiniaturaFila from '../MiniaturaFila'
 import SeletorPessoasGrupos, { type Pessoa } from './SeletorPessoasGrupos'
 import { useConfirmacao } from '../useConfirmacao'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
+import { VerDadosPaciente } from './DadosPaciente'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 
@@ -222,8 +223,13 @@ export default function SecaoEnvios({ modo, equipe = false }: { modo: 'meus' | '
                   )
                 )}
 
+                {modo === 'meus' && (item.situacao === 'em_analise' || item.situacao === 'devolvida') && (
+                  <VerDadosPaciente imagemId={item.id} />
+                )}
                 {modo === 'analisar' && (
                   <div className="space-y-2">
+                    {/* ponto 14 (29/11/2026): dados do paciente informados pelo estudante (se houver) */}
+                    <VerDadosPaciente imagemId={item.id} />
                     <button type="button" onClick={() => chamar(`/envios/${item.id}/decidir`, 'POST', { acao: 'fila' })}
                             className="w-full rounded bg-brand px-3 py-1.5 text-xs font-medium text-white">{t('colocarNaFila')}</button>
                     {aberto === item.id ? (

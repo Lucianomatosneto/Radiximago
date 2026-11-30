@@ -23,6 +23,8 @@ export interface InfoCompartilhamento {
   mensagem: string | null
   /** quem compartilhou permitiu responder? (22/11/2026; ausente = sim, como antes) */
   permite_resposta?: boolean
+  /** imagem compartilhada: com ela, a resposta pode levar marcacoes locais (ponto 17) */
+  curation_id?: number
 }
 
 interface Nota {
@@ -182,7 +184,7 @@ export default function AnotacoesCompartilhadas({ compartilhamento }: { comparti
       </div>
       {/* responder a quem enviou, sem digitar e-mail (so se quem enviou permitiu) */}
       {compartilhamento.permite_resposta !== false && (
-        <ResponderCompartilhamento compartilhamentoId={compartilhamento.id} remetenteNome={compartilhamento.remetente_nome} />
+        <ResponderCompartilhamento compartilhamentoId={compartilhamento.id} remetenteNome={compartilhamento.remetente_nome} curationId={compartilhamento.curation_id} />
       )}
     </div>
   )

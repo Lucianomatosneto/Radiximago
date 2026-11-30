@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import MiniaturaImagem from './MiniaturaImagem'
 import ImagemPrincipalMarcada from './detalhe/ImagemPrincipalMarcada'
+import CompartilharImagem from './compartilhar/CompartilharImagem'
 import AnotacoesImagem from './detalhe/AnotacoesImagem'
 import Logo from './Logo'
 import FundoMapaMundi from './fundo/FundoMapaMundi'
@@ -37,6 +38,9 @@ export interface ItemSequencia {
   achados_detalhe?: string | null
   alteracoes_observadas?: string[] | null
   marcacoes?: Marcacao[]
+  /** ponto 17 (29/11/2026): marcacoes LOCAIS de quem respondeu um
+   *  compartilhamento - o OHIF as desenha rosa e tracejadas (sugerida) */
+  marcacoes_locais?: Marcacao[]
   qualidade_tecnica?: string | null
   dentes?: number[] | null
   achado_principal?: string | null
@@ -93,7 +97,10 @@ interface Props {
   itens: ItemSequencia[]
   indiceInicial: number
   onFechar: () => void
-  /** "Expandir" de Minhas imagens: imagem na METADE ESQUERDA e a descricao
+  /** 29/11/2026 (relatorio, ponto 08): "Ver imagem selecionada em sequencia"
+   *  ja abre assim - imagem a esquerda, dados da curadoria a direita e as
+   *  marcacoes do curador ligadas, num clique so; ao navegar, o layout fica.
+   *  "Expandir" de Minhas imagens: imagem na METADE ESQUERDA e a descricao
    *  da imagem (quadro ampliado) na metade direita; a coluna "Studies" do
    *  OHIF (miniaturas a esquerda) fica recolhida */
   descricaoAoLado?: boolean
@@ -144,6 +151,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   )
   const t = useTranslations('Visualizador')
   const tDescricao = useTranslations('DescricaoCuradoria')
+  const tLocais = useTranslations('MarcacoesLocais')
   const containerRef = useRef<HTMLDivElement>(null)
   const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao()
   // extra da auditoria (01/11/2026): o ultimo download que falhou por culpa do
@@ -175,7 +183,10 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   // ligada. Cada imagem liga/desliga pelo seu proprio selo; o botao do topo
   // (ou a tecla K) liga/desliga todas. A escolha de cada imagem continua
   // valendo ao navegar entre elas.
-  const [marcacoesLigadas, setMarcacoesLigadas] = useState<number[]>([])
+  // ponto 08: com a descricao ao lado, as marcacoes ja abrem ligadas
+  const [marcacoesLigadas, setMarcacoesLigadas] = useState<number[]>(() =>
+    descricaoAoLado ? itensRecebidos.filter((i) => (i.marcacoes ?? []).length > 0).map((i) => i.curation_id) : [],
+  )
   // Marcacao destacada pela DESCRICAO (mouse sobre a linha "Marcação N")
   // e o "holofote" (escurece a imagem fora da marcacao em foco).
   const [focoMarcacao, setFocoMarcacao] = useState<{ uid: string; indice: number } | null>(null)
@@ -188,8 +199,9 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   // enquanto esta tela estiver aberta.
   // celular (tela estreita, Fase 2 - 10/11/2026): comeca com UMA imagem por
   // vez, que ocupa a tela toda; no notebook continua 1x2
+  // ponto 08: com a descricao ao lado, comeca com UMA imagem (metade da tela)
   const [grade, setGrade] = useState<Grade>(() =>
-    typeof window !== 'undefined' && window.innerWidth < 640 ? { linhas: 1, colunas: 1 } : { linhas: 1, colunas: 2 }
+    descricaoAoLado || (typeof window !== 'undefined' && window.innerWidth < 640) ? { linhas: 1, colunas: 1 } : { linhas: 1, colunas: 2 }
   )
   function escolherGrade(nova: Grade) {
     setGrade(nova)
@@ -239,7 +251,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     if (!janela || !origemOhif) return
     // cada marcacao leva o texto ja traduzido ("Marcação 1: Cárie"),
     // que o OHIF mostra ao passar o mouse sobre o numero ou a forma
-    const estudos: Record<string, (Marcacao & { texto: string })[]> = {}
+    const estudos: Record<string, (Marcacao & { texto: string; sugerida?: boolean })[]> = {}
     const visiveis: string[] = []
     for (const item of emGrade ? itensPagina : [itens[indice]]) {
       const uid = estudoDe(item?.viewer_url ?? null)
@@ -250,11 +262,20 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
       const naImagemCarregada = desfazer
         ? girarMarcacoes(item.marcacoes ?? [], desfazer as 90 | 180 | 270)
         : (item.marcacoes ?? [])
-      estudos[uid] = naImagemCarregada.map((m, i) => ({
-        ...m,
-        texto: `${tDescricao('marcacaoN', { numero: i + 1 })}: ${textoMarcacao(m)}`,
-      }))
-      if (marcacoesLigadas.includes(item.curation_id)) visiveis.push(uid)
+      const locais = item.marcacoes_locais ?? []
+      const locaisNaImagem = desfazer ? girarMarcacoes(locais, desfazer as 90 | 180 | 270) : locais
+      estudos[uid] = [
+        ...naImagemCarregada.map((m, i) => ({
+          ...m,
+          texto: `${tDescricao('marcacaoN', { numero: i + 1 })}: ${textoMarcacao(m)}`,
+        })),
+        ...locaisNaImagem.map((m) => ({
+          ...m,
+          sugerida: true,
+          texto: `${tLocais('rotulo', { nome: item.compartilhamento?.remetente_nome ?? '' })}: ${textoMarcacao(m)}`,
+        })),
+      ]
+      if (marcacoesLigadas.includes(item.curation_id) || locais.length > 0) visiveis.push(uid)
     }
     // quadro de informacoes na metade direita: o OHIF deixa esse espaco livre
     // so na area das imagens (a barra de ferramentas continua inteira)
@@ -512,8 +533,11 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   }, [descricaoAoLado, emGrade, atual.curation_id])
   useEffect(() => {
     // trocou de pagina/imagem/layout e a imagem ampliada saiu da tela
+    // (ponto 08: com a descricao ao lado, o quadro passa para a nova imagem -
+    // o efeito de cima ja cuida; aqui nao pode fechar, senao o layout se perde)
+    if (descricaoAoLado && !emGrade) return
     if (quadroAmpliado !== null && !itemAmpliado) setQuadroAmpliado(null)
-  }, [quadroAmpliado, itemAmpliado])
+  }, [quadroAmpliado, itemAmpliado, descricaoAoLado, emGrade])
   function areaAmpliadaDe(item: ItemSequencia) {
     return (): Retangulo | null => {
       const r = areaRef.current?.getBoundingClientRect()
@@ -590,6 +614,9 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
       },
       girando: salvandoGiro,
       dicaGirar: podeSalvarGiro ? t('girar.salvarDica') : t('girar.dicaR'),
+      // ponto 10: com uma imagem por tela, "Compartilhar" fica na barra de
+      // acoes; na grade (varias imagens) continua no quadro de cada imagem
+      semCompartilhar: !emGrade,
     }
   }
 
@@ -1170,6 +1197,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
           <AnotacoesImagem
             curationId={atual.curation_id}
             filaVisivel={false}
+            semBotaoNova
           />
         )}
       </div>
@@ -1259,6 +1287,11 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
               grupos={gruposPrancha}
               className={CLASSE_BOTAO_COMPACTO}
             />
+            {/* COMPARTILHAR (29/11/2026, ponto 10): junto de Imprimir, Baixar e
+                E-mail - antes ficava embaixo de "Minhas anotações" */}
+            {!emGrade && (
+              <CompartilharImagem key={atual.curation_id} curationId={atual.curation_id} emBotao={CLASSE_BOTAO_COMPACTO} />
+            )}
           </div>
 
         </div>
@@ -1285,6 +1318,7 @@ function SelosImagem({
   onGirar,
   girando = false,
   dicaGirar,
+  semCompartilhar = false,
   className = '',
 }: {
   item: ItemSequencia
@@ -1301,6 +1335,7 @@ function SelosImagem({
   onGirar?: () => void
   girando?: boolean
   dicaGirar?: string
+  semCompartilhar?: boolean
   className?: string
 }) {
   const t = useTranslations('Visualizador.marcacoes')
@@ -1380,6 +1415,7 @@ function SelosImagem({
         onIsolarMarcacao={onIsolarMarcacao}
         curationId={item.curation_id}
         compartilhamento={item.compartilhamento}
+        semCompartilhar={semCompartilhar}
         ampliado={ampliado}
         onAmpliar={onAmpliar}
         areaAmpliada={areaAmpliada}

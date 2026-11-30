@@ -279,3 +279,46 @@ describe('anotacoes mudadas no visualizador', () => {
     expect(within(cartao(1)).getByRole('tooltip').textContent).toContain('2 anotações')
   })
 })
+
+// 29/11/2026 (ponto 17): a resposta pode trazer marcacoes LOCAIS de quem
+// respondeu - aparecem sempre, numa camada propria (rosa, tracejada),
+// separada das marcacoes do curador
+describe('marcacoes locais da resposta', () => {
+  it('mostra a camada de quem respondeu so no cartao que as trouxe', async () => {
+    const local = { id: 'loc-1', tipo: 'oval', x: 0.2, y: 0.3, largura: 0.1, altura: 0.1, achado: 'carie' }
+    await abrir(rotasPadrao({ 'GET /shares/recebidas': { corpo: { itens: [recebida(1, { marcacoes_locais: [local] }), recebida(2)] } } }))
+    const camada = cartao(1).querySelector('[data-marcacoes-locais]')
+    expect(camada?.getAttribute('aria-label')).toBe('Marcações locais de Professora 1')
+    expect(cartao(2).querySelector('[data-marcacoes-locais]')).toBeNull()
+  })
+})
+
+// 29/11/2026 (relatorio de auditoria, ponto 18): pranchas recebidas viraram aba
+describe('abas Imagens e Pranchas', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
+  it('comeca em Imagens; clicar em Pranchas mostra as pranchas recebidas e ajusta o endereco', async () => {
+    const usuario = userEvent.setup()
+    await abrir({ ...rotasPadrao(), 'GET /prancha/recebidas': { corpo: { pranchas: [
+      { id: 7, de: 'Prof. Teste', imagens: 2, por_folha: 1, recado: '', criado_em: null, visto: false },
+    ] } } })
+    expect(screen.getByRole('tab', { name: 'Imagens' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByText('3 imagens compartilhadas')).toBeTruthy()
+    await usuario.click(screen.getByRole('tab', { name: 'Pranchas' }))
+    expect(await screen.findByRole('heading', { name: 'De Prof. Teste' })).toBeTruthy()
+    expect(screen.queryByText('3 imagens compartilhadas')).toBeNull()
+    expect(window.location.search).toBe('?aba=pranchas')
+    await usuario.click(screen.getByRole('tab', { name: 'Imagens' }))
+    expect(window.location.search).toBe('')
+  })
+
+  it('link do e-mail (?aba=pranchas&abrir=7): abre direto na aba, com a prancha destacada', async () => {
+    window.history.replaceState(null, '', '/compartilhadas-comigo?aba=pranchas&abrir=7')
+    await abrir({ ...rotasPadrao(), 'GET /prancha/recebidas': { corpo: { pranchas: [
+      { id: 7, de: 'Prof. Teste', imagens: 2, por_folha: 1, recado: '', criado_em: null, visto: false },
+    ] } } })
+    expect(screen.getByRole('tab', { name: 'Pranchas' }).getAttribute('aria-selected')).toBe('true')
+    const cartaoPrancha = (await screen.findByRole('heading', { name: 'De Prof. Teste' })).closest('li') as HTMLElement
+    await waitFor(() => expect(cartaoPrancha.className).toContain('ring-2'))
+  })
+})

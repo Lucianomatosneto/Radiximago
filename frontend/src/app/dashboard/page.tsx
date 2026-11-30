@@ -105,8 +105,10 @@ export default function DashboardPage() {
     // Esse redirect cobre quem cai aqui por outro caminho (ex.: link
     // "Início" da barra lateral, ou o botao "voltar ao início" de telas
     // de erro/acesso negado).
+    // 29/11/2026 (ponto 23): replace, nao push - senao "Voltar" caia de novo
+    // aqui e era mandado de volta (laco)
     if (sessao.perfil !== 'administrador') {
-      router.push('/banco-imagens')
+      router.replace('/banco-imagens')
       return
     }
 

@@ -260,3 +260,91 @@ def cortes_transversais(
         z = np.broadcast_to(zs[:, None], (len(zs), len(u)))
         cortes.append(amostrar(vol, z, np.broadcast_to(ys, z.shape), np.broadcast_to(xs, z.shape)))
     return cortes, passo
+
+
+# --------------------------------------------------------------------- MPR
+# RECONSTRUCAO MULTIPLANAR (MPR) SALVA NO ESTUDO (30/11/2026 - relatorio,
+# ponto 30): o curador escolhe um plano (axial, sagital ou coronal), o
+# trecho (de/ate, em mm ao longo da direcao perpendicular ao plano), o
+# intervalo entre os cortes e a espessura de cada um (faixa: MEDIA ou
+# MIP - projecao do maior valor). Cada corte sai em pixels QUADRADOS (o
+# menor espacamento da tomografia), com o alto da cabeca em cima no
+# sagital e no coronal - a mesma convencao da tela de marcar.
+PLANOS_MPR = ("axial", "sagital", "coronal")
+MPR_ESPESSURA_MAX = 20.0  # mm
+MPR_MAX_CORTES = 400
+
+
+def _eixo_normal(plano: str) -> int:
+    """indice do eixo do volume [z, y, x] perpendicular ao plano"""
+    return {"axial": 0, "coronal": 1, "sagital": 2}[plano]
+
+
+def posicoes_mpr(vol_shape: tuple[int, int, int], espacamento: tuple[float, float, float], plano: str,
+                 inicio_mm: float, fim_mm: float, intervalo_mm: float) -> list[float]:
+    """Posicoes (mm, a partir do 1o voxel) de cada corte do trecho pedido."""
+    if plano not in PLANOS_MPR:
+        raise ValueError("Plano desconhecido (use axial, sagital ou coronal).")
+    if intervalo_mm < INTERVALO_MIN or intervalo_mm > INTERVALO_MAX:
+        raise ValueError(f"Intervalo entre cortes fora do permitido ({INTERVALO_MIN:g} a {INTERVALO_MAX:g} mm).")
+    eixo = _eixo_normal(plano)
+    total_mm = (vol_shape[eixo] - 1) * espacamento[eixo]
+    a, b = sorted((float(inicio_mm), float(fim_mm)))
+    if a < -1e-6 or b > total_mm + 1e-6:
+        raise ValueError(f"Trecho fora da tomografia (0 a {total_mm:.1f} mm nesse plano).")
+    n = int(np.floor((b - a) / intervalo_mm + 1e-9)) + 1
+    if n > MPR_MAX_CORTES:
+        raise ValueError(f"Cortes demais ({n}); o máximo é {MPR_MAX_CORTES}. Aumente o intervalo ou diminua o trecho.")
+    return [a + i * intervalo_mm for i in range(n)]
+
+
+def corte_mpr(vol: Volume, plano: str, posicao_mm: float, espessura_mm: float = 0.0,
+              modo: str = "media") -> tuple[np.ndarray, float]:
+    """
+    Um corte do plano na posicao pedida, em unidades do exame (HU).
+    espessura 0 = o voxel mais proximo (corte fino); > 0 = MEDIA ou MIP dos
+    voxels dentro da faixa. Retorna (imagem, tamanho do pixel em mm).
+    """
+    if modo not in ("media", "mip"):
+        raise ValueError("Modo da faixa desconhecido (use media ou mip).")
+    if espessura_mm < 0 or espessura_mm > MPR_ESPESSURA_MAX:
+        raise ValueError(f"Espessura fora do permitido (0 a {MPR_ESPESSURA_MAX:g} mm).")
+    eixo = _eixo_normal(plano)
+    passo = vol.espacamento[eixo]
+    n = vol.dados.shape[eixo]
+    centro = posicao_mm / passo
+    meia = espessura_mm / 2 / passo
+    k0 = max(0, int(np.ceil(centro - meia - 1e-9)))
+    k1 = min(n - 1, int(np.floor(centro + meia + 1e-9)))
+    if k1 < k0:  # faixa mais fina que um voxel: o mais proximo
+        k0 = k1 = int(np.clip(round(centro), 0, n - 1))
+    fatias = np.take(vol.dados, range(k0, k1 + 1), axis=eixo).astype(np.float32)
+    img = fatias.max(axis=eixo) if modo == "mip" else fatias.mean(axis=eixo)
+    dz, dy, dx = vol.espacamento
+    if plano == "axial":  # [y, x]
+        alt_mm, larg_mm = dy, dx
+    elif plano == "coronal":  # [z, x] -> alto da cabeca em cima
+        img, alt_mm, larg_mm = img[::-1, :], dz, dx
+    else:  # sagital [z, y]
+        img, alt_mm, larg_mm = img[::-1, :], dz, dy
+    pixel = min(alt_mm, larg_mm)
+    linhas = max(1, int(round(img.shape[0] * alt_mm / pixel)))
+    colunas = max(1, int(round(img.shape[1] * larg_mm / pixel)))
+    if (linhas, colunas) != img.shape:
+        img = _reamostrar(img, linhas, colunas)
+    return np.ascontiguousarray(img), float(pixel)
+
+
+def _reamostrar(img: np.ndarray, linhas: int, colunas: int) -> np.ndarray:
+    """interpolacao bilinear (numpy puro) para pixels quadrados"""
+    ys = np.linspace(0, img.shape[0] - 1, linhas)
+    xs = np.linspace(0, img.shape[1] - 1, colunas)
+    y0 = np.floor(ys).astype(int)
+    x0 = np.floor(xs).astype(int)
+    y1 = np.minimum(y0 + 1, img.shape[0] - 1)
+    x1 = np.minimum(x0 + 1, img.shape[1] - 1)
+    fy = (ys - y0)[:, None]
+    fx = (xs - x0)[None, :]
+    topo = img[y0][:, x0] * (1 - fx) + img[y0][:, x1] * fx
+    base = img[y1][:, x0] * (1 - fx) + img[y1][:, x1] * fx
+    return topo * (1 - fy) + base * fy

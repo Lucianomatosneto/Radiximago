@@ -137,6 +137,8 @@ export default function UsuariosPage() {
   const id = useId()
   const [autenticado, setAutenticado] = useState(false)
   const [usuarios, setUsuarios] = useState<Usuario[]>([])
+  // ponto 25 (30/11/2026): contas de demonstracao fora dos cartoes de contagem
+  const usuariosReais = usuarios.filter((u) => !u.email.toLowerCase().endsWith('@radiximago.example.com'))
   const [carregando, setCarregando] = useState(true)
 
   const [busca, setBusca] = useState('')
@@ -677,9 +679,14 @@ export default function UsuariosPage() {
           {/* B1 (01/11/2026): os cartoes usam os MESMOS nomes do filtro "Perfil"
               (antes "Docentes" contava so professores) e clicar filtra a lista */}
           <div className="mb-2 grid grid-cols-2 gap-4 sm:grid-cols-3 2xl:grid-cols-6">
+            {/* 30/11/2026 (relatorio, ponto 25): os cartoes contam as MESMAS
+                pessoas que o Painel e os Relatorios - contas de demonstracao
+                (@radiximago.example.com) ficam fora e sao informadas a parte;
+                a lista abaixo continua mostrando todas, para gerenciar */}
             <DashboardCard
               label={t('cards.totalUsuarios')}
-              valor={usuarios.length}
+              valor={usuariosReais.length}
+              detalhe={usuarios.length > usuariosReais.length ? t('cards.maisDemonstracao', { n: usuarios.length - usuariosReais.length }) : undefined}
               cor="blue"
               onClick={() => setFiltroPerfil('')}
               ativo={filtroPerfil === ''}
@@ -688,7 +695,7 @@ export default function UsuariosPage() {
               <DashboardCard
                 key={perfil}
                 label={t(`cards.porPerfil.${perfil}`)}
-                valor={usuarios.filter((u) => u.perfil === perfil).length}
+                valor={usuariosReais.filter((u) => u.perfil === perfil).length}
                 cor={perfil === 'administrador' ? 'purple' : perfil === 'curador' ? 'orange' : perfil === 'professor' ? 'teal' : 'green'}
                 onClick={() => setFiltroPerfil(filtroPerfil === perfil ? '' : perfil)}
                 ativo={filtroPerfil === perfil}

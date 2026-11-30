@@ -24,6 +24,9 @@ export interface ItemCatalogo extends TermoBusca {
   chaves: string[]
   /** linha de apoio (ex.: "sinônimo: pedra pulpar") */
   detalhe?: string
+  /** sinonimos como foram escritos (ingles, espanhol...) - a sugestao mostra
+   *  o que casou com o que a pessoa digitou (29/11/2026) */
+  sinonimos?: string[]
 }
 
 /** Grupos (mesmos valores de GRUPOS_ACHADO no backend). */
@@ -98,6 +101,7 @@ export function procurarNoCatalogo(catalogo: ItemCatalogo[], consulta: string, l
   for (const item of catalogo) {
     if (item.tipo === 'dente' && !temNumero) continue
     let melhor = 0
+    let chaveMelhor = ''
     item.chaves.forEach((chave, indice) => {
       const palavras = chave.split(' ')
       // todos os pedacos digitados precisam aparecer (comeco de alguma palavra, ou dentro dela)
@@ -110,9 +114,18 @@ export function procurarNoCatalogo(catalogo: ItemCatalogo[], consulta: string, l
       if (chave.startsWith(q)) pontos += 6
       if (chave === q) pontos += 4
       if (indice > 0) pontos -= 1 // sinonimo vale um pouco menos que o nome
-      melhor = Math.max(melhor, pontos)
+      if (pontos > melhor) {
+        melhor = pontos
+        chaveMelhor = chave
+      }
     })
-    if (melhor > 0) pontuados.push({ item, pontos: melhor + (item.tipo === 'grupo' ? 1 : 0) })
+    if (melhor > 0) {
+      // casou por um sinonimo (ex.: "dentin caries"): a sugestao mostra o
+      // nome em portugues e, embaixo, o sinonimo no idioma que a pessoa usou
+      const sinonimo = chaveMelhor !== item.chaves[0] ? item.sinonimos?.find((s) => normalizarBusca(s) === chaveMelhor) : undefined
+      const achado = sinonimo ? { ...item, detalhe: `↳ ${sinonimo}` } : item
+      pontuados.push({ item: achado, pontos: melhor + (item.tipo === 'grupo' ? 1 : 0) })
+    }
   }
   return pontuados
     .sort((a, b) => b.pontos - a.pontos || a.item.rotulo.localeCompare(b.item.rotulo, 'pt-BR'))
@@ -142,6 +155,44 @@ export function itensDoVocabulario(termos: TermoVocabularioApi[], rotuloSinonimo
       rotulo: t.termo,
       chaves: [t.termo, ...sinonimos].map(normalizarBusca),
       detalhe: sinonimos.length ? rotuloSinonimo(sinonimos.join(', ')) : undefined,
+      sinonimos,
     }
   })
+}
+
+/**
+ * 29/11/2026 (VTRI): um termo do vocabulario com o MESMO NOME de um achado
+ * ou regiao da ficha (ex.: "Cárie em dentina") e o mesmo conceito. Os
+ * sinonimos dele (ingles, espanhol...) passam para o item do achado/regiao
+ * - que e o que o curador marca - e o termo repetido sai da lista. Quem
+ * digita "dentin caries" ve a sugestao "Cárie em dentina". (O servidor faz
+ * a mesma ponte: busca_termos.py / vocabulario_ponte.py.)
+ * `nomesPt`: nome em portugues de cada achado/regiao (token -> nome).
+ */
+export function juntarVocabularioAosAchados(
+  itens: ItemCatalogo[],
+  vocabulario: ItemCatalogo[],
+  nomesPt: Record<string, string>
+): ItemCatalogo[] {
+  const porNome = new Map<string, ItemCatalogo>()
+  const copias = itens.map((i) => {
+    const nome = nomesPt[token(i)]
+    if (!nome || (i.tipo !== 'achado' && i.tipo !== 'regiao')) return i
+    const copia = { ...i, chaves: [...i.chaves], sinonimos: [...(i.sinonimos ?? [])] }
+    porNome.set(normalizarBusca(nome), copia)
+    return copia
+  })
+  const sobra: ItemCatalogo[] = []
+  for (const v of vocabulario) {
+    const alvo = porNome.get(v.chaves[0])
+    if (!alvo) {
+      sobra.push(v)
+      continue
+    }
+    // (o nome do termo ja e o do achado; entram so os sinonimos que faltam)
+    const extras = (v.sinonimos ?? []).filter((s) => !alvo.chaves.includes(normalizarBusca(s)))
+    alvo.chaves.push(...extras.map(normalizarBusca))
+    alvo.sinonimos!.push(...extras)
+  }
+  return [...copias, ...sobra]
 }

@@ -26,13 +26,15 @@ traz todas as imagens com qualquer carie marcada na curadoria.
 """
 
 from fastapi import HTTPException
-from sqlalchemy import and_, exists, or_
+from sqlalchemy import and_, exists, or_, text
 from sqlalchemy.orm import Session
 
 from app.modules.achados import REGIAO_PADRAO_POR_ACHADO, REGIOES_PADRAO_POR_EXAME, Achado, ErroTecnico, RegiaoAnatomica, TipoAchado
 from app.modules.busca_texto import condicao_busca_texto, condicao_termo
-from app.modules.curations import Curation
+from app.modules.curations import Curation, EstruturaExtradental, SituacaoDente
+from app.modules.busca_identificador import condicao_identificador
 from app.modules.vocabulario import TermoVocabulario
+from app.modules.vocabulario_ponte import ligacao_do_termo
 
 MAX_TERMOS_BUSCA = 12
 MAX_CARACTERES_TOKEN = 160
@@ -88,6 +90,8 @@ GRUPOS_DENTES: dict[str, list[int]] = {
 
 TIPOS_ACHADO = {t.value for t in TipoAchado}
 REGIOES = {r.value for r in RegiaoAnatomica}
+SITUACOES = {s.value for s in SituacaoDente}
+ESTRUTURAS = {e.value for e in EstruturaExtradental}
 
 
 def condicao_grupo(grupo: str):
@@ -168,8 +172,57 @@ def condicao_vocabulario(db: Session, termo_id: int):
     if termo.na_busca is False:
         # 08/11/2026: o curador escolheu nao oferecer este termo na Pesquisa avancada
         raise HTTPException(status_code=422, detail=f"O termo '{termo.termo}' não está disponível na Pesquisa avançada.")
+    partes = [condicao_termo(termo_id)]
     texto = condicao_busca_texto(db, termo.termo)
-    return or_(condicao_termo(termo_id), texto) if texto is not None else condicao_termo(termo_id)
+    if texto is not None:
+        partes.append(texto)
+    # 29/11/2026 (VTRI): o termo ligado ao que o curador marca - mesmo nome
+    # de um achado/regiao da ficha ou a tabela de ligacoes (sinonimo, mais
+    # amplo, mais especifico, anatomia) - traz as fichas marcadas com isso,
+    # tambem quando a pessoa chegou ao termo por um sinonimo em ingles/espanhol
+    partes.extend(condicoes_da_ligacao(ligacao_do_termo(termo.termo_normalizado)))
+    return or_(*partes) if len(partes) > 1 else partes[0]
+
+
+def condicao_situacao(situacao: str):
+    """Algum dente do odontograma ({"16": ["implante"]}) tem a situacao."""
+    return text(
+        "jsonb_path_exists(curations.situacao_dentes, '$.*[*] ? (@ == $s)', "
+        "jsonb_build_object('s', CAST(:situacao AS text)))"
+    ).bindparams(situacao=situacao)
+
+
+def condicoes_da_ligacao(ligacao: dict | None) -> list:
+    """Condicoes da busca para o que o termo encontra na ficha. Valores fora
+    das listas fechadas (tabela editada errado) sao ignorados."""
+    if not ligacao:
+        return []
+    partes = []
+    partes += [condicao_achado(a) for a in ligacao["achados"] if a in TIPOS_ACHADO]
+    partes += [condicao_regiao(r) for r in ligacao["regioes"] if r in REGIOES]
+    partes += [condicao_grupo(g) for g in ligacao["grupos"] if g in GRUPOS_ACHADO]
+    partes += [condicao_situacao(s) for s in ligacao["situacoes"] if s in SITUACOES]
+    partes += [Curation.estruturas_extradentais.any(e) for e in ligacao["estruturas"] if e in ESTRUTURAS]
+    return partes
+
+
+def avisos_dos_termos(db: Session, termos: list[str] | None) -> list[dict]:
+    """Para a tela (29/11/2026): termo "mais especifico" (ex.: Granuloma
+    Periapical) traz as imagens do achado mais geral que o curador marca -
+    a tela avisa isso. Devolve [{"termo", "mostrando": ["achado:lesao_periapical", ...]}]."""
+    avisos = []
+    for tk in termos or []:
+        tipo, _, valor = tk.partition(":")
+        if tipo != "vocab" or not valor.isdigit():
+            continue
+        termo = db.query(TermoVocabulario).filter(TermoVocabulario.id == int(valor)).first()
+        ligacao = ligacao_do_termo(termo.termo_normalizado) if termo else None
+        if not ligacao or ligacao["relacao"] != "mais_especifico":
+            continue
+        mostrando = [f"achado:{a}" for a in ligacao["achados"]] + [f"regiao:{r}" for r in ligacao["regioes"]]
+        mostrando += [f"grupo:{g}" for g in ligacao["grupos"]] + [f"estrutura:{e}" for e in ligacao["estruturas"]]
+        avisos.append({"termo": termo.termo, "token": tk, "mostrando": mostrando})
+    return avisos
 
 
 def condicao_token(db: Session, token: str):
@@ -193,5 +246,7 @@ def condicao_token(db: Session, token: str):
     if tipo == "dente":
         return condicao_dente(valor)
     if tipo == "texto":
-        return condicao_busca_texto(db, valor)
+        # 29/11/2026 (pontos 20 e 22): numero/ID da imagem ou "RADIX-..."
+        por_identificador = condicao_identificador(valor)
+        return por_identificador if por_identificador is not None else condicao_busca_texto(db, valor)
     raise HTTPException(status_code=422, detail=f"Tipo de termo desconhecido: {tipo[:20]}")

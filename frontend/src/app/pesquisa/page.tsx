@@ -38,7 +38,9 @@ import {
   type ItemCatalogo,
   type TermoBusca,
   type TermoVocabularioApi,
+  juntarVocabularioAosAchados,
 } from '../../lib/catalogoTermos'
+import { NOMES_PT_ACHADOS_REGIOES } from '../../lib/nomesPtAchados'
 
 // `chave` referencia o namespace Pesquisa.opcoes das mensagens de traducao
 // (messages/pt.json e messages/en.json) - o rotulo (label) visivel vem de
@@ -156,6 +158,14 @@ const FILTROS_VAZIOS: Filtros = {
 // tem forma propria (lista + modo) e nao se encaixam nesse mecanismo de
 // "1 parametro = 1 chave de Filtros", entao ficam de fora dele.
 type ChaveFiltroTexto = Exclude<keyof Filtros, 'dentesSelecionados' | 'modoDentes' | 'termos' | 'errosTecnicos'>
+// Parametros de URL que fazem a tela abrir JA com uma busca (Banco de imagens,
+// links salvos) - os mesmos lidos no efeito "Se a URL veio com filtros".
+const PARAMETROS_BUSCA_AUTOMATICA = ['termos', 'achado_principal', 'achado', 'termo_id', 'texto', 'erros_tecnicos']
+
+function urlTemFiltros(params: { get(chave: string): string | null }): boolean {
+  return [...CHAVES_FILTRO, ...PARAMETROS_BUSCA_AUTOMATICA].some((chave) => !!params.get(chave))
+}
+
 const CHAVES_FILTRO: ChaveFiltroTexto[] = [
   'tipo_radiografia',
   'arcada',
@@ -278,10 +288,19 @@ function PesquisaConteudo() {
 
   const [autenticado, setAutenticado] = useState(false)
   const [carregandoPagina, setCarregandoPagina] = useState(true)
+  // 29/11/2026 (relatorio, ponto 05): vindo do Banco de imagens com um filtro
+  // na URL (ex.: clique em "Panorâmica"), a tela NAO mostra o formulario da
+  // Busca avancada enquanto espera o vocabulario e a busca automatica - antes
+  // ele aparecia por menos de 1 s antes das miniaturas. Fica no "Carregando"
+  // ate a busca comecar (ai as miniaturas/skeleton ja aparecem).
+  const [aguardandoBuscaDaUrl, setAguardandoBuscaDaUrl] = useState(() => urlTemFiltros(searchParams))
 
   const [filtros, setFiltros] = useState<Filtros>(FILTROS_VAZIOS)
   const [resultados, setResultados] = useState<ResultadoImagem[]>([])
   const [totalResultados, setTotalResultados] = useState(0)
+  // 29/11/2026 (VTRI): termo "mais especifico" (ex.: Granuloma Periapical) -
+  // o servidor avisa que mostra o achado mais geral que o curador marca
+  const [avisosTermos, setAvisosTermos] = useState<{ termo: string; mostrando: string[] }[]>([])
   const [totalDisponivel, setTotalDisponivel] = useState<number | null>(null)
   const [jaPesquisou, setJaPesquisou] = useState(false)
   const [pesquisando, setPesquisando] = useState(false)
@@ -368,7 +387,7 @@ function PesquisaConteudo() {
       rotulo,
       chaves: [rotulo, ...extras].map(normalizarBusca),
     })
-    return [
+    const base = [
       ...GRUPOS_TERMOS.map((g) => item('grupo', g, t(`grupos.${g}`), [t(`gruposPalavras.${g}`)])),
       ...TIPOS_ACHADO.filter((v) => v !== 'outro').map((v) => item('achado', v, tAlteracoesItens(v))),
       ...REGIOES_ANATOMICAS.map((v) =>
@@ -376,8 +395,14 @@ function PesquisaConteudo() {
       ),
       ...GRUPOS_DENTES.map((g) => item('dentes', g, tTermos(`dentes.${g}`), [tTermos(`dentesPalavras.${g}`)])),
       ...DENTES_FDI.map((n) => item('dente', String(n), tTermos('denteNumero', { numero: n }), [String(n)])),
-      ...itensDoVocabulario(termosVocabulario, (sin) => tTermos('sinonimos', { lista: sin })),
     ]
+    // 29/11/2026: sinonimos do vocabulario (VTRI, en/es) ligados ao achado ou
+    // regiao de mesmo nome em portugues - o que o curador marca
+    return juntarVocabularioAosAchados(
+      base,
+      itensDoVocabulario(termosVocabulario, (sin) => tTermos('sinonimos', { lista: sin })),
+      NOMES_PT_ACHADOS_REGIOES
+    )
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [termosVocabulario])
   const rotuloDoToken = (tk: string) => catalogo.find((i) => token(i) === tk)?.rotulo
@@ -458,6 +483,7 @@ function PesquisaConteudo() {
       setFiltros(filtrosDaUrl)
       void pesquisar(filtrosDaUrl)
     }
+    setAguardandoBuscaDaUrl(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autenticado, vocabularioCarregado])
 
@@ -559,6 +585,7 @@ function PesquisaConteudo() {
       setPodeTentarDeNovo(false)
       const dados = await resposta.json()
       setResultados(dados.itens ?? [])
+      setAvisosTermos(Array.isArray(dados.avisos_termos) ? dados.avisos_termos : [])
       setTotalResultados(dados.total ?? (dados.itens ?? []).length)
       setSelecionados([])
     } catch {
@@ -616,7 +643,7 @@ function PesquisaConteudo() {
     }))
 
   if (semConexao) return <AvisoSemConexao aoTentar={tentarDeNovo} ocupado={verificando} />
-  if (carregandoPagina) {
+  if (carregandoPagina || aguardandoBuscaDaUrl) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-base">
         <p className="text-slate-300">{tComum('carregando')}</p>
@@ -1037,6 +1064,24 @@ function PesquisaConteudo() {
           </div>
 
           <div className={filtrosRecolhidos ? 'mt-2' : 'mt-6'}>
+            {/* 29/11/2026: termo de diagnostico mais especifico que a radiografia
+                permite confirmar - mostra o achado da ficha e explica por que */}
+            {jaPesquisou && !pesquisando && avisosTermos.length > 0 && (
+              <div role="note" className="mb-3 space-y-1 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-sm text-ink">
+                {avisosTermos.map((a) => (
+                  <p key={a.termo}>
+                    {t('avisoTermoEspecifico', {
+                      termo: a.termo,
+                      mostrando: a.mostrando
+                        .map((tk) =>
+                          tk.startsWith('estrutura:') ? tSit(`estruturas.${tk.slice(10)}`) : rotuloDoToken(tk) ?? tk
+                        )
+                        .join(', '),
+                    })}
+                  </p>
+                ))}
+              </div>
+            )}
             {!jaPesquisou ? (
               <p className="py-4 text-center text-slate-500">
                 {t('dicaUseFiltros')}
@@ -1098,16 +1143,15 @@ function PesquisaConteudo() {
                       >
                         {t('selecionarTodas', { quantidade: resultados.length })}
                       </button>
-                      {[10, 15, 20, 25].map((n) => (
-                        <button
-                          key={n}
-                          type="button"
-                          onClick={() => selecionarMais(n)}
-                          className="rounded-md px-1.5 py-0.5 text-xs text-slate-300 hover:bg-white/5 hover:text-brand-300"
-                        >
-                          +{n}
-                        </button>
-                      ))}
+                      {/* 29/11/2026 (relatorio, pontos 06 e 16): so o atalho +10; os +15/+20/+25
+                          sairam - qualquer outra quantidade vai no campo ao lado */}
+                      <button
+                        type="button"
+                        onClick={() => selecionarMais(10)}
+                        className="rounded-md px-1.5 py-0.5 text-xs text-slate-300 hover:bg-white/5 hover:text-brand-300"
+                      >
+                        +10
+                      </button>
                       <span className="mx-0.5 h-4 w-px bg-base-border" aria-hidden="true" />
                       <input
                         type="number"
@@ -1155,7 +1199,7 @@ function PesquisaConteudo() {
                             <MenuSalvarMinhasImagens grupos={gruposAcoes} enxuto soIcone={barraRolada} />
                             <MenuSalvarComo grupos={gruposAcoes} enxuto soIcone={barraRolada} />
                             <MenuImpressao grupos={gruposAcoes} enxuto soIcone={barraRolada} />
-                            {/* 22/11/2026: enviar as selecionadas a grupos (so quem cria grupos) */}
+                            {/* 22/11/2026: grupos; 29/11/2026 (ponto 07): tambem pessoas, para todos os perfis */}
                             {selecionados.length > 0 && <EnviarParaGrupo curationIds={selecionados} soIcone={barraRolada} />}
                           </>
                         )
@@ -1481,6 +1525,7 @@ function PesquisaConteudo() {
           itens={itensSelecionados}
           indiceInicial={indiceVisualizador}
           onFechar={() => setIndiceVisualizador(null)}
+          descricaoAoLado
         />
       )}
     </div>

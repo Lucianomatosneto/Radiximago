@@ -19,7 +19,7 @@ Privacidade (LGPD):
 """
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Text, UniqueConstraint, false, text
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.sql import func
 from sqlalchemy.orm import Mapped, mapped_column
 from datetime import datetime
@@ -50,6 +50,13 @@ class CompartilhamentoImagem(Base):
     # Os compartilhamentos antigos continuam permitindo (server_default true);
     # os novos vem do que quem compartilhou marcou.
     permite_resposta: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"), default=False)
+
+    # 29/11/2026 (relatorio, ponto 17): MARCACOES LOCAIS de quem respondeu -
+    # desenhadas por quem recebeu a imagem, so no contexto desta conversa.
+    # Ficam NESTE registro (a resposta), nunca na ficha nem na imagem; somem
+    # quando o compartilhamento e apagado. Mesmo formato das marcacoes da
+    # ficha (coordenadas 0-1). Vazio/nulo = sem marcacoes.
+    marcacoes_locais: Mapped[list | None] = mapped_column(JSONB, nullable=True)
 
     __table_args__ = (
         # a mesma imagem nao e compartilhada duas vezes com a mesma pessoa

@@ -44,7 +44,12 @@ export default function CamadaMarcacoes({
   estilo = 'padrao',
   holofoteLigado,
   corteAberto = false,
+  local = false,
 }: {
+  /** ponto 17 (29/11/2026): marcacoes LOCAIS de quem respondeu um
+   *  compartilhamento - rosa e tracejadas, para nao se confundirem com as
+   *  do curador */
+  local?: boolean
   marcacoes: Marcacao[]
   /** as marcacoes passadas sao do corte de tomografia que esta na tela */
   corteAberto?: boolean
@@ -199,7 +204,7 @@ export default function CamadaMarcacoes({
           {ordem.map((i) => {
             const g = geos[i]
             if (!g) return null
-            const cor = discreto ? corDaSequencia(i) : corMarcacao(marcacoes[i])
+            const cor = local ? '#ec4899' : discreto ? corDaSequencia(i) : corMarcacao(marcacoes[i])
             const forte = ativo === i
             const apagada = ativo !== null && !forte
             if (discreto) {
@@ -213,7 +218,7 @@ export default function CamadaMarcacoes({
                 <g key={marcacoes[i].id ?? i} style={{ opacity: apagada ? 0.3 : 1, transition: 'opacity .18s ease' }}>
                   <path d={g.caminho} fill="none" stroke="rgba(0,0,0,0.5)" strokeOpacity={opacidade * 0.6} strokeWidth={halo} strokeLinejoin="round" strokeLinecap="round" />
                   {g.seta && <path d={g.seta.ponta} fill="none" stroke="rgba(0,0,0,0.5)" strokeOpacity={opacidade * 0.6} strokeWidth={halo} strokeLinejoin="round" strokeLinecap="round" />}
-                  <path d={g.caminho} fill="none" stroke={cor} strokeOpacity={opacidade} strokeWidth={linha} strokeLinejoin="round" strokeLinecap="round" />
+                  <path d={g.caminho} fill="none" stroke={cor} strokeOpacity={opacidade} strokeWidth={linha} strokeDasharray={local ? '3 2' : undefined} strokeLinejoin="round" strokeLinecap="round" />
                   {g.seta && <path d={g.seta.ponta} fill="none" stroke={cor} strokeOpacity={opacidade} strokeWidth={linha} strokeLinejoin="round" strokeLinecap="round" />}
                   <line x1={g.ancora[0]} y1={g.ancora[1]} x2={g.selo[0]} y2={g.selo[1]} stroke={cor} strokeOpacity={opacidade * 0.8} strokeWidth={0.18} strokeLinecap="round" />
                   {/* numero discreto (22/10/2026): fundo e numero semitransparentes; acendem ao passar o mouse */}
@@ -244,6 +249,7 @@ export default function CamadaMarcacoes({
                   fillOpacity={g.seta ? undefined : 0.06}
                   stroke={cor}
                   strokeWidth={forte ? 1.75 : 1.25}
+                  strokeDasharray={local ? '6 4' : undefined}
                   strokeLinejoin="round"
                   strokeLinecap="round"
                 />

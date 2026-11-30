@@ -42,7 +42,15 @@
       },
       "anotacoes": {
         "titulo": "Notes and sharing",
-        "descricao": "Private notes, sent to colleagues in one click, with direct replies."
+        "descricao": "Private notes, sending to colleagues and groups, replies with your own markings."
+      },
+      "tomografia": {
+        "titulo": "CT and reconstructions",
+        "descricao": "Synchronized axial, sagittal and coronal views, panoramic and multiplanar (MPR) reconstructions saved in the exam itself."
+      },
+      "vocabulario": {
+        "titulo": "Controlled vocabulary",
+        "descricao": "Findings described with standardized terms (DeCS), with a sheet and teaching image for each finding."
       }
     },
     "galeria": {
@@ -64,11 +72,11 @@
     "selo": "Dentistry pilot",
     "verComoFunciona": "See how it works",
     "confianca": {
-      "lgpd": "LGPD compliant",
-      "anonimizado": "100% anonymized",
+      "piloto": "Dentistry pilot",
+      "lgpd": "Designed under Brazil's LGPD",
+      "anonimizado": "Layered anonymization, validated by the curator",
       "auditoria": "Every action audited",
-      "local": "Voice processed on our own server",
-      "piloto": "Dentistry pilot"
+      "local": "Voice processed on our own server"
     },
     "pilares": {
       "rotulo": "By the numbers",
@@ -89,7 +97,8 @@
           "valor": "4",
           "texto": "steps from upload to study, all recorded in the audit trail"
         }
-      }
+      },
+      "titulo": "The pilot, in verifiable facts"
     },
     "comoFunciona": {
       "rotulo": "How it works",
@@ -97,7 +106,7 @@
       "passos": {
         "envio": {
           "titulo": "Upload",
-          "texto": "The DICOM image arrives from UFSC equipment or an authorized upload."
+          "texto": "The DICOM image arrives from the registered X-ray device or through an authorized upload."
         },
         "anonimizacao": {
           "titulo": "Anonymization",
@@ -159,7 +168,7 @@
     "expansao": {
       "rotulo": "Pilot and expansion",
       "titulo": "It starts with Dentistry. It was built to grow.",
-      "texto": "The pilot validates the complete workflow with UFSC dental radiographs. The same foundation (anonymization, curation, search and audit) was built to welcome new areas, one at a time.",
+      "texto": "The pilot validates the full workflow with dental radiographs. The same foundation (anonymization, curation, search and audit) was built to take in new areas, one at a time.",
       "agora": "In progress",
       "depois": "Planned expansion",
       "piloto": {
@@ -173,7 +182,12 @@
         "vida": "Flora and fauna"
       },
       "nota": "Expansion areas come in after the pilot, which is Dentistry only, is validated."
-    }
+    },
+    "menu": "Page navigation",
+    "destaques": {
+      "rotulo": "Highlights"
+    },
+    "naoDiagnostico": "Academic platform for teaching and research. Not intended for diagnosis and does not replace medical records or a clinical PACS."
   },
   "Login": {
     "tituloDestaque1": "Smart image platform",
@@ -268,8 +282,7 @@
       "sugestoes": "Suggestions",
       "enviarImagem": "Send image",
       "grupos": "Groups",
-      "aparelhos": "Network devices",
-      "pranchasRecebidas": "Received plates"
+      "aparelhos": "Network devices"
     },
     "novasCompartilhadas": "{quantidade} new",
     "abrirMenu": "Open the navigation menu",
@@ -359,7 +372,8 @@
     "rotulos": {
       "tipoRadiografia": "Radiograph type",
       "achadoPrincipal": "Main finding",
-      "qualidadeTecnica": "Technical quality"
+      "qualidadeTecnica": "Technical quality",
+      "achadosEQualidade": "Findings and quality"
     },
     "categorias": {
       "periapicais": "Periapicals",
@@ -381,7 +395,17 @@
     "carregandoTotal": "Loading total available images...",
     "verImagens": "View images →",
     "doAcervo": "{pct}% of collection",
-    "abrir": "Open"
+    "abrir": "Open",
+    "descricoes": {
+      "anatomiaNormal": "no alterations, anatomical reference",
+      "carie": "enamel, dentin and secondary caries",
+      "lesoesPeriapicais": "changes around the root apex",
+      "perdaOssea": "horizontal and vertical bone loss",
+      "dentesInclusos": "retained, unerupted teeth",
+      "tratamentoEndodontico": "filled canals, posts and failures",
+      "errosTecnicos": "positioning, exposure and processing",
+      "altaQualidade": "excellent technical quality for teaching"
+    }
   },
   "ImagensRecebidas": {
     "titulo": "Received images",
@@ -613,7 +637,8 @@
     "errosMaisUm": "Add another error…",
     "servidorOcupado": "The server is busy or restarting. We already retried automatically.",
     "semConexao": "No connection to the server. Check the internet and try again.",
-    "tentarDeNovo": "Try again"
+    "tentarDeNovo": "Try again",
+    "avisoTermoEspecifico": "Showing images marked as {mostrando}: the radiograph alone cannot confirm “{termo}”; the curator marks the finding the image shows."
   },
   "AlteracoesObservadas": {
     "categorias": {
@@ -780,7 +805,13 @@
       "ampliarQuadro": "Enlarge the panel (half the screen, beside the image)",
       "restaurarQuadro": "Back to normal size",
       "redimensionarQuadro": "Drag to resize the panel (double-click: normal size)",
-      "barraAmpliado": "Enlarged panel — click the button beside to return to normal size"
+      "barraAmpliado": "Enlarged panel — click the button beside to return to normal size",
+      "secoes": {
+        "exame": "Exam",
+        "achados": "Findings",
+        "marcacoes": "Markings",
+        "descricao": "Description"
+      }
     },
     "impressao": {
       "todas": "All in this sequence",
@@ -826,7 +857,48 @@
       "carregando": "Loading…",
       "fonte": "Source: {fonte}",
       "semDefinicao": "There is no definition registered for this finding yet.",
-      "erro": "Could not load the definition."
+      "erro": "Could not load the definition.",
+      "achado": "Finding",
+      "anatomia": "Anatomy — tooth {numero}",
+      "anatomiaVarios": "Anatomy of the marked teeth",
+      "anatomiaPendente": "Anatomical description of this tooth in preparation.",
+      "semDente": "This marking is not linked to a tooth.",
+      "imagemAnatomia": "Anatomical image of tooth {numero}",
+      "nomeDente": "{lado} {deciduo, select, sim {primary } other {}}{posicao}",
+      "posicoes": {
+        "1": "central incisor",
+        "2": "lateral incisor",
+        "3": "canine",
+        "4": "first premolar",
+        "5": "second premolar",
+        "6": "first molar",
+        "7": "second molar",
+        "8": "third molar"
+      },
+      "posicoesDeciduos": {
+        "1": "central incisor",
+        "2": "lateral incisor",
+        "3": "canine",
+        "4": "first molar",
+        "5": "second molar"
+      },
+      "lados": {
+        "1": "Upper right",
+        "2": "Upper left",
+        "3": "Lower left",
+        "4": "Lower right"
+      },
+      "rotuloIlustracao": "Teaching illustration — not a real exam.",
+      "principaisAchados": "Main radiographic findings",
+      "imagemAchado": "Illustration of the finding: {achado}"
+    },
+    "identificadores": {
+      "titulo": "Image identification",
+      "numero": "Image no.",
+      "id": "ID",
+      "botaoCopiar": "Copy",
+      "copiado": "Copied ✓",
+      "copiar": "Copy {rotulo}"
     }
   },
   "Curadoria": {
@@ -1403,7 +1475,8 @@
     "confirmarEmailTitulo": "Send by e-mail?",
     "confirmarEmailLote": "{quantidade, plural, one {The selected image goes} other {The # selected images go}} to the e-mail registered in your account. Confirm sending?",
     "simEnviar": "Yes, send",
-    "cancelarEnvio": "Cancel"
+    "cancelarEnvio": "Cancel",
+    "indisponiveis": "{quantidade, plural, one {# saved image is} other {# saved images are}} unavailable right now (under review or archived by curation). It shows up again once approved."
   },
   "VisualizarImagem": {
     "tituloPrefixo": "Image",
@@ -1539,9 +1612,9 @@
     "usuariosAtivos": "Active users",
     "usuariosBloqueados": "Blocked users",
     "fichasPorStatus": "Records by status",
-    "fichasPorTipoRadiografia": "Records by radiograph type",
-    "fichasPorQualidadeTecnica": "Records by technical quality",
-    "fichasPorCurador": "Records by curator",
+    "fichasPorTipoRadiografia": "Curated collection by radiograph type",
+    "fichasPorQualidadeTecnica": "Curated collection by technical quality",
+    "fichasPorCurador": "Completed curations per curator",
     "naoInformado": "Not informed",
     "semCuradorAtribuido": "No curator assigned",
     "usuarioNumero": "User #{id}",
@@ -1554,8 +1627,8 @@
       "semCuradoriasNoMes": "No curations this month",
       "notaAnonimizado": "The ranking shows only your position - other curators' performance isn't displayed."
     },
-    "fichasPorAchado": "Records by finding (observed changes)",
-    "fichasPorAchadoNota": "Counts the changes marked in Curation. The percentage is over the total of records; a record with several findings counts in each, so the rows can add up to more than 100%.",
+    "fichasPorAchado": "Curated collection by finding (observed changes)",
+    "fichasPorAchadoNota": "Counts the changes marked in approved records. The percentage is over all approved records; a record with several findings counts in each, so rows may add up to more than 100%.",
     "semAlteracoes": "No changes",
     "totalImagensDetalhe": "All active images, in any situation (queue, under review, approved, discarded…). That is why it is larger than the Curation queue.",
     "curadorPosicao": "Curator {posicao}",
@@ -1569,7 +1642,8 @@
     "curadasNoBanco": "Curated (in the bank)",
     "cadaCurador": "Each curator by status",
     "curador": "Curator",
-    "total": "Total"
+    "total": "Total",
+    "criterioAcervo": "Curated collection = approved records of active images. Records only opened, under analysis, discarded or in second opinion appear only in \"Records by status\". Demo users are not counted in \"Completed curations per curator\"."
   },
   "Integracoes": {
     "titulo": "Integrations",
@@ -1767,7 +1841,8 @@
         "professor": "Professors",
         "estudante": "Students"
       },
-      "dicaFiltro": "Click a card to show only that profile in the list below (click again to show all). Researcher and Support are in the \"Profile\" filter."
+      "dicaFiltro": "Click a card to show only that profile in the list below (click again to show all). Researcher and Support are in the \"Profile\" filter.",
+      "maisDemonstracao": "+ {n} demo accounts (not counted)"
     },
     "solicitacoesPendentesTitulo": "Pending access requests ({total})",
     "tabela": {
@@ -2033,7 +2108,12 @@
     "respostaEnviadaResponderDeNovo": "Reply sent to {nome}. Reply again",
     "erroRespostaVazia": "Write the reply before sending.",
     "erroResponder": "Could not send the reply.",
-    "permitirResposta": "Allow the person to reply"
+    "permitirResposta": "Allow the person to reply",
+    "fechar": "Close",
+    "marcacoesLocaisMarcar": "Mark on the image (this conversation only)",
+    "marcacoesLocaisEditar": "My local markings ({n}) — edit",
+    "marcacoesLocaisLimpar": "remove markings",
+    "marcacoesLocaisExplica": "The markings go only in this reply, separate from the curator's; they do not change the image or the curation."
   },
   "CompartilhadasComigo": {
     "tituloPrefixo": "Shared",
@@ -2053,7 +2133,10 @@
     "info": "Image description",
     "todasCompartilhadas": "All shared",
     "quantidade": "{quantidade, plural, one {1 shared image} other {# shared images}}",
-    "anotacoesNoVisualizador": "open with ▶ View to read"
+    "anotacoesNoVisualizador": "open with ▶ View to read",
+    "abas": "What was shared",
+    "abaImagens": "Images",
+    "abaPranchas": "Sheets"
   },
   "Vocabulario": {
     "tituloPrefixo": "Controlled",
@@ -2806,7 +2889,8 @@
       "pranchasRecebidas": "Received plates",
       "meusGrupos": "My groups",
       "aula": "Prepare class"
-    }
+    },
+    "voltar": "Back"
   },
   "AvisoEmail": {
     "vocequisdizer": "Possible typo: did you mean {sugerido}?"
@@ -2832,7 +2916,7 @@
       "erro": "Could not record your acknowledgement. Please try again."
     },
     "carregando": "Loading...",
-    "subtituloEstudante": "Send a photo of a radiograph from your phone or a DICOM file from your computer. Choose whether it stays with you only or goes to a professor or curator for review.",
+    "subtituloEstudante": "Send a photo of a radiograph from your phone or a DICOM file from your computer. Choose whether it stays with you only or goes to a professor, curator or researcher for review.",
     "subtituloEquipe": "Send a photo of a radiograph from your phone or DICOM files. They go to the curation queue, where the curator decides what enters the image bank.",
     "passo1": "DICOM file from the computer",
     "tirarFoto": "Take a photo with the camera",
@@ -2847,7 +2931,7 @@
       },
       "analise": {
         "titulo": "Send for review",
-        "explica": "Goes only to the professor or curator you choose. They decide to send it to the curation queue or return it with a note."
+        "explica": "Goes only to the professor, curator or researcher you choose. They decide to send it to the curation queue or return it with a note."
       },
       "fila": {
         "titulo": "Curation queue",
@@ -2855,12 +2939,13 @@
       }
     },
     "quemAnalisa": "Who will review",
-    "escolhaPessoa": "Choose a professor or curator",
+    "escolhaPessoa": "Choose a professor, curator or researcher",
     "recado": "Note (optional)",
     "recadoExemplo": "E.g.: professor, is this a periapical lesion?",
     "perfis": {
       "professor": "professor",
-      "curador": "curator"
+      "curador": "curator",
+      "pesquisador": "researcher"
     },
     "avisoDados": "Before sending, check that no name, date of birth or other patient data shows in the image. The system anonymizes the file data, but a name written on the film must be covered.",
     "escolhaArquivo": "Choose at least one image.",
@@ -3325,7 +3410,7 @@
     }
   },
   "EnviarParaGrupo": {
-    "botao": "Send to a group",
+    "botao": "Send to people or groups",
     "explica": "{n, plural, one {The selected image goes} other {The # selected images go}} to the groups you choose, with the record's official markings.",
     "meusGrupos": "My groups",
     "semGrupos": "You have no groups yet. Create one below.",
@@ -3334,15 +3419,19 @@
     "convidarAjuda": "People you choose get an invitation and join when they accept.",
     "criar": "Create group",
     "cancelar": "Cancel",
-    "recado": "Message to the group (optional)",
-    "comentar": "Participants may comment",
+    "recado": "Message (optional)",
+    "comentar": "Recipients may comment/reply",
     "prepararAula": "Prepare a lesson with its own markings (this image only)",
     "enviar": "Send {n, plural, one {1 image} other {# images}}",
     "fechar": "Close",
     "resultado": "Sent: {enviadas} · already in the group: {ja}.",
     "erroEnviar": "Could not send. Please try again.",
     "erroLimite": "Too many sends in a short time. Wait a minute and send the rest.",
-    "erroCriar": "Could not create the group."
+    "erroCriar": "Could not create the group.",
+    "explicaGeral": "{n, plural, one {The selected image goes} other {The # selected images go}} to the people and groups you choose, with the record's official markings.",
+    "pessoas": "People (name or e-mail)",
+    "limitePessoas": "That is {total} sends to people; the limit is {limite} at a time. Choose fewer images or people and send in parts.",
+    "resultadoGeral": "Sent to people: {pessoas} · to groups: {enviadas} · already in the group: {ja}."
   },
   "ModalidadeFila": {
     "periapical": "Periapical",
@@ -3359,7 +3448,12 @@
     "opcao": "{nome} ({total})",
     "triagem": "Sort the intraoral images by type (triage)",
     "corrigir": "Fix modality",
-    "corrigirDica": "Open the triage of this modality to move the images that do not belong to it"
+    "corrigirDica": "Open the triage of this modality to move the images that do not belong to it",
+    "etiqueta": "Curation",
+    "nenhuma": "none in the queue",
+    "comOutroTitulo": "In progress with another curator",
+    "comOutro": "{total, plural, one {# exam} other {# exams}} of {tipo} opened by {curador}",
+    "comOutroExplica": "Whoever opens an exam is responsible for it; it stays in that person's queue. To take it over, ask them or the administrator."
   },
   "SituacaoDentaria": {
     "denticao": "Dentition",
@@ -3477,6 +3571,99 @@
     "afastar": "Zoom out",
     "ajustar": "Fit to screen",
     "restaurarBrilho": "Reset brightness and contrast",
-    "dicaVer": "Ctrl + wheel: zoom. Drag: pan. Right-button drag: brightness (↑↓) and contrast (←→)."
+    "dicaVer": "Ctrl + wheel: zoom. Drag: pan. Right-button drag: brightness (↑↓) and contrast (←→).",
+    "retomado": "Picking up where you left off (your points and settings were kept).",
+    "verInstrucoes": "Show instructions",
+    "mpr": "MPR",
+    "mprDica": "Multiplanar reconstruction: opens the MPR workspace for this exam (the record is saved as a draft first)"
+  },
+  "DadosPaciente": {
+    "marcar": "Provide patient data (optional)",
+    "explica": "Use it when you have the consent form signed by the patient.",
+    "aviso": "The data is stored encrypted, separate from the image, and only you and the reviewer can see it. When the image goes to curation it is deleted automatically (only age range and sex remain). Returned or idle submissions have the data deleted in 30 days.",
+    "nome": "Patient name",
+    "nascimento": "Date of birth",
+    "sexo": "Sex",
+    "escolha": "Choose",
+    "feminino": "Female",
+    "masculino": "Male",
+    "prontuario": "Medical record no. (optional)",
+    "queixa": "Chief complaint (optional, short)",
+    "termo": "Signed consent form (PDF, JPG or PNG)",
+    "termoExplica": "The form is kept for audit only; it does not travel with the image.",
+    "erroNome": "Enter the patient's name.",
+    "erroNascimento": "Enter the date of birth.",
+    "erroSexo": "Choose the patient's sex.",
+    "erroTermo": "Attach the signed consent form.",
+    "erroEnviar": "The image was sent, but the patient data was not saved.",
+    "tentarDadosDeNovo": "Send the patient data again",
+    "dadosSalvos": "Patient data stored securely.",
+    "ver": "Patient data",
+    "esconder": "Hide patient data",
+    "carregando": "Loading...",
+    "naoInformados": "Not provided (or already deleted).",
+    "erroLer": "Could not read the data.",
+    "abrirTermo": "Open the consent form",
+    "apagadosEm": "Deleted automatically by {data} (or when sent to curation)."
+  },
+  "MarcacoesLocais": {
+    "titulo": "Local markings (this conversation only)",
+    "explica": "Draw an oval, rectangle or arrow and pick the finding. These markings go only in your reply, labelled as yours, and never change the image or the curator's markings.",
+    "cancelar": "Cancel",
+    "concluir": "Done ({n})",
+    "de": "Local markings by {nome}",
+    "rotulo": "Local marking by {nome}"
+  },
+  "Mpr": {
+    "tituloPrefixo": "Multiplanar",
+    "tituloDestaque": "reconstruction (MPR)",
+    "explica": "Browse the axial, sagittal and coronal planes and save the reconstruction as a new series in the same study. The original CT is not changed.",
+    "voltar": "Back to Curation",
+    "semImagem": "No CT selected. Open MPR from the Curation button.",
+    "erroCarregar": "Could not open this CT.",
+    "erroSalvar": "Could not save the reconstruction.",
+    "planos": {
+      "axial": "Axial",
+      "sagital": "Sagittal",
+      "coronal": "Coronal"
+    },
+    "ampliar": "Enlarge",
+    "restaurar": "Restore",
+    "quadroDica": "{plano} plane: click to position the other planes; mouse wheel or arrows move through slices; double click enlarges",
+    "corteDe": "Slice {n} of {total}",
+    "ferramentas": "Viewing tools",
+    "ajustar": "Fit to screen",
+    "umPorUm": "1:1",
+    "menosZoom": "Zoom out",
+    "maisZoom": "Zoom in",
+    "escalaAjustada": "Fitted to screen ({pct}%)",
+    "escalaFixa": "Scale {pct}%",
+    "dicaNavegar": "Click positions · wheel/arrows move slices · double click enlarges",
+    "salvasTitulo": "Saved in this study",
+    "nenhumaSalva": "No reconstruction saved yet.",
+    "serieN": "Series {n}",
+    "nCortes": "{n} slices",
+    "autorDesconhecido": "author removed",
+    "ver": "View",
+    "salvarTitulo": "Save in the study",
+    "salvarExplica": "Generates the slices of the chosen plane and stores them as a new series in this same exam, with author and date.",
+    "plano": "Plane",
+    "de": "From (mm)",
+    "ate": "To (mm)",
+    "usarAtualDe": "Use current slice",
+    "usarAtualAte": "Use current slice",
+    "limiteMm": "In this plane: 0 to {mm} mm",
+    "intervalo": "Interval between slices (mm)",
+    "espessura": "Thickness of each slice (mm; 0 = thin)",
+    "faixa": "Slab",
+    "media": "Average",
+    "mip": "MIP (maximum)",
+    "vaiGerar": "Will generate {n} slices (maximum 400).",
+    "salvar": "Save in the study",
+    "salvando": "Saving...",
+    "salva": "Reconstruction saved: {n} slices in series {serie} of this study.",
+    "preservacao": "The original DICOM files are not changed; the new series is linked to the source study and series.",
+    "verTitulo": "Series {n} (MPR)",
+    "fechar": "Close"
   }
 }

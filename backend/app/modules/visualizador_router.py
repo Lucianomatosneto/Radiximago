@@ -31,7 +31,7 @@ from app.modules.audit_logs import AuditLog
 from app.modules.auth import PERFIS_CURADORIA, obter_usuario_atual
 from app.modules.compartilhamentos import CompartilhamentoImagem
 from app.modules.grupos import EnvioDestinatario
-from app.modules.curations import Curation, StatusCuradoria
+from app.modules.curations import Curation, CurationReview, StatusCuradoria, StatusRevisao
 from app.modules.orthanc_references import DestinoImagem, OrthancReference
 from app.modules.users import User
 
@@ -65,7 +65,18 @@ def _uids_permitidos(db: Session, usuario: User, uids: frozenset[str]) -> set[st
     if usuario.perfil in PERFIS_CURADORIA:
         # curador: estudos da fila de curadoria (ja anonimizados); imagens
         # "so para mim" e em analise de outra pessoa ficam de fora
-        return {u for (u,) in ativos.filter(OrthancReference.destino == DestinoImagem.FILA.value).all()} | proprias
+        # relatorio de auditoria, ponto 24 (29/11/2026): estudo com SEGUNDA
+        # OPINIAO EM ANDAMENTO abre para a curadoria - inclusive a imagem que
+        # tinha sido enviada "para analise" de outro curador
+        em_segunda_opiniao = {
+            u
+            for (u,) in ativos.join(Curation, Curation.orthanc_reference_id == OrthancReference.id)
+            .join(CurationReview, CurationReview.curation_id == Curation.id)
+            .filter(CurationReview.status.in_((StatusRevisao.SOLICITADA.value, StatusRevisao.RESPONDIDA.value)))
+            .all()
+        }
+        fila = {u for (u,) in ativos.filter(OrthancReference.destino == DestinoImagem.FILA.value).all()}
+        return fila | em_segunda_opiniao | proprias
     aprovados = {
         u
         for (u,) in ativos.join(Curation, Curation.orthanc_reference_id == OrthancReference.id)

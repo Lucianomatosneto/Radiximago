@@ -23,6 +23,7 @@ import GradeEnvios from '../../components/envios/GradeEnvios'
 import FiltroTipoRadiografia from '../../components/FiltroTipoRadiografia'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
+import ListaPranchasRecebidas from '../../components/compartilhar/ListaPranchasRecebidas'
 
 // "COMPARTILHADAS COMIGO" no MESMO PADRAO da Pesquisa avancada (pedido de
 // 21/10/2026): grade de quadrados (5 por linha, 2 linhas inteiras na tela),
@@ -52,6 +53,8 @@ interface Recebida {
   achados_detalhe?: string | null
   alteracoes_observadas?: string[] | null
   marcacoes?: Marcacao[]
+  /** ponto 17: marcacoes locais de quem respondeu (so nesta conversa) */
+  marcacoes_locais?: Marcacao[]
   /** estruturas pintadas pelo curador (segmentacao) */
   total_segmentacoes?: number
   qualidade_tecnica?: string | null
@@ -69,11 +72,29 @@ export default function CompartilhadasComigoPage() {
   const t = useTranslations('CompartilhadasComigo')
   const tPesquisa = useTranslations('Pesquisa')
   const tMarcacoes = useTranslations('Visualizador.marcacoes')
+  const tLocais = useTranslations('MarcacoesLocais')
   const tComum = useTranslations('Comum')
   const descrever = useDescricaoCuradoria()
   const tagLocale = TAG_LOCALE[useLocale()] ?? 'pt-BR'
 
   const [carregando, setCarregando] = useState(true)
+  // 29/11/2026 (ponto 18): abas "Imagens" e "Pranchas" (as pranchas recebidas
+  // eram uma tela separada no menu). ?aba=pranchas&abrir=N vem do link do e-mail.
+  const [aba, setAba] = useState<'imagens' | 'pranchas'>('imagens')
+  const [pranchaDestaque, setPranchaDestaque] = useState<number | null>(null)
+  useEffect(() => {
+    const busca = new URLSearchParams(window.location.search)
+    if (busca.get('aba') === 'pranchas') setAba('pranchas')
+    setPranchaDestaque(Number(busca.get('abrir')) || null)
+  }, [])
+  function trocarAba(nova: 'imagens' | 'pranchas') {
+    setAba(nova)
+    const url = new URL(window.location.href)
+    if (nova === 'pranchas') url.searchParams.set('aba', 'pranchas')
+    else url.searchParams.delete('aba')
+    url.searchParams.delete('abrir')
+    window.history.replaceState(null, '', url.toString())
+  }
   const [itens, setItens] = useState<Recebida[]>([])
   const [erro, setErro] = useState('')
   const [selecionados, setSelecionados] = useState<number[]>([])
@@ -105,7 +126,8 @@ export default function CompartilhadasComigoPage() {
 
   // sessao (Fase 3e): 401 -> login; sem conexao -> aviso + Tentar de novo
   const { semConexao, verificando, tentarDeNovo } = useVerificarSessao((sessao) => {
-    setAnalisa(sessao.perfil === 'professor' || sessao.perfil === 'curador')
+    // ponto 14 (29/11/2026): o pesquisador tambem analisa as fotos de estudantes
+    setAnalisa(['professor', 'curador', 'pesquisador'].includes(sessao.perfil))
     void carregar()
   })
 
@@ -231,11 +253,12 @@ export default function CompartilhadasComigoPage() {
     achados_detalhe: i.achados_detalhe,
     alteracoes_observadas: i.alteracoes_observadas,
     marcacoes: i.marcacoes,
+    marcacoes_locais: i.marcacoes_locais,
     qualidade_tecnica: i.qualidade_tecnica,
     dentes: i.dentes,
     achado_principal: i.achado_principal,
     erros_tecnicos: i.erros_tecnicos,
-    compartilhamento: { id: i.id, remetente_nome: i.remetente_nome, mensagem: i.mensagem, permite_resposta: i.permite_resposta },
+    compartilhamento: { id: i.id, remetente_nome: i.remetente_nome, mensagem: i.mensagem, permite_resposta: i.permite_resposta, curation_id: i.curation_id },
   })
   const todosNumerados = visiveis.map((i, n) => paraVisualizador(i, n + 1))
   const itensSelecionados = visiveis
@@ -259,7 +282,8 @@ export default function CompartilhadasComigoPage() {
 
   return (
     <div className="flex min-h-screen bg-base">
-      <Sidebar />
+      {/* 29/11/2026 (relatorio, pontos 16-19): menu comeca RECOLHIDO a cada entrada; o botao abre */}
+      <Sidebar recolhivel />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />
         <main ref={areaPrincipalRef} className="flex-1 overflow-x-clip px-3 pb-3 sm:px-6">
@@ -269,7 +293,27 @@ export default function CompartilhadasComigoPage() {
               {t('tituloPrefixo')} <span className="text-teal-600 dark:text-teal-300">{t('tituloDestaque')}</span>
             </h1>
             <p className="mt-1 text-sm text-slate-400">{t('subtitulo')}</p>
+            <div role="tablist" aria-label={t('abas')} className="abas-vidro mt-4 inline-flex rounded-full border border-white/10 bg-white/[0.04] p-1">
+              {(['imagens', 'pranchas'] as const).map((a) => (
+                <button
+                  key={a}
+                  type="button"
+                  role="tab"
+                  aria-selected={aba === a}
+                  onClick={() => trocarAba(a)}
+                  className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
+                    aba === a ? 'bg-brand text-white shadow-glow' : 'text-ink-2 hover:text-ink'
+                  }`}
+                >
+                  {t(a === 'imagens' ? 'abaImagens' : 'abaPranchas')}
+                </button>
+              ))}
+            </div>
           </div>
+          {aba === 'pranchas' ? (
+            <ListaPranchasRecebidas destaque={pranchaDestaque} />
+          ) : (
+          <>
           {/* etapa B (08/11/2026): imagens de estudantes para EU analisar */}
           {/* 22/11/2026: filtro por tipo (compartilhadas e recebidas de colegas) */}
           <FiltroTipoRadiografia valor={filtroTipo} aoMudar={trocarFiltro} />
@@ -381,6 +425,7 @@ export default function CompartilhadasComigoPage() {
                   const infoFixada = infoFixadas.includes(item.id)
                   const infoAberta = infoFixada || infoPassando === item.id
                   const formas = item.marcacoes ?? []
+                  const locais = item.marcacoes_locais ?? []
                   const mostrandoMarcacoes = marcacoesVisiveis.includes(item.id) && formas.length > 0
                   const proporcao = proporcoes[item.curation_id]
                   const linhasInfo = infoAberta ? descrever({ ...item, numero: indice + 1 }) : []
@@ -442,6 +487,22 @@ export default function CompartilhadasComigoPage() {
                               style={{ aspectRatio: String(proporcao), width: proporcao >= 1 ? '100%' : 'auto', height: proporcao >= 1 ? 'auto' : '100%' }}
                             >
                               <CamadaMarcacoes marcacoes={formas} estilo="discreto" holofoteLigado={holofotesLigados.includes(item.id)} />
+                            </div>
+                          </div>
+                        )}
+
+                        {/* ponto 17: marcacoes LOCAIS de quem respondeu (rosa, tracejadas) */}
+                        {locais.length > 0 && proporcaoValida(proporcao) && (
+                          <div
+                            className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden rounded-lg"
+                            data-marcacoes-locais
+                            aria-label={tLocais('de', { nome: item.remetente_nome })}
+                          >
+                            <div
+                              className="relative max-h-full max-w-full"
+                              style={{ aspectRatio: String(proporcao), width: proporcao >= 1 ? '100%' : 'auto', height: proporcao >= 1 ? 'auto' : '100%' }}
+                            >
+                              <CamadaMarcacoes marcacoes={locais} estilo="discreto" local interativo={false} />
                             </div>
                           </div>
                         )}
@@ -607,7 +668,7 @@ export default function CompartilhadasComigoPage() {
                           </button>
                           {/* responder a quem compartilhou */}
                           {item.permite_resposta !== false && (
-                            <ResponderCompartilhamento compartilhamentoId={item.id} remetenteNome={item.remetente_nome} compacto />
+                            <ResponderCompartilhamento compartilhamentoId={item.id} remetenteNome={item.remetente_nome} curationId={item.curation_id} compacto />
                           )}
                         </div>
                       </div>
@@ -618,11 +679,13 @@ export default function CompartilhadasComigoPage() {
               </div>
             </>
           )}
+          </>
+          )}
         </main>
       </div>
 
       {indiceVisualizador !== null && itensSelecionados.length > 0 && (
-        <VisualizadorSequencial itens={itensSelecionados} indiceInicial={indiceVisualizador} onFechar={() => setIndiceVisualizador(null)} />
+        <VisualizadorSequencial itens={itensSelecionados} indiceInicial={indiceVisualizador} onFechar={() => setIndiceVisualizador(null)} descricaoAoLado />
       )}
     </div>
   )
