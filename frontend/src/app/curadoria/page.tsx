@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import BotaoInicio from '../../components/BotaoInicio'
 import Logo from '../../components/Logo'
-import { CaixaModalidade, ORDEM_MODALIDADES, PerguntaModalidade, modalidadesPresentes, totalDaFila } from '../../components/curadoria/EscolhaModalidade'
+import { CaixaModalidade, type EmAndamentoOutro, ORDEM_MODALIDADES, PerguntaModalidade, totalDaFila } from '../../components/curadoria/EscolhaModalidade'
 import FilaCuradoriaHorizontal, { ImagemPendente } from '../../components/curadoria/FilaCuradoriaHorizontal'
 import PainelVisualizador, { ViewerInfo } from '../../components/curadoria/PainelVisualizador'
 import MarcadorAchado from '../../components/curadoria/MarcadorAchado'
@@ -176,6 +176,8 @@ export default function CuradoriaPage() {
   // exame que vai curar. '' = todas. Com mais de uma modalidade na fila e
   // nada escolhido ainda, a tela PERGUNTA antes de abrir a 1a imagem.
   const [porTipo, setPorTipo] = useState<Record<string, number>>({})
+  // 29/11/2026 (ponto 27b): exames que outro curador abriu (ficam com ele)
+  const [emAndamentoOutros, setEmAndamentoOutros] = useState<EmAndamentoOutro[]>([])
   const [tipoFiltro, setTipoFiltro] = useState('')
   const [perguntandoModalidade, setPerguntandoModalidade] = useState(false)
   const tipoFiltroRef = useRef('')
@@ -416,11 +418,18 @@ export default function CuradoriaPage() {
   // nem escuta) e se desarma sozinho assim que telaCheia vira true (nao
   // fica escutando pra sempre nem tenta de novo depois de ja ter dado
   // certo).
+  //
+  // 29/11/2026 (relatorio, ponto 27a - "o icone sobe e precisa clicar de
+  // novo"): a tentativa era no POINTERDOWN (o botao do mouse descendo). A
+  // tela cheia entrava NO MEIO do clique, a barra de cima sumia, tudo subia
+  // e o botao do mouse soltava em outro lugar - o clique se perdia. Agora a
+  // tentativa e no CLICK (depois de o clique terminar): o primeiro clique
+  // sempre faz o que devia, e so depois a tela cresce.
   useEffect(() => {
     if (telaCheia || document.fullscreenElement) return
 
     function tentarDeNovo() {
-      document.removeEventListener('pointerdown', tentarDeNovo)
+      document.removeEventListener('click', tentarDeNovo)
       document.removeEventListener('keydown', tentarDeNovo)
       if (document.fullscreenElement) return
       document.documentElement.requestFullscreen().catch(() => {
@@ -430,10 +439,10 @@ export default function CuradoriaPage() {
       })
     }
 
-    document.addEventListener('pointerdown', tentarDeNovo)
+    document.addEventListener('click', tentarDeNovo)
     document.addEventListener('keydown', tentarDeNovo)
     return () => {
-      document.removeEventListener('pointerdown', tentarDeNovo)
+      document.removeEventListener('click', tentarDeNovo)
       document.removeEventListener('keydown', tentarDeNovo)
     }
   }, [telaCheia])
@@ -492,10 +501,14 @@ export default function CuradoriaPage() {
       const dados = await resposta.json()
       const contagem: Record<string, number> = dados.por_tipo ?? {}
       setPorTipo(contagem)
+      const outros: EmAndamentoOutro[] = Array.isArray(dados.em_andamento_outros) ? dados.em_andamento_outros : []
+      setEmAndamentoOutros(outros)
       if (!modalidadeDecididaRef.current && !ehProfessorRef.current) {
-        // so pergunta quando ha o que escolher (2 ou mais modalidades)
+        // 29/11/2026 (ponto 21): a tela inicial mostra SEMPRE as 5
+        // modalidades (com a contagem de cada uma) - antes so perguntava com
+        // 2 ou mais modalidades na fila
         modalidadeDecididaRef.current = true
-        if (modalidadesPresentes(contagem).length > 1) setPerguntandoModalidade(true)
+        if (totalDaFila(contagem) > 0 || outros.length > 0) setPerguntandoModalidade(true)
       }
       aplicarFila(dados.itens ?? [], dados.total_pendentes ?? 0, { append: opcoes?.append })
       setAguardandoRecorte(dados.aguardando_recorte ?? 0)
@@ -1592,7 +1605,7 @@ export default function CuradoriaPage() {
           </div>
         )}
 
-        {perguntandoModalidade && <PerguntaModalidade porTipo={porTipo} onEscolher={escolherModalidade} />}
+        {perguntandoModalidade && <PerguntaModalidade porTipo={porTipo} onEscolher={escolherModalidade} emAndamentoOutros={emAndamentoOutros} />}
 
         {/* AREA DE TRABALHO - barra superior + fila horizontal + visualizador
             + ficha. Nao e o elemento que vira tela cheia (o alvo e o

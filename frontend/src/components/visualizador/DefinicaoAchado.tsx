@@ -9,6 +9,11 @@
 // 2) a DESCRICAO da alteracao marcada (ex.: carie) - definicao do termo no
 //    Vocabulario, sempre com a FONTE (GET /vocabulario/definicao, pelo nome
 //    ou por um sinonimo).
+// 3) 29/11/2026 (pedido do Luciano): a FICHA DO ACHADO, quando aprovada -
+//    definicao em portugues, "Principais achados radiograficos" e imagem
+//    ilustrativa (GET /descritores/ficha; ex.: marcou carie -> ficha "Carie
+//    Dental"). Com ficha, ela substitui a definicao do Vocabulario (que hoje
+//    vem em ingles do MeSH); sem ficha, fica a definicao como antes.
 // Cada texto e pedido uma vez enquanto o quadro da imagem estiver na tela.
 
 import { useRef, useState } from 'react'
@@ -21,7 +26,29 @@ type Definicao = { tipo: 'ok'; termo: string; definicao: string; fonte: string |
 type Anatomia =
   | { tipo: 'ok'; dente: number; descricao: string | null; fonte: string | null; temImagem: boolean }
   | { tipo: 'erro'; dente: number }
-type Resultado = { definicao: Definicao; anatomias: Anatomia[] }
+type Ficha = {
+  codigo: string
+  nome: string
+  definicao: string
+  achadosRadiograficos: string[]
+  fonte: string | null
+  imagem: string | null
+}
+type Resultado = { definicao: Definicao; anatomias: Anatomia[]; ficha: Ficha | null }
+
+async function buscarFicha(texto: string): Promise<Ficha | null> {
+  const r = await fetchOuNulo(`${API}/descritores/ficha?texto=${encodeURIComponent(texto)}`, { credentials: 'include' })
+  if (!r?.ok) return null
+  const d = await r.json()
+  return {
+    codigo: d.codigo,
+    nome: d.nome,
+    definicao: d.definicao,
+    achadosRadiograficos: Array.isArray(d.achados_radiograficos) ? d.achados_radiograficos : [],
+    fonte: d.fonte ?? null,
+    imagem: d.imagem ?? null,
+  }
+}
 
 async function buscarDefinicao(texto: string): Promise<Definicao> {
   const r = await fetchOuNulo(`${API}/vocabulario/definicao?texto=${encodeURIComponent(texto)}`, { credentials: 'include' })
@@ -59,7 +86,9 @@ export function useDefinicaoAchado() {
       if (nova.tipo !== 'erro') definicoes.set(t, nova)
       return nova
     }
-    const [definicao, ...listaAnatomias] = await Promise.all([
+    const fichaDe = async () => (consulta && consulta !== texto ? (await buscarFicha(consulta)) ?? buscarFicha(texto) : buscarFicha(texto))
+    const [ficha, definicao, ...listaAnatomias] = await Promise.all([
+      fichaDe(),
       (async () => {
         if (consulta && consulta !== texto) {
           const especifica = await buscar(consulta)
@@ -70,7 +99,7 @@ export function useDefinicaoAchado() {
       ...dentes.map((d) => anatomias.get(d) ?? buscarAnatomia(d)),
     ])
     listaAnatomias.forEach((a) => a.tipo === 'ok' && anatomias.set(a.dente, a))
-    const resultado: Resultado = { definicao, anatomias: listaAnatomias }
+    const resultado: Resultado = { definicao: definicao as Definicao, anatomias: listaAnatomias as Anatomia[], ficha: ficha as Ficha | null }
     setAbertas((a) => (a[chave] ? { ...a, [chave]: resultado } : a))
   }
 
@@ -136,10 +165,12 @@ function SecaoAnatomia({ anatomia }: { anatomia: Anatomia }) {
             <img
               src={`${API}/anatomia/dentes/${anatomia.dente}/imagem`}
               alt={t('imagemAnatomia', { numero: anatomia.dente })}
-              className="my-1 max-h-40 rounded border border-white/10 bg-black object-contain"
+              className="mt-1 max-h-48 w-full rounded border border-white/10 bg-black object-contain"
               loading="lazy"
             />
           )}
+          {/* 29/11/2026: ilustracao nunca pode parecer exame real (regra do atlas) */}
+          {anatomia.temImagem && <p className="mb-1 text-[10px] italic text-slate-400">{t('rotuloIlustracao')}</p>}
           {anatomia.descricao ? (
             <>
               <p className="whitespace-pre-line">{anatomia.descricao}</p>
@@ -163,19 +194,21 @@ export function TextoDefinicao({ achado, resultado }: { achado: string; resultad
       </div>
     )
   }
-  const { definicao, anatomias } = resultado
+  const { definicao, anatomias, ficha } = resultado
   return (
     <div role="note" aria-label={achado} className="mb-1 ml-5 rounded-md border border-teal-300/30 bg-teal-400/10 px-2 py-1.5 text-[11px] leading-snug text-ink">
       {anatomias.map((a) => (
         <SecaoAnatomia key={a.dente} anatomia={a} />
       ))}
       <section>
-        {anatomias.length > 0 && (
+        {anatomias.length > 0 && !ficha && (
           <p className="font-semibold text-teal-200">
             {t('achado')} <span className="font-normal text-slate-300">· {definicao.tipo === 'ok' ? definicao.termo : achado}</span>
           </p>
         )}
-        {definicao.tipo === 'ok' ? (
+        {ficha ? (
+          <SecaoFicha ficha={ficha} />
+        ) : definicao.tipo === 'ok' ? (
           <>
             <p className="whitespace-pre-line">{definicao.definicao}</p>
             {definicao.fonte && <p className="mt-1 text-[10px] text-slate-400">{t('fonte', { fonte: definicao.fonte })}</p>}
@@ -186,6 +219,46 @@ export function TextoDefinicao({ achado, resultado }: { achado: string; resultad
           t('erro')
         )}
       </section>
+    </div>
+  )
+}
+
+/** Ficha do achado (29/11/2026): imagem ilustrativa ao lado do nome e da
+ *  definicao, e a caixa "Principais achados radiograficos" - no modelo enviado
+ *  pelo Luciano. A imagem leva o aviso de ilustracao (nunca parece exame). */
+function SecaoFicha({ ficha }: { ficha: Ficha }) {
+  const t = useTranslations('Visualizador.definicao')
+  return (
+    <div className="mt-1 space-y-1.5" data-teste="ficha-achado">
+      <div className="flex flex-wrap items-start gap-2">
+        {ficha.imagem && (
+          <figure className="w-28 shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`${API}/descritores/imagem/${ficha.imagem}`}
+              alt={t('imagemAchado', { achado: ficha.nome })}
+              className="w-full rounded border border-teal-300/40 bg-black object-contain"
+              loading="lazy"
+            />
+            <figcaption className="mt-0.5 text-[9px] italic leading-tight text-slate-400">{t('rotuloIlustracao')}</figcaption>
+          </figure>
+        )}
+        <div className="min-w-[10rem] flex-1">
+          <p className="text-[13px] font-semibold text-teal-200">{ficha.nome}</p>
+          <p className="whitespace-pre-line">{ficha.definicao}</p>
+        </div>
+      </div>
+      {ficha.achadosRadiograficos.length > 0 && (
+        <div className="rounded-md border border-teal-300/30 bg-black/20 px-2 py-1.5">
+          <p className="font-semibold text-teal-200">{t('principaisAchados')}</p>
+          <ul className="ml-4 list-disc">
+            {ficha.achadosRadiograficos.map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {ficha.fonte && <p className="text-[10px] text-slate-400">{t('fonte', { fonte: ficha.fonte })}</p>}
     </div>
   )
 }

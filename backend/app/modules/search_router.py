@@ -54,6 +54,7 @@ from app.modules.curations import (
 from app.modules.achados import Achado, ErroTecnico, TipoAchado, RegiaoAnatomica, TipoErroTecnico, erros_por_ficha
 
 from app.modules.busca_texto import condicao_busca_texto, condicao_termo
+from app.modules.busca_identificador import condicao_identificador
 from app.modules.busca_termos import GRUPOS_ACHADO, MAX_CARACTERES_TOKEN, MAX_TERMOS_BUSCA, avisos_dos_termos, condicao_grupo, condicao_regiao, condicao_token
 
 logger = logging.getLogger(__name__)
@@ -323,7 +324,10 @@ def pesquisar_imagens(
 
     # Busca por palavras (texto livre, com sinonimos) e termo do vocabulario.
     if texto:
-        condicao = condicao_busca_texto(db, texto)
+        # 29/11/2026 (pontos 20 e 22): numero/ID da imagem ou "RADIX-..."
+        condicao = condicao_identificador(texto)
+        if condicao is None:
+            condicao = condicao_busca_texto(db, texto)
         if condicao is not None:
             consulta = consulta.filter(condicao)
     if termo_id is not None:
@@ -712,6 +716,24 @@ def baixar_zip_dicom(
         media_type="application/zip",
         headers={"Content-Disposition": disposicao_de_arquivo(f"radix-imago-{curation_id}-dicom.zip", baixar=True)},
     )
+
+
+@router.get("/{curation_id}/identificadores")
+def obter_identificadores(
+    curation_id: int,
+    usuario: User = Depends(obter_usuario_atual),  # noqa: ARG001 - so exige login
+    db: Session = Depends(get_db),
+):
+    """
+    Numero e ID da imagem para mostrar (com botao de copiar) no painel de
+    informacoes (relatorio de auditoria, ponto 20 - 29/11/2026):
+    - numero: o "No" que o sistema gera para cada imagem (unico e permanente);
+    - id: o identificador do arquivo no Orthanc.
+    Mesma regra da miniatura: so ficha aprovada com imagem ativa (404 senao).
+    Os dois servem para achar a imagem de novo em qualquer busca.
+    """
+    ficha = _buscar_ficha_aprovada(db, curation_id)
+    return {"numero": ficha.orthanc_reference.id, "id": ficha.orthanc_reference.orthanc_id}
 
 
 @router.get("/{curation_id}/preview")

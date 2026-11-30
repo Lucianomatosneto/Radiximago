@@ -87,7 +87,7 @@ def listar_imagens_salvas(
     usuario: User = Depends(obter_usuario_atual),
     db: Session = Depends(get_db),
 ):
-    resultados = (
+    todas = (
         db.query(SavedImage, Curation, OrthancReference)
         .join(Curation, SavedImage.curation_id == Curation.id)
         .join(OrthancReference, Curation.orthanc_reference_id == OrthancReference.id)
@@ -95,6 +95,16 @@ def listar_imagens_salvas(
         .order_by(SavedImage.criado_em.desc())
         .all()
     )
+    # 29/11/2026 (relatorio de auditoria, ponto 16): a imagem salva so aparece
+    # se puder ser EXIBIDA - mesma regra da miniatura (/search/{id}/preview):
+    # ficha aprovada e imagem ativa. Antes, salva cuja ficha depois foi
+    # arquivada, desativada ou voltou para analise virava um quadrado vazio
+    # na grade. Nada e apagado: se a ficha voltar a ser aprovada, a imagem
+    # reaparece; a tela informa quantas estao indisponiveis.
+    resultados = [
+        r for r in todas if r[1].status == StatusCuradoria.APROVADA.value and r[2].ativo
+    ]
+    indisponiveis = len(todas) - len(resultados)
 
     erros = erros_por_ficha(db, [r[1].id for r in resultados])
     # estruturas pintadas pelo curador (icone de pintura no quadrado)
@@ -124,4 +134,4 @@ def listar_imagens_salvas(
             "salvo_em": salva.criado_em.isoformat() if salva.criado_em else None,
         })
 
-    return {"quantidade": len(itens), "itens": itens}
+    return {"quantidade": len(itens), "itens": itens, "indisponiveis": indisponiveis}

@@ -1199,7 +1199,7 @@ function PesquisaConteudo() {
                             <MenuSalvarMinhasImagens grupos={gruposAcoes} enxuto soIcone={barraRolada} />
                             <MenuSalvarComo grupos={gruposAcoes} enxuto soIcone={barraRolada} />
                             <MenuImpressao grupos={gruposAcoes} enxuto soIcone={barraRolada} />
-                            {/* 22/11/2026: enviar as selecionadas a grupos (so quem cria grupos) */}
+                            {/* 22/11/2026: grupos; 29/11/2026 (ponto 07): tambem pessoas, para todos os perfis */}
                             {selecionados.length > 0 && <EnviarParaGrupo curationIds={selecionados} soIcone={barraRolada} />}
                           </>
                         )
@@ -1525,6 +1525,7 @@ function PesquisaConteudo() {
           itens={itensSelecionados}
           indiceInicial={indiceVisualizador}
           onFechar={() => setIndiceVisualizador(null)}
+          descricaoAoLado
         />
       )}
     </div>

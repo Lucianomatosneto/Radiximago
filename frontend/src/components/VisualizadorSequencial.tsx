@@ -97,7 +97,10 @@ interface Props {
   itens: ItemSequencia[]
   indiceInicial: number
   onFechar: () => void
-  /** "Expandir" de Minhas imagens: imagem na METADE ESQUERDA e a descricao
+  /** 29/11/2026 (relatorio, ponto 08): "Ver imagem selecionada em sequencia"
+   *  ja abre assim - imagem a esquerda, dados da curadoria a direita e as
+   *  marcacoes do curador ligadas, num clique so; ao navegar, o layout fica.
+   *  "Expandir" de Minhas imagens: imagem na METADE ESQUERDA e a descricao
    *  da imagem (quadro ampliado) na metade direita; a coluna "Studies" do
    *  OHIF (miniaturas a esquerda) fica recolhida */
   descricaoAoLado?: boolean
@@ -180,7 +183,10 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   // ligada. Cada imagem liga/desliga pelo seu proprio selo; o botao do topo
   // (ou a tecla K) liga/desliga todas. A escolha de cada imagem continua
   // valendo ao navegar entre elas.
-  const [marcacoesLigadas, setMarcacoesLigadas] = useState<number[]>([])
+  // ponto 08: com a descricao ao lado, as marcacoes ja abrem ligadas
+  const [marcacoesLigadas, setMarcacoesLigadas] = useState<number[]>(() =>
+    descricaoAoLado ? itensRecebidos.filter((i) => (i.marcacoes ?? []).length > 0).map((i) => i.curation_id) : [],
+  )
   // Marcacao destacada pela DESCRICAO (mouse sobre a linha "Marcação N")
   // e o "holofote" (escurece a imagem fora da marcacao em foco).
   const [focoMarcacao, setFocoMarcacao] = useState<{ uid: string; indice: number } | null>(null)
@@ -193,8 +199,9 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   // enquanto esta tela estiver aberta.
   // celular (tela estreita, Fase 2 - 10/11/2026): comeca com UMA imagem por
   // vez, que ocupa a tela toda; no notebook continua 1x2
+  // ponto 08: com a descricao ao lado, comeca com UMA imagem (metade da tela)
   const [grade, setGrade] = useState<Grade>(() =>
-    typeof window !== 'undefined' && window.innerWidth < 640 ? { linhas: 1, colunas: 1 } : { linhas: 1, colunas: 2 }
+    descricaoAoLado || (typeof window !== 'undefined' && window.innerWidth < 640) ? { linhas: 1, colunas: 1 } : { linhas: 1, colunas: 2 }
   )
   function escolherGrade(nova: Grade) {
     setGrade(nova)
@@ -526,8 +533,11 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   }, [descricaoAoLado, emGrade, atual.curation_id])
   useEffect(() => {
     // trocou de pagina/imagem/layout e a imagem ampliada saiu da tela
+    // (ponto 08: com a descricao ao lado, o quadro passa para a nova imagem -
+    // o efeito de cima ja cuida; aqui nao pode fechar, senao o layout se perde)
+    if (descricaoAoLado && !emGrade) return
     if (quadroAmpliado !== null && !itemAmpliado) setQuadroAmpliado(null)
-  }, [quadroAmpliado, itemAmpliado])
+  }, [quadroAmpliado, itemAmpliado, descricaoAoLado, emGrade])
   function areaAmpliadaDe(item: ItemSequencia) {
     return (): Retangulo | null => {
       const r = areaRef.current?.getBoundingClientRect()
