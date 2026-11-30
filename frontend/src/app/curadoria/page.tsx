@@ -418,11 +418,18 @@ export default function CuradoriaPage() {
   // nem escuta) e se desarma sozinho assim que telaCheia vira true (nao
   // fica escutando pra sempre nem tenta de novo depois de ja ter dado
   // certo).
+  //
+  // 29/11/2026 (relatorio, ponto 27a - "o icone sobe e precisa clicar de
+  // novo"): a tentativa era no POINTERDOWN (o botao do mouse descendo). A
+  // tela cheia entrava NO MEIO do clique, a barra de cima sumia, tudo subia
+  // e o botao do mouse soltava em outro lugar - o clique se perdia. Agora a
+  // tentativa e no CLICK (depois de o clique terminar): o primeiro clique
+  // sempre faz o que devia, e so depois a tela cresce.
   useEffect(() => {
     if (telaCheia || document.fullscreenElement) return
 
     function tentarDeNovo() {
-      document.removeEventListener('pointerdown', tentarDeNovo)
+      document.removeEventListener('click', tentarDeNovo)
       document.removeEventListener('keydown', tentarDeNovo)
       if (document.fullscreenElement) return
       document.documentElement.requestFullscreen().catch(() => {
@@ -432,10 +439,10 @@ export default function CuradoriaPage() {
       })
     }
 
-    document.addEventListener('pointerdown', tentarDeNovo)
+    document.addEventListener('click', tentarDeNovo)
     document.addEventListener('keydown', tentarDeNovo)
     return () => {
-      document.removeEventListener('pointerdown', tentarDeNovo)
+      document.removeEventListener('click', tentarDeNovo)
       document.removeEventListener('keydown', tentarDeNovo)
     }
   }, [telaCheia])
