@@ -279,3 +279,16 @@ describe('anotacoes mudadas no visualizador', () => {
     expect(within(cartao(1)).getByRole('tooltip').textContent).toContain('2 anotações')
   })
 })
+
+// 29/11/2026 (ponto 17): a resposta pode trazer marcacoes LOCAIS de quem
+// respondeu - aparecem sempre, numa camada propria (rosa, tracejada),
+// separada das marcacoes do curador
+describe('marcacoes locais da resposta', () => {
+  it('mostra a camada de quem respondeu so no cartao que as trouxe', async () => {
+    const local = { id: 'loc-1', tipo: 'oval', x: 0.2, y: 0.3, largura: 0.1, altura: 0.1, achado: 'carie' }
+    await abrir(rotasPadrao({ 'GET /shares/recebidas': { corpo: { itens: [recebida(1, { marcacoes_locais: [local] }), recebida(2)] } } }))
+    const camada = cartao(1).querySelector('[data-marcacoes-locais]')
+    expect(camada?.getAttribute('aria-label')).toBe('Marcações locais de Professora 1')
+    expect(cartao(2).querySelector('[data-marcacoes-locais]')).toBeNull()
+  })
+})

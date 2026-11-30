@@ -52,6 +52,8 @@ interface Recebida {
   achados_detalhe?: string | null
   alteracoes_observadas?: string[] | null
   marcacoes?: Marcacao[]
+  /** ponto 17: marcacoes locais de quem respondeu (so nesta conversa) */
+  marcacoes_locais?: Marcacao[]
   /** estruturas pintadas pelo curador (segmentacao) */
   total_segmentacoes?: number
   qualidade_tecnica?: string | null
@@ -69,6 +71,7 @@ export default function CompartilhadasComigoPage() {
   const t = useTranslations('CompartilhadasComigo')
   const tPesquisa = useTranslations('Pesquisa')
   const tMarcacoes = useTranslations('Visualizador.marcacoes')
+  const tLocais = useTranslations('MarcacoesLocais')
   const tComum = useTranslations('Comum')
   const descrever = useDescricaoCuradoria()
   const tagLocale = TAG_LOCALE[useLocale()] ?? 'pt-BR'
@@ -232,11 +235,12 @@ export default function CompartilhadasComigoPage() {
     achados_detalhe: i.achados_detalhe,
     alteracoes_observadas: i.alteracoes_observadas,
     marcacoes: i.marcacoes,
+    marcacoes_locais: i.marcacoes_locais,
     qualidade_tecnica: i.qualidade_tecnica,
     dentes: i.dentes,
     achado_principal: i.achado_principal,
     erros_tecnicos: i.erros_tecnicos,
-    compartilhamento: { id: i.id, remetente_nome: i.remetente_nome, mensagem: i.mensagem, permite_resposta: i.permite_resposta },
+    compartilhamento: { id: i.id, remetente_nome: i.remetente_nome, mensagem: i.mensagem, permite_resposta: i.permite_resposta, curation_id: i.curation_id },
   })
   const todosNumerados = visiveis.map((i, n) => paraVisualizador(i, n + 1))
   const itensSelecionados = visiveis
@@ -382,6 +386,7 @@ export default function CompartilhadasComigoPage() {
                   const infoFixada = infoFixadas.includes(item.id)
                   const infoAberta = infoFixada || infoPassando === item.id
                   const formas = item.marcacoes ?? []
+                  const locais = item.marcacoes_locais ?? []
                   const mostrandoMarcacoes = marcacoesVisiveis.includes(item.id) && formas.length > 0
                   const proporcao = proporcoes[item.curation_id]
                   const linhasInfo = infoAberta ? descrever({ ...item, numero: indice + 1 }) : []
@@ -443,6 +448,22 @@ export default function CompartilhadasComigoPage() {
                               style={{ aspectRatio: String(proporcao), width: proporcao >= 1 ? '100%' : 'auto', height: proporcao >= 1 ? 'auto' : '100%' }}
                             >
                               <CamadaMarcacoes marcacoes={formas} estilo="discreto" holofoteLigado={holofotesLigados.includes(item.id)} />
+                            </div>
+                          </div>
+                        )}
+
+                        {/* ponto 17: marcacoes LOCAIS de quem respondeu (rosa, tracejadas) */}
+                        {locais.length > 0 && proporcaoValida(proporcao) && (
+                          <div
+                            className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden rounded-lg"
+                            data-marcacoes-locais
+                            aria-label={tLocais('de', { nome: item.remetente_nome })}
+                          >
+                            <div
+                              className="relative max-h-full max-w-full"
+                              style={{ aspectRatio: String(proporcao), width: proporcao >= 1 ? '100%' : 'auto', height: proporcao >= 1 ? 'auto' : '100%' }}
+                            >
+                              <CamadaMarcacoes marcacoes={locais} estilo="discreto" local interativo={false} />
                             </div>
                           </div>
                         )}
@@ -608,7 +629,7 @@ export default function CompartilhadasComigoPage() {
                           </button>
                           {/* responder a quem compartilhou */}
                           {item.permite_resposta !== false && (
-                            <ResponderCompartilhamento compartilhamentoId={item.id} remetenteNome={item.remetente_nome} compacto />
+                            <ResponderCompartilhamento compartilhamentoId={item.id} remetenteNome={item.remetente_nome} curationId={item.curation_id} compacto />
                           )}
                         </div>
                       </div>

@@ -2065,7 +2065,11 @@
     "erroRespostaVazia": "Write the reply before sending.",
     "erroResponder": "Could not send the reply.",
     "permitirResposta": "Allow the person to reply",
-    "fechar": "Close"
+    "fechar": "Close",
+    "marcacoesLocaisMarcar": "Mark on the image (this conversation only)",
+    "marcacoesLocaisEditar": "My local markings ({n}) — edit",
+    "marcacoesLocaisLimpar": "remove markings",
+    "marcacoesLocaisExplica": "The markings go only in this reply, separate from the curator's; they do not change the image or the curation."
   },
   "CompartilhadasComigo": {
     "tituloPrefixo": "Shared",
@@ -3540,5 +3544,13 @@
     "erroLer": "Could not read the data.",
     "abrirTermo": "Open the consent form",
     "apagadosEm": "Deleted automatically by {data} (or when sent to curation)."
+  },
+  "MarcacoesLocais": {
+    "titulo": "Local markings (this conversation only)",
+    "explica": "Draw an oval, rectangle or arrow and pick the finding. These markings go only in your reply, labelled as yours, and never change the image or the curator's markings.",
+    "cancelar": "Cancel",
+    "concluir": "Done ({n})",
+    "de": "Local markings by {nome}",
+    "rotulo": "Local marking by {nome}"
   }
 }

@@ -2065,7 +2065,11 @@
     "erroRespostaVazia": "Escreva a resposta antes de enviar.",
     "erroResponder": "Não foi possível enviar a resposta.",
     "permitirResposta": "Permitir que a pessoa responda",
-    "fechar": "Fechar"
+    "fechar": "Fechar",
+    "marcacoesLocaisMarcar": "Marcar na imagem (só para esta conversa)",
+    "marcacoesLocaisEditar": "Minhas marcações locais ({n}) — editar",
+    "marcacoesLocaisLimpar": "tirar marcações",
+    "marcacoesLocaisExplica": "As marcações vão só nesta resposta, separadas das do curador; não mudam a imagem nem a curadoria."
   },
   "CompartilhadasComigo": {
     "tituloPrefixo": "Compartilhadas",
@@ -3540,5 +3544,13 @@
     "erroLer": "Não foi possível ler os dados.",
     "abrirTermo": "Abrir o termo de autorização",
     "apagadosEm": "Apagados automaticamente até {data} (ou ao ir para a curadoria)."
+  },
+  "MarcacoesLocais": {
+    "titulo": "Marcações locais (só nesta conversa)",
+    "explica": "Desenhe oval, retângulo ou seta e escolha o achado. Estas marcações vão só na sua resposta, identificadas como suas, e nunca mudam a imagem nem as marcações do curador.",
+    "cancelar": "Cancelar",
+    "concluir": "Concluir ({n})",
+    "de": "Marcações locais de {nome}",
+    "rotulo": "Marcação local de {nome}"
   }
 }
