@@ -476,8 +476,8 @@ html.dark[data-fundo] {
 
 /* ---------- botoes em vidro liquido (capsula brilhante) ---------- */
 .botao-vidro,
-button.bg-brand:not(.sem-vidro),
-a.bg-brand:not(.sem-vidro),
+button.bg-brand:not(.sem-vidro):not(.sr-only),
+a.bg-brand:not(.sem-vidro):not(.sr-only),
 .botao-vidro-secundario,
 .botao-vidro-terciario {
   --rgb-vidro: var(--rgb-vidro-primario);
@@ -512,8 +512,8 @@ a.bg-brand:not(.sem-vidro),
 }
 /* reflexo na metade de cima (a "gota" de vidro) */
 .botao-vidro::before,
-button.bg-brand:not(.sem-vidro)::before,
-a.bg-brand:not(.sem-vidro)::before,
+button.bg-brand:not(.sem-vidro):not(.sr-only)::before,
+a.bg-brand:not(.sem-vidro):not(.sr-only)::before,
 .botao-vidro-secundario::before,
 .botao-vidro-terciario::before {
   content: '';
