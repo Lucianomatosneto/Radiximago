@@ -23,6 +23,7 @@ import GradeEnvios from '../../components/envios/GradeEnvios'
 import FiltroTipoRadiografia from '../../components/FiltroTipoRadiografia'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
+import ListaPranchasRecebidas from '../../components/compartilhar/ListaPranchasRecebidas'
 
 // "COMPARTILHADAS COMIGO" no MESMO PADRAO da Pesquisa avancada (pedido de
 // 21/10/2026): grade de quadrados (5 por linha, 2 linhas inteiras na tela),
@@ -74,6 +75,23 @@ export default function CompartilhadasComigoPage() {
   const tagLocale = TAG_LOCALE[useLocale()] ?? 'pt-BR'
 
   const [carregando, setCarregando] = useState(true)
+  // 29/11/2026 (ponto 18): abas "Imagens" e "Pranchas" (as pranchas recebidas
+  // eram uma tela separada no menu). ?aba=pranchas&abrir=N vem do link do e-mail.
+  const [aba, setAba] = useState<'imagens' | 'pranchas'>('imagens')
+  const [pranchaDestaque, setPranchaDestaque] = useState<number | null>(null)
+  useEffect(() => {
+    const busca = new URLSearchParams(window.location.search)
+    if (busca.get('aba') === 'pranchas') setAba('pranchas')
+    setPranchaDestaque(Number(busca.get('abrir')) || null)
+  }, [])
+  function trocarAba(nova: 'imagens' | 'pranchas') {
+    setAba(nova)
+    const url = new URL(window.location.href)
+    if (nova === 'pranchas') url.searchParams.set('aba', 'pranchas')
+    else url.searchParams.delete('aba')
+    url.searchParams.delete('abrir')
+    window.history.replaceState(null, '', url.toString())
+  }
   const [itens, setItens] = useState<Recebida[]>([])
   const [erro, setErro] = useState('')
   const [selecionados, setSelecionados] = useState<number[]>([])
@@ -270,7 +288,27 @@ export default function CompartilhadasComigoPage() {
               {t('tituloPrefixo')} <span className="text-teal-600 dark:text-teal-300">{t('tituloDestaque')}</span>
             </h1>
             <p className="mt-1 text-sm text-slate-400">{t('subtitulo')}</p>
+            <div role="tablist" aria-label={t('abas')} className="abas-vidro mt-4 inline-flex rounded-full border border-white/10 bg-white/[0.04] p-1">
+              {(['imagens', 'pranchas'] as const).map((a) => (
+                <button
+                  key={a}
+                  type="button"
+                  role="tab"
+                  aria-selected={aba === a}
+                  onClick={() => trocarAba(a)}
+                  className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
+                    aba === a ? 'bg-brand text-white shadow-glow' : 'text-ink-2 hover:text-ink'
+                  }`}
+                >
+                  {t(a === 'imagens' ? 'abaImagens' : 'abaPranchas')}
+                </button>
+              ))}
+            </div>
           </div>
+          {aba === 'pranchas' ? (
+            <ListaPranchasRecebidas destaque={pranchaDestaque} />
+          ) : (
+          <>
           {/* etapa B (08/11/2026): imagens de estudantes para EU analisar */}
           {/* 22/11/2026: filtro por tipo (compartilhadas e recebidas de colegas) */}
           <FiltroTipoRadiografia valor={filtroTipo} aoMudar={trocarFiltro} />
@@ -618,6 +656,8 @@ export default function CompartilhadasComigoPage() {
               </div>
               </div>
             </>
+          )}
+          </>
           )}
         </main>
       </div>

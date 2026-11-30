@@ -268,8 +268,7 @@
       "sugestoes": "Sugestões",
       "enviarImagem": "Enviar imagem",
       "grupos": "Grupos",
-      "aparelhos": "Aparelhos da rede",
-      "pranchasRecebidas": "Pranchas recebidas"
+      "aparelhos": "Aparelhos da rede"
     },
     "novasCompartilhadas": "{quantidade} novas",
     "abrirMenu": "Abrir o menu de navegação",
@@ -2095,7 +2094,10 @@
     "info": "Descrição da imagem",
     "todasCompartilhadas": "Todas as compartilhadas",
     "quantidade": "{quantidade, plural, one {1 imagem compartilhada} other {# imagens compartilhadas}}",
-    "anotacoesNoVisualizador": "abra com ▶ Ver para ler"
+    "anotacoesNoVisualizador": "abra com ▶ Ver para ler",
+    "abas": "O que foi compartilhado",
+    "abaImagens": "Imagens",
+    "abaPranchas": "Pranchas"
   },
   "Vocabulario": {
     "tituloPrefixo": "Vocabulário",
