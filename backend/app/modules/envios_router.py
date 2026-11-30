@@ -51,7 +51,7 @@ from app.core.database import get_db
 from app.core.cabecalhos import disposicao_de_arquivo
 from app.core.limites import TextoMedio
 from app.core.rate_limit import LIMITE_FOTO, LIMITE_JANELA_FOTO, LIMITE_UPLOAD_DICOM, limiter
-from app.modules import foto_para_dicom, janela_foto, orthanc_client
+from app.modules import dados_paciente, foto_para_dicom, janela_foto, orthanc_client
 from app.modules.audit_logs import AuditLog
 from app.modules.auth import exigir_perfis, obter_usuario_atual
 from app.core.config import settings
@@ -504,11 +504,18 @@ def decidir_analise(imagem_id: int, decisao: Decisao,
     if decisao.acao == "fila":
         propagar_ao_exame(db, ref, destino=DestinoImagem.FILA.value)
         _auditar(db, usuario, "imagem_analise_para_fila", ref, "colocada na fila de curadoria")
+        # ponto 14 (29/11/2026): indo para a curadoria, os dados do paciente
+        # sao apagados na hora (ficam faixa etaria, sexo e o termo cifrado)
+        dados_paciente.anonimizar_da_imagem(db, ref.id, "fila_curadoria", usuario.id)
         mensagem = "Imagem colocada na fila de curadoria."
     else:
         if not nota:
             raise HTTPException(status_code=422, detail="Escreva um recado dizendo por que a imagem foi devolvida.")
         propagar_ao_exame(db, ref, destino=DestinoImagem.PESSOAL.value, devolucao_nota=nota)
+        # o prazo de 30 dias dos dados do paciente recomeca na devolucao
+        registro = dados_paciente.registro_da_imagem(db, ref.id)
+        if registro and registro.identificacao_cifrada is not None:
+            registro.atualizado_em = dados_paciente.agora()
         _auditar(db, usuario, "imagem_analise_devolvida", ref, "devolvida ao estudante com recado")
         mensagem = "Imagem devolvida com o seu recado."
     db.commit()
@@ -526,6 +533,7 @@ def retirar_imagem(imagem_id: int, usuario: User = Depends(obter_usuario_atual),
         raise HTTPException(status_code=409, detail="Imagem na fila de curadoria nao pode ser retirada por aqui.")
     propagar_ao_exame(db, ref, ativo=False)
     _auditar(db, usuario, "imagem_pessoal_retirada", ref, f"retirada pelo dono (desativada; destino={ref.destino})")
+    dados_paciente.anonimizar_da_imagem(db, ref.id, "retirada_pelo_dono", usuario.id)
     db.commit()
     return {"mensagem": "Imagem retirada."}
 
