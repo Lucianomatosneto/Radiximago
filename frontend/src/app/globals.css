@@ -545,8 +545,10 @@ a.bg-brand:not(.sem-vidro)::before,
   outline-offset: 3px;
 }
 
-/* ---------- controles segmentados (abas) em vidro ---------- */
-[role='tablist']:not(.sem-vidro) {
+/* ---------- controles segmentados (abas) em vidro ----------
+   Opt-in pela classe .abas-vidro no elemento role="tablist": as abas que ja
+   tem visual proprio (curadoria, tomografia, termos) nao mudam. */
+.abas-vidro {
   background-color: var(--vidro-fundo);
   -webkit-backdrop-filter: var(--vidro-desfoque);
   backdrop-filter: var(--vidro-desfoque);
@@ -554,10 +556,10 @@ a.bg-brand:not(.sem-vidro)::before,
   box-shadow: inset 0 1px 0 var(--vidro-brilho);
   border-radius: 9999px;
 }
-[role='tablist']:not(.sem-vidro) [role='tab'] {
+.abas-vidro [role='tab'] {
   border-radius: 9999px;
 }
-[role='tablist']:not(.sem-vidro) [role='tab'][aria-selected='true'] {
+.abas-vidro [role='tab'][aria-selected='true'] {
   background: linear-gradient(180deg, rgb(var(--rgb-brand) / 0.95), rgb(var(--rgb-brand) / 0.78));
   color: #fff;
   box-shadow:
@@ -569,7 +571,7 @@ a.bg-brand:not(.sem-vidro)::before,
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .vidro,
   .vidro-forte,
-  [role='tablist']:not(.sem-vidro),
+  .abas-vidro,
   [role='dialog'][aria-modal='true'].bg-base-surface,
   [role='dialog'][aria-modal='true'] > .bg-base-surface {
     background-color: rgb(var(--rgb-base-surface));
@@ -578,7 +580,7 @@ a.bg-brand:not(.sem-vidro)::before,
 @media (prefers-reduced-transparency: reduce) {
   .vidro,
   .vidro-forte,
-  [role='tablist']:not(.sem-vidro),
+  .abas-vidro,
   [role='dialog'][aria-modal='true'].bg-base-surface,
   [role='dialog'][aria-modal='true'] > .bg-base-surface {
     background-color: rgb(var(--rgb-base-surface));
