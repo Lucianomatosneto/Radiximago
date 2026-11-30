@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import Logo from '../../components/Logo'
 import AvisoEmail from '../../components/AvisoEmail'
+import SeletorInstituicao, { type InstituicaoPublica } from '../../components/instituicoes/SeletorInstituicao'
 
 // Valores reais do enum IntencaoPerfil no backend - so a preferencia do
 // solicitante, o perfil de fato concedido e decidido pelo admin na
@@ -38,6 +39,9 @@ export default function SolicitarAcessoPage() {
   const [carregando, setCarregando] = useState(false)
   const [perfilSolicitado, setPerfilSolicitado] = useState('')
   const [emailDigitado, setEmailDigitado] = useState('')
+  // instituicao escolhida na lista (30/11/2026, I8): o pedido vai para os
+  // administradores dela; sem escolha, o texto digitado vai ao Radix (como antes)
+  const [instituicaoEscolhida, setInstituicaoEscolhida] = useState<InstituicaoPublica | null>(null)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -80,6 +84,7 @@ export default function SolicitarAcessoPage() {
           email,
           senha,
           instituicao: instituicao || null,
+          ...(instituicaoEscolhida ? { instituicao_id: instituicaoEscolhida.id } : {}),
           perfil_solicitado: perfilSolicitado,
           motivo: motivo || null,
         }),
@@ -186,10 +191,10 @@ export default function SolicitarAcessoPage() {
               <label htmlFor="instituicao" className="mb-1.5 block text-sm font-medium text-slate-300">
                 {t('instituicaoOpcional')}
               </label>
-              <input
+              <SeletorInstituicao
                 id="instituicao"
                 name="instituicao"
-                type="text"
+                aoEscolher={setInstituicaoEscolhida}
                 className="w-full rounded-lg border border-white/10 bg-white/5 py-2.5 px-3 text-sm text-white outline-hidden transition-colors placeholder:text-slate-500 focus:border-brand focus:ring-2 focus:ring-brand/30"
                 placeholder={t('instituicaoPlaceholder')}
               />

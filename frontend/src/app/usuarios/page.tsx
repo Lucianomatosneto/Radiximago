@@ -18,6 +18,19 @@ const PERFIS = ['administrador', 'curador', 'professor', 'estudante', 'pesquisad
 // administrador/suporte, que exigem criacao manual via "Novo usuário").
 const PERFIS_CONCEDIVEIS = ['curador', 'professor', 'estudante', 'pesquisador'] as const
 
+// Instituicoes (30/11/2026, etapa 2): o administrador da instituicao usa esta
+// mesma tela, mas o servidor so devolve as pessoas dos 4 perfis da
+// instituicao dele. Aqui escondemos o que ele nao pode fazer (criar, editar,
+// excluir, ver excluidos, encerrar o acesso de todos) - a protecao de verdade
+// esta no servidor; isto evita botoes que so dariam "acesso negado".
+const PERFIL_GESTOR_INSTITUICAO = 'administrador_instituicao'
+
+interface InstituicaoResumo {
+  id: number
+  nome: string
+  sigla: string | null
+}
+
 // A intencao declarada pelo solicitante mapeia direto pra um dos perfis
 // concediveis - so serve de sugestao inicial, o admin sempre confirma ou
 // troca o perfil antes de aprovar.
@@ -31,6 +44,8 @@ interface Usuario {
   email: string
   perfil: string
   instituicao: string | null
+  /** instituicao cadastrada (30/11/2026); null = sem vinculo */
+  instituicao_id?: number | null
   ativo: boolean
   bloqueado: boolean
   criado_em?: string
@@ -180,6 +195,12 @@ export default function UsuariosPage() {
   const [carregandoExcluidos, setCarregandoExcluidos] = useState(false)
   const [erroExcluidos, setErroExcluidos] = useState('')
   const [meuId, setMeuId] = useState<number | null>(null)
+  // administrador da instituicao (true) ou administrador do Radix (false)
+  const [gestorInstituicao, setGestorInstituicao] = useState(false)
+  const [minhaInstituicao, setMinhaInstituicao] = useState<string>('')
+  // administrador do Radix: filtro por instituicao ('' = todas, 'sem' = sem vinculo)
+  const [instituicoes, setInstituicoes] = useState<InstituicaoResumo[]>([])
+  const [filtroInstituicao, setFiltroInstituicao] = useState('')
   // CONFIRMACAO NA PROPRIA TELA (reteste do M1, 01/11/2026): a janela nativa
   // do navegador (window.confirm) podia ser aceita sozinha por ferramentas e
   // passar despercebida - agora e um quadro do Radix com Cancelar/Confirmar
@@ -242,14 +263,27 @@ export default function UsuariosPage() {
       }
     }
 
-    if (sessao.perfil !== 'administrador') {
+    if (sessao.perfil !== 'administrador' && sessao.perfil !== PERFIL_GESTOR_INSTITUICAO) {
       router.push('/acesso-negado?de=/usuarios')
       return
     }
+    const ehGestor = sessao.perfil === PERFIL_GESTOR_INSTITUICAO
+    setGestorInstituicao(ehGestor)
     setMeuId(sessao.id)
     setAutenticado(true)
     void buscarUsuarios()
     void buscarSolicitacoes()
+    if (ehGestor) {
+      void fetchOuNulo(`${process.env.NEXT_PUBLIC_API_URL}/instituicoes/minha`, { credentials: 'include' })
+        .then((r) => (r && r.ok ? r.json() : null))
+        .then((d) => setMinhaInstituicao(d?.sigla ? `${d.nome} (${d.sigla})` : d?.nome ?? ''))
+        .catch(() => undefined)
+    } else {
+      void fetchOuNulo(`${process.env.NEXT_PUBLIC_API_URL}/instituicoes`, { credentials: 'include' })
+        .then((r) => (r && r.ok ? r.json() : []))
+        .then((d) => setInstituicoes(Array.isArray(d) ? d : []))
+        .catch(() => undefined)
+    }
   })
 
   const usuariosFiltrados = usuarios.filter((usuario) => {
@@ -266,7 +300,11 @@ export default function UsuariosPage() {
       (filtroStatus === 'bloqueado' && usuario.bloqueado) ||
       (filtroStatus === 'ativo' && usuario.ativo && !usuario.bloqueado)
 
-    return bateBusca && batePerfil && bateStatus
+    const bateInstituicao =
+      filtroInstituicao === '' ||
+      (filtroInstituicao === 'sem' ? !usuario.instituicao_id : String(usuario.instituicao_id ?? '') === filtroInstituicao)
+
+    return bateBusca && batePerfil && bateStatus && bateInstituicao
   })
 
   async function alternarBloqueio(usuario: Usuario) {
@@ -653,8 +691,11 @@ export default function UsuariosPage() {
           <h1 className="titulo-pagina tela-entra mb-1">{t('titulo')}</h1>
           <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
             <p className="text-sm text-slate-500">
-              {t('subtitulo')}
+              {gestorInstituicao
+                ? t('subtituloInstituicao', { instituicao: minhaInstituicao || '…' })
+                : t('subtitulo')}
             </p>
+            {!gestorInstituicao && (
             <button
               type="button"
               onClick={() => encerrarAcessos(null)}
@@ -663,6 +704,7 @@ export default function UsuariosPage() {
             >
               {t('encerrarAcessosTodos')}
             </button>
+            )}
           </div>
           {avisoAcessos && (
             <p className="-mt-3 mb-6 text-sm text-amber-300" role="status">
@@ -691,12 +733,15 @@ export default function UsuariosPage() {
               onClick={() => setFiltroPerfil('')}
               ativo={filtroPerfil === ''}
             />
-            {(['administrador', 'curador', 'professor', 'estudante'] as const).map((perfil) => (
+            {(gestorInstituicao
+              ? (['curador', 'professor', 'estudante', 'pesquisador'] as const)
+              : (['administrador', 'curador', 'professor', 'estudante'] as const)
+            ).map((perfil) => (
               <DashboardCard
                 key={perfil}
                 label={t(`cards.porPerfil.${perfil}`)}
                 valor={usuariosReais.filter((u) => u.perfil === perfil).length}
-                cor={perfil === 'administrador' ? 'purple' : perfil === 'curador' ? 'orange' : perfil === 'professor' ? 'teal' : 'green'}
+                cor={perfil === 'administrador' ? 'purple' : perfil === 'curador' ? 'orange' : perfil === 'professor' ? 'teal' : perfil === 'pesquisador' ? 'purple' : 'green'}
                 onClick={() => setFiltroPerfil(filtroPerfil === perfil ? '' : perfil)}
                 ativo={filtroPerfil === perfil}
               />
@@ -801,7 +846,7 @@ export default function UsuariosPage() {
               className="rounded-md border border-slate-700 bg-base-surface2 px-3 py-2 text-sm text-slate-100 outline-hidden focus:border-brand focus:ring-1 focus:ring-brand"
             >
               <option value="">{t('todosPerfis')}</option>
-              {PERFIS.map((perfil) => (
+              {(gestorInstituicao ? PERFIS_CONCEDIVEIS : PERFIS).map((perfil) => (
                 <option key={perfil} value={perfil}>
                   {t(`perfis.${perfil}` as Parameters<typeof t>[0])}
                 </option>
@@ -818,6 +863,25 @@ export default function UsuariosPage() {
               <option value="bloqueado">{t('statusBloqueado')}</option>
             </select>
 
+            {!gestorInstituicao && instituicoes.length > 0 && (
+              <select
+                value={filtroInstituicao}
+                onChange={(e) => setFiltroInstituicao(e.target.value)}
+                aria-label={t('filtroInstituicao')}
+                className="max-w-xs rounded-md border border-slate-700 bg-base-surface2 px-3 py-2 text-sm text-slate-100 outline-hidden focus:border-brand focus:ring-1 focus:ring-brand"
+              >
+                <option value="">{t('todasInstituicoes')}</option>
+                {instituicoes.map((i) => (
+                  <option key={i.id} value={String(i.id)}>
+                    {i.sigla ? `${i.sigla} - ${i.nome}` : i.nome}
+                  </option>
+                ))}
+                <option value="sem">{t('semInstituicaoCadastrada')}</option>
+              </select>
+            )}
+
+            {!gestorInstituicao && (
+            <>
             <button
               type="button"
               onClick={alternarListaExcluidos}
@@ -833,6 +897,8 @@ export default function UsuariosPage() {
             >
               {t('novoUsuario')}
             </button>
+            </>
+            )}
           </div>
 
           {mostrarExcluidos && (
@@ -922,6 +988,7 @@ export default function UsuariosPage() {
                       <td className="px-4 py-3 text-slate-400">{formatarData(usuario.criado_em, idioma)}</td>
                       <td className="px-4 py-3">
                         <div className="flex gap-2">
+                          {!gestorInstituicao && (
                           <button
                             type="button"
                             onClick={() => abrirEdicao(usuario)}
@@ -929,6 +996,7 @@ export default function UsuariosPage() {
                           >
                             {t('editar')}
                           </button>
+                          )}
                           {usuario.id === meuId ? (
                             // M1: a propria linha nao tem Bloquear/Encerrar/Excluir
                             <span className="self-center text-xs text-slate-500">{t('voceMesmo')}</span>
@@ -958,7 +1026,7 @@ export default function UsuariosPage() {
                           >
                             {tSF('redefinir')}
                           </button>
-                          {usuario.id !== meuId && (
+                          {usuario.id !== meuId && !gestorInstituicao && (
                           <button
                             type="button"
                             onClick={() => abrirExclusao(usuario)}

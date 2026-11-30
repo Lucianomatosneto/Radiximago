@@ -21,7 +21,7 @@ import AceiteTermosUso, { type MeusTermos } from './termos/AceiteTermosUso'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 // telas sem login: nao ha o que perguntar
-const TELAS_PUBLICAS = ['/login', '/termos', '/conheca', '/esqueci-senha', '/redefinir-senha', '/confirmar-email', '/solicitar-acesso']
+const TELAS_PUBLICAS = ['/login', '/termos', '/conheca', '/esqueci-senha', '/redefinir-senha', '/confirmar-email', '/solicitar-acesso', '/instituicao']
 
 export default function TermoCiencia() {
   const t = useTranslations('TermoCiencia')

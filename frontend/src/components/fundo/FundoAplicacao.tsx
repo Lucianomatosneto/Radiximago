@@ -30,9 +30,9 @@ type Modo = IntensidadeFundo | 'nenhum'
 const SEM_FUNDO = ['/login']
 // mapa CHEIO so nas telas de entrada (01/11/2026: Banco de imagens passou
 // para o modo discreto - e tela de trabalho com radiografias)
-const VIVO = ['/conheca', '/acesso-negado', '/esqueci-senha', '/redefinir-senha', '/solicitar-acesso', '/confirmar-email']
+const VIVO = ['/conheca', '/acesso-negado', '/esqueci-senha', '/redefinir-senha', '/solicitar-acesso', '/confirmar-email', '/instituicao']
 // Telas publicas desenhadas so para fundo escuro (texto branco sobre vidro)
-const SEMPRE_ESCURO = ['/esqueci-senha', '/redefinir-senha', '/solicitar-acesso', '/confirmar-email']
+const SEMPRE_ESCURO = ['/esqueci-senha', '/redefinir-senha', '/solicitar-acesso', '/confirmar-email', '/instituicao']
 // Telas que mostram a leitura do hemisferio no canto
 // (27/10/2026) so a tela de login mostra o hemisferio - e ela tem a propria
 // leitura (login/page.tsx); nas demais telas a caixa nao aparece mais
