@@ -37,6 +37,7 @@ const PERFIS_USUARIO = [
   'estudante',
   'pesquisador',
   'suporte',
+  'administrador_instituicao',
 ]
 
 interface SettingsResponse {

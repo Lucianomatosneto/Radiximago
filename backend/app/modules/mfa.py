@@ -45,7 +45,8 @@ from app.core.config import settings
 from app.core.security import pwd_context
 from app.modules.users import User, UserRole
 
-PERFIS_MFA_OBRIGATORIO = (UserRole.administrador, UserRole.suporte, UserRole.curador)
+# 30/11/2026: + administrador da instituicao (Instituicoes, decisao I6)
+PERFIS_MFA_OBRIGATORIO = (UserRole.administrador, UserRole.suporte, UserRole.curador, UserRole.administrador_instituicao)
 NOME_NO_APLICATIVO = "Radix Imago"
 QUANTIDADE_CODIGOS_RECUPERACAO = 8
 TENTATIVAS_POR_DESAFIO = 5

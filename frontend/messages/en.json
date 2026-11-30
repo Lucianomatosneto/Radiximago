@@ -86,7 +86,7 @@
           "texto": "dental exam types in the pilot: periapical, bitewing, occlusal, panoramic and CT"
         },
         "perfis": {
-          "valor": "6",
+          "valor": "7",
           "texto": "access profiles, each seeing only what it needs"
         },
         "anonimo": {
@@ -1923,7 +1923,8 @@
       "professor": "Professor",
       "estudante": "Student",
       "pesquisador": "Researcher",
-      "suporte": "Support"
+      "suporte": "Support",
+      "administrador_instituicao": "Institution administrator"
     },
     "encerrarAcessos": "End sessions",
     "encerrarAcessosDica": "Signs this person out of every device. The account stays active: they just need to sign in again.",

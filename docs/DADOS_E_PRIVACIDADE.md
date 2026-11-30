@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão do documento | 2.0 — 29/11/2026 |
+| Versão do documento | 2.1 — 30/11/2026 |
 | Responsável | Luciano de Matos Neto (PPGINFOS/UFSC) |
 | Base | OWASP ASVS 5.0: 14.1.1, 14.1.2, 8.1.2, 8.2.3 e 14.2.4; LGPD (Lei 13.709/2018), art. 5º, 6º, 11, 12, 13 e 46 |
 | Conferido com | código do commit em que este arquivo entrou: modelos em `backend/app/modules/*.py`, rotas e `docker-compose.yml` |
@@ -40,7 +40,10 @@ O Radix Imago é uma plataforma **acadêmica** de ensino e pesquisa com radiogra
 | Resumo da senha | `users.senha_hash` (Argon2id; as anteriores a 19/10/2026 em bcrypt, custo 12, até o próximo login) | N3 | substituído a cada troca |
 | Login em duas etapas: segredo do aplicativo, último código aceito, resumos dos códigos de recuperação | `users.totp_segredo_cifrado` (**cifrado**), `totp_ultimo_passo`, `codigos_recuperacao` (só resumo SHA-256) | N3 | apagados ao desligar ou redefinir |
 | Código de redefinição de senha | `users.reset_token` — **só o resumo SHA-256** | N3 | 60 min, uso único |
-| Pedido de acesso (nome, e-mail, instituição, motivo, resumo da senha) | `access_requests` — código de confirmação só como resumo SHA-256 | N2/N3 | mantido como histórico da decisão |
+| Pedido de acesso (nome, e-mail, instituição, motivo, resumo da senha) | `access_requests` — código de confirmação só como resumo SHA-256; desde 30/11/2026 também `instituicao_id` (instituição escolhida na lista) | N2/N3 | mantido como histórico da decisão |
+| Instituições (30/11/2026): nome, sigla, cidade, UF, país, tipo, situação | `instituicoes` — dado institucional, não pessoal | N0 | enquanto existir |
+| Cadastro de instituição: dados da instituição e do 1º administrador (nome, e-mail, cargo, resumo da senha), declaração de representação e versão do Termo de Adesão aceita | `pedidos_instituicao` — código de confirmação só como resumo SHA-256; a senha passa para a conta ao aprovar | N2/N3 | mantido como histórico da decisão |
+| Indicação de 2º administrador da instituição | `indicacoes_admin_instituicao` (quem indicou, quem foi indicado, decisão do Rádix) | N2 | histórico da decisão |
 | Sessões (`jti`, início, fim, motivo, endereço de rede, **resumo** do aparelho — ex.: "Chrome · Windows" —, último uso, data e versão do aceite do termo de ciência) | `sessoes_usuario`; o texto completo do navegador **não** é guardado (minimização) | N3 (`jti`) / N2 (origem) | apagadas 30 dias após encerradas |
 | Fichas, achados, erros técnicos, histórico, segunda opinião | `curations`, `achados`, `erros_tecnicos`, `curation_history`, `curation_reviews` | N0/N1 | permanente (rastreabilidade científica) |
 | Informações adicionais e anexos da ficha (texto livre e imagens anexadas pelo curador) | `curations.informacoes_adicionais`; tabela `anexos_curadoria`; arquivos em `backend/anexos_curadoria` (**fora** da pasta pública `uploads`, entregues só pela API com login; regravados sem metadados). Não passam pela anonimização do DICOM: a tela avisa para não anexar nada com nome, data ou número do paciente | N1 | junto com a ficha; o anexo removido é apagado do disco |
@@ -95,7 +98,8 @@ Perfis (`backend/app/modules/auth.py`):
 - curador;
 - professor;
 - pesquisador;
-- estudante.
+- estudante;
+- administrador_instituicao (30/11/2026): gerencia **só** as pessoas da própria instituição e só dos perfis estudante, professor, curador e pesquisador (aprovar pedidos, bloquear, encerrar acessos, redefinir o 2º fator); vê a atividade (ação, resultado e data) só dessas pessoas; nunca vê outra instituição, nunca cria administradores e não vê a auditoria geral. Tudo conferido no servidor (`app/modules/instituicoes.py`; quem está fora do escopo recebe 404).
 
 | Recurso / campo | Estudante, pesquisador | Professor | Curador, suporte | Administrador |
 |---|---|---|---|---|
@@ -136,7 +140,7 @@ Campos sensíveis (perfil, situação, dono, bloqueio, e-mail) só são aceitos 
 |---|---|---|
 | Pedido de acesso | e-mail; perfil **pretendido** (curador ou estudante; quem decide é o administrador) | público |
 | Esqueci a senha | e-mail | público |
-| Aprovar pedido de acesso | perfil concedido | administrador |
+| Aprovar pedido de acesso | perfil concedido | administrador; administrador da instituição (só estudante, professor, curador e pesquisador, e só pedidos da instituição dele) |
 | Criar usuário | e-mail, perfil | administrador |
 | Compartilhar imagem | e-mail do destinatário | quem compartilha |
 | Editar termo do vocabulário / macro | ativo | curadoria |
@@ -187,3 +191,4 @@ A troca de **situação da ficha** acontece só pelas ações próprias (aprovar
 | 1.20 | 24/11/2026 | Pintura nos cortes da tomografia (`segmentacoes_curadoria.plano`/`corte`) |
 | 1.21 | 24/11/2026 | Exportação das marcações da tomografia passa a ser registrada na auditoria |
 | 1.22 | 24/11/2026 | Consentimento da pesquisa e resultados do modo desafio (registro desligado até o TCLE) |
+| 2.1 | 30/11/2026 | Instituições e perfil administrador da instituição (cadastro, aprovação pelo Rádix, escopo por instituição) |

@@ -49,7 +49,7 @@ class Sugestao(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     usuario_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     # perfil de quem enviou, no momento do envio
-    perfil: Mapped[str] = mapped_column(String(20), nullable=False)
+    perfil: Mapped[str] = mapped_column(String(30), nullable=False)  # 30 desde 30/11/2026 (administrador_instituicao)
     texto: Mapped[str] = mapped_column(Text, nullable=False)
     contato: Mapped[str | None] = mapped_column(String(200), nullable=True)
     andamento: Mapped[str] = mapped_column(String(20), nullable=False, default=AndamentoSugestao.RECEBIDA.value, index=True)
