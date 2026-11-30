@@ -3666,5 +3666,40 @@
     "preservacao": "The original DICOM files are not changed; the new series is linked to the source study and series.",
     "verTitulo": "Series {n} (MPR)",
     "fechar": "Close"
+  },
+  "ConsentimentoDesafio": {
+    "titulo": "Master's research",
+    "participando": "You are taking part (consent form version {versao}): challenge results are stored.",
+    "naoParticipando": "You are not taking part: results are not stored.",
+    "registroDesligado": "(recording turned off on the server)",
+    "verTermo": "See the form",
+    "fecharTermo": "Close the form",
+    "avisoTeste": "PROVISIONAL TEXT, FOR LOCAL TESTING ONLY. This is not the consent form approved by the Ethics Committee.",
+    "resumo1": "This master's research (PPGINFOS) evaluates whether the challenge mode helps students learn to read CT scans.",
+    "resumo2": "If you agree, Rádix stores only counts from each round (how many lesions there were, how many you found and how many clicks you made), linked to a code, without your name. Nothing changes in your grade or access.",
+    "resumo3": "Participation is voluntary. You can withdraw consent at any time, right here; after that nothing new is stored.",
+    "versao": "Form version: {versao}",
+    "aceitar": "I have read and agree to take part",
+    "retirar": "Withdraw my consent",
+    "erro": "Could not record it now. Please try again."
+  },
+  "ResultadosDesafio": {
+    "titulo": "Challenge mode: research results",
+    "baixarCsv": "Download CSV",
+    "ligado": "Recording on",
+    "desligado": "Recording off",
+    "versao": "Consent form version {versao}",
+    "semTcle": "no consent form set",
+    "resumo": "{consentimentos} active consents, {rodadas} rounds from {participantes} participants, average hit rate {acerto}",
+    "avisoTeste": "TEST version: these results come from local testing and must be deleted before real data collection.",
+    "vazio": "No results stored yet.",
+    "participante": "Participant (code)",
+    "ficha": "Record",
+    "encontradas": "Found",
+    "palpites": "Clicks",
+    "acerto": "Hit rate",
+    "tcle": "Form",
+    "data": "Date",
+    "erro": "Could not load the results."
   }
 }

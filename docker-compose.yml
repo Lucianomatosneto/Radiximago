@@ -316,6 +316,24 @@ services:
     networks:
       - radix-network
 
+  # --- Caixa de e-mail FALSA, so para avaliacao local (30/11/2026) ---
+  # Mailpit: recebe TODOS os e-mails que o Radix envia (convites, pranchas,
+  # confirmacao de cadastro...) e mostra numa pagina em
+  # http://localhost:8025. Nada sai do computador. So liga com o perfil
+  # "avaliacao":  docker compose --profile avaliacao up -d
+  # e no .env:  SMTP_HOST=radix-mailpit  SMTP_PORT=1025  SMTP_USE_TLS=false
+  # (ver docs/AVALIACAO_LOCAL.md). Portas so no proprio computador.
+  radix-mailpit:
+    image: axllent/mailpit:v1.21
+    container_name: radix-mailpit
+    profiles: ['avaliacao']
+    logging: *registros
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:8025:8025'
+    networks:
+      - radix-network
+
 # --- Volumes persistentes ---
 volumes:
   postgres_data:
