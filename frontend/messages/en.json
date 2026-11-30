@@ -2891,7 +2891,7 @@
       "erro": "Could not record your acknowledgement. Please try again."
     },
     "carregando": "Loading...",
-    "subtituloEstudante": "Send a photo of a radiograph from your phone or a DICOM file from your computer. Choose whether it stays with you only or goes to a professor or curator for review.",
+    "subtituloEstudante": "Send a photo of a radiograph from your phone or a DICOM file from your computer. Choose whether it stays with you only or goes to a professor, curator or researcher for review.",
     "subtituloEquipe": "Send a photo of a radiograph from your phone or DICOM files. They go to the curation queue, where the curator decides what enters the image bank.",
     "passo1": "DICOM file from the computer",
     "tirarFoto": "Take a photo with the camera",
@@ -2906,7 +2906,7 @@
       },
       "analise": {
         "titulo": "Send for review",
-        "explica": "Goes only to the professor or curator you choose. They decide to send it to the curation queue or return it with a note."
+        "explica": "Goes only to the professor, curator or researcher you choose. They decide to send it to the curation queue or return it with a note."
       },
       "fila": {
         "titulo": "Curation queue",
@@ -2914,12 +2914,13 @@
       }
     },
     "quemAnalisa": "Who will review",
-    "escolhaPessoa": "Choose a professor or curator",
+    "escolhaPessoa": "Choose a professor, curator or researcher",
     "recado": "Note (optional)",
     "recadoExemplo": "E.g.: professor, is this a periapical lesion?",
     "perfis": {
       "professor": "professor",
-      "curador": "curator"
+      "curador": "curator",
+      "pesquisador": "researcher"
     },
     "avisoDados": "Before sending, check that no name, date of birth or other patient data shows in the image. The system anonymizes the file data, but a name written on the film must be covered.",
     "escolhaArquivo": "Choose at least one image.",

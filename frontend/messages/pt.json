@@ -2891,7 +2891,7 @@
       "erro": "Não foi possível registrar o aceite. Tente de novo."
     },
     "carregando": "Carregando...",
-    "subtituloEstudante": "Envie a foto de uma radiografia pelo celular ou um arquivo DICOM do computador. Escolha se ela fica só com você ou se vai para um professor ou curador analisar.",
+    "subtituloEstudante": "Envie a foto de uma radiografia pelo celular ou um arquivo DICOM do computador. Escolha se ela fica só com você ou se vai para um professor, curador ou pesquisador analisar.",
     "subtituloEquipe": "Envie a foto de uma radiografia pelo celular ou arquivos DICOM. Eles vão para a fila de curadoria, onde o curador decide o que entra no banco de imagens.",
     "passo1": "Arquivo DICOM do computador",
     "tirarFoto": "Tirar foto com a câmera",
@@ -2906,7 +2906,7 @@
       },
       "analise": {
         "titulo": "Enviar para análise",
-        "explica": "Vai só para o professor ou curador que você escolher. Ele decide colocar na fila de curadoria ou devolver com um recado."
+        "explica": "Vai só para o professor, curador ou pesquisador que você escolher. Ele decide colocar na fila de curadoria ou devolver com um recado."
       },
       "fila": {
         "titulo": "Fila de curadoria",
@@ -2914,12 +2914,13 @@
       }
     },
     "quemAnalisa": "Quem vai analisar",
-    "escolhaPessoa": "Escolha um professor ou curador",
+    "escolhaPessoa": "Escolha um professor, curador ou pesquisador",
     "recado": "Recado (opcional)",
     "recadoExemplo": "Ex.: professor, isto é uma lesão periapical?",
     "perfis": {
       "professor": "professor",
-      "curador": "curador"
+      "curador": "curador",
+      "pesquisador": "pesquisador"
     },
     "avisoDados": "Antes de enviar, confira se não aparece nome, data de nascimento ou outro dado do paciente na imagem. O sistema anonimiza os dados do arquivo, mas um nome escrito no filme precisa ser coberto.",
     "escolhaArquivo": "Escolha pelo menos uma imagem.",
