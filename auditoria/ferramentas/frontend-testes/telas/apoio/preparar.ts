@@ -4,7 +4,14 @@
 // iguais em todos os testes de telas. Nada disso muda regra de negocio.
 // Roda antes de cada arquivo de teste (setupFiles do vitest.config.ts);
 // nos testes que nao sao de tela (ambiente node) nao faz nada.
-import { vi } from 'vitest'
+import { afterEach, expect, vi } from 'vitest'
+import { textosFaltando } from './textosFaltando'
+
+// toda tela montada com montarTela: nenhuma chave de traducao pode faltar
+afterEach(() => {
+  const faltando = textosFaltando.splice(0)
+  expect(faltando, 'chaves que faltam em frontend/messages/pt.json').toEqual([])
+})
 
 if (typeof window !== 'undefined') {
   // rolar a pagina / ate um elemento
