@@ -86,6 +86,13 @@ describe('Cadastre sua instituicao', () => {
     expect(screen.getByText(/digite a mesma senha/)).toBeTruthy()
   })
 
+  it('mostra o aviso de que o Termo de Adesao e provisorio (texto traduzido, nao a chave)', () => {
+    servidorFalso({})
+    montarTela(<CadastroInstituicaoPage />)
+    expect(screen.getByText(/Versão provisória do Termo de Adesão/)).toBeTruthy()
+    expect(screen.queryByText(/CadastroInstituicao\./)).toBeNull()
+  })
+
   it('senha recusada pelo servidor: mensagem traduzida', async () => {
     const u = userEvent.setup()
     servidorFalso({ 'POST /instituicoes/cadastro': { status: 422, corpo: { detail: 'Essa senha é muito comum ou fácil de adivinhar. Escolha outra (dica: uma frase curta).' } } })

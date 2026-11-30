@@ -281,7 +281,7 @@ export default function CadastroInstituicaoPage() {
                 <li>{t('termo.finalidade')}</li>
                 <li>{t('termo.auditoria')}</li>
               </ul>
-              <p className="text-xs text-amber-300">{t('termo.rascunho')}</p>
+              <p className="text-xs text-amber-300">{t('rascunho')}</p>
             </fieldset>
 
             {erro && (

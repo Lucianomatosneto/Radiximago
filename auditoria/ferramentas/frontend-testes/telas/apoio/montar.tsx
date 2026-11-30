@@ -9,12 +9,21 @@ import { render } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { vi } from 'vitest'
 import mensagens from '../../../../../frontend/messages/pt.json'
+import { textosFaltando } from './textosFaltando'
 
 export const API = 'http://api.teste' // o mesmo do vitest.config.ts (env)
 
 export function montarTela(tela: ReactElement) {
   return render(
-    <NextIntlClientProvider locale="pt" messages={mensagens} timeZone="America/Sao_Paulo">
+    <NextIntlClientProvider
+      locale="pt"
+      messages={mensagens}
+      timeZone="America/Sao_Paulo"
+      onError={(erro) => {
+        // chave que nao existe em pt.json: o teste falha no fim (preparar.ts)
+        if (erro.code === 'MISSING_MESSAGE') textosFaltando.push(erro.message)
+      }}
+    >
       {tela}
     </NextIntlClientProvider>
   )
