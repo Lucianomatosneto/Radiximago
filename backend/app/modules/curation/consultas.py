@@ -50,6 +50,32 @@ def _perfil(usuario: User) -> str:
     return usuario.perfil.value if hasattr(usuario.perfil, "value") else str(usuario.perfil)
 
 
+PERFIS_SEGUNDA_OPINIAO = ("curador", "administrador")
+REVISAO_EM_ANDAMENTO = (StatusRevisao.SOLICITADA.value, StatusRevisao.RESPONDIDA.value)
+
+
+def _pode_ver_imagem(db: Session, imagem: OrthancReference, usuario: User) -> bool:
+    """
+    Quem pode abrir a imagem (link do visualizador, series, previa).
+    Regra geral: visivel_para (destino fila/analise/pessoal). Excecao
+    (relatorio de auditoria, ponto 24 - 29/11/2026): imagem com SEGUNDA
+    OPINIAO EM ANDAMENTO abre para os perfis da Segunda opiniao - antes, a
+    imagem enviada "para analise" de um curador aparecia na fila do revisor,
+    mas nao abria (404).
+    """
+    perfil = _perfil(usuario)
+    if visivel_para(imagem, usuario.id, perfil):
+        return True
+    if perfil not in PERFIS_SEGUNDA_OPINIAO:
+        return False
+    return db.query(
+        db.query(CurationReview.id)
+        .join(Curation, Curation.id == CurationReview.curation_id)
+        .filter(Curation.orthanc_reference_id == imagem.id, CurationReview.status.in_(REVISAO_EM_ANDAMENTO))
+        .exists()
+    ).scalar()
+
+
 # ---------------------------------------------------------------------
 # GET /curation/pending
 # ---------------------------------------------------------------------
@@ -330,7 +356,7 @@ def obter_link_visualizador(
         .filter(OrthancReference.id == orthanc_reference_id)
         .first()
     )
-    if not imagem or not visivel_para(imagem, usuario.id, _perfil(usuario)):
+    if not imagem or not _pode_ver_imagem(db, imagem, usuario):
         raise HTTPException(
             status_code=404,
             detail=f"Imagem {orthanc_reference_id} nao encontrada em orthanc_references.",
@@ -388,7 +414,7 @@ def obter_series_do_estudo_pendente(
         .filter(OrthancReference.id == orthanc_reference_id)
         .first()
     )
-    if not imagem or not visivel_para(imagem, usuario.id, _perfil(usuario)):
+    if not imagem or not _pode_ver_imagem(db, imagem, usuario):
         raise HTTPException(
             status_code=404,
             detail=f"Imagem {orthanc_reference_id} nao encontrada em orthanc_references.",
@@ -420,7 +446,7 @@ def obter_preview_pendente(
         .filter(OrthancReference.id == orthanc_reference_id)
         .first()
     )
-    if not imagem or not visivel_para(imagem, usuario.id, _perfil(usuario)):
+    if not imagem or not _pode_ver_imagem(db, imagem, usuario):
         raise HTTPException(
             status_code=404,
             detail=f"Imagem {orthanc_reference_id} nao encontrada em orthanc_references.",
