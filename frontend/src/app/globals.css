@@ -745,5 +745,51 @@ a.bg-brand:not(.sem-vidro)::before,
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+   PAINEL DA CURADORIA ao lado da imagem (29/11/2026 - relatorio, ponto 11):
+   so apresentacao - secoes, rotulos pequenos em caixa alta, valores com
+   peso maior e a descricao com leitura confortavel.
+   ===================================================================== */
+.painel-curadoria-sobretitulo {
+  margin-bottom: 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(var(--rgb-brand-300));
+}
+.painel-curadoria-secao {
+  border: 1px solid rgb(255 255 255 / 0.07);
+  border-radius: 0.75rem;
+  padding: 0.7rem 0.8rem;
+  background: rgb(255 255 255 / 0.025);
+}
+.light .painel-curadoria-secao {
+  border-color: rgb(15 23 42 / 0.08);
+  background: rgb(15 23 42 / 0.02);
+}
+.painel-curadoria-titulo {
+  margin-bottom: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: rgb(var(--rgb-ink));
+}
+.painel-curadoria-campo dt {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgb(var(--rgb-ink-3));
+}
+.painel-curadoria-campo dd {
+  margin-top: 0.1rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: rgb(var(--rgb-ink));
+}
+.painel-curadoria-campo dd.painel-curadoria-texto {
+  font-weight: 400;
+  line-height: 1.6;
   color: rgb(var(--rgb-ink-2));
 }
