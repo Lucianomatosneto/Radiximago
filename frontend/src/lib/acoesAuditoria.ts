@@ -175,6 +175,7 @@ export const GRUPOS_ACOES: GrupoAcoes[] = [
       a('consulta_resultados_desafio', 'Consultou os resultados do modo desafio (pseudonimizados)', 'Viewed the challenge mode results (pseudonymized)'),
       a('exportacao_marcacoes_tc', 'Exportação das marcações da tomografia (JSON)', 'Export of CT marks (JSON)'),
       a('reconstrucao_mpr', 'Reconstrução multiplanar (MPR) salva no estudo', 'Multiplanar reconstruction (MPR) saved in the study'),
+      a('reconstrucao_obliqua', 'Série por angulação gerada na Estação de trabalho', 'Angled series generated in the Workstation'),
       a('marcacao_canal_mandibular', 'Canal mandibular marcado na reconstrução', 'Mandibular canal marked on the reconstruction'),
       a('moldura_recortada', 'Moldura branca recortada', 'White frame cropped'),
       a('curadorias_zeradas', 'Curadorias zeradas (roteiro)', 'Curations reset (script)'),

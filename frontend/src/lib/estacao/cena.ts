@@ -54,6 +54,9 @@ export interface EstadoVolume {
   escala: Escala | null
   limiarAuto: number | null
   faixa: [number, number] | null
+  /** cortes NAO axiais (ex.: serie gerada por angulacao): o 1o quadro mostra
+   *  o plano da propria serie (etapa 1b) */
+  nativo: boolean
 }
 
 interface Ouvintes {
@@ -79,17 +82,29 @@ type VolumeVp = {
   getActors: () => { actor: { getProperty: () => unknown } }[]
   canvasToWorld: (p: [number, number]) => [number, number, number]
   getIntensityFromWorld: (p: [number, number, number]) => number
-  getCamera: () => { viewPlaneNormal: number[]; viewUp: number[] }
+  getCamera: () => { viewPlaneNormal: number[]; viewUp: number[]; focalPoint: number[] }
   canvas: HTMLCanvasElement
 }
 
-const MOTOR_ID = 'radix-estacao'
-const GRUPO_PLANOS = 'radix-estacao-planos'
-const GRUPO_3D = 'radix-estacao-3d'
+// cada Cena tem os SEUS nomes de motor e de grupos de ferramentas: trocar de
+// serie (ou o React montar a tela duas vezes em desenvolvimento) nao deixa uma
+// cena fechada apagar o motor ou as ferramentas da cena nova
+let contadorCenas = 0
 const ORIENTACAO: Record<Exclude<Plano, 'tresD'>, string> = { axial: 'axial', sagital: 'sagittal', coronal: 'coronal' }
 
 /** ferramentas de medida (as que viram linha na lista de medidas) */
 const MEDIDAS: NomeFerramenta[] = ['distancia', 'angulo', 'densidade', 'area', 'retangulo', 'seta']
+
+/** os cortes da serie NAO sao axiais (orientacao dos cortes longe de 1,0,0 / 0,1,0) */
+export function cortesInclinados(imageId: string | undefined): boolean {
+  if (!imageId) return false
+  const plano = core.metaData.get('imagePlaneModule', imageId) as { rowCosines?: number[]; columnCosines?: number[] } | undefined
+  const linha = plano?.rowCosines
+  const coluna = plano?.columnCosines
+  if (!linha || !coluna) return false
+  const longe = (v: number[], ref: number[]) => Math.max(...v.map((x, i) => Math.abs(Number(x) - ref[i]))) > 0.05
+  return longe(linha, [1, 0, 0]) || longe(coluna, [0, 1, 0])
+}
 
 export class Cena {
   private motor: InstanceType<typeof core.RenderingEngine> | null = null
@@ -103,22 +118,38 @@ export class Cena {
   private desligar: (() => void)[] = []
   private elementos: Partial<Record<Plano, HTMLDivElement>> = {}
   private estadoVolume: EstadoVolume = {
-    carregado: false, progresso: 0, dimensoes: null, espacamento: null, reduzido: false, escala: null, limiarAuto: null, faixa: null,
+    carregado: false, progresso: 0, dimensoes: null, espacamento: null, reduzido: false, escala: null, limiarAuto: null, faixa: null, nativo: false,
   }
+
+  private fechada = false
+  private readonly motorId: string
+  private readonly grupoPlanos: string
+  private readonly grupo3d: string
 
   constructor(ouvintes: Ouvintes = {}) {
     this.ouvintes = ouvintes
+    contadorCenas += 1
+    this.motorId = `radix-estacao-${contadorCenas}`
+    this.grupoPlanos = `${this.motorId}-planos`
+    this.grupo3d = `${this.motorId}-3d`
   }
 
   /** liga o motor, cria os quadros e comeca a carregar o volume da serie */
   async abrir(estudo: string, serie: string, elementos: Record<Plano, HTMLDivElement>) {
     await iniciarMotor()
-    this.fechar()
+    if (this.fechada) return
+    this.desmontar()
     this.elementos = elementos
     const ids = await carregarSerie(estudo, serie)
+    if (this.fechada) return
+    // serie com cortes inclinados (gerada por angulacao, ou adquirida assim):
+    // o 1o quadro mostra os cortes como foram gravados ("plano da serie")
+    const nativo = cortesInclinados(ids[0])
+    this.estadoVolume = { ...this.estadoVolume, nativo }
     this.volumeId = `cornerstoneStreamingImageVolume:radix-${serie}`
     const volume = await core.volumeLoader.createAndCacheVolume(this.volumeId, { imageIds: ids })
-    const motor = new core.RenderingEngine(MOTOR_ID)
+    if (this.fechada) return
+    const motor = new core.RenderingEngine(this.motorId)
     this.motor = motor
     const O = core.Enums.OrientationAxis as unknown as Record<string, string>
     const preto: [number, number, number] = [0, 0, 0]
@@ -127,7 +158,7 @@ export class Cena {
         viewportId: p,
         type: core.Enums.ViewportType.ORTHOGRAPHIC,
         element: elementos[p],
-        defaultOptions: { orientation: O[ORIENTACAO[p].toUpperCase()], background: preto },
+        defaultOptions: { orientation: p === 'axial' && nativo ? O.ACQUISITION : O[ORIENTACAO[p].toUpperCase()], background: preto },
       })),
       {
         viewportId: 'tresD',
@@ -139,7 +170,9 @@ export class Cena {
     this.ouvirVolume()
     ;(volume as unknown as { load: () => void }).load()
     await core.setVolumesForViewports(motor, [{ volumeId: this.volumeId }], ['axial', 'sagital', 'coronal'])
+    if (this.fechada) return
     await core.setVolumesForViewports(motor, [{ volumeId: this.volumeId }], ['tresD'])
+    if (this.fechada) return
     ;(['axial', 'sagital', 'coronal'] as const).forEach((p) => {
       // qualidade: interpolacao linear entre os voxels (sem "escadinha")
       this.vp(p)?.setProperties({ interpolationType: 1 })
@@ -151,11 +184,17 @@ export class Cena {
     motor.render()
   }
 
+  /** fecha de vez: o que ainda estiver carregando para no meio */
   fechar() {
+    this.fechada = true
+    this.desmontar()
+  }
+
+  private desmontar() {
     this.desligar.forEach((f) => f())
     this.desligar = []
-    try { tools.ToolGroupManager.destroyToolGroup(GRUPO_PLANOS) } catch { /* nao havia */ }
-    try { tools.ToolGroupManager.destroyToolGroup(GRUPO_3D) } catch { /* nao havia */ }
+    try { tools.ToolGroupManager.destroyToolGroup(this.grupoPlanos) } catch { /* nao havia */ }
+    try { tools.ToolGroupManager.destroyToolGroup(this.grupo3d) } catch { /* nao havia */ }
     if (this.motor) {
       try { this.motor.destroy() } catch { /* ja destruido */ }
       this.motor = null
@@ -179,8 +218,8 @@ export class Cena {
   private montarFerramentas() {
     const T = tools
     const B = T.Enums.MouseBindings
-    const planos = T.ToolGroupManager.createToolGroup(GRUPO_PLANOS)!
-    ;(['axial', 'sagital', 'coronal'] as const).forEach((p) => planos.addViewport(p, MOTOR_ID))
+    const planos = T.ToolGroupManager.createToolGroup(this.grupoPlanos)!
+    ;(['axial', 'sagital', 'coronal'] as const).forEach((p) => planos.addViewport(p, this.motorId))
     planos.addTool(FERRAMENTAS.linhas, {
       getReferenceLineColor: (id: string) => COR_DO_PLANO[id as Plano] ?? '#94a3b8',
       getReferenceLineControllable: () => true,
@@ -197,8 +236,8 @@ export class Cena {
     MEDIDAS.forEach((n) => planos.setToolPassive(FERRAMENTAS[n]))
     planos.setToolActive(FERRAMENTAS.linhas, { bindings: [{ mouseButton: B.Primary }] })
 
-    const tres = T.ToolGroupManager.createToolGroup(GRUPO_3D)!
-    tres.addViewport('tresD', MOTOR_ID)
+    const tres = T.ToolGroupManager.createToolGroup(this.grupo3d)!
+    tres.addViewport('tresD', this.motorId)
     ;(['girar3d', 'mover', 'zoom'] as NomeFerramenta[]).forEach((n) => tres.addTool(FERRAMENTAS[n]))
     tres.setToolActive(FERRAMENTAS.girar3d, { bindings: [{ mouseButton: B.Primary }] })
     tres.setToolActive(FERRAMENTAS.mover, { bindings: [{ mouseButton: B.Auxiliary }] })
@@ -207,7 +246,7 @@ export class Cena {
 
   /** ferramenta do botao esquerdo nos planos */
   escolherFerramenta(nome: NomeFerramenta) {
-    const g = tools.ToolGroupManager.getToolGroup(GRUPO_PLANOS)
+    const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos)
     if (!g) return
     const B = tools.Enums.MouseBindings
     const atual = this.ferramenta
@@ -230,7 +269,7 @@ export class Cena {
 
   /** "Restaurar ângulos": planos retos de novo, centro no meio do volume */
   restaurarAngulos() {
-    const g = tools.ToolGroupManager.getToolGroup(GRUPO_PLANOS)
+    const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos)
     const inst = g?.getToolInstance(FERRAMENTAS.linhas) as { resetCrosshairs?: () => void } | undefined
     try { inst?.resetCrosshairs?.() } catch { /* segue */ }
     ;(['axial', 'sagital', 'coronal'] as const).forEach((p) => this.vp(p)?.resetCamera({ resetPan: true, resetZoom: true, resetToCenter: true, resetRotation: true }))
@@ -344,6 +383,19 @@ export class Cena {
     this.avisarMedidas()
   }
 
+  /**
+   * PLANO DO QUADRO (etapa 1b, serie por angulacao): a direcao perpendicular
+   * (normal), o "para cima" e um ponto do corte atual, em mm do paciente.
+   * Com as linhas giradas, e o plano obliquo que esta na tela.
+   */
+  planoAtual(plano: Plano): { normal: number[]; cima: number[]; centro: number[] } | null {
+    if (plano === 'tresD') return null
+    const cam = this.vp(plano)?.getCamera()
+    if (!cam?.viewPlaneNormal || !cam.viewUp || !cam.focalPoint) return null
+    const r = (v: number[]) => v.map((x) => Math.round(x * 1e6) / 1e6)
+    return { normal: r(cam.viewPlaneNormal), cima: r(cam.viewUp), centro: r(cam.focalPoint) }
+  }
+
   /** foto do quadro (PNG) - so o que esta na tela */
   foto(plano: Plano): string | null {
     try {
@@ -396,6 +448,7 @@ export class Cena {
     // o motor avisa quando teve de reduzir o volume (nao deveria: desligado no motor)
     const reduzido = Boolean((volume as unknown as { isReduced?: () => boolean }).isReduced?.())
     this.estadoVolume = {
+      ...this.estadoVolume,
       carregado: true,
       progresso: 100,
       dimensoes: volume.dimensions,

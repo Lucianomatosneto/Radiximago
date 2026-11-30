@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão do documento | 1.25 — 30/11/2026 |
+| Versão do documento | 1.26 — 30/11/2026 |
 | Responsável | Luciano de Matos Neto (PPGINFOS/UFSC) |
 | Referência | OWASP Application Security Verification Standard (ASVS) 5.0.0 — alvo: **Nível 2** |
 | Atende diretamente | ASVS 2.1.1, 5.1.1, 6.1.1, 6.3.1 (com o código), 7.1.1, 7.1.2, 8.1.1, 15.1.1 |
@@ -225,7 +225,7 @@ Implementação: `app/modules/sessoes.py` (tabela `sessoes_usuario`), `app/core/
 | Ver as atividades (ação, resultado e data, sem detalhes) das pessoas de uma instituição | ✅ todas | — | — | — | — | — | só da própria |
 | Indicar o 2º administrador da própria instituição (só vale com a aprovação do administrador do Rádix) | — | — | — | — | — | — | ✅ |
 | Resultados do modo desafio, com pseudônimo `P-xxxxxxxx` (30/11/2026; registro desligado até o TCLE) | ✅ | — | — | — | — | — | — |
-| Reconstruções da tomografia (panorâmica, canal, MPR): **criar** | ✅ | — | ✅ | — | — | — | — |
+| Reconstruções da tomografia (panorâmica, canal, MPR, série por angulação da Estação): **criar** | ✅ | — | ✅ | — | — | — | — |
 
 Fonte única: constantes `PERFIS_ADMIN`, `PERFIS_IMAGENS`, `PERFIS_CURADORIA` (leitura), `PERFIS_CURADORIA_ESCRITA`, `PERFIS_ENVIO_IMAGENS` em `app/modules/auth.py`, aplicadas por `exigir_perfis(...)` em cada rota. O administrador da instituição (30/11/2026) entra pelas constantes `PERFIS_GESTAO_PESSOAS` e `PERFIS_GERIDOS_PELA_INSTITUICAO` de `app/modules/instituicoes.py`; o escopo (só a própria instituição, só os 4 perfis, instituição ativa) é conferido em cada rota por `filtrar_usuarios_do_escopo` e `conferir_alvo_no_escopo`, e quem está fora recebe **404** (não revela que a pessoa existe). **Toda** rota exige login, exceto login, cadastro, senha, verificação de saúde, Termos e, desde 30/11/2026, o cadastro público de instituição, a confirmação do e-mail dele e a lista pública de instituições ativas (só nome e sigla), todas com limite de tentativas. A lista aprovada de rotas públicas é conferida por `auditoria/testes_api/test_rotas_exigem_login.py`.
 
@@ -245,7 +245,7 @@ Fonte única: constantes `PERFIS_ADMIN`, `PERFIS_IMAGENS`, `PERFIS_CURADORIA` (l
 | Marcações locais da resposta a um compartilhamento (29/11/2026) | ficam **só na resposta** (quem respondeu e quem recebeu a resposta); nunca alteram a ficha da curadoria |
 | Resultados do modo desafio | só o administrador; só contagens, por pseudônimo, sem nome, e-mail ou número de cadastro; cada consulta vai para a auditoria |
 
-Testes: `test_auth.py`, `test_acesso_imagens.py`, `test_saved_images.py`, `test_compartilhamentos.py`, `test_achados_api.py` (IDOR), `test_search_golden_rule.py`; desde 30/11/2026 também `test_instituicoes.py` (13 testes "deve negar" e "deve funcionar" do escopo por instituição), `test_dados_paciente_envio.py`, `test_marcacoes_locais_compartilhamento.py`, `test_mpr_curadoria.py`, `test_desafio_resultados_avaliacao.py`.
+Testes: `test_auth.py`, `test_acesso_imagens.py`, `test_saved_images.py`, `test_compartilhamentos.py`, `test_achados_api.py` (IDOR), `test_search_golden_rule.py`; desde 30/11/2026 também `test_instituicoes.py` (13 testes "deve negar" e "deve funcionar" do escopo por instituição), `test_dados_paciente_envio.py`, `test_marcacoes_locais_compartilhamento.py`, `test_mpr_curadoria.py`, `test_desafio_resultados_avaliacao.py`; e `test_serie_obliqua.py` (série por angulação: só curador e administrador; estudante e professor recebem 403).
 
 ## 5.1 Proteção no navegador (ASVS 3.2.1, 3.4.4–3.4.6, 3.5.1, 3.5.2)
 
@@ -358,6 +358,7 @@ Tabela `audit_logs`: usuário, ação, entidade, resultado, detalhes e horário 
 | 1.7 | 18/10/2026 | Meus acessos, encerramento pelo administrador, reautenticação e crachá com emissor/público/tipo (seção 4) |
 | 1.24 | 30/11/2026 | Revisão ASVS das rotas criadas depois de 13/11: autorização por instituição (5.1 e 5.2, coluna do administrador da instituição), rotas públicas novas, dados do paciente, marcações locais, MPR e resultados do desafio; 2 etapas obrigatória para o administrador da instituição (3.4) |
 | 1.25 | 30/11/2026 | Estação de trabalho da tomografia: `'wasm-unsafe-eval'` na CSP das telas e repasse `/dicom-web` só pela portaria das imagens (5.1) |
+| 1.26 | 30/11/2026 | Série por angulação da Estação de trabalho (etapa 1b): mesma regra de criação das reconstruções (curador e administrador) |
 | 1.23 | 18/11/2026 | Anonimização (6.1): UIDs calculados com chave secreta (`ANONIMIZACAO_CHAVE_UID`) no lugar do sorteio — cortes de tomografia no mesmo exame, arquivo repetido reconhecido sem tocar na imagem do acervo; paciente fictício por estudo |
 | 1.22 | 12/11/2026 | "Redefinir 2 etapas" exige dois meios de conferência de identidade (lista fechada) e registra quais na auditoria (3.4.1, ASVS 6.4.4) |
 | 1.21 | 12/11/2026 | Procedimento de conferência de identidade quando o segundo fator é perdido (3.4.1, ASVS 6.4.4) e lacuna do registro na auditoria |

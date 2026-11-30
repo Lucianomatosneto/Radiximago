@@ -105,3 +105,87 @@ def gerar_instancia(
     saida = io.BytesIO()
     ds.save_as(saida, enforce_file_format=True)
     return saida.getvalue()
+
+
+# --------------------------------------------------------------------- serie obliqua
+# SERIE POR ANGULACAO (30/11/2026, Estacao de trabalho etapa 1b). Diferente
+# da panoramica (imagem 2D sem posicao no espaco), cada corte obliquo e uma
+# imagem de TOMOGRAFIA REFORMATADA: guarda a posicao (ImagePositionPatient)
+# e a orientacao (ImageOrientationPatient) no espaco do paciente, no mesmo
+# referencial da tomografia (FrameOfReferenceUID). Assim o OHIF e a propria
+# Estacao montam a serie nova como VOLUME (MPR e 3D tambem nela).
+# Padrao DICOM para isso: "CT Image Storage" com ImageType
+# DERIVED\SECONDARY\REFORMATTED (imagem derivada, nao adquirida).
+CAMPOS_DA_TOMOGRAFIA = ("FrameOfReferenceUID", "PositionReferenceIndicator", "PatientPosition", "KVP", "BodyPartExamined")
+
+
+def gerar_instancia_reformatada(
+    origem: Dataset,
+    imagem: np.ndarray,
+    posicao_mm,
+    orientacao,
+    tamanho_pixel_mm: float,
+    espessura_mm: float,
+    intervalo_mm: float,
+    janela: tuple[float, float],
+    serie_uid: str,
+    numero_serie: int,
+    descricao_serie: str,
+    numero_instancia: int,
+    descricao_derivacao: str,
+    comentario: str = "",
+) -> bytes:
+    """Um corte obliquo (bytes DICOM) com posicao e orientacao no espaco."""
+    from pydicom.uid import CTImageStorage
+
+    agora = datetime.now()
+    meta = FileMetaDataset()
+    meta.MediaStorageSOPClassUID = CTImageStorage
+    meta.MediaStorageSOPInstanceUID = generate_uid()
+    meta.TransferSyntaxUID = ExplicitVRLittleEndian
+    ds = FileDataset("obliquo.dcm", {}, file_meta=meta, preamble=b"\0" * 128)
+    for campo in CAMPOS_DO_ESTUDO + CAMPOS_DA_TOMOGRAFIA:
+        if campo in origem:
+            setattr(ds, campo, origem.data_element(campo).value)
+    if "KVP" not in ds:
+        ds.KVP = ""  # obrigatorio na tomografia (tipo 2), pode ficar vazio
+    ds.SOPClassUID = CTImageStorage
+    ds.SOPInstanceUID = meta.MediaStorageSOPInstanceUID
+    ds.SeriesInstanceUID = serie_uid
+    ds.SeriesNumber = numero_serie
+    ds.InstanceNumber = numero_instancia
+    ds.AcquisitionNumber = 1
+    ds.SeriesDescription = descricao_serie[:64]
+    ds.Modality = "CT"
+    ds.ImageType = ["DERIVED", "SECONDARY", "REFORMATTED"]
+    ds.DerivationDescription = descricao_derivacao[:1024]
+    if comentario:
+        ds.ImageComments = comentario[:10240]
+    ds.SeriesDate = ds.ContentDate = agora.strftime("%Y%m%d")
+    ds.SeriesTime = ds.ContentTime = agora.strftime("%H%M%S")
+    ds.BurnedInAnnotation = "NO"
+    ref = Dataset()
+    ref.SeriesInstanceUID = origem.SeriesInstanceUID
+    ds.ReferencedSeriesSequence = Sequence([ref])
+    ds.ImagePositionPatient = [round(float(v), 4) for v in posicao_mm]
+    ds.ImageOrientationPatient = [round(float(v), 6) for v in orientacao]
+    ds.PixelSpacing = [round(float(tamanho_pixel_mm), 6)] * 2
+    ds.SliceThickness = round(float(espessura_mm), 4)
+    ds.SpacingBetweenSlices = round(float(intervalo_mm), 4)
+    pixels = np.clip(np.rint(imagem), -32768, 32767).astype(np.int16)
+    ds.Rows, ds.Columns = pixels.shape
+    ds.SamplesPerPixel = 1
+    ds.PhotometricInterpretation = "MONOCHROME2"
+    ds.BitsAllocated, ds.BitsStored, ds.HighBit = 16, 16, 15
+    ds.PixelRepresentation = 1
+    ds.RescaleSlope, ds.RescaleIntercept, ds.RescaleType = 1, 0, "US"
+    ds.WindowCenter, ds.WindowWidth = round(janela[0], 1), round(janela[1], 1)
+    ds.PixelData = pixels.tobytes()
+    saida = io.BytesIO()
+    ds.save_as(saida, enforce_file_format=True)
+    return saida.getvalue()
+
+
+def janela_da_serie(imagem_central: np.ndarray) -> tuple[float, float]:
+    """a MESMA janela inicial para todos os cortes (a do corte do meio)"""
+    return _janela(imagem_central)

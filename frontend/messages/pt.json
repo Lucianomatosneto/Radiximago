@@ -3971,7 +3971,8 @@
       "corte": "Espessura do corte",
       "obliquo": "Planos oblíquos",
       "tresD": "3D só osso",
-      "medidas": "Medidas ({n})"
+      "medidas": "Medidas ({n})",
+      "gerar": "Gerar série por angulação"
     },
     "matriz": "Matriz",
     "voxel": "Voxel",
@@ -4022,6 +4023,31 @@
     "erroEstudo": "Endereço sem o estudo da tomografia.",
     "abrirNaEstacao": "Estação de trabalho",
     "abrirNaEstacaoDica": "Abrir esta tomografia na Estação de trabalho (MPR, oblíquo, 3D e medidas)",
-    "sair": "Sair"
+    "sair": "Sair",
+    "gerar": {
+      "dica": "Gira as linhas até o plano ficar alinhado com a estrutura (ex.: longo eixo do dente). A série nova é paralela ao plano do quadro ativo ({plano}), com a espessura e o modo escolhidos acima, na resolução do menor voxel.",
+      "de": "De (mm)",
+      "ate": "Até (mm)",
+      "intervalo": "A cada (mm)",
+      "nome": "Nome da série (opcional)",
+      "nomeExemplo": "ex.: Longo eixo do 36",
+      "resumo": "{cortes} cortes · {espessura} · {modo}",
+      "botao": "Gerar série no estudo",
+      "gerando": "Gerando a série…",
+      "escolhaPlano": "Clique num quadro de plano (axial, sagital ou coronal) para escolher a angulação.",
+      "confirmarTitulo": "Gerar série nova no estudo?",
+      "confirmarTexto": "{cortes} cortes paralelos ao plano {plano} vão virar uma série nova DENTRO deste estudo, vista por todos que podem ver o estudo. A tomografia original não muda.",
+      "confirmarBotao": "Gerar série",
+      "cancelar": "Cancelar",
+      "erro": "Não foi possível gerar a série. Tente de novo.",
+      "pronta": "Série {numero} gerada com {cortes} cortes. Ela já aparece na lista de séries.",
+      "geradas": "Séries geradas a partir desta",
+      "item": "Série {numero} · {nome} · {cortes} cortes",
+      "semNome": "sem nome",
+      "abrir": "Abrir",
+      "soOhif": "ver no OHIF",
+      "poucosCortes": "Menos de 10 cortes: a Estação monta volume a partir de 10 cortes; abra no OHIF."
+    },
+    "planoDaSerie": "Plano da série"
   }
 }

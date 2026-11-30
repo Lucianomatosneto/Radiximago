@@ -408,6 +408,11 @@ html[data-largura="limitada"] .trilha-lista {
   --color-slate-700: rgb(38 43 53);
   --color-base-border: rgb(38 43 53);
 }
+/* a Estacao tem dialogos (confirmar "gerar serie"): o fundo deles tambem escuro */
+.tela-estacao {
+  --rgb-base-surface: 20 23 28;
+  --color-base-surface: rgb(20 23 28);
+}
 
 /* =====================================================================
    LINGUAGEM VISUAL "VIDRO" (29/11/2026 - Relatorio de auditoria, diretriz

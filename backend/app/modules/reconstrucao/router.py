@@ -20,6 +20,11 @@ curadoria nem na pesquisa como radiografia.
                                          plano no mesmo estudo (30/11/2026, ponto 30)
 - GET  /reconstrucao/{ref}/mpr         -> MPRs ja salvas desse exame (autoria e data)
 - GET  /reconstrucao/{ref}/mpr/{id}/imagem.png?n= -> um corte de uma MPR salva
+- POST /reconstrucao/serie/{serie_uid}/obliqua -> SERIE POR ANGULACAO (Estacao
+                                         de trabalho, 30/11/2026, etapa 1b): cortes
+                                         paralelos ao plano girado, gravados como
+                                         serie nova de tomografia no mesmo estudo
+- GET  /reconstrucao/serie/{serie_uid}/obliqua -> series por angulacao ja geradas
 
 Quem pode: curador e administrador (quem escreve na curadoria). Ver as
 series geradas segue a regra do estudo (portaria do visualizador).
@@ -32,10 +37,10 @@ from __future__ import annotations
 import io
 import threading
 from datetime import datetime, timezone
-from typing import Literal
+from typing import Annotated, Literal
 
 import numpy as np
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from PIL import Image
 from pydantic import BaseModel, Field
 from pydicom.uid import generate_uid
@@ -49,7 +54,7 @@ from app.modules.auth import PERFIS_CURADORIA_ESCRITA, exigir_perfis
 from app.modules.orthanc_references import OrthancReference, visivel_para
 from app.modules.reconstrucao import canal as desenho_canal
 from app.modules.reconstrucao import fonte
-from app.modules.reconstrucao.dicom_derivado import gerar_instancia
+from app.modules.reconstrucao.dicom_derivado import gerar_instancia, gerar_instancia_reformatada, janela_da_serie
 from app.modules.reconstrucao.modelo import ReconstrucaoMPR, ReconstrucaoTomografia
 from app.modules.reconstrucao.motor import (
     ESPESSURA_MAX,
@@ -61,8 +66,10 @@ from app.modules.reconstrucao.motor import (
     MPR_ESPESSURA_MAX,
     MPR_MAX_CORTES,
     corte_mpr,
+    corte_obliquo,
     cortes_transversais,
     panoramica,
+    plano_obliquo,
     posicoes_mpr,
 )
 from app.modules.users import User
@@ -591,3 +598,129 @@ def obter_imagem_mpr(
             "Cache-Control": "private, max-age=300",
         },
     )
+
+
+
+# --------------------------------------------------------------------- serie por angulacao
+# ESTACAO DE TRABALHO, ETAPA 1b (30/11/2026; pedido do Luciano: "gerar series
+# originadas do volume pela angulacao desejada, diferente da aquisicao
+# original"). A Estacao manda o plano girado (normal, cima e um ponto do
+# corte, em mm do paciente) e o trecho; o servidor gera os cortes paralelos
+# na resolucao do menor voxel e grava uma SERIE NOVA DE TOMOGRAFIA
+# (reformatada, com posicao e orientacao) no MESMO ESTUDO. A tomografia
+# original nao muda; quem fez e quando ficam registrados (reconstrucoes_mpr,
+# plano "obliquo") e na auditoria. Quem pode: curador e administrador.
+UID_DICOM = r"^[0-9.]{1,64}$"
+Vetor3 = Annotated[list[float], Field(min_length=3, max_length=3)]
+
+
+class PedidoObliquo(BaseModel):
+    normal: Vetor3
+    cima: Vetor3
+    centro: Vetor3
+    inicio_mm: float = Field(-10.0, ge=-300, le=300)
+    fim_mm: float = Field(10.0, ge=-300, le=300)
+    intervalo_mm: float = Field(1.0, ge=INTERVALO_MIN, le=INTERVALO_MAX)
+    espessura_mm: float = Field(0.0, ge=0, le=MPR_ESPESSURA_MAX)
+    modo: Literal["media", "mip", "minip"] = "media"
+    # nome curto da serie (ex.: "Longo eixo do 36"); so letras, numeros e pontuacao simples
+    nome: str = Field("", max_length=40, pattern=r"^[\w\s.,()/+-]*$")
+
+
+def _exame_da_serie(db: Session, serie_uid: str, usuario: User) -> OrthancReference:
+    refs = (db.query(OrthancReference)
+            .filter(OrthancReference.series_instance_uid == serie_uid, OrthancReference.ativo.is_(True))
+            .order_by(OrthancReference.id).all())
+    perfil = _perfil(usuario)
+    for ref in refs:
+        if visivel_para(ref, usuario.id, perfil):
+            return ref
+    raise HTTPException(status_code=404, detail="Série não encontrada (ou é uma série gerada: use a série original da tomografia).")
+
+
+@router.post("/serie/{serie_uid}/obliqua", status_code=201)
+def gerar_serie_obliqua(
+    pedido: PedidoObliquo,
+    serie_uid: str = Path(..., max_length=64, pattern=UID_DICOM),
+    usuario: User = Depends(exigir_perfis(*PERFIS_CURADORIA_ESCRITA)),
+    db: Session = Depends(get_db),
+):
+    ref = _exame_da_serie(db, serie_uid, usuario)
+    if not TRAVA.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail="Há outra reconstrução em andamento no servidor; tente de novo em instantes.")
+    try:
+        g = _geometria(ref)
+        origem = [float(v) for v in g.primeiro.ImagePositionPatient]
+        try:
+            volume = fonte.carregar_volume(g, (0, g.linhas, 0, g.colunas))
+            plano = plano_obliquo(volume, origem, pedido.normal, pedido.cima, pedido.centro, pedido.inicio_mm,
+                                  pedido.fim_mm, pedido.intervalo_mm, pedido.espessura_mm)
+            fundo = float(volume.dados.min())
+            meio = len(plano.posicoes_mm) // 2
+            janela = janela_da_serie(corte_obliquo(volume, origem, plano, meio, pedido.espessura_mm, pedido.modo, fundo)[0])
+            ultimo = db.query(ReconstrucaoMPR.numero_serie).filter(ReconstrucaoMPR.orthanc_reference_id == ref.id).order_by(
+                ReconstrucaoMPR.numero_serie.desc()).first()
+            numero = (ultimo[0] + 1) if ultimo else SERIE_BASE_MPR
+            uid = generate_uid()
+            orientacao = [*plano.direita.tolist(), *plano.baixo.tolist()]
+            modo_txt = {"media": "média", "mip": "MIP", "minip": "MinIP"}[pedido.modo]
+            faixa = f"faixa de {pedido.espessura_mm:g} mm ({modo_txt})" if pedido.espessura_mm > plano.pixel_mm else "corte fino"
+            derivacao = (
+                f"Serie por angulacao (Estacao de trabalho, Radix Imago) da serie {g.primeiro.SeriesInstanceUID}: "
+                f"normal {', '.join(f'{v:.4f}' for v in plano.normal)}, de {plano.posicoes_mm[0]:g} a "
+                f"{plano.posicoes_mm[-1]:g} mm, a cada {pedido.intervalo_mm:g} mm, {faixa}, pixel {plano.pixel_mm:g} mm, "
+                f"interpolacao trilinear."
+            )
+            descricao = f"RADIX - Angulada {pedido.nome.strip()}".strip() if pedido.nome.strip() else "RADIX - Serie angulada (TC)"
+            enviados = []
+            # a espessura gravada: a da faixa, ou a do proprio pixel no corte fino
+            espessura_dicom = pedido.espessura_mm if pedido.espessura_mm > plano.pixel_mm else plano.pixel_mm
+            for i in range(len(plano.posicoes_mm)):
+                img, canto = corte_obliquo(volume, origem, plano, i, pedido.espessura_mm, pedido.modo, fundo)
+                enviados.append(orthanc_client.enviar_instancia(gerar_instancia_reformatada(
+                    g.primeiro, img, canto.tolist(), orientacao, plano.pixel_mm, espessura_dicom, pedido.intervalo_mm,
+                    janela, uid, numero, descricao, i + 1, derivacao,
+                    comentario=f"Corte {i + 1}: {plano.posicoes_mm[i]:g} mm ao longo da normal.",
+                ))["ID"])
+        except ValueError as erro:
+            raise HTTPException(status_code=422, detail=str(erro)) from erro
+        del volume  # libera a memoria do volume antes de gravar no banco
+        rec = ReconstrucaoMPR(
+            orthanc_reference_id=ref.id, criado_por_id=usuario.id, plano="obliquo",
+            parametros={
+                "normal": [round(v, 6) for v in plano.normal.tolist()],
+                "cima": [round(-v, 6) for v in plano.baixo.tolist()],
+                "centro": [round(float(v), 4) for v in pedido.centro],
+                "inicio_mm": plano.posicoes_mm[0], "fim_mm": plano.posicoes_mm[-1],
+                "intervalo_mm": pedido.intervalo_mm, "espessura_mm": pedido.espessura_mm, "modo": pedido.modo,
+                "nome": pedido.nome.strip(), "linhas": plano.linhas, "colunas": plano.colunas,
+                "posicoes_mm": [round(p, 4) for p in plano.posicoes_mm],
+            },
+            serie_uid=uid, numero_serie=numero, total_cortes=len(enviados), tamanho_pixel_mm=plano.pixel_mm,
+            instancias_orthanc=enviados,
+        )
+        db.add(rec)
+        db.add(AuditLog(
+            usuario_id=usuario.id, acao="reconstrucao_obliqua", entidade="orthanc_reference", entidade_id=ref.id,
+            resultado="sucesso",
+            detalhes=(f"Serie por angulacao: {len(enviados)} cortes gravados na serie {numero} do mesmo estudo; "
+                      f"intervalo {pedido.intervalo_mm:g} mm, {faixa}."),
+        ))
+        db.commit()
+        db.refresh(rec)
+        return {**_mpr_saida(db, rec), "estudo_uid": str(g.primeiro.StudyInstanceUID)}
+    finally:
+        TRAVA.release()
+
+
+@router.get("/serie/{serie_uid}/obliqua")
+def listar_series_obliquas(
+    serie_uid: str = Path(..., max_length=64, pattern=UID_DICOM),
+    usuario: User = Depends(exigir_perfis(*PERFIS_CURADORIA_ESCRITA)),
+    db: Session = Depends(get_db),
+):
+    ref = _exame_da_serie(db, serie_uid, usuario)
+    linhas = (db.query(ReconstrucaoMPR)
+              .filter(ReconstrucaoMPR.orthanc_reference_id == ref.id, ReconstrucaoMPR.plano == "obliquo")
+              .order_by(ReconstrucaoMPR.id.desc()).all())
+    return [_mpr_saida(db, r) for r in linhas]

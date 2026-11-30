@@ -22,9 +22,9 @@ vi.mock('next/navigation', () => ({ useRouter: () => navegacao.roteador, useSear
 // a estacao de verdade precisa de WebGL: aqui so um marcador com o que recebeu
 vi.mock('next/dynamic', () => ({
   default: () =>
-    function EstacaoFalsa(p: { estudo: string; serieInicial: string | null; onVoltar: () => void }) {
+    function EstacaoFalsa(p: { estudo: string; serieInicial: string | null; onVoltar: () => void; podeGerarSerie?: boolean }) {
       return (
-        <button type="button" data-testid="estacao" data-estudo={p.estudo} data-serie={p.serieInicial ?? ''} onClick={p.onVoltar}>
+        <button type="button" data-testid="estacao" data-estudo={p.estudo} data-serie={p.serieInicial ?? ''} data-gerar={String(!!p.podeGerarSerie)} onClick={p.onVoltar}>
           estacao
         </button>
       )
@@ -46,9 +46,9 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function abrirPagina(busca: string) {
+async function abrirPagina(busca: string, usuario = USUARIO) {
   navegacao.params = new URLSearchParams(busca)
-  servidorFalso({ 'GET /auth/me': { corpo: USUARIO } })
+  servidorFalso({ 'GET /auth/me': { corpo: usuario } })
   montarTela(<EstacaoPage />)
 }
 
@@ -57,6 +57,17 @@ it('abre a estacao com estudo e serie validos', async () => {
   const estacao = await screen.findByTestId('estacao')
   expect(estacao.getAttribute('data-estudo')).toBe('1.2.840.1')
   expect(estacao.getAttribute('data-serie')).toBe('1.2.840.1.5')
+})
+
+it('so curador e administrador veem o gerar serie por angulacao', async () => {
+  await abrirPagina('estudo=1.2.840.1')
+  expect((await screen.findByTestId('estacao')).getAttribute('data-gerar')).toBe('false')
+  cleanup()
+  await abrirPagina('estudo=1.2.840.1', { ...USUARIO, perfil: 'curador' })
+  expect((await screen.findByTestId('estacao')).getAttribute('data-gerar')).toBe('true')
+  cleanup()
+  await abrirPagina('estudo=1.2.840.1', { ...USUARIO, perfil: 'administrador' })
+  expect((await screen.findByTestId('estacao')).getAttribute('data-gerar')).toBe('true')
 })
 
 it('serie invalida e ignorada (a estacao escolhe a primeira)', async () => {
