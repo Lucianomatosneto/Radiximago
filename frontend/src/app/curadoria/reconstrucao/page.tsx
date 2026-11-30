@@ -88,6 +88,37 @@ function curvaSuave(p: [number, number][], porTrecho = 16): [number, number][] {
   return saida
 }
 
+type Trabalho = {
+  altura: number
+  faixaAxial: number
+  pontos: [number, number][]
+  espessura: number
+  intervalo: number
+  largura: number
+}
+const CHAVE_TRABALHO = 'radix-reconstrucao-'
+
+function lerTrabalho(ref: number): Trabalho | null {
+  try {
+    const bruto = window.sessionStorage.getItem(CHAVE_TRABALHO + ref)
+    if (!bruto) return null
+    const t = JSON.parse(bruto) as Trabalho
+    const numeros = [t.altura, t.faixaAxial, t.espessura, t.intervalo, t.largura]
+    if (!numeros.every((n) => typeof n === 'number' && Number.isFinite(n)) || !Array.isArray(t.pontos)) return null
+    return { ...t, pontos: t.pontos.filter((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) }
+  } catch {
+    return null // armazenamento indisponivel ou conteudo estragado: comeca do zero
+  }
+}
+
+function guardarTrabalho(ref: number, trabalho: Trabalho) {
+  try {
+    window.sessionStorage.setItem(CHAVE_TRABALHO + ref, JSON.stringify(trabalho))
+  } catch {
+    // armazenamento cheio/bloqueado: so nao guarda
+  }
+}
+
 export default function ReconstrucaoPage() {
   const router = useRouter()
   const t = useTranslations('Reconstrucao')
@@ -105,6 +136,14 @@ export default function ReconstrucaoPage() {
   const [aviso, setAviso] = useState('')
   const [erro, setErro] = useState('')
   const [canalDe, setCanalDe] = useState<number | null>(null)
+  // 29/11/2026 (relatorio, ponto 28): ao VOLTAR para esta tela (ex.: depois
+  // de abrir o resultado no visualizador), o trabalho continua de onde
+  // parou - altura, faixa, pontos e parametros ficam guardados nesta aba
+  // do navegador (sessionStorage, por exame). As instrucoes de marcacao so
+  // aparecem abertas no PRIMEIRO acesso do fluxo; num retorno ficam
+  // recolhidas ("Continuando de onde você parou").
+  const [retomado, setRetomado] = useState(false)
+  const [verInstrucoes, setVerInstrucoes] = useState(false)
   // visualizacao da imagem (23/11/2026, pedido do Luciano): zoom,
   // deslocamento e brilho/contraste - so na tela; os pontos continuam em
   // pixels do corte
@@ -248,10 +287,27 @@ export default function ReconstrucaoPage() {
     }
     const g: Geometria = await r.json()
     setGeo(g)
-    // comeca perto do meio da altura (regiao das coroas, na maioria das TCFC)
-    setAltura(arred(g.altura_mm * 0.45))
+    const salvo = lerTrabalho(id)
+    if (salvo) {
+      setAltura(salvo.altura)
+      setFaixaAxial(salvo.faixaAxial)
+      setPontos(salvo.pontos)
+      setEspessura(salvo.espessura)
+      setIntervalo(salvo.intervalo)
+      setLargura(salvo.largura)
+      setRetomado(true)
+    } else {
+      // comeca perto do meio da altura (regiao das coroas, na maioria das TCFC)
+      setAltura(arred(g.altura_mm * 0.45))
+    }
     void carregarLista(id)
   }
+
+  // guarda o trabalho a cada mudanca (so nesta aba; some ao fechar o navegador)
+  useEffect(() => {
+    if (!ref || !geo) return
+    guardarTrabalho(ref, { altura, faixaAxial, pontos, espessura, intervalo, largura })
+  }, [ref, geo, altura, faixaAxial, pontos, espessura, intervalo, largura])
 
   async function carregarLista(id: number) {
     const r = await fetchOuNulo(`${API}/reconstrucao/${id}/lista`, { credentials: 'include' })
@@ -456,11 +512,20 @@ export default function ReconstrucaoPage() {
               </section>
 
               <aside className="space-y-4">
-                <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-400">
-                  <li>{t('passo1')}</li>
-                  <li>{t('passo2')}</li>
-                  <li>{t('passo3')}</li>
-                </ol>
+                {retomado && !verInstrucoes ? (
+                  <p className="text-sm text-slate-400" role="status">
+                    {t('retomado')}{' '}
+                    <button type="button" onClick={() => setVerInstrucoes(true)} className="text-teal-300 underline hover:no-underline">
+                      {t('verInstrucoes')}
+                    </button>
+                  </p>
+                ) : (
+                  <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-400">
+                    <li>{t('passo1')}</li>
+                    <li>{t('passo2')}</li>
+                    <li>{t('passo3')}</li>
+                  </ol>
+                )}
                 <div className="space-y-2 rounded-xl border border-base-border bg-base-surface p-3 text-sm text-ink-2">
                   <label className="flex items-center justify-between gap-2">
                     {t('espessura')}

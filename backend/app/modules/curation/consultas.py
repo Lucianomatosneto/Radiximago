@@ -38,6 +38,22 @@ from .router import router
 ENQUADRAMENTOS_PRONTOS_PARA_CURADORIA = (RECORTADA, SEM_BORDA)
 
 
+def pronta_para_curadoria():
+    """Imagem com a moldura branca resolvida (recortada ou sem borda) - OU
+    corte de exame em volume (tomografia). 29/11/2026 (relatorio, ponto 27b):
+    a moldura branca e coisa de placa/filme escaneado ou fotografado;
+    tomografia nunca passa pelo recorte. Um exame em volume importado sem o
+    resultado do recorte (ou marcado "incerto") ficava fora da fila para
+    sempre - e as tomografias nao apareciam para a curadora."""
+    # coalesce: sem isso, enquadramento NULO dava NULL no SQL e o "nao pronta"
+    # (~pronta) tambem saia NULL - as imagens que esperam o recorte sumiam da
+    # contagem "aguardando recorte"
+    return or_(
+        func.coalesce(OrthancReference.enquadramento, "").in_(ENQUADRAMENTOS_PRONTOS_PARA_CURADORIA),
+        OrthancReference.em_volume.is_(True),
+    )
+
+
 def _nomes_usuarios(db: Session, ids: set[int]) -> dict[int, str]:
     """Nome de cada usuario (quem pediu / quem revisou a segunda opiniao)."""
     if not ids:
@@ -48,6 +64,32 @@ def _nomes_usuarios(db: Session, ids: set[int]) -> dict[int, str]:
 
 def _perfil(usuario: User) -> str:
     return usuario.perfil.value if hasattr(usuario.perfil, "value") else str(usuario.perfil)
+
+
+PERFIS_SEGUNDA_OPINIAO = ("curador", "administrador")
+REVISAO_EM_ANDAMENTO = (StatusRevisao.SOLICITADA.value, StatusRevisao.RESPONDIDA.value)
+
+
+def _pode_ver_imagem(db: Session, imagem: OrthancReference, usuario: User) -> bool:
+    """
+    Quem pode abrir a imagem (link do visualizador, series, previa).
+    Regra geral: visivel_para (destino fila/analise/pessoal). Excecao
+    (relatorio de auditoria, ponto 24 - 29/11/2026): imagem com SEGUNDA
+    OPINIAO EM ANDAMENTO abre para os perfis da Segunda opiniao - antes, a
+    imagem enviada "para analise" de um curador aparecia na fila do revisor,
+    mas nao abria (404).
+    """
+    perfil = _perfil(usuario)
+    if visivel_para(imagem, usuario.id, perfil):
+        return True
+    if perfil not in PERFIS_SEGUNDA_OPINIAO:
+        return False
+    return db.query(
+        db.query(CurationReview.id)
+        .join(Curation, Curation.id == CurationReview.curation_id)
+        .filter(Curation.orthanc_reference_id == imagem.id, CurationReview.status.in_(REVISAO_EM_ANDAMENTO))
+        .exists()
+    ).scalar()
 
 
 # ---------------------------------------------------------------------
@@ -117,7 +159,7 @@ def listar_pendentes(
         .filter(OrthancReference.ativo.is_(True))
         # etapa B (08/11/2026): imagens "so para mim" e em analise nao entram
         .filter(OrthancReference.destino == DestinoImagem.FILA.value)
-        .filter(OrthancReference.enquadramento.in_(ENQUADRAMENTOS_PRONTOS_PARA_CURADORIA))
+        .filter(pronta_para_curadoria())
         .filter(nao_e_corte_seguinte)
         .order_by(OrthancReference.id)
     )
@@ -140,11 +182,36 @@ def listar_pendentes(
         .outerjoin(Curation, Curation.orthanc_reference_id == OrthancReference.id)
         .filter(Curation.id.is_(None), OrthancReference.ativo.is_(True),
                 OrthancReference.destino == DestinoImagem.FILA.value)
-        .filter(or_(OrthancReference.enquadramento.is_(None),
-                    OrthancReference.enquadramento.notin_(ENQUADRAMENTOS_PRONTOS_PARA_CURADORIA)))
+        .filter(~pronta_para_curadoria())
         .filter(nao_e_corte_seguinte)
         .count()
     )
+    # 29/11/2026 (relatorio, ponto 27b): exames que OUTRO curador ja abriu
+    # (abrir cria a ficha) saem da fila dos demais - "cada um cuida das
+    # suas". Sem aviso, parecia que as tomografias tinham sumido. A fila agora
+    # INFORMA quantos estao com outro curador e com quem (nada e reatribuido).
+    em_andamento_outros = []
+    if _perfil(usuario) != "administrador":
+        linhas = (
+            db.query(tipo_da_fila, Curation.curador_id, func.count(OrthancReference.id))
+            .select_from(OrthancReference)
+            .join(Curation, Curation.orthanc_reference_id == OrthancReference.id)
+            .filter(
+                Curation.curador_id.isnot(None),
+                Curation.curador_id != usuario.id,
+                Curation.status.in_(STATUS_EDITAVEIS),
+                OrthancReference.ativo.is_(True),
+                OrthancReference.destino == DestinoImagem.FILA.value,
+                nao_e_corte_seguinte,
+            )
+            .group_by(tipo_da_fila, Curation.curador_id)
+            .all()
+        )
+        nomes_outros = _nomes_usuarios(db, {cid for _, cid, _ in linhas})
+        em_andamento_outros = [
+            {"tipo": tipo_linha, "curador": nomes_outros.get(cid), "total": total}
+            for tipo_linha, cid, total in linhas
+        ]
     registros = consulta_base.offset(skip).limit(limit).all()
     cortes = contar_cortes(db, [ref for ref, *_ in registros])
 
@@ -179,6 +246,7 @@ def listar_pendentes(
     return {
         "total_pendentes": total_pendentes,
         "por_tipo": por_tipo,
+        "em_andamento_outros": em_andamento_outros,
         "aguardando_recorte": aguardando_recorte,
         "skip": skip,
         "limit": limit,
@@ -330,7 +398,7 @@ def obter_link_visualizador(
         .filter(OrthancReference.id == orthanc_reference_id)
         .first()
     )
-    if not imagem or not visivel_para(imagem, usuario.id, _perfil(usuario)):
+    if not imagem or not _pode_ver_imagem(db, imagem, usuario):
         raise HTTPException(
             status_code=404,
             detail=f"Imagem {orthanc_reference_id} nao encontrada em orthanc_references.",
@@ -388,7 +456,7 @@ def obter_series_do_estudo_pendente(
         .filter(OrthancReference.id == orthanc_reference_id)
         .first()
     )
-    if not imagem or not visivel_para(imagem, usuario.id, _perfil(usuario)):
+    if not imagem or not _pode_ver_imagem(db, imagem, usuario):
         raise HTTPException(
             status_code=404,
             detail=f"Imagem {orthanc_reference_id} nao encontrada em orthanc_references.",
@@ -420,7 +488,7 @@ def obter_preview_pendente(
         .filter(OrthancReference.id == orthanc_reference_id)
         .first()
     )
-    if not imagem or not visivel_para(imagem, usuario.id, _perfil(usuario)):
+    if not imagem or not _pode_ver_imagem(db, imagem, usuario):
         raise HTTPException(
             status_code=404,
             detail=f"Imagem {orthanc_reference_id} nao encontrada em orthanc_references.",

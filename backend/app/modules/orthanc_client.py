@@ -429,3 +429,20 @@ def testar_modalidade(nome: str, segundos: int = 5) -> bool:
     resposta = _client.post(f"{settings.ORTHANC_URL}/modalities/{nome}/echo",
                             json={"Timeout": segundos}, timeout=segundos + 10.0)
     return resposta.status_code == 200
+
+
+def estudos_do_paciente(patient_id: str) -> list[str]:
+    """
+    StudyInstanceUIDs dos estudos com este PatientID no Orthanc (POST
+    /tools/find). Usado para achar a imagem pelo identificador "RADIX-..."
+    que o OHIF mostra em "Patient" (relatorio de auditoria, pontos 20 e 22).
+    """
+    resposta = _client.post(
+        f"{settings.ORTHANC_URL}/tools/find",
+        json={"Level": "Study", "Query": {"PatientID": patient_id}, "Expand": True, "Limit": 100},
+        timeout=15.0,
+    )
+    resposta.raise_for_status()
+    return [
+        uid for uid in ((e.get("MainDicomTags") or {}).get("StudyInstanceUID") for e in resposta.json() or []) if uid
+    ]

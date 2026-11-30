@@ -3,6 +3,8 @@
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import Logo from './Logo'
+import { paginaInicial } from '../lib/navegacao'
+import { useSessaoAtual } from '../lib/useVerificarSessao'
 
 interface ErroTecnicoProps {
   onRetry?: () => void
@@ -11,6 +13,8 @@ interface ErroTecnicoProps {
 export default function ErroTecnico({ onRetry }: ErroTecnicoProps) {
   const t = useTranslations('ErroTecnico')
   const router = useRouter()
+  // ponto 23: direto para a tela inicial do perfil (sem passar por /dashboard)
+  const sessao = useSessaoAtual()
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-base p-6">
@@ -56,7 +60,7 @@ export default function ErroTecnico({ onRetry }: ErroTecnicoProps) {
           )}
           <button
             type="button"
-            onClick={() => router.push('/dashboard')}
+            onClick={() => router.push(paginaInicial(sessao?.perfil))}
             className="rounded-md bg-brand px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-hover"
           >
             {t('voltarInicio')}

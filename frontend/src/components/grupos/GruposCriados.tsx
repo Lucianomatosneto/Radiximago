@@ -135,7 +135,8 @@ export default function GruposCriados() {
     if (sim) await agir(`/grupos/${g.id}/membros/${m.id}`, 'DELETE', t('retirado'), t('erroAcao'))
   }
 
-  const botaoPequeno = 'rounded-md border border-base-border px-2 py-0.5 text-xs text-ink hover:border-brand'
+  // 29/11/2026 (ponto 15): so aparencia
+  const botaoPequeno = 'botao-secundario !px-2.5 !py-0.5 !text-xs'
 
   return (
     <div className="space-y-6">
@@ -144,17 +145,17 @@ export default function GruposCriados() {
             <button type="button" onClick={() => abrirFormulario({ id: 0, nome: '', aceita_pedidos: true, membros: [] })}
                     className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover">{t('novo')}</button>
           </div>
-          {aviso && <p role="status" className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-800 dark:text-emerald-300">{aviso}</p>}
+          {aviso && <p role="status" className="aviso-ok max-w-5xl">{aviso}</p>}
           {/* com o formulario fechado, o aviso de erro aparece aqui */}
-          {erro && !editando && <p role="alert" className="rounded-lg bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">{erro}</p>}
+          {erro && !editando && <p role="alert" className="aviso-erro max-w-5xl">{erro}</p>}
 
           {editando && (
-            <form method="post" onSubmit={salvar} className="max-w-3xl space-y-4 rounded-2xl border border-base-border bg-base-surface p-4">
+            <form method="post" onSubmit={salvar} className="cartao-secao max-w-3xl space-y-4">
               <div>
                 <label htmlFor="nome-grupo" className="mb-1 block text-sm font-medium text-ink">{t('nome')}</label>
                 <input id="nome-grupo" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={80} required
                        placeholder={t('nomeExemplo')}
-                       className="w-full rounded-lg border border-base-border bg-base-surface2 px-3 py-2 text-sm text-ink" />
+                       className="campo-vidro" />
               </div>
               <label className="flex items-start gap-2 text-sm text-ink">
                 <input type="checkbox" checked={aceitaPedidos} onChange={(e) => setAceitaPedidos(e.target.checked)} className="mt-1" />
@@ -165,23 +166,23 @@ export default function GruposCriados() {
                 <p className="text-xs text-ink-3">{t('convidarAjuda')}</p>
                 <SeletorPessoasGrupos pessoas={convidar} grupos={[]} aoMudar={(p) => setConvidar(p)} somentePessoas />
               </fieldset>
-              {erro && <p role="alert" className="rounded-lg bg-red-500/10 p-2 text-sm text-red-700 dark:text-red-300">{erro}</p>}
+              {erro && <p role="alert" className="aviso-erro">{erro}</p>}
               <div className="flex gap-2">
                 <button type="submit" className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white">{t('salvar')}</button>
-                <button type="button" onClick={() => setEditando(null)} className="rounded-lg border border-base-border px-4 py-2 text-sm text-ink">{t('cancelar')}</button>
+                <button type="button" onClick={() => setEditando(null)} className="botao-secundario !px-4 !py-2 !text-sm">{t('cancelar')}</button>
               </div>
             </form>
           )}
 
           {grupos.length === 0 ? (
-            <p className="text-sm text-ink-3">{t('vazio')}</p>
+            <p className="estado-vazio max-w-5xl">{t('vazio')}</p>
           ) : (
             <ul className="grid max-w-5xl grid-cols-1 gap-3 md:grid-cols-2">
               {grupos.map((g) => (
-                <li key={g.id} className="space-y-3 rounded-xl border border-base-border bg-base-surface p-4">
+                <li key={g.id} className="cartao-secao space-y-3 !p-5">
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="flex items-center gap-2 text-base font-semibold text-ink"><Users aria-hidden="true" className="h-4 w-4" /> {g.nome}</h2>
-                    <span className="text-xs text-ink-3">{t('membros', { n: g.membros.length })}</span>
+                    <h2 className="flex items-center gap-2 text-base font-semibold text-ink"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand/15 text-brand"><Users aria-hidden="true" className="h-4 w-4" /></span> {g.nome}</h2>
+                    <span className="rounded-full border border-base-border px-2 py-0.5 text-xs text-ink-3">{t('membros', { n: g.membros.length })}</span>
                   </div>
                   <p className="text-xs text-ink-3">{g.aceita_pedidos ? t('aparecesNaBusca') : t('foraDaBusca')}</p>
                   {!g.aceita_pedidos && <p className="text-xs text-ink-3">{t('foraDaBuscaAjuda')}</p>}

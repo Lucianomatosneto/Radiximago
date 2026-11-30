@@ -279,3 +279,33 @@ describe('anotacoes mudadas no visualizador', () => {
     expect(within(cartao(1)).getByRole('tooltip').textContent).toContain('2 anotações')
   })
 })
+
+// 29/11/2026 (relatorio de auditoria, ponto 18): pranchas recebidas viraram aba
+describe('abas Imagens e Pranchas', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
+  it('comeca em Imagens; clicar em Pranchas mostra as pranchas recebidas e ajusta o endereco', async () => {
+    const usuario = userEvent.setup()
+    await abrir({ ...rotasPadrao(), 'GET /prancha/recebidas': { corpo: { pranchas: [
+      { id: 7, de: 'Prof. Teste', imagens: 2, por_folha: 1, recado: '', criado_em: null, visto: false },
+    ] } } })
+    expect(screen.getByRole('tab', { name: 'Imagens' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByText('3 imagens compartilhadas')).toBeTruthy()
+    await usuario.click(screen.getByRole('tab', { name: 'Pranchas' }))
+    expect(await screen.findByRole('heading', { name: 'De Prof. Teste' })).toBeTruthy()
+    expect(screen.queryByText('3 imagens compartilhadas')).toBeNull()
+    expect(window.location.search).toBe('?aba=pranchas')
+    await usuario.click(screen.getByRole('tab', { name: 'Imagens' }))
+    expect(window.location.search).toBe('')
+  })
+
+  it('link do e-mail (?aba=pranchas&abrir=7): abre direto na aba, com a prancha destacada', async () => {
+    window.history.replaceState(null, '', '/compartilhadas-comigo?aba=pranchas&abrir=7')
+    await abrir({ ...rotasPadrao(), 'GET /prancha/recebidas': { corpo: { pranchas: [
+      { id: 7, de: 'Prof. Teste', imagens: 2, por_folha: 1, recado: '', criado_em: null, visto: false },
+    ] } } })
+    expect(screen.getByRole('tab', { name: 'Pranchas' }).getAttribute('aria-selected')).toBe('true')
+    const cartaoPrancha = (await screen.findByRole('heading', { name: 'De Prof. Teste' })).closest('li') as HTMLElement
+    await waitFor(() => expect(cartaoPrancha.className).toContain('ring-2'))
+  })
+})

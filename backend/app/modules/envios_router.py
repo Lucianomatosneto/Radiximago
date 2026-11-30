@@ -67,7 +67,10 @@ from app.modules.users import User, UserRole
 router = APIRouter(prefix="/envios", tags=["Envio de imagens"])
 
 PERFIS_QUE_ENVIAM = (UserRole.estudante, UserRole.professor, UserRole.curador, UserRole.administrador)
-PERFIS_QUE_ANALISAM = (UserRole.professor, UserRole.curador)
+# 29/11/2026 (relatorio, ponto 14; decisao do Luciano): o estudante pode mandar
+# a foto para Professor, Curador OU Pesquisador - os tres analisam igual
+# (devolver com recado ou colocar na fila). Outro estudante nunca.
+PERFIS_QUE_ANALISAM = (UserRole.professor, UserRole.curador, UserRole.pesquisador)
 DESTINOS_POR_PERFIL = {
     UserRole.estudante: {DestinoImagem.PESSOAL.value, DestinoImagem.ANALISE.value},
     UserRole.professor: {DestinoImagem.FILA.value, DestinoImagem.PESSOAL.value},
@@ -87,11 +90,11 @@ def _perfil(usuario: User) -> str:
 
 def _analista_valido(db: Session, destinatario_id: int | None, usuario: User) -> User:
     if not destinatario_id or destinatario_id == usuario.id:
-        raise HTTPException(status_code=422, detail="Escolha o professor ou curador que vai analisar a imagem.")
+        raise HTTPException(status_code=422, detail="Escolha o professor, curador ou pesquisador que vai analisar a imagem.")
     pessoa = db.get(User, destinatario_id)
     if (not pessoa or pessoa.excluido or not pessoa.ativo or pessoa.bloqueado
             or pessoa.perfil not in PERFIS_QUE_ANALISAM):
-        raise HTTPException(status_code=422, detail="So um professor ou curador ativo pode analisar a imagem.")
+        raise HTTPException(status_code=422, detail="So um professor, curador ou pesquisador ativo pode analisar a imagem.")
     return pessoa
 
 
