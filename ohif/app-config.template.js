@@ -838,8 +838,15 @@ window.config = {
   }, { capture: true, passive: false });
 
   window.addEventListener('dblclick', function (ev) {
+    // um duplo clique = uma acao, mesmo se o script tiver sido carregado de novo
+    // (sem isso, dois ouvintes ampliavam e restauravam no mesmo clique)
+    if (ev.__radixTratado) return;
+    ev.__radixTratado = true;
     var achado = viewportSob(ev.target);
     if (!achado) return;
+    // tomografia com varios planos na tela: o duplo clique AMPLIA aquele
+    // plano (relatorio, ponto 32) - ver "AMPLIAR UM PLANO" mais abaixo
+    try { if (window.__radixAmpliarPlano && window.__radixAmpliarPlano(achado.quadro)) return; } catch (e) { /* segue */ }
     try {
       achado.vp.resetCamera();
       achado.vp.render();
@@ -1526,6 +1533,7 @@ window.config = {
   }
 
   function aplicarPlanos(planos) {
+    restaurarPlanos();
     escolhas.planos = planos;
     var s = servicos();
     var id = 'radix-planos-' + planos;
@@ -1714,10 +1722,15 @@ window.config = {
 
   function miniatura() {
     var planos = escolhas.planos || '';
-    if (planos.length !== 1 || planos === '3') { tirarMiniatura(); return; }
     var s = servicos();
+    var idAmpliado = null;
+    if (ampliado) {
+      // plano ampliado: a miniatura volta como quando ha um plano so
+      try { planos = letraDo(s.cornerstoneViewportService.getCornerstoneViewport(ampliado.id)); idAmpliado = ampliado.id; } catch (e) { planos = ''; }
+    }
+    if (planos.length !== 1 || planos === '3') { tirarMiniatura(); return; }
     try {
-      var id = s.viewportGridService.getState().activeViewportId;
+      var id = idAmpliado || s.viewportGridService.getState().activeViewportId;
       var vp = s.cornerstoneViewportService.getCornerstoneViewport(id);
       var quadro = document.querySelector('[data-viewport-uid="' + id + '"]');
       if (!vp || vp.type === 'volume3d' || !quadro) { tirarMiniatura(); return; }
@@ -1763,7 +1776,116 @@ window.config = {
       }
     } catch (e) { /* volume ainda carregando */ }
   }
-  setInterval(function () { if (painel) miniatura(); else tirarMiniatura(); }, 200);
+  // ---- AMPLIAR UM PLANO (relatorio de auditoria, ponto 32 - 29/11/2026) --
+  // Com mais de um plano na tela (Axial, Sagital, Coronal, 3D), cada quadro
+  // ganha um botao "Ampliar" (canto de cima, a direita) e o DUPLO CLIQUE
+  // tambem amplia. O quadro ampliado passa a ocupar a area toda, por cima
+  // dos outros, que ficam escondidos mas VIVOS: nada e recriado, entao
+  // zoom, deslocamento, janela, espessura e posicao do corte continuam
+  // iguais (o quadro so muda de tamanho). "Restaurar" (ou duplo clique de
+  // novo) volta a grade. Com o plano ampliado, a miniatura localizadora
+  // aparece como quando ha um plano so. Trocar os planos desfaz a ampliacao.
+  var ampliado = null; // { id, pane, estilo, escondidos: [{el, vis}] }
+
+  function paneDo(quadro) {
+    var p = quadro;
+    while (p.parentElement && p.parentElement.querySelectorAll('[data-viewport-uid]').length === 1) p = p.parentElement;
+    return p;
+  }
+
+  function redimensionar() {
+    try {
+      quadros().forEach(function (q) {
+        var re = q.vp.getRenderingEngine && q.vp.getRenderingEngine();
+        if (re && re.resize) re.resize(true, true); // imediato, mantendo a camera
+      });
+    } catch (e) { /* ignora */ }
+    try { window.dispatchEvent(new Event('resize')); } catch (e) { /* ignora */ }
+  }
+
+  function restaurarPlanos() {
+    if (!ampliado) return;
+    ampliado.pane.style.cssText = ampliado.estilo;
+    ampliado.escondidos.forEach(function (x) { x.el.style.visibility = x.vis; });
+    ampliado = null;
+    setTimeout(redimensionar, 0);
+    montarBotoesAmpliar();
+  }
+
+  function ampliarPlano(quadro) {
+    var id = quadro.getAttribute('data-viewport-uid');
+    if (ampliado && ampliado.id === id) { restaurarPlanos(); return; }
+    restaurarPlanos();
+    var pane = paneDo(quadro);
+    var grade = pane.parentElement;
+    if (!grade) return;
+    var escondidos = [];
+    Array.prototype.forEach.call(grade.children, function (filho) {
+      if (filho !== pane && filho.querySelector && (filho.matches('[data-viewport-uid]') || filho.querySelector('[data-viewport-uid]'))) {
+        escondidos.push({ el: filho, vis: filho.style.visibility });
+        filho.style.visibility = 'hidden';
+      }
+    });
+    ampliado = { id: id, pane: pane, estilo: pane.style.cssText, escondidos: escondidos };
+    if (getComputedStyle(grade).position === 'static') grade.style.position = 'relative';
+    pane.style.position = 'absolute';
+    pane.style.left = '0';
+    pane.style.top = '0';
+    pane.style.width = '100%';
+    pane.style.height = '100%';
+    pane.style.zIndex = '5';
+    try { servicos().viewportGridService.setActiveViewportId(id); } catch (e) { /* ignora */ }
+    setTimeout(redimensionar, 0);
+    montarBotoesAmpliar();
+  }
+
+  // so faz sentido na tomografia com o painel montado e mais de um plano
+  window.__radixAmpliarPlano = function (quadro) {
+    if (!painel || (escolhas.planos || '').length < 2) return false;
+    ampliarPlano(quadro);
+    return true;
+  };
+
+  function montarBotoesAmpliar() {
+    var varios = !!painel && (escolhas.planos || '').length >= 2;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-viewport-uid]'), function (quadro) {
+      var b = quadro.querySelector(':scope > [data-radix-ampliar]');
+      if (!varios) { if (b) b.remove(); return; }
+      var eAmpliado = !!ampliado && ampliado.id === quadro.getAttribute('data-viewport-uid');
+      var texto = eAmpliado ? '⤡ Restaurar' : '⤢';
+      var rotulo = eAmpliado ? 'Restaurar os planos' : 'Ampliar este plano';
+      if (!b) {
+        b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('data-radix-ampliar', '1');
+        b.style.cssText = 'position:absolute;top:6px;right:6px;z-index:16;min-width:26px;height:24px;padding:0 6px;border-radius:999px;border:1px solid #2dd4bf88;background:#020617cc;color:#ccfbf1;font:12px system-ui;cursor:pointer';
+        b.addEventListener('click', function (ev) { ev.stopPropagation(); ampliarPlano(quadro); });
+        b.addEventListener('dblclick', function (ev) { ev.stopPropagation(); });
+        if (getComputedStyle(quadro).position === 'static') quadro.style.position = 'relative';
+        quadro.appendChild(b);
+      }
+      if (b.textContent !== texto) b.textContent = texto;
+      b.setAttribute('aria-label', rotulo);
+      b.title = rotulo + ' (ou duplo clique na imagem)';
+      b.setAttribute('aria-pressed', eAmpliado ? 'true' : 'false');
+    });
+  }
+
+  // plano (a/s/c) de um quadro pela direcao da camera - para a miniatura
+  function letraDo(vp) {
+    try {
+      if (vp.type === 'volume3d') return '3';
+      var n = vp.getCamera().viewPlaneNormal;
+      var ax = [Math.abs(n[0]), Math.abs(n[1]), Math.abs(n[2])];
+      if (ax[2] >= ax[0] && ax[2] >= ax[1]) return 'a';
+      return ax[0] >= ax[1] ? 's' : 'c';
+    } catch (e) { return ''; }
+  }
+
+  setInterval(function () {
+    if (ampliado && (!painel || !ampliado.pane.isConnected || (escolhas.planos || '').length < 2)) restaurarPlanos();
+    if (painel) { montarBotoesAmpliar(); miniatura(); } else tirarMiniatura();
+  }, 200);
 
   // ---- linhas de referencia ---------------------------------------------
   function grupoPlanos() {
