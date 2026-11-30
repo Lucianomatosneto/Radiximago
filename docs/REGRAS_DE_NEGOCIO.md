@@ -179,6 +179,16 @@ As telas contam coisas diferentes, de propósito, e cada uma explica o seu núme
   - a reconstrução original não muda. Marcar de novo gera séries novas, e a mais nova vale no visualizador. O último trajeto fica registrado na reconstrução. Auditoria: `marcacao_canal_mandibular`;
   - material de ensino, **não diagnóstico** e não serve para planejar implante.
 
+### 1.14 Origem da região anatômica do achado (30/11/2026, VTRI)
+
+- Cada achado guarda **de onde veio a região**: `curador` (o curador escolheu ou confirmou) ou `sugerida` (o sistema deduziu do tipo de achado, `REGIAO_PADRAO_POR_ACHADO`). Sem região, a origem fica vazia.
+- Na ficha, a região sugerida aparece com o botão **"sugerida · confirmar"**. Confirmar, ou escolher outra na lista, torna a região uma afirmação do curador. Salvar a ficha sem confirmar **não** transforma a sugestão em afirmação.
+- Trocar o tipo do achado atualiza só a região sugerida; a escolhida pelo curador nunca é trocada pelo sistema.
+- **Busca:** a região continua achando as duas (nada some para o estudante). Com **"Só regiões confirmadas pelo curador"** (`regiao_confirmada=true`), entram só os achados com região do curador e as regiões marcadas por ele em "Regiões da imagem"; ficam de fora as deduzidas (do achado, das fichas antigas e do tipo de exame).
+- **Achados que já existiam** (migração `c3e5a7b9d1f2`): região igual à padrão do achado ficou `sugerida` (pode ter sido deduzida); região diferente da padrão ficou `curador` (só o curador poderia ter escolhido).
+- Para a dissertação: rastreabilidade da proveniência do dado, separando a afirmação do especialista da inferência automática.
+- Testes: `backend/tests/test_origem_regiao_achado.py`, `frontend/testes/fichaCuradoria.teste.ts`, telas `coluna-ficha` e `pesquisa`.
+
 ### 1.5 Acesso negado (01/11/2026)
 
 Toda tela restrita leva à mesma página `/acesso-negado?de=<página>`. Ela mostra a página pedida e o "erro 403", e o botão volta para o início **do perfil**. Antes, `/usuarios` ia para o login e o botão levava ao painel do administrador.
@@ -337,3 +347,4 @@ O teto de **2 ZIPs ao mesmo tempo** (`MAX_ZIPS_SIMULTANEOS`) vale para o servido
 | 1.44 | 24/11/2026 | Modo desafio na tomografia curada (seção 2) |
 | 1.45 | 24/11/2026 | Quem estuda vê as medidas e a pintura do curador na tomografia (seção 2) |
 | 1.46 | 24/11/2026 | Resultados do modo desafio para a pesquisa, desligados até o TCLE (seção 2) |
+| 1.47 | 30/11/2026 | Origem da região do achado: confirmada pelo curador × sugerida pelo sistema (seção 1.14) |

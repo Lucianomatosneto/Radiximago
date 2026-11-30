@@ -120,6 +120,8 @@ interface Filtros {
   dentesSelecionados: number[]
   modoDentes: 'qualquer_um' | 'todos'
   regiaoAnatomica: string
+  // 30/11/2026 (VTRI): so regioes AFIRMADAS pelo curador (sem as sugeridas pelo sistema)
+  regiaoConfirmada: boolean
   // BUSCA POR TERMOS (26/10/2026): os mesmos termos marcados na Curadoria
   // (grupos, achados, regioes, vocabulario, palavras) - lib/catalogoTermos.ts
   termos: TermoBusca[]
@@ -145,6 +147,7 @@ const FILTROS_VAZIOS: Filtros = {
   dentesSelecionados: [],
   modoDentes: 'qualquer_um',
   regiaoAnatomica: '',
+  regiaoConfirmada: false,
   termos: [],
   errosTecnicos: [],
   denticao: '',
@@ -157,7 +160,7 @@ const FILTROS_VAZIOS: Filtros = {
 // qualidade_tecnica hoje - ver GradeCategoriasImagens.tsx) - quadrante/dentes
 // tem forma propria (lista + modo) e nao se encaixam nesse mecanismo de
 // "1 parametro = 1 chave de Filtros", entao ficam de fora dele.
-type ChaveFiltroTexto = Exclude<keyof Filtros, 'dentesSelecionados' | 'modoDentes' | 'termos' | 'errosTecnicos'>
+type ChaveFiltroTexto = Exclude<keyof Filtros, 'dentesSelecionados' | 'modoDentes' | 'termos' | 'errosTecnicos' | 'regiaoConfirmada'>
 // Parametros de URL que fazem a tela abrir JA com uma busca (Banco de imagens,
 // links salvos) - os mesmos lidos no efeito "Se a URL veio com filtros".
 const PARAMETROS_BUSCA_AUTOMATICA = ['termos', 'achado_principal', 'achado', 'termo_id', 'texto', 'erros_tecnicos']
@@ -558,6 +561,7 @@ function PesquisaConteudo() {
       params.set('quadrante', filtrosParaUsar.quadrante)
     }
     if (filtrosParaUsar.regiaoAnatomica) params.set('regiao_anatomica', filtrosParaUsar.regiaoAnatomica)
+    if (filtrosParaUsar.regiaoAnatomica && filtrosParaUsar.regiaoConfirmada) params.set('regiao_confirmada', 'true')
     filtrosParaUsar.termos.forEach((termo) => params.append('termos', token(termo)))
     filtrosParaUsar.errosTecnicos.forEach((erro) => params.append('erros_tecnicos', erro))
 
@@ -858,6 +862,17 @@ function PesquisaConteudo() {
                     </option>
                   ))}
                 </select>
+                {/* 30/11/2026 (VTRI): para a pesquisa, contar so o que o curador afirmou */}
+                {filtros.regiaoAnatomica && (
+                  <label className="mt-1 flex items-center gap-1.5 text-xs text-ink-2">
+                    <input
+                      type="checkbox"
+                      checked={filtros.regiaoConfirmada}
+                      onChange={(e) => setFiltros((f) => ({ ...f, regiaoConfirmada: e.target.checked }))}
+                    />
+                    {t('soRegiaoConfirmada')}
+                  </label>
+                )}
               </div>
 
               <div className="col-span-2">

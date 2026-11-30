@@ -165,6 +165,24 @@ def regiao_do_achado(tipo: str, escolhida: str | None) -> str | None:
     return escolhida or REGIAO_PADRAO_POR_ACHADO.get(tipo)
 
 
+# ORIGEM DA REGIAO (30/11/2026, VTRI - decisao do Luciano): a ficha guarda se
+# a regiao foi AFIRMADA pelo curador ou SUGERIDA pelo sistema a partir do
+# achado (REGIAO_PADRAO_POR_ACHADO). A busca continua achando as duas; a
+# pesquisa pode contar so as confirmadas (busca com regiao_confirmada=true).
+# Proveniencia do dado: separa a afirmacao do especialista da inferencia.
+ORIGEM_CURADOR = "curador"
+ORIGEM_SUGERIDA = "sugerida"
+
+
+def regiao_e_origem(tipo: str, escolhida: str | None) -> tuple[str | None, str | None]:
+    """(regiao, origem): a do curador ('curador'); sem escolha, a padrao do
+    achado ('sugerida'); sem padrao, (None, None)."""
+    if escolhida:
+        return escolhida, ORIGEM_CURADOR
+    padrao = REGIAO_PADRAO_POR_ACHADO.get(tipo)
+    return (padrao, ORIGEM_SUGERIDA) if padrao else (None, None)
+
+
 class TipoErroTecnico(str, enum.Enum):
     """
     Tipo de erro tecnico da AQUISICAO da imagem - dimensao independente
@@ -263,6 +281,9 @@ class Achado(Base):
     # do termo na descricao) guarda qual termo e
     termo_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("termos_vocabulario.id", ondelete="SET NULL"), nullable=True, index=True)
     regiao_anatomica: Mapped[str | None] = mapped_column(String(30), nullable=True)  # RegiaoAnatomica
+    # 30/11/2026: "curador" (o curador escolheu) ou "sugerida" (deduzida do
+    # achado pelo sistema); None quando nao ha regiao. Ver regiao_e_origem.
+    regiao_origem: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
     # Numeros FDI (11-48) relacionados ESPECIFICAMENTE a este achado - nao
     # confundir com `Curation.dentes` (nivel da ficha: "quais dentes a

@@ -17,6 +17,8 @@ import type { Marcacao } from './marcacoes'
 export interface AchadoFicha {
   tipo: string
   dentes: number[]
+  /** regiao ESCOLHIDA pelo curador ('' = nenhuma: vale a sugerida pelo
+   * sistema, REGIAO_PADRAO_POR_ACHADO - 30/11/2026, origem da regiao) */
   regiao: string
   /** ids das marcacoes (form.marcacoes) ligadas a este achado */
   marcacoes: string[]
@@ -214,7 +216,9 @@ export function achadosParaApi(achados: AchadoFicha[], marcacoes: Marcacao[]) {
     tipo: a.termo_id ? 'outro' : a.tipo,
     ...(a.termo_id ? { termo_id: a.termo_id, descricao: a.rotulo ?? null } : {}),
     dentes: a.dentes,
-    regiao_anatomica: regiaoDoAchado(a) || null,
+    // 30/11/2026 (VTRI): so a regiao ESCOLHIDA pelo curador vai; sem escolha,
+    // o servidor grava a sugerida marcada como "sugerida" (nao como do curador)
+    regiao_anatomica: a.regiao || null,
     marcacoes: marcacoes.filter((m) => a.marcacoes.includes(m.id)),
   }))
 }
@@ -225,6 +229,8 @@ interface AchadoApi {
   descricao?: string | null
   dentes?: number[] | null
   regiao_anatomica?: string | null
+  /** 30/11/2026: "curador" | "sugerida" | null */
+  regiao_origem?: string | null
   marcacoes?: { id?: string }[] | null
 }
 
@@ -241,7 +247,9 @@ export function achadosDaApi(api: AchadoApi[] | undefined, legado: string[] | un
       tipo: a.tipo,
       ...(a.termo_id ? { termo_id: a.termo_id, rotulo: a.descricao ?? undefined } : {}),
       dentes: a.dentes ?? [],
-      regiao: a.regiao_anatomica ?? '',
+      // regiao so sugerida pelo sistema volta como "sem escolha" (a tela
+      // mostra a sugestao e o curador pode confirmar)
+      regiao: a.regiao_origem === 'sugerida' ? '' : a.regiao_anatomica ?? '',
       marcacoes: (a.marcacoes ?? []).map((m) => m.id).filter((id): id is string => !!id),
     }))
   if (lista.length) return lista

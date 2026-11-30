@@ -244,6 +244,18 @@ describe('achados das marcacoes', () => {
     expect(estado.form.achados[0].regiao).toBe(regiao.options[2].value)
   })
 
+  // 30/11/2026 (VTRI, origem da regiao): a regiao deduzida do achado aparece
+  // como "sugerida" e o curador confirma com um clique
+  it('regiao sugerida pelo sistema: botao "sugerida · confirmar" a torna escolha do curador', async () => {
+    const usuario = userEvent.setup()
+    abrir({ marcacoes: MARCACOES.slice(0, 1), achados: [{ tipo: 'lesao_periapical', dentes: [], regiao: '', marcacoes: ['m1'] }] })
+    fireEvent.pointerDown(document.querySelector('[data-secao="achados"]') as HTMLElement)
+    expect((screen.getByRole('combobox', { name: 'Região' }) as HTMLSelectElement).value).toBe('regiao_periapical')
+    await usuario.click(screen.getByRole('button', { name: 'Confirmar a região sugerida: Região periapical' }))
+    expect(estado.form.achados[0].regiao).toBe('regiao_periapical')
+    expect(screen.queryByRole('button', { name: /Confirmar a região sugerida/ })).toBeNull()
+  })
+
   it('"Outros": acrescenta um termo novo ao vocabulario e liga a marcacao', async () => {
     const usuario = userEvent.setup()
     const servidor = abrir({ marcacoes: MARCACOES.slice(0, 1) }, {

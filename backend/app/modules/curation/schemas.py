@@ -309,6 +309,8 @@ class AchadoOut(BaseModel):
     curation_id: int
     tipo: str
     regiao_anatomica: Optional[str] = None
+    # 30/11/2026: "curador" | "sugerida" | None (ver achados.regiao_e_origem)
+    regiao_origem: Optional[str] = None
     dentes: Optional[List[int]] = None
     dente_nao_identificado: bool
     descricao: Optional[str] = None

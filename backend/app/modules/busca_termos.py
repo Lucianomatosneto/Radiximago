@@ -29,7 +29,7 @@ from fastapi import HTTPException
 from sqlalchemy import and_, exists, or_, text
 from sqlalchemy.orm import Session
 
-from app.modules.achados import REGIAO_PADRAO_POR_ACHADO, REGIOES_PADRAO_POR_EXAME, Achado, ErroTecnico, RegiaoAnatomica, TipoAchado
+from app.modules.achados import ORIGEM_CURADOR, REGIAO_PADRAO_POR_ACHADO, REGIOES_PADRAO_POR_EXAME, Achado, ErroTecnico, RegiaoAnatomica, TipoAchado
 from app.modules.busca_texto import condicao_busca_texto, condicao_termo
 from app.modules.curations import Curation, EstruturaExtradental, SituacaoDente
 from app.modules.busca_identificador import condicao_identificador
@@ -140,6 +140,20 @@ def condicao_regiao(regiao: str):
     if exames:
         partes.append(and_(Curation.regioes_imagem.is_(None), Curation.tipo_radiografia.in_(exames)))
     return or_(*partes)
+
+
+def condicao_regiao_confirmada(regiao: str):
+    """30/11/2026 (VTRI, origem da regiao): so o que o CURADOR afirmou -
+    achado com a regiao escolhida por ele, ou a regiao marcada por ele em
+    "Regioes da imagem". Fica de fora o que o sistema deduziu (regiao padrao
+    do achado, das fichas antigas ou do tipo de exame)."""
+    if regiao not in REGIOES:
+        raise HTTPException(status_code=422, detail=f"Região anatômica desconhecida: {regiao}")
+    return or_(
+        exists().where(and_(Achado.curation_id == Curation.id, Achado.regiao_anatomica == regiao,
+                            Achado.regiao_origem == ORIGEM_CURADOR)),
+        Curation.regioes_imagem.any(regiao),
+    )
 
 
 def condicao_dentes(numeros: list[int]):

@@ -651,6 +651,7 @@ def obter_ficha(
             {
                 "tipo": a.tipo,
                 "regiao_anatomica": a.regiao_anatomica,
+                "regiao_origem": a.regiao_origem,
                 "dentes": a.dentes or [],
                 "dente_nao_identificado": a.dente_nao_identificado,
                 "descricao": a.descricao,

@@ -51,11 +51,11 @@ from app.modules.curations import (
     SituacaoDente,
     EstruturaExtradental,
 )
-from app.modules.achados import Achado, ErroTecnico, TipoAchado, RegiaoAnatomica, TipoErroTecnico, erros_por_ficha
+from app.modules.achados import ORIGEM_CURADOR, Achado, ErroTecnico, TipoAchado, RegiaoAnatomica, TipoErroTecnico, erros_por_ficha
 
 from app.modules.busca_texto import condicao_busca_texto, condicao_termo
 from app.modules.busca_identificador import condicao_identificador
-from app.modules.busca_termos import GRUPOS_ACHADO, MAX_CARACTERES_TOKEN, MAX_TERMOS_BUSCA, avisos_dos_termos, condicao_grupo, condicao_regiao, condicao_token
+from app.modules.busca_termos import GRUPOS_ACHADO, MAX_CARACTERES_TOKEN, MAX_TERMOS_BUSCA, avisos_dos_termos, condicao_grupo, condicao_regiao, condicao_regiao_confirmada, condicao_token
 
 logger = logging.getLogger(__name__)
 
@@ -227,6 +227,9 @@ def pesquisar_imagens(
         None, description="Achado/condicao - busca hibrida (legado + estruturado), ou so estruturado se combinado com dentes/regiao_anatomica"
     ),
     regiao_anatomica: Optional[RegiaoAnatomica] = Query(None, description="So existe no sistema estruturado (Achado)"),
+    regiao_confirmada: bool = Query(
+        False, description="30/11/2026: com regiao_anatomica, so regioes AFIRMADAS pelo curador (sem as sugeridas pelo sistema)"
+    ),
     erro_tecnico: Optional[TipoErroTecnico] = Query(None),
     genero: Optional[Genero] = Query(None),
     qualidade_tecnica: Optional[QualidadeTecnica] = Query(None),
@@ -421,7 +424,9 @@ def pesquisar_imagens(
         # ("regiao:..."): achado marcado nessa regiao, regiao padrao do tipo
         # de achado, ou a IMAGEM mostra a regiao (campo "Regioes da imagem"
         # da Curadoria, ou padrao do exame - panoramica/tomografia).
-        consulta = consulta.filter(condicao_regiao(regiao_anatomica.value))
+        consulta = consulta.filter(
+            condicao_regiao_confirmada(regiao_anatomica.value) if regiao_confirmada else condicao_regiao(regiao_anatomica.value)
+        )
     elif achado is not None or regiao_anatomica is not None:
         # Achado + dente e/ou regiao, OU regiao sozinha: so o sistema
         # estruturado consegue representar essa correlacao (o legado nao
@@ -435,6 +440,8 @@ def pesquisar_imagens(
             condicoes_achado.append(Achado.tipo == achado.value)
         if regiao_anatomica is not None:
             condicoes_achado.append(Achado.regiao_anatomica == regiao_anatomica.value)
+            if regiao_confirmada:
+                condicoes_achado.append(Achado.regiao_origem == ORIGEM_CURADOR)
         if dentes_normalizados:
             if modo_dentes == "todos":
                 condicoes_achado.append(Achado.dentes.contains(dentes_normalizados))
