@@ -963,6 +963,15 @@ export default function CuradoriaPage() {
     if (autenticado) void carregarFila()
   }
 
+  /** MPR (ponto 30): guarda a ficha como rascunho e abre a tela MPR do exame */
+  async function abrirMpr() {
+    if (!fichaAtiva) return
+    await salvarRascunho({ silencioso: true })
+    const q = new URLSearchParams({ ref: String(fichaAtiva.orthancReferenceId), ficha: String(fichaAtiva.curationId) })
+    if (tipoFiltroRef.current) q.set('tipo', tipoFiltroRef.current)
+    router.push(`/curadoria/mpr?${q.toString()}`)
+  }
+
   async function salvarRascunho(opcoes?: {
     silencioso?: boolean
     /** salvar este formulario (em vez do estado atual, que pode nao ter atualizado ainda) */
@@ -1580,6 +1589,20 @@ export default function CuradoriaPage() {
               >
                 {tReconstrucao('atalho')}
               </Link>
+            )}
+            {/* 30/11/2026 (relatorio, ponto 30): MPR dentro da Curadoria - salva
+                a ficha como rascunho e abre a area de trabalho MPR; "Voltar"
+                la reabre esta mesma ficha */}
+            {!ehProfessor && fichaAtiva && form.tipo_radiografia === 'tomografia' && (
+              <button
+                type="button"
+                onClick={() => void abrirMpr()}
+                title={tReconstrucao('mprDica')}
+                className="whitespace-nowrap rounded-full border border-teal-400/50 px-2.5 py-1 text-xs font-semibold text-teal-100 hover:bg-teal-400/10"
+              >
+                <span aria-hidden="true">⊞ </span>
+                {tReconstrucao('mpr')}
+              </button>
             )}
 
             {/* Atalho visivel para a tela cheia "de verdade" (sem abas e

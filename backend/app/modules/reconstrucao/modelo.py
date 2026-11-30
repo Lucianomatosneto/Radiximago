@@ -14,7 +14,7 @@ fila nem na pesquisa como radiografia.
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -41,3 +41,29 @@ class ReconstrucaoTomografia(Base):
     # ({"tracados": [[[coluna, linha], ...], ...], series desenhadas, quem,
     # quando}); None = ainda nao marcado
     canal: Mapped[Any | None] = mapped_column(JSONB, nullable=True)
+
+
+class ReconstrucaoMPR(Base):
+    """
+    RECONSTRUCAO MULTIPLANAR SALVA (30/11/2026 - relatorio, ponto 30): uma
+    serie nova DENTRO do estudo da tomografia, gerada na tela MPR da
+    Curadoria. Guarda quem fez, quando, os parametros (plano, trecho,
+    intervalo, espessura, modo) e as instancias gravadas no Orthanc. A
+    tomografia original nao muda; as instancias nao entram na fila.
+    """
+    __tablename__ = "reconstrucoes_mpr"
+    __table_args__ = (CheckConstraint("plano in ('axial','sagital','coronal')", name="ck_reconstrucoes_mpr_plano"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    orthanc_reference_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("orthanc_references.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    criado_por_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    plano: Mapped[str] = mapped_column(String(10), nullable=False)
+    parametros: Mapped[Any] = mapped_column(JSONB, nullable=False)
+    serie_uid: Mapped[str] = mapped_column(String(64), nullable=False)
+    numero_serie: Mapped[int] = mapped_column(Integer, nullable=False)
+    total_cortes: Mapped[int] = mapped_column(Integer, nullable=False)
+    tamanho_pixel_mm: Mapped[float] = mapped_column(nullable=False)
+    instancias_orthanc: Mapped[Any] = mapped_column(JSONB, nullable=False)
