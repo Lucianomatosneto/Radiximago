@@ -2861,7 +2861,8 @@
       "pranchasRecebidas": "Received plates",
       "meusGrupos": "My groups",
       "aula": "Prepare class"
-    }
+    },
+    "voltar": "Back"
   },
   "AvisoEmail": {
     "vocequisdizer": "Possible typo: did you mean {sugerido}?"

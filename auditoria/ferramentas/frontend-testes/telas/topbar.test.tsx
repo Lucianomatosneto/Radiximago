@@ -235,8 +235,9 @@ describe('"Meu perfil": foto', () => {
 
 describe('trilha de navegacao', () => {
   it.each([
-    ['/minhas-imagens', 'estudante', ['Início', 'Minhas imagens']],
-    ['/visualizar/12', 'estudante', ['Início', 'Banco de imagens', 'Nº 12']], // "visualizar" volta ao banco
+    // 29/11/2026 (ponto 23): "Voltar" antes do "Inicio"
+    ['/minhas-imagens', 'estudante', ['Voltar', 'Início', 'Minhas imagens']],
+    ['/visualizar/12', 'estudante', ['Voltar', 'Início', 'Banco de imagens', 'Nº 12']], // "visualizar" volta ao banco
   ])('%s: mostra o caminho e marca a tela atual', async (caminho, perfil, esperado) => {
     nav.caminho = caminho
     abrir(perfil)
@@ -254,6 +255,34 @@ describe('trilha de navegacao', () => {
     abrir(perfil)
     await screen.findByText('Ana Maria Teste')
     expect(screen.queryByRole('navigation')).toBeNull()
+  })
+})
+
+describe('ponto 23: Voltar', () => {
+  const referrerOriginal = Object.getOwnPropertyDescriptor(Document.prototype, 'referrer')
+  afterEach(() => {
+    if (referrerOriginal) Object.defineProperty(document, 'referrer', referrerOriginal)
+  })
+
+  it('veio de outra tela do Radix: volta pelo historico (filtros no endereco voltam junto)', async () => {
+    const usuario = userEvent.setup()
+    Object.defineProperty(document, 'referrer', { configurable: true, get: () => `${window.location.origin}/pesquisa?tipo=periapical` })
+    window.history.pushState(null, '', '/minhas-imagens')
+    nav.caminho = '/minhas-imagens'
+    abrir('estudante')
+    await usuario.click(await screen.findByRole('button', { name: 'Voltar' }))
+    expect(nav.roteador.back).toHaveBeenCalledTimes(1)
+    expect(nav.roteador.push).not.toHaveBeenCalled()
+  })
+
+  it('chegou direto (link de e-mail, outra aba): vai para o Inicio do perfil, sem sair do Radix', async () => {
+    const usuario = userEvent.setup()
+    Object.defineProperty(document, 'referrer', { configurable: true, get: () => 'https://mail.exemplo.test/' })
+    nav.caminho = '/minhas-imagens'
+    abrir('curador')
+    await usuario.click(await screen.findByRole('button', { name: 'Voltar' }))
+    expect(nav.roteador.back).not.toHaveBeenCalled()
+    expect(nav.roteador.push).toHaveBeenCalledWith('/banco-imagens')
   })
 })
 
