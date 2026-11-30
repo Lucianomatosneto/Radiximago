@@ -263,7 +263,7 @@ export default function Sidebar({ recolhivel = false }: { recolhivel?: boolean }
   // ao passar o mouse ou focar pelo teclado (e no aria-label)
   if (podeRecolher && recolhido) {
     return (
-      <aside className="relative z-40 flex h-screen w-14 shrink-0 flex-col items-center justify-between border-r border-base-border bg-base py-4 print:hidden" aria-label={t('navegacao')}>
+      <aside className="relative z-40 flex h-screen w-14 shrink-0 flex-col items-center justify-between border-r border-base-border bg-base vidro-forte py-4 print:hidden" aria-label={t('navegacao')}>
         <div className="flex flex-col items-center gap-3">
           {botaoRecolher}
           <nav className="flex flex-col items-center gap-1">
@@ -303,7 +303,7 @@ export default function Sidebar({ recolhivel = false }: { recolhivel?: boolean }
   }
 
   return (
-    <aside className={`flex h-screen w-60 shrink-0 flex-col justify-between border-r border-base-border bg-base lg:w-64 ${telaEstreita ? 'fixed left-0 top-0 z-40 shadow-2xl' : ''}`} aria-label={t('navegacao')}>
+    <aside className={`flex h-screen w-60 shrink-0 flex-col justify-between border-r border-base-border bg-base vidro-forte lg:w-64 ${telaEstreita ? 'fixed left-0 top-0 z-40 shadow-2xl' : ''}`} aria-label={t('navegacao')}>
       <div>
         <div className="flex items-center justify-between border-b border-base-border px-6 py-6">
           <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">{t('navegacao')}</p>
