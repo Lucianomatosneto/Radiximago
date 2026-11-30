@@ -2838,7 +2838,8 @@
       "pranchasRecebidas": "Pranchas recebidas",
       "meusGrupos": "Meus grupos",
       "aula": "Preparar aula"
-    }
+    },
+    "voltar": "Voltar"
   },
   "AvisoEmail": {
     "vocequisdizer": "Possível erro de digitação: você quis dizer {sugerido}?"
