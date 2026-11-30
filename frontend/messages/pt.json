@@ -42,7 +42,15 @@
       },
       "anotacoes": {
         "titulo": "Anotações e compartilhamento",
-        "descricao": "Anotações privadas, enviadas a colegas com um clique, com resposta direta."
+        "descricao": "Anotações privadas, envio a colegas e grupos, resposta com marcações próprias."
+      },
+      "tomografia": {
+        "titulo": "Tomografia e reconstruções",
+        "descricao": "Axial, sagital e coronal sincronizados, reconstrução panorâmica e multiplanar (MPR) salvas no próprio exame."
+      },
+      "vocabulario": {
+        "titulo": "Vocabulário controlado",
+        "descricao": "Achados descritos com termos padronizados (DeCS), com ficha de cada achado e imagem didática."
       }
     },
     "galeria": {
@@ -64,11 +72,11 @@
     "selo": "Piloto em Odontologia",
     "verComoFunciona": "Ver como funciona",
     "confianca": {
-      "lgpd": "Conforme a LGPD",
-      "anonimizado": "100% anonimizado",
+      "piloto": "Piloto em Odontologia",
+      "lgpd": "Desenhado segundo a LGPD",
+      "anonimizado": "Anonimização em camadas, validada pelo curador",
       "auditoria": "Auditoria de cada ação",
-      "local": "Voz processada no próprio servidor",
-      "piloto": "Piloto em Odontologia"
+      "local": "Voz processada no próprio servidor"
     },
     "pilares": {
       "rotulo": "Em números",
@@ -89,7 +97,8 @@
           "valor": "4",
           "texto": "etapas do envio ao estudo, todas registradas na auditoria"
         }
-      }
+      },
+      "titulo": "O piloto, em fatos verificáveis"
     },
     "comoFunciona": {
       "rotulo": "Como funciona",
@@ -97,7 +106,7 @@
       "passos": {
         "envio": {
           "titulo": "Envio",
-          "texto": "A imagem DICOM chega pelo equipamento da UFSC ou por envio autorizado."
+          "texto": "A imagem DICOM chega pelo aparelho de raio X cadastrado ou por envio autorizado."
         },
         "anonimizacao": {
           "titulo": "Anonimização",
@@ -159,7 +168,7 @@
     "expansao": {
       "rotulo": "Piloto e expansão",
       "titulo": "Começa pela Odontologia. Foi feito para crescer.",
-      "texto": "O piloto valida o fluxo completo com radiografias odontológicas da UFSC. A mesma base (anonimização, curadoria, busca e auditoria) foi construída para receber novas áreas, uma de cada vez.",
+      "texto": "O piloto valida o fluxo completo com radiografias odontológicas. A mesma base (anonimização, curadoria, busca e auditoria) foi construída para receber novas áreas, uma de cada vez.",
       "agora": "Em andamento",
       "depois": "Expansão prevista",
       "piloto": {
@@ -173,7 +182,12 @@
         "vida": "Flora e fauna"
       },
       "nota": "As áreas da expansão entram após a validação do piloto, que é só de Odontologia."
-    }
+    },
+    "menu": "Navegação da página",
+    "destaques": {
+      "rotulo": "Destaques"
+    },
+    "naoDiagnostico": "Plataforma acadêmica para ensino e pesquisa. Não se destina a diagnóstico nem substitui prontuário ou PACS clínico."
   },
   "Login": {
     "tituloDestaque1": "Base inteligente de imagens",

@@ -42,7 +42,15 @@
       },
       "anotacoes": {
         "titulo": "Notes and sharing",
-        "descricao": "Private notes, sent to colleagues in one click, with direct replies."
+        "descricao": "Private notes, sending to colleagues and groups, replies with your own markings."
+      },
+      "tomografia": {
+        "titulo": "CT and reconstructions",
+        "descricao": "Synchronized axial, sagittal and coronal views, panoramic and multiplanar (MPR) reconstructions saved in the exam itself."
+      },
+      "vocabulario": {
+        "titulo": "Controlled vocabulary",
+        "descricao": "Findings described with standardized terms (DeCS), with a sheet and teaching image for each finding."
       }
     },
     "galeria": {
@@ -64,11 +72,11 @@
     "selo": "Dentistry pilot",
     "verComoFunciona": "See how it works",
     "confianca": {
-      "lgpd": "LGPD compliant",
-      "anonimizado": "100% anonymized",
+      "piloto": "Dentistry pilot",
+      "lgpd": "Designed under Brazil's LGPD",
+      "anonimizado": "Layered anonymization, validated by the curator",
       "auditoria": "Every action audited",
-      "local": "Voice processed on our own server",
-      "piloto": "Dentistry pilot"
+      "local": "Voice processed on our own server"
     },
     "pilares": {
       "rotulo": "By the numbers",
@@ -89,7 +97,8 @@
           "valor": "4",
           "texto": "steps from upload to study, all recorded in the audit trail"
         }
-      }
+      },
+      "titulo": "The pilot, in verifiable facts"
     },
     "comoFunciona": {
       "rotulo": "How it works",
@@ -97,7 +106,7 @@
       "passos": {
         "envio": {
           "titulo": "Upload",
-          "texto": "The DICOM image arrives from UFSC equipment or an authorized upload."
+          "texto": "The DICOM image arrives from the registered X-ray device or through an authorized upload."
         },
         "anonimizacao": {
           "titulo": "Anonymization",
@@ -159,7 +168,7 @@
     "expansao": {
       "rotulo": "Pilot and expansion",
       "titulo": "It starts with Dentistry. It was built to grow.",
-      "texto": "The pilot validates the complete workflow with UFSC dental radiographs. The same foundation (anonymization, curation, search and audit) was built to welcome new areas, one at a time.",
+      "texto": "The pilot validates the full workflow with dental radiographs. The same foundation (anonymization, curation, search and audit) was built to take in new areas, one at a time.",
       "agora": "In progress",
       "depois": "Planned expansion",
       "piloto": {
@@ -173,7 +182,12 @@
         "vida": "Flora and fauna"
       },
       "nota": "Expansion areas come in after the pilot, which is Dentistry only, is validated."
-    }
+    },
+    "menu": "Page navigation",
+    "destaques": {
+      "rotulo": "Highlights"
+    },
+    "naoDiagnostico": "Academic platform for teaching and research. Not intended for diagnosis and does not replace medical records or a clinical PACS."
   },
   "Login": {
     "tituloDestaque1": "Smart image platform",
