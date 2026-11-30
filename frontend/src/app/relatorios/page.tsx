@@ -356,7 +356,9 @@ export default function RelatoriosPage() {
                 )}
               </div>
 
-              <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+              {/* 29/11/2026 (ponto 25): o criterio de contagem fica visivel na tela */}
+              <p className="mt-6 text-xs text-slate-500">{t('criterioAcervo')}</p>
+              <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <TabelaProporcao
                   titulo={t('fichasPorStatus')}
                   dados={stats.por_status}
@@ -374,7 +376,8 @@ export default function RelatoriosPage() {
                 <TabelaProporcao
                   titulo={t('fichasPorAchado')}
                   dados={stats.por_achado}
-                  base={stats.total_fichas_curadoria}
+                  // 29/11/2026 (ponto 25): base = fichas APROVADAS (o acervo curado)
+                  base={stats.imagens?.por_situacao?.aprovada ?? stats.total_fichas_curadoria}
                   renderRotulo={(chave) => (chave === 'sem_alteracoes' ? t('semAlteracoes') : tItensAchado.has(chave) ? tItensAchado(chave) : rotularAchado(chave))}
                 />
                 <p className="-mt-2 text-xs text-slate-500">{t('fichasPorAchadoNota')}</p>

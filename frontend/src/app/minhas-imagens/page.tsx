@@ -1,5 +1,6 @@
 'use client'
 
+import EnviarParaGrupo from '../../components/envios/EnviarParaGrupo'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useConfirmacao } from '../../components/useConfirmacao'
@@ -86,6 +87,8 @@ export default function MinhasImagensPage() {
 
   const [carregando, setCarregando] = useState(true)
   const [itens, setItens] = useState<ImagemSalva[]>([])
+  // 29/11/2026 (ponto 16): salvas cuja ficha nao esta mais aprovada/ativa
+  const [indisponiveis, setIndisponiveis] = useState(0)
   const [erro, setErro] = useState('')
   const [selecionados, setSelecionados] = useState<number[]>([])
   const [quantidadeLote, setQuantidadeLote] = useState(10)
@@ -135,6 +138,7 @@ export default function MinhasImagensPage() {
       }
       const dados = await resposta.json()
       setItens(dados.itens ?? [])
+      setIndisponiveis(Number(dados.indisponiveis) || 0)
     } catch {
       setErro(t('erroCarregar'))
     } finally {
@@ -330,7 +334,8 @@ export default function MinhasImagensPage() {
 
   return (
     <div className="flex min-h-screen bg-base">
-      <Sidebar />
+      {/* 29/11/2026 (relatorio, pontos 16-19): menu comeca RECOLHIDO a cada entrada; o botao abre */}
+      <Sidebar recolhivel />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />
         <main ref={areaPrincipalRef} className="flex-1 overflow-x-clip px-6 pb-3">
@@ -352,6 +357,11 @@ export default function MinhasImagensPage() {
             </p>
           )}
           {mensagemLote && <p className="mt-3 text-sm text-emerald-400">{mensagemLote}</p>}
+          {indisponiveis > 0 && (
+            <p className="mt-3 text-xs text-ink-2" role="note">
+              {t('indisponiveis', { quantidade: indisponiveis })}
+            </p>
+          )}
 
           {itens.length === 0 ? (
             <p className="py-12 text-center text-slate-500">
@@ -439,6 +449,8 @@ export default function MinhasImagensPage() {
                       paraBaixo
                       className={botaoBarra}
                     />
+                    {/* 29/11/2026 (ponto 16): enviar as selecionadas a pessoas ou grupos */}
+                    {selecionados.length > 0 && <EnviarParaGrupo curationIds={selecionados} soIcone={barraRolada} />}
                     {podeCurar && (
                       <PedirSegundaOpiniaoLote
                         curationIds={selecionados}

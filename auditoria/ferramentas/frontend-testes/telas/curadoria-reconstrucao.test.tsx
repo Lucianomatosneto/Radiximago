@@ -61,6 +61,8 @@ class ImagemFalsa {
 }
 
 beforeEach(() => {
+  // 29/11/2026 (ponto 28): a tela guarda o trabalho na sessao do navegador; cada teste comeca do zero
+  window.sessionStorage.clear()
   vi.clearAllMocks()
   vi.stubGlobal('Image', ImagemFalsa)
   window.history.replaceState(null, '', '/curadoria/reconstrucao?ref=55')
