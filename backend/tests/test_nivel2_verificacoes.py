@@ -205,7 +205,9 @@ def test_7_4_4_botao_sair_em_todas_as_telas_logadas():
                 # Compartilhadas comigo (que tem a barra com o Sair)
                 "pranchas-recebidas"}
     sem_layout = [str(p.relative_to(FRONTEND)) for p in paginas
-                  if p.parent.name not in publicas and "Topbar" not in p.read_text(encoding="utf-8")
+                  # 30/11/2026: /instituicao/cadastro e /instituicao/confirmar (cadastro publico de instituicao)
+                  if p.parent.name not in publicas and p.parent.parent.name != "instituicao"
+                  and "Topbar" not in p.read_text(encoding="utf-8")
                   and "AppShell" not in p.read_text(encoding="utf-8") and "Layout" not in p.read_text(encoding="utf-8")]
     layout_raiz = (FRONTEND / "app" / "layout.tsx").read_text(encoding="utf-8")
     assert not sem_layout or "Topbar" in layout_raiz or "AppShell" in layout_raiz, sem_layout
