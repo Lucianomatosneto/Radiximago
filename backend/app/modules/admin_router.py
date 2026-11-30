@@ -29,19 +29,30 @@ from app.core.migracoes import estado_das_migracoes  # noqa: E402
 router = APIRouter(prefix="/admin", tags=["Administracao"])
 
 
+def _fichas_do_acervo(consulta):
+    """
+    30/11/2026 (relatorio, ponto 25 - 2a parte): fichas que entram nos
+    indicadores = fichas de imagens ATIVAS do ACERVO (destino "fila"). O
+    professor pode deixar ficha-sugestao numa imagem que guardou so para si
+    (destino "pessoal"); essas fichas nao sao do acervo e inflavam "Fichas
+    por status" e o total de fichas.
+    """
+    return so_fichas_ativas(consulta).filter(OrthancReference.destino == DestinoImagem.FILA.value)
+
+
 def _contar_por_achado(db) -> dict:
     """Fichas APROVADAS por achado (alteracoes observadas). Soma pode passar
     do total de fichas. 29/11/2026 (ponto 25): so o acervo curado - antes
     contava tambem fichas so abertas/em analise (rascunhos)."""
     achado = func.unnest(Curation.alteracoes_observadas).label("achado")
     linhas = (
-        so_fichas_ativas(db.query(achado, func.count(Curation.id)))
+        _fichas_do_acervo(db.query(achado, func.count(Curation.id)))
         .filter(Curation.status == StatusCuradoria.APROVADA.value)
         .group_by("achado").all()
     )
     contagem = {valor: total for valor, total in linhas if valor}
     sem = (
-        so_fichas_ativas(db.query(func.count(Curation.id)))
+        _fichas_do_acervo(db.query(func.count(Curation.id)))
         .filter(Curation.status == StatusCuradoria.APROVADA.value)
         .filter((Curation.alteracoes_observadas.is_(None)) | (func.cardinality(Curation.alteracoes_observadas) == 0))
         .scalar()
@@ -67,7 +78,7 @@ def _falhas_email(db) -> dict:
 def _contar_por(db, coluna):
     """Conta fichas de curadoria agrupadas por uma coluna. Retorna dict {valor: total}."""
     linhas = (
-        so_fichas_ativas(db.query(coluna, func.count(Curation.id)))
+        _fichas_do_acervo(db.query(coluna, func.count(Curation.id)))
         .group_by(coluna)
         .all()
     )
@@ -88,7 +99,7 @@ DOMINIO_DEMO = "@radiximago.example.com"
 
 def _curadorias_concluidas_por_curador(db) -> dict[str, int]:
     linhas = (
-        so_fichas_ativas(db.query(Curation.curador_id, func.count(Curation.id)))
+        _fichas_do_acervo(db.query(Curation.curador_id, func.count(Curation.id)))
         .join(User, User.id == Curation.curador_id)
         .filter(Curation.status == StatusCuradoria.APROVADA.value)
         .filter(~func.lower(User.email).endswith(DOMINIO_DEMO))
@@ -103,7 +114,7 @@ def _contar_aprovadas_por(db, coluna):
     (ponto 25): tipo de exame e qualidade tecnica descrevem o acervo; antes
     somavam tambem fichas so abertas ou em analise."""
     linhas = (
-        so_fichas_ativas(db.query(coluna, func.count(Curation.id)))
+        _fichas_do_acervo(db.query(coluna, func.count(Curation.id)))
         .filter(Curation.status == StatusCuradoria.APROVADA.value)
         .group_by(coluna)
         .all()
@@ -137,8 +148,9 @@ def _detalhe_por_curador(db) -> dict[str, dict[str, int]]:
     pedido do video, 22/11/2026)."""
     detalhe: dict[str, dict[str, int]] = {}
     linhas = (
-        so_fichas_ativas(db.query(Curation.curador_id, Curation.status, func.count(Curation.id)))
-        .filter(Curation.curador_id.isnot(None))
+        _fichas_do_acervo(db.query(Curation.curador_id, Curation.status, func.count(Curation.id)))
+        .join(User, User.id == Curation.curador_id)
+        .filter(~func.lower(User.email).endswith(DOMINIO_DEMO))
         .group_by(Curation.curador_id, Curation.status)
         .all()
     )
@@ -212,7 +224,7 @@ def obter_indicadores(
     """
     imagens = contar_imagens_por_situacao(db)
     total_imagens = imagens["total"]
-    total_fichas = so_fichas_ativas(db.query(func.count(Curation.id))).scalar()
+    total_fichas = _fichas_do_acervo(db.query(func.count(Curation.id))).scalar()
     # 29/11/2026 (ponto 25): contas excluidas e de DEMONSTRACAO fora dos
     # numeros de usuarios (eram contadas como pessoas reais)
     def _contas_reais():
@@ -234,7 +246,7 @@ def obter_indicadores(
     # (removido na ingestao, conforme LGPD) - mostra o que de fato existe:
     # tipo de exame, curador responsavel, status e data da ultima mudanca.
     atividade_recente = (
-        so_fichas_ativas(db.query(Curation, User.nome))
+        _fichas_do_acervo(db.query(Curation, User.nome))
         .outerjoin(User, Curation.curador_id == User.id)
         .order_by(func.coalesce(Curation.atualizado_em, Curation.criado_em).desc())
         .limit(8)

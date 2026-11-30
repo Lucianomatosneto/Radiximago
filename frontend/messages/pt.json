@@ -1827,7 +1827,8 @@
         "professor": "Professores",
         "estudante": "Estudantes"
       },
-      "dicaFiltro": "Clique num cartão para mostrar só aquele perfil na lista abaixo (clique de novo para mostrar todos). Pesquisador e Suporte aparecem no filtro \"Perfil\"."
+      "dicaFiltro": "Clique num cartão para mostrar só aquele perfil na lista abaixo (clique de novo para mostrar todos). Pesquisador e Suporte aparecem no filtro \"Perfil\".",
+      "maisDemonstracao": "+ {n} de demonstração (fora da contagem)"
     },
     "solicitacoesPendentesTitulo": "Solicitações de acesso pendentes ({total})",
     "tabela": {
