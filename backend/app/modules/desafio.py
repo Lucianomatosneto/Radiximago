@@ -182,9 +182,22 @@ from fastapi.responses import Response  # noqa: E402
 from app.modules.auth import PERFIS_ADMIN, exigir_perfis  # noqa: E402
 
 
+def _chave_pseudonimo() -> bytes:
+    """Chave so para os codigos de participante (30/11/2026, ASVS 11.1.1):
+    derivada da JWT_SECRET_KEY por HKDF-SHA256 com contexto proprio, como o
+    cofre do login em duas etapas. Assim a chave que assina as sessoes nunca
+    e usada diretamente para outra finalidade. Trocar a JWT_SECRET_KEY muda
+    os codigos (docs/CRIPTOGRAFIA.md)."""
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+
+    return HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=b"radix-imago/desafio-pseudonimo/v1").derive(
+        settings.JWT_SECRET_KEY.encode("utf-8")
+    )
+
+
 def codigo_participante(usuario_id: int) -> str:
-    chave = settings.JWT_SECRET_KEY.encode()
-    return "P-" + hmac.new(chave, f"desafio:{usuario_id}".encode(), hashlib.sha256).hexdigest()[:8]
+    return "P-" + hmac.new(_chave_pseudonimo(), f"desafio:{usuario_id}".encode(), hashlib.sha256).hexdigest()[:8]
 
 
 @router.get("/resultados")

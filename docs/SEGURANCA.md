@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão do documento | 1.21 — 12/11/2026 |
+| Versão do documento | 1.24 — 30/11/2026 |
 | Responsável | Luciano de Matos Neto (PPGINFOS/UFSC) |
 | Referência | OWASP Application Security Verification Standard (ASVS) 5.0.0 — alvo: **Nível 2** |
 | Atende diretamente | ASVS 2.1.1, 5.1.1, 6.1.1, 6.3.1 (com o código), 7.1.1, 7.1.2, 8.1.1, 15.1.1 |
@@ -140,7 +140,7 @@ Uma única função (`app/core/politica_senha.py`) decide se uma senha **nova** 
 
 | Perfil | Situação |
 |---|---|
-| Administrador, suporte, curador | **obrigatório**: no 1º login depois da atualização, a pessoa cadastra um aplicativo autenticador (Google ou Microsoft Authenticator) lendo um QR code |
+| Administrador, suporte, curador, administrador da instituição (30/11/2026) | **obrigatório**: no 1º login depois da atualização, a pessoa cadastra um aplicativo autenticador (Google ou Microsoft Authenticator) lendo um QR code |
 | Professor, pesquisador, estudante | **opcional**: liga e desliga em "Meus acessos" (desligar exige senha **e** código) |
 
 Como funciona:
@@ -205,24 +205,29 @@ Implementação: `app/modules/sessoes.py` (tabela `sessoes_usuario`), `app/core/
 ## 5. Autorização (ASVS 8.1.1)
 
 ### 5.1 Por função (o que cada perfil pode fazer)
-| Função | Admin | Suporte | Curador | Professor | Estudante | Pesquisador |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|
-| Gerenciar usuários e pedidos de acesso | ✅ | — | — | — | — | — |
-| Ativar/desativar imagens, sincronizar com o Orthanc | ✅ | ✅ | — | — | — | — |
-| Enviar imagens e ver a fila do que enviou | ✅ | ✅ | ✅ | ✅ | — | — |
-| Enviar imagem pela tela "Enviar imagem" (arquivo ou câmera do celular): estudante escolhe "só para mim" ou "para análise" de um professor/curador; professor, curador e admin mandam para a fila (desde 08/11/2026) | ✅ | — | ✅ | ✅ | ✅ | — |
-| Criar os próprios grupos de envio e mandar imagens a pessoas e grupos (quem recebe vê a imagem; ela continua na fila de curadoria) | ✅ | — | ✅ | ✅ | — | — |
-| Preencher a ficha de curadoria (tipo, região, achados, desenhos, descrição) **só das imagens que enviou**, como sugestão: enviar ao curador ou guardar em Minhas imagens. Não aprova nem descarta | ✅ | — | ✅ | ✅ | — | — |
-| Analisar imagens enviadas por estudantes (colocar na fila de curadoria ou devolver com recado) — só quem foi escolhido | — | — | ✅ | ✅ | — | — |
-| Cadastrar, liberar e bloquear **aparelhos de raio X da rede** (tela "Aparelhos da rede"); o suporte só vê a lista e testa a conexão. Aparelho não cadastrado ou bloqueado tem o envio **recusado** pelo Orthanc (nome DICOM e IP conferidos) | ✅ | só vê e testa | — | — | — | — |
-| Enviar a prancha a outras pessoas (qualquer usuário cadastrado e ativo): vai **só um link que exige login**; só quem recebeu abre. O PDF anexado só vai para o próprio e-mail | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Curadoria — **gravar** (editar fichas, achados, aprovar, descartar, segunda opinião, voz, macros, vocabulário) | ✅ | — | ✅ | — | — | — |
-| Curadoria — **só ler** (fichas, fila, indicadores) | ✅ | ✅ | ✅ | — | — | — |
-| Indicadores e relatórios | ✅ | ✅ | ✅ | — | — | — |
-| Auditoria | ✅ | — | — | — | — | — |
-| Pesquisar, visualizar, salvar, anotar e compartilhar imagens aprovadas | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Função | Admin | Suporte | Curador | Professor | Estudante | Pesquisador | Admin da instituição |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| Gerenciar usuários e pedidos de acesso | ✅ | — | — | — | — | — | só da própria instituição e só estudante, professor, curador e pesquisador (aprovar pedidos, bloquear, encerrar acessos, redefinir o 2º fator); não cria, não edita, não exclui |
+| Ativar/desativar imagens, sincronizar com o Orthanc | ✅ | ✅ | — | — | — | — | — |
+| Enviar imagens e ver a fila do que enviou | ✅ | ✅ | ✅ | ✅ | — | — | — |
+| Enviar imagem pela tela "Enviar imagem" (arquivo ou câmera do celular): estudante escolhe "só para mim" ou "para análise" de um professor/curador; professor, curador e admin mandam para a fila (desde 08/11/2026) | ✅ | — | ✅ | ✅ | ✅ | — | — |
+| Criar os próprios grupos de envio e mandar imagens a pessoas e grupos (quem recebe vê a imagem; ela continua na fila de curadoria) | ✅ | — | ✅ | ✅ | — | — | — |
+| Preencher a ficha de curadoria (tipo, região, achados, desenhos, descrição) **só das imagens que enviou**, como sugestão: enviar ao curador ou guardar em Minhas imagens. Não aprova nem descarta | ✅ | — | ✅ | ✅ | — | — | — |
+| Analisar imagens enviadas por estudantes (colocar na fila de curadoria ou devolver com recado) — só quem foi escolhido | — | — | ✅ | ✅ | — | — | — |
+| Cadastrar, liberar e bloquear **aparelhos de raio X da rede** (tela "Aparelhos da rede"); o suporte só vê a lista e testa a conexão. Aparelho não cadastrado ou bloqueado tem o envio **recusado** pelo Orthanc (nome DICOM e IP conferidos) | ✅ | só vê e testa | — | — | — | — | — |
+| Enviar a prancha a outras pessoas (qualquer usuário cadastrado e ativo): vai **só um link que exige login**; só quem recebeu abre. O PDF anexado só vai para o próprio e-mail | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Curadoria — **gravar** (editar fichas, achados, aprovar, descartar, segunda opinião, voz, macros, vocabulário) | ✅ | — | ✅ | — | — | — | — |
+| Curadoria — **só ler** (fichas, fila, indicadores) | ✅ | ✅ | ✅ | — | — | — | — |
+| Indicadores e relatórios | ✅ | ✅ | ✅ | — | — | — | — |
+| Auditoria | ✅ | — | — | — | — | — | — |
+| Pesquisar, visualizar, salvar, anotar e compartilhar imagens aprovadas | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Instituições: aprovar ou recusar cadastros, editar nome e sigla, suspender, aprovar o 2º administrador, ligar nomes antigos (30/11/2026) | ✅ | — | — | — | — | — | — |
+| Ver as atividades (ação, resultado e data, sem detalhes) das pessoas de uma instituição | ✅ todas | — | — | — | — | — | só da própria |
+| Indicar o 2º administrador da própria instituição (só vale com a aprovação do administrador do Rádix) | — | — | — | — | — | — | ✅ |
+| Resultados do modo desafio, com pseudônimo `P-xxxxxxxx` (30/11/2026; registro desligado até o TCLE) | ✅ | — | — | — | — | — | — |
+| Reconstruções da tomografia (panorâmica, canal, MPR): **criar** | ✅ | — | ✅ | — | — | — | — |
 
-Fonte única: constantes `PERFIS_ADMIN`, `PERFIS_IMAGENS`, `PERFIS_CURADORIA` (leitura), `PERFIS_CURADORIA_ESCRITA`, `PERFIS_ENVIO_IMAGENS` em `app/modules/auth.py`, aplicadas por `exigir_perfis(...)` em cada rota. **Toda** rota, exceto login, cadastro, senha e verificação de saúde, exige login.
+Fonte única: constantes `PERFIS_ADMIN`, `PERFIS_IMAGENS`, `PERFIS_CURADORIA` (leitura), `PERFIS_CURADORIA_ESCRITA`, `PERFIS_ENVIO_IMAGENS` em `app/modules/auth.py`, aplicadas por `exigir_perfis(...)` em cada rota. O administrador da instituição (30/11/2026) entra pelas constantes `PERFIS_GESTAO_PESSOAS` e `PERFIS_GERIDOS_PELA_INSTITUICAO` de `app/modules/instituicoes.py`; o escopo (só a própria instituição, só os 4 perfis, instituição ativa) é conferido em cada rota por `filtrar_usuarios_do_escopo` e `conferir_alvo_no_escopo`, e quem está fora recebe **404** (não revela que a pessoa existe). **Toda** rota exige login, exceto login, cadastro, senha, verificação de saúde, Termos e, desde 30/11/2026, o cadastro público de instituição, a confirmação do e-mail dele e a lista pública de instituições ativas (só nome e sigla), todas com limite de tentativas. A lista aprovada de rotas públicas é conferida por `auditoria/testes_api/test_rotas_exigem_login.py`.
 
 ### 5.2 Por dado (o que cada pessoa pode ver)
 | Dado | Regra |
@@ -234,8 +239,13 @@ Fonte única: constantes `PERFIS_ADMIN`, `PERFIS_IMAGENS`, `PERFIS_CURADORIA` (l
 | Compartilhamentos | só imagens aprovadas; só remetente e destinatário veem |
 | Observações internas da ficha | só perfis de curadoria |
 | Ranking de curadores | cada curador vê só a própria posição |
+| Pessoas e pedidos de acesso, para o administrador da instituição (30/11/2026) | só os da própria instituição e só dos 4 perfis; administrador, suporte e outros administradores da instituição ficam fora; com a instituição suspensa, nada |
+| Lista pública de instituições | só as **ativas**, só nome e sigla |
+| Dados do paciente e termo no envio do estudante (29/11/2026) | só quem enviou e o analista escolhido, enquanto a imagem está em análise ou devolvida; o administrador **não** lê; cada leitura vai para a auditoria sem o conteúdo; a identificação é apagada ao ir para a curadoria, ao ser retirada ou após 30 dias |
+| Marcações locais da resposta a um compartilhamento (29/11/2026) | ficam **só na resposta** (quem respondeu e quem recebeu a resposta); nunca alteram a ficha da curadoria |
+| Resultados do modo desafio | só o administrador; só contagens, por pseudônimo, sem nome, e-mail ou número de cadastro; cada consulta vai para a auditoria |
 
-Testes: `test_auth.py`, `test_acesso_imagens.py`, `test_saved_images.py`, `test_compartilhamentos.py`, `test_achados_api.py` (IDOR), `test_search_golden_rule.py`.
+Testes: `test_auth.py`, `test_acesso_imagens.py`, `test_saved_images.py`, `test_compartilhamentos.py`, `test_achados_api.py` (IDOR), `test_search_golden_rule.py`; desde 30/11/2026 também `test_instituicoes.py` (13 testes "deve negar" e "deve funcionar" do escopo por instituição), `test_dados_paciente_envio.py`, `test_marcacoes_locais_compartilhamento.py`, `test_mpr_curadoria.py`, `test_desafio_resultados_avaliacao.py`.
 
 ## 5.1 Proteção no navegador (ASVS 3.2.1, 3.4.4–3.4.6, 3.5.1, 3.5.2)
 
@@ -345,6 +355,7 @@ Tabela `audit_logs`: usuário, ação, entidade, resultado, detalhes e horário 
 | 1.5 | 18/10/2026 | Anonimização DICOM revisada: datas só com ano, idade 90+, sequência de equipamento, texto nos pixels, anonimização automática na chegada (seção 6.1) |
 | 1.6 | 18/10/2026 | Índice dos documentos complementares; seção 6 completa (5.1.1) |
 | 1.7 | 18/10/2026 | Meus acessos, encerramento pelo administrador, reautenticação e crachá com emissor/público/tipo (seção 4) |
+| 1.24 | 30/11/2026 | Revisão ASVS das rotas criadas depois de 13/11: autorização por instituição (5.1 e 5.2, coluna do administrador da instituição), rotas públicas novas, dados do paciente, marcações locais, MPR e resultados do desafio; 2 etapas obrigatória para o administrador da instituição (3.4) |
 | 1.23 | 18/11/2026 | Anonimização (6.1): UIDs calculados com chave secreta (`ANONIMIZACAO_CHAVE_UID`) no lugar do sorteio — cortes de tomografia no mesmo exame, arquivo repetido reconhecido sem tocar na imagem do acervo; paciente fictício por estudo |
 | 1.22 | 12/11/2026 | "Redefinir 2 etapas" exige dois meios de conferência de identidade (lista fechada) e registra quais na auditoria (3.4.1, ASVS 6.4.4) |
 | 1.21 | 12/11/2026 | Procedimento de conferência de identidade quando o segundo fator é perdido (3.4.1, ASVS 6.4.4) e lacuna do registro na auditoria |
