@@ -49,7 +49,8 @@ function funcaoFalsa(pontos: number[][]): FuncaoFalsa {
 
 interface VpFalso {
   foco: number[]
-  getCamera: () => { focalPoint: number[] }
+  normal?: number[]
+  getCamera: () => { focalPoint: number[]; viewPlaneNormal?: number[] }
   type: string
   opacidade: FuncaoFalsa
   cor: FuncaoFalsa
@@ -93,7 +94,7 @@ function vpFalso(type: string, dados: Float32Array, voxel = false): VpFalso {
     },
     // foco da camera (mundo = indice no volume falso): [coluna, linha, corte]
     foco: [5, 6, 30],
-    getCamera() { return { focalPoint: this.foco } },
+    getCamera() { return { focalPoint: this.foco, viewPlaneNormal: this.normal } },
   } as VpFalso
 }
 
@@ -395,12 +396,29 @@ describe('cornerstone3D 2.x (voxelManager)', () => {
 })
 
 describe('espessura', () => {
-  it.each([['2 mm', 2], ['5 mm', 5], ['10 mm', 10]])('"%s": corte grosso pela media nos planos', (nome, mm) => {
+  // 29/11/2026 (relatorio, ponto 33): corte grosso por MIP (1). A media (3)
+  // deixava a imagem preta no cornerstone3D 2.x e nao pode voltar.
+  it.each([['2 mm', 2], ['5 mm', 5], ['10 mm', 10]])('"%s": corte grosso por MIP nos planos (nunca pela media)', (nome, mm) => {
     const { vps } = montar('CT', 120)
     fireEvent.click(botao(nome))
-    expect(vps.ax.setBlendMode).toHaveBeenLastCalledWith(3)
+    expect(vps.ax.setBlendMode).toHaveBeenLastCalledWith(1)
+    expect(vps.ax.setBlendMode).not.toHaveBeenCalledWith(3)
     expect(vps.ax.setProperties).toHaveBeenCalledWith({ slabThickness: mm })
     expect(vps.d3.setBlendMode).not.toHaveBeenCalled()
+    expect(within(painel()).getByRole('status').textContent).toContain('MIP')
+  })
+
+  it('exame fino demais para a espessura: fica no corte fino e avisa (nada some)', () => {
+    const { vps } = montar('CT', 120)
+    // volume falso: 50 cortes x 0,2 mm = 10 mm na direcao do axial
+    vps.ax.normal = [0, 0, 1]
+    fireEvent.click(botao('10 mm'))
+    expect(vps.ax.setBlendMode).toHaveBeenLastCalledWith(0)
+    expect(vps.ax.setProperties).toHaveBeenLastCalledWith({ slabThickness: 0.625 })
+    expect(within(painel()).getByRole('status').textContent).toContain('Exame fino demais para 10 mm')
+    fireEvent.click(botao('5 mm')) // 5 mm cabe nos 10 mm do exame
+    expect(vps.ax.setBlendMode).toHaveBeenLastCalledWith(1)
+    expect(vps.ax.setProperties).toHaveBeenLastCalledWith({ slabThickness: 5 })
   })
 
   it('"0,625 mm" volta ao corte fino', () => {
@@ -502,5 +520,81 @@ describe('reconstrucao no painel', () => {
   it('sem reconstrucao no estudo: sem os botoes', () => {
     montar('CT', 120)
     expect(within(painel()).queryByRole('button', { name: 'Panorâmica reconstruída' })).toBeNull()
+  })
+})
+
+// 29/11/2026 (relatorio, ponto 31): cada predefinicao pode ser ajustada na
+// mao e salva neste navegador; "Restaurar padrao" volta a de fabrica
+describe('ajuste manual das janelas', () => {
+  afterEach(() => window.localStorage.clear())
+  const campo = (nome: string) => within(painel()).getByLabelText(nome) as HTMLInputElement
+
+  it('digitar largura e nivel, salvar como Osso: vale de agora em diante e o botao mostra o ajuste', () => {
+    const { vps } = montar('CT', 120)
+    fireEvent.click(botao('Osso'))
+    fireEvent.change(campo('Largura (Osso)'), { target: { value: '2000' } })
+    fireEvent.change(campo('Nível (Osso)'), { target: { value: '500' } })
+    fireEvent.click(within(painel()).getByRole('button', { name: 'Salvar esta janela como a predefinição Osso neste navegador' }))
+    expect(vps.ax.setProperties).toHaveBeenLastCalledWith({ voiRange: { lower: -500, upper: 1500 } })
+    expect(JSON.parse(window.localStorage.getItem('radix-janelas-tomografia') || '{}')).toEqual({ Osso: [2000, 500] })
+    // outra janela e volta: Osso usa o ajuste salvo
+    fireEvent.click(botao('Partes moles'))
+    fireEvent.click(botao('Osso (ajuste seu)'))
+    expect(vps.ax.setProperties).toHaveBeenLastCalledWith({ voiRange: { lower: -500, upper: 1500 } })
+  })
+
+  it('restaurar padrao volta aos valores de fabrica', () => {
+    window.localStorage.setItem('radix-janelas-tomografia', JSON.stringify({ Osso: [2000, 500] }))
+    const { vps } = montar('CT', 120)
+    fireEvent.click(botao('Osso (ajuste seu)'))
+    fireEvent.click(within(painel()).getByRole('button', { name: 'Voltar Osso aos valores de fábrica' }))
+    expect(vps.ax.setProperties).toHaveBeenLastCalledWith({ voiRange: { lower: -600, upper: 2400 } })
+    expect(window.localStorage.getItem('radix-janelas-tomografia')).toBe('{}')
+    expect(within(painel()).getByRole('button', { name: 'Osso' })).toBeTruthy()
+  })
+
+  it('Original nao tem ajuste (usa o que vem no exame)', () => {
+    montar('CT', 120)
+    fireEvent.click(botao('Original'))
+    expect(within(painel()).queryByRole('group', { name: 'Ajustar Original' })).toBeNull()
+  })
+})
+
+// 29/11/2026 (relatorio, ponto 32): ampliar UM plano sem recriar nada
+describe('ampliar um plano', () => {
+  const quadro = (id: string) => document.querySelector(`[data-viewport-uid="${id}"]`) as HTMLElement
+  const botaoAmpliar = (id: string) => quadro(id).querySelector('[data-radix-ampliar]') as HTMLButtonElement
+
+  it('cada plano tem o botao; ampliar cobre a area e esconde os outros sem recriar os quadros', () => {
+    const { comandos } = montar('CT', 120)
+    expect(botaoAmpliar('ax').getAttribute('aria-label')).toBe('Ampliar este plano')
+    expect(botaoAmpliar('d3')).toBeTruthy()
+    const antes = comandos.mock.calls.length
+    fireEvent.click(botaoAmpliar('ax'))
+    expect(quadro('ax').style.width).toBe('100%')
+    expect(quadro('ax').style.height).toBe('100%')
+    expect(quadro('d3').style.visibility).toBe('hidden')
+    expect(botaoAmpliar('ax').textContent).toContain('Restaurar')
+    // nada de trocar o protocolo (isso recriaria os quadros e perderia zoom/corte)
+    expect(comandos.mock.calls.slice(antes).some((c) => c[0] === 'setHangingProtocol')).toBe(false)
+    fireEvent.click(botaoAmpliar('ax'))
+    expect(quadro('ax').style.width).toBe('')
+    expect(quadro('d3').style.visibility).toBe('')
+  })
+
+  it('duplo clique na imagem amplia e outro duplo clique restaura', () => {
+    montar('CT', 120)
+    fireEvent.dblClick(quadro('d3').querySelector('canvas') as HTMLCanvasElement)
+    expect(quadro('d3').style.width).toBe('100%')
+    expect(quadro('ax').style.visibility).toBe('hidden')
+    fireEvent.dblClick(quadro('d3').querySelector('canvas') as HTMLCanvasElement)
+    expect(quadro('ax').style.visibility).toBe('')
+  })
+
+  it('trocar os planos no painel desfaz a ampliacao', () => {
+    montar('CT', 120)
+    fireEvent.click(botaoAmpliar('ax'))
+    fireEvent.click(botao('Sagital'))
+    expect(quadro('d3').style.visibility).toBe('')
   })
 })

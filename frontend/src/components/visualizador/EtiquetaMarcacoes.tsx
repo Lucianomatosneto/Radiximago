@@ -1,5 +1,6 @@
 'use client'
 
+import IdentificadoresImagem from './IdentificadoresImagem'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
@@ -370,6 +371,8 @@ export default function EtiquetaMarcacoes({
       {curationId !== undefined && (!flutuante || janela) && (
         <div data-sem-fechar>
           <NotasVisualizador curationId={curationId} onAbrir={() => setFixada(true)} />
+          {/* 29/11/2026 (ponto 20): numero e ID da imagem, com copiar */}
+          <IdentificadoresImagem curationId={curationId} />
         </div>
       )}
       {curationId !== undefined && !flutuante && !semCompartilhar && (

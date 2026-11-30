@@ -200,7 +200,10 @@ def test_7_4_4_botao_sair_em_todas_as_telas_logadas():
     # telas sem login; "erro-tecnico" e uma pagina isolada sem dados (so o botao "voltar ao painel");
     # "termos" (10/11/2026) e publica: Termos de Uso e Privacidade, abertos tambem sem login
     publicas = {"login", "esqueci-senha", "redefinir-senha", "solicitar-acesso", "confirmar-email", "conheca", "app",
-                "erro-tecnico", "termos"}
+                "erro-tecnico", "termos",
+                # 29/11/2026 (ponto 18): so redireciona para a aba Pranchas de
+                # Compartilhadas comigo (que tem a barra com o Sair)
+                "pranchas-recebidas"}
     sem_layout = [str(p.relative_to(FRONTEND)) for p in paginas
                   if p.parent.name not in publicas and "Topbar" not in p.read_text(encoding="utf-8")
                   and "AppShell" not in p.read_text(encoding="utf-8") and "Layout" not in p.read_text(encoding="utf-8")]
@@ -291,12 +294,17 @@ def test_14_3_3_navegador_guarda_so_preferencias():
     chaves = set()
     for a, c in _codigo_frontend():
         chaves |= set(re.findall(r"(?:local|session)Storage\.setItem\(\s*([A-Z_a-z'\"][^,]*),", c))
-    permitidas = {"CHAVE", "CHAVE_VISTO"}  # tema e "guia de laudo ja visto"
+    # tema e "guia de laudo ja visto"; 29/11/2026 (ponto 28): pontos da curva
+    # da reconstrucao panoramica em sessionStorage (some ao fechar a aba; so
+    # coordenadas de uma imagem anonimizada - nenhum dado pessoal ou de sessao)
+    permitidas = {"CHAVE", "CHAVE_VISTO", "CHAVE_TRABALHO + ref"}
     assert chaves <= permitidas, chaves
     tema = (FRONTEND / "lib" / "tema.ts").read_text(encoding="utf-8")
     guia = (FRONTEND / "components" / "curadoria" / "GuiaLaudo.tsx").read_text(encoding="utf-8")
     assert re.search(r"CHAVE\s*=\s*['\"]tema['\"]", tema)
     assert "CHAVE_VISTO" in guia
+    reconstrucao = (FRONTEND / "app" / "curadoria" / "reconstrucao" / "page.tsx").read_text(encoding="utf-8")
+    assert "sessionStorage.setItem(CHAVE_TRABALHO" in reconstrucao and "localStorage.setItem(CHAVE_TRABALHO" not in reconstrucao
 
 
 # ---------------------------------------------------------------- V15 codigo seguro

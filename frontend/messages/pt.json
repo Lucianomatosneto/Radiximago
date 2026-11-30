@@ -359,7 +359,8 @@
     "rotulos": {
       "tipoRadiografia": "Tipo de radiografia",
       "achadoPrincipal": "Achado principal",
-      "qualidadeTecnica": "Qualidade técnica"
+      "qualidadeTecnica": "Qualidade técnica",
+      "achadosEQualidade": "Achados e qualidade"
     },
     "categorias": {
       "periapicais": "Periapicais",
@@ -381,7 +382,17 @@
     "carregandoTotal": "Carregando total de imagens disponíveis...",
     "verImagens": "Ver imagens →",
     "doAcervo": "{pct}% do acervo",
-    "abrir": "Abrir"
+    "abrir": "Abrir",
+    "descricoes": {
+      "anatomiaNormal": "estruturas sem alterações, referência anatômica",
+      "carie": "em esmalte, em dentina e secundária",
+      "lesoesPeriapicais": "alterações na região do ápice da raiz",
+      "perdaOssea": "perda horizontal e vertical da crista óssea",
+      "dentesInclusos": "dentes retidos, que não irromperam",
+      "tratamentoEndodontico": "canais obturados, núcleos e falhas",
+      "errosTecnicos": "posicionamento, exposição e processamento",
+      "altaQualidade": "qualidade técnica ótima para o ensino"
+    }
   },
   "ImagensRecebidas": {
     "titulo": "Imagens recebidas",
@@ -857,7 +868,16 @@
         "2": "superior esquerdo",
         "3": "inferior esquerdo",
         "4": "inferior direito"
-      }
+      },
+      "rotuloIlustracao": "Ilustração didática — não é um exame real."
+    },
+    "identificadores": {
+      "titulo": "Identificação da imagem",
+      "numero": "Nº da imagem",
+      "id": "ID",
+      "botaoCopiar": "Copiar",
+      "copiado": "Copiado ✓",
+      "copiar": "Copiar {rotulo}"
     }
   },
   "Curadoria": {
@@ -1434,7 +1454,8 @@
     "confirmarEmailTitulo": "Enviar por e-mail?",
     "confirmarEmailLote": "{quantidade, plural, one {A imagem selecionada vai} other {As # imagens selecionadas vão}} para o e-mail cadastrado na sua conta. Confirma o envio?",
     "simEnviar": "Sim, enviar",
-    "cancelarEnvio": "Cancelar"
+    "cancelarEnvio": "Cancelar",
+    "indisponiveis": "{quantidade, plural, one {# imagem salva está indisponível} other {# imagens salvas estão indisponíveis}} no momento (em revisão ou arquivada pela curadoria). Ela volta a aparecer quando for aprovada de novo."
   },
   "VisualizarImagem": {
     "tituloPrefixo": "Detalhes",
@@ -1570,9 +1591,9 @@
     "usuariosAtivos": "Usuários ativos",
     "usuariosBloqueados": "Usuários bloqueados",
     "fichasPorStatus": "Fichas por status",
-    "fichasPorTipoRadiografia": "Fichas por tipo de radiografia",
-    "fichasPorQualidadeTecnica": "Fichas por qualidade técnica",
-    "fichasPorCurador": "Fichas por curador",
+    "fichasPorTipoRadiografia": "Acervo curado por tipo de radiografia",
+    "fichasPorQualidadeTecnica": "Acervo curado por qualidade técnica",
+    "fichasPorCurador": "Curadorias concluídas por curador",
     "naoInformado": "Não informado",
     "semCuradorAtribuido": "Sem curador atribuído",
     "usuarioNumero": "Usuário #{id}",
@@ -1585,8 +1606,8 @@
       "semCuradoriasNoMes": "Sem curadorias este mês",
       "notaAnonimizado": "A classificação mostra só a sua posição - o desempenho dos demais curadores não é exibido."
     },
-    "fichasPorAchado": "Fichas por achado (alterações observadas)",
-    "fichasPorAchadoNota": "Conta as alterações marcadas na Curadoria. A porcentagem é sobre o total de fichas; uma ficha com vários achados entra em cada um deles, por isso a soma das linhas pode passar de 100%.",
+    "fichasPorAchado": "Acervo curado por achado (alterações observadas)",
+    "fichasPorAchadoNota": "Conta as alterações marcadas nas fichas aprovadas. A porcentagem é sobre o total de fichas aprovadas; uma ficha com vários achados entra em cada um deles, por isso a soma das linhas pode passar de 100%.",
     "semAlteracoes": "Sem alterações",
     "totalImagensDetalhe": "Todas as imagens ativas, em qualquer situação (na fila, em análise, aprovadas, descartadas…). Por isso é maior que a fila da Curadoria.",
     "curadorPosicao": "Curador {posicao}",
@@ -1600,7 +1621,8 @@
     "curadasNoBanco": "Curadas (no banco)",
     "cadaCurador": "Cada curador por situação",
     "curador": "Curador",
-    "total": "Total"
+    "total": "Total",
+    "criterioAcervo": "Acervo curado = fichas aprovadas de imagens ativas. Fichas só abertas, em análise, descartadas ou em segunda opinião aparecem apenas em \"Fichas por status\". Usuários de demonstração não entram em \"Curadorias concluídas por curador\"."
   },
   "Integracoes": {
     "titulo": "Integrações",
@@ -2085,7 +2107,10 @@
     "info": "Descrição da imagem",
     "todasCompartilhadas": "Todas as compartilhadas",
     "quantidade": "{quantidade, plural, one {1 imagem compartilhada} other {# imagens compartilhadas}}",
-    "anotacoesNoVisualizador": "abra com ▶ Ver para ler"
+    "anotacoesNoVisualizador": "abra com ▶ Ver para ler",
+    "abas": "O que foi compartilhado",
+    "abaImagens": "Imagens",
+    "abaPranchas": "Pranchas"
   },
   "Vocabulario": {
     "tituloPrefixo": "Vocabulário",
@@ -2838,7 +2863,8 @@
       "pranchasRecebidas": "Pranchas recebidas",
       "meusGrupos": "Meus grupos",
       "aula": "Preparar aula"
-    }
+    },
+    "voltar": "Voltar"
   },
   "AvisoEmail": {
     "vocequisdizer": "Possível erro de digitação: você quis dizer {sugerido}?"
@@ -3358,7 +3384,7 @@
     }
   },
   "EnviarParaGrupo": {
-    "botao": "Enviar para um grupo",
+    "botao": "Enviar para pessoas ou grupos",
     "explica": "{n, plural, one {A imagem selecionada vai} other {As # imagens selecionadas vão}} para os grupos que você escolher, com as marcações oficiais da ficha.",
     "meusGrupos": "Meus grupos",
     "semGrupos": "Você ainda não tem grupos. Crie um abaixo.",
@@ -3367,15 +3393,19 @@
     "convidarAjuda": "Quem você escolher recebe um convite e entra no grupo quando aceitar.",
     "criar": "Criar grupo",
     "cancelar": "Cancelar",
-    "recado": "Recado para o grupo (opcional)",
-    "comentar": "Participantes podem comentar",
+    "recado": "Recado (opcional)",
+    "comentar": "Quem recebe pode comentar/responder",
     "prepararAula": "Preparar aula com marcações próprias (só esta imagem)",
     "enviar": "Enviar {n, plural, one {1 imagem} other {# imagens}}",
     "fechar": "Fechar",
     "resultado": "Enviadas: {enviadas} · já estavam no grupo: {ja}.",
     "erroEnviar": "Não foi possível enviar. Tente de novo.",
     "erroLimite": "Muitos envios em pouco tempo. Espere um minuto e envie o restante.",
-    "erroCriar": "Não foi possível criar o grupo."
+    "erroCriar": "Não foi possível criar o grupo.",
+    "explicaGeral": "{n, plural, one {A imagem selecionada vai} other {As # imagens selecionadas vão}} para as pessoas e os grupos que você escolher, com as marcações oficiais da ficha.",
+    "pessoas": "Pessoas (nome ou e-mail)",
+    "limitePessoas": "São {total} envios para pessoas; o limite é {limite} por vez. Escolha menos imagens ou menos pessoas e envie em partes.",
+    "resultadoGeral": "Enviadas para pessoas: {pessoas} · para grupos: {enviadas} · já estavam no grupo: {ja}."
   },
   "ModalidadeFila": {
     "periapical": "Periapical",
@@ -3392,7 +3422,12 @@
     "opcao": "{nome} ({total})",
     "triagem": "Separar as intraorais por tipo (triagem)",
     "corrigir": "Corrigir modalidade",
-    "corrigirDica": "Abrir a triagem desta modalidade para mover as imagens que não são dela"
+    "corrigirDica": "Abrir a triagem desta modalidade para mover as imagens que não são dela",
+    "etiqueta": "Curadoria",
+    "nenhuma": "nenhuma na fila",
+    "comOutroTitulo": "Em andamento com outro curador",
+    "comOutro": "{total, plural, one {# exame} other {# exames}} de {tipo} aberto(s) por {curador}",
+    "comOutroExplica": "Quem abre um exame fica responsável por ele; ele continua na fila dessa pessoa. Para assumir, peça a ela ou ao administrador."
   },
   "SituacaoDentaria": {
     "denticao": "Dentição",
@@ -3510,7 +3545,9 @@
     "afastar": "Afastar",
     "ajustar": "Ajustar à tela",
     "restaurarBrilho": "Restaurar brilho e contraste",
-    "dicaVer": "Ctrl + roda: zoom. Arrastar: desloca. Botão direito arrastando: brilho (↑↓) e contraste (←→)."
+    "dicaVer": "Ctrl + roda: zoom. Arrastar: desloca. Botão direito arrastando: brilho (↑↓) e contraste (←→).",
+    "retomado": "Continuando de onde você parou (seus pontos e ajustes foram mantidos).",
+    "verInstrucoes": "Ver instruções"
   },
   "DadosPaciente": {
     "marcar": "Informar dados do paciente (opcional)",

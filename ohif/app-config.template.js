@@ -838,8 +838,15 @@ window.config = {
   }, { capture: true, passive: false });
 
   window.addEventListener('dblclick', function (ev) {
+    // um duplo clique = uma acao, mesmo se o script tiver sido carregado de novo
+    // (sem isso, dois ouvintes ampliavam e restauravam no mesmo clique)
+    if (ev.__radixTratado) return;
+    ev.__radixTratado = true;
     var achado = viewportSob(ev.target);
     if (!achado) return;
+    // tomografia com varios planos na tela: o duplo clique AMPLIA aquele
+    // plano (relatorio, ponto 32) - ver "AMPLIAR UM PLANO" mais abaixo
+    try { if (window.__radixAmpliarPlano && window.__radixAmpliarPlano(achado.quadro)) return; } catch (e) { /* segue */ }
     try {
       achado.vp.resetCamera();
       achado.vp.render();
@@ -1277,7 +1284,16 @@ window.config = {
 //  - 3D e SO OSSO: o quadro 3D abre com a predefinicao CT-Bone do
 //    cornerstone3D, convertida para a escala do exame do mesmo jeito;
 //  - Espessura nos planos: 0,625 mm (corte fino), 2, 5 e 10 mm (corte
-//    grosso pela MEDIA dos cortes, como nos programas de TCFC);
+//    grosso por PROJECAO DE INTENSIDADE MAXIMA - MIP). 29/11/2026 (relatorio,
+//    ponto 33): antes o corte grosso era pela MEDIA e a imagem SUMIA em 2, 5
+//    e 10 mm. Causa (conferida no codigo publicado do vtk.js 32.1.1 e do
+//    @cornerstonejs/core 2.2.20): o modo media so considera os valores dentro
+//    de uma faixa (ipScalarRange) que o vtk.js so envia ao processador de
+//    video quando a textura traz "dataComputedScale" - e a textura do
+//    cornerstone3D 2.x nao traz; a faixa fica 0..0, todo valor e descartado e
+//    a soma da zero (tela preta). O MIP nao usa essa faixa e funciona. Se a
+//    espessura for maior que o exame naquele plano, o plano fica no corte
+//    fino e o painel avisa (nada some);
 //  - Reconstrucao: series que o Radix gerou (panoramica, cortes, canal);
 //  - Linhas de referencia (23/11/2026): em cada quadro de plano, a linha do
 //    corte que esta no quadro ATIVO (ferramenta ReferenceLines do OHIF, no
@@ -1300,10 +1316,61 @@ window.config = {
     ['3', '3D', 'volume3d', 'coronal'],
   ];
   var JANELAS = [['Osso', 3000, 900], ['Partes moles', 1000, 150], ['Dentes', 3000, 1000], ['Original', 0, 0]];
+  // AJUSTE MANUAL DAS PREDEFINICOES (relatorio de auditoria, ponto 31 -
+  // 29/11/2026, pedido do Luciano): cada janela (Osso, Partes moles, Dentes)
+  // pode ser ajustada na mao - arrastando o mouse com a ferramenta de
+  // janela do OHIF ou digitando Largura e Nivel - e SALVA como a nova
+  // predefinicao daquele nome. Fica guardada NESTE navegador (localStorage),
+  // so para quem usa este computador: nao muda o DICOM nem a predefinicao
+  // dos outros. "Restaurar padrao" volta aos valores de fabrica acima.
+  // Os valores ficam na escala HU (como os de fabrica) e sao convertidos
+  // para a escala de cada exame na hora de aplicar, como os de fabrica.
+  var CHAVE_JANELAS = 'radix-janelas-tomografia';
+  function janelasSalvas() {
+    try { return JSON.parse(window.localStorage.getItem(CHAVE_JANELAS) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function guardarJanelas(dados) {
+    try { window.localStorage.setItem(CHAVE_JANELAS, JSON.stringify(dados)); return true; } catch (e) { return false; }
+  }
+  // as janelas em uso: as de fabrica com os ajustes salvos por cima
+  function janelasAtuais() {
+    var salvas = janelasSalvas();
+    return JANELAS.map(function (j) {
+      var s = salvas[j[0]];
+      return s && isFinite(s[0]) && isFinite(s[1]) && s[0] > 0 ? [j[0], s[0], s[1]] : j;
+    });
+  }
+  function salvarJanela(nome, largura, nivel) {
+    var dados = janelasSalvas();
+    dados[nome] = [Math.round(largura), Math.round(nivel)];
+    guardarJanelas(dados);
+    janela(nome, dados[nome][0], dados[nome][1]);
+  }
+  function restaurarJanela(nome) {
+    var dados = janelasSalvas();
+    delete dados[nome];
+    guardarJanelas(dados);
+    var j = JANELAS.filter(function (x) { return x[0] === nome; })[0];
+    if (j) janela(j[0], j[1], j[2]);
+  }
+  // janela que esta na tela agora (a do quadro de plano), na escala HU
+  function janelaNaTela() {
+    var planos = quadros().filter(function (q) { return !q.e3d; });
+    if (!planos.length) return null;
+    try {
+      var voi = planos[0].vp.getProperties().voiRange;
+      if (!voi || !isFinite(voi.lower) || !isFinite(voi.upper)) return null;
+      var e = escalaDoExame(planos[0].vp);
+      var a = e.a || 1;
+      return { largura: (voi.upper - voi.lower) / a, nivel: ((voi.lower + voi.upper) / 2 - e.b) / a };
+    } catch (err) { return null; }
+  }
   var ESPESSURAS = [['0,625 mm', 0.625], ['2 mm', 2], ['5 mm', 5], ['10 mm', 10]];
-  // cornerstone3D BlendModes: 0 = COMPOSITE (corte normal), 3 = AVERAGE_INTENSITY_BLEND (media)
+  // cornerstone3D BlendModes: 0 = COMPOSITE (corte normal), 1 = MAXIMUM_INTENSITY_BLEND (MIP)
+  // (3 = media: NAO usar - imagem preta no cornerstone3D 2.x, ver acima)
   var MISTURA_NORMAL = 0;
-  var MISTURA_MEDIA = 3;
+  var MISTURA_MIP = 1;
+  var avisoEspessura = '';
   var painel = null;
   var recolhido = false;
   var escolhas = { planos: 'asc3', janela: '', espessura: 0.625 };
@@ -1515,6 +1582,7 @@ window.config = {
   }
 
   function aplicarPlanos(planos) {
+    restaurarPlanos();
     escolhas.planos = planos;
     var s = servicos();
     var id = 'radix-planos-' + planos;
@@ -1599,21 +1667,50 @@ window.config = {
     });
   }
 
+  // tamanho do exame (mm) na direcao em que o plano olha - para nao pedir
+  // uma espessura maior que o proprio exame (ai a projecao nao faz sentido)
+  function alcanceDoExame(vp) {
+    try {
+      var d = vp.getImageData();
+      var n = vp.getCamera().viewPlaneNormal;
+      if (!d || !n || !d.dimensions || !d.spacing) return Infinity;
+      var dir = d.direction || [1, 0, 0, 0, 1, 0, 0, 0, 1];
+      var total = 0;
+      for (var i = 0; i < 3; i++) {
+        var eixo = [dir[i * 3], dir[i * 3 + 1], dir[i * 3 + 2]];
+        var cos = Math.abs(eixo[0] * n[0] + eixo[1] * n[1] + eixo[2] * n[2]);
+        total += cos * d.dimensions[i] * d.spacing[i];
+      }
+      return total > 0 ? total : Infinity;
+    } catch (e) { return Infinity; }
+  }
+
   function espessura(mm) {
     escolhas.espessura = mm;
+    var limitados = [];
     quadros().forEach(function (q) {
       if (q.e3d || !q.vp.setBlendMode) return;
+      var efetiva = mm;
+      if (mm > 0.625 && mm >= alcanceDoExame(q.vp)) {
+        efetiva = 0.625; // exame fino demais nesse plano: fica no corte fino
+        limitados.push(q.vp.id || '');
+      }
       try {
-        q.vp.setBlendMode(mm > 0.625 ? MISTURA_MEDIA : MISTURA_NORMAL);
-        q.vp.setProperties({ slabThickness: mm });
+        q.vp.setBlendMode(efetiva > 0.625 ? MISTURA_MIP : MISTURA_NORMAL);
+        q.vp.setProperties({ slabThickness: efetiva });
         q.vp.render();
       } catch (e) { /* ignora */ }
     });
+    avisoEspessura = mm > 0.625
+      ? (limitados.length
+        ? 'Exame fino demais para ' + String(mm).replace('.', ',') + ' mm em ' + limitados.length + ' plano(s): mantido o corte fino.'
+        : 'Corte grosso por MIP (intensidade máxima).')
+      : '';
     montar(true);
   }
 
   function reaplicar() {
-    var j = JANELAS.filter(function (x) { return x[0] === escolhas.janela; })[0];
+    var j = janelasAtuais().filter(function (x) { return x[0] === escolhas.janela; })[0];
     if (j && j[1]) janela(j[0], j[1], j[2]);
     if (escolhas.espessura !== 0.625) espessura(escolhas.espessura);
   }
@@ -1674,10 +1771,15 @@ window.config = {
 
   function miniatura() {
     var planos = escolhas.planos || '';
-    if (planos.length !== 1 || planos === '3') { tirarMiniatura(); return; }
     var s = servicos();
+    var idAmpliado = null;
+    if (ampliado) {
+      // plano ampliado: a miniatura volta como quando ha um plano so
+      try { planos = letraDo(s.cornerstoneViewportService.getCornerstoneViewport(ampliado.id)); idAmpliado = ampliado.id; } catch (e) { planos = ''; }
+    }
+    if (planos.length !== 1 || planos === '3') { tirarMiniatura(); return; }
     try {
-      var id = s.viewportGridService.getState().activeViewportId;
+      var id = idAmpliado || s.viewportGridService.getState().activeViewportId;
       var vp = s.cornerstoneViewportService.getCornerstoneViewport(id);
       var quadro = document.querySelector('[data-viewport-uid="' + id + '"]');
       if (!vp || vp.type === 'volume3d' || !quadro) { tirarMiniatura(); return; }
@@ -1723,7 +1825,116 @@ window.config = {
       }
     } catch (e) { /* volume ainda carregando */ }
   }
-  setInterval(function () { if (painel) miniatura(); else tirarMiniatura(); }, 200);
+  // ---- AMPLIAR UM PLANO (relatorio de auditoria, ponto 32 - 29/11/2026) --
+  // Com mais de um plano na tela (Axial, Sagital, Coronal, 3D), cada quadro
+  // ganha um botao "Ampliar" (canto de cima, a direita) e o DUPLO CLIQUE
+  // tambem amplia. O quadro ampliado passa a ocupar a area toda, por cima
+  // dos outros, que ficam escondidos mas VIVOS: nada e recriado, entao
+  // zoom, deslocamento, janela, espessura e posicao do corte continuam
+  // iguais (o quadro so muda de tamanho). "Restaurar" (ou duplo clique de
+  // novo) volta a grade. Com o plano ampliado, a miniatura localizadora
+  // aparece como quando ha um plano so. Trocar os planos desfaz a ampliacao.
+  var ampliado = null; // { id, pane, estilo, escondidos: [{el, vis}] }
+
+  function paneDo(quadro) {
+    var p = quadro;
+    while (p.parentElement && p.parentElement.querySelectorAll('[data-viewport-uid]').length === 1) p = p.parentElement;
+    return p;
+  }
+
+  function redimensionar() {
+    try {
+      quadros().forEach(function (q) {
+        var re = q.vp.getRenderingEngine && q.vp.getRenderingEngine();
+        if (re && re.resize) re.resize(true, true); // imediato, mantendo a camera
+      });
+    } catch (e) { /* ignora */ }
+    try { window.dispatchEvent(new Event('resize')); } catch (e) { /* ignora */ }
+  }
+
+  function restaurarPlanos() {
+    if (!ampliado) return;
+    ampliado.pane.style.cssText = ampliado.estilo;
+    ampliado.escondidos.forEach(function (x) { x.el.style.visibility = x.vis; });
+    ampliado = null;
+    setTimeout(redimensionar, 0);
+    montarBotoesAmpliar();
+  }
+
+  function ampliarPlano(quadro) {
+    var id = quadro.getAttribute('data-viewport-uid');
+    if (ampliado && ampliado.id === id) { restaurarPlanos(); return; }
+    restaurarPlanos();
+    var pane = paneDo(quadro);
+    var grade = pane.parentElement;
+    if (!grade) return;
+    var escondidos = [];
+    Array.prototype.forEach.call(grade.children, function (filho) {
+      if (filho !== pane && filho.querySelector && (filho.matches('[data-viewport-uid]') || filho.querySelector('[data-viewport-uid]'))) {
+        escondidos.push({ el: filho, vis: filho.style.visibility });
+        filho.style.visibility = 'hidden';
+      }
+    });
+    ampliado = { id: id, pane: pane, estilo: pane.style.cssText, escondidos: escondidos };
+    if (getComputedStyle(grade).position === 'static') grade.style.position = 'relative';
+    pane.style.position = 'absolute';
+    pane.style.left = '0';
+    pane.style.top = '0';
+    pane.style.width = '100%';
+    pane.style.height = '100%';
+    pane.style.zIndex = '5';
+    try { servicos().viewportGridService.setActiveViewportId(id); } catch (e) { /* ignora */ }
+    setTimeout(redimensionar, 0);
+    montarBotoesAmpliar();
+  }
+
+  // so faz sentido na tomografia com o painel montado e mais de um plano
+  window.__radixAmpliarPlano = function (quadro) {
+    if (!painel || (escolhas.planos || '').length < 2) return false;
+    ampliarPlano(quadro);
+    return true;
+  };
+
+  function montarBotoesAmpliar() {
+    var varios = !!painel && (escolhas.planos || '').length >= 2;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-viewport-uid]'), function (quadro) {
+      var b = quadro.querySelector(':scope > [data-radix-ampliar]');
+      if (!varios) { if (b) b.remove(); return; }
+      var eAmpliado = !!ampliado && ampliado.id === quadro.getAttribute('data-viewport-uid');
+      var texto = eAmpliado ? '⤡ Restaurar' : '⤢';
+      var rotulo = eAmpliado ? 'Restaurar os planos' : 'Ampliar este plano';
+      if (!b) {
+        b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('data-radix-ampliar', '1');
+        b.style.cssText = 'position:absolute;top:6px;right:6px;z-index:16;min-width:26px;height:24px;padding:0 6px;border-radius:999px;border:1px solid #2dd4bf88;background:#020617cc;color:#ccfbf1;font:12px system-ui;cursor:pointer';
+        b.addEventListener('click', function (ev) { ev.stopPropagation(); ampliarPlano(quadro); });
+        b.addEventListener('dblclick', function (ev) { ev.stopPropagation(); });
+        if (getComputedStyle(quadro).position === 'static') quadro.style.position = 'relative';
+        quadro.appendChild(b);
+      }
+      if (b.textContent !== texto) b.textContent = texto;
+      b.setAttribute('aria-label', rotulo);
+      b.title = rotulo + ' (ou duplo clique na imagem)';
+      b.setAttribute('aria-pressed', eAmpliado ? 'true' : 'false');
+    });
+  }
+
+  // plano (a/s/c) de um quadro pela direcao da camera - para a miniatura
+  function letraDo(vp) {
+    try {
+      if (vp.type === 'volume3d') return '3';
+      var n = vp.getCamera().viewPlaneNormal;
+      var ax = [Math.abs(n[0]), Math.abs(n[1]), Math.abs(n[2])];
+      if (ax[2] >= ax[0] && ax[2] >= ax[1]) return 'a';
+      return ax[0] >= ax[1] ? 's' : 'c';
+    } catch (e) { return ''; }
+  }
+
+  setInterval(function () {
+    if (ampliado && (!painel || !ampliado.pane.isConnected || (escolhas.planos || '').length < 2)) restaurarPlanos();
+    if (painel) { montarBotoesAmpliar(); miniatura(); } else tirarMiniatura();
+  }, 200);
 
   // ---- linhas de referencia ---------------------------------------------
   function grupoPlanos() {
@@ -1768,6 +1979,59 @@ window.config = {
     return b;
   }
 
+  // ajuste manual da janela escolhida (ponto 31): Largura e Nivel em HU
+  function formularioJanela(j, temAjuste) {
+    var g = document.createElement('div');
+    g.setAttribute('role', 'group');
+    g.setAttribute('aria-label', 'Ajustar ' + j[0]);
+    g.style.cssText = 'display:flex;flex-direction:column;gap:4px;padding:6px;border:1px solid #2dd4bf33;border-radius:8px';
+    var titulo = document.createElement('span');
+    titulo.textContent = 'Ajustar ' + j[0];
+    titulo.style.cssText = 'color:#99f6e4;font:600 11px Inter,system-ui,sans-serif';
+    g.appendChild(titulo);
+    function campo(rotulo, valor) {
+      var l = document.createElement('label');
+      l.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:4px;color:#cbd5e1;font:11px Inter,system-ui,sans-serif';
+      l.appendChild(document.createTextNode(rotulo));
+      var i = document.createElement('input');
+      i.type = 'number';
+      i.step = '10';
+      i.value = String(Math.round(valor));
+      i.setAttribute('aria-label', rotulo + ' (' + j[0] + ')');
+      i.style.cssText = 'width:64px;padding:2px 4px;border-radius:4px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font:12px Inter,system-ui,sans-serif';
+      i.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
+      l.appendChild(i);
+      g.appendChild(l);
+      return i;
+    }
+    var na = janelaNaTela();
+    var cLargura = campo('Largura', na ? na.largura : j[1]);
+    var cNivel = campo('Nível', na ? na.nivel : j[2]);
+    var dica = document.createElement('span');
+    dica.textContent = 'Ou arraste na imagem (ferramenta Janela) e salve.';
+    dica.style.cssText = 'color:#94a3b8;font:10px Inter,system-ui,sans-serif';
+    g.appendChild(dica);
+    g.appendChild(botao('Aplicar', null, function () {
+      var la = Number(cLargura.value), ni = Number(cNivel.value);
+      if (la > 0 && isFinite(ni)) janela(j[0], la, ni);
+    }, 'Aplicar a largura e o nível digitados'));
+    g.appendChild(botao('Salvar como ' + j[0], null, function () {
+      var la = Number(cLargura.value), ni = Number(cNivel.value);
+      var tela = janelaNaTela();
+      // se a pessoa arrastou na imagem depois de abrir o painel, vale a tela
+      if (tela && (Math.abs(tela.largura - la) > 1 || Math.abs(tela.nivel - ni) > 1) &&
+          String(Math.round(la)) === cLargura.defaultValue && String(Math.round(ni)) === cNivel.defaultValue) {
+        la = tela.largura; ni = tela.nivel;
+      }
+      if (la > 0 && isFinite(ni)) salvarJanela(j[0], la, ni);
+    }, 'Salvar esta janela como a predefinição ' + j[0] + ' neste navegador'));
+    if (temAjuste) {
+      g.appendChild(botao('Restaurar padrão', null, function () { restaurarJanela(j[0]); },
+        'Voltar ' + j[0] + ' aos valores de fábrica'));
+    }
+    return g;
+  }
+
   function grupo(titulo, itens) {
     var g = document.createElement('div');
     g.setAttribute('role', 'group');
@@ -1809,12 +2073,25 @@ window.config = {
     painel.appendChild(grupo('Planos', PLANOS.map(function (p) {
       return botao(p[1], (escolhas.planos || '').indexOf(p[0]) >= 0, function () { alternarPlano(p[0]); });
     })));
-    painel.appendChild(grupo('Janela', JANELAS.map(function (j) {
-      return botao(j[0], escolhas.janela === j[0], function () { janela(j[0], j[1], j[2]); });
+    var salvas = janelasSalvas();
+    painel.appendChild(grupo('Janela', janelasAtuais().map(function (j) {
+      var nomeBotao = salvas[j[0]] ? j[0] + ' •' : j[0];
+      var b = botao(nomeBotao, escolhas.janela === j[0], function () { janela(j[0], j[1], j[2]); },
+        salvas[j[0]] ? j[0] + ' (ajuste seu)' : j[0]);
+      return b;
     })));
+    var atual = janelasAtuais().filter(function (x) { return x[0] === escolhas.janela && x[1]; })[0];
+    if (atual) painel.appendChild(formularioJanela(atual, !!salvas[atual[0]]));
     painel.appendChild(grupo('Espessura', ESPESSURAS.map(function (e) {
       return botao(e[0], escolhas.espessura === e[1], function () { espessura(e[1]); });
     })));
+    if (avisoEspessura) {
+      var nota = document.createElement('p');
+      nota.setAttribute('role', 'status');
+      nota.textContent = avisoEspessura;
+      nota.style.cssText = 'margin:-4px 0 0;font-size:11px;line-height:1.3;color:#99f6e4';
+      painel.appendChild(nota);
+    }
     var gLinhas = grupo('Referência', [botao('Linhas de referência', linhasLigadas, alternarLinhas)]);
     gLinhas.lastChild.style.gridTemplateColumns = '1fr';
     painel.appendChild(gLinhas);
@@ -1852,6 +2129,7 @@ window.config = {
       // abre sozinha com os 4 planos (axial, sagital, coronal e 3D), uma vez por estudo
       estudosAbertos[estudo] = true;
       escolhas = { planos: 'asc3', janela: '', espessura: 0.625 };
+      avisoEspessura = '';
       aplicarPlanos('asc3');
     }
     ossoNo3d();
@@ -1859,4 +2137,105 @@ window.config = {
     montar(false);
   }
   setInterval(verificar, 700);
+})();
+
+// ---------------------------------------------------------------------
+// IDENTIFICADOR RADIX COMPLETO E BOTAO DE COPIAR (relatorio de auditoria,
+// ponto 22 - 29/11/2026). Em "Patient" (seta ao lado), o OHIF mostra o
+// identificador do paciente ficticio que a anonimizacao do Radix grava
+// ("RADIX-" + 20 caracteres, ver backend uids_anonimizados.py) cortado com
+// reticencias. Aqui, onde quer que esse valor apareca na tela do OHIF, ele
+// passa a ser mostrado INTEIRO (sem reticencias) e ganha um botao "Copiar"
+// que copia o valor exato. Nada muda no arquivo DICOM nem nos dados do OHIF
+// - so a apresentacao. O OHIF so troca o conteudo quando abre/fecha o menu;
+// um observador de mudancas da pagina reaplica (com espera curta).
+// ---------------------------------------------------------------------
+;(function () {
+  var PADRAO = /^RADIX-[0-9A-F]{6,}$/i;
+
+  function copiar(valor, botao) {
+    function ok() {
+      botao.textContent = 'Copiado ✓';
+      setTimeout(function () { botao.textContent = 'Copiar'; }, 1500);
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(valor).then(ok, function () { copiarAntigo(valor) && ok(); });
+        return;
+      }
+    } catch (e) { /* tenta o jeito antigo */ }
+    if (copiarAntigo(valor)) ok();
+  }
+
+  function copiarAntigo(valor) {
+    try {
+      var campo = document.createElement('textarea');
+      campo.value = valor;
+      campo.setAttribute('readonly', '');
+      campo.style.cssText = 'position:fixed;left:-9999px;top:0';
+      document.body.appendChild(campo);
+      campo.select();
+      var feito = document.execCommand('copy');
+      document.body.removeChild(campo);
+      return feito;
+    } catch (e) { return false; }
+  }
+
+  function soltar(el) {
+    // tira o corte com reticencias do proprio elemento e de ate 3 "pais"
+    // estreitos (as classes do OHIF limitam a largura em mais de um nivel)
+    var alvo = el;
+    for (var i = 0; i < 4 && alvo && alvo !== document.body; i++) {
+      alvo.style.maxWidth = 'none';
+      alvo.style.overflow = 'visible';
+      alvo.style.textOverflow = 'clip';
+      alvo = alvo.parentElement;
+    }
+    el.style.whiteSpace = 'nowrap';
+    el.style.userSelect = 'text';
+  }
+
+  function tratar() {
+    if (!document.body) return;
+    var caminho = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    var achados = [];
+    var no;
+    while ((no = caminho.nextNode())) {
+      var texto = (no.nodeValue || '').trim();
+      if (texto.length < 12 || texto.length > 64 || !PADRAO.test(texto)) continue;
+      var el = no.parentElement;
+      if (el && !el.closest('[data-radix-id-copiar]')) achados.push({ el: el, valor: texto });
+    }
+    achados.forEach(function (a) {
+      var el = a.el;
+      if (el.getAttribute('data-radix-id') === a.valor) return;
+      el.setAttribute('data-radix-id', a.valor);
+      el.title = a.valor;
+      soltar(el);
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = 'Copiar';
+      b.setAttribute('data-radix-id-copiar', '1');
+      b.setAttribute('aria-label', 'Copiar o identificador ' + a.valor);
+      b.style.cssText = 'margin-left:6px;padding:0 8px;height:20px;border-radius:999px;border:1px solid #2dd4bf88;background:#020617cc;color:#ccfbf1;font:11px system-ui;cursor:pointer;vertical-align:middle';
+      b.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        copiar(a.valor, b);
+      });
+      el.insertAdjacentElement('afterend', b);
+    });
+  }
+
+  var espera = null;
+  function agendar() {
+    if (espera) return;
+    espera = setTimeout(function () { espera = null; tratar(); }, 150);
+  }
+  function ligar() {
+    if (!document.body) { setTimeout(ligar, 300); return; }
+    try { new MutationObserver(agendar).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) { /* sem observador */ }
+    agendar();
+  }
+  ligar();
 })();

@@ -4,7 +4,9 @@
 // frontend/src/components/envios/EnviarParaGrupo.tsx. Antes o texto de Grupos
 // mandava usar "Preparar aula", que ficava escondido na tela de uma imagem.
 // Agora, com imagens selecionadas no Banco de imagens:
-// - so quem cria grupos (professor, pesquisador, curador, administrador) ve o botao;
+// - 29/11/2026 (ponto 16/17): o botao virou "Enviar para pessoas ou grupos" -
+//   todos podem enviar a PESSOAS; so quem cria grupos (professor, pesquisador,
+//   curador, administrador) ve a parte dos grupos;
 // - escolhe um ou mais grupos seus, escreve um recado e decide se podem comentar;
 // - uma chamada por imagem e por grupo (POST /grupos/{id}/envios, com as
 //   marcacoes oficiais da ficha); "ja enviada" nao conta como erro;
@@ -35,10 +37,21 @@ function abrir(perfil: string, extra: Record<string, Rota> = {}, ids: number[] =
 afterEach(() => cleanup())
 
 describe('Enviar para um grupo', () => {
-  it('estudante nao ve o botao', async () => {
-    const servidor = abrir('estudante')
-    await waitFor(() => expect(servidor.pedidos.some((p) => p.caminho === '/auth/me')).toBe(true))
-    expect(screen.queryByRole('button', { name: /Enviar para um grupo/ })).toBeNull()
+  it('estudante ve o botao so para pessoas (sem a parte dos grupos) e envia a uma pessoa', async () => {
+    const usuario = userEvent.setup()
+    const servidor = abrir('estudante', { 'POST /shares/101': { corpo: { id: 3 } } }, [101])
+    await usuario.click(await screen.findByRole('button', { name: /Enviar para pessoas ou grupos/ }))
+    expect(screen.queryByText('Meus grupos')).toBeNull()
+    expect(screen.queryByRole('button', { name: '+ Criar grupo novo' })).toBeNull()
+    expect(servidor.pedidos.some((p) => p.caminho === '/grupos')).toBe(false)
+    await usuario.click(screen.getByRole('button', { name: 'convidar Ana' }))
+    await usuario.click(screen.getByRole('button', { name: 'Enviar 1 imagem' }))
+    await waitFor(() =>
+      expect(servidor.alteracoes()).toEqual([
+        { metodo: 'POST', caminho: '/shares/101', corpo: { usuario_id: 4, mensagem: null, permite_resposta: false } },
+      ]),
+    )
+    expect(await screen.findByText('Enviadas para pessoas: 1 · para grupos: 0 · já estavam no grupo: 0.')).toBeTruthy()
   })
 
   it('escolhe grupos, recado e comentarios; uma chamada por imagem e grupo; "ja enviada" nao e erro', async () => {
@@ -47,11 +60,11 @@ describe('Enviar para um grupo', () => {
       'POST /grupos/7/envios': { corpo: { id: 1 } },
       'POST /grupos/8/envios': { status: 409, corpo: { detail: 'Essa imagem ja foi enviada a este grupo.' } },
     })
-    await usuario.click(await screen.findByRole('button', { name: /Enviar para um grupo/ }))
+    await usuario.click(await screen.findByRole('button', { name: /Enviar para pessoas ou grupos/ }))
     await usuario.click(await screen.findByRole('checkbox', { name: 'Turma A' }))
     await usuario.click(screen.getByRole('checkbox', { name: 'Grupo B' }))
-    await usuario.type(screen.getByRole('textbox', { name: 'Recado para o grupo (opcional)' }), 'Vejam')
-    await usuario.click(screen.getByRole('checkbox', { name: 'Participantes podem comentar' }))
+    await usuario.type(screen.getByRole('textbox', { name: 'Recado (opcional)' }), 'Vejam')
+    await usuario.click(screen.getByRole('checkbox', { name: 'Quem recebe pode comentar/responder' }))
     await usuario.click(screen.getByRole('button', { name: 'Enviar 2 imagens' }))
     await waitFor(() => expect(servidor.alteracoes()).toHaveLength(4))
     expect(servidor.alteracoes()[0]).toEqual({
@@ -59,13 +72,13 @@ describe('Enviar para um grupo', () => {
       caminho: '/grupos/7/envios',
       corpo: { curation_id: 101, mensagem: 'Vejam', permite_comentar: true },
     })
-    expect(await screen.findByText('Enviadas: 2 · já estavam no grupo: 2.')).toBeTruthy()
+    expect(await screen.findByText('Enviadas para pessoas: 0 · para grupos: 2 · já estavam no grupo: 2.')).toBeTruthy()
   })
 
   it('sem grupo escolhido nao envia', async () => {
     const usuario = userEvent.setup()
     abrir('curador')
-    await usuario.click(await screen.findByRole('button', { name: /Enviar para um grupo/ }))
+    await usuario.click(await screen.findByRole('button', { name: /Enviar para pessoas ou grupos/ }))
     await screen.findByRole('checkbox', { name: 'Turma A' })
     expect((screen.getByRole('button', { name: 'Enviar 2 imagens' }) as HTMLButtonElement).disabled).toBe(true)
   })
@@ -73,10 +86,12 @@ describe('Enviar para um grupo', () => {
   it('cria um grupo novo ali mesmo (com convites) e ele ja fica escolhido', async () => {
     const usuario = userEvent.setup()
     const servidor = abrir('administrador', { 'POST /grupos': { corpo: { id: 9, nome: 'Turma Nova', membros: [] } } })
-    await usuario.click(await screen.findByRole('button', { name: /Enviar para um grupo/ }))
+    await usuario.click(await screen.findByRole('button', { name: /Enviar para pessoas ou grupos/ }))
     await usuario.click(await screen.findByRole('button', { name: '+ Criar grupo novo' }))
     await usuario.type(screen.getByRole('textbox', { name: 'Nome do grupo novo' }), 'Turma Nova')
-    await usuario.click(screen.getByRole('button', { name: 'convidar Ana' }))
+    // o ultimo seletor e o dos convites do grupo novo (o primeiro e o de pessoas)
+    const seletores = screen.getAllByRole('button', { name: 'convidar Ana' })
+    await usuario.click(seletores[seletores.length - 1])
     await usuario.click(screen.getByRole('button', { name: 'Criar grupo' }))
     await waitFor(() =>
       expect(servidor.alteracoes()).toEqual([{ metodo: 'POST', caminho: '/grupos', corpo: { nome: 'Turma Nova', membros_ids: [4] } }]),
@@ -87,7 +102,7 @@ describe('Enviar para um grupo', () => {
 
   it('com UMA imagem, mostra o atalho "Preparar aula"', async () => {
     abrir('pesquisador', {}, [55])
-    fireEvent.click(await screen.findByRole('button', { name: /Enviar para um grupo/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Enviar para pessoas ou grupos/ }))
     const atalho = await screen.findByRole('link', { name: /Preparar aula com marcações próprias/ })
     expect(atalho.getAttribute('href')).toBe('/grupos/aula?imagem=55')
   })
@@ -95,7 +110,7 @@ describe('Enviar para um grupo', () => {
   it('sem conexao ao enviar: avisa', async () => {
     const usuario = userEvent.setup()
     abrir('professor', { 'POST /grupos/7/envios': 'SEM_CONEXAO' }, [101])
-    await usuario.click(await screen.findByRole('button', { name: /Enviar para um grupo/ }))
+    await usuario.click(await screen.findByRole('button', { name: /Enviar para pessoas ou grupos/ }))
     await usuario.click(await screen.findByRole('checkbox', { name: 'Turma A' }))
     await usuario.click(screen.getByRole('button', { name: 'Enviar 1 imagem' }))
     expect(await screen.findByRole('alert')).toBeTruthy()
