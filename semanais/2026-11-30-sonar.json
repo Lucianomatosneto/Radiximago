@@ -1,0 +1,98 @@
+{
+  "data": "2026-11-30",
+  "commit": "cea57bc97dc209bf9aa4ef3287670a91d0ef7a3f",
+  "analise_em": "2026-11-30T18:15:59+0000",
+  "coverage": 86.3,
+  "lines_to_cover": 25762,
+  "uncovered_lines": 2642,
+  "ncloc": 59448,
+  "bugs": 0,
+  "vulnerabilities": 0,
+  "code_smells": 0,
+  "duplicated_lines_density": 2.8,
+  "security_hotspots": 0,
+  "ratings": {
+    "reliability": "A",
+    "security": "A",
+    "maintainability": "A"
+  },
+  "quality_gate": {
+    "status": "OK",
+    "conditions": [
+      {
+        "metric": "new_reliability_rating",
+        "status": "OK",
+        "actual": 1,
+        "threshold": 1,
+        "comparator": "GT"
+      },
+      {
+        "metric": "new_security_rating",
+        "status": "OK",
+        "actual": 1,
+        "threshold": 1,
+        "comparator": "GT"
+      },
+      {
+        "metric": "new_maintainability_rating",
+        "status": "OK",
+        "actual": 1,
+        "threshold": 1,
+        "comparator": "GT"
+      },
+      {
+        "metric": "new_coverage",
+        "status": "OK",
+        "actual": 89.9,
+        "threshold": 80,
+        "comparator": "LT"
+      },
+      {
+        "metric": "new_duplicated_lines_density",
+        "status": "OK",
+        "actual": 0.8,
+        "threshold": 3,
+        "comparator": "GT"
+      },
+      {
+        "metric": "new_security_hotspots_reviewed",
+        "status": "OK",
+        "actual": 100,
+        "threshold": 100,
+        "comparator": "LT"
+      }
+    ]
+  },
+  "areas": [
+    {
+      "area": "backend/app",
+      "lines": 10478,
+      "uncovered": 891,
+      "coverage": 91.5
+    },
+    {
+      "area": "frontend/src/app",
+      "lines": 5253,
+      "uncovered": 483,
+      "coverage": 90.8
+    },
+    {
+      "area": "frontend/src/components",
+      "lines": 7960,
+      "uncovered": 1119,
+      "coverage": 85.9
+    },
+    {
+      "area": "frontend/src/lib",
+      "lines": 2057,
+      "uncovered": 149,
+      "coverage": 92.8
+    },
+    {
+      "area": "frontend/src/i18n",
+      "lines": 14,
+      "uncovered": 0,
+      "coverage": 100.0
+    }
+  ]
+}
