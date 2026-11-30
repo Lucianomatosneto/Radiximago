@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useSessaoAtual } from '../lib/useVerificarSessao'
-import { type LucideIcon, Camera, ChartColumn, Cpu, ClipboardList, Inbox, UsersRound, LayoutDashboard, Library, Lightbulb, LogOut, MessagesSquare, Plug, ScrollText, Settings, Share2, SlidersHorizontal, Star, Tags, Users, Zap } from 'lucide-react'
+import { type LucideIcon, Building2, Camera, ChartColumn, Cpu, ClipboardList, Inbox, UsersRound, LayoutDashboard, Library, Lightbulb, LogOut, MessagesSquare, Plug, ScrollText, Settings, Share2, SlidersHorizontal, Star, Tags, Users, Zap } from 'lucide-react'
 
 interface ItemMenu {
   chave: string
@@ -54,7 +54,12 @@ const ITENS_MENU: ItemMenu[] = [
   // perfis o Inicio E o Banco de imagens (item repetido - 27/10/2026)
   { chave: 'inicio', href: '/dashboard', ativo: true, icone: LayoutDashboard, perfis: PERFIS_ADMIN_APENAS, cor: COR_BLUE },
   { chave: 'painelAdministrativo', href: '/painel-admin', ativo: true, icone: Settings, perfis: PERFIS_ADMIN_APENAS, cor: COR_SKY },
-  { chave: 'usuarios', href: '/usuarios', ativo: true, icone: Users, perfis: PERFIS_ADMIN_APENAS, cor: COR_CYAN },
+  // Instituicoes (30/11/2026): o administrador da instituicao tem a tela
+  // "Minha instituicao" e usa Usuarios (so a instituicao dele); o
+  // administrador do Radix tem a tela "Instituicoes"
+  { chave: 'minhaInstituicao', href: '/minha-instituicao', ativo: true, icone: Building2, perfis: ['administrador_instituicao'], cor: COR_BLUE },
+  { chave: 'usuarios', href: '/usuarios', ativo: true, icone: Users, perfis: ['administrador', 'administrador_instituicao'], cor: COR_CYAN },
+  { chave: 'instituicoes', href: '/instituicoes', ativo: true, icone: Building2, perfis: PERFIS_ADMIN_APENAS, cor: COR_SKY },
   { chave: 'imagensRecebidas', href: '/imagens', ativo: true, icone: Inbox, perfis: PERFIS_ENVIO_IMAGENS, cor: COR_TEAL },
   { chave: 'curadoria', href: '/curadoria', ativo: true, icone: ClipboardList, perfis: ['administrador', 'curador', 'professor'], cor: COR_EMERALD }, // professor: so as imagens dele, como sugestao (08/11/2026),
   { chave: 'segundaOpiniao', href: '/segunda-opiniao', ativo: true, icone: MessagesSquare, perfis: PERFIS_ADMIN_E_CURADOR, cor: COR_GREEN },

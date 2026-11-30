@@ -9,6 +9,7 @@ import SeletorIdioma from '../../components/SeletorIdioma'
 import CenaLogin from '../../components/login/CenaLogin'
 import type { ControleCena } from '../../components/login/motorCenaLogin'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
+import { paginaInicial } from '../../lib/navegacao'
 import {
   CadastroAplicativo,
   CampoCodigo,
@@ -99,10 +100,11 @@ export default function LoginPage() {
       router.push(volta)
       return
     }
-    // Admin continua indo pro dashboard com os indicadores; os demais
+    // Admin continua indo pro dashboard com os indicadores; o administrador
+    // da instituicao vai para "Minha instituicao" (30/11/2026); os demais
     // perfis vao direto pro banco de imagens, que passou a ser a tela
     // inicial deles.
-    router.push(perfil === 'administrador' ? '/dashboard' : '/banco-imagens')
+    router.push(paginaInicial(perfil))
   }
 
   function voltarAoInicio(mensagem = '') {
@@ -322,9 +324,12 @@ export default function LoginPage() {
             </form>
           ) : (
           <form method="post" onSubmit={handleSubmit} noValidate className="mt-8 flex max-w-[430px] flex-col gap-4 lg:mt-10">
-              <div className="flex justify-end text-[13px]">
+              <div className="flex flex-wrap justify-end gap-x-4 gap-y-1 text-[13px]">
                 <Link href="/solicitar-acesso" className="text-blue-400 hover:text-blue-300 hover:underline" style={sombraTexto}>
                   {t('primeiroAcesso')}
+                </Link>
+                <Link href="/instituicao/cadastro" className="text-blue-400 hover:text-blue-300 hover:underline" style={sombraTexto}>
+                  {t('cadastrarInstituicao')}
                 </Link>
               </div>
               <div className="-mt-3">

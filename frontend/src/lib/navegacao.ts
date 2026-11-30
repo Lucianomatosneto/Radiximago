@@ -3,7 +3,7 @@
 // So leitura de rota - nao muda rotas nem permissoes.
 
 export const paginaInicial = (perfil: string | null | undefined) =>
-  perfil === 'administrador' ? '/dashboard' : '/banco-imagens'
+  perfil === 'administrador' ? '/dashboard' : perfil === 'administrador_instituicao' ? '/minha-instituicao' : '/banco-imagens'
 
 /** Telas de texto, lista e formulario: conteudo com no maximo ~1200px,
  * centralizado. As telas de imagem (Pesquisa, Banco de imagens, Minhas
@@ -11,7 +11,7 @@ export const paginaInicial = (perfil: string | null | undefined) =>
  * continuam com a largura toda. */
 export const ROTAS_LARGURA_LIMITADA = [
   '/sugestoes', '/enviar-imagem', '/grupos', '/aparelhos', '/pranchas-recebidas', '/macros', '/vocabulario', '/usuarios', '/painel-admin', '/configuracoes',
-  '/integracoes', '/meus-acessos', '/relatorios', '/dashboard',
+  '/integracoes', '/meus-acessos', '/relatorios', '/dashboard', '/instituicoes', '/minha-instituicao',
 ]
 
 /** Rotas sem trilha (telas de tela cheia). */
@@ -27,4 +27,5 @@ export const SEGMENTOS: Record<string, string> = {
   'minhas-imagens': 'minhasImagens', 'compartilhadas-comigo': 'compartilhadasComigo', vocabulario: 'vocabulario',
   macros: 'macros', relatorios: 'relatorios', auditoria: 'auditoria', integracoes: 'integracoes',
   configuracoes: 'configuracoes', sugestoes: 'sugestoes', 'meus-acessos': 'meusAcessos', visualizar: 'imagem', 'enviar-imagem': 'enviarImagem', grupos: 'grupos', aula: 'aula', 'meus-grupos': 'meusGrupos', aparelhos: 'aparelhos', 'pranchas-recebidas': 'pranchasRecebidas',
+  instituicoes: 'instituicoes', 'minha-instituicao': 'minhaInstituicao',
 }

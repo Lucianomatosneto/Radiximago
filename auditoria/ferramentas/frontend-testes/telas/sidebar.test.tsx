@@ -39,11 +39,15 @@ const ESPERADO: Record<string, string[]> = {
     'Compartilhadas comigo', 'Vocabulário', 'Macros', 'Relatórios', 'Sugestões',
   ],
   administrador: [
-    'Início', 'Painel administrativo', 'Usuários', 'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Banco de imagens',
+    'Início', 'Painel administrativo', 'Usuários', 'Instituições', 'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Banco de imagens',
     'Enviar imagem', 'Grupos', 'Minhas imagens', 'Compartilhadas comigo', 'Vocabulário', 'Macros',
     'Relatórios', 'Auditoria', 'Integrações', 'Aparelhos da rede', 'Configurações', 'Sugestões',
   ],
+  // 30/11/2026 (instituicoes): gere so as pessoas da propria instituicao
+  administrador_instituicao: ['Minha instituição', 'Usuários', 'Banco de imagens', 'Grupos', 'Minhas imagens', 'Compartilhadas comigo', 'Sugestões'],
 }
+// itens que so o administrador da instituicao ve (o administrador do Radix nao)
+const SO_ADMIN_INSTITUICAO = ['minhaInstituicao']
 
 beforeEach(() => {
   nav.caminho = '/banco-imagens'
@@ -256,7 +260,7 @@ describe('Fase 3d: nome do menu e traducoes', () => {
     }
     abrir('administrador')
     await screen.findByRole('link', { name: 'Configurações' })
-    expect(itens()).toHaveLength(Object.keys(JSON.parse(ler('messages/pt.json')).Sidebar.itens).length)
+    expect(itens()).toHaveLength(Object.keys(JSON.parse(ler('messages/pt.json')).Sidebar.itens).length - SO_ADMIN_INSTITUICAO.length)
   })
 })
 

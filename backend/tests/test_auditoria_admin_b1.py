@@ -70,7 +70,9 @@ def test_cartoes_de_usuarios_iguais_ao_filtro():
     assert "['administrador', 'curador', 'professor', 'estudante']" in pagina
     for lingua in ("pt", "en"):
         cards = json.loads((FRONT / f"messages/{lingua}.json").read_text(encoding="utf-8"))["Usuarios"]["cards"]
-        assert set(cards["porPerfil"]) == {"administrador", "curador", "professor", "estudante"}
+        # 30/11/2026: "pesquisador" entra para os cartoes do administrador da
+        # instituicao (curador, professor, estudante, pesquisador)
+        assert set(cards["porPerfil"]) == {"administrador", "curador", "professor", "estudante", "pesquisador"}
 
 
 def test_sugestoes_avisa_email_digitado_errado():
