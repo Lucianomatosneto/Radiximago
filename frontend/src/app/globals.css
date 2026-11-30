@@ -745,6 +745,10 @@ a.bg-brand:not(.sem-vidro)::before,
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  color: rgb(var(--rgb-ink-2));
+}
+
+/* =====================================================================
    PAINEL DA CURADORIA ao lado da imagem (29/11/2026 - relatorio, ponto 11):
    so apresentacao - secoes, rotulos pequenos em caixa alta, valores com
    peso maior e a descricao com leitura confortavel.
