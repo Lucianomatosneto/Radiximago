@@ -267,6 +267,33 @@ describe('enviar', () => {
     expect(servidor.alteracoes().at(-1)?.corpo).toMatchObject({ destino: 'analise', analista_id: '4', nota: 'Pode olhar?' })
   })
 
+  // 29/11/2026 (relatorio, ponto 14): dados do paciente + termo (opcionais)
+  it('dados do paciente: exige nome, nascimento, sexo e termo; grava depois da foto, no envio dela', async () => {
+    const usuario = userEvent.setup()
+    const { servidor } = abrir({
+      'POST /envios/foto': { status: 201, corpo: { orthanc_reference_id: 77 } },
+      'POST /envios/77/dados-paciente': { corpo: { mensagem: 'ok' } },
+    })
+    await ateOsDados(usuario)
+    await usuario.click(screen.getByRole('checkbox', { name: /Confirmo que a imagem não mostra dados/ }))
+    await usuario.click(screen.getByRole('radio', { name: /Enviar para análise/ }))
+    await usuario.selectOptions(screen.getByRole('combobox', { name: 'Quem vai analisar' }), '4')
+    await usuario.click(screen.getByRole('checkbox', { name: /Informar dados do paciente/ }))
+    await usuario.click(screen.getByRole('button', { name: /Enviar foto/ }))
+    expect(screen.getByRole('alert').textContent).toBe('Informe o nome do paciente.')
+    expect(servidor.alteracoes().some((p) => p.caminho === '/envios/foto')).toBe(false)
+    await usuario.type(screen.getByLabelText('Nome do paciente'), 'Maria Teste')
+    fireEvent.change(screen.getByLabelText('Data de nascimento'), { target: { value: '1990-03-15' } })
+    await usuario.selectOptions(screen.getByRole('combobox', { name: 'Sexo' }), 'feminino')
+    await usuario.click(screen.getByRole('button', { name: /Enviar foto/ }))
+    expect(screen.getByRole('alert').textContent).toBe('Anexe o termo de autorização assinado.')
+    await usuario.upload(screen.getByLabelText(/Termo de autorização assinado/), new File(['%PDF-1.4'], 'termo.pdf', { type: 'application/pdf' }))
+    await usuario.click(screen.getByRole('button', { name: /Enviar foto/ }))
+    await waitFor(() => expect(servidor.alteracoes().map((p) => p.caminho)).toEqual(['/envios/foto/iniciar', '/envios/foto', '/envios/77/dados-paciente']))
+    expect(servidor.alteracoes().at(-1)?.corpo).toMatchObject({ nome: 'Maria Teste', nascimento: '1990-03-15', sexo: 'feminino' })
+    expect((await screen.findByRole('status')).textContent).toContain('Dados do paciente guardados com segurança.')
+  })
+
   it('prazo vencido no servidor (410): descarta a foto e pede para recomecar', async () => {
     const usuario = userEvent.setup()
     abrir({ 'POST /envios/foto': { status: 410, corpo: { detail: 'Prazo encerrado.' } } })
