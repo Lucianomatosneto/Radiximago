@@ -231,9 +231,9 @@ export default function EnvioFotoCelular({
     'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-base-border px-4 text-sm text-ink hover:border-brand'
 
   return (
-    <section className="max-w-3xl space-y-4 rounded-2xl border border-base-border bg-base-surface p-4 sm:p-6" data-teste="envio-foto">
+    <section className="cartao-secao max-w-3xl space-y-4" data-teste="envio-foto">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-ink">{tf('titulo')}</h2>
+        <h2 className="cartao-secao-titulo">{tf('titulo')}</h2>
         {janela && etapa !== 'feito' && etapa !== 'expirou' && (
           <p role="timer" aria-live={pouco ? 'assertive' : 'off'} data-teste="contagem"
              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold tabular-nums ${
