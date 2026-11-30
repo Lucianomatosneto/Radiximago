@@ -1,0 +1,616 @@
+'use client'
+
+/**
+ * ESTACAO DE TRABALHO DA TOMOGRAFIA (30/11/2026, etapa 1a; pedido do
+ * Luciano: "aspecto de workstation, layout organizado, robustez,
+ * funcionalidade, o melhor das workstations odontologicas, sem perder
+ * qualidade no MPR, efeito vidro").
+ *
+ * Organizacao da tela (como nas workstations de TCFC):
+ *  - barra de cima: voltar, nome do exame, LAYOUTS, tela cheia e painel;
+ *  - barra da esquerda: FERRAMENTAS do botao esquerdo do mouse (linhas que
+ *    giram, janela, mover, zoom e as medidas), restaurar e foto;
+ *  - centro: os QUADROS (axial, sagital, coronal e 3D), cada um com a cor
+ *    das suas linhas, letras de orientacao, corte e janela;
+ *  - painel da direita (recolhivel): serie, janela, espessura do corte,
+ *    linhas obliquas, 3D so osso e a lista de medidas;
+ *  - barra de baixo: coordenada e densidade sob o cursor, carga do volume e
+ *    a QUALIDADE (resolucao total, sem reducao).
+ * Todo o motor fica em lib/estacao/cena.ts; aqui so a tela.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import {
+  ArrowLeft, ArrowUpRight, Camera, ChevronDown, CircleDashed, Columns3, Contrast, Crosshair, Expand, Keyboard, LayoutGrid,
+  LayoutPanelLeft, Maximize2, Minimize2, Move, PanelRightClose, PanelRightOpen, RotateCcw, Ruler, Scan, Shrink, Square,
+  SquareDashed, Target, Trash, TriangleRight, ZoomIn, type LucideIcon,
+} from 'lucide-react'
+import { JANELAS, type ChaveJanela } from '../../lib/estacao/escala'
+import { letrasDasBordas } from '../../lib/estacao/orientacao'
+import type { NomeFerramenta } from '../../lib/estacao/motor'
+import type { Cena, EstadoVolume, InfoQuadro, Medida, ModoEspessura, Plano } from '../../lib/estacao/cena'
+import type { SerieResumo } from '../../lib/estacao/dados'
+
+export type Layout = 'quatro' | 'principal' | 'tres' | 'um'
+
+const PLANOS: Plano[] = ['axial', 'sagital', 'coronal', 'tresD']
+const COR: Record<Plano, string> = { axial: '#f87171', sagital: '#facc15', coronal: '#4ade80', tresD: '#38bdf8' }
+
+const FERRAMENTAS_BARRA: { nome: NomeFerramenta; icone: LucideIcon; tecla: string }[] = [
+  { nome: 'linhas', icone: Crosshair, tecla: 'L' },
+  { nome: 'janela', icone: Contrast, tecla: 'W' },
+  { nome: 'mover', icone: Move, tecla: 'M' },
+  { nome: 'zoom', icone: ZoomIn, tecla: 'Z' },
+]
+const MEDIDAS_BARRA: { nome: NomeFerramenta; icone: LucideIcon; tecla: string }[] = [
+  { nome: 'distancia', icone: Ruler, tecla: 'D' },
+  { nome: 'angulo', icone: TriangleRight, tecla: 'A' },
+  { nome: 'densidade', icone: Target, tecla: 'H' },
+  { nome: 'area', icone: CircleDashed, tecla: 'R' },
+  { nome: 'retangulo', icone: SquareDashed, tecla: 'Q' },
+  { nome: 'seta', icone: ArrowUpRight, tecla: 'T' },
+]
+const LAYOUTS: { chave: Layout; icone: LucideIcon; tecla: string }[] = [
+  { chave: 'quatro', icone: LayoutGrid, tecla: '1' },
+  { chave: 'principal', icone: LayoutPanelLeft, tecla: '2' },
+  { chave: 'tres', icone: Columns3, tecla: '3' },
+  { chave: 'um', icone: Square, tecla: '4' },
+]
+const ESPESSURAS = [0, 1, 2, 5, 10]
+
+/** posicao de cada quadro em cada layout (grid-area) */
+function areas(layout: Layout, ativo: Plano): { colunas: string; linhas: string; area: Partial<Record<Plano, string>> } {
+  if (layout === 'quatro') return { colunas: '1fr 1fr', linhas: '1fr 1fr', area: { axial: '1 / 1', sagital: '1 / 2', coronal: '2 / 1', tresD: '2 / 2' } }
+  if (layout === 'tres') return { colunas: '1fr 1fr 1fr', linhas: '1fr', area: { axial: '1 / 1', sagital: '1 / 2', coronal: '1 / 3' } }
+  if (layout === 'um') return { colunas: '1fr', linhas: '1fr', area: { [ativo]: '1 / 1' } }
+  // principal: o quadro ativo grande a esquerda, os outros tres empilhados
+  const outros = PLANOS.filter((p) => p !== ativo)
+  return {
+    colunas: '2.2fr 1fr',
+    linhas: '1fr 1fr 1fr',
+    area: { [ativo]: '1 / 1 / 4 / 2', [outros[0]]: '1 / 2', [outros[1]]: '2 / 2', [outros[2]]: '3 / 2' },
+  }
+}
+
+const vidro = 'border border-white/10 bg-white/[0.045] backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,.45)]'
+
+function Secao({ titulo, aberta = true, children }: { titulo: string; aberta?: boolean; children: React.ReactNode }) {
+  const [abrir, setAbrir] = useState(aberta)
+  return (
+    <section className="border-b border-white/[0.06] last:border-0">
+      <button
+        type="button"
+        onClick={() => setAbrir(!abrir)}
+        aria-expanded={abrir}
+        className="flex w-full items-center justify-between px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400 hover:text-slate-200"
+      >
+        {titulo}
+        <ChevronDown aria-hidden="true" className={`h-3.5 w-3.5 transition-transform ${abrir ? '' : '-rotate-90'}`} />
+      </button>
+      {abrir && <div className="space-y-2.5 px-4 pb-4">{children}</div>}
+    </section>
+  )
+}
+
+function Pilula({ ativo, onClick, children, rotulo, titulo }: { ativo?: boolean; onClick: () => void; children: React.ReactNode; rotulo?: string; titulo?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={ativo}
+      aria-label={rotulo}
+      title={titulo}
+      className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+        ativo
+          ? 'border-teal-300/70 bg-teal-400/25 text-white shadow-[0_0_0_1px_rgba(45,212,191,.25)]'
+          : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:bg-white/[0.07]'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}
+
+export interface PropsEstacao {
+  estudo: string
+  serieInicial?: string | null
+  /** volta para onde a pessoa estava */
+  onVoltar: () => void
+}
+
+export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar }: PropsEstacao) {
+  const t = useTranslations('Estacao')
+  const idioma = useLocale() === 'en' ? 'en' : 'pt'
+  const raiz = useRef<HTMLDivElement>(null)
+  const elementos = {
+    axial: useRef<HTMLDivElement>(null),
+    sagital: useRef<HTMLDivElement>(null),
+    coronal: useRef<HTMLDivElement>(null),
+    tresD: useRef<HTMLDivElement>(null),
+  }
+  const cena = useRef<Cena | null>(null)
+
+  const [series, setSeries] = useState<SerieResumo[]>([])
+  const [serie, setSerie] = useState<string | null>(serieInicial ?? null)
+  const [erro, setErro] = useState('')
+  const [layout, setLayout] = useState<Layout>('quatro')
+  const [ativo, setAtivo] = useState<Plano>('axial')
+  const [ferramenta, setFerramenta] = useState<NomeFerramenta>('linhas')
+  const [painel, setPainel] = useState(true)
+  const [telaCheia, setTelaCheia] = useState(false)
+  const [info, setInfo] = useState<Partial<Record<Plano, InfoQuadro>>>({})
+  const [letras, setLetras] = useState<Partial<Record<Plano, ReturnType<typeof letrasDasBordas>>>>({})
+  const [volume, setVolume] = useState<EstadoVolume | null>(null)
+  const [medidas, setMedidas] = useState<Medida[]>([])
+  const [cursor, setCursor] = useState('')
+  const [janela, setJanela] = useState<ChaveJanela>('osso')
+  const [invertido, setInvertido] = useState(false)
+  const [nitidez, setNitidez] = useState(0)
+  const [espessura, setEspessura] = useState(0)
+  const [modo, setModo] = useState<ModoEspessura>('mip')
+  const [limiar, setLimiar] = useState<number | null>(null)
+  const [atalhos, setAtalhos] = useState(false)
+
+  // ---------------------------------------------------------------- series
+  useEffect(() => {
+    let vivo = true
+    import('../../lib/estacao/dados')
+      .then(({ listarSeries, eVolume }) => listarSeries(estudo).then((todas) => ({ todas, eVolume })))
+      .then(({ todas, eVolume }) => {
+        if (!vivo) return
+        const volumes = todas.filter(eVolume)
+        setSeries(volumes)
+        if (!volumes.length) setErro(t('erroSemVolume'))
+        else if (!serie || !volumes.some((s) => s.uid === serie)) setSerie(volumes[0].uid)
+      })
+      .catch((e: Error) => vivo && setErro(e.message === 'sem-permissao' ? t('erroPermissao') : t('erroCarregar')))
+    return () => {
+      vivo = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estudo])
+
+  // ---------------------------------------------------------------- motor
+  useEffect(() => {
+    if (!serie) return
+    let vivo = true
+    setVolume(null)
+    setMedidas([])
+    ;(async () => {
+      try {
+        const { Cena } = await import('../../lib/estacao/cena')
+        const c = new Cena({
+          aoQuadro: (p, i) => {
+            if (!vivo) return
+            setInfo((atual) => ({ ...atual, [p]: i }))
+            const cam = c.vp(p)?.getCamera()
+            if (cam && p !== 'tresD') setLetras((atual) => ({ ...atual, [p]: letrasDasBordas(cam.viewUp, cam.viewPlaneNormal, idioma) }))
+          },
+          aoVolume: (v) => vivo && setVolume(v),
+          aoMedidas: (m) => vivo && setMedidas(m),
+          aoCursor: (texto) => vivo && setCursor(texto),
+        })
+        cena.current?.fechar()
+        cena.current = c
+        await c.abrir(estudo, serie, {
+          axial: elementos.axial.current!,
+          sagital: elementos.sagital.current!,
+          coronal: elementos.coronal.current!,
+          tresD: elementos.tresD.current!,
+        })
+      } catch (e) {
+        if (vivo) setErro((e as Error).message === 'sem-permissao' ? t('erroPermissao') : t('erroCarregar'))
+      }
+    })()
+    return () => {
+      vivo = false
+      cena.current?.fechar()
+      cena.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estudo, serie])
+
+  // a janela escolhida vale assim que o volume chega (escala do exame conhecida)
+  useEffect(() => {
+    if (!volume?.carregado) return
+    aplicarJanela(janela)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [volume?.carregado])
+
+  // layout novo: os quadros mudam de tamanho
+  useEffect(() => {
+    const id = requestAnimationFrame(() => cena.current?.redimensionar())
+    return () => cancelAnimationFrame(id)
+  }, [layout, ativo, painel, telaCheia])
+
+  useEffect(() => {
+    const aoMudar = () => setTelaCheia(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', aoMudar)
+    return () => document.removeEventListener('fullscreenchange', aoMudar)
+  }, [])
+
+  // ---------------------------------------------------------------- acoes
+  const escolher = useCallback((nome: NomeFerramenta) => {
+    cena.current?.escolherFerramenta(nome)
+    setFerramenta(nome)
+  }, [])
+
+  function aplicarJanela(chave: ChaveJanela) {
+    setJanela(chave)
+    const j = JANELAS.find((x) => x.chave === chave)
+    cena.current?.janela(j ? j.largura : null, j ? j.nivel : null)
+  }
+
+  function mudarEspessura(mm: number, novoModo = modo) {
+    setEspessura(mm)
+    setModo(novoModo)
+    cena.current?.espessura(mm, novoModo)
+  }
+
+  function mudarLimiar(hu: number | null) {
+    setLimiar(hu)
+    cena.current?.limiar3d(hu)
+  }
+
+  async function alternarTelaCheia() {
+    try {
+      if (!document.fullscreenElement) await raiz.current?.requestFullscreen()
+      else await document.exitFullscreen()
+    } catch {
+      // navegador recusou: segue como esta
+    }
+  }
+
+  function baixarFoto() {
+    const url = cena.current?.foto(ativo)
+    if (!url) return
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `radix-${ativo}.png`
+    a.click()
+  }
+
+  function alternarAmpliar(p: Plano) {
+    setAtivo(p)
+    setLayout((l) => (l === 'um' ? 'quatro' : 'um'))
+  }
+
+  // atalhos de teclado (fora de campos de texto)
+  useEffect(() => {
+    function aoTeclar(ev: KeyboardEvent) {
+      const alvo = ev.target as HTMLElement | null
+      if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || alvo.isContentEditable)) return
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return
+      const k = ev.key.toUpperCase()
+      const f = [...FERRAMENTAS_BARRA, ...MEDIDAS_BARRA].find((x) => x.tecla === k)
+      if (f) { escolher(f.nome); ev.preventDefault(); return }
+      const l = LAYOUTS.find((x) => x.tecla === k)
+      if (l) { setLayout(l.chave); ev.preventDefault(); return }
+      if (k === 'F') { void alternarTelaCheia(); ev.preventDefault() }
+      else if (k === 'I') { setInvertido((v) => { cena.current?.inverter(!v); return !v }); ev.preventDefault() }
+      else if (k === 'P') { setPainel((v) => !v); ev.preventDefault() }
+      else if (k === '?') { setAtalhos((v) => !v); ev.preventDefault() }
+      else if (ev.key === 'Escape') escolher('linhas')
+    }
+    window.addEventListener('keydown', aoTeclar)
+    return () => window.removeEventListener('keydown', aoTeclar)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [escolher])
+
+  const grade = useMemo(() => areas(layout, ativo), [layout, ativo])
+  const serieAtual = series.find((s) => s.uid === serie)
+  const numero = (v: number, casas = 2) => v.toFixed(casas).replace('.', idioma === 'pt' ? ',' : '.')
+
+  return (
+    <div
+      ref={raiz}
+      data-estacao
+      className="tela-estacao fixed inset-0 z-50 grid select-none grid-cols-[60px_minmax(0,1fr)_auto] grid-rows-[52px_minmax(0,1fr)_30px] gap-2 p-2 text-slate-200"
+      style={{
+        colorScheme: 'dark',
+        background:
+          'radial-gradient(1200px 600px at 15% -10%, rgba(45,212,191,.10), transparent), radial-gradient(900px 500px at 110% 110%, rgba(56,189,248,.08), transparent), #05070c',
+      }}
+    >
+      {/* ------------------------------------------------ barra de cima */}
+      <header className={`col-span-3 flex items-center gap-3 rounded-2xl px-3 ${vidro}`}>
+        <button type="button" onClick={onVoltar} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-slate-300 hover:bg-white/10 hover:text-white">
+          <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+          {t('voltar')}
+        </button>
+        <div className="h-6 w-px bg-white/10" />
+        <div className="min-w-0">
+          <h1 className="truncate text-sm font-semibold tracking-tight text-white">{t('titulo')}</h1>
+          <p className="truncate text-[11px] text-slate-400">
+            {serieAtual ? t('resumoSerie', { numero: serieAtual.numero ?? '—', cortes: serieAtual.cortes, modalidade: serieAtual.modalidade }) : t('carregando')}
+          </p>
+        </div>
+        <div role="group" aria-label={t('layouts')} className="mx-auto flex items-center gap-1 rounded-xl border border-white/10 bg-black/20 p-1">
+          {LAYOUTS.map(({ chave, icone: Icone, tecla }) => (
+            <button
+              key={chave}
+              type="button"
+              onClick={() => setLayout(chave)}
+              aria-pressed={layout === chave}
+              aria-label={`${t(`layout.${chave}`)} (${tecla})`}
+              title={`${t(`layout.${chave}`)} (${tecla})`}
+              className={`flex h-8 w-9 items-center justify-center rounded-lg transition ${layout === chave ? 'bg-teal-400/25 text-white' : 'text-slate-400 hover:bg-white/10 hover:text-white'}`}
+            >
+              <Icone aria-hidden="true" className="h-4 w-4" />
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={() => setAtalhos((v) => !v)} aria-pressed={atalhos} aria-label={t('atalhos')} title={`${t('atalhos')} (?)`} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
+          <Keyboard aria-hidden="true" className="h-4 w-4" />
+        </button>
+        <button type="button" onClick={() => void alternarTelaCheia()} aria-label={telaCheia ? t('sairTelaCheia') : t('telaCheia')} title={`${telaCheia ? t('sairTelaCheia') : t('telaCheia')} (F)`} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
+          {telaCheia ? <Shrink aria-hidden="true" className="h-4 w-4" /> : <Expand aria-hidden="true" className="h-4 w-4" />}
+        </button>
+        <button type="button" onClick={() => setPainel((v) => !v)} aria-pressed={painel} aria-label={painel ? t('fecharPainel') : t('abrirPainel')} title={`${painel ? t('fecharPainel') : t('abrirPainel')} (P)`} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
+          {painel ? <PanelRightClose aria-hidden="true" className="h-4 w-4" /> : <PanelRightOpen aria-hidden="true" className="h-4 w-4" />}
+        </button>
+      </header>
+
+      {/* ------------------------------------------------ ferramentas */}
+      <nav aria-label={t('ferramentas')} className={`flex flex-col items-center gap-1 overflow-y-auto rounded-2xl py-2 ${vidro}`}>
+        {[FERRAMENTAS_BARRA, MEDIDAS_BARRA].map((grupo, i) => (
+          <div key={i} role="group" aria-label={i === 0 ? t('navegacao') : t('medidas')} className="flex flex-col items-center gap-1">
+            {i === 1 && <div className="my-1 h-px w-8 bg-white/10" />}
+            {grupo.map(({ nome, icone: Icone, tecla }) => (
+              <button
+                key={nome}
+                type="button"
+                onClick={() => escolher(nome)}
+                aria-pressed={ferramenta === nome}
+                aria-label={`${t(`ferramenta.${nome}`)} (${tecla})`}
+                title={`${t(`ferramenta.${nome}`)} (${tecla})`}
+                className={`relative flex h-10 w-10 items-center justify-center rounded-xl transition ${
+                  ferramenta === nome ? 'bg-teal-400/25 text-white shadow-[inset_0_0_0_1px_rgba(45,212,191,.6)]' : 'text-slate-400 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <Icone aria-hidden="true" className="h-[18px] w-[18px]" />
+              </button>
+            ))}
+          </div>
+        ))}
+        <div className="my-1 h-px w-8 bg-white/10" />
+        <button type="button" onClick={() => cena.current?.restaurarAngulos()} aria-label={t('restaurarAngulos')} title={t('restaurarAngulos')} className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-white/10 hover:text-white">
+          <RotateCcw aria-hidden="true" className="h-[18px] w-[18px]" />
+        </button>
+        <button type="button" onClick={() => cena.current?.restaurarZoom()} aria-label={t('restaurarZoom')} title={t('restaurarZoom')} className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-white/10 hover:text-white">
+          <Scan aria-hidden="true" className="h-[18px] w-[18px]" />
+        </button>
+        <button type="button" onClick={baixarFoto} aria-label={t('foto')} title={t('foto')} className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-white/10 hover:text-white">
+          <Camera aria-hidden="true" className="h-[18px] w-[18px]" />
+        </button>
+      </nav>
+
+      {/* ------------------------------------------------ quadros */}
+      <main
+        className="relative grid min-h-0 min-w-0 gap-2"
+        style={{ gridTemplateColumns: grade.colunas, gridTemplateRows: grade.linhas }}
+        aria-label={t('quadros')}
+      >
+        {PLANOS.map((p) => {
+          const area = grade.area[p]
+          const i = info[p]
+          const l = letras[p]
+          return (
+            <section
+              key={p}
+              aria-label={t(`plano.${p}`)}
+              data-plano={p}
+              onPointerDown={() => setAtivo(p)}
+              onDoubleClick={() => alternarAmpliar(p)}
+              className={`group relative min-h-0 min-w-0 overflow-hidden rounded-xl border bg-black ${area ? '' : 'hidden'} ${
+                ativo === p ? 'border-white/30 shadow-[0_0_0_1px_rgba(255,255,255,.08)]' : 'border-white/[0.08]'
+              }`}
+              style={{ gridArea: area }}
+            >
+              <div ref={elementos[p]} className="absolute inset-0" onContextMenu={(e) => e.preventDefault()} />
+              {/* rotulo do plano, com a cor das linhas dele */}
+              <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5 rounded-md bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+                <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: COR[p] }} />
+                {t(`plano.${p}`)}
+              </div>
+              <button
+                type="button"
+                onClick={() => alternarAmpliar(p)}
+                aria-label={layout === 'um' ? t('restaurarQuadros') : t('ampliarQuadro', { plano: t(`plano.${p}`) })}
+                title={layout === 'um' ? t('restaurarQuadros') : t('ampliarQuadro', { plano: t(`plano.${p}`) })}
+                className="absolute right-2 top-2 z-10 rounded-md bg-black/50 p-1 text-slate-300 opacity-0 backdrop-blur-sm transition hover:text-white focus-visible:opacity-100 group-hover:opacity-100"
+              >
+                {layout === 'um' ? <Minimize2 aria-hidden="true" className="h-3.5 w-3.5" /> : <Maximize2 aria-hidden="true" className="h-3.5 w-3.5" />}
+              </button>
+              {l && (
+                <>
+                  <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1.5 -translate-x-1/2 text-[11px] font-semibold text-teal-200/80">{l.cima}</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[11px] font-semibold text-teal-200/80">{l.baixo}</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-teal-200/80">{l.esquerda}</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-teal-200/80">{l.direita}</span>
+                </>
+              )}
+              {/* corte e janela no alto (embaixo fica a regua de escala, em mm) */}
+              {i && p !== 'tresD' && (
+                <span className="pointer-events-none absolute left-2 top-8 rounded bg-black/45 px-1.5 py-0.5 font-mono text-[10px] leading-tight text-slate-300">
+                  {t('corteDe', { n: i.corte, total: i.total })} · {Math.round(i.zoom * 100)}%
+                  {i.largura !== null && <><br />L {i.largura} · N {i.nivel}</>}
+                </span>
+              )}
+            </section>
+          )
+        })}
+        {erro && (
+          <div role="alert" className={`absolute inset-x-0 top-6 mx-auto w-fit max-w-md rounded-xl px-4 py-3 text-sm text-red-200 ${vidro}`}>
+            {erro}
+          </div>
+        )}
+        {atalhos && (
+          <div role="dialog" aria-label={t('atalhos')} className={`absolute left-1/2 top-1/2 z-20 w-[440px] -translate-x-1/2 -translate-y-1/2 rounded-2xl p-5 ${vidro} bg-slate-950/70`}>
+            <h2 className="mb-3 text-sm font-semibold text-white">{t('atalhos')}</h2>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs">
+              {[...FERRAMENTAS_BARRA, ...MEDIDAS_BARRA].map((f) => (
+                <div key={f.nome} className="flex justify-between gap-2"><dt className="text-slate-400">{t(`ferramenta.${f.nome}`)}</dt><dd><kbd className="rounded border border-white/20 px-1.5 font-mono">{f.tecla}</kbd></dd></div>
+              ))}
+              {[['layouts', '1–4'], ['telaCheia', 'F'], ['inverter', 'I'], ['abrirPainel', 'P'], ['voltarLinhas', 'Esc']].map(([k, tecla]) => (
+                <div key={k} className="flex justify-between gap-2"><dt className="text-slate-400">{t(k)}</dt><dd><kbd className="rounded border border-white/20 px-1.5 font-mono">{tecla}</kbd></dd></div>
+              ))}
+            </dl>
+            <p className="mt-3 text-[11px] leading-relaxed text-slate-400">{t('mouseDica')}</p>
+          </div>
+        )}
+      </main>
+
+      {/* ------------------------------------------------ painel */}
+      {painel ? (
+        <aside aria-label={t('painel')} className={`w-[300px] min-h-0 overflow-y-auto rounded-2xl ${vidro}`}>
+          <Secao titulo={t('secao.serie')}>
+            {series.length > 1 && (
+              <label className="block text-xs text-slate-400">
+                <span className="sr-only">{t('secao.serie')}</span>
+                <select
+                  value={serie ?? ''}
+                  onChange={(e) => setSerie(e.target.value)}
+                  className="w-full rounded-lg border border-white/10 bg-slate-900/80 px-2 py-1.5 text-sm text-slate-100"
+                >
+                  {series.map((s) => (
+                    <option key={s.uid} value={s.uid}>
+                      {t('opcaoSerie', { numero: s.numero ?? '—', cortes: s.cortes })}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {volume?.dimensoes && volume.espacamento ? (
+              <dl className="grid grid-cols-2 gap-1 text-xs">
+                <dt className="text-slate-400">{t('matriz')}</dt>
+                <dd className="text-right font-mono text-slate-200">{volume.dimensoes.join(' × ')}</dd>
+                <dt className="text-slate-400">{t('voxel')}</dt>
+                <dd className="text-right font-mono text-slate-200">{volume.espacamento.map((e) => numero(e, 2)).join(' × ')} mm</dd>
+                <dt className="text-slate-400">{t('escala')}</dt>
+                <dd className="text-right text-slate-200">{volume.escala?.emHu ? 'HU' : t('escalaPropria')}</dd>
+              </dl>
+            ) : (
+              <p className="text-xs text-slate-400" role="status">{t('carregandoVolume', { pct: volume?.progresso ?? 0 })}</p>
+            )}
+          </Secao>
+
+          <Secao titulo={t('secao.janela')}>
+            <div className="grid grid-cols-3 gap-1.5">
+              {JANELAS.map((j) => (
+                <Pilula key={j.chave} ativo={janela === j.chave} onClick={() => aplicarJanela(j.chave)} titulo={`${t(`janela.${j.chave}`)}: L ${j.largura} / N ${j.nivel} HU`}>
+                  {t(`janela.${j.chave}`)}
+                </Pilula>
+              ))}
+              <Pilula ativo={janela === 'original'} onClick={() => aplicarJanela('original')}>{t('janela.original')}</Pilula>
+              <Pilula ativo={invertido} onClick={() => { cena.current?.inverter(!invertido); setInvertido(!invertido) }} titulo={`${t('inverter')} (I)`}>
+                {t('inverter')}
+              </Pilula>
+            </div>
+            <label className="block text-xs text-slate-400">
+              <span className="mb-1 flex justify-between"><span>{t('nitidez')}</span><span className="font-mono text-slate-300">{Math.round(nitidez * 100)}%</span></span>
+              <input
+                type="range" min={0} max={1} step={0.05} value={nitidez}
+                onChange={(e) => { const v = Number(e.target.value); setNitidez(v); cena.current?.nitidez(v) }}
+                className="w-full accent-teal-400"
+              />
+            </label>
+          </Secao>
+
+          <Secao titulo={t('secao.corte')}>
+            <div role="group" aria-label={t('espessura')} className="grid grid-cols-5 gap-1.5">
+              {ESPESSURAS.map((mm) => (
+                <Pilula key={mm} ativo={espessura === mm} onClick={() => mudarEspessura(mm)} rotulo={mm ? t('espessuraMm', { mm }) : t('corteFino')}>
+                  {mm ? `${mm}` : t('fino')}
+                </Pilula>
+              ))}
+            </div>
+            <div role="group" aria-label={t('modoProjecao')} className="grid grid-cols-3 gap-1.5">
+              {(['mip', 'media', 'minip'] as const).map((m) => (
+                <Pilula key={m} ativo={modo === m} onClick={() => mudarEspessura(espessura, m)} titulo={t(`modoDica.${m}`)}>
+                  {t(`modo.${m}`)}
+                </Pilula>
+              ))}
+            </div>
+            <p className="text-[11px] leading-relaxed text-slate-500">{t('espessuraDica')}</p>
+          </Secao>
+
+          <Secao titulo={t('secao.obliquo')}>
+            <p className="text-[11px] leading-relaxed text-slate-400">{t('obliquoDica')}</p>
+            <div className="grid grid-cols-2 gap-1.5">
+              <Pilula ativo={ferramenta === 'linhas'} onClick={() => escolher('linhas')}>{t('ferramenta.linhas')}</Pilula>
+              <Pilula onClick={() => cena.current?.restaurarAngulos()}>{t('restaurarAngulos')}</Pilula>
+            </div>
+          </Secao>
+
+          <Secao titulo={t('secao.tresD')}>
+            {volume?.carregado && volume.escala ? (
+              <>
+                <label className="block text-xs text-slate-400">
+                  <span className="mb-1 flex justify-between">
+                    <span>{t('limiarOsso')}</span>
+                    <span className="font-mono text-slate-200">
+                      {volume.escala.emHu ? '' : '≈ '}{limiar ?? cena.current?.limiarAtualHu() ?? '—'} HU{limiar === null ? ` · ${t('automatico')}` : ''}
+                    </span>
+                  </span>
+                  <input
+                    type="range"
+                    min={-200}
+                    max={2500}
+                    step={25}
+                    value={limiar ?? cena.current?.limiarAtualHu() ?? 400}
+                    onChange={(e) => mudarLimiar(Number(e.target.value))}
+                    aria-label={t('limiarOssoRotulo')}
+                    className="w-full accent-teal-400"
+                  />
+                </label>
+                <p className="text-[11px] leading-relaxed text-slate-500">{t('limiarDica')}</p>
+                {limiar !== null && <Pilula onClick={() => mudarLimiar(null)}>{t('automatico')}</Pilula>}
+              </>
+            ) : (
+              <p className="text-xs text-slate-400">{t('carregandoVolume', { pct: volume?.progresso ?? 0 })}</p>
+            )}
+          </Secao>
+
+          <Secao titulo={t('secao.medidas', { n: medidas.length })}>
+            {medidas.length === 0 ? (
+              <p className="text-[11px] leading-relaxed text-slate-500">{t('semMedidas')}</p>
+            ) : (
+              <>
+                <ul className="space-y-1">
+                  {medidas.map((m) => (
+                    <li key={m.uid} className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.03] px-2 py-1.5 text-xs">
+                      <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: m.plano ? COR[m.plano] : '#94a3b8' }} />
+                      <span className="text-slate-400">{t(`ferramenta.${m.tipo}`)}</span>
+                      <span className="ml-auto truncate font-mono text-slate-100">{m.texto}</span>
+                      <button type="button" onClick={() => cena.current?.apagarMedida(m.uid)} aria-label={t('apagarMedida', { tipo: t(`ferramenta.${m.tipo}`) })} className="rounded p-0.5 text-slate-500 hover:text-red-300">
+                        <Trash aria-hidden="true" className="h-3.5 w-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <Pilula onClick={() => cena.current?.apagarMedidas()}>{t('apagarTodas')}</Pilula>
+              </>
+            )}
+          </Secao>
+        </aside>
+      ) : (
+        <div />
+      )}
+
+      {/* ------------------------------------------------ status */}
+      <footer className={`col-span-3 flex items-center gap-4 rounded-xl px-3 font-mono text-[11px] text-slate-400 ${vidro}`}>
+        <span className="truncate" aria-live="off">{cursor || t('cursorDica')}</span>
+        <span className="ml-auto flex items-center gap-3">
+          {volume && !volume.carregado && <span role="status">{t('carregandoVolume', { pct: volume.progresso })}</span>}
+          {volume?.carregado && (
+            <span className={volume.reduzido ? 'text-amber-300' : 'text-teal-300'} data-qualidade={volume.reduzido ? 'reduzida' : 'total'}>
+              {volume.reduzido ? t('qualidadeReduzida') : t('qualidadeTotal')}
+            </span>
+          )}
+          {volume?.espacamento && <span>{t('voxelCurto', { mm: numero(Math.min(...volume.espacamento), 2) })}</span>}
+        </span>
+      </footer>
+    </div>
+  )
+}

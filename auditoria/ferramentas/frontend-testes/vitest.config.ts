@@ -27,6 +27,10 @@ export default defineConfig({
       { find: /^react-dom$/, replacement: path.join(modulosFrontend, 'react-dom/index.js') },
       { find: /^react-dom\/(.*)$/, replacement: path.join(modulosFrontend, 'react-dom/$1') },
       { find: /^next\/navigation$/, replacement: path.join(modulosFrontend, 'next/navigation.js') },
+      // ESTACAO DE TRABALHO (30/11/2026): o import dinamico da tela e o motor de
+      // imagens vem do frontend, para o vi.mock dos testes casar com o import
+      { find: /^next\/dynamic$/, replacement: path.join(modulosFrontend, 'next/dynamic.js') },
+      { find: /^@cornerstonejs\/(core|tools|dicom-image-loader|metadata)$/, replacement: path.join(modulosFrontend, '@cornerstonejs/$1') },
       // a Testing Library na versao "import" (ESM): assim os imports dela de
       // react/react-dom tambem passam pelos aliases acima (a versao "require" nao passa)
       { find: /^@testing-library\/react$/, replacement: path.resolve(aqui, 'node_modules/@testing-library/react/dist/@testing-library/react.esm.js') },
@@ -70,15 +74,15 @@ export default defineConfig({
       allowExternal: true,
       reporter: ['lcov', 'text-summary'],
       reportsDirectory: '../../../frontend/coverage',
-      // CATRACA: minimo atual (medido em 17/11/2026, grupos Etapa 3: linhas 86,85%; Etapa 2: 86,60%; Fase 3e: 86,46%; Fase 3c: 85,07%;
+      // CATRACA: minimo atual (medido em 30/11/2026, Estacao 1a: linhas 88,38%; 17/11/2026, grupos Etapa 3: linhas 86,85%; Etapa 2: 86,60%; Fase 3e: 86,46%; Fase 3c: 85,07%;
       // Fase 3b, ja sem os 2 motores graficos: 76,58% (com eles, 73,12%); PR 3a: 59,43%; Fase 2: 56,17%; Fase 1: 33,39%; Fase 0: 14,77%). Se a cobertura cair abaixo disto, o Vitest com
       // --coverage FALHA (no GitHub: workflow "Testes do frontend"). A cada PR
       // que acrescenta testes, subir estes numeros; nunca baixar sem justificar.
       thresholds: {
-        lines: 86.8,
-        statements: 84.5,
-        branches: 78.4,
-        functions: 80.9,
+        lines: 88.3,
+        statements: 85.9,
+        branches: 79.4,
+        functions: 83.5,
       },
     },
   },

@@ -352,6 +352,18 @@ describe('baixar, salvar e enviar por e-mail', () => {
     await usuario.click(botao('⬇ Baixar DICOM (ZIP)'))
     await waitFor(() => expect(baixados).toEqual(['radix-imago-1-imagens.zip', 'radix-imago-1-dicom.zip']))
     expect(screen.queryByRole('button', { name: '✉ Esta imagem para o meu e-mail' })).toBeNull()
+    // sem estudo no OHIF (sem endereco do visualizador): sem botao da Estacao
+    expect(screen.queryByRole('link', { name: 'Estação de trabalho' })).toBeNull()
+  })
+
+  it('serie com estudo no OHIF: botao "Estação de trabalho" abre /estacao numa nova aba', async () => {
+    servidor({ 'GET /search/1/serie-info': { corpo: { eh_serie: true, total_cortes: 12 } } })
+    abrir([item(1, true)])
+    const estacao = (await screen.findByRole('link', { name: 'Estação de trabalho' })) as HTMLAnchorElement
+    expect(estacao.getAttribute('href')).toMatch(/^\/estacao\?estudo=1\.1(&serie=[0-9.]+)?$/)
+    expect(estacao.target).toBe('_blank')
+    expect(estacao.rel).toContain('noopener')
+    expect(estacao.title).toMatch(/MPR/)
   })
 
   it('salvar em Minhas imagens: confirma e trava o botao; erros explicam', async () => {

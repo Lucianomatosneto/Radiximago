@@ -8,6 +8,10 @@
     "start": "next start"
   },
   "dependencies": {
+    "@cornerstonejs/core": "5.24.0",
+    "@cornerstonejs/dicom-image-loader": "5.24.0",
+    "@cornerstonejs/metadata": "5.24.0",
+    "@cornerstonejs/tools": "5.24.0",
     "lucide-react": "1.70.0",
     "next": "15.5.29",
     "next-intl": "^4.13.4",
@@ -28,6 +32,9 @@
   "overrides": {
     "next": {
       "postcss": "^8.5.30"
-    }
+    },
+    "adm-zip": "0.6.1",
+    "fflate": "0.8.3",
+    "uuid": "11.1.1"
   }
 }

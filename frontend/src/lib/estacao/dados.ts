@@ -1,0 +1,73 @@
+'use client'
+
+/**
+ * DADOS DA ESTACAO (30/11/2026): series e cortes de um estudo pelo DICOMweb.
+ *
+ * As imagens vem do endereco /dicom-web DA PROPRIA TELA (o Next.js repassa
+ * para a portaria das imagens - ver next.config.mjs). A portaria confere o
+ * login do Radix e se a pessoa pode ver aquele estudo, exatamente como no
+ * OHIF. Nada de dado pessoal: o DICOM ja chega anonimizado no acervo.
+ */
+import { metaData } from '@cornerstonejs/core'
+import dicomImageLoader from '@cornerstonejs/dicom-image-loader'
+import { utilities as utilsMetadata, Enums as EnumsMetadata } from '@cornerstonejs/metadata'
+
+export const RAIZ_DICOMWEB = '/dicom-web'
+
+type ValorDicom = { vr?: string; Value?: unknown[] }
+export type InstanciaDicom = Record<string, ValorDicom>
+
+export interface SerieResumo {
+  uid: string
+  numero: number | null
+  modalidade: string
+  cortes: number
+  descricao: string
+}
+
+const valor = (inst: InstanciaDicom, tag: string) => inst[tag]?.Value?.[0]
+
+async function lerJson(caminho: string) {
+  const r = await fetch(caminho, { credentials: 'include', headers: { Accept: 'application/dicom+json' } })
+  if (r.status === 401 || r.status === 403) throw new Error('sem-permissao')
+  if (!r.ok) throw new Error('falha-dicomweb')
+  return r.json()
+}
+
+/** series do estudo (QIDO), em ordem de numero */
+export async function listarSeries(estudo: string): Promise<SerieResumo[]> {
+  const lista = (await lerJson(`${RAIZ_DICOMWEB}/studies/${encodeURIComponent(estudo)}/series`)) as InstanciaDicom[]
+  return lista
+    .map((s) => ({
+      uid: String(valor(s, '0020000E') ?? ''),
+      numero: valor(s, '00200011') != null ? Number(valor(s, '00200011')) : null,
+      modalidade: String(valor(s, '00080060') ?? ''),
+      cortes: Number(valor(s, '00201209') ?? 0),
+      descricao: String(valor(s, '0008103E') ?? ''),
+    }))
+    .filter((s) => s.uid)
+    .sort((a, b) => (a.numero ?? 9999) - (b.numero ?? 9999))
+}
+
+/** uma serie e reconstruivel em volume: varios cortes, mesma orientacao */
+export function eVolume(serie: SerieResumo): boolean {
+  return serie.cortes >= 10 && ['CT', 'MR', 'PT'].includes(serie.modalidade)
+}
+
+/**
+ * Busca os metadados da serie, guarda no motor e devolve os enderecos dos
+ * cortes ("imageIds"), na ordem da posicao (ImagePositionPatient).
+ */
+export async function carregarSerie(estudo: string, serie: string): Promise<string[]> {
+  const caminho = `${RAIZ_DICOMWEB}/studies/${encodeURIComponent(estudo)}/series/${encodeURIComponent(serie)}`
+  const instancias = (await lerJson(`${caminho}/metadata`)) as InstanciaDicom[]
+  const NATURALIZADO = EnumsMetadata.MetadataModules.NATURALIZED
+  const ids = instancias.map((inst) => {
+    const sop = String(valor(inst, '00080018'))
+    const id = `wadors:${window.location.origin}${caminho}/instances/${sop}/frames/1`
+    dicomImageLoader.wadors.metaDataManager.add(id, inst as never)
+    if (metaData.get(NATURALIZADO, id) === undefined) utilsMetadata.addDicomWebInstance(id, inst as never)
+    return id
+  })
+  return ids
+}

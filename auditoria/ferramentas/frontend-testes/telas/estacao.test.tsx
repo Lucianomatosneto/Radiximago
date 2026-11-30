@@ -1,0 +1,277 @@
+// @vitest-environment jsdom
+//
+// ESTACAO DE TRABALHO DA TOMOGRAFIA (30/11/2026, etapa 1a).
+// frontend/src/components/estacao/EstacaoTrabalho.tsx
+// O motor de imagens (WebGL, lib/estacao/cena.ts) nao roda no navegador
+// simulado: aqui ele e trocado por um "motor falso" que anota o que a tela
+// pediu. O que se confere e a TELA: series, ferramentas, layouts, janelas,
+// espessura, 3D so osso, medidas, atalhos e mensagens de erro. O desenho das
+// imagens foi conferido num Chrome de verdade com um volume sintetico
+// (auditoria/ferramentas/estacao/servidor_dicomweb_teste.py).
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import EstacaoTrabalho from '../../../../frontend/src/components/estacao/EstacaoTrabalho'
+import { montarTela } from './apoio/montar'
+
+type Callbacks = {
+  aoQuadro: (p: string, i: unknown) => void
+  aoVolume: (v: unknown) => void
+  aoMedidas: (m: unknown[]) => void
+  aoCursor: (t: string) => void
+}
+
+const motor = vi.hoisted(() => ({
+  callbacks: null as null | Callbacks,
+  abrir: vi.fn(async () => undefined),
+  fechar: vi.fn(),
+  escolherFerramenta: vi.fn(),
+  janela: vi.fn(),
+  espessura: vi.fn(),
+  inverter: vi.fn(),
+  nitidez: vi.fn(),
+  limiar3d: vi.fn(),
+  restaurarAngulos: vi.fn(),
+  restaurarZoom: vi.fn(),
+  redimensionar: vi.fn(),
+  apagarMedida: vi.fn(),
+  apagarMedidas: vi.fn(),
+  foto: vi.fn(() => 'data:image/png;base64,AAAA'),
+  falhaAbrir: '' as string,
+}))
+
+vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
+  Cena: class {
+    constructor(cb: Callbacks) {
+      motor.callbacks = cb
+    }
+    async abrir(...args: unknown[]) {
+      if (motor.falhaAbrir) throw new Error(motor.falhaAbrir)
+      return motor.abrir(...(args as []))
+    }
+    fechar() { motor.fechar() }
+    vp() { return { getCamera: () => ({ viewUp: [0, -1, 0], viewPlaneNormal: [0, 0, -1] }) } }
+    escolherFerramenta(n: string) { motor.escolherFerramenta(n) }
+    janela(l: number | null, n: number | null) { motor.janela(l, n) }
+    espessura(mm: number, modo: string) { motor.espessura(mm, modo) }
+    inverter(v: boolean) { motor.inverter(v) }
+    nitidez(v: number) { motor.nitidez(v) }
+    limiar3d(v: number | null) { motor.limiar3d(v) }
+    limiarAtualHu() { return 260 }
+    restaurarAngulos() { motor.restaurarAngulos() }
+    restaurarZoom() { motor.restaurarZoom() }
+    redimensionar() { motor.redimensionar() }
+    apagarMedida(uid: string) { motor.apagarMedida(uid) }
+    apagarMedidas() { motor.apagarMedidas() }
+    foto(p: string) { return motor.foto(p) }
+  },
+}))
+
+const dados = vi.hoisted(() => ({ listarSeries: vi.fn() }))
+vi.mock('../../../../frontend/src/lib/estacao/dados', () => ({
+  listarSeries: dados.listarSeries,
+  eVolume: (s: { cortes: number; modalidade: string }) => s.cortes >= 10 && s.modalidade === 'CT',
+}))
+
+const SERIES = [
+  { uid: '1.2.3.1', numero: 1, modalidade: 'CT', cortes: 128, descricao: 'volume' },
+  { uid: '1.2.3.2', numero: 2, modalidade: 'CT', cortes: 300, descricao: 'volume fino' },
+  { uid: '1.2.3.9', numero: 9, modalidade: 'OT', cortes: 1, descricao: 'captura' },
+]
+const VOLUME = {
+  carregado: true, progresso: 100, reduzido: false, dimensoes: [192, 192, 128], espacamento: [0.3, 0.3, 0.3],
+  escala: { a: 1, b: 1000, emHu: false },
+}
+
+beforeEach(() => {
+  for (const f of Object.values(motor)) if (typeof f === 'function' && 'mockClear' in f) (f as ReturnType<typeof vi.fn>).mockClear()
+  motor.callbacks = null
+  motor.falhaAbrir = ''
+  dados.listarSeries.mockReset()
+  dados.listarSeries.mockResolvedValue(SERIES)
+})
+afterEach(cleanup)
+
+async function abrir(props: Partial<Parameters<typeof EstacaoTrabalho>[0]> = {}) {
+  const voltar = vi.fn()
+  montarTela(<EstacaoTrabalho estudo="1.2.3" onVoltar={voltar} {...props} />)
+  await waitFor(() => expect(motor.abrir).toHaveBeenCalled())
+  return { voltar }
+}
+
+const volumeChegou = () => act(() => motor.callbacks!.aoVolume(VOLUME))
+
+it('abre a primeira serie de volume, mostra quadros, matriz, voxel e a qualidade total', async () => {
+  await abrir()
+  expect(motor.abrir).toHaveBeenCalledWith('1.2.3', '1.2.3.1', expect.objectContaining({ axial: expect.any(HTMLElement), tresD: expect.any(HTMLElement) }))
+  expect(screen.getByRole('heading', { level: 1, name: 'Estação de trabalho · Tomografia' })).toBeTruthy()
+  for (const nome of ['Axial', 'Sagital', 'Coronal', '3D']) expect(screen.getByRole('region', { name: nome })).toBeTruthy()
+  // a captura (1 corte, "OT") nao entra na lista de series
+  const seletor = screen.getByRole('combobox') as HTMLSelectElement
+  expect(within(seletor).getAllByRole('option')).toHaveLength(2)
+
+  await volumeChegou()
+  const painel = screen.getByRole('complementary', { name: 'Painel de ajustes' })
+  expect(within(painel).getByText('192 × 192 × 128')).toBeTruthy()
+  expect(within(painel).getByText('0,30 × 0,30 × 0,30 mm')).toBeTruthy()
+  // a janela "Osso" e aplicada assim que o volume chega
+  expect(motor.janela).toHaveBeenLastCalledWith(3000, 900)
+  expect(document.querySelector('[data-qualidade="total"]')?.textContent).toMatch(/Resolução total/)
+})
+
+it('respeita a serie pedida no endereco e troca de serie pelo seletor', async () => {
+  await abrir({ serieInicial: '1.2.3.2' })
+  expect(motor.abrir).toHaveBeenLastCalledWith('1.2.3', '1.2.3.2', expect.anything())
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: '1.2.3.1' } })
+  await waitFor(() => expect(motor.abrir).toHaveBeenLastCalledWith('1.2.3', '1.2.3.1', expect.anything()))
+  expect(motor.fechar).toHaveBeenCalled()
+})
+
+it('letras de orientacao e corte/janela de cada quadro', async () => {
+  await abrir()
+  act(() => motor.callbacks!.aoQuadro('axial', { corte: 64, total: 128, zoom: 1, largura: 3000, nivel: 900 }))
+  const axial = screen.getByRole('region', { name: 'Axial' })
+  expect(within(axial).getByText('A')).toBeTruthy()
+  expect(within(axial).getByText('D')).toBeTruthy()
+  expect(within(axial).getByText(/64\/128/)).toBeTruthy()
+  expect(within(axial).getByText(/L 3000 · N 900/)).toBeTruthy()
+})
+
+it('ferramentas pela barra e pelo teclado', async () => {
+  await abrir()
+  const barra = screen.getByRole('navigation', { name: 'Ferramentas' })
+  fireEvent.click(within(barra).getByRole('button', { name: /^Distância/ }))
+  expect(motor.escolherFerramenta).toHaveBeenLastCalledWith('distancia')
+  expect(within(barra).getByRole('button', { name: /^Distância/ }).getAttribute('aria-pressed')).toBe('true')
+  fireEvent.keyDown(window, { key: 'a' })
+  expect(motor.escolherFerramenta).toHaveBeenLastCalledWith('angulo')
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(motor.escolherFerramenta).toHaveBeenLastCalledWith('linhas')
+  // com Ctrl a tecla e do navegador, nao da estacao
+  fireEvent.keyDown(window, { key: 'd', ctrlKey: true })
+  expect(motor.escolherFerramenta).toHaveBeenLastCalledWith('linhas')
+  fireEvent.click(within(barra).getByRole('button', { name: 'Restaurar ângulos' }))
+  expect(motor.restaurarAngulos).toHaveBeenCalled()
+  fireEvent.click(within(barra).getByRole('button', { name: 'Restaurar zoom e posição' }))
+  expect(motor.restaurarZoom).toHaveBeenCalled()
+})
+
+it('layouts: botoes, teclas 1-4, ampliar e restaurar um quadro', async () => {
+  await abrir()
+  const grupo = screen.getByRole('group', { name: 'Layouts' })
+  fireEvent.click(within(grupo).getByRole('button', { name: /^Um quadro/ }))
+  expect(screen.getByRole('region', { name: 'Sagital' }).className).toMatch(/(^| )hidden( |$)/)
+  expect(screen.getByRole('region', { name: 'Axial' }).className).not.toMatch(/(^| )hidden( |$)/)
+  fireEvent.keyDown(window, { key: '3' })
+  expect(screen.getByRole('region', { name: '3D' }).className).toMatch(/(^| )hidden( |$)/)
+  expect(screen.getByRole('region', { name: 'Coronal' }).className).not.toMatch(/(^| )hidden( |$)/)
+  fireEvent.keyDown(window, { key: '2' })
+  for (const nome of ['Axial', 'Sagital', 'Coronal', '3D']) expect(screen.getByRole('region', { name: nome }).className).not.toMatch(/(^| )hidden( |$)/)
+  // ampliar o coronal (botao do quadro) e voltar
+  fireEvent.click(screen.getByRole('button', { name: 'Ampliar Coronal' }))
+  expect(screen.getByRole('region', { name: 'Axial' }).className).toMatch(/(^| )hidden( |$)/)
+  fireEvent.doubleClick(screen.getByRole('region', { name: 'Coronal' }))
+  expect(screen.getByRole('region', { name: 'Axial' }).className).not.toMatch(/(^| )hidden( |$)/)
+})
+
+it('janelas, inverter e nitidez', async () => {
+  await abrir()
+  await volumeChegou()
+  fireEvent.click(screen.getByRole('button', { name: 'Partes moles' }))
+  expect(motor.janela).toHaveBeenLastCalledWith(1000, 150)
+  fireEvent.click(screen.getByRole('button', { name: 'Original' }))
+  expect(motor.janela).toHaveBeenLastCalledWith(null, null)
+  fireEvent.click(screen.getByRole('button', { name: 'Inverter' }))
+  expect(motor.inverter).toHaveBeenLastCalledWith(true)
+  fireEvent.keyDown(window, { key: 'i' })
+  expect(motor.inverter).toHaveBeenLastCalledWith(false)
+  fireEvent.change(screen.getByRole('slider', { name: /Nitidez/ }), { target: { value: '0.5' } })
+  expect(motor.nitidez).toHaveBeenLastCalledWith(0.5)
+})
+
+it('espessura do corte e modo de projecao', async () => {
+  await abrir()
+  const grupo = screen.getByRole('group', { name: 'Espessura do corte' })
+  fireEvent.click(within(grupo).getByRole('button', { name: '5 mm' }))
+  expect(motor.espessura).toHaveBeenLastCalledWith(5, 'mip')
+  fireEvent.click(within(screen.getByRole('group', { name: 'Modo do corte espesso' })).getByRole('button', { name: 'Média' }))
+  expect(motor.espessura).toHaveBeenLastCalledWith(5, 'media')
+  fireEvent.click(within(grupo).getByRole('button', { name: 'Corte fino (resolução do voxel)' }))
+  expect(motor.espessura).toHaveBeenLastCalledWith(0, 'media')
+})
+
+it('3D so osso: limiar automatico, manual e volta ao automatico', async () => {
+  await abrir()
+  await volumeChegou()
+  expect(screen.getByText(/≈ 260 HU · automático/)).toBeTruthy()
+  fireEvent.change(screen.getByRole('slider', { name: 'Limiar do osso (HU)' }), { target: { value: '500' } })
+  expect(motor.limiar3d).toHaveBeenLastCalledWith(500)
+  fireEvent.click(screen.getByRole('button', { name: 'automático' }))
+  expect(motor.limiar3d).toHaveBeenLastCalledWith(null)
+})
+
+it('medidas aparecem no painel e podem ser apagadas', async () => {
+  await abrir()
+  expect(screen.getByText(/Escolha uma medida/)).toBeTruthy()
+  act(() => motor.callbacks!.aoMedidas([
+    { uid: 'm1', tipo: 'distancia', texto: '31,34 mm', plano: 'axial' },
+    { uid: 'm2', tipo: 'angulo', texto: '92,0°', plano: null },
+  ]))
+  expect(screen.getByText('31,34 mm')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Apagar Distância' }))
+  expect(motor.apagarMedida).toHaveBeenCalledWith('m1')
+  fireEvent.click(screen.getByRole('button', { name: 'Apagar todas' }))
+  expect(motor.apagarMedidas).toHaveBeenCalled()
+})
+
+it('cursor, carga do volume, foto, painel, atalhos e voltar', async () => {
+  const { voltar } = await abrir()
+  act(() => motor.callbacks!.aoVolume({ carregado: false, progresso: 40, reduzido: false, dimensoes: null, espacamento: null, escala: null }))
+  expect(screen.getAllByText(/40%/).length).toBeGreaterThan(0)
+  act(() => motor.callbacks!.aoCursor('x 1 · y 2 | 955 (≈ -13 HU)'))
+  expect(screen.getByText(/955 \(≈ -13 HU\)/)).toBeTruthy()
+
+  const clique = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+  fireEvent.click(screen.getByRole('button', { name: 'Foto do quadro ativo (PNG)' }))
+  expect(motor.foto).toHaveBeenCalledWith('axial')
+  expect(clique).toHaveBeenCalled()
+  clique.mockRestore()
+
+  fireEvent.keyDown(window, { key: '?' })
+  expect(screen.getByRole('dialog', { name: 'Atalhos de teclado' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Atalhos de teclado' }))
+  expect(screen.queryByRole('dialog', { name: 'Atalhos de teclado' })).toBeNull()
+
+  fireEvent.keyDown(window, { key: 'p' })
+  expect(screen.queryByRole('complementary', { name: 'Painel de ajustes' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Abrir o painel' }))
+  expect(screen.getByRole('complementary', { name: 'Painel de ajustes' })).toBeTruthy()
+
+  // tela cheia: o navegador simulado recusa; a tela segue sem erro
+  ;(HTMLElement.prototype as unknown as { requestFullscreen: () => Promise<void> }).requestFullscreen = vi.fn(async () => { throw new Error('nao') })
+  fireEvent.keyDown(window, { key: 'f' })
+  fireEvent.click(screen.getByRole('button', { name: 'Tela cheia' }))
+
+  // teclas dentro de campos nao mudam ferramenta
+  motor.escolherFerramenta.mockClear()
+  fireEvent.keyDown(screen.getByRole('combobox'), { key: 'd' })
+  expect(motor.escolherFerramenta).not.toHaveBeenCalled()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
+  expect(voltar).toHaveBeenCalled()
+})
+
+it('estudo sem volume, sem permissao e falha ao carregar', async () => {
+  dados.listarSeries.mockResolvedValueOnce([SERIES[2]])
+  montarTela(<EstacaoTrabalho estudo="1.2.3" onVoltar={() => undefined} />)
+  expect((await screen.findByRole('alert')).textContent).toMatch(/não tem série de tomografia/)
+  cleanup()
+
+  dados.listarSeries.mockRejectedValueOnce(new Error('sem-permissao'))
+  montarTela(<EstacaoTrabalho estudo="1.2.3" onVoltar={() => undefined} />)
+  expect((await screen.findByRole('alert')).textContent).toMatch(/permissão/)
+  cleanup()
+
+  motor.falhaAbrir = 'falha-dicomweb'
+  montarTela(<EstacaoTrabalho estudo="1.2.3" onVoltar={() => undefined} />)
+  expect((await screen.findByRole('alert')).textContent).toMatch(/Não foi possível/)
+})

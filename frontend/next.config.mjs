@@ -47,7 +47,10 @@ const ORIGEM_OHIF = origem(process.env.NEXT_PUBLIC_OHIF_URL, 'http://localhost:3
 
 export const POLITICA_DE_CONTEUDO = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${DESENVOLVIMENTO ? " 'unsafe-eval'" : ''}`,
+  // 'wasm-unsafe-eval' (30/11/2026, Estacao de trabalho): so permite
+  // COMPILAR WebAssembly - os decodificadores de imagem DICOM do motor de
+  // imagens sao WebAssembly. Nao libera eval() de texto.
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${DESENVOLVIMENTO ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${ORIGEM_API}`,
   "font-src 'self' data:",
@@ -81,6 +84,21 @@ const nextConfig = {
   },
   // 22/11/2026: "Meus grupos" virou a aba "Grupos de que participo" da tela
   // Grupos; o endereco antigo (links, e-mails) continua levando a ela
+  // ESTACAO DE TRABALHO (30/11/2026): as imagens DICOM chegam pelo
+  // /dicom-web DA PROPRIA TELA. O Next.js repassa para a portaria das imagens
+  // (radix-orthanc-cors), que confere o login e se a pessoa pode ver o
+  // estudo - a mesma regra do OHIF. Sem CORS e sem expor o Orthanc.
+  // decodificadores WebAssembly do motor de imagens (Estacao): o codigo
+  // gerado pelo Emscripten cita "fs" e "path" do Node, que nao existem no
+  // navegador e nunca sao usados nele
+  webpack(config, { isServer }) {
+    if (!isServer) config.resolve.fallback = { ...(config.resolve.fallback || {}), fs: false, path: false }
+    return config
+  },
+  async rewrites() {
+    const destino = (process.env.RADIX_DICOMWEB_INTERNO || 'http://radix-orthanc-cors').replace(/\/$/, '')
+    return [{ source: '/dicom-web/:caminho*', destination: `${destino}/dicom-web/:caminho*` }]
+  },
   async redirects() {
     return [{ source: '/meus-grupos', destination: '/grupos?aba=participo', permanent: false }]
   },

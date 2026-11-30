@@ -152,6 +152,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   const t = useTranslations('Visualizador')
   const tDescricao = useTranslations('DescricaoCuradoria')
   const tLocais = useTranslations('MarcacoesLocais')
+  const tEstacao = useTranslations('Estacao')
   const containerRef = useRef<HTMLDivElement>(null)
   const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao()
   // extra da auditoria (01/11/2026): o ultimo download que falhou por culpa do
@@ -1278,6 +1279,24 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
                 >
                   {baixandoDicom ? t('baixando') : t('baixarDicomZip')}
                 </button>
+                {/* ESTACAO DE TRABALHO (30/11/2026): abre a serie no visualizador
+                    proprio (MPR em resolucao total, obliquo, espessura, 3D e
+                    medidas). O OHIF continua sendo o visualizador desta tela. */}
+                {estudoDe(atual.viewer_url) && (
+                  <a
+                    href={`/estacao?${new URLSearchParams({
+                      estudo: estudoDe(atual.viewer_url) as string,
+                      ...(serieAtual ? { serie: serieAtual.series_instance_uid } : {}),
+                    }).toString()}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={tEstacao('abrirNaEstacaoDica')}
+                    data-abrir-estacao
+                    className={CLASSE_BOTAO_COMPACTO}
+                  >
+                    {tEstacao('abrirNaEstacao')}
+                  </a>
+                )}
               </>
             ) : (
               // BAIXAR (27/10/2026): menu com "esta imagem" e a prancha

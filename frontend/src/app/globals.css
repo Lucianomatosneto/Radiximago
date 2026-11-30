@@ -385,7 +385,10 @@ html[data-largura="limitada"] .trilha-lista {
   "Imagens anonimizadas", os rotulos e o hemisferio ficavam cinza-escuro
   sobre o fundo escuro (contraste conferido em 10/11/2026).
 */
-.tela-login {
+/* 30/11/2026: a Estacao de trabalho tambem e sempre escura (padrao das
+   workstations de imagem: tela escura em volta das radiografias) */
+.tela-login,
+.tela-estacao {
   --rgb-ink: 241 245 249;
   --rgb-ink-2: 203 213 225;
   --rgb-ink-3: 148 163 184;
