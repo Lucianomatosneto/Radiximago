@@ -107,7 +107,7 @@ export default function AceiteTermosUso({ termos, onAceito }: { termos: MeusTerm
           onScroll={aoRolar}
           // regiao com nome: o leitor de tela anuncia, e Tab + setas rolam o texto
           role="region"
-          tabIndex={0}
+          tabIndex={0} // NOSONAR (S6845): area com rolagem precisa receber o foco para rolar pelo teclado (WCAG 2.1.1; regra "scrollable-region-focusable" do axe)
           aria-label={t('textosParaLer')}
           className="min-h-0 flex-1 overflow-y-auto px-4 py-2 sm:px-6"
           data-teste="area-termos"

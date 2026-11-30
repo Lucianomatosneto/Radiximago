@@ -111,7 +111,6 @@ function Formulario() {
               name="senha"
               type="password"
               autoComplete="current-password"
-              autoFocus
               className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white outline-hidden transition-colors placeholder:text-slate-500 focus:border-brand focus:ring-2 focus:ring-brand/30"
               placeholder="••••••••"
             />

@@ -333,6 +333,9 @@ export default function EtiquetaMarcacoes({
                     // inteiro: o botao e o "Marcação N" e o "?" fica ao lado.
                     <div
                       key={l.rotulo}
+                      // o clique na linha e atalho do mouse; pelo teclado, o botao
+                      // "Marcação N" (abaixo) destaca e isola (S6848, 30/11/2026)
+                      role="presentation"
                       className={`-mx-1 flex items-start gap-1.5 rounded px-1 py-0.5 ${onFocoMarcacao || onIsolarMarcacao ? 'cursor-pointer hover:bg-white/10' : ''}`}
                       onMouseEnter={() => onFocoMarcacao?.(l.marcacao!)}
                       onMouseLeave={() => onFocoMarcacao?.(null)}
@@ -374,7 +377,7 @@ export default function EtiquetaMarcacoes({
                           <BotaoDefinicao achado={l.valor} aberta={!!definicoes.abertas[l.rotulo]} onClick={() => void definicoes.alternar(l.rotulo, l.valor, l.dentes, l.consulta)} />
                         )}
                         {definicoes.abertas[l.rotulo] && (
-                          <span className="basis-full" onClick={(e) => e.stopPropagation()}>
+                          <span role="presentation" className="basis-full" onClick={(e) => e.stopPropagation()}>
                             <TextoDefinicao achado={l.valor} resultado={definicoes.abertas[l.rotulo]} />
                           </span>
                         )}

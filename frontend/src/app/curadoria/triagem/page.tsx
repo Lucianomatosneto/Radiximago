@@ -282,7 +282,8 @@ export default function TriagemPage() {
       </div>
 
       {ampliada !== null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4" onClick={() => setAmpliada(null)}>
+        // fundo escuro: clicar fora fecha (pelo teclado, Esc fecha a janela)
+        <div role="presentation" className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4" onClick={() => setAmpliada(null)}>
           <div
             role="dialog"
             aria-modal="true"

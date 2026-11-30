@@ -75,6 +75,8 @@ export default function MedidasTomografia({
   return (
     <div
       data-testid={modo ? 'camada-medida' : 'medidas-desenhadas'}
+      // medida: dois cliques do mouse na imagem (o teclado continua trocando o corte na area da imagem)
+      role="presentation"
       onClick={aoClicar}
       onMouseDown={(e) => {
         // so o botao esquerdo e da medida; o do meio e o direito continuam

@@ -146,6 +146,8 @@ export default function MarcarCanal({ refId, recId, aoGravar, aoFechar }: Props)
         <>
           <div
             data-testid="area-canal"
+            // tracado do canal: pontos marcados com o mouse sobre a imagem
+            role="presentation"
             onClick={clicar}
             className="relative w-full cursor-crosshair overflow-hidden rounded-lg border border-base-border bg-black"
             style={{ aspectRatio: `${medidas.largura} / ${medidas.altura}` }}

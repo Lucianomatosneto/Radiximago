@@ -62,7 +62,10 @@ function Item({
     <div
       data-etapa={etapa}
       aria-current={ativa ? 'step' : undefined}
-      onMouseDown={() => !ativa && onAtivar?.(etapa)}
+      // 30/11/2026 (SonarCloud S6848): ativada pelo ponteiro e pelo teclado
+      // (quando o foco entra num campo dela)
+      onPointerDown={() => !ativa && onAtivar?.(etapa)}
+      onFocus={() => !ativa && onAtivar?.(etapa)}
       className={`scroll-my-6 rounded-xl transition-[opacity,box-shadow,background-color] duration-200 ${compacta ? 'px-1.5 py-0.5' : 'px-2.5 py-2'} ${
         ativa
           ? `relative z-10 bg-base-surface shadow-[0_0_0_2px_rgba(45,212,191,.85),0_0_32px_-4px_rgba(45,212,191,.6)] ${compacta ? '' : 'zoom-[1.5]'}`

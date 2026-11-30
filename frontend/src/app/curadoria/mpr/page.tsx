@@ -96,6 +96,8 @@ function Quadro({
   escala,
   ampliado,
   rotuloCorte,
+  corteAtual,
+  totalCortes,
   onClique,
   onPassar,
   onAmpliar,
@@ -110,6 +112,9 @@ function Quadro({
   escala: Escala
   ampliado: boolean
   rotuloCorte: string
+  /** corte atual (1..totalCortes): o quadro e um "controle deslizante" para o leitor de tela */
+  corteAtual: number
+  totalCortes: number
   onClique: (fx: number, fy: number) => void
   onPassar: (delta: number) => void
   onAmpliar: () => void
@@ -174,7 +179,15 @@ function Quadro({
       <div
         ref={caixaRef}
         tabIndex={0}
-        role="group"
+        // 30/11/2026 (SonarCloud S6845/S6848): o quadro e um controle de
+        // verdade (setas e Page Up/Down trocam o corte), entao o papel e o de
+        // controle deslizante, com o corte atual anunciado pelo leitor de tela
+        role="slider"
+        aria-orientation="vertical"
+        aria-valuemin={1}
+        aria-valuemax={Math.max(1, totalCortes)}
+        aria-valuenow={corteAtual}
+        aria-valuetext={rotuloCorte}
         aria-label={t('quadroDica', { plano: titulo })}
         onWheel={rodar}
         onKeyDown={teclar}
@@ -185,6 +198,9 @@ function Quadro({
           <div
             className="relative shrink-0 cursor-crosshair"
             style={{ width: largura, height: altura }}
+            // clique so do mouse para escolher o ponto; pelo teclado o corte
+            // muda nas setas do quadro (acima) - por isso "presentation"
+            role="presentation"
             onClick={clicar}
             data-largura-mostrada={Math.round(largura)}
           >
@@ -449,6 +465,8 @@ export default function PaginaMpr() {
                     escala={escala}
                     ampliado={ampliado === p}
                     rotuloCorte={t('corteDe', { n: indiceDe(p) + 1, total })}
+                    corteAtual={indiceDe(p) + 1}
+                    totalCortes={total}
                     onClique={(fx, fy) => clicar(p, fx, fy)}
                     onPassar={(d) => passar(p, d)}
                     onAmpliar={() => setAmpliado((a) => (a === p ? null : p))}

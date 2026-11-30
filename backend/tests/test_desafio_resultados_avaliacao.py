@@ -66,7 +66,8 @@ def test_resultados_pseudonimizados_so_para_o_administrador(client, db, criar_us
 
 
 def test_codigo_e_estavel_e_diferente_entre_pessoas():
-    assert codigo_participante(10) == codigo_participante(10)
+    primeira, segunda = codigo_participante(10), codigo_participante(10)  # estavel entre chamadas (S5863)
+    assert primeira == segunda
     assert codigo_participante(10) != codigo_participante(11)
 
 

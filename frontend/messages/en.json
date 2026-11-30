@@ -259,7 +259,8 @@
     "carregando": "Loading...",
     "pularConteudo": "Skip to content",
     "semConexao": "No connection to the server. Please try again.",
-    "tentarDeNovo": "Try again"
+    "tentarDeNovo": "Try again",
+    "areaImagemAltura": "CT image: arrow keys change the axial slice height"
   },
   "Sidebar": {
     "navegacao": "Navigation",
@@ -1402,7 +1403,8 @@
       "modo": "Marking mode",
       "abaFormas": "Shapes",
       "abaPintura": "Painting",
-      "erroExportar": "The export could not be logged, so the file was not downloaded. Please try again."
+      "erroExportar": "The export could not be logged, so the file was not downloaded. Please try again.",
+      "areaImagem": "Slice image: arrow keys change the slice"
     },
     "localizador": {
       "alt": "Locator: {miniatura} showing the position of the {plano} slice",
@@ -1517,7 +1519,8 @@
       "altPanoramica": "Reconstructed panoramic of the CT",
       "corteTransversal": "Cross-section",
       "corteDe": "Cross-section {n} of {total} · {mm} mm along the arch",
-      "altCorte": "Cross-section {n}"
+      "altCorte": "Cross-section {n}",
+      "areaImagem": "Cross-section: arrow keys change the slice"
     }
   },
   "NavegacaoCasos": {
