@@ -1827,7 +1827,8 @@
         "professor": "Professors",
         "estudante": "Students"
       },
-      "dicaFiltro": "Click a card to show only that profile in the list below (click again to show all). Researcher and Support are in the \"Profile\" filter."
+      "dicaFiltro": "Click a card to show only that profile in the list below (click again to show all). Researcher and Support are in the \"Profile\" filter.",
+      "maisDemonstracao": "+ {n} demo accounts (not counted)"
     },
     "solicitacoesPendentesTitulo": "Pending access requests ({total})",
     "tabela": {

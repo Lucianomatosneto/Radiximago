@@ -519,9 +519,9 @@ def obter_minhas_estatisticas(
 ):
     """
     Resumo pessoal do curador autenticado, referente ao mes corrente:
-    quantas fichas ele aprovou e sua posicao no ranking de volume de
-    curadorias (fichas que passaram pelas maos dele, em qualquer status -
-    mesmo criterio do "por_curador" de GET /admin/stats). Devolve so a
+    quantas fichas ele aprovou e sua posicao no ranking de curadorias
+    CONCLUIDAS (aprovadas) no mes - mesmo criterio do "por_curador" de
+    GET /admin/stats. Devolve so a
     POSICAO e o TOTAL de curadores no mes - nunca nome, id ou contagem de
     outro curador - pra dar uma nocao de classificacao sem expor
     desempenho individual de colegas.
@@ -533,24 +533,34 @@ def obter_minhas_estatisticas(
     # de CADA aprovacao (status_novo == aprovada), inclusive as vindas de
     # segunda opiniao (acao "aprovacao_pos_segunda_opiniao") - Curation so
     # tem o status ATUAL, sem historico de quando cada transicao ocorreu.
-    aprovadas_no_mes = (
-        so_fichas_ativas(db.query(func.count(CurationHistory.id)).join(Curation, Curation.id == CurationHistory.curation_id))
-        .filter(
-            CurationHistory.usuario_id == usuario.id,
-            CurationHistory.status_novo == StatusCuradoria.APROVADA.value,
-            CurationHistory.criado_em >= inicio_mes,
+    # 30/11/2026 (relatorio, ponto 25 - 2a parte): o MESMO criterio do
+    # "Curadorias por curador" do painel (docs/CRITERIOS_DOS_INDICADORES.md):
+    # conta CURADORIA CONCLUIDA (aprovacao) de imagem ativa do acervo, por
+    # pessoa real. Antes o ranking contava toda ficha CRIADA no mes - e abrir
+    # uma imagem ja cria a ficha - e a mesma ficha aprovada duas vezes
+    # (reaberta) contava 2.
+    from app.modules.admin_router import DOMINIO_DEMO
+    from app.modules.orthanc_references import DestinoImagem, OrthancReference
+
+    def _aprovacoes_no_mes():
+        return (
+            so_fichas_ativas(
+                db.query(CurationHistory.usuario_id, func.count(func.distinct(CurationHistory.curation_id)))
+                .join(Curation, Curation.id == CurationHistory.curation_id)
+            )
+            .join(User, User.id == CurationHistory.usuario_id)
+            .filter(
+                OrthancReference.destino == DestinoImagem.FILA.value,
+                CurationHistory.status_novo == StatusCuradoria.APROVADA.value,
+                CurationHistory.criado_em >= inicio_mes,
+                ~func.lower(User.email).endswith(DOMINIO_DEMO),
+            )
+            .group_by(CurationHistory.usuario_id)
         )
-        .scalar()
-    ) or 0
 
-    contagem_por_curador: dict[int, int] = dict(
-        so_fichas_ativas(db.query(Curation.curador_id, func.count(Curation.id)))
-        .filter(Curation.curador_id.isnot(None), Curation.criado_em >= inicio_mes)
-        .group_by(Curation.curador_id)
-        .all()
-    )
-
-    curadorias_no_mes = contagem_por_curador.get(usuario.id, 0)
+    contagem_por_curador: dict[int, int] = dict(_aprovacoes_no_mes().all())
+    aprovadas_no_mes = contagem_por_curador.get(usuario.id, 0)
+    curadorias_no_mes = aprovadas_no_mes
     total_curadores = len(contagem_por_curador)
     # So entra no ranking quem tem pelo menos 1 curadoria no mes - sem
     # isso, um curador com 0 curadorias (fora do dict acima) contaria
@@ -563,10 +573,10 @@ def obter_minhas_estatisticas(
     )
 
     # "Meus dados" (pedido do video, 22/11/2026): TODAS as fichas do
-    # curador logado (nao so do mes), por situacao
+    # curador logado (nao so do mes), por situacao - so do acervo
     minhas_por_status: dict[str, int] = dict(
         so_fichas_ativas(db.query(Curation.status, func.count(Curation.id)))
-        .filter(Curation.curador_id == usuario.id)
+        .filter(Curation.curador_id == usuario.id, OrthancReference.destino == DestinoImagem.FILA.value)
         .group_by(Curation.status)
         .all()
     )

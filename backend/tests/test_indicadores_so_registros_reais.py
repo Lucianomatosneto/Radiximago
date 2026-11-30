@@ -47,3 +47,54 @@ def test_contas_demo_e_excluidas_nao_contam_como_usuarios(client, criar_usuario,
     real = criar_usuario()
     assert _stats(client, admin)["alunos_ativos"] == antes["alunos_ativos"] + 1
     assert excluido.id and real.id
+
+
+# ------------------------------------------------------------------ 2a parte (30/11/2026)
+def test_ficha_de_imagem_fora_do_acervo_nao_conta_nos_paineis(client, criar_usuario, criar_ficha, db):
+    """Ficha-sugestao do professor numa imagem que ele guardou so para si
+    (destino "pessoal") nao e do acervo: fica fora de "Fichas por status"
+    e do total de fichas."""
+    from app.modules.orthanc_references import OrthancReference
+
+    admin = criar_usuario(perfil=UserRole.administrador)
+    antes = _stats(client, admin)
+    ficha = criar_ficha(status="pendente")
+    db.get(OrthancReference, ficha.orthanc_reference_id).destino = DestinoImagem.PESSOAL.value
+    db.commit()
+    depois = _stats(client, admin)
+    assert depois["total_fichas_curadoria"] == antes["total_fichas_curadoria"]
+    assert depois["por_status"].get("pendente", 0) == antes["por_status"].get("pendente", 0)
+    db.get(OrthancReference, ficha.orthanc_reference_id).destino = DestinoImagem.FILA.value
+    db.commit()
+    assert _stats(client, admin)["total_fichas_curadoria"] == antes["total_fichas_curadoria"] + 1
+
+
+def test_curador_de_demonstracao_fora_do_detalhe_por_curador(client, criar_usuario, criar_ficha, db):
+    from app.modules.curations import Curation
+
+    admin = criar_usuario(perfil=UserRole.administrador)
+    demo = criar_usuario(perfil=UserRole.curador)
+    db.get(User, demo.id).email = f"demo-{demo.id}@radiximago.example.com"
+    ficha = criar_ficha(status="aprovada")
+    db.get(Curation, ficha.id).curador_id = demo.id
+    db.commit()
+    stats = _stats(client, admin)
+    assert str(demo.id) not in stats["por_curador"]
+    assert str(demo.id) not in stats["por_curador_detalhe"]
+
+
+def test_ficha_reaprovada_conta_uma_vez_no_mes(client, criar_usuario, criar_referencia):
+    """A mesma ficha aprovada, reaberta e aprovada de novo e UMA curadoria."""
+    curador = criar_usuario(perfil=UserRole.curador)
+    cab = cabecalho_auth(obter_token(client, curador.email))
+    ref = criar_referencia()
+    ficha = client.post(f"/curation/{ref.id}", headers=cab, json={"tipo_radiografia": "periapical"}).json()["curation_id"]
+    corpo = {"dentes": [36], "alteracoes_observadas": ["carie_dentina"], "qualidade_tecnica": "boa", "descricao_didatica": "Teste."}
+    client.patch(f"/curation/{ficha}", headers=cab, json=corpo)
+    assert client.post(f"/curation/{ficha}/approve", headers=cab, json={"anonimizacao_validada": True}).status_code == 200
+    reaberta = client.post(f"/curation/{ficha}/reabrir", headers=cab, json={"motivo": "corrigir a descricao"})
+    assert reaberta.status_code == 200, reaberta.text
+    client.patch(f"/curation/{ficha}", headers=cab, json=corpo)
+    assert client.post(f"/curation/{ficha}/approve", headers=cab, json={"anonimizacao_validada": True}).status_code == 200
+    estat = client.get("/curation/minhas-estatisticas", headers=cab).json()
+    assert estat["aprovadas_no_mes"] == 1 and estat["curadorias_no_mes"] == 1
