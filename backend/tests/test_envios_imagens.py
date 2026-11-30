@@ -198,3 +198,29 @@ def test_telas_enviar_imagem_camera_e_listas():
     # 22/11/2026: as enviadas por mim viraram grade (GradeEnvios)
     assert "<GradeEnvios " in (front / "app/minhas-imagens/page.tsx").read_text(encoding="utf-8")
     assert '<SecaoEnvios modo="analisar" />' in (front / "app/compartilhadas-comigo/page.tsx").read_text(encoding="utf-8")
+
+
+def test_ponto14_pesquisador_analisa_como_professor_e_estudante_nunca(client, criar_usuario, orthanc_falso):
+    """29/11/2026 (relatorio, ponto 14; decisao do Luciano): o estudante manda a
+    foto para Professor, Curador ou Pesquisador; nunca para outro estudante
+    (bloqueado na API, nao so na tela). O pesquisador analisa igual ao
+    professor: ve, devolve com recado ou coloca na fila."""
+    aluno = criar_usuario()
+    outro_aluno = criar_usuario()
+    pesquisador = criar_usuario(perfil=UserRole.pesquisador)
+    suporte = criar_usuario(perfil=UserRole.suporte)
+    cab_aluno = cabecalho_auth(obter_token(client, aluno.email))
+    cab_pesq = cabecalho_auth(obter_token(client, pesquisador.email))
+
+    pessoas = {p["id"]: p["perfil"] for p in client.get("/envios/analistas", headers=cab_aluno).json()["pessoas"]}
+    assert pessoas.get(pesquisador.id) == "pesquisador"
+    assert outro_aluno.id not in pessoas and suporte.id not in pessoas and aluno.id not in pessoas
+
+    for proibido in (outro_aluno.id, suporte.id):
+        r = _enviar(client, cab_aluno, "analise", analista_id=proibido)
+        assert r.status_code == 422 and "pesquisador" in r.json()["detail"]
+
+    ref_id = _enviar(client, cab_aluno, "analise", analista_id=pesquisador.id, nota="Isto e carie?").json()["orthanc_reference_id"]
+    assert ref_id in {i["id"] for i in client.get("/envios/para-analisar", headers=cab_pesq).json()["itens"]}
+    assert client.get(f"/envios/{ref_id}/preview", headers=cab_pesq).status_code == 200
+    assert client.post(f"/envios/{ref_id}/decidir", headers=cab_pesq, json={"acao": "fila"}).status_code == 200

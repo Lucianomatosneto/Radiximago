@@ -123,7 +123,8 @@ export default function CompartilhadasComigoPage() {
 
   // sessao (Fase 3e): 401 -> login; sem conexao -> aviso + Tentar de novo
   const { semConexao, verificando, tentarDeNovo } = useVerificarSessao((sessao) => {
-    setAnalisa(sessao.perfil === 'professor' || sessao.perfil === 'curador')
+    // ponto 14 (29/11/2026): o pesquisador tambem analisa as fotos de estudantes
+    setAnalisa(['professor', 'curador', 'pesquisador'].includes(sessao.perfil))
     void carregar()
   })
 
