@@ -359,7 +359,8 @@
     "rotulos": {
       "tipoRadiografia": "Tipo de radiografia",
       "achadoPrincipal": "Achado principal",
-      "qualidadeTecnica": "Qualidade técnica"
+      "qualidadeTecnica": "Qualidade técnica",
+      "achadosEQualidade": "Achados e qualidade"
     },
     "categorias": {
       "periapicais": "Periapicais",
@@ -375,6 +376,16 @@
       "errosTecnicos": "Erros técnicos",
       "altaQualidade": "Imagens de alta qualidade didática",
       "tomografias": "Tomografias (TCFC)"
+    },
+    "descricoes": {
+      "anatomiaNormal": "estruturas sem alterações, referência anatômica",
+      "carie": "em esmalte, em dentina e secundária",
+      "lesoesPeriapicais": "alterações na região do ápice da raiz",
+      "perdaOssea": "perda horizontal e vertical da crista óssea",
+      "dentesInclusos": "dentes retidos, que não irromperam",
+      "tratamentoEndodontico": "canais obturados, núcleos e falhas",
+      "errosTecnicos": "posicionamento, exposição e processamento",
+      "altaQualidade": "qualidade técnica ótima para o ensino"
     },
     "totalSingular": "imagem disponível no total",
     "totalPlural": "imagens disponíveis no total",
