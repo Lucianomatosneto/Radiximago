@@ -719,7 +719,7 @@ export default function MinhasImagensPage() {
       </div>
 
       {indiceVisualizador !== null && itensSelecionados.length > 0 && (
-        <VisualizadorSequencial itens={itensSelecionados} indiceInicial={indiceVisualizador} onFechar={() => setIndiceVisualizador(null)} />
+        <VisualizadorSequencial itens={itensSelecionados} indiceInicial={indiceVisualizador} onFechar={() => setIndiceVisualizador(null)} descricaoAoLado />
       )}
       {quadroConfirmacao}
     </div>

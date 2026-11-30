@@ -1525,6 +1525,7 @@ function PesquisaConteudo() {
           itens={itensSelecionados}
           indiceInicial={indiceVisualizador}
           onFechar={() => setIndiceVisualizador(null)}
+          descricaoAoLado
         />
       )}
     </div>
