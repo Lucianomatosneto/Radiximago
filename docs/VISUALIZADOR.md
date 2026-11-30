@@ -57,6 +57,13 @@ o painel é recolhível.
 | Referência | Linhas de referência | Em cada quadro de plano aparece a linha do corte que está no **quadro ativo**, aquele em que o curador está passando os cortes. Usa a ferramenta `ReferenceLines` do OHIF. Vem ligada; o botão desliga e liga |
 | Miniatura | (automática) | Com **um plano só** na tela, abaixo da data, no canto de cima à esquerda, aparece uma miniatura com a linha do corte aberto: no axial, o sagital com uma linha horizontal; no coronal, o sagital com uma linha vertical; no sagital, o coronal com uma linha vertical. A miniatura é montada do próprio volume carregado. Com mais de um plano na tela ela não aparece, porque as linhas de referência ficam nas imagens grandes |
 
+**Quadro de informações ao lado da tomografia (corrigido em 30/11/2026):** com
+as informações da imagem abertas ao lado ("Quadro ampliado"), o quadro fica à
+direita do **conjunto** dos quadros da tomografia (axial, sagital, coronal e 3D),
+com a altura toda, e o painel "Tomografia" acompanha a área das imagens
+encolhida. Antes o quadro se encaixava ao lado só do axial e cobria o sagital e o
+painel.
+
 ## Reconstrução panorâmica (23/11/2026)
 
 1. Na Curadoria, com uma ficha de tomografia aberta, o atalho

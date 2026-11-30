@@ -639,6 +639,15 @@ describe('com o OHIF (estudos DICOM)', () => {
     expect(etiquetas[1].areaPropria?.()).toEqual({ left: 8, top: 64, width: 984, height: 528 })
     doOhif({ tipo: 'radix-quadros', quadros: [{ x: 10, y: 20, w: 300, h: 200 }] })
     expect(etiquetas[1].areaAmpliada?.()).toEqual({ left: 318, top: 20, width: 672, height: 200 })
+    // tomografia (30/11/2026): o exame ocupa 4 quadros no OHIF (2 x 2); o quadro
+    // ampliado fica a direita do CONJUNTO, com a altura toda - nao em cima do sagital
+    doOhif({ tipo: 'radix-quadros', quadros: [
+      { x: 10, y: 20, w: 150, h: 100 }, { x: 165, y: 20, w: 150, h: 100 },
+      { x: 10, y: 125, w: 150, h: 100 }, { x: 165, y: 125, w: 150, h: 100 },
+    ] })
+    expect(etiquetas[1].areaAmpliada?.()).toEqual({ left: 323, top: 20, width: 667, height: 205 })
+    expect(etiquetas[1].areaPropria?.()).toEqual({ left: 10, top: 20, width: 305, height: 205 })
+    doOhif({ tipo: 'radix-quadros', quadros: [{ x: 10, y: 20, w: 300, h: 200 }] })
     // espaco reservado a direita para o OHIF centralizar a imagem
     janelaOhif.postMessage.mockClear()
     doOhif({ tipo: 'radix-ohif-pronto' })

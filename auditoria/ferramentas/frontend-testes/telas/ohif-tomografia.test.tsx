@@ -200,6 +200,32 @@ describe('quando aparece', () => {
     expect(within(painel()).queryByRole('button', { name: '4 quadros' })).toBeNull()
   })
 
+  it('quadro de informacoes do Radix aberto ao lado (30/11/2026): o painel acompanha a area encolhida', () => {
+    // o OHIF dentro da tela do Radix (moldura): so assim ele ouve as mensagens
+    const pai = Object.getOwnPropertyDescriptor(window, 'parent')
+    Object.defineProperty(window, 'parent', { configurable: true, value: { postMessage: vi.fn() } })
+    try {
+    montar('CT', 120)
+    window.innerWidth = 1000
+    const grade = document.querySelector('[data-cy="viewport-grid"]') as HTMLElement
+    grade.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1000, bottom: 600, width: 1000, height: 600, x: 0, y: 0, toJSON: () => ({}) })
+    const enviar = (espacoDireita: number) => window.dispatchEvent(new MessageEvent('message', {
+      origin: '__RADIX_ORIGEM_CONFIAVEL__', data: { tipo: 'radix-marcacoes', estudos: {}, visiveis: [], espacoDireita },
+    }))
+    enviar(500)
+    expect((grade.parentElement as HTMLElement).style.paddingRight).toBe('500px')
+    expect(painel().style.right).toBe('510px')
+    // recolher e abrir o painel de novo: continua no lugar certo
+    fireEvent.click(screen.getByRole('button', { name: 'Recolher painel da tomografia' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir painel da tomografia' }))
+    expect(painel().style.right).toBe('510px')
+    enviar(0)
+    expect(painel().style.right).toBe('10px')
+    } finally {
+      if (pai) Object.defineProperty(window, 'parent', pai)
+    }
+  })
+
   it('radiografia (um corte so): sem painel e nada muda', () => {
     const { comandos } = montar('DX', 1)
     expect(screen.queryByRole('toolbar', { name: 'Tomografia' })).toBeNull()
