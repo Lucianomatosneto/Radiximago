@@ -11,7 +11,7 @@
 // (microfone), o giro da imagem e a COLUNA DA FICHA (ColunaFichaCuradoria),
 // trocada por uma ficha simplificada com os campos que a conferencia usa.
 // Dados inventados; nenhuma imagem real.
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CuradoriaPage from '../../../../frontend/src/app/curadoria/page'
@@ -541,8 +541,12 @@ describe('escolher a modalidade', () => {
     const servidor = await abrir(varias())
     const escolha = await screen.findByRole('group', { name: 'Qual modalidade você quer curar agora?' })
     expect(within(escolha).getAllByRole('button').map((b) => b.textContent)).toEqual([
-      'Panorâmica3',
+      // 29/11/2026 (ponto 21): as 5 modalidades principais sempre aparecem
       'Periapical1',
+      'Interproximalnenhuma na fila0',
+      'Oclusalnenhuma na fila0',
+      'Panorâmica3',
+      'Tomografianenhuma na fila0',
       'Intraoral (tipo não informado)2',
       'Não informado1',
       'Todas7',
@@ -618,8 +622,11 @@ describe('escolher a modalidade', () => {
     const caixa = screen.getByRole('combobox', { name: 'Modalidade' }) as HTMLSelectElement
     expect(Array.from(caixa.options).map((o) => o.textContent)).toEqual([
       'Todas (7)',
-      'Panorâmica (3)',
       'Periapical (1)',
+      'Interproximal (0)',
+      'Oclusal (0)',
+      'Panorâmica (3)',
+      'Tomografia (0)',
       'Intraoral (tipo não informado) (2)',
       'Não informado (1)',
     ])
@@ -639,11 +646,22 @@ describe('escolher a modalidade', () => {
     expect(servidor.alteracoes()[0]).toEqual({ metodo: 'POST', caminho: '/curation/302', corpo: {} })
   })
 
-  it('uma so modalidade na fila: abre sozinha, sem perguntar', async () => {
-    await abrirComFicha(
+  // 29/11/2026 (ponto 21): antes, com uma so modalidade, abria sozinha; agora
+  // a tela inicial mostra SEMPRE as 5 modalidades (nenhuma ficha e criada)
+  it('uma so modalidade na fila: tambem mostra as 5 modalidades antes de abrir', async () => {
+    const servidor = await abrir(
       rotasPadrao({ [FILA]: { corpo: { itens: [IMAGEM(301), IMAGEM(302)], total_pendentes: 2, aguardando_recorte: 0, por_tipo: { periapical: 2 } } } }),
     )
-    expect(screen.queryByRole('group', { name: 'Qual modalidade você quer curar agora?' })).toBeNull()
+    const escolha = await screen.findByRole('group', { name: 'Qual modalidade você quer curar agora?' })
+    expect(within(escolha).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Periapical2',
+      'Interproximalnenhuma na fila0',
+      'Oclusalnenhuma na fila0',
+      'Panorâmicanenhuma na fila0',
+      'Tomografianenhuma na fila0',
+      'Todas2',
+    ])
+    expect(servidor.alteracoes()).toEqual([])
   })
 })
 
@@ -685,5 +703,22 @@ describe('layout da panoramica', () => {
     expect(linha.className).toContain('flex-nowrap')
     // a ficha nao repete a barra
     expect(within(screen.getByRole('region', { name: 'ficha simplificada' })).queryByLabelText('barra da voz')).toBeNull()
+  })
+})
+
+// 29/11/2026 (relatorio, ponto 27a): a tentativa de tela cheia dentro da
+// Curadoria nao pode acontecer no meio do clique (pointerdown) - a barra de
+// cima sumia, o botao subia e o clique se perdia. So depois do clique.
+describe('ponto 27a: primeiro clique nao se perde', () => {
+  it('pointerdown nao pede tela cheia; o clique completo pede (uma vez)', async () => {
+    const pedir = vi.fn(() => Promise.reject(new Error('negado')))
+    document.documentElement.requestFullscreen = pedir as unknown as typeof document.documentElement.requestFullscreen
+    await abrir(rotasPadrao())
+    fireEvent.pointerDown(document.body)
+    expect(pedir).not.toHaveBeenCalled()
+    fireEvent.click(document.body)
+    expect(pedir).toHaveBeenCalledTimes(1)
+    fireEvent.click(document.body)
+    expect(pedir).toHaveBeenCalledTimes(1)
   })
 })

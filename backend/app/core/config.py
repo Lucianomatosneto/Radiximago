@@ -102,6 +102,13 @@ class Settings(BaseSettings):
     # desenvolvimento so avisa (UIDs voltam a ser sorteados); em producao o
     # sistema nao liga.
     ANONIMIZACAO_CHAVE_UID: str = ""
+    # Chave dos DADOS DO PACIENTE no envio do estudante (29/11/2026, ponto 14;
+    # app/modules/dados_paciente.py): nome, nascimento, prontuario, queixa e
+    # o termo de autorizacao ficam CIFRADOS no banco com esta chave. Gerar
+    # UMA VEZ e guardar FORA do repositorio e separada do backup comum.
+    # Vazia: em desenvolvimento usa uma chave derivada da JWT_SECRET_KEY (com
+    # aviso); em producao a funcao fica desligada (503) ate configurar.
+    DADOS_PACIENTE_CHAVE: str = ""
     
     @model_validator(mode="after")
     def _janela_do_codigo_valida(self):

@@ -28,19 +28,19 @@ function abrir(perfil: string | null, novas: Rota = { corpo: { quantidade: 0 } }
 }
 const itens = () => screen.getAllByRole('link').map((l) => l.getAttribute('aria-label') ?? l.textContent?.replace(/\d+$/, '').trim())
 
-const TODOS = ['Banco de imagens', 'Grupos', 'Minhas imagens', 'Compartilhadas comigo', 'Pranchas recebidas', 'Sugestões']
+const TODOS = ['Banco de imagens', 'Grupos', 'Minhas imagens', 'Compartilhadas comigo', 'Sugestões']
 const ESPERADO: Record<string, string[]> = {
-  estudante: ['Banco de imagens', 'Enviar imagem', 'Grupos', 'Minhas imagens', 'Compartilhadas comigo', 'Pranchas recebidas', 'Sugestões'],
-  pesquisador: ['Banco de imagens', 'Grupos', 'Minhas imagens', 'Compartilhadas comigo', 'Pranchas recebidas', 'Sugestões'],
-  suporte: ['Banco de imagens', 'Grupos', 'Minhas imagens', 'Compartilhadas comigo', 'Pranchas recebidas', 'Aparelhos da rede', 'Sugestões'],
-  professor: ['Imagens recebidas', 'Curadoria', 'Banco de imagens', 'Enviar imagem', 'Grupos', 'Minhas imagens', 'Compartilhadas comigo', 'Pranchas recebidas', 'Sugestões'],
+  estudante: ['Banco de imagens', 'Enviar imagem', 'Grupos', 'Minhas imagens', 'Compartilhadas comigo', 'Sugestões'],
+  pesquisador: ['Banco de imagens', 'Grupos', 'Minhas imagens', 'Compartilhadas comigo', 'Sugestões'],
+  suporte: ['Banco de imagens', 'Grupos', 'Minhas imagens', 'Compartilhadas comigo', 'Aparelhos da rede', 'Sugestões'],
+  professor: ['Imagens recebidas', 'Curadoria', 'Banco de imagens', 'Enviar imagem', 'Grupos', 'Minhas imagens', 'Compartilhadas comigo', 'Sugestões'],
   curador: [
     'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Banco de imagens', 'Enviar imagem', 'Grupos', 'Minhas imagens',
-    'Compartilhadas comigo', 'Pranchas recebidas', 'Vocabulário', 'Macros', 'Relatórios', 'Sugestões',
+    'Compartilhadas comigo', 'Vocabulário', 'Macros', 'Relatórios', 'Sugestões',
   ],
   administrador: [
     'Início', 'Painel administrativo', 'Usuários', 'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Banco de imagens',
-    'Enviar imagem', 'Grupos', 'Minhas imagens', 'Compartilhadas comigo', 'Pranchas recebidas', 'Vocabulário', 'Macros',
+    'Enviar imagem', 'Grupos', 'Minhas imagens', 'Compartilhadas comigo', 'Vocabulário', 'Macros',
     'Relatórios', 'Auditoria', 'Integrações', 'Aparelhos da rede', 'Configurações', 'Sugestões',
   ],
 }

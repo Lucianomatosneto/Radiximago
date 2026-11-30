@@ -82,7 +82,7 @@ def test_estudante_envia_link_a_qualquer_usuario_e_so_ele_abre(client, db, criar
     assert r.json()["enviadas"] == 2
     assert sorted(p for p, _, _ in emails) == sorted([colega.email, prof.email])
     para, html, extras = emails[0]
-    assert "/pranchas-recebidas?abrir=" in html and "Olhem a lesao" not in html   # so o link; o recado fica no Radix
+    assert "/compartilhadas-comigo?aba=pranchas&amp;abrir=" in html or "/compartilhadas-comigo?aba=pranchas&abrir=" in html and "Olhem a lesao" not in html   # so o link; o recado fica no Radix
     assert not extras.get("anexo_bytes")                                          # nenhuma imagem anexada
 
     recebidas = client.get("/prancha/recebidas", headers=_cab(client, colega)).json()["pranchas"]

@@ -141,15 +141,19 @@ def criar_curadoria(
     else:
         tipo, motivo_tipo = sugerir_tipo_da_imagem(imagem.orthanc_id)
 
+    from app.modules.dados_paciente import sugestao_para_ficha
+    sugestao = sugestao_para_ficha(db, orthanc_reference_id)
     ficha = Curation(
         orthanc_reference_id=orthanc_reference_id,
         # foto convertida em DICOM (Fase 1): modalidade OT, sem escala real
         modalidade="OT" if imagem.formato_entrada == "foto" else "RX",
         tipo_radiografia=tipo.value,
         dentes=dados.dentes,
-        idade_min=dados.idade_min,
-        idade_max=dados.idade_max,
-        genero=_valor(dados.genero),
+        # ponto 14 (29/11/2026): sem valor na ficha, usa a faixa etaria e o
+        # sexo informados no envio do estudante (ja sem identificacao)
+        idade_min=dados.idade_min if dados.idade_min is not None else sugestao.get("idade_min"),
+        idade_max=dados.idade_max if dados.idade_max is not None else sugestao.get("idade_max"),
+        genero=_valor(dados.genero) or sugestao.get("genero"),
         achado_principal=_valor(dados.achado_principal),
         achados_detalhe=dados.achados_detalhe,
         alteracoes_observadas=[a.value for a in dados.alteracoes_observadas] if dados.alteracoes_observadas else None,
