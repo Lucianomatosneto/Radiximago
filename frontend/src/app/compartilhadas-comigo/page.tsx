@@ -289,7 +289,7 @@ export default function CompartilhadasComigoPage() {
               {t('tituloPrefixo')} <span className="text-teal-600 dark:text-teal-300">{t('tituloDestaque')}</span>
             </h1>
             <p className="mt-1 text-sm text-slate-400">{t('subtitulo')}</p>
-            <div role="tablist" aria-label={t('abas')} className="mt-4 inline-flex rounded-full border border-white/10 bg-white/[0.04] p-1">
+            <div role="tablist" aria-label={t('abas')} className="abas-vidro mt-4 inline-flex rounded-full border border-white/10 bg-white/[0.04] p-1">
               {(['imagens', 'pranchas'] as const).map((a) => (
                 <button
                   key={a}
