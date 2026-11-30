@@ -560,6 +560,9 @@ class SolicitarAcesso(BaseModel):
     # em users_router.py.
     perfil_solicitado: IntencaoPerfil
     motivo: TextoMedio | None = None
+    # 30/11/2026 (Instituicoes, I8): instituicao escolhida na lista; o pedido
+    # vai para os administradores dela. Vazio = "sem instituicao" (Radix).
+    instituicao_id: int | None = Field(None, ge=1)
 
 
 @router.post("/request-access", status_code=201)
@@ -579,6 +582,13 @@ def solicitar_acesso(
     problema = problema_na_senha(dados.senha, dados.email, dados.nome)
     if problema:
         raise HTTPException(status_code=422, detail=problema)
+    nome_instituicao = dados.instituicao
+    if dados.instituicao_id is not None:
+        from app.modules.instituicoes import Instituicao, SituacaoInstituicao
+        inst = db.get(Instituicao, dados.instituicao_id)
+        if not inst or inst.situacao != SituacaoInstituicao.ativa:
+            raise HTTPException(status_code=422, detail="Instituição não encontrada. Escolha uma da lista ou \"Sem instituição\".")
+        nome_instituicao = inst.nome
 
     mensagem_generica = {
         "mensagem": (
@@ -609,7 +619,8 @@ def solicitar_acesso(
         pedido = pedido_pendente
         pedido.nome = dados.nome
         pedido.senha_hash = senha_hash
-        pedido.instituicao = dados.instituicao
+        pedido.instituicao = nome_instituicao
+        pedido.instituicao_id = dados.instituicao_id
         pedido.perfil_solicitado = dados.perfil_solicitado
         pedido.motivo = dados.motivo
     else:
@@ -617,7 +628,8 @@ def solicitar_acesso(
             nome=dados.nome,
             email=dados.email,
             senha_hash=senha_hash,
-            instituicao=dados.instituicao,
+            instituicao=nome_instituicao,
+            instituicao_id=dados.instituicao_id,
             perfil_solicitado=dados.perfil_solicitado,
             motivo=dados.motivo,
         )
@@ -742,6 +754,7 @@ def confirmar_email(
             senha_hash=pedido.senha_hash,
             perfil=UserRole(perfil),
             instituicao=pedido.instituicao,
+            instituicao_id=pedido.instituicao_id,
         )
         db.add(novo)
         db.flush()

@@ -14,6 +14,9 @@ class UserRole(str, enum.Enum):
     estudante = "estudante"
     pesquisador = "pesquisador"
     suporte = "suporte"
+    # 30/11/2026 (Instituicoes, decisao I2): administra SO a propria
+    # instituicao (app/modules/instituicoes.py); nunca e o administrador geral
+    administrador_instituicao = "administrador_instituicao"
 
 class User(Base):
     __tablename__ = "users"
@@ -28,6 +31,9 @@ class User(Base):
     senha_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     perfil: Mapped[UserRole | None] = mapped_column(Enum(UserRole), default=UserRole.estudante)
     instituicao: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # 30/11/2026: instituicao CADASTRADA (tabela instituicoes). O texto livre
+    # acima continua guardado ate a revisao dos nomes antigos (decisao I9).
+    instituicao_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("instituicoes.id", ondelete="SET NULL"), nullable=True, index=True)
     ativo: Mapped[bool | None] = mapped_column(Boolean, default=True)
     bloqueado: Mapped[bool | None] = mapped_column(Boolean, default=False)
     # Foto de perfil: autoatendimento (o proprio usuario troca a sua, ver
@@ -68,3 +74,10 @@ class User(Base):
     # migracao f1a3c5e7b9d2 (12/11/2026, ASVS 6.5.2): no proximo login com
     # segundo fator, o sistema gera os novos e mostra uma vez
     codigos_recuperacao_trocar: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+
+
+# users.instituicao_id aponta para a tabela "instituicoes": o modelo dela
+# precisa estar registrado sempre que User for usado (scripts de semente,
+# por exemplo, importam só este módulo). Fica no fim para evitar importação
+# circular (instituicoes.py importa User).
+import app.modules.instituicoes  # noqa: E402,F401

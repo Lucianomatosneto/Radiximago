@@ -44,6 +44,9 @@ class AccessRequest(Base):
     email: Mapped[str] = mapped_column(String(150), nullable=False, index=True)
     senha_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     instituicao: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # 30/11/2026 (Instituicoes, I8): a instituicao escolhida na lista; o
+    # pedido vai para os administradores DELA (vazio = administrador do Radix)
+    instituicao_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("instituicoes.id", ondelete="SET NULL"), nullable=True, index=True)
     # native_enum=False: fica como VARCHAR no banco (nao um tipo Postgres
     # nativo). Guarda a INTENCAO do solicitante, nao necessariamente o
     # UserRole que sera de fato concedido - esse e escolhido pelo admin na

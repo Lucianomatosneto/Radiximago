@@ -63,7 +63,7 @@ class AceiteTermosUso(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     usuario_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     versao: Mapped[str] = mapped_column(String(20), nullable=False)
-    perfil: Mapped[str] = mapped_column(String(20), nullable=False)
+    perfil: Mapped[str] = mapped_column(String(30), nullable=False)  # 30 desde 30/11/2026 (administrador_instituicao)
     resumo_textos: Mapped[str] = mapped_column(String(64), nullable=False)  # SHA-256 do texto exato aceito
     aceito_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
@@ -127,7 +127,7 @@ def meus_termos(usuario: User = Depends(obter_usuario_atual), db: Session = Depe
 
 class Aceite(BaseModel):
     versao: str = Field(..., max_length=20)
-    anexo: str = Field(..., max_length=20)  # o anexo de perfil que a pessoa leu
+    anexo: str = Field(..., max_length=30)  # o anexo de perfil que a pessoa leu
     li_e_concordo: bool
 
 

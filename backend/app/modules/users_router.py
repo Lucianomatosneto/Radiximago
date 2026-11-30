@@ -17,6 +17,20 @@ from app.modules.users import User, UserRole
 from app.modules.auth import exigir_perfis, obter_usuario_atual, PERFIS_ADMIN
 from app.modules.access_requests import AccessRequest, StatusSolicitacaoAcesso
 from app.modules.audit_logs import AuditLog
+from app.modules.instituicoes import (
+    PERFIS_GERIDOS_PELA_INSTITUICAO,
+    PERFIS_GESTAO_PESSOAS,
+    conferir_alvo_no_escopo,
+    eh_admin_instituicao,
+    filtrar_usuarios_do_escopo,
+    instituicao_ativa_do_gestor,
+)
+
+
+def _quem(gestor: User) -> str:
+    """Complemento da auditoria: deixa claro quando quem agiu foi o
+    administrador DA INSTITUICAO (30/11/2026)."""
+    return f" [administrador da instituição #{gestor.instituicao_id}]" if eh_admin_instituicao(gestor) else ""
 
 router = APIRouter(prefix="/users", tags=["Usuários"])
 
@@ -73,6 +87,7 @@ class UsuarioResposta(BaseModel):
     bloqueado: bool
     foto_perfil_url: Optional[str] = None
     criado_em: Optional[datetime] = None
+    instituicao_id: Optional[int] = None
 
     class Config:
         from_attributes = True
@@ -106,6 +121,7 @@ class SolicitacaoAcessoResposta(BaseModel):
     # M2 (01/11/2026): o e-mail ja tem conta ativa? (perfil dela) - a tela
     # avisa e nao deixa aprovar (seria conta duplicada ou troca de perfil)
     conta_existente_perfil: Optional[str] = None
+    instituicao_id: Optional[int] = None
 
     class Config:
         from_attributes = True
@@ -199,6 +215,27 @@ def remover_foto_perfil(
     return usuario_atual
 
 
+def _pedido_no_escopo(db: Session, gestor: User, request_id: int) -> AccessRequest:
+    """Administrador da instituicao so ve pedidos DA instituicao dele; os
+    demais respondem 404 (nao revela que existem)."""
+    pedido = db.query(AccessRequest).filter(AccessRequest.id == request_id).first()
+    if pedido and eh_admin_instituicao(gestor) and pedido.instituicao_id != instituicao_ativa_do_gestor(db, gestor).id:
+        pedido = None
+    if not pedido:
+        raise HTTPException(status_code=404, detail="Solicitação não encontrada.")
+    return pedido
+
+
+def _conferir_perfil_concedido(gestor: User, perfil: UserRole) -> None:
+    """Administrador da instituicao concede so estudante, professor, curador
+    e pesquisador (I3/I4). Ninguem concede "administrador da instituicao" por
+    aqui: so pela aprovacao do cadastro da instituicao ou por indicacao."""
+    if perfil == UserRole.administrador_instituicao:
+        raise HTTPException(status_code=422, detail="O administrador da instituição é definido pelo cadastro da instituição ou por indicação aprovada.")
+    if eh_admin_instituicao(gestor) and perfil not in PERFIS_GERIDOS_PELA_INSTITUICAO:
+        raise HTTPException(status_code=403, detail="O administrador da instituição concede só os perfis estudante, professor, curador e pesquisador.")
+
+
 # IMPORTANTE: estas rotas com prefixo fixo "/access-requests" precisam vir
 # ANTES de "/{user_id}" no arquivo - senao o FastAPI tenta casar
 # "access-requests" como se fosse um user_id (int) e cai em 422 antes de
@@ -207,10 +244,14 @@ def remover_foto_perfil(
 def listar_solicitacoes_acesso(
     status_filtro: Optional[str] = Query("pendente", max_length=30),
     db: Session = Depends(get_db),
-    usuario_atual: User = Depends(exigir_perfis(*PERFIS_ADMIN)),
+    usuario_atual: User = Depends(exigir_perfis(*PERFIS_GESTAO_PESSOAS)),
 ):
-    """Lista as solicitacoes de acesso (por padrao, so as pendentes)."""
+    """Lista as solicitacoes de acesso (por padrao, so as pendentes).
+    Administrador da instituicao: so os pedidos que escolheram a instituicao
+    dele (30/11/2026, decisao I8)."""
     query = db.query(AccessRequest)
+    if eh_admin_instituicao(usuario_atual):
+        query = query.filter(AccessRequest.instituicao_id == instituicao_ativa_do_gestor(db, usuario_atual).id)
     if status_filtro:
         query = query.filter(AccessRequest.status == status_filtro)
     if status_filtro == "pendente":
@@ -236,18 +277,17 @@ def aprovar_solicitacao_acesso(
     request_id: int,
     dados: AprovarSolicitacao,
     db: Session = Depends(get_db),
-    usuario_atual: User = Depends(exigir_perfis(*PERFIS_ADMIN)),
+    usuario_atual: User = Depends(exigir_perfis(*PERFIS_GESTAO_PESSOAS)),
 ):
     """Aprova a solicitacao: cria o User de verdade, reaproveitando a senha
     que o solicitante ja definiu no formulario (nao gera senha nova). O
     perfil concedido e o que o admin escolher em `dados.perfil_concedido`
     - pode ser diferente da intencao original (`pedido.perfil_solicitado`),
     por exemplo restringindo a "estudante"."""
-    pedido = db.query(AccessRequest).filter(AccessRequest.id == request_id).first()
-    if not pedido:
-        raise HTTPException(status_code=404, detail="Solicitação não encontrada.")
+    pedido = _pedido_no_escopo(db, usuario_atual, request_id)
     if pedido.status != StatusSolicitacaoAcesso.pendente:
         raise HTTPException(status_code=409, detail="Essa solicitação já foi revisada.")
+    _conferir_perfil_concedido(usuario_atual, dados.perfil_concedido)
     if not pedido.email_confirmado_em:
         raise HTTPException(
             status_code=409, detail="O solicitante ainda não confirmou o e-mail."
@@ -266,6 +306,7 @@ def aprovar_solicitacao_acesso(
         senha_hash=pedido.senha_hash,
         perfil=dados.perfil_concedido,
         instituicao=pedido.instituicao,
+        instituicao_id=pedido.instituicao_id,
     )
     db.add(novo)
     db.flush()
@@ -280,6 +321,7 @@ def aprovar_solicitacao_acesso(
         detalhes=(
             f"Solicitação #{pedido.id} de {pedido.email} aprovada (intenção declarada: "
             f"'{pedido.perfil_solicitado}'), conta criada com perfil {novo.perfil.value}."
+            + _quem(usuario_atual)
         ),
     ))
     db.commit()
@@ -294,14 +336,12 @@ def rejeitar_solicitacao_acesso(
     request_id: int,
     dados: RejeitarSolicitacao,
     db: Session = Depends(get_db),
-    usuario_atual: User = Depends(exigir_perfis(*PERFIS_ADMIN)),
+    usuario_atual: User = Depends(exigir_perfis(*PERFIS_GESTAO_PESSOAS)),
 ):
     if not dados.motivo or not dados.motivo.strip():
         raise HTTPException(status_code=422, detail="Informe o motivo da rejeição.")
 
-    pedido = db.query(AccessRequest).filter(AccessRequest.id == request_id).first()
-    if not pedido:
-        raise HTTPException(status_code=404, detail="Solicitação não encontrada.")
+    pedido = _pedido_no_escopo(db, usuario_atual, request_id)
     if pedido.status != StatusSolicitacaoAcesso.pendente:
         raise HTTPException(status_code=409, detail="Essa solicitação já foi revisada.")
 
@@ -313,7 +353,7 @@ def rejeitar_solicitacao_acesso(
     db.add(AuditLog(
         usuario_id=usuario_atual.id, acao="rejeicao_solicitacao_acesso", entidade="user",
         resultado="sucesso",
-        detalhes=f"Solicitação #{pedido.id} de {pedido.email} rejeitada: {dados.motivo}",
+        detalhes=f"Solicitação #{pedido.id} de {pedido.email} rejeitada: {dados.motivo}" + _quem(usuario_atual),
     ))
     db.commit()
 
@@ -323,12 +363,18 @@ def rejeitar_solicitacao_acesso(
 
 @router.get("/", response_model=list[UsuarioResposta])
 def listar_usuarios(
+    instituicao_id: Optional[int] = Query(None, ge=1),
     db: Session = Depends(get_db),
-    usuario_atual: User = Depends(exigir_perfis(*PERFIS_ADMIN))
+    usuario_atual: User = Depends(exigir_perfis(*PERFIS_GESTAO_PESSOAS))
 ):
     """Lista os usuarios ativos (exclui os removidos via soft-delete -
-    ver GET /users/deleted pra ve-los)."""
-    return db.query(User).filter(User.excluido.is_(False)).all()
+    ver GET /users/deleted pra ve-los). Administrador da instituicao: so as
+    pessoas DA instituicao dele (30/11/2026); administrador do Radix pode
+    filtrar por instituicao."""
+    consulta = filtrar_usuarios_do_escopo(db, db.query(User).filter(User.excluido.is_(False)), usuario_atual)
+    if instituicao_id is not None and not eh_admin_instituicao(usuario_atual):
+        consulta = consulta.filter(User.instituicao_id == instituicao_id)
+    return consulta.all()
 
 
 @router.get("/deleted", response_model=list[UsuarioExcluidoResposta])
@@ -365,12 +411,9 @@ def listar_usuarios_excluidos(
 def obter_usuario(
     user_id: int,
     db: Session = Depends(get_db),
-    usuario_atual: User = Depends(exigir_perfis(*PERFIS_ADMIN))
+    usuario_atual: User = Depends(exigir_perfis(*PERFIS_GESTAO_PESSOAS))
 ):
-    usuario = db.query(User).filter(User.id == user_id).first()
-    if not usuario:
-        raise HTTPException(status_code=404, detail="Usuário não encontrado")
-    return usuario
+    return conferir_alvo_no_escopo(db, usuario_atual, db.query(User).filter(User.id == user_id).first())
 
 @router.post("/", response_model=UsuarioResposta)
 def criar_usuario(
@@ -378,6 +421,10 @@ def criar_usuario(
     db: Session = Depends(get_db),
     usuario_atual: User = Depends(exigir_perfis(*PERFIS_ADMIN))
 ):
+    if dados.perfil == UserRole.administrador_instituicao:
+        # so pelo fluxo da instituicao (aprovacao do cadastro ou indicacao
+        # aprovada), sempre ligado a uma instituicao (30/11/2026)
+        raise HTTPException(status_code=422, detail="O administrador da instituição é criado pela aprovação do cadastro da instituição ou por indicação aprovada.")
     problema = problema_na_senha(dados.senha, dados.email, dados.nome)
     if problema:
         raise HTTPException(status_code=422, detail=problema)
@@ -405,7 +452,7 @@ def criar_usuario(
 def encerrar_sessoes_de_usuario(
     user_id: int,
     db: Session = Depends(get_db),
-    usuario_atual: User = Depends(exigir_perfis(*PERFIS_ADMIN)),
+    usuario_atual: User = Depends(exigir_perfis(*PERFIS_GESTAO_PESSOAS)),
 ):
     """
     O administrador encerra TODOS os acessos abertos de um usuario (OWASP
@@ -415,13 +462,11 @@ def encerrar_sessoes_de_usuario(
     """
     from app.modules.sessoes import encerrar_sessoes_do_usuario
 
-    usuario = db.query(User).filter(User.id == user_id).first()
-    if not usuario:
-        raise HTTPException(status_code=404, detail="Usuário não encontrado")
+    usuario = conferir_alvo_no_escopo(db, usuario_atual, db.query(User).filter(User.id == user_id).first())
     fechadas = encerrar_sessoes_do_usuario(db, usuario.id, "pelo_administrador")
     db.add(AuditLog(
         usuario_id=usuario_atual.id, acao="encerramento_sessoes_pelo_admin", entidade="user",
-        entidade_id=usuario.id, resultado="sucesso", detalhes=f"Sessoes encerradas: {fechadas}.",
+        entidade_id=usuario.id, resultado="sucesso", detalhes=f"Sessoes encerradas: {fechadas}." + _quem(usuario_atual),
     ))
     db.commit()
     return {"encerradas": fechadas}
@@ -442,7 +487,7 @@ def redefinir_segundo_fator(
     user_id: int,
     dados: RedefinirSegundoFatorIn,
     db: Session = Depends(get_db),
-    usuario_atual: User = Depends(exigir_perfis(*PERFIS_ADMIN)),
+    usuario_atual: User = Depends(exigir_perfis(*PERFIS_GESTAO_PESSOAS)),
 ):
     """
     A pessoa perdeu o celular E os codigos de recuperacao: o administrador
@@ -455,11 +500,9 @@ def redefinir_segundo_fator(
     from app.modules import mfa
     from app.modules.sessoes import encerrar_sessoes_do_usuario
 
-    usuario = db.query(User).filter(User.id == user_id).first()
-    if not usuario:
-        raise HTTPException(status_code=404, detail="Usuário não encontrado")
-    if usuario.id == usuario_atual.id:
+    if user_id == usuario_atual.id:
         raise HTTPException(status_code=409, detail="Use o roteiro do servidor para redefinir o seu próprio segundo fator.")
+    usuario = conferir_alvo_no_escopo(db, usuario_atual, db.query(User).filter(User.id == user_id).first())
     # ASVS 6.4.4: so redefine com DOIS meios diferentes de conferencia
     # (ordem fixa da lista, sem repeticao) e a confirmacao do procedimento.
     meios = [m for m in MEIOS_CONFERENCIA if m in dados.meios]
@@ -472,7 +515,7 @@ def redefinir_segundo_fator(
     db.add(AuditLog(
         usuario_id=usuario_atual.id, acao="segundo_fator_redefinido_pelo_admin", entidade="user",
         entidade_id=usuario.id, resultado="sucesso",
-        detalhes=f"Conferencia de identidade: {', '.join(meios)}. Procedimento 3.4.1 confirmado. Sessoes encerradas: {fechadas}.",
+        detalhes=f"Conferencia de identidade: {', '.join(meios)}. Procedimento 3.4.1 confirmado. Sessoes encerradas: {fechadas}." + _quem(usuario_atual),
     ))
     db.commit()
     return {"mensagem": "Segundo fator redefinido. A pessoa cadastra o aplicativo de novo no próximo login."}
@@ -499,11 +542,9 @@ def _exigir_outro_administrador(db: Session, alvo: User, acao: str) -> None:
 def bloquear_usuario(
     user_id: int,
     db: Session = Depends(get_db),
-    usuario_atual: User = Depends(exigir_perfis(*PERFIS_ADMIN))
+    usuario_atual: User = Depends(exigir_perfis(*PERFIS_GESTAO_PESSOAS))
 ):
-    usuario = db.query(User).filter(User.id == user_id).first()
-    if not usuario:
-        raise HTTPException(status_code=404, detail="Usuário não encontrado")
+    usuario = conferir_alvo_no_escopo(db, usuario_atual, db.query(User).filter(User.id == user_id).first())
     if not usuario.bloqueado:
         # 01/11/2026 (auditoria do administrador, M1)
         if usuario.id == usuario_atual.id:
@@ -515,7 +556,7 @@ def bloquear_usuario(
     db.add(AuditLog(
         usuario_id=usuario_atual.id, acao="bloqueio_usuario" if usuario.bloqueado else "desbloqueio_usuario",
         entidade="user", entidade_id=usuario.id,
-        resultado="sucesso", detalhes=f"Usuario {usuario.email} foi {estado}.",
+        resultado="sucesso", detalhes=f"Usuario {usuario.email} foi {estado}." + _quem(usuario_atual),
     ))
     db.commit()
     return {"mensagem": f"Usuário {estado} com sucesso"}

@@ -86,7 +86,7 @@
           "texto": "tipos de exame odontológico no piloto: periapical, interproximal, oclusal, panorâmica e tomografia"
         },
         "perfis": {
-          "valor": "6",
+          "valor": "7",
           "texto": "perfis de acesso, cada um vendo só o que precisa"
         },
         "anonimo": {
@@ -1923,7 +1923,8 @@
       "professor": "Professor",
       "estudante": "Estudante",
       "pesquisador": "Pesquisador",
-      "suporte": "Suporte"
+      "suporte": "Suporte",
+      "administrador_instituicao": "Administrador da instituição"
     },
     "encerrarAcessos": "Encerrar acessos",
     "encerrarAcessosDica": "Desconecta esta pessoa de todos os aparelhos. A conta continua ativa: ela só precisa entrar de novo.",

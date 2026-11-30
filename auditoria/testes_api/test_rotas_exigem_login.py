@@ -34,6 +34,12 @@ PUBLICAS_APROVADAS = {
     ("GET", "/health/orthanc"),
     # texto dos Termos de Uso (precisa ser lido antes do login)
     ("GET", "/termos"),
+    # instituições (30/11/2026): cadastro público da instituição, confirmação
+    # do e-mail do 1º administrador e lista (só nome e sigla das ativas) para o
+    # pedido de acesso; todas com limite de tentativas
+    ("POST", "/instituicoes/cadastro"),
+    ("POST", "/instituicoes/confirmar-email"),
+    ("GET", "/instituicoes/lista"),
 }
 
 METODOS = ("GET", "POST", "PUT", "PATCH", "DELETE")
