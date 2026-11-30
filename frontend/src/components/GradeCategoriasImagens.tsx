@@ -133,7 +133,6 @@ const MAPA_CONTAGEM: Record<Categoria['parametro'], keyof Contagens> = {
 }
 
 
-const GRUPOS: Categoria['chaveRotulo'][] = ['tipoRadiografia', 'achadoPrincipal', 'qualidadeTecnica']
 
 /**
  * Busca as contagens do acervo (total e por categoria) na API.
@@ -280,6 +279,32 @@ function CartaoCategoria({ categoria, contagem, total, indice, mostrarPercentual
   )
 }
 
+/**
+ * 29/11/2026 (relatorio de auditoria, ponto 04): as oito categorias de baixo
+ * (achados + alta qualidade) ficam COMPACTAS, na mesma faixa do cartao de
+ * Tomografia, com a descricao ao lado do nome - todas visiveis sem rolar a
+ * tela. Os cinco cartoes de tipo de radiografia nao mudam.
+ */
+function ItemCompacto({ categoria, contagem }: { categoria: Categoria; contagem: number | null }) {
+  const t = useTranslations('GradeCategorias')
+  const numero = useContador(contagem)
+  return (
+    <Link
+      href={`/pesquisa?${categoria.parametro}=${categoria.valor}`}
+      style={{ '--cor': categoria.destaque } as CSSProperties}
+      className="item-categoria-compacto group flex min-w-0 items-start gap-2 rounded-xl px-3 py-1.5 outline-hidden"
+      data-teste="categoria-compacta"
+    >
+      <span aria-hidden="true" className="cartao-ponto mt-1.5 h-2 w-2 shrink-0 rounded-full" />
+      <span className="min-w-0 flex-1 leading-tight">
+        <span className="text-sm font-semibold text-ink">{t(`categorias.${categoria.chaveTitulo}` as Parameters<typeof t>[0])}</span>{' '}
+        <span className="text-[11px] text-ink-3">{t(`descricoes.${categoria.chaveTitulo}` as Parameters<typeof t>[0])}</span>
+      </span>
+      <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-ink">{numero ?? '—'}</span>
+    </Link>
+  )
+}
+
 interface Props {
   /** Contagens ja buscadas pela pagina (evita buscar duas vezes). */
   contagens: Contagens | null
@@ -298,35 +323,45 @@ export default function GradeCategoriasImagens({ contagens }: Props) {
     return grupo?.[chave] ?? 0
   }
 
-  let indice = 0
+  const tipos = CATEGORIAS.filter((c) => c.chaveRotulo === 'tipoRadiografia')
+  const compactas = CATEGORIAS.filter((c) => c.chaveRotulo !== 'tipoRadiografia')
   return (
     <div className="space-y-9">
-      {GRUPOS.map((grupo) => {
-        const itens = CATEGORIAS.filter((c) => c.chaveRotulo === grupo)
-        return (
-          <section key={grupo} aria-labelledby={`grupo-${grupo}`}>
-            <div className="mb-4 flex items-center gap-3">
-              <h2 id={`grupo-${grupo}`} className="text-xs font-semibold uppercase tracking-[.18em] text-ink-2">
-                {t(`rotulos.${grupo}`)}
-              </h2>
-              <span className="h-px flex-1 bg-linear-to-r from-teal-400/40 to-transparent" aria-hidden="true" />
-              <span className="font-mono text-[11px] text-ink-4">{String(itens.length).padStart(2, '0')}</span>
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {itens.map((categoria) => (
-                <CartaoCategoria
-                  key={`${categoria.parametro}-${categoria.valor}`}
-                  categoria={categoria}
-                  contagem={contagemDaCategoria(categoria)}
-                  total={contagens?.total ?? null}
-                  indice={indice++}
-                  mostrarPercentual={mostrarPercentual}
-                />
+      <section aria-labelledby="grupo-tipoRadiografia">
+        <div className="mb-4 flex items-center gap-3">
+          <h2 id="grupo-tipoRadiografia" className="text-xs font-semibold uppercase tracking-[.18em] text-ink-2">
+            {t('rotulos.tipoRadiografia')}
+          </h2>
+          <span className="h-px flex-1 bg-linear-to-r from-teal-400/40 to-transparent" aria-hidden="true" />
+          <span className="font-mono text-[11px] text-ink-4">{String(tipos.length).padStart(2, '0')}</span>
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {tipos.map((categoria, indice) => (
+            <CartaoCategoria
+              key={`${categoria.parametro}-${categoria.valor}`}
+              categoria={categoria}
+              contagem={contagemDaCategoria(categoria)}
+              total={contagens?.total ?? null}
+              indice={indice}
+              mostrarPercentual={mostrarPercentual}
+            />
+          ))}
+          {/* ponto 04: achados e qualidade, compactos, ao lado de Tomografia */}
+          <section
+            aria-labelledby="grupo-achadoPrincipal"
+            className="painel-categorias-compactas min-w-0 rounded-2xl p-3 sm:col-span-2 lg:col-span-3 xl:col-span-3"
+          >
+            <h2 id="grupo-achadoPrincipal" className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[.18em] text-ink-2">
+              {t('rotulos.achadosEQualidade')}
+            </h2>
+            <div className="grid grid-cols-1 gap-x-2 gap-y-0.5 sm:grid-cols-2 xl:grid-cols-4">
+              {compactas.map((categoria) => (
+                <ItemCompacto key={`${categoria.parametro}-${categoria.valor}`} categoria={categoria} contagem={contagemDaCategoria(categoria)} />
               ))}
             </div>
           </section>
-        )
-      })}
+        </div>
+      </section>
       <style>{ESTILO_CARTOES}</style>
     </div>
   )
@@ -355,6 +390,15 @@ export const ESTILO_CARTOES = `
   box-shadow:0 0 0 1px color-mix(in srgb, var(--cor) 35%, transparent), 0 22px 48px -20px color-mix(in srgb, var(--cor) 80%, transparent);
 }
 .cartao-categoria:focus-visible{outline:2px solid var(--cor);outline-offset:3px}
+.painel-categorias-compactas{
+  background:rgba(255,255,255,.55);border:1px solid rgba(15,23,42,.08);
+  backdrop-filter:blur(7px) saturate(140%);-webkit-backdrop-filter:blur(7px) saturate(140%);
+  animation:cartaoEntra .7s cubic-bezier(.2,.8,.2,1) .35s backwards;
+}
+.dark .painel-categorias-compactas{background:rgba(7,11,16,.4);border-color:rgba(255,255,255,.07)}
+.item-categoria-compacto{transition:background-color .2s}
+.item-categoria-compacto:hover{background:color-mix(in srgb, var(--cor) 12%, transparent)}
+.item-categoria-compacto:focus-visible{outline:2px solid var(--cor);outline-offset:1px}
 .cartao-lanterna{background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%), color-mix(in srgb, var(--cor) 26%, transparent), transparent 70%)}
 .cartao-filete{background:linear-gradient(90deg, transparent, var(--cor), transparent);opacity:.7}
 .cartao-ponto{background:var(--cor);box-shadow:0 0 10px var(--cor)}
@@ -362,7 +406,7 @@ export const ESTILO_CARTOES = `
 .cartao-ver{color:color-mix(in srgb, var(--cor) 75%, #0f172a)}
 .dark .cartao-ver{color:color-mix(in srgb, var(--cor) 70%, #fff)}
 @keyframes cartaoEntra{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion: reduce){.cartao-categoria{animation:none;transition:none}.cartao-categoria:hover{transform:none}}
+@media (prefers-reduced-motion: reduce){.cartao-categoria,.painel-categorias-compactas{animation:none;transition:none}.cartao-categoria:hover{transform:none}}
 `
 
 /** Cor de destaque (mesma dos cartoes do Banco de imagens) de um tipo de

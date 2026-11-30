@@ -80,7 +80,7 @@ export default function GruposPage() {
         <main className="min-w-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
           <h1 className="titulo-pagina tela-entra flex items-center gap-2"><Users aria-hidden="true" className="h-6 w-6" /> {t('titulo')}</h1>
           {cria && (
-            <div role="tablist" aria-label={t('titulo')} className="flex flex-wrap gap-2 border-b border-base-border">
+            <div role="tablist" aria-label={t('titulo')} className="abas-vidro inline-flex flex-wrap gap-1 p-1">
               {abas.map((a) => (
                 <button
                   key={a.chave}
@@ -90,8 +90,8 @@ export default function GruposPage() {
                   aria-selected={aba === a.chave}
                   aria-controls={`painel-${a.chave}`}
                   onClick={() => trocar(a.chave)}
-                  className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-2 text-sm font-medium transition ${
-                    aba === a.chave ? 'border-brand text-brand' : 'border-transparent text-ink-2 hover:text-ink'
+                  className={`flex items-center gap-2 px-4 py-1.5 text-sm font-medium transition ${
+                    aba === a.chave ? 'text-white' : 'text-ink-2 hover:text-ink'
                   }`}
                 >
                   {a.rotulo}

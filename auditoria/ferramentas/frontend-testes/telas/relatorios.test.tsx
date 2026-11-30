@@ -95,16 +95,16 @@ describe('tabelas', () => {
     await abrir('administrador')
     expect(tabela('Fichas por status').textContent).toContain('30 (75%)')
     expect(tabela('Fichas por status').textContent).toContain('10 (25%)')
-    const tipos = tabela('Fichas por tipo de radiografia').textContent ?? ''
+    const tipos = tabela('Acervo curado por tipo de radiografia').textContent ?? ''
     expect(tipos).toContain('Panorâmica30 (75%)')
     expect(tipos).toContain('cefalometrica5 (13%)') // valor fora da lista aparece como veio
     expect(tipos).toContain('Não informado5 (13%)')
-    expect(within(tabela('Fichas por qualidade técnica')).getByText('Sem dados.')).toBeTruthy()
+    expect(within(tabela('Acervo curado por qualidade técnica')).getByText('Sem dados.')).toBeTruthy()
   })
 
   it('achados: porcentagem sobre o total de fichas e rotulos de cada origem', async () => {
     await abrir('administrador')
-    const achados = tabela('Fichas por achado (alterações observadas)').textContent ?? ''
+    const achados = tabela('Acervo curado por achado (alterações observadas)').textContent ?? ''
     expect(achados).toContain('Cárie em esmalte10 (25%)') // item de "alteracoes observadas"
     expect(achados).toContain('Sem alterações8 (20%)')
     expect(achados).toContain('Cárie4 (10%)') // achado principal antigo
@@ -114,7 +114,7 @@ describe('tabelas', () => {
 
   it('curadores: nome vindo dos numeros, da lista de usuarios, "Usuário #" e "sem curador"', async () => {
     await abrir('administrador')
-    const curadores = tabela('Fichas por curador').textContent ?? ''
+    const curadores = tabela('Curadorias concluídas por curador').textContent ?? ''
     expect(curadores).toContain('Curadora Sete25')
     expect(curadores).toContain('Curador Oito10')
     expect(curadores).toContain('Usuário #94')
@@ -123,7 +123,7 @@ describe('tabelas', () => {
 
   it('lista de usuarios e cartao pessoal que falham: a tela segue com o resto', async () => {
     await abrir('administrador', { 'GET /users/': { status: 403 }, 'GET /curation/minhas-estatisticas': { status: 500 } })
-    expect(tabela('Fichas por curador').textContent).toContain('Usuário #810')
+    expect(tabela('Curadorias concluídas por curador').textContent).toContain('Usuário #810')
     expect(screen.queryByText('Minhas estatísticas (mês atual)')).toBeNull()
   })
 
@@ -131,7 +131,7 @@ describe('tabelas', () => {
     const servidor = await abrir('curador', {
       'GET /admin/stats': { corpo: { ...STATS, por_curador: { curador_1: 25, curador_2: 10, curador_3: 4, nao_informado: 1 }, nomes_curadores: {} } },
     })
-    const curadores = tabela('Fichas por curador')
+    const curadores = tabela('Curadorias concluídas por curador')
     const texto = curadores.textContent ?? ''
     expect(texto).toContain('Curador 125')
     expect(texto).toContain('Curador 210')
@@ -198,7 +198,7 @@ describe('meus dados e cada curador', () => {
 
   it('curador: a propria linha com o nome e "(você)"; os outros so pela posicao', async () => {
     await abrir('curador', { 'GET /admin/stats': { corpo: COMO_CURADOR }, 'GET /curation/minhas-estatisticas': { corpo: MINHAS } })
-    const texto = tabela('Fichas por curador').textContent ?? ''
+    const texto = tabela('Curadorias concluídas por curador').textContent ?? ''
     expect(texto).toContain('Curador 125')
     expect(texto).toContain('Pessoa Teste (você)10')
     expect(texto).toContain('Curador 34')

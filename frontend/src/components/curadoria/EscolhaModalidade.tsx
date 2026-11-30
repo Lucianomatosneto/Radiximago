@@ -24,6 +24,21 @@ export const ORDEM_MODALIDADES = [
   'nao_informado',
 ] as const
 
+/** 29/11/2026 (relatorio, ponto 21): as 5 modalidades aparecem SEMPRE na
+ *  escolha, mesmo sem imagens na fila (antes so apareciam as que tinham
+ *  imagens, e Panoramica/Tomografia "sumiam") */
+export const MODALIDADES_PRINCIPAIS = ['periapical', 'interproximal', 'oclusal', 'panoramica', 'tomografia'] as const
+const EXTRAS = ['intraoral', 'nao_informado'] as const
+const MODALIDADES_CONHECIDAS = new Set<string>([...MODALIDADES_PRINCIPAIS, ...EXTRAS])
+
+/** exames que outro curador abriu (ficam na fila de quem abriu) */
+export type EmAndamentoOutro = { tipo: string; curador: string | null; total: number }
+
+/** as 5 principais + intraoral/nao informado quando houver */
+export function modalidadesParaEscolher(porTipo: Record<string, number>): string[] {
+  return [...MODALIDADES_PRINCIPAIS, ...EXTRAS.filter((m) => (porTipo[m] ?? 0) > 0)]
+}
+
 /** modalidades presentes na fila (contagem > 0), na ordem fixa */
 export function modalidadesPresentes(porTipo: Record<string, number>): string[] {
   return ORDEM_MODALIDADES.filter((m) => (porTipo[m] ?? 0) > 0)
@@ -36,35 +51,70 @@ export function totalDaFila(porTipo: Record<string, number>): number {
 export function PerguntaModalidade({
   porTipo,
   onEscolher,
+  emAndamentoOutros = [],
 }: {
   porTipo: Record<string, number>
   /** '' = todas */
   onEscolher: (tipo: string) => void
+  emAndamentoOutros?: EmAndamentoOutro[]
 }) {
   const t = useTranslations('ModalidadeFila')
-  const opcoes = [...modalidadesPresentes(porTipo).map((m) => ({ valor: m, total: porTipo[m] })), { valor: '', total: totalDaFila(porTipo) }]
+  const opcoes = [...modalidadesParaEscolher(porTipo).map((m) => ({ valor: m, total: porTipo[m] ?? 0 })), { valor: '', total: totalDaFila(porTipo) }]
   return (
-    <section className="mx-auto mt-6 w-full max-w-3xl rounded-2xl border border-teal-400/40 bg-base-surface p-5 shadow-lg">
+    <section className="mx-auto mt-6 w-full max-w-3xl rounded-3xl border border-white/10 bg-base-surface/80 p-6 shadow-2xl shadow-black/30 backdrop-blur-md">
       <div role="group" aria-labelledby="pergunta-modalidade">
-        <h2 id="pergunta-modalidade" className="text-base font-semibold text-ink">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-teal-300">{t('etiqueta')}</p>
+        <h2 id="pergunta-modalidade" className="mt-1 text-xl font-semibold tracking-tight text-ink">
           {t('pergunta')}
         </h2>
-        <p className="mt-1 text-xs text-ink-2">{t('perguntaExplica')}</p>
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {opcoes.map(({ valor, total }) => (
-            <button
-              key={valor || 'todas'}
-              type="button"
-              onClick={() => onEscolher(valor)}
-              className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-3 text-left text-sm font-medium transition hover:border-teal-300 hover:bg-teal-400/10 ${
-                valor ? 'border-base-border text-ink' : 'border-teal-400/50 text-teal-100'
-              }`}
-            >
-              <span>{t(valor || 'todas')}</span>
-              <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs tabular-nums">{total}</span>
-            </button>
-          ))}
+        <p className="mt-1 text-sm text-ink-2">{t('perguntaExplica')}</p>
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {opcoes.map(({ valor, total }) => {
+            const vazia = valor !== '' && total === 0
+            return (
+              <button
+                key={valor || 'todas'}
+                type="button"
+                onClick={() => onEscolher(valor)}
+                disabled={vazia}
+                aria-describedby={vazia ? 'modalidade-vazia' : undefined}
+                className={`group flex min-h-[64px] items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 ${
+                  vazia
+                    ? 'cursor-not-allowed border-white/5 bg-white/[0.02] text-ink-2/70'
+                    : valor
+                      ? 'border-white/10 bg-white/[0.04] text-ink hover:-translate-y-0.5 hover:border-teal-300/70 hover:bg-teal-400/10 hover:shadow-lg hover:shadow-teal-500/10'
+                      : 'border-teal-400/50 bg-gradient-to-b from-teal-300/20 to-teal-500/10 text-teal-50 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-teal-500/20'
+                }`}
+              >
+                <span className="flex flex-col">
+                  <span>{t(valor || 'todas')}</span>
+                  {vazia && <span className="text-[11px] font-normal">{t('nenhuma')}</span>}
+                </span>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-xs tabular-nums ${
+                    vazia ? 'bg-white/5' : 'bg-white/10 ring-1 ring-inset ring-white/15 group-hover:bg-teal-300/20'
+                  }`}
+                >
+                  {total}
+                </span>
+              </button>
+            )
+          })}
         </div>
+        <span id="modalidade-vazia" className="sr-only">{t('nenhuma')}</span>
+        {emAndamentoOutros.length > 0 && (
+          <div role="note" className="mt-4 rounded-2xl border border-amber-300/30 bg-amber-300/10 px-4 py-3 text-xs text-ink">
+            <p className="font-semibold text-amber-200">{t('comOutroTitulo')}</p>
+            <ul className="mt-1 space-y-0.5">
+              {emAndamentoOutros.map((a) => (
+                <li key={`${a.tipo}-${a.curador}`}>
+                  {t('comOutro', { total: a.total, tipo: t(MODALIDADES_CONHECIDAS.has(a.tipo) ? a.tipo : 'nao_informado'), curador: a.curador ?? '—' })}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 text-ink-2">{t('comOutroExplica')}</p>
+          </div>
+        )}
         {/* 23/11/2026: periapical, interproximal e oclusal so se separam
             olhando - a triagem faz isso em lote */}
         {((porTipo.intraoral ?? 0) > 0 || (porTipo.nao_informado ?? 0) > 0) && (
@@ -90,7 +140,8 @@ export function CaixaModalidade({
   onEscolher: (tipo: string) => void
 }) {
   const t = useTranslations('ModalidadeFila')
-  const presentes = modalidadesPresentes(porTipo)
+  // 29/11/2026 (ponto 21): as 5 modalidades sempre na lista
+  const presentes = modalidadesParaEscolher(porTipo)
   // a escolhida continua na lista mesmo sem imagens (fila daquele tipo acabou)
   const lista = valor && !presentes.includes(valor) ? [...presentes, valor] : presentes
   return (

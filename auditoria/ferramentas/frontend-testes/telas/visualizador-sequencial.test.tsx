@@ -643,3 +643,25 @@ describe('com o OHIF (estudos DICOM)', () => {
     expect(enviadas('radix-comando').map((m) => m.comando)).toEqual(['rotateViewportCW', 'rotateViewportCCW'])
   })
 })
+
+// 29/11/2026 (relatorio, ponto 08): "Ver imagem selecionada em sequencia" abre
+// num clique so com imagem a esquerda, dados da curadoria a direita e as
+// marcacoes do curador ligadas; navegar mantem o layout.
+describe('ponto 08: abrir com o painel da curadoria', () => {
+  it('uma imagem por vez, quadro da curadoria aberto e marcacoes ligadas; navegar mantem', async () => {
+    servidor()
+    abrir(TRES, { descricaoAoLado: true })
+    await waitFor(() => expect(etiquetas[1]?.ampliado).toBe(true))
+    expect(screen.getByTitle('Ocultar as marcações do curador desta imagem').getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('img', { name: 'Imagem de teste 1' }).getAttribute('data-tipo')).toBe('marcada')
+    fireEvent.keyDown(document, { key: 'ArrowRight' })
+    await waitFor(() => expect(etiquetas[2]?.ampliado).toBe(true))
+  })
+
+  it('sem descricaoAoLado continua como antes (marcacoes desligadas)', async () => {
+    servidor()
+    abrir(TRES)
+    await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalled())
+    expect(screen.queryByTitle('Ocultar as marcações do curador desta imagem')).toBeNull()
+  })
+})

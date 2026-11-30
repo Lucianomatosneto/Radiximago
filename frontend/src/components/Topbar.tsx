@@ -228,8 +228,9 @@ export default function Topbar({
   return (
     <>
     <header
-      className={`flex h-16 items-center justify-between gap-2 border-b border-base-border bg-base px-3 sm:h-20 sm:px-6 ${
-        fixa ? 'sticky top-0 z-30 bg-base/90 backdrop-blur-md' : ''
+      // 29/11/2026 (relatorio, diretriz visual): barra em vidro fosco
+      className={`vidro flex h-16 items-center justify-between gap-2 border-b border-base-border px-3 sm:h-20 sm:px-6 ${
+        fixa ? 'sticky top-0 z-30' : ''
       }`}
     >
       <div className="flex min-w-0 items-center gap-4">

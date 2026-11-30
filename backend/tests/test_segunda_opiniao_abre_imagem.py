@@ -1,0 +1,76 @@
+"""
+SEGUNDA OPINIAO: AS IMAGENS PENDENTES ABREM PARA O REVISOR (relatorio de
+auditoria, ponto 24 - 29/11/2026).
+
+Causa encontrada: a imagem que chegou por "enviar para analise" (estudante
+-> curador A) so e visivel para quem enviou e para o curador A. Quando A
+pede segunda opiniao, o curador B (revisor) via a imagem na fila, mas o
+link do visualizador, a previa e as series respondiam 404 - a imagem nao
+abria. Agora: imagem com segunda opiniao EM ANDAMENTO (solicitada ou
+respondida) abre para os perfis da Segunda opiniao (curador e
+administrador). Nada mais muda na visibilidade.
+"""
+
+import pytest
+
+from app.modules.curations import StatusCuradoria
+from app.modules.orthanc_references import DestinoImagem, OrthancReference
+from app.modules.users import UserRole
+from tests.conftest import cabecalho_auth, obter_token
+
+
+@pytest.fixture()
+def cenario(client, db, criar_usuario, criar_ficha):
+    estudante = criar_usuario(perfil=UserRole.estudante)
+    curador_a = criar_usuario(perfil=UserRole.curador)
+    curador_b = criar_usuario(perfil=UserRole.curador)
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value)
+    ref = db.get(OrthancReference, ficha.orthanc_reference_id)
+    ref.destino = DestinoImagem.ANALISE.value
+    ref.enviado_por_id = estudante.id
+    ref.analise_destinatario_id = curador_a.id
+    db.commit()
+    return estudante, curador_a, curador_b, ficha, ref
+
+
+def _pedir(client, curador, ficha):
+    r = client.post(f"/curation/{ficha.id}/request-review", headers=cabecalho_auth(obter_token(client, curador.email)),
+                    json={"motivo": "Dúvida no achado.", "primeiro_parecer": "Acho que é cárie."})
+    assert r.status_code == 200, r.text
+
+
+def test_revisor_abre_imagem_em_analise_com_segunda_opiniao(client, cenario):
+    _, curador_a, curador_b, ficha, ref = cenario
+    h_b = cabecalho_auth(obter_token(client, curador_b.email))
+    # antes do pedido, B nao ve a imagem de analise de A (regra mantida)
+    assert client.get(f"/curation/{ref.id}/viewer-url", headers=h_b).status_code == 404
+    _pedir(client, curador_a, ficha)
+    fila = client.get("/curation/reviews/pending", headers=h_b).json()["itens"]
+    assert any(i["curation"]["id"] == ficha.id for i in fila)
+    r = client.get(f"/curation/{ref.id}/viewer-url", headers=h_b)
+    assert r.status_code == 200, r.text
+    assert r.json()["abrivel"] is True and ref.study_instance_uid in r.json()["viewer_url"]
+    assert client.get(f"/curation/{ficha.id}", headers=h_b).status_code == 200
+
+
+def test_estudante_continua_sem_acesso_a_imagem_dos_outros(client, cenario, criar_usuario):
+    _, curador_a, _, ficha, ref = cenario
+    _pedir(client, curador_a, ficha)
+    outro = criar_usuario(perfil=UserRole.estudante)
+    h = cabecalho_auth(obter_token(client, outro.email))
+    assert client.get(f"/curation/{ref.id}/viewer-url", headers=h).status_code in (403, 404)
+
+
+def test_portaria_do_visualizador_libera_o_estudo_para_o_revisor(client, db, cenario):
+    """O OHIF busca a imagem pela portaria (GET /visualizador/autorizar):
+    sem isso o link abria, mas a imagem nao carregava."""
+    from tests.test_acesso_imagens import _pedir as pedir_portaria, _uid_numerico
+
+    _, curador_a, curador_b, ficha, ref = cenario
+    ref.study_instance_uid = _uid_numerico()
+    db.commit()
+    t_b = obter_token(client, curador_b.email)
+    uri = f"/dicom-web/studies/{ref.study_instance_uid}/series"
+    assert pedir_portaria(client, t_b, uri).status_code == 403  # antes do pedido: nao ve
+    _pedir(client, curador_a, ficha)
+    assert pedir_portaria(client, t_b, uri).status_code == 204  # com segunda opiniao: abre
