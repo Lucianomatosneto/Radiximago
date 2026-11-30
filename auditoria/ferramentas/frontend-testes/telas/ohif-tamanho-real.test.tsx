@@ -66,6 +66,11 @@ describe('botoes', () => {
     montar({ PixelSpacing: [0.1, 0.1] }, 0.1)
     const grupo = screen.getByRole('group', { name: 'Tamanho da imagem' })
     expect(within(grupo).getAllByRole('button').map((b) => b.textContent)).toEqual(['1:1', 'Tamanho real', 'Calibrar tela'])
+    // 30/11/2026: embaixo, no centro - em cima a direita ficam os selos do
+    // Radix (girar, marcacoes, holofote, "i") e cobriam estes botoes
+    expect(grupo.style.bottom).toBe('8px')
+    expect(grupo.style.left).toBe('50%')
+    expect(grupo.style.top).toBe('')
   })
 
   it('"1:1": um pixel da imagem = um pixel da tela', () => {

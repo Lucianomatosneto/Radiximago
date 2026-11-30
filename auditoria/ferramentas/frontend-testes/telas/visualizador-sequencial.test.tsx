@@ -260,6 +260,26 @@ describe('uma imagem por vez', () => {
     expect(sair).toHaveBeenCalled()
   })
 
+  // 30/11/2026 (pedido do Luciano: abrir em tela cheia): se o navegador
+  // recusar ao abrir, a tela cheia entra no primeiro clique dentro dele
+  it('tela cheia recusada ao abrir: entra no primeiro clique, uma vez so', async () => {
+    servidor()
+    let chamadas = 0
+    const entrar = vi.fn(async () => {
+      chamadas += 1
+      if (chamadas === 1) throw new Error('sem gesto da pessoa')
+    })
+    HTMLElement.prototype.requestFullscreen = entrar
+    Object.defineProperty(document, 'fullscreenElement', { value: null, configurable: true })
+    abrir(TRES)
+    await act(async () => {})
+    expect(entrar).toHaveBeenCalledTimes(1)
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Tela cheia' }).parentElement as HTMLElement)
+    expect(entrar).toHaveBeenCalledTimes(2)
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Tela cheia' }).parentElement as HTMLElement)
+    expect(entrar).toHaveBeenCalledTimes(2)
+  })
+
   it('"Ampliar" a descricao: quadro na metade direita e moldura em volta de imagem + quadro', async () => {
     const usuario = userEvent.setup()
     servidor()

@@ -114,8 +114,18 @@ function montar(modalidade: string, cortes: number, dados: Float32Array = exameH
     setToolPassive: ReturnType<typeof vi.fn>
     setToolEnabled: ReturnType<typeof vi.fn>
     setToolDisabled: ReturnType<typeof vi.fn>
+    // Crosshairs (MPR obliquo): a instancia da ferramenta
+    instancia: { resetCrosshairs: ReturnType<typeof vi.fn>; _getReferenceLineSlabThicknessControlsOn?: () => boolean }
+    getToolInstance: (n: string) => unknown
   }
-  const grupo = (): Grupo => ({ hasTool: () => true, setToolActive: vi.fn(), setToolPassive: vi.fn(), setToolEnabled: vi.fn(), setToolDisabled: vi.fn() })
+  const grupo = (): Grupo => {
+    const g: Grupo = {
+      hasTool: () => true, setToolActive: vi.fn(), setToolPassive: vi.fn(), setToolEnabled: vi.fn(), setToolDisabled: vi.fn(),
+      instancia: { resetCrosshairs: vi.fn() },
+      getToolInstance: () => g.instancia,
+    }
+    return g
+  }
   // "mpr" = grupo dos quadros de plano no OHIF 3.9 (tem a ferramenta ReferenceLines)
   const grupos: Record<string, Grupo> = { default: grupo(), volume3d: grupo(), mpr: grupo() }
   ;(window as unknown as { services: unknown }).services = {
@@ -274,6 +284,72 @@ describe('janelas', () => {
   })
 })
 
+// 3D SO OSSO COM LIMIAR (30/11/2026, pedido do Luciano: "gerar somente a
+// imagem ossea livre de partes moles"). Abaixo do limiar o volume fica
+// transparente; o limiar e automatico (Otsu acima das partes moles) e pode
+// ser ajustado no painel.
+describe('3D so osso (limiar)', () => {
+  // opacidade da funcao (pontos [valor, opacidade]) num valor, por interpolacao
+  function opacidadeEm(pontos: number[][], x: number) {
+    const ps = [...pontos].sort((a, b) => a[0] - b[0])
+    if (x <= ps[0][0]) return ps[0][1]
+    for (let i = 1; i < ps.length; i++) {
+      if (x <= ps[i][0]) {
+        const [x0, y0] = ps[i - 1]
+        const [x1, y1] = ps[i]
+        return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0 || 1)
+      }
+    }
+    return ps[ps.length - 1][1]
+  }
+  afterEach(() => window.localStorage.clear())
+
+  it('exame fora de HU: partes moles (~1000) transparentes, osso (1800-3000) visivel', () => {
+    const { vps } = montar('CT', 120, exameNaoHu())
+    const p = vps.d3.opacidade.pontos
+    expect(opacidadeEm(p, 1000)).toBe(0)
+    expect(opacidadeEm(p, 1050)).toBe(0)
+    expect(opacidadeEm(p, 2600)).toBeGreaterThan(0.5)
+  })
+
+  it('exame em HU: partes moles (0-90) transparentes, osso (700+) visivel', () => {
+    const { vps } = montar('CT', 120, exameHu())
+    const p = vps.d3.opacidade.pontos
+    expect(opacidadeEm(p, 90)).toBe(0)
+    expect(opacidadeEm(p, 1500)).toBeGreaterThan(0.5)
+  })
+
+  it('volume ainda vazio quando o 3D abre: nada e aplicado; quando chega, o osso entra (antes virava bloco vermelho)', () => {
+    const vazio = new Float32Array(20000)
+    const { vps } = montar('CT', 120, vazio, true)
+    expect(vps.d3.setProperties).not.toHaveBeenCalledWith({ preset: 'CT-Bone' })
+    expect(within(painel()).getByText('Carregando o volume…')).toBeTruthy()
+    vazio.set(exameNaoHu())
+    vi.advanceTimersByTime(2000)
+    expect(vps.d3.setProperties).toHaveBeenCalledWith({ preset: 'CT-Bone' })
+    expect(opacidadeEm(vps.d3.opacidade.pontos, 1000)).toBe(0)
+    expect(within(painel()).getByRole('slider', { name: 'Limiar do osso (HU)' })).toBeTruthy()
+  })
+
+  it('o limiar ajustado no painel vale, fica guardado e "Automático" volta ao do exame', () => {
+    const { vps } = montar('CT', 120, exameHu())
+    const controle = within(painel()).getByRole('slider', { name: 'Limiar do osso (HU)' }) as HTMLInputElement
+    fireEvent.change(controle, { target: { value: '1100' } })
+    expect(opacidadeEm(vps.d3.opacidade.pontos, 1000)).toBe(0) // osso de 700-1000 tambem sumiu
+    expect(opacidadeEm(vps.d3.opacidade.pontos, 1500)).toBeGreaterThan(0)
+    expect(window.localStorage.getItem('radix-limiar-osso-3d')).toBe('1100')
+    fireEvent.click(within(painel()).getByRole('button', { name: 'Voltar ao limiar automático do exame' }))
+    expect(window.localStorage.getItem('radix-limiar-osso-3d')).toBeNull()
+    expect(opacidadeEm(vps.d3.opacidade.pontos, 1000)).toBeGreaterThan(0)
+  })
+
+  it('sem o 3D na tela: sem o controle do limiar', () => {
+    montar('CT', 120)
+    fireEvent.click(botao('3D'))
+    expect(within(painel()).queryByRole('slider', { name: 'Limiar do osso (HU)' })).toBeNull()
+  })
+})
+
 // LINHAS DE REFERENCIA (23/11/2026, pedido do Luciano): em cada quadro de
 // plano aparece a linha do corte que esta no quadro ATIVO (o que o curador
 // esta passando). Ferramenta ReferenceLines do OHIF, ligada no grupo "mpr".
@@ -304,6 +380,41 @@ describe('linhas de referencia', () => {
     grupos.mpr.setToolEnabled.mockClear()
     fireEvent.click(botao('Linhas de referência'))
     expect(grupos.mpr.setToolEnabled).toHaveBeenCalledWith('ReferenceLines')
+  })
+})
+
+// MPR OBLIQUO (30/11/2026, pedido do Luciano: "rotacionar as linhas para
+// angular conforme a estrutura"): a ferramenta Crosshairs do OHIF no grupo
+// "mpr" - arrastar a bolinha da ponta de uma linha gira o plano.
+describe('MPR obliquo (girar linhas)', () => {
+  it('liga: Crosshairs no botao esquerdo, sem as linhas fixas e sem os quadrados de espessura', () => {
+    const { grupos } = montar('CT', 120)
+    expect(botao('Girar linhas (oblíquo): angular os planos conforme a estrutura').getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(botao('Girar linhas (oblíquo): angular os planos conforme a estrutura'))
+    expect(grupos.mpr.setToolActive).toHaveBeenCalledWith('Crosshairs', { bindings: [{ mouseButton: 1 }] })
+    expect(grupos.mpr.setToolPassive).toHaveBeenCalledWith('Pan', { removeAllBindings: true })
+    expect(grupos.mpr.setToolDisabled).toHaveBeenCalledWith('ReferenceLines')
+    expect(grupos.mpr.instancia._getReferenceLineSlabThicknessControlsOn?.()).toBe(false)
+    expect(botao('Girar linhas (oblíquo): angular os planos conforme a estrutura').getAttribute('aria-pressed')).toBe('true')
+    expect(botao('Linhas de referência').getAttribute('aria-pressed')).toBe('false')
+    expect(within(painel()).getByRole('note').textContent).toMatch(/bolinha da ponta para girar/)
+    // as linhas fixas nao voltam sozinhas enquanto o obliquo esta ligado
+    grupos.mpr.setToolEnabled.mockClear()
+    vi.advanceTimersByTime(2000)
+    expect(grupos.mpr.setToolEnabled).not.toHaveBeenCalledWith('ReferenceLines')
+  })
+
+  it('"Restaurar ângulos" volta os planos retos; desligar devolve o mover e as linhas', () => {
+    const { grupos } = montar('CT', 120)
+    fireEvent.click(botao('Girar linhas (oblíquo): angular os planos conforme a estrutura'))
+    fireEvent.click(botao('Voltar os planos aos ângulos retos'))
+    expect(grupos.mpr.instancia.resetCrosshairs).toHaveBeenCalled()
+    grupos.mpr.setToolActive.mockClear()
+    fireEvent.click(botao('Girar linhas (oblíquo): angular os planos conforme a estrutura'))
+    expect(grupos.mpr.setToolDisabled).toHaveBeenCalledWith('Crosshairs')
+    expect(grupos.mpr.setToolActive).toHaveBeenCalledWith('Pan', { bindings: [{ mouseButton: 1 }] })
+    expect(grupos.mpr.setToolEnabled).toHaveBeenCalledWith('ReferenceLines')
+    expect(within(painel()).queryByRole('button', { name: 'Voltar os planos aos ângulos retos' })).toBeNull()
   })
 })
 

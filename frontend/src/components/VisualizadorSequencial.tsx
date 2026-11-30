@@ -697,12 +697,35 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     // abertura, normalmente e aceito. Se o navegador recusar, a tela abre
     // normal e o botao "Tela cheia" continua disponivel.
     const painel = containerRef.current
+    // 30/11/2026 (pedido do Luciano: "deve abrir em tela cheia"): quando o
+    // navegador recusa (o clique que abriu ja "venceu" - ex.: a tomografia
+    // demorou a carregar), a tela cheia entra no PRIMEIRO clique ou tecla
+    // dentro do visualizador. So uma vez: quem sair da tela cheia fica fora.
+    let segundaChance: ((ev: Event) => void) | null = null
+    function tirarSegundaChance() {
+      if (painel && segundaChance) {
+        painel.removeEventListener('pointerdown', segundaChance, true)
+        painel.removeEventListener('keydown', segundaChance, true)
+      }
+      segundaChance = null
+    }
     if (painel && document.fullscreenElement !== painel && painel.requestFullscreen) {
       painel.requestFullscreen().catch(() => {
-        // recusado pelo navegador: segue fora da tela cheia
+        // recusado pelo navegador: tenta de novo no primeiro gesto da pessoa
+        segundaChance = (ev: Event) => {
+          tirarSegundaChance()
+          // o proprio botao "Tela cheia" ja faz isso (nao pedir duas vezes)
+          if ((ev.target as HTMLElement | null)?.closest?.('[data-tela-cheia]')) return
+          if (!document.fullscreenElement) painel.requestFullscreen().catch(() => undefined)
+        }
+        painel.addEventListener('pointerdown', segundaChance, true)
+        painel.addEventListener('keydown', segundaChance, true)
       })
     }
-    return () => document.removeEventListener('fullscreenchange', aoMudarTelaCheia)
+    return () => {
+      document.removeEventListener('fullscreenchange', aoMudarTelaCheia)
+      tirarSegundaChance()
+    }
   }, [])
 
   useEffect(() => {
@@ -951,6 +974,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
           <button
             type="button"
             onClick={alternarTelaCheia}
+            data-tela-cheia
             aria-label={telaCheia ? t('sairTelaCheia') : t('telaCheia')}
             className="rounded-full border border-base-border px-3 py-1.5 text-sm text-slate-300 hover:border-brand hover:text-brand-300"
           >
