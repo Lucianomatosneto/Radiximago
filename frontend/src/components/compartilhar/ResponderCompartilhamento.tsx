@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import EditorMarcacoesLocais from './EditorMarcacoesLocais'
+import type { Marcacao } from '../../lib/marcacoes'
 
 // RESPONDER a quem compartilhou a imagem, sem digitar e-mail: a mesma imagem
 // volta para quem enviou, com a resposta como recado (e as anotacoes de quem
@@ -19,9 +21,13 @@ export default function ResponderCompartilhamento({
   remetenteNome,
   icone = false,
   compacto = false,
+  curationId,
 }: {
   compartilhamentoId: number
   remetenteNome: string
+  /** ponto 17 (29/11/2026): com ele, da para desenhar marcacoes locais na
+   *  imagem e manda-las junto com a resposta */
+  curationId?: number
   icone?: boolean
   /** botao pequeno, no padrao dos icones da grade de imagens (Pesquisa) */
   compacto?: boolean
@@ -32,6 +38,8 @@ export default function ResponderCompartilhamento({
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState('')
   const [enviado, setEnviado] = useState(false)
+  const [locais, setLocais] = useState<Marcacao[]>([])
+  const [editando, setEditando] = useState(false)
   const campoRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
@@ -58,7 +66,7 @@ export default function ResponderCompartilhamento({
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mensagem }),
+        body: JSON.stringify(locais.length ? { mensagem, marcacoes_locais: locais } : { mensagem }),
       })
       if (r.status === 429) {
         setErro(t('erroMuitas'))
@@ -69,6 +77,7 @@ export default function ResponderCompartilhamento({
         return
       }
       setTexto('')
+      setLocais([])
       setAberto(false)
       setEnviado(true)
     } catch {
@@ -125,6 +134,28 @@ export default function ResponderCompartilhamento({
         aria-label={t('placeholderResposta')}
         className="w-full resize-y rounded-md border border-sky-500/40 bg-black/30 px-2 py-1.5 text-xs leading-snug text-ink outline-hidden placeholder:text-slate-500 focus:border-sky-300"
       />
+      {curationId !== undefined && (
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px]">
+          <button type="button" onClick={() => setEditando(true)} className="rounded-md border border-pink-400/60 px-2 py-0.5 text-pink-700 hover:bg-pink-500/10 dark:text-pink-200">
+            {locais.length ? t('marcacoesLocaisEditar', { n: locais.length }) : t('marcacoesLocaisMarcar')}
+          </button>
+          {locais.length > 0 && (
+            <button type="button" onClick={() => setLocais([])} className="text-ink-3 underline">{t('marcacoesLocaisLimpar')}</button>
+          )}
+          <span className="basis-full text-[10px] text-slate-500">{t('marcacoesLocaisExplica')}</span>
+        </div>
+      )}
+      {editando && curationId !== undefined && (
+        <EditorMarcacoesLocais
+          urlImagem={`${API}/search/${curationId}/preview`}
+          inicial={locais}
+          onConcluir={(m) => {
+            setLocais(m)
+            setEditando(false)
+          }}
+          onCancelar={() => setEditando(false)}
+        />
+      )}
       {erro && <p role="alert" className="mt-1 text-xs text-red-400">{erro}</p>}
       <div className="mt-1 flex items-center justify-between gap-2">
         <span className="text-[10px] text-slate-500">{t('respostaExplicacao')}</span>

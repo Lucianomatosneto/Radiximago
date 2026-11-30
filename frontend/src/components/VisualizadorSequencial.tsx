@@ -38,6 +38,9 @@ export interface ItemSequencia {
   achados_detalhe?: string | null
   alteracoes_observadas?: string[] | null
   marcacoes?: Marcacao[]
+  /** ponto 17 (29/11/2026): marcacoes LOCAIS de quem respondeu um
+   *  compartilhamento - o OHIF as desenha rosa e tracejadas (sugerida) */
+  marcacoes_locais?: Marcacao[]
   qualidade_tecnica?: string | null
   dentes?: number[] | null
   achado_principal?: string | null
@@ -148,6 +151,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   )
   const t = useTranslations('Visualizador')
   const tDescricao = useTranslations('DescricaoCuradoria')
+  const tLocais = useTranslations('MarcacoesLocais')
   const containerRef = useRef<HTMLDivElement>(null)
   const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao()
   // extra da auditoria (01/11/2026): o ultimo download que falhou por culpa do
@@ -247,7 +251,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     if (!janela || !origemOhif) return
     // cada marcacao leva o texto ja traduzido ("Marcação 1: Cárie"),
     // que o OHIF mostra ao passar o mouse sobre o numero ou a forma
-    const estudos: Record<string, (Marcacao & { texto: string })[]> = {}
+    const estudos: Record<string, (Marcacao & { texto: string; sugerida?: boolean })[]> = {}
     const visiveis: string[] = []
     for (const item of emGrade ? itensPagina : [itens[indice]]) {
       const uid = estudoDe(item?.viewer_url ?? null)
@@ -258,11 +262,20 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
       const naImagemCarregada = desfazer
         ? girarMarcacoes(item.marcacoes ?? [], desfazer as 90 | 180 | 270)
         : (item.marcacoes ?? [])
-      estudos[uid] = naImagemCarregada.map((m, i) => ({
-        ...m,
-        texto: `${tDescricao('marcacaoN', { numero: i + 1 })}: ${textoMarcacao(m)}`,
-      }))
-      if (marcacoesLigadas.includes(item.curation_id)) visiveis.push(uid)
+      const locais = item.marcacoes_locais ?? []
+      const locaisNaImagem = desfazer ? girarMarcacoes(locais, desfazer as 90 | 180 | 270) : locais
+      estudos[uid] = [
+        ...naImagemCarregada.map((m, i) => ({
+          ...m,
+          texto: `${tDescricao('marcacaoN', { numero: i + 1 })}: ${textoMarcacao(m)}`,
+        })),
+        ...locaisNaImagem.map((m) => ({
+          ...m,
+          sugerida: true,
+          texto: `${tLocais('rotulo', { nome: item.compartilhamento?.remetente_nome ?? '' })}: ${textoMarcacao(m)}`,
+        })),
+      ]
+      if (marcacoesLigadas.includes(item.curation_id) || locais.length > 0) visiveis.push(uid)
     }
     // quadro de informacoes na metade direita: o OHIF deixa esse espaco livre
     // so na area das imagens (a barra de ferramentas continua inteira)
