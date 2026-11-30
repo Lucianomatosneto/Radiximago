@@ -287,81 +287,111 @@ export default function EtiquetaMarcacoes({
     return () => clearInterval(id)
   }, [flutuante, aberta])
 
+  // 29/11/2026 (relatorio, ponto 11): SO A APRESENTACAO mudou. Os mesmos
+  // dados e rotulos da curadoria (sem reescrever nada), agrupados em secoes
+  // - Exame, Achados, Marcacoes e Descricao - com hierarquia e leitura
+  // confortavel. Marcacoes continuam destacando/isolando e com o "?".
+  const SECOES: { chave: 'exame' | 'achados' | 'marcacoes' | 'descricao'; campos: (string | undefined)[] }[] = [
+    { chave: 'exame', campos: ['tipo', 'regiao'] },
+    { chave: 'achados', campos: ['achados'] },
+    { chave: 'marcacoes', campos: ['marcadores'] },
+    { chave: 'descricao', campos: ['descricao'] },
+  ]
+  const linhasDa = (campos: (string | undefined)[]) => linhas.filter((l) => campos.includes(l.campo))
+  const semSecao = linhas.filter((l) => !SECOES.some((sec) => sec.campos.includes(l.campo)))
+  const linhaSimples = (l: (typeof linhas)[number], destaque = false) => (
+    <div key={l.rotulo} className="painel-curadoria-campo">
+      <dt>{l.rotulo}</dt>
+      <dd className={`whitespace-pre-line ${destaque ? 'painel-curadoria-texto' : ''}`}>{l.valor}</dd>
+    </div>
+  )
+
   const conteudo = (
     <>
-      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-teal-200">
+      <p className="painel-curadoria-sobretitulo">
         {item.numero ? t('tituloImagem', { numero: item.numero }) : t('tituloCuradoria')}
       </p>
       {linhas.length === 0 ? (
         <p className="text-xs italic text-slate-400">{t('semDescricao')}</p>
       ) : (
-        <dl className="space-y-1 text-xs leading-snug">
-          {linhas.map((l) =>
-            l.marcacao === undefined ? (
-              <div key={l.rotulo}>
-                <dt className="inline font-semibold text-slate-400">{l.rotulo}: </dt>
-                <dd className="inline whitespace-pre-line text-ink">{l.valor}</dd>
-              </div>
-            ) : (
+        <div className="space-y-3">
+          {SECOES.map((sec) => {
+            const daSecao = linhasDa(sec.campos)
+            if (!daSecao.length) return null
+            return (
+              <section key={sec.chave} className="painel-curadoria-secao" aria-label={t(`secoes.${sec.chave}`)}>
+                <h3 className="painel-curadoria-titulo">{t(`secoes.${sec.chave}`)}</h3>
+                {sec.chave === 'marcacoes' ? (
+                  <dl className="space-y-1 text-[13px] leading-snug">
+                    {daSecao.map((l) => (
               // Linha de uma marcacao: com a cor dela e ligada a imagem -
-              // passar o mouse destaca a marcacao; clicar isola.
-              // Teclado (12/11/2026): Tab chega no "Marcação N" (destaca,
-              // como o mouse em cima) e Enter ou Espaco isola, como o clique.
-              // 22/11/2026 (B14): um "?" a direita mostra a definicao do
-              // achado (Vocabulario) - por isso a linha nao e mais um botao
-              // inteiro: o botao e o "Marcação N" e o "?" fica ao lado.
-              <div
-                key={l.rotulo}
-                className={`-mx-1 flex items-start gap-1.5 rounded px-1 py-0.5 ${onFocoMarcacao || onIsolarMarcacao ? 'cursor-pointer hover:bg-white/10' : ''}`}
-                onMouseEnter={() => onFocoMarcacao?.(l.marcacao!)}
-                onMouseLeave={() => onFocoMarcacao?.(null)}
-                onClick={(e) => {
-                  if (!onIsolarMarcacao) return
-                  e.preventDefault()
-                  e.stopPropagation()
-                  onIsolarMarcacao(l.marcacao!)
-                }}
-              >
-                <dt className="flex shrink-0 items-center gap-1.5 font-semibold text-slate-400">
-                  {onIsolarMarcacao || onFocoMarcacao ? (
-                    <button
-                      type="button"
-                      aria-label={`${l.rotulo}: ${l.valor}`}
-                      className="flex items-center gap-1.5 rounded text-left focus-visible:bg-white/10 focus-visible:outline-1 focus-visible:outline-teal-300"
-                      onFocus={() => onFocoMarcacao?.(l.marcacao!)}
-                      onBlur={() => onFocoMarcacao?.(null)}
-                      onKeyDown={(e) => {
-                        if (!onIsolarMarcacao || (e.key !== 'Enter' && e.key !== ' ')) return
+                    // passar o mouse destaca a marcacao; clicar isola.
+                    // Teclado (12/11/2026): Tab chega no "Marcação N" (destaca,
+                    // como o mouse em cima) e Enter ou Espaco isola, como o clique.
+                    // 22/11/2026 (B14): um "?" a direita mostra a definicao do
+                    // achado (Vocabulario) - por isso a linha nao e mais um botao
+                    // inteiro: o botao e o "Marcação N" e o "?" fica ao lado.
+                    <div
+                      key={l.rotulo}
+                      className={`-mx-1 flex items-start gap-1.5 rounded px-1 py-0.5 ${onFocoMarcacao || onIsolarMarcacao ? 'cursor-pointer hover:bg-white/10' : ''}`}
+                      onMouseEnter={() => onFocoMarcacao?.(l.marcacao!)}
+                      onMouseLeave={() => onFocoMarcacao?.(null)}
+                      onClick={(e) => {
+                        if (!onIsolarMarcacao) return
                         e.preventDefault()
                         e.stopPropagation()
                         onIsolarMarcacao(l.marcacao!)
                       }}
                     >
-                      <NumeroMarcacao numero={l.marcacao + 1} cor={l.cor} />
-                      {l.rotulo}:
-                    </button>
-                  ) : (
-                    <>
-                      <NumeroMarcacao numero={l.marcacao + 1} cor={l.cor} />
-                      {l.rotulo}:
-                    </>
-                  )}
-                </dt>
-                <dd className="flex min-w-0 flex-1 flex-wrap items-center gap-1 text-ink">
-                  <span className="whitespace-pre-line">{l.valor}</span>
-                  {l.valor !== '—' && (
-                    <BotaoDefinicao achado={l.valor} aberta={!!definicoes.abertas[l.rotulo]} onClick={() => void definicoes.alternar(l.rotulo, l.valor, l.dentes, l.consulta)} />
-                  )}
-                  {definicoes.abertas[l.rotulo] && (
-                    <span className="basis-full" onClick={(e) => e.stopPropagation()}>
-                      <TextoDefinicao achado={l.valor} resultado={definicoes.abertas[l.rotulo]} />
-                    </span>
-                  )}
-                </dd>
-              </div>
+                      <dt className="flex shrink-0 items-center gap-1.5 font-semibold text-slate-400">
+                        {onIsolarMarcacao || onFocoMarcacao ? (
+                          <button
+                            type="button"
+                            aria-label={`${l.rotulo}: ${l.valor}`}
+                            className="flex items-center gap-1.5 rounded text-left focus-visible:bg-white/10 focus-visible:outline-1 focus-visible:outline-teal-300"
+                            onFocus={() => onFocoMarcacao?.(l.marcacao!)}
+                            onBlur={() => onFocoMarcacao?.(null)}
+                            onKeyDown={(e) => {
+                              if (!onIsolarMarcacao || (e.key !== 'Enter' && e.key !== ' ')) return
+                              e.preventDefault()
+                              e.stopPropagation()
+                              onIsolarMarcacao(l.marcacao!)
+                            }}
+                          >
+                            <NumeroMarcacao numero={(l.marcacao ?? 0) + 1} cor={l.cor} />
+                            {l.rotulo}:
+                          </button>
+                        ) : (
+                          <>
+                            <NumeroMarcacao numero={(l.marcacao ?? 0) + 1} cor={l.cor} />
+                            {l.rotulo}:
+                          </>
+                        )}
+                      </dt>
+                      <dd className="flex min-w-0 flex-1 flex-wrap items-center gap-1 text-ink">
+                        <span className="whitespace-pre-line">{l.valor}</span>
+                        {l.valor !== '—' && (
+                          <BotaoDefinicao achado={l.valor} aberta={!!definicoes.abertas[l.rotulo]} onClick={() => void definicoes.alternar(l.rotulo, l.valor, l.dentes, l.consulta)} />
+                        )}
+                        {definicoes.abertas[l.rotulo] && (
+                          <span className="basis-full" onClick={(e) => e.stopPropagation()}>
+                            <TextoDefinicao achado={l.valor} resultado={definicoes.abertas[l.rotulo]} />
+                          </span>
+                        )}
+                      </dd>
+                    </div>
+                          ))}
+                  </dl>
+                ) : (
+                  <dl className={sec.chave === 'exame' ? 'grid grid-cols-2 gap-x-3 gap-y-2' : 'space-y-2'}>
+                    {daSecao.map((l) => linhaSimples(l, sec.chave === 'descricao'))}
+                  </dl>
+                )}
+              </section>
             )
-          )}
-        </dl>
+          })}
+          {semSecao.length > 0 && <dl className="space-y-2">{semSecao.map((l) => linhaSimples(l))}</dl>}
+        </div>
       )}
       {/* anotacoes pessoais (so no quadro que recebe clique; o modo
           flutuante e so leitura) - escrever deixa o quadro fixo aberto */}

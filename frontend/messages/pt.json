@@ -791,7 +791,13 @@
       "ampliarQuadro": "Ampliar o quadro (metade da tela, ao lado da imagem)",
       "restaurarQuadro": "Voltar ao tamanho normal",
       "redimensionarQuadro": "Arraste para aumentar ou diminuir o quadro (clique duplo: tamanho normal)",
-      "barraAmpliado": "Quadro ampliado — clique no botão ao lado para voltar ao tamanho normal"
+      "barraAmpliado": "Quadro ampliado — clique no botão ao lado para voltar ao tamanho normal",
+      "secoes": {
+        "exame": "Exame",
+        "achados": "Achados",
+        "marcacoes": "Marcações",
+        "descricao": "Descrição"
+      }
     },
     "impressao": {
       "todas": "Todas desta sequência",

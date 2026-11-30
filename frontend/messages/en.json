@@ -791,7 +791,13 @@
       "ampliarQuadro": "Enlarge the panel (half the screen, beside the image)",
       "restaurarQuadro": "Back to normal size",
       "redimensionarQuadro": "Drag to resize the panel (double-click: normal size)",
-      "barraAmpliado": "Enlarged panel — click the button beside to return to normal size"
+      "barraAmpliado": "Enlarged panel — click the button beside to return to normal size",
+      "secoes": {
+        "exame": "Exam",
+        "achados": "Findings",
+        "marcacoes": "Markings",
+        "descricao": "Description"
+      }
     },
     "impressao": {
       "todas": "All in this sequence",
