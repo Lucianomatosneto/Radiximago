@@ -3519,6 +3519,8 @@
     "afastar": "Afastar",
     "ajustar": "Ajustar à tela",
     "restaurarBrilho": "Restaurar brilho e contraste",
-    "dicaVer": "Ctrl + roda: zoom. Arrastar: desloca. Botão direito arrastando: brilho (↑↓) e contraste (←→)."
+    "dicaVer": "Ctrl + roda: zoom. Arrastar: desloca. Botão direito arrastando: brilho (↑↓) e contraste (←→).",
+    "retomado": "Continuando de onde você parou (seus pontos e ajustes foram mantidos).",
+    "verInstrucoes": "Ver instruções"
   }
 }
