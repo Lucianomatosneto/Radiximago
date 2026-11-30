@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 //
-// TELA "Pranchas recebidas" (frontend/src/app/pranchas-recebidas/page.tsx) - Fase 3c.
+// TELA "Pranchas recebidas" - Fase 3c. Desde 29/11/2026 (ponto 18) e a aba
+// "Pranchas" de Compartilhadas comigo (components/compartilhar/
+// ListaPranchasRecebidas.tsx); o endereco antigo so redireciona.
+// A checagem de sessao fica na tela Compartilhadas comigo (testada la).
 // Pranchas que outras pessoas mandaram para mim (o e-mail traz so o link).
 // Confere: sem sessao vai ao login e volta para a mesma prancha (so aceita
 // numero no "?abrir="), lista (de quem, quantas imagens, recado, "nova"),
@@ -10,7 +13,8 @@
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import PranchasRecebidasPage from '../../../../frontend/src/app/pranchas-recebidas/page'
+import PranchasRecebidasRedireciona from '../../../../frontend/src/app/pranchas-recebidas/page'
+import ListaPranchasRecebidas from '../../../../frontend/src/components/compartilhar/ListaPranchasRecebidas'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
 const roteador = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }))
@@ -18,15 +22,14 @@ vi.mock('next/navigation', () => ({ useRouter: () => roteador, usePathname: () =
 vi.mock('../../../../frontend/src/components/Sidebar', () => ({ default: () => <nav aria-label="menu lateral" /> }))
 vi.mock('../../../../frontend/src/components/Topbar', () => ({ default: () => <header aria-label="barra do topo" /> }))
 
-const sessao = { id: 1, nome: 'Pessoa Teste', email: 'pessoa@exemplo.test', perfil: 'estudante', foto_perfil_url: null }
 const PRANCHAS = [
   { id: 7, de: 'Prof. Teste', imagens: 4, por_folha: 2, recado: 'Para a aula\nde quinta.', criado_em: '2026-11-13T12:00:00Z', visto: false },
   { id: 9, de: 'Colega Teste', imagens: 1, por_folha: 1, recado: '', criado_em: null, visto: true },
 ]
-async function abrir(extra: Record<string, Rota> = {}) {
-  const servidor = servidorFalso({ 'GET /auth/me': { corpo: sessao }, 'GET /prancha/recebidas': { corpo: { pranchas: PRANCHAS } }, ...extra })
-  montarTela(<PranchasRecebidasPage />)
-  await screen.findByRole('heading', { name: 'Pranchas recebidas' })
+async function abrir(extra: Record<string, Rota> = {}, destaque: number | null = null) {
+  const servidor = servidorFalso({ 'GET /prancha/recebidas': { corpo: { pranchas: PRANCHAS } }, ...extra })
+  montarTela(<ListaPranchasRecebidas destaque={destaque} />)
+  await waitFor(() => expect(screen.queryByText('Carregando...')).toBeNull())
   return servidor
 }
 const cartao = (de: string) => screen.getByRole('heading', { name: `De ${de}` }).closest('li') as HTMLElement
@@ -47,20 +50,19 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('entrar', () => {
+describe('endereco antigo (links dos e-mails ja enviados)', () => {
   it.each([
-    ['/pranchas-recebidas?abrir=7', '/login?volta=%2Fpranchas-recebidas%3Fabrir%3D7'],
-    ['/pranchas-recebidas', '/login?volta=%2Fpranchas-recebidas'],
-    ['/pranchas-recebidas?abrir=//site-estranho', '/login?volta=%2Fpranchas-recebidas'], // so numero volta no link
-  ])('sem sessao (%s): vai ao login e volta para a mesma prancha', async (endereco, destino) => {
+    ['/pranchas-recebidas?abrir=7', '/compartilhadas-comigo?aba=pranchas&abrir=7'],
+    ['/pranchas-recebidas', '/compartilhadas-comigo?aba=pranchas'],
+    ['/pranchas-recebidas?abrir=//site-estranho', '/compartilhadas-comigo?aba=pranchas'], // so numero passa adiante
+  ])('%s leva para a aba Pranchas', async (endereco, destino) => {
     window.history.replaceState(null, '', endereco)
-    const servidor = servidorFalso({ 'GET /auth/me': { status: 401 } })
-    montarTela(<PranchasRecebidasPage />)
-    expect(screen.getByText('Carregando...')).toBeTruthy()
-    await waitFor(() => expect(roteador.push).toHaveBeenCalledWith(destino))
-    expect(servidor.pedidos.map((p) => p.caminho)).toEqual(['/auth/me'])
+    montarTela(<PranchasRecebidasRedireciona />)
+    await waitFor(() => expect(roteador.replace).toHaveBeenCalledWith(destino))
   })
+})
 
+describe('aba Pranchas', () => {
   it('lista: de quem, quantas imagens, data, recado e "nova"; aviso de uso em ensino', async () => {
     await abrir()
     const primeira = await waitFor(() => cartao('Prof. Teste'))
@@ -75,8 +77,7 @@ describe('entrar', () => {
   })
 
   it('link do e-mail (?abrir=9): destaca e rola ate essa prancha', async () => {
-    window.history.replaceState(null, '', '/pranchas-recebidas?abrir=9')
-    await abrir()
+    await abrir({}, 9)
     await waitFor(() => expect(cartao('Colega Teste').className).toContain('ring-2'))
     expect(cartao('Prof. Teste').className).not.toContain('ring-2')
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled()

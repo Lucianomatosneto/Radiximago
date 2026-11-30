@@ -29,6 +29,7 @@ from app.modules.anotacoes_router import router as anotacoes_router
 from app.modules.compartilhamentos_router import router as compartilhamentos_router
 from app.modules.vocabulario_router import router as vocabulario_router
 from app.modules.anatomia_router import router as anatomia_router
+from app.modules.descritores_router import router as descritores_router
 from app.modules.voz_router import router as voz_router
 from app.modules.macros_router import router_frases, router_macros
 from app.modules.visualizador_router import router as visualizador_router
@@ -36,6 +37,7 @@ from app.modules.integracoes_router import router as integracoes_router
 from app.modules.segmentacoes_router import router as segmentacoes_router
 from app.modules.sugestoes import router as sugestoes_router
 from app.modules.envios_router import router as envios_router
+from app.modules.dados_paciente_router import router as dados_paciente_router
 from app.modules.grupos_router import router as grupos_router
 from app.modules.grupos_aula_router import router as grupos_aula_router
 from app.modules.aparelhos_router import router as aparelhos_router
@@ -134,6 +136,7 @@ app.include_router(anotacoes_router)
 app.include_router(compartilhamentos_router)
 app.include_router(vocabulario_router)
 app.include_router(anatomia_router)
+app.include_router(descritores_router)  # 29/11/2026: ficha de cada achado no '?'
 app.include_router(voz_router)
 app.include_router(router_macros)
 app.include_router(router_frases)
@@ -142,6 +145,7 @@ app.include_router(integracoes_router)
 app.include_router(segmentacoes_router)
 app.include_router(sugestoes_router)
 app.include_router(envios_router)
+app.include_router(dados_paciente_router)  # 29/11/2026: dados do paciente (ponto 14)
 app.include_router(grupos_router)
 app.include_router(grupos_aula_router)
 app.include_router(aparelhos_router)

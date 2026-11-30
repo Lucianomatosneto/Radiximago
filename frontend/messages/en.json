@@ -359,7 +359,8 @@
     "rotulos": {
       "tipoRadiografia": "Radiograph type",
       "achadoPrincipal": "Main finding",
-      "qualidadeTecnica": "Technical quality"
+      "qualidadeTecnica": "Technical quality",
+      "achadosEQualidade": "Findings and quality"
     },
     "categorias": {
       "periapicais": "Periapicals",
@@ -381,7 +382,17 @@
     "carregandoTotal": "Loading total available images...",
     "verImagens": "View images →",
     "doAcervo": "{pct}% of collection",
-    "abrir": "Open"
+    "abrir": "Open",
+    "descricoes": {
+      "anatomiaNormal": "no alterations, anatomical reference",
+      "carie": "enamel, dentin and secondary caries",
+      "lesoesPeriapicais": "changes around the root apex",
+      "perdaOssea": "horizontal and vertical bone loss",
+      "dentesInclusos": "retained, unerupted teeth",
+      "tratamentoEndodontico": "filled canals, posts and failures",
+      "errosTecnicos": "positioning, exposure and processing",
+      "altaQualidade": "excellent technical quality for teaching"
+    }
   },
   "ImagensRecebidas": {
     "titulo": "Received images",
@@ -781,7 +792,13 @@
       "ampliarQuadro": "Enlarge the panel (half the screen, beside the image)",
       "restaurarQuadro": "Back to normal size",
       "redimensionarQuadro": "Drag to resize the panel (double-click: normal size)",
-      "barraAmpliado": "Enlarged panel — click the button beside to return to normal size"
+      "barraAmpliado": "Enlarged panel — click the button beside to return to normal size",
+      "secoes": {
+        "exame": "Exam",
+        "achados": "Findings",
+        "marcacoes": "Markings",
+        "descricao": "Description"
+      }
     },
     "impressao": {
       "todas": "All in this sequence",
@@ -857,7 +874,18 @@
         "2": "Upper left",
         "3": "Lower left",
         "4": "Lower right"
-      }
+      },
+      "rotuloIlustracao": "Teaching illustration — not a real exam.",
+      "principaisAchados": "Main radiographic findings",
+      "imagemAchado": "Illustration of the finding: {achado}"
+    },
+    "identificadores": {
+      "titulo": "Image identification",
+      "numero": "Image no.",
+      "id": "ID",
+      "botaoCopiar": "Copy",
+      "copiado": "Copied ✓",
+      "copiar": "Copy {rotulo}"
     }
   },
   "Curadoria": {
@@ -1434,7 +1462,8 @@
     "confirmarEmailTitulo": "Send by e-mail?",
     "confirmarEmailLote": "{quantidade, plural, one {The selected image goes} other {The # selected images go}} to the e-mail registered in your account. Confirm sending?",
     "simEnviar": "Yes, send",
-    "cancelarEnvio": "Cancel"
+    "cancelarEnvio": "Cancel",
+    "indisponiveis": "{quantidade, plural, one {# saved image is} other {# saved images are}} unavailable right now (under review or archived by curation). It shows up again once approved."
   },
   "VisualizarImagem": {
     "tituloPrefixo": "Image",
@@ -1570,9 +1599,9 @@
     "usuariosAtivos": "Active users",
     "usuariosBloqueados": "Blocked users",
     "fichasPorStatus": "Records by status",
-    "fichasPorTipoRadiografia": "Records by radiograph type",
-    "fichasPorQualidadeTecnica": "Records by technical quality",
-    "fichasPorCurador": "Records by curator",
+    "fichasPorTipoRadiografia": "Curated collection by radiograph type",
+    "fichasPorQualidadeTecnica": "Curated collection by technical quality",
+    "fichasPorCurador": "Completed curations per curator",
     "naoInformado": "Not informed",
     "semCuradorAtribuido": "No curator assigned",
     "usuarioNumero": "User #{id}",
@@ -1585,8 +1614,8 @@
       "semCuradoriasNoMes": "No curations this month",
       "notaAnonimizado": "The ranking shows only your position - other curators' performance isn't displayed."
     },
-    "fichasPorAchado": "Records by finding (observed changes)",
-    "fichasPorAchadoNota": "Counts the changes marked in Curation. The percentage is over the total of records; a record with several findings counts in each, so the rows can add up to more than 100%.",
+    "fichasPorAchado": "Curated collection by finding (observed changes)",
+    "fichasPorAchadoNota": "Counts the changes marked in approved records. The percentage is over all approved records; a record with several findings counts in each, so rows may add up to more than 100%.",
     "semAlteracoes": "No changes",
     "totalImagensDetalhe": "All active images, in any situation (queue, under review, approved, discarded…). That is why it is larger than the Curation queue.",
     "curadorPosicao": "Curator {posicao}",
@@ -1600,7 +1629,8 @@
     "curadasNoBanco": "Curated (in the bank)",
     "cadaCurador": "Each curator by status",
     "curador": "Curator",
-    "total": "Total"
+    "total": "Total",
+    "criterioAcervo": "Curated collection = approved records of active images. Records only opened, under analysis, discarded or in second opinion appear only in \"Records by status\". Demo users are not counted in \"Completed curations per curator\"."
   },
   "Integracoes": {
     "titulo": "Integrations",
@@ -2085,7 +2115,10 @@
     "info": "Image description",
     "todasCompartilhadas": "All shared",
     "quantidade": "{quantidade, plural, one {1 shared image} other {# shared images}}",
-    "anotacoesNoVisualizador": "open with ▶ View to read"
+    "anotacoesNoVisualizador": "open with ▶ View to read",
+    "abas": "What was shared",
+    "abaImagens": "Images",
+    "abaPranchas": "Sheets"
   },
   "Vocabulario": {
     "tituloPrefixo": "Controlled",
@@ -2838,7 +2871,8 @@
       "pranchasRecebidas": "Received plates",
       "meusGrupos": "My groups",
       "aula": "Prepare class"
-    }
+    },
+    "voltar": "Back"
   },
   "AvisoEmail": {
     "vocequisdizer": "Possible typo: did you mean {sugerido}?"
@@ -2864,7 +2898,7 @@
       "erro": "Could not record your acknowledgement. Please try again."
     },
     "carregando": "Loading...",
-    "subtituloEstudante": "Send a photo of a radiograph from your phone or a DICOM file from your computer. Choose whether it stays with you only or goes to a professor or curator for review.",
+    "subtituloEstudante": "Send a photo of a radiograph from your phone or a DICOM file from your computer. Choose whether it stays with you only or goes to a professor, curator or researcher for review.",
     "subtituloEquipe": "Send a photo of a radiograph from your phone or DICOM files. They go to the curation queue, where the curator decides what enters the image bank.",
     "passo1": "DICOM file from the computer",
     "tirarFoto": "Take a photo with the camera",
@@ -2879,7 +2913,7 @@
       },
       "analise": {
         "titulo": "Send for review",
-        "explica": "Goes only to the professor or curator you choose. They decide to send it to the curation queue or return it with a note."
+        "explica": "Goes only to the professor, curator or researcher you choose. They decide to send it to the curation queue or return it with a note."
       },
       "fila": {
         "titulo": "Curation queue",
@@ -2887,12 +2921,13 @@
       }
     },
     "quemAnalisa": "Who will review",
-    "escolhaPessoa": "Choose a professor or curator",
+    "escolhaPessoa": "Choose a professor, curator or researcher",
     "recado": "Note (optional)",
     "recadoExemplo": "E.g.: professor, is this a periapical lesion?",
     "perfis": {
       "professor": "professor",
-      "curador": "curator"
+      "curador": "curator",
+      "pesquisador": "researcher"
     },
     "avisoDados": "Before sending, check that no name, date of birth or other patient data shows in the image. The system anonymizes the file data, but a name written on the film must be covered.",
     "escolhaArquivo": "Choose at least one image.",
@@ -3357,7 +3392,7 @@
     }
   },
   "EnviarParaGrupo": {
-    "botao": "Send to a group",
+    "botao": "Send to people or groups",
     "explica": "{n, plural, one {The selected image goes} other {The # selected images go}} to the groups you choose, with the record's official markings.",
     "meusGrupos": "My groups",
     "semGrupos": "You have no groups yet. Create one below.",
@@ -3366,15 +3401,19 @@
     "convidarAjuda": "People you choose get an invitation and join when they accept.",
     "criar": "Create group",
     "cancelar": "Cancel",
-    "recado": "Message to the group (optional)",
-    "comentar": "Participants may comment",
+    "recado": "Message (optional)",
+    "comentar": "Recipients may comment/reply",
     "prepararAula": "Prepare a lesson with its own markings (this image only)",
     "enviar": "Send {n, plural, one {1 image} other {# images}}",
     "fechar": "Close",
     "resultado": "Sent: {enviadas} · already in the group: {ja}.",
     "erroEnviar": "Could not send. Please try again.",
     "erroLimite": "Too many sends in a short time. Wait a minute and send the rest.",
-    "erroCriar": "Could not create the group."
+    "erroCriar": "Could not create the group.",
+    "explicaGeral": "{n, plural, one {The selected image goes} other {The # selected images go}} to the people and groups you choose, with the record's official markings.",
+    "pessoas": "People (name or e-mail)",
+    "limitePessoas": "That is {total} sends to people; the limit is {limite} at a time. Choose fewer images or people and send in parts.",
+    "resultadoGeral": "Sent to people: {pessoas} · to groups: {enviadas} · already in the group: {ja}."
   },
   "ModalidadeFila": {
     "periapical": "Periapical",
@@ -3391,7 +3430,12 @@
     "opcao": "{nome} ({total})",
     "triagem": "Sort the intraoral images by type (triage)",
     "corrigir": "Fix modality",
-    "corrigirDica": "Open the triage of this modality to move the images that do not belong to it"
+    "corrigirDica": "Open the triage of this modality to move the images that do not belong to it",
+    "etiqueta": "Curation",
+    "nenhuma": "none in the queue",
+    "comOutroTitulo": "In progress with another curator",
+    "comOutro": "{total, plural, one {# exam} other {# exams}} of {tipo} opened by {curador}",
+    "comOutroExplica": "Whoever opens an exam is responsible for it; it stays in that person's queue. To take it over, ask them or the administrator."
   },
   "SituacaoDentaria": {
     "denticao": "Dentition",
@@ -3509,6 +3553,37 @@
     "afastar": "Zoom out",
     "ajustar": "Fit to screen",
     "restaurarBrilho": "Reset brightness and contrast",
-    "dicaVer": "Ctrl + wheel: zoom. Drag: pan. Right-button drag: brightness (↑↓) and contrast (←→)."
+    "dicaVer": "Ctrl + wheel: zoom. Drag: pan. Right-button drag: brightness (↑↓) and contrast (←→).",
+    "retomado": "Picking up where you left off (your points and settings were kept).",
+    "verInstrucoes": "Show instructions"
+  },
+  "DadosPaciente": {
+    "marcar": "Provide patient data (optional)",
+    "explica": "Use it when you have the consent form signed by the patient.",
+    "aviso": "The data is stored encrypted, separate from the image, and only you and the reviewer can see it. When the image goes to curation it is deleted automatically (only age range and sex remain). Returned or idle submissions have the data deleted in 30 days.",
+    "nome": "Patient name",
+    "nascimento": "Date of birth",
+    "sexo": "Sex",
+    "escolha": "Choose",
+    "feminino": "Female",
+    "masculino": "Male",
+    "prontuario": "Medical record no. (optional)",
+    "queixa": "Chief complaint (optional, short)",
+    "termo": "Signed consent form (PDF, JPG or PNG)",
+    "termoExplica": "The form is kept for audit only; it does not travel with the image.",
+    "erroNome": "Enter the patient's name.",
+    "erroNascimento": "Enter the date of birth.",
+    "erroSexo": "Choose the patient's sex.",
+    "erroTermo": "Attach the signed consent form.",
+    "erroEnviar": "The image was sent, but the patient data was not saved.",
+    "tentarDadosDeNovo": "Send the patient data again",
+    "dadosSalvos": "Patient data stored securely.",
+    "ver": "Patient data",
+    "esconder": "Hide patient data",
+    "carregando": "Loading...",
+    "naoInformados": "Not provided (or already deleted).",
+    "erroLer": "Could not read the data.",
+    "abrirTermo": "Open the consent form",
+    "apagadosEm": "Deleted automatically by {data} (or when sent to curation)."
   }
 }

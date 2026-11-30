@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useSessaoAtual } from '../lib/useVerificarSessao'
-import { type LucideIcon, Camera, ChartColumn, Cpu, FileImage, ClipboardList, Inbox, UsersRound, LayoutDashboard, Library, Lightbulb, LogOut, MessagesSquare, Plug, ScrollText, Settings, Share2, SlidersHorizontal, Star, Tags, Users, Zap } from 'lucide-react'
+import { type LucideIcon, Camera, ChartColumn, Cpu, ClipboardList, Inbox, UsersRound, LayoutDashboard, Library, Lightbulb, LogOut, MessagesSquare, Plug, ScrollText, Settings, Share2, SlidersHorizontal, Star, Tags, Users, Zap } from 'lucide-react'
 
 interface ItemMenu {
   chave: string
@@ -69,8 +69,8 @@ const ITENS_MENU: ItemMenu[] = [
   // 17/11/2026: grupos de que participo, convites recebidos e (estudante) procurar grupo
   { chave: 'minhasImagens', href: '/minhas-imagens', ativo: true, icone: Star, cor: COR_SKY },
   { chave: 'compartilhadasComigo', href: '/compartilhadas-comigo', ativo: true, icone: Share2, cor: COR_BLUE },
-  // etapa E (08/11/2026): pranchas que outras pessoas mandaram (o e-mail traz so o link)
-  { chave: 'pranchasRecebidas', href: '/pranchas-recebidas', ativo: true, icone: FileImage, cor: COR_SKY },
+  // etapa E (08/11/2026): pranchas recebidas - desde 29/11/2026 (ponto 18) sao a
+  // aba "Pranchas" de Compartilhadas comigo (sem item proprio no menu)
   { chave: 'vocabulario', href: '/vocabulario', ativo: true, icone: Tags, perfis: PERFIS_ADMIN_E_CURADOR, cor: COR_TEAL },
   { chave: 'macros', href: '/macros', ativo: true, icone: Zap, perfis: PERFIS_ADMIN_E_CURADOR, cor: COR_CYAN },
   { chave: 'relatorios', href: '/relatorios', ativo: true, icone: ChartColumn, perfis: PERFIS_ADMIN_E_CURADOR, cor: COR_CYAN },
@@ -263,7 +263,7 @@ export default function Sidebar({ recolhivel = false }: { recolhivel?: boolean }
   // ao passar o mouse ou focar pelo teclado (e no aria-label)
   if (podeRecolher && recolhido) {
     return (
-      <aside className="relative z-40 flex h-screen w-14 shrink-0 flex-col items-center justify-between border-r border-base-border bg-base py-4 print:hidden" aria-label={t('navegacao')}>
+      <aside className="relative z-40 flex h-screen w-14 shrink-0 flex-col items-center justify-between border-r border-base-border bg-base vidro-forte py-4 print:hidden" aria-label={t('navegacao')}>
         <div className="flex flex-col items-center gap-3">
           {botaoRecolher}
           <nav className="flex flex-col items-center gap-1">
@@ -303,7 +303,7 @@ export default function Sidebar({ recolhivel = false }: { recolhivel?: boolean }
   }
 
   return (
-    <aside className={`flex h-screen w-60 shrink-0 flex-col justify-between border-r border-base-border bg-base lg:w-64 ${telaEstreita ? 'fixed left-0 top-0 z-40 shadow-2xl' : ''}`} aria-label={t('navegacao')}>
+    <aside className={`flex h-screen w-60 shrink-0 flex-col justify-between border-r border-base-border bg-base vidro-forte lg:w-64 ${telaEstreita ? 'fixed left-0 top-0 z-40 shadow-2xl' : ''}`} aria-label={t('navegacao')}>
       <div>
         <div className="flex items-center justify-between border-b border-base-border px-6 py-6">
           <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">{t('navegacao')}</p>

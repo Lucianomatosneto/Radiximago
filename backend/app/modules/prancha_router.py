@@ -316,7 +316,8 @@ def enviar_prancha_a_pessoas(
     db.commit()
     falhas = 0
     for envio, d in zip(criadas, destinos, strict=False):
-        link = f"{settings.FRONTEND_URL.rstrip('/')}/pranchas-recebidas?abrir={envio.id}"
+        # 29/11/2026 (ponto 18): aba Pranchas de Compartilhadas comigo
+        link = f"{settings.FRONTEND_URL.rstrip('/')}/compartilhadas-comigo?aba=pranchas&abrir={envio.id}"
         try:
             enviar_email_link_prancha(d.email, d.nome, usuario.nome, len(ids_unicos), link)
         except Exception:

@@ -184,6 +184,29 @@ describe('para analisar (professor e curador)', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(mensagem)
   })
 
+  // 29/11/2026 (relatorio, ponto 14): quem analisa ve os dados do paciente
+  it('"Dados do paciente": mostra os dados e o termo; sem dados, avisa', async () => {
+    const usuario = userEvent.setup()
+    const abrirJanela = vi.spyOn(window, 'open').mockImplementation(() => null)
+    URL.createObjectURL = vi.fn(() => 'blob:termo')
+    URL.revokeObjectURL = vi.fn()
+    const servidor = abrir('analisar', {
+      'GET /envios/para-analisar': { corpo: { itens: [...PARA, item(8, 'em_analise', { enviado_por: 'Outro' })] } },
+      'GET /envios/7/dados-paciente': { corpo: { nome: 'Maria Teste', nascimento: '1990-03-15', sexo: 'feminino', prontuario: null, queixa: 'dor', tem_termo: true, apagados_em: '2026-12-29T10:00:00+00:00' } },
+      'GET /envios/7/dados-paciente/termo': { corpo: {} },
+      'GET /envios/8/dados-paciente': { status: 404, corpo: { detail: 'x' } },
+    })
+    await screen.findByText('Enviada por Aluna Teste')
+    await usuario.click(within(cartao(7)).getByRole('button', { name: 'Dados do paciente' }))
+    expect(await within(cartao(7)).findByText('Maria Teste')).toBeTruthy()
+    expect(within(cartao(7)).getByText('15/03/1990')).toBeTruthy()
+    await usuario.click(within(cartao(7)).getByRole('button', { name: 'Abrir o termo de autorização' }))
+    await waitFor(() => expect(abrirJanela).toHaveBeenCalledWith('blob:termo', '_blank', 'noopener'))
+    await usuario.click(within(cartao(8)).getByRole('button', { name: 'Dados do paciente' }))
+    expect(await within(cartao(8)).findByText('Não informados (ou já apagados).')).toBeTruthy()
+    expect(servidor.alteracoes()).toEqual([])
+  })
+
   it('sem nada para analisar, a secao nao aparece', async () => {
     const servidor = abrir('analisar', { 'GET /envios/para-analisar': { corpo: { itens: [] } } })
     await waitFor(() => expect(servidor.pedidos).toHaveLength(1))
