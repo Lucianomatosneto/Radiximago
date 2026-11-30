@@ -49,7 +49,8 @@ function funcaoFalsa(pontos: number[][]): FuncaoFalsa {
 
 interface VpFalso {
   foco: number[]
-  getCamera: () => { focalPoint: number[] }
+  normal?: number[]
+  getCamera: () => { focalPoint: number[]; viewPlaneNormal?: number[] }
   type: string
   opacidade: FuncaoFalsa
   cor: FuncaoFalsa
@@ -93,7 +94,7 @@ function vpFalso(type: string, dados: Float32Array, voxel = false): VpFalso {
     },
     // foco da camera (mundo = indice no volume falso): [coluna, linha, corte]
     foco: [5, 6, 30],
-    getCamera() { return { focalPoint: this.foco } },
+    getCamera() { return { focalPoint: this.foco, viewPlaneNormal: this.normal } },
   } as VpFalso
 }
 
@@ -395,12 +396,29 @@ describe('cornerstone3D 2.x (voxelManager)', () => {
 })
 
 describe('espessura', () => {
-  it.each([['2 mm', 2], ['5 mm', 5], ['10 mm', 10]])('"%s": corte grosso pela media nos planos', (nome, mm) => {
+  // 29/11/2026 (relatorio, ponto 33): corte grosso por MIP (1). A media (3)
+  // deixava a imagem preta no cornerstone3D 2.x e nao pode voltar.
+  it.each([['2 mm', 2], ['5 mm', 5], ['10 mm', 10]])('"%s": corte grosso por MIP nos planos (nunca pela media)', (nome, mm) => {
     const { vps } = montar('CT', 120)
     fireEvent.click(botao(nome))
-    expect(vps.ax.setBlendMode).toHaveBeenLastCalledWith(3)
+    expect(vps.ax.setBlendMode).toHaveBeenLastCalledWith(1)
+    expect(vps.ax.setBlendMode).not.toHaveBeenCalledWith(3)
     expect(vps.ax.setProperties).toHaveBeenCalledWith({ slabThickness: mm })
     expect(vps.d3.setBlendMode).not.toHaveBeenCalled()
+    expect(within(painel()).getByRole('status').textContent).toContain('MIP')
+  })
+
+  it('exame fino demais para a espessura: fica no corte fino e avisa (nada some)', () => {
+    const { vps } = montar('CT', 120)
+    // volume falso: 50 cortes x 0,2 mm = 10 mm na direcao do axial
+    vps.ax.normal = [0, 0, 1]
+    fireEvent.click(botao('10 mm'))
+    expect(vps.ax.setBlendMode).toHaveBeenLastCalledWith(0)
+    expect(vps.ax.setProperties).toHaveBeenLastCalledWith({ slabThickness: 0.625 })
+    expect(within(painel()).getByRole('status').textContent).toContain('Exame fino demais para 10 mm')
+    fireEvent.click(botao('5 mm')) // 5 mm cabe nos 10 mm do exame
+    expect(vps.ax.setBlendMode).toHaveBeenLastCalledWith(1)
+    expect(vps.ax.setProperties).toHaveBeenLastCalledWith({ slabThickness: 5 })
   })
 
   it('"0,625 mm" volta ao corte fino', () => {
