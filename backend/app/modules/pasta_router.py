@@ -1,0 +1,314 @@
+"""
+PASTA DO USUARIO (01/12/2026) - rotas. Modelo e regras: app/modules/pasta.py.
+
+- GET    /pasta?estudo=<uid>          -> itens DA PESSOA daquela tomografia (ou da
+                                         propria pasta) + espaco usado
+- POST   /pasta/reformatacao          -> serie por angulacao na pasta (todos os perfis)
+- POST   /pasta/rotacao               -> aquisicao em rotacao do 3D (fotos enviadas pela
+                                         Estacao, uma por angulo) na pasta
+- GET    /pasta/{id}/imagem/{n}       -> uma imagem do item (PNG), so o dono
+- GET    /pasta/{id}/zip              -> todas as imagens do item (PNG em ZIP), so o dono
+- DELETE /pasta/{id}                  -> apaga o item (Orthanc e registro), so o dono
+
+Seguranca: so o DONO ve, baixa e apaga (outra pessoa recebe 404, sem revelar
+que o item existe). A tomografia de origem precisa estar visivel para quem
+gera (visivel_para). Limites: 1 GiB e 300 itens por pessoa; rotacao ate 18
+imagens por direcao (73 no total), PNG ate 4 MB e 2048 px por lado.
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import zipfile
+from typing import Literal
+
+import numpy as np
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Path, Query, Response, UploadFile
+from PIL import Image
+from pydantic import BaseModel, Field, ValidationError
+from pydicom.uid import generate_uid
+from sqlalchemy import func, or_
+from sqlalchemy.orm import Session
+
+from app.core.cabecalhos import disposicao_de_arquivo
+from app.core.database import get_db
+from app.modules import orthanc_client
+from app.modules.audit_logs import AuditLog
+from app.modules.auth import obter_usuario_atual
+from app.modules.orthanc_references import OrthancReference
+from app.modules.pasta import PastaItem
+from app.modules.reconstrucao.dicom_derivado import gerar_instancia_colorida
+from app.modules.reconstrucao.router import (
+    TRAVA,
+    UID_DICOM,
+    PedidoObliquo,
+    _geometria,
+    calcular_obliqua,
+)
+from app.modules.users import User
+
+router = APIRouter(prefix="/pasta", tags=["Pasta do usuário (Estação de trabalho)"])
+
+LIMITE_BYTES = 1024 ** 3  # 1 GiB por pessoa
+LIMITE_ITENS = 300
+SERIE_BASE_PASTA = 9901
+MAX_POR_DIRECAO = 18
+MAX_PNG_BYTES = 4 * 1024 * 1024
+MAX_LADO_PNG = 2048
+ASSINATURA_PNG = b"\x89PNG\r\n\x1a\n"
+
+
+def _uso(db: Session, usuario: User) -> tuple[int, int]:
+    total, itens = db.query(func.coalesce(func.sum(PastaItem.bytes), 0), func.count(PastaItem.id)).filter(
+        PastaItem.usuario_id == usuario.id).one()
+    return int(total), int(itens)
+
+
+def _conferir_espaco(db: Session, usuario: User) -> None:
+    usados, itens = _uso(db, usuario)
+    if itens >= LIMITE_ITENS or usados >= LIMITE_BYTES:
+        raise HTTPException(status_code=409, detail="Sua pasta está cheia. Apague itens antigos para gerar novos.")
+
+
+def _estudo_privado(db: Session, usuario: User, ref: OrthancReference) -> tuple[str, int]:
+    """o estudo privado da pessoa para esta tomografia (cria na 1a vez) e o proximo numero de serie"""
+    existentes = (db.query(PastaItem.estudo_uid, PastaItem.numero_serie)
+                  .filter(PastaItem.usuario_id == usuario.id, PastaItem.estudo_origem_uid == ref.study_instance_uid)
+                  .order_by(PastaItem.numero_serie.desc()).all())
+    if existentes:
+        return existentes[0][0], existentes[0][1] + 1
+    return generate_uid(), SERIE_BASE_PASTA
+
+
+def _exame_da_serie(db: Session, serie_uid: str, usuario: User) -> OrthancReference:
+    """a tomografia de origem: a MESMA regra da portaria das imagens - se a
+    pessoa pode abrir o estudo no visualizador, pode gerar na propria pasta"""
+    from app.modules.visualizador_router import _uids_permitidos
+
+    refs = (db.query(OrthancReference)
+            .filter(OrthancReference.series_instance_uid == serie_uid, OrthancReference.ativo.is_(True))
+            .order_by(OrthancReference.id).all())
+    for ref in refs:
+        if ref.study_instance_uid and _uids_permitidos(db, usuario, frozenset({ref.study_instance_uid})):
+            return ref
+    raise HTTPException(status_code=404, detail="Série não encontrada (ou é uma série gerada: use a série original da tomografia).")
+
+
+def _item_do_dono(db: Session, item_id: int, usuario: User) -> PastaItem:
+    item = db.get(PastaItem, item_id)
+    if not item or item.usuario_id != usuario.id:
+        raise HTTPException(status_code=404, detail="Item não encontrado na sua pasta.")
+    return item
+
+
+def _saida(item: PastaItem) -> dict:
+    return {
+        "id": item.id,
+        "tipo": item.tipo,
+        "nome": item.nome,
+        "estudo_uid": item.estudo_uid,
+        "estudo_origem_uid": item.estudo_origem_uid,
+        "serie_uid": item.serie_uid,
+        "numero_serie": item.numero_serie,
+        "total_imagens": item.total_imagens,
+        "bytes": item.bytes,
+        "parametros": item.parametros,
+        "criado_em": item.criado_em.isoformat() if item.criado_em else None,
+    }
+
+
+def _auditar(db: Session, usuario: User, acao: str, ref_id: int, detalhes: str) -> None:
+    db.add(AuditLog(usuario_id=usuario.id, acao=acao, entidade="orthanc_reference", entidade_id=ref_id,
+                    resultado="sucesso", detalhes=detalhes))
+
+
+# --------------------------------------------------------------------- listar
+@router.get("")
+def listar_pasta(
+    estudo: str = Query(..., max_length=64, pattern=UID_DICOM),
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    itens = (db.query(PastaItem)
+             .filter(PastaItem.usuario_id == usuario.id,
+                     or_(PastaItem.estudo_origem_uid == estudo, PastaItem.estudo_uid == estudo))
+             .order_by(PastaItem.id.desc()).all())
+    usados, total_itens = _uso(db, usuario)
+    return {"itens": [_saida(i) for i in itens], "bytes_usados": usados, "limite_bytes": LIMITE_BYTES,
+            "itens_usados": total_itens, "limite_itens": LIMITE_ITENS}
+
+
+# --------------------------------------------------------------------- reformatacao
+class PedidoReformatacao(PedidoObliquo):
+    serie_uid: str = Field(..., max_length=64, pattern=UID_DICOM)
+
+
+@router.post("/reformatacao", status_code=201)
+def gerar_reformatacao(pedido: PedidoReformatacao, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    ref = _exame_da_serie(db, pedido.serie_uid, usuario)
+    _conferir_espaco(db, usuario)
+    if not TRAVA.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail="Há outra reconstrução em andamento no servidor; tente de novo em instantes.")
+    try:
+        estudo_uid, numero = _estudo_privado(db, usuario, ref)
+        r = calcular_obliqua(ref, pedido, numero, estudo_destino=estudo_uid, prefixo="RADIX - Minha reformatação")
+        item = PastaItem(
+            usuario_id=usuario.id, orthanc_reference_id=ref.id, estudo_origem_uid=ref.study_instance_uid,
+            estudo_uid=estudo_uid, serie_uid=r.serie_uid, numero_serie=numero, tipo="reformatacao",
+            nome=pedido.nome.strip(),
+            parametros={
+                "normal": [round(v, 6) for v in r.plano.normal.tolist()],
+                "cima": [round(-v, 6) for v in r.plano.baixo.tolist()],
+                "centro": [round(float(v), 4) for v in pedido.centro],
+                "inicio_mm": r.plano.posicoes_mm[0], "fim_mm": r.plano.posicoes_mm[-1],
+                "intervalo_mm": pedido.intervalo_mm, "espessura_mm": pedido.espessura_mm, "modo": pedido.modo,
+                "pixel_mm": r.plano.pixel_mm, "linhas": r.plano.linhas, "colunas": r.plano.colunas,
+            },
+            total_imagens=len(r.instancias), bytes=r.bytes_gravados, instancias_orthanc=r.instancias,
+        )
+        db.add(item)
+        _auditar(db, usuario, "pasta_reformatacao", ref.id,
+                 f"Reformatacao na pasta pessoal: {len(r.instancias)} cortes, a cada {pedido.intervalo_mm:g} mm, {r.faixa}.")
+        db.commit()
+        db.refresh(item)
+        return _saida(item)
+    finally:
+        TRAVA.release()
+
+
+# --------------------------------------------------------------------- rotacao do 3D
+class PedidoRotacao(BaseModel):
+    serie_uid: str = Field(..., max_length=64, pattern=UID_DICOM)
+    nome: str = Field("", max_length=40, pattern=r"^[\w\s.,()/+-]*$")
+    passo_graus: int = Field(10, ge=1, le=45)
+    esquerda: int = Field(0, ge=0, le=MAX_POR_DIRECAO)
+    direita: int = Field(0, ge=0, le=MAX_POR_DIRECAO)
+    cima: int = Field(0, ge=0, le=MAX_POR_DIRECAO)
+    baixo: int = Field(0, ge=0, le=MAX_POR_DIRECAO)
+    # um rotulo por imagem, na ordem (ex.: "Esquerda 20°")
+    rotulos: list[str] = Field(..., min_length=1, max_length=4 * MAX_POR_DIRECAO + 1)
+    predefinicao: Literal["osso", "dentes", "pele", "viasAereas", "mip"] = "osso"
+
+
+def _ler_png(arquivo: UploadFile) -> np.ndarray:
+    dados = arquivo.file.read(MAX_PNG_BYTES + 1)
+    if len(dados) > MAX_PNG_BYTES:
+        raise HTTPException(status_code=413, detail="Imagem grande demais (máximo 4 MB cada).")
+    if not dados.startswith(ASSINATURA_PNG):
+        raise HTTPException(status_code=422, detail="As imagens da rotação precisam ser PNG.")
+    try:
+        with Image.open(io.BytesIO(dados)) as img:
+            if max(img.size) > MAX_LADO_PNG:
+                raise HTTPException(status_code=422, detail=f"Imagem maior que {MAX_LADO_PNG} pixels por lado.")
+            return np.asarray(img.convert("RGB"))
+    except HTTPException:
+        raise
+    except Exception as erro:  # PNG corrompido
+        raise HTTPException(status_code=422, detail="Imagem PNG inválida.") from erro
+
+
+@router.post("/rotacao", status_code=201)
+def gerar_rotacao(
+    dados: str = Form(..., max_length=20000),
+    imagens: list[UploadFile] = File(..., max_length=4 * MAX_POR_DIRECAO + 1),
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    try:
+        pedido = PedidoRotacao.model_validate(json.loads(dados))
+    except (ValueError, ValidationError) as erro:
+        raise HTTPException(status_code=422, detail="Dados da rotação inválidos.") from erro
+    total = pedido.esquerda + pedido.direita + pedido.cima + pedido.baixo + 1
+    if total < 2:
+        raise HTTPException(status_code=422, detail="Escolha pelo menos uma imagem para algum lado.")
+    if len(imagens) != total or len(pedido.rotulos) != total:
+        raise HTTPException(status_code=422, detail=f"Eram esperadas {total} imagens (uma por ângulo, mais a de frente).")
+    ref = _exame_da_serie(db, pedido.serie_uid, usuario)
+    _conferir_espaco(db, usuario)
+    pixels = [_ler_png(a) for a in imagens]
+    g = _geometria(ref)
+    estudo_uid, numero = _estudo_privado(db, usuario, ref)
+    serie_uid = generate_uid()
+    nome = pedido.nome.strip()
+    descricao = f"RADIX - Rotação 3D {nome}".strip() if nome else "RADIX - Rotação 3D"
+    derivacao = (
+        f"Aquisicao em rotacao do 3D (Estacao de trabalho, Radix Imago) da serie {g.primeiro.SeriesInstanceUID}: "
+        f"passo {pedido.passo_graus} graus; esquerda {pedido.esquerda}, direita {pedido.direita}, "
+        f"cima {pedido.cima}, baixo {pedido.baixo}; predefinicao {pedido.predefinicao}. Imagens renderizadas na tela."
+    )
+    enviados: list[str] = []
+    total_bytes = 0
+    try:
+        for i, (img, rotulo) in enumerate(zip(pixels, pedido.rotulos, strict=True)):
+            conteudo = gerar_instancia_colorida(g.primeiro, img, serie_uid, numero, descricao, i + 1, derivacao,
+                                                rotulo[:64], estudo_uid)
+            total_bytes += len(conteudo)
+            enviados.append(orthanc_client.enviar_instancia(conteudo)["ID"])
+    except Exception:
+        for ident in enviados:  # nao deixa meia serie para tras
+            try:
+                orthanc_client.excluir_instancia(ident)
+            except Exception:  # noqa: S110 - limpeza best effort
+                pass
+        raise
+    item = PastaItem(
+        usuario_id=usuario.id, orthanc_reference_id=ref.id, estudo_origem_uid=ref.study_instance_uid,
+        estudo_uid=estudo_uid, serie_uid=serie_uid, numero_serie=numero, tipo="rotacao3d", nome=nome,
+        parametros={"passo_graus": pedido.passo_graus, "esquerda": pedido.esquerda, "direita": pedido.direita,
+                    "cima": pedido.cima, "baixo": pedido.baixo, "predefinicao": pedido.predefinicao,
+                    "rotulos": [r[:64] for r in pedido.rotulos]},
+        total_imagens=len(enviados), bytes=total_bytes, instancias_orthanc=enviados,
+    )
+    db.add(item)
+    _auditar(db, usuario, "pasta_rotacao3d", ref.id,
+             f"Aquisicao em rotacao do 3D na pasta pessoal: {len(enviados)} imagens, passo {pedido.passo_graus} graus.")
+    db.commit()
+    db.refresh(item)
+    return _saida(item)
+
+
+# --------------------------------------------------------------------- ver, baixar, apagar
+@router.get("/{item_id}/imagem/{n}")
+def imagem_do_item(item_id: int, n: int = Path(..., ge=1, le=10000), usuario: User = Depends(obter_usuario_atual),
+                   db: Session = Depends(get_db)):
+    item = _item_do_dono(db, item_id, usuario)
+    if n > len(item.instancias_orthanc):
+        raise HTTPException(status_code=404, detail="Imagem não encontrada.")
+    png = orthanc_client.obter_preview_instancia(item.instancias_orthanc[n - 1])
+    return Response(content=png, media_type="image/png", headers={
+        "Cache-Control": "private, max-age=300",
+        "Content-Disposition": disposicao_de_arquivo(f"pasta-{item.id}-{n:03d}.png")})
+
+
+@router.get("/{item_id}/zip")
+def zip_do_item(item_id: int, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    item = _item_do_dono(db, item_id, usuario)
+    saida = io.BytesIO()
+    with zipfile.ZipFile(saida, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, ident in enumerate(item.instancias_orthanc, start=1):
+            z.writestr(f"imagem_{n:03d}.png", orthanc_client.obter_preview_instancia(ident))
+    db.add(AuditLog(usuario_id=usuario.id, acao="pasta_item_baixado", entidade="pasta_item", entidade_id=item.id,
+                    resultado="sucesso", detalhes=f"{len(item.instancias_orthanc)} imagens em ZIP (PNG)."))
+    db.commit()
+    nome = f"radix-pasta-{item.tipo}-{item.id}.zip"
+    return Response(content=saida.getvalue(), media_type="application/zip",
+                    headers={"Content-Disposition": disposicao_de_arquivo(nome, baixar=True)})
+
+
+@router.delete("/{item_id}")
+def apagar_item(item_id: int, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    item = _item_do_dono(db, item_id, usuario)
+    falhas = 0
+    for ident in item.instancias_orthanc:
+        try:
+            orthanc_client.excluir_instancia(ident)
+        except Exception:  # ja apagada no Orthanc: segue
+            falhas += 1
+    ref_id = item.orthanc_reference_id
+    db.delete(item)
+    _auditar(db, usuario, "pasta_item_apagado", ref_id,
+             f"Item da pasta pessoal apagado ({item.tipo}, {item.total_imagens} imagens"
+             + (f"; {falhas} ja nao estavam no Orthanc" if falhas else "") + ").")
+    db.commit()
+    return {"mensagem": "Item apagado da sua pasta."}

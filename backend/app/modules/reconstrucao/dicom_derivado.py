@@ -134,8 +134,11 @@ def gerar_instancia_reformatada(
     numero_instancia: int,
     descricao_derivacao: str,
     comentario: str = "",
+    estudo_uid: str | None = None,
 ) -> bytes:
-    """Um corte obliquo (bytes DICOM) com posicao e orientacao no espaco."""
+    """Um corte obliquo (bytes DICOM) com posicao e orientacao no espaco.
+    `estudo_uid`: grava num estudo PRIVADO (pasta do usuario, 01/12/2026) em
+    vez do estudo da tomografia."""
     from pydicom.uid import CTImageStorage
 
     agora = datetime.now()
@@ -149,6 +152,8 @@ def gerar_instancia_reformatada(
             setattr(ds, campo, origem.data_element(campo).value)
     if "KVP" not in ds:
         ds.KVP = ""  # obrigatorio na tomografia (tipo 2), pode ficar vazio
+    if estudo_uid:
+        _estudo_da_pasta(ds, estudo_uid)
     ds.SOPClassUID = CTImageStorage
     ds.SOPInstanceUID = meta.MediaStorageSOPInstanceUID
     ds.SeriesInstanceUID = serie_uid
@@ -189,3 +194,66 @@ def gerar_instancia_reformatada(
 def janela_da_serie(imagem_central: np.ndarray) -> tuple[float, float]:
     """a MESMA janela inicial para todos os cortes (a do corte do meio)"""
     return _janela(imagem_central)
+
+
+# --------------------------------------------------------------------- pasta do usuario
+# PASTA DO USUARIO (01/12/2026): o que cada pessoa gera na Estacao (series por
+# angulacao, aquisicoes em rotacao do 3D) vai para um estudo PRIVADO dela -
+# mesmo paciente (ja anonimizado), outro StudyInstanceUID. A portaria das
+# imagens so deixa o dono abrir (visualizador_router._uids_permitidos).
+def _estudo_da_pasta(ds: Dataset, estudo_uid: str) -> None:
+    ds.StudyInstanceUID = estudo_uid
+    ds.StudyDescription = "RADIX - Pasta pessoal (derivadas)"
+    ds.StudyID = "PASTA"
+
+
+def gerar_instancia_colorida(
+    origem: Dataset,
+    imagem_rgb: np.ndarray,
+    serie_uid: str,
+    numero_serie: int,
+    descricao_serie: str,
+    numero_instancia: int,
+    descricao_derivacao: str,
+    comentario: str,
+    estudo_uid: str,
+) -> bytes:
+    """Uma imagem COLORIDA (foto do 3D) como DICOM Secondary Capture RGB, na pasta."""
+    agora = datetime.now()
+    meta = FileMetaDataset()
+    meta.MediaStorageSOPClassUID = SecondaryCaptureImageStorage
+    meta.MediaStorageSOPInstanceUID = generate_uid()
+    meta.TransferSyntaxUID = ExplicitVRLittleEndian
+    ds = FileDataset("rotacao.dcm", {}, file_meta=meta, preamble=b"\0" * 128)
+    for campo in CAMPOS_DO_ESTUDO:
+        if campo in origem:
+            setattr(ds, campo, origem.data_element(campo).value)
+    _estudo_da_pasta(ds, estudo_uid)
+    ds.SOPClassUID = SecondaryCaptureImageStorage
+    ds.SOPInstanceUID = meta.MediaStorageSOPInstanceUID
+    ds.SeriesInstanceUID = serie_uid
+    ds.SeriesNumber = numero_serie
+    ds.InstanceNumber = numero_instancia
+    ds.SeriesDescription = descricao_serie[:64]
+    ds.Modality = "OT"
+    ds.ConversionType = "WSD"
+    ds.ImageType = ["DERIVED", "SECONDARY", "RENDERIZACAO_3D"]
+    ds.DerivationDescription = descricao_derivacao[:1024]
+    ds.ImageComments = comentario[:10240]
+    ds.SeriesDate = ds.ContentDate = agora.strftime("%Y%m%d")
+    ds.SeriesTime = ds.ContentTime = agora.strftime("%H%M%S")
+    ds.BurnedInAnnotation = "NO"
+    ref = Dataset()
+    ref.SeriesInstanceUID = origem.SeriesInstanceUID
+    ds.ReferencedSeriesSequence = Sequence([ref])
+    pixels = np.ascontiguousarray(imagem_rgb[..., :3], dtype=np.uint8)
+    ds.Rows, ds.Columns = pixels.shape[:2]
+    ds.SamplesPerPixel = 3
+    ds.PhotometricInterpretation = "RGB"
+    ds.PlanarConfiguration = 0
+    ds.BitsAllocated, ds.BitsStored, ds.HighBit = 8, 8, 7
+    ds.PixelRepresentation = 0
+    ds.PixelData = pixels.tobytes()
+    saida = io.BytesIO()
+    ds.save_as(saida, enforce_file_format=True)
+    return saida.getvalue()
