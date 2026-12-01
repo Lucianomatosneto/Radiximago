@@ -30,6 +30,8 @@ const motor = vi.hoisted(() => ({
   inverter: vi.fn(),
   nitidez: vi.fn(),
   limiar3d: vi.fn(),
+  girarLinhas: vi.fn(),
+  inclinacaoAtual: 12.5 as number | null,
   predefinicao3d: vi.fn(),
   recorte3d: vi.fn((r: unknown) => r),
   vista3d: vi.fn(),
@@ -63,6 +65,8 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     nitidez(v: number) { motor.nitidez(v) }
     limiar3d(v: number | null) { motor.limiar3d(v) }
     limiarAtualHu() { return 260 }
+    girarLinhas(p: string, g: number) { motor.girarLinhas(p, g) }
+    inclinacao() { return motor.inclinacaoAtual }
     predefinicao3d(p: string) { motor.predefinicao3d(p) }
     recorte3d(r: unknown) { return motor.recorte3d(r) }
     vista3d(v: string) { motor.vista3d(v) }
@@ -98,6 +102,8 @@ beforeEach(() => {
   motor.callbacks = null
   motor.falhaAbrir = ''
   motor.semEixos = false
+  motor.inclinacaoAtual = 12.5
+  window.localStorage.setItem('radix-estacao-guia-visto', '1')
   dados.listarSeries.mockReset()
   dados.listarSeries.mockResolvedValue(SERIES)
 })
@@ -444,4 +450,89 @@ it('3D avancado: sem as direcoes do volume os lados vem do padrao (D-E, A-P, I-S
   expect(screen.getByText('D–E')).toBeTruthy()
   expect(screen.getByText('A–P')).toBeTruthy()
   expect(screen.getByText('I–S')).toBeTruthy()
+})
+
+// ------------------------------------------------------------------ 01/12/2026: linhas praticas e guia
+it('girar as linhas sem arrastar: botoes, teclado e angulo digitado (no plano ativo)', async () => {
+  await abrir()
+  act(() => motor.callbacks!.aoQuadro('axial', { corte: 1, total: 2, zoom: 1, largura: null, nivel: null, inclinacao: 12.5 }))
+  expect(document.querySelector('[data-inclinacao]')!.textContent).toBe('12,5°')
+  expect(within(screen.getByRole('region', { name: 'Axial' })).getByText(/∠ 12,5°/)).toBeTruthy()
+  const grupo = screen.getByRole('group', { name: 'Girar as linhas' })
+  fireEvent.click(within(grupo).getByRole('button', { name: 'Girar 5° no sentido anti-horário' }))
+  expect(motor.girarLinhas).toHaveBeenLastCalledWith('axial', 5)
+  fireEvent.click(within(grupo).getByRole('button', { name: 'Girar 1° no sentido horário' }))
+  expect(motor.girarLinhas).toHaveBeenLastCalledWith('axial', -1)
+  // teclado: [ ] = 1 grau; com Shift ({ }) = 5 graus; no plano ativo
+  fireEvent.pointerDown(screen.getByRole('region', { name: 'Coronal' }))
+  fireEvent.keyDown(window, { key: '[' })
+  expect(motor.girarLinhas).toHaveBeenLastCalledWith('coronal', 1)
+  fireEvent.keyDown(window, { key: '}' })
+  expect(motor.girarLinhas).toHaveBeenLastCalledWith('coronal', -5)
+  fireEvent.keyDown(window, { key: '{' })
+  expect(motor.girarLinhas).toHaveBeenLastCalledWith('coronal', 5)
+  fireEvent.keyDown(window, { key: ']' })
+  expect(motor.girarLinhas).toHaveBeenLastCalledWith('coronal', -1)
+  // angulo digitado: vai direto (gira a diferenca do atual)
+  const campo = screen.getByLabelText('Ângulo das linhas (graus)')
+  fireEvent.change(campo, { target: { value: '20,5' } })
+  fireEvent.submit(campo.closest('form')!)
+  expect(motor.girarLinhas).toHaveBeenLastCalledWith('coronal', 8)
+  expect((campo as HTMLInputElement).value).toBe('')
+  // invalido: nada
+  motor.girarLinhas.mockClear()
+  fireEvent.change(campo, { target: { value: '999' } })
+  fireEvent.submit(campo.closest('form')!)
+  fireEvent.change(campo, { target: { value: 'abc' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
+  expect(motor.girarLinhas).not.toHaveBeenCalled()
+  // sem leitura de inclinacao: considera 0; com o 3D ativo gira as linhas do axial
+  motor.inclinacaoAtual = null
+  fireEvent.pointerDown(screen.getByRole('region', { name: '3D' }))
+  fireEvent.change(campo, { target: { value: '10' } })
+  fireEvent.submit(campo.closest('form')!)
+  expect(motor.girarLinhas).toHaveBeenLastCalledWith('axial', 10)
+})
+
+it('dica da ferramenta escolhida embaixo da tela', async () => {
+  await abrir()
+  const dica = document.querySelector('[data-dica-ferramenta]')!
+  expect(dica.textContent).toMatch(/arraste a bolinha da ponta para girar/)
+  fireEvent.keyDown(window, { key: 'a' })
+  expect(dica.textContent).toMatch(/clique três pontos/)
+})
+
+it('guia do primeiro acesso: abre sozinho uma vez, passos, pular e reabrir', async () => {
+  window.localStorage.removeItem('radix-estacao-guia-visto')
+  await abrir()
+  const guia = screen.getByRole('dialog', { name: 'Quatro vistas da mesma tomografia' })
+  expect(within(guia).getByText('Passo 1 de 5')).toBeTruthy()
+  fireEvent.click(within(guia).getByRole('button', { name: 'Próximo' }))
+  expect(screen.getByRole('dialog', { name: /linhas coloridas/ })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Anterior' }))
+  expect(screen.getByRole('dialog', { name: 'Quatro vistas da mesma tomografia' })).toBeTruthy()
+  for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole('button', { name: 'Próximo' }))
+  expect(screen.getByText('Passo 5 de 5')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Começar' }))
+  expect(screen.queryByText(/Passo \d de 5/)).toBeNull()
+  expect(window.localStorage.getItem('radix-estacao-guia-visto')).toBe('1')
+  // o "?" da barra de cima abre de novo; "Pular o guia" fecha
+  fireEvent.click(screen.getByRole('button', { name: 'Guia rápido' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Pular o guia' }))
+  expect(screen.queryByText(/Passo \d de 5/)).toBeNull()
+})
+
+it('guia: navegador sem armazenamento nao quebra a tela', async () => {
+  const ler = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('bloqueado') })
+  const gravar = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('bloqueado') })
+  try {
+    await abrir()
+    expect(screen.queryByText(/Passo \d de 5/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Guia rápido' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Pular o guia' }))
+    expect(screen.queryByText(/Passo \d de 5/)).toBeNull()
+  } finally {
+    ler.mockRestore()
+    gravar.mockRestore()
+  }
 })

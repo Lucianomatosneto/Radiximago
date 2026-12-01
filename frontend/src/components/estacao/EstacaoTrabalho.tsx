@@ -23,7 +23,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import {
   ArrowLeft, ArrowUpRight, Camera, LogOut, ChevronDown, CircleDashed, Columns3, Contrast, Crosshair, Expand, Keyboard, LayoutGrid,
   LayoutPanelLeft, Maximize2, Minimize2, Move, PanelRightClose, PanelRightOpen, RotateCcw, Ruler, Scan, Shrink, Square,
-  SquareDashed, Target, Trash, TriangleRight, ZoomIn, Layers, type LucideIcon,
+  SquareDashed, Target, Trash, TriangleRight, ZoomIn, Layers, HelpCircle, RotateCw, type LucideIcon,
 } from 'lucide-react'
 import { useConfirmacao } from '../useConfirmacao'
 import { PREDEFINICOES_3D, SEM_RECORTE, VISTAS_3D, type Predefinicao3d, type Recorte } from '../../lib/estacao/transferencia'
@@ -141,6 +141,9 @@ export function contarCortes(de: number, ate: number, intervalo: number): number
   return Math.floor(Math.abs(ate - de) / intervalo + 1e-9) + 1
 }
 
+const CHAVE_GUIA = 'radix-estacao-guia-visto'
+const PASSOS_GUIA = ['quadros', 'linhas', 'mouse', 'ferramentas', 'painel'] as const
+
 export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false }: PropsEstacao) {
   const t = useTranslations('Estacao')
   const idioma = useLocale() === 'en' ? 'en' : 'pt'
@@ -173,6 +176,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [modo, setModo] = useState<ModoEspessura>('mip')
   const [limiar, setLimiar] = useState<number | null>(null)
   const [atalhos, setAtalhos] = useState(false)
+  // 01/12/2026: girar as linhas sem arrastar + guia do primeiro acesso
+  const [anguloDigitado, setAnguloDigitado] = useState('')
+  const [guia, setGuia] = useState<number | null>(null)
   // etapa 1c: 3D avancado
   const [pred3d, setPred3d] = useState<Predefinicao3d>('osso')
   const [recorte, setRecorte] = useState<Recorte>(SEM_RECORTE)
@@ -413,6 +419,43 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     }
   }
 
+  // plano das linhas que giram: o quadro ativo (no 3D, o axial)
+  const planoGiro: 'axial' | 'sagital' | 'coronal' = ativo === 'tresD' ? 'axial' : ativo
+  // o teclado (efeito montado uma vez) le o plano atual por aqui
+  const planoGiroAtual = useRef(planoGiro)
+  planoGiroAtual.current = planoGiro
+
+  function girarLinhas(graus: number) {
+    cena.current?.girarLinhas(planoGiroAtual.current, graus)
+  }
+
+  function aplicarAngulo() {
+    const alvo = Number(anguloDigitado.replace(',', '.'))
+    if (!Number.isFinite(alvo) || Math.abs(alvo) > 180) return
+    const atual = cena.current?.inclinacao(planoGiro) ?? 0
+    girarLinhas(alvo - atual)
+    setAnguloDigitado('')
+  }
+
+  // GUIA DO PRIMEIRO ACESSO: abre sozinho uma vez (lembrado neste navegador);
+  // o botao "?" da barra de cima abre de novo
+  useEffect(() => {
+    try {
+      if (!window.localStorage.getItem(CHAVE_GUIA)) setGuia(0)
+    } catch {
+      // navegador sem armazenamento: o guia fica no botao
+    }
+  }, [])
+
+  function fecharGuia() {
+    setGuia(null)
+    try {
+      window.localStorage.setItem(CHAVE_GUIA, '1')
+    } catch {
+      // sem armazenamento: abre de novo na proxima vez
+    }
+  }
+
   function alternarAmpliar(p: Plano) {
     setAtivo(p)
     setLayout((l) => (l === 'um' ? 'quatro' : 'um'))
@@ -433,6 +476,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       else if (k === 'I') { setInvertido((v) => { cena.current?.inverter(!v); return !v }); ev.preventDefault() }
       else if (k === 'P') { setPainel((v) => !v); ev.preventDefault() }
       else if (k === '?') { setAtalhos((v) => !v); ev.preventDefault() }
+      else if (ev.key === '[' || ev.key === '{') { girarLinhas(ev.key === '{' ? 5 : 1); ev.preventDefault() }
+      else if (ev.key === ']' || ev.key === '}') { girarLinhas(ev.key === '}' ? -5 : -1); ev.preventDefault() }
       else if (ev.key === 'Escape') escolher('linhas')
     }
     window.addEventListener('keydown', aoTeclar)
@@ -483,6 +528,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             </button>
           ))}
         </div>
+        <button type="button" onClick={() => setGuia(0)} aria-label={t('guia.abrir')} title={t('guia.abrir')} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
+          <HelpCircle aria-hidden="true" className="h-4 w-4" />
+        </button>
         <button type="button" onClick={() => setAtalhos((v) => !v)} aria-pressed={atalhos} aria-label={t('atalhos')} title={`${t('atalhos')} (?)`} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
           <Keyboard aria-hidden="true" className="h-4 w-4" />
         </button>
@@ -583,6 +631,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 <span className="pointer-events-none absolute left-2 top-8 rounded bg-black/45 px-1.5 py-0.5 font-mono text-[10px] leading-tight text-slate-300">
                   {t('corteDe', { n: i.corte, total: i.total })} · {Math.round(i.zoom * 100)}%
                   {i.largura !== null && <><br />L {i.largura} · N {i.nivel}</>}
+                  {i.inclinacao !== null && i.inclinacao !== undefined && i.inclinacao !== 0 && <><br />∠ {numero(i.inclinacao, 1)}°</>}
                 </span>
               )}
             </section>
@@ -600,7 +649,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               {[...FERRAMENTAS_BARRA, ...MEDIDAS_BARRA].map((f) => (
                 <div key={f.nome} className="flex justify-between gap-2"><dt className="text-slate-400">{t(`ferramenta.${f.nome}`)}</dt><dd><kbd className="rounded border border-white/20 px-1.5 font-mono">{f.tecla}</kbd></dd></div>
               ))}
-              {[['layouts', '1–4'], ['telaCheia', 'F'], ['inverter', 'I'], ['abrirPainel', 'P'], ['voltarLinhas', 'Esc']].map(([k, tecla]) => (
+              {[['layouts', '1–4'], ['telaCheia', 'F'], ['inverter', 'I'], ['abrirPainel', 'P'], ['voltarLinhas', 'Esc'], ['girarUm', '[  ]'], ['girarCinco', 'Shift + [  ]']].map(([k, tecla]) => (
                 <div key={k} className="flex justify-between gap-2"><dt className="text-slate-400">{t(k)}</dt><dd><kbd className="rounded border border-white/20 px-1.5 font-mono">{tecla}</kbd></dd></div>
               ))}
             </dl>
@@ -688,6 +737,29 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             <div className="grid grid-cols-2 gap-1.5">
               <Pilula ativo={ferramenta === 'linhas'} onClick={() => escolher('linhas')}>{t('ferramenta.linhas')}</Pilula>
               <Pilula onClick={() => cena.current?.restaurarAngulos()}>{t('restaurarAngulos')}</Pilula>
+            </div>
+            {/* girar sem arrastar (01/12/2026): botoes, teclado e angulo digitado */}
+            <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] p-2">
+              <p className="mb-1.5 flex items-center justify-between text-xs text-slate-300">
+                <span>
+                  <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: COR[planoGiro] }} />
+                  {t('giro.titulo', { plano: t(`plano.${planoGiro}`) })}
+                </span>
+                <span className="font-mono text-slate-100" data-inclinacao>{numero(info[planoGiro]?.inclinacao ?? 0, 1)}°</span>
+              </p>
+              <div role="group" aria-label={t('giro.grupo')} className="grid grid-cols-4 gap-1">
+                <Pilula onClick={() => girarLinhas(5)} rotulo={t('giro.antiDica', { g: 5 })} titulo={t('giro.antiDica', { g: 5 })}><RotateCcw aria-hidden="true" className="mr-0.5 inline h-3 w-3" />5°</Pilula>
+                <Pilula onClick={() => girarLinhas(1)} rotulo={t('giro.antiDica', { g: 1 })} titulo={t('giro.antiDica', { g: 1 })}><RotateCcw aria-hidden="true" className="mr-0.5 inline h-3 w-3" />1°</Pilula>
+                <Pilula onClick={() => girarLinhas(-1)} rotulo={t('giro.horarioDica', { g: 1 })} titulo={t('giro.horarioDica', { g: 1 })}>1°<RotateCw aria-hidden="true" className="ml-0.5 inline h-3 w-3" /></Pilula>
+                <Pilula onClick={() => girarLinhas(-5)} rotulo={t('giro.horarioDica', { g: 5 })} titulo={t('giro.horarioDica', { g: 5 })}>5°<RotateCw aria-hidden="true" className="ml-0.5 inline h-3 w-3" /></Pilula>
+              </div>
+              <form className="mt-1.5 flex gap-1.5" onSubmit={(e) => { e.preventDefault(); aplicarAngulo() }}>
+                <label className="sr-only" htmlFor="estacao-angulo">{t('giro.digitar')}</label>
+                <input id="estacao-angulo" inputMode="decimal" value={anguloDigitado} onChange={(e) => setAnguloDigitado(e.target.value)} placeholder={t('giro.exemplo')}
+                  className="min-w-0 flex-1 rounded-lg border border-white/10 bg-slate-900/80 px-2 py-1 font-mono text-xs text-slate-100 placeholder:text-slate-500" />
+                <button type="submit" className="rounded-lg border border-white/10 px-2 py-1 text-xs text-slate-200 hover:bg-white/10">{t('giro.aplicar')}</button>
+              </form>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">{t('giro.dica')}</p>
             </div>
           </Secao>
 
@@ -857,9 +929,35 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
 
       {quadroConfirmacao}
 
+      {/* ------------------------------------------------ guia do primeiro acesso */}
+      {guia !== null && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/55 p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="estacao-guia-titulo" className={`w-full max-w-md rounded-2xl p-6 ${vidro} bg-slate-950/85`}>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-teal-300">{t('guia.passo', { n: guia + 1, total: PASSOS_GUIA.length })}</p>
+            <h2 id="estacao-guia-titulo" className="mt-1 text-lg font-semibold text-white">{t(`guia.${PASSOS_GUIA[guia]}.titulo`)}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-300">{t(`guia.${PASSOS_GUIA[guia]}.texto`)}</p>
+            <div className="mt-5 flex items-center gap-2">
+              <button type="button" onClick={fecharGuia} className="text-xs text-slate-400 hover:text-white">{t('guia.pular')}</button>
+              <span className="ml-auto" />
+              {guia > 0 && (
+                <button type="button" onClick={() => setGuia(guia - 1)} className="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-slate-200 hover:bg-white/10">{t('guia.anterior')}</button>
+              )}
+              {guia < PASSOS_GUIA.length - 1 ? (
+                <button type="button" onClick={() => setGuia(guia + 1)} className="rounded-lg border border-teal-300/60 bg-teal-400/20 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-400/30">{t('guia.proximo')}</button>
+              ) : (
+                <button type="button" onClick={fecharGuia} className="rounded-lg border border-teal-300/60 bg-teal-400/20 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-400/30">{t('guia.comecar')}</button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ------------------------------------------------ status */}
       <footer className={`col-span-3 flex items-center gap-4 rounded-xl px-3 font-mono text-[11px] text-slate-400 ${vidro}`}>
         <span className="truncate" aria-live="off">{cursor || t('cursorDica')}</span>
+        <span className="hidden truncate font-sans text-[11px] text-teal-200/80 lg:inline" data-dica-ferramenta>
+          {t(`dicaFerramenta.${ferramenta}`)}
+        </span>
         <span className="ml-auto flex items-center gap-3">
           {volume && !volume.carregado && <span role="status">{t('carregandoVolume', { pct: volume.progresso })}</span>}
           {volume?.carregado && (

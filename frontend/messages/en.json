@@ -4003,7 +4003,7 @@
       "minip": "Minimum intensity projection: highlights airway and sinuses"
     },
     "espessuraDica": "Thin = the exam's original resolution. Thick slabs (mm) combine several slices in the chosen mode; the volume itself is never reduced.",
-    "obliquoDica": "With the Lines tool: drag the centre to move the planes; hover a line and drag the circle at its end to ROTATE the plane and angle the slice to the structure.",
+    "obliquoDica": "With the Lines tool: drag a line to move the slice; drag the coloured dot at its end to ROTATE the plane and angle the slice to the structure.",
     "limiarOsso": "Threshold",
     "limiarOssoRotulo": "3D threshold (HU)",
     "automatico": "automatic",
@@ -4088,6 +4088,58 @@
       "fino": "Fine 3D",
       "finoDica": "More samples per ray: sharper, slightly slower",
       "foto": "3D snapshot (PNG)"
+    },
+    "giro": {
+      "titulo": "Lines in {plano}",
+      "grupo": "Rotate the lines",
+      "antiDica": "Rotate {g}° counterclockwise",
+      "horarioDica": "Rotate {g}° clockwise",
+      "digitar": "Line angle (degrees)",
+      "exemplo": "e.g. 15",
+      "aplicar": "Apply",
+      "dica": "Rotates the active pane's lines around the crossing point, without dragging. Keys [ and ] rotate 1°; with Shift, 5°. Type an angle and press Enter to go straight to it."
+    },
+    "girarUm": "Rotate lines 1°",
+    "girarCinco": "Rotate lines 5°",
+    "dicaFerramenta": {
+      "linhas": "Lines: drag a line to move the slice · drag the end dot to rotate · [ ] rotate 1°",
+      "janela": "Window: drag sideways = contrast, up and down = brightness",
+      "mover": "Pan: drag to move the image",
+      "zoom": "Zoom: drag up and down · Ctrl + wheel also zooms",
+      "distancia": "Distance: click the start and the end (or drag)",
+      "angulo": "Angle: click three points (the middle one is the vertex)",
+      "densidade": "Density: click a point to see the HU value",
+      "area": "Area: drag to draw the ellipse",
+      "retangulo": "Rectangle: drag from one corner to the other",
+      "seta": "Arrow: click the tip and type the text"
+    },
+    "guia": {
+      "abrir": "Quick guide",
+      "passo": "Step {n} of {total}",
+      "pular": "Skip the guide",
+      "anterior": "Previous",
+      "proximo": "Next",
+      "comecar": "Start",
+      "quadros": {
+        "titulo": "Four views of the same CT",
+        "texto": "Axial (red), sagittal (yellow), coronal (green) and 3D (blue). Click a pane to choose it; double-click enlarges and restores. The buttons at the top change the pane layout."
+      },
+      "linhas": {
+        "titulo": "The coloured lines show where the other slices pass",
+        "texto": "Drag a line to move the slice. Drag the DOT at its end to rotate and follow the structure (e.g. a tooth's long axis). In the panel, under \"Oblique planes\", you can rotate 1° at a time, type the angle or reset everything."
+      },
+      "mouse": {
+        "titulo": "The mouse does the basics by itself",
+        "texto": "Wheel = scroll slices. Right button = brightness and contrast. Middle button = pan. Ctrl + wheel = zoom. The left button uses the tool chosen in the left bar."
+      },
+      "ferramentas": {
+        "titulo": "Measuring is just choose and click",
+        "texto": "In the left bar: distance, angle, density (HU), area, rectangle and arrow. The tip at the bottom of the screen explains each one. Measurements show in the panel list and can be deleted."
+      },
+      "painel": {
+        "titulo": "The right panel adjusts the image",
+        "texto": "Ready windows (bone, teeth, implant), slice thickness, oblique planes and 3D (bone, teeth, skin, airway, crop and views). None of this changes the original CT. The ? key shows all shortcuts."
+      }
     }
   }
 }

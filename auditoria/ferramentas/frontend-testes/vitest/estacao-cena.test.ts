@@ -34,8 +34,16 @@ const falso = vi.hoisted(() => {
     falhaCanvas: false,
     falhaAtor: false,
     semDados3d: false,
+    centroLinhas: [0, 0, 0] as number[],
     planos: {} as Record<string, { rowCosines: number[]; columnCosines: number[] } | undefined>,
     orientacoes: {} as Record<string, unknown>,
+  }
+  const obliqua = { viewUp: [0, -0.70710678, 0.70710678], viewPlaneNormal: [0, 0.70710678, 0.70710678], focalPoint: [10.1234567, 20, 30], position: [10.1234567, 20, 130] }
+  const CAMERAS: Record<string, Record<string, number[]>> = {
+    axial: { viewPlaneNormal: [0, 0, -1], viewUp: [0, -1, 0], focalPoint: [10, 20, 30], position: [10, 20, -70] },
+    sagital: { viewPlaneNormal: [1, 0, 0], viewUp: [0, 0, 1], focalPoint: [10, 20, 30], position: [110, 20, 30] },
+    coronal: obliqua,
+    tresD: obliqua,
   }
   function criarVp(id: string, tipo: string) {
     const opac: number[][] = []
@@ -93,7 +101,7 @@ const falso = vi.hoisted(() => {
       setSampleDistanceMultiplier: (m: number) => { vp.amostragem = m },
       canvasToWorld: (p: [number, number]) => [p[0] / 10, p[1] / 10, 5] as [number, number, number],
       getIntensityFromWorld: (m: number[]) => (m[0] > 50 ? Number.NaN : 1040),
-      getCamera: () => ({ viewUp: [0, -0.70710678, 0.70710678], viewPlaneNormal: [0, 0.70710678, 0.70710678], focalPoint: [10.1234567, 20, 30], position: [10.1234567, 20, 130] }),
+      getCamera: () => ({ ...CAMERAS[id], ...(vp.camera ?? {}) }),
       canvas: { toDataURL: () => { if (estado.falhaCanvas) throw new Error('tainted'); return 'data:image/png;base64,FOTO' } },
     }
     return vp
@@ -109,7 +117,7 @@ const falso = vi.hoisted(() => {
       setToolActive: (nome: string, o: { bindings: unknown[] }) => { g.estado[nome] = { modo: 'ativa', bindings: o.bindings } },
       setToolPassive: (nome: string) => { g.estado[nome] = { modo: 'passiva' } },
       setToolEnabled: (nome: string) => { g.estado[nome] = { modo: 'ligada' } },
-      getToolInstance: () => ({ resetCrosshairs: estado.resetCrosshairs }),
+      getToolInstance: () => ({ resetCrosshairs: estado.resetCrosshairs, toolCenter: estado.centroLinhas }),
     }
     return g
   }
@@ -176,7 +184,7 @@ vi.mock('../../../../frontend/src/lib/estacao/dados', () => ({
   carregarSerie: vi.fn(async () => ['wadors:a', 'wadors:b']),
 }))
 
-import { Cena, cortesInclinados, type Plano } from '../../../../frontend/src/lib/estacao/cena'
+import { Cena, cortesInclinados, girar, type Plano } from '../../../../frontend/src/lib/estacao/cena'
 
 const { estado, B, E, EA, BM } = falso
 const grupo = (fim: string) => Object.values(estado.grupos).find((g) => g.id.endsWith(fim))
@@ -221,6 +229,7 @@ beforeEach(() => {
   estado.falhaCanvas = false
   estado.falhaAtor = false
   estado.semDados3d = false
+  estado.centroLinhas = [0, 0, 0]
   estado.criarVolume.mockClear()
   estado.carregar.mockClear()
   estado.resetCrosshairs.mockClear()
@@ -430,6 +439,58 @@ describe('3D so osso', () => {
   })
 })
 
+describe('girar as linhas sem arrastar (01/12/2026)', () => {
+  it('formula de Rodrigues: 90 graus em volta de z leva x em y', () => {
+    const v = girar([1, 0, 0], [0, 0, 1], Math.PI / 2)
+    expect(v[0]).toBeCloseTo(0)
+    expect(v[1]).toBeCloseTo(1)
+    expect(v[2]).toBeCloseTo(0)
+  })
+
+  it('gira os OUTROS planos em volta da perpendicular do plano ativo; a inclinacao acompanha', async () => {
+    const { cena, ouvintes, els } = await abrirCena()
+    expect(cena.inclinacao('axial')).toBe(0)
+    estado.centroLinhas = [10, 20, 30]
+    cena.girarLinhas('axial', 30)
+    // o axial nao muda; sagital e coronal giram 30 graus em volta de (0,0,-1)
+    expect(estado.viewports.axial.camera).toBeNull()
+    const sag = estado.viewports.sagital.camera as Record<string, number[]>
+    expect(sag.viewPlaneNormal[0]).toBeCloseTo(Math.cos(Math.PI / 6))
+    expect(sag.viewPlaneNormal[1]).toBeCloseTo(-Math.sin(Math.PI / 6))
+    expect(sag.focalPoint).toEqual([10, 20, 30]) // o centro do giro e o cruzamento
+    expect(sag.position[0]).toBeCloseTo(10 + 100 * Math.cos(Math.PI / 6))
+    expect(estado.viewports.coronal.camera).not.toBeNull()
+    expect(cena.inclinacao('axial')).toBe(30)
+    cena.girarLinhas('axial', -12.5)
+    expect(cena.inclinacao('axial')).toBe(17.5)
+    // a camera de um plano mudou: os tres quadros recebem a inclinacao nova
+    ouvintes.aoQuadro.mockClear()
+    els.sagital.dispatchEvent(new Event(E.CAMERA_MODIFIED))
+    expect(ouvintes.aoQuadro.mock.calls.map((c) => c[0]).sort()).toEqual(['axial', 'coronal', 'sagital'])
+    expect(ouvintes.aoQuadro.mock.calls.find((c) => c[0] === 'axial')![1].inclinacao).toBe(17.5)
+    // angulo invalido ou zero: nada; sem cruzamento conhecido, gira no centro do quadro ativo
+    estado.viewports.sagital.camera = null
+    cena.girarLinhas('axial', 0)
+    cena.girarLinhas('axial', Number.NaN)
+    expect(estado.viewports.sagital.camera).toBeNull()
+    estado.centroLinhas = [0, 0, 0]
+    cena.girarLinhas('coronal', 10)
+    expect(estado.viewports.sagital.camera).not.toBeNull()
+  })
+
+  it('inclinacao sem referencia (plano paralelo, cena fechada) = null; 3D nao tem', async () => {
+    const { cena, ouvintes } = await abrirCena()
+    vi.runAllTimers()
+    expect(ouvintes.aoQuadro.mock.calls.find((c) => c[0] === 'tresD')![1].inclinacao).toBeNull()
+    // sagital com a mesma perpendicular do coronal: nao da para medir
+    estado.viewports.sagital.camera = { viewPlaneNormal: [0, 0.70710678, 0.70710678] }
+    expect(cena.inclinacao('coronal')).toBeNull()
+    cena.fechar()
+    expect(cena.inclinacao('axial')).toBeNull()
+    expect(() => cena.girarLinhas('axial', 5)).not.toThrow()
+  })
+})
+
 describe('3D avancado (etapa 1c)', () => {
   it('predefinicoes: dentes acima do osso, pele, vias aereas e MIP (sem sombra, mapa de maxima intensidade)', async () => {
     const { cena } = await abrirCena()
@@ -503,7 +564,7 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
   it('cada quadro avisa corte, total, zoom e janela em HU', async () => {
     const { ouvintes, els } = await abrirCena()
     vi.runAllTimers()
-    expect(ouvintes.aoQuadro).toHaveBeenCalledWith('axial', { corte: 11, total: 128, largura: null, nivel: null, zoom: 1.5 })
+    expect(ouvintes.aoQuadro).toHaveBeenCalledWith('axial', { corte: 11, total: 128, largura: null, nivel: null, zoom: 1.5, inclinacao: 0 })
     expect(ouvintes.aoQuadro).toHaveBeenCalledWith('tresD', expect.objectContaining({ corte: 0 }))
     volumeCompleto()
     estado.viewports.axial.props.voiRange = { lower: 0, upper: 0 }

@@ -42,6 +42,8 @@ export interface InfoQuadro {
   largura: number | null
   nivel: number | null
   zoom: number
+  /** inclinacao das linhas neste plano, em graus (0 = como adquirido) */
+  inclinacao: number | null
 }
 
 export interface Medida {
@@ -112,6 +114,24 @@ export function cortesInclinados(imageId: string | undefined): boolean {
   return longe(linha, [1, 0, 0]) || longe(coluna, [0, 1, 0])
 }
 
+type Plano2d = 'axial' | 'sagital' | 'coronal'
+const PLANOS_2D: Plano2d[] = ['axial', 'sagital', 'coronal']
+/** em cada plano, a linha usada para medir a inclinacao */
+const REFERENCIA_DA_INCLINACAO: Record<Plano2d, Plano2d> = { axial: 'sagital', sagital: 'coronal', coronal: 'sagital' }
+
+const produtoEscalar = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const vetorial = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+const somar = (a: number[], b: number[]) => a.map((x, i) => x + b[i])
+const subtrair = (a: number[], b: number[]) => a.map((x, i) => x - b[i])
+const escalar = (a: number[], k: number) => a.map((x) => x * k)
+const normalizar = (a: number[]) => escalar(a, 1 / (Math.hypot(a[0], a[1], a[2]) || 1))
+/** gira o vetor v em volta do eixo (unitario) pelo angulo (radianos) - formula de Rodrigues */
+export function girar(v: number[], eixo: number[], rad: number): number[] {
+  const c = Math.cos(rad)
+  const sn = Math.sin(rad)
+  return somar(somar(escalar(v, c), escalar(vetorial(eixo, v), sn)), escalar(eixo, produtoEscalar(eixo, v) * (1 - c)))
+}
+
 export class Cena {
   private motor: InstanceType<typeof core.RenderingEngine> | null = null
   private volumeId = ''
@@ -132,6 +152,7 @@ export class Cena {
   }
 
   private fechada = false
+  private normaisIniciais: Partial<Record<Plano2d, number[]>> = {}
   private readonly motorId: string
   private readonly grupoPlanos: string
   private readonly grupo3d: string
@@ -188,6 +209,11 @@ export class Cena {
       this.vp(p)?.setProperties({ interpolationType: 1 })
     })
     this.vp('tresD')?.setProperties({ preset: 'CT-Bone' })
+    // como os planos comecam (para medir a inclinacao das linhas depois)
+    PLANOS_2D.forEach((p) => {
+      const n = this.vp(p)?.getCamera()?.viewPlaneNormal
+      if (n) this.normaisIniciais[p] = [...n]
+    })
     this.montarFerramentas()
     this.ouvirQuadros()
     this.ouvirMedidas()
@@ -284,6 +310,58 @@ export class Cena {
     try { inst?.resetCrosshairs?.() } catch { /* segue */ }
     ;(['axial', 'sagital', 'coronal'] as const).forEach((p) => this.vp(p)?.resetCamera({ resetPan: true, resetZoom: true, resetToCenter: true, resetRotation: true }))
     this.motor?.render()
+  }
+
+  /**
+   * GIRAR AS LINHAS SEM ARRASTAR (01/12/2026): gira as linhas que aparecem no
+   * plano `plano` em `graus` (positivo = anti-horario na tela), em volta do
+   * cruzamento das linhas. Os outros dois planos giram em volta da
+   * perpendicular deste - o mesmo que arrastar a bolinha, so que exato.
+   */
+  girarLinhas(plano: Plano2d, graus: number) {
+    const ativo = this.vp(plano)?.getCamera()
+    if (!ativo?.viewPlaneNormal || !Number.isFinite(graus) || graus === 0) return
+    const eixo = normalizar(ativo.viewPlaneNormal)
+    const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos)
+    const inst = g?.getToolInstance(FERRAMENTAS.linhas) as { toolCenter?: number[] } | undefined
+    const centro = inst?.toolCenter && inst.toolCenter.some((x) => x !== 0) ? inst.toolCenter : ativo.focalPoint
+    const rad = (graus * Math.PI) / 180
+    PLANOS_2D.filter((p) => p !== plano).forEach((p) => {
+      const v = this.vp(p) as unknown as {
+        getCamera: () => { viewPlaneNormal: number[]; viewUp: number[]; focalPoint: number[]; position: number[] }
+        setCamera: (c: Record<string, unknown>) => void
+      } | null
+      const cam = v?.getCamera()
+      if (!v || !cam) return
+      const girarPonto = (pt: number[]) => somar(centro, girar(subtrair(pt, centro), eixo, rad))
+      v.setCamera({
+        viewPlaneNormal: girar(cam.viewPlaneNormal, eixo, rad),
+        viewUp: girar(cam.viewUp, eixo, rad),
+        focalPoint: girarPonto(cam.focalPoint),
+        position: girarPonto(cam.position),
+      })
+    })
+    this.motor?.render()
+  }
+
+  /**
+   * Inclinacao das linhas no plano (graus, anti-horario positivo): o angulo,
+   * visto neste plano, entre a linha de referencia agora e no comeco.
+   */
+  inclinacao(plano: Plano2d): number | null {
+    const ref = REFERENCIA_DA_INCLINACAO[plano]
+    const n = this.vp(plano)?.getCamera()?.viewPlaneNormal
+    const atual = this.vp(ref)?.getCamera()?.viewPlaneNormal
+    const inicial = this.normaisIniciais[ref]
+    if (!n || !atual || !inicial) return null
+    const eixo = normalizar(n)
+    const proj = (v: number[]) => subtrair(v, escalar(eixo, produtoEscalar(v, eixo)))
+    const a = proj(inicial)
+    const b = proj(atual)
+    if (Math.hypot(...a) < 1e-3 || Math.hypot(...b) < 1e-3) return null
+    const ang = (Math.atan2(produtoEscalar(eixo, vetorial(a, b)), produtoEscalar(a, b)) * 180) / Math.PI
+    const r = Math.round(ang * 10) / 10
+    return Object.is(r, -0) ? 0 : r
   }
 
   restaurarZoom() {
@@ -592,7 +670,7 @@ export class Cena {
     }
     let zoom = 1
     try { zoom = v.getZoom() } catch { /* sem zoom */ }
-    return { corte, total, largura, nivel, zoom }
+    return { corte, total, largura, nivel, zoom, inclinacao: plano === 'tresD' ? null : this.inclinacao(plano) }
   }
 
   private ouvirQuadros() {
@@ -607,7 +685,16 @@ export class Cena {
         const info = this.infoDo(p)
         if (info) this.ouvintes.aoQuadro?.(p, info)
       }
-      el.addEventListener(E.CAMERA_MODIFIED, avisar)
+      // girar um plano muda a INCLINACAO lida nos outros: avisa os tres
+      const aoMudarCamera = () => {
+        avisar()
+        if (p === 'tresD') return
+        PLANOS_2D.filter((q) => q !== p).forEach((q) => {
+          const info = this.infoDo(q)
+          if (info) this.ouvintes.aoQuadro?.(q, info)
+        })
+      }
+      el.addEventListener(E.CAMERA_MODIFIED, aoMudarCamera)
       el.addEventListener(E.VOI_MODIFIED, avisar)
       el.addEventListener(E.VOLUME_NEW_IMAGE, avisar)
       // valor (densidade) sob o cursor - barra de status
@@ -628,7 +715,7 @@ export class Cena {
       }
       el.addEventListener('mousemove', aoMover)
       this.desligar.push(() => {
-        el.removeEventListener(E.CAMERA_MODIFIED, avisar)
+        el.removeEventListener(E.CAMERA_MODIFIED, aoMudarCamera)
         el.removeEventListener(E.VOI_MODIFIED, avisar)
         el.removeEventListener(E.VOLUME_NEW_IMAGE, avisar)
         el.removeEventListener('mousemove', aoMover)

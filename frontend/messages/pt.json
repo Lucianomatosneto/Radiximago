@@ -4003,7 +4003,7 @@
       "minip": "Projeção de intensidade mínima: realça vias aéreas e seios"
     },
     "espessuraDica": "Fino = a resolução original do exame. Os cortes espessos (mm) somam vários cortes no modo escolhido; nada é reduzido no volume.",
-    "obliquoDica": "Com a ferramenta Linhas: arraste o centro para mover os planos; passe o mouse numa linha e arraste a bolinha da ponta para GIRAR o plano e angular o corte conforme a estrutura.",
+    "obliquoDica": "Com a ferramenta Linhas: arraste uma linha para mover o corte; arraste a bolinha colorida da ponta para GIRAR o plano e angular o corte conforme a estrutura.",
     "limiarOsso": "Limiar",
     "limiarOssoRotulo": "Limiar do 3D (HU)",
     "automatico": "automático",
@@ -4088,6 +4088,58 @@
       "fino": "3D fino",
       "finoDica": "Mais amostras por raio: mais nítido, um pouco mais lento",
       "foto": "Foto do 3D (PNG)"
+    },
+    "giro": {
+      "titulo": "Linhas no {plano}",
+      "grupo": "Girar as linhas",
+      "antiDica": "Girar {g}° no sentido anti-horário",
+      "horarioDica": "Girar {g}° no sentido horário",
+      "digitar": "Ângulo das linhas (graus)",
+      "exemplo": "ex.: 15",
+      "aplicar": "Aplicar",
+      "dica": "Gira as linhas do quadro ativo em volta do cruzamento, sem arrastar. Teclas [ e ] giram 1°; com Shift, 5°. Digite o ângulo e aperte Enter para ir direto a ele."
+    },
+    "girarUm": "Girar linhas 1°",
+    "girarCinco": "Girar linhas 5°",
+    "dicaFerramenta": {
+      "linhas": "Linhas: arraste a linha para mover o corte · arraste a bolinha da ponta para girar · [ ] giram 1°",
+      "janela": "Janela: arraste para os lados = contraste, para cima e para baixo = brilho",
+      "mover": "Mover: arraste para deslocar a imagem",
+      "zoom": "Zoom: arraste para cima e para baixo · Ctrl + roda também dá zoom",
+      "distancia": "Distância: clique no início e no fim (ou arraste)",
+      "angulo": "Ângulo: clique três pontos (o do meio é o vértice)",
+      "densidade": "Densidade: clique um ponto para ver o valor em HU",
+      "area": "Área: arraste para desenhar a elipse",
+      "retangulo": "Retângulo: arraste de um canto ao outro",
+      "seta": "Seta: clique a ponta e escreva o texto"
+    },
+    "guia": {
+      "abrir": "Guia rápido",
+      "passo": "Passo {n} de {total}",
+      "pular": "Pular o guia",
+      "anterior": "Anterior",
+      "proximo": "Próximo",
+      "comecar": "Começar",
+      "quadros": {
+        "titulo": "Quatro vistas da mesma tomografia",
+        "texto": "Axial (vermelho), sagital (amarelo), coronal (verde) e 3D (azul). Clique num quadro para escolhê-lo; duplo clique amplia e volta. Os botões no alto trocam o arranjo dos quadros."
+      },
+      "linhas": {
+        "titulo": "As linhas coloridas mostram onde os outros cortes passam",
+        "texto": "Arraste uma linha para mover o corte. Arraste a BOLINHA da ponta para girar e acompanhar a estrutura (ex.: o longo eixo do dente). No painel, em \"Planos oblíquos\", dá para girar de 1° em 1°, digitar o ângulo ou voltar tudo ao normal."
+      },
+      "mouse": {
+        "titulo": "O mouse faz o básico sozinho",
+        "texto": "Roda = passar os cortes. Botão direito = brilho e contraste. Botão do meio = mover. Ctrl + roda = zoom. O botão esquerdo usa a ferramenta escolhida na barra da esquerda."
+      },
+      "ferramentas": {
+        "titulo": "Medir é só escolher e clicar",
+        "texto": "Na barra da esquerda: distância, ângulo, densidade (HU), área, retângulo e seta. A dica embaixo da tela explica cada uma. As medidas aparecem na lista do painel e podem ser apagadas."
+      },
+      "painel": {
+        "titulo": "O painel da direita ajusta a imagem",
+        "texto": "Janelas prontas (osso, dentes, implante), espessura do corte, planos oblíquos e o 3D (osso, dentes, pele, vias aéreas, recorte e vistas). Nada disso muda a tomografia original. A tecla ? mostra todos os atalhos."
+      }
     }
   }
 }
