@@ -26,6 +26,7 @@ import {
   SquareDashed, Target, Trash, TriangleRight, ZoomIn, Layers, type LucideIcon,
 } from 'lucide-react'
 import { useConfirmacao } from '../useConfirmacao'
+import { PREDEFINICOES_3D, SEM_RECORTE, VISTAS_3D, type Predefinicao3d, type Recorte } from '../../lib/estacao/transferencia'
 import { JANELAS, type ChaveJanela } from '../../lib/estacao/escala'
 import { letrasDasBordas } from '../../lib/estacao/orientacao'
 import type { NomeFerramenta } from '../../lib/estacao/motor'
@@ -172,6 +173,10 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [modo, setModo] = useState<ModoEspessura>('mip')
   const [limiar, setLimiar] = useState<number | null>(null)
   const [atalhos, setAtalhos] = useState(false)
+  // etapa 1c: 3D avancado
+  const [pred3d, setPred3d] = useState<Predefinicao3d>('osso')
+  const [recorte, setRecorte] = useState<Recorte>(SEM_RECORTE)
+  const [fino3d, setFino3d] = useState(false)
   // etapa 1b: serie por angulacao
   const [gerDe, setGerDe] = useState(-10)
   const [gerAte, setGerAte] = useState(10)
@@ -213,6 +218,10 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     setVolume(null)
     setMedidas([])
     setErro('')
+    setPred3d('osso')
+    setRecorte(SEM_RECORTE)
+    setFino3d(false)
+    setLimiar(null)
     ;(async () => {
       try {
         const { Cena } = await import('../../lib/estacao/cena')
@@ -301,6 +310,25 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     cena.current?.espessura(mm, novoModo)
   }
 
+  function escolherPred3d(p: Predefinicao3d) {
+    setPred3d(p)
+    setLimiar(null)
+    cena.current?.predefinicao3d(p)
+  }
+
+  function aplicarRecorte(r: Recorte) {
+    setRecorte(cena.current?.recorte3d(r) ?? r)
+  }
+
+  function mudarRecorte(eixo: 'x' | 'y' | 'z', ponta: 0 | 1, valor: number) {
+    const novo: [number, number] = [...recorte[eixo]] as [number, number]
+    novo[ponta] = valor
+    // uma ponta nao passa da outra
+    if (ponta === 0) novo[0] = Math.min(valor, novo[1] - 0.02)
+    else novo[1] = Math.max(valor, novo[0] + 0.02)
+    aplicarRecorte({ ...recorte, [eixo]: novo })
+  }
+
   function mudarLimiar(hu: number | null) {
     setLimiar(hu)
     cena.current?.limiar3d(hu)
@@ -315,12 +343,12 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     }
   }
 
-  function baixarFoto() {
-    const url = cena.current?.foto(ativo)
+  function baixarFoto(plano: Plano = ativo) {
+    const url = cena.current?.foto(plano)
     if (!url) return
     const a = document.createElement('a')
     a.href = url
-    a.download = `radix-${ativo}.png`
+    a.download = `radix-${plano}.png`
     a.click()
   }
 
@@ -500,7 +528,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
         <button type="button" onClick={() => cena.current?.restaurarZoom()} aria-label={t('restaurarZoom')} title={t('restaurarZoom')} className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-white/10 hover:text-white">
           <Scan aria-hidden="true" className="h-[18px] w-[18px]" />
         </button>
-        <button type="button" onClick={baixarFoto} aria-label={t('foto')} title={t('foto')} className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-white/10 hover:text-white">
+        <button type="button" onClick={() => baixarFoto()} aria-label={t('foto')} title={t('foto')} className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-white/10 hover:text-white">
           <Camera aria-hidden="true" className="h-[18px] w-[18px]" />
         </button>
       </nav>
@@ -666,6 +694,13 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           <Secao titulo={t('secao.tresD')}>
             {volume?.carregado && volume.escala ? (
               <>
+                <div role="group" aria-label={t('tres.predefinicoes')} className="grid grid-cols-3 gap-1.5">
+                  {PREDEFINICOES_3D.map((p) => (
+                    <Pilula key={p} ativo={pred3d === p} onClick={() => escolherPred3d(p)} titulo={t(`tres.dica.${p}`)}>
+                      {t(`tres.pred.${p}`)}
+                    </Pilula>
+                  ))}
+                </div>
                 <label className="block text-xs text-slate-400">
                   <span className="mb-1 flex justify-between">
                     <span>{t('limiarOsso')}</span>
@@ -675,8 +710,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                   </span>
                   <input
                     type="range"
-                    min={-200}
-                    max={2500}
+                    min={-1000}
+                    max={3000}
                     step={25}
                     value={limiar ?? cena.current?.limiarAtualHu() ?? 400}
                     onChange={(e) => mudarLimiar(Number(e.target.value))}
@@ -684,8 +719,46 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                     className="w-full accent-teal-400"
                   />
                 </label>
-                <p className="text-[11px] leading-relaxed text-slate-500">{t('limiarDica')}</p>
+                <p className="text-[11px] leading-relaxed text-slate-500">{t(`tres.limiarDica.${pred3d}`)}</p>
                 {limiar !== null && <Pilula onClick={() => mudarLimiar(null)}>{t('automatico')}</Pilula>}
+
+                <div role="group" aria-label={t('tres.vistas')} className="grid grid-cols-3 gap-1.5">
+                  {VISTAS_3D.map((v) => (
+                    <Pilula key={v} onClick={() => { cena.current?.vista3d(v); setAtivo('tresD') }}>{t(`tres.vista.${v}`)}</Pilula>
+                  ))}
+                </div>
+
+                <fieldset className="space-y-1.5">
+                  <legend className="mb-1 text-xs text-slate-400">{t('tres.recorte')}</legend>
+                  {(['x', 'y', 'z'] as const).map((eixo) => {
+                    const lados = cena.current?.eixos3d(idioma)?.[eixo] ?? (eixo === 'x' ? ['D', 'E'] : eixo === 'y' ? ['A', 'P'] : ['I', 'S'])
+                    return (
+                      <div key={eixo} className="grid grid-cols-[34px_1fr_1fr] items-center gap-1.5 text-[11px] text-slate-400">
+                        <span className="font-mono">{lados[0]}–{lados[1]}</span>
+                        <input
+                          type="range" min={0} max={100} step={1} value={Math.round(recorte[eixo][0] * 100)}
+                          onChange={(e) => mudarRecorte(eixo, 0, Number(e.target.value) / 100)}
+                          aria-label={t('tres.recorteDe', { lado: lados[0] })}
+                          className="w-full accent-teal-400"
+                        />
+                        <input
+                          type="range" min={0} max={100} step={1} value={Math.round(recorte[eixo][1] * 100)}
+                          onChange={(e) => mudarRecorte(eixo, 1, Number(e.target.value) / 100)}
+                          aria-label={t('tres.recorteAte', { lado: lados[1] })}
+                          className="w-full accent-teal-400"
+                        />
+                      </div>
+                    )
+                  })}
+                  <p className="text-[11px] leading-relaxed text-slate-500">{t('tres.recorteDica')}</p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <Pilula onClick={() => aplicarRecorte(SEM_RECORTE)}>{t('tres.semRecorte')}</Pilula>
+                    <Pilula ativo={fino3d} onClick={() => { cena.current?.qualidade3d(!fino3d); setFino3d(!fino3d) }} titulo={t('tres.finoDica')}>
+                      {t('tres.fino')}
+                    </Pilula>
+                  </div>
+                </fieldset>
+                <Pilula onClick={() => baixarFoto('tresD')}>{t('tres.foto')}</Pilula>
               </>
             ) : (
               <p className="text-xs text-slate-400">{t('carregandoVolume', { pct: volume?.progresso ?? 0 })}</p>

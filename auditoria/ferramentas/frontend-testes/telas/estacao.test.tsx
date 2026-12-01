@@ -30,6 +30,11 @@ const motor = vi.hoisted(() => ({
   inverter: vi.fn(),
   nitidez: vi.fn(),
   limiar3d: vi.fn(),
+  predefinicao3d: vi.fn(),
+  recorte3d: vi.fn((r: unknown) => r),
+  vista3d: vi.fn(),
+  qualidade3d: vi.fn(),
+  semEixos: false,
   restaurarAngulos: vi.fn(),
   restaurarZoom: vi.fn(),
   redimensionar: vi.fn(),
@@ -58,6 +63,11 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     nitidez(v: number) { motor.nitidez(v) }
     limiar3d(v: number | null) { motor.limiar3d(v) }
     limiarAtualHu() { return 260 }
+    predefinicao3d(p: string) { motor.predefinicao3d(p) }
+    recorte3d(r: unknown) { return motor.recorte3d(r) }
+    vista3d(v: string) { motor.vista3d(v) }
+    qualidade3d(f: boolean) { motor.qualidade3d(f) }
+    eixos3d() { return motor.semEixos ? null : { x: ['D', 'E'], y: ['A', 'P'], z: ['I', 'S'] } }
     restaurarAngulos() { motor.restaurarAngulos() }
     restaurarZoom() { motor.restaurarZoom() }
     redimensionar() { motor.redimensionar() }
@@ -87,6 +97,7 @@ beforeEach(() => {
   for (const f of Object.values(motor)) if (typeof f === 'function' && 'mockClear' in f) (f as ReturnType<typeof vi.fn>).mockClear()
   motor.callbacks = null
   motor.falhaAbrir = ''
+  motor.semEixos = false
   dados.listarSeries.mockReset()
   dados.listarSeries.mockResolvedValue(SERIES)
 })
@@ -210,7 +221,7 @@ it('3D so osso: limiar automatico, manual e volta ao automatico', async () => {
   await abrir()
   await volumeChegou()
   expect(screen.getByText(/≈ 260 HU · automático/)).toBeTruthy()
-  fireEvent.change(screen.getByRole('slider', { name: 'Limiar do osso (HU)' }), { target: { value: '500' } })
+  fireEvent.change(screen.getByRole('slider', { name: 'Limiar do 3D (HU)' }), { target: { value: '500' } })
   expect(motor.limiar3d).toHaveBeenLastCalledWith(500)
   fireEvent.click(screen.getByRole('button', { name: 'automático' }))
   expect(motor.limiar3d).toHaveBeenLastCalledWith(null)
@@ -383,4 +394,54 @@ it('curadoria: erros do servidor aparecem; quadro 3D ativo pede um plano', async
   // com o 3D ativo o botao fica desligado (o 3D nao tem plano)
   fireEvent.pointerDown(screen.getByRole('region', { name: '3D' }))
   expect((screen.getByRole('button', { name: 'Gerar série no estudo' }) as HTMLButtonElement).disabled).toBe(true)
+})
+
+// ------------------------------------------------------------------ etapa 1c
+it('3D avancado: predefinicoes, vistas, recorte, 3D fino e foto do 3D', async () => {
+  await abrir()
+  await volumeChegou()
+  const pred = screen.getByRole('group', { name: 'Predefinições do 3D' })
+  expect(within(pred).getByRole('button', { name: 'Osso' }).getAttribute('aria-pressed')).toBe('true')
+  // limiar manual e depois trocar de predefinicao: volta ao automatico
+  fireEvent.change(screen.getByRole('slider', { name: 'Limiar do 3D (HU)' }), { target: { value: '700' } })
+  fireEvent.click(within(pred).getByRole('button', { name: 'Dentes' }))
+  expect(motor.predefinicao3d).toHaveBeenLastCalledWith('dentes')
+  expect(screen.getByText(/≈ 260 HU · automático/)).toBeTruthy()
+  expect(screen.getByText(/corte entre osso e dente/)).toBeTruthy()
+  for (const [nome, chave] of [['Pele', 'pele'], ['Vias aéreas', 'viasAereas'], ['MIP 3D', 'mip']]) {
+    fireEvent.click(within(pred).getByRole('button', { name: nome }))
+    expect(motor.predefinicao3d).toHaveBeenLastCalledWith(chave)
+  }
+  // vistas: giram a camera e deixam o 3D ativo
+  fireEvent.click(within(screen.getByRole('group', { name: 'Vistas do 3D' })).getByRole('button', { name: 'Direita' }))
+  expect(motor.vista3d).toHaveBeenLastCalledWith('direita')
+  // recorte: cada ponta nao passa da outra
+  fireEvent.change(screen.getByRole('slider', { name: 'Recorte do lado A' }), { target: { value: '30' } })
+  expect(motor.recorte3d).toHaveBeenLastCalledWith({ x: [0, 1], y: [0.3, 1], z: [0, 1] })
+  fireEvent.change(screen.getByRole('slider', { name: 'Recorte do lado P (fim)' }), { target: { value: '10' } })
+  expect(motor.recorte3d).toHaveBeenLastCalledWith({ x: [0, 1], y: [0.3, 0.32], z: [0, 1] })
+  fireEvent.change(screen.getByRole('slider', { name: 'Recorte do lado A' }), { target: { value: '90' } })
+  expect((motor.recorte3d.mock.calls.at(-1)![0] as { y: number[] }).y[0]).toBeCloseTo(0.3)
+  fireEvent.click(screen.getByRole('button', { name: 'Sem recorte' }))
+  expect(motor.recorte3d).toHaveBeenLastCalledWith({ x: [0, 1], y: [0, 1], z: [0, 1] })
+  // 3D fino liga e desliga
+  fireEvent.click(screen.getByRole('button', { name: '3D fino' }))
+  expect(motor.qualidade3d).toHaveBeenLastCalledWith(true)
+  fireEvent.click(screen.getByRole('button', { name: '3D fino' }))
+  expect(motor.qualidade3d).toHaveBeenLastCalledWith(false)
+  // foto do 3D (mesmo com outro quadro ativo)
+  const clique = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+  fireEvent.pointerDown(screen.getByRole('region', { name: 'Axial' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Foto do 3D (PNG)' }))
+  expect(motor.foto).toHaveBeenLastCalledWith('tresD')
+  clique.mockRestore()
+})
+
+it('3D avancado: sem as direcoes do volume os lados vem do padrao (D-E, A-P, I-S)', async () => {
+  motor.semEixos = true
+  await abrir()
+  await volumeChegou()
+  expect(screen.getByText('D–E')).toBeTruthy()
+  expect(screen.getByText('A–P')).toBeTruthy()
+  expect(screen.getByText('I–S')).toBeTruthy()
 })

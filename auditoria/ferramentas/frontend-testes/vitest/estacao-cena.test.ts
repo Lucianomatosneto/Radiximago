@@ -33,14 +33,29 @@ const falso = vi.hoisted(() => {
     resetCrosshairs: vi.fn(),
     falhaCanvas: false,
     falhaAtor: false,
+    semDados3d: false,
     planos: {} as Record<string, { rowCosines: number[]; columnCosines: number[] } | undefined>,
     orientacoes: {} as Record<string, unknown>,
   }
   function criarVp(id: string, tipo: string) {
     const opac: number[][] = []
     const cor: number[][] = []
+    const mapper = {
+      blend: 0,
+      planos: [] as { origem: number[]; normal: number[] }[],
+      setBlendMode: (m: number) => { mapper.blend = m },
+      removeAllClippingPlanes: () => { mapper.planos = [] },
+      addClippingPlane: (p: { getOrigin: () => number[]; getNormal: () => number[] }) => {
+        mapper.planos.push({ origem: Array.from(p.getOrigin()), normal: Array.from(p.getNormal()) })
+      },
+      getInputData: () => (estado.semDados3d ? null : {
+        getDimensions: () => [11, 21, 5],
+        indexToWorld: (i: number[]) => i.map((v) => v * 2),
+        getDirection: () => [1, 0, 0, 0, 1, 0, 0, 0, 1],
+      }),
+    }
     const vp = {
-      id, tipo,
+      id, tipo, mapper,
       props: {} as Record<string, unknown>,
       blend: null as unknown,
       slab: 0,
@@ -62,14 +77,23 @@ const falso = vi.hoisted(() => {
       resetCamera: (o: unknown) => vp.resets.push(o),
       getActors: () => {
         if (estado.falhaAtor) throw new Error('sem ator')
-        return [{ actor: { getProperty: () => ({
-          getScalarOpacity: () => ({ removeAllPoints: () => { opac.length = 0 }, addPointLong: (...a: number[]) => opac.push(a) }),
-          getRGBTransferFunction: () => ({ removeAllPoints: () => { cor.length = 0 }, addRGBPointLong: (...a: number[]) => cor.push(a) }),
-        }) } }]
+        return [{ actor: {
+          getProperty: () => ({
+            getScalarOpacity: () => ({ removeAllPoints: () => { opac.length = 0 }, addPointLong: (...a: number[]) => opac.push(a) }),
+            getRGBTransferFunction: () => ({ removeAllPoints: () => { cor.length = 0 }, addRGBPointLong: (...a: number[]) => cor.push(a) }),
+            setShade: (l: boolean) => { vp.sombra = l },
+          }),
+          getMapper: () => mapper,
+        } }]
       },
+      sombra: true as boolean,
+      camera: null as null | Record<string, unknown>,
+      amostragem: 1,
+      setCamera: (c: Record<string, unknown>) => { vp.camera = c },
+      setSampleDistanceMultiplier: (m: number) => { vp.amostragem = m },
       canvasToWorld: (p: [number, number]) => [p[0] / 10, p[1] / 10, 5] as [number, number, number],
       getIntensityFromWorld: (m: number[]) => (m[0] > 50 ? Number.NaN : 1040),
-      getCamera: () => ({ viewUp: [0, -0.70710678, 0.70710678], viewPlaneNormal: [0, 0.70710678, 0.70710678], focalPoint: [10.1234567, 20, 30] }),
+      getCamera: () => ({ viewUp: [0, -0.70710678, 0.70710678], viewPlaneNormal: [0, 0.70710678, 0.70710678], focalPoint: [10.1234567, 20, 30], position: [10.1234567, 20, 130] }),
       canvas: { toDataURL: () => { if (estado.falhaCanvas) throw new Error('tainted'); return 'data:image/png;base64,FOTO' } },
     }
     return vp
@@ -196,6 +220,7 @@ beforeEach(() => {
   estado.grupos = {}
   estado.falhaCanvas = false
   estado.falhaAtor = false
+  estado.semDados3d = false
   estado.criarVolume.mockClear()
   estado.carregar.mockClear()
   estado.resetCrosshairs.mockClear()
@@ -402,6 +427,75 @@ describe('3D so osso', () => {
     // ator 3D ainda nao montado: nao quebra
     estado.falhaAtor = true
     expect(() => cena.limiar3d(500)).not.toThrow()
+  })
+})
+
+describe('3D avancado (etapa 1c)', () => {
+  it('predefinicoes: dentes acima do osso, pele, vias aereas e MIP (sem sombra, mapa de maxima intensidade)', async () => {
+    const { cena } = await abrirCena()
+    volumeCompleto()
+    const tres = estado.viewports.tresD
+    const osso = cena.limiarAtualHu()!
+    expect(cena.predefinicaoAtual()).toBe('osso')
+    cena.predefinicao3d('dentes')
+    expect(cena.limiarAtualHu()!).toBeGreaterThan(osso)
+    cena.predefinicao3d('pele')
+    expect(cena.limiarAtualHu()).toBe(-500)
+    cena.predefinicao3d('viasAereas')
+    expect(cena.limiarAtualHu()).toBe(-450)
+    expect(tres.opac[0][1]).toBeGreaterThan(0) // o ar aparece
+    expect(tres.mapper.blend).toBe(0)
+    cena.predefinicao3d('mip')
+    expect(tres.mapper.blend).toBe(1)
+    expect(tres.sombra).toBe(false)
+    cena.limiar3d(900)
+    expect(cena.limiarAtualHu()).toBe(900)
+    cena.predefinicao3d('osso') // trocar volta o limiar ao automatico
+    expect(cena.limiarAtualHu()).toBe(osso)
+    expect(tres.mapper.blend).toBe(0)
+    expect(tres.sombra).toBe(true)
+  })
+
+  it('recorte: seis planos, reaplicados quando a camera do 3D gira; sem recorte = nenhum plano', async () => {
+    const { cena, els } = await abrirCena()
+    volumeCompleto()
+    const tres = estado.viewports.tresD
+    expect(tres.mapper.planos).toEqual([])
+    const r = cena.recorte3d({ x: [0.5, 0.2], y: [0, 1], z: [0, 1] })
+    expect(r.x).toEqual([0.2, 0.5])
+    expect(tres.mapper.planos).toHaveLength(6)
+    expect(tres.mapper.planos[0]).toEqual({ origem: [4, 20, 4], normal: [1, 0, 0] })
+    // o motor mexe nos planos ao girar a camera: a cena poe a caixa de novo
+    tres.mapper.planos = []
+    els.tresD.dispatchEvent(new Event(E.CAMERA_MODIFIED))
+    expect(tres.mapper.planos).toHaveLength(6)
+    cena.recorte3d({ x: [0, 1], y: [0, 1], z: [0, 1] })
+    expect(tres.mapper.planos).toEqual([])
+    els.tresD.dispatchEvent(new Event(E.CAMERA_MODIFIED))
+    expect(tres.mapper.planos).toEqual([])
+    expect(cena.eixos3d()).toEqual({ x: ['D', 'E'], y: ['A', 'P'], z: ['I', 'S'] })
+    expect(cena.eixos3d('en')!.x).toEqual(['R', 'L'])
+    estado.semDados3d = true
+    expect(cena.eixos3d()).toBeNull()
+    expect(() => cena.recorte3d({ x: [0.1, 0.9], y: [0, 1], z: [0, 1] })).not.toThrow()
+  })
+
+  it('vistas rapidas, 3D fino e sem 3D (cena fechada) nao quebra', async () => {
+    const { cena } = await abrirCena()
+    const tres = estado.viewports.tresD
+    cena.vista3d('direita')
+    expect(tres.camera).toMatchObject({ viewPlaneNormal: [-1, 0, 0], viewUp: [0, 0, 1], focalPoint: [10.1234567, 20, 30] })
+    expect((tres.camera!.position as number[])[0]).toBeCloseTo(10.1234567 - 100)
+    expect(tres.resets.at(-1)).toEqual({ resetPan: true, resetZoom: true, resetToCenter: true })
+    cena.vista3d('cima')
+    expect(tres.camera).toMatchObject({ viewPlaneNormal: [0, 0, 1], viewUp: [0, -1, 0] })
+    cena.qualidade3d(true)
+    expect(tres.amostragem).toBe(0.5)
+    cena.qualidade3d(false)
+    expect(tres.amostragem).toBe(1)
+    cena.fechar()
+    expect(() => { cena.vista3d('frente'); cena.qualidade3d(true); cena.predefinicao3d('dentes') }).not.toThrow()
+    expect(cena.eixos3d()).toBeNull()
   })
 })
 

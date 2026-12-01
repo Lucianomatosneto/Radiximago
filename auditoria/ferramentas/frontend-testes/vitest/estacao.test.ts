@@ -107,3 +107,86 @@ describe('letras de orientacao', () => {
     expect(b).toEqual({ cima: 'S', baixo: 'I', esquerda: 'D', direita: 'E' })
   })
 })
+
+// ------------------------------------------------------------------ etapa 1c (3D avancado)
+import {
+  CAMERA_DA_VISTA, PREDEFINICOES_3D, SEM_RECORTE, VISTAS_3D, limiarPadrao, normalizarRecorte, planosDoRecorte, semRecorte, transferencia,
+} from '../../../../frontend/src/lib/estacao/transferencia'
+import { limiarAcima } from '../../../../frontend/src/lib/estacao/escala'
+
+describe('3D: predefinicoes', () => {
+  const hu = { a: 1, b: 0, emHu: true }
+  const faixa: [number, number] = [-1000, 3000]
+  it('limiar automatico de cada uma', () => {
+    expect(limiarPadrao('osso', hu, 300, 1200)).toBe(300)
+    expect(limiarPadrao('dentes', hu, 300, 1500)).toBe(1500)
+    expect(limiarPadrao('dentes', hu, 300, null)).toBe(1200)
+    expect(limiarPadrao('pele', hu, 300, null)).toBe(-500)
+    expect(limiarPadrao('viasAereas', hu, 300, null)).toBe(-450)
+    expect(limiarPadrao('mip', hu, 300, null)).toBe(300)
+    // escala do aparelho: convertida
+    expect(limiarPadrao('pele', { a: 1, b: 1000, emHu: false }, 0, null)).toBe(500)
+  })
+  it('osso/dentes/pele: invisivel abaixo do limiar, visivel acima', () => {
+    for (const p of ['osso', 'dentes', 'pele'] as const) {
+      const tf = transferencia(p, 400, faixa)
+      expect(tf.mip).toBe(false)
+      const abaixo = tf.opacidade.filter(([x]) => x <= 400)
+      expect(abaixo.every(([, y]) => y === 0)).toBe(true)
+      expect(tf.opacidade.at(-1)![1]).toBeGreaterThan(0.8)
+      // cores crescentes no valor
+      expect(tf.cor.map(([x]) => x)).toEqual([...tf.cor.map(([x]) => x)].sort((a, b) => a - b))
+    }
+  })
+  it('vias aereas: o contrario (so o ar aparece, em azul)', () => {
+    const tf = transferencia('viasAereas', -450, faixa)
+    expect(tf.opacidade[0][1]).toBeGreaterThan(0)
+    expect(tf.opacidade.filter(([x]) => x >= -450).every(([, y]) => y === 0)).toBe(true)
+    expect(tf.cor[0][3]).toBe(1) // azul
+  })
+  it('MIP 3D: projecao de maxima intensidade em cinza', () => {
+    const tf = transferencia('mip', 400, faixa)
+    expect(tf.mip).toBe(true)
+    expect(tf.opacidade.at(-1)).toEqual([3000, 1])
+    expect(tf.cor.at(-1)).toEqual([3000, 1, 1, 1])
+    expect(transferencia('mip', 5000, faixa).opacidade[1][0]).toBe(2999) // limiar acima do topo: preso
+  })
+  it('lista das predefinicoes e vistas', () => {
+    expect(PREDEFINICOES_3D).toEqual(['osso', 'dentes', 'pele', 'viasAereas', 'mip'])
+    expect(VISTAS_3D).toHaveLength(6)
+    // normal e "cima" perpendiculares em todas as vistas
+    for (const v of VISTAS_3D) {
+      const { normal, cima } = CAMERA_DA_VISTA[v]
+      expect(normal.reduce((s, x, i) => s + x * cima[i], 0)).toBe(0)
+    }
+  })
+  it('limiar dos dentes: Otsu acima do osso', () => {
+    const v: number[] = []
+    for (let i = 0; i < 3000; i++) v.push(1500 + (i % 50)) // osso
+    for (let i = 0; i < 1000; i++) v.push(2800 + (i % 50)) // dentes
+    const ordenada = amostrar(v)
+    const corte = limiarAcima(ordenada, 1400)!
+    expect(corte).toBeGreaterThan(1550)
+    expect(corte).toBeLessThan(2800)
+    expect(limiarAcima(ordenada, 5000)).toBeNull()
+  })
+})
+
+describe('3D: recorte', () => {
+  it('normaliza: ordem, limites 0..1 e espessura minima', () => {
+    expect(normalizarRecorte({ x: [0.8, 0.2], y: [-1, 2], z: [0.5, 0.5] })).toEqual({ x: [0.2, 0.8], y: [0, 1], z: [0.5, 0.52] })
+    expect(normalizarRecorte({ x: [1, 1], y: [Number.NaN, Number.NaN], z: [0, 1] })).toEqual({ x: [0.98, 1], y: [0, 1], z: [0, 1] })
+    expect(semRecorte(SEM_RECORTE)).toBe(true)
+    expect(semRecorte({ ...SEM_RECORTE, z: [0.1, 1] })).toBe(false)
+  })
+  it('seis planos com a normal para dentro da caixa', () => {
+    const planos = planosDoRecorte({ x: [0.25, 0.75], y: [0, 1], z: [0, 0.5] }, [11, 21, 5], (i) => i.map((v) => v * 2), {
+      x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1],
+    })
+    expect(planos).toHaveLength(6)
+    expect(planos[0]).toEqual({ origem: [5, 20, 2], normal: [1, 0, 0] })
+    expect(planos[1]).toEqual({ origem: [15, 20, 2], normal: [-1, -0, -0] })
+    expect(planos[5].origem[2]).toBe(4) // z: metade de 4 indices x 2 mm
+    expect(planos[5].normal).toEqual([-0, -0, -1])
+  })
+})

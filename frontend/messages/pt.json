@@ -3970,7 +3970,7 @@
       "janela": "Janela",
       "corte": "Espessura do corte",
       "obliquo": "Planos oblíquos",
-      "tresD": "3D só osso",
+      "tresD": "3D",
       "medidas": "Medidas ({n})",
       "gerar": "Gerar série por angulação"
     },
@@ -4004,10 +4004,9 @@
     },
     "espessuraDica": "Fino = a resolução original do exame. Os cortes espessos (mm) somam vários cortes no modo escolhido; nada é reduzido no volume.",
     "obliquoDica": "Com a ferramenta Linhas: arraste o centro para mover os planos; passe o mouse numa linha e arraste a bolinha da ponta para GIRAR o plano e angular o corte conforme a estrutura.",
-    "limiarOsso": "Limiar do osso",
-    "limiarOssoRotulo": "Limiar do osso (HU)",
+    "limiarOsso": "Limiar",
+    "limiarOssoRotulo": "Limiar do 3D (HU)",
     "automatico": "automático",
-    "limiarDica": "Abaixo do limiar o volume fica transparente (partes moles, ar e ruído somem). Suba para limpar; desça para mostrar osso fino.",
     "semMedidas": "Escolha uma medida na barra da esquerda e clique na imagem.",
     "apagarMedida": "Apagar {tipo}",
     "apagarTodas": "Apagar todas",
@@ -4048,6 +4047,47 @@
       "soOhif": "ver no OHIF",
       "poucosCortes": "Menos de 10 cortes: a Estação monta volume a partir de 10 cortes; abra no OHIF."
     },
-    "planoDaSerie": "Plano da série"
+    "planoDaSerie": "Plano da série",
+    "tres": {
+      "predefinicoes": "Predefinições do 3D",
+      "pred": {
+        "osso": "Osso",
+        "dentes": "Dentes",
+        "pele": "Pele",
+        "viasAereas": "Vias aéreas",
+        "mip": "MIP 3D"
+      },
+      "dica": {
+        "osso": "Só o osso: partes moles, ar e ruído ficam transparentes",
+        "dentes": "Só o que é mais denso que o osso: esmalte, dentina e restaurações",
+        "pele": "A superfície do rosto (do ar para a pele)",
+        "viasAereas": "Só o ar, em azul. Use o recorte para ficar só com as vias aéreas",
+        "mip": "Projeção de máxima intensidade: parecida com uma radiografia, em qualquer ângulo"
+      },
+      "limiarDica": {
+        "osso": "Abaixo do limiar o volume fica transparente (partes moles, ar e ruído somem). Suba para limpar; desça para mostrar osso fino.",
+        "dentes": "Automático: o corte entre osso e dente achado no próprio exame. Suba para ficar só com o esmalte e as restaurações.",
+        "pele": "O limiar fica entre o ar e a pele. Suba se aparecer ruído no ar.",
+        "viasAereas": "Aparece tudo que é MAIS escuro que o limiar (ar). Recorte a caixa em volta das vias aéreas para tirar o ar de fora da cabeça.",
+        "mip": "Abaixo do limiar fica preto; acima, do cinza ao branco."
+      },
+      "vistas": "Vistas do 3D",
+      "vista": {
+        "frente": "Frente",
+        "tras": "Trás",
+        "direita": "Direita",
+        "esquerda": "Esquerda",
+        "cima": "Cima",
+        "baixo": "Baixo"
+      },
+      "recorte": "Recorte 3D (caixa)",
+      "recorteDe": "Recorte do lado {lado}",
+      "recorteAte": "Recorte do lado {lado} (fim)",
+      "recorteDica": "Cada linha corta o volume de um lado ao outro do paciente. Só o 3D muda; os planos continuam inteiros.",
+      "semRecorte": "Sem recorte",
+      "fino": "3D fino",
+      "finoDica": "Mais amostras por raio: mais nítido, um pouco mais lento",
+      "foto": "Foto do 3D (PNG)"
+    }
   }
 }
