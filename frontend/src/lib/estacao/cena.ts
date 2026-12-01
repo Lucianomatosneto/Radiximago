@@ -18,7 +18,13 @@
  */
 import { core, tools, iniciarMotor, FERRAMENTAS, type NomeFerramenta } from './motor'
 import { carregarSerie } from './dados'
-import { amostrar, escalaDoExame, faixaDaJanela, limiarOsso, paraExame, paraHu, type Escala } from './escala'
+import vtkPlane from '@kitware/vtk.js/Common/DataModel/Plane'
+import { amostrar, escalaDoExame, faixaDaJanela, limiarAcima, limiarOsso, paraExame, paraHu, type Escala } from './escala'
+import { letraDoVetor } from './orientacao'
+import {
+  CAMERA_DA_VISTA, SEM_RECORTE, limiarPadrao, normalizarRecorte, planosDoRecorte, semRecorte, transferencia,
+  type Predefinicao3d, type Recorte, type Vista3d,
+} from './transferencia'
 
 export type Plano = 'axial' | 'sagital' | 'coronal' | 'tresD'
 export const PLANOS: Plano[] = ['axial', 'sagital', 'coronal', 'tresD']
@@ -113,6 +119,10 @@ export class Cena {
   private limiarAuto: number | null = null
   private faixa: [number, number] | null = null
   private limiarHu: number | null = null
+  // etapa 1c: predefinicao do 3D, limiar dos dentes e recorte
+  private predefinicao: Predefinicao3d = 'osso'
+  private limiarDentes: number | null = null
+  private recorte: Recorte = SEM_RECORTE
   private ferramenta: NomeFerramenta = 'linhas'
   private ouvintes: Ouvintes = {}
   private desligar: (() => void)[] = []
@@ -329,45 +339,143 @@ export class Cena {
   }
 
   // ---------------------------------------------------------------- 3D
-  /** limiar do osso em HU (null = automatico do exame) */
+  /** limiar da predefinicao atual em HU (null = automatico do exame) */
   limiar3d(hu: number | null) {
     this.limiarHu = hu
-    this.aplicarOsso()
+    this.aplicar3d()
+  }
+
+  /** etapa 1c: osso, dentes, pele, vias aereas ou MIP 3D (o limiar volta ao automatico) */
+  predefinicao3d(p: Predefinicao3d) {
+    this.predefinicao = p
+    this.limiarHu = null
+    this.aplicar3d()
+  }
+
+  predefinicaoAtual() {
+    return this.predefinicao
+  }
+
+  private limiarAutoDaPredefinicao(): number | null {
+    if (!this.escala || this.limiarAuto === null) return null
+    return limiarPadrao(this.predefinicao, this.escala, this.limiarAuto, this.limiarDentes)
   }
 
   limiarAtualHu(): number | null {
     if (!this.escala) return null
     if (this.limiarHu !== null) return this.limiarHu
-    return this.limiarAuto !== null ? Math.round(paraHu(this.escala, this.limiarAuto)) : null
+    const auto = this.limiarAutoDaPredefinicao()
+    return auto !== null ? Math.round(paraHu(this.escala, auto)) : null
   }
 
-  private aplicarOsso() {
+  private aplicar3d() {
     const v = this.vp('tresD')
-    if (!v || !this.escala || this.limiarAuto === null || !this.faixa) return
+    const auto = this.limiarAutoDaPredefinicao()
+    if (!v || !this.escala || auto === null || !this.faixa) return
     try {
-      const prop = v.getActors()[0].actor.getProperty() as {
-        getScalarOpacity: (i: number) => { removeAllPoints: () => void; addPointLong: (...a: number[]) => void }
-        getRGBTransferFunction: (i: number) => { removeAllPoints: () => void; addRGBPointLong: (...a: number[]) => void }
+      const actor = v.getActors()[0].actor as unknown as {
+        getProperty: () => {
+          getScalarOpacity: (i: number) => { removeAllPoints: () => void; addPointLong: (...a: number[]) => void }
+          getRGBTransferFunction: (i: number) => { removeAllPoints: () => void; addRGBPointLong: (...a: number[]) => void }
+          setShade?: (ligado: boolean) => void
+        }
+        getMapper: () => { setBlendMode?: (m: number) => void }
       }
-      const limiar = this.limiarHu !== null ? paraExame(this.escala, this.limiarHu) : this.limiarAuto
-      const topo = this.faixa[1]
-      const faixa = Math.max(1, (topo - limiar) * 0.15)
-      const fim = Math.max(topo, limiar + 2 * faixa)
+      const prop = actor.getProperty()
+      const limiar = this.limiarHu !== null ? paraExame(this.escala, this.limiarHu) : auto
+      const tf = transferencia(this.predefinicao, limiar, this.faixa)
       const opac = prop.getScalarOpacity(0)
       opac.removeAllPoints()
-      opac.addPointLong(Math.min(this.faixa[0], limiar) - 1, 0, 0.5, 0)
-      opac.addPointLong(limiar, 0, 0.5, 0)
-      opac.addPointLong(limiar + faixa, 0.6, 0.5, 0)
-      opac.addPointLong(fim, 0.9, 0.5, 0)
+      tf.opacidade.forEach(([x, y]) => opac.addPointLong(x, y, 0.5, 0))
       const cor = prop.getRGBTransferFunction(0)
       cor.removeAllPoints()
-      cor.addRGBPointLong(limiar, 0.75, 0.62, 0.48, 0.5, 0)
-      cor.addRGBPointLong(limiar + faixa, 0.93, 0.87, 0.76, 0.5, 0)
-      cor.addRGBPointLong(fim, 1, 1, 0.97, 0.5, 0)
+      tf.cor.forEach(([x, r, g, b]) => cor.addRGBPointLong(x, r, g, b, 0.5, 0))
+      // MIP 3D: 1 = maxima intensidade; 0 = volume com luz e sombra
+      actor.getMapper().setBlendMode?.(tf.mip ? 1 : 0)
+      prop.setShade?.(!tf.mip)
       v.render()
     } catch {
       // volume 3D ainda montando: aplica quando o volume terminar
     }
+  }
+
+  /** RECORTE 3D (etapa 1c): so o que esta dentro da caixa aparece no 3D */
+  recorte3d(r: Recorte) {
+    this.recorte = normalizarRecorte(r)
+    this.aplicarRecorte()
+    this.vp('tresD')?.render()
+    return this.recorte
+  }
+
+  private mapper3d() {
+    try {
+      const actor = this.vp('tresD')?.getActors()[0]?.actor as unknown as {
+        getMapper: () => {
+          removeAllClippingPlanes: () => void
+          addClippingPlane: (p: unknown) => void
+          getInputData: () => {
+            getDimensions: () => [number, number, number]
+            indexToWorld: (i: number[]) => number[]
+            getDirection: () => number[]
+          } | null
+        }
+      } | undefined
+      return actor?.getMapper() ?? null
+    } catch {
+      return null
+    }
+  }
+
+  private aplicarRecorte() {
+    const mapper = this.mapper3d()
+    const dados = mapper?.getInputData()
+    if (!mapper || !dados) return
+    mapper.removeAllClippingPlanes()
+    if (semRecorte(this.recorte)) return
+    const d = Array.from(dados.getDirection())
+    const planos = planosDoRecorte(this.recorte, dados.getDimensions(), (i) => Array.from(dados.indexToWorld(i)), {
+      x: d.slice(0, 3), y: d.slice(3, 6), z: d.slice(6, 9),
+    })
+    planos.forEach(({ origem, normal }) => mapper.addClippingPlane(vtkPlane.newInstance({ origin: origem as [number, number, number], normal: normal as [number, number, number] })))
+  }
+
+  /** letras dos lados de cada eixo do volume (ex.: D -> E), para o painel do recorte */
+  eixos3d(idioma: 'pt' | 'en' = 'pt'): { x: [string, string]; y: [string, string]; z: [string, string] } | null {
+    const dados = this.mapper3d()?.getInputData()
+    if (!dados) return null
+    const d = Array.from(dados.getDirection())
+    const par = (v: number[]): [string, string] => [letraDoVetor(v.map((a) => -a), idioma), letraDoVetor(v, idioma)]
+    return { x: par(d.slice(0, 3)), y: par(d.slice(3, 6)), z: par(d.slice(6, 9)) }
+  }
+
+  /** VISTAS RAPIDAS do 3D: frente, tras, direita, esquerda, cima, baixo */
+  vista3d(vista: Vista3d) {
+    const v = this.vp('tresD') as unknown as {
+      getCamera: () => { focalPoint: number[]; position: number[] }
+      setCamera: (c: Record<string, unknown>) => void
+      resetCamera: (o?: Record<string, boolean>) => void
+      render: () => void
+    } | null
+    if (!v) return
+    const { normal, cima } = CAMERA_DA_VISTA[vista]
+    const cam = v.getCamera()
+    const distancia = Math.hypot(...cam.position.map((x, i) => x - cam.focalPoint[i])) || 500
+    v.setCamera({
+      viewPlaneNormal: normal,
+      viewUp: cima,
+      focalPoint: cam.focalPoint,
+      position: cam.focalPoint.map((x, i) => x + normal[i] * distancia),
+    })
+    v.resetCamera({ resetPan: true, resetZoom: true, resetToCenter: true })
+    this.aplicarRecorte()
+    v.render()
+  }
+
+  /** 3D mais fino (mais amostras por raio): mais nitido, um pouco mais lento */
+  qualidade3d(fina: boolean) {
+    const v = this.vp('tresD') as unknown as { setSampleDistanceMultiplier?: (m: number) => void } | null
+    v?.setSampleDistanceMultiplier?.(fina ? 0.5 : 1)
+    this.aplicarRecorte()
   }
 
   // ---------------------------------------------------------------- medidas
@@ -443,7 +551,10 @@ export class Cena {
     for (let i = 0; i < total; i += passo) valores.push(volume.voxelManager.getAtIndex(i))
     const ordenada = amostrar(valores, valores.length)
     this.escala = escalaDoExame(ordenada)
-    if (this.escala) this.limiarAuto = limiarOsso(ordenada, this.escala)
+    if (this.escala) {
+      this.limiarAuto = limiarOsso(ordenada, this.escala)
+      this.limiarDentes = limiarAcima(ordenada, this.limiarAuto)
+    }
     this.faixa = ordenada.length ? [ordenada[0], ordenada[ordenada.length - 1]] : null
     // o motor avisa quando teve de reduzir o volume (nao deveria: desligado no motor)
     const reduzido = Boolean((volume as unknown as { isReduced?: () => boolean }).isReduced?.())
@@ -458,7 +569,8 @@ export class Cena {
       limiarAuto: this.limiarAuto,
       faixa: this.faixa,
     }
-    this.aplicarOsso()
+    this.aplicar3d()
+    this.aplicarRecorte()
     this.ouvintes.aoVolume?.(this.estadoVolume)
   }
 
@@ -489,6 +601,9 @@ export class Cena {
       const el = this.elementos[p]
       if (!el) return
       const avisar = () => {
+        // o motor mexe nos planos de corte do 3D quando a camera gira: o
+        // recorte da caixa (1c) e posto de novo
+        if (p === 'tresD' && !semRecorte(this.recorte)) this.aplicarRecorte()
         const info = this.infoDo(p)
         if (info) this.ouvintes.aoQuadro?.(p, info)
       }

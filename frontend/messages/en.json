@@ -3970,7 +3970,7 @@
       "janela": "Window",
       "corte": "Slice thickness",
       "obliquo": "Oblique planes",
-      "tresD": "3D bone only",
+      "tresD": "3D",
       "medidas": "Measurements ({n})",
       "gerar": "Angled series"
     },
@@ -4004,10 +4004,9 @@
     },
     "espessuraDica": "Thin = the exam's original resolution. Thick slabs (mm) combine several slices in the chosen mode; the volume itself is never reduced.",
     "obliquoDica": "With the Lines tool: drag the centre to move the planes; hover a line and drag the circle at its end to ROTATE the plane and angle the slice to the structure.",
-    "limiarOsso": "Bone threshold",
-    "limiarOssoRotulo": "Bone threshold (HU)",
+    "limiarOsso": "Threshold",
+    "limiarOssoRotulo": "3D threshold (HU)",
     "automatico": "automatic",
-    "limiarDica": "Below the threshold the volume is transparent (soft tissue, air and noise disappear). Raise it to clean up; lower it to show thin bone.",
     "semMedidas": "Choose a measurement on the left bar and click on the image.",
     "apagarMedida": "Delete {tipo}",
     "apagarTodas": "Delete all",
@@ -4048,6 +4047,47 @@
       "soOhif": "view in OHIF",
       "poucosCortes": "Fewer than 10 slices: the Workstation builds a volume from 10 slices; open it in OHIF."
     },
-    "planoDaSerie": "Series plane"
+    "planoDaSerie": "Series plane",
+    "tres": {
+      "predefinicoes": "3D presets",
+      "pred": {
+        "osso": "Bone",
+        "dentes": "Teeth",
+        "pele": "Skin",
+        "viasAereas": "Airway",
+        "mip": "3D MIP"
+      },
+      "dica": {
+        "osso": "Bone only: soft tissue, air and noise become transparent",
+        "dentes": "Only what is denser than bone: enamel, dentin and restorations",
+        "pele": "The face surface (air to skin)",
+        "viasAereas": "Air only, in blue. Use the crop box to keep only the airway",
+        "mip": "Maximum intensity projection: like a radiograph, at any angle"
+      },
+      "limiarDica": {
+        "osso": "Below the threshold the volume is transparent (soft tissue, air and noise disappear). Raise to clean; lower to show thin bone.",
+        "dentes": "Automatic: the bone/tooth cut found in the exam itself. Raise to keep only enamel and restorations.",
+        "pele": "The threshold sits between air and skin. Raise if noise shows in the air.",
+        "viasAereas": "Everything DARKER than the threshold (air) shows. Crop the box around the airway to remove the air outside the head.",
+        "mip": "Below the threshold is black; above, grey to white."
+      },
+      "vistas": "3D views",
+      "vista": {
+        "frente": "Front",
+        "tras": "Back",
+        "direita": "Right",
+        "esquerda": "Left",
+        "cima": "Top",
+        "baixo": "Bottom"
+      },
+      "recorte": "3D crop (box)",
+      "recorteDe": "Crop from side {lado}",
+      "recorteAte": "Crop from side {lado} (end)",
+      "recorteDica": "Each row cuts the volume from one side of the patient to the other. Only the 3D changes; the planes stay whole.",
+      "semRecorte": "No crop",
+      "fino": "Fine 3D",
+      "finoDica": "More samples per ray: sharper, slightly slower",
+      "foto": "3D snapshot (PNG)"
+    }
   }
 }

@@ -131,7 +131,7 @@ de mostrar uma imagem pior sem dizer. Código: `frontend/src/lib/estacao/motor.t
 | Barra de cima | Voltar, nome da série, **layouts** (2 × 2 com 3D, plano principal grande + três, três planos lado a lado, um quadro), atalhos, tela cheia, painel |
 | Barra da esquerda | Ferramenta do botão esquerdo: **Linhas** (mover e GIRAR os planos — MPR oblíquo), janela, mover, zoom; medidas: **distância, ângulo, densidade (HU), área elíptica, retângulo e seta**; restaurar ângulos, restaurar zoom e foto do quadro (PNG) |
 | Quadros | Axial (vermelho), sagital (amarelo), coronal (verde) e 3D (azul). Cada quadro mostra a cor das suas linhas, as **letras de orientação** (D/E, A/P, S/I, que acompanham o plano girado), corte, zoom e janela, e a régua de escala em mm. Duplo clique amplia/restaura |
-| Painel da direita | Série (se houver mais de uma), matriz, voxel e escala; **janelas** Osso 3000/900, Partes moles 1000/150, Dentes 3000/1000, Implante 4000/1500, Original, Inverter e Nitidez (só na tela); **espessura** fino/1/2/5/10 mm em **MIP, Média ou MinIP** (o "fino" é a resolução original); planos oblíquos; **3D só osso** com limiar automático (método de Otsu no próprio exame) ou manual; **lista de medidas** com apagar uma ou todas |
+| Painel da direita | Série (se houver mais de uma), matriz, voxel e escala; **janelas** Osso 3000/900, Partes moles 1000/150, Dentes 3000/1000, Implante 4000/1500, Original, Inverter e Nitidez (só na tela); **espessura** fino/1/2/5/10 mm em **MIP, Média ou MinIP** (o "fino" é a resolução original); planos oblíquos; **3D** com predefinições, limiar, vistas, recorte e foto (etapa 1c, abaixo); **lista de medidas** com apagar uma ou todas |
 | Barra de baixo | Posição (mm) e densidade sob o cursor, carga do volume e o selo de qualidade |
 
 Mouse nos planos: esquerdo = ferramenta escolhida; direito = janela; meio =
@@ -192,8 +192,23 @@ Rotas: `POST /reconstrucao/serie/{serie_uid}/obliqua` e
 uma esfera continua um disco do mesmo raio em qualquer ângulo; faixa; DICOM
 gerado; permissões) e as telas da Estação.
 
-**Próximas etapas (já combinadas):** 1c — 3D avançado (caixa de
-recorte, predefinições de osso/dentes/vias aéreas, foto 3D); 1d — planejamento
+### 3D avançado (etapa 1c, 30/11/2026)
+
+Seção **3D** do painel (`frontend/src/lib/estacao/transferencia.ts`, funções puras e
+testadas, e `cena.ts`):
+
+| Recurso | Como funciona |
+|---|---|
+| Predefinições | **Osso** (limiar automático de Otsu acima das partes moles), **Dentes** (Otsu de novo, só com o que é mais denso que o osso: esmalte, dentina, restaurações), **Pele** (superfície do rosto, −500 HU), **Vias aéreas** (o contrário: só o ar, em azul, −450 HU; usar o recorte para tirar o ar de fora da cabeça) e **MIP 3D** (projeção de máxima intensidade, parecida com uma radiografia em qualquer ângulo, sem sombra) |
+| Limiar | Ajuste manual em HU (convertido para a escala do exame); trocar a predefinição volta ao automático |
+| Vistas | Frente, Trás, Direita, Esquerda, Cima, Baixo (câmera no sistema do paciente) |
+| Recorte 3D | Uma caixa por eixo (D–E, A–P, I–S, com os lados lidos das direções do volume), seis planos de corte. Só o 3D muda; os planos continuam inteiros. A caixa é reposta quando o 3D gira (o motor mexe nos planos de corte a cada giro) |
+| 3D fino | Mais amostras por raio (metade da distância): mais nítido, um pouco mais lento |
+| Foto do 3D | PNG do quadro 3D, mesmo com outro quadro ativo |
+
+Conferido num Chrome com o volume sintético: dentes sem o osso, MIP, vista lateral, pele, e o recorte que continua valendo depois de girar o 3D.
+
+**Próxima etapa (já combinada):** 1d — planejamento
 de implante (biblioteca, posição nos planos e no 3D, distância ao canal
 mandibular).
 

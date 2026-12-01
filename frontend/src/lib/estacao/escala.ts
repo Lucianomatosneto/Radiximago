@@ -66,14 +66,22 @@ export const paraHu = (e: Escala, v: number) => (v - e.b) / (e.a || 1)
  * na escala do exame. Separa partes moles de osso no proprio exame.
  */
 export function limiarOsso(ordenada: number[], e: Escala): number {
-  const pico = paraExame(e, 40)
+  return limiarAcima(ordenada, paraExame(e, 40)) ?? paraExame(e, 400)
+}
+
+/**
+ * Metodo de Otsu so com os valores ACIMA de `piso` (escala do exame): o corte
+ * que melhor separa dois grupos. null quando ha poucos valores acima.
+ * Usado no osso (acima das partes moles) e nos dentes (acima do osso, 1c).
+ */
+export function limiarAcima(ordenada: number[], piso: number): number | null {
   const topo = pct(ordenada, 0.999)
-  const acima = ordenada.filter((v) => v > pico && v <= topo)
-  if (acima.length <= 20) return paraExame(e, 400)
+  const acima = ordenada.filter((v) => v > piso && v <= topo)
+  if (acima.length <= 20 || !(topo > piso)) return null
   const N = 128
-  const largura = (topo - pico) / N
+  const largura = (topo - piso) / N
   const h = new Array<number>(N).fill(0)
-  for (const v of acima) h[Math.min(N - 1, Math.floor((v - pico) / largura))] += 1
+  for (const v of acima) h[Math.min(N - 1, Math.floor((v - piso) / largura))] += 1
   const total = acima.length
   let somaTotal = 0
   for (let k = 0; k < N; k++) somaTotal += k * h[k]
@@ -94,7 +102,7 @@ export function limiarOsso(ordenada: number[], e: Escala): number {
       corte = t
     }
   }
-  return corte >= 0 ? pico + (corte + 1) * largura : paraExame(e, 400)
+  return corte >= 0 ? piso + (corte + 1) * largura : null
 }
 
 /** janelas padrao em HU (escolha do Luciano em 23/11/2026, no TC01) */
