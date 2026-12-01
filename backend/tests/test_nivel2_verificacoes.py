@@ -310,7 +310,8 @@ def test_14_3_3_navegador_guarda_so_preferencias():
     # tema e "guia de laudo ja visto"; 29/11/2026 (ponto 28): pontos da curva
     # da reconstrucao panoramica em sessionStorage (some ao fechar a aba; so
     # coordenadas de uma imagem anonimizada - nenhum dado pessoal ou de sessao)
-    permitidas = {"CHAVE", "CHAVE_VISTO", "CHAVE_TRABALHO + ref"}
+    # 01/12/2026: "guia da Estacao de trabalho ja visto" (so a marca "1")
+    permitidas = {"CHAVE", "CHAVE_VISTO", "CHAVE_TRABALHO + ref", "CHAVE_GUIA"}
     assert chaves <= permitidas, chaves
     tema = (FRONTEND / "lib" / "tema.ts").read_text(encoding="utf-8")
     guia = (FRONTEND / "components" / "curadoria" / "GuiaLaudo.tsx").read_text(encoding="utf-8")
@@ -318,6 +319,9 @@ def test_14_3_3_navegador_guarda_so_preferencias():
     assert "CHAVE_VISTO" in guia
     reconstrucao = (FRONTEND / "app" / "curadoria" / "reconstrucao" / "page.tsx").read_text(encoding="utf-8")
     assert "sessionStorage.setItem(CHAVE_TRABALHO" in reconstrucao and "localStorage.setItem(CHAVE_TRABALHO" not in reconstrucao
+    estacao = (FRONTEND / "components" / "estacao" / "EstacaoTrabalho.tsx").read_text(encoding="utf-8")
+    assert "const CHAVE_GUIA = 'radix-estacao-guia-visto'" in estacao
+    assert "localStorage.setItem(CHAVE_GUIA, '1')" in estacao
 
 
 # ---------------------------------------------------------------- V15 codigo seguro

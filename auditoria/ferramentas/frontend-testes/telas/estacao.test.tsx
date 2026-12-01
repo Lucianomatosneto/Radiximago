@@ -30,6 +30,11 @@ const motor = vi.hoisted(() => ({
   inverter: vi.fn(),
   nitidez: vi.fn(),
   limiar3d: vi.fn(),
+  girarLinhas: vi.fn(),
+  zoomPasso: vi.fn(),
+  moverArrastando: vi.fn(),
+  janelaArrastando: vi.fn(),
+  inclinacaoAtual: 12.5 as number | null,
   predefinicao3d: vi.fn(),
   recorte3d: vi.fn((r: unknown) => r),
   vista3d: vi.fn(),
@@ -63,6 +68,11 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     nitidez(v: number) { motor.nitidez(v) }
     limiar3d(v: number | null) { motor.limiar3d(v) }
     limiarAtualHu() { return 260 }
+    girarLinhas(p: string, g: number) { motor.girarLinhas(p, g) }
+    inclinacao() { return motor.inclinacaoAtual }
+    zoomPasso(p: string, f: number) { motor.zoomPasso(p, f) }
+    moverArrastando(p: string, dx: number, dy: number) { motor.moverArrastando(p, dx, dy) }
+    janelaArrastando(p: string, dx: number, dy: number) { motor.janelaArrastando(p, dx, dy) }
     predefinicao3d(p: string) { motor.predefinicao3d(p) }
     recorte3d(r: unknown) { return motor.recorte3d(r) }
     vista3d(v: string) { motor.vista3d(v) }
@@ -98,6 +108,8 @@ beforeEach(() => {
   motor.callbacks = null
   motor.falhaAbrir = ''
   motor.semEixos = false
+  motor.inclinacaoAtual = 12.5
+  window.localStorage.setItem('radix-estacao-guia-visto', '1')
   dados.listarSeries.mockReset()
   dados.listarSeries.mockResolvedValue(SERIES)
 })
@@ -444,4 +456,119 @@ it('3D avancado: sem as direcoes do volume os lados vem do padrao (D-E, A-P, I-S
   expect(screen.getByText('D–E')).toBeTruthy()
   expect(screen.getByText('A–P')).toBeTruthy()
   expect(screen.getByText('I–S')).toBeTruthy()
+})
+
+// ------------------------------------------------------------------ 01/12/2026: linhas praticas e guia
+it('girar as linhas sem arrastar: botoes, teclado e angulo digitado (no plano ativo)', async () => {
+  await abrir()
+  act(() => motor.callbacks!.aoQuadro('axial', { corte: 1, total: 2, zoom: 1, largura: null, nivel: null, inclinacao: 12.5 }))
+  expect(document.querySelector('[data-inclinacao]')!.textContent).toBe('12,5°')
+  expect(within(screen.getByRole('region', { name: 'Axial' })).getByText(/∠ 12,5°/)).toBeTruthy()
+  const grupo = screen.getByRole('group', { name: 'Girar as linhas' })
+  fireEvent.click(within(grupo).getByRole('button', { name: 'Girar 5° no sentido anti-horário' }))
+  expect(motor.girarLinhas).toHaveBeenLastCalledWith('axial', 5)
+  fireEvent.click(within(grupo).getByRole('button', { name: 'Girar 1° no sentido horário' }))
+  expect(motor.girarLinhas).toHaveBeenLastCalledWith('axial', -1)
+  // teclado: [ ] = 1 grau; com Shift ({ }) = 5 graus; no plano ativo
+  fireEvent.pointerDown(screen.getByRole('region', { name: 'Coronal' }))
+  fireEvent.keyDown(window, { key: '[' })
+  expect(motor.girarLinhas).toHaveBeenLastCalledWith('coronal', 1)
+  fireEvent.keyDown(window, { key: '}' })
+  expect(motor.girarLinhas).toHaveBeenLastCalledWith('coronal', -5)
+  fireEvent.keyDown(window, { key: '{' })
+  expect(motor.girarLinhas).toHaveBeenLastCalledWith('coronal', 5)
+  fireEvent.keyDown(window, { key: ']' })
+  expect(motor.girarLinhas).toHaveBeenLastCalledWith('coronal', -1)
+  // angulo digitado: vai direto (gira a diferenca do atual)
+  const campo = screen.getByLabelText('Ângulo das linhas (graus)')
+  fireEvent.change(campo, { target: { value: '20,5' } })
+  fireEvent.submit(campo.closest('form')!)
+  expect(motor.girarLinhas).toHaveBeenLastCalledWith('coronal', 8)
+  expect((campo as HTMLInputElement).value).toBe('')
+  // invalido: nada
+  motor.girarLinhas.mockClear()
+  fireEvent.change(campo, { target: { value: '999' } })
+  fireEvent.submit(campo.closest('form')!)
+  fireEvent.change(campo, { target: { value: 'abc' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
+  expect(motor.girarLinhas).not.toHaveBeenCalled()
+  // sem leitura de inclinacao: considera 0; com o 3D ativo gira as linhas do axial
+  motor.inclinacaoAtual = null
+  fireEvent.pointerDown(screen.getByRole('region', { name: '3D' }))
+  fireEvent.change(campo, { target: { value: '10' } })
+  fireEvent.submit(campo.closest('form')!)
+  expect(motor.girarLinhas).toHaveBeenLastCalledWith('axial', 10)
+})
+
+it('dica da ferramenta escolhida embaixo da tela', async () => {
+  await abrir()
+  const dica = document.querySelector('[data-dica-ferramenta]')!
+  expect(dica.textContent).toMatch(/arraste a bolinha da ponta para girar/)
+  fireEvent.keyDown(window, { key: 'a' })
+  expect(dica.textContent).toMatch(/clique três pontos/)
+})
+
+it('guia do primeiro acesso: abre sozinho uma vez, passos, pular e reabrir', async () => {
+  window.localStorage.removeItem('radix-estacao-guia-visto')
+  await abrir()
+  const guia = screen.getByRole('dialog', { name: 'Quatro vistas da mesma tomografia' })
+  expect(within(guia).getByText('Passo 1 de 5')).toBeTruthy()
+  fireEvent.click(within(guia).getByRole('button', { name: 'Próximo' }))
+  expect(screen.getByRole('dialog', { name: /linhas coloridas/ })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Anterior' }))
+  expect(screen.getByRole('dialog', { name: 'Quatro vistas da mesma tomografia' })).toBeTruthy()
+  for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole('button', { name: 'Próximo' }))
+  expect(screen.getByText('Passo 5 de 5')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Começar' }))
+  expect(screen.queryByText(/Passo \d de 5/)).toBeNull()
+  expect(window.localStorage.getItem('radix-estacao-guia-visto')).toBe('1')
+  // o "?" da barra de cima abre de novo; "Pular o guia" fecha
+  fireEvent.click(screen.getByRole('button', { name: 'Guia rápido' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Pular o guia' }))
+  expect(screen.queryByText(/Passo \d de 5/)).toBeNull()
+})
+
+it('guia: navegador sem armazenamento nao quebra a tela', async () => {
+  const ler = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('bloqueado') })
+  const gravar = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('bloqueado') })
+  try {
+    await abrir()
+    expect(screen.queryByText(/Passo \d de 5/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Guia rápido' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Pular o guia' }))
+    expect(screen.queryByText(/Passo \d de 5/)).toBeNull()
+  } finally {
+    ler.mockRestore()
+    gravar.mockRestore()
+  }
+})
+
+it('controles no canto de cada quadro: zoom, mover e brilho/contraste arrastando (e pelo teclado)', async () => {
+  await abrir()
+  const barra = screen.getByRole('toolbar', { name: 'Controles do quadro Sagital' })
+  fireEvent.click(within(barra).getByRole('button', { name: 'Aproximar (zoom +)' }))
+  expect(motor.zoomPasso).toHaveBeenLastCalledWith('sagital', 1.25)
+  fireEvent.click(within(barra).getByRole('button', { name: 'Afastar (zoom −)' }))
+  expect(motor.zoomPasso).toHaveBeenLastCalledWith('sagital', 0.8)
+  const mover = within(barra).getByRole('button', { name: 'Mover a imagem: aperte aqui e arraste' })
+  fireEvent.pointerDown(mover, { clientX: 100, clientY: 100, pointerId: 1 })
+  fireEvent.pointerMove(mover, { clientX: 130, clientY: 90, pointerId: 1 })
+  fireEvent.pointerMove(mover, { clientX: 130, clientY: 90, pointerId: 1 }) // parado: nada
+  fireEvent.pointerUp(mover, { pointerId: 1 })
+  fireEvent.pointerMove(mover, { clientX: 200, clientY: 200, pointerId: 1 }) // ja soltou: nada
+  expect(motor.moverArrastando.mock.calls).toEqual([['sagital', 30, -10]])
+  fireEvent.keyDown(mover, { key: 'ArrowLeft' })
+  expect(motor.moverArrastando).toHaveBeenLastCalledWith('sagital', -10, 0)
+  fireEvent.keyDown(mover, { key: 'Enter' }) // outra tecla: nada
+  expect(motor.moverArrastando).toHaveBeenCalledTimes(2)
+  const janela = within(barra).getByRole('button', { name: /Brilho e contraste/ })
+  fireEvent.pointerDown(janela, { clientX: 0, clientY: 0, pointerId: 2 })
+  fireEvent.pointerMove(janela, { clientX: 15, clientY: -5, pointerId: 2 })
+  fireEvent.pointerCancel(janela, { pointerId: 2 })
+  expect(motor.janelaArrastando).toHaveBeenLastCalledWith('sagital', 15, -5)
+  fireEvent.keyDown(janela, { key: 'ArrowUp' })
+  expect(motor.janelaArrastando).toHaveBeenLastCalledWith('sagital', 0, -10)
+  // o 3D nao tem brilho/contraste por janela
+  const tres = screen.getByRole('toolbar', { name: 'Controles do quadro 3D' })
+  expect(within(tres).queryByRole('button', { name: /Brilho e contraste/ })).toBeNull()
 })

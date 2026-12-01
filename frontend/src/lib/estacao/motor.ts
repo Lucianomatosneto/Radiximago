@@ -17,6 +17,7 @@
  */
 import * as core from '@cornerstonejs/core'
 import * as tools from '@cornerstonejs/tools'
+import { criarLinhasRadix } from './linhas'
 import dicomImageLoader from '@cornerstonejs/dicom-image-loader'
 import { registerDefaultProviders } from '@cornerstonejs/metadata'
 
@@ -59,8 +60,11 @@ export function iniciarMotor(): Promise<void> {
       },
     } as never)
     await tools.init()
+    // as Linhas do Radix (bolinhas sempre visiveis e alvo maior, linhas.ts)
+    // entram no lugar das do motor, com o mesmo nome
+    const linhas = criarLinhasRadix(tools as never)
     Object.values(FERRAMENTAS).forEach((nome) => {
-      const classe = Object.values(tools).find(
+      const classe = nome === linhas.toolName ? linhas : Object.values(tools).find(
         (t) => typeof t === 'function' && (t as { toolName?: string }).toolName === nome,
       )
       if (classe) {

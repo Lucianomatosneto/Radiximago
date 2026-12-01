@@ -86,7 +86,8 @@ describe('quando aparece', () => {
     const janela = screen.getByRole('dialog', { name: 'Termo de ciência' })
     expect(janela.getAttribute('aria-modal')).toBe('true')
     expect(within(janela).getByText(/não têm validade para diagnóstico, não substituem laudo/)).toBeTruthy()
-    expect(document.activeElement).toBe(caixa())
+    // o foco vai para a caixa num efeito, logo depois de a janela aparecer
+    await waitFor(() => expect(document.activeElement).toBe(caixa()))
     expect((screen.getByRole('button', { name: 'Continuar' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })

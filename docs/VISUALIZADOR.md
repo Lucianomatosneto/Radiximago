@@ -151,6 +151,33 @@ variável `RADIX_DICOMWEB_INTERNO`), que confere o login e se a pessoa pode ver
 aquele estudo, exatamente como no OHIF. A senha do Orthanc nunca chega ao
 navegador. Nada é gravado: medidas, janelas e ângulos ficam só na tela.
 
+### Linhas mais práticas e guia do primeiro acesso (01/12/2026)
+
+Pedido do Luciano: *"mais prático para manipular as barras... que qualquer leigo
+no primeiro acesso consiga trabalhar"*.
+
+- **Bolinhas de girar sempre visíveis**, maiores (raio 7 px) e preenchidas com a
+  cor do plano; **área de clique maior** (16 px nas bolinhas, 10 px nas linhas).
+  A ferramenta "Linhas" do Radix (`frontend/src/lib/estacao/linhas.ts`) entra no
+  lugar da do motor com o mesmo nome; o cálculo de mover e girar continua o do
+  cornerstone3D.
+- **Girar sem arrastar**, no painel "Planos oblíquos": botões de 1° e 5° nos dois
+  sentidos, teclas **[ ]** (1°) e **Shift + [ ]** (5°), e o **ângulo digitado**
+  (vai direto a ele). Gira as linhas do quadro ativo em volta do cruzamento
+  (fórmula de Rodrigues, `cena.girarLinhas`). A **inclinação** de cada plano
+  aparece no painel e no canto do quadro (∠ 12,5°).
+- **Símbolo de girar** (seta em arco) dentro de cada bolinha.
+- **Controles no canto de cada quadro**, para quem não usa botão do meio nem
+  Ctrl + roda: lupas (zoom + e −), **cruz de setas** (aperte e arraste para mover
+  a imagem) e **sol** (aperte e arraste: para os lados muda o contraste, para
+  cima clareia e para baixo escurece; o 3D não tem). Pelo teclado, as setas
+  movem 10 px por toque (`cena.zoomPasso`, `moverArrastando`, `janelaArrastando`).
+- **Dica da ferramenta** na barra de baixo: o que o botão esquerdo faz com a
+  ferramenta escolhida.
+- **Guia rápido** de 5 passos (quadros, linhas, mouse, medidas, painel): abre
+  sozinho no primeiro acesso (lembrado só neste navegador, sem dado pessoal) e
+  de novo pelo botão **?** da barra de cima.
+
 ### Série por angulação (etapa 1b, 30/11/2026)
 
 Pedido do Luciano: *"gerar séries originadas do volume pela angulação desejada,
