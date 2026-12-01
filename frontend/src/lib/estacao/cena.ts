@@ -364,6 +364,52 @@ export class Cena {
     return Object.is(r, -0) ? 0 : r
   }
 
+  // ------------------------------------------------------------ mouse facil
+  // CONTROLES NO PROPRIO QUADRO (01/12/2026; pedido: zoom, deslocamento e
+  // janela acessiveis pelo mouse, sem decorar botoes/teclas). A tela chama
+  // estes metodos a partir de botoes e "alcas de arrastar" em cada quadro.
+
+  /** zoom em passos (fator > 1 aproxima) */
+  zoomPasso(plano: Plano, fator: number) {
+    const v = this.vp(plano) as unknown as { getZoom?: () => number; setZoom?: (z: number) => void; render: () => void } | null
+    if (!v?.getZoom || !v.setZoom || !(fator > 0)) return
+    v.setZoom(Math.min(40, Math.max(0.1, v.getZoom() * fator)))
+    v.render()
+  }
+
+  /** desloca a imagem junto com o mouse (dx, dy em pixels da tela) */
+  moverArrastando(plano: Plano, dx: number, dy: number) {
+    const v = this.vp(plano) as unknown as {
+      getCamera: () => { focalPoint: number[]; position: number[] }
+      setCamera: (c: Record<string, unknown>) => void
+      canvasToWorld: (p: [number, number]) => number[]
+      render: () => void
+    } | null
+    if (!v || (!dx && !dy)) return
+    const a = v.canvasToWorld([0, 0])
+    const b = v.canvasToWorld([dx, dy])
+    const d = subtrair(b, a)
+    const cam = v.getCamera()
+    v.setCamera({ focalPoint: subtrair(cam.focalPoint, d), position: subtrair(cam.position, d) })
+    v.render()
+  }
+
+  /**
+   * brilho e contraste arrastando: para os lados muda o contraste (largura da
+   * janela), para cima clareia e para baixo escurece (nivel)
+   */
+  janelaArrastando(plano: Plano, dx: number, dy: number) {
+    if (plano === 'tresD' || !this.faixa) return
+    const v = this.vp(plano)
+    const voi = v?.getProperties?.().voiRange
+    if (!v || !voi) return
+    const passo = Math.max(0.5, (this.faixa[1] - this.faixa[0]) / 600)
+    const largura = Math.max(1, voi.upper - voi.lower + dx * passo)
+    const centro = (voi.upper + voi.lower) / 2 + dy * passo
+    v.setProperties({ voiRange: { lower: centro - largura / 2, upper: centro + largura / 2 } })
+    v.render()
+  }
+
   restaurarZoom() {
     PLANOS.forEach((p) => this.vp(p)?.resetCamera({ resetPan: true, resetZoom: true }))
     this.motor?.render()

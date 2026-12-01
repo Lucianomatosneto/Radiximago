@@ -3,7 +3,7 @@
 // linhas) e desenha as bolinhas de girar SEMPRE, maiores e na cor do plano.
 // A ferramenta do motor e trocada por uma base falsa que anota o que recebe.
 import { expect, it, vi } from 'vitest'
-import { ALVO_BOLINHA, ALVO_LINHA, RAIO_BOLINHA, criarLinhasRadix } from '../../../../frontend/src/lib/estacao/linhas'
+import { ALVO_BOLINHA, ALVO_LINHA, RAIO_BOLINHA, criarLinhasRadix, simboloGiro } from '../../../../frontend/src/lib/estacao/linhas'
 
 function montar(anotacoes: unknown[] | undefined, falhaDesenho = false) {
   const recebido = { linha: [] as number[], bolinha: [] as number[], desenhos: [] as unknown[][] }
@@ -16,12 +16,13 @@ function montar(anotacoes: unknown[] | undefined, falhaDesenho = false) {
     getToolName() { return 'Crosshairs' }
   }
   const drawHandles = vi.fn((...a: unknown[]) => { if (falhaDesenho) throw new Error('svg'); recebido.desenhos.push(a) })
+  const drawPath = vi.fn()
   const Classe = criarLinhasRadix({
     CrosshairsTool: Base as never,
-    drawing: { drawHandles },
+    drawing: { drawHandles, drawPath },
     annotation: { state: { getAnnotations: () => anotacoes as never } },
   })
-  return { Classe, recebido, drawHandles }
+  return { Classe, recebido, drawHandles, drawPath }
 }
 
 const elemento = {
@@ -45,12 +46,25 @@ it('desenha as bolinhas sempre, na cor da linha, so as deste quadro', () => {
     { annotationUID: 'a2', data: { viewportId: 'sagital', handles: { rotationPoints: [[[9, 9, 9], { id: 'axial' }]] } } },
     { data: {} },
   ]
-  const { Classe, drawHandles } = montar(anotacoes)
+  const { Classe, drawHandles, drawPath } = montar(anotacoes)
   const f = new Classe()
   expect(f.renderAnnotation(elemento as never, 'svg')).toBe('desenhado')
   expect(drawHandles).toHaveBeenCalledTimes(2)
   expect(drawHandles.mock.calls[0]).toEqual(['svg', 'a1', 'radix-bolinha-0', [[2, 4]], expect.objectContaining({ fill: '#facc15', handleRadius: RAIO_BOLINHA, type: 'circle' })])
   expect(drawHandles.mock.calls[1][4]).toMatchObject({ fill: '#4ade80' })
+  // o simbolo de girar dentro de cada bolinha
+  expect(drawPath).toHaveBeenCalledTimes(2)
+  expect(drawPath.mock.calls[0].slice(0, 3)).toEqual(['svg', 'a1', 'radix-giro-0'])
+})
+
+it('simbolo de girar: arco em volta do centro e ponta de seta no fim', () => {
+  const [arco, ponta] = simboloGiro(100, 50, 4)
+  expect(arco).toHaveLength(15)
+  for (const [x, y] of arco) expect(Math.hypot(x - 100, y - 50)).toBeCloseTo(4)
+  expect(ponta).toHaveLength(3)
+  expect(ponta[1]).toEqual(arco[arco.length - 1])
+  // o arco deixa uma abertura (nao e um circulo fechado)
+  expect(Math.hypot(arco[0][0] - arco[14][0], arco[0][1] - arco[14][1])).toBeGreaterThan(2)
 })
 
 it('sem anotacoes ou com erro no desenho a tela segue', () => {

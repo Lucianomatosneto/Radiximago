@@ -4130,7 +4130,7 @@
       },
       "mouse": {
         "titulo": "The mouse does the basics by itself",
-        "texto": "Wheel = scroll slices. Right button = brightness and contrast. Middle button = pan. Ctrl + wheel = zoom. The left button uses the tool chosen in the left bar."
+        "texto": "Wheel = scroll slices. Right button = brightness and contrast. Middle button = pan. Ctrl + wheel = zoom. The left button uses the tool chosen in the left bar. Each pane's corner also has buttons: magnifiers (zoom), arrows (press and drag to move) and sun (press and drag for brightness and contrast)."
       },
       "ferramentas": {
         "titulo": "Measuring is just choose and click",
@@ -4140,6 +4140,13 @@
         "titulo": "The right panel adjusts the image",
         "texto": "Ready windows (bone, teeth, implant), slice thickness, oblique planes and 3D (bone, teeth, skin, airway, crop and views). None of this changes the original CT. The ? key shows all shortcuts."
       }
+    },
+    "controlesQuadro": "Pane controls {plano}",
+    "quadro": {
+      "aproximar": "Zoom in",
+      "afastar": "Zoom out",
+      "mover": "Move the image: press here and drag",
+      "janela": "Brightness and contrast: press here and drag (sideways = contrast, up/down = brightness)"
     }
   }
 }

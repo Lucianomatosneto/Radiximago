@@ -82,6 +82,7 @@ const falso = vi.hoisted(() => {
       getSliceIndex: () => { if (tipo === '3d') throw new Error('3D'); return vp.corte },
       getNumberOfSlices: () => vp.fatias,
       getZoom: () => vp.zoom,
+      setZoom: (z: number) => { vp.zoom = z },
       resetCamera: (o: unknown) => vp.resets.push(o),
       getActors: () => {
         if (estado.falhaAtor) throw new Error('sem ator')
@@ -488,6 +489,50 @@ describe('girar as linhas sem arrastar (01/12/2026)', () => {
     cena.fechar()
     expect(cena.inclinacao('axial')).toBeNull()
     expect(() => cena.girarLinhas('axial', 5)).not.toThrow()
+  })
+})
+
+describe('controles no proprio quadro (01/12/2026)', () => {
+  it('zoom em passos com limites', async () => {
+    const { cena } = await abrirCena()
+    cena.zoomPasso('axial', 2)
+    expect(estado.viewports.axial.zoom).toBe(3)
+    cena.zoomPasso('axial', 100)
+    expect(estado.viewports.axial.zoom).toBe(40)
+    cena.zoomPasso('axial', 0.0001)
+    expect(estado.viewports.axial.zoom).toBe(0.1)
+    cena.zoomPasso('axial', 0) // fator invalido: nada
+    expect(estado.viewports.axial.zoom).toBe(0.1)
+  })
+
+  it('mover: a imagem acompanha o mouse (a camera anda ao contrario)', async () => {
+    const { cena } = await abrirCena()
+    cena.moverArrastando('axial', 20, -10) // canvasToWorld do falso: pixel / 10
+    expect(estado.viewports.axial.camera).toEqual({ focalPoint: [8, 21, 30], position: [8, 21, -70] })
+    estado.viewports.sagital.camera = null
+    cena.moverArrastando('sagital', 0, 0)
+    expect(estado.viewports.sagital.camera).toBeNull()
+  })
+
+  it('brilho e contraste arrastando: lados = largura, cima = mais claro; 3D e sem janela nao mudam', async () => {
+    const { cena } = await abrirCena()
+    cena.janelaArrastando('axial', 10, 0) // sem volume: sem faixa
+    expect(estado.viewports.axial.props.voiRange).toBeUndefined()
+    volumeCompleto()
+    cena.janela(null, null)
+    const antes = { ...(estado.viewports.axial.props.voiRange as { lower: number; upper: number }) }
+    cena.janelaArrastando('axial', 60, 0)
+    const larga = estado.viewports.axial.props.voiRange as { lower: number; upper: number }
+    expect(larga.upper - larga.lower).toBeGreaterThan(antes.upper - antes.lower)
+    expect((larga.upper + larga.lower) / 2).toBeCloseTo((antes.upper + antes.lower) / 2)
+    cena.janelaArrastando('axial', 0, -30) // para cima: o centro desce (imagem mais clara)
+    const clara = estado.viewports.axial.props.voiRange as { lower: number; upper: number }
+    expect((clara.upper + clara.lower) / 2).toBeLessThan((larga.upper + larga.lower) / 2)
+    cena.janelaArrastando('axial', -1e9, 0) // nunca largura zero
+    const minima = estado.viewports.axial.props.voiRange as { lower: number; upper: number }
+    expect(minima.upper - minima.lower).toBe(1)
+    cena.janelaArrastando('tresD', 50, 50)
+    expect(estado.viewports.tresD.props.voiRange).toBeUndefined()
   })
 })
 

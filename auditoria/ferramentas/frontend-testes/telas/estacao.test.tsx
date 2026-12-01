@@ -31,6 +31,9 @@ const motor = vi.hoisted(() => ({
   nitidez: vi.fn(),
   limiar3d: vi.fn(),
   girarLinhas: vi.fn(),
+  zoomPasso: vi.fn(),
+  moverArrastando: vi.fn(),
+  janelaArrastando: vi.fn(),
   inclinacaoAtual: 12.5 as number | null,
   predefinicao3d: vi.fn(),
   recorte3d: vi.fn((r: unknown) => r),
@@ -67,6 +70,9 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     limiarAtualHu() { return 260 }
     girarLinhas(p: string, g: number) { motor.girarLinhas(p, g) }
     inclinacao() { return motor.inclinacaoAtual }
+    zoomPasso(p: string, f: number) { motor.zoomPasso(p, f) }
+    moverArrastando(p: string, dx: number, dy: number) { motor.moverArrastando(p, dx, dy) }
+    janelaArrastando(p: string, dx: number, dy: number) { motor.janelaArrastando(p, dx, dy) }
     predefinicao3d(p: string) { motor.predefinicao3d(p) }
     recorte3d(r: unknown) { return motor.recorte3d(r) }
     vista3d(v: string) { motor.vista3d(v) }
@@ -535,4 +541,34 @@ it('guia: navegador sem armazenamento nao quebra a tela', async () => {
     ler.mockRestore()
     gravar.mockRestore()
   }
+})
+
+it('controles no canto de cada quadro: zoom, mover e brilho/contraste arrastando (e pelo teclado)', async () => {
+  await abrir()
+  const barra = screen.getByRole('toolbar', { name: 'Controles do quadro Sagital' })
+  fireEvent.click(within(barra).getByRole('button', { name: 'Aproximar (zoom +)' }))
+  expect(motor.zoomPasso).toHaveBeenLastCalledWith('sagital', 1.25)
+  fireEvent.click(within(barra).getByRole('button', { name: 'Afastar (zoom −)' }))
+  expect(motor.zoomPasso).toHaveBeenLastCalledWith('sagital', 0.8)
+  const mover = within(barra).getByRole('button', { name: 'Mover a imagem: aperte aqui e arraste' })
+  fireEvent.pointerDown(mover, { clientX: 100, clientY: 100, pointerId: 1 })
+  fireEvent.pointerMove(mover, { clientX: 130, clientY: 90, pointerId: 1 })
+  fireEvent.pointerMove(mover, { clientX: 130, clientY: 90, pointerId: 1 }) // parado: nada
+  fireEvent.pointerUp(mover, { pointerId: 1 })
+  fireEvent.pointerMove(mover, { clientX: 200, clientY: 200, pointerId: 1 }) // ja soltou: nada
+  expect(motor.moverArrastando.mock.calls).toEqual([['sagital', 30, -10]])
+  fireEvent.keyDown(mover, { key: 'ArrowLeft' })
+  expect(motor.moverArrastando).toHaveBeenLastCalledWith('sagital', -10, 0)
+  fireEvent.keyDown(mover, { key: 'Enter' }) // outra tecla: nada
+  expect(motor.moverArrastando).toHaveBeenCalledTimes(2)
+  const janela = within(barra).getByRole('button', { name: /Brilho e contraste/ })
+  fireEvent.pointerDown(janela, { clientX: 0, clientY: 0, pointerId: 2 })
+  fireEvent.pointerMove(janela, { clientX: 15, clientY: -5, pointerId: 2 })
+  fireEvent.pointerCancel(janela, { pointerId: 2 })
+  expect(motor.janelaArrastando).toHaveBeenLastCalledWith('sagital', 15, -5)
+  fireEvent.keyDown(janela, { key: 'ArrowUp' })
+  expect(motor.janelaArrastando).toHaveBeenLastCalledWith('sagital', 0, -10)
+  // o 3D nao tem brilho/contraste por janela
+  const tres = screen.getByRole('toolbar', { name: 'Controles do quadro 3D' })
+  expect(within(tres).queryByRole('button', { name: /Brilho e contraste/ })).toBeNull()
 })

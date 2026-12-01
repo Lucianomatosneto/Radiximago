@@ -79,8 +79,8 @@ export default defineConfig({
       // --coverage FALHA (no GitHub: workflow "Testes do frontend"). A cada PR
       // que acrescenta testes, subir estes numeros; nunca baixar sem justificar.
       thresholds: {
-        lines: 88.55,
-        statements: 86.1,
+        lines: 88.6,
+        statements: 86.2,
         branches: 79.7,
         functions: 83.9,
       },

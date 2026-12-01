@@ -166,6 +166,12 @@ no primeiro acesso consiga trabalhar"*.
   (vai direto a ele). Gira as linhas do quadro ativo em volta do cruzamento
   (fórmula de Rodrigues, `cena.girarLinhas`). A **inclinação** de cada plano
   aparece no painel e no canto do quadro (∠ 12,5°).
+- **Símbolo de girar** (seta em arco) dentro de cada bolinha.
+- **Controles no canto de cada quadro**, para quem não usa botão do meio nem
+  Ctrl + roda: lupas (zoom + e −), **cruz de setas** (aperte e arraste para mover
+  a imagem) e **sol** (aperte e arraste: para os lados muda o contraste, para
+  cima clareia e para baixo escurece; o 3D não tem). Pelo teclado, as setas
+  movem 10 px por toque (`cena.zoomPasso`, `moverArrastando`, `janelaArrastando`).
 - **Dica da ferramenta** na barra de baixo: o que o botão esquerdo faz com a
   ferramenta escolhida.
 - **Guia rápido** de 5 passos (quadros, linhas, mouse, medidas, painel): abre

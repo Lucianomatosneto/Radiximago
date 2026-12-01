@@ -23,7 +23,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import {
   ArrowLeft, ArrowUpRight, Camera, LogOut, ChevronDown, CircleDashed, Columns3, Contrast, Crosshair, Expand, Keyboard, LayoutGrid,
   LayoutPanelLeft, Maximize2, Minimize2, Move, PanelRightClose, PanelRightOpen, RotateCcw, Ruler, Scan, Shrink, Square,
-  SquareDashed, Target, Trash, TriangleRight, ZoomIn, Layers, HelpCircle, RotateCw, type LucideIcon,
+  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, HelpCircle, RotateCw, SunMedium, type LucideIcon,
 } from 'lucide-react'
 import { useConfirmacao } from '../useConfirmacao'
 import { PREDEFINICOES_3D, SEM_RECORTE, VISTAS_3D, type Predefinicao3d, type Recorte } from '../../lib/estacao/transferencia'
@@ -91,6 +91,64 @@ function Secao({ titulo, aberta = true, children }: { titulo: string; aberta?: b
       </button>
       {abrir && <div className="space-y-2.5 px-4 pb-4">{children}</div>}
     </section>
+  )
+}
+
+/** botao pequeno dos controles do quadro */
+function BotaoQuadro({ rotulo, onClick, children }: { rotulo: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => { e.stopPropagation(); onClick() }}
+      onPointerDown={(e) => e.stopPropagation()}
+      aria-label={rotulo}
+      title={rotulo}
+      className="rounded-md p-1 hover:bg-white/15 hover:text-white"
+    >
+      {children}
+    </button>
+  )
+}
+
+/**
+ * ALCA DE ARRASTAR (01/12/2026): aperta o botao do mouse em cima e arrasta -
+ * a imagem acompanha (mover) ou o brilho/contraste muda (janela). Pelo
+ * teclado: setas (10 px por toque).
+ */
+function AlcaArrastar({ rotulo, aoArrastar, children }: { rotulo: string; aoArrastar: (dx: number, dy: number) => void; children: React.ReactNode }) {
+  const ultimo = useRef<{ x: number; y: number } | null>(null)
+  return (
+    <button
+      type="button"
+      aria-label={rotulo}
+      title={rotulo}
+      className="cursor-grab touch-none rounded-md p-1 hover:bg-white/15 hover:text-white active:cursor-grabbing"
+      onPointerDown={(e) => {
+        e.stopPropagation()
+        e.preventDefault()
+        try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* navegador sem captura */ }
+        ultimo.current = { x: e.clientX, y: e.clientY }
+      }}
+      onPointerMove={(e) => {
+        if (!ultimo.current) return
+        const dx = e.clientX - ultimo.current.x
+        const dy = e.clientY - ultimo.current.y
+        ultimo.current = { x: e.clientX, y: e.clientY }
+        if (dx || dy) aoArrastar(dx, dy)
+      }}
+      onPointerUp={() => { ultimo.current = null }}
+      onPointerCancel={() => { ultimo.current = null }}
+      onKeyDown={(e) => {
+        const passos: Record<string, [number, number]> = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }
+        const passo = passos[e.key]
+        if (!passo) return
+        e.preventDefault()
+        e.stopPropagation()
+        aoArrastar(passo[0], passo[1])
+      }}
+    >
+      {children}
+    </button>
   )
 }
 
@@ -609,15 +667,29 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: COR[p] }} />
                 {p === 'axial' && volume?.nativo ? t('planoDaSerie') : t(`plano.${p}`)}
               </div>
-              <button
-                type="button"
-                onClick={() => alternarAmpliar(p)}
-                aria-label={layout === 'um' ? t('restaurarQuadros') : t('ampliarQuadro', { plano: t(`plano.${p}`) })}
-                title={layout === 'um' ? t('restaurarQuadros') : t('ampliarQuadro', { plano: t(`plano.${p}`) })}
-                className="absolute right-2 top-2 z-10 rounded-md bg-black/50 p-1 text-slate-300 opacity-0 backdrop-blur-sm transition hover:text-white focus-visible:opacity-100 group-hover:opacity-100"
+              {/* controles no proprio quadro (01/12/2026): zoom, mover e brilho/contraste com o mouse */}
+              <div
+                role="toolbar"
+                aria-label={t('controlesQuadro', { plano: t(`plano.${p}`) })}
+                className="absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-lg bg-black/55 p-0.5 text-slate-300 opacity-70 backdrop-blur-sm transition hover:opacity-100 focus-within:opacity-100"
               >
-                {layout === 'um' ? <Minimize2 aria-hidden="true" className="h-3.5 w-3.5" /> : <Maximize2 aria-hidden="true" className="h-3.5 w-3.5" />}
-              </button>
+                <BotaoQuadro rotulo={t('quadro.aproximar')} onClick={() => cena.current?.zoomPasso(p, 1.25)}><ZoomIn aria-hidden="true" className="h-3.5 w-3.5" /></BotaoQuadro>
+                <BotaoQuadro rotulo={t('quadro.afastar')} onClick={() => cena.current?.zoomPasso(p, 0.8)}><ZoomOut aria-hidden="true" className="h-3.5 w-3.5" /></BotaoQuadro>
+                <AlcaArrastar rotulo={t('quadro.mover')} aoArrastar={(dx, dy) => cena.current?.moverArrastando(p, dx, dy)}>
+                  <Move aria-hidden="true" className="h-3.5 w-3.5" />
+                </AlcaArrastar>
+                {p !== 'tresD' && (
+                  <AlcaArrastar rotulo={t('quadro.janela')} aoArrastar={(dx, dy) => cena.current?.janelaArrastando(p, dx, dy)}>
+                    <SunMedium aria-hidden="true" className="h-3.5 w-3.5" />
+                  </AlcaArrastar>
+                )}
+                <BotaoQuadro
+                  rotulo={layout === 'um' ? t('restaurarQuadros') : t('ampliarQuadro', { plano: t(`plano.${p}`) })}
+                  onClick={() => alternarAmpliar(p)}
+                >
+                  {layout === 'um' ? <Minimize2 aria-hidden="true" className="h-3.5 w-3.5" /> : <Maximize2 aria-hidden="true" className="h-3.5 w-3.5" />}
+                </BotaoQuadro>
+              </div>
               {l && (
                 <>
                   <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1.5 -translate-x-1/2 text-[11px] font-semibold text-teal-200/80">{l.cima}</span>

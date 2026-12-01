@@ -4130,7 +4130,7 @@
       },
       "mouse": {
         "titulo": "O mouse faz o básico sozinho",
-        "texto": "Roda = passar os cortes. Botão direito = brilho e contraste. Botão do meio = mover. Ctrl + roda = zoom. O botão esquerdo usa a ferramenta escolhida na barra da esquerda."
+        "texto": "Roda = passar os cortes. Botão direito = brilho e contraste. Botão do meio = mover. Ctrl + roda = zoom. O botão esquerdo usa a ferramenta escolhida na barra da esquerda. No canto de cada quadro também há botões: lupas (zoom), cruz de setas (aperte e arraste para mover) e sol (aperte e arraste para brilho e contraste)."
       },
       "ferramentas": {
         "titulo": "Medir é só escolher e clicar",
@@ -4140,6 +4140,13 @@
         "titulo": "O painel da direita ajusta a imagem",
         "texto": "Janelas prontas (osso, dentes, implante), espessura do corte, planos oblíquos e o 3D (osso, dentes, pele, vias aéreas, recorte e vistas). Nada disso muda a tomografia original. A tecla ? mostra todos os atalhos."
       }
+    },
+    "controlesQuadro": "Controles do quadro {plano}",
+    "quadro": {
+      "aproximar": "Aproximar (zoom +)",
+      "afastar": "Afastar (zoom −)",
+      "mover": "Mover a imagem: aperte aqui e arraste",
+      "janela": "Brilho e contraste: aperte aqui e arraste (lados = contraste, cima/baixo = brilho)"
     }
   }
 }

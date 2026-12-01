@@ -8,17 +8,45 @@
  * Radix, com o mesmo nome (o resto da Estacao nao muda):
  *  - as bolinhas de girar ficam SEMPRE visiveis, maiores e preenchidas com a
  *    cor do plano;
- *  - a area de clique fica maior: 16 px nas bolinhas e 10 px nas linhas.
+ *  - a area de clique fica maior: 16 px nas bolinhas e 10 px nas linhas;
+ *  - cada bolinha tem o SIMBOLO DE GIRAR (seta em arco), para ninguem
+ *    precisar adivinhar que ela gira (01/12/2026).
  * O calculo de mover e girar continua o do motor (testado pelo projeto
  * cornerstone3D); so muda o que se ve e o tamanho do alvo.
  */
 
-export const RAIO_BOLINHA = 7 // px
+export const RAIO_BOLINHA = 9 // px
 export const ALVO_BOLINHA = 16 // px
 export const ALVO_LINHA = 10 // px
 
 type Ponto3 = [number, number, number] | number[]
 type Desenho = (helper: unknown, anotacao: string, grupo: string, pontos: number[][], opcoes: Record<string, unknown>) => void
+type DesenhoCaminho = (helper: unknown, anotacao: string, caminho: string, pontos: number[][][], opcoes: Record<string, unknown>) => void
+
+/**
+ * Simbolo de girar (seta em arco) centrado em (cx, cy): um arco de ~280 graus
+ * e a ponta da seta. Devolve as linhas (listas de pontos) para o SVG.
+ */
+export function simboloGiro(cx: number, cy: number, r: number): number[][][] {
+  const arco: number[][] = []
+  const inicio = (40 * Math.PI) / 180
+  const fim = (320 * Math.PI) / 180
+  for (let k = 0; k <= 14; k++) {
+    const a = inicio + ((fim - inicio) * k) / 14
+    arco.push([cx + r * Math.cos(a), cy - r * Math.sin(a)])
+  }
+  // ponta da seta no fim do arco, apontando no sentido do giro
+  const [px, py] = arco[arco.length - 1]
+  const tx = -Math.sin(fim)
+  const ty = -Math.cos(fim)
+  const lado = r * 0.75
+  const ponta = [
+    [px - lado * (tx + ty * 0.8), py - lado * (ty - tx * 0.8)],
+    [px, py],
+    [px - lado * (tx - ty * 0.8), py - lado * (ty + tx * 0.8)],
+  ]
+  return [arco, ponta]
+}
 
 interface Anotacao {
   annotationUID?: string
@@ -27,7 +55,7 @@ interface Anotacao {
 
 interface Ferramentas {
   CrosshairsTool: new (...a: never[]) => object
-  drawing: { drawHandles: Desenho }
+  drawing: { drawHandles: Desenho; drawPath?: DesenhoCaminho }
   annotation: { state: { getAnnotations: (nome: string, elemento: HTMLDivElement) => Anotacao[] | undefined } }
 }
 
@@ -83,6 +111,13 @@ export function criarLinhasRadix(t: Ferramentas) {
             handleRadius: RAIO_BOLINHA,
             opacity: 0.85,
             type: 'circle',
+          })
+          const [cx, cy] = viewport.worldToCanvas(mundo)
+          t.drawing.drawPath?.(svg, a.annotationUID ?? 'linhas', `radix-giro-${i}`, simboloGiro(cx, cy, RAIO_BOLINHA * 0.5), {
+            color: '#0b1220',
+            width: 1.6,
+            lineCap: 'round',
+            lineJoin: 'round',
           })
         })
       }
