@@ -605,6 +605,56 @@ describe('3D avancado (etapa 1c)', () => {
   })
 })
 
+describe('panoramica: tracar a arcada no axial (04/12/2026)', () => {
+  it('cada clique no axial vira ponto (coluna e linha da serie); o clique nao chega as ferramentas', async () => {
+    const { cena, els } = await abrirCena()
+    // indice = mundo * 2 (o falso: canvasToWorld = pixel / 10)
+    estado.volume = { ...volumeSintetico(), imageData: { worldToIndex: (m: number[]) => [m[0] * 2, m[1] * 2, 3] } } as never
+    vi.spyOn(els.axial, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0 } as DOMRect)
+    const ferramentas = vi.fn()
+    els.axial.addEventListener('mousedown', ferramentas)
+    const pontos: unknown[] = []
+    cena.tracarArcada((mundo, px) => pontos.push({ mundo, px }))
+    els.axial.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: 30, clientY: 40, bubbles: true }))
+    expect(pontos).toEqual([{ mundo: [3, 4, 5], px: [6, 8] }])
+    expect(ferramentas).not.toHaveBeenCalled()
+    const pd = new Event('pointerdown', { bubbles: true }) as Event & { button: number }
+    Object.defineProperty(pd, 'button', { value: 0 })
+    const outro = vi.fn()
+    els.axial.addEventListener('pointerdown', outro)
+    els.axial.dispatchEvent(pd)
+    expect(outro).not.toHaveBeenCalled()
+    // botao direito (janela) e clique fora da imagem: nao viram ponto
+    els.axial.dispatchEvent(new MouseEvent('mousedown', { button: 2, clientX: 30, clientY: 40 }))
+    els.axial.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: 300, clientY: 40 }))
+    expect(pontos).toHaveLength(1)
+    // desligar: o clique volta para as ferramentas
+    cena.tracarArcada(null)
+    els.axial.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: 30, clientY: 40 }))
+    expect(pontos).toHaveLength(1)
+    // as ferramentas so receberam o botao direito (janela) e o clique depois de desligar
+    expect(ferramentas).toHaveBeenCalledTimes(2)
+    // sem dados do volume: ignora
+    cena.tracarArcada((m, px) => pontos.push(px))
+    estado.volume = volumeSintetico()
+    els.axial.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: 30, clientY: 40 }))
+    expect(pontos).toHaveLength(1)
+    cena.fechar() // fechar tambem desliga
+  })
+
+  it('onde um ponto aparece no quadro', async () => {
+    const { cena } = await abrirCena()
+    const vp = estado.viewports.axial as unknown as Record<string, unknown>
+    expect(cena.naTela('axial', [1, 2, 3])).toBeNull() // falso sem worldToCanvas
+    vp.worldToCanvas = (m: number[]) => [m[0] * 10, m[1] * 10]
+    expect(cena.naTela('axial', [1, 2, 3])).toEqual([10, 20])
+    vp.worldToCanvas = () => [Number.NaN, 1]
+    expect(cena.naTela('axial', [1, 2, 3])).toBeNull()
+    vp.worldToCanvas = () => { throw new Error('fora') }
+    expect(cena.naTela('axial', [1, 2, 3])).toBeNull()
+  })
+})
+
 describe('aquisicao em rotacao do 3D (pasta pessoal)', () => {
   it('gira a camera a cada foto, reduz para 1024 px e volta para a frente', async () => {
     const { cena } = await abrirCena()

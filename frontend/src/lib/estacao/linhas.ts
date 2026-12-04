@@ -78,11 +78,14 @@ export function criarLinhasRadix(t: Ferramentas) {
 
     constructor(...args: unknown[]) {
       super(...args)
+      // .call(this): o metodo original do motor le this.configuration; copiado
+      // sem o this, cada movimento do mouse perto de uma linha dava erro
+      // (achado em 04/12/2026) e a area maior para pegar a linha nao valia
       const pertoDaLinha = this._pointNearTool
-      this._pointNearTool = (el, an, c, p) => pertoDaLinha(el, an, c, Math.max(p ?? 0, ALVO_LINHA))
+      this._pointNearTool = (el, an, c, p) => pertoDaLinha.call(this, el, an, c, Math.max(p ?? 0, ALVO_LINHA))
       const desenhar = this.renderAnnotation
       this.renderAnnotation = (elemento, svg) => {
-        const resultado = desenhar(elemento, svg)
+        const resultado = desenhar.call(this, elemento, svg)
         try {
           this.desenharBolinhas(elemento, svg)
         } catch {

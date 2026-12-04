@@ -28,6 +28,8 @@ import {
 import { useConfirmacao } from '../useConfirmacao'
 import { Pilula, Secao } from './partes'
 import PastaPessoal from './PastaPessoal'
+import PainelPanoramica from './PainelPanoramica'
+import { MAX_PONTOS, caminhoSuave, type PontoArcada } from '../../lib/estacao/arcada'
 import { PREDEFINICOES_3D, SEM_RECORTE, VISTAS_3D, type Predefinicao3d, type Recorte } from '../../lib/estacao/transferencia'
 import { JANELAS, type ChaveJanela } from '../../lib/estacao/escala'
 import { letrasDasBordas } from '../../lib/estacao/orientacao'
@@ -136,6 +138,23 @@ function AlcaArrastar({ rotulo, aoArrastar, children }: { rotulo: string; aoArra
   )
 }
 
+/** previa da curva da arcada por cima do axial (acompanha zoom e deslocamento) */
+function TracadoArcada({ pontos, naTela, rotulo }: { pontos: PontoArcada[]; naTela: (mundo: number[]) => [number, number] | null; rotulo: string }) {
+  const tela = pontos.map((p) => naTela(p.mundo)).filter((x): x is [number, number] => x !== null)
+  if (!tela.length) return null
+  return (
+    <svg role="img" aria-label={rotulo} className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+      <path d={caminhoSuave(tela)} fill="none" stroke="#fbbf24" strokeWidth={2} strokeDasharray="6 4" />
+      {tela.map(([x, y], i) => (
+        <g key={i}>
+          <circle cx={x} cy={y} r={5} fill="#0b1220" stroke="#fbbf24" strokeWidth={2} />
+          <text x={x + 8} y={y - 8} fill="#fde68a" fontSize={10} fontFamily="monospace">{i + 1}</text>
+        </g>
+      ))}
+    </svg>
+  )
+}
+
 export interface PropsEstacao {
   estudo: string
   serieInicial?: string | null
@@ -228,6 +247,11 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   // pasta pessoal (01/12/2026): muda quando algo foi salvo nela (a lista recarrega)
   const [versaoPasta, setVersaoPasta] = useState(0)
   const [salvandoPasta, setSalvandoPasta] = useState(false)
+  // panoramica a partir do volume (04/12/2026): pontos da arcada no axial
+  const [arcada, setArcada] = useState<PontoArcada[]>([])
+  const [tracando, setTracando] = useState(false)
+  const tracandoRef = useRef(false)
+  tracandoRef.current = tracando
   const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao()
 
   // ---------------------------------------------------------------- series
@@ -258,6 +282,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     let minha: Cena | null = null
     setVolume(null)
     setMedidas([])
+    setArcada([])
+    setTracando(false)
     setErro('')
     setPred3d('osso')
     setRecorte(SEM_RECORTE)
@@ -520,12 +546,27 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     setLayout((l) => (l === 'um' ? 'quatro' : 'um'))
   }
 
+  // tracar a arcada: cada clique no axial vira um ponto (a cena segura o
+  // clique antes das outras ferramentas); o axial fica ativo
+  useEffect(() => {
+    const c = cena.current
+    if (!c) return
+    if (tracando) {
+      setAtivo('axial')
+      c.tracarArcada((mundo, px) => setArcada((a) => (a.length >= MAX_PONTOS ? a : [...a, { mundo, px }])))
+    } else c.tracarArcada(null)
+    return () => c.tracarArcada(null)
+  }, [tracando, volume?.carregado])
+
   // atalhos de teclado (fora de campos de texto)
   useEffect(() => {
     function aoTeclar(ev: KeyboardEvent) {
       const alvo = ev.target as HTMLElement | null
       if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || alvo.isContentEditable)) return
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return
+      // tracando a arcada: Esc para; Backspace tira o ultimo ponto
+      if (tracandoRef.current && ev.key === 'Escape') { setTracando(false); ev.preventDefault(); return }
+      if (tracandoRef.current && ev.key === 'Backspace') { setArcada((a) => a.slice(0, -1)); ev.preventDefault(); return }
       const k = ev.key.toUpperCase()
       const f = [...FERRAMENTAS_BARRA, ...MEDIDAS_BARRA].find((x) => x.tecla === k)
       if (f) { escolher(f.nome); ev.preventDefault(); return }
@@ -680,7 +721,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               }`}
               style={{ gridArea: area }}
             >
-              <div ref={elementos[p]} className="absolute inset-0" onContextMenu={(e) => e.preventDefault()} />
+              <div ref={elementos[p]} className={`absolute inset-0 ${p === 'axial' && tracando ? 'cursor-crosshair' : ''}`} onContextMenu={(e) => e.preventDefault()} />
+              {p === 'axial' && arcada.length > 0 && <TracadoArcada pontos={arcada} naTela={(m) => cena.current?.naTela('axial', m) ?? null} rotulo={t('panoramica.tracado')} />}
               {/* rotulo do plano, com a cor das linhas dele */}
               <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5 rounded-md bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
                 <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: COR[p] }} />
@@ -1006,6 +1048,19 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 </ul>
               )}
           </Secao>
+
+          <PainelPanoramica
+            serie={serie}
+            pronto={Boolean(volume?.carregado)}
+            pontos={arcada}
+            tracando={tracando}
+            onTracar={setTracando}
+            onDesfazer={() => setArcada((a) => a.slice(0, -1))}
+            onLimpar={() => setArcada([])}
+            podePublicar={podeGerarSerie}
+            onSalvoNaPasta={() => setVersaoPasta((n) => n + 1)}
+            onPublicado={() => setRecarregarSeries((n) => n + 1)}
+          />
 
           <PastaPessoal
             estudo={estudo}

@@ -178,6 +178,7 @@ export const GRUPOS_ACOES: GrupoAcoes[] = [
       a('reconstrucao_obliqua', 'Série por angulação gerada na Estação de trabalho', 'Angled series generated in the Workstation'),
       a('pasta_reformatacao', 'Reformatação salva na pasta pessoal', 'Reformat saved to personal folder'),
       a('pasta_rotacao3d', 'Aquisição em rotação do 3D salva na pasta pessoal', '3D rotation capture saved to personal folder'),
+      a('pasta_panoramica', 'Panorâmica (a partir do volume) salva na pasta pessoal', 'Panoramic (from the volume) saved to personal folder'),
       a('pasta_item_baixado', 'Item da pasta pessoal baixado (ZIP)', 'Personal folder item downloaded (ZIP)'),
       a('pasta_item_apagado', 'Item da pasta pessoal apagado', 'Personal folder item deleted'),
       a('marcacao_canal_mandibular', 'Canal mandibular marcado na reconstrução', 'Mandibular canal marked on the reconstruction'),

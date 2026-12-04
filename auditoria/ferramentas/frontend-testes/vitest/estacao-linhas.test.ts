@@ -72,3 +72,24 @@ it('sem anotacoes ou com erro no desenho a tela segue', () => {
   const { Classe } = montar([{ annotationUID: 'x', data: { handles: { rotationPoints: [[[1, 1, 1], { id: 'outro' }]] } } }], true)
   expect(new Classe().renderAnnotation(elemento as never, 'svg')).toBe('desenhado')
 })
+
+it('04/12/2026: os metodos originais do motor recebem o "this" (leem this.configuration)', () => {
+  // no motor real, _pointNearTool e um METODO da classe que le this.configuration;
+  // copiado sem o this, cada movimento do mouse perto de uma linha dava erro
+  class BaseReal {
+    static toolName = 'Crosshairs'
+    configuration = { proximidade: 'ok', getReferenceLineColor: () => '#fff' }
+    _pointNearTool(_el: unknown, _an: unknown, _c: unknown, p: number) { return `${this.configuration.proximidade}:${p}` }
+    renderAnnotation(_e: unknown, _svg: unknown) { return `desenhado:${this.configuration.proximidade}` }
+    getHandleNearImagePoint() { return null }
+    getToolName() { return 'Crosshairs' }
+  }
+  const Classe = criarLinhasRadix({
+    CrosshairsTool: BaseReal as never,
+    drawing: { drawHandles: vi.fn(), drawPath: vi.fn() },
+    annotation: { state: { getAnnotations: () => [] as never } },
+  })
+  const f = new Classe() as unknown as { _pointNearTool: (...a: unknown[]) => unknown; renderAnnotation: (...a: unknown[]) => unknown }
+  expect(f._pointNearTool(null, null, null, 2)).toBe(`ok:${ALVO_LINHA}`)
+  expect(f.renderAnnotation(elemento, {})).toBe('desenhado:ok')
+})

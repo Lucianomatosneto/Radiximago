@@ -251,9 +251,42 @@ Estação de trabalho**; o OHIF continua sendo o visualizador das radiografias.
 A página `/estacao?estudo=...` continua existindo (sem ficha, sem barra de ações
 e sem navegação), para abrir uma série da pasta pessoal.
 
-**Próxima entrega (combinada):** gerar a **panorâmica a partir do volume**
-clicando os pontos da arcada no axial da Estação (hoje o traçado fica na tela
-de reconstrução da Curadoria).
+### Panorâmica a partir do volume (04/12/2026)
+
+Seção **Panorâmica (a partir do volume)** do painel da Estação:
+
+1. No axial, a pessoa passa os cortes (roda do mouse) até a arcada aparecer
+   inteira e clica em **Traçar arcada no axial**.
+2. Cada clique no axial marca um ponto no **meio** da arcada, de um lado ao
+   outro (mínimo 3, máximo 60). A curva suave aparece por cima do axial e
+   acompanha o zoom e o deslocamento. O clique não chega às outras
+   ferramentas; a roda continua passando os cortes. **Backspace** tira o
+   último ponto e **Esc** para de traçar.
+3. Escolhe a **faixa** (espessura da panorâmica), o **intervalo** e a
+   **largura** dos cortes transversais. Os limites são os mesmos do servidor.
+4. **Gerar panorâmica na minha pasta** (qualquer perfil que pode abrir a
+   tomografia: a panorâmica e os cortes vão para a pasta pessoal; o passador
+   mostra a panorâmica e depois cada corte) ou **Publicar panorâmica no
+   estudo** (curador e administrador: séries novas no estudo, a mesma rotina da
+   tela de reconstrução da Curadoria).
+
+Os pontos vão em **pixels da série** (coluna e linha do corte axial original),
+calculados a partir do clique pelo próprio volume. O cálculo é o do servidor
+(`calcular_panoramica`, o mesmo da Curadoria). Rotas: `POST /pasta/panoramica`
+e `POST /reconstrucao/serie/{serie_uid}/panoramica` (a Estação conhece a série,
+não a ficha). Auditoria: `pasta_panoramica` e `reconstrucao_panoramica`.
+
+**Correção junto (04/12/2026):** as linhas dos planos (PR #224) davam um erro a
+cada movimento do mouse perto delas, porque a função original do motor era
+chamada sem o seu contexto. Com isso, a área maior para pegar a linha também
+não valia. Agora as duas coisas funcionam (teste em `vitest/estacao-linhas.test.ts`).
+
+Testes: `backend/tests/test_panoramica_estacao.py`, `vitest/estacao-arcada.test.ts`,
+`vitest/estacao-cena.test.ts` (clique vira ponto; o clique não chega às
+ferramentas) e `telas/estacao.test.tsx`. Conferido num Chrome com o volume
+sintético: 7 pontos na arcada viram os pixels certos da série (simétricos em
+volta do centro), a curva acompanha o zoom, e o pedido sai com faixa, intervalo
+e largura.
 
 Testes: `telas/visualizador-sequencial.test.tsx` (abre sozinha, ficha, barra,
 teclas, voltar e reabrir, navegação, grade), `telas/estacao.test.tsx` (barra,

@@ -43,8 +43,11 @@ from app.modules.reconstrucao.router import (
     TRAVA,
     UID_DICOM,
     PedidoObliquo,
+    PedidoReconstrucao,
     _geometria,
     calcular_obliqua,
+    calcular_panoramica,
+    gravar_panoramica,
 )
 from app.modules.users import User
 
@@ -73,11 +76,13 @@ def _conferir_espaco(db: Session, usuario: User) -> None:
 
 def _estudo_privado(db: Session, usuario: User, ref: OrthancReference) -> tuple[str, int]:
     """o estudo privado da pessoa para esta tomografia (cria na 1a vez) e o proximo numero de serie"""
-    existentes = (db.query(PastaItem.estudo_uid, PastaItem.numero_serie)
+    existentes = (db.query(PastaItem.estudo_uid, PastaItem.numero_serie, PastaItem.tipo)
                   .filter(PastaItem.usuario_id == usuario.id, PastaItem.estudo_origem_uid == ref.study_instance_uid)
-                  .order_by(PastaItem.numero_serie.desc()).all())
+                  .all())
     if existentes:
-        return existentes[0][0], existentes[0][1] + 1
+        # a panoramica usa DOIS numeros de serie (a panoramica e os cortes)
+        ultimo = max(n + (1 if tipo == "panoramica" else 0) for _, n, tipo in existentes)
+        return existentes[0][0], ultimo + 1
     return generate_uid(), SERIE_BASE_PASTA
 
 
@@ -170,6 +175,50 @@ def gerar_reformatacao(pedido: PedidoReformatacao, usuario: User = Depends(obter
         db.add(item)
         _auditar(db, usuario, "pasta_reformatacao", ref.id,
                  f"Reformatacao na pasta pessoal: {len(r.instancias)} cortes, a cada {pedido.intervalo_mm:g} mm, {r.faixa}.")
+        db.commit()
+        db.refresh(item)
+        return _saida(item)
+    finally:
+        TRAVA.release()
+
+
+# --------------------------------------------------------------------- panoramica
+class PedidoPanoramicaPasta(PedidoReconstrucao):
+    serie_uid: str = Field(..., max_length=64, pattern=UID_DICOM)
+    nome: str = Field("", max_length=40, pattern=r"^[\w\s.,()/+-]*$")
+
+
+@router.post("/panoramica", status_code=201)
+def gerar_panoramica(pedido: PedidoPanoramicaPasta, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    """PANORAMICA A PARTIR DO VOLUME (Estacao de trabalho, 04/12/2026): pontos
+    da arcada clicados no axial -> panoramica + cortes transversais na PASTA
+    pessoal (qualquer perfil que pode abrir a tomografia; so a pessoa ve)"""
+    ref = _exame_da_serie(db, pedido.serie_uid, usuario)
+    _conferir_espaco(db, usuario)
+    if not TRAVA.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail="Há outra reconstrução em andamento no servidor; tente de novo em instantes.")
+    try:
+        g = _geometria(ref)
+        imagens = calcular_panoramica(g, pedido)
+        estudo_uid, numero = _estudo_privado(db, usuario, ref)
+        gravada = gravar_panoramica(g, imagens, pedido, numero, estudo_destino=estudo_uid, prefixo="RADIX - Minha")
+        item = PastaItem(
+            usuario_id=usuario.id, orthanc_reference_id=ref.id, estudo_origem_uid=ref.study_instance_uid,
+            estudo_uid=estudo_uid, serie_uid=gravada.serie_panoramica_uid, numero_serie=numero, tipo="panoramica",
+            nome=pedido.nome.strip(),
+            parametros={
+                "pontos_px": [[round(float(c), 2), round(float(r), 2)] for c, r in pedido.pontos_px],
+                "espessura_mm": pedido.espessura_mm, "intervalo_mm": pedido.intervalo_mm,
+                "largura_mm": pedido.largura_mm, "tamanho_pixel_mm": imagens.passo,
+                "serie_cortes_uid": gravada.serie_cortes_uid, "total_cortes": len(imagens.cortes),
+                "rotulos": ["Panorâmica"] + [f"Corte {i}" for i in range(1, len(imagens.cortes) + 1)],
+            },
+            total_imagens=len(gravada.instancias), bytes=gravada.bytes_gravados, instancias_orthanc=gravada.instancias,
+        )
+        db.add(item)
+        _auditar(db, usuario, "pasta_panoramica", ref.id,
+                 f"Panoramica + {len(imagens.cortes)} cortes transversais na pasta pessoal; faixa {pedido.espessura_mm:g} mm, "
+                 f"intervalo {pedido.intervalo_mm:g} mm, largura {pedido.largura_mm:g} mm, {len(pedido.pontos_px)} pontos.")
         db.commit()
         db.refresh(item)
         return _saida(item)
