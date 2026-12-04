@@ -7,12 +7,12 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import PastaPessoal, { tamanhoLegivel, type ItemPasta } from '../../../../frontend/src/components/estacao/PastaPessoal'
+import PastaPessoal, { dataCurta, tamanhoLegivel, type ItemPasta } from '../../../../frontend/src/components/estacao/PastaPessoal'
 import { montarTela, servidorFalso } from './apoio/montar'
 
 const ROT: ItemPasta = {
   id: 7, tipo: 'rotacao3d', nome: 'Giro do 36', estudo_uid: '9.9.1', serie_uid: '9.9.1.1', numero_serie: 9901,
-  total_imagens: 3, bytes: 3 * 1024 * 1024, criado_em: '2026-12-01T10:00:00Z',
+  total_imagens: 3, bytes: 3 * 1024 * 1024, criado_em: '2026-12-01T10:00:00Z', expira_em: '2027-12-01T10:00:00Z',
   parametros: { rotulos: ['Esquerda 10°', 'Frente', 'Direita 10°'], passo_graus: 10 },
 }
 const REF: ItemPasta = {
@@ -23,7 +23,7 @@ const POUCOS: ItemPasta = { ...REF, id: 9, nome: 'Curta', serie_uid: '9.9.1.3', 
 const LIMITE = 1024 ** 3
 
 function lista(itens: ItemPasta[], usados = 13 * 1024 * 1024) {
-  return { corpo: { itens, bytes_usados: usados, limite_bytes: LIMITE, itens_usados: itens.length, limite_itens: 300 } }
+  return { corpo: { itens, bytes_usados: usados, limite_bytes: LIMITE, itens_usados: itens.length, limite_itens: 300, dias_guarda: 365 } }
 }
 
 let urls = 0
@@ -303,4 +303,17 @@ it('item sem nome e sem rotulos: usa o tipo', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Ver' }))
   const caixa = await screen.findByRole('dialog', { name: 'Imagens de Reformatação' })
   expect(await within(caixa).findByText('1/21')).toBeTruthy()
+})
+
+
+it('prazo de guarda (LGPD, 04/12/2026): a lista diz quanto tempo fica e quando cada item sai', async () => {
+  servidorFalso({ 'GET /pasta?estudo=1.2.3': lista([ROT, REF]) })
+  abrir()
+  expect(await screen.findByText(/Cada item fica 1 ano e depois é apagado sozinho/)).toBeTruthy()
+  const linhas = screen.getAllByRole('listitem')
+  expect(within(linhas[0]).getByText('Sai da pasta em 01/12/2027')).toBeTruthy()
+  expect(within(linhas[1]).queryByText(/Sai da pasta/)).toBeNull() // sem data: nao mostra
+  expect(dataCurta('2027-12-01T10:00:00Z', 'en')).toBe('01/12/2027')
+  expect(dataCurta('nao e data')).toBeNull()
+  expect(dataCurta(null)).toBeNull()
 })

@@ -4207,7 +4207,9 @@
         "confirmarTitulo": "Gerar a aquisição em rotação?",
         "confirmarTexto": "O 3D vai girar e tirar {total} fotos, a cada {passo}°, que vão para a SUA pasta deste estudo. Só você vê. Não mexa no 3D até terminar.",
         "confirmarBotao": "Gerar"
-      }
+      },
+      "expira": "Sai da pasta em {data}",
+      "prazo": "Cada item fica {anos, plural, one {1 ano} other {# anos}} e depois é apagado sozinho. Para guardar, baixe o ZIP. Se a conta for excluída, a pasta sai junto."
     },
     "voltarVisualizador": "Visualizador",
     "sequencia": "Imagens da sequência",

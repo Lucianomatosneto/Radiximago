@@ -22,7 +22,7 @@ as importar como imagens novas e para apagar) e o tamanho (limite por
 pessoa).
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, Integer, String, func
@@ -31,7 +31,14 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
 
-TIPOS_ITEM = ("reformatacao", "rotacao3d")
+# PRAZO DE GUARDA (LGPD - 04/12/2026, sugestao aceita pelo Luciano): cada item
+# fica 1 ano na pasta, contado de quando foi gerado; depois a limpeza diaria
+# (app/modules/retencao.py) apaga as imagens do Orthanc e o registro. A tela
+# mostra a data em que cada item sera apagado. Quem quiser guardar baixa o ZIP.
+# Conta excluida: a pasta e apagada junto (users_router.excluir_usuario).
+DIAS_GUARDAR_PASTA = 365
+
+TIPOS_ITEM = ("reformatacao", "rotacao3d", "panoramica")
 
 
 class PastaItem(Base):
@@ -54,3 +61,41 @@ class PastaItem(Base):
     bytes: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
     instancias_orthanc: Mapped[Any] = mapped_column(JSONB, nullable=False)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+def expira_em(item: "PastaItem") -> datetime | None:
+    """quando o item sai da pasta (prazo de guarda)"""
+    return item.criado_em + timedelta(days=DIAS_GUARDAR_PASTA) if item.criado_em else None
+
+
+def apagar_itens(db, itens: list["PastaItem"]) -> tuple[int, int]:
+    """Apaga os itens: as imagens no Orthanc e o registro (quem chama faz o
+    commit). Imagem que ja nao estava no Orthanc nao impede apagar o resto.
+    Devolve (imagens apagadas, imagens que ja nao estavam)."""
+    from app.modules import orthanc_client
+
+    apagadas = falhas = 0
+    for item in itens:
+        for ident in item.instancias_orthanc or []:
+            try:
+                orthanc_client.excluir_instancia(ident)
+                apagadas += 1
+            except Exception:  # noqa: BLE001 - ja apagada no Orthanc: segue
+                falhas += 1
+        db.delete(item)
+    return apagadas, falhas
+
+
+def apagar_pasta_vencida(db, agora: datetime | None = None) -> int:
+    """itens com mais de DIAS_GUARDAR_PASTA (limpeza diaria); devolve quantos"""
+    agora = agora or datetime.now(timezone.utc)
+    vencidos = db.query(PastaItem).filter(PastaItem.criado_em < agora - timedelta(days=DIAS_GUARDAR_PASTA)).all()
+    apagar_itens(db, vencidos)
+    return len(vencidos)
+
+
+def apagar_pasta_da_pessoa(db, usuario_id: int) -> tuple[int, int]:
+    """conta excluida: a pasta inteira sai; devolve (itens, imagens)"""
+    itens = db.query(PastaItem).filter(PastaItem.usuario_id == usuario_id).all()
+    apagadas, falhas = apagar_itens(db, itens)
+    return len(itens), apagadas + falhas

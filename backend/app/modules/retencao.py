@@ -11,7 +11,10 @@ Uma vez por dia, enquanto o servidor estiver ligado:
 - janelas de envio de foto (app/modules/janela_foto.py) com mais de 30
   dias sao apagadas;
 - dados do paciente do envio do estudante (app/modules/dados_paciente.py)
-  sem movimento ha mais de 30 dias sao anonimizados (29/11/2026).
+  sem movimento ha mais de 30 dias sao anonimizados (29/11/2026);
+- itens da pasta pessoal da Estacao (app/modules/pasta.py) com mais de
+  DIAS_GUARDAR_PASTA (1 ano) sao apagados: imagens no Orthanc e registro
+  (04/12/2026); cada limpeza com itens apagados vai para a auditoria.
 Referencia do prazo: 5 anos, o mesmo exigido para a guarda de dados de
 pesquisa (Resolucao CNS 466/2012, item XI.2.f).
 """
@@ -56,8 +59,15 @@ def limpar_registros_vencidos() -> dict:
         )
         from app.modules.dados_paciente import anonimizar_vencidos
         pacientes = anonimizar_vencidos(db)
+        from app.modules.pasta import DIAS_GUARDAR_PASTA, apagar_pasta_vencida
+        pasta = apagar_pasta_vencida(db, agora)
+        if pasta:
+            db.add(AuditLog(usuario_id=None, acao="pasta_itens_vencidos", entidade="pasta_item", entidade_id=None,
+                            resultado="sucesso",
+                            detalhes=f"{pasta} itens da pasta pessoal apagados pelo prazo de guarda ({DIAS_GUARDAR_PASTA} dias)."))
         db.commit()
-        return {"auditoria": auditoria, "sessoes": sessoes, "janelas_foto": janelas, "dados_paciente": pacientes}
+        return {"auditoria": auditoria, "sessoes": sessoes, "janelas_foto": janelas, "dados_paciente": pacientes,
+                "pasta_pessoal": pasta}
     finally:
         db.close()
 

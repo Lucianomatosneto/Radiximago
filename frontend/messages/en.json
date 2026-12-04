@@ -4207,7 +4207,9 @@
         "confirmarTitulo": "Run the rotation capture?",
         "confirmarTexto": "The 3D will rotate and take {total} pictures, every {passo}°, saved to YOUR folder for this study. Only you can see them. Do not touch the 3D until it finishes.",
         "confirmarBotao": "Capture"
-      }
+      },
+      "expira": "Leaves the folder on {data}",
+      "prazo": "Each item is kept for {anos, plural, one {1 year} other {# years}} and then deleted automatically. To keep it, download the ZIP. If the account is deleted, the folder goes with it."
     },
     "voltarVisualizador": "Viewer",
     "sequencia": "Images in the sequence",

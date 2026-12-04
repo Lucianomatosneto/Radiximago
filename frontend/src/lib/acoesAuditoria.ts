@@ -180,6 +180,7 @@ export const GRUPOS_ACOES: GrupoAcoes[] = [
       a('pasta_rotacao3d', 'Aquisição em rotação do 3D salva na pasta pessoal', '3D rotation capture saved to personal folder'),
       a('pasta_panoramica', 'Panorâmica (a partir do volume) salva na pasta pessoal', 'Panoramic (from the volume) saved to personal folder'),
       a('pasta_item_baixado', 'Item da pasta pessoal baixado (ZIP)', 'Personal folder item downloaded (ZIP)'),
+      a('pasta_itens_vencidos', 'Itens da pasta pessoal apagados pelo prazo de guarda (1 ano)', 'Personal folder items deleted by retention period (1 year)'),
       a('pasta_item_apagado', 'Item da pasta pessoal apagado', 'Personal folder item deleted'),
       a('marcacao_canal_mandibular', 'Canal mandibular marcado na reconstrução', 'Mandibular canal marked on the reconstruction'),
       a('moldura_recortada', 'Moldura branca recortada', 'White frame cropped'),
