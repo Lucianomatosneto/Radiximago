@@ -11,10 +11,12 @@ updates:
     open-pull-requests-limit: 5
     labels: [dependencias, auditoria]
     ignore:
-      # 04/12/2026: o passlib 1.7.4 (confere as senhas antigas em bcrypt) nao
-      # funciona com o bcrypt 5; trocar so junto com a saida do passlib
+      # 04/12/2026: com o bcrypt 5, uma senha com mais de 72 bytes conferida
+      # contra uma senha ANTIGA (ainda em bcrypt) da erro em vez de "senha
+      # errada". Fica no 4.x ate as senhas antigas acabarem (viram Argon2id
+      # no proximo login) ou o codigo cortar a senha antes de conferir
       - dependency-name: bcrypt
-        versions: [">=4.1"]  # 4.1+ tirou o bcrypt.__about__ que o passlib le (erro nos registros a cada inicio)
+        update-types: ["version-update:semver-major"]
       # 04/12/2026: o numpy 2.5 nao tem versao para o Python 3.11 do servidor;
       # atualizar so junto com a migracao do Python
       - dependency-name: numpy
