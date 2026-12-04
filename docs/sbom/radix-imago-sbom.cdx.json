@@ -38,8 +38,8 @@
   {
    "type": "library",
    "name": "uvicorn",
-   "version": "0.54.0",
-   "purl": "pkg:pypi/uvicorn@0.54.0",
+   "version": "0.55.0",
+   "purl": "pkg:pypi/uvicorn@0.55.0",
    "properties": [
     {
      "name": "radix:parte",
@@ -50,7 +50,7 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/uvicorn@0.54.0|backend"
+   "bom-ref": "pkg:pypi/uvicorn@0.55.0|backend"
   },
   {
    "type": "library",
@@ -123,8 +123,8 @@
   {
    "type": "library",
    "name": "passlib",
-   "version": "1.7.4",
-   "purl": "pkg:pypi/passlib@1.7.4",
+   "version": "1.9.5",
+   "purl": "pkg:pypi/passlib@1.9.5",
    "properties": [
     {
      "name": "radix:parte",
@@ -135,7 +135,7 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/passlib@1.7.4|backend"
+   "bom-ref": "pkg:pypi/passlib@1.9.5|backend"
   },
   {
    "type": "library",
@@ -157,8 +157,8 @@
   {
    "type": "library",
    "name": "PyOTP",
-   "version": "2.10.0",
-   "purl": "pkg:pypi/pyotp@2.10.0",
+   "version": "2.12.2",
+   "purl": "pkg:pypi/pyotp@2.12.2",
    "properties": [
     {
      "name": "radix:parte",
@@ -169,7 +169,7 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/pyotp@2.10.0|backend"
+   "bom-ref": "pkg:pypi/pyotp@2.12.2|backend"
   },
   {
    "type": "library",
@@ -225,8 +225,8 @@
   {
    "type": "library",
    "name": "httpx",
-   "version": "0.27.0",
-   "purl": "pkg:pypi/httpx@0.27.0",
+   "version": "0.29.0",
+   "purl": "pkg:pypi/httpx@0.29.0",
    "properties": [
     {
      "name": "radix:parte",
@@ -237,7 +237,7 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/httpx@0.27.0|backend"
+   "bom-ref": "pkg:pypi/httpx@0.29.0|backend"
   },
   {
    "type": "library",
@@ -310,8 +310,8 @@
   {
    "type": "library",
    "name": "email_validator",
-   "version": "2.1.1",
-   "purl": "pkg:pypi/email-validator@2.1.1",
+   "version": "2.4.0",
+   "purl": "pkg:pypi/email-validator@2.4.0",
    "properties": [
     {
      "name": "radix:parte",
@@ -322,13 +322,13 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/email-validator@2.1.1|backend"
+   "bom-ref": "pkg:pypi/email-validator@2.4.0|backend"
   },
   {
    "type": "library",
    "name": "bcrypt",
-   "version": "4.0.1",
-   "purl": "pkg:pypi/bcrypt@4.0.1",
+   "version": "4.3.0",
+   "purl": "pkg:pypi/bcrypt@4.3.0",
    "properties": [
     {
      "name": "radix:parte",
@@ -339,7 +339,7 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/bcrypt@4.0.1|backend"
+   "bom-ref": "pkg:pypi/bcrypt@4.3.0|backend"
   },
   {
    "type": "library",
@@ -4376,8 +4376,8 @@
   {
    "type": "library",
    "name": "@types/node",
-   "version": "26.6.6",
-   "purl": "pkg:npm/%40types/node@26.6.6",
+   "version": "26.6.11",
+   "purl": "pkg:npm/%40types/node@26.6.11",
    "properties": [
     {
      "name": "radix:parte",
@@ -4392,7 +4392,7 @@
      "value": "so-montagem"
     }
    ],
-   "bom-ref": "pkg:npm/%40types/node@26.6.6|frontend"
+   "bom-ref": "pkg:npm/%40types/node@26.6.11|frontend"
   },
   {
    "type": "library",
@@ -4418,8 +4418,8 @@
   {
    "type": "library",
    "name": "@types/react",
-   "version": "19.3.0",
-   "purl": "pkg:npm/%40types/react@19.3.0",
+   "version": "19.3.3",
+   "purl": "pkg:npm/%40types/react@19.3.3",
    "properties": [
     {
      "name": "radix:parte",
@@ -4434,7 +4434,7 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/%40types/react@19.3.0|frontend"
+   "bom-ref": "pkg:npm/%40types/react@19.3.3|frontend"
   },
   {
    "type": "library",
