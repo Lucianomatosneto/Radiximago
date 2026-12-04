@@ -112,6 +112,9 @@ vi.mock('../../../../frontend/src/components/impressao/MenuPrancha', () => ({
       )}
     </span>
   ),
+  // 04/12/2026: o botao "Enviar" (BotaoEnviar, real) usa estes dois
+  IconePrancha: () => null,
+  DialogoPrancha: () => <div role="dialog" aria-label="prancha simulada" />,
 }))
 
 // ---------- OHIF simulado ----------
@@ -351,7 +354,7 @@ describe('baixar, salvar e enviar por e-mail', () => {
     await usuario.click(await screen.findByRole('button', { name: '⬇ Baixar imagens (ZIP, 12 cortes)' }))
     await usuario.click(botao('⬇ Baixar DICOM (ZIP)'))
     await waitFor(() => expect(baixados).toEqual(['radix-imago-1-imagens.zip', 'radix-imago-1-dicom.zip']))
-    expect(screen.queryByRole('button', { name: '✉ Esta imagem para o meu e-mail' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Esta imagem' })).toBeNull()
     // sem estudo no OHIF (sem endereco do visualizador): sem botao da Estacao
     expect(screen.queryByRole('link', { name: 'Estação de trabalho' })).toBeNull()
   })
@@ -388,7 +391,8 @@ describe('baixar, salvar e enviar por e-mail', () => {
     abrir(TRES)
     await usuario.click(botao('★ Minhas imagens'))
     await waitFor(() => expect(roteador.push).toHaveBeenCalledWith('/login'))
-    await usuario.click(botao('✉ Esta imagem para o meu e-mail'))
+    await usuario.click(botao('Enviar'))
+    await usuario.click(await screen.findByRole('menuitem', { name: 'Esta imagem' }))
     await usuario.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Sim, enviar' }))
     await waitFor(() => expect(roteador.push).toHaveBeenCalledTimes(2))
   })
@@ -398,29 +402,34 @@ describe('baixar, salvar e enviar por e-mail', () => {
     let resposta: Rota = { corpo: { mensagem: 'Enviada para o seu e-mail.' } }
     const s = servidor({ 'POST /search/1/send-email*': () => resposta as never })
     abrir(TRES)
-    await usuario.click(botao('✉ Esta imagem para o meu e-mail'))
+    await usuario.click(botao('Enviar'))
+    await usuario.click(await screen.findByRole('menuitem', { name: 'Esta imagem' }))
     const pergunta = screen.getByRole('alertdialog')
     expect(pergunta.textContent).toContain('Esta imagem vai para o e-mail cadastrado na sua conta.')
     await usuario.click(within(pergunta).getByText('Cancelar', { selector: 'button[data-acao="cancelar"]' }))
     expect(s.alteracoes()).toHaveLength(0)
 
-    await usuario.click(botao('✉ Esta imagem para o meu e-mail'))
+    await usuario.click(botao('Enviar'))
+    await usuario.click(await screen.findByRole('menuitem', { name: 'Esta imagem' }))
     await usuario.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Sim, enviar' }))
     expect(await screen.findByText('Enviada para o seu e-mail.')).toBeTruthy()
 
     resposta = { corpo: {} } // sem mensagem do servidor: texto padrao
-    await usuario.click(botao('✉ Esta imagem para o meu e-mail'))
+    await usuario.click(botao('Enviar'))
+    await usuario.click(await screen.findByRole('menuitem', { name: 'Esta imagem' }))
     await usuario.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Sim, enviar' }))
     expect(await screen.findByText('Imagem enviada por e-mail.')).toBeTruthy()
 
     resposta = { status: 502, corpo: { detail: 'SMTP fora do ar' } }
-    await usuario.click(botao('✉ Esta imagem para o meu e-mail'))
+    await usuario.click(botao('Enviar'))
+    await usuario.click(await screen.findByRole('menuitem', { name: 'Esta imagem' }))
     await usuario.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Sim, enviar' }))
     expect(await screen.findByText('SMTP fora do ar')).toBeTruthy()
 
     resposta = 'SEM_CONEXAO'
     fireEvent.keyDown(document, { key: 'k' }) // com marcacao: pede a versao marcada
-    await usuario.click(botao('✉ Esta imagem para o meu e-mail'))
+    await usuario.click(botao('Enviar'))
+    await usuario.click(await screen.findByRole('menuitem', { name: 'Esta imagem' }))
     await usuario.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Sim, enviar' }))
     expect(await screen.findByText('Não foi possível enviar por e-mail.')).toBeTruthy()
     expect(s.alteracoes().at(-1)?.caminho).toBe('/search/1/send-email?com_marcacao=true')
@@ -484,6 +493,24 @@ describe('girar a imagem (tecla R)', () => {
 })
 
 describe('grade: varias imagens lado a lado (sem OHIF)', () => {
+  it('botao "Enviar" (04/12): na grade, "outra pessoa" fica pelo quadro de cada imagem; com uma imagem, abre o formulario', async () => {
+    const usuario = userEvent.setup()
+    servidor()
+    abrir(TRES)
+    await usuario.click(botao('Enviar'))
+    const outra = screen.getByRole('menuitem', { name: /Escolher pessoa/ }) as HTMLButtonElement
+    expect(outra.disabled).toBe(true)
+    expect(outra.title).toBe('Na grade, use o quadro de cada imagem para enviar')
+    await usuario.click(botao('Enviar'))
+    fireEvent.doubleClick(botao('Ir para imagem #6'))
+    await usuario.click(botao('Enviar'))
+    await usuario.click(screen.getByRole('menuitem', { name: /Escolher pessoa/ }))
+    const painel = screen.getByRole('dialog', { name: 'Para outra pessoa do Rádix' })
+    expect(within(painel).getByRole('combobox', { name: 'Nome ou e-mail da pessoa' })).toBeTruthy()
+    await usuario.click(within(painel).getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('dialog', { name: 'Para outra pessoa do Rádix' })).toBeNull()
+  })
+
   it('celulas clicaveis, paginas com « », clique duplo abre so a imagem', async () => {
     const usuario = userEvent.setup()
     servidor()

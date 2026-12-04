@@ -116,3 +116,27 @@ describe('Enviar para um grupo', () => {
     expect(await screen.findByRole('alert')).toBeTruthy()
   })
 })
+
+describe('embutido no botao "Enviar" (04/12/2026)', () => {
+  it('ja abre com o painel (grupos carregados ao montar); "Fechar" chama o fechar', async () => {
+    const usuario = userEvent.setup()
+    servidorFalso({ 'GET /auth/me': { corpo: sessao('professor') }, 'GET /grupos': { corpo: GRUPOS } })
+    const fechar = vi.fn()
+    montarTela(<EnviarParaGrupo curationIds={[101]} embutido={fechar} />)
+    expect(await screen.findByRole('checkbox', { name: 'Turma A' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Enviar para pessoas ou grupos/ })).toBeNull()
+    await usuario.click(screen.getByRole('button', { name: 'Fechar' }))
+    expect(fechar).toHaveBeenCalledTimes(1)
+  })
+
+  it('estudante: so pessoas, sem pedir a lista de grupos; sem resposta dos grupos fica vazio', async () => {
+    const s = servidorFalso({ 'GET /auth/me': { corpo: sessao('estudante') } })
+    montarTela(<EnviarParaGrupo curationIds={[101]} embutido={vi.fn()} />)
+    expect(await screen.findByRole('button', { name: 'convidar Ana' })).toBeTruthy()
+    expect(s.pedidos.some((p) => p.caminho === '/grupos')).toBe(false)
+    cleanup()
+    servidorFalso({ 'GET /auth/me': { corpo: sessao('curador') }, 'GET /grupos': { status: 500 } })
+    montarTela(<EnviarParaGrupo curationIds={[101]} embutido={vi.fn()} />)
+    expect(await screen.findByText(/Você ainda não tem grupos|não tem grupos/)).toBeTruthy()
+  })
+})

@@ -21,6 +21,7 @@ import SeletorDentesGrupos, { setasEntreBotoes } from '../../components/pesquisa
 import type { Marcacao } from '../../lib/marcacoes'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
 import EnviarParaGrupo from '../../components/envios/EnviarParaGrupo'
+import BotaoEnviar from '../../components/envios/BotaoEnviar'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 import { TIPOS_ACHADO, REGIOES_ANATOMICAS } from '../../lib/achados'
 import { rotuloErro } from '../../lib/errosTecnicos'
@@ -243,6 +244,7 @@ function PesquisaConteudo() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const t = useTranslations('Pesquisa')
+  const tEnviar = useTranslations('Enviar')
   const tSit = useTranslations('SituacaoDentaria')
   // liga o rotulo "Erro tecnico" a caixa de busca do filtro (leitor de tela e clique no rotulo)
   const idErroTecnico = useId()
@@ -1214,8 +1216,18 @@ function PesquisaConteudo() {
                             <MenuSalvarMinhasImagens grupos={gruposAcoes} enxuto soIcone={barraRolada} />
                             <MenuSalvarComo grupos={gruposAcoes} enxuto soIcone={barraRolada} />
                             <MenuImpressao grupos={gruposAcoes} enxuto soIcone={barraRolada} />
-                            {/* 22/11/2026: grupos; 29/11/2026 (ponto 07): tambem pessoas, para todos os perfis */}
-                            {selecionados.length > 0 && <EnviarParaGrupo curationIds={selecionados} soIcone={barraRolada} />}
+                            {/* ENVIAR (04/12/2026): um botao so - prancha para o meu e-mail
+                                ou as selecionadas para pessoas e grupos do Radix */}
+                            <BotaoEnviar
+                              soIcone={barraRolada}
+                              grupos={gruposAcoes}
+                              outraPessoa={selecionados.length > 0
+                                ? (fechar) => <EnviarParaGrupo curationIds={selecionados} embutido={fechar} />
+                                : undefined}
+                              dicaSemOutraPessoa={tEnviar('dicaSelecionar')}
+                              paraBaixo
+                              className="flex h-8 items-center gap-1.5 rounded-lg border border-brand/60 bg-brand/15 px-3 text-xs font-semibold text-brand transition hover:bg-brand/25"
+                            />
                           </>
                         )
                       })()}

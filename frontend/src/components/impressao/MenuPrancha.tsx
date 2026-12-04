@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { sugestaoDeEmail } from '../../lib/emailDigitacao'
-import SeletorPessoasGrupos, { type Pessoa } from '../envios/SeletorPessoasGrupos'
 import { useDescricaoCuradoria, type ItemDescritivel } from '../../lib/descricaoCuradoria'
 import { criarZip, escolherOndeSalvar, gravarArquivo, type ArquivoZip } from '../../lib/zip'
 
@@ -264,11 +263,9 @@ export function DialogoPrancha({
   const [porFolha, setPorFolha] = useState<1 | 2 | 3>(2)
   const [campos, setCampos] = useState<Campo[]>(CAMPOS)
   const [comMarcacoes, setComMarcacoes] = useState(true)
-  // e-mail: para mim (PDF anexado) ou para outras pessoas (so o link)
-  const [paraOutros, setParaOutros] = useState(false)
-  const [pessoas, setPessoas] = useState<Pessoa[]>([])
-  const [gruposEnvio, setGruposEnvio] = useState<number[]>([])
-  const [recado, setRecado] = useState('')
+  // e-mail: so PARA MIM (PDF anexado). 04/12/2026 (pedido do Luciano): a
+  // opcao "para outras pessoas" saiu daqui - enviar a outra pessoa do Radix
+  // fica num lugar so, no botao "Enviar" (components/envios/BotaoEnviar.tsx).
   const [ocupado, setOcupado] = useState<Acao | null>(null)
   const [mensagem, setMensagem] = useState('')
   const [erro, setErro] = useState('')
@@ -399,24 +396,12 @@ export function DialogoPrancha({
     setMensagem('')
     try {
       if (acao === 'email') {
-        const r = paraOutros
-          ? await fetch(`${process.env.NEXT_PUBLIC_API_URL}/prancha/enviar`, {
-              method: 'POST',
-              credentials: 'include',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                ...JSON.parse(corpo('pdf')),
-                pessoas: pessoas.map((p) => p.id),
-                grupos: gruposEnvio,
-                recado: recado.trim() || null,
-              }),
-            })
-          : await fetch(`${process.env.NEXT_PUBLIC_API_URL}/prancha/email`, {
-              method: 'POST',
-              credentials: 'include',
-              headers: { 'Content-Type': 'application/json' },
-              body: corpo('pdf'),
-            })
+        const r = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/prancha/email`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: corpo('pdf'),
+        })
         if (!r.ok) {
           setErro(await mensagemDeErro(r, t('erro')))
           return
@@ -424,9 +409,6 @@ export function DialogoPrancha({
         const dados = await r.json()
         setMensagem(dados.mensagem ?? t('emailEnviado'))
         setConfirmandoEmail(false)
-        setPessoas([])
-        setGruposEnvio([])
-        setRecado('')
         return
       }
       const r = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/prancha/arquivo`, {
@@ -628,37 +610,7 @@ export function DialogoPrancha({
               !erro && <p className="text-xs text-slate-400">{t('carregandoDestinos')}</p>
             ) : (
               <>
-                <div className="mb-3 flex flex-wrap gap-2" role="radiogroup" aria-label={t('destinatario')}>
-                  {[false, true].map((outros) => (
-                    <label key={String(outros)} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-xs ${paraOutros === outros ? 'border-teal-400 text-teal-100' : 'border-base-border text-slate-300'}`}>
-                      <input type="radio" name="destino-prancha" checked={paraOutros === outros} onChange={() => setParaOutros(outros)}
-                             disabled={!!ocupado} className="accent-teal-400" data-teste={outros ? 'prancha-para-outros' : 'prancha-para-mim'} />
-                      {outros ? t('paraOutros') : t('paraMim')}
-                    </label>
-                  ))}
-                </div>
-                {paraOutros ? (
-                  <>
-                    <SeletorPessoasGrupos
-                      pessoas={pessoas}
-                      grupos={gruposEnvio}
-                      aoMudar={(p, g) => {
-                        setPessoas(p)
-                        setGruposEnvio(g)
-                      }}
-                      urlBusca="/prancha/pessoas"
-                      minimoBusca={3}
-                      ocultarSemGrupos
-                    />
-                    <label className="mt-3 block text-xs text-slate-300">
-                      {t('recado')}
-                      <textarea value={recado} onChange={(e) => setRecado(e.target.value)} maxLength={500} rows={2}
-                                className="mt-1 block w-full rounded-md border border-base-border bg-base-surface2 px-2 py-1 text-sm text-slate-100" />
-                    </label>
-                    <p className="mt-2 text-xs text-slate-300">{t('oQueVaiLink', { imagens: total })}</p>
-                  </>
-                ) : (
-                  (() => {
+                {(() => {
                     const destino = destinos[0]
                     const sugerido = destino.email_sugerido ?? sugestaoDeEmail(destino.email)
                     return (
@@ -675,8 +627,7 @@ export function DialogoPrancha({
                         )}
                       </>
                     )
-                  })()
-                )}
+                  })()}
                 <div className="mt-3 flex justify-end gap-2">
                   <button
                     type="button"
@@ -691,11 +642,11 @@ export function DialogoPrancha({
                     className="rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
                     data-teste="confirmar-envio-prancha"
                     // desabilitado durante o envio: um segundo clique nao manda de novo
-                    disabled={!!ocupado || (paraOutros ? pessoas.length + gruposEnvio.length === 0 : demaisEmail)}
+                    disabled={!!ocupado || demaisEmail}
                     aria-busy={ocupado === 'email'}
                     onClick={() => executar('email')}
                   >
-                    {ocupado === 'email' ? t('enviando') : paraOutros ? t('confirmarEnvioLink') : t('confirmarEnvio')}
+                    {ocupado === 'email' ? t('enviando') : t('confirmarEnvio')}
                   </button>
                 </div>
               </>

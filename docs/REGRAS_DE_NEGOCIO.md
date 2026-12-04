@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão do documento | 1.25 — 23/11/2026 |
+| Versão do documento | 1.48 — 04/12/2026 |
 | Base | OWASP ASVS 5.0: 2.1.2, 2.1.3, 2.2.3, 2.3.2, 2.4.1, 15.1.3 e 15.2.2 |
 | Conferido com | `backend/app/modules/curation/*.py`, `auth.py`, `compartilhamentos_router.py`, `search_router.py`, `voz_router.py`, `images_router.py`, `app/core/limites.py`, `app/core/rate_limit.py`, `docker-compose.yml` |
 
@@ -60,6 +60,11 @@ Regra de ouro: **toda regra abaixo é aplicada no servidor**. A tela pode ajudar
   - **para outras pessoas**: **qualquer perfil** escolhe **qualquer usuário cadastrado e ativo**, pelo nome ou pelo e-mail (busca a partir de 3 letras; e-mail mascarado), ou um dos próprios grupos. Vai **só um link que exige login** — a imagem não sai do sistema. O recado de quem enviou fica só dentro do Radix, não vai no e-mail. Quem recebe abre em **Pranchas recebidas**; a prancha é montada na hora, só com as imagens que continuam aprovadas (`prancha_enviada_link`, `prancha_recebida_aberta`). Até 30 pessoas por envio.
 
   Nunca há e-mail digitado livre para fora do sistema.
+- **Botão único "Enviar" (04/12/2026, decisão do Luciano — fim da duplicidade):** "Enviar por e-mail", "Compartilhar" e "Enviar para pessoas ou grupos" viraram **um só botão "Enviar"**, com duas partes:
+  - **Para o meu e-mail:** esta imagem (ou as selecionadas, em Minhas imagens) e a **prancha em PDF**. Na janela da prancha, o e-mail vai **só para a própria pessoa**: a opção "para outras pessoas (link)" saiu de lá.
+  - **Para outra pessoa do Rádix:** na tela de uma imagem, o formulário de compartilhar (pessoa, recado, permitir resposta, convite de cadastro, desfazer). No Banco de imagens e em Minhas imagens, as **selecionadas** para pessoas e, para quem cria grupos, grupos.
+  - Na **grade** (várias imagens lado a lado), "outra pessoa" fica no quadro de cada imagem, para não haver dúvida sobre qual imagem vai.
+  - O servidor não mudou: as regras, os limites e a auditoria de cada envio continuam os mesmos. A rota `/prancha/enviar` continua existindo e **Pranchas recebidas** continua mostrando as que já chegaram, mas a tela não oferece mais esse caminho.
 - **Escolhas em todas as saídas (baixar, imprimir, e-mail):** 1, 2 ou 3 imagens por folha; **quais dados** vão ao lado da imagem (tipo e qualidade, região/dentes, achados, descrição didática, lista de marcadores); e se os marcadores aparecem **sobre** a imagem. Formato: PDF ou imagem (PNG).
 - **Provável erro de digitação:** domínios como `hotmai.com` ou `gmial.com` geram o aviso "você quis dizer …?". A lista fica em `app/core/email_digitacao.py` e `lib/emailDigitacao.ts`, e um teste confere que as duas são iguais. O aviso aparece:
   - no cadastro;
@@ -348,3 +353,4 @@ O teto de **2 ZIPs ao mesmo tempo** (`MAX_ZIPS_SIMULTANEOS`) vale para o servido
 | 1.45 | 24/11/2026 | Quem estuda vê as medidas e a pintura do curador na tomografia (seção 2) |
 | 1.46 | 24/11/2026 | Resultados do modo desafio para a pesquisa, desligados até o TCLE (seção 2) |
 | 1.47 | 30/11/2026 | Origem da região do achado: confirmada pelo curador × sugerida pelo sistema (seção 1.14) |
+| 1.48 | 04/12/2026 | Botão único "Enviar": para o meu e-mail ou para outra pessoa do Rádix; a prancha por e-mail vai só para a própria pessoa (seção 1.2) |

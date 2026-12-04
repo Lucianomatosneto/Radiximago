@@ -14,6 +14,7 @@ import ThemeToggle from './ThemeToggle'
 import SeletorLayout, { type Grade } from './visualizador/SeletorLayout'
 import EtiquetaMarcacoes from './visualizador/EtiquetaMarcacoes'
 import { BotaoComPrancha } from './impressao/MenuPrancha'
+import BotaoEnviar from './envios/BotaoEnviar'
 import MenuImpressao from './impressao/MenuImpressao'
 import { BotaoAnexosImagem } from './anexos/AnexosCuradoria'
 import type { Marcacao } from '../lib/marcacoes'
@@ -153,6 +154,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   const tDescricao = useTranslations('DescricaoCuradoria')
   const tLocais = useTranslations('MarcacoesLocais')
   const tEstacao = useTranslations('Estacao')
+  const tEnviar = useTranslations('Enviar')
   const containerRef = useRef<HTMLDivElement>(null)
   const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao()
   // extra da auditoria (01/11/2026): o ultimo download que falhou por culpa do
@@ -1329,23 +1331,23 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
             >
               {jaSalvo ? t('salva') : salvando ? t('salvando') : t('salvarNoUsuario')}
             </button>
-            {/* E-MAIL (27/10/2026): menu com "esta imagem" e a prancha (serie
-                de tomografia nao vai por e-mail - so a prancha) */}
-            <BotaoComPrancha
-              rotulo={enviando ? t('enviando') : t('enviarPorEmail')}
-              rotuloAcao={t('enviarEstaImagem')}
-              onAcao={enviarPorEmail}
-              semAcao={!!infoSerie?.eh_serie}
+            {/* ENVIAR (04/12/2026): um botao so, no lugar de "Enviar por e-mail"
+                e "Compartilhar" - para o meu e-mail (esta imagem e a prancha;
+                serie de tomografia vai so pela prancha) ou para outra pessoa
+                do Radix (em grade, cada imagem envia pelo proprio quadro) */}
+            <BotaoEnviar
+              rotulo={enviando ? t('enviando') : undefined}
               desativado={enviando}
-              modo="email"
               grupos={gruposPrancha}
-              className={CLASSE_BOTAO_COMPACTO}
+              meuEmail={infoSerie?.eh_serie ? undefined : { rotulo: t('enviarEstaImagem'), onAcao: enviarPorEmail }}
+              outraPessoa={
+                emGrade
+                  ? undefined
+                  : (fechar) => <CompartilharImagem key={atual.curation_id} curationId={atual.curation_id} embutido={fechar} />
+              }
+              dicaSemOutraPessoa={tEnviar('dicaGrade')}
+              className={`${CLASSE_BOTAO_COMPACTO} inline-flex items-center gap-1.5`}
             />
-            {/* COMPARTILHAR (29/11/2026, ponto 10): junto de Imprimir, Baixar e
-                E-mail - antes ficava embaixo de "Minhas anotações" */}
-            {!emGrade && (
-              <CompartilharImagem key={atual.curation_id} curationId={atual.curation_id} emBotao={CLASSE_BOTAO_COMPACTO} />
-            )}
           </div>
 
         </div>

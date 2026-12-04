@@ -15,7 +15,7 @@ import CamadaSegmentacoes from '../../components/segmentacao/CamadaSegmentacoes'
 import { BotaoPintura, usePinturaNaGrade } from '../../components/segmentacao/PinturaNaGrade'
 import VisualizadorSequencial, { type ItemSequencia } from '../../components/VisualizadorSequencial'
 import MenuImpressao from '../../components/impressao/MenuImpressao'
-import { BotaoComPrancha } from '../../components/impressao/MenuPrancha'
+import BotaoEnviar from '../../components/envios/BotaoEnviar'
 import { MenuSalvarComo } from '../../components/impressao/MenuSalvar'
 import { useDescricaoCuradoria } from '../../lib/descricaoCuradoria'
 import { proporcaoValida } from '../../lib/proporcao'
@@ -81,6 +81,7 @@ export default function MinhasImagensPage() {
   const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao()
   const tComum = useTranslations('Comum')
   const tPesquisa = useTranslations('Pesquisa')
+  const tEnviar = useTranslations('Enviar')
   const tMarcacoes = useTranslations('Visualizador.marcacoes')
   const tPrancha = useTranslations('Prancha')
   const descrever = useDescricaoCuradoria()
@@ -437,20 +438,24 @@ export default function MinhasImagensPage() {
                   <div className="ml-auto flex flex-wrap items-center gap-1.5">
                     <MenuSalvarComo grupos={gruposAcoes} enxuto soIcone={barraRolada} />
                     <MenuImpressao grupos={gruposAcoes} enxuto soIcone={barraRolada} />
-                    {/* E-MAIL: as selecionadas (sem tomografia) ou a prancha */}
-                    <BotaoComPrancha
-                      rotulo={enviandoLote ? t('enviando') : barraRolada ? '✉' : t('email')}
-                      rotuloAcao={t('enviarPorEmailPlural', { quantidade: selecionados.length })}
-                      onAcao={enviarSelecionadasPorEmail}
-                      semAcao={!permiteEnviarLote}
+                    {/* ENVIAR (04/12/2026): um botao so - para o meu e-mail (as
+                        selecionadas, sem tomografia, ou a prancha) ou para outra
+                        pessoa ou grupo do Radix (as selecionadas) */}
+                    <BotaoEnviar
+                      rotulo={enviandoLote ? t('enviando') : undefined}
+                      soIcone={barraRolada}
                       desativado={enviandoLote}
-                      modo="email"
                       grupos={gruposAcoes}
+                      meuEmail={permiteEnviarLote
+                        ? { rotulo: t('enviarPorEmailPlural', { quantidade: selecionados.length }), onAcao: enviarSelecionadasPorEmail }
+                        : undefined}
+                      outraPessoa={selecionados.length > 0
+                        ? (fechar) => <EnviarParaGrupo curationIds={selecionados} embutido={fechar} />
+                        : undefined}
+                      dicaSemOutraPessoa={tEnviar('dicaSelecionar')}
                       paraBaixo
                       className={botaoBarra}
                     />
-                    {/* 29/11/2026 (ponto 16): enviar as selecionadas a pessoas ou grupos */}
-                    {selecionados.length > 0 && <EnviarParaGrupo curationIds={selecionados} soIcone={barraRolada} />}
                     {podeCurar && (
                       <PedirSegundaOpiniaoLote
                         curationIds={selecionados}
