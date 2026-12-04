@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão do documento | 1.28 — 04/12/2026 |
+| Versão do documento | 1.29 — 04/12/2026 |
 | Responsável | Luciano de Matos Neto (PPGINFOS/UFSC) |
 | Referência | OWASP Application Security Verification Standard (ASVS) 5.0.0 — alvo: **Nível 2** |
 | Atende diretamente | ASVS 2.1.1, 5.1.1, 6.1.1, 6.3.1 (com o código), 7.1.1, 7.1.2, 8.1.1, 15.1.1 |
@@ -332,6 +332,12 @@ Testes: `tests/test_anonimizacao_regras.py`. Teste de ponta a ponta com Orthanc 
   - A aparência das telas foi conferida antes e depois: 44 capturas de tela, 21 telas nos temas escuro e claro. Diferenças só nos dados (novos registros e acessos) e de poucos pixels.
   - Efeito colateral: o Tailwind 4 exige navegadores de 2023 em diante (Chrome 111, Edge 111, Firefox 128, Safari 16.4).
 
+**Revisão dos PRs do Dependabot (04/12/2026).** Um PR "verde" não basta: os testes do GitHub usam Python e Node fixos e não montam as imagens do Docker. Classificação:
+- **aplicadas** (correção ou versão menor, testadas): pydantic-settings 2.16.3, python-multipart 0.0.34, pylibjpeg-libjpeg 2.5.0, next-intl 4.16.3, postcss 8.5.34, glob 14.0.7 e cross-spawn 7.1.2 (ferramentas de auditoria), actions/setup-python v7, zaproxy/action-baseline 0.15.0, cloudflared 2026.11.2, mailpit v1.33;
+- **não aceitas agora** (o `dependabot.yml` registra o motivo e não as reabre): Python 3.15 e Node 26 nas imagens (os testes usam 3.11 e a LTS), TypeScript 7 e Next 16 (migrações planejadas), bcrypt 5 (quebra o passlib das senhas antigas) e PostgreSQL 19 (versão principal muda o formato dos dados; só com cópia e migração);
+- **dependem de teste no Docker** (ficam abertas): SQLAlchemy 2.1, three, faster-whisper/tokenizers/huggingface-hub (voz), Orthanc (digest novo) e OHIF 3.13.
+
+
 ## 8. Registros de auditoria (resumo)
 Tabela `audit_logs`: usuário, ação, entidade, resultado, detalhes e horário (com fuso). Registra: login (sucesso/falha), troca e redefinição de senha (com nº de outras sessões encerradas), ações de curadoria, compartilhamentos, transcrições de voz (só duração) e **acessos negados às imagens**. Nunca registra senhas, áudio ou texto ditado.
 
@@ -363,6 +369,7 @@ Tabela `audit_logs`: usuário, ação, entidade, resultado, detalhes e horário 
 | 1.26 | 30/11/2026 | Série por angulação da Estação de trabalho (etapa 1b): mesma regra de criação das reconstruções (curador e administrador) |
 | 1.27 | 01/12/2026 | Pasta pessoal da Estação (5.2 e 2.1): só quem gerou vê; estudo privado liberado na portaria só para o dono; limites de envio |
 | 1.28 | 04/12/2026 | Panorâmica na Estação: na pasta pessoal (qualquer perfil que abre a tomografia) ou publicada no estudo pela série (só curador e administrador, a mesma regra da Curadoria); `test_panoramica_estacao.py` |
+| 1.29 | 04/12/2026 | Revisão dos PRs do Dependabot: aplicadas as seguras; recusadas as de versão principal arriscada (seção 7) |
 | 1.23 | 18/11/2026 | Anonimização (6.1): UIDs calculados com chave secreta (`ANONIMIZACAO_CHAVE_UID`) no lugar do sorteio — cortes de tomografia no mesmo exame, arquivo repetido reconhecido sem tocar na imagem do acervo; paciente fictício por estudo |
 | 1.22 | 12/11/2026 | "Redefinir 2 etapas" exige dois meios de conferência de identidade (lista fechada) e registra quais na auditoria (3.4.1, ASVS 6.4.4) |
 | 1.21 | 12/11/2026 | Procedimento de conferência de identidade quando o segundo fator é perdido (3.4.1, ASVS 6.4.4) e lacuna do registro na auditoria |
