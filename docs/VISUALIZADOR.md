@@ -295,6 +295,16 @@ Conferido num Chrome: Minhas imagens → "Ver em sequência" com uma tomografia 
 uma radiografia — a Estação abre com a ficha e a barra; Enviar, Imprimir e
 "outra pessoa" abrem por cima dela; a radiografia volta ao visualizador.
 
+### Visual: grafite neutro com vidro (04/12/2026)
+
+Decisão do Luciano (paleta C, "grafite neutro", **só dentro da Estação**): fundo
+grafite quase preto; barra de cima, coluna de ferramentas, painel e rodapé em
+**vidro** (leve gradiente, borda fina e reflexo em cima); botões neutros. O
+verde-água do Rádix fica só como **detalhe**: a barrinha da ferramenta ativa, o
+foco do teclado e as mensagens de sucesso. Motivo: na leitura de imagens o olho
+se adapta ao escuro, e cor forte nos controles compete com a imagem. Todos os
+estilos ficam num arquivo só (`frontend/src/components/estacao/estilo.ts`).
+
 ### Pasta pessoal: reformatação e aquisição em rotação (01/12/2026)
 
 Pedido do Luciano: *"gerar diversas imagens em rotação superior, inferior,

@@ -4,6 +4,7 @@
 // usadas pela tela principal e pela pasta pessoal.
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
+import { ALTERNAR_LIGADO } from './estilo'
 
 export function Secao({ titulo, aberta = true, children }: { titulo: string; aberta?: boolean; children: React.ReactNode }) {
   const [abrir, setAbrir] = useState(aberta)
@@ -34,7 +35,7 @@ export function Pilula({ ativo, onClick, children, rotulo, titulo }: { ativo?: b
       title={titulo}
       className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
         ativo
-          ? 'border-teal-300/70 bg-teal-400/25 text-white shadow-[0_0_0_1px_rgba(45,212,191,.25)]'
+          ? `border-white/40 ${ALTERNAR_LIGADO} font-semibold`
           : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:bg-white/[0.07]'
       }`}
     >

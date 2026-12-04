@@ -36,6 +36,7 @@ import { letrasDasBordas } from '../../lib/estacao/orientacao'
 import type { NomeFerramenta } from '../../lib/estacao/motor'
 import type { Cena, EstadoVolume, InfoQuadro, Medida, ModoEspessura, Plano } from '../../lib/estacao/cena'
 import type { SerieResumo } from '../../lib/estacao/dados'
+import { ALTERNAR_DESLIGADO, ALTERNAR_LIGADO, BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, DESLIZANTE, FOCO, FUNDO, SUCESSO, VIDRO } from './estilo'
 
 export type Layout = 'quatro' | 'principal' | 'tres' | 'um'
 
@@ -78,7 +79,7 @@ function areas(layout: Layout, ativo: Plano): { colunas: string; linhas: string;
   }
 }
 
-const vidro = 'border border-white/10 bg-white/[0.045] backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,.45)]'
+const vidro = VIDRO
 
 /** botao pequeno dos controles do quadro */
 function BotaoQuadro({ rotulo, onClick, children }: { rotulo: string; onClick: () => void; children: React.ReactNode }) {
@@ -596,8 +597,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       className="tela-estacao fixed inset-0 z-50 grid select-none grid-cols-[60px_minmax(0,1fr)_auto] grid-rows-[52px_minmax(0,1fr)_30px] gap-2 p-2 text-slate-200"
       style={{
         colorScheme: 'dark',
-        background:
-          'radial-gradient(1200px 600px at 15% -10%, rgba(45,212,191,.10), transparent), radial-gradient(900px 500px at 110% 110%, rgba(56,189,248,.08), transparent), #05070c',
+        background: FUNDO,
       }}
     >
       {/* ------------------------------------------------ barra de cima */}
@@ -635,7 +635,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               aria-pressed={layout === chave}
               aria-label={`${t(`layout.${chave}`)} (${tecla})`}
               title={`${t(`layout.${chave}`)} (${tecla})`}
-              className={`flex h-8 w-9 items-center justify-center rounded-lg transition ${layout === chave ? 'bg-teal-400/25 text-white' : 'text-slate-400 hover:bg-white/10 hover:text-white'}`}
+              className={`flex h-8 w-9 items-center justify-center rounded-lg transition ${layout === chave ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}
             >
               <Icone aria-hidden="true" className="h-4 w-4" />
             </button>
@@ -678,10 +678,12 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 aria-pressed={ferramenta === nome}
                 aria-label={`${t(`ferramenta.${nome}`)} (${tecla})`}
                 title={`${t(`ferramenta.${nome}`)} (${tecla})`}
-                className={`relative flex h-10 w-10 items-center justify-center rounded-xl transition ${
-                  ferramenta === nome ? 'bg-teal-400/25 text-white shadow-[inset_0_0_0_1px_rgba(45,212,191,.6)]' : 'text-slate-400 hover:bg-white/10 hover:text-white'
+                className={`relative flex h-10 w-10 items-center justify-center rounded-xl transition ${FOCO} ${
+                  ferramenta === nome ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO
                 }`}
               >
+                {/* o detalhe verde-agua: a barrinha da ferramenta ativa */}
+                {ferramenta === nome && <span aria-hidden="true" className="absolute -left-1 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-teal-300" />}
                 <Icone aria-hidden="true" className="h-[18px] w-[18px]" />
               </button>
             ))}
@@ -753,10 +755,10 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               </div>
               {l && (
                 <>
-                  <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1.5 -translate-x-1/2 text-[11px] font-semibold text-teal-200/80">{l.cima}</span>
-                  <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[11px] font-semibold text-teal-200/80">{l.baixo}</span>
-                  <span aria-hidden="true" className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-teal-200/80">{l.esquerda}</span>
-                  <span aria-hidden="true" className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-teal-200/80">{l.direita}</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1.5 -translate-x-1/2 text-[11px] font-semibold text-slate-300/80">{l.cima}</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[11px] font-semibold text-slate-300/80">{l.baixo}</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-300/80">{l.esquerda}</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-300/80">{l.direita}</span>
                 </>
               )}
               {/* corte e janela no alto (embaixo fica a regua de escala, em mm) */}
@@ -806,7 +808,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 <select
                   value={serie ?? ''}
                   onChange={(e) => setSerie(e.target.value)}
-                  className="w-full rounded-lg border border-white/10 bg-slate-900/80 px-2 py-1.5 text-sm text-slate-100"
+                  className="w-full rounded-lg border border-white/10 bg-black/35 px-2 py-1.5 text-sm text-slate-100"
                 >
                   {series.map((s) => (
                     <option key={s.uid} value={s.uid}>
@@ -847,7 +849,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               <input
                 type="range" min={0} max={1} step={0.05} value={nitidez}
                 onChange={(e) => { const v = Number(e.target.value); setNitidez(v); cena.current?.nitidez(v) }}
-                className="w-full accent-teal-400"
+                className={DESLIZANTE}
               />
             </label>
           </Secao>
@@ -894,7 +896,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               <form className="mt-1.5 flex gap-1.5" onSubmit={(e) => { e.preventDefault(); aplicarAngulo() }}>
                 <label className="sr-only" htmlFor="estacao-angulo">{t('giro.digitar')}</label>
                 <input id="estacao-angulo" inputMode="decimal" value={anguloDigitado} onChange={(e) => setAnguloDigitado(e.target.value)} placeholder={t('giro.exemplo')}
-                  className="min-w-0 flex-1 rounded-lg border border-white/10 bg-slate-900/80 px-2 py-1 font-mono text-xs text-slate-100 placeholder:text-slate-500" />
+                  className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/35 px-2 py-1 font-mono text-xs text-slate-100 placeholder:text-slate-500" />
                 <button type="submit" className="rounded-lg border border-white/10 px-2 py-1 text-xs text-slate-200 hover:bg-white/10">{t('giro.aplicar')}</button>
               </form>
               <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">{t('giro.dica')}</p>
@@ -926,7 +928,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                     value={limiar ?? cena.current?.limiarAtualHu() ?? 400}
                     onChange={(e) => mudarLimiar(Number(e.target.value))}
                     aria-label={t('limiarOssoRotulo')}
-                    className="w-full accent-teal-400"
+                    className={DESLIZANTE}
                   />
                 </label>
                 <p className="text-[11px] leading-relaxed text-slate-500">{t(`tres.limiarDica.${pred3d}`)}</p>
@@ -949,13 +951,13 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                           type="range" min={0} max={100} step={1} value={Math.round(recorte[eixo][0] * 100)}
                           onChange={(e) => mudarRecorte(eixo, 0, Number(e.target.value) / 100)}
                           aria-label={t('tres.recorteDe', { lado: lados[0] })}
-                          className="w-full accent-teal-400"
+                          className={DESLIZANTE}
                         />
                         <input
                           type="range" min={0} max={100} step={1} value={Math.round(recorte[eixo][1] * 100)}
                           onChange={(e) => mudarRecorte(eixo, 1, Number(e.target.value) / 100)}
                           aria-label={t('tres.recorteAte', { lado: lados[1] })}
-                          className="w-full accent-teal-400"
+                          className={DESLIZANTE}
                         />
                       </div>
                     )
@@ -981,23 +983,23 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 <label className="block text-slate-400">
                   {t('gerar.de')}
                   <input type="number" step={0.5} min={-300} max={300} value={gerDe} onChange={(e) => setGerDe(Number(e.target.value))}
-                    className="mt-0.5 w-full rounded-lg border border-white/10 bg-slate-900/80 px-2 py-1 font-mono text-slate-100" />
+                    className="mt-0.5 w-full rounded-lg border border-white/10 bg-black/35 px-2 py-1 font-mono text-slate-100" />
                 </label>
                 <label className="block text-slate-400">
                   {t('gerar.ate')}
                   <input type="number" step={0.5} min={-300} max={300} value={gerAte} onChange={(e) => setGerAte(Number(e.target.value))}
-                    className="mt-0.5 w-full rounded-lg border border-white/10 bg-slate-900/80 px-2 py-1 font-mono text-slate-100" />
+                    className="mt-0.5 w-full rounded-lg border border-white/10 bg-black/35 px-2 py-1 font-mono text-slate-100" />
                 </label>
                 <label className="block text-slate-400">
                   {t('gerar.intervalo')}
                   <input type="number" step={0.1} min={0.2} max={10} value={gerIntervalo} onChange={(e) => setGerIntervalo(Number(e.target.value))}
-                    className="mt-0.5 w-full rounded-lg border border-white/10 bg-slate-900/80 px-2 py-1 font-mono text-slate-100" />
+                    className="mt-0.5 w-full rounded-lg border border-white/10 bg-black/35 px-2 py-1 font-mono text-slate-100" />
                 </label>
               </div>
               <label className="block text-xs text-slate-400">
                 {t('gerar.nome')}
                 <input type="text" maxLength={40} value={gerNome} onChange={(e) => setGerNome(e.target.value)} placeholder={t('gerar.nomeExemplo')}
-                  className="mt-0.5 w-full rounded-lg border border-white/10 bg-slate-900/80 px-2 py-1 text-slate-100 placeholder:text-slate-500" />
+                  className="mt-0.5 w-full rounded-lg border border-white/10 bg-black/35 px-2 py-1 text-slate-100 placeholder:text-slate-500" />
               </label>
               <p className="font-mono text-[11px] text-slate-300" role="status">
                 {t('gerar.resumo', {
@@ -1010,7 +1012,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 type="button"
                 onClick={() => void gerarSerie('pasta')}
                 disabled={salvandoPasta || gerando || ativo === 'tresD' || !volume?.carregado}
-                className="flex w-full items-center justify-center gap-2 rounded-lg border border-teal-300/60 bg-teal-400/20 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-400/30 disabled:cursor-not-allowed disabled:opacity-50"
+                className={BOTAO_PRINCIPAL}
               >
                 <FolderPlus aria-hidden="true" className="h-4 w-4" />
                 {salvandoPasta ? t('gerar.salvando') : t('gerar.pastaBotaoPainel')}
@@ -1021,14 +1023,14 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                   onClick={() => void gerarSerie('estudo')}
                   disabled={gerando || salvandoPasta || ativo === 'tresD' || !volume?.carregado}
                   title={t('gerar.publicarDica')}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-50"
+                  className={BOTAO_SECUNDARIO}
                 >
                   <Layers aria-hidden="true" className="h-4 w-4" />
                   {gerando ? t('gerar.gerando') : t('gerar.botao')}
                 </button>
               )}
               {gerErro && <p role="alert" className="text-xs text-red-300">{gerErro}</p>}
-              {gerMensagem && <p role="status" className="text-xs text-teal-200">{gerMensagem}</p>}
+              {gerMensagem && <p role="status" className={`text-xs ${SUCESSO}`}>{gerMensagem}</p>}
               {podeGerarSerie && geradas.length > 0 && (
                 <ul className="space-y-1" aria-label={t('gerar.geradas')}>
                   {geradas.map((g) => (
@@ -1037,7 +1039,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                         {t('gerar.item', { numero: g.numero_serie, nome: g.parametros?.nome || t('gerar.semNome'), cortes: g.total_cortes })}
                       </span>
                       {g.total_cortes >= 10 ? (
-                        <button type="button" onClick={() => setSerie(g.serie_uid)} className="rounded px-1.5 py-0.5 text-teal-200 hover:bg-white/10">
+                        <button type="button" onClick={() => setSerie(g.serie_uid)} className="rounded px-1.5 py-0.5 text-slate-100 underline decoration-white/30 underline-offset-2 hover:bg-white/10">
                           {t('gerar.abrir')}
                         </button>
                       ) : (
@@ -1107,7 +1109,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       {guia !== null && (
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/55 p-4">
           <div role="dialog" aria-modal="true" aria-labelledby="estacao-guia-titulo" className={`w-full max-w-md rounded-2xl p-6 ${vidro} bg-slate-950/85`}>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-teal-300">{t('guia.passo', { n: guia + 1, total: PASSOS_GUIA.length })}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-teal-200/90">{t('guia.passo', { n: guia + 1, total: PASSOS_GUIA.length })}</p>
             <h2 id="estacao-guia-titulo" className="mt-1 text-lg font-semibold text-white">{t(`guia.${PASSOS_GUIA[guia]}.titulo`)}</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-300">{t(`guia.${PASSOS_GUIA[guia]}.texto`)}</p>
             <div className="mt-5 flex items-center gap-2">
@@ -1117,9 +1119,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 <button type="button" onClick={() => setGuia(guia - 1)} className="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-slate-200 hover:bg-white/10">{t('guia.anterior')}</button>
               )}
               {guia < PASSOS_GUIA.length - 1 ? (
-                <button type="button" onClick={() => setGuia(guia + 1)} className="rounded-lg border border-teal-300/60 bg-teal-400/20 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-400/30">{t('guia.proximo')}</button>
+                <button type="button" onClick={() => setGuia(guia + 1)} className="rounded-lg border border-white/20 bg-white/[0.12] px-3 py-1.5 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.14)] hover:bg-white/[0.18]">{t('guia.proximo')}</button>
               ) : (
-                <button type="button" onClick={fecharGuia} className="rounded-lg border border-teal-300/60 bg-teal-400/20 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-400/30">{t('guia.comecar')}</button>
+                <button type="button" onClick={fecharGuia} className="rounded-lg border border-white/20 bg-white/[0.12] px-3 py-1.5 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.14)] hover:bg-white/[0.18]">{t('guia.comecar')}</button>
               )}
             </div>
           </div>
@@ -1129,7 +1131,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       {/* ------------------------------------------------ status */}
       <footer className={`col-span-3 flex items-center gap-4 rounded-xl px-3 font-mono text-[11px] text-slate-400 ${vidro}`}>
         <span className="truncate" aria-live="off">{cursor || t('cursorDica')}</span>
-        <span className="hidden truncate font-sans text-[11px] text-teal-200/80 lg:inline" data-dica-ferramenta>
+        <span className="hidden truncate font-sans text-[11px] text-slate-400 lg:inline" data-dica-ferramenta>
           {t(`dicaFerramenta.${ferramenta}`)}
         </span>
         <span className="ml-auto flex items-center gap-3">
