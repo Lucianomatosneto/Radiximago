@@ -26,7 +26,7 @@ pytest==9.2.0
 # Texto gravado nos pixels (app/modules/texto_na_imagem.py): OCR local
 # (o programa tesseract-ocr e instalado no Dockerfile) e leitura de DICOM
 # comprimido (JPEG/JPEG 2000) para poder tarjar o texto.
-numpy==2.4.6
+numpy==2.5.5
 pytesseract==0.3.13
 pylibjpeg==2.1.0
 pylibjpeg-libjpeg==2.5.0
