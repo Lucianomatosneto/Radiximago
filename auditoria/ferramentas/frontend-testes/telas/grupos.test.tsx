@@ -163,12 +163,15 @@ describe('link de convite (pedido do video, 22/11/2026)', () => {
       return original(url, init)
     })
     try {
-      await usuario.click(within(cartao('Turma A')).getByRole('button', { name: 'Link de convite' }))
-      await usuario.click(await within(cartao('Turma A')).findByRole('button', { name: 'Gerar link de convite' }))
-      await within(cartao('Turma A')).findByRole('textbox', { name: 'Link de convite do grupo' })
+      // o cartao e procurado de novo a cada passo, esperando a lista estar na
+      // tela (04/12/2026: no GitHub, sob carga, a busca instantanea falhava)
+      const turmaA = () => waitFor(() => cartao('Turma A'))
+      await usuario.click(within(await turmaA()).getByRole('button', { name: 'Link de convite' }))
+      await usuario.click(await within(await turmaA()).findByRole('button', { name: 'Gerar link de convite' }))
+      await within(await turmaA()).findByRole('textbox', { name: 'Link de convite do grupo' })
       soltar()
       await new Promise((r) => setTimeout(r, 20))
-      expect(within(cartao('Turma A')).getByText(/Vale até/)).toBeTruthy()
+      await waitFor(() => expect(within(cartao('Turma A')).getByText(/Vale até/)).toBeTruthy())
     } finally {
       vi.unstubAllGlobals()
     }
