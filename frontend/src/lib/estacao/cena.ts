@@ -22,6 +22,7 @@ import vtkPlane from '@kitware/vtk.js/Common/DataModel/Plane'
 import { amostrar, escalaDoExame, faixaDaJanela, limiarAcima, limiarOsso, paraExame, paraHu, type Escala } from './escala'
 import { letraDoVetor } from './orientacao'
 import { cameraDaTomada, tamanhoDaFoto, type Camera3d, type Tomada } from './rotacao'
+import { pixelDoIndice } from './arcada'
 import {
   CAMERA_DA_VISTA, SEM_RECORTE, limiarPadrao, normalizarRecorte, planosDoRecorte, semRecorte, transferencia,
   type Predefinicao3d, type Recorte, type Vista3d,
@@ -165,6 +166,7 @@ export class Cena {
   private ouvintes: Ouvintes = {}
   private desligar: (() => void)[] = []
   private elementos: Partial<Record<Plano, HTMLDivElement>> = {}
+  private pararArcada: (() => void) | null = null
   private estadoVolume: EstadoVolume = {
     carregado: false, progresso: 0, dimensoes: null, espacamento: null, reduzido: false, escala: null, limiarAuto: null, faixa: null, nativo: false,
   }
@@ -245,6 +247,8 @@ export class Cena {
   }
 
   private desmontar() {
+    this.pararArcada?.()
+    this.pararArcada = null
     this.desligar.forEach((f) => f())
     this.desligar = []
     try { tools.ToolGroupManager.destroyToolGroup(this.grupoPlanos) } catch { /* nao havia */ }
@@ -656,6 +660,57 @@ export class Cena {
       v.render()
     }
     return fotos
+  }
+
+  /**
+   * PANORAMICA (04/12/2026): com `aoPonto`, cada clique no AXIAL vira um ponto
+   * da arcada (o clique nao chega as outras ferramentas; a roda continua
+   * passando os cortes). Com null, volta ao normal.
+   */
+  tracarArcada(aoPonto: ((mundo: number[], px: [number, number]) => void) | null) {
+    this.pararArcada?.()
+    this.pararArcada = null
+    const el = this.elementos.axial
+    if (!aoPonto || !el) return
+    const aoClicar = (ev: MouseEvent) => {
+      if (ev.button !== 0) return
+      ev.stopImmediatePropagation()
+      ev.preventDefault()
+      const v = this.vp('axial')
+      const volume = core.cache.getVolume(this.volumeId) as unknown as {
+        dimensions: [number, number, number]
+        imageData: { worldToIndex: (p: number[]) => number[] }
+      } | undefined
+      if (!v || !volume?.imageData) return
+      const r = el.getBoundingClientRect()
+      try {
+        const mundo = v.canvasToWorld([ev.clientX - r.left, ev.clientY - r.top])
+        const px = pixelDoIndice(volume.imageData.worldToIndex(mundo), volume.dimensions[0], volume.dimensions[1])
+        if (px) aoPonto([...mundo], px)
+      } catch { /* fora do volume */ }
+    }
+    // em captura e antes das ferramentas do motor (que ouvem o mesmo elemento)
+    el.addEventListener('mousedown', aoClicar, true)
+    el.addEventListener('pointerdown', parar, true)
+    function parar(ev: PointerEvent) {
+      if (ev.button === 0) ev.stopImmediatePropagation()
+    }
+    this.pararArcada = () => {
+      el.removeEventListener('mousedown', aoClicar, true)
+      el.removeEventListener('pointerdown', parar, true)
+    }
+  }
+
+  /** onde um ponto do mundo aparece num quadro (pixels do quadro) */
+  naTela(plano: Plano, mundo: number[]): [number, number] | null {
+    const v = this.vp(plano) as unknown as { worldToCanvas?: (p: number[]) => number[] } | null
+    if (!v?.worldToCanvas) return null
+    try {
+      const [x, y] = v.worldToCanvas(mundo)
+      return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null
+    } catch {
+      return null
+    }
   }
 
   // ---------------------------------------------------------------- medidas

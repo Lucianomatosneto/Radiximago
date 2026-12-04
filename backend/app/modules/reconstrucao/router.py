@@ -193,6 +193,125 @@ class PedidoReconstrucao(BaseModel):
     largura_mm: float = Field(40.0, ge=LARGURA_MIN, le=LARGURA_MAX)
 
 
+class ImagensPanoramica(NamedTuple):
+    panoramica: np.ndarray
+    cortes: list
+    passo: float
+
+
+def calcular_panoramica(g: fonte.Geometria, pedido: PedidoReconstrucao) -> ImagensPanoramica:
+    """a panoramica e os cortes transversais a partir dos pontos clicados no
+    axial (em PIXELS da serie). Usada pela Curadoria e pela Estacao de
+    trabalho (04/12/2026, pasta pessoal ou serie no estudo)."""
+    dz, dy, dx = g.espacamento
+    pontos = np.array(pedido.pontos_px, dtype=np.float64)
+    if np.any(pontos[:, 0] < 0) or np.any(pontos[:, 0] > g.colunas - 1) or np.any(pontos[:, 1] < 0) or np.any(pontos[:, 1] > g.linhas - 1):
+        raise HTTPException(status_code=422, detail="Há pontos fora do corte axial; marque a arcada dentro da imagem.")
+    # recorte do volume: a regiao da curva + a faixa/largura + folga
+    folga_mm = max(pedido.espessura_mm, pedido.largura_mm) / 2 + MARGEM_MM
+    l0 = int(np.floor(pontos[:, 1].min() - folga_mm / dy))
+    l1 = int(np.ceil(pontos[:, 1].max() + folga_mm / dy)) + 1
+    c0 = int(np.floor(pontos[:, 0].min() - folga_mm / dx))
+    c1 = int(np.ceil(pontos[:, 0].max() + folga_mm / dx)) + 1
+    l0, c0 = max(0, l0), max(0, c0)
+    try:
+        volume = fonte.carregar_volume(g, (l0, l1, c0, c1))
+        # pontos em mm a partir do canto do recorte
+        pontos_mm = [((c - c0) * dx, (r - l0) * dy) for c, r in pontos]
+        pano, passo = panoramica(volume, pontos_mm, espessura_mm=pedido.espessura_mm)
+        cortes, _ = cortes_transversais(volume, pontos_mm, intervalo_mm=pedido.intervalo_mm,
+                                        largura_mm=pedido.largura_mm, passo_mm=passo)
+    except ValueError as erro:
+        raise HTTPException(status_code=422, detail=str(erro)) from erro
+    return ImagensPanoramica(pano, cortes, passo)
+
+
+class PanoramicaGravada(NamedTuple):
+    serie_panoramica_uid: str
+    serie_cortes_uid: str
+    instancias: list[str]
+    bytes_gravados: int
+
+
+def gravar_panoramica(g: fonte.Geometria, imagens: ImagensPanoramica, pedido: PedidoReconstrucao, numero_pano: int,
+                      estudo_destino: str | None = None, prefixo: str = "RADIX") -> PanoramicaGravada:
+    """grava a panoramica (serie numero_pano) e os cortes (numero_pano + 1) no
+    Orthanc; com `estudo_destino`, no estudo privado da pasta pessoal"""
+    uid_pano, uid_cortes = generate_uid(), generate_uid()
+    derivacao = (
+        f"Reconstrucao panoramica (Radix Imago) da serie {g.primeiro.SeriesInstanceUID}: curva por "
+        f"{len(pedido.pontos_px)} pontos, faixa de {pedido.espessura_mm:g} mm (media), pixel {imagens.passo:g} mm."
+    )
+    enviados: list[str] = []
+    total = 0
+    try:
+        conteudo = gerar_instancia(g.primeiro, imagens.panoramica, imagens.passo, uid_pano, numero_pano,
+                                   f"{prefixo} - Panorâmica reconstruída (TC)", 1, derivacao, estudo_uid=estudo_destino)
+        enviados.append(orthanc_client.enviar_instancia(conteudo)["ID"])
+        total += len(conteudo)
+        for i, corte in enumerate(imagens.cortes, start=1):
+            conteudo = gerar_instancia(
+                g.primeiro, corte, imagens.passo, uid_cortes, numero_pano + 1, f"{prefixo} - Cortes transversais (TC)", i,
+                f"Corte transversal a arcada (Radix Imago), da lingual (esquerda) para a vestibular (direita); "
+                f"largura {pedido.largura_mm:g} mm, a cada {pedido.intervalo_mm:g} mm.",
+                comentario=f"Corte {i}: {(i - 1) * pedido.intervalo_mm:g} mm ao longo da arcada (do 1º ponto marcado).",
+                estudo_uid=estudo_destino,
+            )
+            enviados.append(orthanc_client.enviar_instancia(conteudo)["ID"])
+            total += len(conteudo)
+    except Exception:
+        # falhou no meio: o que ja foi para o Orthanc sai (nada pela metade)
+        for ident in enviados:
+            try:
+                orthanc_client.excluir_instancia(ident)
+            except Exception:  # noqa: BLE001, S110 - a limpeza e o melhor esforco
+                pass
+        raise
+    return PanoramicaGravada(uid_pano, uid_cortes, enviados, total)
+
+
+def _publicar_panoramica(db: Session, ref: OrthancReference, pedido: PedidoReconstrucao, usuario: User) -> dict:
+    """panoramica + cortes como series NOVAS no estudo da tomografia (curadoria)"""
+    if not TRAVA.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail="Há outra reconstrução em andamento no servidor; tente de novo em instantes.")
+    try:
+        g = _geometria(ref)
+        imagens = calcular_panoramica(g, pedido)
+        anteriores = db.query(ReconstrucaoTomografia).filter(ReconstrucaoTomografia.orthanc_reference_id == ref.id).count()
+        numero_pano = SERIE_BASE + 2 * anteriores
+        gravada = gravar_panoramica(g, imagens, pedido, numero_pano)
+        parametros = {
+            "pontos_px": [list(p) for p in pedido.pontos_px],
+            "espessura_mm": pedido.espessura_mm,
+            "intervalo_mm": pedido.intervalo_mm,
+            "largura_mm": pedido.largura_mm,
+            "tamanho_pixel_mm": imagens.passo,
+        }
+        rec = ReconstrucaoTomografia(
+            orthanc_reference_id=ref.id, criado_por_id=usuario.id, parametros=parametros,
+            serie_panoramica_uid=gravada.serie_panoramica_uid, serie_cortes_uid=gravada.serie_cortes_uid,
+            total_cortes=len(imagens.cortes), tamanho_pixel_mm=imagens.passo, instancias_orthanc=gravada.instancias,
+        )
+        db.add(rec)
+        db.add(AuditLog(
+            usuario_id=usuario.id, acao="reconstrucao_panoramica", entidade="orthanc_reference", entidade_id=ref.id,
+            resultado="sucesso",
+            detalhes=(f"Panoramica + {len(imagens.cortes)} cortes transversais gerados (series {numero_pano} e {numero_pano + 1}); "
+                      f"faixa {pedido.espessura_mm:g} mm, intervalo {pedido.intervalo_mm:g} mm, largura {pedido.largura_mm:g} mm."),
+        ))
+        db.commit()
+        db.refresh(rec)
+        return {
+            "id": rec.id,
+            "serie_panoramica_uid": gravada.serie_panoramica_uid,
+            "serie_cortes_uid": gravada.serie_cortes_uid,
+            "total_cortes": len(imagens.cortes),
+            "tamanho_pixel_mm": imagens.passo,
+        }
+    finally:
+        TRAVA.release()
+
+
 @router.post("/{ref_id}", status_code=201)
 def gerar_reconstrucao(
     ref_id: int,
@@ -200,80 +319,25 @@ def gerar_reconstrucao(
     usuario: User = Depends(exigir_perfis(*PERFIS_CURADORIA_ESCRITA)),
     db: Session = Depends(get_db),
 ):
-    ref = _exame(db, ref_id, usuario)
-    if not TRAVA.acquire(blocking=False):
-        raise HTTPException(status_code=409, detail="Há outra reconstrução em andamento no servidor; tente de novo em instantes.")
-    try:
-        g = _geometria(ref)
-        dz, dy, dx = g.espacamento
-        pontos = np.array(pedido.pontos_px, dtype=np.float64)
-        if np.any(pontos[:, 0] < 0) or np.any(pontos[:, 0] > g.colunas - 1) or np.any(pontos[:, 1] < 0) or np.any(pontos[:, 1] > g.linhas - 1):
-            raise HTTPException(status_code=422, detail="Há pontos fora do corte axial; marque a arcada dentro da imagem.")
-        # recorte do volume: a regiao da curva + a faixa/largura + folga
-        folga_mm = max(pedido.espessura_mm, pedido.largura_mm) / 2 + MARGEM_MM
-        l0 = int(np.floor(pontos[:, 1].min() - folga_mm / dy))
-        l1 = int(np.ceil(pontos[:, 1].max() + folga_mm / dy)) + 1
-        c0 = int(np.floor(pontos[:, 0].min() - folga_mm / dx))
-        c1 = int(np.ceil(pontos[:, 0].max() + folga_mm / dx)) + 1
-        l0, c0 = max(0, l0), max(0, c0)
-        try:
-            volume = fonte.carregar_volume(g, (l0, l1, c0, c1))
-            # pontos em mm a partir do canto do recorte
-            pontos_mm = [((c - c0) * dx, (r - l0) * dy) for c, r in pontos]
-            pano, passo = panoramica(volume, pontos_mm, espessura_mm=pedido.espessura_mm)
-            cortes, _ = cortes_transversais(volume, pontos_mm, intervalo_mm=pedido.intervalo_mm,
-                                            largura_mm=pedido.largura_mm, passo_mm=passo)
-        except ValueError as erro:
-            raise HTTPException(status_code=422, detail=str(erro)) from erro
-        del volume
+    return _publicar_panoramica(db, _exame(db, ref_id, usuario), pedido, usuario)
 
-        anteriores = db.query(ReconstrucaoTomografia).filter(ReconstrucaoTomografia.orthanc_reference_id == ref.id).count()
-        numero_pano = SERIE_BASE + 2 * anteriores
-        uid_pano, uid_cortes = generate_uid(), generate_uid()
-        parametros = {
-            "pontos_px": [list(p) for p in pedido.pontos_px],
-            "espessura_mm": pedido.espessura_mm,
-            "intervalo_mm": pedido.intervalo_mm,
-            "largura_mm": pedido.largura_mm,
-            "tamanho_pixel_mm": passo,
-        }
-        derivacao = (
-            f"Reconstrucao panoramica (Radix Imago) da serie {g.primeiro.SeriesInstanceUID}: curva por "
-            f"{len(pedido.pontos_px)} pontos, faixa de {pedido.espessura_mm:g} mm (media), pixel {passo:g} mm."
-        )
-        enviados = [orthanc_client.enviar_instancia(gerar_instancia(
-            g.primeiro, pano, passo, uid_pano, numero_pano, "RADIX - Panorâmica reconstruída (TC)", 1, derivacao,
-        ))["ID"]]
-        for i, corte in enumerate(cortes, start=1):
-            enviados.append(orthanc_client.enviar_instancia(gerar_instancia(
-                g.primeiro, corte, passo, uid_cortes, numero_pano + 1, "RADIX - Cortes transversais (TC)", i,
-                f"Corte transversal a arcada (Radix Imago), da lingual (esquerda) para a vestibular (direita); "
-                f"largura {pedido.largura_mm:g} mm, a cada {pedido.intervalo_mm:g} mm.",
-                comentario=f"Corte {i}: {(i - 1) * pedido.intervalo_mm:g} mm ao longo da arcada (do 1º ponto marcado).",
-            ))["ID"])
-        rec = ReconstrucaoTomografia(
-            orthanc_reference_id=ref.id, criado_por_id=usuario.id, parametros=parametros,
-            serie_panoramica_uid=uid_pano, serie_cortes_uid=uid_cortes, total_cortes=len(cortes),
-            tamanho_pixel_mm=passo, instancias_orthanc=enviados,
-        )
-        db.add(rec)
-        db.add(AuditLog(
-            usuario_id=usuario.id, acao="reconstrucao_panoramica", entidade="orthanc_reference", entidade_id=ref.id,
-            resultado="sucesso",
-            detalhes=(f"Panoramica + {len(cortes)} cortes transversais gerados (series {numero_pano} e {numero_pano + 1}); "
-                      f"faixa {pedido.espessura_mm:g} mm, intervalo {pedido.intervalo_mm:g} mm, largura {pedido.largura_mm:g} mm."),
-        ))
-        db.commit()
-        db.refresh(rec)
-        return {
-            "id": rec.id,
-            "serie_panoramica_uid": uid_pano,
-            "serie_cortes_uid": uid_cortes,
-            "total_cortes": len(cortes),
-            "tamanho_pixel_mm": passo,
-        }
-    finally:
-        TRAVA.release()
+
+@router.post("/serie/{serie_uid}/panoramica", status_code=201)
+def gerar_panoramica_da_serie(
+    pedido: PedidoReconstrucao,
+    serie_uid: str = Path(..., max_length=64, pattern=r"^[0-9.]+$"),
+    usuario: User = Depends(exigir_perfis(*PERFIS_CURADORIA_ESCRITA)),
+    db: Session = Depends(get_db),
+):
+    """ESTACAO DE TRABALHO (04/12/2026): a mesma panoramica da Curadoria, com
+    os pontos clicados no axial da Estacao, que conhece a serie (nao a ficha)"""
+    refs = (db.query(OrthancReference)
+            .filter(OrthancReference.series_instance_uid == serie_uid, OrthancReference.ativo.is_(True))
+            .order_by(OrthancReference.id).all())
+    ref = next((r for r in refs if visivel_para(r, usuario.id, _perfil(usuario))), None)
+    if not ref:
+        raise HTTPException(status_code=404, detail="Série não encontrada (ou é uma série gerada: use a série original da tomografia).")
+    return _publicar_panoramica(db, ref, pedido, usuario)
 
 
 @router.get("/{ref_id}/lista")

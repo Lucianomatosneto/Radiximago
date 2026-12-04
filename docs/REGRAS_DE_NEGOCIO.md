@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão do documento | 1.48 — 04/12/2026 |
+| Versão do documento | 1.49 — 04/12/2026 |
 | Base | OWASP ASVS 5.0: 2.1.2, 2.1.3, 2.2.3, 2.3.2, 2.4.1, 15.1.3 e 15.2.2 |
 | Conferido com | `backend/app/modules/curation/*.py`, `auth.py`, `compartilhamentos_router.py`, `search_router.py`, `voz_router.py`, `images_router.py`, `app/core/limites.py`, `app/core/rate_limit.py`, `docker-compose.yml` |
 
@@ -170,6 +170,7 @@ As telas contam coisas diferentes, de propósito, e cada uma explica o seu núme
 
 - Serve para **visualizar e ensinar** (decisão do Luciano). A panorâmica reconstruída e os cortes transversais viram **séries novas no mesmo estudo** da tomografia. Elas não entram na fila da curadoria nem na pesquisa como radiografia, e a sincronização com o Orthanc não as importa.
 - **Quem gera:** curador ou administrador. **Quem vê:** quem já pode ver a tomografia, pela mesma regra do estudo no visualizador.
+- **Na Estação de trabalho (04/12/2026):** os pontos são clicados direto no axial da Estação. **Qualquer perfil** que pode abrir a tomografia gera a panorâmica e os cortes **na própria pasta pessoal** (só a pessoa vê; `pasta_panoramica`); **publicar no estudo** continua só para curador e administrador, com as mesmas regras desta seção.
 - **Só tomografia:** modalidade CT com pelo menos 10 cortes axiais, do mesmo tamanho e igualmente espaçados, em arquivos de um quadro. O que não serve é recusado com uma explicação (422).
 - **Parâmetros:** de 3 a 60 pontos dentro do corte axial; faixa da panorâmica de 0,5 a 40 mm; intervalo entre cortes de 0,2 a 10 mm; largura do corte de 5 a 80 mm.
 - **Proteção do servidor:**
@@ -354,3 +355,4 @@ O teto de **2 ZIPs ao mesmo tempo** (`MAX_ZIPS_SIMULTANEOS`) vale para o servido
 | 1.46 | 24/11/2026 | Resultados do modo desafio para a pesquisa, desligados até o TCLE (seção 2) |
 | 1.47 | 30/11/2026 | Origem da região do achado: confirmada pelo curador × sugerida pelo sistema (seção 1.14) |
 | 1.48 | 04/12/2026 | Botão único "Enviar": para o meu e-mail ou para outra pessoa do Rádix; a prancha por e-mail vai só para a própria pessoa (seção 1.2) |
+| 1.49 | 04/12/2026 | Panorâmica pela Estação de trabalho: na pasta pessoal (qualquer perfil) ou no estudo (curadoria) (seção 1.13) |

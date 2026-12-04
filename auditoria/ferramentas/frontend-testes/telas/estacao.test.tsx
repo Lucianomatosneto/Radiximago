@@ -47,6 +47,10 @@ const motor = vi.hoisted(() => ({
   apagarMedidas: vi.fn(),
   foto: vi.fn(() => 'data:image/png;base64,AAAA'),
   capturarRotacoes: vi.fn(async (tomadas: unknown[]) => tomadas.map(() => new Blob(['png'], { type: 'image/png' }))),
+  // panoramica (04/12): a cena guarda quem recebe os cliques no axial
+  aoPonto: null as null | ((mundo: number[], px: [number, number]) => void),
+  tracarArcada: vi.fn(),
+  naTela: vi.fn((_p: string, m: number[]) => (m[0] < 0 ? null : [m[0] * 10, m[1] * 10] as [number, number])),
   falhaAbrir: '' as string,
 }))
 
@@ -86,6 +90,8 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     apagarMedidas() { motor.apagarMedidas() }
     foto(p: string) { return motor.foto(p) }
     capturarRotacoes(tm: unknown[], prog: (n: number) => void) { return motor.capturarRotacoes(tm, prog) }
+    tracarArcada(f: ((mundo: number[], px: [number, number]) => void) | null) { motor.aoPonto = f; motor.tracarArcada(f) }
+    naTela(p: string, m: number[]) { return motor.naTela(p, m) }
   },
 }))
 
@@ -668,4 +674,104 @@ it('aberta sozinha (endereco /estacao): sem barra de acoes, sem ficha e sem nave
   expect(screen.queryByRole('group', { name: 'Imagens da sequência' })).toBeNull()
   expect(screen.queryByRole('group', { name: 'Ações da imagem' })).toBeNull()
   expect(screen.queryByText('Ficha da curadoria e anotações')).toBeNull()
+})
+
+
+it('panoramica (04/12): tracar a arcada no axial, desfazer, Backspace, Esc, salvar na pasta e publicar', async () => {
+  const s = servidorFalso({
+    'GET /pasta?estudo=1.2.3': { corpo: { itens: [], bytes_usados: 0, limite_bytes: 1024 ** 3 } },
+    'POST /pasta/panoramica': { status: 201, corpo: { total_imagens: 31 } },
+    'POST /reconstrucao/serie/1.2.3.1/panoramica': { status: 201, corpo: { total_cortes: 30 } },
+  })
+  await abrir({ podeGerarSerie: true })
+  const tracar = screen.getByRole('button', { name: 'Traçar arcada no axial' }) as HTMLButtonElement
+  expect(tracar.disabled).toBe(true) // volume ainda chegando
+  await volumeChegou()
+  fireEvent.click(tracar)
+  expect(tracar.getAttribute('aria-pressed')).toBe('true')
+  await waitFor(() => expect(motor.aoPonto).toBeTypeOf('function'))
+  // quatro cliques; um deles fora da tela (nao desenha, mas conta)
+  act(() => {
+    motor.aoPonto!([1, 1, 0], [10, 10])
+    motor.aoPonto!([4, 5, 0], [40, 50])
+    motor.aoPonto!([-7, 1, 0], [70, 10])
+  })
+  expect(screen.getByText(/3 de até 60 pontos/)).toBeTruthy()
+  const tracado = screen.getByRole('img', { name: 'Curva da arcada marcada no axial' })
+  expect(tracado.querySelectorAll('circle')).toHaveLength(2)
+  // Backspace tira o ultimo; o botao "desfazer" tambem
+  fireEvent.keyDown(window, { key: 'Backspace' })
+  expect(screen.getByText(/2 de até 60 pontos/)).toBeTruthy()
+  expect(screen.getByText('Marque mais 1 ponto(s) na arcada (mínimo 3)')).toBeTruthy()
+  expect((screen.getByRole('button', { name: 'Gerar panorâmica na minha pasta' }) as HTMLButtonElement).disabled).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: 'Tirar o último ponto' }))
+  act(() => {
+    motor.aoPonto!([4, 5, 0], [40, 50])
+    motor.aoPonto!([8, 1, 0], [80, 10])
+  })
+  // Esc para de tracar (o clique volta as ferramentas)
+  fireEvent.keyDown(window, { key: 'Escape' })
+  await waitFor(() => expect(motor.aoPonto).toBeNull())
+  expect(tracar.getAttribute('aria-pressed')).toBe('false')
+  // faixa, intervalo, largura e nome
+  fireEvent.change(screen.getByLabelText('Faixa (mm)'), { target: { value: '99' } })
+  fireEvent.blur(screen.getByLabelText('Faixa (mm)'))
+  expect((screen.getByLabelText('Faixa (mm)') as HTMLInputElement).value).toBe('40')
+  fireEvent.change(screen.getByLabelText('Intervalo (mm)'), { target: { value: '2' } })
+  fireEvent.change(screen.getByLabelText('Nome (opcional)', { selector: 'input[placeholder="ex.: Arcada inferior"]' }), { target: { value: ' Inferior ' } })
+  // salvar na pasta
+  fireEvent.click(screen.getByRole('button', { name: 'Gerar panorâmica na minha pasta' }))
+  const pergunta = await screen.findByRole('alertdialog', { name: 'Gerar a panorâmica na sua pasta?' })
+  fireEvent.click(within(pergunta).getByRole('button', { name: 'Gerar' }))
+  expect(await screen.findByText(/Salvo na sua pasta: 31 imagens/)).toBeTruthy()
+  expect(s.pedidos.find((p) => p.caminho === '/pasta/panoramica')!.corpo).toEqual({
+    pontos_px: [[10, 10], [40, 50], [80, 10]], espessura_mm: 40, intervalo_mm: 2, largura_mm: 40, serie_uid: '1.2.3.1', nome: 'Inferior',
+  })
+  // publicar no estudo (curadoria)
+  fireEvent.click(screen.getByRole('button', { name: 'Publicar panorâmica no estudo' }))
+  fireEvent.click(within(await screen.findByRole('alertdialog', { name: 'Publicar a panorâmica no estudo?' })).getByRole('button', { name: 'Publicar' }))
+  expect(await screen.findByText('Publicada no estudo: panorâmica + 30 cortes transversais.')).toBeTruthy()
+  expect(s.pedidos.find((p) => p.caminho === '/reconstrucao/serie/1.2.3.1/panoramica')!.corpo).toEqual({
+    pontos_px: [[10, 10], [40, 50], [80, 10]], espessura_mm: 40, intervalo_mm: 2, largura_mm: 40,
+  })
+  // limpar
+  fireEvent.click(screen.getByRole('button', { name: 'Limpar todos os pontos' }))
+  expect(screen.getByText(/0 de até 60 pontos/)).toBeTruthy()
+  expect(screen.queryByRole('img', { name: 'Curva da arcada marcada no axial' })).toBeNull()
+})
+
+it('panoramica: erros do servidor, cancelar, sem conexao; estudante nao publica', async () => {
+  let resposta: unknown = { status: 422, corpo: { detail: 'Há pontos fora do corte axial; marque a arcada dentro da imagem.' } }
+  servidorFalso({
+    'GET /pasta?estudo=1.2.3': { corpo: { itens: [], bytes_usados: 0, limite_bytes: 1024 ** 3 } },
+    'POST /pasta/panoramica': () => resposta as never,
+  })
+  await abrir()
+  await volumeChegou()
+  expect(screen.queryByRole('button', { name: 'Publicar panorâmica no estudo' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Traçar arcada no axial' }))
+  await waitFor(() => expect(motor.aoPonto).toBeTypeOf('function'))
+  act(() => { [1, 2, 3].forEach((i) => motor.aoPonto!([i, i, 0], [i, i])) })
+  expect(screen.getByText(/1 panorâmica \+ cerca de/)).toBeTruthy()
+  const gerar = () => fireEvent.click(screen.getByRole('button', { name: 'Gerar panorâmica na minha pasta' }))
+  gerar()
+  fireEvent.click(within(await screen.findByRole('alertdialog')).getAllByRole('button', { name: 'Cancelar' }).at(-1)!)
+  expect(screen.queryByRole('alert')).toBeNull()
+  gerar()
+  fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Gerar' }))
+  expect((await screen.findByText(/pontos fora do corte axial/)).getAttribute('role')).toBe('alert')
+  resposta = { status: 500, corpo: {} }
+  gerar()
+  fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Gerar' }))
+  expect(await screen.findByText('Não foi possível gerar a panorâmica. Tente de novo.')).toBeTruthy()
+  resposta = 'SEM_CONEXAO'
+  gerar()
+  fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Gerar' }))
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Gerar panorâmica na minha pasta' })).toBeTruthy())
+  // gerar para de tracar; tracando de novo, o limite e de 60 pontos
+  expect(motor.aoPonto).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Traçar arcada no axial' }))
+  await waitFor(() => expect(motor.aoPonto).toBeTypeOf('function'))
+  act(() => { for (let i = 0; i < 70; i++) motor.aoPonto!([i, i, 0], [i, i]) })
+  expect(screen.getByText(/60 de até 60 pontos/)).toBeTruthy()
 })

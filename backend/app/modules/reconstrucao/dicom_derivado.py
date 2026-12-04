@@ -52,8 +52,10 @@ def gerar_instancia(
     numero_instancia: int,
     descricao_derivacao: str,
     comentario: str = "",
+    estudo_uid: str | None = None,
 ) -> bytes:
-    """Um arquivo DICOM (bytes) com a imagem 2D derivada."""
+    """Um arquivo DICOM (bytes) com a imagem 2D derivada. Com `estudo_uid`,
+    vai para o estudo PRIVADO da pasta pessoal (01/12/2026)."""
     agora = datetime.now()
     meta = FileMetaDataset()
     meta.MediaStorageSOPClassUID = SecondaryCaptureImageStorage
@@ -63,6 +65,8 @@ def gerar_instancia(
     for campo in CAMPOS_DO_ESTUDO:
         if campo in origem:
             setattr(ds, campo, origem.data_element(campo).value)
+    if estudo_uid:
+        _estudo_da_pasta(ds, estudo_uid)
     ds.SOPClassUID = SecondaryCaptureImageStorage
     ds.SOPInstanceUID = meta.MediaStorageSOPInstanceUID
     ds.SeriesInstanceUID = serie_uid
