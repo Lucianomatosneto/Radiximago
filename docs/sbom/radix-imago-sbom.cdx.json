@@ -21,8 +21,8 @@
   {
    "type": "library",
    "name": "fastapi",
-   "version": "0.143.2",
-   "purl": "pkg:pypi/fastapi@0.143.2",
+   "version": "0.165.0",
+   "purl": "pkg:pypi/fastapi@0.165.0",
    "properties": [
     {
      "name": "radix:parte",
@@ -33,7 +33,7 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/fastapi@0.143.2|backend"
+   "bom-ref": "pkg:pypi/fastapi@0.165.0|backend"
   },
   {
    "type": "library",

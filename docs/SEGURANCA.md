@@ -340,6 +340,7 @@ Testes: `tests/test_anonimizacao_regras.py`. Teste de ponta a ponta com Orthanc 
 - **cornerstone 5.24 → 5.25 (motor da Estação, mesmo dia):** os quatro pacotes juntos, versões exatas (o Dependabot os propunha separados); o vtk.js continua 36.4.1, a versão que o próprio cornerstone 5.25 pede. Conferido no Chrome: linhas dos planos, cliques, 3D (predefinições, limiar, recorte), aquisição em rotação e traçado da arcada;
 - **terceira leva (mesmo dia):** **passlib 1.7.4 → 1.9.5**. O projeto original estava parado desde 2020; a continuação (publicada antes como `libpass`, já distribuída por Debian, Ubuntu, Gentoo e Alpine) voltou ao nome `passlib`. Conferido: senha antiga (bcrypt) certa, errada e marcada para virar Argon2id; senha nova em Argon2id. Com ela, o **bcrypt 4.3** funciona sem o erro nos registros e entrou também. O **bcrypt 5** continua fora: senha com mais de 72 bytes contra uma senha antiga daria erro em vez de "senha errada". Aplicadas também pyotp 2.12.2, email-validator 2.4.0, uvicorn 0.55.0, httpx 0.29.0 e @types/node e @types/react (tipos);
 - **three 0.187** (animação 3D da tela de login): conferida no Chrome;
+- **FastAPI 0.143 → 0.165** (com o opentelemetry-api fixo em 1.45.x): suíte completa passou; **vtk.js** passa a ser ignorado pelo Dependabot (é a versão exata que o cornerstone pede);
 - **dependem de teste no Docker** (ficam abertas): faster-whisper/tokenizers/huggingface-hub (voz), Orthanc (digest novo) e OHIF 3.13.
 
 
