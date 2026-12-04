@@ -10,6 +10,11 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     labels: [dependencias, auditoria]
+    ignore:
+      # 04/12/2026: o passlib 1.7.4 (confere as senhas antigas em bcrypt) nao
+      # funciona com o bcrypt 5; trocar so junto com a saida do passlib
+      - dependency-name: bcrypt
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /frontend
@@ -17,18 +22,35 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     labels: [dependencias, auditoria]
+    ignore:
+      # 04/12/2026: versao principal nova = migracao planejada, num PR proprio
+      # (Next 16 muda o roteamento e o cache; TypeScript 7 e um compilador novo)
+      - dependency-name: next
+        update-types: ["version-update:semver-major"]
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directory: /backend
     schedule:
       interval: weekly
     labels: [dependencias, auditoria]
+    ignore:
+      # 04/12/2026: o Python do servidor fica no 3.11 (o mesmo dos testes no
+      # GitHub); trocar e uma migracao planejada, com todas as bibliotecas
+      - dependency-name: python
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
   - package-ecosystem: docker
     directory: /frontend
     schedule:
       interval: weekly
     labels: [dependencias, auditoria]
+    ignore:
+      # 04/12/2026: o Node fica numa versao de suporte longo (LTS), a mesma dos
+      # testes; trocar de versao principal e uma migracao planejada
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
@@ -50,3 +72,8 @@ updates:
     schedule:
       interval: weekly
     labels: [dependencias, auditoria]
+    ignore:
+      # 04/12/2026: versao principal do PostgreSQL muda o formato dos dados
+      # gravados; so com copia de seguranca e migracao (pg_upgrade/pg_dump)
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]

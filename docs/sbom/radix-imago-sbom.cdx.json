@@ -208,8 +208,8 @@
   {
    "type": "library",
    "name": "python-multipart",
-   "version": "0.0.33",
-   "purl": "pkg:pypi/python-multipart@0.0.33",
+   "version": "0.0.34",
+   "purl": "pkg:pypi/python-multipart@0.0.34",
    "properties": [
     {
      "name": "radix:parte",
@@ -220,7 +220,7 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/python-multipart@0.0.33|backend"
+   "bom-ref": "pkg:pypi/python-multipart@0.0.34|backend"
   },
   {
    "type": "library",
@@ -259,8 +259,8 @@
   {
    "type": "library",
    "name": "pydantic-settings",
-   "version": "2.16.2",
-   "purl": "pkg:pypi/pydantic-settings@2.16.2",
+   "version": "2.16.3",
+   "purl": "pkg:pypi/pydantic-settings@2.16.3",
    "properties": [
     {
      "name": "radix:parte",
@@ -271,7 +271,7 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/pydantic-settings@2.16.2|backend"
+   "bom-ref": "pkg:pypi/pydantic-settings@2.16.3|backend"
   },
   {
    "type": "library",
@@ -429,8 +429,8 @@
   {
    "type": "library",
    "name": "pylibjpeg-libjpeg",
-   "version": "2.4.0",
-   "purl": "pkg:pypi/pylibjpeg-libjpeg@2.4.0",
+   "version": "2.5.0",
+   "purl": "pkg:pypi/pylibjpeg-libjpeg@2.5.0",
    "properties": [
     {
      "name": "radix:parte",
@@ -441,7 +441,7 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/pylibjpeg-libjpeg@2.4.0|backend"
+   "bom-ref": "pkg:pypi/pylibjpeg-libjpeg@2.5.0|backend"
   },
   {
    "type": "library",
@@ -6161,8 +6161,8 @@
   {
    "type": "library",
    "name": "next-intl",
-   "version": "4.14.9",
-   "purl": "pkg:npm/next-intl@4.14.9",
+   "version": "4.16.3",
+   "purl": "pkg:npm/next-intl@4.16.3",
    "properties": [
     {
      "name": "radix:parte",
@@ -6177,7 +6177,7 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/next-intl@4.14.9|frontend"
+   "bom-ref": "pkg:npm/next-intl@4.16.3|frontend"
   },
   {
    "type": "library",
@@ -6434,8 +6434,8 @@
   {
    "type": "library",
    "name": "postcss",
-   "version": "8.5.30",
-   "purl": "pkg:npm/postcss@8.5.30",
+   "version": "8.5.34",
+   "purl": "pkg:npm/postcss@8.5.34",
    "properties": [
     {
      "name": "radix:parte",
@@ -6450,7 +6450,7 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/postcss@8.5.30|frontend"
+   "bom-ref": "pkg:npm/postcss@8.5.34|frontend"
   },
   {
    "type": "library",
