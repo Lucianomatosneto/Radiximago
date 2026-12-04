@@ -33,6 +33,7 @@ from app.modules.compartilhamentos import CompartilhamentoImagem
 from app.modules.grupos import EnvioDestinatario
 from app.modules.curations import Curation, CurationReview, StatusCuradoria, StatusRevisao
 from app.modules.orthanc_references import DestinoImagem, OrthancReference
+from app.modules.pasta import PastaItem
 from app.modules.users import User
 
 router = APIRouter(prefix="/visualizador", tags=["Visualizador (portaria das imagens)"])
@@ -61,6 +62,12 @@ def _uids_permitidos(db: Session, usuario: User, uids: frozenset[str]) -> set[st
                 .filter(EnvioDestinatario.destinatario_id == usuario.id)
             ),
         )).all()
+    }
+    # 01/12/2026: a PASTA da pessoa (reformatacoes e rotacoes do 3D que ela
+    # gerou, num estudo privado) - so o dono abre
+    proprias |= {
+        u for (u,) in db.query(PastaItem.estudo_uid)
+        .filter(PastaItem.usuario_id == usuario.id, PastaItem.estudo_uid.in_(list(uids))).all()
     }
     if usuario.perfil in PERFIS_CURADORIA:
         # curador: estudos da fila de curadoria (ja anonimizados); imagens

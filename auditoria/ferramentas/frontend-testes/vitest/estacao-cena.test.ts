@@ -103,7 +103,7 @@ const falso = vi.hoisted(() => {
       canvasToWorld: (p: [number, number]) => [p[0] / 10, p[1] / 10, 5] as [number, number, number],
       getIntensityFromWorld: (m: number[]) => (m[0] > 50 ? Number.NaN : 1040),
       getCamera: () => ({ ...CAMERAS[id], ...(vp.camera ?? {}) }),
-      canvas: { toDataURL: () => { if (estado.falhaCanvas) throw new Error('tainted'); return 'data:image/png;base64,FOTO' } },
+      canvas: { width: 2048, height: 1536, toDataURL: () => { if (estado.falhaCanvas) throw new Error('tainted'); return 'data:image/png;base64,FOTO' } },
     }
     return vp
   }
@@ -602,6 +602,51 @@ describe('3D avancado (etapa 1c)', () => {
     cena.fechar()
     expect(() => { cena.vista3d('frente'); cena.qualidade3d(true); cena.predefinicao3d('dentes') }).not.toThrow()
     expect(cena.eixos3d()).toBeNull()
+  })
+})
+
+describe('aquisicao em rotacao do 3D (pasta pessoal)', () => {
+  it('gira a camera a cada foto, reduz para 1024 px e volta para a frente', async () => {
+    const { cena } = await abrirCena()
+    const tres = estado.viewports.tresD
+    tres.camera = { focalPoint: [0, 0, 0], position: [0, 0, 100], viewUp: [0, 1, 0] }
+    const cameras: Record<string, unknown>[] = []
+    const setCamera = tres.setCamera
+    tres.setCamera = (c: Record<string, unknown>) => { cameras.push(c); setCamera(c) }
+    const tamanhos: number[][] = []
+    const ctx = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      tamanhos.push([this.width, this.height])
+      return { drawImage: vi.fn() } as never
+    })
+    const blob = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb: BlobCallback) => cb(new Blob(['png'], { type: 'image/png' })))
+    vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => { f(0); return 0 })
+    const progresso = vi.fn()
+    const fotos = await cena.capturarRotacoes(
+      [{ direcao: 'esquerda', graus: 90 }, { direcao: 'frente', graus: 0 }, { direcao: 'cima', graus: 90 }], progresso)
+    expect(fotos).toHaveLength(3)
+    expect(fotos[0].type).toBe('image/png')
+    expect(progresso.mock.calls).toEqual([[1], [2], [3]])
+    expect(tamanhos[0]).toEqual([1024, 768])
+    const pos = (i: number) => (cameras[i].position as number[]).map((x) => Math.round(x))
+    expect(pos(0)).toEqual([-100, 0, 0])
+    expect(cameras[0].viewPlaneNormal).toEqual([-1, 0, expect.closeTo(0, 6)])
+    expect(pos(1)).toEqual([0, 0, 100])
+    expect(pos(2)).toEqual([0, 100, 0])
+    // no fim, a camera volta para onde estava
+    expect(cameras.at(-1)).toMatchObject({ position: [0, 0, 100], viewUp: [0, 1, 0], viewPlaneNormal: [0, 0, 1] })
+
+    // canvas sem 2D ou foto vazia: falha, e a camera volta mesmo assim
+    ctx.mockReturnValue(null)
+    await expect(cena.capturarRotacoes([{ direcao: 'frente', graus: 0 }])).rejects.toThrow('sem canvas 2D')
+    ctx.mockReturnValue({ drawImage: vi.fn() } as never)
+    blob.mockImplementation((cb: BlobCallback) => cb(null))
+    await expect(cena.capturarRotacoes([{ direcao: 'direita', graus: 10 }])).rejects.toThrow('foto vazia')
+    expect(cameras.at(-1)).toMatchObject({ position: [0, 0, 100] })
+    ctx.mockRestore()
+    blob.mockRestore()
+    vi.unstubAllGlobals()
+    cena.fechar()
+    await expect(cena.capturarRotacoes([])).rejects.toThrow('3D ainda não está pronto')
   })
 })
 

@@ -710,7 +710,7 @@
     },
     {
      "name": "radix:dependencia",
-     "value": "indireta"
+     "value": "direta"
     }
    ],
    "bom-ref": "pkg:pypi/opentelemetry-api@1.45.2|backend"

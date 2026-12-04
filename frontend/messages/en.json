@@ -3972,7 +3972,7 @@
       "obliquo": "Oblique planes",
       "tresD": "3D",
       "medidas": "Measurements ({n})",
-      "gerar": "Angled series"
+      "gerar": "Reformat along the chosen axis"
     },
     "matriz": "Matrix",
     "voxel": "Voxel",
@@ -4024,7 +4024,7 @@
     "abrirNaEstacaoDica": "Open this CT in the Workstation (MPR, oblique, 3D and measurements)",
     "sair": "Sign out",
     "gerar": {
-      "dica": "Rotate the lines until the plane lines up with the structure (e.g. a tooth's long axis). The new series is parallel to the active pane's plane ({plano}), with the thickness and mode chosen above, at the smallest voxel resolution.",
+      "dica": "Rotate the lines until the plane is aligned with the structure (e.g. the long axis of the tooth). Slices are parallel to the active view plane ({plano}), from \"From\" to \"To\" (in mm, from the centre), with the thickness and mode chosen above.",
       "de": "From (mm)",
       "ate": "To (mm)",
       "intervalo": "Every (mm)",
@@ -4045,7 +4045,14 @@
       "semNome": "unnamed",
       "abrir": "Open",
       "soOhif": "view in OHIF",
-      "poucosCortes": "Fewer than 10 slices: the Workstation builds a volume from 10 slices; open it in OHIF."
+      "poucosCortes": "Fewer than 10 slices: the Workstation builds a volume from 10 slices; open it in OHIF.",
+      "pastaTitulo": "Save to your folder?",
+      "pastaTexto": "{cortes} slices parallel to the {plano} plane go to YOUR folder for this study. Only you can see them. The original CT does not change.",
+      "pastaBotao": "Save",
+      "pastaBotaoPainel": "Save to my folder",
+      "salvando": "Saving to folder…",
+      "salvaNaPasta": "Saved to your folder: {cortes} images. See \"My folder\" below.",
+      "publicarDica": "Curation: the series is added to the study and everyone who can see the study sees it too."
     },
     "planoDaSerie": "Series plane",
     "tres": {
@@ -4147,6 +4154,66 @@
       "afastar": "Zoom out",
       "mover": "Move the image: press here and drag",
       "janela": "Brightness and contrast: press here and drag (sideways = contrast, up/down = brightness)"
+    },
+    "pasta": {
+      "secao": "My folder for this study ({n})",
+      "lista": "My folder items",
+      "vazia": "Nothing saved yet. Use \"Save to my folder\" (reformat) or the 3D rotation capture.",
+      "espaco": "Folder space used",
+      "espacoUsado": "{usado} of {limite} used",
+      "item": "{tipo} · {nome} · {total} images",
+      "tipo": {
+        "reformatacao": "Reformat",
+        "rotacao3d": "3D rotation"
+      },
+      "semNome": "unnamed",
+      "nome": "Name (optional)",
+      "ver": "View",
+      "abrir": "Open in Workstation",
+      "apagarRotulo": "Delete {nome}",
+      "apagarTitulo": "Delete from your folder?",
+      "apagarTexto": "\"{nome}\" ({total} images) will be permanently deleted. The original CT does not change.",
+      "apagarBotao": "Delete",
+      "cancelar": "Cancel",
+      "erro": "Could not save to the folder. Try again.",
+      "erroLista": "Could not load your folder.",
+      "erroBaixar": "Could not download. Try again.",
+      "erroApagar": "Could not delete. Try again.",
+      "erroImagem": "Could not show this image.",
+      "carregando": "Loading…",
+      "passador": "Images of {nome}",
+      "fechar": "Close",
+      "anterior": "Previous image",
+      "proxima": "Next image",
+      "tocar": "Play",
+      "pausar": "Pause",
+      "qualImagem": "Which image",
+      "imagemAlt": "Image {n} of {total} {rotulo}",
+      "direcao": {
+        "frente": "Front",
+        "esquerda": "Left",
+        "direita": "Right",
+        "cima": "Up",
+        "baixo": "Down"
+      },
+      "rotacao": {
+        "secao": "Rotation capture (3D)",
+        "dica": "Put the 3D in the starting position (the \"front\"). Choose how many images for each side and the step in degrees. The Workstation rotates, captures and saves to your folder.",
+        "esquerda": "To the left",
+        "direita": "To the right",
+        "cima": "Upwards",
+        "baixo": "Downwards",
+        "passo": "Step (degrees)",
+        "nomeExemplo": "e.g. Tooth 36 spin",
+        "resumo": "{total} images (including the front) · every {passo}° · up to {maxH}° left and {maxD}° right",
+        "botao": "Capture and save to my folder",
+        "capturando": "Capturing {feitas}/{total}…",
+        "enviando": "Saving to folder…",
+        "pronta": "Saved to your folder: {total} images.",
+        "confirmarTitulo": "Run the rotation capture?",
+        "confirmarTexto": "The 3D will rotate and take {total} pictures, every {passo}°, saved to YOUR folder for this study. Only you can see them. Do not touch the 3D until it finishes.",
+        "confirmarBotao": "Capture"
+      }
     }
   }
 }

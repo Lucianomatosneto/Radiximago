@@ -21,6 +21,7 @@ import { carregarSerie } from './dados'
 import vtkPlane from '@kitware/vtk.js/Common/DataModel/Plane'
 import { amostrar, escalaDoExame, faixaDaJanela, limiarAcima, limiarOsso, paraExame, paraHu, type Escala } from './escala'
 import { letraDoVetor } from './orientacao'
+import { cameraDaTomada, tamanhoDaFoto, type Camera3d, type Tomada } from './rotacao'
 import {
   CAMERA_DA_VISTA, SEM_RECORTE, limiarPadrao, normalizarRecorte, planosDoRecorte, semRecorte, transferencia,
   type Predefinicao3d, type Recorte, type Vista3d,
@@ -130,6 +131,23 @@ export function girar(v: number[], eixo: number[], rad: number): number[] {
   const c = Math.cos(rad)
   const sn = Math.sin(rad)
   return somar(somar(escalar(v, c), escalar(vetorial(eixo, v), sn)), escalar(eixo, produtoEscalar(eixo, v) * (1 - c)))
+}
+
+/** espera o navegador desenhar (o cornerstone desenha no proximo quadro) */
+function doisQuadros(): Promise<void> {
+  return new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok())))
+}
+
+/** copia o canvas (reduzido, se grande) para um PNG */
+function fotoReduzida(origem: HTMLCanvasElement): Promise<Blob> {
+  const [l, a] = tamanhoDaFoto(origem.width, origem.height)
+  const destino = document.createElement('canvas')
+  destino.width = l
+  destino.height = a
+  const ctx = destino.getContext('2d')
+  if (!ctx) return Promise.reject(new Error('sem canvas 2D'))
+  ctx.drawImage(origem, 0, 0, l, a)
+  return new Promise((ok, falha) => destino.toBlob((b) => (b ? ok(b) : falha(new Error('foto vazia'))), 'image/png'))
 }
 
 export class Cena {
@@ -600,6 +618,44 @@ export class Cena {
     const v = this.vp('tresD') as unknown as { setSampleDistanceMultiplier?: (m: number) => void } | null
     v?.setSampleDistanceMultiplier?.(fina ? 0.5 : 1)
     this.aplicarRecorte()
+  }
+
+  /**
+   * AQUISICAO EM ROTACAO (pasta pessoal): gira a camera do 3D a partir da vista
+   * atual (a "frente"), tira uma foto PNG a cada passo e VOLTA a camera para
+   * onde estava. Cada foto e reduzida para no maximo 1024 px no lado maior.
+   */
+  async capturarRotacoes(tomadas: Tomada[], aoProgresso?: (feitas: number) => void): Promise<Blob[]> {
+    const v = this.vp('tresD') as unknown as {
+      getCamera: () => Camera3d
+      setCamera: (c: Record<string, unknown>) => void
+      render: () => void
+      canvas: HTMLCanvasElement
+    } | null
+    if (!v) throw new Error('3D ainda não está pronto')
+    const original = v.getCamera()
+    const frente: Camera3d = { focalPoint: [...original.focalPoint], position: [...original.position], viewUp: [...original.viewUp] }
+    const fotos: Blob[] = []
+    try {
+      for (const [i, tomada] of tomadas.entries()) {
+        const cam = cameraDaTomada(frente, tomada)
+        const normal = cam.position.map((x, k) => x - cam.focalPoint[k])
+        const n = Math.hypot(normal[0], normal[1], normal[2]) || 1
+        v.setCamera({ ...cam, viewPlaneNormal: normal.map((x) => x / n) })
+        this.aplicarRecorte()
+        v.render()
+        await doisQuadros()
+        fotos.push(await fotoReduzida(v.canvas))
+        aoProgresso?.(i + 1)
+      }
+    } finally {
+      const n0 = frente.position.map((x, k) => x - frente.focalPoint[k])
+      const n = Math.hypot(n0[0], n0[1], n0[2]) || 1
+      v.setCamera({ ...frente, viewPlaneNormal: n0.map((x) => x / n) })
+      this.aplicarRecorte()
+      v.render()
+    }
+    return fotos
   }
 
   // ---------------------------------------------------------------- medidas

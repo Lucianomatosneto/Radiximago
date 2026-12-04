@@ -23,9 +23,11 @@ import { useLocale, useTranslations } from 'next-intl'
 import {
   ArrowLeft, ArrowUpRight, Camera, LogOut, ChevronDown, CircleDashed, Columns3, Contrast, Crosshair, Expand, Keyboard, LayoutGrid,
   LayoutPanelLeft, Maximize2, Minimize2, Move, PanelRightClose, PanelRightOpen, RotateCcw, Ruler, Scan, Shrink, Square,
-  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, HelpCircle, RotateCw, SunMedium, type LucideIcon,
+  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, type LucideIcon,
 } from 'lucide-react'
 import { useConfirmacao } from '../useConfirmacao'
+import { Pilula, Secao } from './partes'
+import PastaPessoal from './PastaPessoal'
 import { PREDEFINICOES_3D, SEM_RECORTE, VISTAS_3D, type Predefinicao3d, type Recorte } from '../../lib/estacao/transferencia'
 import { JANELAS, type ChaveJanela } from '../../lib/estacao/escala'
 import { letrasDasBordas } from '../../lib/estacao/orientacao'
@@ -75,24 +77,6 @@ function areas(layout: Layout, ativo: Plano): { colunas: string; linhas: string;
 }
 
 const vidro = 'border border-white/10 bg-white/[0.045] backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,.45)]'
-
-function Secao({ titulo, aberta = true, children }: { titulo: string; aberta?: boolean; children: React.ReactNode }) {
-  const [abrir, setAbrir] = useState(aberta)
-  return (
-    <section className="border-b border-white/[0.06] last:border-0">
-      <button
-        type="button"
-        onClick={() => setAbrir(!abrir)}
-        aria-expanded={abrir}
-        className="flex w-full items-center justify-between px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400 hover:text-slate-200"
-      >
-        {titulo}
-        <ChevronDown aria-hidden="true" className={`h-3.5 w-3.5 transition-transform ${abrir ? '' : '-rotate-90'}`} />
-      </button>
-      {abrir && <div className="space-y-2.5 px-4 pb-4">{children}</div>}
-    </section>
-  )
-}
 
 /** botao pequeno dos controles do quadro */
 function BotaoQuadro({ rotulo, onClick, children }: { rotulo: string; onClick: () => void; children: React.ReactNode }) {
@@ -146,25 +130,6 @@ function AlcaArrastar({ rotulo, aoArrastar, children }: { rotulo: string; aoArra
         e.stopPropagation()
         aoArrastar(passo[0], passo[1])
       }}
-    >
-      {children}
-    </button>
-  )
-}
-
-function Pilula({ ativo, onClick, children, rotulo, titulo }: { ativo?: boolean; onClick: () => void; children: React.ReactNode; rotulo?: string; titulo?: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={ativo}
-      aria-label={rotulo}
-      title={titulo}
-      className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
-        ativo
-          ? 'border-teal-300/70 bg-teal-400/25 text-white shadow-[0_0_0_1px_rgba(45,212,191,.25)]'
-          : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:bg-white/[0.07]'
-      }`}
     >
       {children}
     </button>
@@ -251,6 +216,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [gerErro, setGerErro] = useState('')
   const [geradas, setGeradas] = useState<SerieGerada[]>([])
   const [recarregarSeries, setRecarregarSeries] = useState(0)
+  // pasta pessoal (01/12/2026): muda quando algo foi salvo nela (a lista recarrega)
+  const [versaoPasta, setVersaoPasta] = useState(0)
+  const [salvandoPasta, setSalvandoPasta] = useState(false)
   const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao()
 
   // ---------------------------------------------------------------- series
@@ -428,10 +396,13 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     window.location.replace('/login')
   }
 
-  // ETAPA 1b: gera uma SERIE NOVA no estudo, paralela ao plano do quadro ativo
-  // (com as linhas giradas, o plano obliquo). O servidor calcula na resolucao
-  // do menor voxel e grava como tomografia reformatada.
-  async function gerarSerie() {
+  // ETAPA 1b + PASTA PESSOAL (01/12/2026): gera os cortes paralelos ao plano
+  // do quadro ativo (com as linhas giradas, o plano obliquo), de "De" ate "Ate"
+  // a cada "intervalo". O servidor calcula na resolucao do menor voxel e grava
+  // como tomografia reformatada:
+  //  - destino "pasta": na PASTA PESSOAL (estudo privado, so a pessoa ve);
+  //  - destino "estudo": serie nova DENTRO do estudo (curador e administrador).
+  async function gerarSerie(destino: 'pasta' | 'estudo') {
     setGerMensagem('')
     setGerErro('')
     const plano = ativo === 'tresD' ? null : cena.current?.planoAtual(ativo)
@@ -440,41 +411,62 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       return
     }
     const cortes = contarCortes(gerDe, gerAte, gerIntervalo)
+    const naPasta = destino === 'pasta'
     const ok = await pedirConfirmacao({
-      titulo: t('gerar.confirmarTitulo'),
-      texto: t('gerar.confirmarTexto', { cortes, plano: t(`plano.${ativo}`) }),
-      botao: t('gerar.confirmarBotao'),
+      titulo: t(naPasta ? 'gerar.pastaTitulo' : 'gerar.confirmarTitulo'),
+      texto: t(naPasta ? 'gerar.pastaTexto' : 'gerar.confirmarTexto', { cortes, plano: t(`plano.${ativo}`) }),
+      botao: t(naPasta ? 'gerar.pastaBotao' : 'gerar.confirmarBotao'),
       cancelar: t('gerar.cancelar'),
     })
     if (!ok) return
-    setGerando(true)
+    const marcar = naPasta ? setSalvandoPasta : setGerando
+    marcar(true)
+    const corpo = {
+      ...plano,
+      inicio_mm: gerDe,
+      fim_mm: gerAte,
+      intervalo_mm: gerIntervalo,
+      espessura_mm: espessura,
+      modo,
+      nome: gerNome.trim(),
+    }
     try {
-      const r = await fetch(`${API}/reconstrucao/serie/${encodeURIComponent(serie)}/obliqua`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...plano,
-          inicio_mm: gerDe,
-          fim_mm: gerAte,
-          intervalo_mm: gerIntervalo,
-          espessura_mm: espessura,
-          modo,
-          nome: gerNome.trim(),
-        }),
-      })
+      const r = await fetch(
+        naPasta ? `${API}/pasta/reformatacao` : `${API}/reconstrucao/serie/${encodeURIComponent(serie)}/obliqua`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(naPasta ? { ...corpo, serie_uid: serie } : corpo),
+        },
+      )
       const dados = await r.json().catch(() => ({}))
       if (!r.ok) {
         setGerErro(typeof dados?.detail === 'string' ? dados.detail : t('gerar.erro'))
         return
       }
-      setGerMensagem(t('gerar.pronta', { numero: dados.numero_serie, cortes: dados.total_cortes }))
-      setRecarregarSeries((n) => n + 1)
+      if (naPasta) {
+        setGerMensagem(t('gerar.salvaNaPasta', { cortes: dados.total_imagens }))
+        setVersaoPasta((n) => n + 1)
+      } else {
+        setGerMensagem(t('gerar.pronta', { numero: dados.numero_serie, cortes: dados.total_cortes }))
+        setRecarregarSeries((n) => n + 1)
+      }
     } catch {
       setGerErro(t('gerar.erro'))
     } finally {
-      setGerando(false)
+      marcar(false)
     }
+  }
+
+  // abre uma serie da pasta: no mesmo estudo, so troca a serie; no estudo
+  // privado da pessoa, abre a Estacao nele
+  function abrirDaPasta(estudoDestino: string, serieDestino: string) {
+    if (estudoDestino === estudo) {
+      setSerie(serieDestino)
+      return
+    }
+    window.location.assign(`/estacao?estudo=${encodeURIComponent(estudoDestino)}&serie=${encodeURIComponent(serieDestino)}`)
   }
 
   // plano das linhas que giram: o quadro ativo (no 3D, o axial)
@@ -909,8 +901,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             )}
           </Secao>
 
-          {podeGerarSerie && (
-            <Secao titulo={t('secao.gerar')}>
+          <Secao titulo={t('secao.gerar')}>
               <p className="text-[11px] leading-relaxed text-slate-400">{t('gerar.dica', { plano: t(`plano.${ativo}`) })}</p>
               <div className="grid grid-cols-3 gap-1.5 text-xs">
                 <label className="block text-slate-400">
@@ -943,16 +934,28 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               </p>
               <button
                 type="button"
-                onClick={() => void gerarSerie()}
-                disabled={gerando || ativo === 'tresD' || !volume?.carregado}
+                onClick={() => void gerarSerie('pasta')}
+                disabled={salvandoPasta || gerando || ativo === 'tresD' || !volume?.carregado}
                 className="flex w-full items-center justify-center gap-2 rounded-lg border border-teal-300/60 bg-teal-400/20 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-400/30 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <Layers aria-hidden="true" className="h-4 w-4" />
-                {gerando ? t('gerar.gerando') : t('gerar.botao')}
+                <FolderPlus aria-hidden="true" className="h-4 w-4" />
+                {salvandoPasta ? t('gerar.salvando') : t('gerar.pastaBotaoPainel')}
               </button>
+              {podeGerarSerie && (
+                <button
+                  type="button"
+                  onClick={() => void gerarSerie('estudo')}
+                  disabled={gerando || salvandoPasta || ativo === 'tresD' || !volume?.carregado}
+                  title={t('gerar.publicarDica')}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Layers aria-hidden="true" className="h-4 w-4" />
+                  {gerando ? t('gerar.gerando') : t('gerar.botao')}
+                </button>
+              )}
               {gerErro && <p role="alert" className="text-xs text-red-300">{gerErro}</p>}
               {gerMensagem && <p role="status" className="text-xs text-teal-200">{gerMensagem}</p>}
-              {geradas.length > 0 && (
+              {podeGerarSerie && geradas.length > 0 && (
                 <ul className="space-y-1" aria-label={t('gerar.geradas')}>
                   {geradas.map((g) => (
                     <li key={g.id} className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.03] px-2 py-1.5 text-xs">
@@ -970,8 +973,20 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                   ))}
                 </ul>
               )}
-            </Secao>
-          )}
+          </Secao>
+
+          <PastaPessoal
+            estudo={estudo}
+            serie={serie}
+            pronto={Boolean(volume?.carregado)}
+            capturar={async (tomadas, aoProgresso) => {
+              setAtivo('tresD')
+              if (!cena.current) throw new Error('sem cena')
+              return cena.current.capturarRotacoes(tomadas, aoProgresso)
+            }}
+            versao={versaoPasta}
+            onAbrirSerie={abrirDaPasta}
+          />
 
           <Secao titulo={t('secao.medidas', { n: medidas.length })}>
             {medidas.length === 0 ? (

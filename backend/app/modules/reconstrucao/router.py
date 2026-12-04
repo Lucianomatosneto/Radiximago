@@ -37,7 +37,7 @@ from __future__ import annotations
 import io
 import threading
 from datetime import datetime, timezone
-from typing import Annotated, Literal
+from typing import Annotated, Literal, NamedTuple
 
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
@@ -69,6 +69,7 @@ from app.modules.reconstrucao.motor import (
     corte_obliquo,
     cortes_transversais,
     panoramica,
+    PlanoObliquo,
     plano_obliquo,
     posicoes_mpr,
 )
@@ -434,6 +435,11 @@ def instancias_derivadas(db: Session) -> set[str]:
         ids.update(lista or [])
     for (lista,) in db.query(ReconstrucaoMPR.instancias_orthanc).all():
         ids.update(lista or [])
+    # 01/12/2026: o que cada pessoa gera na propria pasta (pasta.py)
+    from app.modules.pasta import PastaItem
+
+    for (lista,) in db.query(PastaItem.instancias_orthanc).all():
+        ids.update(lista or [])
     return ids
 
 
@@ -638,6 +644,65 @@ def _exame_da_serie(db: Session, serie_uid: str, usuario: User) -> OrthancRefere
     raise HTTPException(status_code=404, detail="Série não encontrada (ou é uma série gerada: use a série original da tomografia).")
 
 
+class ResultadoObliqua(NamedTuple):
+    plano: PlanoObliquo
+    serie_uid: str
+    instancias: list[str]
+    faixa: str
+    estudo_uid: str
+    bytes_gravados: int
+
+
+def calcular_obliqua(ref: OrthancReference, pedido: PedidoObliquo, numero: int,
+                     estudo_destino: str | None = None, prefixo: str = "RADIX - Angulada") -> ResultadoObliqua:
+    """
+    Calcula os cortes da serie por angulacao e grava no Orthanc. Sem
+    `estudo_destino`, a serie entra no MESMO estudo da tomografia (publicar,
+    so curadoria); com ele, num estudo PRIVADO da pasta do usuario
+    (01/12/2026, pasta_router.py). Erros de parametro viram 422. Quem chama
+    segura a TRAVA (uma reconstrucao por vez no servidor).
+    """
+    g = _geometria(ref)
+    origem = [float(v) for v in g.primeiro.ImagePositionPatient]
+    try:
+        volume = fonte.carregar_volume(g, (0, g.linhas, 0, g.colunas))
+        plano = plano_obliquo(volume, origem, pedido.normal, pedido.cima, pedido.centro, pedido.inicio_mm,
+                              pedido.fim_mm, pedido.intervalo_mm, pedido.espessura_mm)
+        fundo = float(volume.dados.min())
+        meio = len(plano.posicoes_mm) // 2
+        janela = janela_da_serie(corte_obliquo(volume, origem, plano, meio, pedido.espessura_mm, pedido.modo, fundo)[0])
+        uid = generate_uid()
+        orientacao = [*plano.direita.tolist(), *plano.baixo.tolist()]
+        modo_txt = {"media": "média", "mip": "MIP", "minip": "MinIP"}[pedido.modo]
+        faixa = f"faixa de {pedido.espessura_mm:g} mm ({modo_txt})" if pedido.espessura_mm > plano.pixel_mm else "corte fino"
+        derivacao = (
+            f"Serie por angulacao (Estacao de trabalho, Radix Imago) da serie {g.primeiro.SeriesInstanceUID}: "
+            f"normal {', '.join(f'{v:.4f}' for v in plano.normal)}, de {plano.posicoes_mm[0]:g} a "
+            f"{plano.posicoes_mm[-1]:g} mm, a cada {pedido.intervalo_mm:g} mm, {faixa}, pixel {plano.pixel_mm:g} mm, "
+            f"interpolacao trilinear."
+        )
+        nome = pedido.nome.strip()
+        descricao = f"{prefixo} {nome}".strip() if nome else ("RADIX - Serie angulada (TC)" if prefixo == "RADIX - Angulada" else prefixo)
+        enviados: list[str] = []
+        total_bytes = 0
+        # a espessura gravada: a da faixa, ou a do proprio pixel no corte fino
+        espessura_dicom = pedido.espessura_mm if pedido.espessura_mm > plano.pixel_mm else plano.pixel_mm
+        for i in range(len(plano.posicoes_mm)):
+            img, canto = corte_obliquo(volume, origem, plano, i, pedido.espessura_mm, pedido.modo, fundo)
+            conteudo = gerar_instancia_reformatada(
+                g.primeiro, img, canto.tolist(), orientacao, plano.pixel_mm, espessura_dicom, pedido.intervalo_mm,
+                janela, uid, numero, descricao, i + 1, derivacao,
+                comentario=f"Corte {i + 1}: {plano.posicoes_mm[i]:g} mm ao longo da normal.",
+                estudo_uid=estudo_destino,
+            )
+            total_bytes += len(conteudo)
+            enviados.append(orthanc_client.enviar_instancia(conteudo)["ID"])
+    except ValueError as erro:
+        raise HTTPException(status_code=422, detail=str(erro)) from erro
+    del volume  # libera a memoria do volume
+    return ResultadoObliqua(plano, uid, enviados, faixa, estudo_destino or str(g.primeiro.StudyInstanceUID), total_bytes)
+
+
 @router.post("/serie/{serie_uid}/obliqua", status_code=201)
 def gerar_serie_obliqua(
     pedido: PedidoObliquo,
@@ -649,42 +714,11 @@ def gerar_serie_obliqua(
     if not TRAVA.acquire(blocking=False):
         raise HTTPException(status_code=409, detail="Há outra reconstrução em andamento no servidor; tente de novo em instantes.")
     try:
-        g = _geometria(ref)
-        origem = [float(v) for v in g.primeiro.ImagePositionPatient]
-        try:
-            volume = fonte.carregar_volume(g, (0, g.linhas, 0, g.colunas))
-            plano = plano_obliquo(volume, origem, pedido.normal, pedido.cima, pedido.centro, pedido.inicio_mm,
-                                  pedido.fim_mm, pedido.intervalo_mm, pedido.espessura_mm)
-            fundo = float(volume.dados.min())
-            meio = len(plano.posicoes_mm) // 2
-            janela = janela_da_serie(corte_obliquo(volume, origem, plano, meio, pedido.espessura_mm, pedido.modo, fundo)[0])
-            ultimo = db.query(ReconstrucaoMPR.numero_serie).filter(ReconstrucaoMPR.orthanc_reference_id == ref.id).order_by(
-                ReconstrucaoMPR.numero_serie.desc()).first()
-            numero = (ultimo[0] + 1) if ultimo else SERIE_BASE_MPR
-            uid = generate_uid()
-            orientacao = [*plano.direita.tolist(), *plano.baixo.tolist()]
-            modo_txt = {"media": "média", "mip": "MIP", "minip": "MinIP"}[pedido.modo]
-            faixa = f"faixa de {pedido.espessura_mm:g} mm ({modo_txt})" if pedido.espessura_mm > plano.pixel_mm else "corte fino"
-            derivacao = (
-                f"Serie por angulacao (Estacao de trabalho, Radix Imago) da serie {g.primeiro.SeriesInstanceUID}: "
-                f"normal {', '.join(f'{v:.4f}' for v in plano.normal)}, de {plano.posicoes_mm[0]:g} a "
-                f"{plano.posicoes_mm[-1]:g} mm, a cada {pedido.intervalo_mm:g} mm, {faixa}, pixel {plano.pixel_mm:g} mm, "
-                f"interpolacao trilinear."
-            )
-            descricao = f"RADIX - Angulada {pedido.nome.strip()}".strip() if pedido.nome.strip() else "RADIX - Serie angulada (TC)"
-            enviados = []
-            # a espessura gravada: a da faixa, ou a do proprio pixel no corte fino
-            espessura_dicom = pedido.espessura_mm if pedido.espessura_mm > plano.pixel_mm else plano.pixel_mm
-            for i in range(len(plano.posicoes_mm)):
-                img, canto = corte_obliquo(volume, origem, plano, i, pedido.espessura_mm, pedido.modo, fundo)
-                enviados.append(orthanc_client.enviar_instancia(gerar_instancia_reformatada(
-                    g.primeiro, img, canto.tolist(), orientacao, plano.pixel_mm, espessura_dicom, pedido.intervalo_mm,
-                    janela, uid, numero, descricao, i + 1, derivacao,
-                    comentario=f"Corte {i + 1}: {plano.posicoes_mm[i]:g} mm ao longo da normal.",
-                ))["ID"])
-        except ValueError as erro:
-            raise HTTPException(status_code=422, detail=str(erro)) from erro
-        del volume  # libera a memoria do volume antes de gravar no banco
+        ultimo = db.query(ReconstrucaoMPR.numero_serie).filter(ReconstrucaoMPR.orthanc_reference_id == ref.id).order_by(
+            ReconstrucaoMPR.numero_serie.desc()).first()
+        numero = (ultimo[0] + 1) if ultimo else SERIE_BASE_MPR
+        r = calcular_obliqua(ref, pedido, numero)
+        plano, uid, enviados, faixa = r.plano, r.serie_uid, r.instancias, r.faixa
         rec = ReconstrucaoMPR(
             orthanc_reference_id=ref.id, criado_por_id=usuario.id, plano="obliquo",
             parametros={
@@ -708,7 +742,7 @@ def gerar_serie_obliqua(
         ))
         db.commit()
         db.refresh(rec)
-        return {**_mpr_saida(db, rec), "estudo_uid": str(g.primeiro.StudyInstanceUID)}
+        return {**_mpr_saida(db, rec), "estudo_uid": r.estudo_uid}
     finally:
         TRAVA.release()
 

@@ -43,6 +43,7 @@ from app.modules.grupos_aula_router import router as grupos_aula_router
 from app.modules.aparelhos_router import router as aparelhos_router
 from app.modules.anexos_curadoria import router_curadoria as anexos_curadoria_router, router_pesquisa as anexos_pesquisa_router
 from app.modules.reconstrucao.router import router as reconstrucao_router
+from app.modules.pasta_router import router as pasta_router
 from app.modules.desafio import router as desafio_router
 from app.modules.instituicoes_router import router as instituicoes_router
 
@@ -154,6 +155,7 @@ app.include_router(aparelhos_router)
 app.include_router(anexos_curadoria_router)
 app.include_router(anexos_pesquisa_router)
 app.include_router(reconstrucao_router)
+app.include_router(pasta_router)  # 01/12/2026: pasta do usuario (Estacao)
 app.include_router(desafio_router)
 app.include_router(instituicoes_router)
 
