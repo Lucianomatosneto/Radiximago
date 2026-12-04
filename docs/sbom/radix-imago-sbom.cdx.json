@@ -55,8 +55,8 @@
   {
    "type": "library",
    "name": "SQLAlchemy",
-   "version": "2.1.8",
-   "purl": "pkg:pypi/sqlalchemy@2.1.8",
+   "version": "2.1.9",
+   "purl": "pkg:pypi/sqlalchemy@2.1.9",
    "properties": [
     {
      "name": "radix:parte",
@@ -67,7 +67,7 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/sqlalchemy@2.1.8|backend"
+   "bom-ref": "pkg:pypi/sqlalchemy@2.1.9|backend"
   },
   {
    "type": "library",
@@ -89,8 +89,8 @@
   {
    "type": "library",
    "name": "psycopg2-binary",
-   "version": "2.9.9",
-   "purl": "pkg:pypi/psycopg2-binary@2.9.9",
+   "version": "2.9.13",
+   "purl": "pkg:pypi/psycopg2-binary@2.9.13",
    "properties": [
     {
      "name": "radix:parte",
@@ -101,7 +101,7 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/psycopg2-binary@2.9.9|backend"
+   "bom-ref": "pkg:pypi/psycopg2-binary@2.9.13|backend"
   },
   {
    "type": "library",
@@ -701,8 +701,8 @@
   {
    "type": "library",
    "name": "opentelemetry-api",
-   "version": "1.45.2",
-   "purl": "pkg:pypi/opentelemetry-api@1.45.2",
+   "version": "1.45.3",
+   "purl": "pkg:pypi/opentelemetry-api@1.45.3",
    "properties": [
     {
      "name": "radix:parte",
@@ -713,7 +713,7 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/opentelemetry-api@1.45.2|backend"
+   "bom-ref": "pkg:pypi/opentelemetry-api@1.45.3|backend"
   },
   {
    "type": "library",
@@ -5993,8 +5993,8 @@
   {
    "type": "library",
    "name": "lucide-react",
-   "version": "1.70.0",
-   "purl": "pkg:npm/lucide-react@1.70.0",
+   "version": "1.85.0",
+   "purl": "pkg:npm/lucide-react@1.85.0",
    "properties": [
     {
      "name": "radix:parte",
@@ -6009,7 +6009,7 @@
      "value": "producao"
     }
    ],
-   "bom-ref": "pkg:npm/lucide-react@1.70.0|frontend"
+   "bom-ref": "pkg:npm/lucide-react@1.85.0|frontend"
   },
   {
    "type": "library",

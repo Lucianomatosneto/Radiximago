@@ -14,7 +14,11 @@ updates:
       # 04/12/2026: o passlib 1.7.4 (confere as senhas antigas em bcrypt) nao
       # funciona com o bcrypt 5; trocar so junto com a saida do passlib
       - dependency-name: bcrypt
-        update-types: ["version-update:semver-major"]
+        versions: [">=4.1"]  # 4.1+ tirou o bcrypt.__about__ que o passlib le (erro nos registros a cada inicio)
+      # 04/12/2026: o numpy 2.5 nao tem versao para o Python 3.11 do servidor;
+      # atualizar so junto com a migracao do Python
+      - dependency-name: numpy
+        versions: [">=2.5"]
 
   - package-ecosystem: npm
     directory: /frontend
@@ -28,6 +32,10 @@ updates:
       - dependency-name: next
         update-types: ["version-update:semver-major"]
       - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # o vtk.js acompanha a versao que o cornerstone (motor da Estacao) pede;
+      # sobe junto com ele, nunca sozinho
+      - dependency-name: "@kitware/vtk.js"
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
