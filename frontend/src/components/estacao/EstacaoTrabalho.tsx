@@ -18,10 +18,10 @@
  *    a QUALIDADE (resolucao total, sem reducao).
  * Todo o motor fica em lib/estacao/cena.ts; aqui so a tela.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import {
-  ArrowLeft, ArrowUpRight, Camera, LogOut, ChevronDown, CircleDashed, Columns3, Contrast, Crosshair, Expand, Keyboard, LayoutGrid,
+  ArrowLeft, ArrowUpRight, Camera, LogOut, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, Columns3, Contrast, Crosshair, Expand, Keyboard, LayoutGrid,
   LayoutPanelLeft, Maximize2, Minimize2, Move, PanelRightClose, PanelRightOpen, RotateCcw, Ruler, Scan, Shrink, Square,
   SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, type LucideIcon,
 } from 'lucide-react'
@@ -143,6 +143,15 @@ export interface PropsEstacao {
   onVoltar: () => void
   /** curador e administrador: gerar serie nova pela angulacao (etapa 1b) */
   podeGerarSerie?: boolean
+  /** 04/12/2026 (Estacao como tela da tomografia): aberta pelo visualizador,
+   *  recebe a barra de acoes (Imprimir, Baixar, Minhas imagens, Enviar)... */
+  barraAcoes?: ReactNode
+  /** ...a ficha da curadoria com as "Minhas anotacoes"... */
+  painelFicha?: ReactNode
+  /** ...e a navegacao pela sequencia de imagens ("2 de 5") */
+  navegacao?: { posicao: string; anterior?: () => void; proxima?: () => void }
+  /** texto do botao de voltar (ex.: "Visualizador") */
+  rotuloVoltar?: string
 }
 
 /** serie gerada pela angulacao (resposta do servidor) */
@@ -167,7 +176,7 @@ export function contarCortes(de: number, ate: number, intervalo: number): number
 const CHAVE_GUIA = 'radix-estacao-guia-visto'
 const PASSOS_GUIA = ['quadros', 'linhas', 'mouse', 'ferramentas', 'painel'] as const
 
-export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false }: PropsEstacao) {
+export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false, barraAcoes, painelFicha, navegacao, rotuloVoltar }: PropsEstacao) {
   const t = useTranslations('Estacao')
   const idioma = useLocale() === 'en' ? 'en' : 'pt'
   const raiz = useRef<HTMLDivElement>(null)
@@ -551,11 +560,24 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       }}
     >
       {/* ------------------------------------------------ barra de cima */}
-      <header className={`col-span-3 flex items-center gap-3 rounded-2xl px-3 ${vidro}`}>
+      <header className={`relative z-30 col-span-3 flex items-center gap-3 rounded-2xl px-3 ${vidro}`}>
         <button type="button" onClick={onVoltar} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-slate-300 hover:bg-white/10 hover:text-white">
           <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-          {t('voltar')}
+          {rotuloVoltar ?? t('voltar')}
         </button>
+        {navegacao && (
+          <div role="group" aria-label={t('sequencia')} className="flex items-center gap-0.5 rounded-lg border border-white/10 bg-black/20 px-0.5">
+            <button type="button" onClick={navegacao.anterior} disabled={!navegacao.anterior} aria-label={t('imagemAnterior')} title={t('imagemAnterior')}
+              className="rounded-md p-1 text-slate-300 hover:bg-white/10 hover:text-white disabled:opacity-30">
+              <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+            </button>
+            <span className="px-1 font-mono text-[11px] text-slate-300">{navegacao.posicao}</span>
+            <button type="button" onClick={navegacao.proxima} disabled={!navegacao.proxima} aria-label={t('imagemProxima')} title={t('imagemProxima')}
+              className="rounded-md p-1 text-slate-300 hover:bg-white/10 hover:text-white disabled:opacity-30">
+              <ChevronRight aria-hidden="true" className="h-4 w-4" />
+            </button>
+          </div>
+        )}
         <div className="h-6 w-px bg-white/10" />
         <div className="min-w-0">
           <h1 className="truncate text-sm font-semibold tracking-tight text-white">{t('titulo')}</h1>
@@ -578,6 +600,11 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             </button>
           ))}
         </div>
+        {barraAcoes && (
+          <div role="group" aria-label={t('acoes')} className="flex shrink-0 items-center gap-1.5">
+            {barraAcoes}
+          </div>
+        )}
         <button type="button" onClick={() => setGuia(0)} aria-label={t('guia.abrir')} title={t('guia.abrir')} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
           <HelpCircle aria-hidden="true" className="h-4 w-4" />
         </button>
@@ -725,6 +752,11 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       {/* ------------------------------------------------ painel */}
       {painel ? (
         <aside aria-label={t('painel')} className={`w-[300px] min-h-0 overflow-y-auto rounded-2xl ${vidro}`}>
+          {painelFicha && (
+            <Secao titulo={t('secao.ficha')}>
+              <div className="select-text">{painelFicha}</div>
+            </Secao>
+          )}
           <Secao titulo={t('secao.serie')}>
             {series.length > 1 && (
               <label className="block text-xs text-slate-400">

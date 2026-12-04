@@ -3964,7 +3964,8 @@
       "obliquo": "Planos oblíquos",
       "tresD": "3D",
       "medidas": "Medidas ({n})",
-      "gerar": "Reformatação pelo eixo escolhido"
+      "gerar": "Reformatação pelo eixo escolhido",
+      "ficha": "Ficha da curadoria e anotações"
     },
     "matriz": "Matriz",
     "voxel": "Voxel",
@@ -4013,7 +4014,7 @@
     "erroCarregar": "Não foi possível carregar as imagens. Tente de novo.",
     "erroEstudo": "Endereço sem o estudo da tomografia.",
     "abrirNaEstacao": "Estação de trabalho",
-    "abrirNaEstacaoDica": "Abrir esta tomografia na Estação de trabalho (MPR, oblíquo, 3D e medidas)",
+    "abrirNaEstacaoDica": "Volta para a Estação de trabalho (tela própria da tomografia: planos em resolução total, linhas que giram, 3D, medidas e pasta pessoal)",
     "sair": "Sair",
     "gerar": {
       "dica": "Gire as linhas até o plano ficar alinhado com a estrutura (ex.: longo eixo do dente). Os cortes saem paralelos ao plano do quadro ativo ({plano}), de \"De\" até \"Até\" (em mm, a partir do centro), com a espessura e o modo escolhidos acima.",
@@ -4206,7 +4207,14 @@
         "confirmarTexto": "O 3D vai girar e tirar {total} fotos, a cada {passo}°, que vão para a SUA pasta deste estudo. Só você vê. Não mexa no 3D até terminar.",
         "confirmarBotao": "Gerar"
       }
-    }
+    },
+    "voltarVisualizador": "Visualizador",
+    "sequencia": "Imagens da sequência",
+    "imagemAnterior": "Imagem anterior da sequência",
+    "imagemProxima": "Próxima imagem da sequência",
+    "acoes": "Ações da imagem",
+    "baixarImagensCurto": "⬇ Imagens (ZIP)",
+    "baixarDicomCurto": "⬇ DICOM (ZIP)"
   },
   "Enviar": {
     "botao": "Enviar",

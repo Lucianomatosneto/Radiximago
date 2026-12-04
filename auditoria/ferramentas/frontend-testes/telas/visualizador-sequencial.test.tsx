@@ -66,6 +66,33 @@ vi.mock('../../../../frontend/src/components/visualizador/EtiquetaMarcacoes', ()
     )
   },
 }))
+// 04/12/2026: a tomografia abre na Estacao de trabalho (motor 3D real nao
+// roda aqui) - a falsa mostra o que recebeu e os botoes de voltar/navegar
+vi.mock('../../../../frontend/src/components/estacao/EstacaoTrabalho', () => ({
+  default: (p: {
+    estudo: string
+    serieInicial: string | null
+    podeGerarSerie?: boolean
+    onVoltar: () => void
+    rotuloVoltar?: string
+    navegacao?: { posicao: string; anterior?: () => void; proxima?: () => void }
+    barraAcoes?: React.ReactNode
+    painelFicha?: React.ReactNode
+  }) => (
+    <section aria-label="Estação falsa" data-estudo={p.estudo} data-serie={p.serieInicial ?? ''} data-gera={String(!!p.podeGerarSerie)}>
+      <button type="button" onClick={p.onVoltar}>{p.rotuloVoltar}</button>
+      {p.navegacao && (
+        <>
+          <span>{p.navegacao.posicao}</span>
+          <button type="button" disabled={!p.navegacao.anterior} onClick={p.navegacao.anterior}>estação anterior</button>
+          <button type="button" disabled={!p.navegacao.proxima} onClick={p.navegacao.proxima}>estação próxima</button>
+        </>
+      )}
+      <div role="group" aria-label="barra da estação">{p.barraAcoes}</div>
+      <div role="group" aria-label="ficha na estação">{p.painelFicha}</div>
+    </section>
+  ),
+}))
 vi.mock('../../../../frontend/src/components/visualizador/SeletorLayout', () => ({
   default: ({ onEscolher, onAbrir }: { onEscolher: (g: { linhas: number; colunas: number }) => void; onAbrir?: () => void }) => (
     <span>
@@ -359,14 +386,76 @@ describe('baixar, salvar e enviar por e-mail', () => {
     expect(screen.queryByRole('link', { name: 'Estação de trabalho' })).toBeNull()
   })
 
-  it('serie com estudo no OHIF: botao "Estação de trabalho" abre /estacao numa nova aba', async () => {
-    servidor({ 'GET /search/1/serie-info': { corpo: { eh_serie: true, total_cortes: 12 } } })
-    abrir([item(1, true)])
-    const estacao = (await screen.findByRole('link', { name: 'Estação de trabalho' })) as HTMLAnchorElement
-    expect(estacao.getAttribute('href')).toMatch(/^\/estacao\?estudo=1\.1(&serie=[0-9.]+)?$/)
-    expect(estacao.target).toBe('_blank')
-    expect(estacao.rel).toContain('noopener')
-    expect(estacao.title).toMatch(/MPR/)
+  it('tomografia (04/12): abre direto na Estacao, com a ficha e a barra de acoes; "Visualizador" volta e o botao reabre', async () => {
+    const usuario = userEvent.setup()
+    sessao.perfil = 'curador'
+    const SERIES = { corpo: { series: [{ series_instance_uid: '1.1.9', series_number: '1', modality: 'CT', total_instancias: 12 }] } }
+    servidor({
+      'GET /search/1/serie-info': { corpo: { eh_serie: true, total_cortes: 12 } },
+      'GET /search/1/series': SERIES,
+      'POST /saved-images/1': { corpo: {} },
+    })
+    const { fechar } = abrir([item(1, true)])
+    const estacao = await screen.findByRole('region', { name: 'Estação falsa' })
+    expect(estacao.dataset.estudo).toBe('1.1')
+    expect(estacao.dataset.serie).toBe('1.1.9')
+    expect(estacao.dataset.gera).toBe('true')
+    expect(within(estacao).queryByText(/\//)).toBeNull() // uma imagem so: sem "1/1"
+    // a ficha (EtiquetaMarcacoes no modo painel) e a barra com as acoes de sempre
+    expect(within(screen.getByRole('group', { name: 'ficha na estação' })).getByRole('button', { name: 'ampliar #5' })).toBeTruthy()
+    const barra = screen.getByRole('group', { name: 'barra da estação' })
+    for (const nome of ['⬇ Imagens (ZIP)', '⬇ DICOM (ZIP)', '★ Minhas imagens', 'Enviar']) expect(within(barra).getByRole('button', { name: nome })).toBeTruthy()
+    expect(within(barra).getByRole('button', { name: '⬇ Imagens (ZIP)' }).title).toBe('⬇ Baixar imagens (ZIP, 12 cortes)')
+    // o resultado das acoes aparece na propria barra da Estacao
+    await usuario.click(within(barra).getByRole('button', { name: '★ Minhas imagens' }))
+    expect((await within(barra).findByRole('status')).textContent).toBe('Imagem salva em "Minhas imagens".')
+    // com a Estacao na tela, as teclas sao dela: Esc nao fecha o visualizador
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(fechar).not.toHaveBeenCalled()
+    // "Visualizador": volta ao visualizador antigo; o botao reabre a Estacao
+    await usuario.click(within(estacao).getByRole('button', { name: 'Visualizador' }))
+    expect(screen.queryByRole('region', { name: 'Estação falsa' })).toBeNull()
+    const reabrir = botao('Estação de trabalho')
+    expect(reabrir.title).toMatch(/Volta para a Estação/)
+    await usuario.click(reabrir)
+    expect(await screen.findByRole('region', { name: 'Estação falsa' })).toBeTruthy()
+  })
+
+  it('tomografia na sequencia: navega pela Estacao; radiografia volta ao visualizador; sem lista de series nao abre', async () => {
+    const usuario = userEvent.setup()
+    servidor({
+      'GET /search/2/serie-info': { corpo: { eh_serie: true, total_cortes: 12 } },
+      'GET /search/2/series': { corpo: { series: [] } },
+    })
+    window.innerWidth = 500 // celular: uma imagem por vez
+    const { fechar } = abrir([item(1), item(2, true), item(3, true)], { indice: 1 })
+    const estacao = await screen.findByRole('region', { name: 'Estação falsa' })
+    expect(within(estacao).getByText('2/3')).toBeTruthy()
+    expect(estacao.dataset.serie).toBe('') // sem series na lista: a Estacao escolhe
+    expect(estacao.dataset.gera).toBe('false') // estudante
+    fireEvent.keyDown(document, { key: 'ArrowRight' }) // as setas sao da Estacao
+    expect(within(screen.getByRole('region', { name: 'Estação falsa' })).getByText('2/3')).toBeTruthy()
+    await usuario.click(within(estacao).getByRole('button', { name: 'estação anterior' }))
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Estação falsa' })).toBeNull())
+    expect(cabecalho()).toContain('#5')
+    // a #3 e tomografia, mas a lista de series nao chega (404): fica no visualizador
+    fireEvent.keyDown(document, { key: 'ArrowRight' })
+    fireEvent.keyDown(document, { key: 'ArrowRight' })
+    await waitFor(() => expect(cabecalho()).toContain('#7'))
+    expect(screen.queryByRole('region', { name: 'Estação falsa' })).toBeNull()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(fechar).toHaveBeenCalled()
+  })
+
+  it('tomografia na grade (varias imagens lado a lado): nao abre a Estacao', async () => {
+    servidor({
+      'GET /search/1/serie-info': { corpo: { eh_serie: true, total_cortes: 12 } },
+      'GET /search/1/series': { corpo: { series: [] } },
+    })
+    window.innerWidth = 1024 // notebook: abre em grade 1x2
+    abrir([item(1, true), item(2, true)])
+    expect(await screen.findByRole('button', { name: 'Estação de trabalho' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Estação falsa' })).toBeNull()
   })
 
   it('salvar em Minhas imagens: confirma e trava o botao; erros explicam', async () => {
