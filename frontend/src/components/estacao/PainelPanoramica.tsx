@@ -20,9 +20,10 @@ import { FolderPlus, Layers, PenLine, Trash, Undo2 } from 'lucide-react'
 import { useConfirmacao } from '../useConfirmacao'
 import { Secao } from './partes'
 import { LIMITES, MAX_PONTOS, MIN_PONTOS, comprimentoMm, cortesEstimados, limitar, type Parametro, type PontoArcada } from '../../lib/estacao/arcada'
+import { BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, CAMPO, SUCESSO } from './estilo'
 
 const API = process.env.NEXT_PUBLIC_API_URL
-const campo = 'mt-0.5 w-full rounded-lg border border-white/10 bg-slate-900/80 px-2 py-1 font-mono text-slate-100'
+const campo = CAMPO
 
 export interface PropsPainelPanoramica {
   serie: string | null
@@ -163,7 +164,7 @@ export default function PainelPanoramica({
         type="button"
         onClick={() => void gerar('pasta')}
         disabled={!pronto || !serie || !suficientes || !!ocupado}
-        className="flex w-full items-center justify-center gap-2 rounded-lg border border-teal-300/60 bg-teal-400/20 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-400/30 disabled:cursor-not-allowed disabled:opacity-50"
+        className={BOTAO_PRINCIPAL}
       >
         <FolderPlus aria-hidden="true" className="h-4 w-4" />
         {ocupado === 'pasta' ? t('gerando') : t('salvarNaPasta')}
@@ -174,13 +175,13 @@ export default function PainelPanoramica({
           onClick={() => void gerar('estudo')}
           disabled={!pronto || !serie || !suficientes || !!ocupado}
           title={t('publicarDica')}
-          className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-50"
+          className={BOTAO_SECUNDARIO}
         >
           <Layers aria-hidden="true" className="h-4 w-4" />
           {ocupado === 'estudo' ? t('gerando') : t('publicar')}
         </button>
       )}
-      {mensagem && <p role="status" className="text-xs text-teal-200">{mensagem}</p>}
+      {mensagem && <p role="status" className={`text-xs ${SUCESSO}`}>{mensagem}</p>}
       {erro && <p role="alert" className="text-xs text-red-300">{erro}</p>}
       {quadroConfirmacao}
     </Secao>

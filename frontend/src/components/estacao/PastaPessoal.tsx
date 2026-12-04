@@ -25,6 +25,7 @@ import {
   DIRECOES, MAX_POR_DIRECAO, PASSO_MAX, limparPasso, limparQuantidades, planoDeTomadas, rotuloDaTomada, totalTomadas,
   type Quantidades, type Tomada,
 } from '../../lib/estacao/rotacao'
+import { BOTAO_PRINCIPAL, CAMPO, SUCESSO } from './estilo'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 
@@ -74,7 +75,7 @@ export function tamanhoLegivel(bytes: number, idioma: 'pt' | 'en' = 'pt'): strin
   return `${v.toLocaleString(idioma === 'en' ? 'en-US' : 'pt-BR', { maximumFractionDigits: casas })} ${unidades[u]}`
 }
 
-const campo = 'mt-0.5 w-full rounded-lg border border-white/10 bg-slate-900/80 px-2 py-1 font-mono text-slate-100'
+const campo = CAMPO
 
 export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, onAbrirSerie }: PropsPasta) {
   const t = useTranslations('Estacao.pasta')
@@ -217,14 +218,14 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
           type="button"
           onClick={() => void adquirir()}
           disabled={!pronto || !serie || ocupado}
-          className="flex w-full items-center justify-center gap-2 rounded-lg border border-teal-300/60 bg-teal-400/20 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-400/30 disabled:cursor-not-allowed disabled:opacity-50"
+          className={BOTAO_PRINCIPAL}
         >
           <RotateCw aria-hidden="true" className="h-4 w-4" />
           {progresso
             ? progresso.enviando ? t('rotacao.enviando') : t('rotacao.capturando', { feitas: progresso.feitas, total: progresso.total })
             : t('rotacao.botao')}
         </button>
-        {mensagem && <p role="status" className="text-xs text-teal-200">{mensagem}</p>}
+        {mensagem && <p role="status" className={`text-xs ${SUCESSO}`}>{mensagem}</p>}
       </Secao>
 
       <Secao titulo={t('secao', { n: uso?.itens.length ?? 0 })}>
@@ -234,7 +235,7 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
           <div className="space-y-1">
             <div className="h-1.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label={t('espaco')}
               aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
-              <div className={`h-full rounded-full ${pct > 90 ? 'bg-amber-400' : 'bg-teal-400/80'}`} style={{ width: `${pct}%` }} />
+              <div className={`h-full rounded-full ${pct > 90 ? 'bg-amber-400' : 'bg-slate-300/80'}`} style={{ width: `${pct}%` }} />
             </div>
             <p className="text-[11px] text-slate-500">
               {t('espacoUsado', { usado: tamanhoLegivel(uso.bytes_usados), limite: tamanhoLegivel(uso.limite_bytes) })}
@@ -250,12 +251,12 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
                   {t('item', { tipo: t(`tipo.${it.tipo}`), nome: it.nome || t('semNome'), total: it.total_imagens })}
                 </p>
                 <div className="mt-1 flex flex-wrap gap-1">
-                  <button type="button" onClick={() => setVendo(it)} className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-teal-200 hover:bg-white/10">
+                  <button type="button" onClick={() => setVendo(it)} className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-slate-100 hover:bg-white/10">
                     <Eye aria-hidden="true" className="h-3.5 w-3.5" />{t('ver')}
                   </button>
                   {it.tipo === 'reformatacao' && it.total_imagens >= 10 && (
                     <button type="button" onClick={() => onAbrirSerie(it.estudo_uid, it.serie_uid)}
-                      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-teal-200 hover:bg-white/10">
+                      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-slate-100 hover:bg-white/10">
                       <FolderOpen aria-hidden="true" className="h-3.5 w-3.5" />{t('abrir')}
                     </button>
                   )}
@@ -364,7 +365,7 @@ export function Passador({ item, onFechar }: { item: ItemPasta; onFechar: () => 
           </button>
           <button type="button" onClick={() => ir(1)} aria-label={t('proxima')} className="rounded p-1 hover:bg-white/10"><ChevronRight aria-hidden="true" className="h-4 w-4" /></button>
           <input type="range" min={1} max={item.total_imagens} value={n} onChange={(e) => setN(Number(e.target.value))} aria-label={t('qualImagem')}
-            className="flex-1 accent-teal-400" />
+            className="flex-1 accent-slate-300" />
           <span className="shrink-0 whitespace-nowrap font-mono" aria-live="polite">{n}/{item.total_imagens}{rotulo ? ` · ${rotulo}` : ''}</span>
         </div>
       </div>
