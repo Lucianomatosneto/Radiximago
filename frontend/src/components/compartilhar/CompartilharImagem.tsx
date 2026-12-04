@@ -33,13 +33,17 @@ export default function CompartilharImagem({
   curationId,
   onAbrir,
   emBotao,
+  embutido,
 }: {
   curationId: number
   onAbrir?: () => void
   emBotao?: string
+  /** 04/12/2026: so o formulario, ja aberto, dentro do botao "Enviar"
+   *  (BotaoEnviar); fechar/cancelar/Esc chamam esta funcao */
+  embutido?: () => void
 }) {
   const t = useTranslations('Compartilhar')
-  const [aberto, setAberto] = useState(false)
+  const [aberto, setAberto] = useState(!!embutido)
   const [painel, setPainel] = useState(false)
   const [email, setEmail] = useState('')
   const [mensagem, setMensagem] = useState('')
@@ -84,7 +88,7 @@ export default function CompartilharImagem({
   }
 
   useEffect(() => {
-    setAberto(false)
+    setAberto(!!embutido)
     setEmail('')
     setEscolhida(null)
     setMensagem('')
@@ -173,15 +177,18 @@ export default function CompartilharImagem({
       className={emBotao ? '' : 'mt-3 border-t border-white/10 pt-2'}
       onKeyDown={(e) => {
         e.stopPropagation()
-        if (emBotao && e.key === 'Escape') setPainel(false)
+        if (e.key === 'Escape') {
+          if (embutido) embutido()
+          else if (emBotao) setPainel(false)
+        }
       }}
     >
       <div className="flex items-center justify-between gap-2">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-teal-200">{t('titulo')}</p>
-        {emBotao && (
+        {(emBotao || embutido) && (
           <button
             type="button"
-            onClick={() => setPainel(false)}
+            onClick={() => (embutido ? embutido() : setPainel(false))}
             aria-label={t('fechar')}
             title={t('fechar')}
             className="ml-auto rounded-md px-1.5 text-sm leading-none text-slate-400 hover:bg-white/10 hover:text-ink"
@@ -229,7 +236,7 @@ export default function CompartilharImagem({
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') void enviar()
-                if (e.key === 'Escape') setAberto(false)
+                if (e.key === 'Escape' && !embutido) setAberto(false)
               }}
               placeholder={t('placeholderEmail')}
               aria-label={t('placeholderEmail')}
@@ -289,7 +296,7 @@ export default function CompartilharImagem({
           </label>
           <p className="text-[10px] leading-snug text-slate-500">{t('explicacao')}</p>
           <div className="flex justify-end gap-1.5">
-            <button type="button" onClick={() => setAberto(false)} className="rounded-md px-2 py-0.5 text-xs text-slate-300 hover:bg-white/10">
+            <button type="button" onClick={() => (embutido ? embutido() : setAberto(false))} className="rounded-md px-2 py-0.5 text-xs text-slate-300 hover:bg-white/10">
               {t('cancelar')}
             </button>
             <button
@@ -361,7 +368,7 @@ export default function CompartilharImagem({
     </div>
   )
 
-  if (!emBotao) return conteudo
+  if (!emBotao || embutido) return conteudo
   return (
     <div className="relative">
       <button

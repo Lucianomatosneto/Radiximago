@@ -18,7 +18,7 @@
 // (permissoes, auditoria e limite do servidor valem igual). Grupos continuam
 // so para quem cria grupos. Usado no Banco de imagens e em Minhas imagens.
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Users } from 'lucide-react'
@@ -34,11 +34,21 @@ const RECADO_MAX = 1000
 const LIMITE_PESSOAS_POR_VEZ = 20
 type Grupo = { id: number; nome: string }
 
-export default function EnviarParaGrupo({ curationIds, soIcone = false }: { curationIds: number[]; soIcone?: boolean }) {
+export default function EnviarParaGrupo({
+  curationIds,
+  soIcone = false,
+  embutido,
+}: {
+  curationIds: number[]
+  soIcone?: boolean
+  /** 04/12/2026: so o painel, ja aberto, dentro do botao "Enviar"
+   *  (BotaoEnviar); "Fechar" chama esta funcao */
+  embutido?: () => void
+}) {
   const t = useTranslations('EnviarParaGrupo')
   const tComum = useTranslations('Comum')
   const sessao = useSessaoAtual()
-  const [aberto, setAberto] = useState(false)
+  const [aberto, setAberto] = useState(!!embutido)
   const [grupos, setGrupos] = useState<Grupo[] | null>(null)
   const [escolhidos, setEscolhidos] = useState<number[]>([])
   const [recado, setRecado] = useState('')
@@ -51,8 +61,22 @@ export default function EnviarParaGrupo({ curationIds, soIcone = false }: { cura
   const [mensagem, setMensagem] = useState('')
   const [erro, setErro] = useState('')
 
+  const criaGrupos = !!sessao && PERFIS.includes(sessao.perfil)
+
+  // embutido: o painel ja nasce aberto, entao os grupos carregam ao montar
+  useEffect(() => {
+    if (!embutido || !criaGrupos || grupos !== null) return
+    let vivo = true
+    void fetchOuNulo(`${API}/grupos`, { credentials: 'include' }).then(async (r) => {
+      const lista = r && r.ok ? ((await r.json()).grupos ?? []).map((g: Grupo) => ({ id: g.id, nome: g.nome })) : []
+      if (vivo) setGrupos(lista)
+    })
+    return () => {
+      vivo = false
+    }
+  }, [embutido, criaGrupos, grupos])
+
   if (!sessao) return null
-  const criaGrupos = PERFIS.includes(sessao.perfil)
 
   async function abrir() {
     const vaiAbrir = !aberto
@@ -150,20 +174,8 @@ export default function EnviarParaGrupo({ curationIds, soIcone = false }: { cura
   const n = curationIds.length
   const envioPessoas = pessoas.length * n
   const passaDoLimite = envioPessoas > LIMITE_PESSOAS_POR_VEZ
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => void abrir()}
-        aria-expanded={aberto}
-        title={t('botao')}
-        className="flex h-8 items-center gap-1.5 rounded-lg border border-brand/60 bg-brand/15 px-3 text-xs font-semibold text-brand transition hover:bg-brand/25"
-      >
-        <Users aria-hidden="true" className="h-4 w-4" />
-        {soIcone ? <span className="sr-only">{t('botao')}</span> : t('botao')}
-      </button>
-      {aberto && (
-        <div className="absolute right-0 z-50 mt-1 w-80 space-y-3 rounded-xl border border-base-border bg-base-surface p-3 text-left text-sm text-ink shadow-xl">
+  const painel = (
+        <div className={embutido ? 'space-y-3 text-left text-sm text-ink' : 'absolute right-0 z-50 mt-1 w-80 space-y-3 rounded-xl border border-base-border bg-base-surface p-3 text-left text-sm text-ink shadow-xl'}>
           <p className="text-xs text-ink-2">{t('explicaGeral', { n })}</p>
           <fieldset className="space-y-1">
             <legend className="mb-1 text-xs font-semibold">{t('pessoas')}</legend>
@@ -232,10 +244,24 @@ export default function EnviarParaGrupo({ curationIds, soIcone = false }: { cura
                     className="rounded bg-brand px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">
               {t('enviar', { n })}
             </button>
-            <button type="button" onClick={() => setAberto(false)} className="text-xs text-ink-3">{t('fechar')}</button>
+            <button type="button" onClick={() => (embutido ? embutido() : setAberto(false))} className="text-xs text-ink-3">{t('fechar')}</button>
           </div>
         </div>
-      )}
+  )
+  if (embutido) return painel
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => void abrir()}
+        aria-expanded={aberto}
+        title={t('botao')}
+        className="flex h-8 items-center gap-1.5 rounded-lg border border-brand/60 bg-brand/15 px-3 text-xs font-semibold text-brand transition hover:bg-brand/25"
+      >
+        <Users aria-hidden="true" className="h-4 w-4" />
+        {soIcone ? <span className="sr-only">{t('botao')}</span> : t('botao')}
+      </button>
+      {aberto && painel}
     </div>
   )
 }

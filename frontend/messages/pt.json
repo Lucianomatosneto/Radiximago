@@ -714,7 +714,6 @@
     "salvando": "Salvando...",
     "salvarNoUsuario": "★ Minhas imagens",
     "enviando": "Enviando...",
-    "enviarPorEmail": "✉ Enviar por e-mail",
     "erroBaixar": "Não foi possível baixar o arquivo.",
     "imagemSalva": "Imagem salva em \"Minhas imagens\".",
     "erroSalvar": "Não foi possível salvar a imagem.",
@@ -850,7 +849,7 @@
       "erro": "Não foi possível girar a imagem."
     },
     "baixarEstaImagem": "⬇ Esta imagem",
-    "enviarEstaImagem": "✉ Esta imagem para o meu e-mail",
+    "enviarEstaImagem": "Esta imagem",
     "erroBaixarServidor": "Não foi possível baixar agora — o servidor não respondeu (pode estar reiniciando). Já tentamos de novo 2 vezes.",
     "tentarDeNovo": "Tentar de novo",
     "confirmarEmailTitulo": "Enviar por e-mail?",
@@ -1458,7 +1457,7 @@
     "desmarcarTodas": "Desmarcar todas",
     "enviando": "Enviando...",
     "enviarPorEmailSingular": "✉ Enviar {quantidade} selecionada por e-mail",
-    "enviarPorEmailPlural": "✉ Enviar {quantidade} selecionadas por e-mail",
+    "enviarPorEmailPlural": "As {quantidade} selecionadas",
     "avisoSerie": "Uma ou mais imagens selecionadas fazem parte de uma série com vários cortes (tomografia) e não podem ser enviadas por e-mail — use os botões de download (ZIP) dentro do visualizador em sequência.",
     "mensagemLotePadrao": "Imagens enviadas por e-mail.",
     "erroCarregar": "Não foi possível carregar suas imagens salvas.",
@@ -1482,7 +1481,6 @@
     "confirmarRemover": "Tirar {quantidade, plural, one {# imagem} other {# imagens}} de Minhas imagens?",
     "sim": "Sim, tirar",
     "nao": "Cancelar",
-    "email": "✉ E-mail",
     "confirmarEmailTitulo": "Enviar por e-mail?",
     "confirmarEmailLote": "{quantidade, plural, one {A imagem selecionada vai} other {As # imagens selecionadas vão}} para o e-mail cadastrado na sua conta. Confirma o envio?",
     "simEnviar": "Sim, enviar",
@@ -2084,7 +2082,7 @@
     "salvarMinhasDica": "Salva {total, plural, one {1 imagem} other {# imagens}} em Minhas imagens (as selecionadas; sem seleção, todas)"
   },
   "Compartilhar": {
-    "titulo": "Compartilhar",
+    "titulo": "Enviar a outra pessoa do Rádix",
     "abrir": "Compartilhar esta imagem e suas anotações com outro usuário",
     "placeholderEmail": "Nome ou e-mail da pessoa",
     "erroEscolher": "Escolha a pessoa na lista ou digite o e-mail completo.",
@@ -2459,7 +2457,6 @@
     "opcaoMenuDica": "1, 2 ou 3 imagens por folha, com os dados que você escolher",
     "confirmarTitulo": "Confirmar o envio por e-mail",
     "carregandoDestinos": "Carregando destinatários…",
-    "destinatario": "Enviar para",
     "vaiPara": "A prancha vai para:",
     "oQueVai": "Anexo: 1 PDF com {imagens} imagem(ns) em {folhas} folha(s).",
     "emailSuspeito": "Atenção: este e-mail parece ter erro de digitação. Você quis dizer {sugerido}? Peça ao administrador para corrigir o cadastro antes de enviar.",
@@ -2475,11 +2472,6 @@
       "marcadores": "Lista de marcadores"
     },
     "semDados": "Sem dados: a imagem ocupa a largura toda.",
-    "paraMim": "Para mim (PDF anexado)",
-    "paraOutros": "Para outras pessoas (link com login)",
-    "recado": "Recado (opcional; fica no Rádix, não vai no e-mail)",
-    "oQueVaiLink": "Cada pessoa recebe um e-mail só com o link: para ver as {imagens} imagem(ns), precisa entrar no Rádix.",
-    "confirmarEnvioLink": "Enviar link",
     "baixarZip": "ZIP",
     "baixarZipDica": "As imagens soltas num .zip, com um .txt por imagem com os dados escolhidos",
     "zipComFalhas": "ZIP salvo, mas {total} imagem(ns) não puderam ser baixadas.",
@@ -4215,5 +4207,16 @@
         "confirmarBotao": "Gerar"
       }
     }
+  },
+  "Enviar": {
+    "botao": "Enviar",
+    "paraMeuEmail": "Para o meu e-mail",
+    "prancha": "Prancha com informações (PDF)…",
+    "pranchaDica": "1, 2 ou 3 imagens por folha, com os dados que você escolher",
+    "paraOutraPessoa": "Para outra pessoa do Rádix",
+    "escolherPessoa": "Escolher pessoa…",
+    "escolherPessoaDica": "Ela recebe dentro do Rádix, com o seu recado",
+    "dicaSelecionar": "Selecione uma ou mais imagens primeiro",
+    "dicaGrade": "Na grade, use o quadro de cada imagem para enviar"
   }
 }

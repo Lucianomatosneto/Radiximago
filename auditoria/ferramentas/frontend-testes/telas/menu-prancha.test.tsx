@@ -178,23 +178,13 @@ describe('enviar por e-mail', () => {
     expect(within(janela).queryByRole('group', { name: 'Confirmar o envio por e-mail' })).toBeNull()
   })
 
-  it('para outras pessoas: escolher quem recebe (busca), recado, e envia o link', async () => {
+  it('04/12/2026: o e-mail da prancha vai so para mim (enviar a outra pessoa fica no botao "Enviar")', async () => {
     const usuario = userEvent.setup()
-    const { servidor, janela } = abrirDialogo({
-      'GET /prancha/destinatarios': { corpo: { proprio: EU, outros: [] } },
-      'GET /prancha/pessoas?*': { corpo: { pessoas: [{ id: 33, nome: 'Colega Teste', perfil: 'estudante', email: 'colega@exemplo.test' }] } },
-      'POST /prancha/enviar': { corpo: { mensagem: 'Link enviado para 1 pessoa.' } },
-    })
+    const { janela } = abrirDialogo({ 'GET /prancha/destinatarios': { corpo: { proprio: EU, outros: [] } } })
     await usuario.click(within(janela).getByRole('button', { name: /E-mail/ }))
-    await usuario.click(await within(janela).findByRole('radio', { name: 'Para outras pessoas (link com login)' }))
-    const enviar = within(janela).getByRole('button', { name: 'Enviar link' }) as HTMLButtonElement
-    expect(enviar.disabled).toBe(true) // ninguem escolhido
-    await usuario.type(within(janela).getByRole('textbox', { name: /Pessoas/ }), 'Col')
-    await usuario.click(await within(janela).findByRole('button', { name: /Colega Teste/ }))
-    await usuario.type(within(janela).getByRole('textbox', { name: /Recado/ }), ' Para a aula. ')
-    await usuario.click(enviar)
-    expect(await within(janela).findByText('Link enviado para 1 pessoa.')).toBeTruthy()
-    expect(servidor.alteracoes()[0]).toMatchObject({ caminho: '/prancha/enviar', corpo: { pessoas: [33], grupos: [], recado: 'Para a aula.' } })
+    expect(await within(janela).findByText(EU.email)).toBeTruthy()
+    expect(within(janela).queryByRole('radio', { name: /outras pessoas/ })).toBeNull()
+    expect(within(janela).queryByText(/outras pessoas/)).toBeNull()
   })
 
   it.each([

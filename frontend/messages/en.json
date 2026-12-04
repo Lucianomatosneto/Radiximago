@@ -714,7 +714,6 @@
     "salvando": "Saving...",
     "salvarNoUsuario": "★ My images",
     "enviando": "Sending...",
-    "enviarPorEmail": "✉ Send by email",
     "erroBaixar": "Couldn't download the file.",
     "imagemSalva": "Image saved to \"My images\".",
     "erroSalvar": "Couldn't save the image.",
@@ -850,7 +849,7 @@
       "erro": "The image could not be rotated."
     },
     "baixarEstaImagem": "⬇ This image",
-    "enviarEstaImagem": "✉ This image to my e-mail",
+    "enviarEstaImagem": "This image",
     "erroBaixarServidor": "Could not download now — the server did not answer (it may be restarting). We already retried 2 times.",
     "tentarDeNovo": "Try again",
     "confirmarEmailTitulo": "Send by e-mail?",
@@ -1458,7 +1457,7 @@
     "desmarcarTodas": "Deselect all",
     "enviando": "Sending...",
     "enviarPorEmailSingular": "✉ Send {quantidade} selected by email",
-    "enviarPorEmailPlural": "✉ Send {quantidade} selected by email",
+    "enviarPorEmailPlural": "The {quantidade} selected",
     "avisoSerie": "One or more selected images are part of a series with multiple slices (CT) and can't be sent by email — use the download (ZIP) buttons inside the sequential viewer instead.",
     "mensagemLotePadrao": "Images sent by email.",
     "erroCarregar": "Couldn't load your saved images.",
@@ -1482,7 +1481,6 @@
     "confirmarRemover": "Remove {quantidade, plural, one {# image} other {# images}} from My images?",
     "sim": "Yes, remove",
     "nao": "Cancel",
-    "email": "✉ E-mail",
     "confirmarEmailTitulo": "Send by e-mail?",
     "confirmarEmailLote": "{quantidade, plural, one {The selected image goes} other {The # selected images go}} to the e-mail registered in your account. Confirm sending?",
     "simEnviar": "Yes, send",
@@ -2084,7 +2082,7 @@
     "salvarMinhasDica": "Saves {total, plural, one {1 image} other {# images}} to My images (the selected ones; with no selection, all)"
   },
   "Compartilhar": {
-    "titulo": "Share",
+    "titulo": "Send to another Rádix user",
     "abrir": "Share this image and your notes with another user",
     "placeholderEmail": "Person's name or email",
     "erroEscolher": "Pick the person from the list or type the full email.",
@@ -2459,7 +2457,6 @@
     "opcaoMenuDica": "1, 2 or 3 images per sheet, with the data you choose",
     "confirmarTitulo": "Confirm sending by e-mail",
     "carregandoDestinos": "Loading recipients…",
-    "destinatario": "Send to",
     "vaiPara": "The sheet goes to:",
     "oQueVai": "Attachment: 1 PDF with {imagens} image(s) on {folhas} page(s).",
     "emailSuspeito": "Warning: this e-mail looks mistyped. Did you mean {sugerido}? Ask the administrator to fix the account before sending.",
@@ -2475,11 +2472,6 @@
       "marcadores": "Marker list"
     },
     "semDados": "No data: the image uses the full width.",
-    "paraMim": "To me (PDF attached)",
-    "paraOutros": "To other people (link with login)",
-    "recado": "Note (optional; stays in Rádix, not in the e-mail)",
-    "oQueVaiLink": "Each person gets an e-mail with only the link: to see the {imagens} image(s), they must sign in to Rádix.",
-    "confirmarEnvioLink": "Send link",
     "baixarZip": "ZIP",
     "baixarZipDica": "The images as separate files in a .zip, with one .txt per image holding the chosen data",
     "zipComFalhas": "ZIP saved, but {total} image(s) could not be downloaded.",
@@ -4215,5 +4207,16 @@
         "confirmarBotao": "Capture"
       }
     }
+  },
+  "Enviar": {
+    "botao": "Send",
+    "paraMeuEmail": "To my e-mail",
+    "prancha": "Sheet with information (PDF)…",
+    "pranchaDica": "1, 2 or 3 images per page, with the details you choose",
+    "paraOutraPessoa": "To another Rádix user",
+    "escolherPessoa": "Choose a person…",
+    "escolherPessoaDica": "They receive it inside Rádix, with your note",
+    "dicaSelecionar": "Select one or more images first",
+    "dicaGrade": "In the grid, use each image panel to send"
   }
 }

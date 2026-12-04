@@ -257,8 +257,8 @@ describe('tirar da lista', () => {
 
 describe('enviar por e-mail', () => {
   async function pedirEnvio(usuario: ReturnType<typeof userEvent.setup>, quantidade: number) {
-    await usuario.click(screen.getByRole('button', { name: /✉ E-mail/ }))
-    await usuario.click(await screen.findByRole('button', { name: `✉ Enviar ${quantidade} selecionadas por e-mail` }))
+    await usuario.click(screen.getByRole('button', { name: 'Enviar' }))
+    await usuario.click(await screen.findByRole('menuitem', { name: `As ${quantidade} selecionadas` }))
   }
 
   it('pede confirmacao e envia as selecionadas; mostra a mensagem do servidor', async () => {
@@ -306,8 +306,9 @@ describe('enviar por e-mail', () => {
     await abrir(rotasPadrao({ 'GET /search/102/serie-info': { corpo: { eh_serie: true } } }))
     await usuario.click(caixa(2))
     expect(await screen.findByText(/fazem parte de uma série com vários cortes/)).toBeTruthy()
-    await usuario.click(screen.getByRole('button', { name: /✉ E-mail/ }))
-    expect(screen.queryByRole('button', { name: /✉ Enviar .* por e-mail/ })).toBeNull()
+    await usuario.click(screen.getByRole('button', { name: 'Enviar' }))
+    expect(await screen.findByRole('menuitem', { name: /Prancha/ })).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: /selecionadas/ })).toBeNull()
   })
 
   it('mais de 10 selecionadas: recusa antes de perguntar (mesmo teto do servidor)', async () => {

@@ -199,3 +199,19 @@ describe('compartilhar', () => {
     expect(servidor.alteracoes()).toEqual([])
   })
 })
+
+describe('embutido no botao "Enviar" (04/12/2026)', () => {
+  it('ja abre com o formulario; o X, "Cancelar" e Esc chamam o fechar', async () => {
+    const usuario = userEvent.setup()
+    servidorFalso({ [ENVIADAS]: { corpo: { itens: [] } } })
+    const fechar = vi.fn()
+    montarTela(<CompartilharImagem curationId={7} embutido={fechar} />)
+    expect(emailCampo()).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Compartilhar esta imagem e suas anotações com outro usuário' })).toBeNull()
+    await usuario.click(screen.getByRole('button', { name: 'Cancelar' }))
+    fireEvent.keyDown(emailCampo(), { key: 'Escape' })
+    await usuario.click(screen.getByRole('button', { name: /Fechar/ }))
+    expect(fechar).toHaveBeenCalledTimes(3)
+    expect(emailCampo()).toBeTruthy() // quem decide fechar e o botao "Enviar"
+  })
+})

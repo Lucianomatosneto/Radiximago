@@ -402,13 +402,18 @@ describe('resultados: selecao e acoes', () => {
     expect(lupa.getAttribute('aria-pressed')).toBe('true')
   })
 
-  it('pedido do video (22/11): com imagens selecionadas aparece "Enviar para um grupo" com as escolhidas', async () => {
+  it('botao unico "Enviar" (04/12): "outra pessoa do Radix" so com imagens selecionadas, e com as escolhidas', async () => {
     const usuario = userEvent.setup()
     await abrir(rotasPadrao())
     await pesquisarTudo(usuario)
-    expect(document.querySelector('[data-teste="enviar-grupo"]')).toBeNull()
+    await usuario.click(screen.getByRole('button', { name: 'Enviar' }))
+    expect((screen.getByRole('menuitem', { name: /Escolher pessoa/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByRole('menuitem', { name: /Selecione uma ou mais imagens/ })).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: 'Enviar' }))
     const [primeira] = screen.getAllByRole('checkbox', { name: /^Selecionar imagem/ })
     await usuario.click(primeira)
+    await usuario.click(screen.getByRole('button', { name: 'Enviar' }))
+    await usuario.click(screen.getByRole('menuitem', { name: /Escolher pessoa/ }))
     expect(document.querySelector('[data-teste="enviar-grupo"]')?.textContent).toMatch(/^\d+$/)
   })
 
