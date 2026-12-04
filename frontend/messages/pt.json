@@ -3972,7 +3972,7 @@
       "obliquo": "Planos oblíquos",
       "tresD": "3D",
       "medidas": "Medidas ({n})",
-      "gerar": "Gerar série por angulação"
+      "gerar": "Reformatação pelo eixo escolhido"
     },
     "matriz": "Matriz",
     "voxel": "Voxel",
@@ -4024,7 +4024,7 @@
     "abrirNaEstacaoDica": "Abrir esta tomografia na Estação de trabalho (MPR, oblíquo, 3D e medidas)",
     "sair": "Sair",
     "gerar": {
-      "dica": "Gira as linhas até o plano ficar alinhado com a estrutura (ex.: longo eixo do dente). A série nova é paralela ao plano do quadro ativo ({plano}), com a espessura e o modo escolhidos acima, na resolução do menor voxel.",
+      "dica": "Gire as linhas até o plano ficar alinhado com a estrutura (ex.: longo eixo do dente). Os cortes saem paralelos ao plano do quadro ativo ({plano}), de \"De\" até \"Até\" (em mm, a partir do centro), com a espessura e o modo escolhidos acima.",
       "de": "De (mm)",
       "ate": "Até (mm)",
       "intervalo": "A cada (mm)",
@@ -4045,7 +4045,14 @@
       "semNome": "sem nome",
       "abrir": "Abrir",
       "soOhif": "ver no OHIF",
-      "poucosCortes": "Menos de 10 cortes: a Estação monta volume a partir de 10 cortes; abra no OHIF."
+      "poucosCortes": "Menos de 10 cortes: a Estação monta volume a partir de 10 cortes; abra no OHIF.",
+      "pastaTitulo": "Salvar na sua pasta?",
+      "pastaTexto": "{cortes} cortes paralelos ao plano {plano} vão para a SUA pasta deste estudo. Só você vê. A tomografia original não muda.",
+      "pastaBotao": "Salvar",
+      "pastaBotaoPainel": "Salvar na minha pasta",
+      "salvando": "Salvando na pasta…",
+      "salvaNaPasta": "Salvo na sua pasta: {cortes} imagens. Veja em \"Minha pasta\" abaixo.",
+      "publicarDica": "Curadoria: a série entra no estudo e todos que podem ver o estudo também a veem."
     },
     "planoDaSerie": "Plano da série",
     "tres": {
@@ -4147,6 +4154,66 @@
       "afastar": "Afastar (zoom −)",
       "mover": "Mover a imagem: aperte aqui e arraste",
       "janela": "Brilho e contraste: aperte aqui e arraste (lados = contraste, cima/baixo = brilho)"
+    },
+    "pasta": {
+      "secao": "Minha pasta deste estudo ({n})",
+      "lista": "Itens da minha pasta",
+      "vazia": "Nada salvo ainda. Use \"Salvar na minha pasta\" (reformatação) ou a aquisição em rotação do 3D.",
+      "espaco": "Espaço usado na pasta",
+      "espacoUsado": "{usado} de {limite} usados",
+      "item": "{tipo} · {nome} · {total} imagens",
+      "tipo": {
+        "reformatacao": "Reformatação",
+        "rotacao3d": "Rotação 3D"
+      },
+      "semNome": "sem nome",
+      "nome": "Nome (opcional)",
+      "ver": "Ver",
+      "abrir": "Abrir na Estação",
+      "apagarRotulo": "Apagar {nome}",
+      "apagarTitulo": "Apagar da sua pasta?",
+      "apagarTexto": "\"{nome}\" ({total} imagens) será apagado de vez. A tomografia original não muda.",
+      "apagarBotao": "Apagar",
+      "cancelar": "Cancelar",
+      "erro": "Não foi possível salvar na pasta. Tente de novo.",
+      "erroLista": "Não foi possível carregar a sua pasta.",
+      "erroBaixar": "Não foi possível baixar. Tente de novo.",
+      "erroApagar": "Não foi possível apagar. Tente de novo.",
+      "erroImagem": "Não foi possível mostrar esta imagem.",
+      "carregando": "Carregando…",
+      "passador": "Imagens de {nome}",
+      "fechar": "Fechar",
+      "anterior": "Imagem anterior",
+      "proxima": "Próxima imagem",
+      "tocar": "Tocar (passar sozinho)",
+      "pausar": "Pausar",
+      "qualImagem": "Qual imagem",
+      "imagemAlt": "Imagem {n} de {total} {rotulo}",
+      "direcao": {
+        "frente": "Frente",
+        "esquerda": "Esquerda",
+        "direita": "Direita",
+        "cima": "Cima",
+        "baixo": "Baixo"
+      },
+      "rotacao": {
+        "secao": "Aquisição em rotação (3D)",
+        "dica": "Deixe o 3D na posição de partida (a \"frente\"). Escolha quantas imagens para cada lado e de quantos em quantos graus. A Estação gira, fotografa e salva na sua pasta.",
+        "esquerda": "Para a esquerda",
+        "direita": "Para a direita",
+        "cima": "Para cima",
+        "baixo": "Para baixo",
+        "passo": "Passo (graus)",
+        "nomeExemplo": "ex.: Giro do 36",
+        "resumo": "{total} imagens (com a da frente) · a cada {passo}° · até {maxH}° à esquerda e {maxD}° à direita",
+        "botao": "Gerar e salvar na minha pasta",
+        "capturando": "Fotografando {feitas}/{total}…",
+        "enviando": "Salvando na pasta…",
+        "pronta": "Salvo na sua pasta: {total} imagens.",
+        "confirmarTitulo": "Gerar a aquisição em rotação?",
+        "confirmarTexto": "O 3D vai girar e tirar {total} fotos, a cada {passo}°, que vão para a SUA pasta deste estudo. Só você vê. Não mexa no 3D até terminar.",
+        "confirmarBotao": "Gerar"
+      }
     }
   }
 }

@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão do documento | 2.1 — 30/11/2026 |
+| Versão do documento | 2.2 — 01/12/2026 |
 | Responsável | Luciano de Matos Neto (PPGINFOS/UFSC) |
 | Base | OWASP ASVS 5.0: 14.1.1, 14.1.2, 8.1.2, 8.2.3 e 14.2.4; LGPD (Lei 13.709/2018), art. 5º, 6º, 11, 12, 13 e 46 |
 | Conferido com | código do commit em que este arquivo entrou: modelos em `backend/app/modules/*.py`, rotas e `docker-compose.yml` |
@@ -31,6 +31,7 @@ O Radix Imago é uma plataforma **acadêmica** de ensino e pesquisa com radiogra
 | Reconstrução panorâmica e cortes transversais da tomografia (23/11/2026) | séries **novas** no Orthanc, no mesmo estudo da tomografia já anonimizada (copiam só os dados do estudo já anonimizados; `ImageType` = DERIVED; `DerivationDescription` e `ReferencedSeriesSequence` apontam a série de origem); registro em `reconstrucoes_tomografia` (quem gerou, quando, pontos da curva e medidas, instâncias gravadas); a tomografia original não é alterada | N0/N1 | junto com a tomografia (o registro é apagado com ela) |
 | Canal mandibular na reconstrução (23/11/2026) | trajeto marcado pelo curador (pontos na panorâmica reconstruída) na coluna `canal` de `reconstrucoes_tomografia`, com quem marcou e quando; séries **novas** desenhadas em cor no mesmo estudo (mesmas regras das séries reconstruídas). Não é dado de paciente | N0/N1 | junto com a tomografia (o registro é apagado com ela) |
 | Pintura nos cortes da tomografia (24/11/2026): plano e corte de cada máscara pintada | `segmentacoes_curadoria.plano`/`corte` — sem dado pessoal | N0/N1 | como a pintura (apagada com a ficha) |
+| Pasta pessoal da Estação de trabalho (01/12/2026): reformatações e fotos do 3D em rotação geradas por uma pessoa | estudo DICOM **privado** por pessoa e tomografia de origem, no Orthanc (copia só os dados já anonimizados do estudo; `ImageType` DERIVED); registro em `pasta_itens` (quem gerou, origem, tipo, parâmetros, instâncias). Só quem gerou vê. Não é dado de paciente novo | N0/N1 | até a pessoa apagar; apagado com a tomografia de origem (CASCADE). Limite de 1 GB por pessoa |
 | Medidas da tomografia na ficha (24/11/2026): régua e ângulo do curador (tipo, plano, corte, pontos) | `curations.medidas` (JSONB) — sem dado pessoal | N0/N1 | permanente, como a ficha |
 | Exportação das marcações da tomografia (24/11/2026) | arquivo JSON gerado **no navegador** do curador, a partir das marcações que ele já vê na ficha; o servidor não recebe nem guarda nada novo. Leva só a referência interna do exame anonimizado, a geometria e as marcações em mm (sem nome, e-mail ou dado do paciente). Antes de baixar, a tela avisa o servidor, que registra na auditoria quem exportou, de qual exame e quantas marcações e medidas (`exportacao_marcacoes_tc`, 24/11/2026); sem o registro, o arquivo não é baixado | N0/N1 | fica com quem baixou |
 | Consentimento da pesquisa (TCLE) — 24/11/2026: quem aceitou, qual versão, quando, e a revogação | `consentimentos_pesquisa` | N2 | enquanto a conta existir (prova do consentimento); apagada com a conta |
@@ -163,6 +164,7 @@ A troca de **situação da ficha** acontece só pelas ações próprias (aprovar
 - criptografia e cópia externa dos backups;
 - termo de uso e privacidade para os usuários: **feito em 10/11/2026** (`/termos`, aceite versionado; ver REGRAS_DE_NEGOCIO 1.11). A Política de Privacidade publicada descreve este inventário para os usuários e precisa ser revista sempre que ele mudar;
 - análise de risco de reidentificação (orientador/CEP).
+- pasta pessoal da Estação (01/12/2026): definir **prazo de guarda** (hoje fica até a pessoa apagar) e apagar as imagens da pasta quando a conta for **excluída** (hoje a conta só é marcada `excluido` e a pasta continua no Orthanc, inacessível).
 
 ## 6. Histórico
 
@@ -192,3 +194,4 @@ A troca de **situação da ficha** acontece só pelas ações próprias (aprovar
 | 1.21 | 24/11/2026 | Exportação das marcações da tomografia passa a ser registrada na auditoria |
 | 1.22 | 24/11/2026 | Consentimento da pesquisa e resultados do modo desafio (registro desligado até o TCLE) |
 | 2.1 | 30/11/2026 | Instituições e perfil administrador da instituição (cadastro, aprovação pelo Rádix, escopo por instituição) |
+| 2.2 | 01/12/2026 | Pasta pessoal da Estação de trabalho (inventário); pendências de prazo de guarda e de exclusão com a conta |

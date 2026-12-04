@@ -235,6 +235,46 @@ testadas, e `cena.ts`):
 
 Conferido num Chrome com o volume sintético: dentes sem o osso, MIP, vista lateral, pele, e o recorte que continua valendo depois de girar o 3D.
 
+### Pasta pessoal: reformatação e aquisição em rotação (01/12/2026)
+
+Pedido do Luciano: *"gerar diversas imagens em rotação superior, inferior,
+direita, esquerda ... escolher quantas imagens ... gerar reformatação conforme
+eixo que desejar inserindo início dos cortes e fim dos cortes e estas devem ficar
+salvas na pasta daquele estudo do usuário que fez"*. Decisões dele: a pasta é
+visível **só para quem gerou**; **todos os perfis** que podem abrir a tomografia
+podem gerar.
+
+| Recurso | Como funciona |
+|---|---|
+| Reformatação pelo eixo escolhido | a mesma seção da série por angulação (gire as linhas, escolha De/Até/intervalo, espessura e modo). Botão **"Salvar na minha pasta"** para todos; **"Gerar série no estudo"** continua só para curador e administrador |
+| Aquisição em rotação (3D) | quantas fotos **para a esquerda, para a direita, para cima e para baixo** (0 a 18 cada) e o **passo** em graus (1 a 45). A Estação gira a câmera do 3D a partir da vista atual (a "frente"), fotografa cada passo (PNG, até 1024 px), devolve a câmera ao lugar e envia tudo. Ordem do "filme": E_n…E_1, frente, D_1…D_n, C_n…C_1, B_1…B_n; cada foto leva o rótulo ("Esquerda 30°") |
+| Minha pasta deste estudo | lista do que a pessoa gerou nesta tomografia, com o espaço usado (barra); **Ver** abre um passador (setas, barra, teclado, "tocar" como filme); **Abrir na Estação** (reformatação com 10 cortes ou mais); **ZIP** com os PNG; **apagar** com confirmação |
+
+**Onde fica:** cada pessoa tem, por tomografia de origem, um **estudo DICOM
+privado** no Orthanc (outro `StudyInstanceUID`, `StudyDescription` "RADIX - Pasta
+pessoal (derivadas)", mesmo paciente já anonimizado). A reformatação é gravada
+como tomografia reformatada; a rotação, como Secondary Capture colorida (RGB,
+`ImageType` DERIVED/SECONDARY/RENDERIZACAO_3D, `ReferencedSeriesSequence` apontando
+a série de origem). O registro fica em `pasta_itens` (quem gerou, origem, tipo,
+parâmetros, instâncias). A **portaria das imagens** só libera o estudo privado
+para o dono; a sincronização com o Orthanc ignora essas instâncias. A tomografia
+original não muda.
+
+**Limites (servidor):** 1 GB e 300 itens por pessoa (409 "Sua pasta está cheia");
+até 18 fotos por direção; cada PNG ≤ 4 MB e ≤ 2048 px, conferido pela assinatura e
+aberto com a PIL; quantidade de arquivos = soma das direções + 1; uma geração por
+vez no servidor. Falha no meio do envio apaga o que já tinha ido ao Orthanc.
+
+Rotas: `GET /pasta?estudo=`, `POST /pasta/reformatacao`, `POST /pasta/rotacao`
+(multipart), `GET /pasta/{id}/imagem/{n}`, `GET /pasta/{id}/zip`,
+`DELETE /pasta/{id}` (outra pessoa recebe 404). Auditoria: `pasta_reformatacao`,
+`pasta_rotacao3d`, `pasta_item_baixado`, `pasta_item_apagado`.
+Testes: `backend/tests/test_pasta.py`, `vitest/estacao-rotacao.test.ts` (ordem e
+câmera de cada foto), `vitest/estacao-cena.test.ts` (giro, redução e volta da
+câmera), `telas/estacao-pasta.test.tsx` e `telas/estacao.test.tsx`. Conferido num
+Chrome com o volume sintético: as 7 fotos de um giro (2/2/1/1 a 30°) saem nas
+direções certas (esquerda mostra o lado esquerdo, cima olha de cima).
+
 **Próxima etapa (já combinada):** 1d — planejamento
 de implante (biblioteca, posição nos planos e no 3D, distância ao canal
 mandibular).

@@ -46,6 +46,7 @@ const motor = vi.hoisted(() => ({
   apagarMedida: vi.fn(),
   apagarMedidas: vi.fn(),
   foto: vi.fn(() => 'data:image/png;base64,AAAA'),
+  capturarRotacoes: vi.fn(async (tomadas: unknown[]) => tomadas.map(() => new Blob(['png'], { type: 'image/png' }))),
   falhaAbrir: '' as string,
 }))
 
@@ -84,6 +85,7 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     apagarMedida(uid: string) { motor.apagarMedida(uid) }
     apagarMedidas() { motor.apagarMedidas() }
     foto(p: string) { return motor.foto(p) }
+    capturarRotacoes(tm: unknown[], prog: (n: number) => void) { return motor.capturarRotacoes(tm, prog) }
   },
 }))
 
@@ -328,9 +330,73 @@ const GERADA = {
   parametros: { nome: 'Longo eixo 36', intervalo_mm: 1, espessura_mm: 0, modo: 'media' },
 }
 
-it('sem permissao (estudante) o painel de gerar serie nao aparece', async () => {
+it('sem permissao (estudante): nao publica no estudo, mas salva na propria pasta', async () => {
+  let itens: unknown[] = []
+  const s = servidorFalso({
+    'GET /pasta?estudo=1.2.3': () => ({ corpo: { itens, bytes_usados: 0, limite_bytes: 1024 ** 3 } }),
+    'POST /pasta/reformatacao': () => {
+      itens = [{ id: 1, tipo: 'reformatacao', nome: 'Meu', estudo_uid: '9.9.9', serie_uid: '9.9.9.1', numero_serie: 9901,
+        total_imagens: 21, bytes: 1, criado_em: null, parametros: {} }]
+      return { status: 201, corpo: { total_imagens: 21 } }
+    },
+  })
   await abrir()
   expect(screen.queryByRole('button', { name: 'Gerar série no estudo' })).toBeNull()
+  const salvar = screen.getByRole('button', { name: 'Salvar na minha pasta' }) as HTMLButtonElement
+  expect(salvar.disabled).toBe(true)
+  await volumeChegou()
+  fireEvent.change(screen.getByLabelText('De (mm)'), { target: { value: '-10' } })
+  fireEvent.change(screen.getByLabelText('Até (mm)'), { target: { value: '10' } })
+  fireEvent.change(screen.getByLabelText('Nome da série (opcional)'), { target: { value: 'Meu' } })
+  fireEvent.click(salvar)
+  const pergunta = await screen.findByRole('alertdialog', { name: 'Salvar na sua pasta?' })
+  expect(pergunta.textContent).toMatch(/21 cortes paralelos ao plano Axial vão para a SUA pasta/)
+  fireEvent.click(within(pergunta).getByRole('button', { name: 'Salvar' }))
+  expect(await screen.findByText(/Salvo na sua pasta: 21 imagens/)).toBeTruthy()
+  expect(s.pedidos.find((p) => p.metodo === 'POST')!.corpo).toEqual({
+    normal: [0, 0.5, 0.866], cima: [0, -0.866, 0.5], centro: [10, 20, 30], serie_uid: '1.2.3.1',
+    inicio_mm: -10, fim_mm: 10, intervalo_mm: 1, espessura_mm: 0, modo: 'mip', nome: 'Meu',
+  })
+  // a pasta recarregou; abrir o item: e outro estudo (o privado), a pagina troca
+  const assign = vi.fn()
+  const local = window.location
+  Object.defineProperty(window, 'location', { configurable: true, value: { ...local, assign } })
+  try {
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir na Estação' }))
+    expect(assign).toHaveBeenCalledWith('/estacao?estudo=9.9.9&serie=9.9.9.1')
+  } finally {
+    Object.defineProperty(window, 'location', { configurable: true, value: local })
+  }
+})
+
+it('pasta: dentro do proprio estudo privado, abrir so troca a serie; a rotacao usa o 3D', async () => {
+  servidorFalso({
+    'GET /pasta?estudo=1.2.3': { corpo: { itens: [{ id: 2, tipo: 'reformatacao', nome: '', estudo_uid: '1.2.3', serie_uid: '1.2.3.2',
+      numero_serie: 9902, total_imagens: 30, bytes: 1, criado_em: null, parametros: {} }], bytes_usados: 1, limite_bytes: 1024 ** 3 } },
+    'POST /pasta/rotacao': { status: 201, corpo: { total_imagens: 7 } },
+  })
+  await abrir()
+  await volumeChegou()
+  fireEvent.click(await screen.findByRole('button', { name: 'Abrir na Estação' }))
+  await waitFor(() => expect(motor.abrir).toHaveBeenLastCalledWith('1.2.3', '1.2.3.2', expect.anything()))
+  await volumeChegou()
+  fireEvent.click(screen.getByRole('button', { name: 'Gerar e salvar na minha pasta' }))
+  fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Gerar' }))
+  expect(await screen.findByText('Salvo na sua pasta: 7 imagens.')).toBeTruthy()
+  expect(motor.capturarRotacoes).toHaveBeenCalledTimes(1)
+  expect(motor.capturarRotacoes.mock.calls[0][0]).toHaveLength(7)
+})
+
+it('pasta: o servidor recusa a reformatacao e a mensagem aparece', async () => {
+  servidorFalso({
+    'GET /pasta?estudo=1.2.3': { corpo: { itens: [], bytes_usados: 0, limite_bytes: 1024 ** 3 } },
+    'POST /pasta/reformatacao': { status: 404, corpo: { detail: 'Série não encontrada (ou é uma série gerada: use a série original da tomografia).' } },
+  })
+  await abrir()
+  await volumeChegou()
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar na minha pasta' }))
+  fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Salvar' }))
+  expect((await screen.findByText(/use a série original/)).getAttribute('role')).toBe('alert')
 })
 
 it('curadoria: gera serie pela angulacao do quadro ativo, com confirmacao, e a lista atualiza', async () => {

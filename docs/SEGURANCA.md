@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão do documento | 1.26 — 30/11/2026 |
+| Versão do documento | 1.27 — 01/12/2026 |
 | Responsável | Luciano de Matos Neto (PPGINFOS/UFSC) |
 | Referência | OWASP Application Security Verification Standard (ASVS) 5.0.0 — alvo: **Nível 2** |
 | Atende diretamente | ASVS 2.1.1, 5.1.1, 6.1.1, 6.3.1 (com o código), 7.1.1, 7.1.2, 8.1.1, 15.1.1 |
@@ -68,6 +68,7 @@ Definidos num só lugar, `app/core/limites.py`, e repetidos nas caixas de texto 
 | Senha recebida | 256 (a política de senha é mais estrita) |
 | Código de link | 200 |
 | Listas da ficha | dentes 52, marcações 200, achados 100, termos 200, erros técnicos 50, alterações 50 |
+| Pasta pessoal (01/12/2026) | nome 40; até 18 fotos por direção (73 arquivos); cada PNG 4 MB e 2048 px; 1 GB e 300 itens por pessoa |
 
 Testes: `tests/test_limites_entrada.py`.
 
@@ -236,6 +237,7 @@ Fonte única: constantes `PERFIS_ADMIN`, `PERFIS_IMAGENS`, `PERFIS_CURADORIA` (l
 | Imagens no visualizador (portaria das imagens) | admin: tudo; suporte: tudo, só leitura; curador: imagens cadastradas no Radix; demais: só aprovadas ou compartilhadas com a própria pessoa. Listas gerais e API do Orthanc: só admin/suporte |
 | Anotações pessoais | só o autor; quem recebe um compartilhamento vê só a anotação escrita no próprio compartilhamento e pode ocultá-la **só para si** |
 | Imagens salvas | só o dono |
+| Pasta pessoal da Estação de trabalho (01/12/2026): reformatações e aquisições em rotação | **só quem gerou** (lista, imagem, ZIP, apagar; outra pessoa recebe 404, sem saber que existe); o estudo privado no Orthanc só passa pela portaria das imagens para o dono; gera quem pode abrir a tomografia (mesma regra da portaria) |
 | Compartilhamentos | só imagens aprovadas; só remetente e destinatário veem |
 | Observações internas da ficha | só perfis de curadoria |
 | Ranking de curadores | cada curador vê só a própria posição |
@@ -245,7 +247,7 @@ Fonte única: constantes `PERFIS_ADMIN`, `PERFIS_IMAGENS`, `PERFIS_CURADORIA` (l
 | Marcações locais da resposta a um compartilhamento (29/11/2026) | ficam **só na resposta** (quem respondeu e quem recebeu a resposta); nunca alteram a ficha da curadoria |
 | Resultados do modo desafio | só o administrador; só contagens, por pseudônimo, sem nome, e-mail ou número de cadastro; cada consulta vai para a auditoria |
 
-Testes: `test_auth.py`, `test_acesso_imagens.py`, `test_saved_images.py`, `test_compartilhamentos.py`, `test_achados_api.py` (IDOR), `test_search_golden_rule.py`; desde 30/11/2026 também `test_instituicoes.py` (13 testes "deve negar" e "deve funcionar" do escopo por instituição), `test_dados_paciente_envio.py`, `test_marcacoes_locais_compartilhamento.py`, `test_mpr_curadoria.py`, `test_desafio_resultados_avaliacao.py`; e `test_serie_obliqua.py` (série por angulação: só curador e administrador; estudante e professor recebem 403).
+Testes: `test_auth.py`, `test_acesso_imagens.py`, `test_saved_images.py`, `test_compartilhamentos.py`, `test_achados_api.py` (IDOR), `test_search_golden_rule.py`; desde 30/11/2026 também `test_instituicoes.py` (13 testes "deve negar" e "deve funcionar" do escopo por instituição), `test_dados_paciente_envio.py`, `test_marcacoes_locais_compartilhamento.py`, `test_mpr_curadoria.py`, `test_desafio_resultados_avaliacao.py`; e `test_serie_obliqua.py` (série por angulação: só curador e administrador; estudante e professor recebem 403). Desde 01/12/2026, `test_pasta.py` (pasta pessoal: só o dono vê, baixa e apaga; portaria do estudo privado; limites de PNG, quantidade e espaço).
 
 ## 5.1 Proteção no navegador (ASVS 3.2.1, 3.4.4–3.4.6, 3.5.1, 3.5.2)
 
@@ -359,6 +361,7 @@ Tabela `audit_logs`: usuário, ação, entidade, resultado, detalhes e horário 
 | 1.24 | 30/11/2026 | Revisão ASVS das rotas criadas depois de 13/11: autorização por instituição (5.1 e 5.2, coluna do administrador da instituição), rotas públicas novas, dados do paciente, marcações locais, MPR e resultados do desafio; 2 etapas obrigatória para o administrador da instituição (3.4) |
 | 1.25 | 30/11/2026 | Estação de trabalho da tomografia: `'wasm-unsafe-eval'` na CSP das telas e repasse `/dicom-web` só pela portaria das imagens (5.1) |
 | 1.26 | 30/11/2026 | Série por angulação da Estação de trabalho (etapa 1b): mesma regra de criação das reconstruções (curador e administrador) |
+| 1.27 | 01/12/2026 | Pasta pessoal da Estação (5.2 e 2.1): só quem gerou vê; estudo privado liberado na portaria só para o dono; limites de envio |
 | 1.23 | 18/11/2026 | Anonimização (6.1): UIDs calculados com chave secreta (`ANONIMIZACAO_CHAVE_UID`) no lugar do sorteio — cortes de tomografia no mesmo exame, arquivo repetido reconhecido sem tocar na imagem do acervo; paciente fictício por estudo |
 | 1.22 | 12/11/2026 | "Redefinir 2 etapas" exige dois meios de conferência de identidade (lista fechada) e registra quais na auditoria (3.4.1, ASVS 6.4.4) |
 | 1.21 | 12/11/2026 | Procedimento de conferência de identidade quando o segundo fator é perdido (3.4.1, ASVS 6.4.4) e lacuna do registro na auditoria |
