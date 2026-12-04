@@ -1,7 +1,7 @@
 from pathlib import Path
 import warnings
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings
 
 # Tamanho minimo da chave do JWT (HS256): 32 bytes = 256 bits (OWASP ASVS
@@ -15,7 +15,18 @@ ANONIMIZACAO_CHAVE_MIN_CARACTERES = 32
 
 class Settings(BaseSettings):
     # Banco de dados
-    DATABASE_URL: str    
+    DATABASE_URL: str
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def _driver_explicito(cls, valor: str) -> str:
+        # 04/12/2026 (SQLAlchemy 2.1): "postgresql://" passou a usar o driver
+        # psycopg 3 por padrao; o Radix usa o psycopg2. Deixar o driver
+        # escrito no endereco evita trocar o .env de quem ja tem o sistema.
+        if valor.startswith("postgresql://"):
+            return "postgresql+psycopg2://" + valor[len("postgresql://"):]
+        return valor
+
     # JWT - Token de autenticação. Sem default: se faltar no .env, a
     # aplicacao falha ao subir em vez de rodar silenciosamente com uma
     # chave conhecida/previsivel (ver Settings.Config abaixo).

@@ -3,7 +3,7 @@ fastapi==0.143.2
 # get_logger() e toda requisicao dava erro 500 no CI. Fixado na ultima que funciona.
 opentelemetry-api==1.45.2
 uvicorn[standard]==0.54.0
-sqlalchemy==2.0.28
+sqlalchemy==2.1.8
 alembic==1.20.1
 psycopg2-binary==2.9.9
 PyJWT==2.15.1

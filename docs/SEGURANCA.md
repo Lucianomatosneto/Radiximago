@@ -335,7 +335,8 @@ Testes: `tests/test_anonimizacao_regras.py`. Teste de ponta a ponta com Orthanc 
 **Revisão dos PRs do Dependabot (04/12/2026).** Um PR "verde" não basta: os testes do GitHub usam Python e Node fixos e não montam as imagens do Docker. Classificação:
 - **aplicadas** (correção ou versão menor, testadas): pydantic-settings 2.16.3, python-multipart 0.0.34, pylibjpeg-libjpeg 2.5.0, next-intl 4.16.3, postcss 8.5.34, glob 14.0.7 e cross-spawn 7.1.2 (ferramentas de auditoria), actions/setup-python v7, zaproxy/action-baseline 0.15.0, cloudflared 2026.11.2, mailpit v1.33;
 - **não aceitas agora** (o `dependabot.yml` registra o motivo e não as reabre): Python 3.15 e Node 26 nas imagens (os testes usam 3.11 e a LTS), TypeScript 7 e Next 16 (migrações planejadas), bcrypt 5 (quebra o passlib das senhas antigas) e PostgreSQL 19 (versão principal muda o formato dos dados; só com cópia e migração);
-- **dependem de teste no Docker** (ficam abertas): SQLAlchemy 2.1, three, faster-whisper/tokenizers/huggingface-hub (voz), Orthanc (digest novo) e OHIF 3.13.
+- **SQLAlchemy 2.0 → 2.1.8 (aplicada depois, no mesmo dia):** na 2.1, o endereço `postgresql://` passou a usar o driver psycopg 3 por padrão; o Rádix usa o psycopg2. A configuração agora escreve o driver no endereço (`postgresql+psycopg2://`), e o `.env` de quem já tem o sistema continua valendo (`tests/test_config_banco.py`);
+- **dependem de teste no Docker** (ficam abertas): three, faster-whisper/tokenizers/huggingface-hub (voz), Orthanc (digest novo) e OHIF 3.13.
 
 
 ## 8. Registros de auditoria (resumo)

@@ -55,8 +55,8 @@
   {
    "type": "library",
    "name": "SQLAlchemy",
-   "version": "2.0.28",
-   "purl": "pkg:pypi/sqlalchemy@2.0.28",
+   "version": "2.1.8",
+   "purl": "pkg:pypi/sqlalchemy@2.1.8",
    "properties": [
     {
      "name": "radix:parte",
@@ -67,7 +67,7 @@
      "value": "direta"
     }
    ],
-   "bom-ref": "pkg:pypi/sqlalchemy@2.0.28|backend"
+   "bom-ref": "pkg:pypi/sqlalchemy@2.1.8|backend"
   },
   {
    "type": "library",

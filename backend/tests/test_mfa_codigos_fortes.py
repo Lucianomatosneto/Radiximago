@@ -215,7 +215,7 @@ def test_padrao_e_0_e_valor_fora_de_0_1_impede_de_ligar():
 # --- migracao f1a3c5e7b9d2 em banco proprio -----------------------------------
 
 def test_migracao_invalida_os_codigos_antigos_e_marca_so_quem_tem_aplicativo():
-    url = make_url(os.environ["DATABASE_URL"])
+    url = make_url(os.environ["DATABASE_URL"]).set(drivername="postgresql+psycopg2")  # o driver do Radix (SQLAlchemy 2.1)
     nome = f"{url.database}_migracao_mfa"
     raiz = create_engine(url.set(database="postgres"), isolation_level="AUTOCOMMIT")
     try:
