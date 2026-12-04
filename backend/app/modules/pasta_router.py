@@ -37,7 +37,7 @@ from app.modules import orthanc_client
 from app.modules.audit_logs import AuditLog
 from app.modules.auth import obter_usuario_atual
 from app.modules.orthanc_references import OrthancReference
-from app.modules.pasta import PastaItem
+from app.modules.pasta import DIAS_GUARDAR_PASTA, PastaItem, apagar_itens, expira_em
 from app.modules.reconstrucao.dicom_derivado import gerar_instancia_colorida
 from app.modules.reconstrucao.router import (
     TRAVA,
@@ -120,6 +120,7 @@ def _saida(item: PastaItem) -> dict:
         "bytes": item.bytes,
         "parametros": item.parametros,
         "criado_em": item.criado_em.isoformat() if item.criado_em else None,
+        "expira_em": expira_em(item).isoformat() if item.criado_em else None,
     }
 
 
@@ -141,7 +142,7 @@ def listar_pasta(
              .order_by(PastaItem.id.desc()).all())
     usados, total_itens = _uso(db, usuario)
     return {"itens": [_saida(i) for i in itens], "bytes_usados": usados, "limite_bytes": LIMITE_BYTES,
-            "itens_usados": total_itens, "limite_itens": LIMITE_ITENS}
+            "itens_usados": total_itens, "limite_itens": LIMITE_ITENS, "dias_guarda": DIAS_GUARDAR_PASTA}
 
 
 # --------------------------------------------------------------------- reformatacao
@@ -348,16 +349,10 @@ def zip_do_item(item_id: int, usuario: User = Depends(obter_usuario_atual), db: 
 @router.delete("/{item_id}")
 def apagar_item(item_id: int, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
     item = _item_do_dono(db, item_id, usuario)
-    falhas = 0
-    for ident in item.instancias_orthanc:
-        try:
-            orthanc_client.excluir_instancia(ident)
-        except Exception:  # ja apagada no Orthanc: segue
-            falhas += 1
-    ref_id = item.orthanc_reference_id
-    db.delete(item)
+    ref_id, tipo, total = item.orthanc_reference_id, item.tipo, item.total_imagens
+    _, falhas = apagar_itens(db, [item])
     _auditar(db, usuario, "pasta_item_apagado", ref_id,
-             f"Item da pasta pessoal apagado ({item.tipo}, {item.total_imagens} imagens"
+             f"Item da pasta pessoal apagado ({tipo}, {total} imagens"
              + (f"; {falhas} ja nao estavam no Orthanc" if falhas else "") + ").")
     db.commit()
     return {"mensagem": "Item apagado da sua pasta."}

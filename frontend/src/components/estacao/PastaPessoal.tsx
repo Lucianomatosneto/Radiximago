@@ -39,6 +39,8 @@ export interface ItemPasta {
   total_imagens: number
   bytes: number
   criado_em: string | null
+  /** quando sai da pasta (prazo de guarda, LGPD - 04/12/2026) */
+  expira_em?: string | null
   parametros: { rotulos?: string[]; passo_graus?: number; intervalo_mm?: number }
 }
 
@@ -46,6 +48,14 @@ interface Uso {
   itens: ItemPasta[]
   bytes_usados: number
   limite_bytes: number
+  dias_guarda?: number
+}
+
+/** "04/12/2027" (data em que o item sai da pasta) */
+export function dataCurta(iso: string | null | undefined, idioma: 'pt' | 'en' = 'pt'): string | null {
+  if (!iso) return null
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString(idioma === 'en' ? 'en-GB' : 'pt-BR')
 }
 
 export interface PropsPasta {
@@ -242,6 +252,9 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
             </p>
           </div>
         )}
+        {uso?.dias_guarda && (
+          <p className="text-[11px] leading-snug text-slate-500">{t('prazo', { anos: Math.round(uso.dias_guarda / 365) })}</p>
+        )}
         {uso && uso.itens.length === 0 && <p className="text-xs text-slate-400">{t('vazia')}</p>}
         {uso && uso.itens.length > 0 && (
           <ul className="space-y-1" aria-label={t('lista')}>
@@ -250,6 +263,9 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
                 <p className="truncate text-slate-200">
                   {t('item', { tipo: t(`tipo.${it.tipo}`), nome: it.nome || t('semNome'), total: it.total_imagens })}
                 </p>
+                {dataCurta(it.expira_em) && (
+                  <p className="text-[10px] text-slate-500">{t('expira', { data: dataCurta(it.expira_em) as string })}</p>
+                )}
                 <div className="mt-1 flex flex-wrap gap-1">
                   <button type="button" onClick={() => setVendo(it)} className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-slate-100 hover:bg-white/10">
                     <Eye aria-hidden="true" className="h-3.5 w-3.5" />{t('ver')}
