@@ -52,6 +52,7 @@ export default function EtiquetaMarcacoes({
   areaPropria,
   janela = false,
   semCompartilhar = false,
+  painel = false,
 }: {
   item: ItemDescritivel
   className?: string
@@ -83,6 +84,9 @@ export default function EtiquetaMarcacoes({
   /** 29/11/2026 (ponto 10): o "Compartilhar" esta na barra de acoes do
    *  visualizador - nao repete aqui, embaixo de "Minhas anotações" */
   semCompartilhar?: boolean
+  /** 04/12/2026: so o conteudo, ja aberto, dentro de um painel (Estacao de
+   *  trabalho da tomografia) - sem o selo "i" e sem posicionamento */
+  painel?: boolean
 }) {
   const t = useTranslations('Visualizador.marcacoes')
   const descrever = useDescricaoCuradoria()
@@ -433,6 +437,8 @@ export default function EtiquetaMarcacoes({
       )}
     </button>
   )
+
+  if (painel) return <div className="text-[13px]">{conteudo}</div>
 
   return (
     <div

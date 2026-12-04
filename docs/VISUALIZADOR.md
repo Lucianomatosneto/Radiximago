@@ -235,6 +235,33 @@ testadas, e `cena.ts`):
 
 Conferido num Chrome com o volume sintético: dentes sem o osso, MIP, vista lateral, pele, e o recorte que continua valendo depois de girar o 3D.
 
+### A Estação como tela da tomografia (04/12/2026)
+
+Decisão do Luciano (01/12/2026, "Tudo na Estação"): **a tomografia abre na
+Estação de trabalho**; o OHIF continua sendo o visualizador das radiografias.
+
+| O quê | Como funciona |
+|---|---|
+| Abrir | No visualizador em sequência (Pesquisa, Minhas imagens, Compartilhadas comigo), com **uma imagem na tela** e a imagem atual sendo uma tomografia (série de cortes), a Estação abre sozinha por cima do visualizador, já na série da ficha. Na **grade** (várias imagens lado a lado), continua o visualizador. Se a lista de séries do exame não chega, continua o visualizador |
+| Voltar | O botão **"Visualizador"** volta ao visualizador antigo (OHIF, com o painel "Tomografia") daquela imagem; o botão **"Estação de trabalho"** da barra reabre |
+| Sequência | **‹ 2/5 ›** no alto: passa para a imagem anterior ou a próxima sem sair. Radiografia volta ao visualizador; outra tomografia abre na Estação. Com a Estação na tela, as teclas (setas, Esc, R) são dela, não do visualizador |
+| Barra de ações | **Imprimir** (prancha), **⬇ Imagens (ZIP)**, **⬇ DICOM (ZIP)**, **★ Minhas imagens** e **Enviar** (para o meu e-mail ou para outra pessoa do Rádix). São as mesmas ações, com as mesmas regras, da barra do visualizador; o resultado (salva, erro) aparece na própria barra |
+| Ficha | Primeira seção do painel da direita: **Ficha da curadoria e anotações** — a mesma descrição do "i" do visualizador (exame, achados, marcações, descrição didática), as **Minhas anotações** e o número da imagem |
+
+A página `/estacao?estudo=...` continua existindo (sem ficha, sem barra de ações
+e sem navegação), para abrir uma série da pasta pessoal.
+
+**Próxima entrega (combinada):** gerar a **panorâmica a partir do volume**
+clicando os pontos da arcada no axial da Estação (hoje o traçado fica na tela
+de reconstrução da Curadoria).
+
+Testes: `telas/visualizador-sequencial.test.tsx` (abre sozinha, ficha, barra,
+teclas, voltar e reabrir, navegação, grade), `telas/estacao.test.tsx` (barra,
+ficha, navegação) e `telas/etiqueta-marcacoes.test.tsx` (ficha no modo painel).
+Conferido num Chrome: Minhas imagens → "Ver em sequência" com uma tomografia e
+uma radiografia — a Estação abre com a ficha e a barra; Enviar, Imprimir e
+"outra pessoa" abrem por cima dela; a radiografia volta ao visualizador.
+
 ### Pasta pessoal: reformatação e aquisição em rotação (01/12/2026)
 
 Pedido do Luciano: *"gerar diversas imagens em rotação superior, inferior,

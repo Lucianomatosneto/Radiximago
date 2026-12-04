@@ -638,3 +638,34 @@ it('controles no canto de cada quadro: zoom, mover e brilho/contraste arrastando
   const tres = screen.getByRole('toolbar', { name: 'Controles do quadro 3D' })
   expect(within(tres).queryByRole('button', { name: /Brilho e contraste/ })).toBeNull()
 })
+
+it('aberta pelo visualizador (04/12): barra de acoes, ficha, navegacao e "Visualizador" no lugar de "Voltar"', async () => {
+  const anterior = vi.fn()
+  const { voltar } = await abrir({
+    rotuloVoltar: 'Visualizador',
+    navegacao: { posicao: '2/3', anterior },
+    barraAcoes: <button type="button">ação de teste</button>,
+    painelFicha: <p>ficha de teste</p>,
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Visualizador' }))
+  expect(voltar).toHaveBeenCalledTimes(1)
+  const seq = screen.getByRole('group', { name: 'Imagens da sequência' })
+  expect(within(seq).getByText('2/3')).toBeTruthy()
+  fireEvent.click(within(seq).getByRole('button', { name: 'Imagem anterior da sequência' }))
+  expect(anterior).toHaveBeenCalledTimes(1)
+  expect((within(seq).getByRole('button', { name: 'Próxima imagem da sequência' }) as HTMLButtonElement).disabled).toBe(true)
+  expect(within(screen.getByRole('group', { name: 'Ações da imagem' })).getByRole('button', { name: 'ação de teste' })).toBeTruthy()
+  // a ficha e a primeira secao do painel, aberta
+  const painel = screen.getByRole('complementary', { name: 'Painel de ajustes' })
+  const secoes = within(painel).getAllByRole('button', { expanded: true })
+  expect(secoes[0].textContent).toBe('Ficha da curadoria e anotações')
+  expect(within(painel).getByText('ficha de teste')).toBeTruthy()
+})
+
+it('aberta sozinha (endereco /estacao): sem barra de acoes, sem ficha e sem navegacao', async () => {
+  await abrir()
+  expect(screen.getByRole('button', { name: 'Voltar' })).toBeTruthy()
+  expect(screen.queryByRole('group', { name: 'Imagens da sequência' })).toBeNull()
+  expect(screen.queryByRole('group', { name: 'Ações da imagem' })).toBeNull()
+  expect(screen.queryByText('Ficha da curadoria e anotações')).toBeNull()
+})

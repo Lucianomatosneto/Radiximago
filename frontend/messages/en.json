@@ -3964,7 +3964,8 @@
       "obliquo": "Oblique planes",
       "tresD": "3D",
       "medidas": "Measurements ({n})",
-      "gerar": "Reformat along the chosen axis"
+      "gerar": "Reformat along the chosen axis",
+      "ficha": "Curation record and notes"
     },
     "matriz": "Matrix",
     "voxel": "Voxel",
@@ -4013,7 +4014,7 @@
     "erroCarregar": "Could not load the images. Please try again.",
     "erroEstudo": "Address without the CT study.",
     "abrirNaEstacao": "Workstation",
-    "abrirNaEstacaoDica": "Open this CT in the Workstation (MPR, oblique, 3D and measurements)",
+    "abrirNaEstacaoDica": "Back to the Workstation (the CT screen: full-resolution planes, rotating lines, 3D, measurements and personal folder)",
     "sair": "Sign out",
     "gerar": {
       "dica": "Rotate the lines until the plane is aligned with the structure (e.g. the long axis of the tooth). Slices are parallel to the active view plane ({plano}), from \"From\" to \"To\" (in mm, from the centre), with the thickness and mode chosen above.",
@@ -4206,7 +4207,14 @@
         "confirmarTexto": "The 3D will rotate and take {total} pictures, every {passo}°, saved to YOUR folder for this study. Only you can see them. Do not touch the 3D until it finishes.",
         "confirmarBotao": "Capture"
       }
-    }
+    },
+    "voltarVisualizador": "Viewer",
+    "sequencia": "Images in the sequence",
+    "imagemAnterior": "Previous image in the sequence",
+    "imagemProxima": "Next image in the sequence",
+    "acoes": "Image actions",
+    "baixarImagensCurto": "⬇ Images (ZIP)",
+    "baixarDicomCurto": "⬇ DICOM (ZIP)"
   },
   "Enviar": {
     "botao": "Send",

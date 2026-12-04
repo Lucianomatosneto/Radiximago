@@ -241,3 +241,15 @@ describe('"?" de cada marcacao: definicao do achado', () => {
     expect(isolar).not.toHaveBeenCalled()
   })
 })
+
+describe('painel (Estacao de trabalho da tomografia, 04/12/2026)', () => {
+  it('mostra o conteudo ja aberto, sem o selo "i" e com as anotacoes', () => {
+    montarTela(<EtiquetaMarcacoes item={ITEM} painel curationId={7} semCompartilhar />)
+    expect(screen.queryByRole('button', { name: /Ver a descrição da curadoria/ })).toBeNull()
+    expect(screen.getByText('Curadoria da imagem #3')).toBeTruthy()
+    expect(document.body.textContent).toContain('Lesão periapical no 36 (texto de teste).')
+    expect(document.body.textContent).toContain('Marcação 1')
+    expect(screen.getByRole('button', { name: 'minhas notas' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'compartilhar' })).toBeNull()
+  })
+})

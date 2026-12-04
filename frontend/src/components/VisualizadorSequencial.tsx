@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
+import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import MiniaturaImagem from './MiniaturaImagem'
 import ImagemPrincipalMarcada from './detalhe/ImagemPrincipalMarcada'
@@ -17,6 +18,11 @@ import { BotaoComPrancha } from './impressao/MenuPrancha'
 import BotaoEnviar from './envios/BotaoEnviar'
 import MenuImpressao from './impressao/MenuImpressao'
 import { BotaoAnexosImagem } from './anexos/AnexosCuradoria'
+
+// ESTACAO DE TRABALHO COMO TELA DA TOMOGRAFIA (04/12/2026, decisao do Luciano:
+// "Tudo na Estacao"). Carregada so quando uma tomografia abre (o motor 3D e
+// grande); o OHIF continua sendo o visualizador das radiografias.
+const EstacaoTrabalho = dynamic(() => import('./estacao/EstacaoTrabalho'), { ssr: false })
 import type { Marcacao } from '../lib/marcacoes'
 import type { InfoCompartilhamento } from './compartilhar/AnotacoesCompartilhadas'
 import { textoMarcacao } from '../lib/descricaoCuradoria'
@@ -168,6 +174,11 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   const [erro, setErro] = useState('')
   const [telaCheia, setTelaCheia] = useState(false)
   const [infoSerie, setInfoSerie] = useState<InfoSerie | null>(null)
+  // tomografia: abre na Estacao; "Voltar" da Estacao guarda aqui qual imagem
+  // a pessoa preferiu ver no visualizador antigo (OHIF)
+  const [estacaoFechadaPara, setEstacaoFechadaPara] = useState<number | null>(null)
+  // com a Estacao na tela, as teclas sao dela (setas, Esc, R...)
+  const estacaoAbertaRef = useRef(false)
   const [baixandoImagens, setBaixandoImagens] = useState(false)
   const [baixandoDicom, setBaixandoDicom] = useState(false)
   const [baixandoUnico, setBaixandoUnico] = useState(false)
@@ -389,6 +400,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   useEffect(() => {
     // tecla R com o foco fora do OHIF (dentro dele, o OHIF avisa)
     function aoTeclar(ev: KeyboardEvent) {
+      if (estacaoAbertaRef.current) return
       if ((ev.key !== 'r' && ev.key !== 'R') || ev.ctrlKey || ev.metaKey || ev.altKey) return
       const alvo = ev.target as HTMLElement | null
       if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.isContentEditable)) return
@@ -428,6 +440,12 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
 
   const atual = itens[indice]
   const seriesValidas = seriesDoItem === atual.curation_id ? series : []
+  const estudoAtual = estudoDe(atual.viewer_url)
+  // a Estacao abre sozinha com UMA imagem na tela, quando ela e uma tomografia
+  // (serie de cortes) e a lista de series dela ja chegou
+  const estacaoAberta =
+    !!infoSerie?.eh_serie && !emGrade && !!estudoAtual && seriesDoItem === atual.curation_id && estacaoFechadaPara !== atual.curation_id
+  estacaoAbertaRef.current = estacaoAberta
   const serieAtual = seriesValidas[indiceSerie] ?? null
   const urlBase =
     atual.viewer_url && serieAtual
@@ -744,6 +762,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent) {
+      if (estacaoAbertaRef.current) return
       if (evento.key === 'ArrowRight') irParaProxima()
       else if (evento.key === 'ArrowLeft') irParaAnterior()
       else if ((evento.key === 'k' || evento.key === 'K') && !evento.ctrlKey && !evento.metaKey && !evento.altKey) {
@@ -938,6 +957,65 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     { chave: 'todas', rotulo: t('impressao.todas'), itens: itens },
     { chave: 'tela', rotulo: t('impressao.daTela'), itens: emGrade ? itensPagina : [atual] },
   ]
+
+  // barra de acoes da tomografia DENTRO da Estacao: as mesmas acoes (e as
+  // mesmas regras) da barra do visualizador
+  const acoesTomografia = (
+    <>
+      {(mensagem || erro) && (
+        <span role={erro ? 'alert' : 'status'} title={erro || mensagem}
+          className={`max-w-[220px] truncate text-xs ${erro ? 'text-red-300' : 'text-emerald-300'}`}>
+          {erro || mensagem}
+        </span>
+      )}
+      <MenuImpressao compacto grupos={gruposPrancha} />
+      <button type="button" onClick={baixarZipImagens} disabled={baixandoImagens} className={CLASSE_BOTAO_COMPACTO}
+        title={t('baixarImagensZip', { total: infoSerie?.total_cortes ?? 0 })}>
+        {baixandoImagens ? t('baixando') : tEstacao('baixarImagensCurto')}
+      </button>
+      <button type="button" onClick={baixarZipDicom} disabled={baixandoDicom} className={CLASSE_BOTAO_COMPACTO} title={t('baixarDicomZip')}>
+        {baixandoDicom ? t('baixando') : tEstacao('baixarDicomCurto')}
+      </button>
+      <button type="button" onClick={salvarNoUsuario} disabled={salvando || jaSalvo} className={CLASSE_BOTAO_COMPACTO}>
+        {jaSalvo ? t('salva') : salvando ? t('salvando') : t('salvarNoUsuario')}
+      </button>
+      <BotaoEnviar
+        rotulo={enviando ? t('enviando') : undefined}
+        desativado={enviando}
+        grupos={gruposPrancha}
+        outraPessoa={(fechar) => <CompartilharImagem key={atual.curation_id} curationId={atual.curation_id} embutido={fechar} />}
+        paraBaixo
+        className={`${CLASSE_BOTAO_COMPACTO} inline-flex items-center gap-1.5`}
+      />
+    </>
+  )
+
+  // com a Estacao aberta, o visualizador por tras nao desenha nada (nem o
+  // OHIF, nem o quadro de informacoes ampliado, que ficaria por cima dela)
+  if (estacaoAberta && estudoAtual) {
+    return (
+      <div ref={containerRef} className="fixed inset-0 z-50 isolate bg-base">
+        {quadroConfirmacao}
+        <EstacaoTrabalho
+          key={atual.curation_id}
+          estudo={estudoAtual}
+          serieInicial={serieAtual?.series_instance_uid ?? null}
+          podeGerarSerie={['curador', 'administrador'].includes(String(sessaoAtual?.perfil))}
+          onVoltar={() => setEstacaoFechadaPara(atual.curation_id)}
+          rotuloVoltar={tEstacao('voltarVisualizador')}
+          navegacao={itens.length > 1 ? {
+            posicao: `${indice + 1}/${itens.length}`,
+            anterior: indice > 0 ? irParaAnterior : undefined,
+            proxima: indice < itens.length - 1 ? irParaProxima : undefined,
+          } : undefined}
+          barraAcoes={acoesTomografia}
+          painelFicha={
+            <EtiquetaMarcacoes item={atual} painel curationId={atual.curation_id} compartilhamento={atual.compartilhamento} semCompartilhar />
+          }
+        />
+      </div>
+    )
+  }
 
   return (
     <div ref={containerRef} className="fixed inset-0 z-50 isolate flex flex-col bg-base">
@@ -1295,20 +1373,16 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
                 {/* ESTACAO DE TRABALHO (30/11/2026): abre a serie no visualizador
                     proprio (MPR em resolucao total, obliquo, espessura, 3D e
                     medidas). O OHIF continua sendo o visualizador desta tela. */}
-                {estudoDe(atual.viewer_url) && (
-                  <a
-                    href={`/estacao?${new URLSearchParams({
-                      estudo: estudoDe(atual.viewer_url) as string,
-                      ...(serieAtual ? { serie: serieAtual.series_instance_uid } : {}),
-                    }).toString()}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                {estudoAtual && (
+                  <button
+                    type="button"
+                    onClick={() => setEstacaoFechadaPara(null)}
                     title={tEstacao('abrirNaEstacaoDica')}
                     data-abrir-estacao
                     className={CLASSE_BOTAO_COMPACTO}
                   >
                     {tEstacao('abrirNaEstacao')}
-                  </a>
+                  </button>
                 )}
               </>
             ) : (
