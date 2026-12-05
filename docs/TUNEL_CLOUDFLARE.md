@@ -141,6 +141,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\tunel-ligar.ps1
 
 ## Se algo der errado
 
+Desde 04/12/2026 os scripts `tunel-ligar.ps1` e `tunel-desligar.ps1` **param e avisam em vermelho** quando algo dá errado (antes o `tunel-ligar.ps1` escrevia "Pronto" mesmo com erro). O `tunel-ligar.ps1` confere a chave do túnel antes de ligar, sem mostrá-la na tela.
+
 ```powershell
 docker compose -f docker-compose.yml -f docker-compose.tunel.yml logs --tail 30 radix-cloudflared
 docker compose -f docker-compose.yml -f docker-compose.tunel.yml logs --tail 30 radix-api
@@ -148,7 +150,8 @@ docker compose -f docker-compose.yml -f docker-compose.tunel.yml logs --tail 30 
 
 | Mensagem | O que significa |
 |---|---|
-| "required variable CLOUDFLARE_TUNNEL_TOKEN is missing" | falta a linha do token no `.env` (Parte 2, passo 5) |
+| "O tunel NAO foi ligado: falta a chave…" (do `tunel-ligar.ps1`) ou "required variable CLOUDFLARE_TUNNEL_TOKEN is missing" | falta a linha do token no `.env` (Parte 2, passos 4 e 5). Para conferir sem mostrar a chave: `(Select-String -Path .env -Pattern '^CLOUDFLARE_TUNNEL_TOKEN=.+').Count` deve dar **1** |
+| `.env` salvo como `.env.txt` pelo Bloco de Notas | `Test-Path .env.txt` dá **True**: renomeie com `Rename-Item .env.txt .env` (se já existir um `.env`, junte a linha do token nele) |
 | "Unauthorized" / "Invalid tunnel secret" no cloudflared | token copiado errado; copie de novo, sem espaços |
 | página da Cloudflare "Error 1033" | o túnel está desligado: rode `tunel-ligar.ps1` |
 | página da Cloudflare "Bad gateway 502" | o Radix ainda está ligando; espere 1 minuto |
