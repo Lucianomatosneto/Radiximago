@@ -88,7 +88,8 @@ def _nome_limpo(nome: str | None) -> str:
 def _regravar(conteudo: bytes) -> tuple[bytes, str, str, int, int]:
     """Abre, confere e regrava a imagem sem metadados. Devolve (bytes, mime, extensao, largura, altura)."""
     try:
-        with Image.open(io.BytesIO(conteudo)) as im:
+        with Image.open(io.BytesIO(conteudo)) as aberta:
+            im: Image.Image = aberta
             formato = (im.format or "").upper()
             if formato not in FORMATOS:
                 raise HTTPException(status_code=422, detail="Só imagens JPEG, PNG ou WebP podem ser anexadas.")

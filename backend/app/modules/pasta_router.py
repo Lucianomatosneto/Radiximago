@@ -120,7 +120,7 @@ def _saida(item: PastaItem) -> dict:
         "bytes": item.bytes,
         "parametros": item.parametros,
         "criado_em": item.criado_em.isoformat() if item.criado_em else None,
-        "expira_em": expira_em(item).isoformat() if item.criado_em else None,
+        "expira_em": vence.isoformat() if (vence := expira_em(item)) else None,
     }
 
 

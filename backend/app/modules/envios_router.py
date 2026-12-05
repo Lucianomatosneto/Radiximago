@@ -62,7 +62,7 @@ from app.modules.images_router import ler_arquivo_limitado, receber_dicom
 from app.modules.orthanc_references import (
     DestinoImagem, OrthancReference, contar_cortes, filtro_exame_unico, propagar_ao_exame, visivel_para,
 )
-from app.modules.users import User, UserRole
+from app.modules.users import User, UserRole, perfil_texto
 
 router = APIRouter(prefix="/envios", tags=["Envio de imagens"])
 
@@ -85,7 +85,7 @@ AVISO_ENVIO_VERSAO = "2026-11-22"
 
 
 def _perfil(usuario: User) -> str:
-    return usuario.perfil.value if hasattr(usuario.perfil, "value") else str(usuario.perfil)
+    return perfil_texto(usuario)
 
 
 def _analista_valido(db: Session, destinatario_id: int | None, usuario: User) -> User:
@@ -203,6 +203,18 @@ def _buscar(db: Session, imagem_id: int) -> OrthancReference:
     return ref
 
 
+def _destinos_do_perfil(usuario: User) -> set[str]:
+    return DESTINOS_POR_PERFIL.get(usuario.perfil, set()) if usuario.perfil is not None else set()
+
+
+def _referencia_recebida(db: Session, resultado: dict) -> OrthancReference:
+    """Referencia que o recebimento acabou de gravar (ou achar, se repetida)."""
+    ref = db.get(OrthancReference, resultado["orthanc_reference_id"])
+    if ref is None:  # nao deve acontecer: o recebimento acabou de gravar a referencia
+        raise HTTPException(status_code=500, detail="Referencia da imagem nao encontrada.")
+    return ref
+
+
 def _auditar(db: Session, usuario: User, acao: str, ref: OrthancReference, detalhes: str) -> None:
     db.add(AuditLog(usuario_id=usuario.id, acao=acao, entidade="orthanc_reference",
                     entidade_id=ref.id, resultado="sucesso", detalhes=detalhes))
@@ -223,7 +235,7 @@ def enviar_imagem(
     db: Session = Depends(get_db),
 ):
     """Arquivo DICOM. Foto (JPG/PNG/WebP) entra so por /envios/foto (janela de 5 minutos)."""
-    if destino not in DESTINOS_POR_PERFIL.get(usuario.perfil, set()):
+    if destino not in _destinos_do_perfil(usuario):
         raise HTTPException(status_code=422, detail="Destino nao permitido para o seu perfil.")
     nota_limpa = _nota(nota)
     tipo = _tipo_informado(tipo_radiografia)
@@ -241,12 +253,12 @@ def enviar_imagem(
     resultado = receber_dicom(db, usuario, conteudo, destino=destino,
                               destinatario_id=destinatario_id, nota=nota_limpa, tipo_informado=tipo)
     if destino == DestinoImagem.ANALISE.value and resultado.get("status") == "importada":
-        ref = db.get(OrthancReference, resultado["orthanc_reference_id"])
+        ref = _referencia_recebida(db, resultado)
         _auditar(db, usuario, "imagem_enviada_analise", ref, f"para usuario_id={destinatario_id}")
         db.commit()
     resultado["enviada_para"] = 0
     if pessoas_ids or grupos_ids:
-        ref = db.get(OrthancReference, resultado["orthanc_reference_id"])
+        ref = _referencia_recebida(db, resultado)
         if ref.enviado_por_id == usuario.id:
             resultado["enviada_para"] = enviar_a_pessoas(db, ref, usuario, pessoas_ids, grupos_ids)
             db.commit()
@@ -333,7 +345,7 @@ def enviar_foto(
     db: Session = Depends(get_db),
 ):
     """Foto do negatoscopio (ou da galeria), ja ajustada e tarjada no celular."""
-    if destino not in DESTINOS_POR_PERFIL.get(usuario.perfil, set()):
+    if destino not in _destinos_do_perfil(usuario):
         raise HTTPException(status_code=422, detail="Destino nao permitido para o seu perfil.")
     if not confirmacao_sem_identificacao:
         raise HTTPException(status_code=422,
@@ -371,7 +383,7 @@ def enviar_foto(
         _auditar_recusa(db, usuario, motivos.get(erro.status_code, f"falha_{erro.status_code}"), janela.id)
         raise
 
-    ref = db.get(OrthancReference, resultado["orthanc_reference_id"])
+    ref = _referencia_recebida(db, resultado)
     if texto_antes.situacao == "tarjado":
         # a 2a leitura (na anonimizacao) ja nao acha o que foi coberto: o
         # curador precisa saber que havia texto

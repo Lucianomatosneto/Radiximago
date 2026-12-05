@@ -166,4 +166,6 @@ class Settings(BaseSettings):
         env_file = ".env"
         case_sensitive = True
 
-settings = Settings()
+# os campos obrigatorios vem das variaveis de ambiente / .env (pydantic-settings),
+# por isso o Mypy nao os ve na chamada
+settings = Settings()  # type: ignore[call-arg]

@@ -31,10 +31,11 @@ from __future__ import annotations
 
 import secrets
 from datetime import datetime, timedelta, timezone
+from typing import cast
 
 import jwt
 from fastapi import HTTPException
-from sqlalchemy import DateTime, ForeignKey, Integer, String, update
+from sqlalchemy import CursorResult, DateTime, ForeignKey, Integer, String, update
 from sqlalchemy.orm import Session
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -130,15 +131,15 @@ def usar_janela(db: Session, usuario_id: int, comprovante: str) -> JanelaEnvioFo
         raise JanelaRecusada(422, "comprovante_de_outro_usuario", "Envio sem autorizacao valida. Comece de novo.")
     momento = agora()
     limite = momento - timedelta(seconds=settings.FOTO_JANELA_TOLERANCIA_SEGUNDOS)
-    marcou = db.execute(
+    marcou = cast(CursorResult, db.execute(
         update(JanelaEnvioFoto)
         .where(JanelaEnvioFoto.identificador == dados["jti"], JanelaEnvioFoto.usuario_id == usuario_id,
                JanelaEnvioFoto.usada_em.is_(None), JanelaEnvioFoto.cancelada_em.is_(None),
                JanelaEnvioFoto.expira_em >= limite)
         .values(usada_em=momento)
-    ).rowcount
+    )).rowcount
     janela = db.query(JanelaEnvioFoto).filter(JanelaEnvioFoto.identificador == dados["jti"]).first()
-    if marcou:
+    if marcou and janela is not None:
         db.commit()
         return janela
     db.rollback()

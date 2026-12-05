@@ -11,6 +11,7 @@ curadoria ou DISPENSAR - tudo registrado no historico e na auditoria.
 """
 
 import re
+from enum import Enum
 from datetime import datetime
 
 from fastapi import Depends, HTTPException
@@ -88,12 +89,12 @@ def definicao_item(chave: str) -> tuple[str, str, type | None] | None:
     return None
 
 
-def _validar_sugestao(chave: str, tipo: str, enum_valores: type | None, valor):
+def _validar_sugestao(chave: str, tipo: str, enum_valores: type[Enum] | None, valor):
     """Valor proposto pelo revisor: so nos itens com lista de valores ou dentes."""
     if valor is None or valor == "" or valor == []:
         return None
     if tipo == "valor":
-        if not isinstance(valor, str) or valor not in {e.value for e in enum_valores}:
+        if enum_valores is None or not isinstance(valor, str) or valor not in {e.value for e in enum_valores}:
             raise HTTPException(status_code=422, detail=f"Valor sugerido inválido para '{chave}'.")
         return valor
     if tipo == "dentes":

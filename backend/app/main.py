@@ -98,7 +98,8 @@ app.add_middleware(
 # todas as rotas + limites proprios decorados nas rotas sensiveis/pesadas
 # (login, redefinicao de senha, e-mail, ZIP). Resposta 429 em portugues.
 app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, resposta_limite_excedido)
+# o Starlette tipa o tratador com Exception generica; o nosso recebe a subclasse
+app.add_exception_handler(RateLimitExceeded, resposta_limite_excedido)  # type: ignore[arg-type]
 
 # sessao renovada enquanto o usuario esta usando (ver app/core/sessao.py)
 app.middleware("http")(renovar_sessao)

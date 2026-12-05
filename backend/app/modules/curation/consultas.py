@@ -15,7 +15,7 @@ from app.core.cabecalhos import disposicao_de_arquivo
 from app.core.config import settings
 from app.core.database import get_db
 from app.modules.auth import exigir_perfis, PERFIS_CURADORIA, PERFIS_FICHA_LEITURA
-from app.modules.users import User
+from app.modules.users import User, perfil_texto
 from app.modules.orthanc_references import (
     DestinoImagem, OrthancReference, contar_cortes, cortes_da_serie, filtro_exame_unico, texto_do_exame,
     visivel_para,
@@ -63,7 +63,7 @@ def _nomes_usuarios(db: Session, ids: set[int]) -> dict[int, str]:
 
 
 def _perfil(usuario: User) -> str:
-    return usuario.perfil.value if hasattr(usuario.perfil, "value") else str(usuario.perfil)
+    return perfil_texto(usuario)
 
 
 PERFIS_SEGUNDA_OPINIAO = ("curador", "administrador")
@@ -207,9 +207,9 @@ def listar_pendentes(
             .group_by(tipo_da_fila, Curation.curador_id)
             .all()
         )
-        nomes_outros = _nomes_usuarios(db, {cid for _, cid, _ in linhas})
+        nomes_outros = _nomes_usuarios(db, {cid for _, cid, _ in linhas if cid is not None})
         em_andamento_outros = [
-            {"tipo": tipo_linha, "curador": nomes_outros.get(cid), "total": total}
+            {"tipo": tipo_linha, "curador": nomes_outros.get(cid) if cid is not None else None, "total": total}
             for tipo_linha, cid, total in linhas
         ]
     registros = consulta_base.offset(skip).limit(limit).all()
@@ -221,7 +221,7 @@ def listar_pendentes(
     itens = [
         {
             "curation_id": curation_id,
-            "sugerida_por": nomes.get(sugerida_por_id),
+            "sugerida_por": nomes.get(sugerida_por_id) if sugerida_por_id is not None else None,
             "orthanc_reference_id": ref.id,
             "orthanc_id": ref.orthanc_id,
             "study_instance_uid": ref.study_instance_uid,

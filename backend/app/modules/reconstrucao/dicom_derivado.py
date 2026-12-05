@@ -64,7 +64,7 @@ def gerar_instancia(
     ds = FileDataset("derivada.dcm", {}, file_meta=meta, preamble=b"\0" * 128)
     for campo in CAMPOS_DO_ESTUDO:
         if campo in origem:
-            setattr(ds, campo, origem.data_element(campo).value)
+            setattr(ds, campo, origem[campo].value)
     if estudo_uid:
         _estudo_da_pasta(ds, estudo_uid)
     ds.SOPClassUID = SecondaryCaptureImageStorage
@@ -153,7 +153,7 @@ def gerar_instancia_reformatada(
     ds = FileDataset("obliquo.dcm", {}, file_meta=meta, preamble=b"\0" * 128)
     for campo in CAMPOS_DO_ESTUDO + CAMPOS_DA_TOMOGRAFIA:
         if campo in origem:
-            setattr(ds, campo, origem.data_element(campo).value)
+            setattr(ds, campo, origem[campo].value)
     if "KVP" not in ds:
         ds.KVP = ""  # obrigatorio na tomografia (tipo 2), pode ficar vazio
     if estudo_uid:
@@ -231,7 +231,7 @@ def gerar_instancia_colorida(
     ds = FileDataset("rotacao.dcm", {}, file_meta=meta, preamble=b"\0" * 128)
     for campo in CAMPOS_DO_ESTUDO:
         if campo in origem:
-            setattr(ds, campo, origem.data_element(campo).value)
+            setattr(ds, campo, origem[campo].value)
     _estudo_da_pasta(ds, estudo_uid)
     ds.SOPClassUID = SecondaryCaptureImageStorage
     ds.SOPInstanceUID = meta.MediaStorageSOPInstanceUID

@@ -16,7 +16,7 @@ from typing import Annotated, List, Literal, Optional
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import and_, exists, func, or_, text
+from sqlalchemy import and_, any_, exists, func, literal, or_, text
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -323,7 +323,7 @@ def pesquisar_imagens(
             ).bindparams(situacao_dente=situacao_dente.value)
         )
     if estrutura is not None:
-        consulta = consulta.filter(Curation.estruturas_extradentais.any(estrutura.value))
+        consulta = consulta.filter(literal(estrutura.value) == any_(Curation.estruturas_extradentais))
 
     # Busca por palavras (texto livre, com sinonimos) e termo do vocabulario.
     if texto:
@@ -350,7 +350,7 @@ def pesquisar_imagens(
     # Filtro por dente especifico (o array de dentes contem aquele numero) -
     # mantido exatamente como antes, nenhuma mudanca de comportamento.
     if dente is not None:
-        consulta = consulta.filter(Curation.dentes.any(dente))
+        consulta = consulta.filter(literal(dente) == any_(Curation.dentes))
 
     # Filtros derivados do dente: arcada e lado - inalterados.
     if arcada == "superior":
@@ -559,7 +559,8 @@ def reduzir_para_miniatura(conteudo_png: bytes, tamanho: tuple[int, int] = TAMAN
     from PIL import Image
 
     lado, qualidade = tamanho
-    with Image.open(io.BytesIO(conteudo_png)) as imagem:
+    with Image.open(io.BytesIO(conteudo_png)) as aberta:
+        imagem: Image.Image = aberta
         if max(imagem.size) <= lado:
             return conteudo_png, "image/png"
         imagem.thumbnail((lado, lado))

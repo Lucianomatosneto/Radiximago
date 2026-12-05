@@ -34,13 +34,13 @@ from app.modules.grupos import EnvioDestinatario
 from app.modules.curations import Curation, CurationReview, StatusCuradoria, StatusRevisao
 from app.modules.orthanc_references import DestinoImagem, OrthancReference
 from app.modules.pasta import PastaItem
-from app.modules.users import User
+from app.modules.users import User, perfil_texto
 
 router = APIRouter(prefix="/visualizador", tags=["Visualizador (portaria das imagens)"])
 
 
 def _perfil(usuario: User) -> str:
-    return usuario.perfil.value if hasattr(usuario.perfil, "value") else str(usuario.perfil)
+    return perfil_texto(usuario)
 
 
 def _uids_permitidos(db: Session, usuario: User, uids: frozenset[str]) -> set[str]:
@@ -61,13 +61,13 @@ def _uids_permitidos(db: Session, usuario: User, uids: frozenset[str]) -> set[st
                 db.query(EnvioDestinatario.orthanc_reference_id)
                 .filter(EnvioDestinatario.destinatario_id == usuario.id)
             ),
-        )).all()
+        )).all() if u
     }
     # 01/12/2026: a PASTA da pessoa (reformatacoes e rotacoes do 3D que ela
     # gerou, num estudo privado) - so o dono abre
     proprias |= {
         u for (u,) in db.query(PastaItem.estudo_uid)
-        .filter(PastaItem.usuario_id == usuario.id, PastaItem.estudo_uid.in_(list(uids))).all()
+        .filter(PastaItem.usuario_id == usuario.id, PastaItem.estudo_uid.in_(list(uids))).all() if u
     }
     if usuario.perfil in PERFIS_CURADORIA:
         # curador: estudos da fila de curadoria (ja anonimizados); imagens
@@ -80,22 +80,22 @@ def _uids_permitidos(db: Session, usuario: User, uids: frozenset[str]) -> set[st
             for (u,) in ativos.join(Curation, Curation.orthanc_reference_id == OrthancReference.id)
             .join(CurationReview, CurationReview.curation_id == Curation.id)
             .filter(CurationReview.status.in_((StatusRevisao.SOLICITADA.value, StatusRevisao.RESPONDIDA.value)))
-            .all()
+            .all() if u
         }
-        fila = {u for (u,) in ativos.filter(OrthancReference.destino == DestinoImagem.FILA.value).all()}
+        fila = {u for (u,) in ativos.filter(OrthancReference.destino == DestinoImagem.FILA.value).all() if u}
         return fila | em_segunda_opiniao | proprias
     aprovados = {
         u
         for (u,) in ativos.join(Curation, Curation.orthanc_reference_id == OrthancReference.id)
         .filter(Curation.status == StatusCuradoria.APROVADA.value)
-        .all()
+        .all() if u
     }
     compartilhados = {
         u
         for (u,) in ativos.join(Curation, Curation.orthanc_reference_id == OrthancReference.id)
         .join(CompartilhamentoImagem, CompartilhamentoImagem.curation_id == Curation.id)
         .filter(CompartilhamentoImagem.destinatario_id == usuario.id)
-        .all()
+        .all() if u
     }
     return aprovados | compartilhados | proprias
 

@@ -96,7 +96,7 @@ def ligacao_do_termo(termo_normalizado: str) -> dict | None:
     """O que o termo do vocabulario encontra na ficha:
     {"relacao", "achados", "regioes", "grupos", "situacoes", "estruturas"}.
     Mesmo nome de achado/regiao da ficha: relacao "mesmo_nome". Sem ligacao: None."""
-    alvo = {campo: [] for campo in CAMPOS_ALVO}
+    alvo: dict[str, list[str]] = {campo: [] for campo in CAMPOS_ALVO}
     achado = achado_do_termo(termo_normalizado)
     regiao = regiao_do_termo(termo_normalizado)
     if achado or regiao:

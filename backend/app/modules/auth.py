@@ -31,7 +31,7 @@ from app.core.email import (
     enviar_email_redefinicao_senha,
     enviar_email_solicitacao_recebida,
 )
-from app.modules.users import User, UserRole
+from app.modules.users import User, UserRole, perfil_texto
 from app.modules.access_requests import AccessRequest, IntencaoPerfil, StatusSolicitacaoAcesso
 from app.modules.audit_logs import AuditLog
 from app.modules.sessoes import SessaoUsuario
@@ -306,14 +306,15 @@ def obter_usuario_atual(request: Request, token: str | None = Depends(obter_toke
     payload = decodificar_token(token)
     if not payload:
         raise HTTPException(status_code=401, detail="Token inválido ou expirado")
-    usuario = db.query(User).filter(User.id == int(payload.get("sub"))).first()
+    usuario = db.query(User).filter(User.id == int(payload["sub"])).first()
     if not usuario or usuario.bloqueado or not usuario.ativo or usuario.excluido:
         raise HTTPException(status_code=401, detail="Acesso negado")
     # a sessao do token precisa continuar ABERTA (saiu, entrou de novo ou
     # trocou a senha -> fechada). Tokens antigos, sem "jti", nao valem mais.
     if not sessao_aberta(db, payload.get("jti"), usuario.id):
         raise HTTPException(status_code=401, detail="Sessão encerrada. Entre novamente.")
-    request.state.sessao_jti = payload.get("jti")
+    jti: str = payload["jti"]  # sessao_aberta ja conferiu que existe
+    request.state.sessao_jti = jti
     # TERMOS (10/11/2026). Antes de usar o sistema, a pessoa precisa ter:
     # 1) aceito os Termos de Uso + anexo do perfil + Politica de Privacidade
     #    na versao atual (primeiro acesso e cada nova versao);
@@ -325,12 +326,12 @@ def obter_usuario_atual(request: Request, token: str | None = Depends(obter_toke
     if caminho not in livres:
         if not termos_uso.termos_aceitos(db, usuario):
             raise HTTPException(status_code=403, detail=termos_uso.CODIGO_PENDENTE)
-        if not termo_ciencia.termo_aceito(db.get(SessaoUsuario, payload.get("jti"))):
+        if not termo_ciencia.termo_aceito(db.get(SessaoUsuario, jti)):
             raise HTTPException(status_code=403, detail=termo_ciencia.CODIGO_PENDENTE)
-    registrar_uso(db, payload.get("jti"))  # "ultimo uso" visto em Meus acessos (no maximo a cada 5 min)
+    registrar_uso(db, jti)  # "ultimo uso" visto em Meus acessos (no maximo a cada 5 min)
     # usuario conferido no banco: a resposta pode renovar a sessao
     # (app/core/sessao.py - quem esta trabalhando nao e deslogado no meio)
-    request.state.usuario_sessao = (usuario.id, usuario.perfil.value if hasattr(usuario.perfil, "value") else str(usuario.perfil))
+    request.state.usuario_sessao = (usuario.id, perfil_texto(usuario))
     return usuario
 
 # Registro central de quais perfis podem acessar cada area do sistema -

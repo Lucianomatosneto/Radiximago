@@ -33,7 +33,7 @@ from app.core.database import Base, get_db
 from app.core.rate_limit import LIMITE_SUGESTAO, limiter
 from app.modules.audit_logs import AuditLog
 from app.modules.auth import PERFIS_ADMIN, exigir_perfis, obter_usuario_atual
-from app.modules.users import User
+from app.modules.users import User, perfil_texto
 
 
 class AndamentoSugestao(str, enum.Enum):
@@ -89,7 +89,7 @@ class MudancaAndamento(BaseModel):
 
 
 def _perfil(usuario: User) -> str:
-    return usuario.perfil.value if hasattr(usuario.perfil, "value") else str(usuario.perfil)
+    return perfil_texto(usuario)
 
 
 def _dados(s: Sugestao, completo: bool) -> dict:

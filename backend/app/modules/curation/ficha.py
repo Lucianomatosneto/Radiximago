@@ -25,7 +25,7 @@ def _regioes_unicas(regioes) -> list[str] | None:
     """Regioes que a imagem mostra, sem repetir e na ordem recebida."""
     if regioes is None:
         return None
-    return list(dict.fromkeys(_valor(r) for r in regioes))
+    return list(dict.fromkeys(v for r in regioes if (v := _valor(r)) is not None))
 
 
 # ---------------------------------------------------------------------

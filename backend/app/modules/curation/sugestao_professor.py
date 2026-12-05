@@ -72,7 +72,10 @@ def _rascunho(db: Session, curation_id: int, usuario: User) -> tuple[Curation, O
     ficha = _buscar_ficha(db, curation_id, usuario, escrita=True)
     if ficha.sugerida_por_id != usuario.id:
         raise HTTPException(status_code=404, detail="Ficha nao encontrada.")
-    return ficha, db.get(OrthancReference, ficha.orthanc_reference_id)
+    ref = db.get(OrthancReference, ficha.orthanc_reference_id)
+    if ref is None:
+        raise HTTPException(status_code=404, detail="Ficha nao encontrada.")
+    return ficha, ref
 
 
 @router.post("/{curation_id}/enviar-sugestao")

@@ -240,4 +240,4 @@ def imagem_do_plano(g: Geometria, plano: str, indice: int) -> np.ndarray:
     tamanho = (max(1, round(larg_mm / pixel)), max(1, round(alt_mm / pixel)))
     if (img.shape[1], img.shape[0]) == tamanho:
         return np.ascontiguousarray(img)
-    return np.array(Image.fromarray(np.ascontiguousarray(img)).resize(tamanho, Image.BILINEAR))
+    return np.array(Image.fromarray(np.ascontiguousarray(img)).resize(tamanho, Image.Resampling.BILINEAR))

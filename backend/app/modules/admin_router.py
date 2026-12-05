@@ -491,7 +491,8 @@ def verificar_integridade_auditoria(
     # corrente fora da ordem dos numeros. Nesses casos o elo continua
     # conferivel: o lacre bate com o de um vizinho proximo. Conteudo alterado
     # ou registro apagado NAO bate com nenhum vizinho - continua problema.
-    ordem_concorrente, problemas = [], []
+    ordem_concorrente: list[int] = []
+    problemas: list[int] = []
     for rid in fora_da_ordem:
         confere = db.execute(text("""
             SELECT EXISTS (
@@ -516,7 +517,7 @@ def verificar_integridade_auditoria(
     return {
         "integro": integro,
         "registros_conferidos": len(linhas),
-        "primeiro_problema_id": (problemas or [None])[0],
+        "primeiro_problema_id": problemas[0] if problemas else None,
         "quantidade_com_problema": len(problemas),
         # elos gravados fora de ordem por pedidos simultaneos (antes da
         # correcao): conferidos com o vizinho, conteudo intacto

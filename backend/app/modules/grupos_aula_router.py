@@ -278,9 +278,10 @@ def responder_participante(request: Request, grupo_id: int, envio_id: int, parti
 # ======================================================================
 
 def _grupo_em_que_participo(db: Session, grupo_id: int, usuario: User) -> GrupoEnvio:
-    if not db.get(GrupoEnvioMembro, (grupo_id, usuario.id)):
+    grupo = db.get(GrupoEnvio, grupo_id)
+    if not grupo or not db.get(GrupoEnvioMembro, (grupo_id, usuario.id)):
         raise HTTPException(status_code=404, detail="Voce nao participa desse grupo.")
-    return db.get(GrupoEnvio, grupo_id)
+    return grupo
 
 
 def _envio_do_grupo(db: Session, grupo: GrupoEnvio, envio_id: int) -> GrupoEnvioCurado:
@@ -295,6 +296,8 @@ def imagens_do_grupo(grupo_id: int, usuario: User = Depends(obter_usuario_atual)
     Cada imagem diz se e NOVA para a pessoa; abrir a lista marca todas como vistas."""
     grupo = _grupo_em_que_participo(db, grupo_id, usuario)
     membro = db.get(GrupoEnvioMembro, (grupo.id, usuario.id))
+    if membro is None:
+        raise HTTPException(status_code=404, detail="Voce nao participa desse grupo.")
     vistas_em = membro.imagens_vistas_em
     dono = db.get(User, grupo.dono_id)
     envios = [{**_base_envio(e, f), "remetente": dono.nome if dono else "",
