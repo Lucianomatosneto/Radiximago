@@ -591,11 +591,15 @@ def excluir_usuario(
     # via) sai junto com a conta - imagens no Orthanc e registros
     from app.modules.pasta import apagar_pasta_da_pessoa
     itens_pasta, imagens_pasta = apagar_pasta_da_pessoa(db, usuario.id)
+    # 05/12/2026: os melhores momentos tambem (mesma regra da pasta)
+    from app.modules.momentos import apagar_momentos_da_pessoa
+    momentos = apagar_momentos_da_pessoa(db, usuario.id)
 
     db.add(AuditLog(
         usuario_id=usuario_atual.id, acao="exclusao_usuario", entidade="user", entidade_id=usuario.id,
         resultado="sucesso", detalhes=f"Usuário {usuario.email} excluído."
-        + (f" Pasta pessoal apagada: {itens_pasta} itens, {imagens_pasta} imagens." if itens_pasta else ""),
+        + (f" Pasta pessoal apagada: {itens_pasta} itens, {imagens_pasta} imagens." if itens_pasta else "")
+        + (f" Melhores momentos apagados: {momentos}." if momentos else ""),
     ))
     db.commit()
     return {"mensagem": "Usuário excluído com sucesso."}

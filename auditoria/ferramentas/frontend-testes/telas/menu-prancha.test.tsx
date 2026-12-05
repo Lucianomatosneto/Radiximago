@@ -43,6 +43,35 @@ function abrirDialogo(extra: Record<string, Rota> = {}, grupos = GRUPOS) {
   return { servidor, fechar, janela: screen.getByRole('dialog', { name: 'Prancha com informações' }) }
 }
 
+describe('melhores momentos e previa (05/12/2026, Documento Mestre 7.2 e 7.3)', () => {
+  it('lista os melhores momentos das imagens, todos escolhidos; desmarcar tira do pedido', async () => {
+    const usuario = userEvent.setup()
+    const { servidor, janela } = abrirDialogo({
+      'GET /momentos?*': { corpo: { itens: [{ id: 7, estrutura: 'Canal mandibular', plano: 'axial', corte: 63 }, { id: 8, estrutura: '', plano: 'coronal', corte: null }] } },
+      'POST /prancha/arquivo': { corpo: {} },
+    })
+    expect(await within(janela).findByRole('checkbox', { name: /Canal mandibular/ })).toBeTruthy()
+    expect(servidor.pedidos.some((p) => p.caminho === '/momentos?curation_ids=200,201')).toBe(true)
+    await usuario.click(within(janela).getByRole('checkbox', { name: /Momento 2/ }))
+    await usuario.click(within(janela).getByRole('button', { name: /PDF/ }))
+    await within(janela).findByText('Prancha baixada.')
+    expect((servidor.alteracoes()[0].corpo as { momento_ids: number[] }).momento_ids).toEqual([7])
+  })
+
+  it('sem melhores momentos a opcao nao aparece e o pedido nao leva momento_ids; previa mostra o PDF e fecha', async () => {
+    const usuario = userEvent.setup()
+    const { servidor, janela } = abrirDialogo({ 'GET /momentos?*': { corpo: { itens: [] } }, 'POST /prancha/arquivo': { corpo: {} } })
+    await usuario.click(within(janela).getByRole('button', { name: 'Pré-visualizar a prancha' }))
+    const quadro = await within(janela).findByTitle('Prévia da prancha')
+    expect(quadro.getAttribute('src')).toBe('blob:teste')
+    expect(within(janela).queryByText('Melhores momentos (tomografia)')).toBeNull()
+    expect('momento_ids' in (servidor.alteracoes()[0].corpo as object)).toBe(false)
+    expect(within(janela).getByRole('button', { name: 'Atualizar a prévia' })).toBeTruthy()
+    await usuario.click(within(janela).getByRole('button', { name: 'Fechar a prévia' }))
+    expect(within(janela).queryByTitle('Prévia da prancha')).toBeNull()
+  })
+})
+
 describe('botao e janela', () => {
   it('sem imagens o botao fica travado; com imagens abre a janela, que fecha no ✕ e no Esc', async () => {
     const usuario = userEvent.setup()

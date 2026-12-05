@@ -45,6 +45,7 @@ from app.modules.anexos_curadoria import router_curadoria as anexos_curadoria_ro
 from app.modules.reconstrucao.router import router as reconstrucao_router
 from app.modules.pasta_router import router as pasta_router
 from app.modules.convites_router import router as convites_router
+from app.modules.momentos_router import router as momentos_router
 from app.modules.desafio import router as desafio_router
 from app.modules.instituicoes_router import router as instituicoes_router
 
@@ -161,6 +162,7 @@ app.include_router(pasta_router)  # 01/12/2026: pasta do usuario (Estacao)
 app.include_router(desafio_router)
 app.include_router(instituicoes_router)
 app.include_router(convites_router)  # 05/12/2026: convite com prazo para quem nao tem cadastro
+app.include_router(momentos_router)  # 05/12/2026: melhores momentos da Estacao
 
 @app.get("/health")
 async def health():

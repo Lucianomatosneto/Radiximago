@@ -381,3 +381,12 @@ desenvolvimento e na montagem de produção (com a CSP valendo).
 | Idiomas | Os textos da tela e as listas da curadoria (achados, estruturas, qualidade) seguem o idioma escolhido. Os textos livres escritos pelo curador continuam no idioma em que foram escritos; traduzi-los exige campos revisados pelo curador (decisão pendente, ver diagnóstico) |
 
 **Sem ícone de impressão separado** (parte 7.1): a impressão fica dentro da prancha do "Salvar como", na Pesquisa, em Minhas imagens, em Compartilhadas comigo e no visualizador.
+
+## Melhores momentos e prancha (05/12/2026, Documento Mestre 6.1, 7.2 e 7.3)
+
+- **Na Estação** (seção "Melhores momentos"), "Registrar este momento" captura o **quadro escolhido** como está na tela, com plano, corte, total de cortes e a **posição no estudo** (ponto focal, em mm). A pessoa escreve a estrutura anatômica, a descrição e as informações complementares.
+  - A lista mostra a miniatura e permite apagar.
+  - Só quem registrou vê. A guarda é de 1 ano, e os registros saem junto com a conta (mesma regra da pasta pessoal, Política 1.3).
+  - O PNG é conferido (até 4 MB e 2048 px) e regravado sem metadados.
+- **Na prancha**, quando as imagens escolhidas têm melhores momentos da pessoa, aparece a opção "Melhores momentos (tomografia)". Já vem tudo marcado, e dá para escolher quais entram; eles vão depois das imagens, com plano, corte, posição, estrutura e textos. A opção se adapta: sem registros, não aparece.
+- **Pré-visualizar a prancha**: mostra o PDF dentro da própria janela antes de baixar, imprimir ou enviar. A política de conteúdo passou a aceitar `blob:` em `frame-src`, só para o PDF gerado pela própria tela. Isso também conserta a impressão, que abria o mesmo PDF num quadro escondido.

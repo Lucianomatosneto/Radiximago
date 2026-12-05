@@ -2479,7 +2479,14 @@
     "baixarZipDica": "The images as separate files in a .zip, with one .txt per image holding the chosen data",
     "zipComFalhas": "ZIP saved, but {total} image(s) could not be downloaded.",
     "botaoImprimir": "Print",
-    "botaoSalvarComo": "Save as"
+    "botaoSalvarComo": "Save as",
+    "momentos": "Best moments (CT)",
+    "momentosDica": "Choose which records go into the layout sheet, after the images.",
+    "momentoSemNome": "Moment {n}",
+    "previa": "Preview the layout sheet",
+    "atualizarPrevia": "Update the preview",
+    "previaTitulo": "Layout sheet preview",
+    "fecharPrevia": "Close the preview"
   },
   "SegundaOpiniao": {
     "titulo": "Second opinion",
@@ -3968,7 +3975,8 @@
       "tresD": "3D",
       "medidas": "Measurements ({n})",
       "gerar": "Reformat along the chosen axis",
-      "ficha": "Curation record and notes"
+      "ficha": "Curation record and notes",
+      "momentos": "Best moments"
     },
     "matriz": "Matrix",
     "voxel": "Voxel",
@@ -4268,7 +4276,25 @@
     },
     "medidasEscala": "Measurements in millimeters computed from the exam itself (DICOM pixel size and slice spacing), not from the screen size.",
     "medidasSemEscala": "This exam does not report the pixel size (Pixel Spacing): measurements appear, but the millimeter scale is NOT guaranteed.",
-    "medidasEducacional": "Educational use: Rádix measurements are not validated for surgical planning or clinical decisions."
+    "medidasEducacional": "Educational use: Rádix measurements are not validated for surgical planning or clinical decisions.",
+    "momentos": {
+      "dica": "Record the slice that matters: the image of the chosen frame, with plane, slice and position. Only you see it; you can include it in the layout sheet.",
+      "registrar": "Record this moment",
+      "novo": "New best moment",
+      "corte": "slice {n} of {total}",
+      "estrutura": "Anatomical structure",
+      "descricao": "Description",
+      "complementares": "Additional information",
+      "salvar": "Save",
+      "salvando": "Saving…",
+      "cancelar": "Cancel",
+      "salvo": "Best moment recorded.",
+      "lista": "Your best moments of this series",
+      "apagar": "Delete this moment",
+      "erroCaptura": "Could not capture the frame. Wait for the volume to finish loading.",
+      "erroSalvar": "Could not save. Try again.",
+      "erroApagar": "Could not delete. Try again."
+    }
   },
   "Enviar": {
     "botao": "Send",

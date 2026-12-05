@@ -55,7 +55,9 @@ export const POLITICA_DE_CONTEUDO = [
   `img-src 'self' data: blob: ${ORIGEM_API}`,
   "font-src 'self' data:",
   `connect-src 'self' ${ORIGEM_API} ${ORIGEM_OHIF}${DESENVOLVIMENTO ? ' ws:' : ''}`,
-  `frame-src ${ORIGEM_OHIF}`,
+  // blob: (05/12/2026): a previa e a impressao da prancha abrem o PDF gerado
+  // pela propria tela num quadro (URL blob: so existe nesta origem)
+  `frame-src ${ORIGEM_OHIF} blob:`,
   "media-src 'self' blob:",
   "worker-src 'self' blob:",
   "object-src 'none'",

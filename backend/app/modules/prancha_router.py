@@ -57,8 +57,9 @@ from app.modules.audit_logs import AuditLog
 from app.modules.auth import obter_usuario_atual
 from app.modules.marcacoes_imagem import desenhar_marcacoes_na_imagem
 from app.modules.prancha_envios import DESTINATARIOS_MAX, RECADO_MAX, PranchaEnviada
-from app.modules.prancha import ItemPrancha, descrever_ficha, em_pdf, em_png, montar_paginas
+from app.modules.prancha import ItemPrancha, Linha, descrever_ficha, em_pdf, em_png, montar_paginas
 from app.modules.search_router import _buscar_ficha_aprovada
+from app.modules.momentos_router import momentos_para_prancha
 from app.modules.users import User, perfil_texto
 from app.core.email_digitacao import sugestao_de_email
 
@@ -79,6 +80,8 @@ class PedidoPrancha(BaseModel):
         default=None, max_length=5)
     com_marcacoes: bool = True
     formato: Literal["pdf", "png"] = "pdf"
+    # 05/12/2026 (Documento Mestre 7.2): melhores momentos escolhidos (tomografia)
+    momento_ids: Optional[List[int]] = Field(default=None, max_length=MAX_IMAGENS_PRANCHA)
     # (antigo) destinatario no /email; hoje so o proprio usuario e aceito
     para_id: Optional[int] = Field(default=None, ge=1)
 
@@ -92,7 +95,26 @@ class PedidoPrancha(BaseModel):
         return self
 
 
-def _montar(db: Session, pedido: PedidoPrancha) -> tuple[list, list[int]]:
+NOME_PLANO = {"axial": "Axial", "sagital": "Sagital", "coronal": "Coronal", "tresD": "3D", "obliquo": "Oblíquo", "panoramica": "Panorâmica"}
+
+
+def linhas_do_momento(momento) -> list:
+    """Os dados de um melhor momento ao lado da imagem na prancha."""
+    linhas = [Linha("Melhor momento", NOME_PLANO.get(momento.plano, momento.plano)
+                    + (f", corte {momento.corte + 1}" + (f" de {momento.total_cortes}" if momento.total_cortes else "")
+                       if momento.corte is not None else ""))]
+    if momento.posicao_mm:
+        linhas.append(Linha("Posição (mm)", " · ".join(f"{v:.1f}" for v in momento.posicao_mm)))
+    if momento.estrutura:
+        linhas.append(Linha("Estrutura", momento.estrutura))
+    if momento.descricao:
+        linhas.append(Linha("Descrição", momento.descricao))
+    if momento.complementares:
+        linhas.append(Linha("Complementares", momento.complementares))
+    return linhas
+
+
+def _montar(db: Session, pedido: PedidoPrancha, usuario: User | None = None) -> tuple[list, list[int]]:
     """Busca as fichas (conferindo a permissao), as imagens e monta as folhas."""
     vistos: dict[int, int] = {}
     for i, cid in enumerate(pedido.curation_ids):
@@ -129,6 +151,12 @@ def _montar(db: Session, pedido: PedidoPrancha) -> tuple[list, list[int]]:
             )
             for ficha, img in zip(fichas, imagens, strict=False)
         ]
+        # melhores momentos (so os da propria pessoa), depois das imagens
+        if usuario is not None and pedido.momento_ids:
+            proximo = max(vistos.values(), default=0) + 1
+            for k, momento in enumerate(momentos_para_prancha(db, usuario, pedido.momento_ids)):
+                itens.append(ItemPrancha(numero=proximo + k, curation_id=0, imagem_png=momento.imagem_png,
+                                         linhas=linhas_do_momento(momento)))
         com_informacoes = pedido.com_informacoes and pedido.campos != []
         paginas = montar_paginas(itens, pedido.por_folha, com_informacoes)
     return paginas, list(vistos)
@@ -145,6 +173,7 @@ def _auditar(db: Session, usuario: User, acao: str, ids: list[int], pedido: Pedi
             + (f" ({', '.join(pedido.campos) or 'nenhuma'})" if pedido.campos is not None else "") + ", "
             f"marcacoes={'sim' if pedido.com_marcacoes else 'nao'}; fichas: {', '.join(map(str, ids))}"
             + (f"; para_id={para_id}" if para_id is not None else "")
+            + (f"; melhores momentos: {', '.join(map(str, pedido.momento_ids))}" if pedido.momento_ids else "")
         )[:1000],
     ))
     db.commit()
@@ -158,7 +187,7 @@ def gerar_prancha(
     usuario: User = Depends(obter_usuario_atual),
     db: Session = Depends(get_db),
 ):
-    paginas, ids = _montar(db, pedido)
+    paginas, ids = _montar(db, pedido, usuario)
     nome = f"radix-imago-prancha-{len(ids)}-imagens"
     if pedido.formato == "pdf":
         conteudo, tipo, arquivo = em_pdf(paginas), "application/pdf", f"{nome}.pdf"
@@ -223,7 +252,7 @@ def enviar_prancha_por_email(
             status_code=422,
             detail="O PDF anexado só vai para o seu e-mail. Para outra pessoa, use “Enviar a pessoas” (vai um link que exige login).",
         )
-    paginas, ids = _montar(db, pedido)
+    paginas, ids = _montar(db, pedido, usuario)
     pdf = em_pdf(paginas)
     enviar_email_prancha(
         destino.email, destino.nome, len(ids), len(paginas), pdf, f"radix-imago-prancha-{len(ids)}-imagens.pdf",

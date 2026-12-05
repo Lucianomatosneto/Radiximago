@@ -27,6 +27,7 @@ import {
 } from 'lucide-react'
 import { useConfirmacao } from '../useConfirmacao'
 import { Pilula, Secao } from './partes'
+import MelhoresMomentos from './MelhoresMomentos'
 import PastaPessoal from './PastaPessoal'
 import PainelPanoramica from './PainelPanoramica'
 import { MAX_PONTOS, caminhoSuave, type PontoArcada } from '../../lib/estacao/arcada'
@@ -1097,6 +1098,28 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             versao={versaoPasta}
             onAbrirSerie={abrirDaPasta}
           />
+
+          {/* 05/12/2026 (Documento Mestre 6.1): melhores momentos - o quadro
+              escolhido, com plano, corte, posicao e descricao; vao para a prancha */}
+          <Secao titulo={t('secao.momentos')}>
+            <MelhoresMomentos
+              serie={serie}
+              pronto={Boolean(volume?.carregado)}
+              capturar={() => {
+                const c = cena.current
+                if (!c) return null
+                const quadro = info[ativo]
+                const foco = (c.vp(ativo)?.getCamera() as { focalPoint?: number[] } | undefined)?.focalPoint
+                return {
+                  plano: ativo,
+                  png: c.foto(ativo),
+                  corte: ativo !== 'tresD' ? quadro?.corte : undefined,
+                  total: ativo !== 'tresD' ? quadro?.total : undefined,
+                  posicao: foco ? Array.from(foco).slice(0, 3) : null,
+                }
+              }}
+            />
+          </Secao>
 
           <Secao titulo={t('secao.medidas', { n: medidas.length })}>
             {/* 05/12/2026 (Documento Mestre 4.7, decisao do Luciano): medidas
