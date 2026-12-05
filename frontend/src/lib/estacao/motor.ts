@@ -44,6 +44,9 @@ export const FERRAMENTAS = {
 
 export type NomeFerramenta = keyof typeof FERRAMENTAS
 
+/** cortes pedidos ao servidor ao mesmo tempo (fila do carregamento) */
+export const PEDIDOS_SIMULTANEOS = 16
+
 export function iniciarMotor(): Promise<void> {
   if (pronto) return pronto
   pronto = (async () => {
@@ -59,6 +62,15 @@ export function iniciarMotor(): Promise<void> {
         lossyDownsampling: { final: false, interactive: false, interleavedLoading: false },
       },
     } as never)
+    // CARREGAMENTO EM FILA (05/12/2026, item 4): o volume pede no maximo
+    // PEDIDOS_SIMULTANEOS cortes por vez. Antes, todos os cortes saiam de uma
+    // vez e, com demora na rede (tunel), o navegador "engasgava": num teste
+    // com 150 ms por corte, a tomografia de teste levava ~100 s; em fila,
+    // ~15 s. Na rede local, o mesmo tempo de antes (8, 16 ou 32 por vez deram
+    // o mesmo resultado).
+    const R = core.Enums.RequestType as unknown as Record<string, string>
+    core.imageLoadPoolManager.setMaxSimultaneousRequests(R.Thumbnail as never, PEDIDOS_SIMULTANEOS)
+    core.imageLoadPoolManager.setMaxSimultaneousRequests(R.Prefetch as never, PEDIDOS_SIMULTANEOS)
     await tools.init()
     // as Linhas do Radix (bolinhas sempre visiveis e alvo maior, linhas.ts)
     // entram no lugar das do motor, com o mesmo nome

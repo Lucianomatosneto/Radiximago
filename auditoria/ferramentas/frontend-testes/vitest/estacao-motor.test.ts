@@ -15,6 +15,7 @@ const falso = vi.hoisted(() => {
     providers: vi.fn(),
     registerUnknown: vi.fn(),
     registerLoader: vi.fn(),
+    limite: vi.fn(),
     ferramenta,
   }
 })
@@ -23,6 +24,8 @@ vi.mock('@cornerstonejs/core', () => ({
   init: falso.initCore,
   volumeLoader: { registerUnknownVolumeLoader: falso.registerUnknown, registerVolumeLoader: falso.registerLoader },
   cornerstoneStreamingImageVolumeLoader: () => undefined,
+  Enums: { RequestType: { Interaction: 'interaction', Thumbnail: 'thumbnail', Prefetch: 'prefetch' } },
+  imageLoadPoolManager: { setMaxSimultaneousRequests: falso.limite },
 }))
 vi.mock('@cornerstonejs/tools', () => {
   const f = falso.ferramenta
@@ -39,7 +42,7 @@ vi.mock('@cornerstonejs/tools', () => {
 vi.mock('@cornerstonejs/dicom-image-loader', () => ({ default: { init: falso.initLoader } }))
 vi.mock('@cornerstonejs/metadata', () => ({ registerDefaultProviders: falso.providers }))
 
-import { FERRAMENTAS, iniciarMotor } from '../../../../frontend/src/lib/estacao/motor'
+import { FERRAMENTAS, PEDIDOS_SIMULTANEOS, iniciarMotor } from '../../../../frontend/src/lib/estacao/motor'
 
 it('liga o motor uma vez, sem reduzir o volume, e registra as ferramentas', async () => {
   const a = iniciarMotor()
@@ -59,6 +62,10 @@ it('liga o motor uma vez, sem reduzir o volume, e registra as ferramentas', asyn
   expect(maxWebWorkers).toBeGreaterThanOrEqual(1)
   expect(maxWebWorkers).toBeLessThanOrEqual(4)
   expect(falso.registerLoader).toHaveBeenCalledWith('cornerstoneStreamingImageVolume', expect.any(Function))
+  // 05/12/2026 (item 4): o volume e pedido EM FILA (nunca todos os cortes de uma vez)
+  expect(PEDIDOS_SIMULTANEOS).toBe(16)
+  expect(falso.limite).toHaveBeenCalledWith('prefetch', 16)
+  expect(falso.limite).toHaveBeenCalledWith('thumbnail', 16)
   expect(falso.initTools).toHaveBeenCalled()
   // cada ferramenta tentada uma vez; a ja registrada nao derruba as outras
   expect(falso.addTool).toHaveBeenCalledTimes(Object.keys(FERRAMENTAS).length)
