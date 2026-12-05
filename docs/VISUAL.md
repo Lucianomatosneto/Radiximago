@@ -8,7 +8,7 @@ Pedido de 05/12/2026: usar em todo o Rádix o padrão do "Glass Sidebar"
 |---|---|---|
 | 1 | Menu lateral | feita |
 | 2 | Barra do topo e fundo | feita |
-| 3 | Cartões, botões e painéis das telas | a fazer |
+| 3 | Cartões, botões e painéis das telas | feita |
 
 ## Etapa 1 — menu lateral (`frontend/src/components/Sidebar.tsx`)
 
@@ -54,6 +54,33 @@ Pedido de 05/12/2026: usar em todo o Rádix o padrão do "Glass Sidebar"
   direita, para o vidro ter cor por trás. Ficam bem fracas e nunca
   aparecem atrás da radiografia (o visualizador tem fundo preto próprio).
   As telas de entrada e o login não mudam.
+
+## Etapa 3 — cartões, botões e painéis das telas
+
+Feita por **regras centrais** no fim de `frontend/src/app/globals.css`
+(bloco "PADRAO VIDRO NAS TELAS"), sem editar tela por tela. As regras
+valem para tudo dentro de `<main>`, ou seja, as telas internas, e mudam
+só a aparência:
+
+1. **Botões com borda**: viram cápsula, como os itens do menu.
+2. **Botão principal** (cor da marca): cápsula com brilho suave.
+3. **Campos** (texto, número, data, lista, área de texto): cantos macios,
+   fundo de vidro e anel verde-água ao focar. As telas que têm cores
+   próprias nos campos, como a Busca avançada, continuam com elas.
+4. **Painéis e cartões** (caixas arredondadas com borda): borda de vidro,
+   brilho no alto, sombra suave e cantos mais redondos.
+5. **Tabelas**: cabeçalho em faixa de vidro e linha destacada ao passar o
+   mouse.
+
+**Ficam de fora:**
+- a Estação de trabalho (`[data-estacao]`), que mantém o visual de
+  visualizador;
+- a borda de quem já muda de cor ao passar o mouse, para não perder esse
+  aviso visual;
+- a impressão, que sai sem sombras.
+
+**Como voltar atrás**: basta apagar esse bloco do `globals.css`. Nenhuma
+tela depende dele.
 
 ### Desempenho
 
