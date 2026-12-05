@@ -100,6 +100,9 @@ export function normalizarRecorte(r: Recorte): Recorte {
   return { x: eixo(r.x), y: eixo(r.y), z: eixo(r.z) }
 }
 
+/** RECORTE (05/12/2026, Documento Mestre 4.6): manter so a caixa ou remover a caixa */
+export type ModoRecorte = 'manter' | 'remover'
+
 export const semRecorte = (r: Recorte) =>
   r.x[0] <= 0 && r.x[1] >= 1 && r.y[0] <= 0 && r.y[1] >= 1 && r.z[0] <= 0 && r.z[1] >= 1
 

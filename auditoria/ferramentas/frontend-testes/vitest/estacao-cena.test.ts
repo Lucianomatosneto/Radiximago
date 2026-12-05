@@ -57,6 +57,10 @@ const falso = vi.hoisted(() => {
         mapper.planos.push({ origem: Array.from(p.getOrigin()), normal: Array.from(p.getNormal()) })
       },
       getInputData: () => (estado.semDados3d ? null : {
+        // 11 x 21 x 5 voxels; valores = indice (o menor, 0, faz o papel do ar)
+        get: () => ({ voxelManager: { getCompleteScalarDataArray: () => Float32Array.from({ length: 11 * 21 * 5 }, (_, k) => k + 1) } }),
+        getSpacing: () => [2, 2, 2],
+        getOrigin: () => [0, 0, 0],
         getDimensions: () => [11, 21, 5],
         indexToWorld: (i: number[]) => i.map((v) => v * 2),
         getDirection: () => [1, 0, 0, 0, 1, 0, 0, 0, 1],
@@ -84,9 +88,14 @@ const falso = vi.hoisted(() => {
       getZoom: () => vp.zoom,
       setZoom: (z: number) => { vp.zoom = z },
       resetCamera: (o: unknown) => vp.resets.push(o),
+      visivel: true as boolean,
+      extras: [] as { uid: string; actor: unknown }[],
+      addActor: (a: { uid: string; actor: unknown }) => vp.extras.push(a),
+      removeActors: (uids: string[]) => { vp.extras = vp.extras.filter((a) => !uids.includes(a.uid)) },
       getActors: () => {
         if (estado.falhaAtor) throw new Error('sem ator')
         return [{ actor: {
+          setVisibility: (v: boolean) => { vp.visivel = v },
           getProperty: () => ({
             getScalarOpacity: () => ({ removeAllPoints: () => { opac.length = 0 }, addPointLong: (...a: number[]) => opac.push(a) }),
             getRGBTransferFunction: () => ({ removeAllPoints: () => { cor.length = 0 }, addRGBPointLong: (...a: number[]) => cor.push(a) }),
@@ -584,6 +593,35 @@ describe('3D avancado (etapa 1c)', () => {
     estado.semDados3d = true
     expect(cena.eixos3d()).toBeNull()
     expect(() => cena.recorte3d({ x: [0.1, 0.9], y: [0, 1], z: [0, 1] })).not.toThrow()
+  })
+
+  it('remover a caixa (Documento Mestre 4.6): copia so para o 3D com o interior apagado; manter volta ao normal', async () => {
+    const { cena } = await abrirCena()
+    volumeCompleto()
+    const tres = estado.viewports.tresD
+    cena.recorte3d({ x: [0.2, 0.5], y: [0, 1], z: [0, 1] }, 'remover')
+    expect(tres.visivel).toBe(false)
+    expect(tres.mapper.planos).toEqual([])
+    expect(tres.extras).toHaveLength(1)
+    expect(tres.extras[0].uid).toMatch(/sem-caixa$/)
+    const dados = (tres.extras[0].actor as { getMapper: () => { getInputData: () => { getPointData: () => { getScalars: () => { getData: () => Float32Array } }; getDimensions: () => number[] } } })
+      .getMapper().getInputData()
+    expect(dados.getDimensions()).toEqual([11, 21, 5])
+    const v = dados.getPointData().getScalars().getData()
+    // x de 2 a 5 (20% a 50% de 10) apagado com o menor valor (1); fora da caixa intacto
+    expect(v[2]).toBe(1)
+    expect(v[5]).toBe(1)
+    expect(v[1]).toBe(2)
+    expect(v[6]).toBe(7)
+    // o volume original nao muda (a copia e so do 3D)
+    expect(tres.mapper.getInputData()!.get().voxelManager.getCompleteScalarDataArray()[2]).toBe(3)
+    // trocar para manter: some a copia, volta o principal com os seis planos
+    cena.recorte3d({ x: [0.2, 0.5], y: [0, 1], z: [0, 1] }, 'manter')
+    expect(tres.extras).toHaveLength(0)
+    expect(tres.visivel).toBe(true)
+    expect(tres.mapper.planos).toHaveLength(6)
+    cena.recorte3d({ x: [0, 1], y: [0, 1], z: [0, 1] }, 'remover')
+    expect(tres.extras).toHaveLength(0) // sem caixa: nada a remover
   })
 
   it('vistas rapidas, 3D fino e sem 3D (cena fechada) nao quebra', async () => {

@@ -4090,7 +4090,16 @@
       "semRecorte": "No crop",
       "fino": "Fine 3D",
       "finoDica": "More samples per ray: sharper, slightly slower",
-      "foto": "3D snapshot (PNG)"
+      "foto": "3D snapshot (PNG)",
+      "modoRecorte": "What to do with the box",
+      "modoRecorteNome": {
+        "manter": "Keep the box",
+        "remover": "Remove the box"
+      },
+      "modoRecorteDica": {
+        "manter": "Crop OUTSIDE the area: only what is inside the box remains",
+        "remover": "Crop INSIDE the area: what is inside the box disappears and the rest of the volume remains"
+      }
     },
     "giro": {
       "titulo": "Lines in {plano}",
@@ -4256,7 +4265,10 @@
       "salvaNaPasta": "Saved to your folder: {total} images (panoramic + cross-sections). See \"My folder\".",
       "publicada": "Published in the study: panoramic + {cortes} cross-sections.",
       "erro": "Could not generate the panoramic. Try again."
-    }
+    },
+    "medidasEscala": "Measurements in millimeters computed from the exam itself (DICOM pixel size and slice spacing), not from the screen size.",
+    "medidasSemEscala": "This exam does not report the pixel size (Pixel Spacing): measurements appear, but the millimeter scale is NOT guaranteed.",
+    "medidasEducacional": "Educational use: Rádix measurements are not validated for surgical planning or clinical decisions."
   },
   "Enviar": {
     "botao": "Send",

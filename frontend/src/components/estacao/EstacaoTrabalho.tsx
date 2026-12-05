@@ -30,7 +30,7 @@ import { Pilula, Secao } from './partes'
 import PastaPessoal from './PastaPessoal'
 import PainelPanoramica from './PainelPanoramica'
 import { MAX_PONTOS, caminhoSuave, type PontoArcada } from '../../lib/estacao/arcada'
-import { PREDEFINICOES_3D, SEM_RECORTE, VISTAS_3D, type Predefinicao3d, type Recorte } from '../../lib/estacao/transferencia'
+import { PREDEFINICOES_3D, SEM_RECORTE, VISTAS_3D, type ModoRecorte, type Predefinicao3d, type Recorte } from '../../lib/estacao/transferencia'
 import { JANELAS, type ChaveJanela } from '../../lib/estacao/escala'
 import { letrasDasBordas } from '../../lib/estacao/orientacao'
 import type { NomeFerramenta } from '../../lib/estacao/motor'
@@ -64,6 +64,7 @@ const LAYOUTS: { chave: Layout; icone: LucideIcon; tecla: string }[] = [
   { chave: 'um', icone: Square, tecla: '4' },
 ]
 const ESPESSURAS = [0, 1, 2, 5, 10]
+export const ESPESSURA_PADRAO_PROJECAO = 10
 
 /** posicao de cada quadro em cada layout (grid-area) */
 function areas(layout: Layout, ativo: Plano): { colunas: string; linhas: string; area: Partial<Record<Plano, string>> } {
@@ -234,6 +235,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   // etapa 1c: 3D avancado
   const [pred3d, setPred3d] = useState<Predefinicao3d>('osso')
   const [recorte, setRecorte] = useState<Recorte>(SEM_RECORTE)
+  // 05/12/2026 (Documento Mestre 4.6): manter so a caixa ou remover a caixa
+  const [modoRecorte, setModoRecorte] = useState<ModoRecorte>('manter')
   const [fino3d, setFino3d] = useState(false)
   // etapa 1b: serie por angulacao
   const [gerDe, setGerDe] = useState(-10)
@@ -288,6 +291,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     setErro('')
     setPred3d('osso')
     setRecorte(SEM_RECORTE)
+    setModoRecorte('manter')
     setFino3d(false)
     setLimiar(null)
     ;(async () => {
@@ -314,6 +318,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           coronal: elementos.coronal.current!,
           tresD: elementos.tresD.current!,
         })
+        // troca de serie: a cena nova nasce com o corte fino; reaplica a
+        // espessura e o modo que a tela mostra (antes ficavam so no botao)
+        if (vivo && espessuraRef.current.mm) c.espessura(espessuraRef.current.mm, espessuraRef.current.modo)
       } catch (e) {
         if (vivo) setErro((e as Error).message === 'sem-permissao' ? t('erroPermissao') : t('erroCarregar'))
       }
@@ -372,10 +379,16 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     cena.current?.janela(j ? j.largura : null, j ? j.nivel : null)
   }
 
-  function mudarEspessura(mm: number, novoModo = modo) {
-    setEspessura(mm)
+  // 05/12/2026 (Documento Mestre 4.5: "MIP, MinIP e Average nao funcionam"):
+  // a projecao so existe com o corte ESPESSO - com "fino" o botao do modo nao
+  // mudava nada na tela. Escolher o modo com "fino" passa a usar 10 mm.
+  const espessuraRef = useRef({ mm: 0, modo: 'mip' as ModoEspessura })
+  function mudarEspessura(mm: number, novoModo = modo, escolheuModo = false) {
+    const final = escolheuModo && !mm ? ESPESSURA_PADRAO_PROJECAO : mm
+    setEspessura(final)
     setModo(novoModo)
-    cena.current?.espessura(mm, novoModo)
+    espessuraRef.current = { mm: final, modo: novoModo }
+    cena.current?.espessura(final, novoModo)
   }
 
   function escolherPred3d(p: Predefinicao3d) {
@@ -384,8 +397,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     cena.current?.predefinicao3d(p)
   }
 
-  function aplicarRecorte(r: Recorte) {
-    setRecorte(cena.current?.recorte3d(r) ?? r)
+  function aplicarRecorte(r: Recorte, modo: ModoRecorte = modoRecorte) {
+    setModoRecorte(modo)
+    setRecorte(cena.current?.recorte3d(r, modo) ?? r)
   }
 
   function mudarRecorte(eixo: 'x' | 'y' | 'z', ponta: 0 | 1, valor: number) {
@@ -864,7 +878,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             </div>
             <div role="group" aria-label={t('modoProjecao')} className="grid grid-cols-3 gap-1.5">
               {(['mip', 'media', 'minip'] as const).map((m) => (
-                <Pilula key={m} ativo={modo === m} onClick={() => mudarEspessura(espessura, m)} titulo={t(`modoDica.${m}`)}>
+                <Pilula key={m} ativo={espessura > 0 && modo === m} onClick={() => mudarEspessura(espessura, m, true)} titulo={t(`modoDica.${m}`)}>
                   {t(`modo.${m}`)}
                 </Pilula>
               ))}
@@ -962,6 +976,13 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                       </div>
                     )
                   })}
+                  <div role="group" aria-label={t('tres.modoRecorte')} className="grid grid-cols-2 gap-1.5">
+                    {(['manter', 'remover'] as const).map((m) => (
+                      <Pilula key={m} ativo={modoRecorte === m} onClick={() => aplicarRecorte(recorte, m)} titulo={t(`tres.modoRecorteDica.${m}`)}>
+                        {t(`tres.modoRecorteNome.${m}`)}
+                      </Pilula>
+                    ))}
+                  </div>
                   <p className="text-[11px] leading-relaxed text-slate-500">{t('tres.recorteDica')}</p>
                   <div className="grid grid-cols-2 gap-1.5">
                     <Pilula onClick={() => aplicarRecorte(SEM_RECORTE)}>{t('tres.semRecorte')}</Pilula>
@@ -1078,6 +1099,15 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           />
 
           <Secao titulo={t('secao.medidas', { n: medidas.length })}>
+            {/* 05/12/2026 (Documento Mestre 4.7, decisao do Luciano): medidas
+                em mm a partir do DICOM, uso EDUCACIONAL - o Radix nao e
+                validado para planejamento clinico (nao e software medico) */}
+            {volume?.semEscalaFisica ? (
+              <p role="alert" className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-2 py-1.5 text-[11px] leading-snug text-amber-100">{t('medidasSemEscala')}</p>
+            ) : (
+              <p className="text-[11px] leading-snug text-slate-400">{t('medidasEscala')}</p>
+            )}
+            <p className="text-[11px] leading-snug text-slate-500">{t('medidasEducacional')}</p>
             {medidas.length === 0 ? (
               <p className="text-[11px] leading-relaxed text-slate-500">{t('semMedidas')}</p>
             ) : (

@@ -356,3 +356,12 @@ mandibular).
 dados). O desenho real foi conferido num Chrome com um volume sintético
 (`auditoria/ferramentas/estacao/servidor_dicomweb_teste.py`), em modo de
 desenvolvimento e na montagem de produção (com a CSP valendo).
+
+## Estação: projeções, recorte e medidas (05/12/2026, Documento Mestre 4.5, 4.6 e 4.7)
+
+| O quê | Como ficou |
+|---|---|
+| **MIP, MinIP e Média** "não funcionavam" | A projeção só existe com o corte **espesso**. Com "Fino" (o padrão), o botão do modo não mudava nada na tela. Escolher o modo com "Fino" passa a usar **10 mm**. Ao trocar de série, a espessura e o modo que a tela mostra são **reaplicados** na série nova (antes ficavam só no botão). Conferido no Chrome com o volume sintético: as três projeções mudam a imagem |
+| **Recorte** dentro/fora | "Manter a caixa" (recortar **fora** da área: fica só o que está dentro) e "Remover a caixa" (recortar **dentro** da área: some o interior e fica o resto). "Remover" usa uma **cópia dos voxels só para o 3D**, com o interior apagado (valor do ar). Os planos axial, sagital e coronal e o exame original não mudam; a cópia some ao voltar para "Manter" ou "Sem recorte" |
+| **Medidas em mm** | Calculadas do próprio DICOM: tamanho do pixel (Pixel Spacing) e espaçamento entre cortes, nunca do tamanho da tela. Sem Pixel Spacing no exame, aparece o aviso de que a escala em mm **não é garantida**. Sempre aparece o aviso de **uso educacional**: as medidas não são validadas para planejamento cirúrgico (decisão do Luciano, 05/12/2026, coerente com o Documento Técnico Oficial: o Rádix não é software médico) |
+| **HU sob o mouse** | Já existia: a barra de status mostra a posição (mm) e a densidade. "HU" quando o exame está em Hounsfield; "≈ HU" quando a escala do aparelho é convertida |

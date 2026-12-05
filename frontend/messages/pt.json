@@ -4090,7 +4090,16 @@
       "semRecorte": "Sem recorte",
       "fino": "3D fino",
       "finoDica": "Mais amostras por raio: mais nítido, um pouco mais lento",
-      "foto": "Foto do 3D (PNG)"
+      "foto": "Foto do 3D (PNG)",
+      "modoRecorte": "O que fazer com a caixa",
+      "modoRecorteNome": {
+        "manter": "Manter a caixa",
+        "remover": "Remover a caixa"
+      },
+      "modoRecorteDica": {
+        "manter": "Recortar FORA da área: fica só o que está dentro da caixa",
+        "remover": "Recortar DENTRO da área: some o que está dentro da caixa e fica o resto do volume"
+      }
     },
     "giro": {
       "titulo": "Linhas no {plano}",
@@ -4256,7 +4265,10 @@
       "salvaNaPasta": "Salvo na sua pasta: {total} imagens (panorâmica + cortes). Veja em \"Minha pasta\".",
       "publicada": "Publicada no estudo: panorâmica + {cortes} cortes transversais.",
       "erro": "Não foi possível gerar a panorâmica. Tente de novo."
-    }
+    },
+    "medidasEscala": "Medidas em milímetros calculadas do próprio exame (tamanho do pixel e espaçamento entre cortes do DICOM), não do tamanho da tela.",
+    "medidasSemEscala": "Este exame não informa o tamanho do pixel (Pixel Spacing): as medidas aparecem, mas a escala em milímetros NÃO é garantida.",
+    "medidasEducacional": "Uso educacional: as medidas do Rádix não são validadas para planejamento cirúrgico ou decisão clínica."
   },
   "Enviar": {
     "botao": "Enviar",

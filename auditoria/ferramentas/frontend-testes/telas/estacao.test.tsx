@@ -36,7 +36,7 @@ const motor = vi.hoisted(() => ({
   janelaArrastando: vi.fn(),
   inclinacaoAtual: 12.5 as number | null,
   predefinicao3d: vi.fn(),
-  recorte3d: vi.fn((r: unknown) => r),
+  recorte3d: vi.fn((r: unknown, _modo?: string) => r),
   vista3d: vi.fn(),
   qualidade3d: vi.fn(),
   semEixos: false,
@@ -79,7 +79,7 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     moverArrastando(p: string, dx: number, dy: number) { motor.moverArrastando(p, dx, dy) }
     janelaArrastando(p: string, dx: number, dy: number) { motor.janelaArrastando(p, dx, dy) }
     predefinicao3d(p: string) { motor.predefinicao3d(p) }
-    recorte3d(r: unknown) { return motor.recorte3d(r) }
+    recorte3d(r: unknown, modo?: string) { return modo === undefined ? motor.recorte3d(r) : motor.recorte3d(r, modo) }
     vista3d(v: string) { motor.vista3d(v) }
     qualidade3d(f: boolean) { motor.qualidade3d(f) }
     eixos3d() { return motor.semEixos ? null : { x: ['D', 'E'], y: ['A', 'P'], z: ['I', 'S'] } }
@@ -226,6 +226,15 @@ it('janelas, inverter e nitidez', async () => {
   expect(motor.nitidez).toHaveBeenLastCalledWith(0.5)
 })
 
+it('medidas: escala do DICOM, aviso sem Pixel Spacing e uso educacional (Documento Mestre 4.7)', async () => {
+  await abrir()
+  await volumeChegou()
+  expect(screen.getByText(/Medidas em milímetros calculadas do próprio exame/)).toBeTruthy()
+  expect(screen.getByText(/não são validadas para planejamento cirúrgico/)).toBeTruthy()
+  await volumeChegou({ semEscalaFisica: true })
+  expect(screen.getByRole('alert').textContent).toMatch(/NÃO é garantida/)
+})
+
 it('espessura do corte e modo de projecao', async () => {
   await abrir()
   const grupo = screen.getByRole('group', { name: 'Espessura do corte' })
@@ -235,6 +244,13 @@ it('espessura do corte e modo de projecao', async () => {
   expect(motor.espessura).toHaveBeenLastCalledWith(5, 'media')
   fireEvent.click(within(grupo).getByRole('button', { name: 'Corte fino (resolução do voxel)' }))
   expect(motor.espessura).toHaveBeenLastCalledWith(0, 'media')
+  // 05/12/2026 (Documento Mestre 4.5): com "fino", escolher MinIP/MIP/Media
+  // passa a usar 10 mm - antes o botao nao mudava nada na tela
+  const modos = screen.getByRole('group', { name: 'Modo do corte espesso' })
+  expect(within(modos).getByRole('button', { name: 'MinIP' }).getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(within(modos).getByRole('button', { name: 'MinIP' }))
+  expect(motor.espessura).toHaveBeenLastCalledWith(10, 'minip')
+  expect(within(grupo).getByRole('button', { name: '10 mm' }).getAttribute('aria-pressed')).toBe('true')
 })
 
 it('3D so osso: limiar automatico, manual e volta ao automatico', async () => {
@@ -501,13 +517,21 @@ it('3D avancado: predefinicoes, vistas, recorte, 3D fino e foto do 3D', async ()
   expect(motor.vista3d).toHaveBeenLastCalledWith('direita')
   // recorte: cada ponta nao passa da outra
   fireEvent.change(screen.getByRole('slider', { name: 'Recorte do lado A' }), { target: { value: '30' } })
-  expect(motor.recorte3d).toHaveBeenLastCalledWith({ x: [0, 1], y: [0.3, 1], z: [0, 1] })
+  expect(motor.recorte3d.mock.calls.at(-1)![0]).toEqual({ x: [0, 1], y: [0.3, 1], z: [0, 1] })
   fireEvent.change(screen.getByRole('slider', { name: 'Recorte do lado P (fim)' }), { target: { value: '10' } })
-  expect(motor.recorte3d).toHaveBeenLastCalledWith({ x: [0, 1], y: [0.3, 0.32], z: [0, 1] })
+  expect(motor.recorte3d.mock.calls.at(-1)![0]).toEqual({ x: [0, 1], y: [0.3, 0.32], z: [0, 1] })
   fireEvent.change(screen.getByRole('slider', { name: 'Recorte do lado A' }), { target: { value: '90' } })
   expect((motor.recorte3d.mock.calls.at(-1)![0] as { y: number[] }).y[0]).toBeCloseTo(0.3)
+  // 05/12/2026 (Documento Mestre 4.6): remover a caixa (recortar DENTRO) e voltar a manter
+  const modos = screen.getByRole('group', { name: 'O que fazer com a caixa' })
+  expect(within(modos).getByRole('button', { name: 'Manter a caixa' }).getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(within(modos).getByRole('button', { name: 'Remover a caixa' }))
+  expect(motor.recorte3d.mock.calls.at(-1)![1]).toBe('remover')
+  expect(within(modos).getByRole('button', { name: 'Remover a caixa' }).getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(within(modos).getByRole('button', { name: 'Manter a caixa' }))
+  expect(motor.recorte3d.mock.calls.at(-1)![1]).toBe('manter')
   fireEvent.click(screen.getByRole('button', { name: 'Sem recorte' }))
-  expect(motor.recorte3d).toHaveBeenLastCalledWith({ x: [0, 1], y: [0, 1], z: [0, 1] })
+  expect(motor.recorte3d.mock.calls.at(-1)![0]).toEqual({ x: [0, 1], y: [0, 1], z: [0, 1] })
   // 3D fino liga e desliga
   fireEvent.click(screen.getByRole('button', { name: '3D fino' }))
   expect(motor.qualidade3d).toHaveBeenLastCalledWith(true)
