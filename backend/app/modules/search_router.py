@@ -777,6 +777,7 @@ def obter_preview(
     pra essa mesma rota).
     """
     ficha = _buscar_ficha_aprovada(db, curation_id)
+    tomografia = (ficha.tipo_radiografia or "") == "tomografia"
     # Memoria do navegador (so neste navegador; imagem anonimizada e aprovada):
     # a "etiqueta" muda quando o ARQUIVO muda (giro na Curadoria troca o
     # orthanc_id) ou quando as marcacoes desenhadas mudam. O navegador
@@ -784,18 +785,27 @@ def obter_preview(
     # sem consultar o Orthanc) - rapido como antes, e nunca mostra a
     # imagem em posicao antiga.
     etiqueta = etiqueta_da_imagem(
-        ficha.orthanc_reference.orthanc_id, tamanho, ficha.marcacoes if com_marcacao else None,
+        ficha.orthanc_reference.orthanc_id + ("|tc-axial-1" if tomografia else ""),
+        tamanho,
+        ficha.marcacoes if com_marcacao and not tomografia else None,
     )
     cabecalhos_cache = {"ETag": etiqueta, "Cache-Control": "private, no-cache"}
     if request.headers.get("if-none-match") == etiqueta:
         return Response(status_code=304, headers=cabecalhos_cache)
-    conteudo = _chamar_orthanc(
-        "carregar a miniatura/imagem",
-        orthanc_client.obter_preview_instancia,
-        ficha.orthanc_reference.orthanc_id,
-    )
-    if com_marcacao:
-        conteudo = desenhar_marcacoes_na_imagem(conteudo, ficha.marcacoes)
+    # 05/12/2026: na TOMOGRAFIA a imagem pronta do Orthanc (um corte de 16
+    # bits, sem a escala certa) saia toda preta. Agora vai o corte AXIAL do
+    # meio com o contraste calculado pelo proprio Radix (o mesmo das telas da
+    # tomografia). As marcacoes da tomografia sao de cortes especificos: nao
+    # sao desenhadas aqui. Se der errado, volta para a imagem do Orthanc.
+    conteudo = _preview_tomografia(ficha.orthanc_reference.orthanc_id) if tomografia else None
+    if conteudo is None:
+        conteudo = _chamar_orthanc(
+            "carregar a miniatura/imagem",
+            orthanc_client.obter_preview_instancia,
+            ficha.orthanc_reference.orthanc_id,
+        )
+        if com_marcacao and not tomografia:
+            conteudo = desenhar_marcacoes_na_imagem(conteudo, ficha.marcacoes)
     if tamanho != "original":
         reduzida, tipo = reduzir_para_miniatura(conteudo, TAMANHOS_REDUZIDOS[tamanho])
         extensao = "jpg" if tipo == "image/jpeg" else "png"
@@ -812,6 +822,23 @@ def obter_preview(
         media_type="image/png",
         headers={"Content-Disposition": disposicao_de_arquivo(f"radix-imago-{ficha.id}.png"), **cabecalhos_cache},
     )
+
+
+def _preview_tomografia(orthanc_id: str) -> bytes | None:
+    """PNG do corte axial do meio da tomografia (contraste do Radix), ou None."""
+    from PIL import Image
+
+    from app.modules.reconstrucao import fonte
+
+    try:
+        g = fonte.geometria(orthanc_id)
+        img = fonte.imagem_do_plano(g, "axial", len(g.ids) // 2)
+        saida = io.BytesIO()
+        Image.fromarray(img).save(saida, format="PNG")
+        return saida.getvalue()
+    except Exception:  # noqa: BLE001 - qualquer falha: usa a imagem do Orthanc
+        logger.warning("miniatura da tomografia: corte axial indisponivel, usando a imagem do Orthanc", exc_info=True)
+        return None
 
 
 def etiqueta_da_imagem(orthanc_id: str, tamanho: str, marcacoes: list | None) -> str:
