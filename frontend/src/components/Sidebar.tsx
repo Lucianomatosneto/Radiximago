@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useSessaoAtual } from '../lib/useVerificarSessao'
-import { type LucideIcon, Building2, Camera, ChartColumn, Cpu, ClipboardList, Inbox, UsersRound, LayoutDashboard, Library, Lightbulb, LogOut, MessagesSquare, Plug, ScrollText, Settings, Share2, SlidersHorizontal, Star, Tags, Users, Zap } from 'lucide-react'
+import { type LucideIcon, Building2, Camera, ChartColumn, Cpu, ClipboardList, Inbox, UsersRound, LayoutDashboard, Library, Lightbulb, LogOut, MessagesSquare, Plug, ScrollText, Settings, Share2, SlidersHorizontal, Star, Tags, Users, Zap, Search, ScanLine, ChevronLeft, ChevronRight } from 'lucide-react'
 
 interface ItemMenu {
   chave: string
@@ -16,7 +17,12 @@ interface ItemMenu {
   perfis?: string[]
   /** icone da secao (lucide-react) - aparece no menu recolhido, com o nome em dica */
   icone: LucideIcon
+  /** grupo do menu (05/12/2026, visual "glass sidebar"): titulo pequeno acima dos itens */
+  secao: SecaoMenu
 }
+
+type SecaoMenu = 'principal' | 'imagens' | 'ensino' | 'curadoria' | 'administracao'
+const ORDEM_SECOES: SecaoMenu[] = ['principal', 'imagens', 'ensino', 'curadoria', 'administracao']
 
 const PERFIS_ADMIN_APENAS = ['administrador']
 const PERFIS_ADMIN_E_CURADOR = ['administrador', 'curador']
@@ -34,40 +40,40 @@ const PERFIS_ENVIO_IMAGENS = ['administrador', 'curador', 'professor']
 const ITENS_MENU: ItemMenu[] = [
   // Inicio (painel de indicadores) so para o administrador: para os demais
   // perfis o Inicio E o Banco de imagens (item repetido - 27/10/2026)
-  { chave: 'inicio', href: '/dashboard', ativo: true, icone: LayoutDashboard, perfis: PERFIS_ADMIN_APENAS },
-  { chave: 'painelAdministrativo', href: '/painel-admin', ativo: true, icone: Settings, perfis: PERFIS_ADMIN_APENAS },
+  { chave: 'inicio', href: '/dashboard', ativo: true, icone: LayoutDashboard, perfis: PERFIS_ADMIN_APENAS, secao: 'principal' },
+  { chave: 'painelAdministrativo', href: '/painel-admin', ativo: true, icone: Settings, perfis: PERFIS_ADMIN_APENAS, secao: 'administracao' },
   // Instituicoes (30/11/2026): o administrador da instituicao tem a tela
   // "Minha instituicao" e usa Usuarios (so a instituicao dele); o
   // administrador do Radix tem a tela "Instituicoes"
-  { chave: 'minhaInstituicao', href: '/minha-instituicao', ativo: true, icone: Building2, perfis: ['administrador_instituicao'] },
-  { chave: 'usuarios', href: '/usuarios', ativo: true, icone: Users, perfis: ['administrador', 'administrador_instituicao'] },
-  { chave: 'instituicoes', href: '/instituicoes', ativo: true, icone: Building2, perfis: PERFIS_ADMIN_APENAS },
-  { chave: 'imagensRecebidas', href: '/imagens', ativo: true, icone: Inbox, perfis: PERFIS_ENVIO_IMAGENS },
-  { chave: 'curadoria', href: '/curadoria', ativo: true, icone: ClipboardList, perfis: ['administrador', 'curador', 'professor'] }, // professor: so as imagens dele, como sugestao (08/11/2026),
-  { chave: 'segundaOpiniao', href: '/segunda-opiniao', ativo: true, icone: MessagesSquare, perfis: PERFIS_ADMIN_E_CURADOR },
+  { chave: 'minhaInstituicao', href: '/minha-instituicao', ativo: true, icone: Building2, perfis: ['administrador_instituicao'], secao: 'administracao' },
+  { chave: 'usuarios', href: '/usuarios', ativo: true, icone: Users, perfis: ['administrador', 'administrador_instituicao'], secao: 'administracao' },
+  { chave: 'instituicoes', href: '/instituicoes', ativo: true, icone: Building2, perfis: PERFIS_ADMIN_APENAS, secao: 'administracao' },
+  { chave: 'imagensRecebidas', href: '/imagens', ativo: true, icone: Inbox, perfis: PERFIS_ENVIO_IMAGENS, secao: 'curadoria' },
+  { chave: 'curadoria', href: '/curadoria', ativo: true, icone: ClipboardList, perfis: ['administrador', 'curador', 'professor'], secao: 'curadoria' }, // professor: so as imagens dele, como sugestao (08/11/2026),
+  { chave: 'segundaOpiniao', href: '/segunda-opiniao', ativo: true, icone: MessagesSquare, perfis: PERFIS_ADMIN_E_CURADOR, secao: 'curadoria' },
   // "Pesquisa avancada" saiu do menu: ja e acessada pelo Banco de imagens
   // (cartoes e botao) e por Minhas imagens
-  { chave: 'bancoImagens', href: '/banco-imagens', ativo: true, icone: Library },
+  { chave: 'bancoImagens', href: '/banco-imagens', ativo: true, icone: Library, secao: 'principal' },
   // etapa B (08/11/2026): arquivo ou camera do celular, para todos que enviam
-  { chave: 'enviarImagem', href: '/enviar-imagem', ativo: true, icone: Camera, perfis: ['estudante', 'professor', 'curador', 'administrador'] },
+  { chave: 'enviarImagem', href: '/enviar-imagem', ativo: true, icone: Camera, perfis: ['estudante', 'professor', 'curador', 'administrador'], secao: 'imagens' },
   // etapa C (08/11/2026): grupos de envio (cada um cuida dos seus); pesquisador tambem cria (17/11/2026)
   // 22/11/2026 (video): "Grupos" e "Meus grupos" viraram uma tela so, para todos os perfis
-  { chave: 'grupos', href: '/grupos', ativo: true, icone: UsersRound },
+  { chave: 'grupos', href: '/grupos', ativo: true, icone: UsersRound, secao: 'ensino' },
   // 17/11/2026: grupos de que participo, convites recebidos e (estudante) procurar grupo
-  { chave: 'minhasImagens', href: '/minhas-imagens', ativo: true, icone: Star },
-  { chave: 'compartilhadasComigo', href: '/compartilhadas-comigo', ativo: true, icone: Share2 },
+  { chave: 'minhasImagens', href: '/minhas-imagens', ativo: true, icone: Star, secao: 'imagens' },
+  { chave: 'compartilhadasComigo', href: '/compartilhadas-comigo', ativo: true, icone: Share2, secao: 'imagens' },
   // etapa E (08/11/2026): pranchas recebidas - desde 29/11/2026 (ponto 18) sao a
   // aba "Pranchas" de Compartilhadas comigo (sem item proprio no menu)
-  { chave: 'vocabulario', href: '/vocabulario', ativo: true, icone: Tags, perfis: PERFIS_ADMIN_E_CURADOR },
-  { chave: 'macros', href: '/macros', ativo: true, icone: Zap, perfis: PERFIS_ADMIN_E_CURADOR },
-  { chave: 'relatorios', href: '/relatorios', ativo: true, icone: ChartColumn, perfis: PERFIS_ADMIN_E_CURADOR },
-  { chave: 'auditoria', href: '/auditoria', ativo: true, icone: ScrollText, perfis: PERFIS_ADMIN_APENAS },
-  { chave: 'integracoes', href: '/integracoes', ativo: true, icone: Plug, perfis: PERFIS_ADMIN_APENAS },
+  { chave: 'vocabulario', href: '/vocabulario', ativo: true, icone: Tags, perfis: PERFIS_ADMIN_E_CURADOR, secao: 'curadoria' },
+  { chave: 'macros', href: '/macros', ativo: true, icone: Zap, perfis: PERFIS_ADMIN_E_CURADOR, secao: 'curadoria' },
+  { chave: 'relatorios', href: '/relatorios', ativo: true, icone: ChartColumn, perfis: PERFIS_ADMIN_E_CURADOR, secao: 'curadoria' },
+  { chave: 'auditoria', href: '/auditoria', ativo: true, icone: ScrollText, perfis: PERFIS_ADMIN_APENAS, secao: 'administracao' },
+  { chave: 'integracoes', href: '/integracoes', ativo: true, icone: Plug, perfis: PERFIS_ADMIN_APENAS, secao: 'administracao' },
   // etapa D (08/11/2026): aparelhos de raio X da rede (so o administrador libera; suporte ve e testa)
-  { chave: 'aparelhos', href: '/aparelhos', ativo: true, icone: Cpu, perfis: ['administrador', 'suporte'] },
-  { chave: 'configuracoes', href: '/configuracoes', ativo: true, icone: SlidersHorizontal, perfis: PERFIS_ADMIN_APENAS },
+  { chave: 'aparelhos', href: '/aparelhos', ativo: true, icone: Cpu, perfis: ['administrador', 'suporte'], secao: 'administracao' },
+  { chave: 'configuracoes', href: '/configuracoes', ativo: true, icone: SlidersHorizontal, perfis: PERFIS_ADMIN_APENAS, secao: 'administracao' },
   // Sugestoes de melhoria (30/10/2026): todos enviam; o administrador ve a lista completa
-  { chave: 'sugestoes', href: '/sugestoes', ativo: true, icone: Lightbulb },
+  { chave: 'sugestoes', href: '/sugestoes', ativo: true, icone: Lightbulb, secao: 'ensino' },
 ]
 
 // `recolhivel`: a tela pede o menu RECOLHIDO (uma faixa fina com o botao
@@ -89,7 +95,6 @@ export default function Sidebar({ recolhivel = false }: { recolhivel?: boolean }
     consulta.addEventListener('change', aplicar)
     return () => consulta.removeEventListener('change', aplicar)
   }, [])
-  const podeRecolher = recolhivel || telaEstreita
   const pathname = usePathname()
   const [perfil, setPerfil] = useState<string | null>(null)
 
@@ -225,139 +230,240 @@ export default function Sidebar({ recolhivel = false }: { recolhivel?: boolean }
     return { n: 0, rotulo: '' }
   }
 
-  const botaoRecolher = podeRecolher && (
+  // ---------------------------------------------------------------- visual
+  // MENU EM VIDRO (05/12/2026, pedido do Luciano, modelo "glass sidebar"):
+  // painel flutuante de vidro fosco, itens agrupados em secoes com titulo
+  // pequeno, busca de telas (Ctrl+K), item atual em capsula, contadores e,
+  // recolhido, um trilho de icones com o nome numa etiqueta ao passar o
+  // mouse. A escolha recolhido/aberto fica lembrada neste navegador.
+  const [busca, setBusca] = useState('')
+  const campoBusca = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    try {
+      const salvo = window.localStorage.getItem(CHAVE_RECOLHIDO)
+      if (salvo !== null && !window.matchMedia('(max-width: 767px)').matches) setRecolhido(salvo === '1')
+    } catch {
+      // navegador sem armazenamento: segue o padrao da tela
+    }
+  }, [])
+  function alternar() {
+    setRecolhido((v) => {
+      try { window.localStorage.setItem(CHAVE_RECOLHIDO, v ? '0' : '1') } catch { /* sem armazenamento */ }
+      return !v
+    })
+  }
+  // Ctrl+K (ou Cmd+K): procurar uma tela do menu
+  useEffect(() => {
+    function aoTeclar(ev: KeyboardEvent) {
+      if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.key.toLowerCase() === 'k') {
+        ev.preventDefault()
+        setRecolhido(false)
+        window.setTimeout(() => campoBusca.current?.focus(), 0)
+      }
+    }
+    window.addEventListener('keydown', aoTeclar)
+    return () => window.removeEventListener('keydown', aoTeclar)
+  }, [])
+
+  const termo = busca.trim().toLocaleLowerCase()
+  const itensFiltrados = itensVisiveis.filter((item) => item.ativo && (!termo || t(`itens.${item.chave}`).toLocaleLowerCase().includes(termo)))
+  const secoes = ORDEM_SECOES.map((secao) => ({ secao, itens: itensFiltrados.filter((i) => i.secao === secao) })).filter((g) => g.itens.length > 0)
+
+  const botaoRecolher = (
     <button
       type="button"
-      onClick={() => setRecolhido((v) => !v)}
+      onClick={alternar}
       aria-expanded={!recolhido}
       title={recolhido ? t('abrirMenu') : t('recolherMenu')}
       aria-label={recolhido ? t('abrirMenu') : t('recolherMenu')}
-      className="flex h-9 w-9 items-center justify-center rounded-lg border border-base-border text-slate-300 transition hover:border-brand hover:text-brand-300"
+      className="absolute -right-3 top-6 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-900 shadow-lg transition hover:scale-105 dark:border-white/25 dark:bg-white/90"
     >
-      {recolhido ? (
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
-          <path d="M4 6h16M4 12h16M4 18h16" />
-        </svg>
-      ) : (
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M15 6l-6 6 6 6" />
-        </svg>
-      )}
+      {recolhido ? <ChevronRight aria-hidden="true" className="h-4 w-4 text-slate-900" /> : <ChevronLeft aria-hidden="true" className="h-4 w-4 text-slate-900" />}
     </button>
   )
 
-  // MENU RECOLHIDO (01/11/2026): os icones das secoes, com o nome numa dica
-  // ao passar o mouse ou focar pelo teclado (e no aria-label)
-  if (podeRecolher && recolhido) {
+  const marca = (
+    <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-teal-300 to-teal-500 text-slate-950 shadow-[0_0_18px_-2px_rgba(45,212,191,0.7)]">
+      <ScanLine className="h-5 w-5" />
+    </span>
+  )
+
+  // MENU RECOLHIDO: trilho de icones em capsula, com separadores entre as
+  // secoes e o nome numa etiqueta ao passar o mouse (ou com o teclado)
+  if (recolhido) {
     return (
-      <aside className="relative z-40 flex h-screen w-14 shrink-0 flex-col items-center justify-between border-r border-base-border bg-base vidro-forte py-4 print:hidden" aria-label={t('navegacao')}>
-        <div className="flex flex-col items-center gap-3">
+      <div className="relative z-40 h-screen shrink-0 p-3 print:hidden">
+        <aside className="vidro-forte relative flex h-full w-16 flex-col items-center justify-between rounded-[2rem] border py-4" aria-label={t('navegacao')}>
           {botaoRecolher}
-          <nav className="flex flex-col items-center gap-1">
-            {itensVisiveis.filter((item) => item.ativo).map((item) => {
-              const Icone = item.icone
-              const estaAtivo = pathname === item.href || pathname?.startsWith(`${item.href}/`)
-              const rotulo = t(`itens.${item.chave}`)
-              return (
-                <Link
-                  key={item.chave}
-                  href={item.href}
-                  aria-label={rotulo}
-                  aria-current={estaAtivo ? 'page' : undefined}
-                  onClick={item.chave === 'curadoria' ? aoClicarCuradoria : undefined}
-                  className={`group relative flex h-10 w-10 items-center justify-center rounded-lg transition ${estaAtivo ? 'bg-brand/15 text-brand ring-1 ring-brand' : 'text-slate-400 hover:bg-base-surface2 hover:text-ink'}`}
-                >
-                  <Icone aria-hidden="true" className="h-5 w-5" />
-                  {contador(item.chave).n > 0 && (
-                    <span aria-hidden="true" className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-400" />
-                  )}
-                  <span role="tooltip" className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-md border border-base-border bg-base-surface px-2 py-1 text-xs font-medium text-ink shadow-lg group-hover:block group-focus-visible:block">
-                    {rotulo}
-                  </span>
-                </Link>
-              )
-            })}
-          </nav>
-        </div>
-        <button type="button" onClick={handleSair} aria-label={t('sair')} className="group relative flex h-10 w-10 items-center justify-center rounded-lg text-status-danger hover:bg-red-950/30">
-          <LogOut aria-hidden="true" className="h-5 w-5" />
-          <span role="tooltip" className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-md border border-base-border bg-base-surface px-2 py-1 text-xs font-medium text-ink shadow-lg group-hover:block group-focus-visible:block">
-            {t('sair')}
-          </span>
-        </button>
-      </aside>
+          <div className="flex min-h-0 flex-col items-center gap-2 overflow-y-auto overflow-x-visible">
+            {marca}
+            <button type="button" onClick={() => { setRecolhido(false); window.setTimeout(() => campoBusca.current?.focus(), 0) }}
+              aria-label={t('buscar')} className="group relative mt-1 flex h-10 w-10 items-center justify-center rounded-full text-ink-3 hover:bg-slate-900/[0.06] hover:text-ink dark:hover:bg-white/10">
+              <Search aria-hidden="true" className="h-[18px] w-[18px]" />
+              <Etiqueta texto={t('buscar')} />
+            </button>
+            <nav className="flex flex-col items-center gap-1">
+              {secoes.map(({ secao, itens }, n) => (
+                <div key={secao} className="flex flex-col items-center gap-1">
+                  {n > 0 && <span aria-hidden="true" className="my-1 h-px w-6 bg-slate-900/10 dark:bg-white/15" />}
+                  {itens.map((item) => {
+                    const Icone = item.icone
+                    const estaAtivo = pathname === item.href || pathname?.startsWith(`${item.href}/`)
+                    const rotulo = t(`itens.${item.chave}`)
+                    const c = contador(item.chave)
+                    return (
+                      <Link
+                        key={item.chave}
+                        href={item.href}
+                        aria-label={rotulo}
+                        aria-current={estaAtivo ? 'page' : undefined}
+                        onClick={item.chave === 'curadoria' ? aoClicarCuradoria : undefined}
+                        className={`group relative flex h-10 w-10 items-center justify-center rounded-full transition ${estaAtivo ? 'border border-slate-300/80 bg-white/80 text-ink shadow-sm dark:border-white/30 dark:bg-white/15 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]' : 'text-ink-3 hover:bg-slate-900/[0.06] hover:text-ink dark:hover:bg-white/10'}`}
+                      >
+                        <Icone aria-hidden="true" className="h-[18px] w-[18px]" />
+                        {c.n > 0 && <span aria-hidden="true" className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-teal-500 ring-2 ring-white dark:bg-teal-300 dark:ring-slate-900" />}
+                        <Etiqueta texto={rotulo} numero={c.n} />
+                      </Link>
+                    )
+                  })}
+                </div>
+              ))}
+            </nav>
+          </div>
+          <button type="button" onClick={handleSair} aria-label={t('sair')} className="group relative flex h-10 w-10 items-center justify-center rounded-full text-status-danger hover:bg-red-500/15">
+            <LogOut aria-hidden="true" className="h-[18px] w-[18px]" />
+            <Etiqueta texto={t('sair')} />
+          </button>
+        </aside>
+      </div>
     )
   }
 
   return (
-    <aside className={`flex h-screen w-60 shrink-0 flex-col justify-between border-r border-base-border bg-base vidro-forte lg:w-64 ${telaEstreita ? 'fixed left-0 top-0 z-40 shadow-2xl' : ''}`} aria-label={t('navegacao')}>
-      <div>
-        <div className="flex items-center justify-between border-b border-base-border px-6 py-6">
-          <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">{t('navegacao')}</p>
-          {botaoRecolher}
+    <div className={`z-40 h-screen shrink-0 p-3 print:hidden ${telaEstreita ? 'fixed left-0 top-0' : 'relative'}`}>
+      <aside className={`vidro-forte relative flex h-full w-64 flex-col rounded-[1.75rem] border ${telaEstreita ? 'shadow-2xl' : ''}`} aria-label={t('navegacao')}>
+        {botaoRecolher}
+        <div className="flex items-center gap-3 px-5 pb-3 pt-5">
+          {marca}
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-ink">Rádix Imago</p>
+            <p className="truncate text-[11px] text-ink-3">{t('subtitulo')}</p>
+          </div>
+        </div>
+        <div className="px-4 pb-2">
+          <label className="flex items-center gap-2 rounded-full border border-slate-300/70 bg-white/60 px-3 py-2 text-sm text-ink-3 focus-within:border-teal-500 dark:border-white/15 dark:bg-white/[0.06] dark:focus-within:border-white/35">
+            <Search aria-hidden="true" className="h-4 w-4 shrink-0" />
+            <span className="sr-only">{t('buscar')}</span>
+            <input
+              ref={campoBusca}
+              type="search"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Escape') setBusca('') }}
+              placeholder={t('buscar')}
+              className="min-w-0 flex-1 bg-transparent text-ink placeholder:text-ink-3 focus:outline-none"
+            />
+            <kbd aria-hidden="true" className="rounded-md border border-slate-300/70 px-1.5 dark:border-white/15 py-0.5 font-mono text-[10px] text-ink-3">Ctrl K</kbd>
+          </label>
         </div>
 
-        <nav className="mt-3 flex flex-col gap-0.5 px-3">
-          {itensVisiveis.map((item) => {
-            if (!item.ativo) {
-              return (
-                <span
-                  key={item.chave}
-                  className="cursor-not-allowed rounded-lg px-3 py-2 text-sm text-slate-500 opacity-50"
-                >
-                  {t(`itens.${item.chave}`)}
-                </span>
-              )
-            }
-
-            // Destaque do item ativo: rota atual === href do item, ou uma
-            // sub-rota dele (ex.: /visualizar/123 mantem "Banco de imagens"
-            // aceso quando aplicavel). Apenas leitura de rota - visual.
-            const estaAtivo = pathname === item.href || pathname?.startsWith(`${item.href}/`)
-
-            return (
-              <Link
-                key={item.chave}
-                href={item.href}
-                aria-current={estaAtivo ? 'page' : undefined}
-                onClick={item.chave === 'curadoria' ? aoClicarCuradoria : undefined}
-                // A1 (22/11/2026): a AREA do clique fica parada; so o texto
-                // sobe ao passar o mouse. Antes o item inteiro subia e o
-                // clique perto da borda de baixo soltava fora dele (a tela
-                // nao abria no primeiro clique).
-                className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                  estaAtivo ? 'bg-brand/10 text-ink' : 'text-ink-2 hover:bg-base-surface2 hover:text-ink'
-                }`}
-              >
-                {estaAtivo && <span aria-hidden="true" className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-teal-400" />}
-                <item.icone aria-hidden="true" className={`h-4 w-4 shrink-0 ${estaAtivo ? 'text-teal-500 dark:text-teal-300' : 'text-ink-3 group-hover:text-ink-2'}`} />
-                <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
-                  <span className="truncate">{t(`itens.${item.chave}`)}</span>
-                  {contador(item.chave).n > 0 && (
-                    <span
-                      className="rounded-full bg-amber-400 px-1.5 text-[11px] font-bold leading-5 text-black"
-                      aria-label={contador(item.chave).rotulo}
+        <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
+          {secoes.length === 0 && <p className="px-3 py-2 text-xs text-ink-3">{t('nadaEncontrado')}</p>}
+          {secoes.map(({ secao, itens }) => (
+            <div key={secao} className="mt-2">
+              <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-4">{t(`secoes.${secao}`)}</p>
+              <div className="flex flex-col gap-0.5">
+                {itens.map((item) => {
+                  // Destaque do item ativo: rota atual === href do item, ou uma
+                  // sub-rota dele. Apenas leitura de rota - visual.
+                  const estaAtivo = pathname === item.href || pathname?.startsWith(`${item.href}/`)
+                  const c = contador(item.chave)
+                  return (
+                    <Link
+                      key={item.chave}
+                      href={item.href}
+                      aria-current={estaAtivo ? 'page' : undefined}
+                      onClick={item.chave === 'curadoria' ? aoClicarCuradoria : undefined}
+                      // A1 (22/11/2026): a AREA do clique fica parada
+                      className={`group relative flex items-center gap-3 rounded-full px-3 py-2 text-sm font-medium transition-colors ${
+                        estaAtivo
+                          ? 'border border-slate-300/80 bg-white/80 text-ink shadow-sm dark:border-white/30 dark:bg-white/[0.12] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
+                          : 'border border-transparent text-ink-2 hover:bg-slate-900/[0.05] hover:text-ink dark:hover:bg-white/[0.07]'
+                      }`}
                     >
-                      {contador(item.chave).n}
-                    </span>
-                  )}
-                </span>
-              </Link>
-            )
-          })}
+                      <item.icone aria-hidden="true" className={`h-[18px] w-[18px] shrink-0 ${estaAtivo ? 'text-teal-600 dark:text-teal-300' : 'text-ink-3 group-hover:text-ink-2'}`} />
+                      <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                        <span className="truncate">{t(`itens.${item.chave}`)}</span>
+                        {c.n > 0 && (
+                          <span className="rounded-full bg-teal-500 px-1.5 text-[11px] font-bold leading-5 text-white dark:bg-teal-300 dark:text-slate-950" aria-label={c.rotulo}>
+                            {c.n}
+                          </span>
+                        )}
+                      </span>
+                    </Link>
+                  )
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
-      </div>
 
-      <div className="border-t border-base-border px-3 py-4">
-        <button
-          type="button"
-          onClick={handleSair}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-status-danger transition-colors hover:bg-red-500/10"
+        <div className="border-t border-slate-900/10 px-3 py-3 dark:border-white/10">
+          <button
+            type="button"
+            onClick={handleSair}
+            className="flex w-full items-center gap-3 rounded-full px-3 py-2 text-left text-sm font-medium text-status-danger transition-colors hover:bg-red-500/10"
+          >
+            <LogOut aria-hidden="true" className="h-4 w-4" />
+            {t('sair')}
+          </button>
+        </div>
+      </aside>
+    </div>
+  )
+}
+
+const CHAVE_RECOLHIDO = 'radix-menu-recolhido'
+
+/** etiqueta (pilula) ao lado do icone do menu recolhido: o nome e o contador.
+ *  Fica "fixa" na tela (fora do menu), porque a lista de icones rola e
+ *  cortaria uma etiqueta presa dentro dela. So visual: o leitor de tela ja
+ *  ouve o nome pelo aria-label do icone. */
+function Etiqueta({ texto, numero = 0 }: { texto: string; numero?: number }) {
+  const ancora = useRef<HTMLSpanElement>(null)
+  const [posicao, setPosicao] = useState<{ x: number; y: number } | null>(null)
+  useEffect(() => {
+    const alvo = ancora.current?.parentElement
+    if (!alvo) return
+    const mostrar = () => {
+      const r = alvo.getBoundingClientRect()
+      setPosicao({ x: r.right + 12, y: r.top + r.height / 2 })
+    }
+    const esconder = () => setPosicao(null)
+    alvo.addEventListener('mouseenter', mostrar)
+    alvo.addEventListener('focus', mostrar)
+    alvo.addEventListener('mouseleave', esconder)
+    alvo.addEventListener('blur', esconder)
+    return () => {
+      alvo.removeEventListener('mouseenter', mostrar)
+      alvo.removeEventListener('focus', mostrar)
+      alvo.removeEventListener('mouseleave', esconder)
+      alvo.removeEventListener('blur', esconder)
+    }
+  }, [])
+  return (
+    <span ref={ancora} aria-hidden="true">
+      {posicao && createPortal(
+        <span
+          aria-hidden="true"
+          style={{ left: posicao.x, top: posicao.y }}
+          className="pointer-events-none fixed z-[60] flex -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-900 shadow-lg dark:border-white/25 dark:bg-white/90"
         >
-          <LogOut aria-hidden="true" className="h-4 w-4" />
-          {t('sair')}
-        </button>
-      </div>
-    </aside>
+          {texto}
+          {numero > 0 && <span className="rounded-full bg-slate-900/10 px-1.5 font-mono text-[10px]">{numero}</span>}
+        </span>,
+        document.body,
+      )}
+    </span>
   )
 }

@@ -311,7 +311,8 @@ def test_14_3_3_navegador_guarda_so_preferencias():
     # da reconstrucao panoramica em sessionStorage (some ao fechar a aba; so
     # coordenadas de uma imagem anonimizada - nenhum dado pessoal ou de sessao)
     # 01/12/2026: "guia da Estacao de trabalho ja visto" (so a marca "1")
-    permitidas = {"CHAVE", "CHAVE_VISTO", "CHAVE_TRABALHO + ref", "CHAVE_GUIA"}
+    # 05/12/2026: "menu recolhido ou aberto" (so "1" ou "0")
+    permitidas = {"CHAVE", "CHAVE_VISTO", "CHAVE_TRABALHO + ref", "CHAVE_GUIA", "CHAVE_RECOLHIDO"}
     assert chaves <= permitidas, chaves
     tema = (FRONTEND / "lib" / "tema.ts").read_text(encoding="utf-8")
     guia = (FRONTEND / "components" / "curadoria" / "GuiaLaudo.tsx").read_text(encoding="utf-8")
@@ -322,6 +323,9 @@ def test_14_3_3_navegador_guarda_so_preferencias():
     estacao = (FRONTEND / "components" / "estacao" / "EstacaoTrabalho.tsx").read_text(encoding="utf-8")
     assert "const CHAVE_GUIA = 'radix-estacao-guia-visto'" in estacao
     assert "localStorage.setItem(CHAVE_GUIA, '1')" in estacao
+    menu = (FRONTEND / "components" / "Sidebar.tsx").read_text(encoding="utf-8")
+    assert "const CHAVE_RECOLHIDO = 'radix-menu-recolhido'" in menu
+    assert re.search(r"localStorage\.setItem\(CHAVE_RECOLHIDO, \w+ \? '[01]' : '[01]'\)", menu)
 
 
 # ---------------------------------------------------------------- V15 codigo seguro
