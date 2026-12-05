@@ -295,3 +295,13 @@ videos/sessoes/
 # VTRI (29/11/2026): copia local do JSON da carga provisoria - contem termos
 # pt/es ainda a conferir contra o DeCS (licenca BIREME: proteger contra copia)
 backend/docs/vtri/*.json
+
+# DeCS (BIREME/OPAS/OMS) - 05/12/2026: os arquivos do DeCS sao LICENCIADOS
+# (licenca de 3 anos, nao pode ser disponibilizado separado do produto) e este
+# repositorio e PUBLICO. Guarde o XML na pasta dados_licenciados/ (fica so no
+# computador) e nunca o envie ao GitHub.
+dados_licenciados/
+**/dados_licenciados/
+*[Dd][Ee][Cc][Ss]*.xml
+*[Dd][Ee][Cc][Ss]*.zip
+*[Dd][Ee][Cc][Ss]*.gz
