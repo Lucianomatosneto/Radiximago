@@ -606,7 +606,7 @@ def salvar_mpr(
         )
         descricao = f"RADIX - MPR {NOME_PLANO[pedido.plano]} (TC)"
         enviados = []
-        for i, ((img, _px), pos) in enumerate(zip(cortes, posicoes), start=1):
+        for i, ((img, _px), pos) in enumerate(zip(cortes, posicoes, strict=True), start=1):
             enviados.append(orthanc_client.enviar_instancia(gerar_instancia(
                 g.primeiro, img, pixel, uid, numero, descricao, i, derivacao,
                 comentario=f"Corte {i}: {pos:g} mm (plano {pedido.plano}).",

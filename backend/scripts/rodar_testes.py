@@ -61,8 +61,10 @@ def main() -> int:
     print(f"Banco de teste: {make_url(url_teste).database} (o banco do sistema nao e usado)")
     criar_se_nao_existir(url_teste)
     ambiente = {**os.environ, "DATABASE_URL": url_teste}
-    subprocess.run(["alembic", "upgrade", "head"], check=True, env=ambiente)
-    return subprocess.run([sys.executable, "-m", "pytest", *(sys.argv[1:] or ["-q"])], env=ambiente).returncode
+    # roteiro so de desenvolvimento: comandos fixos, sem entrada de terceiros
+    subprocess.run(["alembic", "upgrade", "head"], check=True, env=ambiente)  # noqa: S603,S607
+    return subprocess.run(  # noqa: S603
+        [sys.executable, "-m", "pytest", *(sys.argv[1:] or ["-q"])], env=ambiente).returncode
 
 
 if __name__ == "__main__":

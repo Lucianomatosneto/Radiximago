@@ -55,7 +55,9 @@ def uid_derivado(chave: str, tipo: str, uid_original: str) -> str:
     """UID novo no formato 2.25.<inteiro de 128 bits> (no maximo 44 caracteres)."""
     numero = int.from_bytes(_resumo(chave, tipo, uid_original.strip())[:16], "big")
     uid = f"{RAIZ_UID}.{numero}"
-    assert len(uid) <= TAMANHO_MAX_UID
+    # "assert" some quando o Python roda otimizado (-O); a conferencia tem de valer sempre
+    if len(uid) > TAMANHO_MAX_UID:
+        raise ValueError(f"UID derivado com {len(uid)} caracteres (maximo {TAMANHO_MAX_UID}).")
     return uid
 
 
