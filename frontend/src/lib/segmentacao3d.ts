@@ -1,0 +1,105 @@
+// RECONSTRUCAO 3D DA ESTRUTURA PINTADA NA TOMOGRAFIA (Documento Mestre,
+// Parte 5, 05/12/2026).
+//
+// O curador pinta a mesma estrutura (pelo NOME, ex.: "Dente 36") em varios
+// cortes. O servidor junta esses cortes num volume no grid da propria
+// tomografia (backend/app/modules/segmentacao3d.py) e devolve a caixa em
+// volta da estrutura, com 1 bit por voxel. Aqui: buscar, desempacotar e
+// agrupar as pinturas por estrutura. O desenho em 3D fica em
+// components/segmentacao/cena3dEstrutura.ts (vtk.js).
+
+import { fetchOuNulo } from './fetchSeguro'
+import type { Segmentacao } from './segmentacoes'
+
+const API = process.env.NEXT_PUBLIC_API_URL
+
+export interface Estrutura3d {
+  curation_id: number
+  nome: string
+  dente: number | null
+  cor: string
+  /** quantos cortes foram pintados em cada plano */
+  cortes_pintados: Record<string, number>
+  interpolado: boolean
+  /** caixa em volta da estrutura: x, y, z (voxels) */
+  dimensoes: [number, number, number]
+  /** tamanho do voxel em mm: x, y, z (o mesmo da tomografia) */
+  espacamento_mm: [number, number, number]
+  /** posicao da caixa dentro da tomografia, em mm */
+  origem_mm: [number, number, number]
+  voxels_pintados: number
+  volume_mm3: number
+  /** base64, 1 bit por voxel, x mais rapido */
+  dados: string
+}
+
+export async function buscarEstrutura3d(curationId: number, nome: string, interpolar = true): Promise<Estrutura3d> {
+  const params = new URLSearchParams({ nome, interpolar: interpolar ? 'true' : 'false' })
+  const r = await fetchOuNulo(`${API}/segmentacoes/ficha/${curationId}/estrutura3d?${params}`, { credentials: 'include', cache: 'no-store' })
+  if (!r) throw new Error('Sem conexão com o servidor. Tente de novo.')
+  if (!r.ok) {
+    let detalhe = 'Não foi possível montar o 3D desta estrutura.'
+    try {
+      const j = await r.json()
+      if (typeof j?.detail === 'string') detalhe = j.detail
+    } catch {
+      // sem corpo legivel
+    }
+    throw new Error(detalhe)
+  }
+  return r.json()
+}
+
+/** 1 bit por voxel (ordem "little": o bit 0 do byte e o 1o voxel) -> 0/1. */
+export function desempacotarVoxels(dados: string, total: number): Uint8Array {
+  const bin = atob(dados)
+  const saida = new Uint8Array(total)
+  for (let i = 0; i < total; i++) {
+    const byte = bin.charCodeAt(i >> 3)
+    saida[i] = (byte >> (i & 7)) & 1
+  }
+  return saida
+}
+
+export interface GrupoEstrutura {
+  /** nome em minusculas, sem espacos nas pontas: a chave da estrutura */
+  chave: string
+  nome: string
+  dente: number | null
+  cor: string
+  /** cortes pintados (todos os planos) */
+  cortes: number
+  planos: string[]
+}
+
+export const chaveDaEstrutura = (nome: string) => nome.trim().toLowerCase()
+
+/** Agrupa as pinturas da TOMOGRAFIA (com plano) pelo nome da estrutura. */
+export function agruparPorEstrutura(segs: Pick<Segmentacao, 'nome' | 'dente' | 'cor' | 'plano'>[]): GrupoEstrutura[] {
+  const grupos = new Map<string, GrupoEstrutura>()
+  for (const s of segs) {
+    if (!s.plano) continue
+    const chave = chaveDaEstrutura(s.nome)
+    const g = grupos.get(chave)
+    if (g) {
+      g.cortes += 1
+      if (!g.planos.includes(s.plano)) g.planos.push(s.plano)
+      if (!g.dente && s.dente) g.dente = s.dente
+      g.cor = s.cor
+    } else {
+      grupos.set(chave, { chave, nome: s.nome.trim(), dente: s.dente, cor: s.cor, cortes: 1, planos: [s.plano] })
+    }
+  }
+  return [...grupos.values()].sort((a, b) => a.nome.localeCompare(b.nome))
+}
+
+/** Nome de arquivo seguro para baixar o 3D (STL/PNG). */
+export function nomeArquivo3d(nome: string, curationId: number, extensao: 'stl' | 'png'): string {
+  const base = nome
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^A-Za-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .toLowerCase()
+  return `radix-imago-ficha-${curationId}-${base || 'estrutura'}-3d.${extensao}`
+}

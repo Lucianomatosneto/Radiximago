@@ -1,0 +1,138 @@
+// @vitest-environment jsdom
+//
+// ESTRUTURA PINTADA EM 3D (Documento Mestre 5.3, 05/12/2026):
+// frontend/src/components/segmentacao/Estrutura3d.tsx
+// A cena (vtk.js/WebGL) e trocada por uma FALSA que anota os pedidos (a cena
+// de verdade tem teste proprio em vitest/segmentacao3d.test.ts e foi
+// conferida num Chrome com um "dente" sintetico). Aqui: o pedido ao servidor
+// (nome e preenchimento), os dados na tela, vistas, suavizar, opacidade,
+// atualizar depois de refinar, baixar STL e foto, erro e fechar (Esc).
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import Estrutura3d from '../../../../frontend/src/components/segmentacao/Estrutura3d'
+import { montarTela, servidorFalso } from './apoio/montar'
+
+const cena = vi.hoisted(() => ({
+  mostrar: vi.fn(() => ({ triangulos: 1234 })),
+  opacidade: vi.fn(),
+  vista: vi.fn(),
+  redimensionar: vi.fn(),
+  foto: vi.fn(async () => 'data:image/png;base64,AAAA'),
+  stl: vi.fn(() => new Blob(['stl'])),
+  destruir: vi.fn(),
+}))
+vi.mock('../../../../frontend/src/components/segmentacao/cena3dEstrutura', () => ({ criarCena3dEstrutura: () => cena }))
+
+const DADOS = {
+  curation_id: 1,
+  nome: 'Dente 36',
+  dente: 36,
+  cor: '#e69f00',
+  cortes_pintados: { axial: 12, sagital: 2 },
+  interpolado: true,
+  dimensoes: [2, 2, 2],
+  espacamento_mm: [0.3, 0.3, 0.5],
+  origem_mm: [1, 2, 3],
+  voxels_pintados: 3,
+  volume_mm3: 1032.94,
+  dados: 'Bw==',
+}
+
+let baixados: { href: string; download: string }[] = []
+beforeEach(() => {
+  baixados = []
+  vi.clearAllMocks()
+  URL.createObjectURL = vi.fn(() => 'blob:stl')
+  URL.revokeObjectURL = vi.fn()
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    baixados.push({ href: this.href, download: this.download })
+  })
+})
+afterEach(() => cleanup())
+
+async function abrir(rota: object = { corpo: DADOS }) {
+  const s = servidorFalso({ 'GET /segmentacoes/ficha/1/estrutura3d?*': rota })
+  const onFechar = vi.fn()
+  montarTela(<Estrutura3d curationId={1} nome="Dente 36" onFechar={onFechar} />)
+  return { s, onFechar }
+}
+
+describe('estrutura em 3D', () => {
+  it('pede a estrutura pelo nome, mostra os dados e desenha', async () => {
+    const { s } = await abrir()
+    expect(await screen.findByText('Superfície com 1234 triângulos')).toBeTruthy()
+    expect(s.pedidos[0].caminho).toBe('/segmentacoes/ficha/1/estrutura3d?nome=Dente+36&interpolar=true')
+    expect(screen.getByRole('dialog', { name: 'Dente 36 em 3D' })).toBeTruthy()
+    expect(screen.getByText('14 cortes pintados: axial 12 · sagital 2')).toBeTruthy()
+    expect(screen.getByText('Volume aproximado: 1.032,9 mm³')).toBeTruthy()
+    expect(cena.mostrar).toHaveBeenCalledWith(expect.objectContaining({ nome: 'Dente 36' }), { suavizar: true })
+    expect(screen.getByText(/Uso educacional/)).toBeTruthy()
+  })
+
+  it('vistas, sem suavizar, opacidade e preenchimento dos cortes', async () => {
+    const usuario = userEvent.setup()
+    const { s } = await abrir()
+    await screen.findByText('Superfície com 1234 triângulos')
+    await usuario.click(screen.getByRole('button', { name: 'Cima' }))
+    expect(cena.vista).toHaveBeenCalledWith('cima')
+    await usuario.click(screen.getByRole('button', { name: 'Sem suavizar' }))
+    expect(cena.mostrar).toHaveBeenLastCalledWith(expect.anything(), { suavizar: false })
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '40' } })
+    expect(cena.opacidade).toHaveBeenLastCalledWith(0.4)
+    expect(screen.getByText('Opacidade: 40%')).toBeTruthy()
+    await usuario.click(screen.getByRole('checkbox', { name: /Preencher os cortes axiais/ }))
+    await waitFor(() => expect(s.pedidos.at(-1)?.caminho).toBe('/segmentacoes/ficha/1/estrutura3d?nome=Dente+36&interpolar=false'))
+  })
+
+  it('atualizar pede de novo (depois de refinar a pintura)', async () => {
+    const usuario = userEvent.setup()
+    const { s } = await abrir()
+    await screen.findByText('Superfície com 1234 triângulos')
+    const antes = s.pedidos.length
+    await usuario.click(screen.getByRole('button', { name: 'Atualizar o 3D' }))
+    await waitFor(() => expect(s.pedidos.length).toBe(antes + 1))
+  })
+
+  it('salva o STL e a foto com nome de arquivo do Radix', async () => {
+    const usuario = userEvent.setup()
+    await abrir()
+    await screen.findByText('Superfície com 1234 triângulos')
+    await usuario.click(screen.getByRole('button', { name: 'Baixar modelo 3D (STL)' }))
+    expect(baixados[0]).toEqual({ href: 'blob:stl', download: 'radix-imago-ficha-1-dente-36-3d.stl' })
+    await usuario.click(screen.getByRole('button', { name: 'Foto do 3D (PNG)' }))
+    await waitFor(() => expect(baixados[1]?.download).toBe('radix-imago-ficha-1-dente-36-3d.png'))
+  })
+
+  it('sem STL (nada desenhado) nao baixa nada', async () => {
+    const usuario = userEvent.setup()
+    cena.stl.mockReturnValueOnce(null as unknown as Blob)
+    await abrir()
+    await screen.findByText('Superfície com 1234 triângulos')
+    await usuario.click(screen.getByRole('button', { name: 'Baixar modelo 3D (STL)' }))
+    expect(baixados).toEqual([])
+  })
+
+  it('erro do servidor aparece; Esc e o X fecham; ao sair a cena e destruida', async () => {
+    const usuario = userEvent.setup()
+    const { onFechar } = await abrir({ status: 422, corpo: { detail: 'A estrutura ainda não tem nada pintado.' } })
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'A estrutura ainda não tem nada pintado.')
+    expect(screen.getByRole('button', { name: 'Baixar modelo 3D (STL)' })).toHaveProperty('disabled', true)
+    await usuario.keyboard('{Escape}')
+    expect(onFechar).toHaveBeenCalledTimes(1)
+    await usuario.click(screen.getByRole('button', { name: 'Fechar o 3D (Esc)' }))
+    expect(onFechar).toHaveBeenCalledTimes(2)
+    window.dispatchEvent(new Event('resize'))
+    expect(cena.redimensionar).toHaveBeenCalled()
+    cleanup()
+    expect(cena.destruir).toHaveBeenCalled()
+  })
+
+  it('sem conexao e resposta sem detalhe', async () => {
+    await abrir('SEM_CONEXAO')
+    expect((await screen.findByRole('alert')).textContent).toBe('Sem conexão com o servidor. Tente de novo.')
+    cleanup()
+    await abrir({ status: 500, corpo: 'x' })
+    expect((await screen.findByRole('alert')).textContent).toBe('Não foi possível montar o 3D desta estrutura.')
+  })
+})

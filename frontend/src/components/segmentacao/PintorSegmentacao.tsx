@@ -14,6 +14,8 @@ import {
   type Segmentacao,
   type TipoEstrutura,
 } from '../../lib/segmentacoes'
+import { agruparPorEstrutura, chaveDaEstrutura } from '../../lib/segmentacao3d'
+import Estrutura3d from './Estrutura3d'
 import {
   aplicarRegiao,
   contar,
@@ -97,6 +99,12 @@ export default function PintorSegmentacao({
   const [erroImagem, setErroImagem] = useState(false)
   const [area, setArea] = useState<{ largura: number; altura: number } | null>(null)
   const [segs, setSegs] = useState<Segmentacao[]>([])
+  // TOMOGRAFIA (05/12/2026, Documento Mestre 5): as pinturas de TODOS os
+  // cortes, agrupadas pelo nome da estrutura - para continuar a mesma
+  // estrutura no corte aberto e para ve-la em 3D
+  const [todasTc, setTodasTc] = useState<Segmentacao[]>([])
+  const [ver3d, setVer3d] = useState<string | null>(null)
+  const gruposTc = agruparPorEstrutura(todasTc)
   const [carregando, setCarregando] = useState(true)
   const [ativoId, setAtivoId] = useState<number | null>(null)
   const [ferramenta, setFerramenta] = useState<Ferramenta>('pontos')
@@ -278,6 +286,7 @@ export default function PintorSegmentacao({
           mascaras.current.set(s.id, m)
         }
         if (cancelado) return
+        if (planoTc) setTodasTc(todas.filter((s) => !!s.plano))
         setSegs(itens)
         setAtivoId((atual) => atual ?? itens[itens.length - 1]?.id ?? null)
       })
@@ -655,20 +664,24 @@ export default function PintorSegmentacao({
     return dente ? `${nome} ${dente}` : nome
   }
 
-  async function criar() {
+  async function criar(continuarDe?: { nome: string; dente: number | null; cor: string }) {
     if (!w) return
     setCriando(true)
     setErro('')
     try {
       const m = new Uint8Array(w * h)
+      const nome = continuarDe?.nome ?? nomeSugerido(tipoNovo, denteNovo)
+      // tomografia: a mesma estrutura em outro corte fica com a mesma cor
+      const mesma = corteTc ? gruposTc.find((g) => g.chave === chaveDaEstrutura(nome)) : undefined
       const nova = await criarSegmentacao(curationId, {
-        nome: nomeSugerido(tipoNovo, denteNovo),
-        dente: denteNovo === '' ? null : denteNovo,
-        cor: proximaCor(segs.map((s) => s.cor)),
+        nome,
+        dente: continuarDe ? continuarDe.dente : denteNovo === '' ? null : denteNovo,
+        cor: continuarDe?.cor ?? mesma?.cor ?? proximaCor(segs.map((s) => s.cor)),
         mascara: pngDaMascara(m),
         ...(corteTc ? { plano: corteTc.plano, corte: corteTc.corte } : {}),
       })
       mascaras.current.set(nova.id, m)
+      if (corteTc) setTodasTc((lista) => [...lista, nova])
       setSegs((lista) => [...lista, nova])
       setAtivoId(nova.id)
       setApagar(false)
@@ -693,6 +706,7 @@ export default function PintorSegmentacao({
     try {
       await apagarSegmentacao(id)
       mascaras.current.delete(id)
+      setTodasTc((lista) => lista.filter((s) => s.id !== id))
       folhasCor.current.delete(id)
       desfazer.current.delete(id)
       refazer.current.delete(id)
@@ -903,7 +917,7 @@ export default function PintorSegmentacao({
           </div>
           <button
             type="button"
-            onClick={criar}
+            onClick={() => criar()}
             disabled={criando || !tam}
             className="w-full rounded-lg bg-teal-600 px-3 py-1.5 font-semibold text-white hover:bg-teal-500 disabled:opacity-50"
           >
@@ -1016,6 +1030,47 @@ export default function PintorSegmentacao({
           )}
         </section>
 
+        {planoTc && gruposTc.length > 0 && (
+          <section className="space-y-1" aria-label={t('tres.estruturasTc')}>
+            <h3 className="font-semibold text-ink">{t('tres.estruturasTc')}</h3>
+            <p className="text-[11px] leading-snug text-slate-500">{t('tres.estruturasTcDica')}</p>
+            <ul className="space-y-1">
+              {gruposTc.map((g) => {
+                const nesteCorte = segs.some((s) => chaveDaEstrutura(s.nome) === g.chave)
+                return (
+                  <li key={g.chave} className="flex items-center gap-1.5 rounded-lg border border-base-border px-1.5 py-1">
+                    <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: g.cor }} aria-hidden="true" />
+                    <span className="min-w-0 flex-1 truncate text-ink" title={g.nome}>
+                      {g.nome} <span className="text-slate-500">· {t('tres.nCortes', { total: g.cortes })}</span>
+                    </span>
+                    {!nesteCorte && (
+                      <button
+                        type="button"
+                        onClick={() => criar({ nome: g.nome, dente: g.dente, cor: g.cor })}
+                        disabled={criando || !tam}
+                        className={`${chip(false)} !px-1.5 !py-0.5 disabled:opacity-40`}
+                        title={t('tres.continuarDica', { nome: g.nome })}
+                        aria-label={t('tres.continuarDica', { nome: g.nome })}
+                      >
+                        {t('tres.continuar')}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setVer3d(g.nome)}
+                      className="rounded-lg bg-teal-600 px-1.5 py-0.5 font-semibold text-white hover:bg-teal-500"
+                      title={t('tres.abrirDica', { nome: g.nome })}
+                      aria-label={t('tres.abrirDica', { nome: g.nome })}
+                    >
+                      3D
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
+
         <section className="min-h-0 space-y-1">
           <h3 className="font-semibold text-ink">{t('estruturas', { total: segs.length })}</h3>
           {carregando ? (
@@ -1084,6 +1139,7 @@ export default function PintorSegmentacao({
         )}
         <p className="text-[11px] leading-snug text-slate-500">{t('ajuda')}</p>
       </div>
+      {ver3d && <Estrutura3d curationId={curationId} nome={ver3d} onFechar={() => setVer3d(null)} />}
     </div>
   )
 }

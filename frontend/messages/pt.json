@@ -2772,7 +2772,52 @@
     "telaCheia": "Tela cheia",
     "sairTelaCheia": "Sair da tela cheia",
     "telaCheiaDica": "Recolhe a ficha e usa a tela inteira para pintar",
-    "sairTelaCheiaDica": "Volta a mostrar a ficha ao lado (Esc)"
+    "sairTelaCheiaDica": "Volta a mostrar a ficha ao lado (Esc)",
+    "tres": {
+      "titulo": "{nome} em 3D",
+      "fechar": "Fechar o 3D (Esc)",
+      "erroCena": "Este navegador não conseguiu abrir o 3D (WebGL).",
+      "carregando": "Montando o 3D a partir dos cortes pintados…",
+      "mouse": "Arrastar: girar · roda: aproximar/afastar · botão do meio: deslocar",
+      "painel": "Ajustes do 3D",
+      "sobre": "Estrutura",
+      "dente": "dente {dente}",
+      "cortes": "{total, plural, one {1 corte pintado} other {# cortes pintados}}",
+      "plano": {
+        "axial": "axial",
+        "sagital": "sagital",
+        "coronal": "coronal"
+      },
+      "volume": "Volume aproximado: {mm3} mm³",
+      "triangulos": "Superfície com {total} triângulos",
+      "ver": "Visualização",
+      "vista": {
+        "frente": "Frente",
+        "tras": "Trás",
+        "direita": "Direita",
+        "esquerda": "Esquerda",
+        "cima": "Cima",
+        "baixo": "Baixo"
+      },
+      "suave": "Suavizada",
+      "voxel": "Sem suavizar",
+      "opacidade": "Opacidade: {pct}%",
+      "interpolar": "Preencher os cortes axiais não pintados entre dois cortes pintados próximos (só no 3D; a pintura não muda)",
+      "refinar": "Refinar",
+      "refinarDica": "Para ajustar a forma, feche o 3D, corrija a pintura nos cortes (pincel, apagar, pontos nas extremidades) e clique em Atualizar.",
+      "atualizar": "Atualizar o 3D",
+      "salvar": "Salvar o resultado",
+      "baixarStl": "Baixar modelo 3D (STL)",
+      "foto": "Foto do 3D (PNG)",
+      "stlDica": "O STL fica em milímetros, na mesma posição da tomografia original: abre em programas de 3D e de impressão 3D.",
+      "educacional": "Uso educacional: a reconstrução não é validada para planejamento cirúrgico ou decisão clínica.",
+      "estruturasTc": "Estruturas desta tomografia",
+      "estruturasTcDica": "Pinte a mesma estrutura em vários cortes (pelo mesmo nome) para vê-la em 3D. Não precisa pintar todos: os cortes axiais do meio são preenchidos no 3D.",
+      "nCortes": "{total, plural, one {1 corte} other {# cortes}}",
+      "continuar": "Continuar aqui",
+      "continuarDica": "Continuar a estrutura {nome} neste corte (mesmo nome e cor)",
+      "abrirDica": "Ver {nome} em 3D"
+    }
   },
   "BuscaTermos": {
     "tipo": {

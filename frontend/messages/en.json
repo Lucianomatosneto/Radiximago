@@ -2772,7 +2772,52 @@
     "telaCheia": "Full screen",
     "sairTelaCheia": "Exit full screen",
     "telaCheiaDica": "Hides the record and uses the whole screen to paint",
-    "sairTelaCheiaDica": "Shows the record again (Esc)"
+    "sairTelaCheiaDica": "Shows the record again (Esc)",
+    "tres": {
+      "titulo": "{nome} in 3D",
+      "fechar": "Close 3D (Esc)",
+      "erroCena": "This browser could not open the 3D view (WebGL).",
+      "carregando": "Building the 3D from the painted slices…",
+      "mouse": "Drag: rotate · wheel: zoom in/out · middle button: pan",
+      "painel": "3D settings",
+      "sobre": "Structure",
+      "dente": "tooth {dente}",
+      "cortes": "{total, plural, one {1 painted slice} other {# painted slices}}",
+      "plano": {
+        "axial": "axial",
+        "sagital": "sagittal",
+        "coronal": "coronal"
+      },
+      "volume": "Approximate volume: {mm3} mm³",
+      "triangulos": "Surface with {total} triangles",
+      "ver": "View",
+      "vista": {
+        "frente": "Front",
+        "tras": "Back",
+        "direita": "Right",
+        "esquerda": "Left",
+        "cima": "Top",
+        "baixo": "Bottom"
+      },
+      "suave": "Smoothed",
+      "voxel": "Unsmoothed",
+      "opacidade": "Opacity: {pct}%",
+      "interpolar": "Fill the unpainted axial slices between two nearby painted slices (3D only; the painting does not change)",
+      "refinar": "Refine",
+      "refinarDica": "To adjust the shape, close the 3D, fix the painting on the slices (brush, erase, edge points) and click Update.",
+      "atualizar": "Update the 3D",
+      "salvar": "Save the result",
+      "baixarStl": "Download 3D model (STL)",
+      "foto": "3D snapshot (PNG)",
+      "stlDica": "The STL is in millimetres, in the same position as the original CT: it opens in 3D and 3D-printing software.",
+      "educacional": "Educational use: the reconstruction is not validated for surgical planning or clinical decisions.",
+      "estruturasTc": "Structures in this CT",
+      "estruturasTcDica": "Paint the same structure on several slices (same name) to see it in 3D. No need to paint every slice: the axial slices in between are filled in the 3D.",
+      "nCortes": "{total, plural, one {1 slice} other {# slices}}",
+      "continuar": "Continue here",
+      "continuarDica": "Continue the structure {nome} on this slice (same name and colour)",
+      "abrirDica": "View {nome} in 3D"
+    }
   },
   "BuscaTermos": {
     "tipo": {

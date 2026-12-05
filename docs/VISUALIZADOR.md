@@ -390,3 +390,16 @@ desenvolvimento e na montagem de produção (com a CSP valendo).
   - O PNG é conferido (até 4 MB e 2048 px) e regravado sem metadados.
 - **Na prancha**, quando as imagens escolhidas têm melhores momentos da pessoa, aparece a opção "Melhores momentos (tomografia)". Já vem tudo marcado, e dá para escolher quais entram; eles vão depois das imagens, com plano, corte, posição, estrutura e textos. A opção se adapta: sem registros, não aparece.
 - **Pré-visualizar a prancha**: mostra o PDF dentro da própria janela antes de baixar, imprimir ou enviar. A política de conteúdo passou a aceitar `blob:` em `frame-src`, só para o PDF gerado pela própria tela. Isso também conserta a impressão, que abria o mesmo PDF num quadro escondido.
+
+## Segmentação e reconstrução 3D da estrutura pintada (05/12/2026, Documento Mestre 5)
+
+| Item | Como funciona |
+|---|---|
+| Pintar (5.1) | Curadoria → tomografia → aba **Pintura**: pincel inteligente, pincel, varinha, laço, **pontos nas extremidades** (5.2), apagar, preencher buracos, suavizar, desfazer/refazer, nos planos axial, sagital e coronal. |
+| Mesma estrutura em vários cortes | A estrutura é identificada pelo **nome** (ex.: "Dente 36"). O quadro **Estruturas desta tomografia** lista todas, com o número de cortes pintados. **Continuar aqui** cria a mesma estrutura (nome, dente e cor) no corte aberto. Uma estrutura nova com um nome que já existe em outro corte recebe a mesma cor. |
+| 3D (5.3) | Botão **3D** de cada estrutura. O servidor (`backend/app/modules/segmentacao3d.py`, rota `GET /segmentacoes/ficha/{id}/estrutura3d?nome=`) junta os cortes pintados num volume **no grid da própria tomografia** (cortes × linhas × colunas, espaçamento do DICOM) e devolve só a caixa em volta da estrutura, com 1 bit por voxel. O navegador (`components/segmentacao/cena3dEstrutura.ts`, vtk.js) desenha a superfície (*marching cubes*). |
+| Cortes não pintados | Entre dois cortes **axiais** pintados a até 12 cortes de distância, os cortes do meio são preenchidos misturando as duas pinturas (só no 3D; a pintura do curador não muda). Pode ser desligado na tela do 3D. |
+| Na tela do 3D | Girar (arrastar), aproximar/afastar (roda), deslocar (botão do meio), vistas prontas, superfície suavizada ou sem suavizar, opacidade, **Atualizar** depois de refinar a pintura, **Baixar modelo 3D (STL)** e foto PNG. |
+| Correspondência espacial | O STL fica em milímetros e na posição da estrutura dentro da tomografia (origem da caixa + espaçamento do DICOM): encaixa no volume original. |
+| Quem vê | As mesmas regras da pintura: curadoria sempre; os demais só em imagem aprovada ou compartilhada com a pessoa. Só leitura: nada é gravado. |
+| Limites | Uso educacional (não validado para planejamento cirúrgico). A interpolação é só entre cortes axiais. O 3D ainda não aparece sobre o volume na Estação (fica para uma próxima etapa). |

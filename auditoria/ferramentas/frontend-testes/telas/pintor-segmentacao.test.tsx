@@ -25,6 +25,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PintorSegmentacao from '../../../../frontend/src/components/segmentacao/PintorSegmentacao'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
+// a janela 3D (vtk.js/WebGL) tem teste proprio (estrutura-3d.test.tsx)
+vi.mock('../../../../frontend/src/components/segmentacao/Estrutura3d', () => ({
+  default: ({ nome, onFechar }: { nome: string; onFechar: () => void }) => (
+    <div role="dialog" aria-label={`3D de ${nome}`}>
+      <button type="button" onClick={onFechar}>fechar 3D</button>
+    </div>
+  ),
+}))
+
 // ---------- radiografia e canvas simulados ----------
 const L = 100
 const A = 50
@@ -573,5 +582,46 @@ describe('no corte da tomografia', () => {
     await usuario.click(screen.getByRole('button', { name: '+ Criar "Lesão"' }))
     await waitFor(() => expect(s.alteracoes().length).toBeGreaterThan(0))
     expect(s.alteracoes()[0].corpo).toMatchObject({ nome: 'Lesão', plano: 'sagital', corte: 35 })
+  })
+
+  // RECONSTRUCAO 3D (Documento Mestre 5, 05/12/2026): as estruturas de TODOS
+  // os cortes, agrupadas pelo nome; continuar a estrutura no corte aberto
+  // (mesmo nome e cor) e abrir o 3D
+  it('lista as estruturas da tomografia, continua no corte e abre o 3D', async () => {
+    const usuario = userEvent.setup()
+    const DENTE_OUTRO = { ...SEG, id: 14, nome: 'Dente 36', dente: 36, cor: '#e69f00', plano: 'axial', corte: 20 }
+    const s = servidor([NO_CORTE, OUTRO_CORTE, RX, DENTE_OUTRO], { 'GET /reconstrucao/55/plano.png?*': { corpo: {} } })
+    montarTela(
+      <PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[]} urlImagem="http://api.teste/reconstrucao/55/plano.png?plano=sagital&indice=35" corteTc={{ plano: 'sagital', corte: 35 }} />,
+    )
+    await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    const lista = screen.getByRole('region', { name: 'Estruturas desta tomografia' })
+    expect(within(lista).getByText('Dente 36')).toBeTruthy()
+    expect(within(lista).getByText('· 2 cortes')).toBeTruthy() // Lesão: 35 e 36
+    // a Lesão ja esta neste corte: so o Dente 36 oferece "Continuar aqui"
+    expect(within(lista).getAllByRole('button', { name: /^Continuar a estrutura/ })).toHaveLength(1)
+    await usuario.click(within(lista).getByRole('button', { name: 'Continuar a estrutura Dente 36 neste corte (mesmo nome e cor)' }))
+    await waitFor(() => expect(s.alteracoes().length).toBe(1))
+    expect(s.alteracoes()[0].corpo).toMatchObject({ nome: 'Dente 36', dente: 36, cor: '#e69f00', plano: 'sagital', corte: 35 })
+    await waitFor(() => expect(within(lista).queryAllByRole('button', { name: /^Continuar a estrutura/ })).toHaveLength(0))
+    expect(within(lista).getAllByText('· 2 cortes')).toHaveLength(2) // agora o Dente 36 tambem
+    await usuario.click(within(lista).getByRole('button', { name: 'Ver Lesão em 3D' }))
+    expect(screen.getByRole('dialog', { name: '3D de Lesão' })).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: 'fechar 3D' }))
+    expect(screen.queryByRole('dialog', { name: '3D de Lesão' })).toBeNull()
+  })
+
+  it('estrutura nova com o nome de uma que ja existe em outro corte usa a mesma cor', async () => {
+    const usuario = userEvent.setup()
+    const OUTRA = { ...SEG, id: 15, nome: 'Dente 36', dente: 36, cor: '#cc79a7', plano: 'axial', corte: 3 }
+    const s = servidor([OUTRA], { 'GET /reconstrucao/55/plano.png?*': { corpo: {} } })
+    montarTela(
+      <PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[36]} urlImagem="http://api.teste/reconstrucao/55/plano.png?plano=sagital&indice=35" corteTc={{ plano: 'sagital', corte: 35 }} />,
+    )
+    await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    await usuario.selectOptions(screen.getByRole('combobox', { name: 'Dente (FDI)' }), '36')
+    await usuario.click(screen.getByRole('button', { name: '+ Criar "Dente 36"' }))
+    await waitFor(() => expect(s.alteracoes().length).toBe(1))
+    expect(s.alteracoes()[0].corpo).toMatchObject({ nome: 'Dente 36', cor: '#cc79a7' })
   })
 })

@@ -1,0 +1,190 @@
+"""
+RECONSTRUCAO 3D DA ESTRUTURA PINTADA NA TOMOGRAFIA (Documento Mestre,
+Parte 5.3 - 05/12/2026).
+
+O curador pinta a mesma estrutura (ex.: "Dente 36") em varios cortes da
+tomografia (axial, sagital ou coronal). Cada corte pintado e uma linha de
+segmentacoes_curadoria, com a mascara do tamanho da imagem do corte
+(segmentacoes.py). Aqui as mascaras de uma estrutura sao juntadas num
+VOLUME de verdadeiro/falso, no MESMO GRID de voxels da tomografia
+(cortes x linhas x colunas, com o espacamento do DICOM). Assim a forma em
+3D fica no mesmo lugar e no mesmo tamanho (mm) da tomografia original:
+"preservar a correspondencia espacial com o volume original".
+
+Funcoes puras (sem banco e sem Orthanc), testadas em
+tests/test_segmentacao3d.py. Quem desenha a superficie em 3D e o navegador
+(vtk.js, marching cubes) - o servidor so entrega o volume recortado em
+volta da estrutura, compactado (1 bit por voxel).
+
+Interpolacao entre cortes axiais: o curador nao precisa pintar todos os
+cortes. Entre dois cortes axiais pintados a ate MAX_LACUNA cortes de
+distancia, os cortes do meio sao preenchidos misturando as duas pinturas
+(media ponderada das mascaras suavizadas, limiar 0,5). Os cortes
+preenchidos assim sao so para o 3D - nada e gravado e a pintura do
+curador nao muda.
+"""
+
+from __future__ import annotations
+
+import base64
+import io
+from dataclasses import dataclass
+
+import numpy as np
+from PIL import Image
+
+PLANOS = ("axial", "sagital", "coronal")
+MAX_LACUNA = 12          # cortes axiais vazios preenchidos entre duas pinturas
+MAX_VOXELS_SAIDA = 32_000_000  # caixa em volta da estrutura (32 M voxels = 4 MB compactado)
+SUAVIZACAO_PX = 2        # raio da media movel antes de misturar dois cortes
+
+
+@dataclass(frozen=True)
+class GradeVolume:
+    """O grid de voxels da tomografia (o mesmo de reconstrucao/fonte.py)."""
+    cortes: int     # eixo z (axial), do mais baixo para o mais alto
+    linhas: int     # eixo y
+    colunas: int    # eixo x
+    espacamento: tuple[float, float, float]  # dz, dy, dx (mm)
+
+
+@dataclass(frozen=True)
+class FatiaPintada:
+    plano: str
+    corte: int
+    mascara: np.ndarray  # bool, do tamanho da imagem do corte (linhas x colunas da imagem)
+
+
+class EstruturaVazia(ValueError):
+    pass
+
+
+class EstruturaGrandeDemais(ValueError):
+    pass
+
+
+def ler_mascara_png(png_1bit: bytes) -> np.ndarray:
+    with Image.open(io.BytesIO(png_1bit)) as img:
+        return np.asarray(img.convert("L")) > 127
+
+
+def _redimensionar(mascara: np.ndarray, largura: int, altura: int) -> np.ndarray:
+    """Leva a mascara (tamanho da imagem mostrada) ao tamanho do grid
+    (vizinho mais proximo: nada de cinza inventado na borda)."""
+    if mascara.shape == (altura, largura):
+        return mascara
+    img = Image.fromarray(mascara.astype(np.uint8) * 255)
+    return np.asarray(img.resize((largura, altura), Image.Resampling.NEAREST)) > 127
+
+
+def fatia_no_grid(fatia: FatiaPintada, grade: GradeVolume) -> tuple[str, int, np.ndarray]:
+    """
+    Converte a mascara de um corte para o grid da tomografia. Devolve
+    (plano, indice, mascara 2D no grid):
+      - axial  (indice = z): mascara [linhas, colunas];
+      - sagital(indice = x): mascara [cortes, linhas]  (z de baixo para cima);
+      - coronal(indice = y): mascara [cortes, colunas] (z de baixo para cima).
+    As imagens sagital/coronal sao mostradas com o z de cima para baixo
+    (vol[::-1] em reconstrucao/fonte.py): aqui a ordem e desvirada.
+    """
+    if fatia.plano not in PLANOS:
+        raise ValueError("Plano desconhecido.")
+    if fatia.plano == "axial":
+        if not 0 <= fatia.corte < grade.cortes:
+            raise ValueError("Corte fora da tomografia.")
+        return "axial", fatia.corte, _redimensionar(fatia.mascara, grade.colunas, grade.linhas)
+    if fatia.plano == "sagital":
+        if not 0 <= fatia.corte < grade.colunas:
+            raise ValueError("Corte fora da tomografia.")
+        m = _redimensionar(fatia.mascara, grade.linhas, grade.cortes)
+        return "sagital", fatia.corte, m[::-1, :]
+    if not 0 <= fatia.corte < grade.linhas:
+        raise ValueError("Corte fora da tomografia.")
+    m = _redimensionar(fatia.mascara, grade.colunas, grade.cortes)
+    return "coronal", fatia.corte, m[::-1, :]
+
+
+def _media_movel(m: np.ndarray, raio: int) -> np.ndarray:
+    """Media movel quadrada (so numpy, por somas acumuladas)."""
+    if raio <= 0:
+        return m.astype(np.float32)
+    a = np.pad(m.astype(np.float32), raio, mode="edge")
+    k = 2 * raio + 1
+    s = a.cumsum(0).cumsum(1)
+    s = np.pad(s, ((1, 0), (1, 0)))
+    tot = s[k:, k:] - s[:-k, k:] - s[k:, :-k] + s[:-k, :-k]
+    return tot / (k * k)
+
+
+def interpolar_axiais(axiais: dict[int, np.ndarray], max_lacuna: int = MAX_LACUNA) -> dict[int, np.ndarray]:
+    """Preenche os cortes axiais vazios entre dois cortes pintados proximos."""
+    if len(axiais) < 2:
+        return dict(axiais)
+    saida = dict(axiais)
+    ordem = sorted(axiais)
+    for a, b in zip(ordem, ordem[1:], strict=False):
+        lacuna = b - a - 1
+        if lacuna <= 0 or lacuna > max_lacuna:
+            continue
+        ma, mb = _media_movel(axiais[a], SUAVIZACAO_PX), _media_movel(axiais[b], SUAVIZACAO_PX)
+        for z in range(a + 1, b):
+            t = (z - a) / (b - a)
+            saida[z] = ((1 - t) * ma + t * mb) >= 0.5
+    return saida
+
+
+def montar_volume(fatias: list[FatiaPintada], grade: GradeVolume, interpolar: bool = True) -> np.ndarray:
+    """Volume booleano [cortes, linhas, colunas] da estrutura."""
+    vol = np.zeros((grade.cortes, grade.linhas, grade.colunas), dtype=bool)
+    axiais: dict[int, np.ndarray] = {}
+    for f in fatias:
+        plano, i, m = fatia_no_grid(f, grade)
+        if plano == "axial":
+            axiais[i] = axiais[i] | m if i in axiais else m
+        elif plano == "sagital":
+            vol[:, :, i] |= m
+        else:
+            vol[:, i, :] |= m
+    for z, m in (interpolar_axiais(axiais) if interpolar else axiais).items():
+        vol[z] |= m
+    return vol
+
+
+def caixa_da_estrutura(vol: np.ndarray, margem: int = 1) -> tuple[slice, slice, slice]:
+    """Menor caixa que contem a estrutura (+ 1 voxel de folga para a
+    superficie fechar)."""
+    zs, ys, xs = np.nonzero(vol)
+    if zs.size == 0:
+        raise EstruturaVazia("A estrutura ainda não tem nada pintado.")
+    def faixa(v: np.ndarray, n: int) -> slice:
+        return slice(max(0, int(v.min()) - margem), min(n, int(v.max()) + margem + 1))
+    return faixa(zs, vol.shape[0]), faixa(ys, vol.shape[1]), faixa(xs, vol.shape[2])
+
+
+def empacotar(vol: np.ndarray, grade: GradeVolume) -> dict:
+    """
+    Recorta a caixa da estrutura e compacta (1 bit por voxel, base64).
+    Ordem dos voxels: x varia mais rapido, depois y, depois z - a ordem do
+    vtkImageData no navegador. `origem_mm` e a posicao do 1o voxel da caixa
+    no grid da tomografia (0,0,0 = 1o voxel do 1o corte), em mm.
+    """
+    cz, cy, cx = caixa_da_estrutura(vol)
+    sub = vol[cz, cy, cx]
+    if sub.size > MAX_VOXELS_SAIDA:
+        raise EstruturaGrandeDemais("A estrutura pintada é grande demais para o 3D.")
+    dz, dy, dx = grade.espacamento
+    return {
+        "dimensoes": [int(sub.shape[2]), int(sub.shape[1]), int(sub.shape[0])],  # x, y, z
+        "espacamento_mm": [dx, dy, dz],
+        "origem_mm": [cx.start * dx, cy.start * dy, cz.start * dz],
+        "voxels_pintados": int(sub.sum()),
+        "volume_mm3": round(float(sub.sum()) * dx * dy * dz, 1),
+        "dados": base64.b64encode(np.packbits(sub.reshape(-1), bitorder="little").tobytes()).decode("ascii"),
+    }
+
+
+def desempacotar(dados: str, dimensoes: list[int]) -> np.ndarray:
+    """Inverso de empacotar (usado nos testes)."""
+    nx, ny, nz = dimensoes
+    bits = np.unpackbits(np.frombuffer(base64.b64decode(dados), dtype=np.uint8), bitorder="little")
+    return bits[: nx * ny * nz].astype(bool).reshape(nz, ny, nx)

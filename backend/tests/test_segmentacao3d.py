@@ -1,0 +1,176 @@
+"""
+RECONSTRUCAO 3D DA ESTRUTURA PINTADA (Documento Mestre 5.3, 05/12/2026).
+
+Conferido:
+- cada plano vai para o lugar certo do grid da tomografia (axial = z,
+  sagital = x, coronal = y; sagital/coronal com o z desvirado, como a
+  imagem mostrada);
+- mascara do tamanho da imagem mostrada (pixels quadrados) e levada ao
+  tamanho do grid;
+- interpolacao so entre cortes axiais proximos (lacuna ate MAX_LACUNA) e
+  sem inventar nada fora deles;
+- caixa em volta da estrutura, origem e espacamento em mm (correspondencia
+  espacial com o volume original), empacotar/desempacotar sem perda;
+- rota: quem ve a pintura ve o 3D; estrutura procurada pelo nome sem
+  diferenca de maiusculas; estrutura inexistente 404; nada e gravado.
+Dados inventados (grid pequeno, Orthanc simulado).
+"""
+
+import numpy as np
+import pytest
+
+from app.modules import segmentacao3d as s3
+from app.modules.curations import StatusCuradoria
+from app.modules.segmentacoes import SegmentacaoCuradoria
+from app.modules.users import UserRole
+from tests.test_segmentacoes import _auth, _png
+
+GRADE = s3.GradeVolume(cortes=10, linhas=8, colunas=12, espacamento=(2.0, 0.5, 0.5))
+
+
+def _m(altura, largura, caixa):
+    m = np.zeros((altura, largura), dtype=bool)
+    y0, y1, x0, x1 = caixa
+    m[y0:y1, x0:x1] = True
+    return m
+
+
+def test_axial_vai_para_o_corte_z():
+    f = s3.FatiaPintada("axial", 3, _m(8, 12, (2, 4, 5, 7)))
+    vol = s3.montar_volume([f], GRADE)
+    assert vol.shape == (10, 8, 12)
+    assert vol[3, 2:4, 5:7].all() and vol.sum() == 4
+
+
+def test_sagital_vai_para_a_coluna_x_com_z_desvirado():
+    # imagem sagital: linhas = z de cima para baixo; colunas = y
+    m = np.zeros((10, 8), dtype=bool)
+    m[0, 1] = True  # linha 0 da imagem = corte mais alto (z = 9)
+    vol = s3.montar_volume([s3.FatiaPintada("sagital", 4, m)], GRADE)
+    assert vol[9, 1, 4] and vol.sum() == 1
+
+
+def test_coronal_vai_para_a_linha_y():
+    m = np.zeros((10, 12), dtype=bool)
+    m[9, 7] = True  # ultima linha da imagem = corte mais baixo (z = 0)
+    vol = s3.montar_volume([s3.FatiaPintada("coronal", 2, m)], GRADE)
+    assert vol[0, 2, 7] and vol.sum() == 1
+
+
+def test_mascara_da_imagem_mostrada_e_levada_ao_grid():
+    # imagem axial mostrada com o dobro do tamanho: 24 x 16
+    m = _m(16, 24, (4, 8, 10, 14))
+    _, _, g = s3.fatia_no_grid(s3.FatiaPintada("axial", 0, m), GRADE)
+    assert g.shape == (8, 12)
+    assert g[2:4, 5:7].all() and g.sum() == 4
+
+
+def test_corte_fora_da_tomografia_e_recusado():
+    with pytest.raises(ValueError):
+        s3.fatia_no_grid(s3.FatiaPintada("axial", 10, _m(8, 12, (0, 1, 0, 1))), GRADE)
+    with pytest.raises(ValueError):
+        s3.fatia_no_grid(s3.FatiaPintada("obliquo", 0, _m(8, 12, (0, 1, 0, 1))), GRADE)
+
+
+def test_interpolacao_preenche_so_lacunas_curtas():
+    a = _m(8, 12, (2, 6, 2, 6))
+    pintadas = {0: a, 4: a}
+    saida = s3.interpolar_axiais(pintadas, max_lacuna=5)
+    assert sorted(saida) == [0, 1, 2, 3, 4]
+    assert saida[2][3:5, 3:5].all()          # o meio da forma continua
+    assert not saida[2][0, 0] and not saida[2][7, 11]  # nada fora dela
+    longe = s3.interpolar_axiais({0: a, 9: a}, max_lacuna=5)
+    assert sorted(longe) == [0, 9]
+
+
+def test_sem_interpolar_so_os_cortes_pintados():
+    a = _m(8, 12, (2, 6, 2, 6))
+    vol = s3.montar_volume([s3.FatiaPintada("axial", 0, a), s3.FatiaPintada("axial", 3, a)], GRADE, interpolar=False)
+    assert vol[1].sum() == 0 and vol[2].sum() == 0
+    vol2 = s3.montar_volume([s3.FatiaPintada("axial", 0, a), s3.FatiaPintada("axial", 3, a)], GRADE)
+    assert vol2[1].sum() > 0 and vol2[2].sum() > 0
+
+
+def test_empacotar_caixa_origem_e_mm():
+    vol = np.zeros((10, 8, 12), dtype=bool)
+    vol[4:6, 2:3, 7:9] = True
+    p = s3.empacotar(vol, GRADE)
+    # caixa com 1 voxel de folga: z 3..6, y 1..3, x 6..9
+    assert p["dimensoes"] == [4, 3, 4]
+    assert p["origem_mm"] == [6 * 0.5, 1 * 0.5, 3 * 2.0]
+    assert p["espacamento_mm"] == [0.5, 0.5, 2.0]
+    assert p["voxels_pintados"] == 4
+    assert p["volume_mm3"] == 4 * 0.5 * 0.5 * 2.0
+    sub = s3.desempacotar(p["dados"], p["dimensoes"])
+    assert np.array_equal(sub, vol[3:7, 1:4, 6:10])
+
+
+def test_estrutura_vazia_e_grande_demais(monkeypatch):
+    with pytest.raises(s3.EstruturaVazia):
+        s3.empacotar(np.zeros((10, 8, 12), dtype=bool), GRADE)
+    monkeypatch.setattr(s3, "MAX_VOXELS_SAIDA", 2)
+    vol = np.ones((10, 8, 12), dtype=bool)
+    with pytest.raises(s3.EstruturaGrandeDemais):
+        s3.empacotar(vol, GRADE)
+
+
+# ------------------------------------------------------------------ rota
+
+
+@pytest.fixture
+def tomografia_simulada(monkeypatch):
+    from app.modules.reconstrucao import fonte
+
+    class G:
+        ids = [f"c{i}" for i in range(10)]
+        linhas, colunas, espacamento = 8, 12, (2.0, 0.5, 0.5)
+
+    monkeypatch.setattr(fonte, "geometria", lambda orthanc_id: G())
+
+
+def _pintar(client, h, ficha_id, nome, plano, corte, caixa):
+    corpo = {"nome": nome, "dente": 36, "cor": "#56b4e9", "mascara": _png(largura=12, altura=8, caixa=caixa), "plano": plano, "corte": corte}
+    r = client.post(f"/segmentacoes/ficha/{ficha_id}", json=corpo, headers=h)
+    assert r.status_code == 201, r.text
+
+
+def test_rota_devolve_o_volume_da_estrutura(client, db, criar_usuario, criar_ficha, tomografia_simulada):
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6))
+    _pintar(client, h, ficha.id, "Dente 36", "axial", 5, (4, 2, 8, 6))
+    _pintar(client, h, ficha.id, "Lesão 1", "axial", 5, (0, 0, 2, 2))
+    antes = db.query(SegmentacaoCuradoria).count()
+    r = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "  dente 36 "}, headers=h)
+    assert r.status_code == 200, r.text
+    j = r.json()
+    assert j["nome"] == "Dente 36" and j["dente"] == 36 and j["cortes_pintados"] == {"axial": 2}
+    sub = s3.desempacotar(j["dados"], j["dimensoes"])
+    # cortes 2 a 5, com os do meio interpolados (folga de 1 corte: z 1..6)
+    assert j["origem_mm"][2] == 1 * 2.0
+    assert [bool(sub[z].any()) for z in range(sub.shape[0])] == [False, True, True, True, True, False]
+    assert db.query(SegmentacaoCuradoria).count() == antes  # nada gravado
+    sem = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36", "interpolar": "false"}, headers=h).json()
+    sub2 = s3.desempacotar(sem["dados"], sem["dimensoes"])
+    assert [bool(sub2[z].any()) for z in range(sub2.shape[0])] == [False, True, False, False, True, False]
+
+
+def test_rota_estrutura_inexistente_e_acesso(client, criar_usuario, criar_ficha, tomografia_simulada):
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6))
+    assert client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Canal"}, headers=h).status_code == 404
+    # estudante nao ve pintura de ficha em analise: mesma resposta de "nao existe"
+    he = _auth(client, criar_usuario, UserRole.estudante)
+    assert client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36"}, headers=he).status_code == 404
+    assert client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "x" * 61}, headers=h).status_code == 422
+
+
+def test_rota_estudante_ve_3d_da_ficha_aprovada(client, db, criar_usuario, criar_ficha, tomografia_simulada):
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6))
+    ficha.status = StatusCuradoria.APROVADA.value
+    db.commit()
+    he = _auth(client, criar_usuario, UserRole.estudante)
+    assert client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36"}, headers=he).status_code == 200
