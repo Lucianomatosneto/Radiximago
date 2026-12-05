@@ -4530,6 +4530,69 @@
       "abaixoMargem": "Warning: {mm} mm clearance, below the {margem} mm margin",
       "invade": "Warning: the implant invades the canal by {mm} mm",
       "camada": "Canal and virtual implant"
+    },
+    "grupos": {
+      "rotulo": "Panel functions",
+      "protocolos": {
+        "nome": "Protocols",
+        "dica": "One-click protocols: set views, window, thickness and tool for implant, third molar, endodontics, TMJ or airway"
+      },
+      "serie": {
+        "nome": "Series",
+        "dica": "Choose the CT series and see matrix, voxel size and scale"
+      },
+      "janela": {
+        "nome": "Window",
+        "dica": "Bone, teeth, soft tissue or implant window; invert; filters (sharpen edges, less noise)"
+      },
+      "corte": {
+        "nome": "Thickness",
+        "dica": "Slice thickness and projection (average, MIP, MinIP)"
+      },
+      "obliquo": {
+        "nome": "Angle",
+        "dica": "Rotate the lines by a typed angle and reset the planes"
+      },
+      "tresD": {
+        "nome": "3D",
+        "dica": "3D presets, threshold, quick views, box cropping and 3D photo"
+      },
+      "medidas": {
+        "nome": "Measures",
+        "dica": "Named measurement list, undo/redo (Ctrl+Z / Ctrl+Y) and density profile"
+      },
+      "gerar": {
+        "nome": "Reformat",
+        "dica": "Generate a series along the chosen axis: Start and End, count or thickness, 3D of the range"
+      },
+      "panoramica": {
+        "nome": "Panoramic",
+        "dica": "Trace the arch on the axial and generate the panoramic with cross-sections"
+      },
+      "pasta": {
+        "nome": "My folder",
+        "dica": "Your generated series: view, open, ZIP, PDF sheet and 3D rotation capture"
+      },
+      "momentos": {
+        "nome": "Moments",
+        "dica": "Record the best moments (key slices) for the study sheet"
+      },
+      "aula": {
+        "nome": "Lesson",
+        "dica": "Guided lesson and exercise mode: scenes with text and \"click the structure\" questions"
+      },
+      "planejamento": {
+        "nome": "Implant",
+        "dica": "Educational planning: mark the mandibular canal, virtual implant and clearance warning"
+      },
+      "estruturas": {
+        "nome": "Structures",
+        "dica": "Structures painted by curation shown inside the 3D"
+      },
+      "ficha": {
+        "nome": "Record",
+        "dica": "Image record information"
+      }
     }
   },
   "Enviar": {

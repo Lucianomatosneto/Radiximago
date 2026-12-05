@@ -4530,6 +4530,69 @@
       "abaixoMargem": "Atención: holgura de {mm} mm, por debajo del margen de {margem} mm",
       "invade": "Atención: el implante invade el canal en {mm} mm",
       "camada": "Canal e implante virtual"
+    },
+    "grupos": {
+      "rotulo": "Funciones del panel",
+      "protocolos": {
+        "nome": "Protocolos",
+        "dica": "Protocolos de 1 clic: ordenan cuadros, ventana, espesor y herramienta para implante, tercer molar, endodoncia, ATM o vías aéreas"
+      },
+      "serie": {
+        "nome": "Serie",
+        "dica": "Elegir la serie de la tomografía y ver matriz, tamaño del vóxel y escala"
+      },
+      "janela": {
+        "nome": "Ventana",
+        "dica": "Ventana ósea, dientes, partes blandas o implante; invertir; filtros (realzar bordes, menos ruido)"
+      },
+      "corte": {
+        "nome": "Espesor",
+        "dica": "Espesor del corte y proyección (media, MIP, MinIP)"
+      },
+      "obliquo": {
+        "nome": "Ángulo",
+        "dica": "Girar las líneas por un ángulo escrito y restaurar los planos"
+      },
+      "tresD": {
+        "nome": "3D",
+        "dica": "Predefiniciones del 3D, umbral, vistas rápidas, recorte en caja y foto del 3D"
+      },
+      "medidas": {
+        "nome": "Medidas",
+        "dica": "Lista de medidas con nombre, deshacer/rehacer (Ctrl+Z / Ctrl+Y) y perfil de densidad"
+      },
+      "gerar": {
+        "nome": "Reformatear",
+        "dica": "Generar una serie por el eje elegido: Inicio y Fin, cantidad o espesor, 3D solo del tramo"
+      },
+      "panoramica": {
+        "nome": "Panorámica",
+        "dica": "Trazar la arcada en el axial y generar la panorámica con cortes transversales"
+      },
+      "pasta": {
+        "nome": "Mi carpeta",
+        "dica": "Sus series generadas: ver, abrir, ZIP, lámina en PDF y adquisición en rotación del 3D"
+      },
+      "momentos": {
+        "nome": "Momentos",
+        "dica": "Registrar los mejores momentos (cortes importantes) para la lámina"
+      },
+      "aula": {
+        "nome": "Clase",
+        "dica": "Clase guiada y modo ejercicio: escenas con texto y preguntas \"haga clic en la estructura\""
+      },
+      "planejamento": {
+        "nome": "Implante",
+        "dica": "Planificación educativa: marcar el canal mandibular, implante virtual y holgura con alerta"
+      },
+      "estruturas": {
+        "nome": "Estructuras",
+        "dica": "Estructuras pintadas por la curaduría mostradas dentro del 3D"
+      },
+      "ficha": {
+        "nome": "Ficha",
+        "dica": "Información de la ficha de la imagen"
+      }
     }
   },
   "Enviar": {
