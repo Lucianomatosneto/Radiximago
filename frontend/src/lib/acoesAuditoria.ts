@@ -7,6 +7,8 @@
  * texto legivel ("moldura_recortada" -> "Moldura recortada") no grupo "Outras".
  */
 
+import { ACOES_ES, ENTIDADES_ES, GRUPOS_ES } from './acoesAuditoriaEs'
+
 export interface AcaoAuditoria {
   valor: string
   pt: string
@@ -285,12 +287,24 @@ export function textoLegivel(valor: string): string {
   return t ? t[0].toUpperCase() + t.slice(1) : '—'
 }
 
+/** nome do grupo de acoes no idioma da tela (espanhol: acoesAuditoriaEs.ts) */
+export function rotuloGrupo(grupo: GrupoAcoes, idioma: string): string {
+  if (idioma === 'es') return GRUPOS_ES[grupo.chave] ?? grupo.pt
+  return idioma === 'en' ? grupo.en : grupo.pt
+}
+
+/** nome da acao (item da lista de filtro) no idioma da tela */
+export function rotuloItem(item: AcaoAuditoria, idioma: string): string {
+  if (idioma === 'es') return ACOES_ES[item.valor] ?? item.pt
+  return idioma === 'en' ? item.en : item.pt
+}
+
 export function rotuloAcao(valor: string, idioma: string, detalhes?: string | null): string {
   // reativacoes antigas (antes de 01/11/2026) eram gravadas como bloqueio
   if (valor === 'bloqueio_usuario' && (detalhes ?? '').includes('desbloqueado')) valor = 'desbloqueio_usuario'
   const item = POR_VALOR.get(valor)
   if (!item) return textoLegivel(valor)
-  return idioma === 'en' ? item.en : item.pt
+  return rotuloItem(item, idioma)
 }
 
 export const conhecida = (valor: string) => POR_VALOR.has(valor)
@@ -319,8 +333,8 @@ const ENTIDADES: Record<string, [string, string]> = {
 export function rotuloEntidade(entidade: string | null, id: number | null, idioma: string): string {
   if (!entidade) return '—'
   const par = ENTIDADES[entidade]
-  const nome = par ? (idioma === 'en' ? par[1] : par[0]) : textoLegivel(entidade)
-  return id !== null && id !== undefined ? `${nome} nº ${id}` : nome
+  const nome = par ? (idioma === 'en' ? par[1] : idioma === 'es' ? (ENTIDADES_ES[entidade] ?? par[0]) : par[0]) : textoLegivel(entidade)
+  return id !== null && id !== undefined ? `${nome} ${idioma === 'es' ? 'n.º' : 'nº'} ${id}` : nome
 }
 
 /** Detalhes para MOSTRAR: tira a parte de busca (?...) de enderecos tecnicos
@@ -374,5 +388,6 @@ export function ipLegivel(ip: string | null | undefined, idioma: string): string
   if (!ip) return '—'
   const interno = /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)
   if (!interno) return ip
-  return `${ip} (${idioma === 'en' ? 'internal Docker network – local access' : 'rede interna do Docker – acesso local'})`
+  const rede = idioma === 'en' ? 'internal Docker network – local access' : idioma === 'es' ? 'red interna de Docker – acceso local' : 'rede interna do Docker – acesso local'
+  return `${ip} (${rede})`
 }

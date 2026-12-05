@@ -26,9 +26,11 @@ O Rádix Imago funciona em **português (padrão), inglês e espanhol**.
 3. **Vocabulário controlado (DeCS)**: os termos aparecem em português;
    o DeCS tem versões em inglês e espanhol, a serem ligadas na importação
    licenciada da BIREME.
-4. **Central de Ajuda** e **nomes das ações da Auditoria**: conteúdo em
-   português e inglês; em espanhol aparecem em português até a tradução
-   desse conteúdo (pendência registrada).
+4. **Central de Ajuda** (`lib/ajuda/conteudoEs.ts`) e **nomes das ações da
+   Auditoria** (`lib/acoesAuditoriaEs.ts`) também estão em espanhol. Ao
+   criar um tópico ou uma ação nova, acrescente a versão em espanhol; o
+   teste `ajuda-conteudo.test.tsx` avisa se faltar (e a tela mostra o
+   português no lugar).
 
 ## Como acrescentar outro idioma
 

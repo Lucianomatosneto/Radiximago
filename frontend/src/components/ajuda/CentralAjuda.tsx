@@ -6,6 +6,10 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { TOPICOS_AJUDA, type CategoriaAjuda, type IdiomaAjuda, type TopicoAjuda } from '../../lib/ajuda/conteudo'
+import { AJUDA_ES } from '../../lib/ajuda/conteudoEs'
+
+// espanhol: cada topico ganha o texto de conteudoEs.ts (pelo id)
+const TOPICOS: TopicoAjuda[] = TOPICOS_AJUDA.map((t) => (AJUDA_ES[t.id] ? { ...t, es: AJUDA_ES[t.id] } : t))
 import { buscarAjuda, topicosDaTela, visiveisPara } from '../../lib/ajuda/busca'
 
 // CENTRAL DE AJUDA - abre pelo botao "Ajuda" do topo da tela.
@@ -34,13 +38,14 @@ const ORDEM_CATEGORIAS: CategoriaAjuda[] = [
 
 export default function CentralAjuda({ aberta, onFechar, perfil }: { aberta: boolean; onFechar: () => void; perfil: string | null }) {
   const t = useTranslations('Ajuda')
-  const idioma: IdiomaAjuda = useLocale() === 'en' ? 'en' : 'pt'
+  const locale = useLocale()
+  const idioma: IdiomaAjuda = locale === 'en' || locale === 'es' ? locale : 'pt'
   const caminho = usePathname()
   const [consulta, setConsulta] = useState('')
   const [expandido, setExpandido] = useState<string | null>(null)
   const campoRef = useRef<HTMLInputElement>(null)
 
-  const visiveis = useMemo(() => visiveisPara(TOPICOS_AJUDA, perfil), [perfil])
+  const visiveis = useMemo(() => visiveisPara(TOPICOS, perfil), [perfil])
   const resultados = useMemo(() => buscarAjuda(visiveis, consulta, idioma), [visiveis, consulta, idioma])
   const daTela = useMemo(() => topicosDaTela(visiveis, caminho), [visiveis, caminho])
   const buscando = consulta.trim().length > 0
@@ -75,7 +80,7 @@ export default function CentralAjuda({ aberta, onFechar, perfil }: { aberta: boo
   if (!aberta || typeof document === 'undefined') return null
 
   const cartao = (topico: TopicoAjuda) => {
-    const texto = topico[idioma]
+    const texto = topico[idioma] ?? topico.pt
     const aberto = expandido === topico.id
     return (
       <li key={topico.id} className={`rounded-lg border transition-colors ${aberto ? 'border-teal-300/50 bg-teal-400/10' : 'border-white/10 bg-white/3 hover:border-teal-300/30'}`}>

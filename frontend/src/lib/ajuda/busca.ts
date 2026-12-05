@@ -66,7 +66,7 @@ export function buscarAjuda(topicos: TopicoAjuda[], consulta: string, idioma: Id
   if (palavras.length === 0) return []
   const pontuados: { topico: TopicoAjuda; pontos: number }[] = []
   for (const topico of topicos) {
-    const texto = topico[idioma]
+    const texto = topico[idioma] ?? topico.pt
     const titulo = normalizar(texto.titulo).split(' ')
     const chaves = normalizar(texto.palavras).split(' ')
     const corpo = normalizar([texto.resumo, ...texto.passos, texto.dica ?? ''].join(' ')).split(' ')
