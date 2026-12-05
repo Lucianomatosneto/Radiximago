@@ -61,7 +61,8 @@ def executar(aplicar: bool) -> None:
     try:
         contagem = {}
         for tabela, descricao in TABELAS:
-            contagem[tabela] = db.execute(text(f"SELECT count(*) FROM {tabela}")).scalar() or 0
+            # nome da tabela vem da lista fixa TABELAS (nunca de quem usa o sistema)
+            contagem[tabela] = db.execute(text(f"SELECT count(*) FROM {tabela}")).scalar() or 0  # noqa: S608
             print(f"  {contagem[tabela]:>7}  {descricao} ({tabela})")
         imagens = db.execute(text("SELECT count(*) FROM orthanc_references WHERE ativo")).scalar() or 0
         aptas = db.execute(text(
@@ -78,7 +79,7 @@ def executar(aplicar: bool) -> None:
             return
 
         for tabela, _ in TABELAS:
-            db.execute(text(f"DELETE FROM {tabela}"))
+            db.execute(text(f"DELETE FROM {tabela}"))  # noqa: S608 (lista fixa TABELAS)
         db.add(AuditLog(
             usuario_id=None, acao="curadorias_zeradas", entidade="curation", entidade_id=None, resultado="sucesso",
             detalhes=(
