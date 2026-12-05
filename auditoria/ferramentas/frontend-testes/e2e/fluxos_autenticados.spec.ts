@@ -151,7 +151,7 @@ test.describe('estudante', () => {
       await expect(page.getByText(/2\s+imagens encontradas/)).toBeVisible()
       // os filtros recolhem depois da busca: volta a eles e escolhe so o dente 36
       // (a outra ficha e dos dentes 16 e 17)
-      await page.getByRole('button', { name: 'Voltar à busca avançada' }).click()
+      await page.getByRole('button', { name: 'Ir para busca avançada' }).first().click()
       await page.getByRole('button', { name: '36', exact: true }).first().click()
       await page.getByRole('button', { name: /^\W*Pesquisar$/u }).click()
       await expect(page.getByText(/1\s+imagem encontrada/)).toBeVisible()
