@@ -277,7 +277,19 @@ describe('clique na borda do item (A1)', () => {
     for (const link of screen.getAllByRole('link')) {
       expect(link.className).not.toMatch(/(^|\s)hover:-?translate/)
     }
-    const conteudo = screen.getByRole('link', { name: 'Curadoria' }).firstElementChild as HTMLElement
-    expect(conteudo.className).toMatch(/group-hover:-translate-y-0\.5/)
+    // 05/12/2026 (Documento Mestre 11.1): visual minimalista - o item nao se
+    // mexe mais; o mouse so troca a cor de fundo e do texto
+    const curadoria = screen.getByRole('link', { name: 'Curadoria' })
+    expect(curadoria.className).toMatch(/hover:bg-base-surface2/)
+    expect(curadoria.className).not.toMatch(/from-|bg-linear/) // sem uma cor por item
+  })
+
+  it('item da tela atual: fundo suave e barrinha verde-agua; os demais neutros', async () => {
+    abrir('administrador')
+    const ativo = await screen.findByRole('link', { current: 'page' })
+    expect(ativo.className).toMatch(/bg-brand\/10/)
+    expect(ativo.querySelector('.bg-teal-400')).toBeTruthy()
+    const outros = screen.getAllByRole('link').filter((l) => l !== ativo && !l.getAttribute('aria-current'))
+    expect(outros.every((l) => !l.querySelector('.bg-teal-400'))).toBe(true)
   })
 })

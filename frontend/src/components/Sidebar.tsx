@@ -14,12 +14,6 @@ interface ItemMenu {
   /** Perfis que veem este item. Omitido = visivel pra qualquer perfil
    * autenticado (ex.: Início, Pesquisa avançada, Banco de imagens). */
   perfis?: string[]
-  /** Cor da "caixinha" deste item (fundo em gradiente + borda + texto) -
-   * mesmo esquema usado nas caixas de tipo de radiografia da Pesquisa
-   * avançada (Periapical/Panorâmica/Interproximal/Oclusal), so que aqui
-   * cada item do menu tem a SUA PROPRIA cor (por pedido), pra ficar facil
-   * de diferenciar um item do outro so pela cor. */
-  cor: string
   /** icone da secao (lucide-react) - aparece no menu recolhido, com o nome em dica */
   icone: LucideIcon
 }
@@ -31,61 +25,49 @@ const PERFIS_ADMIN_E_CURADOR = ['administrador', 'curador']
 // em auth.py (backend) para o raciocinio completo.
 const PERFIS_ENVIO_IMAGENS = ['administrador', 'curador', 'professor']
 
-// So tons ENTRE azul e verde no circulo cromatico (por pedido) - nessa
-// ordem, do lado mais azul pro lado mais verde: blue -> sky -> cyan -> teal
-// -> emerald -> green -> lime. Com 13 itens de menu e so 7 tons nessa
-// faixa, os tons se repetem uma vez (o 8o item volta pro blue) - ainda
-// assim nao ha repeticao entre itens vizinhos.
-const COR_BLUE = 'from-blue-100 to-blue-50 border-blue-300 text-blue-700 dark:from-blue-600/30 dark:to-blue-900/10 dark:border-blue-700/40 dark:text-blue-300'
-const COR_SKY = 'from-sky-100 to-sky-50 border-sky-300 text-sky-700 dark:from-sky-600/30 dark:to-sky-900/10 dark:border-sky-700/40 dark:text-sky-300'
-const COR_CYAN = 'from-cyan-100 to-cyan-50 border-cyan-300 text-cyan-700 dark:from-cyan-600/30 dark:to-cyan-900/10 dark:border-cyan-700/40 dark:text-cyan-300'
-const COR_TEAL = 'from-teal-100 to-teal-50 border-teal-300 text-teal-700 dark:from-teal-600/30 dark:to-teal-900/10 dark:border-teal-700/40 dark:text-teal-300'
-const COR_EMERALD = 'from-emerald-100 to-emerald-50 border-emerald-300 text-emerald-700 dark:from-emerald-600/30 dark:to-emerald-900/10 dark:border-emerald-700/40 dark:text-emerald-300'
-const COR_GREEN = 'from-green-100 to-green-50 border-green-300 text-green-700 dark:from-green-600/30 dark:to-green-900/10 dark:border-green-700/40 dark:text-green-300'
-const COR_LIME = 'from-lime-100 to-lime-50 border-lime-300 text-lime-700 dark:from-lime-600/30 dark:to-lime-900/10 dark:border-lime-700/40 dark:text-lime-300'
-// As cores sao distribuidas pela POSICAO de cada item VISIVEL (o menu muda
-// conforme o perfil): assim itens vizinhos nunca ficam com a mesma cor e
-// todo perfil ve a faixa inteira azul -> verde (o estudante, com poucos
-// itens, nao fica so com tons de azul).
-const PALETA_MENU = [COR_BLUE, COR_SKY, COR_CYAN, COR_TEAL, COR_EMERALD, COR_GREEN, COR_LIME]
+// COLUNA DE NAVEGACAO (05/12/2026, Documento Mestre 11.1, decisao do Luciano:
+// "pode mudar de cor, minimalista"): sem uma cor por item. Icone + nome em
+// tons neutros; o item da tela atual ganha fundo suave e uma barrinha
+// verde-agua a esquerda (o mesmo detalhe da Estacao). Igual para todos os
+// perfis; o que muda por perfil sao so os itens (permissoes).
 
 const ITENS_MENU: ItemMenu[] = [
   // Inicio (painel de indicadores) so para o administrador: para os demais
   // perfis o Inicio E o Banco de imagens (item repetido - 27/10/2026)
-  { chave: 'inicio', href: '/dashboard', ativo: true, icone: LayoutDashboard, perfis: PERFIS_ADMIN_APENAS, cor: COR_BLUE },
-  { chave: 'painelAdministrativo', href: '/painel-admin', ativo: true, icone: Settings, perfis: PERFIS_ADMIN_APENAS, cor: COR_SKY },
+  { chave: 'inicio', href: '/dashboard', ativo: true, icone: LayoutDashboard, perfis: PERFIS_ADMIN_APENAS },
+  { chave: 'painelAdministrativo', href: '/painel-admin', ativo: true, icone: Settings, perfis: PERFIS_ADMIN_APENAS },
   // Instituicoes (30/11/2026): o administrador da instituicao tem a tela
   // "Minha instituicao" e usa Usuarios (so a instituicao dele); o
   // administrador do Radix tem a tela "Instituicoes"
-  { chave: 'minhaInstituicao', href: '/minha-instituicao', ativo: true, icone: Building2, perfis: ['administrador_instituicao'], cor: COR_BLUE },
-  { chave: 'usuarios', href: '/usuarios', ativo: true, icone: Users, perfis: ['administrador', 'administrador_instituicao'], cor: COR_CYAN },
-  { chave: 'instituicoes', href: '/instituicoes', ativo: true, icone: Building2, perfis: PERFIS_ADMIN_APENAS, cor: COR_SKY },
-  { chave: 'imagensRecebidas', href: '/imagens', ativo: true, icone: Inbox, perfis: PERFIS_ENVIO_IMAGENS, cor: COR_TEAL },
-  { chave: 'curadoria', href: '/curadoria', ativo: true, icone: ClipboardList, perfis: ['administrador', 'curador', 'professor'], cor: COR_EMERALD }, // professor: so as imagens dele, como sugestao (08/11/2026),
-  { chave: 'segundaOpiniao', href: '/segunda-opiniao', ativo: true, icone: MessagesSquare, perfis: PERFIS_ADMIN_E_CURADOR, cor: COR_GREEN },
+  { chave: 'minhaInstituicao', href: '/minha-instituicao', ativo: true, icone: Building2, perfis: ['administrador_instituicao'] },
+  { chave: 'usuarios', href: '/usuarios', ativo: true, icone: Users, perfis: ['administrador', 'administrador_instituicao'] },
+  { chave: 'instituicoes', href: '/instituicoes', ativo: true, icone: Building2, perfis: PERFIS_ADMIN_APENAS },
+  { chave: 'imagensRecebidas', href: '/imagens', ativo: true, icone: Inbox, perfis: PERFIS_ENVIO_IMAGENS },
+  { chave: 'curadoria', href: '/curadoria', ativo: true, icone: ClipboardList, perfis: ['administrador', 'curador', 'professor'] }, // professor: so as imagens dele, como sugestao (08/11/2026),
+  { chave: 'segundaOpiniao', href: '/segunda-opiniao', ativo: true, icone: MessagesSquare, perfis: PERFIS_ADMIN_E_CURADOR },
   // "Pesquisa avancada" saiu do menu: ja e acessada pelo Banco de imagens
   // (cartoes e botao) e por Minhas imagens
-  { chave: 'bancoImagens', href: '/banco-imagens', ativo: true, icone: Library, cor: COR_BLUE },
+  { chave: 'bancoImagens', href: '/banco-imagens', ativo: true, icone: Library },
   // etapa B (08/11/2026): arquivo ou camera do celular, para todos que enviam
-  { chave: 'enviarImagem', href: '/enviar-imagem', ativo: true, icone: Camera, perfis: ['estudante', 'professor', 'curador', 'administrador'], cor: COR_TEAL },
+  { chave: 'enviarImagem', href: '/enviar-imagem', ativo: true, icone: Camera, perfis: ['estudante', 'professor', 'curador', 'administrador'] },
   // etapa C (08/11/2026): grupos de envio (cada um cuida dos seus); pesquisador tambem cria (17/11/2026)
   // 22/11/2026 (video): "Grupos" e "Meus grupos" viraram uma tela so, para todos os perfis
-  { chave: 'grupos', href: '/grupos', ativo: true, icone: UsersRound, cor: COR_CYAN },
+  { chave: 'grupos', href: '/grupos', ativo: true, icone: UsersRound },
   // 17/11/2026: grupos de que participo, convites recebidos e (estudante) procurar grupo
-  { chave: 'minhasImagens', href: '/minhas-imagens', ativo: true, icone: Star, cor: COR_SKY },
-  { chave: 'compartilhadasComigo', href: '/compartilhadas-comigo', ativo: true, icone: Share2, cor: COR_BLUE },
+  { chave: 'minhasImagens', href: '/minhas-imagens', ativo: true, icone: Star },
+  { chave: 'compartilhadasComigo', href: '/compartilhadas-comigo', ativo: true, icone: Share2 },
   // etapa E (08/11/2026): pranchas recebidas - desde 29/11/2026 (ponto 18) sao a
   // aba "Pranchas" de Compartilhadas comigo (sem item proprio no menu)
-  { chave: 'vocabulario', href: '/vocabulario', ativo: true, icone: Tags, perfis: PERFIS_ADMIN_E_CURADOR, cor: COR_TEAL },
-  { chave: 'macros', href: '/macros', ativo: true, icone: Zap, perfis: PERFIS_ADMIN_E_CURADOR, cor: COR_CYAN },
-  { chave: 'relatorios', href: '/relatorios', ativo: true, icone: ChartColumn, perfis: PERFIS_ADMIN_E_CURADOR, cor: COR_CYAN },
-  { chave: 'auditoria', href: '/auditoria', ativo: true, icone: ScrollText, perfis: PERFIS_ADMIN_APENAS, cor: COR_TEAL },
-  { chave: 'integracoes', href: '/integracoes', ativo: true, icone: Plug, perfis: PERFIS_ADMIN_APENAS, cor: COR_EMERALD },
+  { chave: 'vocabulario', href: '/vocabulario', ativo: true, icone: Tags, perfis: PERFIS_ADMIN_E_CURADOR },
+  { chave: 'macros', href: '/macros', ativo: true, icone: Zap, perfis: PERFIS_ADMIN_E_CURADOR },
+  { chave: 'relatorios', href: '/relatorios', ativo: true, icone: ChartColumn, perfis: PERFIS_ADMIN_E_CURADOR },
+  { chave: 'auditoria', href: '/auditoria', ativo: true, icone: ScrollText, perfis: PERFIS_ADMIN_APENAS },
+  { chave: 'integracoes', href: '/integracoes', ativo: true, icone: Plug, perfis: PERFIS_ADMIN_APENAS },
   // etapa D (08/11/2026): aparelhos de raio X da rede (so o administrador libera; suporte ve e testa)
-  { chave: 'aparelhos', href: '/aparelhos', ativo: true, icone: Cpu, perfis: ['administrador', 'suporte'], cor: COR_SKY },
-  { chave: 'configuracoes', href: '/configuracoes', ativo: true, icone: SlidersHorizontal, perfis: PERFIS_ADMIN_APENAS, cor: COR_GREEN },
+  { chave: 'aparelhos', href: '/aparelhos', ativo: true, icone: Cpu, perfis: ['administrador', 'suporte'] },
+  { chave: 'configuracoes', href: '/configuracoes', ativo: true, icone: SlidersHorizontal, perfis: PERFIS_ADMIN_APENAS },
   // Sugestoes de melhoria (30/10/2026): todos enviam; o administrador ve a lista completa
-  { chave: 'sugestoes', href: '/sugestoes', ativo: true, icone: Lightbulb, cor: COR_LIME },
+  { chave: 'sugestoes', href: '/sugestoes', ativo: true, icone: Lightbulb },
 ]
 
 // `recolhivel`: a tela pede o menu RECOLHIDO (uma faixa fina com o botao
@@ -315,15 +297,8 @@ export default function Sidebar({ recolhivel = false }: { recolhivel?: boolean }
           {botaoRecolher}
         </div>
 
-        <nav className="mt-3 flex flex-col gap-1 px-3">
-          {itensVisiveis.map((item, posicao) => {
-            // menu curto (ate 7 itens, ex.: estudante): cores espalhadas pela
-            // faixa inteira; menu longo: a faixa se repete em sequencia
-            const n = itensVisiveis.length
-            const cor =
-              n > 1 && n <= PALETA_MENU.length
-                ? PALETA_MENU[Math.round((posicao * (PALETA_MENU.length - 1)) / (n - 1))]
-                : PALETA_MENU[posicao % PALETA_MENU.length]
+        <nav className="mt-3 flex flex-col gap-0.5 px-3">
+          {itensVisiveis.map((item) => {
             if (!item.ativo) {
               return (
                 <span
@@ -350,12 +325,14 @@ export default function Sidebar({ recolhivel = false }: { recolhivel?: boolean }
                 // sobe ao passar o mouse. Antes o item inteiro subia e o
                 // clique perto da borda de baixo soltava fora dele (a tela
                 // nao abria no primeiro clique).
-                className={`group rounded-lg border bg-linear-to-br px-3 py-2 text-sm font-medium ${cor} ${
-                  estaAtivo ? 'ring-2 ring-brand ring-offset-2 ring-offset-base' : ''
+                className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  estaAtivo ? 'bg-brand/10 text-ink' : 'text-ink-2 hover:bg-base-surface2 hover:text-ink'
                 }`}
               >
-                <span className="flex items-center justify-between gap-2 transition-transform group-hover:-translate-y-0.5">
-                  {t(`itens.${item.chave}`)}
+                {estaAtivo && <span aria-hidden="true" className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-teal-400" />}
+                <item.icone aria-hidden="true" className={`h-4 w-4 shrink-0 ${estaAtivo ? 'text-teal-500 dark:text-teal-300' : 'text-ink-3 group-hover:text-ink-2'}`} />
+                <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                  <span className="truncate">{t(`itens.${item.chave}`)}</span>
                   {contador(item.chave).n > 0 && (
                     <span
                       className="rounded-full bg-amber-400 px-1.5 text-[11px] font-bold leading-5 text-black"
@@ -375,8 +352,9 @@ export default function Sidebar({ recolhivel = false }: { recolhivel?: boolean }
         <button
           type="button"
           onClick={handleSair}
-          className="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-status-danger transition-colors hover:bg-red-950/40"
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-status-danger transition-colors hover:bg-red-500/10"
         >
+          <LogOut aria-hidden="true" className="h-4 w-4" />
           {t('sair')}
         </button>
       </div>
