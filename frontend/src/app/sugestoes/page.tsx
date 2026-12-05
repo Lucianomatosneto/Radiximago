@@ -11,6 +11,7 @@ import { type SessaoUsuario } from '../../lib/sessao'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
+import CabecalhoTela from '../../components/layout/CabecalhoTela'
 
 // SUGESTOES DE MELHORIA (30/10/2026) - qualquer usuario logado envia; o
 // nome e o perfil de quem enviou sao gravados pelo servidor, a partir do
@@ -150,7 +151,7 @@ export default function SugestoesPage() {
   if (!sessao) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-base">
-        <p className="text-sm text-slate-400">{t('carregando')}</p>
+        <p className="text-sm text-ink-2">{t('carregando')}</p>
       </main>
     )
   }
@@ -164,10 +165,7 @@ export default function SugestoesPage() {
       <div className="flex flex-1 flex-col">
         <Topbar />
         <main className="flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
-          <div>
-            <h1 className="titulo-pagina tela-entra">{t('titulo')}</h1>
-            <p className="mt-1 max-w-3xl text-sm text-slate-400">{t('subtitulo')}</p>
-          </div>
+          <CabecalhoTela icone={Lightbulb} titulo={t('titulo')} subtitulo={t('subtitulo')} />
 
           {erro && <p className="aviso-erro max-w-3xl" role="alert">{erro}</p>}
           {aviso && <p className="aviso-ok max-w-3xl" role="status">{aviso}</p>}

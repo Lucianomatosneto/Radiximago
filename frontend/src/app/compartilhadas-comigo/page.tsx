@@ -24,6 +24,8 @@ import FiltroTipoRadiografia from '../../components/FiltroTipoRadiografia'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 import ListaPranchasRecebidas from '../../components/compartilhar/ListaPranchasRecebidas'
+import CabecalhoTela from '../../components/layout/CabecalhoTela'
+import { Share2 } from 'lucide-react'
 
 // "COMPARTILHADAS COMIGO" no MESMO PADRAO da Pesquisa avancada (pedido de
 // 21/10/2026): grade de quadrados (5 por linha, 2 linhas inteiras na tela),
@@ -273,7 +275,7 @@ export default function CompartilhadasComigoPage() {
   if (carregando) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-base">
-        <p className="text-slate-300">{tComum('carregando')}</p>
+        <p className="text-ink-2">{tComum('carregando')}</p>
       </main>
     )
   }
@@ -292,26 +294,22 @@ export default function CompartilhadasComigoPage() {
         <main ref={areaPrincipalRef} className="flex-1 overflow-x-clip px-3 pb-3 sm:px-6">
           {/* cabecalho: rola e some; a barra de ferramentas fica presa no topo */}
           <div ref={topoFixoRef} className="pt-6">
-            <h1 className="titulo-pagina tela-entra">
-              {t('tituloPrefixo')} <span className="text-teal-600 dark:text-teal-300">{t('tituloDestaque')}</span>
-            </h1>
-            <p className="mt-1 text-sm text-slate-400">{t('subtitulo')}</p>
-            <div role="tablist" aria-label={t('abas')} className="abas-vidro mt-4 inline-flex rounded-full border border-white/10 bg-white/[0.04] p-1">
-              {(['imagens', 'pranchas'] as const).map((a) => (
-                <button
-                  key={a}
-                  type="button"
-                  role="tab"
-                  aria-selected={aba === a}
-                  onClick={() => trocarAba(a)}
-                  className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
-                    aba === a ? 'bg-brand text-white shadow-glow' : 'text-ink-2 hover:text-ink'
-                  }`}
-                >
-                  {t(a === 'imagens' ? 'abaImagens' : 'abaPranchas')}
-                </button>
-              ))}
-            </div>
+            <CabecalhoTela icone={Share2} titulo={t('tituloPrefixo')} destaque={t('tituloDestaque')} subtitulo={t('subtitulo')}>
+    <div role="tablist" aria-label={t('abas')} className="abas-vidro inline-flex p-1">
+                {(['imagens', 'pranchas'] as const).map((a) => (
+                  <button
+                    key={a}
+                    type="button"
+                    role="tab"
+                    aria-selected={aba === a}
+                    onClick={() => trocarAba(a)}
+                    className={`px-4 py-1.5 text-sm font-medium transition ${aba === a ? 'text-white' : 'text-ink-2 hover:text-ink'}`}
+                  >
+                    {t(a === 'imagens' ? 'abaImagens' : 'abaPranchas')}
+                  </button>
+                ))}
+              </div>
+            </CabecalhoTela>
           </div>
           {aba === 'pranchas' ? (
             <ListaPranchasRecebidas destaque={pranchaDestaque} />
@@ -336,20 +334,20 @@ export default function CompartilhadasComigoPage() {
             <>
               <div
                 data-barra-grade
-                className={`sticky top-0 z-40 -mx-6 mb-2 mt-3 px-6 py-2 transition-[background-color,box-shadow,border-color] duration-200 ${
+                className={`sticky top-0 z-40 -mx-3 mb-2 mt-3 px-3 py-2 sm:-mx-6 sm:px-6 transition-[background-color,box-shadow,border-color] duration-200 ${
                   barraRolada
                     ? 'border-b border-base-border/70 bg-base/85 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.6)] backdrop-blur-md'
                     : 'border-b border-transparent bg-base'
                 }`}
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="flex h-8 items-center rounded-full bg-brand/10 px-3 text-xs font-medium text-brand-300">
+                  <span className="flex h-8 items-center rounded-full bg-brand/10 px-3 text-xs font-medium text-teal-700 dark:text-brand-300">
                     {t('quantidade', { quantidade: visiveis.length })}
                   </span>
 
                   <div className="flex min-h-8 flex-wrap items-center gap-1 rounded-lg border border-base-border bg-base-surface/50 px-1.5">
-                    {!barraRolada && <span className="px-1 text-[11px] font-medium text-slate-400">{tPesquisa('selecaoLabel')}</span>}
-                    <button type="button" onClick={selecionarTodas} className="rounded-md px-2 py-0.5 text-xs text-slate-300 hover:bg-white/5 hover:text-brand-300">
+                    {!barraRolada && <span className="px-1 text-[11px] font-medium text-ink-3">{tPesquisa('selecaoLabel')}</span>}
+                    <button type="button" onClick={selecionarTodas} className="rounded-md px-2 py-0.5 text-xs text-ink-2 hover:bg-brand/10 hover:text-brand">
                       {tPesquisa('selecionarTodas', { quantidade: visiveis.length })}
                     </button>
                     {[10, 15, 20, 25].map((n) => (
@@ -357,7 +355,7 @@ export default function CompartilhadasComigoPage() {
                         key={n}
                         type="button"
                         onClick={() => selecionarMais(n)}
-                        className="rounded-md px-1.5 py-0.5 text-xs text-slate-300 hover:bg-white/5 hover:text-brand-300"
+                        className="rounded-md px-1.5 py-0.5 text-xs text-ink-2 hover:bg-brand/10 hover:text-brand"
                       >
                         +{n}
                       </button>
@@ -375,7 +373,7 @@ export default function CompartilhadasComigoPage() {
                     <button
                       type="button"
                       onClick={() => selecionarMais(quantidadeLote)}
-                      className="rounded-md px-2 py-0.5 text-xs text-slate-300 hover:bg-white/5 hover:text-brand-300"
+                      className="rounded-md px-2 py-0.5 text-xs text-ink-2 hover:bg-brand/10 hover:text-brand"
                     >
                       {tPesquisa('selecionarMaisBotao')}
                     </button>
@@ -385,7 +383,7 @@ export default function CompartilhadasComigoPage() {
                         <button
                           type="button"
                           onClick={() => setSelecionados([])}
-                          className="rounded-md px-2 py-0.5 text-xs text-slate-400 hover:bg-white/5 hover:text-status-danger"
+                          className="rounded-md px-2 py-0.5 text-xs text-ink-2 hover:bg-red-500/10 hover:text-status-danger"
                         >
                           {tPesquisa('limparSelecao')}
                         </button>
@@ -526,7 +524,7 @@ export default function CompartilhadasComigoPage() {
                             <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-teal-700 dark:text-teal-200">
                               {tMarcacoes('tituloImagem', { numero: indice + 1 })}
                             </p>
-                            <p className="mb-1 text-slate-400">
+                            <p className="mb-1 text-ink-3">
                               {t('de')} <span className="font-semibold text-ink">{item.remetente_nome}</span>
                               {item.compartilhado_em && <> · {dataCurta(item.compartilhado_em)}</>}
                             </p>
@@ -536,12 +534,12 @@ export default function CompartilhadasComigoPage() {
                               {item.quantidade_anotacoes > 0 && <> · {t('anotacoesNoVisualizador')}</>}
                             </p>
                             {linhasInfo.length === 0 ? (
-                              <p className="italic text-slate-400">{tMarcacoes('semDescricao')}</p>
+                              <p className="italic text-ink-3">{tMarcacoes('semDescricao')}</p>
                             ) : (
                               <dl className="space-y-0.5">
                                 {linhasInfo.map((l) => (
                                   <div key={l.rotulo}>
-                                    <dt className="inline font-semibold text-slate-400">{l.rotulo}: </dt>
+                                    <dt className="inline font-semibold text-ink-3">{l.rotulo}: </dt>
                                     <dd className="inline whitespace-pre-line text-ink">{l.valor}</dd>
                                   </div>
                                 ))}

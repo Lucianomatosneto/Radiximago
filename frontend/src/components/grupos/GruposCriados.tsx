@@ -141,7 +141,7 @@ export default function GruposCriados() {
   return (
     <div className="space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <p className="max-w-3xl text-sm text-slate-400">{t('subtitulo')}</p>
+            <p className="max-w-3xl text-sm text-ink-2">{t('subtitulo')}</p>
             <button type="button" onClick={() => abrirFormulario({ id: 0, nome: '', aceita_pedidos: true, membros: [] })}
                     className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover">{t('novo')}</button>
           </div>

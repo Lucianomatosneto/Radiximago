@@ -28,6 +28,7 @@ import SeletorPessoasGrupos, { type Pessoa } from '../../components/envios/Selet
 import { type SessaoUsuario } from '../../lib/sessao'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
+import CabecalhoTela from '../../components/layout/CabecalhoTela'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 const PERFIS_QUE_ENVIAM = ['estudante', 'professor', 'curador', 'administrador']
@@ -156,7 +157,7 @@ export default function EnviarImagemPage() {
   if (!sessao) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-base">
-        <p className="text-sm text-slate-400">{t('carregando')}</p>
+        <p className="text-sm text-ink-2">{t('carregando')}</p>
       </main>
     )
   }
@@ -183,10 +184,7 @@ export default function EnviarImagemPage() {
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />
         <main className="min-w-0 flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
-          <div>
-            <h1 className="titulo-pagina tela-entra">{t('titulo')}</h1>
-            <p className="mt-1 max-w-3xl text-sm text-slate-400">{t(ehEstudante ? 'subtituloEstudante' : 'subtituloEquipe')}</p>
-          </div>
+          <CabecalhoTela icone={Camera} titulo={t('titulo')} subtitulo={t(ehEstudante ? 'subtituloEstudante' : 'subtituloEquipe')} />
 
           {!ciente ? (
             <section

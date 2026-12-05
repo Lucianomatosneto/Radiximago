@@ -71,7 +71,7 @@ export default function SecaoEnvios({ modo, equipe = false }: { modo: 'meus' | '
     try {
       const caminho = modo === 'meus' ? 'meus' : modo === 'analisar' ? 'para-analisar' : 'recebidas'
       const r = await fetch(`${API}/envios/${caminho}`, { credentials: 'include' })
-      const lista: Item[] = r.ok ? (await r.json()).itens : []
+      const lista: Item[] = r.ok ? ((await r.json()).itens ?? []) : []
       setItens(lista)
       // recebidas: ao abrir a tela, as novas passam a "vistas"
       if (modo === 'recebidas' && lista.some((i) => i.nova)) {
