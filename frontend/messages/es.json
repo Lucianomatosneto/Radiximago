@@ -4024,7 +4024,8 @@
       "ficha": "Ficha de la curaduría y anotaciones",
       "momentos": "Mejores momentos",
       "protocolos": "Protocolos de 1 clic",
-      "aula": "Clase guiada y ejercicio"
+      "aula": "Clase guiada y ejercicio",
+      "planejamento": "Planificación educativa (implante y canal)"
     },
     "matriz": "Matriz",
     "voxel": "Vóxel",
@@ -4503,6 +4504,32 @@
       "resumo": "Mín {menor} · Máx {maior} · Media {media} HU",
       "acima": "Sobre {limiar} HU: {mm} mm en {trechos, plural, one {# tramo} other {# tramos}}",
       "aviso": "Uso educativo: en la tomografía de haz cónico los HU son aproximados."
+    },
+    "planejamento": {
+      "aviso": "Uso educativo, no validado para planificación clínica. Entrene el razonamiento; no lo use para decidir tratamientos.",
+      "canal": "Canal mandibular",
+      "marcar": "Marcar canal",
+      "parar": "Parar",
+      "marcarDica": "Haga clic en los cortes a lo largo del canal, punto a punto",
+      "desfazerPonto": "Deshacer punto",
+      "limpar": "Limpiar",
+      "marcando": "Marcando: haga clic en los cortes a lo largo del canal ({n, plural, =0 {ningún punto} one {# punto} other {# puntos}}).",
+      "pontos": "{n, plural, =0 {Canal no marcado.} one {Canal: # punto.} other {Canal: # puntos.}}",
+      "implante": "Implante virtual (cilindro genérico)",
+      "diametro": "Diámetro",
+      "comprimento": "Longitud",
+      "diametroMm": "Diámetro {mm} mm",
+      "comprimentoMm": "Longitud {mm} mm",
+      "colocar": "Colocar en el cruce",
+      "mover": "Mover al cruce",
+      "colocarDica": "Centro en el cruce de las líneas; eje en la vertical del cuadro activo (gire las líneas para inclinar)",
+      "tirar": "Quitar implante",
+      "margem": "Margen de seguridad (mm)",
+      "semCanal": "Marque el canal para ver la holgura.",
+      "folga": "Holgura hasta el canal: {mm} mm",
+      "abaixoMargem": "Atención: holgura de {mm} mm, por debajo del margen de {margem} mm",
+      "invade": "Atención: el implante invade el canal en {mm} mm",
+      "camada": "Canal e implante virtual"
     }
   },
   "Enviar": {

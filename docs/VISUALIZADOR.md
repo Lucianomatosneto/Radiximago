@@ -465,3 +465,12 @@ Testes: `backend/tests/test_aulas.py`; `telas/estacao.test.tsx` ("professor mont
 
 - **Perfil de densidade** (item 6). Na lista de medidas, cada **distância** ganha o botão de gráfico (ícone de pulso), que mostra a densidade (HU) ao longo da linha: menor, maior e média; os trechos acima do limiar escolhido (400, 700 ou 1000 HU) ficam realçados, com o total em mm. Serve para ver as corticais e o osso medular ao medir o rebordo. Código: `cena.perfilDaMedida`, `lib/estacao/perfil.ts` e `PerfilDensidade.tsx`. Uso educacional: na tomografia de feixe cônico os HU são aproximados.
 - **Prancha de cortes em PDF** (item 8). Em "Minha pasta", cada item tem o botão **"Prancha PDF"**: folha A4 com os cortes numerados (12 por folha; a rota aceita 6, 12 ou 20), a legenda gravada em cada corte, uma régua de 10 mm calculada do tamanho do pixel e o aviso educacional no rodapé. A imagem é desenhada a partir do próprio DICOM, com a janela gravada na geração. Rota `GET /pasta/{id}/prancha` (só o dono; auditoria `pasta_prancha_cortes`); código `backend/app/modules/prancha_cortes.py`.
+
+## Onda 3 (parte 2): implante virtual e alerta do canal (05/12/2026)
+
+Seção **"Planejamento educacional (implante e canal)"**, que começa fechada. Ela traz sempre o aviso *"Uso educacional, não validado para planejamento clínico"*.
+
+- **Canal mandibular** (item 7). "Marcar canal" faz cada clique num quadro de plano virar um ponto; "Parar", "Desfazer ponto" e "Limpar" controlam a marcação. Os pontos aparecem em laranja por cima dos cortes, apagados quando estão longe (mais de 1,5 mm) do corte da tela.
+- **Implante virtual** (item 5). É um cilindro genérico, sem marca comercial: diâmetro de 3,3 a 5 mm e comprimento de 6 a 15 mm. "Colocar no cruzamento" põe o centro no cruzamento das linhas e o eixo na vertical da tela do quadro ativo; para inclinar, gire as linhas. Ele aparece como retângulo nos planos que contêm o eixo (tracejado quando o corte está longe) e como círculo no plano atravessado.
+- **Folga e margem.** A folga é a menor distância do canal à superfície do cilindro de pontas retas, com o canal percorrido a cada 0,1 mm. Abaixo da margem (padrão 2 mm, ajustável) aparece o alerta em vermelho, e o ponto do canal mais próximo fica circulado. Se o cilindro invade o canal, a tela diz quantos mm.
+- Contas em `lib/estacao/implante.ts` (testes `vitest/estacao-implante.test.ts`); tela em `PlanejamentoImplante.tsx`. Nada é guardado: tudo vale só para a sessão.
