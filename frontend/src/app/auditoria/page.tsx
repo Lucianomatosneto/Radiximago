@@ -8,7 +8,7 @@ import Sidebar from '../../components/Sidebar'
 import Topbar from '../../components/Topbar'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
-import { GRUPOS_ACOES, conhecida, detalhesLegiveis, ipLegivel, rotuloAcao, rotuloEntidade, textoLegivel } from '../../lib/acoesAuditoria'
+import { GRUPOS_ACOES, conhecida, detalhesLegiveis, ipLegivel, rotuloAcao, rotuloEntidade, rotuloGrupo, rotuloItem, textoLegivel } from '../../lib/acoesAuditoria'
 
 const PERFIS_PERMITIDOS = ['administrador']
 
@@ -233,10 +233,10 @@ export default function AuditoriaPage() {
                 >
                   <option value="">{tPesquisa('opcaoTodas')}</option>
                   {GRUPOS_ACOES.map((grupo) => (
-                    <optgroup key={grupo.chave} label={locale === 'en' ? grupo.en : grupo.pt}>
+                    <optgroup key={grupo.chave} label={rotuloGrupo(grupo, locale)}>
                       {grupo.itens.map((item) => (
                         <option key={item.valor} value={item.valor}>
-                          {locale === 'en' ? item.en : item.pt}
+                          {rotuloItem(item, locale)}
                           {contagemAcoes[item.valor] ? ` (${contagemAcoes[item.valor]})` : ''}
                         </option>
                       ))}
