@@ -72,7 +72,7 @@ vi.mock('../../../../frontend/node_modules/@kitware/vtk.js/Rendering/Core/Mapper
 vi.mock('../../../../frontend/node_modules/@kitware/vtk.js/Rendering/Core/Actor.js', () => ({ default: vtk.ator }))
 vi.mock('../../../../frontend/node_modules/@kitware/vtk.js/IO/Geometry/STLWriter.js', () => ({ default: vtk.stl }))
 
-const { criarCena3dEstrutura } = await import('../../../../frontend/src/components/segmentacao/cena3dEstrutura')
+const { atorDaEstrutura, criarCena3dEstrutura } = await import('../../../../frontend/src/components/segmentacao/cena3dEstrutura')
 
 // 2 x 2 x 2 voxels; bits (little): voxels 0, 1 e 2 pintados = 0b00000111 = 7
 const ESTRUTURA = {
@@ -180,5 +180,23 @@ describe('cena 3D da estrutura (vtk.js falso)', () => {
     cena.destruir()
     expect(vtk.anotado['generic.delete']).toHaveLength(1)
     expect(area.childNodes).toHaveLength(0)
+  })
+})
+
+describe('superficie para a Estacao (atorDaEstrutura)', () => {
+  it('na posicao do paciente: grade do exame + caixa; suavizada, com cor e opacidade', () => {
+    const ator = atorDaEstrutura({ ...ESTRUTURA, grade_paciente_mm: [-30, -40, 12] }, { opacidade: 0.85 })
+    expect(ator).toBeTruthy()
+    expect(vtk.anotado['imagem.setOrigin'].at(-1)).toEqual([[-29, -38, 15]])
+    expect(vtk.anotado['suave.setInputConnection'].at(-1)).toEqual(['porta-cubos'])
+    expect(vtk.anotado['mapper.setInputConnection'].at(-1)).toEqual(['porta-normais'])
+    expect(vtk.anotado['prop.setOpacity'].at(-1)).toEqual([0.85])
+  })
+
+  it('sem posicao do paciente (cortes inclinados) nao monta nada; opacidade padrao 1', () => {
+    expect(atorDaEstrutura({ ...ESTRUTURA, grade_paciente_mm: null })).toBeNull()
+    expect(atorDaEstrutura(ESTRUTURA)).toBeNull()
+    atorDaEstrutura({ ...ESTRUTURA, grade_paciente_mm: [0, 0, 0] })
+    expect(vtk.anotado['prop.setOpacity'].at(-1)).toEqual([1])
   })
 })

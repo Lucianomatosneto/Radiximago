@@ -192,7 +192,22 @@ def listar(curation_id: int, usuario: User = Depends(obter_usuario_atual), db: S
     return {"curation_id": ficha.id, "itens": [_saida(s) for s in itens]}
 
 
-def _grade_da_tomografia(db: Session, ficha: Curation) -> GradeVolume:
+def _origem_paciente(g) -> list[float] | None:
+    """Posicao (mm, sistema do paciente do DICOM) do 1o voxel do 1o corte,
+    para a Estacao encaixar o 3D da estrutura sobre o volume. So quando os
+    cortes sao axiais "retos" (orientacao 1,0,0 / 0,1,0, o caso da TCFC);
+    senao None (a Estacao nao sobrepoe, para nao desenhar fora do lugar)."""
+    try:
+        orient = [round(float(v), 3) for v in g.primeiro.ImageOrientationPatient]
+        ipp = [float(v) for v in g.primeiro.ImagePositionPatient]
+    except (AttributeError, TypeError, ValueError):
+        return None
+    if orient != [1.0, 0.0, 0.0, 0.0, 1.0, 0.0]:
+        return None
+    return [ipp[0], ipp[1], float(g.z_inicial)]
+
+
+def _grade_da_tomografia(db: Session, ficha: Curation) -> tuple[GradeVolume, list[float] | None]:
     # importado aqui: a reconstrucao puxa pydicom/numpy e o cliente do Orthanc
     from app.modules.reconstrucao import fonte
 
@@ -203,7 +218,7 @@ def _grade_da_tomografia(db: Session, ficha: Curation) -> GradeVolume:
         g = fonte.geometria(ref.orthanc_id)
     except ValueError as erro:  # nao e tomografia
         raise HTTPException(status_code=422, detail=str(erro)) from erro
-    return GradeVolume(cortes=len(g.ids), linhas=g.linhas, colunas=g.colunas, espacamento=g.espacamento)
+    return GradeVolume(cortes=len(g.ids), linhas=g.linhas, colunas=g.colunas, espacamento=g.espacamento), _origem_paciente(g)
 
 
 @router.get("/ficha/{curation_id}/estrutura3d")
@@ -238,7 +253,7 @@ def estrutura_3d(
     )
     if not linhas:
         raise HTTPException(status_code=404, detail="Estrutura não encontrada nesta tomografia.")
-    grade = _grade_da_tomografia(db, ficha)
+    grade, origem_paciente = _grade_da_tomografia(db, ficha)
     try:
         fatias = [FatiaPintada(plano=s.plano or "", corte=int(s.corte or 0), mascara=ler_mascara_png(s.mascara)) for s in linhas]
         volume = montar_volume(fatias, grade, interpolar=interpolar)
@@ -257,6 +272,9 @@ def estrutura_3d(
         "cor": linhas[-1].cor,
         "cortes_pintados": planos,
         "interpolado": interpolar,
+        # onde o grid comeca no sistema do paciente (mm): a Estacao soma
+        # origem_mm a este ponto para por o 3D sobre o volume (None: nao sobrepor)
+        "grade_paciente_mm": origem_paciente,
         **pacote,
     }
 

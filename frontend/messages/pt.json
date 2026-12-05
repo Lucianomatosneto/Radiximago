@@ -4340,6 +4340,15 @@
       "erroCaptura": "Não foi possível capturar o quadro. Espere o volume terminar de carregar.",
       "erroSalvar": "Não foi possível salvar. Tente de novo.",
       "erroApagar": "Não foi possível apagar. Tente de novo."
+    },
+    "estruturas": {
+      "titulo": "Estruturas pintadas (3D)",
+      "dica": "Estruturas que o curador pintou nos cortes. Marque para ver dentro do 3D, no lugar certo do volume.",
+      "mostrar": "Mostrar {nome} no 3D",
+      "montando": "montando…",
+      "cortes": "{total, plural, one {1 corte} other {# cortes}}",
+      "abrir": "Abrir {nome} em 3D (girar, STL, foto)",
+      "inclinada": "Os cortes desta tomografia são inclinados: a estrutura não pode ser posta sobre o volume com segurança. Use \"Abrir em 3D\"."
     }
   },
   "Enviar": {

@@ -121,9 +121,15 @@ def test_estrutura_vazia_e_grande_demais(monkeypatch):
 def tomografia_simulada(monkeypatch):
     from app.modules.reconstrucao import fonte
 
+    class Cab:
+        ImageOrientationPatient = [1, 0, 0, 0, 1, 0]
+        ImagePositionPatient = [-30.0, -40.5, 99.0]
+
     class G:
         ids = [f"c{i}" for i in range(10)]
         linhas, colunas, espacamento = 8, 12, (2.0, 0.5, 0.5)
+        primeiro = Cab()
+        z_inicial = 12.5
 
     monkeypatch.setattr(fonte, "geometria", lambda orthanc_id: G())
 
@@ -145,6 +151,7 @@ def test_rota_devolve_o_volume_da_estrutura(client, db, criar_usuario, criar_fic
     assert r.status_code == 200, r.text
     j = r.json()
     assert j["nome"] == "Dente 36" and j["dente"] == 36 and j["cortes_pintados"] == {"axial": 2}
+    assert j["grade_paciente_mm"] == [-30.0, -40.5, 12.5]
     sub = s3.desempacotar(j["dados"], j["dimensoes"])
     # cortes 2 a 5, com os do meio interpolados (folga de 1 corte: z 1..6)
     assert j["origem_mm"][2] == 1 * 2.0
@@ -174,3 +181,21 @@ def test_rota_estudante_ve_3d_da_ficha_aprovada(client, db, criar_usuario, criar
     db.commit()
     he = _auth(client, criar_usuario, UserRole.estudante)
     assert client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36"}, headers=he).status_code == 200
+
+
+def test_origem_paciente_so_com_cortes_axiais_retos():
+    from app.modules.segmentacoes_router import _origem_paciente
+
+    class G:
+        z_inicial = 5.0
+
+        class primeiro:
+            ImageOrientationPatient = [1, 0, 0, 0, 1, 0]
+            ImagePositionPatient = [1.0, 2.0, 3.0]
+
+    assert _origem_paciente(G) == [1.0, 2.0, 5.0]
+    G.primeiro.ImageOrientationPatient = [0.9, 0.1, 0, 0, 1, 0]
+    assert _origem_paciente(G) is None
+    del G.primeiro.ImageOrientationPatient
+    assert _origem_paciente(G) is None
+

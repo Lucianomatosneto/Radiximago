@@ -31,6 +31,9 @@ export interface Estrutura3d {
   volume_mm3: number
   /** base64, 1 bit por voxel, x mais rapido */
   dados: string
+  /** onde o grid da tomografia comeca no sistema do paciente (mm); null se
+   * os cortes forem inclinados (a Estacao nao sobrepoe) */
+  grade_paciente_mm?: [number, number, number] | null
 }
 
 export async function buscarEstrutura3d(curationId: number, nome: string, interpolar = true): Promise<Estrutura3d> {

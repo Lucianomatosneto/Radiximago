@@ -79,7 +79,7 @@ export default function MelhoresMomentos({ serie, pronto, capturar }: { serie: s
     if (!serie) return
     try {
       const r = await fetch(`${API}/momentos?serie=${encodeURIComponent(serie)}`, { credentials: 'include' })
-      if (r.ok) setItens((await r.json()).itens)
+      if (r.ok) setItens((await r.json()).itens ?? [])
     } catch {
       // sem conexao: a lista fica como estava
     }

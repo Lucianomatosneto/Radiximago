@@ -641,6 +641,23 @@ describe('3D avancado (etapa 1c)', () => {
     expect(() => { cena.vista3d('frente'); cena.qualidade3d(true); cena.predefinicao3d('dentes') }).not.toThrow()
     expect(cena.eixos3d()).toBeNull()
   })
+
+  // 05/12/2026 (Documento Mestre 5.3): estrutura pintada dentro do 3D
+  it('poe, troca e tira a superficie da estrutura pintada no 3D; cena fechada nao quebra', async () => {
+    const { cena } = await abrirCena()
+    const tres = estado.viewports.tresD
+    const ator1 = { nome: 'superficie 1' }
+    const ator2 = { nome: 'superficie 2' }
+    expect(cena.mostrarAtor3d('estrutura-pintada-dente 11', ator1)).toBe(true)
+    expect(tres.extras).toEqual([{ uid: 'estrutura-pintada-dente 11', actor: ator1 }])
+    cena.mostrarAtor3d('estrutura-pintada-dente 11', ator2) // troca, nao duplica
+    expect(tres.extras).toEqual([{ uid: 'estrutura-pintada-dente 11', actor: ator2 }])
+    cena.tirarAtor3d('estrutura-pintada-dente 11')
+    expect(tres.extras).toEqual([])
+    cena.fechar()
+    expect(cena.mostrarAtor3d('x', ator1)).toBe(false)
+    expect(() => cena.tirarAtor3d('x')).not.toThrow()
+  })
 })
 
 describe('panoramica: tracar a arcada no axial (04/12/2026)', () => {
