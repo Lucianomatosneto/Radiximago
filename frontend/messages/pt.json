@@ -2479,7 +2479,14 @@
     "baixarZipDica": "As imagens soltas num .zip, com um .txt por imagem com os dados escolhidos",
     "zipComFalhas": "ZIP salvo, mas {total} imagem(ns) não puderam ser baixadas.",
     "botaoImprimir": "Imprimir",
-    "botaoSalvarComo": "Salvar como"
+    "botaoSalvarComo": "Salvar como",
+    "momentos": "Melhores momentos (tomografia)",
+    "momentosDica": "Escolha quais registros entram na prancha, depois das imagens.",
+    "momentoSemNome": "Momento {n}",
+    "previa": "Pré-visualizar a prancha",
+    "atualizarPrevia": "Atualizar a prévia",
+    "previaTitulo": "Prévia da prancha",
+    "fecharPrevia": "Fechar a prévia"
   },
   "SegundaOpiniao": {
     "titulo": "Segunda opinião",
@@ -3968,7 +3975,8 @@
       "tresD": "3D",
       "medidas": "Medidas ({n})",
       "gerar": "Reformatação pelo eixo escolhido",
-      "ficha": "Ficha da curadoria e anotações"
+      "ficha": "Ficha da curadoria e anotações",
+      "momentos": "Melhores momentos"
     },
     "matriz": "Matriz",
     "voxel": "Voxel",
@@ -4268,7 +4276,25 @@
     },
     "medidasEscala": "Medidas em milímetros calculadas do próprio exame (tamanho do pixel e espaçamento entre cortes do DICOM), não do tamanho da tela.",
     "medidasSemEscala": "Este exame não informa o tamanho do pixel (Pixel Spacing): as medidas aparecem, mas a escala em milímetros NÃO é garantida.",
-    "medidasEducacional": "Uso educacional: as medidas do Rádix não são validadas para planejamento cirúrgico ou decisão clínica."
+    "medidasEducacional": "Uso educacional: as medidas do Rádix não são validadas para planejamento cirúrgico ou decisão clínica.",
+    "momentos": {
+      "dica": "Registre o corte que importa: a imagem do quadro escolhido, com plano, corte e posição. Só você vê; dá para incluir na prancha.",
+      "registrar": "Registrar este momento",
+      "novo": "Novo melhor momento",
+      "corte": "corte {n} de {total}",
+      "estrutura": "Estrutura anatômica",
+      "descricao": "Descrição",
+      "complementares": "Informações complementares",
+      "salvar": "Salvar",
+      "salvando": "Salvando…",
+      "cancelar": "Cancelar",
+      "salvo": "Melhor momento registrado.",
+      "lista": "Seus melhores momentos desta série",
+      "apagar": "Apagar este momento",
+      "erroCaptura": "Não foi possível capturar o quadro. Espere o volume terminar de carregar.",
+      "erroSalvar": "Não foi possível salvar. Tente de novo.",
+      "erroApagar": "Não foi possível apagar. Tente de novo."
+    }
   },
   "Enviar": {
     "botao": "Enviar",

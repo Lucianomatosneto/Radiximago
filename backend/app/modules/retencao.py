@@ -67,9 +67,11 @@ def limpar_registros_vencidos() -> dict:
                             detalhes=f"{pasta} itens da pasta pessoal apagados pelo prazo de guarda ({DIAS_GUARDAR_PASTA} dias)."))
         from app.modules.convites import apagar_convites_encerrados
         convites = apagar_convites_encerrados(db, agora)
+        from app.modules.momentos import apagar_momentos_vencidos
+        momentos = apagar_momentos_vencidos(db, agora)
         db.commit()
         return {"auditoria": auditoria, "sessoes": sessoes, "janelas_foto": janelas, "dados_paciente": pacientes,
-                "pasta_pessoal": pasta, "convites": convites}
+                "pasta_pessoal": pasta, "convites": convites, "melhores_momentos": momentos}
     finally:
         db.close()
 

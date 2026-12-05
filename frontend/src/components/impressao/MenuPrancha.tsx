@@ -42,7 +42,7 @@ export interface GrupoPrancha {
 const MAX_IMAGENS = 30
 const MAX_IMAGENS_EMAIL = 15
 
-type Acao = 'pdf' | 'png' | 'zip' | 'imprimir' | 'email'
+type Acao = 'pdf' | 'png' | 'zip' | 'imprimir' | 'email' | 'previa'
 type Campo = 'tipo' | 'regiao' | 'achados' | 'descricao' | 'marcadores'
 const CAMPOS: Campo[] = ['tipo', 'regiao', 'achados', 'descricao', 'marcadores']
 
@@ -263,6 +263,10 @@ export function DialogoPrancha({
   const [porFolha, setPorFolha] = useState<1 | 2 | 3>(2)
   const [campos, setCampos] = useState<Campo[]>(CAMPOS)
   const [comMarcacoes, setComMarcacoes] = useState(true)
+  // 05/12/2026 (Documento Mestre 7.2): melhores momentos das imagens escolhidas
+  // (tomografia) - a opcao so aparece quando a pessoa tem algum registro
+  const [momentos, setMomentos] = useState<{ id: number; estrutura: string; plano: string; corte: number | null }[]>([])
+  const [momentosEscolhidos, setMomentosEscolhidos] = useState<number[]>([])
   // e-mail: so PARA MIM (PDF anexado). 04/12/2026 (pedido do Luciano): a
   // opcao "para outras pessoas" saiu daqui - enviar a outra pessoa do Radix
   // fica num lugar so, no botao "Enviar" (components/envios/BotaoEnviar.tsx).
@@ -276,8 +280,30 @@ export function DialogoPrancha({
   const travaRef = useRef(false)
   const quadroImpressao = useRef<HTMLIFrameElement | null>(null)
   const urlImpressao = useRef<string | null>(null)
+  const urlPrevia = useRef<string | null>(null)
+  const [previa, setPrevia] = useState<string | null>(null)
+  useEffect(() => () => {
+    if (urlPrevia.current) URL.revokeObjectURL(urlPrevia.current)
+  }, [])
 
   const grupo = grupos.find((g) => g.chave === chave) ?? grupos[0]
+  const idsDoGrupo = (grupo?.itens ?? []).map((i) => i.curation_id).join(',')
+  useEffect(() => {
+    if (!idsDoGrupo) return
+    let vivo = true
+    fetch(`${process.env.NEXT_PUBLIC_API_URL}/momentos?curation_ids=${idsDoGrupo}`, { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : { itens: [] }))
+      .then((d) => {
+        if (!vivo) return
+        const lista = Array.isArray(d?.itens) ? d.itens : []
+        setMomentos(lista)
+        setMomentosEscolhidos(lista.map((m: { id: number }) => m.id))
+      })
+      .catch(() => vivo && setMomentos([]))
+    return () => {
+      vivo = false
+    }
+  }, [idsDoGrupo])
   const total = grupo?.itens.length ?? 0
   const folhas = Math.ceil(total / porFolha)
   const demais = total > MAX_IMAGENS
@@ -311,6 +337,7 @@ export function DialogoPrancha({
       campos,
       com_marcacoes: comMarcacoes,
       formato,
+      ...(momentosEscolhidos.length ? { momento_ids: momentosEscolhidos } : {}),
     })
   }
 
@@ -423,6 +450,13 @@ export function DialogoPrancha({
       }
       const blob = await r.blob()
       const url = URL.createObjectURL(blob)
+      if (acao === 'previa') {
+        // 05/12/2026 (Documento Mestre 7.3): a mesma prancha, mostrada aqui antes de gerar
+        if (urlPrevia.current) URL.revokeObjectURL(urlPrevia.current)
+        urlPrevia.current = url
+        setPrevia(url)
+        return
+      }
       if (acao === 'imprimir') {
         // o mesmo PDF, aberto escondido, vai direto para a janela de impressao
         quadroImpressao.current?.remove()
@@ -568,6 +602,24 @@ export function DialogoPrancha({
             {t('comMarcacoes')}
           </label>
         </div>
+        {momentos.length > 0 && (
+          <fieldset className="mb-4 rounded-lg border border-base-border p-2 text-sm">
+            <legend className="px-1 text-xs font-semibold text-slate-300">{t('momentos')}</legend>
+            <p className="mb-1.5 text-[11px] text-slate-400">{t('momentosDica')}</p>
+            {momentos.map((m, k) => (
+              <label key={m.id} className="flex cursor-pointer items-center gap-2 text-xs">
+                <input
+                  type="checkbox"
+                  checked={momentosEscolhidos.includes(m.id)}
+                  onChange={(e) => setMomentosEscolhidos((atual) => (e.target.checked ? [...atual, m.id] : atual.filter((x) => x !== m.id)))}
+                  className="h-4 w-4 accent-teal-400"
+                />
+                {m.estrutura || t('momentoSemNome', { n: k + 1 })}
+                <span className="text-slate-500">· {m.plano}{m.corte !== null ? ` ${m.corte + 1}` : ''}</span>
+              </label>
+            ))}
+          </fieldset>
+        )}
 
         <p className="mb-3 text-xs text-slate-400">{t('resumo', { imagens: total, folhas })}</p>
         {demais && <p className="mb-3 text-xs text-amber-300">{t('limite', { maximo: MAX_IMAGENS })}</p>}
@@ -604,6 +656,21 @@ export function DialogoPrancha({
             </button>
           )}
         </div>
+
+        <button
+          type="button"
+          className="mt-2 w-full rounded-lg border border-base-border px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-brand hover:text-brand-300 disabled:opacity-50"
+          disabled={!!ocupado || demais || total === 0}
+          onClick={() => executar('previa')}
+        >
+          {ocupado === 'previa' ? t('gerando') : previa ? t('atualizarPrevia') : t('previa')}
+        </button>
+        {previa && (
+          <div className="mt-2">
+            <iframe title={t('previaTitulo')} src={previa} className="h-[50vh] w-full rounded-lg border border-base-border bg-white" />
+            <button type="button" onClick={() => setPrevia(null)} className="mt-1 text-xs text-slate-400 hover:text-slate-200">{t('fecharPrevia')}</button>
+          </div>
+        )}
 
         {confirmandoEmail && (
           <div role="group" aria-label={t('confirmarTitulo')} className="mt-3 rounded-lg border border-brand/50 bg-brand/10 p-3 text-sm">

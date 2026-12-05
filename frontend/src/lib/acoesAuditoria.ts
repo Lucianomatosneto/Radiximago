@@ -182,6 +182,8 @@ export const GRUPOS_ACOES: GrupoAcoes[] = [
       a('pasta_item_baixado', 'Item da pasta pessoal baixado (ZIP)', 'Personal folder item downloaded (ZIP)'),
       a('pasta_itens_vencidos', 'Itens da pasta pessoal apagados pelo prazo de guarda (1 ano)', 'Personal folder items deleted by retention period (1 year)'),
       a('pasta_item_apagado', 'Item da pasta pessoal apagado', 'Personal folder item deleted'),
+      a('momento_registrado', 'Melhor momento registrado na Estação', 'Best moment recorded in the Workstation'),
+      a('momento_apagado', 'Melhor momento apagado', 'Best moment deleted'),
       a('convite_criado', 'Convite de cadastro gerado (7 dias)', 'Sign-up invitation created (7 days)'),
       a('convite_aceito', 'Convite de cadastro aceito', 'Sign-up invitation accepted'),
       a('convite_compartilhado', 'Imagens do convite compartilhadas (autorizado por quem convidou)', 'Invitation images shared (authorized by the inviter)'),
