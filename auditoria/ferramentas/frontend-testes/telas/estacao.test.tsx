@@ -37,6 +37,7 @@ const motor = vi.hoisted(() => ({
   inclinacaoAtual: 12.5 as number | null,
   predefinicao3d: vi.fn(),
   recorte3d: vi.fn((r: unknown, _modo?: string) => r),
+  faixa3d: vi.fn((planos: unknown[]) => planos.length > 0),
   vista3d: vi.fn(),
   qualidade3d: vi.fn(),
   semEixos: false,
@@ -82,6 +83,7 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     janelaArrastando(p: string, dx: number, dy: number) { motor.janelaArrastando(p, dx, dy) }
     predefinicao3d(p: string) { motor.predefinicao3d(p) }
     recorte3d(r: unknown, modo?: string) { return modo === undefined ? motor.recorte3d(r) : motor.recorte3d(r, modo) }
+    faixa3d(planos: unknown[]) { return motor.faixa3d(planos) }
     vista3d(v: string) { motor.vista3d(v) }
     qualidade3d(f: boolean) { motor.qualidade3d(f) }
     eixos3d() { return motor.semEixos ? null : { x: ['D', 'E'], y: ['A', 'P'], z: ['I', 'S'] } }
@@ -824,14 +826,19 @@ it('Inicio e Fim: a serie vai do corte marcado no Inicio ao do Fim; miniaturas e
   fireEvent.click(screen.getByRole('button', { name: 'Fim' }))
   expect(screen.getByText('Fim: Axial, corte 50 de 128')).toBeTruthy()
   expect(screen.getByText('Do Início ao Fim: 3.0 mm')).toBeTruthy()
-  expect((screen.getByLabelText('De (mm)') as HTMLInputElement).value).toBe('0')
-  expect((screen.getByLabelText('Até (mm)') as HTMLInputElement).value).toBe('3')
+  // com as marcas, os campos De/Ate somem: escolhe-se so QUANTIDADE ou ESPESSURA
+  expect(screen.queryByLabelText('De (mm)')).toBeNull()
+  // padrao: 20 imagens em 3 mm = perto demais (minimo 0,2 mm) -> nao deixa gerar
+  expect(screen.getByText(/Imagens perto demais/)).toBeTruthy()
+  expect((screen.getByRole('button', { name: 'Salvar na minha pasta' }) as HTMLButtonElement).disabled).toBe(true)
+  fireEvent.change(screen.getByLabelText('Quantas imagens'), { target: { value: '4' } })
+  expect(screen.getByText('4 imagens, uma a cada 1.00 mm')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Salvar na minha pasta' }))
   fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Salvar' }))
   expect(await screen.findByText(/Salvo na sua pasta: 3 imagens/)).toBeTruthy()
   // o plano e a posicao sao os do Inicio, mesmo que a tela ja esteja em outro corte
   expect(s.pedidos.find((p) => p.metodo === 'POST')!.corpo).toMatchObject({
-    normal: [0, 0, -1], cima: [0, -1, 0], centro: [5, 5, 12], inicio_mm: 0, fim_mm: 3, serie_uid: '1.2.3.1',
+    normal: [0, 0, -1], cima: [0, -1, 0], centro: [5, 5, 12], inicio_mm: 0, fim_mm: 3, intervalo_mm: 1, serie_uid: '1.2.3.1',
   })
   // as imagens geradas aparecem como icones; clicar abre o passador naquela imagem
   const icones = await screen.findAllByRole('button', { name: /^Ver a imagem/ })
@@ -839,9 +846,21 @@ it('Inicio e Fim: a serie vai do corte marcado no Inicio ao do Fim; miniaturas e
   await waitFor(() => expect(s.pedidos.filter((p) => p.caminho.startsWith('/pasta/7/imagem/'))).toHaveLength(3))
   fireEvent.click(screen.getByRole('button', { name: 'Ver a imagem 2' }))
   expect(await screen.findByRole('dialog', { name: /Imagens de/ })).toBeTruthy()
-  // digitar De/Ate a mao desliga as marcas
-  fireEvent.change(screen.getByLabelText('De (mm)'), { target: { value: '-5' } })
-  expect(screen.queryByText(/Início: Axial/)).toBeNull()
+  // POR ESPESSURA: fatias de 1 mm encostadas -> 4 imagens, media, intervalo = espessura
+  fireEvent.click(screen.getByRole('button', { name: 'Por espessura' }))
+  fireEvent.click(within(screen.getByRole('group', { name: 'Espessura de cada fatia' })).getByRole('button', { name: '1 mm' }))
+  expect(screen.getByText('4 imagens de 1 mm (fatias encostadas)')).toBeTruthy()
+  // 3D SO DO TRECHO: 2 planos, normais para dentro (Inicio z=12 olhando -z ate Fim z=9)
+  fireEvent.click(screen.getByRole('button', { name: 'Ver em 3D só este trecho' }))
+  expect(motor.faixa3d.mock.calls.at(-1)![0]).toEqual([
+    { origem: [5, 5, 12], normal: [0, 0, -1] },
+    { origem: [5, 5, 9], normal: [-0, -0, 1] },
+  ])
+  fireEvent.click(screen.getByRole('button', { name: 'Ver o 3D inteiro' }))
+  expect(motor.faixa3d.mock.calls.at(-1)![0]).toEqual([])
+  // limpar as marcas volta aos campos De/Ate (ajuste manual)
+  fireEvent.click(screen.getByRole('button', { name: 'Limpar Início e Fim' }))
+  expect(screen.getByLabelText('De (mm)')).toBeTruthy()
   motor.plano = null
 })
 

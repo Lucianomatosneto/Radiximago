@@ -4365,6 +4365,33 @@
       "geradas": "{total, plural, one {1 imagem gerada} other {# imagens geradas}} — clique para ver",
       "mostrando": "mostrando as {n} primeiras",
       "abrirImagem": "Ver a imagem {n}"
+    },
+    "faixa": {
+      "pergunta": "Como quer dividir o trecho?",
+      "modo": {
+        "quantidade": "Por quantidade",
+        "espessura": "Por espessura"
+      },
+      "dica": {
+        "quantidade": "Você diz quantas imagens quer; a distância entre elas é calculada",
+        "espessura": "Você escolhe a espessura de cada fatia; o número de imagens é calculado"
+      },
+      "quantasImagens": "Quantas imagens",
+      "espessuras": "Espessura de cada fatia",
+      "outraEspessura": "Outra espessura (mm)",
+      "resumo": {
+        "quantidade": "{cortes} imagens, uma a cada {intervalo} mm",
+        "espessura": "{cortes} imagens de {espessura} mm (fatias encostadas)"
+      },
+      "problema": {
+        "semDistancia": "Marque Início e Fim em cortes diferentes (precisa de pelo menos 2 imagens).",
+        "perto": "Imagens perto demais: o mínimo é {min} mm entre elas. Peça menos imagens.",
+        "longe": "Imagens longe demais: o máximo é {max} mm entre elas. Peça mais imagens ou use espessura menor.",
+        "demais": "Imagens demais: o máximo é {maximo}. Peça menos imagens ou use espessura maior."
+      },
+      "so3d": "Ver em 3D só este trecho",
+      "tudo3d": "Ver o 3D inteiro",
+      "so3dDica": "Mostra no quadro 3D apenas o volume entre Início e Fim, no eixo marcado"
     }
   },
   "Enviar": {
