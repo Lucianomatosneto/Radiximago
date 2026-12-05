@@ -37,15 +37,14 @@ from app.modules.auth import obter_usuario_atual
 from app.modules.sessoes import encerrar_sessao
 from app.modules.users import User, UserRole
 
-TERMOS_VERSAO = "1.2"
-TERMOS_VIGENCIA = "17/11/2026"
+TERMOS_VERSAO = "1.3"
+TERMOS_VIGENCIA = "04/12/2026"
 TERMOS_MUDANCAS = (
-    "Grupos: você só entra num grupo quando aceita um convite ou quando o dono autoriza o seu pedido, e pode "
-    "sair quando quiser; quem cria o grupo vê os participantes, mas eles não veem uns aos outros; o \"modo aula\" "
-    "não altera a ficha oficial da imagem; comentários em imagens de grupo são particulares entre você e o dono "
-    "do grupo; novos dados tratados e prazos de guarda (convites e pedidos vencem em 30 dias)."
+    "Estação de trabalho da tomografia: a sua pasta pessoal (imagens que você gera a partir da tomografia, como "
+    "reformatações, fotos do 3D em rotação e panorâmicas) é só sua, fica guardada por 1 ano e é apagada junto com a conta."
 )
-# historico: 1.1 (11/11/2026) - autoria sem vinculo institucional; desidentificacao x anonimizacao;
+# historico: 1.2 (17/11/2026) - grupos: convites, pedidos, modo aula, comentarios particulares e prazos;
+# 1.1 (11/11/2026) - autoria sem vinculo institucional; desidentificacao x anonimizacao;
 # controlador e operador; bases legais; transferencia internacional (Resolucao ANPD 19/2024);
 # prazos; foro do consumidor; proibicao ampliada de uso em IA.
 CODIGO_PENDENTE = "termos_uso_pendentes"
