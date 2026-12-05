@@ -4035,7 +4035,8 @@
       "momentos": "Best moments",
       "protocolos": "One-click protocols",
       "aula": "Guided lesson and exercise",
-      "planejamento": "Educational planning (implant and canal)"
+      "planejamento": "Educational planning (implant and canal)",
+      "video": "Video for lectures"
     },
     "matriz": "Matrix",
     "voxel": "Voxel",
@@ -4602,7 +4603,37 @@
       "ficha": {
         "nome": "Record",
         "dica": "Image record information"
+      },
+      "video": {
+        "nome": "Video",
+        "dica": "Record a video of the slice scroll or the 3D turn, for lectures and slides"
       }
+    },
+    "video": {
+      "dica": "Records the slice scroll of the active viewport or a full turn of the 3D. The video is built in your browser and is not sent to the server.",
+      "modo": "What to record",
+      "modos": {
+        "cortes": "Slice scroll",
+        "rotacao": "3D turn"
+      },
+      "escolha2d": "Click a 2D viewport (axial, sagittal or coronal) to record the slices.",
+      "escolha3d": "Click the 3D viewport to record the turn.",
+      "de": "From slice",
+      "ate": "To slice",
+      "todos": "All ({total})",
+      "usarInicioFim": "Use Start/End",
+      "segundos": "Turn duration (seconds)",
+      "velocidade": "Speed (frames per second)",
+      "resumo": "{quadros} frames · {segundos} s · {formato}",
+      "gravar": "Record video",
+      "gravando": "Recording the video",
+      "gravandoN": "Recording… {feitos} of {total}. Do not touch the image until it finishes.",
+      "parar": "Stop and keep what was recorded",
+      "pronto": "Video ready ({mb} MB).",
+      "baixar": "Download video",
+      "erro": "Could not record the video. Try fewer slices or a lower speed.",
+      "semSuporte": "This browser cannot record video. Use an up-to-date Chrome, Edge or Firefox.",
+      "aviso": "Only the image goes into the video, with the \"educational use\" mark. Measurements and on-screen text are left out."
     }
   },
   "Enviar": {

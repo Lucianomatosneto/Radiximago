@@ -57,6 +57,13 @@ const motor = vi.hoisted(() => ({
   apagarMedidas: vi.fn(),
   foto: vi.fn(() => 'data:image/png;base64,AAAA'),
   capturarRotacoes: vi.fn(async (tomadas: unknown[]) => tomadas.map(() => new Blob(['png'], { type: 'image/png' }))),
+  // video (05/12): avisa o progresso de cada quadro e devolve um "video"
+  gravarVideo: vi.fn(async (pedido: { cortes?: number[]; angulos?: number[] }, prog: (f: number, t: number) => void, comecar: (parar: () => void) => void) => {
+    comecar(() => undefined)
+    const n = (pedido.cortes ?? pedido.angulos ?? []).length
+    prog(n, n)
+    return new Blob(['video'], { type: 'video/mp4' })
+  }),
   // panoramica (04/12): a cena guarda quem recebe os cliques no axial
   aoPonto: null as null | ((mundo: number[], px: [number, number]) => void),
   tracarArcada: vi.fn(),
@@ -111,6 +118,7 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     apagarMedidas() { motor.apagarMedidas() }
     foto(p: string) { return motor.foto(p) }
     capturarRotacoes(tm: unknown[], prog: (n: number) => void) { return motor.capturarRotacoes(tm, prog) }
+    gravarVideo(p: never, prog: never, comecar: never) { return motor.gravarVideo(p, prog, comecar) }
     tracarArcada(f: ((mundo: number[], px: [number, number]) => void) | null) { motor.aoPonto = f; motor.tracarArcada(f) }
     naTela(p: string, m: number[]) { return motor.naTela(p, m) }
   },
@@ -1107,7 +1115,7 @@ it('painel em icones: nome embaixo, descricao no mouse, so a secao escolhida e c
   await volumeChegou()
   const grade = screen.getByRole('group', { name: 'Funções do painel' })
   const botoes = within(grade).getAllByRole('button')
-  expect(botoes.map((b) => b.textContent)).toEqual(['Protocolos', 'Série', 'Janela', 'Espessura', 'Ângulo', '3D', 'Medidas', 'Reformatar', 'Panorâmica', 'Minha pasta', 'Momentos', 'Aula', 'Implante'])
+  expect(botoes.map((b) => b.textContent)).toEqual(['Protocolos', 'Série', 'Janela', 'Espessura', 'Ângulo', '3D', 'Medidas', 'Reformatar', 'Panorâmica', 'Minha pasta', 'Momentos', 'Aula', 'Vídeo', 'Implante'])
   const janela = within(grade).getByRole('button', { name: 'Janela' })
   expect(janela.getAttribute('title')).toMatch(/Janela de osso, dentes/)
   // comeca em Protocolos; trocar mostra so a secao escolhida
@@ -1120,4 +1128,53 @@ it('painel em icones: nome embaixo, descricao no mouse, so a secao escolhida e c
   // contador de medidas no icone
   act(() => motor.callbacks!.aoMedidas([{ uid: 'm1', tipo: 'distancia', texto: '3 mm', plano: 'axial' }]))
   expect(within(grade).getByRole('button', { name: /Medidas/ }).textContent).toBe('Medidas1')
+})
+
+// 05/12/2026 (plano da Estacao, item 13): video da rolagem dos cortes e da volta do 3D
+it('video: grava os cortes do quadro ativo (todos, faixa ou Inicio/Fim) e a volta do 3D; baixa o arquivo', async () => {
+  const original = (globalThis as { MediaRecorder?: unknown }).MediaRecorder
+  ;(globalThis as { MediaRecorder?: unknown }).MediaRecorder = { isTypeSupported: (m: string) => m.startsWith('video/mp4') }
+  URL.createObjectURL = vi.fn(() => 'blob:video')
+  URL.revokeObjectURL = vi.fn()
+  try {
+    await abrir()
+    volumeChegou()
+    act(() => motor.callbacks!.aoQuadro('axial', { corte: 40, total: 128, zoom: 1, largura: null, nivel: null }))
+    painel('Vídeo')
+    expect(screen.getByRole('radio', { name: 'Rolagem dos cortes' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByText('128 quadros · 10,7 s · MP4')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Do corte'), { target: { value: '11' } })
+    fireEvent.change(screen.getByLabelText('Até o corte'), { target: { value: '20' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Gravar vídeo' }))
+    await screen.findByText('Vídeo pronto (0,0 MB).')
+    const pedido = motor.gravarVideo.mock.calls[0][0] as { plano: string; cortes: number[]; fps: number; formato: { extensao: string } }
+    expect(pedido.plano).toBe('axial')
+    expect(pedido.cortes).toEqual([10, 11, 12, 13, 14, 15, 16, 17, 18, 19])
+    expect(pedido.fps).toBe(12)
+    expect(pedido.formato.extensao).toBe('mp4')
+    const baixar = screen.getByRole('link', { name: 'Baixar vídeo' })
+    expect(baixar.getAttribute('href')).toBe('blob:video')
+    expect(baixar.getAttribute('download')).toMatch(/^radix-cortes-axial-\d{4}-\d{2}-\d{2}-\d{4}\.mp4$/)
+    fireEvent.click(screen.getByRole('button', { name: 'Todos (128)' }))
+    expect((screen.getByLabelText('Até o corte') as HTMLInputElement).value).toBe('128')
+
+    // volta do 3D: pede o quadro 3D; com ele ativo, 12 fps x 8 s = 96 angulos
+    fireEvent.click(screen.getByRole('radio', { name: 'Volta do 3D' }))
+    expect(screen.getByText('Clique no quadro 3D para gravar a volta.')).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Gravar vídeo' }) as HTMLButtonElement).disabled).toBe(true)
+  } finally {
+    ;(globalThis as { MediaRecorder?: unknown }).MediaRecorder = original
+  }
+})
+
+it('video: navegador sem gravador mostra o aviso', async () => {
+  const original = (globalThis as { MediaRecorder?: unknown }).MediaRecorder
+  delete (globalThis as { MediaRecorder?: unknown }).MediaRecorder
+  try {
+    await abrir()
+    painel('Vídeo')
+    expect(screen.getByText(/Este navegador não grava vídeo/)).toBeTruthy()
+  } finally {
+    ;(globalThis as { MediaRecorder?: unknown }).MediaRecorder = original
+  }
 })
