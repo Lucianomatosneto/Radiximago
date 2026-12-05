@@ -805,3 +805,69 @@ a.bg-brand:not(.sem-vidro):not(.sr-only)::before,
   line-height: 1.6;
   color: rgb(var(--rgb-ink-2));
 }
+
+/* =====================================================================
+   PADRAO "VIDRO" NAS TELAS (05/12/2026 - etapa 3, pedido "usar o padrao
+   Glass Sidebar em todo o Radix"). Regras CENTRAIS: valem para todas as
+   telas internas (dentro de <main>) sem mexer em cada tela. So aparencia.
+   - Fora da Estacao de trabalho ([data-estacao]): la o visual e de
+     visualizador (fundo preto, controles compactos) e nao muda.
+   - Nao trocam a cor da borda de quem tem cor propria ao passar o mouse
+     (hover:border-...), para nao perder esse retorno visual.
+   - Sem novo desfoque (backdrop-filter): so cantos, borda, brilho e
+     sombra, que custam quase nada ao navegador.
+   ===================================================================== */
+
+/* 1. Botoes e links-botao com borda: capsula (como os itens do menu) */
+main :is(button, a).rounded-lg.border:not([role='tab']):not([data-estacao] *),
+main :is(button, a).rounded-md.border:not([role='tab']):not([data-estacao] *) {
+  border-radius: 9999px;
+}
+
+/* 2. Botao principal (verde-agua da marca): capsula com brilho suave */
+main :is(button, a):is(.rounded-lg, .rounded-md, .rounded-xl).bg-brand:not([data-estacao] *) {
+  border-radius: 9999px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 8px 22px -12px rgb(var(--rgb-brand) / 0.8);
+}
+
+/* 3. Campos (texto, numero, data, lista, area de texto): vidro com cantos
+      macios e anel verde-agua ao focar */
+main :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='search']), select, textarea).border:not(.rounded-full):not([data-estacao] *) {
+  border-radius: 0.75rem;
+  border-color: var(--vidro-borda);
+  background-color: rgb(var(--rgb-base-surface2) / 0.6);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+main :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='search']), select, textarea).border:not(.rounded-full):not([data-estacao] *):focus {
+  border-color: rgb(var(--rgb-brand) / 0.7);
+  box-shadow: 0 0 0 3px rgb(var(--rgb-brand) / 0.18);
+}
+
+/* 4. Paineis e cartoes (caixas arredondadas com borda e fundo de painel):
+      borda de vidro, brilho no alto e sombra suave; cantos mais redondos */
+main :is(div, section, article, li, form, details).border:is(.rounded-xl, .rounded-2xl):is(.bg-base-surface, .bg-base-surface2, [class*='bg-base-surface/']):not([class*='hover:border']):not([data-estacao] *) {
+  border-color: var(--vidro-borda);
+  box-shadow: inset 0 1px 0 var(--vidro-brilho), var(--vidro-sombra);
+}
+main :is(div, section, article, li, form, details).border.rounded-xl:is(.bg-base-surface, .bg-base-surface2, [class*='bg-base-surface/']):not([data-estacao] *) {
+  border-radius: 1.125rem;
+}
+main :is(div, section, article, li, form, details).border.rounded-2xl:is(.bg-base-surface, .bg-base-surface2, [class*='bg-base-surface/']):not([data-estacao] *) {
+  border-radius: 1.5rem;
+}
+
+/* 5. Tabelas dentro de paineis: cabecalho como faixa de vidro e linhas
+      com destaque leve ao passar o mouse */
+main table:not([data-estacao] *) thead tr {
+  background-color: rgb(var(--rgb-base-surface2) / 0.55);
+}
+main table:not([data-estacao] *) tbody tr:hover {
+  background-color: rgb(var(--rgb-brand) / 0.05);
+}
+
+/* impressao: sem sombras nem brilhos */
+@media print {
+  main :is(div, section, article, li, form, details, button, a, input, select, textarea) {
+    box-shadow: none !important;
+  }
+}
