@@ -23,7 +23,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import {
   ArrowLeft, ArrowUpRight, Camera, LogOut, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, Columns3, Contrast, Crosshair, Expand, Keyboard, LayoutGrid,
   LayoutPanelLeft, Maximize2, Minimize2, Move, PanelRightClose, PanelRightOpen, RotateCcw, Ruler, Scan, Shrink, Square,
-  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, type LucideIcon,
+  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, type LucideIcon,
 } from 'lucide-react'
 import { useConfirmacao } from '../useConfirmacao'
 import { Pilula, Secao } from './partes'
@@ -31,7 +31,10 @@ import MelhoresMomentos from './MelhoresMomentos'
 import EstruturasNo3d from './EstruturasNo3d'
 import PastaPessoal, { type ItemPasta } from './PastaPessoal'
 import MiniaturasGeradas from './MiniaturasGeradas'
-import { faixaDasMarcas, mesmoPlano, type MarcaCorte } from '../../lib/estacao/inicioFim'
+import {
+  LIMITES_FAIXA, cortesPorEspessura, faixaDasMarcas, intervaloPorQuantidade, mesmoPlano, planosDaFaixa, problemaDaFaixa,
+  type MarcaCorte, type ModoFaixa,
+} from '../../lib/estacao/inicioFim'
 import PainelPanoramica from './PainelPanoramica'
 import { MAX_PONTOS, caminhoSuave, type PontoArcada } from '../../lib/estacao/arcada'
 import { PREDEFINICOES_3D, SEM_RECORTE, VISTAS_3D, type ModoRecorte, type Predefinicao3d, type Recorte } from '../../lib/estacao/transferencia'
@@ -260,6 +263,21 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [marcaFim, setMarcaFim] = useState<MarcaCorte | null>(null)
   const [ultimoGerado, setUltimoGerado] = useState<ItemPasta | null>(null)
   const usandoMarcas = Boolean(marcaInicio && marcaFim)
+  // 05/12/2026: com Inicio e Fim, escolher SO quantidade OU espessura
+  const [modoFaixa, setModoFaixa] = useState<ModoFaixa>('quantidade')
+  const [qtdImagens, setQtdImagens] = useState(20)
+  const [espFaixa, setEspFaixa] = useState(1)
+  const [faixaNo3d, setFaixaNo3d] = useState(false)
+  const distanciaMarcas = Math.abs(gerAte - gerDe)
+  // o que vai para o servidor: com as marcas, sai da escolha simples; sem
+  // elas, dos campos De/Ate/Intervalo (ajuste manual)
+  const intervaloUsado = usandoMarcas
+    ? (modoFaixa === 'quantidade' ? intervaloPorQuantidade(distanciaMarcas, qtdImagens) : espFaixa)
+    : gerIntervalo
+  const cortesUsados = contarCortes(gerDe, gerAte, intervaloUsado)
+  const problema = usandoMarcas ? problemaDaFaixa(intervaloUsado, cortesUsados) : null
+  const espessuraUsada = usandoMarcas && modoFaixa === 'espessura' ? Math.min(espFaixa, LIMITES_FAIXA.espessuraMax) : espessura
+  const modoUsado: ModoEspessura = usandoMarcas && modoFaixa === 'espessura' ? 'media' : modo
   const [recarregarSeries, setRecarregarSeries] = useState(0)
   // pasta pessoal (01/12/2026): muda quando algo foi salvo nela (a lista recarrega)
   const [versaoPasta, setVersaoPasta] = useState(0)
@@ -488,12 +506,24 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       const faixa = faixaDasMarcas(inicio, fim)
       setGerDe(faixa.de)
       setGerAte(faixa.ate)
+      if (faixaNo3d) cena.current?.faixa3d(planosDaFaixa(inicio, fim))
     }
   }
 
   function limparMarcas() {
     setMarcaInicio(null)
     setMarcaFim(null)
+    if (faixaNo3d) {
+      cena.current?.faixa3d([])
+      setFaixaNo3d(false)
+    }
+  }
+
+  /** 3D SO DO TRECHO entre Inicio e Fim (liga/desliga) */
+  function alternarFaixa3d() {
+    if (!marcaInicio || !marcaFim) return
+    const ligado = cena.current?.faixa3d(faixaNo3d ? [] : planosDaFaixa(marcaInicio, marcaFim)) ?? false
+    setFaixaNo3d(ligado)
   }
 
   async function gerarSerie(destino: 'pasta' | 'estudo') {
@@ -507,7 +537,11 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       setGerErro(t('gerar.escolhaPlano'))
       return
     }
-    const cortes = contarCortes(gerDe, gerAte, gerIntervalo)
+    if (problema) {
+      setGerErro(t(`faixa.problema.${problema}`, { min: LIMITES_FAIXA.intervaloMin, max: LIMITES_FAIXA.intervaloMax, maximo: LIMITES_FAIXA.maxCortes }))
+      return
+    }
+    const cortes = cortesUsados
     const naPasta = destino === 'pasta'
     const ok = await pedirConfirmacao({
       titulo: t(naPasta ? 'gerar.pastaTitulo' : 'gerar.confirmarTitulo'),
@@ -522,9 +556,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       ...plano,
       inicio_mm: gerDe,
       fim_mm: gerAte,
-      intervalo_mm: gerIntervalo,
-      espessura_mm: espessura,
-      modo,
+      intervalo_mm: intervaloUsado,
+      espessura_mm: espessuraUsada,
+      modo: modoUsado,
       nome: gerNome.trim(),
     }
     try {
@@ -1066,40 +1100,88 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                   </button>
                 </div>
               )}
-              <p className="text-[11px] leading-relaxed text-slate-500">{t('gerar.dica', { plano: t(`plano.${ativo}`) })}</p>
-              <div className="grid grid-cols-3 gap-1.5 text-xs">
-                <label className="block text-slate-400">
-                  {t('gerar.de')}
-                  <input type="number" step={0.5} min={-300} max={300} value={gerDe} onChange={(e) => { limparMarcas(); setGerDe(Number(e.target.value)) }}
-                    className="mt-0.5 w-full rounded-lg border border-white/10 bg-black/35 px-2 py-1 font-mono text-slate-100" />
-                </label>
-                <label className="block text-slate-400">
-                  {t('gerar.ate')}
-                  <input type="number" step={0.5} min={-300} max={300} value={gerAte} onChange={(e) => { limparMarcas(); setGerAte(Number(e.target.value)) }}
-                    className="mt-0.5 w-full rounded-lg border border-white/10 bg-black/35 px-2 py-1 font-mono text-slate-100" />
-                </label>
-                <label className="block text-slate-400">
-                  {t('gerar.intervalo')}
-                  <input type="number" step={0.1} min={0.2} max={10} value={gerIntervalo} onChange={(e) => setGerIntervalo(Number(e.target.value))}
-                    className="mt-0.5 w-full rounded-lg border border-white/10 bg-black/35 px-2 py-1 font-mono text-slate-100" />
-                </label>
-              </div>
+              {usandoMarcas ? (
+                <div className="space-y-2 rounded-xl border border-teal-300/20 bg-teal-300/[0.04] p-2.5">
+                  <p className="text-[11px] font-medium text-slate-200">{t('faixa.pergunta')}</p>
+                  <div role="group" aria-label={t('faixa.pergunta')} className="grid grid-cols-2 gap-1.5">
+                    {(['quantidade', 'espessura'] as const).map((m) => (
+                      <Pilula key={m} ativo={modoFaixa === m} onClick={() => setModoFaixa(m)} titulo={t(`faixa.dica.${m}`)}>
+                        {t(`faixa.modo.${m}`)}
+                      </Pilula>
+                    ))}
+                  </div>
+                  {modoFaixa === 'quantidade' ? (
+                    <label className="block text-xs text-slate-400">
+                      {t('faixa.quantasImagens')}
+                      <input type="number" min={2} max={LIMITES_FAIXA.maxCortes} step={1} value={qtdImagens}
+                        onChange={(e) => setQtdImagens(Math.max(0, Math.round(Number(e.target.value))))}
+                        className="mt-0.5 w-full rounded-lg border border-white/10 bg-black/35 px-2 py-1 font-mono text-slate-100" />
+                    </label>
+                  ) : (
+                    <div className="space-y-1.5">
+                      <div role="group" aria-label={t('faixa.espessuras')} className="grid grid-cols-5 gap-1">
+                        {[0.5, 1, 2, 3, 5].map((mm) => (
+                          <Pilula key={mm} ativo={espFaixa === mm} onClick={() => setEspFaixa(mm)}>{t('espessuraMm', { mm })}</Pilula>
+                        ))}
+                      </div>
+                      <label className="block text-xs text-slate-400">
+                        {t('faixa.outraEspessura')}
+                        <input type="number" min={LIMITES_FAIXA.intervaloMin} max={LIMITES_FAIXA.intervaloMax} step={0.1} value={espFaixa}
+                          onChange={(e) => setEspFaixa(Number(e.target.value))}
+                          className="mt-0.5 w-full rounded-lg border border-white/10 bg-black/35 px-2 py-1 font-mono text-slate-100" />
+                      </label>
+                    </div>
+                  )}
+                  <p className="font-mono text-[11px] text-teal-100" role="status">
+                    {problema
+                      ? t(`faixa.problema.${problema}`, { min: LIMITES_FAIXA.intervaloMin, max: LIMITES_FAIXA.intervaloMax, maximo: LIMITES_FAIXA.maxCortes })
+                      : t(`faixa.resumo.${modoFaixa}`, { cortes: cortesUsados, intervalo: intervaloUsado.toFixed(2), espessura: espessuraUsada })}
+                  </p>
+                  <Pilula ativo={faixaNo3d} onClick={alternarFaixa3d} titulo={t('faixa.so3dDica')}>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Box aria-hidden="true" className="h-3.5 w-3.5" />
+                      {faixaNo3d ? t('faixa.tudo3d') : t('faixa.so3d')}
+                    </span>
+                  </Pilula>
+                </div>
+              ) : (
+                <>
+                  <p className="text-[11px] leading-relaxed text-slate-500">{t('gerar.dica', { plano: t(`plano.${ativo}`) })}</p>
+                  <div className="grid grid-cols-3 gap-1.5 text-xs">
+                    <label className="block text-slate-400">
+                      {t('gerar.de')}
+                      <input type="number" step={0.5} min={-300} max={300} value={gerDe} onChange={(e) => setGerDe(Number(e.target.value))}
+                        className="mt-0.5 w-full rounded-lg border border-white/10 bg-black/35 px-2 py-1 font-mono text-slate-100" />
+                    </label>
+                    <label className="block text-slate-400">
+                      {t('gerar.ate')}
+                      <input type="number" step={0.5} min={-300} max={300} value={gerAte} onChange={(e) => setGerAte(Number(e.target.value))}
+                        className="mt-0.5 w-full rounded-lg border border-white/10 bg-black/35 px-2 py-1 font-mono text-slate-100" />
+                    </label>
+                    <label className="block text-slate-400">
+                      {t('gerar.intervalo')}
+                      <input type="number" step={0.1} min={0.2} max={10} value={gerIntervalo} onChange={(e) => setGerIntervalo(Number(e.target.value))}
+                        className="mt-0.5 w-full rounded-lg border border-white/10 bg-black/35 px-2 py-1 font-mono text-slate-100" />
+                    </label>
+                  </div>
+                  <p className="font-mono text-[11px] text-slate-300" role="status">
+                    {t('gerar.resumo', {
+                      cortes: contarCortes(gerDe, gerAte, gerIntervalo),
+                      espessura: espessura ? t('espessuraMm', { mm: espessura }) : t('fino'),
+                      modo: t(`modo.${modo}`),
+                    })}
+                  </p>
+                </>
+              )}
               <label className="block text-xs text-slate-400">
                 {t('gerar.nome')}
                 <input type="text" maxLength={40} value={gerNome} onChange={(e) => setGerNome(e.target.value)} placeholder={t('gerar.nomeExemplo')}
                   className="mt-0.5 w-full rounded-lg border border-white/10 bg-black/35 px-2 py-1 text-slate-100 placeholder:text-slate-500" />
               </label>
-              <p className="font-mono text-[11px] text-slate-300" role="status">
-                {t('gerar.resumo', {
-                  cortes: contarCortes(gerDe, gerAte, gerIntervalo),
-                  espessura: espessura ? t('espessuraMm', { mm: espessura }) : t('fino'),
-                  modo: t(`modo.${modo}`),
-                })}
-              </p>
               <button
                 type="button"
                 onClick={() => void gerarSerie('pasta')}
-                disabled={salvandoPasta || gerando || (ativo === 'tresD' && !usandoMarcas) || !volume?.carregado}
+                disabled={salvandoPasta || gerando || (ativo === 'tresD' && !usandoMarcas) || Boolean(problema) || !volume?.carregado}
                 className={BOTAO_PRINCIPAL}
               >
                 <FolderPlus aria-hidden="true" className="h-4 w-4" />
@@ -1109,7 +1191,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 <button
                   type="button"
                   onClick={() => void gerarSerie('estudo')}
-                  disabled={gerando || salvandoPasta || (ativo === 'tresD' && !usandoMarcas) || !volume?.carregado}
+                  disabled={gerando || salvandoPasta || (ativo === 'tresD' && !usandoMarcas) || Boolean(problema) || !volume?.carregado}
                   title={t('gerar.publicarDica')}
                   className={BOTAO_SECUNDARIO}
                 >

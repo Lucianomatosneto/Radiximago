@@ -4365,6 +4365,33 @@
       "geradas": "{total, plural, one {1 image generated} other {# images generated}} — click to view",
       "mostrando": "showing the first {n}",
       "abrirImagem": "View image {n}"
+    },
+    "faixa": {
+      "pergunta": "How do you want to split the range?",
+      "modo": {
+        "quantidade": "By count",
+        "espessura": "By thickness"
+      },
+      "dica": {
+        "quantidade": "You choose how many images; the spacing is calculated",
+        "espessura": "You choose each slab thickness; the number of images is calculated"
+      },
+      "quantasImagens": "Number of images",
+      "espessuras": "Slab thickness",
+      "outraEspessura": "Other thickness (mm)",
+      "resumo": {
+        "quantidade": "{cortes} images, one every {intervalo} mm",
+        "espessura": "{cortes} images of {espessura} mm (contiguous slabs)"
+      },
+      "problema": {
+        "semDistancia": "Mark Start and End on different slices (at least 2 images are needed).",
+        "perto": "Images too close: the minimum spacing is {min} mm. Ask for fewer images.",
+        "longe": "Images too far apart: the maximum spacing is {max} mm. Ask for more images or a thinner slab.",
+        "demais": "Too many images: the maximum is {maximo}. Ask for fewer images or a thicker slab."
+      },
+      "so3d": "Show only this range in 3D",
+      "tudo3d": "Show the whole 3D",
+      "so3dDica": "Shows in the 3D view only the volume between Start and End, along the marked axis"
     }
   },
   "Enviar": {

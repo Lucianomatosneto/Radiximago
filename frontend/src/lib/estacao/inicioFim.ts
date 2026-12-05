@@ -42,3 +42,53 @@ export function faixaDasMarcas(inicio: MarcaCorte, fim: MarcaCorte) {
     ate: distanciaMm(inicio, fim),
   }
 }
+
+/* ------------------------------------------------------------------
+ * QUANTIDADE ou ESPESSURA (05/12/2026, pedido do Luciano): depois de marcar
+ * Inicio e Fim, a pessoa escolhe SO UMA coisa e o resto e calculado:
+ *  - por quantidade: "quero N imagens" -> a distancia entre elas sai sozinha;
+ *  - por espessura: "quero fatias de E mm" (uma encostada na outra) -> o
+ *    numero de imagens sai sozinho.
+ * Os limites sao os mesmos do servidor (backend/app/modules/reconstrucao/motor.py).
+ * ------------------------------------------------------------------ */
+export const LIMITES_FAIXA = { intervaloMin: 0.2, intervaloMax: 10, maxCortes: 400, espessuraMax: 20 } as const
+
+export type ModoFaixa = 'quantidade' | 'espessura'
+
+/** distancia entre as imagens para caberem N do Inicio ao Fim (as duas pontas
+ *  incluidas). Arredonda PARA BAIXO em milesimos de mm: assim o servidor, que
+ *  conta "quantas cabem", chega exatamente em N (nunca N-1). */
+export function intervaloPorQuantidade(distanciaMm: number, imagens: number): number {
+  const d = Math.abs(distanciaMm)
+  if (!(imagens >= 2) || !(d > 0)) return 0
+  return Math.floor((d / (imagens - 1)) * 1000) / 1000
+}
+
+/** quantas imagens de E mm (encostadas) cabem do Inicio ao Fim */
+export function cortesPorEspessura(distanciaMm: number, espessuraMm: number): number {
+  const d = Math.abs(distanciaMm)
+  if (!(espessuraMm > 0) || !Number.isFinite(d)) return 0
+  return Math.floor(d / espessuraMm + 1e-9) + 1
+}
+
+/** o que impede gerar (ou null se esta tudo dentro dos limites) */
+export function problemaDaFaixa(intervaloMm: number, cortes: number): 'semDistancia' | 'perto' | 'longe' | 'demais' | null {
+  if (!(intervaloMm > 0) || cortes < 2) return 'semDistancia'
+  if (intervaloMm < LIMITES_FAIXA.intervaloMin) return 'perto'
+  if (intervaloMm > LIMITES_FAIXA.intervaloMax) return 'longe'
+  if (cortes > LIMITES_FAIXA.maxCortes) return 'demais'
+  return null
+}
+
+/** os 2 planos que deixam no 3D so o trecho entre Inicio e Fim (normais
+ *  apontando PARA DENTRO do trecho, como a caixa de recorte do 3D) */
+export function planosDaFaixa(inicio: MarcaCorte, fim: MarcaCorte): { origem: number[]; normal: number[] }[] {
+  const d = distanciaMm(inicio, fim)
+  const sinal = d < 0 ? -1 : 1
+  const n = inicio.normal.map((v) => v * sinal)
+  const pontoFim = inicio.centro.map((v, i) => v + (inicio.normal[i] ?? 0) * d)
+  return [
+    { origem: [...inicio.centro], normal: n },
+    { origem: pontoFim, normal: n.map((v) => -v) },
+  ]
+}

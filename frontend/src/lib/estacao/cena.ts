@@ -200,6 +200,8 @@ export class Cena {
   private limiarDentes: number | null = null
   private recorte: Recorte = SEM_RECORTE
   private modoRecorte: ModoRecorte = 'manter'
+  // TRECHO INICIO-FIM NO 3D (05/12/2026): 2 planos (normais para dentro)
+  private trecho3d: { origem: number[]; normal: number[] }[] = []
   // "remover a caixa": volumes extras (um por pedaco de fora), mesmo dado e mesma cor
   private pedacos: string[] = []
   private ferramenta: NomeFerramenta = 'linhas'
@@ -596,6 +598,23 @@ export class Cena {
     return this.recorte
   }
 
+  /** 3D SO DO TRECHO marcado com Inicio e Fim (05/12/2026): recebe os 2
+   *  planos (lib/estacao/inicioFim.ts planosDaFaixa); lista vazia = 3D inteiro.
+   *  Soma com a caixa de recorte (as duas valem ao mesmo tempo). */
+  faixa3d(planos: { origem: number[]; normal: number[] }[]) {
+    this.trecho3d = planos.slice(0, 2)
+    this.aplicarRecorte()
+    this.vp('tresD')?.render()
+    return this.trecho3d.length > 0
+  }
+
+  private planosDaFaixaVtk() {
+    return this.trecho3d.map(({ origem, normal }) => vtkPlane.newInstance({
+      origin: origem.slice(0, 3) as [number, number, number],
+      normal: normal.slice(0, 3) as [number, number, number],
+    }))
+  }
+
   private mapper3d() {
     try {
       const actor = this.vp('tresD')?.getActors()[0]?.actor as unknown as {
@@ -657,6 +676,7 @@ export class Cena {
     }
     mapper.removeAllClippingPlanes()
     principal?.setVisibility?.(true)
+    this.planosDaFaixaVtk().forEach((p) => mapper.addClippingPlane(p))
     if (semRecorte(this.recorte)) return
     const d = Array.from(dados.getDirection())
     const planos = (caixa: Recorte) => planosDoRecorte(caixa, dados.getDimensions(), (i) => Array.from(dados.indexToWorld(i)), {
@@ -674,6 +694,10 @@ export class Cena {
     const ator = this.volumeSemCaixa(dados, mapper, principal?.getProperty?.())
     if (!ator) return
     principal?.setVisibility?.(false)
+    try {
+      const m = (ator as { getMapper?: () => { addClippingPlane: (p: unknown) => void } }).getMapper?.()
+      this.planosDaFaixaVtk().forEach((p) => m?.addClippingPlane(p))
+    } catch { /* sem mapper: o trecho vale so no volume principal */ }
     const uid = `${this.grupo3d}-sem-caixa`
     v.addActor({ uid, actor: ator })
     this.pedacos.push(uid)

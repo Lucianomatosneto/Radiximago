@@ -595,6 +595,25 @@ describe('3D avancado (etapa 1c)', () => {
     expect(() => cena.recorte3d({ x: [0.1, 0.9], y: [0, 1], z: [0, 1] })).not.toThrow()
   })
 
+  it('3D so do trecho Inicio-Fim (05/12/2026): 2 planos, somados a caixa; lista vazia volta ao 3D inteiro', async () => {
+    const { cena, els } = await abrirCena()
+    volumeCompleto()
+    const tres = estado.viewports.tresD
+    const trecho = [{ origem: [0, 0, 12], normal: [0, 0, -1] }, { origem: [0, 0, 9], normal: [0, 0, 1] }]
+    expect(cena.faixa3d(trecho)).toBe(true)
+    expect(tres.mapper.planos).toEqual(trecho)
+    // com a caixa de recorte: os dois valem (2 + 6 planos), inclusive depois de girar a camera
+    cena.recorte3d({ x: [0.2, 0.5], y: [0, 1], z: [0, 1] })
+    expect(tres.mapper.planos).toHaveLength(8)
+    tres.mapper.planos = []
+    els.tresD.dispatchEvent(new Event(E.CAMERA_MODIFIED))
+    expect(tres.mapper.planos).toHaveLength(8)
+    cena.recorte3d({ x: [0, 1], y: [0, 1], z: [0, 1] })
+    expect(tres.mapper.planos).toEqual(trecho)
+    expect(cena.faixa3d([])).toBe(false)
+    expect(tres.mapper.planos).toEqual([])
+  })
+
   it('remover a caixa (Documento Mestre 4.6): copia so para o 3D com o interior apagado; manter volta ao normal', async () => {
     const { cena } = await abrirCena()
     volumeCompleto()

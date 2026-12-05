@@ -414,7 +414,8 @@ reformatada começa e termina, sem digitar milímetros.
 |---|---|
 | 1 | No quadro de plano (axial, sagital, coronal), passe os cortes com a roda do mouse até o primeiro corte desejado e clique em **"Início"** |
 | 2 | Passe até o último corte e clique em **"Fim"** |
-| 3 | O painel mostra "Início: Axial, corte X de N", "Fim: …" e a distância em mm; De/Até são preenchidos sozinhos (De = 0, Até = distância) |
+| 3 | O painel mostra "Início: Axial, corte X de N", "Fim: …" e a distância em mm. Aparece **"Como quer dividir o trecho?"**: **Por quantidade** (você diz quantas imagens; a distância entre elas é calculada) ou **Por espessura** (0,5 / 1 / 2 / 3 / 5 mm ou outro valor; fatias encostadas, em média, e o número de imagens é calculado). O resumo mostra o resultado antes de gerar e avisa se passar dos limites (0,2 a 10 mm entre imagens; até 400 imagens) |
+| 3b | **"Ver em 3D só este trecho"**: o quadro 3D mostra apenas o volume entre Início e Fim, no eixo marcado (soma com a caixa de recorte). "Ver o 3D inteiro" desfaz |
 | 4 | "Salvar na minha pasta" (ou "Gerar série no estudo") usa o plano e a posição do **Início**, mesmo que a tela já esteja em outro corte |
 | 5 | As imagens geradas aparecem logo abaixo, como **ícones (miniaturas)**, na mesma tela; clicar num ícone abre o passador naquela imagem |
 
@@ -423,7 +424,7 @@ Regras:
 - Início e Fim precisam ser marcados no **mesmo quadro** e com a mesma
   angulação; se não, aparece um aviso e a marca não é aceita.
 - O quadro 3D não tem plano: não marca.
-- Digitar De/Até à mão desliga as marcas (vale o que foi digitado).
+- Com Início e Fim marcados, os campos De/Até/Intervalo ficam escondidos; "Limpar Início e Fim" volta ao ajuste manual.
 - "Limpar Início e Fim" apaga as duas marcas.
 - No máximo 48 miniaturas aparecem na tela (as demais seguem na pasta).
 
