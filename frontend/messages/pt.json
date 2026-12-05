@@ -295,7 +295,17 @@
     "pendentesGrupos": "{quantidade, plural, one {1 esperando resposta} other {# esperando resposta}}",
     "convitesNovos": "{quantidade, plural, one {1 convite} other {# convites}}",
     "imagensNovas": "{quantidade, plural, one {1 imagem nova} other {# imagens novas}}",
-    "e": " e "
+    "e": " e ",
+    "subtitulo": "Banco de imagens para ensino",
+    "buscar": "Buscar telas",
+    "nadaEncontrado": "Nenhuma tela com esse nome.",
+    "secoes": {
+      "principal": "Principal",
+      "imagens": "Minhas imagens",
+      "ensino": "Ensino e colaboração",
+      "curadoria": "Curadoria",
+      "administracao": "Administração"
+    }
   },
   "Topbar": {
     "ajuda": "Ajuda",

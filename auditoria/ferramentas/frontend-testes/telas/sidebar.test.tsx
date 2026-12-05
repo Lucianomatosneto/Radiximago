@@ -7,7 +7,7 @@
 // estreita), "Curadoria" pedindo tela cheia e "Sair" (mesmo sem conexao).
 // O menu so ESCONDE atalhos: quem barra o acesso de verdade e o servidor e a
 // propria tela (testes de cada tela). Dados inventados.
-import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Sidebar from '../../../../frontend/src/components/Sidebar'
@@ -28,23 +28,16 @@ function abrir(perfil: string | null, novas: Rota = { corpo: { quantidade: 0 } }
 }
 const itens = () => screen.getAllByRole('link').map((l) => l.getAttribute('aria-label') ?? l.textContent?.replace(/\d+$/, '').trim())
 
-const TODOS = ['Banco de imagens', 'Grupos', 'Minhas imagens', 'Compartilhadas comigo', 'Sugestões']
+const TODOS = ['Banco de imagens', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões']
 const ESPERADO: Record<string, string[]> = {
-  estudante: ['Banco de imagens', 'Enviar imagem', 'Grupos', 'Minhas imagens', 'Compartilhadas comigo', 'Sugestões'],
-  pesquisador: ['Banco de imagens', 'Grupos', 'Minhas imagens', 'Compartilhadas comigo', 'Sugestões'],
-  suporte: ['Banco de imagens', 'Grupos', 'Minhas imagens', 'Compartilhadas comigo', 'Aparelhos da rede', 'Sugestões'],
-  professor: ['Imagens recebidas', 'Curadoria', 'Banco de imagens', 'Enviar imagem', 'Grupos', 'Minhas imagens', 'Compartilhadas comigo', 'Sugestões'],
-  curador: [
-    'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Banco de imagens', 'Enviar imagem', 'Grupos', 'Minhas imagens',
-    'Compartilhadas comigo', 'Vocabulário', 'Macros', 'Relatórios', 'Sugestões',
-  ],
-  administrador: [
-    'Início', 'Painel administrativo', 'Usuários', 'Instituições', 'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Banco de imagens',
-    'Enviar imagem', 'Grupos', 'Minhas imagens', 'Compartilhadas comigo', 'Vocabulário', 'Macros',
-    'Relatórios', 'Auditoria', 'Integrações', 'Aparelhos da rede', 'Configurações', 'Sugestões',
-  ],
+  estudante: ['Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões'],
+  pesquisador: ['Banco de imagens', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões'],
+  suporte: ['Banco de imagens', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Aparelhos da rede'],
+  professor: ['Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Imagens recebidas', 'Curadoria'],
+  curador: ['Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Vocabulário', 'Macros', 'Relatórios'],
+  administrador: ['Início', 'Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Vocabulário', 'Macros', 'Relatórios', 'Painel administrativo', 'Usuários', 'Instituições', 'Auditoria', 'Integrações', 'Aparelhos da rede', 'Configurações'],
   // 30/11/2026 (instituicoes): gere so as pessoas da propria instituicao
-  administrador_instituicao: ['Minha instituição', 'Usuários', 'Banco de imagens', 'Grupos', 'Minhas imagens', 'Compartilhadas comigo', 'Sugestões'],
+  administrador_instituicao: ['Banco de imagens', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Minha instituição', 'Usuários'],
 }
 // itens que so o administrador da instituicao ve (o administrador do Radix nao)
 const SO_ADMIN_INSTITUICAO = ['minhaInstituicao']
@@ -117,7 +110,7 @@ describe('grupos: convites e pedidos esperando resposta (17/11/2026)', () => {
   it('menu recolhido: um ponto no icone de "Grupos"', async () => {
     abrir('estudante', undefined, { 'GET /grupos/pendencias': { corpo: { convites: 1, pedidos: 0 } } }, true)
     const link = await screen.findByRole('link', { name: 'Grupos' })
-    await waitFor(() => expect(link.querySelector('span.bg-amber-400')).not.toBeNull())
+    await waitFor(() => expect(link.querySelector('span.bg-teal-500')).not.toBeNull())
   })
 })
 
@@ -176,7 +169,7 @@ describe('menu recolhido', () => {
     const abrirMenu = screen.getByRole('button', { name: 'Abrir o menu de navegação' })
     expect(abrirMenu.getAttribute('aria-expanded')).toBe('false')
     await usuario.click(abrirMenu)
-    expect(screen.getByText('Navegação')).toBeTruthy()
+    expect(screen.getByRole('searchbox', { name: 'Buscar telas' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Recolher o menu de navegação' }).getAttribute('aria-expanded')).toBe('true')
     await usuario.click(screen.getByRole('button', { name: 'Recolher o menu de navegação' }))
     expect(screen.getByRole('button', { name: 'Abrir o menu de navegação' })).toBeTruthy()
@@ -196,10 +189,35 @@ describe('menu recolhido', () => {
     }
   })
 
-  it('menu largo comum: sem botao de recolher', async () => {
+  // 05/12/2026 (menu em vidro): qualquer tela pode recolher, e a escolha fica lembrada
+  it('menu largo: recolher fica lembrado neste navegador', async () => {
+    window.localStorage.removeItem('radix-menu-recolhido')
     abrir('estudante')
     await screen.findByRole('link', { name: 'Enviar imagem' })
-    expect(screen.queryByRole('button', { name: /menu de navegação/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Recolher o menu de navegação' }))
+    expect(window.localStorage.getItem('radix-menu-recolhido')).toBe('1')
+    cleanup()
+    abrir('estudante')
+    expect(await screen.findByRole('button', { name: 'Abrir o menu de navegação' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir o menu de navegação' }))
+    expect(window.localStorage.getItem('radix-menu-recolhido')).toBe('0')
+    window.localStorage.removeItem('radix-menu-recolhido')
+  })
+
+  it('busca de telas: filtra os itens, Esc limpa e Ctrl+K leva ate a busca (abrindo o menu recolhido)', async () => {
+    abrir('curador', undefined, {}, true)
+    await screen.findByRole('link', { name: 'Curadoria' })
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    const busca = await screen.findByRole('searchbox', { name: 'Buscar telas' })
+    await waitFor(() => expect(document.activeElement).toBe(busca))
+    // secoes com titulo
+    expect(screen.getByText('Curadoria', { selector: 'p' })).toBeTruthy()
+    fireEvent.change(busca, { target: { value: 'macro' } })
+    expect(itens()).toEqual(['Macros'])
+    fireEvent.change(busca, { target: { value: 'zzz' } })
+    expect(screen.getByText('Nenhuma tela com esse nome.')).toBeTruthy()
+    fireEvent.keyDown(busca, { key: 'Escape' })
+    expect(itens().length).toBeGreaterThan(5)
   })
 })
 
@@ -256,7 +274,8 @@ describe('Fase 3d: nome do menu e traducoes', () => {
       const { itens: itensDoMenu, ...soltos } = textos
       const chavesDoMenu = [...codigo.matchAll(/chave: '(\w+)'/g)].map((m) => m[1]).sort()
       expect(Object.keys(itensDoMenu).sort()).toEqual(chavesDoMenu)
-      for (const chave of Object.keys(soltos)) expect(codigo).toContain(`t('${chave}'`)
+      // textos soltos: t('chave') ou, nos grupos (secoes), t(`chave.${...}`)
+      for (const chave of Object.keys(soltos)) expect(codigo.includes(`t('${chave}'`) || codigo.includes(`t(\`${chave}.`)).toBe(true)
     }
     abrir('administrador')
     await screen.findByRole('link', { name: 'Configurações' })
@@ -280,16 +299,16 @@ describe('clique na borda do item (A1)', () => {
     // 05/12/2026 (Documento Mestre 11.1): visual minimalista - o item nao se
     // mexe mais; o mouse so troca a cor de fundo e do texto
     const curadoria = screen.getByRole('link', { name: 'Curadoria' })
-    expect(curadoria.className).toMatch(/hover:bg-base-surface2/)
+    expect(curadoria.className).toMatch(/dark:hover:bg-white\/\[0\.07\]/)
     expect(curadoria.className).not.toMatch(/from-|bg-linear/) // sem uma cor por item
   })
 
-  it('item da tela atual: fundo suave e barrinha verde-agua; os demais neutros', async () => {
+  it('item da tela atual: capsula de vidro com borda e icone verde-agua; os demais neutros', async () => {
     abrir('administrador')
     const ativo = await screen.findByRole('link', { current: 'page' })
-    expect(ativo.className).toMatch(/bg-brand\/10/)
-    expect(ativo.querySelector('.bg-teal-400')).toBeTruthy()
+    expect(ativo.className).toMatch(/dark:border-white\/30/)
+    expect(ativo.querySelector('svg.text-teal-600')).toBeTruthy()
     const outros = screen.getAllByRole('link').filter((l) => l !== ativo && !l.getAttribute('aria-current'))
-    expect(outros.every((l) => !l.querySelector('.bg-teal-400'))).toBe(true)
+    expect(outros.every((l) => !l.querySelector('svg.text-teal-600'))).toBe(true)
   })
 })

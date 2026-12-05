@@ -295,7 +295,17 @@
     "pendentesGrupos": "{quantidade, plural, one {1 esperando respuesta} other {# esperando respuesta}}",
     "convitesNovos": "{quantidade, plural, one {1 invitación} other {# invitaciones}}",
     "imagensNovas": "{quantidade, plural, one {1 imagen nueva} other {# imágenes nuevas}}",
-    "e": " y "
+    "e": " y ",
+    "subtitulo": "Banco de imágenes para enseñanza",
+    "buscar": "Buscar pantallas",
+    "nadaEncontrado": "Ninguna pantalla con ese nombre.",
+    "secoes": {
+      "principal": "Principal",
+      "imagens": "Mis imágenes",
+      "ensino": "Enseñanza y colaboración",
+      "curadoria": "Curaduría",
+      "administracao": "Administración"
+    }
   },
   "Topbar": {
     "ajuda": "Ayuda",
