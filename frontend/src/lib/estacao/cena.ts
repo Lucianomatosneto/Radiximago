@@ -908,6 +908,36 @@ export class Cena {
     this.avisarMedidas()
   }
 
+  // ---------------------------------------------------------------- perfil
+  /** PERFIL DE DENSIDADE (05/12/2026, Onda 3, item 6): os valores (em HU, se o
+   *  exame tiver escala) ao longo de uma medida de DISTANCIA - mostra onde
+   *  estao as corticais e o osso medular do rebordo. Uso educacional. */
+  perfilDaMedida(uid: string, amostras = 120): { comprimentoMm: number; pontos: { mm: number; hu: number }[] } | null {
+    const a = tools.annotation.state.getAnnotation(uid) as unknown as {
+      metadata?: { toolName?: string; viewportId?: string }
+      data?: { handles?: { points?: number[][] } }
+    } | undefined
+    const pts = a?.data?.handles?.points
+    if (!a || a.metadata?.toolName !== FERRAMENTAS.distancia || !pts || pts.length < 2) return null
+    const plano = (PLANOS_2D as string[]).includes(a.metadata?.viewportId ?? '') ? a.metadata!.viewportId as Plano2d : 'axial'
+    const v = this.vp(plano)
+    if (!v) return null
+    const [p0, p1] = pts
+    const comprimento = Math.hypot(...p1.map((x, i) => x - p0[i]))
+    if (!(comprimento > 0)) return null
+    const n = Math.max(2, Math.min(400, Math.round(amostras)))
+    const pontos: { mm: number; hu: number }[] = []
+    for (let k = 0; k < n; k++) {
+      const f = k / (n - 1)
+      const mundo = p0.map((x, i) => x + (p1[i] - x) * f) as [number, number, number]
+      let valor: number
+      try { valor = v.getIntensityFromWorld(mundo) } catch { continue }
+      if (!Number.isFinite(valor)) continue
+      pontos.push({ mm: Math.round(f * comprimento * 100) / 100, hu: Math.round(this.escala ? paraHu(this.escala, valor) : valor) })
+    }
+    return pontos.length >= 2 ? { comprimentoMm: Math.round(comprimento * 100) / 100, pontos } : null
+  }
+
   // ---------------------------------------------------------------- desfazer
   /** DESFAZER / REFAZER (05/12/2026, Onda 1): o historico do Cornerstone guarda
    *  criar, mover e apagar medidas. Devolve se ainda ha o que desfazer/refazer. */

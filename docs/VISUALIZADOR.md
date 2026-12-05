@@ -460,3 +460,8 @@ Seção **"Aula guiada e exercício"** da Estação (componente `AulaGuiada.tsx`
 **LGPD (decisão do Luciano, 05/12/2026):** a resposta do aluno é corrigida na hora e **nada é guardado**: nem acerto, nem ponto clicado, nem registro de auditoria. O aluno nunca recebe a resposta certa antes de responder (o servidor tira `alvo`, `resposta` e `raio_mm` do que envia). A auditoria registra só criar, editar, compartilhar e apagar, sem os textos. As aulas saem junto com a conta do dono.
 
 Testes: `backend/tests/test_aulas.py`; `telas/estacao.test.tsx` ("professor monta a aula…", "aluno apresenta…"); `vitest/estacao-cena.test.ts` (cruzamento das linhas, irPara, clique).
+
+## Onda 3 (parte 1): perfil de densidade e prancha de cortes (05/12/2026)
+
+- **Perfil de densidade** (item 6). Na lista de medidas, cada **distância** ganha o botão de gráfico (ícone de pulso), que mostra a densidade (HU) ao longo da linha: menor, maior e média; os trechos acima do limiar escolhido (400, 700 ou 1000 HU) ficam realçados, com o total em mm. Serve para ver as corticais e o osso medular ao medir o rebordo. Código: `cena.perfilDaMedida`, `lib/estacao/perfil.ts` e `PerfilDensidade.tsx`. Uso educacional: na tomografia de feixe cônico os HU são aproximados.
+- **Prancha de cortes em PDF** (item 8). Em "Minha pasta", cada item tem o botão **"Prancha PDF"**: folha A4 com os cortes numerados (12 por folha; a rota aceita 6, 12 ou 20), a legenda gravada em cada corte, uma régua de 10 mm calculada do tamanho do pixel e o aviso educacional no rodapé. A imagem é desenhada a partir do próprio DICOM, com a janela gravada na geração. Rota `GET /pasta/{id}/prancha` (só o dono; auditoria `pasta_prancha_cortes`); código `backend/app/modules/prancha_cortes.py`.

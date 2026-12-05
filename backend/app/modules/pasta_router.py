@@ -8,6 +8,7 @@ PASTA DO USUARIO (01/12/2026) - rotas. Modelo e regras: app/modules/pasta.py.
                                          Estacao, uma por angulo) na pasta
 - GET    /pasta/{id}/imagem/{n}       -> uma imagem do item (PNG), so o dono
 - GET    /pasta/{id}/zip              -> todas as imagens do item (PNG em ZIP), so o dono
+- GET    /pasta/{id}/prancha          -> PRANCHA DE CORTES em PDF (numerados, com regua), so o dono
 - DELETE /pasta/{id}                  -> apaga o item (Orthanc e registro), so o dono
 
 Seguranca: so o DONO ve, baixa e apaga (outra pessoa recebe 404, sem revelar
@@ -344,6 +345,38 @@ def zip_do_item(item_id: int, usuario: User = Depends(obter_usuario_atual), db: 
     nome = f"radix-pasta-{item.tipo}-{item.id}.zip"
     return Response(content=saida.getvalue(), media_type="application/zip",
                     headers={"Content-Disposition": disposicao_de_arquivo(nome, baixar=True)})
+
+
+NOMES_TIPO = {"reformatacao": "Reformatação", "panoramica": "Panorâmica e cortes transversais", "rotacao": "Rotação 3D"}
+
+
+@router.get("/{item_id}/prancha")
+def prancha_do_item(item_id: int, por_folha: int = Query(12, ge=6, le=20), usuario: User = Depends(obter_usuario_atual),
+                    db: Session = Depends(get_db)):
+    """PRANCHA DE CORTES (05/12/2026, Onda 3): folha A4 com os cortes numerados,
+    legenda e regua de 10 mm (app/modules/prancha_cortes.py)."""
+    from app.modules.prancha_cortes import GRADES, MAX_CORTES_PRANCHA, corte_do_dicom, prancha_em_pdf
+
+    if por_folha not in GRADES:
+        raise HTTPException(status_code=422, detail="Escolha 6, 12 ou 20 cortes por folha.")
+    item = _item_do_dono(db, item_id, usuario)
+    ids = list(item.instancias_orthanc)[:MAX_CORTES_PRANCHA]
+    cortes = []
+    for ident in ids:
+        try:
+            cortes.append(corte_do_dicom(orthanc_client.obter_arquivo_instancia(ident)))
+        except Exception as erro:  # noqa: BLE001 - corte ilegivel: a prancha sai sem ele
+            if not cortes and ident == ids[-1]:
+                raise HTTPException(status_code=502, detail="Não foi possível ler os cortes desta série.") from erro
+    if not cortes:
+        raise HTTPException(status_code=502, detail="Não foi possível ler os cortes desta série.")
+    titulo = f"{NOMES_TIPO.get(item.tipo, item.tipo)}{' · ' + item.nome if item.nome else ''} · série {item.numero_serie}"
+    pdf = prancha_em_pdf(cortes, titulo, por_folha)
+    db.add(AuditLog(usuario_id=usuario.id, acao="pasta_prancha_cortes", entidade="pasta_item", entidade_id=item.id,
+                    resultado="sucesso", detalhes=f"Prancha de cortes em PDF: {len(cortes)} cortes, {por_folha} por folha."))
+    db.commit()
+    return Response(content=pdf, media_type="application/pdf", headers={
+        "Content-Disposition": disposicao_de_arquivo(f"radix-prancha-cortes-{item.id}.pdf", baixar=True)})
 
 
 @router.delete("/{item_id}")

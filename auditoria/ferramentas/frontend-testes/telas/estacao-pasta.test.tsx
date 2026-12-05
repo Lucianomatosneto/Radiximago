@@ -168,6 +168,7 @@ it('lista: espaco quase cheio, ver, abrir na Estacao, baixar e apagar', async ()
     'GET /pasta?estudo=1.2.3': () => lista(itens, 0.95 * LIMITE),
     'GET /pasta/8/zip': { corpo: {} },
     'GET /pasta/7/zip': { status: 500 },
+    'GET /pasta/8/prancha?por_folha=12': { corpo: {} },
     'DELETE /pasta/8': () => {
       itens = [ROT, POUCOS]
       return { corpo: { ok: true } }
@@ -193,6 +194,11 @@ it('lista: espaco quase cheio, ver, abrir na Estacao, baixar e apagar', async ()
   await waitFor(() => expect(clique).toHaveBeenCalled())
   fireEvent.click(within(linhas[0]).getByRole('button', { name: 'ZIP' }))
   expect(await screen.findByText('Não foi possível baixar. Tente de novo.')).toBeTruthy()
+  // prancha de cortes em PDF (05/12/2026)
+  clique.mockClear()
+  fireEvent.click(within(linhas[1]).getByRole('button', { name: 'Prancha PDF' }))
+  await waitFor(() => expect(clique).toHaveBeenCalled())
+  expect(s.pedidos.some((p) => p.caminho === '/pasta/8/prancha?por_folha=12')).toBe(true)
   clique.mockRestore()
 
   // apagar: cancelar, confirmar e falha

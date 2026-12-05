@@ -23,7 +23,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import {
   ArrowLeft, ArrowUpRight, Camera, LogOut, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, Columns3, Contrast, Crosshair, Expand, Keyboard, LayoutGrid,
   LayoutPanelLeft, Maximize2, Minimize2, Move, PanelRightClose, PanelRightOpen, RotateCcw, Ruler, Scan, Shrink, Square,
-  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, Undo2, Redo2, Wand2, type LucideIcon,
+  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, Undo2, Redo2, Wand2, Activity, type LucideIcon,
 } from 'lucide-react'
 import { useConfirmacao } from '../useConfirmacao'
 import { Pilula, Secao } from './partes'
@@ -32,6 +32,7 @@ import EstruturasNo3d from './EstruturasNo3d'
 import PastaPessoal, { type ItemPasta } from './PastaPessoal'
 import MiniaturasGeradas from './MiniaturasGeradas'
 import AulaGuiada, { type EstadoTela, type PassoAula } from './AulaGuiada'
+import PerfilDensidade from './PerfilDensidade'
 import {
   LIMITES_FAIXA, cortesPorEspessura, faixaDasMarcas, intervaloPorQuantidade, mesmoPlano, planosDaFaixa, problemaDaFaixa,
   type MarcaCorte, type ModoFaixa,
@@ -250,6 +251,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [historico, setHistorico] = useState({ desfazer: false, refazer: false })
   const [nomesMedidas, setNomesMedidas] = useState<Record<string, string>>({})
   const [protocolo, setProtocolo] = useState<Protocolo['chave'] | null>(null)
+  // perfil de densidade aberto (uid da medida de distancia)
+  const [perfilAberto, setPerfilAberto] = useState<string | null>(null)
   const [espessura, setEspessura] = useState(0)
   const [modo, setModo] = useState<ModoEspessura>('mip')
   const [limiar, setLimiar] = useState<number | null>(null)
@@ -1414,7 +1417,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               <>
                 <ul className="space-y-1">
                   {medidas.map((m, i) => (
-                    <li key={m.uid} className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.03] px-2 py-1.5 text-xs">
+                    <li key={m.uid} className="space-y-1">
+                    <div className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.03] px-2 py-1.5 text-xs">
                       <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: m.plano ? COR[m.plano] : '#94a3b8' }} />
                       <input
                         type="text" maxLength={30} value={nomesMedidas[m.uid] ?? ''}
@@ -1424,9 +1428,21 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                         className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1 py-0.5 text-slate-200 placeholder:text-slate-400 hover:border-white/10 focus:border-white/25 focus:outline-none"
                       />
                       <span className="shrink-0 font-mono text-slate-100">{m.texto}</span>
+                      {m.tipo === 'distancia' && (
+                        <button type="button" onClick={() => setPerfilAberto((u) => (u === m.uid ? null : m.uid))} aria-pressed={perfilAberto === m.uid}
+                          aria-label={t('perfil.abrir', { n: i + 1 })} title={t('perfil.dica')} className="rounded p-0.5 text-slate-500 hover:text-teal-200">
+                          <Activity aria-hidden="true" className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                       <button type="button" onClick={() => cena.current?.apagarMedida(m.uid)} aria-label={t('apagarMedida', { tipo: t(`ferramenta.${m.tipo}`) })} className="rounded p-0.5 text-slate-500 hover:text-red-300">
                         <Trash aria-hidden="true" className="h-3.5 w-3.5" />
                       </button>
+                    </div>
+                    {perfilAberto === m.uid && (() => {
+                      const perfil = cena.current?.perfilDaMedida?.(m.uid)
+                      return perfil ? <PerfilDensidade comprimentoMm={perfil.comprimentoMm} pontos={perfil.pontos} />
+                        : <p className="text-[11px] text-slate-500">{t('perfil.sem')}</p>
+                    })()}
                     </li>
                   ))}
                 </ul>

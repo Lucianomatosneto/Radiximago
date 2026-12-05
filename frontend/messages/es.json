@@ -4277,7 +4277,9 @@
         "confirmarBotao": "Generar"
       },
       "expira": "Sale de la carpeta el {data}",
-      "prazo": "Cada ítem queda {anos, plural, one {1 año} other {# años}} y después se borra solo. Para conservarlo, descargue el ZIP. Si la cuenta se elimina, la carpeta se va con ella."
+      "prazo": "Cada ítem queda {anos, plural, one {1 año} other {# años}} y después se borra solo. Para conservarlo, descargue el ZIP. Si la cuenta se elimina, la carpeta se va con ella.",
+      "prancha": "Lámina PDF",
+      "pranchaDica": "Hoja A4 con los cortes numerados, la leyenda y una regla de 10 mm (12 por hoja), para imprimir"
     },
     "voltarVisualizador": "Visor",
     "sequencia": "Imágenes de la secuencia",
@@ -4491,6 +4493,16 @@
       "verResposta": "Ver la respuesta",
       "tentarDeNovo": "Intentar de nuevo",
       "naoGuardado": "Su respuesta se corrige en el momento y no se guarda."
+    },
+    "perfil": {
+      "abrir": "Perfil de densidad de la medida {n}",
+      "dica": "Gráfico de densidad (HU) a lo largo de la línea: muestra corticales y hueso medular",
+      "sem": "Perfil no disponible para esta medida.",
+      "grafico": "Densidad a lo largo de {mm} mm",
+      "limiar": "Umbral:",
+      "resumo": "Mín {menor} · Máx {maior} · Media {media} HU",
+      "acima": "Sobre {limiar} HU: {mm} mm en {trechos, plural, one {# tramo} other {# tramos}}",
+      "aviso": "Uso educativo: en la tomografía de haz cónico los HU son aproximados."
     }
   },
   "Enviar": {

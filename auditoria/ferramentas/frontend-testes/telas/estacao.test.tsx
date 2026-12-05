@@ -34,6 +34,7 @@ const motor = vi.hoisted(() => ({
   irPara: vi.fn(),
   clique: null as null | ((mundo: number[]) => void),
   capturarClique: vi.fn((cb: null | ((mundo: number[]) => void)) => { motor.clique = cb }),
+  perfilDaMedida: vi.fn((uid: string) => (uid === 'm1' ? { comprimentoMm: 3, pontos: [{ mm: 0, hu: 100 }, { mm: 1, hu: 900 }, { mm: 2, hu: 1100 }, { mm: 3, hu: 200 }] } : null)),
   historico: { desfazer: false, refazer: false },
   desfazer: vi.fn(() => ({ desfazer: false, refazer: true })),
   refazer: vi.fn(() => ({ desfazer: true, refazer: false })),
@@ -86,6 +87,7 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     centroDasLinhas() { return motor.centro }
     irPara(c: number[]) { motor.irPara(c) }
     capturarClique(cb: null | ((mundo: number[]) => void)) { motor.capturarClique(cb) }
+    perfilDaMedida(uid: string) { return motor.perfilDaMedida(uid) }
     estadoHistorico() { return motor.historico }
     desfazer() { return motor.desfazer() }
     refazer() { return motor.refazer() }
@@ -312,6 +314,14 @@ it('medidas aparecem no painel, ganham nome, desfazer/refazer (botoes e Ctrl+Z/C
   fireEvent.keyDown(nome, { key: 'z', ctrlKey: true })
   expect(motor.desfazer).toHaveBeenCalledTimes(2)
   motor.historico = { desfazer: false, refazer: false }
+  // perfil de densidade (so na distancia): grafico, resumo e limiar
+  expect(screen.queryByRole('button', { name: 'Perfil de densidade da medida 2' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Perfil de densidade da medida 1' }))
+  expect(screen.getByRole('img', { name: 'Densidade ao longo de 3,0 mm' })).toBeTruthy()
+  expect(screen.getByText('Mín 100 · Máx 1100 · Média 575 HU')).toBeTruthy()
+  expect(screen.getByText('Acima de 700 HU: 1,0 mm em 1 trecho')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '1000' }))
+  expect(screen.getByText('Acima de 1000 HU: 0,0 mm em 1 trecho')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Apagar Distância' }))
   expect(motor.apagarMedida).toHaveBeenCalledWith('m1')
   fireEvent.click(screen.getByRole('button', { name: 'Apagar todas' }))
