@@ -15,7 +15,7 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Users } from 'lucide-react'
+import { UsersRound } from 'lucide-react'
 import Sidebar from '../../components/Sidebar'
 import Topbar from '../../components/Topbar'
 import GruposCriados from '../../components/grupos/GruposCriados'
@@ -23,6 +23,7 @@ import GruposParticipo from '../../components/grupos/GruposParticipo'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
+import CabecalhoTela from '../../components/layout/CabecalhoTela'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 const PERFIS_QUE_CRIAM = ['professor', 'pesquisador', 'curador', 'administrador']
@@ -58,7 +59,7 @@ export default function GruposPage() {
 
   if (semConexao) return <AvisoSemConexao aoTentar={tentarDeNovo} ocupado={verificando} />
   if (!perfil) {
-    return <main className="flex min-h-screen items-center justify-center bg-base"><p className="text-sm text-slate-400">{t('carregando')}</p></main>
+    return <main className="flex min-h-screen items-center justify-center bg-base"><p className="text-sm text-ink-2">{t('carregando')}</p></main>
   }
 
   const cria = PERFIS_QUE_CRIAM.includes(perfil)
@@ -78,7 +79,7 @@ export default function GruposPage() {
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />
         <main className="min-w-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
-          <h1 className="titulo-pagina tela-entra flex items-center gap-2"><Users aria-hidden="true" className="h-6 w-6" /> {t('titulo')}</h1>
+          <CabecalhoTela icone={UsersRound} titulo={t('titulo')} />
           {cria && (
             <div role="tablist" aria-label={t('titulo')} className="abas-vidro inline-flex flex-wrap gap-1 p-1">
               {abas.map((a) => (

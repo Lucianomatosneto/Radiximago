@@ -143,7 +143,7 @@ export default function GruposParticipo({ ehEstudante }: { ehEstudante: boolean 
 
   return (
     <div className="space-y-6">
-          <p className="max-w-3xl text-sm text-slate-400">{t('subtitulo')}</p>
+          <p className="max-w-3xl text-sm text-ink-2">{t('subtitulo')}</p>
           {aviso && <p role="status" className="aviso-ok max-w-4xl">{aviso}</p>}
           {erro && <p role="alert" className="aviso-erro max-w-4xl">{erro}</p>}
 

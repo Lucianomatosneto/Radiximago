@@ -26,6 +26,8 @@ import PedirSegundaOpiniaoLote from '../../components/segundaOpiniao/PedirSegund
 import FiltroTipoRadiografia from '../../components/FiltroTipoRadiografia'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
+import CabecalhoTela from '../../components/layout/CabecalhoTela'
+import { Star } from 'lucide-react'
 
 // "MINHAS IMAGENS" no MESMO PADRAO da Pesquisa avancada e de "Compartilhadas
 // comigo" (pedido de 26/10/2026): grade de quadrados (5 por linha, 2 linhas
@@ -324,7 +326,7 @@ export default function MinhasImagensPage() {
   if (carregando) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-base">
-        <p className="text-slate-300">{tComum('carregando')}</p>
+        <p className="text-ink-2">{tComum('carregando')}</p>
       </main>
     )
   }
@@ -342,13 +344,10 @@ export default function MinhasImagensPage() {
       <Sidebar recolhivel />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />
-        <main ref={areaPrincipalRef} className="flex-1 overflow-x-clip px-6 pb-3">
+        <main ref={areaPrincipalRef} className="flex-1 overflow-x-clip px-3 pb-3 sm:px-6">
           {/* cabecalho: rola e some; a barra de ferramentas fica presa no topo */}
           <div ref={topoFixoRef} className="pt-6">
-            <h1 className="titulo-pagina tela-entra">
-              {t('tituloPrefixo')} <span className="text-teal-600 dark:text-teal-300">{t('tituloDestaque')}</span>
-            </h1>
-            <p className="mt-1 text-sm text-slate-400">{t('subtitulo')}</p>
+            <CabecalhoTela icone={Star} titulo={t('tituloPrefixo')} destaque={t('tituloDestaque')} subtitulo={t('subtitulo')} />
           </div>
           {/* filtro por tipo (22/11/2026): vale para as enviadas e para as salvas */}
           <FiltroTipoRadiografia valor={filtroTipo} aoMudar={trocarFiltro} />
@@ -379,20 +378,20 @@ export default function MinhasImagensPage() {
             <>
               <div
                 data-barra-grade
-                className={`sticky top-0 z-40 -mx-6 mb-2 mt-3 px-6 py-2 transition-[background-color,box-shadow,border-color] duration-200 ${
+                className={`sticky top-0 z-40 -mx-3 mb-2 mt-3 px-3 py-2 sm:-mx-6 sm:px-6 transition-[background-color,box-shadow,border-color] duration-200 ${
                   barraRolada
                     ? 'border-b border-base-border/70 bg-base/85 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.6)] backdrop-blur-md'
                     : 'border-b border-transparent bg-base'
                 }`}
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="flex h-8 items-center rounded-full bg-brand/10 px-3 text-xs font-medium text-brand-300">
+                  <span className="flex h-8 items-center rounded-full bg-brand/10 px-3 text-xs font-medium text-teal-700 dark:text-brand-300">
                     {t('quantidade', { quantidade: visiveis.length })}
                   </span>
 
                   <div className="flex min-h-8 flex-wrap items-center gap-1 rounded-lg border border-base-border bg-base-surface/50 px-1.5">
-                    {!barraRolada && <span className="px-1 text-[11px] font-medium text-slate-400">{tPesquisa('selecaoLabel')}</span>}
-                    <button type="button" onClick={selecionarTodas} className="rounded-md px-2 py-0.5 text-xs text-slate-300 hover:bg-white/5 hover:text-brand-300">
+                    {!barraRolada && <span className="px-1 text-[11px] font-medium text-ink-3">{tPesquisa('selecaoLabel')}</span>}
+                    <button type="button" onClick={selecionarTodas} className="rounded-md px-2 py-0.5 text-xs text-ink-2 hover:bg-brand/10 hover:text-brand">
                       {tPesquisa('selecionarTodas', { quantidade: visiveis.length })}
                     </button>
                     {/* 29/11/2026 (relatorio, pontos 06 e 16): so o atalho +10; os +15/+20/+25
@@ -400,7 +399,7 @@ export default function MinhasImagensPage() {
                     <button
                       type="button"
                       onClick={() => selecionarMais(10)}
-                      className="rounded-md px-1.5 py-0.5 text-xs text-slate-300 hover:bg-white/5 hover:text-brand-300"
+                      className="rounded-md px-1.5 py-0.5 text-xs text-ink-2 hover:bg-brand/10 hover:text-brand"
                     >
                       +10
                     </button>
@@ -417,7 +416,7 @@ export default function MinhasImagensPage() {
                     <button
                       type="button"
                       onClick={() => selecionarMais(quantidadeLote)}
-                      className="rounded-md px-2 py-0.5 text-xs text-slate-300 hover:bg-white/5 hover:text-brand-300"
+                      className="rounded-md px-2 py-0.5 text-xs text-ink-2 hover:bg-brand/10 hover:text-brand"
                     >
                       {tPesquisa('selecionarMaisBotao')}
                     </button>
@@ -430,7 +429,7 @@ export default function MinhasImagensPage() {
                             setSelecionados([])
                             setConfirmandoRemocao(false)
                           }}
-                          className="rounded-md px-2 py-0.5 text-xs text-slate-400 hover:bg-white/5 hover:text-status-danger"
+                          className="rounded-md px-2 py-0.5 text-xs text-ink-2 hover:bg-red-500/10 hover:text-status-danger"
                         >
                           {tPesquisa('limparSelecao')}
                         </button>
@@ -478,7 +477,7 @@ export default function MinhasImagensPage() {
                           >
                             {removendo ? '…' : t('sim')}
                           </button>
-                          <button type="button" onClick={() => setConfirmandoRemocao(false)} className="rounded-md px-2 py-0.5 text-slate-300 hover:bg-white/5">
+                          <button type="button" onClick={() => setConfirmandoRemocao(false)} className="rounded-md px-2 py-0.5 text-ink-2 hover:bg-brand/10">
                             {t('nao')}
                           </button>
                         </span>
@@ -609,12 +608,12 @@ export default function MinhasImagensPage() {
                                 {tMarcacoes('tituloImagem', { numero: indice + 1 })}
                               </p>
                               {linhasInfo.length === 0 ? (
-                                <p className="italic text-slate-400">{tMarcacoes('semDescricao')}</p>
+                                <p className="italic text-ink-3">{tMarcacoes('semDescricao')}</p>
                               ) : (
                                 <dl className="space-y-0.5">
                                   {linhasInfo.map((l) => (
                                     <div key={l.rotulo}>
-                                      <dt className="inline font-semibold text-slate-400">{l.rotulo}: </dt>
+                                      <dt className="inline font-semibold text-ink-3">{l.rotulo}: </dt>
                                       <dd className="inline whitespace-pre-line text-ink">{l.valor}</dd>
                                     </div>
                                   ))}
