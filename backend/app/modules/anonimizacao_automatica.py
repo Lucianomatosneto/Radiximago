@@ -49,6 +49,17 @@ def ferramentas_prontas() -> bool:
     return all(importlib.util.find_spec(m) is not None for m in ("numpy", "pytesseract", "pydicom"))
 
 
+# DESEMPENHO (05/12/2026): o laco roda a cada minuto e lista TODAS as
+# instancias do Orthanc. Cada corte de tomografia enviada pela tela (e nao
+# por um aparelho) nao fica registrado como referencia, entao antes o laco
+# perguntava ao Orthanc "de onde veio?" para CADA corte, todo minuto -
+# centenas de pedidos por minuto e o sistema mais lento. A origem de uma
+# instancia nunca muda: guardamos aqui as que ja sabemos que NAO vieram de
+# aparelho e nao perguntamos de novo. O conjunto e podado a cada volta
+# (so fica quem ainda existe no Orthanc) e zera quando o servidor reinicia.
+_NAO_VIERAM_DE_APARELHO: set[str] = set()
+
+
 def processar_chegadas() -> int:
     """Anonimiza as imagens do aparelho ainda nao registradas. Devolve quantas tratou."""
     if not ferramentas_prontas():
@@ -59,6 +70,7 @@ def processar_chegadas() -> int:
     from app.modules.images_router import _registrar_referencia_se_nova
 
     ids_orthanc = orthanc_client.listar_instancias()
+    _NAO_VIERAM_DE_APARELHO.intersection_update(ids_orthanc or ())
     if not ids_orthanc:
         return 0
     db = SessionLocal()
@@ -69,10 +81,11 @@ def processar_chegadas() -> int:
             .filter(OrthancReference.orthanc_id.in_(ids_orthanc)).all()
         }
         for orthanc_id in ids_orthanc:
-            if orthanc_id in registrados:
+            if orthanc_id in registrados or orthanc_id in _NAO_VIERAM_DE_APARELHO:
                 continue
             try:
                 if orthanc_client.obter_metadado_instancia(orthanc_id, "Origin") != "DicomProtocol":
+                    _NAO_VIERAM_DE_APARELHO.add(orthanc_id)
                     continue
                 # de qual aparelho veio (etapa D): lido ANTES da anonimizacao,
                 # que cria uma copia nova e apaga o original

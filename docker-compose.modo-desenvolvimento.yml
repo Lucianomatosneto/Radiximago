@@ -1,0 +1,29 @@
+# MODO DESENVOLVIMENTO DAS TELAS (05/12/2026) - so para quem EDITA as telas.
+#
+# O padrao do docker-compose.yml agora sao as telas COMPILADAS (rapidas).
+# Este arquivo volta ao jeito antigo: "next dev", que recompila a cada
+# arquivo alterado e vigia a pasta do Windows (mais lento, mas mostra as
+# mudancas na hora, sem reconstruir).
+#
+# Ligar o modo desenvolvimento:
+#   docker compose -f docker-compose.yml -f docker-compose.modo-desenvolvimento.yml up -d --build radix-frontend
+# Voltar as telas compiladas (padrao):
+#   docker compose up -d --build radix-frontend
+
+services:
+  radix-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args: !reset {}
+    env_file:
+      - .env
+    # WATCHPACK_POLLING: o bind mount do Windows (Docker Desktop) as vezes
+    # nao propaga eventos de sistema de arquivos pro watcher nativo do
+    # Next.js/webpack dentro do container. Polling e mais pesado mas
+    # funciona sempre.
+    environment: !override
+      - WATCHPACK_POLLING=true
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules

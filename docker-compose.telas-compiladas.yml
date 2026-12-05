@@ -1,6 +1,10 @@
 # TELAS COMPILADAS NO SEU COMPUTADOR (localhost) - B4 da auditoria do
 # administrador, 01/11/2026.
 #
+# DESDE 05/12/2026 ESTE E O PADRAO do docker-compose.yml (nao precisa mais
+# deste arquivo). Ele continua aqui so para quem ja tinha o comando anotado;
+# o modo desenvolvimento agora fica em docker-compose.modo-desenvolvimento.yml.
+#
 # No dia a dia as telas rodam em MODO DESENVOLVIMENTO (next dev): cada
 # arquivo alterado e recompilado na hora. Enquanto recompila, o Next.js as
 # vezes mostra a tela de erro "Unexpected end of JSON input (loadManifest)" -
