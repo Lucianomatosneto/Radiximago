@@ -58,7 +58,7 @@ export default function ThemeToggle() {
       onClick={alternar}
       aria-label={dica}
       title={dica}
-      className="relative flex h-9 w-9 items-center justify-center rounded-full border border-base-border bg-base-surface text-sm text-ink-3 transition-colors hover:border-brand/50 hover:text-ink"
+      className="relative flex h-9 w-9 items-center justify-center rounded-full border text-sm text-ink-3 transition-colors hover:text-ink border-slate-300/70 bg-white/60 hover:border-teal-500/60 dark:border-white/15 dark:bg-white/[0.06] dark:hover:border-white/35"
     >
       {tema === 'dark' ? <Moon aria-hidden="true" className="h-4 w-4" /> : <Sun aria-hidden="true" className="h-4 w-4" />}
       {preferencia === 'auto' && (

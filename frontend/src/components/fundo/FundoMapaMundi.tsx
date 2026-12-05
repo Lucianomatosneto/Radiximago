@@ -20,6 +20,13 @@ const ESTILO = `
    menu), para o texto ler melhor. No tema claro o veu e claro. */
 .fundo-mapa-mundi[data-intensidade="discreto"] canvas{opacity:.4}
 .fundo-mapa-veu{display:none}
+.fundo-mapa-brilhos{display:none}
+.fundo-mapa-mundi[data-intensidade="discreto"] .fundo-mapa-brilhos{display:block;background:
+  radial-gradient(38% 42% at 8% 4%, rgba(45,212,191,.13), transparent 70%),
+  radial-gradient(34% 40% at 96% 10%, rgba(129,140,248,.10), transparent 70%);}
+.light .fundo-mapa-mundi:not([data-forcar-escuro])[data-intensidade="discreto"] .fundo-mapa-brilhos{background:
+  radial-gradient(38% 42% at 8% 4%, rgba(45,212,191,.16), transparent 70%),
+  radial-gradient(34% 40% at 96% 10%, rgba(129,140,248,.12), transparent 70%);}
 .fundo-mapa-mundi[data-intensidade="discreto"] .fundo-mapa-veu{display:block;background:
   radial-gradient(ellipse 75% 70% at 58% 48%, rgba(6,10,12,.55), rgba(6,10,12,.28) 65%, transparent 100%);}
 .light .fundo-mapa-mundi:not([data-forcar-escuro])[data-intensidade="discreto"] .fundo-mapa-veu{background:
@@ -96,6 +103,9 @@ export default function FundoMapaMundi({ intensidade, forcarEscuro = false, aoMu
       <div className="fundo-mapa-vinheta absolute inset-0" />
       {/* veu do modo discreto: melhora a leitura sobre o mapa */}
       <div className="fundo-mapa-veu absolute inset-0" />
+      {/* 05/12/2026 (padrao "vidro"): duas luzes suaves nas telas internas,
+          para o vidro dos paineis ter cor por tras (so decorativo) */}
+      <div className="fundo-mapa-brilhos absolute inset-0" />
       <style dangerouslySetInnerHTML={{ __html: ESTILO }} />
     </div>
   )

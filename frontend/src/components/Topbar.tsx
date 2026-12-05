@@ -227,11 +227,12 @@ export default function Topbar({
 
   return (
     <>
+    {/* 05/12/2026 (padrao "vidro", etapa 2): barra flutuante arredondada,
+        no mesmo estilo do menu lateral */}
+    <div className={`px-3 pt-3 print:hidden ${fixa ? 'sticky top-0 z-30' : 'relative z-30'}`}>
     <header
       // 29/11/2026 (relatorio, diretriz visual): barra em vidro fosco
-      className={`vidro flex h-16 items-center justify-between gap-2 border-b border-base-border px-3 sm:h-20 sm:px-6 ${
-        fixa ? 'sticky top-0 z-30' : ''
-      }`}
+      className="barra-topo vidro-forte flex h-16 items-center justify-between gap-2 rounded-[1.75rem] border px-3 sm:h-[4.5rem] sm:px-5"
     >
       <div className="flex min-w-0 items-center gap-4">
         {/* o logo leva a pagina inicial do perfil */}
@@ -250,7 +251,7 @@ export default function Topbar({
           onClick={() => setAjudaAberta(true)}
           aria-haspopup="dialog"
           aria-expanded={ajudaAberta}
-          className="flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-sm text-slate-300 hover:bg-base-surface2 hover:text-ink"
+          className="flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 text-sm text-ink-2 hover:text-ink sm:min-h-0 sm:py-2 border-slate-300/70 bg-white/60 hover:border-teal-500/60 dark:border-white/15 dark:bg-white/[0.06] dark:hover:border-white/35"
         >
           <CircleHelp aria-hidden="true" className="h-5 w-5 sm:h-4 sm:w-4" /> <span className="sr-only sm:not-sr-only">{t('ajuda')}</span>
         </button>
@@ -263,9 +264,9 @@ export default function Topbar({
             aria-haspopup="menu"
             aria-expanded={menuAberto}
             aria-controls="menu-usuario"
-            className="flex min-h-[44px] items-center gap-2 rounded-full border border-base-border bg-base-surface p-1 text-sm hover:border-brand/50 sm:py-1.5 sm:pl-2 sm:pr-3"
+            className="flex min-h-[44px] items-center gap-2 rounded-full border p-1 text-sm sm:py-1.5 sm:pl-1.5 sm:pr-3 border-slate-300/70 bg-white/60 hover:border-teal-500/60 dark:border-white/15 dark:bg-white/[0.06] dark:hover:border-white/35"
           >
-            <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-brand/20 text-sm sm:h-7 sm:w-7">
+            <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-gradient-to-b from-teal-300 to-teal-500 text-sm text-slate-950 sm:h-8 sm:w-8">
               {fotoPerfilUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={urlCompleta(fotoPerfilUrl)} alt="" className="h-full w-full object-cover" />
@@ -287,12 +288,12 @@ export default function Topbar({
           </button>
 
           {menuAberto && (
-            <div id="menu-usuario" role="menu" aria-label={nome || t('visitante')} className="absolute right-0 z-20 mt-2 w-48 overflow-hidden rounded-xl border border-base-border bg-base-surface shadow-glow">
+            <div id="menu-usuario" role="menu" aria-label={nome || t('visitante')} className="vidro-forte absolute right-0 z-20 mt-2 w-52 overflow-hidden rounded-2xl border p-1.5 shadow-xl">
               <button
                 type="button"
                 role="menuitem"
                 onClick={abrirModalPerfil}
-                className="w-full px-4 py-3 text-left text-sm text-slate-200 hover:bg-brand/10 hover:text-brand-300"
+                className="w-full rounded-xl px-3 py-2.5 text-left text-sm text-ink-2 hover:bg-slate-900/[0.05] hover:text-ink dark:hover:bg-white/[0.08]"
               >
                 {t('meuPerfil')}
               </button>
@@ -300,7 +301,7 @@ export default function Topbar({
                 type="button"
                 role="menuitem"
                 onClick={handleSair}
-                className="w-full px-4 py-3 text-left text-sm text-red-400 hover:bg-red-950/40"
+                className="w-full rounded-xl px-3 py-2.5 text-left text-sm text-status-danger hover:bg-red-500/10"
               >
                 {t('sair')}
               </button>
@@ -400,6 +401,7 @@ export default function Topbar({
         </div>
       )}
     </header>
+    </div>
     {perfil && <TrilhaNavegacao perfil={perfil} />}
     </>
   )

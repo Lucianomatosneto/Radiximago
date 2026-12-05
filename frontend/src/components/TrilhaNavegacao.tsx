@@ -35,7 +35,7 @@ export default function TrilhaNavegacao({ perfil }: { perfil: string }) {
   if (!itens.length) return null
 
   return (
-    <nav aria-label={t('trilha')} className="border-b border-base-border/60 px-4 py-2 text-[13px] sm:px-6 print:hidden">
+    <nav aria-label={t('trilha')} className="px-5 pb-1 pt-3 text-[13px] sm:px-7 print:hidden">
       <ol className="trilha-lista flex flex-wrap items-center gap-1 text-slate-500">
         <li className="mr-2 border-r border-base-border/60 pr-2">
           <BotaoVoltar inicio={inicio} />

@@ -7,7 +7,7 @@ Pedido de 05/12/2026: usar em todo o Rádix o padrão do "Glass Sidebar"
 | Etapa | O que muda | Situação |
 |---|---|---|
 | 1 | Menu lateral | feita |
-| 2 | Barra do topo e fundo | a fazer |
+| 2 | Barra do topo e fundo | feita |
 | 3 | Cartões, botões e painéis das telas | a fazer |
 
 ## Etapa 1 — menu lateral (`frontend/src/components/Sidebar.tsx`)
@@ -38,6 +38,22 @@ Pedido de 05/12/2026: usar em todo o Rádix o padrão do "Glass Sidebar"
   do menu (`createPortal`), para não ser cortada quando a lista rola.
 - **Modo claro e escuro**: as bordas e os fundos mudam com o tema (no
   claro, tons de cinza; no escuro, branco translúcido).
+
+## Etapa 2 — barra do topo e fundo
+
+- **Barra do topo** (`Topbar.tsx`): flutua arredondada, em vidro, com
+  espaço em volta, alinhada ao menu lateral. Quando a tela pede, continua
+  presa no topo ao rolar (`fixa`).
+- **Botões da barra** (tema, Ajuda, pessoa): todos viraram cápsulas de
+  vidro iguais. A foto ou o ícone do perfil fica num círculo verde-água.
+- **Menu da pessoa** (Meu perfil, Sair): painel de vidro arredondado.
+- **Trilha de navegação** (Voltar · Início › tela): sem a linha
+  divisória; fica solta logo abaixo da barra.
+- **Fundo das telas internas** (`FundoMapaMundi.tsx`, modo discreto): duas
+  luzes suaves, uma verde-água no canto de cima à esquerda e uma lilás à
+  direita, para o vidro ter cor por trás. Ficam bem fracas e nunca
+  aparecem atrás da radiografia (o visualizador tem fundo preto próprio).
+  As telas de entrada e o login não mudam.
 
 ### Desempenho
 
