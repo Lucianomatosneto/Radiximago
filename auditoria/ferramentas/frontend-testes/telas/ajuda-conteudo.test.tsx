@@ -4,8 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { TOPICOS_AJUDA } from '../../../../frontend/src/lib/ajuda/conteudo'
 import { AJUDA_ES } from '../../../../frontend/src/lib/ajuda/conteudoEs'
 import { buscarAjuda } from '../../../../frontend/src/lib/ajuda/busca'
-import { GRUPOS_ACOES, rotuloAcao, rotuloEntidade, rotuloGrupo, rotuloItem, ipLegivel } from '../../../../frontend/src/lib/acoesAuditoria'
-import { ACOES_ES, ENTIDADES_ES, GRUPOS_ES } from '../../../../frontend/src/lib/acoesAuditoriaEs'
+import { ACOES_ES, ENTIDADES_ES, GRUPOS_ACOES, GRUPOS_ES, rotuloAcao, rotuloEntidade, rotuloGrupo, rotuloItem, ipLegivel } from '../../../../frontend/src/lib/acoesAuditoria'
 
 const PERFIS = ['administrador', 'curador', 'professor', 'estudante', 'pesquisador', 'suporte']
 
