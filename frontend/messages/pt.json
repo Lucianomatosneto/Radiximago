@@ -522,8 +522,8 @@
     "imagemEncontradaSingular": "imagem encontrada",
     "imagensEncontradasPlural": "imagens encontradas",
     "mostrandoPrimeiras": "(mostrando as primeiras {quantidade})",
-    "verSelecionadasSingular": "Ver {quantidade} selecionada em sequência",
-    "verSelecionadasPlural": "Ver {quantidade} selecionadas em sequência",
+    "verSelecionadasSingular": "Ver {quantidade} selecionada",
+    "verSelecionadasPlural": "Ver {quantidade} selecionadas",
     "verSelecionadasCurto": "Ver {quantidade}",
     "selecaoLabel": "Seleção:",
     "selecionarTodas": "Selecionar todas ({quantidade})",
@@ -4315,5 +4315,43 @@
     "invalidoAviso": "O convite que você abriu está vencido, foi revogado ou já foi usado.",
     "fecharAviso": "Fechar aviso",
     "recebidoCadastro": "Você recebeu um convite para o Rádix Imago. Faça o seu cadastro; depois de entrar, quem convidou libera as imagens."
+  },
+  "VisualizacaoSelecionadas": {
+    "titulo": "Imagens selecionadas",
+    "contador": "Imagem {atual} de {total}",
+    "grade": "Quantas imagens na tela",
+    "gradeNome": {
+      "1x1": "Uma imagem",
+      "1x2": "Duas imagens lado a lado",
+      "2x2": "Quatro imagens (2 x 2)"
+    },
+    "marcacoes": "Marcações",
+    "marcacoesDica": "Mostrar ou esconder as marcações do curador nas imagens",
+    "trabalhar": "Trabalhar com a imagem",
+    "trabalharDica": "Abre a imagem escolhida no visualizador completo, com medidas, janelas, MPR e 3D (tomografia)",
+    "fechar": "Fechar",
+    "imagens": "Imagens",
+    "imagemNumero": "Imagem {numero}",
+    "escolherImagem": "Escolher a imagem {numero} (duplo clique: trabalhar com a imagem)",
+    "tomografiaDica": "Tomografia — use “Trabalhar com a imagem”",
+    "paginas": "Páginas",
+    "anterior": "Página anterior",
+    "proxima": "Próxima página",
+    "pagina": "Página {atual} de {total}",
+    "divisoria": "Divisória entre as imagens e o painel (arraste ou use as setas)",
+    "painel": "Informações da imagem escolhida",
+    "modos": "O que mostrar no painel",
+    "modo": {
+      "curadoria": "Curadoria",
+      "estrutura": "Estrutura marcada"
+    },
+    "semMarcacoes": "Esta imagem não tem estruturas marcadas pelo curador.",
+    "qualMarcacao": "Escolha a marcação",
+    "marcacaoN": "Marcação {n}",
+    "imagemDaMarcacao": "Imagem só com a marcação escolhida",
+    "identificacao": "Identificação",
+    "comoReconhecer": "Como se reconhece na imagem",
+    "verDescricao": "Ver a descrição e os achados radiográficos",
+    "complementares": "Informações da curadoria"
   }
 }

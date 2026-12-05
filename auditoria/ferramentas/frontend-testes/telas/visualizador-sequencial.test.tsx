@@ -121,10 +121,13 @@ vi.mock('../../../../frontend/src/components/Logo', () => ({ default: () => null
 vi.mock('../../../../frontend/src/components/fundo/FundoMapaMundi', () => ({ default: () => null }))
 vi.mock('../../../../frontend/src/components/ThemeToggle', () => ({ default: () => null }))
 vi.mock('../../../../frontend/src/components/anexos/AnexosCuradoria', () => ({ BotaoAnexosImagem: () => <span>anexos</span> }))
-vi.mock('../../../../frontend/src/components/impressao/MenuImpressao', () => ({
-  default: ({ grupos }: { grupos: { rotulo: string; itens: unknown[] }[] }) => (
+// 05/12/2026 (Documento Mestre 7.1): sem icone de impressao - os grupos da
+// prancha sao conferidos no "Salvar como" (que tambem imprime)
+vi.mock('../../../../frontend/src/components/impressao/MenuSalvar', () => ({
+  MenuSalvarComo: ({ grupos }: { grupos: { rotulo: string; itens: unknown[] }[] }) => (
     <span data-testid="grupos-prancha">{grupos.map((g) => `${g.rotulo}: ${g.itens.length}`).join(' | ')}</span>
   ),
+  MenuSalvarMinhasImagens: () => null,
 }))
 vi.mock('../../../../frontend/src/components/impressao/MenuPrancha', () => ({
   BotaoComPrancha: (p: { rotulo: string; rotuloAcao: string; onAcao: () => void; semAcao?: boolean; desativado?: boolean }) => (

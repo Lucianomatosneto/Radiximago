@@ -103,18 +103,18 @@ export default function ConvidarPessoa({ curationIds }: { curationIds: number[] 
   }
 
   return (
-    <section aria-label={t('titulo')} className="space-y-2 border-t border-white/10 pt-3">
-      <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-200">
+    <section aria-label={t('titulo')} className="space-y-2 border-t border-base-border pt-3">
+      <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
         <Link2 aria-hidden="true" className="h-3.5 w-3.5" />
         {t('titulo')}
       </p>
-      <p className="text-[11px] leading-snug text-slate-400">{t('explica')}</p>
+      <p className="text-[11px] leading-snug text-ink-3">{t('explica')}</p>
       {!link ? (
         <button
           type="button"
           onClick={() => void gerar()}
           disabled={ocupado || !curationIds.length}
-          className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-100 hover:bg-white/10 disabled:opacity-50"
+          className="rounded-lg border border-base-border bg-base-surface2 px-3 py-1.5 text-xs font-medium text-ink hover:bg-brand/10 disabled:opacity-50"
         >
           {ocupado ? t('gerando') : t('gerar')}
         </button>
@@ -122,39 +122,39 @@ export default function ConvidarPessoa({ curationIds }: { curationIds: number[] 
         <div className="space-y-1">
           <div className="flex items-center gap-1.5">
             <input readOnly value={link.url} aria-label={t('linkRotulo')} onFocus={(e) => e.currentTarget.select()}
-                   className="min-w-0 flex-1 rounded-md border border-white/10 bg-black/30 px-2 py-1 text-[11px] text-slate-200" />
+                   className="min-w-0 flex-1 rounded-md border border-base-border bg-base-surface2 px-2 py-1 text-[11px] text-ink" />
             <button type="button" onClick={() => void copiar()} title={t('copiar')} aria-label={t('copiar')}
-                    className="rounded-md border border-white/15 p-1.5 text-slate-200 hover:bg-white/10">
-              {copiado ? <Check aria-hidden="true" className="h-3.5 w-3.5 text-emerald-300" /> : <Copy aria-hidden="true" className="h-3.5 w-3.5" />}
+                    className="rounded-md border border-base-border p-1.5 text-ink hover:bg-brand/10">
+              {copiado ? <Check aria-hidden="true" className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-300" /> : <Copy aria-hidden="true" className="h-3.5 w-3.5" />}
             </button>
           </div>
-          <p className="text-[11px] text-slate-400">{t('validade', { data: dataCurta(link.expira) })}</p>
+          <p className="text-[11px] text-ink-3">{t('validade', { data: dataCurta(link.expira) })}</p>
         </div>
       )}
       {convites.length > 0 && (
         <ul className="space-y-1" aria-label={t('meus')}>
           {convites.slice(0, 5).map((c) => (
-            <li key={c.id} className="flex items-center gap-2 rounded-lg bg-white/5 px-2 py-1 text-[11px] text-slate-300">
+            <li key={c.id} className="flex items-center gap-2 rounded-lg bg-base-surface2 px-2 py-1 text-[11px] text-ink-2">
               <span className="min-w-0 flex-1 truncate">
                 {c.situacao === 'aceito' ? t('aceitoPor', { nome: c.convidado ?? '—' }) : t('aguardando', { data: dataCurta(c.expira_em) })}
-                <span className="text-slate-500"> · {t('imagens', { n: c.total_imagens })}</span>
+                <span className="text-ink-3"> · {t('imagens', { n: c.total_imagens })}</span>
               </span>
               {c.situacao === 'aceito' && (
                 <button type="button" onClick={() => void agir(c, 'autorizar')} title={t('autorizarDica')}
-                        className="flex items-center gap-1 rounded-md bg-emerald-500/20 px-2 py-0.5 font-semibold text-emerald-200 hover:bg-emerald-500/30">
+                        className="flex items-center gap-1 rounded-md bg-emerald-500/20 px-2 py-0.5 font-semibold text-emerald-700 dark:text-emerald-200 hover:bg-emerald-500/30">
                   <ShieldCheck aria-hidden="true" className="h-3 w-3" />
                   {t('autorizar')}
                 </button>
               )}
               <button type="button" onClick={() => void agir(c, 'revogar')} title={t('revogar')} aria-label={t('revogar')}
-                      className="rounded-md p-1 text-slate-400 hover:bg-white/10 hover:text-red-300">
+                      className="rounded-md p-1 text-ink-3 hover:bg-brand/10 hover:text-red-600 dark:text-red-300">
                 <Trash2 aria-hidden="true" className="h-3 w-3" />
               </button>
             </li>
           ))}
         </ul>
       )}
-      {erro && <p role="alert" className="text-[11px] text-red-300">{erro}</p>}
+      {erro && <p role="alert" className="text-[11px] text-red-600 dark:text-red-300">{erro}</p>}
     </section>
   )
 }

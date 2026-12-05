@@ -365,3 +365,19 @@ desenvolvimento e na montagem de produção (com a CSP valendo).
 | **Recorte** dentro/fora | "Manter a caixa" (recortar **fora** da área: fica só o que está dentro) e "Remover a caixa" (recortar **dentro** da área: some o interior e fica o resto). "Remover" usa uma **cópia dos voxels só para o 3D**, com o interior apagado (valor do ar). Os planos axial, sagital e coronal e o exame original não mudam; a cópia some ao voltar para "Manter" ou "Sem recorte" |
 | **Medidas em mm** | Calculadas do próprio DICOM: tamanho do pixel (Pixel Spacing) e espaçamento entre cortes, nunca do tamanho da tela. Sem Pixel Spacing no exame, aparece o aviso de que a escala em mm **não é garantida**. Sempre aparece o aviso de **uso educacional**: as medidas não são validadas para planejamento cirúrgico (decisão do Luciano, 05/12/2026, coerente com o Documento Técnico Oficial: o Rádix não é software médico) |
 | **HU sob o mouse** | Já existia: a barra de status mostra a posição (mm) e a densidade. "HU" quando o exame está em Hounsfield; "≈ HU" quando a escala do aparelho é convertida |
+
+## Nova tela de visualização das selecionadas (05/12/2026, Documento Mestre partes 3 e 6)
+
+"Ver selecionadas", na tela Resultados da busca, abre uma tela própria do Rádix (`components/visualizacao/VisualizacaoSelecionadas.tsx`), em tela inteira e com o visual grafite/vidro da Estação.
+
+| Parte | Como funciona |
+|---|---|
+| Esquerda (65%) | As imagens, começando em **2x2** (também 1x1 e 1x2), com páginas quando há mais imagens. As marcações do curador são desenhadas pelo próprio Rádix, sem OHIF, e o botão "Marcações" liga e desliga. Clicar escolhe a imagem; o duplo clique abre o visualizador completo |
+| Divisória | Arrastável (45% a 80%) ou ajustável pelas setas do teclado, para reorganizar o espaço |
+| Direita (35%), modo **Curadoria** | A ficha completa da imagem escolhida: exame, achados, marcações com o "?", descrição, as minhas anotações e os identificadores |
+| Direita, modo **Estrutura marcada** | Escolhe a marcação. Mostra a **imagem só com ela**, a **identificação** (achado e dente, por extenso), **como se reconhece na radiografia** (anatomia do dente, ficha do achado com os principais achados radiográficos, ou a definição do Vocabulário, sempre com a fonte; abre sozinho) e as informações da curadoria |
+| **Trabalhar com a imagem** (parte 6) | Abre a imagem escolhida no visualizador completo de sempre: OHIF com medidas para a radiografia, Estação com MPR, 3D, projeções, recorte, pasta e panorâmica para a tomografia. Ao fechar, volta para a nova tela. Assim nada do que existia se perde |
+| Teclado | Setas passam a imagem; Esc fecha |
+| Idiomas | Os textos da tela e as listas da curadoria (achados, estruturas, qualidade) seguem o idioma escolhido. Os textos livres escritos pelo curador continuam no idioma em que foram escritos; traduzi-los exige campos revisados pelo curador (decisão pendente, ver diagnóstico) |
+
+**Sem ícone de impressão separado** (parte 7.1): a impressão fica dentro da prancha do "Salvar como", na Pesquisa, em Minhas imagens, em Compartilhadas comigo e no visualizador.

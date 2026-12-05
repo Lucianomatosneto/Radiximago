@@ -165,7 +165,8 @@ describe('useVerificarSessao (telas)', () => {
     await screen.findByRole('alert')
     rota = { corpo: SESSAO }
     ficarOnline()
-    expect(await screen.findByRole('heading', { name: 'conteúdo restrito de Pessoa Teste' })).toBeTruthy()
+    // timeout maior: com a cobertura ligada a suite fica lenta (05/12/2026)
+    expect(await screen.findByRole('heading', { name: 'conteúdo restrito de Pessoa Teste' }, { timeout: 4000 })).toBeTruthy()
     expect(pedidosDeSessao(servidor)).toBe(2)
   })
 

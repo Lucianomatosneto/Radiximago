@@ -12,7 +12,6 @@ import CamadaSegmentacoes from '../../components/segmentacao/CamadaSegmentacoes'
 import { BotaoPintura, usePinturaNaGrade } from '../../components/segmentacao/PinturaNaGrade'
 import VisualizadorSequencial, { type ItemSequencia } from '../../components/VisualizadorSequencial'
 import ResponderCompartilhamento from '../../components/compartilhar/ResponderCompartilhamento'
-import MenuImpressao from '../../components/impressao/MenuImpressao'
 import { MenuSalvarComo, MenuSalvarMinhasImagens } from '../../components/impressao/MenuSalvar'
 import { useDescricaoCuradoria } from '../../lib/descricaoCuradoria'
 import { proporcaoValida } from '../../lib/proporcao'
@@ -393,7 +392,6 @@ export default function CompartilhadasComigoPage() {
                   <div className="ml-auto flex flex-wrap items-center gap-1.5">
                     <MenuSalvarMinhasImagens grupos={gruposAcoes} enxuto soIcone={barraRolada} />
                     <MenuSalvarComo grupos={gruposAcoes} enxuto soIcone={barraRolada} />
-                    <MenuImpressao grupos={gruposAcoes} enxuto soIcone={barraRolada} />
                     {temSelecao && (
                       <button
                         type="button"
