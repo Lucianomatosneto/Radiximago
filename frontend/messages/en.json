@@ -4634,7 +4634,8 @@
       "erro": "Could not record the video. Try fewer slices or a lower speed.",
       "semSuporte": "This browser cannot record video. Use an up-to-date Chrome, Edge or Firefox.",
       "aviso": "Only the image goes into the video, with the \"educational use\" mark. Measurements and on-screen text are left out."
-    }
+    },
+    "tresDAguarda": "The 3D appears when the volume finishes loading ({pct}%). The slices can already be used."
   },
   "Enviar": {
     "botao": "Send",
