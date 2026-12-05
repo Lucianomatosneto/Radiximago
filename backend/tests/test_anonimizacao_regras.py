@@ -155,3 +155,25 @@ def test_sem_leitor_de_texto_a_chegada_automatica_nao_toca_nas_imagens(monkeypat
     monkeypatch.setattr(auto.orthanc_client, "listar_instancias", lambda: chamado.append(1) or ["x"])
     assert auto.processar_chegadas() == 0
     assert chamado == []  # nem chegou a consultar o Orthanc
+
+
+def test_origem_de_quem_nao_veio_de_aparelho_e_perguntada_uma_vez_so(monkeypatch):
+    """Desempenho (05/12/2026): cortes enviados pela tela nao viram referencia;
+    o laco de cada minuto nao pode perguntar ao Orthanc a origem deles de novo."""
+    from app.modules import anonimizacao_automatica as auto
+
+    perguntas: list[str] = []
+    ids = ["corte-1", "corte-2"]
+    monkeypatch.setattr(auto, "ferramentas_prontas", lambda: True)
+    monkeypatch.setattr(auto, "_NAO_VIERAM_DE_APARELHO", set())
+    monkeypatch.setattr(auto.orthanc_client, "listar_instancias", lambda: list(ids))
+    monkeypatch.setattr(auto.orthanc_client, "obter_metadado_instancia",
+                        lambda oid, chave: perguntas.append(oid) or "RestApi")
+    assert auto.processar_chegadas() == 0
+    assert auto.processar_chegadas() == 0
+    assert sorted(perguntas) == ["corte-1", "corte-2"]  # so na 1a volta
+    # quem sai do Orthanc sai da memoria; quem chega e perguntado
+    ids[:] = ["corte-2", "corte-3"]
+    assert auto.processar_chegadas() == 0
+    assert perguntas[-1] == "corte-3" and len(perguntas) == 3
+    assert auto._NAO_VIERAM_DE_APARELHO == {"corte-2", "corte-3"}

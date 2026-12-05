@@ -290,29 +290,33 @@ services:
 
   # --- Frontend Next.js ---
   radix-frontend:
+    # TELAS COMPILADAS POR PADRAO (05/12/2026, desempenho): antes as telas
+    # rodavam em MODO DESENVOLVIMENTO (next dev), que compila cada pagina na
+    # hora em que ela e aberta e vigia os arquivos da pasta do Windows o tempo
+    # todo (WATCHPACK_POLLING) - era a principal causa da lentidao. Agora o
+    # site e compilado UMA vez ao construir (next build) e servido pronto
+    # (next start): paginas abrem na hora, menos memoria e processador.
+    # Depois de atualizar o codigo (git pull), as telas so mudam rodando:
+    #   docker compose up -d --build radix-frontend
+    # (a 1a vez demora alguns minutos; as seguintes aproveitam o que ja foi baixado)
+    # Para voltar ao modo desenvolvimento (quem edita telas):
+    #   docker compose -f docker-compose.yml -f docker-compose.modo-desenvolvimento.yml up -d --build radix-frontend
     build:
       context: ./frontend
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.prod
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        NEXT_PUBLIC_OHIF_URL: ${NEXT_PUBLIC_OHIF_URL:-http://localhost:3001}
     container_name: radix-frontend
     logging: *registros
     restart: unless-stopped
     ports:
       - '3000:3000'
-    env_file:
-      - .env
-    # WATCHPACK_POLLING: o bind mount do Windows (Docker Desktop) as vezes
-    # nao propaga eventos de sistema de arquivos pro watcher nativo do
-    # Next.js/webpack dentro do container - editar um arquivo no host nao
-    # disparava o hot-reload (so um restart do container fazia o Next ler
-    # o conteudo novo do disco). Polling e mais pesado mas funciona sempre,
-    # independente do bind mount.
     environment:
-      - WATCHPACK_POLLING=true
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+      - NEXT_PUBLIC_OHIF_URL=${NEXT_PUBLIC_OHIF_URL:-http://localhost:3001}
     depends_on:
       - radix-api
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
     networks:
       - radix-network
 

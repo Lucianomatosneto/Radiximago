@@ -31,6 +31,12 @@
 
 # Allowlist de origens locais equivalentes (localhost e 127.0.0.1 apontam
 # pro mesmo host, mas o navegador trata como origens CORS diferentes).
+# sem cookie de login, nunca usa nem guarda resposta da portaria
+map $cookie_access_token $radix_sem_cookie {
+    default 0;
+    "" 1;
+}
+
 map $http_origin $cors_origin {
     default '';
     "~^http://localhost:3001$" $http_origin;
@@ -45,6 +51,38 @@ map $http_origin $cors_origin {
 # Orthanc e acrescentada). Regras: backend/app/core/acesso_imagens.py.
 # Antes disso, qualquer pessoa que alcancasse a porta 8042 via (e podia
 # apagar) todas as imagens, sem login.
+
+# DESEMPENHO DA PORTARIA (05/12/2026): uma tomografia tem centenas de
+# cortes e o visualizador pede cada um separado. Antes, CADA pedido gerava
+# uma consulta ao backend (login + banco) - o carregamento ficava lento.
+# Agora a resposta "pode" (204) fica guardada por 30 segundos, separada por
+# pessoa (cookie de login), metodo e ESTUDO. Assim, a 1a fatia de um estudo
+# pergunta ao backend e as seguintes, do mesmo estudo e da mesma pessoa, usam
+# a resposta guardada.
+# - So o "pode" e guardado. "Nao pode" (403) e "sem login" (401) sempre
+#   perguntam de novo (e o 403 continua indo para a auditoria).
+# - So vale para enderecos /dicom-web/studies/<UID>/... sem ".." nem
+#   ".." codificado (%2e): qualquer outro endereco usa o endereco inteiro
+#   como chave, ou seja, nao aproveita a resposta de outro estudo.
+# - Risco aceito e documentado (docs/SEGURANCA.md): se o acesso de alguem
+#   a um estudo for retirado, ele ainda pode carregar imagens desse estudo
+#   por ate 30 segundos.
+proxy_cache_path /var/cache/nginx/radix_portaria levels=1 keys_zone=radix_portaria:2m
+                 max_size=20m inactive=2m use_temp_path=off;
+
+map $request_uri $radix_chave_portaria {
+    default $request_uri;
+    "~^/dicom-web/studies/(?<radix_estudo>[0-9]+(?:\.[0-9]+)*)/(?!.*(?:\.\.|%2[eE]))" "estudo:$radix_estudo";
+}
+
+# COMPRESSAO (05/12/2026): as listas DICOMweb (metadados de series e
+# cortes) sao texto JSON grande e repetitivo; comprimido viaja ~5x menor.
+# As imagens em si (application/dicom, octet-stream) nao entram aqui.
+gzip on;
+gzip_proxied any;
+gzip_vary on;
+gzip_min_length 1024;
+gzip_types application/dicom+json application/json text/plain;
 
 server {
     listen 80;
@@ -71,6 +109,16 @@ server {
         # M6 (01/11/2026): repassa o endereco de quem pediu - sem isto a
         # auditoria do visualizador gravava o endereco deste Nginx (172.18.0.x)
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        # guarda so o "pode" (204), por 30 s (explicado no topo)
+        proxy_cache radix_portaria;
+        proxy_cache_key "$cookie_access_token|$request_method|$radix_chave_portaria";
+        proxy_cache_methods GET HEAD POST;
+        proxy_cache_valid 204 30s;
+        proxy_cache_valid any 0;
+        proxy_cache_lock on;
+        proxy_ignore_headers Cache-Control Expires Set-Cookie Vary;
+        proxy_no_cache $radix_sem_cookie;
+        proxy_cache_bypass $radix_sem_cookie;
     }
 
     location / {
