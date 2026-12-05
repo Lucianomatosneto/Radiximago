@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useSessaoAtual } from '../lib/useVerificarSessao'
+import { paginaInicial } from '../lib/navegacao'
 import { type LucideIcon, Building2, Camera, ChartColumn, Cpu, ClipboardList, Inbox, UsersRound, LayoutDashboard, Library, Lightbulb, LogOut, MessagesSquare, Plug, ScrollText, Settings, Share2, SlidersHorizontal, Star, Tags, Users, Zap, Search, ScanLine, ChevronLeft, ChevronRight } from 'lucide-react'
 
 interface ItemMenu {
@@ -296,7 +297,9 @@ export default function Sidebar({ recolhivel = false }: { recolhivel?: boolean }
         <aside className="vidro-forte relative flex h-full w-16 flex-col items-center justify-between rounded-[2rem] border py-4" aria-label={t('navegacao')}>
           {botaoRecolher}
           <div className="flex min-h-0 flex-col items-center gap-2 overflow-y-auto overflow-x-visible">
-            {marca}
+            <Link href={paginaInicial(perfil)} aria-label={t('irInicio')} className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
+              {marca}
+            </Link>
             <button type="button" onClick={() => { setRecolhido(false); window.setTimeout(() => campoBusca.current?.focus(), 0) }}
               aria-label={t('buscar')} className="group relative mt-1 flex h-10 w-10 items-center justify-center rounded-full text-ink-3 hover:bg-slate-900/[0.06] hover:text-ink dark:hover:bg-white/10">
               <Search aria-hidden="true" className="h-[18px] w-[18px]" />
@@ -344,11 +347,14 @@ export default function Sidebar({ recolhivel = false }: { recolhivel?: boolean }
       <aside className={`vidro-forte relative flex h-full w-64 flex-col rounded-[1.75rem] border ${telaEstreita ? 'shadow-2xl' : ''}`} aria-label={t('navegacao')}>
         {botaoRecolher}
         <div className="flex items-center gap-3 px-5 pb-3 pt-5">
-          {marca}
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-ink">Rádix Imago</p>
-            <p className="truncate text-[11px] text-ink-3">{t('subtitulo')}</p>
-          </div>
+          {/* a marca leva a pagina inicial do perfil (antes era o logo da barra do topo) */}
+          <Link href={paginaInicial(perfil)} aria-label={t('irInicio')} className="flex min-w-0 items-center gap-3 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
+            {marca}
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold text-ink">Rádix Imago</span>
+              <span className="block truncate text-[11px] text-ink-3">{t('subtitulo')}</span>
+            </span>
+          </Link>
         </div>
         <div className="px-4 pb-2">
           <label className="flex items-center gap-2 rounded-full border border-slate-300/70 bg-white/60 px-3 py-2 text-sm text-ink-3 focus-within:border-teal-500 dark:border-white/15 dark:bg-white/[0.06] dark:focus-within:border-white/35">

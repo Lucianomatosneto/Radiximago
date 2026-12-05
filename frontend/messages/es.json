@@ -305,7 +305,8 @@
       "ensino": "Enseñanza y colaboración",
       "curadoria": "Curaduría",
       "administracao": "Administración"
-    }
+    },
+    "irInicio": "Rádix Imago — ir a la página inicial"
   },
   "Topbar": {
     "ajuda": "Ayuda",
@@ -333,7 +334,6 @@
       "suporte": "Soporte"
     },
     "meusAcessos": "Mis accesos (dispositivos conectados)",
-    "irInicio": "Rádix Imago — ir a la página inicial",
     "termosPrivacidade": "Términos de uso y privacidad"
   },
   "StatusCuradoria": {

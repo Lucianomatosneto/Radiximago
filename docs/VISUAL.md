@@ -44,6 +44,11 @@ Pedido de 05/12/2026: usar em todo o Rádix o padrão do "Glass Sidebar"
 - **Barra do topo** (`Topbar.tsx`): flutua arredondada, em vidro, com
   espaço em volta, alinhada ao menu lateral. Quando a tela pede, continua
   presa no topo ao rolar (`fixa`).
+- **Sem o logo azul** (pedido de 05/12/2026): a marca já está no menu
+  lateral, e é ela que leva à página inicial do perfil, tanto no menu
+  aberto quanto no recolhido. No lugar do logo, a barra mostra o nome da
+  tela atual, por exemplo "Banco de imagens" ou "Grupos" (função
+  `telaDaRota` em `lib/navegacao.ts`).
 - **Botões da barra** (tema, Ajuda, pessoa): todos viraram cápsulas de
   vidro iguais. A foto ou o ícone do perfil fica num círculo verde-água.
 - **Menu da pessoa** (Meu perfil, Sair): painel de vidro arredondado.

@@ -26,7 +26,7 @@ function abrir(perfil: string | null, novas: Rota = { corpo: { quantidade: 0 } }
   montarTela(<Sidebar recolhivel={recolhivel} />)
   return servidor
 }
-const itens = () => screen.getAllByRole('link').map((l) => l.getAttribute('aria-label') ?? l.textContent?.replace(/\d+$/, '').trim())
+const itens = () => screen.getAllByRole('link').filter((l) => !l.getAttribute('aria-label')?.includes('página inicial')).map((l) => l.getAttribute('aria-label') ?? l.textContent?.replace(/\d+$/, '').trim())
 
 const TODOS = ['Banco de imagens', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões']
 const ESPERADO: Record<string, string[]> = {
@@ -105,6 +105,12 @@ describe('grupos: convites e pedidos esperando resposta (17/11/2026)', () => {
     const antes = contagens()
     act(() => void window.dispatchEvent(new Event('radix-grupos-mudou')))
     await waitFor(() => expect(contagens()).toBe(antes + 1))
+  })
+
+  // 05/12/2026: a marca do menu (aberto e recolhido) leva a pagina inicial do perfil
+  it.each([[false, 'estudante', '/banco-imagens'], [true, 'administrador', '/dashboard']])('marca leva a pagina inicial (recolhido: %s, %s)', async (recolhido, perfil, inicio) => {
+    abrir(perfil, undefined, {}, recolhido)
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Rádix Imago — ir para a página inicial' }).getAttribute('href')).toBe(inicio))
   })
 
   it('menu recolhido: um ponto no icone de "Grupos"', async () => {
