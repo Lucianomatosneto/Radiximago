@@ -30,6 +30,15 @@ services:
       # enderecos das imagens com https:// (pagina e https)
       - ORTHANC__DICOM_WEB__SSL=true
 
+  # O OHIF so aceita ser mostrado em moldura (frame-ancestors) e so aceita
+  # mensagens (postMessage) da ORIGEM CONFIAVEL das telas. Sem esta linha
+  # ele continuava esperando http://localhost:3000 e o navegador recusava
+  # a moldura em https://app.radiximago.com.br ("A conexao com
+  # viewer.radiximago.com.br foi recusada" - achado no 1o uso, 05/12/2026).
+  radix-ohif:
+    environment:
+      - RADIX_ORIGEM_CONFIAVEL=https://app.radiximago.com.br
+
   # telas compiladas (mais rapidas e sem ferramentas de desenvolvimento)
   radix-frontend:
     build:
