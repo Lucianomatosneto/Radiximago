@@ -24,6 +24,7 @@ import ListaAtividades, { type Atividade } from '../../components/instituicoes/L
 import { useConfirmacao } from '../../components/useConfirmacao'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
+import { etiquetaIdioma } from '../../lib/idioma'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 
@@ -279,7 +280,7 @@ export default function InstituicoesPage() {
     await carregarTudo()
   }
 
-  const data = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(idioma === 'en' ? 'en-US' : 'pt-BR') : '—')
+  const data = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(etiquetaIdioma(idioma)) : '—')
   const lugar = (x: { cidade: string | null; uf: string | null; pais: string }) =>
     [x.cidade, x.uf, x.pais !== 'Brasil' ? x.pais : null].filter(Boolean).join(' / ') || '—'
 

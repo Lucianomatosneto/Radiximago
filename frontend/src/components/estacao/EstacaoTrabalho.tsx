@@ -200,7 +200,9 @@ const PASSOS_GUIA = ['quadros', 'linhas', 'mouse', 'ferramentas', 'painel'] as c
 
 export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false, barraAcoes, painelFicha, navegacao, rotuloVoltar }: PropsEstacao) {
   const t = useTranslations('Estacao')
-  const idioma = useLocale() === 'en' ? 'en' : 'pt'
+  const locale = useLocale()
+  // letras de orientacao: D/E em portugues; R/L (padrao DICOM) em ingles e espanhol
+  const idioma = locale === 'pt' ? 'pt' : 'en'
   const raiz = useRef<HTMLDivElement>(null)
   const elementos = {
     axial: useRef<HTMLDivElement>(null),
@@ -603,7 +605,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
 
   const grade = useMemo(() => areas(layout, ativo), [layout, ativo])
   const serieAtual = series.find((s) => s.uid === serie)
-  const numero = (v: number, casas = 2) => v.toFixed(casas).replace('.', idioma === 'pt' ? ',' : '.')
+  const numero = (v: number, casas = 2) => v.toFixed(casas).replace('.', locale === 'en' ? '.' : ',')
 
   return (
     <div

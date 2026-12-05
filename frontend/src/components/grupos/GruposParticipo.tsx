@@ -16,6 +16,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useConfirmacao } from '../useConfirmacao'
 import ImagensGrupoParticipante from '../envios/ImagensGrupoParticipante'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
+import { etiquetaIdioma } from '../../lib/idioma'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 const MINIMO_LETRAS = 3
@@ -132,7 +133,7 @@ export default function GruposParticipo({ ehEstudante }: { ehEstudante: boolean 
     if (sim) await agir(`/grupos/participo/${g.id}`, 'DELETE', () => t('saiu'))
   }
 
-  const data = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(locale === 'en' ? 'en-US' : 'pt-BR') : '')
+  const data = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(etiquetaIdioma(locale)) : '')
 
   // 29/11/2026 (ponto 15): so aparencia - mesmas secoes, textos e funcoes
   const caixa = 'cartao-secao max-w-4xl space-y-3'

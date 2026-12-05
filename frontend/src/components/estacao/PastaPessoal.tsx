@@ -26,6 +26,7 @@ import {
   type Quantidades, type Tomada,
 } from '../../lib/estacao/rotacao'
 import { BOTAO_PRINCIPAL, CAMPO, SUCESSO } from './estilo'
+import { etiquetaIdioma } from '../../lib/idioma'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 
@@ -55,7 +56,7 @@ interface Uso {
 export function dataCurta(iso: string | null | undefined, idioma: 'pt' | 'en' = 'pt'): string | null {
   if (!iso) return null
   const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString(idioma === 'en' ? 'en-GB' : 'pt-BR')
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString(idioma === 'en' ? 'en-GB' : etiquetaIdioma(idioma))
 }
 
 export interface PropsPasta {
@@ -82,7 +83,7 @@ export function tamanhoLegivel(bytes: number, idioma: 'pt' | 'en' = 'pt'): strin
     u += 1
   }
   const casas = u === 0 || v >= 100 ? 0 : 1
-  return `${v.toLocaleString(idioma === 'en' ? 'en-US' : 'pt-BR', { maximumFractionDigits: casas })} ${unidades[u]}`
+  return `${v.toLocaleString(etiquetaIdioma(idioma), { maximumFractionDigits: casas })} ${unidades[u]}`
 }
 
 const campo = CAMPO

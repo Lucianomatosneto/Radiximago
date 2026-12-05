@@ -9,7 +9,7 @@ export interface ReviewInfo {
   criado_em: string | null
 }
 
-const TAG_LOCALE: Record<string, string> = { pt: 'pt-BR', en: 'en-US' }
+const TAG_LOCALE: Record<string, string> = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' }
 
 function formatarData(valor: string | null, tagLocale: string): string {
   if (!valor) return '—'

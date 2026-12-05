@@ -11,6 +11,7 @@
 import { useEffect, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { FileImage } from 'lucide-react'
+import { etiquetaIdioma } from '../../lib/idioma'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 
@@ -88,7 +89,7 @@ export default function ListaPranchasRecebidas({ destaque }: { destaque: number 
   }
 
   const data = (iso: string | null) =>
-    iso ? new Date(iso).toLocaleString(locale === 'en' ? 'en-US' : 'pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : ''
+    iso ? new Date(iso).toLocaleString(etiquetaIdioma(locale), { dateStyle: 'short', timeStyle: 'short' }) : ''
   const botao = 'rounded-lg border border-base-border px-3 py-1.5 text-xs text-ink hover:border-brand disabled:opacity-50'
 
   return (
