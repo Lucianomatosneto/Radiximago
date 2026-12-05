@@ -1,0 +1,145 @@
+"""
+Aula guiada e exercicio da tomografia (05/12/2026, Onda 2 da Estacao):
+- so os perfis de grupos criam; so em exame que o dono pode abrir;
+- so o dono edita, apaga e compartilha (e so com os PROPRIOS grupos);
+- quem participa do grupo ve SEM as respostas e pode responder;
+- a correcao e na hora e NADA da resposta e guardado (decisao do Luciano);
+- auditoria sem os textos; sai junto com a conta do dono.
+"""
+from app.modules.audit_logs import AuditLog
+from app.modules.aulas import RoteiroAula, RoteiroAulaGrupo, apagar_roteiros_da_pessoa
+from app.modules.curations import StatusCuradoria
+from app.modules.grupos import GrupoEnvio, GrupoEnvioMembro
+from app.modules.users import UserRole
+from tests.conftest import cabecalho_auth, obter_token
+
+CENA = {"tipo": "cena", "titulo": "Canal mandibular", "texto": "Veja o trajeto no coronal", "layout": "quatro",
+        "quadro": "coronal", "janela": "osso", "espessura_mm": 1, "modo": "media", "centro": [10.123, 20, 30]}
+PERGUNTA = {"tipo": "pergunta", "titulo": "Exercício", "texto": "Clique no forame mentual", "centro": [10, 20, 30],
+            "resposta": "Forame mentual", "alvo": [12, 22, 30], "raio_mm": 4}
+
+
+def _grupo(db, dono, membros):
+    g = GrupoEnvio(dono_id=dono.id, nome=f"Turma {dono.id}")
+    db.add(g)
+    db.flush()
+    for m in membros:
+        db.add(GrupoEnvioMembro(grupo_id=g.id, usuario_id=m.id))
+    db.commit()
+    return g
+
+
+def _apagar_grupos(db, *grupos):
+    for g in grupos:
+        db.query(GrupoEnvio).filter(GrupoEnvio.id == g.id).delete()
+    db.commit()
+
+
+def test_professor_cria_edita_compartilha_e_aluno_responde_sem_ver_a_resposta(client, db, criar_usuario, criar_ficha):
+    prof = criar_usuario(perfil=UserRole.professor)
+    aluno = criar_usuario()
+    estranho = criar_usuario()
+    t_prof, t_aluno, t_estranho = (obter_token(client, u.email) for u in (prof, aluno, estranho))
+    ficha = criar_ficha(status=StatusCuradoria.APROVADA.value, tipo_radiografia="tomografia")
+    serie = ficha.orthanc_reference.series_instance_uid
+    grupo = _grupo(db, prof, [aluno])
+    try:
+        r = client.post("/aulas", json={"serie_uid": serie, "titulo": "  Mandíbula  ", "passos": [CENA, PERGUNTA]},
+                        headers=cabecalho_auth(t_prof))
+        assert r.status_code == 201, r.text
+        aula = r.json()
+        assert aula["titulo"] == "Mandíbula" and aula["e_dono"] is True
+        assert aula["passos"][0]["centro"] == [10.12, 20.0, 30.0]
+        assert aula["passos"][0]["alvo"] is None  # cena nao guarda resposta
+        assert aula["passos"][1]["alvo"] == [12.0, 22.0, 30.0]
+        # antes de compartilhar: o aluno nao ve
+        assert client.get(f"/aulas?serie={serie}", headers=cabecalho_auth(t_aluno)).json()["compartilhadas"] == []
+        assert client.get(f"/aulas/{aula['id']}", headers=cabecalho_auth(t_aluno)).status_code == 404
+        # compartilha com o proprio grupo
+        assert client.put(f"/aulas/{aula['id']}/grupos", json={"grupos": [grupo.id]}, headers=cabecalho_auth(t_prof)).json() == {"grupos": [grupo.id]}
+        lista = client.get(f"/aulas?serie={serie}", headers=cabecalho_auth(t_aluno)).json()
+        assert lista["minhas"] == [] and len(lista["compartilhadas"]) == 1
+        vista = client.get(f"/aulas/{aula['id']}", headers=cabecalho_auth(t_aluno)).json()
+        assert vista["e_dono"] is False and vista["grupos"] == []
+        p2 = vista["passos"][1]
+        assert p2["pergunta"] is True and "alvo" not in p2 and "resposta" not in p2 and "raio_mm" not in p2
+        # quem nao participa nao ve nem responde
+        assert client.get(f"/aulas/{aula['id']}", headers=cabecalho_auth(t_estranho)).status_code == 404
+        assert client.post(f"/aulas/{aula['id']}/passos/2/responder", json={"ponto": [12, 22, 30]},
+                           headers=cabecalho_auth(t_estranho)).status_code == 404
+        # o aluno responde: perto acerta, longe erra; e recebe a resposta certa
+        antes = db.query(AuditLog).count()
+        certo = client.post(f"/aulas/{aula['id']}/passos/2/responder", json={"ponto": [13, 23, 31]}, headers=cabecalho_auth(t_aluno)).json()
+        assert certo["acerto"] is True and certo["distancia_mm"] == 1.7 and certo["resposta"] == "Forame mentual"
+        errado = client.post(f"/aulas/{aula['id']}/passos/2/responder", json={"ponto": [30, 22, 30]}, headers=cabecalho_auth(t_aluno)).json()
+        assert errado["acerto"] is False and errado["alvo"] == [12.0, 22.0, 30.0]
+        # NADA da resposta foi guardado (nem auditoria)
+        assert db.query(AuditLog).count() == antes
+        # o passo 1 nao e pergunta; numero fora da lista
+        assert client.post(f"/aulas/{aula['id']}/passos/1/responder", json={"ponto": [1, 2, 3]}, headers=cabecalho_auth(t_aluno)).status_code == 404
+        assert client.post(f"/aulas/{aula['id']}/passos/9/responder", json={"ponto": [1, 2, 3]}, headers=cabecalho_auth(t_aluno)).status_code == 404
+        # so o dono edita / apaga / compartilha
+        assert client.put(f"/aulas/{aula['id']}", json={"titulo": "x", "passos": [CENA]}, headers=cabecalho_auth(t_aluno)).status_code == 403
+        r = client.put(f"/aulas/{aula['id']}", json={"titulo": "Mandíbula 2", "passos": [CENA]}, headers=cabecalho_auth(t_prof))
+        assert r.status_code == 200 and len(r.json()["passos"]) == 1
+        # auditoria sem os textos
+        regs = db.query(AuditLog).filter(AuditLog.entidade == "roteiro_aula", AuditLog.entidade_id == aula["id"]).all()
+        assert {a.acao for a in regs} == {"aula_criada", "aula_compartilhada", "aula_editada"}
+        assert all("forame" not in (a.detalhes or "").lower() and "mandíbula" not in (a.detalhes or "").lower() for a in regs)
+        assert client.delete(f"/aulas/{aula['id']}", headers=cabecalho_auth(t_prof)).status_code == 204
+        assert db.get(RoteiroAula, aula["id"]) is None
+    finally:
+        _apagar_grupos(db, grupo)
+
+
+def test_recusas_perfil_exame_grupo_alheio_e_dados_invalidos(client, db, criar_usuario, criar_ficha):
+    prof = criar_usuario(perfil=UserRole.professor)
+    outro_prof = criar_usuario(perfil=UserRole.professor)
+    aluno = criar_usuario()
+    t_prof, t_aluno = obter_token(client, prof.email), obter_token(client, aluno.email)
+    ficha = criar_ficha(status=StatusCuradoria.APROVADA.value, tipo_radiografia="tomografia")
+    serie = ficha.orthanc_reference.series_instance_uid
+    alheio = _grupo(db, outro_prof, [])
+    try:
+        # estudante nao cria aula
+        assert client.post("/aulas", json={"serie_uid": serie, "titulo": "a", "passos": [CENA]}, headers=cabecalho_auth(t_aluno)).status_code == 403
+        # pergunta sem resposta/alvo; ponto invalido; passos demais
+        sem_alvo = {**PERGUNTA, "alvo": None}
+        assert client.post("/aulas", json={"serie_uid": serie, "titulo": "a", "passos": [sem_alvo]}, headers=cabecalho_auth(t_prof)).status_code == 422
+        ruim = {**CENA, "centro": [1, 2]}
+        assert client.post("/aulas", json={"serie_uid": serie, "titulo": "a", "passos": [ruim]}, headers=cabecalho_auth(t_prof)).status_code == 422
+        enorme = {**CENA, "centro": [1e9, 0, 0]}
+        assert client.post("/aulas", json={"serie_uid": serie, "titulo": "a", "passos": [enorme]}, headers=cabecalho_auth(t_prof)).status_code == 422
+        assert client.post("/aulas", json={"serie_uid": serie, "titulo": "a", "passos": [CENA] * 31}, headers=cabecalho_auth(t_prof)).status_code == 422
+        assert client.post("/aulas", json={"serie_uid": serie, "titulo": "   ", "passos": [CENA]}, headers=cabecalho_auth(t_prof)).status_code == 422
+        # exame que o dono nao pode abrir (ficha pendente para professor? usa uid inexistente)
+        assert client.post("/aulas", json={"serie_uid": "1.2.999.999", "titulo": "a", "passos": [CENA]}, headers=cabecalho_auth(t_prof)).status_code == 404
+        aula = client.post("/aulas", json={"serie_uid": serie, "titulo": "a", "passos": [CENA]}, headers=cabecalho_auth(t_prof)).json()
+        # compartilhar com grupo de OUTRA pessoa: recusado
+        assert client.put(f"/aulas/{aula['id']}/grupos", json={"grupos": [alheio.id]}, headers=cabecalho_auth(t_prof)).status_code == 404
+        assert db.query(RoteiroAulaGrupo).filter(RoteiroAulaGrupo.roteiro_id == aula["id"]).count() == 0
+        # sai junto com a conta
+        assert apagar_roteiros_da_pessoa(db, prof.id) == 1
+        db.commit()
+        assert db.get(RoteiroAula, aula["id"]) is None
+    finally:
+        _apagar_grupos(db, alheio)
+
+
+def test_aluno_que_sai_do_grupo_deixa_de_ver(client, db, criar_usuario, criar_ficha):
+    prof = criar_usuario(perfil=UserRole.professor)
+    aluno = criar_usuario()
+    t_prof, t_aluno = obter_token(client, prof.email), obter_token(client, aluno.email)
+    ficha = criar_ficha(status=StatusCuradoria.APROVADA.value, tipo_radiografia="tomografia")
+    serie = ficha.orthanc_reference.series_instance_uid
+    grupo = _grupo(db, prof, [aluno])
+    try:
+        aula = client.post("/aulas", json={"serie_uid": serie, "titulo": "a", "passos": [CENA, PERGUNTA]}, headers=cabecalho_auth(t_prof)).json()
+        client.put(f"/aulas/{aula['id']}/grupos", json={"grupos": [grupo.id]}, headers=cabecalho_auth(t_prof))
+        assert client.get(f"/aulas/{aula['id']}", headers=cabecalho_auth(t_aluno)).status_code == 200
+        db.query(GrupoEnvioMembro).filter(GrupoEnvioMembro.grupo_id == grupo.id).delete()
+        db.commit()
+        assert client.get(f"/aulas/{aula['id']}", headers=cabecalho_auth(t_aluno)).status_code == 404
+        assert client.get(f"/aulas?serie={serie}", headers=cabecalho_auth(t_aluno)).json()["compartilhadas"] == []
+    finally:
+        _apagar_grupos(db, grupo)

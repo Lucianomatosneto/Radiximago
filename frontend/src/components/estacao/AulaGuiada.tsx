@@ -1,0 +1,412 @@
+'use client'
+
+/**
+ * AULA GUIADA E MODO EXERCICIO DA TOMOGRAFIA (05/12/2026, Onda 2 do plano da
+ * Estacao). O professor (perfis que criam grupos) monta um roteiro de passos:
+ *  - CENA: o cruzamento das linhas (posicao em mm), quadros, janela,
+ *    espessura e um texto; na apresentacao a Estacao vai sozinha ate la;
+ *  - PERGUNTA: "clique na estrutura"; a resposta certa (o cruzamento das
+ *    linhas quando o professor criou a pergunta + um raio) fica no SERVIDOR.
+ * Quem participa dos grupos com que a aula foi compartilhada apresenta e
+ * responde. A correcao e na hora e nada da resposta e guardado (decisao do
+ * Luciano, LGPD). Rotas em backend/app/modules/aulas_router.py.
+ */
+import { useCallback, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useTranslations } from 'next-intl'
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, HelpCircle, MapPin, Play, Plus, Trash, X } from 'lucide-react'
+import { useConfirmacao } from '../useConfirmacao'
+import { Pilula } from './partes'
+import { BOTAO_PRINCIPAL, CAMPO, SUCESSO } from './estilo'
+
+const API = process.env.NEXT_PUBLIC_API_URL
+const PASSOS_MAX = 30
+
+export interface EstadoTela {
+  layout: 'quatro' | 'principal' | 'tres' | 'um'
+  quadro: 'axial' | 'sagital' | 'coronal' | 'tresD'
+  janela: 'osso' | 'partesMoles' | 'dentes' | 'implante' | 'original'
+  espessura_mm: number
+  modo: 'mip' | 'media' | 'minip'
+}
+
+export interface PassoAula extends EstadoTela {
+  tipo: 'cena' | 'pergunta'
+  titulo: string
+  texto: string
+  centro: number[]
+  resposta?: string
+  alvo?: number[] | null
+  raio_mm?: number
+  /** so para quem nao e dono: a pergunta vem sem a resposta */
+  pergunta?: boolean
+}
+
+interface Roteiro {
+  id: number
+  titulo: string
+  serie_uid: string
+  e_dono: boolean
+  passos: PassoAula[]
+  grupos: number[]
+}
+
+interface Rascunho {
+  id: number | null
+  titulo: string
+  passos: PassoAula[]
+}
+
+interface Correcao {
+  acerto: boolean
+  distancia_mm: number
+  alvo: number[]
+  resposta: string
+}
+
+export interface PropsAula {
+  serie: string | null
+  /** cruzamento das linhas agora (mm) */
+  centroAtual: () => number[] | null
+  estadoAtual: () => EstadoTela
+  aplicarPasso: (p: PassoAula) => void
+  irPara: (centro: number[]) => void
+  /** liga (funcao) ou desliga (null) o clique nos quadros para responder */
+  capturarClique: (aoPonto: ((mundo: number[]) => void) | null) => void
+}
+
+async function pedir(caminho: string, metodo = 'GET', corpo?: unknown) {
+  try {
+    const r = await fetch(`${API}${caminho}`, {
+      method: metodo,
+      credentials: 'include',
+      headers: corpo === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+    })
+    const dados = r.status === 204 ? {} : await r.json().catch(() => ({}))
+    return { ok: r.ok, status: r.status, dados }
+  } catch {
+    // sem conexao: a aula guiada so nao aparece
+    return { ok: false, status: 0, dados: {} }
+  }
+}
+
+export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPasso, irPara, capturarClique }: PropsAula) {
+  const t = useTranslations('Estacao.aula')
+  const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao()
+  const [minhas, setMinhas] = useState<Roteiro[]>([])
+  const [compartilhadas, setCompartilhadas] = useState<Roteiro[]>([])
+  const [podeCriar, setPodeCriar] = useState(false)
+  const [grupos, setGrupos] = useState<{ id: number; nome: string }[]>([])
+  const [rascunho, setRascunho] = useState<Rascunho | null>(null)
+  const [compartilhando, setCompartilhando] = useState<Roteiro | null>(null)
+  const [escolhidos, setEscolhidos] = useState<number[]>([])
+  const [apresentando, setApresentando] = useState<{ roteiro: Roteiro; indice: number } | null>(null)
+  const [correcao, setCorrecao] = useState<Correcao | null>(null)
+  const [erro, setErro] = useState('')
+  const [mensagem, setMensagem] = useState('')
+  const [salvando, setSalvando] = useState(false)
+
+  const carregar = useCallback(async () => {
+    if (!serie) return
+    const r = await pedir(`/aulas?serie=${encodeURIComponent(serie)}`)
+    if (r.ok) {
+      setMinhas(r.dados.minhas ?? [])
+      setCompartilhadas(r.dados.compartilhadas ?? [])
+    }
+  }, [serie])
+
+  useEffect(() => {
+    void carregar()
+  }, [carregar])
+
+  // so quem pode criar grupos cria aulas (a rota de grupos responde 403 aos demais)
+  useEffect(() => {
+    let vivo = true
+    void pedir('/grupos').then((r) => {
+      if (!vivo) return
+      setPodeCriar(r.ok)
+      if (r.ok) setGrupos((Array.isArray(r.dados) ? r.dados : r.dados?.grupos ?? []).map((g: { id: number; nome: string }) => ({ id: g.id, nome: g.nome })))
+    })
+    return () => { vivo = false }
+  }, [])
+
+  // ---------------------------------------------------------------- montar
+  function novoPasso(tipo: 'cena' | 'pergunta'): PassoAula | null {
+    const centro = centroAtual()
+    if (!centro) {
+      setErro(t('semVolume'))
+      return null
+    }
+    const base = { ...estadoAtual(), tipo, titulo: '', texto: '', centro }
+    return tipo === 'pergunta' ? { ...base, resposta: '', alvo: centro, raio_mm: 5 } : base
+  }
+
+  function adicionar(tipo: 'cena' | 'pergunta') {
+    setErro('')
+    if (!rascunho || rascunho.passos.length >= PASSOS_MAX) return
+    const p = novoPasso(tipo)
+    if (p) setRascunho({ ...rascunho, passos: [...rascunho.passos, p] })
+  }
+
+  function mudarPasso(i: number, mudanca: Partial<PassoAula>) {
+    if (!rascunho) return
+    setRascunho({ ...rascunho, passos: rascunho.passos.map((p, j) => (j === i ? { ...p, ...mudanca } : p)) })
+  }
+
+  function atualizarComATela(i: number) {
+    const p = rascunho?.passos[i]
+    if (!p) return
+    const novo = novoPasso(p.tipo)
+    if (novo) mudarPasso(i, p.tipo === 'pergunta' ? { ...novo, titulo: p.titulo, texto: p.texto, resposta: p.resposta, raio_mm: p.raio_mm } : { ...novo, titulo: p.titulo, texto: p.texto })
+  }
+
+  function mover(i: number, d: -1 | 1) {
+    if (!rascunho) return
+    const j = i + d
+    if (j < 0 || j >= rascunho.passos.length) return
+    const passos = [...rascunho.passos]
+    ;[passos[i], passos[j]] = [passos[j], passos[i]]
+    setRascunho({ ...rascunho, passos })
+  }
+
+  async function salvar() {
+    if (!rascunho || !serie) return
+    setErro('')
+    if (!rascunho.titulo.trim()) { setErro(t('faltaTitulo')); return }
+    if (rascunho.passos.length === 0) { setErro(t('faltaPasso')); return }
+    if (rascunho.passos.some((p) => p.tipo === 'pergunta' && !p.resposta?.trim())) { setErro(t('faltaResposta')); return }
+    setSalvando(true)
+    const corpo = { titulo: rascunho.titulo, passos: rascunho.passos }
+    const r = rascunho.id
+      ? await pedir(`/aulas/${rascunho.id}`, 'PUT', corpo)
+      : await pedir('/aulas', 'POST', { ...corpo, serie_uid: serie })
+    setSalvando(false)
+    if (!r.ok) {
+      setErro(typeof r.dados?.detail === 'string' ? r.dados.detail : t('erro'))
+      return
+    }
+    setRascunho(null)
+    setMensagem(t('salva'))
+    void carregar()
+  }
+
+  async function apagar(r: Roteiro) {
+    const ok = await pedirConfirmacao({ titulo: t('apagarTitulo'), texto: t('apagarTexto', { titulo: r.titulo }), botao: t('apagar'), cancelar: t('cancelar') })
+    if (!ok) return
+    await pedir(`/aulas/${r.id}`, 'DELETE')
+    void carregar()
+  }
+
+  async function salvarGrupos() {
+    if (!compartilhando) return
+    const r = await pedir(`/aulas/${compartilhando.id}/grupos`, 'PUT', { grupos: escolhidos })
+    if (!r.ok) { setErro(t('erro')); return }
+    setCompartilhando(null)
+    setMensagem(t('compartilhada', { n: escolhidos.length }))
+    void carregar()
+  }
+
+  // ---------------------------------------------------------------- apresentar
+  const passoAtual = apresentando ? apresentando.roteiro.passos[apresentando.indice] : null
+  const ePergunta = Boolean(passoAtual && (passoAtual.tipo === 'pergunta' || passoAtual.pergunta))
+
+  useEffect(() => {
+    if (!apresentando || !passoAtual) return
+    setCorrecao(null)
+    aplicarPasso(passoAtual)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apresentando?.roteiro.id, apresentando?.indice])
+
+  // pergunta: o proximo clique num quadro de plano vira a resposta
+  useEffect(() => {
+    if (!apresentando || !ePergunta || correcao) {
+      capturarClique(null)
+      return
+    }
+    const { roteiro, indice } = apresentando
+    capturarClique((mundo) => {
+      void pedir(`/aulas/${roteiro.id}/passos/${indice + 1}/responder`, 'POST', { ponto: mundo.map((v) => Math.round(v * 100) / 100) })
+        .then((r) => { if (r.ok) setCorrecao(r.dados as Correcao) })
+    })
+    return () => capturarClique(null)
+  }, [apresentando, ePergunta, correcao, capturarClique])
+
+  function andar(d: -1 | 1) {
+    if (!apresentando) return
+    const indice = apresentando.indice + d
+    if (indice < 0 || indice >= apresentando.roteiro.passos.length) return
+    setApresentando({ ...apresentando, indice })
+  }
+
+  async function apresentar(r: Roteiro) {
+    // o dono apresenta o que esta salvo; os demais recebem sem as respostas
+    const atual = await pedir(`/aulas/${r.id}`)
+    if (!atual.ok) { setErro(t('erro')); return }
+    setApresentando({ roteiro: atual.dados as Roteiro, indice: 0 })
+  }
+
+  if (!serie) return null
+
+  const item = (r: Roteiro) => (
+    <li key={r.id} className="space-y-1.5 rounded-lg border border-white/[0.06] bg-white/[0.03] px-2 py-1.5 text-xs">
+      <div className="flex items-center gap-2">
+        <span className="min-w-0 flex-1 truncate text-slate-100">{r.titulo}</span>
+        <span className="shrink-0 font-mono text-[11px] text-slate-400">{t('passos', { n: r.passos.length })}</span>
+      </div>
+      <div className="flex flex-wrap gap-1">
+        <Pilula onClick={() => void apresentar(r)} rotulo={t('apresentarAula', { titulo: r.titulo })}>
+          <span className="inline-flex items-center gap-1"><Play aria-hidden="true" className="h-3 w-3" />{t('apresentar')}</span>
+        </Pilula>
+        {r.e_dono && (
+          <>
+            <Pilula onClick={() => setRascunho({ id: r.id, titulo: r.titulo, passos: r.passos })}>{t('editar')}</Pilula>
+            {podeCriar && (
+              <Pilula onClick={() => { setCompartilhando(r); setEscolhidos(r.grupos) }}>{t('compartilhar')}</Pilula>
+            )}
+            <Pilula onClick={() => void apagar(r)} rotulo={t('apagarAula', { titulo: r.titulo })}>
+              <Trash aria-hidden="true" className="h-3 w-3" />
+            </Pilula>
+          </>
+        )}
+      </div>
+    </li>
+  )
+
+  return (
+    <div className="space-y-2">
+      <p className="text-[11px] leading-relaxed text-slate-500">{podeCriar ? t('dicaProfessor') : t('dicaAluno')}</p>
+      {minhas.length > 0 && <ul aria-label={t('minhas')} className="space-y-1">{minhas.map(item)}</ul>}
+      {compartilhadas.length > 0 && (
+        <>
+          <p className="text-[11px] font-medium text-slate-300">{t('daTurma')}</p>
+          <ul aria-label={t('daTurma')} className="space-y-1">{compartilhadas.map(item)}</ul>
+        </>
+      )}
+      {minhas.length === 0 && compartilhadas.length === 0 && !rascunho && (
+        <p className="text-[11px] text-slate-500">{t('nenhuma')}</p>
+      )}
+      {podeCriar && !rascunho && (
+        <button type="button" onClick={() => { setMensagem(''); setRascunho({ id: null, titulo: '', passos: [] }) }} className={BOTAO_PRINCIPAL}>
+          <Plus aria-hidden="true" className="h-4 w-4" />{t('nova')}
+        </button>
+      )}
+
+      {rascunho && (
+        <div className="space-y-2 rounded-xl border border-teal-300/20 bg-teal-300/[0.04] p-2.5">
+          <label className="block text-xs text-slate-400">
+            {t('titulo')}
+            <input type="text" maxLength={80} value={rascunho.titulo} onChange={(e) => setRascunho({ ...rascunho, titulo: e.target.value })} className={CAMPO} />
+          </label>
+          <ol className="space-y-1.5">
+            {rascunho.passos.map((p, i) => (
+              <li key={i} className="space-y-1 rounded-lg border border-white/[0.08] bg-black/20 p-2 text-xs">
+                <div className="flex items-center gap-1">
+                  <span className="font-mono text-slate-400">{i + 1}.</span>
+                  <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-slate-200">{t(`tipo.${p.tipo}`)}</span>
+                  <span className="ml-auto flex gap-0.5">
+                    <button type="button" onClick={() => mover(i, -1)} aria-label={t('subir', { n: i + 1 })} className="rounded p-0.5 text-slate-400 hover:text-white"><ArrowUp aria-hidden="true" className="h-3.5 w-3.5" /></button>
+                    <button type="button" onClick={() => mover(i, 1)} aria-label={t('descer', { n: i + 1 })} className="rounded p-0.5 text-slate-400 hover:text-white"><ArrowDown aria-hidden="true" className="h-3.5 w-3.5" /></button>
+                    <button type="button" onClick={() => setRascunho({ ...rascunho, passos: rascunho.passos.filter((_, j) => j !== i) })} aria-label={t('tirar', { n: i + 1 })} className="rounded p-0.5 text-slate-400 hover:text-red-300"><X aria-hidden="true" className="h-3.5 w-3.5" /></button>
+                  </span>
+                </div>
+                <input type="text" maxLength={80} value={p.titulo} onChange={(e) => mudarPasso(i, { titulo: e.target.value })} placeholder={t('tituloPasso')} aria-label={t('tituloPassoN', { n: i + 1 })} className={CAMPO} />
+                <textarea maxLength={1000} rows={2} value={p.texto} onChange={(e) => mudarPasso(i, { texto: e.target.value })} placeholder={p.tipo === 'pergunta' ? t('textoPergunta') : t('textoCena')} aria-label={t('textoPassoN', { n: i + 1 })} className={`${CAMPO} font-sans`} />
+                {p.tipo === 'pergunta' && (
+                  <div className="grid grid-cols-[1fr_5rem] gap-1.5">
+                    <label className="block text-slate-400">
+                      {t('resposta')}
+                      <input type="text" maxLength={120} value={p.resposta ?? ''} onChange={(e) => mudarPasso(i, { resposta: e.target.value })} className={CAMPO} />
+                    </label>
+                    <label className="block text-slate-400">
+                      {t('raio')}
+                      <input type="number" min={1} max={30} step={0.5} value={p.raio_mm ?? 5} onChange={(e) => mudarPasso(i, { raio_mm: Number(e.target.value) })} className={CAMPO} />
+                    </label>
+                  </div>
+                )}
+                <button type="button" onClick={() => atualizarComATela(i)} className="inline-flex items-center gap-1 text-[11px] text-slate-400 underline decoration-white/20 underline-offset-2 hover:text-white">
+                  <MapPin aria-hidden="true" className="h-3 w-3" />{t('atualizarTela')}
+                </button>
+              </li>
+            ))}
+          </ol>
+          <div className="grid grid-cols-2 gap-1.5">
+            <Pilula onClick={() => adicionar('cena')} titulo={t('addCenaDica')}>{t('addCena')}</Pilula>
+            <Pilula onClick={() => adicionar('pergunta')} titulo={t('addPerguntaDica')}>
+              <span className="inline-flex items-center gap-1"><HelpCircle aria-hidden="true" className="h-3 w-3" />{t('addPergunta')}</span>
+            </Pilula>
+          </div>
+          <p className="text-[11px] leading-relaxed text-slate-500">{t('dicaPergunta')}</p>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button type="button" onClick={() => void salvar()} disabled={salvando} className={BOTAO_PRINCIPAL}>{salvando ? t('salvando') : t('salvar')}</button>
+            <Pilula onClick={() => { setRascunho(null); setErro('') }}>{t('cancelar')}</Pilula>
+          </div>
+        </div>
+      )}
+
+      {compartilhando && (
+        <fieldset className="space-y-1.5 rounded-xl border border-white/10 p-2.5 text-xs">
+          <legend className="px-1 text-slate-300">{t('compartilharCom', { titulo: compartilhando.titulo })}</legend>
+          {grupos.length === 0 ? <p className="text-slate-500">{t('semGrupos')}</p> : grupos.map((g) => (
+            <label key={g.id} className="flex items-center gap-2 text-slate-200">
+              <input type="checkbox" checked={escolhidos.includes(g.id)} onChange={(e) => setEscolhidos((atual) => (e.target.checked ? [...atual, g.id] : atual.filter((x) => x !== g.id)))} />
+              {g.nome}
+            </label>
+          ))}
+          <div className="grid grid-cols-2 gap-1.5">
+            <button type="button" onClick={() => void salvarGrupos()} className={BOTAO_PRINCIPAL}>{t('salvar')}</button>
+            <Pilula onClick={() => setCompartilhando(null)}>{t('cancelar')}</Pilula>
+          </div>
+        </fieldset>
+      )}
+
+      {erro && <p role="alert" className="text-xs text-red-300">{erro}</p>}
+      {mensagem && <p role="status" className={`text-xs ${SUCESSO}`}>{mensagem}</p>}
+
+      {apresentando && passoAtual && typeof document !== 'undefined' && createPortal(
+        <div role="dialog" aria-modal="false" aria-label={t('apresentacao', { titulo: apresentando.roteiro.titulo })}
+          className="fixed bottom-12 left-1/2 z-[60] w-[min(640px,calc(100vw-2rem))] -translate-x-1/2 rounded-2xl border border-white/15 bg-slate-950/90 p-4 text-slate-100 shadow-2xl backdrop-blur">
+          <div className="flex items-center gap-2 text-[11px] uppercase tracking-wide text-teal-200/90">
+            <span>{apresentando.roteiro.titulo}</span>
+            <span className="ml-auto font-mono">{t('passoDe', { n: apresentando.indice + 1, total: apresentando.roteiro.passos.length })}</span>
+            <button type="button" onClick={() => { setApresentando(null); capturarClique(null) }} aria-label={t('encerrar')} className="rounded p-0.5 text-slate-300 hover:text-white"><X aria-hidden="true" className="h-4 w-4" /></button>
+          </div>
+          {passoAtual.titulo && <p className="mt-1 text-base font-semibold">{passoAtual.titulo}</p>}
+          {passoAtual.texto && <p className="mt-1 whitespace-pre-line text-sm text-slate-200">{passoAtual.texto}</p>}
+          {ePergunta && (
+            <div className="mt-2 rounded-lg border border-white/10 bg-black/30 p-2 text-sm" role="status">
+              {!correcao ? (
+                <p className="text-amber-100">{t('cliqueNaEstrutura')}</p>
+              ) : (
+                <>
+                  <p className={correcao.acerto ? 'font-semibold text-teal-200' : 'font-semibold text-red-300'}>
+                    {correcao.acerto ? t('acertou', { mm: correcao.distancia_mm }) : t('errou', { mm: correcao.distancia_mm })}
+                  </p>
+                  <p className="text-slate-300">{t('respostaCerta', { estrutura: correcao.resposta })}</p>
+                  <div className="mt-1 flex gap-1.5">
+                    <Pilula onClick={() => irPara(correcao.alvo)}>{t('verResposta')}</Pilula>
+                    <Pilula onClick={() => setCorrecao(null)}>{t('tentarDeNovo')}</Pilula>
+                  </div>
+                </>
+              )}
+              <p className="mt-1 text-[11px] text-slate-500">{t('naoGuardado')}</p>
+            </div>
+          )}
+          <div className="mt-3 flex items-center gap-2">
+            <button type="button" onClick={() => andar(-1)} disabled={apresentando.indice === 0} className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-3 py-1.5 text-sm hover:bg-white/10 disabled:opacity-35">
+              <ChevronLeft aria-hidden="true" className="h-4 w-4" />{t('anterior')}
+            </button>
+            <button type="button" onClick={() => aplicarPasso(passoAtual)} className="text-xs text-slate-400 underline decoration-white/20 underline-offset-2 hover:text-white">{t('voltarCena')}</button>
+            <button type="button" onClick={() => andar(1)} disabled={apresentando.indice >= apresentando.roteiro.passos.length - 1} className="ml-auto inline-flex items-center gap-1 rounded-lg border border-white/15 px-3 py-1.5 text-sm hover:bg-white/10 disabled:opacity-35">
+              {t('proximo')}<ChevronRight aria-hidden="true" className="h-4 w-4" />
+            </button>
+          </div>
+        </div>,
+        // dentro da propria Estacao: ela pode estar numa camada de cima do
+        // navegador (tela cheia / dialogo), e o que fica fora some atras dela
+        document.querySelector('[data-estacao]') ?? document.body,
+      )}
+      {quadroConfirmacao}
+    </div>
+  )
+}

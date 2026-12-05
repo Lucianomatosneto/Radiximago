@@ -12,6 +12,7 @@ from app.modules.reconstrucao.modelo import ReconstrucaoMPR, ReconstrucaoTomogra
 from app.modules.pasta import PastaItem  # noqa: F401
 from app.modules.convites import ConviteCadastro  # noqa: F401
 from app.modules.momentos import MelhorMomento  # noqa: F401
+from app.modules.aulas import RoteiroAula, RoteiroAulaGrupo  # noqa: F401
 from app.modules.instituicoes import IndicacaoAdministrador, Instituicao, PedidoInstituicao  # noqa: F401
 from app.modules.desafio import ConsentimentoPesquisa, ResultadoDesafio  # noqa: F401
 from app.modules.dados_paciente import DadosPacienteEnvio  # noqa: F401

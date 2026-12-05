@@ -1,0 +1,325 @@
+"""
+Rotas da AULA GUIADA DA TOMOGRAFIA (05/12/2026). Regras em app/modules/aulas.py.
+
+DONO (professor, pesquisador, curador, administrador):
+- POST   /aulas                         cria um roteiro (passos de cena e de pergunta)
+- PUT    /aulas/{id}                    troca titulo e passos
+- DELETE /aulas/{id}                    apaga
+- PUT    /aulas/{id}/grupos             com quais grupos SEUS compartilhar
+
+DONO E PARTICIPANTES DOS GRUPOS (que tambem possam abrir o exame):
+- GET    /aulas?serie=...               os roteiros da serie (meus + compartilhados comigo)
+- GET    /aulas/{id}                    um roteiro (para quem nao e dono, SEM as respostas)
+- POST   /aulas/{id}/passos/{n}/responder   corrige um clique na hora (NADA e guardado)
+"""
+from __future__ import annotations
+
+import math
+from typing import Literal, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import BaseModel, Field, field_validator, model_validator
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
+from app.core.rate_limit import limiter
+from app.modules.audit_logs import AuditLog
+from app.modules.auth import exigir_perfis, obter_usuario_atual
+from app.modules.aulas import (
+    LIMITE_ROTEIROS, PASSOS_MAX, RESPOSTA_MAX, TEXTO_MAX, TITULO_MAX, RoteiroAula, RoteiroAulaGrupo,
+)
+from app.modules.grupos import GrupoEnvio, GrupoEnvioMembro
+from app.modules.grupos_router import PERFIS_GRUPOS
+from app.modules.pasta_router import _exame_da_serie
+from app.modules.users import User
+
+router = APIRouter(prefix="/aulas", tags=["Aula guiada da tomografia"])
+
+NAO_ENCONTRADO = "Aula não encontrada."
+COORDENADA_MAX = 100000.0  # mm: qualquer exame cabe com folga
+
+
+def _ponto(valor: list[float]) -> list[float]:
+    if len(valor) != 3 or not all(isinstance(v, (int, float)) and math.isfinite(v) and abs(v) < COORDENADA_MAX for v in valor):
+        raise ValueError("Ponto inválido (três números em mm).")
+    return [round(float(v), 2) for v in valor]
+
+
+class Passo(BaseModel):
+    tipo: Literal["cena", "pergunta"] = "cena"
+    titulo: str = Field("", max_length=TITULO_MAX)
+    texto: str = Field("", max_length=TEXTO_MAX)
+    layout: Literal["quatro", "principal", "tres", "um"] = "quatro"
+    quadro: Literal["axial", "sagital", "coronal", "tresD"] = "axial"  # quadro ativo
+    janela: Literal["osso", "partesMoles", "dentes", "implante", "original"] = "osso"
+    espessura_mm: float = Field(0.0, ge=0, le=20)
+    modo: Literal["mip", "media", "minip"] = "media"
+    centro: list[float] = Field(..., min_length=3, max_length=3)
+    # so nas perguntas: a resposta certa (fica no servidor)
+    resposta: str = Field("", max_length=RESPOSTA_MAX)
+    alvo: Optional[list[float]] = Field(default=None, min_length=3, max_length=3)
+    raio_mm: float = Field(5.0, ge=1, le=30)
+
+    @field_validator("centro")
+    @classmethod
+    def _centro(cls, v: list[float]) -> list[float]:
+        return _ponto(v)
+
+    @field_validator("alvo")
+    @classmethod
+    def _alvo(cls, v: Optional[list[float]]) -> Optional[list[float]]:
+        return None if v is None else _ponto(v)
+
+    @field_validator("titulo", "texto", "resposta")
+    @classmethod
+    def _limpar(cls, v: str) -> str:
+        return v.strip()
+
+    @model_validator(mode="after")
+    def _pergunta_completa(self) -> "Passo":
+        if self.tipo == "pergunta" and (self.alvo is None or not self.resposta):
+            raise ValueError("A pergunta precisa da estrutura (resposta) e do ponto certo.")
+        if self.tipo == "cena":
+            self.alvo, self.resposta = None, ""
+        return self
+
+
+class RoteiroDados(BaseModel):
+    serie_uid: str = Field(..., min_length=3, max_length=64)
+    titulo: str = Field(..., min_length=1, max_length=TITULO_MAX)
+    passos: list[Passo] = Field(..., min_length=1, max_length=PASSOS_MAX)
+
+    @field_validator("titulo")
+    @classmethod
+    def _titulo(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Dê um título à aula.")
+        return v
+
+
+class RoteiroEdicao(BaseModel):
+    titulo: str = Field(..., min_length=1, max_length=TITULO_MAX)
+    passos: list[Passo] = Field(..., min_length=1, max_length=PASSOS_MAX)
+
+    @field_validator("titulo")
+    @classmethod
+    def _titulo(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Dê um título à aula.")
+        return v
+
+
+class GruposDados(BaseModel):
+    grupos: list[int] = Field(default_factory=list, max_length=50)
+
+
+class Resposta(BaseModel):
+    ponto: list[float] = Field(..., min_length=3, max_length=3)
+
+    @field_validator("ponto")
+    @classmethod
+    def _p(cls, v: list[float]) -> list[float]:
+        return _ponto(v)
+
+
+# ---------------------------------------------------------------- apoio
+def _auditar(db: Session, usuario: User, acao: str, roteiro_id: int, detalhes: str) -> None:
+    """auditoria SEM os textos da aula (so o que aconteceu e numeros)"""
+    db.add(AuditLog(usuario_id=usuario.id, acao=acao, entidade="roteiro_aula", entidade_id=roteiro_id,
+                    resultado="sucesso", detalhes=detalhes[:1000]))
+
+
+def _grupos_do_roteiro(db: Session, roteiro_id: int) -> list[int]:
+    return sorted(g for (g,) in db.query(RoteiroAulaGrupo.grupo_id).filter(RoteiroAulaGrupo.roteiro_id == roteiro_id).all())
+
+
+def _participa(db: Session, roteiro: RoteiroAula, usuario: User) -> bool:
+    """participa de algum grupo (ainda do dono) com que o roteiro foi compartilhado"""
+    return db.query(RoteiroAulaGrupo).join(GrupoEnvio, GrupoEnvio.id == RoteiroAulaGrupo.grupo_id).join(
+        GrupoEnvioMembro, GrupoEnvioMembro.grupo_id == RoteiroAulaGrupo.grupo_id,
+    ).filter(
+        RoteiroAulaGrupo.roteiro_id == roteiro.id,
+        GrupoEnvio.dono_id == roteiro.dono_id,
+        GrupoEnvioMembro.usuario_id == usuario.id,
+    ).first() is not None
+
+
+def _roteiro_visivel(db: Session, roteiro_id: int, usuario: User) -> tuple[RoteiroAula, bool]:
+    """(roteiro, e_dono). Quem nao e dono precisa participar de um grupo E poder abrir o exame."""
+    r = db.get(RoteiroAula, roteiro_id)
+    if not r:
+        raise HTTPException(status_code=404, detail=NAO_ENCONTRADO)
+    if r.dono_id == usuario.id:
+        return r, True
+    if not _participa(db, r, usuario):
+        raise HTTPException(status_code=404, detail=NAO_ENCONTRADO)
+    _exame_da_serie(db, r.serie_uid, usuario)  # 404 se a pessoa nao pode abrir o exame
+    return r, False
+
+
+def _do_dono(db: Session, roteiro_id: int, usuario: User) -> RoteiroAula:
+    r = db.get(RoteiroAula, roteiro_id)
+    if not r or r.dono_id != usuario.id:
+        raise HTTPException(status_code=404, detail=NAO_ENCONTRADO)
+    return r
+
+
+def _passo_publico(p: dict) -> dict:
+    """para quem responde: tudo, menos a resposta certa"""
+    saida = {k: v for k, v in p.items() if k not in ("alvo", "resposta", "raio_mm")}
+    if p.get("tipo") == "pergunta":
+        saida["pergunta"] = True
+    return saida
+
+
+def _saida(db: Session, r: RoteiroAula, e_dono: bool) -> dict:
+    return {
+        "id": r.id,
+        "titulo": r.titulo,
+        "serie_uid": r.serie_uid,
+        "e_dono": e_dono,
+        "passos": list(r.passos) if e_dono else [_passo_publico(p) for p in r.passos],
+        "grupos": _grupos_do_roteiro(db, r.id) if e_dono else [],
+        "atualizado_em": r.atualizado_em.isoformat() if r.atualizado_em else None,
+    }
+
+
+def _resumo(passos: list[Passo]) -> str:
+    perguntas = sum(1 for p in passos if p.tipo == "pergunta")
+    return f"{len(passos)} passos ({perguntas} perguntas)"
+
+
+# ---------------------------------------------------------------- dono
+@router.post("", status_code=201)
+@limiter.limit("30/minute")
+def criar_aula(
+    request: Request,
+    dados: RoteiroDados,
+    usuario: User = Depends(exigir_perfis(*PERFIS_GRUPOS)),
+    db: Session = Depends(get_db),
+):
+    exame = _exame_da_serie(db, dados.serie_uid, usuario)
+    if db.query(RoteiroAula).filter(RoteiroAula.dono_id == usuario.id).count() >= LIMITE_ROTEIROS:
+        raise HTTPException(status_code=409, detail=f"Limite de {LIMITE_ROTEIROS} aulas atingido: apague alguma.")
+    r = RoteiroAula(dono_id=usuario.id, orthanc_reference_id=exame.id, serie_uid=dados.serie_uid,
+                    titulo=dados.titulo, passos=[p.model_dump() for p in dados.passos])
+    db.add(r)
+    db.flush()
+    _auditar(db, usuario, "aula_criada", r.id, f"Aula guiada criada: {_resumo(dados.passos)}.")
+    db.commit()
+    return _saida(db, r, True)
+
+
+@router.put("/{roteiro_id}")
+@limiter.limit("60/minute")
+def editar_aula(
+    request: Request,
+    roteiro_id: int,
+    dados: RoteiroEdicao,
+    usuario: User = Depends(exigir_perfis(*PERFIS_GRUPOS)),
+    db: Session = Depends(get_db),
+):
+    r = _do_dono(db, roteiro_id, usuario)
+    r.titulo = dados.titulo
+    r.passos = [p.model_dump() for p in dados.passos]
+    _auditar(db, usuario, "aula_editada", r.id, f"Aula guiada editada: {_resumo(dados.passos)}.")
+    db.commit()
+    db.refresh(r)
+    return _saida(db, r, True)
+
+
+@router.delete("/{roteiro_id}", status_code=204)
+def apagar_aula(
+    roteiro_id: int,
+    usuario: User = Depends(exigir_perfis(*PERFIS_GRUPOS)),
+    db: Session = Depends(get_db),
+):
+    r = _do_dono(db, roteiro_id, usuario)
+    db.query(RoteiroAulaGrupo).filter(RoteiroAulaGrupo.roteiro_id == r.id).delete(synchronize_session=False)
+    _auditar(db, usuario, "aula_apagada", r.id, "Aula guiada apagada.")
+    db.delete(r)
+    db.commit()
+
+
+@router.put("/{roteiro_id}/grupos")
+def compartilhar_aula(
+    roteiro_id: int,
+    dados: GruposDados,
+    usuario: User = Depends(exigir_perfis(*PERFIS_GRUPOS)),
+    db: Session = Depends(get_db),
+):
+    r = _do_dono(db, roteiro_id, usuario)
+    pedidos = sorted(set(dados.grupos))
+    meus = {g for (g,) in db.query(GrupoEnvio.id).filter(GrupoEnvio.dono_id == usuario.id, GrupoEnvio.id.in_(pedidos)).all()} if pedidos else set()
+    if set(pedidos) - meus:
+        raise HTTPException(status_code=404, detail="Grupo não encontrado (só os seus grupos).")
+    db.query(RoteiroAulaGrupo).filter(RoteiroAulaGrupo.roteiro_id == r.id).delete(synchronize_session=False)
+    for g in pedidos:
+        db.add(RoteiroAulaGrupo(roteiro_id=r.id, grupo_id=g))
+    _auditar(db, usuario, "aula_compartilhada", r.id, f"Aula guiada compartilhada com {len(pedidos)} grupo(s).")
+    db.commit()
+    return {"grupos": pedidos}
+
+
+# ---------------------------------------------------------------- dono e participantes
+@router.get("")
+def listar_aulas(
+    serie: str = Query(..., min_length=3, max_length=64),
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    minhas = (db.query(RoteiroAula).filter(RoteiroAula.dono_id == usuario.id, RoteiroAula.serie_uid == serie)
+              .order_by(RoteiroAula.atualizado_em.desc()).all())
+    compartilhadas = (
+        db.query(RoteiroAula)
+        .join(RoteiroAulaGrupo, RoteiroAulaGrupo.roteiro_id == RoteiroAula.id)
+        .join(GrupoEnvio, GrupoEnvio.id == RoteiroAulaGrupo.grupo_id)
+        .join(GrupoEnvioMembro, GrupoEnvioMembro.grupo_id == RoteiroAulaGrupo.grupo_id)
+        .filter(RoteiroAula.serie_uid == serie, RoteiroAula.dono_id != usuario.id,
+                GrupoEnvio.dono_id == RoteiroAula.dono_id, GrupoEnvioMembro.usuario_id == usuario.id)
+        .distinct().order_by(RoteiroAula.id).all()
+    )
+    if compartilhadas:
+        try:
+            _exame_da_serie(db, serie, usuario)  # so mostra se a pessoa pode abrir o exame
+        except HTTPException:
+            compartilhadas = []
+    return {
+        "minhas": [_saida(db, r, True) for r in minhas],
+        "compartilhadas": [_saida(db, r, False) for r in compartilhadas],
+    }
+
+
+@router.get("/{roteiro_id}")
+def ver_aula(roteiro_id: int, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    r, e_dono = _roteiro_visivel(db, roteiro_id, usuario)
+    return _saida(db, r, e_dono)
+
+
+@router.post("/{roteiro_id}/passos/{numero}/responder")
+@limiter.limit("60/minute")
+def responder_pergunta(
+    request: Request,
+    roteiro_id: int,
+    numero: int,
+    dados: Resposta,
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """Corrige NA HORA: distancia do clique ao ponto certo <= raio. Decisao do
+    Luciano (05/12/2026): nada desta resposta e guardado nem auditado."""
+    r, _ = _roteiro_visivel(db, roteiro_id, usuario)
+    if numero < 1 or numero > len(r.passos) or r.passos[numero - 1].get("tipo") != "pergunta":
+        raise HTTPException(status_code=404, detail="Pergunta não encontrada.")
+    p = r.passos[numero - 1]
+    alvo = p["alvo"]
+    distancia = math.dist(dados.ponto, alvo)
+    return {
+        "acerto": distancia <= float(p.get("raio_mm", 5.0)),
+        "distancia_mm": round(distancia, 1),
+        "alvo": alvo,
+        "resposta": p.get("resposta", ""),
+        "raio_mm": p.get("raio_mm", 5.0),
+    }

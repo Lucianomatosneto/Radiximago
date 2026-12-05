@@ -443,3 +443,20 @@ Plano completo em `claude/pedidos/PLANO_estacao_recursos_por_perfil_2026-12-05.m
 | **Nome das medidas** | lista de medidas | clique no nome (ex.: "Distância 1") e escreva, ex.: "Altura 36" |
 | **Protocolos de 1 clique** | seção "Protocolos de 1 clique" | Implante, Terceiro molar, Endodontia, ATM, Vias aéreas: cada um arruma quadros, quadro ativo, janela, espessura, ferramenta e 3D (`frontend/src/lib/estacao/protocolos.ts`). Depois, tudo continua ajustável. Uso educacional |
 | **Filtros da imagem** | seção "Janela" | Normal, Realçar bordas (nitidez 60%), Menos ruído (suavização 50%), e os dois deslizantes para ajuste fino |
+
+## Onda 2: aula guiada e modo exercício (05/12/2026)
+
+Seção **"Aula guiada e exercício"** da Estação (componente `AulaGuiada.tsx`; rotas em `backend/app/modules/aulas_router.py`; tabelas `roteiros_aula` e `roteiros_aula_grupos`).
+
+**Professor** (e pesquisador, curador, administrador, que são os perfis que criam grupos):
+1. "Nova aula" → título.
+2. **"+ Esta cena"**: guarda o cruzamento das linhas (posição em mm), quadros, quadro ativo, janela e espessura, mais um título e um texto.
+3. **"+ Pergunta"**: ponha o cruzamento das linhas sobre a estrutura e clique; escreva a estrutura (resposta) e o raio (mm, padrão 5). O aluno acerta se clicar dentro do raio.
+4. Os passos podem subir, descer, sair, ou ser atualizados com a tela atual. Salvar. Até 30 passos e 100 aulas.
+5. **Compartilhar**: escolher grupos SEUS; quem participa e pode abrir o exame vê a aula.
+
+**Apresentar** (dono e alunos): uma janela na parte de baixo mostra o título e o texto, com Anterior/Próximo. A Estação vai sozinha para cada cena (`cena.irPara`). Nas perguntas, o próximo clique num quadro de plano vai ao servidor, que responde acerto ou erro, a distância e a resposta certa; "Ver a resposta" leva o cruzamento até ela.
+
+**LGPD (decisão do Luciano, 05/12/2026):** a resposta do aluno é corrigida na hora e **nada é guardado**: nem acerto, nem ponto clicado, nem registro de auditoria. O aluno nunca recebe a resposta certa antes de responder (o servidor tira `alvo`, `resposta` e `raio_mm` do que envia). A auditoria registra só criar, editar, compartilhar e apagar, sem os textos. As aulas saem junto com a conta do dono.
+
+Testes: `backend/tests/test_aulas.py`; `telas/estacao.test.tsx` ("professor monta a aula…", "aluno apresenta…"); `vitest/estacao-cena.test.ts` (cruzamento das linhas, irPara, clique).
