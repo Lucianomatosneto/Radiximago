@@ -35,12 +35,13 @@ vi.mock('../../../../frontend/src/components/MiniaturaImagem', () => ({
 vi.mock('../../../../frontend/src/components/compartilhar/ResponderCompartilhamento', () => ({
   default: ({ remetenteNome }: { remetenteNome: string }) => <span>responder a {remetenteNome}</span>,
 }))
-vi.mock('../../../../frontend/src/components/impressao/MenuImpressao', () => ({
-  default: ({ grupos }: { grupos: { rotulo: string; itens: unknown[] }[] }) => (
+// 05/12/2026: sem icone de impressao; os grupos da prancha sao conferidos no "Salvar como"
+vi.mock('../../../../frontend/src/components/impressao/MenuSalvar', () => ({
+  MenuSalvarComo: ({ grupos }: { grupos: { rotulo: string; itens: unknown[] }[] }) => (
     <span data-testid="grupos">{grupos.map((g) => `${g.rotulo}: ${g.itens.length}`).join(' | ')}</span>
   ),
+  MenuSalvarMinhasImagens: () => null,
 }))
-vi.mock('../../../../frontend/src/components/impressao/MenuSalvar', () => ({ MenuSalvarComo: () => null, MenuSalvarMinhasImagens: () => null }))
 vi.mock('../../../../frontend/src/components/VisualizadorSequencial', () => ({
   default: ({ itens, onFechar }: { itens: { numero: number; compartilhamento?: { remetente_nome: string } }[]; onFechar: () => void }) => (
     <div role="dialog" aria-label="visualizador em sequência">
@@ -180,18 +181,18 @@ describe('selecao e ver em sequencia', () => {
     await usuario.click(screen.getByRole('button', { name: 'Selecionar todas (3)' }))
     expect(screen.getByTestId('grupos').textContent).toBe('Todas as compartilhadas: 3 | Somente as selecionadas: 3')
     await usuario.click(screen.getByRole('button', { name: 'Limpar seleção' }))
-    expect(screen.queryByRole('button', { name: /Ver .* em sequência/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Ver .*/ })).toBeNull()
 
     const quantos = screen.getByRole('spinbutton', { name: 'Selecionar mais' })
     await usuario.clear(quantos)
     await usuario.type(quantos, '1')
     await usuario.click(screen.getByRole('button', { name: 'Selecionar mais' }))
-    expect(screen.getByRole('button', { name: /Ver 1 selecionada em sequência/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Ver 1 selecionada/ })).toBeTruthy()
     await usuario.clear(quantos)
     await usuario.type(quantos, '0') // quantidade invalida: nada muda
     await usuario.click(screen.getByRole('button', { name: 'Selecionar mais' }))
     await usuario.click(screen.getByRole('checkbox', { name: 'Selecionar imagem #3' }))
-    await usuario.click(screen.getByRole('button', { name: /Ver 2 selecionadas em sequência/ }))
+    await usuario.click(screen.getByRole('button', { name: /Ver 2 selecionadas/ }))
     expect(screen.getByRole('dialog', { name: 'visualizador em sequência' }).textContent).toContain('imagens 1 de Professora 1, 3 de Professora 3')
     await usuario.click(screen.getByRole('button', { name: 'fechar visualizador' }))
     expect(screen.queryByRole('dialog')).toBeNull()

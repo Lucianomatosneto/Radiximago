@@ -1,0 +1,316 @@
+'use client'
+
+/**
+ * NOVA TELA DE VISUALIZACAO DAS SELECIONADAS (05/12/2026, Documento Mestre
+ * partes 3 e 6). Ocupa a tela inteira:
+ *
+ *  - ESQUERDA (65%, ajustavel arrastando a divisoria): as imagens, de inicio
+ *    em 2x2 (tambem 1x1 e 1x2); clicar numa imagem a escolhe. As marcacoes do
+ *    curador sao desenhadas pelo proprio Radix (sem OHIF).
+ *  - DIREITA (35%): dois modos -
+ *      1. "Curadoria": a ficha completa da imagem escolhida;
+ *      2. "Estrutura marcada": cada marcacao, a imagem so com ela, o que e
+ *         (achado e dente), como se reconhece na radiografia (ficha do
+ *         achado / VTRI) e as informacoes complementares da curadoria.
+ *  - "Trabalhar com a imagem" (parte 6): abre o visualizador completo da
+ *    imagem escolhida - OHIF para radiografia, Estacao para tomografia -
+ *    com todas as ferramentas que ja existiam (nada se perde).
+ *
+ * Os textos seguem o idioma escolhido (next-intl); as listas da curadoria
+ * (achados, estruturas, qualidade) ja sao traduzidas. Textos livres do
+ * curador continuam no idioma em que foram escritos (ver diagnostico).
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useTranslations } from 'next-intl'
+import { ChevronLeft, ChevronRight, Columns2, Grid2x2, Layers, Maximize2, Square, Wrench, X } from 'lucide-react'
+import ImagemPrincipalMarcada from '../detalhe/ImagemPrincipalMarcada'
+import MiniaturaImagem from '../MiniaturaImagem'
+import EtiquetaMarcacoes from '../visualizador/EtiquetaMarcacoes'
+import { TextoDefinicao, useDefinicaoAchado, useNomeDente } from '../visualizador/DefinicaoAchado'
+import { textoMarcacao, dentesDaMarcacao, useDescricaoCuradoria } from '../../lib/descricaoCuradoria'
+import type { ItemSequencia } from '../VisualizadorSequencial'
+import { ALTERNAR_DESLIGADO, ALTERNAR_LIGADO, FOCO, FUNDO, VIDRO } from '../estacao/estilo'
+
+export type GradeVisualizacao = '1x1' | '1x2' | '2x2'
+const CELULAS: Record<GradeVisualizacao, number> = { '1x1': 1, '1x2': 2, '2x2': 4 }
+const LARGURA_INICIAL = 65
+const LARGURA_MIN = 45
+const LARGURA_MAX = 80
+
+const ehTomografia = (item: ItemSequencia) => item.tipo_radiografia === 'tomografia'
+
+export default function VisualizacaoSelecionadas({
+  itens,
+  indiceInicial = 0,
+  onFechar,
+  onTrabalhar,
+}: {
+  itens: ItemSequencia[]
+  indiceInicial?: number
+  onFechar: () => void
+  /** "Trabalhar com a imagem": abre o visualizador completo nesta imagem */
+  onTrabalhar: (indice: number) => void
+}) {
+  const t = useTranslations('VisualizacaoSelecionadas')
+  const descrever = useDescricaoCuradoria()
+  const nomeDente = useNomeDente()
+  const { abertas, alternar } = useDefinicaoAchado()
+  const [grade, setGrade] = useState<GradeVisualizacao>(() => (itens.length === 1 ? '1x1' : itens.length === 2 ? '1x2' : '2x2'))
+  const porPagina = CELULAS[grade]
+  const [ativo, setAtivo] = useState(Math.min(Math.max(0, indiceInicial), Math.max(0, itens.length - 1)))
+  const [pagina, setPagina] = useState(() => Math.floor(Math.min(Math.max(0, indiceInicial), Math.max(0, itens.length - 1)) / porPagina))
+  const [modo, setModo] = useState<'curadoria' | 'estrutura'>('curadoria')
+  const [marcacoes, setMarcacoes] = useState(true)
+  const [escolhida, setEscolhida] = useState(0)
+  const [largura, setLargura] = useState(LARGURA_INICIAL)
+  const areaRef = useRef<HTMLDivElement>(null)
+  const arrastando = useRef(false)
+
+  const paginas = Math.max(1, Math.ceil(itens.length / porPagina))
+  const naPagina = useMemo(() => itens.slice(pagina * porPagina, pagina * porPagina + porPagina), [itens, pagina, porPagina])
+  const item = itens[ativo]
+  const lista = item?.marcacoes ?? []
+  const marcacao = lista[Math.min(escolhida, Math.max(0, lista.length - 1))]
+
+  const irPara = useCallback((indice: number) => {
+    const alvo = Math.min(Math.max(0, indice), itens.length - 1)
+    setAtivo(alvo)
+    setPagina(Math.floor(alvo / porPagina))
+    setEscolhida(0)
+  }, [itens.length, porPagina])
+
+  function mudarGrade(nova: GradeVisualizacao) {
+    setGrade(nova)
+    setPagina(Math.floor(ativo / CELULAS[nova]))
+  }
+
+  // teclado: Esc fecha; setas passam a imagem escolhida
+  useEffect(() => {
+    function tecla(e: KeyboardEvent) {
+      const alvo = e.target as HTMLElement | null
+      if (alvo && ['INPUT', 'TEXTAREA', 'SELECT'].includes(alvo.tagName)) return
+      if (e.key === 'Escape') onFechar()
+      else if (e.key === 'ArrowRight') irPara(ativo + 1)
+      else if (e.key === 'ArrowLeft') irPara(ativo - 1)
+    }
+    document.addEventListener('keydown', tecla)
+    return () => document.removeEventListener('keydown', tecla)
+  }, [ativo, irPara, onFechar])
+
+  // divisoria arrastavel entre as imagens e o painel (parte 3.2)
+  useEffect(() => {
+    function mover(e: PointerEvent) {
+      if (!arrastando.current || !areaRef.current) return
+      const r = areaRef.current.getBoundingClientRect()
+      if (!r.width) return
+      const pct = ((e.clientX - r.left) / r.width) * 100
+      setLargura(Math.round(Math.min(LARGURA_MAX, Math.max(LARGURA_MIN, pct))))
+    }
+    function soltar() {
+      arrastando.current = false
+    }
+    window.addEventListener('pointermove', mover)
+    window.addEventListener('pointerup', soltar)
+    return () => {
+      window.removeEventListener('pointermove', mover)
+      window.removeEventListener('pointerup', soltar)
+    }
+  }, [])
+
+  // modo "Estrutura marcada": a descricao da marcacao escolhida ja abre sozinha
+  useEffect(() => {
+    if (modo !== 'estrutura' || !marcacao || !item || abertas[`${item.curation_id}-${marcacao.id}`]) return
+    void alternar(`${item.curation_id}-${marcacao.id}`, textoMarcacao(marcacao), dentesDaMarcacao(marcacao, item.dentes) ?? [], marcacao.achado_rotulo ?? undefined)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modo, marcacao?.id, item?.curation_id])
+
+  if (!item) return null
+  const colunas = grade === '1x1' ? 1 : 2
+  const linhas = grade === '2x2' ? 2 : 1
+  const linhasDescricao = descrever(item).filter((l) => l.marcacao === undefined)
+  const chaveDef = marcacao ? `${item.curation_id}-${marcacao.id}` : ''
+  const resultadoDef = chaveDef ? abertas[chaveDef] : undefined
+
+  const tela = (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('titulo')}
+      data-visualizacao-selecionadas
+      className="tela-estacao fixed inset-0 z-[60] flex flex-col gap-2 p-2 text-slate-100"
+      style={{ background: FUNDO }}
+    >
+      {/* barra de cima */}
+      <header className={`${VIDRO} flex flex-wrap items-center gap-2 rounded-2xl px-3 py-2`}>
+        <div className="mr-auto min-w-0">
+          <h2 className="truncate text-sm font-semibold">{t('titulo')}</h2>
+          <p className="text-[11px] text-slate-400">{t('contador', { atual: ativo + 1, total: itens.length })}</p>
+        </div>
+        <div role="group" aria-label={t('grade')} className="flex items-center gap-1 rounded-xl bg-black/30 p-1">
+          {([['1x1', Square], ['1x2', Columns2], ['2x2', Grid2x2]] as const).map(([g, Icone]) => (
+            <button key={g} type="button" onClick={() => mudarGrade(g)} aria-pressed={grade === g} title={t(`gradeNome.${g}`)} aria-label={t(`gradeNome.${g}`)}
+                    className={`rounded-lg p-1.5 ${grade === g ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}>
+              <Icone aria-hidden="true" className="h-4 w-4" />
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={() => setMarcacoes((v) => !v)} aria-pressed={marcacoes} title={t('marcacoesDica')}
+                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs ${marcacoes ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}>
+          <Layers aria-hidden="true" className="h-4 w-4" />
+          {t('marcacoes')}
+        </button>
+        <button type="button" onClick={() => onTrabalhar(ativo)} title={t('trabalharDica')}
+                className={`flex items-center gap-1.5 rounded-lg border border-teal-300/40 bg-teal-400/15 px-3 py-1.5 text-xs font-semibold text-teal-50 hover:bg-teal-400/25 ${FOCO}`}>
+          <Wrench aria-hidden="true" className="h-4 w-4" />
+          {t('trabalhar')}
+        </button>
+        <button type="button" onClick={onFechar} aria-label={t('fechar')} title={t('fechar')} className={`rounded-lg p-1.5 ${ALTERNAR_DESLIGADO} ${FOCO}`}>
+          <X aria-hidden="true" className="h-5 w-5" />
+        </button>
+      </header>
+
+      <div ref={areaRef} className="flex min-h-0 flex-1 gap-0">
+        {/* ESQUERDA: imagens */}
+        <section aria-label={t('imagens')} className="flex min-h-0 min-w-0 flex-col" style={{ width: `${largura}%` }}>
+          <div className="grid min-h-0 flex-1 gap-2" style={{ gridTemplateColumns: `repeat(${colunas}, minmax(0,1fr))`, gridTemplateRows: `repeat(${linhas}, minmax(0,1fr))` }}>
+            {naPagina.map((it, k) => {
+              const indice = pagina * porPagina + k
+              const escolhidaAgora = indice === ativo
+              const rotulo = it.descricao_didatica ?? t('imagemNumero', { numero: it.numero })
+              return (
+                <button
+                  key={it.curation_id}
+                  type="button"
+                  onClick={() => { setAtivo(indice); setEscolhida(0) }}
+                  onDoubleClick={() => onTrabalhar(indice)}
+                  aria-pressed={escolhidaAgora}
+                  aria-label={t('escolherImagem', { numero: it.numero })}
+                  data-celula={indice}
+                  className={`relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-xl bg-black ${escolhidaAgora ? 'ring-2 ring-teal-300/80' : 'ring-1 ring-white/[0.06]'} ${FOCO}`}
+                >
+                  {!ehTomografia(it) && marcacoes && (it.marcacoes ?? []).length > 0 ? (
+                    <ImagemPrincipalMarcada curationId={it.curation_id} alt={rotulo} marcacoes={it.marcacoes ?? []} />
+                  ) : (
+                    <MiniaturaImagem curationId={it.curation_id} alt={rotulo} className="max-h-full max-w-full object-contain" />
+                  )}
+                  <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-100">
+                    #{it.numero}
+                  </span>
+                  {ehTomografia(it) && (
+                    <span className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] text-slate-200">
+                      {t('tomografiaDica')}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+          {paginas > 1 && (
+            <nav aria-label={t('paginas')} className="mt-2 flex items-center justify-center gap-2 text-xs text-slate-300">
+              <button type="button" onClick={() => setPagina((p) => Math.max(0, p - 1))} disabled={pagina === 0} aria-label={t('anterior')}
+                      className={`rounded-lg p-1.5 ${ALTERNAR_DESLIGADO} disabled:opacity-30 ${FOCO}`}>
+                <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+              </button>
+              <span>{t('pagina', { atual: pagina + 1, total: paginas })}</span>
+              <button type="button" onClick={() => setPagina((p) => Math.min(paginas - 1, p + 1))} disabled={pagina >= paginas - 1} aria-label={t('proxima')}
+                      className={`rounded-lg p-1.5 ${ALTERNAR_DESLIGADO} disabled:opacity-30 ${FOCO}`}>
+                <ChevronRight aria-hidden="true" className="h-4 w-4" />
+              </button>
+            </nav>
+          )}
+        </section>
+
+        {/* divisoria: arrastar ou setas do teclado */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={t('divisoria')}
+          aria-valuenow={largura}
+          aria-valuemin={LARGURA_MIN}
+          aria-valuemax={LARGURA_MAX}
+          tabIndex={0}
+          onPointerDown={(e) => { arrastando.current = true; e.preventDefault() }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowLeft') { e.stopPropagation(); setLargura((l) => Math.max(LARGURA_MIN, l - 5)) }
+            if (e.key === 'ArrowRight') { e.stopPropagation(); setLargura((l) => Math.min(LARGURA_MAX, l + 5)) }
+          }}
+          className={`mx-1 w-1.5 shrink-0 cursor-col-resize rounded-full bg-white/[0.06] hover:bg-teal-300/40 ${FOCO}`}
+        />
+
+        {/* DIREITA: curadoria */}
+        <aside aria-label={t('painel')} className={`${VIDRO} flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl`}>
+          <div role="tablist" aria-label={t('modos')} className="flex gap-1 border-b border-white/[0.06] p-2">
+            {(['curadoria', 'estrutura'] as const).map((m) => (
+              <button key={m} type="button" role="tab" aria-selected={modo === m} onClick={() => setModo(m)}
+                      className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold ${modo === m ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}>
+                {t(`modo.${m}`)}
+              </button>
+            ))}
+          </div>
+          <div role="tabpanel" aria-label={t(`modo.${modo}`)} className="min-h-0 flex-1 overflow-y-auto p-3 text-sm">
+            {modo === 'curadoria' ? (
+              <EtiquetaMarcacoes item={item} painel curationId={item.curation_id} compartilhamento={item.compartilhamento} semCompartilhar />
+            ) : lista.length === 0 ? (
+              <p className="text-xs text-slate-400">{t('semMarcacoes')}</p>
+            ) : (
+              <div className="space-y-3">
+                <div role="group" aria-label={t('qualMarcacao')} className="flex flex-wrap gap-1">
+                  {lista.map((m, k) => (
+                    <button key={m.id} type="button" onClick={() => setEscolhida(k)} aria-pressed={k === escolhida}
+                            className={`rounded-lg px-2 py-1 text-[11px] ${k === escolhida ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}>
+                      {t('marcacaoN', { n: k + 1 })}
+                    </button>
+                  ))}
+                </div>
+                {marcacao && (
+                  <>
+                    {!ehTomografia(item) && (
+                      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-black">
+                        <ImagemPrincipalMarcada curationId={item.curation_id} alt={t('imagemDaMarcacao')} marcacoes={[marcacao]} />
+                      </div>
+                    )}
+                    <dl className="space-y-2 text-xs">
+                      <div>
+                        <dt className="text-[11px] uppercase tracking-wide text-slate-400">{t('identificacao')}</dt>
+                        <dd className="font-semibold text-slate-100">{textoMarcacao(marcacao)}</dd>
+                        {(dentesDaMarcacao(marcacao, item.dentes) ?? []).length > 0 && (
+                          <dd className="text-slate-300">{(dentesDaMarcacao(marcacao, item.dentes) ?? []).map(nomeDente).join(' · ')}</dd>
+                        )}
+                      </div>
+                      <div>
+                        <dt className="text-[11px] uppercase tracking-wide text-slate-400">{t('comoReconhecer')}</dt>
+                        <dd>
+                          {resultadoDef ? (
+                            <TextoDefinicao achado={textoMarcacao(marcacao)} resultado={resultadoDef} />
+                          ) : (
+                            <button type="button" onClick={() => void alternar(chaveDef, textoMarcacao(marcacao), dentesDaMarcacao(marcacao, item.dentes) ?? [], marcacao.achado_rotulo ?? undefined)}
+                                    className={`mt-1 flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-2 py-1 text-[11px] text-slate-200 hover:bg-white/10 ${FOCO}`}>
+                              <Maximize2 aria-hidden="true" className="h-3 w-3" />
+                              {t('verDescricao')}
+                            </button>
+                          )}
+                        </dd>
+                      </div>
+                      {linhasDescricao.length > 0 && (
+                        <div>
+                          <dt className="text-[11px] uppercase tracking-wide text-slate-400">{t('complementares')}</dt>
+                          {linhasDescricao.map((l, i) => (
+                            <dd key={i} className="text-slate-300">
+                              <span className="text-slate-400">{l.rotulo}: </span>{l.valor}
+                            </dd>
+                          ))}
+                        </div>
+                      )}
+                    </dl>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        </aside>
+      </div>
+    </div>
+  )
+  return typeof document !== 'undefined' ? createPortal(tela, document.body) : tela
+}

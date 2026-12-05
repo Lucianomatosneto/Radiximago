@@ -16,7 +16,7 @@ import SeletorLayout, { type Grade } from './visualizador/SeletorLayout'
 import EtiquetaMarcacoes from './visualizador/EtiquetaMarcacoes'
 import { BotaoComPrancha } from './impressao/MenuPrancha'
 import BotaoEnviar from './envios/BotaoEnviar'
-import MenuImpressao from './impressao/MenuImpressao'
+import { MenuSalvarComo } from './impressao/MenuSalvar'
 import { BotaoAnexosImagem } from './anexos/AnexosCuradoria'
 
 // ESTACAO DE TRABALHO COMO TELA DA TOMOGRAFIA (04/12/2026, decisao do Luciano:
@@ -968,7 +968,9 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
           {erro || mensagem}
         </span>
       )}
-      <MenuImpressao compacto grupos={gruposPrancha} />
+      {/* 05/12/2026 (Documento Mestre 7.1): sem icone de impressao separado -
+          imprimir fica na prancha do "Salvar como" */}
+      <MenuSalvarComo grupos={gruposPrancha} enxuto />
       <button type="button" onClick={baixarZipImagens} disabled={baixandoImagens} className={CLASSE_BOTAO_COMPACTO}
         title={t('baixarImagensZip', { total: infoSerie?.total_cortes ?? 0 })}>
         {baixandoImagens ? t('baixando') : tEstacao('baixarImagensCurto')}
@@ -1349,7 +1351,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
           </div>
             <div className="flex flex-wrap items-center justify-end gap-1.5">
               {!emGrade && <BotaoAnexosImagem key={atual.curation_id} curationId={atual.curation_id} />}
-              <MenuImpressao compacto grupos={gruposPrancha} />
+              <MenuSalvarComo grupos={gruposPrancha} enxuto />
             {infoSerie?.eh_serie ? (
               <>
                 <button

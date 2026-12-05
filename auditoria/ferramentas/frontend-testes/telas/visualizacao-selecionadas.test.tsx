@@ -1,0 +1,108 @@
+// @vitest-environment jsdom
+//
+// NOVA TELA DE VISUALIZACAO DAS SELECIONADAS (05/12/2026, Documento Mestre 3 e 6):
+// 65/35 com divisoria, grade 1x1/1x2/2x2 e paginas, imagem escolhida, painel
+// "Curadoria" e "Estrutura marcada" (identificacao, como reconhecer, dados),
+// "Trabalhar com a imagem", teclado e tomografia.
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, expect, it, vi } from 'vitest'
+import VisualizacaoSelecionadas from '../../../../frontend/src/components/visualizacao/VisualizacaoSelecionadas'
+import { montarTela, servidorFalso } from './apoio/montar'
+
+vi.mock('../../../../frontend/src/components/detalhe/ImagemPrincipalMarcada', () => ({
+  default: ({ curationId, marcacoes }: { curationId: number; marcacoes: unknown[] }) => <span data-imagem-marcada={curationId}>{marcacoes.length} marcas</span>,
+}))
+vi.mock('../../../../frontend/src/components/MiniaturaImagem', () => ({
+  default: ({ curationId }: { curationId: number }) => <span data-miniatura={curationId} />,
+}))
+vi.mock('../../../../frontend/src/components/visualizador/EtiquetaMarcacoes', () => ({
+  default: ({ item }: { item: { curation_id: number } }) => <p>ficha da imagem {item.curation_id}</p>,
+}))
+
+const MARCAS = [
+  { id: 'a', tipo: 'oval', x: 0.1, y: 0.1, largura: 0.1, altura: 0.1, achado: 'carie', achado_rotulo: 'Cárie em dentina', dentes: [36] },
+  { id: 'b', tipo: 'seta', x1: 0.1, y1: 0.1, x2: 0.2, y2: 0.2, achado: 'lesao_periapical' },
+]
+function item(n: number, extra: object = {}) {
+  return { curation_id: 100 + n, numero: n, descricao_didatica: `Caso ${n}`, tipo_radiografia: 'periapical', viewer_url: null, marcacoes: MARCAS, dentes: [36], qualidade_tecnica: 'boa', ...extra }
+}
+const ITENS = [1, 2, 3, 4, 5].map((n) => item(n))
+
+afterEach(() => cleanup())
+
+it('abre em 2x2 com paginas; escolhe imagem; grade 1x1/1x2; Trabalhar com a escolhida; teclado', async () => {
+  const usuario = userEvent.setup()
+  servidorFalso({})
+  const trabalhar = vi.fn()
+  const fechar = vi.fn()
+  montarTela(<VisualizacaoSelecionadas itens={ITENS as never} onFechar={fechar} onTrabalhar={trabalhar} />)
+  const tela = screen.getByRole('dialog', { name: 'Imagens selecionadas' })
+  expect(tela.querySelectorAll('[data-celula]')).toHaveLength(4)
+  expect(screen.getByText('Página 1 de 2')).toBeTruthy()
+  expect(screen.getByText('ficha da imagem 101')).toBeTruthy()
+  await usuario.click(screen.getByRole('button', { name: /Escolher a imagem 3/ }))
+  expect(screen.getByText('Imagem 3 de 5')).toBeTruthy()
+  expect(screen.getByText('ficha da imagem 103')).toBeTruthy()
+  await usuario.click(screen.getByRole('button', { name: 'Próxima página' }))
+  expect(tela.querySelectorAll('[data-celula]')).toHaveLength(1)
+  await usuario.click(screen.getByRole('button', { name: 'Uma imagem' }))
+  expect(tela.querySelectorAll('[data-celula]')).toHaveLength(1)
+  expect(screen.getByText('Página 3 de 5')).toBeTruthy() // continua na imagem 3
+  await usuario.click(screen.getByRole('button', { name: 'Duas imagens lado a lado' }))
+  expect(tela.querySelectorAll('[data-celula]')).toHaveLength(2)
+  await usuario.click(screen.getByRole('button', { name: /Trabalhar com a imagem/ }))
+  expect(trabalhar).toHaveBeenLastCalledWith(2)
+  fireEvent.doubleClick(screen.getByRole('button', { name: /Escolher a imagem 4/ }))
+  expect(trabalhar).toHaveBeenLastCalledWith(3)
+  // setas passam a imagem; Esc fecha
+  // (o duplo clique so abre o completo; a escolhida continua a 3)
+  fireEvent.keyDown(document, { key: 'ArrowRight' })
+  expect(screen.getByText('Imagem 4 de 5')).toBeTruthy()
+  fireEvent.keyDown(document, { key: 'ArrowLeft' })
+  expect(screen.getByText('Imagem 3 de 5')).toBeTruthy()
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(fechar).toHaveBeenCalled()
+  // marcacoes desligadas: so a miniatura
+  await usuario.click(screen.getByRole('button', { name: 'Marcações' }))
+  expect(tela.querySelector('[data-imagem-marcada]')).toBeNull()
+})
+
+it('Estrutura marcada: escolhe a marcacao, mostra a imagem so com ela, identificacao, como reconhecer e dados', async () => {
+  const usuario = userEvent.setup()
+  servidorFalso({
+    'GET /descritores/ficha?*': { corpo: { codigo: 'D1', nome: 'Cárie Dental', definicao: 'Doença do esmalte.', achados_radiograficos: ['Área radiolúcida'], fonte: 'Ficha', imagem: null } },
+    'GET /vocabulario/definicao?*': { status: 404, corpo: {} },
+    'GET /anatomia/dentes/36': { corpo: { descricao: 'Primeiro molar inferior.', fonte: 'Atlas', tem_imagem: false } },
+  })
+  montarTela(<VisualizacaoSelecionadas itens={ITENS.slice(0, 1) as never} onFechar={() => undefined} onTrabalhar={() => undefined} />)
+  await usuario.click(screen.getByRole('tab', { name: 'Estrutura marcada' }))
+  const painel = screen.getByRole('tabpanel', { name: 'Estrutura marcada' })
+  expect(within(painel).getByText('1 marcas')).toBeTruthy() // so a marcacao escolhida
+  expect(within(painel).getAllByText(/Primeiro molar inferior esquerdo/).length).toBeGreaterThan(0)
+  expect(await within(painel).findByText('Área radiolúcida')).toBeTruthy()
+  expect(within(painel).getByText(/Informações da curadoria/)).toBeTruthy()
+  await usuario.click(within(painel).getByRole('button', { name: 'Marcação 2' }))
+  expect(within(painel).getByRole('button', { name: 'Marcação 2' }).getAttribute('aria-pressed')).toBe('true')
+})
+
+it('sem marcacoes, tomografia e divisoria ajustavel', async () => {
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={[item(1, { marcacoes: [] }), item(2, { tipo_radiografia: 'tomografia' })] as never} onFechar={() => undefined} onTrabalhar={() => undefined} />)
+  expect(document.querySelectorAll('[data-miniatura]')).toHaveLength(2)
+  expect(screen.getByText(/Tomografia — use/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('tab', { name: 'Estrutura marcada' }))
+  expect(screen.getByText(/não tem estruturas marcadas/)).toBeTruthy()
+  const div = screen.getByRole('separator')
+  expect(div.getAttribute('aria-valuenow')).toBe('65')
+  fireEvent.keyDown(div, { key: 'ArrowRight' })
+  expect(div.getAttribute('aria-valuenow')).toBe('70')
+  fireEvent.keyDown(div, { key: 'ArrowLeft' })
+  fireEvent.keyDown(div, { key: 'ArrowLeft' })
+  expect(div.getAttribute('aria-valuenow')).toBe('60')
+  // arrastar: a area tem largura 0 no jsdom, entao so confere que nao quebra
+  fireEvent.pointerDown(div)
+  fireEvent.pointerMove(window, { clientX: 500 })
+  fireEvent.pointerUp(window)
+  await waitFor(() => expect(div.getAttribute('aria-valuenow')).toBe('60'))
+})

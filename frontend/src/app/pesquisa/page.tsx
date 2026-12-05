@@ -17,6 +17,7 @@ import { useDescricaoCuradoria } from '../../lib/descricaoCuradoria'
 import { calcularAmpliacao, type Ampliacao } from '../../lib/ampliacaoGrade'
 import AcoesSelecao from '../../components/pesquisa/AcoesSelecao'
 import VisualizadorSequencial from '../../components/VisualizadorSequencial'
+import VisualizacaoSelecionadas from '../../components/visualizacao/VisualizacaoSelecionadas'
 import SeletorDentesGrupos, { setasEntreBotoes } from '../../components/pesquisa/SeletorDentesGrupos'
 import type { Marcacao } from '../../lib/marcacoes'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
@@ -312,6 +313,10 @@ function PesquisaConteudo() {
   const [erro, setErro] = useState('')
   const [selecionados, setSelecionados] = useState<number[]>([])
   const [indiceVisualizador, setIndiceVisualizador] = useState<number | null>(null)
+  // 05/12/2026 (Documento Mestre 3): "Ver selecionadas" abre a nova tela de
+  // visualizacao (65/35); "Trabalhar com a imagem" abre o visualizador completo
+  // e, ao fechar, volta para ela na mesma imagem
+  const [visualizacao, setVisualizacao] = useState<number | null>(null)
 
   // Tamanho dos quadrados da grade: 5 por linha e DUAS linhas inteiras na
   // area que sobra abaixo do cabecalho (o menor entre "cabe na largura" e
@@ -1217,7 +1222,7 @@ function PesquisaConteudo() {
                       {selecionados.length > 0 && (
                         <button
                           type="button"
-                          onClick={() => setIndiceVisualizador(0)}
+                          onClick={() => setVisualizacao(0)}
                           className="flex h-8 items-center gap-1.5 rounded-lg bg-brand px-3 text-xs font-semibold text-white shadow-glow transition hover:bg-brand-hover"
                         >
                           ▶{' '}
@@ -1530,11 +1535,25 @@ function PesquisaConteudo() {
         </main>
       </div>
 
+      {visualizacao !== null && itensSelecionados.length > 0 && (
+        <VisualizacaoSelecionadas
+          itens={itensSelecionados}
+          indiceInicial={visualizacao}
+          onFechar={() => setVisualizacao(null)}
+          onTrabalhar={(indice) => {
+            setVisualizacao(null)
+            setIndiceVisualizador(indice)
+          }}
+        />
+      )}
       {indiceVisualizador !== null && itensSelecionados.length > 0 && (
         <VisualizadorSequencial
           itens={itensSelecionados}
           indiceInicial={indiceVisualizador}
-          onFechar={() => setIndiceVisualizador(null)}
+          onFechar={() => {
+            setVisualizacao(indiceVisualizador)
+            setIndiceVisualizador(null)
+          }}
           descricaoAoLado
         />
       )}

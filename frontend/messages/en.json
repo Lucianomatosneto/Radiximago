@@ -522,8 +522,8 @@
     "imagemEncontradaSingular": "image found",
     "imagensEncontradasPlural": "images found",
     "mostrandoPrimeiras": "(showing the first {quantidade})",
-    "verSelecionadasSingular": "View {quantidade} selected in sequence",
-    "verSelecionadasPlural": "View {quantidade} selected in sequence",
+    "verSelecionadasSingular": "View {quantidade} selected",
+    "verSelecionadasPlural": "View {quantidade} selected",
     "verSelecionadasCurto": "View {quantidade}",
     "selecaoLabel": "Selection:",
     "selecionarTodas": "Select all ({quantidade})",
@@ -4315,5 +4315,43 @@
     "invalidoAviso": "The invitation you opened has expired, was revoked or was already used.",
     "fecharAviso": "Close notice",
     "recebidoCadastro": "You received an invitation to Rádix Imago. Sign up; after you log in, the person who invited you releases the images."
+  },
+  "VisualizacaoSelecionadas": {
+    "titulo": "Selected images",
+    "contador": "Image {atual} of {total}",
+    "grade": "How many images on screen",
+    "gradeNome": {
+      "1x1": "One image",
+      "1x2": "Two images side by side",
+      "2x2": "Four images (2 x 2)"
+    },
+    "marcacoes": "Marks",
+    "marcacoesDica": "Show or hide the curator's marks on the images",
+    "trabalhar": "Work with the image",
+    "trabalharDica": "Opens the chosen image in the full viewer, with measurements, windows, MPR and 3D (CT)",
+    "fechar": "Close",
+    "imagens": "Images",
+    "imagemNumero": "Image {numero}",
+    "escolherImagem": "Choose image {numero} (double click: work with the image)",
+    "tomografiaDica": "CT — use “Work with the image”",
+    "paginas": "Pages",
+    "anterior": "Previous page",
+    "proxima": "Next page",
+    "pagina": "Page {atual} of {total}",
+    "divisoria": "Divider between the images and the panel (drag or use the arrow keys)",
+    "painel": "Information about the chosen image",
+    "modos": "What to show in the panel",
+    "modo": {
+      "curadoria": "Curation",
+      "estrutura": "Marked structure"
+    },
+    "semMarcacoes": "This image has no structures marked by the curator.",
+    "qualMarcacao": "Choose the mark",
+    "marcacaoN": "Mark {n}",
+    "imagemDaMarcacao": "Image with only the chosen mark",
+    "identificacao": "Identification",
+    "comoReconhecer": "How it is recognized on the image",
+    "verDescricao": "See the description and radiographic findings",
+    "complementares": "Curation information"
   }
 }

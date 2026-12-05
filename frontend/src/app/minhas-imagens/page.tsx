@@ -14,7 +14,6 @@ import BotaoHolofote from '../../components/detalhe/BotaoHolofote'
 import CamadaSegmentacoes from '../../components/segmentacao/CamadaSegmentacoes'
 import { BotaoPintura, usePinturaNaGrade } from '../../components/segmentacao/PinturaNaGrade'
 import VisualizadorSequencial, { type ItemSequencia } from '../../components/VisualizadorSequencial'
-import MenuImpressao from '../../components/impressao/MenuImpressao'
 import BotaoEnviar from '../../components/envios/BotaoEnviar'
 import { MenuSalvarComo } from '../../components/impressao/MenuSalvar'
 import { useDescricaoCuradoria } from '../../lib/descricaoCuradoria'
@@ -437,7 +436,6 @@ export default function MinhasImagensPage() {
 
                   <div className="ml-auto flex flex-wrap items-center gap-1.5">
                     <MenuSalvarComo grupos={gruposAcoes} enxuto soIcone={barraRolada} />
-                    <MenuImpressao grupos={gruposAcoes} enxuto soIcone={barraRolada} />
                     {/* ENVIAR (04/12/2026): um botao so - para o meu e-mail (as
                         selecionadas, sem tomografia, ou a prancha) ou para outra
                         pessoa ou grupo do Radix (as selecionadas) */}

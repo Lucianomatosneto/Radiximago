@@ -32,7 +32,12 @@ vi.mock('../../../../frontend/src/components/MiniaturaImagem', () => ({
   },
 }))
 vi.mock('../../../../frontend/src/components/VisualizadorSequencial', () => ({
-  default: ({ itens }: { itens: { numero: number }[] }) => <div role="dialog" aria-label="visualizador em sequência">imagens {itens.map((i) => i.numero).join(',')}</div>,
+  default: ({ itens, indiceInicial, onFechar }: { itens: { numero: number }[]; indiceInicial: number; onFechar: () => void }) => (
+    <div role="dialog" aria-label="visualizador em sequência">
+      imagens {itens.map((i) => i.numero).join(',')} desde {indiceInicial}
+      <button type="button" onClick={onFechar}>fechar visualizador</button>
+    </div>
+  ),
 }))
 vi.mock('../../../../frontend/src/components/impressao/MenuImpressao', () => ({ default: () => null }))
 // 22/11/2026: "Enviar para um grupo" (teste proprio); aqui so se aparece e com quais imagens
@@ -367,8 +372,18 @@ describe('resultados: selecao e acoes', () => {
     await abrir(rotasPadrao())
     await pesquisarTudo(usuario)
     await usuario.click(screen.getAllByRole('checkbox', { name: /^Selecionar imagem #/ })[2])
-    await usuario.click(screen.getByRole('button', { name: /Ver 1 selecionada em sequência/ }))
-    expect(screen.getByRole('dialog', { name: 'visualizador em sequência' }).textContent).toContain('imagens 3')
+    await usuario.click(screen.getByRole('button', { name: /Ver 1 selecionada/ }))
+    // 05/12/2026 (Documento Mestre 3): primeiro a nova tela de visualizacao;
+    // "Trabalhar com a imagem" abre o visualizador completo e, fechando, volta
+    expect(screen.getByRole('dialog', { name: 'Imagens selecionadas' })).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: 'visualizador em sequência' })).toBeNull()
+    await usuario.click(screen.getByRole('button', { name: /Trabalhar com a imagem/ }))
+    expect(screen.getByRole('dialog', { name: 'visualizador em sequência' }).textContent).toContain('imagens 3 desde 0')
+    expect(screen.queryByRole('dialog', { name: 'Imagens selecionadas' })).toBeNull()
+    await usuario.click(screen.getByRole('button', { name: 'fechar visualizador' }))
+    expect(screen.getByRole('dialog', { name: 'Imagens selecionadas' })).toBeTruthy()
+    await usuario.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Imagens selecionadas' })).toBeNull()
   })
 
   it('"Salvar em Minhas imagens" salva as selecionadas e informa; falha parcial e avisada', async () => {
