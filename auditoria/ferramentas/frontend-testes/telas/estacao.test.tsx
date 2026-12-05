@@ -52,6 +52,8 @@ const motor = vi.hoisted(() => ({
   tracarArcada: vi.fn(),
   naTela: vi.fn((_p: string, m: number[]) => (m[0] < 0 ? null : [m[0] * 10, m[1] * 10] as [number, number])),
   falhaAbrir: '' as string,
+  // Inicio/Fim (05/12): posicao do corte que a cena devolve em planoAtual
+  plano: null as null | { normal: number[]; cima: number[]; centro: number[] },
 }))
 
 vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
@@ -65,7 +67,7 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     }
     fechar() { motor.fechar() }
     vp() { return { getCamera: () => ({ viewUp: [0, -1, 0], viewPlaneNormal: [0, 0, -1] }) } }
-    planoAtual(p: string) { return p === 'tresD' ? null : { normal: [0, 0.5, 0.866], cima: [0, -0.866, 0.5], centro: [10, 20, 30] } }
+    planoAtual(p: string) { return p === 'tresD' ? null : motor.plano ?? { normal: [0, 0.5, 0.866], cima: [0, -0.866, 0.5], centro: [10, 20, 30] } }
     escolherFerramenta(n: string) { motor.escolherFerramenta(n) }
     janela(l: number | null, n: number | null) { motor.janela(l, n) }
     espessura(mm: number, modo: string) { motor.espessura(mm, modo) }
@@ -799,3 +801,64 @@ it('panoramica: erros do servidor, cancelar, sem conexao; estudante nao publica'
   act(() => { for (let i = 0; i < 70; i++) motor.aoPonto!([i, i, 0], [i, i]) })
   expect(screen.getByText(/60 de até 60 pontos/)).toBeTruthy()
 })
+
+// INICIO e FIM dos cortes (05/12/2026): marcar no corte da tela em vez de
+// digitar De/Ate; as imagens geradas aparecem como icones na mesma tela
+it('Inicio e Fim: a serie vai do corte marcado no Inicio ao do Fim; miniaturas e passador', async () => {
+  URL.createObjectURL = vi.fn(() => 'blob:mini')
+  URL.revokeObjectURL = vi.fn()
+  const s = servidorFalso({
+    'GET /pasta?estudo=1.2.3': { corpo: { itens: [], bytes_usados: 0, limite_bytes: 1024 ** 3 } },
+    'POST /pasta/reformatacao': { status: 201, corpo: { id: 7, tipo: 'reformatacao', nome: '', estudo_uid: '9.9', serie_uid: '9.9.1', numero_serie: 9901, total_imagens: 3, bytes: 1, criado_em: null, parametros: {} } },
+    'GET /pasta/7/imagem/*': { corpo: 'png' },
+  })
+  await abrir()
+  await volumeChegou()
+  // Inicio no corte 40 (z = 12 mm), Fim no corte 50 (z = 15 mm), axial olhando para -z
+  motor.plano = { normal: [0, 0, -1], cima: [0, -1, 0], centro: [5, 5, 12] }
+  act(() => motor.callbacks!.aoQuadro('axial', { corte: 40, total: 128, zoom: 1, largura: null, nivel: null }))
+  fireEvent.click(screen.getByRole('button', { name: 'Início' }))
+  expect(screen.getByText('Início: Axial, corte 40 de 128')).toBeTruthy()
+  motor.plano = { normal: [0, 0, -1], cima: [0, -1, 0], centro: [5, 5, 9] }
+  act(() => motor.callbacks!.aoQuadro('axial', { corte: 50, total: 128, zoom: 1, largura: null, nivel: null }))
+  fireEvent.click(screen.getByRole('button', { name: 'Fim' }))
+  expect(screen.getByText('Fim: Axial, corte 50 de 128')).toBeTruthy()
+  expect(screen.getByText('Do Início ao Fim: 3.0 mm')).toBeTruthy()
+  expect((screen.getByLabelText('De (mm)') as HTMLInputElement).value).toBe('0')
+  expect((screen.getByLabelText('Até (mm)') as HTMLInputElement).value).toBe('3')
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar na minha pasta' }))
+  fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Salvar' }))
+  expect(await screen.findByText(/Salvo na sua pasta: 3 imagens/)).toBeTruthy()
+  // o plano e a posicao sao os do Inicio, mesmo que a tela ja esteja em outro corte
+  expect(s.pedidos.find((p) => p.metodo === 'POST')!.corpo).toMatchObject({
+    normal: [0, 0, -1], cima: [0, -1, 0], centro: [5, 5, 12], inicio_mm: 0, fim_mm: 3, serie_uid: '1.2.3.1',
+  })
+  // as imagens geradas aparecem como icones; clicar abre o passador naquela imagem
+  const icones = await screen.findAllByRole('button', { name: /^Ver a imagem/ })
+  expect(icones).toHaveLength(3)
+  await waitFor(() => expect(s.pedidos.filter((p) => p.caminho.startsWith('/pasta/7/imagem/'))).toHaveLength(3))
+  fireEvent.click(screen.getByRole('button', { name: 'Ver a imagem 2' }))
+  expect(await screen.findByRole('dialog', { name: /Imagens de/ })).toBeTruthy()
+  // digitar De/Ate a mao desliga as marcas
+  fireEvent.change(screen.getByLabelText('De (mm)'), { target: { value: '-5' } })
+  expect(screen.queryByText(/Início: Axial/)).toBeNull()
+  motor.plano = null
+})
+
+it('Inicio e Fim em quadros diferentes: avisa e nao marca; 3D nao marca; limpar', async () => {
+  await abrir()
+  await volumeChegou()
+  fireEvent.click(screen.getByRole('button', { name: 'Início' }))
+  expect(screen.getByText(/Início: Axial/)).toBeTruthy()
+  // outro quadro (sagital): Fim recusado
+  fireEvent.pointerDown(screen.getByRole('region', { name: 'Sagital' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Fim' }))
+  expect(screen.getByRole('alert').textContent).toMatch(/mesmo quadro/)
+  expect(screen.queryByText(/Fim: /)).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Limpar Início e Fim' }))
+  expect(screen.queryByText(/Início: Axial/)).toBeNull()
+  fireEvent.pointerDown(screen.getByRole('region', { name: '3D' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Início' }))
+  expect(screen.getByRole('alert').textContent).toMatch(/Clique num quadro de plano/)
+})
+

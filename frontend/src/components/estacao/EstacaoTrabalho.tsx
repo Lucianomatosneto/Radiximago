@@ -29,7 +29,9 @@ import { useConfirmacao } from '../useConfirmacao'
 import { Pilula, Secao } from './partes'
 import MelhoresMomentos from './MelhoresMomentos'
 import EstruturasNo3d from './EstruturasNo3d'
-import PastaPessoal from './PastaPessoal'
+import PastaPessoal, { type ItemPasta } from './PastaPessoal'
+import MiniaturasGeradas from './MiniaturasGeradas'
+import { faixaDasMarcas, mesmoPlano, type MarcaCorte } from '../../lib/estacao/inicioFim'
 import PainelPanoramica from './PainelPanoramica'
 import { MAX_PONTOS, caminhoSuave, type PontoArcada } from '../../lib/estacao/arcada'
 import { PREDEFINICOES_3D, SEM_RECORTE, VISTAS_3D, type ModoRecorte, type Predefinicao3d, type Recorte } from '../../lib/estacao/transferencia'
@@ -253,6 +255,11 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [gerMensagem, setGerMensagem] = useState('')
   const [gerErro, setGerErro] = useState('')
   const [geradas, setGeradas] = useState<SerieGerada[]>([])
+  // INICIO e FIM dos cortes (05/12/2026): marcados no corte que esta na tela
+  const [marcaInicio, setMarcaInicio] = useState<MarcaCorte | null>(null)
+  const [marcaFim, setMarcaFim] = useState<MarcaCorte | null>(null)
+  const [ultimoGerado, setUltimoGerado] = useState<ItemPasta | null>(null)
+  const usandoMarcas = Boolean(marcaInicio && marcaFim)
   const [recarregarSeries, setRecarregarSeries] = useState(0)
   // pasta pessoal (01/12/2026): muda quando algo foi salvo nela (a lista recarrega)
   const [versaoPasta, setVersaoPasta] = useState(0)
@@ -458,10 +465,44 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   // como tomografia reformatada:
   //  - destino "pasta": na PASTA PESSOAL (estudo privado, so a pessoa ve);
   //  - destino "estudo": serie nova DENTRO do estudo (curador e administrador).
+  /** INICIO / FIM: guarda o corte que esta no quadro ativo */
+  function marcarCorte(tipo: 'inicio' | 'fim') {
+    setGerErro('')
+    const plano = ativo === 'tresD' ? null : cena.current?.planoAtual(ativo)
+    const i = ativo === 'tresD' ? undefined : info[ativo]
+    if (!plano || ativo === 'tresD') {
+      setGerErro(t('gerar.escolhaPlano'))
+      return
+    }
+    const marca: MarcaCorte = { plano: ativo, ...plano, corte: i?.corte ?? 0, total: i?.total ?? 0 }
+    const outra = tipo === 'inicio' ? marcaFim : marcaInicio
+    if (outra && !mesmoPlano(marca, outra)) {
+      setGerErro(t('inicioFim.planoDiferente'))
+      return
+    }
+    const inicio = tipo === 'inicio' ? marca : marcaInicio
+    const fim = tipo === 'fim' ? marca : marcaFim
+    if (tipo === 'inicio') setMarcaInicio(marca)
+    else setMarcaFim(marca)
+    if (inicio && fim) {
+      const faixa = faixaDasMarcas(inicio, fim)
+      setGerDe(faixa.de)
+      setGerAte(faixa.ate)
+    }
+  }
+
+  function limparMarcas() {
+    setMarcaInicio(null)
+    setMarcaFim(null)
+  }
+
   async function gerarSerie(destino: 'pasta' | 'estudo') {
     setGerMensagem('')
     setGerErro('')
-    const plano = ativo === 'tresD' ? null : cena.current?.planoAtual(ativo)
+    // com Inicio e Fim marcados: o plano e a posicao do Inicio (a faixa vai
+    // de 0 ate a distancia do Fim); senao, o plano do quadro ativo e o De/Ate
+    const plano = usandoMarcas && marcaInicio ? faixaDasMarcas(marcaInicio, marcaFim as MarcaCorte).plano
+      : ativo === 'tresD' ? null : cena.current?.planoAtual(ativo)
     if (!plano || !serie) {
       setGerErro(t('gerar.escolhaPlano'))
       return
@@ -470,7 +511,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     const naPasta = destino === 'pasta'
     const ok = await pedirConfirmacao({
       titulo: t(naPasta ? 'gerar.pastaTitulo' : 'gerar.confirmarTitulo'),
-      texto: t(naPasta ? 'gerar.pastaTexto' : 'gerar.confirmarTexto', { cortes, plano: t(`plano.${ativo}`) }),
+      texto: t(naPasta ? 'gerar.pastaTexto' : 'gerar.confirmarTexto', { cortes, plano: t(`plano.${usandoMarcas && marcaInicio ? marcaInicio.plano : ativo}`) }),
       botao: t(naPasta ? 'gerar.pastaBotao' : 'gerar.confirmarBotao'),
       cancelar: t('gerar.cancelar'),
     })
@@ -503,6 +544,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       }
       if (naPasta) {
         setGerMensagem(t('gerar.salvaNaPasta', { cortes: dados.total_imagens }))
+        if (typeof dados?.id === 'number') setUltimoGerado(dados as ItemPasta)
         setVersaoPasta((n) => n + 1)
       } else {
         setGerMensagem(t('gerar.pronta', { numero: dados.numero_serie, cortes: dados.total_cortes }))
@@ -1005,16 +1047,35 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           </Secao>
 
           <Secao titulo={t('secao.gerar')}>
-              <p className="text-[11px] leading-relaxed text-slate-400">{t('gerar.dica', { plano: t(`plano.${ativo}`) })}</p>
+              <p className="text-[11px] leading-relaxed text-slate-400">{t('inicioFim.dica')}</p>
+              <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={t('inicioFim.grupo')}>
+                <Pilula ativo={Boolean(marcaInicio)} onClick={() => marcarCorte('inicio')} titulo={t('inicioFim.inicioDica')}>
+                  {t('inicioFim.inicio')}
+                </Pilula>
+                <Pilula ativo={Boolean(marcaFim)} onClick={() => marcarCorte('fim')} titulo={t('inicioFim.fimDica')}>
+                  {t('inicioFim.fim')}
+                </Pilula>
+              </div>
+              {(marcaInicio || marcaFim) && (
+                <div className="space-y-0.5 font-mono text-[11px] text-slate-300" role="status">
+                  {marcaInicio && <p>{t('inicioFim.marcadoInicio', { plano: t(`plano.${marcaInicio.plano}`), corte: marcaInicio.corte, total: marcaInicio.total })}</p>}
+                  {marcaFim && <p>{t('inicioFim.marcadoFim', { plano: t(`plano.${marcaFim.plano}`), corte: marcaFim.corte, total: marcaFim.total })}</p>}
+                  {usandoMarcas && <p className="text-teal-200">{t('inicioFim.distancia', { mm: Math.abs(gerAte - gerDe).toFixed(1) })}</p>}
+                  <button type="button" onClick={limparMarcas} className="text-slate-400 underline decoration-white/20 underline-offset-2 hover:text-white">
+                    {t('inicioFim.limpar')}
+                  </button>
+                </div>
+              )}
+              <p className="text-[11px] leading-relaxed text-slate-500">{t('gerar.dica', { plano: t(`plano.${ativo}`) })}</p>
               <div className="grid grid-cols-3 gap-1.5 text-xs">
                 <label className="block text-slate-400">
                   {t('gerar.de')}
-                  <input type="number" step={0.5} min={-300} max={300} value={gerDe} onChange={(e) => setGerDe(Number(e.target.value))}
+                  <input type="number" step={0.5} min={-300} max={300} value={gerDe} onChange={(e) => { limparMarcas(); setGerDe(Number(e.target.value)) }}
                     className="mt-0.5 w-full rounded-lg border border-white/10 bg-black/35 px-2 py-1 font-mono text-slate-100" />
                 </label>
                 <label className="block text-slate-400">
                   {t('gerar.ate')}
-                  <input type="number" step={0.5} min={-300} max={300} value={gerAte} onChange={(e) => setGerAte(Number(e.target.value))}
+                  <input type="number" step={0.5} min={-300} max={300} value={gerAte} onChange={(e) => { limparMarcas(); setGerAte(Number(e.target.value)) }}
                     className="mt-0.5 w-full rounded-lg border border-white/10 bg-black/35 px-2 py-1 font-mono text-slate-100" />
                 </label>
                 <label className="block text-slate-400">
@@ -1038,7 +1099,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               <button
                 type="button"
                 onClick={() => void gerarSerie('pasta')}
-                disabled={salvandoPasta || gerando || ativo === 'tresD' || !volume?.carregado}
+                disabled={salvandoPasta || gerando || (ativo === 'tresD' && !usandoMarcas) || !volume?.carregado}
                 className={BOTAO_PRINCIPAL}
               >
                 <FolderPlus aria-hidden="true" className="h-4 w-4" />
@@ -1048,7 +1109,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 <button
                   type="button"
                   onClick={() => void gerarSerie('estudo')}
-                  disabled={gerando || salvandoPasta || ativo === 'tresD' || !volume?.carregado}
+                  disabled={gerando || salvandoPasta || (ativo === 'tresD' && !usandoMarcas) || !volume?.carregado}
                   title={t('gerar.publicarDica')}
                   className={BOTAO_SECUNDARIO}
                 >
@@ -1058,6 +1119,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               )}
               {gerErro && <p role="alert" className="text-xs text-red-300">{gerErro}</p>}
               {gerMensagem && <p role="status" className={`text-xs ${SUCESSO}`}>{gerMensagem}</p>}
+              {ultimoGerado && <MiniaturasGeradas key={ultimoGerado.id} item={ultimoGerado} />}
               {podeGerarSerie && geradas.length > 0 && (
                 <ul className="space-y-1" aria-label={t('gerar.geradas')}>
                   {geradas.map((g) => (
