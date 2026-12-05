@@ -20,7 +20,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import {
+import { Clapperboard,
   ArrowLeft, ArrowUpRight, Camera, LogOut, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, Columns3, Contrast, Crosshair, Expand, Keyboard, LayoutGrid,
   LayoutPanelLeft, Maximize2, Minimize2, Move, PanelRightClose, PanelRightOpen, RotateCcw, Ruler, Scan, Shrink, Square,
   SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, Undo2, Redo2, Wand2, Activity, SquareStack, Rotate3d, Scissors, Spline, FolderOpen, Star, GraduationCap, Bone, Shapes, FileText, type LucideIcon,
@@ -33,6 +33,7 @@ import PastaPessoal, { type ItemPasta } from './PastaPessoal'
 import MiniaturasGeradas from './MiniaturasGeradas'
 import AulaGuiada, { type EstadoTela, type PassoAula } from './AulaGuiada'
 import PerfilDensidade from './PerfilDensidade'
+import GravarVideo from './GravarVideo'
 import PlanejamentoImplante, { CamadaPlanejamento, type EstadoPlanejamento } from './PlanejamentoImplante'
 import { MARGEM_PADRAO_MM, folgaAoCanal } from '../../lib/estacao/implante'
 import {
@@ -193,6 +194,7 @@ const GRUPOS_PAINEL = [
   { chave: 'pasta', icone: FolderOpen },
   { chave: 'momentos', icone: Star },
   { chave: 'aula', icone: GraduationCap },
+  { chave: 'video', icone: Clapperboard },
   { chave: 'planejamento', icone: Bone },
   { chave: 'estruturas', icone: Shapes },
   { chave: 'ficha', icone: FileText },
@@ -1086,6 +1088,20 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           <Grupo chave="planejamento" atual={grupoPainel}>
           <Secao titulo={t('secao.planejamento')}>
             <PlanejamentoImplante estado={estadoPlan} mudar={mudarPlan} colocarImplante={colocarImplante} aoMarcar={marcarCanal} />
+          </Secao>
+          </Grupo>
+
+          <Grupo chave="video" atual={grupoPainel}>
+          <Secao titulo={t('secao.video')}>
+            <GravarVideo
+              ativo={ativo}
+              quadro={ativo === 'tresD' ? undefined : info[ativo] ? { corte: info[ativo]!.corte, total: info[ativo]!.total } : undefined}
+              marcas={marcaInicio && marcaFim && marcaInicio.plano === ativo ? { de: marcaInicio.corte, ate: marcaFim.corte } : null}
+              gravar={(pedido, aoProgresso, aoComecar) => {
+                if (!cena.current) return Promise.reject(new Error('sem cena'))
+                return cena.current.gravarVideo(pedido, aoProgresso, aoComecar)
+              }}
+            />
           </Secao>
           </Grupo>
 

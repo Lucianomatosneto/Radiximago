@@ -27,6 +27,7 @@ import { amostrar, escalaDoExame, faixaDaJanela, limiarAcima, limiarOsso, paraEx
 import { letraDoVetor } from './orientacao'
 import { cameraDaTomada, tamanhoDaFoto, type Camera3d, type Tomada } from './rotacao'
 import { pixelDoIndice } from './arcada'
+import { MARCA_DO_VIDEO, tamanhoDoVideo, type FormatoVideo } from './video'
 import {
   CAMERA_DA_VISTA, SEM_RECORTE, limiarPadrao, normalizarRecorte, planosDoRecorte, semRecorte, transferencia,
   type ModoRecorte, type Predefinicao3d, type Recorte, type Vista3d,
@@ -835,6 +836,103 @@ export class Cena {
       v.render()
     }
     return fotos
+  }
+
+  /**
+   * VIDEO (05/12/2026, item 13): grava a rolagem dos `cortes` (indices) de um
+   * plano 2D, ou a volta do 3D pelos `angulos` (graus para a direita), num
+   * video no proprio navegador. O gravador fica PAUSADO enquanto cada quadro
+   * e desenhado e so grava 1/fps segundo de cada um: assim a velocidade do
+   * video e a escolhida, mesmo num computador lento. No fim a vista VOLTA
+   * para onde estava. `parar()` (devolvida em
+   * `aoComecar`) encerra antes e entrega o que ja foi gravado.
+   */
+  async gravarVideo(
+    pedido: { plano: Plano; cortes?: number[]; angulos?: number[]; fps: number; formato: FormatoVideo },
+    aoProgresso?: (feitos: number, total: number) => void,
+    aoComecar?: (parar: () => void) => void,
+  ): Promise<Blob> {
+    const v = this.vp(pedido.plano) as unknown as {
+      getCamera: () => Record<string, unknown> & Camera3d
+      setCamera: (c: Record<string, unknown>) => void
+      render: () => void
+      canvas: HTMLCanvasElement
+      getSliceIndex?: () => number
+    } | null
+    if (!v) throw new Error('quadro indisponivel')
+    const rotacao = pedido.plano === 'tresD'
+    const passos = rotacao ? pedido.angulos ?? [] : pedido.cortes ?? []
+    if (!passos.length) throw new Error('nada para gravar')
+    if (typeof MediaRecorder === 'undefined') throw new Error('gravador indisponivel')
+
+    const [largura, altura] = tamanhoDoVideo(v.canvas.width, v.canvas.height)
+    const tela = document.createElement('canvas')
+    tela.width = largura
+    tela.height = altura
+    const ctx = tela.getContext('2d')
+    if (!ctx) throw new Error('gravador indisponivel')
+    const fluxo = (tela as HTMLCanvasElement & { captureStream: (fps?: number) => MediaStream }).captureStream(0)
+    const trilha = fluxo.getVideoTracks()[0] as MediaStreamTrack & { requestFrame?: () => void }
+    const gravador = new MediaRecorder(fluxo, { mimeType: pedido.formato.mime, videoBitsPerSecond: 6_000_000 })
+    const pedacos: Blob[] = []
+    gravador.ondataavailable = (e) => { if (e.data.size) pedacos.push(e.data) }
+    const terminou = new Promise<void>((ok) => { gravador.onstop = () => ok() })
+
+    const original = v.getCamera()
+    const frente: Camera3d = { focalPoint: [...original.focalPoint], position: [...(original.position ?? [])], viewUp: [...original.viewUp] }
+    let parado = false
+    aoComecar?.(() => { parado = true })
+    const intervalo = 1000 / pedido.fps
+    const marca = Math.max(12, Math.round(altura / 40))
+
+    gravador.start()
+    gravador.pause()
+    try {
+      for (const [i, passo] of passos.entries()) {
+        if (parado) break
+        if (rotacao) {
+          const cam = cameraDaTomada(frente, { direcao: 'direita', graus: passo })
+          const n0 = cam.position.map((x, k) => x - cam.focalPoint[k])
+          const n = Math.hypot(n0[0], n0[1], n0[2]) || 1
+          v.setCamera({ ...cam, viewPlaneNormal: n0.map((x) => x / n) })
+          this.aplicarRecorte()
+        } else {
+          const atual = v.getSliceIndex?.() ?? 0
+          if (passo !== atual) core.utilities.scroll(v as never, { delta: passo - atual })
+        }
+        v.render()
+        await doisQuadros()
+        ctx.fillStyle = '#000'
+        ctx.fillRect(0, 0, largura, altura)
+        ctx.drawImage(v.canvas, 0, 0, largura, altura)
+        ctx.font = `600 ${marca}px system-ui, sans-serif`
+        ctx.textAlign = 'right'
+        ctx.textBaseline = 'bottom'
+        ctx.fillStyle = 'rgba(0,0,0,0.55)'
+        ctx.fillText(MARCA_DO_VIDEO, largura - marca * 0.6 + 1, altura - marca * 0.5 + 1)
+        ctx.fillStyle = 'rgba(255,255,255,0.85)'
+        ctx.fillText(MARCA_DO_VIDEO, largura - marca * 0.6, altura - marca * 0.5)
+        gravador.resume()
+        trilha.requestFrame?.()
+        await new Promise((ok) => setTimeout(ok, intervalo))
+        gravador.pause()
+        aoProgresso?.(i + 1, passos.length)
+      }
+    } finally {
+      gravador.stop()
+      fluxo.getTracks().forEach((tr) => tr.stop())
+      if (rotacao) {
+        const n0 = frente.position.map((x, k) => x - frente.focalPoint[k])
+        const n = Math.hypot(n0[0], n0[1], n0[2]) || 1
+        v.setCamera({ ...frente, viewPlaneNormal: n0.map((x) => x / n) })
+        this.aplicarRecorte()
+      } else {
+        v.setCamera(original)
+      }
+      v.render()
+    }
+    await terminou
+    return new Blob(pedacos, { type: pedido.formato.mime.split(';')[0] })
   }
 
   /**

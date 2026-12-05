@@ -478,3 +478,39 @@ Seção **"Planejamento educacional (implante e canal)"**, que começa fechada. 
 ## Painel da Estação em ícones (05/12/2026)
 
 O painel da direita virou uma **grade de ícones com o nome embaixo**: Protocolos, Série, Janela, Espessura, Ângulo, 3D, Medidas, Reformatar, Panorâmica, Minha pasta, Momentos, Aula e Implante, mais Estruturas e Ficha quando existem. **Ao passar o mouse**, aparece a descrição do que cada um faz. Clicar mostra só aquela seção logo abaixo; o ícone de Medidas mostra quantas medidas existem. As seções escondidas continuam funcionando por trás: uma aula em apresentação, o canal marcado ou uma captura não se perdem ao trocar de ícone. Código: `GRUPOS_PAINEL`, `Grupo` e `GradeDoPainel` em `EstacaoTrabalho.tsx`; textos em `Estacao.grupos`.
+
+## Vídeo para aula (05/12/2026, item 13 do plano da Estação)
+
+Ícone **Vídeo** no painel da direita. Grava um vídeo para aulas e slides:
+
+- **Rolagem dos cortes** do quadro 2D ativo (axial, sagital ou coronal).
+  Escolha do corte e até o corte, use **Todos** ou **Usar Início/Fim**, se
+  as marcas estiverem no mesmo plano. "De 80 até 20" grava de trás para
+  frente.
+- **Volta do 3D**: uma volta completa (360°) a partir da vista atual, com a
+  duração escolhida (2 a 30 s).
+- **Velocidade**: 4 a 30 quadros por segundo (padrão 12). No máximo 600
+  quadros por vídeo; acima disso, os cortes são pulados por igual.
+- **Formato**: MP4 (H.264) quando o navegador grava MP4, como o Chrome e o
+  Edge atuais; senão, WebM. O lado maior do vídeo tem até 1280 px.
+
+**Como funciona** (`lib/estacao/video.ts` para a matemática e
+`Cena.gravarVideo` para a gravação):
+
+1. Cada quadro é desenhado com o gravador do navegador (MediaRecorder)
+   pausado.
+2. O gravador grava exatamente 1/fps segundo daquele quadro. Assim a
+   velocidade do vídeo é a escolhida, mesmo num computador lento.
+3. No fim, a vista volta para onde estava.
+
+**Privacidade (LGPD)**:
+- O vídeo é montado no próprio navegador e baixado pela pessoa. Nada vai
+  para o servidor e nada é registrado.
+- Só a imagem entra no vídeo, com a marca "Rádix Imago · uso educacional".
+- Medidas, linhas e textos da tela não entram.
+
+**Testes**:
+- `vitest/estacao-video.test.ts` (matemática);
+- `telas/estacao.test.tsx` (tela);
+- conferido num Chrome real com o volume sintético: MP4 de 128 cortes com
+  a duração certa, e a volta do 3D de 12 quadros.

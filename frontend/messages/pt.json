@@ -4035,7 +4035,8 @@
       "momentos": "Melhores momentos",
       "protocolos": "Protocolos de 1 clique",
       "aula": "Aula guiada e exercício",
-      "planejamento": "Planejamento educacional (implante e canal)"
+      "planejamento": "Planejamento educacional (implante e canal)",
+      "video": "Vídeo para aula"
     },
     "matriz": "Matriz",
     "voxel": "Voxel",
@@ -4602,7 +4603,37 @@
       "ficha": {
         "nome": "Ficha",
         "dica": "Informações da ficha da imagem"
+      },
+      "video": {
+        "nome": "Vídeo",
+        "dica": "Gravar vídeo da rolagem dos cortes ou da volta do 3D, para aulas e slides"
       }
+    },
+    "video": {
+      "dica": "Grava a rolagem dos cortes do quadro ativo ou a volta completa do 3D. O vídeo é montado no seu navegador e não vai para o servidor.",
+      "modo": "O que gravar",
+      "modos": {
+        "cortes": "Rolagem dos cortes",
+        "rotacao": "Volta do 3D"
+      },
+      "escolha2d": "Clique num quadro 2D (axial, sagital ou coronal) para gravar os cortes.",
+      "escolha3d": "Clique no quadro 3D para gravar a volta.",
+      "de": "Do corte",
+      "ate": "Até o corte",
+      "todos": "Todos ({total})",
+      "usarInicioFim": "Usar Início/Fim",
+      "segundos": "Duração da volta (segundos)",
+      "velocidade": "Velocidade (quadros por segundo)",
+      "resumo": "{quadros} quadros · {segundos} s · {formato}",
+      "gravar": "Gravar vídeo",
+      "gravando": "Gravando o vídeo",
+      "gravandoN": "Gravando… {feitos} de {total}. Não mexa na imagem até terminar.",
+      "parar": "Parar e guardar o que já foi gravado",
+      "pronto": "Vídeo pronto ({mb} MB).",
+      "baixar": "Baixar vídeo",
+      "erro": "Não foi possível gravar o vídeo. Tente com menos cortes ou velocidade menor.",
+      "semSuporte": "Este navegador não grava vídeo. Use o Chrome, o Edge ou o Firefox atualizados.",
+      "aviso": "Só a imagem entra no vídeo, com a marca \"uso educacional\". Medidas e textos da tela não entram."
     }
   },
   "Enviar": {
