@@ -394,3 +394,29 @@ Tabela `audit_logs`: usuário, ação, entidade, resultado, detalhes e horário 
 | 1.10 | 19/10/2026 | Tailwind 4: fim dos 7 avisos das ferramentas de montagem (seção 7) |
 | 1.9 | 19/10/2026 | Grupo 6: Argon2id e senhas de até 128 caracteres, lista de senhas vazadas (3.3), login em duas etapas (3.4), antivírus como risco aceito até a implantação (9) |
 | 1.8 | 18/10/2026 | Grupo 4: CSP completa nas telas (5.1), nome de arquivo definido pelo servidor (6), chave do serviço de voz (9.1); limites em `REGRAS_DE_NEGOCIO.md` |
+
+## Troca da senha do banco de dados (05/12/2026)
+
+**Situação verificada:** nenhuma senha real do banco aparece no histórico do
+GitHub. O `.env` nunca foi enviado (`.gitignore`) e os exemplos usam só
+textos de modelo (`REPITA_A_SENHA`, `ci_descartavel`). O banco também não
+fica exposto: o PostgreSQL não abre porta no computador, e o túnel da
+Cloudflare só publica o site, a API e o visualizador. A troca é uma
+**precaução**, porque o repositório é público.
+
+**Como trocar:** rode `.\scripts\trocar-senha-banco.ps1` (PowerShell, na
+pasta do projeto, com o Radix ligado). O script:
+
+1. guarda uma cópia do `.env`;
+2. sorteia uma senha forte (64 caracteres hexadecimais), que não aparece na
+   tela;
+3. troca a senha dentro do banco. Se der erro, para sem mexer no `.env`;
+4. grava a senha nova em `POSTGRES_PASSWORD` e `DATABASE_URL`;
+5. religa a API e a cópia de segurança;
+6. confere se a API voltou a falar com o banco (`/health/database`).
+
+Os dados do banco não são apagados. Para desfazer, rode
+`.\scripts\trocar-senha-banco.ps1 -Voltar`, que restaura a última cópia.
+
+**No servidor externo**, todas as senhas e chaves devem ser trocadas de novo
+(item 1 da lista de pré-produção).
