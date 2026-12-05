@@ -87,3 +87,41 @@ def test_busca_conta_marcacoes_da_ficha_e_dos_achados_sem_repetir(client, criar_
     finally:
         db.query(Achado).filter(Achado.curation_id == ficha.id).delete()
         db.commit()
+
+
+# 05/12/2026: na tomografia, a imagem pronta do Orthanc saia preta (corte de
+# 16 bits sem escala). Agora vai o corte axial do meio com o contraste do Radix.
+def test_tomografia_usa_o_corte_axial_do_meio(client, criar_usuario, criar_ficha, monkeypatch):
+    import numpy as np
+
+    from app.modules.reconstrucao import fonte
+
+    usuario = criar_usuario()
+    token = obter_token(client, usuario.email)
+    ficha = criar_ficha(tipo_radiografia="tomografia")
+    pedidos_orthanc: list[str] = []
+    monkeypatch.setattr(search_router.orthanc_client, "obter_preview_instancia", lambda i: pedidos_orthanc.append(i) or _png(10, 10))
+
+    class G:
+        ids = [f"c{i}" for i in range(9)]
+
+    cortes: list[tuple[str, int]] = []
+    monkeypatch.setattr(fonte, "geometria", lambda oid: G())
+    monkeypatch.setattr(fonte, "imagem_do_plano", lambda g, plano, i: cortes.append((plano, i)) or np.full((20, 30), 200, dtype=np.uint8))
+
+    r = client.get(f"/search/{ficha.id}/preview", headers=cabecalho_auth(token))
+    assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+    assert cortes == [("axial", 4)] and pedidos_orthanc == []
+    with Image.open(io.BytesIO(r.content)) as img:
+        assert img.size == (30, 20) and img.getpixel((0, 0)) == 200
+    # etiqueta propria: quem tinha guardado a imagem preta recebe a nova
+    etiqueta_tc = r.headers["etag"]
+    assert etiqueta_tc != search_router.etiqueta_da_imagem(ficha.orthanc_reference.orthanc_id, "original", None)
+
+    # se o corte falhar, volta para a imagem do Orthanc (nao quebra a grade)
+    def falha(oid):
+        raise ValueError("nao e tomografia")
+
+    monkeypatch.setattr(fonte, "geometria", falha)
+    r = client.get(f"/search/{ficha.id}/preview?com_marcacao=true", headers=cabecalho_auth(token))
+    assert r.status_code == 200 and pedidos_orthanc == [ficha.orthanc_reference.orthanc_id]
