@@ -643,7 +643,10 @@
     "semConexao": "Sem conexão com o servidor. Verifique a internet e tente de novo.",
     "tentarDeNovo": "Tentar de novo",
     "avisoTermoEspecifico": "Mostrando imagens marcadas como {mostrando}: a radiografia, sozinha, não permite confirmar “{termo}”; o curador marca o achado que a imagem mostra.",
-    "soRegiaoConfirmada": "Só regiões confirmadas pelo curador"
+    "soRegiaoConfirmada": "Só regiões confirmadas pelo curador",
+    "resultadosPrefixo": "Resultados",
+    "resultadosDestaque": "da busca",
+    "irBuscaAvancada": "Ir para busca avançada"
   },
   "AlteracoesObservadas": {
     "categorias": {
@@ -4265,5 +4268,40 @@
     "escolherPessoaDica": "Ela recebe dentro do Rádix, com o seu recado",
     "dicaSelecionar": "Selecione uma ou mais imagens primeiro",
     "dicaGrade": "Na grade, use o quadro de cada imagem para enviar"
+  },
+  "AcoesSelecao": {
+    "selecionadas": "{n, plural, one {A imagem selecionada} other {As # selecionadas}}",
+    "salvar": "Salvar",
+    "salvarDica": "Salvar as imagens selecionadas: baixar (PDF, PNG ou ZIP, com prancha e prévia) ou enviar para o seu e-mail",
+    "salvarComo": "Salvar como…",
+    "salvarComoDica": "PDF, PNG ou ZIP, escolhendo o que vai junto; também dá para imprimir",
+    "enviarEmail": "Enviar por e-mail",
+    "enviarEmailDica": "Prancha em PDF para o seu próprio e-mail",
+    "compartilhar": "Compartilhar",
+    "compartilharDica": "Compartilhar com pessoas ou grupos do Rádix, ou convidar quem ainda não tem cadastro",
+    "compartilharTitulo": "{n, plural, one {Compartilhar 1 imagem} other {Compartilhar # imagens}}",
+    "fechar": "Fechar"
+  },
+  "Convites": {
+    "titulo": "Convidar quem ainda não tem cadastro",
+    "explica": "O link leva só ao cadastro no Rádix — não mostra nenhuma imagem. Quando a pessoa aceitar, o nome dela aparece aqui e você autoriza o compartilhamento. Vale por 7 dias.",
+    "gerar": "Gerar link de convite",
+    "gerando": "Gerando…",
+    "linkRotulo": "Link do convite",
+    "copiar": "Copiar link",
+    "validade": "Válido até {data}. Copie e envie à pessoa.",
+    "meus": "Seus convites",
+    "aguardando": "Aguardando cadastro (até {data})",
+    "aceitoPor": "{nome} aceitou",
+    "imagens": "{n, plural, one {1 imagem} other {# imagens}}",
+    "autorizar": "Autorizar",
+    "autorizarDica": "Compartilhar agora as imagens do convite com esta pessoa",
+    "revogar": "Revogar convite",
+    "erroGerar": "Não foi possível gerar o convite. Tente de novo.",
+    "erroAcao": "Não foi possível concluir. Tente de novo.",
+    "aceitoAviso": "Convite aceito. As imagens aparecem em “Compartilhadas comigo” assim que quem convidou autorizar.",
+    "invalidoAviso": "O convite que você abriu está vencido, foi revogado ou já foi usado.",
+    "fecharAviso": "Fechar aviso",
+    "recebidoCadastro": "Você recebeu um convite para o Rádix Imago. Faça o seu cadastro; depois de entrar, quem convidou libera as imagens."
   }
 }

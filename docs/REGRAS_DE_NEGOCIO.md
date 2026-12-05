@@ -195,6 +195,16 @@ As telas contam coisas diferentes, de propósito, e cada uma explica o seu núme
 - Para a dissertação: rastreabilidade da proveniência do dado, separando a afirmação do especialista da inferência automática.
 - Testes: `backend/tests/test_origem_regiao_achado.py`, `frontend/testes/fichaCuradoria.teste.ts`, telas `coluna-ficha` e `pesquisa`.
 
+### 1.15 Convite para quem ainda não tem cadastro (05/12/2026, Documento Mestre 8.2 e 8.3)
+
+| Regra | Onde |
+|---|---|
+| Quem compartilha gera um convite para imagens **aprovadas e ativas** (até 50); o link aparece uma única vez e leva **só ao cadastro** — não há rota que devolva imagem, DICOM ou curadoria a partir do código | `convites_router.py` |
+| Validade de **7 dias**, uso único, revogável a qualquer momento; o código é guardado só como resumo SHA-256 | `convites.py` |
+| Aceitar o convite (depois do cadastro e do login) **não dá acesso**: quem convidou vê o nome de quem aceitou e **autoriza**; só então as imagens vão para "Compartilhadas comigo" | `convites_router.py` |
+| Respostas iguais para código errado, vencido, revogado ou já usado; quem convidou não aceita o próprio convite | `convites_router.py` |
+| Auditoria: `convite_criado`, `convite_aceito`, `convite_compartilhado`, `convite_revogado` | `docs/REGISTROS.md` |
+
 ### 1.5 Acesso negado (01/11/2026)
 
 Toda tela restrita leva à mesma página `/acesso-negado?de=<página>`. Ela mostra a página pedida e o "erro 403", e o botão volta para o início **do perfil**. Antes, `/usuarios` ia para o login e o botão levava ao painel do administrador.

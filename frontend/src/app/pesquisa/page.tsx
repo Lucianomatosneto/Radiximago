@@ -5,6 +5,7 @@ import { proporcaoValida } from '../../lib/proporcao'
 import { Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { SlidersHorizontal } from 'lucide-react'
 import Sidebar from '../../components/Sidebar'
 import Topbar from '../../components/Topbar'
 import MiniaturaImagem from '../../components/MiniaturaImagem'
@@ -13,15 +14,12 @@ import BotaoHolofote from '../../components/detalhe/BotaoHolofote'
 import CamadaSegmentacoes from '../../components/segmentacao/CamadaSegmentacoes'
 import { BotaoPintura, usePinturaNaGrade } from '../../components/segmentacao/PinturaNaGrade'
 import { useDescricaoCuradoria } from '../../lib/descricaoCuradoria'
-import MenuImpressao from '../../components/impressao/MenuImpressao'
 import { calcularAmpliacao, type Ampliacao } from '../../lib/ampliacaoGrade'
-import { MenuSalvarComo, MenuSalvarMinhasImagens } from '../../components/impressao/MenuSalvar'
+import AcoesSelecao from '../../components/pesquisa/AcoesSelecao'
 import VisualizadorSequencial from '../../components/VisualizadorSequencial'
 import SeletorDentesGrupos, { setasEntreBotoes } from '../../components/pesquisa/SeletorDentesGrupos'
 import type { Marcacao } from '../../lib/marcacoes'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
-import EnviarParaGrupo from '../../components/envios/EnviarParaGrupo'
-import BotaoEnviar from '../../components/envios/BotaoEnviar'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 import { TIPOS_ACHADO, REGIOES_ANATOMICAS } from '../../lib/achados'
 import { rotuloErro } from '../../lib/errosTecnicos'
@@ -244,7 +242,6 @@ function PesquisaConteudo() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const t = useTranslations('Pesquisa')
-  const tEnviar = useTranslations('Enviar')
   const tSit = useTranslations('SituacaoDentaria')
   // liga o rotulo "Erro tecnico" a caixa de busca do filtro (leitor de tela e clique no rotulo)
   const idErroTecnico = useId()
@@ -689,9 +686,29 @@ function PesquisaConteudo() {
               aparecerem inteiras. Ao rolar, ele sobe e some; fica so a barra
               de ferramentas fixa (mais abaixo). */}
           <div ref={topoFixoRef} className={filtrosRecolhidos ? 'pt-3' : ''}>
-          <h1 className={filtrosRecolhidos ? 'text-xl font-bold text-ink' : 'titulo-pagina tela-entra'}>
-            {t('tituloPrefixo')} <span className="text-teal-600 dark:text-teal-300">{t('tituloDestaque')}</span>
-          </h1>
+          {/* 05/12/2026 (Documento Mestre 2.2): com resultados na tela o titulo
+              e "Resultados da busca", com o icone "Ir para busca avancada" ao
+              lado (a tela nao e necessariamente um "voltar") */}
+          {filtrosRecolhidos ? (
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-bold text-ink">
+                {t('resultadosPrefixo')} <span className="text-teal-600 dark:text-teal-300">{t('resultadosDestaque')}</span>
+              </h1>
+              <button
+                type="button"
+                onClick={voltarBuscaAvancada}
+                title={t('irBuscaAvancada')}
+                aria-label={t('irBuscaAvancada')}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-teal-200 backdrop-blur-sm transition hover:border-teal-300/50 hover:bg-white/10"
+              >
+                <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
+            <h1 className="titulo-pagina tela-entra">
+              {t('tituloPrefixo')} <span className="text-teal-600 dark:text-teal-300">{t('tituloDestaque')}</span>
+            </h1>
+          )}
           <p className={`mt-1 text-sm text-slate-400 ${filtrosRecolhidos ? 'hidden' : ''}`}>
             {t('subtitulo')}
             {totalDisponivel !== null && (
@@ -706,14 +723,7 @@ function PesquisaConteudo() {
           {filtrosRecolhidos ? (
             // Busca recolhida: so uma barra fina com o botao de voltar, para
             // as imagens encontradas ocuparem a tela.
-            <div className="mt-2 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={voltarBuscaAvancada}
-                className="flex items-center gap-2 rounded-lg border border-teal-400/50 bg-teal-400/10 px-3 py-1.5 text-sm font-medium text-teal-200 transition hover:bg-teal-400/20"
-              >
-                <span aria-hidden="true">←</span> 🔎 {t('voltarBuscaAvancada')}
-              </button>
+            <div className="mt-1 flex flex-wrap items-center gap-3">
               {totalFiltrosAtivos > 0 && (
                 <span className="text-xs text-slate-400">{t('filtrosEmUso', { total: totalFiltrosAtivos })}</span>
               )}
@@ -1135,11 +1145,11 @@ function PesquisaConteudo() {
                       <button
                         type="button"
                         onClick={voltarBuscaAvancada}
-                        title={t('voltarBuscaAvancada')}
-                        aria-label={t('voltarBuscaAvancada')}
-                        className="flex h-8 items-center gap-1.5 rounded-lg border border-teal-400/50 bg-teal-400/10 px-2.5 text-xs font-medium text-teal-200 transition hover:bg-teal-400/20"
+                        title={t('irBuscaAvancada')}
+                        aria-label={t('irBuscaAvancada')}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-teal-200 backdrop-blur-sm transition hover:border-teal-300/50 hover:bg-white/10"
                       >
-                        <span aria-hidden="true">←</span> 🔎
+                        <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
                       </button>
                     )}
                     <span className="flex h-8 items-center rounded-full bg-brand/10 px-3 text-xs font-medium text-brand-300">
@@ -1201,36 +1211,9 @@ function PesquisaConteudo() {
                     </div>
 
                     <div className="ml-auto flex flex-wrap items-center gap-1.5">
-                      {(() => {
-                        const gruposAcoes = [
-                          {
-                            chave: 'todas',
-                            rotulo: t('imprimirTodas'),
-                            itens: resultados.map((imagem, indice) => ({ ...imagem, numero: indice + 1 })),
-                          },
-                          { chave: 'selecionadas', rotulo: t('imprimirSelecionadas'), itens: itensSelecionados },
-                        ]
-                        return (
-                          <>
-                            {/* rolando: so os icones (nome ao parar o mouse) */}
-                            <MenuSalvarMinhasImagens grupos={gruposAcoes} enxuto soIcone={barraRolada} />
-                            <MenuSalvarComo grupos={gruposAcoes} enxuto soIcone={barraRolada} />
-                            <MenuImpressao grupos={gruposAcoes} enxuto soIcone={barraRolada} />
-                            {/* ENVIAR (04/12/2026): um botao so - prancha para o meu e-mail
-                                ou as selecionadas para pessoas e grupos do Radix */}
-                            <BotaoEnviar
-                              soIcone={barraRolada}
-                              grupos={gruposAcoes}
-                              outraPessoa={selecionados.length > 0
-                                ? (fechar) => <EnviarParaGrupo curationIds={selecionados} embutido={fechar} />
-                                : undefined}
-                              dicaSemOutraPessoa={tEnviar('dicaSelecionar')}
-                              paraBaixo
-                              className="flex h-8 items-center gap-1.5 rounded-lg border border-brand/60 bg-brand/15 px-3 text-xs font-semibold text-brand transition hover:bg-brand/25"
-                            />
-                          </>
-                        )
-                      })()}
+                      {/* 05/12/2026 (Documento Mestre 2.3): as acoes so aparecem
+                          depois de escolher imagens; sem icone de impressao */}
+                      <AcoesSelecao itens={itensSelecionados} soIcone={barraRolada} />
                       {selecionados.length > 0 && (
                         <button
                           type="button"

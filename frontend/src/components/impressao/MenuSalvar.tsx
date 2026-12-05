@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { Star } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import type { GrupoImpressao, ItemImpressao } from './MenuImpressao'
 import { DialogoPrancha } from './MenuPrancha'
@@ -149,11 +150,12 @@ export function MenuSalvarMinhasImagens({
         data-teste="botao-salvar-minhas"
         title={alvo ? t('salvarMinhasDica', { total: alvo.itens.length }) : t('salvarMinhas')}
         aria-label={soIcone ? t('salvarMinhas') : undefined}
-        className={`flex items-center rounded-lg border border-base-border bg-base-surface text-slate-200 hover:border-brand hover:text-brand-300 disabled:opacity-50 ${
-          enxuto ? 'h-8 gap-1.5 px-2.5 text-xs' : 'gap-2 px-4 py-2 text-sm'
+        className={`flex items-center rounded-lg border border-white/10 bg-white/5 text-slate-100 backdrop-blur-sm transition hover:border-teal-300/50 hover:bg-white/10 disabled:opacity-50 ${
+          enxuto ? 'h-8 gap-1.5 px-2.5 text-xs font-medium' : 'gap-2 px-4 py-2 text-sm'
         }`}
       >
-        ★ {!soIcone && t('salvarMinhas')}
+        <Star aria-hidden="true" className="h-3.5 w-3.5" />
+        {!soIcone && t('salvarMinhas')}
       </button>
       {mensagem && <span className="text-xs text-emerald-400">{mensagem}</span>}
       {erro && (

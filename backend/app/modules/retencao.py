@@ -65,9 +65,11 @@ def limpar_registros_vencidos() -> dict:
             db.add(AuditLog(usuario_id=None, acao="pasta_itens_vencidos", entidade="pasta_item", entidade_id=None,
                             resultado="sucesso",
                             detalhes=f"{pasta} itens da pasta pessoal apagados pelo prazo de guarda ({DIAS_GUARDAR_PASTA} dias)."))
+        from app.modules.convites import apagar_convites_encerrados
+        convites = apagar_convites_encerrados(db, agora)
         db.commit()
         return {"auditoria": auditoria, "sessoes": sessoes, "janelas_foto": janelas, "dados_paciente": pacientes,
-                "pasta_pessoal": pasta}
+                "pasta_pessoal": pasta, "convites": convites}
     finally:
         db.close()
 

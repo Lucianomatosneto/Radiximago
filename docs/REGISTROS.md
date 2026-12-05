@@ -57,7 +57,7 @@
 | Curadoria arquivada | `arquivamento` (com o motivo) e `desarquivamento`, na auditoria e no histórico da ficha: imagem aprovada que sai de circulação sem ser apagada, e volta (18/11/2026) |
 | Curadoria reaberta | `curadoria_reaberta` e, no histórico da ficha, `reabertura_edicao` (curador reabre uma ficha aprovada ou descartada para editar depois do envio; status anterior e novo) |
 | Sugestões de melhoria | `sugestao_enviada` (com o perfil de quem enviou), `sugestao_andamento_alterado` (administrador; andamento anterior e novo) |
-| Compartilhamento | `compartilhamento_imagem`, `resposta_compartilhamento`, `compartilhamento_desfeito` |
+| Compartilhamento | `compartilhamento_imagem`, `resposta_compartilhamento`, `compartilhamento_desfeito`, `convite_criado` (05/12/2026: convite de 7 dias para quem ainda não tem cadastro; quantas imagens — o link leva só ao cadastro e o servidor guarda só o resumo do código), `convite_aceito` (a pessoa, já cadastrada e logada, aceitou o convite; quem convidou), `convite_compartilhado` (quem convidou autorizou: id do destinatário e quantas imagens foram para "Compartilhadas comigo"), `convite_revogado` (quem convidou cancelou; a situação anterior) |
 | Voz | `transcricao_voz` (duração e tempo, **sem o texto**), `voz_frase_aprendida`, `voz_frase_esquecida` |
 
 A lista acima é conferida automaticamente com o código (`tests/test_documentacao_confere.py`): ação nova sem documentação faz o teste falhar.

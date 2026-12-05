@@ -572,7 +572,9 @@ export function DialogoPrancha({
         <p className="mb-3 text-xs text-slate-400">{t('resumo', { imagens: total, folhas })}</p>
         {demais && <p className="mb-3 text-xs text-amber-300">{t('limite', { maximo: MAX_IMAGENS })}</p>}
 
-        <div className={`grid gap-2 ${modo === 'baixar' ? 'grid-cols-3' : modo ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-4'}`}>
+        {/* 05/12/2026 (Documento Mestre 7.1): sem icone de impressao separado -
+            imprimir faz parte da prancha do "Salvar como" */}
+        <div className={`grid gap-2 ${modo === 'baixar' ? 'grid-cols-2 sm:grid-cols-4' : modo ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-4'}`}>
           {(!modo || modo === 'baixar') && (
             <>
               <button type="button" className={botaoAcao} disabled={!!ocupado || demais || total === 0} onClick={() => executar('pdf')}>
@@ -586,7 +588,7 @@ export function DialogoPrancha({
               </button>
             </>
           )}
-          {(!modo || modo === 'imprimir') && (
+          {(!modo || modo === 'imprimir' || modo === 'baixar') && (
             <button type="button" className={botaoAcao} disabled={!!ocupado || demais || total === 0} onClick={() => executar('imprimir')}>
               {ocupado === 'imprimir' ? t('gerando') : `🖨 ${t('imprimir')}`}
             </button>
