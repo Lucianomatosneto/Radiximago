@@ -26,6 +26,7 @@ Esta Política explica, em linguagem simples, **quais dados pessoais** o Rádix 
 | Sessões de acesso: data e hora, endereço de rede (IP), resumo do aparelho (ex.: "Chrome · Windows") e aceite dos termos | segurança da conta, encerrar acessos à distância, comprovar aceites | legítimo interesse em segurança (art. 7º, IX) e exercício regular de direitos (art. 7º, VI) |
 | Registros de auditoria (o que foi feito, por quem, quando e de qual endereço de rede) | rastreabilidade científica, segurança, apuração de incidentes e de uso indevido | legítimo interesse (art. 7º, IX) e exercício regular de direitos (art. 7º, VI) |
 | Conteúdo que você cria: anotações, imagens salvas, compartilhamentos e recados, curadorias, pareceres, anexos | prestar as funções da Plataforma | execução de contrato (art. 7º, V) |
+| Pasta pessoal da Estação de trabalho: imagens que **você** gera a partir de uma tomografia já anonimizada (reformatações, fotos do 3D em rotação, panorâmicas e cortes transversais), com os parâmetros usados (planos, ângulos, pontos da arcada) | permitir que você estude e guarde as suas próprias reconstruções; **só você vê** a sua pasta | execução de contrato (art. 7º, V) |
 | Participação em grupos: de quais grupos você participa, quando e como entrou (convite aceito ou pedido autorizado), convites e pedidos com a resposta, e quando você viu as imagens do grupo pela última vez | organizar turmas e atividades de ensino e avisar sobre convites, pedidos e imagens novas | execução de contrato (art. 7º, V) |
 | Comentários em imagens de grupo e mensagens do dono do grupo | permitir a conversa de ensino entre cada participante e o dono do grupo | execução de contrato (art. 7º, V) |
 | Áudio da curadoria por voz | transformar a fala em texto | execução de contrato (art. 7º, V). **O áudio não é gravado**: é convertido em texto em servidor próprio e descartado |
@@ -72,6 +73,7 @@ O serviço de e-mail (Brevo) trata o seu nome e e-mail na **União Europeia**, e
 | Janelas de envio de foto | 30 dias |
 | Cópias de segurança | as 14 mais recentes (cerca de 14 dias). Dados apagados deixam de existir nas cópias **em até 14 dias**, quando a cópia mais antiga é descartada; até lá, ficam protegidas e não são usadas no dia a dia |
 | Anotações, imagens salvas e compartilhamentos | até você apagar ou desfazer |
+| Pasta pessoal da Estação de trabalho | **1 ano** a partir de quando cada imagem foi gerada; depois é **apagada automaticamente** (a tela mostra a data). Você pode apagar antes, a qualquer momento, e baixar em ZIP para guardar. Se a conta for excluída, a pasta é apagada junto |
 | Participação em grupos, convites e pedidos | enquanto o grupo existir; você pode sair quando quiser. Convites e pedidos sem resposta **vencem em 30 dias** |
 | Comentários em imagens de grupo | até você apagar, até o dono retirar a imagem do grupo ou apagar o grupo |
 | Curadorias aprovadas e seus metadados anonimizados | por tempo indeterminado, como acervo científico (dados anonimizados não são dados pessoais, art. 12; o nome do autor segue a cláusula 3) |

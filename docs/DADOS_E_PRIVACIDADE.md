@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão do documento | 2.4 — 04/12/2026 |
+| Versão do documento | 2.5 — 04/12/2026 |
 | Responsável | Luciano de Matos Neto (PPGINFOS/UFSC) |
 | Base | OWASP ASVS 5.0: 14.1.1, 14.1.2, 8.1.2, 8.2.3 e 14.2.4; LGPD (Lei 13.709/2018), art. 5º, 6º, 11, 12, 13 e 46 |
 | Conferido com | código do commit em que este arquivo entrou: modelos em `backend/app/modules/*.py`, rotas e `docker-compose.yml` |
@@ -164,7 +164,7 @@ A troca de **situação da ficha** acontece só pelas ações próprias (aprovar
 - criptografia e cópia externa dos backups;
 - termo de uso e privacidade para os usuários: **feito em 10/11/2026** (`/termos`, aceite versionado; ver REGRAS_DE_NEGOCIO 1.11). A Política de Privacidade publicada descreve este inventário para os usuários e precisa ser revista sempre que ele mudar;
 - análise de risco de reidentificação (orientador/CEP).
-- pasta pessoal da Estação: prazo de guarda (1 ano) e exclusão com a conta **feitos em 04/12/2026**. Falta incluir a pasta pessoal na **Política de Privacidade publicada** (nova versão dos termos — decisão do controlador; texto proposto em `claude/lgpd/PROPOSTA_politica_pasta_pessoal_2026-12-04.md` no projeto).
+- pasta pessoal da Estação: prazo de guarda (1 ano) e exclusão com a conta **feitos em 04/12/2026**; incluída na **Política de Privacidade publicada, versão 1.3 dos termos** (04/12/2026, decisão do controlador): todos aceitam de novo no próximo acesso (`tests/test_termos_v13.py`).
 
 ## 6. Histórico
 
@@ -197,3 +197,4 @@ A troca de **situação da ficha** acontece só pelas ações próprias (aprovar
 | 2.2 | 01/12/2026 | Pasta pessoal da Estação de trabalho (inventário); pendências de prazo de guarda e de exclusão com a conta |
 | 2.3 | 04/12/2026 | Pasta pessoal também guarda panorâmicas (pontos da arcada em pixels da série; sem dado pessoal) |
 | 2.4 | 04/12/2026 | Pasta pessoal: prazo de guarda de 1 ano (limpeza diária) e exclusão junto com a conta |
+| 2.5 | 04/12/2026 | Política de Privacidade publicada (termos 1.3) passa a descrever a pasta pessoal |
