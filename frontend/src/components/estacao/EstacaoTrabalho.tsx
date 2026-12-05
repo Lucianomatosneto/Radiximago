@@ -23,7 +23,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import {
   ArrowLeft, ArrowUpRight, Camera, LogOut, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, Columns3, Contrast, Crosshair, Expand, Keyboard, LayoutGrid,
   LayoutPanelLeft, Maximize2, Minimize2, Move, PanelRightClose, PanelRightOpen, RotateCcw, Ruler, Scan, Shrink, Square,
-  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, type LucideIcon,
+  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, Undo2, Redo2, Wand2, type LucideIcon,
 } from 'lucide-react'
 import { useConfirmacao } from '../useConfirmacao'
 import { Pilula, Secao } from './partes'
@@ -39,6 +39,7 @@ import PainelPanoramica from './PainelPanoramica'
 import { MAX_PONTOS, caminhoSuave, type PontoArcada } from '../../lib/estacao/arcada'
 import { PREDEFINICOES_3D, SEM_RECORTE, VISTAS_3D, type ModoRecorte, type Predefinicao3d, type Recorte } from '../../lib/estacao/transferencia'
 import { JANELAS, type ChaveJanela } from '../../lib/estacao/escala'
+import { PROTOCOLOS, type Protocolo } from '../../lib/estacao/protocolos'
 import { letrasDasBordas } from '../../lib/estacao/orientacao'
 import type { NomeFerramenta } from '../../lib/estacao/motor'
 import type { Cena, EstadoVolume, InfoQuadro, Medida, ModoEspessura, Plano } from '../../lib/estacao/cena'
@@ -64,6 +65,13 @@ const MEDIDAS_BARRA: { nome: NomeFerramenta; icone: LucideIcon; tecla: string }[
   { nome: 'retangulo', icone: SquareDashed, tecla: 'Q' },
   { nome: 'seta', icone: ArrowUpRight, tecla: 'T' },
 ]
+// filtros prontos (05/12/2026, Onda 1): realce de bordas e suavizacao do ruido
+const FILTROS = [
+  { chave: 'normal', nitidez: 0, suave: 0 },
+  { chave: 'bordas', nitidez: 0.6, suave: 0 },
+  { chave: 'suave', nitidez: 0, suave: 0.5 },
+] as const
+
 const LAYOUTS: { chave: Layout; icone: LucideIcon; tecla: string }[] = [
   { chave: 'quatro', icone: LayoutGrid, tecla: '1' },
   { chave: 'principal', icone: LayoutPanelLeft, tecla: '2' },
@@ -236,6 +244,11 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [janela, setJanela] = useState<ChaveJanela>('osso')
   const [invertido, setInvertido] = useState(false)
   const [nitidez, setNitidez] = useState(0)
+  // 05/12/2026 (Onda 1): suavizar ruido, desfazer/refazer, nomes das medidas, protocolo
+  const [suavizacao, setSuavizacao] = useState(0)
+  const [historico, setHistorico] = useState({ desfazer: false, refazer: false })
+  const [nomesMedidas, setNomesMedidas] = useState<Record<string, string>>({})
+  const [protocolo, setProtocolo] = useState<Protocolo['chave'] | null>(null)
   const [espessura, setEspessura] = useState(0)
   const [modo, setModo] = useState<ModoEspessura>('mip')
   const [limiar, setLimiar] = useState<number | null>(null)
@@ -317,6 +330,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     let minha: Cena | null = null
     setVolume(null)
     setMedidas([])
+    setNomesMedidas({})
+    setProtocolo(null)
     setArcada([])
     setTracando(false)
     setErro('')
@@ -337,7 +352,11 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             if (cam && p !== 'tresD') setLetras((atual) => ({ ...atual, [p]: letrasDasBordas(cam.viewUp, cam.viewPlaneNormal, idioma) }))
           },
           aoVolume: (v) => vivo && setVolume(v),
-          aoMedidas: (m) => vivo && setMedidas(m),
+          aoMedidas: (m) => {
+            if (!vivo) return
+            setMedidas(m)
+            setHistorico(c.estadoHistorico?.() ?? { desfazer: false, refazer: false })
+          },
           aoCursor: (texto) => vivo && setCursor(texto),
         })
         minha = c
@@ -420,6 +439,29 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     setModo(novoModo)
     espessuraRef.current = { mm: final, modo: novoModo }
     cena.current?.espessura(final, novoModo)
+  }
+
+  /** DESFAZER / REFAZER as medidas (Ctrl+Z / Ctrl+Y) */
+  function desfazer() { const h = cena.current?.desfazer(); if (h) setHistorico(h) }
+  function refazer() { const h = cena.current?.refazer(); if (h) setHistorico(h) }
+
+  /** realce de bordas e suavizacao do ruido (os dois juntos fazem o "filtro") */
+  function aplicarFiltro(nit: number, suave: number) {
+    setNitidez(nit)
+    setSuavizacao(suave)
+    cena.current?.nitidez(nit)
+    cena.current?.suavizar(suave)
+  }
+
+  /** PROTOCOLO DE 1 CLIQUE: arruma quadros, janela, espessura, ferramenta e 3D */
+  function aplicarProtocolo(p: Protocolo) {
+    setProtocolo(p.chave)
+    setLayout(p.layout)
+    setAtivo(p.ativo)
+    aplicarJanela(p.janela)
+    mudarEspessura(p.espessuraMm, p.modo)
+    escolher(p.ferramenta)
+    escolherPred3d(p.predefinicao3d)
   }
 
   function escolherPred3d(p: Predefinicao3d) {
@@ -655,11 +697,22 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     return () => c.tracarArcada(null)
   }, [tracando, volume?.carregado])
 
+  const desfazerRef = useRef(desfazer)
+  desfazerRef.current = desfazer
+  const refazerRef = useRef(refazer)
+  refazerRef.current = refazer
+
   // atalhos de teclado (fora de campos de texto)
   useEffect(() => {
     function aoTeclar(ev: KeyboardEvent) {
       const alvo = ev.target as HTMLElement | null
       if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || alvo.isContentEditable)) return
+      // Ctrl+Z desfaz; Ctrl+Y ou Ctrl+Shift+Z refaz (medidas)
+      if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
+        const tecla = ev.key.toLowerCase()
+        if (tecla === 'z' && !ev.shiftKey) { desfazerRef.current(); ev.preventDefault(); return }
+        if (tecla === 'y' || (tecla === 'z' && ev.shiftKey)) { refazerRef.current(); ev.preventDefault(); return }
+      }
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return
       // tracando a arcada: Esc para; Backspace tira o ultimo ponto
       if (tracandoRef.current && ev.key === 'Escape') { setTracando(false); ev.preventDefault(); return }
@@ -897,6 +950,20 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               <div className="select-text">{painelFicha}</div>
             </Secao>
           )}
+          <Secao titulo={t('secao.protocolos')}>
+            <p className="text-[11px] leading-relaxed text-slate-500">{t('protocolo.dica')}</p>
+            <div role="group" aria-label={t('secao.protocolos')} className="grid grid-cols-2 gap-1.5">
+              {PROTOCOLOS.map((p) => (
+                <Pilula key={p.chave} ativo={protocolo === p.chave} onClick={() => aplicarProtocolo(p)} titulo={t(`protocolo.descricao.${p.chave}`)}>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Wand2 aria-hidden="true" className="h-3.5 w-3.5" />
+                    {t(`protocolo.nome.${p.chave}`)}
+                  </span>
+                </Pilula>
+              ))}
+            </div>
+          </Secao>
+
           <Secao titulo={t('secao.serie')}>
             {series.length > 1 && (
               <label className="block text-xs text-slate-400">
@@ -940,11 +1007,26 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 {t('inverter')}
               </Pilula>
             </div>
+            <div role="group" aria-label={t('filtro.grupo')} className="grid grid-cols-3 gap-1.5">
+              {FILTROS.map((f) => (
+                <Pilula key={f.chave} ativo={nitidez === f.nitidez && suavizacao === f.suave} onClick={() => aplicarFiltro(f.nitidez, f.suave)} titulo={t(`filtro.dica.${f.chave}`)}>
+                  {t(`filtro.${f.chave}`)}
+                </Pilula>
+              ))}
+            </div>
             <label className="block text-xs text-slate-400">
               <span className="mb-1 flex justify-between"><span>{t('nitidez')}</span><span className="font-mono text-slate-300">{Math.round(nitidez * 100)}%</span></span>
               <input
                 type="range" min={0} max={1} step={0.05} value={nitidez}
-                onChange={(e) => { const v = Number(e.target.value); setNitidez(v); cena.current?.nitidez(v) }}
+                onChange={(e) => aplicarFiltro(Number(e.target.value), suavizacao)}
+                className={DESLIZANTE}
+              />
+            </label>
+            <label className="block text-xs text-slate-400">
+              <span className="mb-1 flex justify-between"><span>{t('filtro.suavizar')}</span><span className="font-mono text-slate-300">{Math.round(suavizacao * 100)}%</span></span>
+              <input
+                type="range" min={0} max={1} step={0.05} value={suavizacao}
+                onChange={(e) => aplicarFiltro(nitidez, Number(e.target.value))}
                 className={DESLIZANTE}
               />
             </label>
@@ -1286,16 +1368,32 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               <p className="text-[11px] leading-snug text-slate-400">{t('medidasEscala')}</p>
             )}
             <p className="text-[11px] leading-snug text-slate-500">{t('medidasEducacional')}</p>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button type="button" onClick={desfazer} disabled={!historico.desfazer} title={t('desfazerDica')}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1.5 text-xs text-slate-300 hover:border-white/25 disabled:opacity-35">
+                <Undo2 aria-hidden="true" className="h-3.5 w-3.5" />{t('desfazer')}
+              </button>
+              <button type="button" onClick={refazer} disabled={!historico.refazer} title={t('refazerDica')}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1.5 text-xs text-slate-300 hover:border-white/25 disabled:opacity-35">
+                <Redo2 aria-hidden="true" className="h-3.5 w-3.5" />{t('refazer')}
+              </button>
+            </div>
             {medidas.length === 0 ? (
               <p className="text-[11px] leading-relaxed text-slate-500">{t('semMedidas')}</p>
             ) : (
               <>
                 <ul className="space-y-1">
-                  {medidas.map((m) => (
+                  {medidas.map((m, i) => (
                     <li key={m.uid} className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.03] px-2 py-1.5 text-xs">
                       <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: m.plano ? COR[m.plano] : '#94a3b8' }} />
-                      <span className="text-slate-400">{t(`ferramenta.${m.tipo}`)}</span>
-                      <span className="ml-auto truncate font-mono text-slate-100">{m.texto}</span>
+                      <input
+                        type="text" maxLength={30} value={nomesMedidas[m.uid] ?? ''}
+                        onChange={(e) => { const v = e.target.value; setNomesMedidas((n) => ({ ...n, [m.uid]: v })) }}
+                        placeholder={`${t(`ferramenta.${m.tipo}`)} ${i + 1}`}
+                        aria-label={t('nomeMedida', { n: i + 1 })}
+                        className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1 py-0.5 text-slate-200 placeholder:text-slate-400 hover:border-white/10 focus:border-white/25 focus:outline-none"
+                      />
+                      <span className="shrink-0 font-mono text-slate-100">{m.texto}</span>
                       <button type="button" onClick={() => cena.current?.apagarMedida(m.uid)} aria-label={t('apagarMedida', { tipo: t(`ferramenta.${m.tipo}`) })} className="rounded p-0.5 text-slate-500 hover:text-red-300">
                         <Trash aria-hidden="true" className="h-3.5 w-3.5" />
                       </button>

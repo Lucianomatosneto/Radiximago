@@ -432,3 +432,14 @@ Código: `frontend/src/lib/estacao/inicioFim.ts` (cálculo),
 `frontend/src/components/estacao/MiniaturasGeradas.tsx` (ícones) e
 `EstacaoTrabalho.tsx`. Testes: `vitest/estacao-inicio-fim.test.ts` e
 `telas/estacao.test.tsx` ("Inicio e Fim…").
+
+## Onda 1 do plano da Estação (05/12/2026)
+
+Plano completo em `claude/pedidos/PLANO_estacao_recursos_por_perfil_2026-12-05.md` (projeto).
+
+| Recurso | Onde | Como usar |
+|---|---|---|
+| **Desfazer / Refazer** | seção "Medidas" | botões ou **Ctrl+Z** / **Ctrl+Y** (ou Ctrl+Shift+Z). Vale para criar, mover e **apagar** medidas; "Apagar todas" é desfeito de uma vez. As linhas que cruzam os planos não entram no histórico |
+| **Nome das medidas** | lista de medidas | clique no nome (ex.: "Distância 1") e escreva, ex.: "Altura 36" |
+| **Protocolos de 1 clique** | seção "Protocolos de 1 clique" | Implante, Terceiro molar, Endodontia, ATM, Vias aéreas: cada um arruma quadros, quadro ativo, janela, espessura, ferramenta e 3D (`frontend/src/lib/estacao/protocolos.ts`). Depois, tudo continua ajustável. Uso educacional |
+| **Filtros da imagem** | seção "Janela" | Normal, Realçar bordas (nitidez 60%), Menos ruído (suavização 50%), e os dois deslizantes para ajuste fino |

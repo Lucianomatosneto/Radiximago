@@ -4022,7 +4022,8 @@
       "medidas": "Medidas ({n})",
       "gerar": "Reformateo por el eje elegido",
       "ficha": "Ficha de la curaduría y anotaciones",
-      "momentos": "Mejores momentos"
+      "momentos": "Mejores momentos",
+      "protocolos": "Protocolos de 1 clic"
     },
     "matriz": "Matriz",
     "voxel": "Vóxel",
@@ -4392,7 +4393,41 @@
       "so3d": "Ver en 3D solo este tramo",
       "tudo3d": "Ver el 3D completo",
       "so3dDica": "Muestra en el cuadro 3D solo el volumen entre Inicio y Fin, en el eje marcado"
-    }
+    },
+    "protocolo": {
+      "dica": "Ordena cuadros, ventana, espesor, herramienta y 3D para la tarea. Después ajuste libremente. Uso educativo.",
+      "nome": {
+        "implante": "Implante",
+        "terceiroMolar": "Tercer molar",
+        "endodontia": "Endodoncia",
+        "atm": "ATM",
+        "viasAereas": "Vías aéreas"
+      },
+      "descricao": {
+        "implante": "Reborde y altura ósea: 4 cuadros, axial, ventana ósea, corte de 1 mm (media), regla",
+        "terceiroMolar": "Raíces y canal mandibular: coronal, corte fino, 3D de dientes, regla",
+        "endodontia": "Conductos radiculares: axial, ventana de dientes, corte fino, regla",
+        "atm": "Cóndilo: sagital grande, ventana ósea, 2 mm (media)",
+        "viasAereas": "Vías aéreas: sagital, partes blandas, 5 mm MinIP, área, 3D de vías aéreas"
+      }
+    },
+    "filtro": {
+      "grupo": "Filtro de imagen",
+      "normal": "Normal",
+      "bordas": "Realzar bordes",
+      "suave": "Menos ruido",
+      "suavizar": "Suavizar ruido",
+      "dica": {
+        "normal": "Sin filtro",
+        "bordas": "Realza contornos finos (cortical, conductos)",
+        "suave": "Reduce el granulado de la tomografía"
+      }
+    },
+    "desfazer": "Deshacer",
+    "refazer": "Rehacer",
+    "desfazerDica": "Deshacer la última acción en las medidas (Ctrl+Z)",
+    "refazerDica": "Rehacer (Ctrl+Y)",
+    "nomeMedida": "Nombre de la medida {n}"
   },
   "Enviar": {
     "botao": "Enviar",

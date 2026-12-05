@@ -503,6 +503,14 @@ export class Cena {
   }
 
   /** nitidez (0 a 1) - filtro do proprio motor, so na tela (o DICOM nao muda) */
+  /** SUAVIZAR (05/12/2026, Onda 1): reduz o ruido (granulado) dos cortes */
+  suavizar(valor: number) {
+    ;(['axial', 'sagital', 'coronal'] as const).forEach((p) => {
+      this.vp(p)?.setProperties({ smoothing: valor } as never)
+      this.vp(p)?.render()
+    })
+  }
+
   nitidez(valor: number) {
     ;(['axial', 'sagital', 'coronal'] as const).forEach((p) => {
       this.vp(p)?.setProperties({ sharpening: valor })
@@ -877,17 +885,70 @@ export class Cena {
   }
 
   // ---------------------------------------------------------------- medidas
+  /** apagar fica no historico: Ctrl+Z traz a medida de volta (05/12/2026) */
   apagarMedida(uid: string) {
+    this.memoDeApagar(uid)
     tools.annotation.state.removeAnnotation(uid)
     this.motor?.render()
     this.avisarMedidas()
   }
 
   apagarMedidas() {
+    const h = this.historico()
+    const todas = tools.annotation.state.getAllAnnotations() as unknown as { annotationUID: string }[]
+    h?.startGroupRecording()
+    todas.forEach((a) => this.memoDeApagar(a.annotationUID))
+    h?.endGroupRecording()
     tools.annotation.state.removeAllAnnotations()
     this.motor?.render()
     this.avisarMedidas()
   }
+
+  // ---------------------------------------------------------------- desfazer
+  /** DESFAZER / REFAZER (05/12/2026, Onda 1): o historico do Cornerstone guarda
+   *  criar, mover e apagar medidas. Devolve se ainda ha o que desfazer/refazer. */
+  desfazer() { return this.andarNoHistorico('desfazer') }
+  refazer() { return this.andarNoHistorico('refazer') }
+
+  estadoHistorico() {
+    const h = this.historico()
+    return { desfazer: Boolean(h?.canUndo), refazer: Boolean(h?.canRedo) }
+  }
+
+  private historico() {
+    const u = (core.utilities ?? {}) as unknown as { HistoryMemo?: { DefaultHistoryMemo?: {
+      canUndo: boolean; canRedo: boolean; undo: () => void; redo: () => void
+      startGroupRecording: () => void; endGroupRecording: () => void
+    } } }
+    return u.HistoryMemo?.DefaultHistoryMemo ?? null
+  }
+
+  private andarNoHistorico(sentido: 'desfazer' | 'refazer') {
+    const h = this.historico()
+    try {
+      if (sentido === 'desfazer' && h?.canUndo) h.undo()
+      if (sentido === 'refazer' && h?.canRedo) h.redo()
+    } catch {
+      // medida de uma serie ja fechada: ignora
+    }
+    this.motor?.render()
+    this.avisarMedidas()
+    return this.estadoHistorico()
+  }
+
+  private memoDeApagar(uid: string) {
+    try {
+      const a = tools.annotation.state.getAnnotation(uid) as unknown as { metadata?: { viewportId?: string; toolName?: string } } | undefined
+      // so as medidas (as linhas que cruzam os planos nao entram no historico)
+      if (!a || !MEDIDAS.some((m) => FERRAMENTAS[m] === a.metadata?.toolName)) return
+      const el = this.motor?.getViewport(a.metadata?.viewportId ?? '')?.element
+      const at = tools.AnnotationTool as unknown as { createAnnotationMemo?: (e: unknown, an: unknown, o: { deleting: boolean }) => unknown }
+      at.createAnnotationMemo?.(el, a, { deleting: true })
+    } catch {
+      // sem historico: apaga do mesmo jeito
+    }
+  }
+
 
   /**
    * PLANO DO QUADRO (etapa 1b, serie por angulacao): a direcao perpendicular
@@ -1079,7 +1140,9 @@ export class Cena {
   private ouvirMedidas() {
     const E = tools.Enums.Events as unknown as Record<string, string>
     const avisar = () => this.avisarMedidas()
-    ;[E.ANNOTATION_COMPLETED, E.ANNOTATION_MODIFIED, E.ANNOTATION_REMOVED].forEach((nome) => core.eventTarget.addEventListener(nome, avisar))
-    this.desligar.push(() => [E.ANNOTATION_COMPLETED, E.ANNOTATION_MODIFIED, E.ANNOTATION_REMOVED].forEach((nome) => core.eventTarget.removeEventListener(nome, avisar)))
+    // ADDED: o "desfazer" de um apagar devolve a medida sem COMPLETED
+    const nomes = [E.ANNOTATION_COMPLETED, E.ANNOTATION_MODIFIED, E.ANNOTATION_REMOVED, E.ANNOTATION_ADDED]
+    nomes.forEach((nome) => core.eventTarget.addEventListener(nome, avisar))
+    this.desligar.push(() => nomes.forEach((nome) => core.eventTarget.removeEventListener(nome, avisar)))
   }
 }

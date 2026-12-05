@@ -150,7 +150,21 @@ const falso = vi.hoisted(() => {
     distancia: 'Length', angulo: 'Angle', densidade: 'Probe', area: 'EllipticalROI', retangulo: 'RectangleROI',
     seta: 'ArrowAnnotate', girar3d: 'TrackballRotate', recorte3d: 'VolumeCropping', escala: 'ScaleOverlay', orientacao: 'OrientationMarker',
   }
+  // historico falso (igual em espirito ao HistoryMemo do Cornerstone)
+  type Memo = { restoreMemo: (desfazer?: boolean) => void }
+  const historia = { pilha: [] as Memo[], pos: 0, grupo: null as Memo[] | null }
+  const empilhar = (m: Memo) => { historia.pilha.splice(historia.pos); historia.pilha.push(m); historia.pos++; return m }
+  const DefaultHistoryMemo = {
+    get canUndo() { return historia.pos > 0 },
+    get canRedo() { return historia.pos < historia.pilha.length },
+    undo() { if (historia.pos > 0) { historia.pos--; historia.pilha[historia.pos].restoreMemo(true) } },
+    redo() { if (historia.pos < historia.pilha.length) { historia.pilha[historia.pos].restoreMemo(false); historia.pos++ } },
+    push(m: Memo) { if (historia.grupo) { historia.grupo.push(m); return m } return empilhar(m) },
+    startGroupRecording() { historia.grupo = [] },
+    endGroupRecording() { const g = historia.grupo; historia.grupo = null; if (g?.length) empilhar({ restoreMemo: (u) => [...g].reverse().forEach((x) => x.restoreMemo(u)) }) },
+  }
   const core = {
+    utilities: { HistoryMemo: { DefaultHistoryMemo } },
     eventTarget: estado.eventTarget,
     RenderingEngine,
     Enums: {
@@ -181,7 +195,17 @@ const falso = vi.hoisted(() => {
         getAllAnnotations: () => estado.anotacoes,
         removeAnnotation: (uid: string) => { estado.anotacoes = estado.anotacoes.filter((a) => (a as { annotationUID: string }).annotationUID !== uid) },
         removeAllAnnotations: () => { estado.anotacoes = [] },
+        getAnnotation: (uid: string) => estado.anotacoes.find((a) => (a as { annotationUID: string }).annotationUID === uid),
       },
+    },
+    AnnotationTool: {
+      // memo de apagar: desfazer devolve a anotacao; refazer tira de novo
+      createAnnotationMemo: (_el: unknown, a: { annotationUID: string }) => DefaultHistoryMemo.push({
+        restoreMemo: (desfazer?: boolean) => {
+          if (desfazer) estado.anotacoes = [...estado.anotacoes, a]
+          else estado.anotacoes = estado.anotacoes.filter((x) => (x as { annotationUID: string }).annotationUID !== a.annotationUID)
+        },
+      }),
     },
   }
   return { estado, core, tools, FERRAMENTAS, B, E, EA, BM, iniciarMotor: vi.fn(async () => undefined) }
@@ -409,6 +433,8 @@ describe('janela, inverter, nitidez e espessura', () => {
     for (const p of ['axial', 'sagital', 'coronal']) {
       expect(estado.viewports[p].props.invert).toBe(true)
       expect(estado.viewports[p].props.sharpening).toBe(0.4)
+      cena.suavizar(0.5)
+      expect(estado.viewports[p].props.smoothing).toBe(0.5)
     }
     expect(estado.viewports.tresD.props.invert).toBeUndefined()
   })
@@ -828,8 +854,17 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
 
     cena.apagarMedida('d')
     expect(ouvintes.aoMedidas.mock.calls.at(-1)![0]).toHaveLength(5)
+    // DESFAZER / REFAZER (05/12/2026): apagar entra no historico
+    expect(cena.desfazer()).toEqual({ desfazer: false, refazer: true })
+    expect(ouvintes.aoMedidas.mock.calls.at(-1)![0]).toHaveLength(6)
+    expect(cena.refazer()).toEqual({ desfazer: true, refazer: false })
+    expect(ouvintes.aoMedidas.mock.calls.at(-1)![0]).toHaveLength(5)
     cena.apagarMedidas()
     expect(ouvintes.aoMedidas.mock.calls.at(-1)![0]).toEqual([])
+    // apagar todas e UM passo no historico; as linhas (Crosshairs) nao voltam por ele
+    cena.desfazer()
+    expect(ouvintes.aoMedidas.mock.calls.at(-1)![0]).toHaveLength(5)
+    expect(estado.anotacoes.some((a) => (a as { annotationUID: string }).annotationUID === 'x')).toBe(false)
   })
 
   it('medidas num exame ja em HU e sem escala', async () => {
