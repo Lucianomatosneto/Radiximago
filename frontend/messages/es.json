@@ -2772,7 +2772,52 @@
     "telaCheia": "Pantalla completa",
     "sairTelaCheia": "Salir de pantalla completa",
     "telaCheiaDica": "Contrae la ficha y usa la pantalla entera para pintar",
-    "sairTelaCheiaDica": "Vuelve a mostrar la ficha al lado (Esc)"
+    "sairTelaCheiaDica": "Vuelve a mostrar la ficha al lado (Esc)",
+    "tres": {
+      "titulo": "{nome} en 3D",
+      "fechar": "Cerrar el 3D (Esc)",
+      "erroCena": "Este navegador no pudo abrir el 3D (WebGL).",
+      "carregando": "Armando el 3D a partir de los cortes pintados…",
+      "mouse": "Arrastrar: girar · rueda: acercar/alejar · botón del medio: desplazar",
+      "painel": "Ajustes del 3D",
+      "sobre": "Estructura",
+      "dente": "diente {dente}",
+      "cortes": "{total, plural, one {1 corte pintado} other {# cortes pintados}}",
+      "plano": {
+        "axial": "axial",
+        "sagital": "sagital",
+        "coronal": "coronal"
+      },
+      "volume": "Volumen aproximado: {mm3} mm³",
+      "triangulos": "Superficie con {total} triángulos",
+      "ver": "Visualización",
+      "vista": {
+        "frente": "Frente",
+        "tras": "Atrás",
+        "direita": "Derecha",
+        "esquerda": "Izquierda",
+        "cima": "Arriba",
+        "baixo": "Abajo"
+      },
+      "suave": "Suavizada",
+      "voxel": "Sin suavizar",
+      "opacidade": "Opacidad: {pct}%",
+      "interpolar": "Rellenar los cortes axiales no pintados entre dos cortes pintados cercanos (solo en el 3D; la pintura no cambia)",
+      "refinar": "Refinar",
+      "refinarDica": "Para ajustar la forma, cierre el 3D, corrija la pintura en los cortes (pincel, borrar, puntos en los extremos) y haga clic en Actualizar.",
+      "atualizar": "Actualizar el 3D",
+      "salvar": "Guardar el resultado",
+      "baixarStl": "Descargar modelo 3D (STL)",
+      "foto": "Foto del 3D (PNG)",
+      "stlDica": "El STL queda en milímetros, en la misma posición de la tomografía original: se abre en programas de 3D y de impresión 3D.",
+      "educacional": "Uso educativo: la reconstrucción no está validada para planificación quirúrgica ni decisión clínica.",
+      "estruturasTc": "Estructuras de esta tomografía",
+      "estruturasTcDica": "Pinte la misma estructura en varios cortes (con el mismo nombre) para verla en 3D. No hace falta pintar todos: los cortes axiales del medio se rellenan en el 3D.",
+      "nCortes": "{total, plural, one {1 corte} other {# cortes}}",
+      "continuar": "Continuar aquí",
+      "continuarDica": "Continuar la estructura {nome} en este corte (mismo nombre y color)",
+      "abrirDica": "Ver {nome} en 3D"
+    }
   },
   "BuscaTermos": {
     "tipo": {

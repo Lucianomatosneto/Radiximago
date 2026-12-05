@@ -5,6 +5,11 @@ Rotas da SEGMENTACAO (pintura de estruturas) - ver segmentacoes.py.
   POST   /segmentacoes/ficha/{curation_id}  -> nova estrutura (curador)
   PATCH  /segmentacoes/{id}                 -> muda nome/dente/cor/mascara (curador)
   DELETE /segmentacoes/{id}                 -> apaga a estrutura (curador)
+  GET    /segmentacoes/ficha/{curation_id}/estrutura3d?nome=...
+                                            -> volume da estrutura pintada nos
+                                               cortes da tomografia, para o 3D
+                                               (Documento Mestre 5.3; ver
+                                               segmentacao3d.py)
 
 Quem PINTA: so os perfis de curadoria, e so enquanto a ficha esta em
 curadoria (mesma regra da edicao da ficha). Quem VE: curadoria sempre;
@@ -16,8 +21,9 @@ auditoria (acoes segmentacao_criada / _alterada / _apagada).
 import re
 from typing import Annotated, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator, model_validator
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -34,6 +40,16 @@ from app.modules.segmentacoes import (
     mascara_para_exibir,
     pixels_pintados,
     sanitizar_mascara,
+)
+from app.modules.orthanc_references import OrthancReference
+from app.modules.segmentacao3d import (
+    EstruturaGrandeDemais,
+    EstruturaVazia,
+    FatiaPintada,
+    GradeVolume,
+    empacotar,
+    ler_mascara_png,
+    montar_volume,
 )
 from app.modules.users import User, perfil_texto
 
@@ -174,6 +190,75 @@ def listar(curation_id: int, usuario: User = Depends(obter_usuario_atual), db: S
         .all()
     )
     return {"curation_id": ficha.id, "itens": [_saida(s) for s in itens]}
+
+
+def _grade_da_tomografia(db: Session, ficha: Curation) -> GradeVolume:
+    # importado aqui: a reconstrucao puxa pydicom/numpy e o cliente do Orthanc
+    from app.modules.reconstrucao import fonte
+
+    ref = db.query(OrthancReference).filter(OrthancReference.id == ficha.orthanc_reference_id).first()
+    if not ref:
+        raise HTTPException(status_code=404, detail="Imagem não encontrada.")
+    try:
+        g = fonte.geometria(ref.orthanc_id)
+    except ValueError as erro:  # nao e tomografia
+        raise HTTPException(status_code=422, detail=str(erro)) from erro
+    return GradeVolume(cortes=len(g.ids), linhas=g.linhas, colunas=g.colunas, espacamento=g.espacamento)
+
+
+@router.get("/ficha/{curation_id}/estrutura3d")
+def estrutura_3d(
+    curation_id: int,
+    nome: Annotated[str, Query(min_length=1, max_length=60)],
+    interpolar: bool = True,
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """
+    RECONSTRUCAO 3D (Documento Mestre 5.3, 05/12/2026): junta os cortes da
+    tomografia em que a estrutura `nome` foi pintada (axial, sagital ou
+    coronal) num volume no grid da propria tomografia e devolve a caixa em
+    volta dela, compactada. O navegador desenha a superficie (vtk.js).
+    So leitura: nada e gravado e a tomografia original nao muda. Quem ve:
+    as mesmas pessoas que veem a pintura (_pode_ver).
+    """
+    ficha = _ficha(db, curation_id)
+    if not _pode_ver(db, usuario, ficha):
+        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+    alvo = nome.strip().lower()
+    linhas = (
+        db.query(SegmentacaoCuradoria)
+        .filter(
+            SegmentacaoCuradoria.curation_id == ficha.id,
+            SegmentacaoCuradoria.plano.isnot(None),
+            func.lower(func.trim(SegmentacaoCuradoria.nome)) == alvo,
+        )
+        .order_by(SegmentacaoCuradoria.id)
+        .all()
+    )
+    if not linhas:
+        raise HTTPException(status_code=404, detail="Estrutura não encontrada nesta tomografia.")
+    grade = _grade_da_tomografia(db, ficha)
+    try:
+        fatias = [FatiaPintada(plano=s.plano or "", corte=int(s.corte or 0), mascara=ler_mascara_png(s.mascara)) for s in linhas]
+        volume = montar_volume(fatias, grade, interpolar=interpolar)
+        pacote = empacotar(volume, grade)
+    except (EstruturaVazia, EstruturaGrandeDemais) as erro:
+        raise HTTPException(status_code=422, detail=str(erro)) from erro
+    except ValueError as erro:  # corte fora da tomografia (pintura antiga)
+        raise HTTPException(status_code=422, detail=f"Pintura incompatível com esta tomografia: {erro}") from erro
+    planos: dict[str, int] = {}
+    for s in linhas:
+        planos[s.plano or ""] = planos.get(s.plano or "", 0) + 1
+    return {
+        "curation_id": ficha.id,
+        "nome": linhas[0].nome,
+        "dente": next((s.dente for s in linhas if s.dente), None),
+        "cor": linhas[-1].cor,
+        "cortes_pintados": planos,
+        "interpolado": interpolar,
+        **pacote,
+    }
 
 
 @router.post("/ficha/{curation_id}", status_code=201)

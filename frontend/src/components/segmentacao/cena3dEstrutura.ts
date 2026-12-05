@@ -1,0 +1,146 @@
+/**
+ * CENA 3D DA ESTRUTURA PINTADA (Documento Mestre, Parte 5.3, 05/12/2026).
+ *
+ * Recebe o volume da estrutura (0/1 por voxel, no grid e no tamanho em mm
+ * da tomografia) e desenha a SUPERFICIE dela com vtk.js - a mesma biblioteca
+ * da Estacao de trabalho:
+ *   - "marching cubes" (vtkImageMarchingCubes) acha a borda entre pintado e
+ *     nao pintado e a transforma em triangulos;
+ *   - opcionalmente suaviza (vtkWindowedSincPolyDataFilter), sem mudar o
+ *     tamanho da estrutura (filtro que preserva volume);
+ *   - mouse: arrastar gira, roda aproxima/afasta, botao do meio desloca
+ *     (o interator padrao do vtk.js).
+ * As coordenadas ficam em mm, no sistema do proprio exame (origem da caixa
+ * + espacamento do DICOM): o STL baixado encaixa na tomografia original.
+ */
+import '@kitware/vtk.js/Rendering/Profiles/Geometry'
+import vtkGenericRenderWindow from '@kitware/vtk.js/Rendering/Misc/GenericRenderWindow'
+import vtkImageData from '@kitware/vtk.js/Common/DataModel/ImageData'
+import vtkDataArray from '@kitware/vtk.js/Common/Core/DataArray'
+import vtkImageMarchingCubes from '@kitware/vtk.js/Filters/General/ImageMarchingCubes'
+import vtkWindowedSincPolyDataFilter from '@kitware/vtk.js/Filters/General/WindowedSincPolyDataFilter'
+import vtkPolyDataNormals from '@kitware/vtk.js/Filters/Core/PolyDataNormals'
+import vtkMapper from '@kitware/vtk.js/Rendering/Core/Mapper'
+import vtkActor from '@kitware/vtk.js/Rendering/Core/Actor'
+import vtkSTLWriter from '@kitware/vtk.js/IO/Geometry/STLWriter'
+import type { Estrutura3d } from '../../lib/segmentacao3d'
+import { desempacotarVoxels } from '../../lib/segmentacao3d'
+
+// FormatTypes.BINARY do vtkSTLWriter (IO/Geometry/STLWriter/Constants: e um texto)
+const STL_BINARIO = 'binary'
+
+export type Vista3d = 'frente' | 'tras' | 'direita' | 'esquerda' | 'cima' | 'baixo'
+
+// direcao DA CAMERA para o centro (sistema LPS do DICOM: x -> esquerda do
+// paciente, y -> posterior, z -> superior) e o "para cima" de cada vista
+const VISTAS: Record<Vista3d, { de: [number, number, number]; cima: [number, number, number] }> = {
+  frente: { de: [0, -1, 0], cima: [0, 0, 1] },
+  tras: { de: [0, 1, 0], cima: [0, 0, 1] },
+  direita: { de: [-1, 0, 0], cima: [0, 0, 1] },
+  esquerda: { de: [1, 0, 0], cima: [0, 0, 1] },
+  cima: { de: [0, 0, 1], cima: [0, -1, 0] },
+  baixo: { de: [0, 0, -1], cima: [0, -1, 0] },
+}
+
+export interface Cena3dEstrutura {
+  mostrar(e: Estrutura3d, opcoes: { suavizar: boolean }): { triangulos: number }
+  opacidade(valor: number): void
+  vista(v: Vista3d): void
+  redimensionar(): void
+  /** PNG da tela (data URL) */
+  foto(): Promise<string>
+  /** STL binario da superficie, em mm */
+  stl(): Blob | null
+  destruir(): void
+}
+
+function corRgb(hex: string): [number, number, number] {
+  const n = /^#[0-9a-f]{6}$/i.test(hex) ? parseInt(hex.slice(1), 16) : 0x56b4e9
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
+}
+
+export function criarCena3dEstrutura(container: HTMLElement): Cena3dEstrutura {
+  const janela = vtkGenericRenderWindow.newInstance({ background: [0.07, 0.08, 0.1] })
+  janela.setContainer(container)
+  janela.resize()
+  const renderer = janela.getRenderer()
+  const renderWindow = janela.getRenderWindow()
+  const mapper = vtkMapper.newInstance()
+  const ator = vtkActor.newInstance()
+  ator.setMapper(mapper)
+  ator.getProperty().setSpecular(0.3)
+  ator.getProperty().setSpecularPower(20)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let superficie: any = null
+  let noPalco = false
+
+  function vista(v: Vista3d) {
+    const camera = renderer.getActiveCamera()
+    const [x0, x1, y0, y1, z0, z1] = ator.getBounds()
+    const centro: [number, number, number] = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]
+    const { de, cima } = VISTAS[v]
+    camera.setFocalPoint(...centro)
+    camera.setPosition(centro[0] + de[0] * 100, centro[1] + de[1] * 100, centro[2] + de[2] * 100)
+    camera.setViewUp(...cima)
+    renderer.resetCamera()
+    renderWindow.render()
+  }
+
+  return {
+    mostrar(e, { suavizar }) {
+      const [nx, ny, nz] = e.dimensoes
+      const imagem = vtkImageData.newInstance()
+      imagem.setDimensions(nx, ny, nz)
+      imagem.setSpacing(e.espacamento_mm)
+      imagem.setOrigin(e.origem_mm)
+      const voxels = desempacotarVoxels(e.dados, nx * ny * nz)
+      imagem.getPointData().setScalars(vtkDataArray.newInstance({ name: 'pintado', numberOfComponents: 1, values: voxels }))
+      const cubos = vtkImageMarchingCubes.newInstance({ contourValue: 0.5, computeNormals: !suavizar, mergePoints: true })
+      cubos.setInputData(imagem)
+      if (suavizar) {
+        const suave = vtkWindowedSincPolyDataFilter.newInstance({ numberOfIterations: 15, passBand: 0.1, normalizeCoordinates: 1 })
+        suave.setInputConnection(cubos.getOutputPort())
+        // normais de novo depois de suavizar: a luz desenha a forma
+        const normais = vtkPolyDataNormals.newInstance()
+        normais.setInputConnection(suave.getOutputPort())
+        superficie = normais
+      } else {
+        superficie = cubos
+      }
+      mapper.setInputConnection(superficie.getOutputPort())
+      ator.getProperty().setColor(...corRgb(e.cor))
+      if (!noPalco) {
+        renderer.addActor(ator)
+        noPalco = true
+        vista('frente')
+      } else {
+        renderWindow.render()
+      }
+      const saida = superficie.getOutputData()
+      return { triangulos: saida?.getNumberOfPolys?.() ?? 0 }
+    },
+    opacidade(valor) {
+      ator.getProperty().setOpacity(Math.min(1, Math.max(0.1, valor)))
+      renderWindow.render()
+    },
+    vista,
+    redimensionar() {
+      janela.resize()
+      renderWindow.render()
+    },
+    async foto() {
+      const [img] = await renderWindow.captureImages()
+      return img
+    },
+    stl() {
+      const pd = superficie?.getOutputData()
+      if (!pd) return null
+      const dados = vtkSTLWriter.writeSTL(pd, STL_BINARIO as never) as unknown as DataView
+      return new Blob([dados.buffer as ArrayBuffer], { type: 'model/stl' })
+    },
+    destruir() {
+      janela.delete()
+      container.replaceChildren()
+    },
+  }
+}
