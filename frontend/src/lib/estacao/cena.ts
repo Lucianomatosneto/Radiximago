@@ -19,13 +19,17 @@
 import { core, tools, iniciarMotor, FERRAMENTAS, type NomeFerramenta } from './motor'
 import { carregarSerie } from './dados'
 import vtkPlane from '@kitware/vtk.js/Common/DataModel/Plane'
+import vtkVolume from '@kitware/vtk.js/Rendering/Core/Volume'
+import vtkVolumeMapper from '@kitware/vtk.js/Rendering/Core/VolumeMapper'
+import vtkImageData from '@kitware/vtk.js/Common/DataModel/ImageData'
+import vtkDataArray from '@kitware/vtk.js/Common/Core/DataArray'
 import { amostrar, escalaDoExame, faixaDaJanela, limiarAcima, limiarOsso, paraExame, paraHu, type Escala } from './escala'
 import { letraDoVetor } from './orientacao'
 import { cameraDaTomada, tamanhoDaFoto, type Camera3d, type Tomada } from './rotacao'
 import { pixelDoIndice } from './arcada'
 import {
   CAMERA_DA_VISTA, SEM_RECORTE, limiarPadrao, normalizarRecorte, planosDoRecorte, semRecorte, transferencia,
-  type Predefinicao3d, type Recorte, type Vista3d,
+  type ModoRecorte, type Predefinicao3d, type Recorte, type Vista3d,
 } from './transferencia'
 
 export type Plano = 'axial' | 'sagital' | 'coronal' | 'tresD'
@@ -36,6 +40,36 @@ export const COR_DO_PLANO: Record<Plano, string> = {
   coronal: '#4ade80',
   tresD: '#38bdf8',
 }
+/** mesmos ajustes de raio do volume principal (amostragem, luz) nos pedacos */
+const AJUSTES_MAPPER = [
+  'SampleDistance', 'MaximumSamplesPerRay', 'AutoAdjustSampleDistances', 'ImageSampleDistance', 'InteractionSampleDistanceFactor',
+  'ComputeNormalFromOpacity', 'VolumetricScatteringBlending', 'GlobalIlluminationReach', 'VolumeShadowSamplingDistFactor',
+  'AnisotropyFactor', 'LocalAmbientOcclusion', 'LAOKernelSize', 'LAOKernelRadius', 'PreferSizeOverAccuracy',
+]
+function copiarAjustesDoMapper(de: unknown, para: unknown) {
+  const a = de as Record<string, unknown>
+  const b = para as Record<string, unknown>
+  AJUSTES_MAPPER.forEach((nome) => {
+    const ler = a[`get${nome}`]
+    const gravar = b[`set${nome}`]
+    if (typeof ler === 'function' && typeof gravar === 'function') {
+      try { (gravar as (v: unknown) => void).call(para, (ler as () => unknown).call(de)) } catch { /* ajuste nao existe nesta versao */ }
+    }
+  })
+}
+
+/** o 1o corte traz Pixel Spacing (0028,0030)? sem ele o motor usa 1 mm por pixel */
+export function temPixelSpacing(imageId: string | undefined): boolean {
+  if (!imageId) return false
+  try {
+    const plano = core.metaData.get('imagePlaneModule', imageId) as { pixelSpacing?: number[] | null; rowPixelSpacing?: number | null } | undefined
+    const ps = plano?.pixelSpacing
+    return Boolean((Array.isArray(ps) && ps.length >= 2 && ps.every((v) => Number.isFinite(v) && v > 0)) || (plano?.rowPixelSpacing && plano.rowPixelSpacing > 0))
+  } catch {
+    return false
+  }
+}
+
 export type ModoEspessura = 'mip' | 'media' | 'minip'
 
 export interface InfoQuadro {
@@ -67,6 +101,9 @@ export interface EstadoVolume {
   /** cortes NAO axiais (ex.: serie gerada por angulacao): o 1o quadro mostra
    *  o plano da propria serie (etapa 1b) */
   nativo: boolean
+  /** 05/12/2026 (Documento Mestre 4.7): o DICOM NAO traz o tamanho do pixel
+   *  (Pixel Spacing) - as medidas em mm nao tem escala fisica garantida */
+  semEscalaFisica?: boolean
 }
 
 interface Ouvintes {
@@ -162,6 +199,9 @@ export class Cena {
   private predefinicao: Predefinicao3d = 'osso'
   private limiarDentes: number | null = null
   private recorte: Recorte = SEM_RECORTE
+  private modoRecorte: ModoRecorte = 'manter'
+  // "remover a caixa": volumes extras (um por pedaco de fora), mesmo dado e mesma cor
+  private pedacos: string[] = []
   private ferramenta: NomeFerramenta = 'linhas'
   private ouvintes: Ouvintes = {}
   private desligar: (() => void)[] = []
@@ -196,7 +236,7 @@ export class Cena {
     // serie com cortes inclinados (gerada por angulacao, ou adquirida assim):
     // o 1o quadro mostra os cortes como foram gravados ("plano da serie")
     const nativo = cortesInclinados(ids[0])
-    this.estadoVolume = { ...this.estadoVolume, nativo }
+    this.estadoVolume = { ...this.estadoVolume, nativo, semEscalaFisica: !temPixelSpacing(ids[0]) }
     this.volumeId = `cornerstoneStreamingImageVolume:radix-${serie}`
     const volume = await core.volumeLoader.createAndCacheVolume(this.volumeId, { imageIds: ids })
     if (this.fechada) return
@@ -539,6 +579,8 @@ export class Cena {
       // MIP 3D: 1 = maxima intensidade; 0 = volume com luz e sombra
       actor.getMapper().setBlendMode?.(tf.mip ? 1 : 0)
       prop.setShade?.(!tf.mip)
+      // pedacos do "remover a caixa" usam a mesma propriedade; o modo do raio e por mapper
+      ;(v.getActors?.() ?? []).slice(1).forEach((a) => (a.actor as unknown as { getMapper: () => { setBlendMode?: (m: number) => void } }).getMapper().setBlendMode?.(tf.mip ? 1 : 0))
       v.render()
     } catch {
       // volume 3D ainda montando: aplica quando o volume terminar
@@ -546,8 +588,9 @@ export class Cena {
   }
 
   /** RECORTE 3D (etapa 1c): so o que esta dentro da caixa aparece no 3D */
-  recorte3d(r: Recorte) {
+  recorte3d(r: Recorte, modo: ModoRecorte = this.modoRecorte) {
     this.recorte = normalizarRecorte(r)
+    this.modoRecorte = modo
     this.aplicarRecorte()
     this.vp('tresD')?.render()
     return this.recorte
@@ -575,14 +618,87 @@ export class Cena {
   private aplicarRecorte() {
     const mapper = this.mapper3d()
     const dados = mapper?.getInputData()
-    if (!mapper || !dados) return
+    const v = this.vp('tresD') as unknown as {
+      getActors: () => { uid: string; actor: unknown }[]
+      addActor: (a: { uid: string; actor: unknown }) => void
+      removeActors: (uids: string[]) => void
+    } | null
+    if (!mapper || !dados || !v) return
+    const principal = v.getActors?.()?.[0]?.actor as {
+      setVisibility?: (s: boolean) => void
+      getProperty?: () => unknown
+    } | undefined
+    if (this.pedacos.length) {
+      try { v.removeActors?.(this.pedacos) } catch { /* ja removidos */ }
+      this.pedacos = []
+    }
     mapper.removeAllClippingPlanes()
+    principal?.setVisibility?.(true)
     if (semRecorte(this.recorte)) return
     const d = Array.from(dados.getDirection())
-    const planos = planosDoRecorte(this.recorte, dados.getDimensions(), (i) => Array.from(dados.indexToWorld(i)), {
+    const planos = (caixa: Recorte) => planosDoRecorte(caixa, dados.getDimensions(), (i) => Array.from(dados.indexToWorld(i)), {
       x: d.slice(0, 3), y: d.slice(3, 6), z: d.slice(6, 9),
-    })
-    planos.forEach(({ origem, normal }) => mapper.addClippingPlane(vtkPlane.newInstance({ origin: origem as [number, number, number], normal: normal as [number, number, number] })))
+    }).map(({ origem, normal }) => vtkPlane.newInstance({ origin: origem as [number, number, number], normal: normal as [number, number, number] }))
+    if (this.modoRecorte === 'manter') {
+      planos(this.recorte).forEach((p) => mapper.addClippingPlane(p))
+      return
+    }
+    // REMOVER A CAIXA: um volume de trabalho SO PARA O 3D, copia dos voxels
+    // com o interior da caixa apagado (valor do ar). O volume principal fica
+    // escondido; os planos (axial, sagital, coronal) e o exame original nao
+    // mudam. (Varios volumes recortados - um por pedaco de fora - deixavam o
+    // 3D apagado no vtk.js; uma copia so e o caminho estavel.)
+    const ator = this.volumeSemCaixa(dados, mapper, principal?.getProperty?.())
+    if (!ator) return
+    principal?.setVisibility?.(false)
+    const uid = `${this.grupo3d}-sem-caixa`
+    v.addActor({ uid, actor: ator })
+    this.pedacos.push(uid)
+  }
+
+  private volumeSemCaixa(dados: unknown, mapper: unknown, propriedade: unknown) {
+    try {
+      const im = dados as {
+        get: (k: string) => { voxelManager?: { getCompleteScalarDataArray: () => ArrayLike<number> & { constructor: new (n: number) => Float32Array } } }
+        getDimensions: () => [number, number, number]
+        getSpacing: () => number[]
+        getOrigin: () => number[]
+        getDirection: () => number[]
+      }
+      const original = im.get('voxelManager').voxelManager?.getCompleteScalarDataArray()
+      if (!original) return null
+      const copia = new (original.constructor as new (n: number) => Float32Array)(original.length)
+      copia.set(original as unknown as Float32Array)
+      let ar = Infinity
+      for (let k = 0; k < copia.length; k += 97) if (copia[k] < ar) ar = copia[k]
+      const [nx, ny, nz] = im.getDimensions()
+      const faixa = (f: [number, number], n: number) => [Math.max(0, Math.floor(f[0] * (n - 1))), Math.min(n - 1, Math.ceil(f[1] * (n - 1)))]
+      const [x0, x1] = faixa(this.recorte.x, nx)
+      const [y0, y1] = faixa(this.recorte.y, ny)
+      const [z0, z1] = faixa(this.recorte.z, nz)
+      for (let z = z0; z <= z1; z++) {
+        for (let y = y0; y <= y1; y++) {
+          const base = z * nx * ny + y * nx
+          copia.fill(ar, base + x0, base + x1 + 1)
+        }
+      }
+      const nova = vtkImageData.newInstance()
+      nova.setDimensions(nx, ny, nz)
+      nova.setSpacing(im.getSpacing() as [number, number, number])
+      nova.setOrigin(im.getOrigin() as [number, number, number])
+      nova.setDirection(im.getDirection() as never)
+      nova.getPointData().setScalars(vtkDataArray.newInstance({ name: 'Pixels', values: copia, numberOfComponents: 1 }))
+      const m = vtkVolumeMapper.newInstance()
+      m.setInputData(nova)
+      copiarAjustesDoMapper(mapper, m)
+      m.setBlendMode((mapper as { getBlendMode?: () => number }).getBlendMode?.() ?? 0)
+      const ator = vtkVolume.newInstance()
+      ator.setMapper(m)
+      if (propriedade) ator.setProperty(propriedade as never)
+      return ator
+    } catch {
+      return null
+    }
   }
 
   /** letras dos lados de cada eixo do volume (ex.: D -> E), para o painel do recorte */
