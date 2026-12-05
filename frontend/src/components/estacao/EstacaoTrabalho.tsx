@@ -23,7 +23,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import {
   ArrowLeft, ArrowUpRight, Camera, LogOut, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, Columns3, Contrast, Crosshair, Expand, Keyboard, LayoutGrid,
   LayoutPanelLeft, Maximize2, Minimize2, Move, PanelRightClose, PanelRightOpen, RotateCcw, Ruler, Scan, Shrink, Square,
-  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, Undo2, Redo2, Wand2, Activity, type LucideIcon,
+  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, Undo2, Redo2, Wand2, Activity, SquareStack, Rotate3d, Scissors, Spline, FolderOpen, Star, GraduationCap, Bone, Shapes, FileText, type LucideIcon,
 } from 'lucide-react'
 import { useConfirmacao } from '../useConfirmacao'
 import { Pilula, Secao } from './partes'
@@ -176,6 +176,64 @@ function TracadoArcada({ pontos, naTela, rotulo }: { pontos: PontoArcada[]; naTe
   )
 }
 
+/** PAINEL EM ICONES (05/12/2026, pedido do Luciano): cada secao do painel
+ *  da direita vira um icone com o nome embaixo e a descricao ao passar o
+ *  mouse; so a secao escolhida aparece. As outras continuam montadas
+ *  (escondidas): uma aula em apresentacao ou uma marcacao nao se perde. */
+const GRUPOS_PAINEL = [
+  { chave: 'protocolos', icone: Wand2 },
+  { chave: 'serie', icone: Layers },
+  { chave: 'janela', icone: Contrast },
+  { chave: 'corte', icone: SquareStack },
+  { chave: 'obliquo', icone: Rotate3d },
+  { chave: 'tresD', icone: Box },
+  { chave: 'medidas', icone: Ruler },
+  { chave: 'gerar', icone: Scissors },
+  { chave: 'panoramica', icone: Spline },
+  { chave: 'pasta', icone: FolderOpen },
+  { chave: 'momentos', icone: Star },
+  { chave: 'aula', icone: GraduationCap },
+  { chave: 'planejamento', icone: Bone },
+  { chave: 'estruturas', icone: Shapes },
+  { chave: 'ficha', icone: FileText },
+] as const
+type ChaveGrupo = (typeof GRUPOS_PAINEL)[number]['chave']
+
+function Grupo({ chave, atual, children }: { chave: ChaveGrupo; atual: ChaveGrupo; children: ReactNode }) {
+  return <div hidden={chave !== atual} data-grupo={chave}>{children}</div>
+}
+
+function GradeDoPainel({ atual, aoEscolher, grupos, t, medidas }: {
+  atual: ChaveGrupo
+  aoEscolher: (c: ChaveGrupo) => void
+  grupos: readonly (typeof GRUPOS_PAINEL)[number][]
+  t: (chave: string, valores?: Record<string, string | number>) => string
+  medidas: number
+}) {
+  return (
+    <div role="group" aria-label={t('grupos.rotulo')} className="sticky top-0 z-10 grid grid-cols-4 gap-1 border-b border-white/[0.08] bg-slate-950/80 p-2 backdrop-blur">
+      {grupos.map(({ chave, icone: Icone }) => (
+        <button
+          key={chave}
+          type="button"
+          onClick={() => aoEscolher(chave)}
+          aria-pressed={atual === chave}
+          title={t(`grupos.${chave}.dica`)}
+          className={`relative flex flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-[10px] leading-tight transition ${
+            atual === chave ? 'bg-white/15 text-white ring-1 ring-white/30' : 'text-slate-400 hover:bg-white/[0.07] hover:text-slate-100'
+          }`}
+        >
+          <Icone aria-hidden="true" className="h-[18px] w-[18px]" />
+          <span className="text-center">{t(`grupos.${chave}.nome`)}</span>
+          {chave === 'medidas' && medidas > 0 && (
+            <span aria-hidden="true" className="absolute right-1 top-0.5 rounded-full bg-teal-400/90 px-1 font-mono text-[9px] text-slate-950">{medidas}</span>
+          )}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export interface PropsEstacao {
   estudo: string
   serieInicial?: string | null
@@ -255,6 +313,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [protocolo, setProtocolo] = useState<Protocolo['chave'] | null>(null)
   // perfil de densidade aberto (uid da medida de distancia)
   const [perfilAberto, setPerfilAberto] = useState<string | null>(null)
+  // 05/12/2026: o painel da direita virou uma grade de icones; so a secao escolhida aparece
+  const [grupoPainel, setGrupoPainel] = useState<ChaveGrupo>('protocolos')
+  const gruposVisiveis = GRUPOS_PAINEL.filter((g) => (g.chave !== 'ficha' || Boolean(painelFicha)) && (g.chave !== 'estruturas' || curationId !== undefined))
   // planejamento educacional (Onda 3, itens 5 e 7): canal e implante virtual
   const [plan, setPlan] = useState<Omit<EstadoPlanejamento, 'folga'>>({
     canal: [], marcandoCanal: false, implante: null, diametroMm: 4.1, comprimentoMm: 10, margemMm: MARGEM_PADRAO_MM,
@@ -1000,11 +1061,16 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       {/* ------------------------------------------------ painel */}
       {painel ? (
         <aside aria-label={t('painel')} className={`w-[300px] min-h-0 overflow-y-auto rounded-2xl ${vidro}`}>
+          <GradeDoPainel atual={grupoPainel} aoEscolher={setGrupoPainel} grupos={gruposVisiveis} t={t} medidas={medidas.length} />
+          <Grupo chave="ficha" atual={grupoPainel}>
           {painelFicha && (
             <Secao titulo={t('secao.ficha')}>
               <div className="select-text">{painelFicha}</div>
             </Secao>
           )}
+          </Grupo>
+
+          <Grupo chave="aula" atual={grupoPainel}>
           <Secao titulo={t('secao.aula')}>
             <AulaGuiada
               serie={serie}
@@ -1015,11 +1081,15 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               capturarClique={capturarCliqueAula}
             />
           </Secao>
+          </Grupo>
 
-          <Secao titulo={t('secao.planejamento')} aberta={false}>
+          <Grupo chave="planejamento" atual={grupoPainel}>
+          <Secao titulo={t('secao.planejamento')}>
             <PlanejamentoImplante estado={estadoPlan} mudar={mudarPlan} colocarImplante={colocarImplante} aoMarcar={marcarCanal} />
           </Secao>
+          </Grupo>
 
+          <Grupo chave="protocolos" atual={grupoPainel}>
           <Secao titulo={t('secao.protocolos')}>
             <p className="text-[11px] leading-relaxed text-slate-500">{t('protocolo.dica')}</p>
             <div role="group" aria-label={t('secao.protocolos')} className="grid grid-cols-2 gap-1.5">
@@ -1033,7 +1103,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               ))}
             </div>
           </Secao>
+          </Grupo>
 
+          <Grupo chave="serie" atual={grupoPainel}>
           <Secao titulo={t('secao.serie')}>
             {series.length > 1 && (
               <label className="block text-xs text-slate-400">
@@ -1064,7 +1136,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               <p className="text-xs text-slate-400" role="status">{t('carregandoVolume', { pct: volume?.progresso ?? 0 })}</p>
             )}
           </Secao>
+          </Grupo>
 
+          <Grupo chave="janela" atual={grupoPainel}>
           <Secao titulo={t('secao.janela')}>
             <div className="grid grid-cols-3 gap-1.5">
               {JANELAS.map((j) => (
@@ -1101,7 +1175,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               />
             </label>
           </Secao>
+          </Grupo>
 
+          <Grupo chave="corte" atual={grupoPainel}>
           <Secao titulo={t('secao.corte')}>
             <div role="group" aria-label={t('espessura')} className="grid grid-cols-5 gap-1.5">
               {ESPESSURAS.map((mm) => (
@@ -1119,7 +1195,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             </div>
             <p className="text-[11px] leading-relaxed text-slate-500">{t('espessuraDica')}</p>
           </Secao>
+          </Grupo>
 
+          <Grupo chave="obliquo" atual={grupoPainel}>
           <Secao titulo={t('secao.obliquo')}>
             <p className="text-[11px] leading-relaxed text-slate-400">{t('obliquoDica')}</p>
             <div className="grid grid-cols-2 gap-1.5">
@@ -1150,7 +1228,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">{t('giro.dica')}</p>
             </div>
           </Secao>
+          </Grupo>
 
+          <Grupo chave="tresD" atual={grupoPainel}>
           <Secao titulo={t('secao.tresD')}>
             {volume?.carregado && volume.escala ? (
               <>
@@ -1231,7 +1311,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               <p className="text-xs text-slate-400">{t('carregandoVolume', { pct: volume?.progresso ?? 0 })}</p>
             )}
           </Secao>
+          </Grupo>
 
+          <Grupo chave="gerar" atual={grupoPainel}>
           <Secao titulo={t('secao.gerar')}>
               <p className="text-[11px] leading-relaxed text-slate-400">{t('inicioFim.dica')}</p>
               <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={t('inicioFim.grupo')}>
@@ -1373,7 +1455,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 </ul>
               )}
           </Secao>
+          </Grupo>
 
+          <Grupo chave="panoramica" atual={grupoPainel}>
           <PainelPanoramica
             serie={serie}
             pronto={Boolean(volume?.carregado)}
@@ -1386,7 +1470,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             onSalvoNaPasta={() => setVersaoPasta((n) => n + 1)}
             onPublicado={() => setRecarregarSeries((n) => n + 1)}
           />
+          </Grupo>
 
+          <Grupo chave="pasta" atual={grupoPainel}>
           <PastaPessoal
             estudo={estudo}
             serie={serie}
@@ -1399,13 +1485,17 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             versao={versaoPasta}
             onAbrirSerie={abrirDaPasta}
           />
+          </Grupo>
 
+          <Grupo chave="estruturas" atual={grupoPainel}>
           {/* 05/12/2026 (Documento Mestre 5.3): estruturas pintadas pelo curador
               dentro do 3D, no lugar certo do volume */}
           {curationId !== undefined && (
             <EstruturasNo3d curationId={curationId} palco={() => cena.current} volumePronto={volume?.carregado ? volume : null} />
           )}
+          </Grupo>
 
+          <Grupo chave="momentos" atual={grupoPainel}>
           {/* 05/12/2026 (Documento Mestre 6.1): melhores momentos - o quadro
               escolhido, com plano, corte, posicao e descricao; vao para a prancha */}
           <Secao titulo={t('secao.momentos')}>
@@ -1427,7 +1517,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               }}
             />
           </Secao>
+          </Grupo>
 
+          <Grupo chave="medidas" atual={grupoPainel}>
           <Secao titulo={t('secao.medidas', { n: medidas.length })}>
             {/* 05/12/2026 (Documento Mestre 4.7, decisao do Luciano): medidas
                 em mm a partir do DICOM, uso EDUCACIONAL - o Radix nao e
@@ -1487,6 +1579,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               </>
             )}
           </Secao>
+          </Grupo>
+
         </aside>
       ) : (
         <div />

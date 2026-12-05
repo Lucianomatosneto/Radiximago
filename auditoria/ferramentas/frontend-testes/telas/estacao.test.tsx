@@ -151,6 +151,11 @@ async function abrir(props: Partial<Parameters<typeof EstacaoTrabalho>[0]> = {})
   return { voltar }
 }
 
+// 05/12/2026: o painel da direita virou uma grade de icones; so a secao escolhida aparece
+function painel(nome: string) {
+  fireEvent.click(within(screen.getByRole('group', { name: 'Funções do painel' })).getByRole('button', { name: nome }))
+}
+
 const volumeChegou = (extra = {}) => act(() => motor.callbacks!.aoVolume({ ...VOLUME, ...extra }))
 
 it('abre a primeira serie de volume, mostra quadros, matriz, voxel e a qualidade total', async () => {
@@ -159,13 +164,14 @@ it('abre a primeira serie de volume, mostra quadros, matriz, voxel e a qualidade
   expect(screen.getByRole('heading', { level: 1, name: 'Estação de trabalho · Tomografia' })).toBeTruthy()
   for (const nome of ['Axial', 'Sagital', 'Coronal', '3D']) expect(screen.getByRole('region', { name: nome })).toBeTruthy()
   // a captura (1 corte, "OT") nao entra na lista de series
+  painel('Série')
   const seletor = screen.getByRole('combobox') as HTMLSelectElement
   expect(within(seletor).getAllByRole('option')).toHaveLength(2)
 
   await volumeChegou()
-  const painel = screen.getByRole('complementary', { name: 'Painel de ajustes' })
-  expect(within(painel).getByText('192 × 192 × 128')).toBeTruthy()
-  expect(within(painel).getByText('0,30 × 0,30 × 0,30 mm')).toBeTruthy()
+  const aside = screen.getByRole('complementary', { name: 'Painel de ajustes' })
+  expect(within(aside).getByText('192 × 192 × 128')).toBeTruthy()
+  expect(within(aside).getByText('0,30 × 0,30 × 0,30 mm')).toBeTruthy()
   // a janela "Osso" e aplicada assim que o volume chega
   expect(motor.janela).toHaveBeenLastCalledWith(3000, 900)
   expect(document.querySelector('[data-qualidade="total"]')?.textContent).toMatch(/Resolução total/)
@@ -180,6 +186,7 @@ it('serie com cortes inclinados: o 1o quadro se chama "Plano da série"', async 
 it('respeita a serie pedida no endereco e troca de serie pelo seletor', async () => {
   await abrir({ serieInicial: '1.2.3.2' })
   expect(motor.abrir).toHaveBeenLastCalledWith('1.2.3', '1.2.3.2', expect.anything())
+  painel('Série')
   fireEvent.change(screen.getByRole('combobox'), { target: { value: '1.2.3.1' } })
   await waitFor(() => expect(motor.abrir).toHaveBeenLastCalledWith('1.2.3', '1.2.3.1', expect.anything()))
   expect(motor.fechar).toHaveBeenCalled()
@@ -208,6 +215,7 @@ it('ferramentas pela barra e pelo teclado', async () => {
   // com Ctrl a tecla e do navegador, nao da estacao
   fireEvent.keyDown(window, { key: 'd', ctrlKey: true })
   expect(motor.escolherFerramenta).toHaveBeenLastCalledWith('linhas')
+  painel('Ângulo')
   fireEvent.click(within(barra).getByRole('button', { name: 'Restaurar ângulos' }))
   expect(motor.restaurarAngulos).toHaveBeenCalled()
   fireEvent.click(within(barra).getByRole('button', { name: 'Restaurar zoom e posição' }))
@@ -235,6 +243,7 @@ it('layouts: botoes, teclas 1-4, ampliar e restaurar um quadro', async () => {
 it('janelas, inverter e nitidez', async () => {
   await abrir()
   await volumeChegou()
+  painel('Janela')
   fireEvent.click(screen.getByRole('button', { name: 'Partes moles' }))
   expect(motor.janela).toHaveBeenLastCalledWith(1000, 150)
   fireEvent.click(screen.getByRole('button', { name: 'Original' }))
@@ -250,6 +259,7 @@ it('janelas, inverter e nitidez', async () => {
 it('medidas: escala do DICOM, aviso sem Pixel Spacing e uso educacional (Documento Mestre 4.7)', async () => {
   await abrir()
   await volumeChegou()
+  painel('Medidas')
   expect(screen.getByText(/Medidas em milímetros calculadas do próprio exame/)).toBeTruthy()
   expect(screen.getByText(/não são validadas para planejamento cirúrgico/)).toBeTruthy()
   await volumeChegou({ semEscalaFisica: true })
@@ -258,6 +268,7 @@ it('medidas: escala do DICOM, aviso sem Pixel Spacing e uso educacional (Documen
 
 it('espessura do corte e modo de projecao', async () => {
   await abrir()
+  painel('Espessura')
   const grupo = screen.getByRole('group', { name: 'Espessura do corte' })
   fireEvent.click(within(grupo).getByRole('button', { name: '5 mm' }))
   expect(motor.espessura).toHaveBeenLastCalledWith(5, 'mip')
@@ -268,6 +279,7 @@ it('espessura do corte e modo de projecao', async () => {
   // 05/12/2026 (Documento Mestre 4.5): com "fino", escolher MinIP/MIP/Media
   // passa a usar 10 mm - antes o botao nao mudava nada na tela
   const modos = screen.getByRole('group', { name: 'Modo do corte espesso' })
+  painel('Espessura')
   expect(within(modos).getByRole('button', { name: 'MinIP' }).getAttribute('aria-pressed')).toBe('false')
   fireEvent.click(within(modos).getByRole('button', { name: 'MinIP' }))
   expect(motor.espessura).toHaveBeenLastCalledWith(10, 'minip')
@@ -278,6 +290,7 @@ it('3D so osso: limiar automatico, manual e volta ao automatico', async () => {
   await abrir()
   await volumeChegou()
   expect(screen.getByText(/≈ 260 HU · automático/)).toBeTruthy()
+  painel('3D')
   fireEvent.change(screen.getByRole('slider', { name: 'Limiar do 3D (HU)' }), { target: { value: '500' } })
   expect(motor.limiar3d).toHaveBeenLastCalledWith(500)
   fireEvent.click(screen.getByRole('button', { name: 'automático' }))
@@ -286,6 +299,7 @@ it('3D so osso: limiar automatico, manual e volta ao automatico', async () => {
 
 it('medidas aparecem no painel, ganham nome, desfazer/refazer (botoes e Ctrl+Z/Ctrl+Y) e podem ser apagadas', async () => {
   await abrir()
+  painel('Medidas')
   expect(screen.getByText(/Escolha uma medida/)).toBeTruthy()
   // sem historico: os botoes ficam desligados
   expect((screen.getByRole('button', { name: 'Desfazer' }) as HTMLButtonElement).disabled).toBe(true)
@@ -358,6 +372,7 @@ it('cursor, carga do volume, foto, painel, atalhos e voltar', async () => {
 
   // teclas dentro de campos nao mudam ferramenta
   motor.escolherFerramenta.mockClear()
+  painel('Série')
   fireEvent.keyDown(screen.getByRole('combobox'), { key: 'd' })
   expect(motor.escolherFerramenta).not.toHaveBeenCalled()
 
@@ -414,6 +429,7 @@ it('sem permissao (estudante): nao publica no estudo, mas salva na propria pasta
     },
   })
   await abrir()
+  painel('Reformatar')
   expect(screen.queryByRole('button', { name: 'Gerar série no estudo' })).toBeNull()
   const salvar = screen.getByRole('button', { name: 'Salvar na minha pasta' }) as HTMLButtonElement
   expect(salvar.disabled).toBe(true)
@@ -434,6 +450,7 @@ it('sem permissao (estudante): nao publica no estudo, mas salva na propria pasta
   const assign = vi.fn()
   const local = window.location
   Object.defineProperty(window, 'location', { configurable: true, value: { ...local, assign } })
+  painel('Minha pasta')
   try {
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir na Estação' }))
     expect(assign).toHaveBeenCalledWith('/estacao?estudo=9.9.9&serie=9.9.9.1')
@@ -450,11 +467,13 @@ it('pasta: dentro do proprio estudo privado, abrir so troca a serie; a rotacao u
   })
   await abrir()
   await volumeChegou()
+  painel('Minha pasta')
   fireEvent.click(await screen.findByRole('button', { name: 'Abrir na Estação' }))
   await waitFor(() => expect(motor.abrir).toHaveBeenLastCalledWith('1.2.3', '1.2.3.2', expect.anything()))
   await volumeChegou()
   fireEvent.click(screen.getByRole('button', { name: 'Gerar e salvar na minha pasta' }))
   fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Gerar' }))
+  painel('Reformatar')
   expect(await screen.findByText('Salvo na sua pasta: 7 imagens.')).toBeTruthy()
   expect(motor.capturarRotacoes).toHaveBeenCalledTimes(1)
   expect(motor.capturarRotacoes.mock.calls[0][0]).toHaveLength(7)
@@ -467,6 +486,7 @@ it('pasta: o servidor recusa a reformatacao e a mensagem aparece', async () => {
   })
   await abrir()
   await volumeChegou()
+  painel('Reformatar')
   fireEvent.click(screen.getByRole('button', { name: 'Salvar na minha pasta' }))
   fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Salvar' }))
   expect((await screen.findByText(/use a série original/)).getAttribute('role')).toBe('alert')
@@ -483,6 +503,7 @@ it('curadoria: gera serie pela angulacao do quadro ativo, com confirmacao, e a l
   })
   await abrir({ podeGerarSerie: true })
   expect(await screen.findByText(/Série 9803 · Longo eixo 36 · 21 cortes/)).toBeTruthy()
+  painel('Reformatar')
   const botao = screen.getByRole('button', { name: 'Gerar série no estudo' }) as HTMLButtonElement
   expect(botao.disabled).toBe(true) // volume ainda nao carregou
   await volumeChegou()
@@ -492,6 +513,7 @@ it('curadoria: gera serie pela angulacao do quadro ativo, com confirmacao, e a l
   fireEvent.change(screen.getByLabelText('Até (mm)'), { target: { value: '2' } })
   fireEvent.change(screen.getByLabelText('A cada (mm)'), { target: { value: '1' } })
   fireEvent.change(screen.getByLabelText('Nome da série (opcional)'), { target: { value: ' Longo eixo 46 ' } })
+  painel('Espessura')
   fireEvent.click(within(screen.getByRole('group', { name: 'Espessura do corte' })).getByRole('button', { name: '2 mm' }))
   expect(screen.getByText('5 cortes · 2 mm · MIP')).toBeTruthy()
 
@@ -515,6 +537,7 @@ it('curadoria: gera serie pela angulacao do quadro ativo, com confirmacao, e a l
   expect(screen.getByText('ver no OHIF')).toBeTruthy()
   expect(dados.listarSeries).toHaveBeenCalledTimes(2)
   // abrir a serie gerada (21 cortes) na propria Estacao
+  painel('Reformatar')
   fireEvent.click(screen.getByRole('button', { name: 'Abrir' }))
   await waitFor(() => expect(motor.abrir).toHaveBeenLastCalledWith('1.2.3', '1.2.3.77', expect.anything()))
 })
@@ -527,6 +550,7 @@ it('curadoria: erros do servidor aparecem; quadro 3D ativo pede um plano', async
   })
   await abrir({ podeGerarSerie: true })
   await volumeChegou()
+  painel('Reformatar')
   const botao = screen.getByRole('button', { name: 'Gerar série no estudo' })
   const confirmar = async () => {
     fireEvent.click(botao)
@@ -551,6 +575,7 @@ it('curadoria: erros do servidor aparecem; quadro 3D ativo pede um plano', async
 it('3D avancado: predefinicoes, vistas, recorte, 3D fino e foto do 3D', async () => {
   await abrir()
   await volumeChegou()
+  painel('3D')
   const pred = screen.getByRole('group', { name: 'Predefinições do 3D' })
   expect(within(pred).getByRole('button', { name: 'Osso' }).getAttribute('aria-pressed')).toBe('true')
   // limiar manual e depois trocar de predefinicao: volta ao automatico
@@ -611,6 +636,7 @@ it('girar as linhas sem arrastar: botoes, teclado e angulo digitado (no plano at
   act(() => motor.callbacks!.aoQuadro('axial', { corte: 1, total: 2, zoom: 1, largura: null, nivel: null, inclinacao: 12.5 }))
   expect(document.querySelector('[data-inclinacao]')!.textContent).toBe('12,5°')
   expect(within(screen.getByRole('region', { name: 'Axial' })).getByText(/∠ 12,5°/)).toBeTruthy()
+  painel('Ângulo')
   const grupo = screen.getByRole('group', { name: 'Girar as linhas' })
   fireEvent.click(within(grupo).getByRole('button', { name: 'Girar 5° no sentido anti-horário' }))
   expect(motor.girarLinhas).toHaveBeenLastCalledWith('axial', 5)
@@ -736,11 +762,11 @@ it('aberta pelo visualizador (04/12): barra de acoes, ficha, navegacao e "Visual
   expect(anterior).toHaveBeenCalledTimes(1)
   expect((within(seq).getByRole('button', { name: 'Próxima imagem da sequência' }) as HTMLButtonElement).disabled).toBe(true)
   expect(within(screen.getByRole('group', { name: 'Ações da imagem' })).getByRole('button', { name: 'ação de teste' })).toBeTruthy()
-  // a ficha e a primeira secao do painel, aberta
-  const painel = screen.getByRole('complementary', { name: 'Painel de ajustes' })
-  const secoes = within(painel).getAllByRole('button', { expanded: true })
-  expect(secoes[0].textContent).toBe('Ficha da curadoria e anotações')
-  expect(within(painel).getByText('ficha de teste')).toBeTruthy()
+  // a ficha tem o seu icone no painel
+  const aside = screen.getByRole('complementary', { name: 'Painel de ajustes' })
+  painel('Ficha')
+  expect(within(aside).getAllByRole('button', { expanded: true }).some((b) => b.textContent === 'Ficha da curadoria e anotações')).toBe(true)
+  expect(within(aside).getByText('ficha de teste')).toBeTruthy()
 })
 
 it('aberta sozinha (endereco /estacao): sem barra de acoes, sem ficha e sem navegacao', async () => {
@@ -759,6 +785,7 @@ it('panoramica (04/12): tracar a arcada no axial, desfazer, Backspace, Esc, salv
     'POST /reconstrucao/serie/1.2.3.1/panoramica': { status: 201, corpo: { total_cortes: 30 } },
   })
   await abrir({ podeGerarSerie: true })
+  painel('Panorâmica')
   const tracar = screen.getByRole('button', { name: 'Traçar arcada no axial' }) as HTMLButtonElement
   expect(tracar.disabled).toBe(true) // volume ainda chegando
   await volumeChegou()
@@ -798,11 +825,13 @@ it('panoramica (04/12): tracar a arcada no axial, desfazer, Backspace, Esc, salv
   fireEvent.click(screen.getByRole('button', { name: 'Gerar panorâmica na minha pasta' }))
   const pergunta = await screen.findByRole('alertdialog', { name: 'Gerar a panorâmica na sua pasta?' })
   fireEvent.click(within(pergunta).getByRole('button', { name: 'Gerar' }))
+  painel('Reformatar')
   expect(await screen.findByText(/Salvo na sua pasta: 31 imagens/)).toBeTruthy()
   expect(s.pedidos.find((p) => p.caminho === '/pasta/panoramica')!.corpo).toEqual({
     pontos_px: [[10, 10], [40, 50], [80, 10]], espessura_mm: 40, intervalo_mm: 2, largura_mm: 40, serie_uid: '1.2.3.1', nome: 'Inferior',
   })
   // publicar no estudo (curadoria)
+  painel('Panorâmica')
   fireEvent.click(screen.getByRole('button', { name: 'Publicar panorâmica no estudo' }))
   fireEvent.click(within(await screen.findByRole('alertdialog', { name: 'Publicar a panorâmica no estudo?' })).getByRole('button', { name: 'Publicar' }))
   expect(await screen.findByText('Publicada no estudo: panorâmica + 30 cortes transversais.')).toBeTruthy()
@@ -823,6 +852,7 @@ it('panoramica: erros do servidor, cancelar, sem conexao; estudante nao publica'
   })
   await abrir()
   await volumeChegou()
+  painel('Panorâmica')
   expect(screen.queryByRole('button', { name: 'Publicar panorâmica no estudo' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Traçar arcada no axial' }))
   await waitFor(() => expect(motor.aoPonto).toBeTypeOf('function'))
@@ -866,6 +896,7 @@ it('Inicio e Fim: a serie vai do corte marcado no Inicio ao do Fim; miniaturas e
   // Inicio no corte 40 (z = 12 mm), Fim no corte 50 (z = 15 mm), axial olhando para -z
   motor.plano = { normal: [0, 0, -1], cima: [0, -1, 0], centro: [5, 5, 12] }
   act(() => motor.callbacks!.aoQuadro('axial', { corte: 40, total: 128, zoom: 1, largura: null, nivel: null }))
+  painel('Reformatar')
   fireEvent.click(screen.getByRole('button', { name: 'Início' }))
   expect(screen.getByText('Início: Axial, corte 40 de 128')).toBeTruthy()
   motor.plano = { normal: [0, 0, -1], cima: [0, -1, 0], centro: [5, 5, 9] }
@@ -914,6 +945,7 @@ it('Inicio e Fim: a serie vai do corte marcado no Inicio ao do Fim; miniaturas e
 it('Inicio e Fim em quadros diferentes: avisa e nao marca; 3D nao marca; limpar', async () => {
   await abrir()
   await volumeChegou()
+  painel('Reformatar')
   fireEvent.click(screen.getByRole('button', { name: 'Início' }))
   expect(screen.getByText(/Início: Axial/)).toBeTruthy()
   // outro quadro (sagital): Fim recusado
@@ -948,6 +980,7 @@ it('protocolo de 1 clique arruma quadros, janela, espessura, ferramenta e 3D; fi
   fireEvent.click(protocolos().getByRole('button', { name: 'Terceiro molar' }))
   expect(motor.espessura).toHaveBeenLastCalledWith(0, 'media')
   // filtros
+  painel('Janela')
   fireEvent.click(within(screen.getByRole('group', { name: 'Filtro da imagem' })).getByRole('button', { name: 'Menos ruído' }))
   expect(motor.suavizar).toHaveBeenLastCalledWith(0.5)
   expect(motor.nitidez).toHaveBeenLastCalledWith(0)
@@ -971,6 +1004,7 @@ it('professor monta a aula com cena e pergunta, salva e compartilha; apresentaca
   })
   await abrir()
   await volumeChegou()
+  painel('Aula')
   fireEvent.click(await screen.findByRole('button', { name: 'Nova aula' }))
   fireEvent.change(screen.getByLabelText('Título da aula'), { target: { value: 'Mandíbula' } })
   // cena: o cruzamento das linhas (10,20,30) e o estado da tela
@@ -1008,6 +1042,7 @@ it('aluno apresenta a aula compartilhada e responde clicando; a correcao vem do 
   await abrir()
   await volumeChegou()
   // aluno nao cria aula
+  painel('Aula')
   expect(screen.queryByRole('button', { name: 'Nova aula' })).toBeNull()
   fireEvent.click(await screen.findByRole('button', { name: 'Apresentar Mandíbula' }))
   const dialogo = await screen.findByRole('dialog', { name: 'Apresentação: Mandíbula' })
@@ -1034,7 +1069,7 @@ it('aluno apresenta a aula compartilhada e responde clicando; a correcao vem do 
 it('planejamento educacional: marca o canal, coloca o implante e avisa abaixo da margem', async () => {
   await abrir()
   await volumeChegou()
-  fireEvent.click(screen.getByRole('button', { name: 'Planejamento educacional (implante e canal)' }))
+  painel('Implante')
   expect(screen.getByRole('note').textContent).toMatch(/não validado para planejamento clínico/)
   // marcar o canal: 2 cliques nos cortes (linha em y = 28)
   fireEvent.click(screen.getByRole('button', { name: 'Marcar canal' }))
@@ -1064,4 +1099,25 @@ it('planejamento educacional: marca o canal, coloca o implante e avisa abaixo da
   fireEvent.click(screen.getByRole('button', { name: 'Tirar implante' }))
   expect(screen.queryByText(/Folga/)).toBeNull()
   motor.plano = null
+})
+
+// 05/12/2026: painel em icones com nome embaixo e descricao ao passar o mouse
+it('painel em icones: nome embaixo, descricao no mouse, so a secao escolhida e contador de medidas', async () => {
+  await abrir()
+  await volumeChegou()
+  const grade = screen.getByRole('group', { name: 'Funções do painel' })
+  const botoes = within(grade).getAllByRole('button')
+  expect(botoes.map((b) => b.textContent)).toEqual(['Protocolos', 'Série', 'Janela', 'Espessura', 'Ângulo', '3D', 'Medidas', 'Reformatar', 'Panorâmica', 'Minha pasta', 'Momentos', 'Aula', 'Implante'])
+  const janela = within(grade).getByRole('button', { name: 'Janela' })
+  expect(janela.getAttribute('title')).toMatch(/Janela de osso, dentes/)
+  // comeca em Protocolos; trocar mostra so a secao escolhida
+  expect(within(grade).getByRole('button', { name: 'Protocolos' }).getAttribute('aria-pressed')).toBe('true')
+  expect(screen.queryByRole('group', { name: 'Filtro da imagem' })).toBeNull()
+  fireEvent.click(janela)
+  expect(janela.getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByRole('group', { name: 'Filtro da imagem' })).toBeTruthy()
+  expect(screen.queryByRole('group', { name: 'Protocolos de 1 clique' })).toBeNull()
+  // contador de medidas no icone
+  act(() => motor.callbacks!.aoMedidas([{ uid: 'm1', tipo: 'distancia', texto: '3 mm', plano: 'axial' }]))
+  expect(within(grade).getByRole('button', { name: /Medidas/ }).textContent).toBe('Medidas1')
 })
