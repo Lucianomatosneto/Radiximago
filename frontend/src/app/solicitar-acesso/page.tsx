@@ -1,11 +1,12 @@
 'use client'
 
-import { useState, FormEvent } from 'react'
+import { useEffect, useState, FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import Logo from '../../components/Logo'
 import AvisoEmail from '../../components/AvisoEmail'
 import SeletorInstituicao, { type InstituicaoPublica } from '../../components/instituicoes/SeletorInstituicao'
+import { guardarConviteDaUrl } from '../../lib/convitePendente'
 
 // Valores reais do enum IntencaoPerfil no backend - so a preferencia do
 // solicitante, o perfil de fato concedido e decidido pelo admin na
@@ -42,6 +43,13 @@ export default function SolicitarAcessoPage() {
   // instituicao escolhida na lista (30/11/2026, I8): o pedido vai para os
   // administradores dela; sem escolha, o texto digitado vai ao Radix (como antes)
   const [instituicaoEscolhida, setInstituicaoEscolhida] = useState<InstituicaoPublica | null>(null)
+  // 05/12/2026: link de convite (?convite=...) - guarda neste navegador para
+  // aceitar depois do login; a tela NAO mostra imagem nenhuma
+  const tConvite = useTranslations('Convites')
+  const [convidado, setConvidado] = useState(false)
+  useEffect(() => {
+    setConvidado(guardarConviteDaUrl(window.location.search))
+  }, [])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -117,6 +125,12 @@ export default function SolicitarAcessoPage() {
             {t('subtitulo')}
           </p>
         </div>
+
+        {convidado && !enviado && (
+          <p role="status" className="mb-4 rounded-lg border border-teal-400/30 bg-teal-400/10 p-3 text-sm leading-snug text-teal-100">
+            {tConvite('recebidoCadastro')}
+          </p>
+        )}
 
         {enviado ? (
           <div className="space-y-5">

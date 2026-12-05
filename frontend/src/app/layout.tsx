@@ -4,6 +4,7 @@ import FundoAplicacao from '../components/fundo/FundoAplicacao'
 import PularParaConteudo from '../components/PularParaConteudo'
 import TituloDaPagina from '../components/TituloDaPagina'
 import TermoCiencia from '../components/TermoCiencia'
+import ConvitePendente from '../components/convites/ConvitePendente'
 import { SCRIPT_TEMA_INICIAL } from '../lib/tema'
 import { getLocale, getTranslations } from 'next-intl/server'
 
@@ -63,6 +64,8 @@ export default async function RootLayout({
           {children}
           {/* termo de ciencia a cada login (sem o aceite o servidor recusa tudo) */}
           <TermoCiencia />
+          {/* convite aberto antes do cadastro: aceito depois do login (05/12/2026) */}
+          <ConvitePendente />
         </NextIntlClientProvider>
       </body>
     </html>

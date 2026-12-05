@@ -643,7 +643,10 @@
     "semConexao": "No connection to the server. Check the internet and try again.",
     "tentarDeNovo": "Try again",
     "avisoTermoEspecifico": "Showing images marked as {mostrando}: the radiograph alone cannot confirm “{termo}”; the curator marks the finding the image shows.",
-    "soRegiaoConfirmada": "Only regions confirmed by the curator"
+    "soRegiaoConfirmada": "Only regions confirmed by the curator",
+    "resultadosPrefixo": "Search",
+    "resultadosDestaque": "results",
+    "irBuscaAvancada": "Go to advanced search"
   },
   "AlteracoesObservadas": {
     "categorias": {
@@ -4265,5 +4268,40 @@
     "escolherPessoaDica": "They receive it inside Rádix, with your note",
     "dicaSelecionar": "Select one or more images first",
     "dicaGrade": "In the grid, use each image panel to send"
+  },
+  "AcoesSelecao": {
+    "selecionadas": "{n, plural, one {The selected image} other {The # selected}}",
+    "salvar": "Save",
+    "salvarDica": "Save the selected images: download (PDF, PNG or ZIP, with layout sheet and preview) or send to your e-mail",
+    "salvarComo": "Save as…",
+    "salvarComoDica": "PDF, PNG or ZIP, choosing what to include; you can also print",
+    "enviarEmail": "Send by e-mail",
+    "enviarEmailDica": "PDF layout sheet to your own e-mail",
+    "compartilhar": "Share",
+    "compartilharDica": "Share with Rádix people or groups, or invite someone who is not registered yet",
+    "compartilharTitulo": "{n, plural, one {Share 1 image} other {Share # images}}",
+    "fechar": "Close"
+  },
+  "Convites": {
+    "titulo": "Invite someone who is not registered",
+    "explica": "The link only leads to Rádix sign-up — it shows no image. When the person accepts, their name appears here and you authorize the sharing. Valid for 7 days.",
+    "gerar": "Create invitation link",
+    "gerando": "Creating…",
+    "linkRotulo": "Invitation link",
+    "copiar": "Copy link",
+    "validade": "Valid until {data}. Copy it and send it to the person.",
+    "meus": "Your invitations",
+    "aguardando": "Waiting for sign-up (until {data})",
+    "aceitoPor": "{nome} accepted",
+    "imagens": "{n, plural, one {1 image} other {# images}}",
+    "autorizar": "Authorize",
+    "autorizarDica": "Share the invitation images with this person now",
+    "revogar": "Revoke invitation",
+    "erroGerar": "Could not create the invitation. Try again.",
+    "erroAcao": "Could not complete. Try again.",
+    "aceitoAviso": "Invitation accepted. The images will appear in “Shared with me” as soon as the person who invited you authorizes.",
+    "invalidoAviso": "The invitation you opened has expired, was revoked or was already used.",
+    "fecharAviso": "Close notice",
+    "recebidoCadastro": "You received an invitation to Rádix Imago. Sign up; after you log in, the person who invited you releases the images."
   }
 }

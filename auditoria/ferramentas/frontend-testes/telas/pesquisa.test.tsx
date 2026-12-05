@@ -77,7 +77,7 @@ function rotasPadrao(extra: Record<string, Rota> = {}): Record<string, Rota> {
 async function abrir(rotas: Record<string, Rota>) {
   const servidor = servidorFalso(rotas)
   montarTela(<PesquisaPage />)
-  await screen.findByRole('heading', { level: 1, name: /Pesquisa\s+avançada/ })
+  await screen.findByRole('heading', { level: 1, name: /Pesquisa\s+avançada|Resultados\s+da busca/ })
   return servidor
 }
 /** os parametros da ULTIMA pesquisa enviada ao servidor */
@@ -260,7 +260,7 @@ describe('filtros e pesquisa', () => {
     await abrir(rotasPadrao({ [PESQUISA]: { corpo: { itens: [], total: 0 } } }))
     await usuario.click(screen.getByRole('button', { name: /Pesquisar/ }))
     expect(await screen.findByText('Nenhuma imagem encontrada com esses filtros')).toBeTruthy()
-    await usuario.click(screen.getByRole('button', { name: /Voltar à busca avançada/ }))
+    await usuario.click(screen.getByRole('button', { name: 'Ir para busca avançada' }))
     expect(screen.getByRole('search', { name: 'Busca avançada' })).toBeTruthy()
   })
 
@@ -402,19 +402,43 @@ describe('resultados: selecao e acoes', () => {
     expect(lupa.getAttribute('aria-pressed')).toBe('true')
   })
 
-  it('botao unico "Enviar" (04/12): "outra pessoa do Radix" so com imagens selecionadas, e com as escolhidas', async () => {
+  it('Documento Mestre 2.2/2.3 (05/12): "Resultados da busca"; acoes so com selecao, com descricao e sem imprimir', async () => {
     const usuario = userEvent.setup()
-    await abrir(rotasPadrao())
+    await abrir(rotasPadrao({ 'GET /convites/meus': { corpo: { itens: [] } } }))
     await pesquisarTudo(usuario)
-    await usuario.click(screen.getByRole('button', { name: 'Enviar' }))
-    expect((screen.getByRole('menuitem', { name: /Escolher pessoa/ }) as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.getByRole('menuitem', { name: /Selecione uma ou mais imagens/ })).toBeTruthy()
-    await usuario.click(screen.getByRole('button', { name: 'Enviar' }))
+    expect(screen.getByRole('heading', { level: 1, name: /Resultados\s+da busca/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Ir para busca avançada' }).getAttribute('title')).toBe('Ir para busca avançada')
+    // antes de selecionar: nenhuma acao
+    expect(document.querySelector('[data-acoes-selecao]')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Salvar$/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Imprimir/ })).toBeNull()
     const [primeira] = screen.getAllByRole('checkbox', { name: /^Selecionar imagem/ })
     await usuario.click(primeira)
-    await usuario.click(screen.getByRole('button', { name: 'Enviar' }))
-    await usuario.click(screen.getByRole('menuitem', { name: /Escolher pessoa/ }))
-    expect(document.querySelector('[data-teste="enviar-grupo"]')?.textContent).toMatch(/^\d+$/)
+    const barra = document.querySelector('[data-acoes-selecao]') as HTMLElement
+    expect(barra).toBeTruthy()
+    expect(within(barra).getByRole('button', { name: /Salvar em Minhas imagens/ }).getAttribute('title')).toMatch(/Minhas imagens/)
+    expect(within(barra).getByRole('button', { name: /^Salvar$/ }).getAttribute('title')).toMatch(/PDF, PNG ou ZIP/)
+    expect(within(barra).getByRole('button', { name: /^Compartilhar$/ }).getAttribute('title')).toMatch(/convidar/)
+    expect(within(barra).queryByRole('button', { name: /Imprimir/ })).toBeNull()
+    // Salvar: "Salvar como" abre a prancha com PDF, PNG, ZIP e imprimir
+    await usuario.click(within(barra).getByRole('button', { name: /^Salvar$/ }))
+    await usuario.click(screen.getByRole('menuitem', { name: /Salvar como/ }))
+    const prancha = screen.getByRole('dialog', { name: 'Prancha com informações' })
+    expect(within(prancha).getByRole('button', { name: /ZIP/ })).toBeTruthy()
+    expect(within(prancha).getByRole('button', { name: /Imprimir/ })).toBeTruthy()
+    await usuario.click(within(prancha).getByRole('button', { name: 'Fechar' }))
+    // Salvar > Enviar por e-mail: prancha no modo e-mail
+    await usuario.click(within(barra).getByRole('button', { name: /^Salvar$/ }))
+    await usuario.click(screen.getByRole('menuitem', { name: /Enviar por e-mail/ }))
+    expect(within(screen.getByRole('dialog', { name: 'Prancha com informações' })).queryByRole('button', { name: /ZIP/ })).toBeNull()
+    await usuario.click(screen.getByRole('button', { name: 'Fechar' }))
+    // Compartilhar: pessoas e grupos + convite para quem nao tem cadastro
+    await usuario.click(within(barra).getByRole('button', { name: /^Compartilhar$/ }))
+    const painel = screen.getByRole('dialog', { name: 'Compartilhar' })
+    expect(painel.textContent).toMatch(/Compartilhar 1 imagem/)
+    expect(within(painel).getByRole('button', { name: 'Gerar link de convite' })).toBeTruthy()
+    await usuario.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Compartilhar' })).toBeNull()
   })
 
   it('pedido do video (22/11): clicar no + deixa a imagem ampliada mesmo tirando o mouse; outro clique volta', async () => {
