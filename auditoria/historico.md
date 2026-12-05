@@ -77,3 +77,8 @@ ZAP 2.17.0: 2 Médios (CSP unsafe-inline em script e style), 6 Baixos, 9 Informa
 - Parte 3 (feita pela auditoria neste chat, **sem juntar**): #52 aviso de "sem conexão" nas ações (F); #53 registro dos dois meios de conferência ao redefinir 2 etapas (H, ASVS 6.4.4); #54 ESLint 6→0 erros e Ruff 21 imports sobrando (J). Mypy 406 (CI: 403) só relatado. Detalhes: `relatorios/RESULTADO_parte3_2026-11-12.md`.
 - Matriz ASVS: mudanças da parte 2 em `matriz/mudancas_2026-11-12_parte2.csv` (6.5.2, 6.5.5, 3.5.5 aprovados após reteste; 3.4.6 evidência ampliada; 6.4.4 segue inconclusivo até juntar o #53). Aplicar depois do arquivo de 12/11 com `scripts/aplicar_mudancas_matriz.py`.
 - Decisões pendentes do Luciano: juntar #52/#53/#54; `MFA_TOTP_JANELA` 0 (padrão) ou 1.
+
+## 2026-12-04 — Mypy zerado (pendência A6)
+- Mypy: **106 → 0** erros de tipo em 107 arquivos do backend, sem mudança de comportamento (1148 testes passando).
+- Principais correções: a expressão que transforma o perfil em texto estava copiada em 12 módulos e virou uma função (`perfil_texto`, em `users.py`); buscas em listas do banco trocadas de `.any()` (obsoleto no SQLAlchemy 2.1) para `any_()`, com o SQL gerado idêntico (conferido); `Image.LANCZOS`/`BILINEAR` para `Image.Resampling.*`; referências que "não podem faltar" (grupo, imagem recebida) passam a responder 404/500 explícito em vez de quebrar com erro genérico.
+- Só duas supressões (`type: ignore`), justificadas no próprio código: `Settings()` (os campos vêm do `.env`) e o tratador do limite de requisições (tipagem do Starlette).

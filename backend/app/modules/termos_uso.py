@@ -35,7 +35,7 @@ from app.core.sessao import COOKIE_DOMAIN, COOKIE_SECURE, NOME_COOKIE_TOKEN
 from app.modules.audit_logs import AuditLog
 from app.modules.auth import obter_usuario_atual
 from app.modules.sessoes import encerrar_sessao
-from app.modules.users import User, UserRole
+from app.modules.users import User, UserRole, perfil_texto
 
 TERMOS_VERSAO = "1.3"
 TERMOS_VIGENCIA = "04/12/2026"
@@ -93,7 +93,7 @@ def resumo_do_perfil(perfil: str) -> str:
 
 
 def _perfil(usuario: User) -> str:
-    return getattr(usuario.perfil, "value", usuario.perfil)
+    return perfil_texto(usuario)
 
 
 def termos_aceitos(db: Session, usuario: User) -> bool:

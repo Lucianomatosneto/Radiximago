@@ -47,7 +47,7 @@ def exigir_erro_compativel(tipo_erro: str, tipo_radiografia: str | None) -> None
             status_code=422,
             detail=(
                 f"O erro técnico '{tipo_erro}' não se aplica a "
-                f"{ROTULO_EXAME.get(tipo_radiografia, tipo_radiografia)}. "
+                f"{ROTULO_EXAME.get(tipo_radiografia or '', tipo_radiografia)}. "
                 "Escolha um erro da lista desse tipo de exame."
             ),
         )

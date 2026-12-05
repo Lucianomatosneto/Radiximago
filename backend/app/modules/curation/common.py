@@ -8,6 +8,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 
+from app.modules.users import perfil_texto
 from app.modules.audit_logs import AuditLog
 from app.modules.curations import Curation, CurationHistory, StatusCuradoria
 from app.modules.orthanc_references import cortes_da_serie, texto_do_exame
@@ -62,7 +63,7 @@ def _registrar_auditoria(db, usuario_id, acao, entidade_id, resultado, detalhes,
 
 
 def _perfil_de(usuario) -> str:
-    return usuario.perfil.value if hasattr(usuario.perfil, "value") else str(usuario.perfil)
+    return perfil_texto(usuario)
 
 
 def e_rascunho_do_professor(ficha: Curation) -> bool:

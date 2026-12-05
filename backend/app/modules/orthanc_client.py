@@ -6,6 +6,8 @@ Nao grava no banco, nao expoe endpoints. Apenas fala com o Orthanc
 e devolve dados em Python para quem chamar.
 """
 
+from typing import Any
+
 import httpx
 from app.core.config import settings
 
@@ -184,7 +186,7 @@ def regras_de_anonimizacao(tags_originais: dict, chave_uid: str = "") -> dict:
         manter.remove("PatientAge")
         substituir["PatientAge"] = f"{IDADE_LIMITE_AGRUPAMENTO:03d}Y"
 
-    regras = {"Keep": manter, "Replace": substituir, "Remove": list(_CAMPOS_A_REMOVER)}
+    regras: dict[str, Any] = {"Keep": manter, "Replace": substituir, "Remove": list(_CAMPOS_A_REMOVER)}
     if "StudyInstanceUID" in substituir:
         regras["Force"] = True
     return regras
@@ -346,6 +348,8 @@ def listar_series_do_estudo(orthanc_study_id: str) -> list[dict]:
 
     def _chave_ordenacao(serie: dict):
         numero = serie.get("series_number")
+        if numero is None:
+            return (1, 0)
         try:
             return (0, int(numero))
         except (TypeError, ValueError):

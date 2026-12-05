@@ -81,3 +81,13 @@ class User(Base):
 # por exemplo, importam só este módulo). Fica no fim para evitar importação
 # circular (instituicoes.py importa User).
 import app.modules.instituicoes  # noqa: E402,F401
+
+
+def perfil_texto(usuario: "User") -> str:
+    """Perfil da pessoa como texto ("estudante", "curador"...).
+
+    Juntou (04/12/2026) a mesma expressao que estava copiada em varios
+    modulos; comportamento identico ao anterior (sem perfil vira "None").
+    """
+    perfil = usuario.perfil
+    return perfil.value if isinstance(perfil, UserRole) else str(perfil)

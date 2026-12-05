@@ -53,7 +53,7 @@ from app.modules.instituicoes import (
     TipoInstituicao,
     instituicao_ativa_do_gestor,
 )
-from app.modules.users import User, UserRole
+from app.modules.users import User, UserRole, perfil_texto
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/instituicoes", tags=["Instituições"])
@@ -336,7 +336,7 @@ def _contagem_por_perfil(db: Session, instituicao_id: int) -> dict[str, int]:
     linhas = (db.query(User.perfil, func.count(User.id))
               .filter(User.instituicao_id == instituicao_id, User.excluido.is_(False))
               .group_by(User.perfil).all())
-    return {(p.value if hasattr(p, "value") else str(p)): n for p, n in linhas}
+    return {(p.value if isinstance(p, UserRole) else str(p)): n for p, n in linhas}
 
 
 def _inst_saida(db: Session, i: Instituicao) -> dict:
@@ -399,7 +399,7 @@ def listar_indicacoes(usuario: User = Depends(exigir_perfis(*PERFIS_ADMIN)), db:
               .join(User, User.id == IndicacaoAdministrador.indicado_id)
               .filter(IndicacaoAdministrador.situacao == "pendente").all())
     return [{"id": ind.id, "instituicao": inst.nome, "instituicao_id": inst.id, "indicado_id": u.id, "indicado_nome": u.nome,
-             "indicado_email": u.email, "perfil_atual": u.perfil.value if hasattr(u.perfil, "value") else str(u.perfil),
+             "indicado_email": u.email, "perfil_atual": perfil_texto(u),
              "criada_em": ind.criada_em.isoformat() if ind.criada_em else None} for ind, inst, u in linhas]
 
 
@@ -414,7 +414,7 @@ def _revisar_indicacao(db: Session, usuario: User, indicacao_id: int, aprovar: b
     if aprovar:
         if not indicado or indicado.excluido or indicado.instituicao_id != ind.instituicao_id:
             raise HTTPException(status_code=409, detail="A pessoa indicada não pertence mais à instituição.")
-        anterior = indicado.perfil.value if hasattr(indicado.perfil, "value") else str(indicado.perfil)
+        anterior = perfil_texto(indicado)
         indicado.perfil = UserRole.administrador_instituicao
         from app.modules.sessoes import encerrar_sessoes_do_usuario
         encerrar_sessoes_do_usuario(db, indicado.id, "perfil_alterado")  # entra de novo com o perfil novo (e as 2 etapas)
@@ -506,7 +506,7 @@ def detalhe_instituicao(instituicao_id: int, usuario: User = Depends(exigir_perf
     pessoas = (db.query(User).filter(User.instituicao_id == inst.id, User.excluido.is_(False)).order_by(User.nome).all())
     saida = _inst_saida(db, inst)
     saida["pessoas"] = [{"id": u.id, "nome": u.nome, "email": u.email,
-                         "perfil": u.perfil.value if hasattr(u.perfil, "value") else str(u.perfil),
+                         "perfil": perfil_texto(u),
                          "ativo": bool(u.ativo), "bloqueado": bool(u.bloqueado)} for u in pessoas]
     return saida
 

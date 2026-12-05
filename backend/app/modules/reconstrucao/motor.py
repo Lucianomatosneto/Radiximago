@@ -112,9 +112,9 @@ def _catmull_rom(pontos: np.ndarray, por_trecho: int = 60) -> np.ndarray:
     for i in range(1, len(p) - 2):
         p0, p1, p2, p3 = p[i - 1], p[i], p[i + 1], p[i + 2]
         t0 = 0.0
-        t1 = t0 + max(np.linalg.norm(p1 - p0) ** 0.5, 1e-6)
-        t2 = t1 + max(np.linalg.norm(p2 - p1) ** 0.5, 1e-6)
-        t3 = t2 + max(np.linalg.norm(p3 - p2) ** 0.5, 1e-6)
+        t1 = t0 + max(float(np.linalg.norm(p1 - p0)) ** 0.5, 1e-6)
+        t2 = t1 + max(float(np.linalg.norm(p2 - p1)) ** 0.5, 1e-6)
+        t3 = t2 + max(float(np.linalg.norm(p3 - p2)) ** 0.5, 1e-6)
         t = np.linspace(t1, t2, por_trecho, endpoint=False)[:, None]
         a1 = (t1 - t) / (t1 - t0) * p0 + (t - t0) / (t1 - t0) * p1
         a2 = (t2 - t) / (t2 - t1) * p1 + (t - t1) / (t2 - t1) * p2

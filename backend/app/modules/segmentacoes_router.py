@@ -35,7 +35,7 @@ from app.modules.segmentacoes import (
     pixels_pintados,
     sanitizar_mascara,
 )
-from app.modules.users import User
+from app.modules.users import User, perfil_texto
 
 router = APIRouter(prefix="/segmentacoes", tags=["Segmentacao (pintura de estruturas)"])
 
@@ -102,7 +102,7 @@ class SegmentacaoAlteracao(BaseModel):
 
 
 def _perfil(usuario: User) -> str:
-    return usuario.perfil.value if hasattr(usuario.perfil, "value") else str(usuario.perfil)
+    return perfil_texto(usuario)
 
 
 def _eh_curadoria(usuario: User) -> bool:

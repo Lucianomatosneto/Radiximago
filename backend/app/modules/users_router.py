@@ -13,7 +13,7 @@ from app.core.security import gerar_hash_senha
 from app.core.politica_senha import problema_na_senha
 from app.core.limites import Email, Instituicao, InstituicaoLida, Nome, Senha, TextoMedio
 from app.core.email import enviar_email_acesso_aprovado, enviar_email_acesso_rejeitado
-from app.modules.users import User, UserRole
+from app.modules.users import User, UserRole, perfil_texto
 from app.modules.auth import exigir_perfis, obter_usuario_atual, PERFIS_ADMIN
 from app.modules.access_requests import AccessRequest, StatusSolicitacaoAcesso
 from app.modules.audit_logs import AuditLog
@@ -261,7 +261,7 @@ def listar_solicitacoes_acesso(
     pedidos = query.order_by(AccessRequest.criado_em.desc()).all()
     emails = {p.email.lower() for p in pedidos}
     contas = {
-        (u.email or "").lower(): (u.perfil.value if hasattr(u.perfil, "value") else str(u.perfil))
+        (u.email or "").lower(): (perfil_texto(u))
         for u in db.query(User).filter(func.lower(User.email).in_(emails), User.excluido.is_(False))
     } if emails else {}
     saida = []
@@ -320,7 +320,7 @@ def aprovar_solicitacao_acesso(
         entidade_id=novo.id, resultado="sucesso",
         detalhes=(
             f"Solicitação #{pedido.id} de {pedido.email} aprovada (intenção declarada: "
-            f"'{pedido.perfil_solicitado}'), conta criada com perfil {novo.perfil.value}."
+            f"'{pedido.perfil_solicitado}'), conta criada com perfil {perfil_texto(novo)}."
             + _quem(usuario_atual)
         ),
     ))
@@ -398,7 +398,7 @@ def listar_usuarios_excluidos(
             id=u.id,
             nome=u.nome,
             email=u.email,
-            perfil=u.perfil,
+            perfil=perfil_texto(u),
             instituicao=u.instituicao,
             excluido_em=u.excluido_em,
             excluido_por=u.excluido_por.nome if u.excluido_por else None,
@@ -442,7 +442,7 @@ def criar_usuario(
     db.flush()
     db.add(AuditLog(
         usuario_id=usuario_atual.id, acao="criacao_usuario", entidade="user", entidade_id=novo.id,
-        resultado="sucesso", detalhes=f"Usuario {novo.email} criado com perfil {novo.perfil.value}.",
+        resultado="sucesso", detalhes=f"Usuario {novo.email} criado com perfil {perfil_texto(novo)}.",
     ))
     db.commit()
     db.refresh(novo)

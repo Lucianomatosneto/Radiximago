@@ -58,8 +58,9 @@ def condicao_identificador(texto: str):
     """Condicao para .filter() se o texto for um identificador; senao None."""
     tipo = tipo_de_identificador(texto)
     t = (texto or "").strip()
-    if tipo == "numero":
-        return _da_imagem(OrthancReference.id == int(NUMERO.match(t).group(1)))
+    numero = NUMERO.match(t)
+    if tipo == "numero" and numero:
+        return _da_imagem(OrthancReference.id == int(numero.group(1)))
     if tipo == "id":
         return _da_imagem(or_(
             OrthancReference.orthanc_id == t.lower(),

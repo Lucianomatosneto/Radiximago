@@ -26,7 +26,7 @@ traz todas as imagens com qualquer carie marcada na curadoria.
 """
 
 from fastapi import HTTPException
-from sqlalchemy import and_, exists, or_, text
+from sqlalchemy import ColumnElement, and_, any_, exists, literal, or_, text
 from sqlalchemy.orm import Session
 
 from app.modules.achados import ORIGEM_CURADOR, REGIAO_PADRAO_POR_ACHADO, REGIOES_PADRAO_POR_EXAME, Achado, ErroTecnico, RegiaoAnatomica, TipoAchado
@@ -98,7 +98,7 @@ def condicao_grupo(grupo: str):
     if grupo not in GRUPOS_ACHADO:
         raise HTTPException(status_code=422, detail=f"Grupo de achados desconhecido: {grupo}")
     tipos, legado = GRUPOS_ACHADO[grupo]
-    partes = []
+    partes: list[ColumnElement[bool]] = []
     if tipos:
         partes.append(exists().where(and_(Achado.curation_id == Curation.id, Achado.tipo.in_(tipos))))
         partes.append(Curation.alteracoes_observadas.overlap(tipos))
@@ -127,7 +127,8 @@ def condicao_regiao(regiao: str):
     # regiao como padrao (fichas curadas antes do mapeamento); 3) fichas antigas
     # so com a lista "alteracoes observadas" (REGIAO_PADRAO_POR_ACHADO)
     tipos = [t for t, r in REGIAO_PADRAO_POR_ACHADO.items() if r == regiao]
-    partes = [exists().where(and_(Achado.curation_id == Curation.id, Achado.regiao_anatomica == regiao))]
+    partes: list[ColumnElement[bool]] = [
+        exists().where(and_(Achado.curation_id == Curation.id, Achado.regiao_anatomica == regiao))]
     if tipos:
         partes.append(exists().where(and_(Achado.curation_id == Curation.id, Achado.regiao_anatomica.is_(None),
                                           Achado.tipo.in_(tipos))))
@@ -135,7 +136,7 @@ def condicao_regiao(regiao: str):
     # 4) a IMAGEM mostra a regiao (01/11/2026): marcada pelo curador em
     # "Regioes da imagem" ou, em ficha que nunca teve esse campo (None), o
     # padrao do tipo de exame (panoramica/tomografia cobrem varias regioes)
-    partes.append(Curation.regioes_imagem.any(regiao))
+    partes.append(literal(regiao) == any_(Curation.regioes_imagem))
     exames = [e for e, regioes in REGIOES_PADRAO_POR_EXAME.items() if regiao in regioes]
     if exames:
         partes.append(and_(Curation.regioes_imagem.is_(None), Curation.tipo_radiografia.in_(exames)))
@@ -152,7 +153,7 @@ def condicao_regiao_confirmada(regiao: str):
     return or_(
         exists().where(and_(Achado.curation_id == Curation.id, Achado.regiao_anatomica == regiao,
                             Achado.regiao_origem == ORIGEM_CURADOR)),
-        Curation.regioes_imagem.any(regiao),
+        literal(regiao) == any_(Curation.regioes_imagem),
     )
 
 
@@ -216,7 +217,7 @@ def condicoes_da_ligacao(ligacao: dict | None) -> list:
     partes += [condicao_regiao(r) for r in ligacao["regioes"] if r in REGIOES]
     partes += [condicao_grupo(g) for g in ligacao["grupos"] if g in GRUPOS_ACHADO]
     partes += [condicao_situacao(s) for s in ligacao["situacoes"] if s in SITUACOES]
-    partes += [Curation.estruturas_extradentais.any(e) for e in ligacao["estruturas"] if e in ESTRUTURAS]
+    partes += [literal(e) == any_(Curation.estruturas_extradentais) for e in ligacao["estruturas"] if e in ESTRUTURAS]
     return partes
 
 
@@ -230,7 +231,9 @@ def avisos_dos_termos(db: Session, termos: list[str] | None) -> list[dict]:
         if tipo != "vocab" or not valor.isdigit():
             continue
         termo = db.query(TermoVocabulario).filter(TermoVocabulario.id == int(valor)).first()
-        ligacao = ligacao_do_termo(termo.termo_normalizado) if termo else None
+        if not termo:
+            continue
+        ligacao = ligacao_do_termo(termo.termo_normalizado)
         if not ligacao or ligacao["relacao"] != "mais_especifico":
             continue
         mostrando = [f"achado:{a}" for a in ligacao["achados"]] + [f"regiao:{r}" for r in ligacao["regioes"]]

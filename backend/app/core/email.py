@@ -12,6 +12,7 @@ from html import escape
 import smtplib
 import time
 from email.mime.application import MIMEApplication
+from email.mime.base import MIMEBase
 from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -60,7 +61,7 @@ def enviar_email(
     for conteudo, nome_arquivo in lista_anexos:
         # PDF (prancha) vai como documento; o resto sao imagens (PNG)
         if nome_arquivo.lower().endswith(".pdf"):
-            anexo = MIMEApplication(conteudo, _subtype="pdf")
+            anexo: MIMEBase = MIMEApplication(conteudo, _subtype="pdf")
         else:
             anexo = MIMEImage(conteudo)
         anexo.add_header("Content-Disposition", "attachment", filename=nome_arquivo)

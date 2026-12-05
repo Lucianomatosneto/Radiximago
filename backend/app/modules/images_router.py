@@ -530,12 +530,13 @@ def receber_dicom(
         # upload concorrente do mesmo arquivo ja registrou a referencia
         # entre a checagem e o commit. Nao e uma falha de verdade.
         db.rollback()
-        ref = db.query(OrthancReference).filter(OrthancReference.orthanc_id == orthanc_id).first()
-        if not ref:
+        existente = db.query(OrthancReference).filter(OrthancReference.orthanc_id == orthanc_id).first()
+        if not existente:
             raise HTTPException(
                 status_code=502,
                 detail="Arquivo foi enviado ao Orthanc, mas falhou ao registrar a referencia no sistema. Contate o suporte.",
             ) from causa
+        ref = existente
         criada = False
     except Exception as e:
         db.rollback()

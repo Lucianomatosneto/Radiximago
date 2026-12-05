@@ -33,7 +33,7 @@ Regras (as mesmas do /search):
 import logging
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
-from typing import List, Literal, Optional
+from typing import List, Literal, Optional, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field, model_validator
@@ -59,7 +59,7 @@ from app.modules.marcacoes_imagem import desenhar_marcacoes_na_imagem
 from app.modules.prancha_envios import DESTINATARIOS_MAX, RECADO_MAX, PranchaEnviada
 from app.modules.prancha import ItemPrancha, descrever_ficha, em_pdf, em_png, montar_paginas
 from app.modules.search_router import _buscar_ficha_aprovada
-from app.modules.users import User
+from app.modules.users import User, perfil_texto
 from app.core.email_digitacao import sugestao_de_email
 
 
@@ -187,7 +187,7 @@ def _pessoa(u: User, proprio: bool) -> dict:
     return {
         "id": u.id,
         "nome": u.nome,
-        "perfil": u.perfil.value if hasattr(u.perfil, "value") else str(u.perfil),
+        "perfil": perfil_texto(u),
         # e-mail COMPLETO so o da propria pessoa; de outros, mascarado (a regra
         # geral do sistema: nenhuma leitura expoe o e-mail de outro usuario -
         # tests/test_exposicao_de_dados.py)
@@ -245,7 +245,7 @@ LIMITE_BUSCA_PESSOAS = "60/minute"
 
 
 def _pessoa_curta(u: User) -> dict:
-    return {"id": u.id, "nome": u.nome, "perfil": u.perfil.value if hasattr(u.perfil, "value") else str(u.perfil),
+    return {"id": u.id, "nome": u.nome, "perfil": perfil_texto(u),
             "email": _mascarar(u.email)}
 
 
@@ -377,7 +377,7 @@ def abrir_prancha_recebida(
     numeros_por_id = dict(zip(envio.curation_ids or [], envio.numeros or [], strict=False))
     pedido = PedidoPrancha(
         curation_ids=ids, numeros=[numeros_por_id.get(c, i + 1) for i, c in enumerate(ids)] if envio.numeros else None,
-        por_folha=envio.por_folha, com_informacoes=envio.com_informacoes, campos=envio.campos,
+        por_folha=cast(Literal[1, 2, 3], envio.por_folha), com_informacoes=envio.com_informacoes, campos=envio.campos,
         com_marcacoes=envio.com_marcacoes, formato=formato,
     )
     paginas, ids = _montar(db, pedido)

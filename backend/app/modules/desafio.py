@@ -246,7 +246,7 @@ def listar_resultados(
             media_type="text/csv; charset=utf-8",
             headers={"Content-Disposition": 'attachment; filename="radix-imago-resultados-desafio.csv"', "Cache-Control": "no-store"},
         )
-    acertos = [i["acerto"] for i in itens if i["acerto"] is not None]
+    acertos = [float(i["acerto"]) for i in itens if i["acerto"] is not None]
     return {
         "registro_ativo": settings.DESAFIO_REGISTRO_ATIVO,
         "versao_tcle": settings.TCLE_PESQUISA_VERSAO.strip() or None,

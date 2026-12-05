@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 from datetime import date
+from typing import cast
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
@@ -113,7 +114,7 @@ def informar_dados(
 @router.get("/{imagem_id}/dados-paciente")
 def ler_dados(imagem_id: int, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
     ref, registro = _registro_legivel(db, imagem_id, usuario)
-    dados = dp.decifrar_identificacao(registro.identificacao_cifrada)
+    dados = dp.decifrar_identificacao(cast(str, registro.identificacao_cifrada))  # conferido em _registro_legivel
     _auditar(db, usuario, "dados_paciente_lidos", ref.id, "leitura da identificacao")
     db.commit()
     return {

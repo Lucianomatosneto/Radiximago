@@ -210,7 +210,9 @@ def novo_identificador_desafio() -> str:
 def desafio_disponivel(identificador: str) -> bool:
     with _trava:
         dados = _desafios.get(identificador)
-        return bool(dados) and not dados["usado"] and dados["tentativas"] < TENTATIVAS_POR_DESAFIO
+        if not dados:
+            return False
+        return not dados["usado"] and dados["tentativas"] < TENTATIVAS_POR_DESAFIO
 
 
 def registrar_tentativa_errada(identificador: str) -> int:

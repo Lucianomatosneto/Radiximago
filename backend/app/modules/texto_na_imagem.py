@@ -83,7 +83,7 @@ def _caixas_de_texto(cinza: np.ndarray) -> list[tuple[int, int, int, int]]:
     for versao in (cinza, 255 - cinza):
         imagem = Image.fromarray(versao)
         if escala > 1.0:
-            imagem = imagem.resize((int(largura * escala), int(altura * escala)), Image.LANCZOS)
+            imagem = imagem.resize((int(largura * escala), int(altura * escala)), Image.Resampling.LANCZOS)
         dados = pytesseract.image_to_data(
             imagem, config="--psm 11", output_type=pytesseract.Output.DICT
         )

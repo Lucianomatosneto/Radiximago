@@ -60,7 +60,7 @@ from app.modules.grupos import (
     ORIGEM_PEDIDO, GrupoEntrada, GrupoEnvio, GrupoEnvioMembro, GrupoLinkConvite,
 )
 from app.modules.prancha_router import _mascarar
-from app.modules.users import User, UserRole
+from app.modules.users import User, UserRole, perfil_texto
 
 router = APIRouter(prefix="/grupos", tags=["Grupos de envio"])
 
@@ -85,7 +85,7 @@ def _agora() -> datetime:
 
 
 def _perfil(u: User) -> str:
-    return u.perfil.value if hasattr(u.perfil, "value") else str(u.perfil)
+    return perfil_texto(u)
 
 
 def _pessoa(u: User) -> dict:
@@ -426,6 +426,8 @@ def sair_do_grupo(grupo_id: int, usuario: User = Depends(obter_usuario_atual), d
     if not membro:
         raise HTTPException(status_code=404, detail="Voce nao participa desse grupo.")
     grupo = db.get(GrupoEnvio, grupo_id)
+    if grupo is None:
+        raise HTTPException(status_code=404, detail="Voce nao participa desse grupo.")
     db.delete(membro)
     _auditar(db, usuario, "grupo_participante_saiu", grupo, "saiu por conta propria")
     db.commit()
@@ -452,7 +454,10 @@ def _minha_entrada(db: Session, entrada_id: int, usuario: User, tipo: str) -> tu
     entrada = db.get(GrupoEntrada, entrada_id)
     if not entrada or entrada.usuario_id != usuario.id or entrada.tipo != tipo or entrada.estado != PENDENTE:
         raise HTTPException(status_code=404, detail=ENTRADA_NAO_ENCONTRADA)
-    return entrada, db.get(GrupoEnvio, entrada.grupo_id)
+    grupo = db.get(GrupoEnvio, entrada.grupo_id)
+    if grupo is None:
+        raise HTTPException(status_code=404, detail=ENTRADA_NAO_ENCONTRADA)
+    return entrada, grupo
 
 
 @router.post("/convites-recebidos/{entrada_id}/aceitar")

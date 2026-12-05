@@ -73,7 +73,7 @@ from app.modules.reconstrucao.motor import (
     plano_obliquo,
     posicoes_mpr,
 )
-from app.modules.users import User
+from app.modules.users import User, perfil_texto
 
 router = APIRouter(prefix="/reconstrucao", tags=["Reconstrução panorâmica (tomografia)"])
 
@@ -90,7 +90,7 @@ NOME_PLANO = {"axial": "axial", "sagital": "sagital", "coronal": "coronal"}
 
 
 def _perfil(usuario: User) -> str:
-    return usuario.perfil.value if hasattr(usuario.perfil, "value") else str(usuario.perfil)
+    return perfil_texto(usuario)
 
 
 def _exame(db: Session, ref_id: int, usuario: User) -> OrthancReference:
@@ -441,7 +441,7 @@ def marcar_canal(
         intervalo = float(params.get("intervalo_mm", 1.0))
         meia_faixa = max(1, int(round(float(params.get("espessura_mm", 10.0)) / 2 / passo)))
 
-        anteriores = [r.canal.get("numero_serie", 0) for r in db.query(ReconstrucaoTomografia).filter(
+        anteriores = [(r.canal or {}).get("numero_serie", 0) for r in db.query(ReconstrucaoTomografia).filter(
             ReconstrucaoTomografia.orthanc_reference_id == ref.id, ReconstrucaoTomografia.canal.isnot(None)).all()]
         numero = max([SERIE_BASE_CANAL - 2, *anteriores]) + 2
         uid_pano, uid_cortes = generate_uid(), generate_uid()

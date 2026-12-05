@@ -63,7 +63,7 @@ AVISO = (
 _PASTA_FONTES = os.path.join(os.path.dirname(__file__), "..", "assets", "fontes")
 
 
-def _fonte(tamanho: int, negrito: bool = False) -> ImageFont.ImageFont:
+def _fonte(tamanho: int, negrito: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     nome = "DejaVuSans-Bold.ttf" if negrito else "DejaVuSans.ttf"
     try:
         return ImageFont.truetype(os.path.join(_PASTA_FONTES, nome), tamanho)
@@ -166,7 +166,7 @@ def descrever_ficha(ficha, marcacoes: list[dict] | None, campos=None) -> list[Li
         if achado_m == "outro" and m.get("achado_descricao"):
             texto = str(m.get("achado_descricao"))
         else:
-            texto = ACHADOS.get(achado_m, achado_m or "—")
+            texto = ACHADOS.get(achado_m or "", achado_m or "—")
         linhas.append(Linha(f"Marcação {i}", texto, cor=cor_marcacao(m)))
     return linhas
 
@@ -208,12 +208,12 @@ def _colar_imagem(pagina: Image.Image, conteudo: bytes | None, caixa: tuple[int,
     larg, alt = x1 - x0, y1 - y0
     if conteudo:
         try:
-            img = Image.open(io.BytesIO(conteudo))
+            img: Image.Image = Image.open(io.BytesIO(conteudo))
             img = ImageOps.exif_transpose(img)
             if img.mode not in ("RGB", "L"):
                 img = img.convert("RGB") if img.mode in ("RGBA", "P", "LA") else ImageOps.autocontrast(img.convert("L"))
             img = img.convert("RGB")
-            img.thumbnail((larg, alt), Image.LANCZOS)
+            img.thumbnail((larg, alt), Image.Resampling.LANCZOS)
             # a radiografia fica sobre fundo preto (como nas telas), centrada
             desenho.rectangle(caixa, fill=(0, 0, 0))
             pagina.paste(img, (x0 + (larg - img.width) // 2, y0 + (alt - img.height) // 2))
@@ -265,7 +265,7 @@ def _desenhar_informacoes(pagina: Image.Image, item: ItemPrancha, caixa: tuple[i
     y += tamanho + 4 + entre
     limite = y1 - pad - entre
     for linha, prefixo, partes in blocos:
-        x = x0 + pad
+        x: float = x0 + pad
         if y > limite:
             desenho.text((x, y - entre / 2), "…", font=f_val, fill=COR_SUAVE)
             break

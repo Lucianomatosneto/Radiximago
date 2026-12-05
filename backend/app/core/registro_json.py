@@ -14,11 +14,12 @@ codigo).
 import json
 import logging
 from datetime import datetime, timezone
+from typing import Any
 
 
 class FormatoJson(logging.Formatter):
     def format(self, registro: logging.LogRecord) -> str:
-        dados = {
+        dados: dict[str, Any] = {
             "horario": datetime.fromtimestamp(registro.created, tz=timezone.utc).isoformat(timespec="milliseconds"),
             "nivel": registro.levelname,
             "origem": registro.name,

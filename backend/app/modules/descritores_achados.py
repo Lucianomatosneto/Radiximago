@@ -104,7 +104,7 @@ def ficha_do_achado(codigo: str) -> dict | None:
         entrada, origem = achados[codigo], codigo
     elif grupo and _aprovada(grupos.get(grupo)):
         entrada, origem = grupos[grupo], grupo
-    if entrada is None:
+    if entrada is None or origem is None:
         return None
 
     # imagem: a do proprio achado; senao a do grupo
