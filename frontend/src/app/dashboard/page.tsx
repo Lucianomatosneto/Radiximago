@@ -49,6 +49,7 @@ const CHAVE_TIPO_RADIOGRAFIA: Record<string, string> = {
 const TAG_LOCALE: Record<string, string> = {
   pt: 'pt-BR',
   en: 'en-US',
+  es: 'es-ES',
 }
 
 export default function DashboardPage() {

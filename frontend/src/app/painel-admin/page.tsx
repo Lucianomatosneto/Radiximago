@@ -23,7 +23,7 @@ import { aparaFim } from '../../lib/texto'
 
 const PERFIS_PERMITIDOS = ['administrador']
 
-const TAG_LOCALE: Record<string, string> = { pt: 'pt-BR', en: 'en-US' }
+const TAG_LOCALE: Record<string, string> = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' }
 
 // Rotulos vem de PainelAdmin.atalhos - so os hrefs (fixos, definem a rota)
 // ficam aqui.

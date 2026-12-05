@@ -4,7 +4,8 @@
   },
   "SeletorIdioma": {
     "pt": "PT",
-    "en": "EN"
+    "en": "EN",
+    "es": "ES"
   },
   "Inicio": {
     "solicitarAcesso": "Request access",
@@ -90,8 +91,8 @@
           "texto": "access profiles, each seeing only what it needs"
         },
         "anonimo": {
-          "valor": "2",
-          "texto": "languages: Portuguese and English"
+          "valor": "3",
+          "texto": "languages: Portuguese, English and Spanish"
         },
         "rastreio": {
           "valor": "4",

@@ -11,6 +11,7 @@ import { useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Link2 } from 'lucide-react'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
+import { etiquetaIdioma } from '../../lib/idioma'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 
@@ -27,7 +28,7 @@ export default function LinkConviteGrupo({ grupoId }: { grupoId: number }) {
   // feito depois dela (senao "sem link ativo" atrasado apagava o link gerado)
   const versao = useRef(0)
 
-  const data = (iso: string) => new Date(iso).toLocaleDateString(locale === 'en' ? 'en-US' : 'pt-BR')
+  const data = (iso: string) => new Date(iso).toLocaleDateString(etiquetaIdioma(locale))
 
   async function abrir() {
     const vai = !aberto

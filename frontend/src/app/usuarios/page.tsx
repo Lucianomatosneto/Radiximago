@@ -10,6 +10,7 @@ import DashboardCard from '../../components/DashboardCard'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
+import { etiquetaIdioma } from '../../lib/idioma'
 
 const PERFIS = ['administrador', 'curador', 'professor', 'estudante', 'pesquisador', 'suporte'] as const
 
@@ -79,7 +80,7 @@ function formatarData(valor: string | undefined, idioma: string): string {
   if (!valor) return '—'
   const data = new Date(valor)
   if (Number.isNaN(data.getTime())) return '—'
-  return data.toLocaleDateString(idioma === 'en' ? 'en-US' : 'pt-BR')
+  return data.toLocaleDateString(etiquetaIdioma(idioma))
 }
 
 function statusDoUsuario(

@@ -63,6 +63,7 @@ const CLASSE_SEM_FICHA = 'bg-slate-500/15 text-slate-300 border-slate-600/40'
 const TAG_LOCALE: Record<string, string> = {
   pt: 'pt-BR',
   en: 'en-US',
+  es: 'es-ES',
 }
 
 interface Imagem {

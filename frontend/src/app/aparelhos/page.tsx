@@ -15,6 +15,7 @@ import { useConfirmacao } from '../../components/useConfirmacao'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
+import { etiquetaIdioma } from '../../lib/idioma'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 const PERFIS = ['administrador', 'suporte']
@@ -182,7 +183,7 @@ export default function AparelhosPage() {
 
   const campo = (k: keyof Formulario, v: string) => form && setForm({ ...form, [k]: v })
   const data = (iso: string | null) =>
-    iso ? new Date(iso).toLocaleString(locale === 'en' ? 'en-US' : 'pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : t('nunca')
+    iso ? new Date(iso).toLocaleString(etiquetaIdioma(locale), { dateStyle: 'short', timeStyle: 'short' }) : t('nunca')
 
   if (semConexao) return <AvisoSemConexao aoTentar={tentarDeNovo} ocupado={verificando} />
   if (!pronto) {

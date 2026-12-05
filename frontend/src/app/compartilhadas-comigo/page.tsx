@@ -64,7 +64,7 @@ interface Recebida {
 }
 
 const API = process.env.NEXT_PUBLIC_API_URL
-const TAG_LOCALE: Record<string, string> = { pt: 'pt-BR', en: 'en-US' }
+const TAG_LOCALE: Record<string, string> = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' }
 
 export default function CompartilhadasComigoPage() {
   const router = useRouter()

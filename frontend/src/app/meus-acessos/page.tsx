@@ -14,6 +14,7 @@ import Topbar from '../../components/Topbar'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 import SecaoSegundoFator from '../../components/segundoFator/SecaoSegundoFator'
+import { etiquetaIdioma } from '../../lib/idioma'
 
 interface Acesso {
   id: string
@@ -88,7 +89,7 @@ export default function MeusAcessosPage() {
 
   function quando(valor: string | null): string {
     if (!valor) return '—'
-    return new Date(valor).toLocaleString(idioma === 'en' ? 'en-US' : 'pt-BR', {
+    return new Date(valor).toLocaleString(etiquetaIdioma(idioma), {
       dateStyle: 'short',
       timeStyle: 'short',
     })

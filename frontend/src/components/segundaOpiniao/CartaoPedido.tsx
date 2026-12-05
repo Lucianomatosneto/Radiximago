@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { formatarData, iniciais, type Pessoa } from './tipos'
 
-const TAG_LOCALE: Record<string, string> = { pt: 'pt-BR', en: 'en-US' }
+const TAG_LOCALE: Record<string, string> = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' }
 
 /** Quem pediu a segunda opiniao, quando, por que e o que achava (primeiro parecer). */
 export default function CartaoPedido({

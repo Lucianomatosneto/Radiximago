@@ -6,6 +6,7 @@ import TituloDaPagina from '../components/TituloDaPagina'
 import TermoCiencia from '../components/TermoCiencia'
 import ConvitePendente from '../components/convites/ConvitePendente'
 import { SCRIPT_TEMA_INICIAL } from '../lib/tema'
+import { langHtml } from '../lib/idioma'
 import { getLocale, getTranslations } from 'next-intl/server'
 
 // Descricao do <meta> segue o mesmo idioma detectado pra pagina (ver
@@ -35,7 +36,7 @@ export default async function RootLayout({
 
   return (
     <html
-      lang={locale === 'en' ? 'en' : 'pt-BR'}
+      lang={langHtml(locale)}
       // Impede a traducao automatica do navegador (Google Tradutor do
       // Chrome): ela troca os textos da pagina por baixo do React e causa
       // o erro "o conteudo do texto nao corresponde" (hidratacao). O

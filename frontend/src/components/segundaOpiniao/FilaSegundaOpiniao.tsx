@@ -5,7 +5,7 @@ import MiniaturaFila from '../MiniaturaFila'
 import { useRotularValor } from './useItensFicha'
 import { formatarData, type ItemFila } from './tipos'
 
-const TAG_LOCALE: Record<string, string> = { pt: 'pt-BR', en: 'en-US' }
+const TAG_LOCALE: Record<string, string> = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' }
 
 /** Fila lateral: cada pedido com miniatura, achado, tipo, quem pediu e quando. */
 export default function FilaSegundaOpiniao({
