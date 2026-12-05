@@ -742,6 +742,25 @@ describe('panoramica: tracar a arcada no axial (04/12/2026)', () => {
     cena.fechar() // fechar tambem desliga
   })
 
+  it('perfil de densidade (05/12/2026): amostra a distancia no quadro dela, em HU', async () => {
+    const { cena } = await abrirCena()
+    volumeCompleto()
+    const vp = estado.viewports.sagital as unknown as Record<string, unknown>
+    vp.getIntensityFromWorld = (m: number[]) => (m[0] < 5 ? 1000 : 2000)
+    estado.anotacoes = [
+      { annotationUID: 'd', metadata: { toolName: 'Length', viewportId: 'sagital' }, data: { handles: { points: [[0, 0, 0], [10, 0, 0]] } } },
+      { annotationUID: 'a', metadata: { toolName: 'Angle', viewportId: 'axial' }, data: {} },
+    ]
+    const perfil = cena.perfilDaMedida('d', 11)!
+    expect(perfil.comprimentoMm).toBe(10)
+    expect(perfil.pontos).toHaveLength(11)
+    expect(perfil.pontos[0].mm).toBe(0)
+    expect(perfil.pontos[10].mm).toBe(10)
+    expect(perfil.pontos[0].hu).not.toBe(perfil.pontos[10].hu) // convertido pela escala do exame
+    expect(cena.perfilDaMedida('a')).toBeNull() // so distancia
+    expect(cena.perfilDaMedida('zzz')).toBeNull()
+  })
+
   it('aula guiada (05/12/2026): cruzamento das linhas, ir para um ponto e clique que vira ponto', async () => {
     const { cena, els } = await abrirCena()
     // planos com focos diferentes: o cruzamento e o ponto comum aos tres

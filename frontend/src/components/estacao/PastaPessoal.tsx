@@ -18,7 +18,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { ChevronLeft, ChevronRight, Download, Eye, FolderOpen, Play, Pause, RotateCw, Trash, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, Eye, FileText, FolderOpen, Play, Pause, RotateCw, Trash, X } from 'lucide-react'
 import { useConfirmacao } from '../useConfirmacao'
 import { Secao } from './partes'
 import {
@@ -160,15 +160,17 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
     }
   }
 
-  async function baixar(item: ItemPasta) {
+  // ZIP das imagens ou PRANCHA DE CORTES em PDF (05/12/2026: numerados, com regua)
+  async function baixar(item: ItemPasta, formato: 'zip' | 'prancha' = 'zip') {
     setErro('')
     try {
-      const r = await fetch(`${API}/pasta/${item.id}/zip`, { credentials: 'include' })
+      const caminho = formato === 'zip' ? `${API}/pasta/${item.id}/zip` : `${API}/pasta/${item.id}/prancha?por_folha=12`
+      const r = await fetch(caminho, { credentials: 'include' })
       if (!r.ok) throw new Error(String(r.status))
       const url = URL.createObjectURL(await r.blob())
       const a = document.createElement('a')
       a.href = url
-      a.download = `radix-pasta-${item.id}.zip`
+      a.download = formato === 'zip' ? `radix-pasta-${item.id}.zip` : `radix-prancha-cortes-${item.id}.pdf`
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 10_000)
     } catch {
@@ -279,6 +281,10 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
                   )}
                   <button type="button" onClick={() => void baixar(it)} className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-slate-300 hover:bg-white/10">
                     <Download aria-hidden="true" className="h-3.5 w-3.5" />ZIP
+                  </button>
+                  <button type="button" onClick={() => void baixar(it, 'prancha')} title={t('pranchaDica')}
+                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-slate-300 hover:bg-white/10">
+                    <FileText aria-hidden="true" className="h-3.5 w-3.5" />{t('prancha')}
                   </button>
                   <button type="button" onClick={() => void apagar(it)} aria-label={t('apagarRotulo', { nome: it.nome || t(`tipo.${it.tipo}`) })}
                     className="ml-auto rounded px-1.5 py-0.5 text-red-300/80 hover:bg-red-500/15">

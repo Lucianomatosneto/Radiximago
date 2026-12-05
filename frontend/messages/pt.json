@@ -4277,7 +4277,9 @@
         "confirmarBotao": "Gerar"
       },
       "expira": "Sai da pasta em {data}",
-      "prazo": "Cada item fica {anos, plural, one {1 ano} other {# anos}} e depois é apagado sozinho. Para guardar, baixe o ZIP. Se a conta for excluída, a pasta sai junto."
+      "prazo": "Cada item fica {anos, plural, one {1 ano} other {# anos}} e depois é apagado sozinho. Para guardar, baixe o ZIP. Se a conta for excluída, a pasta sai junto.",
+      "prancha": "Prancha PDF",
+      "pranchaDica": "Folha A4 com os cortes numerados, a legenda e uma régua de 10 mm (12 por folha), para imprimir"
     },
     "voltarVisualizador": "Visualizador",
     "sequencia": "Imagens da sequência",
@@ -4491,6 +4493,16 @@
       "verResposta": "Ver a resposta",
       "tentarDeNovo": "Tentar de novo",
       "naoGuardado": "Sua resposta é corrigida na hora e não fica guardada."
+    },
+    "perfil": {
+      "abrir": "Perfil de densidade da medida {n}",
+      "dica": "Gráfico da densidade (HU) ao longo da linha: mostra corticais e osso medular",
+      "sem": "Perfil indisponível para esta medida.",
+      "grafico": "Densidade ao longo de {mm} mm",
+      "limiar": "Limiar:",
+      "resumo": "Mín {menor} · Máx {maior} · Média {media} HU",
+      "acima": "Acima de {limiar} HU: {mm} mm em {trechos, plural, one {# trecho} other {# trechos}}",
+      "aviso": "Uso educacional: na tomografia de feixe cônico os HU são aproximados."
     }
   },
   "Enviar": {

@@ -4277,7 +4277,9 @@
         "confirmarBotao": "Capture"
       },
       "expira": "Leaves the folder on {data}",
-      "prazo": "Each item is kept for {anos, plural, one {1 year} other {# years}} and then deleted automatically. To keep it, download the ZIP. If the account is deleted, the folder goes with it."
+      "prazo": "Each item is kept for {anos, plural, one {1 year} other {# years}} and then deleted automatically. To keep it, download the ZIP. If the account is deleted, the folder goes with it.",
+      "prancha": "PDF sheet",
+      "pranchaDica": "A4 sheet with numbered slices, captions and a 10 mm ruler (12 per page), ready to print"
     },
     "voltarVisualizador": "Viewer",
     "sequencia": "Images in the sequence",
@@ -4491,6 +4493,16 @@
       "verResposta": "Show the answer",
       "tentarDeNovo": "Try again",
       "naoGuardado": "Your answer is checked right away and is not stored."
+    },
+    "perfil": {
+      "abrir": "Density profile of measurement {n}",
+      "dica": "Density (HU) along the line: shows cortical and medullary bone",
+      "sem": "Profile unavailable for this measurement.",
+      "grafico": "Density along {mm} mm",
+      "limiar": "Threshold:",
+      "resumo": "Min {menor} · Max {maior} · Mean {media} HU",
+      "acima": "Above {limiar} HU: {mm} mm in {trechos, plural, one {# segment} other {# segments}}",
+      "aviso": "Educational use: CBCT HU values are approximate."
     }
   },
   "Enviar": {
