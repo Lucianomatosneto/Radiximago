@@ -41,14 +41,29 @@ afterEach(() => cleanup())
 
 describe('quem esta logado', () => {
   it.each([
-    ['curador', 'Curador', '/banco-imagens'],
-    ['administrador', 'Administrador', '/dashboard'],
-  ])('%s: mostra nome e perfil; o logo leva a pagina inicial do perfil', async (perfil, rotulo, inicio) => {
+    ['curador', 'Curador', '/banco-imagens', 'Banco de imagens'],
+    ['administrador', 'Administrador', '/dashboard', 'Painel'],
+  ])('%s: mostra nome e perfil; na pagina inicial do perfil, a barra diz o nome dela', async (perfil, rotulo, inicio, nomeInicio) => {
+    nav.caminho = inicio
     abrir(perfil)
     expect(await screen.findByText('Ana Maria Teste')).toBeTruthy()
     expect(within(botaoUsuario()).getByText(rotulo)).toBeTruthy()
     expect(screen.getByText('AT')).toBeTruthy() // iniciais (no celular, no lugar do icone)
-    expect(screen.getByRole('link', { name: 'Rádix Imago — ir para a página inicial' }).getAttribute('href')).toBe(inicio)
+    await waitFor(() => expect(screen.getByTestId('tela-atual').textContent).toBe(nomeInicio))
+  })
+
+  // 05/12/2026 (pedido do Luciano): sem o logo azul; no lugar, o nome da tela
+  // (o atalho para a pagina inicial foi para a marca do menu lateral)
+  it.each([
+    ['/minhas-imagens', 'Minhas imagens'],
+    ['/grupos/aula/7', 'Nº 7'],
+    ['/caminho-desconhecido', null],
+  ])('barra do topo: nome da tela atual em %s, sem logo', async (caminho, nome) => {
+    nav.caminho = caminho
+    abrir('estudante')
+    await screen.findByText('Ana Maria Teste')
+    expect(screen.queryByRole('link', { name: /ir para a página inicial/ })).toBeNull()
+    expect(screen.queryByTestId('tela-atual')?.textContent ?? null).toBe(nome)
   })
 
   it.each([

@@ -305,7 +305,8 @@
       "ensino": "Teaching and collaboration",
       "curadoria": "Curation",
       "administracao": "Administration"
-    }
+    },
+    "irInicio": "Rádix Imago — go to the home page"
   },
   "Topbar": {
     "ajuda": "Help",
@@ -333,7 +334,6 @@
       "suporte": "Support"
     },
     "meusAcessos": "My sessions (connected devices)",
-    "irInicio": "Rádix Imago — go to the home page",
     "termosPrivacidade": "Terms of use and privacy"
   },
   "StatusCuradoria": {

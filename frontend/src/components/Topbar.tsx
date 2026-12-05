@@ -5,9 +5,8 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { BookOpen, ChevronDown, CircleHelp, GraduationCap, Microscope, Settings, ShieldCheck, UserRound, Wrench, type LucideIcon } from 'lucide-react'
-import Logo from './Logo'
 import TrilhaNavegacao from './TrilhaNavegacao'
-import { ROTAS_LARGURA_LIMITADA, casaRota, paginaInicial } from '../lib/navegacao'
+import { ROTAS_LARGURA_LIMITADA, casaRota, telaDaRota } from '../lib/navegacao'
 import ThemeToggle from './ThemeToggle'
 import { useSessaoAtual } from '../lib/useVerificarSessao'
 import CentralAjuda from './ajuda/CentralAjuda'
@@ -61,6 +60,7 @@ export default function Topbar({
   fixa?: boolean
 } = {}) {
   const t = useTranslations('Topbar')
+  const tNav = useTranslations('Navegacao')
   const router = useRouter()
   const rota = usePathname() || '/'
 
@@ -225,6 +225,9 @@ export default function Topbar({
     }
   }
 
+  const tela = telaDaRota(rota)
+  const nomeDaTela = !tela ? '' : tela.tipo === 'inicio' ? tNav('inicio') : tela.tipo === 'numero' ? tNav('itemN', { id: tela.id }) : tNav(`segmentos.${tela.chave}` as Parameters<typeof tNav>[0])
+
   return (
     <>
     {/* 05/12/2026 (padrao "vidro", etapa 2): barra flutuante arredondada,
@@ -235,10 +238,16 @@ export default function Topbar({
       className="barra-topo vidro-forte flex h-16 items-center justify-between gap-2 rounded-[1.75rem] border px-3 sm:h-[4.5rem] sm:px-5"
     >
       <div className="flex min-w-0 items-center gap-4">
-        {/* o logo leva a pagina inicial do perfil */}
-        <Link href={paginaInicial(perfil)} aria-label={t('irInicio')} className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
-          <Logo variante="navbar" />
-        </Link>
+        {/* 05/12/2026 (pedido do Luciano): sem o logo azul - a marca ja
+            esta no menu lateral (e e ela que leva a pagina inicial). Aqui
+            fica o nome da tela atual. So visual: o titulo da tela (h1) e a
+            trilha ja dizem o mesmo ao leitor de tela. */}
+        {nomeDaTela && (
+          <p aria-hidden="true" data-testid="tela-atual" className="flex min-w-0 items-center gap-2.5 pl-2 text-base font-semibold tracking-tight text-ink sm:text-lg">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-teal-500 shadow-[0_0_10px_rgba(45,212,191,0.8)] dark:bg-teal-300" />
+            <span className="truncate">{nomeDaTela}</span>
+          </p>
+        )}
         {acao}
       </div>
 

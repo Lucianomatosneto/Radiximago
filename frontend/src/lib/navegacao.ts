@@ -20,6 +20,21 @@ export const ROTAS_SEM_TRILHA = ['/curadoria']
 export const casaRota = (rota: string, lista: string[]) =>
   lista.some((r) => rota === r || rota.startsWith(`${r}/`))
 
+/** Nome da tela atual, para a barra do topo (05/12/2026): a ultima parte
+ * conhecida do endereco. Ex.: /grupos -> segmento "grupos";
+ * /visualizar/12 -> numero "12"; so a raiz (/) -> "inicio". */
+export function telaDaRota(rota: string):
+  { tipo: 'inicio' } | { tipo: 'segmento'; chave: string } | { tipo: 'numero'; id: string } | null {
+  const partes = rota.split('/').filter(Boolean)
+  if (!partes.length) return { tipo: 'inicio' }
+  for (let i = partes.length - 1; i >= 0; i--) {
+    const p = partes[i]
+    if (/^\d+$/.test(p)) return { tipo: 'numero', id: p }
+    if (SEGMENTOS[p]) return { tipo: 'segmento', chave: SEGMENTOS[p] }
+  }
+  return null
+}
+
 /** Segmento da rota -> chave de texto (namespace Navegacao.segmentos). */
 export const SEGMENTOS: Record<string, string> = {
   dashboard: 'painel', 'painel-admin': 'painelAdministrativo', usuarios: 'usuarios', imagens: 'imagensRecebidas',
