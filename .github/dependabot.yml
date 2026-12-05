@@ -35,10 +35,9 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
-      # o vtk.js acompanha a versao que o cornerstone (motor da Estacao) pede;
-      # sobe junto com ele, nunca sozinho
+      # o vtk.js e a versao EXATA que o cornerstone (motor da Estacao) pede
+      # (peerDependency); sobe junto com ele, a mao, nunca sozinho
       - dependency-name: "@kitware/vtk.js"
-        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directory: /backend

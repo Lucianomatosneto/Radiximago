@@ -57,8 +57,14 @@ async function abrir(extra: Record<string, Rota> = {}, perfil = 'professor') {
   window.history.replaceState(null, '', '/grupos')
   montarTela(<GruposPage />)
   await screen.findByRole('heading', { level: 1, name: 'Grupos' })
-  // a aba carrega a lista depois de aparecer
-  await screen.findByText(/^Turma A$|^Turma L$|Você ainda não tem grupos\./)
+  // a aba carrega a lista depois de aparecer. 04/12/2026: espera o CARTAO
+  // (titulo do grupo), nao so o texto - no GitHub, sob carga, o texto aparecia
+  // antes do cartao e o primeiro cartao() do teste falhava
+  await waitFor(() => {
+    if (!screen.queryByRole('heading', { name: /^Turma [AL]$/ }) && !screen.queryByText(/Você ainda não tem grupos\./)) {
+      throw new Error('lista de grupos ainda nao chegou')
+    }
+  })
   return servidor
 }
 const cartao = (nome: string) => screen.getByRole('heading', { name: nome }).closest('li') as HTMLElement
