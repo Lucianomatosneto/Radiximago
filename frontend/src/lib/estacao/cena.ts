@@ -129,7 +129,8 @@ type VolumeVp = {
   getActors: () => { actor: { getProperty: () => unknown } }[]
   canvasToWorld: (p: [number, number]) => [number, number, number]
   getIntensityFromWorld: (p: [number, number, number]) => number
-  getCamera: () => { viewPlaneNormal: number[]; viewUp: number[]; focalPoint: number[] }
+  getCamera: () => { viewPlaneNormal: number[]; viewUp: number[]; focalPoint: number[]; position?: number[] }
+  setCamera?: (c: Record<string, unknown>) => void
   canvas: HTMLCanvasElement
 }
 
@@ -209,6 +210,7 @@ export class Cena {
   private desligar: (() => void)[] = []
   private elementos: Partial<Record<Plano, HTMLDivElement>> = {}
   private pararArcada: (() => void) | null = null
+  private pararClique: (() => void) | null = null
   private estadoVolume: EstadoVolume = {
     carregado: false, progresso: 0, dimensoes: null, espacamento: null, reduzido: false, escala: null, limiarAuto: null, faixa: null, nativo: false,
   }
@@ -291,6 +293,8 @@ export class Cena {
   private desmontar() {
     this.pararArcada?.()
     this.pararArcada = null
+    this.pararClique?.()
+    this.pararClique = null
     this.desligar.forEach((f) => f())
     this.desligar = []
     try { tools.ToolGroupManager.destroyToolGroup(this.grupoPlanos) } catch { /* nao havia */ }
@@ -955,6 +959,67 @@ export class Cena {
    * (normal), o "para cima" e um ponto do corte atual, em mm do paciente.
    * Com as linhas giradas, e o plano obliquo que esta na tela.
    */
+  // ---------------------------------------------------------------- aula guiada
+  /** AULA GUIADA (05/12/2026): o CRUZAMENTO das linhas, em mm = o ponto comum
+   *  aos 3 planos (resolve n_i . x = n_i . f_i). Vale tambem com linhas giradas. */
+  centroDasLinhas(): number[] | null {
+    const cams = PLANOS_2D.map((p) => this.vp(p)?.getCamera()).filter(Boolean) as { viewPlaneNormal: number[]; focalPoint: number[] }[]
+    if (cams.length < 3) return null
+    const n = cams.map((c) => c.viewPlaneNormal)
+    const d = cams.map((c) => c.viewPlaneNormal.reduce((s, v, i) => s + v * c.focalPoint[i], 0))
+    const det = (m: number[][]) =>
+      m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0])
+    const D = det(n)
+    if (Math.abs(D) < 1e-9) return [...cams[0].focalPoint]
+    return [0, 1, 2].map((col) => det(n.map((linha, i) => linha.map((v, j) => (j === col ? d[i] : v)))) / D)
+  }
+
+  /** leva os 3 planos para passarem pelo ponto (e o centraliza nos quadros) */
+  irPara(centro: number[]) {
+    if (centro.length !== 3 || !centro.every(Number.isFinite)) return
+    PLANOS_2D.forEach((p) => {
+      const v = this.vp(p)
+      const cam = v?.getCamera()
+      if (!v?.setCamera || !cam?.focalPoint || !cam.position) return
+      const pos = cam.position
+      const delta = centro.map((c, i) => c - cam.focalPoint[i])
+      v.setCamera({ focalPoint: [...centro], position: pos.map((x, i) => x + delta[i]) })
+      v.render()
+    })
+  }
+
+  /** um clique num quadro de plano vira um ponto em mm (para responder a
+   *  pergunta da aula); null para de ouvir */
+  capturarClique(aoPonto: ((mundo: number[], plano: Plano2d) => void) | null) {
+    this.pararClique?.()
+    this.pararClique = null
+    if (!aoPonto) return
+    const desligar: (() => void)[] = []
+    PLANOS_2D.forEach((p) => {
+      const el = this.elementos[p]
+      if (!el) return
+      const aoClicar = (ev: MouseEvent) => {
+        if (ev.button !== 0) return
+        ev.stopImmediatePropagation()
+        ev.preventDefault()
+        const v = this.vp(p)
+        if (!v) return
+        const r = el.getBoundingClientRect()
+        try {
+          aoPonto([...v.canvasToWorld([ev.clientX - r.left, ev.clientY - r.top])], p)
+        } catch { /* fora do volume */ }
+      }
+      const parar = (ev: PointerEvent) => { if (ev.button === 0) ev.stopImmediatePropagation() }
+      el.addEventListener('mousedown', aoClicar, true)
+      el.addEventListener('pointerdown', parar, true)
+      desligar.push(() => {
+        el.removeEventListener('mousedown', aoClicar, true)
+        el.removeEventListener('pointerdown', parar, true)
+      })
+    })
+    this.pararClique = () => desligar.forEach((f) => f())
+  }
+
   planoAtual(plano: Plano): { normal: number[]; cima: number[]; centro: number[] } | null {
     if (plano === 'tresD') return null
     const cam = this.vp(plano)?.getCamera()

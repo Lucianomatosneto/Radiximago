@@ -742,6 +742,37 @@ describe('panoramica: tracar a arcada no axial (04/12/2026)', () => {
     cena.fechar() // fechar tambem desliga
   })
 
+  it('aula guiada (05/12/2026): cruzamento das linhas, ir para um ponto e clique que vira ponto', async () => {
+    const { cena, els } = await abrirCena()
+    // planos com focos diferentes: o cruzamento e o ponto comum aos tres
+    const ax = estado.viewports.axial as unknown as { camera?: Record<string, unknown> }
+    const sg = estado.viewports.sagital as unknown as { camera?: Record<string, unknown> }
+    const co = estado.viewports.coronal as unknown as { camera?: Record<string, unknown> }
+    ax.camera = { viewPlaneNormal: [0, 0, -1], focalPoint: [99, 99, 30], position: [99, 99, -70] }
+    sg.camera = { viewPlaneNormal: [1, 0, 0], focalPoint: [10, 50, 50], position: [110, 50, 50] }
+    co.camera = { viewPlaneNormal: [0, 1, 0], focalPoint: [0, 20, 0], position: [0, -80, 0] }
+    const c = cena.centroDasLinhas()!
+    expect(c.map((v) => Math.round(v * 1000) / 1000)).toEqual([10, 20, 30])
+    // ir para: os 3 focos vao ao ponto e a camera anda junto
+    cena.irPara([1, 2, 3])
+    expect(ax.camera).toMatchObject({ focalPoint: [1, 2, 3], position: [1, 2, -97] })
+    expect(sg.camera).toMatchObject({ focalPoint: [1, 2, 3], position: [101, 2, 3] })
+    cena.irPara([Number.NaN, 0, 0]) // ponto invalido: nada muda
+    expect(ax.camera).toMatchObject({ focalPoint: [1, 2, 3] })
+    // clique nos quadros de plano vira ponto (antes das ferramentas)
+    const ferramentas = vi.fn()
+    els.sagital.addEventListener('mousedown', ferramentas)
+    const pontos: unknown[] = []
+    cena.capturarClique((mundo, plano) => pontos.push({ mundo, plano }))
+    els.sagital.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: 30, clientY: 40, bubbles: true }))
+    expect(pontos).toEqual([{ mundo: [3, 4, 5], plano: 'sagital' }])
+    expect(ferramentas).not.toHaveBeenCalled()
+    cena.capturarClique(null)
+    els.sagital.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: 30, clientY: 40 }))
+    expect(pontos).toHaveLength(1)
+    expect(ferramentas).toHaveBeenCalledTimes(1)
+  })
+
   it('onde um ponto aparece no quadro', async () => {
     const { cena } = await abrirCena()
     const vp = estado.viewports.axial as unknown as Record<string, unknown>

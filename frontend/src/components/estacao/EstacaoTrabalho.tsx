@@ -31,6 +31,7 @@ import MelhoresMomentos from './MelhoresMomentos'
 import EstruturasNo3d from './EstruturasNo3d'
 import PastaPessoal, { type ItemPasta } from './PastaPessoal'
 import MiniaturasGeradas from './MiniaturasGeradas'
+import AulaGuiada, { type EstadoTela, type PassoAula } from './AulaGuiada'
 import {
   LIMITES_FAIXA, cortesPorEspessura, faixaDasMarcas, intervaloPorQuantidade, mesmoPlano, planosDaFaixa, problemaDaFaixa,
   type MarcaCorte, type ModoFaixa,
@@ -463,6 +464,24 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     escolher(p.ferramenta)
     escolherPred3d(p.predefinicao3d)
   }
+
+  // AULA GUIADA (05/12/2026, Onda 2): o estado da tela vira um passo e volta
+  function estadoAula(): EstadoTela {
+    return { layout, quadro: ativo, janela, espessura_mm: espessura, modo }
+  }
+
+  function aplicarPassoAula(p: PassoAula) {
+    setLayout(p.layout)
+    setAtivo(p.quadro)
+    aplicarJanela(p.janela)
+    mudarEspessura(p.espessura_mm, p.modo)
+    // depois do layout montar os quadros
+    window.setTimeout(() => cena.current?.irPara(p.centro), 60)
+  }
+
+  const capturarCliqueAula = useCallback((aoPonto: ((mundo: number[]) => void) | null) => {
+    cena.current?.capturarClique?.(aoPonto ? (mundo) => aoPonto(mundo) : null)
+  }, [])
 
   function escolherPred3d(p: Predefinicao3d) {
     setPred3d(p)
@@ -950,6 +969,17 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               <div className="select-text">{painelFicha}</div>
             </Secao>
           )}
+          <Secao titulo={t('secao.aula')}>
+            <AulaGuiada
+              serie={serie}
+              centroAtual={() => cena.current?.centroDasLinhas() ?? null}
+              estadoAtual={estadoAula}
+              aplicarPasso={aplicarPassoAula}
+              irPara={(c) => cena.current?.irPara(c)}
+              capturarClique={capturarCliqueAula}
+            />
+          </Secao>
+
           <Secao titulo={t('secao.protocolos')}>
             <p className="text-[11px] leading-relaxed text-slate-500">{t('protocolo.dica')}</p>
             <div role="group" aria-label={t('secao.protocolos')} className="grid grid-cols-2 gap-1.5">

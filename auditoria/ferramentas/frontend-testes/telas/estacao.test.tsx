@@ -30,6 +30,10 @@ const motor = vi.hoisted(() => ({
   inverter: vi.fn(),
   nitidez: vi.fn(),
   suavizar: vi.fn(),
+  centro: [10, 20, 30] as number[] | null,
+  irPara: vi.fn(),
+  clique: null as null | ((mundo: number[]) => void),
+  capturarClique: vi.fn((cb: null | ((mundo: number[]) => void)) => { motor.clique = cb }),
   historico: { desfazer: false, refazer: false },
   desfazer: vi.fn(() => ({ desfazer: false, refazer: true })),
   refazer: vi.fn(() => ({ desfazer: true, refazer: false })),
@@ -79,6 +83,9 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     inverter(v: boolean) { motor.inverter(v) }
     nitidez(v: number) { motor.nitidez(v) }
     suavizar(v: number) { motor.suavizar(v) }
+    centroDasLinhas() { return motor.centro }
+    irPara(c: number[]) { motor.irPara(c) }
+    capturarClique(cb: null | ((mundo: number[]) => void)) { motor.capturarClique(cb) }
     estadoHistorico() { return motor.historico }
     desfazer() { return motor.desfazer() }
     refazer() { return motor.refazer() }
@@ -943,3 +950,72 @@ it('protocolo de 1 clique arruma quadros, janela, espessura, ferramenta e 3D; fi
   expect(motor.nitidez).toHaveBeenLastCalledWith(0)
   expect(motor.suavizar).toHaveBeenLastCalledWith(0)
 })
+
+// ONDA 2 (05/12/2026): aula guiada (cenas) e modo exercicio (correcao na hora, nada guardado)
+it('professor monta a aula com cena e pergunta, salva e compartilha; apresentacao vai ate a cena', async () => {
+  const s = servidorFalso({
+    'GET /pasta?estudo=1.2.3': { corpo: { itens: [], bytes_usados: 0, limite_bytes: 1024 ** 3 } },
+    'GET /aulas?serie=1.2.3.1': { corpo: { minhas: [], compartilhadas: [] } },
+    'GET /grupos': { corpo: { grupos: [{ id: 5, nome: 'Turma A' }] } },
+    'POST /aulas': (p) => ({ status: 201, corpo: { id: 9, titulo: 'Mandíbula', serie_uid: '1.2.3.1', e_dono: true, grupos: [], passos: (p.corpo as { passos: unknown[] }).passos } }),
+  })
+  await abrir()
+  await volumeChegou()
+  fireEvent.click(await screen.findByRole('button', { name: 'Nova aula' }))
+  fireEvent.change(screen.getByLabelText('Título da aula'), { target: { value: 'Mandíbula' } })
+  // cena: o cruzamento das linhas (10,20,30) e o estado da tela
+  fireEvent.click(screen.getByRole('button', { name: '+ Esta cena' }))
+  fireEvent.change(screen.getByLabelText('Texto do passo 1'), { target: { value: 'Veja o canal' } })
+  // pergunta: o cruzamento agora (12,22,30) e a resposta
+  motor.centro = [12, 22, 30]
+  fireEvent.click(screen.getByRole('button', { name: /\+ Pergunta/ }))
+  // sem a estrutura: avisa e nao salva
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  expect(screen.getByRole('alert').textContent).toMatch(/estrutura/)
+  fireEvent.change(screen.getByLabelText('Estrutura (resposta)'), { target: { value: 'Forame mentual' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  expect(await screen.findByText('Aula salva.')).toBeTruthy()
+  const corpo = s.pedidos.find((p) => p.metodo === 'POST' && p.caminho === '/aulas')!.corpo as { serie_uid: string; titulo: string; passos: Record<string, unknown>[] }
+  expect(corpo.serie_uid).toBe('1.2.3.1')
+  expect(corpo.passos[0]).toMatchObject({ tipo: 'cena', centro: [10, 20, 30], texto: 'Veja o canal', layout: 'quatro', quadro: 'axial', janela: 'osso' })
+  expect(corpo.passos[1]).toMatchObject({ tipo: 'pergunta', alvo: [12, 22, 30], resposta: 'Forame mentual', raio_mm: 5 })
+  motor.centro = [10, 20, 30]
+})
+
+it('aluno apresenta a aula compartilhada e responde clicando; a correcao vem do servidor', async () => {
+  const passos = [
+    { tipo: 'cena', titulo: 'Canal', texto: 'Veja o canal', layout: 'um', quadro: 'coronal', janela: 'osso', espessura_mm: 2, modo: 'media', centro: [1, 2, 3] },
+    { tipo: 'pergunta', pergunta: true, titulo: 'Exercício', texto: 'Clique no forame', layout: 'quatro', quadro: 'axial', janela: 'osso', espessura_mm: 0, modo: 'media', centro: [4, 5, 6] },
+  ]
+  const aula = { id: 3, titulo: 'Mandíbula', serie_uid: '1.2.3.1', e_dono: false, grupos: [], passos }
+  const s = servidorFalso({
+    'GET /pasta?estudo=1.2.3': { corpo: { itens: [], bytes_usados: 0, limite_bytes: 1024 ** 3 } },
+    'GET /aulas?serie=1.2.3.1': { corpo: { minhas: [], compartilhadas: [aula] } },
+    'GET /grupos': { status: 403, corpo: { detail: 'sem permissao' } },
+    'GET /aulas/3': { corpo: aula },
+    'POST /aulas/3/passos/2/responder': { corpo: { acerto: false, distancia_mm: 7.5, alvo: [9, 9, 9], resposta: 'Forame mentual', raio_mm: 4 } },
+  })
+  await abrir()
+  await volumeChegou()
+  // aluno nao cria aula
+  expect(screen.queryByRole('button', { name: 'Nova aula' })).toBeNull()
+  fireEvent.click(await screen.findByRole('button', { name: 'Apresentar Mandíbula' }))
+  const dialogo = await screen.findByRole('dialog', { name: 'Apresentação: Mandíbula' })
+  expect(within(dialogo).getByText('Passo 1 de 2')).toBeTruthy()
+  expect(within(dialogo).getByText('Veja o canal')).toBeTruthy()
+  await waitFor(() => expect(motor.irPara).toHaveBeenLastCalledWith([1, 2, 3]))
+  expect(motor.espessura).toHaveBeenLastCalledWith(2, 'media')
+  fireEvent.click(within(dialogo).getByRole('button', { name: /Próximo/ }))
+  expect(await within(dialogo).findByText(/Clique na estrutura/)).toBeTruthy()
+  await waitFor(() => expect(motor.clique).toBeTypeOf('function'))
+  act(() => motor.clique!([1.234, 2, 3]))
+  expect(await within(dialogo).findByText('Ainda não: a 7.5 mm do ponto certo.')).toBeTruthy()
+  expect(within(dialogo).getByText('Resposta: Forame mentual')).toBeTruthy()
+  expect(s.pedidos.find((p) => p.caminho === '/aulas/3/passos/2/responder')!.corpo).toEqual({ ponto: [1.23, 2, 3] })
+  fireEvent.click(within(dialogo).getByRole('button', { name: 'Ver a resposta' }))
+  expect(motor.irPara).toHaveBeenLastCalledWith([9, 9, 9])
+  fireEvent.click(within(dialogo).getByRole('button', { name: 'Encerrar a apresentação' }))
+  expect(screen.queryByRole('dialog', { name: /Apresentação/ })).toBeNull()
+  expect(motor.clique).toBeNull()
+})
+

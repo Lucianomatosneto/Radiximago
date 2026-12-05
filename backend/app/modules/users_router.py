@@ -594,12 +594,16 @@ def excluir_usuario(
     # 05/12/2026: os melhores momentos tambem (mesma regra da pasta)
     from app.modules.momentos import apagar_momentos_da_pessoa
     momentos = apagar_momentos_da_pessoa(db, usuario.id)
+    # 05/12/2026: as aulas guiadas da tomografia que a pessoa criou
+    from app.modules.aulas import apagar_roteiros_da_pessoa
+    aulas = apagar_roteiros_da_pessoa(db, usuario.id)
 
     db.add(AuditLog(
         usuario_id=usuario_atual.id, acao="exclusao_usuario", entidade="user", entidade_id=usuario.id,
         resultado="sucesso", detalhes=f"Usuário {usuario.email} excluído."
         + (f" Pasta pessoal apagada: {itens_pasta} itens, {imagens_pasta} imagens." if itens_pasta else "")
-        + (f" Melhores momentos apagados: {momentos}." if momentos else ""),
+        + (f" Melhores momentos apagados: {momentos}." if momentos else "")
+        + (f" Aulas guiadas apagadas: {aulas}." if aulas else ""),
     ))
     db.commit()
     return {"mensagem": "Usuário excluído com sucesso."}
