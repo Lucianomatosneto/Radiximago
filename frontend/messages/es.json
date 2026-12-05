@@ -4349,6 +4349,22 @@
       "cortes": "{total, plural, one {1 corte} other {# cortes}}",
       "abrir": "Abrir {nome} en 3D (girar, STL, foto)",
       "inclinada": "Los cortes de esta tomografía están inclinados: la estructura no puede ponerse sobre el volumen con seguridad. Use \"Abrir en 3D\"."
+    },
+    "inicioFim": {
+      "dica": "Pase los cortes hasta el primero que quiere y haga clic en Inicio; después hasta el último y haga clic en Fin. La serie va del Inicio al Fin, en el plano del cuadro.",
+      "grupo": "Inicio y fin de los cortes",
+      "inicio": "Inicio",
+      "fim": "Fin",
+      "inicioDica": "Marca el corte que está en pantalla como el primero de la serie",
+      "fimDica": "Marca el corte que está en pantalla como el último de la serie",
+      "marcadoInicio": "Inicio: {plano}, corte {corte} de {total}",
+      "marcadoFim": "Fin: {plano}, corte {corte} de {total}",
+      "distancia": "Del Inicio al Fin: {mm} mm",
+      "limpar": "Limpiar Inicio y Fin",
+      "planoDiferente": "Marque el Inicio y el Fin en el mismo cuadro, sin girar las líneas entre uno y otro.",
+      "geradas": "{total, plural, one {1 imagen generada} other {# imágenes generadas}} — haga clic para ver",
+      "mostrando": "mostrando las {n} primeras",
+      "abrirImagem": "Ver la imagen {n}"
     }
   },
   "Enviar": {

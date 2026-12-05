@@ -404,3 +404,30 @@ desenvolvimento e na montagem de produção (com a CSP valendo).
 | Quem vê | As mesmas regras da pintura: curadoria sempre; os demais só em imagem aprovada ou compartilhada com a pessoa. Só leitura: nada é gravado. |
 | Dentro do 3D da Estação | Seção **Estruturas pintadas (3D)** no painel da Estação (aparece quando a ficha tem estrutura pintada): marcar uma estrutura a põe **dentro do quadro 3D, por cima do volume, no lugar certo** (posição do paciente do DICOM: `grade_paciente_mm` + caixa). Volta sozinha quando o volume é recarregado. O ícone de cubo abre a tela própria do 3D. |
 | Limites | Uso educacional (não validado para planejamento cirúrgico). A interpolação é só entre cortes axiais. Em tomografia com cortes inclinados, a estrutura não é posta sobre o volume (o servidor manda `grade_paciente_mm` nulo); a tela própria do 3D continua funcionando. |
+
+## Início e Fim dos cortes (05/12/2026)
+
+Pedido do Luciano: um jeito mais prático de escolher onde a série
+reformatada começa e termina, sem digitar milímetros.
+
+| Passo | O que fazer |
+|---|---|
+| 1 | No quadro de plano (axial, sagital, coronal), passe os cortes com a roda do mouse até o primeiro corte desejado e clique em **"Início"** |
+| 2 | Passe até o último corte e clique em **"Fim"** |
+| 3 | O painel mostra "Início: Axial, corte X de N", "Fim: …" e a distância em mm; De/Até são preenchidos sozinhos (De = 0, Até = distância) |
+| 4 | "Salvar na minha pasta" (ou "Gerar série no estudo") usa o plano e a posição do **Início**, mesmo que a tela já esteja em outro corte |
+| 5 | As imagens geradas aparecem logo abaixo, como **ícones (miniaturas)**, na mesma tela; clicar num ícone abre o passador naquela imagem |
+
+Regras:
+
+- Início e Fim precisam ser marcados no **mesmo quadro** e com a mesma
+  angulação; se não, aparece um aviso e a marca não é aceita.
+- O quadro 3D não tem plano: não marca.
+- Digitar De/Até à mão desliga as marcas (vale o que foi digitado).
+- "Limpar Início e Fim" apaga as duas marcas.
+- No máximo 48 miniaturas aparecem na tela (as demais seguem na pasta).
+
+Código: `frontend/src/lib/estacao/inicioFim.ts` (cálculo),
+`frontend/src/components/estacao/MiniaturasGeradas.tsx` (ícones) e
+`EstacaoTrabalho.tsx`. Testes: `vitest/estacao-inicio-fim.test.ts` e
+`telas/estacao.test.tsx` ("Inicio e Fim…").

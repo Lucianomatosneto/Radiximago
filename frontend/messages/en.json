@@ -4349,6 +4349,22 @@
       "cortes": "{total, plural, one {1 slice} other {# slices}}",
       "abrir": "Open {nome} in 3D (rotate, STL, snapshot)",
       "inclinada": "The slices of this CT are tilted: the structure cannot be placed on the volume safely. Use \"Open in 3D\"."
+    },
+    "inicioFim": {
+      "dica": "Scroll to the first slice you want and click Start; then to the last one and click End. The series goes from Start to End, in the frame's plane.",
+      "grupo": "Start and end slices",
+      "inicio": "Start",
+      "fim": "End",
+      "inicioDica": "Marks the slice on screen as the first of the series",
+      "fimDica": "Marks the slice on screen as the last of the series",
+      "marcadoInicio": "Start: {plano}, slice {corte} of {total}",
+      "marcadoFim": "End: {plano}, slice {corte} of {total}",
+      "distancia": "From Start to End: {mm} mm",
+      "limpar": "Clear Start and End",
+      "planoDiferente": "Mark Start and End on the same frame, without rotating the lines in between.",
+      "geradas": "{total, plural, one {1 image generated} other {# images generated}} — click to view",
+      "mostrando": "showing the first {n}",
+      "abrirImagem": "View image {n}"
     }
   },
   "Enviar": {

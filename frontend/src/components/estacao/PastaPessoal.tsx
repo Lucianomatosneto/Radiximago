@@ -301,9 +301,9 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
  * "tocar", que passa sozinho como um filme). Cada imagem vem do servidor
  * (so o dono recebe) e vira um endereco local do navegador.
  */
-export function Passador({ item, onFechar }: { item: ItemPasta; onFechar: () => void }) {
+export function Passador({ item, onFechar, inicial = 1 }: { item: ItemPasta; onFechar: () => void; inicial?: number }) {
   const t = useTranslations('Estacao.pasta')
-  const [n, setN] = useState(1)
+  const [n, setN] = useState(Math.min(Math.max(1, inicial), Math.max(1, item.total_imagens)))
   const [tocando, setTocando] = useState(false)
   const [url, setUrl] = useState<string | null>(null)
   const [falhou, setFalhou] = useState(false)
