@@ -4340,6 +4340,15 @@
       "erroCaptura": "Could not capture the frame. Wait for the volume to finish loading.",
       "erroSalvar": "Could not save. Try again.",
       "erroApagar": "Could not delete. Try again."
+    },
+    "estruturas": {
+      "titulo": "Painted structures (3D)",
+      "dica": "Structures the curator painted on the slices. Tick to see them inside the 3D, in the right place in the volume.",
+      "mostrar": "Show {nome} in the 3D",
+      "montando": "building…",
+      "cortes": "{total, plural, one {1 slice} other {# slices}}",
+      "abrir": "Open {nome} in 3D (rotate, STL, snapshot)",
+      "inclinada": "The slices of this CT are tilted: the structure cannot be placed on the volume safely. Use \"Open in 3D\"."
     }
   },
   "Enviar": {

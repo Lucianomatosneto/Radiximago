@@ -59,6 +59,36 @@ function corRgb(hex: string): [number, number, number] {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
 }
 
+/**
+ * SUPERFICIE PARA A ESTACAO (05/12/2026): um ator vtk.js com a estrutura,
+ * ja na posicao do paciente (grade_paciente_mm + origem_mm), para ser posto
+ * DENTRO do 3D da tomografia (cena.ts mostrarAtor3d). Sem grade_paciente_mm
+ * (cortes inclinados) devolve null: melhor nao mostrar do que mostrar fora
+ * do lugar.
+ */
+export function atorDaEstrutura(e: Estrutura3d, opcoes: { opacidade?: number } = {}): unknown | null {
+  if (!e.grade_paciente_mm) return null
+  const [nx, ny, nz] = e.dimensoes
+  const imagem = vtkImageData.newInstance()
+  imagem.setDimensions(nx, ny, nz)
+  imagem.setSpacing(e.espacamento_mm)
+  imagem.setOrigin([0, 1, 2].map((i) => (e.grade_paciente_mm as number[])[i] + e.origem_mm[i]) as [number, number, number])
+  imagem.getPointData().setScalars(vtkDataArray.newInstance({ name: 'pintado', numberOfComponents: 1, values: desempacotarVoxels(e.dados, nx * ny * nz) }))
+  const cubos = vtkImageMarchingCubes.newInstance({ contourValue: 0.5, computeNormals: false, mergePoints: true })
+  cubos.setInputData(imagem)
+  const suave = vtkWindowedSincPolyDataFilter.newInstance({ numberOfIterations: 15, passBand: 0.1, normalizeCoordinates: 1 })
+  suave.setInputConnection(cubos.getOutputPort())
+  const normais = vtkPolyDataNormals.newInstance()
+  normais.setInputConnection(suave.getOutputPort())
+  const mapper = vtkMapper.newInstance()
+  mapper.setInputConnection(normais.getOutputPort())
+  const ator = vtkActor.newInstance()
+  ator.setMapper(mapper)
+  ator.getProperty().setColor(...corRgb(e.cor))
+  ator.getProperty().setOpacity(opcoes.opacidade ?? 1)
+  return ator
+}
+
 export function criarCena3dEstrutura(container: HTMLElement): Cena3dEstrutura {
   const janela = vtkGenericRenderWindow.newInstance({ background: [0.07, 0.08, 0.1] })
   janela.setContainer(container)

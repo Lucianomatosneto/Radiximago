@@ -1001,6 +1001,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
         <EstacaoTrabalho
           key={atual.curation_id}
           estudo={estudoAtual}
+          curationId={atual.curation_id}
           serieInicial={serieAtual?.series_instance_uid ?? null}
           podeGerarSerie={['curador', 'administrador'].includes(String(sessaoAtual?.perfil))}
           onVoltar={() => setEstacaoFechadaPara(atual.curation_id)}

@@ -615,6 +615,29 @@ export class Cena {
     }
   }
 
+  /** ESTRUTURA PINTADA DENTRO DO 3D (05/12/2026, Documento Mestre 5.3):
+   *  poe (ou troca) uma superficie vtk.js no quadro 3D, por cima do volume.
+   *  O ator ja vem na posicao do paciente (components/segmentacao/cena3dEstrutura). */
+  mostrarAtor3d(uid: string, ator: unknown) {
+    const v = this.vp('tresD') as unknown as {
+      addActor: (a: { uid: string; actor: unknown }) => void
+      removeActors: (uids: string[]) => void
+      render: () => void
+    } | null
+    if (!v) return false
+    try { v.removeActors([uid]) } catch { /* ainda nao estava */ }
+    v.addActor({ uid, actor: ator })
+    v.render()
+    return true
+  }
+
+  tirarAtor3d(uid: string) {
+    const v = this.vp('tresD') as unknown as { removeActors: (uids: string[]) => void; render: () => void } | null
+    if (!v) return
+    try { v.removeActors([uid]) } catch { /* ja removido */ }
+    v.render()
+  }
+
   private aplicarRecorte() {
     const mapper = this.mapper3d()
     const dados = mapper?.getInputData()

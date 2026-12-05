@@ -28,6 +28,7 @@ import {
 import { useConfirmacao } from '../useConfirmacao'
 import { Pilula, Secao } from './partes'
 import MelhoresMomentos from './MelhoresMomentos'
+import EstruturasNo3d from './EstruturasNo3d'
 import PastaPessoal from './PastaPessoal'
 import PainelPanoramica from './PainelPanoramica'
 import { MAX_PONTOS, caminhoSuave, type PontoArcada } from '../../lib/estacao/arcada'
@@ -174,6 +175,8 @@ export interface PropsEstacao {
   navegacao?: { posicao: string; anterior?: () => void; proxima?: () => void }
   /** texto do botao de voltar (ex.: "Visualizador") */
   rotuloVoltar?: string
+  /** ficha da curadoria: as estruturas pintadas podem entrar no 3D (05/12/2026) */
+  curationId?: number
 }
 
 /** serie gerada pela angulacao (resposta do servidor) */
@@ -198,7 +201,7 @@ export function contarCortes(de: number, ate: number, intervalo: number): number
 const CHAVE_GUIA = 'radix-estacao-guia-visto'
 const PASSOS_GUIA = ['quadros', 'linhas', 'mouse', 'ferramentas', 'painel'] as const
 
-export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false, barraAcoes, painelFicha, navegacao, rotuloVoltar }: PropsEstacao) {
+export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false, barraAcoes, painelFicha, navegacao, rotuloVoltar, curationId }: PropsEstacao) {
   const t = useTranslations('Estacao')
   const locale = useLocale()
   // letras de orientacao: D/E em portugues; R/L (padrao DICOM) em ingles e espanhol
@@ -1100,6 +1103,12 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             versao={versaoPasta}
             onAbrirSerie={abrirDaPasta}
           />
+
+          {/* 05/12/2026 (Documento Mestre 5.3): estruturas pintadas pelo curador
+              dentro do 3D, no lugar certo do volume */}
+          {curationId !== undefined && (
+            <EstruturasNo3d curationId={curationId} palco={() => cena.current} volumePronto={volume?.carregado ? volume : null} />
+          )}
 
           {/* 05/12/2026 (Documento Mestre 6.1): melhores momentos - o quadro
               escolhido, com plano, corte, posicao e descricao; vao para a prancha */}

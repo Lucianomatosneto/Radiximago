@@ -1,0 +1,137 @@
+'use client'
+
+/**
+ * ESTRUTURAS PINTADAS DENTRO DO 3D DA ESTACAO (05/12/2026, Documento Mestre
+ * 5.3 - "acompanhar a estrutura segmentada" e "preservar a correspondencia
+ * espacial com o volume original").
+ *
+ * Lista as estruturas que o curador pintou nos cortes desta tomografia (pelo
+ * nome) e liga/desliga cada uma DENTRO do quadro 3D da Estacao, por cima do
+ * volume, no lugar certo (posicao do paciente do DICOM). "Abrir em 3D" abre a
+ * tela propria da estrutura (girar, STL, foto).
+ * So aparece quando ha estrutura pintada; quem ve: as mesmas regras da
+ * pintura (o servidor decide).
+ */
+import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { Box } from 'lucide-react'
+import { listarSegmentacoes } from '../../lib/segmentacoes'
+import { agruparPorEstrutura, buscarEstrutura3d, type GrupoEstrutura } from '../../lib/segmentacao3d'
+import Estrutura3d from '../segmentacao/Estrutura3d'
+import { Secao } from './partes'
+import { FOCO } from './estilo'
+
+export interface PalcoEstruturas {
+  mostrarAtor3d: (uid: string, ator: unknown) => boolean
+  tirarAtor3d: (uid: string) => void
+}
+
+const uidDe = (chave: string) => `estrutura-pintada-${chave}`
+
+export default function EstruturasNo3d({
+  curationId,
+  palco,
+  volumePronto,
+}: {
+  curationId: number
+  /** a cena da Estacao (null enquanto monta) */
+  palco: () => PalcoEstruturas | null
+  /** muda quando o volume e (re)carregado: as ligadas voltam ao 3D */
+  volumePronto: unknown
+}) {
+  const t = useTranslations('Estacao.estruturas')
+  const [grupos, setGrupos] = useState<GrupoEstrutura[]>([])
+  const [ligadas, setLigadas] = useState<string[]>([])
+  const [ocupada, setOcupada] = useState<string | null>(null)
+  const [aviso, setAviso] = useState('')
+  const [abrir, setAbrir] = useState<string | null>(null)
+  const atores = useRef(new Map<string, unknown>())
+
+  useEffect(() => {
+    let vivo = true
+    listarSegmentacoes(curationId)
+      .then((segs) => vivo && setGrupos(agruparPorEstrutura(segs)))
+      .catch(() => vivo && setGrupos([]))
+    return () => {
+      vivo = false
+    }
+  }, [curationId])
+
+  // volume novo (outra serie, recarregou): as estruturas ligadas voltam
+  useEffect(() => {
+    const p = palco()
+    if (!p || !volumePronto) return
+    for (const chave of ligadas) {
+      const ator = atores.current.get(chave)
+      if (ator) p.mostrarAtor3d(uidDe(chave), ator)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [volumePronto])
+
+  async function alternar(g: GrupoEstrutura) {
+    const p = palco()
+    if (!p) return
+    setAviso('')
+    if (ligadas.includes(g.chave)) {
+      p.tirarAtor3d(uidDe(g.chave))
+      setLigadas((l) => l.filter((c) => c !== g.chave))
+      return
+    }
+    setOcupada(g.chave)
+    try {
+      let ator = atores.current.get(g.chave)
+      if (!ator) {
+        const dados = await buscarEstrutura3d(curationId, g.nome)
+        const { atorDaEstrutura } = await import('../segmentacao/cena3dEstrutura')
+        ator = atorDaEstrutura(dados, { opacidade: 0.85 }) ?? undefined
+        if (!ator) {
+          setAviso(t('inclinada'))
+          return
+        }
+        atores.current.set(g.chave, ator)
+      }
+      if (p.mostrarAtor3d(uidDe(g.chave), ator)) setLigadas((l) => [...l, g.chave])
+    } catch (e) {
+      setAviso((e as Error).message)
+    } finally {
+      setOcupada(null)
+    }
+  }
+
+  if (!grupos.length) return null
+  return (
+    <Secao titulo={t('titulo')}>
+      <p className="text-[11px] leading-relaxed text-slate-400">{t('dica')}</p>
+      <ul className="space-y-1">
+        {grupos.map((g) => (
+          <li key={g.chave} className="flex items-center gap-2 text-xs text-slate-200">
+            <label className="flex min-w-0 flex-1 items-center gap-2">
+              <input
+                type="checkbox"
+                checked={ligadas.includes(g.chave)}
+                disabled={ocupada === g.chave || !volumePronto}
+                onChange={() => void alternar(g)}
+                className="accent-teal-400"
+                aria-label={t('mostrar', { nome: g.nome })}
+              />
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: g.cor }} aria-hidden="true" />
+              <span className="truncate" title={g.nome}>{g.nome}</span>
+              <span className="shrink-0 text-slate-500">{ocupada === g.chave ? t('montando') : t('cortes', { total: g.cortes })}</span>
+            </label>
+            <button
+              type="button"
+              onClick={() => setAbrir(g.nome)}
+              className={`rounded-md p-1 text-slate-300 hover:bg-white/10 hover:text-white ${FOCO}`}
+              title={t('abrir', { nome: g.nome })}
+              aria-label={t('abrir', { nome: g.nome })}
+            >
+              <Box className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {aviso && <p role="status" className="text-[11px] text-amber-200">{aviso}</p>}
+      {abrir && <Estrutura3d curationId={curationId} nome={abrir} onFechar={() => setAbrir(null)} />}
+    </Secao>
+  )
+}
