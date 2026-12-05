@@ -195,10 +195,17 @@ describe('selecao', () => {
     await usuario.click(caixa(1))
     await usuario.click(caixa(3))
     await usuario.click(screen.getByRole('button', { name: /Ver 2 selecionadas/ }))
+    // 05/12/2026: primeiro a nova tela de visualizacao (65/35); "Trabalhar
+    // com a imagem" abre o visualizador completo e, ao fechar, volta para ela
+    expect(screen.getByRole('dialog', { name: 'Imagens selecionadas' })).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: /Trabalhar com a imagem/ }))
     const visualizador = screen.getByRole('dialog', { name: 'visualizador em sequência' })
     expect(visualizador.textContent).toContain('imagens 1,3')
     await usuario.click(within(visualizador).getByRole('button', { name: 'fechar visualizador' }))
     expect(screen.queryByRole('dialog', { name: 'visualizador em sequência' })).toBeNull()
+    expect(screen.getByRole('dialog', { name: 'Imagens selecionadas' })).toBeTruthy()
+    await usuario.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Imagens selecionadas' })).toBeNull()
   })
 })
 

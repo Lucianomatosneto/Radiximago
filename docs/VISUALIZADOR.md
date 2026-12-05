@@ -368,7 +368,7 @@ desenvolvimento e na montagem de produção (com a CSP valendo).
 
 ## Nova tela de visualização das selecionadas (05/12/2026, Documento Mestre partes 3 e 6)
 
-"Ver selecionadas", na tela Resultados da busca, abre uma tela própria do Rádix (`components/visualizacao/VisualizacaoSelecionadas.tsx`), em tela inteira e com o visual grafite/vidro da Estação.
+"Ver selecionadas", nas telas Resultados da busca, Minhas imagens e Compartilhadas comigo, abre uma tela própria do Rádix (`components/visualizacao/VisualizacaoSelecionadas.tsx`), em tela inteira e com o visual grafite/vidro da Estação.
 
 | Parte | Como funciona |
 |---|---|

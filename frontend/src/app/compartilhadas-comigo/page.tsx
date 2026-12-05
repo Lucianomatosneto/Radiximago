@@ -11,6 +11,7 @@ import BotaoHolofote from '../../components/detalhe/BotaoHolofote'
 import CamadaSegmentacoes from '../../components/segmentacao/CamadaSegmentacoes'
 import { BotaoPintura, usePinturaNaGrade } from '../../components/segmentacao/PinturaNaGrade'
 import VisualizadorSequencial, { type ItemSequencia } from '../../components/VisualizadorSequencial'
+import VisualizacaoSelecionadas from '../../components/visualizacao/VisualizacaoSelecionadas'
 import ResponderCompartilhamento from '../../components/compartilhar/ResponderCompartilhamento'
 import { MenuSalvarComo, MenuSalvarMinhasImagens } from '../../components/impressao/MenuSalvar'
 import { useDescricaoCuradoria } from '../../lib/descricaoCuradoria'
@@ -99,6 +100,9 @@ export default function CompartilhadasComigoPage() {
   const [selecionados, setSelecionados] = useState<number[]>([])
   const [quantidadeLote, setQuantidadeLote] = useState(10)
   const [indiceVisualizador, setIndiceVisualizador] = useState<number | null>(null)
+  // "Ver selecionadas" abre a nova tela de visualizacao (65/35, Documento
+  // Mestre parte 3); "Trabalhar com a imagem" abre o visualizador completo
+  const [visualizacao, setVisualizacao] = useState<number | null>(null)
   const [filtroTipo, setFiltroTipo] = useState<string | null>(null)
   const visiveis = filtroTipo ? itens.filter((i) => i.tipo_radiografia === filtroTipo) : itens
   function trocarFiltro(tipo: string | null) {
@@ -395,7 +399,7 @@ export default function CompartilhadasComigoPage() {
                     {temSelecao && (
                       <button
                         type="button"
-                        onClick={() => setIndiceVisualizador(0)}
+                        onClick={() => setVisualizacao(0)}
                         className="flex h-8 items-center gap-1.5 rounded-lg bg-brand px-3 text-xs font-semibold text-white shadow-glow transition hover:bg-brand-hover"
                       >
                         ▶{' '}
@@ -682,8 +686,27 @@ export default function CompartilhadasComigoPage() {
         </main>
       </div>
 
+      {visualizacao !== null && itensSelecionados.length > 0 && (
+        <VisualizacaoSelecionadas
+          itens={itensSelecionados}
+          indiceInicial={visualizacao}
+          onFechar={() => setVisualizacao(null)}
+          onTrabalhar={(indice) => {
+            setVisualizacao(null)
+            setIndiceVisualizador(indice)
+          }}
+        />
+      )}
       {indiceVisualizador !== null && itensSelecionados.length > 0 && (
-        <VisualizadorSequencial itens={itensSelecionados} indiceInicial={indiceVisualizador} onFechar={() => setIndiceVisualizador(null)} descricaoAoLado />
+        <VisualizadorSequencial
+          itens={itensSelecionados}
+          indiceInicial={indiceVisualizador}
+          onFechar={() => {
+            setVisualizacao(indiceVisualizador)
+            setIndiceVisualizador(null)
+          }}
+          descricaoAoLado
+        />
       )}
     </div>
   )

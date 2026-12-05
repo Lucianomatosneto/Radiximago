@@ -14,6 +14,7 @@ import BotaoHolofote from '../../components/detalhe/BotaoHolofote'
 import CamadaSegmentacoes from '../../components/segmentacao/CamadaSegmentacoes'
 import { BotaoPintura, usePinturaNaGrade } from '../../components/segmentacao/PinturaNaGrade'
 import VisualizadorSequencial, { type ItemSequencia } from '../../components/VisualizadorSequencial'
+import VisualizacaoSelecionadas from '../../components/visualizacao/VisualizacaoSelecionadas'
 import BotaoEnviar from '../../components/envios/BotaoEnviar'
 import { MenuSalvarComo } from '../../components/impressao/MenuSalvar'
 import { useDescricaoCuradoria } from '../../lib/descricaoCuradoria'
@@ -93,6 +94,9 @@ export default function MinhasImagensPage() {
   const [selecionados, setSelecionados] = useState<number[]>([])
   const [quantidadeLote, setQuantidadeLote] = useState(10)
   const [indiceVisualizador, setIndiceVisualizador] = useState<number | null>(null)
+  // "Ver selecionadas" abre a nova tela de visualizacao (65/35, Documento
+  // Mestre parte 3); "Trabalhar com a imagem" abre o visualizador completo
+  const [visualizacao, setVisualizacao] = useState<number | null>(null)
   const [enviandoLote, setEnviandoLote] = useState(false)
   const [mensagemLote, setMensagemLote] = useState('')
   const [infoSeries, setInfoSeries] = useState<Record<number, boolean>>({})
@@ -494,7 +498,7 @@ export default function MinhasImagensPage() {
                     {temSelecao && (
                       <button
                         type="button"
-                        onClick={() => setIndiceVisualizador(0)}
+                        onClick={() => setVisualizacao(0)}
                         className="flex h-8 items-center gap-1.5 rounded-lg bg-brand px-3 text-xs font-semibold text-white shadow-glow transition hover:bg-brand-hover"
                       >
                         ▶{' '}
@@ -733,8 +737,27 @@ export default function MinhasImagensPage() {
         </main>
       </div>
 
+      {visualizacao !== null && itensSelecionados.length > 0 && (
+        <VisualizacaoSelecionadas
+          itens={itensSelecionados}
+          indiceInicial={visualizacao}
+          onFechar={() => setVisualizacao(null)}
+          onTrabalhar={(indice) => {
+            setVisualizacao(null)
+            setIndiceVisualizador(indice)
+          }}
+        />
+      )}
       {indiceVisualizador !== null && itensSelecionados.length > 0 && (
-        <VisualizadorSequencial itens={itensSelecionados} indiceInicial={indiceVisualizador} onFechar={() => setIndiceVisualizador(null)} descricaoAoLado />
+        <VisualizadorSequencial
+          itens={itensSelecionados}
+          indiceInicial={indiceVisualizador}
+          onFechar={() => {
+            setVisualizacao(indiceVisualizador)
+            setIndiceVisualizador(null)
+          }}
+          descricaoAoLado
+        />
       )}
       {quadroConfirmacao}
     </div>

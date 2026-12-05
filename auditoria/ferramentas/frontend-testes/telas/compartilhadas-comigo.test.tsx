@@ -193,8 +193,12 @@ describe('selecao e ver em sequencia', () => {
     await usuario.click(screen.getByRole('button', { name: 'Selecionar mais' }))
     await usuario.click(screen.getByRole('checkbox', { name: 'Selecionar imagem #3' }))
     await usuario.click(screen.getByRole('button', { name: /Ver 2 selecionadas/ }))
+    // 05/12/2026: nova tela de visualizacao; "Trabalhar com a imagem" abre o visualizador
+    expect(screen.getByRole('dialog', { name: 'Imagens selecionadas' })).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: /Trabalhar com a imagem/ }))
     expect(screen.getByRole('dialog', { name: 'visualizador em sequência' }).textContent).toContain('imagens 1 de Professora 1, 3 de Professora 3')
     await usuario.click(screen.getByRole('button', { name: 'fechar visualizador' }))
+    await usuario.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
     await usuario.click(screen.getByRole('button', { name: '+10' }))
     expect(screen.getByRole('button', { name: /Ver 3 selecionadas/ })).toBeTruthy()
