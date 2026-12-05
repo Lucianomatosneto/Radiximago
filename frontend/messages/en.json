@@ -4022,7 +4022,8 @@
       "medidas": "Measurements ({n})",
       "gerar": "Reformat along the chosen axis",
       "ficha": "Curation record and notes",
-      "momentos": "Best moments"
+      "momentos": "Best moments",
+      "protocolos": "One-click protocols"
     },
     "matriz": "Matrix",
     "voxel": "Voxel",
@@ -4392,7 +4393,41 @@
       "so3d": "Show only this range in 3D",
       "tudo3d": "Show the whole 3D",
       "so3dDica": "Shows in the 3D view only the volume between Start and End, along the marked axis"
-    }
+    },
+    "protocolo": {
+      "dica": "Sets viewports, window, thickness, tool and 3D for the task. Adjust freely afterwards. Educational use.",
+      "nome": {
+        "implante": "Implant",
+        "terceiroMolar": "Third molar",
+        "endodontia": "Endodontics",
+        "atm": "TMJ",
+        "viasAereas": "Airway"
+      },
+      "descricao": {
+        "implante": "Ridge and bone height: 4 views, axial, bone window, 1 mm slab (average), ruler",
+        "terceiroMolar": "Roots and mandibular canal: coronal, thin slice, teeth 3D, ruler",
+        "endodontia": "Root canals: axial, teeth window, thin slice, ruler",
+        "atm": "Condyle: large sagittal, bone window, 2 mm (average)",
+        "viasAereas": "Airway: sagittal, soft tissue, 5 mm MinIP, area, airway 3D"
+      }
+    },
+    "filtro": {
+      "grupo": "Image filter",
+      "normal": "Normal",
+      "bordas": "Sharpen edges",
+      "suave": "Less noise",
+      "suavizar": "Smooth noise",
+      "dica": {
+        "normal": "No filter",
+        "bordas": "Enhances fine contours (cortical bone, canals)",
+        "suave": "Reduces CT graininess"
+      }
+    },
+    "desfazer": "Undo",
+    "refazer": "Redo",
+    "desfazerDica": "Undo the last measurement action (Ctrl+Z)",
+    "refazerDica": "Redo (Ctrl+Y)",
+    "nomeMedida": "Measurement {n} name"
   },
   "Enviar": {
     "botao": "Send",

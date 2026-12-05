@@ -29,6 +29,10 @@ const motor = vi.hoisted(() => ({
   espessura: vi.fn(),
   inverter: vi.fn(),
   nitidez: vi.fn(),
+  suavizar: vi.fn(),
+  historico: { desfazer: false, refazer: false },
+  desfazer: vi.fn(() => ({ desfazer: false, refazer: true })),
+  refazer: vi.fn(() => ({ desfazer: true, refazer: false })),
   limiar3d: vi.fn(),
   girarLinhas: vi.fn(),
   zoomPasso: vi.fn(),
@@ -74,6 +78,10 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     espessura(mm: number, modo: string) { motor.espessura(mm, modo) }
     inverter(v: boolean) { motor.inverter(v) }
     nitidez(v: number) { motor.nitidez(v) }
+    suavizar(v: number) { motor.suavizar(v) }
+    estadoHistorico() { return motor.historico }
+    desfazer() { return motor.desfazer() }
+    refazer() { return motor.refazer() }
     limiar3d(v: number | null) { motor.limiar3d(v) }
     limiarAtualHu() { return 260 }
     girarLinhas(p: string, g: number) { motor.girarLinhas(p, g) }
@@ -267,14 +275,36 @@ it('3D so osso: limiar automatico, manual e volta ao automatico', async () => {
   expect(motor.limiar3d).toHaveBeenLastCalledWith(null)
 })
 
-it('medidas aparecem no painel e podem ser apagadas', async () => {
+it('medidas aparecem no painel, ganham nome, desfazer/refazer (botoes e Ctrl+Z/Ctrl+Y) e podem ser apagadas', async () => {
   await abrir()
   expect(screen.getByText(/Escolha uma medida/)).toBeTruthy()
+  // sem historico: os botoes ficam desligados
+  expect((screen.getByRole('button', { name: 'Desfazer' }) as HTMLButtonElement).disabled).toBe(true)
+  motor.historico = { desfazer: true, refazer: false }
   act(() => motor.callbacks!.aoMedidas([
     { uid: 'm1', tipo: 'distancia', texto: '31,34 mm', plano: 'axial' },
     { uid: 'm2', tipo: 'angulo', texto: '92,0°', plano: null },
   ]))
   expect(screen.getByText('31,34 mm')).toBeTruthy()
+  // nome da medida: comeca com o tipo e o numero como dica
+  const nome = screen.getByLabelText('Nome da medida 1') as HTMLInputElement
+  expect(nome.placeholder).toBe('Distância 1')
+  fireEvent.change(nome, { target: { value: 'Altura 36' } })
+  expect(nome.value).toBe('Altura 36')
+  // desfazer pelo botao; depois refazer pelo teclado
+  fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
+  expect(motor.desfazer).toHaveBeenCalledTimes(1)
+  expect((screen.getByRole('button', { name: 'Refazer' }) as HTMLButtonElement).disabled).toBe(false)
+  fireEvent.keyDown(window, { key: 'y', ctrlKey: true })
+  expect(motor.refazer).toHaveBeenCalledTimes(1)
+  fireEvent.keyDown(window, { key: 'z', ctrlKey: true })
+  expect(motor.desfazer).toHaveBeenCalledTimes(2)
+  fireEvent.keyDown(window, { key: 'Z', ctrlKey: true, shiftKey: true })
+  expect(motor.refazer).toHaveBeenCalledTimes(2)
+  // digitando no nome, Ctrl+Z e do campo de texto (nao desfaz medida)
+  fireEvent.keyDown(nome, { key: 'z', ctrlKey: true })
+  expect(motor.desfazer).toHaveBeenCalledTimes(2)
+  motor.historico = { desfazer: false, refazer: false }
   fireEvent.click(screen.getByRole('button', { name: 'Apagar Distância' }))
   expect(motor.apagarMedida).toHaveBeenCalledWith('m1')
   fireEvent.click(screen.getByRole('button', { name: 'Apagar todas' }))
@@ -881,3 +911,35 @@ it('Inicio e Fim em quadros diferentes: avisa e nao marca; 3D nao marca; limpar'
   expect(screen.getByRole('alert').textContent).toMatch(/Clique num quadro de plano/)
 })
 
+
+// ONDA 1 (05/12/2026): protocolos de 1 clique e filtros prontos
+it('protocolo de 1 clique arruma quadros, janela, espessura, ferramenta e 3D; filtros prontos', async () => {
+  await abrir()
+  await volumeChegou()
+  const protocolos = () => within(screen.getByRole('group', { name: 'Protocolos de 1 clique' }))
+  fireEvent.click(protocolos().getByRole('button', { name: 'Vias aéreas' }))
+  expect(protocolos().getByRole('button', { name: 'Vias aéreas' }).getAttribute('aria-pressed')).toBe('true')
+  expect(motor.espessura).toHaveBeenLastCalledWith(5, 'minip')
+  expect(motor.escolherFerramenta).toHaveBeenLastCalledWith('area')
+  expect(motor.predefinicao3d).toHaveBeenLastCalledWith('viasAereas')
+  expect(motor.janela).toHaveBeenLastCalledWith(1000, 150)
+  fireEvent.click(protocolos().getByRole('button', { name: 'Implante' }))
+  expect(motor.espessura).toHaveBeenLastCalledWith(1, 'media')
+  expect(motor.escolherFerramenta).toHaveBeenLastCalledWith('distancia')
+  expect(motor.janela).toHaveBeenLastCalledWith(3000, 900)
+  // terceiro molar: corte fino (0) e quadro coronal ativo
+  fireEvent.click(protocolos().getByRole('button', { name: 'Terceiro molar' }))
+  expect(motor.espessura).toHaveBeenLastCalledWith(0, 'media')
+  // filtros
+  fireEvent.click(within(screen.getByRole('group', { name: 'Filtro da imagem' })).getByRole('button', { name: 'Menos ruído' }))
+  expect(motor.suavizar).toHaveBeenLastCalledWith(0.5)
+  expect(motor.nitidez).toHaveBeenLastCalledWith(0)
+  fireEvent.click(within(screen.getByRole('group', { name: 'Filtro da imagem' })).getByRole('button', { name: 'Realçar bordas' }))
+  expect(motor.nitidez).toHaveBeenLastCalledWith(0.6)
+  expect(motor.suavizar).toHaveBeenLastCalledWith(0)
+  fireEvent.change(screen.getByLabelText(/Suavizar ruído/), { target: { value: '0.3' } })
+  expect(motor.suavizar).toHaveBeenLastCalledWith(0.3)
+  fireEvent.click(within(screen.getByRole('group', { name: 'Filtro da imagem' })).getByRole('button', { name: 'Normal' }))
+  expect(motor.nitidez).toHaveBeenLastCalledWith(0)
+  expect(motor.suavizar).toHaveBeenLastCalledWith(0)
+})
