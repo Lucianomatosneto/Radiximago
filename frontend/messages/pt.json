@@ -4024,7 +4024,8 @@
       "ficha": "Ficha da curadoria e anotações",
       "momentos": "Melhores momentos",
       "protocolos": "Protocolos de 1 clique",
-      "aula": "Aula guiada e exercício"
+      "aula": "Aula guiada e exercício",
+      "planejamento": "Planejamento educacional (implante e canal)"
     },
     "matriz": "Matriz",
     "voxel": "Voxel",
@@ -4503,6 +4504,32 @@
       "resumo": "Mín {menor} · Máx {maior} · Média {media} HU",
       "acima": "Acima de {limiar} HU: {mm} mm em {trechos, plural, one {# trecho} other {# trechos}}",
       "aviso": "Uso educacional: na tomografia de feixe cônico os HU são aproximados."
+    },
+    "planejamento": {
+      "aviso": "Uso educacional, não validado para planejamento clínico. Treine o raciocínio; não use para decidir tratamento.",
+      "canal": "Canal mandibular",
+      "marcar": "Marcar canal",
+      "parar": "Parar",
+      "marcarDica": "Clique nos cortes ao longo do canal, ponto a ponto",
+      "desfazerPonto": "Desfazer ponto",
+      "limpar": "Limpar",
+      "marcando": "Marcando: clique nos cortes ao longo do canal ({n, plural, =0 {nenhum ponto} one {# ponto} other {# pontos}}).",
+      "pontos": "{n, plural, =0 {Canal não marcado.} one {Canal: # ponto.} other {Canal: # pontos.}}",
+      "implante": "Implante virtual (cilindro genérico)",
+      "diametro": "Diâmetro",
+      "comprimento": "Comprimento",
+      "diametroMm": "Diâmetro {mm} mm",
+      "comprimentoMm": "Comprimento {mm} mm",
+      "colocar": "Colocar no cruzamento",
+      "mover": "Mover para o cruzamento",
+      "colocarDica": "Centro no cruzamento das linhas; eixo na vertical do quadro ativo (gire as linhas para inclinar)",
+      "tirar": "Tirar implante",
+      "margem": "Margem de segurança (mm)",
+      "semCanal": "Marque o canal para ver a folga.",
+      "folga": "Folga até o canal: {mm} mm",
+      "abaixoMargem": "Atenção: folga de {mm} mm, abaixo da margem de {margem} mm",
+      "invade": "Atenção: o implante invade o canal em {mm} mm",
+      "camada": "Canal e implante virtual"
     }
   },
   "Enviar": {

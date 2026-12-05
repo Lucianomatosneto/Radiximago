@@ -33,6 +33,8 @@ import PastaPessoal, { type ItemPasta } from './PastaPessoal'
 import MiniaturasGeradas from './MiniaturasGeradas'
 import AulaGuiada, { type EstadoTela, type PassoAula } from './AulaGuiada'
 import PerfilDensidade from './PerfilDensidade'
+import PlanejamentoImplante, { CamadaPlanejamento, type EstadoPlanejamento } from './PlanejamentoImplante'
+import { MARGEM_PADRAO_MM, folgaAoCanal } from '../../lib/estacao/implante'
 import {
   LIMITES_FAIXA, cortesPorEspessura, faixaDasMarcas, intervaloPorQuantidade, mesmoPlano, planosDaFaixa, problemaDaFaixa,
   type MarcaCorte, type ModoFaixa,
@@ -253,6 +255,10 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [protocolo, setProtocolo] = useState<Protocolo['chave'] | null>(null)
   // perfil de densidade aberto (uid da medida de distancia)
   const [perfilAberto, setPerfilAberto] = useState<string | null>(null)
+  // planejamento educacional (Onda 3, itens 5 e 7): canal e implante virtual
+  const [plan, setPlan] = useState<Omit<EstadoPlanejamento, 'folga'>>({
+    canal: [], marcandoCanal: false, implante: null, diametroMm: 4.1, comprimentoMm: 10, margemMm: MARGEM_PADRAO_MM,
+  })
   const [espessura, setEspessura] = useState(0)
   const [modo, setModo] = useState<ModoEspessura>('mip')
   const [limiar, setLimiar] = useState<number | null>(null)
@@ -336,6 +342,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     setMedidas([])
     setNomesMedidas({})
     setProtocolo(null)
+    setPlan((p) => ({ ...p, canal: [], marcandoCanal: false, implante: null }))
     setArcada([])
     setTracando(false)
     setErro('')
@@ -485,6 +492,28 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const capturarCliqueAula = useCallback((aoPonto: ((mundo: number[]) => void) | null) => {
     cena.current?.capturarClique?.(aoPonto ? (mundo) => aoPonto(mundo) : null)
   }, [])
+
+  // PLANEJAMENTO EDUCACIONAL: o implante leva o diametro/comprimento escolhidos
+  const planImplante = plan.implante ? { ...plan.implante, diametroMm: plan.diametroMm, comprimentoMm: plan.comprimentoMm } : null
+  const estadoPlan: EstadoPlanejamento = { ...plan, implante: planImplante, folga: planImplante ? folgaAoCanal(planImplante, plan.canal) : null }
+
+  function mudarPlan(m: Partial<EstadoPlanejamento>) {
+    setPlan((p) => ({ ...p, ...m }))
+  }
+
+  /** marcar o canal: cada clique num quadro de plano vira um ponto */
+  function marcarCanal(ligar: boolean) {
+    mudarPlan({ marcandoCanal: ligar })
+    cena.current?.capturarClique?.(ligar ? (mundo) => setPlan((p) => ({ ...p, canal: [...p.canal, mundo] })) : null)
+  }
+
+  /** implante no cruzamento das linhas, eixo na vertical da tela do quadro ativo */
+  function colocarImplante() {
+    const centro = cena.current?.centroDasLinhas()
+    const plano = cena.current?.planoAtual(ativo === 'tresD' ? 'coronal' : ativo)
+    if (!centro || !plano) return
+    mudarPlan({ implante: { centro, eixo: plano.cima.map((v) => -v), diametroMm: plan.diametroMm, comprimentoMm: plan.comprimentoMm } })
+  }
 
   function escolherPred3d(p: Predefinicao3d) {
     setPred3d(p)
@@ -895,6 +924,10 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               style={{ gridArea: area }}
             >
               <div ref={elementos[p]} className={`absolute inset-0 ${p === 'axial' && tracando ? 'cursor-crosshair' : ''}`} onContextMenu={(e) => e.preventDefault()} />
+              {p !== 'tresD' && (plan.canal.length > 0 || plan.implante) && (
+                <CamadaPlanejamento estado={estadoPlan} naTela={(m) => cena.current?.naTela(p, m) ?? null}
+                  plano={cena.current?.planoAtual(p) ?? null} rotulo={t('planejamento.camada')} />
+              )}
               {p === 'axial' && arcada.length > 0 && <TracadoArcada pontos={arcada} naTela={(m) => cena.current?.naTela('axial', m) ?? null} rotulo={t('panoramica.tracado')} />}
               {/* rotulo do plano, com a cor das linhas dele */}
               <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5 rounded-md bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
@@ -981,6 +1014,10 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               irPara={(c) => cena.current?.irPara(c)}
               capturarClique={capturarCliqueAula}
             />
+          </Secao>
+
+          <Secao titulo={t('secao.planejamento')} aberta={false}>
+            <PlanejamentoImplante estado={estadoPlan} mudar={mudarPlan} colocarImplante={colocarImplante} aoMarcar={marcarCanal} />
           </Secao>
 
           <Secao titulo={t('secao.protocolos')}>

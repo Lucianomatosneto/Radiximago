@@ -1029,3 +1029,39 @@ it('aluno apresenta a aula compartilhada e responde clicando; a correcao vem do 
   expect(motor.clique).toBeNull()
 })
 
+
+// ONDA 3, itens 5 e 7 (05/12/2026): implante virtual e alerta de margem do canal
+it('planejamento educacional: marca o canal, coloca o implante e avisa abaixo da margem', async () => {
+  await abrir()
+  await volumeChegou()
+  fireEvent.click(screen.getByRole('button', { name: 'Planejamento educacional (implante e canal)' }))
+  expect(screen.getByRole('note').textContent).toMatch(/não validado para planejamento clínico/)
+  // marcar o canal: 2 cliques nos cortes (linha em y = 28)
+  fireEvent.click(screen.getByRole('button', { name: 'Marcar canal' }))
+  expect(motor.clique).toBeTypeOf('function')
+  act(() => motor.clique!([0, 28, 30]))
+  act(() => motor.clique!([20, 28, 30]))
+  expect(screen.getByText(/Marcando: .*2 pontos/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Parar' }))
+  expect(motor.clique).toBeNull()
+  expect(screen.getByText('Canal: 2 pontos.')).toBeTruthy()
+  // implante no cruzamento (10,20,30), eixo para baixo na tela (cima do quadro = -y => eixo +y)
+  motor.plano = { normal: [0, 0, -1], cima: [0, -1, 0], centro: [10, 20, 30] }
+  fireEvent.click(screen.getByRole('button', { name: 'Colocar no cruzamento' }))
+  // ⌀4,1 x 10: apice em y = 25 -> 3 mm do canal
+  expect(screen.getByText('Folga até o canal: 3 mm')).toBeTruthy()
+  // a camada aparece nos quadros de plano
+  expect(screen.getAllByRole('img', { name: 'Canal e implante virtual' }).length).toBeGreaterThan(0)
+  // comprimento 15: apice em y = 27,5 -> 0,5 mm, abaixo da margem de 2 mm
+  fireEvent.click(screen.getByRole('button', { name: 'Comprimento 15 mm' }))
+  expect(screen.getByRole('alert').textContent).toBe('Atenção: folga de 0,5 mm, abaixo da margem de 2 mm')
+  // margem menor: some o alerta
+  fireEvent.change(screen.getByLabelText('Margem de segurança (mm)'), { target: { value: '0.5' } })
+  expect(screen.getByText('Folga até o canal: 0,5 mm')).toBeTruthy()
+  // desfazer ponto e limpar; tirar o implante
+  fireEvent.click(screen.getByRole('button', { name: 'Limpar' }))
+  expect(screen.getByText('Marque o canal para ver a folga.')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Tirar implante' }))
+  expect(screen.queryByText(/Folga/)).toBeNull()
+  motor.plano = null
+})

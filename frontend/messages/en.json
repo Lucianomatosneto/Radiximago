@@ -4024,7 +4024,8 @@
       "ficha": "Curation record and notes",
       "momentos": "Best moments",
       "protocolos": "One-click protocols",
-      "aula": "Guided lesson and exercise"
+      "aula": "Guided lesson and exercise",
+      "planejamento": "Educational planning (implant and canal)"
     },
     "matriz": "Matrix",
     "voxel": "Voxel",
@@ -4503,6 +4504,32 @@
       "resumo": "Min {menor} · Max {maior} · Mean {media} HU",
       "acima": "Above {limiar} HU: {mm} mm in {trechos, plural, one {# segment} other {# segments}}",
       "aviso": "Educational use: CBCT HU values are approximate."
+    },
+    "planejamento": {
+      "aviso": "Educational use, not validated for clinical planning. Practice the reasoning; do not use it to decide treatment.",
+      "canal": "Mandibular canal",
+      "marcar": "Mark canal",
+      "parar": "Stop",
+      "marcarDica": "Click the slices along the canal, point by point",
+      "desfazerPonto": "Undo point",
+      "limpar": "Clear",
+      "marcando": "Marking: click the slices along the canal ({n, plural, =0 {no points} one {# point} other {# points}}).",
+      "pontos": "{n, plural, =0 {Canal not marked.} one {Canal: # point.} other {Canal: # points.}}",
+      "implante": "Virtual implant (generic cylinder)",
+      "diametro": "Diameter",
+      "comprimento": "Length",
+      "diametroMm": "Diameter {mm} mm",
+      "comprimentoMm": "Length {mm} mm",
+      "colocar": "Place at crosshair",
+      "mover": "Move to crosshair",
+      "colocarDica": "Center at the crosshair; axis along the active view's vertical (rotate the lines to tilt)",
+      "tirar": "Remove implant",
+      "margem": "Safety margin (mm)",
+      "semCanal": "Mark the canal to see the clearance.",
+      "folga": "Clearance to the canal: {mm} mm",
+      "abaixoMargem": "Warning: {mm} mm clearance, below the {margem} mm margin",
+      "invade": "Warning: the implant invades the canal by {mm} mm",
+      "camada": "Canal and virtual implant"
     }
   },
   "Enviar": {
