@@ -90,7 +90,19 @@ def test_quem_ja_tem_aplicativo_nao_cadastra_outro_so_com_a_senha(criar_usuario)
     assert _novo_cliente().post("/auth/login/cadastro-mfa/iniciar", json={"desafio": r.json()["desafio"]}).status_code == 409
 
 
+def _longe_da_troca_de_codigo(margem_s: float = 10.0) -> None:
+    """O teste usa o MESMO codigo de 30 s duas vezes; se o intervalo virasse no
+    meio, o 2o codigo seria outro (valido) e o teste falharia de vez em quando
+    (visto no GitHub em 05/12/2026). Espera o intervalo seguinte se faltar pouco."""
+    import time
+
+    restante = 30 - (time.time() % 30)
+    if restante < margem_s:
+        time.sleep(restante + 0.2)
+
+
 def test_6_5_1_codigo_vale_uma_vez_e_desafio_tambem(criar_usuario):
+    _longe_da_troca_de_codigo()
     suporte = criar_usuario(perfil=UserRole.suporte)
     segredo, _ = _cadastrar_no_login(_novo_cliente(), suporte.email)
     cliente = _novo_cliente()
