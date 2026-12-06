@@ -16,6 +16,9 @@ Como compara (tudo no proprio PostgreSQL):
 - SINONIMOS: se a palavra buscada e um termo do vocabulario (ou sinonimo
   dele), procura tambem por todos os sinonimos e pelas fichas ligadas
   ao termo.
+- DeCS EM 5 IDIOMAS (06/12/2026, fase F4): se a palavra buscada e um termo
+  do DeCS (pt, en, es, es-ES, fr) ou o codigo do descritor (D003731), entram
+  tambem os termos do Radix LIGADOS a esse descritor (app/modules/terminologia/busca.py).
 """
 
 from sqlalchemy import String, and_, cast, exists, func, literal, literal_column, or_
@@ -56,7 +59,12 @@ def termos_relacionados(db: Session, consulta_normalizada: str) -> list[TermoVoc
         .join(SinonimoTermo, SinonimoTermo.termo_id == TermoVocabulario.id)
         .filter(TermoVocabulario.ativo.is_(True), SinonimoTermo.sinonimo_normalizado == consulta_normalizada)
     )
-    return por_nome.union(por_sinonimo).all()
+    termos = por_nome.union(por_sinonimo).all()
+    ja = {t.id for t in termos}
+    from app.modules.terminologia.busca import termos_pelo_decs  # import local: evita ciclo
+
+    termos += [t for t in termos_pelo_decs(db, consulta_normalizada) if t.id not in ja]
+    return termos
 
 
 def condicao_busca_texto(db: Session, consulta: str):
