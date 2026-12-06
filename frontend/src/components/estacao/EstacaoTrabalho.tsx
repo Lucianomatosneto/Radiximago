@@ -232,6 +232,12 @@ function GradeDoPainel({ atual, aoEscolher, grupos, t, medidas }: {
           )}
         </button>
       ))}
+      {/* 05/12/2026 (pedido do Luciano: "nao entendo o que cada um e capaz de
+          fazer"): a descricao do icone escolhido fica ESCRITA logo abaixo da
+          grade - antes so aparecia parando o mouse em cima (e no celular nem isso) */}
+      <p data-testid="descricao-grupo" className="col-span-4 mt-1 rounded-lg bg-white/[0.04] px-2 py-1.5 text-[11px] leading-snug text-slate-300">
+        <b className="font-semibold text-white">{t(`grupos.${atual}.nome`)}:</b> {t(`grupos.${atual}.dica`)}
+      </p>
     </div>
   )
 }
