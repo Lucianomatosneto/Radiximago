@@ -514,3 +514,39 @@ O painel da direita virou uma **grade de ícones com o nome embaixo**: Protocolo
 - `telas/estacao.test.tsx` (tela);
 - conferido num Chrome real com o volume sintético: MP4 de 128 cortes com
   a duração certa, e a volta do 3D de 12 quadros.
+
+## Carregamento em fila (05/12/2026, item 4 do plano da Estação)
+
+**Problema.** A Estação disparava todos os cortes da tomografia de uma vez:
+128 pedidos simultâneos no volume de teste, e 400 a 600 numa tomografia
+real. Com demora na rede, como no túnel da Cloudflare, o navegador
+"engasgava".
+
+**Mudança.** O motor passou a pedir no máximo 16 cortes por vez
+(`PEDIDOS_SIMULTANEOS`, em `lib/estacao/motor.ts`). Nada é reduzido: cada
+corte continua chegando inteiro, na resolução original.
+
+**Medidas.** Feitas num Chrome real, com a tomografia sintética de 128
+cortes:
+
+| Situação | Antes | Depois |
+|---|---|---|
+| Demora simulada de 150 ms por corte | 99,6 s | 15,8 s |
+| Rede local, sem demora | 14,0 s | 14,5 s (igual) |
+
+Com 8, 16 ou 32 pedidos por vez o tempo foi praticamente o mesmo (15–16 s).
+O que importa é não disparar todos de uma vez.
+
+**Testado e descartado.** Duas outras ideias não mostraram ganho e ficaram
+de fora:
+- o carregamento "intercalado" do motor (um corte a cada 4 primeiro);
+- mais "ajudantes" de decodificação.
+
+**Pendente de decisão (LGPD/segurança).** Guardar as tomografias no
+navegador, para reabrir na hora em outro dia, entra em conflito com a regra
+já adotada de que "o navegador guarda só preferências" (ASVS 14.3.3). Só
+será feito se o responsável decidir. Dentro da mesma sessão, o exame já
+aberto continua na memória e reabre sem baixar de novo.
+
+A demora do túnel foi simulada; o ganho real deve ser conferido em
+https://app.radiximago.com.br.

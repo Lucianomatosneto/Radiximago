@@ -45,3 +45,43 @@ cada `git pull` que mude telas, rode de novo a linha do `radix-frontend`.
   se a abertura da tomografia ainda demorar (exige testar se o motor 3D
   recebe todas as informações de posição).
 - Cache das respostas da API de busca (lista de fichas) no backend.
+
+## Estação: abrir tomografias mais rápido (05/12/2026, item 4 do plano da Estação)
+
+**Problema encontrado:** o quadro 3D recebia o volume desde o início. A
+cada corte que chegava pela rede, o 3D (renderização volumétrica, a parte
+mais pesada) era desenhado de novo. A rede não era o gargalo: os cortes
+chegavam em poucos segundos, mas o processamento seguia corte por corte.
+
+**Medição** (tomografia sintética de teste, 128 cortes, Chrome sem placa de
+vídeo, `auditoria/ferramentas/estacao/servidor_dicomweb_teste.py`):
+
+| Situação | Antes | Depois |
+|---|---|---|
+| sem demora de rede | 95 s | 11 s |
+| 150 ms de demora por corte (simulando o túnel) | 98 s | 12 s |
+
+Num computador com placa de vídeo os números absolutos são menores, mas a
+proporção vale: o 3D deixava de ser desenhado uma vez por corte.
+
+**O que mudou** (`lib/estacao/cena.ts`):
+
+1. Os três planos recebem o volume na hora, e os cortes aparecem enquanto
+   chegam.
+2. O 3D só recebe o volume quando ele termina de chegar (`ligar3d`).
+   Enquanto isso, o quadro 3D mostra o aviso "O 3D aparece quando o volume
+   terminar de carregar (x%)".
+3. O que a pessoa já escolheu no 3D durante a carga (predefinição, recorte,
+   trecho Início–Fim, 3D fino) é aplicado assim que o 3D fica pronto.
+4. A rotação e o vídeo do 3D esperam o 3D ficar pronto.
+5. Reabrir o mesmo exame sem recarregar a página: o volume já está na
+   memória do navegador e o motor avisa na hora (`load` com aviso). Antes
+   esse caso dependia de um evento que não chegava de novo.
+
+**Ainda não feito (depende de decisão):** guardar os cortes no disco do
+navegador para reabrir o exame instantaneamente em outro dia. Isso entra
+em conflito com a regra adotada de que o navegador guarda só preferências
+(ASVS 14.3.3; teste `test_14_3_3_navegador_guarda_so_preferencias`). Em
+computador compartilhado de laboratório, outra pessoa no mesmo navegador
+poderia achar as imagens no disco. Por isso essa parte espera a decisão do
+responsável.

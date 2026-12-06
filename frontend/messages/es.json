@@ -4634,7 +4634,8 @@
       "erro": "No fue posible grabar el video. Pruebe con menos cortes o menor velocidad.",
       "semSuporte": "Este navegador no graba video. Use Chrome, Edge o Firefox actualizados.",
       "aviso": "Solo la imagen entra en el video, con la marca \"uso educativo\". Las medidas y los textos de la pantalla no entran."
-    }
+    },
+    "tresDAguarda": "El 3D aparece cuando el volumen termine de cargar ({pct}%). Los cortes ya se pueden usar."
   },
   "Enviar": {
     "botao": "Enviar",

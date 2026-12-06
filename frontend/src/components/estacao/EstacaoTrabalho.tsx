@@ -1028,6 +1028,12 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                   <span aria-hidden="true" className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-300/80">{l.direita}</span>
                 </>
               )}
+              {/* 05/12/2026 (item 4): o 3D so e montado quando o volume termina de chegar */}
+              {p === 'tresD' && volume && !volume.carregado && (
+                <p role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-xs text-slate-400 [text-shadow:none]">
+                  {t('tresDAguarda', { pct: volume.progresso })}
+                </p>
+              )}
               {/* corte e janela no alto (embaixo fica a regua de escala, em mm) */}
               {i && p !== 'tresD' && (
                 <span className="pointer-events-none absolute left-2 top-8 rounded bg-black/45 px-1.5 py-0.5 font-mono text-[10px] leading-tight text-slate-300">

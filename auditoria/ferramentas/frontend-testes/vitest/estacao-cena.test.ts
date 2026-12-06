@@ -251,8 +251,10 @@ async function abrirCena() {
   return { cena, ouvintes, els }
 }
 
-function volumeCompleto(id = 'cornerstoneStreamingImageVolume:radix-1.2.3.1') {
+// 05/12/2026 (item 4): o volume pronto agora espera o 3D receber o volume (assincrono)
+async function volumeCompleto(id = 'cornerstoneStreamingImageVolume:radix-1.2.3.1') {
   estado.eventTarget.dispatchEvent(new CustomEvent(E.IMAGE_VOLUME_LOADING_COMPLETED, { detail: { volumeId: id } }))
+  for (let i = 0; i < 5; i++) await Promise.resolve()
 }
 
 beforeEach(() => {
@@ -280,6 +282,9 @@ describe('abrir', () => {
     expect(estado.carregar).toHaveBeenCalled()
     expect(Object.keys(estado.viewports)).toEqual(['axial', 'sagital', 'coronal', 'tresD'])
     for (const p of ['axial', 'sagital', 'coronal']) expect(estado.viewports[p].props.interpolationType).toBe(1)
+    // 05/12/2026 (item 4): o 3D so recebe o volume (e a predefinicao) quando ele termina de chegar
+    expect(estado.viewports.tresD.props.preset).toBeUndefined()
+    await volumeCompleto()
     expect(estado.viewports.tresD.props.preset).toBe('CT-Bone')
 
     const planos = grupo('-planos')!
@@ -318,9 +323,9 @@ describe('abrir', () => {
     modificado('cornerstoneStreamingImageVolume:radix-1.2.3.1', 128, 128)
     expect(ouvintes.aoVolume).toHaveBeenCalledTimes(2)
     expect(ouvintes.aoVolume).toHaveBeenLastCalledWith(expect.objectContaining({ carregado: false, progresso: 99 }))
-    volumeCompleto('outro')
+    await volumeCompleto('outro')
     expect(ouvintes.aoVolume).toHaveBeenCalledTimes(2)
-    volumeCompleto()
+    await volumeCompleto()
     const est = ouvintes.aoVolume.mock.calls.at(-1)![0]
     expect(est).toMatchObject({ carregado: true, progresso: 100, dimensoes: [20, 20, 25], espacamento: [0.3, 0.3, 0.4], reduzido: false })
     expect(est.escala.emHu).toBe(false)
@@ -334,16 +339,29 @@ describe('abrir', () => {
     expect(opac[3][1]).toBeGreaterThan(0.5)
   })
 
+  // 05/12/2026 (item 4): reabrir o mesmo exame (volume ja na memoria): o motor avisa
+  // pelo "load" na hora, sem o evento de fim; o aviso duplo (load + evento) conta uma vez so
+  it('volume que ja estava na memoria fica pronto pelo aviso do load; aviso duplo conta uma vez', async () => {
+    estado.carregar.mockImplementationOnce((aoTerminar?: () => void) => aoTerminar?.())
+    const { ouvintes } = await abrirCena()
+    for (let i = 0; i < 5; i++) await Promise.resolve()
+    const prontos = () => ouvintes.aoVolume.mock.calls.filter((c: unknown[]) => (c[0] as { carregado: boolean }).carregado).length
+    expect(prontos()).toBe(1)
+    expect(estado.viewports.tresD.props.preset).toBe('CT-Bone')
+    await volumeCompleto()
+    expect(prontos()).toBe(1)
+  })
+
   it('serie com cortes inclinados (gerada por angulacao): o 1o quadro mostra o plano da serie', async () => {
     const axial = await abrirCena()
     expect(estado.orientacoes.axial).toBe('axial')
-    volumeCompleto()
+    await volumeCompleto()
     expect(axial.ouvintes.aoVolume.mock.calls.at(-1)![0].nativo).toBe(false)
     estado.planos['wadors:a'] = { rowCosines: [1, 0, 0], columnCosines: [0, 0.5, -0.866] }
     const { ouvintes } = await abrirCena()
     expect(estado.orientacoes.axial).toBe('acquisition')
     expect(estado.orientacoes.sagital).toBe('sagittal')
-    volumeCompleto()
+    await volumeCompleto()
     expect(ouvintes.aoVolume.mock.calls.at(-1)![0].nativo).toBe(true)
     estado.planos = {}
   })
@@ -361,11 +379,11 @@ describe('abrir', () => {
   it('volume reduzido pelo motor e avisado; volume ausente nao quebra', async () => {
     estado.volume = volumeSintetico(true)
     const { ouvintes } = await abrirCena()
-    volumeCompleto()
+    await volumeCompleto()
     expect(ouvintes.aoVolume.mock.calls.at(-1)![0].reduzido).toBe(true)
     estado.volume = null
     ouvintes.aoVolume.mockClear()
-    volumeCompleto()
+    await volumeCompleto()
     expect(ouvintes.aoVolume).not.toHaveBeenCalled()
   })
 })
@@ -417,7 +435,7 @@ describe('janela, inverter, nitidez e espessura', () => {
     // antes do volume: sem escala, nada muda
     cena.janela(3000, 900)
     expect(estado.viewports.axial.props.voiRange).toBeUndefined()
-    volumeCompleto()
+    await volumeCompleto()
     cena.janela(3000, 900)
     const voi = estado.viewports.axial.props.voiRange as { lower: number; upper: number }
     expect(voi.upper).toBeGreaterThan(voi.lower)
@@ -441,7 +459,7 @@ describe('janela, inverter, nitidez e espessura', () => {
 
   it('espessura: fino = resolucao original; espesso no modo escolhido', async () => {
     const { cena } = await abrirCena()
-    volumeCompleto()
+    await volumeCompleto()
     cena.espessura(5, 'mip')
     expect(estado.viewports.axial).toMatchObject({ blend: BM.MAXIMUM_INTENSITY_BLEND, slab: 5 })
     cena.espessura(5, 'minip')
@@ -460,7 +478,7 @@ describe('3D so osso', () => {
   it('limiar manual em HU, volta ao automatico; sem escala = sem limiar', async () => {
     const { cena } = await abrirCena()
     expect(cena.limiarAtualHu()).toBeNull()
-    volumeCompleto()
+    await volumeCompleto()
     const auto = cena.limiarAtualHu()
     cena.limiar3d(800)
     expect(cena.limiarAtualHu()).toBe(800)
@@ -553,7 +571,7 @@ describe('controles no proprio quadro (01/12/2026)', () => {
     const { cena } = await abrirCena()
     cena.janelaArrastando('axial', 10, 0) // sem volume: sem faixa
     expect(estado.viewports.axial.props.voiRange).toBeUndefined()
-    volumeCompleto()
+    await volumeCompleto()
     cena.janela(null, null)
     const antes = { ...(estado.viewports.axial.props.voiRange as { lower: number; upper: number }) }
     cena.janelaArrastando('axial', 60, 0)
@@ -574,7 +592,7 @@ describe('controles no proprio quadro (01/12/2026)', () => {
 describe('3D avancado (etapa 1c)', () => {
   it('predefinicoes: dentes acima do osso, pele, vias aereas e MIP (sem sombra, mapa de maxima intensidade)', async () => {
     const { cena } = await abrirCena()
-    volumeCompleto()
+    await volumeCompleto()
     const tres = estado.viewports.tresD
     const osso = cena.limiarAtualHu()!
     expect(cena.predefinicaoAtual()).toBe('osso')
@@ -599,7 +617,7 @@ describe('3D avancado (etapa 1c)', () => {
 
   it('recorte: seis planos, reaplicados quando a camera do 3D gira; sem recorte = nenhum plano', async () => {
     const { cena, els } = await abrirCena()
-    volumeCompleto()
+    await volumeCompleto()
     const tres = estado.viewports.tresD
     expect(tres.mapper.planos).toEqual([])
     const r = cena.recorte3d({ x: [0.5, 0.2], y: [0, 1], z: [0, 1] })
@@ -623,7 +641,7 @@ describe('3D avancado (etapa 1c)', () => {
 
   it('3D so do trecho Inicio-Fim (05/12/2026): 2 planos, somados a caixa; lista vazia volta ao 3D inteiro', async () => {
     const { cena, els } = await abrirCena()
-    volumeCompleto()
+    await volumeCompleto()
     const tres = estado.viewports.tresD
     const trecho = [{ origem: [0, 0, 12], normal: [0, 0, -1] }, { origem: [0, 0, 9], normal: [0, 0, 1] }]
     expect(cena.faixa3d(trecho)).toBe(true)
@@ -642,7 +660,7 @@ describe('3D avancado (etapa 1c)', () => {
 
   it('remover a caixa (Documento Mestre 4.6): copia so para o 3D com o interior apagado; manter volta ao normal', async () => {
     const { cena } = await abrirCena()
-    volumeCompleto()
+    await volumeCompleto()
     const tres = estado.viewports.tresD
     cena.recorte3d({ x: [0.2, 0.5], y: [0, 1], z: [0, 1] }, 'remover')
     expect(tres.visivel).toBe(false)
@@ -671,6 +689,12 @@ describe('3D avancado (etapa 1c)', () => {
 
   it('vistas rapidas, 3D fino e sem 3D (cena fechada) nao quebra', async () => {
     const { cena } = await abrirCena()
+    // 3D fino antes do volume chegar: fica guardado e vale quando o 3D recebe o volume
+    cena.qualidade3d(true)
+    expect(estado.viewports.tresD.amostragem).not.toBe(0.5)
+    await volumeCompleto()
+    expect(estado.viewports.tresD.amostragem).toBe(0.5)
+    cena.qualidade3d(false)
     const tres = estado.viewports.tresD
     cena.vista3d('direita')
     expect(tres.camera).toMatchObject({ viewPlaneNormal: [-1, 0, 0], viewUp: [0, 0, 1], focalPoint: [10.1234567, 20, 30] })
@@ -744,7 +768,7 @@ describe('panoramica: tracar a arcada no axial (04/12/2026)', () => {
 
   it('perfil de densidade (05/12/2026): amostra a distancia no quadro dela, em HU', async () => {
     const { cena } = await abrirCena()
-    volumeCompleto()
+    await volumeCompleto()
     const vp = estado.viewports.sagital as unknown as Record<string, unknown>
     vp.getIntensityFromWorld = (m: number[]) => (m[0] < 5 ? 1000 : 2000)
     estado.anotacoes = [
@@ -808,6 +832,9 @@ describe('panoramica: tracar a arcada no axial (04/12/2026)', () => {
 describe('aquisicao em rotacao do 3D (pasta pessoal)', () => {
   it('gira a camera a cada foto, reduz para 1024 px e volta para a frente', async () => {
     const { cena } = await abrirCena()
+    // antes do volume chegar o 3D esta vazio: nao tira fotos
+    await expect(cena.capturarRotacoes([{ direcao: 'frente', graus: 0 }])).rejects.toThrow('3D ainda não está pronto')
+    await volumeCompleto()
     const tres = estado.viewports.tresD
     tres.camera = { focalPoint: [0, 0, 0], position: [0, 0, 100], viewUp: [0, 1, 0] }
     const cameras: Record<string, unknown>[] = []
@@ -856,7 +883,7 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     vi.runAllTimers()
     expect(ouvintes.aoQuadro).toHaveBeenCalledWith('axial', { corte: 11, total: 128, largura: null, nivel: null, zoom: 1.5, inclinacao: 0 })
     expect(ouvintes.aoQuadro).toHaveBeenCalledWith('tresD', expect.objectContaining({ corte: 0 }))
-    volumeCompleto()
+    await volumeCompleto()
     estado.viewports.axial.props.voiRange = { lower: 0, upper: 0 }
     const escala = ouvintes.aoVolume.mock.calls.at(-1)![0].escala
     // janela de 1000 HU de largura e nivel 40 HU na escala do exame
@@ -870,7 +897,7 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     const mover = (el: HTMLElement, x: number) => el.dispatchEvent(new MouseEvent('mousemove', { clientX: x, clientY: 20 }))
     mover(els.axial, 100)
     expect(ouvintes.aoCursor).not.toHaveBeenCalled()
-    volumeCompleto()
+    await volumeCompleto()
     mover(els.axial, 100)
     expect(ouvintes.aoCursor.mock.calls.at(-1)![0]).toMatch(/^10\.0 · 2\.0 · 5\.0 mm {2}\| {2}1040 \(≈ -?\d+ HU\)$/)
     ouvintes.aoCursor.mockClear()
@@ -881,7 +908,7 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
 
   it('medidas viram texto (mm, graus, HU, area) e podem ser apagadas', async () => {
     const { cena, ouvintes } = await abrirCena()
-    volumeCompleto()
+    await volumeCompleto()
     estado.anotacoes = [
       { annotationUID: 'd', metadata: { toolName: 'Length', viewportId: 'axial' }, data: { cachedStats: { x: { length: 31.336 } } } },
       { annotationUID: 'a', metadata: { toolName: 'Angle', viewportId: 'coronal' }, data: { cachedStats: { x: { angle: 92 } } } },
@@ -926,7 +953,7 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     estado.anotacoes = [{ annotationUID: 'h', metadata: { toolName: 'Probe' }, data: { cachedStats: { x: { value: 333 } } } }]
     cena.apagarMedida('zzz') // sem escala ainda: numero cru
     expect(ouvintes.aoMedidas.mock.calls.at(-1)![0][0].texto).toBe('333')
-    volumeCompleto()
+    await volumeCompleto()
     estado.anotacoes = [
       { annotationUID: 'h', metadata: { toolName: 'Probe' }, data: { cachedStats: { x: { value: 333 } } } },
       { annotationUID: 'r', metadata: { toolName: 'RectangleROI' }, data: { cachedStats: { x: { area: 4, mean: 700 } } } },

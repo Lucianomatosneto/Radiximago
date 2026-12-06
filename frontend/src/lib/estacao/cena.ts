@@ -206,6 +206,9 @@ export class Cena {
   private trecho3d: { origem: number[]; normal: number[] }[] = []
   // "remover a caixa": volumes extras (um por pedaco de fora), mesmo dado e mesma cor
   private pedacos: string[] = []
+  /** o quadro 3D ja recebeu o volume (so depois do volume inteiro chegar) */
+  private tresDPronto = false
+  private amostras3d = 1
   private ferramenta: NomeFerramenta = 'linhas'
   private ouvintes: Ouvintes = {}
   private desligar: (() => void)[] = []
@@ -264,16 +267,19 @@ export class Cena {
       },
     ] as never)
     this.ouvirVolume()
-    ;(volume as unknown as { load: () => void }).load()
+    // 05/12/2026 (item 4, abrir mais rapido): o volume vai para os 3 planos ja
+    // (os cortes aparecem enquanto chegam), mas o 3D SO RECEBE O VOLUME QUANDO
+    // ELE TERMINA DE CHEGAR (volumePronto). Antes o 3D era redesenhado a cada
+    // corte que chegava, e isso deixava a abertura ate 9x mais lenta (medido:
+    // 92 s -> 10 s na tomografia de teste). O "load" com aviso tambem cobre o
+    // volume que ja estava na memoria (reabrir o mesmo exame): ai ele avisa na hora.
+    ;(volume as unknown as { load: (aoTerminar?: () => void) => void }).load(() => { void this.volumePronto() })
     await core.setVolumesForViewports(motor, [{ volumeId: this.volumeId }], ['axial', 'sagital', 'coronal'])
-    if (this.fechada) return
-    await core.setVolumesForViewports(motor, [{ volumeId: this.volumeId }], ['tresD'])
     if (this.fechada) return
     ;(['axial', 'sagital', 'coronal'] as const).forEach((p) => {
       // qualidade: interpolacao linear entre os voxels (sem "escadinha")
       this.vp(p)?.setProperties({ interpolationType: 1 })
     })
-    this.vp('tresD')?.setProperties({ preset: 'CT-Bone' })
     // como os planos comecam (para medir a inclinacao das linhas depois)
     PLANOS_2D.forEach((p) => {
       const n = this.vp(p)?.getCamera()?.viewPlaneNormal
@@ -470,7 +476,7 @@ export class Cena {
   janelaArrastando(plano: Plano, dx: number, dy: number) {
     if (plano === 'tresD' || !this.faixa) return
     const v = this.vp(plano)
-    const voi = v?.getProperties?.().voiRange
+    const voi = v?.getProperties?.()?.voiRange
     if (!v || !voi) return
     const passo = Math.max(0.5, (this.faixa[1] - this.faixa[0]) / 600)
     const largura = Math.max(1, voi.upper - voi.lower + dx * passo)
@@ -795,8 +801,10 @@ export class Cena {
 
   /** 3D mais fino (mais amostras por raio): mais nitido, um pouco mais lento */
   qualidade3d(fina: boolean) {
+    this.amostras3d = fina ? 0.5 : 1
+    if (!this.tresDPronto) return
     const v = this.vp('tresD') as unknown as { setSampleDistanceMultiplier?: (m: number) => void } | null
-    v?.setSampleDistanceMultiplier?.(fina ? 0.5 : 1)
+    v?.setSampleDistanceMultiplier?.(this.amostras3d)
     this.aplicarRecorte()
   }
 
@@ -812,7 +820,7 @@ export class Cena {
       render: () => void
       canvas: HTMLCanvasElement
     } | null
-    if (!v) throw new Error('3D ainda não está pronto')
+    if (!v || !this.tresDPronto) throw new Error('3D ainda não está pronto')
     const original = v.getCamera()
     const frente: Camera3d = { focalPoint: [...original.focalPoint], position: [...original.position], viewUp: [...original.viewUp] }
     const fotos: Blob[] = []
@@ -859,8 +867,8 @@ export class Cena {
       canvas: HTMLCanvasElement
       getSliceIndex?: () => number
     } | null
-    if (!v) throw new Error('quadro indisponivel')
     const rotacao = pedido.plano === 'tresD'
+    if (!v || (rotacao && !this.tresDPronto)) throw new Error('quadro indisponivel')
     const passos = rotacao ? pedido.angulos ?? [] : pedido.cortes ?? []
     if (!passos.length) throw new Error('nada para gravar')
     if (typeof MediaRecorder === 'undefined') throw new Error('gravador indisponivel')
@@ -1180,7 +1188,7 @@ export class Cena {
     const aoCompleto = (ev: Event) => {
       const d = (ev as CustomEvent).detail as { volumeId?: string }
       if (d?.volumeId !== this.volumeId) return
-      this.volumePronto()
+      void this.volumePronto()
     }
     core.eventTarget.addEventListener(E.IMAGE_VOLUME_MODIFIED, aoProgresso)
     core.eventTarget.addEventListener(E.IMAGE_VOLUME_LOADING_COMPLETED, aoCompleto)
@@ -1190,7 +1198,8 @@ export class Cena {
     })
   }
 
-  private volumePronto() {
+  private async volumePronto() {
+    if (this.estadoVolume.carregado || this.fechada) return
     const volume = core.cache.getVolume(this.volumeId) as unknown as {
       dimensions: [number, number, number]
       spacing: [number, number, number]
@@ -1221,9 +1230,27 @@ export class Cena {
       limiarAuto: this.limiarAuto,
       faixa: this.faixa,
     }
+    await this.ligar3d()
+    if (this.fechada) return
+    this.ouvintes.aoVolume?.(this.estadoVolume)
+  }
+
+  /** entrega o volume (ja completo) ao quadro 3D e aplica o que a pessoa ja escolheu */
+  private async ligar3d() {
+    if (!this.motor || this.tresDPronto) return
+    try {
+      await core.setVolumesForViewports(this.motor, [{ volumeId: this.volumeId }], ['tresD'])
+    } catch {
+      return
+    }
+    if (this.fechada) return
+    this.tresDPronto = true
+    const v = this.vp('tresD') as unknown as { setSampleDistanceMultiplier?: (m: number) => void } | null
+    this.vp('tresD')?.setProperties({ preset: 'CT-Bone' })
+    v?.setSampleDistanceMultiplier?.(this.amostras3d)
     this.aplicar3d()
     this.aplicarRecorte()
-    this.ouvintes.aoVolume?.(this.estadoVolume)
+    this.vp('tresD')?.render()
   }
 
   private infoDo(plano: Plano): InfoQuadro | null {
@@ -1235,7 +1262,7 @@ export class Cena {
       corte = v.getSliceIndex() + 1
       total = v.getNumberOfSlices()
     } catch { /* 3D */ }
-    const voi = v.getProperties?.().voiRange
+    const voi = v.getProperties?.()?.voiRange
     let largura: number | null = null
     let nivel: number | null = null
     if (voi && this.escala) {
