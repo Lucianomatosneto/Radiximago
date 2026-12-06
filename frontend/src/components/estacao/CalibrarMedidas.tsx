@@ -30,6 +30,8 @@ export default function CalibrarMedidas({
   mmEmUso,
   semEscalaFisica,
   medidas,
+  unidade = 'mm',
+  abertaInicial = false,
   aoMudar = () => window.location.reload(),
 }: {
   serie: string | null
@@ -40,10 +42,13 @@ export default function CalibrarMedidas({
   mmEmUso: number | null
   semEscalaFisica?: boolean
   medidas: Medida[]
+  /** unidade da distancia medida ("px" na radiografia ainda nao calibrada) */
+  unidade?: string
+  abertaInicial?: boolean
   aoMudar?: () => void
 }) {
   const t = useTranslations('Estacao.calibracao')
-  const [aberta, setAberta] = useState(false)
+  const [aberta, setAberta] = useState(abertaInicial)
   const [modo, setModo] = useState<'linha' | 'valor'>('linha')
   const [real, setReal] = useState('')
   const [estrutura, setEstrutura] = useState('')
@@ -130,7 +135,7 @@ export default function CalibrarMedidas({
           {modo === 'linha' ? (
             distancia ? (
               <>
-                <p className="text-[11px] text-slate-400">{t('ultimaDistancia', { mm: numero(distancia.valorMm ?? 0, 2) })}</p>
+                <p className="text-[11px] text-slate-400">{t('ultimaDistancia', { valor: numero(distancia.valorMm ?? 0, 2), unidade })}</p>
                 <label className="block">
                   {t('tamanhoReal')}
                   <input inputMode="decimal" value={real} onChange={(e) => setReal(e.target.value)} className={CAMPO} placeholder="8,5" aria-describedby="calib-exemplo" />

@@ -989,10 +989,10 @@ window.config = {
 
   function situacaoCalibracao() {
     var d = lerDados();
-    if (!d) return 'Não calibrada';
+    if (!d) return 'Tela não calibrada';
     var t = telaAtual();
-    if (d.tela && (d.tela.largura !== t.largura || d.tela.altura !== t.altura || d.tela.dpr !== t.dpr)) return 'Calibração recomendada';
-    return 'Calibrada';
+    if (d.tela && (d.tela.largura !== t.largura || d.tela.altura !== t.altura || d.tela.dpr !== t.dpr)) return 'Recalibrar a tela';
+    return 'Tela calibrada';
   }
 
   function salvarCalibracao(pxPorMm, metodo) {
@@ -1250,8 +1250,8 @@ window.config = {
     var marca = caixa.querySelector('[data-testid="situacao-calibracao"]');
     if (marca && marca.textContent !== situacao) {
       marca.textContent = situacao;
-      marca.style.background = situacao === 'Calibrada' ? '#134e4a' : situacao === 'Não calibrada' ? '#1e293b' : '#78350f';
-      marca.style.color = situacao === 'Calibrada' ? '#5eead4' : situacao === 'Não calibrada' ? '#94a3b8' : '#fde68a';
+      marca.style.background = situacao === 'Tela calibrada' ? '#134e4a' : situacao === 'Tela não calibrada' ? '#1e293b' : '#78350f';
+      marca.style.color = situacao === 'Tela calibrada' ? '#5eead4' : situacao === 'Tela não calibrada' ? '#94a3b8' : '#fde68a';
     }
     var concluida = caixa.querySelector('[role="status"]');
     if (concluida) concluida.textContent = Date.now() < avisoAte ? 'Calibração concluída ✓' : '';
@@ -1378,4 +1378,51 @@ window.config = {
     agendar();
   }
   ligar();
+})();
+
+// ---------------------------------------------------------------------
+// MEDIDA PARA A CALIBRACAO (06/12/2026, relatorio de teste BUG-16; decisao
+// do Luciano: "Calibracao pelo curador"). Quando alguem mede uma distancia
+// com a regua, avisa a tela do Radix (so a origem da configuracao) o
+// comprimento e a unidade ("px" quando a radiografia ainda nao foi
+// calibrada). A Curadoria usa a ULTIMA distancia para o curador informar o
+// tamanho real. Leva so numeros e o identificador (anonimizado) da serie.
+// ---------------------------------------------------------------------
+;(function () {
+  var origemRadix = '__RADIX_ORIGEM_CONFIAVEL__';
+  if (!origemRadix || window.parent === window) return;
+  var ligado = false;
+
+  function distancia(m) {
+    if (!m || !m.data) return null;
+    for (var k in m.data) {
+      var d = m.data[k];
+      if (d && typeof d.length === 'number' && isFinite(d.length) && d.length > 0) {
+        return { valor: d.length, unidade: String(d.unit || d.lengthUnits || '') };
+      }
+    }
+    return null;
+  }
+
+  function avisar(m) {
+    if (!m || m.toolName !== 'Length') return;
+    var d = distancia(m);
+    if (!d) return;
+    try {
+      window.parent.postMessage({ tipo: 'radix-medida', serie: m.referenceSeriesUID || '', valor: d.valor, unidade: d.unidade }, origemRadix);
+    } catch (e) { /* sem aviso: a calibracao pode ser digitada */ }
+  }
+
+  var relogio = setInterval(function () {
+    var s = window.services;
+    if (ligado || !s || !s.measurementService) return;
+    var ms = s.measurementService, E = ms.EVENTS || {};
+    [E.MEASUREMENT_ADDED, E.MEASUREMENT_UPDATED, E.RAW_MEASUREMENT_ADDED].forEach(function (ev) {
+      if (ev) {
+        try { ms.subscribe(ev, function (e) { avisar(e && (e.measurement || e.data)); }); } catch (erro) { /* versao sem o evento */ }
+      }
+    });
+    ligado = true;
+    clearInterval(relogio);
+  }, 1000);
 })();
