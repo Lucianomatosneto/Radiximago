@@ -90,6 +90,11 @@ export function useVerificarSessao(
  * (isso e da tela). Sem conexao, confere de novo quando a internet volta.
  */
 export function useSessaoAtual(): SessaoUsuario | null {
+  return useSessaoComEstado().sessao
+}
+
+/** a sessao e em que pe esta a conferencia ("conferindo" = ainda nao respondeu) */
+export function useSessaoComEstado(): { sessao: SessaoUsuario | null; estado: 'conferindo' | 'valida' | 'invalida' | 'sem_conexao' } {
   const [sessao, setSessao] = useState<SessaoUsuario | null>(null)
   // 'conferindo' tambem escuta o "online": se a internet volta enquanto a
   // primeira pergunta ainda esta no ar, a volta nao se perde
@@ -124,5 +129,5 @@ export function useSessaoAtual(): SessaoUsuario | null {
     }
   }, [escutarVolta, verificar])
 
-  return sessao
+  return { sessao, estado }
 }

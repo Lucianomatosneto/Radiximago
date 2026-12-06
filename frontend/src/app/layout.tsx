@@ -4,6 +4,7 @@ import FundoAplicacao from '../components/fundo/FundoAplicacao'
 import PularParaConteudo from '../components/PularParaConteudo'
 import TituloDaPagina from '../components/TituloDaPagina'
 import TermoCiencia from '../components/TermoCiencia'
+import AvisoSessao from '../components/AvisoSessao'
 import ConvitePendente from '../components/convites/ConvitePendente'
 import { SCRIPT_TEMA_INICIAL } from '../lib/tema'
 import { langHtml } from '../lib/idioma'
@@ -67,6 +68,8 @@ export default async function RootLayout({
           <TermoCiencia />
           {/* convite aberto antes do cadastro: aceito depois do login (05/12/2026) */}
           <ConvitePendente />
+          {/* aviso 5 min antes de a sessao vencer (BUG-34, 06/12/2026) */}
+          <AvisoSessao />
         </NextIntlClientProvider>
       </body>
     </html>

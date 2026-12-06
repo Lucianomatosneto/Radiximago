@@ -67,6 +67,9 @@ export async function avaliarOhif(dados: StatusIntegracoes | null): Promise<Resu
 
 /** Docker: checagem INDIRETA - se o que roda nele responde, ele funciona. */
 export function avaliarDocker(...servicos: StatusServico[]): StatusServico {
+  // BUG-33 (06/12/2026): enquanto algum ainda esta sendo verificado, o
+  // Docker tambem fica "verificando" (antes aparecia "Offline" vermelho)
+  if (servicos.some((s) => s === 'aguardando')) return 'aguardando'
   if (servicos.every((s) => s === 'online')) return 'online'
   if (servicos.some((s) => s === 'online')) return 'instavel'
   return 'offline'

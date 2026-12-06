@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
+import { useConfirmacao } from '../useConfirmacao'
 
 // Anotacoes pessoais de quem esta vendo a imagem, escritas dentro do quadro
 // de informacoes da curadoria (selo "i" do visualizador).
@@ -29,15 +31,10 @@ export default function NotasVisualizador({ curationId, onAbrir }: { curationId:
   const [editando, setEditando] = useState<number | null>(null)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
-  // apagar pede CONFIRMACAO com um segundo clique (sem janela do navegador):
-  // o 1o clique deixa o botao vermelho escrito "Apagar?"; o 2o apaga.
-  // Depois de 4 s sem confirmar, volta ao normal. 'todas' = apagar todas.
-  const [confirmando, setConfirmando] = useState<number | 'todas' | null>(null)
-  useEffect(() => {
-    if (confirmando === null) return
-    const id = setTimeout(() => setConfirmando(null), 4000)
-    return () => clearTimeout(id)
-  }, [confirmando])
+  // apagar pede CONFIRMACAO num quadro que NAO expira sozinho (BUG-32 do
+  // relatorio de 06/12/2026: o 2o clique tinha prazo de alguns segundos e
+  // quem demorava via o botao voltar ao normal). 'todas' = apagar todas.
+  const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao()
   const campoRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
@@ -121,13 +118,14 @@ export default function NotasVisualizador({ curationId, onAbrir }: { curationId:
     }
   }
 
-  /** 1o clique pede confirmacao; 2o clique apaga */
-  function pedirApagar(alvo: number | 'todas') {
-    if (confirmando !== alvo) {
-      setConfirmando(alvo)
-      return
-    }
-    setConfirmando(null)
+  async function pedirApagar(alvo: number | 'todas') {
+    const sim = await pedirConfirmacao({
+      titulo: alvo === 'todas' ? t('apagarTodasTitulo') : t('apagarTitulo'),
+      texto: alvo === 'todas' ? t('apagarTodasTexto', { n: notas.length }) : t('apagarTexto'),
+      botao: t('apagar'),
+      cancelar: t('cancelar'),
+    })
+    if (!sim) return
     if (alvo === 'todas') notas.forEach((n) => remover(n.id))
     else void remover(alvo)
   }
@@ -189,15 +187,12 @@ export default function NotasVisualizador({ curationId, onAbrir }: { curationId:
                   pode tirar anotacoes provisorias antes de imprimir */}
               <button
                 type="button"
-                onClick={() => pedirApagar(nota.id)}
-                title={confirmando === nota.id ? t('confirmarApagar') : t('excluir')}
-                aria-label={confirmando === nota.id ? t('confirmarApagar') : t('excluir')}
-                className={`flex h-5 shrink-0 items-center justify-center gap-1 rounded px-1 text-[10px] font-semibold ${
-                  confirmando === nota.id ? 'bg-red-500/90 text-white' : 'text-slate-400 hover:bg-red-500/15 hover:text-red-300'
-                }`}
+                onClick={() => void pedirApagar(nota.id)}
+                title={t('excluir')}
+                aria-label={t('excluir')}
+                className="flex h-5 shrink-0 items-center justify-center gap-1 rounded px-1 text-[10px] font-semibold text-slate-400 hover:bg-red-500/15 hover:text-red-300"
               >
                 <IconeLixeira />
-                {confirmando === nota.id && <span>{t('apagarCurto')}</span>}
               </button>
             </li>
           ))}
@@ -207,13 +202,11 @@ export default function NotasVisualizador({ curationId, onAbrir }: { curationId:
         <div className="mt-1 flex justify-end">
           <button
             type="button"
-            onClick={() => pedirApagar('todas')}
-            className={`flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-              confirmando === 'todas' ? 'bg-red-500/90 text-white' : 'text-slate-400 hover:bg-red-500/15 hover:text-red-300'
-            }`}
+            onClick={() => void pedirApagar('todas')}
+            className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 hover:bg-red-500/15 hover:text-red-300"
           >
             <IconeLixeira />
-            {confirmando === 'todas' ? t('confirmarApagarTodas') : t('apagarTodas')}
+            {t('apagarTodas')}
           </button>
         </div>
       )}
@@ -247,13 +240,11 @@ export default function NotasVisualizador({ curationId, onAbrir }: { curationId:
               {editando !== null && (
                 <button
                   type="button"
-                  onClick={() => pedirApagar(editando)}
-                  className={`flex items-center gap-1 rounded-md px-2 py-0.5 text-xs ${
-                    confirmando === editando ? 'bg-red-500/90 font-semibold text-white' : 'text-red-300 hover:bg-red-500/15'
-                  }`}
+                  onClick={() => void pedirApagar(editando)}
+                  className="flex items-center gap-1 rounded-md px-2 py-0.5 text-xs text-red-300 hover:bg-red-500/15"
                 >
                   <IconeLixeira />
-                  {confirmando === editando ? t('apagarCurto') : t('apagar')}
+                  {t('apagar')}
                 </button>
               )}
               <button type="button" onClick={cancelar} className="rounded-md px-2 py-0.5 text-xs text-slate-300 hover:bg-white/10">
@@ -272,6 +263,10 @@ export default function NotasVisualizador({ curationId, onAbrir }: { curationId:
         </div>
       )}
       {!aberta && erro && <p className="mt-1 text-xs text-red-400">{erro}</p>}
+      {/* o quadro desta lista fica por cima do visualizador (camada 250): a
+          confirmacao vai para o fim da pagina, numa camada acima dele */}
+      {quadroConfirmacao && typeof document !== 'undefined' &&
+        createPortal(<div className="relative z-[320]">{quadroConfirmacao}</div>, document.body)}
     </div>
   )
 }

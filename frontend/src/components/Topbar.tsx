@@ -8,7 +8,7 @@ import { BookOpen, ChevronDown, CircleHelp, GraduationCap, Microscope, Settings,
 import TrilhaNavegacao from './TrilhaNavegacao'
 import { ROTAS_LARGURA_LIMITADA, casaRota, telaDaRota } from '../lib/navegacao'
 import ThemeToggle from './ThemeToggle'
-import { useSessaoAtual } from '../lib/useVerificarSessao'
+import { useSessaoComEstado } from '../lib/useVerificarSessao'
 import CentralAjuda from './ajuda/CentralAjuda'
 
 // Icones do perfil (lucide-react, 01/11/2026 - antes eram emojis): um
@@ -86,7 +86,7 @@ export default function Topbar({
 
   // so mostra quem entrou depois que o servidor confirma; sem conexao fica
   // "Visitante" e confere de novo quando a internet volta (Fase 3e)
-  const sessaoAtual = useSessaoAtual()
+  const { sessao: sessaoAtual, estado: estadoSessao } = useSessaoComEstado()
   useEffect(() => {
     if (!sessaoAtual) return
     setNome(sessaoAtual.nome)
@@ -288,7 +288,9 @@ export default function Topbar({
               )}
             </span>
             <span className="sr-only text-left leading-tight sm:not-sr-only">
-              <span className="block text-[11px] text-slate-400">{nome || t('visitante')}</span>
+              {/* BUG-33 (06/12/2026): enquanto a sessao carrega, "Carregando…"
+                  (antes aparecia "Visitante"); sem login ou sem internet, "Visitante" */}
+              <span className="block text-[11px] text-slate-400">{nome || (estadoSessao === 'conferindo' ? t('carregandoSessao') : t('visitante'))}</span>
               <span className="block font-medium text-ink">
                 {perfil ? t(`perfis.${perfil}` as Parameters<typeof t>[0]) : '—'}
               </span>

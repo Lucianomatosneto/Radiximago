@@ -334,7 +334,8 @@
       "suporte": "Soporte"
     },
     "meusAcessos": "Mis accesos (dispositivos conectados)",
-    "termosPrivacidade": "Términos de uso y privacidad"
+    "termosPrivacidade": "Términos de uso y privacidad",
+    "carregandoSessao": "Cargando…"
   },
   "StatusCuradoria": {
     "pendente": "Pendiente",
@@ -852,7 +853,11 @@
       "apagarCurto": "¿Borrar?",
       "confirmarApagar": "Haga clic de nuevo para borrar",
       "apagarTodas": "Borrar todas",
-      "confirmarApagarTodas": "Haga clic de nuevo para borrar todas"
+      "confirmarApagarTodas": "Haga clic de nuevo para borrar todas",
+      "apagarTitulo": "¿Borrar esta anotación?",
+      "apagarTexto": "La anotación es solo suya y se borra definitivamente.",
+      "apagarTodasTitulo": "¿Borrar todas las anotaciones?",
+      "apagarTodasTexto": "Sus {n} anotaciones en esta imagen se borran definitivamente."
     },
     "girar": {
       "dicaR": "Gira la imagen 90° solo en esta pantalla (atajo R)",
@@ -4686,5 +4691,12 @@
     "comoReconhecer": "Cómo se reconoce en la imagen",
     "verDescricao": "Ver la descripción y los hallazgos radiográficos",
     "complementares": "Información de la curaduría"
+  },
+  "AvisoSessao": {
+    "titulo": "Su sesión termina en {tempo}",
+    "texto": "Por seguridad, la sesión se cierra después de 60 minutos sin uso. Siga conectado para no perder lo que está completando.",
+    "textoLimite": "Por seguridad, después de 12 horas es necesario entrar de nuevo. Guarde ahora lo que está completando.",
+    "continuar": "Seguir conectado",
+    "entrarDeNovo": "Entrar de nuevo"
   }
 }

@@ -729,3 +729,12 @@ real).
   quadro da curadoria aberto, as setas de navegação ficam ao lado dele.
 - **BUG-30 (holofote):** sem marcação em destaque, o holofote escurece fora de
   todas as marcações visíveis (no OHIF e na imagem marcada do Radix).
+- **BUG-32 (apagar anotação pessoal):** confirmação num quadro que não expira
+  sozinho ("Apagar esta anotação?" / "Apagar todas as anotações?").
+- **BUG-33 (Integrações):** os serviços começam em "verificando" (cinza) até a
+  resposta chegar; a barra do topo mostra "Carregando…" enquanto confere a sessão
+  (e "Visitante" só sem login ou sem internet).
+- **BUG-34 (sessão expira sem aviso):** 5 minutos antes do fim, um quadro mostra
+  a contagem e o botão "Continuar conectado". A consulta `GET /auth/sessao` só
+  lê o vencimento (não renova); o botão chama `/auth/me`, que renova. Perto do
+  limite de 12 h, pede para entrar de novo (`components/AvisoSessao.tsx`).

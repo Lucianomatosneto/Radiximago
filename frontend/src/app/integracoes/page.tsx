@@ -126,11 +126,11 @@ export default function IntegracoesPage() {
   const [atualizando, setAtualizando] = useState(false)
 
   const [banco, setBanco] = useState<ResultadoChecagem>({
-    status: 'offline',
+    status: 'aguardando', // BUG-33: neutro (cinza) ate a resposta chegar
     descricao: t('verificando'),
   })
   const [orthanc, setOrthanc] = useState<ResultadoChecagem>({
-    status: 'offline',
+    status: 'aguardando', // BUG-33: neutro (cinza) ate a resposta chegar
     descricao: t('verificando'),
   })
   const [ohif, setOhif] = useState<ResultadoChecagem>({
