@@ -751,3 +751,11 @@ real).
 - **BUG-28 (cabeçalho da Curadoria 2D empilhado):** o grupo microfone/Como
   laudar/Macros/Descartar tinha `flex-1` e ficava com a sobra da linha; agora tem
   o tamanho do conteúdo e desce inteiro para a linha de baixo quando não cabe.
+- **P2 (06/12/2026):** título da aba espera até 30 s pelo `<h1>` (BUG-23);
+  campo "+ sinônimo" com rótulo acessível (BUG-24); menu de Macros explica
+  quando não há macro ativa (BUG-26); "Sexo" no lugar de "Gênero" (BUG-38);
+  "Envio de arquivos" no lugar de "Upload" (BUG-39); topo, menu e tela dividem
+  um só pedido de sessão (BUG-45).
+- **Autorização no servidor:** `tests/test_estudante_403_em_rotas_restritas.py`
+  descobre sozinho todas as rotas protegidas por `exigir_perfis` que não incluem
+  o estudante (152 em 06/12/2026) e confere que cada uma responde 403.

@@ -498,7 +498,7 @@
     "acessoRapidoTitulo": "Acesso rápido por tipo de exame",
     "buscaAvancadaTitulo": "Busca avançada",
     "buscaAvancadaSubtitulo": "Refine sua pesquisa utilizando os filtros abaixo.",
-    "campoGenero": "Gênero",
+    "campoGenero": "Sexo",
     "campoTodos": "Todos",
     "campoDentes": "Dentes ou grupos de dentes (FDI)",
     "modoQualquerUm": "Qualquer um",
@@ -1000,7 +1000,7 @@
       "faixaEtaria": "Faixa etária",
       "idadeMin": "mín.",
       "idadeMax": "máx.",
-      "sexo": "Gênero",
+      "sexo": "Sexo",
       "dentes": "Dentes (notação FDI)",
       "qualidadeTecnica": "Qualidade técnica",
       "selecione": "Selecione",
@@ -1163,7 +1163,9 @@
       "nomeNova": "Nome da macro",
       "salvar": "Salvar",
       "criada": "Macro “{nome}” criada.",
-      "gerenciar": "Gerenciar macros"
+      "gerenciar": "Gerenciar macros",
+      "nenhumaAtiva": "Nenhuma macro ativa (se já existe alguma, ela está desativada).",
+      "abrirMacros": "Abrir Macros"
     },
     "conferencia": {
       "titulo": "Conferência automática da ficha",
@@ -1343,7 +1345,7 @@
       "anonimizacao": "Anonimização validada",
       "tipo": "Tipo de radiografia",
       "idade": "Idade",
-      "genero": "Gênero",
+      "genero": "Sexo",
       "dentes": "Dentes",
       "qualidade": "Qualidade técnica",
       "origem": "Origem da imagem",
@@ -1999,7 +2001,7 @@
     "secaoGeral": "Geral",
     "secaoSeguranca": "Segurança",
     "secaoIntegracoesTecnicas": "Integrações técnicas",
-    "secaoUpload": "Upload",
+    "secaoUpload": "Envio de arquivos",
     "secaoValoresFixos": "Valores fixos do sistema",
     "notaValoresFixos": "Não vêm da API — são os mesmos vocabulários usados nas telas de Curadoria, Pesquisa e Usuários, mostrados aqui só como referência. Passe o mouse sobre um valor para ver o código interno.",
     "nomeSistema": "Nome do sistema",
@@ -2250,7 +2252,8 @@
     "filtroTermos": "Filtrar por termo, sinônimo ou código DeCS",
     "mostrandoTermos": "Mostrando {visiveis} de {total}",
     "filtroVazio": "Nenhum termo com esse filtro.",
-    "mostrarMaisTermos": "Mostrar mais {quantidade}"
+    "mostrarMaisTermos": "Mostrar mais {quantidade}",
+    "adicionarSinonimoDe": "Acrescentar sinônimo de {termo}"
   },
   "Voz": {
     "titulo": "Curadoria por voz",
@@ -2601,7 +2604,7 @@
       "dentes": "Dentes (FDI)",
       "faixa_etaria": "Faixa etária",
       "faixaValor": "{min} a {max} anos",
-      "genero": "Gênero",
+      "genero": "Sexo",
       "achado_principal": "Achado principal",
       "dentesDoAchado": "dentes {dentes}",
       "achadoN": "Achado {numero}",

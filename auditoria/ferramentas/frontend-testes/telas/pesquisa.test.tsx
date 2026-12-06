@@ -140,7 +140,7 @@ describe('filtros e pesquisa', () => {
   it('filtros escolhidos viram o endereco da pesquisa e o resumo "Pesquisando por"', async () => {
     const usuario = userEvent.setup()
     const servidor = await abrir(rotasPadrao())
-    await usuario.click(within(screen.getByRole('toolbar', { name: 'Gênero' })).getByRole('button', { name: 'Feminino' }))
+    await usuario.click(within(screen.getByRole('toolbar', { name: 'Sexo' })).getByRole('button', { name: 'Feminino' }))
     await usuario.selectOptions(screen.getByRole('combobox', { name: 'Tipo de exame' }), 'Panorâmica')
     await usuario.selectOptions(screen.getByRole('combobox', { name: 'Qualidade técnica' }), 'Boa')
     await usuario.type(screen.getByRole('spinbutton', { name: 'Idade mín.' }), '18')

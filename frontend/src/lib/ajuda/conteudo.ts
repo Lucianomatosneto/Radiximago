@@ -278,7 +278,7 @@ export const TOPICOS_AJUDA: TopicoAjuda[] = [
       resumo: 'Combine filtros (dentes, tipo de exame, achado, erro técnico...) para achar imagens.',
       passos: [
         'Abra pelo botão "Busca avançada" do Banco de imagens.',
-        'Escolha os filtros que quiser: tipo de exame, dentes, achado, região, erro técnico, qualidade, gênero, idade...',
+        'Escolha os filtros que quiser: tipo de exame, dentes, achado, região, erro técnico, qualidade, sexo, idade...',
         'Para procurar por texto, escreva em "Buscar por palavras" (aceita sem acento, plural e sinônimos).',
         'Clique em "Pesquisar". As imagens encontradas aparecem em cartões logo abaixo.',
         'Para recomeçar, clique em "Limpar filtros".',
@@ -913,7 +913,7 @@ export const TOPICOS_AJUDA: TopicoAjuda[] = [
       passos: [
         'Espaço: abre ou pausa o microfone (curadoria por voz).',
         '↑ ↓ ou Tab: passam para o item seguinte/anterior da ficha.',
-        '← →: trocam a opção do item iluminado (tipo, gênero, qualidade) ou andam pelas opções (dentes, erros técnicos).',
+        '← →: trocam a opção do item iluminado (tipo, sexo, qualidade) ou andam pelas opções (dentes, erros técnicos).',
         'Enter: confirma o item iluminado e o holofote já vai para o próximo (anonimização, tipo, idade, sexo, qualidade). Em dentes e erros, Enter marca a opção do cursor; ↓ passa adiante. No item "Aprovar", Enter faz a aprovação final.',
         'Na idade, é só digitar o número e apertar Enter.',
       ],

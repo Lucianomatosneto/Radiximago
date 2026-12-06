@@ -1163,7 +1163,9 @@
       "nomeNova": "Nombre de la macro",
       "salvar": "Guardar",
       "criada": "Macro “{nome}” creada.",
-      "gerenciar": "Gestionar macros"
+      "gerenciar": "Gestionar macros",
+      "nenhumaAtiva": "Ninguna macro activa (si ya existe alguna, está desactivada).",
+      "abrirMacros": "Abrir Macros"
     },
     "conferencia": {
       "titulo": "Verificación automática de la ficha",
@@ -2250,7 +2252,8 @@
     "filtroTermos": "Filtrar por término, sinónimo o código DeCS",
     "mostrandoTermos": "Mostrando {visiveis} de {total}",
     "filtroVazio": "Ningún término con ese filtro.",
-    "mostrarMaisTermos": "Mostrar {quantidade} más"
+    "mostrarMaisTermos": "Mostrar {quantidade} más",
+    "adicionarSinonimoDe": "Añadir sinónimo de {termo}"
   },
   "Voz": {
     "titulo": "Curaduría por voz",

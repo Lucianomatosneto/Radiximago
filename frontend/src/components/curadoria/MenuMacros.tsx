@@ -82,7 +82,20 @@ export default function MenuMacros({
             className="mb-2 w-full rounded-lg border border-base-border bg-base-surface2 px-2.5 py-1.5 text-sm text-ink outline-hidden focus:border-brand"
           />
           <ul className="max-h-60 space-y-0.5 overflow-y-auto">
-            {lista.length === 0 && <li className="px-2 py-1 text-xs text-slate-500">{t('nenhuma')}</li>}
+            {/* BUG-26 (06/12/2026): sem NENHUMA macro ativa, "nao encontrada" confundia
+                (a unica macro estava desativada): diz o que fazer */}
+            {lista.length === 0 && (
+              <li className="px-2 py-1 text-xs text-slate-500">
+                {macros.length === 0 ? (
+                  <>
+                    {t('nenhumaAtiva')}{' '}
+                    <Link href="/macros" className="font-semibold text-teal-300 underline hover:text-teal-200">{t('abrirMacros')}</Link>
+                  </>
+                ) : (
+                  t('nenhuma')
+                )}
+              </li>
+            )}
             {lista.map((m) => (
               <li key={m.id}>
                 <button
