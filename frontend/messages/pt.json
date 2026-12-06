@@ -334,7 +334,8 @@
       "suporte": "Suporte"
     },
     "meusAcessos": "Meus acessos (aparelhos conectados)",
-    "termosPrivacidade": "Termos de uso e privacidade"
+    "termosPrivacidade": "Termos de uso e privacidade",
+    "carregandoSessao": "Carregando…"
   },
   "StatusCuradoria": {
     "pendente": "Pendente",
@@ -852,7 +853,11 @@
       "apagarCurto": "Apagar?",
       "confirmarApagar": "Clique de novo para apagar",
       "apagarTodas": "Apagar todas",
-      "confirmarApagarTodas": "Clique de novo para apagar todas"
+      "confirmarApagarTodas": "Clique de novo para apagar todas",
+      "apagarTitulo": "Apagar esta anotação?",
+      "apagarTexto": "A anotação é só sua e sai de vez.",
+      "apagarTodasTitulo": "Apagar todas as anotações?",
+      "apagarTodasTexto": "As {n} anotações suas nesta imagem saem de vez."
     },
     "girar": {
       "dicaR": "Gira a imagem 90° só nesta tela (atalho R)",
@@ -4686,5 +4691,12 @@
     "comoReconhecer": "Como se reconhece na imagem",
     "verDescricao": "Ver a descrição e os achados radiográficos",
     "complementares": "Informações da curadoria"
+  },
+  "AvisoSessao": {
+    "titulo": "Sua sessão termina em {tempo}",
+    "texto": "Por segurança, a sessão fecha depois de 60 minutos sem uso. Continue conectado para não perder o que estiver preenchendo.",
+    "textoLimite": "Por segurança, depois de 12 horas é preciso entrar de novo. Salve o que estiver preenchendo agora.",
+    "continuar": "Continuar conectado",
+    "entrarDeNovo": "Entrar de novo"
   }
 }

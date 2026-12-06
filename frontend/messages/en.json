@@ -334,7 +334,8 @@
       "suporte": "Support"
     },
     "meusAcessos": "My sessions (connected devices)",
-    "termosPrivacidade": "Terms of use and privacy"
+    "termosPrivacidade": "Terms of use and privacy",
+    "carregandoSessao": "Loading…"
   },
   "StatusCuradoria": {
     "pendente": "Pending",
@@ -852,7 +853,11 @@
       "apagarCurto": "Delete?",
       "confirmarApagar": "Click again to delete",
       "apagarTodas": "Delete all",
-      "confirmarApagarTodas": "Click again to delete all"
+      "confirmarApagarTodas": "Click again to delete all",
+      "apagarTitulo": "Delete this note?",
+      "apagarTexto": "The note is yours only and will be removed for good.",
+      "apagarTodasTitulo": "Delete all notes?",
+      "apagarTodasTexto": "Your {n} notes on this image will be removed for good."
     },
     "girar": {
       "dicaR": "Rotate the image 90° on this screen only (shortcut R)",
@@ -4686,5 +4691,12 @@
     "comoReconhecer": "How it is recognized on the image",
     "verDescricao": "See the description and radiographic findings",
     "complementares": "Curation information"
+  },
+  "AvisoSessao": {
+    "titulo": "Your session ends in {tempo}",
+    "texto": "For security, the session closes after 60 minutes without use. Stay signed in so you don't lose what you are filling in.",
+    "textoLimite": "For security, you must sign in again after 12 hours. Save what you are filling in now.",
+    "continuar": "Stay signed in",
+    "entrarDeNovo": "Sign in again"
   }
 }

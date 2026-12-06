@@ -127,36 +127,42 @@ describe('criar e editar', () => {
   })
 })
 
+// BUG-32 (06/12/2026): a confirmacao e um quadro que nao expira sozinho
+const confirmar = () => document.querySelector('[data-acao="confirmar"]') as HTMLElement
+
 describe('apagar', () => {
-  it('lixeira pede confirmacao ("Apagar?") e o 2o clique apaga', async () => {
+  it('lixeira pede confirmacao num quadro e "Apagar" apaga', async () => {
     const usuario = userEvent.setup()
     const { servidor } = abrir({ 'DELETE /annotations/1': { status: 204 } })
     await screen.findByRole('button', { name: 'Ápice do 36' })
     const [lixeira] = screen.getAllByRole('button', { name: 'Excluir esta anotação' })
     await usuario.click(lixeira)
     expect(servidor.alteracoes()).toEqual([])
-    const confirmar = screen.getByRole('button', { name: 'Clique de novo para apagar' })
-    expect(confirmar.textContent).toBe('Apagar?')
-    await usuario.click(confirmar)
+    expect(screen.getByRole('alertdialog').textContent).toContain('Apagar esta anotação?')
+    await usuario.click(confirmar())
     await waitFor(() => expect(notasNaTela()).toEqual(['Rever com o professor']))
     expect(servidor.alteracoes()).toEqual([{ metodo: 'DELETE', caminho: '/annotations/1', corpo: undefined }])
   })
 
-  it('a confirmacao expira em 4 segundos', async () => {
-    abrir()
+  it('a confirmacao NAO expira sozinha; "Cancelar" fecha sem apagar', async () => {
+    const { servidor } = abrir()
     await screen.findByRole('button', { name: 'Ápice do 36' })
     vi.useFakeTimers()
     fireEvent.click(screen.getAllByRole('button', { name: 'Excluir esta anotação' })[0])
-    expect(screen.getByRole('button', { name: 'Clique de novo para apagar' })).toBeTruthy()
-    act(() => vi.advanceTimersByTime(4000))
-    expect(screen.queryByRole('button', { name: 'Clique de novo para apagar' })).toBeNull()
+    act(() => vi.advanceTimersByTime(10000))
+    expect(screen.getByRole('alertdialog')).toBeTruthy()
+    vi.useRealTimers()
+    fireEvent.click(document.querySelector('[data-acao="cancelar"]') as HTMLElement)
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(servidor.alteracoes()).toEqual([])
   })
 
   it('"Apagar todas" (com mais de uma) confirma e apaga cada uma', async () => {
     const usuario = userEvent.setup()
     const { servidor } = abrir({ 'DELETE /annotations/*': { status: 204 } })
     await usuario.click(await screen.findByRole('button', { name: 'Apagar todas' }))
-    await usuario.click(screen.getByRole('button', { name: 'Clique de novo para apagar todas' }))
+    expect(screen.getByRole('alertdialog').textContent).toContain('As 2 anotações')
+    await usuario.click(confirmar())
     await waitFor(() => expect(screen.getByText('Nenhuma anotação sua nesta imagem.')).toBeTruthy())
     expect(servidor.alteracoes().map((p) => p.caminho)).toEqual(['/annotations/1', '/annotations/2'])
   })
@@ -166,7 +172,7 @@ describe('apagar', () => {
     abrir({ 'DELETE /annotations/2': { status: 204 } })
     await usuario.click(await screen.findByRole('button', { name: 'Rever com o professor' }))
     await usuario.click(screen.getByRole('button', { name: 'Apagar' }))
-    await usuario.click(screen.getByRole('button', { name: 'Apagar?' }))
+    await usuario.click(confirmar())
     await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull())
     expect(notasNaTela()).toEqual(['Ápice do 36'])
   })
@@ -179,7 +185,7 @@ describe('apagar', () => {
     abrir({ 'DELETE /annotations/1': rota })
     await screen.findByRole('button', { name: 'Ápice do 36' })
     await usuario.click(screen.getAllByRole('button', { name: 'Excluir esta anotação' })[0])
-    await usuario.click(screen.getByRole('button', { name: 'Clique de novo para apagar' }))
+    await usuario.click(confirmar())
     expect(await screen.findByText('Não foi possível excluir a anotação.')).toBeTruthy()
     expect(notasNaTela()).toContain('Ápice do 36')
   })

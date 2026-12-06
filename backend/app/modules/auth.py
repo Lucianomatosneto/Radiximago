@@ -387,6 +387,26 @@ def meu_perfil(request: Request, usuario: User = Depends(obter_usuario_atual), d
         "termo_ciencia_pendente": not termo_aceito(db.get(SessaoUsuario, getattr(request.state, "sessao_jti", None) or "")),
     }
 
+@router.get("/sessao")
+def situacao_da_sessao(token: str | None = Depends(obter_token)):
+    """Quando a sessao vence (BUG-34 do relatorio de 06/12/2026: expirava
+    sem aviso). So LE o token: nao passa por obter_usuario_atual, entao NAO
+    renova a sessao - perguntar "quando vence?" nao conta como uso, e a regra
+    de 60 min parado continua valendo. A tela avisa 5 min antes e o botao
+    "Continuar conectado" chama /auth/me (esse sim renova).
+    - expira_em: fim por inatividade (segundos desde 1970);
+    - limite_em: fim absoluto (SESSAO_MAXIMA_HORAS depois do login);
+    sem sessao valida: 401."""
+    from app.core.security import decodificar_token
+
+    dados = decodificar_token(token) if token else None
+    if not dados:
+        raise HTTPException(status_code=401, detail="Sessão encerrada.")
+    inicio = dados.get("inicio")
+    limite = int(inicio) + settings.SESSAO_MAXIMA_HORAS * 3600 if isinstance(inicio, (int, float)) else None
+    return {"expira_em": int(dados["exp"]), "limite_em": limite, "agora": int(time.time())}
+
+
 @router.post("/logout")
 def logout(
     request: Request,
