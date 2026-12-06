@@ -860,7 +860,11 @@
       "salvar": "Girar 90° y guardar #{numero}",
       "salvarDica": "Graba el giro en la imagen (sin pérdida): pasa a abrirse en esta posición para todos. Haga clic hasta que los dientes queden de pie.",
       "salvando": "Guardando…",
-      "erro": "No fue posible girar la imagen."
+      "erro": "No fue posible girar la imagen.",
+      "confirmarTitulo": "¿Girar la imagen para todos?",
+      "confirmarTexto": "Guardar el giro cambia la propia imagen: se abrirá en esta posición para todos los usuarios (queda en la auditoría). Para deshacer, gire de nuevo hasta la posición anterior. Si quiere girar solo para usted, elija \"Solo en esta pantalla\".",
+      "confirmarTodos": "Guardar para todos",
+      "soNestaTela": "Solo en esta pantalla"
     },
     "baixarEstaImagem": "⬇ Esta imagen",
     "enviarEstaImagem": "Esta imagen",

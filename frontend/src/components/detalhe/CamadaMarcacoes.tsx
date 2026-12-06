@@ -5,7 +5,6 @@ import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import {
   buracoHolofote,
-  caminhoHolofote,
   corDaSequencia,
   corMarcacao,
   geometriaMarcacao,
@@ -184,11 +183,10 @@ export default function CamadaMarcacoes({
     >
       {tam && (
         <svg width={tam.w} height={tam.h} className="pointer-events-none absolute inset-0 overflow-visible" aria-hidden="true">
-          {holofote && !discreto && ativo !== null && geos[ativo] && (
-            <path d={caminhoHolofote(geos[ativo]!, tam.w, tam.h)} fill="rgba(0,0,0,0.55)" fillRule="evenodd" />
-          )}
-          {/* discreto: escurece fora da marcacao sob o mouse; sem mouse, fora de TODAS */}
-          {holofote && discreto && (
+          {/* escurece fora da marcacao em destaque; sem destaque, fora de TODAS
+              (BUG-30, 06/12/2026: ligado pelo botao, sem marcacao em destaque,
+              o holofote nao escurecia nada) */}
+          {holofote && (
             <>
               <defs>
                 <mask id={idMascara}>
@@ -198,7 +196,7 @@ export default function CamadaMarcacoes({
                   )}
                 </mask>
               </defs>
-              <rect x={0} y={0} width={tam.w} height={tam.h} fill="rgba(0,0,0,0.6)" mask={`url(#${idMascara})`} />
+              <rect x={0} y={0} width={tam.w} height={tam.h} fill={discreto ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.55)'} mask={`url(#${idMascara})`} />
             </>
           )}
           {ordem.map((i) => {

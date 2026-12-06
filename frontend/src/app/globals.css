@@ -909,3 +909,19 @@ html.light[data-fundo][data-fundo-escuro] {
   --vidro-brilho: rgb(255 255 255 / 0.06);
   --vidro-sombra: 0 10px 32px -14px rgb(0 0 0 / 0.65);
 }
+
+/* FOCO DO TECLADO VISIVEL EM TODO O SISTEMA (06/12/2026, relatorio de teste
+   BUG-18; WCAG 2.4.7 e eMAG): o contorno padrao do navegador saia escuro
+   sobre o fundo escuro e quase nao aparecia. Fica na camada "base": quem ja
+   tem o proprio foco (anel verde-agua, focus-visible:outline-none) continua
+   com ele. Verde-agua claro no escuro e escuro no tema claro (contraste de
+   pelo menos 3:1 com o fundo). */
+@layer base {
+  :focus-visible {
+    outline: 3px solid #5eead4;
+    outline-offset: 2px;
+  }
+  html.light :focus-visible {
+    outline-color: #0f766e;
+  }
+}

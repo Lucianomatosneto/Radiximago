@@ -16,6 +16,7 @@
  * ou EnviarParaGrupo, no modo `embutido`). Regras e limites continuam no
  * servidor, como antes.
  */
+import MenuFlutuante from '../MenuFlutuante'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Mail, Send, UserRound } from 'lucide-react'
@@ -57,12 +58,14 @@ export default function BotaoEnviar({
   const [painel, setPainel] = useState(false)
   const [prancha, setPrancha] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
 
   // clicar fora fecha o menu (o painel de "outra pessoa" fecha pelo proprio botao)
   useEffect(() => {
     if (!menu) return
     function fora(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setMenu(false)
+      const alvo = e.target as Node
+      if (ref.current && !ref.current.contains(alvo) && !menuRef.current?.contains(alvo)) setMenu(false)
     }
     document.addEventListener('mousedown', fora)
     return () => document.removeEventListener('mousedown', fora)
@@ -70,7 +73,6 @@ export default function BotaoEnviar({
 
   const nome = rotulo ?? t('botao')
   const temPrancha = grupos.some((g) => g.itens.length > 0)
-  const posicao = paraBaixo ? 'top-full mt-2' : 'bottom-full mb-2'
   const item = 'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-slate-200 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40'
 
   return (
@@ -95,7 +97,7 @@ export default function BotaoEnviar({
       </button>
 
       {menu && (
-        <div role="menu" aria-label={nome} className={`absolute right-0 z-70 w-72 rounded-xl border border-base-border bg-base-surface p-2 shadow-2xl ${posicao}`}>
+        <MenuFlutuante ancora={ref} paraBaixo={paraBaixo} menuRef={menuRef} role="menu" ariaLabel={nome}>
           <p className="flex items-center gap-1.5 px-2 pb-1 pt-0.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
             <Mail aria-hidden="true" className="h-3.5 w-3.5" />
             {t('paraMeuEmail')}
@@ -153,17 +155,13 @@ export default function BotaoEnviar({
               </span>
             </span>
           </button>
-        </div>
+        </MenuFlutuante>
       )}
 
       {painel && outraPessoa && (
-        <div
-          role="dialog"
-          aria-label={t('paraOutraPessoa')}
-          className={`absolute right-0 z-70 w-80 max-w-[90vw] rounded-xl border border-base-border bg-base-surface p-3 text-left shadow-2xl ${posicao}`}
-        >
+        <MenuFlutuante ancora={ref} paraBaixo={paraBaixo} menuRef={menuRef} role="dialog" ariaLabel={t('paraOutraPessoa')} className="w-80 p-3">
           {outraPessoa(() => setPainel(false))}
-        </div>
+        </MenuFlutuante>
       )}
       {prancha && <DialogoPrancha grupos={grupos} modo="email" onFechar={() => setPrancha(false)} />}
     </div>

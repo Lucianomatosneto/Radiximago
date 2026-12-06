@@ -528,6 +528,9 @@ describe('baixar, salvar e enviar por e-mail', () => {
   })
 })
 
+// BUG-17 (06/12/2026): na 1a vez de cada imagem pergunta se grava para todos
+const gravarParaTodos = async () => fireEvent.click(await screen.findByRole('button', { name: 'Gravar para todos' }))
+
 describe('girar a imagem (tecla R)', () => {
   beforeEach(() => {
     window.innerWidth = 500
@@ -554,7 +557,8 @@ describe('girar a imagem (tecla R)', () => {
     const r = await screen.findByRole('button', { name: /Grava o giro na imagem/ })
     fireEvent.click(r)
     fireEvent.click(r)
-    expect(giro()).toBe('rotate(180deg)')
+    await gravarParaTodos()
+    await waitFor(() => expect(giro()).toBe('rotate(180deg)'))
     await waitFor(() => expect(s.alteracoes()).toEqual([{ metodo: 'POST', caminho: '/curation/ficha/1/girar', corpo: { graus: 180 } }]))
     await waitFor(() => expect(giro()).toBe(''))
   })
@@ -566,11 +570,24 @@ describe('girar a imagem (tecla R)', () => {
     abrir(TRES)
     await screen.findByRole('button', { name: /Grava o giro na imagem/ })
     fireEvent.keyDown(window, { key: 'r' })
+    await gravarParaTodos()
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Imagem bloqueada.')
     expect(giro()).toBe('') // volta a posicao original
     resposta = 'SEM_CONEXAO'
     fireEvent.keyDown(window, { key: 'r' })
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Não foi possível girar a imagem.'))
+  })
+
+  it('BUG-17: curador escolhe "Só nesta tela": gira sem gravar', async () => {
+    sessao.perfil = 'curador'
+    const s = servidor({ 'POST /curation/ficha/1/girar': { corpo: {} } })
+    abrir(TRES)
+    fireEvent.click(await screen.findByRole('button', { name: /Grava o giro na imagem/ }))
+    expect(await screen.findByText('Girar a imagem para todos?')).toBeTruthy()
+    fireEvent.click(document.querySelector('[data-acao="cancelar"]') as HTMLElement)
+    await waitFor(() => expect(giro()).toBe('rotate(90deg)'))
+    await new Promise((r) => setTimeout(r, 800))
+    expect(s.alteracoes()).toHaveLength(0)
   })
 
   it('digitando num campo, "r" nao gira', async () => {
@@ -781,6 +798,8 @@ describe('com o OHIF (estudos DICOM)', () => {
     abrir(COM_OHIF)
     await screen.findByRole('button', { name: /Grava o giro na imagem/ })
     doOhif({ tipo: 'radix-tecla-girar' }) // tecla R apertada dentro do OHIF
+    await gravarParaTodos()
+    await waitFor(() => expect(enviadas('radix-comando')).toHaveLength(1))
     expect(enviadas('radix-comando')).toEqual([{ tipo: 'radix-comando', comando: 'rotateViewportCW', uid: '1.1' }])
     await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
     // gravou: a ficha passa a ter as marcacoes giradas 90 graus
@@ -799,6 +818,7 @@ describe('com o OHIF (estudos DICOM)', () => {
     abrir(COM_OHIF)
     await screen.findByRole('button', { name: /Grava o giro na imagem/ })
     fireEvent.keyDown(window, { key: 'r' })
+    await gravarParaTodos()
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Não foi possível girar a imagem.')
     expect(enviadas('radix-comando').map((m) => m.comando)).toEqual(['rotateViewportCW', 'rotateViewportCCW'])
   })

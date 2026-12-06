@@ -1,5 +1,6 @@
 'use client'
 
+import MenuFlutuante from '../MenuFlutuante'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
@@ -187,10 +188,12 @@ export function BotaoComPrancha({
   const [aberto, setAberto] = useState(false)
   const [prancha, setPrancha] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!aberto) return
     function fora(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setAberto(false)
+      const alvo = e.target as Node
+      if (ref.current && !ref.current.contains(alvo) && !menuRef.current?.contains(alvo)) setAberto(false)
     }
     document.addEventListener('mousedown', fora)
     return () => document.removeEventListener('mousedown', fora)
@@ -201,7 +204,7 @@ export function BotaoComPrancha({
         {rotulo} <span aria-hidden="true" className="text-xs opacity-70">▾</span>
       </button>
       {aberto && (
-        <div className={`absolute right-0 z-70 w-72 rounded-xl border border-base-border bg-base-surface p-2 shadow-2xl ${paraBaixo ? 'top-full mt-2' : 'bottom-full mb-2'}`}>
+        <MenuFlutuante ancora={ref} paraBaixo={paraBaixo} menuRef={menuRef}>
           {!semAcao && (
             <button
               type="button"
@@ -222,7 +225,7 @@ export function BotaoComPrancha({
               setPrancha(true)
             }}
           />
-        </div>
+        </MenuFlutuante>
       )}
       {prancha && <DialogoPrancha grupos={grupos} modo={modo} onFechar={() => setPrancha(false)} />}
     </div>

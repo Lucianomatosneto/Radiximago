@@ -326,13 +326,29 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     return true
   }
 
-  function girarImagem(item: ItemSequencia | undefined) {
+  // BUG-17 (relatorio de 06/12/2026): gravar o giro muda a imagem para TODOS -
+  // na 1a vez de cada imagem, pergunta antes (ou gira so nesta tela)
+  const giroConfirmado = useRef<Record<number, 'todos' | 'tela'>>({})
+  const giroPergunta = useRef<Record<number, Promise<boolean> | undefined>>({})
+
+  async function girarImagem(item: ItemSequencia | undefined) {
     if (!item) return
     const id = item.curation_id
+    if (podeSalvarGiro && !giroConfirmado.current[id]) {
+      // cliques seguidos enquanto a pergunta esta aberta esperam a MESMA resposta
+      giroPergunta.current[id] ??= pedirConfirmacao({
+        titulo: t('girar.confirmarTitulo'),
+        texto: t('girar.confirmarTexto'),
+        botao: t('girar.confirmarTodos'),
+        cancelar: t('girar.soNestaTela'),
+      })
+      const paraTodos = await giroPergunta.current[id]
+      giroConfirmado.current[id] = paraTodos ? 'todos' : 'tela'
+    }
     // 1) gira na tela, na hora
     const noOhif = comandoOhif(item, 'rotateViewportCW')
     if (!noOhif) setRotacaoTela((atual) => ({ ...atual, [id]: ((atual[id] ?? 0) + 90) % 360 }))
-    if (!podeSalvarGiro) return
+    if (!podeSalvarGiro || giroConfirmado.current[id] !== 'todos') return
     // 2) curadoria: grava no arquivo, por tras (junta cliques seguidos)
     setErroGiro('')
     giroPendente.current[id] = ((giroPendente.current[id] ?? 0) + 90) % 360
@@ -396,7 +412,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     else setSalvandoGiro(algumGiroEmAndamento())
   }
   const girarImagemRef = useRef<() => void>(() => {})
-  girarImagemRef.current = () => girarImagem(itens[indice])
+  girarImagemRef.current = () => void girarImagem(itens[indice])
   useEffect(() => {
     // tecla R com o foco fora do OHIF (dentro dele, o OHIF avisa)
     function aoTeclar(ev: KeyboardEvent) {
@@ -642,7 +658,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
       onAlternarHolofote: () => setHolofote((v) => !v),
       onGirar: () => {
         setIndice(itens.indexOf(item))
-        girarImagem(item)
+        void girarImagem(item)
       },
       girando: salvandoGiro,
       dicaGirar: podeSalvarGiro ? t('girar.salvarDica') : t('girar.dicaR'),
@@ -1279,7 +1295,10 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
             esquerdo da imagem - quando a fila estiver visivel, empurrado
             pra depois dela (mesma logica da seta « de voltar), senao fica
             colado na borda. */}
-        <div className="absolute right-2 z-10 flex items-center gap-1.5 sm:right-6">
+        {/* BUG-29 (06/12/2026): com o quadro da curadoria aberto na metade
+            direita, as setas ficam ao lado dele (antes ficavam por baixo e o
+            clique nao chegava ao botao) */}
+        <div className={`absolute z-10 flex items-center gap-1.5 ${encolherArea ? 'right-[calc(50%+0.5rem)]' : 'right-2 sm:right-6'}`}>
           {seriesValidas.length > 1 && (
             <button
               type="button"
