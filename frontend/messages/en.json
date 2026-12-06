@@ -721,7 +721,7 @@
     "instrucaoSeries": " Use the single arrow (‹ ›) to switch series and the double arrow (« ») to switch study.",
     "visualizadorOhifTitulo": "OHIF Viewer - Image #{numero}",
     "baixando": "Downloading...",
-    "baixarImagensZip": "⬇ Download images (ZIP, {total} slices)",
+    "baixarImagensZip": "⬇ Download study images (ZIP, {total} images from all series)",
     "baixarDicomZip": "⬇ Download DICOM (ZIP)",
     "baixar": "⬇ Download",
     "salva": "✓ Saved",
@@ -2288,7 +2288,8 @@
     "enterIniciar": "⏎ Press Enter to start curation (opens the microphone)",
     "pausadoAprovar": "Microphone closed — press Enter to approve",
     "naoEntendi": "I did not understand: “{texto}”. Say the option again.",
-    "espacoAudioDica": "Press space to curate by voice (tool in testing)"
+    "espacoAudioDica": "Press space to curate by voice (tool in testing)",
+    "microfoneLigado": "Microphone on"
   },
   "Macros": {
     "tituloPrefixo": "Curation",
@@ -4122,7 +4123,7 @@
       },
       "linhas": {
         "titulo": "The coloured lines show where the other slices pass",
-        "texto": "Drag a line to move the slice. Drag the DOT at its end to rotate and follow the structure (e.g. a tooth's long axis). In the panel, under \"Oblique planes\", you can rotate 1° at a time, type the angle or reset everything."
+        "texto": "Drag a line to move the slice. Drag the DOT at its end to rotate and follow the structure (e.g. a tooth's long axis). In the panel, in the \"Angle\" icon, you can rotate 1° at a time, type the angle or reset everything."
       },
       "mouse": {
         "titulo": "The mouse does the basics by itself",
@@ -4552,7 +4553,19 @@
       "aviso": "Only the image goes into the video, with the \"educational use\" mark. Measurements and on-screen text are left out."
     },
     "tresDAguarda": "The 3D appears when the volume finishes loading ({pct}%). The slices can already be used.",
-    "apagarEstaMedida": "Delete this measurement (Ctrl+Z brings it back)"
+    "apagarEstaMedida": "Delete this measurement (Ctrl+Z brings it back)",
+    "passarCortes": "Move through the slices of the active viewport",
+    "passarDez": "Move 10 slices",
+    "textoSeta": {
+      "titulo": "Arrow text",
+      "exemplo": "E.g.: mandibular canal",
+      "semTexto": "No text",
+      "ok": "Add"
+    },
+    "larguraNivel": "W {l} · L {n}",
+    "voxelDica": "Size of each tomography \"cube\" (voxel) in millimetres (side × side × height). All measurements are based on it.",
+    "escalaDica": "Density unit: HU (Hounsfield: air ≈ −1000, water 0, bone above 400) or the device's own scale, which Radix converts to an HU estimate (≈).",
+    "apagarTodasConfirmar": "Click again to delete all"
   },
   "Enviar": {
     "botao": "Send",

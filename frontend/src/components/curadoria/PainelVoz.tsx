@@ -736,7 +736,7 @@ export default function PainelVoz({
       <p className="max-w-56 truncate text-[11px] text-slate-400">{t('nadaOuvido')}</p>
     ) : null
     return (
-      <section aria-label={t('titulo')} onKeyDown={(e) => e.stopPropagation()} className="relative z-20 flex min-w-0 flex-nowrap items-center gap-2">
+      <section aria-label={t('titulo')} onKeyDown={(e) => e.stopPropagation()} className="relative z-20 flex min-w-0 flex-wrap items-center gap-2">
         <div className="group relative shrink-0">
           {botaoMicrofone(false, idDica)}
           <span
@@ -747,7 +747,18 @@ export default function PainelVoz({
             {t('espacoAudioDica')}
           </span>
         </div>
-        {aoLado && <div className="flex shrink-0 flex-nowrap items-center gap-2 whitespace-nowrap">{aoLado}</div>}
+        {/* BUG-12 (relatorio de 06/12/2026): enquanto o microfone ouve, um aviso
+            VERMELHO piscando fica a vista (antes so a dica do mouse dizia) */}
+        {(continuo ? escutando : gravando) && (
+          <span role="status" className="flex shrink-0 items-center gap-1.5 rounded-full border border-red-400/60 bg-red-500/15 px-2.5 py-1 text-[11px] font-semibold text-red-200">
+            <span aria-hidden="true" className="relative flex h-2.5 w-2.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500" />
+            </span>
+            {t('microfoneLigado')}
+          </span>
+        )}
+        {aoLado && <div className="flex flex-wrap items-center gap-2 whitespace-nowrap">{aoLado}</div>}
         {status}
         {duvidas.length > 0 && (
           <div className="absolute left-0 top-full z-40 mt-2 w-[min(28rem,90vw)] overflow-hidden rounded-xl border border-orange-300/50 bg-base-surface shadow-2xl">

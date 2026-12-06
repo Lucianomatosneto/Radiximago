@@ -381,7 +381,7 @@ describe('baixar, salvar e enviar por e-mail', () => {
       'GET /search/1/download/dicom.zip': { corpo: {} },
     })
     abrir(TRES)
-    await usuario.click(await screen.findByRole('button', { name: '⬇ Baixar imagens (ZIP, 12 cortes)' }))
+    await usuario.click(await screen.findByRole('button', { name: '⬇ Baixar imagens do estudo (ZIP, 12 imagens de todas as séries)' }))
     await usuario.click(botao('⬇ Baixar DICOM (ZIP)'))
     await waitFor(() => expect(baixados).toEqual(['radix-imago-1-imagens.zip', 'radix-imago-1-dicom.zip']))
     expect(screen.queryByRole('menuitem', { name: 'Esta imagem' })).toBeNull()
@@ -408,7 +408,7 @@ describe('baixar, salvar e enviar por e-mail', () => {
     expect(within(screen.getByRole('group', { name: 'ficha na estação' })).getByRole('button', { name: 'ampliar #5' })).toBeTruthy()
     const barra = screen.getByRole('group', { name: 'barra da estação' })
     for (const nome of ['⬇ Imagens (ZIP)', '⬇ DICOM (ZIP)', '★ Minhas imagens', 'Enviar']) expect(within(barra).getByRole('button', { name: nome })).toBeTruthy()
-    expect(within(barra).getByRole('button', { name: '⬇ Imagens (ZIP)' }).title).toBe('⬇ Baixar imagens (ZIP, 12 cortes)')
+    expect(within(barra).getByRole('button', { name: '⬇ Imagens (ZIP)' }).title).toBe('⬇ Baixar imagens do estudo (ZIP, 12 imagens de todas as séries)')
     // o resultado das acoes aparece na propria barra da Estacao
     await usuario.click(within(barra).getByRole('button', { name: '★ Minhas imagens' }))
     expect((await within(barra).findByRole('status')).textContent).toBe('Imagem salva em "Minhas imagens".')

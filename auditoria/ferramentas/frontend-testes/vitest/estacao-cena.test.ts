@@ -124,8 +124,19 @@ const falso = vi.hoisted(() => {
       estado: {} as Record<string, { modo: string; bindings?: unknown[] }>,
       addViewport: (vp: string) => g.viewports.push(vp),
       addTool: (nome: string, config?: Record<string, (x?: string) => unknown>) => g.ferramentas.push({ nome, config }),
-      setToolActive: (nome: string, o: { bindings: unknown[] }) => { g.estado[nome] = { modo: 'ativa', bindings: o.bindings } },
-      setToolPassive: (nome: string) => { g.estado[nome] = { modo: 'passiva' } },
+      // 06/12/2026 (BUG-01): como o MOTOR REAL - setToolActive SOMA os botoes
+      // aos que a ferramenta ja tinha; setToolPassive tira so o botao esquerdo
+      // (sem tecla) e a ferramenta segue ativa se sobrar algum botao
+      setToolActive: (nome: string, o: { bindings: { mouseButton?: number; modifierKey?: number }[] }) => {
+        const antes = (g.estado[nome]?.bindings ?? []) as { mouseButton?: number; modifierKey?: number }[]
+        const todos = [...antes, ...o.bindings].filter((b, i, l) => l.findIndex((x) => x.mouseButton === b.mouseButton && x.modifierKey === b.modifierKey) === i)
+        g.estado[nome] = { modo: 'ativa', bindings: todos }
+      },
+      setToolPassive: (nome: string) => {
+        const resto = ((g.estado[nome]?.bindings ?? []) as { mouseButton?: number; modifierKey?: number }[]).filter((b) => !(b.mouseButton === 1 && b.modifierKey === undefined))
+        g.estado[nome] = resto.length ? { modo: 'ativa', bindings: resto } : { modo: 'passiva', bindings: [] }
+      },
+      getToolOptions: (nome: string) => g.estado[nome],
       setToolEnabled: (nome: string) => { g.estado[nome] = { modo: 'ligada' } },
       getToolInstance: () => ({ resetCrosshairs: estado.resetCrosshairs, toolCenter: estado.centroLinhas }),
     }
@@ -395,19 +406,55 @@ describe('ferramentas', () => {
     cena.escolherFerramenta('linhas') // a mesma: nada muda
     cena.escolherFerramenta('janela')
     expect(g.estado.Crosshairs.modo).toBe('passiva')
-    expect(g.estado.WindowLevel.bindings).toEqual([{ mouseButton: B.Primary }, { mouseButton: B.Secondary }])
+    expect(g.estado.WindowLevel.bindings).toEqual(expect.arrayContaining([{ mouseButton: B.Primary }, { mouseButton: B.Secondary }]))
     cena.escolherFerramenta('mover')
     expect(g.estado.WindowLevel.bindings).toEqual([{ mouseButton: B.Secondary }])
-    expect(g.estado.Pan.bindings).toEqual([{ mouseButton: B.Primary }, { mouseButton: B.Auxiliary }])
+    expect(g.estado.Pan.bindings).toEqual(expect.arrayContaining([{ mouseButton: B.Primary }, { mouseButton: B.Auxiliary }]))
     cena.escolherFerramenta('zoom')
     expect(g.estado.Pan.bindings).toEqual([{ mouseButton: B.Auxiliary }])
-    expect(g.estado.Zoom.bindings).toEqual([{ mouseButton: B.Primary }, { mouseButton: B.Wheel, modifierKey: 17 }])
+    expect(g.estado.Zoom.bindings).toEqual(expect.arrayContaining([{ mouseButton: B.Primary }, { mouseButton: B.Wheel, modifierKey: 17 }]))
     cena.escolherFerramenta('distancia')
     expect(g.estado.Zoom.bindings).toEqual([{ mouseButton: B.Wheel, modifierKey: 17 }])
     expect(g.estado.Length).toEqual({ modo: 'ativa', bindings: [{ mouseButton: B.Primary }] })
     cena.escolherFerramenta('linhas')
     expect(g.estado.Length.modo).toBe('passiva')
     expect(cena.ferramentaAtual()).toBe('linhas')
+  })
+
+  // 06/12/2026 (relatorio de teste, BUG-01/05/06): depois de Janela, a Distancia
+  // nao desenhava ("o arraste so muda o brilho") - a Janela ficava com o botao
+  // esquerdo para sempre. Regra: SO UMA ferramenta tem o botao esquerdo.
+  it('so a ferramenta escolhida fica com o botao esquerdo, em qualquer ordem', async () => {
+    const { cena } = await abrirCena()
+    const g = grupo('-planos')!
+    const comEsquerdo = () => Object.entries(g.estado)
+      .filter(([, e]) => ((e.bindings ?? []) as { mouseButton?: number; modifierKey?: number }[]).some((b) => b.mouseButton === B.Primary && b.modifierKey === undefined))
+      .map(([n]) => n)
+    for (const nome of ['janela', 'distancia', 'mover', 'janela', 'zoom', 'area', 'linhas', 'densidade', 'janela', 'seta'] as const) {
+      cena.escolherFerramenta(nome)
+      expect(comEsquerdo()).toHaveLength(1)
+    }
+    expect(comEsquerdo()).toEqual(['ArrowAnnotate'])
+    // a janela continua no botao direito
+    expect(g.estado.WindowLevel.bindings).toEqual([{ mouseButton: B.Secondary }])
+  })
+
+  // 06/12/2026 (BUG-07 e textos): rotulos sobre a imagem em portugues e com a
+  // MESMA conversao do painel (exame na escala do aparelho -> ≈ HU)
+  it('rotulos da area, do retangulo e da densidade: portugues e a mesma conversao do painel', async () => {
+    const { cena } = await abrirCena()
+    const g = grupo('-planos')!
+    const config = (nome: string) => g.ferramentas.find((f) => f.nome === nome)?.config as unknown as { getTextLines: (d: unknown, alvo: string) => string[] | undefined }
+    const dados = { cachedStats: { a: { area: 12.345, areaUnit: 'mm²', mean: 1373, max: 2000, min: 1000, stdDev: 50 } } }
+    // exame em HU: valor direto
+    ;(cena as unknown as { escala: unknown }).escala = { a: 1, b: 0, emHu: true }
+    expect(config('EllipticalROI').getTextLines(dados, 'a')).toEqual(['Área: 12,3 mm²', 'Média: 1373 HU', 'Mín.: 1000 HU · Máx.: 2000 HU', 'Desvio-padrão: 50'])
+    // escala do aparelho (valor = b + a*HU): estimativa com ≈, igual ao painel
+    ;(cena as unknown as { escala: unknown }).escala = { a: 2, b: 1000, emHu: false }
+    expect(config('RectangleROI').getTextLines(dados, 'a')).toEqual(['Área: 12,3 mm²', 'Média: ≈ 187 HU', 'Mín.: ≈ 0 HU · Máx.: ≈ 500 HU', 'Desvio-padrão: 25'])
+    expect(config('RectangleROI').getTextLines({ cachedStats: { a: { area: 3, isEmptyArea: true } } }, 'a')).toEqual(['Área: não disponível em plano oblíquo'])
+    expect(config('Probe').getTextLines({ cachedStats: { a: { value: 1400 } } }, 'a')).toEqual(['Densidade: ≈ 200 HU'])
+    expect(config('Probe').getTextLines({ cachedStats: { a: {} } }, 'a')).toBeUndefined()
   })
 
   it('sem grupo (cena fechada) escolher nao faz nada', () => {

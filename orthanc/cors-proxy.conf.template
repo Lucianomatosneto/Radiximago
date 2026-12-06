@@ -77,11 +77,20 @@ map $request_uri $radix_chave_portaria {
 
 # COMPRESSAO (05/12/2026): as listas DICOMweb (metadados de series e
 # cortes) sao texto JSON grande e repetitivo; comprimido viaja ~5x menor.
-# As imagens em si (application/dicom, octet-stream) nao entram aqui.
+# 06/12/2026 (relatorio de teste, BUG-10 "carga lenta"): os CORTES tambem
+# (multipart/related e octet-stream). Corte de tomografia sem compressao tem
+# muito "ar" (zeros) e fica bem menor - pelo tunel, a tomografia de 400
+# cortes (~200 MB) subia inteira pela internet de casa. Nivel 1 (o mais leve
+# para o processador); o navegador descomprime sozinho, sem mudar a imagem
+# (compressao sem perda). Os cortes vem como "multipart/related; type=...;
+# boundary=...", e o Nginx so reconhece o tipo pela lista quando NAO ha
+# parametros: por isso, no endereco das imagens (location /, abaixo), vale
+# "gzip_types *" (qualquer tipo).
 gzip on;
 gzip_proxied any;
 gzip_vary on;
 gzip_min_length 1024;
+gzip_comp_level 1;
 gzip_types application/dicom+json application/json text/plain;
 
 server {
@@ -140,6 +149,9 @@ server {
 
         # o preflight (OPTIONS, acima) responde antes desta checagem
         auth_request /_radix_autorizar;
+
+        # cortes comprimidos (ver COMPRESSAO no alto; BUG-10 de 06/12/2026)
+        gzip_types *;
 
         # com variavel e sem caminho, o endereco pedido segue igual ao original
         set $radix_orthanc radix-orthanc;

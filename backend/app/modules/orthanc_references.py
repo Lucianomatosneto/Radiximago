@@ -210,3 +210,14 @@ def visivel_para(ref: "OrthancReference", usuario_id: int, perfil: str) -> bool:
 # a tabela aparelhos_rede precisa estar registrada sempre que esta for usada
 # (chave estrangeira aparelho_id) - inclusive em roteiros avulsos
 from app.modules import aparelhos as _aparelhos  # noqa: E402,F401
+
+
+def chaves_da_serie(serie_uid: str) -> list[str]:
+    """
+    Valores possiveis da coluna series_instance_uid para uma serie pedida
+    pelo UID DICOM: o proprio UID e o(s) ID(s) internos do Orthanc (que e o
+    que a sincronizacao grava). 06/12/2026, relatorio BUG-03.
+    """
+    from app.modules import orthanc_client
+
+    return list(dict.fromkeys([serie_uid, *orthanc_client.ids_internos_da_serie(serie_uid)]))

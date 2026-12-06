@@ -92,8 +92,10 @@ def _exame_da_serie(db: Session, serie_uid: str, usuario: User) -> OrthancRefere
     pessoa pode abrir o estudo no visualizador, pode gerar na propria pasta"""
     from app.modules.visualizador_router import _uids_permitidos
 
+    # o banco guarda o ID interno do Orthanc; a Estacao manda o UID DICOM (BUG-03)
+    from app.modules.orthanc_references import chaves_da_serie
     refs = (db.query(OrthancReference)
-            .filter(OrthancReference.series_instance_uid == serie_uid, OrthancReference.ativo.is_(True))
+            .filter(OrthancReference.series_instance_uid.in_(chaves_da_serie(serie_uid)), OrthancReference.ativo.is_(True))
             .order_by(OrthancReference.id).all())
     for ref in refs:
         if ref.study_instance_uid and _uids_permitidos(db, usuario, frozenset({ref.study_instance_uid})):

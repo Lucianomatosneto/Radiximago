@@ -338,7 +338,24 @@ export class Cena {
       // a espessura e a do painel (os quadradinhos da ferramenta ficam desligados)
       getReferenceLineSlabThicknessControlsOn: () => false,
     })
-    ;(['janela', 'mover', 'zoom', 'cortes', 'escala', ...MEDIDAS] as NomeFerramenta[]).forEach((n) => planos.addTool(FERRAMENTAS[n]))
+    // BUG-07 e textos (relatorio de 06/12/2026): os rotulos SOBRE A IMAGEM em
+    // portugues e com a MESMA conversao do painel - o motor escrevia o valor
+    // cru do aparelho com a etiqueta "HU" (ex.: "Mean: 1373 HU") enquanto o
+    // painel mostrava a estimativa em HU ("≈ 357 HU")
+    const textoArea = (data: { cachedStats?: Record<string, Record<string, unknown>> }, alvo: string) => this.rotulosDaArea(data, alvo)
+    const textoPonto = (data: { cachedStats?: Record<string, Record<string, unknown>> }, alvo: string) => this.rotulosDoPonto(data, alvo)
+    ;(['janela', 'mover', 'zoom', 'cortes', 'escala', ...MEDIDAS] as NomeFerramenta[]).forEach((n) => {
+      if (n === 'area' || n === 'retangulo') planos.addTool(FERRAMENTAS[n], { getTextLines: textoArea })
+      else if (n === 'densidade') planos.addTool(FERRAMENTAS[n], { getTextLines: textoPonto })
+      // BUG-14: o texto da seta e pedido num campo DENTRO da Estacao (o motor
+      // usava window.prompt, que trava a pagina)
+      else if (n === 'seta') planos.addTool(FERRAMENTAS[n], {
+        getTextCallback: (pronto: (texto: string) => void) => this.pedirTextoDaSeta('', pronto),
+        changeTextCallback: (dados: { data?: { text?: string } }, _evento: unknown, pronto: (texto: string) => void) =>
+          this.pedirTextoDaSeta(dados?.data?.text ?? '', pronto),
+      })
+      else planos.addTool(FERRAMENTAS[n])
+    })
     planos.setToolActive(FERRAMENTAS.janela, { bindings: [{ mouseButton: B.Secondary }] })
     planos.setToolActive(FERRAMENTAS.mover, { bindings: [{ mouseButton: B.Auxiliary }] })
     planos.setToolActive(FERRAMENTAS.cortes, { bindings: [{ mouseButton: B.Wheel }] })
@@ -353,6 +370,81 @@ export class Cena {
     tres.setToolActive(FERRAMENTAS.girar3d, { bindings: [{ mouseButton: B.Primary }] })
     tres.setToolActive(FERRAMENTAS.mover, { bindings: [{ mouseButton: B.Auxiliary }] })
     tres.setToolActive(FERRAMENTAS.zoom, { bindings: [{ mouseButton: B.Secondary }, { mouseButton: B.Wheel }] })
+    this.protegerFerramentas3d()
+  }
+
+  /**
+   * BUG-01 (relatorio de 06/12/2026): enquanto o 3D ainda nao foi montado (o
+   * volume nao terminou de chegar), girar ou recortar o 3D procura o "actor"
+   * do quadro, que nao existe: o motor dava erro ("reading 'actor'") NO MEIO
+   * do clique e o controle do mouse ficava travado - as medidas dos outros
+   * quadros paravam de desenhar (na Curadoria, onde o volume demorava mais).
+   * Aqui: sem 3D montado, o clique no 3D e simplesmente ignorado.
+   */
+  private protegerFerramentas3d() {
+    const g = tools.ToolGroupManager.getToolGroup(this.grupo3d) as unknown as {
+      getToolInstance?: (nome: string) => { preMouseDownCallback?: (evt: { detail: { element: HTMLDivElement } }) => unknown } | undefined
+    } | undefined
+    for (const nome of [FERRAMENTAS.girar3d, FERRAMENTAS.recorte3d]) {
+      const inst = g?.getToolInstance?.(nome)
+      const original = inst?.preMouseDownCallback
+      if (!inst || typeof original !== 'function') continue
+      inst.preMouseDownCallback = (evt) => {
+        try {
+          const vp = core.getEnabledElement(evt.detail.element)?.viewport as unknown as { getDefaultActor?: () => { actor?: unknown } | undefined } | undefined
+          if (!vp?.getDefaultActor?.()?.actor) return true
+          return original.call(inst, evt)
+        } catch {
+          return true
+        }
+      }
+    }
+  }
+
+  /** quem mostra o campo do texto da seta (a tela da Estacao); sem ele, seta sem texto */
+  aoPedirTexto: ((inicial: string, pronto: (texto: string) => void) => void) | null = null
+  private pedirTextoDaSeta(inicial: string, pronto: (texto: string) => void) {
+    if (this.aoPedirTexto) this.aoPedirTexto(inicial, pronto)
+    else pronto(inicial)
+  }
+
+  /** valor de densidade como texto: HU de verdade, ou a estimativa (≈) quando o exame vem na escala do aparelho */
+  private textoHu(v: unknown): string | null {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return null
+    if (!this.escala || this.escala.emHu) return `${Math.round(v)} HU`
+    return `≈ ${Math.round(paraHu(this.escala, v))} HU`
+  }
+
+  private rotulosDaArea(data: { cachedStats?: Record<string, Record<string, unknown>> }, alvo: string): string[] {
+    const st = data.cachedStats?.[alvo] ?? {}
+    const linhas: string[] = []
+    const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : null)
+    const area = n(st.area)
+    if (area !== null) {
+      linhas.push(st.isEmptyArea ? 'Área: não disponível em plano oblíquo' : `Área: ${area.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${String(st.areaUnit ?? 'mm²')}`)
+    }
+    const media = this.textoHu(st.mean)
+    if (media) linhas.push(`Média: ${media}`)
+    const max = this.textoHu(st.max)
+    const min = this.textoHu(st.min)
+    if (max && min) linhas.push(`Mín.: ${min} · Máx.: ${max}`)
+    const dp = n(st.stdDev)
+    if (dp !== null) linhas.push(`Desvio-padrão: ${Math.round(this.escala && !this.escala.emHu ? dp / (this.escala.a || 1) : dp)}`)
+    return linhas
+  }
+
+  private rotulosDoPonto(data: { cachedStats?: Record<string, Record<string, unknown>> }, alvo: string): string[] | undefined {
+    const st = data.cachedStats?.[alvo] ?? {}
+    const valor = Array.isArray(st.value) ? st.value[0] : st.value
+    const texto = this.textoHu(valor)
+    return texto ? [`Densidade: ${texto}`] : undefined
+  }
+
+  /** passa `delta` cortes no quadro (setas do teclado; BUG-11 do relatorio de 06/12/2026) */
+  passarCorte(plano: Plano, delta: number) {
+    const v = this.vp(plano)
+    if (!v || plano === 'tresD' || !Number.isFinite(delta) || delta === 0) return
+    try { core.utilities.scroll(v as never, { delta }) } catch { /* fim do volume */ }
   }
 
   /** ferramenta do botao esquerdo nos planos */
@@ -362,11 +454,20 @@ export class Cena {
     const B = tools.Enums.MouseBindings
     const atual = this.ferramenta
     if (atual === nome) return
-    // a ferramenta anterior sai do botao esquerdo (as linhas continuam na tela)
-    if (atual === 'janela') g.setToolActive(FERRAMENTAS.janela, { bindings: [{ mouseButton: B.Secondary }] })
-    else if (atual === 'mover') g.setToolActive(FERRAMENTAS.mover, { bindings: [{ mouseButton: B.Auxiliary }] })
-    else if (atual === 'zoom') g.setToolActive(FERRAMENTAS.zoom, { bindings: [{ mouseButton: B.Wheel, modifierKey: tools.Enums.KeyboardBindings.Ctrl }] })
-    else g.setToolPassive(FERRAMENTAS[atual])
+    // BUG-01/05/06 (relatorio de 06/12/2026): no motor, setToolActive SOMA os
+    // botoes aos que a ferramenta ja tinha (nao troca). A janela, por exemplo,
+    // ficava com o botao esquerdo para sempre depois de escolhida uma vez, e
+    // brigava com a Distancia ("o arraste so muda o brilho"). Agora o botao
+    // esquerdo sai de TODAS as outras ferramentas dos planos; setToolPassive
+    // tira so o esquerdo e mantem direito/meio/roda (que seguem ativos).
+    const opcoes = g as unknown as { getToolOptions?: (n: string) => { bindings?: { mouseButton?: number; modifierKey?: number }[] } | undefined }
+    for (const n of Object.keys(FERRAMENTAS) as NomeFerramenta[]) {
+      if (n === nome) continue
+      const ligacoes = opcoes.getToolOptions?.(FERRAMENTAS[n])?.bindings ?? []
+      if (ligacoes.some((l) => l.mouseButton === B.Primary && l.modifierKey === undefined)) {
+        try { g.setToolPassive(FERRAMENTAS[n]) } catch { /* ferramenta fora deste grupo */ }
+      }
+    }
     if (nome === 'janela') g.setToolActive(FERRAMENTAS.janela, { bindings: [{ mouseButton: B.Primary }, { mouseButton: B.Secondary }] })
     else if (nome === 'mover') g.setToolActive(FERRAMENTAS.mover, { bindings: [{ mouseButton: B.Primary }, { mouseButton: B.Auxiliary }] })
     else if (nome === 'zoom') g.setToolActive(FERRAMENTAS.zoom, { bindings: [{ mouseButton: B.Primary }, { mouseButton: B.Wheel, modifierKey: tools.Enums.KeyboardBindings.Ctrl }] })
@@ -1211,9 +1312,26 @@ export class Cena {
   }
 
   /** foto do quadro (PNG) - so o que esta na tela */
+  /** foto PNG do quadro, com a marca "uso educacional" no canto (P2 do relatorio de 06/12/2026) */
   foto(plano: Plano): string | null {
     try {
-      return this.vp(plano)?.canvas.toDataURL('image/png') ?? null
+      const origem = this.vp(plano)?.canvas
+      if (!origem) return null
+      const tela = document.createElement('canvas')
+      tela.width = origem.width
+      tela.height = origem.height
+      const ctx = tela.getContext('2d')
+      if (!ctx) return origem.toDataURL('image/png')
+      ctx.drawImage(origem, 0, 0)
+      const tamanho = Math.max(12, Math.round(tela.height / 40))
+      ctx.font = `600 ${tamanho}px system-ui, sans-serif`
+      ctx.textAlign = 'right'
+      ctx.textBaseline = 'bottom'
+      ctx.fillStyle = 'rgba(0,0,0,0.55)'
+      ctx.fillText(MARCA_DO_VIDEO, tela.width - tamanho * 0.6 + 1, tela.height - tamanho * 0.5 + 1)
+      ctx.fillStyle = 'rgba(255,255,255,0.85)'
+      ctx.fillText(MARCA_DO_VIDEO, tela.width - tamanho * 0.6, tela.height - tamanho * 0.5)
+      return tela.toDataURL('image/png')
     } catch {
       return null
     }

@@ -721,7 +721,7 @@
     "instrucaoSeries": " Use la flecha simple (‹ ›) para cambiar de serie y la flecha doble (« ») para cambiar de estudio.",
     "visualizadorOhifTitulo": "Visor OHIF - Imagen #{numero}",
     "baixando": "Descargando...",
-    "baixarImagensZip": "⬇ Descargar imágenes (ZIP, {total} cortes)",
+    "baixarImagensZip": "⬇ Descargar imágenes del estudio (ZIP, {total} imágenes de todas las series)",
     "baixarDicomZip": "⬇ Descargar DICOM (ZIP)",
     "baixar": "⬇ Descargar",
     "salva": "✓ Guardada",
@@ -2288,7 +2288,8 @@
     "enterIniciar": "⏎ Presione Enter para iniciar la curaduría (abre el micrófono)",
     "pausadoAprovar": "Micrófono cerrado — presione Enter para aprobar",
     "naoEntendi": "No entendí: “{texto}”. Diga de nuevo la opción.",
-    "espacoAudioDica": "Presione espacio para curar con audio (herramienta en prueba)"
+    "espacoAudioDica": "Presione espacio para curar con audio (herramienta en prueba)",
+    "microfoneLigado": "Micrófono encendido"
   },
   "Macros": {
     "tituloPrefixo": "Macros de la",
@@ -4122,7 +4123,7 @@
       },
       "linhas": {
         "titulo": "Las líneas de colores muestran por dónde pasan los otros cortes",
-        "texto": "Arrastre una línea para mover el corte. Arrastre la BOLITA de la punta para girar y seguir la estructura (ej.: el eje largo del diente). En el panel, en \"Planos oblicuos\", se puede girar de 1° en 1°, escribir el ángulo o volver todo a lo normal."
+        "texto": "Arrastre una línea para mover el corte. Arrastre la BOLITA de la punta para girar y seguir la estructura (ej.: el eje largo del diente). En el panel, en el icono \"Ángulo\", se puede girar de 1° en 1°, escribir el ángulo o volver todo a lo normal."
       },
       "mouse": {
         "titulo": "El ratón hace lo básico solo",
@@ -4552,7 +4553,19 @@
       "aviso": "Solo la imagen entra en el video, con la marca \"uso educativo\". Las medidas y los textos de la pantalla no entran."
     },
     "tresDAguarda": "El 3D aparece cuando el volumen termine de cargar ({pct}%). Los cortes ya se pueden usar.",
-    "apagarEstaMedida": "Borrar esta medida (Ctrl+Z la recupera)"
+    "apagarEstaMedida": "Borrar esta medida (Ctrl+Z la recupera)",
+    "passarCortes": "Pasar los cortes del cuadro activo",
+    "passarDez": "Pasar 10 cortes",
+    "textoSeta": {
+      "titulo": "Texto de la flecha",
+      "exemplo": "Ej.: canal mandibular",
+      "semTexto": "Sin texto",
+      "ok": "Poner"
+    },
+    "larguraNivel": "Anch. {l} · Niv. {n}",
+    "voxelDica": "Tamaño de cada \"cubito\" de la tomografía, en milímetros (lado × lado × altura). Es la base de todas las medidas.",
+    "escalaDica": "Unidad de la densidad: HU (Hounsfield: aire ≈ −1000, agua 0, hueso por encima de 400) o la escala del propio equipo, que Radix convierte en una estimación en HU (≈).",
+    "apagarTodasConfirmar": "Haga clic de nuevo para borrar todas"
   },
   "Enviar": {
     "botao": "Enviar",

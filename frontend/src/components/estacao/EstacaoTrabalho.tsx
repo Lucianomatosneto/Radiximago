@@ -49,7 +49,7 @@ import { letrasDasBordas } from '../../lib/estacao/orientacao'
 import type { NomeFerramenta } from '../../lib/estacao/motor'
 import type { Cena, EstadoVolume, InfoQuadro, Medida, ModoEspessura, Plano } from '../../lib/estacao/cena'
 import type { SerieResumo } from '../../lib/estacao/dados'
-import { ALTERNAR_DESLIGADO, ALTERNAR_LIGADO, BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, DESLIZANTE, FOCO, FUNDO, SUCESSO, VIDRO } from './estilo'
+import { ALTERNAR_DESLIGADO, ALTERNAR_LIGADO, BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, CAMPO, DESLIZANTE, FOCO, FUNDO, SUCESSO, VIDRO } from './estilo'
 
 export type Layout = 'quatro' | 'principal' | 'tres' | 'um'
 
@@ -213,6 +213,7 @@ function GradeDoPainel({ atual, aoEscolher, grupos, t, medidas }: {
   medidas: number
 }) {
   return (
+    <>
     <div role="group" aria-label={t('grupos.rotulo')} className="sticky top-0 z-10 grid grid-cols-4 gap-1 border-b border-white/[0.08] bg-slate-950/80 p-2 backdrop-blur">
       {grupos.map(({ chave, icone: Icone }) => (
         <button
@@ -235,10 +236,13 @@ function GradeDoPainel({ atual, aoEscolher, grupos, t, medidas }: {
       {/* 05/12/2026 (pedido do Luciano: "nao entendo o que cada um e capaz de
           fazer"): a descricao do icone escolhido fica ESCRITA logo abaixo da
           grade - antes so aparecia parando o mouse em cima (e no celular nem isso) */}
-      <p data-testid="descricao-grupo" className="col-span-4 mt-1 rounded-lg bg-white/[0.04] px-2 py-1.5 text-[11px] leading-snug text-slate-300">
-        <b className="font-semibold text-white">{t(`grupos.${atual}.nome`)}:</b> {t(`grupos.${atual}.dica`)}
-      </p>
     </div>
+    {/* BUG-14: a descricao ROLA com o conteudo (so a grade de icones fica presa
+        no alto) - presa, ela cobria titulos e botoes, como "Gerar e salvar" */}
+    <p data-testid="descricao-grupo" className="mx-2 mt-2 rounded-lg bg-white/[0.04] px-2 py-1.5 text-[11px] leading-snug text-slate-300">
+      <b className="font-semibold text-white">{t(`grupos.${atual}.nome`)}:</b> {t(`grupos.${atual}.dica`)}
+    </p>
+    </>
   )
 }
 
@@ -446,6 +450,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
         minha = c
         cena.current?.fechar()
         cena.current = c
+        c.aoPedirTexto = (inicial, pronto) => setTextoSeta({ valor: inicial, pronto })
         await c.abrir(estudo, serie, {
           axial: elementos.axial.current!,
           sagital: elementos.sagital.current!,
@@ -496,7 +501,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   }, [layout, ativo, painel, telaCheia])
 
   useEffect(() => {
-    const aoMudar = () => setTelaCheia(!!document.fullscreenElement)
+    // so conta a tela cheia DA ESTACAO (a tela de fora pode ter a dela - BUG-08)
+    const aoMudar = () => setTelaCheia(!!raiz.current && document.fullscreenElement === raiz.current)
     document.addEventListener('fullscreenchange', aoMudar)
     return () => document.removeEventListener('fullscreenchange', aoMudar)
   }, [])
@@ -553,6 +559,15 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     cena.current?.apagarMedida(uid)
     setApagavel(null)
     setHistorico(cena.current?.estadoHistorico?.() ?? historico)
+  }
+
+  const [confirmarApagarTodas, setConfirmarApagarTodas] = useState(false)
+  // BUG-14: texto da "Seta com texto" num campo dentro da Estacao
+  const [textoSeta, setTextoSeta] = useState<{ valor: string; pronto: (texto: string) => void } | null>(null)
+  function terminarTextoSeta(confirmar: boolean) {
+    if (!textoSeta) return
+    textoSeta.pronto(confirmar ? textoSeta.valor.trim().slice(0, 80) : '')
+    setTextoSeta(null)
   }
 
   function desfazer() { const h = cena.current?.desfazer(); if (h) setHistorico(h) }
@@ -644,8 +659,11 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
 
   async function alternarTelaCheia() {
     try {
-      if (!document.fullscreenElement) await raiz.current?.requestFullscreen()
-      else await document.exitFullscreen()
+      // BUG-08 (relatorio de 06/12/2026): a Estacao fica dentro de outra area
+      // que JA pode estar em tela cheia (o visualizador ou a Curadoria). Antes,
+      // "ja existe tela cheia" fazia SAIR em vez de por a Estacao em tela cheia.
+      if (document.fullscreenElement === raiz.current) await document.exitFullscreen()
+      else await raiz.current?.requestFullscreen()
     } catch {
       // navegador recusou: segue como esta
     }
@@ -866,6 +884,10 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     return () => document.removeEventListener('pointerdown', aoApertar, true)
   }, [embutida])
 
+  // o que o teclado precisa saber sem recriar o ouvinte a cada mudanca
+  const teclasRef = useRef({ atalhos: false, marcandoCanal: false, ativo: 'axial' as Plano, pararCanal: () => {} })
+  teclasRef.current = { atalhos, marcandoCanal: plan.marcandoCanal, ativo, pararCanal: () => marcarCanal(false) }
+
   // atalhos de teclado (fora de campos de texto)
   useEffect(() => {
     function aoTeclar(ev: KeyboardEvent) {
@@ -882,6 +904,12 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       // tracando a arcada: Esc para; Backspace tira o ultimo ponto
       if (tracandoRef.current && ev.key === 'Escape') { setTracando(false); ev.preventDefault(); return }
       if (tracandoRef.current && ev.key === 'Backspace') { setArcada((a) => a.slice(0, -1)); ev.preventDefault(); return }
+      // BUG-14: Esc fecha a lista de atalhos e para a marcacao do canal
+      if (ev.key === 'Escape' && teclasRef.current.atalhos) { setAtalhos(false); ev.preventDefault(); return }
+      if (ev.key === 'Escape' && teclasRef.current.marcandoCanal) { teclasRef.current.pararCanal(); ev.preventDefault(); return }
+      // BUG-11: setas para cima/baixo (e PageUp/PageDown, de 10 em 10) passam os cortes do quadro ativo
+      const passo = { ArrowUp: -1, ArrowDown: 1, PageUp: -10, PageDown: 10 }[ev.key]
+      if (passo && teclasRef.current.ativo !== 'tresD') { cena.current?.passarCorte(teclasRef.current.ativo, passo); ev.preventDefault(); return }
       const k = ev.key.toUpperCase()
       const f = [...FERRAMENTAS_BARRA, ...MEDIDAS_BARRA].find((x) => x.tecla === k)
       if (f) { escolher(f.nome); ev.preventDefault(); return }
@@ -909,7 +937,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       ref={raiz}
       data-estacao
       data-embutida={embutida ? '' : undefined}
-      className={`tela-estacao ${embutida ? 'relative h-full w-full rounded-2xl' : 'fixed inset-0 z-50'} grid select-none grid-cols-[60px_minmax(0,1fr)_auto] grid-rows-[52px_minmax(0,1fr)_30px] gap-2 p-2 text-slate-200`}
+      className={`tela-estacao ${embutida ? 'relative isolate z-0 h-full w-full rounded-2xl' : 'fixed inset-0 z-50'} grid select-none grid-cols-[60px_minmax(0,1fr)_auto] grid-rows-[52px_minmax(0,1fr)_30px] gap-2 p-2 text-slate-200`}
       style={{
         colorScheme: 'dark',
         background: FUNDO,
@@ -943,7 +971,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             {serieAtual ? t('resumoSerie', { numero: serieAtual.numero ?? '—', cortes: serieAtual.cortes, modalidade: serieAtual.modalidade }) : t('carregando')}
           </p>
         </div>
-        <div role="group" aria-label={t('layouts')} className="mx-auto flex items-center gap-1 rounded-xl border border-white/10 bg-black/20 p-1">
+        <div role="group" aria-label={t('layouts')} className="mx-auto flex shrink-0 items-center gap-1 rounded-xl border border-white/10 bg-black/20 p-1">
           {LAYOUTS.map(({ chave, icone: Icone, tecla }) => (
             <button
               key={chave}
@@ -959,20 +987,22 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           ))}
         </div>
         {barraAcoes && (
-          <div role="group" aria-label={t('acoes')} className="flex shrink-0 items-center gap-1.5">
+          // BUG-14: em tela estreita (ex.: 1150 px) as acoes rolam de lado em vez
+          // de empurrar para fora os botoes do canto (painel, tela cheia, ajuda)
+          <div role="group" aria-label={t('acoes')} className="flex min-w-0 shrink items-center gap-1.5 overflow-x-auto [scrollbar-width:thin]">
             {barraAcoes}
           </div>
         )}
-        <button type="button" onClick={() => setGuia(0)} aria-label={t('guia.abrir')} title={t('guia.abrir')} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
+        <button type="button" onClick={() => setGuia(0)} aria-label={t('guia.abrir')} title={t('guia.abrir')} className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
           <HelpCircle aria-hidden="true" className="h-4 w-4" />
         </button>
-        <button type="button" onClick={() => setAtalhos((v) => !v)} aria-pressed={atalhos} aria-label={t('atalhos')} title={`${t('atalhos')} (?)`} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
+        <button type="button" onClick={() => setAtalhos((v) => !v)} aria-pressed={atalhos} aria-label={t('atalhos')} title={`${t('atalhos')} (?)`} className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
           <Keyboard aria-hidden="true" className="h-4 w-4" />
         </button>
-        <button type="button" onClick={() => void alternarTelaCheia()} aria-label={telaCheia ? t('sairTelaCheia') : t('telaCheia')} title={`${telaCheia ? t('sairTelaCheia') : t('telaCheia')} (F)`} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
+        <button type="button" onClick={() => void alternarTelaCheia()} aria-label={telaCheia ? t('sairTelaCheia') : t('telaCheia')} title={`${telaCheia ? t('sairTelaCheia') : t('telaCheia')} (F)`} className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
           {telaCheia ? <Shrink aria-hidden="true" className="h-4 w-4" /> : <Expand aria-hidden="true" className="h-4 w-4" />}
         </button>
-        <button type="button" onClick={() => setPainel((v) => !v)} aria-pressed={painel} aria-label={painel ? t('fecharPainel') : t('abrirPainel')} title={`${painel ? t('fecharPainel') : t('abrirPainel')} (P)`} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
+        <button type="button" onClick={() => setPainel((v) => !v)} aria-pressed={painel} aria-label={painel ? t('fecharPainel') : t('abrirPainel')} title={`${painel ? t('fecharPainel') : t('abrirPainel')} (P)`} className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
           {painel ? <PanelRightClose aria-hidden="true" className="h-4 w-4" /> : <PanelRightOpen aria-hidden="true" className="h-4 w-4" />}
         </button>
         {!embutida && (
@@ -1031,6 +1061,22 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           <Camera aria-hidden="true" className="h-[18px] w-[18px]" />
         </button>
       </nav>
+
+      {textoSeta && (
+        <div role="dialog" aria-modal="true" aria-label={t('textoSeta.titulo')} className="absolute inset-0 z-[70] flex items-center justify-center bg-black/50">
+          <form onSubmit={(e) => { e.preventDefault(); terminarTextoSeta(true) }} className="w-80 space-y-2 rounded-2xl border border-white/15 bg-slate-950 p-4 text-slate-100 shadow-2xl">
+            <label className="block text-sm font-semibold">{t('textoSeta.titulo')}
+              <input autoFocus maxLength={80} value={textoSeta.valor} onChange={(e) => setTextoSeta({ ...textoSeta, valor: e.target.value })}
+                onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); terminarTextoSeta(false) } }}
+                placeholder={t('textoSeta.exemplo')} className={`mt-1.5 ${CAMPO}`} />
+            </label>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => terminarTextoSeta(false)} className={BOTAO_SECUNDARIO}>{t('textoSeta.semTexto')}</button>
+              <button type="submit" className={BOTAO_PRINCIPAL}>{t('textoSeta.ok')}</button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* ------------------------------------------------ quadros */}
       <main
@@ -1105,10 +1151,10 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               </div>
               {l && (
                 <>
-                  <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1.5 -translate-x-1/2 text-[11px] font-semibold text-slate-300/80">{l.cima}</span>
-                  <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[11px] font-semibold text-slate-300/80">{l.baixo}</span>
-                  <span aria-hidden="true" className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-300/80">{l.esquerda}</span>
-                  <span aria-hidden="true" className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-300/80">{l.direita}</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1.5 -translate-x-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.cima}</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.baixo}</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.esquerda}</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.direita}</span>
                 </>
               )}
               {/* 05/12/2026 (item 4): o 3D so e montado quando o volume termina de chegar */}
@@ -1121,7 +1167,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               {i && p !== 'tresD' && (
                 <span className="pointer-events-none absolute left-2 top-8 rounded bg-black/45 px-1.5 py-0.5 font-mono text-[10px] leading-tight text-slate-300">
                   {t('corteDe', { n: i.corte, total: i.total })} · {Math.round(i.zoom * 100)}%
-                  {i.largura !== null && <><br />L {i.largura} · N {i.nivel}</>}
+                  {i.largura !== null && <><br />{t('larguraNivel', { l: i.largura, n: i.nivel ?? '' })}</>}
                   {i.inclinacao !== null && i.inclinacao !== undefined && i.inclinacao !== 0 && <><br />∠ {numero(i.inclinacao, 1)}°</>}
                 </span>
               )}
@@ -1140,7 +1186,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               {[...FERRAMENTAS_BARRA, ...MEDIDAS_BARRA].map((f) => (
                 <div key={f.nome} className="flex justify-between gap-2"><dt className="text-slate-400">{t(`ferramenta.${f.nome}`)}</dt><dd><kbd className="rounded border border-white/20 px-1.5 font-mono">{f.tecla}</kbd></dd></div>
               ))}
-              {[['layouts', '1–4'], ['telaCheia', 'F'], ['inverter', 'I'], ['abrirPainel', 'P'], ['voltarLinhas', 'Esc'], ['girarUm', '[  ]'], ['girarCinco', 'Shift + [  ]']].map(([k, tecla]) => (
+              {[['layouts', '1–4'], ['passarCortes', '↑ ↓'], ['passarDez', 'PgUp PgDn'], ['desfazer', 'Ctrl+Z'], ['telaCheia', 'F'], ['inverter', 'I'], ['abrirPainel', 'P'], ['voltarLinhas', 'Esc'], ['girarUm', '[  ]'], ['girarCinco', 'Shift + [  ]']].map(([k, tecla]) => (
                 <div key={k} className="flex justify-between gap-2"><dt className="text-slate-400">{t(k)}</dt><dd><kbd className="rounded border border-white/20 px-1.5 font-mono">{tecla}</kbd></dd></div>
               ))}
             </dl>
@@ -1232,9 +1278,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               <dl className="grid grid-cols-2 gap-1 text-xs">
                 <dt className="text-slate-400">{t('matriz')}</dt>
                 <dd className="text-right font-mono text-slate-200">{volume.dimensoes.join(' × ')}</dd>
-                <dt className="text-slate-400">{t('voxel')}</dt>
+                <dt className="text-slate-400" title={t('voxelDica')}>{t('voxel')}</dt>
                 <dd className="text-right font-mono text-slate-200">{volume.espacamento.map((e) => numero(e, 2)).join(' × ')} mm</dd>
-                <dt className="text-slate-400">{t('escala')}</dt>
+                <dt className="text-slate-400" title={t('escalaDica')}>{t('escala')}</dt>
                 <dd className="text-right text-slate-200">{volume.escala?.emHu ? 'HU' : t('escalaPropria')}</dd>
               </dl>
             ) : (
@@ -1680,7 +1726,12 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                     </li>
                   ))}
                 </ul>
-                <Pilula onClick={() => cena.current?.apagarMedidas()}>{t('apagarTodas')}</Pilula>
+                {/* P2: "Apagar todas" pede confirmacao (2o clique) */}
+                {confirmarApagarTodas ? (
+                  <Pilula onClick={() => { cena.current?.apagarMedidas(); setConfirmarApagarTodas(false) }}>{t('apagarTodasConfirmar')}</Pilula>
+                ) : (
+                  <Pilula onClick={() => { setConfirmarApagarTodas(true); setTimeout(() => setConfirmarApagarTodas(false), 4000) }}>{t('apagarTodas')}</Pilula>
+                )}
               </>
             )}
           </Secao>

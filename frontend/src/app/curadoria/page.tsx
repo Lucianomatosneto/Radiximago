@@ -326,6 +326,13 @@ export default function CuradoriaPage() {
   const [avisoSugestao, setAvisoSugestao] = useState('')
   const [erroReviewsRespondidas, setErroReviewsRespondidas] = useState('')
   const [painelReviewsAberto, setPainelReviewsAberto] = useState(false)
+  // BUG-13: Esc fecha o painel "Aguardando sua decisão"
+  useEffect(() => {
+    if (!painelReviewsAberto) return
+    const tecla = (ev: KeyboardEvent) => { if (ev.key === 'Escape') setPainelReviewsAberto(false) }
+    document.addEventListener('keydown', tecla)
+    return () => document.removeEventListener('keydown', tecla)
+  }, [painelReviewsAberto])
 
   // Aprovar exige reconfirmar a anonimizacao (mesma regra de /approve) -
   // um checkbox por review, guardado por id porque varias podem estar
@@ -1349,7 +1356,9 @@ export default function CuradoriaPage() {
       </button>
 
       {painelReviewsAberto && (
-        <div className="absolute right-0 top-full z-30 mt-2 max-h-[70vh] w-[380px] overflow-y-auto rounded-2xl border border-base-border bg-base-surface p-3 shadow-2xl">
+        // BUG-13 (relatorio de 06/12/2026): o texto quebra linha (a linha do
+        // titulo e "sem quebra") e o painel fica por cima da Estacao
+        <div className="absolute right-0 top-full z-50 mt-2 max-h-[70vh] w-[380px] max-w-[90vw] overflow-y-auto whitespace-normal rounded-2xl border border-base-border bg-base-surface p-3 shadow-2xl">
           <h2 className="mb-2 text-sm font-semibold text-ink">{t('reviewsRespondidas.titulo')}</h2>
           {reviewsRespondidas.map((item) => (
             <div
@@ -1558,7 +1567,8 @@ export default function CuradoriaPage() {
           // LINHA UNICA (23/11/2026, todos os tipos): titulo, Inicio, voz
           // (so o icone), Como laudar, Macros, Descartar, "Imagem X de Y",
           // Modalidade e Tela cheia - a imagem fica com o resto da altura
-          <div data-linha-titulo className="flex shrink-0 flex-nowrap items-center gap-3 whitespace-nowrap">
+          // BUG-13: por cima da Estacao embutida (menus Macros e Aguardando)
+          <div data-linha-titulo className="relative z-40 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 whitespace-nowrap">
             <Logo variante="icone" />
             <h1 className="titulo-pagina text-xl!">{t('titulo')}</h1>
             <BotaoInicio rotulo={t('inicio')} />

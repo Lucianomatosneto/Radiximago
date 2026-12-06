@@ -450,3 +450,39 @@ def estudos_do_paciente(patient_id: str) -> list[str]:
     return [
         uid for uid in ((e.get("MainDicomTags") or {}).get("StudyInstanceUID") for e in resposta.json() or []) if uid
     ]
+
+
+# UID DICOM -> IDs internos (nao muda: o ID interno e calculado do proprio UID)
+_IDS_DA_SERIE: dict[str, list[str]] = {}
+
+
+def ids_internos_da_serie(series_instance_uid: str) -> list[str]:
+    """
+    ID(s) internos do Orthanc de uma serie a partir do SeriesInstanceUID
+    DICOM (POST /tools/lookup). 06/12/2026 (relatorio, BUG-03): a coluna
+    series_instance_uid do banco guarda o ID INTERNO (ParentSeries), mas a
+    Estacao de trabalho conhece so o UID DICOM - sem esta traducao, "Minha
+    pasta", Momentos, Aula e as series geradas diziam "Serie nao encontrada".
+    Sem Orthanc (ou UID desconhecido): lista vazia.
+    """
+    if series_instance_uid in _IDS_DA_SERIE:
+        return _IDS_DA_SERIE[series_instance_uid]
+    try:
+        resposta = _client.post(f"{settings.ORTHANC_URL}/tools/lookup", content=series_instance_uid, timeout=5.0)
+        resposta.raise_for_status()
+        ids = [item["ID"] for item in resposta.json() if item.get("Type") == "Series" and item.get("ID")]
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        return []
+    if ids:  # so guarda o que achou (a serie pode chegar depois)
+        if len(_IDS_DA_SERIE) > 2000:
+            _IDS_DA_SERIE.clear()
+        _IDS_DA_SERIE[series_instance_uid] = ids
+    return ids
+
+
+def series_instance_uid_dicom(orthanc_series_id: str) -> str | None:
+    """o SeriesInstanceUID DICOM de uma serie, pelo ID interno do Orthanc (None se nao achar)"""
+    try:
+        return obter_detalhes_serie(orthanc_series_id).get("MainDicomTags", {}).get("SeriesInstanceUID")
+    except (httpx.HTTPError, ValueError, AttributeError):
+        return None
