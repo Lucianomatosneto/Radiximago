@@ -25,6 +25,13 @@ vi.mock('../../../../frontend/src/components/curadoria/PainelVisualizador', () =
   ),
 }))
 vi.mock('../../../../frontend/src/components/curadoria/MarcadorAchado', () => ({ default: () => null }))
+// 05/12/2026: tomografia na Curadoria abre na Estacao (motor 3D real nao roda aqui)
+vi.mock('../../../../frontend/src/components/estacao/EstacaoTrabalho', () => ({
+  default: (p: { estudo: string; serieInicial: string | null; embutida?: boolean; curationId?: number; podeGerarSerie?: boolean }) => (
+    <div data-testid="estacao-falsa" data-estudo={p.estudo} data-serie={p.serieInicial ?? ''} data-embutida={String(!!p.embutida)}
+      data-ficha={String(p.curationId)} data-gerar={String(!!p.podeGerarSerie)} />
+  ),
+}))
 vi.mock('../../../../frontend/src/components/segmentacao/PintorSegmentacao', () => ({ default: () => null }))
 vi.mock('../../../../frontend/src/components/curadoria/ControleOrientacao', () => ({ default: () => null }))
 vi.mock('../../../../frontend/src/components/curadoria/PainelVoz', () => ({
@@ -675,23 +682,25 @@ describe('layout da panoramica', () => {
     expect(screen.getByText('ficha em colunas')).toBeTruthy()
   })
 
-  // 23/11/2026: reconstrucao panoramica da tomografia (etapa 3)
-  it('tomografia: atalho "Reconstrução panorâmica" para a tela de tracar a curva', async () => {
-    await abrirComFicha(rotasPadrao({ 'GET /curation/501': { corpo: ficha(501, { tipo_radiografia: 'tomografia' }) } }))
-    const link = screen.getByRole('link', { name: 'Reconstrução panorâmica' })
-    expect(link.getAttribute('href')).toBe('/curadoria/reconstrucao?ref=301')
+  // 05/12/2026 (decisao do Luciano): a tomografia abre na ESTACAO dentro da
+  // Curadoria, no lugar do OHIF; as telas antigas de MPR e de Reconstrucao
+  // panoramica e seus botoes sairam
+  it('tomografia: a Estacao abre embutida no lugar do OHIF, com o estudo e a serie da ficha; sem MPR nem Reconstrucao antigos', async () => {
+    await abrirComFicha(rotasPadrao({
+      'GET /curation/501': { corpo: ficha(501, { tipo_radiografia: 'tomografia', cortes: 120 }) },
+      'GET /curation/301/viewer-url': { corpo: { abrivel: true, study_instance_uid: '1.1', series_instance_uid: '1.1.5', viewer_url: 'http://ohif.teste/?StudyInstanceUIDs=1.1' } },
+    }))
+    const estacao = await screen.findByTestId('estacao-falsa')
+    expect(estacao.dataset).toMatchObject({ estudo: '1.1', serie: '1.1.5', embutida: 'true', ficha: '501', gerar: 'true' })
+    expect(screen.queryByTestId('visualizador')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Reconstrução panorâmica' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /MPR/ })).toBeNull()
   })
 
-  // 30/11/2026 (ponto 30): MPR dentro da Curadoria - salva o rascunho e abre
-  // a area de trabalho MPR, levando a ficha para voltar nela
-  it('tomografia: botao "MPR" salva o rascunho e abre a tela MPR do mesmo exame', async () => {
-    const servidor = await abrirComFicha(rotasPadrao({
-      'GET /curation/501': { corpo: ficha(501, { tipo_radiografia: 'tomografia' }) },
-      'PATCH /curation/501': { corpo: {} },
-    }))
-    fireEvent.click(screen.getByRole('button', { name: /MPR/ }))
-    await waitFor(() => expect(roteador.push).toHaveBeenCalledWith(expect.stringMatching(/^\/curadoria\/mpr\?ref=301&ficha=501/)))
-    expect(servidor.pedidos.some((p) => p.metodo === 'PATCH' && p.caminho === '/curation/501')).toBe(true)
+  it('radiografia (1 corte): continua no OHIF, sem a Estacao', async () => {
+    await abrirComFicha(rotasPadrao({ 'GET /curation/501': { corpo: ficha(501, { tipo_radiografia: 'periapical' }) } }))
+    expect(screen.queryByTestId('estacao-falsa')).toBeNull()
+    expect(await screen.findByTestId('visualizador')).toBeTruthy()
   })
 
   it('panoramica: sem o atalho da reconstrucao', async () => {

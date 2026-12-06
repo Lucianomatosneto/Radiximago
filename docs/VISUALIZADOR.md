@@ -550,3 +550,49 @@ aberto continua na memória e reabre sem baixar de novo.
 
 A demora do túnel foi simulada; o ganho real deve ser conferido em
 https://app.radiximago.com.br.
+
+## Fim do visualizador de tomografia antigo (05/12/2026)
+
+**Decisão do responsável.** "Esta workstation não deve mais existir, pois já
+temos a nova workstation [...] usando o cornerstone". Em seguida, ele
+escolheu: "Estação dentro da Curadoria" e "Tudo o que é antigo".
+
+**O que mudou na Curadoria.** Quando a ficha é de uma tomografia (exame com
+vários cortes), a **Estação de trabalho** abre embutida no lugar do OHIF,
+com a ficha embaixo, como antes.
+- A Estação embutida não tem "Voltar" nem "Sair", porque a Curadoria tem os
+  dela.
+- Ela só responde ao teclado depois de um clique dentro dela, para não
+  disputar os atalhos da ficha.
+- O servidor passou a informar a série em `GET /curation/{ref}/viewer-url`
+  (`series_instance_uid`).
+
+**O que foi removido.**
+- O painel "Tomografia" do OHIF (`ohif/app-config.template.js`, cerca de
+  1.070 linhas): planos, janelas, espessura, 3D só osso, reconstrução, MPR
+  oblíquo e limiar automático.
+- A tela MPR antiga (`/curadoria/mpr`), o botão "⊞ MPR" e as rotas
+  `POST/GET /reconstrucao/{ref}/mpr` e `/{ref}/mpr/{id}/imagem.png`.
+- A tela de Reconstrução panorâmica antiga (`/curadoria/reconstrucao`) e o
+  botão dela.
+
+**O que continua.**
+- **Radiografias 2D**: seguem no OHIF, com as marcações e a pintura de
+  sempre. O OHIF continua sendo o visualizador das radiografias.
+- **Marcação na tomografia** ("Abrir marcação", `MarcadorTomografia`): é
+  uma ferramenta própria do Radix e não dependia do OHIF.
+- **Marcar o canal mandibular**: saiu da tela antiga e foi para a Estação.
+  Em **Panorâmica**, depois de "Publicar panorâmica no estudo", o botão
+  "Marcar canal mandibular" abre a marcação numa janela.
+- **Séries já gravadas pelas ferramentas antigas** (panorâmicas, canal,
+  MPR): continuam nos exames e na tela da imagem aprovada.
+
+**Limpeza futura.** As rotas `GET /reconstrucao/{ref}/lista`,
+`GET /{ref}/axial.png` e `POST /reconstrucao/{ref}` ficaram sem tela que as
+use. Ficaram no servidor por enquanto porque os testes do motor da
+panorâmica dependem delas.
+
+**Para a dissertação.** O Documento Técnico cita o OHIF. Ele segue como
+visualizador das radiografias 2D e do estudante. Para a tomografia, o Radix
+passou a usar a Estação própria, feita com o mesmo motor de imagens do OHIF
+(cornerstone3D).

@@ -260,6 +260,10 @@ export interface PropsEstacao {
   rotuloVoltar?: string
   /** ficha da curadoria: as estruturas pintadas podem entrar no 3D (05/12/2026) */
   curationId?: number
+  /** 05/12/2026 (Curadoria): a Estacao abre DENTRO de outra tela (ocupa o
+   *  espaco que receber, sem cobrir a tela toda), sem "Voltar" e sem "Sair" -
+   *  a tela de fora tem os dela */
+  embutida?: boolean
 }
 
 /** serie gerada pela angulacao (resposta do servidor) */
@@ -284,7 +288,7 @@ export function contarCortes(de: number, ate: number, intervalo: number): number
 const CHAVE_GUIA = 'radix-estacao-guia-visto'
 const PASSOS_GUIA = ['quadros', 'linhas', 'mouse', 'ferramentas', 'painel'] as const
 
-export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false, barraAcoes, painelFicha, navegacao, rotuloVoltar, curationId }: PropsEstacao) {
+export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false, barraAcoes, painelFicha, navegacao, rotuloVoltar, curationId, embutida = false }: PropsEstacao) {
   const t = useTranslations('Estacao')
   const locale = useLocale()
   // letras de orientacao: D/E em portugues; R/L (padrao DICOM) em ingles e espanhol
@@ -822,11 +826,23 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const refazerRef = useRef(refazer)
   refazerRef.current = refazer
 
+  // EMBUTIDA (Curadoria, 05/12/2026): a tela de fora tem os atalhos dela; a
+  // Estacao so responde ao teclado depois de um clique DENTRO dela (e para
+  // de responder com um clique fora)
+  const focoNaEstacao = useRef(!embutida)
+  useEffect(() => {
+    if (!embutida) return
+    const aoApertar = (ev: PointerEvent) => { focoNaEstacao.current = !!raiz.current?.contains(ev.target as Node) }
+    document.addEventListener('pointerdown', aoApertar, true)
+    return () => document.removeEventListener('pointerdown', aoApertar, true)
+  }, [embutida])
+
   // atalhos de teclado (fora de campos de texto)
   useEffect(() => {
     function aoTeclar(ev: KeyboardEvent) {
       const alvo = ev.target as HTMLElement | null
       if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || alvo.isContentEditable)) return
+      if (!focoNaEstacao.current) return
       // Ctrl+Z desfaz; Ctrl+Y ou Ctrl+Shift+Z refaz (medidas)
       if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
         const tecla = ev.key.toLowerCase()
@@ -863,7 +879,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     <div
       ref={raiz}
       data-estacao
-      className="tela-estacao fixed inset-0 z-50 grid select-none grid-cols-[60px_minmax(0,1fr)_auto] grid-rows-[52px_minmax(0,1fr)_30px] gap-2 p-2 text-slate-200"
+      data-embutida={embutida ? '' : undefined}
+      className={`tela-estacao ${embutida ? 'relative h-full w-full rounded-2xl' : 'fixed inset-0 z-50'} grid select-none grid-cols-[60px_minmax(0,1fr)_auto] grid-rows-[52px_minmax(0,1fr)_30px] gap-2 p-2 text-slate-200`}
       style={{
         colorScheme: 'dark',
         background: FUNDO,
@@ -871,10 +888,12 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     >
       {/* ------------------------------------------------ barra de cima */}
       <header className={`relative z-30 col-span-3 flex items-center gap-3 rounded-2xl px-3 ${vidro}`}>
-        <button type="button" onClick={onVoltar} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-slate-300 hover:bg-white/10 hover:text-white">
-          <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-          {rotuloVoltar ?? t('voltar')}
-        </button>
+        {!embutida && (
+          <button type="button" onClick={onVoltar} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-slate-300 hover:bg-white/10 hover:text-white">
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+            {rotuloVoltar ?? t('voltar')}
+          </button>
+        )}
         {navegacao && (
           <div role="group" aria-label={t('sequencia')} className="flex items-center gap-0.5 rounded-lg border border-white/10 bg-black/20 px-0.5">
             <button type="button" onClick={navegacao.anterior} disabled={!navegacao.anterior} aria-label={t('imagemAnterior')} title={t('imagemAnterior')}
@@ -927,11 +946,15 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
         <button type="button" onClick={() => setPainel((v) => !v)} aria-pressed={painel} aria-label={painel ? t('fecharPainel') : t('abrirPainel')} title={`${painel ? t('fecharPainel') : t('abrirPainel')} (P)`} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
           {painel ? <PanelRightClose aria-hidden="true" className="h-4 w-4" /> : <PanelRightOpen aria-hidden="true" className="h-4 w-4" />}
         </button>
-        <div className="h-6 w-px bg-white/10" />
-        <button type="button" onClick={() => void sair()} aria-label={t('sair')} title={t('sair')} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-slate-400 hover:bg-white/10 hover:text-white">
-          <LogOut aria-hidden="true" className="h-4 w-4" />
-          <span className="hidden xl:inline">{t('sair')}</span>
-        </button>
+        {!embutida && (
+          <>
+            <div className="h-6 w-px bg-white/10" />
+            <button type="button" onClick={() => void sair()} aria-label={t('sair')} title={t('sair')} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-slate-400 hover:bg-white/10 hover:text-white">
+              <LogOut aria-hidden="true" className="h-4 w-4" />
+              <span className="hidden xl:inline">{t('sair')}</span>
+            </button>
+          </>
+        )}
       </header>
 
       {/* ------------------------------------------------ ferramentas */}

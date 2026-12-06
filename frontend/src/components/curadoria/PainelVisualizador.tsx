@@ -14,6 +14,9 @@ export interface ViewerInfo {
   viewer_url: string | null
   /** quanto a imagem ja foi girada na Curadoria (0, 90, 180, 270) */
   giro_graus?: number
+  /** estudo e serie DICOM (tomografia: a Curadoria abre a Estacao com eles) */
+  study_instance_uid?: string
+  series_instance_uid?: string | null
 }
 
 // Painel central: mantem o OHIF exatamente como estava (iframe puro,
