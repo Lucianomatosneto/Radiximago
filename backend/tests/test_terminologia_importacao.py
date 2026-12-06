@@ -76,8 +76,8 @@ def test_carga_grava_a_edicao_como_importando(db, sigla):
     r = _carregar(db, sigla)
     edicao = _edicao(db, sigla)
     assert edicao.situacao == "importando" and edicao.referencia_licenca == "BIR-DIR-317/26"
-    assert (r["descritores"], r["conceitos"], r["termos"]) == (4, 5, 19)
-    assert (_contar(db, Descritor, edicao.id), _contar(db, Conceito, edicao.id), _contar(db, Termo, edicao.id)) == (4, 5, 19)
+    assert (r["descritores"], r["conceitos"], r["termos"]) == (4, 6, 21)
+    assert (_contar(db, Descritor, edicao.id), _contar(db, Conceito, edicao.id), _contar(db, Termo, edicao.id)) == (4, 6, 21)
     arquivos = db.scalars(select(ArquivoImportado.idioma)).all()
     assert {"en", "pt", "es-ES"} <= set(arquivos)
     assert all(len(a.sha256) == 64 for a in db.scalars(select(ArquivoImportado)))
@@ -113,7 +113,7 @@ def test_mesma_edicao_nao_entra_duas_vezes(db, sigla):
     with pytest.raises(ErroImportacao, match="ja foi importada"):
         _carregar(db, sigla)
     edicao = _edicao(db, sigla)
-    assert _contar(db, Termo, edicao.id) == 19
+    assert _contar(db, Termo, edicao.id) == 21
 
 
 def test_erro_no_meio_desfaz_tudo(db, sigla):
@@ -169,7 +169,7 @@ def test_auditoria_da_carga_tem_contagens_e_nao_tem_termos(db, sigla):
     _carregar(db, sigla)
     log = db.scalars(select(AuditLog).where(AuditLog.acao == ACAO_IMPORTACAO, AuditLog.resultado == "sucesso")
                      .order_by(AuditLog.id.desc())).first()
-    assert json.loads(log.detalhes)["termos"] == 19
+    assert json.loads(log.detalhes)["termos"] == 21
     assert "Fictional" not in log.detalhes and "Fictícia" not in log.detalhes
 
 
