@@ -1453,13 +1453,6 @@
       "coronal": "Coronal",
       "dicaQuadro": "clique para levar os outros planos a este ponto; duplo clique para marcar neste plano",
       "corteN": "corte {n}"
-    },
-    "calibracao": {
-      "titulo": "Escala das medidas",
-      "dica": "Calibrar a régua desta radiografia",
-      "calibrada": "Escala: calibrada",
-      "naoCalibrada": "Escala: não calibrada (px)",
-      "fechar": "Fechar"
     }
   },
   "SegundaOpiniaoPage": {

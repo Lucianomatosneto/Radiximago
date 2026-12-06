@@ -16,7 +16,6 @@ import PainelVisualizador, { ViewerInfo } from '../../components/curadoria/Paine
 const EstacaoTrabalho = dynamic(() => import('../../components/estacao/EstacaoTrabalho'), { ssr: false })
 import MarcadorAchado from '../../components/curadoria/MarcadorAchado'
 import MarcadorTomografia from '../../components/curadoria/MarcadorTomografia'
-import CalibracaoRadiografia from '../../components/curadoria/CalibracaoRadiografia'
 import PintorSegmentacao from '../../components/segmentacao/PintorSegmentacao'
 import AvisoTextoNaImagem from '../../components/curadoria/AvisoTextoNaImagem'
 import ControleOrientacao from '../../components/curadoria/ControleOrientacao'
@@ -1749,12 +1748,6 @@ export default function CuradoriaPage() {
                   semCabecalho={fichaVisivel}
                   iframeRef={ohifRef}
                 />
-                )}
-                {/* 06/12/2026 (BUG-16): escala da regua da radiografia 2D (curador calibra) */}
-                {fichaAtiva && !marcacaoGrande && !estudoTomografia && !ehProfessor && (
-                  <div className="absolute bottom-10 left-4 z-20">
-                    <CalibracaoRadiografia serie={viewerInfo?.series_instance_uid ?? null} viewerUrl={viewerInfo?.viewer_url ?? null} iframeRef={ohifRef} />
-                  </div>
                 )}
                 {/* roda de giro: pequena, no canto de baixo a direita da imagem (fora do contador do OHIF) */}
                 {fichaAtiva && !marcacaoGrande && !estudoTomografia && (
