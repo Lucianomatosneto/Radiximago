@@ -1453,13 +1453,6 @@
       "coronal": "Coronal",
       "dicaQuadro": "click to bring the other planes to this point; double-click to mark on this plane",
       "corteN": "slice {n}"
-    },
-    "calibracao": {
-      "titulo": "Measurement scale",
-      "dica": "Calibrate the ruler of this radiograph",
-      "calibrada": "Scale: calibrated",
-      "naoCalibrada": "Scale: not calibrated (px)",
-      "fechar": "Close"
     }
   },
   "SegundaOpiniaoPage": {

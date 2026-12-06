@@ -693,29 +693,34 @@ real).
 - **Testes:** `tests/test_calibracao.py`, `vitest/estacao-calibracao.test.ts`,
   `telas/estacao-calibrar-medidas.test.tsx`.
 
-### Radiografias 2D (BUG-16)
+### Radiografias 2D (BUG-16) — correção RETIRADA em 06/12/2026 (tarde)
 
-- **Régua em px até o curador calibrar.** Em radiografias 2D o tamanho do pixel
-  do cabeçalho não dá milímetro de verdade (é o do detector, sem a ampliação,
-  ou nem existe): a régua mostrava 1380 mm numa panorâmica. Agora a portaria
-  das imagens manda os **metadados** de cada série pelo Radix
-  (`backend/app/modules/dicomweb_metadados.py`), que entrega o pixel calibrado
-  pelo curador ou tira o tamanho não confiável. Sem calibração a régua mostra
-  **px**; calibrada, mm. O arquivo no Orthanc não muda; tomografias passam
-  sem mudança (a Estação calibra no navegador).
-- **Como o curador calibra:** na Curadoria da radiografia, botão
-  **"Escala: não calibrada (px)"** no canto de baixo à esquerda da imagem.
-  Meça com a régua do visualizador uma estrutura de tamanho conhecido; o
-  visualizador avisa o comprimento (`radix-medida`, app-config) e o curador
-  digita o tamanho real. O visualizador recarrega já com mm.
-- **"Tamanho real" na tela** continua precisando de escala: numa radiografia
-  2D sem calibração do curador ele não aparece.
-- O selo do "tamanho real" passou a dizer **Tela não calibrada / Tela
-  calibrada / Recalibrar a tela**, para não ser confundido com a escala da
-  régua.
-- **Testes:** `tests/test_dicomweb_metadados.py`,
-  `auditoria/ferramentas/nginx/testar_portaria.sh`,
-  `telas/curadoria-calibracao-radiografia.test.tsx`.
+- **Situação: REPROVADO, problema aberto.** Numa radiografia sem tamanho de
+  pixel confiável, a régua do visualizador (OHIF) continua mostrando "mm",
+  contando 1 pixel = 1 mm (foi o 1380 mm do relatório de teste).
+- **O que foi tentado (PR 310) e por que saiu.** A portaria passou a mandar os
+  metadados das séries pelo Radix, que tirava o tamanho do pixel das 2D
+  esperando que a régua mostrasse "px". Isso nunca foi conferido num OHIF de
+  verdade. O código do OHIF 3.9.2 (Cornerstone3D 2.2.20) mostra o contrário:
+  sem o tamanho do pixel ele assume 1 mm e escreve "mm". Além disso, as séries
+  que o próprio Radix gera a partir da tomografia (panorâmica reconstruída e
+  cortes transversais: modalidade OT, com o tamanho de pixel certo) eram
+  tratadas como "radiografia 2D" e perdiam a escala; e a calibração "pela
+  linha" não fechava a conta. Detalhes no Projeto:
+  `claude/diretriz-mestra/01_DIAGNOSTICO_TECNICO_GERAL_2026-12-06.md`, seção 7.3.
+- **O que foi retirado:** o desvio de `/metadata` na portaria, a rota
+  `/visualizador/dicomweb-metadados`, o botão "Escala" da Curadoria 2D e o
+  aviso `radix-medida` do visualizador. A portaria voltou a entregar os
+  metadados do Orthanc sem mexer neles.
+- **O que ficou:** o selo do "tamanho real" continua dizendo **Tela não
+  calibrada / Tela calibrada / Recalibrar a tela** (ele fala da TELA, não da
+  escala da imagem). A calibração da tomografia (acima) não mudou.
+- **Regra daqui em diante:** nada que mude a escala mostrada ao usuário entra
+  sem ensaio no visualizador de verdade (Diretriz Mestra, §10.7 e §11).
+  Decisão de 06/12 (D5): o destino da medida 2D é a Estação; enquanto isso, o
+  objetivo provisório é não mostrar milímetros em imagem sem escala confiável.
+- **Testes que guardam a regra:** `tests/test_portaria_nao_altera_metadados.py`
+  e `auditoria/ferramentas/nginx/testar_portaria.sh` (nginx de verdade).
 
 ## Relatório consolidado de 06/12/2026 — itens do visualizador 2D
 

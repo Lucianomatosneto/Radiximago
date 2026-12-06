@@ -7,7 +7,7 @@ set -euo pipefail
 AQUI=$(cd "$(dirname "$0")" && pwd); RAIZ=$(cd "$AQUI/../../.." && pwd); T=$(mktemp -d); chmod 755 "$T"  # os "trabalhadores" do nginx nao sao root
 sed -e 's/__ORTHANC_AUTH_BASIC__/eA==/' -e 's/set \$radix_api radix-api;/set $radix_api 127.0.0.1;/' \
     -e 's/set \$radix_orthanc radix-orthanc;/set $radix_orthanc 127.0.0.1;/' -e 's/listen 80;/listen 8081;/' \
-    -e "s#/var/cache/nginx/radix_portaria#$T/cache#" -e 's/:8000\/visualizador/:8777\/visualizador/' -e 's/:8000;/:8777;/' -e 's/:8042;/:8778;/' \
+    -e "s#/var/cache/nginx/radix_portaria#$T/cache#" -e 's/:8000\/visualizador/:8777\/visualizador/' -e 's/:8042;/:8778;/' \
     "$RAIZ/orthanc/cors-proxy.conf.template" > "$T/site.conf"
 cat > "$T/nginx.conf" <<CONF
 pid $T/nginx.pid; error_log $T/error.log; events {}

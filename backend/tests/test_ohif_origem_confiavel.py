@@ -60,8 +60,8 @@ def _blocos_location(conf: str) -> list[str]:
 def test_template_nao_confia_no_referrer():
     js = TEMPLATE_JS.read_text(encoding="utf-8")
     assert "document.referrer" not in js and "referrer" not in js
-    # 3 blocos: grade, marcacoes e (06/12/2026) medida para a calibracao
-    assert js.count("var origemRadix = '__RADIX_ORIGEM_CONFIAVEL__';") == 3
+    # 2 blocos: grade e marcacoes (o bloco da medida para a calibracao 2D, do PR 310, foi retirado)
+    assert js.count("var origemRadix = '__RADIX_ORIGEM_CONFIAVEL__';") == 2
 
 
 def test_app_config_gerado_tem_a_origem_da_configuracao(tmp_path):
@@ -69,7 +69,7 @@ def test_app_config_gerado_tem_a_origem_da_configuracao(tmp_path):
     assert r.returncode == 0, r.stderr
     js = (tmp_path / "app-config.js").read_text(encoding="utf-8")
     assert "__RADIX_ORIGEM_CONFIAVEL__" not in js and "referrer" not in js
-    assert js.count(f"var origemRadix = '{ORIGEM}';") == 3
+    assert js.count(f"var origemRadix = '{ORIGEM}';") == 2
     # mensagens recebidas so dessa origem
     assert "if (ev.origin !== origemRadix) return;" in js
 
