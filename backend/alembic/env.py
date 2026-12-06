@@ -17,6 +17,7 @@ from app.modules.instituicoes import IndicacaoAdministrador, Instituicao, Pedido
 from app.modules.desafio import ConsentimentoPesquisa, ResultadoDesafio  # noqa: F401
 from app.modules.dados_paciente import DadosPacienteEnvio  # noqa: F401
 from app.modules.terminologia import modelo as _terminologia  # noqa: F401  (esquema terminologia - DeCS)
+from app.modules.vocabulario_ligacao import VocabularioMapeamento  # noqa: F401  (ligacoes ao DeCS - F3)
 
 from app.core.config import settings
 
