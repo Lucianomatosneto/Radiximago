@@ -29,10 +29,13 @@ for i in 1 2 3; do [ "$(pede A /dicom-web/studies/1.2.3/series/4/instances/$i/fr
 pede B /dicom-web/studies/1.2.3/series >/dev/null; [ "$(conta)" = 6 ] || falha "outra pessoa usou a resposta guardada"
 curl -s -H Cookie:access_token=A -H 'Accept-Encoding: gzip' -D - -o /dev/null http://127.0.0.1:8081/dicom-web/studies/1.2.3/series \
   | grep -qi 'content-encoding: gzip' || falha "listas DICOMweb sem compressao"
-# 06/12/2026 (BUG-16): metadados da serie vao para o Radix (escala 2D); o resto segue para o Orthanc
-m=$(curl -s -H Cookie:access_token=A -H 'Host: viewer.teste' http://127.0.0.1:8081/dicom-web/studies/1.2.3/series/4.5/metadata)
-echo "$m" | grep -q '"rota": "/visualizador/dicomweb-metadados/1.2.3/4.5"' || falha "metadados nao passaram pelo Radix: $m"
-echo "$m" | grep -q '"host": "viewer.teste"' || falha "o Host do navegador nao chegou ao Radix: $m"
+# 06/12/2026 (tarde): a portaria NAO altera metadados. O desvio dos metadados das
+# series para o Radix (PR 310, BUG-16) foi retirado: o OHIF 3.9.2 conta 1 pixel =
+# 1 mm e escreve "mm" quando falta o tamanho do pixel (nao mostra "px"), e as
+# series que o proprio Radix gera (modalidade OT) perdiam a escala que tinham.
+m=$(curl -s -H Cookie:access_token=A http://127.0.0.1:8081/dicom-web/studies/1.2.3/series/4.5/metadata)
+echo "$m" | grep -q 00080018 || falha "os metadados da serie deveriam vir direto do Orthanc: ${m:0:120}"
+if echo "$m" | grep -q dicomweb-metadados; then falha "os metadados nao podem ser desviados para o Radix"; fi
 [ "$(pede A /dicom-web/studies/9.9.9/series/4/metadata)" = 403 ] || falha "metadados sem permissao"
 curl -s -H Cookie:access_token=A http://127.0.0.1:8081/dicom-web/studies/1.2.3/series/4/instances | grep -q 00080018 || falha "listas comuns deveriam ir ao Orthanc"
-echo "OK: cache da portaria, compressao e metadados 2D funcionando"
+echo "OK: cache da portaria e compressao funcionando; metadados direto do Orthanc"
