@@ -1121,8 +1121,11 @@ it('painel em icones: nome embaixo, descricao no mouse, so a secao escolhida e c
   // comeca em Protocolos; trocar mostra so a secao escolhida
   expect(within(grade).getByRole('button', { name: 'Protocolos' }).getAttribute('aria-pressed')).toBe('true')
   expect(screen.queryByRole('group', { name: 'Filtro da imagem' })).toBeNull()
+  // a descricao do icone escolhido fica escrita abaixo da grade
+  expect(screen.getByTestId('descricao-grupo').textContent).toMatch(/^Protocolos: Protocolos de 1 clique/)
   fireEvent.click(janela)
   expect(janela.getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByTestId('descricao-grupo').textContent).toMatch(/^Janela: Janela de osso, dentes/)
   expect(screen.getByRole('group', { name: 'Filtro da imagem' })).toBeTruthy()
   expect(screen.queryByRole('group', { name: 'Protocolos de 1 clique' })).toBeNull()
   // contador de medidas no icone
