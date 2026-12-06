@@ -26,6 +26,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Request, Response
 from sqlalchemy.orm import Session
 
 from app.core.acesso_imagens import classificar_pedido, decidir
+from app.core.cabecalhos import disposicao_de_arquivo
 from app.core.config import settings
 from app.core.database import get_db
 from app.modules import orthanc_client
@@ -82,4 +83,5 @@ def metadados_da_serie(
         raise HTTPException(status_code=404, detail="Série não encontrada.")
     r.raise_for_status()
     instancias = ajustar_escala_2d(r.json(), float(calibrada[0]) if calibrada else None)
-    return Response(content=json.dumps(instancias, separators=(",", ":")), media_type="application/dicom+json")
+    return Response(content=json.dumps(instancias, separators=(",", ":")), media_type="application/dicom+json",
+                    headers={"Content-Disposition": disposicao_de_arquivo("radix-imago-metadados.json")})
