@@ -1,22 +1,26 @@
 """
-MUTAÇÕES METROLÓGICAS — confirmam que os testes PEGAM o defeito. Fase M1.
+SENSIBILIDADE DA TOLERÂNCIA — a tolerância distingue o certo do errado. Fase M1.
 
-Cada teste mostra DUAS contas sobre o mesmo objeto sintético: a CORRETA (fica
-dentro da tolerância) e uma MUTANTE com um erro típico de geometria (sai da
-tolerância). Se um dia o código passar a fazer a conta mutante, a medida erra
-e o teste correspondente quebra — é a prova de que a verificação tem força.
+ATENÇÃO: isto NÃO é teste de mutação. As MUTAÇÕES REAIS (alterar o código do
+sistema, rodar os testes, ver se pegam, restaurar com git) estão na tabela do
+relatório auditoria/RESULTADO_metrologia_fase_M1_2026-12-06.md, seção
+"Mutações reais". Aqui cada teste faz, sobre o MESMO objeto sintético, DUAS
+contas — a CORRETA (dentro da tolerância) e uma ERRADA típica de geometria
+(fora dela) — só para provar que a FAIXA de tolerância escolhida tem poder de
+separar as duas (não é frouxa a ponto de aceitar o erro). Nenhuma delas toca
+no código do sistema.
 
-São 10 mutações (o pedido é ≥ 8):
-  M1  giro 90° sem trocar o PixelSpacing (pixel anisotrópico)
-  M2  assumir 1 mm por pixel (ignorar o PixelSpacing)
-  M3  ler o PixelSpacing na ordem trocada [coluna, linha]
-  M4  recorte reescalando o PixelSpacing pela razão do corte
-  M5  ângulo calculado em pixels, sem converter pelo spacing (anisotrópico)
-  M6  usar dy no lugar do dz (espaçamento entre fatias)
-  M7  confiar no SpacingBetweenSlices da tag em vez de derivar do IPP
-  M8  MPR sem reamostrar para pixel quadrado (medir z em pixels de x)
-  M9  plano oblíquo com pixel = max(spacing) em vez de min(spacing)
-  M10 anonimização removendo o PixelSpacing
+Casos (erros típicos de geometria):
+  S1  giro 90° sem trocar o PixelSpacing (pixel anisotrópico)
+  S2  assumir 1 mm por pixel (ignorar o PixelSpacing)
+  S3  ler o PixelSpacing na ordem trocada [coluna, linha]
+  S4  recorte reescalando o PixelSpacing pela razão do corte
+  S5  ângulo calculado em pixels, sem converter pelo spacing (anisotrópico)
+  S6  usar dy no lugar do dz (espaçamento entre fatias)
+  S7  confiar no SpacingBetweenSlices da tag em vez de derivar do IPP
+  S8  MPR sem reamostrar para pixel quadrado (medir z em pixels de x)
+  S9  plano oblíquo com pixel = max(spacing) em vez de min(spacing)
+  S10 anonimização removendo o PixelSpacing
 """
 
 import io
@@ -39,7 +43,7 @@ def _caixa(img):
 
 
 # ------------------------------------------------------------------ 2D
-def test_m1_giro_sem_trocar_o_spacing_erra():
+def test_s1_giro_sem_trocar_o_spacing_erra():
     arquivo, v = g.radiografia_retangulo(spacing=(0.1, 0.2), ret_mm=(5.0, 8.0))
     ds = pydicom.dcmread(io.BytesIO(geo.girar_dicom(arquivo, 90)))
     _larg, alt_px = _caixa(ds.pixel_array)  # a largura original virou altura
@@ -51,7 +55,7 @@ def test_m1_giro_sem_trocar_o_spacing_erra():
     assert abs(mutante - v["larg_mm"]) > tol
 
 
-def test_m2_um_mm_por_pixel_erra():
+def test_s2_um_mm_por_pixel_erra():
     arquivo, v = g.radiografia_retangulo(spacing=(0.1, 0.1), ret_mm=(5.0, 8.0))
     ds = pydicom.dcmread(io.BytesIO(arquivo))
     larg_px, _alt = _caixa(ds.pixel_array)
@@ -61,7 +65,7 @@ def test_m2_um_mm_por_pixel_erra():
     assert abs(mutante - v["larg_mm"]) > 0.1
 
 
-def test_m3_pixel_spacing_na_ordem_trocada_erra():
+def test_s3_pixel_spacing_na_ordem_trocada_erra():
     arquivo, v = g.radiografia_retangulo(spacing=(0.1, 0.2), ret_mm=(8.0, 6.0))
     ds = pydicom.dcmread(io.BytesIO(arquivo))
     larg_px, _alt = _caixa(ds.pixel_array)
@@ -72,7 +76,7 @@ def test_m3_pixel_spacing_na_ordem_trocada_erra():
     assert abs(mutante - v["larg_mm"]) > 1 * sp_col
 
 
-def test_m4_recorte_reescalando_o_spacing_erra():
+def test_s4_recorte_reescalando_o_spacing_erra():
     arquivo, v = g.radiografia_retangulo(spacing=(0.1, 0.2), ret_mm=(5.0, 8.0), margem_px=40)
     ds0 = pydicom.dcmread(io.BytesIO(arquivo))
     cols_antes = int(ds0.Columns)
@@ -89,7 +93,7 @@ def test_m4_recorte_reescalando_o_spacing_erra():
     assert abs(larg_px * sp_col_bug - v["larg_mm"]) > 1 * sp_col_ok
 
 
-def test_m5_angulo_em_pixels_sem_spacing_erra():
+def test_s5_angulo_em_pixels_sem_spacing_erra():
     _arq, v = g.objeto_angulo(graus=30.0, spacing=(0.1, 0.2))
     (x0, y0), (x1, y1) = v["vertice_px"], v["ponta_px"]
     correto = math.degrees(math.atan2((y0 - y1) * v["sp_lin"], (x1 - x0) * v["sp_col"]))
@@ -104,7 +108,7 @@ def _volume_aniso():
     return motor.montar_volume(vol.datasets()), vol.verdade
 
 
-def test_m6_usar_dy_no_lugar_de_dz_erra():
+def test_s6_usar_dy_no_lugar_de_dz_erra():
     V, vd = _volume_aniso()
     dz, dy, _dx = V.espacamento
     nz_box = vd["nz_box"]
@@ -114,7 +118,7 @@ def test_m6_usar_dy_no_lugar_de_dz_erra():
     assert abs(mutante - vd["lz_mm"]) > dz + 1e-6
 
 
-def test_m7_confiar_no_spacing_between_slices_errado_erra():
+def test_s7_confiar_no_spacing_between_slices_errado_erra():
     # a série diz SpacingBetweenSlices=0.3, mas os cortes estão de fato a 0.5 mm
     # (ImagePositionPatient). Quem deriva do IPP acerta; quem confia na tag erra.
     vol = g.volume_paralelepipedo(dims_mm=(10.0, 20.0, 30.0), voxel=(0.3, 0.3, 0.5))
@@ -129,7 +133,7 @@ def test_m7_confiar_no_spacing_between_slices_errado_erra():
     assert abs(nz_box * dz_tag - vol.verdade["lz_mm"]) > dz_derivado + 1e-6
 
 
-def test_m8_mpr_sem_reamostrar_para_pixel_quadrado_erra():
+def test_s8_mpr_sem_reamostrar_para_pixel_quadrado_erra():
     V, vd = _volume_aniso()
     x_c, y_c, _z = vd["centro_mm"]
     img, pix = motor.corte_mpr(V, "coronal", y_c, 0.0, "media")  # já reamostrado p/ quadrado
@@ -145,7 +149,7 @@ def test_m8_mpr_sem_reamostrar_para_pixel_quadrado_erra():
     assert abs(mutante - vd["lz_mm"]) > dz + 1e-6
 
 
-def test_m9_obliquo_com_pixel_errado_erra():
+def test_s9_obliquo_com_pixel_errado_erra():
     esf = g.volume_esfera(diametro_mm=12.0, voxel=(0.3, 0.3, 0.5))
     V = motor.montar_volume(esf.datasets())
     origem = [float(x) for x in esf.datasets()[0].ImagePositionPatient]
@@ -163,7 +167,7 @@ def test_m9_obliquo_com_pixel_errado_erra():
 
 
 # ------------------------------------------------------------------ anonimização
-def test_m10_anonimizacao_removendo_pixel_spacing_erra():
+def test_s10_anonimizacao_removendo_pixel_spacing_erra():
     def geometria_preservada(regras) -> bool:
         alvo = set(regras.get("Remove", [])) | set(regras.get("Replace", {})) | set(regras.get("Keep", []))
         return "PixelSpacing" not in alvo

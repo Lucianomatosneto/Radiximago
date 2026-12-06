@@ -78,6 +78,29 @@ def test_mpr_axial_coronal_sagital_anisotropico():
     _conferir("anisotropico", VOXELS["anisotropico"])
 
 
+def test_mpr_axial_in_plane_anisotropico():
+    # dx != dy no plano: pega a leitura do PixelSpacing na ordem trocada
+    vol = g.volume_paralelepipedo(dims_mm=(10.0, 20.0, 30.0), voxel=(0.2, 0.4, 0.5))
+    V = motor.montar_volume(vol.datasets())
+    vd = vol.verdade
+    _x, _y, z_c = vd["centro_mm"]
+    img, pix = motor.corte_mpr(V, "axial", z_c, 0.0, "media")
+    larg, alt = _medir_caixa(img)
+    assert abs(larg * pix - vd["lx_mm"]) <= 0.2 + 1e-6   # X usa dx = 0,2
+    assert abs(alt * pix - vd["ly_mm"]) <= 0.4 + 1e-6    # Y usa dy = 0,4
+
+
+def test_montar_volume_rejeita_espacamento_irregular():
+    # um corte fora da grade regular tem de ser recusado (nao da para medir)
+    vol = g.volume_paralelepipedo(dims_mm=(10.0, 20.0, 30.0), voxel=(0.3, 0.3, 0.5))
+    datasets = vol.datasets()
+    meio = len(datasets) // 2
+    z = float(datasets[meio].ImagePositionPatient[2])
+    datasets[meio].ImagePositionPatient = [0.0, 0.0, z + 0.3]  # desloca so este corte
+    with pytest.raises(ValueError):
+        motor.montar_volume(datasets)
+
+
 def _diametro_obliquo(voxel, graus):
     esf = g.volume_esfera(diametro_mm=12.0, voxel=voxel)
     V = motor.montar_volume(esf.datasets())

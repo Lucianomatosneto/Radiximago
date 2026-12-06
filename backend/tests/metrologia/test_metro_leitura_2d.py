@@ -3,6 +3,19 @@ TESTES METROLÓGICOS — 2D (leitura, recorte, giro, ângulo). Fase M1, 06/12/20
 
 Objetos SINTÉTICOS de dimensões conhecidas (tests/metrologia/gerador.py).
 
+O QUE CADA TESTE EXERCITA (importante para a leitura da MATRIZ):
+  - RECORTE e GIRO acionam CÓDIGO REAL do Radix (geometria_imagem.recortar_moldura
+    e girar_dicom) e conferem o que o sistema grava (ex.: o PixelSpacing é
+    trocado no giro 90/270). São a evidência de OPER-05/06/07.
+  - Os testes de LEITURA (medida da escala) e do ÂNGULO fazem a conta de mm/grau
+    NO PRÓPRIO TESTE — validam o GERADOR e o PRINCÍPIO metrológico, mas NÃO
+    acionam o código de medida do Radix (a medida 2D/angular é feita no
+    frontend: OHIF/cornerstone). Por isso, na MATRIZ, LEITURA-01/02/03 e OPER-12
+    estão como PENDENTE (ver o relatório): a medida pelo código real do sistema
+    é coberta, de forma qualitativa, pelos testes Vitest existentes
+    (estacao-cena, ohif-tamanho-real), e fica como PENDENTE um Vitest dedicado
+    com objeto sintético anisotrópico (e ângulo de 30°).
+
 TOLERÂNCIAS (definidas ANTES de rodar, com motivo):
   - Dimensão linear: ±1 pixel. Motivo: a borda de um objeto só pode ser
     localizada dentro de um pixel (discretização); um objeto de N pixels pode
