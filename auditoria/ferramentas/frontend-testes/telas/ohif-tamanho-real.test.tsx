@@ -103,6 +103,19 @@ describe('tamanho real (milimetros)', () => {
     expect(cameras.at(-1)?.parallelScale).toBeCloseTo((300 / 8) * 20)
   })
 
+  // metrologia M2 (LEITURA-01/03): quando ha PixelSpacing, ele e a escala;
+  // ImagerPixelSpacing so entra na FALTA do PixelSpacing. Usar ImagerPixelSpacing
+  // com PixelSpacing presente seria um defeito (o detector != o plano da imagem).
+  it('com PixelSpacing E ImagerPixelSpacing, usa o PixelSpacing (nao o do detector)', () => {
+    window.localStorage.setItem('radix-px-por-mm', '4')
+    const cameras = montar({ PixelSpacing: [0.1, 0.1], ImagerPixelSpacing: [0.05, 0.05] }, 1)
+    fireEvent.click(screen.getByRole('button', { name: 'Tamanho real' }))
+    // mmPorPixel = PixelSpacing[0] = 0,1 -> (300/(2*4)) * (1/0,1) = 375
+    expect(cameras.at(-1)?.parallelScale).toBeCloseTo(375)
+    // se usasse ImagerPixelSpacing (0,05) daria 750 - nao pode
+    expect(cameras.at(-1)?.parallelScale).not.toBeCloseTo(750)
+  })
+
   it('imagem sem a medida do pixel (foto): "Tamanho real" desligado e explica; 1:1 funciona', () => {
     window.localStorage.setItem('radix-px-por-mm', '4')
     const cameras = montar({}, 1)
