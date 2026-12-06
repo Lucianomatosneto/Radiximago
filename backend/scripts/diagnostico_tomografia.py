@@ -19,6 +19,7 @@ from collections import Counter
 import httpx
 
 from app.core.config import settings
+import app.main  # noqa: F401,E402 - carrega TODAS as tabelas (sem isso: "failed to locate 'Curation'")
 from app.core.database import SessionLocal
 from app.modules.orthanc_references import OrthancReference
 
