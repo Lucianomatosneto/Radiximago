@@ -93,3 +93,38 @@ Para rodar:
 ```powershell
 docker compose exec radix-api python scripts/rodar_testes.py tests/test_terminologia_leitor.py tests/test_terminologia_importacao.py -q
 ```
+
+## Fase F3: vocabulário do Rádix ligado ao DeCS (06/12/2026)
+
+É a **camada de curadoria**: o que o Rádix decide sobre o DeCS. Fica em duas tabelas novas, criadas pela migração `b4e6a8c0d2f4`. O esquema `terminologia` não é tocado.
+
+| Tabela | Conteúdo |
+|---|---|
+| `vocabulario_mapeamento` | Termo do Rádix → descritor do DeCS, numa edição fixa. Guarda o tipo SKOS (`exactMatch`, `closeMatch`, `broadMatch`, `narrowMatch` ou `relatedMatch`) e a situação (`a_conferir`, `validado` ou `rejeitado`), com quem decidiu e quando |
+| `vocabulario_rotulo` | Nome do termo em pt, en, es e fr, com a origem (`radix`, `decs` ou `equipe`) e a situação (`a_conferir` ou `validado`) |
+
+**Como rodar** (`scripts/ligar_vocabulario_decs.py`; padrão: simulação):
+
+1. **Gravar:** `--aplicar --backup-feito`.
+2. **Relatório para a revisão:** `--relatorio /app/docs/vtri/ligacao_F3_relatorio.json`. Ele tem textos do DeCS; a pasta `backend/docs/vtri/*.json` é ignorada pelo Git.
+
+**Regras:**
+
+- **Termo só com nome em inglês** (318 da carga do VTRI) recebe o **nome oficial em português** do DeCS. O nome em inglês vira sinônimo, para a busca continuar a achá-lo até a F4.
+- **Nome da tela do Rádix** continua igual. Se o DeCS usa outro nome, a ligação entra como `closeMatch` e a diferença vai para a revisão da professora.
+- **Definição em português:** vem da nota de escopo do DeCS, com a fonte. Nunca substitui texto de curador e nunca é traduzida automaticamente.
+- **Sinônimos:** só os do conceito **preferido**. Termos de conceitos mais específicos não são sinônimos.
+- **Situação inicial:** tudo nasce `a_conferir`. A validação vem nas telas da F5.
+
+**Simulação com os dados reais (sem banco):**
+
+- Os 403 itens entram: 318 ganham o nome oficial em português e 20 são termos da equipe sem DeCS.
+- **383 ligações:** 357 `exactMatch` e 26 `closeMatch`, estas para revisão. Exemplo: "Panorâmica" ↔ "Radiografia Panorâmica".
+- **383 definições** em português.
+- **623 sinônimos** em português.
+- **Rótulos:** en 403, es 400, fr 383.
+
+**Desfazer:**
+
+- `scripts/carregar_vtri_provisorio.py --desativar` desativa os termos criados pela carga, sem apagar nada; ou
+- `alembic downgrade a2c4e6f8b0d1` mais a restauração do backup.

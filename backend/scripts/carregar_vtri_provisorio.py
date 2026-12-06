@@ -119,9 +119,14 @@ def _bool(valor, padrao: bool) -> bool:
     return valor if isinstance(valor, bool) else padrao
 
 
-def carregar(db: Session, itens: list[dict], aplicar: bool) -> Relatorio:
+def carregar(db: Session, itens: list[dict], aplicar: bool, *, confirmar: bool = True,
+             versao: str = "VTRI 0.1.0 (provisoria)") -> Relatorio:
     """Compara o arquivo com o banco e (so com aplicar=True) grava.
-    Em simulacao NADA e gravado: tudo e desfeito no fim (rollback)."""
+    Em simulacao NADA e gravado: tudo e desfeito no fim (rollback).
+
+    confirmar=False (06/12/2026, fase F3 do DeCS): grava na transacao mas NAO
+    confirma (commit) - quem chamou acrescenta o resto (ligacoes ao DeCS) e
+    confirma tudo junto, ou desfaz tudo junto."""
     rel = Relatorio()
 
     termos = {t.termo_normalizado: t for t in db.query(TermoVocabulario).all()}
@@ -233,13 +238,16 @@ def carregar(db: Session, itens: list[dict], aplicar: bool) -> Relatorio:
                 resultado="sucesso",
                 detalhes=json.dumps({
                     "modo": "aplicar",
-                    "versao": "VTRI 0.1.0 (provisoria)",
+                    "versao": versao,
                     **rel.contagens(),
                     "sinonimos_pulados": len(rel.sinonimos_pulados),
                     "ids_criados": rel.ids_criados,
                 }, ensure_ascii=False),
             ))
-            db.commit()
+            if confirmar:
+                db.commit()
+            else:
+                db.flush()
         else:
             db.rollback()
     except Exception:
