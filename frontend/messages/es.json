@@ -1040,7 +1040,9 @@
         "retangulo": "Rectángulo",
         "seta": "Flecha"
       },
-      "inclinar": "Arrastre para inclinar la forma"
+      "inclinar": "Arrastre para inclinar la forma",
+      "desfazer": "Deshacer la última acción en las marcas",
+      "desfazerCurto": "Deshacer"
     },
     "painelLateral": {
       "imagemParaMarcacao": "Imagen para marcación",
@@ -4549,7 +4551,8 @@
       "semSuporte": "Este navegador no graba video. Use Chrome, Edge o Firefox actualizados.",
       "aviso": "Solo la imagen entra en el video, con la marca \"uso educativo\". Las medidas y los textos de la pantalla no entran."
     },
-    "tresDAguarda": "El 3D aparece cuando el volumen termine de cargar ({pct}%). Los cortes ya se pueden usar."
+    "tresDAguarda": "El 3D aparece cuando el volumen termine de cargar ({pct}%). Los cortes ya se pueden usar.",
+    "apagarEstaMedida": "Borrar esta medida (Ctrl+Z la recupera)"
   },
   "Enviar": {
     "botao": "Enviar",

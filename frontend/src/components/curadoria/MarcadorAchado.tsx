@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Undo2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import CamadaMarcacoes from '../detalhe/CamadaMarcacoes'
 import { FORMAS_MARCACAO, OPCOES_ACHADO_MARCACAO, contornoRelativo, gerarIdMarcacao, girarRelativo, type Marcacao, type TipoMarcacao } from '../../lib/marcacoes'
@@ -143,6 +144,23 @@ export default function MarcadorAchado({
   const desenhoRef = useRef<Marcacao | null>(null)
   const arrastoRef = useRef<Arrasto | null>(null)
   marcacoesRef.current = marcacoes
+  // DESFAZER (05/12/2026, pedido do Luciano: "precisa ter nas telas a setinha
+  // desfazer a ultima acao"): cada desenho, arraste, giro, remocao ou troca
+  // de achado guarda o estado de antes (ate 50 passos)
+  const pilhaDesfazer = useRef<Marcacao[][]>([])
+  const antesDoGesto = useRef<Marcacao[] | null>(null)
+  const [podeDesfazer, setPodeDesfazer] = useState(false)
+  function guardarPasso(anterior: Marcacao[]) {
+    pilhaDesfazer.current = [...pilhaDesfazer.current.slice(-49), anterior]
+    setPodeDesfazer(true)
+  }
+  function desfazer() {
+    const anterior = pilhaDesfazer.current.pop()
+    setPodeDesfazer(pilhaDesfazer.current.length > 0)
+    if (!anterior) return
+    setSelecionadoId(null)
+    onMarcar(anterior)
+  }
   // largura/altura da imagem em pixels: a inclinacao das formas e medida em
   // pixels (sem isso, numa imagem retangular a forma girada se deformaria)
   const proporcao = () => {
@@ -329,11 +347,15 @@ export default function MarcadorAchado({
             ? Math.hypot((atual.x2 as number) - (atual.x1 as number), (atual.y2 as number) - (atual.y1 as number))
             : Math.max(atual.largura as number, atual.altura as number)
         if (tamanho > 0.01) {
+          guardarPasso(marcacoesRef.current)
           onMarcar([...marcacoesRef.current, atual])
           setSelecionadoId(atual.id)
         }
         setDesenhoAtual(null)
       }
+      // arraste, giro ou esticar que de fato mudou algo: guarda o antes
+      if (arrastoRef.current && antesDoGesto.current && JSON.stringify(antesDoGesto.current) !== JSON.stringify(marcacoesRef.current)) guardarPasso(antesDoGesto.current)
+      antesDoGesto.current = null
       arrastoRef.current = null
     }
 
@@ -368,18 +390,21 @@ export default function MarcadorAchado({
     if (!wrapper) return
     const { x, y } = coordenadas(evento.clientX, evento.clientY, wrapper, recorteRef.current)
     setSelecionadoId(marcacao.id)
+    antesDoGesto.current = marcacoesRef.current
     arrastoRef.current = { tipo: 'mover', id: marcacao.id, inicioX: x, inicioY: y, original: marcacao }
   }
 
   function aoPressionarGiro(evento: React.MouseEvent, marcacao: Marcacao) {
     if (evento.button !== 0) return
     evento.stopPropagation()
+    antesDoGesto.current = marcacoesRef.current
     arrastoRef.current = { tipo: 'girar', id: marcacao.id }
   }
 
   function aoPressionarAlca(evento: React.MouseEvent, marcacao: Marcacao, extremidade?: 'x1y1' | 'x2y2') {
     if (evento.button !== 0) return
     evento.stopPropagation()
+    antesDoGesto.current = marcacoesRef.current
     arrastoRef.current =
       marcacao.tipo === 'seta' && extremidade
         ? { tipo: 'ponta', id: marcacao.id, extremidade }
@@ -387,12 +412,14 @@ export default function MarcadorAchado({
   }
 
   function remover(id: string) {
+    guardarPasso(marcacoes)
     onMarcar(marcacoes.filter((m) => m.id !== id))
     setSelecionadoId(null)
   }
 
   function definirAchadoDaSelecionada(achado: string) {
     if (!selecionadoId) return
+    guardarPasso(marcacoes)
     onMarcar(
       marcacoes.map((m) =>
         m.id === selecionadoId
@@ -463,6 +490,17 @@ export default function MarcadorAchado({
             {t(`formas.${CHAVE_FORMA[forma.tipo] ?? forma.tipo}`)}
           </button>
         ))}
+        <button
+          type="button"
+          onClick={desfazer}
+          disabled={!podeDesfazer}
+          aria-label={t('desfazer')}
+          title={t('desfazer')}
+          className="flex items-center gap-1 rounded-lg border border-base-border px-2.5 py-1 text-sm text-slate-300 hover:border-brand hover:text-brand-300 disabled:cursor-default disabled:opacity-40 disabled:hover:border-base-border disabled:hover:text-slate-300"
+        >
+          <Undo2 aria-hidden="true" className="h-3.5 w-3.5" />
+          {t('desfazerCurto')}
+        </button>
         {selecionada && (
           <button
             type="button"

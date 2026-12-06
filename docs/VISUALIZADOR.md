@@ -596,3 +596,34 @@ panorâmica dependem delas.
 visualizador das radiografias 2D e do estudante. Para a tomografia, o Radix
 passou a usar a Estação própria, feita com o mesmo motor de imagens do OHIF
 (cornerstone3D).
+
+## Apagar a medida pelo mouse e setas de desfazer (05/12/2026)
+
+**Pedido do Luciano.** "Colocar o mouse em cima e aparecer um mínimo ícone
+nela que não atrapalhe a visualização, mas que sirva para apagar" e
+"precisa ter nas telas a setinha desfazer a última ação".
+
+**Na Estação.**
+- **"x" de apagar.** Com o mouse parado sobre uma medida (distância,
+  ângulo, densidade, área, retângulo ou seta), aparece um "x" de 20 px logo
+  acima da ponta mais alta dela. Clicar apaga a medida, e Ctrl+Z traz de
+  volta. O "x" some meio segundo depois que o mouse sai. Enquanto um botão
+  do mouse está apertado (desenhando ou arrastando), o "x" não aparece.
+  - A busca olha só as ferramentas de medida, para não confundir com as
+    linhas de referência que cruzam os planos.
+  - Ela também olha só o que aparece no corte atual daquele quadro
+    (`Cena.medidaPerto`).
+- **Setas de desfazer e refazer** ficam sempre à vista, no alto da barra
+  de ferramentas da esquerda (antes estavam só no painel Medidas e no
+  Ctrl+Z / Ctrl+Y).
+
+**Na marcação da Curadoria** (`MarcadorAchado`, usado na radiografia e na
+tomografia):
+- Novo botão "↶ Desfazer".
+- Ele volta, um passo de cada vez, até 50 passos: desenho, arraste, giro,
+  esticar, remoção e troca de achado.
+- Um clique que não muda nada não conta como passo.
+
+**Testes.** `telas/estacao.test.tsx` e `telas/marcador-achado.test.tsx`.
+Também conferido num Chrome real: desenhar uma distância, passar o mouse,
+apagar pelo "x" e desfazer pela seta.

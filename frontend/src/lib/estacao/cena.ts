@@ -1003,6 +1003,52 @@ export class Cena {
     this.avisarMedidas()
   }
 
+  /**
+   * MEDIDA EMBAIXO DO MOUSE (05/12/2026, pedido do Luciano: "colocar o mouse em
+   * cima e aparecer um minimo icone nela ... para apagar"). Devolve a medida
+   * visivel neste quadro a ate `perto` pixels do ponto (x, y do quadro) e onde
+   * por o botaozinho de apagar: logo acima e a direita do ponto mais alto dela,
+   * fora do traco (para nao cobrir a imagem medida).
+   */
+  medidaPerto(plano: Plano, x: number, y: number, perto = 8): { uid: string; botao: [number, number] } | null {
+    if (plano === 'tresD') return null
+    const v = this.vp(plano) as unknown as { element?: HTMLDivElement; worldToCanvas?: (p: number[]) => number[] } | null
+    const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos) as unknown as {
+      getToolInstance?: (nome: string) => {
+        isPointNearTool?: (el: HTMLDivElement, a: unknown, p: number[], d: number, tipo: string) => boolean
+        filterInteractableAnnotationsForElement?: (el: HTMLDivElement, a: unknown[]) => unknown[] | undefined
+      } | undefined
+    } | undefined
+    if (!v?.element || !v.worldToCanvas || !g?.getToolInstance) return null
+    // so as MEDIDAS (nao as linhas de referencia, que cruzam tudo)
+    const nomes = [FERRAMENTAS.distancia, FERRAMENTAS.angulo, FERRAMENTAS.densidade, FERRAMENTAS.area, FERRAMENTAS.retangulo, FERRAMENTAS.seta]
+    for (const nome of nomes) {
+      const ferramenta = g.getToolInstance(nome)
+      if (!ferramenta?.isPointNearTool) continue
+      let lista: unknown[] = []
+      try {
+        const todas = (tools.annotation.state.getAnnotations(nome, v.element) ?? []) as unknown[]
+        // so as que aparecem NESTE corte deste quadro
+        lista = ferramenta.filterInteractableAnnotationsForElement?.(v.element, todas) ?? todas
+      } catch { continue }
+      for (const a of lista as { annotationUID?: string; data?: { handles?: { points?: number[][] } } }[]) {
+        let perto1 = false
+        try { perto1 = !!ferramenta.isPointNearTool(v.element, a, [x, y], perto, 'mouse') } catch { perto1 = false }
+        const pontos = a.data?.handles?.points
+        if (!perto1 || !a.annotationUID || !pontos?.length) continue
+        let alto: [number, number] | null = null
+        for (const p of pontos) {
+          try {
+            const [cx, cy] = v.worldToCanvas(p)
+            if (Number.isFinite(cx) && Number.isFinite(cy) && (!alto || cy < alto[1])) alto = [cx, cy]
+          } catch { /* ponto fora */ }
+        }
+        if (alto) return { uid: a.annotationUID, botao: [alto[0] + 10, alto[1] - 10] }
+      }
+    }
+    return null
+  }
+
   apagarMedidas() {
     const h = this.historico()
     const todas = tools.annotation.state.getAllAnnotations() as unknown as { annotationUID: string }[]

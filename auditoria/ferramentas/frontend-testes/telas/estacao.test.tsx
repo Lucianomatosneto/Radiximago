@@ -54,6 +54,8 @@ const motor = vi.hoisted(() => ({
   restaurarZoom: vi.fn(),
   redimensionar: vi.fn(),
   apagarMedida: vi.fn(),
+  // 05/12/2026: medida embaixo do mouse (para o "x" de apagar)
+  medidaPerto: vi.fn((): { uid: string; botao: [number, number] } | null => null),
   apagarMedidas: vi.fn(),
   foto: vi.fn(() => 'data:image/png;base64,AAAA'),
   capturarRotacoes: vi.fn(async (tomadas: unknown[]) => tomadas.map(() => new Blob(['png'], { type: 'image/png' }))),
@@ -115,6 +117,7 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     restaurarZoom() { motor.restaurarZoom() }
     redimensionar() { motor.redimensionar() }
     apagarMedida(uid: string) { motor.apagarMedida(uid) }
+    medidaPerto(p: string, x: number, y: number) { return motor.medidaPerto(p as never, x as never, y as never) }
     apagarMedidas() { motor.apagarMedidas() }
     foto(p: string) { return motor.foto(p) }
     capturarRotacoes(tm: unknown[], prog: (n: number) => void) { return motor.capturarRotacoes(tm, prog) }
@@ -1207,4 +1210,37 @@ it('embutida: sem Voltar e sem Sair; o teclado so vale depois de um clique dentr
   fireEvent.pointerDown(raiz)
   fireEvent.keyDown(window, { key: 'p' })
   await waitFor(() => expect(fecharPainel()).toBeNull())
+})
+
+// 05/12/2026 (pedido do Luciano): apagar a medida pelo mouse e setas de desfazer/refazer a vista
+it('mouse sobre a medida: aparece um "x" pequeno que apaga; desfazer/refazer ficam na barra de ferramentas', async () => {
+  await abrir()
+  const ferramentas = screen.getByRole('navigation', { name: 'Ferramentas' })
+  const desfazerBarra = within(ferramentas).getByRole('button', { name: 'Desfazer a última ação nas medidas (Ctrl+Z)' }) as HTMLButtonElement
+  expect(desfazerBarra.disabled).toBe(true)
+  const axial = screen.getByRole('region', { name: 'Axial' })
+  // longe de qualquer medida: nada aparece
+  fireEvent.pointerMove(axial, { clientX: 50, clientY: 50, buttons: 0 })
+  await new Promise((ok) => setTimeout(ok, 40))
+  expect(screen.queryByRole('button', { name: 'Apagar esta medida (Ctrl+Z traz de volta)' })).toBeNull()
+  // sobre a medida: o "x" aparece ao lado dela
+  motor.medidaPerto.mockReturnValue({ uid: 'm9', botao: [120, 60] })
+  fireEvent.pointerMove(axial, { clientX: 110, clientY: 70, buttons: 0 })
+  const apagar = await screen.findByRole('button', { name: 'Apagar esta medida (Ctrl+Z traz de volta)' })
+  expect(motor.medidaPerto).toHaveBeenLastCalledWith('axial', 110, 70)
+  // arrastando (botao apertado): nao procura
+  const chamadas = motor.medidaPerto.mock.calls.length
+  fireEvent.pointerMove(axial, { clientX: 111, clientY: 71, buttons: 1 })
+  await new Promise((ok) => setTimeout(ok, 40))
+  expect(motor.medidaPerto.mock.calls.length).toBe(chamadas)
+  motor.historico = { desfazer: true, refazer: false }
+  fireEvent.click(apagar)
+  expect(motor.apagarMedida).toHaveBeenCalledWith('m9')
+  expect(screen.queryByRole('button', { name: 'Apagar esta medida (Ctrl+Z traz de volta)' })).toBeNull()
+  // a seta da barra liga e desfaz
+  expect(desfazerBarra.disabled).toBe(false)
+  fireEvent.click(desfazerBarra)
+  expect(motor.desfazer).toHaveBeenCalled()
+  motor.medidaPerto.mockReturnValue(null)
+  motor.historico = { desfazer: false, refazer: false }
 })

@@ -1040,7 +1040,9 @@
         "retangulo": "Rectangle",
         "seta": "Arrow"
       },
-      "inclinar": "Drag to tilt the shape"
+      "inclinar": "Drag to tilt the shape",
+      "desfazer": "Undo the last action on the markings",
+      "desfazerCurto": "Undo"
     },
     "painelLateral": {
       "imagemParaMarcacao": "Image for marking",
@@ -4549,7 +4551,8 @@
       "semSuporte": "This browser cannot record video. Use an up-to-date Chrome, Edge or Firefox.",
       "aviso": "Only the image goes into the video, with the \"educational use\" mark. Measurements and on-screen text are left out."
     },
-    "tresDAguarda": "The 3D appears when the volume finishes loading ({pct}%). The slices can already be used."
+    "tresDAguarda": "The 3D appears when the volume finishes loading ({pct}%). The slices can already be used.",
+    "apagarEstaMedida": "Delete this measurement (Ctrl+Z brings it back)"
   },
   "Enviar": {
     "botao": "Send",
