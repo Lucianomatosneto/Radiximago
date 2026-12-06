@@ -61,7 +61,8 @@ async function abrir(props: Parameters<typeof Dono>[0] = {}, rotas: Record<strin
   await screen.findByRole('img', { name: 'Imagem para marcação' })
   return servidor
 }
-const fundo = () => document.querySelector('svg[viewBox]:last-of-type') as SVGSVGElement
+// (svg dos icones, como a setinha de desfazer, tem a classe lucide)
+const fundo = () => document.querySelector('svg[viewBox]:not(.lucide):last-of-type') as SVGSVGElement
 /** arrasta de um ponto a outro (em px da tela de 400 x 200) */
 function arrastar(alvo: Element, de: [number, number], ate: [number, number]) {
   fireEvent.mouseDown(alvo, { clientX: de[0], clientY: de[1] })
@@ -140,6 +141,31 @@ describe('editar uma marcacao existente', () => {
     await usuario.click(screen.getByRole('button', { name: '✕ Remover marcação' }))
     expect(estado.marcacoes).toEqual([])
     expect(screen.queryByRole('button', { name: '✕ Remover marcação' })).toBeNull()
+  })
+
+  // 05/12/2026 (pedido do Luciano): setinha de desfazer a ultima acao
+  it('desfazer: volta o desenho, o arraste e a remocao, um passo de cada vez; clique sem mexer nao conta', async () => {
+    const usuario = userEvent.setup()
+    await abrir({ inicial: [OVAL] })
+    const desfazer = () => screen.getByRole('button', { name: 'Desfazer a última ação nas marcações' }) as HTMLButtonElement
+    expect(desfazer().disabled).toBe(true)
+    const forma = fundo().querySelector('polygon') as SVGPolygonElement
+    // clique sem mover: nada para desfazer
+    arrastar(forma, [120, 80], [120, 80])
+    expect(desfazer().disabled).toBe(true)
+    arrastar(forma, [120, 80], [160, 100]) // move
+    arrastar(fundo(), [300, 20], [380, 120]) // desenha outra
+    expect(estado.marcacoes).toHaveLength(2)
+    await usuario.click(screen.getByRole('button', { name: '✕ Remover marcação' })) // remove a nova
+    expect(estado.marcacoes).toHaveLength(1)
+    await usuario.click(desfazer()) // volta a remocao
+    expect(estado.marcacoes).toHaveLength(2)
+    await usuario.click(desfazer()) // volta o desenho
+    expect(estado.marcacoes).toHaveLength(1)
+    expect(estado.marcacoes[0].x).toBeCloseTo(0.3)
+    await usuario.click(desfazer()) // volta o arraste
+    expect(estado.marcacoes[0].x).toBeCloseTo(0.2)
+    expect(desfazer().disabled).toBe(true)
   })
 
   it('alca do canto redimensiona; alca de giro inclina (encaixando em 90°)', async () => {

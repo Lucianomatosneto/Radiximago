@@ -23,7 +23,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Clapperboard,
   ArrowLeft, ArrowUpRight, Camera, LogOut, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, Columns3, Contrast, Crosshair, Expand, Keyboard, LayoutGrid,
   LayoutPanelLeft, Maximize2, Minimize2, Move, PanelRightClose, PanelRightOpen, RotateCcw, Ruler, Scan, Shrink, Square,
-  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, Undo2, Redo2, Wand2, Activity, SquareStack, Rotate3d, Scissors, Spline, FolderOpen, Star, GraduationCap, Bone, Shapes, FileText, type LucideIcon,
+  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, Undo2, Redo2, Wand2, Activity, SquareStack, Rotate3d, Scissors, Spline, FolderOpen, Star, GraduationCap, Bone, Shapes, FileText, X, type LucideIcon,
 } from 'lucide-react'
 import { useConfirmacao } from '../useConfirmacao'
 import { Pilula, Secao } from './partes'
@@ -526,6 +526,35 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   }
 
   /** DESFAZER / REFAZER as medidas (Ctrl+Z / Ctrl+Y) */
+  // APAGAR PELO MOUSE (05/12/2026): parado sobre uma medida, aparece um "x"
+  // pequeno ao lado dela; some meio segundo depois que o mouse sai
+  const [apagavel, setApagavel] = useState<{ plano: Plano; uid: string; x: number; y: number } | null>(null)
+  const esconderApagavel = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const quadroDoMouse = useRef<number | null>(null)
+  function procurarMedida(p: Plano, ev: React.PointerEvent<HTMLElement>) {
+    if (ev.buttons !== 0 || p === 'tresD') return
+    const caixa = ev.currentTarget.getBoundingClientRect()
+    const x = ev.clientX - caixa.left
+    const y = ev.clientY - caixa.top
+    if (quadroDoMouse.current !== null) cancelAnimationFrame(quadroDoMouse.current)
+    quadroDoMouse.current = requestAnimationFrame(() => {
+      quadroDoMouse.current = null
+      const achada = cena.current?.medidaPerto(p, x, y)
+      if (achada) {
+        if (esconderApagavel.current) { clearTimeout(esconderApagavel.current); esconderApagavel.current = null }
+        const [bx, by] = achada.botao
+        setApagavel({ plano: p, uid: achada.uid, x: Math.min(Math.max(bx, 4), caixa.width - 24), y: Math.min(Math.max(by, 4), caixa.height - 24) })
+      } else if (!esconderApagavel.current) {
+        esconderApagavel.current = setTimeout(() => { esconderApagavel.current = null; setApagavel(null) }, 500)
+      }
+    })
+  }
+  function apagarDoMouse(uid: string) {
+    cena.current?.apagarMedida(uid)
+    setApagavel(null)
+    setHistorico(cena.current?.estadoHistorico?.() ?? historico)
+  }
+
   function desfazer() { const h = cena.current?.desfazer(); if (h) setHistorico(h) }
   function refazer() { const h = cena.current?.refazer(); if (h) setHistorico(h) }
 
@@ -959,6 +988,16 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
 
       {/* ------------------------------------------------ ferramentas */}
       <nav aria-label={t('ferramentas')} className={`flex flex-col items-center gap-1 overflow-y-auto rounded-2xl py-2 ${vidro}`}>
+        {/* 05/12/2026: desfazer e refazer sempre a vista (antes so no painel de medidas e no Ctrl+Z) */}
+        <button type="button" onClick={desfazer} disabled={!historico.desfazer} aria-label={t('desfazerDica')} title={t('desfazerDica')}
+          className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent">
+          <Undo2 aria-hidden="true" className="h-[18px] w-[18px]" />
+        </button>
+        <button type="button" onClick={refazer} disabled={!historico.refazer} aria-label={t('refazerDica')} title={t('refazerDica')}
+          className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent">
+          <Redo2 aria-hidden="true" className="h-[18px] w-[18px]" />
+        </button>
+        <div className="my-1 h-px w-8 bg-white/10" />
         {[FERRAMENTAS_BARRA, MEDIDAS_BARRA].map((grupo, i) => (
           <div key={i} role="group" aria-label={i === 0 ? t('navegacao') : t('medidas')} className="flex flex-col items-center gap-1">
             {i === 1 && <div className="my-1 h-px w-8 bg-white/10" />}
@@ -1009,6 +1048,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               aria-label={t(`plano.${p}`)}
               data-plano={p}
               onPointerDown={() => setAtivo(p)}
+              onPointerMove={(ev) => procurarMedida(p, ev)}
               onDoubleClick={() => alternarAmpliar(p)}
               className={`group relative min-h-0 min-w-0 overflow-hidden rounded-xl border bg-black ${area ? '' : 'hidden'} ${
                 ativo === p ? 'border-white/30 shadow-[0_0_0_1px_rgba(255,255,255,.08)]' : 'border-white/[0.08]'
@@ -1021,6 +1061,20 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                   plano={cena.current?.planoAtual(p) ?? null} rotulo={t('planejamento.camada')} />
               )}
               {p === 'axial' && arcada.length > 0 && <TracadoArcada pontos={arcada} naTela={(m) => cena.current?.naTela('axial', m) ?? null} rotulo={t('panoramica.tracado')} />}
+              {apagavel?.plano === p && (
+                <button
+                  type="button"
+                  onClick={() => apagarDoMouse(apagavel.uid)}
+                  onPointerEnter={() => { if (esconderApagavel.current) { clearTimeout(esconderApagavel.current); esconderApagavel.current = null } }}
+                  onPointerLeave={() => { esconderApagavel.current = setTimeout(() => { esconderApagavel.current = null; setApagavel(null) }, 500) }}
+                  aria-label={t('apagarEstaMedida')}
+                  title={t('apagarEstaMedida')}
+                  style={{ left: apagavel.x, top: apagavel.y }}
+                  className="absolute z-20 flex h-5 w-5 items-center justify-center rounded-full border border-white/40 bg-black/70 text-white/90 shadow transition hover:border-red-300 hover:bg-red-500/90 hover:text-white"
+                >
+                  <X aria-hidden="true" className="h-3 w-3" />
+                </button>
+              )}
               {/* rotulo do plano, com a cor das linhas dele */}
               <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5 rounded-md bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
                 <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: COR[p] }} />
