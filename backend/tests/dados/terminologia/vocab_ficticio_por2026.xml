@@ -19,7 +19,7 @@
        Fictional Spot
       </String></Term><Term ConceptPreferredTermYN="Y" IsPermutedTermYN="N" LexicalTag="NON" RecordPreferredTermYN="N"><TermUI>por900004</TermUI><String>
        Mancha Fictícia
-      </String></Term></TermList></Concept></ConceptList></DescriptorRecord>
+      </String></Term></TermList></Concept><Concept PreferredConceptYN="N"><ConceptUI>M900050</ConceptUI><ConceptName><String>x</String></ConceptName><TermList><Term ConceptPreferredTermYN="Y" IsPermutedTermYN="N" LexicalTag="NON" RecordPreferredTermYN="N"><TermUI>por900050</TermUI><String>Conceito só traduzido</String></Term></TermList></Concept></ConceptList></DescriptorRecord>
 <DescriptorRecord DescriptorClass="1"><DescriptorUI>D900002</DescriptorUI><DescriptorName><String>Sinal Ósseo Fictício[Fictional Bone Sign]</String></DescriptorName><DateCreated><Year>2020</Year><Month>01</Month><Day>15</Day></DateCreated><DateRevised><Year>2025</Year><Month>06</Month><Day>30</Day></DateRevised><TreeNumberList><TreeNumber>Z01.200</TreeNumber><TreeNumber>Z02.100</TreeNumber></TreeNumberList><ConceptList><Concept PreferredConceptYN="Y"><ConceptUI>M900003</ConceptUI><ConceptName><String>x</String></ConceptName><TermList></TermList></Concept><Concept PreferredConceptYN="Y"><ConceptUI>M900003</ConceptUI><ConceptName><String>x</String></ConceptName><TermList><Term ConceptPreferredTermYN="Y" IsPermutedTermYN="N" LexicalTag="NON" RecordPreferredTermYN="Y"><TermUI>T900004</TermUI><String>
        Fictional Bone Sign
       </String></Term><Term ConceptPreferredTermYN="Y" IsPermutedTermYN="N" LexicalTag="NON" RecordPreferredTermYN="Y"><TermUI>por900006</TermUI><String>Sinal Ósseo Fictício</String></Term></TermList></Concept></ConceptList></DescriptorRecord>

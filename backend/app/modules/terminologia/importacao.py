@@ -203,7 +203,8 @@ def simular(arquivos: dict[str, Path], normalizar: Normalizador) -> dict:
     arvores_en: dict[str, tuple[str, ...]] = {}
     conceitos_en: set[tuple[str, str]] = set()
     ingles: dict[str, frozenset[str]] = {}
-    total_termos = total_conceitos_novos = 0
+    conceitos_fora_do_ingles: set[tuple[str, str]] = set()  # uniao: o mesmo conceito em pt e es conta uma vez
+    total_termos = 0
     for idioma, caminho in arquivos.items():
         contagem = ContagemIdioma(idioma=idioma, arquivo=caminho.name)
         uis: set[str] = set()
@@ -217,16 +218,14 @@ def simular(arquivos: dict[str, Path], normalizar: Normalizador) -> dict:
                     conceitos_en.add(chave)
                 elif chave not in conceitos_en:
                     conceitos_novos += 1
+                    conceitos_fora_do_ingles.add(chave)
             if idioma == "en":
                 arvores_en[descritor.ui] = descritor.arvores
             elif descritor.ui in arvores_en and descritor.arvores != arvores_en[descritor.ui]:
                 arvores_diferentes += 1
         por_idioma[idioma] = contagem.como_dict()
         total_termos += contagem.termos
-        if idioma == "en":
-            total_conceitos_novos += contagem.conceitos
-        else:
-            total_conceitos_novos += conceitos_novos
+        if idioma != "en":
             faltam = sorted(set(arvores_en) - uis)
             sobram = sorted(uis - set(arvores_en))
             comparacao[idioma] = {
@@ -245,7 +244,7 @@ def simular(arquivos: dict[str, Path], normalizar: Normalizador) -> dict:
         "comparacao_com_o_ingles": comparacao,
         "a_gravar": {
             "descritores": len(arvores_en) + sum(c["descritores_que_nao_estao_no_ingles"] for c in comparacao.values()),
-            "conceitos": total_conceitos_novos,
+            "conceitos": len(conceitos_en) + len(conceitos_fora_do_ingles),
             "termos": total_termos,
         },
     }

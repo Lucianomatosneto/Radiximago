@@ -115,17 +115,19 @@ def test_simulacao_conta_tudo_e_compara_com_o_ingles():
     en, pt, es = (r["por_idioma"][i] for i in ("en", "pt", "es-ES"))
     assert (en["registros"], en["descritores_mesh"], en["descritores_decs"]) == (3, 2, 1)
     assert (en["conceitos"], en["termos"]) == (4, 8)
-    assert pt["termos"] == 7 and pt["termos_repetidos"] == 1      # "Lesao dentaria ficticia" = mesmo texto sem acento
+    assert pt["termos"] == 8 and pt["termos_repetidos"] == 1      # "Lesao dentaria ficticia" = mesmo texto sem acento
     # sem codigo e igual ao ingles: fica (no es-ES real e "abdomen" = "Abdomen") e e contado
     assert pt["termos_sem_codigo_iguais_ao_ingles"] == 1
     assert pt["preferidos_sem_termo_no_idioma"] == 0
     assert pt["deixados_de_fora"]["ingles_repetido_de_outro_arquivo"] == 4
     assert pt["deixados_de_fora"]["conceito_repetido_no_registro_juntado"] == 1
-    assert es["termos"] == 4
+    assert es["termos"] == 5
     cmp_es = r["comparacao_com_o_ingles"]["es-ES"]
     assert cmp_es["descritores_do_ingles_que_faltam"] == 2
     assert cmp_es["exemplos_que_sobram"] == ["DDCS900099"]
-    assert cmp_es["conceitos_que_nao_estao_no_ingles"] == 1
+    assert cmp_es["conceitos_que_nao_estao_no_ingles"] == 2
+    # M900050 so existe nas traducoes (pt e es-ES): conta UMA vez no total (06/12: a simulacao somava 2x)
+    assert r["comparacao_com_o_ingles"]["pt"]["conceitos_que_nao_estao_no_ingles"] == 1
     assert r["comparacao_com_o_ingles"]["pt"]["descritores_com_arvore_diferente_do_ingles"] == 0
-    assert r["a_gravar"] == {"descritores": 4, "conceitos": 5, "termos": 19}
+    assert r["a_gravar"] == {"descritores": 4, "conceitos": 6, "termos": 21}
     assert r["modo"].startswith("simulacao")
