@@ -157,8 +157,8 @@ function ConfirmarEmailForm() {
 
 export default function ConfirmarEmailPage() {
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10">
-      <div className="fixed left-6 top-6 z-10">
+    <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-10">
+      <div className="relative z-10 mb-6 sm:fixed sm:left-6 sm:top-6 sm:mb-0">
         <Logo variante="login" />
       </div>
       <Suspense fallback={null}>

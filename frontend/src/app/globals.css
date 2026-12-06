@@ -871,3 +871,41 @@ main table:not([data-estacao] *) tbody tr:hover {
     box-shadow: none !important;
   }
 }
+
+/* =====================================================================
+   TELAS PUBLICAS SEMPRE ESCURAS com o aparelho no TEMA CLARO (05/12/2026,
+   print do Luciano no celular: "nao da para ver a descricao de cada item").
+   Solicitar acesso, Cadastre sua instituicao, Esqueci a senha, Redefinir a
+   senha e Confirmar e-mail tem fundo escuro fixo (FundoAplicacao.tsx,
+   SEMPRE_ESCURO), mas as cores do texto e dos campos seguiam o tema claro:
+   titulos dos campos azul-escuro sobre fundo escuro (invisiveis) e campos
+   cinza-claro. Aqui essas telas usam as cores do tema ESCURO inteiro,
+   seja qual for o tema do aparelho. (Seletor com 3 atributos para valer
+   por cima das regras do tema claro em FundoAplicacao.tsx.)
+   ===================================================================== */
+html.light[data-fundo][data-fundo-escuro] {
+  color-scheme: dark;
+  --rgb-base: 11 15 19;
+  --rgb-base-surface: 21 27 34;
+  --rgb-base-surface2: 28 35 44;
+  --rgb-base-border: 44 54 67;
+  --rgb-brand: 37 99 235;
+  --rgb-brand-hover: 59 130 246;
+  --rgb-brand-active: 29 58 102;
+  --rgb-brand-50: 219 234 254;
+  --rgb-brand-300: 96 165 250;
+  --rgb-brand-700: 19 41 75;
+  --rgb-status-success: 34 197 94;
+  --rgb-status-warning: 245 158 11;
+  --rgb-status-danger: 239 68 68;
+  --rgb-status-info: 96 165 250;
+  --rgb-ink: 222 228 236;
+  --rgb-ink-2: 196 205 217;
+  --rgb-ink-3: 156 168 186;
+  --rgb-ink-4: 128 142 162;
+  --vidro-fundo: rgb(var(--rgb-base-surface) / 0.62);
+  --vidro-fundo-forte: rgb(var(--rgb-base-surface) / 0.8);
+  --vidro-borda: rgb(255 255 255 / 0.08);
+  --vidro-brilho: rgb(255 255 255 / 0.06);
+  --vidro-sombra: 0 10px 32px -14px rgb(0 0 0 / 0.65);
+}
