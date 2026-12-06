@@ -62,6 +62,26 @@ def test_vocabulario_separa_ligadas_aprovadas_e_na_busca(client, db, criar_usuar
     assert aprovada.id in _ids(client, h, termos=f"vocab:{termo.id}")
 
 
+def test_contagem_na_busca_so_dos_termos_pedidos(client, db, criar_usuario, criar_ficha, termo):
+    """BUG-20 (06/12/2026): a lista vem sem "quantas a busca devolve" (era o
+    que deixava a tela em ~19 s) e a tela pede esse numero so dos termos a vista"""
+    aprovada = criar_ficha()
+    db.add(CurationTermo(curation_id=aprovada.id, termo_id=termo.id))
+    db.commit()
+    h = cabecalho_auth(obter_token(client, criar_usuario(perfil=UserRole.curador).email))
+
+    r = client.get("/vocabulario", params={"incluir_inativos": True, "com_contagem_busca": True, "sem_contagem_na_busca": True}, headers=h)
+    item = next(x for x in r.json()["termos"] if x["id"] == termo.id)
+    assert item["quantidade_aprovadas"] == 1 and "quantidade_na_busca" not in item
+
+    r = client.get("/vocabulario/contagem-busca", params={"ids": f"{termo.id},999999999"}, headers=h)
+    assert r.status_code == 200, r.text
+    assert r.json() == {"contagens": {str(termo.id): 1, "999999999": 0}}
+    assert client.get("/vocabulario/contagem-busca", params={"ids": "1;drop"}, headers=h).status_code == 422
+    client.cookies.clear()
+    assert client.get("/vocabulario/contagem-busca", params={"ids": "1"}).status_code == 401
+
+
 def test_regiao_padrao_dos_achados():
     assert regiao_do_achado("perda_ossea_horizontal", None) == "periodonto"
     assert regiao_do_achado("lesao_periapical", "") == "regiao_periapical"

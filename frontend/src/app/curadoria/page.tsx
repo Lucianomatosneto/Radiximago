@@ -1573,7 +1573,11 @@ export default function CuradoriaPage() {
             <Logo variante="icone" />
             <h1 className="titulo-pagina text-xl!">{t('titulo')}</h1>
             <BotaoInicio rotulo={t('inicio')} />
-            {topoFicha && <div className="min-w-0 flex-1">{topoFicha}</div>}
+            {/* BUG-28 (06/12/2026): com "flex-1" este grupo ficava com a sobra da
+                linha (quase nada a 1150 px) e os botoes empilhavam em coluna, uns
+                sobre os outros. Agora ele tem o tamanho do proprio conteudo: se
+                nao couber ao lado do titulo, desce INTEIRO para a linha de baixo */}
+            {topoFicha && <div data-topo-ficha className="min-w-0 max-w-full flex-[1_1_auto]">{topoFicha}</div>}
             {!ehProfessor && !perguntandoModalidade && totalDaFila(porTipo) > 0 && (
               <CaixaModalidade porTipo={porTipo} valor={tipoFiltro} onEscolher={escolherModalidade} />
             )}

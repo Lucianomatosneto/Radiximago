@@ -2246,7 +2246,11 @@
       "editar": "Edit definition",
       "sem": "No definition: the \"?\" on the marks does not explain this finding yet.",
       "escrever": "Write definition"
-    }
+    },
+    "filtroTermos": "Filter by term, synonym or DeCS code",
+    "mostrandoTermos": "Showing {visiveis} of {total}",
+    "filtroVazio": "No term matches this filter.",
+    "mostrarMaisTermos": "Show {quantidade} more"
   },
   "Voz": {
     "titulo": "Voice curation",

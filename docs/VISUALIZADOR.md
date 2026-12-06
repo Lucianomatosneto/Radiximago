@@ -738,3 +738,16 @@ real).
   a contagem e o botão "Continuar conectado". A consulta `GET /auth/sessao` só
   lê o vencimento (não renova); o botão chama `/auth/me`, que renova. Perto do
   limite de 12 h, pede para entrar de novo (`components/AvisoSessao.tsx`).
+- **BUG-20 (Vocabulário lento, ~19 s):** a contagem "quantas a busca devolve"
+  fazia várias consultas por termo. A lista agora vem sem ela
+  (`sem_contagem_na_busca=true`) e a tela pede o número só dos termos à vista
+  (`GET /vocabulario/contagem-busca?ids=`); a lista mostra 50 por vez, com filtro.
+- **BUG-21 (Segunda opinião):** em janelas de até 1280 px a fila começa recolhida
+  e o painel da ficha cede largura ao visualizador (antes ele ficava com ~350 px).
+- **BUG-22/31 (OHIF em inglês):** idioma pt-BR, diálogo "Track measurements"
+  desligado (`disableConfirmationPrompts`), textos restantes trocados na tela,
+  "W/L" vira "Larg. · Nív." e a tecla Delete apaga a medida selecionada. Estes
+  ajustes dependem da versão do OHIF: conferir na tela depois de atualizar.
+- **BUG-28 (cabeçalho da Curadoria 2D empilhado):** o grupo microfone/Como
+  laudar/Macros/Descartar tinha `flex-1` e ficava com a sobra da linha; agora tem
+  o tamanho do conteúdo e desce inteiro para a linha de baixo quando não cabe.

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import Sidebar from '../../components/Sidebar'
@@ -62,6 +62,9 @@ async function lerErro(r: Response, padrao: string) {
   return padrao
 }
 
+const POR_VEZ = 50
+const semAcento = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
 export default function VocabularioPage() {
   const router = useRouter()
   const t = useTranslations('Vocabulario')
@@ -78,6 +81,35 @@ export default function VocabularioPage() {
   // definicao sendo escrita, por termo
   const [definindo, setDefinindo] = useState<Record<number, { definicao: string; fonte: string }>>({})
 
+  // BUG-20 (relatorio de 06/12/2026): a lista desenhava TODOS os termos de uma
+  // vez (mais de 1.600 botoes). Agora mostra de 50 em 50, com um filtro.
+  const [filtro, setFiltro] = useState('')
+  const [quantos, setQuantos] = useState(POR_VEZ)
+  const filtrados = useMemo(() => {
+    const alvo = semAcento(filtro.trim())
+    if (!alvo) return termos
+    return termos.filter(
+      (x) => semAcento(x.termo).includes(alvo) || (x.codigo_decs ?? '').toLowerCase().includes(alvo) || x.sinonimos.some((sn) => semAcento(sn.sinonimo).includes(alvo)),
+    )
+  }, [termos, filtro])
+  const aVista = useMemo(() => filtrados.slice(0, quantos), [filtrados, quantos])
+  // "quantas a busca devolve": pedido so para os termos a vista que ainda nao tem o numero
+  const pedindo = useRef(new Set<number>())
+  useEffect(() => {
+    const faltam = aVista.filter((x) => x.quantidade_na_busca === undefined && !pedindo.current.has(x.id)).map((x) => x.id)
+    if (!faltam.length) return
+    faltam.forEach((id) => pedindo.current.add(id))
+    void fetch(`${API}/vocabulario/contagem-busca?ids=${faltam.join(',')}`, { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { contagens?: Record<string, number> } | null) => {
+        const contagens = d?.contagens
+        if (!contagens) return
+        setTermos((lista) => lista.map((x) => (contagens[String(x.id)] === undefined ? x : { ...x, quantidade_na_busca: contagens[String(x.id)] })))
+      })
+      .catch(() => {})
+      .finally(() => faltam.forEach((id) => pedindo.current.delete(id)))
+  }, [aVista])
+
   // sessao (Fase 3e): 401 -> login; sem conexao -> aviso + Tentar de novo
   const { semConexao, verificando, tentarDeNovo } = useVerificarSessao((sessao) => {
     if (!PERFIS_PERMITIDOS.includes(sessao.perfil)) {
@@ -93,7 +125,9 @@ export default function VocabularioPage() {
     try {
       const [rLivres, rTermos] = await Promise.all([
         fetch(`${API}/vocabulario/termos-livres`, { credentials: 'include' }),
-        fetch(`${API}/vocabulario?incluir_inativos=true&com_contagem_busca=true`, { credentials: 'include' }),
+        // BUG-20 (06/12/2026): sem "quantas a busca devolve" (era o que levava ~19 s);
+        // esse numero vem depois, so dos termos a vista (efeito abaixo)
+        fetch(`${API}/vocabulario?incluir_inativos=true&com_contagem_busca=true&sem_contagem_na_busca=true`, { credentials: 'include' }),
       ])
       if (!rLivres.ok || !rTermos.ok) {
         setErro(t('erroCarregar'))
@@ -434,11 +468,29 @@ export default function VocabularioPage() {
                   + {t('novoTermo')}
                 </button>
               </div>
+              {termos.length > POR_VEZ && (
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  <input
+                    type="search"
+                    value={filtro}
+                    onChange={(e) => {
+                      setFiltro(e.target.value)
+                      setQuantos(POR_VEZ)
+                    }}
+                    placeholder={t('filtroTermos')}
+                    aria-label={t('filtroTermos')}
+                    className="min-w-56 flex-1 rounded-lg border border-white/15 bg-black/20 px-3 py-1.5 text-sm text-ink placeholder:text-slate-500"
+                  />
+                  <span className="text-xs text-slate-400" role="status">{t('mostrandoTermos', { visiveis: aVista.length, total: filtrados.length })}</span>
+                </div>
+              )}
               {termos.length === 0 ? (
                 <p className="text-sm text-slate-500">{t('oficiaisVazio')}</p>
+              ) : filtrados.length === 0 ? (
+                <p className="text-sm text-slate-500">{t('filtroVazio')}</p>
               ) : (
                 <ul className="space-y-3">
-                  {termos.map((termo) => (
+                  {aVista.map((termo) => (
                     <li key={termo.id} className={`rounded-xl border border-white/10 p-3 ${termo.ativo ? '' : 'opacity-60'}`}>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold text-ink">{termo.termo}</span>
@@ -450,7 +502,7 @@ export default function VocabularioPage() {
                           {' · '}
                           {t('aprovadas', { quantidade: termo.quantidade_aprovadas ?? 0 })}
                           {' · '}
-                          <span className="font-semibold text-ink">{t('naBusca', { quantidade: termo.quantidade_na_busca ?? 0 })}</span>
+                          <span className="font-semibold text-ink">{termo.quantidade_na_busca === undefined ? '…' : t('naBusca', { quantidade: termo.quantidade_na_busca })}</span>
                         </span>
                       </div>
                       {termo.quantidade_fichas > (termo.quantidade_aprovadas ?? termo.quantidade_fichas) && (
@@ -585,6 +637,11 @@ export default function VocabularioPage() {
                     </li>
                   ))}
                 </ul>
+              )}
+              {filtrados.length > aVista.length && (
+                <button type="button" className={`${botao} mt-3`} onClick={() => setQuantos((q) => q + POR_VEZ)}>
+                  {t('mostrarMaisTermos', { quantidade: Math.min(POR_VEZ, filtrados.length - aVista.length) })}
+                </button>
               )}
             </section>
           </div>

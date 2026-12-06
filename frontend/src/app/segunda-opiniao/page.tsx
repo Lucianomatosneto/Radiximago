@@ -55,6 +55,12 @@ export default function SegundaOpiniaoPage() {
   const [filaDevolvidas, setFilaDevolvidas] = useState<ItemFila[]>([])
   const [carregandoFilas, setCarregandoFilas] = useState(true)
   const [filaAberta, setFilaAberta] = useState(true)
+  // BUG-21 (relatorio de 06/12/2026): em janela estreita (ate 1280 px) a fila
+  // aberta deixava o visualizador com ~350 px - barra do OHIF espremida e
+  // imagem quase invisivel. A fila comeca recolhida nessas janelas.
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1280) setFilaAberta(false)
+  }, [])
 
   const [ativo, setAtivo] = useState<ItemFila | null>(null)
   const [detalhe, setDetalhe] = useState<DetalheRevisao | null>(null)
@@ -431,7 +437,10 @@ export default function SegundaOpiniaoPage() {
         {/* area de trabalho: fila | OHIF | painel */}
         <div
           className={`grid min-h-0 flex-1 gap-3 ${
-            filaAberta ? 'lg:grid-cols-[280px_minmax(0,1fr)_minmax(380px,460px)]' : 'lg:grid-cols-[44px_minmax(0,1fr)_minmax(380px,460px)]'
+            // o painel da ficha cede largura ao visualizador abaixo de 1280 px (BUG-21)
+            filaAberta
+              ? 'lg:grid-cols-[220px_minmax(0,1fr)_minmax(320px,380px)] xl:grid-cols-[280px_minmax(0,1fr)_minmax(380px,460px)]'
+              : 'lg:grid-cols-[44px_minmax(0,1fr)_minmax(320px,380px)] xl:grid-cols-[44px_minmax(0,1fr)_minmax(380px,460px)]'
           }`}
         >
           <aside className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-base-border bg-base-surface">
