@@ -93,3 +93,23 @@ def test_pesquisa_devolve_as_marcacoes_com_plano_e_corte(client, criar_usuario, 
     assert r.status_code == 200, r.text
     item = next(i for i in r.json()["itens"] if i["curation_id"] == ficha_tc.id)
     assert any(m.get("plano") == "axial" and m.get("corte") == 20 for m in item["marcacoes"])
+
+
+def test_corte_de_quem_estuda_devolve_a_conexao_antes_do_calculo(client, criar_usuario, ficha_tc, orthanc_falso, monkeypatch):  # noqa: F811
+    """BUG-15 (06/12/2026): mesma regra da curadoria - o banco nao fica
+    preso enquanto a imagem do corte e calculada"""
+    from app.core.database import engine
+    from app.modules.reconstrucao import fonte
+
+    cab = _cab(client, criar_usuario, UserRole.estudante)
+    original = fonte.imagem_do_plano
+    durante: list[int] = []
+
+    def medir(*a, **k):
+        durante.append(engine.pool.checkedout())
+        return original(*a, **k)
+
+    monkeypatch.setattr(fonte, "imagem_do_plano", medir)
+    antes = engine.pool.checkedout()
+    assert _plano(client, cab, ficha_tc, "coronal", 10).status_code == 200
+    assert durante == [antes]

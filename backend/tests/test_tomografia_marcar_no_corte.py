@@ -121,3 +121,26 @@ def test_axial_usa_o_volume_da_memoria_quando_pronto(client, criar_usuario, tomo
     assert img.shape == (60, 70)
     assert img[20, 35] > 200 and img[5, 5] < 50
     fonte.limpar_volume()
+
+
+# BUG-15 (relatorio de 06/12/2026: 66 erros 500 em rajadas em plano.png):
+# cada pedido segurava uma conexao do banco enquanto montava o volume (pode
+# passar de 30 s); com muitos cortes pedidos juntos, a fila de conexoes (15)
+# esgotava e os seguintes caiam com erro. Agora a conexao volta ao banco
+# ANTES do calculo da imagem.
+def test_corte_devolve_a_conexao_do_banco_antes_do_calculo(client, criar_usuario, tomografia, orthanc_falso, monkeypatch):  # noqa: F811
+    from app.core.database import engine
+    from app.modules.reconstrucao import fonte
+
+    cab = _cab(client, criar_usuario)
+    original = fonte.imagem_do_plano
+    durante: list[int] = []
+
+    def medir(*a, **k):
+        durante.append(engine.pool.checkedout())
+        return original(*a, **k)
+
+    monkeypatch.setattr(fonte, "imagem_do_plano", medir)
+    antes = engine.pool.checkedout()
+    assert _png(client, cab, tomografia, "sagital", 10).status_code == 200
+    assert durante == [antes]

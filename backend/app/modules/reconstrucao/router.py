@@ -47,7 +47,7 @@ from pydicom.uid import generate_uid
 from sqlalchemy.orm import Session
 
 from app.core.cabecalhos import disposicao_de_arquivo
-from app.core.database import get_db
+from app.core.database import devolver_conexao, get_db
 from app.modules import orthanc_client
 from app.modules.orthanc_references import chaves_da_serie
 from app.modules.audit_logs import AuditLog
@@ -133,7 +133,9 @@ def obter_plano(
 ):
     """Um corte de um plano (axial, sagital ou coronal), para o curador marcar
     a lesao no corte onde ela aparece melhor (pedido do Luciano, 23/11/2026)."""
-    g = _geometria(_exame(db, ref_id, usuario))
+    ref = _exame(db, ref_id, usuario)
+    devolver_conexao(db)  # BUG-15: a imagem pode demorar; o banco nao espera
+    g = _geometria(ref)
     try:
         img = fonte.imagem_do_plano(g, plano, indice)
     except ValueError as erro:
