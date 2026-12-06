@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DADOS INVENTADOS para os testes do Radix. NAO e conteudo do DeCS/MeSH. -->
+<DescriptorRecordSet LanguageCode="spa">
+<DescriptorRecord DescriptorClass="1"><DescriptorUI>D900001</DescriptorUI><DescriptorName><String>lesión dental ficticia[Fictional Tooth Lesion]</String></DescriptorName><DateCreated><Year>2020</Year><Month>01</Month><Day>15</Day></DateCreated><DateRevised><Year>2025</Year><Month>06</Month><Day>30</Day></DateRevised><TreeNumberList><TreeNumber>Z01.100</TreeNumber></TreeNumberList><ConceptList><Concept PreferredConceptYN="Y"><ConceptUI>M900001</ConceptUI><ConceptName><String>x</String></ConceptName><ScopeNote>
+  Definición inventada.
+ </ScopeNote><ConceptRelationList><ConceptRelation RelationName="NRW"><Concept1UI>M900001</Concept1UI><Concept2UI>M900002</Concept2UI></ConceptRelation></ConceptRelationList><TermList><Term ConceptPreferredTermYN="Y" IsPermutedTermYN="N" LexicalTag="NON" RecordPreferredTermYN="Y"><String>
+       lesión dental ficticia
+      </String></Term><Term ConceptPreferredTermYN="N" IsPermutedTermYN="N" LexicalTag="NON" RecordPreferredTermYN="N"><String>
+       mancha ficticia
+      </String></Term><Term ConceptPreferredTermYN="N" IsPermutedTermYN="N" LexicalTag="NON" RecordPreferredTermYN="N"><TermUI>spad900002</TermUI><String>
+       lesiones ficticias
+      </String></Term></TermList></Concept></ConceptList></DescriptorRecord>
+<DescriptorRecord DescriptorClass="1"><DescriptorUI>DDCS900099</DescriptorUI><DescriptorName><String>registro solo espanol[Spain only record]</String></DescriptorName><DateCreated><Year>2020</Year><Month>01</Month><Day>15</Day></DateCreated><DateRevised><Year>2025</Year><Month>06</Month><Day>30</Day></DateRevised><TreeNumberList><TreeNumber>SP9.002</TreeNumber></TreeNumberList><ConceptList><Concept PreferredConceptYN="Y"><ConceptUI>M900099</ConceptUI><ConceptName><String>x</String></ConceptName><TermList><Term ConceptPreferredTermYN="Y" IsPermutedTermYN="N" LexicalTag="NON" RecordPreferredTermYN="Y"><String>
+       registro solo español
+      </String></Term></TermList></Concept></ConceptList></DescriptorRecord>
+</DescriptorRecordSet>
