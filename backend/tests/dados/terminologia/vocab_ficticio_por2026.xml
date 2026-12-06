@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DADOS INVENTADOS para os testes do Radix. NAO e conteudo do DeCS/MeSH. -->
+<DescriptorRecordSet LanguageCode="por">
+<DescriptorRecord DescriptorClass="1"><DescriptorUI>D900001</DescriptorUI><DescriptorName><String>Lesão Dentária Fictícia[Fictional Tooth Lesion]</String></DescriptorName><DateCreated><Year>2020</Year><Month>01</Month><Day>15</Day></DateCreated><DateRevised><Year>2025</Year><Month>06</Month><Day>30</Day></DateRevised><Annotation>ANOTAÇÃO INVENTADA</Annotation><TreeNumberList><TreeNumber>Z01.100</TreeNumber></TreeNumberList><ConceptList><Concept PreferredConceptYN="Y"><ConceptUI>M900001</ConceptUI><ConceptName><String>x</String></ConceptName><ScopeNote>
+  Definição inventada para testes.
+ </ScopeNote><ConceptRelationList><ConceptRelation RelationName="NRW"><Concept1UI>M900001</Concept1UI><Concept2UI>M900002</Concept2UI></ConceptRelation></ConceptRelationList><TermList><Term ConceptPreferredTermYN="Y" IsPermutedTermYN="N" LexicalTag="NON" RecordPreferredTermYN="Y"><TermUI>T900001</TermUI><String>
+       Fictional Tooth Lesion
+      </String></Term><Term ConceptPreferredTermYN="Y" IsPermutedTermYN="N" LexicalTag="NON" RecordPreferredTermYN="Y"><TermUI>por900001</TermUI><String>
+       Lesão Dentária Fictícia
+      </String></Term><Term ConceptPreferredTermYN="N" IsPermutedTermYN="N" LexicalTag="NON" RecordPreferredTermYN="N"><TermUI>por900002</TermUI><String>
+       Lesao dentaria ficticia
+      </String></Term><Term ConceptPreferredTermYN="N" IsPermutedTermYN="" LexicalTag="NON" RecordPreferredTermYN="N"><TermUI>pord900003</TermUI><String>
+       Lesões Fictícias
+      </String></Term><Term ConceptPreferredTermYN="N" IsPermutedTermYN="N" LexicalTag="NON" RecordPreferredTermYN="N"><TermUI>engd900009</TermUI><String>
+       Fake English
+      </String></Term><Term ConceptPreferredTermYN="N" IsPermutedTermYN="N" LexicalTag="NON" RecordPreferredTermYN="N"><TermUI>spad900001</TermUI><String>
+       Termo em espanhol perdido
+      </String></Term><Term ConceptPreferredTermYN="N" IsPermutedTermYN="N" LexicalTag="NON" RecordPreferredTermYN="N"><String>Lesion Without Code</String></Term><Term ConceptPreferredTermYN="N" IsPermutedTermYN="N" LexicalTag="NON" RecordPreferredTermYN="N"><String>Lesio fictitia latina</String></Term></TermList></Concept><Concept PreferredConceptYN="N"><ConceptUI>M900002</ConceptUI><ConceptName><String>x</String></ConceptName><ConceptRelationList><ConceptRelation RelationName="NRW"><Concept1UI>M900001</Concept1UI><Concept2UI>M900002</Concept2UI></ConceptRelation></ConceptRelationList><TermList><Term ConceptPreferredTermYN="Y" IsPermutedTermYN="N" LexicalTag="NON" RecordPreferredTermYN="N"><TermUI>T900003</TermUI><String>
+       Fictional Spot
+      </String></Term><Term ConceptPreferredTermYN="Y" IsPermutedTermYN="N" LexicalTag="NON" RecordPreferredTermYN="N"><TermUI>por900004</TermUI><String>
+       Mancha Fictícia
+      </String></Term></TermList></Concept></ConceptList></DescriptorRecord>
+<DescriptorRecord DescriptorClass="1"><DescriptorUI>D900002</DescriptorUI><DescriptorName><String>Sinal Ósseo Fictício[Fictional Bone Sign]</String></DescriptorName><DateCreated><Year>2020</Year><Month>01</Month><Day>15</Day></DateCreated><DateRevised><Year>2025</Year><Month>06</Month><Day>30</Day></DateRevised><TreeNumberList><TreeNumber>Z01.200</TreeNumber><TreeNumber>Z02.100</TreeNumber></TreeNumberList><ConceptList><Concept PreferredConceptYN="Y"><ConceptUI>M900003</ConceptUI><ConceptName><String>x</String></ConceptName><TermList></TermList></Concept><Concept PreferredConceptYN="Y"><ConceptUI>M900003</ConceptUI><ConceptName><String>x</String></ConceptName><TermList><Term ConceptPreferredTermYN="Y" IsPermutedTermYN="N" LexicalTag="NON" RecordPreferredTermYN="Y"><TermUI>T900004</TermUI><String>
+       Fictional Bone Sign
+      </String></Term><Term ConceptPreferredTermYN="Y" IsPermutedTermYN="N" LexicalTag="NON" RecordPreferredTermYN="Y"><TermUI>por900006</TermUI><String>Sinal Ósseo Fictício</String></Term></TermList></Concept></ConceptList></DescriptorRecord>
+<DescriptorRecord DescriptorClass="1"><DescriptorUI>DDCS900003</DescriptorUI><DescriptorName><String>Item Fictício de Saúde Pública[Fictional Public Health Item]</String></DescriptorName><DateCreated><Year>2020</Year><Month>01</Month><Day>15</Day></DateCreated><DateRevised><Year>2025</Year><Month>06</Month><Day>30</Day></DateRevised><TreeNumberList><TreeNumber>SP9.001</TreeNumber></TreeNumberList><ConceptList><Concept PreferredConceptYN="Y"><ConceptUI>M900004</ConceptUI><ConceptName><String>x</String></ConceptName><TermList><Term ConceptPreferredTermYN="Y" IsPermutedTermYN="N" LexicalTag="NON" RecordPreferredTermYN="Y"><TermUI>por900005</TermUI><String>
+       Item Fictício de Saúde Pública
+      </String></Term></TermList></Concept></ConceptList></DescriptorRecord>
+</DescriptorRecordSet>

@@ -16,6 +16,7 @@ from app.modules.aulas import RoteiroAula, RoteiroAulaGrupo  # noqa: F401
 from app.modules.instituicoes import IndicacaoAdministrador, Instituicao, PedidoInstituicao  # noqa: F401
 from app.modules.desafio import ConsentimentoPesquisa, ResultadoDesafio  # noqa: F401
 from app.modules.dados_paciente import DadosPacienteEnvio  # noqa: F401
+from app.modules.terminologia import modelo as _terminologia  # noqa: F401  (esquema terminologia - DeCS)
 
 from app.core.config import settings
 

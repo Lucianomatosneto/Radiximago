@@ -1,0 +1,95 @@
+# Terminologias de referência (DeCS 2026)
+
+Atualizado em 06/12/2026 (fase F1 do plano `claude/vtri/PLANO_integracao_DeCS2026_Radix_2026-12-06.md`).
+
+## O que é
+
+O Rádix guarda uma **edição oficial** de uma terminologia num esquema próprio do PostgreSQL, o `terminologia`. Hoje essa edição é o **DeCS 2026**, da BIREME/OPAS/OMS, nos idiomas en, pt, es, es-ES e fr.
+
+Esse esquema é a **camada de referência**:
+
+- é **somente leitura**;
+- a curadoria do Rádix nunca altera esses dados;
+- as decisões do curador ficam nas tabelas do vocabulário, a partir da fase F3.
+
+| Tabela | Conteúdo |
+|---|---|
+| `fonte` | A terminologia: sigla, detentor e aviso de copyright |
+| `edicao` | Versão (2026), licença, vencimento e situação (`importando`, `ativa` ou `arquivada`). Só pode haver **uma** edição ativa por fonte |
+| `importacao`, `arquivo_importado` | Histórico de cargas: quem fez, quando, contagens e SHA-256 de cada XML |
+| `descritor`, `descritor_arvore`, `descritor_texto` | Código oficial (D003731, DDCS…), árvores, e nome e anotação por idioma |
+| `conceito`, `relacao_conceito` | Conceitos (M…) e relações NRW/BRD/REL |
+| `termo` | Um registro por conceito, idioma e texto (normalizado sem acento), com a origem: `mesh`, `bireme` ou `bireme_local` |
+| `nota_escopo` | Definição por idioma. **Nunca** é traduzida automaticamente |
+
+**Chave da ligação com o Rádix:** o código do descritor (`descritor.ui`). O texto do termo nunca é usado como identificador.
+
+## Licença (BIR-DIR-317/26)
+
+- **Os XML ficam fora do repositório**, que é público. Ficam em `C:\Radix_Imago\Terminologias`, apontada no `.env` por `RADIX_TERMINOLOGIAS`.
+  - O `docker-compose` monta essa pasta **somente leitura** em `/terminologias`, dentro do `radix-api`.
+  - O `.gitignore` recusa `dados_licenciados/` e `*decs*.xml/.zip/.gz`.
+- **Os testes usam só dados inventados:** `backend/tests/dados/terminologia/vocab_ficticio_*.xml`.
+- **Nenhuma rota da API expõe a terminologia.** O teste `test_nenhuma_rota_da_api_expoe_a_terminologia` garante isso.
+  - A partir da fase F4, a busca vai usar os termos com limite de resultados e sem exportação (cláusula 5.7).
+- **A auditoria guarda só contagens**, nunca termos ou definições.
+
+## Proteção contra alteração
+
+Cada tabela do esquema tem um gatilho, criado na migração `a2c4e6f8b0d1`, que **recusa** `INSERT`, `UPDATE`, `DELETE` e `TRUNCATE`.
+
+- A única exceção é a transação do importador. Ela liga `SET LOCAL radix.terminologia_importador = 'sim'`, que vale só até o fim daquela transação.
+- Um erro de programação na curadoria ou na busca não consegue mudar o DeCS.
+
+## Como importar
+
+PowerShell, na pasta do Rádix, com o Docker ligado.
+
+| Passo | Comando | Grava? |
+|---|---|---|
+| 1. Simular | `docker compose exec radix-api python scripts/importar_terminologia.py` | Não (nem usa o banco) |
+| 2. Backup | `pg_dump`, como em `docs/IMPLANTACAO.md` | — |
+| 3. Gravar (F2) | `... importar_terminologia.py --aplicar --backup-feito` | Sim. Uma transação; a edição fica `importando` |
+| 4. Ativar | `... importar_terminologia.py --ativar` | Sim. A ativa anterior vira `arquivada` |
+
+A mesma edição não entra duas vezes: o importador recusa e nada é gravado.
+
+## O que o leitor trata
+
+Estes pontos vêm da auditoria dos 5 arquivos reais, em 06/12/2026.
+
+1. **O idioma vem do nome do arquivo** (`bireme_decs_<eng|por|spa|esp|fre>2026.xml`), porque o es-ES também declara `LanguageCode="spa"`.
+2. **Os arquivos pt, es e fr repetem o inglês** do MeSH (`T…`) e os termos em inglês do DeCS (`engd…`). O inglês entra **só do arquivo inglês**; nos outros, essas repetições são contadas e deixadas de fora.
+3. **Nome no formato `Português[English]`:** é separado em duas partes.
+4. **Espaços e quebras de linha** em volta dos textos são limpos.
+5. **Termo sem `TermUI`** (82 mil no es-ES, e alguns em todos os arquivos) é aceito, com o código vazio.
+   - Se o texto for igual a um termo inglês do mesmo descritor, ele **fica** e é contado.
+   - No es-ES e no fr, quase sempre é a mesma palavra nas duas línguas (ex.: "abdomen").
+   - Os poucos casos de inglês real no arquivo pt (3) vão para a revisão da curadoria (F3).
+   - Um código de conceito no lugar do código do termo (`M…`, em D017778) é recusado e contado.
+5b. **O mesmo conceito duas vezes no mesmo descritor** (um "esboço" vazio, como em D003142 e D000088642) vira um conceito só. Vale a marca de "preferido" da ocorrência que tem termos.
+6. **`IsPermutedTermYN` vazio** vira "desconhecido" (`NULL`), não "não".
+7. **Mesmo texto no mesmo conceito e idioma** (comparado sem acento) entra uma vez só. As repetições são contadas.
+8. **Termo de outro idioma perdido no arquivo** (prefixo inesperado) é contado, com exemplos (só o código), e deixado de fora.
+9. **A equivalência entre idiomas é sempre pelo código** do descritor e do conceito. Por exemplo: o es-ES põe "manchas blancas del esmalte" no conceito de cárie, enquanto o pt tem "Mancha Branca Dentária" como conceito separado.
+
+**Segurança do XML:** o arquivo vem da BIREME (fonte confiável) e é lido com `xml.etree.ElementTree`. Essa biblioteca não busca entidades externas, e o expat atual limita a expansão de entidades.
+
+## Rollback (voltar atrás)
+
+| Nível | Como |
+|---|---|
+| Edição | `--ativar` com a edição anterior, que volta a ser a usada. Nada é apagado |
+| Carga com erro | Automático: a transação é desfeita e a auditoria registra `terminologia_importacao` com `falha` |
+| Estrutura | `alembic downgrade e1a3c5e7b9d2`, que apaga o esquema `terminologia` (só dados de referência, reimportáveis), mais o `pg_dump` se for preciso |
+
+## Testes
+
+- `tests/test_terminologia_leitor.py`: leitor e simulação, sem banco.
+- `tests/test_terminologia_importacao.py`: carga, rollback, idempotência, ativação, trava de somente leitura, auditoria e ausência de rotas.
+
+Para rodar:
+
+```powershell
+docker compose exec radix-api python scripts/rodar_testes.py tests/test_terminologia_leitor.py tests/test_terminologia_importacao.py -q
+```
