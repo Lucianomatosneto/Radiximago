@@ -4565,7 +4565,32 @@
     "larguraNivel": "Larg. {l} · Nív. {n}",
     "voxelDica": "Tamanho de cada \"cubinho\" da tomografia, em milímetros (lado × lado × altura). É a base de todas as medidas.",
     "escalaDica": "Unidade da densidade: HU (Hounsfield: ar ≈ −1000, água 0, osso acima de 400) ou a escala do próprio aparelho, que o Radix converte para uma estimativa em HU (≈).",
-    "apagarTodasConfirmar": "Clique de novo para apagar todas"
+    "apagarTodasConfirmar": "Clique de novo para apagar todas",
+    "calibracao": {
+      "calibrada": "Escala das medidas calibrada pelo curador: pixel de {mm} mm ({quem}).",
+      "calibradaLinha": "Referência: {ref} mm em {estrutura}.",
+      "estruturaNaoInformada": "estrutura não informada",
+      "semEscala": "Este exame não informa o tamanho do pixel: as medidas em milímetros NÃO têm escala garantida até o curador calibrar.",
+      "doArquivo": "Escala das medidas: do próprio arquivo (pixel de {mm} mm), ainda não conferida pelo curador.",
+      "abrir": "Calibrar medidas",
+      "explicacao": "Se as medidas parecem maiores ou menores que o real, informe o tamanho verdadeiro. Vale para todos que abrem esta série; o arquivo original não muda e tudo fica na auditoria.",
+      "modo": "Como calibrar",
+      "modo_linha": "Pela distância",
+      "modo_valor": "Digitar o pixel",
+      "ultimaDistancia": "Última distância medida: {mm} mm.",
+      "tamanhoReal": "Tamanho real dessa distância (mm)",
+      "estrutura": "O que foi medido",
+      "estruturaExemplo": "ex.: coroa do 11, mesiodistal",
+      "exemplo": "Use uma estrutura de tamanho conhecido, por exemplo a largura da coroa do incisivo central superior (cerca de 8,5 mm).",
+      "semDistancia": "Primeiro meça uma estrutura de tamanho conhecido com a ferramenta Distância; depois volte aqui.",
+      "tamanhoPixel": "Tamanho do pixel do aparelho (mm)",
+      "resultado": "Novo tamanho do pixel: {mm} mm.",
+      "cancelar": "Cancelar",
+      "salvar": "Salvar calibração",
+      "desfazer": "Desfazer calibração (voltar ao arquivo)",
+      "aviso": "Uso educacional: não validado para planejamento clínico.",
+      "erro": "Não foi possível salvar a calibração. Tente de novo."
+    }
   },
   "Enviar": {
     "botao": "Enviar",

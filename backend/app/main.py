@@ -47,6 +47,9 @@ from app.modules.pasta_router import router as pasta_router
 from app.modules.convites_router import router as convites_router
 from app.modules.momentos_router import router as momentos_router
 from app.modules.aulas_router import router as aulas_router
+from app.modules.calibracao import mm_por_pixel_da_serie
+from app.modules.calibracao import router as calibracao_router
+from app.modules.reconstrucao import fonte as fonte_tomografia
 from app.modules.desafio import router as desafio_router
 from app.modules.instituicoes_router import router as instituicoes_router
 
@@ -165,6 +168,9 @@ app.include_router(instituicoes_router)
 app.include_router(convites_router)  # 05/12/2026: convite com prazo para quem nao tem cadastro
 app.include_router(momentos_router)  # 05/12/2026: melhores momentos da Estacao
 app.include_router(aulas_router)  # 05/12/2026: aula guiada e exercicio da tomografia
+app.include_router(calibracao_router)  # 06/12/2026: calibracao das medidas pelo curador (BUG-02/16)
+# o servidor usa a calibracao do curador nas contas da tomografia
+fonte_tomografia.buscar_calibracao = mm_por_pixel_da_serie
 
 @app.get("/health")
 async def health():

@@ -41,6 +41,7 @@ import {
   type MarcaCorte, type ModoFaixa,
 } from '../../lib/estacao/inicioFim'
 import PainelPanoramica from './PainelPanoramica'
+import CalibrarMedidas from './CalibrarMedidas'
 import { MAX_PONTOS, caminhoSuave, type PontoArcada } from '../../lib/estacao/arcada'
 import { PREDEFINICOES_3D, SEM_RECORTE, VISTAS_3D, type ModoRecorte, type Predefinicao3d, type Recorte } from '../../lib/estacao/transferencia'
 import { JANELAS, type ChaveJanela } from '../../lib/estacao/escala'
@@ -1675,11 +1676,16 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             {/* 05/12/2026 (Documento Mestre 4.7, decisao do Luciano): medidas
                 em mm a partir do DICOM, uso EDUCACIONAL - o Radix nao e
                 validado para planejamento clinico (nao e software medico) */}
-            {volume?.semEscalaFisica ? (
-              <p role="alert" className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-2 py-1.5 text-[11px] leading-snug text-amber-100">{t('medidasSemEscala')}</p>
-            ) : (
-              <p className="text-[11px] leading-snug text-slate-400">{t('medidasEscala')}</p>
-            )}
+            {/* 06/12/2026 (BUG-02): de onde vem a escala + calibracao do curador */}
+            <CalibrarMedidas
+              serie={serie}
+              podeCalibrar={podeGerarSerie}
+              calibracao={volume?.calibracao}
+              pixelArquivoMm={volume?.pixelArquivoMm}
+              mmEmUso={volume?.espacamento?.[0] ?? null}
+              semEscalaFisica={volume?.semEscalaFisica}
+              medidas={medidas}
+            />
             <p className="text-[11px] leading-snug text-slate-500">{t('medidasEducacional')}</p>
             <div className="grid grid-cols-2 gap-1.5">
               <button type="button" onClick={desfazer} disabled={!historico.desfazer} title={t('desfazerDica')}

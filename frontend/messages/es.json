@@ -4565,7 +4565,32 @@
     "larguraNivel": "Anch. {l} · Niv. {n}",
     "voxelDica": "Tamaño de cada \"cubito\" de la tomografía, en milímetros (lado × lado × altura). Es la base de todas las medidas.",
     "escalaDica": "Unidad de la densidad: HU (Hounsfield: aire ≈ −1000, agua 0, hueso por encima de 400) o la escala del propio equipo, que Radix convierte en una estimación en HU (≈).",
-    "apagarTodasConfirmar": "Haga clic de nuevo para borrar todas"
+    "apagarTodasConfirmar": "Haga clic de nuevo para borrar todas",
+    "calibracao": {
+      "calibrada": "Escala de las medidas calibrada por el curador: píxel de {mm} mm ({quem}).",
+      "calibradaLinha": "Referencia: {ref} mm en {estrutura}.",
+      "estruturaNaoInformada": "estructura no informada",
+      "semEscala": "Este examen no informa el tamaño del píxel: las medidas en milímetros NO tienen escala garantizada hasta que el curador calibre.",
+      "doArquivo": "Escala de las medidas: del propio archivo (píxel de {mm} mm), aún no revisada por el curador.",
+      "abrir": "Calibrar medidas",
+      "explicacao": "Si las medidas parecen mayores o menores que las reales, informe el tamaño verdadero. Vale para todos los que abren esta serie; el archivo original no cambia y todo queda en la auditoría.",
+      "modo": "Cómo calibrar",
+      "modo_linha": "Por la distancia",
+      "modo_valor": "Escribir el píxel",
+      "ultimaDistancia": "Última distancia medida: {mm} mm.",
+      "tamanhoReal": "Tamaño real de esa distancia (mm)",
+      "estrutura": "Qué se midió",
+      "estruturaExemplo": "ej.: corona del 11, mesiodistal",
+      "exemplo": "Use una estructura de tamaño conocido, por ejemplo el ancho de la corona del incisivo central superior (cerca de 8,5 mm).",
+      "semDistancia": "Primero mida una estructura de tamaño conocido con la herramienta Distancia; luego vuelva aquí.",
+      "tamanhoPixel": "Tamaño del píxel del equipo (mm)",
+      "resultado": "Nuevo tamaño del píxel: {mm} mm.",
+      "cancelar": "Cancelar",
+      "salvar": "Guardar calibración",
+      "desfazer": "Deshacer calibración (volver al archivo)",
+      "aviso": "Uso educativo: no validado para planificación clínica.",
+      "erro": "No se pudo guardar la calibración. Intente de nuevo."
+    }
   },
   "Enviar": {
     "botao": "Enviar",

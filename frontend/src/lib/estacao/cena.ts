@@ -18,6 +18,7 @@
  */
 import { core, tools, iniciarMotor, FERRAMENTAS, type NomeFerramenta } from './motor'
 import { carregarSerie } from './dados'
+import { buscarCalibracao, type Calibracao } from './calibracao'
 import vtkPlane from '@kitware/vtk.js/Common/DataModel/Plane'
 import vtkVolume from '@kitware/vtk.js/Rendering/Core/Volume'
 import vtkVolumeMapper from '@kitware/vtk.js/Rendering/Core/VolumeMapper'
@@ -88,6 +89,8 @@ export interface Medida {
   tipo: string
   plano: Plano | null
   texto: string
+  /** distancia em mm (na escala em uso) - para a calibracao pela linha */
+  valorMm?: number
 }
 
 export interface EstadoVolume {
@@ -105,6 +108,10 @@ export interface EstadoVolume {
   /** 05/12/2026 (Documento Mestre 4.7): o DICOM NAO traz o tamanho do pixel
    *  (Pixel Spacing) - as medidas em mm nao tem escala fisica garantida */
   semEscalaFisica?: boolean
+  /** 06/12/2026 (BUG-02): calibracao do curador em uso (null = escala do arquivo) */
+  calibracao?: Calibracao | null
+  /** tamanho do pixel (mm) que o ARQUIVO informa (null = nao informa) */
+  pixelArquivoMm?: number | null
 }
 
 interface Ouvintes {
@@ -239,12 +246,17 @@ export class Cena {
     if (this.fechada) return
     this.desmontar()
     this.elementos = elementos
-    const ids = await carregarSerie(estudo, serie)
+    // calibracao do curador (06/12/2026, BUG-02): aplicada nos metadados
+    // ANTES de o motor montar o volume - as medidas ja saem na escala certa
+    const calibracao = await buscarCalibracao(serie)
+    if (this.fechada) return
+    let pixelArquivoMm: number | null = null
+    const ids = await carregarSerie(estudo, serie, calibracao?.mm_por_pixel ?? null, (mm) => { pixelArquivoMm = mm })
     if (this.fechada) return
     // serie com cortes inclinados (gerada por angulacao, ou adquirida assim):
     // o 1o quadro mostra os cortes como foram gravados ("plano da serie")
     const nativo = cortesInclinados(ids[0])
-    this.estadoVolume = { ...this.estadoVolume, nativo, semEscalaFisica: !temPixelSpacing(ids[0]) }
+    this.estadoVolume = { ...this.estadoVolume, nativo, semEscalaFisica: !temPixelSpacing(ids[0]), calibracao, pixelArquivoMm }
     this.volumeId = `cornerstoneStreamingImageVolume:radix-${serie}`
     const volume = await core.volumeLoader.createAndCacheVolume(this.volumeId, { imageIds: ids })
     if (this.fechada) return
@@ -1516,7 +1528,8 @@ export class Cena {
           texto = `${num(stats.area, 1)} mm² · média ${mediaTexto}`
         } else if (tipo === 'seta') texto = a.data.text ?? ''
         const plano = (a.metadata.viewportId as Plano) ?? null
-        return { uid: a.annotationUID, tipo, plano: PLANOS.includes(plano as Plano) ? plano : null, texto }
+        const valorMm = tipo === 'distancia' && typeof stats.length === 'number' && Number.isFinite(stats.length) ? stats.length : undefined
+        return { uid: a.annotationUID, tipo, plano: PLANOS.includes(plano as Plano) ? plano : null, texto, valorMm }
       })
     this.ouvintes.aoMedidas?.(medidas)
   }

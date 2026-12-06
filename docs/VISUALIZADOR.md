@@ -667,3 +667,28 @@ pela Curadoria de tomografia). Cada item: causa → correção.
 **Testes.** `vitest/estacao-cena.test.ts`, `telas/estacao.test.tsx`,
 `telas/curadoria.test.tsx`, `tests/test_pasta.py`,
 `tests/test_segunda_opiniao_abre_imagem.py`, `auditoria/ferramentas/nginx/testar_portaria.sh`.
+
+## Calibração das medidas pelo curador (06/12/2026)
+
+Relatório de teste, BUG-02; decisão do Luciano. O tamanho do pixel vem do
+cabeçalho DICOM, e arquivos de origem externa podem trazer valor errado (a
+tomografia do acervo informa 1,00 mm e a arcada media 343 mm, cerca de 3× o
+real).
+
+- **Onde:** Estação → painel **Medidas**. Todos veem de onde vem a escala
+  ("do próprio arquivo" ou "calibrada pelo curador", com quem e a referência).
+- **Quem calibra:** curador e administrador (botão **Calibrar medidas**):
+  - *Pela distância*: meça algo de tamanho conhecido com a ferramenta
+    Distância (ex.: coroa do 11, cerca de 8,5 mm) e digite o tamanho real;
+  - *Digitar o pixel*: quando se sabe o voxel do aparelho.
+- **Como vale:** uma calibração por série (UID DICOM), para todos que a abrem.
+  O arquivo no acervo não muda. A Estação multiplica tamanho do pixel,
+  posição dos cortes e espessura pelo fator antes de montar o volume; o
+  servidor faz a mesma conta nas reconstruções (panorâmica, série por ângulo,
+  3D das estruturas). Gravar e desfazer vão para a auditoria
+  (`calibracao_medidas`, `calibracao_medidas_desfeita`).
+- **Código:** `backend/app/modules/calibracao.py` (tabela `calibracoes_serie`,
+  rotas `/calibracao/serie/{uid}`), `reconstrucao/fonte.py` (`fator`),
+  `frontend/src/lib/estacao/calibracao.ts`, `components/estacao/CalibrarMedidas.tsx`.
+- **Testes:** `tests/test_calibracao.py`, `vitest/estacao-calibracao.test.ts`,
+  `telas/estacao-calibrar-medidas.test.tsx`.

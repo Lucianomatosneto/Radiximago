@@ -4565,7 +4565,32 @@
     "larguraNivel": "W {l} · L {n}",
     "voxelDica": "Size of each tomography \"cube\" (voxel) in millimetres (side × side × height). All measurements are based on it.",
     "escalaDica": "Density unit: HU (Hounsfield: air ≈ −1000, water 0, bone above 400) or the device's own scale, which Radix converts to an HU estimate (≈).",
-    "apagarTodasConfirmar": "Click again to delete all"
+    "apagarTodasConfirmar": "Click again to delete all",
+    "calibracao": {
+      "calibrada": "Measurement scale calibrated by the curator: {mm} mm pixel ({quem}).",
+      "calibradaLinha": "Reference: {ref} mm on {estrutura}.",
+      "estruturaNaoInformada": "structure not given",
+      "semEscala": "This exam does not state the pixel size: millimetre measurements have NO guaranteed scale until the curator calibrates it.",
+      "doArquivo": "Measurement scale: from the file itself ({mm} mm pixel), not yet checked by the curator.",
+      "abrir": "Calibrate measurements",
+      "explicacao": "If measurements look larger or smaller than real, enter the true size. It applies to everyone who opens this series; the original file does not change and everything is audited.",
+      "modo": "How to calibrate",
+      "modo_linha": "From a distance",
+      "modo_valor": "Type the pixel",
+      "ultimaDistancia": "Last distance measured: {mm} mm.",
+      "tamanhoReal": "Real size of that distance (mm)",
+      "estrutura": "What was measured",
+      "estruturaExemplo": "e.g. crown of tooth 11, mesiodistal",
+      "exemplo": "Use a structure of known size, e.g. the crown width of the upper central incisor (about 8.5 mm).",
+      "semDistancia": "First measure a structure of known size with the Distance tool, then come back here.",
+      "tamanhoPixel": "Scanner pixel size (mm)",
+      "resultado": "New pixel size: {mm} mm.",
+      "cancelar": "Cancel",
+      "salvar": "Save calibration",
+      "desfazer": "Undo calibration (back to the file)",
+      "aviso": "Educational use: not validated for clinical planning.",
+      "erro": "Could not save the calibration. Try again."
+    }
   },
   "Enviar": {
     "botao": "Send",

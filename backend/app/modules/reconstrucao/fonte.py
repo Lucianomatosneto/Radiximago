@@ -8,6 +8,7 @@ from __future__ import annotations
 import io
 import logging
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -35,6 +36,16 @@ class Geometria:
     espacamento: tuple[float, float, float]  # dz, dy, dx (mm)
     z_inicial: float         # posicao (mm) do 1o corte
     primeiro: Dataset        # cabecalho do 1o corte (paciente/estudo/serie)
+    # CALIBRACAO (06/12/2026, BUG-02): mm calibrados / mm do arquivo. As
+    # posicoes do DICOM (ImagePositionPatient) multiplicadas por este fator
+    # ficam na mesma escala de `espacamento` e `z_inicial` (que ja vem
+    # calibrados) - igual a Estacao faz no navegador.
+    fator: float = 1.0
+
+
+# quem informa a calibracao do curador (app/modules/calibracao.py liga ao
+# iniciar): UID DICOM da serie -> tamanho do pixel em mm, ou None
+buscar_calibracao: Callable[[str], float | None] | None = None
 
 
 def ler_corte(orthanc_id: str, so_cabecalho: bool = False) -> Dataset:
@@ -60,8 +71,14 @@ def geometria(orthanc_id_do_exame: str) -> Geometria:
     if dz <= 0:
         raise NaoETomografia("Os cortes desta tomografia não têm posições diferentes.")
     dy, dx = (float(v) for v in primeiro.PixelSpacing)
+    fator = 1.0
+    if buscar_calibracao is not None:
+        calibrado = buscar_calibracao(str(getattr(primeiro, "SeriesInstanceUID", "")))
+        if calibrado and dx > 0:
+            fator = calibrado / dx
     return Geometria(ids=ids, linhas=int(primeiro.Rows), colunas=int(primeiro.Columns),
-                     espacamento=(dz, dy, dx), z_inicial=z0, primeiro=primeiro)
+                     espacamento=(dz * fator, dy * fator, dx * fator), z_inicial=z0 * fator, primeiro=primeiro,
+                     fator=fator)
 
 
 def corte_axial_mip(g: Geometria, altura_mm: float, espessura_mm: float) -> np.ndarray:
@@ -107,7 +124,7 @@ def carregar_volume(g: Geometria, recorte: tuple[int, int, int, int]) -> Volume:
             raise ValueError("Só tomografias com cortes axiais são aceitas (orientação diferente nesta série).")
         if int(ds.Rows) != g.linhas or int(ds.Columns) != g.colunas:
             raise ValueError("Os cortes têm tamanhos diferentes.")
-        if abs(float(ds.ImagePositionPatient[2]) - (g.z_inicial + k * dz)) > 0.1 * dz + 1e-6:
+        if abs(float(ds.ImagePositionPatient[2]) * g.fator - (g.z_inicial + k * dz)) > 0.1 * dz + 1e-6:
             raise ValueError("Os cortes têm espaçamento irregular; a reconstrução precisa de cortes igualmente espaçados.")
         slope = float(getattr(ds, "RescaleSlope", 1) or 1)
         intercept = float(getattr(ds, "RescaleIntercept", 0) or 0)

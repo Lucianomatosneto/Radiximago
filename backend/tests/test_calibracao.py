@@ -1,0 +1,81 @@
+"""
+CALIBRACAO DAS MEDIDAS PELO CURADOR (06/12/2026, BUG-02 e BUG-16).
+
+- curador/administrador gravam e desfazem; estudante so le; tudo na auditoria;
+- o servidor aplica a calibracao nas contas da tomografia (espacamento,
+  posicao do 1o corte e a conferencia de espacamento regular dos cortes);
+- validacoes: faixa do tamanho do pixel e referencia obrigatoria na linha.
+"""
+import pytest
+
+from app.modules.audit_logs import AuditLog
+from app.modules.calibracao import CalibracaoSerie
+from app.modules.reconstrucao import fonte
+from app.modules.users import UserRole
+from tests.test_reconstrucao_api import ESP_XY, ESP_Z, NZ, SERIE, _cab
+from tests.test_reconstrucao_api import orthanc_falso, tomografia  # noqa: F401 - fixtures
+
+
+@pytest.fixture()
+def serie(tomografia, db):  # noqa: F811
+    tomografia.series_instance_uid = SERIE
+    db.commit()
+    yield tomografia
+    db.query(CalibracaoSerie).filter(CalibracaoSerie.serie_uid == SERIE).delete()
+    db.commit()
+
+
+def _url():
+    return f"/calibracao/serie/{SERIE}"
+
+
+def test_curador_calibra_e_o_servidor_usa_nas_contas(client, criar_usuario, serie, orthanc_falso, db):  # noqa: F811
+    cab = _cab(client, criar_usuario)
+    assert client.get(_url(), headers=cab).json() == {"calibracao": None}
+
+    r = client.put(_url(), headers=cab, json={"mm_por_pixel": 0.8, "pixel_arquivo_mm": ESP_XY, "metodo": "linha",
+                                               "referencia_mm": 8.5, "estrutura": "coroa do 11"})
+    assert r.status_code == 200, r.text
+    c = r.json()["calibracao"]
+    assert c["mm_por_pixel"] == 0.8 and c["metodo"] == "linha" and c["referencia_mm"] == 8.5 and c["calibrado_por"]
+
+    # o fator (0,8 / 0,4 = 2) vale para os 3 eixos, como o tamanho real
+    g = client.get(f"/reconstrucao/{serie.id}/geometria", headers=cab).json()
+    assert g["espacamento_mm"] == pytest.approx([ESP_Z * 2, 0.8, 0.8])
+    assert g["altura_mm"] == pytest.approx((NZ - 1) * ESP_Z * 2)
+    # a conferencia de espacamento regular continua passando com o fator
+    geo = fonte.geometria("corte-00")
+    vol = fonte.carregar_volume(geo, (0, 10, 0, 10))
+    assert vol.espacamento == pytest.approx((ESP_Z * 2, 0.8, 0.8))
+
+    log = db.query(AuditLog).filter(AuditLog.acao == "calibracao_medidas").order_by(AuditLog.id.desc()).first()
+    assert SERIE in log.detalhes and "0.8 mm" in log.detalhes and "coroa do 11" in log.detalhes
+
+    # desfazer: volta ao valor do arquivo
+    assert client.delete(_url(), headers=cab).json() == {"calibracao": None}
+    g = client.get(f"/reconstrucao/{serie.id}/geometria", headers=cab).json()
+    assert g["espacamento_mm"] == pytest.approx([ESP_Z, ESP_XY, ESP_XY])
+    assert db.query(AuditLog).filter(AuditLog.acao == "calibracao_medidas_desfeita").count() >= 1
+
+
+@pytest.mark.parametrize("perfil", [UserRole.estudante, UserRole.professor, UserRole.pesquisador])
+def test_quem_nao_e_curador_nao_calibra(client, criar_usuario, serie, orthanc_falso, perfil):  # noqa: F811
+    cab = _cab(client, criar_usuario, perfil)
+    corpo = {"mm_por_pixel": 0.3, "metodo": "valor"}
+    assert client.put(_url(), headers=cab, json=corpo).status_code == 403
+    assert client.delete(_url(), headers=cab).status_code == 403
+
+
+@pytest.mark.parametrize("corpo", [
+    {"mm_por_pixel": 0.001, "metodo": "valor"},
+    {"mm_por_pixel": 9, "metodo": "valor"},
+    {"mm_por_pixel": 0.3, "metodo": "linha"},  # linha sem o tamanho real
+    {"mm_por_pixel": 0.3, "metodo": "outro"},
+])
+def test_valores_invalidos(client, criar_usuario, serie, orthanc_falso, corpo):  # noqa: F811
+    assert client.put(_url(), headers=_cab(client, criar_usuario), json=corpo).status_code == 422
+
+
+def test_serie_que_nao_existe(client, criar_usuario, serie, orthanc_falso):  # noqa: F811
+    r = client.get("/calibracao/serie/9.9.9.9", headers=_cab(client, criar_usuario))
+    assert r.status_code == 404
