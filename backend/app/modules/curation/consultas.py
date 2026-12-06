@@ -429,6 +429,8 @@ def obter_link_visualizador(
         "orthanc_reference_id": imagem.id,
         "orthanc_id": imagem.orthanc_id,
         "study_instance_uid": imagem.study_instance_uid,
+        # 05/12/2026: tomografia na Curadoria abre na Estacao (precisa da serie)
+        "series_instance_uid": imagem.series_instance_uid,
         "viewer_url": viewer_url,
         # posicao da imagem (girar na Curadoria) e resultado do recorte da moldura
         "giro_graus": imagem.giro_graus or 0,

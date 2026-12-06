@@ -64,14 +64,11 @@ from app.modules.reconstrucao.motor import (
     LARGURA_MAX,
     LARGURA_MIN,
     MPR_ESPESSURA_MAX,
-    MPR_MAX_CORTES,
-    corte_mpr,
     corte_obliquo,
     cortes_transversais,
     panoramica,
     PlanoObliquo,
     plano_obliquo,
-    posicoes_mpr,
 )
 from app.modules.users import User, perfil_texto
 
@@ -303,6 +300,8 @@ def _publicar_panoramica(db: Session, ref: OrthancReference, pedido: PedidoRecon
         db.refresh(rec)
         return {
             "id": rec.id,
+            # 05/12/2026: a Estacao usa para abrir "Marcar canal mandibular"
+            "ref_id": ref.id,
             "serie_panoramica_uid": gravada.serie_panoramica_uid,
             "serie_cortes_uid": gravada.serie_cortes_uid,
             "total_cortes": len(imagens.cortes),
@@ -535,22 +534,11 @@ def registrar_exportacao(
     db.commit()
     return {"registrado": True}
 
-# --------------------------------------------------------------------- MPR salva
-# RECONSTRUCAO MULTIPLANAR NA CURADORIA (30/11/2026 - relatorio, ponto 30).
-# A tela MPR (frontend /curadoria/mpr) navega pelos tres planos com
-# GET /{ref}/plano.png; ao salvar, este POST gera os cortes do plano
-# escolhido em unidades do exame (HU) e grava uma SERIE NOVA no MESMO
-# ESTUDO da tomografia (mesmo StudyInstanceUID, ReferencedSeries = a serie
-# original, ImageType DERIVED). Nada da tomografia original e alterado.
-class PedidoMPR(BaseModel):
-    plano: Literal["axial", "sagital", "coronal"]
-    inicio_mm: float = Field(..., ge=0, le=10000)
-    fim_mm: float = Field(..., ge=0, le=10000)
-    intervalo_mm: float = Field(1.0, ge=INTERVALO_MIN, le=INTERVALO_MAX)
-    espessura_mm: float = Field(0.0, ge=0, le=MPR_ESPESSURA_MAX)
-    modo: Literal["media", "mip"] = "media"
-
-
+# --------------------------------------------------------------------- registros de serie (MPR)
+# 05/12/2026: a tela MPR antiga da Curadoria (frontend /curadoria/mpr) e as
+# rotas dela (POST/GET /{ref}/mpr e /{ref}/mpr/{id}/imagem.png) foram
+# REMOVIDAS - a Estacao de trabalho faz isso (serie por angulacao, abaixo).
+# O registro (ReconstrucaoMPR) e as series ja gravadas continuam.
 def _nome_autor(db: Session, usuario_id: int | None) -> str | None:
     if usuario_id is None:
         return None
@@ -570,105 +558,6 @@ def _mpr_saida(db: Session, r: ReconstrucaoMPR) -> dict:
         "tamanho_pixel_mm": r.tamanho_pixel_mm,
         "parametros": r.parametros,
     }
-
-
-@router.post("/{ref_id}/mpr", status_code=201)
-def salvar_mpr(
-    ref_id: int,
-    pedido: PedidoMPR,
-    usuario: User = Depends(exigir_perfis(*PERFIS_CURADORIA_ESCRITA)),
-    db: Session = Depends(get_db),
-):
-    ref = _exame(db, ref_id, usuario)
-    if not TRAVA.acquire(blocking=False):
-        raise HTTPException(status_code=409, detail="Há outra reconstrução em andamento no servidor; tente de novo em instantes.")
-    try:
-        g = _geometria(ref)
-        forma = (len(g.ids), g.linhas, g.colunas)
-        try:
-            posicoes = posicoes_mpr(forma, g.espacamento, pedido.plano, pedido.inicio_mm, pedido.fim_mm, pedido.intervalo_mm)
-            volume = fonte.carregar_volume(g, (0, g.linhas, 0, g.colunas))
-            cortes = [corte_mpr(volume, pedido.plano, p, pedido.espessura_mm, pedido.modo) for p in posicoes]
-        except ValueError as erro:
-            raise HTTPException(status_code=422, detail=str(erro)) from erro
-        del volume
-        pixel = cortes[0][1]
-        ultimo = db.query(ReconstrucaoMPR.numero_serie).filter(ReconstrucaoMPR.orthanc_reference_id == ref.id).order_by(
-            ReconstrucaoMPR.numero_serie.desc()).first()
-        numero = (ultimo[0] + 1) if ultimo else SERIE_BASE_MPR
-        uid = generate_uid()
-        faixa = (f"faixa de {pedido.espessura_mm:g} mm ({'MIP' if pedido.modo == 'mip' else 'média'})"
-                 if pedido.espessura_mm > 0 else "corte fino")
-        derivacao = (
-            f"Reconstrucao multiplanar (MPR, Radix Imago) da serie {g.primeiro.SeriesInstanceUID}: plano "
-            f"{pedido.plano}, de {min(pedido.inicio_mm, pedido.fim_mm):g} a {max(pedido.inicio_mm, pedido.fim_mm):g} mm, "
-            f"a cada {pedido.intervalo_mm:g} mm, {faixa}, pixel {pixel:g} mm."
-        )
-        descricao = f"RADIX - MPR {NOME_PLANO[pedido.plano]} (TC)"
-        enviados = []
-        for i, ((img, _px), pos) in enumerate(zip(cortes, posicoes, strict=True), start=1):
-            enviados.append(orthanc_client.enviar_instancia(gerar_instancia(
-                g.primeiro, img, pixel, uid, numero, descricao, i, derivacao,
-                comentario=f"Corte {i}: {pos:g} mm (plano {pedido.plano}).",
-            ))["ID"])
-        rec = ReconstrucaoMPR(
-            orthanc_reference_id=ref.id, criado_por_id=usuario.id, plano=pedido.plano,
-            parametros={
-                "inicio_mm": min(pedido.inicio_mm, pedido.fim_mm), "fim_mm": max(pedido.inicio_mm, pedido.fim_mm),
-                "intervalo_mm": pedido.intervalo_mm, "espessura_mm": pedido.espessura_mm, "modo": pedido.modo,
-                "posicoes_mm": [round(p, 4) for p in posicoes],
-            },
-            serie_uid=uid, numero_serie=numero, total_cortes=len(cortes), tamanho_pixel_mm=pixel,
-            instancias_orthanc=enviados,
-        )
-        db.add(rec)
-        db.add(AuditLog(
-            usuario_id=usuario.id, acao="reconstrucao_mpr", entidade="orthanc_reference", entidade_id=ref.id,
-            resultado="sucesso",
-            detalhes=(f"MPR {pedido.plano}: {len(cortes)} cortes gravados na serie {numero} do mesmo estudo; "
-                      f"intervalo {pedido.intervalo_mm:g} mm, {faixa}."),
-        ))
-        db.commit()
-        db.refresh(rec)
-        return _mpr_saida(db, rec)
-    finally:
-        TRAVA.release()
-
-
-@router.get("/{ref_id}/mpr")
-def listar_mpr(ref_id: int, usuario: User = Depends(exigir_perfis(*PERFIS_CURADORIA_ESCRITA)), db: Session = Depends(get_db)):
-    ref = _exame(db, ref_id, usuario)
-    linhas = db.query(ReconstrucaoMPR).filter(ReconstrucaoMPR.orthanc_reference_id == ref.id).order_by(ReconstrucaoMPR.id.desc()).all()
-    return [_mpr_saida(db, r) for r in linhas]
-
-
-@router.get("/{ref_id}/mpr/{mpr_id}/imagem.png")
-def obter_imagem_mpr(
-    ref_id: int,
-    mpr_id: int,
-    n: int = Query(1, ge=1, le=MPR_MAX_CORTES),
-    usuario: User = Depends(exigir_perfis(*PERFIS_CURADORIA_ESCRITA)),
-    db: Session = Depends(get_db),
-):
-    ref = _exame(db, ref_id, usuario)
-    rec = db.query(ReconstrucaoMPR).filter(ReconstrucaoMPR.id == mpr_id, ReconstrucaoMPR.orthanc_reference_id == ref.id).first()
-    if not rec:
-        raise HTTPException(status_code=404, detail="Reconstrução não encontrada.")
-    if n > rec.total_cortes:
-        raise HTTPException(status_code=422, detail=f"Corte fora da reconstrução (1 a {rec.total_cortes}).")
-    ds = _ler_derivada(list(rec.instancias_orthanc)[n - 1])
-    img = desenho_canal.em_rgb(ds.pixel_array.astype(np.float32))[:, :, 0]
-    saida = io.BytesIO()
-    Image.fromarray(img).save(saida, format="PNG")
-    return Response(
-        content=saida.getvalue(),
-        media_type="image/png",
-        headers={
-            "Content-Disposition": disposicao_de_arquivo(f"radix-imago-tomografia-{ref_id}-mpr-{mpr_id}-{n}.png"),
-            "Cache-Control": "private, max-age=300",
-        },
-    )
-
 
 
 # --------------------------------------------------------------------- serie por angulacao

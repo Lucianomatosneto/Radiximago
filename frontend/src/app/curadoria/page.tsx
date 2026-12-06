@@ -3,12 +3,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import BotaoInicio from '../../components/BotaoInicio'
 import Logo from '../../components/Logo'
 import { CaixaModalidade, type EmAndamentoOutro, ORDEM_MODALIDADES, PerguntaModalidade, totalDaFila } from '../../components/curadoria/EscolhaModalidade'
 import FilaCuradoriaHorizontal, { ImagemPendente } from '../../components/curadoria/FilaCuradoriaHorizontal'
 import PainelVisualizador, { ViewerInfo } from '../../components/curadoria/PainelVisualizador'
+// 05/12/2026 (decisao do Luciano): tomografia na Curadoria abre na ESTACAO DE
+// TRABALHO do Radix (cornerstone3D), no lugar do OHIF com o painel antigo.
+// O motor de imagens so roda no navegador (WebGL).
+const EstacaoTrabalho = dynamic(() => import('../../components/estacao/EstacaoTrabalho'), { ssr: false })
 import MarcadorAchado from '../../components/curadoria/MarcadorAchado'
 import MarcadorTomografia from '../../components/curadoria/MarcadorTomografia'
 import PintorSegmentacao from '../../components/segmentacao/PintorSegmentacao'
@@ -145,7 +150,6 @@ export default function CuradoriaPage() {
   const tComum = useTranslations('Comum')
   const tOpcoes = useTranslations('Pesquisa.opcoes')
   const tModalidade = useTranslations('ModalidadeFila')
-  const tReconstrucao = useTranslations('Reconstrucao')
 
   function rotularTipoRadiografia(valor: string | null): string {
     if (!valor || !OPCOES_TIPO_RADIOGRAFIA.includes(valor)) return valor ?? '—'
@@ -963,15 +967,6 @@ export default function CuradoriaPage() {
     if (autenticado) void carregarFila()
   }
 
-  /** MPR (ponto 30): guarda a ficha como rascunho e abre a tela MPR do exame */
-  async function abrirMpr() {
-    if (!fichaAtiva) return
-    await salvarRascunho({ silencioso: true })
-    const q = new URLSearchParams({ ref: String(fichaAtiva.orthancReferenceId), ficha: String(fichaAtiva.curationId) })
-    if (tipoFiltroRef.current) q.set('tipo', tipoFiltroRef.current)
-    router.push(`/curadoria/mpr?${q.toString()}`)
-  }
-
   async function salvarRascunho(opcoes?: {
     silencioso?: boolean
     /** salvar este formulario (em vez do estado atual, que pode nao ter atualizado ainda) */
@@ -1329,7 +1324,10 @@ export default function CuradoriaPage() {
   // - Marcador: so espera o painel "Imagem para marcacao" carregar
   //   (marcadorPronto) SE ele estiver de fato visivel (fichaVisivel) -
   //   no modo "Ajustar a tela" (modoAjustado) esse painel nem monta.
-  const viewerPronto = !!(viewerInfo?.abrivel && viewerInfo.viewer_url)
+  // tomografia (varios cortes) com estudo conhecido: a Estacao no lugar do OHIF
+  const estudoTomografia = textoNaImagem.cortes > 1 && viewerInfo?.abrivel ? viewerInfo.study_instance_uid ?? null : null
+  // sem OHIF para esperar quando a Estacao abre no lugar dele
+  const viewerPronto = !estudoTomografia && !!(viewerInfo?.abrivel && viewerInfo.viewer_url)
   const ohifResolvido = !carregandoViewer && (!viewerPronto || ohifCarregado)
   const marcadorResolvido = !fichaVisivel || marcadorPronto
   const imagemPrincipalPronta = ohifResolvido && marcadorResolvido
@@ -1580,31 +1578,6 @@ export default function CuradoriaPage() {
                 {tModalidade('corrigir')}
               </Link>
             )}
-            {/* 23/11/2026: tomografia - reconstrucao panoramica e cortes
-                transversais (visualizar e ensinar; nao entra na fila) */}
-            {!ehProfessor && fichaAtiva && form.tipo_radiografia === 'tomografia' && (
-              <Link
-                href={`/curadoria/reconstrucao?ref=${fichaAtiva.orthancReferenceId}`}
-                className="whitespace-nowrap rounded-full border border-teal-400/50 px-2.5 py-1 text-xs text-teal-100 hover:bg-teal-400/10"
-              >
-                {tReconstrucao('atalho')}
-              </Link>
-            )}
-            {/* 30/11/2026 (relatorio, ponto 30): MPR dentro da Curadoria - salva
-                a ficha como rascunho e abre a area de trabalho MPR; "Voltar"
-                la reabre esta mesma ficha */}
-            {!ehProfessor && fichaAtiva && form.tipo_radiografia === 'tomografia' && (
-              <button
-                type="button"
-                onClick={() => void abrirMpr()}
-                title={tReconstrucao('mprDica')}
-                className="whitespace-nowrap rounded-full border border-teal-400/50 px-2.5 py-1 text-xs font-semibold text-teal-100 hover:bg-teal-400/10"
-              >
-                <span aria-hidden="true">⊞ </span>
-                {tReconstrucao('mpr')}
-              </button>
-            )}
-
             {/* Atalho visivel para a tela cheia "de verdade" (sem abas e
                 barra de endereco): o navegador so deixa entrar nela com um
                 clique ou tecla da pessoa - e cliques DENTRO do visualizador
@@ -1727,6 +1700,19 @@ export default function CuradoriaPage() {
                   marcacaoGrande ? 'pointer-events-none absolute inset-0 opacity-0' : 'relative flex-1'
                 }`}
               >
+                {estudoTomografia && fichaAtiva ? (
+                  <div data-testid="estacao-curadoria" className="relative flex min-h-0 min-w-0 flex-1">
+                    <EstacaoTrabalho
+                      key={`${fichaAtiva.curationId}-${estudoTomografia}`}
+                      embutida
+                      estudo={estudoTomografia}
+                      serieInicial={viewerInfo?.series_instance_uid ?? null}
+                      curationId={fichaAtiva.curationId}
+                      podeGerarSerie={!ehProfessor}
+                      onVoltar={() => undefined}
+                    />
+                  </div>
+                ) : (
                 <PainelVisualizador
                   key={versaoImagem}
                   fichaAtiva={!!fichaAtiva}
@@ -1748,8 +1734,9 @@ export default function CuradoriaPage() {
                   semCabecalho={fichaVisivel}
                   iframeRef={ohifRef}
                 />
+                )}
                 {/* roda de giro: pequena, no canto de baixo a direita da imagem (fora do contador do OHIF) */}
-                {fichaAtiva && !marcacaoGrande && (
+                {fichaAtiva && !marcacaoGrande && !estudoTomografia && (
                   <div className="pointer-events-none absolute bottom-10 right-16 z-20">
                     <ControleOrientacao
                       key={fichaAtiva.orthancReferenceId}

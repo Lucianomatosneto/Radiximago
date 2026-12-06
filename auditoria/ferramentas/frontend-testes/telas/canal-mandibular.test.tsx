@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 //
 // CANAL MANDIBULAR NA PANORAMICA RECONSTRUIDA (pedido do Luciano,
-// 23/11/2026). frontend/src/app/curadoria/reconstrucao/page.tsx +
-// frontend/src/components/curadoria/MarcarCanal.tsx
-// - em cada reconstrucao feita, "Marcar canal mandibular" abre a panoramica;
+// 23/11/2026). frontend/src/components/curadoria/MarcarCanal.tsx
+// 05/12/2026: a tela de Reconstrucao antiga foi removida; a marcacao abre
+// pela Estacao de trabalho, depois de publicar a panoramica no exame
+// (componente PainelPanoramica). Aqui: o componente de marcar.
 // - o curador clica pontos ao longo do canal (pixels da panoramica) e pode
 //   marcar o OUTRO LADO (ate 2 tracados, cada um com 2 pontos ou mais);
 // - "Gravar canal" manda os tracados (POST /reconstrucao/{ref}/{rec}/canal);
@@ -12,26 +13,11 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import ReconstrucaoPage from '../../../../frontend/src/app/curadoria/reconstrucao/page'
+import MarcarCanal from '../../../../frontend/src/components/curadoria/MarcarCanal'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
-
-const roteador = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => roteador, usePathname: () => '/curadoria/reconstrucao' }))
-vi.mock('../../../../frontend/src/components/Sidebar', () => ({ default: () => null }))
-vi.mock('../../../../frontend/src/components/Topbar', () => ({ default: () => null }))
-
-const CURADOR = { id: 7, nome: 'Curador Teste', email: 'curador@exemplo.test', perfil: 'curador', foto_perfil_url: null }
-const GEOMETRIA = {
-  cortes: 200, linhas: 400, colunas: 500, espacamento_mm: [0.3, 0.3, 0.3], altura_mm: 59.7,
-  limites: { espessura_mm: [0.5, 40], intervalo_mm: [0.2, 10], largura_mm: [5, 80] },
-}
-const REC = { id: 9, criado_em: '2026-11-23T15:00:00+00:00', total_cortes: 80, tamanho_pixel_mm: 0.3, parametros: { espessura_mm: 10, intervalo_mm: 1, largura_mm: 40 }, canal: null }
 
 function rotas(extra: Record<string, Rota> = {}): Record<string, Rota> {
   return {
-    'GET /auth/me': { corpo: CURADOR },
-    'GET /reconstrucao/55/geometria': { corpo: GEOMETRIA },
-    'GET /reconstrucao/55/lista': { corpo: [REC] },
     'GET /reconstrucao/55/9/panoramica': { corpo: { largura: 600, altura: 200, tamanho_pixel_mm: 0.3, canal: null } },
     'POST /reconstrucao/55/9/canal': { status: 201, corpo: { id: 9, total_cortes: 80 } },
     ...extra,
@@ -41,9 +27,7 @@ function rotas(extra: Record<string, Rota> = {}): Record<string, Rota> {
 async function abrirCanal(r: Record<string, Rota>) {
   const usuario = userEvent.setup()
   const servidor = servidorFalso(r)
-  montarTela(<ReconstrucaoPage />)
-  const lista = await screen.findByRole('list', { name: 'Reconstruções já feitas' })
-  await usuario.click(within(lista).getByRole('button', { name: 'Marcar canal mandibular' }))
+  montarTela(<MarcarCanal refId={55} recId={9} aoGravar={vi.fn()} aoFechar={vi.fn()} />)
   await screen.findByRole('img', { name: 'Panorâmica reconstruída da tomografia' })
   return { usuario, servidor }
 }
@@ -56,10 +40,7 @@ function clicar(x: number, y: number) {
 }
 
 beforeEach(() => {
-  // 29/11/2026 (ponto 28): a tela guarda o trabalho na sessao do navegador; cada teste comeca do zero
-  window.sessionStorage.clear()
   vi.clearAllMocks()
-  window.history.replaceState(null, '', '/curadoria/reconstrucao?ref=55')
 })
 afterEach(() => cleanup())
 
@@ -98,7 +79,6 @@ describe('marcar o canal mandibular', () => {
     clicar(50, 120)
     clicar(200, 140)
     await usuario.click(screen.getByRole('button', { name: 'Outro lado' }))
-    // a tela da curva tambem tem "Desfazer ponto" e "Limpar": usa os do canal
     const canal = screen.getByRole('region', { name: 'Canal mandibular' })
     await usuario.click(within(canal).getByRole('button', { name: 'Desfazer ponto' }))
     expect(screen.getByText('Traçado 1: 2 pontos')).toBeTruthy()
@@ -108,10 +88,8 @@ describe('marcar o canal mandibular', () => {
 
   it('canal ja marcado abre com o trajeto salvo', async () => {
     await abrirCanal(rotas({
-      'GET /reconstrucao/55/lista': { corpo: [{ ...REC, canal: { tracados: [[[10, 10], [90, 20]]] } }] },
       'GET /reconstrucao/55/9/panoramica': { corpo: { largura: 600, altura: 200, tamanho_pixel_mm: 0.3, canal: { tracados: [[[10, 10], [90, 20]]] } } },
     }))
-    expect(screen.getByText(/canal marcado/)).toBeTruthy()
     await waitFor(() => expect(screen.getByText('Traçado 1: 2 pontos')).toBeTruthy())
   })
 

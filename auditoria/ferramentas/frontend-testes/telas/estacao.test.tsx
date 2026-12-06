@@ -790,7 +790,8 @@ it('panoramica (04/12): tracar a arcada no axial, desfazer, Backspace, Esc, salv
   const s = servidorFalso({
     'GET /pasta?estudo=1.2.3': { corpo: { itens: [], bytes_usados: 0, limite_bytes: 1024 ** 3 } },
     'POST /pasta/panoramica': { status: 201, corpo: { total_imagens: 31 } },
-    'POST /reconstrucao/serie/1.2.3.1/panoramica': { status: 201, corpo: { total_cortes: 30 } },
+    'POST /reconstrucao/serie/1.2.3.1/panoramica': { status: 201, corpo: { id: 9, ref_id: 55, total_cortes: 30 } },
+    'GET /reconstrucao/55/9/panoramica': { corpo: { largura: 600, altura: 200, tamanho_pixel_mm: 0.3, canal: null } },
   })
   await abrir({ podeGerarSerie: true })
   painel('Panorâmica')
@@ -846,6 +847,12 @@ it('panoramica (04/12): tracar a arcada no axial, desfazer, Backspace, Esc, salv
   expect(s.pedidos.find((p) => p.caminho === '/reconstrucao/serie/1.2.3.1/panoramica')!.corpo).toEqual({
     pontos_px: [[10, 10], [40, 50], [80, 10]], espessura_mm: 40, intervalo_mm: 2, largura_mm: 40,
   })
+  // 05/12/2026: "Marcar canal mandibular" (veio da tela de Reconstrucao antiga) abre numa janela sobre a Estacao
+  fireEvent.click(screen.getByRole('button', { name: 'Marcar canal mandibular' }))
+  const janelaCanal = await screen.findByRole('dialog', { name: 'Canal mandibular' })
+  expect(within(janelaCanal).getByRole('img', { name: 'Panorâmica reconstruída da tomografia' }).getAttribute('src')).toContain('/reconstrucao/55/9/panoramica.png')
+  fireEvent.click(within(janelaCanal).getAllByRole('button', { name: 'Fechar' })[0])
+  expect(screen.queryByRole('dialog', { name: 'Canal mandibular' })).toBeNull()
   // limpar
   fireEvent.click(screen.getByRole('button', { name: 'Limpar todos os pontos' }))
   expect(screen.getByText(/0 de até 60 pontos/)).toBeTruthy()
@@ -1180,4 +1187,24 @@ it('video: navegador sem gravador mostra o aviso', async () => {
   } finally {
     ;(globalThis as { MediaRecorder?: unknown }).MediaRecorder = original
   }
+})
+
+// 05/12/2026 (Curadoria): a Estacao embutida em outra tela
+it('embutida: sem Voltar e sem Sair; o teclado so vale depois de um clique dentro dela', async () => {
+  await abrir({ embutida: true })
+  const raiz = document.querySelector('[data-estacao]') as HTMLElement
+  expect(raiz.hasAttribute('data-embutida')).toBe(true)
+  expect(raiz.className).not.toMatch(/fixed inset-0/)
+  expect(screen.queryByRole('button', { name: /^Voltar/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Sair' })).toBeNull()
+  const fecharPainel = () => screen.queryByRole('button', { name: 'Recolher o painel' })
+  expect(fecharPainel()).toBeTruthy()
+  // clique fora (na tela de fora): P nao fecha o painel
+  fireEvent.pointerDown(document.body)
+  fireEvent.keyDown(window, { key: 'p' })
+  expect(fecharPainel()).toBeTruthy()
+  // clique dentro: agora P fecha
+  fireEvent.pointerDown(raiz)
+  fireEvent.keyDown(window, { key: 'p' })
+  await waitFor(() => expect(fecharPainel()).toBeNull())
 })

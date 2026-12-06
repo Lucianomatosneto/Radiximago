@@ -16,7 +16,9 @@
  */
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { FolderPlus, Layers, PenLine, Trash, Undo2 } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { FolderPlus, Layers, PenLine, Spline, Trash, Undo2, X } from 'lucide-react'
+import MarcarCanal from '../curadoria/MarcarCanal'
 import { useConfirmacao } from '../useConfirmacao'
 import { Secao } from './partes'
 import { LIMITES, MAX_PONTOS, MIN_PONTOS, comprimentoMm, cortesEstimados, limitar, type Parametro, type PontoArcada } from '../../lib/estacao/arcada'
@@ -45,6 +47,10 @@ export default function PainelPanoramica({
   serie, pronto, pontos, tracando, onTracar, onDesfazer, onLimpar, podePublicar, onSalvoNaPasta, onPublicado,
 }: PropsPainelPanoramica) {
   const t = useTranslations('Estacao.panoramica')
+  const tCanal = useTranslations('Reconstrucao')
+  // panoramica publicada no exame: abre "Marcar canal mandibular"
+  const [publicada, setPublicada] = useState<{ refId: number; recId: number } | null>(null)
+  const [canalAberto, setCanalAberto] = useState(false)
   const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao()
   const [valores, setValores] = useState<Record<Parametro, number>>({
     espessura: LIMITES.espessura.padrao, intervalo: LIMITES.intervalo.padrao, largura: LIMITES.largura.padrao,
@@ -98,6 +104,7 @@ export default function PainelPanoramica({
         onSalvoNaPasta()
       } else {
         setMensagem(t('publicada', { cortes: dados.total_cortes }))
+        if (typeof dados.ref_id === 'number' && typeof dados.id === 'number') setPublicada({ refId: dados.ref_id, recId: dados.id })
         onPublicado()
       }
     } catch {
@@ -182,8 +189,29 @@ export default function PainelPanoramica({
         </button>
       )}
       {mensagem && <p role="status" className={`text-xs ${SUCESSO}`}>{mensagem}</p>}
+      {/* 05/12/2026: "Marcar canal mandibular" veio da tela de Reconstrucao
+          antiga (removida): depois de publicar a panoramica no exame, o
+          curador marca o canal e o Radix grava series novas com ele desenhado */}
+      {publicada && (
+        <button type="button" onClick={() => setCanalAberto(true)} className={BOTAO_SECUNDARIO}>
+          <Spline aria-hidden="true" className="h-4 w-4" />
+          {tCanal('canalMarcar')}
+        </button>
+      )}
       {erro && <p role="alert" className="text-xs text-red-300">{erro}</p>}
       {quadroConfirmacao}
+      {publicada && canalAberto && typeof document !== 'undefined' && createPortal(
+        <div role="dialog" aria-modal="true" aria-label={tCanal('canalTitulo')} className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4">
+          <div className="relative max-h-full w-full max-w-5xl overflow-auto rounded-2xl border border-white/15 bg-slate-950 p-4 text-slate-100 shadow-2xl">
+            <button type="button" onClick={() => setCanalAberto(false)} aria-label={tCanal('canalFechar')}
+              className="absolute right-3 top-3 rounded-full p-1.5 text-slate-300 hover:bg-white/10">
+              <X aria-hidden="true" className="h-4 w-4" />
+            </button>
+            <MarcarCanal refId={publicada.refId} recId={publicada.recId} aoGravar={() => undefined} aoFechar={() => setCanalAberto(false)} />
+          </div>
+        </div>,
+        document.querySelector('[data-estacao]') ?? document.body,
+      )}
     </Secao>
   )
 }
