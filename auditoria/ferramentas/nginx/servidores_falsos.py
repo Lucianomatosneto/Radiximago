@@ -6,10 +6,6 @@ class Auth(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/conta":
             b = str(conta["n"]).encode(); self.send_response(200); self.end_headers(); self.wfile.write(b); return
-        if self.path.startswith("/visualizador/dicomweb-metadados/"):
-            # 06/12/2026 (BUG-16): metadados das series passam pelo Radix
-            b = json.dumps({"rota": self.path, "host": self.headers.get("Host", "")}).encode()
-            self.send_response(200); self.send_header("Content-Type", "application/dicom+json"); self.end_headers(); self.wfile.write(b); return
         conta["n"] += 1
         uri = self.headers.get("X-Original-URI", "")
         ok = "9.9.9" not in uri

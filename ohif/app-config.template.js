@@ -1390,53 +1390,6 @@ window.config = {
 })();
 
 // ---------------------------------------------------------------------
-// MEDIDA PARA A CALIBRACAO (06/12/2026, relatorio de teste BUG-16; decisao
-// do Luciano: "Calibracao pelo curador"). Quando alguem mede uma distancia
-// com a regua, avisa a tela do Radix (so a origem da configuracao) o
-// comprimento e a unidade ("px" quando a radiografia ainda nao foi
-// calibrada). A Curadoria usa a ULTIMA distancia para o curador informar o
-// tamanho real. Leva so numeros e o identificador (anonimizado) da serie.
-// ---------------------------------------------------------------------
-;(function () {
-  var origemRadix = '__RADIX_ORIGEM_CONFIAVEL__';
-  if (!origemRadix || window.parent === window) return;
-  var ligado = false;
-
-  function distancia(m) {
-    if (!m || !m.data) return null;
-    for (var k in m.data) {
-      var d = m.data[k];
-      if (d && typeof d.length === 'number' && isFinite(d.length) && d.length > 0) {
-        return { valor: d.length, unidade: String(d.unit || d.lengthUnits || '') };
-      }
-    }
-    return null;
-  }
-
-  function avisar(m) {
-    if (!m || m.toolName !== 'Length') return;
-    var d = distancia(m);
-    if (!d) return;
-    try {
-      window.parent.postMessage({ tipo: 'radix-medida', serie: m.referenceSeriesUID || '', valor: d.valor, unidade: d.unidade }, origemRadix);
-    } catch (e) { /* sem aviso: a calibracao pode ser digitada */ }
-  }
-
-  var relogio = setInterval(function () {
-    var s = window.services;
-    if (ligado || !s || !s.measurementService) return;
-    var ms = s.measurementService, E = ms.EVENTS || {};
-    [E.MEASUREMENT_ADDED, E.MEASUREMENT_UPDATED, E.RAW_MEASUREMENT_ADDED].forEach(function (ev) {
-      if (ev) {
-        try { ms.subscribe(ev, function (e) { avisar(e && (e.measurement || e.data)); }); } catch (erro) { /* versao sem o evento */ }
-      }
-    });
-    ligado = true;
-    clearInterval(relogio);
-  }, 1000);
-})();
-
-// ---------------------------------------------------------------------
 // OHIF EM PORTUGUES (06/12/2026, relatorio de teste BUG-22 e BUG-31).
 // 1) idioma pt-BR do proprio OHIF (preferencia de idioma guardada so neste
 //    endereco do visualizador; nada pessoal);
