@@ -736,9 +736,15 @@ window.config = {
       if (local !== null && local !== undefined && !geos[local]) local = null;
       var ativo = local !== null && local !== undefined ? local : (focoExterno !== null && geos[focoExterno] ? focoExterno : isolada);
 
-      if (estado.holofote && ativo !== null && geos[ativo]) {
+      // BUG-30 (06/12/2026): sem marcacao em destaque, o holofote escurece
+      // fora de TODAS as visiveis (antes, ligado pelo botao, nao fazia nada)
+      if (estado.holofote) {
         var r = alvo.getBoundingClientRect();
-        el('path', { d: caminhoHolofote(geos[ativo], r.width, r.height), fill: 'rgba(0,0,0,0.55)', 'fill-rule': 'evenodd' }, svg);
+        var claras = ativo !== null && geos[ativo] ? [geos[ativo]] : geos.filter(Boolean);
+        if (claras.length) {
+          var buracos = claras.map(function (g) { return caminhoHolofote(g, r.width, r.height).replace(/^M0,0 H[^Z]*Z /, ''); }).join(' ');
+          el('path', { d: 'M0,0 H' + r.width + ' V' + r.height + ' H0 Z ' + buracos, fill: 'rgba(0,0,0,0.55)', 'fill-rule': 'evenodd' }, svg);
+        }
       }
       var ordem = [];
       geos.forEach(function (g, i) { if (g && i !== ativo) ordem.push(i); });

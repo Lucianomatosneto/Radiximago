@@ -72,7 +72,12 @@ it('sem imagens e sem formulario: opcoes desligadas com a dica; clicar fora fech
   const outra = screen.getByRole('menuitem', { name: /Escolher pessoa/ }) as HTMLButtonElement
   expect(outra.disabled).toBe(true)
   expect(outra.title).toBe('Selecione uma ou mais imagens primeiro')
-  expect(screen.getByRole('menu').className).toContain('top-full')
+  // BUG-29/42 (06/12/2026): o menu flutua por cima de tudo, preso ao botao (para baixo: "top")
+  const menu = screen.getByRole('menu')
+  expect(menu.parentElement).toBe(document.body)
+  expect(menu.style.position).toBe('fixed')
+  expect(menu.style.top).not.toBe('')
+  expect(menu.className).toContain('z-[300]')
   await usuario.click(screen.getByText('fora'))
   expect(screen.queryByRole('menu')).toBeNull()
 })

@@ -716,3 +716,16 @@ real).
 - **Testes:** `tests/test_dicomweb_metadados.py`,
   `auditoria/ferramentas/nginx/testar_portaria.sh`,
   `telas/curadoria-calibracao-radiografia.test.tsx`.
+
+## Relatório consolidado de 06/12/2026 — itens do visualizador 2D
+
+- **BUG-17 (gravar o giro para todos):** na 1ª vez em cada imagem, curador e
+  administrador escolhem entre **Gravar para todos** e **Só nesta tela**. Cliques
+  seguidos com a pergunta aberta esperam a mesma resposta.
+- **BUG-18 (foco do teclado):** contorno verde-água de 3 px em todo elemento com
+  foco do teclado (`globals.css`, camada base), escuro no tema claro.
+- **BUG-29/42 (menus atrás do quadro):** "Baixar" e "Enviar" (e o painel "outra
+  pessoa") abrem num menu flutuante por cima de tudo (`MenuFlutuante.tsx`). Com o
+  quadro da curadoria aberto, as setas de navegação ficam ao lado dele.
+- **BUG-30 (holofote):** sem marcação em destaque, o holofote escurece fora de
+  todas as marcações visíveis (no OHIF e na imagem marcada do Radix).

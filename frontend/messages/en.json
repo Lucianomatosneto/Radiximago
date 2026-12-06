@@ -860,7 +860,11 @@
       "salvar": "Rotate 90° and save #{numero}",
       "salvarDica": "Saves the rotation in the image (lossless): it will open in this position for everyone. Click until the teeth are upright.",
       "salvando": "Saving…",
-      "erro": "The image could not be rotated."
+      "erro": "The image could not be rotated.",
+      "confirmarTitulo": "Rotate the image for everyone?",
+      "confirmarTexto": "Saving the rotation changes the image itself: it will open in this position for all users (it is audited). To undo, rotate again back to the previous position. To rotate only for you, choose \"Only on this screen\".",
+      "confirmarTodos": "Save for everyone",
+      "soNestaTela": "Only on this screen"
     },
     "baixarEstaImagem": "⬇ This image",
     "enviarEstaImagem": "This image",
