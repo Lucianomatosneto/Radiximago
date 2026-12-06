@@ -82,10 +82,23 @@ export default function ImagemPrincipalMarcada({
     })
   }
 
+  // BUG-27 (relatorio de 06/12/2026): mede de novo sempre que a CAIXA muda
+  // de tamanho, nao so a janela. Ao trocar "1 imagem" por "2 lado a lado"
+  // (ou abrir/fechar o painel), o quadro encolhe sem a janela mudar; com a
+  // medida antiga, a marcacao ficava na faixa preta, fora da estrutura.
   useEffect(() => {
     medir()
     window.addEventListener('resize', medir)
-    return () => window.removeEventListener('resize', medir)
+    let vigia: ResizeObserver | null = null
+    if (typeof ResizeObserver !== 'undefined') {
+      vigia = new ResizeObserver(() => medir())
+      if (wrapperRef.current) vigia.observe(wrapperRef.current)
+      if (imgRef.current) vigia.observe(imgRef.current)
+    }
+    return () => {
+      window.removeEventListener('resize', medir)
+      vigia?.disconnect()
+    }
   }, [src])
 
   return (
