@@ -6,6 +6,9 @@ window.config = {
     // exclusivo para ensino e pesquisa, nao destinado a diagnostico) e a
     // faixa cobria a parte de baixo da radiografia na Curadoria.
     investigationalUseDialog: { option: 'never' },
+    // BUG-22/31 (06/12/2026): sem o dialogo em ingles "Track measurements
+    // for this series?" - as medidas sao do estudo, nao ha relatorio a seguir
+    disableConfirmationPrompts: true,
     // ---------------------------------------------------------------
     // IDENTIDADE VISUAL DO RADIX IMAGO DENTRO DO OHIF
     // Logo do Radix no lugar do logo do OHIF (whiteLabeling e o recurso
@@ -1432,3 +1435,65 @@ window.config = {
     clearInterval(relogio);
   }, 1000);
 })();
+
+// ---------------------------------------------------------------------
+// OHIF EM PORTUGUES (06/12/2026, relatorio de teste BUG-22 e BUG-31).
+// 1) idioma pt-BR do proprio OHIF (preferencia de idioma guardada so neste
+//    endereco do visualizador; nada pessoal);
+// 2) os textos que o OHIF nao traduz sao trocados na tela (lista abaixo), e
+//    "W: 255 L: 128" vira "Larg. 255 · Nív. 128", o mesmo nome da Estacao;
+// 3) a tecla Delete apaga a medida selecionada (antes so pelo menu).
+// ---------------------------------------------------------------------
+;(function () {
+  try { if (!localStorage.getItem('i18nextLng')) localStorage.setItem('i18nextLng', 'pt-BR'); } catch (e) { /* sem armazenamento: segue em ingles */ }
+
+  var EXATOS = {
+    'Track measurements for this series?': 'Acompanhar as medidas desta série?',
+    'No, do not ask again': 'Não, não perguntar de novo',
+    'Delete measurement': 'Apagar medida',
+    'Add Label': 'Adicionar rótulo',
+    'Patient': 'Paciente',
+    'Measurements': 'Medidas',
+    'No tracked measurements': 'Nenhuma medida',
+    'Loading...': 'Carregando…'
+  };
+  // "No" e "Yes" so dentro de dialogos (a palavra solta pode ter outro sentido)
+  var NOS_DIALOGOS = { 'No': 'Não', 'Yes': 'Sim', 'Cancel': 'Cancelar', 'Save': 'Salvar' };
+  var JANELA = /^W:\s*(-?[\d.]+)\s+L:\s*(-?[\d.]+)$/;
+
+  function traduzir() {
+    if (!document.body) return;
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), no;
+    while ((no = w.nextNode())) {
+      var bruto = no.nodeValue || '', texto = bruto.trim();
+      if (!texto || texto.length > 60) continue;
+      var novo = EXATOS[texto];
+      if (!novo && NOS_DIALOGOS[texto] && no.parentElement && no.parentElement.closest('[role="dialog"],.modal,[data-cy="modal"]')) novo = NOS_DIALOGOS[texto];
+      if (!novo) {
+        var m = JANELA.exec(texto);
+        if (m) novo = 'Larg. ' + m[1] + ' · Nív. ' + m[2];
+      }
+      if (novo && novo !== texto) no.nodeValue = bruto.replace(texto, novo);
+    }
+  }
+  var pendente = false;
+  function agendar() {
+    if (pendente) return;
+    pendente = true;
+    setTimeout(function () { pendente = false; traduzir(); }, 150);
+  }
+  function ligar() {
+    if (!document.body) { setTimeout(ligar, 200); return; }
+    try { new MutationObserver(agendar).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) { /* sem observador */ }
+    agendar();
+  }
+  ligar();
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Delete') return;
+    var alvo = ev.target;
+    if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.isContentEditable)) return;
+    try { if (window.commandsManager) window.commandsManager.runCommand('deleteActiveAnnotation'); } catch (e) { /* versao sem o comando */ }
+  });
+})();
+

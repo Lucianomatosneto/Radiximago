@@ -2246,7 +2246,11 @@
       "editar": "Editar definição",
       "sem": "Sem definição: o \"?\" das marcações ainda não explica este achado.",
       "escrever": "Escrever definição"
-    }
+    },
+    "filtroTermos": "Filtrar por termo, sinônimo ou código DeCS",
+    "mostrandoTermos": "Mostrando {visiveis} de {total}",
+    "filtroVazio": "Nenhum termo com esse filtro.",
+    "mostrarMaisTermos": "Mostrar mais {quantidade}"
   },
   "Voz": {
     "titulo": "Curadoria por voz",

@@ -36,7 +36,7 @@ const TERMO = {
 const TERMO_INATIVO = { ...TERMO, id: 11, termo: 'Termo antigo', categoria: 'outro', codigo_decs: null, ativo: false, sinonimos: [], quantidade_fichas: 0, quantidade_aprovadas: 0, quantidade_na_busca: 0 }
 
 const LIVRES = 'GET /vocabulario/termos-livres'
-const OFICIAIS = 'GET /vocabulario?incluir_inativos=true&com_contagem_busca=true'
+const OFICIAIS = 'GET /vocabulario?incluir_inativos=true&com_contagem_busca=true&sem_contagem_na_busca=true'
 
 function rotasPadrao(extra: Record<string, Rota> = {}): Record<string, Rota> {
   return {
@@ -409,5 +409,49 @@ describe('definicao de cada termo', () => {
     await usuario.click(within(item).getByRole('button', { name: 'Apagar definição' }))
     expect(await within(item).findByText('Sem definição: o "?" das marcações ainda não explica este achado.')).toBeTruthy()
     expect(servidor.alteracoes()[0].corpo).toEqual({ definicao: '' })
+  })
+})
+
+// BUG-20 (relatorio de 06/12/2026): a tela levava ~19 s e desenhava mais de
+// 1.600 botoes. Agora: 50 termos por vez, filtro, e "quantas a busca devolve"
+// pedido so para os termos a vista.
+describe('BUG-20: lista grande', () => {
+  const MUITOS = Array.from({ length: 120 }, (_, i) => {
+    const { quantidade_na_busca: _fora, ...base } = TERMO
+    return { ...base, id: 100 + i, termo: i === 119 ? 'Zigoma raro' : `Termo ${String(i).padStart(3, '0')}`, sinonimos: [], codigo_decs: null }
+  })
+
+  it('mostra 50 por vez, pede a contagem so dos visiveis e "Mostrar mais" traz os proximos', async () => {
+    const usuario = userEvent.setup()
+    const servidor = await abrir(
+      rotasPadrao({
+        [OFICIAIS]: { corpo: { termos: MUITOS } },
+        'GET /vocabulario/contagem-busca?*': (p) => ({
+          corpo: { contagens: Object.fromEntries(new URLSearchParams(p.caminho.split('?')[1]).get('ids')!.split(',').map((id) => [id, 7])) },
+        }),
+      }),
+    )
+    expect(await screen.findByText('Mostrando 50 de 120')).toBeTruthy()
+    expect(screen.getByText('Termo 049')).toBeTruthy()
+    expect(screen.queryByText('Termo 050')).toBeNull()
+    await waitFor(() => expect(servidor.pedidos.filter((p) => p.caminho.startsWith('/vocabulario/contagem-busca'))).toHaveLength(1))
+    const primeiro = servidor.pedidos.find((p) => p.caminho.startsWith('/vocabulario/contagem-busca'))!
+    expect(new URLSearchParams(primeiro.caminho.split('?')[1]).get('ids')!.split(',')).toHaveLength(50)
+    await waitFor(() => expect(within(cartaoDoTermo('Termo 000')).getByText(/7/)).toBeTruthy())
+
+    await usuario.click(screen.getByRole('button', { name: 'Mostrar mais 50' }))
+    expect(screen.getByText('Termo 099')).toBeTruthy()
+    expect(screen.getByText('Mostrando 100 de 120')).toBeTruthy()
+  })
+
+  it('o filtro acha o termo sem acento e sem diferenciar maiusculas', async () => {
+    const usuario = userEvent.setup()
+    await abrir(rotasPadrao({ [OFICIAIS]: { corpo: { termos: MUITOS } }, 'GET /vocabulario/contagem-busca?*': { corpo: { contagens: {} } } }))
+    await usuario.type(await screen.findByRole('searchbox', { name: /Filtrar por termo/ }), 'ZIGOMA')
+    expect(screen.getByText('Zigoma raro')).toBeTruthy()
+    expect(screen.getByText('Mostrando 1 de 1')).toBeTruthy()
+    await usuario.clear(screen.getByRole('searchbox', { name: /Filtrar por termo/ }))
+    await usuario.type(screen.getByRole('searchbox', { name: /Filtrar por termo/ }), 'nao existe')
+    expect(screen.getByText('Nenhum termo com esse filtro.')).toBeTruthy()
   })
 })

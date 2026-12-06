@@ -170,6 +170,7 @@ function classificacao(nome: string) {
 beforeEach(() => {
   vi.clearAllMocks()
   window.history.replaceState(null, '', '/segunda-opiniao')
+  window.innerWidth = 1400 // janela larga: a fila comeca aberta
 })
 afterEach(() => {
   cleanup()
@@ -248,6 +249,16 @@ describe('filas', () => {
     expect(screen.queryByRole('button', { name: 'Enviar parecer' })).toBeNull()
     expect((classificacao('Concordo') as HTMLButtonElement).disabled).toBe(true)
     expect(aba(/Para revisar/).textContent).toContain('0')
+  })
+
+  // BUG-21 (06/12/2026): em janela estreita a fila comeca recolhida (o visualizador ganha a largura)
+  it('janela de ate 1280 px: a fila comeca recolhida e abre pelo botao', async () => {
+    window.innerWidth = 1150
+    const usuario = userEvent.setup()
+    await abrir(rotasPadrao())
+    await waitFor(() => expect(screen.queryByText('Pedidos de segunda opinião')).toBeNull())
+    await usuario.click(screen.getByRole('button', { name: 'Abrir a fila' }))
+    expect(screen.getByText('Pedidos de segunda opinião')).toBeTruthy()
   })
 
   it('recolher e abrir a fila', async () => {

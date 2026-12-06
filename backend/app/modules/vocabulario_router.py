@@ -201,12 +201,17 @@ def _buscar_termo(db: Session, termo_id: int) -> TermoVocabulario:
 def listar_vocabulario(
     incluir_inativos: bool = False,
     com_contagem_busca: bool = False,
+    sem_contagem_na_busca: bool = False,
     usuario: User = Depends(obter_usuario_atual),
     db: Session = Depends(get_db),
 ):
     """`com_contagem_busca=true` (tela Vocabulario): acrescenta, por termo, quantas
     ligadas ja estao aprovadas e quantas imagens a busca devolve de fato - para a
-    tela explicar quando "1 ficha ligada" nao aparece na busca (ficha nao aprovada)."""
+    tela explicar quando "1 ficha ligada" nao aparece na busca (ficha nao aprovada).
+    `sem_contagem_na_busca=true` (BUG-20 do relatorio de 06/12/2026): deixa de fora
+    "quantas a busca devolve", que custa varias consultas POR TERMO (a tela levava
+    ~19 s com o vocabulario inteiro); a tela pede esse numero so dos termos que
+    estao a vista, em GET /vocabulario/contagem-busca."""
     consulta = db.query(TermoVocabulario)
     if not incluir_inativos:
         consulta = consulta.filter(TermoVocabulario.ativo.is_(True))
@@ -215,10 +220,36 @@ def listar_vocabulario(
     if not com_contagem_busca:
         return {"categorias": list(CATEGORIAS_TERMO), "termos": [_serializar(t, contagem.get(t.id, 0)) for t in termos]}
     aprovadas = _contagem_aprovadas(db)
+
+    def na_busca(t: TermoVocabulario) -> int | None:
+        if not t.ativo or t.na_busca is False:
+            return 0
+        return None if sem_contagem_na_busca else _contagem_na_busca(db, t.id)
+
     return {"categorias": list(CATEGORIAS_TERMO), "termos": [
-        _serializar(t, contagem.get(t.id, 0), aprovadas.get(t.id, 0), _contagem_na_busca(db, t.id) if t.ativo and t.na_busca is not False else 0)
-        for t in termos
+        _serializar(t, contagem.get(t.id, 0), aprovadas.get(t.id, 0), na_busca(t)) for t in termos
     ]}
+
+
+MAX_IDS_CONTAGEM = 100
+
+
+@router.get("/contagem-busca")
+def contagem_na_busca(
+    ids: str = Query(min_length=1, max_length=1200, pattern=r"^[0-9]+(,[0-9]+)*$"),
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """Quantas imagens a busca devolve para cada termo pedido (ate 100 por vez) -
+    a tela Vocabulario pede so os termos que estao a vista (BUG-20, 06/12/2026).
+    Termo inativo, fora da busca ou inexistente: 0."""
+    pedidos = list(dict.fromkeys(int(v) for v in ids.split(",")))[:MAX_IDS_CONTAGEM]
+    termos = {t.id: t for t in db.query(TermoVocabulario).filter(TermoVocabulario.id.in_(pedidos)).all()}
+    contagens = {}
+    for termo_id in pedidos:
+        t = termos.get(termo_id)
+        contagens[str(termo_id)] = _contagem_na_busca(db, termo_id) if t and t.ativo and t.na_busca is not False else 0
+    return {"contagens": contagens}
 
 
 @router.get("/definicao")
