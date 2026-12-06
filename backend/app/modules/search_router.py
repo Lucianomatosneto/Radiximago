@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import and_, any_, exists, func, literal, or_, text
 from sqlalchemy.orm import Session
 
-from app.core.database import get_db
+from app.core.database import devolver_conexao, get_db
 from app.core.cabecalhos import disposicao_de_arquivo
 from app.core.config import settings
 from app.core.email import enviar_email_imagem_pesquisa, enviar_email_imagens_pesquisa_lote
@@ -894,8 +894,10 @@ def _geometria_da_ficha_aprovada(db: Session, curation_id: int):
     from app.modules.reconstrucao import fonte
 
     ficha = _buscar_ficha_aprovada(db, curation_id)
+    orthanc_id = ficha.orthanc_reference.orthanc_id
+    devolver_conexao(db)  # BUG-15: a imagem pode demorar; o banco nao espera
     try:
-        return fonte.geometria(ficha.orthanc_reference.orthanc_id)
+        return fonte.geometria(orthanc_id)
     except ValueError as erro:  # nao e tomografia
         raise HTTPException(status_code=422, detail=str(erro)) from erro
 
