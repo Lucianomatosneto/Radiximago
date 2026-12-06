@@ -721,7 +721,7 @@
     "instrucaoSeries": " Use a seta simples (‹ ›) para trocar de série e a seta dupla (« ») para trocar de estudo.",
     "visualizadorOhifTitulo": "Visualizador OHIF - Imagem #{numero}",
     "baixando": "Baixando...",
-    "baixarImagensZip": "⬇ Baixar imagens (ZIP, {total} cortes)",
+    "baixarImagensZip": "⬇ Baixar imagens do estudo (ZIP, {total} imagens de todas as séries)",
     "baixarDicomZip": "⬇ Baixar DICOM (ZIP)",
     "baixar": "⬇ Baixar",
     "salva": "✓ Salva",
@@ -2288,7 +2288,8 @@
     "enterIniciar": "⏎ Pressione Enter para iniciar a curadoria (abre o microfone)",
     "pausadoAprovar": "Microfone fechado — aperte Enter para aprovar",
     "naoEntendi": "Não entendi: “{texto}”. Fale de novo a opção.",
-    "espacoAudioDica": "Pressione espaço para curar com áudio (ferramenta em teste)"
+    "espacoAudioDica": "Pressione espaço para curar com áudio (ferramenta em teste)",
+    "microfoneLigado": "Microfone ligado"
   },
   "Macros": {
     "tituloPrefixo": "Macros da",
@@ -4122,7 +4123,7 @@
       },
       "linhas": {
         "titulo": "As linhas coloridas mostram onde os outros cortes passam",
-        "texto": "Arraste uma linha para mover o corte. Arraste a BOLINHA da ponta para girar e acompanhar a estrutura (ex.: o longo eixo do dente). No painel, em \"Planos oblíquos\", dá para girar de 1° em 1°, digitar o ângulo ou voltar tudo ao normal."
+        "texto": "Arraste uma linha para mover o corte. Arraste a BOLINHA da ponta para girar e acompanhar a estrutura (ex.: o longo eixo do dente). No painel, no ícone \"Ângulo\", dá para girar de 1° em 1°, digitar o ângulo ou voltar tudo ao normal."
       },
       "mouse": {
         "titulo": "O mouse faz o básico sozinho",
@@ -4552,7 +4553,19 @@
       "aviso": "Só a imagem entra no vídeo, com a marca \"uso educacional\". Medidas e textos da tela não entram."
     },
     "tresDAguarda": "O 3D aparece quando o volume terminar de carregar ({pct}%). Os cortes já podem ser usados.",
-    "apagarEstaMedida": "Apagar esta medida (Ctrl+Z traz de volta)"
+    "apagarEstaMedida": "Apagar esta medida (Ctrl+Z traz de volta)",
+    "passarCortes": "Passar os cortes do quadro ativo",
+    "passarDez": "Passar 10 cortes",
+    "textoSeta": {
+      "titulo": "Texto da seta",
+      "exemplo": "Ex.: canal mandibular",
+      "semTexto": "Sem texto",
+      "ok": "Colocar"
+    },
+    "larguraNivel": "Larg. {l} · Nív. {n}",
+    "voxelDica": "Tamanho de cada \"cubinho\" da tomografia, em milímetros (lado × lado × altura). É a base de todas as medidas.",
+    "escalaDica": "Unidade da densidade: HU (Hounsfield: ar ≈ −1000, água 0, osso acima de 400) ou a escala do próprio aparelho, que o Radix converte para uma estimativa em HU (≈).",
+    "apagarTodasConfirmar": "Clique de novo para apagar todas"
   },
   "Enviar": {
     "botao": "Enviar",

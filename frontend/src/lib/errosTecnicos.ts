@@ -42,7 +42,7 @@ export const ERROS_TECNICOS: ErroTecnicoInfo[] = [
   { valor: 'sobreposicao_coluna', rotulo: 'Sobreposição da coluna cervical', grupo: 'panoramica', formas: ['sobreposicao da coluna cervical', 'sobreposicao da coluna', 'coluna cervical'] },
   { valor: 'tc_artefato_movimento', rotulo: 'Artefato de movimento', grupo: 'tomografia', formas: ['artefato de movimento', 'movimento'] },
   { valor: 'tc_artefato_metalico', rotulo: 'Artefato metálico/estrias', grupo: 'tomografia', formas: ['artefato metalico', 'estrias', 'artefatos metalicos'] },
-  { valor: 'tc_beam_hardening', rotulo: 'Beam hardening (endurecimento do feixe)', grupo: 'tomografia', formas: ['beam hardening', 'endurecimento do feixe'] },
+  { valor: 'tc_beam_hardening', rotulo: 'Endurecimento do feixe (beam hardening)', grupo: 'tomografia', formas: ['beam hardening', 'endurecimento do feixe'] },
   { valor: 'tc_truncamento', rotulo: 'Truncamento', grupo: 'tomografia', formas: ['truncamento'] },
   { valor: 'tc_ruido', rotulo: 'Ruído excessivo', grupo: 'tomografia', formas: ['ruido excessivo', 'ruido'] },
   { valor: 'tc_volume_parcial', rotulo: 'Efeito de volume parcial', grupo: 'tomografia', formas: ['efeito de volume parcial', 'volume parcial'] },

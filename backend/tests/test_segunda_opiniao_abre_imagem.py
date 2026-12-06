@@ -74,3 +74,20 @@ def test_portaria_do_visualizador_libera_o_estudo_para_o_revisor(client, db, cen
     assert pedir_portaria(client, t_b, uri).status_code == 403  # antes do pedido: nao ve
     _pedir(client, curador_a, ficha)
     assert pedir_portaria(client, t_b, uri).status_code == 204  # com segunda opiniao: abre
+
+
+# 06/12/2026 (relatorio de teste, BUG-03): a Curadoria abre a tomografia na
+# Estacao com a serie - o banco guarda o ID interno do Orthanc, entao o
+# viewer-url devolve o SeriesInstanceUID DICOM (perguntado ao Orthanc)
+def test_viewer_url_devolve_o_uid_dicom_da_serie(client, db, criar_usuario, criar_ficha, monkeypatch):
+    from app.modules import orthanc_client
+
+    curador = criar_usuario(perfil=UserRole.curador)
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value)
+    ref = db.get(OrthancReference, ficha.orthanc_reference_id)
+    ref.series_instance_uid = "id-interno-da-serie"
+    db.commit()
+    monkeypatch.setattr(orthanc_client, "series_instance_uid_dicom", lambda ident: "1.2.3.999" if ident == "id-interno-da-serie" else None)
+    r = client.get(f"/curation/{ref.id}/viewer-url", headers=cabecalho_auth(obter_token(client, curador.email)))
+    assert r.status_code == 200, r.text
+    assert r.json()["series_instance_uid"] == "1.2.3.999"

@@ -215,3 +215,24 @@ def test_reformatacao_com_servidor_ocupado(client, criar_usuario, tc_aprovada, o
         assert client.post("/pasta/reformatacao", headers=cab, json=_reformatacao()).status_code == 409
     finally:
         pasta_router.TRAVA.release()
+
+
+# 06/12/2026 (relatorio de teste, BUG-03): no banco REAL a coluna
+# series_instance_uid guarda o ID INTERNO do Orthanc (ParentSeries), e a
+# Estacao manda o UID DICOM - "Minha pasta", Momentos e Aula diziam
+# "Serie nao encontrada" com a serie original. Agora o UID DICOM e traduzido.
+def test_serie_pedida_pelo_uid_dicom_acha_o_registro_com_id_interno(client, criar_usuario, tc_aprovada, orthanc_pasta, monkeypatch, db):
+    tc_aprovada.series_instance_uid = "a1b2c3d4-id-interno-do-orthanc"
+    db.commit()
+    from tests.conftest import cabecalho_auth, obter_token
+
+    estudante = criar_usuario(perfil=UserRole.estudante)
+    cab = cabecalho_auth(obter_token(client, estudante.email))
+    # sem a traducao (Orthanc nao achou): continua "nao encontrada"
+    monkeypatch.setattr(orthanc_client, "ids_internos_da_serie", lambda uid: [])
+    r = client.post("/pasta/reformatacao", headers=cab, json=_reformatacao())
+    assert r.status_code == 404 and "Série não encontrada" in r.json()["detail"]
+    # com a traducao UID DICOM -> ID interno: gera normalmente
+    monkeypatch.setattr(orthanc_client, "ids_internos_da_serie", lambda uid: ["a1b2c3d4-id-interno-do-orthanc"] if uid == SERIE else [])
+    r = client.post("/pasta/reformatacao", headers=cab, json=_reformatacao())
+    assert r.status_code == 201, r.text

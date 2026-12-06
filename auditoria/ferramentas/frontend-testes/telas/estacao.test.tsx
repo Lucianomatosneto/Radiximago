@@ -56,6 +56,9 @@ const motor = vi.hoisted(() => ({
   apagarMedida: vi.fn(),
   // 05/12/2026: medida embaixo do mouse (para o "x" de apagar)
   medidaPerto: vi.fn((): { uid: string; botao: [number, number] } | null => null),
+  // 06/12/2026 (relatorio de teste)
+  passarCorte: vi.fn(),
+  instancia: null as null | { aoPedirTexto: ((inicial: string, pronto: (t: string) => void) => void) | null },
   apagarMedidas: vi.fn(),
   foto: vi.fn(() => 'data:image/png;base64,AAAA'),
   capturarRotacoes: vi.fn(async (tomadas: unknown[]) => tomadas.map(() => new Blob(['png'], { type: 'image/png' }))),
@@ -79,12 +82,15 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
   Cena: class {
     constructor(cb: Callbacks) {
       motor.callbacks = cb
+      motor.instancia = this
     }
     async abrir(...args: unknown[]) {
       if (motor.falhaAbrir) throw new Error(motor.falhaAbrir)
       return motor.abrir(...(args as []))
     }
     fechar() { motor.fechar() }
+    aoPedirTexto: ((inicial: string, pronto: (t: string) => void) => void) | null = null
+    passarCorte(p: string, d: number) { motor.passarCorte(p, d) }
     vp() { return { getCamera: () => ({ viewUp: [0, -1, 0], viewPlaneNormal: [0, 0, -1] }) } }
     planoAtual(p: string) { return p === 'tresD' ? null : motor.plano ?? { normal: [0, 0.5, 0.866], cima: [0, -0.866, 0.5], centro: [10, 20, 30] } }
     escolherFerramenta(n: string) { motor.escolherFerramenta(n) }
@@ -210,7 +216,7 @@ it('letras de orientacao e corte/janela de cada quadro', async () => {
   expect(within(axial).getByText('A')).toBeTruthy()
   expect(within(axial).getByText('D')).toBeTruthy()
   expect(within(axial).getByText(/64\/128/)).toBeTruthy()
-  expect(within(axial).getByText(/L 3000 · N 900/)).toBeTruthy()
+  expect(within(axial).getByText(/Larg\. 3000 · Nív\. 900/)).toBeTruthy()
 })
 
 it('ferramentas pela barra e pelo teclado', async () => {
@@ -349,7 +355,10 @@ it('medidas aparecem no painel, ganham nome, desfazer/refazer (botoes e Ctrl+Z/C
   expect(screen.getByText('Acima de 1000 HU: 0,0 mm em 1 trecho')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Apagar Distância' }))
   expect(motor.apagarMedida).toHaveBeenCalledWith('m1')
+  // "Apagar todas" pede confirmacao: o 1o clique so avisa
   fireEvent.click(screen.getByRole('button', { name: 'Apagar todas' }))
+  expect(motor.apagarMedidas).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Clique de novo para apagar todas' }))
   expect(motor.apagarMedidas).toHaveBeenCalled()
 })
 
@@ -1243,4 +1252,54 @@ it('mouse sobre a medida: aparece um "x" pequeno que apaga; desfazer/refazer fic
   expect(motor.desfazer).toHaveBeenCalled()
   motor.medidaPerto.mockReturnValue(null)
   motor.historico = { desfazer: false, refazer: false }
+})
+
+// 06/12/2026 (relatorio de teste da Estacao): setas, Esc, texto da seta e tela cheia
+it('teclado: setas e PageUp/PageDown passam cortes do quadro ativo; Esc fecha a lista de atalhos', async () => {
+  await abrir()
+  fireEvent.keyDown(window, { key: 'ArrowDown' })
+  fireEvent.keyDown(window, { key: 'ArrowUp' })
+  fireEvent.keyDown(window, { key: 'PageDown' })
+  expect(motor.passarCorte.mock.calls).toEqual([['axial', 1], ['axial', -1], ['axial', 10]])
+  fireEvent.keyDown(window, { key: '?' })
+  expect(screen.getByText('Passar os cortes do quadro ativo')).toBeTruthy()
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(screen.queryByText('Passar os cortes do quadro ativo')).toBeNull()
+})
+
+it('seta com texto: o texto e pedido num campo da propria Estacao (sem window.prompt)', async () => {
+  await abrir()
+  const pronto = vi.fn()
+  act(() => motor.instancia!.aoPedirTexto!('', pronto))
+  const janela = screen.getByRole('dialog', { name: 'Texto da seta' })
+  fireEvent.change(within(janela).getByRole('textbox', { name: 'Texto da seta' }), { target: { value: '  canal mandibular  ' } })
+  fireEvent.click(within(janela).getByRole('button', { name: 'Colocar' }))
+  expect(pronto).toHaveBeenCalledWith('canal mandibular')
+  expect(screen.queryByRole('dialog', { name: 'Texto da seta' })).toBeNull()
+  // Esc ou "Sem texto": seta sem texto
+  const pronto2 = vi.fn()
+  act(() => motor.instancia!.aoPedirTexto!('antigo', pronto2))
+  fireEvent.keyDown(screen.getByRole('textbox', { name: 'Texto da seta' }), { key: 'Escape' })
+  expect(pronto2).toHaveBeenCalledWith('')
+})
+
+it('tela cheia dentro de outra tela cheia: o botao poe a PROPRIA Estacao em tela cheia', async () => {
+  await abrir()
+  const raiz = document.querySelector('[data-estacao]') as HTMLElement
+  const fora = document.createElement('div')
+  let atual: Element | null = fora
+  Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => atual })
+  const pedir = vi.fn(async function (this: Element) { atual = this; document.dispatchEvent(new Event('fullscreenchange')) })
+  const sair = vi.fn(async () => { atual = fora; document.dispatchEvent(new Event('fullscreenchange')) })
+  ;(raiz as unknown as { requestFullscreen: () => Promise<void> }).requestFullscreen = pedir
+  ;(document as unknown as { exitFullscreen: () => Promise<void> }).exitFullscreen = sair
+  try {
+    fireEvent.click(screen.getByRole('button', { name: 'Tela cheia' }))
+    await waitFor(() => expect(pedir).toHaveBeenCalled())
+    expect(sair).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByRole('button', { name: 'Sair da tela cheia' }))
+    await waitFor(() => expect(sair).toHaveBeenCalled())
+  } finally {
+    delete (document as unknown as Record<string, unknown>).fullscreenElement
+  }
 })

@@ -124,7 +124,7 @@ export default function PlanejamentoImplante({ estado, mudar, colocarImplante, a
       </div>
       <label className="flex items-center gap-2 text-slate-400">
         {t('margem')}
-        <input type="number" min={0.5} max={5} step={0.5} value={estado.margemMm} onChange={(e) => mudar({ margemMm: Number(e.target.value) || 0 })}
+        <input type="number" min={0.5} max={5} step={0.5} value={estado.margemMm} onChange={(e) => mudar({ margemMm: Math.min(5, Math.max(0.5, Number(e.target.value) || 0.5)) })}
           className="w-16 rounded-lg border border-white/10 bg-black/35 px-2 py-1 font-mono text-slate-100" />
       </label>
       {estado.implante && (

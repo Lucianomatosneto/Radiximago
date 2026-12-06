@@ -49,6 +49,7 @@ from sqlalchemy.orm import Session
 from app.core.cabecalhos import disposicao_de_arquivo
 from app.core.database import get_db
 from app.modules import orthanc_client
+from app.modules.orthanc_references import chaves_da_serie
 from app.modules.audit_logs import AuditLog
 from app.modules.auth import PERFIS_CURADORIA_ESCRITA, exigir_perfis
 from app.modules.orthanc_references import OrthancReference, visivel_para
@@ -330,8 +331,9 @@ def gerar_panoramica_da_serie(
 ):
     """ESTACAO DE TRABALHO (04/12/2026): a mesma panoramica da Curadoria, com
     os pontos clicados no axial da Estacao, que conhece a serie (nao a ficha)"""
+    # o banco guarda o ID interno do Orthanc; a Estacao manda o UID DICOM (BUG-03)
     refs = (db.query(OrthancReference)
-            .filter(OrthancReference.series_instance_uid == serie_uid, OrthancReference.ativo.is_(True))
+            .filter(OrthancReference.series_instance_uid.in_(chaves_da_serie(serie_uid)), OrthancReference.ativo.is_(True))
             .order_by(OrthancReference.id).all())
     ref = next((r for r in refs if visivel_para(r, usuario.id, _perfil(usuario))), None)
     if not ref:
@@ -587,8 +589,9 @@ class PedidoObliquo(BaseModel):
 
 
 def _exame_da_serie(db: Session, serie_uid: str, usuario: User) -> OrthancReference:
+    # o banco guarda o ID interno do Orthanc; a Estacao manda o UID DICOM (BUG-03)
     refs = (db.query(OrthancReference)
-            .filter(OrthancReference.series_instance_uid == serie_uid, OrthancReference.ativo.is_(True))
+            .filter(OrthancReference.series_instance_uid.in_(chaves_da_serie(serie_uid)), OrthancReference.ativo.is_(True))
             .order_by(OrthancReference.id).all())
     perfil = _perfil(usuario)
     for ref in refs:

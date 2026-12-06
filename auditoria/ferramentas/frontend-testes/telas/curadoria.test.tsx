@@ -722,7 +722,7 @@ describe('layout da panoramica', () => {
     expect(within(linha).getByRole('heading', { level: 1, name: 'Curadoria' })).toBeTruthy()
     const voz = within(linha).getByLabelText('barra da voz')
     expect(within(voz).getByText('Imagem 1 de 2')).toBeTruthy()
-    expect(linha.className).toContain('flex-nowrap')
+    expect(linha.className).toContain('flex-wrap')
     // a ficha nao repete a barra
     expect(within(screen.getByRole('region', { name: 'ficha simplificada' })).queryByLabelText('barra da voz')).toBeNull()
   })

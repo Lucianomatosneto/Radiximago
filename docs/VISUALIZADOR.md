@@ -627,3 +627,43 @@ tomografia):
 **Testes.** `telas/estacao.test.tsx` e `telas/marcador-achado.test.tsx`.
 Também conferido num Chrome real: desenhar uma distância, passar o mouse,
 apagar pelo "x" e desfazer pela seta.
+
+## Correções do relatório de teste (06/12/2026)
+
+Relatório feito pelo Claude in Chrome na Estação (entrada pelo Visualizador e
+pela Curadoria de tomografia). Cada item: causa → correção.
+
+**P0**
+- **BUG-01/05 (ferramenta errada responde ao botão esquerdo):** o Cornerstone
+  *acumula* botões a cada `setToolActive`; trocar de ferramenta deixava a
+  anterior também no botão esquerdo. Agora `escolherFerramenta` deixa passiva
+  toda ferramenta que ainda tinha o botão esquerdo antes de ativar a nova
+  (`lib/estacao/cena.ts`).
+- **Erro "reading 'actor'":** clicar no 3D antes de ele carregar. As
+  ferramentas Girar/Recorte 3D esperam o volume existir (`protegerFerramentas3d`).
+- **BUG-03 (série "não encontrada" em Minha pasta, Momentos, Aula, publicar
+  panorâmica, série por ângulo):** o Radix guarda a série pelo ID interno do
+  Orthanc, e a Estação pedia pelo UID DICOM. Agora a busca aceita os dois
+  (`orthanc_client.ids_internos_da_serie`, `orthanc_references.chaves_da_serie`)
+  e o viewer-url devolve o UID DICOM.
+- **BUG-02 (voxel 1,00 mm):** depende do cabeçalho do exame. Script só de
+  leitura: `backend/scripts/diagnostico_tomografia.py`.
+
+**P1/P2**
+- Rótulos da área, retângulo e densidade em português, com a mesma conversão
+  de densidade do painel (≈ HU quando o exame não está em HU).
+- Seta com texto: caixa própria ("Sem texto" / "Colocar").
+- Teclado: ↑/↓ passa 1 corte, PageUp/PageDown passa 10; Esc fecha os atalhos.
+- Tela cheia: a Estação entra em tela cheia mesmo dentro da Curadoria.
+- "Apagar todas" pede confirmação (dois cliques).
+- Cabeçalho que rola em vez de esconder botões; menus da Curadoria por cima
+  (z-50) e fechando com Esc; aviso "Microfone ligado".
+- Margem do implante limitada a 0,5–5 mm.
+- Foto da tela com a marca de uso educacional.
+- **BUG-10 (carga lenta pelo túnel):** a portaria das imagens agora comprime
+  também os cortes (`gzip_types *` em `location /`, nível 1). Medido no teste:
+  um corte de 73.846 bytes chegou com 42.934 bytes, imagem idêntica.
+
+**Testes.** `vitest/estacao-cena.test.ts`, `telas/estacao.test.tsx`,
+`telas/curadoria.test.tsx`, `tests/test_pasta.py`,
+`tests/test_segunda_opiniao_abre_imagem.py`, `auditoria/ferramentas/nginx/testar_portaria.sh`.
