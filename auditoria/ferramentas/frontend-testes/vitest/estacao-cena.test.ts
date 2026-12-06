@@ -37,6 +37,9 @@ const falso = vi.hoisted(() => {
     centroLinhas: [0, 0, 0] as number[],
     planos: {} as Record<string, { rowCosines: number[]; columnCosines: number[] } | undefined>,
     orientacoes: {} as Record<string, unknown>,
+    // exame com Pixel Spacing (CT real): imagePlaneModule traz pixelSpacing.
+    // false = exame sem escala (metrologia M2: a medida deve sair em "px").
+    escalaFisica: true,
   }
   const obliqua = { viewUp: [0, -0.70710678, 0.70710678], viewPlaneNormal: [0, 0.70710678, 0.70710678], focalPoint: [10.1234567, 20, 30], position: [10.1234567, 20, 130] }
   const CAMERAS: Record<string, Record<string, number[]>> = {
@@ -189,7 +192,12 @@ const falso = vi.hoisted(() => {
     },
     setVolumesForViewports: async () => undefined,
     cache: { getVolume: () => estado.volume },
-    metaData: { get: (_m: string, id: string) => estado.planos[id] },
+    metaData: {
+      get: (m: string, id: string) =>
+        m === 'imagePlaneModule' && estado.escalaFisica
+          ? { pixelSpacing: [0.3, 0.3], rowPixelSpacing: 0.3, columnPixelSpacing: 0.3, ...(estado.planos[id] ?? {}) }
+          : estado.planos[id],
+    },
   }
   const tools = {
     ToolGroupManager: {
@@ -281,6 +289,7 @@ beforeEach(() => {
   estado.falhaCanvas = false
   estado.falhaAtor = false
   estado.semDados3d = false
+  estado.escalaFisica = true
   estado.centroLinhas = [0, 0, 0]
   estado.criarVolume.mockClear()
   estado.carregar.mockClear()
@@ -1025,6 +1034,22 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     expect(lista[1].texto).toBe('4,0 mm² · média 700 HU')
   })
 
+  it('metrologia M2: exame SEM Pixel Spacing mede em px, nunca mostra mm', async () => {
+    estado.escalaFisica = false // o exame nao traz o tamanho do pixel
+    const { ouvintes } = await abrirCena()
+    await volumeCompleto()
+    estado.anotacoes = [
+      { annotationUID: 'd', metadata: { toolName: 'Length', viewportId: 'axial' }, data: { cachedStats: { x: { length: 50 } } } },
+      { annotationUID: 'r', metadata: { toolName: 'EllipticalROI', viewportId: 'axial' }, data: { cachedStats: { x: { area: 12.3, mean: 400 } } } },
+    ]
+    estado.eventTarget.dispatchEvent(new Event(EA.ANNOTATION_COMPLETED))
+    const lista = ouvintes.aoMedidas.mock.calls.at(-1)![0]
+    expect(lista[0].texto).toBe('50,00 px')
+    expect(lista[0].texto).not.toContain('mm')
+    expect(lista[1].texto).toMatch(/^12,3 px² · média/)
+    expect(lista[1].texto).not.toContain('mm')
+  })
+
   it('plano do quadro (serie por angulacao): normal, cima e centro arredondados; o 3D nao tem plano', async () => {
     const { cena } = await abrirCena()
     expect(cena.planoAtual('coronal')).toEqual({ normal: [0, 0.707107, 0.707107], cima: [0, -0.707107, 0.707107], centro: [10.123457, 20, 30] })
@@ -1038,6 +1063,42 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     expect(cena.foto('axial')).toBe('data:image/png;base64,FOTO')
     estado.falhaCanvas = true
     expect(cena.foto('axial')).toBeNull()
+  })
+
+  function espiarCarimbo() {
+    const textos: string[] = []
+    const ctxFake = {
+      drawImage: vi.fn(), fillText: (t: string) => textos.push(t),
+      font: '', textAlign: '', textBaseline: '', fillStyle: '',
+    }
+    const getCtx = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctxFake as never)
+    const toURL = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,X')
+    return { textos, restaurar: () => { getCtx.mockRestore(); toURL.mockRestore() } }
+  }
+
+  it('metrologia M2: a foto exportada carimba a escala e bate com o Pixel Spacing', async () => {
+    const { cena, ouvintes } = await abrirCena()
+    await volumeCompleto()
+    const { textos, restaurar } = espiarCarimbo()
+    const url = cena.foto('axial')
+    restaurar()
+    expect(url).toContain('data:image/png')
+    const esp = ouvintes.aoVolume.mock.calls.at(-1)![0].espacamento as number[] | null
+    expect(esp && esp[1] > 0 && esp[2] > 0).toBeTruthy()
+    const fmt = (v: number) => v.toFixed(2).replace('.', ',')
+    // o valor declarado na imagem bate com o espacamento do volume (dx x dy)
+    expect(textos).toContain(`pixel do exame: ${fmt(esp![2])} × ${fmt(esp![1])} mm`)
+  })
+
+  it('metrologia M2: sem Pixel Spacing a foto diz "escala desconhecida", nunca mm', async () => {
+    estado.escalaFisica = false
+    const { cena } = await abrirCena()
+    await volumeCompleto()
+    const { textos, restaurar } = espiarCarimbo()
+    cena.foto('axial')
+    restaurar()
+    expect(textos).toContain('escala desconhecida')
+    expect(textos.some((t) => t.includes('mm'))).toBe(false) // nunca inventa mm
   })
 
   it('fechar no meio da carga: a cena para e nao cria motor nem ferramentas', async () => {
