@@ -68,7 +68,7 @@ ITENS_REVISAVEIS: dict[str, tuple[str, str, type | None]] = {
     "qualidade_tecnica": ("Qualidade técnica", "valor", QualidadeTecnica),
     "dentes": ("Dentes", "dentes", None),
     "faixa_etaria": ("Faixa etária", "nota", None),
-    "genero": ("Gênero", "valor", Genero),
+    "genero": ("Sexo", "valor", Genero),
     "achado_principal": ("Achado principal", "valor", AchadoPrincipal),
     "alteracoes_observadas": ("Alterações observadas", "nota", None),
     "erros_tecnicos": ("Erros técnicos", "nota", None),

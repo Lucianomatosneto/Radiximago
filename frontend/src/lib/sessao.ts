@@ -27,7 +27,22 @@ export type ResultadoSessao =
   | { estado: 'invalida' }
   | { estado: 'sem_conexao' }
 
-export async function obterSessaoAtual(): Promise<ResultadoSessao> {
+// BUG-45 (relatorio de 06/12/2026): a barra do topo, o menu e a propria tela
+// perguntavam "quem esta logado?" ao mesmo tempo - 3 pedidos iguais a cada
+// pagina. Enquanto uma pergunta esta NO AR, as outras esperam a mesma
+// resposta. Nada fica guardado depois: a proxima pergunta vai ao servidor.
+let perguntaNoAr: Promise<ResultadoSessao> | null = null
+
+export function obterSessaoAtual(): Promise<ResultadoSessao> {
+  if (!perguntaNoAr) {
+    perguntaNoAr = perguntarSessao().finally(() => {
+      perguntaNoAr = null
+    })
+  }
+  return perguntaNoAr
+}
+
+async function perguntarSessao(): Promise<ResultadoSessao> {
   let resposta: Response
   try {
     resposta = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/me`, {

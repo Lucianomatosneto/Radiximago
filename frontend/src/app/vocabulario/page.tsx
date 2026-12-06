@@ -527,6 +527,8 @@ export default function VocabularioPage() {
                         <input
                           className="w-40 rounded-full border border-white/15 bg-transparent px-2 py-0.5 text-xs text-ink outline-hidden focus:border-teal-300"
                           placeholder={t('adicionarSinonimo')}
+                          // BUG-24 (06/12/2026): leitor de tela nao le "placeholder" como rotulo
+                          aria-label={t('adicionarSinonimoDe', { termo: termo.termo })}
                           value={novoSinonimo[termo.id] ?? ''}
                           onChange={(e) => setNovoSinonimo((m) => ({ ...m, [termo.id]: e.target.value }))}
                           onKeyDown={(e) => {

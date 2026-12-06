@@ -498,7 +498,7 @@
     "acessoRapidoTitulo": "Quick access by exam type",
     "buscaAvancadaTitulo": "Advanced search",
     "buscaAvancadaSubtitulo": "Refine your search using the filters below.",
-    "campoGenero": "Gender",
+    "campoGenero": "Sex",
     "campoTodos": "All",
     "campoDentes": "Teeth or tooth groups (FDI)",
     "modoQualquerUm": "Any",
@@ -1000,7 +1000,7 @@
       "faixaEtaria": "Age range",
       "idadeMin": "min.",
       "idadeMax": "max.",
-      "sexo": "Gender",
+      "sexo": "Sex",
       "dentes": "Teeth (FDI notation)",
       "qualidadeTecnica": "Technical quality",
       "selecione": "Select",
@@ -1163,7 +1163,9 @@
       "nomeNova": "Macro name",
       "salvar": "Save",
       "criada": "Macro “{nome}” created.",
-      "gerenciar": "Manage macros"
+      "gerenciar": "Manage macros",
+      "nenhumaAtiva": "No active macro (if one exists, it is disabled).",
+      "abrirMacros": "Open Macros"
     },
     "conferencia": {
       "titulo": "Automatic record check",
@@ -1343,7 +1345,7 @@
       "anonimizacao": "Anonymization validated",
       "tipo": "Radiograph type",
       "idade": "Age",
-      "genero": "Gender",
+      "genero": "Sex",
       "dentes": "Teeth",
       "qualidade": "Technical quality",
       "origem": "Image origin",
@@ -1999,7 +2001,7 @@
     "secaoGeral": "General",
     "secaoSeguranca": "Security",
     "secaoIntegracoesTecnicas": "Technical integrations",
-    "secaoUpload": "Upload",
+    "secaoUpload": "File upload",
     "secaoValoresFixos": "System fixed values",
     "notaValoresFixos": "These don't come from the API — they're the same vocabularies already used in the Curation, Search and Users screens, shown here just for reference.",
     "nomeSistema": "System name",
@@ -2250,7 +2252,8 @@
     "filtroTermos": "Filter by term, synonym or DeCS code",
     "mostrandoTermos": "Showing {visiveis} of {total}",
     "filtroVazio": "No term matches this filter.",
-    "mostrarMaisTermos": "Show {quantidade} more"
+    "mostrarMaisTermos": "Show {quantidade} more",
+    "adicionarSinonimoDe": "Add a synonym of {termo}"
   },
   "Voz": {
     "titulo": "Voice curation",
@@ -2601,7 +2604,7 @@
       "dentes": "Teeth (FDI)",
       "faixa_etaria": "Age range",
       "faixaValor": "{min} to {max} years",
-      "genero": "Gender",
+      "genero": "Sex",
       "achado_principal": "Main finding",
       "dentesDoAchado": "teeth {dentes}",
       "achadoN": "Finding {numero}",
