@@ -37,9 +37,9 @@ No quadro **3D** da tomografia, o botão esquerdo **gira o volume**, que é o co
   - **Tamanho da tela**: de 11,6" a 49", ou "Outro tamanho", com o valor conferido entre 5 e 120 polegadas. O Rádix calcula pela resolução da tela. É **só uma ajuda**, porque as polegadas anunciadas não garantem a escala.
 - A calibração fica **salva neste navegador**, com o método, a data, a resolução e o zoom da tela. Só o **Salvar** grava; **Cancelar** não mexe na calibração anterior. **Recomeçar** volta a barra ao início, e **Apagar calibração salva** remove a calibração.
 - **Situação**, ao lado dos botões:
-  - **Não calibrada**;
-  - **Calibrada**;
-  - **Calibração recomendada**: a resolução ou o zoom da tela mudaram desde a calibração (outro monitor, por exemplo).
+  - **Tela não calibrada**;
+  - **Tela calibrada**;
+  - **Recalibrar a tela**: a resolução ou o zoom da tela mudaram desde a calibração (outro monitor, por exemplo).
   - Depois de salvar, aparece "Calibração concluída ✓".
 
 ## Painel "Tomografia" (23/11/2026, revisto no mesmo dia)
@@ -692,3 +692,27 @@ real).
   `frontend/src/lib/estacao/calibracao.ts`, `components/estacao/CalibrarMedidas.tsx`.
 - **Testes:** `tests/test_calibracao.py`, `vitest/estacao-calibracao.test.ts`,
   `telas/estacao-calibrar-medidas.test.tsx`.
+
+### Radiografias 2D (BUG-16)
+
+- **Régua em px até o curador calibrar.** Em radiografias 2D o tamanho do pixel
+  do cabeçalho não dá milímetro de verdade (é o do detector, sem a ampliação,
+  ou nem existe): a régua mostrava 1380 mm numa panorâmica. Agora a portaria
+  das imagens manda os **metadados** de cada série pelo Radix
+  (`backend/app/modules/dicomweb_metadados.py`), que entrega o pixel calibrado
+  pelo curador ou tira o tamanho não confiável. Sem calibração a régua mostra
+  **px**; calibrada, mm. O arquivo no Orthanc não muda; tomografias passam
+  sem mudança (a Estação calibra no navegador).
+- **Como o curador calibra:** na Curadoria da radiografia, botão
+  **"Escala: não calibrada (px)"** no canto de baixo à esquerda da imagem.
+  Meça com a régua do visualizador uma estrutura de tamanho conhecido; o
+  visualizador avisa o comprimento (`radix-medida`, app-config) e o curador
+  digita o tamanho real. O visualizador recarrega já com mm.
+- **"Tamanho real" na tela** continua precisando de escala: numa radiografia
+  2D sem calibração do curador ele não aparece.
+- O selo do "tamanho real" passou a dizer **Tela não calibrada / Tela
+  calibrada / Recalibrar a tela**, para não ser confundido com a escala da
+  régua.
+- **Testes:** `tests/test_dicomweb_metadados.py`,
+  `auditoria/ferramentas/nginx/testar_portaria.sh`,
+  `telas/curadoria-calibracao-radiografia.test.tsx`.

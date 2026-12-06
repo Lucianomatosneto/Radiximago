@@ -1442,6 +1442,13 @@
       "coronal": "Coronal",
       "dicaQuadro": "click to bring the other planes to this point; double-click to mark on this plane",
       "corteN": "slice {n}"
+    },
+    "calibracao": {
+      "titulo": "Measurement scale",
+      "dica": "Calibrate the ruler of this radiograph",
+      "calibrada": "Scale: calibrated",
+      "naoCalibrada": "Scale: not calibrated (px)",
+      "fechar": "Close"
     }
   },
   "SegundaOpiniaoPage": {
@@ -4577,7 +4584,7 @@
       "modo": "How to calibrate",
       "modo_linha": "From a distance",
       "modo_valor": "Type the pixel",
-      "ultimaDistancia": "Last distance measured: {mm} mm.",
+      "ultimaDistancia": "Last distance measured: {valor} {unidade}.",
       "tamanhoReal": "Real size of that distance (mm)",
       "estrutura": "What was measured",
       "estruturaExemplo": "e.g. crown of tooth 11, mesiodistal",

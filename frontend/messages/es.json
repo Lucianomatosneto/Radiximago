@@ -1442,6 +1442,13 @@
       "coronal": "Coronal",
       "dicaQuadro": "haga clic para llevar los otros planos a este punto; doble clic para marcar en este plano",
       "corteN": "corte {n}"
+    },
+    "calibracao": {
+      "titulo": "Escala de las medidas",
+      "dica": "Calibrar la regla de esta radiografía",
+      "calibrada": "Escala: calibrada",
+      "naoCalibrada": "Escala: no calibrada (px)",
+      "fechar": "Cerrar"
     }
   },
   "SegundaOpiniaoPage": {
@@ -4577,7 +4584,7 @@
       "modo": "Cómo calibrar",
       "modo_linha": "Por la distancia",
       "modo_valor": "Escribir el píxel",
-      "ultimaDistancia": "Última distancia medida: {mm} mm.",
+      "ultimaDistancia": "Última distancia medida: {valor} {unidade}.",
       "tamanhoReal": "Tamaño real de esa distancia (mm)",
       "estrutura": "Qué se midió",
       "estruturaExemplo": "ej.: corona del 11, mesiodistal",

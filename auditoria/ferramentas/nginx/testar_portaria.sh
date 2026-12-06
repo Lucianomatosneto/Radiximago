@@ -7,7 +7,7 @@ set -euo pipefail
 AQUI=$(cd "$(dirname "$0")" && pwd); RAIZ=$(cd "$AQUI/../../.." && pwd); T=$(mktemp -d); chmod 755 "$T"  # os "trabalhadores" do nginx nao sao root
 sed -e 's/__ORTHANC_AUTH_BASIC__/eA==/' -e 's/set \$radix_api radix-api;/set $radix_api 127.0.0.1;/' \
     -e 's/set \$radix_orthanc radix-orthanc;/set $radix_orthanc 127.0.0.1;/' -e 's/listen 80;/listen 8081;/' \
-    -e "s#/var/cache/nginx/radix_portaria#$T/cache#" -e 's/:8000\/visualizador/:8777\/visualizador/' -e 's/:8042;/:8778;/' \
+    -e "s#/var/cache/nginx/radix_portaria#$T/cache#" -e 's/:8000\/visualizador/:8777\/visualizador/' -e 's/:8000;/:8777;/' -e 's/:8042;/:8778;/' \
     "$RAIZ/orthanc/cors-proxy.conf.template" > "$T/site.conf"
 cat > "$T/nginx.conf" <<CONF
 pid $T/nginx.pid; error_log $T/error.log; events {}
@@ -29,4 +29,10 @@ for i in 1 2 3; do [ "$(pede A /dicom-web/studies/1.2.3/series/4/instances/$i/fr
 pede B /dicom-web/studies/1.2.3/series >/dev/null; [ "$(conta)" = 6 ] || falha "outra pessoa usou a resposta guardada"
 curl -s -H Cookie:access_token=A -H 'Accept-Encoding: gzip' -D - -o /dev/null http://127.0.0.1:8081/dicom-web/studies/1.2.3/series \
   | grep -qi 'content-encoding: gzip' || falha "listas DICOMweb sem compressao"
-echo "OK: cache da portaria e compressao funcionando"
+# 06/12/2026 (BUG-16): metadados da serie vao para o Radix (escala 2D); o resto segue para o Orthanc
+m=$(curl -s -H Cookie:access_token=A -H 'Host: viewer.teste' http://127.0.0.1:8081/dicom-web/studies/1.2.3/series/4.5/metadata)
+echo "$m" | grep -q '"rota": "/visualizador/dicomweb-metadados/1.2.3/4.5"' || falha "metadados nao passaram pelo Radix: $m"
+echo "$m" | grep -q '"host": "viewer.teste"' || falha "o Host do navegador nao chegou ao Radix: $m"
+[ "$(pede A /dicom-web/studies/9.9.9/series/4/metadata)" = 403 ] || falha "metadados sem permissao"
+curl -s -H Cookie:access_token=A http://127.0.0.1:8081/dicom-web/studies/1.2.3/series/4/instances | grep -q 00080018 || falha "listas comuns deveriam ir ao Orthanc"
+echo "OK: cache da portaria, compressao e metadados 2D funcionando"
