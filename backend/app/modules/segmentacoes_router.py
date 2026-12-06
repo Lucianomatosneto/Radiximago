@@ -204,7 +204,7 @@ def _origem_paciente(g) -> list[float] | None:
         return None
     if orient != [1.0, 0.0, 0.0, 0.0, 1.0, 0.0]:
         return None
-    return [ipp[0], ipp[1], float(g.z_inicial)]
+    return [ipp[0] * g.fator, ipp[1] * g.fator, float(g.z_inicial)]  # z_inicial ja calibrado (BUG-02)
 
 
 def _grade_da_tomografia(db: Session, ficha: Curation) -> tuple[GradeVolume, list[float] | None]:

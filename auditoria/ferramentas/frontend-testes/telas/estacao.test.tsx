@@ -277,10 +277,12 @@ it('medidas: escala do DICOM, aviso sem Pixel Spacing e uso educacional (Documen
   await abrir()
   await volumeChegou()
   painel('Medidas')
-  expect(screen.getByText(/Medidas em milímetros calculadas do próprio exame/)).toBeTruthy()
+  // 06/12/2026 (BUG-02): a escala diz de onde vem (arquivo ou curador)
+  await volumeChegou({ pixelArquivoMm: 1 })
+  expect(screen.getByText(/Escala das medidas: do próprio arquivo \(pixel de 1,000 mm\)/)).toBeTruthy()
   expect(screen.getByText(/não são validadas para planejamento cirúrgico/)).toBeTruthy()
   await volumeChegou({ semEscalaFisica: true })
-  expect(screen.getByRole('alert').textContent).toMatch(/NÃO é garantida/)
+  expect(screen.getByRole('alert').textContent).toMatch(/NÃO têm escala garantida/)
 })
 
 it('espessura do corte e modo de projecao', async () => {

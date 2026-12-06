@@ -228,8 +228,13 @@ vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
 vi.mock('../../../../frontend/src/lib/estacao/dados', () => ({
   carregarSerie: vi.fn(async () => ['wadors:a', 'wadors:b']),
 }))
+vi.mock('../../../../frontend/src/lib/estacao/calibracao', () => ({
+  buscarCalibracao: vi.fn(async () => null),
+}))
 
 import { Cena, cortesInclinados, girar, type Plano } from '../../../../frontend/src/lib/estacao/cena'
+import { carregarSerie } from '../../../../frontend/src/lib/estacao/dados'
+import { buscarCalibracao } from '../../../../frontend/src/lib/estacao/calibracao'
 
 const { estado, B, E, EA, BM } = falso
 const grupo = (fim: string) => Object.values(estado.grupos).find((g) => g.id.endsWith(fim))
@@ -455,6 +460,15 @@ describe('ferramentas', () => {
     expect(config('RectangleROI').getTextLines({ cachedStats: { a: { area: 3, isEmptyArea: true } } }, 'a')).toEqual(['Área: não disponível em plano oblíquo'])
     expect(config('Probe').getTextLines({ cachedStats: { a: { value: 1400 } } }, 'a')).toEqual(['Densidade: ≈ 200 HU'])
     expect(config('Probe').getTextLines({ cachedStats: { a: {} } }, 'a')).toBeUndefined()
+  })
+
+  // 06/12/2026 (BUG-02): a calibracao do curador entra ANTES do volume
+  it('calibracao do curador: buscada antes e passada para os metadados da serie', async () => {
+    vi.mocked(buscarCalibracao).mockResolvedValueOnce({ mm_por_pixel: 0.3, pixel_arquivo_mm: 1, metodo: 'valor', referencia_mm: null, estrutura: '', calibrado_por: 'C', calibrado_em: null })
+    const { cena } = await abrirCena()
+    expect(buscarCalibracao).toHaveBeenCalledWith('1.2.3.1')
+    expect(vi.mocked(carregarSerie).mock.lastCall?.slice(0, 3)).toEqual(['1.2.3', '1.2.3.1', 0.3])
+    expect((cena as unknown as { estadoVolume: { calibracao: { mm_por_pixel: number } } }).estadoVolume.calibracao.mm_por_pixel).toBe(0.3)
   })
 
   it('sem grupo (cena fechada) escolher nao faz nada', () => {
@@ -968,7 +982,7 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     estado.eventTarget.dispatchEvent(new Event(EA.ANNOTATION_COMPLETED))
     const lista = ouvintes.aoMedidas.mock.calls.at(-1)![0]
     expect(lista.map((m: { uid: string }) => m.uid)).toEqual(['d', 'a', 'h', 'r', 'q', 's'])
-    expect(lista[0]).toEqual({ uid: 'd', tipo: 'distancia', plano: 'axial', texto: '31,34 mm' })
+    expect(lista[0]).toEqual({ uid: 'd', tipo: 'distancia', plano: 'axial', texto: '31,34 mm', valorMm: expect.closeTo(31.34, 2) })
     expect(lista[1].texto).toBe('92,0°')
     expect(lista[2].texto).toMatch(/^1040 \(≈ -?\d+ HU\)$/)
     expect(lista[3]).toMatchObject({ plano: null })
