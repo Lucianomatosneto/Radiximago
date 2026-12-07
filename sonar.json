@@ -1,18 +1,18 @@
 {
   "data": "2026-12-07",
-  "commit": "bd46f752005379ec43baf02b65ac539f8f46b981",
-  "analise_em": "2026-12-07T03:46:27+0000",
-  "coverage": 87.4,
-  "lines_to_cover": 31209,
-  "uncovered_lines": 2866,
-  "ncloc": 69689,
-  "bugs": 3,
+  "commit": "a8b3b6d1bdd3ec32659c49e38b9d9fc58212bc53",
+  "analise_em": "2026-12-07T10:50:16+0000",
+  "coverage": 87.5,
+  "lines_to_cover": 31656,
+  "uncovered_lines": 2883,
+  "ncloc": 71568,
+  "bugs": 0,
   "vulnerabilities": 0,
   "code_smells": 5,
-  "duplicated_lines_density": 2.9,
+  "duplicated_lines_density": 3.8,
   "security_hotspots": 0,
   "ratings": {
-    "reliability": "C",
+    "reliability": "A",
     "security": "A",
     "maintainability": "A"
   },
@@ -21,8 +21,8 @@
     "conditions": [
       {
         "metric": "new_reliability_rating",
-        "status": "ERROR",
-        "actual": 3,
+        "status": "OK",
+        "actual": 1,
         "threshold": 1,
         "comparator": "GT"
       },
@@ -43,14 +43,14 @@
       {
         "metric": "new_coverage",
         "status": "OK",
-        "actual": 90.8,
+        "actual": 90.7,
         "threshold": 80,
         "comparator": "LT"
       },
       {
         "metric": "new_duplicated_lines_density",
-        "status": "OK",
-        "actual": 1.7,
+        "status": "ERROR",
+        "actual": 3.4,
         "threshold": 3,
         "comparator": "GT"
       },
@@ -66,25 +66,25 @@
   "areas": [
     {
       "area": "backend/app",
-      "lines": 12840,
-      "uncovered": 957,
-      "coverage": 92.5
+      "lines": 12974,
+      "uncovered": 963,
+      "coverage": 92.6
     },
     {
       "area": "frontend/src/app",
-      "lines": 4881,
-      "uncovered": 432,
-      "coverage": 91.1
+      "lines": 5065,
+      "uncovered": 455,
+      "coverage": 91.0
     },
     {
       "area": "frontend/src/components",
-      "lines": 10052,
-      "uncovered": 1223,
-      "coverage": 87.8
+      "lines": 10162,
+      "uncovered": 1211,
+      "coverage": 88.1
     },
     {
       "area": "frontend/src/lib",
-      "lines": 3414,
+      "lines": 3433,
       "uncovered": 254,
       "coverage": 92.6
     },
