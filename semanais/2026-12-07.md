@@ -1,6 +1,6 @@
 # Auditoria automática — 2026-12-07
 
-Commit analisado: `ca43c25`
+Commit analisado: `b8035e7`
 
 ## Testes
 
@@ -8,7 +8,7 @@ Commit analisado: `ca43c25`
 |---|---|---|---|---|
 | Backend (suíte do projeto) | 1444 | 1444 | 0 | 0 |
 | Auditoria da API | 13 | 13 | 0 | 0 |
-| Frontend (Vitest) | 2046 | 2046 | 0 | 0 |
+| Frontend (Vitest) | 2047 | 2047 | 0 | 0 |
 
 ## Segurança
 
@@ -25,7 +25,7 @@ Commit analisado: `ca43c25`
 
 ## Desempenho
 
-- k6: p95 = 6.8 ms; falhas = 0.00%
+- k6: p95 = 11.3 ms; falhas = 0.00%
 - Lighthouse (login): Performance 62, Accessibility 100, Best Practices 100, SEO 100
 
 > Resultados automáticos. Problemas só são considerados resolvidos após reteste na Auditoria.
