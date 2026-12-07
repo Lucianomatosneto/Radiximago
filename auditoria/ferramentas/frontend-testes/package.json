@@ -5,6 +5,7 @@
   "scripts": {
     "vitest": "vitest run --config vitest.config.ts",
     "e2e": "playwright test --config playwright.config.ts",
+    "ohif": "playwright test --config playwright.ohif.config.ts",
     "cobertura": "vitest run --config vitest.config.ts --coverage && node ajustar-lcov.mjs"
   },
   "devDependencies": {

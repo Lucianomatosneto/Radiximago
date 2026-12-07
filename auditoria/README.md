@@ -11,7 +11,7 @@ Inventário e validação de cada ferramenta: [`INVENTARIO.md`](INVENTARIO.md).
 | `../.github/actions/subir-radix-isolado/` | Peça reutilizável: sobe API + site isolados, com banco descartável |
 | `../.github/dependabot.yml` | Aviso semanal de bibliotecas desatualizadas ou com falha |
 | `config/` | Regras do Ruff, Mypy e SonarCloud |
-| `ferramentas/` | ESLint, Vitest, Playwright, Lighthouse, k6 (instaladas à parte; **não alteram** o frontend) |
+| `ferramentas/` | ESLint, Vitest, Playwright, Lighthouse, k6 e a bancada do visualizador (`ohif-bancada/`: o OHIF de verdade para ensaio) (instaladas à parte; **não alteram** o frontend) |
 | `testes_api/` | Testes de auditoria da API (toda rota exige login? cabeçalhos? CORS?) |
 | `scripts/consolidar.py` | Junta os relatórios num resumo único |
 | `relatorios/` | Um relatório por auditoria |

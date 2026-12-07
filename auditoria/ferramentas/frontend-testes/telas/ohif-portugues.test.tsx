@@ -2,6 +2,14 @@
 // BUG-22 e BUG-31 (relatorio de 06/12/2026): textos do OHIF em portugues,
 // "W/L" com o mesmo nome da Estacao, sem o dialogo "Track measurements" e
 // a tecla Delete apagando a medida selecionada.
+//
+// 07/12/2026 (reconferencia de 06/12, item C-6): a primeira versao destes
+// testes usava um OHIF IMAGINADO - o texto "W: 255 L: 128" num pedaco so e um
+// comando "deleteActiveAnnotation". No OHIF 3.9.2 de verdade nenhum dos dois
+// existe, e por isso a correcao passou aqui e falhou na producao. Agora o HTML
+// e os nomes abaixo foram COPIADOS do OHIF 3.9.2 rodando na bancada
+// (auditoria/ferramentas/ohif-bancada), que tambem confere o resultado no
+// visualizador de verdade.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fireEvent } from '@testing-library/react'
@@ -9,8 +17,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const SCRIPT = readFileSync(resolve(__dirname, '../../../../ohif/app-config.template.js'), 'utf8')
 
+// O script do visualizador e carregado de novo a cada teste (na vida real,
+// uma vez so por pagina). Para um teste nao herdar os ouvintes de teclado do
+// teste anterior, guardamos o que o script pendurou no documento e tiramos
+// no fim de cada teste.
+type Ouvinte = [string, EventListenerOrEventListenerObject, boolean | AddEventListenerOptions | undefined]
+const ouvintes: Ouvinte[] = []
+
 afterEach(() => {
   vi.useRealTimers()
+  for (const [tipo, ouvinte, opcoes] of ouvintes.splice(0)) document.removeEventListener(tipo, ouvinte, opcoes)
   document.body.innerHTML = ''
   localStorage.clear()
   delete (window as unknown as { commandsManager?: unknown }).commandsManager
@@ -19,9 +35,15 @@ afterEach(() => {
 function montar(html: string) {
   document.body.innerHTML = html
   vi.useFakeTimers()
+  const pendurar = document.addEventListener.bind(document)
+  const espia = vi.spyOn(document, 'addEventListener').mockImplementation(((tipo: string, ouvinte: EventListenerOrEventListenerObject, opcoes?: boolean | AddEventListenerOptions) => {
+    ouvintes.push([tipo, ouvinte, opcoes])
+    pendurar(tipo, ouvinte, opcoes)
+  }) as typeof document.addEventListener)
   // eslint-disable-next-line no-new-func
   new Function(SCRIPT)()
   vi.advanceTimersByTime(2000)
+  espia.mockRestore()
 }
 
 describe('OHIF em portugues', () => {
@@ -37,27 +59,160 @@ describe('OHIF em portugues', () => {
     expect(localStorage.getItem('i18nextLng')).toBe('es')
   })
 
-  it('troca os textos em ingles e o W/L; "No" e "Yes" so dentro de dialogo', () => {
+  it('troca os textos em ingles; "No" e "Yes" so dentro de dialogo', () => {
     montar(`
       <span id="a">Delete measurement</span><span id="b">Add Label</span><span id="c">Patient</span>
-      <span id="d">W: 255 L: 128</span><span id="e">No</span>
+      <span id="e">No</span>
       <div role="dialog"><button id="f">No</button><button id="g">Yes</button><p id="h">Track measurements for this series?</p></div>`)
     const txt = (id: string) => document.getElementById(id)!.textContent
     expect([txt('a'), txt('b'), txt('c')]).toEqual(['Apagar medida', 'Adicionar rótulo', 'Paciente'])
-    expect(txt('d')).toBe('Larg. 255 · Nív. 128')
     expect(txt('e')).toBe('No') // fora de dialogo: nao mexe
     expect([txt('f'), txt('g'), txt('h')]).toEqual(['Não', 'Sim', 'Acompanhar as medidas desta série?'])
   })
 
-  it('Delete apaga a medida selecionada; digitando num campo, nao', () => {
-    montar('<input id="campo" />')
-    const rodar = vi.fn()
-    ;(window as unknown as { commandsManager: unknown }).commandsManager = { runCommand: rodar }
-    fireEvent.keyDown(document.body, { key: 'Delete' })
-    expect(rodar).toHaveBeenCalledWith('deleteActiveAnnotation')
-    // (o script e carregado de novo a cada teste deste arquivo: conta a partir daqui)
-    const antes = rodar.mock.calls.length
-    fireEvent.keyDown(document.getElementById('campo')!, { key: 'Delete' })
-    expect(rodar.mock.calls.length).toBe(antes)
+  // Textos que o OHIF 3.9.2 de verdade mostra em ingles mesmo com o idioma
+  // pt-BR (vistos na bancada em 07/12/2026: menus da regua e de "mais
+  // ferramentas", dicas dos botoes e titulos dos paineis). Os nomes seguem os
+  // da Estacao de Trabalho quando ha ferramenta igual.
+  const MENUS: Array<[string, string]> = [
+    ['Reset View', 'Restaurar a vista'],
+    ['Flip Horizontal', 'Espelhar na horizontal'],
+    ['Image Slice Sync', 'Sincronizar cortes'],
+    ['Reference Lines', 'Linhas de referência'],
+    ['Image Overlay', 'Textos sobre a imagem'],
+    ['Cobb Angle', 'Ângulo de Cobb'],
+    ['Zoom-in', 'Lupa'],
+    ['Calibration', 'Calibrar por linha'],
+    ['Dicom Tag Browser', 'Dados DICOM da imagem'],
+    ['Magnify Probe', 'Lupa com valor do ponto'],
+    ['Ultrasound Directional', 'Direcional (ultrassom)'],
+    ['Window Level Region', 'Janela por região'],
+    ['Window Level', 'Janela (brilho e contraste)'],
+    ['Annotation', 'Seta com texto'],
+    ['Freehand ROI', 'Área à mão livre'],
+    ['Spline ROI', 'Área por curva'],
+    ['Livewire tool', 'Contorno assistido'],
+    ['More Measure Tools', 'Mais ferramentas de medida'],
+    ['More Tools', 'Mais ferramentas'],
+    ['3D Rotate', 'Girar em 3D'],
+    ['Capture', 'Capturar imagem'],
+    ['Select a 3D viewport to enable this tool', 'Abra uma vista 3D para usar esta ferramenta'],
+    ['Select an MPR viewport to enable this tool', 'Abra uma vista MPR para usar esta ferramenta'],
+    ['Studies', 'Estudos'],
+    ['Segmentations', 'Segmentações'],
+  ]
+  it.each(MENUS)('menu ou dica em ingles: "%s" vira "%s"', (ingles, portugues) => {
+    montar(`<div><span id="x">${ingles}</span></div>`)
+    expect(document.getElementById('x')!.textContent).toBe(portugues)
+  })
+
+  it('o que ja esta em portugues (ou e nome proprio) fica como esta', () => {
+    montar('<span id="a">Zoom</span><span id="b">Cine</span><span id="c">Layout</span><span id="d">Tamanho</span><span id="e">ENSAIO sem escala</span>')
+    const txt = (id: string) => document.getElementById(id)!.textContent
+    expect([txt('a'), txt('b'), txt('c'), txt('d'), txt('e')]).toEqual(['Zoom', 'Cine', 'Layout', 'Tamanho', 'ENSAIO sem escala'])
+  })
+
+  it('datas em ingles viram dia/mes/ano', () => {
+    // os dois formatos que o OHIF 3.9.2 usa: no canto da imagem e na lista de series
+    montar(`
+      <span id="a">Jan 1, 2026</span><span id="b">01-Jan-2026</span><span id="c">Dec 25, 2025</span><span id="d">09-Aug-2024</span>
+      <span id="e">Jan 1</span><span id="f">2026-01-01</span><span id="g">Janeiro 1, 2026</span>`)
+    const txt = (id: string) => document.getElementById(id)!.textContent
+    expect([txt('a'), txt('b'), txt('c'), txt('d')]).toEqual(['01/01/2026', '01/01/2026', '25/12/2025', '09/08/2024'])
+    expect([txt('e'), txt('f'), txt('g')]).toEqual(['Jan 1', '2026-01-01', 'Janeiro 1, 2026']) // nao sao os formatos do OHIF: nao mexe
+  })
+
+  it('janela (W/L) do canto da imagem: "Larg." e "Nív.", como na Estacao - HTML copiado do OHIF 3.9.2', () => {
+    // no OHIF de verdade a palavra e o numero ficam em pedacos SEPARADOS
+    montar(`
+      <div class="viewport-overlay overlay-bottom left-view"><div>
+        <div class="overlay-item flex flex-row"><span class="mr-1 shrink-0" id="w">W:</span><span class="ml-1 mr-2 shrink-0" id="wn">255</span><span class="mr-1 shrink-0" id="l">L:</span><span class="ml-1 shrink-0" id="ln">128</span></div>
+      </div></div>
+      <span id="fora">L:</span><span id="fora2">W:</span>`)
+    const txt = (id: string) => document.getElementById(id)!.textContent
+    expect([txt('w'), txt('wn'), txt('l'), txt('ln')]).toEqual(['Larg.', '255', 'Nív.', '128'])
+    // fora do canto da imagem "L:" e "W:" podem ser outra coisa (lado esquerdo, largura): nao mexe
+    expect([txt('fora'), txt('fora2')]).toEqual(['L:', 'W:'])
+  })
+
+  describe('tecla Delete', () => {
+    type Janela = { cornerstoneTools?: unknown; services?: unknown }
+    const apagarMedida = vi.fn()
+    const apagarAnotacao = vi.fn()
+    const redesenhar = vi.fn()
+    function ohifDeVerdade(selecionadas: string[]) {
+      // os mesmos caminhos que o OHIF 3.9.2 expoe na janela
+      ;(window as unknown as Janela).cornerstoneTools = {
+        annotation: { selection: { getAnnotationsSelected: () => selecionadas }, state: { removeAnnotation: apagarAnotacao } },
+      }
+      ;(window as unknown as Janela).services = {
+        measurementService: { getMeasurement: (uid: string) => (uid.startsWith('medida') ? { uid } : undefined), remove: apagarMedida },
+        cornerstoneViewportService: { getRenderingEngine: () => ({ render: redesenhar }) },
+      }
+    }
+    afterEach(() => {
+      apagarMedida.mockClear()
+      apagarAnotacao.mockClear()
+      redesenhar.mockClear()
+      delete (window as unknown as Janela).cornerstoneTools
+      delete (window as unknown as Janela).services
+    })
+
+    it('apaga a medida selecionada pelo servico de medidas (some da imagem e da lista)', () => {
+      montar('<p>x</p>')
+      ohifDeVerdade(['medida-1'])
+      fireEvent.keyDown(document.body, { key: 'Delete' })
+      expect(apagarMedida).toHaveBeenCalledTimes(1)
+      expect(apagarMedida).toHaveBeenCalledWith('medida-1')
+      expect(apagarAnotacao).not.toHaveBeenCalled()
+    })
+
+    it('varias selecionadas: apaga todas; desenho que nao e medida sai pelo estado das anotacoes e a imagem e redesenhada', () => {
+      montar('<p>x</p>')
+      ohifDeVerdade(['medida-1', 'desenho-2', 'medida-3'])
+      fireEvent.keyDown(document.body, { key: 'Delete' })
+      expect(apagarMedida.mock.calls.map((c) => c[0])).toEqual(['medida-1', 'medida-3'])
+      expect(apagarAnotacao).toHaveBeenCalledWith('desenho-2')
+      expect(redesenhar).toHaveBeenCalled()
+    })
+
+    it('nada selecionado: nao apaga nada', () => {
+      montar('<p>x</p>')
+      ohifDeVerdade([])
+      fireEvent.keyDown(document.body, { key: 'Delete' })
+      expect(apagarMedida).not.toHaveBeenCalled()
+      expect(apagarAnotacao).not.toHaveBeenCalled()
+    })
+
+    it('digitando num campo, Delete e do campo: nao apaga medida', () => {
+      montar('<input id="campo" /><textarea id="texto"></textarea>')
+      ohifDeVerdade(['medida-1'])
+      fireEvent.keyDown(document.getElementById('campo')!, { key: 'Delete' })
+      fireEvent.keyDown(document.getElementById('texto')!, { key: 'Delete' })
+      expect(apagarMedida).not.toHaveBeenCalled()
+    })
+
+    it('com um dialogo aberto, Delete nao apaga a medida que esta atras dele', () => {
+      montar('<div role="dialog"><button id="ok">OK</button></div>')
+      ohifDeVerdade(['medida-1'])
+      fireEvent.keyDown(document.getElementById('ok')!, { key: 'Delete' })
+      expect(apagarMedida).not.toHaveBeenCalled()
+    })
+
+    it('outra tecla nao apaga; e antes de o visualizador carregar, Delete nao da erro', () => {
+      montar('<p>x</p>')
+      expect(() => fireEvent.keyDown(document.body, { key: 'Delete' })).not.toThrow() // sem cornerstoneTools/services ainda
+      ohifDeVerdade(['medida-1'])
+      fireEvent.keyDown(document.body, { key: 'Backspace' })
+      fireEvent.keyDown(document.body, { key: 'd' })
+      expect(apagarMedida).not.toHaveBeenCalled()
+    })
+
+    it('se o visualizador mudar por dentro (versao diferente), Delete nao derruba a tela', () => {
+      montar('<p>x</p>')
+      ;(window as unknown as Janela).cornerstoneTools = { annotation: {} } // sem "selection"
+      ;(window as unknown as Janela).services = {}
+      expect(() => fireEvent.keyDown(document.body, { key: 'Delete' })).not.toThrow()
+    })
   })
 })

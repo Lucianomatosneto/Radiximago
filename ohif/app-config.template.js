@@ -1390,12 +1390,22 @@ window.config = {
 })();
 
 // ---------------------------------------------------------------------
-// OHIF EM PORTUGUES (06/12/2026, relatorio de teste BUG-22 e BUG-31).
+// OHIF EM PORTUGUES (06/12/2026, relatorio de teste BUG-22 e BUG-31;
+// refeito em 07/12/2026 depois da reconferencia, item C-6).
 // 1) idioma pt-BR do proprio OHIF (preferencia de idioma guardada so neste
 //    endereco do visualizador; nada pessoal);
-// 2) os textos que o OHIF nao traduz sao trocados na tela (lista abaixo), e
-//    "W: 255 L: 128" vira "Larg. 255 · Nív. 128", o mesmo nome da Estacao;
+// 2) os textos que o OHIF nao traduz sao trocados na tela (listas abaixo);
+//    no canto da imagem, "W:" e "L:" viram "Larg." e "Nív." (largura e nivel
+//    da janela, os mesmos nomes da Estacao) e as datas em ingles viram
+//    dia/mes/ano;
 // 3) a tecla Delete apaga a medida selecionada (antes so pelo menu).
+//
+// IMPORTANTE - de onde vem cada nome usado aqui: a primeira versao (PR 313)
+// foi escrita para um OHIF IMAGINADO ("W: 255 L: 128" num texto so e um
+// comando "deleteActiveAnnotation") e nao funcionou na producao. Tudo abaixo
+// foi conferido no OHIF 3.9.2 DE VERDADE, na bancada
+// auditoria/ferramentas/ohif-bancada (ver o LEIA-ME de la). Antes de mexer
+// aqui, rode a bancada; ela diz se a mudanca funciona no visualizador real.
 // ---------------------------------------------------------------------
 ;(function () {
   try { if (!localStorage.getItem('i18nextLng')) localStorage.setItem('i18nextLng', 'pt-BR'); } catch (e) { /* sem armazenamento: segue em ingles */ }
@@ -1408,11 +1418,55 @@ window.config = {
     'Patient': 'Paciente',
     'Measurements': 'Medidas',
     'No tracked measurements': 'Nenhuma medida',
-    'Loading...': 'Carregando…'
+    'Loading...': 'Carregando…',
+    // menu da regua (vistos em ingles na bancada, 07/12/2026)
+    'Annotation': 'Seta com texto',
+    'Freehand ROI': 'Área à mão livre',
+    'Spline ROI': 'Área por curva',
+    'Livewire tool': 'Contorno assistido',
+    // menu "mais ferramentas"
+    'Reset View': 'Restaurar a vista',
+    'Flip Horizontal': 'Espelhar na horizontal',
+    'Image Slice Sync': 'Sincronizar cortes',
+    'Reference Lines': 'Linhas de referência',
+    'Image Overlay': 'Textos sobre a imagem',
+    'Cobb Angle': 'Ângulo de Cobb',
+    'Zoom-in': 'Lupa',
+    'Calibration': 'Calibrar por linha',
+    'Dicom Tag Browser': 'Dados DICOM da imagem',
+    'Magnify Probe': 'Lupa com valor do ponto',
+    'Ultrasound Directional': 'Direcional (ultrassom)',
+    'Window Level Region': 'Janela por região',
+    // dicas dos botoes e titulos dos paineis
+    'Window Level': 'Janela (brilho e contraste)',
+    'More Measure Tools': 'Mais ferramentas de medida',
+    'More Tools': 'Mais ferramentas',
+    '3D Rotate': 'Girar em 3D',
+    'Capture': 'Capturar imagem',
+    'Select a 3D viewport to enable this tool': 'Abra uma vista 3D para usar esta ferramenta',
+    'Select an MPR viewport to enable this tool': 'Abra uma vista MPR para usar esta ferramenta',
+    'Studies': 'Estudos',
+    'Segmentations': 'Segmentações'
   };
   // "No" e "Yes" so dentro de dialogos (a palavra solta pode ter outro sentido)
   var NOS_DIALOGOS = { 'No': 'Não', 'Yes': 'Sim', 'Cancel': 'Cancelar', 'Save': 'Salvar' };
-  var JANELA = /^W:\s*(-?[\d.]+)\s+L:\s*(-?[\d.]+)$/;
+  // No canto da imagem o OHIF 3.9.2 escreve a janela em QUATRO pedacos
+  // separados: "W:" "255" "L:" "128". So troca ali (fora dali "L:" pode ser
+  // outra coisa, como o lado esquerdo).
+  var NO_CANTO = { 'W:': 'Larg.', 'L:': 'Nív.' };
+  // Datas: "Jan 1, 2026" (canto da imagem) e "01-Jan-2026" (lista de series)
+  var MESES = { Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12' };
+  var NOMES_MESES = 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec';
+  var DATA_CANTO = new RegExp('^(' + NOMES_MESES + ') (\\d{1,2}), (\\d{4})$');
+  var DATA_LISTA = new RegExp('^(\\d{2})-(' + NOMES_MESES + ')-(\\d{4})$');
+
+  function dataEmPortugues(texto) {
+    var m = DATA_CANTO.exec(texto);
+    if (m) return (m[2].length === 1 ? '0' + m[2] : m[2]) + '/' + MESES[m[1]] + '/' + m[3];
+    m = DATA_LISTA.exec(texto);
+    if (m) return m[1] + '/' + MESES[m[2]] + '/' + m[3];
+    return null;
+  }
 
   function traduzir() {
     if (!document.body) return;
@@ -1420,12 +1474,11 @@ window.config = {
     while ((no = w.nextNode())) {
       var bruto = no.nodeValue || '', texto = bruto.trim();
       if (!texto || texto.length > 60) continue;
-      var novo = EXATOS[texto];
-      if (!novo && NOS_DIALOGOS[texto] && no.parentElement && no.parentElement.closest('[role="dialog"],.modal,[data-cy="modal"]')) novo = NOS_DIALOGOS[texto];
-      if (!novo) {
-        var m = JANELA.exec(texto);
-        if (m) novo = 'Larg. ' + m[1] + ' · Nív. ' + m[2];
-      }
+      var pai = no.parentElement;
+      var novo = Object.prototype.hasOwnProperty.call(EXATOS, texto) ? EXATOS[texto] : null;
+      if (!novo && pai && Object.prototype.hasOwnProperty.call(NOS_DIALOGOS, texto) && pai.closest('[role="dialog"],.modal,[data-cy="modal"]')) novo = NOS_DIALOGOS[texto];
+      if (!novo && pai && Object.prototype.hasOwnProperty.call(NO_CANTO, texto) && pai.closest('.viewport-overlay')) novo = NO_CANTO[texto];
+      if (!novo) novo = dataEmPortugues(texto);
       if (novo && novo !== texto) no.nodeValue = bruto.replace(texto, novo);
     }
   }
@@ -1442,11 +1495,39 @@ window.config = {
   }
   ligar();
 
+  // TECLA DELETE: apaga a(s) medida(s) selecionada(s).
+  // No OHIF 3.9.2 (conferido na bancada):
+  //  - window.cornerstoneTools.annotation.selection.getAnnotationsSelected()
+  //    devolve os identificadores dos desenhos selecionados;
+  //  - o identificador do desenho e o mesmo da medida;
+  //  - window.services.measurementService.remove(id) apaga a medida da lista
+  //    E o desenho da imagem (e o caminho do proprio menu "Apagar medida").
+  // Desenho que nao e medida sai pelo estado das anotacoes e a imagem e
+  // redesenhada.
+  function apagarSelecionadas() {
+    var ferramentas = window.cornerstoneTools, servicos = window.services;
+    if (!ferramentas || !servicos) return; // visualizador ainda carregando
+    var selecionadas = (ferramentas.annotation.selection.getAnnotationsSelected() || []).slice();
+    if (!selecionadas.length) return;
+    var medidas = servicos.measurementService, redesenhar = false;
+    selecionadas.forEach(function (id) {
+      if (medidas && typeof medidas.getMeasurement === 'function' && typeof medidas.remove === 'function' && medidas.getMeasurement(id)) {
+        medidas.remove(id);
+      } else {
+        ferramentas.annotation.state.removeAnnotation(id);
+        redesenhar = true;
+      }
+    });
+    if (redesenhar) servicos.cornerstoneViewportService.getRenderingEngine().render();
+  }
+
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Delete') return;
     var alvo = ev.target;
-    if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.isContentEditable)) return;
-    try { if (window.commandsManager) window.commandsManager.runCommand('deleteActiveAnnotation'); } catch (e) { /* versao sem o comando */ }
+    // digitando num campo, Delete e do campo; com um dialogo aberto, nao mexe no que esta atras
+    if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || alvo.isContentEditable)) return;
+    if (alvo && typeof alvo.closest === 'function' && alvo.closest('[role="dialog"],.modal,[data-cy="modal"]')) return;
+    try { apagarSelecionadas(); } catch (e) { /* visualizador de outra versao: Delete simplesmente nao faz nada */ }
   });
 })();
 
