@@ -345,3 +345,18 @@ def test_script_classifica_idioma_dos_sinonimos(db, cenario, monkeypatch):
 
     de_novo = script.classificar(db, aplicar=True)  # idempotente
     assert de_novo.classificados == 0
+
+
+def test_script_de_idioma_grava_fora_da_api():
+    """Regressao (07/12/2026, producao): rodado sozinho (fora da API), o script
+    precisa carregar o modelo de usuarios - senao a gravacao da auditoria falha
+    com NoReferencedTableError e nada e gravado."""
+    import subprocess
+    import sys
+
+    codigo = ("import scripts.classificar_idioma_sinonimos\n"
+              "from app.modules.audit_logs import AuditLog\n"
+              "AuditLog.__table__.foreign_keys.pop().column\n")
+    r = subprocess.run([sys.executable, "-c", codigo], cwd=Path(__file__).resolve().parents[1],
+                       capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stderr[-800:]

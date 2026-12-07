@@ -45,6 +45,9 @@ from sqlalchemy.orm import Session  # noqa: E402
 from app.modules.audit_logs import AuditLog  # noqa: E402
 from app.modules.terminologia.importacao import edicao_ativa  # noqa: E402
 from app.modules.terminologia.modelo import Conceito, Descritor, DescritorTexto, Termo  # noqa: E402
+# 07/12/2026: carregar o modelo de usuarios - a auditoria aponta para "users"
+# e, sem ele, o SQLAlchemy nao consegue gravar fora da API (erro NoReferencedTableError)
+from app.modules.users import User  # noqa: E402, F401
 from app.modules.vocabulario import SinonimoTermo, normalizar  # noqa: E402
 from app.modules.vocabulario_ligacao import VocabularioMapeamento, VocabularioRotulo  # noqa: E402
 
