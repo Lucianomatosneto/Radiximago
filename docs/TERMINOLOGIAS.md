@@ -177,3 +177,23 @@ Desenho aprovado pelo Luciano em 07/12/2026. Todas as telas em pt, en, es e fr e
 | Terminologias | `/integracoes/terminologias` (curadoria; link em Integrações e em Vocabulário) | Somente leitura: edição ativa, licença (avisa quando o vencimento não foi registrado), ligações, conteúdo por idioma (es-ES = só busca) e histórico das importações com o SHA-256 |
 
 Testes: `backend/tests/test_curadoria_ligacoes_decs.py` e `auditoria/ferramentas/frontend-testes/telas/decs-f5.test.tsx` (dados inventados).
+
+## Fase F6 (validação): medição da busca nas imagens (07/12/2026)
+
+`app/modules/terminologia/avaliacao.py` e `scripts/medir_busca_multilingue.py`. **Somente leitura**: a transação é aberta como `READ ONLY`, então não precisa de backup.
+
+```powershell
+docker compose exec radix-api python scripts/medir_busca_multilingue.py
+```
+
+**Método**
+- **Padrão-ouro:** as fichas aprovadas, de imagem ativa, que o curador ligou ao termo do Rádix (`curation_termos`). É o julgamento do especialista que já está no sistema.
+- **Consulta:** o nome preferido do descritor em cada idioma (pt, en, es, es-ES, fr).
+- **Busca:** a mesma condição de texto do `/search`.
+- **Medidas:** precisão, revocação e F1 (micro e macro), separadas por idioma e pela situação da ligação.
+- **Linha de base:** a mesma consulta com a ponte do DeCS desligada, para mostrar o ganho da F4.
+- **Tempo do autocompletar:** p50 e p95, com a meta de p95 abaixo de 300 ms.
+
+**Licença:** o resultado contém só códigos, contagens e medidas, nunca textos do DeCS.
+
+**Limite:** só entram as ligações cujo termo tem ao menos uma imagem relevante. O número de imagens do acervo limita o tamanho da amostra, e isso deve ser dito na dissertação.
