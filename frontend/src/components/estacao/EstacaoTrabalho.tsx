@@ -429,7 +429,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     setModoRecorte('manter')
     setFino3d(false)
     setLimiar(null)
-    ;(async () => {
+    // void: o try/catch abaixo cobre a funcao inteira e mostra o erro na tela
+    // (setErro); nada fica sem tratamento (Sonar S9383, 07/12/2026)
+    void (async () => {
       try {
         const { Cena } = await import('../../lib/estacao/cena')
         if (!vivo) return
