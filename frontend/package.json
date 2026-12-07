@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@cornerstonejs/core": "5.25.0",
-    "@cornerstonejs/dicom-image-loader": "5.25.0",
+    "@cornerstonejs/dicom-image-loader": "5.27.4",
     "@cornerstonejs/metadata": "5.25.0",
     "@cornerstonejs/tools": "5.25.0",
     "@kitware/vtk.js": "36.4.1",
