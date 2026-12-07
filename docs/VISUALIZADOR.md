@@ -790,7 +790,8 @@ do PR 310 (BUG-16).
 de pixel, outra com 0,5 mm). Os testes ficam em
 `auditoria/ferramentas/frontend-testes/ohif-real/ohif.spec.ts` e rodam com
 `npm run ohif` (naquela pasta). Como usar e os limites: `LEIA-ME.md` da bancada.
-Ainda não faz parte das verificações automáticas do GitHub.
+Desde 07/12/2026 (decisão D13) ela roda em todo pedido de mescla, como 7ª
+verificação automática do GitHub (`.github/workflows/testes-visualizador.yml`).
 
 **O que mudou no visualizador** (`ohif/app-config.template.js`, bloco "OHIF EM
 PORTUGUÊS"):

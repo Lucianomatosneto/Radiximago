@@ -11,8 +11,9 @@
 // Precisa de internet na primeira vez (baixa o pacote do OHIF) e de um Python
 // com pydicom e numpy (PYTHON=/caminho/do/python, se nao for o python3 comum).
 //
-// NAO entra (ainda) nas verificacoes automaticas do GitHub: e uma ferramenta
-// de conferencia. Leia auditoria/ferramentas/ohif-bancada/LEIA-ME.md.
+// Desde 07/12/2026 (decisao D13) roda tambem no GitHub, em todo pedido de
+// mescla: .github/workflows/testes-visualizador.yml (7a verificacao).
+// Leia auditoria/ferramentas/ohif-bancada/LEIA-ME.md.
 import { defineConfig } from '@playwright/test'
 
 const PORTA = process.env.OHIF_BANCADA_PORTA || '8765'
