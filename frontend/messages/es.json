@@ -2267,7 +2267,8 @@
     "mostrarMaisTermos": "Mostrar {quantidade} más",
     "adicionarSinonimoDe": "Añadir sinónimo de {termo}",
     "abrirLigacoesDecs": "Curaduría de los enlaces al DeCS →",
-    "abrirTerminologias": "Terminologías (fuente oficial) →"
+    "abrirTerminologias": "Terminologías (fuente oficial) →",
+    "abrirRevisaoIndependente": "Revisión independiente de los enlaces (kappa) →"
   },
   "Voz": {
     "titulo": "Curaduría por voz",
@@ -3021,7 +3022,8 @@
       "instituicoes": "Instituciones",
       "minhaInstituicao": "Mi institución",
       "ligacoesDecs": "Enlaces al DeCS",
-      "terminologias": "Terminologías"
+      "terminologias": "Terminologías",
+      "revisaoIndependente": "Revisión independiente"
     },
     "voltar": "Volver"
   },
@@ -4806,7 +4808,8 @@
     "rejeitar": "Rechazar",
     "soLeitura": "Su perfil solo puede consultar.",
     "notaRejeitar": "Rechazado, el enlace sale de la búsqueda. El dato del DeCS nunca se modifica.",
-    "credito": "Vocabulario: DeCS – BIREME/OPS/OMS, que incluye el MeSH® (NLM). Uso licenciado para enseñanza e investigación."
+    "credito": "Vocabulario: DeCS – BIREME/OPS/OMS, que incluye el MeSH® (NLM). Uso licenciado para enseñanza e investigación.",
+    "verRevisao": "Revisión independiente (kappa)"
   },
   "Terminologias": {
     "sobretitulo": "Integraciones · Terminologías",
@@ -4855,5 +4858,61 @@
     "ativacao": "Activación de la edición",
     "ativa": "edición en uso",
     "arquivosFora": "Los archivos originales quedan fuera del repositorio. Ninguna pantalla exporta el vocabulario."
+  },
+  "RevisaoIndependente": {
+    "sobretitulo": "Vocabulario · Validación (F6)",
+    "titulo": "Revisión independiente de los enlaces al DeCS",
+    "subtitulo": "Dé su dictamen sobre cada enlace sin ver el de los otros revisores ni la decisión oficial. Con dos revisores, el sistema calcula la concordancia (kappa de Cohen) para la investigación.",
+    "verCuradoria": "Ir a la curaduría de los enlaces",
+    "semEdicao": "Ninguna edición del DeCS está activa.",
+    "erroCarregar": "No fue posible cargar los enlaces.",
+    "erroSalvar": "No fue posible guardar el dictamen. Inténtelo de nuevo.",
+    "progresso": "Usted respondió {feitas} de {total}",
+    "progressoRotulo": "Progreso de la revisión",
+    "filtros": "Mostrar",
+    "filtro": {
+      "pendentes": "Por responder",
+      "respondidas": "Respondidas"
+    },
+    "tudoFeito": "¡Listo! Usted respondió todos los enlaces.",
+    "nadaRespondido": "Usted aún no respondió ningún enlace.",
+    "itemRotulo": "Enlace en revisión",
+    "posicao": "Enlace {atual} de {total} en esta lista",
+    "termoRadix": "Término de Rádix",
+    "descritorDecs": "Descriptor del DeCS",
+    "pergunta": "En relación con el descriptor del DeCS, el término de Rádix es:",
+    "categorias": {
+      "exactMatch": "Igual (mismo asunto)",
+      "closeMatch": "Próximo (casi lo mismo)",
+      "broadMatch": "Más amplio que el DeCS",
+      "narrowMatch": "Más específico que el DeCS",
+      "relatedMatch": "Relacionado (asunto vecino)",
+      "rejeitar": "Enlace equivocado (rechazar)"
+    },
+    "comentario": "Comentario (opcional)",
+    "salvarProxima": "Guardar e ir a la siguiente",
+    "anterior": "Anterior",
+    "pular": "Saltar",
+    "dicaTeclas": "Las teclas 1 a 6 eligen; Enter guarda.",
+    "cega": "Revisión ciega: usted no ve el tipo propuesto, la decisión oficial ni las respuestas de los demás. Su dictamen no cambia el enlace.",
+    "concordanciaTitulo": "Concordancia entre revisores (solo la ve el administrador)",
+    "concordanciaTexto": "Kappa de Cohen sobre los enlaces que ambos respondieron: en las 6 respuestas y solo \"aceptar vs rechazar\". Números agregados, sin el dictamen de cada uno.",
+    "revisorLinha": "{nome}: {feitas} de {total} respondidas",
+    "precisaDois": "El kappa aparece cuando dos revisores hayan respondido.",
+    "col": {
+      "par": "Revisores",
+      "itens": "Enlaces en común",
+      "kappa6": "Kappa (6 respuestas)",
+      "kappa2": "Kappa (aceptar vs rechazar)"
+    },
+    "leitura": {
+      "pobre": "pobre",
+      "leve": "leve",
+      "razoavel": "aceptable",
+      "moderada": "moderada",
+      "substancial": "sustancial",
+      "quase_perfeita": "casi perfecta"
+    },
+    "referencia": "Lectura del kappa: Landis & Koch (1977)."
   }
 }

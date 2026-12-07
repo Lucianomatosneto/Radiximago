@@ -323,6 +323,9 @@ export default function VocabularioPage() {
               <Link href="/integracoes/terminologias" className="text-teal-700 underline hover:text-teal-500 dark:text-teal-300">
                 {t('abrirTerminologias')}
               </Link>
+              <Link href="/vocabulario/revisao-independente" className="text-teal-700 underline hover:text-teal-500 dark:text-teal-300">
+                {t('abrirRevisaoIndependente')}
+              </Link>
             </p>
           </div>
 

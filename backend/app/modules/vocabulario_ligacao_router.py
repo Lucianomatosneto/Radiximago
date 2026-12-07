@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import re
 from datetime import date, datetime, timezone
+from itertools import combinations
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -29,13 +30,14 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.modules.audit_logs import AuditLog
-from app.modules.auth import PERFIS_CURADORIA, PERFIS_CURADORIA_ESCRITA, exigir_perfis, obter_usuario_atual
+from app.modules.auth import PERFIS_ADMIN, PERFIS_CURADORIA, PERFIS_CURADORIA_ESCRITA, exigir_perfis, obter_usuario_atual
 from app.modules.terminologia.importacao import edicao_ativa
 from app.modules.terminologia.modelo import (ArquivoImportado, Conceito, Descritor, DescritorTexto, Fonte, Importacao,
                                              NotaEscopo)
 from app.modules.users import User
 from app.modules.vocabulario import SinonimoTermo, TermoVocabulario, normalizar
-from app.modules.vocabulario_ligacao import VocabularioMapeamento, VocabularioRotulo
+from app.modules.vocabulario_ligacao import (CATEGORIAS_REVISAO, VocabularioMapeamento, VocabularioRevisaoIndependente,
+                                             VocabularioRotulo, kappa_de_cohen)
 
 router = APIRouter(prefix="/vocabulario", tags=["Vocabulário controlado"])
 
@@ -296,4 +298,130 @@ def descritor_do_achado(
         "url_fonte": fonte.url_oficial,
         "url_mesh": f"https://meshb.nlm.nih.gov/record/ui?ui={ligacao.descritor_ui}"
         if _MESH.match(ligacao.descritor_ui) else None,
+    }
+
+
+# --- Revisao independente e kappa (fase F6, 07/12/2026) ---------------------
+# Cada revisor ve a ligacao (termo do Radix -> codigo e nome oficial do DeCS)
+# SEM a decisao oficial, o tipo proposto ou o parecer dos outros, e escolhe
+# um dos 5 tipos SKOS ou "rejeitar". So o administrador ve a concordancia, e
+# so em numeros agregados (nunca o parecer de cada um por item).
+
+class ParecerEntrada(BaseModel):
+    categoria: Literal["exactMatch", "closeMatch", "broadMatch", "narrowMatch", "relatedMatch", "rejeitar"]
+    comentario: str | None = Field(default=None, max_length=1000)
+
+
+@router.get("/revisao-independente")
+def listar_para_revisao(
+    filtro: str = Query(default="pendentes", max_length=12, pattern=r"^(pendentes|respondidas|todas)$"),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=MAX_POR_PAGINA),
+    usuario: User = Depends(exigir_perfis(*PERFIS_CURADORIA_ESCRITA)),
+    db: Session = Depends(get_db),
+):
+    edicao = edicao_ativa(db, SIGLA)
+    if edicao is None:
+        return {"edicao": None, "total": 0, "respondidas": 0, "itens": []}
+    meus = {p.mapeamento_id: p for p in db.scalars(select(VocabularioRevisaoIndependente).join(
+        VocabularioMapeamento, VocabularioMapeamento.id == VocabularioRevisaoIndependente.mapeamento_id).where(
+        VocabularioRevisaoIndependente.revisor_id == usuario.id, VocabularioMapeamento.edicao_id == edicao.id))}
+    base = (select(VocabularioMapeamento, TermoVocabulario)
+            .join(TermoVocabulario, TermoVocabulario.id == VocabularioMapeamento.termo_id)
+            .where(VocabularioMapeamento.edicao_id == edicao.id))
+    total_geral = db.scalar(select(func.count()).select_from(base.subquery())) or 0
+    if filtro == "pendentes":
+        base = base.where(VocabularioMapeamento.id.not_in(list(meus) or [0]))
+    elif filtro == "respondidas":
+        base = base.where(VocabularioMapeamento.id.in_(list(meus) or [0]))
+    total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
+    linhas = db.execute(base.order_by(TermoVocabulario.termo, VocabularioMapeamento.id)
+                        .offset(skip).limit(limit)).all()
+    nomes: dict[str, dict[str, str]] = {}
+    for ui, idioma, nome in db.execute(
+            select(Descritor.ui, DescritorTexto.idioma, DescritorTexto.nome)
+            .join(DescritorTexto, DescritorTexto.descritor_id == Descritor.id)
+            .where(Descritor.edicao_id == edicao.id, Descritor.ui.in_([m.descritor_ui for m, _ in linhas]),
+                   DescritorTexto.idioma.in_(("pt", "en", "es", "fr")))).all():
+        if nome:
+            nomes.setdefault(ui, {})[idioma] = nome
+    return {
+        "edicao": f"DeCS {edicao.versao}", "total_geral": total_geral, "respondidas": len(meus), "total": total,
+        "skip": skip, "limit": limit,
+        # sem tipo, situacao nem decisao oficial: a revisao e cega
+        "itens": [{"id": m.id, "termo": t.termo, "descritor": m.descritor_ui,
+                   "nome_oficial": nomes.get(m.descritor_ui, {}),
+                   "meu_parecer": ({"categoria": meus[m.id].categoria, "comentario": meus[m.id].comentario}
+                                   if m.id in meus else None)} for m, t in linhas],
+    }
+
+
+@router.put("/revisao-independente/{ligacao_id}")
+def registrar_parecer(
+    ligacao_id: int,
+    entrada: ParecerEntrada,
+    usuario: User = Depends(exigir_perfis(*PERFIS_CURADORIA_ESCRITA)),
+    db: Session = Depends(get_db),
+):
+    m = db.get(VocabularioMapeamento, ligacao_id)
+    if m is None:
+        raise HTTPException(status_code=404, detail="Ligação não encontrada.")
+    p = db.scalar(select(VocabularioRevisaoIndependente).where(
+        VocabularioRevisaoIndependente.mapeamento_id == m.id, VocabularioRevisaoIndependente.revisor_id == usuario.id))
+    anterior = p.categoria if p else None
+    if p is None:
+        p = VocabularioRevisaoIndependente(mapeamento_id=m.id, revisor_id=usuario.id, categoria=entrada.categoria)
+        db.add(p)
+    else:
+        p.categoria, p.atualizado_em = entrada.categoria, _agora()
+    p.comentario = (entrada.comentario or "").strip() or None
+    db.flush()
+    db.add(AuditLog(
+        usuario_id=usuario.id, acao="vocabulario_revisao_independente", entidade="vocabulario_mapeamento",
+        entidade_id=m.id, resultado="sucesso",
+        detalhes=json.dumps({"descritor": m.descritor_ui, "antes": anterior, "depois": p.categoria},
+                            ensure_ascii=False),
+    ))
+    db.commit()
+    return {"id": m.id, "categoria": p.categoria}
+
+
+def _aceita(categoria: str) -> str:
+    return "rejeitar" if categoria == "rejeitar" else "aceitar"
+
+
+@router.get("/revisao-independente/concordancia")
+def concordancia(
+    usuario: User = Depends(exigir_perfis(*PERFIS_ADMIN)),
+    db: Session = Depends(get_db),
+):
+    """Kappa de Cohen para cada par de revisores, sobre as ligacoes que os
+    dois responderam: (a) nas 6 categorias; (b) so aceitar x rejeitar.
+    Numeros agregados: nenhum parecer individual e devolvido."""
+    edicao = edicao_ativa(db, SIGLA)
+    if edicao is None:
+        return {"edicao": None, "ligacoes": 0, "revisores": [], "pares": []}
+    total = db.scalar(select(func.count()).select_from(VocabularioMapeamento)
+                      .where(VocabularioMapeamento.edicao_id == edicao.id)) or 0
+    respostas: dict[int, dict[int, str]] = {}
+    for revisor_id, mapeamento_id, categoria in db.execute(
+            select(VocabularioRevisaoIndependente.revisor_id, VocabularioRevisaoIndependente.mapeamento_id,
+                   VocabularioRevisaoIndependente.categoria)
+            .join(VocabularioMapeamento, VocabularioMapeamento.id == VocabularioRevisaoIndependente.mapeamento_id)
+            .where(VocabularioMapeamento.edicao_id == edicao.id)).all():
+        respostas.setdefault(revisor_id, {})[mapeamento_id] = categoria
+    nomes = {u.id: u.nome for u in db.scalars(select(User).where(User.id.in_(list(respostas) or [0])))}
+    pares = []
+    for a, b in combinations(sorted(respostas), 2):
+        comuns = sorted(set(respostas[a]) & set(respostas[b]))
+        pares_cat = [(respostas[a][i], respostas[b][i]) for i in comuns]
+        pares.append({
+            "revisor_a": nomes.get(a), "revisor_b": nomes.get(b),
+            "seis_categorias": kappa_de_cohen(pares_cat),
+            "aceitar_ou_rejeitar": kappa_de_cohen([(_aceita(x), _aceita(y)) for x, y in pares_cat]),
+        })
+    return {
+        "edicao": f"DeCS {edicao.versao}", "ligacoes": total, "categorias": list(CATEGORIAS_REVISAO),
+        "revisores": [{"nome": nomes.get(r), "respondidas": len(v)} for r, v in sorted(respostas.items())],
+        "pares": pares,
     }

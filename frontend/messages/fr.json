@@ -2267,7 +2267,8 @@
     "mostrarMaisTermos": "Afficher {quantidade} de plus",
     "adicionarSinonimoDe": "Ajouter un synonyme de {termo}",
     "abrirLigacoesDecs": "Curation des liens avec le DeCS →",
-    "abrirTerminologias": "Terminologies (source officielle) →"
+    "abrirTerminologias": "Terminologies (source officielle) →",
+    "abrirRevisaoIndependente": "Révision indépendante des liens (kappa) →"
   },
   "Voz": {
     "titulo": "Curation par la voix",
@@ -3021,7 +3022,8 @@
       "instituicoes": "Institutions",
       "minhaInstituicao": "Mon institution",
       "ligacoesDecs": "Liens avec le DeCS",
-      "terminologias": "Terminologies"
+      "terminologias": "Terminologies",
+      "revisaoIndependente": "Révision indépendante"
     },
     "voltar": "Retour"
   },
@@ -4806,7 +4808,8 @@
     "rejeitar": "Rejeter",
     "soLeitura": "Votre profil peut seulement consulter.",
     "notaRejeitar": "Une fois rejeté, le lien sort de la recherche. Les données du DeCS ne sont jamais modifiées.",
-    "credito": "Vocabulaire : DeCS – BIREME/OPS/OMS, qui inclut le MeSH® (NLM). Usage sous licence pour l’enseignement et la recherche."
+    "credito": "Vocabulaire : DeCS – BIREME/OPS/OMS, qui inclut le MeSH® (NLM). Usage sous licence pour l’enseignement et la recherche.",
+    "verRevisao": "Révision indépendante (kappa)"
   },
   "Terminologias": {
     "sobretitulo": "Intégrations · Terminologies",
@@ -4855,5 +4858,61 @@
     "ativacao": "Activation de l’édition",
     "ativa": "édition en usage",
     "arquivosFora": "Les fichiers originaux restent hors du dépôt. Aucun écran n’exporte le vocabulaire."
+  },
+  "RevisaoIndependente": {
+    "sobretitulo": "Vocabulaire · Validation (F6)",
+    "titulo": "Révision indépendante des liens avec le DeCS",
+    "subtitulo": "Donnez votre avis sur chaque lien sans voir celui des autres réviseurs ni la décision officielle. Avec deux réviseurs, le système calcule la concordance (kappa de Cohen) pour la recherche.",
+    "verCuradoria": "Aller à la curation des liens",
+    "semEdicao": "Aucune édition du DeCS n’est active.",
+    "erroCarregar": "Impossible de charger les liens.",
+    "erroSalvar": "Impossible d’enregistrer l’avis. Réessayez.",
+    "progresso": "Vous avez répondu à {feitas} sur {total}",
+    "progressoRotulo": "Progression de la révision",
+    "filtros": "Afficher",
+    "filtro": {
+      "pendentes": "À répondre",
+      "respondidas": "Répondues"
+    },
+    "tudoFeito": "Terminé ! Vous avez répondu à tous les liens.",
+    "nadaRespondido": "Vous n’avez encore répondu à aucun lien.",
+    "itemRotulo": "Lien en révision",
+    "posicao": "Lien {atual} sur {total} dans cette liste",
+    "termoRadix": "Terme de Rádix",
+    "descritorDecs": "Descripteur du DeCS",
+    "pergunta": "Par rapport au descripteur du DeCS, le terme de Rádix est :",
+    "categorias": {
+      "exactMatch": "Identique (même sujet)",
+      "closeMatch": "Proche (presque le même)",
+      "broadMatch": "Plus large que le DeCS",
+      "narrowMatch": "Plus spécifique que le DeCS",
+      "relatedMatch": "Associé (sujet voisin)",
+      "rejeitar": "Lien erroné (rejeter)"
+    },
+    "comentario": "Commentaire (facultatif)",
+    "salvarProxima": "Enregistrer et passer au suivant",
+    "anterior": "Précédent",
+    "pular": "Passer",
+    "dicaTeclas": "Les touches 1 à 6 choisissent ; Entrée enregistre.",
+    "cega": "Révision à l’aveugle : vous ne voyez ni le type proposé, ni la décision officielle, ni les réponses des autres. Votre avis ne modifie pas le lien.",
+    "concordanciaTitulo": "Concordance entre réviseurs (visible seulement par l’administrateur)",
+    "concordanciaTexto": "Kappa de Cohen sur les liens auxquels les deux ont répondu : sur les 6 réponses et seulement « accepter ou rejeter ». Chiffres agrégés, sans l’avis de chacun.",
+    "revisorLinha": "{nome} : {feitas} sur {total} répondues",
+    "precisaDois": "Le kappa apparaît lorsque deux réviseurs ont répondu.",
+    "col": {
+      "par": "Réviseurs",
+      "itens": "Liens en commun",
+      "kappa6": "Kappa (6 réponses)",
+      "kappa2": "Kappa (accepter ou rejeter)"
+    },
+    "leitura": {
+      "pobre": "faible",
+      "leve": "légère",
+      "razoavel": "passable",
+      "moderada": "modérée",
+      "substancial": "substantielle",
+      "quase_perfeita": "presque parfaite"
+    },
+    "referencia": "Lecture du kappa : Landis & Koch (1977)."
   }
 }

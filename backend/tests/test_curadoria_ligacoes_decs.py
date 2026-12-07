@@ -175,3 +175,75 @@ def test_termo_decs_rejeitado_ou_inexistente_da_404_e_exige_login(client, cenari
     client.post(f"/vocabulario/ligacoes/{ligacao_id}/decisao", headers=curador, json={"acao": "rejeitar"})
     r = client.get("/vocabulario/descritor-do-achado", params={"texto": nome}, headers=estudante)
     assert r.status_code == 404 and r.json()["detail"] == rota.SEM_TERMO_DECS
+
+
+# --- Revisao independente e kappa (F6, 07/12/2026) ---
+
+from app.modules.vocabulario_ligacao import kappa_de_cohen, leitura_kappa  # noqa: E402
+
+
+def test_kappa_de_cohen_conta_conhecida():
+    # exemplo classico 2x2: 20 itens, 14 iguais; cada revisor diz "sim" 12 e 10 vezes
+    pares = [("s", "s")] * 8 + [("s", "n")] * 4 + [("n", "s")] * 2 + [("n", "n")] * 6
+    r = kappa_de_cohen(pares)
+    po, pe = 14 / 20, (12 / 20) * (10 / 20) + (8 / 20) * (10 / 20)
+    assert r["itens"] == 20 and r["concordancia"] == 0.7
+    assert r["kappa"] == round((po - pe) / (1 - pe), 4) == 0.4
+    assert r["leitura"] == "razoavel"
+    assert kappa_de_cohen([("a", "a"), ("a", "a")])["kappa"] is None  # pe = 1: indefinido
+    assert kappa_de_cohen([])["itens"] == 0
+    assert leitura_kappa(0.85) == "quase_perfeita" and leitura_kappa(-0.1) == "pobre"
+
+
+def test_revisao_independente_cega_e_kappa(client, db, cenario, criar_usuario):
+    ana = criar_usuario(perfil=UserRole.curador)
+    bia = criar_usuario(perfil=UserRole.curador)
+    ha = cabecalho_auth(obter_token(client, ana.email))
+    hb = cabecalho_auth(obter_token(client, bia.email))
+    hadm = cabecalho_auth(obter_token(client, criar_usuario(perfil=UserRole.administrador).email))
+    hest = cabecalho_auth(obter_token(client, criar_usuario(perfil=UserRole.estudante).email))
+    _, la, _ = cenario["a"]
+    _, lb, _ = cenario["b"]
+
+    r = client.get("/vocabulario/revisao-independente", headers=ha)
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["total_geral"] == 2 and d["respondidas"] == 0 and d["total"] == 2
+    item = d["itens"][0]
+    # cega: nada de tipo, situacao ou decisao oficial
+    assert set(item) == {"id", "termo", "descritor", "nome_oficial", "meu_parecer"}
+    assert item["nome_oficial"].get("pt") and item["meu_parecer"] is None
+
+    assert client.put(f"/vocabulario/revisao-independente/{la}", json={"categoria": "exactMatch"}, headers=ha).status_code == 200
+    assert client.put(f"/vocabulario/revisao-independente/{lb}", json={"categoria": "rejeitar", "comentario": "outro assunto"},
+                      headers=ha).status_code == 200
+    # mudar de ideia atualiza o mesmo parecer
+    assert client.put(f"/vocabulario/revisao-independente/{lb}", json={"categoria": "closeMatch"}, headers=ha).json() == {
+        "id": lb, "categoria": "closeMatch"}
+    assert client.put(f"/vocabulario/revisao-independente/{la}", json={"categoria": "exactMatch"}, headers=hb).status_code == 200
+    assert client.put(f"/vocabulario/revisao-independente/{lb}", json={"categoria": "rejeitar"}, headers=hb).status_code == 200
+
+    d = client.get("/vocabulario/revisao-independente", params={"filtro": "respondidas"}, headers=ha).json()
+    assert d["respondidas"] == 2 and {i["meu_parecer"]["categoria"] for i in d["itens"]} == {"exactMatch", "closeMatch"}
+    assert client.get("/vocabulario/revisao-independente", headers=ha).json()["total"] == 0  # nada pendente
+
+    # a decisao oficial nao muda
+    assert db.get(VocabularioMapeamento, la).situacao == "a_conferir"
+
+    c = client.get("/vocabulario/revisao-independente/concordancia", headers=hadm)
+    assert c.status_code == 200, c.text
+    c = c.json()
+    assert c["ligacoes"] == 2 and len(c["revisores"]) == 2 and len(c["pares"]) == 1
+    par = c["pares"][0]
+    assert par["seis_categorias"]["itens"] == 2 and par["seis_categorias"]["concordancia"] == 0.5
+    assert par["aceitar_ou_rejeitar"]["concordancia"] == 0.5
+    assert "outro assunto" not in json.dumps(c)  # nada de pareceres individuais
+
+    # permissoes e validacao
+    assert client.get("/vocabulario/revisao-independente/concordancia", headers=ha).status_code == 403
+    assert client.get("/vocabulario/revisao-independente", headers=hest).status_code == 403
+    assert client.put(f"/vocabulario/revisao-independente/{la}", json={"categoria": "talvez"}, headers=ha).status_code == 422
+    assert client.put("/vocabulario/revisao-independente/999999", json={"categoria": "rejeitar"}, headers=ha).status_code == 404
+    log = db.scalars(select(AuditLog).where(AuditLog.acao == "vocabulario_revisao_independente",
+                                            AuditLog.usuario_id == ana.id)).all()
+    assert len(log) == 3
