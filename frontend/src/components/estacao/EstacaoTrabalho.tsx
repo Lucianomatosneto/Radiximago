@@ -1312,22 +1312,24 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 </Pilula>
               ))}
             </div>
-            <label className="block text-xs text-slate-400">
-              <span className="mb-1 flex justify-between"><span>{t('nitidez')}</span><span className="font-mono text-slate-300">{Math.round(nitidez * 100)}%</span></span>
+            <div className="block text-xs text-slate-400">
+              <span className="mb-1 flex justify-between"><span aria-hidden="true">{t('nitidez')}</span><span className="font-mono text-slate-300">{Math.round(nitidez * 100)}%</span></span>
               <input
                 type="range" min={0} max={1} step={0.05} value={nitidez}
+                aria-label={t('nitidez')}
                 onChange={(e) => aplicarFiltro(Number(e.target.value), suavizacao)}
                 className={DESLIZANTE}
               />
-            </label>
-            <label className="block text-xs text-slate-400">
-              <span className="mb-1 flex justify-between"><span>{t('filtro.suavizar')}</span><span className="font-mono text-slate-300">{Math.round(suavizacao * 100)}%</span></span>
+            </div>
+            <div className="block text-xs text-slate-400">
+              <span className="mb-1 flex justify-between"><span aria-hidden="true">{t('filtro.suavizar')}</span><span className="font-mono text-slate-300">{Math.round(suavizacao * 100)}%</span></span>
               <input
                 type="range" min={0} max={1} step={0.05} value={suavizacao}
+                aria-label={t('filtro.suavizar')}
                 onChange={(e) => aplicarFiltro(nitidez, Number(e.target.value))}
                 className={DESLIZANTE}
               />
-            </label>
+            </div>
           </Secao>
           </Grupo>
 

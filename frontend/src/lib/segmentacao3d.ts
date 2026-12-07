@@ -102,7 +102,16 @@ export function nomeArquivo3d(nome: string, curationId: number, extensao: 'stl' 
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/[^A-Za-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
     .toLowerCase()
-  return `radix-imago-ficha-${curationId}-${base || 'estrutura'}-3d.${extensao}`
+  const semHifenNasPontas = aparaHifens(base)
+  return `radix-imago-ficha-${curationId}-${semHifenNasPontas || 'estrutura'}-3d.${extensao}`
+}
+
+/** Tira os hifens do comeco e do fim, sem expressao regular (Sonar S8786, 07/12/2026). */
+function aparaHifens(texto: string): string {
+  let inicio = 0
+  let fim = texto.length
+  while (inicio < fim && texto[inicio] === '-') inicio++
+  while (fim > inicio && texto[fim - 1] === '-') fim--
+  return texto.slice(inicio, fim)
 }
