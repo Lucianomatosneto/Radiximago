@@ -25,7 +25,9 @@ export default function MiniaturasGeradas({ item }: { item: ItemPasta }) {
   useEffect(() => {
     let vivo = true
     setUrls(Array(total).fill(null))
-    ;(async () => {
+    // void: a funcao trata cada falha por dentro (try/catch por miniatura);
+    // nada fica sem tratamento (Sonar S9383, 07/12/2026)
+    void (async () => {
       for (let n = 1; n <= total && vivo; n++) {
         try {
           const r = await fetch(`${API}/pasta/${item.id}/imagem/${n}`, { credentials: 'include' })
