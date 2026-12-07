@@ -584,6 +584,9 @@ describe('girar a imagem (tecla R)', () => {
     abrir(TRES)
     fireEvent.click(await screen.findByRole('button', { name: /Grava o giro na imagem/ }))
     expect(await screen.findByText('Girar a imagem para todos?')).toBeTruthy()
+    // 07/12/2026 (reconferencia, item C-2): a pergunta fica ACIMA do quadro
+    // "Curadoria da imagem" (camada 250) - antes ficava por baixo dele
+    expect(Number(/z-\[(\d+)\]/.exec(screen.getByRole('alertdialog').className)?.[1])).toBeGreaterThan(250)
     fireEvent.click(document.querySelector('[data-acao="cancelar"]') as HTMLElement)
     await waitFor(() => expect(giro()).toBe('rotate(90deg)'))
     await new Promise((r) => setTimeout(r, 800))

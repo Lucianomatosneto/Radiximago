@@ -90,6 +90,10 @@ it('aquisicao em rotacao: quantidades, resumo, confirmacao, fotos e envio', asyn
   fireEvent.click(botao)
   const pergunta = await screen.findByRole('alertdialog', { name: 'Gerar a aquisição em rotação?' })
   expect(pergunta.textContent).toMatch(/tirar 5 fotos, a cada 15°/)
+  // 07/12/2026 (reconferencia, achado N-1): a pergunta nao fica presa no painel
+  // com rolagem - vai para o fim da pagina, com o tema escuro da Estacao
+  expect(pergunta.parentElement).toBe(document.body)
+  expect(pergunta.classList.contains('tela-estacao')).toBe(true)
   fireEvent.click(within(pergunta).getAllByRole('button', { name: 'Cancelar' }).at(-1)!)
   expect(capturar).not.toHaveBeenCalled()
 
