@@ -230,6 +230,31 @@ describe('achados das marcacoes', () => {
     expect(estado.form.termos).toContain(5)
   })
 
+  it('07/12/2026: a lista mostra o descritor oficial do DeCS e acha pelo nome oficial em outro idioma', async () => {
+    const usuario = userEvent.setup()
+    abrir({ marcacoes: MARCACOES.slice(0, 1) }, {
+      'GET /vocabulario/descritores-ligados': {
+        corpo: {
+          edicao: 'DeCS 2026',
+          termos: [
+            { termo_id: 5, termo: 'Nódulo pulpar', termo_normalizado: 'nodulo pulpar', descritor: 'D900077', situacao: 'a_conferir',
+              nomes: { pt: 'Calcificações da Polpa Fictícias', en: 'Fictional Pulp Stones' } },
+          ],
+        },
+      },
+    })
+    fireEvent.pointerDown(document.querySelector('[data-secao="achados"]') as HTMLElement)
+    const campo = screen.getByPlaceholderText(/achado da marcação 1/)
+    await usuario.click(campo)
+    await usuario.type(campo, 'fictional pulp')
+    const lista = screen.getByRole('listbox')
+    const opcao = await within(lista).findByRole('button', { name: /Nódulo pulpar/ })
+    const decs = within(opcao).getByText('D900077').closest('[data-teste="descritor-oficial"]') as HTMLElement
+    expect(decs.textContent).toBe('D900077DeCS: Calcificações da Polpa Fictícias· a conferir')
+    await usuario.click(opcao)
+    expect(estado.form.achados).toEqual([expect.objectContaining({ tipo: 'outro', termo_id: 5 })])
+  })
+
   it('o achado escolhido ganha dente e regiao', async () => {
     const usuario = userEvent.setup()
     abrir({ marcacoes: MARCACOES.slice(0, 1), achados: [{ tipo: 'lesao_periapical', dentes: [], regiao: '', marcacoes: ['m1'] }] })

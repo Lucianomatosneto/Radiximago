@@ -162,6 +162,7 @@ docker compose exec radix-api python scripts/rodar_testes.py tests/test_terminol
 | `PUT /vocabulario/rotulos/{id}` | admin, curador | Corrige ou confirma o nome num idioma. Texto trocado passa a ter origem `equipe`. Auditoria: `vocabulario_rotulo_conferido` |
 | `GET /vocabulario/fonte-oficial` | curadoria | Tela "Terminologias": edição ativa, licença, conteúdo por idioma, importações (com o SHA-256 de cada arquivo) e situação das ligações |
 | `GET /vocabulario/descritor-do-achado?texto=&idioma=` | qualquer pessoa com login | "?" do achado na imagem aberta: um descritor por pedido. Traz o código, os nomes do Rádix em en/es/fr (camada de curadoria), a definição oficial (nota de escopo do conceito preferido) no idioma da tela (sem ela, em português) e os links da fonte e do MeSH. Ligação rejeitada ou inexistente: 404 |
+| `GET /vocabulario/descritores-ligados` | curadoria | Lista de achados da curadoria (07/12/2026): para cada termo com ligação não rejeitada, o código e os nomes oficiais pt/en/es/fr. A tela mostra "D016399 · DeCS: Abscesso Periapical" ao lado do termo e também acha o termo pelo nome oficial em outro idioma. O curador continua escolhendo o termo do Rádix. Só os descritores ligados, nunca o vocabulário inteiro |
 
 Uma ligação **rejeitada** sai da busca (F4). O DeCS (esquema `terminologia`) nunca muda.
 

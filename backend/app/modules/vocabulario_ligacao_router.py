@@ -425,3 +425,45 @@ def concordancia(
         "revisores": [{"nome": nomes.get(r), "respondidas": len(v)} for r, v in sorted(respostas.items())],
         "pares": pares,
     }
+
+
+
+# --- Descritores oficiais na lista de achados da curadoria (07/12/2026) ------
+# Pedido do Luciano: ao marcar um achado, o curador ve o descritor oficial do
+# DeCS ligado a cada termo (codigo e nome) e pode procurar tambem pelo nome
+# oficial em en/es/fr. Escolhe-se sempre o TERMO DO RADIX (vocabulario
+# controlado); o DeCS aparece como referencia. So perfis de curadoria e so
+# os descritores ja ligados (nunca o vocabulario inteiro - licenca).
+
+@router.get("/descritores-ligados")
+def descritores_ligados(
+    usuario: User = Depends(exigir_perfis(*PERFIS_CURADORIA)),
+    db: Session = Depends(get_db),
+):
+    edicao = edicao_ativa(db, SIGLA)
+    if edicao is None:
+        return {"edicao": None, "termos": []}
+    linhas = db.execute(
+        select(VocabularioMapeamento, TermoVocabulario)
+        .join(TermoVocabulario, TermoVocabulario.id == VocabularioMapeamento.termo_id)
+        .where(VocabularioMapeamento.edicao_id == edicao.id, VocabularioMapeamento.situacao != "rejeitado",
+               TermoVocabulario.ativo.is_(True))
+        .order_by(TermoVocabulario.id, VocabularioMapeamento.id)).all()
+    nomes: dict[str, dict[str, str]] = {}
+    for ui, idioma, nome in db.execute(
+            select(Descritor.ui, DescritorTexto.idioma, DescritorTexto.nome)
+            .join(DescritorTexto, DescritorTexto.descritor_id == Descritor.id)
+            .where(Descritor.edicao_id == edicao.id, Descritor.ui.in_({m.descritor_ui for m, _ in linhas}),
+                   DescritorTexto.idioma.in_(("pt", "en", "es", "fr")))).all():
+        if nome:
+            nomes.setdefault(ui, {})[idioma] = nome
+    vistos: set[int] = set()
+    termos = []
+    for m, t in linhas:
+        if t.id in vistos:  # um termo -> o primeiro descritor ligado
+            continue
+        vistos.add(t.id)
+        termos.append({"termo_id": t.id, "termo": t.termo, "termo_normalizado": t.termo_normalizado,
+                       "descritor": m.descritor_ui,
+                       "situacao": m.situacao, "nomes": nomes.get(m.descritor_ui, {})})
+    return {"edicao": f"DeCS {edicao.versao}", "termos": termos}

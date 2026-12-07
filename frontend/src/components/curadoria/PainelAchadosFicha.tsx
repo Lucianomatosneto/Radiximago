@@ -43,7 +43,11 @@ interface OpcaoAchado {
   tipo: string
   termo_id?: number
   detalhe?: string
+  /** 07/12/2026: descritor oficial do DeCS ligado ao termo (so referencia) */
+  decs?: { descritor: string; nome: string | null; situacao: string }
 }
+
+type DescritorLigado = { termo_id: number; termo: string; descritor: string; situacao: string; nomes: Record<string, string> }
 
 function FormOutros({
   textoInicial,
@@ -179,7 +183,16 @@ function SeletorTipo({
                 }}
                 className={`flex w-full items-baseline justify-between gap-2 px-3 py-1.5 text-left text-sm ${i === sel ? 'bg-teal-400/15' : 'hover:bg-white/5'}`}
               >
-                <span className="text-ink">{op.rotulo}</span>
+                <span className="min-w-0">
+                  <span className="text-ink">{op.rotulo}</span>
+                  {op.decs && (
+                    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-3" data-teste="descritor-oficial">
+                      <span className="rounded border border-teal-400/40 px-1 font-mono text-[10px] text-teal-200">{op.decs.descritor}</span>
+                      {op.decs.nome && <span>{t('descritorOficial', { nome: op.decs.nome })}</span>}
+                      {op.decs.situacao === 'a_conferir' && <span className="text-amber-200">· {t('descritorAConferir')}</span>}
+                    </span>
+                  )}
+                </span>
                 {op.detalhe && <span className="truncate text-[11px] text-ink-3">{op.detalhe}</span>}
               </button>
             </li>
@@ -246,7 +259,30 @@ export default function PainelAchadosFicha({
         // sem o vocabulario a lista fica so com os achados padronizados
       })
   }, [])
+  // 07/12/2026 (pedido do Luciano): o descritor oficial do DeCS ao lado de
+  // cada termo, e a procura tambem pelo nome oficial em pt/en/es/fr
+  const [descritores, setDescritores] = useState<DescritorLigado[]>([])
+  useEffect(() => {
+    fetch(`${process.env.NEXT_PUBLIC_API_URL}/vocabulario/descritores-ligados`, { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => Array.isArray(d?.termos) && setDescritores(d.termos))
+      .catch(() => {
+        // sem o DeCS a lista continua igual
+      })
+  }, [])
   const opcoes: OpcaoAchado[] = useMemo(() => {
+    const porId = new Map(descritores.map((d) => [d.termo_id, d]))
+    const porNome = new Map(descritores.map((d) => [normalizar(d.termo), d]))
+    const comDecs = (op: OpcaoAchado): OpcaoAchado => {
+      const d = (op.termo_id !== undefined ? porId.get(op.termo_id) : undefined) ?? porNome.get(normalizar(op.rotulo))
+      if (!d) return op
+      const oficiais = Object.values(d.nomes).map((x) => normalizar(x))
+      return {
+        ...op,
+        chaves: [...op.chaves, ...oficiais, normalizar(d.descritor)],
+        decs: { descritor: d.descritor, nome: d.nomes.pt ?? null, situacao: d.situacao },
+      }
+    }
     const fixas = TIPOS_ACHADO_FICHA.map((tp) => ({
       chave: `achado:${tp.valor}`,
       rotulo: rotulo(tp.valor),
@@ -267,9 +303,9 @@ export default function PainelAchadosFicha({
           detalhe: sinonimos.length ? tTermos('sinonimos', { lista: sinonimos.join(', ') }) : undefined,
         }
       })
-    return [...fixas, ...termos].sort((a, b) => a.rotulo.localeCompare(b.rotulo, 'pt-BR'))
+    return [...fixas, ...termos].map(comDecs).sort((a, b) => a.rotulo.localeCompare(b.rotulo, 'pt-BR'))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vocabulario])
+  }, [vocabulario, descritores])
 
   async function criarTermo(marcacao: string, termo: string, naBusca: boolean, nasCuradorias: boolean): Promise<string | null> {
     try {
