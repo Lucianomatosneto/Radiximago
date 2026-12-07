@@ -8,10 +8,10 @@
     "start": "next start"
   },
   "dependencies": {
-    "@cornerstonejs/core": "5.25.0",
-    "@cornerstonejs/dicom-image-loader": "5.25.0",
-    "@cornerstonejs/metadata": "5.25.0",
-    "@cornerstonejs/tools": "5.25.0",
+    "@cornerstonejs/core": "5.27.4",
+    "@cornerstonejs/dicom-image-loader": "5.27.4",
+    "@cornerstonejs/metadata": "5.27.4",
+    "@cornerstonejs/tools": "5.27.4",
     "@kitware/vtk.js": "36.4.1",
     "lucide-react": "1.85.0",
     "next": "15.5.29",
