@@ -79,8 +79,12 @@ bash auditoria/ferramentas/ohif-bancada/servir.sh
 4. Delete **não** apaga quando a pessoa está digitando num campo.
 5. Os menus da régua e de "mais ferramentas" não têm texto em inglês.
 6. As dicas dos botões e o painel da direita não têm texto em inglês.
-7. Com tamanho de pixel de 0,5 mm, a régua mede a metade do número de pixels.
-8. **BUG-16 (aberto):** sem tamanho de pixel a régua não deveria dizer "mm".
+7. Os diálogos de anotação ("Calibrar por linha" e o texto da seta) estão em
+   português, com os botões Salvar e Cancelar.
+8. O menu do botão direito na medida e o painel de medidas estão em português;
+   o diálogo do rótulo da medida chama-se "Anotação".
+9. Com tamanho de pixel de 0,5 mm, a régua mede a metade do número de pixels.
+10. **BUG-16 (aberto):** sem tamanho de pixel a régua não deveria dizer "mm".
    Hoje diz. O teste está marcado como *falha esperada* (`test.fail()`): ele
    documenta o defeito e avisa no dia em que a correção entrar.
 
