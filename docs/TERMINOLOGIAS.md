@@ -150,3 +150,16 @@ docker compose exec radix-api python scripts/rodar_testes.py tests/test_terminol
 - **Situação da ligação:** ligações `a_conferir` e `validado` entram na busca; `rejeitado` nunca entra. A explicação mostra a situação, para a tela avisar quando a ligação ainda não foi conferida.
 - **Licença:** a resposta traz só o texto que bateu com o que a pessoa digitou. Nunca devolve listas do DeCS.
 - **Busca no texto livre da ficha:** continua com o dicionário português, porque a ficha é escrita em português. Os outros idiomas chegam pelo vocabulário.
+
+## Fase F5 (API): curadoria das ligações (07/12/2026)
+
+`app/modules/vocabulario_ligacao_router.py`. As telas usam estas rotas; o desenho das telas está em aprovação.
+
+| Rota | Quem | O que faz |
+|---|---|---|
+| `GET /vocabulario/ligacoes?filtro=&q=&skip=&limit=` | curadoria (admin, suporte, curador) | Lista as ligações da edição ativa, até 100 por página, com o nome oficial em pt, en, es e fr, os nomes do Rádix por idioma e contagens. Filtros: `a_conferir`, `validado`, `rejeitado` e `nome_diferente` (tipo ≠ igual) |
+| `POST /vocabulario/ligacoes/{id}/decisao` | admin, curador | `{"acao":"validar"\|"rejeitar","tipo":"exactMatch…","justificativa":"…"}`. Validar confirma também os nomes por idioma ainda "a conferir". Grava quem decidiu e quando, com auditoria (`vocabulario_ligacao_decidida`) |
+| `PUT /vocabulario/rotulos/{id}` | admin, curador | Corrige ou confirma o nome num idioma. Texto trocado passa a ter origem `equipe`. Auditoria: `vocabulario_rotulo_conferido` |
+| `GET /vocabulario/fonte-oficial` | curadoria | Tela "Terminologias": edição ativa, licença, conteúdo por idioma, importações (com o SHA-256 de cada arquivo) e situação das ligações |
+
+Uma ligação **rejeitada** sai da busca (F4). O DeCS (esquema `terminologia`) nunca muda.
