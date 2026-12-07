@@ -25,18 +25,21 @@ export function textoArea(areaMm2: number | undefined, mediaTexto: string, semEs
 }
 
 /**
- * Rótulo de escala para a exportação (rodapé da imagem/vídeo). Declara o tamanho
- * do pixel do exame (= Pixel Spacing), ou "escala desconhecida" quando não há
- * escala física — NUNCA inventa mm. `espacamento` = [dz, dy, dx] em mm (o mesmo
- * de EstadoVolume): o plano usa dx (colunas) e dy (linhas).
+ * Rótulo de escala para a exportação (rodapé da imagem/vídeo). Declara o VOXEL
+ * do exame (dx × dy × dz, de Pixel Spacing e do espaço entre cortes), ou
+ * "escala desconhecida" quando não há escala física — NUNCA inventa mm.
+ * `espacamento` = [dz, dy, dx] em mm (o mesmo de EstadoVolume).
+ * Metrologia M3 (07/12/2026): antes dizia só "pixel do exame: dx × dy"; numa
+ * foto de plano coronal ou sagital de voxel anisotrópico isso dava a ideia
+ * errada. E a foto pode estar ampliada na tela: o rótulo avisa que este NÃO é
+ * o tamanho do pixel da imagem exportada (não se mede em cima da foto).
  */
 export function textoDeEscalaExport(
   espacamento: readonly number[] | null | undefined,
   semEscalaFisica?: boolean,
 ): string {
   if (semEscalaFisica || !espacamento || espacamento.length < 3) return 'escala desconhecida'
-  const dy = espacamento[1]
-  const dx = espacamento[2]
-  if (!Number.isFinite(dx) || !Number.isFinite(dy) || dx <= 0 || dy <= 0) return 'escala desconhecida'
-  return `pixel do exame: ${num(dx, 2)} × ${num(dy, 2)} mm`
+  const [dz, dy, dx] = espacamento
+  if (![dx, dy, dz].every((v) => Number.isFinite(v) && v > 0)) return 'escala desconhecida'
+  return `voxel do exame: ${num(dx, 2)} × ${num(dy, 2)} × ${num(dz, 2)} mm (não é a escala desta imagem)`
 }

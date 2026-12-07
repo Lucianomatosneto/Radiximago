@@ -1087,7 +1087,7 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     expect(esp && esp[1] > 0 && esp[2] > 0).toBeTruthy()
     const fmt = (v: number) => v.toFixed(2).replace('.', ',')
     // o valor declarado na imagem bate com o espacamento do volume (dx x dy)
-    expect(textos).toContain(`pixel do exame: ${fmt(esp![2])} × ${fmt(esp![1])} mm`)
+    expect(textos).toContain(`voxel do exame: ${fmt(esp![2])} × ${fmt(esp![1])} × ${fmt(esp![0])} mm (não é a escala desta imagem)`)
   })
 
   it('metrologia M2: sem Pixel Spacing a foto diz "escala desconhecida", nunca mm', async () => {
