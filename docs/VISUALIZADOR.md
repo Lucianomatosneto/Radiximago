@@ -825,8 +825,9 @@ continuavam em inglês, e a troca geral de "Annotation" dava o título "Seta com
 texto" ao diálogo do **rótulo da medida**. Agora: Save → Salvar; Cancel →
 Cancelar; Actual Physical distance (mm) → Distância real (mm); o diálogo do
 texto chama-se "Anotação" e o campo traz a dica "Digite o texto"; no painel de
-medidas, Measurements (3) → Medidas (3), Create SR → Gravar medidas (SR),
-Delete All → Apagar todas, (empty) → (sem rótulo). A tecla Delete também não
+medidas, Measurements (3) → Medidas (3), Delete All → Apagar todas, (empty) →
+(sem rótulo). (O botão "Create SR" chegou a ser traduzido para "Gravar medidas
+(SR)"; pela decisão D10 ele passou a ficar escondido — ver abaixo.) A tecla Delete também não
 apaga a medida enquanto uma dessas caixas está aberta.
 
 **Nomes do Rádix no lugar dos do OHIF (decisão D14, 07/12/2026).** Três nomes
@@ -835,6 +836,14 @@ da tradução do próprio OHIF foram trocados pelos do Rádix: "Tamanho" →
 ponto"** (era tradução errada de *probe*) e "Navegar Stacks" → **"Passar as
 imagens"**. A troca vale só no menu das ferramentas e na dica dos botões; fora
 dali as mesmas palavras não mudam ("Tamanho real" continua igual).
+
+**Botão "Create SR" escondido (decisão D10, 07/12/2026).** No painel de medidas
+do OHIF havia o botão "Create SR", que tenta **gravar** no estudo um relatório
+DICOM com as medidas. O Rádix não emite laudos, e a portaria das imagens só
+deixa gravar quem é administrador (os demais recebiam erro). O botão foi tirado
+da tela e do teclado; "CSV" (baixa as medidas num arquivo, sem gravar nada) e
+"Apagar todas" continuam. A proteção de verdade continua sendo a portaria, no
+servidor: esconder o botão só evita o clique por engano.
 
 **BUG-16 na bancada.** A bancada reproduziu o defeito: na imagem sem tamanho
 de pixel, a régua mostrava "321 mm" para 321 pixels (o OHIF assume 1 mm). Na

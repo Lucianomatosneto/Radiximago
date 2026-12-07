@@ -170,12 +170,34 @@ describe('OHIF em portugues', () => {
   it('painel de medidas: titulo com a contagem, botoes e medida sem rotulo', () => {
     montar(`
       <span id="um">Measurements (1)</span><span id="zero">Measurements (0)</span><span id="doze">Measurements (12)</span>
-      <span id="csv">CSV</span><span id="sr">Create SR</span><span id="todas">Delete All</span><span id="vazio">(empty)</span>
+      <span id="csv">CSV</span><span id="todas">Delete All</span><span id="vazio">(empty)</span>
       <span id="outro">Measurements (abc)</span>`)
     const txt = (id: string) => document.getElementById(id)!.textContent
     expect([txt('um'), txt('zero'), txt('doze')]).toEqual(['Medidas (1)', 'Medidas (0)', 'Medidas (12)'])
-    expect([txt('csv'), txt('sr'), txt('todas'), txt('vazio')]).toEqual(['CSV', 'Gravar medidas (SR)', 'Apagar todas', '(sem rótulo)'])
+    expect([txt('csv'), txt('todas'), txt('vazio')]).toEqual(['CSV', 'Apagar todas', '(sem rótulo)'])
     expect(txt('outro')).toBe('Measurements (abc)')
+  })
+
+  // Decisao D10 (07/12/2026): o botao "Create SR" do painel de medidas tenta
+  // GRAVAR um objeto no estudo (um relatorio DICOM das medidas). O Radix nao
+  // emite laudos, e a portaria so deixaria gravar quem e administrador: o
+  // botao sai da tela. HTML copiado do OHIF 3.9.2 (bancada).
+  it('o botao "Create SR" (gravar no estudo) fica escondido; CSV e "Apagar todas" continuam', () => {
+    montar(`
+      <div class="measurement-table-header"><div class="bg-background flex h-9 w-full items-center rounded pr-0.5"><div class="flex space-x-1">
+        <button id="csv" class="inline-flex items-center justify-center whitespace-nowrap"><svg></svg>CSV</button>
+        <button id="sr" class="inline-flex items-center justify-center whitespace-nowrap"><svg></svg>Create SR</button>
+        <button id="todas" class="inline-flex items-center justify-center whitespace-nowrap"><svg></svg>Delete All</button>
+      </div></div></div>
+      <p id="texto">Create SR</p>`)
+    const el = (id: string) => document.getElementById(id) as HTMLElement
+    expect(el('sr').style.display).toBe('none')
+    expect(el('sr').getAttribute('aria-hidden')).toBe('true')
+    expect(el('sr').tabIndex).toBe(-1) // nem pelo teclado
+    expect(el('csv').style.display).toBe('')
+    expect(el('todas').style.display).toBe('')
+    expect(el('todas').textContent).toBe('Apagar todas')
+    expect(el('texto').style.display).toBe('') // so esconde BOTAO; um texto solto fica
   })
 
   it('datas em ingles viram dia/mes/ano', () => {
