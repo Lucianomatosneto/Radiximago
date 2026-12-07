@@ -247,3 +247,16 @@ def test_revisao_independente_cega_e_kappa(client, db, cenario, criar_usuario):
     log = db.scalars(select(AuditLog).where(AuditLog.acao == "vocabulario_revisao_independente",
                                             AuditLog.usuario_id == ana.id)).all()
     assert len(log) == 3
+
+
+def test_descritores_ligados_para_a_lista_de_achados(client, cenario, curador, estudante):
+    t_a, l_a, nome_a = cenario["a"]
+    t_b, l_b, _ = cenario["b"]
+    client.post(f"/vocabulario/ligacoes/{l_b}/decisao", headers=curador, json={"acao": "rejeitar"})
+    r = client.get("/vocabulario/descritores-ligados", headers=curador)
+    assert r.status_code == 200, r.text
+    meus = {x["termo_id"]: x for x in r.json()["termos"] if x["termo_id"] in (t_a, t_b)}
+    assert set(meus) == {t_a}  # rejeitada fica de fora
+    assert meus[t_a]["descritor"] == "D900001" and meus[t_a]["situacao"] == "a_conferir"
+    assert meus[t_a]["nomes"].get("pt") and meus[t_a]["termo_normalizado"]
+    assert client.get("/vocabulario/descritores-ligados", headers=estudante).status_code == 403

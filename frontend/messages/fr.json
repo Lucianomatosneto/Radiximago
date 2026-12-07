@@ -1349,7 +1349,9 @@
       "regiaoSugerida": "suggérée",
       "confirmar": "confirmer",
       "confirmarRegiao": "Confirmer la région suggérée : {regiao}",
-      "regiaoSugeridaDica": "Le système a suggéré cette région à partir de l’observation. Confirmez-la si elle est correcte, ou choisissez-en une autre dans la liste. Dans la recherche, seule la région confirmée compte comme affirmation du curateur."
+      "regiaoSugeridaDica": "Le système a suggéré cette région à partir de l’observation. Confirmez-la si elle est correcte, ou choisissez-en une autre dans la liste. Dans la recherche, seule la région confirmée compte comme affirmation du curateur.",
+      "descritorOficial": "DeCS : {nome}",
+      "descritorAConferir": "à vérifier"
     },
     "errosFicha": {
       "paraTipo": "Erreurs possibles pour {tipo} :",
