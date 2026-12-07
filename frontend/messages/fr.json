@@ -4811,7 +4811,9 @@
     "soLeitura": "Votre profil peut seulement consulter.",
     "notaRejeitar": "Une fois rejeté, le lien sort de la recherche. Les données du DeCS ne sont jamais modifiées.",
     "credito": "Vocabulaire : DeCS – BIREME/OPS/OMS, qui inclut le MeSH® (NLM). Usage sous licence pour l’enseignement et la recherche.",
-    "verRevisao": "Révision indépendante (kappa)"
+    "verRevisao": "Révision indépendante (kappa)",
+    "nomeEmIdioma": "Nom en {idioma}",
+    "conferirNome": "Nom en {idioma} (vérifiez-le et corrigez-le si besoin) :"
   },
   "Terminologias": {
     "sobretitulo": "Intégrations · Terminologies",
@@ -4916,5 +4918,29 @@
       "quase_perfeita": "presque parfaite"
     },
     "referencia": "Lecture du kappa : Landis & Koch (1977)."
+  },
+  "NavegadorDescritores": {
+    "anterior": "Précédent",
+    "proximo": "Suivant",
+    "posicao": "{atual} sur {total}",
+    "buscar": "Trouver un descripteur (nom, synonyme ou code)",
+    "nenhum": "Aucun descripteur trouvé.",
+    "dicaTeclas": "Utilisez les flèches ‹ › (ou les touches ← →) pour passer au précédent et au suivant, par ordre alphabétique.",
+    "dicaLista": "↑ ↓ pour passer · Entrée pour choisir",
+    "outrosIdiomas": "Autres langues",
+    "fecharOutrosIdiomas": "Fermer les autres langues",
+    "semNome": "pas encore de nom dans cette langue",
+    "semNomeNoIdioma": "pas encore de nom en {idioma} : affiché en portugais",
+    "sinonimosEm": "Synonymes en {idioma}",
+    "sinonimosLista": "Synonymes : {lista}",
+    "semSinonimos": "Aucun synonyme dans cette langue.",
+    "adicionarSinonimoEm": "Ajouter un synonyme de {termo} en {idioma}",
+    "idiomas": {
+      "pt": "Portugais",
+      "en": "Anglais",
+      "es": "Espagnol",
+      "fr": "Français"
+    },
+    "buscarCurto": "Nom, synonyme ou code"
   }
 }

@@ -24,7 +24,7 @@ sem espacos repetidos) - ver normalizar().
 import re
 import unicodedata
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from sqlalchemy.orm import Mapped, mapped_column
@@ -76,11 +76,21 @@ class TermoVocabulario(Base):
 
 class SinonimoTermo(Base):
     __tablename__ = "sinonimos_termo"
+    __table_args__ = (
+        CheckConstraint("idioma is null or idioma in ('pt','en','es','fr')", name="ck_sinonimos_termo_idioma"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     termo_id: Mapped[int] = mapped_column(Integer, ForeignKey("termos_vocabulario.id", ondelete="CASCADE"), nullable=False, index=True)
     sinonimo: Mapped[str] = mapped_column(String(150), nullable=False)
     sinonimo_normalizado: Mapped[str] = mapped_column(String(150), nullable=False, unique=True, index=True)
+    # 07/12/2026: idioma do sinonimo (pt, en, es, fr). Vazio = portugues
+    # (os sinonimos escritos pelos curadores antes desta data).
+    idioma: Mapped[str | None] = mapped_column(String(2), nullable=True)
+
+    @property
+    def idioma_efetivo(self) -> str:
+        return self.idioma or "pt"
 
     termo = relationship("TermoVocabulario", back_populates="sinonimos")
 

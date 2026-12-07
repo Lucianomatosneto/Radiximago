@@ -142,7 +142,10 @@ export interface TermoVocabularioApi {
   na_busca?: boolean
   /** aparece como opcao nas proximas curadorias (08/11/2026) */
   nas_curadorias?: boolean
-  sinonimos?: { id: number; sinonimo: string }[]
+  /** 07/12/2026: cada sinonimo com o idioma (vazio = portugues) */
+  sinonimos?: { id: number; sinonimo: string; idioma?: string | null }[]
+  /** 07/12/2026: nome do termo em en/es/fr (so para a equipe; ?com_nomes=true) */
+  nomes?: Record<string, string>
 }
 
 export function itensDoVocabulario(termos: TermoVocabularioApi[], rotuloSinonimo: (s: string) => string): ItemCatalogo[] {

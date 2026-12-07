@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import type { FormularioFicha } from './FichaCuradoriaForm'
 import { REGIOES, TIPOS_ACHADO_FICHA, comAchados, regiaoDoAchado, termosDosAchados, type AchadoFicha } from '../../lib/achadosFicha'
 import type { TermoVocabularioApi } from '../../lib/catalogoTermos'
@@ -10,6 +10,16 @@ import { corMarcacao } from '../../lib/marcacoes'
 import { PalavraChave } from './PainelDadosSobrepostos'
 import { DECIDUOS_INFERIOR, DECIDUOS_SUPERIOR, mostraDeciduos } from '../../lib/situacaoDentaria'
 import { InformacoesAdicionaisFicha } from '../anexos/AnexosCuradoria'
+import { OutrosIdiomas, SetasDescritor, type EntradaIdioma } from '../vocabulario/NavegadorDescritores'
+import {
+  IDIOMAS_SITE,
+  comparadorAlfabetico,
+  idiomaSite,
+  nomeNoIdioma,
+  nomeSoNoIdioma,
+  sinonimosNoIdioma,
+  type SinonimoComIdioma,
+} from '../../lib/termosPorIdioma'
 
 // ACHADOS = AS MARCACOES DA IMAGEM (secao 2 da ficha).
 // O curador desenha cada lesao na imagem de marcacao (que abre sozinha
@@ -22,6 +32,10 @@ import { InformacoesAdicionaisFicha } from '../anexos/AnexosCuradoria'
 // Por voz: "um lesão periapical no dente 36", "dois cárie em dentina"...
 // (ou so o achado: vai para a proxima marcacao ainda sem achado).
 // Imagem normal: "Imagem sem alterações" (sem marcacoes).
+// 07/12/2026 (pedido do Luciano): a lista mostra so o nome e os sinonimos no
+// IDIOMA DO SITE, UM achado por vez (setas ‹ › ou ↑ ↓; o texto digitado acha
+// um especifico); os outros idiomas ficam atras do icone de globo. A ficha
+// continua guardando o termo do Radix (em portugues) - so a tela muda.
 // O resumo usado pela Pesquisa (alteracoes_observadas) continua sendo
 // montado sozinho (lib/achadosFicha.ts), so nao aparece mais na tela.
 
@@ -37,12 +51,19 @@ const NUMEROS = ['um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito
 /** uma opcao da lista unica: achado padronizado OU termo do vocabulario */
 interface OpcaoAchado {
   chave: string
+  /** nome NO IDIOMA DO SITE (sem traducao: o nome em portugues) */
   rotulo: string
-  /** textos usados na procura (rotulo + sinonimos), ja normalizados */
+  /** nome do termo do Radix em portugues - e o que a ficha guarda */
+  rotuloPt: string
+  traduzido: boolean
+  /** textos usados na procura (nomes e sinonimos em todos os idiomas, codigo), ja normalizados */
   chaves: string[]
   tipo: string
   termo_id?: number
-  detalhe?: string
+  /** sinonimos no idioma do site */
+  sinonimos: string[]
+  /** nome e sinonimos nos outros idiomas (icone de globo) */
+  outros: EntradaIdioma[]
   /** 07/12/2026: descritor oficial do DeCS ligado ao termo (so referencia) */
   decs?: { descritor: string; nome: string | null; situacao: string }
 }
@@ -120,6 +141,7 @@ function SeletorTipo({
   onEscolher,
   onOutros,
   placeholder,
+  idioma,
 }: {
   /** texto do achado ja escolhido */
   valor: string
@@ -128,15 +150,34 @@ function SeletorTipo({
   /** "Outros": acrescentar um termo novo (so curador/administrador) */
   onOutros?: (texto: string) => void
   placeholder: string
+  idioma: string
 }) {
   const t = useTranslations('Curadoria.achadosFicha')
+  const tNav = useTranslations('NavegadorDescritores')
   const [busca, setBusca] = useState<string | null>(null)
   const [sel, setSel] = useState(0)
   const filtro = normalizar((busca ?? '').trim())
-  const achadas =
-    busca !== null ? opcoes.filter((op) => !filtro || op.chaves.some((c) => c.includes(filtro))).slice(0, 60) : []
-  // "Outros" sempre por ultimo na lista
+  // sem texto: todos em ordem alfabetica; com texto: primeiro os que COMECAM
+  // pelo texto, depois os que tem o texto no nome, depois sinonimos/outros idiomas
+  const achadas = useMemo(() => {
+    if (busca === null) return []
+    if (!filtro) return opcoes
+    const grupo = (op: OpcaoAchado) => {
+      const nome = normalizar(op.rotulo)
+      if (nome.startsWith(filtro)) return 0
+      if (nome.includes(filtro)) return 1
+      return op.chaves.some((c) => c.includes(filtro)) ? 2 : -1
+    }
+    return opcoes
+      .map((op) => [grupo(op), op] as const)
+      .filter(([g]) => g >= 0)
+      .sort((a, b) => a[0] - b[0])
+      .map(([, op]) => op)
+  }, [busca, filtro, opcoes])
+  // a ultima "posicao" e o "Outros"
   const total = achadas.length + (busca !== null && onOutros ? 1 : 0)
+  const naOutros = sel >= achadas.length
+  const atual = achadas[Math.min(sel, achadas.length - 1)]
   function escolher(i: number) {
     if (i < achadas.length) onEscolher(achadas[i])
     else onOutros?.((busca ?? '').trim())
@@ -146,7 +187,10 @@ function SeletorTipo({
     <div className="relative min-w-0 flex-1">
       <input
         value={busca ?? valor}
-        onFocus={() => setBusca('')}
+        onFocus={() => {
+          setBusca('')
+          setSel(0)
+        }}
         onBlur={() => setTimeout(() => setBusca(null), 150)}
         onChange={(e) => {
           setBusca(e.target.value)
@@ -172,48 +216,70 @@ function SeletorTipo({
         }`}
       />
       {busca !== null && (
-        <ul className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-lg border border-base-border bg-base-surface shadow-2xl" role="listbox" data-teste="opcoes-achado">
-          {achadas.map((op, i) => (
-            <li key={op.chave}>
+        <div
+          className="absolute left-0 right-0 top-full z-30 mt-1 rounded-lg border border-base-border bg-base-surface p-2 shadow-2xl"
+          role="listbox"
+          data-teste="opcoes-achado"
+          // clicar dentro da caixa (setas, globo) nao fecha a lista
+          onMouseDown={(e) => {
+            if ((e.target as HTMLElement).tagName !== 'INPUT') e.preventDefault()
+          }}
+        >
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <SetasDescritor compacto total={achadas.length} posicao={naOutros ? achadas.length - 1 : sel} onIr={(p) => setSel(p)} />
+            <span className="text-[10px] text-ink-3">{tNav('dicaLista')}</span>
+          </div>
+          {atual ? (
+            <div className={`rounded-md border px-2.5 py-1.5 ${naOutros ? 'border-base-border' : 'border-teal-400/50 bg-teal-400/10'}`}>
               <button
                 type="button"
+                aria-selected={!naOutros}
                 onMouseDown={(e) => {
                   e.preventDefault()
-                  escolher(i)
+                  escolher(Math.min(sel, achadas.length - 1))
                 }}
-                className={`flex w-full items-baseline justify-between gap-2 px-3 py-1.5 text-left text-sm ${i === sel ? 'bg-teal-400/15' : 'hover:bg-white/5'}`}
+                className="block w-full text-left"
+                data-teste="opcao-atual"
               >
-                <span className="min-w-0">
-                  <span className="text-ink">{op.rotulo}</span>
-                  {op.decs && (
-                    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-3" data-teste="descritor-oficial">
-                      <span className="rounded border border-teal-400/40 px-1 font-mono text-[10px] text-teal-200">{op.decs.descritor}</span>
-                      {op.decs.nome && <span>{t('descritorOficial', { nome: op.decs.nome })}</span>}
-                      {op.decs.situacao === 'a_conferir' && <span className="text-amber-200">· {t('descritorAConferir')}</span>}
-                    </span>
-                  )}
+                <span className="block text-sm font-semibold text-ink" lang={atual.traduzido ? idioma : 'pt'}>
+                  {atual.rotulo}
                 </span>
-                {op.detalhe && <span className="truncate text-[11px] text-ink-3">{op.detalhe}</span>}
+                {!atual.traduzido && (
+                  <span className="block text-[10px] text-amber-200">{tNav('semNomeNoIdioma', { idioma: tNav(`idiomas.${idioma}`) })}</span>
+                )}
+                {atual.sinonimos.length > 0 && (
+                  <span className="block text-[11px] text-ink-3" lang={idioma}>
+                    {tNav('sinonimosLista', { lista: atual.sinonimos.join(', ') })}
+                  </span>
+                )}
+                {atual.decs && (
+                  <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-3" data-teste="descritor-oficial">
+                    <span className="rounded border border-teal-400/40 px-1 font-mono text-[10px] text-teal-200">{atual.decs.descritor}</span>
+                    {atual.decs.nome && <span>{t('descritorOficial', { nome: atual.decs.nome })}</span>}
+                    {atual.decs.situacao === 'a_conferir' && <span className="text-amber-200">· {t('descritorAConferir')}</span>}
+                  </span>
+                )}
               </button>
-            </li>
-          ))}
-          {achadas.length === 0 && <li className="px-3 py-1.5 text-xs text-ink-3">{t('nenhumaOpcao')}</li>}
-          {onOutros && (
-            <li className="border-t border-base-border">
-              <button
-                type="button"
-                data-teste="opcao-outros"
-                onMouseDown={(e) => {
-                  e.preventDefault()
-                  escolher(achadas.length)
-                }}
-                className={`w-full px-3 py-1.5 text-left text-sm font-semibold text-brand ${sel === achadas.length ? 'bg-teal-400/15' : 'hover:bg-white/5'}`}
-              >
-                {filtro ? t('outrosComTexto', { texto: (busca ?? '').trim() }) : t('outrosOpcao')}
-              </button>
-            </li>
+              {atual.outros.length > 0 && <OutrosIdiomas compacto idiomaAtual={idioma} entradas={atual.outros} />}
+            </div>
+          ) : (
+            <p className="px-1 py-1 text-xs text-ink-3">{t('nenhumaOpcao')}</p>
           )}
-        </ul>
+          {onOutros && (
+            <button
+              type="button"
+              data-teste="opcao-outros"
+              aria-selected={naOutros}
+              onMouseDown={(e) => {
+                e.preventDefault()
+                escolher(achadas.length)
+              }}
+              className={`mt-1.5 w-full rounded-md border-t border-base-border px-2.5 py-1.5 text-left text-sm font-semibold text-brand ${naOutros ? 'bg-teal-400/15' : 'hover:bg-white/5'}`}
+            >
+              {filtro ? t('outrosComTexto', { texto: (busca ?? '').trim() }) : t('outrosOpcao')}
+            </button>
+          )}
+        </div>
       )}
     </div>
   )
@@ -245,14 +311,15 @@ export default function PainelAchadosFicha({
     }
   }
 
-  const tTermos = useTranslations('BuscaTermos')
+  const idioma = idiomaSite(useLocale())
   // 08/11/2026: LISTA UNICA - os achados padronizados + os termos do
   // vocabulario que o curador deixou como opcao nas curadorias. O que se
   // escolhe aqui e o que a Pesquisa avancada encontra.
   const [vocabulario, setVocabulario] = useState<TermoVocabularioApi[]>([])
   const [outrosDe, setOutrosDe] = useState<{ marcacao: string; texto: string } | null>(null)
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/vocabulario`, { credentials: 'include' })
+    // 07/12/2026: com o nome de cada termo em en/es/fr (so o idioma do site aparece)
+    fetch(`${process.env.NEXT_PUBLIC_API_URL}/vocabulario?com_nomes=true`, { credentials: 'include' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => d?.termos && setVocabulario(d.termos))
       .catch(() => {
@@ -273,39 +340,69 @@ export default function PainelAchadosFicha({
   const opcoes: OpcaoAchado[] = useMemo(() => {
     const porId = new Map(descritores.map((d) => [d.termo_id, d]))
     const porNome = new Map(descritores.map((d) => [normalizar(d.termo), d]))
+    // termo do vocabulario pelo nome em portugues (tambem os que repetem um achado padronizado)
+    const vocabPorNome = new Map(vocabulario.map((v) => [normalizar(v.termo), v]))
     const comDecs = (op: OpcaoAchado): OpcaoAchado => {
-      const d = (op.termo_id !== undefined ? porId.get(op.termo_id) : undefined) ?? porNome.get(normalizar(op.rotulo))
+      const d = (op.termo_id !== undefined ? porId.get(op.termo_id) : undefined) ?? porNome.get(normalizar(op.rotuloPt))
       if (!d) return op
       const oficiais = Object.values(d.nomes).map((x) => normalizar(x))
       return {
         ...op,
         chaves: [...op.chaves, ...oficiais, normalizar(d.descritor)],
-        decs: { descritor: d.descritor, nome: d.nomes.pt ?? null, situacao: d.situacao },
+        // nome oficial no idioma do site (sem ele, em portugues)
+        decs: { descritor: d.descritor, nome: d.nomes[idioma] ?? d.nomes.pt ?? null, situacao: d.situacao },
       }
     }
-    const fixas = TIPOS_ACHADO_FICHA.map((tp) => ({
-      chave: `achado:${tp.valor}`,
-      rotulo: rotulo(tp.valor),
-      chaves: [normalizar(rotulo(tp.valor))],
-      tipo: tp.valor,
-    }))
-    const nomesFixos = new Set(fixas.map((f) => f.chaves[0]))
-    const termos = vocabulario
+    // nomes e sinonimos de um termo do vocabulario, separados por idioma
+    const porIdioma = (v: TermoVocabularioApi | undefined, nomeTela: string, nomePt: string) => {
+      const sinonimos = (v?.sinonimos ?? []) as SinonimoComIdioma[]
+      const nomesTodos = v ? [v.termo, ...Object.values(v.nomes ?? {})] : [nomePt]
+      return {
+        sinonimos: sinonimosNoIdioma(sinonimos, idioma).map((x) => x.sinonimo),
+        outros: IDIOMAS_SITE.filter((i) => i !== idioma).map((i) => ({
+          idioma: i,
+          nome: v ? nomeSoNoIdioma(v, i) : i === 'pt' ? nomePt : null,
+          sinonimos: sinonimosNoIdioma(sinonimos, i).map((x) => x.sinonimo),
+        })),
+        chaves: [nomeTela, ...nomesTodos, ...sinonimos.map((x) => x.sinonimo)].map((x) => normalizar(x)),
+      }
+    }
+    const fixas: OpcaoAchado[] = TIPOS_ACHADO_FICHA.map((tp) => {
+      const nomeTela = rotulo(tp.valor)
+      const v = vocabPorNome.get(normalizar(tp.label))
+      return {
+        chave: `achado:${tp.valor}`,
+        rotulo: nomeTela,
+        rotuloPt: tp.label,
+        traduzido: true,
+        tipo: tp.valor,
+        ...porIdioma(v, nomeTela, tp.label),
+      }
+    })
+    const nomesFixos = new Set(TIPOS_ACHADO_FICHA.map((tp) => normalizar(tp.label)))
+    const termos: OpcaoAchado[] = vocabulario
       .filter((v) => v.ativo !== false && v.nas_curadorias !== false && !nomesFixos.has(normalizar(v.termo)))
       .map((v) => {
-        const sinonimos = (v.sinonimos ?? []).map((x) => x.sinonimo)
+        const nome = nomeNoIdioma(v, idioma)
         return {
           chave: `vocab:${v.id}`,
-          rotulo: v.termo,
-          chaves: [v.termo, ...sinonimos].map((x) => normalizar(x)),
+          rotulo: nome.nome,
+          rotuloPt: v.termo,
+          traduzido: nome.traduzido,
           tipo: 'outro',
           termo_id: v.id,
-          detalhe: sinonimos.length ? tTermos('sinonimos', { lista: sinonimos.join(', ') }) : undefined,
+          ...porIdioma(v, nome.nome, v.termo),
         }
       })
-    return [...fixas, ...termos].map(comDecs).sort((a, b) => a.rotulo.localeCompare(b.rotulo, 'pt-BR'))
+    const comparar = comparadorAlfabetico(idioma)
+    return [...fixas, ...termos].map(comDecs).sort((a, b) => comparar(a.rotulo, b.rotulo))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vocabulario, descritores])
+  }, [vocabulario, descritores, idioma])
+  // nome NA TELA de um termo ja escolhido (a ficha guarda o nome em portugues)
+  const nomeNaTela = (termoId: number | undefined, guardado: string | undefined) => {
+    const v = termoId !== undefined ? vocabulario.find((x) => x.id === termoId) : undefined
+    return v ? nomeNoIdioma(v, idioma).nome : guardado ?? ''
+  }
 
   async function criarTermo(marcacao: string, termo: string, naBusca: boolean, nasCuradorias: boolean): Promise<string | null> {
     try {
@@ -437,9 +534,10 @@ export default function PainelAchadosFicha({
                     {n + 1}
                   </span>
                   <SeletorTipo
-                    valor={a ? (a.termo_id ? a.rotulo ?? '' : rotulo(a.tipo)) : ''}
+                    valor={a ? (a.termo_id ? nomeNaTela(a.termo_id, a.rotulo) : rotulo(a.tipo)) : ''}
                     opcoes={opcoes}
-                    onEscolher={(op) => mudarDaMarcacao(m.id, { tipo: op.tipo, termo_id: op.termo_id, rotulo: op.termo_id ? op.rotulo : undefined })}
+                    idioma={idioma}
+                    onEscolher={(op) => mudarDaMarcacao(m.id, { tipo: op.tipo, termo_id: op.termo_id, rotulo: op.termo_id ? op.rotuloPt : undefined })}
                     onOutros={podeCriarTermo ? (texto) => setOutrosDe({ marcacao: m.id, texto }) : undefined}
                     placeholder={t('qualAchado', { numero: n + 1 })}
                   />
@@ -465,7 +563,7 @@ export default function PainelAchadosFicha({
           {semMarcacao.map((a, i) => (
             <div key={`${a.tipo}-${i}`} className="rounded-lg border border-base-border p-2">
               <div className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 text-sm font-semibold text-ink">{a.termo_id ? a.rotulo : rotulo(a.tipo)}</span>
+                <span className="min-w-0 flex-1 text-sm font-semibold text-ink">{a.termo_id ? nomeNaTela(a.termo_id, a.rotulo) : rotulo(a.tipo)}</span>
                 <button type="button" onClick={() => salvar(achados.filter((x) => x !== a))} aria-label={t('remover')} className="rounded-sm px-1.5 text-base text-slate-400 hover:text-red-300">
                   ×
                 </button>
@@ -481,7 +579,8 @@ export default function PainelAchadosFicha({
           <p className="text-[11px] text-slate-500">{t('termosSemMarcacao')}</p>
           <div className="flex flex-wrap gap-1.5">
             {termosSemMarcacao.map((id) => {
-              const nome = vocabulario.find((v) => v.id === id)?.termo ?? `#${id}`
+              const v = vocabulario.find((x) => x.id === id)
+              const nome = v ? nomeNoIdioma(v, idioma).nome : `#${id}`
               return (
                 <span key={id} className="inline-flex items-center gap-1 rounded-full border border-base-border bg-white/5 px-2 py-0.5 text-xs text-ink">
                   {nome}

@@ -9,9 +9,12 @@
 // O dado do DeCS nunca muda: so a decisao do Radix, que vai para a auditoria
 // com nome e data. API: backend/app/modules/vocabulario_ligacao_router.py.
 // Licenca BIR-DIR-317/26: lista paginada (50), so para perfis de curadoria.
+// 07/12/2026 (pedido do Luciano): UMA ligacao por vez, em ordem alfabetica no
+// idioma do site, com setas (anterior/seguinte), caixa para achar uma ligacao
+// e os nomes/sinonimos dos outros idiomas atras do icone de globo.
 
-import { useEffect, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Sidebar from '../../../components/Sidebar'
@@ -19,6 +22,8 @@ import Topbar from '../../../components/Topbar'
 import AvisoSemConexao from '../../../components/AvisoSemConexao'
 import { useVerificarSessao } from '../../../lib/useVerificarSessao'
 import { fetchOuNulo } from '../../../lib/fetchSeguro'
+import NavegadorDescritores, { OutrosIdiomas } from '../../../components/vocabulario/NavegadorDescritores'
+import { IDIOMAS_SITE, idiomaSite, sinonimosNoIdioma, type SinonimoComIdioma } from '../../../lib/termosPorIdioma'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 const PERFIS_PERMITIDOS = ['administrador', 'curador', 'suporte']
@@ -41,6 +46,8 @@ type Ligacao = {
   decidido_por: string | null
   decidido_em: string | null
   rotulos: Rotulo[]
+  /** 07/12/2026: sinonimos do termo, cada um com o idioma */
+  sinonimos?: SinonimoComIdioma[]
 }
 type Lista = { edicao: string | null; total: number; contagens: Record<string, number>; itens: Ligacao[] }
 
@@ -59,12 +66,16 @@ export default function LigacoesDecsPage() {
   const router = useRouter()
   const t = useTranslations('LigacoesDecs')
   const tComum = useTranslations('Comum')
+  const idioma = idiomaSite(useLocale())
   const [podeEscrever, setPodeEscrever] = useState(false)
   const [pronto, setPronto] = useState(false)
   const [filtro, setFiltro] = useState<Filtro>('a_conferir')
   const [q, setQ] = useState('')
   const [consulta, setConsulta] = useState('')
   const [pagina, setPagina] = useState(0)
+  // posicao dentro da pagina carregada (a ligacao que esta na tela)
+  const [indice, setIndice] = useState(0)
+  const indiceAlvo = useRef(0)
   const [lista, setLista] = useState<Lista | null>(null)
   const [carregando, setCarregando] = useState(false)
   const [erro, setErro] = useState('')
@@ -84,10 +95,10 @@ export default function LigacoesDecsPage() {
     setPronto(true)
   })
 
-  async function carregar(manterSelecao?: number) {
+  async function carregar() {
     setCarregando(true)
     setErro('')
-    const params = new URLSearchParams({ filtro, skip: String(pagina * POR_PAGINA), limit: String(POR_PAGINA) })
+    const params = new URLSearchParams({ filtro, idioma, skip: String(pagina * POR_PAGINA), limit: String(POR_PAGINA) })
     if (consulta) params.set('q', consulta)
     const r = await fetchOuNulo(`${API}/vocabulario/ligacoes?${params}`, { credentials: 'include' })
     setCarregando(false)
@@ -96,15 +107,48 @@ export default function LigacoesDecsPage() {
       return
     }
     const d: Lista = await r.json()
+    // a pagina ficou vazia (ex.: a ultima "a conferir" foi decidida): volta uma
+    if (d.itens.length === 0 && pagina > 0 && d.total > 0) {
+      indiceAlvo.current = POR_PAGINA - 1
+      setPagina((p) => p - 1)
+      return
+    }
     setLista(d)
-    const nova = d.itens.find((i) => i.id === manterSelecao) ?? null
-    escolher(nova)
+    const i = Math.max(0, Math.min(indiceAlvo.current, d.itens.length - 1))
+    setIndice(i)
+    escolher(d.itens[i] ?? null)
   }
 
   useEffect(() => {
     if (pronto) void carregar()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pronto, filtro, consulta, pagina])
+  }, [pronto, filtro, consulta, pagina, idioma])
+
+  // a caixa de busca procura no servidor um pouco depois de parar de digitar
+  useEffect(() => {
+    const espera = setTimeout(() => {
+      if (q.trim() === consulta) return
+      indiceAlvo.current = 0
+      setPagina(0)
+      setConsulta(q.trim())
+    }, 350)
+    return () => clearTimeout(espera)
+  }, [q, consulta])
+
+  /** posicao entre TODAS as ligacoes do filtro (0 = primeira) */
+  function irPara(posicao: number) {
+    const total = lista?.total ?? 0
+    if (posicao < 0 || posicao >= total) return
+    const novaPagina = Math.floor(posicao / POR_PAGINA)
+    const novoIndice = posicao % POR_PAGINA
+    if (novaPagina !== pagina) {
+      indiceAlvo.current = novoIndice
+      setPagina(novaPagina)
+      return
+    }
+    setIndice(novoIndice)
+    escolher(lista?.itens[novoIndice] ?? null)
+  }
 
   function escolher(l: Ligacao | null) {
     setSelecionada(l)
@@ -150,7 +194,20 @@ export default function LigacoesDecsPage() {
       return
     }
     setAviso(acao === 'validar' ? t('validada', { termo: selecionada.termo }) : t('rejeitada', { termo: selecionada.termo }))
-    await carregar(selecionada.id)
+    // decidida: a tela ja mostra a seguinte (no filtro "a conferir" ela sai
+    // da lista e a seguinte toma o lugar; nos outros, anda uma posicao)
+    const saiDaLista =
+      filtro === 'a_conferir' ||
+      (filtro === 'validado' && acao === 'rejeitar') ||
+      (filtro === 'rejeitado' && acao === 'validar') ||
+      (filtro === 'nome_diferente' && acao === 'validar' && tipo === 'exactMatch')
+    indiceAlvo.current = saiDaLista ? indice : indice + 1
+    if (!saiDaLista && indice + 1 >= (lista?.itens.length ?? 0) && pagina * POR_PAGINA + indice + 1 < (lista?.total ?? 0)) {
+      indiceAlvo.current = 0
+      setPagina((p) => p + 1)
+      return
+    }
+    await carregar()
   }
 
   if (semConexao) return <AvisoSemConexao aoTentar={tentarDeNovo} ocupado={verificando} />
@@ -167,7 +224,6 @@ export default function LigacoesDecsPage() {
     'w-full rounded-lg border border-teal-500/40 bg-teal-100/70 px-2.5 py-1.5 text-sm text-ink outline-hidden focus:border-brand dark:bg-teal-600/20'
   const contagens = lista?.contagens ?? {}
   const total = lista?.total ?? 0
-  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA))
 
   return (
     <div className="flex min-h-screen bg-base">
@@ -222,23 +278,6 @@ export default function LigacoesDecsPage() {
             ))}
           </div>
 
-          <form
-            className="flex max-w-md gap-2"
-            onSubmit={(e) => {
-              e.preventDefault()
-              setPagina(0)
-              setConsulta(q.trim())
-            }}
-          >
-            <label className="sr-only" htmlFor="busca-ligacoes">
-              {t('buscarTermo')}
-            </label>
-            <input id="busca-ligacoes" className={entrada} value={q} maxLength={100} placeholder={t('buscarTermo')} onChange={(e) => setQ(e.target.value)} />
-            <button type="submit" className="rounded-lg border border-base-border px-3 py-1.5 text-sm text-slate-200 hover:border-brand">
-              {t('buscar')}
-            </button>
-          </form>
-
           {erro && (
             <p className="text-sm text-red-400" role="alert">
               {erro}
@@ -250,130 +289,40 @@ export default function LigacoesDecsPage() {
             </p>
           )}
 
-          <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
-            <section className={`${caixa} overflow-x-auto p-0`}>
-              <table className="w-full text-left text-sm">
-                <caption className="sr-only">{t('titulo')}</caption>
-                <thead className="text-xs text-slate-400">
-                  <tr className="border-b border-base-border">
-                    <th className="px-4 py-2.5 font-medium">{t('col.termo')}</th>
-                    <th className="px-2 py-2.5 font-medium">{t('col.codigo')}</th>
-                    <th className="px-2 py-2.5 font-medium">{t('col.nomeDecs')}</th>
-                    <th className="px-2 py-2.5 font-medium">{t('col.tipo')}</th>
-                    <th className="px-4 py-2.5 font-medium">{t('col.situacao')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {carregando ? (
-                    <tr>
-                      <td colSpan={5} className="px-4 py-6 text-center text-slate-400">
-                        {tComum('carregando')}
-                      </td>
-                    </tr>
-                  ) : (lista?.itens ?? []).length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-4 py-6 text-center text-slate-400">
-                        {t('vazio')}
-                      </td>
-                    </tr>
-                  ) : (
-                    lista!.itens.map((l) => (
-                      <tr
-                        key={l.id}
-                        aria-selected={selecionada?.id === l.id}
-                        className={`cursor-pointer border-b border-base-border/60 last:border-0 ${
-                          selecionada?.id === l.id ? 'bg-brand/10' : 'hover:bg-white/5'
-                        }`}
-                        onClick={() => escolher(l)}
-                      >
-                        <td className="px-4 py-2">
-                          <button type="button" className="text-left font-medium text-ink hover:underline" onClick={() => escolher(l)}>
-                            {l.termo}
-                          </button>
-                        </td>
-                        <td className="px-2 py-2 font-mono text-xs text-slate-400">{l.descritor}</td>
-                        <td className="px-2 py-2 text-slate-300">{l.nome_oficial.pt ?? '—'}</td>
-                        <td className="px-2 py-2 text-slate-300">{t(`tipos.${l.tipo}`)}</td>
-                        <td className="px-4 py-2">
-                          <Situacao situacao={l.situacao} texto={t(`situacao.${l.situacao}`)} />
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-              {paginas > 1 && (
-                <div className="flex items-center justify-between border-t border-base-border px-4 py-2 text-xs text-slate-400">
-                  <button type="button" disabled={pagina === 0} onClick={() => setPagina((p) => p - 1)} className="disabled:opacity-40">
-                    ← {t('anterior')}
-                  </button>
-                  <span>{t('pagina', { atual: pagina + 1, total: paginas })}</span>
-                  <button type="button" disabled={pagina + 1 >= paginas} onClick={() => setPagina((p) => p + 1)} className="disabled:opacity-40">
-                    {t('proxima')} →
-                  </button>
-                </div>
-              )}
-            </section>
-
-            <aside className={`${caixa} h-fit space-y-4`} aria-label={t('selecionada')} data-teste="ligacao-selecionada">
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">{t('selecionada')}</h2>
-              {!selecionada ? (
-                <p className="text-sm text-slate-400">{t('escolhaUma')}</p>
-              ) : (
-                <>
-                  <div>
-                    <p className="text-base font-semibold text-ink">
-                      {selecionada.termo} → <span className="font-mono text-sm">{selecionada.descritor}</span>
-                    </p>
-                    <p className="text-sm text-slate-400">{t('nomeOficial', { nome: selecionada.nome_oficial.pt ?? '—' })}</p>
-                    {selecionada.decidido_por && (
-                      <p className="mt-1 text-xs text-slate-500">
-                        {t('decididoPor', {
-                          nome: selecionada.decidido_por,
-                          data: selecionada.decidido_em ? new Date(selecionada.decidido_em).toLocaleDateString() : '',
-                        })}
-                      </p>
-                    )}
-                  </div>
-
+          <section className={`${caixa} max-w-4xl`} aria-label={t('selecionada')}>
+            <NavegadorDescritores
+              total={total}
+              posicao={pagina * POR_PAGINA + indice}
+              onIr={irPara}
+              busca={q}
+              onBusca={setQ}
+              onBuscaConfirmada={() => {
+                indiceAlvo.current = 0
+                setPagina(0)
+                setConsulta(q.trim())
+              }}
+              carregando={carregando && !lista}
+              vazio={t('vazio')}
+            >
+              {selecionada && (
+                <CartaoLigacao
+                  ligacao={selecionada}
+                  idioma={idioma}
+                  nomes={nomes}
+                  onNome={(id, valor) => setNomes((n) => ({ ...n, [id]: valor }))}
+                  podeEscrever={podeEscrever}
+                  salvando={salvando}
+                  entrada={entrada}
+                >
                   <fieldset disabled={!podeEscrever || salvando}>
                     <legend className="mb-1.5 text-sm text-ink">{t('relacao')}</legend>
                     <div className="space-y-1">
                       {TIPOS.map((tp) => (
                         <label key={tp} className="flex items-start gap-2 text-sm text-slate-300">
                           <input type="radio" name="tipo-ligacao" value={tp} checked={tipo === tp} onChange={() => setTipo(tp)} className="mt-0.5" />
-                          <span>
-                            {t(`tiposLongos.${tp}`)}
-                          </span>
+                          <span>{t(`tiposLongos.${tp}`)}</span>
                         </label>
                       ))}
-                    </div>
-                  </fieldset>
-
-                  <fieldset disabled={!podeEscrever || salvando}>
-                    <legend className="mb-1.5 text-sm text-ink">{t('nomesIdiomas')}</legend>
-                    <div className="space-y-1.5">
-                      {selecionada.rotulos
-                        .filter((r) => r.idioma !== 'pt')
-                        .map((r) => (
-                          <div key={r.id} className="flex items-center gap-2">
-                            <label htmlFor={`rotulo-${r.id}`} className="w-7 text-xs font-semibold text-slate-400">
-                              {r.idioma.toUpperCase()}
-                            </label>
-                            <input
-                              id={`rotulo-${r.id}`}
-                              lang={r.idioma}
-                              className={entrada}
-                              maxLength={200}
-                              value={nomes[r.id] ?? ''}
-                              onChange={(e) => setNomes((n) => ({ ...n, [r.id]: e.target.value }))}
-                            />
-                            <Situacao situacao={r.situacao} texto={t(`situacao.${r.situacao}`)} />
-                          </div>
-                        ))}
-                      {selecionada.rotulos.filter((r) => r.idioma !== 'pt').length === 0 && (
-                        <p className="text-xs text-slate-500">{t('semNomes')}</p>
-                      )}
                     </div>
                   </fieldset>
 
@@ -411,15 +360,119 @@ export default function LigacoesDecsPage() {
                     <p className="text-xs text-slate-500">{t('soLeitura')}</p>
                   )}
                   <p className="text-xs text-slate-500">{t('notaRejeitar')}</p>
-                </>
+                </CartaoLigacao>
               )}
-            </aside>
-          </div>
+            </NavegadorDescritores>
+          </section>
 
           <p className="text-[11px] text-slate-500">{t('credito')}</p>
         </main>
       </div>
     </div>
+  )
+}
+
+/** Uma ligacao por vez: o termo e os sinonimos NO IDIOMA DO SITE; os outros
+ *  idiomas (nomes, sinonimos e o nome oficial do DeCS) atras do globo. */
+function CartaoLigacao({
+  ligacao,
+  idioma,
+  nomes,
+  onNome,
+  podeEscrever,
+  salvando,
+  entrada,
+  children,
+}: {
+  ligacao: Ligacao
+  idioma: string
+  /** nomes por idioma sendo editados (id do rotulo -> texto) */
+  nomes: Record<number, string>
+  onNome: (rotuloId: number, valor: string) => void
+  podeEscrever: boolean
+  salvando: boolean
+  entrada: string
+  children: ReactNode
+}) {
+  const t = useTranslations('LigacoesDecs')
+  const tNav = useTranslations('NavegadorDescritores')
+  const rotuloDe = (i: string) => ligacao.rotulos.find((r) => r.idioma === i)
+  const nomeEm = (i: string): string | null => (i === 'pt' ? ligacao.termo : rotuloDe(i)?.rotulo ?? null)
+  const nomeTela = nomeEm(idioma)
+  const sinonimosTela = sinonimosNoIdioma(ligacao.sinonimos, idioma).map((s) => s.sinonimo)
+  const oficialTela = ligacao.nome_oficial[idioma] ?? null
+  const campoNome = (r: Rotulo) => (
+    <span className="mt-1 flex items-center gap-2">
+      <input
+        id={`rotulo-${r.id}`}
+        lang={r.idioma}
+        aria-label={t('nomeEmIdioma', { idioma: tNav(`idiomas.${r.idioma}`) })}
+        className={entrada}
+        maxLength={200}
+        disabled={!podeEscrever || salvando}
+        value={nomes[r.id] ?? ''}
+        onChange={(e) => onNome(r.id, e.target.value)}
+      />
+      <Situacao situacao={r.situacao} texto={t(`situacao.${r.situacao}`)} />
+    </span>
+  )
+  return (
+    <article className="space-y-4 rounded-xl border border-white/10 p-4" data-teste="ligacao-selecionada">
+      <div>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-lg font-semibold text-ink" lang={nomeTela ? idioma : 'pt'}>
+            {nomeTela ?? ligacao.termo}
+          </h2>
+          {!nomeTela && (
+            <span className="rounded-full border border-amber-400/50 px-2 py-0.5 text-[11px] text-amber-700 dark:text-amber-200">
+              {tNav('semNomeNoIdioma', { idioma: tNav(`idiomas.${idioma}`) })}
+            </span>
+          )}
+          <span className="font-mono text-sm text-slate-400">→ {ligacao.descritor}</span>
+          <Situacao situacao={ligacao.situacao} texto={t(`situacao.${ligacao.situacao}`)} />
+          <span className="text-xs text-slate-400">{t(`tipos.${ligacao.tipo}`)}</span>
+        </div>
+        <p className="mt-1 text-sm text-slate-400" lang={oficialTela ? idioma : 'pt'}>
+          {t('nomeOficial', { nome: oficialTela ?? ligacao.nome_oficial.pt ?? '—' })}
+        </p>
+        <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{tNav('sinonimosEm', { idioma: tNav(`idiomas.${idioma}`) })}</p>
+        <p className="text-sm text-ink" lang={idioma} data-teste="sinonimos-idioma">
+          {sinonimosTela.length ? sinonimosTela.join(', ') : <span className="text-xs text-slate-500">{tNav('semSinonimos')}</span>}
+        </p>
+        {idioma !== 'pt' && rotuloDe(idioma) && (
+          <div className="mt-2 text-sm text-ink">
+            {t('conferirNome', { idioma: tNav(`idiomas.${idioma}`) })}
+            {campoNome(rotuloDe(idioma)!)}
+          </div>
+        )}
+        {ligacao.decidido_por && (
+          <p className="mt-1 text-xs text-slate-500">
+            {t('decididoPor', {
+              nome: ligacao.decidido_por,
+              data: ligacao.decidido_em ? new Date(ligacao.decidido_em).toLocaleDateString() : '',
+            })}
+          </p>
+        )}
+        <OutrosIdiomas
+          idiomaAtual={idioma}
+          entradas={IDIOMAS_SITE.map((i) => ({
+            idioma: i,
+            // com caixa para conferir o nome, o texto nao se repete em cima
+            nome: i !== 'pt' && rotuloDe(i) ? '' : nomeEm(i),
+            sinonimos: sinonimosNoIdioma(ligacao.sinonimos, i).map((s) => s.sinonimo),
+            extra: (
+              <>
+                {ligacao.nome_oficial[i] && (
+                  <span className="block text-slate-500">{t('nomeOficial', { nome: ligacao.nome_oficial[i] })}</span>
+                )}
+                {i !== 'pt' && rotuloDe(i) && campoNome(rotuloDe(i)!)}
+              </>
+            ),
+          }))}
+        />
+      </div>
+      {children}
+    </article>
   )
 }
 

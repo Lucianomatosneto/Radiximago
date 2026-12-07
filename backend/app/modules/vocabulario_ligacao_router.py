@@ -25,7 +25,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -62,13 +62,16 @@ def _agora() -> datetime:
 
 
 def _serializar(m: VocabularioMapeamento, termo: TermoVocabulario, nomes: dict[str, str],
-                rotulos: list[VocabularioRotulo], decisor: str | None) -> dict:
+                rotulos: list[VocabularioRotulo], decisor: str | None,
+                sinonimos: list[SinonimoTermo] | None = None) -> dict:
     return {
         "id": m.id, "termo_id": termo.id, "termo": termo.termo, "descritor": m.descritor_ui,
         "nome_oficial": nomes, "tipo": m.tipo, "situacao": m.situacao, "justificativa": m.justificativa,
         "decidido_por": decisor, "decidido_em": m.decidido_em.isoformat() if m.decidido_em else None,
         "rotulos": [{"id": r.id, "idioma": r.idioma, "rotulo": r.rotulo, "origem": r.origem, "situacao": r.situacao}
                     for r in sorted(rotulos, key=lambda r: ("pt", "en", "es", "fr").index(r.idioma))],
+        # 07/12/2026: sinonimos do termo do Radix, com o idioma (a tela mostra so os do idioma do site)
+        "sinonimos": [{"id": s.id, "sinonimo": s.sinonimo, "idioma": s.idioma_efetivo} for s in (sinonimos or [])],
     }
 
 
@@ -76,13 +79,18 @@ def _serializar(m: VocabularioMapeamento, termo: TermoVocabulario, nomes: dict[s
 def listar_ligacoes(
     filtro: str | None = Query(default=None, max_length=20, pattern=r"^(a_conferir|validado|rejeitado|nome_diferente)$"),
     q: str | None = Query(default=None, max_length=100),
+    idioma: str = Query(default="pt", max_length=2, pattern=r"^(pt|en|es|fr)$"),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=MAX_POR_PAGINA),
     usuario: User = Depends(exigir_perfis(*PERFIS_CURADORIA)),
     db: Session = Depends(get_db),
 ):
     """Ligacoes da edicao ativa, com contagens por situacao. `nome_diferente` =
-    o nome da tela do Radix difere do DeCS (tipo diferente de "igual")."""
+    o nome da tela do Radix difere do DeCS (tipo diferente de "igual").
+
+    `idioma` (07/12/2026): ordem alfabetica pelo nome do termo no idioma do
+    site (sem nome nesse idioma, vale o portugues); `q` procura nesse nome,
+    no termo em portugues e no codigo do descritor."""
     edicao = edicao_ativa(db, SIGLA)
     if edicao is None:
         return {"edicao": None, "total": 0, "contagens": {}, "itens": []}
@@ -99,10 +107,16 @@ def listar_ligacoes(
         base = base.where(VocabularioMapeamento.tipo != "exactMatch")
     elif filtro:
         base = base.where(VocabularioMapeamento.situacao == filtro)
+    rotulo_tela = (select(VocabularioRotulo.rotulo)
+                   .where(VocabularioRotulo.termo_id == TermoVocabulario.id, VocabularioRotulo.idioma == idioma)
+                   .limit(1).correlate(TermoVocabulario).scalar_subquery())
+    nome_tela = func.coalesce(rotulo_tela, TermoVocabulario.termo) if idioma != "pt" else TermoVocabulario.termo
     if q and q.strip():
-        base = base.where(TermoVocabulario.termo.ilike(f"%{q.strip()}%"))
+        alvo = f"%{q.strip()}%"
+        base = base.where(or_(TermoVocabulario.termo.ilike(alvo), nome_tela.ilike(alvo),
+                              VocabularioMapeamento.descritor_ui.ilike(alvo)))
     total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
-    linhas = db.execute(base.order_by(TermoVocabulario.termo).offset(skip).limit(limit)).all()
+    linhas = db.execute(base.order_by(func.lower(func.unaccent(nome_tela)), VocabularioMapeamento.id).offset(skip).limit(limit)).all()
 
     uis = [m.descritor_ui for m, _ in linhas]
     nomes: dict[str, dict[str, str]] = {}
@@ -119,10 +133,15 @@ def listar_ligacoes(
         rotulos.setdefault(r.termo_id, []).append(r)
     decisores = {u.id: u.nome for u in db.scalars(select(User).where(User.id.in_(
         [m.decidido_por_id for m, _ in linhas if m.decidido_por_id])))}
+    sinonimos: dict[int, list[SinonimoTermo]] = {}
+    for s in db.scalars(select(SinonimoTermo).where(SinonimoTermo.termo_id.in_(termo_ids))
+                        .order_by(SinonimoTermo.sinonimo)):
+        sinonimos.setdefault(s.termo_id, []).append(s)
     return {
         "edicao": f"DeCS {edicao.versao}", "total": total, "contagens": contagens, "skip": skip, "limit": limit,
+        "idioma": idioma,
         "itens": [_serializar(m, t, nomes.get(m.descritor_ui, {}), rotulos.get(t.id, []),
-                              decisores.get(m.decidido_por_id)) for m, t in linhas],
+                              decisores.get(m.decidido_por_id), sinonimos.get(t.id, [])) for m, t in linhas],
     }
 
 

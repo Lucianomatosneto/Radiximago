@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Sidebar from '../../components/Sidebar'
@@ -9,6 +9,17 @@ import Topbar from '../../components/Topbar'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
+import NavegadorDescritores, { OutrosIdiomas } from '../../components/vocabulario/NavegadorDescritores'
+import {
+  IDIOMAS_SITE,
+  idiomaSite,
+  nomeNoIdioma,
+  nomeSoNoIdioma,
+  ordenarPorNome,
+  paraProcurar,
+  sinonimosNoIdioma,
+  type SinonimoComIdioma,
+} from '../../lib/termosPorIdioma'
 
 // VOCABULARIO CONTROLADO (evolutivo, sempre com uma pessoa aprovando):
 // 1. "Termos livres mais usados": textos do "Outro" que se repetem;
@@ -39,7 +50,9 @@ interface Termo {
   na_busca?: boolean
   /** aparece como opcao nas proximas curadorias (08/11/2026) */
   nas_curadorias?: boolean
-  sinonimos: { id: number; sinonimo: string }[]
+  sinonimos: SinonimoComIdioma[]
+  /** 07/12/2026: nome do termo em en/es/fr (o portugues e o proprio termo) */
+  nomes?: Record<string, string>
   quantidade_fichas: number
   /** ligadas que ja estao aprovadas (com imagem ativa) */
   quantidade_aprovadas?: number
@@ -53,6 +66,17 @@ interface Candidata {
   trecho: string
 }
 
+/** resposta da API depois de editar: guarda os numeros e os nomes que ela nao traz */
+function juntar(antes: Termo, depois: Termo): Termo {
+  return {
+    ...antes,
+    ...depois,
+    nomes: depois.nomes ?? antes.nomes,
+    quantidade_aprovadas: depois.quantidade_aprovadas ?? antes.quantidade_aprovadas,
+    quantidade_na_busca: depois.quantidade_na_busca ?? antes.quantidade_na_busca,
+  }
+}
+
 async function lerErro(r: Response, padrao: string) {
   try {
     const dados = await r.json()
@@ -63,13 +87,13 @@ async function lerErro(r: Response, padrao: string) {
   return padrao
 }
 
-const POR_VEZ = 50
-const semAcento = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 export default function VocabularioPage() {
   const router = useRouter()
   const t = useTranslations('Vocabulario')
   const tComum = useTranslations('Comum')
+  const tNav = useTranslations('NavegadorDescritores')
+  const idioma = idiomaSite(useLocale())
   const [carregando, setCarregando] = useState(true)
   const [livres, setLivres] = useState<TermoLivre[]>([])
   const [termos, setTermos] = useState<Termo[]>([])
@@ -77,23 +101,45 @@ export default function VocabularioPage() {
   const [aviso, setAviso] = useState('')
   // formulario de promover (aberto para um texto livre ou "novo termo")
   const [promovendo, setPromovendo] = useState<{ termo: string; categoria: string; decs: string; sinonimos: string } | null>(null)
-  const [novoSinonimo, setNovoSinonimo] = useState<Record<number, string>>({})
+  // caixa "acrescentar sinonimo", por termo e idioma ("12:en")
+  const [novoSinonimo, setNovoSinonimo] = useState<Record<string, string>>({})
   const [conferindo, setConferindo] = useState<{ termo: Termo; itens: Candidata[]; marcadas: number[] } | null>(null)
   // definicao sendo escrita, por termo
   const [definindo, setDefinindo] = useState<Record<number, { definicao: string; fonte: string }>>({})
 
   // BUG-20 (relatorio de 06/12/2026): a lista desenhava TODOS os termos de uma
-  // vez (mais de 1.600 botoes). Agora mostra de 50 em 50, com um filtro.
+  // vez (mais de 1.600 botoes). 07/12/2026 (pedido do Luciano): agora mostra
+  // UM termo por vez, em ordem alfabetica no idioma do site, com setas para o
+  // anterior e o seguinte e uma caixa para achar um termo especifico.
   const [filtro, setFiltro] = useState('')
-  const [quantos, setQuantos] = useState(POR_VEZ)
+  const [posicao, setPosicao] = useState(0)
+  const [irParaId, setIrParaId] = useState<number | null>(null)
+  const nomeTela = (x: Termo) => nomeNoIdioma(x, idioma).nome
+  const ordenados = useMemo(() => ordenarPorNome(termos, idioma, nomeTela), [termos, idioma]) // eslint-disable-line react-hooks/exhaustive-deps
   const filtrados = useMemo(() => {
-    const alvo = semAcento(filtro.trim())
-    if (!alvo) return termos
-    return termos.filter(
-      (x) => semAcento(x.termo).includes(alvo) || (x.codigo_decs ?? '').toLowerCase().includes(alvo) || x.sinonimos.some((sn) => semAcento(sn.sinonimo).includes(alvo)),
+    const alvo = paraProcurar(filtro)
+    if (!alvo) return ordenados
+    return ordenados.filter(
+      (x) =>
+        paraProcurar(nomeTela(x)).includes(alvo) ||
+        paraProcurar(x.termo).includes(alvo) ||
+        Object.values(x.nomes ?? {}).some((n) => paraProcurar(n).includes(alvo)) ||
+        (x.codigo_decs ?? '').toLowerCase().includes(alvo) ||
+        x.sinonimos.some((sn) => paraProcurar(sn.sinonimo).includes(alvo)),
     )
-  }, [termos, filtro])
-  const aVista = useMemo(() => filtrados.slice(0, quantos), [filtrados, quantos])
+  }, [ordenados, filtro]) // eslint-disable-line react-hooks/exhaustive-deps
+  const posicaoValida = Math.min(posicao, Math.max(0, filtrados.length - 1))
+  const atual: Termo | undefined = filtrados[posicaoValida]
+  const aVista = useMemo(() => (atual ? [atual] : []), [atual])
+  // termo recem-criado: o navegador vai ate ele
+  useEffect(() => {
+    if (irParaId === null) return
+    const i = filtrados.findIndex((x) => x.id === irParaId)
+    if (i >= 0) {
+      setPosicao(i)
+      setIrParaId(null)
+    }
+  }, [filtrados, irParaId])
   // "quantas a busca devolve": pedido so para os termos a vista que ainda nao tem o numero
   const pedindo = useRef(new Set<number>())
   useEffect(() => {
@@ -128,7 +174,8 @@ export default function VocabularioPage() {
         fetch(`${API}/vocabulario/termos-livres`, { credentials: 'include' }),
         // BUG-20 (06/12/2026): sem "quantas a busca devolve" (era o que levava ~19 s);
         // esse numero vem depois, so dos termos a vista (efeito abaixo)
-        fetch(`${API}/vocabulario?incluir_inativos=true&com_contagem_busca=true&sem_contagem_na_busca=true`, { credentials: 'include' }),
+        // 07/12/2026: com os nomes do termo em en/es/fr (a tela mostra so o idioma do site)
+        fetch(`${API}/vocabulario?incluir_inativos=true&com_contagem_busca=true&sem_contagem_na_busca=true&com_nomes=true`, { credentials: 'include' }),
       ])
       if (!rLivres.ok || !rTermos.ok) {
         setErro(t('erroCarregar'))
@@ -176,6 +223,8 @@ export default function VocabularioPage() {
     const termo: Termo = await r.json()
     setPromovendo(null)
     mostrarAviso(t('termoCriado', { termo: termo.termo }))
+    setFiltro('')
+    setIrParaId(termo.id)
     await carregar()
     void abrirConferencia(termo)
   }
@@ -199,7 +248,7 @@ export default function VocabularioPage() {
       return false
     }
     const atualizado: Termo = await r.json()
-    setTermos((lista) => lista.map((x) => (x.id === atualizado.id ? atualizado : x)))
+    setTermos((lista) => lista.map((x) => (x.id === atualizado.id ? juntar(x, atualizado) : x)))
     return true
   }
 
@@ -209,14 +258,15 @@ export default function VocabularioPage() {
     }
   }
 
-  async function adicionarSinonimo(termo: Termo) {
-    const valor = (novoSinonimo[termo.id] ?? '').trim()
+  async function adicionarSinonimo(termo: Termo, idiomaSinonimo: string = idioma) {
+    const chave = `${termo.id}:${idiomaSinonimo}`
+    const valor = (novoSinonimo[chave] ?? '').trim()
     if (!valor) return
     const r = await fetchOuNulo(`${API}/vocabulario/termos/${termo.id}/sinonimos`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sinonimo: valor }),
+      body: JSON.stringify({ sinonimo: valor, idioma: idiomaSinonimo }),
     })
     if (!r) {
       setErro(tComum('semConexao'))
@@ -227,8 +277,8 @@ export default function VocabularioPage() {
       return
     }
     const atualizado: Termo = await r.json()
-    setTermos((lista) => lista.map((x) => (x.id === atualizado.id ? atualizado : x)))
-    setNovoSinonimo((m) => ({ ...m, [termo.id]: '' }))
+    setTermos((lista) => lista.map((x) => (x.id === atualizado.id ? juntar(x, atualizado) : x)))
+    setNovoSinonimo((m) => ({ ...m, [chave]: '' }))
     // o sinonimo pode ter saido da lista de termos livres
     fetch(`${API}/vocabulario/termos-livres`, { credentials: 'include' })
       .then((x) => (x.ok ? x.json() : null))
@@ -481,32 +531,58 @@ export default function VocabularioPage() {
                   + {t('novoTermo')}
                 </button>
               </div>
-              {termos.length > POR_VEZ && (
-                <div className="mb-3 flex flex-wrap items-center gap-2">
-                  <input
-                    type="search"
-                    value={filtro}
-                    onChange={(e) => {
-                      setFiltro(e.target.value)
-                      setQuantos(POR_VEZ)
-                    }}
-                    placeholder={t('filtroTermos')}
-                    aria-label={t('filtroTermos')}
-                    className="min-w-56 flex-1 rounded-lg border border-white/15 bg-black/20 px-3 py-1.5 text-sm text-ink placeholder:text-slate-500"
-                  />
-                  <span className="text-xs text-slate-400" role="status">{t('mostrandoTermos', { visiveis: aVista.length, total: filtrados.length })}</span>
-                </div>
-              )}
               {termos.length === 0 ? (
                 <p className="text-sm text-slate-500">{t('oficiaisVazio')}</p>
-              ) : filtrados.length === 0 ? (
-                <p className="text-sm text-slate-500">{t('filtroVazio')}</p>
               ) : (
-                <ul className="space-y-3">
-                  {aVista.map((termo) => (
-                    <li key={termo.id} className={`rounded-xl border border-white/10 p-3 ${termo.ativo ? '' : 'opacity-60'}`}>
+                <NavegadorDescritores
+                  total={filtrados.length}
+                  posicao={posicaoValida}
+                  onIr={setPosicao}
+                  busca={filtro}
+                  onBusca={(texto) => {
+                    setFiltro(texto)
+                    setPosicao(0)
+                  }}
+                  vazio={t('filtroVazio')}
+                >
+                  {atual && (() => {
+                    const termo = atual
+                    const nome = nomeNoIdioma(termo, idioma)
+                    const sinonimosTela = sinonimosNoIdioma(termo.sinonimos, idioma)
+                    const caixaSinonimo = (idiomaSinonimo: string, pequena = false) => {
+                      const chave = `${termo.id}:${idiomaSinonimo}`
+                      return (
+                        <input
+                          className={`rounded-full border border-white/15 bg-transparent px-2 py-0.5 text-xs text-ink outline-hidden focus:border-teal-300 ${pequena ? 'mt-1 w-48' : 'w-44'}`}
+                          placeholder={t('adicionarSinonimo')}
+                          lang={idiomaSinonimo}
+                          // BUG-24 (06/12/2026): leitor de tela nao le "placeholder" como rotulo
+                          aria-label={tNav('adicionarSinonimoEm', { termo: termo.termo, idioma: tNav(`idiomas.${idiomaSinonimo}`) })}
+                          value={novoSinonimo[chave] ?? ''}
+                          onChange={(e) => setNovoSinonimo((m) => ({ ...m, [chave]: e.target.value }))}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') void adicionarSinonimo(termo, idiomaSinonimo)
+                          }}
+                        />
+                      )
+                    }
+                    const chipSinonimo = (s: SinonimoComIdioma) => (
+                      <span key={s.id} className="inline-flex items-center gap-1 rounded-full border border-white/15 px-2 py-0.5 text-xs text-slate-200">
+                        {s.sinonimo}
+                        <button type="button" onClick={() => removerSinonimo(termo, s.id)} className="text-slate-500 hover:text-red-400" aria-label={t('removerSinonimo')}>
+                          ✕
+                        </button>
+                      </span>
+                    )
+                    return (
+                    <article key={termo.id} className={`rounded-xl border border-white/10 p-3 ${termo.ativo ? '' : 'opacity-60'}`} data-teste="termo-atual">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-ink">{termo.termo}</span>
+                        <h3 className="text-base font-semibold text-ink" lang={nome.traduzido ? idioma : 'pt'}>{nome.nome}</h3>
+                        {!nome.traduzido && (
+                          <span className="rounded-full border border-amber-400/50 px-2 py-0.5 text-[11px] text-amber-700 dark:text-amber-200">
+                            {tNav('semNomeNoIdioma', { idioma: tNav(`idiomas.${idioma}`) })}
+                          </span>
+                        )}
                         <span className="rounded-full bg-teal-400/10 px-2 py-0.5 text-[11px] text-teal-200">{t(`categorias.${termo.categoria}`)}</span>
                         {termo.codigo_decs && <span className="text-[11px] text-slate-400">DeCS {termo.codigo_decs}</span>}
                         <span className="ml-auto text-right text-xs text-slate-400">
@@ -528,27 +604,27 @@ export default function VocabularioPage() {
                           {t('buscaPorTexto', { quantidade: (termo.quantidade_na_busca ?? 0) - (termo.quantidade_aprovadas ?? 0) })}
                         </p>
                       )}
-                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                        {termo.sinonimos.map((s) => (
-                          <span key={s.id} className="flex items-center gap-1 rounded-full border border-white/15 px-2 py-0.5 text-xs text-slate-200">
-                            {s.sinonimo}
-                            <button type="button" onClick={() => removerSinonimo(termo, s.id)} className="text-slate-500 hover:text-red-400" aria-label={t('removerSinonimo')}>
-                              ✕
-                            </button>
-                          </span>
-                        ))}
-                        <input
-                          className="w-40 rounded-full border border-white/15 bg-transparent px-2 py-0.5 text-xs text-ink outline-hidden focus:border-teal-300"
-                          placeholder={t('adicionarSinonimo')}
-                          // BUG-24 (06/12/2026): leitor de tela nao le "placeholder" como rotulo
-                          aria-label={t('adicionarSinonimoDe', { termo: termo.termo })}
-                          value={novoSinonimo[termo.id] ?? ''}
-                          onChange={(e) => setNovoSinonimo((m) => ({ ...m, [termo.id]: e.target.value }))}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') void adicionarSinonimo(termo)
-                          }}
-                        />
+                      {/* 07/12/2026: so os sinonimos do idioma do site */}
+                      <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{tNav('sinonimosEm', { idioma: tNav(`idiomas.${idioma}`) })}</p>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5" lang={idioma} data-teste="sinonimos-idioma">
+                        {sinonimosTela.map(chipSinonimo)}
+                        {sinonimosTela.length === 0 && <span className="text-xs text-slate-500">{tNav('semSinonimos')}</span>}
+                        {caixaSinonimo(idioma)}
                       </div>
+                      <OutrosIdiomas
+                        idiomaAtual={idioma}
+                        entradas={IDIOMAS_SITE.map((i) => ({
+                          idioma: i,
+                          nome: nomeSoNoIdioma(termo, i),
+                          sinonimos: [],
+                          extra: (
+                            <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                              {sinonimosNoIdioma(termo.sinonimos, i).map(chipSinonimo)}
+                              {caixaSinonimo(i, true)}
+                            </span>
+                          ),
+                        }))}
+                      />
                       {/* 22/11/2026 (B14): definicao do achado, com a fonte -
                           aparece no "?" das marcacoes do visualizador */}
                       <div className="mt-2 rounded-lg border border-white/10 bg-white/[0.02] p-2 text-xs">
@@ -649,14 +725,10 @@ export default function VocabularioPage() {
                           {termo.ativo ? t('desativar') : t('reativar')}
                         </button>
                       </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {filtrados.length > aVista.length && (
-                <button type="button" className={`${botao} mt-3`} onClick={() => setQuantos((q) => q + POR_VEZ)}>
-                  {t('mostrarMaisTermos', { quantidade: Math.min(POR_VEZ, filtrados.length - aVista.length) })}
-                </button>
+                    </article>
+                    )
+                  })()}
+                </NavegadorDescritores>
               )}
             </section>
           </div>

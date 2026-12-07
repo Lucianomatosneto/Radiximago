@@ -260,3 +260,88 @@ def test_descritores_ligados_para_a_lista_de_achados(client, cenario, curador, e
     assert meus[t_a]["descritor"] == "D900001" and meus[t_a]["situacao"] == "a_conferir"
     assert meus[t_a]["nomes"].get("pt") and meus[t_a]["termo_normalizado"]
     assert client.get("/vocabulario/descritores-ligados", headers=estudante).status_code == 403
+
+
+# --- 07/12/2026 (pedido do Luciano): cada idioma do site so com os seus termos ---
+
+def test_ligacoes_em_ordem_e_busca_no_idioma_do_site(client, db, cenario, curador):
+    from app.modules.vocabulario import SinonimoTermo
+
+    termo_a, _, nome_a = cenario["a"]
+    db.add(SinonimoTermo(termo_id=termo_a, sinonimo=f"sin pt {nome_a}", sinonimo_normalizado=normalizar(f"sin pt {nome_a}")))
+    db.add(SinonimoTermo(termo_id=termo_a, sinonimo=f"syn en {nome_a}", sinonimo_normalizado=normalizar(f"syn en {nome_a}"),
+                         idioma="en"))
+    db.commit()
+    r = client.get("/vocabulario/ligacoes", params={"idioma": "en", "q": "EN ", "limit": 100}, headers=curador)
+    assert r.status_code == 200, r.text
+    itens = _meus(r.json()["itens"], cenario)
+    nomes_en = [next(x["rotulo"] for x in i["rotulos"] if x["idioma"] == "en") for i in itens]
+    assert nomes_en == sorted(nomes_en, key=str.lower) and len(nomes_en) == 2
+    item_a = next(i for i in itens if i["termo_id"] == termo_a)
+    assert {(s["sinonimo"][:6], s["idioma"]) for s in item_a["sinonimos"]} == {("sin pt", "pt"), ("syn en", "en")}
+    # o codigo do descritor tambem acha
+    r = client.get("/vocabulario/ligacoes", params={"q": "D900002"}, headers=curador)
+    assert [i["termo_id"] for i in _meus(r.json()["itens"], cenario)] == [cenario["b"][0]]
+    # idioma fora dos 4 do site: 422
+    assert client.get("/vocabulario/ligacoes", params={"idioma": "de"}, headers=curador).status_code == 422
+
+
+def test_sinonimo_guarda_idioma_e_nomes_so_para_a_equipe(client, cenario, curador, estudante):
+    termo_a, _, nome_a = cenario["a"]
+    r = client.post(f"/vocabulario/termos/{termo_a}/sinonimos", json={"sinonimo": f"fr syn {nome_a}", "idioma": "fr"},
+                    headers=curador)
+    assert r.status_code == 200, r.text
+    assert {"sinonimo": f"fr syn {nome_a}", "idioma": "fr"}.items() <= next(
+        s for s in r.json()["sinonimos"] if s["sinonimo"].startswith("fr syn")).items()
+    assert r.json()["nomes"] == {"en": f"EN {nome_a}"}
+    assert client.post(f"/vocabulario/termos/{termo_a}/sinonimos", json={"sinonimo": "xx yy", "idioma": "de"},
+                       headers=curador).status_code == 422
+
+    com = client.get("/vocabulario", params={"com_nomes": "true"}, headers=curador).json()["termos"]
+    assert next(t for t in com if t["id"] == termo_a)["nomes"] == {"en": f"EN {nome_a}"}
+    sem = client.get("/vocabulario", params={"com_nomes": "true"}, headers=estudante).json()["termos"]
+    assert "nomes" not in next(t for t in sem if t["id"] == termo_a)
+
+
+def test_script_classifica_idioma_dos_sinonimos(db, cenario, monkeypatch):
+    from scripts import classificar_idioma_sinonimos as script
+
+    from app.modules.vocabulario import SinonimoTermo
+
+    monkeypatch.setattr(script, "SIGLA", rota.SIGLA)
+    monkeypatch.setattr(script, "CAMINHOS_VTRI", ())
+    termo_a, _, nome_a = cenario["a"]
+    textos = {"en": f"EN {nome_a}", "es": "lesión dental ficticia", "?": f"texto sem idioma {nome_a}",
+              "pt": f"ja tem idioma {nome_a}"}
+    ids = {}
+    for chave, texto in textos.items():
+        s = SinonimoTermo(termo_id=termo_a, sinonimo=texto, sinonimo_normalizado=normalizar(texto),
+                          idioma="pt" if chave == "pt" else None)
+        db.add(s)
+        db.flush()
+        ids[chave] = s.id
+    # texto de OUTRO descritor do DeCS (o termo b esta ligado ao D900002): achado pela busca geral
+    outro = SinonimoTermo(termo_id=cenario["b"][0], sinonimo="concepto solo traducido",
+                          sinonimo_normalizado=normalizar("concepto solo traducido"))
+    db.add(outro)
+    db.flush()
+    ids["geral"] = outro.id
+    db.commit()
+    antes = db.query(AuditLog).filter(AuditLog.acao == script.ACAO_AUDITORIA).count()
+
+    simulado = script.classificar(db, aplicar=False)
+    assert simulado.por_idioma["en"] >= 1 and simulado.por_idioma["es"] >= 1
+    db.expire_all()
+    assert db.get(SinonimoTermo, ids["en"]).idioma is None  # simulacao nao grava
+
+    script.classificar(db, aplicar=True)
+    db.expire_all()
+    assert db.get(SinonimoTermo, ids["en"]).idioma == "en"
+    assert db.get(SinonimoTermo, ids["es"]).idioma == "es"
+    assert db.get(SinonimoTermo, ids["geral"]).idioma == "es"
+    assert db.get(SinonimoTermo, ids["?"]).idioma is None  # nao descoberto: continua portugues
+    assert db.get(SinonimoTermo, ids["pt"]).idioma == "pt"  # ja preenchido: nunca troca
+    assert db.query(AuditLog).filter(AuditLog.acao == script.ACAO_AUDITORIA).count() == antes + 1
+
+    de_novo = script.classificar(db, aplicar=True)  # idempotente
+    assert de_novo.classificados == 0

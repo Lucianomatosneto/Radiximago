@@ -4,7 +4,9 @@
 // Modelo da Fase 0 dos testes de telas (13/11/2026): cada teste confere algo
 // que a pessoa VE ou que a tela PEDE ao servidor. Nada de dado real: termos,
 // fichas e mensagens abaixo sao inventados.
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
+import mensagensEn from '../../../../frontend/messages/en.json'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import VocabularioPage from '../../../../frontend/src/app/vocabulario/page'
@@ -36,7 +38,7 @@ const TERMO = {
 const TERMO_INATIVO = { ...TERMO, id: 11, termo: 'Termo antigo', categoria: 'outro', codigo_decs: null, ativo: false, sinonimos: [], quantidade_fichas: 0, quantidade_aprovadas: 0, quantidade_na_busca: 0 }
 
 const LIVRES = 'GET /vocabulario/termos-livres'
-const OFICIAIS = 'GET /vocabulario?incluir_inativos=true&com_contagem_busca=true&sem_contagem_na_busca=true'
+const OFICIAIS = 'GET /vocabulario?incluir_inativos=true&com_contagem_busca=true&sem_contagem_na_busca=true&com_nomes=true'
 
 function rotasPadrao(extra: Record<string, Rota> = {}): Record<string, Rota> {
   return {
@@ -136,6 +138,11 @@ describe('carregar a tela', () => {
     expect((within(item).getByRole('checkbox', { name: 'Opção na Pesquisa avançada' }) as HTMLInputElement).checked).toBe(true)
     expect(within(item).getByRole('button', { name: 'Desativar' })).toBeTruthy()
 
+    // 07/12/2026: um termo por vez; a seta "Próximo" passa para o seguinte (ordem alfabetica)
+    expect(screen.getByText('1 de 2')).toBeTruthy()
+    expect(screen.queryByRole('heading', { level: 3, name: 'Termo antigo' })).toBeNull()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Próximo' }))
+    expect(screen.getByText('2 de 2')).toBeTruthy()
     // termo inativo: sem avisos e com o botao "Reativar"
     const inativo = cartaoDoTermo('Termo antigo')
     expect(within(inativo).getByText('Outro')).toBeTruthy()
@@ -248,7 +255,7 @@ describe('sinonimos', () => {
     await usuario.clear(campo)
     await usuario.type(campo, ' nódulo pulpar {Enter}')
     expect(await within(item).findByText(/^nódulo pulpar/)).toBeTruthy()
-    expect(servidor.alteracoes()).toEqual([{ metodo: 'POST', caminho: '/vocabulario/termos/10/sinonimos', corpo: { sinonimo: 'nódulo pulpar' } }])
+    expect(servidor.alteracoes()).toEqual([{ metodo: 'POST', caminho: '/vocabulario/termos/10/sinonimos', corpo: { sinonimo: 'nódulo pulpar', idioma: 'pt' } }])
     expect(campo.value).toBe('')
     expect(await screen.findByText('Nenhum texto livre repetido por enquanto.')).toBeTruthy()
   })
@@ -362,9 +369,9 @@ describe('conferir fichas de um termo ja existente', () => {
   })
 })
 
-/** o cartao (item da lista) de um termo oficial, achado pelo nome */
+/** o cartao do termo oficial que esta na tela (07/12/2026: um por vez), achado pelo nome */
 function cartaoDoTermo(nome: string): HTMLElement {
-  return screen.getByText(nome, { selector: 'span' }).closest('li') as HTMLElement
+  return screen.getByRole('heading', { level: 3, name: nome }).closest('article') as HTMLElement
 }
 
 // PEDIDO DO VIDEO (22/11/2026, B14): cada termo ganha uma DEFINICAO, sempre
@@ -413,45 +420,122 @@ describe('definicao de cada termo', () => {
 })
 
 // BUG-20 (relatorio de 06/12/2026): a tela levava ~19 s e desenhava mais de
-// 1.600 botoes. Agora: 50 termos por vez, filtro, e "quantas a busca devolve"
-// pedido so para os termos a vista.
-describe('BUG-20: lista grande', () => {
+// 1.600 botoes. 07/12/2026 (pedido do Luciano): UM termo por vez, em ordem
+// alfabetica, com setas e uma caixa para achar um termo; "quantas a busca
+// devolve" e pedido so para o termo a vista.
+describe('BUG-20: lista grande, um termo por vez', () => {
   const MUITOS = Array.from({ length: 120 }, (_, i) => {
     const { quantidade_na_busca: _fora, ...base } = TERMO
     return { ...base, id: 100 + i, termo: i === 119 ? 'Zigoma raro' : `Termo ${String(i).padStart(3, '0')}`, sinonimos: [], codigo_decs: null }
   })
+  // fora de ordem de proposito: a tela ordena
+  const EMBARALHADOS = [...MUITOS].reverse()
 
-  it('mostra 50 por vez, pede a contagem so dos visiveis e "Mostrar mais" traz os proximos', async () => {
+  it('mostra so o primeiro (ordem alfabetica), pede a contagem so dele e as setas andam', async () => {
     const usuario = userEvent.setup()
     const servidor = await abrir(
       rotasPadrao({
-        [OFICIAIS]: { corpo: { termos: MUITOS } },
+        [OFICIAIS]: { corpo: { termos: EMBARALHADOS } },
         'GET /vocabulario/contagem-busca?*': (p) => ({
           corpo: { contagens: Object.fromEntries(new URLSearchParams(p.caminho.split('?')[1]).get('ids')!.split(',').map((id) => [id, 7])) },
         }),
       }),
     )
-    expect(await screen.findByText('Mostrando 50 de 120')).toBeTruthy()
-    expect(screen.getByText('Termo 049')).toBeTruthy()
-    expect(screen.queryByText('Termo 050')).toBeNull()
+    expect(await screen.findByText('1 de 120')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 3, name: 'Termo 000' })).toBeTruthy()
+    expect(screen.queryByText('Termo 001')).toBeNull()
+    expect((screen.getByRole('button', { name: 'Anterior' }) as HTMLButtonElement).disabled).toBe(true)
     await waitFor(() => expect(servidor.pedidos.filter((p) => p.caminho.startsWith('/vocabulario/contagem-busca'))).toHaveLength(1))
-    const primeiro = servidor.pedidos.find((p) => p.caminho.startsWith('/vocabulario/contagem-busca'))!
-    expect(new URLSearchParams(primeiro.caminho.split('?')[1]).get('ids')!.split(',')).toHaveLength(50)
-    await waitFor(() => expect(within(cartaoDoTermo('Termo 000')).getByText(/7/)).toBeTruthy())
+    expect(servidor.pedidos.find((p) => p.caminho.startsWith('/vocabulario/contagem-busca'))!.caminho).toBe('/vocabulario/contagem-busca?ids=100')
+    await waitFor(() => expect(cartaoDoTermo('Termo 000').textContent).toContain('7 na busca'))
 
-    await usuario.click(screen.getByRole('button', { name: 'Mostrar mais 50' }))
-    expect(screen.getByText('Termo 099')).toBeTruthy()
-    expect(screen.getByText('Mostrando 100 de 120')).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: 'Próximo' }))
+    expect(screen.getByRole('heading', { level: 3, name: 'Termo 001' })).toBeTruthy()
+    expect(screen.getByText('2 de 120')).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: 'Anterior' }))
+    expect(screen.getByRole('heading', { level: 3, name: 'Termo 000' })).toBeTruthy()
   })
 
-  it('o filtro acha o termo sem acento e sem diferenciar maiusculas', async () => {
+  it('a caixa acha o termo sem acento e sem diferenciar maiusculas', async () => {
     const usuario = userEvent.setup()
     await abrir(rotasPadrao({ [OFICIAIS]: { corpo: { termos: MUITOS } }, 'GET /vocabulario/contagem-busca?*': { corpo: { contagens: {} } } }))
-    await usuario.type(await screen.findByRole('searchbox', { name: /Filtrar por termo/ }), 'ZIGOMA')
-    expect(screen.getByText('Zigoma raro')).toBeTruthy()
-    expect(screen.getByText('Mostrando 1 de 1')).toBeTruthy()
-    await usuario.clear(screen.getByRole('searchbox', { name: /Filtrar por termo/ }))
-    await usuario.type(screen.getByRole('searchbox', { name: /Filtrar por termo/ }), 'nao existe')
+    const caixa = await screen.findByRole('searchbox', { name: /Achar um descritor/ })
+    await usuario.type(caixa, 'ZIGOMA')
+    expect(screen.getByRole('heading', { level: 3, name: 'Zigoma raro' })).toBeTruthy()
+    expect(screen.getByText('1 de 1')).toBeTruthy()
+    await usuario.clear(caixa)
+    await usuario.type(caixa, 'nao existe')
     expect(screen.getByText('Nenhum termo com esse filtro.')).toBeTruthy()
+  })
+})
+
+// 07/12/2026 (pedido do Luciano): no site em portugues, so o nome e os
+// sinonimos em portugues; os outros idiomas ficam atras do icone de globo.
+describe('cada idioma do site so com os seus termos', () => {
+  const MISTO = {
+    ...TERMO,
+    nomes: { en: 'Pulp Calcification', es: 'Calcificación de la Pulpa' },
+    sinonimos: [
+      { id: 100, sinonimo: 'pedra pulpar', idioma: 'pt' },
+      { id: 101, sinonimo: 'pulp stone', idioma: 'en' },
+      { id: 102, sinonimo: 'cálculo pulpar', idioma: 'es' },
+    ],
+  }
+
+  it('mostra so os sinonimos em portugues; o globo abre os outros idiomas', async () => {
+    const usuario = userEvent.setup()
+    await abrir(rotasPadrao({ [OFICIAIS]: { corpo: { termos: [MISTO] } } }))
+    const item = cartaoDoTermo('Calcificação pulpar')
+    const sinonimos = item.querySelector('[data-teste="sinonimos-idioma"]') as HTMLElement
+    expect(sinonimos.textContent).toContain('pedra pulpar')
+    expect(sinonimos.textContent).not.toContain('pulp stone')
+    expect(screen.queryByText('Pulp Calcification')).toBeNull()
+
+    await usuario.click(within(item).getByRole('button', { name: 'Outros idiomas' }))
+    const painel = item.querySelector('[data-teste="painel-outros-idiomas"]') as HTMLElement
+    expect(painel.textContent).toContain('Inglês')
+    expect(within(painel).getByText('Pulp Calcification')).toBeTruthy()
+    expect(within(painel).getByText('pulp stone')).toBeTruthy()
+    expect(within(painel).getByText('Calcificación de la Pulpa')).toBeTruthy()
+    expect(painel.textContent).toContain('Francês')
+    expect(within(painel).getByText('ainda sem nome neste idioma')).toBeTruthy()
+  })
+
+  it('site em ingles: nome e sinonimos em ingles, ordem alfabetica do ingles; sem nome em ingles, avisa', async () => {
+    const usuario = userEvent.setup()
+    // em portugues "Calcificação" vem antes de "Termo"; em ingles "Old term" (sem traducao: "Termo antigo") vem depois de "Pulp..."
+    const SEM_INGLES = { ...TERMO_INATIVO, nomes: {} }
+    const ZEBRA = { ...TERMO, id: 12, termo: 'Abrasão', nomes: { en: 'Zebra abrasion' }, sinonimos: [] }
+    servidorFalso(rotasPadrao({ [OFICIAIS]: { corpo: { termos: [MISTO, SEM_INGLES, ZEBRA] } } }))
+    render(
+      <NextIntlClientProvider locale="en" messages={mensagensEn} timeZone="America/Sao_Paulo">
+        <VocabularioPage />
+      </NextIntlClientProvider>,
+    )
+    const primeiro = (await screen.findByRole('heading', { level: 3, name: 'Pulp Calcification' })).closest('article') as HTMLElement
+    const sinonimos = primeiro.querySelector('[data-teste="sinonimos-idioma"]') as HTMLElement
+    expect(sinonimos.textContent).toContain('pulp stone')
+    expect(sinonimos.textContent).not.toContain('pedra pulpar')
+    await usuario.click(screen.getByRole('button', { name: 'Next' }))
+    // "Termo antigo" nao tem nome em ingles: aparece em portugues, com aviso
+    expect(screen.getByRole('heading', { level: 3, name: 'Termo antigo' })).toBeTruthy()
+    expect(screen.getByText('no name in English yet: shown in Portuguese')).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByRole('heading', { level: 3, name: 'Zebra abrasion' })).toBeTruthy()
+  })
+
+  it('sinonimo acrescentado pelo globo vai com o idioma escolhido', async () => {
+    const usuario = userEvent.setup()
+    const servidor = await abrir(
+      rotasPadrao({
+        [OFICIAIS]: { corpo: { termos: [MISTO] } },
+        'POST /vocabulario/termos/10/sinonimos': (p) => ({ corpo: { ...MISTO, sinonimos: [...MISTO.sinonimos, { id: 103, ...(p.corpo as object) }] } }),
+      }),
+    )
+    const item = cartaoDoTermo('Calcificação pulpar')
+    await usuario.click(within(item).getByRole('button', { name: 'Outros idiomas' }))
+    await usuario.type(within(item).getByRole('textbox', { name: 'Acrescentar sinônimo de Calcificação pulpar em Francês' }), 'calcul pulpaire{Enter}')
+    expect(servidor.alteracoes()[0].corpo).toEqual({ sinonimo: 'calcul pulpaire', idioma: 'fr' })
+    expect(await within(item).findByText('calcul pulpaire')).toBeTruthy()
   })
 })

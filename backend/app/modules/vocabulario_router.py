@@ -3,7 +3,9 @@ Roteador do vocabulario controlado (ver app/modules/vocabulario.py).
 
 Leitura (qualquer usuario logado - usado pela Pesquisa avancada e pela
 curadoria por voz):
-- GET    /vocabulario                         -> termos ativos + sinonimos
+- GET    /vocabulario                         -> termos ativos + sinonimos (cada um com
+                                                 o idioma; com_nomes=true acrescenta o nome
+                                                 do termo em en/es/fr - so perfis de ficha)
 
 Gestao (administrador, suporte e curador):
 - GET    /vocabulario/termos-livres           -> textos livres ("Outro") mais repetidos
@@ -94,8 +96,13 @@ class TermoEdicao(BaseModel):
         return self
 
 
+Idioma = Literal["pt", "en", "es", "fr"]
+
+
 class SinonimoEntrada(BaseModel):
     sinonimo: str = Field(min_length=2, max_length=150)
+    # 07/12/2026: em que idioma e o sinonimo (a tela manda o idioma do site)
+    idioma: Idioma = "pt"
 
 
 class VinculoEntrada(BaseModel):
@@ -119,8 +126,22 @@ def _ja_existe(db: Session, normalizado: str, ignorar_termo_id: int | None = Non
     return db.query(SinonimoTermo).filter(SinonimoTermo.sinonimo_normalizado == normalizado).first() is not None
 
 
+def _nomes_por_idioma(db: Session, termo_ids: list[int] | None = None) -> dict[int, dict[str, str]]:
+    """Nome do termo em en/es/fr (camada de curadoria do Radix, vocabulario_rotulo).
+    O portugues e sempre o proprio termo."""
+    from app.modules.vocabulario_ligacao import VocabularioRotulo
+
+    consulta = db.query(VocabularioRotulo).filter(VocabularioRotulo.idioma != "pt")
+    if termo_ids is not None:
+        consulta = consulta.filter(VocabularioRotulo.termo_id.in_(termo_ids))
+    nomes: dict[int, dict[str, str]] = defaultdict(dict)
+    for r in consulta.all():
+        nomes[r.termo_id][r.idioma] = r.rotulo
+    return nomes
+
+
 def _serializar(termo: TermoVocabulario, quantidade: int = 0, aprovadas: int | None = None,
-                na_busca: int | None = None) -> dict:
+                na_busca: int | None = None, nomes: dict[str, str] | None = None) -> dict:
     dados = {
         "id": termo.id,
         "termo": termo.termo,
@@ -131,10 +152,12 @@ def _serializar(termo: TermoVocabulario, quantidade: int = 0, aprovadas: int | N
         "ativo": termo.ativo,
         "na_busca": termo.na_busca is not False,
         "nas_curadorias": termo.nas_curadorias is not False,
-        "sinonimos": [{"id": s.id, "sinonimo": s.sinonimo} for s in termo.sinonimos],
+        "sinonimos": [{"id": s.id, "sinonimo": s.sinonimo, "idioma": s.idioma_efetivo} for s in termo.sinonimos],
         # fichas LIGADAS ao termo (qualquer situacao: rascunho, em analise, aprovada...)
         "quantidade_fichas": quantidade,
     }
+    if nomes is not None:
+        dados["nomes"] = nomes
     if aprovadas is not None:
         # das ligadas, quantas ja estao APROVADAS e com a imagem ativa (as unicas que a busca mostra)
         dados["quantidade_aprovadas"] = aprovadas
@@ -202,6 +225,7 @@ def listar_vocabulario(
     incluir_inativos: bool = False,
     com_contagem_busca: bool = False,
     sem_contagem_na_busca: bool = False,
+    com_nomes: bool = False,
     usuario: User = Depends(obter_usuario_atual),
     db: Session = Depends(get_db),
 ):
@@ -211,14 +235,24 @@ def listar_vocabulario(
     `sem_contagem_na_busca=true` (BUG-20 do relatorio de 06/12/2026): deixa de fora
     "quantas a busca devolve", que custa varias consultas POR TERMO (a tela levava
     ~19 s com o vocabulario inteiro); a tela pede esse numero so dos termos que
-    estao a vista, em GET /vocabulario/contagem-busca."""
+    estao a vista, em GET /vocabulario/contagem-busca.
+    `com_nomes=true` (07/12/2026): o nome do termo em en/es/fr, para a tela
+    mostrar so o idioma do site. So perfis que preenchem/conferem fichas (os
+    nomes vieram, em parte, do DeCS - licenca BIR-DIR-317/26: so com login e
+    para a equipe); para os outros perfis o parametro e ignorado."""
     consulta = db.query(TermoVocabulario)
     if not incluir_inativos:
         consulta = consulta.filter(TermoVocabulario.ativo.is_(True))
     contagem = _contagem_fichas(db)
     termos = consulta.order_by(TermoVocabulario.termo).all()
+    nomes = _nomes_por_idioma(db) if com_nomes and usuario.perfil in PERFIS_FICHA_LEITURA else None
+
+    def nomes_de(t: TermoVocabulario) -> dict[str, str] | None:
+        return None if nomes is None else nomes.get(t.id, {})
+
     if not com_contagem_busca:
-        return {"categorias": list(CATEGORIAS_TERMO), "termos": [_serializar(t, contagem.get(t.id, 0)) for t in termos]}
+        return {"categorias": list(CATEGORIAS_TERMO),
+                "termos": [_serializar(t, contagem.get(t.id, 0), nomes=nomes_de(t)) for t in termos]}
     aprovadas = _contagem_aprovadas(db)
 
     def na_busca(t: TermoVocabulario) -> int | None:
@@ -227,7 +261,7 @@ def listar_vocabulario(
         return None if sem_contagem_na_busca else _contagem_na_busca(db, t.id)
 
     return {"categorias": list(CATEGORIAS_TERMO), "termos": [
-        _serializar(t, contagem.get(t.id, 0), aprovadas.get(t.id, 0), na_busca(t)) for t in termos
+        _serializar(t, contagem.get(t.id, 0), aprovadas.get(t.id, 0), na_busca(t), nomes_de(t)) for t in termos
     ]}
 
 
@@ -439,11 +473,13 @@ def adicionar_sinonimo(
         raise HTTPException(status_code=422, detail="Sinônimo inválido.")
     if _ja_existe(db, normalizado):
         raise HTTPException(status_code=409, detail="Esse texto já é um termo ou sinônimo do vocabulário.")
-    termo.sinonimos.append(SinonimoTermo(sinonimo=dados.sinonimo.strip(), sinonimo_normalizado=normalizado))
-    _auditar(db, usuario.id, "vocabulario_sinonimo_criado", termo.id, f"sinonimo='{dados.sinonimo.strip()}'")
+    termo.sinonimos.append(SinonimoTermo(sinonimo=dados.sinonimo.strip(), sinonimo_normalizado=normalizado,
+                                         idioma=dados.idioma))
+    _auditar(db, usuario.id, "vocabulario_sinonimo_criado", termo.id,
+             f"sinonimo='{dados.sinonimo.strip()}' idioma={dados.idioma}")
     db.commit()
     db.refresh(termo)
-    return _serializar(termo, _contagem_fichas(db).get(termo.id, 0))
+    return _serializar(termo, _contagem_fichas(db).get(termo.id, 0), nomes=_nomes_por_idioma(db, [termo.id]).get(termo.id, {}))
 
 
 @router.delete("/sinonimos/{sinonimo_id}")
