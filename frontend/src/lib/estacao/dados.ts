@@ -73,12 +73,16 @@ export async function carregarSerie(
   aoArquivo?.(pixelDoArquivo(lidas[0]))
   const instancias = mmPorPixel ? lidas.map((inst) => aplicarCalibracao(inst, mmPorPixel)) : lidas
   const NATURALIZADO = EnumsMetadata.MetadataModules.NATURALIZED
-  const ids = instancias.map((inst) => {
+  const ids: string[] = []
+  for (const inst of instancias) {
     const sop = String(valor(inst, '00080018'))
     const id = `wadors:${window.location.origin}${caminho}/instances/${sop}/frames/1`
     dicomImageLoader.wadors.metaDataManager.add(id, inst as never)
-    if (metaData.get(NATURALIZADO, id) === undefined) utilsMetadata.addDicomWebInstance(id, inst as never)
-    return id
-  })
+    // addDicomWebInstance devolve uma promessa: ESPERAR o registro antes de
+    // entregar o corte ao motor, e deixar uma falha chegar a quem chamou
+    // (Sonar S9383, 07/12/2026 - antes a falha sumia em silencio)
+    if (metaData.get(NATURALIZADO, id) === undefined) await utilsMetadata.addDicomWebInstance(id, inst as never)
+    ids.push(id)
+  }
   return ids
 }
