@@ -18,6 +18,7 @@ Licenca BIR-DIR-317/26: a lista mostra o nome oficial do descritor ligado
 from __future__ import annotations
 
 import json
+import re
 from datetime import date, datetime, timezone
 from typing import Literal
 
@@ -28,11 +29,12 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.modules.audit_logs import AuditLog
-from app.modules.auth import PERFIS_CURADORIA, PERFIS_CURADORIA_ESCRITA, exigir_perfis
+from app.modules.auth import PERFIS_CURADORIA, PERFIS_CURADORIA_ESCRITA, exigir_perfis, obter_usuario_atual
 from app.modules.terminologia.importacao import edicao_ativa
-from app.modules.terminologia.modelo import ArquivoImportado, Descritor, DescritorTexto, Fonte, Importacao
+from app.modules.terminologia.modelo import (ArquivoImportado, Conceito, Descritor, DescritorTexto, Fonte, Importacao,
+                                             NotaEscopo)
 from app.modules.users import User
-from app.modules.vocabulario import TermoVocabulario
+from app.modules.vocabulario import SinonimoTermo, TermoVocabulario, normalizar
 from app.modules.vocabulario_ligacao import VocabularioMapeamento, VocabularioRotulo
 
 router = APIRouter(prefix="/vocabulario", tags=["Vocabulário controlado"])
@@ -223,4 +225,75 @@ def fonte_oficial(
                         for i in importacoes],
         "ligacoes": {"a_conferir": ligacoes.get("a_conferir", 0), "validado": ligacoes.get("validado", 0),
                      "rejeitado": ligacoes.get("rejeitado", 0)},
+    }
+
+
+IDIOMAS_TELA = ("pt", "en", "es", "fr")
+_MESH = re.compile(r"^D\d{6,9}$")
+SEM_TERMO_DECS = "Este achado ainda não tem termo do DeCS ligado."
+
+
+def _termo_pelo_texto(db: Session, texto: str) -> TermoVocabulario | None:
+    """O mesmo jeito do "?" (/vocabulario/definicao): pelo nome ou por um sinonimo."""
+    n = normalizar(texto)
+    if not n:
+        return None
+    termo = db.scalar(select(TermoVocabulario).where(TermoVocabulario.termo_normalizado == n,
+                                                      TermoVocabulario.ativo.is_(True)))
+    if termo is None:
+        termo = db.scalar(select(TermoVocabulario).join(SinonimoTermo, SinonimoTermo.termo_id == TermoVocabulario.id)
+                          .where(SinonimoTermo.sinonimo_normalizado == n, TermoVocabulario.ativo.is_(True)).limit(1))
+    return termo
+
+
+@router.get("/descritor-do-achado")
+def descritor_do_achado(
+    texto: str = Query(min_length=1, max_length=150),
+    idioma: str = Query(default="pt", max_length=2, pattern=r"^(pt|en|es|fr)$"),
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """Imagem aberta (fase F5, 07/12/2026): o termo do achado marcado com o
+    codigo do DeCS, o nome nos 4 idiomas do site e a definicao oficial.
+
+    Licenca BIR-DIR-317/26: um descritor por pedido, so com login, sem listas.
+    Ligacao rejeitada (ou sem ligacao) nao aparece: a mesma resposta 404.
+    Os nomes por idioma vem da camada de curadoria do Radix (vocabulario_rotulo),
+    nunca direto do DeCS; a definicao e a nota de escopo do conceito preferido,
+    no idioma da tela (sem ela, em portugues)."""
+    edicao = edicao_ativa(db, SIGLA)
+    termo = _termo_pelo_texto(db, texto) if edicao else None
+    ligacao = None
+    if termo is not None:
+        ligacao = db.scalar(select(VocabularioMapeamento).where(
+            VocabularioMapeamento.termo_id == termo.id, VocabularioMapeamento.edicao_id == edicao.id,
+            VocabularioMapeamento.situacao != "rejeitado").order_by(VocabularioMapeamento.id).limit(1))
+    if termo is None or ligacao is None:
+        raise HTTPException(status_code=404, detail=SEM_TERMO_DECS)
+    fonte = db.get(Fonte, edicao.fonte_id)
+    rotulos = {r.idioma: r for r in db.scalars(select(VocabularioRotulo).where(
+        VocabularioRotulo.termo_id == termo.id, VocabularioRotulo.situacao != "rejeitado"))}
+    notas = dict(db.execute(
+        select(NotaEscopo.idioma, NotaEscopo.texto)
+        .join(Conceito, Conceito.id == NotaEscopo.conceito_id)
+        .join(Descritor, Descritor.id == Conceito.descritor_id)
+        .where(Descritor.edicao_id == edicao.id, Descritor.ui == ligacao.descritor_ui,
+               Conceito.preferido.is_(True), NotaEscopo.idioma.in_(IDIOMAS_TELA))).all())
+    idioma_def = idioma if notas.get(idioma) else "pt"
+    definicao = (notas.get(idioma_def) or "").strip() or None
+    return {
+        "termo": rotulos["pt"].rotulo if "pt" in rotulos else termo.termo,
+        "descritor": ligacao.descritor_ui,
+        "tipo": ligacao.tipo,
+        "situacao": ligacao.situacao,
+        "nomes": [{"idioma": i, "nome": rotulos[i].rotulo, "situacao": rotulos[i].situacao}
+                  for i in IDIOMAS_TELA if i in rotulos and i != "pt"],
+        "definicao": definicao,
+        "definicao_idioma": idioma_def if definicao else None,
+        "fonte": f"{fonte.sigla} {edicao.versao}",
+        "detentor": fonte.detentor,
+        "licenca": edicao.referencia_licenca,
+        "url_fonte": fonte.url_oficial,
+        "url_mesh": f"https://meshb.nlm.nih.gov/record/ui?ui={ligacao.descritor_ui}"
+        if _MESH.match(ligacao.descritor_ui) else None,
     }

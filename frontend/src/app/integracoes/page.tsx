@@ -332,6 +332,15 @@ export default function IntegracoesPage() {
             />
             <Link href="/aparelhos" className="text-sm text-brand-300 hover:text-brand-hover sm:col-span-2">{t('aparelhosAbrir')}</Link>
           </div>
+
+          {/* DeCS F5 (07/12/2026): vocabulario oficial importado (somente leitura) */}
+          <section className="mt-6 rounded-2xl border border-base-border bg-base-surface p-5" data-teste="cartao-terminologias">
+            <h2 className="text-sm font-semibold text-ink">{t('terminologiasTitulo')}</h2>
+            <p className="mt-1 text-sm text-slate-500">{t('terminologiasTexto')}</p>
+            <Link href="/integracoes/terminologias" className="mt-2 inline-block text-sm text-brand-300 hover:text-brand-hover">
+              {t('terminologiasAbrir')}
+            </Link>
+          </section>
         </main>
       </div>
     </div>
