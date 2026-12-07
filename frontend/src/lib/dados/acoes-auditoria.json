@@ -958,6 +958,11 @@
           "en": "Independent review opinion (kappa)"
         },
         {
+          "valor": "vocabulario_sinonimos_idioma",
+          "pt": "Idioma dos sinônimos preenchido",
+          "en": "Synonym languages filled in"
+        },
+        {
           "valor": "macro_criada",
           "pt": "Macro criada",
           "en": "Macro created"
@@ -1273,7 +1278,8 @@
       "sugestao_assumida": "El curador asumió la sugerencia del profesor",
       "envio_ao_curador": "Profesor envió la ficha al curador (historial)",
       "sugestao_andamento_alterado": "Estado de la sugerencia modificado",
-      "vocabulario_revisao_independente": "Dictamen de revisión independiente (kappa)"
+      "vocabulario_revisao_independente": "Dictamen de revisión independiente (kappa)",
+      "vocabulario_sinonimos_idioma": "Idioma de los sinónimos completado"
     }
   },
   "fr": {
@@ -1503,7 +1509,8 @@
       "sugestao_assumida": "Le curateur a repris la suggestion de l’enseignant",
       "envio_ao_curador": "L’enseignant a envoyé la fiche au curateur (historique)",
       "sugestao_andamento_alterado": "Statut de la suggestion modifié",
-      "vocabulario_revisao_independente": "Avis de révision indépendante (kappa)"
+      "vocabulario_revisao_independente": "Avis de révision indépendante (kappa)",
+      "vocabulario_sinonimos_idioma": "Langue des synonymes renseignée"
     }
   }
 }

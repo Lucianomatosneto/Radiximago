@@ -213,3 +213,44 @@ Esta etapa mede quanto a professora e um segundo revisor concordam sobre as liga
   A leitura do valor segue Landis & Koch (1977).
 - **Desfazer:** `alembic downgrade b4e6a8c0d2f4`. Apaga só a tabela e os pareceres.
 - **Pendência:** o segundo revisor ainda não foi definido. A participação dele pode precisar entrar no CEP/TCLE; confirmar com o orientador.
+
+## Cada idioma do site com os seus termos (07/12/2026)
+
+Pedido do Luciano: no site em português aparecem só o nome e os sinônimos em
+português; em inglês, só os em inglês; e assim por diante. Vale para três
+telas: **Vocabulário controlado**, **Ligações com o DeCS** e a **lista de
+achados da ficha** (curadoria).
+
+- **Um descritor por vez**, em ordem alfabética no idioma do site (sem
+  diferença de maiúsculas e acentos). Setas ‹ › (e as teclas ← → fora das
+  caixas de texto) passam para o anterior e o seguinte; na lista de achados,
+  ↑ ↓ e Enter.
+- **Caixa de busca** para achar um descritor pelo nome (em qualquer idioma),
+  sinônimo ou código.
+- **Ícone de globo** dentro do cartão: abre o nome e os sinônimos nos outros
+  idiomas. No Vocabulário, dá para acrescentar ou tirar sinônimos de cada
+  idioma por ali; nas Ligações, conferir o nome em cada idioma.
+- Termo sem nome no idioma do site: aparece em português, com o aviso
+  "ainda sem nome em …".
+- A ficha **continua guardando o termo do Rádix (em português)**: só a tela muda.
+
+| O quê | Onde |
+|---|---|
+| `sinonimos_termo.idioma` (pt/en/es/fr; vazio = português) | migração `d8f0b2c4e6a8` (só acrescenta a coluna) |
+| `GET /vocabulario?com_nomes=true` | nome do termo em en/es/fr (`vocabulario_rotulo`); só perfis que preenchem/conferem fichas |
+| `POST /vocabulario/termos/{id}/sinonimos` | aceita `idioma` (a tela manda o idioma do site, ou o escolhido no globo) |
+| `GET /vocabulario/ligacoes?idioma=en` | ordem alfabética e busca pelo nome no idioma; devolve os sinônimos com o idioma |
+
+**Sinônimos antigos (sem idioma).** A carga do VTRI guardou sinônimos em pt,
+en e es juntos. O script `scripts/classificar_idioma_sinonimos.py` preenche
+o idioma de cada um, nesta ordem: arquivo do VTRI (se estiver no servidor),
+nome do termo em cada idioma, termos do descritor do DeCS ligado, termo igual
+em outro descritor do DeCS. Só lê o DeCS (nenhum texto é copiado), nunca
+troca um idioma já preenchido e grava a auditoria
+`vocabulario_sinonimos_idioma` (só contagens). O que não for descoberto fica
+como português e aparece no relatório.
+
+```powershell
+docker compose exec radix-api python scripts/classificar_idioma_sinonimos.py            # simula
+docker compose exec radix-api python scripts/classificar_idioma_sinonimos.py --aplicar  # grava
+```
