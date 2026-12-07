@@ -28,6 +28,7 @@ from app.modules.saved_images_router import router as saved_images_router
 from app.modules.anotacoes_router import router as anotacoes_router
 from app.modules.compartilhamentos_router import router as compartilhamentos_router
 from app.modules.vocabulario_router import router as vocabulario_router
+from app.modules.vocabulario_ligacao_router import router as vocabulario_ligacao_router
 from app.modules.anatomia_router import router as anatomia_router
 from app.modules.descritores_router import router as descritores_router
 from app.modules.voz_router import router as voz_router
@@ -145,6 +146,7 @@ app.include_router(saved_images_router)
 app.include_router(anotacoes_router)
 app.include_router(compartilhamentos_router)
 app.include_router(vocabulario_router)
+app.include_router(vocabulario_ligacao_router)
 app.include_router(anatomia_router)
 app.include_router(descritores_router)  # 29/11/2026: ficha de cada achado no '?'
 app.include_router(voz_router)
