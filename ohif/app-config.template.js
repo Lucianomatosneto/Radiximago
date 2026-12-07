@@ -1560,3 +1560,81 @@ window.config = {
   });
 })();
 
+// ---------------------------------------------------------------------
+// MEDIDA SEM ESCALA (07/12/2026; relatorio de teste BUG-16; decisao D5 de
+// 06/12/2026: "provisoriamente, sem escala confiavel, nao mostrar
+// milimetros" nas radiografias 2D).
+//
+// O problema: quando a imagem nao traz o tamanho do pixel (radiografia
+// enviada por foto, por exemplo), o OHIF 3.9.2 assume 1 pixel = 1 mm e a
+// regua escreve "mm". Era o "1380 mm" do relatorio de teste.
+//
+// A saida: o proprio Cornerstone (o motor de imagens do OHIF) tem um jeito
+// de saber que uma imagem nao tem escala: a calibracao do tipo
+// "Uncalibrated". Com ela, a regua escreve "px" e as areas "px²". O Radix
+// so AVISA o Cornerstone, pela porta dos "provedores de metadados"
+// (cornerstone.metaData.addProvider), respondendo a pergunta
+// "calibratedPixelSpacing" para as imagens sem tamanho de pixel.
+//
+// O que NAO muda:
+//  - imagem com tamanho de pixel (PixelSpacing ou ImagerPixelSpacing) e
+//    ultrassom: o Radix fica calado e o OHIF mede como sempre mediu;
+//  - a ferramenta "Calibrar por linha" do OHIF: ela responde a mesma
+//    pergunta com prioridade 0; a do Radix e -1, entao a calibracao que a
+//    pessoa faz na tela VENCE (a regua passa a mostrar "mm User");
+//  - nada e gravado: nem na imagem, nem no servidor.
+//
+// Tudo isto foi conferido no OHIF 3.9.2 DE VERDADE (bancada
+// auditoria/ferramentas/ohif-bancada). A tentativa anterior (PR 310) tirava
+// o tamanho do pixel dos metadados esperando "px" - sem conferir no OHIF de
+// verdade - e nao funcionou. Antes de mexer aqui, rode a bancada.
+// ---------------------------------------------------------------------
+;(function () {
+  // Sempre o MESMO objeto: o Cornerstone compara por identidade para saber
+  // se a calibracao de uma imagem mudou.
+  var SEM_ESCALA = Object.freeze({ type: 'Uncalibrated' });
+
+  function doisPositivos(v) {
+    return Array.isArray(v) && v.length >= 2 && Number(v[0]) > 0 && Number(v[1]) > 0;
+  }
+
+  // true = a imagem nao traz nenhuma escala (e nao e ultrassom, que tem regra propria)
+  function semEscala(cs, imageId) {
+    var inst = cs.metaData.get('instance', imageId);
+    if (!inst) return false;
+    if (doisPositivos(inst.PixelSpacing) || doisPositivos(inst.ImagerPixelSpacing)) return false;
+    if (inst.SequenceOfUltrasoundRegions) return false;
+    return true;
+  }
+
+  // Se alguma imagem ja estava na tela quando o aviso foi registrado, o
+  // quadro refaz a conta da calibracao (a mesma chamada que a ferramenta
+  // "Calibrar por linha" usa). Nao muda zoom, posicao nem janela.
+  function acertarOQueJaEstaNaTela(cs) {
+    var motores = typeof cs.getRenderingEngines === 'function' ? cs.getRenderingEngines() || [] : [];
+    motores.forEach(function (motor) {
+      var quadros = motor && typeof motor.getStackViewports === 'function' ? motor.getStackViewports() || [] : [];
+      quadros.forEach(function (quadro) {
+        try {
+          var imageId = quadro.getCurrentImageId && quadro.getCurrentImageId();
+          if (!imageId || quadro.calibration) return;
+          if (cs.metaData.get('calibratedPixelSpacing', imageId) === SEM_ESCALA) quadro.calibrateSpacing(imageId);
+        } catch (e) { /* quadro fechando: o proximo que abrir ja pega o aviso */ }
+      });
+    });
+  }
+
+  var relogio = setInterval(function () {
+    var cs = window.cornerstone;
+    if (!cs) return; // o visualizador ainda esta carregando
+    clearInterval(relogio);
+    try {
+      if (!cs.metaData || typeof cs.metaData.addProvider !== 'function') return; // outra versao: nao mexe
+      cs.metaData.addProvider(function (tipo, imageId) {
+        if (tipo !== 'calibratedPixelSpacing') return undefined;
+        try { return semEscala(cs, imageId) ? SEM_ESCALA : undefined; } catch (e) { return undefined; }
+      }, -1);
+      acertarOQueJaEstaNaTela(cs);
+    } catch (e) { /* sem o aviso, o visualizador segue como era */ }
+  }, 50);
+})();

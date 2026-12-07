@@ -33,17 +33,18 @@ do comportamento do OHIF.
 | Arquivo | O que faz |
 |---|---|
 | `servir.sh` | Descobre a versão do OHIF no `docker-compose.yml`, baixa o pacote oficial `@ohif/app` dessa versão (uma vez só, para `.cache/`), gera o `app-config.js` do mesmo jeito que o container faz e liga o servidor |
-| `servidor.py` | Servidor de ensaio: entrega os arquivos do OHIF, o `app-config.js` e um DICOMweb de mentira com duas imagens **inventadas** (um degradê com faixas). Só atende no próprio computador (127.0.0.1) |
+| `servidor.py` | Servidor de ensaio: entrega os arquivos do OHIF, o `app-config.js` e um DICOMweb de mentira com três imagens **inventadas** (um degradê com faixas). Só atende no próprio computador (127.0.0.1) |
 | `../frontend-testes/playwright.ohif.config.ts` | Configuração do Playwright (o "robô" que usa o navegador): liga a bancada sozinho |
 | `../frontend-testes/ohif-real/ohif.spec.ts` | Os testes |
 
-Nenhum dado de pessoa: as duas imagens são geradas por conta (degradê), com o
+Nenhum dado de pessoa: as três imagens são geradas por conta (degradê), com o
 nome de paciente "ENSAIO^BANCADA".
 
 | Estudo de ensaio | Imagem | Para testar |
 |---|---|---|
 | `1.2.826.0.1.3680043.10.1337.1` | 600 × 400, **sem** tamanho de pixel | radiografia que chegou sem escala (BUG-16) |
 | `1.2.826.0.1.3680043.10.1337.2` | 600 × 400, **0,5 mm** por pixel | séries com escala certa (as que o Rádix gera da tomografia) |
+| `1.2.826.0.1.3680043.10.1337.3` | 600 × 400, raio X digital só com o pixel **do detector** (0,2 mm) | radiografia de aparelho |
 
 ## Como rodar
 
@@ -83,10 +84,14 @@ bash auditoria/ferramentas/ohif-bancada/servir.sh
    português, com os botões Salvar e Cancelar.
 8. O menu do botão direito na medida e o painel de medidas estão em português;
    o diálogo do rótulo da medida chama-se "Anotação".
-9. Com tamanho de pixel de 0,5 mm, a régua mede a metade do número de pixels.
-10. **BUG-16 (aberto):** sem tamanho de pixel a régua não deveria dizer "mm".
-   Hoje diz. O teste está marcado como *falha esperada* (`test.fail()`): ele
-   documenta o defeito e avisa no dia em que a correção entrar.
+9. Com tamanho de pixel de 0,5 mm, a régua mede em mm, a metade do número de pixels.
+10. **BUG-16:** sem tamanho de pixel, a régua mede em "px" e as áreas em "px²";
+    não aparece "mm" na imagem nem na lista.
+11. Sem escala, depois de "Calibrar por linha", a régua volta a medir em mm com
+    a escala informada.
+12. Radiografia de aparelho (só o pixel do detector): continua em mm.
+13. O OHIF desta versão ainda tem as "portas" que o Rádix usa (avisa quando uma
+    atualização do OHIF tirar alguma).
 
 ## Como usar ao mudar o `app-config.template.js`
 
