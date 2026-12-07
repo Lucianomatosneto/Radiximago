@@ -309,6 +309,42 @@ test.describe('OHIF de verdade com a configuracao do Radix', () => {
     expect(medida.texto).toMatch(/mm$/)
   })
 
+  // Decisoes D15 e D9 (07/12/2026): um aviso curto em cima da imagem diz por
+  // que a regua mostra "px", ou que os milimetros sao os do detector.
+  test('aviso na imagem sem escala (D15): aparece, nao cobre a janela, e some depois de calibrar pela linha', async ({ page }) => {
+    await abrir(page, SEM_ESCALA)
+    const aviso = page.locator('.radix-aviso-escala')
+    await expect(aviso).toHaveText('Imagem sem escala: medidas em pixels')
+    await expect(aviso).toHaveCount(1)
+
+    // fica dentro do quadro da imagem e nao encosta no texto da janela (Larg./Nív.)
+    const caixaAviso = await aviso.boundingBox()
+    const caixaJanela = await page.locator('[data-cy="viewport-overlay-bottom-left"]').boundingBox()
+    const quadro = await page.locator('.cornerstone-canvas').first().boundingBox()
+    if (!caixaAviso || !caixaJanela || !quadro) throw new Error('nao achei o aviso, a janela ou a imagem')
+    expect(caixaAviso.x).toBeGreaterThanOrEqual(quadro.x)
+    expect(caixaAviso.y + caixaAviso.height).toBeLessThanOrEqual(quadro.y + quadro.height)
+    expect(caixaAviso.y + caixaAviso.height).toBeLessThanOrEqual(caixaJanela.y + 1)
+
+    // o aviso nao pega o mouse: da para medir por cima dele
+    await medir(page)
+
+    await arrastar(page, 'CalibrationLine', 0.3, 0.3, 0.7, 0.3)
+    const caixa = page.locator('.DraggableItem')
+    await caixa.locator('input').fill('100')
+    await caixa.getByRole('button', { name: 'Salvar' }).click()
+    await expect(aviso).toHaveCount(0) // a regua passa a dizer "mm User"
+  })
+
+  test('aviso do detector (D9) na radiografia de aparelho; nenhum aviso na imagem com escala', async ({ page }) => {
+    const aviso = page.locator('.radix-aviso-escala')
+    await abrir(page, SO_DETECTOR)
+    await expect(aviso).toHaveText('Medidas em mm no detector (ampliação não corrigida)')
+    await abrir(page, COM_ESCALA)
+    await page.waitForTimeout(2500) // tempo de o aviso aparecer, se fosse aparecer
+    await expect(aviso).toHaveCount(0)
+  })
+
   test('o OHIF desta versao ainda tem as portas que o Radix usa para a medida sem escala', async ({ page }) => {
     // se uma atualizacao do OHIF tirar alguma delas, este teste avisa
     await abrir(page, SEM_ESCALA)

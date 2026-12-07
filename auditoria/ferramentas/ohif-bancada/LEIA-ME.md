@@ -93,6 +93,9 @@ bash auditoria/ferramentas/ohif-bancada/servir.sh
 11. Sem escala, depois de "Calibrar por linha", a régua volta a medir em mm com
     a escala informada.
 12. Radiografia de aparelho (só o pixel do detector): continua em mm.
+    - Avisos em cima da imagem: "Imagem sem escala: medidas em pixels" (some
+      depois de calibrar pela linha) e "Medidas em mm no detector (ampliação não
+      corrigida)"; nenhum aviso na imagem com escala.
 13. O OHIF desta versão ainda tem as "portas" que o Rádix usa (avisa quando uma
     atualização do OHIF tirar alguma).
 
