@@ -1604,6 +1604,18 @@ window.config = {
 //    pessoa faz na tela VENCE (a regua passa a mostrar "mm User");
 //  - nada e gravado: nem na imagem, nem no servidor.
 //
+// AVISO EM CIMA DA IMAGEM (decisoes D15 e D9 do responsavel, 07/12/2026).
+// Um texto curto, no canto de baixo de cada imagem, acima da janela
+// (Larg./Nív.), diz de onde vem a unidade da regua:
+//  - imagem sem escala ............ "Imagem sem escala: medidas em pixels"
+//  - radiografia de aparelho que so traz o tamanho do pixel NO DETECTOR
+//    (ImagerPixelSpacing, sozinho ou repetido no PixelSpacing): a regua
+//    continua em mm, e o aviso lembra que a ampliacao da projecao nao foi
+//    corrigida ......... "Medidas em mm no detector (ampliação não corrigida)"
+//  - imagem com escala do exame, escala ja corrigida no aparelho,
+//    ultrassom, ou depois que a pessoa calibra pela linha: nenhum aviso.
+// O aviso nao pega o mouse (da para medir por cima dele).
+//
 // Tudo isto foi conferido no OHIF 3.9.2 DE VERDADE (bancada
 // auditoria/ferramentas/ohif-bancada). A tentativa anterior (PR 310) tirava
 // o tamanho do pixel dos metadados esperando "px" - sem conferir no OHIF de
@@ -1627,20 +1639,72 @@ window.config = {
     return true;
   }
 
-  // Se alguma imagem ja estava na tela quando o aviso foi registrado, o
-  // quadro refaz a conta da calibracao (a mesma chamada que a ferramenta
-  // "Calibrar por linha" usa). Nao muda zoom, posicao nem janela.
-  function acertarOQueJaEstaNaTela(cs) {
+  var AVISO_SEM_ESCALA = 'Imagem sem escala: medidas em pixels';
+  var AVISO_DETECTOR = 'Medidas em mm no detector (ampliação não corrigida)';
+
+  function mesmoPar(a, b) {
+    return Math.abs(Number(a[0]) - Number(b[0])) < 1e-6 && Math.abs(Number(a[1]) - Number(b[1])) < 1e-6;
+  }
+
+  // Que aviso a imagem deste quadro pede ('' = nenhum)
+  function avisoDaEscala(cs, quadro) {
+    var imageId = quadro.getCurrentImageId && quadro.getCurrentImageId();
+    if (!imageId) return '';
+    // a pessoa calibrou pela linha: a regua ja mostra "mm User"
+    if (quadro.calibration && quadro.calibration.type === 'User') return '';
+    var inst = cs.metaData.get('instance', imageId);
+    if (!inst || inst.SequenceOfUltrasoundRegions) return '';
+    var doExame = doisPositivos(inst.PixelSpacing), doDetector = doisPositivos(inst.ImagerPixelSpacing);
+    if (!doExame && !doDetector) return AVISO_SEM_ESCALA;
+    if (doDetector && (!doExame || mesmoPar(inst.PixelSpacing, inst.ImagerPixelSpacing))) return AVISO_DETECTOR;
+    return '';
+  }
+
+  function quadrosDePilha(cs) {
+    var lista = [];
     var motores = typeof cs.getRenderingEngines === 'function' ? cs.getRenderingEngines() || [] : [];
     motores.forEach(function (motor) {
       var quadros = motor && typeof motor.getStackViewports === 'function' ? motor.getStackViewports() || [] : [];
-      quadros.forEach(function (quadro) {
-        try {
-          var imageId = quadro.getCurrentImageId && quadro.getCurrentImageId();
-          if (!imageId || quadro.calibration) return;
-          if (cs.metaData.get('calibratedPixelSpacing', imageId) === SEM_ESCALA) quadro.calibrateSpacing(imageId);
-        } catch (e) { /* quadro fechando: o proximo que abrir ja pega o aviso */ }
-      });
+      quadros.forEach(function (quadro) { lista.push(quadro); });
+    });
+    return lista;
+  }
+
+  // Poe, troca ou tira o aviso de cada imagem (chamado uma vez por segundo)
+  function atualizarAvisos(cs) {
+    quadrosDePilha(cs).forEach(function (quadro) {
+      try {
+        var caixa = quadro.element;
+        if (!caixa) return;
+        var texto = avisoDaEscala(cs, quadro);
+        var aviso = null;
+        for (var i = 0; i < caixa.children.length; i++) {
+          if (caixa.children[i].className === 'radix-aviso-escala') { aviso = caixa.children[i]; break; }
+        }
+        if (!texto) { if (aviso) aviso.remove(); return; }
+        if (!aviso) {
+          aviso = document.createElement('div');
+          aviso.className = 'radix-aviso-escala';
+          aviso.setAttribute('role', 'note');
+          aviso.style.cssText = 'position:absolute;left:10px;bottom:32px;z-index:6;pointer-events:none;border-radius:999px;padding:1px 9px;background:rgba(120,53,15,.85);color:#fde68a;font:600 11px Inter,system-ui,sans-serif;white-space:nowrap;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;box-sizing:border-box';
+          if (getComputedStyle(caixa).position === 'static') caixa.style.position = 'relative';
+          caixa.appendChild(aviso);
+        }
+        if (aviso.textContent !== texto) aviso.textContent = texto;
+      } catch (e) { /* quadro fechando: fica para a proxima volta */ }
+    });
+  }
+
+  // Se alguma imagem ja estava na tela quando o aviso ao Cornerstone foi
+  // registrado, o quadro refaz a conta da calibracao (a mesma chamada que a
+  // ferramenta "Calibrar por linha" usa). Nao muda zoom, posicao nem janela.
+  function acertarOQueJaEstaNaTela(cs) {
+    quadrosDePilha(cs).forEach(function (quadro) {
+      try {
+        var imageId = quadro.getCurrentImageId && quadro.getCurrentImageId();
+        if (!imageId || quadro.calibration) return;
+        if (cs.metaData.get('calibratedPixelSpacing', imageId) === SEM_ESCALA) quadro.calibrateSpacing(imageId);
+      } catch (e) { /* quadro fechando: o proximo que abrir ja pega o aviso */ }
     });
   }
 
@@ -1655,6 +1719,9 @@ window.config = {
         try { return semEscala(cs, imageId) ? SEM_ESCALA : undefined; } catch (e) { return undefined; }
       }, -1);
       acertarOQueJaEstaNaTela(cs);
+      setInterval(function () {
+        try { atualizarAvisos(cs); } catch (e) { /* sem o aviso, a regua continua certa */ }
+      }, 1000);
     } catch (e) { /* sem o aviso, o visualizador segue como era */ }
   }, 50);
 })();

@@ -872,7 +872,7 @@ escreve "mm" — o "1380 mm" do relatório de teste.
 | Sem tamanho de pixel (nem `PixelSpacing` nem `ImagerPixelSpacing`) | **px** nas distâncias e **px²** nas áreas | sim |
 | A mesma, depois de "Calibrar por linha" (ferramenta do OHIF) | **mm User**, com a escala que a pessoa informou; vale só naquela tela, até recarregar; nada é gravado | não (já funcionava) |
 | Com tamanho de pixel no arquivo (as séries que o Rádix gera da tomografia) | mm | não |
-| Radiografia de aparelho só com o tamanho do pixel **no detector** (`ImagerPixelSpacing`) | mm, medido no plano do detector, sem corrigir a ampliação | não — **ponto a decidir** (abaixo) |
+| Radiografia de aparelho só com o tamanho do pixel **no detector** (`ImagerPixelSpacing`) | mm, medido no plano do detector, sem corrigir a ampliação | a medida não; ganhou um aviso (decisão D9, abaixo) |
 | Ultrassom | regra própria do OHIF | não |
 
 **Como funciona.** O Cornerstone (motor de imagens do OHIF) já tem um jeito de
@@ -901,17 +901,25 @@ detector → continua em mm; e o OHIF ainda tem as portas usadas
 (`addProvider`, `calibrateSpacing`, tipo `Uncalibrated`). A lógica do aviso
 está em `telas/ohif-medida-sem-escala.test.tsx`.
 
-**Pontos a decidir (não foram mexidos).**
+**Aviso em cima da imagem (decisões D15 e D9 do responsável, 07/12/2026).**
+Um texto curto no canto de baixo de cada imagem, logo acima da janela
+(Larg./Nív.), diz de onde vem a unidade da régua:
 
-1. **Radiografia de aparelho com o tamanho do pixel do detector.** O OHIF mede
-   em mm no plano do detector, sem corrigir a ampliação da projeção. É uma
-   escala "do arquivo", mas não é o tamanho real da estrutura. Opções: deixar
-   como está; mostrar px também nesses casos; ou manter mm com um aviso.
-2. **"mm User"** é o texto do próprio Cornerstone para "calibrado por quem
-   está usando". Não foi traduzido (o texto é redesenhado a cada movimento).
-3. **Aviso na tela.** A régua passa a dizer "px" sem explicar o motivo. Um
-   aviso curto ("Imagem sem escala: medidas em pixels") pode ajudar o
-   estudante.
+| Imagem | Aviso |
+|---|---|
+| Sem escala | **"Imagem sem escala: medidas em pixels"** (D15) |
+| Radiografia de aparelho que só traz o tamanho do pixel **no detector** (`ImagerPixelSpacing`, sozinho ou repetido no `PixelSpacing`) | A régua continua em mm, com o aviso **"Medidas em mm no detector (ampliação não corrigida)"** (D9) |
+| Com escala do exame; escala já corrigida no aparelho (os dois campos com valores diferentes); ultrassom | Nenhum |
+| Depois que a pessoa calibra pela linha | Nenhum (a régua passa a dizer "mm User") |
+
+O aviso é por imagem (com várias imagens na tela, cada uma tem o seu), não
+pega o mouse (dá para medir por cima dele) e é atualizado uma vez por segundo.
+Conferido no OHIF de verdade (bancada) e em
+`telas/ohif-medida-sem-escala.test.tsx`.
+
+**Ponto que continua aberto.** "mm User" é o texto do próprio Cornerstone para
+"calibrado por quem está usando". Não foi traduzido (o texto é redesenhado a
+cada movimento).
 
 **Limites.** Uso educacional; não validado para planejamento clínico. A
 conferência final é na homologação, com a imagem Docker do OHIF (a bancada usa
