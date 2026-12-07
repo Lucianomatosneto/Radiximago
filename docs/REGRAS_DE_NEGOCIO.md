@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão do documento | 1.49 — 04/12/2026 |
+| Versão do documento | 1.50 — 07/12/2026 |
 | Base | OWASP ASVS 5.0: 2.1.2, 2.1.3, 2.2.3, 2.3.2, 2.4.1, 15.1.3 e 15.2.2 |
 | Conferido com | `backend/app/modules/curation/*.py`, `auth.py`, `compartilhamentos_router.py`, `search_router.py`, `voz_router.py`, `images_router.py`, `app/core/limites.py`, `app/core/rate_limit.py`, `docker-compose.yml` |
 
@@ -94,6 +94,7 @@ As telas contam coisas diferentes, de propósito, e cada uma explica o seu núme
 | Relatórios: "Imagens" | **Todas** as imagens ativas, em qualquer situação (`contar_imagens_por_situacao`). |
 | Imagens recebidas: "Aguardando curadoria" | Sem ficha, pendentes e em análise. O detalhe separa quantas ainda **esperam o recorte da moldura** (`aguarda_recorte`). |
 | Curadoria: "Imagem X de Y" | Só imagens **sem ficha e já sem moldura** (recortada ou sem borda). A dica ao passar o mouse informa quantas esperam o recorte (`aguardando_recorte` em `/curation/pending`). |
+| Início e Painel administrativo: "Aguardando segunda opinião" | O número grande conta as **imagens nessa situação**. Embaixo, "Pedidos em aberto" conta os **pedidos** de segunda opinião ainda sem decisão final (solicitados ou já respondidos), e quantos deles são de **imagens aprovadas** — a imagem aprovada que recebe pedido continua aprovada, por isso não entra no número grande. Os pedidos são uma informação à parte e não entram na soma da conferência (`segunda_opiniao_pedidos` em `/admin/stats`; decisão D12, 07/12/2026). |
 
 ### 1.6 Imagens recebidas por perfil (01/11/2026)
 
@@ -366,3 +367,4 @@ O teto de **2 ZIPs ao mesmo tempo** (`MAX_ZIPS_SIMULTANEOS`) vale para o servido
 | 1.47 | 30/11/2026 | Origem da região do achado: confirmada pelo curador × sugerida pelo sistema (seção 1.14) |
 | 1.48 | 04/12/2026 | Botão único "Enviar": para o meu e-mail ou para outra pessoa do Rádix; a prancha por e-mail vai só para a própria pessoa (seção 1.2) |
 | 1.49 | 04/12/2026 | Panorâmica pela Estação de trabalho: na pasta pessoal (qualquer perfil) ou no estudo (curadoria) (seção 1.13) |
+| 1.50 | 07/12/2026 | Painel: o cartão "Aguardando segunda opinião" informa também os pedidos em aberto e quantos são de imagens aprovadas (seção 1.4; decisão D12) |

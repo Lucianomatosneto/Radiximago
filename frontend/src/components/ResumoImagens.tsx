@@ -12,12 +12,21 @@ import DashboardCard from './DashboardCard'
 //           + Descartadas + Baixa qualidade
 // A linha "Conferencia" mostra essa soma na tela, para quem quiser checar.
 // Imagens desativadas nao entram no total (aviso a parte).
+//
+// PEDIDOS DE SEGUNDA OPINIAO EM ABERTO (decisao D12 do responsavel,
+// 07/12/2026): o cartao "Aguardando segunda opiniao" conta as IMAGENS nessa
+// situacao. Uma imagem APROVADA pode receber pedido de segunda opiniao e
+// continua aprovada, entao o cartao mostrava 0 com 3 pedidos em aberto. O
+// cartao informa tambem os pedidos (e quantos sao de imagens aprovadas).
+// E uma informacao a parte: nao entra na soma da conferencia.
 
 export interface ContagemImagens {
   total: number
   aguardando_curadoria: number
   por_situacao: Record<string, number>
   desativadas: number
+  /** pedidos de segunda opiniao em aberto (servidores antigos nao mandam) */
+  segunda_opiniao_pedidos?: { abertos: number; em_aprovadas: number }
 }
 
 export default function ResumoImagens({ imagens }: { imagens: ContagemImagens }) {
@@ -27,6 +36,15 @@ export default function ResumoImagens({ imagens }: { imagens: ContagemImagens })
   const partes = [imagens.aguardando_curadoria, n('aprovada'), n('segunda_opiniao'), n('descartada'), n('baixa_qualidade'), n('arquivada')]
   const soma = partes.reduce((a, b) => a + b, 0)
   const confere = soma === imagens.total
+
+  const pedidos = imagens.segunda_opiniao_pedidos
+  let pedidosEmAberto: string | undefined
+  if (pedidos && pedidos.abertos > 0) {
+    pedidosEmAberto =
+      pedidos.em_aprovadas > 0
+        ? t('pedidosAbertosComAprovadas', { abertos: pedidos.abertos, aprovadas: pedidos.em_aprovadas })
+        : t('pedidosAbertos', { abertos: pedidos.abertos })
+  }
 
   return (
     <section aria-label={t('titulo')}>
@@ -39,7 +57,7 @@ export default function ResumoImagens({ imagens }: { imagens: ContagemImagens })
           detalhe={t('aguardandoDetalhe', { semFicha: n('sem_ficha'), pendente: n('pendente'), emAnalise: n('em_analise') })}
         />
         <DashboardCard label={t('aprovadas')} valor={n('aprovada')} cor="green" />
-        <DashboardCard label={t('segundaOpiniao')} valor={n('segunda_opiniao')} cor="purple" />
+        <DashboardCard label={t('segundaOpiniao')} valor={n('segunda_opiniao')} cor="purple" detalhe={pedidosEmAberto} />
         <DashboardCard label={t('descartadas')} valor={n('descartada')} cor="red" />
         <DashboardCard label={t('baixaQualidade')} valor={n('baixa_qualidade')} cor="orange" />
         <DashboardCard label={t('arquivadas')} valor={n('arquivada')} cor="slate" />

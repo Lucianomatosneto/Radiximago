@@ -22,7 +22,7 @@ from app.modules.auth import exigir_perfis, PERFIS_ADMIN, PERFIS_CURADORIA
 from app.modules.users import User, UserRole
 from app.modules.orthanc_references import DestinoImagem, OrthancReference, filtro_exame_unico
 from app.modules.audit_logs import AuditLog
-from app.modules.curations import Curation, StatusCuradoria, so_fichas_ativas
+from app.modules.curations import Curation, CurationReview, StatusCuradoria, StatusRevisao, so_fichas_ativas
 
 from app.core.migracoes import estado_das_migracoes  # noqa: E402
 
@@ -164,6 +164,42 @@ def _detalhe_por_curador(db) -> dict[str, dict[str, int]]:
 SITUACOES_IMAGEM = ("sem_ficha", "pendente", "em_analise", "segunda_opiniao", "aprovada", "descartada", "baixa_qualidade",
                     "arquivada")
 
+# Pedido de segunda opiniao EM ABERTO: solicitado, ou ja respondido pelo
+# revisor mas ainda sem a decisao final de quem pediu.
+PEDIDO_EM_ABERTO = (StatusRevisao.SOLICITADA.value, StatusRevisao.RESPONDIDA.value)
+
+
+def contar_pedidos_segunda_opiniao(db: Session) -> dict:
+    """PEDIDOS de segunda opiniao em aberto, das imagens ativas do acervo
+    (decisao D12 do responsavel, 07/12/2026; reconferencia de 06/12, N-10).
+
+    NAO e a mesma conta de por_situacao["segunda_opiniao"], que conta as
+    IMAGENS nessa situacao. Desde 22/11/2026 uma ficha APROVADA pode receber
+    pedido de segunda opiniao e continua aprovada (e na Pesquisa) enquanto a
+    revisao acontece: o pedido existe e a situacao da imagem nao muda. O
+    painel mostrava "Aguardando segunda opiniao: 0" com 3 pedidos em aberto.
+
+    - abertos: todos os pedidos em aberto;
+    - em_aprovadas: quantos deles sao de imagens que continuam aprovadas.
+    No maximo um pedido em aberto por ficha (regra da tabela), entao cada
+    pedido corresponde a uma imagem. Nao entra na soma das situacoes.
+    """
+    linhas = (
+        _fichas_do_acervo(
+            db.query(Curation.status, func.count(CurationReview.id))
+            .select_from(CurationReview)
+            .join(Curation, Curation.id == CurationReview.curation_id)
+        )
+        .filter(CurationReview.status.in_(PEDIDO_EM_ABERTO))
+        .group_by(Curation.status)
+        .all()
+    )
+    por_status = {status: total for status, total in linhas}
+    return {
+        "abertos": sum(por_status.values()),
+        "em_aprovadas": por_status.get(StatusCuradoria.APROVADA.value, 0),
+    }
+
 
 def contar_imagens_por_situacao(db: Session) -> dict:
     """CONTAGEM UNICA de imagens, usada por todos os paineis (Inicio, Painel
@@ -208,6 +244,9 @@ def contar_imagens_por_situacao(db: Session) -> dict:
         "desativadas": desativadas,
         # envios pessoais e em analise (estudantes), ativos, fora do acervo
         "fora_do_acervo": fora_do_acervo,
+        # pedidos de segunda opiniao em aberto (D12): informacao A PARTE, nao
+        # entra no total - imagem aprovada com pedido continua "aprovada"
+        "segunda_opiniao_pedidos": contar_pedidos_segunda_opiniao(db),
     }
 
 

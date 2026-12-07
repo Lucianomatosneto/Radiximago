@@ -2402,6 +2402,8 @@
     "aguardandoDetalhe": "{semFicha} without form · {pendente} pending · {emAnalise} in review",
     "aprovadas": "Approved",
     "segundaOpiniao": "Awaiting second opinion",
+    "pedidosAbertos": "Open requests: {abertos}",
+    "pedidosAbertosComAprovadas": "Open requests: {abertos} ({aprovadas, plural, one {1 on an approved image} other {# on approved images}})",
     "descartadas": "Discarded",
     "baixaQualidade": "Low quality",
     "conferencia": "Check: {partes} = {total}",

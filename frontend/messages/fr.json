@@ -2402,6 +2402,8 @@
     "aguardandoDetalhe": "{semFicha} sans fiche · {pendente} en attente · {emAnalise} en analyse",
     "aprovadas": "Approuvées",
     "segundaOpiniao": "En attente de second avis",
+    "pedidosAbertos": "Demandes en cours : {abertos}",
+    "pedidosAbertosComAprovadas": "Demandes en cours : {abertos} ({aprovadas, plural, one {1 sur une image approuvée} other {# sur des images approuvées}})",
     "descartadas": "Écartées",
     "baixaQualidade": "Qualité insuffisante",
     "conferencia": "Vérification : {partes} = {total}",
