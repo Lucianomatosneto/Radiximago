@@ -118,6 +118,8 @@ bash auditoria/ferramentas/ohif-bancada/servir.sh
   a portaria das imagens (nginx), o login nem as marcações gravadas no Rádix.
 - O navegador desenha por software (sem placa de vídeo). Serve para conferir
   comportamento e textos, não desempenho.
-- Ainda **não** faz parte das verificações automáticas do GitHub (roda quando
-  alguém chama). Colocar no GitHub é uma decisão a tomar: custa cerca de 1 a 2
-  minutos por pedido de mescla e depende do registro do npm estar no ar.
+- Desde 07/12/2026 (decisão D13 do responsável) a bancada é a **7ª verificação
+  automática** dos pedidos de mescla no GitHub
+  (`.github/workflows/testes-visualizador.yml`). Ela depende do registro do npm
+  estar no ar para baixar o pacote do OHIF; se ele falhar, basta rodar a
+  verificação de novo.

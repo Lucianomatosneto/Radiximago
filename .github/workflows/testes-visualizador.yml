@@ -1,0 +1,57 @@
+# BANCADA DO VISUALIZADOR — o OHIF DE VERDADE, com a configuração do Rádix.
+#
+# O Rádix muda o visualizador OHIF "por fora" (ohif/app-config.template.js):
+# traduções, tecla Delete, régua em pixels quando a imagem não tem escala,
+# avisos em cima da imagem. Os testes das telas rodam SEM o OHIF e o imitam;
+# duas correções já passaram neles e falharam na produção (PR 310 e PR 313),
+# porque foram escritas para um OHIF imaginado.
+#
+# Este trabalho liga o OHIF de verdade (pacote oficial @ohif/app, na versão
+# que o docker-compose.yml usa), com o app-config.js do repositório e imagens
+# inventadas (nenhum dado de pessoa), e confere o resultado num navegador.
+# Como funciona e os limites: auditoria/ferramentas/ohif-bancada/LEIA-ME.md.
+#
+# BLOQUEANTE. Decisão D13 do responsável (07/12/2026): é a 7ª verificação
+# automática dos pedidos de mescla.
+name: Visualizador de verdade (bancada do OHIF)
+
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  bancada-ohif:
+    name: Bancada do visualizador (OHIF de verdade)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: auditoria/ferramentas/frontend-testes/package-lock.json
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11" # mesma versão do backend/Dockerfile
+      - name: Bibliotecas do servidor de ensaio (as mesmas versões do backend)
+        # só pydicom e numpy: o servidor de ensaio não usa o resto do backend
+        run: pip install $(grep -E '^(pydicom|numpy)==' backend/requirements.txt)
+      - name: Instalar Playwright e o Chromium
+        working-directory: auditoria/ferramentas/frontend-testes
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Testes no OHIF de verdade
+        working-directory: auditoria/ferramentas/frontend-testes
+        run: npm run ohif
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: bancada-ohif-falhas
+          path: auditoria/ferramentas/frontend-testes/test-results/
+          if-no-files-found: ignore
