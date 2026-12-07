@@ -18,6 +18,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ShieldCheck } from 'lucide-react'
 import AceiteTermosUso, { type MeusTermos } from './termos/AceiteTermosUso'
+import { avisarTermosAceitos } from '../lib/sessao'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 // telas sem login: nao ha o que perguntar
@@ -35,35 +36,46 @@ export default function TermoCiencia() {
   const [erro, setErro] = useState('')
   const caixa = useRef<HTMLInputElement>(null)
 
-  const conferir = useCallback(async () => {
+  /** Confere o que falta aceitar. Devolve true so quando o servidor confirma que esta tudo aceito. */
+  const conferir = useCallback(async (): Promise<boolean> => {
     try {
       // 1o os Termos de Uso (primeiro acesso / nova versao)
       const rt = await fetch(`${API}/termos/meus`, { credentials: 'include' })
       if (!rt.ok) {
         setTermosUso(null)
         setPendente(false) // sem login: nada a mostrar
-        return
+        return false
       }
       const termos: MeusTermos = await rt.json()
       if (termos.pendente) {
         setTermosUso(termos)
         setPendente(false)
-        return
+        return false
       }
       setTermosUso(null)
       // 2o o termo de ciencia desta sessao
       const r = await fetch(`${API}/auth/termo-ciencia`, { credentials: 'include' })
       if (!r.ok) {
         setPendente(false) // sem login: nada a mostrar
-        return
+        return false
       }
       const d = await r.json()
       setVersao(d.versao)
       setPendente(Boolean(d.pendente))
+      return !d.pendente
     } catch {
       // sem conexao: o servidor continua barrando sem o aceite
+      return false
     }
   }, [])
+
+  // Os Termos de Uso foram aceitos. Se ainda falta o termo de ciencia, a janela
+  // dele aparece (e o aceite dele recarrega a pagina). Se nao falta mais nada,
+  // as telas, que estavam esperando sem pedir dados (D11, 07/12/2026), sao
+  // avisadas para conferir a sessao de novo.
+  const aoAceitarTermosUso = useCallback(async () => {
+    if (await conferir()) avisarTermosAceitos()
+  }, [conferir])
 
   useEffect(() => {
     if (TELAS_PUBLICAS.some((p) => caminho === p || caminho?.startsWith(`${p}/`)) || caminho === '/') {
@@ -121,7 +133,7 @@ export default function TermoCiencia() {
     }
   }
 
-  if (termosUso) return <AceiteTermosUso termos={termosUso} onAceito={conferir} />
+  if (termosUso) return <AceiteTermosUso termos={termosUso} onAceito={() => void aoAceitarTermosUso()} />
   if (!pendente) return null
 
   return (
