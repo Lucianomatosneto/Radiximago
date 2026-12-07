@@ -105,6 +105,26 @@ describe('OHIF em portugues', () => {
     expect(document.getElementById('x')!.textContent).toBe(portugues)
   })
 
+  // Decisao D14 (07/12/2026): tres nomes da traducao do proprio OHIF passam a
+  // ser os do Radix. HTML copiado do OHIF 3.9.2 (bancada): o nome aparece no
+  // item do menu e na dica do botao.
+  it('nomes do Radix no lugar dos do OHIF: Distância, Valor do ponto e Passar as imagens', () => {
+    montar(`
+      <div id="SplitButton"><div data-cy="MeasurementTools-list-menu" class="absolute z-10 top-0 mt-12 hidden">
+        <div class="bg-secondary-dark flex flex-col"><div data-cy="Length"><div class="flex h-8 w-full"><span class="mr-5" id="regua">Tamanho</span></div></div></div>
+      </div></div>
+      <div id="SplitButton2"><div data-cy="MoreTools-list-menu" class="absolute z-10 top-0 mt-12 hidden">
+        <div data-cy="StackScroll"><div><span class="mr-5" id="passar">Navegar Stacks</span></div></div>
+        <div data-cy="Probe"><div><span class="mr-5" id="ponto">Prova</span></div></div>
+      </div></div>
+      <div id="react-portal"><div class="tooltip tooltip-bottom block z-50"><div class="tooltip-box bg-primary-dark border"><div id="dica">Tamanho</div></div></div></div>
+      <span id="fora1">Tamanho</span><span id="fora2">Prova</span><button id="real">Tamanho real</button>`)
+    const txt = (id: string) => document.getElementById(id)!.textContent
+    expect([txt('regua'), txt('passar'), txt('ponto'), txt('dica')]).toEqual(['Distância', 'Passar as imagens', 'Valor do ponto', 'Distância'])
+    // fora do menu e das dicas, as mesmas palavras podem ter outro sentido: nao mexe
+    expect([txt('fora1'), txt('fora2'), txt('real')]).toEqual(['Tamanho', 'Prova', 'Tamanho real'])
+  })
+
   it('o que ja esta em portugues (ou e nome proprio) fica como esta', () => {
     montar('<span id="a">Zoom</span><span id="b">Cine</span><span id="c">Layout</span><span id="d">Tamanho</span><span id="e">ENSAIO sem escala</span>')
     const txt = (id: string) => document.getElementById(id)!.textContent
