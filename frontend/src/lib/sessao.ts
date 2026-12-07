@@ -4,6 +4,10 @@ export interface SessaoUsuario {
   email: string
   perfil: string
   foto_perfil_url: string | null
+  /** falta aceitar a versao atual dos Termos de Uso (GET /auth/me) */
+  termos_uso_pendentes?: boolean
+  /** falta aceitar o termo de ciencia desta sessao (GET /auth/me) */
+  termo_ciencia_pendente?: boolean
 }
 
 // Migracao de localStorage pra cookie httpOnly (2026-08): o token do JWT
@@ -46,25 +50,35 @@ export type ResultadoSessao =
 const VALE_MS = 2000
 let perguntaNoAr: Promise<ResultadoSessao> | null = null
 let ultimaValida: { quando: number; resultado: ResultadoSessao } | null = null
+// muda a cada esquecerSessao(): uma pergunta feita ANTES da mudanca (entrar no
+// sistema, aceitar um termo) nao serve para quem pergunta DEPOIS dela
+let mudancas = 0
 
 export function obterSessaoAtual(): Promise<ResultadoSessao> {
   if (ultimaValida && Date.now() - ultimaValida.quando < VALE_MS) return Promise.resolve(ultimaValida.resultado)
   if (!perguntaNoAr) {
-    perguntaNoAr = perguntarSessao()
+    const daVez = mudancas
+    const pergunta: Promise<ResultadoSessao> = perguntarSessao()
       .then((resultado) => {
-        ultimaValida = resultado.estado === 'valida' ? { quando: Date.now(), resultado } : null
+        if (daVez === mudancas) ultimaValida = resultado.estado === 'valida' ? { quando: Date.now(), resultado } : null
         return resultado
       })
       .finally(() => {
-        perguntaNoAr = null
+        if (perguntaNoAr === pergunta) perguntaNoAr = null
       })
+    perguntaNoAr = pergunta
   }
   return perguntaNoAr
 }
 
-/** Descarta a resposta guardada. Chamar quando a sessao muda sem recarregar a pagina (ao entrar no sistema). */
+/**
+ * Descarta a resposta guardada e a pergunta que estiver no ar. Chamar quando a
+ * sessao muda sem recarregar a pagina (ao entrar no sistema, ao aceitar um termo).
+ */
 export function esquecerSessao(): void {
   ultimaValida = null
+  perguntaNoAr = null
+  mudancas += 1
 }
 
 async function perguntarSessao(): Promise<ResultadoSessao> {
@@ -89,6 +103,35 @@ async function perguntarSessao(): Promise<ResultadoSessao> {
   } catch {
     return { estado: 'sem_conexao' }
   }
+}
+
+// AS TELAS SO PEDEM DADOS DEPOIS DO ACEITE DOS TERMOS (decisao D11 do
+// responsavel, 07/12/2026; reconferencia de 06/12, achado N-5).
+//
+// Logo depois do login, antes de a pessoa aceitar o termo de ciencia ou os
+// Termos de Uso, as telas ja pediam os seus dados. O servidor recusava (403
+// "termo pendente"), como deve, e cada recusa virava uma linha "Acesso
+// negado" na Auditoria: ruido a cada login, que esconde as recusas de verdade.
+//
+// O /auth/me ja informa o que falta. Enquanto faltar um aceite, quem usa a
+// sessao nas telas (lib/useVerificarSessao.ts) nao a recebe e, por isso, nao
+// pede dado nenhum. Quando o ultimo aceite acontece sem recarregar a pagina,
+// a janela dos termos chama avisarTermosAceitos() e todos conferem de novo.
+// A PROTECAO continua sendo do servidor, que recusa tudo sem o aceite; isto
+// so evita o pedido que ja se sabe que sera recusado.
+
+/** A pessoa esta logada, mas ainda falta aceitar um termo? (servidor antigo, sem os campos: nao falta) */
+export function faltaAceitarTermo(sessao: SessaoUsuario): boolean {
+  return sessao.termos_uso_pendentes === true || sessao.termo_ciencia_pendente === true
+}
+
+/** Aviso, dentro da pagina, de que o ultimo termo pendente acabou de ser aceito. */
+export const EVENTO_TERMOS_ACEITOS = 'radix-termos-aceitos'
+
+/** Chamada pela janela dos termos: descarta a resposta guardada (ela dizia "falta aceitar") e avisa as telas. */
+export function avisarTermosAceitos(): void {
+  esquecerSessao()
+  window.dispatchEvent(new Event(EVENTO_TERMOS_ACEITOS))
 }
 
 // Codigos que o servidor manda (403) enquanto a pessoa LOGADA ainda nao

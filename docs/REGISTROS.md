@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão do documento | 1.13 — 12/11/2026 |
+| Versão do documento | 1.14 — 07/12/2026 |
 | Base | OWASP ASVS 5.0: 16.1.1 (inventário); apoio a 16.2.x, 16.3.x, 16.4.x e 14.2.4 |
 | Conferido com | `backend/app/modules/audit_logs.py`, `admin_router.py`, chamadas `AuditLog(...)` e `logger.*` no código, `whisper/app.py`, `docker-compose.yml` |
 
@@ -72,6 +72,7 @@ A lista acima é conferida automaticamente com o código (`tests/test_documentac
 - O filtro agrupa as ações por tema e mostra quantas vezes cada uma aparece. Ações antigas fora desta lista entram em "Outras".
 - Também dá para filtrar por usuário e por período.
 - "Agrupar registros iguais no mesmo segundo" junta, só na leitura, eventos repetidos, como várias recusas de acesso disparadas por uma mesma página. Todos os registros continuam gravados.
+- **Menos ruído em "Acesso negado" (07/12/2026, decisão D11):** logo depois do login, antes do aceite dos termos, as telas pediam os seus dados e cada recusa do servidor (403 "termo pendente") virava um registro `acesso_negado`. As telas agora esperam o aceite para pedir dados (`docs/REGRAS_DE_NEGOCIO.md`, seção 1.10). O servidor continua registrando **toda** recusa: nada deixou de ser gravado; o que diminuiu foram os pedidos que já se sabia que seriam recusados.
 - A coluna "Sobre o quê" usa nomes padronizados, como "Ficha nº 12" ou "Imagem nº 3".
 - Os detalhes aparecem rotulados: o que aconteceu, o pedido (rota), o endereço de rede e o número do registro.
 
@@ -129,3 +130,4 @@ Isso é comprovado por:
 | 1.11 | 10/11/2026 | Termo de ciência após o login: aceite e recusa |
 | 1.12 | 10/11/2026 | Termos de Uso e Política de Privacidade: aceite e recusa |
 | 1.13 | 12/11/2026 | Login em duas etapas: `codigos_recuperacao_regenerados` |
+| 1.14 | 07/12/2026 | Menos ruído em "Acesso negado": as telas só pedem dados depois do aceite dos termos (decisão D11) |
