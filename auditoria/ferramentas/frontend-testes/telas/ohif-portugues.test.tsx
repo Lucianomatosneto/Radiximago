@@ -88,7 +88,6 @@ describe('OHIF em portugues', () => {
     ['Ultrasound Directional', 'Direcional (ultrassom)'],
     ['Window Level Region', 'Janela por região'],
     ['Window Level', 'Janela (brilho e contraste)'],
-    ['Annotation', 'Seta com texto'],
     ['Freehand ROI', 'Área à mão livre'],
     ['Spline ROI', 'Área por curva'],
     ['Livewire tool', 'Contorno assistido'],
@@ -110,6 +109,53 @@ describe('OHIF em portugues', () => {
     montar('<span id="a">Zoom</span><span id="b">Cine</span><span id="c">Layout</span><span id="d">Tamanho</span><span id="e">ENSAIO sem escala</span>')
     const txt = (id: string) => document.getElementById(id)!.textContent
     expect([txt('a'), txt('b'), txt('c'), txt('d'), txt('e')]).toEqual(['Zoom', 'Cine', 'Layout', 'Tamanho', 'ENSAIO sem escala'])
+  })
+
+  // Os dialogos de anotacao do OHIF 3.9.2 NAO tem role="dialog": sao uma
+  // caixa arrastavel (.DraggableItem). HTML copiado da bancada em 07/12/2026.
+  it('dialogo "Calibrar por linha": titulo, pergunta e botoes em portugues', () => {
+    montar(`
+      <div class="fixed z-50 left-0 top-0 w-full h-full overflow-auto bg-black">
+        <div id="draggableItem-dialog-enter-annotation" class="DraggableItem react-draggable">
+          <div class="bg-primary-dark flex flex-col border-0 rounded outline-none">
+            <span id="titulo">Calibration</span>
+            <label id="pergunta">Actual Physical distance (mm)</label>
+            <input data-cy="input-annotation" id="campo" value="320.87" />
+            <div class="flex items-center justify-end pt-[20px]"><button id="cancelar">Cancel</button><button data-cy="Save-btn" id="salvar">Save</button></div>
+          </div>
+        </div>
+      </div>
+      <button id="fora">Save</button>`)
+    const txt = (id: string) => document.getElementById(id)!.textContent
+    expect([txt('titulo'), txt('pergunta'), txt('cancelar'), txt('salvar')]).toEqual(['Calibrar por linha', 'Distância real (mm)', 'Cancelar', 'Salvar'])
+    expect((document.getElementById('campo') as HTMLInputElement).value).toBe('320.87') // o que a pessoa digitou nao muda
+    expect(txt('fora')).toBe('Save') // fora de dialogo: nao mexe
+  })
+
+  it('dialogo do texto (rotulo da medida e seta): chama-se "Anotação"; no menu da barra, "Annotation" e a seta com texto', () => {
+    montar(`
+      <div id="draggableItem-select-annotation" class="DraggableItem react-draggable">
+        <span id="titulo">Annotation</span>
+        <input data-cy="input-annotation" id="campo" placeholder="Enter label" />
+        <button data-cy="save-btn" id="salvar">Save</button>
+      </div>
+      <div data-cy="ArrowAnnotate"><span id="menu">Annotation</span></div>`)
+    const txt = (id: string) => document.getElementById(id)!.textContent
+    expect(txt('titulo')).toBe('Anotação')
+    expect(txt('salvar')).toBe('Salvar')
+    expect((document.getElementById('campo') as HTMLInputElement).placeholder).toBe('Digite o texto')
+    expect(txt('menu')).toBe('Seta com texto')
+  })
+
+  it('painel de medidas: titulo com a contagem, botoes e medida sem rotulo', () => {
+    montar(`
+      <span id="um">Measurements (1)</span><span id="zero">Measurements (0)</span><span id="doze">Measurements (12)</span>
+      <span id="csv">CSV</span><span id="sr">Create SR</span><span id="todas">Delete All</span><span id="vazio">(empty)</span>
+      <span id="outro">Measurements (abc)</span>`)
+    const txt = (id: string) => document.getElementById(id)!.textContent
+    expect([txt('um'), txt('zero'), txt('doze')]).toEqual(['Medidas (1)', 'Medidas (0)', 'Medidas (12)'])
+    expect([txt('csv'), txt('sr'), txt('todas'), txt('vazio')]).toEqual(['CSV', 'Gravar medidas (SR)', 'Apagar todas', '(sem rótulo)'])
+    expect(txt('outro')).toBe('Measurements (abc)')
   })
 
   it('datas em ingles viram dia/mes/ano', () => {

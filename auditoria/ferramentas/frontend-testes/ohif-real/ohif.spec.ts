@@ -38,17 +38,22 @@ const medidas = (page: Page): Promise<Medida[]> =>
     (window as any).services.measurementService.getMeasurements().map((m: any) => ({ uid: m.uid, texto: ((m.displayText && m.displayText.primary) || []).join(' ') })),
   )
 
-/** Desenha uma medida de distancia no meio da imagem (de 30% a 70% da largura). */
-async function medir(page: Page): Promise<Medida> {
-  await page.evaluate(() => (window as any).commandsManager.runCommand('setToolActiveToolbar', { toolName: 'Length' }))
+/** Liga uma ferramenta do OHIF e arrasta o mouse na imagem (posicoes de 0 a 1, em fracao da imagem). */
+async function arrastar(page: Page, ferramenta: string, x1: number, y1: number, x2: number, y2: number) {
+  await page.evaluate((nome) => (window as any).commandsManager.runCommand('setToolActiveToolbar', { toolName: nome }), ferramenta)
   const quadro = await page.locator('.cornerstone-canvas').first().boundingBox()
   if (!quadro) throw new Error('a imagem nao apareceu')
-  const y = quadro.y + quadro.height / 2
-  await page.mouse.move(quadro.x + quadro.width * 0.3, y)
+  const ponto = (x: number, y: number) => [quadro.x + quadro.width * x, quadro.y + quadro.height * y] as const
+  await page.mouse.move(...ponto(x1, y1))
   await page.mouse.down()
-  await page.mouse.move(quadro.x + quadro.width * 0.5, y, { steps: 8 })
-  await page.mouse.move(quadro.x + quadro.width * 0.7, y, { steps: 8 })
+  await page.mouse.move(...ponto((x1 + x2) / 2, (y1 + y2) / 2), { steps: 8 })
+  await page.mouse.move(...ponto(x2, y2), { steps: 8 })
   await page.mouse.up()
+}
+
+/** Desenha uma medida de distancia no meio da imagem (de 30% a 70% da largura). */
+async function medir(page: Page): Promise<Medida> {
+  await arrastar(page, 'Length', 0.3, 0.5, 0.7, 0.5)
   await expect.poll(async () => (await medidas(page)).length, { message: 'a medida nao foi criada' }).toBe(1)
   // o numero so fica pronto quando a imagem e redesenhada: espera ele parar de mudar
   let anterior = ''
@@ -183,6 +188,51 @@ test.describe('OHIF de verdade com a configuracao do Radix', () => {
     await page.locator('[data-cy="panelSegmentation-btn"]').click()
     await expect(page.getByText('Segmentações').first()).toBeVisible()
     await expect(page.getByText('Segmentations', { exact: true })).toHaveCount(0)
+  })
+
+  test('dialogos de anotacao em portugues: calibrar por linha e texto da seta', async ({ page }) => {
+    await abrir(page, SEM_ESCALA)
+    const caixa = page.locator('.DraggableItem')
+
+    await arrastar(page, 'CalibrationLine', 0.3, 0.5, 0.7, 0.5)
+    await expect(caixa).toContainText('Calibrar por linha')
+    await expect(caixa).toContainText('Distância real (mm)')
+    await expect(caixa.getByRole('button', { name: 'Salvar' })).toBeVisible()
+    await expect(caixa.getByRole('button', { name: 'Cancelar' })).toBeVisible()
+    await expect(caixa).not.toContainText('Save')
+    await expect(caixa).not.toContainText('Cancel ')
+    await expect(caixa).not.toContainText('Actual Physical')
+    await caixa.getByRole('button', { name: 'Cancelar' }).click()
+    await expect(caixa).toHaveCount(0)
+
+    await arrastar(page, 'ArrowAnnotate', 0.4, 0.2, 0.5, 0.3)
+    await expect(caixa).toContainText('Anotação')
+    await expect(caixa.locator('input')).toHaveAttribute('placeholder', 'Digite o texto')
+    await expect(caixa.getByRole('button', { name: 'Salvar' })).toBeVisible()
+  })
+
+  test('medida: menu do botao direito e painel de medidas em portugues', async ({ page }) => {
+    await abrir(page, SEM_ESCALA)
+    await medir(page)
+    const quadro = await page.locator('.cornerstone-canvas').first().boundingBox()
+    if (!quadro) throw new Error('a imagem nao apareceu')
+
+    // botao direito em cima da linha da medida
+    await page.mouse.click(quadro.x + quadro.width * 0.5, quadro.y + quadro.height * 0.5, { button: 'right' })
+    await expect(page.getByText('Apagar medida', { exact: true })).toBeVisible()
+    await page.getByText('Adicionar rótulo', { exact: true }).click()
+    const caixa = page.locator('.DraggableItem')
+    await expect(caixa).toContainText('Anotação') // e nao "Seta com texto": aqui e o rotulo da medida
+    await expect(caixa).not.toContainText('Seta com texto')
+    await page.keyboard.press('Escape')
+
+    await page.locator('[data-cy="trackedMeasurements-btn"]').click()
+    for (const texto of ['Medidas (1)', 'Gravar medidas (SR)', 'Apagar todas', '(sem rótulo)']) {
+      await expect(page.getByText(texto, { exact: true }).first()).toBeVisible()
+    }
+    for (const ingles of ['Measurements (1)', 'Create SR', 'Delete All', '(empty)']) {
+      await expect(page.getByText(ingles, { exact: true })).toHaveCount(0)
+    }
   })
 
   test('regua: com tamanho de pixel (0,5 mm) mede a metade do numero de pixels', async ({ page }) => {
