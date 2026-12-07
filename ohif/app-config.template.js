@@ -1420,7 +1420,7 @@ window.config = {
     'No tracked measurements': 'Nenhuma medida',
     'Loading...': 'Carregando…',
     // menu da regua (vistos em ingles na bancada, 07/12/2026)
-    'Annotation': 'Seta com texto',
+    // ("Annotation" nao esta aqui: depende de onde aparece - ver POR_LUGAR)
     'Freehand ROI': 'Área à mão livre',
     'Spline ROI': 'Área por curva',
     'Livewire tool': 'Contorno assistido',
@@ -1446,10 +1446,26 @@ window.config = {
     'Select a 3D viewport to enable this tool': 'Abra uma vista 3D para usar esta ferramenta',
     'Select an MPR viewport to enable this tool': 'Abra uma vista MPR para usar esta ferramenta',
     'Studies': 'Estudos',
-    'Segmentations': 'Segmentações'
+    'Segmentations': 'Segmentações',
+    // painel de medidas
+    'Create SR': 'Gravar medidas (SR)',
+    'Delete All': 'Apagar todas',
+    '(empty)': '(sem rótulo)',
+    // dialogo "Calibrar por linha"
+    'Actual Physical distance (mm)': 'Distância real (mm)'
   };
-  // "No" e "Yes" so dentro de dialogos (a palavra solta pode ter outro sentido)
-  var NOS_DIALOGOS = { 'No': 'Não', 'Yes': 'Sim', 'Cancel': 'Cancelar', 'Save': 'Salvar' };
+  // "No", "Yes", "Save"... so dentro de dialogos (a palavra solta pode ter
+  // outro sentido). No OHIF 3.9.2 ha dois tipos de dialogo: a janela comum
+  // (role="dialog") e a caixa arrastavel das anotacoes (.DraggableItem), que
+  // NAO tem role="dialog" (visto na bancada).
+  var DIALOGO = '[role="dialog"],.modal,[data-cy="modal"],.DraggableItem';
+  var NOS_DIALOGOS = { 'No': 'Não', 'Yes': 'Sim', 'Cancel': 'Cancelar', 'Save': 'Salvar', 'Annotation': 'Anotação' };
+  // "Annotation" fora de dialogo e o nome da ferramenta no menu da regua
+  var FORA_DE_DIALOGO = { 'Annotation': 'Seta com texto' };
+  // dicas escritas dentro dos campos (atributo placeholder)
+  var DICAS_DE_CAMPO = { 'Enter label': 'Digite o texto' };
+  // titulo do painel de medidas: "Measurements (3)"
+  var TITULO_MEDIDAS = /^Measurements \((\d+)\)$/;
   // No canto da imagem o OHIF 3.9.2 escreve a janela em QUATRO pedacos
   // separados: "W:" "255" "L:" "128". So troca ali (fora dali "L:" pode ser
   // outra coisa, como o lado esquerdo).
@@ -1475,11 +1491,24 @@ window.config = {
       var bruto = no.nodeValue || '', texto = bruto.trim();
       if (!texto || texto.length > 60) continue;
       var pai = no.parentElement;
-      var novo = Object.prototype.hasOwnProperty.call(EXATOS, texto) ? EXATOS[texto] : null;
-      if (!novo && pai && Object.prototype.hasOwnProperty.call(NOS_DIALOGOS, texto) && pai.closest('[role="dialog"],.modal,[data-cy="modal"]')) novo = NOS_DIALOGOS[texto];
-      if (!novo && pai && Object.prototype.hasOwnProperty.call(NO_CANTO, texto) && pai.closest('.viewport-overlay')) novo = NO_CANTO[texto];
+      var tem = function (lista) { return Object.prototype.hasOwnProperty.call(lista, texto); };
+      var emDialogo = !!(pai && pai.closest(DIALOGO));
+      var novo = tem(EXATOS) ? EXATOS[texto] : null;
+      if (!novo && emDialogo && tem(NOS_DIALOGOS)) novo = NOS_DIALOGOS[texto];
+      if (!novo && !emDialogo && tem(FORA_DE_DIALOGO)) novo = FORA_DE_DIALOGO[texto];
+      if (!novo && pai && tem(NO_CANTO) && pai.closest('.viewport-overlay')) novo = NO_CANTO[texto];
       if (!novo) novo = dataEmPortugues(texto);
+      if (!novo) {
+        var m = TITULO_MEDIDAS.exec(texto);
+        if (m) novo = 'Medidas (' + m[1] + ')';
+      }
       if (novo && novo !== texto) no.nodeValue = bruto.replace(texto, novo);
+    }
+    // dicas dentro dos campos dos dialogos (o que a pessoa digitou nao e tocado)
+    var campos = document.querySelectorAll('input[placeholder],textarea[placeholder]');
+    for (var i = 0; i < campos.length; i++) {
+      var dica = campos[i].getAttribute('placeholder');
+      if (Object.prototype.hasOwnProperty.call(DICAS_DE_CAMPO, dica)) campos[i].setAttribute('placeholder', DICAS_DE_CAMPO[dica]);
     }
   }
   var pendente = false;
@@ -1526,7 +1555,7 @@ window.config = {
     var alvo = ev.target;
     // digitando num campo, Delete e do campo; com um dialogo aberto, nao mexe no que esta atras
     if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || alvo.isContentEditable)) return;
-    if (alvo && typeof alvo.closest === 'function' && alvo.closest('[role="dialog"],.modal,[data-cy="modal"]')) return;
+    if (alvo && typeof alvo.closest === 'function' && alvo.closest(DIALOGO)) return;
     try { apagarSelecionadas(); } catch (e) { /* visualizador de outra versao: Delete simplesmente nao faz nada */ }
   });
 })();

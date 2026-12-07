@@ -797,7 +797,8 @@ PORTUGUÊS"):
 | Datas | "Jan 1, 2026" e "01-Jan-2026" viram "01/01/2026" | sim (a do canto da imagem) |
 | Menus e dicas | 25 textos que o OHIF mostra em inglês mesmo em pt-BR passam a aparecer em português (lista abaixo) | sim |
 
-Textos trocados (inglês → português): Annotation → Seta com texto; Freehand ROI
+Textos trocados (inglês → português): Annotation → Seta com texto (no menu da
+régua; nos diálogos, "Anotação"); Freehand ROI
 → Área à mão livre; Spline ROI → Área por curva; Livewire tool → Contorno
 assistido; Reset View → Restaurar a vista; Flip Horizontal → Espelhar na
 horizontal; Image Slice Sync → Sincronizar cortes; Reference Lines → Linhas de
@@ -812,6 +813,17 @@ imagem; Studies → Estudos; Segmentations → Segmentações; e os dois avisos
 usar esta ferramenta". Os nomes seguem os da Estação quando a ferramenta é a
 mesma.
 
+**Diálogos e painel de medidas (mesmo dia, pedido seguinte).** Os diálogos de
+anotação do OHIF 3.9.2 não têm `role="dialog"`: são uma caixa arrastável
+(`.DraggableItem`). Por isso "Save", "Cancel" e a pergunta da calibração
+continuavam em inglês, e a troca geral de "Annotation" dava o título "Seta com
+texto" ao diálogo do **rótulo da medida**. Agora: Save → Salvar; Cancel →
+Cancelar; Actual Physical distance (mm) → Distância real (mm); o diálogo do
+texto chama-se "Anotação" e o campo traz a dica "Digite o texto"; no painel de
+medidas, Measurements (3) → Medidas (3), Create SR → Gravar medidas (SR),
+Delete All → Apagar todas, (empty) → (sem rótulo). A tecla Delete também não
+apaga a medida enquanto uma dessas caixas está aberta.
+
 **Ficou como estava (traduções do próprio OHIF, a decidir):** "Tamanho" (a
 régua; na Estação é "Distância"), "Prova" (valor do ponto; tradução errada de
 *probe*) e "Navegar Stacks" (passar as imagens).
@@ -822,5 +834,6 @@ imagem com 0,5 mm, o mesmo traço mede 160 mm (certo). O teste do BUG-16 está n
 bancada como *falha esperada*, para avisar quando a correção entrar.
 
 **Testes:** `telas/ohif-portugues.test.tsx` (refeito com o HTML e os nomes
-copiados do OHIF de verdade) e `ohif-real/ohif.spec.ts` (8 testes no OHIF de
-verdade; com o código antigo, 4 falham: janela, Delete, menus e dicas).
+copiados do OHIF de verdade) e `ohif-real/ohif.spec.ts` (10 testes no OHIF de
+verdade; com o código de 06/12, 6 falham: janela, Delete, menus, dicas,
+diálogos e painel de medidas).
