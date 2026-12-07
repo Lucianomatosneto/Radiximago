@@ -829,9 +829,12 @@ medidas, Measurements (3) → Medidas (3), Create SR → Gravar medidas (SR),
 Delete All → Apagar todas, (empty) → (sem rótulo). A tecla Delete também não
 apaga a medida enquanto uma dessas caixas está aberta.
 
-**Ficou como estava (traduções do próprio OHIF, a decidir):** "Tamanho" (a
-régua; na Estação é "Distância"), "Prova" (valor do ponto; tradução errada de
-*probe*) e "Navegar Stacks" (passar as imagens).
+**Nomes do Rádix no lugar dos do OHIF (decisão D14, 07/12/2026).** Três nomes
+da tradução do próprio OHIF foram trocados pelos do Rádix: "Tamanho" →
+**"Distância"** (a régua; o mesmo nome da Estação), "Prova" → **"Valor do
+ponto"** (era tradução errada de *probe*) e "Navegar Stacks" → **"Passar as
+imagens"**. A troca vale só no menu das ferramentas e na dica dos botões; fora
+dali as mesmas palavras não mudam ("Tamanho real" continua igual).
 
 **BUG-16 na bancada.** A bancada reproduziu o defeito: na imagem sem tamanho
 de pixel, a régua mostrava "321 mm" para 321 pixels (o OHIF assume 1 mm). Na

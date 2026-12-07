@@ -162,15 +162,25 @@ test.describe('OHIF de verdade com a configuracao do Radix', () => {
 
   test('menus da barra sem texto em ingles', async ({ page }) => {
     await abrir(page, SEM_ESCALA)
-    // "Tamanho", "Prova" e "Navegar Stacks" sao a traducao do proprio OHIF
+    // decisao D14 (07/12/2026): "Distância", "Passar as imagens" e "Valor do ponto"
+    // no lugar de "Tamanho", "Navegar Stacks" e "Prova" (traducao do proprio OHIF)
     expect(await textosDoMenu(page, 'MeasurementTools-split-button-secondary')).toEqual([
-      'Tamanho', 'Bidirecional', 'Seta com texto', 'Elipse', 'Retângulo', 'Círculo', 'Área à mão livre', 'Área por curva', 'Contorno assistido',
+      'Distância', 'Bidirecional', 'Seta com texto', 'Elipse', 'Retângulo', 'Círculo', 'Área à mão livre', 'Área por curva', 'Contorno assistido',
     ])
     expect(await textosDoMenu(page, 'MoreTools-split-button-secondary')).toEqual([
       'Restaurar a vista', 'Girar à direita', 'Espelhar na horizontal', 'Sincronizar cortes', 'Linhas de referência', 'Textos sobre a imagem',
-      'Navegar Stacks', 'Inverter', 'Prova', 'Cine', 'Ângulo', 'Ângulo de Cobb', 'Lupa', 'Calibrar por linha', 'Dados DICOM da imagem',
+      'Passar as imagens', 'Inverter', 'Valor do ponto', 'Cine', 'Ângulo', 'Ângulo de Cobb', 'Lupa', 'Calibrar por linha', 'Dados DICOM da imagem',
       'Lupa com valor do ponto', 'Direcional (ultrassom)', 'Janela por região',
     ])
+  })
+
+  test('dica do botao da regua: "Distância" (decisao D14)', async ({ page }) => {
+    await abrir(page, SEM_ESCALA)
+    const r = await page.locator('[data-cy="MeasurementTools-split-button-primary"]').boundingBox()
+    if (!r) throw new Error('botao da regua nao encontrado')
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2, { steps: 4 })
+    await expect(page.locator('.tooltip').getByText('Distância', { exact: true })).toBeVisible()
+    await expect(page.locator('.tooltip').getByText('Tamanho', { exact: true })).toHaveCount(0)
   })
 
   test('dicas dos botoes e painel da direita sem texto em ingles', async ({ page }) => {

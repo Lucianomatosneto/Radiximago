@@ -78,8 +78,10 @@ bash auditoria/ferramentas/ohif-bancada/servir.sh
 2. No canto da imagem aparece "Larg." e "Nív." (e não "W:" e "L:") e a data em dia/mês/ano.
 3. A tecla **Delete** apaga a medida selecionada: ela some da lista e da imagem.
 4. Delete **não** apaga quando a pessoa está digitando num campo.
-5. Os menus da régua e de "mais ferramentas" não têm texto em inglês.
-6. As dicas dos botões e o painel da direita não têm texto em inglês.
+5. Os menus da régua e de "mais ferramentas" não têm texto em inglês, e
+   trazem os nomes do Rádix ("Distância", "Valor do ponto", "Passar as imagens").
+6. As dicas dos botões e o painel da direita não têm texto em inglês; a dica
+   da régua diz "Distância".
 7. Os diálogos de anotação ("Calibrar por linha" e o texto da seta) estão em
    português, com os botões Salvar e Cancelar.
 8. O menu do botão direito na medida e o painel de medidas estão em português;

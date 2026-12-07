@@ -1462,6 +1462,11 @@ window.config = {
   var NOS_DIALOGOS = { 'No': 'Não', 'Yes': 'Sim', 'Cancel': 'Cancelar', 'Save': 'Salvar', 'Annotation': 'Anotação' };
   // "Annotation" fora de dialogo e o nome da ferramenta no menu da regua
   var FORA_DE_DIALOGO = { 'Annotation': 'Seta com texto' };
+  // Decisao D14 (07/12/2026): tres nomes da traducao do PROPRIO OHIF passam a
+  // ser os do Radix (os mesmos da Estacao). So no menu das ferramentas e na
+  // dica dos botoes: fora dali "Tamanho" e "Prova" podem ter outro sentido.
+  var NA_BARRA = { 'Tamanho': 'Distância', 'Prova': 'Valor do ponto', 'Navegar Stacks': 'Passar as imagens' };
+  var BARRA = '.tooltip,[data-cy$="-list-menu"]';
   // dicas escritas dentro dos campos (atributo placeholder)
   var DICAS_DE_CAMPO = { 'Enter label': 'Digite o texto' };
   // titulo do painel de medidas: "Measurements (3)"
@@ -1497,6 +1502,7 @@ window.config = {
       if (!novo && emDialogo && tem(NOS_DIALOGOS)) novo = NOS_DIALOGOS[texto];
       if (!novo && !emDialogo && tem(FORA_DE_DIALOGO)) novo = FORA_DE_DIALOGO[texto];
       if (!novo && pai && tem(NO_CANTO) && pai.closest('.viewport-overlay')) novo = NO_CANTO[texto];
+      if (!novo && pai && tem(NA_BARRA) && pai.closest(BARRA)) novo = NA_BARRA[texto];
       if (!novo) novo = dataEmPortugues(texto);
       if (!novo) {
         var m = TITULO_MEDIDAS.exec(texto);
