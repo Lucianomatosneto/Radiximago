@@ -11,7 +11,7 @@
   "Inicio": {
     "solicitarAcesso": "Demander l’accès",
     "entrar": "Se connecter",
-    "subtitulo": "Plateforme d’images intelligente pour l’enseignement et la recherche en santé",
+    "subtitulo": "Base d’images intelligente pour l’enseignement et la recherche en santé",
     "rodape": "Accès réservé aux utilisateurs autorisés",
     "recursos": {
       "curadoria": {
@@ -192,7 +192,7 @@
     "naoDiagnostico": "Plateforme académique pour l’enseignement et la recherche. Non destinée au diagnostic ; ne remplace ni le dossier médical ni un PACS clinique."
   },
   "Login": {
-    "tituloDestaque1": "Plateforme d’images intelligente",
+    "tituloDestaque1": "Base d’images intelligente",
     "tituloDestaque2": "enseignement et recherche",
     "bemVindo": "Bienvenue",
     "email": "E-mail",
@@ -297,8 +297,8 @@
     "convitesNovos": "{quantidade, plural, one {1 invitation} other {# invitations}}",
     "imagensNovas": "{quantidade, plural, one {1 nouvelle image} other {# nouvelles images}}",
     "e": " et ",
-    "subtitulo": "Banque d’images pour l’enseignement",
-    "buscar": "Rechercher un écran",
+    "subtitulo": "Images pour l’enseignement",
+    "buscar": "Chercher…",
     "nadaEncontrado": "Aucun écran portant ce nom.",
     "secoes": {
       "principal": "Principal",
@@ -3351,7 +3351,7 @@
     "portaRadix": "Port",
     "recusados": "Ensuite, enregistrez ici l’appareil avec son nom DICOM et son IP. Un appareil absent de la liste, ou bloqué, voit son envoi refusé.",
     "nome": "Nom de l’appareil",
-    "nomeExemplo": "Ex. : Radiographie périapicale – salle 1",
+    "nomeExemplo": "Ex. : Radiographie rétro-alvéolaire – salle 1",
     "unidade": "Lieu ou unité (facultatif)",
     "unidadeExemplo": "Ex. : Clinique d’odontologie – salle 2",
     "aet": "Nom DICOM de l’appareil (AE Title)",
@@ -3532,7 +3532,7 @@
     "resultadoGeral": "Envoyées à des personnes : {pessoas} · à des groupes : {enviadas} · déjà dans le groupe : {ja}."
   },
   "ModalidadeFila": {
-    "periapical": "Périapicale",
+    "periapical": "Rétro-alvéolaire",
     "interproximal": "Rétro-coronaire (bitewing)",
     "oclusal": "Occlusale",
     "panoramica": "Panoramique",
@@ -3602,7 +3602,7 @@
   "Triagem": {
     "tituloPrefixo": "Tri de la",
     "tituloDestaque": "modalité",
-    "explica": "Le système ne reconnaît que la tomodensitométrie et la panoramique. Les radiographies périapicale, rétro-coronaire et occlusale ont la même étiquette DICOM et arrivent comme « intrabuccale ». Sélectionnez les images (clic sur la miniature ; ⤢ agrandit) et indiquez le type en une fois. La fiche de chacune commence déjà avec ce type.",
+    "explica": "Le système ne reconnaît que la tomodensitométrie et la panoramique. Les radiographies rétro-alvéolaire, rétro-coronaire et occlusale ont la même étiquette DICOM et arrivent comme « intrabuccale ». Sélectionnez les images (clic sur la miniature ; ⤢ agrandit) et indiquez le type en une fois. La fiche de chacune commence déjà avec ce type.",
     "voltar": "Revenir à la Curation",
     "mostrar": "Afficher",
     "selecionarTodas": "Tout sélectionner",

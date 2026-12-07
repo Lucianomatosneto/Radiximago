@@ -88,11 +88,11 @@ export const AJUDA_FR: Record<string, TextoAjuda> = {
     "resumo": "Affiche les images approuvées par type d’examen et, à côté des Tomodensitométries, par observation et qualité.",
     "passos": [
       "Dans le menu, cliquez sur « Banque d’images ».",
-      "Cliquez sur la carte du type d’examen (Périapicales, Panoramiques, Rétro-coronaires, Occlusales ou Tomodensitométries) : les miniatures de ce type s’ouvrent directement.",
+      "Cliquez sur la carte du type d’examen (Rétro-alvéolaires, Panoramiques, Rétro-coronaires, Occlusales ou Tomodensitométries) : les miniatures de ce type s’ouvrent directement.",
       "À côté des Tomodensitométries, le cadre « Observations et qualité » liste Anatomie normale, Caries, Lésions périapicales, Perte osseuse, Dents incluses, Traitement endodontique, Erreurs techniques et Images de haute qualité didactique, chacun avec une courte description et le nombre. Cliquez sur l’un d’eux pour voir les images.",
       "Pour filtrer davantage (dent, observation, erreur technique...), utilisez le bouton « Recherche avancée »."
     ],
-    "palavras": "banque d images collection categories catégories type d examen periapicale périapicale panoramique retro coronaire bitewing occlusale tomodensitometrie tomodensitométrie scanner voir images observations et qualite qualité anatomie normale carie perte osseuse erreurs techniques haute qualite"
+    "palavras": "banque d images collection categories catégories type d examen retro alveolaire rétro-alvéolaire periapicale périapicale panoramique retro coronaire bitewing occlusale tomodensitometrie tomodensitométrie scanner voir images observations et qualite qualité anatomie normale carie perte osseuse erreurs techniques haute qualite"
   },
   "buscaAvancada": {
     "titulo": "Comment utiliser la recherche avancée",
@@ -126,7 +126,7 @@ export const AJUDA_FR: Record<string, TextoAjuda> = {
       "La case « Erreur technique » ne montre plus que les erreurs qui surviennent dans ce type d’examen.",
       "Choisissez l’erreur et cliquez sur « Chercher »."
     ],
-    "palavras": "erreur technique erreurs type d examen acces accès rapide periapicale périapicale panoramique coupure de cone cône exposition positionnement"
+    "palavras": "erreur technique erreurs type d examen acces accès rapide retro alveolaire rétro-alvéolaire periapicale panoramique coupure de cone cône exposition positionnement"
   },
   "resultados": {
     "titulo": "Sélectionner des résultats et les voir à la suite",
@@ -339,7 +339,7 @@ export const AJUDA_FR: Record<string, TextoAjuda> = {
     "titulo": "Faire la curation d’une image",
     "resumo": "Image dans la moitié gauche, fiche de curation à droite ; le projecteur montre l’élément en cours.",
     "passos": [
-      "Dans le menu, cliquez sur « Curation » et choisissez la modalité (Périapicale, Rétro-coronaire, Occlusale, Panoramique, Tomodensitométrie ou Toutes). Les cinq apparaissent toujours, avec le nombre de chacune dans la file.",
+      "Dans le menu, cliquez sur « Curation » et choisissez la modalité (Rétro-alvéolaire, Rétro-coronaire, Occlusale, Panoramique, Tomodensitométrie ou Toutes). Les cinq apparaissent toujours, avec le nombre de chacune dans la file.",
       "L’image est dans la moitié gauche et la fiche à droite. Le projecteur éclaire un élément à la fois, en commençant par « Anonymisation validée ».",
       "Remplissez l’élément (type, dents, observation, altérations, erreur technique, description...). ↑ ↓ ou Tab passent d’un élément à l’autre.",
       "En bas de la fiche se trouvent « Enregistrer », « Approuver » et « Demander un second avis ». Sur l’élément « Approuver », Entrée approuve (avant, Rádix vérifie s’il manque quelque chose).",
