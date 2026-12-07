@@ -183,9 +183,14 @@ export default function LigacoesDecsPage() {
               <h1 className="titulo-pagina tela-entra">{t('titulo')}</h1>
               <p className="mt-1 max-w-3xl text-sm text-slate-400">{t('subtitulo')}</p>
             </div>
-            <Link href="/integracoes/terminologias" className="text-sm text-teal-700 underline hover:text-teal-500 dark:text-teal-300">
-              {t('verTerminologias')}
-            </Link>
+            <div className="flex flex-col items-end gap-1">
+              <Link href="/integracoes/terminologias" className="text-sm text-teal-700 underline hover:text-teal-500 dark:text-teal-300">
+                {t('verTerminologias')}
+              </Link>
+              <Link href="/vocabulario/revisao-independente" className="text-sm text-teal-700 underline hover:text-teal-500 dark:text-teal-300">
+                {t('verRevisao')}
+              </Link>
+            </div>
           </div>
 
           {lista && lista.edicao === null && (

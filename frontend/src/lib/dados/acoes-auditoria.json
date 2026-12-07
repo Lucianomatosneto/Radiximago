@@ -953,6 +953,11 @@
           "en": "Translated label reviewed"
         },
         {
+          "valor": "vocabulario_revisao_independente",
+          "pt": "Parecer de revisão independente (kappa)",
+          "en": "Independent review opinion (kappa)"
+        },
+        {
           "valor": "macro_criada",
           "pt": "Macro criada",
           "en": "Macro created"
@@ -1267,7 +1272,8 @@
       "sugestao_enviada": "Sugerencia enviada",
       "sugestao_assumida": "El curador asumió la sugerencia del profesor",
       "envio_ao_curador": "Profesor envió la ficha al curador (historial)",
-      "sugestao_andamento_alterado": "Estado de la sugerencia modificado"
+      "sugestao_andamento_alterado": "Estado de la sugerencia modificado",
+      "vocabulario_revisao_independente": "Dictamen de revisión independiente (kappa)"
     }
   },
   "fr": {
@@ -1496,7 +1502,8 @@
       "sugestao_enviada": "Suggestion envoyée",
       "sugestao_assumida": "Le curateur a repris la suggestion de l’enseignant",
       "envio_ao_curador": "L’enseignant a envoyé la fiche au curateur (historique)",
-      "sugestao_andamento_alterado": "Statut de la suggestion modifié"
+      "sugestao_andamento_alterado": "Statut de la suggestion modifié",
+      "vocabulario_revisao_independente": "Avis de révision indépendante (kappa)"
     }
   }
 }

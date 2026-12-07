@@ -2267,7 +2267,8 @@
     "mostrarMaisTermos": "Show {quantidade} more",
     "adicionarSinonimoDe": "Add a synonym of {termo}",
     "abrirLigacoesDecs": "Curation of the links to DeCS →",
-    "abrirTerminologias": "Terminologies (official source) →"
+    "abrirTerminologias": "Terminologies (official source) →",
+    "abrirRevisaoIndependente": "Independent review of the links (kappa) →"
   },
   "Voz": {
     "titulo": "Voice curation",
@@ -3021,7 +3022,8 @@
       "instituicoes": "Institutions",
       "minhaInstituicao": "My institution",
       "ligacoesDecs": "Links to DeCS",
-      "terminologias": "Terminologies"
+      "terminologias": "Terminologies",
+      "revisaoIndependente": "Independent review"
     },
     "voltar": "Back"
   },
@@ -4806,7 +4808,8 @@
     "rejeitar": "Reject",
     "soLeitura": "Your profile can only view.",
     "notaRejeitar": "Once rejected, the link leaves the search. DeCS data is never changed.",
-    "credito": "Vocabulary: DeCS – BIREME/PAHO/WHO, which includes MeSH® (NLM). Licensed for teaching and research."
+    "credito": "Vocabulary: DeCS – BIREME/PAHO/WHO, which includes MeSH® (NLM). Licensed for teaching and research.",
+    "verRevisao": "Independent review (kappa)"
   },
   "Terminologias": {
     "sobretitulo": "Integrations · Terminologies",
@@ -4855,5 +4858,61 @@
     "ativacao": "Edition activated",
     "ativa": "edition in use",
     "arquivosFora": "The original files stay outside the repository. No screen exports the vocabulary."
+  },
+  "RevisaoIndependente": {
+    "sobretitulo": "Vocabulary · Validation (F6)",
+    "titulo": "Independent review of the links to DeCS",
+    "subtitulo": "Give your opinion on each link without seeing the other reviewers’ answers or the official decision. With two reviewers, the system computes the agreement (Cohen’s kappa) for the research.",
+    "verCuradoria": "Go to the link curation",
+    "semEdicao": "No DeCS edition is active.",
+    "erroCarregar": "Could not load the links.",
+    "erroSalvar": "Could not save the opinion. Try again.",
+    "progresso": "You have answered {feitas} of {total}",
+    "progressoRotulo": "Review progress",
+    "filtros": "Show",
+    "filtro": {
+      "pendentes": "To answer",
+      "respondidas": "Answered"
+    },
+    "tudoFeito": "Done! You have answered every link.",
+    "nadaRespondido": "You have not answered any link yet.",
+    "itemRotulo": "Link under review",
+    "posicao": "Link {atual} of {total} in this list",
+    "termoRadix": "Rádix term",
+    "descritorDecs": "DeCS descriptor",
+    "pergunta": "Compared with the DeCS descriptor, the Rádix term is:",
+    "categorias": {
+      "exactMatch": "Exact (same subject)",
+      "closeMatch": "Close (almost the same)",
+      "broadMatch": "Broader than DeCS",
+      "narrowMatch": "Narrower than DeCS",
+      "relatedMatch": "Related (neighbouring subject)",
+      "rejeitar": "Wrong link (reject)"
+    },
+    "comentario": "Comment (optional)",
+    "salvarProxima": "Save and go to the next",
+    "anterior": "Previous",
+    "pular": "Skip",
+    "dicaTeclas": "Keys 1 to 6 choose; Enter saves.",
+    "cega": "Blind review: you do not see the proposed type, the official decision or the others’ answers. Your opinion does not change the link.",
+    "concordanciaTitulo": "Agreement between reviewers (administrator only)",
+    "concordanciaTexto": "Cohen’s kappa on the links both answered: across the 6 answers and only “accept vs reject”. Aggregated numbers, without each person’s opinion.",
+    "revisorLinha": "{nome}: {feitas} of {total} answered",
+    "precisaDois": "Kappa appears once two reviewers have answered.",
+    "col": {
+      "par": "Reviewers",
+      "itens": "Shared links",
+      "kappa6": "Kappa (6 answers)",
+      "kappa2": "Kappa (accept vs reject)"
+    },
+    "leitura": {
+      "pobre": "poor",
+      "leve": "slight",
+      "razoavel": "fair",
+      "moderada": "moderate",
+      "substancial": "substantial",
+      "quase_perfeita": "almost perfect"
+    },
+    "referencia": "Kappa interpretation: Landis & Koch (1977)."
   }
 }

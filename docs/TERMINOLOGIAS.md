@@ -197,3 +197,18 @@ docker compose exec radix-api python scripts/medir_busca_multilingue.py
 **Licença:** o resultado contém só códigos, contagens e medidas, nunca textos do DeCS.
 
 **Limite:** só entram as ligações cujo termo tem ao menos uma imagem relevante. O número de imagens do acervo limita o tamanho da amostra, e isso deve ser dito na dissertação.
+
+## Fase F6 (validação): revisão independente e kappa (07/12/2026)
+
+Esta etapa mede quanto a professora e um segundo revisor concordam sobre as ligações ao DeCS.
+
+- **Tela:** `/vocabulario/revisao-independente`. Administrador e curador respondem; o link fica em Vocabulário e na curadoria das ligações.
+- **Revisão cega:** cada revisor vê só o termo do Rádix e o descritor (código e nome oficial). Não vê o tipo proposto, a decisão oficial nem as respostas dos outros.
+- **Resposta:** um dos 5 tipos SKOS ou "rejeitar". Teclas 1 a 6 escolhem a resposta; Enter salva.
+- **Gravação:** cada parecer fica em `vocabulario_revisao_independente` (migração `c6e8a0b2d4f6`), com auditoria `vocabulario_revisao_independente`. O parecer **não muda** a ligação. A decisão oficial continua na curadoria das ligações e deve ser tomada depois, por consenso.
+- **Concordância:** `GET /vocabulario/revisao-independente/concordancia`, só para o administrador e só com números agregados. Mostra o kappa de Cohen de cada par de revisores, de dois modos:
+  - (a) nas 6 respostas;
+  - (b) só "aceitar x rejeitar".
+  A leitura do valor segue Landis & Koch (1977).
+- **Desfazer:** `alembic downgrade b4e6a8c0d2f4`. Apaga só a tabela e os pareceres.
+- **Pendência:** o segundo revisor ainda não foi definido. A participação dele pode precisar entrar no CEP/TCLE; confirmar com o orientador.
