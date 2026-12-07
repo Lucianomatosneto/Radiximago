@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão do documento | 1.50 — 07/12/2026 |
+| Versão do documento | 1.51 — 07/12/2026 |
 | Base | OWASP ASVS 5.0: 2.1.2, 2.1.3, 2.2.3, 2.3.2, 2.4.1, 15.1.3 e 15.2.2 |
 | Conferido com | `backend/app/modules/curation/*.py`, `auth.py`, `compartilhamentos_router.py`, `search_router.py`, `voz_router.py`, `images_router.py`, `app/core/limites.py`, `app/core/rate_limit.py`, `docker-compose.yml` |
 
@@ -115,6 +115,7 @@ As telas contam coisas diferentes, de propósito, e cada uma explica o seu núme
 - A **cada login** (cada sessão nova), depois da senha e do segundo fator, a pessoa marca: *"Estou ciente de que as imagens são usadas exclusivamente para ensino e pesquisa e não têm validade para diagnóstico."*
 - **Sem o aceite, não entra:** o servidor responde 403 (`termo_ciencia_pendente`) a tudo, menos ao próprio termo, a `/auth/me` e a `/auth/logout`. "Não aceito" encerra a sessão e volta ao login.
 - O aceite fica na sessão (data e versão do texto) e na auditoria. Se o texto mudar, a versão (`TERMO_CIENCIA_VERSAO`, em `termo_ciencia.py`) é trocada.
+- **As telas só pedem dados depois do aceite** (07/12/2026, decisão D11). O `/auth/me` informa o que falta aceitar (`termos_uso_pendentes`, `termo_ciencia_pendente`). Enquanto faltar um aceite, as telas, o menu, a barra do topo e o envio do convite pendente **não fazem pedido nenhum** além dessa pergunta e dos próprios termos. Antes, cada tela pedia os seus dados logo depois do login, o servidor recusava (403) e cada recusa virava uma linha "Acesso negado" na Auditoria, a cada login de toda pessoa. A regra continua sendo do servidor: sem o aceite ele recusa tudo. Uma recusa `termo_ciencia_pendente` ou `termos_uso_pendentes` na Auditoria passa a indicar um pedido feito **fora das telas** (ou uma tela desatualizada), e merece atenção. Peças: `frontend/src/lib/sessao.ts` e `lib/useVerificarSessao.ts`; teste `telas/termo-antes-dos-dados.test.tsx`.
 
 ### 1.9 Envio de imagens por todos os perfis e foto pelo celular (08 e 10/11/2026)
 
@@ -368,3 +369,4 @@ O teto de **2 ZIPs ao mesmo tempo** (`MAX_ZIPS_SIMULTANEOS`) vale para o servido
 | 1.48 | 04/12/2026 | Botão único "Enviar": para o meu e-mail ou para outra pessoa do Rádix; a prancha por e-mail vai só para a própria pessoa (seção 1.2) |
 | 1.49 | 04/12/2026 | Panorâmica pela Estação de trabalho: na pasta pessoal (qualquer perfil) ou no estudo (curadoria) (seção 1.13) |
 | 1.50 | 07/12/2026 | Painel: o cartão "Aguardando segunda opinião" informa também os pedidos em aberto e quantos são de imagens aprovadas (seção 1.4; decisão D12) |
+| 1.51 | 07/12/2026 | As telas só pedem dados depois do aceite dos termos (seção 1.10; decisão D11) |

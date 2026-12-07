@@ -30,7 +30,10 @@ const roteador = vi.hoisted(() => ({ push: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => roteador, usePathname: () => '/pesquisa' }))
 const sessao = vi.hoisted(() => ({ perfil: 'estudante' as string | null }))
 // desde a Fase 3e a sessao tem tres resultados (valida, invalida, sem_conexao)
-vi.mock('../../../../frontend/src/lib/sessao', () => ({
+// o resto do modulo fica o de verdade (as pecas que usam a sessao tambem leem
+// dele o que falta aceitar dos termos - D11, 07/12/2026)
+vi.mock('../../../../frontend/src/lib/sessao', async (importarOriginal) => ({
+  ...(await importarOriginal<typeof import('../../../../frontend/src/lib/sessao')>()),
   obterSessaoAtual: async () => (sessao.perfil ? { estado: 'valida', sessao: { id: 1, perfil: sessao.perfil } } : { estado: 'invalida' }),
   esquecerSessao: () => undefined, // o apoio dos testes chama a cada servidor falso (D-8, 07/12/2026)
 }))

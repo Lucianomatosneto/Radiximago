@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { obterSessaoAtual, type SessaoUsuario } from './sessao'
+import { EVENTO_TERMOS_ACEITOS, faltaAceitarTermo, obterSessaoAtual, type SessaoUsuario } from './sessao'
 
 /**
  * SESSAO NAS TELAS, NO PADRAO DOS GRANDES SISTEMAS (Fase 3e, 16/11/2026).
@@ -26,6 +26,12 @@ import { obterSessaoAtual, type SessaoUsuario } from './sessao'
  *
  * Se os DADOS da tela tambem nao chegarem por falta de conexao, a tela chama
  * semConexao() e mostra o mesmo aviso (e o "Tentar de novo" refaz tudo).
+ *
+ * TERMOS (decisao D11, 07/12/2026): logada, mas com um termo ainda por
+ * aceitar, a tela NAO recebe a sessao (aoValida nao e chamada) e por isso nao
+ * pede dados que o servidor recusaria. Ela fica como esta, por baixo da
+ * janela do termo, e confere de novo quando o aceite acontece (ver
+ * lib/sessao.ts, avisarTermosAceitos).
  */
 export function useVerificarSessao(
   aoValida: (sessao: SessaoUsuario, ajuda: { semConexao: () => void }) => unknown,
@@ -34,6 +40,7 @@ export function useVerificarSessao(
   const router = useRouter()
   const [semConexao, setSemConexao] = useState(false)
   const [verificando, setVerificando] = useState(false)
+  const [aguardandoTermo, setAguardandoTermo] = useState(false)
   // sempre a versao mais recente do que a tela passou (sem refazer a verificacao a cada desenho)
   const aoValidaRef = useRef(aoValida)
   const aoInvalidaRef = useRef(opcoes?.aoInvalida)
@@ -41,6 +48,8 @@ export function useVerificarSessao(
   aoInvalidaRef.current = opcoes?.aoInvalida
   const ativo = useRef(true)
   const emAndamento = useRef(false)
+  // o aceite do termo chegou no meio de uma conferencia: confere outra vez no fim dela
+  const repetirDepois = useRef(false)
 
   const verificar = useCallback(async () => {
     if (emAndamento.current) return // ja esta conferindo: nao pergunta duas vezes
@@ -51,8 +60,12 @@ export function useVerificarSessao(
       if (!ativo.current) return // a tela ja foi fechada
       if (resultado.estado === 'valida') {
         setSemConexao(false)
-        aoValidaRef.current(resultado.sessao, { semConexao: () => ativo.current && setSemConexao(true) })
+        const faltaTermo = faltaAceitarTermo(resultado.sessao)
+        setAguardandoTermo(faltaTermo)
+        // falta aceitar um termo: a tela ainda nao recebe a sessao (D11)
+        if (!faltaTermo) aoValidaRef.current(resultado.sessao, { semConexao: () => ativo.current && setSemConexao(true) })
       } else if (resultado.estado === 'invalida') {
+        setAguardandoTermo(false)
         if (aoInvalidaRef.current) aoInvalidaRef.current()
         else router.push('/login')
       } else {
@@ -61,6 +74,11 @@ export function useVerificarSessao(
     } finally {
       emAndamento.current = false
       if (ativo.current) setVerificando(false)
+      if (repetirDepois.current) {
+        // a resposta acima pode ser de antes do aceite
+        repetirDepois.current = false
+        if (ativo.current) void verificar()
+      }
     }
   }, [router])
 
@@ -80,6 +98,17 @@ export function useVerificarSessao(
     return () => window.removeEventListener('online', aoVoltar)
   }, [semConexao, verificar])
 
+  // o termo foi aceito: confere de novo (so enquanto esta esperando por ele)
+  useEffect(() => {
+    if (!aguardandoTermo) return
+    const aoAceitar = () => {
+      if (emAndamento.current) repetirDepois.current = true
+      else void verificar()
+    }
+    window.addEventListener(EVENTO_TERMOS_ACEITOS, aoAceitar)
+    return () => window.removeEventListener(EVENTO_TERMOS_ACEITOS, aoAceitar)
+  }, [aguardandoTermo, verificar])
+
   return { semConexao, verificando, tentarDeNovo: () => void verificar() }
 }
 
@@ -88,6 +117,8 @@ export function useVerificarSessao(
  * barra do topo, botoes): devolve a sessao apenas quando o servidor confirma;
  * em qualquer outro caso, nada (e nada restrito aparece). Nao manda ao login
  * (isso e da tela). Sem conexao, confere de novo quando a internet volta.
+ * Com um termo ainda por aceitar (D11), tambem nada: continua "conferindo"
+ * e confere de novo quando o aceite acontece.
  */
 export function useSessaoAtual(): SessaoUsuario | null {
   return useSessaoComEstado().sessao
@@ -104,8 +135,10 @@ export function useSessaoComEstado(): { sessao: SessaoUsuario | null; estado: 'c
     let ativo = true
     void obterSessaoAtual().then((resultado) => {
       if (!ativo) return
-      setSessao(resultado.estado === 'valida' ? resultado.sessao : null)
-      setEstado(resultado.estado)
+      // logada, mas falta aceitar um termo: ainda nao entrega a sessao (D11)
+      const liberada = resultado.estado === 'valida' && !faltaAceitarTermo(resultado.sessao)
+      setSessao(liberada ? resultado.sessao : null)
+      setEstado(resultado.estado === 'valida' && !liberada ? 'conferindo' : resultado.estado)
     })
     return () => {
       ativo = false
@@ -123,8 +156,10 @@ export function useSessaoComEstado(): { sessao: SessaoUsuario | null; estado: 'c
       cancelar = verificar()
     }
     window.addEventListener('online', aoVoltar)
+    window.addEventListener(EVENTO_TERMOS_ACEITOS, aoVoltar)
     return () => {
       window.removeEventListener('online', aoVoltar)
+      window.removeEventListener(EVENTO_TERMOS_ACEITOS, aoVoltar)
       cancelar?.()
     }
   }, [escutarVolta, verificar])

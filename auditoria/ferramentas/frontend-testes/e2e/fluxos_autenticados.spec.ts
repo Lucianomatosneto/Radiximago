@@ -38,6 +38,20 @@ async function aceitarTermoDeCiencia(page: Page) {
   await expect(dialogo).toBeHidden()
 }
 
+/**
+ * Anota toda recusa (403) que o servidor der a um pedido desta pagina.
+ * Decisao D11 (07/12/2026): entre o login e o aceite dos termos as telas nao
+ * pedem dados; antes, cada pedido era recusado ("termo pendente") e virava
+ * uma linha "Acesso negado" na Auditoria, a cada login de toda pessoa.
+ */
+function anotarRecusas(page: Page): string[] {
+  const recusas: string[] = []
+  page.on('response', (resposta) => {
+    if (resposta.status() === 403) recusas.push(`${resposta.request().method()} ${new URL(resposta.url()).pathname}`)
+  })
+  return recusas
+}
+
 async function novaPaginaCom(browser: Browser, estado: Awaited<ReturnType<BrowserContext['storageState']>>) {
   const contexto = await browser.newContext({ storageState: estado, locale: 'pt-BR' })
   return { contexto, page: await contexto.newPage() }
@@ -121,6 +135,7 @@ test.describe('estudante', () => {
   let sessao: Awaited<ReturnType<BrowserContext['storageState']>>
 
   test('primeiro login: Termos v1.2 exigem leitura e aceite, depois o termo de ciencia', async ({ page, context }) => {
+    const recusas = anotarRecusas(page)
     await entrarComSenha(page, variavel('E2E_ESTUDANTE_EMAIL'), variavel('E2E_ESTUDANTE_SENHA'))
     await expect(page).toHaveURL(/\/banco-imagens/)
     const aceite = page.locator('[data-teste=aceite-termos]')
@@ -138,6 +153,8 @@ test.describe('estudante', () => {
     await expect(aceite).toBeHidden()
     await aceitarTermoDeCiencia(page)
     await expect(page.getByRole('heading', { name: 'Banco de imagens', level: 1 })).toBeVisible()
+    // D11: do login ate aqui, com dois aceites no caminho, nenhum pedido recusado
+    expect(recusas, 'as telas so pedem dados depois do aceite dos termos').toEqual([])
     sessao = await context.storageState()
   })
 
@@ -168,6 +185,7 @@ test.describe('administrador', () => {
   let sessao: Awaited<ReturnType<BrowserContext['storageState']>>
 
   test('login em duas etapas: a senha certa ainda nao basta, o codigo do aplicativo completa', async ({ page, context }) => {
+    const recusas = anotarRecusas(page)
     await entrarComSenha(page, variavel('E2E_ADMIN_EMAIL'), variavel('E2E_ADMIN_SENHA'))
     const campoCodigo = page.locator('#codigo-segundo-fator')
     await expect(campoCodigo).toBeVisible()
@@ -186,6 +204,8 @@ test.describe('administrador', () => {
     // recebia 403 "termo pendente" e mandava o administrador para o login
     await expect(page.getByRole('heading', { level: 1, name: 'Visão geral' })).toBeVisible()
     await expect(page).toHaveURL(/\/dashboard/)
+    // D11: o Painel so pede os numeros depois do aceite - nenhum pedido recusado no caminho
+    expect(recusas, 'as telas so pedem dados depois do aceite dos termos').toEqual([])
     sessao = await context.storageState()
   })
 

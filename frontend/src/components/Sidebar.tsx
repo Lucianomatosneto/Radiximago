@@ -110,7 +110,12 @@ export default function Sidebar({ recolhivel = false }: { recolhivel?: boolean }
   // Grupos (17/11/2026): convites que a pessoa tem para responder (em "Meus
   // grupos") e pedidos esperando por ela nos grupos que criou (em "Grupos")
   const [pendGrupos, setPendGrupos] = useState({ convites: 0, pedidos: 0, imagensNovas: 0 })
+  // So conta depois que o servidor confirma quem entrou E os termos estao
+  // aceitos (decisao D11, 07/12/2026): antes disso o servidor recusaria os
+  // dois pedidos e cada recusa viraria "Acesso negado" na Auditoria.
+  const sessaoConfirmada = sessaoAtual !== null
   useEffect(() => {
+    if (!sessaoConfirmada) return
     let cancelado = false
     function contar() {
       // 01/11/2026 (A2): com a aba escondida nao consulta (a tela chamava o
@@ -150,7 +155,7 @@ export default function Sidebar({ recolhivel = false }: { recolhivel?: boolean }
       window.removeEventListener('radix-grupos-mudou', contar)
       document.removeEventListener('visibilitychange', contar)
     }
-  }, [])
+  }, [sessaoConfirmada])
 
   // A Curadoria abre a primeira imagem em tela cheia automaticamente, sem
   // exigir clique extra do usuario - mas requestFullscreen() so e aceito
