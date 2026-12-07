@@ -6,7 +6,18 @@
 // desenhado fora dela, por cima de tudo (camada 250): o menu abria atras do
 // quadro e so uma tirinha aparecia. Aqui o menu vai para o fim da pagina
 // (portal), preso ao botao que o abriu, numa camada acima dos quadros.
-import { useLayoutEffect, useState, type ReactNode, type RefObject } from 'react'
+//
+// 07/12/2026 (reconferencia de 06/12, itens C-4 e B-11):
+// - EM TELA CHEIA o navegador so mostra o elemento que esta em tela cheia e
+//   o que esta DENTRO dele. Pendurado no fim da pagina, o menu abria e nao
+//   aparecia - e o visualizador abre em tela cheia. Agora, em tela cheia, o
+//   menu e pendurado dentro desse elemento (a mesma regra do quadro
+//   "Curadoria da imagem"), e muda de lugar se a tela cheia entrar ou sair
+//   com ele aberto;
+// - ESC fecha SO o menu (com `aoFechar`). A tecla e pega antes de chegar a
+//   pagina, senao o visualizador e a galeria, que tambem fecham com Esc,
+//   fechavam junto. O foco volta ao botao que abriu o menu.
+import { useEffect, useLayoutEffect, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 
 interface Posicao {
@@ -22,6 +33,7 @@ export default function MenuFlutuante({
   role,
   ariaLabel,
   className = 'w-72 p-2',
+  aoFechar,
   children,
 }: {
   /** o elemento do botao: o menu fica alinhado a direita dele */
@@ -33,9 +45,36 @@ export default function MenuFlutuante({
   ariaLabel?: string
   /** tamanho e espacamento (padrao: w-72 p-2) */
   className?: string
+  /** Esc fecha o menu (e so ele): chamado no lugar de a tecla seguir para a pagina */
+  aoFechar?: () => void
   children: ReactNode
 }) {
   const [pos, setPos] = useState<Posicao | null>(null)
+  const [alvo, setAlvo] = useState<HTMLElement | null>(null)
+
+  // onde pendurar: dentro do elemento em tela cheia, se houver; senao no fim da pagina
+  useLayoutEffect(() => {
+    function escolher() {
+      setAlvo((document.fullscreenElement as HTMLElement | null) ?? document.body)
+    }
+    escolher()
+    document.addEventListener('fullscreenchange', escolher)
+    return () => document.removeEventListener('fullscreenchange', escolher)
+  }, [])
+
+  useEffect(() => {
+    if (!aoFechar) return
+    const fechar = aoFechar
+    function aoTeclar(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return
+      e.stopPropagation() // o Esc e do menu: nao fecha tambem o que esta por baixo
+      fechar()
+      ancora.current?.querySelector<HTMLElement>('button')?.focus()
+    }
+    // na "descida" da tecla (capture): antes de quem escuta a pagina ou a janela
+    document.addEventListener('keydown', aoTeclar, true)
+    return () => document.removeEventListener('keydown', aoTeclar, true)
+  }, [aoFechar, ancora])
 
   useLayoutEffect(() => {
     function medir() {
@@ -53,7 +92,7 @@ export default function MenuFlutuante({
     }
   }, [ancora, paraBaixo])
 
-  if (!pos || typeof document === 'undefined') return null
+  if (!pos || !alvo) return null
   return createPortal(
     <div
       ref={menuRef}
@@ -64,6 +103,6 @@ export default function MenuFlutuante({
     >
       {children}
     </div>,
-    document.body,
+    alvo,
   )
 }

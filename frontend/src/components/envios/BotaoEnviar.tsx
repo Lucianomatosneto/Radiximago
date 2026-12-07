@@ -17,7 +17,7 @@
  * servidor, como antes.
  */
 import MenuFlutuante from '../MenuFlutuante'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Mail, Send, UserRound } from 'lucide-react'
 import { DialogoPrancha, IconePrancha, type GrupoPrancha } from '../impressao/MenuPrancha'
@@ -56,6 +56,10 @@ export default function BotaoEnviar({
   const t = useTranslations('Enviar')
   const [menu, setMenu] = useState(false)
   const [painel, setPainel] = useState(false)
+  // Esc fecha so o que esta aberto aqui (07/12/2026): o MenuFlutuante pega a
+  // tecla antes de ela chegar ao visualizador, que tambem fecha com Esc
+  const fecharMenu = useCallback(() => setMenu(false), [])
+  const fecharPainel = useCallback(() => setPainel(false), [])
   const [prancha, setPrancha] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -97,7 +101,7 @@ export default function BotaoEnviar({
       </button>
 
       {menu && (
-        <MenuFlutuante ancora={ref} paraBaixo={paraBaixo} menuRef={menuRef} role="menu" ariaLabel={nome}>
+        <MenuFlutuante ancora={ref} paraBaixo={paraBaixo} menuRef={menuRef} role="menu" ariaLabel={nome} aoFechar={fecharMenu}>
           <p className="flex items-center gap-1.5 px-2 pb-1 pt-0.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
             <Mail aria-hidden="true" className="h-3.5 w-3.5" />
             {t('paraMeuEmail')}
@@ -159,7 +163,7 @@ export default function BotaoEnviar({
       )}
 
       {painel && outraPessoa && (
-        <MenuFlutuante ancora={ref} paraBaixo={paraBaixo} menuRef={menuRef} role="dialog" ariaLabel={t('paraOutraPessoa')} className="w-80 p-3">
+        <MenuFlutuante ancora={ref} paraBaixo={paraBaixo} menuRef={menuRef} role="dialog" ariaLabel={t('paraOutraPessoa')} className="w-80 p-3" aoFechar={fecharPainel}>
           {outraPessoa(() => setPainel(false))}
         </MenuFlutuante>
       )}
