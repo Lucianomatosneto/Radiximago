@@ -1,0 +1,210 @@
+// BANCADA DO VISUALIZADOR: o que o Radix muda no OHIF, conferido no OHIF DE VERDADE.
+//
+// Por que existe: os testes das telas (telas/ohif-*.test.tsx) rodam num
+// navegador simulado, SEM o OHIF. Duas correcoes ja passaram neles e falharam
+// na producao (PR 310 e PR 313), porque foram escritas para um OHIF imaginado.
+// Aqui o OHIF e o de verdade (mesma versao da producao), com o app-config.js
+// do repositorio e duas imagens inventadas (nenhum dado de pessoa).
+//
+// Como rodar: npm run ohif (ver playwright.ohif.config.ts e
+// auditoria/ferramentas/ohif-bancada/LEIA-ME.md).
+import { expect, test, type Page } from '@playwright/test'
+
+// os mesmos identificadores de auditoria/ferramentas/ohif-bancada/servidor.py
+const SEM_ESCALA = '1.2.826.0.1.3680043.10.1337.1' // imagem sem tamanho de pixel
+const COM_ESCALA = '1.2.826.0.1.3680043.10.1337.2' // imagem com 0,5 mm por pixel
+
+/* eslint-disable @typescript-eslint/no-explicit-any -- o OHIF nao tem tipos aqui: sao os objetos que ele deixa na janela */
+type Medida = { uid: string; texto: string }
+
+async function abrir(page: Page, estudo: string) {
+  await page.goto(`/viewer?StudyInstanceUIDs=${estudo}`)
+  // o visualizador montou e a imagem foi desenhada
+  await page.waitForFunction(
+    () => {
+      const cs = (window as any).cornerstone
+      return !!cs && cs.getRenderingEngines().some((motor: any) => motor.getViewports().some((v: any) => v.getCurrentImageId && v.getCurrentImageId()))
+    },
+    null,
+    { timeout: 90_000 },
+  )
+  // o canto da imagem ja mostra a janela (largura 255)
+  await expect(page.locator('.viewport-overlay').filter({ hasText: '255' }).first()).toBeVisible({ timeout: 30_000 })
+  await page.waitForTimeout(1500) // as ferramentas terminam de ligar
+}
+
+const medidas = (page: Page): Promise<Medida[]> =>
+  page.evaluate(() =>
+    (window as any).services.measurementService.getMeasurements().map((m: any) => ({ uid: m.uid, texto: ((m.displayText && m.displayText.primary) || []).join(' ') })),
+  )
+
+/** Desenha uma medida de distancia no meio da imagem (de 30% a 70% da largura). */
+async function medir(page: Page): Promise<Medida> {
+  await page.evaluate(() => (window as any).commandsManager.runCommand('setToolActiveToolbar', { toolName: 'Length' }))
+  const quadro = await page.locator('.cornerstone-canvas').first().boundingBox()
+  if (!quadro) throw new Error('a imagem nao apareceu')
+  const y = quadro.y + quadro.height / 2
+  await page.mouse.move(quadro.x + quadro.width * 0.3, y)
+  await page.mouse.down()
+  await page.mouse.move(quadro.x + quadro.width * 0.5, y, { steps: 8 })
+  await page.mouse.move(quadro.x + quadro.width * 0.7, y, { steps: 8 })
+  await page.mouse.up()
+  await expect.poll(async () => (await medidas(page)).length, { message: 'a medida nao foi criada' }).toBe(1)
+  // o numero so fica pronto quando a imagem e redesenhada: espera ele parar de mudar
+  let anterior = ''
+  await expect
+    .poll(
+      async () => {
+        const agora = (await medidas(page))[0]?.texto ?? ''
+        const parou = agora !== '' && agora === anterior
+        anterior = agora
+        return parou
+      },
+      { message: 'o numero da medida nao ficou pronto', intervals: [500] },
+    )
+    .toBe(true)
+  return (await medidas(page))[0]
+}
+
+const linhasDesenhadas = (page: Page) => page.evaluate(() => document.querySelectorAll('svg.svg-layer line, svg.svg-layer path').length)
+
+/** Textos que a pessoa esta vendo agora (so os visiveis, dentro da janela). */
+const textosVisiveis = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const vistos = new Set<string>()
+    const andador = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    let no: Node | null
+    while ((no = andador.nextNode())) {
+      const texto = (no.nodeValue || '').trim()
+      const el = no.parentElement
+      if (!texto || texto.length > 60 || !el) continue
+      const r = el.getBoundingClientRect()
+      const estilo = getComputedStyle(el)
+      if (r.width < 2 || r.height < 2 || estilo.visibility === 'hidden' || estilo.display === 'none' || Number(estilo.opacity) === 0) continue
+      if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue
+      vistos.add(texto)
+    }
+    return [...vistos]
+  })
+
+async function textosDoMenu(page: Page, botao: string): Promise<string[]> {
+  const antes = await textosVisiveis(page)
+  await page.locator(`[data-cy="${botao}"]`).click()
+  await page.waitForTimeout(800) // o menu abre e o Radix troca os textos (ate 150 ms depois)
+  const novos = (await textosVisiveis(page)).filter((t) => !antes.includes(t))
+  await page.keyboard.press('Escape')
+  await page.mouse.click(700, 400)
+  await page.waitForTimeout(300)
+  return novos
+}
+
+test.describe('OHIF de verdade com a configuracao do Radix', () => {
+  test('abre a imagem, em portugues, com a marca do Radix', async ({ page }) => {
+    const erros: string[] = []
+    page.on('pageerror', (e) => erros.push(e.message))
+    await abrir(page, SEM_ESCALA)
+    expect(await page.evaluate(() => localStorage.getItem('i18nextLng'))).toBe('pt-BR')
+    await expect(page.getByText('RÁDIX IMAGO')).toBeVisible()
+    await expect(page.locator('[data-cy="viewport-overlay-top-left"]')).toContainText('ENSAIO sem escala')
+    expect(erros, 'erros de JavaScript na pagina do visualizador').toEqual([])
+  })
+
+  test('canto da imagem: "Larg." e "Nív." no lugar de "W:" e "L:", e a data em dia/mes/ano', async ({ page }) => {
+    await abrir(page, SEM_ESCALA)
+    const canto = page.locator('[data-cy="viewport-overlay-bottom-left"]')
+    await expect(canto).toContainText('Larg.')
+    await expect(canto).toContainText('Nív.')
+    await expect(canto).toContainText('255')
+    await expect(canto).toContainText('128')
+    await expect(canto).not.toContainText('W:')
+    await expect(canto).not.toContainText('L:')
+    const alto = page.locator('[data-cy="viewport-overlay-top-left"]')
+    await expect(alto).toContainText('01/01/2026')
+    await expect(alto).not.toContainText('Jan')
+  })
+
+  test('Delete apaga a medida selecionada: some da lista e da imagem', async ({ page }) => {
+    await abrir(page, SEM_ESCALA)
+    await medir(page)
+    // a pergunta "Track measurements" nao aparece (disableConfirmationPrompts)
+    await expect(page.locator('[role="dialog"]')).toHaveCount(0)
+    expect(await linhasDesenhadas(page)).toBeGreaterThan(0)
+    // a medida recem-feita fica selecionada
+    expect(await page.evaluate(() => (window as any).cornerstoneTools.annotation.selection.getAnnotationsSelected().length)).toBe(1)
+
+    await page.keyboard.press('Delete')
+
+    await expect.poll(async () => (await medidas(page)).length, { message: 'Delete nao apagou a medida' }).toBe(0)
+    await expect.poll(() => linhasDesenhadas(page), { message: 'o desenho da medida continuou na imagem' }).toBe(0)
+  })
+
+  test('Delete nao apaga quando a pessoa esta digitando num campo', async ({ page }) => {
+    await abrir(page, SEM_ESCALA)
+    await medir(page)
+    await page.evaluate(() => {
+      const campo = document.createElement('input')
+      campo.id = 'ensaio-campo'
+      campo.value = 'abc'
+      campo.style.cssText = 'position:fixed;top:60px;left:10px;z-index:9999'
+      document.body.appendChild(campo)
+      campo.focus()
+    })
+    await page.keyboard.press('Delete')
+    await page.waitForTimeout(800)
+    expect((await medidas(page)).length).toBe(1)
+  })
+
+  test('menus da barra sem texto em ingles', async ({ page }) => {
+    await abrir(page, SEM_ESCALA)
+    // "Tamanho", "Prova" e "Navegar Stacks" sao a traducao do proprio OHIF
+    expect(await textosDoMenu(page, 'MeasurementTools-split-button-secondary')).toEqual([
+      'Tamanho', 'Bidirecional', 'Seta com texto', 'Elipse', 'Retângulo', 'Círculo', 'Área à mão livre', 'Área por curva', 'Contorno assistido',
+    ])
+    expect(await textosDoMenu(page, 'MoreTools-split-button-secondary')).toEqual([
+      'Restaurar a vista', 'Girar à direita', 'Espelhar na horizontal', 'Sincronizar cortes', 'Linhas de referência', 'Textos sobre a imagem',
+      'Navegar Stacks', 'Inverter', 'Prova', 'Cine', 'Ângulo', 'Ângulo de Cobb', 'Lupa', 'Calibrar por linha', 'Dados DICOM da imagem',
+      'Lupa com valor do ponto', 'Direcional (ultrassom)', 'Janela por região',
+    ])
+  })
+
+  test('dicas dos botoes e painel da direita sem texto em ingles', async ({ page }) => {
+    await abrir(page, SEM_ESCALA)
+    // passa o mouse pelo meio do botao (o botao desligado fica dentro de uma capa que recebe o mouse)
+    const passarOMouse = async (botao: string) => {
+      const r = await page.locator(`[data-cy="${botao}"]`).boundingBox()
+      if (!r) throw new Error(`botao ${botao} nao encontrado`)
+      await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2, { steps: 4 })
+    }
+    await passarOMouse('WindowLevel')
+    await expect(page.getByText('Janela (brilho e contraste)').first()).toBeVisible()
+    await passarOMouse('Crosshairs')
+    await expect(page.getByText('Abra uma vista MPR para usar esta ferramenta').first()).toBeVisible()
+    await page.mouse.move(700, 400)
+    await page.locator('[data-cy="panelSegmentation-btn"]').click()
+    await expect(page.getByText('Segmentações').first()).toBeVisible()
+    await expect(page.getByText('Segmentations', { exact: true })).toHaveCount(0)
+  })
+
+  test('regua: com tamanho de pixel (0,5 mm) mede a metade do numero de pixels', async ({ page }) => {
+    await abrir(page, SEM_ESCALA)
+    const semEscala = await medir(page) // conta 1 pixel = 1 (ver o teste seguinte)
+    await abrir(page, COM_ESCALA)
+    const comEscala = await medir(page)
+    const numero = (m: Medida) => Number.parseFloat(m.texto.replace(',', '.'))
+    expect(comEscala.texto).toMatch(/mm$/)
+    expect(numero(semEscala)).toBeGreaterThan(100)
+    // mesmo gesto, mesma imagem: 0,5 mm por pixel => metade (tolerancia de 1%)
+    expect(Math.abs(numero(comEscala) / numero(semEscala) - 0.5)).toBeLessThan(0.005)
+  })
+
+  test('BUG-16 (ABERTO): sem tamanho de pixel a regua nao deveria dizer "mm"', async ({ page }) => {
+    // Decisao D5 (06/12/2026): nao mostrar milimetros em imagem sem escala
+    // confiavel. Hoje o OHIF 3.9.2 assume 1 pixel = 1 mm e escreve "mm".
+    // Este teste esta marcado como "falha esperada": no dia em que a correcao
+    // entrar, ele avisa (passa a "passar") e a marca deve ser retirada.
+    test.fail()
+    await abrir(page, SEM_ESCALA)
+    const medida = await medir(page)
+    expect(medida.texto).not.toMatch(/mm/)
+  })
+})
