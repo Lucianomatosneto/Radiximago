@@ -1,11 +1,11 @@
 {
   "data": "2026-12-07",
-  "commit": "87bb361d23f98351cc06d3ff4ad2929785d775fb",
-  "analise_em": "2026-12-07T15:23:53+0000",
+  "commit": "ca43c25cedb3c03092bd155671a0a8bc888f462e",
+  "analise_em": "2026-12-07T16:07:21+0000",
   "coverage": 87.6,
-  "lines_to_cover": 31805,
-  "uncovered_lines": 2865,
-  "ncloc": 72598,
+  "lines_to_cover": 31999,
+  "uncovered_lines": 2879,
+  "ncloc": 73088,
   "bugs": 0,
   "vulnerabilities": 0,
   "code_smells": 0,
@@ -66,15 +66,15 @@
   "areas": [
     {
       "area": "backend/app",
-      "lines": 13073,
-      "uncovered": 967,
+      "lines": 13157,
+      "uncovered": 968,
       "coverage": 92.6
     },
     {
       "area": "frontend/src/app",
-      "lines": 5065,
-      "uncovered": 441,
-      "coverage": 91.3
+      "lines": 5175,
+      "uncovered": 454,
+      "coverage": 91.2
     },
     {
       "area": "frontend/src/components",
