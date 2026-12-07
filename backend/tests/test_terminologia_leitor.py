@@ -46,6 +46,13 @@ def test_separa_nome_local_e_ingles():
     assert separar_nome("Cárie Dentária[Dental Caries]", "pt") == ("Cárie Dentária", "Dental Caries")
     assert separar_nome("Dental Caries", "en") == ("Dental Caries", "Dental Caries")
     assert separar_nome("Sem colchete", "pt") == ("Sem colchete", None)
+    # mesmos casos de borda da expressao antiga (trocada em 07/12/2026, Sonar S8786)
+    assert separar_nome("Nome [Inglês [com] colchete]", "pt") == ("Nome", "Inglês [com] colchete")
+    assert separar_nome("[So ingles]", "pt") == (None, "So ingles")
+    assert separar_nome("Aberto [sem fechar", "pt") == ("Aberto [sem fechar", None)
+    assert separar_nome("Fechado] sem abrir]", "pt") == ("Fechado] sem abrir]", None)
+    assert separar_nome("  Cárie \n Dentária  [ Dental  Caries ]  ", "pt") == ("Cárie Dentária", "Dental Caries")
+    assert separar_nome("a" * 5000 + " [" + "b" * 5000, "pt")[1] is None  # texto longo sem "]": rapido
 
 
 def test_arquivo_ingles_traz_termos_mesh_e_os_criados_pelo_decs():
