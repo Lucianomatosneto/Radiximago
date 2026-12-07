@@ -1,7 +1,7 @@
 'use client'
 
 import MenuFlutuante from '../MenuFlutuante'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { sugestaoDeEmail } from '../../lib/emailDigitacao'
@@ -189,6 +189,8 @@ export function BotaoComPrancha({
   const [prancha, setPrancha] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  // Esc fecha so o menu (07/12/2026): ver MenuFlutuante
+  const fecharMenu = useCallback(() => setAberto(false), [])
   useEffect(() => {
     if (!aberto) return
     function fora(e: MouseEvent) {
@@ -204,7 +206,7 @@ export function BotaoComPrancha({
         {rotulo} <span aria-hidden="true" className="text-xs opacity-70">▾</span>
       </button>
       {aberto && (
-        <MenuFlutuante ancora={ref} paraBaixo={paraBaixo} menuRef={menuRef}>
+        <MenuFlutuante ancora={ref} paraBaixo={paraBaixo} menuRef={menuRef} aoFechar={fecharMenu}>
           {!semAcao && (
             <button
               type="button"
