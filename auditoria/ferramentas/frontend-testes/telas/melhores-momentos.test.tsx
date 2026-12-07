@@ -2,7 +2,7 @@
 //
 // MELHORES MOMENTOS NA ESTACAO (05/12/2026, Documento Mestre 6.1):
 // registrar o quadro (plano, corte, posicao, textos), listar e apagar.
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import MelhoresMomentos from '../../../../frontend/src/components/estacao/MelhoresMomentos'
@@ -47,8 +47,38 @@ it('registra o quadro com plano, corte, posicao e textos; lista e apaga', async 
   expect(envio.corpo).toMatchObject({ serie_uid: '1.2.3', plano: 'axial', corte: '63', total_cortes: '128', posicao_mm: '[1,2,3]', estrutura: 'Canal mandibular', descricao: 'Bem visível' })
   expect(String((envio.corpo as Record<string, string>).imagem)).toMatch(/^arquivo:momento\.png/)
   expect(await screen.findByText('Canal mandibular')).toBeTruthy()
+  // 07/12/2026 (reconferencia de 06/12, achado N-9): apagar um momento salvo
+  // pede confirmacao - antes apagava no primeiro clique, e nao tem volta.
+  const apagados = () => servidor.alteracoes().filter((p) => p.metodo === 'DELETE').map((p) => p.caminho)
   await usuario.click(screen.getByRole('button', { name: 'Apagar este momento' }))
+  const pergunta = await screen.findByRole('alertdialog', { name: 'Apagar este momento?' })
+  expect(pergunta.textContent).toContain('Canal mandibular') // diz qual momento
+  expect(apagados()).toEqual([]) // ainda nao apagou
+  await usuario.click(within(pergunta).getByText('Cancelar', { selector: 'button[data-acao="cancelar"]' }))
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  expect(apagados()).toEqual([])
+  expect(screen.getByText('Canal mandibular')).toBeTruthy() // continua na lista
+
+  await usuario.click(screen.getByRole('button', { name: 'Apagar este momento' }))
+  await usuario.click(within(await screen.findByRole('alertdialog')).getByText('Apagar', { selector: 'button[data-acao="confirmar"]' }))
   await waitFor(() => expect(screen.queryByText('Canal mandibular')).toBeNull())
+  expect(apagados()).toEqual(['/momentos/5'])
+})
+
+it('momento sem estrutura escrita: a pergunta usa o nome do plano; Esc nao apaga', async () => {
+  const usuario = userEvent.setup()
+  const servidor = servidorFalso({
+    'GET /momentos?serie=1.2.3': { corpo: { itens: [{ ...ITEM, estrutura: '', descricao: '' }] } },
+    'GET /momentos/5/imagem': { corpo: {} },
+    'DELETE /momentos/5': { corpo: {} },
+  })
+  montarTela(<MelhoresMomentos serie="1.2.3" pronto capturar={vi.fn()} />)
+  await usuario.click(await screen.findByRole('button', { name: 'Apagar este momento' }))
+  const pergunta = await screen.findByRole('alertdialog', { name: 'Apagar este momento?' })
+  expect(pergunta.textContent).toContain('Axial')
+  await usuario.keyboard('{Escape}')
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  expect(servidor.alteracoes().filter((p) => p.metodo === 'DELETE')).toHaveLength(0)
 })
 
 it('sem captura avisa; erro do servidor aparece; cancelar descarta', async () => {

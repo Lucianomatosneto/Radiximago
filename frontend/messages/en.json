@@ -4287,6 +4287,9 @@
       "salvo": "Best moment recorded.",
       "lista": "Your best moments of this series",
       "apagar": "Delete this moment",
+      "apagarTitulo": "Delete this moment?",
+      "apagarTexto": "\"{nome}\" will be permanently deleted from your best moments. The CT does not change.",
+      "apagarBotao": "Delete",
       "erroCaptura": "Could not capture the frame. Wait for the volume to finish loading.",
       "erroSalvar": "Could not save. Try again.",
       "erroApagar": "Could not delete. Try again."

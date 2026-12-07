@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Camera, Star, Trash } from 'lucide-react'
+import { useConfirmacao } from '../useConfirmacao'
 import { BOTAO_PRINCIPAL, CAMPO, SUCESSO } from './estilo'
 
 const API = process.env.NEXT_PUBLIC_API_URL
@@ -74,6 +75,7 @@ export default function MelhoresMomentos({ serie, pronto, capturar }: { serie: s
   const [ocupado, setOcupado] = useState(false)
   const [mensagem, setMensagem] = useState('')
   const [erro, setErro] = useState('')
+  const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao({ classe: 'tela-estacao' }) // pergunta com o tema escuro da Estacao
 
   const carregar = useCallback(async () => {
     if (!serie) return
@@ -135,7 +137,16 @@ export default function MelhoresMomentos({ serie, pronto, capturar }: { serie: s
     }
   }
 
-  async function apagar(id: number) {
+  // 07/12/2026 (reconferencia de 06/12, achado N-9): o momento salvo nao tem
+  // volta; antes era apagado no primeiro clique. Agora pergunta, dizendo qual.
+  async function apagar(id: number, nome: string) {
+    const ok = await pedirConfirmacao({
+      titulo: t('apagarTitulo'),
+      texto: t('apagarTexto', { nome }),
+      botao: t('apagarBotao'),
+      cancelar: t('cancelar'),
+    })
+    if (!ok) return
     try {
       const r = await fetch(`${API}/momentos/${id}`, { method: 'DELETE', credentials: 'include' })
       if (!r.ok) setErro(t('erroApagar'))
@@ -199,13 +210,14 @@ export default function MelhoresMomentos({ serie, pronto, capturar }: { serie: s
                   {m.descricao && ` · ${m.descricao}`}
                 </span>
               </span>
-              <button type="button" onClick={() => void apagar(m.id)} aria-label={t('apagar')} className="rounded p-1 text-slate-500 hover:text-red-300">
+              <button type="button" onClick={() => void apagar(m.id, m.estrutura || nomePlano(m.plano))} aria-label={t('apagar')} className="rounded p-1 text-slate-500 hover:text-red-300">
                 <Trash aria-hidden="true" className="h-3.5 w-3.5" />
               </button>
             </li>
           ))}
         </ul>
       )}
+      {quadroConfirmacao}
     </div>
   )
 }

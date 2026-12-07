@@ -933,6 +933,12 @@ desenvolvimento (cada um num pedido de mescla próprio, com teste antes):
   de busca; a tecla não segue para a tela de trás (no visualizador fora da tela
   cheia, Esc fecharia o visualizador inteiro). Testes: `telas/menu-macros.test.tsx`.
 
+- **N-9 (apagar um "melhor momento" sem perguntar).** Na Estação, "Apagar este
+  momento" apagava no primeiro clique, e o momento salvo não tem volta. Agora
+  abre a pergunta "Apagar este momento?", dizendo qual; Cancelar e Esc não
+  apagam. Testes: `telas/melhores-momentos.test.tsx`. (O "Apagar todas" das
+  medidas continua com o segundo clique: ele pode ser desfeito com Ctrl+Z.)
+
 O que estes testes **não** garantem: o comportamento da tela cheia de verdade
 (o navegador simulado dos testes não tem tela cheia; ela é imitada). Conferir
 na homologação: abrir o visualizador em tela cheia e usar "Baixar" e "Enviar";
