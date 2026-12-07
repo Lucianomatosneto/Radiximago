@@ -86,3 +86,11 @@ updates:
       # gravados; so com copia de seguranca e migracao (pg_upgrade/pg_dump)
       - dependency-name: postgres
         update-types: ["version-update:semver-major"]
+      # 07/12/2026: a imagem ohif/app do Docker Hub da 3.10 em diante vem SEM
+      # os "modes" compilados ("No modes are defined!"; ver o comentario do
+      # radix-ohif no docker-compose.yml). O PR #226 (3.9.2 -> 3.13.16) foi
+      # fechado por isso. Subir o OHIF exige montar a imagem a partir do pacote
+      # oficial @ohif/app (o mesmo que a bancada do visualizador usa) - tarefa
+      # propria, nao uma troca de etiqueta.
+      - dependency-name: ohif/app
+        versions: [">=3.10"]
