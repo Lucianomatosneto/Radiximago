@@ -14,7 +14,7 @@
 // IMPORTANTE ao mudar uma tela do sistema: atualize o topico dela aqui
 // (o texto precisa descrever o que a tela faz HOJE).
 
-export type IdiomaAjuda = 'pt' | 'en' | 'es'
+export type IdiomaAjuda = 'pt' | 'en' | 'es' | 'fr'
 
 export type CategoriaAjuda =
   | 'primeirosPassos'
@@ -47,6 +47,8 @@ export interface TopicoAjuda {
   en: TextoAjuda
   /** espanhol (conteudoEs.ts); sem ele, vale o portugues */
   es?: TextoAjuda
+  /** frances (conteudoFr.ts); sem ele, vale o portugues */
+  fr?: TextoAjuda
 }
 
 const ADM = ['administrador']

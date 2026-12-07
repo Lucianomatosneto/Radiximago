@@ -50,6 +50,7 @@ const TAG_LOCALE: Record<string, string> = {
   pt: 'pt-BR',
   en: 'en-US',
   es: 'es-ES',
+  fr: 'fr-FR',
 }
 
 export default function DashboardPage() {

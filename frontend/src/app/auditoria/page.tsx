@@ -14,7 +14,7 @@ const PERFIS_PERMITIDOS = ['administrador']
 
 const LIMIT = 50
 
-const TAG_LOCALE: Record<string, string> = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' }
+const TAG_LOCALE: Record<string, string> = { pt: 'pt-BR', en: 'en-US', es: 'es-ES', fr: 'fr-FR' }
 
 const OPCOES_RESULTADO = ['sucesso', 'negado', 'alerta', 'erro']
 

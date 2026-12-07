@@ -7,9 +7,11 @@ import { usePathname } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { TOPICOS_AJUDA, type CategoriaAjuda, type IdiomaAjuda, type TopicoAjuda } from '../../lib/ajuda/conteudo'
 import { AJUDA_ES } from '../../lib/ajuda/conteudoEs'
+import { AJUDA_FR } from '../../lib/ajuda/conteudoFr'
 
-// espanhol: cada topico ganha o texto de conteudoEs.ts (pelo id)
-const TOPICOS: TopicoAjuda[] = TOPICOS_AJUDA.map((t) => (AJUDA_ES[t.id] ? { ...t, es: AJUDA_ES[t.id] } : t))
+// espanhol e frances: cada topico ganha o texto de conteudoEs.ts /
+// conteudoFr.ts (pelo id); o que faltar fica em portugues
+const TOPICOS: TopicoAjuda[] = TOPICOS_AJUDA.map((t) => ({ ...t, es: AJUDA_ES[t.id] ?? t.es, fr: AJUDA_FR[t.id] ?? t.fr }))
 import { buscarAjuda, topicosDaTela, visiveisPara } from '../../lib/ajuda/busca'
 
 // CENTRAL DE AJUDA - abre pelo botao "Ajuda" do topo da tela.
@@ -39,7 +41,7 @@ const ORDEM_CATEGORIAS: CategoriaAjuda[] = [
 export default function CentralAjuda({ aberta, onFechar, perfil }: { aberta: boolean; onFechar: () => void; perfil: string | null }) {
   const t = useTranslations('Ajuda')
   const locale = useLocale()
-  const idioma: IdiomaAjuda = locale === 'en' || locale === 'es' ? locale : 'pt'
+  const idioma: IdiomaAjuda = locale === 'en' || locale === 'es' || locale === 'fr' ? locale : 'pt'
   const caminho = usePathname()
   const [consulta, setConsulta] = useState('')
   const [expandido, setExpandido] = useState<string | null>(null)
