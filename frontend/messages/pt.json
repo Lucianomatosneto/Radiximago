@@ -4287,6 +4287,9 @@
       "salvo": "Melhor momento registrado.",
       "lista": "Seus melhores momentos desta série",
       "apagar": "Apagar este momento",
+      "apagarTitulo": "Apagar este momento?",
+      "apagarTexto": "\"{nome}\" será apagado de vez da sua lista de melhores momentos. A tomografia não muda.",
+      "apagarBotao": "Apagar",
       "erroCaptura": "Não foi possível capturar o quadro. Espere o volume terminar de carregar.",
       "erroSalvar": "Não foi possível salvar. Tente de novo.",
       "erroApagar": "Não foi possível apagar. Tente de novo."
