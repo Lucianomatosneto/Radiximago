@@ -753,6 +753,9 @@ real).
   desligado (`disableConfirmationPrompts`), textos restantes trocados na tela,
   "W/L" vira "Larg. · Nív." e a tecla Delete apaga a medida selecionada. Estes
   ajustes dependem da versão do OHIF: conferir na tela depois de atualizar.
+  **Atenção:** na versão de 06/12 a troca do "W/L" e a tecla Delete **não
+  funcionavam** no OHIF de verdade (reconferência de 06/12, item C-6). Foram
+  refeitas em 07/12 — ver "Bancada do visualizador" no fim deste documento.
 - **BUG-28 (cabeçalho da Curadoria 2D empilhado):** o grupo microfone/Como
   laudar/Macros/Descartar tinha `flex-1` e ficava com a sobra da linha; agora tem
   o tamanho do conteúdo e desce inteiro para a linha de baixo quando não cabe.
@@ -764,3 +767,60 @@ real).
 - **Autorização no servidor:** `tests/test_estudante_403_em_rotas_restritas.py`
   descobre sozinho todas as rotas protegidas por `exigir_perfis` que não incluem
   o estudante (152 em 06/12/2026) e confere que cada uma responde 403.
+
+## Bancada do visualizador e correção do item C-6 (07/12/2026)
+
+**O problema.** A reconferência de 06/12 reprovou o item C-6: no visualizador
+2D a tecla Delete não apagava a medida e o canto da imagem continuava mostrando
+"W: 255 L: 128". A correção de 06/12 (PR 313) tinha sido escrita para um OHIF
+imaginado: chamava um comando que não existe no OHIF 3.9.2
+(`deleteActiveAnnotation`) e esperava "W: 255 L: 128" num texto só, quando o
+OHIF escreve quatro pedaços separados ("W:", "255", "L:", "128"). Os testes das
+telas imitavam esse OHIF imaginado e por isso passavam. É o mesmo tipo de erro
+do PR 310 (BUG-16).
+
+**A bancada.** `auditoria/ferramentas/ohif-bancada/` liga o **OHIF de verdade**
+(o pacote oficial `@ohif/app`, na versão que o `docker-compose.yml` usa), com o
+`app-config.js` gerado do repositório e duas imagens inventadas (uma sem tamanho
+de pixel, outra com 0,5 mm). Os testes ficam em
+`auditoria/ferramentas/frontend-testes/ohif-real/ohif.spec.ts` e rodam com
+`npm run ohif` (naquela pasta). Como usar e os limites: `LEIA-ME.md` da bancada.
+Ainda não faz parte das verificações automáticas do GitHub.
+
+**O que mudou no visualizador** (`ohif/app-config.template.js`, bloco "OHIF EM
+PORTUGUÊS"):
+
+| O quê | Como ficou | Conferido na bancada |
+|---|---|---|
+| Tecla Delete | Apaga a(s) medida(s) selecionada(s) pelo serviço de medidas do OHIF (`measurementService.remove`), o mesmo caminho do menu "Apagar medida"; some da lista e da imagem. Digitando num campo ou com um diálogo aberto, não apaga | sim |
+| Janela no canto da imagem | "Larg. 255 Nív. 128" (largura e nível, os nomes da Estação). A troca vale só dentro do canto da imagem (`.viewport-overlay`) | sim |
+| Datas | "Jan 1, 2026" e "01-Jan-2026" viram "01/01/2026" | sim (a do canto da imagem) |
+| Menus e dicas | 25 textos que o OHIF mostra em inglês mesmo em pt-BR passam a aparecer em português (lista abaixo) | sim |
+
+Textos trocados (inglês → português): Annotation → Seta com texto; Freehand ROI
+→ Área à mão livre; Spline ROI → Área por curva; Livewire tool → Contorno
+assistido; Reset View → Restaurar a vista; Flip Horizontal → Espelhar na
+horizontal; Image Slice Sync → Sincronizar cortes; Reference Lines → Linhas de
+referência; Image Overlay → Textos sobre a imagem; Cobb Angle → Ângulo de Cobb;
+Zoom-in → Lupa; Calibration → Calibrar por linha; Dicom Tag Browser → Dados
+DICOM da imagem; Magnify Probe → Lupa com valor do ponto; Ultrasound Directional
+→ Direcional (ultrassom); Window Level Region → Janela por região; Window Level
+→ Janela (brilho e contraste); More Measure Tools → Mais ferramentas de medida;
+More Tools → Mais ferramentas; 3D Rotate → Girar em 3D; Capture → Capturar
+imagem; Studies → Estudos; Segmentations → Segmentações; e os dois avisos
+"Select a 3D/an MPR viewport to enable this tool" → "Abra uma vista 3D/MPR para
+usar esta ferramenta". Os nomes seguem os da Estação quando a ferramenta é a
+mesma.
+
+**Ficou como estava (traduções do próprio OHIF, a decidir):** "Tamanho" (a
+régua; na Estação é "Distância"), "Prova" (valor do ponto; tradução errada de
+*probe*) e "Navegar Stacks" (passar as imagens).
+
+**BUG-16 continua aberto.** A bancada reproduz o defeito: na imagem sem tamanho
+de pixel, a régua mostra "321 mm" para 321 pixels (o OHIF assume 1 mm). Na
+imagem com 0,5 mm, o mesmo traço mede 160 mm (certo). O teste do BUG-16 está na
+bancada como *falha esperada*, para avisar quando a correção entrar.
+
+**Testes:** `telas/ohif-portugues.test.tsx` (refeito com o HTML e os nomes
+copiados do OHIF de verdade) e `ohif-real/ohif.spec.ts` (8 testes no OHIF de
+verdade; com o código antigo, 4 falham: janela, Delete, menus e dicas).

@@ -17,8 +17,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const SCRIPT = readFileSync(resolve(__dirname, '../../../../ohif/app-config.template.js'), 'utf8')
 
+// O script do visualizador e carregado de novo a cada teste (na vida real,
+// uma vez so por pagina). Para um teste nao herdar os ouvintes de teclado do
+// teste anterior, guardamos o que o script pendurou no documento e tiramos
+// no fim de cada teste.
+type Ouvinte = [string, EventListenerOrEventListenerObject, boolean | AddEventListenerOptions | undefined]
+const ouvintes: Ouvinte[] = []
+
 afterEach(() => {
   vi.useRealTimers()
+  for (const [tipo, ouvinte, opcoes] of ouvintes.splice(0)) document.removeEventListener(tipo, ouvinte, opcoes)
   document.body.innerHTML = ''
   localStorage.clear()
   delete (window as unknown as { commandsManager?: unknown }).commandsManager
@@ -27,9 +35,15 @@ afterEach(() => {
 function montar(html: string) {
   document.body.innerHTML = html
   vi.useFakeTimers()
+  const pendurar = document.addEventListener.bind(document)
+  const espia = vi.spyOn(document, 'addEventListener').mockImplementation(((tipo: string, ouvinte: EventListenerOrEventListenerObject, opcoes?: boolean | AddEventListenerOptions) => {
+    ouvintes.push([tipo, ouvinte, opcoes])
+    pendurar(tipo, ouvinte, opcoes)
+  }) as typeof document.addEventListener)
   // eslint-disable-next-line no-new-func
   new Function(SCRIPT)()
   vi.advanceTimersByTime(2000)
+  espia.mockRestore()
 }
 
 describe('OHIF em portugues', () => {
