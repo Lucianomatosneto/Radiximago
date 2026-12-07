@@ -1,6 +1,7 @@
 'use client'
 
-import { ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 /**
  * CONFIRMACAO DENTRO DA PAGINA (extra da auditoria do administrador,
@@ -13,9 +14,21 @@ import { ReactNode, useCallback, useEffect, useRef, useState } from 'react'
  *   return <>{...}{quadroConfirmacao}</>
  *
  * Cancelar, Esc e clique fora so FECHAM (resposta "nao"). O foco comeca em
- * Cancelar, para Enter nao confirmar sem querer. Fica dentro do componente
- * (e nao no fim da pagina) para aparecer tambem com o Visualizador em tela
- * cheia.
+ * Cancelar, para Enter nao confirmar sem querer.
+ *
+ * ONDE A PERGUNTA E DESENHADA (07/12/2026, reconferencia de 06/12, itens B-5
+ * e C-2). Ela e PENDURADA (portal) no fim da pagina, numa camada acima dos
+ * quadros (250) e dos menus (300) e abaixo do aviso de sessao (400). Em tela
+ * cheia vai para DENTRO do elemento em tela cheia, porque o navegador so
+ * mostra o que esta dentro dele. Antes ela era desenhada no lugar de quem a
+ * pedia, e isso deu tres defeitos:
+ * - na Estacao, dentro do painel da direita (que tem rolagem e fundo de
+ *   vidro), a pergunta abria fora da vista: parecia que o botao nao fazia nada;
+ * - no visualizador, ficava por baixo do quadro "Curadoria da imagem";
+ * - nas anotacoes, quem chamava mandava para o fim da pagina por conta
+ *   propria: em tela cheia nao aparecia.
+ * Quem chama continua escrevendo {quadroConfirmacao} onde quiser: o lugar na
+ * tela nao depende mais disso.
  */
 export interface PedidoConfirmacao {
   titulo: string
@@ -24,9 +37,32 @@ export interface PedidoConfirmacao {
   cancelar: string
 }
 
-export function useConfirmacao() {
+export interface OpcoesConfirmacao {
+  /** classe extra no quadro. A Estacao usa 'tela-estacao' para manter o tema escuro dela. */
+  classe?: string
+}
+
+/** Dentro do elemento em tela cheia; sem tela cheia - ou com a PAGINA INTEIRA em tela cheia (Curadoria) - no fim da pagina. */
+function ondePendurar(): HTMLElement {
+  const cheia = document.fullscreenElement as HTMLElement | null
+  return cheia && cheia !== document.documentElement ? cheia : document.body
+}
+
+export function useConfirmacao(opcoes?: OpcoesConfirmacao) {
+  const classe = opcoes?.classe ?? ''
   const [pedido, setPedido] = useState<(PedidoConfirmacao & { responder: (sim: boolean) => void }) | null>(null)
+  const [alvo, setAlvo] = useState<HTMLElement | null>(null)
   const travado = useRef(false)
+
+  // escolhe onde pendurar ao abrir, e de novo se a tela cheia entrar ou sair com a pergunta aberta
+  const aberto = pedido !== null
+  useLayoutEffect(() => {
+    if (!aberto) return
+    const escolher = () => setAlvo(ondePendurar())
+    escolher()
+    document.addEventListener('fullscreenchange', escolher)
+    return () => document.removeEventListener('fullscreenchange', escolher)
+  }, [aberto])
 
   const pedirConfirmacao = useCallback(
     (dados: PedidoConfirmacao) =>
@@ -59,9 +95,9 @@ export function useConfirmacao() {
     return () => document.removeEventListener('keydown', aoTeclar, true)
   }, [pedido, responder])
 
-  const quadroConfirmacao = pedido ? (
+  const quadroConfirmacao = pedido && alvo ? createPortal(
     <div
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 px-4"
+      className={`fixed inset-0 z-[350] flex items-center justify-center bg-black/60 px-4 ${classe}`.trim()}
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="confirmacao-titulo"
@@ -92,7 +128,8 @@ export function useConfirmacao() {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    alvo,
   ) : null
 
   return { pedirConfirmacao, quadroConfirmacao }

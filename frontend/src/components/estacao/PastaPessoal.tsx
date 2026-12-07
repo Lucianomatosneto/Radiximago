@@ -90,7 +90,7 @@ const campo = CAMPO
 
 export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, onAbrirSerie }: PropsPasta) {
   const t = useTranslations('Estacao.pasta')
-  const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao()
+  const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao({ classe: 'tela-estacao' }) // pergunta com o tema escuro da Estacao
   const [qtd, setQtd] = useState<Quantidades>({ esquerda: 3, direita: 3, cima: 0, baixo: 0 })
   const [passo, setPasso] = useState(10)
   const [nome, setNome] = useState('')

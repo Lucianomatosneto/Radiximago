@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { useConfirmacao } from '../useConfirmacao'
 
@@ -263,10 +262,8 @@ export default function NotasVisualizador({ curationId, onAbrir }: { curationId:
         </div>
       )}
       {!aberta && erro && <p className="mt-1 text-xs text-red-400">{erro}</p>}
-      {/* o quadro desta lista fica por cima do visualizador (camada 250): a
-          confirmacao vai para o fim da pagina, numa camada acima dele */}
-      {quadroConfirmacao && typeof document !== 'undefined' &&
-        createPortal(<div className="relative z-[320]">{quadroConfirmacao}</div>, document.body)}
+      {/* a pergunta vai sozinha para cima de tudo (useConfirmacao), inclusive em tela cheia */}
+      {quadroConfirmacao}
     </div>
   )
 }

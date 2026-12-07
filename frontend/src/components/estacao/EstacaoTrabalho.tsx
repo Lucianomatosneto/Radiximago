@@ -388,7 +388,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [tracando, setTracando] = useState(false)
   const tracandoRef = useRef(false)
   tracandoRef.current = tracando
-  const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao()
+  const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao({ classe: 'tela-estacao' }) // pergunta com o tema escuro da Estacao
 
   // ---------------------------------------------------------------- series
   useEffect(() => {

@@ -51,7 +51,7 @@ export default function PainelPanoramica({
   // panoramica publicada no exame: abre "Marcar canal mandibular"
   const [publicada, setPublicada] = useState<{ refId: number; recId: number } | null>(null)
   const [canalAberto, setCanalAberto] = useState(false)
-  const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao()
+  const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao({ classe: 'tela-estacao' }) // pergunta com o tema escuro da Estacao
   const [valores, setValores] = useState<Record<Parametro, number>>({
     espessura: LIMITES.espessura.padrao, intervalo: LIMITES.intervalo.padrao, largura: LIMITES.largura.padrao,
   })
