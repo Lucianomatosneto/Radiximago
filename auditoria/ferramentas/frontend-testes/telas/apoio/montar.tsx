@@ -10,6 +10,7 @@ import { NextIntlClientProvider } from 'next-intl'
 import { vi } from 'vitest'
 import mensagens from '../../../../../frontend/messages/pt.json'
 import { textosFaltando } from './textosFaltando'
+import { esquecerSessao } from '../../../../../frontend/src/lib/sessao'
 
 export const API = 'http://api.teste' // o mesmo do vitest.config.ts (env)
 
@@ -51,6 +52,9 @@ export interface PedidoFeito {
  * Pedido sem rota cadastrada responde 404 e fica anotado, para o teste perceber.
  */
 export function servidorFalso(rotas: Record<string, Rota>) {
+  // servidor novo = pagina nova: a resposta de sessao que as telas guardam por
+  // 2 segundos (D-8, 07/12/2026) nao vale para o proximo "usuario" do teste
+  esquecerSessao()
   const pedidos: PedidoFeito[] = []
   const fetchFalso = vi.fn(async (entrada: RequestInfo | URL, init?: RequestInit) => {
     const url = String(entrada)
