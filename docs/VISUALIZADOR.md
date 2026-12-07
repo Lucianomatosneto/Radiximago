@@ -904,3 +904,37 @@ está em `telas/ohif-medida-sem-escala.test.tsx`.
 **Limites.** Uso educacional; não validado para planejamento clínico. A
 conferência final é na homologação, com a imagem Docker do OHIF (a bancada usa
 o pacote do npm da mesma versão).
+
+## Correções da reconferência de 06/12 (07/12/2026)
+
+Itens da reconferência que eram defeito de tela, corrigidos na linha de
+desenvolvimento (cada um num pedido de mescla próprio, com teste antes):
+
+- **C-4 (menus "Baixar" e "Enviar" não apareciam em tela cheia).** Em tela
+  cheia o navegador só mostra o elemento que está em tela cheia e o que está
+  **dentro** dele. O menu flutuante era pendurado no fim da página (fora dele):
+  abria e não aparecia — e o visualizador abre em tela cheia. Agora o menu é
+  pendurado dentro do elemento em tela cheia (`MenuFlutuante.tsx`) e acompanha
+  quando a tela cheia entra ou sai. **Esc** fecha só o menu e devolve o foco ao
+  botão. Testes: `telas/menu-flutuante.test.tsx`.
+- **B-5, C-2 e N-1 (perguntas de confirmação fora da vista).** As perguntas de
+  "Minha pasta", "Panorâmica" e "Aula" da Estação eram desenhadas dentro do
+  painel da direita e rolavam com ele; a de apagar anotação ficava atrás em
+  tela cheia. Todas as perguntas de `useConfirmacao` passam a ser desenhadas
+  por cima de tudo (camada 350), dentro do elemento em tela cheia quando há um.
+  Testes: `telas/confirmacao-por-cima.test.tsx`.
+- **D-8 (vários pedidos de sessão por tela).** Topo, menu, aviso de sessão e a
+  tela perguntavam `GET /auth/me` cada um por si. Agora dividem um só pedido, e
+  a resposta válida vale por 2 segundos (`lib/sessao.ts`); ao entrar no sistema
+  a resposta guardada é descartada. Não muda a regra da sessão (60 minutos
+  parado, 12 horas no total). Testes: `vitest/sessao-uma-pergunta.test.ts`.
+- **N-3 (menu "Macros" da Curadoria não fechava com Esc).** Com o menu aberto,
+  Esc fecha só o menu e devolve o foco ao botão, mesmo com o foco fora do campo
+  de busca; a tecla não segue para a tela de trás (no visualizador fora da tela
+  cheia, Esc fecharia o visualizador inteiro). Testes: `telas/menu-macros.test.tsx`.
+
+O que estes testes **não** garantem: o comportamento da tela cheia de verdade
+(o navegador simulado dos testes não tem tela cheia; ela é imitada). Conferir
+na homologação: abrir o visualizador em tela cheia e usar "Baixar" e "Enviar";
+na Estação, rolar o painel até o fim e pedir para apagar um item da pasta.
+

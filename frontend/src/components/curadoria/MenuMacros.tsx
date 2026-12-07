@@ -30,6 +30,7 @@ export default function MenuMacros({
   const [nome, setNome] = useState('')
   const [mensagem, setMensagem] = useState('')
   const caixaRef = useRef<HTMLDivElement>(null)
+  const botaoRef = useRef<HTMLButtonElement>(null)
 
   // fecha ao clicar fora
   useEffect(() => {
@@ -39,6 +40,24 @@ export default function MenuMacros({
     }
     document.addEventListener('mousedown', fora)
     return () => document.removeEventListener('mousedown', fora)
+  }, [aberto])
+
+  // ESC (07/12/2026, reconferencia de 06/12, achado N-3): com o menu aberto,
+  // Esc fecha SO o menu e devolve o foco ao botao. O ouvinte fica na pagina
+  // inteira, na fase de captura (antes dos outros): assim funciona mesmo com
+  // o foco fora do campo de busca, e a tecla nao segue para a tela de tras -
+  // no visualizador fora da tela cheia, Esc fecharia o visualizador inteiro.
+  useEffect(() => {
+    if (!aberto) return
+    function aoTeclar(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      e.preventDefault()
+      setAberto(false)
+      botaoRef.current?.focus()
+    }
+    document.addEventListener('keydown', aoTeclar, true)
+    return () => document.removeEventListener('keydown', aoTeclar, true)
   }, [aberto])
 
   const filtro = normalizar(busca.trim())
@@ -59,6 +78,7 @@ export default function MenuMacros({
   return (
     <div className="relative" ref={caixaRef}>
       <button
+        ref={botaoRef}
         type="button"
         onClick={() => setAberto((v) => !v)}
         aria-expanded={aberto}
