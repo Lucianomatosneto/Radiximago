@@ -55,7 +55,7 @@ export interface Cena3dEstrutura {
 }
 
 function corRgb(hex: string): [number, number, number] {
-  const n = /^#[0-9a-f]{6}$/i.test(hex) ? parseInt(hex.slice(1), 16) : 0x56b4e9
+  const n = /^#[0-9a-f]{6}$/i.test(hex) ? Number.parseInt(hex.slice(1), 16) : 0x56b4e9
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
 }
 
