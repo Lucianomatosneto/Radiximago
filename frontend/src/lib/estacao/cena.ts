@@ -25,6 +25,8 @@ import vtkVolumeMapper from '@kitware/vtk.js/Rendering/Core/VolumeMapper'
 import vtkImageData from '@kitware/vtk.js/Common/DataModel/ImageData'
 import vtkDataArray from '@kitware/vtk.js/Common/Core/DataArray'
 import { amostrar, escalaDoExame, faixaDaJanela, limiarAcima, limiarOsso, paraExame, paraHu, type Escala } from './escala'
+import { desenharCarimbos } from './carimbo'
+import { textoArea, textoDeEscalaExport, textoDistancia } from './escala_texto'
 import { letraDoVetor } from './orientacao'
 import { cameraDaTomada, tamanhoDaFoto, type Camera3d, type Tomada } from './rotacao'
 import { pixelDoIndice } from './arcada'
@@ -1004,7 +1006,7 @@ export class Cena {
     let parado = false
     aoComecar?.(() => { parado = true })
     const intervalo = 1000 / pedido.fps
-    const marca = Math.max(12, Math.round(altura / 40))
+    const escalaVideo = textoDeEscalaExport(this.estadoVolume.espacamento, this.estadoVolume.semEscalaFisica)
 
     gravador.start()
     gravador.pause()
@@ -1026,13 +1028,7 @@ export class Cena {
         ctx.fillStyle = '#000'
         ctx.fillRect(0, 0, largura, altura)
         ctx.drawImage(v.canvas, 0, 0, largura, altura)
-        ctx.font = `600 ${marca}px system-ui, sans-serif`
-        ctx.textAlign = 'right'
-        ctx.textBaseline = 'bottom'
-        ctx.fillStyle = 'rgba(0,0,0,0.55)'
-        ctx.fillText(MARCA_DO_VIDEO, largura - marca * 0.6 + 1, altura - marca * 0.5 + 1)
-        ctx.fillStyle = 'rgba(255,255,255,0.85)'
-        ctx.fillText(MARCA_DO_VIDEO, largura - marca * 0.6, altura - marca * 0.5)
+        desenharCarimbos(ctx, largura, altura, escalaVideo, MARCA_DO_VIDEO)
         gravador.resume()
         trilha.requestFrame?.()
         await new Promise((ok) => setTimeout(ok, intervalo))
@@ -1335,14 +1331,10 @@ export class Cena {
       const ctx = tela.getContext('2d')
       if (!ctx) return origem.toDataURL('image/png')
       ctx.drawImage(origem, 0, 0)
-      const tamanho = Math.max(12, Math.round(tela.height / 40))
-      ctx.font = `600 ${tamanho}px system-ui, sans-serif`
-      ctx.textAlign = 'right'
-      ctx.textBaseline = 'bottom'
-      ctx.fillStyle = 'rgba(0,0,0,0.55)'
-      ctx.fillText(MARCA_DO_VIDEO, tela.width - tamanho * 0.6 + 1, tela.height - tamanho * 0.5 + 1)
-      ctx.fillStyle = 'rgba(255,255,255,0.85)'
-      ctx.fillText(MARCA_DO_VIDEO, tela.width - tamanho * 0.6, tela.height - tamanho * 0.5)
+      // marca d'agua + escala do exame no rodape (metrologia M2): a imagem
+      // exportada leva a escala; sem Pixel Spacing diz "escala desconhecida".
+      const escala = textoDeEscalaExport(this.estadoVolume.espacamento, this.estadoVolume.semEscalaFisica)
+      desenharCarimbos(ctx, tela.width, tela.height, escala, MARCA_DO_VIDEO)
       return tela.toDataURL('image/png')
     } catch {
       return null
@@ -1514,8 +1506,11 @@ export class Cena {
         const stats = Object.values(a.data.cachedStats ?? {})[0] ?? {}
         const tipo = nomes[a.metadata.toolName] as string
         let texto = ''
+        // sem Pixel Spacing, o motor usa 1 mm/pixel: a medida NAO esta em mm de
+        // verdade (metrologia M2) - mostramos "px", nunca "mm" inventado.
+        const sem = this.estadoVolume.semEscalaFisica
         const num = (v: unknown, casas = 1) => (typeof v === 'number' && Number.isFinite(v) ? v.toFixed(casas).replace('.', ',') : '—')
-        if (tipo === 'distancia') texto = `${num(stats.length, 2)} mm`
+        if (tipo === 'distancia') texto = textoDistancia(stats.length as number | undefined, sem)
         else if (tipo === 'angulo') texto = `${num(stats.angle, 1)}°`
         else if (tipo === 'densidade') {
           const v = stats.value as number
@@ -1525,7 +1520,7 @@ export class Cena {
           const mediaTexto = this.escala && typeof media === 'number'
             ? (this.escala.emHu ? `${Math.round(media)} HU` : `≈ ${Math.round(paraHu(this.escala, media))} HU`)
             : '—'
-          texto = `${num(stats.area, 1)} mm² · média ${mediaTexto}`
+          texto = textoArea(stats.area as number | undefined, mediaTexto, sem)
         } else if (tipo === 'seta') texto = a.data.text ?? ''
         const plano = (a.metadata.viewportId as Plano) ?? null
         const valorMm = tipo === 'distancia' && typeof stats.length === 'number' && Number.isFinite(stats.length) ? stats.length : undefined
