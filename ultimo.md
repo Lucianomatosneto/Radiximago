@@ -1,14 +1,14 @@
 # Auditoria automática — 2026-12-07
 
-Commit analisado: `a8b3b6d`
+Commit analisado: `65da8f9`
 
 ## Testes
 
 | Suíte | Executados | Aprovados | Reprovados | Ignorados |
 |---|---|---|---|---|
-| Backend (suíte do projeto) | 1434 | 1434 | 0 | 0 |
+| Backend (suíte do projeto) | 1436 | 1436 | 0 | 0 |
 | Auditoria da API | 13 | 13 | 0 | 0 |
-| Frontend (Vitest) | 1885 | 1885 | 0 | 0 |
+| Frontend (Vitest) | 1899 | 1899 | 0 | 0 |
 
 ## Segurança
 
@@ -25,7 +25,7 @@ Commit analisado: `a8b3b6d`
 
 ## Desempenho
 
-- k6: p95 = 6.4 ms; falhas = 0.00%
-- Lighthouse (login): Performance 62, Accessibility 100, Best Practices 100, SEO 100
+- k6: p95 = 6.5 ms; falhas = 0.00%
+- Lighthouse (login): Performance 81, Accessibility 100, Best Practices 100, SEO 100
 
 > Resultados automáticos. Problemas só são considerados resolvidos após reteste na Auditoria.

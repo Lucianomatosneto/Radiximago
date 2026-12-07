@@ -1,15 +1,15 @@
 {
   "data": "2026-12-07",
-  "commit": "a8b3b6d1bdd3ec32659c49e38b9d9fc58212bc53",
-  "analise_em": "2026-12-07T10:50:16+0000",
+  "commit": "9e1524d5049bbc374f86d046118583d75f37d495",
+  "analise_em": "2026-12-07T11:32:32+0000",
   "coverage": 87.5,
-  "lines_to_cover": 31656,
-  "uncovered_lines": 2883,
-  "ncloc": 71568,
+  "lines_to_cover": 31654,
+  "uncovered_lines": 2884,
+  "ncloc": 72361,
   "bugs": 0,
   "vulnerabilities": 0,
   "code_smells": 5,
-  "duplicated_lines_density": 3.8,
+  "duplicated_lines_density": 2,
   "security_hotspots": 0,
   "ratings": {
     "reliability": "A",
@@ -17,7 +17,7 @@
     "maintainability": "A"
   },
   "quality_gate": {
-    "status": "ERROR",
+    "status": "OK",
     "conditions": [
       {
         "metric": "new_reliability_rating",
@@ -49,8 +49,8 @@
       },
       {
         "metric": "new_duplicated_lines_density",
-        "status": "ERROR",
-        "actual": 3.4,
+        "status": "OK",
+        "actual": 0.5,
         "threshold": 3,
         "comparator": "GT"
       },
@@ -67,7 +67,7 @@
     {
       "area": "backend/app",
       "lines": 12974,
-      "uncovered": 963,
+      "uncovered": 964,
       "coverage": 92.6
     },
     {
@@ -84,7 +84,7 @@
     },
     {
       "area": "frontend/src/lib",
-      "lines": 3433,
+      "lines": 3431,
       "uncovered": 254,
       "coverage": 92.6
     },
