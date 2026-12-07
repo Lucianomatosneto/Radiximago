@@ -13,6 +13,7 @@ import { expect, test, type Page } from '@playwright/test'
 // os mesmos identificadores de auditoria/ferramentas/ohif-bancada/servidor.py
 const SEM_ESCALA = '1.2.826.0.1.3680043.10.1337.1' // imagem sem tamanho de pixel
 const COM_ESCALA = '1.2.826.0.1.3680043.10.1337.2' // imagem com 0,5 mm por pixel
+const SO_DETECTOR = '1.2.826.0.1.3680043.10.1337.3' // radiografia de aparelho: so o pixel do detector (0,2 mm)
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- o OHIF nao tem tipos aqui: sao os objetos que ele deixa na janela */
 type Medida = { uid: string; texto: string }
@@ -235,26 +236,81 @@ test.describe('OHIF de verdade com a configuracao do Radix', () => {
     }
   })
 
-  test('regua: com tamanho de pixel (0,5 mm) mede a metade do numero de pixels', async ({ page }) => {
+  test('regua: com tamanho de pixel (0,5 mm) mede em mm, a metade do numero de pixels', async ({ page }) => {
     await abrir(page, SEM_ESCALA)
-    const semEscala = await medir(page) // conta 1 pixel = 1 (ver o teste seguinte)
+    const semEscala = await medir(page) // sai em pixels (ver o teste seguinte)
     await abrir(page, COM_ESCALA)
     const comEscala = await medir(page)
     const numero = (m: Medida) => Number.parseFloat(m.texto.replace(',', '.'))
+    expect(semEscala.texto).toMatch(/px$/)
     expect(comEscala.texto).toMatch(/mm$/)
     expect(numero(semEscala)).toBeGreaterThan(100)
     // mesmo gesto, mesma imagem: 0,5 mm por pixel => metade (tolerancia de 1%)
     expect(Math.abs(numero(comEscala) / numero(semEscala) - 0.5)).toBeLessThan(0.005)
   })
 
-  test('BUG-16 (ABERTO): sem tamanho de pixel a regua nao deveria dizer "mm"', async ({ page }) => {
-    // Decisao D5 (06/12/2026): nao mostrar milimetros em imagem sem escala
-    // confiavel. Hoje o OHIF 3.9.2 assume 1 pixel = 1 mm e escreve "mm".
-    // Este teste esta marcado como "falha esperada": no dia em que a correcao
-    // entrar, ele avisa (passa a "passar") e a marca deve ser retirada.
-    test.fail()
+  // BUG-16 e decisao D5 (06/12/2026): nao mostrar milimetros em imagem sem
+  // escala confiavel. O OHIF 3.9.2 assume 1 pixel = 1 mm e escrevia "mm".
+  test('BUG-16: imagem sem tamanho de pixel mede em "px" e "px²", nunca em mm', async ({ page }) => {
+    const erros: string[] = []
+    page.on('pageerror', (e) => erros.push(e.message))
     await abrir(page, SEM_ESCALA)
+
+    const distancia = await medir(page)
+    expect(distancia.texto).toMatch(/^\d+([.,]\d+)? px$/)
+
+    await arrastar(page, 'EllipticalROI', 0.35, 0.15, 0.45, 0.3)
+    await expect.poll(async () => (await medidas(page)).length, { message: 'a elipse nao foi criada' }).toBe(2)
+    await expect.poll(async () => (await medidas(page))[1].texto, { message: 'a area nao saiu em px²' }).toMatch(/px²/)
+
+    await arrastar(page, 'Bidirectional', 0.3, 0.7, 0.5, 0.8)
+    await expect.poll(async () => (await medidas(page)).length).toBe(3)
+    await expect.poll(async () => (await medidas(page))[2].texto).toMatch(/px/)
+
+    // nem na imagem nem na lista aparece "mm"
+    const naImagem = await page.evaluate(() => [...document.querySelectorAll('svg.svg-layer text')].map((t) => t.textContent || '').join(' | '))
+    expect(naImagem).toContain('px')
+    expect(naImagem).not.toMatch(/mm/)
+    expect((await medidas(page)).map((m) => m.texto).join(' | ')).not.toMatch(/mm/)
+    expect(erros, 'erros de JavaScript na pagina do visualizador').toEqual([])
+  })
+
+  test('sem escala: depois de "Calibrar por linha", a regua mede em mm com a escala informada', async ({ page }) => {
+    await abrir(page, SEM_ESCALA)
+    // a linha de 30% a 70% da imagem vale 100 mm
+    await arrastar(page, 'CalibrationLine', 0.3, 0.5, 0.7, 0.5)
+    const caixa = page.locator('.DraggableItem')
+    await caixa.locator('input').fill('100')
+    await caixa.getByRole('button', { name: 'Salvar' }).click()
+    await expect(caixa).toHaveCount(0)
+
+    const medida = await medir(page) // o mesmo traco
+    expect(medida.texto).toMatch(/mm/)
+    expect(medida.texto).not.toMatch(/px/)
+    expect(Math.abs(Number.parseFloat(medida.texto) - 100)).toBeLessThan(1)
+  })
+
+  test('radiografia de aparelho (so o tamanho do pixel no detector): continua em mm, como o OHIF ja fazia', async ({ page }) => {
+    await abrir(page, SO_DETECTOR)
     const medida = await medir(page)
-    expect(medida.texto).not.toMatch(/mm/)
+    expect(medida.texto).toMatch(/mm$/)
+  })
+
+  test('o OHIF desta versao ainda tem as portas que o Radix usa para a medida sem escala', async ({ page }) => {
+    // se uma atualizacao do OHIF tirar alguma delas, este teste avisa
+    await abrir(page, SEM_ESCALA)
+    const portas = await page.evaluate(() => {
+      const cs = (window as any).cornerstone
+      const motor = cs.getRenderingEngines()[0]
+      const quadro = motor.getStackViewports()[0]
+      return {
+        provedores: typeof cs.metaData.addProvider,
+        instancia: typeof cs.metaData.get('instance', quadro.getCurrentImageId()),
+        refazer: typeof quadro.calibrateSpacing,
+        tipoSemEscala: cs.Enums.CalibrationTypes.UNCALIBRATED,
+        calibracaoDoQuadro: quadro.calibration && quadro.calibration.type,
+      }
+    })
+    expect(portas).toEqual({ provedores: 'function', instancia: 'object', refazer: 'function', tipoSemEscala: 'Uncalibrated', calibracaoDoQuadro: 'Uncalibrated' })
   })
 })

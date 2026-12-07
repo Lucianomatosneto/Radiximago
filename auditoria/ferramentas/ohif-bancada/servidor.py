@@ -11,7 +11,7 @@ escritas para um OHIF imaginado.
 Este servidor sobe, numa porta local e so para testes:
   - os arquivos do OHIF (pacote oficial @ohif/app, na MESMA versao da producao);
   - o app-config.js gerado do template do repositorio;
-  - um DICOMweb de mentira em /dicom-web, com duas imagens INVENTADAS (um
+  - um DICOMweb de mentira em /dicom-web, com tres imagens INVENTADAS (um
     degrade com faixas). Nenhum dado de pessoa.
 
 Quem liga e o servir.sh desta pasta (ele baixa o OHIF e gera o app-config.js).
@@ -36,12 +36,14 @@ from pydicom.uid import ExplicitVRLittleEndian
 
 RAIZ_UID = "1.2.826.0.1.3680043.10.1337"  # raiz de identificadores so para ensaio
 CAPTURA_SECUNDARIA = "1.2.840.10008.5.1.4.1.1.7"  # Secondary Capture Image Storage
+RAIO_X_DIGITAL = "1.2.840.10008.5.1.4.1.1.1.1"  # Digital X-Ray Image Storage - For Presentation
 
 LARGURA, ALTURA = 600, 400
 
 # Os dois estudos de ensaio (os mesmos numeros estao em ohif-real/ohif.spec.ts)
 ESTUDO_SEM_ESCALA = f"{RAIZ_UID}.1"  # como uma radiografia que chegou sem tamanho de pixel
 ESTUDO_COM_ESCALA = f"{RAIZ_UID}.2"  # como as series que o Radix gera: 0,5 mm por pixel
+ESTUDO_SO_DETECTOR = f"{RAIZ_UID}.3"  # radiografia de aparelho: so o tamanho do pixel NO DETECTOR (0,2 mm)
 
 
 def _pixels() -> bytes:
@@ -53,9 +55,17 @@ def _pixels() -> bytes:
     return img.astype(np.uint8).tobytes()
 
 
-def _instancia(n: int, descricao: str, modalidade: str, espacamento: list[float] | None) -> Dataset:
+def _instancia(
+    n: int,
+    descricao: str,
+    modalidade: str,
+    espacamento: list[float] | None,
+    *,
+    classe: str = CAPTURA_SECUNDARIA,
+    espacamento_no_detector: list[float] | None = None,
+) -> Dataset:
     ds = Dataset()
-    ds.SOPClassUID = CAPTURA_SECUNDARIA
+    ds.SOPClassUID = classe
     ds.SOPInstanceUID = f"{RAIZ_UID}.{n}.1.1"
     ds.StudyInstanceUID = f"{RAIZ_UID}.{n}"
     ds.SeriesInstanceUID = f"{RAIZ_UID}.{n}.1"
@@ -83,12 +93,15 @@ def _instancia(n: int, descricao: str, modalidade: str, espacamento: list[float]
     ds.NumberOfFrames = 1
     if espacamento:
         ds.PixelSpacing = espacamento
+    if espacamento_no_detector:
+        ds.ImagerPixelSpacing = espacamento_no_detector
     return ds
 
 
 ESTUDOS = {
     ESTUDO_SEM_ESCALA: _instancia(1, "ENSAIO sem escala", "PX", None),
     ESTUDO_COM_ESCALA: _instancia(2, "ENSAIO com escala 0,5 mm", "OT", [0.5, 0.5]),
+    ESTUDO_SO_DETECTOR: _instancia(3, "ENSAIO pixel do detector 0,2 mm", "DX", None, classe=RAIO_X_DIGITAL, espacamento_no_detector=[0.2, 0.2]),
 }
 PIXELS = _pixels()
 
