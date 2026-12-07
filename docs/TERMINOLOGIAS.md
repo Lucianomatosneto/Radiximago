@@ -153,7 +153,7 @@ docker compose exec radix-api python scripts/rodar_testes.py tests/test_terminol
 
 ## Fase F5 (API): curadoria das ligações (07/12/2026)
 
-`app/modules/vocabulario_ligacao_router.py`. As telas usam estas rotas; o desenho das telas está em aprovação.
+`app/modules/vocabulario_ligacao_router.py`. As telas usam estas rotas (desenho aprovado em 07/12/2026; ver "Fase F5 (telas)" abaixo).
 
 | Rota | Quem | O que faz |
 |---|---|---|
@@ -161,5 +161,19 @@ docker compose exec radix-api python scripts/rodar_testes.py tests/test_terminol
 | `POST /vocabulario/ligacoes/{id}/decisao` | admin, curador | `{"acao":"validar"\|"rejeitar","tipo":"exactMatch…","justificativa":"…"}`. Validar confirma também os nomes por idioma ainda "a conferir". Grava quem decidiu e quando, com auditoria (`vocabulario_ligacao_decidida`) |
 | `PUT /vocabulario/rotulos/{id}` | admin, curador | Corrige ou confirma o nome num idioma. Texto trocado passa a ter origem `equipe`. Auditoria: `vocabulario_rotulo_conferido` |
 | `GET /vocabulario/fonte-oficial` | curadoria | Tela "Terminologias": edição ativa, licença, conteúdo por idioma, importações (com o SHA-256 de cada arquivo) e situação das ligações |
+| `GET /vocabulario/descritor-do-achado?texto=&idioma=` | qualquer pessoa com login | "?" do achado na imagem aberta: um descritor por pedido. Traz o código, os nomes do Rádix em en/es/fr (camada de curadoria), a definição oficial (nota de escopo do conceito preferido) no idioma da tela (sem ela, em português) e os links da fonte e do MeSH. Ligação rejeitada ou inexistente: 404 |
 
 Uma ligação **rejeitada** sai da busca (F4). O DeCS (esquema `terminologia`) nunca muda.
+
+## Fase F5 (telas, 07/12/2026)
+
+Desenho aprovado pelo Luciano em 07/12/2026. Todas as telas em pt, en, es e fr e sempre com o crédito da fonte.
+
+| Tela | Onde | O que mostra |
+|---|---|---|
+| Busca do estudante | Pesquisa avançada, caixa de termos (`BuscaTermos` com `multilingue`) | Enquanto se digita, também sugere termos do Rádix achados pelo DeCS em outro idioma ("encontrado por “Dental Caries” · inglês", com o código). Depois da busca, a caixa **"Por que estas imagens apareceram"** (`ExplicacaoBuscaDecs`) conta o caminho e avisa quando a ligação ainda está a conferir |
+| Imagem aberta | "?" de cada marcação (`DefinicaoAchado`) | Termo do DeCS ligado ao achado: código, nomes em en/es/fr, definição oficial (substitui a do Vocabulário; a ficha do achado continua com prioridade), links DeCS/MeSH, crédito e "Material de ensino. Não é laudo nem diagnóstico." |
+| Curadoria das ligações | `/vocabulario/ligacoes` (admin e curador decidem; suporte só consulta) | Filtros com contagens (a conferir, nome diferente do DeCS, validadas, rejeitadas), busca pelo termo, tipo da relação (5 tipos SKOS), nomes por idioma editáveis, justificativa, Validar/Rejeitar |
+| Terminologias | `/integracoes/terminologias` (curadoria; link em Integrações e em Vocabulário) | Somente leitura: edição ativa, licença (avisa quando o vencimento não foi registrado), ligações, conteúdo por idioma (es-ES = só busca) e histórico das importações com o SHA-256 |
+
+Testes: `backend/tests/test_curadoria_ligacoes_decs.py` e `auditoria/ferramentas/frontend-testes/telas/decs-f5.test.tsx` (dados inventados).

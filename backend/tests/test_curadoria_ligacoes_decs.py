@@ -148,3 +148,30 @@ def test_estudante_nao_acessa(client, estudante, metodo, caminho):
     corpo = {"acao": "validar"} if "decisao" in caminho else {"validar": True}
     r = getattr(client, metodo)(caminho, headers=estudante, **({} if metodo == "get" else {"json": corpo}))
     assert r.status_code == 403
+
+
+# --- Imagem aberta: termo do DeCS no "?" do achado (F5, 07/12/2026) ---
+
+def test_termo_decs_traz_codigo_nomes_e_definicao(client, cenario, estudante):
+    _, _, nome = cenario["a"]
+    r = client.get("/vocabulario/descritor-do-achado", params={"texto": nome.upper()}, headers=estudante)
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["termo"] == nome and d["descritor"] == "D900001" and d["situacao"] == "a_conferir"
+    assert d["nomes"] == [{"idioma": "en", "nome": f"EN {nome}", "situacao": "a_conferir"}]
+    assert d["definicao"] == "Definição inventada para testes." and d["definicao_idioma"] == "pt"
+    assert d["url_mesh"] == "https://meshb.nlm.nih.gov/record/ui?ui=D900001"
+    # nenhuma lista do DeCS: so o que foi pedido
+    assert set(d) == {"termo", "descritor", "tipo", "situacao", "nomes", "definicao", "definicao_idioma",
+                      "fonte", "detentor", "licenca", "url_fonte", "url_mesh"}
+
+
+def test_termo_decs_rejeitado_ou_inexistente_da_404_e_exige_login(client, cenario, curador, estudante):
+    _, ligacao_id, nome = cenario["a"]
+    assert client.get("/vocabulario/descritor-do-achado", params={"texto": nome}).status_code == 401
+    assert client.get("/vocabulario/descritor-do-achado", params={"texto": "nada assim"}, headers=estudante).status_code == 404
+    assert client.get("/vocabulario/descritor-do-achado", params={"texto": nome, "idioma": "de"},
+                      headers=estudante).status_code == 422
+    client.post(f"/vocabulario/ligacoes/{ligacao_id}/decisao", headers=curador, json={"acao": "rejeitar"})
+    r = client.get("/vocabulario/descritor-do-achado", params={"texto": nome}, headers=estudante)
+    assert r.status_code == 404 and r.json()["detail"] == rota.SEM_TERMO_DECS

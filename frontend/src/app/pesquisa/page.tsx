@@ -25,6 +25,7 @@ import AvisoSemConexao from '../../components/AvisoSemConexao'
 import { TIPOS_ACHADO, REGIOES_ANATOMICAS } from '../../lib/achados'
 import { rotuloErro } from '../../lib/errosTecnicos'
 import Link from 'next/link'
+import ExplicacaoBuscaDecs, { type ExplicacaoBusca } from '../../components/pesquisa/ExplicacaoBuscaDecs'
 import BuscaTermos from '../../components/pesquisa/BuscaTermos'
 import FiltroErrosTecnicos from '../../components/pesquisa/FiltroErrosTecnicos'
 import { DENTICOES, ESTRUTURAS, SITUACOES } from '../../lib/situacaoDentaria'
@@ -304,6 +305,9 @@ function PesquisaConteudo() {
   // 29/11/2026 (VTRI): termo "mais especifico" (ex.: Granuloma Periapical) -
   // o servidor avisa que mostra o achado mais geral que o curador marca
   const [avisosTermos, setAvisosTermos] = useState<{ termo: string; mostrando: string[] }[]>([])
+  // DeCS F5 (07/12/2026): por que as imagens apareceram quando o texto
+  // buscado chegou aos termos do Radix atraves do DeCS
+  const [explicacaoDecs, setExplicacaoDecs] = useState<ExplicacaoBusca[]>([])
   const [totalDisponivel, setTotalDisponivel] = useState<number | null>(null)
   const [jaPesquisou, setJaPesquisou] = useState(false)
   const [pesquisando, setPesquisando] = useState(false)
@@ -594,6 +598,7 @@ function PesquisaConteudo() {
       const dados = await resposta.json()
       setResultados(dados.itens ?? [])
       setAvisosTermos(Array.isArray(dados.avisos_termos) ? dados.avisos_termos : [])
+      setExplicacaoDecs(Array.isArray(dados.explicacao_busca) ? dados.explicacao_busca : [])
       setTotalResultados(dados.total ?? (dados.itens ?? []).length)
       setSelecionados([])
     } catch {
@@ -781,6 +786,7 @@ function PesquisaConteudo() {
                 selecionados={filtros.termos}
                 onChange={(termos) => setFiltros((f) => ({ ...f, termos }))}
                 permitirTexto
+                multilingue
                 rotuloCampo={t('campoTermos')}
                 placeholder={t('placeholderTermos')}
                 estilo={estiloCaixaFiltro(2)}
@@ -1114,6 +1120,7 @@ function PesquisaConteudo() {
                 ))}
               </div>
             )}
+            {jaPesquisou && !pesquisando && totalResultados > 0 && explicacaoDecs.length > 0 && <ExplicacaoBuscaDecs explicacoes={explicacaoDecs} />}
             {!jaPesquisou ? (
               <p className="py-4 text-center text-slate-500">
                 {t('dicaUseFiltros')}

@@ -3,7 +3,12 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { normalizarBusca, procurarNoCatalogo, token, type ItemCatalogo, type TermoBusca } from '../../lib/catalogoTermos'
+import { fetchOuNulo } from '../../lib/fetchSeguro'
 
+/** Sugestao que veio pelo DeCS (fase F5, 07/12/2026): o texto do DeCS que
+ *  bateu com o que foi digitado, em que idioma, e o codigo do descritor. */
+type SugestaoDecs = ItemCatalogo & { decs: { descritor: string; texto: string; idioma: string; situacao: string } }
+const MIN_LETRAS_DECS = 3
 
 const LIMITE_SUGESTOES = 50
 
@@ -27,6 +32,7 @@ export default function BuscaTermos({
   placeholder,
   rotuloCampo,
   estilo,
+  multilingue = false,
 }: {
   catalogo: ItemCatalogo[]
   selecionados: TermoBusca[]
@@ -41,6 +47,12 @@ export default function BuscaTermos({
   placeholder: string
   rotuloCampo: string
   estilo?: React.CSSProperties
+  /**
+   * Busca do estudante (DeCS F5, 07/12/2026): tambem sugere termos do Radix
+   * achados pelo DeCS em pt, en, es ou fr (GET /vocabulario/sugestoes-multilingue,
+   * no maximo 10). Cada sugestao diz por qual texto do DeCS foi achada.
+   */
+  multilingue?: boolean
 }) {
   const t = useTranslations('BuscaTermos')
   const id = useId()
@@ -50,6 +62,39 @@ export default function BuscaTermos({
   const campoRef = useRef<HTMLInputElement>(null)
   const [criando, setCriando] = useState(false)
   const [erroCriar, setErroCriar] = useState('')
+  const [pelaDecs, setPelaDecs] = useState<SugestaoDecs[]>([])
+
+  // pede ao servidor so depois de uma pausa na digitacao (250 ms)
+  useEffect(() => {
+    const texto = consulta.trim()
+    if (!multilingue || texto.length < MIN_LETRAS_DECS) {
+      setPelaDecs([])
+      return
+    }
+    let valido = true
+    const espera = setTimeout(async () => {
+      const r = await fetchOuNulo(
+        `${process.env.NEXT_PUBLIC_API_URL}/vocabulario/sugestoes-multilingue?q=${encodeURIComponent(texto)}`,
+        { credentials: 'include' },
+      )
+      if (!valido || !r?.ok) return
+      const d = await r.json().catch(() => null)
+      const lista: SugestaoDecs[] = (Array.isArray(d?.sugestoes) ? d.sugestoes : []).map(
+        (x: { termo_id: number; termo: string; descritor: string; texto_digitado_bateu_com: string; idioma: string; situacao_ligacao: string }) => ({
+          tipo: 'vocab' as const,
+          valor: String(x.termo_id),
+          rotulo: x.termo,
+          chaves: [],
+          decs: { descritor: x.descritor, texto: x.texto_digitado_bateu_com, idioma: x.idioma, situacao: x.situacao_ligacao },
+        }),
+      )
+      if (valido) setPelaDecs(lista)
+    }, 250)
+    return () => {
+      valido = false
+      clearTimeout(espera)
+    }
+  }, [consulta, multilingue])
 
   const escolhidos = new Set(selecionados.map(token))
   // 01/11/2026: ate LIMITE_SUGESTOES (antes 12) com rolagem; se houver mais,
@@ -64,8 +109,18 @@ export default function BuscaTermos({
     listaRef.current?.querySelector<HTMLElement>(`[data-indice="${cursor}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [cursor])
   const sugestoes = useMemo(() => {
-    const achados = procurarNoCatalogo(catalogo, consulta, LIMITE_SUGESTOES).filter((i) => !escolhidos.has(token(i)))
+    const achados: (ItemCatalogo | SugestaoDecs)[] = procurarNoCatalogo(catalogo, consulta, LIMITE_SUGESTOES).filter(
+      (i) => !escolhidos.has(token(i)),
+    )
     const texto = consulta.trim()
+    // termos achados pelo DeCS que a procura local nao trouxe (outro idioma)
+    const jaListados = new Set(achados.map(token))
+    for (const d of pelaDecs) {
+      if (!escolhidos.has(token(d)) && !jaListados.has(token(d))) {
+        achados.push(d)
+        jaListados.add(token(d))
+      }
+    }
     if (permitirTexto && texto.length >= 2) {
       achados.push({ tipo: 'texto', valor: texto, rotulo: texto, chaves: [] })
     }
@@ -75,7 +130,7 @@ export default function BuscaTermos({
     }
     return achados
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [catalogo, consulta, permitirTexto, selecionados, onCriar])
+  }, [catalogo, consulta, permitirTexto, selecionados, onCriar, pelaDecs])
 
   async function adicionar(item: TermoBusca) {
     if (item.tipo === 'novo') {
@@ -220,10 +275,24 @@ export default function BuscaTermos({
                         : t('acrescentar', { texto: s.rotulo })
                       : s.rotulo}
                 </span>
-                {'detalhe' in s && s.detalhe && <span className="block truncate text-[11px] text-slate-500">{s.detalhe}</span>}
+                {'decs' in s ? (
+                  <span className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500" data-teste="sugestao-decs">
+                    <span>{t('decs.encontradoPor', { texto: s.decs.texto, idioma: t(`decs.idiomas.${s.decs.idioma}`) })}</span>
+                    <span className="rounded border border-teal-400/40 px-1 font-mono text-[10px] text-teal-700 dark:text-teal-200">
+                      {s.decs.descritor}
+                    </span>
+                  </span>
+                ) : (
+                  'detalhe' in s && s.detalhe && <span className="block truncate text-[11px] text-slate-500">{s.detalhe}</span>
+                )}
               </span>
             </li>
           ))}
+          {pelaDecs.length > 0 && (
+            <li role="presentation" className="px-3 py-1.5 text-[10px] text-slate-500">
+              {t('decs.rodape')}
+            </li>
+          )}
           {totalNoCatalogo > LIMITE_SUGESTOES && (
             <li role="presentation" className="px-3 py-2 text-[11px] text-slate-500">
               {t('maisSugestoes', { mostrando: LIMITE_SUGESTOES, total: totalNoCatalogo })}

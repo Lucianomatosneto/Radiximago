@@ -14,10 +14,16 @@
 //    ilustrativa (GET /descritores/ficha; ex.: marcou carie -> ficha "Carie
 //    Dental"). Com ficha, ela substitui a definicao do Vocabulario (que hoje
 //    vem em ingles do MeSH); sem ficha, fica a definicao como antes.
+// 4) 07/12/2026 (DeCS, fase F5): o TERMO DO DeCS ligado ao achado - codigo,
+//    nome em ingles, espanhol e frances (camada de curadoria do Radix) e a
+//    definicao oficial no idioma da tela (GET /vocabulario/descritor-do-achado).
+//    Com ela, a definicao do DeCS substitui a do Vocabulario; a ficha do
+//    achado, quando existe, continua tendo prioridade. Sempre com o credito
+//    da fonte e o aviso de material de ensino (licenca BIR-DIR-317/26).
 // Cada texto e pedido uma vez enquanto o quadro da imagem estiver na tela.
 
 import { useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
 
 const API = process.env.NEXT_PUBLIC_API_URL
@@ -34,7 +40,42 @@ type Ficha = {
   fonte: string | null
   imagem: string | null
 }
-type Resultado = { definicao: Definicao; anatomias: Anatomia[]; ficha: Ficha | null }
+type NomeIdioma = { idioma: string; nome: string; situacao: string }
+type Decs = {
+  termo: string
+  descritor: string
+  situacao: string
+  nomes: NomeIdioma[]
+  definicao: string | null
+  definicaoIdioma: string | null
+  fonte: string
+  detentor: string
+  urlFonte: string | null
+  urlMesh: string | null
+}
+type Resultado = { definicao: Definicao; anatomias: Anatomia[]; ficha: Ficha | null; decs: Decs | null }
+
+async function buscarDecs(texto: string, idioma: string): Promise<Decs | null> {
+  const r = await fetchOuNulo(
+    `${API}/vocabulario/descritor-do-achado?texto=${encodeURIComponent(texto)}&idioma=${encodeURIComponent(idioma)}`,
+    { credentials: 'include' },
+  )
+  if (!r?.ok) return null
+  const d = await r.json().catch(() => null)
+  if (!d?.descritor) return null
+  return {
+    termo: d.termo,
+    descritor: d.descritor,
+    situacao: d.situacao,
+    nomes: Array.isArray(d.nomes) ? d.nomes : [],
+    definicao: d.definicao ?? null,
+    definicaoIdioma: d.definicao_idioma ?? null,
+    fonte: d.fonte,
+    detentor: d.detentor,
+    urlFonte: d.url_fonte ?? null,
+    urlMesh: d.url_mesh ?? null,
+  }
+}
 
 async function buscarFicha(texto: string): Promise<Ficha | null> {
   const r = await fetchOuNulo(`${API}/descritores/ficha?texto=${encodeURIComponent(texto)}`, { credentials: 'include' })
@@ -70,6 +111,8 @@ export function useDefinicaoAchado() {
   const [abertas, setAbertas] = useState<Record<string, Resultado | 'carregando'>>({})
   const definicoes = useRef(new Map<string, Definicao>()).current
   const anatomias = useRef(new Map<number, Anatomia>()).current
+  const locale = useLocale()
+  const idiomaDecs = ['pt', 'en', 'es', 'fr'].includes(locale) ? locale : 'pt'
 
   /** `consulta`: nome especifico do achado ("Cárie em dentina"), procurado
    *  antes do rotulo mostrado ("Cárie"); sem definicao para ele, usa o rotulo. */
@@ -87,8 +130,11 @@ export function useDefinicaoAchado() {
       return nova
     }
     const fichaDe = async () => (consulta && consulta !== texto ? (await buscarFicha(consulta)) ?? buscarFicha(texto) : buscarFicha(texto))
-    const [ficha, definicao, ...listaAnatomias] = await Promise.all([
+    const decsDe = async () =>
+      consulta && consulta !== texto ? (await buscarDecs(consulta, idiomaDecs)) ?? buscarDecs(texto, idiomaDecs) : buscarDecs(texto, idiomaDecs)
+    const [ficha, decs, definicao, ...listaAnatomias] = await Promise.all([
       fichaDe(),
+      decsDe(),
       (async () => {
         if (consulta && consulta !== texto) {
           const especifica = await buscar(consulta)
@@ -99,7 +145,12 @@ export function useDefinicaoAchado() {
       ...dentes.map((d) => anatomias.get(d) ?? buscarAnatomia(d)),
     ])
     listaAnatomias.forEach((a) => a.tipo === 'ok' && anatomias.set(a.dente, a))
-    const resultado: Resultado = { definicao: definicao as Definicao, anatomias: listaAnatomias as Anatomia[], ficha: ficha as Ficha | null }
+    const resultado: Resultado = {
+      definicao: definicao as Definicao,
+      anatomias: listaAnatomias as Anatomia[],
+      ficha: ficha as Ficha | null,
+      decs: decs as Decs | null,
+    }
     setAbertas((a) => (a[chave] ? { ...a, [chave]: resultado } : a))
   }
 
@@ -194,7 +245,8 @@ export function TextoDefinicao({ achado, resultado }: { achado: string; resultad
       </div>
     )
   }
-  const { definicao, anatomias, ficha } = resultado
+  const { definicao, anatomias, ficha, decs } = resultado
+  const definicaoDoDecs = !ficha && !!decs?.definicao
   return (
     <div role="note" aria-label={achado} className="mb-1 ml-5 rounded-md border border-teal-300/30 bg-teal-400/10 px-2 py-1.5 text-[11px] leading-snug text-ink">
       {anatomias.map((a) => (
@@ -208,17 +260,18 @@ export function TextoDefinicao({ achado, resultado }: { achado: string; resultad
         )}
         {ficha ? (
           <SecaoFicha ficha={ficha} />
-        ) : definicao.tipo === 'ok' ? (
+        ) : definicaoDoDecs ? null : definicao.tipo === 'ok' ? (
           <>
             <p className="whitespace-pre-line">{definicao.definicao}</p>
             {definicao.fonte && <p className="mt-1 text-[10px] text-slate-400">{t('fonte', { fonte: definicao.fonte })}</p>}
           </>
         ) : definicao.tipo === 'sem' ? (
-          t('semDefinicao')
+          !decs && t('semDefinicao')
         ) : (
-          t('erro')
+          !decs && t('erro')
         )}
       </section>
+      {decs && <SecaoDecs decs={decs} comDefinicao={definicaoDoDecs} />}
     </div>
   )
 }
@@ -260,5 +313,57 @@ function SecaoFicha({ ficha }: { ficha: Ficha }) {
       )}
       {ficha.fonte && <p className="text-[10px] text-slate-400">{t('fonte', { fonte: ficha.fonte })}</p>}
     </div>
+  )
+}
+
+/** Termo do DeCS ligado ao achado (DeCS F5, 07/12/2026): codigo, nomes nos
+ *  outros idiomas do site, definicao oficial e o credito da fonte. */
+function SecaoDecs({ decs, comDefinicao }: { decs: Decs; comDefinicao: boolean }) {
+  const t = useTranslations('Visualizador.definicao.decs')
+  return (
+    <section className="mt-2 space-y-1.5 border-t border-teal-300/30 pt-1.5" data-teste="termo-decs">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-[12px] font-semibold text-teal-200">{decs.termo}</span>
+        <span className="rounded border border-teal-300/50 px-1 font-mono text-[10px] text-teal-100" title={t('codigo')}>
+          {decs.descritor}
+        </span>
+        {decs.situacao === 'a_conferir' && (
+          <span className="rounded-full border border-amber-400/60 bg-amber-400/15 px-1.5 text-[10px] text-amber-100">{t('aConferir')}</span>
+        )}
+      </div>
+      {decs.nomes.length > 0 && (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5">
+          {decs.nomes.map((n) => (
+            <div key={n.idioma} className="contents">
+              <dt className="text-slate-400">{t(`idiomas.${n.idioma}`)}</dt>
+              <dd lang={n.idioma}>{n.nome}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {comDefinicao && decs.definicao && (
+        <div>
+          <p className="font-semibold text-teal-200">{t('definicao')}</p>
+          <p className="whitespace-pre-line" lang={decs.definicaoIdioma ?? undefined}>{decs.definicao}</p>
+        </div>
+      )}
+      <p className="text-[10px] leading-snug text-slate-400">
+        {t('credito', { fonte: decs.fonte, detentor: decs.detentor })}{' '}
+        {decs.urlFonte && (
+          <a href={decs.urlFonte} target="_blank" rel="noopener noreferrer" className="underline hover:text-teal-200">
+            {t('verFonte')}
+          </a>
+        )}
+        {decs.urlMesh && (
+          <>
+            {' · '}
+            <a href={decs.urlMesh} target="_blank" rel="noopener noreferrer" className="underline hover:text-teal-200">
+              {t('verMesh')}
+            </a>
+          </>
+        )}
+      </p>
+      <p className="text-[10px] italic text-slate-400">{t('ensino')}</p>
+    </section>
   )
 }

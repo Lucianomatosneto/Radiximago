@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import Sidebar from '../../components/Sidebar'
 import Topbar from '../../components/Topbar'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
@@ -314,6 +315,15 @@ export default function VocabularioPage() {
               {t('tituloPrefixo')} <span className="text-teal-600 dark:text-teal-300">{t('tituloDestaque')}</span>
             </h1>
             <p className="mt-1 max-w-3xl text-sm text-slate-400">{t('subtitulo')}</p>
+            {/* DeCS F5 (07/12/2026): conferencia das ligacoes ao DeCS e a fonte oficial */}
+            <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              <Link href="/vocabulario/ligacoes" className="text-teal-700 underline hover:text-teal-500 dark:text-teal-300">
+                {t('abrirLigacoesDecs')}
+              </Link>
+              <Link href="/integracoes/terminologias" className="text-teal-700 underline hover:text-teal-500 dark:text-teal-300">
+                {t('abrirTerminologias')}
+              </Link>
+            </p>
           </div>
 
           {erro && (

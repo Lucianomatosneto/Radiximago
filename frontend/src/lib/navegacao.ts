@@ -43,4 +43,5 @@ export const SEGMENTOS: Record<string, string> = {
   macros: 'macros', relatorios: 'relatorios', auditoria: 'auditoria', integracoes: 'integracoes',
   configuracoes: 'configuracoes', sugestoes: 'sugestoes', 'meus-acessos': 'meusAcessos', visualizar: 'imagem', 'enviar-imagem': 'enviarImagem', grupos: 'grupos', aula: 'aula', 'meus-grupos': 'meusGrupos', aparelhos: 'aparelhos', 'pranchas-recebidas': 'pranchasRecebidas',
   instituicoes: 'instituicoes', 'minha-instituicao': 'minhaInstituicao',
+  ligacoes: 'ligacoesDecs', terminologias: 'terminologias',
 }

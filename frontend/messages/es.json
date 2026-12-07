@@ -918,7 +918,22 @@
       },
       "rotuloIlustracao": "Ilustración didáctica — no es un examen real.",
       "principaisAchados": "Principales hallazgos radiográficos",
-      "imagemAchado": "Ilustración del hallazgo: {achado}"
+      "imagemAchado": "Ilustración del hallazgo: {achado}",
+      "decs": {
+        "codigo": "Código del DeCS / MeSH",
+        "aConferir": "enlace por revisar",
+        "idiomas": {
+          "pt": "Portugués",
+          "en": "Inglés",
+          "es": "Español",
+          "fr": "Francés"
+        },
+        "definicao": "Definición (DeCS)",
+        "credito": "Fuente: {fonte} – {detentor}, que incluye el MeSH® (NLM). Uso licenciado para enseñanza e investigación.",
+        "verFonte": "Ver en el DeCS (BIREME)",
+        "verMesh": "Ver en el MeSH (NLM)",
+        "ensino": "Material de enseñanza. No es informe ni diagnóstico."
+      }
     },
     "identificadores": {
       "titulo": "Identificación de la imagen",
@@ -1762,7 +1777,10 @@
     "aparelhosBloqueados": "{n, plural, =0 {Ninguno bloqueado} one {1 bloqueado} other {# bloqueados}}",
     "aparelhosUltima": "Última imagen recibida: {quando}",
     "aparelhosNenhumaChegada": "Todavía no se recibió ninguna imagen por la red",
-    "aparelhosAbrir": "Gestionar equipos de la red →"
+    "aparelhosAbrir": "Gestionar equipos de la red →",
+    "terminologiasTitulo": "Terminologías (DeCS)",
+    "terminologiasTexto": "Vocabulario oficial importado para la búsqueda en varios idiomas: edición activa, licencia y enlaces al vocabulario de Rádix.",
+    "terminologiasAbrir": "Abrir Terminologías →"
   },
   "PainelAdmin": {
     "titulo": "Panel administrativo",
@@ -2247,7 +2265,9 @@
     "mostrandoTermos": "Mostrando {visiveis} de {total}",
     "filtroVazio": "Ningún término con ese filtro.",
     "mostrarMaisTermos": "Mostrar {quantidade} más",
-    "adicionarSinonimoDe": "Añadir sinónimo de {termo}"
+    "adicionarSinonimoDe": "Añadir sinónimo de {termo}",
+    "abrirLigacoesDecs": "Curaduría de los enlaces al DeCS →",
+    "abrirTerminologias": "Terminologías (fuente oficial) →"
   },
   "Voz": {
     "titulo": "Curaduría por voz",
@@ -2907,7 +2927,18 @@
     "erroCriar": "No fue posible agregar el término ahora.",
     "maisSugestoes": "Mostrando {mostrando} de {total} sugerencias. Siga escribiendo para afinar.",
     "incentivoVocabulario": "Ningún término estandarizado vinculado. Son los términos que hacen que esta imagen aparezca en la búsqueda por términos de la Búsqueda avanzada: vincule al menos uno.",
-    "sugeridosTitulo": "Sugeridos por el texto de la ficha:"
+    "sugeridosTitulo": "Sugeridos por el texto de la ficha:",
+    "decs": {
+      "encontradoPor": "encontrado por “{texto}” · {idioma}",
+      "rodape": "También sugiere por el DeCS, en portugués, inglés, español y francés (hasta 10).",
+      "idiomas": {
+        "pt": "portugués",
+        "en": "inglés",
+        "es": "español",
+        "es-ES": "español (España)",
+        "fr": "francés"
+      }
+    }
   },
   "Sugestoes": {
     "carregando": "Cargando...",
@@ -2986,7 +3017,9 @@
       "meusGrupos": "Mis grupos",
       "aula": "Preparar clase",
       "instituicoes": "Instituciones",
-      "minhaInstituicao": "Mi institución"
+      "minhaInstituicao": "Mi institución",
+      "ligacoesDecs": "Enlaces al DeCS",
+      "terminologias": "Terminologías"
     },
     "voltar": "Volver"
   },
@@ -4699,5 +4732,123 @@
     "textoLimite": "Por seguridad, después de 12 horas es necesario entrar de nuevo. Guarde ahora lo que está completando.",
     "continuar": "Seguir conectado",
     "entrarDeNovo": "Entrar de nuevo"
+  },
+  "ExplicacaoDecs": {
+    "titulo": "Por qué aparecieron estas imágenes",
+    "porTexto": "Usted buscó <b>“{consulta}”</b> ({idioma}). En el DeCS esto es {relacao, select, nome_preferido {el nombre oficial} sinonimo {un sinónimo} other {un concepto más específico}} de <cod>{codigo}</cod>, que en Rádix es el término <b>{termo}</b>.",
+    "porCodigo": "Usted buscó el código <cod>{codigo}</cod> del DeCS, que en Rádix es el término <b>{termo}</b>.",
+    "aConferir": "Enlace aún por revisar por la curaduría",
+    "fonte": "Vocabulario: DeCS – BIREME/OPS/OMS, que incluye el MeSH® (NLM). Uso licenciado para enseñanza e investigación."
+  },
+  "LigacoesDecs": {
+    "sobretitulo": "Vocabulario · Enlaces al {edicao}",
+    "titulo": "Curaduría de los enlaces al DeCS",
+    "subtitulo": "Revise si cada término de Rádix quedó enlazado al descriptor correcto del DeCS y sus nombres en inglés, español y francés. Cada decisión queda en el historial con nombre y fecha. El dato del DeCS nunca se modifica.",
+    "verTerminologias": "Ver la fuente oficial (Terminologías)",
+    "semEdicao": "Ninguna edición del DeCS está activa. La importación se hace por script (docs/TERMINOLOGIAS.md).",
+    "filtros": "Filtrar enlaces",
+    "filtro": {
+      "a_conferir": "Por revisar",
+      "nome_diferente": "Nombre distinto del DeCS",
+      "validado": "Validadas",
+      "rejeitado": "Rechazadas"
+    },
+    "buscarTermo": "Buscar término de Rádix",
+    "buscar": "Buscar",
+    "erroCarregar": "No fue posible cargar los enlaces.",
+    "erroSalvar": "No fue posible guardar la decisión. Inténtelo de nuevo.",
+    "validada": "Enlace de “{termo}” validado.",
+    "rejeitada": "Enlace de “{termo}” rechazado: salió de la búsqueda.",
+    "col": {
+      "termo": "Término de Rádix",
+      "codigo": "Código",
+      "nomeDecs": "Nombre en el DeCS (pt)",
+      "tipo": "Tipo",
+      "situacao": "Situación"
+    },
+    "vazio": "Ningún enlace en este filtro.",
+    "tipos": {
+      "exactMatch": "Igual",
+      "closeMatch": "Próximo",
+      "broadMatch": "Más amplio",
+      "narrowMatch": "Más específico",
+      "relatedMatch": "Relacionado"
+    },
+    "tiposLongos": {
+      "exactMatch": "Igual (mismo asunto)",
+      "closeMatch": "Próximo (casi lo mismo; nombre distinto)",
+      "broadMatch": "Más amplio que el DeCS",
+      "narrowMatch": "Más específico que el DeCS",
+      "relatedMatch": "Relacionado (asunto vecino)"
+    },
+    "situacao": {
+      "a_conferir": "por revisar",
+      "validado": "validada",
+      "rejeitado": "rechazada"
+    },
+    "anterior": "Anterior",
+    "proxima": "Siguiente",
+    "pagina": "Página {atual} de {total}",
+    "selecionada": "Enlace seleccionado",
+    "escolhaUma": "Elija un enlace de la lista para revisar.",
+    "nomeOficial": "Nombre oficial: {nome}",
+    "decididoPor": "Decidido por {nome} el {data}",
+    "relacao": "El término de Rádix, en relación con el DeCS, es:",
+    "nomesIdiomas": "Nombres en los otros idiomas",
+    "semNomes": "Sin nombres en otros idiomas para revisar.",
+    "justificativa": "Justificación (opcional)",
+    "validar": "Validar enlace y nombres",
+    "rejeitar": "Rechazar",
+    "soLeitura": "Su perfil solo puede consultar.",
+    "notaRejeitar": "Rechazado, el enlace sale de la búsqueda. El dato del DeCS nunca se modifica.",
+    "credito": "Vocabulario: DeCS – BIREME/OPS/OMS, que incluye el MeSH® (NLM). Uso licenciado para enseñanza e investigación."
+  },
+  "Terminologias": {
+    "sobretitulo": "Integraciones · Terminologías",
+    "titulo": "Terminologías",
+    "subtitulo": "Solo lectura: la importación se hace por script, con copia de seguridad.",
+    "erroCarregar": "No fue posible cargar las terminologías.",
+    "semEdicao": "Ninguna edición del DeCS está activa.",
+    "edicaoAtiva": "Edición activa",
+    "detentorMesh": "{detentor} · incluye el MeSH® (NLM)",
+    "ativaDesde": "activa desde {data}",
+    "licenca": "Licencia",
+    "concedida": "Concedida el {data} · enseñanza e investigación",
+    "vencimento": "Vencimiento: {data}",
+    "semVencimento": "Vencimiento aún no registrado (3 años tras la firma).",
+    "ligacoes": "Enlaces al vocabulario",
+    "ligacoesDetalhe": "{validadas} validadas · {aConferir} por revisar · {rejeitadas} rechazadas",
+    "abrirCuradoria": "Abrir la curaduría de los enlaces",
+    "conteudoTitulo": "Contenido de la edición por idioma",
+    "col": {
+      "idioma": "Idioma",
+      "registros": "Registros",
+      "termos": "Términos",
+      "uso": "Uso en Rádix",
+      "data": "Fecha",
+      "acao": "Acción",
+      "por": "Por",
+      "resultado": "Resultado"
+    },
+    "idiomas": {
+      "pt": "Portugués",
+      "en": "Inglés",
+      "es": "Español",
+      "es-ES": "Español (España)",
+      "fr": "Francés"
+    },
+    "telasEBusca": "pantallas y búsqueda",
+    "soBusca": "solo búsqueda",
+    "historicoTitulo": "Historial de importaciones",
+    "importacao": "Importación {edicao} ({arquivos} archivos, SHA-256 verificado)",
+    "verArquivos": "Ver archivos",
+    "resultadoImportacao": "{descritores} descriptores · {termos} términos",
+    "situacaoImportacao": {
+      "em_andamento": "en curso",
+      "falhou": "no concluida (nada se activó)"
+    },
+    "ativacao": "Activación de la edición",
+    "ativa": "edición en uso",
+    "arquivosFora": "Los archivos originales quedan fuera del repositorio. Ninguna pantalla exporta el vocabulario."
   }
 }

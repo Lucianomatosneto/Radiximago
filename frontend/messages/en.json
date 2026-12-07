@@ -918,7 +918,22 @@
       },
       "rotuloIlustracao": "Teaching illustration — not a real exam.",
       "principaisAchados": "Main radiographic findings",
-      "imagemAchado": "Illustration of the finding: {achado}"
+      "imagemAchado": "Illustration of the finding: {achado}",
+      "decs": {
+        "codigo": "DeCS / MeSH code",
+        "aConferir": "link to review",
+        "idiomas": {
+          "pt": "Portuguese",
+          "en": "English",
+          "es": "Spanish",
+          "fr": "French"
+        },
+        "definicao": "Definition (DeCS)",
+        "credito": "Source: {fonte} – {detentor}, which includes MeSH® (NLM). Licensed for teaching and research.",
+        "verFonte": "See in DeCS (BIREME)",
+        "verMesh": "See in MeSH (NLM)",
+        "ensino": "Teaching material. Not a report or a diagnosis."
+      }
     },
     "identificadores": {
       "titulo": "Image identification",
@@ -1762,7 +1777,10 @@
     "aparelhosBloqueados": "{n, plural, =0 {None blocked} one {1 blocked} other {# blocked}}",
     "aparelhosUltima": "Last image received: {quando}",
     "aparelhosNenhumaChegada": "No image received over the network yet",
-    "aparelhosAbrir": "Manage network devices →"
+    "aparelhosAbrir": "Manage network devices →",
+    "terminologiasTitulo": "Terminologies (DeCS)",
+    "terminologiasTexto": "Official vocabulary imported for multilingual search: active edition, licence and links to the Rádix vocabulary.",
+    "terminologiasAbrir": "Open Terminologies →"
   },
   "PainelAdmin": {
     "titulo": "Admin panel",
@@ -2247,7 +2265,9 @@
     "mostrandoTermos": "Showing {visiveis} of {total}",
     "filtroVazio": "No term matches this filter.",
     "mostrarMaisTermos": "Show {quantidade} more",
-    "adicionarSinonimoDe": "Add a synonym of {termo}"
+    "adicionarSinonimoDe": "Add a synonym of {termo}",
+    "abrirLigacoesDecs": "Curation of the links to DeCS →",
+    "abrirTerminologias": "Terminologies (official source) →"
   },
   "Voz": {
     "titulo": "Voice curation",
@@ -2907,7 +2927,18 @@
     "erroCriar": "Could not add the term right now.",
     "maisSugestoes": "Showing {mostrando} of {total} suggestions. Keep typing to refine.",
     "incentivoVocabulario": "No standardized term linked. Terms are what make this image appear in the term search of Advanced search: link at least one.",
-    "sugeridosTitulo": "Suggested from the record text:"
+    "sugeridosTitulo": "Suggested from the record text:",
+    "decs": {
+      "encontradoPor": "found via “{texto}” · {idioma}",
+      "rodape": "Also suggests via DeCS, in Portuguese, English, Spanish and French (up to 10).",
+      "idiomas": {
+        "pt": "Portuguese",
+        "en": "English",
+        "es": "Spanish",
+        "es-ES": "Spanish (Spain)",
+        "fr": "French"
+      }
+    }
   },
   "Sugestoes": {
     "carregando": "Loading...",
@@ -2986,7 +3017,9 @@
       "meusGrupos": "My groups",
       "aula": "Prepare class",
       "instituicoes": "Institutions",
-      "minhaInstituicao": "My institution"
+      "minhaInstituicao": "My institution",
+      "ligacoesDecs": "Links to DeCS",
+      "terminologias": "Terminologies"
     },
     "voltar": "Back"
   },
@@ -4699,5 +4732,123 @@
     "textoLimite": "For security, you must sign in again after 12 hours. Save what you are filling in now.",
     "continuar": "Stay signed in",
     "entrarDeNovo": "Sign in again"
+  },
+  "ExplicacaoDecs": {
+    "titulo": "Why these images appeared",
+    "porTexto": "You searched for <b>“{consulta}”</b> ({idioma}). In DeCS this is {relacao, select, nome_preferido {the official name} sinonimo {a synonym} other {a narrower concept}} of <cod>{codigo}</cod>, which in Rádix is the term <b>{termo}</b>.",
+    "porCodigo": "You searched for DeCS code <cod>{codigo}</cod>, which in Rádix is the term <b>{termo}</b>.",
+    "aConferir": "Link not yet reviewed by curation",
+    "fonte": "Vocabulary: DeCS – BIREME/PAHO/WHO, which includes MeSH® (NLM). Licensed for teaching and research."
+  },
+  "LigacoesDecs": {
+    "sobretitulo": "Vocabulary · Links to {edicao}",
+    "titulo": "Curation of the links to DeCS",
+    "subtitulo": "Check that each Rádix term is linked to the right DeCS descriptor, and its names in English, Spanish and French. Each decision is kept in the history with name and date. DeCS data is never changed.",
+    "verTerminologias": "See the official source (Terminologies)",
+    "semEdicao": "No DeCS edition is active. The import is done by script (docs/TERMINOLOGIAS.md).",
+    "filtros": "Filter links",
+    "filtro": {
+      "a_conferir": "To review",
+      "nome_diferente": "Name differs from DeCS",
+      "validado": "Validated",
+      "rejeitado": "Rejected"
+    },
+    "buscarTermo": "Search Rádix term",
+    "buscar": "Search",
+    "erroCarregar": "Could not load the links.",
+    "erroSalvar": "Could not save the decision. Try again.",
+    "validada": "Link for “{termo}” validated.",
+    "rejeitada": "Link for “{termo}” rejected: removed from search.",
+    "col": {
+      "termo": "Rádix term",
+      "codigo": "Code",
+      "nomeDecs": "Name in DeCS (pt)",
+      "tipo": "Type",
+      "situacao": "Status"
+    },
+    "vazio": "No links in this filter.",
+    "tipos": {
+      "exactMatch": "Exact",
+      "closeMatch": "Close",
+      "broadMatch": "Broader",
+      "narrowMatch": "Narrower",
+      "relatedMatch": "Related"
+    },
+    "tiposLongos": {
+      "exactMatch": "Exact (same subject)",
+      "closeMatch": "Close (almost the same; different name)",
+      "broadMatch": "Broader than DeCS",
+      "narrowMatch": "Narrower than DeCS",
+      "relatedMatch": "Related (neighbouring subject)"
+    },
+    "situacao": {
+      "a_conferir": "to review",
+      "validado": "validated",
+      "rejeitado": "rejected"
+    },
+    "anterior": "Previous",
+    "proxima": "Next",
+    "pagina": "Page {atual} of {total}",
+    "selecionada": "Selected link",
+    "escolhaUma": "Choose a link in the list to review.",
+    "nomeOficial": "Official name: {nome}",
+    "decididoPor": "Decided by {nome} on {data}",
+    "relacao": "Compared with DeCS, the Rádix term is:",
+    "nomesIdiomas": "Names in the other languages",
+    "semNomes": "No names in other languages to review.",
+    "justificativa": "Justification (optional)",
+    "validar": "Validate link and names",
+    "rejeitar": "Reject",
+    "soLeitura": "Your profile can only view.",
+    "notaRejeitar": "Once rejected, the link leaves the search. DeCS data is never changed.",
+    "credito": "Vocabulary: DeCS – BIREME/PAHO/WHO, which includes MeSH® (NLM). Licensed for teaching and research."
+  },
+  "Terminologias": {
+    "sobretitulo": "Integrations · Terminologies",
+    "titulo": "Terminologies",
+    "subtitulo": "Read only: the import is done by script, with a backup.",
+    "erroCarregar": "Could not load the terminologies.",
+    "semEdicao": "No DeCS edition is active.",
+    "edicaoAtiva": "Active edition",
+    "detentorMesh": "{detentor} · includes MeSH® (NLM)",
+    "ativaDesde": "active since {data}",
+    "licenca": "Licence",
+    "concedida": "Granted on {data} · teaching and research",
+    "vencimento": "Expires: {data}",
+    "semVencimento": "Expiry not yet recorded (3 years after signature).",
+    "ligacoes": "Links to the vocabulary",
+    "ligacoesDetalhe": "{validadas} validated · {aConferir} to review · {rejeitadas} rejected",
+    "abrirCuradoria": "Open the link curation",
+    "conteudoTitulo": "Edition content by language",
+    "col": {
+      "idioma": "Language",
+      "registros": "Records",
+      "termos": "Terms",
+      "uso": "Use in Rádix",
+      "data": "Date",
+      "acao": "Action",
+      "por": "By",
+      "resultado": "Result"
+    },
+    "idiomas": {
+      "pt": "Portuguese",
+      "en": "English",
+      "es": "Spanish",
+      "es-ES": "Spanish (Spain)",
+      "fr": "French"
+    },
+    "telasEBusca": "screens and search",
+    "soBusca": "search only",
+    "historicoTitulo": "Import history",
+    "importacao": "Import of {edicao} ({arquivos} files, SHA-256 checked)",
+    "verArquivos": "See files",
+    "resultadoImportacao": "{descritores} descriptors · {termos} terms",
+    "situacaoImportacao": {
+      "em_andamento": "in progress",
+      "falhou": "not completed (nothing was activated)"
+    },
+    "ativacao": "Edition activated",
+    "ativa": "edition in use",
+    "arquivosFora": "The original files stay outside the repository. No screen exports the vocabulary."
   }
 }
