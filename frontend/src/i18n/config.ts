@@ -4,7 +4,7 @@
 // (2) crie o arquivo messages/<codigo>.json com as mesmas chaves dos
 // outros, (3) acrescente o rotulo em SeletorIdioma em todos os messages/*.json,
 // (4) acrescente a etiqueta de data/numero em lib/idioma.ts.
-export const IDIOMAS_SUPORTADOS = ['pt', 'en', 'es'] as const
+export const IDIOMAS_SUPORTADOS = ['pt', 'en', 'es', 'fr'] as const
 export type Idioma = (typeof IDIOMAS_SUPORTADOS)[number]
 export const IDIOMA_PADRAO: Idioma = 'pt'
 

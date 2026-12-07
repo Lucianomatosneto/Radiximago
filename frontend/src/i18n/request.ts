@@ -17,7 +17,7 @@ import { COOKIE_IDIOMA, IDIOMA_PADRAO, ehIdiomaSuportado, type Idioma } from './
 //    "de que pais" a pessoa esta acessando (que seria um dado mais
 //    sensivel, de localizacao, e exigiria um aviso de privacidade).
 // 3) Se nenhum idioma do navegador bater com um dos que oferecemos
-//    (hoje: portugues, ingles e espanhol), usa portugues como padrao.
+//    (hoje: portugues, ingles, espanhol e frances), usa portugues como padrao.
 // (Next 15: cookies() e headers() passaram a ser assincronas - por isso o await)
 async function detectarIdioma(): Promise<Idioma> {
   const cookieIdioma = (await cookies()).get(COOKIE_IDIOMA)?.value
@@ -36,7 +36,7 @@ async function detectarIdioma(): Promise<Idioma> {
 
 // Junta dois objetos de mensagens: o que existir em `proprio` vale; o que
 // faltar vem de `reserva`. Assim um texto novo que ainda nao foi traduzido
-// para o espanhol aparece em portugues em vez de quebrar a tela.
+// para o espanhol ou o frances aparece em portugues em vez de quebrar a tela.
 type Mensagens = { [chave: string]: string | Mensagens }
 function completarCom(proprio: Mensagens, reserva: Mensagens): Mensagens {
   const saida: Mensagens = { ...reserva }
