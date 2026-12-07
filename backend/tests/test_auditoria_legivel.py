@@ -8,6 +8,7 @@ Auditoria legivel (01/11/2026 - auditoria do administrador, M3).
 - o filtro de acoes fica completo (GET /admin/audit-logs/acoes).
 """
 
+import json
 import re
 from pathlib import Path
 
@@ -31,8 +32,9 @@ def _acoes_documentadas() -> set[str]:
 
 
 def test_toda_acao_documentada_tem_rotulo_na_tela():
-    catalogo = (RAIZ / "frontend" / "src" / "lib" / "acoesAuditoria.ts").read_text(encoding="utf-8")
-    rotuladas = set(re.findall(r"a\('([a-z_]+)'", catalogo))
+    # o catalogo fica em dados/acoes-auditoria.json desde 07/12/2026 (dado, nao codigo)
+    catalogo = json.loads((RAIZ / "frontend" / "src" / "lib" / "dados" / "acoes-auditoria.json").read_text(encoding="utf-8"))
+    rotuladas = {item["valor"] for grupo in catalogo["grupos"] for item in grupo["itens"]}
     faltando = _acoes_documentadas() - rotuladas
     assert not faltando, f"acoes sem rotulo na Auditoria: {sorted(faltando)}"
 
