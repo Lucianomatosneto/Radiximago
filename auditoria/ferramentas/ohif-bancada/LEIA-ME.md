@@ -85,7 +85,8 @@ bash auditoria/ferramentas/ohif-bancada/servir.sh
 7. Os diálogos de anotação ("Calibrar por linha" e o texto da seta) estão em
    português, com os botões Salvar e Cancelar.
 8. O menu do botão direito na medida e o painel de medidas estão em português;
-   o diálogo do rótulo da medida chama-se "Anotação".
+   o diálogo do rótulo da medida chama-se "Anotação"; o botão que grava no
+   estudo ("Create SR") não aparece.
 9. Com tamanho de pixel de 0,5 mm, a régua mede em mm, a metade do número de pixels.
 10. **BUG-16:** sem tamanho de pixel, a régua mede em "px" e as áreas em "px²";
     não aparece "mm" na imagem nem na lista.

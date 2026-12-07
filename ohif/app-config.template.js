@@ -1447,8 +1447,7 @@ window.config = {
     'Select an MPR viewport to enable this tool': 'Abra uma vista MPR para usar esta ferramenta',
     'Studies': 'Estudos',
     'Segmentations': 'Segmentações',
-    // painel de medidas
-    'Create SR': 'Gravar medidas (SR)',
+    // painel de medidas ("Create SR" nao e traduzido: o botao e escondido - ver ESCONDER)
     'Delete All': 'Apagar todas',
     '(empty)': '(sem rótulo)',
     // dialogo "Calibrar por linha"
@@ -1467,6 +1466,12 @@ window.config = {
   // dica dos botoes: fora dali "Tamanho" e "Prova" podem ter outro sentido.
   var NA_BARRA = { 'Tamanho': 'Distância', 'Prova': 'Valor do ponto', 'Navegar Stacks': 'Passar as imagens' };
   var BARRA = '.tooltip,[data-cy$="-list-menu"]';
+  // Decisao D10 (07/12/2026): o botao "Create SR" do painel de medidas tenta
+  // GRAVAR um objeto no estudo (um relatorio DICOM com as medidas). O Radix
+  // nao emite laudos, e a portaria das imagens so deixa gravar quem e
+  // administrador (os demais recebiam erro). O botao sai da tela e do
+  // teclado. A protecao de verdade continua sendo a portaria, no servidor.
+  var ESCONDER = { 'Create SR': true };
   // dicas escritas dentro dos campos (atributo placeholder)
   var DICAS_DE_CAMPO = { 'Enter label': 'Digite o texto' };
   // titulo do painel de medidas: "Measurements (3)"
@@ -1497,6 +1502,15 @@ window.config = {
       if (!texto || texto.length > 60) continue;
       var pai = no.parentElement;
       var tem = function (lista) { return Object.prototype.hasOwnProperty.call(lista, texto); };
+      if (tem(ESCONDER)) {
+        var botaoDoTexto = pai && pai.closest('button');
+        if (botaoDoTexto && botaoDoTexto.style.display !== 'none') {
+          botaoDoTexto.style.display = 'none';
+          botaoDoTexto.setAttribute('aria-hidden', 'true');
+          botaoDoTexto.tabIndex = -1;
+        }
+        continue;
+      }
       var emDialogo = !!(pai && pai.closest(DIALOGO));
       var novo = tem(EXATOS) ? EXATOS[texto] : null;
       if (!novo && emDialogo && tem(NOS_DIALOGOS)) novo = NOS_DIALOGOS[texto];
