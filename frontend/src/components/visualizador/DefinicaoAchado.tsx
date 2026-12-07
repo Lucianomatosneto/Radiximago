@@ -20,6 +20,10 @@
 //    Com ela, a definicao do DeCS substitui a do Vocabulario; a ficha do
 //    achado, quando existe, continua tendo prioridade. Sempre com o credito
 //    da fonte e o aviso de material de ensino (licenca BIR-DIR-317/26).
+// 5) 07/12/2026 (pedido do Luciano): definicao no IDIOMA DO SITE. A da
+//    equipe nesse idioma vem primeiro (GET /vocabulario/definicao?idioma=);
+//    sem ela, a oficial do DeCS nesse idioma; a definicao antiga em outro
+//    idioma (ex.: MeSH em ingles) so aparece quando nao ha nada melhor.
 // Cada texto e pedido uma vez enquanto o quadro da imagem estiver na tela.
 
 import { useRef, useState } from 'react'
@@ -28,7 +32,10 @@ import { fetchOuNulo } from '../../lib/fetchSeguro'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 
-type Definicao = { tipo: 'ok'; termo: string; definicao: string; fonte: string | null } | { tipo: 'sem' } | { tipo: 'erro' }
+type Definicao =
+  | { tipo: 'ok'; termo: string; definicao: string; fonte: string | null; idioma: string | null }
+  | { tipo: 'sem' }
+  | { tipo: 'erro' }
 type Anatomia =
   | { tipo: 'ok'; dente: number; descricao: string | null; fonte: string | null; temImagem: boolean }
   | { tipo: 'erro'; dente: number }
@@ -91,11 +98,13 @@ async function buscarFicha(texto: string): Promise<Ficha | null> {
   }
 }
 
-async function buscarDefinicao(texto: string): Promise<Definicao> {
-  const r = await fetchOuNulo(`${API}/vocabulario/definicao?texto=${encodeURIComponent(texto)}`, { credentials: 'include' })
+async function buscarDefinicao(texto: string, idioma: string): Promise<Definicao> {
+  const r = await fetchOuNulo(`${API}/vocabulario/definicao?texto=${encodeURIComponent(texto)}&idioma=${encodeURIComponent(idioma)}`, {
+    credentials: 'include',
+  })
   if (r?.ok) {
     const d = await r.json()
-    return { tipo: 'ok', termo: d.termo, definicao: d.definicao, fonte: d.fonte ?? null }
+    return { tipo: 'ok', termo: d.termo, definicao: d.definicao, fonte: d.fonte ?? null, idioma: d.idioma_definicao ?? null }
   }
   return r?.status === 404 ? { tipo: 'sem' } : { tipo: 'erro' }
 }
@@ -125,7 +134,7 @@ export function useDefinicaoAchado() {
     const buscar = async (t: string) => {
       const guardada = definicoes.get(t)
       if (guardada) return guardada
-      const nova = await buscarDefinicao(t)
+      const nova = await buscarDefinicao(t, idiomaDecs)
       if (nova.tipo !== 'erro') definicoes.set(t, nova)
       return nova
     }
@@ -238,6 +247,7 @@ function SecaoAnatomia({ anatomia }: { anatomia: Anatomia }) {
 
 export function TextoDefinicao({ achado, resultado }: { achado: string; resultado: Resultado | 'carregando' }) {
   const t = useTranslations('Visualizador.definicao')
+  const locale = useLocale()
   if (resultado === 'carregando') {
     return (
       <div role="note" aria-label={achado} className="mb-1 ml-5 rounded-md border border-teal-300/30 bg-teal-400/10 px-2 py-1.5 text-[11px] leading-snug text-ink">
@@ -246,7 +256,10 @@ export function TextoDefinicao({ achado, resultado }: { achado: string; resultad
     )
   }
   const { definicao, anatomias, ficha, decs } = resultado
-  const definicaoDoDecs = !ficha && !!decs?.definicao
+  // 07/12/2026: a definicao do Radix no idioma do site (equipe) vem antes da
+  // do DeCS; em OUTRO idioma (ex.: MeSH em ingles), so se o DeCS nao tiver
+  const radixNoIdioma = definicao.tipo === 'ok' && definicao.idioma === locale
+  const definicaoDoDecs = !ficha && !radixNoIdioma && !!decs?.definicao
   return (
     <div role="note" aria-label={achado} className="mb-1 ml-5 rounded-md border border-teal-300/30 bg-teal-400/10 px-2 py-1.5 text-[11px] leading-snug text-ink">
       {anatomias.map((a) => (

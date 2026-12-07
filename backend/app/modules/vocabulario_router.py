@@ -304,13 +304,19 @@ def sugestoes_multilingue(
 @router.get("/definicao")
 def definicao_do_achado(
     texto: str = Query(min_length=1, max_length=150),
+    idioma: str = Query(default="pt", max_length=2, pattern=r"^(pt|en|es|fr)$"),
     usuario: User = Depends(obter_usuario_atual),
     db: Session = Depends(get_db),
 ):
     """Definicao de um achado para o "?" das marcacoes (pedido do video,
     22/11/2026). Acha o termo ATIVO pelo nome ou por um sinonimo (sem
     acento, maiusculas etc.). Sem termo, inativo ou sem definicao: a mesma
-    resposta 404."""
+    resposta 404.
+
+    `idioma` (07/12/2026): a definicao da EQUIPE nesse idioma; senao a antiga,
+    se for desse idioma. `idioma_definicao` diz em que idioma veio o texto -
+    a definicao oficial do DeCS no idioma vem de /vocabulario/descritor-do-achado;
+    a antiga em outro idioma (ex.: MeSH em ingles) so quando nao ha nada melhor."""
     normalizado = normalizar(texto)
     termo = (
         db.query(TermoVocabulario)
@@ -324,9 +330,20 @@ def definicao_do_achado(
             .filter(SinonimoTermo.sinonimo_normalizado == normalizado, TermoVocabulario.ativo.is_(True))
             .first()
         )
-    if termo is None or not termo.definicao:
+    if termo is None:
         raise HTTPException(status_code=404, detail=SEM_DEFINICAO)
-    return {"termo": termo.termo, "definicao": termo.definicao, "fonte": termo.definicao_fonte}
+    from app.modules.vocabulario import DefinicaoTermo
+    from app.modules.vocabulario_ligacao_router import idioma_da_definicao_antiga
+
+    da_equipe = db.query(DefinicaoTermo).filter(DefinicaoTermo.termo_id == termo.id,
+                                                 DefinicaoTermo.idioma == idioma).first()
+    if da_equipe is not None:
+        return {"termo": termo.termo, "definicao": da_equipe.texto, "fonte": da_equipe.fonte,
+                "idioma_definicao": idioma, "origem": "equipe"}
+    if not termo.definicao:
+        raise HTTPException(status_code=404, detail=SEM_DEFINICAO)
+    return {"termo": termo.termo, "definicao": termo.definicao, "fonte": termo.definicao_fonte,
+            "idioma_definicao": idioma_da_definicao_antiga(termo), "origem": "antiga"}
 
 
 @router.get("/termos-livres")

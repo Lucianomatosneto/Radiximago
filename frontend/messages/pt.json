@@ -2261,7 +2261,19 @@
       "fonteTexto": "Fonte: {fonte}",
       "editar": "Editar definição",
       "sem": "Sem definição: o \"?\" das marcações ainda não explica este achado.",
-      "escrever": "Escrever definição"
+      "escrever": "Escrever definição",
+      "tituloIdioma": "Definição em {idioma}",
+      "semNoIdioma": "Sem definição em {idioma}.",
+      "escreverNoIdioma": "Escrever definição em {idioma}",
+      "outrosIdiomas": "Definição nos outros idiomas ({quantidade})",
+      "fecharOutrosIdiomas": "Fechar os outros idiomas",
+      "erroCarregar": "Não foi possível carregar a definição.",
+      "erroSalvar": "Não foi possível salvar a definição.",
+      "origem": {
+        "equipe": "Escrita pela equipe",
+        "antiga": "Definição anterior do termo",
+        "decs": "Definição oficial do DeCS"
+      }
     },
     "filtroTermos": "Filtrar por termo, sinônimo ou código DeCS",
     "mostrandoTermos": "Mostrando {visiveis} de {total}",
@@ -4941,6 +4953,12 @@
       "es": "Espanhol",
       "fr": "Francês"
     },
-    "buscarCurto": "Nome, sinônimo ou código"
+    "buscarCurto": "Nome, sinônimo ou código",
+    "idiomasEmFrase": {
+      "pt": "português",
+      "en": "inglês",
+      "es": "espanhol",
+      "fr": "francês"
+    }
   }
 }

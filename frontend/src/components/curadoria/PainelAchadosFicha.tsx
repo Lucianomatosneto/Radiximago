@@ -245,7 +245,7 @@ function SeletorTipo({
                   {atual.rotulo}
                 </span>
                 {!atual.traduzido && (
-                  <span className="block text-[10px] text-amber-200">{tNav('semNomeNoIdioma', { idioma: tNav(`idiomas.${idioma}`) })}</span>
+                  <span className="block text-[10px] text-amber-200">{tNav('semNomeNoIdioma', { idioma: tNav(`idiomasEmFrase.${idioma}`) })}</span>
                 )}
                 {atual.sinonimos.length > 0 && (
                   <span className="block text-[11px] text-ink-3" lang={idioma}>

@@ -360,3 +360,55 @@ def test_script_de_idioma_grava_fora_da_api():
     r = subprocess.run([sys.executable, "-c", codigo], cwd=Path(__file__).resolve().parents[1],
                        capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stderr[-800:]
+
+
+# --- 07/12/2026: definicao no idioma do site ---------------------------------
+
+def test_definicao_por_idioma_equipe_antiga_e_decs(client, db, cenario, curador, estudante):
+    termo_a, _, nome_a = cenario["a"]
+    t = db.get(TermoVocabulario, termo_a)
+    t.definicao, t.definicao_fonte = "Old MeSH text.", "MeSH 2026. Definicao oficial em ingles; traducao pendente."
+    db.commit()
+    r = client.get(f"/vocabulario/termos/{termo_a}/definicoes", headers=curador)
+    assert r.status_code == 200, r.text
+    d = r.json()["definicoes"]
+    # portugues: a oficial do DeCS; ingles: a antiga (MeSH); sem nada em fr
+    assert d["pt"] == {"texto": "Definição inventada para testes.", "fonte": d["pt"]["fonte"], "origem": "decs"}
+    assert d["pt"]["fonte"].startswith(rota.SIGLA)
+    assert d["en"] == {"texto": "Old MeSH text.", "fonte": t.definicao_fonte, "origem": "antiga"}
+    assert d["fr"] is None
+    assert d["es"]["origem"] == "decs"  # o arquivo de teste so tem es-ES: vale para o site em espanhol
+    # estudante nao ve a tela da equipe
+    assert client.get(f"/vocabulario/termos/{termo_a}/definicoes", headers=estudante).status_code == 403
+
+    # a equipe escreve em portugues: passa na frente do DeCS; exige fonte; vai para a auditoria
+    assert client.put(f"/vocabulario/termos/{termo_a}/definicoes/pt", json={"texto": "Texto da equipe."},
+                      headers=curador).status_code == 422
+    r = client.put(f"/vocabulario/termos/{termo_a}/definicoes/pt", json={"texto": "Texto da equipe.", "fonte": "Curadoria"},
+                   headers=curador)
+    assert r.status_code == 200, r.text
+    assert r.json()["definicoes"]["pt"] == {"texto": "Texto da equipe.", "fonte": "Curadoria", "origem": "equipe"}
+    assert db.query(AuditLog).filter(AuditLog.acao == "vocabulario_definicao_idioma",
+                                     AuditLog.entidade_id == termo_a).count() == 1
+    assert client.put(f"/vocabulario/termos/{termo_a}/definicoes/de", json={"texto": "x", "fonte": "y"},
+                      headers=curador).status_code == 422
+
+    # o "?" da imagem: no idioma pedido, a da equipe; sem ela, a antiga (com o idioma dela)
+    q = client.get("/vocabulario/definicao", params={"texto": nome_a, "idioma": "pt"}, headers=estudante).json()
+    assert (q["definicao"], q["idioma_definicao"], q["origem"]) == ("Texto da equipe.", "pt", "equipe")
+    q = client.get("/vocabulario/definicao", params={"texto": nome_a, "idioma": "es"}, headers=estudante).json()
+    assert (q["definicao"], q["idioma_definicao"], q["origem"]) == ("Old MeSH text.", "en", "antiga")
+
+    # apagar (texto vazio): volta a oficial do DeCS; a definicao antiga nunca muda
+    r = client.put(f"/vocabulario/termos/{termo_a}/definicoes/pt", json={"texto": ""}, headers=curador)
+    assert r.json()["definicoes"]["pt"]["origem"] == "decs"
+    db.expire_all()
+    assert db.get(TermoVocabulario, termo_a).definicao == "Old MeSH text."
+
+
+def test_definicao_antiga_do_curador_vale_para_o_portugues(db, cenario):
+    t = db.get(TermoVocabulario, cenario["b"][0])
+    t.definicao, t.definicao_fonte = "Texto do curador.", "Texto do curador"
+    db.commit()
+    d = rota.definicoes_por_idioma(db, t)
+    assert d["pt"] == {"texto": "Texto do curador.", "fonte": "Texto do curador", "origem": "antiga"}

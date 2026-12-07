@@ -49,7 +49,9 @@ describe('imagem aberta: termo do DeCS no "?"', () => {
   it('mostra codigo, nomes, definicao do DeCS (no lugar da do Vocabulario), credito e aviso', async () => {
     const servidor = servidorFalso({
       'GET /descritores/ficha?texto=Les%C3%A3o%20X': { status: 404 },
-      'GET /vocabulario/definicao?texto=Les%C3%A3o%20X': { corpo: { termo: 'Lesão X', definicao: 'Definição antiga em inglês.', fonte: 'MeSH' } },
+      'GET /vocabulario/definicao?texto=Les%C3%A3o%20X&idioma=pt': {
+        corpo: { termo: 'Lesão X', definicao: 'Definição antiga em inglês.', fonte: 'MeSH', idioma_definicao: 'en', origem: 'antiga' },
+      },
       'GET /vocabulario/descritor-do-achado?texto=Les%C3%A3o%20X&idioma=pt': { corpo: DECS },
     })
     montarTela(<TelaDefinicao />)
@@ -69,10 +71,26 @@ describe('imagem aberta: termo do DeCS no "?"', () => {
     expect(servidor.pedidos.some((p) => p.caminho.startsWith('/vocabulario/descritor-do-achado'))).toBe(true)
   })
 
+  it('07/12/2026: definicao da equipe no idioma do site vem antes da do DeCS', async () => {
+    servidorFalso({
+      'GET /descritores/ficha?texto=Les%C3%A3o%20X': { status: 404 },
+      'GET /vocabulario/definicao?texto=Les%C3%A3o%20X&idioma=pt': {
+        corpo: { termo: 'Lesão X', definicao: 'Texto da equipe em português.', fonte: 'Curadoria', idioma_definicao: 'pt', origem: 'equipe' },
+      },
+      'GET /vocabulario/descritor-do-achado?texto=Les%C3%A3o%20X&idioma=pt': { corpo: DECS },
+    })
+    montarTela(<TelaDefinicao />)
+    await act(async () => alternarRef('m1', 'Lesão X'))
+    expect(await screen.findByText('Texto da equipe em português.')).toBeTruthy()
+    // o DeCS continua com codigo e nomes, mas sem repetir a definicao
+    const secao = (await screen.findByText('Lesão Fictícia')).closest('[data-teste="termo-decs"]') as HTMLElement
+    expect(within(secao).queryByText('Definição inventada do DeCS.')).toBeNull()
+  })
+
   it('sem ligacao ao DeCS (404): tudo como antes', async () => {
     servidorFalso({
       'GET /descritores/ficha?texto=Les%C3%A3o%20X': { status: 404 },
-      'GET /vocabulario/definicao?texto=Les%C3%A3o%20X': { corpo: { termo: 'Lesão X', definicao: 'Definição do vocabulário.', fonte: null } },
+      'GET /vocabulario/definicao?texto=Les%C3%A3o%20X&idioma=pt': { corpo: { termo: 'Lesão X', definicao: 'Definição do vocabulário.', fonte: null } },
     })
     montarTela(<TelaDefinicao />)
     await act(async () => alternarRef('m1', 'Lesão X'))
@@ -185,7 +203,7 @@ describe('curadoria das ligacoes ao DeCS', () => {
     expect(within(painel).queryByLabelText('Nome em Francês')).toBeNull()
     await userEvent.click(within(painel).getByRole('button', { name: 'Outros idiomas' }))
     expect(within(painel).getByText('Sinônimos: fictional panoramic')).toBeTruthy()
-    const fr = within(painel).getByLabelText('Nome em Francês')
+    const fr = within(painel).getByLabelText('Nome em francês')
     await userEvent.clear(fr)
     await userEvent.type(fr, 'Radiographie fictive')
     await userEvent.type(within(painel).getByLabelText('Justificativa (opcional)'), 'Mesmo assunto.')

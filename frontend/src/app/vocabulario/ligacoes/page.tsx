@@ -406,7 +406,7 @@ function CartaoLigacao({
       <input
         id={`rotulo-${r.id}`}
         lang={r.idioma}
-        aria-label={t('nomeEmIdioma', { idioma: tNav(`idiomas.${r.idioma}`) })}
+        aria-label={t('nomeEmIdioma', { idioma: tNav(`idiomasEmFrase.${r.idioma}`) })}
         className={entrada}
         maxLength={200}
         disabled={!podeEscrever || salvando}
@@ -425,7 +425,7 @@ function CartaoLigacao({
           </h2>
           {!nomeTela && (
             <span className="rounded-full border border-amber-400/50 px-2 py-0.5 text-[11px] text-amber-700 dark:text-amber-200">
-              {tNav('semNomeNoIdioma', { idioma: tNav(`idiomas.${idioma}`) })}
+              {tNav('semNomeNoIdioma', { idioma: tNav(`idiomasEmFrase.${idioma}`) })}
             </span>
           )}
           <span className="font-mono text-sm text-slate-400">→ {ligacao.descritor}</span>
@@ -441,7 +441,7 @@ function CartaoLigacao({
         </p>
         {idioma !== 'pt' && rotuloDe(idioma) && (
           <div className="mt-2 text-sm text-ink">
-            {t('conferirNome', { idioma: tNav(`idiomas.${idioma}`) })}
+            {t('conferirNome', { idioma: tNav(`idiomasEmFrase.${idioma}`) })}
             {campoNome(rotuloDe(idioma)!)}
           </div>
         )}

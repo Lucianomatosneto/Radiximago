@@ -254,3 +254,24 @@ como português e aparece no relatório.
 docker compose exec radix-api python scripts/classificar_idioma_sinonimos.py            # simula
 docker compose exec radix-api python scripts/classificar_idioma_sinonimos.py --aplicar  # grava
 ```
+
+### Definição no idioma do site (07/12/2026)
+
+A descrição do termo também segue o idioma do site (cartão do Vocabulário e
+"?" da imagem aberta). Para cada idioma, nesta ordem:
+
+1. a definição **escrita pela equipe** nesse idioma (tabela nova
+   `vocabulario_definicao`, migração `e0a2c4e6f8b0`, sempre com a fonte);
+2. a **definição anterior** do termo (`termos_vocabulario.definicao`), se
+   for desse idioma — a da carga do VTRI veio do MeSH e conta como inglês
+   (a fonte diz "MeSH"/"inglês"); a escrita pelo curador, como português;
+3. a **definição oficial do DeCS** nesse idioma (nota de escopo do conceito
+   preferido do descritor ligado), lida do DeCS com o crédito — nunca copiada.
+
+| O quê | Onde |
+|---|---|
+| `GET /vocabulario/termos/{id}/definicoes` | as 4 definições do termo, com a origem (equipe, antiga, DeCS); perfis de curadoria; um termo por pedido |
+| `PUT /vocabulario/termos/{id}/definicoes/{idioma}` | a equipe escreve (ou apaga, com texto vazio) a definição num idioma; exige fonte; auditoria `vocabulario_definicao_idioma` |
+| `GET /vocabulario/definicao?texto=&idioma=` | "?" da imagem: a da equipe no idioma; senão a antiga, com `idioma_definicao` (a tela prefere a oficial do DeCS quando a antiga é de outro idioma) |
+
+Nada foi copiado nem apagado: a definição antiga continua no banco.
