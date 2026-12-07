@@ -17,7 +17,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 const SCRIPT = readFileSync(resolve(__dirname, '../../../../ohif/app-config.template.js'), 'utf8')
 
 type Provedor = (tipo: string, imageId: string) => unknown
-type Quadro = { getCurrentImageId: () => string | undefined; calibration?: unknown; calibrateSpacing: ReturnType<typeof vi.fn> }
+type Quadro = { getCurrentImageId: () => string | undefined; calibration?: unknown; calibrateSpacing: ReturnType<typeof vi.fn>; element?: HTMLElement }
 type Janela = { cornerstone?: unknown }
 
 /** Cornerstone de mentira: guarda os provedores e responde como o de verdade (maior prioridade primeiro). */
@@ -57,7 +57,13 @@ const COM = 'wadors:/estudos/2/com-escala/frames/1'
 const DETECTOR = 'wadors:/estudos/3/so-detector/frames/1'
 const ULTRASSOM = 'wadors:/estudos/4/ultrassom/frames/1'
 const ZERADA = 'wadors:/estudos/5/escala-zero/frames/1'
+const DETECTOR_REPETIDO = 'wadors:/estudos/6/detector-repetido/frames/1'
+const CALIBRADA_NO_APARELHO = 'wadors:/estudos/7/calibrada-no-aparelho/frames/1'
 const INSTANCIAS = {
+  // os dois campos com o MESMO valor: a escala e a do detector
+  [DETECTOR_REPETIDO]: { Modality: 'DX', PixelSpacing: [0.2, 0.2], ImagerPixelSpacing: [0.2, 0.2] },
+  // valores diferentes: o aparelho ja corrigiu a ampliacao
+  [CALIBRADA_NO_APARELHO]: { Modality: 'DX', PixelSpacing: [0.16, 0.16], ImagerPixelSpacing: [0.2, 0.2] },
   [SEM]: { Modality: 'PX', Rows: 400, Columns: 600 },
   [COM]: { Modality: 'OT', PixelSpacing: [0.5, 0.5] },
   [DETECTOR]: { Modality: 'DX', ImagerPixelSpacing: [0.2, 0.2] },
@@ -159,5 +165,95 @@ describe('OHIF: medida em imagem sem escala (BUG-16, D5)', () => {
     ;(window as unknown as Janela).cornerstone = estranho
     expect(() => vi.advanceTimersByTime(5000)).not.toThrow()
     expect(estranho.getRenderingEngines).not.toHaveBeenCalled()
+  })
+
+  // ------------------------------------------------------------------
+  // AVISO NA IMAGEM (decisoes D15 e D9 do responsavel, 07/12/2026):
+  //  D15 - imagem sem escala: "Imagem sem escala: medidas em pixels";
+  //  D9  - radiografia de aparelho que so traz o tamanho do pixel do
+  //        detector: continua em mm, com um aviso curto.
+  // ------------------------------------------------------------------
+  describe('aviso da escala em cima da imagem (D15 e D9)', () => {
+    const SEM_ESCALA = 'Imagem sem escala: medidas em pixels'
+    const NO_DETECTOR = 'Medidas em mm no detector (ampliação não corrigida)'
+
+    function quadroNaTela(imageId: string | undefined, calibration?: unknown): Quadro {
+      const element = document.createElement('div')
+      document.body.appendChild(element)
+      return { getCurrentImageId: () => imageId, calibration, calibrateSpacing: vi.fn(), element }
+    }
+    const aviso = (q: Quadro) => q.element!.querySelector('.radix-aviso-escala')
+
+    function ligar(quadros: Quadro[]) {
+      carregarScript()
+      ;(window as unknown as Janela).cornerstone = cornerstoneFalso(INSTANCIAS, quadros)
+      vi.advanceTimersByTime(2500)
+    }
+
+    it('imagem sem escala: aviso "medidas em pixels", uma vez so, sem atrapalhar o mouse', () => {
+      const q = quadroNaTela(SEM)
+      ligar([q])
+      expect(aviso(q)?.textContent).toBe(SEM_ESCALA)
+      expect(aviso(q)?.getAttribute('role')).toBe('note')
+      expect((aviso(q) as HTMLElement).style.pointerEvents).toBe('none')
+      vi.advanceTimersByTime(10_000)
+      expect(q.element!.querySelectorAll('.radix-aviso-escala')).toHaveLength(1)
+    })
+
+    it('imagem com escala do exame: nenhum aviso', () => {
+      const q = quadroNaTela(COM)
+      ligar([q])
+      expect(aviso(q)).toBeNull()
+    })
+
+    it('so o tamanho do pixel do detector (ou os dois campos iguais): continua em mm, com o aviso do detector', () => {
+      const so = quadroNaTela(DETECTOR)
+      const repetido = quadroNaTela(DETECTOR_REPETIDO)
+      ligar([so, repetido])
+      expect(aviso(so)?.textContent).toBe(NO_DETECTOR)
+      expect(aviso(repetido)?.textContent).toBe(NO_DETECTOR)
+    })
+
+    it('escala ja corrigida no aparelho (campos diferentes) e ultrassom: nenhum aviso', () => {
+      const corrigida = quadroNaTela(CALIBRADA_NO_APARELHO)
+      const ultrassom = quadroNaTela(ULTRASSOM)
+      ligar([corrigida, ultrassom])
+      expect(aviso(corrigida)).toBeNull()
+      expect(aviso(ultrassom)).toBeNull()
+    })
+
+    it('depois que a pessoa calibra pela linha, o aviso some (a regua passa a dizer "mm User")', () => {
+      const q = quadroNaTela(SEM)
+      ligar([q])
+      expect(aviso(q)).not.toBeNull()
+      q.calibration = { type: 'User', scale: 3.2 }
+      vi.advanceTimersByTime(1500)
+      expect(aviso(q)).toBeNull()
+    })
+
+    it('trocar de imagem no mesmo quadro troca (ou tira) o aviso', () => {
+      let atual: string | undefined = SEM
+      const q = quadroNaTela(undefined)
+      q.getCurrentImageId = () => atual
+      ligar([q])
+      expect(aviso(q)?.textContent).toBe(SEM_ESCALA)
+      atual = DETECTOR
+      vi.advanceTimersByTime(1500)
+      expect(aviso(q)?.textContent).toBe(NO_DETECTOR)
+      atual = COM
+      vi.advanceTimersByTime(1500)
+      expect(aviso(q)).toBeNull()
+      atual = undefined // quadro vazio
+      vi.advanceTimersByTime(1500)
+      expect(aviso(q)).toBeNull()
+    })
+
+    it('quadro sem caixa na tela ou com defeito: nao quebra, e os outros recebem o aviso', () => {
+      const semCaixa: Quadro = { getCurrentImageId: () => SEM, calibrateSpacing: vi.fn() }
+      const quebrado: Quadro = { getCurrentImageId: () => { throw new Error('quadro fechando') }, calibrateSpacing: vi.fn(), element: document.createElement('div') }
+      const bom = quadroNaTela(SEM)
+      expect(() => ligar([semCaixa, quebrado, bom])).not.toThrow()
+      expect(aviso(bom)?.textContent).toBe(SEM_ESCALA)
+    })
   })
 })
