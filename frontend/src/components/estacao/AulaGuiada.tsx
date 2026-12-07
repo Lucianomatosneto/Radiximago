@@ -93,7 +93,7 @@ async function pedir(caminho: string, metodo = 'GET', corpo?: unknown) {
 
 export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPasso, irPara, capturarClique }: PropsAula) {
   const t = useTranslations('Estacao.aula')
-  const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao()
+  const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao({ classe: 'tela-estacao' }) // pergunta com o tema escuro da Estacao
   const [minhas, setMinhas] = useState<Roteiro[]>([])
   const [compartilhadas, setCompartilhadas] = useState<Roteiro[]>([])
   const [podeCriar, setPodeCriar] = useState(false)
