@@ -2402,6 +2402,8 @@
     "aguardandoDetalhe": "{semFicha} sem ficha · {pendente} pendentes · {emAnalise} em análise",
     "aprovadas": "Aprovadas",
     "segundaOpiniao": "Aguardando segunda opinião",
+    "pedidosAbertos": "Pedidos em aberto: {abertos}",
+    "pedidosAbertosComAprovadas": "Pedidos em aberto: {abertos} ({aprovadas, plural, one {1 em imagem aprovada} other {# em imagens aprovadas}})",
     "descartadas": "Descartadas",
     "baixaQualidade": "Baixa qualidade",
     "conferencia": "Conferência: {partes} = {total}",
