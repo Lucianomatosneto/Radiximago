@@ -3,8 +3,9 @@
 import { describe, expect, it } from 'vitest'
 import { TOPICOS_AJUDA } from '../../../../frontend/src/lib/ajuda/conteudo'
 import { AJUDA_ES } from '../../../../frontend/src/lib/ajuda/conteudoEs'
+import { AJUDA_FR } from '../../../../frontend/src/lib/ajuda/conteudoFr'
 import { buscarAjuda } from '../../../../frontend/src/lib/ajuda/busca'
-import { ACOES_ES, ENTIDADES_ES, GRUPOS_ACOES, GRUPOS_ES, rotuloAcao, rotuloEntidade, rotuloGrupo, rotuloItem, ipLegivel } from '../../../../frontend/src/lib/acoesAuditoria'
+import { ACOES_ES, ACOES_FR, ENTIDADES_ES, ENTIDADES_FR, GRUPOS_ACOES, GRUPOS_ES, GRUPOS_FR, rotuloAcao, rotuloEntidade, rotuloGrupo, rotuloItem, ipLegivel } from '../../../../frontend/src/lib/acoesAuditoria'
 
 const PERFIS = ['administrador', 'curador', 'professor', 'estudante', 'pesquisador', 'suporte']
 
@@ -76,3 +77,37 @@ describe('ajuda e auditoria em espanhol', () => {
   })
 })
 
+// FRANCES (07/12/2026, DeCS F5b): as mesmas conferencias do espanhol.
+describe('ajuda e auditoria em frances', () => {
+  it('todo topico tem a versao em frances, com o mesmo numero de passos', () => {
+    for (const t of TOPICOS_AJUDA) {
+      const fr = AJUDA_FR[t.id]
+      expect(fr, t.id).toBeTruthy()
+      expect(fr.titulo && fr.resumo && fr.palavras && fr.passos.length > 0, t.id).toBeTruthy()
+      expect(fr.passos.length, t.id).toBe(t.pt.passos.length)
+      expect(Boolean(fr.dica), t.id).toBe(Boolean(t.pt.dica))
+    }
+    expect(Object.keys(AJUDA_FR).sort()).toEqual(TOPICOS_AJUDA.map((t) => t.id).sort())
+  })
+
+  it('a busca acha em frances', () => {
+    const comFr = TOPICOS_AJUDA.map((t) => ({ ...t, fr: AJUDA_FR[t.id] }))
+    expect(buscarAjuda(comFr, 'mot de passe oublié', 'fr')[0].id).toBe('senha')
+    expect(buscarAjuda(comFr, 'supprimer une annotation', 'fr')[0].id).toBe('apagarAnotacao')
+  })
+
+  it('toda acao, grupo e entidade da auditoria tem nome em frances', () => {
+    for (const g of GRUPOS_ACOES) {
+      expect(GRUPOS_FR[g.chave], g.chave).toBeTruthy()
+      expect(rotuloGrupo(g, 'fr')).toBe(GRUPOS_FR[g.chave])
+      for (const i of g.itens) {
+        expect(ACOES_FR[i.valor], i.valor).toBeTruthy()
+        expect(rotuloItem(i, 'fr')).toBe(ACOES_FR[i.valor])
+      }
+    }
+    expect(Object.keys(ENTIDADES_FR).sort()).toEqual(Object.keys(ENTIDADES_ES).sort())
+    expect(rotuloAcao('login', 'fr')).toBe('Connexion')
+    expect(rotuloEntidade('curation', 7, 'fr')).toBe('Fiche n° 7')
+    expect(ipLegivel('172.18.0.1', 'fr')).toContain('réseau interne Docker')
+  })
+})

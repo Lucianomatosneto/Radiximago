@@ -6,7 +6,7 @@ import { ACESO, APAGADO, COR_AVALIACAO, COR_CLASSIFICACAO, Tecla, digitando } fr
 import { useRotularValor } from './useItensFicha'
 import { formatarData, iniciais, marcacoesSugeridasDe, type AnotacaoServidor, type DetalheRevisao, type ItemFicha } from './tipos'
 
-const TAG_LOCALE: Record<string, string> = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' }
+const TAG_LOCALE: Record<string, string> = { pt: 'pt-BR', en: 'en-US', es: 'es-ES', fr: 'fr-FR' }
 const campo =
   'w-full rounded-lg border border-teal-500/40 bg-teal-100/70 px-3 py-2 text-sm text-ink outline-hidden focus:border-brand dark:bg-teal-600/20'
 

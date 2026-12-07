@@ -5,7 +5,8 @@
   "SeletorIdioma": {
     "pt": "PT",
     "en": "EN",
-    "es": "ES"
+    "es": "ES",
+    "fr": "FR"
   },
   "Inicio": {
     "solicitarAcesso": "Solicitar acceso",
@@ -91,8 +92,8 @@
           "texto": "perfiles de acceso, cada uno viendo solo lo que necesita"
         },
         "anonimo": {
-          "valor": "3",
-          "texto": "idiomas: portugués, inglés y español"
+          "valor": "4",
+          "texto": "idiomas: portugués, inglés, español y francés"
         },
         "rastreio": {
           "valor": "4",

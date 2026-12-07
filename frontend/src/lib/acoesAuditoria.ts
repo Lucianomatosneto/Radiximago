@@ -249,6 +249,8 @@ export const GRUPOS_ACOES: GrupoAcoes[] = [
       a('terminologia_importacao', 'Importação de terminologia (DeCS)', 'Terminology import (DeCS)'),
       a('terminologia_edicao_ativada', 'Edição de terminologia ativada', 'Terminology edition activated'),
       a('vocabulario_ligacao_decs', 'Vocabulário ligado ao DeCS', 'Vocabulary linked to DeCS'),
+      a('vocabulario_ligacao_decidida', 'Ligação ao DeCS conferida', 'DeCS link reviewed'),
+      a('vocabulario_rotulo_conferido', 'Nome em outro idioma conferido', 'Translated label reviewed'),
       a('macro_criada', 'Macro criada', 'Macro created'),
       a('macro_editada', 'Macro editada', 'Macro edited'),
       a('macro_desativada', 'Macro desativada', 'Macro deactivated'),
@@ -298,12 +300,14 @@ export function textoLegivel(valor: string): string {
 /** nome do grupo de acoes no idioma da tela (espanhol: acoesAuditoriaEs.ts) */
 export function rotuloGrupo(grupo: GrupoAcoes, idioma: string): string {
   if (idioma === 'es') return GRUPOS_ES[grupo.chave] ?? grupo.pt
+  if (idioma === 'fr') return GRUPOS_FR[grupo.chave] ?? grupo.pt
   return idioma === 'en' ? grupo.en : grupo.pt
 }
 
 /** nome da acao (item da lista de filtro) no idioma da tela */
 export function rotuloItem(item: AcaoAuditoria, idioma: string): string {
   if (idioma === 'es') return ACOES_ES[item.valor] ?? item.pt
+  if (idioma === 'fr') return ACOES_FR[item.valor] ?? item.pt
   return idioma === 'en' ? item.en : item.pt
 }
 
@@ -338,11 +342,20 @@ const ENTIDADES: Record<string, [string, string]> = {
   imagem: ['Imagem', 'Image'],
 }
 
+const SINAL_NUMERO: Record<string, string> = { es: 'n.º', fr: 'n°' }
+
+function nomeEntidade(entidade: string, par: [string, string], idioma: string): string {
+  if (idioma === 'en') return par[1]
+  if (idioma === 'es') return ENTIDADES_ES[entidade] ?? par[0]
+  if (idioma === 'fr') return ENTIDADES_FR[entidade] ?? par[0]
+  return par[0]
+}
+
 export function rotuloEntidade(entidade: string | null, id: number | null, idioma: string): string {
   if (!entidade) return '—'
   const par = ENTIDADES[entidade]
-  const nome = par ? (idioma === 'en' ? par[1] : idioma === 'es' ? (ENTIDADES_ES[entidade] ?? par[0]) : par[0]) : textoLegivel(entidade)
-  return id !== null && id !== undefined ? `${nome} ${idioma === 'es' ? 'n.º' : 'nº'} ${id}` : nome
+  const nome = par ? nomeEntidade(entidade, par, idioma) : textoLegivel(entidade)
+  return id !== null && id !== undefined ? `${nome} ${SINAL_NUMERO[idioma] ?? 'nº'} ${id}` : nome
 }
 
 /** Detalhes para MOSTRAR: tira a parte de busca (?...) de enderecos tecnicos
@@ -392,11 +405,17 @@ export function detalhesLegiveis(texto: string | null | undefined): string {
  * (172.16-31.x, 10.x, 192.168.x, 127.x) significam "este computador / a
  * rede interna": no computador de desenvolvimento o Docker nao repassa o
  * endereco real. No servidor e no tunel o endereco real e gravado. */
+const REDE_INTERNA: Record<string, string> = {
+  en: 'internal Docker network – local access',
+  es: 'red interna de Docker – acceso local',
+  fr: 'réseau interne Docker – accès local',
+}
+
 export function ipLegivel(ip: string | null | undefined, idioma: string): string {
   if (!ip) return '—'
   const interno = /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)
   if (!interno) return ip
-  const rede = idioma === 'en' ? 'internal Docker network – local access' : idioma === 'es' ? 'red interna de Docker – acceso local' : 'rede interna do Docker – acesso local'
+  const rede = REDE_INTERNA[idioma] ?? 'rede interna do Docker – acesso local'
   return `${ip} (${rede})`
 }
 
@@ -619,6 +638,8 @@ export const ACOES_ES: Record<string, string> = {
   terminologia_importacao: 'Importación de terminología (DeCS)',
   terminologia_edicao_ativada: 'Edición de terminología activada',
   vocabulario_ligacao_decs: 'Vocabulario vinculado al DeCS',
+  vocabulario_ligacao_decidida: 'Vínculo con el DeCS revisado',
+  vocabulario_rotulo_conferido: 'Nombre en otro idioma revisado',
   macro_criada: 'Macro creada',
   macro_editada: 'Macro editada',
   macro_desativada: 'Macro desactivada',
@@ -632,4 +653,240 @@ export const ACOES_ES: Record<string, string> = {
   sugestao_assumida: 'El curador asumió la sugerencia del profesor',
   envio_ao_curador: 'Profesor envió la ficha al curador (historial)',
   sugestao_andamento_alterado: 'Estado de la sugerencia modificado',
+}
+
+/**
+ * FRANCES (07/12/2026, DeCS F5b - frances como idioma completo do site):
+ * mesmas chaves do espanhol acima. Acao sem traducao aqui aparece em
+ * portugues (rotuloAcao). Ao criar uma acao nova, acrescente aqui tambem.
+ */
+export const GRUPOS_FR: Record<string, string> = {
+  acesso: 'Accès et sessions',
+  cadastro: 'Inscription et demandes d’accès',
+  usuarios: 'Utilisateurs',
+  seguranca: 'Sécurité et erreurs',
+  imagens: 'Images',
+  curadoria: 'Curation',
+  vocabulario: 'Vocabulaire et macros',
+  manutencao: 'Maintenance',
+  email: 'Partage et e-mail',
+  sugestoes: 'Suggestions d’amélioration',
+}
+
+export const ENTIDADES_FR: Record<string, string> = {
+  user: 'Utilisateur',
+  curation: 'Fiche',
+  orthanc_reference: 'Image',
+  access_request: 'Demande d’accès',
+  grupo_envio: 'Groupe d’envoi',
+  pedido: 'Requête au serveur',
+  audit_log: 'Audit',
+  achado: 'Observation',
+  erro_tecnico: 'Erreur technique',
+  termo_vocabulario: 'Terme du vocabulaire',
+  macro: 'Macro',
+  sugestao: 'Suggestion',
+  compartilhamento: 'Partage',
+  sessao: 'Session',
+  segmentacao: 'Segmentation',
+  voz: 'Voix',
+  imagem: 'Image',
+}
+
+export const ACOES_FR: Record<string, string> = {
+  login: 'Connexion',
+  falha_login: 'Connexion refusée (mot de passe incorrect)',
+  conta_travada_por_tentativas: 'Compte bloqué après trop de mots de passe incorrects',
+  logout: 'Déconnexion',
+  troca_senha: 'Mot de passe changé',
+  falha_troca_senha: 'Changement de mot de passe refusé',
+  solicitacao_redefinicao_senha: 'Demande de réinitialisation du mot de passe',
+  redefinicao_senha: 'Mot de passe réinitialisé',
+  falha_segundo_fator: 'Code de la vérification en 2 étapes incorrect',
+  segundo_fator_ativado: 'Connexion en 2 étapes activée',
+  segundo_fator_desativado: 'Connexion en 2 étapes désactivée',
+  codigo_recuperacao_usado: 'Code de récupération utilisé',
+  codigos_recuperacao_regenerados: 'Codes de récupération remplacés par sécurité',
+  novos_codigos_recuperacao: 'Nouveaux codes de récupération',
+  segundo_fator_redefinido_pelo_admin: '2 étapes réinitialisées par l’administrateur',
+  segundo_fator_redefinido_pelo_servidor: '2 étapes réinitialisées sur le serveur',
+  encerramento_sessao_pelo_usuario: 'Accès fermé par la personne elle-même',
+  encerramento_outras_sessoes: 'Autres accès fermés (Mes accès)',
+  encerramento_sessoes_pelo_admin: 'Accès fermés par l’administrateur',
+  encerramento_sessoes_de_todos: 'Accès de tous fermés',
+  solicitacao_acesso_registrada: 'Demande d’accès enregistrée',
+  confirmacao_email_solicitacao: 'E-mail de la demande confirmé',
+  falha_confirmacao_email: 'Confirmation d’e-mail refusée',
+  aprovacao_solicitacao_acesso: 'Demande approuvée par l’administrateur',
+  aprovacao_automatica_solicitacao: 'Demande approuvée automatiquement (étudiant)',
+  rejeicao_solicitacao_acesso: 'Demande refusée',
+  solicitacao_duplicada_descartada: 'Demande en double écartée',
+  criacao_usuario: 'Utilisateur créé',
+  edicao_usuario: 'Utilisateur modifié',
+  bloqueio_usuario: 'Utilisateur bloqué',
+  desbloqueio_usuario: 'Utilisateur réactivé',
+  exclusao_usuario: 'Utilisateur supprimé',
+  atualizacao_foto_perfil: 'Photo de profil changée',
+  remocao_foto_perfil: 'Photo de profil retirée',
+  acesso_negado: 'Accès refusé (sans permission)',
+  origem_recusada: 'Requête d’un autre site refusée',
+  limite_excedido: 'Limite de requêtes dépassée',
+  entrada_recusada: 'Donnée invalide refusée',
+  erro_inesperado: 'Erreur inattendue du serveur',
+  verificacao_integridade_auditoria: 'Vérification de l’intégrité de l’audit',
+  acesso_imagem_negado: 'Accès à une image refusé',
+  upload_imagem: 'Image DICOM envoyée',
+  foto_convertida_dicom: 'Photo convertie en DICOM',
+  aviso_envio_ciente: 'Avis d’envoi accepté (sans finalité diagnostique)',
+  foto_janela_aberta: 'Envoi de photo ouvert (fenêtre de 5 min)',
+  foto_recebida: 'Photo reçue depuis le téléphone',
+  foto_enviada_analise: 'Photo envoyée pour analyse',
+  foto_recusada: 'Photo refusée',
+  termos_uso_aceitos: 'Conditions d’utilisation et Confidentialité acceptées',
+  termos_uso_recusados: 'Conditions d’utilisation refusées (pas de connexion)',
+  termo_ciencia_aceito: 'Déclaration de prise de connaissance acceptée',
+  termo_ciencia_recusado: 'Déclaration de prise de connaissance refusée (pas de connexion)',
+  imagem_enviada_analise: 'Image envoyée pour analyse',
+  imagem_analise_para_fila: 'Image analysée mise dans la file de curation',
+  imagem_analise_devolvida: 'Image analysée renvoyée avec un message',
+  imagem_pessoal_retirada: 'Image personnelle retirée par son propriétaire',
+  dados_paciente_informados: 'Données du patient et formulaire renseignés (chiffrés)',
+  dados_paciente_lidos: 'Données du patient consultées',
+  termo_paciente_lido: 'Formulaire d’autorisation du patient consulté',
+  dados_paciente_anonimizados: 'Données du patient supprimées (anonymisation)',
+  imagem_enviada_pessoas: 'Image envoyée à des personnes ou des groupes',
+  grupo_envio_criado: 'Groupe d’envoi créé',
+  grupo_envio_editado: 'Groupe d’envoi modifié',
+  grupo_envio_apagado: 'Groupe d’envoi supprimé',
+  grupo_convite_enviado: 'Invitation au groupe envoyée',
+  grupo_link_criado: 'Lien d’invitation du groupe généré',
+  grupo_link_cancelado: 'Lien d’invitation du groupe annulé',
+  grupo_entrada_por_link: 'Entrée dans le groupe par le lien d’invitation',
+  grupo_convite_cancelado: 'Invitation au groupe annulée par le propriétaire',
+  grupo_convite_aceito: 'Invitation au groupe acceptée',
+  grupo_convite_recusado: 'Invitation au groupe refusée',
+  grupo_pedido_enviado: 'Demande d’entrée dans un groupe',
+  grupo_pedido_cancelado: 'Demande d’entrée dans un groupe annulée',
+  grupo_pedido_autorizado: 'Demande d’entrée dans un groupe autorisée',
+  grupo_pedido_recusado: 'Demande d’entrée dans un groupe refusée',
+  grupo_participante_retirado: 'Participant retiré du groupe par le propriétaire',
+  grupo_participante_saiu: 'Participant sorti du groupe',
+  grupo_imagem_enviada: 'Image envoyée au groupe (mode cours)',
+  grupo_imagem_retirada: 'Image retirée du groupe',
+  grupo_comentarios_ligados: 'Commentaires ouverts sur une image du groupe',
+  grupo_comentarios_desligados: 'Commentaires fermés sur une image du groupe',
+  grupo_comentario_enviado: 'Commentaire sur une image du groupe',
+  grupo_comentario_respondido: 'Le propriétaire du groupe a répondu à un commentaire',
+  grupo_comentario_apagado: 'Participant a supprimé son propre commentaire',
+  sugestao_professor_enviada: 'L’enseignant a envoyé la fiche au curateur',
+  sugestao_professor_guardada: 'L’enseignant a gardé l’image marquée dans Mes images',
+  ficha_assumida: 'L’administrateur a repris une fiche en cours d’un autre curateur',
+  aparelho_cadastrado: 'Appareil du réseau enregistré',
+  aparelho_alterado: 'Appareil du réseau modifié',
+  aparelho_liberado: 'Appareil du réseau autorisé',
+  aparelho_bloqueado: 'Appareil du réseau bloqué',
+  aparelho_testado: 'Test de connexion avec l’appareil',
+  prancha_enviada_link: 'Planche envoyée à une autre personne (lien)',
+  prancha_recebida_aberta: 'Planche reçue ouverte',
+  anexo_curadoria_adicionado: 'Pièce jointe ajoutée à la curation',
+  anexo_curadoria_removido: 'Pièce jointe retirée de la curation',
+  upload_sem_preambulo_dicom: 'DICOM sans en-tête standard accepté',
+  importacao_orthanc: 'Importation depuis Orthanc',
+  anonimizacao_automatica: 'Anonymisation automatique',
+  imagem_girada: 'Image pivotée',
+  triagem_modalidade: 'Tri de la modalité',
+  reconstrucao_panoramica: 'Reconstruction panoramique de la tomodensitométrie',
+  consentimento_pesquisa_aceito: 'Consentement à la recherche accepté (mode défi)',
+  consentimento_pesquisa_revogado: 'Consentement à la recherche retiré',
+  cadastro_instituicao_registrado: 'Inscription d’institution enregistrée (attend l’e-mail)',
+  confirmacao_cadastro_instituicao: 'Inscription d’institution confirmée par e-mail',
+  falha_confirmacao_cadastro_instituicao: 'Mot de passe incorrect à la confirmation de l’inscription de l’institution',
+  aprovacao_instituicao: 'Institution approuvée',
+  recusa_instituicao: 'Institution refusée',
+  edicao_instituicao: 'Institution modifiée',
+  suspensao_instituicao: 'Institution suspendue',
+  reativacao_instituicao: 'Institution réactivée',
+  vinculo_nomes_instituicao: 'Anciens noms liés à une institution',
+  indicacao_administrador_instituicao: '2e administrateur de l’institution proposé',
+  aprovacao_administrador_instituicao: 'Proposition d’administrateur de l’institution approuvée',
+  recusa_administrador_instituicao: 'Proposition d’administrateur de l’institution refusée',
+  consulta_resultados_desafio: 'Consultation des résultats du mode défi (pseudonymisés)',
+  exportacao_marcacoes_tc: 'Export des marquages de la tomodensitométrie (JSON)',
+  reconstrucao_mpr: 'Reconstruction multiplanaire (MPR) enregistrée dans l’étude',
+  reconstrucao_obliqua: 'Série par angulation générée dans la Station de travail',
+  pasta_reformatacao: 'Reconstruction enregistrée dans le dossier personnel',
+  pasta_rotacao3d: 'Acquisition en rotation de la 3D enregistrée dans le dossier personnel',
+  pasta_panoramica: 'Panoramique (à partir du volume) enregistrée dans le dossier personnel',
+  pasta_item_baixado: 'Élément du dossier personnel téléchargé (ZIP)',
+  pasta_prancha_cortes: 'Planche de coupes téléchargée (PDF)',
+  pasta_itens_vencidos: 'Éléments du dossier personnel supprimés par le délai de conservation (1 an)',
+  pasta_item_apagado: 'Élément du dossier personnel supprimé',
+  momento_registrado: 'Meilleur moment enregistré dans la Station',
+  momento_apagado: 'Meilleur moment supprimé',
+  aula_criada: 'Cours guidé de tomodensitométrie créé',
+  aula_editada: 'Cours guidé de tomodensitométrie modifié',
+  aula_compartilhada: 'Cours guidé partagé avec des groupes',
+  aula_apagada: 'Cours guidé de tomodensitométrie supprimé',
+  convite_criado: 'Invitation d’inscription générée (7 jours)',
+  convite_aceito: 'Invitation d’inscription acceptée',
+  convite_compartilhado: 'Images de l’invitation partagées (autorisé par la personne qui a invité)',
+  convite_revogado: 'Invitation d’inscription révoquée',
+  marcacao_canal_mandibular: 'Canal mandibulaire marqué sur la reconstruction',
+  calibracao_medidas: 'Échelle des mesures calibrée par le curateur',
+  calibracao_medidas_desfeita: 'Calibration des mesures annulée',
+  moldura_recortada: 'Cadre blanc recadré',
+  curadorias_zeradas: 'Curations remises à zéro (script)',
+  prancha_gerada: 'Planche générée',
+  criacao: 'Fiche de curation créée',
+  edicao_curadoria: 'Fiche de curation modifiée',
+  preenchimento_por_voz: 'Fiche remplie par la voix',
+  aprovacao: 'Fiche approuvée',
+  descarte: 'Fiche écartée',
+  curadoria_reaberta: 'Fiche rouverte pour modification',
+  arquivamento: 'Fiche archivée (sortie de circulation)',
+  desarquivamento: 'Fiche désarchivée (remise en circulation)',
+  solicitacao_segunda_opiniao: 'Second avis demandé',
+  resposta_segunda_opiniao: 'Second avis rendu',
+  aprovacao_pos_segunda_opiniao: 'Approuvée après second avis',
+  descarte_pos_segunda_opiniao: 'Écartée après second avis',
+  anotacao_segunda_opiniao_incorporada: 'Annotation du second avis intégrée',
+  anotacao_segunda_opiniao_dispensada: 'Annotation du second avis écartée',
+  criacao_achado: 'Observation créée',
+  edicao_achado: 'Observation modifiée',
+  exclusao_achado: 'Observation supprimée',
+  criacao_erro_tecnico: 'Erreur technique enregistrée',
+  edicao_erro_tecnico: 'Erreur technique modifiée',
+  exclusao_erro_tecnico: 'Erreur technique supprimée',
+  segmentacao_criada: 'Structure peinte (segmentation)',
+  segmentacao_alterada: 'Segmentation modifiée',
+  segmentacao_apagada: 'Segmentation supprimée',
+  transcricao_voz: 'Parole transcrite (voix)',
+  voz_frase_aprendida: 'Phrase vocale apprise',
+  voz_frase_esquecida: 'Phrase vocale oubliée',
+  vocabulario_termo_criado: 'Terme du vocabulaire créé',
+  vocabulario_termo_editado: 'Terme du vocabulaire modifié',
+  vocabulario_sinonimo_criado: 'Synonyme créé',
+  vocabulario_sinonimo_removido: 'Synonyme retiré',
+  vocabulario_fichas_vinculadas: 'Termes liés à la fiche',
+  vocabulario_ficha_desvinculada: 'Terme délié de la fiche',
+  vocabulario_carga_vtri: 'Chargement du vocabulaire VTRI',
+  terminologia_importacao: 'Importation de terminologie (DeCS)',
+  terminologia_edicao_ativada: 'Édition de terminologie activée',
+  vocabulario_ligacao_decs: 'Vocabulaire lié au DeCS',
+  // as duas abaixo chegam com o PR #322 (curadoria das ligacoes DeCS)
+  vocabulario_ligacao_decidida: 'Lien avec le DeCS vérifié',
+  vocabulario_rotulo_conferido: 'Nom dans une autre langue vérifié',
+  macro_criada: 'Macro créée',
+  macro_editada: 'Macro modifiée',
+  macro_desativada: 'Macro désactivée',
+  limpeza_dados_demo: 'Données de démonstration supprimées',
+  compartilhamento_imagem: 'Image partagée',
+  resposta_compartilhamento: 'Réponse à un partage',
+  compartilhamento_desfeito: 'Partage annulé',
+  prancha_enviada_email: 'Planche envoyée par e-mail',
+  falha_envio_email: 'E-mail non envoyé (échec)',
+  sugestao_enviada: 'Suggestion envoyée',
+  sugestao_assumida: 'Le curateur a repris la suggestion de l’enseignant',
+  envio_ao_curador: 'L’enseignant a envoyé la fiche au curateur (historique)',
+  sugestao_andamento_alterado: 'Statut de la suggestion modifié',
 }

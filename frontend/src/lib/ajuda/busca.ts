@@ -22,6 +22,8 @@ const PALAVRAS_VAZIAS = new Set([
   'posso', 'fazer', 'faco', 'consigo', 'ou',
   // en
   'the', 'an', 'of', 'to', 'in', 'on', 'how', 'do', 'i', 'my', 'can', 'is', 'and', 'or', 'for', 'with', 'where',
+  // fr (sem "mes": em portugues "mês" vira "mes" ao tirar o acento)
+  'le', 'la', 'les', 'une', 'des', 'du', 'comment', 'je', 'mon', 'ma', 'et', 'pour', 'avec', 'dans', 'est', 'qui',
 ])
 
 export function normalizar(texto: string): string {
