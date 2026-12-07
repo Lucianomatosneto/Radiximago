@@ -869,6 +869,9 @@ export const ACOES_FR: Record<string, string> = {
   terminologia_importacao: 'Importation de terminologie (DeCS)',
   terminologia_edicao_ativada: 'Édition de terminologie activée',
   vocabulario_ligacao_decs: 'Vocabulaire lié au DeCS',
+  // as duas abaixo chegam com o PR #322 (curadoria das ligacoes DeCS)
+  vocabulario_ligacao_decidida: 'Lien avec le DeCS vérifié',
+  vocabulario_rotulo_conferido: 'Nom dans une autre langue vérifié',
   macro_criada: 'Macro créée',
   macro_editada: 'Macro modifiée',
   macro_desativada: 'Macro désactivée',
