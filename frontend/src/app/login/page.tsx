@@ -10,6 +10,7 @@ import CenaLogin from '../../components/login/CenaLogin'
 import type { ControleCena } from '../../components/login/motorCenaLogin'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
 import { paginaInicial } from '../../lib/navegacao'
+import { esquecerSessao } from '../../lib/sessao'
 import {
   CadastroAplicativo,
   CampoCodigo,
@@ -92,6 +93,8 @@ export default function LoginPage() {
   const [perfilFinal, setPerfilFinal] = useState('')
 
   function irParaInicio(perfil: string) {
+    // acabou de entrar: a sessao mudou sem recarregar a pagina (D-8, 07/12/2026)
+    esquecerSessao()
     // Etapa E (08/11/2026): o link do e-mail (ex.: prancha recebida) pede o
     // login e depois VOLTA para onde a pessoa queria ir - so caminhos deste
     // proprio site (comecam com "/" e nunca "//"), nunca outro endereco.

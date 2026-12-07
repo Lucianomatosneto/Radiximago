@@ -30,16 +30,41 @@ export type ResultadoSessao =
 // BUG-45 (relatorio de 06/12/2026): a barra do topo, o menu e a propria tela
 // perguntavam "quem esta logado?" ao mesmo tempo - 3 pedidos iguais a cada
 // pagina. Enquanto uma pergunta esta NO AR, as outras esperam a mesma
-// resposta. Nada fica guardado depois: a proxima pergunta vai ao servidor.
+// resposta.
+//
+// D-8 (reconferencia de 06/12, feita em 07/12/2026): na producao sobravam 2
+// pedidos por tela. O segundo saia cerca de meio segundo depois, de uma peca
+// que so e montada quando a resposta do primeiro ja chegou. Por isso a
+// resposta VALIDA vale por um instante (VALE_MS): quem pergunta logo em
+// seguida reaproveita. Limites, de proposito:
+// - so a resposta valida: "sessao recusada" e "sem conexao" nunca sao
+//   guardadas, a proxima pergunta vai sempre ao servidor;
+// - so por 2 segundos e so na memoria desta pagina (nada no navegador);
+// - quem sai do sistema recarrega a pagina inteira, o que apaga tudo; quem
+//   entra chama esquecerSessao().
+// O servidor continua sendo quem decide: cada pedido de dados e conferido la.
+const VALE_MS = 2000
 let perguntaNoAr: Promise<ResultadoSessao> | null = null
+let ultimaValida: { quando: number; resultado: ResultadoSessao } | null = null
 
 export function obterSessaoAtual(): Promise<ResultadoSessao> {
+  if (ultimaValida && Date.now() - ultimaValida.quando < VALE_MS) return Promise.resolve(ultimaValida.resultado)
   if (!perguntaNoAr) {
-    perguntaNoAr = perguntarSessao().finally(() => {
-      perguntaNoAr = null
-    })
+    perguntaNoAr = perguntarSessao()
+      .then((resultado) => {
+        ultimaValida = resultado.estado === 'valida' ? { quando: Date.now(), resultado } : null
+        return resultado
+      })
+      .finally(() => {
+        perguntaNoAr = null
+      })
   }
   return perguntaNoAr
+}
+
+/** Descarta a resposta guardada. Chamar quando a sessao muda sem recarregar a pagina (ao entrar no sistema). */
+export function esquecerSessao(): void {
+  ultimaValida = null
 }
 
 async function perguntarSessao(): Promise<ResultadoSessao> {

@@ -6,6 +6,11 @@
 // nos testes que nao sao de tela (ambiente node) nao faz nada.
 import { afterEach, expect, vi } from 'vitest'
 import { textosFaltando } from './textosFaltando'
+import { esquecerSessao } from '../../../../../frontend/src/lib/sessao'
+
+// cada teste e "uma pagina nova": a resposta de sessao que as telas guardam por
+// 2 segundos (D-8, 07/12/2026) nao pode passar de um teste para o seguinte
+afterEach(() => esquecerSessao())
 
 // toda tela montada com montarTela: nenhuma chave de traducao pode faltar
 afterEach(() => {
