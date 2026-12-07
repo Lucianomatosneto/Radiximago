@@ -238,12 +238,15 @@ test.describe('OHIF de verdade com a configuracao do Radix', () => {
     await page.keyboard.press('Escape')
 
     await page.locator('[data-cy="trackedMeasurements-btn"]').click()
-    for (const texto of ['Medidas (1)', 'Gravar medidas (SR)', 'Apagar todas', '(sem rótulo)']) {
+    for (const texto of ['Medidas (1)', 'CSV', 'Apagar todas', '(sem rótulo)']) {
       await expect(page.getByText(texto, { exact: true }).first()).toBeVisible()
     }
-    for (const ingles of ['Measurements (1)', 'Create SR', 'Delete All', '(empty)']) {
+    for (const ingles of ['Measurements (1)', 'Delete All', '(empty)']) {
       await expect(page.getByText(ingles, { exact: true })).toHaveCount(0)
     }
+    // decisao D10 (07/12/2026): o botao que grava no estudo ("Create SR") nao aparece
+    await expect(page.getByRole('button', { name: /Create SR|Gravar medidas/ })).toHaveCount(0)
+    await expect(page.locator('.measurement-table-header button:visible')).toHaveCount(2) // CSV e Apagar todas
   })
 
   test('regua: com tamanho de pixel (0,5 mm) mede em mm, a metade do numero de pixels', async ({ page }) => {
