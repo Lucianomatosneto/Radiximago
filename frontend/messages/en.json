@@ -2261,7 +2261,19 @@
       "fonteTexto": "Source: {fonte}",
       "editar": "Edit definition",
       "sem": "No definition: the \"?\" on the marks does not explain this finding yet.",
-      "escrever": "Write definition"
+      "escrever": "Write definition",
+      "tituloIdioma": "Definition in {idioma}",
+      "semNoIdioma": "No definition in {idioma}.",
+      "escreverNoIdioma": "Write definition in {idioma}",
+      "outrosIdiomas": "Definition in other languages ({quantidade})",
+      "fecharOutrosIdiomas": "Close other languages",
+      "erroCarregar": "The definition could not be loaded.",
+      "erroSalvar": "The definition could not be saved.",
+      "origem": {
+        "equipe": "Written by the team",
+        "antiga": "Previous definition of the term",
+        "decs": "Official DeCS definition"
+      }
     },
     "filtroTermos": "Filter by term, synonym or DeCS code",
     "mostrandoTermos": "Showing {visiveis} of {total}",
@@ -4941,6 +4953,12 @@
       "es": "Spanish",
       "fr": "French"
     },
-    "buscarCurto": "Name, synonym or code"
+    "buscarCurto": "Name, synonym or code",
+    "idiomasEmFrase": {
+      "pt": "Portuguese",
+      "en": "English",
+      "es": "Spanish",
+      "fr": "French"
+    }
   }
 }

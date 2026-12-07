@@ -37,6 +37,7 @@ const TERMO = {
 }
 const TERMO_INATIVO = { ...TERMO, id: 11, termo: 'Termo antigo', categoria: 'outro', codigo_decs: null, ativo: false, sinonimos: [], quantidade_fichas: 0, quantidade_aprovadas: 0, quantidade_na_busca: 0 }
 
+const SEM_DEFINICOES = { pt: null, en: null, es: null, fr: null }
 const LIVRES = 'GET /vocabulario/termos-livres'
 const OFICIAIS = 'GET /vocabulario?incluir_inativos=true&com_contagem_busca=true&sem_contagem_na_busca=true&com_nomes=true'
 
@@ -45,6 +46,8 @@ function rotasPadrao(extra: Record<string, Rota> = {}): Record<string, Rota> {
     'GET /auth/me': { corpo: CURADOR },
     [LIVRES]: { corpo: { itens: [LIVRE] } },
     [OFICIAIS]: { corpo: { termos: [TERMO, TERMO_INATIVO] } },
+    // 07/12/2026: a definicao do termo a vista, por idioma
+    'GET /vocabulario/termos/*': { corpo: { definicoes: SEM_DEFINICOES } },
     ...extra,
   }
 }
@@ -88,7 +91,7 @@ describe('permissao por perfil', () => {
   ])('%s: entra e a tela carrega as duas listas', async (_perfil, usuario) => {
     const servidor = await abrir(rotasPadrao({ 'GET /auth/me': { corpo: usuario } }))
     expect(roteador.push).not.toHaveBeenCalled()
-    expect(servidor.pedidos.map((p) => `${p.metodo} ${p.caminho}`)).toEqual(['GET /auth/me', LIVRES, OFICIAIS])
+    expect(servidor.pedidos.map((p) => `${p.metodo} ${p.caminho}`).filter((p) => !p.endsWith('/definicoes'))).toEqual(['GET /auth/me', LIVRES, OFICIAIS])
   })
 })
 
@@ -377,45 +380,78 @@ function cartaoDoTermo(nome: string): HTMLElement {
 // PEDIDO DO VIDEO (22/11/2026, B14): cada termo ganha uma DEFINICAO, sempre
 // com a FONTE (DeCS/BIREME com a mencao do direito autoral, ou texto do
 // curador). E ela que aparece no "?" das marcacoes do visualizador.
-describe('definicao de cada termo', () => {
-  it('sem definicao: avisa; "Escrever definição" exige a fonte e envia as duas', async () => {
+describe('definicao de cada termo (07/12/2026: no idioma do site)', () => {
+  const DEFS = 'GET /vocabulario/termos/10/definicoes'
+  const SALVAR = 'PUT /vocabulario/termos/10/definicoes/pt'
+
+  it('sem definicao em portugues: avisa; "Escrever" exige a fonte e grava no idioma do site', async () => {
     const usuario = userEvent.setup()
     const servidor = await abrir(
-      rotasPadrao({ 'PATCH /vocabulario/termos/10': (p) => ({ corpo: { ...TERMO, ...(p.corpo as object) } }) }),
+      rotasPadrao({
+        [DEFS]: { corpo: { definicoes: SEM_DEFINICOES } },
+        [SALVAR]: (p) => ({ corpo: { definicoes: { ...SEM_DEFINICOES, pt: { ...(p.corpo as object), origem: 'equipe' } } } }),
+      }),
     )
     const item = cartaoDoTermo('Calcificação pulpar')
-    expect(within(item).getByText('Sem definição: o "?" das marcações ainda não explica este achado.')).toBeTruthy()
-    await usuario.click(within(item).getByRole('button', { name: 'Escrever definição' }))
+    expect(await within(item).findByText('Sem definição em português.')).toBeTruthy()
+    await usuario.click(within(item).getByRole('button', { name: 'Escrever definição em português' }))
     const salvar = within(item).getByRole('button', { name: 'Salvar definição' }) as HTMLButtonElement
     await usuario.type(within(item).getByRole('textbox', { name: 'Definição' }), 'Definição de teste.')
     expect(salvar.disabled).toBe(true) // falta a fonte
     expect(within(item).getByText(/Não copie textos de livros ou sites/)).toBeTruthy() // orienta a fonte (direito autoral)
-    await usuario.type(within(item).getByRole('textbox', { name: 'Fonte' }), 'DeCS/BIREME (teste)')
+    await usuario.type(within(item).getByRole('textbox', { name: 'Fonte' }), 'Texto do curador')
     await usuario.click(salvar)
     expect(await within(item).findByText('Definição de teste.')).toBeTruthy()
-    expect(within(item).getByText('Fonte: DeCS/BIREME (teste)')).toBeTruthy()
+    expect(within(item).getByText(/Escrita pela equipe · Fonte: Texto do curador/)).toBeTruthy()
     expect(servidor.alteracoes()).toEqual([
-      { metodo: 'PATCH', caminho: '/vocabulario/termos/10', corpo: { definicao: 'Definição de teste.', definicao_fonte: 'DeCS/BIREME (teste)' } },
+      { metodo: 'PUT', caminho: '/vocabulario/termos/10/definicoes/pt', corpo: { texto: 'Definição de teste.', fonte: 'Texto do curador' } },
     ])
   })
 
-  it('com definicao: mostra; "Editar" vem preenchido; "Apagar definição" envia vazio', async () => {
+  it('mostra a oficial do DeCS em portugues (nao a antiga em ingles); os outros idiomas ficam num botao', async () => {
     const usuario = userEvent.setup()
-    const COM = { ...TERMO, definicao: 'Texto salvo.', definicao_fonte: 'Texto do curador' }
-    const servidor = await abrir(
+    await abrir(
       rotasPadrao({
-        [OFICIAIS]: { corpo: { termos: [COM] } },
-        'PATCH /vocabulario/termos/10': { corpo: { ...TERMO, definicao: null, definicao_fonte: null } },
+        [DEFS]: {
+          corpo: {
+            definicoes: {
+              pt: { texto: 'Inflamação inventada.', fonte: 'DeCS 2026 – BIREME/OPAS/OMS', origem: 'decs' },
+              en: { texto: 'Old MeSH text.', fonte: 'MeSH 2026', origem: 'antiga' },
+              es: null,
+              fr: null,
+            },
+          },
+        },
       }),
     )
     const item = cartaoDoTermo('Calcificação pulpar')
-    expect(within(item).getByText('Texto salvo.')).toBeTruthy()
+    expect(await within(item).findByText('Inflamação inventada.')).toBeTruthy()
+    expect(within(item).getByText(/Definição oficial do DeCS · Fonte: DeCS 2026/)).toBeTruthy()
+    expect(within(item).queryByText('Old MeSH text.')).toBeNull()
+    await usuario.click(within(item).getByRole('button', { name: 'Definição nos outros idiomas (1)' }))
+    expect(within(item).getByText('Old MeSH text.')).toBeTruthy()
+    // a oficial do DeCS nao e editada: "Escrever" comeca vazio (texto da equipe)
+    await usuario.click(within(item).getByRole('button', { name: 'Escrever definição em português' }))
+    expect((within(item).getByRole('textbox', { name: 'Definição' }) as HTMLTextAreaElement).value).toBe('')
+  })
+
+  it('texto da equipe: "Editar" vem preenchido; "Apagar definição" envia vazio e volta a oficial', async () => {
+    const usuario = userEvent.setup()
+    const servidor = await abrir(
+      rotasPadrao({
+        [DEFS]: { corpo: { definicoes: { ...SEM_DEFINICOES, pt: { texto: 'Texto salvo.', fonte: 'Texto do curador', origem: 'equipe' } } } },
+        [SALVAR]: { corpo: { definicoes: { ...SEM_DEFINICOES, pt: { texto: 'Oficial.', fonte: 'DeCS', origem: 'decs' } } } },
+      }),
+    )
+    const item = cartaoDoTermo('Calcificação pulpar')
+    expect(await within(item).findByText('Texto salvo.')).toBeTruthy()
     await usuario.click(within(item).getByRole('button', { name: 'Editar definição' }))
     expect((within(item).getByRole('textbox', { name: 'Definição' }) as HTMLTextAreaElement).value).toBe('Texto salvo.')
     expect((within(item).getByRole('textbox', { name: 'Fonte' }) as HTMLInputElement).value).toBe('Texto do curador')
+    await usuario.click(within(item).getByRole('button', { name: 'Cancelar' }))
     await usuario.click(within(item).getByRole('button', { name: 'Apagar definição' }))
-    expect(await within(item).findByText('Sem definição: o "?" das marcações ainda não explica este achado.')).toBeTruthy()
-    expect(servidor.alteracoes()[0].corpo).toEqual({ definicao: '' })
+    expect(await within(item).findByText('Oficial.')).toBeTruthy()
+    expect(servidor.alteracoes()[0]).toEqual({ metodo: 'PUT', caminho: '/vocabulario/termos/10/definicoes/pt', corpo: { texto: '', fonte: '' } })
   })
 })
 
@@ -534,7 +570,7 @@ describe('cada idioma do site so com os seus termos', () => {
     )
     const item = cartaoDoTermo('Calcificação pulpar')
     await usuario.click(within(item).getByRole('button', { name: 'Outros idiomas' }))
-    await usuario.type(within(item).getByRole('textbox', { name: 'Acrescentar sinônimo de Calcificação pulpar em Francês' }), 'calcul pulpaire{Enter}')
+    await usuario.type(within(item).getByRole('textbox', { name: 'Acrescentar sinônimo de Calcificação pulpar em francês' }), 'calcul pulpaire{Enter}')
     expect(servidor.alteracoes()[0].corpo).toEqual({ sinonimo: 'calcul pulpaire', idioma: 'fr' })
     expect(await within(item).findByText('calcul pulpaire')).toBeTruthy()
   })

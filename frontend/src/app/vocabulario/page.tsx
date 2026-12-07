@@ -10,6 +10,7 @@ import { useVerificarSessao } from '../../lib/useVerificarSessao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
 import NavegadorDescritores, { OutrosIdiomas } from '../../components/vocabulario/NavegadorDescritores'
+import DefinicaoPorIdioma from '../../components/vocabulario/DefinicaoPorIdioma'
 import {
   IDIOMAS_SITE,
   idiomaSite,
@@ -104,8 +105,6 @@ export default function VocabularioPage() {
   // caixa "acrescentar sinonimo", por termo e idioma ("12:en")
   const [novoSinonimo, setNovoSinonimo] = useState<Record<string, string>>({})
   const [conferindo, setConferindo] = useState<{ termo: Termo; itens: Candidata[]; marcadas: number[] } | null>(null)
-  // definicao sendo escrita, por termo
-  const [definindo, setDefinindo] = useState<Record<number, { definicao: string; fonte: string }>>({})
 
   // BUG-20 (relatorio de 06/12/2026): a lista desenhava TODOS os termos de uma
   // vez (mais de 1.600 botoes). 07/12/2026 (pedido do Luciano): agora mostra
@@ -250,12 +249,6 @@ export default function VocabularioPage() {
     const atualizado: Termo = await r.json()
     setTermos((lista) => lista.map((x) => (x.id === atualizado.id ? juntar(x, atualizado) : x)))
     return true
-  }
-
-  async function salvarDefinicao(termo: Termo, dados: { definicao: string; definicao_fonte?: string }) {
-    if (await editar(termo, dados)) {
-      setDefinindo(({ [termo.id]: _feito, ...resto }) => resto)
-    }
   }
 
   async function adicionarSinonimo(termo: Termo, idiomaSinonimo: string = idioma) {
@@ -557,7 +550,7 @@ export default function VocabularioPage() {
                           placeholder={t('adicionarSinonimo')}
                           lang={idiomaSinonimo}
                           // BUG-24 (06/12/2026): leitor de tela nao le "placeholder" como rotulo
-                          aria-label={tNav('adicionarSinonimoEm', { termo: termo.termo, idioma: tNav(`idiomas.${idiomaSinonimo}`) })}
+                          aria-label={tNav('adicionarSinonimoEm', { termo: termo.termo, idioma: tNav(`idiomasEmFrase.${idiomaSinonimo}`) })}
                           value={novoSinonimo[chave] ?? ''}
                           onChange={(e) => setNovoSinonimo((m) => ({ ...m, [chave]: e.target.value }))}
                           onKeyDown={(e) => {
@@ -580,7 +573,7 @@ export default function VocabularioPage() {
                         <h3 className="text-base font-semibold text-ink" lang={nome.traduzido ? idioma : 'pt'}>{nome.nome}</h3>
                         {!nome.traduzido && (
                           <span className="rounded-full border border-amber-400/50 px-2 py-0.5 text-[11px] text-amber-700 dark:text-amber-200">
-                            {tNav('semNomeNoIdioma', { idioma: tNav(`idiomas.${idioma}`) })}
+                            {tNav('semNomeNoIdioma', { idioma: tNav(`idiomasEmFrase.${idioma}`) })}
                           </span>
                         )}
                         <span className="rounded-full bg-teal-400/10 px-2 py-0.5 text-[11px] text-teal-200">{t(`categorias.${termo.categoria}`)}</span>
@@ -625,87 +618,9 @@ export default function VocabularioPage() {
                           ),
                         }))}
                       />
-                      {/* 22/11/2026 (B14): definicao do achado, com a fonte -
-                          aparece no "?" das marcacoes do visualizador */}
-                      <div className="mt-2 rounded-lg border border-white/10 bg-white/[0.02] p-2 text-xs">
-                        {definindo[termo.id] ? (
-                          <div className="space-y-1.5">
-                            <label className="block text-slate-400">
-                              {t('definicao.campo')}
-                              <textarea
-                                value={definindo[termo.id].definicao}
-                                onChange={(e) => setDefinindo((m) => ({ ...m, [termo.id]: { ...m[termo.id], definicao: e.target.value } }))}
-                                rows={3}
-                                maxLength={2000}
-                                className="mt-1 w-full rounded-md border border-white/15 bg-transparent px-2 py-1 text-xs text-ink outline-hidden focus:border-teal-300"
-                              />
-                            </label>
-                            <label className="block text-slate-400">
-                              {t('definicao.fonte')}
-                              <input
-                                value={definindo[termo.id].fonte}
-                                onChange={(e) => setDefinindo((m) => ({ ...m, [termo.id]: { ...m[termo.id], fonte: e.target.value } }))}
-                                maxLength={300}
-                                placeholder={t('definicao.fonteDica')}
-                                className="mt-1 w-full rounded-md border border-white/15 bg-transparent px-2 py-1 text-xs text-ink outline-hidden focus:border-teal-300"
-                              />
-                            </label>
-                            <p className="text-[11px] text-slate-500">{t('definicao.direitos')}</p>
-                            <div className="flex flex-wrap gap-2">
-                              <button
-                                type="button"
-                                className={`${botao} disabled:opacity-50`}
-                                disabled={!definindo[termo.id].definicao.trim() || !definindo[termo.id].fonte.trim()}
-                                onClick={() =>
-                                  void salvarDefinicao(termo, {
-                                    definicao: definindo[termo.id].definicao.trim(),
-                                    definicao_fonte: definindo[termo.id].fonte.trim(),
-                                  })
-                                }
-                              >
-                                {t('definicao.salvar')}
-                              </button>
-                              {termo.definicao && (
-                                <button type="button" className="text-xs text-red-300 hover:underline" onClick={() => void salvarDefinicao(termo, { definicao: '' })}>
-                                  {t('definicao.apagar')}
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                className="text-xs text-slate-400 hover:underline"
-                                onClick={() => setDefinindo(({ [termo.id]: _cancelado, ...resto }) => resto)}
-                              >
-                                {t('definicao.cancelar')}
-                              </button>
-                            </div>
-                          </div>
-                        ) : termo.definicao ? (
-                          <div>
-                            <p className="whitespace-pre-line text-ink">{termo.definicao}</p>
-                            {termo.definicao_fonte && <p className="mt-0.5 text-[11px] text-slate-500">{t('definicao.fonteTexto', { fonte: termo.definicao_fonte })}</p>}
-                            <button
-                              type="button"
-                              className="mt-1 text-xs text-teal-200 hover:underline"
-                              onClick={() =>
-                                setDefinindo((m) => ({ ...m, [termo.id]: { definicao: termo.definicao ?? '', fonte: termo.definicao_fonte ?? '' } }))
-                              }
-                            >
-                              {t('definicao.editar')}
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-slate-500">{t('definicao.sem')}</span>
-                            <button
-                              type="button"
-                              className="text-xs text-teal-200 hover:underline"
-                              onClick={() => setDefinindo((m) => ({ ...m, [termo.id]: { definicao: '', fonte: '' } }))}
-                            >
-                              {t('definicao.escrever')}
-                            </button>
-                          </div>
-                        )}
-                      </div>
+                      {/* 22/11/2026 (B14): definicao do achado, com a fonte - aparece no
+                          "?" das marcacoes. 07/12/2026: no idioma do site */}
+                      <DefinicaoPorIdioma key={termo.id} termoId={termo.id} idioma={idioma} />
                       {/* 08/11/2026: onde o termo aparece como opcao */}
                       <div className="mt-2 flex flex-wrap gap-4 text-xs text-ink-2">
                         <label className="flex cursor-pointer items-center gap-1.5">

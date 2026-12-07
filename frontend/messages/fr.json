@@ -2261,7 +2261,19 @@
       "fonteTexto": "Source : {fonte}",
       "editar": "Modifier la définition",
       "sem": "Sans définition : le « ? » des marquages n’explique pas encore cette observation.",
-      "escrever": "Écrire une définition"
+      "escrever": "Écrire une définition",
+      "tituloIdioma": "Définition en {idioma}",
+      "semNoIdioma": "Pas de définition en {idioma}.",
+      "escreverNoIdioma": "Rédiger la définition en {idioma}",
+      "outrosIdiomas": "Définition dans les autres langues ({quantidade})",
+      "fecharOutrosIdiomas": "Fermer les autres langues",
+      "erroCarregar": "Impossible de charger la définition.",
+      "erroSalvar": "Impossible d’enregistrer la définition.",
+      "origem": {
+        "equipe": "Rédigée par l’équipe",
+        "antiga": "Définition précédente du terme",
+        "decs": "Définition officielle du DeCS"
+      }
     },
     "filtroTermos": "Filtrer par terme, synonyme ou code DeCS",
     "mostrandoTermos": "Affichage de {visiveis} sur {total}",
@@ -4941,6 +4953,12 @@
       "es": "Espagnol",
       "fr": "Français"
     },
-    "buscarCurto": "Nom, synonyme ou code"
+    "buscarCurto": "Nom, synonyme ou code",
+    "idiomasEmFrase": {
+      "pt": "portugais",
+      "en": "anglais",
+      "es": "espagnol",
+      "fr": "français"
+    }
   }
 }

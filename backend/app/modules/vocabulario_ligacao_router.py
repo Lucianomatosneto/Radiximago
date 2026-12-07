@@ -35,7 +35,7 @@ from app.modules.terminologia.importacao import edicao_ativa
 from app.modules.terminologia.modelo import (ArquivoImportado, Conceito, Descritor, DescritorTexto, Fonte, Importacao,
                                              NotaEscopo)
 from app.modules.users import User
-from app.modules.vocabulario import SinonimoTermo, TermoVocabulario, normalizar
+from app.modules.vocabulario import DefinicaoTermo, SinonimoTermo, TermoVocabulario, normalizar
 from app.modules.vocabulario_ligacao import (CATEGORIAS_REVISAO, VocabularioMapeamento, VocabularioRevisaoIndependente,
                                              VocabularioRotulo, kappa_de_cohen)
 
@@ -486,3 +486,120 @@ def descritores_ligados(
                        "descritor": m.descritor_ui,
                        "situacao": m.situacao, "nomes": nomes.get(m.descritor_ui, {})})
     return {"edicao": f"DeCS {edicao.versao}", "termos": termos}
+
+
+# --- Definicao no idioma do site (07/12/2026) ---------------------------------
+# Pedido do Luciano: a descricao do descritor aparece em portugues no site em
+# portugues, em ingles no site em ingles, e assim por diante. Para cada idioma:
+#   1. a definicao escrita pela EQUIPE nesse idioma (vocabulario_definicao);
+#   2. a definicao antiga do termo, se for desse idioma (a da carga do VTRI
+#      veio do MeSH, em ingles - a fonte diz "MeSH"/"ingles");
+#   3. a definicao oficial do DeCS nesse idioma (nota de escopo do conceito
+#      preferido do descritor ligado) - LIDA do DeCS, nunca copiada.
+# Licenca BIR-DIR-317/26: um termo por pedido, so com login.
+
+_FONTE_EM_INGLES = re.compile(r"\bmesh\b|ingles|english", re.IGNORECASE)
+
+
+def idioma_da_definicao_antiga(termo: TermoVocabulario) -> str | None:
+    """Idioma da definicao antiga (campo unico, sem idioma): a do MeSH e em
+    ingles; a escrita pelo curador, em portugues."""
+    if not (termo.definicao or "").strip():
+        return None
+    return "en" if _FONTE_EM_INGLES.search(normalizar(termo.definicao_fonte or "")) else "pt"
+
+
+def _notas_decs(db: Session, termo_id: int) -> tuple[dict[str, str], str | None]:
+    """Definicoes oficiais do DeCS (por idioma) do descritor ligado ao termo e a fonte."""
+    edicao = edicao_ativa(db, SIGLA)
+    if edicao is None:
+        return {}, None
+    ui = db.scalar(select(VocabularioMapeamento.descritor_ui).where(
+        VocabularioMapeamento.termo_id == termo_id, VocabularioMapeamento.edicao_id == edicao.id,
+        VocabularioMapeamento.situacao != "rejeitado").order_by(VocabularioMapeamento.id).limit(1))
+    if ui is None:
+        return {}, None
+    brutas = {i: (t or "").strip() for i, t in db.execute(
+        select(NotaEscopo.idioma, NotaEscopo.texto)
+        .join(Conceito, Conceito.id == NotaEscopo.conceito_id)
+        .join(Descritor, Descritor.id == Conceito.descritor_id)
+        .where(Descritor.edicao_id == edicao.id, Descritor.ui == ui,
+               Conceito.preferido.is_(True), NotaEscopo.idioma.in_((*IDIOMAS_TELA, "es-ES")))).all()}
+    notas = {i: brutas[i] for i in IDIOMAS_TELA if brutas.get(i)}
+    if "es" not in notas and brutas.get("es-ES"):  # so o espanhol da Espanha: vale para o site em espanhol
+        notas["es"] = brutas["es-ES"]
+    fonte = db.get(Fonte, edicao.fonte_id)
+    credito = f"{fonte.sigla} {edicao.versao} – {fonte.detentor}" if fonte else None
+    return {i: t for i, t in notas.items() if t}, credito
+
+
+def definicoes_por_idioma(db: Session, termo: TermoVocabulario) -> dict[str, dict | None]:
+    """{idioma: {texto, fonte, origem: equipe|antiga|decs} ou None} nos 4 idiomas do site."""
+    da_equipe = {d.idioma: d for d in db.scalars(select(DefinicaoTermo).where(DefinicaoTermo.termo_id == termo.id))}
+    idioma_antiga = idioma_da_definicao_antiga(termo)
+    notas, credito = _notas_decs(db, termo.id)
+    resultado: dict[str, dict | None] = {}
+    for idioma in IDIOMAS_TELA:
+        if idioma in da_equipe:
+            d = da_equipe[idioma]
+            resultado[idioma] = {"texto": d.texto, "fonte": d.fonte, "origem": "equipe"}
+        elif idioma == idioma_antiga:
+            resultado[idioma] = {"texto": termo.definicao.strip(), "fonte": termo.definicao_fonte, "origem": "antiga"}
+        elif idioma in notas:
+            resultado[idioma] = {"texto": notas[idioma], "fonte": credito, "origem": "decs"}
+        else:
+            resultado[idioma] = None
+    return resultado
+
+
+@router.get("/termos/{termo_id}/definicoes")
+def ver_definicoes(
+    termo_id: int,
+    usuario: User = Depends(exigir_perfis(*PERFIS_CURADORIA)),
+    db: Session = Depends(get_db),
+):
+    """Tela Vocabulario: a definicao do termo em cada idioma do site, com a origem."""
+    termo = db.get(TermoVocabulario, termo_id)
+    if termo is None:
+        raise HTTPException(status_code=404, detail="Termo não encontrado.")
+    return {"termo_id": termo.id, "definicoes": definicoes_por_idioma(db, termo)}
+
+
+class DefinicaoEntrada(BaseModel):
+    # texto vazio apaga a definicao da equipe nesse idioma
+    texto: str = Field(default="", max_length=2000)
+    fonte: str = Field(default="", max_length=300)
+
+
+@router.put("/termos/{termo_id}/definicoes/{idioma}")
+def salvar_definicao(
+    termo_id: int,
+    idioma: Literal["pt", "en", "es", "fr"],
+    entrada: DefinicaoEntrada,
+    usuario: User = Depends(exigir_perfis(*PERFIS_CURADORIA_ESCRITA)),
+    db: Session = Depends(get_db),
+):
+    """A equipe escreve (ou apaga) a definicao do termo num idioma - sempre com a fonte."""
+    termo = db.get(TermoVocabulario, termo_id)
+    if termo is None:
+        raise HTTPException(status_code=404, detail="Termo não encontrado.")
+    texto, fonte = entrada.texto.strip(), entrada.fonte.strip()
+    if texto and not fonte:
+        raise HTTPException(status_code=422, detail="Indique a fonte da definição (ex.: DeCS/BIREME ou texto do curador).")
+    atual = db.scalar(select(DefinicaoTermo).where(DefinicaoTermo.termo_id == termo.id, DefinicaoTermo.idioma == idioma))
+    if texto:
+        if atual is None:
+            atual = DefinicaoTermo(termo_id=termo.id, idioma=idioma, texto=texto, fonte=fonte)
+            db.add(atual)
+        else:
+            atual.texto, atual.fonte = texto, fonte
+        atual.atualizado_por_id = usuario.id
+    elif atual is not None:
+        db.delete(atual)
+    db.add(AuditLog(
+        usuario_id=usuario.id, acao="vocabulario_definicao_idioma", entidade="termo_vocabulario",
+        entidade_id=termo.id, resultado="sucesso",
+        detalhes=json.dumps({"termo": termo.termo, "idioma": idioma, "apagada": not texto}, ensure_ascii=False),
+    ))
+    db.commit()
+    return {"termo_id": termo.id, "definicoes": definicoes_por_idioma(db, termo)}

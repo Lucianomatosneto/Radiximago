@@ -95,6 +95,31 @@ class SinonimoTermo(Base):
     termo = relationship("TermoVocabulario", back_populates="sinonimos")
 
 
+class DefinicaoTermo(Base):
+    """Definicao do termo escrita pela EQUIPE num idioma (07/12/2026).
+
+    A tela mostra a definicao no idioma do site: primeiro esta; senao a
+    definicao antiga (termos_vocabulario.definicao) se for do mesmo idioma;
+    senao a definicao oficial do DeCS (lida do DeCS, nunca copiada para ca)."""
+
+    __tablename__ = "vocabulario_definicao"
+    __table_args__ = (
+        UniqueConstraint("termo_id", "idioma", name="uq_vocabulario_definicao"),
+        CheckConstraint("idioma in ('pt','en','es','fr')", name="ck_vocabulario_definicao_idioma"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    termo_id: Mapped[int] = mapped_column(Integer, ForeignKey("termos_vocabulario.id", ondelete="CASCADE"),
+                                          nullable=False, index=True)
+    idioma: Mapped[str] = mapped_column(String(2), nullable=False)
+    texto: Mapped[str] = mapped_column(Text, nullable=False)
+    fonte: Mapped[str] = mapped_column(String(300), nullable=False)
+    atualizado_por_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id", ondelete="SET NULL"),
+                                                          nullable=True)
+    atualizado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now(),
+                                                           onupdate=func.now())
+
+
 class CurationTermo(Base):
     """Ligacao ficha <-> termo do vocabulario (muitos para muitos)."""
 

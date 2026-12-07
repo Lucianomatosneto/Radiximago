@@ -202,7 +202,7 @@ describe('janela ao lado do cartao (Minhas imagens)', () => {
 // clique mostra a definicao do achado (cadastrada no Vocabulario, com a
 // fonte). Marcacao sem achado nao tem "?".
 describe('"?" de cada marcacao: definicao do achado', () => {
-  const ROTA = 'GET /vocabulario/definicao?texto=Les%C3%A3o%20periapical'
+  const ROTA = 'GET /vocabulario/definicao?texto=Les%C3%A3o%20periapical&idioma=pt'
 
   it('mostra a definicao e a fonte; outro clique fecha', async () => {
     const usuario = userEvent.setup()
@@ -217,7 +217,7 @@ describe('"?" de cada marcacao: definicao do achado', () => {
     expect(definicao.textContent).toContain('Definição de teste.')
     expect(definicao.textContent).toContain('Fonte: DeCS/BIREME (teste)')
     expect(pergunta.getAttribute('aria-expanded')).toBe('true')
-    expect(servidor.pedidos.map((p) => p.caminho)).toContain('/vocabulario/definicao?texto=Les%C3%A3o%20periapical')
+    expect(servidor.pedidos.map((p) => p.caminho)).toContain('/vocabulario/definicao?texto=Les%C3%A3o%20periapical&idioma=pt')
     await usuario.click(pergunta)
     expect(within(quadro).queryByRole('note')).toBeNull()
   })

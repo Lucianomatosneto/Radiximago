@@ -963,6 +963,11 @@
           "en": "Synonym languages filled in"
         },
         {
+          "valor": "vocabulario_definicao_idioma",
+          "pt": "Definição do termo num idioma",
+          "en": "Term definition in a language"
+        },
+        {
           "valor": "macro_criada",
           "pt": "Macro criada",
           "en": "Macro created"
@@ -1279,7 +1284,8 @@
       "envio_ao_curador": "Profesor envió la ficha al curador (historial)",
       "sugestao_andamento_alterado": "Estado de la sugerencia modificado",
       "vocabulario_revisao_independente": "Dictamen de revisión independiente (kappa)",
-      "vocabulario_sinonimos_idioma": "Idioma de los sinónimos completado"
+      "vocabulario_sinonimos_idioma": "Idioma de los sinónimos completado",
+      "vocabulario_definicao_idioma": "Definición del término en un idioma"
     }
   },
   "fr": {
@@ -1510,7 +1516,8 @@
       "envio_ao_curador": "L’enseignant a envoyé la fiche au curateur (historique)",
       "sugestao_andamento_alterado": "Statut de la suggestion modifié",
       "vocabulario_revisao_independente": "Avis de révision indépendante (kappa)",
-      "vocabulario_sinonimos_idioma": "Langue des synonymes renseignée"
+      "vocabulario_sinonimos_idioma": "Langue des synonymes renseignée",
+      "vocabulario_definicao_idioma": "Définition du terme dans une langue"
     }
   }
 }
