@@ -6,6 +6,11 @@
 // montava ja com a resposta do primeiro. Agora a resposta VALIDA vale por 2
 // segundos: quem pergunta logo em seguida reaproveita. So a valida e so por
 // esse instante: sessao recusada e falta de conexao perguntam sempre de novo.
+//
+// D11 (07/12/2026): quando a sessao muda sem recarregar a pagina (entrar no
+// sistema, aceitar um termo), esquecerSessao() descarta tambem a pergunta que
+// estiver NO AR: a resposta dela e de antes da mudanca e nao pode ser
+// entregue, nem guardada, para quem pergunta depois.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { esquecerSessao, obterSessaoAtual } from '../../../../frontend/src/lib/sessao'
 
@@ -98,3 +103,26 @@ it('esquecerSessao() descarta a resposta guardada (usado ao entrar no sistema)',
   await obterSessaoAtual()
   expect(pedir).toHaveBeenCalledTimes(2)
 })
+
+it('D11: a pergunta que estava no ar quando a sessao mudou nao serve para quem pergunta depois', async () => {
+  const sessao = (falta: boolean) =>
+    new Response(JSON.stringify({ id: 1, perfil: 'curador', nome: 'A', email: 'a@x.test', foto_perfil_url: null, termos_uso_pendentes: false, termo_ciencia_pendente: falta }), { status: 200 })
+  let soltar: (resposta: Response) => void = () => {}
+  const pedir = vi.fn()
+  pedir.mockImplementationOnce(() => new Promise<Response>((resolver) => (soltar = resolver))) // fica presa no caminho
+  pedir.mockResolvedValueOnce(sessao(false))
+  vi.stubGlobal('fetch', pedir)
+
+  const antiga = obterSessaoAtual() // perguntou antes do aceite: ainda no ar
+  esquecerSessao() // o termo foi aceito
+  const nova = await obterSessaoAtual() // pergunta de novo, nao espera a antiga
+  expect(pedir).toHaveBeenCalledTimes(2)
+  expect(nova).toMatchObject({ estado: 'valida', sessao: { termo_ciencia_pendente: false } })
+
+  soltar(sessao(true)) // a resposta antiga chega atrasada, dizendo "falta aceitar"
+  expect(await antiga).toMatchObject({ estado: 'valida', sessao: { termo_ciencia_pendente: true } })
+  // ...e nao passa por cima da nova
+  expect(await obterSessaoAtual()).toEqual(nova)
+  expect(pedir).toHaveBeenCalledTimes(2)
+})
+

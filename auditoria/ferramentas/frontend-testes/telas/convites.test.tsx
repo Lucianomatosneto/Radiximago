@@ -2,7 +2,9 @@
 //
 // CONVITE PARA QUEM AINDA NAO TEM CADASTRO (05/12/2026, Documento Mestre 8.2/8.3)
 // - ConvidarPessoa: gera o link (so cadastro), copia, lista, autoriza e revoga;
-// - ConvitePendente: depois do login envia o convite guardado e avisa;
+// - ConvitePendente: depois do login envia o convite guardado e avisa (so com
+//   a sessao confirmada e os termos aceitos - decisao D11, 07/12/2026; os
+//   casos "falta o termo" estao em termo-antes-dos-dados.test.tsx);
 // - lib/convitePendente: guarda so codigos no formato certo.
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -16,6 +18,8 @@ const caminho = { atual: '/dashboard' }
 vi.mock('next/navigation', () => ({ usePathname: () => caminho.atual }))
 
 const CODIGO = 'a'.repeat(43)
+// quem entrou, com os termos aceitos (GET /auth/me)
+const LOGADA = { corpo: { id: 9, nome: 'Ana Convidada', email: 'ana@exemplo.test', perfil: 'estudante', foto_perfil_url: null, termos_uso_pendentes: false, termo_ciencia_pendente: false } }
 const ACEITO = { id: 7, total_imagens: 2, situacao: 'aceito', expira_em: '2026-12-12T10:00:00Z', convidado: 'Ana' }
 const PENDENTE = { id: 8, total_imagens: 1, situacao: 'pendente', expira_em: '2026-12-12T10:00:00Z', convidado: null }
 
@@ -87,7 +91,7 @@ it('erros: gerar e autorizar avisam sem quebrar', async () => {
 it('pendente: depois do login aceita, apaga e avisa; fecha o aviso', async () => {
   const usuario = userEvent.setup()
   guardarConviteDaUrl(`?convite=${CODIGO}`)
-  const servidor = servidorFalso({ 'POST /convites/aceitar': { corpo: { mensagem: 'ok' } } })
+  const servidor = servidorFalso({ 'GET /auth/me': LOGADA, 'POST /convites/aceitar': { corpo: { mensagem: 'ok' } } })
   montarTela(<ConvitePendente />)
   expect((await screen.findByRole('status')).textContent).toMatch(/Convite aceito/)
   expect(servidor.alteracoes()[0].corpo).toEqual({ token: CODIGO })
@@ -98,9 +102,21 @@ it('pendente: depois do login aceita, apaga e avisa; fecha o aviso', async () =>
 
 it('pendente: convite invalido avisa; sem login guarda para depois; tela publica nao envia', async () => {
   guardarConviteDaUrl(`?convite=${CODIGO}`)
-  servidorFalso({ 'POST /convites/aceitar': { status: 401 } })
+  // sem login: nem chega a enviar (antes enviava e o servidor recusava)
+  const semLogin = servidorFalso({ 'GET /auth/me': { status: 401 }, 'POST /convites/aceitar': { status: 401 } })
   montarTela(<ConvitePendente />)
-  await waitFor(() => expect(lerConvitePendente()).toBe(CODIGO))
+  await waitFor(() => expect(semLogin.pedidos.map((p) => p.caminho)).toEqual(['/auth/me']))
+  await new Promise((r) => setTimeout(r, 20))
+  expect(semLogin.alteracoes()).toEqual([])
+  expect(lerConvitePendente()).toBe(CODIGO)
+  expect(screen.queryByRole('status')).toBeNull()
+  cleanup()
+
+  // a sessao caiu entre a pergunta e o envio (401 no envio): continua guardado
+  servidorFalso({ 'GET /auth/me': LOGADA, 'POST /convites/aceitar': { status: 401 } })
+  montarTela(<ConvitePendente />)
+  await new Promise((r) => setTimeout(r, 30))
+  expect(lerConvitePendente()).toBe(CODIGO)
   expect(screen.queryByRole('status')).toBeNull()
   cleanup()
 
@@ -111,7 +127,7 @@ it('pendente: convite invalido avisa; sem login guarda para depois; tela publica
   cleanup()
 
   caminho.atual = '/dashboard'
-  servidorFalso({ 'POST /convites/aceitar': { status: 404, corpo: { detail: 'x' } } })
+  servidorFalso({ 'GET /auth/me': LOGADA, 'POST /convites/aceitar': { status: 404, corpo: { detail: 'x' } } })
   montarTela(<ConvitePendente />)
   expect((await screen.findByRole('status')).textContent).toMatch(/vencido, foi revogado/)
   expect(lerConvitePendente()).toBeNull()
