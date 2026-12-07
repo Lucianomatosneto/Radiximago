@@ -54,6 +54,7 @@ from app.modules.curations import (
 from app.modules.achados import ORIGEM_CURADOR, Achado, ErroTecnico, TipoAchado, RegiaoAnatomica, TipoErroTecnico, erros_por_ficha
 
 from app.modules.busca_texto import condicao_busca_texto, condicao_termo
+from app.modules.terminologia.busca import explicacao_da_busca
 from app.modules.busca_identificador import condicao_identificador
 from app.modules.busca_termos import GRUPOS_ACHADO, MAX_CARACTERES_TOKEN, MAX_TERMOS_BUSCA, avisos_dos_termos, condicao_grupo, condicao_regiao, condicao_regiao_confirmada, condicao_token
 
@@ -514,6 +515,9 @@ def pesquisar_imagens(
         # 29/11/2026: termo "mais especifico" (ex.: Granuloma Periapical) -> a
         # tela avisa que mostra o achado mais geral que o curador marca
         "avisos_termos": avisos_dos_termos(db, termos),
+        # 06/12/2026 (DeCS, F4): por que a busca por palavras trouxe termos do
+        # vocabulario - ex.: "caries dental" (es) -> D003731 -> "Cárie"
+        "explicacao_busca": explicacao_da_busca(db, texto, termos),
     }
 
 

@@ -128,3 +128,25 @@ docker compose exec radix-api python scripts/rodar_testes.py tests/test_terminol
 
 - `scripts/carregar_vtri_provisorio.py --desativar` desativa os termos criados pela carga, sem apagar nada; ou
 - `alembic downgrade a2c4e6f8b0d1` mais a restauração do backup.
+
+## Fase F4: busca em 5 idiomas (06/12/2026)
+
+`app/modules/terminologia/busca.py`. O que a pessoa digita passa por este caminho:
+
+1. O texto digitado em pt, en, es, es-ES ou fr, ou o código (ex.: `D003731`), é comparado **exatamente** com os termos do DeCS, sem acento e sem diferença de maiúsculas.
+2. O texto encontrado leva ao **descritor**.
+3. O descritor leva aos **termos do Rádix ligados** a ele (`vocabulario_mapeamento`).
+4. Esses termos entram na busca que já existia: nome, sinônimos e fichas ligadas.
+
+| Onde | O que muda |
+|---|---|
+| `busca_texto.termos_relacionados` | Além do nome e dos sinônimos do Rádix, traz os termos alcançados pelo DeCS. Isso vale para a busca por palavras e para os termos `texto:` |
+| `GET /search` | Novo campo `explicacao_busca`: para cada texto buscado, os termos que vieram pelo DeCS e por quê. Mostra o descritor, o idioma, se bateu no nome preferido, num sinônimo ou num conceito mais específico, e a situação da ligação |
+| `GET /vocabulario/sugestoes-multilingue?q=&idioma=` | Autocompletar: termos do Rádix cujo descritor tem um termo do DeCS que **começa** com o que foi digitado. Exige login, pelo menos 3 letras e devolve no máximo 10 |
+
+**Regras:**
+
+- **Edição:** só a edição **ativa** do DeCS é usada.
+- **Situação da ligação:** ligações `a_conferir` e `validado` entram na busca; `rejeitado` nunca entra. A explicação mostra a situação, para a tela avisar quando a ligação ainda não foi conferida.
+- **Licença:** a resposta traz só o texto que bateu com o que a pessoa digitou. Nunca devolve listas do DeCS.
+- **Busca no texto livre da ficha:** continua com o dicionário português, porque a ficha é escrita em português. Os outros idiomas chegam pelo vocabulário.

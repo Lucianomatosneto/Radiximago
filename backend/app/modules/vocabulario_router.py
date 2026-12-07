@@ -252,6 +252,21 @@ def contagem_na_busca(
     return {"contagens": contagens}
 
 
+@router.get("/sugestoes-multilingue")
+def sugestoes_multilingue(
+    q: str = Query(min_length=3, max_length=100),
+    idioma: str | None = Query(default=None, max_length=5, pattern=r"^(pt|en|es|es-ES|fr)$"),
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """Autocompletar em 5 idiomas pelo DeCS (06/12/2026, fase F4): termos do
+    Radix cujo descritor tem um termo que COMECA com o que foi digitado.
+    No maximo 10; so com login (licenca BIREME: nada de listas do DeCS)."""
+    from app.modules.terminologia.busca import sugestoes
+
+    return {"sugestoes": sugestoes(db, q, idioma)}
+
+
 @router.get("/definicao")
 def definicao_do_achado(
     texto: str = Query(min_length=1, max_length=150),
