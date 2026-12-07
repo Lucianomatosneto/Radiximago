@@ -4287,6 +4287,9 @@
       "salvo": "Meilleur moment enregistré.",
       "lista": "Vos meilleurs moments de cette série",
       "apagar": "Supprimer ce moment",
+      "apagarTitulo": "Supprimer ce moment ?",
+      "apagarTexto": "« {nome} » sera supprimé définitivement de votre liste de meilleurs moments. La tomodensitométrie ne change pas.",
+      "apagarBotao": "Supprimer",
       "erroCaptura": "Impossible de capturer le cadre. Attendez la fin du chargement du volume.",
       "erroSalvar": "Enregistrement impossible. Réessayez.",
       "erroApagar": "Suppression impossible. Réessayez."
