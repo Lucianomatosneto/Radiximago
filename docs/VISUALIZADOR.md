@@ -695,7 +695,12 @@ real).
 
 ### Radiografias 2D (BUG-16) — correção RETIRADA em 06/12/2026 (tarde)
 
-- **Situação: REPROVADO, problema aberto.** Numa radiografia sem tamanho de
+> **Atualização de 07/12/2026:** o problema foi resolvido por outro caminho,
+> conferido no OHIF de verdade — ver "Régua em pixels quando a imagem não tem
+> escala" no fim deste documento. O texto abaixo fica como registro do que foi
+> tentado antes.
+
+- **Situação em 06/12: REPROVADO, problema aberto.** Numa radiografia sem tamanho de
   pixel confiável, a régua do visualizador (OHIF) continua mostrando "mm",
   contando 1 pixel = 1 mm (foi o 1380 mm do relatório de teste).
 - **O que foi tentado (PR 310) e por que saiu.** A portaria passou a mandar os
@@ -828,12 +833,74 @@ apaga a medida enquanto uma dessas caixas está aberta.
 régua; na Estação é "Distância"), "Prova" (valor do ponto; tradução errada de
 *probe*) e "Navegar Stacks" (passar as imagens).
 
-**BUG-16 continua aberto.** A bancada reproduz o defeito: na imagem sem tamanho
-de pixel, a régua mostra "321 mm" para 321 pixels (o OHIF assume 1 mm). Na
-imagem com 0,5 mm, o mesmo traço mede 160 mm (certo). O teste do BUG-16 está na
-bancada como *falha esperada*, para avisar quando a correção entrar.
+**BUG-16 na bancada.** A bancada reproduziu o defeito: na imagem sem tamanho
+de pixel, a régua mostrava "321 mm" para 321 pixels (o OHIF assume 1 mm). Na
+imagem com 0,5 mm, o mesmo traço mede 160 mm (certo). A correção veio no mesmo
+dia: ver a seção seguinte.
 
 **Testes:** `telas/ohif-portugues.test.tsx` (refeito com o HTML e os nomes
-copiados do OHIF de verdade) e `ohif-real/ohif.spec.ts` (10 testes no OHIF de
-verdade; com o código de 06/12, 6 falham: janela, Delete, menus, dicas,
-diálogos e painel de medidas).
+copiados do OHIF de verdade) e `ohif-real/ohif.spec.ts` (testes no OHIF de
+verdade; com o código de 06/12 falham janela, Delete, menus, dicas, diálogos,
+painel de medidas e a régua sem escala).
+
+## Régua em pixels quando a imagem não tem escala (07/12/2026, BUG-16, decisão D5)
+
+**Decisão D5 (06/12/2026).** O destino da medida nas radiografias 2D é a
+Estação. Enquanto isso, o objetivo provisório é **não mostrar milímetros em
+imagem sem escala confiável**. Esta seção é esse provisório.
+
+**O problema.** Quando a imagem não traz o tamanho do pixel (radiografia
+enviada por foto, por exemplo), o OHIF 3.9.2 assume 1 pixel = 1 mm e a régua
+escreve "mm" — o "1380 mm" do relatório de teste.
+
+**Como ficou.**
+
+| Imagem | O que a régua mostra | Mudou? |
+|---|---|---|
+| Sem tamanho de pixel (nem `PixelSpacing` nem `ImagerPixelSpacing`) | **px** nas distâncias e **px²** nas áreas | sim |
+| A mesma, depois de "Calibrar por linha" (ferramenta do OHIF) | **mm User**, com a escala que a pessoa informou; vale só naquela tela, até recarregar; nada é gravado | não (já funcionava) |
+| Com tamanho de pixel no arquivo (as séries que o Rádix gera da tomografia) | mm | não |
+| Radiografia de aparelho só com o tamanho do pixel **no detector** (`ImagerPixelSpacing`) | mm, medido no plano do detector, sem corrigir a ampliação | não — **ponto a decidir** (abaixo) |
+| Ultrassom | regra própria do OHIF | não |
+
+**Como funciona.** O Cornerstone (motor de imagens do OHIF) já tem um jeito de
+saber que uma imagem não tem escala: a calibração do tipo `Uncalibrated`. Com
+ela, ele mesmo escreve "px" e "px²". O Rádix só **avisa** o Cornerstone, pela
+porta dos provedores de metadados (`cornerstone.metaData.addProvider`),
+respondendo à pergunta `calibratedPixelSpacing` para as imagens sem tamanho de
+pixel. A prioridade do aviso é −1; a da ferramenta "Calibrar por linha" é 0 —
+por isso a calibração feita pela pessoa na tela vence. Se alguma imagem já
+estiver na tela quando o aviso é registrado, o quadro refaz a conta
+(`calibrateSpacing`), sem mudar zoom, posição nem janela. Código:
+`ohif/app-config.template.js`, bloco "MEDIDA SEM ESCALA".
+
+**Por que este caminho e não o do PR 310.** O PR 310 tirava o tamanho do pixel
+dos metadados no servidor, esperando que o OHIF mostrasse "px". Ele mostra
+"mm". E, ao mexer nos metadados, tirava a escala de séries que tinham escala
+certa. Agora os metadados **não são tocados** (a portaria continua entregando o
+que o Orthanc tem): a mudança é só no que a régua escreve, e só para a imagem
+que realmente não tem escala.
+
+**Conferido no OHIF de verdade** (bancada, `ohif-real/ohif.spec.ts`):
+sem escala → "321 px", elipse em "px²", bidirecional em "px", nenhum "mm" na
+imagem nem na lista; depois de calibrar a linha como 100 mm → "100 mm User";
+com 0,5 mm → "160 mm" (metade dos pixels); radiografia só com o pixel do
+detector → continua em mm; e o OHIF ainda tem as portas usadas
+(`addProvider`, `calibrateSpacing`, tipo `Uncalibrated`). A lógica do aviso
+está em `telas/ohif-medida-sem-escala.test.tsx`.
+
+**Pontos a decidir (não foram mexidos).**
+
+1. **Radiografia de aparelho com o tamanho do pixel do detector.** O OHIF mede
+   em mm no plano do detector, sem corrigir a ampliação da projeção. É uma
+   escala "do arquivo", mas não é o tamanho real da estrutura. Opções: deixar
+   como está; mostrar px também nesses casos; ou manter mm com um aviso.
+2. **"mm User"** é o texto do próprio Cornerstone para "calibrado por quem
+   está usando". Não foi traduzido (o texto é redesenhado a cada movimento).
+3. **Aviso na tela.** A régua passa a dizer "px" sem explicar o motivo. Um
+   aviso curto ("Imagem sem escala: medidas em pixels") pode ajudar o
+   estudante.
+
+**Limites.** Uso educacional; não validado para planejamento clínico. A
+conferência final é na homologação, com a imagem Docker do OHIF (a bancada usa
+o pacote do npm da mesma versão).
