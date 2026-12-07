@@ -20,13 +20,15 @@ export function desenharCarimbos(ctx: Ctx2d, largura: number, altura: number, es
   const t = Math.max(12, Math.round(altura / 40))
   ctx.font = `600 ${t}px system-ui, sans-serif`
   ctx.textBaseline = 'bottom'
-  const linha = (texto: string, x: number, alinhar: CanvasTextAlign) => {
+  const linha = (texto: string, x: number, y: number, alinhar: CanvasTextAlign) => {
     ctx.textAlign = alinhar
     ctx.fillStyle = 'rgba(0,0,0,0.55)'
-    ctx.fillText(texto, x + 1, altura - t * 0.5 + 1)
+    ctx.fillText(texto, x + 1, y + 1)
     ctx.fillStyle = 'rgba(255,255,255,0.85)'
-    ctx.fillText(texto, x, altura - t * 0.5)
+    ctx.fillText(texto, x, y)
   }
-  linha(marca, largura - t * 0.6, 'right')
-  linha(escala, t * 0.6, 'left')
+  linha(marca, largura - t * 0.6, altura - t * 0.5, 'right')
+  // a escala vai uma linha ACIMA da marca (07/12/2026): o texto ficou mais
+  // longo (voxel inteiro + aviso) e, numa foto estreita, cruzaria a marca
+  linha(escala, t * 0.6, altura - t * 1.8, 'left')
 }
