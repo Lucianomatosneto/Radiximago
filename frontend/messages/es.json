@@ -288,7 +288,8 @@
       "grupos": "Grupos",
       "aparelhos": "Equipos de la red",
       "minhaInstituicao": "Mi institución",
-      "instituicoes": "Instituciones"
+      "instituicoes": "Instituciones",
+      "aulas": "Clases"
     },
     "novasCompartilhadas": "{quantidade} nuevas",
     "abrirMenu": "Abrir el menú de navegación",
@@ -3302,7 +3303,8 @@
     "voce": "Usted",
     "responder": "Responder",
     "responderRotulo": "Responder a {nome}",
-    "origem_link": "entró por el enlace"
+    "origem_link": "entró por el enlace",
+    "criarAula": "Crear clase"
   },
   "MeusGrupos": {
     "titulo": "Mis grupos",
@@ -4533,7 +4535,9 @@
       "descritor": "Descriptor (DeCS)",
       "descritorDica": "Busque el descriptor de la lesión",
       "estruturaDente": "Estructura (diente, Atlas):",
-      "estruturaNenhum": "— ninguno —"
+      "estruturaNenhum": "— ninguno —",
+      "descricaoAula": "Descripción (opcional)",
+      "descricaoAulaDica": "Un resumen de la clase, para encontrarla luego en Mis clases"
     },
     "perfil": {
       "abrir": "Perfil de densidad de la medida {n}",
@@ -5002,5 +5006,23 @@
       "es": "español",
       "fr": "francés"
     }
+  },
+  "MinhasAulas": {
+    "titulo": "Mis clases",
+    "explicacao": "Sus clases guiadas, con la fecha, los grupos y la descripción. Para presentar o editar una clase, abra el examen en la Estación.",
+    "vazio": "Aún no ha creado ninguna clase. Las clases se crean en la Estación, a partir de un examen.",
+    "criadaEm": "Creada el {data}",
+    "turmasRotulo": "Grupos:",
+    "semTurma": "aún no compartida",
+    "contagem": "{passos} pasos · {perguntas} preguntas",
+    "apagar": "Eliminar",
+    "apagarTitulo": "¿Eliminar la clase?",
+    "apagarTexto": "La clase «{titulo}» se eliminará. Esto no se puede deshacer.",
+    "apagarBotao": "Sí, eliminar",
+    "cancelar": "Cancelar",
+    "apagada": "Clase eliminada.",
+    "erroCarregar": "No se pudieron cargar sus clases.",
+    "erroApagar": "No se pudo eliminar la clase.",
+    "carregando": "Cargando…"
   }
 }

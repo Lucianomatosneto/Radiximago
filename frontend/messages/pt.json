@@ -288,7 +288,8 @@
       "grupos": "Grupos",
       "aparelhos": "Aparelhos da rede",
       "minhaInstituicao": "Minha instituição",
-      "instituicoes": "Instituições"
+      "instituicoes": "Instituições",
+      "aulas": "Aulas"
     },
     "novasCompartilhadas": "{quantidade} novas",
     "abrirMenu": "Abrir o menu de navegação",
@@ -3302,7 +3303,8 @@
     "voce": "Você",
     "responder": "Responder",
     "responderRotulo": "Responder a {nome}",
-    "origem_link": "entrou pelo link"
+    "origem_link": "entrou pelo link",
+    "criarAula": "Criar aula"
   },
   "MeusGrupos": {
     "titulo": "Meus grupos",
@@ -4533,7 +4535,9 @@
       "descritor": "Descritor (DeCS)",
       "descritorDica": "Busque o descritor da lesão",
       "estruturaDente": "Estrutura (dente, Atlas):",
-      "estruturaNenhum": "— nenhum —"
+      "estruturaNenhum": "— nenhum —",
+      "descricaoAula": "Descrição (opcional)",
+      "descricaoAulaDica": "Um resumo da aula, para achar depois em Minhas aulas"
     },
     "perfil": {
       "abrir": "Perfil de densidade da medida {n}",
@@ -5002,5 +5006,23 @@
       "es": "espanhol",
       "fr": "francês"
     }
+  },
+  "MinhasAulas": {
+    "titulo": "Minhas aulas",
+    "explicacao": "Suas aulas guiadas, com a data, as turmas e a descrição. Para apresentar ou editar uma aula, abra o exame na Estação.",
+    "vazio": "Você ainda não criou nenhuma aula. As aulas são criadas na Estação, a partir de um exame.",
+    "criadaEm": "Criada em {data}",
+    "turmasRotulo": "Turmas:",
+    "semTurma": "ainda não compartilhada",
+    "contagem": "{passos} passos · {perguntas} perguntas",
+    "apagar": "Apagar",
+    "apagarTitulo": "Apagar a aula?",
+    "apagarTexto": "A aula “{titulo}” será apagada. Isto não pode ser desfeito.",
+    "apagarBotao": "Sim, apagar",
+    "cancelar": "Cancelar",
+    "apagada": "Aula apagada.",
+    "erroCarregar": "Não foi possível carregar suas aulas.",
+    "erroApagar": "Não foi possível apagar a aula.",
+    "carregando": "Carregando…"
   }
 }

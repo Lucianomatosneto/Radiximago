@@ -33,9 +33,9 @@ const ESPERADO: Record<string, string[]> = {
   estudante: ['Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões'],
   pesquisador: ['Banco de imagens', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões'],
   suporte: ['Banco de imagens', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Aparelhos da rede'],
-  professor: ['Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Imagens recebidas', 'Curadoria'],
-  curador: ['Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Vocabulário', 'Macros', 'Relatórios'],
-  administrador: ['Início', 'Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Vocabulário', 'Macros', 'Relatórios', 'Painel administrativo', 'Usuários', 'Instituições', 'Auditoria', 'Integrações', 'Aparelhos da rede', 'Configurações'],
+  professor: ['Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Aulas', 'Sugestões', 'Imagens recebidas', 'Curadoria'],
+  curador: ['Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Aulas', 'Sugestões', 'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Vocabulário', 'Macros', 'Relatórios'],
+  administrador: ['Início', 'Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Aulas', 'Sugestões', 'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Vocabulário', 'Macros', 'Relatórios', 'Painel administrativo', 'Usuários', 'Instituições', 'Auditoria', 'Integrações', 'Aparelhos da rede', 'Configurações'],
   // 30/11/2026 (instituicoes): gere so as pessoas da propria instituicao
   administrador_instituicao: ['Banco de imagens', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Minha instituição', 'Usuários'],
 }

@@ -84,6 +84,7 @@ export interface PassoAula extends EstadoTela {
 interface Roteiro {
   id: number
   titulo: string
+  descricao?: string
   serie_uid: string
   e_dono: boolean
   passos: PassoAula[]
@@ -93,6 +94,7 @@ interface Roteiro {
 interface Rascunho {
   id: number | null
   titulo: string
+  descricao: string
   passos: PassoAula[]
 }
 
@@ -284,7 +286,7 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
       })
       return c ? { ...p, caixa_min: c.min, caixa_max: c.max } : p
     })
-    const corpo = { titulo: rascunho.titulo, passos }
+    const corpo = { titulo: rascunho.titulo, descricao: rascunho.descricao, passos }
     const r = rascunho.id
       ? await pedir(`/aulas/${rascunho.id}`, 'PUT', corpo)
       : await pedir('/aulas', 'POST', { ...corpo, serie_uid: serie })
@@ -292,6 +294,13 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
     if (!r.ok) {
       setErro(detalheErro(r.dados, t('erro')))
       return
+    }
+    // "Criar aula" a partir da aba de um grupo (item 4.5): se viemos de
+    // /estacao?grupo=<id>, a aula recem-criada ja e aplicada aquele grupo
+    // (replicar para outros continua pelo botao Compartilhar).
+    if (!rascunho.id && r.dados?.id && typeof window !== 'undefined') {
+      const g = Number(new URLSearchParams(window.location.search).get('grupo'))
+      if (Number.isInteger(g) && g > 0) await pedir(`/aulas/${r.dados.id}/grupos`, 'PUT', { grupos: [g] })
     }
     setRascunho(null)
     setMensagem(t('salva'))
@@ -408,7 +417,7 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
         </Pilula>
         {r.e_dono && (
           <>
-            <Pilula onClick={() => setRascunho({ id: r.id, titulo: r.titulo, passos: r.passos })}>{t('editar')}</Pilula>
+            <Pilula onClick={() => setRascunho({ id: r.id, titulo: r.titulo, descricao: r.descricao ?? '', passos: r.passos })}>{t('editar')}</Pilula>
             {podeCriar && (
               <Pilula onClick={() => { setCompartilhando(r); setEscolhidos(r.grupos) }}>{t('compartilhar')}</Pilula>
             )}
@@ -435,7 +444,7 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
         <p className="text-[11px] text-slate-500">{t('nenhuma')}</p>
       )}
       {podeCriar && !rascunho && (
-        <button type="button" onClick={() => { setMensagem(''); setRascunho({ id: null, titulo: '', passos: [] }) }} className={BOTAO_PRINCIPAL}>
+        <button type="button" onClick={() => { setMensagem(''); setRascunho({ id: null, titulo: '', descricao: '', passos: [] }) }} className={BOTAO_PRINCIPAL}>
           <Plus aria-hidden="true" className="h-4 w-4" />{t('nova')}
         </button>
       )}
@@ -445,6 +454,10 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
           <label className="block text-xs text-slate-400">
             {t('titulo')}
             <input type="text" maxLength={80} value={rascunho.titulo} onChange={(e) => setRascunho({ ...rascunho, titulo: e.target.value })} className={CAMPO} />
+          </label>
+          <label className="block text-xs text-slate-400">
+            {t('descricaoAula')}
+            <textarea maxLength={500} rows={2} value={rascunho.descricao} onChange={(e) => setRascunho({ ...rascunho, descricao: e.target.value })} placeholder={t('descricaoAulaDica')} className={`${CAMPO} font-sans`} />
           </label>
           <ol className="space-y-1.5">
             {rascunho.passos.map((p, i) => (
