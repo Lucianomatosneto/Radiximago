@@ -32,7 +32,7 @@ import EstruturasNo3d from './EstruturasNo3d'
 import PastaPessoal, { type ItemPasta } from './PastaPessoal'
 import MiniaturasGeradas from './MiniaturasGeradas'
 import AulaGuiada, { type EstadoTela, type GeomLesao, type PassoAula } from './AulaGuiada'
-import { desenhoNoQuadro, type MarcacaoLesao } from '../../lib/estacao/marcacaoLesao'
+import { desenhoNoQuadro, type MarcacaoLesao, type FormaLesao } from '../../lib/estacao/marcacaoLesao'
 import PerfilDensidade from './PerfilDensidade'
 import GravarVideo from './GravarVideo'
 import PlanejamentoImplante, { CamadaPlanejamento, type EstadoPlanejamento } from './PlanejamentoImplante'
@@ -186,14 +186,17 @@ const _cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * 
 const _unit = (a: number[]): number[] => { const n = Math.hypot(a[0], a[1], a[2]); return n > 1e-9 ? [a[0] / n, a[1] / n, a[2] / n] : [0, 0, 0] }
 
 /** a geometria da marca a partir de um arrasto no plano (centro->borda; na seta, cauda->ponta) */
-function geometriaDoArrasto(d: { plano: Plano; inicio: number[]; fim: number[] }, forma: 'circulo' | 'oval' | 'seta', eixos: { normal: number[]; cima: number[] }): GeomLesao {
+function geometriaDoArrasto(d: { plano: Plano; inicio: number[]; fim: number[] }, forma: FormaLesao, eixos: { normal: number[]; cima: number[] }): GeomLesao {
   const plano = d.plano as 'axial' | 'sagital' | 'coronal'
   if (forma === 'seta') return { alvo: d.fim, raio_mm: 6, raio_b_mm: 6, seta_cauda: d.inicio, normal: eixos.normal, cima: eixos.cima, plano_lesao: plano }
   const n = _unit(eixos.normal), c = _unit(eixos.cima), dir = _unit(_cross(n, c))
   const delta = _sub(d.fim, d.inicio)
   const along = _dot(delta, n)
   const inPlano = _sub(delta, [n[0] * along, n[1] * along, n[2] * along])
-  if (forma === 'oval') {
+  // oval e retangulo: dois raios (meia-largura em cada eixo do plano), centro no
+  // inicio do arrasto. Retangulo usa a MESMA geometria do oval - muda so o
+  // desenho e a conta de acerto (dentro das metades, no servidor).
+  if (forma === 'oval' || forma === 'retangulo') {
     const u = Math.abs(_dot(inPlano, dir)), v = Math.abs(_dot(inPlano, c))
     return { alvo: d.inicio, raio_mm: Math.max(u, 1), raio_b_mm: Math.max(v, 1), seta_cauda: null, normal: eixos.normal, cima: eixos.cima, plano_lesao: plano }
   }
@@ -203,7 +206,7 @@ function geometriaDoArrasto(d: { plano: Plano; inicio: number[]; fim: number[] }
 
 type MarcacaoComPlano = MarcacaoLesao & { plano: Plano }
 
-function geomParaMarcacao(g: GeomLesao, forma: 'circulo' | 'oval' | 'seta'): MarcacaoComPlano {
+function geomParaMarcacao(g: GeomLesao, forma: FormaLesao): MarcacaoComPlano {
   return { forma, metodo: 'centro', alvo: g.alvo, raio_mm: g.raio_mm, raio_b_mm: g.raio_b_mm, normal: g.normal, cima: g.cima, seta_cauda: g.seta_cauda ?? undefined, plano: g.plano_lesao }
 }
 
@@ -229,6 +232,14 @@ function CamadaMarcacao({ marcacao, centro, naTela, rotulo }: { marcacao: Marcac
         <line x1={cauda[0]} y1={cauda[1]} x2={d.cx} y2={d.cy} stroke={cor} strokeWidth={2.5} />
         <line x1={d.cx} y1={d.cy} x2={d.cx - a * Math.cos(ang - 0.4)} y2={d.cy - a * Math.sin(ang - 0.4)} stroke={cor} strokeWidth={2.5} />
         <line x1={d.cx} y1={d.cy} x2={d.cx - a * Math.cos(ang + 0.4)} y2={d.cy - a * Math.sin(ang + 0.4)} stroke={cor} strokeWidth={2.5} />
+      </svg>
+    )
+  }
+  if (d.tipo === 'retangulo') {
+    const rx = Math.max(d.rx, 2), ry = Math.max(d.ry, 2)
+    return (
+      <svg role="img" aria-label={rotulo} className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+        <rect x={d.cx - rx} y={d.cy - ry} width={rx * 2} height={ry * 2} transform={`rotate(${d.anguloGraus} ${d.cx} ${d.cy})`} fill="rgba(94,234,212,0.14)" stroke={cor} strokeWidth={2} />
       </svg>
     )
   }
@@ -679,7 +690,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   // Fase B: marcacao da lesao (previa do curador enquanto marca; revelacao no fim).
   const [marcacaoAula, setMarcacaoAula] = useState<MarcacaoComPlano | null>(null)
   const mostrarMarcacaoAula = useCallback((p: PassoAula | null) => { setMarcacaoAula(passoParaMarcacao(p)) }, [])
-  const marcarLesaoAula = useCallback((forma: 'circulo' | 'oval' | 'seta', aoMarcar: (g: GeomLesao) => void) => {
+  const marcarLesaoAula = useCallback((forma: FormaLesao, aoMarcar: (g: GeomLesao) => void) => {
     cena.current?.marcarLesao?.((d) => {
       const eixos = cena.current?.planoAtual(d.plano)
       if (!eixos) return
