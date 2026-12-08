@@ -555,7 +555,8 @@
         "panoramica": "Panorâmica",
         "interproximal": "Interproximal",
         "oclusal": "Oclusal",
-        "tomografia": "Tomografia (TCFC)"
+        "tomografia": "Tomografia (TCFC)",
+        "ressonancia": "Ressonância magnética"
       },
       "genero": {
         "masculino": "Masculino",

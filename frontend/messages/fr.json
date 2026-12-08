@@ -555,7 +555,8 @@
         "panoramica": "Panoramique",
         "interproximal": "Rétro-coronaire",
         "oclusal": "Occlusale",
-        "tomografia": "CBCT"
+        "tomografia": "CBCT",
+        "ressonancia": "IRM"
       },
       "genero": {
         "masculino": "Masculin",

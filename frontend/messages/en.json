@@ -555,7 +555,8 @@
         "panoramica": "Panoramic",
         "interproximal": "Interproximal",
         "oclusal": "Occlusal",
-        "tomografia": "CBCT"
+        "tomografia": "CBCT",
+        "ressonancia": "MRI"
       },
       "genero": {
         "masculino": "Male",
