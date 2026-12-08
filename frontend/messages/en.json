@@ -4693,7 +4693,8 @@
       "desfazer": "Undo calibration (back to the file)",
       "aviso": "Educational use: not validated for clinical planning.",
       "erro": "Could not save the calibration. Try again."
-    }
+    },
+    "linhasReferencia": "Reference lines"
   },
   "Enviar": {
     "botao": "Send",

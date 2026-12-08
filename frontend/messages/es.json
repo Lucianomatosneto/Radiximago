@@ -4693,7 +4693,8 @@
       "desfazer": "Deshacer calibración (volver al archivo)",
       "aviso": "Uso educativo: no validado para planificación clínica.",
       "erro": "No se pudo guardar la calibración. Intente de nuevo."
-    }
+    },
+    "linhasReferencia": "Líneas de referencia"
   },
   "Enviar": {
     "botao": "Enviar",
