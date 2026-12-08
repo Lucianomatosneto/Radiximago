@@ -37,6 +37,9 @@ router = APIRouter(prefix="/aulas", tags=["Aula guiada da tomografia"])
 
 NAO_ENCONTRADO = "Aula não encontrada."
 COORDENADA_MAX = 100000.0  # mm: qualquer exame cabe com folga
+# raio da marca (mm): ate 150 para caber ESTRUTURAS grandes (maxila, seio),
+# nao so lesoes pequenas. Antes era 30 e barrava o salvar de marcas grandes.
+RAIO_MAX_MM = 150.0
 CENTRO_FOLGA_MM = 3.0  # Fase B: meia-espessura do metodo "centro" no eixo dos cortes
 FAIXA_FOLGA_MM = 1.0   # Fase B: folga nas pontas da faixa inicio-fim
 
@@ -110,7 +113,7 @@ class Passo(BaseModel):
     # so nas perguntas: a resposta certa (fica no servidor)
     resposta: str = Field("", max_length=RESPOSTA_MAX)
     alvo: Optional[list[float]] = Field(default=None, min_length=3, max_length=3)
-    raio_mm: float = Field(5.0, ge=1, le=30)
+    raio_mm: float = Field(5.0, ge=1, le=RAIO_MAX_MM)
     # Fase A (08/12/2026): tentativas que o aluno tem na questao. E uma regra (o
     # aluno ve este numero), nao a resposta. A contagem e feita na tela; nada e
     # guardado (LGPD).
@@ -121,7 +124,7 @@ class Passo(BaseModel):
     forma: Literal["circulo", "oval", "seta"] = "circulo"
     metodo: Literal["centro", "inicio_fim"] = "centro"
     plano_lesao: Optional[Literal["axial", "sagital", "coronal"]] = None
-    raio_b_mm: float = Field(5.0, ge=1, le=30)  # 2o raio do oval
+    raio_b_mm: float = Field(5.0, ge=1, le=RAIO_MAX_MM)  # 2o raio do oval
     normal: Optional[list[float]] = Field(default=None, min_length=3, max_length=3)      # eixo dos cortes
     cima: Optional[list[float]] = Field(default=None, min_length=3, max_length=3)        # orientacao do oval
     seta_cauda: Optional[list[float]] = Field(default=None, min_length=3, max_length=3)  # so desenho da seta
