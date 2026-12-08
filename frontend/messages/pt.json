@@ -4707,7 +4707,35 @@
       "aviso": "Uso educacional: não validado para planejamento clínico.",
       "erro": "Não foi possível salvar a calibração. Tente de novo."
     },
-    "linhasReferencia": "Linhas de referência"
+    "linhasReferencia": "Linhas de referência",
+    "salvarComo": {
+      "abrir": "Salvar como (tomografia/RM)",
+      "titulo": "Salvar como",
+      "dica": "Marque o que você quer guardar ou enviar:",
+      "fechar": "Fechar",
+      "cancelar": "Cancelar",
+      "salvar": "Salvar",
+      "salvando": "Salvando…",
+      "semFicha": "Disponível só em imagem com ficha aprovada.",
+      "tipos": {
+        "volume_axial": {
+          "nome": "Volume axial (DICOM)",
+          "descricao": "A série adquirida no exame, em DICOM (ZIP)."
+        },
+        "reformatacoes": {
+          "nome": "Reformatações salvas",
+          "descricao": "As reformatações guardadas na pasta desta série."
+        },
+        "marcadas": {
+          "nome": "Imagem marcada",
+          "descricao": "A imagem do quadro atual, com a marcação da lesão."
+        },
+        "momentos": {
+          "nome": "Melhores momentos",
+          "descricao": "Os quadros que você guardou como melhores momentos."
+        }
+      }
+    }
   },
   "Enviar": {
     "botao": "Enviar",

@@ -23,7 +23,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Clapperboard,
   ArrowLeft, ArrowUpRight, Camera, LogOut, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, Columns3, Contrast, Crosshair, Expand, Keyboard, LayoutGrid,
   LayoutPanelLeft, Maximize2, Minimize2, Move, PanelRightClose, PanelRightOpen, RotateCcw, Ruler, Scan, Shrink, Square,
-  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, Undo2, Redo2, Wand2, Activity, SquareStack, Rotate3d, Scissors, Spline, FolderOpen, Star, GraduationCap, Bone, Shapes, FileText, X, type LucideIcon,
+  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, Undo2, Redo2, Wand2, Activity, SquareStack, Rotate3d, Scissors, Spline, FolderOpen, Star, GraduationCap, Bone, Shapes, FileText, Download, X, type LucideIcon,
 } from 'lucide-react'
 import { useConfirmacao } from '../useConfirmacao'
 import { Pilula, Secao } from './partes'
@@ -32,6 +32,8 @@ import EstruturasNo3d from './EstruturasNo3d'
 import PastaPessoal, { type ItemPasta } from './PastaPessoal'
 import MiniaturasGeradas from './MiniaturasGeradas'
 import AulaGuiada, { type EstadoTela, type GeomLesao, type PassoAula } from './AulaGuiada'
+import SalvarComoTomografia from './SalvarComoTomografia'
+import { ehVolume, type TipoSalvar } from '../../lib/estacao/salvarComoTomografia'
 import { desenhoNoQuadro, type MarcacaoLesao, type FormaLesao } from '../../lib/estacao/marcacaoLesao'
 import PerfilDensidade from './PerfilDensidade'
 import GravarVideo from './GravarVideo'
@@ -406,6 +408,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [perfilAberto, setPerfilAberto] = useState<string | null>(null)
   // 05/12/2026: o painel da direita virou uma grade de icones; so a secao escolhida aparece
   const [grupoPainel, setGrupoPainel] = useState<ChaveGrupo>('protocolos')
+  // "Salvar como" da tomografia/RM (item 12): lista com caixinhas dos 4 tipos
+  const [salvarComoAberto, setSalvarComoAberto] = useState(false)
+  const [salvandoComo, setSalvandoComo] = useState(false)
   const gruposVisiveis = GRUPOS_PAINEL.filter((g) => (g.chave !== 'ficha' || Boolean(painelFicha)) && (g.chave !== 'estruturas' || curationId !== undefined))
   // planejamento educacional (Onda 3, itens 5 e 7): canal e implante virtual
   const [plan, setPlan] = useState<Omit<EstadoPlanejamento, 'folga'>>({
@@ -771,6 +776,42 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     a.href = url
     a.download = `radix-${plano}.png`
     a.click()
+  }
+
+  function baixarArquivo(url: string, nome: string) {
+    const a = document.createElement('a')
+    a.href = url
+    a.download = nome
+    a.click()
+  }
+
+  // "Salvar como" da tomografia/RM (item 12): para cada tipo marcado, dispara a
+  // acao que ja existe. O volume axial baixa a serie em DICOM (ZIP); as
+  // reformatacoes e os melhores momentos abrem o painel correspondente (de onde
+  // a pessoa escolhe o que enviar); as marcadas baixam a imagem do quadro atual.
+  async function salvarComoTomo(tipos: TipoSalvar[]) {
+    setSalvandoComo(true)
+    try {
+      for (const tipo of tipos) {
+        if (tipo === 'volume_axial' && typeof curationId === 'number') {
+          const r = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/search/${curationId}/download/dicom.zip`, { credentials: 'include' })
+          if (r.ok) {
+            const url = URL.createObjectURL(await r.blob())
+            baixarArquivo(url, `radix-imago-${curationId}-dicom.zip`)
+            setTimeout(() => URL.revokeObjectURL(url), 10000)
+          }
+        } else if (tipo === 'marcadas') {
+          baixarFoto()
+        } else if (tipo === 'reformatacoes') {
+          setGrupoPainel('pasta')
+        } else if (tipo === 'momentos') {
+          setGrupoPainel('momentos')
+        }
+      }
+    } finally {
+      setSalvandoComo(false)
+      setSalvarComoAberto(false)
+    }
   }
 
   // "Sair": o mesmo da Topbar (a Estacao ocupa a tela inteira, sem a Topbar)
@@ -1166,7 +1207,20 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
         <button type="button" onClick={() => baixarFoto()} aria-label={t('foto')} title={t('foto')} className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-white/10 hover:text-white">
           <Camera aria-hidden="true" className="h-[18px] w-[18px]" />
         </button>
+        {ehVolume(serieAtual?.modalidade) && (
+          <button type="button" onClick={() => setSalvarComoAberto(true)} aria-label={t('salvarComo.abrir')} title={t('salvarComo.abrir')} className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-white/10 hover:text-white">
+            <Download aria-hidden="true" className="h-[18px] w-[18px]" />
+          </button>
+        )}
       </nav>
+
+      <SalvarComoTomografia
+        aberto={salvarComoAberto}
+        curationId={curationId ?? null}
+        ocupado={salvandoComo}
+        onFechar={() => setSalvarComoAberto(false)}
+        aoConfirmar={(tipos) => void salvarComoTomo(tipos)}
+      />
 
       {textoSeta && (
         <div role="dialog" aria-modal="true" aria-label={t('textoSeta.titulo')} className="absolute inset-0 z-[70] flex items-center justify-center bg-black/50">

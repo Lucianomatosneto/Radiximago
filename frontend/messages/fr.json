@@ -4707,7 +4707,35 @@
       "aviso": "Usage éducatif : non validé pour la planification clinique.",
       "erro": "Impossible d’enregistrer la calibration. Réessayez."
     },
-    "linhasReferencia": "Lignes de référence"
+    "linhasReferencia": "Lignes de référence",
+    "salvarComo": {
+      "abrir": "Enregistrer sous (TDM/IRM)",
+      "titulo": "Enregistrer sous",
+      "dica": "Cochez ce que vous voulez garder ou envoyer :",
+      "fechar": "Fermer",
+      "cancelar": "Annuler",
+      "salvar": "Enregistrer",
+      "salvando": "Enregistrement…",
+      "semFicha": "Disponible seulement sur une image avec fiche approuvée.",
+      "tipos": {
+        "volume_axial": {
+          "nome": "Volume axial (DICOM)",
+          "descricao": "La série acquise, en DICOM (ZIP)."
+        },
+        "reformatacoes": {
+          "nome": "Reformations enregistrées",
+          "descricao": "Les reformations gardées dans le dossier de cette série."
+        },
+        "marcadas": {
+          "nome": "Image marquée",
+          "descricao": "La vue actuelle, avec le marquage de la lésion."
+        },
+        "momentos": {
+          "nome": "Meilleurs moments",
+          "descricao": "Les images gardées comme meilleurs moments."
+        }
+      }
+    }
   },
   "Enviar": {
     "botao": "Envoyer",
