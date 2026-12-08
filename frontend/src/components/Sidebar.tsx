@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useSessaoAtual } from '../lib/useVerificarSessao'
 import { paginaInicial } from '../lib/navegacao'
-import { type LucideIcon, Building2, Camera, ChartColumn, Cpu, ClipboardList, Inbox, UsersRound, LayoutDashboard, Library, Lightbulb, LogOut, MessagesSquare, Plug, ScrollText, Settings, Share2, SlidersHorizontal, Star, Tags, Users, Zap, Search, ScanLine, ChevronLeft, ChevronRight } from 'lucide-react'
+import { type LucideIcon, Building2, Camera, ChartColumn, Cpu, ClipboardList, GraduationCap, Inbox, UsersRound, LayoutDashboard, Library, Lightbulb, LogOut, MessagesSquare, Plug, ScrollText, Settings, Share2, SlidersHorizontal, Star, Tags, Users, Zap, Search, ScanLine, ChevronLeft, ChevronRight } from 'lucide-react'
 
 interface ItemMenu {
   chave: string
@@ -60,6 +60,10 @@ const ITENS_MENU: ItemMenu[] = [
   // etapa C (08/11/2026): grupos de envio (cada um cuida dos seus); pesquisador tambem cria (17/11/2026)
   // 22/11/2026 (video): "Grupos" e "Meus grupos" viraram uma tela so, para todos os perfis
   { chave: 'grupos', href: '/grupos', ativo: true, icone: UsersRound, secao: 'ensino' },
+  // Aulas (08/12/2026, item 7): pagina "Minhas aulas" para todos menos alunos
+  // (os mesmos perfis que criam aulas/grupos). Os alunos recebem as aulas
+  // dentro dos grupos, nao gerenciam aqui.
+  { chave: 'aulas', href: '/aulas', ativo: true, icone: GraduationCap, perfis: ['professor', 'pesquisador', 'curador', 'administrador'], secao: 'ensino' },
   // 17/11/2026: grupos de que participo, convites recebidos e (estudante) procurar grupo
   { chave: 'minhasImagens', href: '/minhas-imagens', ativo: true, icone: Star, secao: 'imagens' },
   { chave: 'compartilhadasComigo', href: '/compartilhadas-comigo', ativo: true, icone: Share2, secao: 'imagens' },

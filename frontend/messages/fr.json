@@ -288,7 +288,8 @@
       "grupos": "Groupes",
       "aparelhos": "Appareils du réseau",
       "minhaInstituicao": "Mon institution",
-      "instituicoes": "Institutions"
+      "instituicoes": "Institutions",
+      "aulas": "Cours"
     },
     "novasCompartilhadas": "{quantidade} nouvelle(s)",
     "abrirMenu": "Ouvrir le menu de navigation",
@@ -3302,7 +3303,8 @@
     "voce": "Vous",
     "responder": "Répondre",
     "responderRotulo": "Répondre à {nome}",
-    "origem_link": "entré par le lien"
+    "origem_link": "entré par le lien",
+    "criarAula": "Créer un cours"
   },
   "MeusGrupos": {
     "titulo": "Mes groupes",
@@ -4533,7 +4535,9 @@
       "descritor": "Descripteur (DeCS)",
       "descritorDica": "Cherchez le descripteur de la lésion",
       "estruturaDente": "Structure (dent, Atlas) :",
-      "estruturaNenhum": "— aucune —"
+      "estruturaNenhum": "— aucune —",
+      "descricaoAula": "Description (optionnelle)",
+      "descricaoAulaDica": "Un résumé du cours, pour le retrouver dans Mes cours"
     },
     "perfil": {
       "abrir": "Profil de densité de la mesure {n}",
@@ -5002,5 +5006,23 @@
       "es": "espagnol",
       "fr": "français"
     }
+  },
+  "MinhasAulas": {
+    "titulo": "Mes cours",
+    "explicacao": "Vos cours guidés, avec la date, les groupes et la description. Pour présenter ou modifier un cours, ouvrez l’examen dans la Station.",
+    "vazio": "Vous n’avez encore créé aucun cours. Les cours sont créés dans la Station, à partir d’un examen.",
+    "criadaEm": "Créé le {data}",
+    "turmasRotulo": "Groupes :",
+    "semTurma": "pas encore partagé",
+    "contagem": "{passos} étapes · {perguntas} questions",
+    "apagar": "Supprimer",
+    "apagarTitulo": "Supprimer le cours ?",
+    "apagarTexto": "Le cours « {titulo} » sera supprimé. Cette action est irréversible.",
+    "apagarBotao": "Oui, supprimer",
+    "cancelar": "Annuler",
+    "apagada": "Cours supprimé.",
+    "erroCarregar": "Impossible de charger vos cours.",
+    "erroApagar": "Impossible de supprimer le cours.",
+    "carregando": "Chargement…"
   }
 }

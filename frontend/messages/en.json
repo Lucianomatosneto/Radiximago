@@ -288,7 +288,8 @@
       "grupos": "Groups",
       "aparelhos": "Network devices",
       "minhaInstituicao": "My institution",
-      "instituicoes": "Institutions"
+      "instituicoes": "Institutions",
+      "aulas": "Lessons"
     },
     "novasCompartilhadas": "{quantidade} new",
     "abrirMenu": "Open the navigation menu",
@@ -3302,7 +3303,8 @@
     "voce": "You",
     "responder": "Reply",
     "responderRotulo": "Reply to {nome}",
-    "origem_link": "joined via link"
+    "origem_link": "joined via link",
+    "criarAula": "Create lesson"
   },
   "MeusGrupos": {
     "titulo": "My groups",
@@ -4533,7 +4535,9 @@
       "descritor": "Descriptor (DeCS)",
       "descritorDica": "Search the lesion descriptor",
       "estruturaDente": "Structure (tooth, Atlas):",
-      "estruturaNenhum": "— none —"
+      "estruturaNenhum": "— none —",
+      "descricaoAula": "Description (optional)",
+      "descricaoAulaDica": "A short summary, to find it later in My lessons"
     },
     "perfil": {
       "abrir": "Density profile of measurement {n}",
@@ -5002,5 +5006,23 @@
       "es": "Spanish",
       "fr": "French"
     }
+  },
+  "MinhasAulas": {
+    "titulo": "My lessons",
+    "explicacao": "Your guided lessons, with the date, the classes and the description. To present or edit a lesson, open the exam in the Workstation.",
+    "vazio": "You haven’t created any lessons yet. Lessons are created in the Workstation, from an exam.",
+    "criadaEm": "Created on {data}",
+    "turmasRotulo": "Classes:",
+    "semTurma": "not shared yet",
+    "contagem": "{passos} steps · {perguntas} questions",
+    "apagar": "Delete",
+    "apagarTitulo": "Delete the lesson?",
+    "apagarTexto": "The lesson “{titulo}” will be deleted. This cannot be undone.",
+    "apagarBotao": "Yes, delete",
+    "cancelar": "Cancel",
+    "apagada": "Lesson deleted.",
+    "erroCarregar": "Could not load your lessons.",
+    "erroApagar": "Could not delete the lesson.",
+    "carregando": "Loading…"
   }
 }
