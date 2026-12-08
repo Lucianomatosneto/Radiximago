@@ -1,13 +1,15 @@
 """Criacao e edicao da ficha de curadoria (antes de aprovar/descartar)."""
 
-from fastapi import Depends, HTTPException
+from datetime import datetime, timezone
+
+from fastapi import Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.modules.auth import exigir_perfis, PERFIS_FICHA_ESCRITA
 from app.modules.users import User
 from app.modules.orthanc_references import DestinoImagem, OrthancReference
-from app.modules.curations import Curation, StatusCuradoria, TipoRadiografia
+from app.modules.curations import Curation, CurationHistory, StatusCuradoria, TipoRadiografia
 from app.modules.vocabulario import CurationTermo, TermoVocabulario
 from app.modules.achados import Achado, ErroTecnico, regiao_e_origem
 from app.modules.curations import AlteracaoObservada
@@ -418,6 +420,10 @@ def editar_curadoria(
             f"Ficha {ficha.id} editada com apoio da curadoria por voz.",
         )
 
+    # item 5: o primeiro Salvar fixa a reserva - a ficha deixa de ser "aberta e
+    # nao salva" e passa a ser um rascunho que o curador pode reabrir.
+    if ficha.salvo_em is None:
+        ficha.salvo_em = datetime.now(timezone.utc)
     _registrar_historico(
         db, ficha.id, usuario.id, "edicao",
         ficha.status, ficha.status, "Campos de classificacao da ficha editados.",
@@ -455,4 +461,37 @@ def editar_curadoria(
         "anonimizacao_validada": ficha.anonimizacao_validada,
         "origem": ficha.orthanc_reference.origem if ficha.orthanc_reference else None,
         "atualizado_em": ficha.atualizado_em.isoformat() if ficha.atualizado_em else None,
+        "salvo_em": ficha.salvo_em.isoformat() if ficha.salvo_em else None,
     }
+
+
+@router.post("/{curation_id}/soltar", status_code=status.HTTP_204_NO_CONTENT)
+def soltar_ficha_nao_salva(
+    curation_id: int,
+    usuario: User = Depends(exigir_perfis(*PERFIS_FICHA_ESCRITA)),
+    db: Session = Depends(get_db),
+):
+    """
+    Item 5 (08/12/2026): o curador abriu a imagem mas NAO salvou e esta saindo.
+    Solta a reserva - apaga a ficha "aberta e nao salva" para a imagem voltar a
+    fila. So apaga se: e do proprio curador, ainda esta editavel e NUNCA foi
+    salva (salvo_em NULL). Se ja foi salva (rascunho), NAO apaga - fica para o
+    curador reabrir (requisito 5.2). Idempotente: devolve 204 de qualquer jeito.
+    """
+    ficha = db.query(Curation).filter(Curation.id == curation_id).first()
+    if (
+        ficha is not None
+        and ficha.curador_id == usuario.id
+        and ficha.status in STATUS_EDITAVEIS
+        and ficha.salvo_em is None
+    ):
+        # uma ficha nunca salva so tem o historico de criacao; apaga isso e a
+        # ficha (as demais tabelas ligadas ou tem CASCADE ou nao existem ainda).
+        db.query(CurationHistory).filter(CurationHistory.curation_id == ficha.id).delete(synchronize_session=False)
+        _registrar_auditoria(
+            db, usuario.id, "ficha_nao_salva_solta", ficha.id, "sucesso",
+            f"Ficha {ficha.id} (aberta e nao salva) solta pelo curador {usuario.id}; imagem volta a fila.",
+        )
+        db.delete(ficha)
+        db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

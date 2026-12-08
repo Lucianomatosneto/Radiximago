@@ -194,6 +194,39 @@ export default function CuradoriaPage() {
   const autoAbriuPrimeiraRef = useRef(false)
 
   const [fichaAtiva, setFichaAtiva] = useState<FichaAtiva | null>(null)
+  // item 5 (08/12/2026): a ficha so fica reservada depois do primeiro Salvar.
+  // Enquanto `fichaSalva` for false, sair da imagem (proxima/anterior,
+  // finalizar, trocar de imagem ou fechar a tela) "solta" a ficha - o servidor
+  // apaga a ficha nao salva e a imagem volta para a fila. Os refs acompanham o
+  // valor mais recente para o cleanup de desmontagem (quando o React descarta a
+  // tela) poder soltar a ficha sem depender do fechamento do render.
+  const [fichaSalva, setFichaSalva] = useState(false)
+  const fichaAtivaRef = useRef<FichaAtiva | null>(null)
+  const fichaSalvaRef = useRef(false)
+  useEffect(() => { fichaAtivaRef.current = fichaAtiva }, [fichaAtiva])
+  useEffect(() => { fichaSalvaRef.current = fichaSalva }, [fichaSalva])
+  // item 5: soltar a ficha nao salva quando o curador fecha a aba/recarrega
+  // (beforeunload -> sendBeacon) ou sai da tela de curadoria (desmontagem ->
+  // fetch keepalive). Best-effort: se nao chegar, a ficha vazia so fica e e
+  // reaproveitada na proxima abertura - sem regressao em relacao a hoje.
+  useEffect(() => {
+    const aoFechar = () => {
+      const atual = fichaAtivaRef.current
+      if (atual && !fichaSalvaRef.current) {
+        navigator.sendBeacon?.(`${process.env.NEXT_PUBLIC_API_URL}/curation/${atual.curationId}/soltar`)
+      }
+    }
+    window.addEventListener('beforeunload', aoFechar)
+    return () => {
+      window.removeEventListener('beforeunload', aoFechar)
+      const atual = fichaAtivaRef.current
+      if (atual && !fichaSalvaRef.current) {
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${atual.curationId}/soltar`, {
+          method: 'POST', credentials: 'include', keepalive: true,
+        }).catch(() => {})
+      }
+    }
+  }, [])
   // verificacao de texto gravado na imagem (ver AvisoTextoNaImagem)
   // cortes: exame em volume (tomografia) - a ficha vale para todos os cortes
   const [textoNaImagem, setTextoNaImagem] = useState<{ situacao: string | null; regioes: number | null; cortes: number }>({
@@ -823,6 +856,12 @@ export default function CuradoriaPage() {
     }
     const ficha = await resposta.json()
     setFichaAtiva({ curationId: ficha.id, orthancReferenceId })
+    // item 5: ficha ja salva antes (rascunho) fica reservada; ficha recem-aberta
+    // (salvo_em vazio) e solta se o curador sair sem salvar. Escrevo os refs de
+    // forma sincrona para a proxima navegacao ler o valor certo na hora.
+    fichaAtivaRef.current = { curationId: ficha.id, orthancReferenceId }
+    fichaSalvaRef.current = !!ficha.salvo_em
+    setFichaSalva(!!ficha.salvo_em)
     setTextoNaImagem({ situacao: ficha.texto_na_imagem ?? null, regioes: ficha.texto_regioes ?? null, cortes: ficha.cortes ?? 1 })
     setStatusFicha(ficha.status ?? 'em_analise')
     setSegundaOpiniaoReview(null)
@@ -865,8 +904,30 @@ export default function CuradoriaPage() {
     })
   }
 
+  // item 5: pede ao servidor para soltar a ficha que esta aberta e nunca foi
+  // salva. O servidor so apaga se for do proprio curador, ainda editavel e nao
+  // salva (salvo_em vazio); ja salvas sao mantidas. Best-effort: se a rede
+  // falhar, o comportamento volta a ser o de antes (a ficha vazia fica, e e
+  // reaproveitada quando o curador abre a imagem de novo) - sem regressao.
+  async function soltarFicha(curationId: number) {
+    try {
+      await fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${curationId}/soltar`, {
+        method: 'POST',
+        credentials: 'include',
+      })
+    } catch {
+      /* best-effort: ignora falha de rede */
+    }
+  }
+
   async function abrirImagem(imagem: ImagemPendente, indiceNavegacao?: number) {
     if (!autenticado || criandoId !== null) return
+    // trocar de imagem sem ter salvo a atual: solta a ficha anterior para ela
+    // voltar a fila antes de abrir a proxima
+    const anterior = fichaAtivaRef.current
+    if (anterior && !fichaSalvaRef.current) {
+      await soltarFicha(anterior.curationId)
+    }
     setCriandoId(imagem.orthanc_reference_id)
     setErroFila('')
     // Toda imagem nova comeca sem nenhum dos dois sinais de "carregou" -
@@ -962,6 +1023,14 @@ export default function CuradoriaPage() {
   }
 
   function finalizarFichaAtiva() {
+    // item 5: saiu da imagem sem salvar -> solta a ficha (volta para a fila)
+    const atual = fichaAtivaRef.current
+    if (atual && !fichaSalvaRef.current) {
+      void soltarFicha(atual.curationId)
+    }
+    fichaAtivaRef.current = null
+    fichaSalvaRef.current = false
+    setFichaSalva(false)
     setFichaAtiva(null)
     setViewerInfo(null)
     setForm(FORM_VAZIO)
@@ -1005,6 +1074,10 @@ export default function CuradoriaPage() {
         setErroFormulario(await extrairErro(resposta, t('ficha.erroSalvarRascunho')))
         return false
       }
+      // item 5: salvou (mesmo auto-save silencioso) -> a ficha fica reservada e
+      // nao e mais solta ao sair. O servidor fixou o salvo_em no mesmo PATCH.
+      setFichaSalva(true)
+      fichaSalvaRef.current = true  // sincrono: aprovar() navega logo em seguida
       if (!opcoes?.silencioso) {
         setRascunhoSalvo(true)
         setTimeout(() => setRascunhoSalvo(false), 2000)
@@ -1118,6 +1191,9 @@ export default function CuradoriaPage() {
       }
       setModalMotivo(null)
       setMotivoTexto('')
+      // item 5: ficha processada (descarte/acao) - nao deve ser "solta" ao
+      // avancar para a proxima
+      fichaSalvaRef.current = true
       await irParaProxima()
     } catch {
       setErroMotivo(t('modalMotivo.erroConcluirAcao'))
