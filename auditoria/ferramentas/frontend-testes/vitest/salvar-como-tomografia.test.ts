@@ -31,3 +31,31 @@ describe('acoesSelecionadas / podeSalvar', () => {
     expect(podeSalvar({ reformatacoes: true })).toBe(true)
   })
 })
+
+import { montarResumoImpressao, type TextosImpressao } from '../../../../frontend/src/lib/estacao/salvarComoTomografia'
+
+const TEXTOS: TextosImpressao = {
+  titulo: 'Resumo da curadoria', descricao: 'Descrição', achados: 'Achados', marcacoes: 'Marcações',
+  medicoes: 'Medições', marcacaoLinha: '{plano}, corte {corte}', semConteudo: 'Sem conteúdo.', rodape: 'uso educacional',
+}
+
+describe('montarResumoImpressao (impressão do item 12.3)', () => {
+  it('monta descrição, achados, marcações e medições; escapa HTML', () => {
+    const html = montarResumoImpressao(
+      { tipo_radiografia: 'tomografia', descricao_didatica: 'Lesão <b>no</b> ápice', achado_principal: 'lesao_periapical',
+        marcacoes: [{ plano: 'axial', corte: 20 }] },
+      [{ nome: 'Medida 1', texto: '12,3 mm' }],
+      TEXTOS,
+    )
+    expect(html).toContain('Resumo da curadoria')
+    expect(html).toContain('Descrição')
+    expect(html).toContain('Lesão &lt;b&gt;no&lt;/b&gt; ápice') // escapado, sem injetar <b>
+    expect(html).toContain('axial, corte 20')
+    expect(html).toContain('Medida 1')
+    expect(html).toContain('12,3 mm')
+  })
+  it('sem nada: mostra o aviso de sem conteúdo', () => {
+    const html = montarResumoImpressao({}, [], TEXTOS)
+    expect(html).toContain('Sem conteúdo.')
+  })
+})

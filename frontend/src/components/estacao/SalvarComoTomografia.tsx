@@ -23,13 +23,15 @@ export default function SalvarComoTomografia({
   /** true enquanto um download esta em andamento (trava o botao) */
   ocupado?: boolean
   onFechar: () => void
-  aoConfirmar: (tipos: TipoSalvar[]) => void
+  aoConfirmar: (tipos: TipoSalvar[], imprimir: boolean) => void
 }) {
   const t = useTranslations('Estacao.salvarComo')
   const [sel, setSel] = useState<SelecaoSalvar>({})
+  const [imprimir, setImprimir] = useState(false)
+  const temFicha = typeof curationId === 'number'
 
   // cada vez que abre, comeca limpo
-  useEffect(() => { if (aberto) setSel({}) }, [aberto])
+  useEffect(() => { if (aberto) { setSel({}); setImprimir(false) } }, [aberto])
 
   useEffect(() => {
     function aoTeclar(ev: KeyboardEvent) {
@@ -73,12 +75,21 @@ export default function SalvarComoTomografia({
           })}
         </ul>
 
+        {/* acao a parte: imprimir a descricao da curadoria + marcacoes + medicoes (item 12.3) */}
+        <label className={`mt-1.5 flex cursor-pointer items-start gap-2 rounded-lg border border-white/10 bg-black/20 p-2 ${temFicha ? 'hover:bg-white/5' : 'cursor-not-allowed opacity-50'}`}>
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-teal-400" checked={imprimir} disabled={!temFicha} onChange={(e) => setImprimir(e.target.checked)} />
+          <span className="min-w-0">
+            <span className="block text-sm text-slate-100">{t('imprimir.nome')}</span>
+            <span className="block text-[11px] text-slate-400">{temFicha ? t('imprimir.descricao') : t('semFicha')}</span>
+          </span>
+        </label>
+
         <div className="mt-4 flex justify-end gap-2">
           <button type="button" onClick={onFechar} className={BOTAO_SECUNDARIO}>{t('cancelar')}</button>
           <button
             type="button"
-            disabled={!podeSalvar(sel) || ocupado}
-            onClick={() => aoConfirmar(acoesSelecionadas(sel))}
+            disabled={(!podeSalvar(sel) && !imprimir) || ocupado}
+            onClick={() => aoConfirmar(acoesSelecionadas(sel), imprimir)}
             className={`${BOTAO_PRINCIPAL} disabled:opacity-40`}
           >
             <Download aria-hidden="true" className="h-4 w-4" />{ocupado ? t('salvando') : t('salvar')}
