@@ -24,6 +24,7 @@ from app.modules.achados import ErroTecnico, erro_vale_para_exame
 ROTULO_EXAME = {
     "periapical": "Periapical", "interproximal": "Interproximal", "oclusal": "Oclusal",
     "panoramica": "Panorâmica", "tomografia": "Tomografia (TCFC)",
+    "ressonancia": "Ressonância magnética",
 }
 
 

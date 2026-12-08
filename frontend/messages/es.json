@@ -390,7 +390,8 @@
       "tipoRadiografia": "Tipo de radiografía",
       "achadoPrincipal": "Hallazgo principal",
       "qualidadeTecnica": "Calidad técnica",
-      "achadosEQualidade": "Hallazgos y calidad"
+      "achadosEQualidade": "Hallazgos y calidad",
+      "odonto": "Imágenes radiográficas odontológicas"
     },
     "categorias": {
       "periapicais": "Periapicales",
@@ -405,7 +406,9 @@
       "tratamentoEndodontico": "Tratamiento endodóntico",
       "errosTecnicos": "Errores técnicos",
       "altaQualidade": "Imágenes de alta calidad didáctica",
-      "tomografias": "Tomografías (TCHC)"
+      "tomografias": "Tomografías (TCHC)",
+      "raioX": "Rayos X",
+      "ressonancia": "Resonancia magnética"
     },
     "totalSingular": "imagen disponible en total",
     "totalPlural": "imágenes disponibles en total",
@@ -422,7 +425,9 @@
       "tratamentoEndodontico": "conductos obturados, núcleos y fallas",
       "errosTecnicos": "posicionamiento, exposición y procesamiento",
       "altaQualidade": "calidad técnica óptima para la enseñanza"
-    }
+    },
+    "verTipos": "Ver tipos",
+    "voltarTipos": "Volver a los tipos"
   },
   "ImagensRecebidas": {
     "titulo": "Imágenes recibidas",
@@ -550,7 +555,8 @@
         "panoramica": "Panorámica",
         "interproximal": "Interproximal",
         "oclusal": "Oclusal",
-        "tomografia": "Tomografía (TCHC)"
+        "tomografia": "Tomografía (TCHC)",
+        "ressonancia": "Resonancia magnética"
       },
       "genero": {
         "masculino": "Masculino",
