@@ -136,4 +136,46 @@ describe('montador: campo de tentativas na pergunta', () => {
     act(() => aoMarcar!({ alvo: [0, 0, 10], raio_mm: 5, raio_b_mm: 5, seta_cauda: [5, 0, 10], normal: [0, 0, 1], cima: [0, 1, 0], plano_lesao: 'axial' }))
     expect(await screen.findByText('Lesão marcada.')).toBeTruthy()
   })
+
+  it('método Caixa 3D: retângulo + primeiro/último corte fecham os seis limites e salvam', async () => {
+    const usuario = userEvent.setup()
+    let aoMarcar: ((g: unknown) => void) | null = null
+    const marcarLesao = vi.fn((_forma: string, cb: (g: unknown) => void) => { aoMarcar = cb })
+    const { servidor } = montar(
+      {
+        'GET /aulas?serie=S1': { corpo: { minhas: [], compartilhadas: [] } },
+        'GET /grupos': { corpo: [{ id: 1, nome: 'Turma' }] },
+        'POST /aulas': { corpo: { id: 10 } },
+      },
+      { marcarLesao, mostrarMarcacao: vi.fn(), centroAtual: () => [1, 2, 3] },
+    )
+    await usuario.click(await screen.findByRole('button', { name: /Nova aula/ }))
+    await usuario.type(screen.getByLabelText('Título da aula'), 'Aula caixa')
+    await usuario.click(screen.getByRole('button', { name: '+ Pergunta' }))
+    await usuario.type(screen.getByLabelText(/Estrutura \(resposta\)/), 'Cisto')
+
+    // método Caixa 3D: a forma vira retângulo e aparecem a dica e os cortes "da caixa"
+    await usuario.click(screen.getByRole('button', { name: /Caixa 3D/ }))
+    expect(screen.getByText(/fecha a caixa/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: /1º corte da caixa/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Último corte da caixa/ })).toBeTruthy()
+
+    // marca o retângulo na imagem (a Estação devolve a geometria)
+    await usuario.click(screen.getByRole('button', { name: /Marcar na imagem/ }))
+    expect(marcarLesao.mock.calls[0][0]).toBe('retangulo')
+    act(() => aoMarcar!({ alvo: [0, 0, 10], raio_mm: 6, raio_b_mm: 3, seta_cauda: null, normal: [0, 0, 1], cima: [0, 1, 0], plano_lesao: 'axial' }))
+    // primeiro e último corte da caixa
+    await usuario.click(screen.getByRole('button', { name: /1º corte da caixa/ }))
+    await usuario.click(screen.getByRole('button', { name: /Último corte da caixa/ }))
+
+    // salva: o passo vai como caixa 3D com os seis limites calculados
+    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(servidor.pedidos.some((p) => p.metodo === 'POST' && p.caminho === '/aulas')).toBe(true))
+    const post = servidor.pedidos.find((p) => p.metodo === 'POST' && p.caminho === '/aulas')!
+    const passo = (post.corpo as { passos: Array<Record<string, unknown>> }).passos[0]
+    expect(passo.metodo).toBe('caixa')
+    expect(passo.forma).toBe('retangulo')
+    expect(Array.isArray(passo.caixa_min)).toBe(true)
+    expect(Array.isArray(passo.caixa_max)).toBe(true)
+  })
 })
