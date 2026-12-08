@@ -497,14 +497,20 @@ function EditorMarcacoesSugeridas({
         role="dialog"
         aria-modal="true"
         aria-labelledby="titulo-nova-marcacao"
-        className="flex max-h-[92vh] w-full max-w-4xl flex-col gap-3 overflow-y-auto rounded-xl border border-pink-400/60 bg-base-surface p-4 shadow-2xl"
+        /* 08/12/2026 (item 6): a janela abre quase em tela cheia e a imagem
+         * ocupa todo o espaco (como no OHIF), nao mais num cartao pequeno.
+         * A <MarcadorAchado> ja ajusta a imagem ao container mantendo a
+         * proporcao (object-contain), entao basta dar-lhe uma area grande. */
+        className="flex h-[96vh] w-full max-w-[96vw] flex-col gap-3 rounded-xl border border-pink-400/60 bg-base-surface p-4 shadow-2xl"
       >
-        <h2 id="titulo-nova-marcacao" className="text-sm font-semibold text-ink">
+        <h2 id="titulo-nova-marcacao" className="shrink-0 text-sm font-semibold text-ink">
           {t('item.novaMarcacao')}
         </h2>
-        <p className="text-xs text-slate-400">{t('item.editorDica')}</p>
-        <MarcadorAchado orthancReferenceId={orthancReferenceId} marcacoes={marcacoes} onMarcar={setMarcacoes} />
-        <div className="flex justify-end gap-2">
+        <p className="shrink-0 text-xs text-slate-400">{t('item.editorDica')}</p>
+        <div className="min-h-0 flex-1">
+          <MarcadorAchado orthancReferenceId={orthancReferenceId} marcacoes={marcacoes} onMarcar={setMarcacoes} />
+        </div>
+        <div className="flex shrink-0 justify-end gap-2">
           <button type="button" onClick={onCancelar} className="rounded-lg border border-base-border px-3 py-1.5 text-xs text-slate-300 hover:bg-white/5">
             {t('item.cancelar')}
           </button>
