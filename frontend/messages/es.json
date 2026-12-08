@@ -4529,7 +4529,11 @@
       "caixaDica": "Dibuje el rectángulo en un corte y marque el primer y el último corte: así se cierra la caja (límites anteroposterior, lateral y superoinferior).",
       "lesaoMarcada": "Lesión marcada.",
       "lesaoSemMarca": "Sin marca. Use \"Marcar en la imagen\" o la cruz + radio.",
-      "marcacaoCamada": "Marca de la lesión"
+      "marcacaoCamada": "Marca de la lesión",
+      "descritor": "Descriptor (DeCS)",
+      "descritorDica": "Busque el descriptor de la lesión",
+      "estruturaDente": "Estructura (diente, Atlas):",
+      "estruturaNenhum": "— ninguno —"
     },
     "perfil": {
       "abrir": "Perfil de densidad de la medida {n}",

@@ -11,7 +11,7 @@
  * responde. A correcao e na hora e nada da resposta e guardado (decisao do
  * Luciano, LGPD). Rotas em backend/app/modules/aulas_router.py.
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { ArrowDown, ArrowUp, Box, ChevronLeft, ChevronRight, Circle, Crosshair, Egg, HelpCircle, Layers, MapPin, MoveUpRight, Play, Plus, Square, Trash, X } from 'lucide-react'
@@ -20,6 +20,9 @@ import { Pilula } from './partes'
 import { BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, CAMPO, SUCESSO } from './estilo'
 import { detalheErro } from '../../lib/detalheErro'
 import { caixaDaMarcacao, type FormaLesao } from '../../lib/estacao/marcacaoLesao'
+import BuscaTermos from '../pesquisa/BuscaTermos'
+import { DENTES_FDI, itensDoVocabulario, type TermoVocabularioApi } from '../../lib/catalogoTermos'
+import { BotaoDefinicao, TextoDefinicao, useDefinicaoAchado } from '../visualizador/DefinicaoAchado'
 
 /** geometria que a Estacao devolve quando o curador marca a lesao (Fase B) */
 export interface GeomLesao {
@@ -69,6 +72,11 @@ export interface PassoAula extends EstadoTela {
   // do retangulo + faixa de cortes; so o servidor usa, para a conta de acerto.
   caixa_min?: number[] | null
   caixa_max?: number[] | null
+  // Parte 2 (08/12/2026): a marca fica ligada a um DESCRITOR (DeCS, o mesmo
+  // seletor da curadoria/busca) e a uma ESTRUTURA por numero de dente (FDI),
+  // para a resposta do aluno mostrar o descritor + a ficha do Atlas.
+  descritor?: string
+  estrutura?: string
   /** so para quem nao e dono: a pergunta vem sem a resposta */
   pergunta?: boolean
 }
@@ -110,6 +118,8 @@ interface GabaritoItem {
   corte_fim?: number[] | null
   caixa_min?: number[] | null
   caixa_max?: number[] | null
+  descritor?: string
+  estrutura?: string
 }
 
 export interface PropsAula {
@@ -163,6 +173,16 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
   const [erro, setErro] = useState('')
   const [mensagem, setMensagem] = useState('')
   const [salvando, setSalvando] = useState(false)
+  // vocabulario controlado para o seletor de descritor (o MESMO da curadoria/busca)
+  const tTermos = useTranslations('BuscaTermos')
+  const [vocabulario, setVocabulario] = useState<TermoVocabularioApi[]>([])
+  const catalogoDescritores = useMemo(
+    () => itensDoVocabulario(vocabulario, (lista) => tTermos('sinonimos', { lista })),
+    [vocabulario, tTermos],
+  )
+  // resposta do aluno (parte 2): "?" com o descritor (DeCS) + a ficha do Atlas
+  // do dente (estrutura), reaproveitando o mesmo mecanismo do visualizador
+  const { abertas: definicoesAbertas, alternar: alternarDefinicao } = useDefinicaoAchado()
 
   const carregar = useCallback(async () => {
     if (!serie) return
@@ -187,6 +207,16 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
     })
     return () => { vivo = false }
   }, [])
+
+  // vocabulario para o seletor de descritor: carrega so quem cria aula, uma vez
+  useEffect(() => {
+    if (!podeCriar || vocabulario.length > 0) return
+    let vivo = true
+    void pedir('/vocabulario').then((r) => {
+      if (vivo && r.ok && Array.isArray(r.dados?.termos)) setVocabulario(r.dados.termos)
+    })
+    return () => { vivo = false }
+  }, [podeCriar, vocabulario.length])
 
   // previa da marcacao enquanto o curador monta: mostra sobre os cortes a
   // pergunta marcada do rascunho; limpa ao sair (Fase B).
@@ -480,6 +510,23 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
                     )}
                     {p.metodo === 'caixa' && <p className="text-[11px] text-slate-500">{t('caixaDica')}</p>}
                     <p className="text-[11px] text-slate-500">{p.normal ? t('lesaoMarcada') : t('lesaoSemMarca')}</p>
+                    {/* Parte 2: descritor (DeCS, o mesmo seletor da curadoria/busca) + estrutura por dente (Atlas) */}
+                    <div className="border-t border-white/10 pt-1.5">
+                      <BuscaTermos
+                        catalogo={catalogoDescritores}
+                        selecionados={p.descritor ? [{ tipo: 'vocab' as const, valor: p.descritor, rotulo: p.descritor }] : []}
+                        onChange={(lista) => mudarPasso(i, { descritor: lista.length ? lista[lista.length - 1].rotulo : '' })}
+                        rotuloCampo={t('descritor')}
+                        placeholder={t('descritorDica')}
+                      />
+                    </div>
+                    <label className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                      {t('estruturaDente')}
+                      <select value={p.estrutura ?? ''} onChange={(e) => mudarPasso(i, { estrutura: e.target.value })} className={`${CAMPO} w-auto`} aria-label={t('estruturaDente')}>
+                        <option value="">{t('estruturaNenhum')}</option>
+                        {DENTES_FDI.map((fdi) => <option key={fdi} value={String(fdi)}>{fdi}</option>)}
+                      </select>
+                    </label>
                   </div>
                 )}
                 <button type="button" onClick={() => atualizarComATela(i)} className="inline-flex items-center gap-1 text-[11px] text-slate-400 underline decoration-white/20 underline-offset-2 hover:text-white">
@@ -542,6 +589,11 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
                   {perguntas.map(({ p, i }) => {
                     const gab = resultado.gabarito.find((g) => g.numero === i + 1)
                     const estado = resultados[i] // true | false | undefined
+                    const dente = gab?.estrutura ? Number(gab.estrutura) : NaN
+                    const dentes = Number.isInteger(dente) && dente > 0 ? [dente] : []
+                    const temFicha = Boolean(gab?.descritor) || dentes.length > 0
+                    const rotuloFicha = gab?.descritor || (dentes.length ? `${t('estruturaDente')} ${gab?.estrutura}` : '')
+                    const chaveFicha = `res-${i}`
                     return (
                       <li key={i} className="flex flex-wrap items-center gap-1.5 rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-sm">
                         <span className={estado === true ? 'text-teal-200' : estado === false ? 'text-red-300' : 'text-slate-400'}>
@@ -555,6 +607,14 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
                         }}>
                           <span className="inline-flex items-center gap-1"><MapPin aria-hidden="true" className="h-3 w-3" />{t('verMarcacao')}</span>
                         </Pilula>
+                        {temFicha && (
+                          <BotaoDefinicao achado={rotuloFicha} aberta={Boolean(definicoesAbertas[chaveFicha])} onClick={() => void alternarDefinicao(chaveFicha, gab?.descritor ?? '', dentes)} />
+                        )}
+                        {definicoesAbertas[chaveFicha] && (
+                          <div className="w-full">
+                            <TextoDefinicao achado={rotuloFicha} resultado={definicoesAbertas[chaveFicha]} />
+                          </div>
+                        )}
                       </li>
                     )
                   })}

@@ -4529,7 +4529,11 @@
       "caixaDica": "Desenhe o retângulo num corte e marque o primeiro e o último corte: isso fecha a caixa (limites ântero-posterior, lateral e superior-inferior).",
       "lesaoMarcada": "Lesão marcada.",
       "lesaoSemMarca": "Sem marca. Use \"Marcar na imagem\" ou o cruzamento + raio.",
-      "marcacaoCamada": "Marcação da lesão"
+      "marcacaoCamada": "Marcação da lesão",
+      "descritor": "Descritor (DeCS)",
+      "descritorDica": "Busque o descritor da lesão",
+      "estruturaDente": "Estrutura (dente, Atlas):",
+      "estruturaNenhum": "— nenhum —"
     },
     "perfil": {
       "abrir": "Perfil de densidade da medida {n}",

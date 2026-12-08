@@ -168,7 +168,10 @@ describe('montador: campo de tentativas na pergunta', () => {
     await usuario.click(screen.getByRole('button', { name: /1º corte da caixa/ }))
     await usuario.click(screen.getByRole('button', { name: /Último corte da caixa/ }))
 
-    // salva: o passo vai como caixa 3D com os seis limites calculados
+    // estrutura por dente (Atlas): escolhe o dente 11
+    await usuario.selectOptions(screen.getByLabelText(/Estrutura \(dente, Atlas\)/), '11')
+
+    // salva: o passo vai como caixa 3D com os seis limites calculados + a estrutura
     await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(servidor.pedidos.some((p) => p.metodo === 'POST' && p.caminho === '/aulas')).toBe(true))
     const post = servidor.pedidos.find((p) => p.metodo === 'POST' && p.caminho === '/aulas')!
@@ -177,5 +180,33 @@ describe('montador: campo de tentativas na pergunta', () => {
     expect(passo.forma).toBe('retangulo')
     expect(Array.isArray(passo.caixa_min)).toBe(true)
     expect(Array.isArray(passo.caixa_max)).toBe(true)
+    expect(passo.estrutura).toBe('11')
+  })
+})
+
+describe('resposta do aluno: descritor + ficha do Atlas no fim', () => {
+  const ROTEIRO_FICHA = {
+    id: 8, titulo: 'Aula T', serie_uid: 'S1', e_dono: false,
+    passos: [CENA, { ...PERGUNTA, estrutura: '11', descritor: 'Cisto' }], grupos: [],
+  }
+  const GABARITO_FICHA = { perguntas: [{ numero: 2, resposta: 'Forame mentual', alvo: [12, 22, 30], raio_mm: 4, descritor: 'Cisto', estrutura: '11' }] }
+
+  it('ao finalizar, o "?" abre o descritor e a anatomia do dente (Atlas)', async () => {
+    const usuario = userEvent.setup()
+    const { clicar } = montar({
+      'GET /aulas?serie=S1': { corpo: { minhas: [], compartilhadas: [ROTEIRO_FICHA] } },
+      'GET /grupos': { status: 403 },
+      'GET /aulas/8': { corpo: ROTEIRO_FICHA },
+      'GET /aulas/8/gabarito': { corpo: GABARITO_FICHA },
+      'POST /aulas/8/passos/2/responder': { corpo: { acerto: true } },
+      'GET /anatomia/dentes/11': { corpo: { descricao: 'Texto anatômico de teste do Atlas.', tem_imagem: false } },
+    })
+    await usuario.click(await screen.findByRole('button', { name: 'Apresentar Aula T' }))
+    await usuario.click(await screen.findByRole('button', { name: /Próximo/ }))
+    await clicar([12, 22, 30])
+    await usuario.click(screen.getByRole('button', { name: 'Finalizar' }))
+    // o "?" do descritor aparece no resultado; clicar traz a ficha do Atlas
+    await usuario.click(await screen.findByRole('button', { name: 'O que é Cisto?' }))
+    expect(await screen.findByText(/Texto anatômico de teste do Atlas/, {}, { timeout: 3000 })).toBeTruthy()
   })
 })
