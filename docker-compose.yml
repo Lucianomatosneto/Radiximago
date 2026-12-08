@@ -58,10 +58,10 @@ services:
   # --- Servidor DICOM Orthanc ---
   radix-orthanc:
     # Versao fixada pelo resumo (digest) da imagem.
-    # PRODUCAO (producao3, 08/12/2026): segurada na imagem 26.6.1 (83a1f988), a que
-    # ja roda na producao. A troca para 25738bc (26.11.1) e um passo proprio e
-    # conferido, com backup do volume orthanc_data antes (ver ramo producao4).
-    image: orthancteam/orthanc@sha256:83a1f988c9790a8ec018d00bad2d23d29703313e10ec59ecbeb827b5fa8e0aee
+    # PRODUCAO (producao4, 08/12/2026): troca conferida para 26.11.1 (25738bc),
+    # feita SO depois do backup do volume orthanc_data. Volta para 26.6.1
+    # (83a1f988) exige restaurar o volume antes (o indice pode ter sido migrado).
+    image: orthancteam/orthanc@sha256:25738bcd515926ac8d33cacf09729a410a32c0a65d6cb8e61bd86fce81a4cd30
     container_name: radix-orthanc
     logging: *registros
     restart: unless-stopped
