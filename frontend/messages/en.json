@@ -4529,7 +4529,11 @@
       "caixaDica": "Draw the rectangle on one slice and mark the first and last slice: that closes the box (anterior–posterior, lateral and superior–inferior limits).",
       "lesaoMarcada": "Lesion marked.",
       "lesaoSemMarca": "Not marked. Use \"Mark on the image\" or the crosshair + radius.",
-      "marcacaoCamada": "Lesion marking"
+      "marcacaoCamada": "Lesion marking",
+      "descritor": "Descriptor (DeCS)",
+      "descritorDica": "Search the lesion descriptor",
+      "estruturaDente": "Structure (tooth, Atlas):",
+      "estruturaNenhum": "— none —"
     },
     "perfil": {
       "abrir": "Density profile of measurement {n}",

@@ -4529,7 +4529,11 @@
       "caixaDica": "Dessinez le rectangle sur une coupe et marquez la première et la dernière coupe : cela ferme la boîte (limites antéropostérieure, latérale et supéro-inférieure).",
       "lesaoMarcada": "Lésion marquée.",
       "lesaoSemMarca": "Non marquée. Utilisez « Marquer sur l'image » ou la croix + rayon.",
-      "marcacaoCamada": "Repère de la lésion"
+      "marcacaoCamada": "Repère de la lésion",
+      "descritor": "Descripteur (DeCS)",
+      "descritorDica": "Cherchez le descripteur de la lésion",
+      "estruturaDente": "Structure (dent, Atlas) :",
+      "estruturaNenhum": "— aucune —"
     },
     "perfil": {
       "abrir": "Profil de densité de la mesure {n}",
