@@ -14,10 +14,21 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, HelpCircle, MapPin, Play, Plus, Trash, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Circle, Crosshair, Egg, HelpCircle, Layers, MapPin, MoveUpRight, Play, Plus, Trash, X } from 'lucide-react'
 import { useConfirmacao } from '../useConfirmacao'
 import { Pilula } from './partes'
-import { BOTAO_PRINCIPAL, CAMPO, SUCESSO } from './estilo'
+import { BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, CAMPO, SUCESSO } from './estilo'
+
+/** geometria que a Estacao devolve quando o curador marca a lesao (Fase B) */
+export interface GeomLesao {
+  alvo: number[]
+  raio_mm: number
+  raio_b_mm?: number
+  seta_cauda?: number[] | null
+  normal: number[]
+  cima: number[]
+  plano_lesao: 'axial' | 'sagital' | 'coronal'
+}
 
 const API = process.env.NEXT_PUBLIC_API_URL
 const PASSOS_MAX = 30
@@ -41,6 +52,17 @@ export interface PassoAula extends EstadoTela {
   /** tentativas que o aluno tem na pergunta (Fase A, 08/12/2026); o aluno ve
    *  este numero, mas nao a marcacao certa, que so aparece no fim da atividade */
   tentativas?: number
+  // Fase B (08/12/2026): marcacao 3D da lesao. A geometria (alvo, raios, normal,
+  // cima, cortes) vem da Estacao ao "Marcar na imagem"; so o dono/gabarito a ve.
+  forma?: 'circulo' | 'oval' | 'seta'
+  metodo?: 'centro' | 'inicio_fim'
+  plano_lesao?: 'axial' | 'sagital' | 'coronal'
+  raio_b_mm?: number
+  normal?: number[] | null
+  cima?: number[] | null
+  seta_cauda?: number[] | null
+  corte_inicio?: number[] | null
+  corte_fim?: number[] | null
   /** so para quem nao e dono: a pergunta vem sem a resposta */
   pergunta?: boolean
 }
@@ -70,6 +92,16 @@ interface GabaritoItem {
   resposta: string
   alvo: number[]
   raio_mm: number
+  // Fase B: geometria para desenhar a marcacao certa na revelacao
+  forma?: 'circulo' | 'oval' | 'seta'
+  metodo?: 'centro' | 'inicio_fim'
+  plano_lesao?: 'axial' | 'sagital' | 'coronal'
+  raio_b_mm?: number
+  normal?: number[] | null
+  cima?: number[] | null
+  seta_cauda?: number[] | null
+  corte_inicio?: number[] | null
+  corte_fim?: number[] | null
 }
 
 export interface PropsAula {
@@ -81,6 +113,10 @@ export interface PropsAula {
   irPara: (centro: number[]) => void
   /** liga (funcao) ou desliga (null) o clique nos quadros para responder */
   capturarClique: (aoPonto: ((mundo: number[]) => void) | null) => void
+  /** Fase B: entra no modo de marcar a lesao (arrasto num quadro) e devolve a geometria */
+  marcarLesao?: (forma: 'circulo' | 'oval' | 'seta', aoMarcar: (g: GeomLesao) => void) => void
+  /** Fase B: desenha a marcacao sobre os cortes (previa do curador / revelacao); null limpa */
+  mostrarMarcacao?: (m: PassoAula | null) => void
 }
 
 async function pedir(caminho: string, metodo = 'GET', corpo?: unknown) {
@@ -99,7 +135,7 @@ async function pedir(caminho: string, metodo = 'GET', corpo?: unknown) {
   }
 }
 
-export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPasso, irPara, capturarClique }: PropsAula) {
+export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPasso, irPara, capturarClique, marcarLesao, mostrarMarcacao }: PropsAula) {
   const t = useTranslations('Estacao.aula')
   const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao({ classe: 'tela-estacao' }) // pergunta com o tema escuro da Estacao
   const [minhas, setMinhas] = useState<Roteiro[]>([])
@@ -144,6 +180,15 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
     return () => { vivo = false }
   }, [])
 
+  // previa da marcacao enquanto o curador monta: mostra sobre os cortes a
+  // pergunta marcada do rascunho; limpa ao sair (Fase B).
+  useEffect(() => {
+    if (!mostrarMarcacao) return
+    const marcada = rascunho?.passos.find((p) => p.tipo === 'pergunta' && p.normal) ?? null
+    mostrarMarcacao(marcada)
+    return () => mostrarMarcacao(null)
+  }, [rascunho, mostrarMarcacao])
+
   // ---------------------------------------------------------------- montar
   function novoPasso(tipo: 'cena' | 'pergunta'): PassoAula | null {
     const centro = centroAtual()
@@ -152,7 +197,7 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
       return null
     }
     const base = { ...estadoAtual(), tipo, titulo: '', texto: '', centro }
-    return tipo === 'pergunta' ? { ...base, resposta: '', alvo: centro, raio_mm: 5, tentativas: 3 } : base
+    return tipo === 'pergunta' ? { ...base, resposta: '', alvo: centro, raio_mm: 5, tentativas: 3, forma: 'circulo', metodo: 'centro' } : base
   }
 
   function adicionar(tipo: 'cena' | 'pergunta') {
@@ -297,6 +342,7 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
     setResultado(null)
     setCorrecao(null)
     capturarClique(null)
+    mostrarMarcacao?.(null)
   }
 
   if (!serie) return null
@@ -381,6 +427,37 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
                     </label>
                   </div>
                 )}
+                {p.tipo === 'pergunta' && (
+                  <div className="space-y-1.5 rounded-lg border border-white/10 bg-black/20 p-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] text-slate-400">{t('metodo')}:</span>
+                      <Pilula ativo={(p.metodo ?? 'centro') === 'centro'} onClick={() => mudarPasso(i, { metodo: 'centro', corte_inicio: null, corte_fim: null })}>{t('metodoCentro')}</Pilula>
+                      <Pilula ativo={p.metodo === 'inicio_fim'} onClick={() => mudarPasso(i, { metodo: 'inicio_fim' })}>{t('metodoFaixa')}</Pilula>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] text-slate-400">{t('forma')}:</span>
+                      <Pilula ativo={(p.forma ?? 'circulo') === 'circulo'} onClick={() => mudarPasso(i, { forma: 'circulo' })} rotulo={t('formaCirculo')}><Circle aria-hidden="true" className="h-3.5 w-3.5" /></Pilula>
+                      <Pilula ativo={p.forma === 'oval'} onClick={() => mudarPasso(i, { forma: 'oval' })} rotulo={t('formaOval')}><Egg aria-hidden="true" className="h-3.5 w-3.5" /></Pilula>
+                      <Pilula ativo={p.forma === 'seta'} onClick={() => mudarPasso(i, { forma: 'seta' })} rotulo={t('formaSeta')}><MoveUpRight aria-hidden="true" className="h-3.5 w-3.5" /></Pilula>
+                    </div>
+                    {marcarLesao && (
+                      <button type="button" onClick={() => marcarLesao(p.forma ?? 'circulo', (g) => mudarPasso(i, { alvo: g.alvo, raio_mm: g.raio_mm, raio_b_mm: g.raio_b_mm, seta_cauda: g.seta_cauda ?? null, normal: g.normal, cima: g.cima, plano_lesao: g.plano_lesao }))} className={BOTAO_SECUNDARIO}>
+                        <Crosshair aria-hidden="true" className="h-4 w-4" />{t('marcarNaImagem')}
+                      </button>
+                    )}
+                    {p.metodo === 'inicio_fim' && (
+                      <div className="flex flex-wrap gap-1.5">
+                        <Pilula ativo={Boolean(p.corte_inicio)} onClick={() => mudarPasso(i, { corte_inicio: centroAtual() })}>
+                          <span className="inline-flex items-center gap-1"><Layers aria-hidden="true" className="h-3 w-3" />{t('primeiroCorte')}</span>
+                        </Pilula>
+                        <Pilula ativo={Boolean(p.corte_fim)} onClick={() => mudarPasso(i, { corte_fim: centroAtual() })}>
+                          <span className="inline-flex items-center gap-1"><Layers aria-hidden="true" className="h-3 w-3" />{t('ultimoCorte')}</span>
+                        </Pilula>
+                      </div>
+                    )}
+                    <p className="text-[11px] text-slate-500">{p.normal ? t('lesaoMarcada') : t('lesaoSemMarca')}</p>
+                  </div>
+                )}
                 <button type="button" onClick={() => atualizarComATela(i)} className="inline-flex items-center gap-1 text-[11px] text-slate-400 underline decoration-white/20 underline-offset-2 hover:text-white">
                   <MapPin aria-hidden="true" className="h-3 w-3" />{t('atualizarTela')}
                 </button>
@@ -447,7 +524,11 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
                           {estado === true ? t('certoCurto') : estado === false ? t('erradoCurto') : t('naoRespondida')}
                         </span>
                         <span className="min-w-0 flex-1 truncate text-slate-200">{gab?.resposta || p.titulo}</span>
-                        <Pilula onClick={() => { aplicarPasso(apresentando.roteiro.passos[i]); if (gab?.alvo) irPara(gab.alvo) }}>
+                        <Pilula onClick={() => {
+                          aplicarPasso(apresentando.roteiro.passos[i])
+                          if (gab?.alvo) irPara(gab.alvo)
+                          mostrarMarcacao?.(gab ? { ...apresentando.roteiro.passos[i], ...gab } : null)
+                        }}>
                           <span className="inline-flex items-center gap-1"><MapPin aria-hidden="true" className="h-3 w-3" />{t('verMarcacao')}</span>
                         </Pilula>
                       </li>

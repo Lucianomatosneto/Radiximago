@@ -31,7 +31,8 @@ import MelhoresMomentos from './MelhoresMomentos'
 import EstruturasNo3d from './EstruturasNo3d'
 import PastaPessoal, { type ItemPasta } from './PastaPessoal'
 import MiniaturasGeradas from './MiniaturasGeradas'
-import AulaGuiada, { type EstadoTela, type PassoAula } from './AulaGuiada'
+import AulaGuiada, { type EstadoTela, type GeomLesao, type PassoAula } from './AulaGuiada'
+import { desenhoNoQuadro, type MarcacaoLesao } from '../../lib/estacao/marcacaoLesao'
 import PerfilDensidade from './PerfilDensidade'
 import GravarVideo from './GravarVideo'
 import PlanejamentoImplante, { CamadaPlanejamento, type EstadoPlanejamento } from './PlanejamentoImplante'
@@ -174,6 +175,66 @@ function TracadoArcada({ pontos, naTela, rotulo }: { pontos: PontoArcada[]; naTe
           <text x={x + 8} y={y - 8} fill="#fde68a" fontSize={10} fontFamily="monospace">{i + 1}</text>
         </g>
       ))}
+    </svg>
+  )
+}
+
+// ---- Fase B (08/12/2026): desenho da marcacao da lesao sobre os cortes ----
+const _sub = (a: number[], b: number[]) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+const _dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const _cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+const _unit = (a: number[]): number[] => { const n = Math.hypot(a[0], a[1], a[2]); return n > 1e-9 ? [a[0] / n, a[1] / n, a[2] / n] : [0, 0, 0] }
+
+/** a geometria da marca a partir de um arrasto no plano (centro->borda; na seta, cauda->ponta) */
+function geometriaDoArrasto(d: { plano: Plano; inicio: number[]; fim: number[] }, forma: 'circulo' | 'oval' | 'seta', eixos: { normal: number[]; cima: number[] }): GeomLesao {
+  const plano = d.plano as 'axial' | 'sagital' | 'coronal'
+  if (forma === 'seta') return { alvo: d.fim, raio_mm: 6, raio_b_mm: 6, seta_cauda: d.inicio, normal: eixos.normal, cima: eixos.cima, plano_lesao: plano }
+  const n = _unit(eixos.normal), c = _unit(eixos.cima), dir = _unit(_cross(n, c))
+  const delta = _sub(d.fim, d.inicio)
+  const along = _dot(delta, n)
+  const inPlano = _sub(delta, [n[0] * along, n[1] * along, n[2] * along])
+  if (forma === 'oval') {
+    const u = Math.abs(_dot(inPlano, dir)), v = Math.abs(_dot(inPlano, c))
+    return { alvo: d.inicio, raio_mm: Math.max(u, 1), raio_b_mm: Math.max(v, 1), seta_cauda: null, normal: eixos.normal, cima: eixos.cima, plano_lesao: plano }
+  }
+  const r = Math.hypot(inPlano[0], inPlano[1], inPlano[2])
+  return { alvo: d.inicio, raio_mm: Math.max(r, 1), raio_b_mm: Math.max(r, 1), seta_cauda: null, normal: eixos.normal, cima: eixos.cima, plano_lesao: plano }
+}
+
+type MarcacaoComPlano = MarcacaoLesao & { plano: Plano }
+
+function geomParaMarcacao(g: GeomLesao, forma: 'circulo' | 'oval' | 'seta'): MarcacaoComPlano {
+  return { forma, metodo: 'centro', alvo: g.alvo, raio_mm: g.raio_mm, raio_b_mm: g.raio_b_mm, normal: g.normal, cima: g.cima, seta_cauda: g.seta_cauda ?? undefined, plano: g.plano_lesao }
+}
+
+function passoParaMarcacao(p: PassoAula | null): MarcacaoComPlano | null {
+  if (!p || !p.normal || !p.alvo) return null
+  return {
+    forma: p.forma ?? 'circulo', metodo: p.metodo ?? 'centro', alvo: p.alvo, raio_mm: p.raio_mm ?? 5,
+    raio_b_mm: p.raio_b_mm, normal: p.normal, cima: p.cima ?? undefined, seta_cauda: p.seta_cauda ?? undefined,
+    corte_inicio: p.corte_inicio ?? undefined, corte_fim: p.corte_fim ?? undefined, plano: p.plano_lesao ?? 'axial',
+  }
+}
+
+function CamadaMarcacao({ marcacao, centro, naTela, rotulo }: { marcacao: MarcacaoLesao; centro: number[] | null; naTela: (m: number[]) => [number, number] | null; rotulo: string }) {
+  if (!centro) return null
+  const d = desenhoNoQuadro(marcacao, centro, naTela)
+  if (!d) return null
+  const cor = '#5eead4' // teal-300: o detalhe verde-agua do Radix
+  if (d.tipo === 'seta') {
+    const cauda = d.cauda ?? [d.cx, d.cy]
+    const ang = Math.atan2(d.cy - cauda[1], d.cx - cauda[0]), a = 12
+    return (
+      <svg role="img" aria-label={rotulo} className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+        <line x1={cauda[0]} y1={cauda[1]} x2={d.cx} y2={d.cy} stroke={cor} strokeWidth={2.5} />
+        <line x1={d.cx} y1={d.cy} x2={d.cx - a * Math.cos(ang - 0.4)} y2={d.cy - a * Math.sin(ang - 0.4)} stroke={cor} strokeWidth={2.5} />
+        <line x1={d.cx} y1={d.cy} x2={d.cx - a * Math.cos(ang + 0.4)} y2={d.cy - a * Math.sin(ang + 0.4)} stroke={cor} strokeWidth={2.5} />
+      </svg>
+    )
+  }
+  return (
+    <svg role="img" aria-label={rotulo} className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+      <ellipse cx={d.cx} cy={d.cy} rx={Math.max(d.rx, 2)} ry={Math.max(d.ry, 2)} transform={`rotate(${d.anguloGraus} ${d.cx} ${d.cy})`} fill="rgba(94,234,212,0.14)" stroke={cor} strokeWidth={2} />
     </svg>
   )
 }
@@ -611,6 +672,24 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
 
   const capturarCliqueAula = useCallback((aoPonto: ((mundo: number[]) => void) | null) => {
     cena.current?.capturarClique?.(aoPonto ? (mundo) => aoPonto(mundo) : null)
+  }, [])
+
+  // Fase B: marcacao da lesao (previa do curador enquanto marca; revelacao no fim).
+  const [marcacaoAula, setMarcacaoAula] = useState<MarcacaoComPlano | null>(null)
+  const mostrarMarcacaoAula = useCallback((p: PassoAula | null) => { setMarcacaoAula(passoParaMarcacao(p)) }, [])
+  const marcarLesaoAula = useCallback((forma: 'circulo' | 'oval' | 'seta', aoMarcar: (g: GeomLesao) => void) => {
+    cena.current?.marcarLesao?.((d) => {
+      const eixos = cena.current?.planoAtual(d.plano)
+      if (!eixos) return
+      const g = geometriaDoArrasto(d, forma, eixos)
+      if (d.terminou) {
+        aoMarcar(g)
+        setMarcacaoAula(null)
+        cena.current?.marcarLesao?.(null)
+      } else {
+        setMarcacaoAula(geomParaMarcacao(g, forma))
+      }
+    })
   }, [])
 
   // PLANEJAMENTO EDUCACIONAL: o implante leva o diametro/comprimento escolhidos
@@ -1110,6 +1189,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                   plano={cena.current?.planoAtual(p) ?? null} rotulo={t('planejamento.camada')} />
               )}
               {p === 'axial' && arcada.length > 0 && <TracadoArcada pontos={arcada} naTela={(m) => cena.current?.naTela('axial', m) ?? null} rotulo={t('panoramica.tracado')} />}
+              {marcacaoAula && marcacaoAula.plano === p && p !== 'tresD' && (
+                <CamadaMarcacao marcacao={marcacaoAula} centro={cena.current?.planoAtual(p)?.centro ?? null} naTela={(m) => cena.current?.naTela(p, m) ?? null} rotulo={t('aula.marcacaoCamada')} />
+              )}
               {apagavel?.plano === p && (
                 <button
                   type="button"
@@ -1219,6 +1301,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               aplicarPasso={aplicarPassoAula}
               irPara={(c) => cena.current?.irPara(c)}
               capturarClique={capturarCliqueAula}
+              marcarLesao={marcarLesaoAula}
+              mostrarMarcacao={mostrarMarcacaoAula}
             />
           </Secao>
           </Grupo>

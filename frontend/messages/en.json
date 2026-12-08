@@ -4505,7 +4505,20 @@
       "erradoCurto": "Wrong",
       "naoRespondida": "Not answered",
       "fechar": "Close",
-      "finalizar": "Finish"
+      "finalizar": "Finish",
+      "metodo": "Method",
+      "metodoCentro": "Center",
+      "metodoFaixa": "Start–end",
+      "forma": "Shape",
+      "formaCirculo": "Circle",
+      "formaOval": "Oval",
+      "formaSeta": "Arrow",
+      "marcarNaImagem": "Mark on the image",
+      "primeiroCorte": "First slice",
+      "ultimoCorte": "Last slice",
+      "lesaoMarcada": "Lesion marked.",
+      "lesaoSemMarca": "Not marked. Use \"Mark on the image\" or the crosshair + radius.",
+      "marcacaoCamada": "Lesion marking"
     },
     "perfil": {
       "abrir": "Density profile of measurement {n}",
