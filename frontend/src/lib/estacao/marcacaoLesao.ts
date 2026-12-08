@@ -13,8 +13,11 @@
 //  - metodo "inicio_fim": aparece do primeiro ao ultimo corte marcados.
 // A ligacao entre os cortes e SEMPRE a normal do plano (o eixo da rolagem).
 
-export type FormaLesao = 'circulo' | 'oval' | 'seta'
-export type MetodoLesao = 'centro' | 'inicio_fim'
+export type FormaLesao = 'circulo' | 'oval' | 'seta' | 'retangulo'
+// "caixa" = caixa 3D de 6 limites (08/12/2026). No DESENHO ela reaproveita a
+// faixa de cortes (retangulo + inicio-fim); os seis limites (caixa_min/max) vao
+// para o servidor so para a conta de acerto.
+export type MetodoLesao = 'centro' | 'inicio_fim' | 'caixa'
 
 export interface MarcacaoLesao {
   forma: FormaLesao
@@ -31,7 +34,7 @@ export interface MarcacaoLesao {
 
 /** o que desenhar no quadro (pixels do quadro); null = nao aparece neste corte */
 export interface DesenhoLesao {
-  tipo: 'circulo' | 'elipse' | 'seta'
+  tipo: 'circulo' | 'elipse' | 'seta' | 'retangulo'
   cx: number
   cy: number
   rx: number
@@ -63,7 +66,8 @@ function aoLongo(m: MarcacaoLesao, centroDoCorte: number[]): number {
 /** a lesao aparece neste corte? */
 export function noCorte(m: MarcacaoLesao, centroDoCorte: number[]): boolean {
   const ao = aoLongo(m, centroDoCorte)
-  if (m.metodo === 'inicio_fim' && m.corte_inicio && m.corte_fim) {
+  // inicio_fim e caixa aparecem em toda a faixa de cortes (primeiro -> ultimo)
+  if ((m.metodo === 'inicio_fim' || m.metodo === 'caixa') && m.corte_inicio && m.corte_fim) {
     const n = unit(m.normal)
     const ai = dot(sub(m.corte_inicio, m.alvo), n)
     const af = dot(sub(m.corte_fim, m.alvo), n)
@@ -97,12 +101,40 @@ export function desenhoNoQuadro(
   const n = unit(m.normal)
   const cima = unit(m.cima ?? [0, 1, 0])
   const direita = unit(cross(n, cima))
-  const rbMm = m.forma === 'oval' ? (m.raio_b_mm ?? m.raio_mm) : m.raio_mm
+  // oval e retangulo tem dois raios; circulo usa so um
+  const temDoisRaios = m.forma === 'oval' || m.forma === 'retangulo'
+  const rbMm = temDoisRaios ? (m.raio_b_mm ?? m.raio_mm) : m.raio_mm
   const pDir = naTela(m.alvo.map((c, i) => c + m.raio_mm * direita[i]))
   const pCima = naTela(m.alvo.map((c, i) => c + rbMm * cima[i]))
   if (!pDir || !pCima) return null
   const rx = Math.hypot(pDir[0] - cx, pDir[1] - cy)
   const ry = Math.hypot(pCima[0] - cx, pCima[1] - cy)
   const anguloGraus = (Math.atan2(pDir[1] - cy, pDir[0] - cx) * 180) / Math.PI
-  return { tipo: m.forma === 'oval' ? 'elipse' : 'circulo', cx, cy, rx, ry, anguloGraus }
+  const tipo = m.forma === 'retangulo' ? 'retangulo' : m.forma === 'oval' ? 'elipse' : 'circulo'
+  return { tipo, cx, cy, rx, ry, anguloGraus }
+}
+
+/**
+ * Os SEIS LIMITES da caixa 3D (caixa_min/caixa_max, alinhados aos eixos do
+ * volume), calculados a partir do retangulo no plano + a faixa de cortes. Pega
+ * os 8 cantos do bloco (4 do retangulo x 2 cortes) e tira o menor e o maior de
+ * cada eixo (caixa envolvente). Para a marcacao no axial, isso bate exato com
+ * os limites ântero-posterior / lateral / superior-inferior.
+ */
+export function caixaDaMarcacao(m: MarcacaoLesao): { min: number[]; max: number[] } | null {
+  if (!m.corte_inicio || !m.corte_fim) return null
+  const n = unit(m.normal)
+  const cima = unit(m.cima ?? [0, 1, 0])
+  const direita = unit(cross(n, cima))
+  const ra = m.raio_mm
+  const rb = m.raio_b_mm ?? m.raio_mm
+  const ai = dot(sub(m.corte_inicio, m.alvo), n)
+  const af = dot(sub(m.corte_fim, m.alvo), n)
+  const cantos: number[][] = []
+  for (const su of [-ra, ra]) for (const sv of [-rb, rb]) for (const w of [ai, af]) {
+    cantos.push(m.alvo.map((c, i) => c + su * direita[i] + sv * cima[i] + w * n[i]))
+  }
+  const min = [0, 1, 2].map((i) => Math.min(...cantos.map((c) => c[i])))
+  const max = [0, 1, 2].map((i) => Math.max(...cantos.map((c) => c[i])))
+  return { min, max }
 }

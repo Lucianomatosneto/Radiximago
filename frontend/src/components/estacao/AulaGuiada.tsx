@@ -14,11 +14,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Circle, Crosshair, Egg, HelpCircle, Layers, MapPin, MoveUpRight, Play, Plus, Trash, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Box, ChevronLeft, ChevronRight, Circle, Crosshair, Egg, HelpCircle, Layers, MapPin, MoveUpRight, Play, Plus, Square, Trash, X } from 'lucide-react'
 import { useConfirmacao } from '../useConfirmacao'
 import { Pilula } from './partes'
 import { BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, CAMPO, SUCESSO } from './estilo'
 import { detalheErro } from '../../lib/detalheErro'
+import { caixaDaMarcacao, type FormaLesao } from '../../lib/estacao/marcacaoLesao'
 
 /** geometria que a Estacao devolve quando o curador marca a lesao (Fase B) */
 export interface GeomLesao {
@@ -55,8 +56,8 @@ export interface PassoAula extends EstadoTela {
   tentativas?: number
   // Fase B (08/12/2026): marcacao 3D da lesao. A geometria (alvo, raios, normal,
   // cima, cortes) vem da Estacao ao "Marcar na imagem"; so o dono/gabarito a ve.
-  forma?: 'circulo' | 'oval' | 'seta'
-  metodo?: 'centro' | 'inicio_fim'
+  forma?: 'circulo' | 'oval' | 'seta' | 'retangulo'
+  metodo?: 'centro' | 'inicio_fim' | 'caixa'
   plano_lesao?: 'axial' | 'sagital' | 'coronal'
   raio_b_mm?: number
   normal?: number[] | null
@@ -64,6 +65,10 @@ export interface PassoAula extends EstadoTela {
   seta_cauda?: number[] | null
   corte_inicio?: number[] | null
   corte_fim?: number[] | null
+  // caixa 3D (08/12/2026): os seis limites (menor/maior em cada eixo), calculados
+  // do retangulo + faixa de cortes; so o servidor usa, para a conta de acerto.
+  caixa_min?: number[] | null
+  caixa_max?: number[] | null
   /** so para quem nao e dono: a pergunta vem sem a resposta */
   pergunta?: boolean
 }
@@ -94,8 +99,8 @@ interface GabaritoItem {
   alvo: number[]
   raio_mm: number
   // Fase B: geometria para desenhar a marcacao certa na revelacao
-  forma?: 'circulo' | 'oval' | 'seta'
-  metodo?: 'centro' | 'inicio_fim'
+  forma?: 'circulo' | 'oval' | 'seta' | 'retangulo'
+  metodo?: 'centro' | 'inicio_fim' | 'caixa'
   plano_lesao?: 'axial' | 'sagital' | 'coronal'
   raio_b_mm?: number
   normal?: number[] | null
@@ -103,6 +108,8 @@ interface GabaritoItem {
   seta_cauda?: number[] | null
   corte_inicio?: number[] | null
   corte_fim?: number[] | null
+  caixa_min?: number[] | null
+  caixa_max?: number[] | null
 }
 
 export interface PropsAula {
@@ -115,7 +122,7 @@ export interface PropsAula {
   /** liga (funcao) ou desliga (null) o clique nos quadros para responder */
   capturarClique: (aoPonto: ((mundo: number[]) => void) | null) => void
   /** Fase B: entra no modo de marcar a lesao (arrasto num quadro) e devolve a geometria */
-  marcarLesao?: (forma: 'circulo' | 'oval' | 'seta', aoMarcar: (g: GeomLesao) => void) => void
+  marcarLesao?: (forma: FormaLesao, aoMarcar: (g: GeomLesao) => void) => void
   /** Fase B: desenha a marcacao sobre os cortes (previa do curador / revelacao); null limpa */
   mostrarMarcacao?: (m: PassoAula | null) => void
 }
@@ -237,7 +244,17 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
     if (rascunho.passos.length === 0) { setErro(t('faltaPasso')); return }
     if (rascunho.passos.some((p) => p.tipo === 'pergunta' && !p.resposta?.trim())) { setErro(t('faltaResposta')); return }
     setSalvando(true)
-    const corpo = { titulo: rascunho.titulo, passos: rascunho.passos }
+    // Caixa 3D: calcula os seis limites (caixa_min/caixa_max) do retangulo + a
+    // faixa de cortes, bem na hora de salvar, para o servidor conferir o acerto.
+    const passos = rascunho.passos.map((p) => {
+      if (p.metodo !== 'caixa' || !p.alvo || !p.normal || !p.corte_inicio || !p.corte_fim) return p
+      const c = caixaDaMarcacao({
+        forma: 'retangulo', metodo: 'caixa', alvo: p.alvo, raio_mm: p.raio_mm ?? 5, raio_b_mm: p.raio_b_mm,
+        normal: p.normal, cima: p.cima ?? undefined, corte_inicio: p.corte_inicio, corte_fim: p.corte_fim,
+      })
+      return c ? { ...p, caixa_min: c.min, caixa_max: c.max } : p
+    })
+    const corpo = { titulo: rascunho.titulo, passos }
     const r = rascunho.id
       ? await pedir(`/aulas/${rascunho.id}`, 'PUT', corpo)
       : await pedir('/aulas', 'POST', { ...corpo, serie_uid: serie })
@@ -433,13 +450,17 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
                   <div className="space-y-1.5 rounded-lg border border-white/10 bg-black/20 p-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-[11px] text-slate-400">{t('metodo')}:</span>
-                      <Pilula ativo={(p.metodo ?? 'centro') === 'centro'} onClick={() => mudarPasso(i, { metodo: 'centro', corte_inicio: null, corte_fim: null })}>{t('metodoCentro')}</Pilula>
-                      <Pilula ativo={p.metodo === 'inicio_fim'} onClick={() => mudarPasso(i, { metodo: 'inicio_fim' })}>{t('metodoFaixa')}</Pilula>
+                      <Pilula ativo={(p.metodo ?? 'centro') === 'centro'} onClick={() => mudarPasso(i, { metodo: 'centro', corte_inicio: null, corte_fim: null, caixa_min: null, caixa_max: null })}>{t('metodoCentro')}</Pilula>
+                      <Pilula ativo={p.metodo === 'inicio_fim'} onClick={() => mudarPasso(i, { metodo: 'inicio_fim', caixa_min: null, caixa_max: null })}>{t('metodoFaixa')}</Pilula>
+                      <Pilula ativo={p.metodo === 'caixa'} onClick={() => mudarPasso(i, { metodo: 'caixa', forma: 'retangulo' })} rotulo={t('metodoCaixa')}>
+                        <span className="inline-flex items-center gap-1"><Box aria-hidden="true" className="h-3.5 w-3.5" />{t('metodoCaixa')}</span>
+                      </Pilula>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-[11px] text-slate-400">{t('forma')}:</span>
                       <Pilula ativo={(p.forma ?? 'circulo') === 'circulo'} onClick={() => mudarPasso(i, { forma: 'circulo' })} rotulo={t('formaCirculo')}><Circle aria-hidden="true" className="h-3.5 w-3.5" /></Pilula>
                       <Pilula ativo={p.forma === 'oval'} onClick={() => mudarPasso(i, { forma: 'oval' })} rotulo={t('formaOval')}><Egg aria-hidden="true" className="h-3.5 w-3.5" /></Pilula>
+                      <Pilula ativo={p.forma === 'retangulo'} onClick={() => mudarPasso(i, { forma: 'retangulo' })} rotulo={t('formaRetangulo')}><Square aria-hidden="true" className="h-3.5 w-3.5" /></Pilula>
                       <Pilula ativo={p.forma === 'seta'} onClick={() => mudarPasso(i, { forma: 'seta' })} rotulo={t('formaSeta')}><MoveUpRight aria-hidden="true" className="h-3.5 w-3.5" /></Pilula>
                     </div>
                     {marcarLesao && (
@@ -447,16 +468,17 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
                         <Crosshair aria-hidden="true" className="h-4 w-4" />{t('marcarNaImagem')}
                       </button>
                     )}
-                    {p.metodo === 'inicio_fim' && (
+                    {(p.metodo === 'inicio_fim' || p.metodo === 'caixa') && (
                       <div className="flex flex-wrap gap-1.5">
                         <Pilula ativo={Boolean(p.corte_inicio)} onClick={() => mudarPasso(i, { corte_inicio: centroAtual() })}>
-                          <span className="inline-flex items-center gap-1"><Layers aria-hidden="true" className="h-3 w-3" />{t('primeiroCorte')}</span>
+                          <span className="inline-flex items-center gap-1"><Layers aria-hidden="true" className="h-3 w-3" />{p.metodo === 'caixa' ? t('caixaPrimeiroCorte') : t('primeiroCorte')}</span>
                         </Pilula>
                         <Pilula ativo={Boolean(p.corte_fim)} onClick={() => mudarPasso(i, { corte_fim: centroAtual() })}>
-                          <span className="inline-flex items-center gap-1"><Layers aria-hidden="true" className="h-3 w-3" />{t('ultimoCorte')}</span>
+                          <span className="inline-flex items-center gap-1"><Layers aria-hidden="true" className="h-3 w-3" />{p.metodo === 'caixa' ? t('caixaUltimoCorte') : t('ultimoCorte')}</span>
                         </Pilula>
                       </div>
                     )}
+                    {p.metodo === 'caixa' && <p className="text-[11px] text-slate-500">{t('caixaDica')}</p>}
                     <p className="text-[11px] text-slate-500">{p.normal ? t('lesaoMarcada') : t('lesaoSemMarca')}</p>
                   </div>
                 )}
