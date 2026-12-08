@@ -224,6 +224,7 @@ export class Cena {
   private elementos: Partial<Record<Plano, HTMLDivElement>> = {}
   private pararArcada: (() => void) | null = null
   private pararClique: (() => void) | null = null
+  private pararMarcar: (() => void) | null = null
   private estadoVolume: EstadoVolume = {
     carregado: false, progresso: 0, dimensoes: null, espacamento: null, reduzido: false, escala: null, limiarAuto: null, faixa: null, nativo: false,
   }
@@ -316,6 +317,8 @@ export class Cena {
     this.pararArcada = null
     this.pararClique?.()
     this.pararClique = null
+    this.pararMarcar?.()
+    this.pararMarcar = null
     this.desligar.forEach((f) => f())
     this.desligar = []
     try { tools.ToolGroupManager.destroyToolGroup(this.grupoPlanos) } catch { /* nao havia */ }
@@ -1089,6 +1092,58 @@ export class Cena {
       el.removeEventListener('mousedown', aoClicar, true)
       el.removeEventListener('pointerdown', parar, true)
     }
+  }
+
+  /**
+   * MARCAR A LESAO (Fase B, 08/12/2026): um ARRASTO num quadro de plano vira
+   * uma geometria para o exercicio "ache a lesao". `aoArrasto` recebe o inicio
+   * e o fim do arrasto (mm) e o plano; `terminou` indica o soltar do botao.
+   * null volta ao normal. O componente interpreta por forma e le planoAtual().
+   */
+  marcarLesao(aoArrasto: ((d: { plano: Plano2d; inicio: number[]; fim: number[]; terminou: boolean }) => void) | null) {
+    this.pararMarcar?.()
+    this.pararMarcar = null
+    if (!aoArrasto) return
+    const desligar: (() => void)[] = []
+    PLANOS_2D.forEach((p) => {
+      const el = this.elementos[p]
+      if (!el) return
+      let inicio: number[] | null = null
+      const mundoDe = (ev: MouseEvent): number[] | null => {
+        const v = this.vp(p)
+        if (!v) return null
+        const r = el.getBoundingClientRect()
+        try { return [...v.canvasToWorld([ev.clientX - r.left, ev.clientY - r.top])] } catch { return null }
+      }
+      const onDown = (ev: MouseEvent) => {
+        if (ev.button !== 0) return
+        ev.stopImmediatePropagation(); ev.preventDefault()
+        inicio = mundoDe(ev)
+      }
+      const onMove = (ev: MouseEvent) => {
+        if (!inicio) return
+        const fim = mundoDe(ev)
+        if (fim) aoArrasto({ plano: p, inicio, fim, terminou: false })
+      }
+      const onUp = (ev: MouseEvent) => {
+        if (!inicio) return
+        const fim = mundoDe(ev) ?? inicio
+        aoArrasto({ plano: p, inicio, fim, terminou: true })
+        inicio = null
+      }
+      const parar = (ev: PointerEvent) => { if (ev.button === 0) ev.stopImmediatePropagation() }
+      el.addEventListener('mousedown', onDown, true)
+      el.addEventListener('mousemove', onMove, true)
+      window.addEventListener('mouseup', onUp, true)
+      el.addEventListener('pointerdown', parar, true)
+      desligar.push(() => {
+        el.removeEventListener('mousedown', onDown, true)
+        el.removeEventListener('mousemove', onMove, true)
+        window.removeEventListener('mouseup', onUp, true)
+        el.removeEventListener('pointerdown', parar, true)
+      })
+    })
+    this.pararMarcar = () => desligar.forEach((f) => f())
   }
 
   /** onde um ponto do mundo aparece num quadro (pixels do quadro) */

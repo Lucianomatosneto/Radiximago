@@ -4517,7 +4517,8 @@
       "primeiroCorte": "Première coupe",
       "ultimoCorte": "Dernière coupe",
       "lesaoMarcada": "Lésion marquée.",
-      "lesaoSemMarca": "Non marquée. Utilisez « Marquer sur l'image » ou la croix + rayon."
+      "lesaoSemMarca": "Non marquée. Utilisez « Marquer sur l'image » ou la croix + rayon.",
+      "marcacaoCamada": "Repère de la lésion"
     },
     "perfil": {
       "abrir": "Profil de densité de la mesure {n}",

@@ -92,6 +92,16 @@ interface GabaritoItem {
   resposta: string
   alvo: number[]
   raio_mm: number
+  // Fase B: geometria para desenhar a marcacao certa na revelacao
+  forma?: 'circulo' | 'oval' | 'seta'
+  metodo?: 'centro' | 'inicio_fim'
+  plano_lesao?: 'axial' | 'sagital' | 'coronal'
+  raio_b_mm?: number
+  normal?: number[] | null
+  cima?: number[] | null
+  seta_cauda?: number[] | null
+  corte_inicio?: number[] | null
+  corte_fim?: number[] | null
 }
 
 export interface PropsAula {
@@ -332,6 +342,7 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
     setResultado(null)
     setCorrecao(null)
     capturarClique(null)
+    mostrarMarcacao?.(null)
   }
 
   if (!serie) return null
@@ -513,7 +524,11 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
                           {estado === true ? t('certoCurto') : estado === false ? t('erradoCurto') : t('naoRespondida')}
                         </span>
                         <span className="min-w-0 flex-1 truncate text-slate-200">{gab?.resposta || p.titulo}</span>
-                        <Pilula onClick={() => { aplicarPasso(apresentando.roteiro.passos[i]); if (gab?.alvo) irPara(gab.alvo) }}>
+                        <Pilula onClick={() => {
+                          aplicarPasso(apresentando.roteiro.passos[i])
+                          if (gab?.alvo) irPara(gab.alvo)
+                          mostrarMarcacao?.(gab ? { ...apresentando.roteiro.passos[i], ...gab } : null)
+                        }}>
                           <span className="inline-flex items-center gap-1"><MapPin aria-hidden="true" className="h-3 w-3" />{t('verMarcacao')}</span>
                         </Pilula>
                       </li>

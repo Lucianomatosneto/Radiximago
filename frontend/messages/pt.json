@@ -4517,7 +4517,8 @@
       "primeiroCorte": "Primeiro corte",
       "ultimoCorte": "Último corte",
       "lesaoMarcada": "Lesão marcada.",
-      "lesaoSemMarca": "Sem marca. Use \"Marcar na imagem\" ou o cruzamento + raio."
+      "lesaoSemMarca": "Sem marca. Use \"Marcar na imagem\" ou o cruzamento + raio.",
+      "marcacaoCamada": "Marcação da lesão"
     },
     "perfil": {
       "abrir": "Perfil de densidade da medida {n}",
