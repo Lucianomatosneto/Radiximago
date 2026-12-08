@@ -24,9 +24,9 @@ export default function BotaoVoltar({ inicio }: { inicio: string }) {
     <button
       type="button"
       onClick={() => voltar(router, inicio)}
-      className="inline-flex items-center gap-1 rounded px-1 py-0.5 hover:text-brand"
+      className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-semibold text-brand-300 transition hover:bg-brand/10 hover:text-brand"
     >
-      <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
+      <ArrowLeft aria-hidden="true" className="h-4 w-4" />
       {t('voltar')}
     </button>
   )
