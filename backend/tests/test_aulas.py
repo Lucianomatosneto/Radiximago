@@ -127,6 +127,55 @@ def test_recusas_perfil_exame_grupo_alheio_e_dados_invalidos(client, db, criar_u
         _apagar_grupos(db, alheio)
 
 
+def test_acerto_geometria_fase_b(client, db, criar_usuario, criar_ficha):
+    """08/12/2026 (Fase B): a marcacao da lesao e uma FORMA no plano (circulo,
+    oval ou seta) X uma FAIXA de cortes ao longo da normal. Acerto = clique
+    dentro da forma e dentro da faixa. Pergunta antiga (sem normal) = esfera 3D."""
+    prof = criar_usuario(perfil=UserRole.professor)
+    t = obter_token(client, prof.email)
+    ficha = criar_ficha(status=StatusCuradoria.APROVADA.value, tipo_radiografia="tomografia")
+    serie = ficha.orthanc_reference.series_instance_uid
+    base = {"tipo": "pergunta", "titulo": "q", "texto": "", "layout": "quatro", "quadro": "axial",
+            "janela": "osso", "espessura_mm": 0, "modo": "media", "centro": [0, 0, 10], "resposta": "Lesão"}
+    P1 = {**base, "metodo": "inicio_fim", "forma": "circulo", "alvo": [0, 0, 10], "raio_mm": 5,
+          "normal": [0, 0, 1], "corte_inicio": [0, 0, 5], "corte_fim": [0, 0, 15]}
+    P2 = {**base, "metodo": "centro", "forma": "circulo", "alvo": [0, 0, 10], "raio_mm": 5, "normal": [0, 0, 1]}
+    P3 = {**base, "metodo": "centro", "forma": "oval", "alvo": [0, 0, 10], "raio_mm": 6, "raio_b_mm": 3,
+          "normal": [0, 0, 1], "cima": [0, 1, 0]}
+    P4 = {**base, "metodo": "centro", "forma": "seta", "alvo": [0, 0, 10], "raio_mm": 4,
+          "normal": [0, 0, 1], "seta_cauda": [10, 10, 10]}
+    P5 = {**base, "alvo": [0, 0, 10], "raio_mm": 5}  # legado: sem normal -> esfera 3D
+    aula = client.post("/aulas", json={"serie_uid": serie, "titulo": "a", "passos": [P1, P2, P3, P4, P5]},
+                       headers=cabecalho_auth(t))
+    assert aula.status_code == 201, aula.text
+    aid = aula.json()["id"]
+
+    def acerto(n, ponto):
+        r = client.post(f"/aulas/{aid}/passos/{n}/responder", json={"ponto": ponto}, headers=cabecalho_auth(t))
+        return r.json()["acerto"]
+
+    # P1 cilindro (z 5..15, raio 5 no plano xy)
+    assert acerto(1, [3, 0, 10]) is True
+    assert acerto(1, [3, 0, 20]) is False   # fora da faixa de cortes
+    assert acerto(1, [8, 0, 10]) is False   # fora do circulo
+    # P2 centro (disco com folga de 3 mm no eixo dos cortes)
+    assert acerto(2, [3, 0, 10]) is True
+    assert acerto(2, [3, 0, 14]) is False   # corte longe demais
+    # P3 oval (raio 6 x 3)
+    assert acerto(3, [5, 0, 10]) is True
+    assert acerto(3, [0, 4, 10]) is False
+    # P4 seta (raio 4 em volta da ponta)
+    assert acerto(4, [2, 0, 10]) is True
+    assert acerto(4, [6, 0, 10]) is False
+    # P5 legado: esfera 3D de raio 5
+    assert acerto(5, [0, 0, 13]) is True
+    assert acerto(5, [0, 0, 16]) is False
+    # validacao: inicio_fim sem os cortes -> 422
+    ruim = {**base, "metodo": "inicio_fim", "alvo": [0, 0, 10], "normal": [0, 0, 1]}
+    assert client.post("/aulas", json={"serie_uid": serie, "titulo": "a", "passos": [ruim]},
+                       headers=cabecalho_auth(t)).status_code == 422
+
+
 def test_aluno_que_sai_do_grupo_deixa_de_ver(client, db, criar_usuario, criar_ficha):
     prof = criar_usuario(perfil=UserRole.professor)
     aluno = criar_usuario()
@@ -168,7 +217,9 @@ def test_gabarito_so_no_fim_e_tentativas_por_questao(client, db, criar_usuario, 
         # gabarito: dono e participante recebem a resposta; quem nao participa, 404
         gab_prof = client.get(f"/aulas/{aula['id']}/gabarito", headers=cabecalho_auth(t_prof))
         assert gab_prof.status_code == 200
-        assert gab_prof.json()["perguntas"] == [{"numero": 2, "resposta": "Forame mentual", "alvo": [12.0, 22.0, 30.0], "raio_mm": 4.0}]
+        item = gab_prof.json()["perguntas"][0]
+        assert item["numero"] == 2 and item["resposta"] == "Forame mentual" and item["alvo"] == [12.0, 22.0, 30.0]
+        assert item["raio_mm"] == 4.0 and item["forma"] == "circulo" and item["metodo"] == "centro" and item["normal"] is None
         gab_aluno = client.get(f"/aulas/{aula['id']}/gabarito", headers=cabecalho_auth(t_aluno))
         assert gab_aluno.status_code == 200 and gab_aluno.json()["perguntas"][0]["resposta"] == "Forame mentual"
         assert client.get(f"/aulas/{aula['id']}/gabarito", headers=cabecalho_auth(t_estranho)).status_code == 404
