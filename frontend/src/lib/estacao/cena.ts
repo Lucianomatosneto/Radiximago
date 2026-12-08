@@ -496,6 +496,22 @@ export class Cena {
     return this.ferramenta
   }
 
+  /**
+   * Mostra/oculta as LINHAS DE REFERENCIA (crosshair) dos planos 2D (pedido do
+   * Luciano, 08/12/2026). Oculto = setToolDisabled (some do desenho e para de
+   * reagir). Visivel = ferramenta ativa quando as linhas sao a escolhida; senao
+   * so renderizadas (passiva). Conferencia no Cornerstone real: homologacao.
+   */
+  mostrarLinhas(visivel: boolean) {
+    const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos)
+    if (!g) return
+    try {
+      if (!visivel) g.setToolDisabled(FERRAMENTAS.linhas)
+      else if (this.ferramenta === 'linhas') g.setToolActive(FERRAMENTAS.linhas, { bindings: [{ mouseButton: tools.Enums.MouseBindings.Primary }] })
+      else g.setToolPassive(FERRAMENTAS.linhas)
+    } catch { /* grupo ainda nao montado */ }
+  }
+
   /** "Restaurar ângulos": planos retos de novo, centro no meio do volume */
   restaurarAngulos() {
     const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos)

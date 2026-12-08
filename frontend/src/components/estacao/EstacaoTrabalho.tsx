@@ -372,6 +372,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [serie, setSerie] = useState<string | null>(serieInicial ?? null)
   const [erro, setErro] = useState('')
   const [layout, setLayout] = useState<Layout>('quatro')
+  // linhas de referencia (crosshair) visiveis? (pedido do Luciano, 08/12/2026)
+  const [linhasVisiveis, setLinhasVisiveis] = useState(true)
   const [ativo, setAtivo] = useState<Plano>('axial')
   const [ferramenta, setFerramenta] = useState<NomeFerramenta>('linhas')
   const [painel, setPainel] = useState(true)
@@ -1068,6 +1070,17 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          onClick={() => { const v = !linhasVisiveis; setLinhasVisiveis(v); cena.current?.mostrarLinhas(v) }}
+          aria-pressed={linhasVisiveis}
+          aria-label={t('linhasReferencia')}
+          title={t('linhasReferencia')}
+          data-teste="alternar-linhas"
+          className={`flex h-8 w-9 shrink-0 items-center justify-center rounded-lg transition ${linhasVisiveis ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}
+        >
+          <Crosshair aria-hidden="true" className="h-4 w-4" />
+        </button>
         {barraAcoes && (
           // BUG-14: em tela estreita (ex.: 1150 px) as acoes rolam de lado em vez
           // de empurrar para fora os botoes do canto (painel, tela cheia, ajuda)

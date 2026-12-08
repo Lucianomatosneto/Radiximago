@@ -4693,7 +4693,8 @@
       "desfazer": "Annuler la calibration (revenir au fichier)",
       "aviso": "Usage éducatif : non validé pour la planification clinique.",
       "erro": "Impossible d’enregistrer la calibration. Réessayez."
-    }
+    },
+    "linhasReferencia": "Lignes de référence"
   },
   "Enviar": {
     "botao": "Envoyer",

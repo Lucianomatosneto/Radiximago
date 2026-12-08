@@ -4693,7 +4693,8 @@
       "desfazer": "Desfazer calibração (voltar ao arquivo)",
       "aviso": "Uso educacional: não validado para planejamento clínico.",
       "erro": "Não foi possível salvar a calibração. Tente de novo."
-    }
+    },
+    "linhasReferencia": "Linhas de referência"
   },
   "Enviar": {
     "botao": "Enviar",

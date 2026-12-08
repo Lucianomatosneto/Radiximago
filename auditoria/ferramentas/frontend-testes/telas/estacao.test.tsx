@@ -40,6 +40,7 @@ const motor = vi.hoisted(() => ({
   refazer: vi.fn(() => ({ desfazer: true, refazer: false })),
   limiar3d: vi.fn(),
   girarLinhas: vi.fn(),
+  mostrarLinhas: vi.fn(),
   zoomPasso: vi.fn(),
   moverArrastando: vi.fn(),
   janelaArrastando: vi.fn(),
@@ -109,6 +110,7 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     limiar3d(v: number | null) { motor.limiar3d(v) }
     limiarAtualHu() { return 260 }
     girarLinhas(p: string, g: number) { motor.girarLinhas(p, g) }
+    mostrarLinhas(v: boolean) { motor.mostrarLinhas(v) }
     inclinacao() { return motor.inclinacaoAtual }
     zoomPasso(p: string, f: number) { motor.zoomPasso(p, f) }
     moverArrastando(p: string, dx: number, dy: number) { motor.moverArrastando(p, dx, dy) }
@@ -1311,4 +1313,16 @@ it('tela cheia dentro de outra tela cheia: o botao poe a PROPRIA Estacao em tela
   } finally {
     delete (document as unknown as Record<string, unknown>).fullscreenElement
   }
+})
+
+it('linhas de referência: botão mostra/oculta (pedido do Luciano, 08/12)', async () => {
+  await abrir()
+  const botao = screen.getByRole('button', { name: 'Linhas de referência' })
+  expect(botao.getAttribute('aria-pressed')).toBe('true') // começam visíveis
+  fireEvent.click(botao)
+  expect(motor.mostrarLinhas).toHaveBeenLastCalledWith(false)
+  expect(botao.getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(botao)
+  expect(motor.mostrarLinhas).toHaveBeenLastCalledWith(true)
+  expect(botao.getAttribute('aria-pressed')).toBe('true')
 })
