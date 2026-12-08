@@ -26,7 +26,7 @@ from app.core.rate_limit import limiter
 from app.modules.audit_logs import AuditLog
 from app.modules.auth import exigir_perfis, obter_usuario_atual
 from app.modules.aulas import (
-    LIMITE_ROTEIROS, PASSOS_MAX, RESPOSTA_MAX, TEXTO_MAX, TITULO_MAX, RoteiroAula, RoteiroAulaGrupo,
+    DESCRICAO_MAX, LIMITE_ROTEIROS, PASSOS_MAX, RESPOSTA_MAX, TEXTO_MAX, TITULO_MAX, RoteiroAula, RoteiroAulaGrupo,
 )
 from app.modules.grupos import GrupoEnvio, GrupoEnvioMembro
 from app.modules.grupos_router import PERFIS_GRUPOS
@@ -190,6 +190,7 @@ class Passo(BaseModel):
 class RoteiroDados(BaseModel):
     serie_uid: str = Field(..., min_length=3, max_length=64)
     titulo: str = Field(..., min_length=1, max_length=TITULO_MAX)
+    descricao: str = Field("", max_length=DESCRICAO_MAX)
     passos: list[Passo] = Field(..., min_length=1, max_length=PASSOS_MAX)
 
     @field_validator("titulo")
@@ -199,10 +200,16 @@ class RoteiroDados(BaseModel):
         if not v:
             raise ValueError("Dê um título à aula.")
         return v
+
+    @field_validator("descricao")
+    @classmethod
+    def _descricao(cls, v: str) -> str:
+        return v.strip()
 
 
 class RoteiroEdicao(BaseModel):
     titulo: str = Field(..., min_length=1, max_length=TITULO_MAX)
+    descricao: str = Field("", max_length=DESCRICAO_MAX)
     passos: list[Passo] = Field(..., min_length=1, max_length=PASSOS_MAX)
 
     @field_validator("titulo")
@@ -212,6 +219,11 @@ class RoteiroEdicao(BaseModel):
         if not v:
             raise ValueError("Dê um título à aula.")
         return v
+
+    @field_validator("descricao")
+    @classmethod
+    def _descricao(cls, v: str) -> str:
+        return v.strip()
 
 
 class GruposDados(BaseModel):
@@ -285,10 +297,12 @@ def _saida(db: Session, r: RoteiroAula, e_dono: bool) -> dict:
     return {
         "id": r.id,
         "titulo": r.titulo,
+        "descricao": r.descricao or "",
         "serie_uid": r.serie_uid,
         "e_dono": e_dono,
         "passos": list(r.passos) if e_dono else [_passo_publico(p) for p in r.passos],
         "grupos": _grupos_do_roteiro(db, r.id) if e_dono else [],
+        "criado_em": r.criado_em.isoformat() if r.criado_em else None,
         "atualizado_em": r.atualizado_em.isoformat() if r.atualizado_em else None,
     }
 
@@ -311,7 +325,7 @@ def criar_aula(
     if db.query(RoteiroAula).filter(RoteiroAula.dono_id == usuario.id).count() >= LIMITE_ROTEIROS:
         raise HTTPException(status_code=409, detail=f"Limite de {LIMITE_ROTEIROS} aulas atingido: apague alguma.")
     r = RoteiroAula(dono_id=usuario.id, orthanc_reference_id=exame.id, serie_uid=dados.serie_uid,
-                    titulo=dados.titulo, passos=[p.model_dump() for p in dados.passos])
+                    titulo=dados.titulo, descricao=dados.descricao, passos=[p.model_dump() for p in dados.passos])
     db.add(r)
     db.flush()
     _auditar(db, usuario, "aula_criada", r.id, f"Aula guiada criada: {_resumo(dados.passos)}.")
@@ -330,6 +344,7 @@ def editar_aula(
 ):
     r = _do_dono(db, roteiro_id, usuario)
     r.titulo = dados.titulo
+    r.descricao = dados.descricao
     r.passos = [p.model_dump() for p in dados.passos]
     _auditar(db, usuario, "aula_editada", r.id, f"Aula guiada editada: {_resumo(dados.passos)}.")
     db.commit()
@@ -396,6 +411,46 @@ def listar_aulas(
     return {
         "minhas": [_saida(db, r, True) for r in minhas],
         "compartilhadas": [_saida(db, r, False) for r in compartilhadas],
+    }
+
+
+def _turmas_do_roteiro(db: Session, roteiro_id: int) -> list[dict]:
+    """as turmas (grupos) com que a aula foi compartilhada, com o nome de cada."""
+    linhas = (
+        db.query(GrupoEnvio.id, GrupoEnvio.nome)
+        .join(RoteiroAulaGrupo, RoteiroAulaGrupo.grupo_id == GrupoEnvio.id)
+        .filter(RoteiroAulaGrupo.roteiro_id == roteiro_id)
+        .order_by(GrupoEnvio.nome).all()
+    )
+    return [{"id": gid, "nome": nome} for (gid, nome) in linhas]
+
+
+# IMPORTANTE: esta rota ("/minhas") vem ANTES de "/{roteiro_id}" para o
+# FastAPI nao tentar ler "minhas" como um numero de aula.
+@router.get("/minhas")
+def minhas_aulas(usuario: User = Depends(exigir_perfis(*PERFIS_GRUPOS)), db: Session = Depends(get_db)):
+    """Pagina "Minhas aulas" (item 8.3): TODAS as aulas do usuario (qualquer
+    exame), com data (criado_em), turmas (grupos) e descricao - para listar e
+    gerenciar fora da Estacao. Nao traz os passos (so o resumo)."""
+    roteiros = (
+        db.query(RoteiroAula).filter(RoteiroAula.dono_id == usuario.id)
+        .order_by(RoteiroAula.criado_em.desc()).all()
+    )
+    return {
+        "aulas": [
+            {
+                "id": r.id,
+                "titulo": r.titulo,
+                "descricao": r.descricao or "",
+                "serie_uid": r.serie_uid,
+                "criado_em": r.criado_em.isoformat() if r.criado_em else None,
+                "atualizado_em": r.atualizado_em.isoformat() if r.atualizado_em else None,
+                "turmas": _turmas_do_roteiro(db, r.id),
+                "total_passos": len(r.passos or []),
+                "total_perguntas": sum(1 for p in (r.passos or []) if isinstance(p, dict) and p.get("tipo") == "pergunta"),
+            }
+            for r in roteiros
+        ]
     }
 
 

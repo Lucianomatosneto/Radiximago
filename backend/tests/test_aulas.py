@@ -293,3 +293,45 @@ def test_caixa_3d_retangulo_e_descritor(client, db, criar_usuario, criar_ficha):
     r2 = lambda ponto: client.post(f"/aulas/{aid2}/passos/1/responder", json={"ponto": ponto}, headers=cabecalho_auth(t)).json()["acerto"]
     assert r2([5, 2.5, 10]) is True    # dentro do retangulo |u|<=6 |v|<=3 (fora do oval)
     assert r2([5, 4, 10]) is False     # v=4 > 3: fora
+
+
+def test_descricao_e_pagina_minhas_aulas(client, db, criar_usuario, criar_ficha):
+    """Item 8.3: a aula guarda descricao; GET /aulas/minhas lista TODAS as
+    aulas do dono com data (criado_em), turmas (grupos) e descricao."""
+    prof = criar_usuario(perfil=UserRole.professor)
+    t_prof = obter_token(client, prof.email)
+    ficha = criar_ficha(status=StatusCuradoria.APROVADA.value, tipo_radiografia="tomografia")
+    serie = ficha.orthanc_reference.series_instance_uid
+    grupo = _grupo(db, prof, [])
+    try:
+        r = client.post("/aulas", json={"serie_uid": serie, "titulo": "Aula A", "descricao": "  Caso de canal  ",
+                                         "passos": [CENA, PERGUNTA]}, headers=cabecalho_auth(t_prof))
+        assert r.status_code == 201, r.text
+        aula = r.json()
+        assert aula["descricao"] == "Caso de canal"  # guardada e aparada (strip)
+        assert aula["criado_em"]
+        client.put(f"/aulas/{aula['id']}/grupos", json={"grupos": [grupo.id]}, headers=cabecalho_auth(t_prof))
+
+        mine = client.get("/aulas/minhas", headers=cabecalho_auth(t_prof)).json()
+        reg = next(a for a in mine["aulas"] if a["id"] == aula["id"])
+        assert reg["descricao"] == "Caso de canal" and reg["criado_em"]
+        assert reg["turmas"] == [{"id": grupo.id, "nome": grupo.nome}]
+        assert reg["total_passos"] == 2 and reg["total_perguntas"] == 1
+
+        # editar troca a descricao
+        r2 = client.put(f"/aulas/{aula['id']}", json={"titulo": "Aula A", "descricao": "Nova", "passos": [CENA]},
+                        headers=cabecalho_auth(t_prof))
+        assert r2.status_code == 200 and r2.json()["descricao"] == "Nova"
+
+        # descricao grande demais: recusada (422)
+        assert client.post("/aulas", json={"serie_uid": serie, "titulo": "b", "descricao": "x" * 501,
+                                           "passos": [CENA]}, headers=cabecalho_auth(t_prof)).status_code == 422
+
+        # quem nao cria aulas (aluno) nao acessa a pagina "Minhas aulas"
+        aluno = criar_usuario()
+        t_aluno = obter_token(client, aluno.email)
+        assert client.get("/aulas/minhas", headers=cabecalho_auth(t_aluno)).status_code == 403
+    finally:
+        apagar_roteiros_da_pessoa(db, prof.id)
+        db.commit()
+        _apagar_grupos(db, grupo)
