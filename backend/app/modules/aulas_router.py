@@ -59,6 +59,10 @@ class Passo(BaseModel):
     resposta: str = Field("", max_length=RESPOSTA_MAX)
     alvo: Optional[list[float]] = Field(default=None, min_length=3, max_length=3)
     raio_mm: float = Field(5.0, ge=1, le=30)
+    # Fase A (08/12/2026): tentativas que o aluno tem na questao. E uma regra (o
+    # aluno ve este numero), nao a resposta. A contagem e feita na tela; nada e
+    # guardado (LGPD).
+    tentativas: int = Field(3, ge=1, le=10)
 
     @field_validator("centro")
     @classmethod
@@ -314,12 +318,24 @@ def responder_pergunta(
     if numero < 1 or numero > len(r.passos) or r.passos[numero - 1].get("tipo") != "pergunta":
         raise HTTPException(status_code=404, detail="Pergunta não encontrada.")
     p = r.passos[numero - 1]
-    alvo = p["alvo"]
-    distancia = math.dist(dados.ponto, alvo)
-    return {
-        "acerto": distancia <= float(p.get("raio_mm", 5.0)),
-        "distancia_mm": round(distancia, 1),
-        "alvo": alvo,
-        "resposta": p.get("resposta", ""),
-        "raio_mm": p.get("raio_mm", 5.0),
-    }
+    distancia = math.dist(dados.ponto, p["alvo"])
+    # Fase A (08/12/2026): a correcao NAO revela mais a resposta (ponto, nome,
+    # distancia). A marcacao certa so aparece quando o aluno finaliza a atividade,
+    # pela rota /gabarito. Devolve so se acertou.
+    return {"acerto": distancia <= float(p.get("raio_mm", 5.0))}
+
+
+@router.get("/{roteiro_id}/gabarito")
+def gabarito(roteiro_id: int, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    """As respostas certas, para a tela REVELAR so quando o aluno finaliza a
+    atividade (Fase A, 08/12/2026). Mesma visibilidade das demais rotas (dono ou
+    participante do grupo); nada e guardado. Esconder a resposta e pedagogico,
+    nao segredo forte - a correcao ja dependia da confianca no cliente."""
+    r, _ = _roteiro_visivel(db, roteiro_id, usuario)
+    perguntas = [
+        {"numero": i + 1, "resposta": p.get("resposta", ""), "alvo": p.get("alvo"),
+         "raio_mm": p.get("raio_mm", 5.0)}
+        for i, p in enumerate(r.passos)
+        if p.get("tipo") == "pergunta"
+    ]
+    return {"perguntas": perguntas}

@@ -1066,7 +1066,8 @@ it('aluno apresenta a aula compartilhada e responde clicando; a correcao vem do 
     'GET /aulas?serie=1.2.3.1': { corpo: { minhas: [], compartilhadas: [aula] } },
     'GET /grupos': { status: 403, corpo: { detail: 'sem permissao' } },
     'GET /aulas/3': { corpo: aula },
-    'POST /aulas/3/passos/2/responder': { corpo: { acerto: false, distancia_mm: 7.5, alvo: [9, 9, 9], resposta: 'Forame mentual', raio_mm: 4 } },
+    'POST /aulas/3/passos/2/responder': { corpo: { acerto: false } },
+    'GET /aulas/3/gabarito': { corpo: { perguntas: [{ numero: 2, resposta: 'Forame mentual', alvo: [9, 9, 9], raio_mm: 4 }] } },
   })
   await abrir()
   await volumeChegou()
@@ -1083,10 +1084,16 @@ it('aluno apresenta a aula compartilhada e responde clicando; a correcao vem do 
   expect(await within(dialogo).findByText(/Clique na estrutura/)).toBeTruthy()
   await waitFor(() => expect(motor.clique).toBeTypeOf('function'))
   act(() => motor.clique!([1.234, 2, 3]))
-  expect(await within(dialogo).findByText('Ainda não: a 7.5 mm do ponto certo.')).toBeTruthy()
-  expect(within(dialogo).getByText('Resposta: Forame mentual')).toBeTruthy()
+  // 08/12/2026 (Fase A): durante a atividade so "ainda nao" + tentativas; NAO revela
+  expect(await within(dialogo).findByText(/Ainda não\. Restam 2 tentativas/)).toBeTruthy()
+  expect(within(dialogo).queryByText('Forame mentual')).toBeNull()
   expect(s.pedidos.find((p) => p.caminho === '/aulas/3/passos/2/responder')!.corpo).toEqual({ ponto: [1.23, 2, 3] })
-  fireEvent.click(within(dialogo).getByRole('button', { name: 'Ver a resposta' }))
+  expect(s.pedidos.some((p) => p.caminho.includes('/gabarito'))).toBe(false) // gabarito so no fim
+  // finaliza: so agora a marcacao certa aparece
+  fireEvent.click(within(dialogo).getByRole('button', { name: 'Finalizar' }))
+  expect(await within(dialogo).findByText('Você acertou 0 de 1.')).toBeTruthy()
+  expect(within(dialogo).getByText('Forame mentual')).toBeTruthy()
+  fireEvent.click(within(dialogo).getByRole('button', { name: /Ver a marcação/ }))
   expect(motor.irPara).toHaveBeenLastCalledWith([9, 9, 9])
   fireEvent.click(within(dialogo).getByRole('button', { name: 'Encerrar a apresentação' }))
   expect(screen.queryByRole('dialog', { name: /Apresentação/ })).toBeNull()

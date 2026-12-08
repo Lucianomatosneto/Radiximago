@@ -63,16 +63,17 @@ def test_professor_cria_edita_compartilha_e_aluno_responde_sem_ver_a_resposta(cl
         assert vista["e_dono"] is False and vista["grupos"] == []
         p2 = vista["passos"][1]
         assert p2["pergunta"] is True and "alvo" not in p2 and "resposta" not in p2 and "raio_mm" not in p2
+        assert p2["tentativas"] == 3  # o aluno ve o numero de tentativas (regra, nao resposta)
         # quem nao participa nao ve nem responde
         assert client.get(f"/aulas/{aula['id']}", headers=cabecalho_auth(t_estranho)).status_code == 404
         assert client.post(f"/aulas/{aula['id']}/passos/2/responder", json={"ponto": [12, 22, 30]},
                            headers=cabecalho_auth(t_estranho)).status_code == 404
-        # o aluno responde: perto acerta, longe erra; e recebe a resposta certa
+        # o aluno responde: perto acerta, longe erra; a correcao NAO revela a resposta (08/12/2026)
         antes = db.query(AuditLog).count()
         certo = client.post(f"/aulas/{aula['id']}/passos/2/responder", json={"ponto": [13, 23, 31]}, headers=cabecalho_auth(t_aluno)).json()
-        assert certo["acerto"] is True and certo["distancia_mm"] == 1.7 and certo["resposta"] == "Forame mentual"
+        assert certo == {"acerto": True}  # so acerto: nem distancia, nem alvo, nem resposta
         errado = client.post(f"/aulas/{aula['id']}/passos/2/responder", json={"ponto": [30, 22, 30]}, headers=cabecalho_auth(t_aluno)).json()
-        assert errado["acerto"] is False and errado["alvo"] == [12.0, 22.0, 30.0]
+        assert errado == {"acerto": False}
         # NADA da resposta foi guardado (nem auditoria)
         assert db.query(AuditLog).count() == antes
         # o passo 1 nao e pergunta; numero fora da lista
@@ -141,5 +142,40 @@ def test_aluno_que_sai_do_grupo_deixa_de_ver(client, db, criar_usuario, criar_fi
         db.commit()
         assert client.get(f"/aulas/{aula['id']}", headers=cabecalho_auth(t_aluno)).status_code == 404
         assert client.get(f"/aulas?serie={serie}", headers=cabecalho_auth(t_aluno)).json()["compartilhadas"] == []
+    finally:
+        _apagar_grupos(db, grupo)
+
+
+def test_gabarito_so_no_fim_e_tentativas_por_questao(client, db, criar_usuario, criar_ficha):
+    """08/12/2026 (Fase A do exercicio "ache a lesao"): o professor define o numero
+    de tentativas por questao; a resposta (gabarito) so e entregue por uma rota
+    propria, usada quando o aluno FINALIZA - nunca na correcao de cada clique."""
+    prof = criar_usuario(perfil=UserRole.professor)
+    aluno = criar_usuario()
+    estranho = criar_usuario()
+    t_prof, t_aluno, t_estranho = (obter_token(client, u.email) for u in (prof, aluno, estranho))
+    ficha = criar_ficha(status=StatusCuradoria.APROVADA.value, tipo_radiografia="tomografia")
+    serie = ficha.orthanc_reference.series_instance_uid
+    grupo = _grupo(db, prof, [aluno])
+    try:
+        pergunta = {**PERGUNTA, "tentativas": 2}
+        aula = client.post("/aulas", json={"serie_uid": serie, "titulo": "a", "passos": [CENA, pergunta]},
+                           headers=cabecalho_auth(t_prof)).json()
+        client.put(f"/aulas/{aula['id']}/grupos", json={"grupos": [grupo.id]}, headers=cabecalho_auth(t_prof))
+        # o aluno ve o numero de tentativas (regra), mas nunca a geometria da resposta
+        p2 = client.get(f"/aulas/{aula['id']}", headers=cabecalho_auth(t_aluno)).json()["passos"][1]
+        assert p2["tentativas"] == 2 and "alvo" not in p2 and "resposta" not in p2
+        # gabarito: dono e participante recebem a resposta; quem nao participa, 404
+        gab_prof = client.get(f"/aulas/{aula['id']}/gabarito", headers=cabecalho_auth(t_prof))
+        assert gab_prof.status_code == 200
+        assert gab_prof.json()["perguntas"] == [{"numero": 2, "resposta": "Forame mentual", "alvo": [12.0, 22.0, 30.0], "raio_mm": 4.0}]
+        gab_aluno = client.get(f"/aulas/{aula['id']}/gabarito", headers=cabecalho_auth(t_aluno))
+        assert gab_aluno.status_code == 200 and gab_aluno.json()["perguntas"][0]["resposta"] == "Forame mentual"
+        assert client.get(f"/aulas/{aula['id']}/gabarito", headers=cabecalho_auth(t_estranho)).status_code == 404
+        # tentativas fora da faixa 1..10: recusado
+        assert client.post("/aulas", json={"serie_uid": serie, "titulo": "a", "passos": [{**PERGUNTA, "tentativas": 0}]},
+                           headers=cabecalho_auth(t_prof)).status_code == 422
+        assert client.post("/aulas", json={"serie_uid": serie, "titulo": "a", "passos": [{**PERGUNTA, "tentativas": 99}]},
+                           headers=cabecalho_auth(t_prof)).status_code == 422
     finally:
         _apagar_grupos(db, grupo)

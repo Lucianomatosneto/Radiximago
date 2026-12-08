@@ -4492,7 +4492,20 @@
       "respostaCerta": "Réponse : {estrutura}",
       "verResposta": "Voir la réponse",
       "tentarDeNovo": "Réessayer",
-      "naoGuardado": "Votre réponse est corrigée sur le moment et n’est pas enregistrée."
+      "naoGuardado": "Votre réponse est corrigée sur le moment et n’est pas enregistrée.",
+      "tentativas": "Tentatives",
+      "certo": "Correct !",
+      "aindaNao": "Pas encore. {n, plural, one {# tentative restante} other {# tentatives restantes}}.",
+      "semTentativas": "Plus de tentatives. Le repère apparaît à la fin.",
+      "jaRespondida": "Vous avez déjà répondu à celle-ci. Le repère apparaît à la fin.",
+      "resultado": "Résultat",
+      "acertouDeN": "Vous avez {x} sur {n}.",
+      "verMarcacao": "Voir le repère",
+      "certoCurto": "Correct",
+      "erradoCurto": "Faux",
+      "naoRespondida": "Sans réponse",
+      "fechar": "Fermer",
+      "finalizar": "Terminer"
     },
     "perfil": {
       "abrir": "Profil de densité de la mesure {n}",
