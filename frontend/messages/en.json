@@ -390,7 +390,8 @@
       "tipoRadiografia": "Radiograph type",
       "achadoPrincipal": "Main finding",
       "qualidadeTecnica": "Technical quality",
-      "achadosEQualidade": "Findings and quality"
+      "achadosEQualidade": "Findings and quality",
+      "odonto": "Dental radiographic images"
     },
     "categorias": {
       "periapicais": "Periapicals",
@@ -405,7 +406,9 @@
       "tratamentoEndodontico": "Endodontic treatment",
       "errosTecnicos": "Technical errors",
       "altaQualidade": "High teaching-quality images",
-      "tomografias": "CBCT scans"
+      "tomografias": "CBCT scans",
+      "raioX": "X-ray",
+      "ressonancia": "MRI"
     },
     "totalSingular": "image available in total",
     "totalPlural": "images available in total",
@@ -422,7 +425,9 @@
       "tratamentoEndodontico": "filled canals, posts and failures",
       "errosTecnicos": "positioning, exposure and processing",
       "altaQualidade": "excellent technical quality for teaching"
-    }
+    },
+    "verTipos": "See types",
+    "voltarTipos": "Back to types"
   },
   "ImagensRecebidas": {
     "titulo": "Received images",

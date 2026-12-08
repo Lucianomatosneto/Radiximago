@@ -390,7 +390,8 @@
       "tipoRadiografia": "Type de radiographie",
       "achadoPrincipal": "Observation principale",
       "qualidadeTecnica": "Qualité technique",
-      "achadosEQualidade": "Observations et qualité"
+      "achadosEQualidade": "Observations et qualité",
+      "odonto": "Images radiographiques dentaires"
     },
     "categorias": {
       "periapicais": "Rétro-alvéolaires",
@@ -405,7 +406,9 @@
       "tratamentoEndodontico": "Traitement endodontique",
       "errosTecnicos": "Erreurs techniques",
       "altaQualidade": "Images de grande qualité didactique",
-      "tomografias": "Tomodensitométries CBCT"
+      "tomografias": "Tomodensitométries CBCT",
+      "raioX": "Radiographie",
+      "ressonancia": "IRM"
     },
     "totalSingular": "image disponible au total",
     "totalPlural": "images disponibles au total",
@@ -422,7 +425,9 @@
       "tratamentoEndodontico": "canaux obturés, tenons et échecs",
       "errosTecnicos": "positionnement, exposition et traitement",
       "altaQualidade": "excellente qualité technique pour l’enseignement"
-    }
+    },
+    "verTipos": "Voir les types",
+    "voltarTipos": "Retour aux types"
   },
   "ImagensRecebidas": {
     "titulo": "Images reçues",

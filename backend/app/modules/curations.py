@@ -58,6 +58,10 @@ class TipoRadiografia(str, enum.Enum):
     # Tomografia computadorizada de feixe conico (TCFC / CBCT) - incluida
     # para a curadoria filtrar os erros tecnicos proprios da tomografia.
     TOMOGRAFIA = "tomografia"
+    # Ressonancia magnetica (08/12/2026): categoria do Banco de imagens. Ainda
+    # sem imagens no acervo; existe para a busca aceitar o filtro e o cartao de
+    # RM nao dar erro. A coluna e texto (String), entao nao exige migracao.
+    RESSONANCIA = "ressonancia"
 
 
 class Genero(str, enum.Enum):
