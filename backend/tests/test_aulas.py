@@ -253,3 +253,43 @@ def test_raio_grande_aceito_para_estruturas(client, db, criar_usuario, criar_fic
     demais = {**base, "raio_mm": 200}
     assert client.post("/aulas", json={"serie_uid": serie, "titulo": "a", "passos": [demais]},
                        headers=cabecalho_auth(t)).status_code == 422
+
+
+def test_caixa_3d_retangulo_e_descritor(client, db, criar_usuario, criar_ficha):
+    """08/12/2026 (marcacao evoluida): metodo CAIXA 3D (6 limites), forma
+    RETANGULO, e os campos descritor (DeCS) e estrutura (Atlas) ligados a marca."""
+    prof = criar_usuario(perfil=UserRole.professor)
+    t = obter_token(client, prof.email)
+    ficha = criar_ficha(status=StatusCuradoria.APROVADA.value, tipo_radiografia="tomografia")
+    serie = ficha.orthanc_reference.series_instance_uid
+    base = {"tipo": "pergunta", "titulo": "q", "texto": "", "centro": [0, 0, 10], "resposta": "Maxila"}
+
+    # Caixa 3D: bloco x[-5,5] y[-5,5] z[5,15] + descritor + estrutura
+    caixa = {**base, "metodo": "caixa", "alvo": [0, 0, 10], "caixa_min": [-5, -5, 5],
+             "caixa_max": [5, 5, 15], "descritor": "Cárie Dentária", "estrutura": "Dente 16"}
+    r = client.post("/aulas", json={"serie_uid": serie, "titulo": "a", "passos": [caixa]}, headers=cabecalho_auth(t))
+    assert r.status_code == 201, r.text
+    aid = r.json()["id"]
+    assert r.json()["passos"][0]["descritor"] == "Cárie Dentária"
+    assert r.json()["passos"][0]["estrutura"] == "Dente 16"
+
+    def acerto(n, ponto):
+        return client.post(f"/aulas/{aid}/passos/{n}/responder", json={"ponto": ponto}, headers=cabecalho_auth(t)).json()["acerto"]
+    assert acerto(1, [0, 0, 10]) is True     # centro do bloco
+    assert acerto(1, [4, 4, 14]) is True      # dentro dos seis limites
+    assert acerto(1, [0, 0, 30]) is False     # fora em z
+    assert acerto(1, [20, 0, 10]) is False    # fora em x
+
+    # Caixa sem os dois cantos -> 422
+    incompleta = {**base, "metodo": "caixa", "alvo": [0, 0, 10], "caixa_min": [-5, -5, 5]}
+    assert client.post("/aulas", json={"serie_uid": serie, "titulo": "a", "passos": [incompleta]},
+                       headers=cabecalho_auth(t)).status_code == 422
+
+    # Retangulo girado (cima = eixo y): aceita o canto que o oval recusaria
+    ret = {**base, "metodo": "centro", "forma": "retangulo", "alvo": [0, 0, 10],
+           "raio_mm": 6, "raio_b_mm": 3, "normal": [0, 0, 1], "cima": [0, 1, 0]}
+    aid2 = client.post("/aulas", json={"serie_uid": serie, "titulo": "a", "passos": [ret]},
+                       headers=cabecalho_auth(t)).json()["id"]
+    r2 = lambda ponto: client.post(f"/aulas/{aid2}/passos/1/responder", json={"ponto": ponto}, headers=cabecalho_auth(t)).json()["acerto"]
+    assert r2([5, 2.5, 10]) is True    # dentro do retangulo |u|<=6 |v|<=3 (fora do oval)
+    assert r2([5, 4, 10]) is False     # v=4 > 3: fora
