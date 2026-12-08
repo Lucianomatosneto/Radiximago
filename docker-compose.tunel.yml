@@ -62,7 +62,10 @@ services:
     image: cloudflare/cloudflared:2026.11.2
     container_name: radix-cloudflared
     restart: unless-stopped
-    command: ['tunnel', '--no-autoupdate', 'run']
+    # --protocol http2: a rede do notebook bloqueia UDP/QUIC; o precheck do
+    # cloudflared em 07/12/2026 recusou QUIC e sugeriu http2. Sem isto o tunel
+    # nao conecta e o site cai com erro 1033.
+    command: ['tunnel', '--no-autoupdate', '--protocol', 'http2', 'run']
     environment:
       - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN:?Coloque CLOUDFLARE_TUNNEL_TOKEN no .env (docs/TUNEL_CLOUDFLARE.md)}
     logging:
