@@ -2947,7 +2947,7 @@
     "sugeridosTitulo": "Suggested from the record text:",
     "decs": {
       "encontradoPor": "found via “{texto}” · {idioma}",
-      "rodape": "Also suggests via DeCS, in Portuguese, English, Spanish and French (up to 10).",
+      "rodape": "Also suggests via DeCS, in the site's language (up to 10).",
       "idiomas": {
         "pt": "Portuguese",
         "en": "English",
