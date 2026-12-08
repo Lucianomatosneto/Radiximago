@@ -2947,7 +2947,7 @@
     "sugeridosTitulo": "Suggérés par le texte de la fiche :",
     "decs": {
       "encontradoPor": "trouvé par « {texto} » · {idioma}",
-      "rodape": "Suggère aussi par le DeCS, en portugais, anglais, espagnol et français (10 au maximum).",
+      "rodape": "Suggère aussi par le DeCS, dans la langue du site (10 au maximum).",
       "idiomas": {
         "pt": "portugais",
         "en": "anglais",

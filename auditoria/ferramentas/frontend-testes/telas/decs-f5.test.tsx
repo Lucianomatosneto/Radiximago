@@ -25,10 +25,20 @@ vi.mock('next/navigation', () => ({ useRouter: () => roteador, usePathname: () =
 vi.mock('../../../../frontend/src/components/Sidebar', () => ({ default: () => <nav aria-label="menu lateral" /> }))
 vi.mock('../../../../frontend/src/components/Topbar', () => ({ default: () => <header aria-label="barra do topo" /> }))
 
+// Idioma da interface (next-intl). O teste controla `idiomaTela.atual`; padrao
+// "pt" (igual ao montarTela). Mantem useTranslations real (mensagens pt.json),
+// so troca useLocale - e assim verifica que a tela usa o idioma escolhido.
+const idiomaTela = vi.hoisted(() => ({ atual: 'pt' }))
+vi.mock('next-intl', async (importarReal) => {
+  const real = await importarReal<typeof import('next-intl')>()
+  return { ...real, useLocale: () => idiomaTela.atual }
+})
+
 const sessao = (perfil: string) => ({ id: 1, nome: 'Pessoa Teste', email: 'pessoa@exemplo.test', perfil, foto_perfil_url: null })
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  idiomaTela.atual = 'pt'
 })
 
 // ---------------------------------------------------------------- 1) "?"
@@ -124,10 +134,12 @@ describe('busca do estudante com o DeCS', () => {
     expect(within(caixa).getByText(/DeCS – BIREME\/OPAS\/OMS/)).toBeTruthy()
   })
 
-  it('a caixa de termos sugere pelo DeCS em outro idioma e diz por qual texto achou', async () => {
+  it('a caixa de termos sugere pelo DeCS e manda o idioma do site para filtrar (pt)', async () => {
+    // 08/12/2026: a Pesquisa avancada passa a pedir so os termos do idioma da
+    // tela. Com o site em portugues, a chamada leva idioma=pt.
     const servidor = servidorFalso({
-      'GET /vocabulario/sugestoes-multilingue?q=fictio': {
-        corpo: { sugestoes: [{ termo_id: 5, termo: 'Lesão Fictícia', token: 'vocab:5', descritor: 'D900001', texto_digitado_bateu_com: 'Fictional Lesion', idioma: 'en', situacao_ligacao: 'validado' }] },
+      'GET /vocabulario/sugestoes-multilingue?q=fictio&idioma=pt': {
+        corpo: { sugestoes: [{ termo_id: 5, termo: 'Lesão Fictícia', token: 'vocab:5', descritor: 'D900001', texto_digitado_bateu_com: 'Lesão Fictícia', idioma: 'pt', situacao_ligacao: 'validado' }] },
       },
     })
     let escolhidos: TermoBusca[] = []
@@ -138,11 +150,29 @@ describe('busca do estudante com o DeCS', () => {
     }
     montarTela(<Caixa />)
     await userEvent.type(screen.getByRole('combobox'), 'fictio')
-    const opcao = await screen.findByText('encontrado por “Fictional Lesion” · inglês')
+    const opcao = await screen.findByText('encontrado por “Lesão Fictícia” · português')
     expect(screen.getByText('Lesão Fictícia')).toBeTruthy()
     await userEvent.click(opcao)
     expect(escolhidos).toEqual([{ tipo: 'vocab', valor: '5', rotulo: 'Lesão Fictícia' }])
+    const pedido = servidor.pedidos.find((p) => p.caminho.startsWith('/vocabulario/sugestoes-multilingue'))
+    expect(pedido?.caminho).toContain('idioma=pt')
     expect(servidor.pedidos.filter((p) => p.caminho.startsWith('/vocabulario/sugestoes-multilingue')).length).toBe(1)
+  })
+
+  it('com o site em inglês, pede as sugestões só em inglês (idioma=en)', async () => {
+    // prova que o filtro segue o idioma da interface, nao um valor fixo
+    idiomaTela.atual = 'en'
+    const servidor = servidorFalso({
+      'GET /vocabulario/sugestoes-multilingue?q=fictio&idioma=en': {
+        corpo: { sugestoes: [{ termo_id: 5, termo: 'Fictional Lesion', token: 'vocab:5', descritor: 'D900001', texto_digitado_bateu_com: 'Fictional Lesion', idioma: 'en', situacao_ligacao: 'validado' }] },
+      },
+    })
+    montarTela(<BuscaTermos catalogo={[]} selecionados={[]} onChange={() => {}} multilingue rotuloCampo="Termos" placeholder="Digite" />)
+    await userEvent.type(screen.getByRole('combobox'), 'fictio')
+    await waitFor(() => expect(servidor.pedidos.some((p) => p.caminho.startsWith('/vocabulario/sugestoes-multilingue'))).toBe(true))
+    const pedido = servidor.pedidos.find((p) => p.caminho.startsWith('/vocabulario/sugestoes-multilingue'))
+    expect(pedido?.caminho).toContain('idioma=en')
+    expect(pedido?.caminho).not.toContain('idioma=pt')
   })
 
   it('sem a opcao multilingue (curadoria) nada vai ao servidor', async () => {
