@@ -833,12 +833,13 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       semConteudo: t('salvarComo.impressao.semConteudo'),
       rodape: t('salvarComo.impressao.rodape'),
     })
-    const w = window.open('', '_blank')
-    if (!w) return
-    w.document.write(html)
-    w.document.close()
-    w.focus()
-    w.print()
+    // sem escrita direta de HTML (ASVS): a folha vai por um Blob URL, nao por
+    // document.write. Ao carregar, abre a impressao do navegador.
+    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }))
+    const w = window.open(url, '_blank')
+    if (!w) { URL.revokeObjectURL(url); return }
+    w.addEventListener('load', () => { w.focus(); w.print() })
+    setTimeout(() => URL.revokeObjectURL(url), 10000)
   }
 
   // "Sair": o mesmo da Topbar (a Estacao ocupa a tela inteira, sem a Topbar)

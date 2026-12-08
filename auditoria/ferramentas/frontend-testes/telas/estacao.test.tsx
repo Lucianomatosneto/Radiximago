@@ -1331,7 +1331,7 @@ it('linhas de referência: botão mostra/oculta (pedido do Luciano, 08/12)', asy
 it('Salvar como (tomo/RM): baixa o volume em DICOM e abre os melhores momentos', async () => {
   URL.createObjectURL = vi.fn(() => 'blob:x') as typeof URL.createObjectURL
   URL.revokeObjectURL = vi.fn() as typeof URL.revokeObjectURL
-  const janela = { document: { write: vi.fn(), close: vi.fn() }, focus: vi.fn(), print: vi.fn() }
+  const janela = { addEventListener: (ev: string, cb: () => void) => { if (ev === 'load') cb() }, focus: vi.fn(), print: vi.fn() }
   window.open = vi.fn(() => janela) as unknown as typeof window.open
   const s = servidorFalso({
     'GET /search/5/download/dicom.zip': { corpo: { ok: true } },

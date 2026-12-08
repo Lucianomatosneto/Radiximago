@@ -81,7 +81,7 @@ export function montarResumoImpressao(resumo: ResumoFicha, medidas: MedidaImpres
 
   if (resumo.descricao_didatica?.trim()) partes.push(secao(textos.descricao, `<p>${escapar(resumo.descricao_didatica)}</p>`))
   if (achados.length) partes.push(secao(textos.achados, `<ul>${achados.map((a) => `<li>${escapar(a)}</li>`).join('')}</ul>`))
-  const marcs = (resumo.marcacoes ?? []).filter((m) => m && (m.plano || m.corte != null))
+  const marcs = (resumo.marcacoes ?? []).filter((m) => m && (Boolean(m.plano) || typeof m.corte === 'number'))
   if (marcs.length) {
     const linhas = marcs.map((m) => `<li>${escapar(textos.marcacaoLinha.replace('{plano}', String(m.plano ?? '—')).replace('{corte}', String(m.corte ?? '—')))}</li>`).join('')
     partes.push(secao(textos.marcacoes, `<ul>${linhas}</ul>`))
