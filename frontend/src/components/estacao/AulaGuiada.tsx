@@ -18,6 +18,7 @@ import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Circle, Crosshair, Egg, 
 import { useConfirmacao } from '../useConfirmacao'
 import { Pilula } from './partes'
 import { BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, CAMPO, SUCESSO } from './estilo'
+import { detalheErro } from '../../lib/detalheErro'
 
 /** geometria que a Estacao devolve quando o curador marca a lesao (Fase B) */
 export interface GeomLesao {
@@ -229,7 +230,8 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
   }
 
   async function salvar() {
-    if (!rascunho || !serie) return
+    if (!rascunho) return
+    if (!serie) { setErro(t('semVolume')); return }
     setErro('')
     if (!rascunho.titulo.trim()) { setErro(t('faltaTitulo')); return }
     if (rascunho.passos.length === 0) { setErro(t('faltaPasso')); return }
@@ -241,7 +243,7 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
       : await pedir('/aulas', 'POST', { ...corpo, serie_uid: serie })
     setSalvando(false)
     if (!r.ok) {
-      setErro(typeof r.dados?.detail === 'string' ? r.dados.detail : t('erro'))
+      setErro(detalheErro(r.dados, t('erro')))
       return
     }
     setRascunho(null)
@@ -419,7 +421,7 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
                     </label>
                     <label className="block text-slate-400">
                       {t('raio')}
-                      <input type="number" min={1} max={30} step={0.5} value={p.raio_mm ?? 5} onChange={(e) => mudarPasso(i, { raio_mm: Number(e.target.value) })} className={CAMPO} />
+                      <input type="number" min={1} max={150} step={0.5} value={p.raio_mm ?? 5} onChange={(e) => mudarPasso(i, { raio_mm: Number(e.target.value) })} className={CAMPO} />
                     </label>
                     <label className="block text-slate-400">
                       {t('tentativas')}

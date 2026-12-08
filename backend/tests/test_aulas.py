@@ -230,3 +230,26 @@ def test_gabarito_so_no_fim_e_tentativas_por_questao(client, db, criar_usuario, 
                            headers=cabecalho_auth(t_prof)).status_code == 422
     finally:
         _apagar_grupos(db, grupo)
+
+
+def test_raio_grande_aceito_para_estruturas(client, db, criar_usuario, criar_ficha):
+    """08/12/2026: marcar ESTRUTURAS grandes (maxila, seio) exige raio maior que
+    os 30 mm antigos - o limite subiu para 150 mm. Era isto que barrava o salvar:
+    o arrasto na imagem gravava um raio grande e o servidor recusava (erro 422)."""
+    prof = criar_usuario(perfil=UserRole.professor)
+    t = obter_token(client, prof.email)
+    ficha = criar_ficha(status=StatusCuradoria.APROVADA.value, tipo_radiografia="tomografia")
+    serie = ficha.orthanc_reference.series_instance_uid
+    base = {"tipo": "pergunta", "titulo": "q", "texto": "", "centro": [0, 0, 10],
+            "resposta": "Maxila", "alvo": [0, 0, 10], "normal": [0, 0, 1],
+            "forma": "oval", "cima": [0, 1, 0]}
+    grande = {**base, "raio_mm": 80, "raio_b_mm": 95}
+    r = client.post("/aulas", json={"serie_uid": serie, "titulo": "a", "passos": [grande]},
+                    headers=cabecalho_auth(t))
+    assert r.status_code == 201, r.text
+    assert r.json()["passos"][0]["raio_mm"] == 80.0
+    assert r.json()["passos"][0]["raio_b_mm"] == 95.0
+    # acima de 150 mm continua recusado (um limite ainda existe)
+    demais = {**base, "raio_mm": 200}
+    assert client.post("/aulas", json={"serie_uid": serie, "titulo": "a", "passos": [demais]},
+                       headers=cabecalho_auth(t)).status_code == 422
