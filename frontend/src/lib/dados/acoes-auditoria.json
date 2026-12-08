@@ -826,6 +826,11 @@
           "en": "Second-opinion note dismissed"
         },
         {
+          "valor": "ficha_nao_salva_solta",
+          "pt": "Ficha não salva solta (imagem voltou à fila)",
+          "en": "Unsaved record released (image back to queue)"
+        },
+        {
           "valor": "criacao_achado",
           "pt": "Achado criado",
           "en": "Finding created"
@@ -1246,6 +1251,7 @@
       "descarte_pos_segunda_opiniao": "Descartada tras segunda opinión",
       "anotacao_segunda_opiniao_incorporada": "Anotación de la segunda opinión incorporada",
       "anotacao_segunda_opiniao_dispensada": "Anotación de la segunda opinión descartada",
+      "ficha_nao_salva_solta": "Ficha no guardada liberada (la imagen volvió a la cola)",
       "criacao_achado": "Hallazgo creado",
       "edicao_achado": "Hallazgo editado",
       "exclusao_achado": "Hallazgo eliminado",
@@ -1478,6 +1484,7 @@
       "descarte_pos_segunda_opiniao": "Écartée après second avis",
       "anotacao_segunda_opiniao_incorporada": "Annotation du second avis intégrée",
       "anotacao_segunda_opiniao_dispensada": "Annotation du second avis écartée",
+      "ficha_nao_salva_solta": "Fiche non enregistrée libérée (l'image est revenue dans la file)",
       "criacao_achado": "Observation créée",
       "edicao_achado": "Observation modifiée",
       "exclusao_achado": "Observation supprimée",
