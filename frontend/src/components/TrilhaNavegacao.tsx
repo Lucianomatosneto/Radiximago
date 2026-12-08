@@ -41,8 +41,8 @@ export default function TrilhaNavegacao({ perfil }: { perfil: string }) {
           <BotaoVoltar inicio={inicio} />
         </li>
         <li>
-          <Link href={inicio} className="inline-flex items-center gap-1 rounded px-1 py-0.5 hover:text-brand">
-            <House aria-hidden="true" className="h-3.5 w-3.5" />
+          <Link href={inicio} className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-semibold text-brand-300 transition hover:bg-brand/10 hover:text-brand">
+            <House aria-hidden="true" className="h-4 w-4" />
             {t('inicio')}
           </Link>
         </li>

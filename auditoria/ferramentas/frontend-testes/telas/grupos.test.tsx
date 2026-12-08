@@ -69,7 +69,7 @@ async function abrir(extra: Record<string, Rota> = {}, perfil = 'professor') {
 }
 const cartao = (nome: string) => screen.getByRole('heading', { name: nome }).closest('li') as HTMLElement
 async function apagar(usuario: ReturnType<typeof userEvent.setup>, nome: string) {
-  await usuario.click(within(await waitFor(() => cartao(nome))).getByRole('button', { name: 'Apagar' }))
+  await usuario.click(within(await waitFor(() => cartao(nome))).getByRole('button', { name: 'Apagar grupo' }))
   await usuario.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Sim, apagar' }))
 }
 
@@ -248,7 +248,7 @@ describe('apagar', () => {
   it('pede confirmacao com o nome; "Cancelar" nao apaga; "Sim, apagar" apaga e avisa', async () => {
     const usuario = userEvent.setup()
     const servidor = await abrir({ 'DELETE /grupos/3': { status: 204 } })
-    await usuario.click(within(await waitFor(() => cartao('Turma A'))).getByRole('button', { name: 'Apagar' }))
+    await usuario.click(within(await waitFor(() => cartao('Turma A'))).getByRole('button', { name: 'Apagar grupo' }))
     const pergunta = screen.getByRole('alertdialog')
     expect(pergunta.textContent).toContain('Apagar o grupo Turma A?')
     await usuario.click(within(pergunta).getByText('Cancelar', { selector: 'button[data-acao="cancelar"]' }))
@@ -295,13 +295,13 @@ describe('pedidos, convites e participantes', () => {
   it('tirar participante pede confirmacao com o nome; "Cancelar" nao tira', async () => {
     const usuario = userEvent.setup()
     const servidor = await abrir({ 'DELETE /grupos/3/membros/10': { corpo: {} } })
-    await usuario.click(within(await waitFor(() => cartao('Turma A'))).getByRole('button', { name: 'Tirar Ana do grupo' }))
+    await usuario.click(within(await waitFor(() => cartao('Turma A'))).getByRole('button', { name: 'Remover Ana do grupo' }))
     const pergunta = screen.getByRole('alertdialog')
-    expect(pergunta.textContent).toContain('Tirar Ana do grupo?')
+    expect(pergunta.textContent).toContain('Remover Ana do grupo?')
     await usuario.click(within(pergunta).getByText('Cancelar', { selector: 'button[data-acao="cancelar"]' }))
     expect(servidor.alteracoes()).toEqual([])
-    await usuario.click(within(cartao('Turma A')).getByRole('button', { name: 'Tirar Ana do grupo' }))
-    await usuario.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Sim, tirar' }))
+    await usuario.click(within(cartao('Turma A')).getByRole('button', { name: 'Remover Ana do grupo' }))
+    await usuario.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Sim, remover' }))
     expect((await screen.findByRole('status')).textContent).toBe('Pessoa retirada do grupo.')
     expect(servidor.alteracoes()).toEqual([{ metodo: 'DELETE', caminho: '/grupos/3/membros/10', corpo: undefined }])
   })

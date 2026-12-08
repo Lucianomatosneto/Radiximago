@@ -3243,7 +3243,7 @@
     "membros": "{n, plural, one {1 persona} other {# personas}}",
     "semMembros": "Todavía sin personas.",
     "editar": "Editar",
-    "apagar": "Borrar",
+    "apagar": "Borrar grupo",
     "apagarTitulo": "¿Borrar el grupo {nome}?",
     "apagarTexto": "Las imágenes que ya envió a esas personas siguen con ellas. Queda registrado en la auditoría.",
     "apagarSim": "Sí, borrar",

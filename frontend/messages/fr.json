@@ -3243,7 +3243,7 @@
     "membros": "{n, plural, one {1 personne} other {# personnes}}",
     "semMembros": "Pas encore de personnes.",
     "editar": "Modifier",
-    "apagar": "Supprimer",
+    "apagar": "Supprimer le groupe",
     "apagarTitulo": "Supprimer le groupe {nome} ?",
     "apagarTexto": "Les images que vous avez déjà envoyées à ces personnes restent chez elles. C’est enregistré dans le journal d’audit.",
     "apagarSim": "Oui, supprimer",
