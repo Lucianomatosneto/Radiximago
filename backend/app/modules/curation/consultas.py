@@ -650,6 +650,9 @@ def obter_ficha(
         "curador_id": ficha.curador_id,
         "criado_em": ficha.criado_em.isoformat() if ficha.criado_em else None,
         "atualizado_em": ficha.atualizado_em.isoformat() if ficha.atualizado_em else None,
+        # item 5: a tela sabe se a ficha ja foi salva (rascunho) ou e so uma
+        # reserva aberta (solta ao sair sem salvar)
+        "salvo_em": ficha.salvo_em.isoformat() if ficha.salvo_em else None,
         # secao unica "Achados" (ver ficha._sincronizar_achados)
         "achados": [
             {

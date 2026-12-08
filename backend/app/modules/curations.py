@@ -318,6 +318,11 @@ class Curation(Base):
     sugestao_enviada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     criado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
     atualizado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), onupdate=func.now())
+    # 08/12/2026 (item 5): marca o primeiro SALVAR da ficha. Enquanto for NULL a
+    # ficha e so uma reserva aberta (o curador abriu, mas nao salvou); sair sem
+    # salvar a "solta" (apaga) e a imagem volta a fila. Salvar fixa a data e a
+    # ficha passa a ser um rascunho que o curador pode reabrir.
+    salvo_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     # Classificacao odontologica estruturada (Fase 1) - ADITIVA, em
     # paralelo aos campos de classificacao acima (achado_principal,
