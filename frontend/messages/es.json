@@ -4492,7 +4492,20 @@
       "respostaCerta": "Respuesta: {estrutura}",
       "verResposta": "Ver la respuesta",
       "tentarDeNovo": "Intentar de nuevo",
-      "naoGuardado": "Su respuesta se corrige en el momento y no se guarda."
+      "naoGuardado": "Su respuesta se corrige en el momento y no se guarda.",
+      "tentativas": "Intentos",
+      "certo": "¡Correcto!",
+      "aindaNao": "Aún no. {n, plural, one {Queda # intento} other {Quedan # intentos}}.",
+      "semTentativas": "Sin más intentos. La marca aparece al final.",
+      "jaRespondida": "Ya respondiste esta. La marca aparece al final.",
+      "resultado": "Resultado",
+      "acertouDeN": "Acertaste {x} de {n}.",
+      "verMarcacao": "Ver la marca",
+      "certoCurto": "Correcto",
+      "erradoCurto": "Incorrecto",
+      "naoRespondida": "Sin responder",
+      "fechar": "Cerrar",
+      "finalizar": "Finalizar"
     },
     "perfil": {
       "abrir": "Perfil de densidad de la medida {n}",

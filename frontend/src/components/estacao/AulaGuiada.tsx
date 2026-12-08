@@ -38,6 +38,9 @@ export interface PassoAula extends EstadoTela {
   resposta?: string
   alvo?: number[] | null
   raio_mm?: number
+  /** tentativas que o aluno tem na pergunta (Fase A, 08/12/2026); o aluno ve
+   *  este numero, mas nao a marcacao certa, que so aparece no fim da atividade */
+  tentativas?: number
   /** so para quem nao e dono: a pergunta vem sem a resposta */
   pergunta?: boolean
 }
@@ -59,9 +62,14 @@ interface Rascunho {
 
 interface Correcao {
   acerto: boolean
-  distancia_mm: number
-  alvo: number[]
+}
+
+/** so no fim da atividade: a marcacao certa de cada pergunta (rota /gabarito) */
+interface GabaritoItem {
+  numero: number
   resposta: string
+  alvo: number[]
+  raio_mm: number
 }
 
 export interface PropsAula {
@@ -103,6 +111,11 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
   const [escolhidos, setEscolhidos] = useState<number[]>([])
   const [apresentando, setApresentando] = useState<{ roteiro: Roteiro; indice: number } | null>(null)
   const [correcao, setCorrecao] = useState<Correcao | null>(null)
+  // modo exercicio (Fase A): tentativas gastas e resultado por pergunta (indice do
+  // passo -> acertou). So na tela; nada e guardado. `resultado` = tela final.
+  const [tentativasUsadas, setTentativasUsadas] = useState<Record<number, number>>({})
+  const [resultados, setResultados] = useState<Record<number, boolean>>({})
+  const [resultado, setResultado] = useState<{ gabarito: GabaritoItem[] } | null>(null)
   const [erro, setErro] = useState('')
   const [mensagem, setMensagem] = useState('')
   const [salvando, setSalvando] = useState(false)
@@ -139,7 +152,7 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
       return null
     }
     const base = { ...estadoAtual(), tipo, titulo: '', texto: '', centro }
-    return tipo === 'pergunta' ? { ...base, resposta: '', alvo: centro, raio_mm: 5 } : base
+    return tipo === 'pergunta' ? { ...base, resposta: '', alvo: centro, raio_mm: 5, tentativas: 3 } : base
   }
 
   function adicionar(tipo: 'cena' | 'pergunta') {
@@ -158,7 +171,7 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
     const p = rascunho?.passos[i]
     if (!p) return
     const novo = novoPasso(p.tipo)
-    if (novo) mudarPasso(i, p.tipo === 'pergunta' ? { ...novo, titulo: p.titulo, texto: p.texto, resposta: p.resposta, raio_mm: p.raio_mm } : { ...novo, titulo: p.titulo, texto: p.texto })
+    if (novo) mudarPasso(i, p.tipo === 'pergunta' ? { ...novo, titulo: p.titulo, texto: p.texto, resposta: p.resposta, raio_mm: p.raio_mm, tentativas: p.tentativas } : { ...novo, titulo: p.titulo, texto: p.texto })
   }
 
   function mover(i: number, d: -1 | 1) {
@@ -210,6 +223,10 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
   // ---------------------------------------------------------------- apresentar
   const passoAtual = apresentando ? apresentando.roteiro.passos[apresentando.indice] : null
   const ePergunta = Boolean(passoAtual && (passoAtual.tipo === 'pergunta' || passoAtual.pergunta))
+  const indiceAtual = apresentando?.indice ?? -1
+  const tentativasDaQuestao = passoAtual?.tentativas ?? 3
+  const usadas = tentativasUsadas[indiceAtual] ?? 0
+  const resolvida = indiceAtual >= 0 && resultados[indiceAtual] !== undefined // acertou ou esgotou
 
   useEffect(() => {
     if (!apresentando || !passoAtual) return
@@ -218,19 +235,34 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apresentando?.roteiro.id, apresentando?.indice])
 
-  // pergunta: o proximo clique num quadro de plano vira a resposta
+  // trava a questao quando esgota as tentativas (sem revelar a marcacao)
   useEffect(() => {
-    if (!apresentando || !ePergunta || correcao) {
+    if (!apresentando || !ePergunta) return
+    if (usadas >= tentativasDaQuestao && resultados[indiceAtual] === undefined) {
+      setResultados((m) => ({ ...m, [indiceAtual]: false }))
+    }
+  }, [apresentando, ePergunta, usadas, tentativasDaQuestao, resultados, indiceAtual])
+
+  // pergunta: cada clique num quadro de plano e UMA tentativa, ate resolver. A
+  // correcao NAO revela a marcacao - ela so aparece no fim, na tela de resultado.
+  useEffect(() => {
+    if (!apresentando || !ePergunta || resolvida || resultado) {
       capturarClique(null)
       return
     }
     const { roteiro, indice } = apresentando
     capturarClique((mundo) => {
       void pedir(`/aulas/${roteiro.id}/passos/${indice + 1}/responder`, 'POST', { ponto: mundo.map((v) => Math.round(v * 100) / 100) })
-        .then((r) => { if (r.ok) setCorrecao(r.dados as Correcao) })
+        .then((r) => {
+          if (!r.ok) return
+          const acerto = Boolean((r.dados as Correcao).acerto)
+          setCorrecao({ acerto })
+          if (acerto) setResultados((m) => ({ ...m, [indice]: true }))
+          else setTentativasUsadas((m) => ({ ...m, [indice]: (m[indice] ?? 0) + 1 }))
+        })
     })
     return () => capturarClique(null)
-  }, [apresentando, ePergunta, correcao, capturarClique])
+  }, [apresentando, ePergunta, resolvida, resultado, capturarClique])
 
   function andar(d: -1 | 1) {
     if (!apresentando) return
@@ -243,7 +275,28 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
     // o dono apresenta o que esta salvo; os demais recebem sem as respostas
     const atual = await pedir(`/aulas/${r.id}`)
     if (!atual.ok) { setErro(t('erro')); return }
+    setTentativasUsadas({})
+    setResultados({})
+    setResultado(null)
+    setCorrecao(null)
     setApresentando({ roteiro: atual.dados as Roteiro, indice: 0 })
+  }
+
+  // fim da atividade: so AGORA busca o gabarito e mostra a marcacao certa
+  async function finalizar() {
+    if (!apresentando) return
+    capturarClique(null)
+    setCorrecao(null)
+    const r = await pedir(`/aulas/${apresentando.roteiro.id}/gabarito`)
+    const perguntas = (r.dados as { perguntas?: GabaritoItem[] })?.perguntas
+    setResultado({ gabarito: r.ok && Array.isArray(perguntas) ? perguntas : [] })
+  }
+
+  function encerrarApresentacao() {
+    setApresentando(null)
+    setResultado(null)
+    setCorrecao(null)
+    capturarClique(null)
   }
 
   if (!serie) return null
@@ -313,7 +366,7 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
                 <input type="text" maxLength={80} value={p.titulo} onChange={(e) => mudarPasso(i, { titulo: e.target.value })} placeholder={t('tituloPasso')} aria-label={t('tituloPassoN', { n: i + 1 })} className={CAMPO} />
                 <textarea maxLength={1000} rows={2} value={p.texto} onChange={(e) => mudarPasso(i, { texto: e.target.value })} placeholder={p.tipo === 'pergunta' ? t('textoPergunta') : t('textoCena')} aria-label={t('textoPassoN', { n: i + 1 })} className={`${CAMPO} font-sans`} />
                 {p.tipo === 'pergunta' && (
-                  <div className="grid grid-cols-[1fr_5rem] gap-1.5">
+                  <div className="grid grid-cols-[1fr_4.5rem_4.5rem] gap-1.5">
                     <label className="block text-slate-400">
                       {t('resposta')}
                       <input type="text" maxLength={120} value={p.resposta ?? ''} onChange={(e) => mudarPasso(i, { resposta: e.target.value })} className={CAMPO} />
@@ -321,6 +374,10 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
                     <label className="block text-slate-400">
                       {t('raio')}
                       <input type="number" min={1} max={30} step={0.5} value={p.raio_mm ?? 5} onChange={(e) => mudarPasso(i, { raio_mm: Number(e.target.value) })} className={CAMPO} />
+                    </label>
+                    <label className="block text-slate-400">
+                      {t('tentativas')}
+                      <input type="number" min={1} max={10} step={1} value={p.tentativas ?? 3} onChange={(e) => mudarPasso(i, { tentativas: Math.max(1, Math.min(10, Math.round(Number(e.target.value)) || 1)) })} className={CAMPO} />
                     </label>
                   </div>
                 )}
@@ -368,39 +425,74 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
           className="fixed bottom-12 left-1/2 z-[60] w-[min(640px,calc(100vw-2rem))] -translate-x-1/2 rounded-2xl border border-white/15 bg-slate-950/90 p-4 text-slate-100 shadow-2xl backdrop-blur">
           <div className="flex items-center gap-2 text-[11px] uppercase tracking-wide text-teal-200/90">
             <span>{apresentando.roteiro.titulo}</span>
-            <span className="ml-auto font-mono">{t('passoDe', { n: apresentando.indice + 1, total: apresentando.roteiro.passos.length })}</span>
-            <button type="button" onClick={() => { setApresentando(null); capturarClique(null) }} aria-label={t('encerrar')} className="rounded p-0.5 text-slate-300 hover:text-white"><X aria-hidden="true" className="h-4 w-4" /></button>
+            {!resultado && <span className="ml-auto font-mono">{t('passoDe', { n: apresentando.indice + 1, total: apresentando.roteiro.passos.length })}</span>}
+            <button type="button" onClick={encerrarApresentacao} aria-label={t('encerrar')} className={`${resultado ? 'ml-auto ' : ''}rounded p-0.5 text-slate-300 hover:text-white`}><X aria-hidden="true" className="h-4 w-4" /></button>
           </div>
-          {passoAtual.titulo && <p className="mt-1 text-base font-semibold">{passoAtual.titulo}</p>}
-          {passoAtual.texto && <p className="mt-1 whitespace-pre-line text-sm text-slate-200">{passoAtual.texto}</p>}
-          {ePergunta && (
-            <div className="mt-2 rounded-lg border border-white/10 bg-black/30 p-2 text-sm" role="status">
-              {!correcao ? (
-                <p className="text-amber-100">{t('cliqueNaEstrutura')}</p>
-              ) : (
-                <>
-                  <p className={correcao.acerto ? 'font-semibold text-teal-200' : 'font-semibold text-red-300'}>
-                    {correcao.acerto ? t('acertou', { mm: correcao.distancia_mm }) : t('errou', { mm: correcao.distancia_mm })}
-                  </p>
-                  <p className="text-slate-300">{t('respostaCerta', { estrutura: correcao.resposta })}</p>
-                  <div className="mt-1 flex gap-1.5">
-                    <Pilula onClick={() => irPara(correcao.alvo)}>{t('verResposta')}</Pilula>
-                    <Pilula onClick={() => setCorrecao(null)}>{t('tentarDeNovo')}</Pilula>
-                  </div>
-                </>
+
+          {resultado ? (() => {
+            // ---- tela de resultado (fim): SO AQUI a marcacao certa aparece ----
+            const perguntas = apresentando.roteiro.passos.map((p, i) => ({ p, i })).filter(({ p }) => p.tipo === 'pergunta' || p.pergunta)
+            const acertos = perguntas.filter(({ i }) => resultados[i] === true).length
+            return (
+              <div className="mt-1">
+                <p className="text-base font-semibold">{t('resultado')}</p>
+                <p className="mt-0.5 text-sm text-slate-200">{t('acertouDeN', { x: acertos, n: perguntas.length })}</p>
+                <ol className="mt-2 space-y-1">
+                  {perguntas.map(({ p, i }) => {
+                    const gab = resultado.gabarito.find((g) => g.numero === i + 1)
+                    const estado = resultados[i] // true | false | undefined
+                    return (
+                      <li key={i} className="flex flex-wrap items-center gap-1.5 rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-sm">
+                        <span className={estado === true ? 'text-teal-200' : estado === false ? 'text-red-300' : 'text-slate-400'}>
+                          {estado === true ? t('certoCurto') : estado === false ? t('erradoCurto') : t('naoRespondida')}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-slate-200">{gab?.resposta || p.titulo}</span>
+                        <Pilula onClick={() => { aplicarPasso(apresentando.roteiro.passos[i]); if (gab?.alvo) irPara(gab.alvo) }}>
+                          <span className="inline-flex items-center gap-1"><MapPin aria-hidden="true" className="h-3 w-3" />{t('verMarcacao')}</span>
+                        </Pilula>
+                      </li>
+                    )
+                  })}
+                </ol>
+                <p className="mt-1 text-[11px] text-slate-500">{t('naoGuardado')}</p>
+                <div className="mt-3 flex">
+                  <button type="button" onClick={encerrarApresentacao} className="ml-auto inline-flex items-center gap-1 rounded-lg border border-white/15 px-3 py-1.5 text-sm hover:bg-white/10">{t('fechar')}</button>
+                </div>
+              </div>
+            )
+          })() : (
+            <>
+              {passoAtual.titulo && <p className="mt-1 text-base font-semibold">{passoAtual.titulo}</p>}
+              {passoAtual.texto && <p className="mt-1 whitespace-pre-line text-sm text-slate-200">{passoAtual.texto}</p>}
+              {ePergunta && (
+                <div className="mt-2 rounded-lg border border-white/10 bg-black/30 p-2 text-sm" role="status">
+                  {!correcao ? (
+                    <p className="text-amber-100">{resolvida ? t('jaRespondida') : t('cliqueNaEstrutura')}</p>
+                  ) : correcao.acerto ? (
+                    <p className="font-semibold text-teal-200">{t('certo')}</p>
+                  ) : resolvida ? (
+                    <p className="font-semibold text-red-300">{t('semTentativas')}</p>
+                  ) : (
+                    <p className="font-semibold text-red-300">{t('aindaNao', { n: Math.max(0, tentativasDaQuestao - usadas) })}</p>
+                  )}
+                  <p className="mt-1 text-[11px] text-slate-500">{t('naoGuardado')}</p>
+                </div>
               )}
-              <p className="mt-1 text-[11px] text-slate-500">{t('naoGuardado')}</p>
-            </div>
+              <div className="mt-3 flex items-center gap-2">
+                <button type="button" onClick={() => andar(-1)} disabled={apresentando.indice === 0} className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-3 py-1.5 text-sm hover:bg-white/10 disabled:opacity-35">
+                  <ChevronLeft aria-hidden="true" className="h-4 w-4" />{t('anterior')}
+                </button>
+                <button type="button" onClick={() => aplicarPasso(passoAtual)} className="text-xs text-slate-400 underline decoration-white/20 underline-offset-2 hover:text-white">{t('voltarCena')}</button>
+                {apresentando.indice >= apresentando.roteiro.passos.length - 1 ? (
+                  <button type="button" onClick={() => void finalizar()} className="ml-auto inline-flex items-center gap-1 rounded-lg border border-teal-300/40 bg-teal-300/10 px-3 py-1.5 text-sm text-teal-100 hover:bg-teal-300/20">{t('finalizar')}</button>
+                ) : (
+                  <button type="button" onClick={() => andar(1)} className="ml-auto inline-flex items-center gap-1 rounded-lg border border-white/15 px-3 py-1.5 text-sm hover:bg-white/10">
+                    {t('proximo')}<ChevronRight aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            </>
           )}
-          <div className="mt-3 flex items-center gap-2">
-            <button type="button" onClick={() => andar(-1)} disabled={apresentando.indice === 0} className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-3 py-1.5 text-sm hover:bg-white/10 disabled:opacity-35">
-              <ChevronLeft aria-hidden="true" className="h-4 w-4" />{t('anterior')}
-            </button>
-            <button type="button" onClick={() => aplicarPasso(passoAtual)} className="text-xs text-slate-400 underline decoration-white/20 underline-offset-2 hover:text-white">{t('voltarCena')}</button>
-            <button type="button" onClick={() => andar(1)} disabled={apresentando.indice >= apresentando.roteiro.passos.length - 1} className="ml-auto inline-flex items-center gap-1 rounded-lg border border-white/15 px-3 py-1.5 text-sm hover:bg-white/10 disabled:opacity-35">
-              {t('proximo')}<ChevronRight aria-hidden="true" className="h-4 w-4" />
-            </button>
-          </div>
         </div>,
         // dentro da propria Estacao: ela pode estar numa camada de cima do
         // navegador (tela cheia / dialogo), e o que fica fora some atras dela

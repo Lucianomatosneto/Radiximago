@@ -4492,7 +4492,20 @@
       "respostaCerta": "Answer: {estrutura}",
       "verResposta": "Show the answer",
       "tentarDeNovo": "Try again",
-      "naoGuardado": "Your answer is checked right away and is not stored."
+      "naoGuardado": "Your answer is checked right away and is not stored.",
+      "tentativas": "Attempts",
+      "certo": "Correct!",
+      "aindaNao": "Not yet. {n, plural, one {# attempt left} other {# attempts left}}.",
+      "semTentativas": "No attempts left. The marking appears at the end.",
+      "jaRespondida": "You already answered this one. The marking appears at the end.",
+      "resultado": "Result",
+      "acertouDeN": "You got {x} of {n}.",
+      "verMarcacao": "See the marking",
+      "certoCurto": "Correct",
+      "erradoCurto": "Wrong",
+      "naoRespondida": "Not answered",
+      "fechar": "Close",
+      "finalizar": "Finish"
     },
     "perfil": {
       "abrir": "Density profile of measurement {n}",

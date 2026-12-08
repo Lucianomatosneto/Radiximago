@@ -1,0 +1,111 @@
+// @vitest-environment jsdom
+//
+// MODO EXERCICIO da Aula guiada (Estacao) - Fase A (08/12/2026):
+// 1) o aluno tem N tentativas por questao (o professor define);
+// 2) durante a atividade a marcacao certa NAO aparece (so "ainda nao" + restam);
+// 3) ao esgotar, a questao trava sem revelar;
+// 4) no FIM (Finalizar) busca o gabarito e so entao mostra a marcacao e o X de N.
+// Dados inventados. Nada da resposta do aluno e guardado.
+import { act, cleanup, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import AulaGuiada, { type EstadoTela } from '../../../../frontend/src/components/estacao/AulaGuiada'
+import { montarTela, servidorFalso, type Rota } from './apoio/montar'
+
+const ESTADO: EstadoTela = { layout: 'quatro', quadro: 'axial', janela: 'osso', espessura_mm: 1, modo: 'media' }
+const COMUM = { ...ESTADO, texto: '', centro: [0, 0, 0] }
+const CENA = { ...COMUM, tipo: 'cena', titulo: 'Cena 1' }
+const PERGUNTA = { ...COMUM, tipo: 'pergunta', pergunta: true, titulo: 'Ache a lesão', tentativas: 2 }
+const ROTEIRO = { id: 7, titulo: 'Aula T', serie_uid: 'S1', e_dono: false, passos: [CENA, PERGUNTA], grupos: [] }
+const GABARITO = { perguntas: [{ numero: 2, resposta: 'Forame mentual', alvo: [12, 22, 30], raio_mm: 4 }] }
+
+function montar(rotas: Record<string, Rota>, extra: Record<string, unknown> = {}) {
+  let aoPonto: ((m: number[]) => void) | null = null
+  const irPara = vi.fn()
+  const capturarClique = vi.fn((cb: ((m: number[]) => void) | null) => { aoPonto = cb })
+  const servidor = servidorFalso(rotas)
+  montarTela(
+    <AulaGuiada
+      serie="S1"
+      centroAtual={() => [0, 0, 0]}
+      estadoAtual={() => ESTADO}
+      aplicarPasso={vi.fn()}
+      irPara={irPara}
+      capturarClique={capturarClique}
+      {...extra}
+    />,
+  )
+  return { servidor, irPara, clicar: async (p: number[]) => { await act(async () => { aoPonto?.(p) }) } }
+}
+
+afterEach(cleanup)
+
+describe('modo exercício: tentativas e revelar só no fim', () => {
+  it('erra até esgotar sem revelar; no fim mostra o resultado e a marcação', async () => {
+    const usuario = userEvent.setup()
+    const { servidor, irPara, clicar } = montar({
+      'GET /aulas?serie=S1': { corpo: { minhas: [], compartilhadas: [ROTEIRO] } },
+      'GET /grupos': { status: 403 }, // aluno nao cria aulas
+      'GET /aulas/7': { corpo: ROTEIRO },
+      'GET /aulas/7/gabarito': { corpo: GABARITO },
+      'POST /aulas/7/passos/2/responder': { corpo: { acerto: false } },
+    })
+    // abre a aula compartilhada e vai ate a pergunta
+    await usuario.click(await screen.findByRole('button', { name: 'Apresentar Aula T' }))
+    await usuario.click(await screen.findByRole('button', { name: /Próximo/ }))
+    expect(await screen.findByText('Ache a lesão')).toBeTruthy()
+
+    // 1a tentativa errada: avisa quantas restam, SEM revelar a estrutura
+    await clicar([99, 99, 99])
+    expect(await screen.findByText(/Ainda não\. Resta 1 tentativa/)).toBeTruthy()
+    expect(screen.queryByText('Forame mentual')).toBeNull()
+
+    // 2a tentativa errada: esgota e trava, ainda sem revelar
+    await clicar([99, 99, 99])
+    expect(await screen.findByText(/Sem mais tentativas/)).toBeTruthy()
+    expect(screen.queryByText('Forame mentual')).toBeNull()
+    // o gabarito ainda NAO foi pedido
+    expect(servidor.pedidos.some((p) => p.caminho.includes('/gabarito'))).toBe(false)
+
+    // finaliza: so agora o gabarito e a marcacao aparecem
+    await usuario.click(screen.getByRole('button', { name: 'Finalizar' }))
+    expect(await screen.findByText('Você acertou 0 de 1.')).toBeTruthy()
+    expect(screen.getByText('Forame mentual')).toBeTruthy()
+    expect(servidor.pedidos.some((p) => p.caminho.includes('/gabarito'))).toBe(true)
+
+    // "ver a marcacao" leva o visualizador ao ponto certo
+    await usuario.click(screen.getByRole('button', { name: /Ver a marcação/ }))
+    expect(irPara).toHaveBeenCalledWith([12, 22, 30])
+  })
+
+  it('acertar de primeira mostra "Acertou!" e conta 1 de 1 no fim', async () => {
+    const usuario = userEvent.setup()
+    const { clicar } = montar({
+      'GET /aulas?serie=S1': { corpo: { minhas: [], compartilhadas: [ROTEIRO] } },
+      'GET /grupos': { status: 403 },
+      'GET /aulas/7': { corpo: ROTEIRO },
+      'GET /aulas/7/gabarito': { corpo: GABARITO },
+      'POST /aulas/7/passos/2/responder': { corpo: { acerto: true } },
+    })
+    await usuario.click(await screen.findByRole('button', { name: 'Apresentar Aula T' }))
+    await usuario.click(await screen.findByRole('button', { name: /Próximo/ }))
+    await clicar([12, 22, 30])
+    expect(await screen.findByText('Acertou!')).toBeTruthy()
+    expect(screen.queryByText('Forame mentual')).toBeNull() // so no fim
+    await usuario.click(screen.getByRole('button', { name: 'Finalizar' }))
+    expect(await screen.findByText('Você acertou 1 de 1.')).toBeTruthy()
+  })
+})
+
+describe('montador: campo de tentativas na pergunta', () => {
+  it('o professor vê o campo "Tentativas" ao acrescentar uma pergunta', async () => {
+    const usuario = userEvent.setup()
+    montar({
+      'GET /aulas?serie=S1': { corpo: { minhas: [], compartilhadas: [] } },
+      'GET /grupos': { corpo: [{ id: 1, nome: 'Turma' }] }, // perfil que cria aulas
+    })
+    await usuario.click(await screen.findByRole('button', { name: /Nova aula/ }))
+    await usuario.click(screen.getByRole('button', { name: '+ Pergunta' }))
+    expect(screen.getByText('Tentativas')).toBeTruthy()
+  })
+})
