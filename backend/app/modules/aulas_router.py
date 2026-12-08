@@ -74,6 +74,15 @@ def _acertou(ponto: list[float], p: dict) -> bool:
     (circulo/oval/seta) X a faixa de cortes ao longo da normal (eixo da rolagem).
     'centro' = so o corte do meio com uma folga; 'inicio_fim' = toda a faixa."""
     alvo = p["alvo"]
+    # Caixa 3D (6 limites, 08/12/2026): um BLOCO alinhado aos eixos do volume,
+    # definido por dois cantos (caixa_min/caixa_max) em mm. Acerto = clique
+    # dentro dos seis limites (com folga). Nao usa plano nem forma.
+    cmin, cmax = p.get("caixa_min"), p.get("caixa_max")
+    if p.get("metodo") == "caixa" and cmin and cmax:
+        return all(
+            min(cmin[i], cmax[i]) - CENTRO_FOLGA_MM <= ponto[i] <= max(cmin[i], cmax[i]) + CENTRO_FOLGA_MM
+            for i in range(3)
+        )
     raio = float(p.get("raio_mm", 5.0))
     normal = p.get("normal")
     if not normal:
@@ -82,13 +91,17 @@ def _acertou(ponto: list[float], p: dict) -> bool:
     d = _sub(ponto, alvo)
     ao_longo = _dot(d, n)                                 # no eixo dos cortes
     no_plano = _sub(d, [ao_longo * c for c in n])         # componente no plano
-    if p.get("forma") == "oval":
+    forma = p.get("forma")
+    if forma in ("oval", "retangulo"):
         cima = _unit(p.get("cima") or [0.0, 1.0, 0.0])
         direita = _unit(_cross(n, cima))
         ra = float(p.get("raio_mm", 5.0)) or 1.0
         rb = float(p.get("raio_b_mm", ra)) or 1.0
         u, v = _dot(no_plano, direita), _dot(no_plano, cima)
-        dentro = (u / ra) ** 2 + (v / rb) ** 2 <= 1.0
+        if forma == "oval":
+            dentro = (u / ra) ** 2 + (v / rb) ** 2 <= 1.0
+        else:  # retangulo: dentro das metades no plano (gira junto com `cima`)
+            dentro = abs(u) <= ra and abs(v) <= rb
     else:  # circulo e seta: raio em volta do ponto, no plano
         dentro = math.dist(no_plano, [0.0, 0.0, 0.0]) <= raio
     if not dentro:
@@ -121,15 +134,22 @@ class Passo(BaseModel):
     # Fase B (08/12/2026): marcacao 3D da lesao. forma + plano (normal/cima) +
     # metodo (centro ou faixa de cortes inicio-fim). Sem `normal` = pergunta
     # antiga (acerto por esfera 3D). Nada disto vai para o aluno antes do fim.
-    forma: Literal["circulo", "oval", "seta"] = "circulo"
-    metodo: Literal["centro", "inicio_fim"] = "centro"
+    forma: Literal["circulo", "oval", "seta", "retangulo"] = "circulo"
+    metodo: Literal["centro", "inicio_fim", "caixa"] = "centro"
     plano_lesao: Optional[Literal["axial", "sagital", "coronal"]] = None
-    raio_b_mm: float = Field(5.0, ge=1, le=RAIO_MAX_MM)  # 2o raio do oval
+    raio_b_mm: float = Field(5.0, ge=1, le=RAIO_MAX_MM)  # 2o raio do oval/retangulo
     normal: Optional[list[float]] = Field(default=None, min_length=3, max_length=3)      # eixo dos cortes
-    cima: Optional[list[float]] = Field(default=None, min_length=3, max_length=3)        # orientacao do oval
+    cima: Optional[list[float]] = Field(default=None, min_length=3, max_length=3)        # orientacao (gira a forma)
     seta_cauda: Optional[list[float]] = Field(default=None, min_length=3, max_length=3)  # so desenho da seta
     corte_inicio: Optional[list[float]] = Field(default=None, min_length=3, max_length=3)
     corte_fim: Optional[list[float]] = Field(default=None, min_length=3, max_length=3)
+    # Caixa 3D (6 limites, 08/12/2026): dois cantos do bloco, em mm do volume.
+    caixa_min: Optional[list[float]] = Field(default=None, min_length=3, max_length=3)
+    caixa_max: Optional[list[float]] = Field(default=None, min_length=3, max_length=3)
+    # Descritor (DeCS) e estrutura (Atlas) ligados a marca. Sao o enunciado da
+    # pergunta (o aluno ve); a geometria e que fica escondida ate o fim.
+    descritor: str = Field("", max_length=160)
+    estrutura: str = Field("", max_length=160)
 
     @field_validator("centro")
     @classmethod
@@ -141,12 +161,12 @@ class Passo(BaseModel):
     def _alvo(cls, v: Optional[list[float]]) -> Optional[list[float]]:
         return None if v is None else _ponto(v)
 
-    @field_validator("normal", "cima", "seta_cauda", "corte_inicio", "corte_fim")
+    @field_validator("normal", "cima", "seta_cauda", "corte_inicio", "corte_fim", "caixa_min", "caixa_max")
     @classmethod
     def _ponto_opcional(cls, v: Optional[list[float]]) -> Optional[list[float]]:
         return None if v is None else _ponto(v)
 
-    @field_validator("titulo", "texto", "resposta")
+    @field_validator("titulo", "texto", "resposta", "descritor", "estrutura")
     @classmethod
     def _limpar(cls, v: str) -> str:
         return v.strip()
@@ -158,9 +178,12 @@ class Passo(BaseModel):
                 raise ValueError("A pergunta precisa da estrutura (resposta) e do ponto certo.")
             if self.metodo == "inicio_fim" and (self.corte_inicio is None or self.corte_fim is None):
                 raise ValueError("No método início-fim, marque o primeiro e o último corte.")
+            if self.metodo == "caixa" and (self.caixa_min is None or self.caixa_max is None):
+                raise ValueError("No método caixa 3D, marque os seis limites (os dois cantos do bloco).")
         if self.tipo == "cena":
-            self.alvo, self.resposta = None, ""
+            self.alvo, self.resposta, self.descritor, self.estrutura = None, "", "", ""
             self.normal = self.cima = self.seta_cauda = self.corte_inicio = self.corte_fim = None
+            self.caixa_min = self.caixa_max = None
         return self
 
 
@@ -248,9 +271,11 @@ def _do_dono(db: Session, roteiro_id: int, usuario: User) -> RoteiroAula:
 
 def _passo_publico(p: dict) -> dict:
     """para quem responde: tudo, menos a resposta certa"""
+    # descritor e estrutura NAO saem daqui: sao o enunciado (o aluno precisa
+    # saber o que procurar). So a geometria da resposta e escondida.
     saida = {k: v for k, v in p.items() if k not in (
         "alvo", "resposta", "raio_mm", "raio_b_mm", "forma", "metodo", "plano_lesao",
-        "normal", "cima", "seta_cauda", "corte_inicio", "corte_fim")}
+        "normal", "cima", "seta_cauda", "corte_inicio", "corte_fim", "caixa_min", "caixa_max")}
     if p.get("tipo") == "pergunta":
         saida["pergunta"] = True
     return saida
@@ -414,7 +439,8 @@ def gabarito(roteiro_id: int, usuario: User = Depends(obter_usuario_atual), db: 
          "forma": p.get("forma", "circulo"), "metodo": p.get("metodo", "centro"),
          "plano_lesao": p.get("plano_lesao"), "normal": p.get("normal"), "cima": p.get("cima"),
          "seta_cauda": p.get("seta_cauda"), "corte_inicio": p.get("corte_inicio"),
-         "corte_fim": p.get("corte_fim")}
+         "corte_fim": p.get("corte_fim"), "caixa_min": p.get("caixa_min"), "caixa_max": p.get("caixa_max"),
+         "descritor": p.get("descritor", ""), "estrutura": p.get("estrutura", "")}
         for i, p in enumerate(r.passos)
         if p.get("tipo") == "pergunta"
     ]
