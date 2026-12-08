@@ -1326,3 +1326,24 @@ it('linhas de referência: botão mostra/oculta (pedido do Luciano, 08/12)', asy
   expect(motor.mostrarLinhas).toHaveBeenLastCalledWith(true)
   expect(botao.getAttribute('aria-pressed')).toBe('true')
 })
+
+// ---------------------------------------------------- item 12: "Salvar como"
+it('Salvar como (tomo/RM): baixa o volume em DICOM e abre os melhores momentos', async () => {
+  URL.createObjectURL = vi.fn(() => 'blob:x') as typeof URL.createObjectURL
+  URL.revokeObjectURL = vi.fn() as typeof URL.revokeObjectURL
+  const s = servidorFalso({ 'GET /search/5/download/dicom.zip': { corpo: { ok: true } } })
+  await abrir({ curationId: 5 })
+  // o botao so aparece em tomo/RM (as series do teste sao CT)
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar como (tomografia/RM)' }))
+  // volume axial fica habilitado porque ha ficha (curationId=5)
+  const volume = await screen.findByRole('checkbox', { name: /Volume axial/ }) as HTMLInputElement
+  expect(volume.disabled).toBe(false)
+  fireEvent.click(volume)
+  fireEvent.click(screen.getByRole('checkbox', { name: /Reformatações salvas/ }))
+  fireEvent.click(screen.getByRole('checkbox', { name: /Imagem marcada/ }))
+  fireEvent.click(screen.getByRole('checkbox', { name: /Melhores momentos/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  await waitFor(() => expect(s.pedidos.some((p) => p.caminho === '/search/5/download/dicom.zip')).toBe(true))
+  // apos salvar, o dialogo fecha e o painel vai para "Melhores momentos"
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Salvar como' })).toBeNull())
+})

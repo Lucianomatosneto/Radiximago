@@ -4707,7 +4707,35 @@
       "aviso": "Educational use: not validated for clinical planning.",
       "erro": "Could not save the calibration. Try again."
     },
-    "linhasReferencia": "Reference lines"
+    "linhasReferencia": "Reference lines",
+    "salvarComo": {
+      "abrir": "Save as (CT/MR)",
+      "titulo": "Save as",
+      "dica": "Check what you want to keep or send:",
+      "fechar": "Close",
+      "cancelar": "Cancel",
+      "salvar": "Save",
+      "salvando": "Saving…",
+      "semFicha": "Available only on an image with an approved record.",
+      "tipos": {
+        "volume_axial": {
+          "nome": "Axial volume (DICOM)",
+          "descricao": "The acquired series, as DICOM (ZIP)."
+        },
+        "reformatacoes": {
+          "nome": "Saved reformations",
+          "descricao": "The reformations kept in this series’ folder."
+        },
+        "marcadas": {
+          "nome": "Marked image",
+          "descricao": "The current view, with the lesion marking."
+        },
+        "momentos": {
+          "nome": "Best moments",
+          "descricao": "The frames you saved as best moments."
+        }
+      }
+    }
   },
   "Enviar": {
     "botao": "Send",
