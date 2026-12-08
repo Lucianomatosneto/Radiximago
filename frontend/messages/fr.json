@@ -4505,7 +4505,19 @@
       "erradoCurto": "Faux",
       "naoRespondida": "Sans réponse",
       "fechar": "Fermer",
-      "finalizar": "Terminer"
+      "finalizar": "Terminer",
+      "metodo": "Méthode",
+      "metodoCentro": "Centre",
+      "metodoFaixa": "Début–fin",
+      "forma": "Forme",
+      "formaCirculo": "Cercle",
+      "formaOval": "Ovale",
+      "formaSeta": "Flèche",
+      "marcarNaImagem": "Marquer sur l'image",
+      "primeiroCorte": "Première coupe",
+      "ultimoCorte": "Dernière coupe",
+      "lesaoMarcada": "Lésion marquée.",
+      "lesaoSemMarca": "Non marquée. Utilisez « Marquer sur l'image » ou la croix + rayon."
     },
     "perfil": {
       "abrir": "Profil de densité de la mesure {n}",

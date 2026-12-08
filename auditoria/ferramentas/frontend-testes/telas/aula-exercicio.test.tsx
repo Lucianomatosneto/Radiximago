@@ -108,4 +108,32 @@ describe('montador: campo de tentativas na pergunta', () => {
     await usuario.click(screen.getByRole('button', { name: '+ Pergunta' }))
     expect(screen.getByText('Tentativas')).toBeTruthy()
   })
+
+  it('marcação da lesão: método, forma e "Marcar na imagem" (Fase B)', async () => {
+    const usuario = userEvent.setup()
+    let aoMarcar: ((g: unknown) => void) | null = null
+    const marcarLesao = vi.fn((_forma: string, cb: (g: unknown) => void) => { aoMarcar = cb })
+    montar(
+      { 'GET /aulas?serie=S1': { corpo: { minhas: [], compartilhadas: [] } }, 'GET /grupos': { corpo: [{ id: 1, nome: 'Turma' }] } },
+      { marcarLesao, mostrarMarcacao: vi.fn(), centroAtual: () => [1, 2, 3] },
+    )
+    await usuario.click(await screen.findByRole('button', { name: /Nova aula/ }))
+    await usuario.click(screen.getByRole('button', { name: '+ Pergunta' }))
+    // método e forma no padrão da Estação; ainda sem marca
+    expect(screen.getByRole('button', { name: 'Centro' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Círculo' })).toBeTruthy()
+    expect(screen.getByText(/Sem marca/)).toBeTruthy()
+    // início-fim mostra os botões de corte
+    await usuario.click(screen.getByRole('button', { name: 'Início–fim' }))
+    expect(screen.getByRole('button', { name: /Primeiro corte/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Último corte/ })).toBeTruthy()
+    // escolhe seta e marca na imagem
+    await usuario.click(screen.getByRole('button', { name: 'Seta' }))
+    await usuario.click(screen.getByRole('button', { name: /Marcar na imagem/ }))
+    expect(marcarLesao).toHaveBeenCalled()
+    expect(marcarLesao.mock.calls[0][0]).toBe('seta')
+    // a Estação devolve a geometria -> fica "Lesão marcada."
+    act(() => aoMarcar!({ alvo: [0, 0, 10], raio_mm: 5, raio_b_mm: 5, seta_cauda: [5, 0, 10], normal: [0, 0, 1], cima: [0, 1, 0], plano_lesao: 'axial' }))
+    expect(await screen.findByText('Lesão marcada.')).toBeTruthy()
+  })
 })

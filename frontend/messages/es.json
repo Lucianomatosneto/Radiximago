@@ -4505,7 +4505,19 @@
       "erradoCurto": "Incorrecto",
       "naoRespondida": "Sin responder",
       "fechar": "Cerrar",
-      "finalizar": "Finalizar"
+      "finalizar": "Finalizar",
+      "metodo": "Método",
+      "metodoCentro": "Centro",
+      "metodoFaixa": "Inicio–fin",
+      "forma": "Forma",
+      "formaCirculo": "Círculo",
+      "formaOval": "Óvalo",
+      "formaSeta": "Flecha",
+      "marcarNaImagem": "Marcar en la imagen",
+      "primeiroCorte": "Primer corte",
+      "ultimoCorte": "Último corte",
+      "lesaoMarcada": "Lesión marcada.",
+      "lesaoSemMarca": "Sin marca. Use \"Marcar en la imagen\" o la cruz + radio."
     },
     "perfil": {
       "abrir": "Perfil de densidad de la medida {n}",
