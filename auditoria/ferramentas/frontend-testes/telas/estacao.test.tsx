@@ -1331,7 +1331,12 @@ it('linhas de referência: botão mostra/oculta (pedido do Luciano, 08/12)', asy
 it('Salvar como (tomo/RM): baixa o volume em DICOM e abre os melhores momentos', async () => {
   URL.createObjectURL = vi.fn(() => 'blob:x') as typeof URL.createObjectURL
   URL.revokeObjectURL = vi.fn() as typeof URL.revokeObjectURL
-  const s = servidorFalso({ 'GET /search/5/download/dicom.zip': { corpo: { ok: true } } })
+  const janela = { document: { write: vi.fn(), close: vi.fn() }, focus: vi.fn(), print: vi.fn() }
+  window.open = vi.fn(() => janela) as unknown as typeof window.open
+  const s = servidorFalso({
+    'GET /search/5/download/dicom.zip': { corpo: { ok: true } },
+    'GET /search/5/ficha-resumo': { corpo: { tipo_radiografia: 'tomografia', descricao_didatica: 'Lesão no 36.', marcacoes: [{ plano: 'axial', corte: 20 }] } },
+  })
   await abrir({ curationId: 5 })
   // o botao so aparece em tomo/RM (as series do teste sao CT)
   fireEvent.click(screen.getByRole('button', { name: 'Salvar como (tomografia/RM)' }))
@@ -1342,8 +1347,11 @@ it('Salvar como (tomo/RM): baixa o volume em DICOM e abre os melhores momentos',
   fireEvent.click(screen.getByRole('checkbox', { name: /Reformatações salvas/ }))
   fireEvent.click(screen.getByRole('checkbox', { name: /Imagem marcada/ }))
   fireEvent.click(screen.getByRole('checkbox', { name: /Melhores momentos/ }))
+  fireEvent.click(screen.getByRole('checkbox', { name: /Imprimir a descrição da curadoria/ }))
   fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
   await waitFor(() => expect(s.pedidos.some((p) => p.caminho === '/search/5/download/dicom.zip')).toBe(true))
+  await waitFor(() => expect(s.pedidos.some((p) => p.caminho === '/search/5/ficha-resumo')).toBe(true))
+  await waitFor(() => expect(janela.print).toHaveBeenCalled())
   // apos salvar, o dialogo fecha e o painel vai para "Melhores momentos"
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Salvar como' })).toBeNull())
 })

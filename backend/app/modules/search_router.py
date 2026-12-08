@@ -637,6 +637,32 @@ def obter_info_serie(
     return {"eh_serie": len(instancias) > 1, "total_cortes": len(instancias)}
 
 
+@router.get("/{curation_id}/ficha-resumo")
+def obter_ficha_resumo(
+    curation_id: int,
+    usuario: User = Depends(obter_usuario_atual),  # noqa: ARG001 - so exige login
+    db: Session = Depends(get_db),
+):
+    """
+    Resumo da ficha para IMPRIMIR na Estacao (item 12.3, 08/12/2026): a
+    descricao da curadoria + as marcacoes do curador. As MEDICOES nao vem aqui
+    - elas sao o estado ao vivo da Estacao (o que a pessoa mediu agora) e a
+    propria Estacao as junta na impressao. Mesma porta das outras leituras da
+    serie: ficha aprovada e login (_buscar_ficha_aprovada).
+    """
+    ficha = _buscar_ficha_aprovada(db, curation_id)
+    exibicao = _juntar_marcacoes(ficha.marcacoes, _marcacoes_dos_achados(db, [ficha.id]).get(ficha.id, []))
+    return {
+        "tipo_radiografia": ficha.tipo_radiografia,
+        "dentes": ficha.dentes,
+        "achado_principal": ficha.achado_principal,
+        "achados_detalhe": ficha.achados_detalhe,
+        "alteracoes_observadas": ficha.alteracoes_observadas,
+        "descricao_didatica": ficha.descricao_didatica,
+        "marcacoes": exibicao,
+    }
+
+
 @router.get("/{curation_id}/series")
 def obter_series_do_estudo(
     curation_id: int,

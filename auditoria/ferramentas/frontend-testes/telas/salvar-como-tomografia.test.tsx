@@ -24,7 +24,7 @@ describe('Salvar como (tomografia/RM)', () => {
     await usuario.click(screen.getByRole('checkbox', { name: /Imagem marcada/ }))
     await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
     // ordem fixa: marcadas antes de momentos
-    expect(aoConfirmar).toHaveBeenCalledWith(['marcadas', 'momentos'])
+    expect(aoConfirmar).toHaveBeenCalledWith(['marcadas', 'momentos'], false)
   })
 
   it('com ficha: volume axial habilitado; Salvar começa desabilitado até marcar algo', async () => {
@@ -38,7 +38,25 @@ describe('Salvar como (tomografia/RM)', () => {
     await usuario.click(volume)
     expect(salvar.disabled).toBe(false)
     await usuario.click(salvar)
-    expect(aoConfirmar).toHaveBeenCalledWith(['volume_axial'])
+    expect(aoConfirmar).toHaveBeenCalledWith(['volume_axial'], false)
+  })
+
+  it('só imprimir: sem marcar nenhum download, Salvar habilita e confirma (tipos vazios, imprimir=true)', async () => {
+    const usuario = userEvent.setup()
+    const aoConfirmar = vi.fn()
+    montarTela(<SalvarComoTomografia aberto curationId={7} onFechar={vi.fn()} aoConfirmar={aoConfirmar} />)
+    const salvar = screen.getByRole('button', { name: 'Salvar' }) as HTMLButtonElement
+    expect(salvar.disabled).toBe(true)
+    await usuario.click(screen.getByRole('checkbox', { name: /Imprimir a descrição da curadoria/ }))
+    expect(salvar.disabled).toBe(false)
+    await usuario.click(salvar)
+    expect(aoConfirmar).toHaveBeenCalledWith([], true)
+  })
+
+  it('sem ficha: a caixinha de imprimir fica desabilitada', () => {
+    montarTela(<SalvarComoTomografia aberto curationId={null} onFechar={vi.fn()} aoConfirmar={vi.fn()} />)
+    const imp = screen.getByRole('checkbox', { name: /Imprimir a descrição da curadoria/ }) as HTMLInputElement
+    expect(imp.disabled).toBe(true)
   })
 
   it('Cancelar fecha sem salvar', async () => {

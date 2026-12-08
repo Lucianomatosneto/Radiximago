@@ -4734,8 +4734,23 @@
           "nome": "Best moments",
           "descricao": "The frames you saved as best moments."
         }
+      },
+      "imprimir": {
+        "nome": "Print the curation summary",
+        "descricao": "The description + markings + measurements, on one printable sheet."
+      },
+      "impressao": {
+        "titulo": "Curation summary",
+        "descricao": "Description",
+        "achados": "Findings",
+        "marcacoes": "Markings",
+        "medicoes": "Measurements",
+        "marcacaoLinha": "{plano}, slice {corte}",
+        "semConteudo": "No description, markings or measurements to show.",
+        "rodape": "Rádix Imago — educational and research use. Not a report or clinical document."
       }
-    }
+    },
+    "nomeMedidaPadrao": "Measurement {n}"
   },
   "Enviar": {
     "botao": "Send",

@@ -4734,8 +4734,23 @@
           "nome": "Melhores momentos",
           "descricao": "Os quadros que você guardou como melhores momentos."
         }
+      },
+      "imprimir": {
+        "nome": "Imprimir a descrição da curadoria",
+        "descricao": "A descrição + as marcações + as medições, em uma folha para imprimir."
+      },
+      "impressao": {
+        "titulo": "Resumo da curadoria",
+        "descricao": "Descrição",
+        "achados": "Achados",
+        "marcacoes": "Marcações",
+        "medicoes": "Medições",
+        "marcacaoLinha": "{plano}, corte {corte}",
+        "semConteudo": "Sem descrição, marcações ou medições para mostrar.",
+        "rodape": "Rádix Imago — uso educacional e de pesquisa. Não é laudo nem documento clínico."
       }
-    }
+    },
+    "nomeMedidaPadrao": "Medida {n}"
   },
   "Enviar": {
     "botao": "Enviar",

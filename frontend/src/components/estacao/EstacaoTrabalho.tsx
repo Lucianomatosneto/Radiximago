@@ -33,7 +33,7 @@ import PastaPessoal, { type ItemPasta } from './PastaPessoal'
 import MiniaturasGeradas from './MiniaturasGeradas'
 import AulaGuiada, { type EstadoTela, type GeomLesao, type PassoAula } from './AulaGuiada'
 import SalvarComoTomografia from './SalvarComoTomografia'
-import { ehVolume, type TipoSalvar } from '../../lib/estacao/salvarComoTomografia'
+import { ehVolume, montarResumoImpressao, type MedidaImpressao, type ResumoFicha, type TipoSalvar } from '../../lib/estacao/salvarComoTomografia'
 import { desenhoNoQuadro, type MarcacaoLesao, type FormaLesao } from '../../lib/estacao/marcacaoLesao'
 import PerfilDensidade from './PerfilDensidade'
 import GravarVideo from './GravarVideo'
@@ -789,7 +789,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   // acao que ja existe. O volume axial baixa a serie em DICOM (ZIP); as
   // reformatacoes e os melhores momentos abrem o painel correspondente (de onde
   // a pessoa escolhe o que enviar); as marcadas baixam a imagem do quadro atual.
-  async function salvarComoTomo(tipos: TipoSalvar[]) {
+  async function salvarComoTomo(tipos: TipoSalvar[], imprimir: boolean) {
     setSalvandoComo(true)
     try {
       for (const tipo of tipos) {
@@ -808,10 +808,37 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           setGrupoPainel('momentos')
         }
       }
+      if (imprimir && typeof curationId === 'number') await imprimirResumoCuradoria(curationId)
     } finally {
       setSalvandoComo(false)
       setSalvarComoAberto(false)
     }
+  }
+
+  // Item 12.3: imprime a descricao da curadoria (vem do servidor) + as
+  // marcacoes + as MEDICOES (estado ao vivo da Estacao). Abre uma janela so de
+  // impressao; o HTML e montado pela parte pura (montarResumoImpressao).
+  async function imprimirResumoCuradoria(id: number) {
+    const r = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/search/${id}/ficha-resumo`, { credentials: 'include' })
+    if (!r.ok) return
+    const resumo = (await r.json()) as ResumoFicha
+    const paraImpressao: MedidaImpressao[] = medidas.map((m, i) => ({ nome: nomesMedidas[m.uid] || t('nomeMedidaPadrao', { n: i + 1 }), texto: m.texto }))
+    const html = montarResumoImpressao(resumo, paraImpressao, {
+      titulo: t('salvarComo.impressao.titulo'),
+      descricao: t('salvarComo.impressao.descricao'),
+      achados: t('salvarComo.impressao.achados'),
+      marcacoes: t('salvarComo.impressao.marcacoes'),
+      medicoes: t('salvarComo.impressao.medicoes'),
+      marcacaoLinha: t('salvarComo.impressao.marcacaoLinha'),
+      semConteudo: t('salvarComo.impressao.semConteudo'),
+      rodape: t('salvarComo.impressao.rodape'),
+    })
+    const w = window.open('', '_blank')
+    if (!w) return
+    w.document.write(html)
+    w.document.close()
+    w.focus()
+    w.print()
   }
 
   // "Sair": o mesmo da Topbar (a Estacao ocupa a tela inteira, sem a Topbar)
@@ -1219,7 +1246,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
         curationId={curationId ?? null}
         ocupado={salvandoComo}
         onFechar={() => setSalvarComoAberto(false)}
-        aoConfirmar={(tipos) => void salvarComoTomo(tipos)}
+        aoConfirmar={(tipos, imprimir) => void salvarComoTomo(tipos, imprimir)}
       />
 
       {textoSeta && (
