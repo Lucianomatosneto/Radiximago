@@ -4166,6 +4166,12 @@
         "remover": "Crop INSIDE the area: what is inside the box disappears and the rest of the volume remains"
       }
     },
+    "inclinado": {
+      "titulo": "Tilted crop",
+      "digitar": "Tilted crop angle (degrees)",
+      "grupo": "Tilt the plane for the crop",
+      "dica": "Tilt the plane here, mark Start and End (top and bottom) below and save to My folder — the crop comes out tilted."
+    },
     "giro": {
       "titulo": "Lines in {plano}",
       "grupo": "Rotate the lines",
