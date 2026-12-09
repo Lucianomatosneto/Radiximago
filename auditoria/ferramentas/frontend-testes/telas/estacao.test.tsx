@@ -684,6 +684,12 @@ it('caixa arrastada (Fase 2): liga o modo e desenha o recorte num quadro 2D', as
   fireEvent.pointerMove(camada, { clientX: 70, clientY: 70, pointerId: 3 })
   fireEvent.pointerUp(camada, { clientX: 70, clientY: 70, pointerId: 3 })
   expect(motor.recorteDaCaixa).toHaveBeenCalledWith('axial', 10, 10, 70, 70)
+  // soltar num quadro de outro plano do que comecou: ignora (c.plano !== p)
+  motor.recorteDaCaixa.mockClear()
+  fireEvent.pointerDown(camada, { clientX: 10, clientY: 10, pointerId: 10 })
+  fireEvent.pointerMove(camada, { clientX: 70, clientY: 70, pointerId: 10 })
+  fireEvent.pointerUp(camadaSag, { clientX: 70, clientY: 70, pointerId: 10 })
+  expect(motor.recorteDaCaixa).not.toHaveBeenCalled()
   // desligar o modo tira a camada
   fireEvent.click(screen.getByRole('button', { name: 'Desenhar caixa' }))
   expect(screen.queryByRole('application', { name: 'Desenhar a caixa de recorte no quadro Axial' })).toBeNull()

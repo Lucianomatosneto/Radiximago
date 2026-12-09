@@ -131,6 +131,29 @@ export function caixaParaRecorte(
   return normalizarRecorte(novo)
 }
 
+/**
+ * CAIXA ARRASTADA - conversao tela->recorte (Fase 2, 09/12/2026): recebe o
+ * viewport do quadro (com canvasToWorld) e o volume (com dimensions e
+ * worldToIndex), converte os dois cantos da tela em indice do volume e devolve
+ * o recorte (caixaParaRecorte). Separado da cena para poder ser testado sem o
+ * Cornerstone. Devolve null se faltar o viewport/volume ou a conversao falhar.
+ */
+export function caixaDaTela(
+  v: { canvasToWorld?: (p: [number, number]) => number[] } | null | undefined,
+  volume: { dimensions: [number, number, number]; imageData: { worldToIndex: (p: number[]) => number[] } } | null | undefined,
+  x0: number, y0: number, x1: number, y1: number,
+  atual: Recorte,
+): Recorte | null {
+  if (!v?.canvasToWorld || !volume?.imageData) return null
+  try {
+    const ia = volume.imageData.worldToIndex(v.canvasToWorld([x0, y0])) as [number, number, number]
+    const ib = volume.imageData.worldToIndex(v.canvasToWorld([x1, y1])) as [number, number, number]
+    return caixaParaRecorte(ia, ib, volume.dimensions, atual)
+  } catch {
+    return null
+  }
+}
+
 /** RECORTE (05/12/2026, Documento Mestre 4.6): manter so a caixa ou remover a caixa */
 export type ModoRecorte = 'manter' | 'remover'
 

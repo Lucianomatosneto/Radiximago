@@ -110,7 +110,7 @@ describe('letras de orientacao', () => {
 
 // ------------------------------------------------------------------ etapa 1c (3D avancado)
 import {
-  CAMERA_DA_VISTA, PREDEFINICOES_3D, SEM_RECORTE, VISTAS_3D, caixaParaRecorte, limiarPadrao, normalizarRecorte, planosDoRecorte, semRecorte, transferencia,
+  CAMERA_DA_VISTA, PREDEFINICOES_3D, SEM_RECORTE, VISTAS_3D, caixaDaTela, caixaParaRecorte, limiarPadrao, normalizarRecorte, planosDoRecorte, semRecorte, transferencia,
 } from '../../../../frontend/src/lib/estacao/transferencia'
 import { limiarAcima } from '../../../../frontend/src/lib/estacao/escala'
 
@@ -216,6 +216,46 @@ describe('3D: recorte', () => {
       const r = caixaParaRecorte([-10, 0, 25], [120, 10, 25], dims, SEM_RECORTE)
       expect(r.x).toEqual([0, 1])       // recortado a 0..1
       expect(r.y[0]).toBeGreaterThanOrEqual(0)
+    })
+    it('dimensao zero nao divide por zero (usa 1)', () => {
+      const r = caixaParaRecorte([2, 40, 25], [8, 160, 25], [0, 200, 50], SEM_RECORTE)
+      expect(r.y).toEqual([0.2, 0.8])   // eixo y normal
+      expect(r.x).toEqual([0, 1])       // dim x = 0: nao atualiza (sem span util), mantem atual
+    })
+    it('arrasto sem span em nenhum eixo mantem o recorte atual', () => {
+      const atual = { x: [0.1, 0.9], y: [0.2, 0.8], z: [0.3, 0.7] } as const
+      const r = caixaParaRecorte([50, 100, 25], [50, 100, 25], dims, atual)
+      expect(r).toEqual(normalizarRecorte(atual))
+    })
+    it('sagital: so Y e Z mudam (X perpendicular mantem o atual)', () => {
+      const atual = { x: [0.25, 0.75], y: [0, 1], z: [0, 1] } as const
+      const r = caixaParaRecorte([30, 20, 5], [30, 180, 45], dims, atual)
+      expect(r.x).toEqual([0.25, 0.75]) // X perpendicular: mantem
+      expect(r.y).toEqual([0.1, 0.9])
+      expect(r.z).toEqual([0.1, 0.9])
+    })
+  })
+
+  describe('caixaDaTela (conversao tela->recorte)', () => {
+    const vol = {
+      dimensions: [100, 200, 50] as [number, number, number],
+      // tela -> mundo: identidade; mundo -> indice: identidade (para o teste)
+      imageData: { worldToIndex: (p: number[]) => p },
+    }
+    const vp = { canvasToWorld: (p: [number, number]) => [p[0], p[1], 25] }
+    it('converte os cantos e monta o recorte', () => {
+      const r = caixaDaTela(vp, vol, 20, 40, 60, 160, SEM_RECORTE)
+      expect(r).toEqual({ x: [0.2, 0.6], y: [0.2, 0.8], z: [0, 1] })
+    })
+    it('sem viewport ou sem volume devolve null', () => {
+      expect(caixaDaTela(null, vol, 0, 0, 1, 1, SEM_RECORTE)).toBeNull()
+      expect(caixaDaTela({}, vol, 0, 0, 1, 1, SEM_RECORTE)).toBeNull()
+      expect(caixaDaTela(vp, null, 0, 0, 1, 1, SEM_RECORTE)).toBeNull()
+      expect(caixaDaTela(vp, { dimensions: [1, 1, 1], imageData: undefined as never }, 0, 0, 1, 1, SEM_RECORTE)).toBeNull()
+    })
+    it('se a conversao lanca erro, devolve null', () => {
+      const ruim = { dimensions: [100, 200, 50] as [number, number, number], imageData: { worldToIndex: () => { throw new Error('fora do volume') } } }
+      expect(caixaDaTela(vp, ruim, 20, 40, 60, 160, SEM_RECORTE)).toBeNull()
     })
   })
 })

@@ -32,7 +32,7 @@ import { cameraDaTomada, tamanhoDaFoto, type Camera3d, type Tomada } from './rot
 import { pixelDoIndice } from './arcada'
 import { MARCA_DO_VIDEO, tamanhoDoVideo, type FormatoVideo } from './video'
 import {
-  CAMERA_DA_VISTA, SEM_RECORTE, caixaParaRecorte, limiarPadrao, normalizarRecorte, planosDoRecorte, semRecorte, transferencia,
+  CAMERA_DA_VISTA, SEM_RECORTE, caixaDaTela, limiarPadrao, normalizarRecorte, planosDoRecorte, semRecorte, transferencia,
   type ModoRecorte, type Predefinicao3d, type Recorte, type Vista3d,
 } from './transferencia'
 
@@ -767,14 +767,8 @@ export class Cena {
       dimensions: [number, number, number]
       imageData: { worldToIndex: (p: number[]) => number[] }
     } | undefined
-    if (!v?.canvasToWorld || !volume?.imageData) return null
-    try {
-      const ia = volume.imageData.worldToIndex(v.canvasToWorld([x0, y0])) as [number, number, number]
-      const ib = volume.imageData.worldToIndex(v.canvasToWorld([x1, y1])) as [number, number, number]
-      return this.recorte3d(caixaParaRecorte(ia, ib, volume.dimensions, this.recorte))
-    } catch {
-      return null
-    }
+    const novo = caixaDaTela(v, volume, x0, y0, x1, y1, this.recorte)
+    return novo ? this.recorte3d(novo) : null
   }
 
   /** 3D SO DO TRECHO marcado com Inicio e Fim (05/12/2026): recebe os 2
