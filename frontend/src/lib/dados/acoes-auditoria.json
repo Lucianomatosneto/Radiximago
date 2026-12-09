@@ -649,6 +649,11 @@
           "en": "Panoramic (from the volume) saved to personal folder"
         },
         {
+          "valor": "pasta_recorte_cortes",
+          "pt": "Recorte de cortes salvo na pasta pessoal",
+          "en": "Slice range saved to personal folder"
+        },
+        {
           "valor": "pasta_item_baixado",
           "pt": "Item da pasta pessoal baixado (ZIP)",
           "en": "Personal folder item downloaded (ZIP)"
@@ -1217,6 +1222,7 @@
       "pasta_reformatacao": "Reformateo guardado en la carpeta personal",
       "pasta_rotacao3d": "Adquisición en rotación del 3D guardada en la carpeta personal",
       "pasta_panoramica": "Panorámica (a partir del volumen) guardada en la carpeta personal",
+      "pasta_recorte_cortes": "Recorte de cortes guardado en la carpeta personal",
       "pasta_item_baixado": "Ítem de la carpeta personal descargado (ZIP)",
       "pasta_prancha_cortes": "Lámina de cortes descargada (PDF)",
       "pasta_itens_vencidos": "Ítems de la carpeta personal borrados por el plazo de conservación (1 año)",
@@ -1450,6 +1456,7 @@
       "pasta_reformatacao": "Reconstruction enregistrée dans le dossier personnel",
       "pasta_rotacao3d": "Acquisition en rotation de la 3D enregistrée dans le dossier personnel",
       "pasta_panoramica": "Panoramique (à partir du volume) enregistrée dans le dossier personnel",
+      "pasta_recorte_cortes": "Découpe de coupes enregistrée dans le dossier personnel",
       "pasta_item_baixado": "Élément du dossier personnel téléchargé (ZIP)",
       "pasta_prancha_cortes": "Planche de coupes téléchargée (PDF)",
       "pasta_itens_vencidos": "Éléments du dossier personnel supprimés par le délai de conservation (1 an)",

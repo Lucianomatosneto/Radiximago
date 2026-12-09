@@ -4378,6 +4378,16 @@
       "mostrando": "affichage des {n} premières",
       "abrirImagem": "Voir l’image {n}"
     },
+    "recorte": {
+      "salvarPrancha": "Enregistrer la découpe dans Mon dossier",
+      "salvando": "Enregistrement…",
+      "titulo": "Enregistrer la découpe de coupes",
+      "texto": "Les coupes {primeiro} à {ultimo} ({cortes} au total) seront enregistrées dans Mon dossier. Vous pourrez ensuite générer la planche en PDF là-bas.",
+      "botao": "Enregistrer dans Mon dossier",
+      "precisaAxial": "Marquez le Début et la Fin sur le cadre Axial pour découper les coupes d'origine.",
+      "salvo": "{cortes, plural, one {1 coupe enregistrée} other {# coupes enregistrées}} dans Mon dossier. Générez la planche en PDF là-bas.",
+      "erro": "Impossible d'enregistrer la découpe."
+    },
     "faixa": {
       "pergunta": "Comment voulez-vous diviser le segment ?",
       "modo": {

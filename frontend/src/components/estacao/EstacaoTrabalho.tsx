@@ -968,6 +968,48 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     }
   }
 
+  // RECORTE DE CORTES (08/12/2026): com Início e Fim marcados no AXIAL, salva o
+  // intervalo [primeiro..último] na Minha pasta (cortes originais, copiados
+  // fiéis). A prancha em PDF sai depois, pela Minha pasta (fluxo que já existe).
+  async function salvarRecorteCortes() {
+    setGerMensagem('')
+    setGerErro('')
+    if (!serie || !marcaInicio || !marcaFim || marcaInicio.plano !== 'axial' || marcaFim.plano !== 'axial') {
+      setGerErro(t('recorte.precisaAxial'))
+      return
+    }
+    const primeiro = Math.min(marcaInicio.corte, marcaFim.corte)
+    const ultimo = Math.max(marcaInicio.corte, marcaFim.corte)
+    const ok = await pedirConfirmacao({
+      titulo: t('recorte.titulo'),
+      texto: t('recorte.texto', { primeiro, ultimo, cortes: ultimo - primeiro + 1 }),
+      botao: t('recorte.botao'),
+      cancelar: t('gerar.cancelar'),
+    })
+    if (!ok) return
+    setSalvandoPasta(true)
+    try {
+      const r = await fetch(`${API}/pasta/recorte-cortes`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ serie_uid: serie, primeiro, ultimo, nome: gerNome.trim() }),
+      })
+      const dados = await r.json().catch(() => ({}))
+      if (!r.ok) {
+        setGerErro(typeof dados?.detail === 'string' ? dados.detail : t('recorte.erro'))
+        return
+      }
+      setGerMensagem(t('recorte.salvo', { cortes: dados.total_imagens }))
+      if (typeof dados?.id === 'number') setUltimoGerado(dados as ItemPasta)
+      setVersaoPasta((n) => n + 1)
+    } catch {
+      setGerErro(t('recorte.erro'))
+    } finally {
+      setSalvandoPasta(false)
+    }
+  }
+
   // abre uma serie da pasta: no mesmo estudo, so troca a serie; no estudo
   // privado da pessoa, abre a Estacao nele
   function abrirDaPasta(estudoDestino: string, serieDestino: string) {
@@ -1679,6 +1721,12 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                     {t('inicioFim.limpar')}
                   </button>
                 </div>
+              )}
+              {marcaInicio && marcaFim && marcaInicio.plano === 'axial' && marcaFim.plano === 'axial' && (
+                <button type="button" onClick={salvarRecorteCortes} disabled={salvandoPasta}
+                  className="w-full rounded-xl border border-teal-300/30 bg-teal-300/10 px-3 py-2 text-xs font-medium text-teal-100 hover:bg-teal-300/20 disabled:opacity-50">
+                  {salvandoPasta ? t('recorte.salvando') : t('recorte.salvarPrancha')}
+                </button>
               )}
               {usandoMarcas ? (
                 <div className="space-y-2 rounded-xl border border-teal-300/20 bg-teal-300/[0.04] p-2.5">

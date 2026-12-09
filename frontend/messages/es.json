@@ -4378,6 +4378,16 @@
       "mostrando": "mostrando las {n} primeras",
       "abrirImagem": "Ver la imagen {n}"
     },
+    "recorte": {
+      "salvarPrancha": "Guardar recorte en Mi carpeta",
+      "salvando": "Guardando…",
+      "titulo": "Guardar recorte de cortes",
+      "texto": "Se guardarán en Mi carpeta los cortes {primeiro} a {ultimo} ({cortes} en total). Luego puedes generar la lámina en PDF allí.",
+      "botao": "Guardar en Mi carpeta",
+      "precisaAxial": "Marca el Inicio y el Fin en el cuadro Axial para recortar los cortes originales.",
+      "salvo": "{cortes, plural, one {1 corte guardado} other {# cortes guardados}} en Mi carpeta. Genera la lámina en PDF allí.",
+      "erro": "No se pudo guardar el recorte."
+    },
     "faixa": {
       "pergunta": "¿Cómo quiere dividir el tramo?",
       "modo": {

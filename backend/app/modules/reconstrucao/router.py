@@ -55,7 +55,7 @@ from app.modules.auth import PERFIS_CURADORIA_ESCRITA, exigir_perfis
 from app.modules.orthanc_references import OrthancReference, visivel_para
 from app.modules.reconstrucao import canal as desenho_canal
 from app.modules.reconstrucao import fonte
-from app.modules.reconstrucao.dicom_derivado import gerar_instancia, gerar_instancia_reformatada, janela_da_serie
+from app.modules.reconstrucao.dicom_derivado import _estudo_da_pasta, gerar_instancia, gerar_instancia_reformatada, janela_da_serie
 from app.modules.reconstrucao.modelo import ReconstrucaoMPR, ReconstrucaoTomografia
 from app.modules.reconstrucao.motor import (
     ESPESSURA_MAX,
@@ -268,6 +268,88 @@ def gravar_panoramica(g: fonte.Geometria, imagens: ImagensPanoramica, pedido: Pe
                 pass
         raise
     return PanoramicaGravada(uid_pano, uid_cortes, enviados, total)
+
+
+class RecorteGravado(NamedTuple):
+    serie_uid: str          # SeriesInstanceUID da série nova (recorte)
+    instancias: list[str]   # IDs internos (Orthanc) das instâncias gravadas
+    bytes_gravados: int
+    primeiro: int           # 1-based, inclusivo
+    ultimo: int
+    total_origem: int       # quantos cortes a série original tinha
+
+
+def recortar_cortes(orthanc_id_exame: str, serie_uid: str, primeiro: int, ultimo: int,
+                    nome: str, numero_serie: int, estudo_destino: str) -> RecorteGravado:
+    """
+    RECORTE DE CORTES (08/12/2026, item do plano da Estação): copia um
+    intervalo contíguo [primeiro..ultimo] (1-based, inclusivo) dos cortes da
+    série original para uma série NOVA no estudo PRIVADO da pasta pessoal.
+
+    Diferente da reformatação/panorâmica, NÃO recalcula pixels: clona o DICOM
+    original de cada corte e só troca os identificadores (novo SOP/Série,
+    estudo privado) e a descrição, preservando pixels, espaçamento e janela -
+    o recorte é fiel ao exame. A imagem já está anonimizada (curadoria), então
+    copiar os cortes para o estudo privado do dono é seguro.
+
+    `orthanc_id_exame`: a instância representativa do exame (ref.orthanc_id);
+    dela chegamos à série (ParentSeries) e aos cortes em ordem espacial - o
+    mesmo caminho que o carregamento do volume usa (fonte.geometria).
+    """
+    from pydicom import dcmread
+    from pydicom.dataset import Dataset
+    from pydicom.sequence import Sequence
+
+    serie_interna = orthanc_client.obter_detalhes_instancia(orthanc_id_exame).get("ParentSeries")
+    if not serie_interna:
+        raise ValueError("Série não encontrada no Orthanc.")
+    ordenados = orthanc_client.listar_cortes_ordenados(serie_interna)
+    total = len(ordenados)
+    if total == 0:
+        raise ValueError("A série não tem cortes para recortar.")
+    if not (1 <= primeiro <= ultimo <= total):
+        raise ValueError(f"Intervalo inválido: cortes {primeiro} a {ultimo}; a série tem {total} cortes.")
+
+    selecionados = ordenados[primeiro - 1:ultimo]
+    nova_uid = generate_uid()
+    descricao = (f"RADIX - Minha recorte {nome}".strip())[:64]
+    derivacao = f"Recorte dos cortes {primeiro} a {ultimo} da série {serie_uid} (Radix Imago)."
+    enviados: list[str] = []
+    total_bytes = 0
+    try:
+        for i, oid in enumerate(selecionados, start=1):
+            ds = dcmread(io.BytesIO(orthanc_client.obter_arquivo_instancia(oid)))
+            _estudo_da_pasta(ds, estudo_destino)
+            novo_sop = generate_uid()
+            if ds.file_meta is not None:
+                ds.file_meta.MediaStorageSOPInstanceUID = novo_sop
+            ds.SOPInstanceUID = novo_sop
+            ds.SeriesInstanceUID = nova_uid
+            ds.SeriesNumber = numero_serie
+            ds.InstanceNumber = i
+            ds.SeriesDescription = descricao
+            # marca como derivada (não é mais a aquisição original); mantém os
+            # demais termos de ImageType, se houver, depois de DERIVED/SECONDARY
+            tipos_extra = list(getattr(ds, "ImageType", []))[2:]
+            ds.ImageType = ["DERIVED", "SECONDARY", *tipos_extra]
+            ds.DerivationDescription = derivacao[:1024]
+            ref_orig = Dataset()
+            ref_orig.SeriesInstanceUID = serie_uid
+            ds.ReferencedSeriesSequence = Sequence([ref_orig])
+            saida = io.BytesIO()
+            ds.save_as(saida, enforce_file_format=True)
+            conteudo = saida.getvalue()
+            enviados.append(orthanc_client.enviar_instancia(conteudo)["ID"])
+            total_bytes += len(conteudo)
+    except Exception:
+        # falhou no meio: tira do Orthanc o que já subiu (nada pela metade)
+        for ident in enviados:
+            try:
+                orthanc_client.excluir_instancia(ident)
+            except Exception:  # noqa: BLE001, S110 - limpeza é melhor esforço
+                pass
+        raise
+    return RecorteGravado(nova_uid, enviados, total_bytes, primeiro, ultimo, total)
 
 
 def _publicar_panoramica(db: Session, ref: OrthancReference, pedido: PedidoReconstrucao, usuario: User) -> dict:

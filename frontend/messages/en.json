@@ -4378,6 +4378,16 @@
       "mostrando": "showing the first {n}",
       "abrirImagem": "View image {n}"
     },
+    "recorte": {
+      "salvarPrancha": "Save slice range to My folder",
+      "salvando": "Saving…",
+      "titulo": "Save slice range",
+      "texto": "Slices {primeiro} to {ultimo} ({cortes} in total) will be saved to My folder. You can then generate the PDF sheet there.",
+      "botao": "Save to My folder",
+      "precisaAxial": "Mark Start and End on the Axial frame to crop the original slices.",
+      "salvo": "{cortes, plural, one {1 slice saved} other {# slices saved}} to My folder. Generate the PDF sheet there.",
+      "erro": "Could not save the slice range."
+    },
     "faixa": {
       "pergunta": "How do you want to split the range?",
       "modo": {
