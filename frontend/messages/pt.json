@@ -4378,6 +4378,16 @@
       "mostrando": "mostrando as {n} primeiras",
       "abrirImagem": "Ver a imagem {n}"
     },
+    "recorte": {
+      "salvarPrancha": "Salvar recorte na Minha pasta",
+      "salvando": "Salvando…",
+      "titulo": "Salvar recorte de cortes",
+      "texto": "Vai salvar na Minha pasta os cortes {primeiro} a {ultimo} ({cortes} no total). Depois você gera a prancha em PDF por lá.",
+      "botao": "Salvar na Minha pasta",
+      "precisaAxial": "Marque o Início e o Fim no quadro Axial para recortar os cortes originais.",
+      "salvo": "{cortes, plural, one {1 corte salvo} other {# cortes salvos}} na Minha pasta. Gere a prancha em PDF por lá.",
+      "erro": "Não foi possível salvar o recorte."
+    },
     "faixa": {
       "pergunta": "Como quer dividir o trecho?",
       "modo": {

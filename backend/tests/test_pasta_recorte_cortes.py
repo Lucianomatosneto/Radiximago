@@ -1,0 +1,91 @@
+"""
+Recorte de cortes (08/12/2026) - item do plano da Estação.
+
+Qualquer perfil que abre a tomografia marca o primeiro e o último corte e
+salva o intervalo na pasta pessoal (POST /pasta/recorte-cortes). O recorte é
+uma série nova no estudo privado do dono, copiada fiel (sem recalcular pixels).
+Depois, a prancha em PDF sai pelo fluxo que já existe (GET /pasta/{id}/prancha).
+"""
+
+import pytest
+
+from app.modules import orthanc_client
+from app.modules.audit_logs import AuditLog
+from app.modules.pasta import PastaItem
+from app.modules.users import UserRole
+from tests.conftest import cabecalho_auth, obter_token
+from tests.test_pasta import tc_aprovada  # noqa: F401 - fixture reaproveitada
+from tests.test_reconstrucao_api import SERIE, orthanc_falso  # noqa: F401
+
+
+def _cab(client, criar_usuario, perfil=UserRole.estudante):
+    return cabecalho_auth(obter_token(client, criar_usuario(perfil=perfil).email))
+
+
+def _pedido(primeiro, ultimo, nome="", serie_uid=SERIE):
+    return {"serie_uid": serie_uid, "primeiro": primeiro, "ultimo": ultimo, "nome": nome}
+
+
+def test_estudante_salva_recorte_na_pasta(client, criar_usuario, tc_aprovada, orthanc_falso, db):
+    cab = _cab(client, criar_usuario)
+
+    r = client.post("/pasta/recorte-cortes", headers=cab, json=_pedido(5, 12, nome="região do 36"))
+
+    assert r.status_code == 201, r.text
+    item = r.json()
+    assert item["tipo"] == "recorte"
+    assert item["total_imagens"] == 8          # 12 - 5 + 1
+    guardado = db.get(PastaItem, item["id"])
+    assert guardado.parametros == {"primeiro": 5, "ultimo": 12, "total_origem": 40}
+    assert len(guardado.instancias_orthanc) == 8
+    # auditoria só com contagens (sem nome do item nem dado de paciente)
+    log = db.query(AuditLog).filter(AuditLog.acao == "pasta_recorte_cortes").order_by(AuditLog.id.desc()).first()
+    assert log is not None and "5 a 12 de 40" in log.detalhes
+
+
+def test_recorte_de_um_corte_so(client, criar_usuario, tc_aprovada, orthanc_falso, db):
+    cab = _cab(client, criar_usuario)
+    r = client.post("/pasta/recorte-cortes", headers=cab, json=_pedido(7, 7))
+    assert r.status_code == 201, r.text
+    assert r.json()["total_imagens"] == 1
+
+
+def test_primeiro_depois_do_ultimo_recusado(client, criar_usuario, tc_aprovada, orthanc_falso):
+    cab = _cab(client, criar_usuario)
+    r = client.post("/pasta/recorte-cortes", headers=cab, json=_pedido(12, 5))
+    assert r.status_code == 422
+
+
+def test_intervalo_alem_do_total_recusado(client, criar_usuario, tc_aprovada, orthanc_falso):
+    cab = _cab(client, criar_usuario)
+    r = client.post("/pasta/recorte-cortes", headers=cab, json=_pedido(1, 999))
+    assert r.status_code == 422  # a série só tem 40 cortes
+
+
+def test_serie_inexistente_404(client, criar_usuario, tc_aprovada, orthanc_falso):
+    cab = _cab(client, criar_usuario)
+    r = client.post("/pasta/recorte-cortes", headers=cab, json=_pedido(1, 5, serie_uid="1.2.3.4.5"))
+    assert r.status_code == 404
+
+
+def test_falha_no_meio_nao_deixa_nada(client, criar_usuario, tc_aprovada, orthanc_falso, monkeypatch, db):
+    """Se o envio ao Orthanc falha no meio, o que já subiu é removido e nenhum
+    item fica na pasta (nada pela metade)."""
+    apagadas: list[str] = []
+    enviados = {"n": 0}
+
+    def enviar_quebrando(conteudo):
+        enviados["n"] += 1
+        if enviados["n"] >= 3:
+            raise RuntimeError("Orthanc fora do ar no meio do envio")
+        return {"ID": f"parcial-{enviados['n']}", "Status": "Success"}
+
+    monkeypatch.setattr(orthanc_client, "enviar_instancia", enviar_quebrando)
+    monkeypatch.setattr(orthanc_client, "excluir_instancia", lambda ident: apagadas.append(ident))
+
+    cab = _cab(client, criar_usuario)
+    r = client.post("/pasta/recorte-cortes", headers=cab, json=_pedido(1, 10))
+
+    assert r.status_code >= 500 or r.status_code == 502
+    assert apagadas == ["parcial-1", "parcial-2"]        # limpou o que subiu
+    assert db.query(PastaItem).filter(PastaItem.tipo == "recorte").count() == 0

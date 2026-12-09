@@ -49,6 +49,7 @@ from app.modules.reconstrucao.router import (
     calcular_obliqua,
     calcular_panoramica,
     gravar_panoramica,
+    recortar_cortes,
 )
 from app.modules.users import User
 
@@ -179,6 +180,52 @@ def gerar_reformatacao(pedido: PedidoReformatacao, usuario: User = Depends(obter
         db.add(item)
         _auditar(db, usuario, "pasta_reformatacao", ref.id,
                  f"Reformatacao na pasta pessoal: {len(r.instancias)} cortes, a cada {pedido.intervalo_mm:g} mm, {r.faixa}.")
+        db.commit()
+        db.refresh(item)
+        return _saida(item)
+    finally:
+        TRAVA.release()
+
+
+# --------------------------------------------------------------------- recorte de cortes
+class PedidoRecorteCortes(BaseModel):
+    serie_uid: str = Field(..., max_length=64, pattern=UID_DICOM)
+    # 1-based, inclusivo (como a pessoa vê os cortes na Estação: "corte 1..N")
+    primeiro: int = Field(..., ge=1)
+    ultimo: int = Field(..., ge=1)
+    nome: str = Field("", max_length=40, pattern=r"^[\w\s.,()/+-]*$")
+
+
+@router.post("/recorte-cortes", status_code=201)
+def gerar_recorte_cortes(pedido: PedidoRecorteCortes, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    """
+    RECORTE DE CORTES (08/12/2026): salva na pasta pessoal um recorte contíguo
+    [primeiro..ultimo] da série aberta (qualquer perfil). Os cortes são copiados
+    fiéis (sem recálculo de pixels) para uma série nova no estudo privado do dono.
+    Depois, a prancha em PDF sai pelo fluxo que já existe (GET /pasta/{id}/prancha).
+    """
+    if pedido.primeiro > pedido.ultimo:
+        raise HTTPException(status_code=422, detail="O primeiro corte precisa vir antes do último.")
+    ref = _exame_da_serie(db, pedido.serie_uid, usuario)
+    _conferir_espaco(db, usuario)
+    if not TRAVA.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail="Há outra reconstrução em andamento no servidor; tente de novo em instantes.")
+    try:
+        estudo_uid, numero = _estudo_privado(db, usuario, ref)
+        try:
+            r = recortar_cortes(ref.orthanc_id, pedido.serie_uid, pedido.primeiro, pedido.ultimo, pedido.nome.strip(), numero, estudo_uid)
+        except ValueError as erro:
+            raise HTTPException(status_code=422, detail=str(erro)) from erro
+        item = PastaItem(
+            usuario_id=usuario.id, orthanc_reference_id=ref.id, estudo_origem_uid=ref.study_instance_uid,
+            estudo_uid=estudo_uid, serie_uid=r.serie_uid, numero_serie=numero, tipo="recorte",
+            nome=pedido.nome.strip(),
+            parametros={"primeiro": r.primeiro, "ultimo": r.ultimo, "total_origem": r.total_origem},
+            total_imagens=len(r.instancias), bytes=r.bytes_gravados, instancias_orthanc=r.instancias,
+        )
+        db.add(item)
+        _auditar(db, usuario, "pasta_recorte_cortes", ref.id,
+                 f"Recorte na pasta pessoal: cortes {r.primeiro} a {r.ultimo} de {r.total_origem} ({len(r.instancias)} cortes).")
         db.commit()
         db.refresh(item)
         return _saida(item)
@@ -349,7 +396,7 @@ def zip_do_item(item_id: int, usuario: User = Depends(obter_usuario_atual), db: 
                     headers={"Content-Disposition": disposicao_de_arquivo(nome, baixar=True)})
 
 
-NOMES_TIPO = {"reformatacao": "Reformatação", "panoramica": "Panorâmica e cortes transversais", "rotacao": "Rotação 3D"}
+NOMES_TIPO = {"reformatacao": "Reformatação", "panoramica": "Panorâmica e cortes transversais", "rotacao": "Rotação 3D", "recorte": "Recorte de cortes"}
 
 
 @router.get("/{item_id}/prancha")
