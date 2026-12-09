@@ -4339,6 +4339,10 @@
     "momentos": {
       "dica": "Record the slice that matters: the image of the chosen frame, with plane, slice and position. Only you see it; you can include it in the layout sheet.",
       "registrar": "Record this moment",
+        "salvarPasta": "Save to My folder",
+        "salvarPastaDica": "Saves these angles as an item in My folder; you can then generate the PDF sheet there.",
+        "salvoPasta": "{n, plural, one {1 angle saved} other {# angles saved}} to My folder. Generate the PDF sheet there.",
+        "erroPasta": "Could not save to My folder.",
       "novo": "New best moment",
       "corte": "slice {n} of {total}",
       "estrutura": "Anatomical structure",

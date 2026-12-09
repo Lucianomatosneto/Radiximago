@@ -368,6 +368,72 @@ def gerar_rotacao(
     return _saida(item)
 
 
+# --------------------------------------------------------------------- angulos do 3D escolhidos
+class PedidoAngulos3d(BaseModel):
+    serie_uid: str = Field(..., max_length=64, pattern=UID_DICOM)
+    # os momentos (angulos capturados) escolhidos, na ordem desejada
+    momento_ids: list[int] = Field(..., min_length=1, max_length=4 * MAX_POR_DIRECAO + 1)
+    nome: str = Field("", max_length=40, pattern=r"^[\w\s.,()/+-]*$")
+
+
+@router.post("/angulos-3d", status_code=201)
+def gerar_angulos_3d(pedido: PedidoAngulos3d, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    """
+    ANGULOS DO 3D ESCOLHIDOS (09/12/2026, Fase 3): salva na pasta pessoal os
+    angulos que a pessoa escolheu (os "momentos" capturados na Estacao), como
+    uma serie de imagens DICOM Secondary Capture coloridas no estudo privado do
+    dono. Diferente de /rotacao (volta automatica), aqui sao os angulos a dedo.
+    A imagem ja esta salva como momento, entao nao ha reenvio. A prancha em PDF
+    sai depois pela Minha pasta (fluxo que ja existe).
+    """
+    # import local: momentos_router importa deste modulo (evita ciclo no topo)
+    from app.modules.momentos_router import momentos_para_prancha
+    ref = _exame_da_serie(db, pedido.serie_uid, usuario)
+    _conferir_espaco(db, usuario)
+    momentos = momentos_para_prancha(db, usuario, pedido.momento_ids)
+    if not momentos:
+        raise HTTPException(status_code=404, detail="Nenhum momento encontrado para salvar.")
+    g = _geometria(ref)
+    estudo_uid, numero = _estudo_privado(db, usuario, ref)
+    serie_uid = generate_uid()
+    nome = pedido.nome.strip()
+    descricao = f"RADIX - Angulos do 3D {nome}".strip() if nome else "RADIX - Angulos do 3D"
+    derivacao = (
+        f"Angulos do 3D escolhidos (Estacao de trabalho, Radix Imago) da serie "
+        f"{g.primeiro.SeriesInstanceUID}: {len(momentos)} imagens renderizadas na tela, selecionadas pela pessoa."
+    )
+    enviados: list[str] = []
+    total_bytes = 0
+    try:
+        for i, m in enumerate(momentos):
+            with Image.open(io.BytesIO(m.imagem_png)) as img:
+                pixels = np.asarray(img.convert("RGB"))
+            rotulo = (m.estrutura or m.descricao or f"Angulo {i + 1}")[:64]
+            conteudo = gerar_instancia_colorida(g.primeiro, pixels, serie_uid, numero, descricao, i + 1, derivacao,
+                                                rotulo, estudo_uid)
+            total_bytes += len(conteudo)
+            enviados.append(orthanc_client.enviar_instancia(conteudo)["ID"])
+    except Exception:
+        for ident in enviados:  # nao deixa meia serie para tras
+            try:
+                orthanc_client.excluir_instancia(ident)
+            except Exception:  # noqa: S110 - limpeza best effort
+                pass
+        raise
+    item = PastaItem(
+        usuario_id=usuario.id, orthanc_reference_id=ref.id, estudo_origem_uid=ref.study_instance_uid,
+        estudo_uid=estudo_uid, serie_uid=serie_uid, numero_serie=numero, tipo="angulo3d", nome=nome,
+        parametros={"momentos": len(momentos)},
+        total_imagens=len(enviados), bytes=total_bytes, instancias_orthanc=enviados,
+    )
+    db.add(item)
+    _auditar(db, usuario, "pasta_angulos_3d", ref.id,
+             f"Angulos do 3D escolhidos salvos na pasta pessoal: {len(enviados)} imagens.")
+    db.commit()
+    db.refresh(item)
+    return _saida(item)
+
+
 # --------------------------------------------------------------------- ver, baixar, apagar
 @router.get("/{item_id}/imagem/{n}")
 def imagem_do_item(item_id: int, n: int = Path(..., ge=1, le=10000), usuario: User = Depends(obter_usuario_atual),
@@ -396,7 +462,7 @@ def zip_do_item(item_id: int, usuario: User = Depends(obter_usuario_atual), db: 
                     headers={"Content-Disposition": disposicao_de_arquivo(nome, baixar=True)})
 
 
-NOMES_TIPO = {"reformatacao": "Reformatação", "panoramica": "Panorâmica e cortes transversais", "rotacao": "Rotação 3D", "recorte": "Recorte de cortes"}
+NOMES_TIPO = {"reformatacao": "Reformatação", "panoramica": "Panorâmica e cortes transversais", "rotacao": "Rotação 3D", "recorte": "Recorte de cortes", "angulo3d": "Ângulos do 3D"}
 
 
 @router.get("/{item_id}/prancha")

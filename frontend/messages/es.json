@@ -4339,6 +4339,10 @@
     "momentos": {
       "dica": "Registre el corte que importa: la imagen del cuadro elegido, con plano, corte y posición. Solo usted lo ve; se puede incluir en la lámina.",
       "registrar": "Registrar este momento",
+        "salvarPasta": "Guardar en Mi carpeta",
+        "salvarPastaDica": "Guarda estos ángulos como un ítem en Mi carpeta; luego puedes generar la lámina en PDF allí.",
+        "salvoPasta": "{n, plural, one {1 ángulo guardado} other {# ángulos guardados}} en Mi carpeta. Genera la lámina en PDF allí.",
+        "erroPasta": "No se pudo guardar en Mi carpeta.",
       "novo": "Nuevo mejor momento",
       "corte": "corte {n} de {total}",
       "estrutura": "Estructura anatómica",
