@@ -47,6 +47,7 @@ const motor = vi.hoisted(() => ({
   inclinacaoAtual: 12.5 as number | null,
   predefinicao3d: vi.fn(),
   recorte3d: vi.fn((r: unknown, _modo?: string) => r),
+  recorteDaCaixa: vi.fn((_p: string, _x0: number, _y0: number, _x1: number, _y1: number) => ({ x: [0, 1], y: [0.2, 0.6], z: [0, 1] })),
   faixa3d: vi.fn((planos: unknown[]) => planos.length > 0),
   vista3d: vi.fn(),
   qualidade3d: vi.fn(),
@@ -117,6 +118,7 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     janelaArrastando(p: string, dx: number, dy: number) { motor.janelaArrastando(p, dx, dy) }
     predefinicao3d(p: string) { motor.predefinicao3d(p) }
     recorte3d(r: unknown, modo?: string) { return modo === undefined ? motor.recorte3d(r) : motor.recorte3d(r, modo) }
+    recorteDaCaixa(p: string, x0: number, y0: number, x1: number, y1: number) { return motor.recorteDaCaixa(p, x0, y0, x1, y1) }
     faixa3d(planos: unknown[]) { return motor.faixa3d(planos) }
     vista3d(v: string) { motor.vista3d(v) }
     qualidade3d(f: boolean) { motor.qualidade3d(f) }
@@ -643,6 +645,48 @@ it('3D avancado: predefinicoes, vistas, recorte, 3D fino e foto do 3D', async ()
   fireEvent.click(screen.getByRole('button', { name: 'Foto do 3D (PNG)' }))
   expect(motor.foto).toHaveBeenLastCalledWith('tresD')
   clique.mockRestore()
+})
+
+it('caixa arrastada (Fase 2): liga o modo e desenha o recorte num quadro 2D', async () => {
+  await abrir()
+  await volumeChegou()
+  painel('3D')
+  fireEvent.click(screen.getByRole('button', { name: 'Desenhar caixa' }))
+  // a camada de captura aparece nos quadros 2D (uma por plano)
+  const camada = screen.getByRole('application', { name: 'Desenhar a caixa de recorte no quadro Axial' })
+  fireEvent.pointerDown(camada, { clientX: 10, clientY: 10, pointerId: 1 })
+  fireEvent.pointerMove(camada, { clientX: 80, clientY: 90, pointerId: 1 })
+  fireEvent.pointerUp(camada, { clientX: 80, clientY: 90, pointerId: 1 })
+  expect(motor.recorteDaCaixa).toHaveBeenCalledWith('axial', 10, 10, 80, 90)
+  // arrasto curto (clique) nao vira recorte
+  motor.recorteDaCaixa.mockClear()
+  fireEvent.pointerDown(camada, { clientX: 40, clientY: 40, pointerId: 2 })
+  fireEvent.pointerUp(camada, { clientX: 42, clientY: 41, pointerId: 2 })
+  expect(motor.recorteDaCaixa).not.toHaveBeenCalled()
+  // mover/soltar sem ter comecado um arrasto: nao faz nada (retorno antecipado)
+  fireEvent.pointerMove(camada, { clientX: 5, clientY: 5, pointerId: 9 })
+  fireEvent.pointerUp(camada, { clientX: 5, clientY: 5, pointerId: 9 })
+  expect(motor.recorteDaCaixa).not.toHaveBeenCalled()
+  // arrasto com largura mas quase sem altura: tambem ignora (outro lado do ||)
+  fireEvent.pointerDown(camada, { clientX: 10, clientY: 50, pointerId: 7 })
+  fireEvent.pointerUp(camada, { clientX: 80, clientY: 52, pointerId: 7 })
+  expect(motor.recorteDaCaixa).not.toHaveBeenCalled()
+  // arrasto comecado no Axial; mover num quadro de outro plano e ignorado la
+  const camadaSag = screen.getByRole('application', { name: 'Desenhar a caixa de recorte no quadro Sagital' })
+  fireEvent.pointerDown(camada, { clientX: 10, clientY: 10, pointerId: 8 })
+  fireEvent.pointerMove(camadaSag, { clientX: 50, clientY: 50, pointerId: 8 }) // outro plano: ignorado la
+  fireEvent.pointerMove(camada, { clientX: 60, clientY: 60, pointerId: 8 })    // de volta no Axial: atualiza
+  fireEvent.pointerUp(camada, { clientX: 60, clientY: 60, pointerId: 8 })
+  expect(motor.recorteDaCaixa).toHaveBeenLastCalledWith('axial', 10, 10, 60, 60)
+  // quando a cena nao consegue converter (devolve null), nao aplica recorte
+  motor.recorteDaCaixa.mockReturnValueOnce(null)
+  fireEvent.pointerDown(camada, { clientX: 10, clientY: 10, pointerId: 3 })
+  fireEvent.pointerMove(camada, { clientX: 70, clientY: 70, pointerId: 3 })
+  fireEvent.pointerUp(camada, { clientX: 70, clientY: 70, pointerId: 3 })
+  expect(motor.recorteDaCaixa).toHaveBeenCalledWith('axial', 10, 10, 70, 70)
+  // desligar o modo tira a camada
+  fireEvent.click(screen.getByRole('button', { name: 'Desenhar caixa' }))
+  expect(screen.queryByRole('application', { name: 'Desenhar a caixa de recorte no quadro Axial' })).toBeNull()
 })
 
 it('3D avancado: sem as direcoes do volume os lados vem do padrao (D-E, A-P, I-S)', async () => {

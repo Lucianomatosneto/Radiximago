@@ -428,6 +428,11 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [recorte, setRecorte] = useState<Recorte>(SEM_RECORTE)
   // 05/12/2026 (Documento Mestre 4.6): manter so a caixa ou remover a caixa
   const [modoRecorte, setModoRecorte] = useState<ModoRecorte>('manter')
+  // Fase 2 (09/12/2026): desenhar a caixa do recorte arrastando o mouse nos
+  // quadros 2D. So quando ligado uma camada captura o arrasto (nao atrapalha
+  // medicoes/marcacoes); caixaArrasto guarda o retangulo em andamento.
+  const [desenhandoCaixa, setDesenhandoCaixa] = useState(false)
+  const [caixaArrasto, setCaixaArrasto] = useState<{ plano: Plano; x0: number; y0: number; x1: number; y1: number } | null>(null)
   const [fino3d, setFino3d] = useState(false)
   // etapa 1b: serie por angulacao
   const [gerDe, setGerDe] = useState(-10)
@@ -1340,6 +1345,48 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               {marcacaoAula && marcacaoAula.plano === p && p !== 'tresD' && (
                 <CamadaMarcacao marcacao={marcacaoAula} centro={cena.current?.planoAtual(p)?.centro ?? null} naTela={(m) => cena.current?.naTela(p, m) ?? null} rotulo={t('aula.marcacaoCamada')} />
               )}
+              {/* Fase 2 (09/12/2026): camada de captura do arrasto da caixa do 3D.
+                  So aparece no modo "Desenhar caixa"; isola o Cornerstone (as
+                  medicoes/marcacoes continuam intactas quando o modo esta desligado). */}
+              {desenhandoCaixa && p !== 'tresD' && (
+                <div
+                  className="absolute inset-0 z-30 cursor-crosshair touch-none"
+                  role="application"
+                  aria-label={t('tres.caixaDesenharQuadro', { plano: t(`plano.${p}`) })}
+                  onPointerDown={(e) => {
+                    const r = e.currentTarget.getBoundingClientRect()
+                    e.currentTarget.setPointerCapture?.(e.pointerId)
+                    const x = e.clientX - r.left
+                    const y = e.clientY - r.top
+                    setCaixaArrasto({ plano: p, x0: x, y0: y, x1: x, y1: y })
+                  }}
+                  onPointerMove={(e) => {
+                    if (!caixaArrasto || caixaArrasto.plano !== p) return
+                    const r = e.currentTarget.getBoundingClientRect()
+                    setCaixaArrasto({ ...caixaArrasto, x1: e.clientX - r.left, y1: e.clientY - r.top })
+                  }}
+                  onPointerUp={() => {
+                    const c = caixaArrasto
+                    setCaixaArrasto(null)
+                    if (!c || c.plano !== p) return
+                    if (Math.abs(c.x1 - c.x0) < 6 || Math.abs(c.y1 - c.y0) < 6) return // clique/arrasto curto: ignora
+                    const novo = cena.current?.recorteDaCaixa(p, c.x0, c.y0, c.x1, c.y1)
+                    if (novo) { setRecorte(novo); setModoRecorte('manter') }
+                  }}
+                >
+                  {caixaArrasto && caixaArrasto.plano === p && (
+                    <div
+                      className="pointer-events-none absolute border-2 border-teal-300 bg-teal-300/10"
+                      style={{
+                        left: Math.min(caixaArrasto.x0, caixaArrasto.x1),
+                        top: Math.min(caixaArrasto.y0, caixaArrasto.y1),
+                        width: Math.abs(caixaArrasto.x1 - caixaArrasto.x0),
+                        height: Math.abs(caixaArrasto.y1 - caixaArrasto.y0),
+                      }}
+                    />
+                  )}
+                </div>
+              )}
               {apagavel?.plano === p && (
                 <button
                   type="button"
@@ -1685,6 +1732,10 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                       </Pilula>
                     ))}
                   </div>
+                  <Pilula ativo={desenhandoCaixa} onClick={() => { setDesenhandoCaixa((v) => !v); setCaixaArrasto(null) }} titulo={t('tres.caixaDesenharDica')}>
+                    {t('tres.caixaDesenhar')}
+                  </Pilula>
+                  {desenhandoCaixa && <p className="text-[11px] leading-relaxed text-teal-200">{t('tres.caixaDesenharAtiva')}</p>}
                   <p className="text-[11px] leading-relaxed text-slate-500">{t('tres.recorteDica')}</p>
                   <div className="grid grid-cols-2 gap-1.5">
                     <Pilula onClick={() => aplicarRecorte(SEM_RECORTE)}>{t('tres.semRecorte')}</Pilula>

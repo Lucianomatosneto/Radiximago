@@ -110,7 +110,7 @@ describe('letras de orientacao', () => {
 
 // ------------------------------------------------------------------ etapa 1c (3D avancado)
 import {
-  CAMERA_DA_VISTA, PREDEFINICOES_3D, SEM_RECORTE, VISTAS_3D, limiarPadrao, normalizarRecorte, planosDoRecorte, semRecorte, transferencia,
+  CAMERA_DA_VISTA, PREDEFINICOES_3D, SEM_RECORTE, VISTAS_3D, caixaParaRecorte, limiarPadrao, normalizarRecorte, planosDoRecorte, semRecorte, transferencia,
 } from '../../../../frontend/src/lib/estacao/transferencia'
 import { limiarAcima } from '../../../../frontend/src/lib/estacao/escala'
 
@@ -188,5 +188,34 @@ describe('3D: recorte', () => {
     expect(planos[1]).toEqual({ origem: [15, 20, 2], normal: [-1, -0, -0] })
     expect(planos[5].origem[2]).toBe(4) // z: metade de 4 indices x 2 mm
     expect(planos[5].normal).toEqual([-0, -0, -1])
+  })
+
+  describe('caixaParaRecorte (caixa arrastada, Fase 2)', () => {
+    const dims: [number, number, number] = [100, 200, 50]
+    it('mexe so nos eixos com espessura (os do plano); o perpendicular mantem o atual', () => {
+      // arrasto no axial: i e j variam, k fica quase igual (plano) -> so x e y mudam
+      const r = caixaParaRecorte([20, 40, 25], [60, 160, 25], dims, SEM_RECORTE)
+      expect(r.x).toEqual([0.2, 0.6])   // 20/100 .. 60/100
+      expect(r.y).toEqual([0.2, 0.8])   // 40/200 .. 160/200
+      expect(r.z).toEqual([0, 1])       // k nao variou -> mantem o atual
+    })
+    it('min/max resolve o espelho (arrastar em qualquer sentido)', () => {
+      const r = caixaParaRecorte([60, 160, 25], [20, 40, 25], dims, SEM_RECORTE)
+      expect(r.x).toEqual([0.2, 0.6])
+      expect(r.y).toEqual([0.2, 0.8])
+    })
+    it('preserva o eixo nao arrastado a partir de um recorte ja existente', () => {
+      const atual = { x: [0, 1], y: [0, 1], z: [0.3, 0.7] } as const
+      // arrasto no coronal: i (x) e k (z) variam, j (y) fica -> y mantem o atual
+      const r = caixaParaRecorte([10, 100, 10], [90, 100, 40], dims, atual)
+      expect(r.x).toEqual([0.1, 0.9])
+      expect(r.z).toEqual([0.2, 0.8])
+      expect(r.y).toEqual([0, 1])
+    })
+    it('limites e espessura minima via normalizarRecorte', () => {
+      const r = caixaParaRecorte([-10, 0, 25], [120, 10, 25], dims, SEM_RECORTE)
+      expect(r.x).toEqual([0, 1])       // recortado a 0..1
+      expect(r.y[0]).toBeGreaterThanOrEqual(0)
+    })
   })
 })
