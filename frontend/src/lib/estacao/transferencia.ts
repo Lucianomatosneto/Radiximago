@@ -100,6 +100,60 @@ export function normalizarRecorte(r: Recorte): Recorte {
   return { x: eixo(r.x), y: eixo(r.y), z: eixo(r.z) }
 }
 
+/**
+ * CAIXA ARRASTADA (Fase 2, 09/12/2026): monta o recorte a partir de dois cantos
+ * JA convertidos para indice do volume (i, j, k) e das dimensoes do volume.
+ * So mexe nos eixos que tem espessura real no arrasto (os dois eixos do plano
+ * arrastado); o eixo perpendicular - em que os dois cantos caem quase no mesmo
+ * indice - mantem o valor atual do recorte. min/max resolve o espelho (arrastar
+ * em qualquer sentido). O resultado passa por normalizarRecorte (0..1, >=2%).
+ */
+export function caixaParaRecorte(
+  a: [number, number, number],
+  b: [number, number, number],
+  dims: [number, number, number],
+  atual: Recorte,
+): Recorte {
+  const eixos: (keyof Recorte)[] = ['x', 'y', 'z']
+  const novo: Recorte = {
+    x: [...atual.x] as [number, number],
+    y: [...atual.y] as [number, number],
+    z: [...atual.z] as [number, number],
+  }
+  for (let k = 0; k < 3; k++) {
+    const d = dims[k] || 1
+    const fa = a[k] / d
+    const fb = b[k] / d
+    const lo = Math.max(0, Math.min(fa, fb))
+    const hi = Math.min(1, Math.max(fa, fb))
+    if (hi - lo >= 0.03) novo[eixos[k]] = [lo, hi] // eixo do plano arrastado
+  }
+  return normalizarRecorte(novo)
+}
+
+/**
+ * CAIXA ARRASTADA - conversao tela->recorte (Fase 2, 09/12/2026): recebe o
+ * viewport do quadro (com canvasToWorld) e o volume (com dimensions e
+ * worldToIndex), converte os dois cantos da tela em indice do volume e devolve
+ * o recorte (caixaParaRecorte). Separado da cena para poder ser testado sem o
+ * Cornerstone. Devolve null se faltar o viewport/volume ou a conversao falhar.
+ */
+export function caixaDaTela(
+  v: { canvasToWorld?: (p: [number, number]) => number[] } | null | undefined,
+  volume: { dimensions: [number, number, number]; imageData: { worldToIndex: (p: number[]) => number[] } } | null | undefined,
+  x0: number, y0: number, x1: number, y1: number,
+  atual: Recorte,
+): Recorte | null {
+  if (!v?.canvasToWorld || !volume?.imageData) return null
+  try {
+    const ia = volume.imageData.worldToIndex(v.canvasToWorld([x0, y0])) as [number, number, number]
+    const ib = volume.imageData.worldToIndex(v.canvasToWorld([x1, y1])) as [number, number, number]
+    return caixaParaRecorte(ia, ib, volume.dimensions, atual)
+  } catch {
+    return null
+  }
+}
+
 /** RECORTE (05/12/2026, Documento Mestre 4.6): manter so a caixa ou remover a caixa */
 export type ModoRecorte = 'manter' | 'remover'
 

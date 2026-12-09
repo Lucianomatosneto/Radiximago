@@ -32,7 +32,7 @@ import { cameraDaTomada, tamanhoDaFoto, type Camera3d, type Tomada } from './rot
 import { pixelDoIndice } from './arcada'
 import { MARCA_DO_VIDEO, tamanhoDoVideo, type FormatoVideo } from './video'
 import {
-  CAMERA_DA_VISTA, SEM_RECORTE, limiarPadrao, normalizarRecorte, planosDoRecorte, semRecorte, transferencia,
+  CAMERA_DA_VISTA, SEM_RECORTE, caixaDaTela, limiarPadrao, normalizarRecorte, planosDoRecorte, semRecorte, transferencia,
   type ModoRecorte, type Predefinicao3d, type Recorte, type Vista3d,
 } from './transferencia'
 
@@ -749,6 +749,26 @@ export class Cena {
     this.aplicarRecorte()
     this.vp('tresD')?.render()
     return this.recorte
+  }
+
+  /**
+   * CAIXA ARRASTADA (Fase 2, 09/12/2026): o usuario desenha um retangulo num
+   * quadro 2D (coordenadas de tela, x0,y0 -> x1,y1) e isso vira a caixa de
+   * recorte do 3D. Converte cada canto: tela -> mundo (canvasToWorld do quadro)
+   * -> indice do volume (worldToIndex), e caixaParaRecorte monta o recorte,
+   * mexendo so nos dois eixos do plano (o eixo perpendicular mantem o atual).
+   * O 3D ja atualiza (recorte3d). Devolve o recorte aplicado, ou null se nao
+   * deu para converter.
+   */
+  recorteDaCaixa(plano: Plano, x0: number, y0: number, x1: number, y1: number): Recorte | null {
+    if (plano === 'tresD') return null
+    const v = this.vp(plano) as unknown as { canvasToWorld?: (p: [number, number]) => number[] } | null
+    const volume = core.cache.getVolume(this.volumeId) as unknown as {
+      dimensions: [number, number, number]
+      imageData: { worldToIndex: (p: number[]) => number[] }
+    } | undefined
+    const novo = caixaDaTela(v, volume, x0, y0, x1, y1, this.recorte)
+    return novo ? this.recorte3d(novo) : null
   }
 
   /** 3D SO DO TRECHO marcado com Inicio e Fim (05/12/2026): recebe os 2
