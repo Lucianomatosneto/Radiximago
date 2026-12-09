@@ -1947,6 +1947,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             <MelhoresMomentos
               serie={serie}
               pronto={Boolean(volume?.carregado)}
+              aoSalvarNaPasta={() => setVersaoPasta((n) => n + 1)}
               capturar={() => {
                 const c = cena.current
                 if (!c) return null

@@ -4339,6 +4339,10 @@
     "momentos": {
       "dica": "Enregistrez la coupe qui compte : l’image du cadre choisi, avec le plan, la coupe et la position. Vous seul la voyez ; elle peut être incluse dans la planche.",
       "registrar": "Enregistrer ce moment",
+        "salvarPasta": "Enregistrer dans Mon dossier",
+        "salvarPastaDica": "Enregistre ces angles comme élément dans Mon dossier ; vous pourrez ensuite générer la planche en PDF là-bas.",
+        "salvoPasta": "{n, plural, one {1 angle enregistré} other {# angles enregistrés}} dans Mon dossier. Générez la planche en PDF là-bas.",
+        "erroPasta": "Impossible d'enregistrer dans Mon dossier.",
       "novo": "Nouveau meilleur moment",
       "corte": "coupe {n} sur {total}",
       "estrutura": "Structure anatomique",

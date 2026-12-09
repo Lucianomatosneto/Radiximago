@@ -43,7 +43,7 @@ TIPOS_ITEM = ("reformatacao", "rotacao3d", "panoramica")
 
 class PastaItem(Base):
     __tablename__ = "pasta_itens"
-    __table_args__ = (CheckConstraint("tipo in ('reformatacao','rotacao3d','panoramica','recorte')", name="ck_pasta_itens_tipo"),)
+    __table_args__ = (CheckConstraint("tipo in ('reformatacao','rotacao3d','panoramica','recorte','angulo3d')", name="ck_pasta_itens_tipo"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     usuario_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)

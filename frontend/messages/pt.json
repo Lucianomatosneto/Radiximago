@@ -4339,6 +4339,10 @@
     "momentos": {
       "dica": "Registre o corte que importa: a imagem do quadro escolhido, com plano, corte e posição. Só você vê; dá para incluir na prancha.",
       "registrar": "Registrar este momento",
+        "salvarPasta": "Salvar na Minha pasta",
+        "salvarPastaDica": "Salva estes ângulos como um item na Minha pasta; depois você gera a prancha em PDF por lá.",
+        "salvoPasta": "{n, plural, one {1 ângulo salvo} other {# ângulos salvos}} na Minha pasta. Gere a prancha em PDF por lá.",
+        "erroPasta": "Não foi possível salvar na Minha pasta.",
       "novo": "Novo melhor momento",
       "corte": "corte {n} de {total}",
       "estrutura": "Estrutura anatômica",
