@@ -1754,6 +1754,32 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
 
           <Grupo chave="gerar" atual={grupoPainel}>
           <Secao titulo={t('secao.gerar')}>
+              {/* Fase 5 (09/12/2026): recorte inclinado num so painel. Incline o
+                  plano aqui, marque Inicio/Fim (superior e inferior) e salve na
+                  Minha pasta - o recorte sai inclinado (reformatacao obliqua, o
+                  motor que ja existe). Reusa os handlers do giro. */}
+              <div className="space-y-1.5 rounded-xl border border-white/10 bg-black/20 p-2.5">
+                <p className="flex items-center justify-between text-[11px] font-medium text-slate-200">
+                  <span className="flex items-center gap-1.5">
+                    <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full" style={{ background: COR[planoGiro] }} />
+                    {t('inclinado.titulo')}
+                  </span>
+                  <span className="font-mono text-slate-100" data-inclinacao-recorte>{numero(info[planoGiro]?.inclinacao ?? 0, 1)}°</span>
+                </p>
+                <div role="group" aria-label={t('inclinado.grupo')} className="grid grid-cols-4 gap-1">
+                  <Pilula onClick={() => girarLinhas(5)} titulo={t('giro.antiDica', { g: 5 })}><RotateCcw aria-hidden="true" className="mr-0.5 inline h-3 w-3" />5°</Pilula>
+                  <Pilula onClick={() => girarLinhas(1)} titulo={t('giro.antiDica', { g: 1 })}><RotateCcw aria-hidden="true" className="mr-0.5 inline h-3 w-3" />1°</Pilula>
+                  <Pilula onClick={() => girarLinhas(-1)} titulo={t('giro.horarioDica', { g: 1 })}>1°<RotateCw aria-hidden="true" className="ml-0.5 inline h-3 w-3" /></Pilula>
+                  <Pilula onClick={() => girarLinhas(-5)} titulo={t('giro.horarioDica', { g: 5 })}>5°<RotateCw aria-hidden="true" className="ml-0.5 inline h-3 w-3" /></Pilula>
+                </div>
+                <form className="flex gap-1.5" onSubmit={(e) => { e.preventDefault(); aplicarAngulo() }}>
+                  <label className="sr-only" htmlFor="estacao-angulo-recorte">{t('inclinado.digitar')}</label>
+                  <input id="estacao-angulo-recorte" inputMode="decimal" value={anguloDigitado} onChange={(e) => setAnguloDigitado(e.target.value)} placeholder={t('giro.exemplo')}
+                    className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/35 px-2 py-1 font-mono text-xs text-slate-100 placeholder:text-slate-500" />
+                  <button type="submit" className="rounded-lg border border-white/10 px-2 py-1 text-xs text-slate-200 hover:bg-white/10">{t('giro.aplicar')}</button>
+                </form>
+                <p className="text-[11px] leading-relaxed text-slate-500">{t('inclinado.dica')}</p>
+              </div>
               <p className="text-[11px] leading-relaxed text-slate-400">{t('inicioFim.dica')}</p>
               <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={t('inicioFim.grupo')}>
                 <Pilula ativo={Boolean(marcaInicio)} onClick={() => marcarCorte('inicio')} titulo={t('inicioFim.inicioDica')}>

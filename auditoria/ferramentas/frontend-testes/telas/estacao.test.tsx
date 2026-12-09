@@ -320,6 +320,24 @@ it('3D so osso: limiar automatico, manual e volta ao automatico', async () => {
   expect(motor.limiar3d).toHaveBeenLastCalledWith(null)
 })
 
+it('recorte inclinado (Fase 5): inclina no mesmo painel do salvar', async () => {
+  await abrir()
+  await volumeChegou()
+  painel('Reformatar')
+  // o bloco "Recorte inclinado" aparece no painel de gerar/salvar
+  expect(screen.getByText('Recorte inclinado')).toBeTruthy()
+  // girar pelo botao do bloco inclinado
+  const grupo = screen.getByRole('group', { name: 'Inclinar o plano para o recorte' })
+  fireEvent.click(within(grupo).getAllByRole('button')[0])
+  expect(motor.girarLinhas).toHaveBeenCalled()
+  // aplicar um angulo digitado (submete o formulario do bloco -> gira de novo)
+  const antes = motor.girarLinhas.mock.calls.length
+  const campo = screen.getByLabelText('Ângulo do recorte inclinado (graus)')
+  fireEvent.change(campo, { target: { value: '15' } })
+  fireEvent.submit(campo.closest('form')!)
+  expect(motor.girarLinhas.mock.calls.length).toBeGreaterThan(antes)
+})
+
 it('medidas aparecem no painel, ganham nome, desfazer/refazer (botoes e Ctrl+Z/Ctrl+Y) e podem ser apagadas', async () => {
   await abrir()
   painel('Medidas')

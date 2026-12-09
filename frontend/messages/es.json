@@ -4166,6 +4166,12 @@
         "remover": "Recortar DENTRO del área: desaparece lo que está dentro de la caja y queda el resto del volumen"
       }
     },
+    "inclinado": {
+      "titulo": "Recorte inclinado",
+      "digitar": "Ángulo del recorte inclinado (grados)",
+      "grupo": "Inclinar el plano para el recorte",
+      "dica": "Inclina el plano aquí, marca Inicio y Fin (superior e inferior) abajo y guarda en Mi carpeta — el recorte sale inclinado."
+    },
     "giro": {
       "titulo": "Líneas en el {plano}",
       "grupo": "Girar las líneas",

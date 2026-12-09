@@ -4166,6 +4166,12 @@
         "remover": "Couper DANS la zone : ce qui est dans la boîte disparaît et le reste du volume demeure"
       }
     },
+    "inclinado": {
+      "titulo": "Découpe inclinée",
+      "digitar": "Angle de la découpe inclinée (degrés)",
+      "grupo": "Incliner le plan pour la découpe",
+      "dica": "Inclinez le plan ici, marquez Début et Fin (haut et bas) ci-dessous et enregistrez dans Mon dossier — la découpe sort inclinée."
+    },
     "giro": {
       "titulo": "Lignes sur le plan {plano}",
       "grupo": "Faire pivoter les lignes",
