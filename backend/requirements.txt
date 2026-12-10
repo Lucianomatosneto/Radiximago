@@ -2,7 +2,7 @@ fastapi==0.165.2
 # 04/12/2026: o FastAPI pede opentelemetry-api>=1.44.0 sem teto; a 1.46.0 mudou
 # get_logger() e toda requisicao dava erro 500 no CI. Fixado na ultima que funciona.
 opentelemetry-api==1.46.1
-uvicorn[standard]==0.55.0
+uvicorn[standard]==0.56.0
 sqlalchemy==2.1.9
 alembic==1.20.1
 psycopg2-binary==2.9.13
