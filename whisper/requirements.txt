@@ -7,5 +7,5 @@ onnxruntime==1.32.0
 av==12.3.0
 numpy==1.26.4
 fastapi==0.143.2
-uvicorn[standard]==0.54.0
+uvicorn[standard]==0.56.0
 python-multipart==0.0.33
