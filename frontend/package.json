@@ -11,7 +11,7 @@
     "@cornerstonejs/core": "5.27.4",
     "@cornerstonejs/dicom-image-loader": "5.27.4",
     "@cornerstonejs/metadata": "5.27.4",
-    "@cornerstonejs/tools": "5.27.4",
+    "@cornerstonejs/tools": "5.28.0",
     "@kitware/vtk.js": "36.4.1",
     "lucide-react": "1.87.0",
     "next": "15.5.29",
