@@ -856,8 +856,8 @@ it('aberta pelo visualizador (04/12): barra de acoes, ficha, navegacao e "Visual
   expect(within(screen.getByRole('group', { name: 'Ações da imagem' })).getByRole('button', { name: 'ação de teste' })).toBeTruthy()
   // a ficha tem o seu icone no painel
   const aside = screen.getByRole('complementary', { name: 'Painel de ajustes' })
-  painel('Ficha')
-  expect(within(aside).getAllByRole('button', { expanded: true }).some((b) => b.textContent === 'Ficha da curadoria e anotações')).toBe(true)
+  painel('Achados')
+  expect(within(aside).getAllByRole('button', { expanded: true }).some((b) => b.textContent === 'Achados da curadoria e anotações')).toBe(true)
   expect(within(aside).getByText('ficha de teste')).toBeTruthy()
 })
 
@@ -866,7 +866,7 @@ it('aberta sozinha (endereco /estacao): sem barra de acoes, sem ficha e sem nave
   expect(screen.getByRole('button', { name: 'Voltar' })).toBeTruthy()
   expect(screen.queryByRole('group', { name: 'Imagens da sequência' })).toBeNull()
   expect(screen.queryByRole('group', { name: 'Ações da imagem' })).toBeNull()
-  expect(screen.queryByText('Ficha da curadoria e anotações')).toBeNull()
+  expect(screen.queryByText('Achados da curadoria e anotações')).toBeNull()
 })
 
 

@@ -4024,7 +4024,7 @@
       "tresD": "3D",
       "medidas": "Medidas ({n})",
       "gerar": "Reformateo por el eje elegido",
-      "ficha": "Ficha de la curaduría y anotaciones",
+      "ficha": "Hallazgos de la curaduría y anotaciones",
       "momentos": "Mejores momentos",
       "protocolos": "Protocolos de 1 clic",
       "aula": "Clase guiada y ejercicio",
@@ -4659,8 +4659,8 @@
         "dica": "Estructuras pintadas por la curaduría mostradas dentro del 3D"
       },
       "ficha": {
-        "nome": "Ficha",
-        "dica": "Información de la ficha de la imagen"
+        "nome": "Hallazgos",
+        "dica": "Información de los hallazgos de la imagen"
       },
       "video": {
         "nome": "Video",

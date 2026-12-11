@@ -4024,7 +4024,7 @@
       "tresD": "3D",
       "medidas": "Mesures ({n})",
       "gerar": "Reconstruction selon l’axe choisi",
-      "ficha": "Fiche de curation et annotations",
+      "ficha": "Observations de curation et annotations",
       "momentos": "Meilleurs moments",
       "protocolos": "Protocoles en 1 clic",
       "aula": "Cours guidé et exercice",
@@ -4659,8 +4659,8 @@
         "dica": "Structures peintes par la curation affichées dans la 3D"
       },
       "ficha": {
-        "nome": "Fiche",
-        "dica": "Informations de la fiche de l’image"
+        "nome": "Observations",
+        "dica": "Informations des observations de l’image"
       },
       "video": {
         "nome": "Vidéo",
