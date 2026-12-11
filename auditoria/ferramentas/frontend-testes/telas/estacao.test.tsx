@@ -124,6 +124,9 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     qualidade3d(f: boolean) { motor.qualidade3d(f) }
     eixos3d() { return motor.semEixos ? null : { x: ['D', 'E'], y: ['A', 'P'], z: ['I', 'S'] } }
     restaurarAngulos() { motor.restaurarAngulos() }
+    estadoAngulos() { return motor.estadoAngulos?.() ?? { podeDesfazer: false, podeRefazer: false } }
+    desfazerAngulo() { return motor.desfazerAngulo?.() ?? { podeDesfazer: false, podeRefazer: false } }
+    refazerAngulo() { return motor.refazerAngulo?.() ?? { podeDesfazer: false, podeRefazer: false } }
     restaurarZoom() { motor.restaurarZoom() }
     redimensionar() { motor.redimensionar() }
     apagarMedida(uid: string) { motor.apagarMedida(uid) }
@@ -763,6 +766,35 @@ it('girar as linhas sem arrastar: botoes, teclado e angulo digitado (no plano at
   fireEvent.change(campo, { target: { value: '10' } })
   fireEvent.submit(campo.closest('form')!)
   expect(motor.girarLinhas).toHaveBeenLastCalledWith('axial', 10)
+})
+
+// ------------------------------------------------------------------ 11/12/2026: desfazer/refazer da angulação (Reformatar)
+it('desfazer e refazer a angulação: os botões habilitam conforme o histórico', async () => {
+  await abrir()
+  painel('Ângulo')
+  const desfazer = () => screen.getByRole('button', { name: 'Desfazer' }) as HTMLButtonElement
+  const refazer = () => screen.getByRole('button', { name: 'Refazer' }) as HTMLButtonElement
+  // começam desabilitados: não há nada no histórico
+  expect(desfazer().disabled).toBe(true)
+  expect(refazer().disabled).toBe(true)
+  // depois de um giro, passa a haver o que desfazer
+  motor.estadoAngulos = vi.fn(() => ({ podeDesfazer: true, podeRefazer: false }))
+  const grupo = screen.getByRole('group', { name: 'Girar as linhas' })
+  fireEvent.click(within(grupo).getByRole('button', { name: 'Girar 5° no sentido anti-horário' }))
+  expect(desfazer().disabled).toBe(false)
+  expect(refazer().disabled).toBe(true)
+  // desfazer: volta uma foto e habilita o refazer
+  motor.desfazerAngulo = vi.fn(() => ({ podeDesfazer: false, podeRefazer: true }))
+  fireEvent.click(desfazer())
+  expect(motor.desfazerAngulo).toHaveBeenCalled()
+  expect(desfazer().disabled).toBe(true)
+  expect(refazer().disabled).toBe(false)
+  // refazer: avança de novo
+  motor.refazerAngulo = vi.fn(() => ({ podeDesfazer: true, podeRefazer: false }))
+  fireEvent.click(refazer())
+  expect(motor.refazerAngulo).toHaveBeenCalled()
+  expect(desfazer().disabled).toBe(false)
+  expect(refazer().disabled).toBe(true)
 })
 
 it('dica da ferramenta escolhida embaixo da tela', async () => {

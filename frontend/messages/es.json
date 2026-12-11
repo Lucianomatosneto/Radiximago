@@ -4182,7 +4182,9 @@
       "digitar": "Ángulo de las líneas (grados)",
       "exemplo": "ej.: 15",
       "aplicar": "Aplicar",
-      "dica": "Gira las líneas del cuadro activo alrededor del cruce, sin arrastrar. Las teclas [ y ] giran 1°; con Shift, 5°. Escriba el ángulo y presione Enter para ir directo a él."
+      "dica": "Gira las líneas del cuadro activo alrededor del cruce, sin arrastrar. Las teclas [ y ] giran 1°; con Shift, 5°. Escriba el ángulo y presione Enter para ir directo a él.",
+      "desfazer": "Deshacer",
+      "refazer": "Rehacer"
     },
     "girarUm": "Girar líneas 1°",
     "girarCinco": "Girar líneas 5°",
@@ -4357,10 +4359,10 @@
     "momentos": {
       "dica": "Registre el corte que importa: la imagen del cuadro elegido, con plano, corte y posición. Solo usted lo ve; se puede incluir en la lámina.",
       "registrar": "Registrar este momento",
-        "salvarPasta": "Guardar en Carpeta del examen",
-        "salvarPastaDica": "Guarda estos ángulos como un ítem en Carpeta del examen; luego puedes generar la lámina en PDF allí.",
-        "salvoPasta": "{n, plural, one {1 ángulo guardado} other {# ángulos guardados}} en Carpeta del examen. Genera la lámina en PDF allí.",
-        "erroPasta": "No se pudo guardar en Carpeta del examen.",
+      "salvarPasta": "Guardar en Carpeta del examen",
+      "salvarPastaDica": "Guarda estos ángulos como un ítem en Carpeta del examen; luego puedes generar la lámina en PDF allí.",
+      "salvoPasta": "{n, plural, one {1 ángulo guardado} other {# ángulos guardados}} en Carpeta del examen. Genera la lámina en PDF allí.",
+      "erroPasta": "No se pudo guardar en Carpeta del examen.",
       "novo": "Nuevo mejor momento",
       "corte": "corte {n} de {total}",
       "estrutura": "Estructura anatómica",

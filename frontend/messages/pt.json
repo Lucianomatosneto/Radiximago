@@ -4182,7 +4182,9 @@
       "digitar": "Ângulo das linhas (graus)",
       "exemplo": "ex.: 15",
       "aplicar": "Aplicar",
-      "dica": "Gira as linhas do quadro ativo em volta do cruzamento, sem arrastar. Teclas [ e ] giram 1°; com Shift, 5°. Digite o ângulo e aperte Enter para ir direto a ele."
+      "dica": "Gira as linhas do quadro ativo em volta do cruzamento, sem arrastar. Teclas [ e ] giram 1°; com Shift, 5°. Digite o ângulo e aperte Enter para ir direto a ele.",
+      "desfazer": "Desfazer",
+      "refazer": "Refazer"
     },
     "girarUm": "Girar linhas 1°",
     "girarCinco": "Girar linhas 5°",
@@ -4357,10 +4359,10 @@
     "momentos": {
       "dica": "Registre o corte que importa: a imagem do quadro escolhido, com plano, corte e posição. Só você vê; dá para incluir na prancha.",
       "registrar": "Registrar este momento",
-        "salvarPasta": "Salvar na Pasta do exame",
-        "salvarPastaDica": "Salva estes ângulos como um item na Pasta do exame; depois você gera a prancha em PDF por lá.",
-        "salvoPasta": "{n, plural, one {1 ângulo salvo} other {# ângulos salvos}} na Pasta do exame. Gere a prancha em PDF por lá.",
-        "erroPasta": "Não foi possível salvar na Pasta do exame.",
+      "salvarPasta": "Salvar na Pasta do exame",
+      "salvarPastaDica": "Salva estes ângulos como um item na Pasta do exame; depois você gera a prancha em PDF por lá.",
+      "salvoPasta": "{n, plural, one {1 ângulo salvo} other {# ângulos salvos}} na Pasta do exame. Gere a prancha em PDF por lá.",
+      "erroPasta": "Não foi possível salvar na Pasta do exame.",
       "novo": "Novo melhor momento",
       "corte": "corte {n} de {total}",
       "estrutura": "Estrutura anatômica",
