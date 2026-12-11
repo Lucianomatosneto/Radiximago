@@ -445,6 +445,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [atalhos, setAtalhos] = useState(false)
   // 01/12/2026: girar as linhas sem arrastar + guia do primeiro acesso
   const [anguloDigitado, setAnguloDigitado] = useState('')
+  // 11/12/2026: desfazer/refazer da angulacao (Reformatar)
+  const [anguloHist, setAnguloHist] = useState({ podeDesfazer: false, podeRefazer: false })
   const [guia, setGuia] = useState<number | null>(null)
   // etapa 1c: 3D avancado
   const [pred3d, setPred3d] = useState<Predefinicao3d>('osso')
@@ -1054,8 +1056,10 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const planoGiroAtual = useRef(planoGiro)
   planoGiroAtual.current = planoGiro
 
+  const SEM_HIST = { podeDesfazer: false, podeRefazer: false }
   function girarLinhas(graus: number) {
     cena.current?.girarLinhas(planoGiroAtual.current, graus)
+    setAnguloHist(cena.current?.estadoAngulos() ?? SEM_HIST)
   }
 
   function aplicarAngulo() {
@@ -1065,6 +1069,14 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     girarLinhas(alvo - atual)
     setAnguloDigitado('')
   }
+
+  // 11/12/2026: restaurar/desfazer/refazer a angulacao do Reformatar
+  function restaurarAngulos() {
+    cena.current?.restaurarAngulos()
+    setAnguloHist(cena.current?.estadoAngulos() ?? SEM_HIST)
+  }
+  function desfazerAngulo() { setAnguloHist(cena.current?.desfazerAngulo() ?? SEM_HIST) }
+  function refazerAngulo() { setAnguloHist(cena.current?.refazerAngulo() ?? SEM_HIST) }
 
   // GUIA DO PRIMEIRO ACESSO: abre sozinho uma vez (lembrado neste navegador);
   // o botao "?" da barra de cima abre de novo
@@ -1296,7 +1308,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           </div>
         ))}
         <div className="my-1 h-px w-8 bg-white/10" />
-        <button type="button" onClick={() => cena.current?.restaurarAngulos()} aria-label={t('restaurarAngulos')} title={t('restaurarAngulos')} className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-white/10 hover:text-white">
+        <button type="button" onClick={restaurarAngulos} aria-label={t('restaurarAngulos')} title={t('restaurarAngulos')} className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-white/10 hover:text-white">
           <RotateCcw aria-hidden="true" className="h-[18px] w-[18px]" />
         </button>
         <button type="button" onClick={() => cena.current?.restaurarZoom()} aria-label={t('restaurarZoom')} title={t('restaurarZoom')} className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-white/10 hover:text-white">
@@ -1667,7 +1679,18 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             <p className="text-[11px] leading-relaxed text-slate-400">{t('obliquoDica')}</p>
             <div className="grid grid-cols-2 gap-1.5">
               <Pilula ativo={ferramenta === 'linhas'} onClick={() => escolher('linhas')}>{t('ferramenta.linhas')}</Pilula>
-              <Pilula onClick={() => cena.current?.restaurarAngulos()}>{t('restaurarAngulos')}</Pilula>
+              <Pilula onClick={restaurarAngulos}>{t('restaurarAngulos')}</Pilula>
+            </div>
+            {/* 11/12/2026 (pedido do Luciano): desfazer/refazer a ultima angulacao */}
+            <div className="grid grid-cols-2 gap-1.5">
+              <button type="button" onClick={desfazerAngulo} disabled={!anguloHist.podeDesfazer}
+                className="rounded-lg border border-white/10 px-2 py-1 text-xs text-slate-200 hover:bg-white/10 disabled:opacity-40 disabled:hover:bg-transparent">
+                {t('giro.desfazer')}
+              </button>
+              <button type="button" onClick={refazerAngulo} disabled={!anguloHist.podeRefazer}
+                className="rounded-lg border border-white/10 px-2 py-1 text-xs text-slate-200 hover:bg-white/10 disabled:opacity-40 disabled:hover:bg-transparent">
+                {t('giro.refazer')}
+              </button>
             </div>
             {/* A (11/12/2026, pedido do Luciano): ajustar o 3D de dentro do
                 Reformatar - frente, laterais, superior, inferior e posterior */}

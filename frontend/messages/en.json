@@ -4182,7 +4182,9 @@
       "digitar": "Line angle (degrees)",
       "exemplo": "e.g. 15",
       "aplicar": "Apply",
-      "dica": "Rotates the active pane's lines around the crossing point, without dragging. Keys [ and ] rotate 1°; with Shift, 5°. Type an angle and press Enter to go straight to it."
+      "dica": "Rotates the active pane's lines around the crossing point, without dragging. Keys [ and ] rotate 1°; with Shift, 5°. Type an angle and press Enter to go straight to it.",
+      "desfazer": "Undo",
+      "refazer": "Redo"
     },
     "girarUm": "Rotate lines 1°",
     "girarCinco": "Rotate lines 5°",
@@ -4357,10 +4359,10 @@
     "momentos": {
       "dica": "Record the slice that matters: the image of the chosen frame, with plane, slice and position. Only you see it; you can include it in the layout sheet.",
       "registrar": "Record this moment",
-        "salvarPasta": "Save to Exam folder",
-        "salvarPastaDica": "Saves these angles as an item in Exam folder; you can then generate the PDF sheet there.",
-        "salvoPasta": "{n, plural, one {1 angle saved} other {# angles saved}} to Exam folder. Generate the PDF sheet there.",
-        "erroPasta": "Could not save to Exam folder.",
+      "salvarPasta": "Save to Exam folder",
+      "salvarPastaDica": "Saves these angles as an item in Exam folder; you can then generate the PDF sheet there.",
+      "salvoPasta": "{n, plural, one {1 angle saved} other {# angles saved}} to Exam folder. Generate the PDF sheet there.",
+      "erroPasta": "Could not save to Exam folder.",
       "novo": "New best moment",
       "corte": "slice {n} of {total}",
       "estrutura": "Anatomical structure",

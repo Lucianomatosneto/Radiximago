@@ -4182,7 +4182,9 @@
       "digitar": "Angle des lignes (degrés)",
       "exemplo": "ex. : 15",
       "aplicar": "Appliquer",
-      "dica": "Fait pivoter les lignes du cadre actif autour du croisement, sans glisser. Les touches [ et ] font pivoter de 1° ; avec Maj, de 5°. Tapez l’angle et appuyez sur Entrée pour y aller directement."
+      "dica": "Fait pivoter les lignes du cadre actif autour du croisement, sans glisser. Les touches [ et ] font pivoter de 1° ; avec Maj, de 5°. Tapez l’angle et appuyez sur Entrée pour y aller directement.",
+      "desfazer": "Annuler",
+      "refazer": "Rétablir"
     },
     "girarUm": "Pivoter les lignes de 1°",
     "girarCinco": "Pivoter les lignes de 5°",
@@ -4357,10 +4359,10 @@
     "momentos": {
       "dica": "Enregistrez la coupe qui compte : l’image du cadre choisi, avec le plan, la coupe et la position. Vous seul la voyez ; elle peut être incluse dans la planche.",
       "registrar": "Enregistrer ce moment",
-        "salvarPasta": "Enregistrer dans Dossier de l’examen",
-        "salvarPastaDica": "Enregistre ces angles comme élément dans Dossier de l’examen ; vous pourrez ensuite générer la planche en PDF là-bas.",
-        "salvoPasta": "{n, plural, one {1 angle enregistré} other {# angles enregistrés}} dans Dossier de l’examen. Générez la planche en PDF là-bas.",
-        "erroPasta": "Impossible d'enregistrer dans Dossier de l’examen.",
+      "salvarPasta": "Enregistrer dans Dossier de l’examen",
+      "salvarPastaDica": "Enregistre ces angles comme élément dans Dossier de l’examen ; vous pourrez ensuite générer la planche en PDF là-bas.",
+      "salvoPasta": "{n, plural, one {1 angle enregistré} other {# angles enregistrés}} dans Dossier de l’examen. Générez la planche en PDF là-bas.",
+      "erroPasta": "Impossible d'enregistrer dans Dossier de l’examen.",
       "novo": "Nouveau meilleur moment",
       "corte": "coupe {n} sur {total}",
       "estrutura": "Structure anatomique",
