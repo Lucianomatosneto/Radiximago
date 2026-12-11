@@ -4047,6 +4047,7 @@
     "espessura": "Épaisseur de coupe",
     "espessuraMm": "{mm} mm",
     "corteFino": "Coupe fine (résolution du voxel)",
+    "espessuraManual": "Autre épaisseur (mm)",
     "fino": "Fine",
     "modoProjecao": "Mode de la coupe épaisse",
     "modo": {

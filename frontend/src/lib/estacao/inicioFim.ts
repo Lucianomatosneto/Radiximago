@@ -55,6 +55,15 @@ export const LIMITES_FAIXA = { intervaloMin: 0.2, intervaloMax: 10, maxCortes: 4
 
 export type ModoFaixa = 'quantidade' | 'espessura'
 
+/** espessura (mm) digitada a mao: ignora texto invalido/negativo (vira 0 = fino),
+ *  limita ao maximo permitido e arredonda a 0,1 mm. 11/12/2026 (pedido do Luciano:
+ *  "deve ter a opcao de colocar a espessura manualmente"). */
+export function limitarEspessuraManual(mm: number): number {
+  if (!Number.isFinite(mm) || mm <= 0) return 0
+  const limitado = Math.min(mm, LIMITES_FAIXA.espessuraMax)
+  return Math.round(limitado * 10) / 10
+}
+
 /** distancia entre as imagens para caberem N do Inicio ao Fim (as duas pontas
  *  incluidas). Arredonda PARA BAIXO em milesimos de mm: assim o servidor, que
  *  conta "quantas cabem", chega exatamente em N (nunca N-1). */

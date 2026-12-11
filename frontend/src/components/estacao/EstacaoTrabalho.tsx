@@ -40,7 +40,7 @@ import GravarVideo from './GravarVideo'
 import PlanejamentoImplante, { CamadaPlanejamento, type EstadoPlanejamento } from './PlanejamentoImplante'
 import { MARGEM_PADRAO_MM, folgaAoCanal } from '../../lib/estacao/implante'
 import {
-  LIMITES_FAIXA, cortesPorEspessura, faixaDasMarcas, intervaloPorQuantidade, mesmoPlano, planosDaFaixa, problemaDaFaixa,
+  LIMITES_FAIXA, cortesPorEspessura, faixaDasMarcas, intervaloPorQuantidade, limitarEspessuraManual, mesmoPlano, planosDaFaixa, problemaDaFaixa,
   type MarcaCorte, type ModoFaixa,
 } from '../../lib/estacao/inicioFim'
 import PainelPanoramica from './PainelPanoramica'
@@ -1617,10 +1617,17 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             <div role="group" aria-label={t('espessura')} className="grid grid-cols-5 gap-1.5">
               {ESPESSURAS.map((mm) => (
                 <Pilula key={mm} ativo={espessura === mm} onClick={() => mudarEspessura(mm)} rotulo={mm ? t('espessuraMm', { mm }) : t('corteFino')}>
-                  {mm ? `${mm}` : t('fino')}
+                  {mm ? t('espessuraMm', { mm }) : t('fino')}
                 </Pilula>
               ))}
             </div>
+            <label className="block text-xs text-slate-400">
+              {t('espessuraManual')}
+              <input type="number" min={0} max={LIMITES_FAIXA.espessuraMax} step={0.5} value={espessura}
+                aria-label={t('espessuraManual')}
+                onChange={(e) => mudarEspessura(limitarEspessuraManual(Number(e.target.value)))}
+                className="mt-0.5 w-full rounded-lg border border-white/10 bg-black/35 px-2 py-1 font-mono text-slate-100" />
+            </label>
             <div role="group" aria-label={t('modoProjecao')} className="grid grid-cols-3 gap-1.5">
               {(['mip', 'media', 'minip'] as const).map((m) => (
                 <Pilula key={m} ativo={espessura > 0 && modo === m} onClick={() => mudarEspessura(espessura, m, true)} titulo={t(`modoDica.${m}`)}>

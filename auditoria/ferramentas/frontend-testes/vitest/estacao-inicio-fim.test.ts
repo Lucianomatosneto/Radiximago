@@ -1,7 +1,7 @@
 // Inicio/Fim dos cortes (05/12/2026): calculo da faixa a partir das duas marcas
 import { describe, expect, it } from 'vitest'
 import {
-  cortesPorEspessura, distanciaMm, faixaDasMarcas, intervaloPorQuantidade, mesmoPlano, planosDaFaixa, problemaDaFaixa, type MarcaCorte,
+  cortesPorEspessura, distanciaMm, faixaDasMarcas, intervaloPorQuantidade, limitarEspessuraManual, mesmoPlano, planosDaFaixa, problemaDaFaixa, type MarcaCorte,
 } from '../../../../frontend/src/lib/estacao/inicioFim'
 
 const marca = (centro: number[], extra: Partial<MarcaCorte> = {}): MarcaCorte => ({
@@ -64,5 +64,16 @@ describe('inicioFim', () => {
     expect(a.normal.map((v) => v + 0)).toEqual([0, 0, 1])
     expect(b.origem).toEqual([0, 0, 12])
     expect(b.normal.map((v) => v + 0)).toEqual([0, 0, -1])
+  })
+
+  it('espessura manual: ignora invalido/negativo, limita ao maximo e arredonda a 0,1 mm', () => {
+    expect(limitarEspessuraManual(3)).toBe(3)
+    expect(limitarEspessuraManual(0)).toBe(0)
+    expect(limitarEspessuraManual(-5)).toBe(0)
+    expect(limitarEspessuraManual(Number.NaN)).toBe(0)
+    expect(limitarEspessuraManual(2.37)).toBe(2.4)
+    expect(limitarEspessuraManual(20)).toBe(20)
+    expect(limitarEspessuraManual(25)).toBe(20)
+    expect(limitarEspessuraManual(Infinity)).toBe(0)
   })
 })

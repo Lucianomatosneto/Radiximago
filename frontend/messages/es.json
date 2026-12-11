@@ -4047,6 +4047,7 @@
     "espessura": "Espesor del corte",
     "espessuraMm": "{mm} mm",
     "corteFino": "Corte fino (resolución del vóxel)",
+    "espessuraManual": "Otro espesor (mm)",
     "fino": "Fino",
     "modoProjecao": "Modo del corte grueso",
     "modo": {
