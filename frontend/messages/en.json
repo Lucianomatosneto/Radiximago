@@ -4047,6 +4047,7 @@
     "espessura": "Slice thickness",
     "espessuraMm": "{mm} mm",
     "corteFino": "Thin slice (voxel resolution)",
+    "espessuraManual": "Other thickness (mm)",
     "fino": "Thin",
     "modoProjecao": "Thick slab mode",
     "modo": {
