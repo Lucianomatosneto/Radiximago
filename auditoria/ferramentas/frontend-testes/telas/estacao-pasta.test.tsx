@@ -323,7 +323,7 @@ it('nome editavel da Pasta do exame (C parte 2, 11/12/2026): carrega e salva', a
   })
   abrir()
   const campo = await screen.findByLabelText('Nome desta pasta (opcional)') as HTMLInputElement
-  expect(campo.value).toBe('Nome salvo') // carrega o valor do servidor
+  await waitFor(() => expect(campo.value).toBe('Nome salvo')) // carrega o valor do servidor (espera o efeito)
   fireEvent.change(campo, { target: { value: 'Caso do 36' } })
   fireEvent.blur(campo)
   await waitFor(() => expect(s.pedidos.some((p) => p.metodo === 'PUT' && p.caminho === '/pasta/nome')).toBe(true))
