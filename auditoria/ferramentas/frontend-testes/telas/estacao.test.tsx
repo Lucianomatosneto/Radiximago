@@ -812,6 +812,21 @@ it('Reformatar recolhe a grade de ícones; a barra "Acesse os recursos" traz de 
   expect(screen.queryByRole('button', { name: 'Acesse os recursos aqui' })).toBeNull()
 })
 
+// ------------------------------------------------------------------ 11/12/2026: atalhos na Pasta do exame (Grupo C)
+it('Pasta do exame mostra atalhos para Medidas, Momentos e Vídeos e eles navegam', async () => {
+  await abrir()
+  painel('Pasta do exame')
+  const atalhos = screen.getByRole('group', { name: 'Também salvos neste exame' })
+  expect(within(atalhos).getByRole('button', { name: /Medidas/ })).toBeTruthy()
+  expect(within(atalhos).getByRole('button', { name: 'Momentos' })).toBeTruthy()
+  expect(within(atalhos).getByRole('button', { name: 'Vídeo' })).toBeTruthy()
+  // o atalho leva à seção correspondente (sem duplicar conteúdo)
+  fireEvent.click(within(atalhos).getByRole('button', { name: /Medidas/ }))
+  expect(screen.queryByRole('group', { name: 'Também salvos neste exame' })).toBeNull()
+  const grade = screen.getByRole('group', { name: 'Funções do painel' })
+  expect(within(grade).getByRole('button', { name: 'Medidas' }).getAttribute('aria-pressed')).toBe('true')
+})
+
 it('dica da ferramenta escolhida embaixo da tela', async () => {
   await abrir()
   const dica = document.querySelector('[data-dica-ferramenta]')!
