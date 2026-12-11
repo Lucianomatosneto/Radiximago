@@ -2038,6 +2038,27 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             versao={versaoPasta}
             onAbrirSerie={abrirDaPasta}
           />
+          {/* 11/12/2026 (pedido do Luciano, Grupo C): Medidas, Melhores Momentos
+              e Vídeos vivem em seções próprias; aqui aparecem como ATALHOS da
+              Pasta do exame (levam para onde o conteúdo já está, sem duplicar
+              dados - respeita a guarda/compartilhamento de cada coleção). */}
+          <div className="mx-2 mb-2 mt-3 rounded-lg border border-white/[0.06] bg-white/[0.02] p-2">
+            <p className="mb-1.5 text-[11px] font-semibold text-slate-300">{t('pastaAtalhos')}</p>
+            <div role="group" aria-label={t('pastaAtalhos')} className="grid grid-cols-3 gap-1.5">
+              {([['medidas', Ruler, medidas.length], ['momentos', Star, null], ['video', Clapperboard, null]] as const).map(([chave, Icone, n]) => (
+                <button
+                  key={chave}
+                  type="button"
+                  onClick={() => setGrupoPainel(chave)}
+                  title={t(`grupos.${chave}.dica`)}
+                  className="flex flex-col items-center gap-1 rounded-lg px-1 py-2 text-[10px] leading-tight text-slate-300 transition hover:bg-white/[0.07] hover:text-white"
+                >
+                  <Icone aria-hidden="true" className={`h-4 w-4 ${COR_ICONE[chave]}`} />
+                  <span className="text-center">{t(`grupos.${chave}.nome`)}{typeof n === 'number' ? ` (${n})` : ''}</span>
+                </button>
+              ))}
+            </div>
+          </div>
           </Grupo>
 
           <Grupo chave="estruturas" atual={grupoPainel}>
