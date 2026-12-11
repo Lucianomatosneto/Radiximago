@@ -4109,7 +4109,7 @@
       "pastaBotao": "Guardar",
       "pastaBotaoPainel": "Guardar en mi carpeta",
       "salvando": "Guardando en la carpeta…",
-      "salvaNaPasta": "Guardado en su carpeta: {cortes} imágenes. Véalo en \"Mi carpeta\" abajo.",
+      "salvaNaPasta": "Guardado en su carpeta: {cortes} imágenes. Véalo en \"Carpeta del examen\" abajo.",
       "publicarDica": "Curaduría: la serie entra en el estudio y todos los que pueden ver el estudio también la ven."
     },
     "planoDaSerie": "Plano de la serie",
@@ -4171,7 +4171,7 @@
       "titulo": "Recorte inclinado",
       "digitar": "Ángulo del recorte inclinado (grados)",
       "grupo": "Inclinar el plano para el recorte",
-      "dica": "Inclina el plano aquí, marca Inicio y Fin (superior e inferior) abajo y guarda en Mi carpeta — el recorte sale inclinado."
+      "dica": "Inclina el plano aquí, marca Inicio y Fin (superior e inferior) abajo y guarda en Carpeta del examen — el recorte sale inclinado."
     },
     "giro": {
       "titulo": "Líneas en el {plano}",
@@ -4233,8 +4233,8 @@
       "janela": "Brillo y contraste: presione aquí y arrastre (lados = contraste, arriba/abajo = brillo)"
     },
     "pasta": {
-      "secao": "Mi carpeta de este estudio ({n})",
-      "lista": "Ítems de mi carpeta",
+      "secao": "Carpeta del examen ({n})",
+      "lista": "Ítems de la carpeta del examen",
       "vazia": "Todavía no hay nada guardado. Use \"Guardar en mi carpeta\" (reformateo) o la adquisición en rotación del 3D.",
       "espaco": "Espacio usado en la carpeta",
       "espacoUsado": "{usado} de {limite} usados",
@@ -4242,7 +4242,15 @@
       "tipo": {
         "reformatacao": "Reformateo",
         "rotacao3d": "Rotación 3D",
-        "panoramica": "Panorámica"
+        "panoramica": "Panorámica",
+        "recorte": "Recorte",
+        "angulo3d": "Ángulo 3D"
+      },
+      "subpasta": {
+        "reformatacoes": "Reformateos",
+        "recortes": "Recortes",
+        "panoramicas": "Panorámicas",
+        "tresD": "3D"
       },
       "semNome": "sin nombre",
       "nome": "Nombre (opcional)",
@@ -4336,7 +4344,7 @@
       "publicarTexto": "La panorámica y cerca de {cortes} cortes transversales entran en el estudio como series nuevas; todos los que pueden ver el estudio también las ven.",
       "publicarBotao": "Publicar",
       "cancelar": "Cancelar",
-      "salvaNaPasta": "Guardado en su carpeta: {total} imágenes (panorámica + cortes). Véalo en \"Mi carpeta\".",
+      "salvaNaPasta": "Guardado en su carpeta: {total} imágenes (panorámica + cortes). Véalo en \"Carpeta del examen\".",
       "publicada": "Publicada en el estudio: panorámica + {cortes} cortes transversales.",
       "erro": "No fue posible generar la panorámica. Intente de nuevo."
     },
@@ -4346,10 +4354,10 @@
     "momentos": {
       "dica": "Registre el corte que importa: la imagen del cuadro elegido, con plano, corte y posición. Solo usted lo ve; se puede incluir en la lámina.",
       "registrar": "Registrar este momento",
-        "salvarPasta": "Guardar en Mi carpeta",
-        "salvarPastaDica": "Guarda estos ángulos como un ítem en Mi carpeta; luego puedes generar la lámina en PDF allí.",
-        "salvoPasta": "{n, plural, one {1 ángulo guardado} other {# ángulos guardados}} en Mi carpeta. Genera la lámina en PDF allí.",
-        "erroPasta": "No se pudo guardar en Mi carpeta.",
+        "salvarPasta": "Guardar en Carpeta del examen",
+        "salvarPastaDica": "Guarda estos ángulos como un ítem en Carpeta del examen; luego puedes generar la lámina en PDF allí.",
+        "salvoPasta": "{n, plural, one {1 ángulo guardado} other {# ángulos guardados}} en Carpeta del examen. Genera la lámina en PDF allí.",
+        "erroPasta": "No se pudo guardar en Carpeta del examen.",
       "novo": "Nuevo mejor momento",
       "corte": "corte {n} de {total}",
       "estrutura": "Estructura anatómica",
@@ -4394,13 +4402,13 @@
       "abrirImagem": "Ver la imagen {n}"
     },
     "recorte": {
-      "salvarPrancha": "Guardar recorte en Mi carpeta",
+      "salvarPrancha": "Guardar recorte en Carpeta del examen",
       "salvando": "Guardando…",
       "titulo": "Guardar recorte de cortes",
-      "texto": "Se guardarán en Mi carpeta los cortes {primeiro} a {ultimo} ({cortes} en total). Luego puedes generar la lámina en PDF allí.",
-      "botao": "Guardar en Mi carpeta",
+      "texto": "Se guardarán en Carpeta del examen los cortes {primeiro} a {ultimo} ({cortes} en total). Luego puedes generar la lámina en PDF allí.",
+      "botao": "Guardar en Carpeta del examen",
       "precisaAxial": "Marca el Inicio y el Fin en el cuadro Axial para recortar los cortes originales.",
-      "salvo": "{cortes, plural, one {1 corte guardado} other {# cortes guardados}} en Mi carpeta. Genera la lámina en PDF allí.",
+      "salvo": "{cortes, plural, one {1 corte guardado} other {# cortes guardados}} en Carpeta del examen. Genera la lámina en PDF allí.",
       "erro": "No se pudo guardar el recorte."
     },
     "faixa": {
@@ -4639,7 +4647,7 @@
         "dica": "Trazar la arcada en el axial y generar la panorámica con cortes transversales"
       },
       "pasta": {
-        "nome": "Mi carpeta",
+        "nome": "Carpeta del examen",
         "dica": "Sus series generadas: ver, abrir, ZIP, lámina en PDF y adquisición en rotación del 3D"
       },
       "momentos": {

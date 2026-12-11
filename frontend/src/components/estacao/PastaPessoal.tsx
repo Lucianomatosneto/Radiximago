@@ -32,7 +32,7 @@ const API = process.env.NEXT_PUBLIC_API_URL
 
 export interface ItemPasta {
   id: number
-  tipo: 'reformatacao' | 'rotacao3d'
+  tipo: 'reformatacao' | 'rotacao3d' | 'panoramica' | 'recorte' | 'angulo3d'
   nome: string
   estudo_uid: string
   serie_uid: string
@@ -51,6 +51,16 @@ interface Uso {
   limite_bytes: number
   dias_guarda?: number
 }
+
+/** C2 (11/12/2026, pedido do Luciano): os itens salvos ficam organizados em
+ *  subpastas por tipo dentro da "Pasta do exame". As de 3D juntam rotação e
+ *  ângulos 3D. A ordem aqui e a ordem mostrada na tela. */
+const SUBPASTAS: { chave: string; tipos: ItemPasta['tipo'][] }[] = [
+  { chave: 'reformatacoes', tipos: ['reformatacao'] },
+  { chave: 'recortes', tipos: ['recorte'] },
+  { chave: 'panoramicas', tipos: ['panoramica'] },
+  { chave: 'tresD', tipos: ['rotacao3d', 'angulo3d'] },
+]
 
 /** "04/12/2027" (data em que o item sai da pasta) */
 export function dataCurta(iso: string | null | undefined, idioma: 'pt' | 'en' = 'pt'): string | null {
@@ -260,40 +270,54 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
         )}
         {uso && uso.itens.length === 0 && <p className="text-xs text-slate-400">{t('vazia')}</p>}
         {uso && uso.itens.length > 0 && (
-          <ul className="space-y-1" aria-label={t('lista')}>
-            {uso.itens.map((it) => (
-              <li key={it.id} className="rounded-lg border border-white/[0.06] bg-white/[0.03] px-2 py-1.5 text-xs">
-                <p className="truncate text-slate-200">
-                  {t('item', { tipo: t(`tipo.${it.tipo}`), nome: it.nome || t('semNome'), total: it.total_imagens })}
-                </p>
-                {dataCurta(it.expira_em) && (
-                  <p className="text-[10px] text-slate-500">{t('expira', { data: dataCurta(it.expira_em) as string })}</p>
-                )}
-                <div className="mt-1 flex flex-wrap gap-1">
-                  <button type="button" onClick={() => setVendo(it)} className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-slate-100 hover:bg-white/10">
-                    <Eye aria-hidden="true" className="h-3.5 w-3.5" />{t('ver')}
-                  </button>
-                  {it.tipo === 'reformatacao' && it.total_imagens >= 10 && (
-                    <button type="button" onClick={() => onAbrirSerie(it.estudo_uid, it.serie_uid)}
-                      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-slate-100 hover:bg-white/10">
-                      <FolderOpen aria-hidden="true" className="h-3.5 w-3.5" />{t('abrir')}
-                    </button>
-                  )}
-                  <button type="button" onClick={() => void baixar(it)} className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-slate-300 hover:bg-white/10">
-                    <Download aria-hidden="true" className="h-3.5 w-3.5" />ZIP
-                  </button>
-                  <button type="button" onClick={() => void baixar(it, 'prancha')} title={t('pranchaDica')}
-                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-slate-300 hover:bg-white/10">
-                    <FileText aria-hidden="true" className="h-3.5 w-3.5" />{t('prancha')}
-                  </button>
-                  <button type="button" onClick={() => void apagar(it)} aria-label={t('apagarRotulo', { nome: it.nome || t(`tipo.${it.tipo}`) })}
-                    className="ml-auto rounded px-1.5 py-0.5 text-red-300/80 hover:bg-red-500/15">
-                    <Trash aria-hidden="true" className="h-3.5 w-3.5" />
-                  </button>
+          <div className="space-y-3" aria-label={t('lista')}>
+            {SUBPASTAS.map(({ chave, tipos }) => {
+              const itens = uso.itens.filter((it) => tipos.includes(it.tipo))
+              if (itens.length === 0) return null
+              return (
+                <div key={chave}>
+                  <h4 className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                    <FolderOpen aria-hidden="true" className="h-3.5 w-3.5" />
+                    {t(`subpasta.${chave}`)} <span className="font-mono text-slate-500">({itens.length})</span>
+                  </h4>
+                  <ul className="space-y-1">
+                    {itens.map((it) => (
+                      <li key={it.id} className="rounded-lg border border-white/[0.06] bg-white/[0.03] px-2 py-1.5 text-xs">
+                        <p className="truncate text-slate-200">
+                          {t('item', { tipo: t(`tipo.${it.tipo}`), nome: it.nome || t('semNome'), total: it.total_imagens })}
+                        </p>
+                        {dataCurta(it.expira_em) && (
+                          <p className="text-[10px] text-slate-500">{t('expira', { data: dataCurta(it.expira_em) as string })}</p>
+                        )}
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          <button type="button" onClick={() => setVendo(it)} className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-slate-100 hover:bg-white/10">
+                            <Eye aria-hidden="true" className="h-3.5 w-3.5" />{t('ver')}
+                          </button>
+                          {it.tipo === 'reformatacao' && it.total_imagens >= 10 && (
+                            <button type="button" onClick={() => onAbrirSerie(it.estudo_uid, it.serie_uid)}
+                              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-slate-100 hover:bg-white/10">
+                              <FolderOpen aria-hidden="true" className="h-3.5 w-3.5" />{t('abrir')}
+                            </button>
+                          )}
+                          <button type="button" onClick={() => void baixar(it)} className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-slate-300 hover:bg-white/10">
+                            <Download aria-hidden="true" className="h-3.5 w-3.5" />ZIP
+                          </button>
+                          <button type="button" onClick={() => void baixar(it, 'prancha')} title={t('pranchaDica')}
+                            className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-slate-300 hover:bg-white/10">
+                            <FileText aria-hidden="true" className="h-3.5 w-3.5" />{t('prancha')}
+                          </button>
+                          <button type="button" onClick={() => void apagar(it)} aria-label={t('apagarRotulo', { nome: it.nome || t(`tipo.${it.tipo}`) })}
+                            className="ml-auto rounded px-1.5 py-0.5 text-red-300/80 hover:bg-red-500/15">
+                            <Trash aria-hidden="true" className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-              </li>
-            ))}
-          </ul>
+              )
+            })}
+          </div>
         )}
       </Secao>
       {vendo && <Passador item={vendo} onFechar={() => setVendo(null)} />}

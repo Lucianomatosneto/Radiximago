@@ -4109,7 +4109,7 @@
       "pastaBotao": "Enregistrer",
       "pastaBotaoPainel": "Enregistrer dans mon dossier",
       "salvando": "Enregistrement dans le dossier…",
-      "salvaNaPasta": "Enregistré dans votre dossier : {cortes} images. Voyez-les dans « Mon dossier » ci-dessous.",
+      "salvaNaPasta": "Enregistré dans votre dossier : {cortes} images. Voyez-les dans « Dossier de l’examen » ci-dessous.",
       "publicarDica": "Curation : la série entre dans l’étude et tous ceux qui peuvent voir l’étude la voient aussi."
     },
     "planoDaSerie": "Plan de la série",
@@ -4171,7 +4171,7 @@
       "titulo": "Découpe inclinée",
       "digitar": "Angle de la découpe inclinée (degrés)",
       "grupo": "Incliner le plan pour la découpe",
-      "dica": "Inclinez le plan ici, marquez Début et Fin (haut et bas) ci-dessous et enregistrez dans Mon dossier — la découpe sort inclinée."
+      "dica": "Inclinez le plan ici, marquez Début et Fin (haut et bas) ci-dessous et enregistrez dans Dossier de l’examen — la découpe sort inclinée."
     },
     "giro": {
       "titulo": "Lignes sur le plan {plano}",
@@ -4233,8 +4233,8 @@
       "janela": "Luminosité et contraste : appuyez ici et faites glisser (côtés = contraste, haut/bas = luminosité)"
     },
     "pasta": {
-      "secao": "Mon dossier de cette étude ({n})",
-      "lista": "Éléments de mon dossier",
+      "secao": "Dossier de l’examen ({n})",
+      "lista": "Éléments du dossier de l’examen",
       "vazia": "Rien d’enregistré pour l’instant. Utilisez « Enregistrer dans mon dossier » (reconstruction) ou l’acquisition en rotation de la 3D.",
       "espaco": "Espace utilisé dans le dossier",
       "espacoUsado": "{usado} utilisés sur {limite}",
@@ -4242,7 +4242,15 @@
       "tipo": {
         "reformatacao": "Reconstruction",
         "rotacao3d": "Rotation 3D",
-        "panoramica": "Panoramique"
+        "panoramica": "Panoramique",
+        "recorte": "Découpe",
+        "angulo3d": "Angle 3D"
+      },
+      "subpasta": {
+        "reformatacoes": "Reconstructions",
+        "recortes": "Découpes",
+        "panoramicas": "Panoramiques",
+        "tresD": "3D"
       },
       "semNome": "sans nom",
       "nome": "Nom (facultatif)",
@@ -4336,7 +4344,7 @@
       "publicarTexto": "La panoramique et environ {cortes} coupes transversales entrent dans l’étude comme nouvelles séries ; tous ceux qui peuvent voir l’étude les voient aussi.",
       "publicarBotao": "Publier",
       "cancelar": "Annuler",
-      "salvaNaPasta": "Enregistré dans votre dossier : {total} images (panoramique + coupes). Voyez-les dans « Mon dossier ».",
+      "salvaNaPasta": "Enregistré dans votre dossier : {total} images (panoramique + coupes). Voyez-les dans « Dossier de l’examen ».",
       "publicada": "Publiée dans l’étude : panoramique + {cortes} coupes transversales.",
       "erro": "Impossible de générer la panoramique. Réessayez."
     },
@@ -4346,10 +4354,10 @@
     "momentos": {
       "dica": "Enregistrez la coupe qui compte : l’image du cadre choisi, avec le plan, la coupe et la position. Vous seul la voyez ; elle peut être incluse dans la planche.",
       "registrar": "Enregistrer ce moment",
-        "salvarPasta": "Enregistrer dans Mon dossier",
-        "salvarPastaDica": "Enregistre ces angles comme élément dans Mon dossier ; vous pourrez ensuite générer la planche en PDF là-bas.",
-        "salvoPasta": "{n, plural, one {1 angle enregistré} other {# angles enregistrés}} dans Mon dossier. Générez la planche en PDF là-bas.",
-        "erroPasta": "Impossible d'enregistrer dans Mon dossier.",
+        "salvarPasta": "Enregistrer dans Dossier de l’examen",
+        "salvarPastaDica": "Enregistre ces angles comme élément dans Dossier de l’examen ; vous pourrez ensuite générer la planche en PDF là-bas.",
+        "salvoPasta": "{n, plural, one {1 angle enregistré} other {# angles enregistrés}} dans Dossier de l’examen. Générez la planche en PDF là-bas.",
+        "erroPasta": "Impossible d'enregistrer dans Dossier de l’examen.",
       "novo": "Nouveau meilleur moment",
       "corte": "coupe {n} sur {total}",
       "estrutura": "Structure anatomique",
@@ -4394,13 +4402,13 @@
       "abrirImagem": "Voir l’image {n}"
     },
     "recorte": {
-      "salvarPrancha": "Enregistrer la découpe dans Mon dossier",
+      "salvarPrancha": "Enregistrer la découpe dans Dossier de l’examen",
       "salvando": "Enregistrement…",
       "titulo": "Enregistrer la découpe de coupes",
-      "texto": "Les coupes {primeiro} à {ultimo} ({cortes} au total) seront enregistrées dans Mon dossier. Vous pourrez ensuite générer la planche en PDF là-bas.",
-      "botao": "Enregistrer dans Mon dossier",
+      "texto": "Les coupes {primeiro} à {ultimo} ({cortes} au total) seront enregistrées dans Dossier de l’examen. Vous pourrez ensuite générer la planche en PDF là-bas.",
+      "botao": "Enregistrer dans Dossier de l’examen",
       "precisaAxial": "Marquez le Début et la Fin sur le cadre Axial pour découper les coupes d'origine.",
-      "salvo": "{cortes, plural, one {1 coupe enregistrée} other {# coupes enregistrées}} dans Mon dossier. Générez la planche en PDF là-bas.",
+      "salvo": "{cortes, plural, one {1 coupe enregistrée} other {# coupes enregistrées}} dans Dossier de l’examen. Générez la planche en PDF là-bas.",
       "erro": "Impossible d'enregistrer la découpe."
     },
     "faixa": {
@@ -4639,7 +4647,7 @@
         "dica": "Tracer l’arcade sur l’axial et générer la panoramique avec des coupes transversales"
       },
       "pasta": {
-        "nome": "Mon dossier",
+        "nome": "Dossier de l’examen",
         "dica": "Vos séries générées : voir, ouvrir, ZIP, planche PDF et acquisition en rotation de la 3D"
       },
       "momentos": {

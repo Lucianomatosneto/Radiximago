@@ -494,7 +494,7 @@ it('sem permissao (estudante): nao publica no estudo, mas salva na propria pasta
   const assign = vi.fn()
   const local = window.location
   Object.defineProperty(window, 'location', { configurable: true, value: { ...local, assign } })
-  painel('Minha pasta')
+  painel('Pasta do exame')
   try {
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir na Estação' }))
     expect(assign).toHaveBeenCalledWith('/estacao?estudo=9.9.9&serie=9.9.9.1')
@@ -511,7 +511,7 @@ it('pasta: dentro do proprio estudo privado, abrir so troca a serie; a rotacao u
   })
   await abrir()
   await volumeChegou()
-  painel('Minha pasta')
+  painel('Pasta do exame')
   fireEvent.click(await screen.findByRole('button', { name: 'Abrir na Estação' }))
   await waitFor(() => expect(motor.abrir).toHaveBeenLastCalledWith('1.2.3', '1.2.3.2', expect.anything()))
   await volumeChegou()
@@ -1213,7 +1213,7 @@ it('painel em icones: nome embaixo, descricao no mouse, so a secao escolhida e c
   await volumeChegou()
   const grade = screen.getByRole('group', { name: 'Funções do painel' })
   const botoes = within(grade).getAllByRole('button')
-  expect(botoes.map((b) => b.textContent)).toEqual(['Protocolos', 'Série', 'Janela', 'Espessura', 'Ângulo', '3D', 'Medidas', 'Reformatar', 'Panorâmica', 'Minha pasta', 'Momentos', 'Aula', 'Vídeo', 'Implante'])
+  expect(botoes.map((b) => b.textContent)).toEqual(['Protocolos', 'Série', 'Janela', 'Espessura', 'Ângulo', '3D', 'Medidas', 'Reformatar', 'Panorâmica', 'Pasta do exame', 'Momentos', 'Aula', 'Vídeo', 'Implante'])
   const janela = within(grade).getByRole('button', { name: 'Janela' })
   expect(janela.getAttribute('title')).toMatch(/Janela de osso, dentes/)
   // comeca em Protocolos; trocar mostra so a secao escolhida
