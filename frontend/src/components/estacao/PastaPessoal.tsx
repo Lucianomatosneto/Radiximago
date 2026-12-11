@@ -50,6 +50,8 @@ interface Uso {
   bytes_usados: number
   limite_bytes: number
   dias_guarda?: number
+  /** nome que a pessoa deu a esta Pasta do exame (11/12/2026) */
+  nome_pasta?: string
 }
 
 /** C2 (11/12/2026, pedido do Luciano): os itens salvos ficam organizados em
@@ -110,6 +112,8 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
   const [uso, setUso] = useState<Uso | null>(null)
   const [erroLista, setErroLista] = useState(false)
   const [vendo, setVendo] = useState<ItemPasta | null>(null)
+  // C part 2 (11/12/2026): nome que a pessoa deu a esta Pasta do exame.
+  const [nomePasta, setNomePasta] = useState('')
 
   const carregar = useCallback(async () => {
     try {
@@ -125,6 +129,27 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
   useEffect(() => {
     void carregar()
   }, [carregar, versao])
+
+  // mantem o campo em sincronia com o servidor (so quando o valor salvo muda,
+  // nao atrapalha quem esta digitando)
+  useEffect(() => {
+    setNomePasta(uso?.nome_pasta ?? '')
+  }, [uso?.nome_pasta])
+
+  async function salvarNomePasta() {
+    const valor = nomePasta.trim()
+    if (valor === (uso?.nome_pasta ?? '')) return
+    try {
+      await fetch(`${API}/pasta/nome`, {
+        method: 'PUT', credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ estudo, nome: valor }),
+      })
+      void carregar()
+    } catch {
+      /* silencioso: o nome e so um rotulo pessoal */
+    }
+  }
 
   const limpas = limparQuantidades(qtd)
   const total = totalTomadas(limpas)
@@ -254,6 +279,17 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
       <Secao titulo={t('secao', { n: uso?.itens.length ?? 0 })}>
         {erro && <p role="alert" className="text-xs text-red-300">{erro}</p>}
         {erroLista && <p role="status" className="text-xs text-amber-200">{t('erroLista')}</p>}
+        {uso && (
+          <label className="block text-xs text-slate-400">
+            {t('nomePasta')}
+            <input type="text" maxLength={60} value={nomePasta}
+              onChange={(e) => setNomePasta(e.target.value)}
+              onBlur={() => void salvarNomePasta()}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void salvarNomePasta() } }}
+              placeholder={t('nomePastaExemplo')}
+              className="mt-0.5 w-full rounded-lg border border-white/10 bg-black/35 px-2 py-1 text-slate-100" />
+          </label>
+        )}
         {uso && (
           <div className="space-y-1">
             <div className="h-1.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label={t('espaco')}

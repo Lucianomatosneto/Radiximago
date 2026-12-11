@@ -316,6 +316,20 @@ it('item sem nome e sem rotulos: usa o tipo', async () => {
   expect(await within(caixa).findByText('1/21')).toBeTruthy()
 })
 
+it('nome editavel da Pasta do exame (C parte 2, 11/12/2026): carrega e salva', async () => {
+  const s = servidorFalso({
+    'GET /pasta?estudo=1.2.3': { corpo: { itens: [REF], bytes_usados: 1, limite_bytes: LIMITE, itens_usados: 1, limite_itens: 300, dias_guarda: 365, nome_pasta: 'Nome salvo' } },
+    'PUT /pasta/nome': { corpo: { nome_pasta: 'Caso do 36' } },
+  })
+  abrir()
+  const campo = await screen.findByLabelText('Nome desta pasta (opcional)') as HTMLInputElement
+  expect(campo.value).toBe('Nome salvo') // carrega o valor do servidor
+  fireEvent.change(campo, { target: { value: 'Caso do 36' } })
+  fireEvent.blur(campo)
+  await waitFor(() => expect(s.pedidos.some((p) => p.metodo === 'PUT' && p.caminho === '/pasta/nome')).toBe(true))
+  expect(s.pedidos.find((p) => p.caminho === '/pasta/nome')!.corpo).toEqual({ estudo: '1.2.3', nome: 'Caso do 36' })
+})
+
 
 it('prazo de guarda (LGPD, 04/12/2026): a lista diz quanto tempo fica e quando cada item sai', async () => {
   servidorFalso({ 'GET /pasta?estudo=1.2.3': lista([ROT, REF]) })

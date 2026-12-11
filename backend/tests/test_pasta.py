@@ -236,3 +236,34 @@ def test_serie_pedida_pelo_uid_dicom_acha_o_registro_com_id_interno(client, cria
     monkeypatch.setattr(orthanc_client, "ids_internos_da_serie", lambda uid: ["a1b2c3d4-id-interno-do-orthanc"] if uid == SERIE else [])
     r = client.post("/pasta/reformatacao", headers=cab, json=_reformatacao())
     assert r.status_code == 201, r.text
+
+
+def test_nome_editavel_da_pasta_do_exame(client, criar_usuario, db):
+    """C parte 2 (11/12/2026): a pessoa poe um nome na sua Pasta do exame; e so
+    dela, faz upsert (nao duplica), corta espacos, aceita vazio e recusa texto
+    invalido."""
+    from app.modules.pasta import PastaNome
+
+    cab = _cab(client, criar_usuario, UserRole.estudante)
+    # comeca sem nome
+    assert client.get(f"/pasta?estudo={ESTUDO}", headers=cab).json()["nome_pasta"] == ""
+    # define (corta espacos)
+    r = client.put("/pasta/nome", headers=cab, json={"estudo": ESTUDO, "nome": "  Caso do 36  "})
+    assert r.status_code == 200
+    assert r.json()["nome_pasta"] == "Caso do 36"
+    assert client.get(f"/pasta?estudo={ESTUDO}", headers=cab).json()["nome_pasta"] == "Caso do 36"
+    # atualiza: upsert, nao duplica a linha
+    client.put("/pasta/nome", headers=cab, json={"estudo": ESTUDO, "nome": "Outro nome"})
+    assert db.query(PastaNome).filter(PastaNome.estudo_uid == ESTUDO).count() == 1
+    assert client.get(f"/pasta?estudo={ESTUDO}", headers=cab).json()["nome_pasta"] == "Outro nome"
+    # o nome e so da pessoa: outra nao ve
+    outro = _cab(client, criar_usuario, UserRole.professor)
+    assert client.get(f"/pasta?estudo={ESTUDO}", headers=outro).json()["nome_pasta"] == ""
+    # vazio limpa o nome
+    assert client.put("/pasta/nome", headers=cab, json={"estudo": ESTUDO, "nome": ""}).json()["nome_pasta"] == ""
+    assert client.get(f"/pasta?estudo={ESTUDO}", headers=cab).json()["nome_pasta"] == ""
+    # texto invalido (caractere proibido) e recusado
+    assert client.put("/pasta/nome", headers=cab, json={"estudo": ESTUDO, "nome": "x<script>"}).status_code == 422
+    # teardown
+    db.query(PastaNome).filter(PastaNome.estudo_uid == ESTUDO).delete()
+    db.commit()

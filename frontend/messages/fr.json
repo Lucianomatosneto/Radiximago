@@ -4234,6 +4234,8 @@
     },
     "pasta": {
       "secao": "Dossier de l’examen ({n})",
+      "nomePasta": "Nom de ce dossier (optionnel)",
+      "nomePastaExemplo": "ex. : Étude de la dent 36",
       "lista": "Éléments du dossier de l’examen",
       "vazia": "Rien d’enregistré pour l’instant. Utilisez « Enregistrer dans mon dossier » (reconstruction) ou l’acquisition en rotation de la 3D.",
       "espaco": "Espace utilisé dans le dossier",

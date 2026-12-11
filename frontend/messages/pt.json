@@ -4234,6 +4234,8 @@
     },
     "pasta": {
       "secao": "Pasta do exame ({n})",
+      "nomePasta": "Nome desta pasta (opcional)",
+      "nomePastaExemplo": "ex.: Estudo do dente 36",
       "lista": "Itens da pasta do exame",
       "vazia": "Nada salvo ainda. Use \"Salvar na minha pasta\" (reformatação) ou a aquisição em rotação do 3D.",
       "espaco": "Espaço usado na pasta",
