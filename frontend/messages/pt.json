@@ -4109,7 +4109,7 @@
       "pastaBotao": "Salvar",
       "pastaBotaoPainel": "Salvar na minha pasta",
       "salvando": "Salvando na pasta…",
-      "salvaNaPasta": "Salvo na sua pasta: {cortes} imagens. Veja em \"Minha pasta\" abaixo.",
+      "salvaNaPasta": "Salvo na sua pasta: {cortes} imagens. Veja em \"Pasta do exame\" abaixo.",
       "publicarDica": "Curadoria: a série entra no estudo e todos que podem ver o estudo também a veem."
     },
     "planoDaSerie": "Plano da série",
@@ -4171,7 +4171,7 @@
       "titulo": "Recorte inclinado",
       "digitar": "Ângulo do recorte inclinado (graus)",
       "grupo": "Inclinar o plano para o recorte",
-      "dica": "Incline o plano aqui, marque Início e Fim (superior e inferior) abaixo e salve na Minha pasta — o recorte sai inclinado."
+      "dica": "Incline o plano aqui, marque Início e Fim (superior e inferior) abaixo e salve na Pasta do exame — o recorte sai inclinado."
     },
     "giro": {
       "titulo": "Linhas no {plano}",
@@ -4233,8 +4233,8 @@
       "janela": "Brilho e contraste: aperte aqui e arraste (lados = contraste, cima/baixo = brilho)"
     },
     "pasta": {
-      "secao": "Minha pasta deste estudo ({n})",
-      "lista": "Itens da minha pasta",
+      "secao": "Pasta do exame ({n})",
+      "lista": "Itens da pasta do exame",
       "vazia": "Nada salvo ainda. Use \"Salvar na minha pasta\" (reformatação) ou a aquisição em rotação do 3D.",
       "espaco": "Espaço usado na pasta",
       "espacoUsado": "{usado} de {limite} usados",
@@ -4242,7 +4242,15 @@
       "tipo": {
         "reformatacao": "Reformatação",
         "rotacao3d": "Rotação 3D",
-        "panoramica": "Panorâmica"
+        "panoramica": "Panorâmica",
+        "recorte": "Recorte",
+        "angulo3d": "Ângulo 3D"
+      },
+      "subpasta": {
+        "reformatacoes": "Reformatações",
+        "recortes": "Recortes",
+        "panoramicas": "Panorâmicas",
+        "tresD": "3D"
       },
       "semNome": "sem nome",
       "nome": "Nome (opcional)",
@@ -4336,7 +4344,7 @@
       "publicarTexto": "A panorâmica e cerca de {cortes} cortes transversais entram no estudo como séries novas; todos que podem ver o estudo também as veem.",
       "publicarBotao": "Publicar",
       "cancelar": "Cancelar",
-      "salvaNaPasta": "Salvo na sua pasta: {total} imagens (panorâmica + cortes). Veja em \"Minha pasta\".",
+      "salvaNaPasta": "Salvo na sua pasta: {total} imagens (panorâmica + cortes). Veja em \"Pasta do exame\".",
       "publicada": "Publicada no estudo: panorâmica + {cortes} cortes transversais.",
       "erro": "Não foi possível gerar a panorâmica. Tente de novo."
     },
@@ -4346,10 +4354,10 @@
     "momentos": {
       "dica": "Registre o corte que importa: a imagem do quadro escolhido, com plano, corte e posição. Só você vê; dá para incluir na prancha.",
       "registrar": "Registrar este momento",
-        "salvarPasta": "Salvar na Minha pasta",
-        "salvarPastaDica": "Salva estes ângulos como um item na Minha pasta; depois você gera a prancha em PDF por lá.",
-        "salvoPasta": "{n, plural, one {1 ângulo salvo} other {# ângulos salvos}} na Minha pasta. Gere a prancha em PDF por lá.",
-        "erroPasta": "Não foi possível salvar na Minha pasta.",
+        "salvarPasta": "Salvar na Pasta do exame",
+        "salvarPastaDica": "Salva estes ângulos como um item na Pasta do exame; depois você gera a prancha em PDF por lá.",
+        "salvoPasta": "{n, plural, one {1 ângulo salvo} other {# ângulos salvos}} na Pasta do exame. Gere a prancha em PDF por lá.",
+        "erroPasta": "Não foi possível salvar na Pasta do exame.",
       "novo": "Novo melhor momento",
       "corte": "corte {n} de {total}",
       "estrutura": "Estrutura anatômica",
@@ -4394,13 +4402,13 @@
       "abrirImagem": "Ver a imagem {n}"
     },
     "recorte": {
-      "salvarPrancha": "Salvar recorte na Minha pasta",
+      "salvarPrancha": "Salvar recorte na Pasta do exame",
       "salvando": "Salvando…",
       "titulo": "Salvar recorte de cortes",
-      "texto": "Vai salvar na Minha pasta os cortes {primeiro} a {ultimo} ({cortes} no total). Depois você gera a prancha em PDF por lá.",
-      "botao": "Salvar na Minha pasta",
+      "texto": "Vai salvar na Pasta do exame os cortes {primeiro} a {ultimo} ({cortes} no total). Depois você gera a prancha em PDF por lá.",
+      "botao": "Salvar na Pasta do exame",
       "precisaAxial": "Marque o Início e o Fim no quadro Axial para recortar os cortes originais.",
-      "salvo": "{cortes, plural, one {1 corte salvo} other {# cortes salvos}} na Minha pasta. Gere a prancha em PDF por lá.",
+      "salvo": "{cortes, plural, one {1 corte salvo} other {# cortes salvos}} na Pasta do exame. Gere a prancha em PDF por lá.",
       "erro": "Não foi possível salvar o recorte."
     },
     "faixa": {
@@ -4639,7 +4647,7 @@
         "dica": "Traçar a arcada no axial e gerar a panorâmica com cortes transversais"
       },
       "pasta": {
-        "nome": "Minha pasta",
+        "nome": "Pasta do exame",
         "dica": "Suas séries geradas: ver, abrir, baixar ZIP, prancha em PDF e aquisição em rotação do 3D"
       },
       "momentos": {

@@ -4109,7 +4109,7 @@
       "pastaBotao": "Save",
       "pastaBotaoPainel": "Save to my folder",
       "salvando": "Saving to folder…",
-      "salvaNaPasta": "Saved to your folder: {cortes} images. See \"My folder\" below.",
+      "salvaNaPasta": "Saved to your folder: {cortes} images. See \"Exam folder\" below.",
       "publicarDica": "Curation: the series is added to the study and everyone who can see the study sees it too."
     },
     "planoDaSerie": "Series plane",
@@ -4171,7 +4171,7 @@
       "titulo": "Tilted crop",
       "digitar": "Tilted crop angle (degrees)",
       "grupo": "Tilt the plane for the crop",
-      "dica": "Tilt the plane here, mark Start and End (top and bottom) below and save to My folder — the crop comes out tilted."
+      "dica": "Tilt the plane here, mark Start and End (top and bottom) below and save to Exam folder — the crop comes out tilted."
     },
     "giro": {
       "titulo": "Lines in {plano}",
@@ -4233,8 +4233,8 @@
       "janela": "Brightness and contrast: press here and drag (sideways = contrast, up/down = brightness)"
     },
     "pasta": {
-      "secao": "My folder for this study ({n})",
-      "lista": "My folder items",
+      "secao": "Exam folder ({n})",
+      "lista": "Exam folder items",
       "vazia": "Nothing saved yet. Use \"Save to my folder\" (reformat) or the 3D rotation capture.",
       "espaco": "Folder space used",
       "espacoUsado": "{usado} of {limite} used",
@@ -4242,7 +4242,15 @@
       "tipo": {
         "reformatacao": "Reformat",
         "rotacao3d": "3D rotation",
-        "panoramica": "Panoramic"
+        "panoramica": "Panoramic",
+        "recorte": "Crop",
+        "angulo3d": "3D angle"
+      },
+      "subpasta": {
+        "reformatacoes": "Reformats",
+        "recortes": "Crops",
+        "panoramicas": "Panoramics",
+        "tresD": "3D"
       },
       "semNome": "unnamed",
       "nome": "Name (optional)",
@@ -4336,7 +4344,7 @@
       "publicarTexto": "The panoramic and about {cortes} cross-sections are added to the study as new series; everyone who can see the study sees them too.",
       "publicarBotao": "Publish",
       "cancelar": "Cancel",
-      "salvaNaPasta": "Saved to your folder: {total} images (panoramic + cross-sections). See \"My folder\".",
+      "salvaNaPasta": "Saved to your folder: {total} images (panoramic + cross-sections). See \"Exam folder\".",
       "publicada": "Published in the study: panoramic + {cortes} cross-sections.",
       "erro": "Could not generate the panoramic. Try again."
     },
@@ -4346,10 +4354,10 @@
     "momentos": {
       "dica": "Record the slice that matters: the image of the chosen frame, with plane, slice and position. Only you see it; you can include it in the layout sheet.",
       "registrar": "Record this moment",
-        "salvarPasta": "Save to My folder",
-        "salvarPastaDica": "Saves these angles as an item in My folder; you can then generate the PDF sheet there.",
-        "salvoPasta": "{n, plural, one {1 angle saved} other {# angles saved}} to My folder. Generate the PDF sheet there.",
-        "erroPasta": "Could not save to My folder.",
+        "salvarPasta": "Save to Exam folder",
+        "salvarPastaDica": "Saves these angles as an item in Exam folder; you can then generate the PDF sheet there.",
+        "salvoPasta": "{n, plural, one {1 angle saved} other {# angles saved}} to Exam folder. Generate the PDF sheet there.",
+        "erroPasta": "Could not save to Exam folder.",
       "novo": "New best moment",
       "corte": "slice {n} of {total}",
       "estrutura": "Anatomical structure",
@@ -4394,13 +4402,13 @@
       "abrirImagem": "View image {n}"
     },
     "recorte": {
-      "salvarPrancha": "Save slice range to My folder",
+      "salvarPrancha": "Save slice range to Exam folder",
       "salvando": "Saving…",
       "titulo": "Save slice range",
-      "texto": "Slices {primeiro} to {ultimo} ({cortes} in total) will be saved to My folder. You can then generate the PDF sheet there.",
-      "botao": "Save to My folder",
+      "texto": "Slices {primeiro} to {ultimo} ({cortes} in total) will be saved to Exam folder. You can then generate the PDF sheet there.",
+      "botao": "Save to Exam folder",
       "precisaAxial": "Mark Start and End on the Axial frame to crop the original slices.",
-      "salvo": "{cortes, plural, one {1 slice saved} other {# slices saved}} to My folder. Generate the PDF sheet there.",
+      "salvo": "{cortes, plural, one {1 slice saved} other {# slices saved}} to Exam folder. Generate the PDF sheet there.",
       "erro": "Could not save the slice range."
     },
     "faixa": {
@@ -4639,7 +4647,7 @@
         "dica": "Trace the arch on the axial and generate the panoramic with cross-sections"
       },
       "pasta": {
-        "nome": "My folder",
+        "nome": "Exam folder",
         "dica": "Your generated series: view, open, ZIP, PDF sheet and 3D rotation capture"
       },
       "momentos": {

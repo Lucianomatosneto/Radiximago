@@ -2,7 +2,7 @@
 //
 // PASTA PESSOAL NA ESTACAO (01/12/2026): frontend/src/components/estacao/PastaPessoal.tsx
 // Aquisicao em rotacao do 3D (quantas fotos para cada lado, passo em graus),
-// lista "Minha pasta deste estudo" (espaco usado, ver, abrir, ZIP, apagar) e o
+// lista "Pasta do exame" (espaco usado, ver, abrir, ZIP, apagar) e o
 // passador de imagens. O giro do 3D (WebGL) e trocado por uma funcao falsa.
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useState } from 'react'
@@ -181,45 +181,46 @@ it('lista: espaco quase cheio, ver, abrir na Estacao, baixar e apagar', async ()
     'GET /pasta/7/imagem/*': { corpo: {} },
   })
   const { abrirSerie } = abrir()
-  const ul = await screen.findByRole('list', { name: 'Itens da minha pasta' })
+  await screen.findByText('Pasta do exame (3)')
   expect(screen.getByRole('progressbar', { name: 'Espaço usado na pasta' }).getAttribute('aria-valuenow')).toBe('95')
-  expect(screen.getByText('Minha pasta deste estudo (3)')).toBeTruthy()
-  const linhas = within(ul).getAllByRole('listitem')
-  expect(linhas[1].textContent).toMatch(/Reformatação · sem nome · 21 imagens/)
-  // so reformatacao com 10 imagens ou mais abre na Estacao
-  expect(within(linhas[0]).queryByRole('button', { name: 'Abrir na Estação' })).toBeNull()
+  // 11/12/2026: itens em subpastas por tipo. Ordem na tela: Reformatacoes (REF, POUCOS) e depois 3D (ROT).
+  const linhas = screen.getAllByRole('listitem')
+  expect(linhas[0].textContent).toMatch(/Reformatação · sem nome · 21 imagens/)
+  // so reformatacao com 10 imagens ou mais abre na Estacao (POUCOS e ROT nao)
+  expect(within(linhas[1]).queryByRole('button', { name: 'Abrir na Estação' })).toBeNull()
   expect(within(linhas[2]).queryByRole('button', { name: 'Abrir na Estação' })).toBeNull()
-  fireEvent.click(within(linhas[1]).getByRole('button', { name: 'Abrir na Estação' }))
+  fireEvent.click(within(linhas[0]).getByRole('button', { name: 'Abrir na Estação' }))
   expect(abrirSerie).toHaveBeenCalledWith('9.9.1', '9.9.1.2')
 
-  // baixar: ok e falha
+  // baixar: ok (REF) e falha (ROT, id 7)
   const clique = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
-  fireEvent.click(within(linhas[1]).getByRole('button', { name: 'ZIP' }))
-  await waitFor(() => expect(clique).toHaveBeenCalled())
   fireEvent.click(within(linhas[0]).getByRole('button', { name: 'ZIP' }))
+  await waitFor(() => expect(clique).toHaveBeenCalled())
+  fireEvent.click(within(linhas[2]).getByRole('button', { name: 'ZIP' }))
   expect(await screen.findByText('Não foi possível baixar. Tente de novo.')).toBeTruthy()
   // prancha de cortes em PDF (05/12/2026)
   clique.mockClear()
-  fireEvent.click(within(linhas[1]).getByRole('button', { name: 'Prancha PDF' }))
+  fireEvent.click(within(linhas[0]).getByRole('button', { name: 'Prancha PDF' }))
   await waitFor(() => expect(clique).toHaveBeenCalled())
   expect(s.pedidos.some((p) => p.caminho === '/pasta/8/prancha?por_folha=12')).toBe(true)
   clique.mockRestore()
 
   // apagar: cancelar, confirmar e falha
-  fireEvent.click(within(linhas[1]).getByRole('button', { name: 'Apagar Reformatação' }))
+  fireEvent.click(within(linhas[0]).getByRole('button', { name: 'Apagar Reformatação' }))
   const pergunta = await screen.findByRole('alertdialog', { name: 'Apagar da sua pasta?' })
   expect(pergunta.textContent).toMatch(/"Reformatação" \(21 imagens\) será apagado de vez/)
   fireEvent.click(within(pergunta).getAllByRole('button', { name: 'Cancelar' }).at(-1)!)
   expect(s.alteracoes()).toHaveLength(0)
-  fireEvent.click(within(linhas[1]).getByRole('button', { name: 'Apagar Reformatação' }))
+  fireEvent.click(within(linhas[0]).getByRole('button', { name: 'Apagar Reformatação' }))
   await confirmar('Apagar')
   await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2))
   fireEvent.click(screen.getByRole('button', { name: 'Apagar Curta' }))
   await confirmar('Apagar')
   expect(await screen.findByText('Não foi possível apagar. Tente de novo.')).toBeTruthy()
 
-  // abrir o passador e apagar o item aberto fecha o passador
-  fireEvent.click(within(screen.getAllByRole('listitem')[0]).getByRole('button', { name: 'Ver' }))
+  // abrir o passador do item de 3D (Giro do 36)
+  const liRot = screen.getAllByRole('listitem').find((li) => li.textContent?.includes('Giro do 36'))!
+  fireEvent.click(within(liRot).getByRole('button', { name: 'Ver' }))
   expect(await screen.findByRole('dialog', { name: 'Imagens de Giro do 36' })).toBeTruthy()
 })
 
@@ -320,9 +321,10 @@ it('prazo de guarda (LGPD, 04/12/2026): a lista diz quanto tempo fica e quando c
   servidorFalso({ 'GET /pasta?estudo=1.2.3': lista([ROT, REF]) })
   abrir()
   expect(await screen.findByText(/Cada item fica 1 ano e depois é apagado sozinho/)).toBeTruthy()
-  const linhas = screen.getAllByRole('listitem')
-  expect(within(linhas[0]).getByText('Sai da pasta em 01/12/2027')).toBeTruthy()
-  expect(within(linhas[1]).queryByText(/Sai da pasta/)).toBeNull() // sem data: nao mostra
+  // 11/12/2026: itens agrupados por subpasta, entao a verificacao e por conteudo
+  // (independente da ordem): so o item COM data mostra "Sai da pasta".
+  expect(screen.getByText('Sai da pasta em 01/12/2027')).toBeTruthy()
+  expect(screen.getAllByText(/Sai da pasta/)).toHaveLength(1)
   expect(dataCurta('2027-12-01T10:00:00Z', 'en')).toBe('01/12/2027')
   expect(dataCurta('nao e data')).toBeNull()
   expect(dataCurta(null)).toBeNull()
