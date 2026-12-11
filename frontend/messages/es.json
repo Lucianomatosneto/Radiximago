@@ -4062,6 +4062,7 @@
     },
     "espessuraDica": "Fino = la resolución original del examen. Los cortes gruesos (mm) suman varios cortes en el modo elegido; no se reduce nada en el volumen.",
     "obliquoDica": "Con la herramienta Líneas: arrastre una línea para mover el corte; arrastre la bolita de color de la punta para GIRAR el plano y angular el corte según la estructura.",
+    "obliquoVistas": "Ajustar el 3D",
     "limiarOsso": "Umbral",
     "limiarOssoRotulo": "Umbral del 3D (HU)",
     "automatico": "automático",

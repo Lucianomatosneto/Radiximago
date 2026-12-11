@@ -4062,6 +4062,7 @@
     },
     "espessuraDica": "Fine = la résolution d’origine de l’examen. Les coupes épaisses (mm) additionnent plusieurs coupes selon le mode choisi ; rien n’est réduit dans le volume.",
     "obliquoDica": "Avec l’outil Lignes : faites glisser une ligne pour déplacer la coupe ; faites glisser la pastille colorée à l’extrémité pour FAIRE PIVOTER le plan et orienter la coupe selon la structure.",
+    "obliquoVistas": "Ajuster la 3D",
     "limiarOsso": "Seuil",
     "limiarOssoRotulo": "Seuil de la 3D (UH)",
     "automatico": "automatique",
