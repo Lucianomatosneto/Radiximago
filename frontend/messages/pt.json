@@ -4062,6 +4062,7 @@
     },
     "espessuraDica": "Fino = a resolução original do exame. Os cortes espessos (mm) somam vários cortes no modo escolhido; nada é reduzido no volume.",
     "obliquoDica": "Com a ferramenta Linhas: arraste uma linha para mover o corte; arraste a bolinha colorida da ponta para GIRAR o plano e angular o corte conforme a estrutura.",
+    "obliquoVistas": "Ajustar o 3D",
     "limiarOsso": "Limiar",
     "limiarOssoRotulo": "Limiar do 3D (HU)",
     "automatico": "automático",

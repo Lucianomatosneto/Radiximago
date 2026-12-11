@@ -276,6 +276,29 @@ const GRUPOS_PAINEL = [
 ] as const
 type ChaveGrupo = (typeof GRUPOS_PAINEL)[number]['chave']
 
+// A2 (11/12/2026, pedido do Luciano): cores LEVES por ícone, agrupadas por
+// função (visualização = azul/ciano, medidas = âmbar, saída = rosa, pastas =
+// verde, ensino = teal), só para "quebrar" a monotonia cinza e dar um pouco de
+// destaque. Classes literais completas para o Tailwind reconhecer no build.
+const COR_ICONE: Record<ChaveGrupo, string> = {
+  protocolos: 'text-violet-300/80',
+  serie: 'text-sky-300/80',
+  janela: 'text-sky-300/80',
+  corte: 'text-sky-300/80',
+  obliquo: 'text-cyan-300/80',
+  tresD: 'text-cyan-300/80',
+  medidas: 'text-amber-300/80',
+  gerar: 'text-rose-300/80',
+  panoramica: 'text-rose-300/80',
+  pasta: 'text-emerald-300/80',
+  momentos: 'text-amber-300/80',
+  aula: 'text-teal-300/80',
+  video: 'text-fuchsia-300/80',
+  planejamento: 'text-orange-300/80',
+  estruturas: 'text-violet-300/80',
+  ficha: 'text-teal-300/80',
+}
+
 function Grupo({ chave, atual, children }: { chave: ChaveGrupo; atual: ChaveGrupo; children: ReactNode }) {
   return <div hidden={chave !== atual} data-grupo={chave}>{children}</div>
 }
@@ -301,7 +324,7 @@ function GradeDoPainel({ atual, aoEscolher, grupos, t, medidas }: {
             atual === chave ? 'bg-white/15 text-white ring-1 ring-white/30' : 'text-slate-400 hover:bg-white/[0.07] hover:text-slate-100'
           }`}
         >
-          <Icone aria-hidden="true" className="h-[18px] w-[18px]" />
+          <Icone aria-hidden="true" className={`h-[18px] w-[18px] ${atual === chave ? '' : COR_ICONE[chave]}`} />
           <span className="text-center">{t(`grupos.${chave}.nome`)}</span>
           {chave === 'medidas' && medidas > 0 && (
             <span aria-hidden="true" className="absolute right-1 top-0.5 rounded-full bg-teal-400/90 px-1 font-mono text-[9px] text-slate-950">{medidas}</span>
@@ -1645,6 +1668,16 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             <div className="grid grid-cols-2 gap-1.5">
               <Pilula ativo={ferramenta === 'linhas'} onClick={() => escolher('linhas')}>{t('ferramenta.linhas')}</Pilula>
               <Pilula onClick={() => cena.current?.restaurarAngulos()}>{t('restaurarAngulos')}</Pilula>
+            </div>
+            {/* A (11/12/2026, pedido do Luciano): ajustar o 3D de dentro do
+                Reformatar - frente, laterais, superior, inferior e posterior */}
+            <div>
+              <p className="mb-1 text-[11px] text-slate-400">{t('obliquoVistas')}</p>
+              <div role="group" aria-label={t('obliquoVistas')} className="grid grid-cols-3 gap-1.5">
+                {VISTAS_3D.map((v) => (
+                  <Pilula key={v} onClick={() => { cena.current?.vista3d(v); setAtivo('tresD') }}>{t(`tres.vista.${v}`)}</Pilula>
+                ))}
+              </div>
             </div>
             {/* girar sem arrastar (01/12/2026): botoes, teclado e angulo digitado */}
             <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] p-2">
