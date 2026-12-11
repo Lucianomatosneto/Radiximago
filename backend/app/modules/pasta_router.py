@@ -38,7 +38,7 @@ from app.modules import orthanc_client
 from app.modules.audit_logs import AuditLog
 from app.modules.auth import obter_usuario_atual
 from app.modules.orthanc_references import OrthancReference
-from app.modules.pasta import DIAS_GUARDAR_PASTA, PastaItem, apagar_itens, expira_em
+from app.modules.pasta import DIAS_GUARDAR_PASTA, PastaItem, PastaNome, apagar_itens, expira_em
 from app.modules.reconstrucao.dicom_derivado import gerar_instancia_colorida
 from app.modules.reconstrucao.router import (
     TRAVA,
@@ -145,8 +145,33 @@ def listar_pasta(
                      or_(PastaItem.estudo_origem_uid == estudo, PastaItem.estudo_uid == estudo))
              .order_by(PastaItem.id.desc()).all())
     usados, total_itens = _uso(db, usuario)
+    nome_pasta = db.query(PastaNome.nome).filter(PastaNome.usuario_id == usuario.id, PastaNome.estudo_uid == estudo).scalar() or ""
     return {"itens": [_saida(i) for i in itens], "bytes_usados": usados, "limite_bytes": LIMITE_BYTES,
-            "itens_usados": total_itens, "limite_itens": LIMITE_ITENS, "dias_guarda": DIAS_GUARDAR_PASTA}
+            "itens_usados": total_itens, "limite_itens": LIMITE_ITENS, "dias_guarda": DIAS_GUARDAR_PASTA,
+            "nome_pasta": nome_pasta}
+
+
+class PedidoNomePasta(BaseModel):
+    estudo: str = Field(..., max_length=64, pattern=UID_DICOM)
+    nome: str = Field("", max_length=60, pattern=r"^[\w\s.,()/+-]*$")
+
+
+@router.put("/nome")
+def definir_nome_pasta(pedido: PedidoNomePasta, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    """Nome que a pessoa deu a sua Pasta do exame deste estudo (11/12/2026).
+    So um rotulo pessoal (o estudo ja e anonimo); vazio = sem nome. Um por
+    (pessoa, estudo): se ja existe, atualiza."""
+    nome = pedido.nome.strip()
+    registro = (db.query(PastaNome)
+                .filter(PastaNome.usuario_id == usuario.id, PastaNome.estudo_uid == pedido.estudo)
+                .one_or_none())
+    if registro is None:
+        registro = PastaNome(usuario_id=usuario.id, estudo_uid=pedido.estudo, nome=nome)
+        db.add(registro)
+    else:
+        registro.nome = nome
+    db.commit()
+    return {"nome_pasta": nome}
 
 
 # --------------------------------------------------------------------- reformatacao

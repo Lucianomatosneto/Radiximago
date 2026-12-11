@@ -4235,6 +4235,8 @@
     },
     "pasta": {
       "secao": "Exam folder ({n})",
+      "nomePasta": "Folder name (optional)",
+      "nomePastaExemplo": "e.g. Tooth 36 study",
       "lista": "Exam folder items",
       "vazia": "Nothing saved yet. Use \"Save to my folder\" (reformat) or the 3D rotation capture.",
       "espaco": "Folder space used",

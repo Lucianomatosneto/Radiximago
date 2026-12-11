@@ -4235,6 +4235,8 @@
     },
     "pasta": {
       "secao": "Carpeta del examen ({n})",
+      "nomePasta": "Nombre de esta carpeta (opcional)",
+      "nomePastaExemplo": "ej.: Estudio del diente 36",
       "lista": "Ítems de la carpeta del examen",
       "vazia": "Todavía no hay nada guardado. Use \"Guardar en mi carpeta\" (reformateo) o la adquisición en rotación del 3D.",
       "espaco": "Espacio usado en la carpeta",
