@@ -4024,7 +4024,7 @@
       "tresD": "3D",
       "medidas": "Measurements ({n})",
       "gerar": "Reformat along the chosen axis",
-      "ficha": "Curation record and notes",
+      "ficha": "Curation findings and notes",
       "momentos": "Best moments",
       "protocolos": "One-click protocols",
       "aula": "Guided lesson and exercise",
@@ -4659,8 +4659,8 @@
         "dica": "Structures painted by curation shown inside the 3D"
       },
       "ficha": {
-        "nome": "Record",
-        "dica": "Image record information"
+        "nome": "Findings",
+        "dica": "Image findings information"
       },
       "video": {
         "nome": "Video",
