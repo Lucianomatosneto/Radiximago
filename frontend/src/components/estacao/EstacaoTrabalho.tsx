@@ -23,7 +23,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Clapperboard,
   ArrowLeft, ArrowUpRight, Camera, LogOut, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, Columns3, Contrast, Crosshair, Expand, Keyboard, LayoutGrid,
   LayoutPanelLeft, Maximize2, Minimize2, Move, PanelRightClose, PanelRightOpen, RotateCcw, Ruler, Scan, Shrink, Square,
-  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, Undo2, Redo2, Wand2, Activity, SquareStack, Rotate3d, Scissors, Spline, FolderOpen, Star, GraduationCap, Bone, Shapes, FileText, Download, X, type LucideIcon,
+  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, Undo2, Redo2, Wand2, Activity, SquareStack, Rotate3d, Scissors, Spline, FolderOpen, Star, GraduationCap, Bone, Shapes, FileText, Download, X, PanelTopOpen, type LucideIcon,
 } from 'lucide-react'
 import { useConfirmacao } from '../useConfirmacao'
 import { Pilula, Secao } from './partes'
@@ -431,6 +431,14 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [perfilAberto, setPerfilAberto] = useState<string | null>(null)
   // 05/12/2026: o painel da direita virou uma grade de icones; so a secao escolhida aparece
   const [grupoPainel, setGrupoPainel] = useState<ChaveGrupo>('protocolos')
+  // 11/12/2026 (pedido do Luciano): ao entrar no Reformatar (obliquo), a grade
+  // de icones recolhe e vira uma barrinha "Acesse os recursos aqui" no topo,
+  // liberando a largura do painel para os recursos do Reformatar. A barrinha
+  // traz a grade de volta para navegar a outra secao.
+  const [gradeRecolhida, setGradeRecolhida] = useState(false)
+  useEffect(() => {
+    setGradeRecolhida(grupoPainel === 'obliquo')
+  }, [grupoPainel])
   // "Salvar como" da tomografia/RM (item 12): lista com caixinhas dos 4 tipos
   const [salvarComoAberto, setSalvarComoAberto] = useState(false)
   const [salvandoComo, setSalvandoComo] = useState(false)
@@ -1513,7 +1521,18 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       {/* ------------------------------------------------ painel */}
       {painel ? (
         <aside aria-label={t('painel')} className={`w-[300px] min-h-0 overflow-y-auto rounded-2xl ${vidro}`}>
-          <GradeDoPainel atual={grupoPainel} aoEscolher={setGrupoPainel} grupos={gruposVisiveis} t={t} medidas={medidas.length} />
+          {gradeRecolhida ? (
+            <button
+              type="button"
+              onClick={() => setGradeRecolhida(false)}
+              className="sticky top-0 z-10 flex w-full items-center justify-end gap-1.5 border-b border-white/[0.08] bg-slate-950/80 px-3 py-2 text-[11px] text-slate-300 backdrop-blur hover:text-white"
+            >
+              <PanelTopOpen aria-hidden="true" className="h-3.5 w-3.5" />
+              {t('acessarRecursos')}
+            </button>
+          ) : (
+            <GradeDoPainel atual={grupoPainel} aoEscolher={setGrupoPainel} grupos={gruposVisiveis} t={t} medidas={medidas.length} />
+          )}
           <Grupo chave="ficha" atual={grupoPainel}>
           {painelFicha && (
             <Secao titulo={t('secao.ficha')}>

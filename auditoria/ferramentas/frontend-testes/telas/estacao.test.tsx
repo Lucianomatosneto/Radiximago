@@ -797,6 +797,21 @@ it('desfazer e refazer a angulação: os botões habilitam conforme o histórico
   expect(refazer().disabled).toBe(true)
 })
 
+// ------------------------------------------------------------------ 11/12/2026: Reformatar recolhe a grade de ícones
+it('Reformatar recolhe a grade de ícones; a barra "Acesse os recursos" traz de volta', async () => {
+  await abrir()
+  // no início a grade de ícones aparece
+  expect(screen.getByRole('group', { name: 'Funções do painel' })).toBeTruthy()
+  // entrar no Reformatar (Ângulo) recolhe a grade e mostra a barra
+  painel('Ângulo')
+  await waitFor(() => expect(screen.queryByRole('group', { name: 'Funções do painel' })).toBeNull())
+  const barra = screen.getByRole('button', { name: 'Acesse os recursos aqui' })
+  // clicar na barra traz a grade de volta (para navegar a outra seção)
+  fireEvent.click(barra)
+  expect(screen.getByRole('group', { name: 'Funções do painel' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Acesse os recursos aqui' })).toBeNull()
+})
+
 it('dica da ferramenta escolhida embaixo da tela', async () => {
   await abrir()
   const dica = document.querySelector('[data-dica-ferramenta]')!
