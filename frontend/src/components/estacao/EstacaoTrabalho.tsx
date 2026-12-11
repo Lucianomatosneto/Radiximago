@@ -1646,6 +1646,16 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               <Pilula ativo={ferramenta === 'linhas'} onClick={() => escolher('linhas')}>{t('ferramenta.linhas')}</Pilula>
               <Pilula onClick={() => cena.current?.restaurarAngulos()}>{t('restaurarAngulos')}</Pilula>
             </div>
+            {/* A (11/12/2026, pedido do Luciano): ajustar o 3D de dentro do
+                Reformatar - frente, laterais, superior, inferior e posterior */}
+            <div>
+              <p className="mb-1 text-[11px] text-slate-400">{t('obliquoVistas')}</p>
+              <div role="group" aria-label={t('obliquoVistas')} className="grid grid-cols-3 gap-1.5">
+                {VISTAS_3D.map((v) => (
+                  <Pilula key={v} onClick={() => { cena.current?.vista3d(v); setAtivo('tresD') }}>{t(`tres.vista.${v}`)}</Pilula>
+                ))}
+              </div>
+            </div>
             {/* girar sem arrastar (01/12/2026): botoes, teclado e angulo digitado */}
             <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] p-2">
               <p className="mb-1.5 flex items-center justify-between text-xs text-slate-300">

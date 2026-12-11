@@ -4062,6 +4062,7 @@
     },
     "espessuraDica": "Thin = the exam's original resolution. Thick slabs (mm) combine several slices in the chosen mode; the volume itself is never reduced.",
     "obliquoDica": "With the Lines tool: drag a line to move the slice; drag the coloured dot at its end to ROTATE the plane and angle the slice to the structure.",
+    "obliquoVistas": "Adjust the 3D",
     "limiarOsso": "Threshold",
     "limiarOssoRotulo": "3D threshold (HU)",
     "automatico": "automatic",
