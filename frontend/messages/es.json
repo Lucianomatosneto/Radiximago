@@ -4324,7 +4324,12 @@
         "gerando": "Generando…",
         "fechar": "Cerrar",
         "semSelecao": "Elija al menos una imagen.",
-        "erro": "No se pudo generar la película."
+        "erro": "No se pudo generar la película.",
+        "previa": "Previsualizar ({n} cuadros)",
+        "previaCarregando": "Montando vista previa…",
+        "previaTitulo": "Vista previa de la película",
+        "previaAlt": "Cuadro {n} de la vista previa",
+        "erroPrevia": "No se pudo montar la vista previa."
       }
     },
     "voltarVisualizador": "Visor",

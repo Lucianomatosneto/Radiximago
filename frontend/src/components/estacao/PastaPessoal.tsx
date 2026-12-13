@@ -123,6 +123,11 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
   const [filmeLayout, setFilmeLayout] = useState<[number, number]>([2, 2])
   const [filmeNome, setFilmeNome] = useState('')
   const [gerandoFilme, setGerandoFilme] = useState(false)
+  // Fase 2b (13/12/2026): prévia das imagens já arrumadas na grade escolhida,
+  // antes de gerar o PDF. previa=null → ainda não pré-visualizou.
+  const [previa, setPrevia] = useState<string[] | null>(null)
+  const [carregandoPrevia, setCarregandoPrevia] = useState(false)
+  const previaUrls = useRef<string[]>([])
   // C part 2 (11/12/2026): nome que a pessoa deu a esta Pasta do exame.
   const [nomePasta, setNomePasta] = useState('')
 
@@ -140,6 +145,9 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
   useEffect(() => {
     void carregar()
   }, [carregar, versao])
+
+  // Fase 2b: libera as miniaturas da prévia quando o componente sai de cena.
+  useEffect(() => () => { previaUrls.current.forEach((u) => URL.revokeObjectURL(u)) }, [])
 
   // mantem o campo em sincronia com o servidor (so quando o valor salvo muda,
   // nao atrapalha quem esta digitando)
@@ -224,13 +232,62 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
     }
   }
 
+  function limparPrevia() {
+    previaUrls.current.forEach((u) => URL.revokeObjectURL(u))
+    previaUrls.current = []
+    setPrevia(null)
+  }
+
   function alternarFilme(id: number) {
+    limparPrevia() // mudou a escolha: a prévia antiga não vale mais
     setFilmeSel((atual) => {
       const novo = new Set(atual)
       if (novo.has(id)) novo.delete(id)
       else novo.add(id)
       return novo
     })
+  }
+
+  function escolherLayout(c: number, l: number) {
+    limparPrevia() // mudou o formato: refaz a prévia
+    setFilmeLayout([c, l])
+  }
+
+  function fecharFilme() {
+    limparPrevia()
+    setFilmeAberto(false)
+  }
+
+  async function montarPrevia() {
+    if (!uso) return
+    const ids = [...filmeSel]
+    if (!ids.length) { setErro(t('filme.semSelecao')); return }
+    setCarregandoPrevia(true)
+    setErro('')
+    const quadros = filmeLayout[0] * filmeLayout[1]
+    const itensSel = ids
+      .map((id) => uso.itens.find((it) => it.id === id))
+      .filter((it): it is ItemPasta => Boolean(it))
+    const novas: string[] = []
+    try {
+      for (const it of itensSel) {
+        for (let k = 1; k <= it.total_imagens && novas.length < quadros; k++) {
+          const r = await fetch(`${API}/pasta/${it.id}/imagem/${k}`, { credentials: 'include' })
+          if (!r.ok) continue
+          novas.push(URL.createObjectURL(await r.blob()))
+        }
+        if (novas.length >= quadros) break
+      }
+      if (!novas.length) throw new Error('vazio')
+      limparPrevia()
+      previaUrls.current = novas
+      setPrevia(novas)
+    } catch {
+      novas.forEach((u) => URL.revokeObjectURL(u))
+      setErro(t('filme.erroPrevia'))
+    } finally {
+      setCarregandoPrevia(false)
+    }
   }
 
   async function gerarFilme() {
@@ -252,7 +309,7 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
       a.download = 'radix-filme.pdf'
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 10_000)
-      setFilmeAberto(false)
+      fecharFilme()
     } catch {
       setErro(t('filme.erro'))
     } finally {
@@ -432,7 +489,7 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
           <div className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-white/10 bg-slate-950 text-slate-100 shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
               <h3 className="text-sm font-semibold">{t('filme.titulo')}</h3>
-              <button type="button" onClick={() => setFilmeAberto(false)} aria-label={t('filme.fechar')} className="rounded p-1 text-slate-400 hover:bg-white/10 hover:text-white">
+              <button type="button" onClick={fecharFilme} aria-label={t('filme.fechar')} className="rounded p-1 text-slate-400 hover:bg-white/10 hover:text-white">
                 <X aria-hidden="true" className="h-4 w-4" />
               </button>
             </div>
@@ -453,7 +510,7 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
                 {LAYOUTS_FILME.map(([c, l]) => {
                   const ativo = filmeLayout[0] === c && filmeLayout[1] === l
                   return (
-                    <button key={`${c}x${l}`} type="button" onClick={() => setFilmeLayout([c, l])} aria-pressed={ativo}
+                    <button key={`${c}x${l}`} type="button" onClick={() => escolherLayout(c, l)} aria-pressed={ativo}
                       className={`rounded-lg border px-1 py-1.5 font-mono text-[11px] ${ativo ? 'border-teal-300/60 bg-teal-300/15 text-white' : 'border-white/10 text-slate-300 hover:border-white/25'}`}>
                       {c}×{l}
                     </button>
@@ -466,6 +523,23 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
                   className={`${CAMPO} font-sans placeholder:text-slate-500`} />
               </label>
               <p className="mt-2 text-[11px] leading-snug text-slate-500">{t('filme.aviso')}</p>
+              <button type="button" onClick={() => void montarPrevia()} disabled={carregandoPrevia || filmeSel.size === 0}
+                className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1.5 text-slate-200 enabled:hover:border-white/25 enabled:hover:text-white disabled:opacity-40">
+                <Eye aria-hidden="true" className="h-3.5 w-3.5" />
+                {carregandoPrevia ? t('filme.previaCarregando') : t('filme.previa', { n: filmeLayout[0] * filmeLayout[1] })}
+              </button>
+              {previa && (
+                <div className="mt-2 grid gap-0.5 rounded-lg bg-black p-1" style={{ gridTemplateColumns: `repeat(${filmeLayout[0]}, minmax(0, 1fr))` }}
+                  role="group" aria-label={t('filme.previaTitulo')}>
+                  {Array.from({ length: filmeLayout[0] * filmeLayout[1] }).map((_, i) => (
+                    <div key={i} className="relative aspect-square overflow-hidden bg-slate-900">
+                      {previa[i]
+                        ? <img src={previa[i]} alt={t('filme.previaAlt', { n: i + 1 })} className="h-full w-full object-contain" />
+                        : <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-slate-700">·</span>}
+                    </div>
+                  ))}
+                </div>
+              )}
               {erro && <p className="mt-2 text-[11px] text-red-300">{erro}</p>}
             </div>
             <div className="border-t border-white/10 px-4 py-3">

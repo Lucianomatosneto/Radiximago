@@ -4324,7 +4324,12 @@
         "gerando": "Génération…",
         "fechar": "Fermer",
         "semSelecao": "Choisissez au moins une image.",
-        "erro": "Impossible de générer le film."
+        "erro": "Impossible de générer le film.",
+        "previa": "Aperçu ({n} cases)",
+        "previaCarregando": "Construction de l'aperçu…",
+        "previaTitulo": "Aperçu du film",
+        "previaAlt": "Case {n} de l'aperçu",
+        "erroPrevia": "Impossible de construire l'aperçu."
       }
     },
     "voltarVisualizador": "Visualiseur",
