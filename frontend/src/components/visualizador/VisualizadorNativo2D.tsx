@@ -1,0 +1,120 @@
+'use client'
+
+/**
+ * VISUALIZADOR 2D NATIVO (13/12/2026) - Fatia 1.
+ *
+ * Mostra uma serie 2D com o Cornerstone DENTRO da tela do Radix, no lugar do
+ * iframe do OHIF. Nesta fatia ele ainda NAO e usado por nenhuma tela (entra so
+ * na Fatia 2, atras de um alternador na Curadoria) - aqui ele apenas EXISTE e
+ * e testado, para o OHIF seguir intacto enquanto validamos o nativo.
+ *
+ * O que faz: exibe, janela (brilho/contraste), zoom, mover e passa os cortes
+ * (roda do mouse). As medidas (regua/angulo) ficam para a fatia seguinte.
+ */
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { carregarPilha2d } from '../../lib/estacao/pilha2d'
+import { montarVisor2d, type Visor2d, type NomeFerramenta2d } from '../../lib/estacao/motor2d'
+
+const FERRAMENTAS_2D: NomeFerramenta2d[] = ['janela', 'mover', 'zoom', 'cortes']
+
+export default function VisualizadorNativo2D({
+  estudo,
+  serie,
+  className,
+}: {
+  /** StudyInstanceUID da imagem */
+  estudo: string
+  /** SeriesInstanceUID; pode vir vazio (o visor descobre a serie pelo estudo) */
+  serie?: string | null
+  className?: string
+}) {
+  const t = useTranslations('Visualizador.nativo')
+  const areaRef = useRef<HTMLDivElement | null>(null)
+  const visorRef = useRef<Visor2d | null>(null)
+  const [carregando, setCarregando] = useState(true)
+  const [erro, setErro] = useState(false)
+  const [ferramenta, setFerramenta] = useState<NomeFerramenta2d>('janela')
+  // bump para "tentar de novo" recomecar o efeito
+  const [tentativa, setTentativa] = useState(0)
+
+  useEffect(() => {
+    let cancelado = false
+    setCarregando(true)
+    setErro(false)
+    const area = areaRef.current
+    if (!area) return
+    ;(async () => {
+      try {
+        const ids = await carregarPilha2d(estudo, serie)
+        if (cancelado) return
+        const visor = await montarVisor2d(area, ids)
+        if (cancelado) {
+          visor.destruir()
+          return
+        }
+        visorRef.current = visor
+        visor.aplicarFerramenta('janela')
+        setFerramenta('janela')
+        setCarregando(false)
+      } catch {
+        if (!cancelado) {
+          setErro(true)
+          setCarregando(false)
+        }
+      }
+    })()
+    return () => {
+      cancelado = true
+      visorRef.current?.destruir()
+      visorRef.current = null
+    }
+  }, [estudo, serie, tentativa])
+
+  const escolher = useCallback((nome: NomeFerramenta2d) => {
+    visorRef.current?.aplicarFerramenta(nome)
+    setFerramenta(nome)
+  }, [])
+
+  return (
+    <div className={`relative h-full w-full bg-black ${className ?? ''}`} data-testid="visor-nativo-2d">
+      {/* barra de ferramentas */}
+      <div className="absolute left-2 top-2 z-10 flex gap-1 rounded-md bg-black/60 p-1">
+        {FERRAMENTAS_2D.map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => escolher(n)}
+            aria-pressed={ferramenta === n}
+            className={`rounded px-2 py-1 text-xs ${
+              ferramenta === n ? 'bg-sky-600 text-white' : 'bg-white/10 text-white/80 hover:bg-white/20'
+            }`}
+          >
+            {t(n)}
+          </button>
+        ))}
+      </div>
+
+      {/* onde o Cornerstone desenha */}
+      <div ref={areaRef} className="h-full w-full" />
+
+      {carregando && (
+        <div className="absolute inset-0 flex items-center justify-center text-sm text-white/80">
+          {t('carregando')}
+        </div>
+      )}
+      {erro && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-sm text-white/80">
+          <span>{t('erro')}</span>
+          <button
+            type="button"
+            onClick={() => setTentativa((n) => n + 1)}
+            className="rounded bg-sky-600 px-3 py-1 text-white hover:bg-sky-500"
+          >
+            {t('tentar')}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
