@@ -1,0 +1,60 @@
+// @vitest-environment jsdom
+//
+// VISUALIZADOR 2D NATIVO (13/12/2026, Fatia 1):
+// frontend/src/components/visualizador/VisualizadorNativo2D.tsx.
+// Mostra uma serie 2D com o Cornerstone no lugar do iframe do OHIF. Aqui a
+// camada de dados (pilha2d) e o motor (motor2d) sao SIMULADOS: confere-se o
+// carregando -> imagem, a troca de ferramenta e o erro + "tentar de novo".
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const visorFake = { aplicarFerramenta: vi.fn(), destruir: vi.fn() }
+
+vi.mock('../../../../frontend/src/lib/estacao/pilha2d', () => ({ carregarPilha2d: vi.fn() }))
+vi.mock('../../../../frontend/src/lib/estacao/motor2d', () => ({ montarVisor2d: vi.fn() }))
+
+import VisualizadorNativo2D from '../../../../frontend/src/components/visualizador/VisualizadorNativo2D'
+import { carregarPilha2d } from '../../../../frontend/src/lib/estacao/pilha2d'
+import { montarVisor2d } from '../../../../frontend/src/lib/estacao/motor2d'
+import { montarTela } from './apoio/montar'
+
+const mPilha = carregarPilha2d as unknown as ReturnType<typeof vi.fn>
+const mMontar = montarVisor2d as unknown as ReturnType<typeof vi.fn>
+
+beforeEach(() => {
+  mPilha.mockReset()
+  mMontar.mockReset()
+  visorFake.aplicarFerramenta.mockReset()
+  visorFake.destruir.mockReset()
+  mMontar.mockResolvedValue(visorFake)
+})
+afterEach(() => cleanup())
+
+describe('VisualizadorNativo2D', () => {
+  it('carrega a serie e monta a pilha (janela no botao esquerdo)', async () => {
+    mPilha.mockResolvedValue(['a', 'b'])
+    montarTela(<VisualizadorNativo2D estudo="1.2.est" serie="1.2.serie" />)
+    expect(screen.getByText('Carregando imagem…')).toBeTruthy()
+    await waitFor(() => expect(mMontar).toHaveBeenCalled())
+    expect(mPilha).toHaveBeenCalledWith('1.2.est', '1.2.serie')
+    expect(visorFake.aplicarFerramenta).toHaveBeenCalledWith('janela')
+    await waitFor(() => expect(screen.queryByText('Carregando imagem…')).toBeNull())
+  })
+
+  it('trocar para Zoom aplica a ferramenta no visor', async () => {
+    mPilha.mockResolvedValue(['a'])
+    montarTela(<VisualizadorNativo2D estudo="1.2.est" serie={null} />)
+    await waitFor(() => expect(mMontar).toHaveBeenCalled())
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom' }))
+    expect(visorFake.aplicarFerramenta).toHaveBeenCalledWith('zoom')
+  })
+
+  it('erro ao carregar: mostra aviso e "tentar de novo" recomeca', async () => {
+    mPilha.mockRejectedValueOnce(new Error('falha-dicomweb')).mockResolvedValueOnce(['a'])
+    montarTela(<VisualizadorNativo2D estudo="1.2.est" serie="1.2.serie" />)
+    await waitFor(() => expect(screen.getByText('Não foi possível carregar a imagem.')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+    await waitFor(() => expect(mPilha).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(mMontar).toHaveBeenCalled())
+  })
+})

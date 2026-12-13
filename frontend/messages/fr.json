@@ -949,6 +949,17 @@
       "botaoCopiar": "Copier",
       "copiado": "Copié ✓",
       "copiar": "Copier {rotulo}"
+    },
+    "nativo": {
+      "titulo": "Visionneuse native",
+      "beta": "beta",
+      "carregando": "Chargement de l'image…",
+      "erro": "Impossible de charger l'image.",
+      "tentar": "Réessayer",
+      "janela": "Luminosité/contraste",
+      "mover": "Déplacer",
+      "zoom": "Zoom",
+      "cortes": "Faire défiler les images"
     }
   },
   "Curadoria": {

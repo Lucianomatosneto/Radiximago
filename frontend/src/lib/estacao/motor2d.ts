@@ -1,0 +1,80 @@
+'use client'
+
+/**
+ * MOTOR 2D (13/12/2026) - desenha uma serie 2D numa PILHA (StackViewport) do
+ * Cornerstone, direto numa tela do Radix (sem o iframe do OHIF).
+ *
+ * Reaproveita o mesmo motor da Estacao (iniciarMotor) e as mesmas ferramentas
+ * (janela/WindowLevel, mover/Pan, zoom, cortes/StackScroll). A diferenca para a
+ * Estacao e que aqui NAO ha volume 3D: e uma unica imagem por vez, e a roda do
+ * mouse passa de um corte para o outro (como o OHIF faz no 2D).
+ *
+ * "ao lado do OHIF": este motor nao substitui nada por si so - quem o usa e o
+ * componente VisualizadorNativo2D, que so entra quando a tela pedir.
+ */
+import { iniciarMotor, core, tools, FERRAMENTAS } from './motor'
+
+/** ferramentas do visor 2D (subconjunto das da Estacao) */
+export type NomeFerramenta2d = 'janela' | 'mover' | 'zoom' | 'cortes'
+
+export interface Visor2d {
+  /** escolhe a ferramenta do botao esquerdo do mouse */
+  aplicarFerramenta(nome: NomeFerramenta2d): void
+  /** desliga tudo (chamar ao sair da tela) */
+  destruir(): void
+}
+
+let contador = 0
+
+/**
+ * Liga o motor, cria a pilha com os cortes `imageIds` dentro de `elemento` e
+ * devolve um controle para trocar a ferramenta e destruir depois.
+ */
+export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]): Promise<Visor2d> {
+  await iniciarMotor()
+  contador += 1
+  const motorId = `radix-visor2d-${contador}`
+  const viewportId = `${motorId}-vp`
+  const grupoId = `${motorId}-grupo`
+
+  const motor = new core.RenderingEngine(motorId)
+  motor.enableElement({
+    viewportId,
+    type: core.Enums.ViewportType.STACK,
+    element: elemento,
+    defaultOptions: { background: [0, 0, 0] as [number, number, number] },
+  } as never)
+  const vp = motor.getViewport(viewportId) as unknown as {
+    setStack: (ids: string[], indice?: number) => Promise<void>
+    render: () => void
+  }
+  await vp.setStack(imageIds, 0)
+  vp.render()
+
+  const B = tools.Enums.MouseBindings
+  const grupo = tools.ToolGroupManager.createToolGroup(grupoId)!
+  grupo.addViewport(viewportId, motorId)
+  const QUATRO: NomeFerramenta2d[] = ['janela', 'mover', 'zoom', 'cortes']
+  QUATRO.forEach((n) => grupo.addTool(FERRAMENTAS[n]))
+
+  // Botao esquerdo = ferramenta escolhida; a roda SEMPRE passa os cortes.
+  const aplicarFerramenta = (novo: NomeFerramenta2d) => {
+    QUATRO.forEach((n) => {
+      try { grupo.setToolPassive(FERRAMENTAS[n]) } catch { /* ainda nao ativa */ }
+    })
+    const bind =
+      novo === 'cortes'
+        ? [{ mouseButton: B.Primary }, { mouseButton: B.Wheel }]
+        : [{ mouseButton: B.Primary }]
+    grupo.setToolActive(FERRAMENTAS[novo], { bindings: bind })
+    if (novo !== 'cortes') grupo.setToolActive(FERRAMENTAS.cortes, { bindings: [{ mouseButton: B.Wheel }] })
+  }
+  aplicarFerramenta('janela')
+
+  const destruir = () => {
+    try { tools.ToolGroupManager.destroyToolGroup(grupoId) } catch { /* ja destruido */ }
+    try { (motor as unknown as { destroy: () => void }).destroy() } catch { /* ja destruido */ }
+  }
+
+  return { aplicarFerramenta, destruir }
+}

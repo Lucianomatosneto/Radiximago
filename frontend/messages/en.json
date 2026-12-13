@@ -949,6 +949,17 @@
       "botaoCopiar": "Copy",
       "copiado": "Copied ✓",
       "copiar": "Copy {rotulo}"
+    },
+    "nativo": {
+      "titulo": "Native viewer",
+      "beta": "beta",
+      "carregando": "Loading image…",
+      "erro": "Could not load the image.",
+      "tentar": "Try again",
+      "janela": "Brightness/contrast",
+      "mover": "Pan",
+      "zoom": "Zoom",
+      "cortes": "Scroll images"
     }
   },
   "Curadoria": {
