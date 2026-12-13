@@ -207,6 +207,20 @@ it('serie com cortes inclinados: o 1o quadro se chama "Plano da série"', async 
   expect(within(screen.getByRole('region', { name: 'Axial' })).getByText('Plano da série')).toBeTruthy()
 })
 
+it('A3 (13/12/2026): ocultar/mostrar as informações da série sobre a imagem', async () => {
+  await abrir()
+  await volumeChegou({ nativo: true })
+  const axial = screen.getByRole('region', { name: 'Axial' })
+  expect(within(axial).getByText('Plano da série')).toBeTruthy()
+  const botao = screen.getByRole('button', { name: 'Informações da série (mostrar/ocultar)' })
+  expect(botao.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(botao) // oculta
+  expect(within(axial).queryByText('Plano da série')).toBeNull()
+  expect(botao.getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(botao) // mostra de novo
+  expect(within(axial).getByText('Plano da série')).toBeTruthy()
+})
+
 it('respeita a serie pedida no endereco e troca de serie pelo seletor', async () => {
   await abrir({ serieInicial: '1.2.3.2' })
   expect(motor.abrir).toHaveBeenLastCalledWith('1.2.3', '1.2.3.2', expect.anything())

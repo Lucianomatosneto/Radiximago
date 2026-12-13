@@ -4818,7 +4818,8 @@
         "rodape": "Rádix Imago — educational and research use. Not a report or clinical document."
       }
     },
-    "nomeMedidaPadrao": "Measurement {n}"
+    "nomeMedidaPadrao": "Measurement {n}",
+    "infoSerie": "Series info (show/hide)"
   },
   "Enviar": {
     "botao": "Send",

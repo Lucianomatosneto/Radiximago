@@ -4818,7 +4818,8 @@
         "rodape": "Rádix Imago — uso educativo y de investigación. No es un informe ni documento clínico."
       }
     },
-    "nomeMedidaPadrao": "Medida {n}"
+    "nomeMedidaPadrao": "Medida {n}",
+    "infoSerie": "Información de la serie (mostrar/ocultar)"
   },
   "Enviar": {
     "botao": "Enviar",

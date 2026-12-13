@@ -23,7 +23,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Clapperboard,
   ArrowLeft, ArrowUpRight, Camera, LogOut, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, Columns3, Contrast, Crosshair, Expand, Keyboard, LayoutGrid,
   LayoutPanelLeft, Maximize2, Minimize2, Move, PanelRightClose, PanelRightOpen, RotateCcw, Ruler, Scan, Shrink, Square,
-  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, Undo2, Redo2, Wand2, Activity, SquareStack, Rotate3d, Scissors, Spline, FolderOpen, Star, GraduationCap, Bone, Shapes, FileText, Download, X, PanelTopOpen, type LucideIcon,
+  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, Undo2, Redo2, Wand2, Activity, SquareStack, Rotate3d, Scissors, Spline, FolderOpen, Star, GraduationCap, Bone, Shapes, FileText, Download, X, PanelTopOpen, Eye, EyeOff, type LucideIcon,
 } from 'lucide-react'
 import { useConfirmacao } from '../useConfirmacao'
 import { Pilula, Secao } from './partes'
@@ -443,6 +443,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [layout, setLayout] = useState<Layout>('quatro')
   // linhas de referencia (crosshair) visiveis? (pedido do Luciano, 08/12/2026)
   const [linhasVisiveis, setLinhasVisiveis] = useState(true)
+  // A3 (13/12/2026): mostrar sobre a imagem as informacoes de serie/volume
+  // (nome do plano + corte/janela)? A pessoa pode OCULTAR para ver a imagem limpa.
+  const [infoVisivel, setInfoVisivel] = useState(true)
   const [ativo, setAtivo] = useState<Plano>('axial')
   const [ferramenta, setFerramenta] = useState<NomeFerramenta>('linhas')
   const [painel, setPainel] = useState(true)
@@ -1291,6 +1294,17 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
         >
           <Crosshair aria-hidden="true" className="h-4 w-4" />
         </button>
+        <button
+          type="button"
+          onClick={() => setInfoVisivel((v) => !v)}
+          aria-pressed={infoVisivel}
+          aria-label={t('infoSerie')}
+          title={t('infoSerie')}
+          data-teste="alternar-info-serie"
+          className={`flex h-8 w-9 shrink-0 items-center justify-center rounded-lg transition ${infoVisivel ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}
+        >
+          {infoVisivel ? <Eye aria-hidden="true" className="h-4 w-4" /> : <EyeOff aria-hidden="true" className="h-4 w-4" />}
+        </button>
         {barraAcoes && (
           // BUG-14: em tela estreita (ex.: 1150 px) as acoes rolam de lado em vez
           // de empurrar para fora os botoes do canto (painel, tela cheia, ajuda)
@@ -1494,11 +1508,13 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                   <X aria-hidden="true" className="h-3 w-3" />
                 </button>
               )}
-              {/* rotulo do plano, com a cor das linhas dele */}
-              <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5 rounded-md bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
-                <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: COR[p] }} />
-                {p === 'axial' && volume?.nativo ? t('planoDaSerie') : t(`plano.${p}`)}
-              </div>
+              {/* rotulo do plano, com a cor das linhas dele (A3: ocultavel) */}
+              {infoVisivel && (
+                <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5 rounded-md bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+                  <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: COR[p] }} />
+                  {p === 'axial' && volume?.nativo ? t('planoDaSerie') : t(`plano.${p}`)}
+                </div>
+              )}
               {/* controles no proprio quadro (01/12/2026): zoom, mover e brilho/contraste com o mouse */}
               <div
                 role="toolbar"
@@ -1536,8 +1552,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                   {t('tresDAguarda', { pct: volume.progresso })}
                 </p>
               )}
-              {/* corte e janela no alto (embaixo fica a regua de escala, em mm) */}
-              {i && p !== 'tresD' && (
+              {/* corte e janela no alto (embaixo fica a regua de escala, em mm) — A3: ocultavel */}
+              {infoVisivel && i && p !== 'tresD' && (
                 <span className="pointer-events-none absolute left-2 top-8 rounded bg-black/45 px-1.5 py-0.5 font-mono text-[10px] leading-tight text-slate-300">
                   {t('corteDe', { n: i.corte, total: i.total })} · {Math.round(i.zoom * 100)}%
                   {i.largura !== null && <><br />{t('larguraNivel', { l: i.largura, n: i.nivel ?? '' })}</>}
