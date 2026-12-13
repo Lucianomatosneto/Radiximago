@@ -266,6 +266,9 @@ export function DialogoPrancha({
   const grupos = gruposTodos.filter((g) => g.itens.length > 0)
   const [chave, setChave] = useState(grupos[grupos.length > 1 ? 1 : 0]?.chave ?? '')
   const [porFolha, setPorFolha] = useState<1 | 2 | 3>(2)
+  // 13/12/2026: colunas da GRADE (só quando a folha é "só imagens", sem o painel
+  // de informações). 1 = empilhado (padrão); 2 ou 3 formam uma grade.
+  const [colunas, setColunas] = useState<1 | 2 | 3>(1)
   const [campos, setCampos] = useState<Campo[]>(CAMPOS)
   const [comMarcacoes, setComMarcacoes] = useState(true)
   // 05/12/2026 (Documento Mestre 7.2): melhores momentos das imagens escolhidas
@@ -338,6 +341,8 @@ export function DialogoPrancha({
       curation_ids: grupo.itens.map((i) => i.curation_id),
       numeros: grupo.itens.map((i) => i.numero),
       por_folha: porFolha,
+      // a grade só vale sem o painel de informações (senão volta a 1 = empilhado)
+      colunas: campos.length === 0 ? colunas : 1,
       com_informacoes: campos.length > 0,
       campos,
       com_marcacoes: comMarcacoes,
@@ -580,6 +585,20 @@ export function DialogoPrancha({
             ))}
           </div>
         </fieldset>
+
+        {campos.length === 0 && (
+          <fieldset className="mb-4" data-teste="colunas-prancha">
+            <legend className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{t('layoutTitulo')}</legend>
+            <div className="flex gap-3">
+              {([1, 2, 3] as const).map((c) => (
+                <button key={c} type="button" onClick={() => setColunas(c)} aria-pressed={colunas === c} className={opcao(colunas === c)}>
+                  <span className="font-mono text-base font-medium">{c === 1 ? t('layoutEmpilhado') : `${c}×${porFolha}`}</span>
+                  <span className="text-[11px] text-slate-400">{c === 1 ? t('layoutDicaUma') : t('layoutDica', { n: c * porFolha })}</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        )}
 
         <fieldset className="mb-3" data-teste="campos-prancha">
           <legend className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{t('dadosTitulo')}</legend>

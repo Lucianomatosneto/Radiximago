@@ -2561,7 +2561,11 @@
     "previa": "Pré-visualizar a prancha",
     "atualizarPrevia": "Atualizar a prévia",
     "previaTitulo": "Prévia da prancha",
-    "fecharPrevia": "Fechar a prévia"
+    "fecharPrevia": "Fechar a prévia",
+    "layoutTitulo": "Layout (grade)",
+    "layoutEmpilhado": "Empilhado",
+    "layoutDicaUma": "uma embaixo da outra",
+    "layoutDica": "{n} por folha"
   },
   "SegundaOpiniao": {
     "titulo": "Segunda opinião",

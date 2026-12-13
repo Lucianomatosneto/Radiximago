@@ -2561,7 +2561,11 @@
     "previa": "Preview the layout sheet",
     "atualizarPrevia": "Update the preview",
     "previaTitulo": "Layout sheet preview",
-    "fecharPrevia": "Close the preview"
+    "fecharPrevia": "Close the preview",
+    "layoutTitulo": "Layout (grid)",
+    "layoutEmpilhado": "Stacked",
+    "layoutDicaUma": "one below the other",
+    "layoutDica": "{n} per sheet"
   },
   "SegundaOpiniao": {
     "titulo": "Second opinion",

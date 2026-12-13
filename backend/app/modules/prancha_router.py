@@ -74,6 +74,9 @@ class PedidoPrancha(BaseModel):
     # numero de cada imagem na tela (o mesmo "#3" que a pessoa ve); opcional
     numeros: Optional[List[int]] = Field(default=None, max_length=MAX_IMAGENS_PRANCHA)
     por_folha: Literal[1, 2, 3] = 2
+    # 13/12/2026: colunas da grade (so no modo "sem informacoes"). 1 = layout
+    # historico (empilhado). >1 arruma as imagens numa grade colunas x por_folha.
+    colunas: Literal[1, 2, 3] = 1
     com_informacoes: bool = True
     # quais dados vao ao lado da imagem (None = todos) - etapa E
     campos: Optional[List[Literal["tipo", "regiao", "achados", "descricao", "marcadores"]]] = Field(
@@ -158,7 +161,7 @@ def _montar(db: Session, pedido: PedidoPrancha, usuario: User | None = None) -> 
                 itens.append(ItemPrancha(numero=proximo + k, curation_id=0, imagem_png=momento.imagem_png,
                                          linhas=linhas_do_momento(momento)))
         com_informacoes = pedido.com_informacoes and pedido.campos != []
-        paginas = montar_paginas(itens, pedido.por_folha, com_informacoes)
+        paginas = montar_paginas(itens, pedido.por_folha, com_informacoes, colunas=pedido.colunas)
     return paginas, list(vistos)
 
 

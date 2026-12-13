@@ -2561,7 +2561,11 @@
     "previa": "Aperçu de la planche",
     "atualizarPrevia": "Mettre à jour l’aperçu",
     "previaTitulo": "Aperçu de la planche",
-    "fecharPrevia": "Fermer l’aperçu"
+    "fecharPrevia": "Fermer l’aperçu",
+    "layoutTitulo": "Disposition (grille)",
+    "layoutEmpilhado": "Empilé",
+    "layoutDicaUma": "l'une sous l'autre",
+    "layoutDica": "{n} par feuille"
   },
   "SegundaOpiniao": {
     "titulo": "Second avis",

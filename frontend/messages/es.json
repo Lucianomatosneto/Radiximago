@@ -2561,7 +2561,11 @@
     "previa": "Vista previa de la lámina",
     "atualizarPrevia": "Actualizar la vista previa",
     "previaTitulo": "Vista previa de la lámina",
-    "fecharPrevia": "Cerrar la vista previa"
+    "fecharPrevia": "Cerrar la vista previa",
+    "layoutTitulo": "Diseño (cuadrícula)",
+    "layoutEmpilhado": "Apilado",
+    "layoutDicaUma": "una debajo de la otra",
+    "layoutDica": "{n} por hoja"
   },
   "SegundaOpiniao": {
     "titulo": "Segunda opinión",

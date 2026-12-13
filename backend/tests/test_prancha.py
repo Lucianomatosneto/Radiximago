@@ -6,6 +6,7 @@ Prancha de estudo: imagens empilhadas a esquerda e informacoes a direita,
 import io
 import zipfile
 
+import pytest
 from PIL import Image
 
 from app.modules import prancha, prancha_router
@@ -62,6 +63,29 @@ def test_sem_informacoes_a_imagem_usa_a_largura_toda():
     pagina = prancha.montar_paginas(itens, por_folha=2, com_informacoes=False)[0]
     y = prancha.TOPO_CONTEUDO + 300
     assert pagina.getpixel((prancha.LARGURA * 3 // 4, y)) == (0, 0, 0)
+
+
+def test_grade_colunas_arruma_imagens_lado_a_lado():
+    # 13/12/2026: layout em grade (colunas x por_folha), só imagens. 2x2 = 4 por folha.
+    itens = [prancha.ItemPrancha(numero=n, curation_id=n, imagem_png=_png(valor=0)) for n in range(1, 5)]
+    paginas = prancha.montar_paginas(itens, por_folha=2, colunas=2)
+    assert len(paginas) == 1
+    pagina = paginas[0]
+    colunas, linhas = 2, 2
+    largura_col = (prancha.LARGURA - 2 * prancha.MARGEM - prancha.VAO_COLUNAS * (colunas - 1)) // colunas
+    altura_linha = (prancha.ALTURA - prancha.RODAPE_ALTURA - prancha.TOPO_CONTEUDO - prancha.VAO_LINHAS * (linhas - 1)) // linhas
+    # cada uma das 4 células tem uma imagem preta no seu centro (prova a grade 2x2)
+    for lin in range(linhas):
+        for col in range(colunas):
+            cx = prancha.MARGEM + col * (largura_col + prancha.VAO_COLUNAS) + largura_col // 2
+            cy = prancha.TOPO_CONTEUDO + lin * (altura_linha + prancha.VAO_LINHAS) + altura_linha // 2
+            assert pagina.getpixel((cx, cy)) == (0, 0, 0)
+
+
+def test_colunas_invalida_recusada():
+    item = [prancha.ItemPrancha(numero=1, curation_id=1, imagem_png=_png(valor=0))]
+    with pytest.raises(ValueError):
+        prancha.montar_paginas(item, colunas=4)  # type: ignore[arg-type]
 
 
 def test_texto_muito_longo_nao_quebra_a_folha():
