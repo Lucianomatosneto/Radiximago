@@ -1558,6 +1558,10 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                   {t('corteDe', { n: i.corte, total: i.total })} · {Math.round(i.zoom * 100)}%
                   {i.largura !== null && <><br />{t('larguraNivel', { l: i.largura, n: i.nivel ?? '' })}</>}
                   {i.inclinacao !== null && i.inclinacao !== undefined && i.inclinacao !== 0 && <><br />∠ {numero(i.inclinacao, 1)}°</>}
+                  {/* A3 (13/12/2026): série e volume (matriz · voxel · escala) sobre a imagem */}
+                  {volume?.dimensoes && volume.espacamento && (
+                    <><br />{volume.dimensoes.join('×')} · {numero(Math.min(...volume.espacamento), 2)} mm · {volume.escala?.emHu ? 'HU' : t('escalaPropria')}</>
+                  )}
                 </span>
               )}
             </section>
