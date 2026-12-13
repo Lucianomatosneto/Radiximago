@@ -120,10 +120,36 @@ function normaisPorVertice(pts: [number, number][]): [number, number][] {
 const arred1 = (n: number) => Math.round(n * 10) / 10
 
 /**
+ * Largura (mm) resultante de arrastar o ponteiro a partir do centro da linha:
+ * projeta o vetor (ponteiro - centro) na normal e converte px -> mm. Como a
+ * faixa é simétrica, a largura total é o dobro da distância perpendicular.
+ * Devolve 0 se a escala for inválida (sem divisão por zero).
+ */
+export function larguraArrastada(
+  centro: [number, number],
+  normal: [number, number],
+  ponteiro: [number, number],
+  escalaPxPorMm: number,
+): number {
+  if (!(escalaPxPorMm > 0)) return 0
+  const dx = ponteiro[0] - centro[0]
+  const dy = ponteiro[1] - centro[1]
+  const distPx = Math.abs(dx * normal[0] + dy * normal[1])
+  return (2 * distPx) / escalaPxPorMm
+}
+
+/**
  * Caminhos SVG da faixa lateral: a borda à esquerda, a borda à direita (cada
  * uma a `meiaLarguraPx` da curva) e a banda preenchida entre elas. Com menos de
  * 2 pontos ou largura não-positiva, devolve tudo vazio.
  */
+/** centro e normal no VÉRTICE do meio da curva (para pôr o handle de arrasto). */
+export function meioDaCurva(tela: [number, number][]): { centro: [number, number]; normal: [number, number] } | null {
+  if (tela.length < 2) return null
+  const i = Math.floor(tela.length / 2)
+  return { centro: tela[i], normal: normaisPorVertice(tela)[i] }
+}
+
 export function faixasLaterais(
   tela: [number, number][],
   meiaLarguraPx: number,

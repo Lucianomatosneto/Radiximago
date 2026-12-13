@@ -4353,7 +4353,8 @@
       "cancelar": "Annuler",
       "salvaNaPasta": "Enregistré dans votre dossier : {total} images (panoramique + coupes). Voyez-les dans « Dossier de l’examen ».",
       "publicada": "Publiée dans l’étude : panoramique + {cortes} coupes transversales.",
-      "erro": "Impossible de générer la panoramique. Réessayez."
+      "erro": "Impossible de générer la panoramique. Réessayez.",
+      "arrastarLargura": "Glisser pour régler la largeur"
     },
     "medidasEscala": "Mesures en millimètres calculées à partir de l’examen lui-même (taille du pixel et espacement entre coupes du DICOM), pas de la taille de l’écran.",
     "medidasSemEscala": "Cet examen n’indique pas la taille du pixel (Pixel Spacing) : les mesures s’affichent, mais l’échelle en millimètres N’est PAS garantie.",
