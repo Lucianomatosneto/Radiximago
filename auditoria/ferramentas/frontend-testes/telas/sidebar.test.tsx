@@ -181,6 +181,13 @@ describe('menu recolhido', () => {
     expect(screen.getByRole('button', { name: 'Abrir o menu de navegação' })).toBeTruthy()
   })
 
+  it('P7 (13/12/2026): por padrão a coluna começa recolhida (sem preferência salva)', async () => {
+    window.localStorage.removeItem('radix-menu-recolhido')
+    servidorFalso({ 'GET /auth/me': { corpo: sessao('estudante') }, 'GET /shares/recebidas/novas': { corpo: { quantidade: 0 } } })
+    montarTela(<Sidebar />)
+    expect(await screen.findByRole('button', { name: 'Abrir o menu de navegação' })).toBeTruthy()
+  })
+
   it('tela estreita (celular): comeca recolhido em qualquer tela', async () => {
     const original = window.matchMedia
     window.matchMedia = vi.fn((consulta: string) => ({
