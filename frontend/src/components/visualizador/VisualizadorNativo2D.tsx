@@ -16,7 +16,7 @@ import { useTranslations } from 'next-intl'
 import { carregarPilha2d } from '../../lib/estacao/pilha2d'
 import { montarVisor2d, type Visor2d, type NomeFerramenta2d } from '../../lib/estacao/motor2d'
 
-const FERRAMENTAS_2D: NomeFerramenta2d[] = ['janela', 'mover', 'zoom', 'cortes']
+const FERRAMENTAS_2D: NomeFerramenta2d[] = ['janela', 'mover', 'zoom', 'cortes', 'regua', 'angulo']
 
 export default function VisualizadorNativo2D({
   estudo,

@@ -45,7 +45,7 @@ vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
       destroyToolGroup: (id: string) => h.chamadas.grupoDestruido.push(id),
     },
   },
-  FERRAMENTAS: { janela: 'WindowLevel', mover: 'Pan', zoom: 'Zoom', cortes: 'StackScroll' },
+  FERRAMENTAS: { janela: 'WindowLevel', mover: 'Pan', zoom: 'Zoom', cortes: 'StackScroll', distancia: 'Length', angulo: 'Angle' },
 }))
 
 import { montarVisor2d } from '../../../../frontend/src/lib/estacao/motor2d'
@@ -89,6 +89,17 @@ describe('montarVisor2d', () => {
     visor.aplicarFerramenta('cortes')
     const cortes = c.ativadas.find((a) => a.nome === 'StackScroll')
     expect(cortes?.bind).toEqual([{ mouseButton: 1 }, { mouseButton: 'wheel' }])
+    visor.destruir()
+  })
+
+  it('regua e angulo viram as ferramentas Length/Angle no botao esquerdo', async () => {
+    const visor = await montarVisor2d(elemento, ['a'])
+    c.ativadas.length = 0
+    visor.aplicarFerramenta('regua')
+    expect(c.ativadas.find((a) => a.nome === 'Length')?.bind).toEqual([{ mouseButton: 1 }])
+    c.ativadas.length = 0
+    visor.aplicarFerramenta('angulo')
+    expect(c.ativadas.find((a) => a.nome === 'Angle')?.bind).toEqual([{ mouseButton: 1 }])
     visor.destruir()
   })
 

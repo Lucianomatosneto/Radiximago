@@ -49,6 +49,14 @@ describe('VisualizadorNativo2D', () => {
     expect(visorFake.aplicarFerramenta).toHaveBeenCalledWith('zoom')
   })
 
+  it('a regua (medida) aciona a ferramenta no visor', async () => {
+    mPilha.mockResolvedValue(['a'])
+    montarTela(<VisualizadorNativo2D estudo="1.2.est" serie="1.2.serie" />)
+    await waitFor(() => expect(mMontar).toHaveBeenCalled())
+    fireEvent.click(screen.getByRole('button', { name: 'Régua' }))
+    expect(visorFake.aplicarFerramenta).toHaveBeenCalledWith('regua')
+  })
+
   it('erro ao carregar: mostra aviso e "tentar de novo" recomeca', async () => {
     mPilha.mockRejectedValueOnce(new Error('falha-dicomweb')).mockResolvedValueOnce(['a'])
     montarTela(<VisualizadorNativo2D estudo="1.2.est" serie="1.2.serie" />)

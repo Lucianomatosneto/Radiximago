@@ -15,7 +15,19 @@
 import { iniciarMotor, core, tools, FERRAMENTAS } from './motor'
 
 /** ferramentas do visor 2D (subconjunto das da Estacao) */
-export type NomeFerramenta2d = 'janela' | 'mover' | 'zoom' | 'cortes'
+export type NomeFerramenta2d = 'janela' | 'mover' | 'zoom' | 'cortes' | 'regua' | 'angulo'
+
+/** nomes amigaveis -> chaves de FERRAMENTAS (regua = Length, angulo = Angle) */
+const MAPA: Record<NomeFerramenta2d, keyof typeof FERRAMENTAS> = {
+  janela: 'janela',
+  mover: 'mover',
+  zoom: 'zoom',
+  cortes: 'cortes',
+  regua: 'distancia',
+  angulo: 'angulo',
+}
+const nomeMotor = (n: NomeFerramenta2d) => FERRAMENTAS[MAPA[n]]
+const TODAS: NomeFerramenta2d[] = ['janela', 'mover', 'zoom', 'cortes', 'regua', 'angulo']
 
 export interface Visor2d {
   /** escolhe a ferramenta do botao esquerdo do mouse */
@@ -54,20 +66,21 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
   const B = tools.Enums.MouseBindings
   const grupo = tools.ToolGroupManager.createToolGroup(grupoId)!
   grupo.addViewport(viewportId, motorId)
-  const QUATRO: NomeFerramenta2d[] = ['janela', 'mover', 'zoom', 'cortes']
-  QUATRO.forEach((n) => grupo.addTool(FERRAMENTAS[n]))
+  TODAS.forEach((n) => grupo.addTool(nomeMotor(n)))
 
   // Botao esquerdo = ferramenta escolhida; a roda SEMPRE passa os cortes.
+  // As medidas (regua/angulo) ficam PASSIVAS quando nao escolhidas: o desenho
+  // continua visivel, mas so a ferramenta ativa cria/edita.
   const aplicarFerramenta = (novo: NomeFerramenta2d) => {
-    QUATRO.forEach((n) => {
-      try { grupo.setToolPassive(FERRAMENTAS[n]) } catch { /* ainda nao ativa */ }
+    TODAS.forEach((n) => {
+      try { grupo.setToolPassive(nomeMotor(n)) } catch { /* ainda nao ativa */ }
     })
     const bind =
       novo === 'cortes'
         ? [{ mouseButton: B.Primary }, { mouseButton: B.Wheel }]
         : [{ mouseButton: B.Primary }]
-    grupo.setToolActive(FERRAMENTAS[novo], { bindings: bind })
-    if (novo !== 'cortes') grupo.setToolActive(FERRAMENTAS.cortes, { bindings: [{ mouseButton: B.Wheel }] })
+    grupo.setToolActive(nomeMotor(novo), { bindings: bind })
+    if (novo !== 'cortes') grupo.setToolActive(nomeMotor('cortes'), { bindings: [{ mouseButton: B.Wheel }] })
   }
   aplicarFerramenta('janela')
 
