@@ -13,7 +13,9 @@ from pydicom.uid import ExplicitVRLittleEndian, SecondaryCaptureImageStorage, ge
 from app.modules import orthanc_client
 from app.modules.audit_logs import AuditLog
 from app.modules.pasta import PastaItem
-from app.modules.prancha_cortes import CortePrancha, corte_do_dicom, montar_prancha_cortes, prancha_em_pdf
+from app.modules.prancha_cortes import (
+    CortePrancha, corte_do_dicom, filme_em_pdf, montar_filme, montar_grade, montar_prancha_cortes, prancha_em_pdf,
+)
 from app.modules.users import UserRole
 from tests.conftest import cabecalho_auth, obter_token
 
@@ -79,6 +81,25 @@ def test_monta_folhas_numeradas_com_regua_e_recusa_pedidos_ruins():
     with pytest.raises(ValueError):
         montar_prancha_cortes([corte] * 401, "x", 20)
     pdf = prancha_em_pdf([corte] * 3, "Teste", 6)
+    assert pdf.startswith(b"%PDF")
+
+
+def test_montar_grade_e_filme_layouts():
+    # FILME (Grupo E, 13/12/2026): motor comum colunas x linhas + layouts do filme
+    corte = CortePrancha(imagem=_cinza(), legenda="Corte X", pixel_mm=0.2)
+    # grade 2x2 = 4 por folha -> 5 imagens dão 2 folhas
+    paginas = montar_grade([corte] * 5, "Filme", 2, 2)
+    assert len(paginas) == 2 and paginas[0].size == (1240, 1754)
+    # o filme só aceita layouts da lista (1x2, 2x2, 3x3… valem)
+    assert len(montar_filme([corte], "x", 1, 2)) == 1
+    assert len(montar_filme([corte] * 9, "x", 3, 3)) == 1
+    with pytest.raises(ValueError):
+        montar_filme([corte], "x", 5, 5)  # layout fora da lista
+    with pytest.raises(ValueError):
+        montar_grade([corte], "x", 0, 2)  # layout inválido
+    with pytest.raises(ValueError):
+        montar_grade([], "x", 2, 2)  # sem cortes
+    pdf = filme_em_pdf([corte] * 2, "Filme", 2, 1)
     assert pdf.startswith(b"%PDF")
 
 

@@ -91,15 +91,23 @@ def _regua(desenho: ImageDraw.ImageDraw, x: int, y: int, px_por_mm: float) -> No
     desenho.text((x + comprimento + 6, y - 16), "10 mm", fill=(250, 204, 21), font=_fonte(14, True))
 
 
-def montar_prancha_cortes(cortes: list[CortePrancha], titulo: str, por_folha: int = 12,
-                          data: datetime | None = None) -> list[Image.Image]:
-    if por_folha not in GRADES:
-        raise ValueError("Escolha 6, 12 ou 20 cortes por folha.")
+# LAYOUTS DO FILME (13/12/2026, Grupo E): grades colunas x linhas que o
+# montador de impressão oferece (o usuário escolhe o formato e arrasta as
+# imagens). Pequenos o bastante para caber legíveis numa folha A4.
+LAYOUTS_FILME: set[tuple[int, int]] = {(1, 1), (1, 2), (2, 1), (2, 2), (2, 3), (3, 3), (3, 4), (4, 5)}
+
+
+def montar_grade(cortes: list[CortePrancha], titulo: str, colunas: int, linhas: int,
+                 data: datetime | None = None) -> list[Image.Image]:
+    """Motor comum: monta os cortes numa grade colunas x linhas (A4), paginando.
+    A prancha de cortes e o filme (Grupo E) usam este mesmo motor."""
+    if colunas < 1 or linhas < 1:
+        raise ValueError("Layout inválido: colunas e linhas devem ser ≥ 1.")
     if not cortes:
         raise ValueError("Nenhum corte para a prancha.")
     if len(cortes) > MAX_CORTES_PRANCHA:
         raise ValueError(f"Cortes demais para a prancha (máximo {MAX_CORTES_PRANCHA}).")
-    colunas, linhas = GRADES[por_folha]
+    por_folha = colunas * linhas
     data_texto = (data or datetime.now(timezone.utc)).strftime("%d/%m/%Y")
     topo, rodape, vao = 130, 90, 14
     largura_celula = (LARGURA_A4 - 2 * MARGEM - (colunas - 1) * vao) // colunas
@@ -137,8 +145,32 @@ def montar_prancha_cortes(cortes: list[CortePrancha], titulo: str, por_folha: in
     return paginas
 
 
+def montar_prancha_cortes(cortes: list[CortePrancha], titulo: str, por_folha: int = 12,
+                          data: datetime | None = None) -> list[Image.Image]:
+    """Prancha de cortes "atlas" (6/12/20 por folha) — delega ao motor comum."""
+    if por_folha not in GRADES:
+        raise ValueError("Escolha 6, 12 ou 20 cortes por folha.")
+    colunas, linhas = GRADES[por_folha]
+    return montar_grade(cortes, titulo, colunas, linhas, data)
+
+
+def montar_filme(cortes: list[CortePrancha], titulo: str, colunas: int, linhas: int,
+                 data: datetime | None = None) -> list[Image.Image]:
+    """FILME (Grupo E): as imagens escolhidas num layout colunas x linhas."""
+    if (colunas, linhas) not in LAYOUTS_FILME:
+        raise ValueError("Layout de filme não suportado.")
+    return montar_grade(cortes, titulo, colunas, linhas, data)
+
+
 def prancha_em_pdf(cortes: list[CortePrancha], titulo: str, por_folha: int = 12) -> bytes:
     return em_pdf(montar_prancha_cortes(cortes, titulo, por_folha))
 
 
-__all__ = ["CortePrancha", "DPI", "corte_do_dicom", "montar_prancha_cortes", "prancha_em_pdf", "MAX_CORTES_PRANCHA"]
+def filme_em_pdf(cortes: list[CortePrancha], titulo: str, colunas: int, linhas: int) -> bytes:
+    return em_pdf(montar_filme(cortes, titulo, colunas, linhas))
+
+
+__all__ = [
+    "CortePrancha", "DPI", "corte_do_dicom", "montar_grade", "montar_prancha_cortes",
+    "montar_filme", "prancha_em_pdf", "filme_em_pdf", "MAX_CORTES_PRANCHA", "LAYOUTS_FILME",
+]
