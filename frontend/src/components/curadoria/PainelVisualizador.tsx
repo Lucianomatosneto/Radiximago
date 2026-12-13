@@ -1,7 +1,8 @@
 'use client'
 
-import { forwardRef } from 'react'
+import { forwardRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import VisualizadorNativo2D from '../visualizador/VisualizadorNativo2D'
 import SegundaOpiniaoBanner, { ReviewInfo } from './SegundaOpiniaoBanner'
 import StatusBadge from '../StatusBadge'
 import PainelDadosSobrepostos from './PainelDadosSobrepostos'
@@ -99,6 +100,12 @@ const PainelVisualizador = forwardRef<HTMLElement, {
   ref
 ) {
   const t = useTranslations('Curadoria.visualizador')
+  // ALTERNADOR BETA (13/12/2026, Fatia 2): troca o iframe do OHIF pelo
+  // visualizador 2D NATIVO (Cornerstone). Padrao OHIF; so aparece quando ha
+  // StudyInstanceUID (o nativo precisa dele). O OHIF segue intacto - trocar
+  // apenas escolhe qual dos dois a tela monta.
+  const [nativo, setNativo] = useState(false)
+  const podeNativo = !!viewerInfo?.study_instance_uid
   const viewerPronto = !!(viewerInfo?.abrivel && viewerInfo.viewer_url)
   const urlViewer =
     viewerPronto && dadosNaColuna
@@ -152,6 +159,24 @@ const PainelVisualizador = forwardRef<HTMLElement, {
                     <kbd className="ml-0.5 rounded-sm border border-current/40 px-1 font-mono text-[10px] opacity-80">M</kbd>
                   </button>
                 )}
+                {podeNativo && (
+                  <button
+                    type="button"
+                    onClick={() => setNativo((v) => !v)}
+                    aria-pressed={nativo}
+                    title={nativo ? t('usarOhif') : t('usarNativo')}
+                    className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                      nativo
+                        ? 'border-sky-400 bg-sky-500 text-white'
+                        : 'border-sky-400/60 bg-sky-400/15 text-sky-200 hover:bg-sky-400/25'
+                    }`}
+                  >
+                    {nativo ? t('ohifRotulo') : t('nativoRotulo')}
+                    {!nativo && (
+                      <span className="rounded-sm bg-sky-400/30 px-1 text-[10px] uppercase">{t('beta')}</span>
+                    )}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={onAlternarAjustar}
@@ -197,6 +222,11 @@ const PainelVisualizador = forwardRef<HTMLElement, {
           <div className="flex h-full items-center justify-center text-slate-400">
             {t('carregandoVisualizador')}
           </div>
+        ) : nativo && podeNativo ? (
+          <VisualizadorNativo2D
+            estudo={viewerInfo!.study_instance_uid!}
+            serie={viewerInfo?.series_instance_uid ?? null}
+          />
         ) : viewerPronto ? (
           <iframe
             ref={iframeRef}
