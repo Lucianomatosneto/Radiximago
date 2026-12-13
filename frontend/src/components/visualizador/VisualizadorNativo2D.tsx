@@ -78,8 +78,9 @@ export default function VisualizadorNativo2D({
 
   return (
     <div className={`relative h-full w-full bg-black ${className ?? ''}`} data-testid="visor-nativo-2d">
-      {/* barra de ferramentas */}
-      <div className="absolute left-2 top-2 z-10 flex gap-1 rounded-md bg-black/60 p-1">
+      {/* barra de ferramentas (canto superior DIREITO: o esquerdo e usado pela
+          caixa de dados sobreposta da Curadoria) */}
+      <div className="absolute right-2 top-2 z-10 flex gap-1 rounded-md bg-black/60 p-1">
         {FERRAMENTAS_2D.map((n) => (
           <button
             key={n}

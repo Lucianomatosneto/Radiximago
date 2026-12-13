@@ -1072,7 +1072,12 @@
       "naoDisponivel": "Impossible de charger le visualiseur pour cette image.",
       "marcarImagem": "Marquer l’image",
       "fecharMarcacao": "Fermer le marquage",
-      "atalhoMarcar": "Ouvrir/fermer l’image de marquage (touche M)"
+      "atalhoMarcar": "Ouvrir/fermer l’image de marquage (touche M)",
+      "nativoRotulo": "Natif",
+      "ohifRotulo": "OHIF",
+      "beta": "beta",
+      "usarNativo": "Essayer la visionneuse native (beta)",
+      "usarOhif": "Revenir à OHIF"
     },
     "marcador": {
       "removerMarcacao": "✕ Retirer le marquage",

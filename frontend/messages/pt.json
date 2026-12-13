@@ -1072,7 +1072,12 @@
       "naoDisponivel": "Não foi possível carregar o visualizador para esta imagem.",
       "marcarImagem": "Marcar imagem",
       "fecharMarcacao": "Fechar marcação",
-      "atalhoMarcar": "Abrir/fechar a imagem para marcação (tecla M)"
+      "atalhoMarcar": "Abrir/fechar a imagem para marcação (tecla M)",
+      "nativoRotulo": "Nativo",
+      "ohifRotulo": "OHIF",
+      "beta": "beta",
+      "usarNativo": "Testar o visualizador nativo (beta)",
+      "usarOhif": "Voltar ao OHIF"
     },
     "marcador": {
       "removerMarcacao": "✕ Remover marcação",

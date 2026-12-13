@@ -1072,7 +1072,12 @@
       "naoDisponivel": "No fue posible cargar el visor para esta imagen.",
       "marcarImagem": "Marcar imagen",
       "fecharMarcacao": "Cerrar marcación",
-      "atalhoMarcar": "Abrir/cerrar la imagen para marcación (tecla M)"
+      "atalhoMarcar": "Abrir/cerrar la imagen para marcación (tecla M)",
+      "nativoRotulo": "Nativo",
+      "ohifRotulo": "OHIF",
+      "beta": "beta",
+      "usarNativo": "Probar el visor nativo (beta)",
+      "usarOhif": "Volver a OHIF"
     },
     "marcador": {
       "removerMarcacao": "✕ Quitar marcación",

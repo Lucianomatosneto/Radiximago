@@ -1072,7 +1072,12 @@
       "naoDisponivel": "Couldn't load the viewer for this image.",
       "marcarImagem": "Mark image",
       "fecharMarcacao": "Close marking",
-      "atalhoMarcar": "Open/close the marking image (M key)"
+      "atalhoMarcar": "Open/close the marking image (M key)",
+      "nativoRotulo": "Native",
+      "ohifRotulo": "OHIF",
+      "beta": "beta",
+      "usarNativo": "Try the native viewer (beta)",
+      "usarOhif": "Back to OHIF"
     },
     "marcador": {
       "removerMarcacao": "✕ Remove marking",
