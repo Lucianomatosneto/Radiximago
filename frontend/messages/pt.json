@@ -959,7 +959,9 @@
       "janela": "Brilho/contraste",
       "mover": "Mover",
       "zoom": "Zoom",
-      "cortes": "Passar imagens"
+      "cortes": "Passar imagens",
+      "regua": "Régua",
+      "angulo": "Ângulo"
     }
   },
   "Curadoria": {

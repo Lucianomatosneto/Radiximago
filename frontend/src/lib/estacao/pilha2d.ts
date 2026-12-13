@@ -13,6 +13,7 @@
  * (listarSeries) e abrimos a primeira serie que tem cortes - igual ao OHIF.
  */
 import { listarSeries, carregarSerie } from './dados'
+import { buscarCalibracao } from './calibracao'
 
 /**
  * Decide qual serie abrir:
@@ -33,10 +34,16 @@ export async function resolverSerie(estudo: string, serie?: string | null): Prom
 /**
  * Monta a pilha de cortes (imageIds) de uma serie 2D, descobrindo a serie se
  * preciso. Lanca 'sem-imagens' se a serie escolhida nao tiver nenhum corte.
+ *
+ * METROLOGIA (igual a Estacao, BUG-02): aplica a calibracao do curador
+ * (mm_por_pixel) nos metadados ANTES de montar - assim as medidas (regua,
+ * angulo) ja saem na escala fisica certa. Sem calibracao, cai na escala que o
+ * proprio arquivo informar.
  */
 export async function carregarPilha2d(estudo: string, serie?: string | null): Promise<string[]> {
   const uid = await resolverSerie(estudo, serie)
-  const ids = await carregarSerie(estudo, uid)
+  const calibracao = await buscarCalibracao(uid)
+  const ids = await carregarSerie(estudo, uid, calibracao?.mm_por_pixel ?? null)
   if (!ids.length) throw new Error('sem-imagens')
   return ids
 }

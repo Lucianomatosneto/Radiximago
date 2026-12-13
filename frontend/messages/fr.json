@@ -959,7 +959,9 @@
       "janela": "Luminosité/contraste",
       "mover": "Déplacer",
       "zoom": "Zoom",
-      "cortes": "Faire défiler les images"
+      "cortes": "Faire défiler les images",
+      "regua": "Règle",
+      "angulo": "Angle"
     }
   },
   "Curadoria": {

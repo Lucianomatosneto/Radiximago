@@ -9,12 +9,17 @@ vi.mock('../../../../frontend/src/lib/estacao/dados', () => ({
   listarSeries: vi.fn(),
   carregarSerie: vi.fn(),
 }))
+vi.mock('../../../../frontend/src/lib/estacao/calibracao', () => ({
+  buscarCalibracao: vi.fn(),
+}))
 
 import { resolverSerie, carregarPilha2d } from '../../../../frontend/src/lib/estacao/pilha2d'
 import { listarSeries, carregarSerie } from '../../../../frontend/src/lib/estacao/dados'
+import { buscarCalibracao } from '../../../../frontend/src/lib/estacao/calibracao'
 
 const mListar = listarSeries as unknown as ReturnType<typeof vi.fn>
 const mCarregar = carregarSerie as unknown as ReturnType<typeof vi.fn>
+const mCalibrar = buscarCalibracao as unknown as ReturnType<typeof vi.fn>
 
 function serie(uid: string, cortes: number) {
   return { uid, numero: null, modalidade: 'OT', cortes, descricao: '' }
@@ -53,16 +58,27 @@ describe('carregarPilha2d', () => {
   beforeEach(() => {
     mListar.mockReset()
     mCarregar.mockReset()
+    mCalibrar.mockReset()
   })
 
-  it('devolve os cortes da serie resolvida', async () => {
+  it('aplica a calibracao do curador (mm_por_pixel) ao montar os cortes', async () => {
+    mCalibrar.mockResolvedValue({ mm_por_pixel: 0.1 })
     mCarregar.mockResolvedValue(['a', 'b'])
     const ids = await carregarPilha2d('1.2.est', '1.2.serie')
     expect(ids).toEqual(['a', 'b'])
-    expect(mCarregar).toHaveBeenCalledWith('1.2.est', '1.2.serie')
+    expect(mCalibrar).toHaveBeenCalledWith('1.2.serie')
+    expect(mCarregar).toHaveBeenCalledWith('1.2.est', '1.2.serie', 0.1)
+  })
+
+  it('sem calibracao: monta na escala do arquivo (mm = null)', async () => {
+    mCalibrar.mockResolvedValue(null)
+    mCarregar.mockResolvedValue(['a'])
+    await carregarPilha2d('1.2.est', '1.2.serie')
+    expect(mCarregar).toHaveBeenCalledWith('1.2.est', '1.2.serie', null)
   })
 
   it('serie sem cortes: lanca sem-imagens', async () => {
+    mCalibrar.mockResolvedValue(null)
     mCarregar.mockResolvedValue([])
     await expect(carregarPilha2d('1.2.est', '1.2.serie')).rejects.toThrow('sem-imagens')
   })
