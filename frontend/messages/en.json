@@ -4311,7 +4311,21 @@
       "prazo": "Each item is kept for {anos, plural, one {1 year} other {# years}} and then deleted automatically. To keep it, download the ZIP. If the account is deleted, the folder goes with it.",
       "prancha": "PDF sheet",
       "pranchaDica": "A4 sheet with numbered slices, captions and a 10 mm ruler (12 per page), ready to print",
-      "arrastarAbrir": "Drag to the center to open"
+      "arrastarAbrir": "Drag to the center to open",
+      "filme": {
+        "botao": "Assemble print film",
+        "titulo": "Assemble print film",
+        "escolha": "Choose the images",
+        "layout": "Format (columns × rows)",
+        "nome": "Name (optional)",
+        "nomeExemplo": "e.g.: Reformats of 36",
+        "aviso": "Educational use — anonymized images, not validated for diagnosis.",
+        "gerar": "Generate film ({n})",
+        "gerando": "Generating…",
+        "fechar": "Close",
+        "semSelecao": "Choose at least one image.",
+        "erro": "Could not generate the film."
+      }
     },
     "voltarVisualizador": "Viewer",
     "sequencia": "Images in the sequence",

@@ -338,6 +338,45 @@ it('nome editavel da Pasta do exame (C parte 2, 11/12/2026): carrega e salva', a
 })
 
 
+it('montador de filme (Grupo E, 13/12/2026): escolhe imagens + layout e baixa o PDF', async () => {
+  const s = servidorFalso({
+    'GET /pasta?estudo=1.2.3': lista([REF, POUCOS]),
+    'GET /pasta/filme?item=8&colunas=1&linhas=2': { corpo: {} },
+  })
+  const clique = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+  abrir()
+  // abre o montador
+  fireEvent.click(await screen.findByRole('button', { name: 'Montar filme (impressão)' }))
+  const caixa = await screen.findByRole('dialog', { name: 'Montar filme de impressão' })
+  // sem nenhuma imagem escolhida o botao fica desligado
+  const gerar = within(caixa).getByRole('button', { name: /Gerar filme/ })
+  expect(gerar.hasAttribute('disabled')).toBe(true)
+  // escolhe a primeira reformatacao (id 8) e o layout 1x2
+  fireEvent.click(within(caixa).getByRole('checkbox', { name: /Reformatação · sem nome · 21 imagens/ }))
+  fireEvent.click(within(caixa).getByRole('button', { name: '1×2' }))
+  expect(within(caixa).getByRole('button', { name: 'Gerar filme (1)' }).hasAttribute('disabled')).toBe(false)
+  fireEvent.click(within(caixa).getByRole('button', { name: 'Gerar filme (1)' }))
+  await waitFor(() => expect(clique).toHaveBeenCalled())
+  expect(s.pedidos.some((p) => p.caminho === '/pasta/filme?item=8&colunas=1&linhas=2')).toBe(true)
+  clique.mockRestore()
+})
+
+it('montador de filme: erro do servidor mantem a caixa aberta e avisa', async () => {
+  servidorFalso({
+    'GET /pasta?estudo=1.2.3': lista([REF]),
+    'GET /pasta/filme?item=8&colunas=2&linhas=2': { status: 502 },
+  })
+  abrir()
+  fireEvent.click(await screen.findByRole('button', { name: 'Montar filme (impressão)' }))
+  const caixa = await screen.findByRole('dialog', { name: 'Montar filme de impressão' })
+  fireEvent.click(within(caixa).getByRole('checkbox', { name: /Reformatação/ }))
+  fireEvent.click(within(caixa).getByRole('button', { name: 'Gerar filme (1)' }))
+  expect(await within(caixa).findByText('Não foi possível gerar o filme.')).toBeTruthy()
+  // fechar
+  fireEvent.click(within(caixa).getByRole('button', { name: 'Fechar' }))
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Montar filme de impressão' })).toBeNull())
+})
+
 it('prazo de guarda (LGPD, 04/12/2026): a lista diz quanto tempo fica e quando cada item sai', async () => {
   servidorFalso({ 'GET /pasta?estudo=1.2.3': lista([ROT, REF]) })
   abrir()

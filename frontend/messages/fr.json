@@ -4311,7 +4311,21 @@
       "prazo": "Chaque élément reste {anos, plural, one {1 an} other {# ans}} puis est supprimé automatiquement. Pour le conserver, téléchargez le ZIP. Si le compte est supprimé, le dossier part avec lui.",
       "prancha": "Planche PDF",
       "pranchaDica": "Feuille A4 avec les coupes numérotées, la légende et une règle de 10 mm (12 par feuille), à imprimer",
-      "arrastarAbrir": "Glisser au centre pour ouvrir"
+      "arrastarAbrir": "Glisser au centre pour ouvrir",
+      "filme": {
+        "botao": "Monter le film d'impression",
+        "titulo": "Monter le film d'impression",
+        "escolha": "Choisissez les images",
+        "layout": "Format (colonnes × lignes)",
+        "nome": "Nom (facultatif)",
+        "nomeExemplo": "Ex. : Reformatages du 36",
+        "aviso": "Usage éducatif — images anonymisées, non validé pour le diagnostic.",
+        "gerar": "Générer le film ({n})",
+        "gerando": "Génération…",
+        "fechar": "Fermer",
+        "semSelecao": "Choisissez au moins une image.",
+        "erro": "Impossible de générer le film."
+      }
     },
     "voltarVisualizador": "Visualiseur",
     "sequencia": "Images de la séquence",
