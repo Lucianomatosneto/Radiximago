@@ -459,6 +459,47 @@ def gerar_angulos_3d(pedido: PedidoAngulos3d, usuario: User = Depends(obter_usua
     return _saida(item)
 
 
+# --------------------------------------------------------------------- filme (Grupo E, 13/12/2026)
+@router.get("/filme")
+def filme_da_pasta(
+    item: list[int] = Query(..., description="IDs dos itens da pasta que entram no filme"),
+    colunas: int = Query(..., ge=1, le=4),
+    linhas: int = Query(..., ge=1, le=5),
+    titulo: str | None = Query(None, max_length=90),
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """FILME DE IMPRESSÃO (Grupo E): monta as imagens dos itens ESCOLHIDOS num
+    layout colunas x linhas (1x1, 1x2, 2x1, 2x2, 2x3, 3x3, 3x4, 4x5) e devolve
+    o PDF. Só do dono dos itens. Reusa o motor da prancha (prancha_cortes)."""
+    from app.modules.prancha_cortes import LAYOUTS_FILME, MAX_CORTES_PRANCHA, corte_do_dicom, filme_em_pdf
+
+    if (colunas, linhas) not in LAYOUTS_FILME:
+        raise HTTPException(status_code=422, detail="Layout de filme não suportado.")
+    if not item:
+        raise HTTPException(status_code=422, detail="Escolha ao menos um item para o filme.")
+    cortes = []
+    for item_id in item:
+        it = _item_do_dono(db, item_id, usuario)  # 404 se não for do dono
+        for ident in list(it.instancias_orthanc):
+            if len(cortes) >= MAX_CORTES_PRANCHA:
+                break
+            try:
+                cortes.append(corte_do_dicom(orthanc_client.obter_arquivo_instancia(ident)))
+            except Exception:  # noqa: BLE001 - imagem ilegível: o filme sai sem ela
+                continue
+    if not cortes:
+        raise HTTPException(status_code=502, detail="Não foi possível ler as imagens escolhidas.")
+    titulo_final = (titulo or f"Filme · {len(cortes)} imagens")[:90]
+    pdf = filme_em_pdf(cortes, titulo_final, colunas, linhas)
+    db.add(AuditLog(usuario_id=usuario.id, acao="pasta_filme", entidade="pasta_item", entidade_id=item[0],
+                    resultado="sucesso",
+                    detalhes=f"Filme de impressão {colunas}x{linhas}: {len(cortes)} imagens de {len(item)} itens."))
+    db.commit()
+    return Response(content=pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": disposicao_de_arquivo("radix-filme.pdf", baixar=True)})
+
+
 # --------------------------------------------------------------------- ver, baixar, apagar
 @router.get("/{item_id}/imagem/{n}")
 def imagem_do_item(item_id: int, n: int = Path(..., ge=1, le=10000), usuario: User = Depends(obter_usuario_atual),
