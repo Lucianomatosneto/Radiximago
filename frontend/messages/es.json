@@ -1014,7 +1014,12 @@
       "sugestaoEnviada": "Enviada al curador. Él revisa sus marcaciones y decide si la publica en el banco de imágenes.",
       "sugestaoGuardada": "Guardada en Mis imágenes con sus marcaciones. Puede continuar y enviarla al curador después.",
       "avisoModoProfessor": "Usted está marcando las imágenes que envió. Complete la ficha y los dibujos y elija \"Enviar al curador\" (él revisa y publica en el banco de imágenes) o \"Guardar en Mis imágenes\" (queda solo con usted).",
-      "erroSemResposta": "El servidor no respondió o tuvo un error interno. Si continúa, avise al soporte (registro: docker compose logs radix-api)."
+      "erroSemResposta": "El servidor no respondió o tuvo un error interno. Si continúa, avise al soporte (registro: docker compose logs radix-api).",
+      "modo": {
+        "titulo": "Modo de curaduría",
+        "completa": "Completa",
+        "metadados": "Solo anonimización y región"
+      }
     },
     "dadosSobrepostos": {
       "status": "Estado",
