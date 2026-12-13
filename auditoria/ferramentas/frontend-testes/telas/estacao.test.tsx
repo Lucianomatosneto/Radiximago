@@ -955,7 +955,9 @@ it('panoramica (04/12): tracar a arcada no axial, desfazer, Backspace, Esc, salv
   })
   expect(screen.getByText(/3 de até 60 pontos/)).toBeTruthy()
   const tracado = screen.getByRole('img', { name: 'Curva da arcada marcada no axial' })
-  expect(tracado.querySelectorAll('circle')).toHaveLength(2)
+  // marcadores de ponto (o handle de arrastar a largura, role="slider", não conta)
+  expect(tracado.querySelectorAll('circle:not([role="slider"])')).toHaveLength(2)
+  expect(tracado.querySelector('[role="slider"]')).toBeTruthy() // handle de arrastar a largura presente
   // Backspace tira o ultimo; o botao "desfazer" tambem
   fireEvent.keyDown(window, { key: 'Backspace' })
   expect(screen.getByText(/2 de até 60 pontos/)).toBeTruthy()

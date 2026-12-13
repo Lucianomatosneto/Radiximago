@@ -45,7 +45,7 @@ import {
 } from '../../lib/estacao/inicioFim'
 import PainelPanoramica from './PainelPanoramica'
 import CalibrarMedidas from './CalibrarMedidas'
-import { LIMITES, MAX_PONTOS, caminhoSuave, escalaTelaPorMm, faixasLaterais, type Parametro, type PontoArcada } from '../../lib/estacao/arcada'
+import { LIMITES, MAX_PONTOS, caminhoSuave, escalaTelaPorMm, faixasLaterais, larguraArrastada, limitar, meioDaCurva, type Parametro, type PontoArcada } from '../../lib/estacao/arcada'
 import { PREDEFINICOES_3D, SEM_RECORTE, VISTAS_3D, type ModoRecorte, type Predefinicao3d, type Recorte } from '../../lib/estacao/transferencia'
 import { JANELAS, type ChaveJanela } from '../../lib/estacao/escala'
 import { PROTOCOLOS, type Protocolo } from '../../lib/estacao/protocolos'
@@ -167,7 +167,8 @@ function AlcaArrastar({ rotulo, aoArrastar, children }: { rotulo: string; aoArra
 /** previa da curva da arcada por cima do axial (acompanha zoom e deslocamento).
  *  `largura` (mm) desenha a faixa que a reconstrução pega à esquerda e à direita
  *  da linha (os cortes transversais pegam metade para cada lado). */
-function TracadoArcada({ pontos, naTela, rotulo, largura }: { pontos: PontoArcada[]; naTela: (mundo: number[]) => [number, number] | null; rotulo: string; largura: number }) {
+function TracadoArcada({ pontos, naTela, rotulo, largura, onLargura, arrastarRotulo }: { pontos: PontoArcada[]; naTela: (mundo: number[]) => [number, number] | null; rotulo: string; largura: number; onLargura?: (mm: number) => void; arrastarRotulo?: string }) {
+  const svgRef = useRef<SVGSVGElement>(null)
   const pares = pontos
     .map((p) => ({ mundo: p.mundo, tela: naTela(p.mundo) }))
     .filter((x): x is { mundo: number[]; tela: [number, number] } => x.tela !== null)
@@ -175,12 +176,30 @@ function TracadoArcada({ pontos, naTela, rotulo, largura }: { pontos: PontoArcad
   const tela = pares.map((x) => x.tela)
   // largura em mm -> meia-largura em px de tela, pela escala dos próprios pontos
   const escala = pares.length >= 2 ? escalaTelaPorMm(pares[0].mundo, pares[pares.length - 1].mundo, pares[0].tela, pares[pares.length - 1].tela) : 0
-  const { esquerda, direita, banda } = faixasLaterais(tela, (largura / 2) * escala)
+  const meia = (largura / 2) * escala
+  const { esquerda, direita, banda } = faixasLaterais(tela, meia)
+  // handle para arrastar a largura: na borda, no meio da curva
+  const meio = meioDaCurva(tela)
+  const handle: [number, number] | null = meio && meia > 0 ? [meio.centro[0] + meio.normal[0] * meia, meio.centro[1] + meio.normal[1] * meia] : null
+  function aoArrastar(e: React.PointerEvent) {
+    if (!svgRef.current || !meio || !escala || !onLargura) return
+    const r = svgRef.current.getBoundingClientRect()
+    onLargura(limitar('largura', larguraArrastada(meio.centro, meio.normal, [e.clientX - r.left, e.clientY - r.top], escala)))
+  }
   return (
-    <svg role="img" aria-label={rotulo} className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+    <svg ref={svgRef} role="img" aria-label={rotulo} className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
       {banda && <path d={banda} fill="#fbbf24" fillOpacity={0.1} stroke="none" />}
       {esquerda && <path d={esquerda} fill="none" stroke="#fbbf24" strokeWidth={1} strokeOpacity={0.5} />}
       {direita && <path d={direita} fill="none" stroke="#fbbf24" strokeWidth={1} strokeOpacity={0.5} />}
+      {handle && onLargura && (
+        <circle
+          cx={handle[0]} cy={handle[1]} r={7} fill="#fbbf24" stroke="#0b1220" strokeWidth={2}
+          role="slider" aria-label={arrastarRotulo} aria-valuenow={Math.round(largura)} aria-valuemin={LIMITES.largura.min} aria-valuemax={LIMITES.largura.max}
+          className="pointer-events-auto cursor-ns-resize"
+          onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); e.preventDefault() }}
+          onPointerMove={(e) => { if (e.buttons) aoArrastar(e) }}
+        />
+      )}
       <path d={caminhoSuave(tela)} fill="none" stroke="#fbbf24" strokeWidth={2} strokeDasharray="6 4" />
       {tela.map(([x, y], i) => (
         <g key={i}>
@@ -1401,7 +1420,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 <CamadaPlanejamento estado={estadoPlan} naTela={(m) => cena.current?.naTela(p, m) ?? null}
                   plano={cena.current?.planoAtual(p) ?? null} rotulo={t('planejamento.camada')} />
               )}
-              {p === 'axial' && arcada.length > 0 && <TracadoArcada pontos={arcada} naTela={(m) => cena.current?.naTela('axial', m) ?? null} rotulo={t('panoramica.tracado')} largura={paramsPanoramica.largura} />}
+              {p === 'axial' && arcada.length > 0 && <TracadoArcada pontos={arcada} naTela={(m) => cena.current?.naTela('axial', m) ?? null} rotulo={t('panoramica.tracado')} largura={paramsPanoramica.largura} onLargura={(mm) => setParamsPanoramica((v) => ({ ...v, largura: mm }))} arrastarRotulo={t('panoramica.arrastarLargura')} />}
               {marcacaoAula && marcacaoAula.plano === p && p !== 'tresD' && (
                 <CamadaMarcacao marcacao={marcacaoAula} centro={cena.current?.planoAtual(p)?.centro ?? null} naTela={(m) => cena.current?.naTela(p, m) ?? null} rotulo={t('aula.marcacaoCamada')} />
               )}

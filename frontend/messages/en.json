@@ -4353,7 +4353,8 @@
       "cancelar": "Cancel",
       "salvaNaPasta": "Saved to your folder: {total} images (panoramic + cross-sections). See \"Exam folder\".",
       "publicada": "Published in the study: panoramic + {cortes} cross-sections.",
-      "erro": "Could not generate the panoramic. Try again."
+      "erro": "Could not generate the panoramic. Try again.",
+      "arrastarLargura": "Drag to adjust the width"
     },
     "medidasEscala": "Measurements in millimeters computed from the exam itself (DICOM pixel size and slice spacing), not from the screen size.",
     "medidasSemEscala": "This exam does not report the pixel size (Pixel Spacing): measurements appear, but the millimeter scale is NOT guaranteed.",

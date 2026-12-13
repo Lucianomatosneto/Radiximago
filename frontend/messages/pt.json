@@ -4353,7 +4353,8 @@
       "cancelar": "Cancelar",
       "salvaNaPasta": "Salvo na sua pasta: {total} imagens (panorâmica + cortes). Veja em \"Pasta do exame\".",
       "publicada": "Publicada no estudo: panorâmica + {cortes} cortes transversais.",
-      "erro": "Não foi possível gerar a panorâmica. Tente de novo."
+      "erro": "Não foi possível gerar a panorâmica. Tente de novo.",
+      "arrastarLargura": "Arraste para ajustar a largura"
     },
     "medidasEscala": "Medidas em milímetros calculadas do próprio exame (tamanho do pixel e espaçamento entre cortes do DICOM), não do tamanho da tela.",
     "medidasSemEscala": "Este exame não informa o tamanho do pixel (Pixel Spacing): as medidas aparecem, mas a escala em milímetros NÃO é garantida.",

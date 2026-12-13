@@ -3,7 +3,7 @@
 // curva suave, comprimento e quantos cortes transversais saem.
 import { describe, expect, it } from 'vitest'
 import {
-  LIMITES, caminhoSuave, comprimentoMm, cortesEstimados, escalaTelaPorMm, faixasLaterais, limitar, pixelDoIndice, type PontoArcada,
+  LIMITES, caminhoSuave, comprimentoMm, cortesEstimados, escalaTelaPorMm, faixasLaterais, larguraArrastada, limitar, meioDaCurva, pixelDoIndice, type PontoArcada,
 } from '../../../../frontend/src/lib/estacao/arcada'
 
 const ponto = (x: number, y: number): PontoArcada => ({ mundo: [x, y, 10], px: [x, y] })
@@ -71,5 +71,25 @@ describe('faixa lateral da curva (esquerda/direita)', () => {
     expect(banda.endsWith(' Z')).toBe(true)
     expect(banda).toContain('-5')
     expect(banda).toContain('5')
+  })
+})
+
+// ---------------------------------------------------- arrastar a largura (13/12/2026)
+describe('arrastar para ajustar a largura', () => {
+  it('meioDaCurva: centro e normal no vértice do meio', () => {
+    const m = meioDaCurva([[0, 0], [10, 0], [20, 0]])
+    expect(m?.centro).toEqual([10, 0])
+    // linha horizontal -> normal vertical unitária
+    expect(Math.abs(m!.normal[0])).toBeCloseTo(0)
+    expect(Math.abs(m!.normal[1])).toBeCloseTo(1)
+    expect(meioDaCurva([[0, 0]])).toBeNull()
+  })
+
+  it('larguraArrastada: dobro da distância perpendicular convertida px->mm', () => {
+    // centro (0,0), normal (0,1), ponteiro 10 px abaixo, escala 2 px/mm
+    // distância perpendicular = 10 px = 5 mm; largura (dobro) = 10 mm
+    expect(larguraArrastada([0, 0], [0, 1], [3, 10], 2)).toBeCloseTo(10)
+    // escala inválida -> 0
+    expect(larguraArrastada([0, 0], [0, 1], [0, 10], 0)).toBe(0)
   })
 })
