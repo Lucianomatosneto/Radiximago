@@ -328,6 +328,14 @@ def editar_curadoria(
 
     if dados.modalidade is not None:
         ficha.modalidade = dados.modalidade.value
+    # P7 (13/12/2026): modo de curadoria (completa / metadados)
+    if dados.modo_curadoria is not None and dados.modo_curadoria != ficha.modo_curadoria:
+        _registrar_historico(
+            db, ficha.id, usuario.id, "modo_curadoria",
+            ficha.status, ficha.status,
+            f"Modo de curadoria alterado para '{dados.modo_curadoria}'.",
+        )
+        ficha.modo_curadoria = dados.modo_curadoria
     if dados.tipo_radiografia is not None:
         ficha.tipo_radiografia = dados.tipo_radiografia.value
     if dados.dentes is not None:
@@ -459,6 +467,7 @@ def editar_curadoria(
         "informacoes_adicionais": ficha.informacoes_adicionais,
         "status": ficha.status,
         "anonimizacao_validada": ficha.anonimizacao_validada,
+        "modo_curadoria": ficha.modo_curadoria,
         "origem": ficha.orthanc_reference.origem if ficha.orthanc_reference else None,
         "atualizado_em": ficha.atualizado_em.isoformat() if ficha.atualizado_em else None,
         "salvo_em": ficha.salvo_em.isoformat() if ficha.salvo_em else None,

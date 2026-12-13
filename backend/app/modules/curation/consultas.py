@@ -653,6 +653,8 @@ def obter_ficha(
         # item 5: a tela sabe se a ficha ja foi salva (rascunho) ou e so uma
         # reserva aberta (solta ao sair sem salvar)
         "salvo_em": ficha.salvo_em.isoformat() if ficha.salvo_em else None,
+        # P7 (13/12/2026): modo de curadoria ('completa' ou 'metadados')
+        "modo_curadoria": ficha.modo_curadoria,
         # secao unica "Achados" (ver ficha._sincronizar_achados)
         "achados": [
             {
