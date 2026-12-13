@@ -61,6 +61,43 @@ def test_salvar_marca_salvo_em(client, db, criar_usuario, criar_referencia):
     assert ficha.salvo_em is not None
 
 
+def test_modo_curadoria_completa_por_padrao_e_vira_metadados(client, db, criar_usuario, criar_referencia):
+    """P7 (13/12/2026): a ficha nasce 'completa'; o PATCH pode marcar 'metadados'
+    (curadoria só por anonimização + metadados). Valor inválido é recusado."""
+    usuario = criar_usuario(perfil=UserRole.curador)
+    token = obter_token(client, usuario.email)
+    referencia = criar_referencia()
+    curation_id = _abrir(client, token, referencia.id)
+
+    # nasce como curadoria completa
+    ficha = db.query(Curation).filter(Curation.id == curation_id).first()
+    assert ficha.modo_curadoria == "completa"
+
+    # marca como 'metadados' e a resposta reflete
+    resposta = client.patch(
+        f"/curation/{curation_id}",
+        headers=cabecalho_auth(token),
+        json={"modo_curadoria": "metadados"},
+    )
+    assert resposta.status_code == 200, resposta.text
+    assert resposta.json()["modo_curadoria"] == "metadados"
+    db.expire_all()
+    assert db.query(Curation).filter(Curation.id == curation_id).first().modo_curadoria == "metadados"
+
+    # a ficha completa (GET) também expõe o modo
+    completa = client.get(f"/curation/{curation_id}", headers=cabecalho_auth(token))
+    assert completa.status_code == 200, completa.text
+    assert completa.json()["modo_curadoria"] == "metadados"
+
+    # valor fora dos dois permitidos é recusado (422)
+    ruim = client.patch(
+        f"/curation/{curation_id}",
+        headers=cabecalho_auth(token),
+        json={"modo_curadoria": "qualquer"},
+    )
+    assert ruim.status_code == 422
+
+
 def test_soltar_apaga_ficha_nao_salva(client, db, criar_usuario, criar_referencia):
     """Soltar uma ficha nunca salva apaga ela -> imagem volta a fila."""
     usuario = criar_usuario(perfil=UserRole.curador)
