@@ -38,6 +38,17 @@ services:
     # estas portas: ele fala com os servicos pela rede interna do Docker.
     ports: !override
       - '127.0.0.1:8000:8000'
+    # CODIGO DA IMAGEM, NAO DA PASTA (13/12/2026): no modo normal a pasta
+    # backend inteira entra na API (para editar e ver na hora). Na internet
+    # isso deixava o codigo-fonte gravavel pelo proprio servico e levava os
+    # testes junto (ASVS 15.2.3). Aqui, como no servidor
+    # (docker-compose.prod.yml), a API roda o codigo montado na imagem pelo
+    # tunel-ligar.ps1 (--build) e so recebe as pastas de dados.
+    volumes: !override
+      - ./backups:/backups:ro
+      - ./backend/uploads:/app/uploads
+      - ./backend/anexos_curadoria:/app/anexos_curadoria
+      - ${RADIX_TERMINOLOGIAS:-./dados_licenciados}:/terminologias:ro
 
   radix-orthanc-cors:
     ports: !override
