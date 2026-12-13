@@ -317,8 +317,21 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
                     {t(`subpasta.${chave}`)} <span className="font-mono text-slate-500">({itens.length})</span>
                   </h4>
                   <ul className="space-y-1">
-                    {itens.map((it) => (
-                      <li key={it.id} className="rounded-lg border border-white/[0.06] bg-white/[0.03] px-2 py-1.5 text-xs">
+                    {itens.map((it) => {
+                      // 13/12/2026 (C5): itens abríveis (reformatação com ≥10 cortes)
+                      // podem ser ARRASTADOS para o centro da workstation para abrir.
+                      const abrivel = it.tipo === 'reformatacao' && it.total_imagens >= 10
+                      return (
+                      <li
+                        key={it.id}
+                        draggable={abrivel}
+                        onDragStart={abrivel ? (e) => {
+                          e.dataTransfer.setData('application/x-radix-pasta', JSON.stringify({ estudo: it.estudo_uid, serie: it.serie_uid }))
+                          e.dataTransfer.effectAllowed = 'copy'
+                        } : undefined}
+                        title={abrivel ? t('arrastarAbrir') : undefined}
+                        className={`rounded-lg border border-white/[0.06] bg-white/[0.03] px-2 py-1.5 text-xs ${abrivel ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                      >
                         <p className="truncate text-slate-200">
                           {t('item', { tipo: t(`tipo.${it.tipo}`), nome: it.nome || t('semNome'), total: it.total_imagens })}
                         </p>
@@ -329,7 +342,7 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
                           <button type="button" onClick={() => setVendo(it)} className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-slate-100 hover:bg-white/10">
                             <Eye aria-hidden="true" className="h-3.5 w-3.5" />{t('ver')}
                           </button>
-                          {it.tipo === 'reformatacao' && it.total_imagens >= 10 && (
+                          {abrivel && (
                             <button type="button" onClick={() => onAbrirSerie(it.estudo_uid, it.serie_uid)}
                               className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-slate-100 hover:bg-white/10">
                               <FolderOpen aria-hidden="true" className="h-3.5 w-3.5" />{t('abrir')}
@@ -348,7 +361,8 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
                           </button>
                         </div>
                       </li>
-                    ))}
+                      )
+                    })}
                   </ul>
                 </div>
               )

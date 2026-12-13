@@ -4310,7 +4310,8 @@
       "expira": "Sai da pasta em {data}",
       "prazo": "Cada item fica {anos, plural, one {1 ano} other {# anos}} e depois é apagado sozinho. Para guardar, baixe o ZIP. Se a conta for excluída, a pasta sai junto.",
       "prancha": "Prancha PDF",
-      "pranchaDica": "Folha A4 com os cortes numerados, a legenda e uma régua de 10 mm (12 por folha), para imprimir"
+      "pranchaDica": "Folha A4 com os cortes numerados, a legenda e uma régua de 10 mm (12 por folha), para imprimir",
+      "arrastarAbrir": "Arraste para o centro para abrir"
     },
     "voltarVisualizador": "Visualizador",
     "sequencia": "Imagens da sequência",

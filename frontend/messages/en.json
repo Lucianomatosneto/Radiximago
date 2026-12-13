@@ -4310,7 +4310,8 @@
       "expira": "Leaves the folder on {data}",
       "prazo": "Each item is kept for {anos, plural, one {1 year} other {# years}} and then deleted automatically. To keep it, download the ZIP. If the account is deleted, the folder goes with it.",
       "prancha": "PDF sheet",
-      "pranchaDica": "A4 sheet with numbered slices, captions and a 10 mm ruler (12 per page), ready to print"
+      "pranchaDica": "A4 sheet with numbered slices, captions and a 10 mm ruler (12 per page), ready to print",
+      "arrastarAbrir": "Drag to the center to open"
     },
     "voltarVisualizador": "Viewer",
     "sequencia": "Images in the sequence",

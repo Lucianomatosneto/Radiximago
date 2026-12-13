@@ -191,6 +191,13 @@ it('lista: espaco quase cheio, ver, abrir na Estacao, baixar e apagar', async ()
   expect(within(linhas[2]).queryByRole('button', { name: 'Abrir na Estação' })).toBeNull()
   fireEvent.click(within(linhas[0]).getByRole('button', { name: 'Abrir na Estação' }))
   expect(abrirSerie).toHaveBeenCalledWith('9.9.1', '9.9.1.2')
+  // C5 (13/12/2026): item abrível é arrastável e carrega o payload para soltar no centro
+  expect(linhas[0].getAttribute('draggable')).toBe('true')
+  const payload: Record<string, string> = {}
+  fireEvent.dragStart(linhas[0], { dataTransfer: { setData: (t: string, v: string) => { payload[t] = v }, effectAllowed: '' } })
+  expect(JSON.parse(payload['application/x-radix-pasta'])).toEqual({ estudo: '9.9.1', serie: '9.9.1.2' })
+  // o item que NÃO abre não é arrastável
+  expect(linhas[2].getAttribute('draggable')).toBe('false')
 
   // baixar: ok (REF) e falha (ROT, id 7)
   const clique = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)

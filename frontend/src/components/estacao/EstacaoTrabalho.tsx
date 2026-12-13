@@ -1401,6 +1401,16 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
         className="relative grid min-h-0 min-w-0 gap-2"
         style={{ gridTemplateColumns: grade.colunas, gridTemplateRows: grade.linhas }}
         aria-label={t('quadros')}
+        onDragOver={(e) => { if (e.dataTransfer.types.includes('application/x-radix-pasta')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy' } }}
+        onDrop={(e) => {
+          const dado = e.dataTransfer.getData('application/x-radix-pasta')
+          if (!dado) return
+          e.preventDefault()
+          try {
+            const { estudo, serie } = JSON.parse(dado) as { estudo?: string; serie?: string }
+            if (estudo && serie) abrirDaPasta(estudo, serie)
+          } catch { /* conteúdo arrastado não é um item da pasta */ }
+        }}
       >
         {PLANOS.map((p) => {
           const area = grade.area[p]

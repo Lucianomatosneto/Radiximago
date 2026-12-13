@@ -4310,7 +4310,8 @@
       "expira": "Sort du dossier le {data}",
       "prazo": "Chaque élément reste {anos, plural, one {1 an} other {# ans}} puis est supprimé automatiquement. Pour le conserver, téléchargez le ZIP. Si le compte est supprimé, le dossier part avec lui.",
       "prancha": "Planche PDF",
-      "pranchaDica": "Feuille A4 avec les coupes numérotées, la légende et une règle de 10 mm (12 par feuille), à imprimer"
+      "pranchaDica": "Feuille A4 avec les coupes numérotées, la légende et une règle de 10 mm (12 par feuille), à imprimer",
+      "arrastarAbrir": "Glisser au centre pour ouvrir"
     },
     "voltarVisualizador": "Visualiseur",
     "sequencia": "Images de la séquence",
