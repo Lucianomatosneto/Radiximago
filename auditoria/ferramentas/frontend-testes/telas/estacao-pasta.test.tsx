@@ -10,6 +10,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import PastaPessoal, { dataCurta, tamanhoLegivel, type ItemPasta } from '../../../../frontend/src/components/estacao/PastaPessoal'
 import { montarTela, servidorFalso } from './apoio/montar'
 
+// a montagem do PNG usa canvas (testada à parte em vitest/estacao-filme.test.ts);
+// aqui trocamos por uma função falsa para focar no fluxo de salvar.
+vi.mock('../../../../frontend/src/lib/estacao/filme', () => ({
+  comporFilmePng: vi.fn(async () => new Blob(['png'], { type: 'image/png' })),
+}))
+
 const ROT: ItemPasta = {
   id: 7, tipo: 'rotacao3d', nome: 'Giro do 36', estudo_uid: '9.9.1', serie_uid: '9.9.1.1', numero_serie: 9901,
   total_imagens: 3, bytes: 3 * 1024 * 1024, criado_em: '2026-12-01T10:00:00Z', expira_em: '2027-12-01T10:00:00Z',
@@ -368,6 +374,31 @@ it('montador de filme (Grupo E, 13/12/2026): escolhe imagens + layout e baixa o 
   await waitFor(() => expect(clique).toHaveBeenCalled())
   expect(s.pedidos.some((p) => p.caminho === '/pasta/filme?item=8&colunas=1&linhas=2')).toBe(true)
   clique.mockRestore()
+})
+
+it('montador de filme (Fase 3): salva como imagem em Minhas imagens', async () => {
+  const s = servidorFalso({
+    'GET /pasta?estudo=1.2.3': lista([REF, POUCOS]),
+    'GET /pasta/8/imagem/*': { corpo: {} },
+    'POST /pasta/filme/salvar': { status: 201, corpo: { ...REF, id: 50, tipo: 'filme', nome: 'Meu filme', total_imagens: 1 } },
+  })
+  abrir()
+  fireEvent.click(await screen.findByRole('button', { name: 'Montar filme (impressão)' }))
+  const caixa = await screen.findByRole('dialog', { name: 'Montar filme de impressão' })
+  fireEvent.click(within(caixa).getByRole('checkbox', { name: /Reformatação · sem nome · 21 imagens/ }))
+  fireEvent.click(within(caixa).getByRole('button', { name: '1×2' }))
+  // sem pré-visualizar não dá pra salvar
+  expect(within(caixa).getByRole('button', { name: 'Salvar em Minhas imagens' }).hasAttribute('disabled')).toBe(true)
+  fireEvent.click(within(caixa).getByRole('button', { name: 'Pré-visualizar (2 quadros)' }))
+  await waitFor(() => expect(within(caixa).getAllByRole('img')).toHaveLength(2))
+  fireEvent.click(within(caixa).getByRole('button', { name: 'Salvar em Minhas imagens' }))
+  // avisa que salvou (fora da caixa, que fecha) e envia o POST com os dados certos
+  expect(await screen.findByText('Filme salvo em Minhas imagens.')).toBeTruthy()
+  const envio = s.pedidos.find((p) => p.caminho === '/pasta/filme/salvar')!
+  expect(envio.metodo).toBe('POST')
+  expect(JSON.parse((envio.corpo as Record<string, string>).dados)).toMatchObject({
+    serie_uid: '1.2.3.1', colunas: 1, linhas: 2, itens: [8],
+  })
 })
 
 it('montador de filme: erro do servidor mantem a caixa aberta e avisa', async () => {

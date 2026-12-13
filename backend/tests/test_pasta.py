@@ -112,6 +112,42 @@ def test_estudante_gera_reformatacao_na_propria_pasta(client, criar_usuario, tc_
     assert db.query(AuditLog).filter(AuditLog.acao == "pasta_reformatacao", AuditLog.usuario_id == estudante.id).count() == 2
 
 
+def test_salvar_filme_como_imagem(client, criar_usuario, tc_aprovada, orthanc_pasta, db):
+    """Grupo E Fase 3: a grade do filme (um PNG feito na tela) vira uma imagem
+    em Minhas imagens (tipo 'filme'), do dono; valida layout e dono dos itens."""
+    enviados, _ = orthanc_pasta
+    estudante = criar_usuario(perfil=UserRole.estudante)
+    from tests.conftest import cabecalho_auth, obter_token
+
+    cab = cabecalho_auth(obter_token(client, estudante.email))
+    # um item de origem (reformatação) para citar no filme
+    origem = client.post("/pasta/reformatacao", headers=cab, json=_reformatacao()).json()
+
+    def _salvar(dados, imagem=None, cabecalho=cab):
+        arq = imagem if imagem is not None else [("imagem", ("filme.png", _png(), "image/png"))]
+        return client.post("/pasta/filme/salvar", headers=cabecalho, data={"dados": json.dumps(dados)}, files=arq)
+
+    base = {"serie_uid": SERIE, "nome": "Meu filme", "colunas": 2, "linhas": 2, "itens": [origem["id"]]}
+    r = _salvar(base)
+    assert r.status_code == 201, r.text
+    item = r.json()
+    assert item["tipo"] == "filme" and item["total_imagens"] == 1
+    assert item["estudo_uid"] != ESTUDO  # foi para o estudo privado da pessoa
+    ds = dcmread(io.BytesIO(enviados[-1]))
+    assert ds.SeriesDescription == "RADIX - Filme Meu filme"
+    assert db.query(AuditLog).filter(AuditLog.acao == "pasta_filme_salvo", AuditLog.usuario_id == estudante.id).count() == 1
+
+    # layout fora da lista -> 422
+    assert _salvar({**base, "colunas": 5, "linhas": 5}).status_code == 422
+    # dados não-JSON -> 422
+    assert client.post("/pasta/filme/salvar", headers=cab, data={"dados": "{nao e json"},
+                       files=[("imagem", ("f.png", _png(), "image/png"))]).status_code == 422
+    # citar item de outra pessoa -> 404
+    outro = criar_usuario(perfil=UserRole.estudante)
+    cab2 = cabecalho_auth(obter_token(client, outro.email))
+    assert _salvar(base, cabecalho=cab2).status_code == 404
+
+
 def test_rotacao_do_3d_lista_ver_baixar_apagar(client, criar_usuario, tc_aprovada, orthanc_pasta, db):
     enviados, apagadas = orthanc_pasta
     cab = _cab(client, criar_usuario, UserRole.professor)

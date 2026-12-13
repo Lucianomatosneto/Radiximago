@@ -4251,13 +4251,15 @@
         "rotacao3d": "Rotación 3D",
         "panoramica": "Panorámica",
         "recorte": "Recorte",
-        "angulo3d": "Ángulo 3D"
+        "angulo3d": "Ángulo 3D",
+        "filme": "Película"
       },
       "subpasta": {
         "reformatacoes": "Reformateos",
         "recortes": "Recortes",
         "panoramicas": "Panorámicas",
-        "tresD": "3D"
+        "tresD": "3D",
+        "filmes": "Películas"
       },
       "semNome": "sin nombre",
       "nome": "Nombre (opcional)",
@@ -4329,7 +4331,12 @@
         "previaCarregando": "Montando vista previa…",
         "previaTitulo": "Vista previa de la película",
         "previaAlt": "Cuadro {n} de la vista previa",
-        "erroPrevia": "No se pudo montar la vista previa."
+        "erroPrevia": "No se pudo montar la vista previa.",
+        "salvar": "Guardar en Mis imágenes",
+        "salvando": "Guardando…",
+        "salvo": "Película guardada en Mis imágenes.",
+        "erroSalvar": "No se pudo guardar la película.",
+        "precisaPrevia": "Previsualice la película antes de guardar."
       }
     },
     "voltarVisualizador": "Visor",

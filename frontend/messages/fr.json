@@ -4251,13 +4251,15 @@
         "rotacao3d": "Rotation 3D",
         "panoramica": "Panoramique",
         "recorte": "Découpe",
-        "angulo3d": "Angle 3D"
+        "angulo3d": "Angle 3D",
+        "filme": "Film"
       },
       "subpasta": {
         "reformatacoes": "Reconstructions",
         "recortes": "Découpes",
         "panoramicas": "Panoramiques",
-        "tresD": "3D"
+        "tresD": "3D",
+        "filmes": "Films"
       },
       "semNome": "sans nom",
       "nome": "Nom (facultatif)",
@@ -4329,7 +4331,12 @@
         "previaCarregando": "Construction de l'aperçu…",
         "previaTitulo": "Aperçu du film",
         "previaAlt": "Case {n} de l'aperçu",
-        "erroPrevia": "Impossible de construire l'aperçu."
+        "erroPrevia": "Impossible de construire l'aperçu.",
+        "salvar": "Enregistrer dans Mes images",
+        "salvando": "Enregistrement…",
+        "salvo": "Film enregistré dans Mes images.",
+        "erroSalvar": "Impossible d'enregistrer le film.",
+        "precisaPrevia": "Prévisualisez le film avant d'enregistrer."
       }
     },
     "voltarVisualizador": "Visualiseur",

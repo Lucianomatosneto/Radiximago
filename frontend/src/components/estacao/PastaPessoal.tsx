@@ -20,6 +20,7 @@ import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { ChevronLeft, ChevronRight, Download, Eye, FileText, FolderOpen, Play, Pause, RotateCw, Trash, X } from 'lucide-react'
 import { useConfirmacao } from '../useConfirmacao'
+import { comporFilmePng } from '../../lib/estacao/filme'
 import { Secao } from './partes'
 import {
   DIRECOES, MAX_POR_DIRECAO, PASSO_MAX, limparPasso, limparQuantidades, planoDeTomadas, rotuloDaTomada, totalTomadas,
@@ -32,7 +33,7 @@ const API = process.env.NEXT_PUBLIC_API_URL
 
 export interface ItemPasta {
   id: number
-  tipo: 'reformatacao' | 'rotacao3d' | 'panoramica' | 'recorte' | 'angulo3d'
+  tipo: 'reformatacao' | 'rotacao3d' | 'panoramica' | 'recorte' | 'angulo3d' | 'filme'
   nome: string
   estudo_uid: string
   serie_uid: string
@@ -62,6 +63,7 @@ const SUBPASTAS: { chave: string; tipos: ItemPasta['tipo'][] }[] = [
   { chave: 'recortes', tipos: ['recorte'] },
   { chave: 'panoramicas', tipos: ['panoramica'] },
   { chave: 'tresD', tipos: ['rotacao3d', 'angulo3d'] },
+  { chave: 'filmes', tipos: ['filme'] },
 ]
 
 // Grupo E (13/12/2026): layouts do filme (colunas x linhas) — os MESMOS do
@@ -127,7 +129,9 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
   // antes de gerar o PDF. previa=null → ainda não pré-visualizou.
   const [previa, setPrevia] = useState<string[] | null>(null)
   const [carregandoPrevia, setCarregandoPrevia] = useState(false)
+  const [salvandoFilme, setSalvandoFilme] = useState(false)
   const previaUrls = useRef<string[]>([])
+  const gradePrevia = useRef<HTMLDivElement>(null)
   // C part 2 (11/12/2026): nome que a pessoa deu a esta Pasta do exame.
   const [nomePasta, setNomePasta] = useState('')
 
@@ -314,6 +318,33 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
       setErro(t('filme.erro'))
     } finally {
       setGerandoFilme(false)
+    }
+  }
+
+  async function salvarFilme() {
+    const ids = [...filmeSel]
+    if (!ids.length || !previa) { setErro(t('filme.precisaPrevia')); return }
+    if (!serie) { setErro(t('filme.erroSalvar')); return }
+    const imgs = gradePrevia.current ? Array.from(gradePrevia.current.querySelectorAll('img')) : []
+    if (!imgs.length) { setErro(t('filme.precisaPrevia')); return }
+    setSalvandoFilme(true)
+    setErro('')
+    try {
+      const png = await comporFilmePng(imgs, filmeLayout[0], filmeLayout[1])
+      const corpo = new FormData()
+      corpo.append('dados', JSON.stringify({
+        serie_uid: serie, nome: filmeNome.trim(), colunas: filmeLayout[0], linhas: filmeLayout[1], itens: ids,
+      }))
+      corpo.append('imagem', png, 'radix-filme.png')
+      const r = await fetch(`${API}/pasta/filme/salvar`, { method: 'POST', credentials: 'include', body: corpo })
+      if (!r.ok) throw new Error(String(r.status))
+      setMensagem(t('filme.salvo'))
+      fecharFilme()
+      await carregar() // a lista recarrega com o filme novo em "Filmes"
+    } catch {
+      setErro(t('filme.erroSalvar'))
+    } finally {
+      setSalvandoFilme(false)
     }
   }
 
@@ -529,7 +560,7 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
                 {carregandoPrevia ? t('filme.previaCarregando') : t('filme.previa', { n: filmeLayout[0] * filmeLayout[1] })}
               </button>
               {previa && (
-                <div className="mt-2 grid gap-0.5 rounded-lg bg-black p-1" style={{ gridTemplateColumns: `repeat(${filmeLayout[0]}, minmax(0, 1fr))` }}
+                <div ref={gradePrevia} className="mt-2 grid gap-0.5 rounded-lg bg-black p-1" style={{ gridTemplateColumns: `repeat(${filmeLayout[0]}, minmax(0, 1fr))` }}
                   role="group" aria-label={t('filme.previaTitulo')}>
                   {Array.from({ length: filmeLayout[0] * filmeLayout[1] }).map((_, i) => (
                     <div key={i} className="relative aspect-square overflow-hidden bg-slate-900">
@@ -542,7 +573,12 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
               )}
               {erro && <p className="mt-2 text-[11px] text-red-300">{erro}</p>}
             </div>
-            <div className="border-t border-white/10 px-4 py-3">
+            <div className="space-y-2 border-t border-white/10 px-4 py-3">
+              <button type="button" onClick={() => void salvarFilme()} disabled={salvandoFilme || !previa}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-teal-300/50 bg-teal-300/10 px-2 py-2 text-teal-100 enabled:hover:bg-teal-300/20 disabled:opacity-40">
+                <FolderOpen aria-hidden="true" className="h-4 w-4" />
+                {salvandoFilme ? t('filme.salvando') : t('filme.salvar')}
+              </button>
               <button type="button" onClick={() => void gerarFilme()} disabled={gerandoFilme || filmeSel.size === 0} className={BOTAO_PRINCIPAL}>
                 {gerandoFilme ? t('filme.gerando') : t('filme.gerar', { n: filmeSel.size })}
               </button>

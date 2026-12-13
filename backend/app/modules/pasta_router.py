@@ -500,6 +500,75 @@ def filme_da_pasta(
                     headers={"Content-Disposition": disposicao_de_arquivo("radix-filme.pdf", baixar=True)})
 
 
+# ----------------------------------------------- salvar o filme como imagem (Grupo E, Fase 3)
+class PedidoFilmeSalvar(BaseModel):
+    serie_uid: str = Field(..., max_length=64, pattern=UID_DICOM)
+    nome: str = Field("", max_length=40, pattern=r"^[\w\s.,()/+-]*$")
+    colunas: int = Field(..., ge=1, le=4)
+    linhas: int = Field(..., ge=1, le=5)
+    # os itens que entraram no filme, só para rastreabilidade (auditoria)
+    itens: list[int] = Field(..., min_length=1, max_length=200)
+
+
+@router.post("/filme/salvar", status_code=201)
+def salvar_filme(
+    dados: str = Form(..., max_length=20000),
+    imagem: UploadFile = File(...),
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """SALVAR O FILME COMO IMAGEM (Grupo E, Fase 3): recebe a grade do filme já
+    montada na tela (um PNG) e guarda em Minhas imagens como uma imagem
+    (tipo "filme"), que abre no visualizador, serve aos modos do Radix e pode ser
+    compartilhada pelo fluxo de imagem que já existe. Mesmo caminho de
+    armazenamento da rotação 3D (imagem feita na tela -> instância no Orthanc)."""
+    from app.modules.prancha_cortes import LAYOUTS_FILME
+
+    try:
+        pedido = PedidoFilmeSalvar.model_validate(json.loads(dados))
+    except (ValueError, ValidationError) as erro:
+        raise HTTPException(status_code=422, detail="Dados do filme inválidos.") from erro
+    if (pedido.colunas, pedido.linhas) not in LAYOUTS_FILME:
+        raise HTTPException(status_code=422, detail="Layout de filme não suportado.")
+    ref = _exame_da_serie(db, pedido.serie_uid, usuario)
+    _conferir_espaco(db, usuario)
+    for item_id in pedido.itens:  # confere que cada item é do dono (404 se não for)
+        _item_do_dono(db, item_id, usuario)
+    pixels = _ler_png(imagem)
+    g = _geometria(ref)
+    estudo_uid, numero = _estudo_privado(db, usuario, ref)
+    serie_uid = generate_uid()
+    nome = pedido.nome.strip()
+    descricao = f"RADIX - Filme {nome}".strip() if nome else "RADIX - Filme de impressão"
+    derivacao = (
+        f"Filme de impressao (Estacao de trabalho, Radix Imago) layout {pedido.colunas}x{pedido.linhas} "
+        f"a partir de {len(pedido.itens)} item(ns) da pasta. Grade montada na tela."
+    )
+    conteudo = gerar_instancia_colorida(g.primeiro, pixels, serie_uid, numero, descricao, 1, derivacao,
+                                        "Filme", estudo_uid)
+    ident = orthanc_client.enviar_instancia(conteudo)["ID"]
+    try:
+        item = PastaItem(
+            usuario_id=usuario.id, orthanc_reference_id=ref.id, estudo_origem_uid=ref.study_instance_uid,
+            estudo_uid=estudo_uid, serie_uid=serie_uid, numero_serie=numero, tipo="filme", nome=nome,
+            parametros={"colunas": pedido.colunas, "linhas": pedido.linhas, "itens": list(pedido.itens),
+                        "rotulos": ["Filme"]},
+            total_imagens=1, bytes=len(conteudo), instancias_orthanc=[ident],
+        )
+        db.add(item)
+        _auditar(db, usuario, "pasta_filme_salvo", ref.id,
+                 f"Filme salvo em Minhas imagens: layout {pedido.colunas}x{pedido.linhas}, {len(pedido.itens)} item(ns).")
+        db.commit()
+    except Exception:  # não deixa instância órfã no Orthanc se o banco falhar
+        try:
+            orthanc_client.excluir_instancia(ident)
+        except Exception:  # noqa: S110 - limpeza best effort
+            pass
+        raise
+    db.refresh(item)
+    return _saida(item)
+
+
 # --------------------------------------------------------------------- ver, baixar, apagar
 @router.get("/{item_id}/imagem/{n}")
 def imagem_do_item(item_id: int, n: int = Path(..., ge=1, le=10000), usuario: User = Depends(obter_usuario_atual),
