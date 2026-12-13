@@ -32,6 +32,8 @@ const TODAS: NomeFerramenta2d[] = ['janela', 'mover', 'zoom', 'cortes', 'regua',
 export interface Visor2d {
   /** escolhe a ferramenta do botao esquerdo do mouse */
   aplicarFerramenta(nome: NomeFerramenta2d): void
+  /** gira a imagem na tela em +graus (90/180/270), somando ao giro atual */
+  girar(graus: number): void
   /** desliga tudo (chamar ao sair da tela) */
   destruir(): void
 }
@@ -59,6 +61,10 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
   const vp = motor.getViewport(viewportId) as unknown as {
     setStack: (ids: string[], indice?: number) => Promise<void>
     render: () => void
+    getRotation: () => number
+    // setRotation existe em runtime (StackViewport); o tipo e 'protected', por
+    // isso o acesso e por aqui. Gira o conteudo na tela, igual ao OHIF.
+    setRotation: (graus: number) => void
   }
   await vp.setStack(imageIds, 0)
   vp.render()
@@ -84,10 +90,16 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
   }
   aplicarFerramenta('janela')
 
+  const girar = (graus: number) => {
+    const atual = typeof vp.getRotation === 'function' ? vp.getRotation() : 0
+    vp.setRotation((((atual + graus) % 360) + 360) % 360)
+    vp.render()
+  }
+
   const destruir = () => {
     try { tools.ToolGroupManager.destroyToolGroup(grupoId) } catch { /* ja destruido */ }
     try { (motor as unknown as { destroy: () => void }).destroy() } catch { /* ja destruido */ }
   }
 
-  return { aplicarFerramenta, destruir }
+  return { aplicarFerramenta, girar, destruir }
 }

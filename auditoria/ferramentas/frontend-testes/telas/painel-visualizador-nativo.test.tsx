@@ -7,11 +7,17 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D', () => ({
-  default: ({ estudo, serie }: { estudo: string; serie?: string | null }) => (
-    <div data-testid="stub-nativo">{`nativo:${estudo}:${serie ?? 'sem-serie'}`}</div>
-  ),
-}))
+vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D', async () => {
+  const { forwardRef } = await import('react')
+  return {
+    default: forwardRef(function Stub(
+      { estudo, serie }: { estudo: string; serie?: string | null },
+      _ref: unknown,
+    ) {
+      return <div data-testid="stub-nativo">{`nativo:${estudo}:${serie ?? 'sem-serie'}`}</div>
+    }),
+  }
+})
 
 import PainelVisualizador from '../../../../frontend/src/components/curadoria/PainelVisualizador'
 import { montarTela } from './apoio/montar'
@@ -48,6 +54,15 @@ describe('alternador OHIF / nativo', () => {
     expect(screen.getByTestId('stub-nativo').textContent).toBe('nativo:1.2.est:1.2.serie')
     expect(iframe()).toBeNull()
     expect(screen.getByRole('button', { name: /OHIF/i })).toBeTruthy()
+  })
+
+  it('avisa a Curadoria (onUsarNativo) ao ligar o visor nativo', () => {
+    const onUsarNativo = vi.fn()
+    montarTela(<PainelVisualizador {...BASE} viewerInfo={comUid} onUsarNativo={onUsarNativo} />)
+    // comeca no OHIF: avisado com false
+    expect(onUsarNativo).toHaveBeenLastCalledWith(false)
+    fireEvent.click(screen.getByRole('button', { name: /Nativo/i }))
+    expect(onUsarNativo).toHaveBeenLastCalledWith(true)
   })
 
   it('sem StudyInstanceUID: nao ha alternador (so o OHIF)', () => {

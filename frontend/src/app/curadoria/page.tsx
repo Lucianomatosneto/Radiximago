@@ -10,6 +10,7 @@ import Logo from '../../components/Logo'
 import { CaixaModalidade, type EmAndamentoOutro, ORDEM_MODALIDADES, PerguntaModalidade, totalDaFila } from '../../components/curadoria/EscolhaModalidade'
 import FilaCuradoriaHorizontal, { ImagemPendente } from '../../components/curadoria/FilaCuradoriaHorizontal'
 import PainelVisualizador, { ViewerInfo } from '../../components/curadoria/PainelVisualizador'
+import type { VisorNativoHandle } from '../../components/visualizador/VisualizadorNativo2D'
 // 05/12/2026 (decisao do Luciano): tomografia na Curadoria abre na ESTACAO DE
 // TRABALHO do Radix (cornerstone3D), no lugar do OHIF com o painel antigo.
 // O motor de imagens so roda no navegador (WebGL).
@@ -632,7 +633,18 @@ export default function CuradoriaPage() {
   // tras (ControleOrientacao). O OHIF NAO recarrega - so a imagem de marcacao
   // (escondida) busca o arquivo novo. Sem o OHIF aberto, recarrega como antes.
   const ohifRef = useRef<HTMLIFrameElement>(null)
+  // visor NATIVO (alternador beta do PainelVisualizador): quando ligado, o giro
+  // vai para ca em vez do OHIF. Ref para girar na tela; estado para saber qual
+  // dos dois esta na tela.
+  const nativoRef = useRef<VisorNativoHandle>(null)
+  const [visualizadorNativo, setVisualizadorNativo] = useState(false)
   function girarNaTela(graus: Giro): boolean {
+    // visor nativo na tela: gira o viewport do Cornerstone (a gravacao no
+    // arquivo e a auditoria seguem o mesmo fluxo do OHIF, pelo ControleOrientacao)
+    if (visualizadorNativo && nativoRef.current) {
+      nativoRef.current.girar(graus)
+      return true
+    }
     const janela = ohifRef.current?.contentWindow
     const url = viewerInfo?.viewer_url
     if (!janela || !url) return false
@@ -1845,6 +1857,8 @@ export default function CuradoriaPage() {
                   dadosNaColuna
                   semCabecalho={fichaVisivel}
                   iframeRef={ohifRef}
+                  nativoRef={nativoRef}
+                  onUsarNativo={setVisualizadorNativo}
                 />
                 )}
                 {/* roda de giro: pequena, no canto de baixo a direita da imagem (fora do contador do OHIF) */}
