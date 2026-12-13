@@ -521,8 +521,11 @@ describe('janela, inverter, nitidez e espessura', () => {
     for (const p of ['axial', 'sagital', 'coronal']) {
       expect(estado.viewports[p].props.invert).toBe(true)
       expect(estado.viewports[p].props.sharpening).toBe(0.4)
+      // suavizar (13/12/2026): usa interpolationType (1 = linear/suave, 0 = nearest/cru)
       cena.suavizar(0.5)
-      expect(estado.viewports[p].props.smoothing).toBe(0.5)
+      expect(estado.viewports[p].props.interpolationType).toBe(1)
+      cena.suavizar(0)
+      expect(estado.viewports[p].props.interpolationType).toBe(0)
     }
     expect(estado.viewports.tresD.props.invert).toBeUndefined()
   })

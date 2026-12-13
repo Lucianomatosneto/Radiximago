@@ -683,10 +683,17 @@ export class Cena {
   }
 
   /** nitidez (0 a 1) - filtro do proprio motor, so na tela (o DICOM nao muda) */
-  /** SUAVIZAR (05/12/2026, Onda 1): reduz o ruido (granulado) dos cortes */
+  /**
+   * SUAVIZAR (05/12/2026, Onda 1; corrigido 13/12/2026): o Cornerstone3D NAO
+   * tem propriedade de "denoise"; a antiga `smoothing` era ignorada (no-op). O
+   * controle suportado e a INTERPOLACAO entre os voxels: LINEAR (1) suaviza o
+   * granulado; NEAREST (0) mostra os pixels reais (mais "duro"). valor > 0 ->
+   * suave (linear); valor 0 -> cru (nearest). So na tela, o DICOM nao muda.
+   */
   suavizar(valor: number) {
+    const tipo = valor > 0 ? 1 : 0 // 1 = LINEAR, 0 = NEAREST
     ;(['axial', 'sagital', 'coronal'] as const).forEach((p) => {
-      this.vp(p)?.setProperties({ smoothing: valor } as never)
+      this.vp(p)?.setProperties({ interpolationType: tipo })
       this.vp(p)?.render()
     })
   }

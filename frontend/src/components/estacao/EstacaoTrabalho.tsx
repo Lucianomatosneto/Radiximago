@@ -75,8 +75,11 @@ const MEDIDAS_BARRA: { nome: NomeFerramenta; icone: LucideIcon; tecla: string }[
   { nome: 'seta', icone: ArrowUpRight, tecla: 'T' },
 ]
 // filtros prontos (05/12/2026, Onda 1): realce de bordas e suavizacao do ruido
+// "suave" liga a interpolação LINEAR (suaviza o granulado); "bordas" usa
+// NEAREST (suave:0 -> pixels reais, mais duro). "normal" = suave por padrão
+// (o volume já carrega com interpolação linear).
 const FILTROS = [
-  { chave: 'normal', nitidez: 0, suave: 0 },
+  { chave: 'normal', nitidez: 0, suave: 1 },
   { chave: 'bordas', nitidez: 0.6, suave: 0 },
   { chave: 'suave', nitidez: 0, suave: 0.5 },
 ] as const
@@ -453,7 +456,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [invertido, setInvertido] = useState(false)
   const [nitidez, setNitidez] = useState(0)
   // 05/12/2026 (Onda 1): suavizar ruido, desfazer/refazer, nomes das medidas, protocolo
-  const [suavizacao, setSuavizacao] = useState(0)
+  // padrão "suave" (1 = interpolação linear), igual ao load do volume (13/12/2026)
+  const [suavizacao, setSuavizacao] = useState(1)
   const [historico, setHistorico] = useState({ desfazer: false, refazer: false })
   const [nomesMedidas, setNomesMedidas] = useState<Record<string, string>>({})
   const [protocolo, setProtocolo] = useState<Protocolo['chave'] | null>(null)
