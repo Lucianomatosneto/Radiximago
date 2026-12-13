@@ -4311,7 +4311,21 @@
       "prazo": "Cada item fica {anos, plural, one {1 ano} other {# anos}} e depois é apagado sozinho. Para guardar, baixe o ZIP. Se a conta for excluída, a pasta sai junto.",
       "prancha": "Prancha PDF",
       "pranchaDica": "Folha A4 com os cortes numerados, a legenda e uma régua de 10 mm (12 por folha), para imprimir",
-      "arrastarAbrir": "Arraste para o centro para abrir"
+      "arrastarAbrir": "Arraste para o centro para abrir",
+      "filme": {
+        "botao": "Montar filme (impressão)",
+        "titulo": "Montar filme de impressão",
+        "escolha": "Escolha as imagens",
+        "layout": "Formato (colunas × linhas)",
+        "nome": "Nome (opcional)",
+        "nomeExemplo": "Ex.: Reformatações do 36",
+        "aviso": "Uso educacional — imagens anonimizadas, não validado para diagnóstico.",
+        "gerar": "Gerar filme ({n})",
+        "gerando": "Gerando…",
+        "fechar": "Fechar",
+        "semSelecao": "Escolha ao menos uma imagem.",
+        "erro": "Não foi possível gerar o filme."
+      }
     },
     "voltarVisualizador": "Visualizador",
     "sequencia": "Imagens da sequência",

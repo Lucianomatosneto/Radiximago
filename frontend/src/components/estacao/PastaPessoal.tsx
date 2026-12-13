@@ -64,6 +64,10 @@ const SUBPASTAS: { chave: string; tipos: ItemPasta['tipo'][] }[] = [
   { chave: 'tresD', tipos: ['rotacao3d', 'angulo3d'] },
 ]
 
+// Grupo E (13/12/2026): layouts do filme (colunas x linhas) — os MESMOS do
+// servidor (prancha_cortes.LAYOUTS_FILME).
+const LAYOUTS_FILME: [number, number][] = [[1, 1], [1, 2], [2, 1], [2, 2], [2, 3], [3, 3], [3, 4], [4, 5]]
+
 /** "04/12/2027" (data em que o item sai da pasta) */
 export function dataCurta(iso: string | null | undefined, idioma: 'pt' | 'en' = 'pt'): string | null {
   if (!iso) return null
@@ -112,6 +116,13 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
   const [uso, setUso] = useState<Uso | null>(null)
   const [erroLista, setErroLista] = useState(false)
   const [vendo, setVendo] = useState<ItemPasta | null>(null)
+  // Grupo E (13/12/2026): montador de FILME de impressão — escolher imagens
+  // dos itens da pasta + um layout, e gerar o PDF (GET /pasta/filme).
+  const [filmeAberto, setFilmeAberto] = useState(false)
+  const [filmeSel, setFilmeSel] = useState<Set<number>>(new Set())
+  const [filmeLayout, setFilmeLayout] = useState<[number, number]>([2, 2])
+  const [filmeNome, setFilmeNome] = useState('')
+  const [gerandoFilme, setGerandoFilme] = useState(false)
   // C part 2 (11/12/2026): nome que a pessoa deu a esta Pasta do exame.
   const [nomePasta, setNomePasta] = useState('')
 
@@ -213,6 +224,42 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
     }
   }
 
+  function alternarFilme(id: number) {
+    setFilmeSel((atual) => {
+      const novo = new Set(atual)
+      if (novo.has(id)) novo.delete(id)
+      else novo.add(id)
+      return novo
+    })
+  }
+
+  async function gerarFilme() {
+    const ids = [...filmeSel]
+    if (!ids.length) { setErro(t('filme.semSelecao')); return }
+    setGerandoFilme(true)
+    setErro('')
+    try {
+      const qs = new URLSearchParams()
+      ids.forEach((id) => qs.append('item', String(id)))
+      qs.set('colunas', String(filmeLayout[0]))
+      qs.set('linhas', String(filmeLayout[1]))
+      if (filmeNome.trim()) qs.set('titulo', filmeNome.trim())
+      const r = await fetch(`${API}/pasta/filme?${qs.toString()}`, { credentials: 'include' })
+      if (!r.ok) throw new Error(String(r.status))
+      const url = URL.createObjectURL(await r.blob())
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'radix-filme.pdf'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 10_000)
+      setFilmeAberto(false)
+    } catch {
+      setErro(t('filme.erro'))
+    } finally {
+      setGerandoFilme(false)
+    }
+  }
+
   async function apagar(item: ItemPasta) {
     setErro('')
     const ok = await pedirConfirmacao({
@@ -306,6 +353,15 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
         )}
         {uso && uso.itens.length === 0 && <p className="text-xs text-slate-400">{t('vazia')}</p>}
         {uso && uso.itens.length > 0 && (
+          <button
+            type="button"
+            onClick={() => { setErro(''); setFilmeAberto(true) }}
+            className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1.5 text-xs text-slate-200 hover:border-white/25 hover:text-white"
+          >
+            <FileText aria-hidden="true" className="h-3.5 w-3.5" />{t('filme.botao')}
+          </button>
+        )}
+        {uso && uso.itens.length > 0 && (
           <div className="space-y-3" aria-label={t('lista')}>
             {SUBPASTAS.map(({ chave, tipos }) => {
               const itens = uso.itens.filter((it) => tipos.includes(it.tipo))
@@ -371,6 +427,56 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
         )}
       </Secao>
       {vendo && <Passador item={vendo} onFechar={() => setVendo(null)} />}
+      {filmeAberto && uso && createPortal(
+        <div className="tela-estacao fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={t('filme.titulo')}>
+          <div className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-white/10 bg-slate-950 text-slate-100 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+              <h3 className="text-sm font-semibold">{t('filme.titulo')}</h3>
+              <button type="button" onClick={() => setFilmeAberto(false)} aria-label={t('filme.fechar')} className="rounded p-1 text-slate-400 hover:bg-white/10 hover:text-white">
+                <X aria-hidden="true" className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 text-xs">
+              <p className="mb-1 font-semibold text-slate-300">{t('filme.escolha')}</p>
+              <ul className="mb-3 space-y-1" role="group" aria-label={t('filme.escolha')}>
+                {uso.itens.map((it) => (
+                  <li key={it.id}>
+                    <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 hover:bg-white/5">
+                      <input type="checkbox" checked={filmeSel.has(it.id)} onChange={() => alternarFilme(it.id)} className="accent-teal-400" />
+                      <span className="truncate">{t('item', { tipo: t(`tipo.${it.tipo}`), nome: it.nome || t('semNome'), total: it.total_imagens })}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <p className="mb-1 font-semibold text-slate-300">{t('filme.layout')}</p>
+              <div className="mb-3 grid grid-cols-4 gap-1.5" role="group" aria-label={t('filme.layout')}>
+                {LAYOUTS_FILME.map(([c, l]) => {
+                  const ativo = filmeLayout[0] === c && filmeLayout[1] === l
+                  return (
+                    <button key={`${c}x${l}`} type="button" onClick={() => setFilmeLayout([c, l])} aria-pressed={ativo}
+                      className={`rounded-lg border px-1 py-1.5 font-mono text-[11px] ${ativo ? 'border-teal-300/60 bg-teal-300/15 text-white' : 'border-white/10 text-slate-300 hover:border-white/25'}`}>
+                      {c}×{l}
+                    </button>
+                  )
+                })}
+              </div>
+              <label className="block text-slate-400">
+                {t('filme.nome')}
+                <input type="text" maxLength={90} value={filmeNome} onChange={(e) => setFilmeNome(e.target.value)} placeholder={t('filme.nomeExemplo')}
+                  className={`${CAMPO} font-sans placeholder:text-slate-500`} />
+              </label>
+              <p className="mt-2 text-[11px] leading-snug text-slate-500">{t('filme.aviso')}</p>
+              {erro && <p className="mt-2 text-[11px] text-red-300">{erro}</p>}
+            </div>
+            <div className="border-t border-white/10 px-4 py-3">
+              <button type="button" onClick={() => void gerarFilme()} disabled={gerandoFilme || filmeSel.size === 0} className={BOTAO_PRINCIPAL}>
+                {gerandoFilme ? t('filme.gerando') : t('filme.gerar', { n: filmeSel.size })}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
       {quadroConfirmacao}
     </>
   )

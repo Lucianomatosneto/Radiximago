@@ -4311,7 +4311,21 @@
       "prazo": "Cada ítem queda {anos, plural, one {1 año} other {# años}} y después se borra solo. Para conservarlo, descargue el ZIP. Si la cuenta se elimina, la carpeta se va con ella.",
       "prancha": "Lámina PDF",
       "pranchaDica": "Hoja A4 con los cortes numerados, la leyenda y una regla de 10 mm (12 por hoja), para imprimir",
-      "arrastarAbrir": "Arrastre al centro para abrir"
+      "arrastarAbrir": "Arrastre al centro para abrir",
+      "filme": {
+        "botao": "Montar película de impresión",
+        "titulo": "Montar película de impresión",
+        "escolha": "Elija las imágenes",
+        "layout": "Formato (columnas × filas)",
+        "nome": "Nombre (opcional)",
+        "nomeExemplo": "Ej.: Reformateos del 36",
+        "aviso": "Uso educativo — imágenes anonimizadas, no validado para diagnóstico.",
+        "gerar": "Generar película ({n})",
+        "gerando": "Generando…",
+        "fechar": "Cerrar",
+        "semSelecao": "Elija al menos una imagen.",
+        "erro": "No se pudo generar la película."
+      }
     },
     "voltarVisualizador": "Visor",
     "sequencia": "Imágenes de la secuencia",
