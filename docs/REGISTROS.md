@@ -63,7 +63,7 @@
 A lista acima é conferida automaticamente com o código (`tests/test_documentacao_confere.py`): ação nova sem documentação faz o teste falhar.
 
 **Endereço de rede (01/11/2026, M6):**
-- No **servidor** e no **túnel**, a API grava o endereço real de quem acessou. Ela confia no endereço informado pelo Caddy ou pela Cloudflare (`FORWARDED_ALLOW_IPS`), porque só esses intermediários alcançam a API.
+- No **servidor** e no **túnel**, a API grava o endereço real de quem acessou. Ela confia no endereço informado pelo Caddy ou pela Cloudflare (`FORWARDED_ALLOW_IPS`), porque só esses intermediários alcançam a API. Desde 13/12/2026 a confiança é só nas redes internas (e não em `*`): vale o último endereço externo do cabeçalho, o que o intermediário escreveu, e não um endereço inventado pelo visitante (`SEGURANCA.md`, 3.1.1).
 - O Nginx do visualizador agora repassa esse endereço na conferência de acesso às imagens. Antes, a auditoria do visualizador gravava o endereço do próprio Nginx (172.18.0.2).
 - No **computador de desenvolvimento**, o Docker não repassa o endereço real, e todos os acessos aparecem como 172.18.0.1. A tela mostra esses endereços com "(rede interna do Docker – acesso local)".
 
