@@ -40,6 +40,7 @@
 | 11 | Backup → PostgreSQL / volume do Orthanc | interno | usuário/senha do banco | não | cópia diária |
 | 12 | API → servidor de e-mail | SMTP :587 | usuário/senha (`SMTP_PASSWORD`) | **STARTTLS** | redefinição de senha, confirmação, imagens pedidas pelo próprio usuário |
 | 13 | Montagem (build) → PyPI, npm, Docker Hub | HTTPS | — | sim | baixar componentes (só ao montar; ver `docs/sbom/`) |
+| 14 | Visitante → Cloudflare → `radix-cloudflared` → telas, API e OHIF (modo túnel, desde 05/12/2026) | HTTPS até a Cloudflare; túnel de saída `cloudflared` (TCP 7844, http2); dentro do Docker, HTTP pela rede interna | as mesmas das linhas 1 a 4; o túnel se identifica com `CLOUDFLARE_TUNNEL_TOKEN` (`.env`) | **sim** até a Cloudflare e no túnel; não na rede interna | publicar o Radix pela internet sem abrir portas do roteador. A API confia só nas redes internas para ler o endereço real do visitante (`FORWARDED_ALLOW_IPS`, `SEGURANCA.md` 3.1.1) |
 
 **Garantias comprovadas por testes:**
 - **sem chamadas a endereços externos escolhidos pelo usuário:** todo destino de saída vem da configuração (`test_1_3_6_e_13_2_4`);
@@ -54,7 +55,7 @@
 
 | Ponto | Risco | Encaminhamento |
 |---|---|---|
-| Portas 3000, 8000, 3001, 8042 e 4242 abertas em **todas as interfaces** do computador | qualquer máquina da mesma rede alcança os serviços | na implantação: só a porta 443 (HTTPS) pública; 4242 restrita ao IP do aparelho |
+| Portas 3000, 8000, 3001, 8042 e 4242 abertas em **todas as interfaces** do computador | qualquer máquina da mesma rede alcança os serviços | **modo túnel (13/12/2026):** 3000, 8000, 3001 e 8042 só em `127.0.0.1`; 4242 continua aberta para os aparelhos. Na implantação: só a porta 443 (HTTPS) pública; 4242 restrita ao IP do aparelho |
 | DICOM :4242: nome DICOM e IP podem ser imitados dentro da rede | uma máquina da rede que copie o nome e o IP de um aparelho liberado consegue enviar imagens (que ainda são anonimizadas na chegada e passam pela curadoria) | **resolvido em parte em 08/11/2026** (só aparelhos liberados); na implantação: firewall deixando a 4242 aberta só para os IPs dos aparelhos |
 | Sem TLS na rede interna | quem controlar o servidor lê o tráfego interno | grupo de implantação (ASVS 12.3.x) |
 | Telas e API em portas diferentes do mesmo endereço | mesma "origem de site" para o navegador | grupo de implantação: nomes de host separados ou proxy único (ASVS 3.5.4) |

@@ -22,8 +22,26 @@ services:
       - FRONTEND_URL=https://app.radiximago.com.br
       - OHIF_BASE_URL=https://viewer.radiximago.com.br
       - COOKIE_DOMAIN=.radiximago.com.br
-      # visitas chegam pelo radix-cloudflared: usar o IP real do visitante
-      - FORWARDED_ALLOW_IPS=*
+      # visitas chegam pelo radix-cloudflared: usar o IP real do visitante.
+      # Confiar SO nas redes internas (o radix-cloudflared esta numa delas),
+      # nunca em "*": com "*" o uvicorn usa o PRIMEIRO endereco do cabecalho
+      # X-Forwarded-For, que o proprio visitante escreve, e um robo trocaria
+      # de "IP" a cada tentativa (achado de 13/12/2026). Com a lista abaixo,
+      # vale o ultimo endereco externo, que a Cloudflare acrescenta.
+      # O teste tests/test_ip_real_atras_do_proxy.py confere esta linha.
+      - FORWARDED_ALLOW_IPS=127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+    # PORTAS SO NESTE COMPUTADOR (13/12/2026): no modo normal as portas
+    # 8000, 3000, 3001 e 8042 ficam abertas em todas as interfaces, e qualquer
+    # pessoa na mesma rede Wi-Fi alcancava a API e as telas direto, sem passar
+    # pela Cloudflare. No modo internet ficam so em 127.0.0.1 (localhost
+    # continua funcionando para os scripts de conferencia). O tunel nao usa
+    # estas portas: ele fala com os servicos pela rede interna do Docker.
+    ports: !override
+      - '127.0.0.1:8000:8000'
+
+  radix-orthanc-cors:
+    ports: !override
+      - '127.0.0.1:8042:80'
 
   radix-orthanc:
     environment:
@@ -38,6 +56,8 @@ services:
   radix-ohif:
     environment:
       - RADIX_ORIGEM_CONFIAVEL=https://app.radiximago.com.br
+    ports: !override
+      - '127.0.0.1:3001:80'
 
   # telas compiladas (mais rapidas e sem ferramentas de desenvolvimento)
   radix-frontend:
@@ -52,6 +72,8 @@ services:
       - NEXT_PUBLIC_API_URL=https://api.radiximago.com.br
       - NEXT_PUBLIC_OHIF_URL=https://viewer.radiximago.com.br
     volumes: !reset []
+    ports: !override
+      - '127.0.0.1:3000:3000'
 
   radix-cloudflared:
     # versao FIXA (M-03 da auditoria, 12/11/2026): ":latest" mudaria sozinho

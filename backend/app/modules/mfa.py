@@ -215,13 +215,28 @@ def desafio_disponivel(identificador: str) -> bool:
         return not dados["usado"] and dados["tentativas"] < TENTATIVAS_POR_DESAFIO
 
 
-def registrar_tentativa_errada(identificador: str) -> int:
-    """Devolve quantas tentativas ainda restam neste desafio."""
+def reservar_tentativa(identificador: str) -> bool:
+    """Conta a tentativa ANTES de conferir o codigo, numa operacao so
+    (13/12/2026). Antes a conta era feita depois, e 30 pedidos enviados juntos
+    passavam todos pela conferencia \"ainda ha tentativas?\" - o limite de 5
+    virava 30. Devolve False se o desafio expirou, ja foi usado ou esgotou."""
+    with _trava:
+        dados = _desafios.get(identificador)
+        if not dados or dados["usado"] or dados["expira"] < time.time():
+            return False
+        if dados["tentativas"] >= TENTATIVAS_POR_DESAFIO:
+            return False
+        dados["tentativas"] += 1
+        return True
+
+
+def tentativas_restantes(identificador: str) -> int:
+    """Quantas tentativas ainda restam neste desafio (a errada ja foi contada
+    em reservar_tentativa)."""
     with _trava:
         dados = _desafios.get(identificador)
         if not dados:
             return 0
-        dados["tentativas"] += 1
         return max(0, TENTATIVAS_POR_DESAFIO - dados["tentativas"])
 
 
