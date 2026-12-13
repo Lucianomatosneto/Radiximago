@@ -669,6 +669,11 @@
           "en": "Slice sheet downloaded (PDF)"
         },
         {
+          "valor": "pasta_filme",
+          "pt": "Filme de impressão gerado (PDF)",
+          "en": "Print film generated (PDF)"
+        },
+        {
           "valor": "pasta_itens_vencidos",
           "pt": "Itens da pasta pessoal apagados pelo prazo de guarda (1 ano)",
           "en": "Personal folder items deleted by retention period (1 year)"
@@ -1231,6 +1236,7 @@
       "pasta_angulos_3d": "Ángulos del 3D guardados en la carpeta personal",
       "pasta_item_baixado": "Ítem de la carpeta personal descargado (ZIP)",
       "pasta_prancha_cortes": "Lámina de cortes descargada (PDF)",
+      "pasta_filme": "Película de impresión generada (PDF)",
       "pasta_itens_vencidos": "Ítems de la carpeta personal borrados por el plazo de conservación (1 año)",
       "pasta_item_apagado": "Ítem de la carpeta personal borrado",
       "momento_registrado": "Mejor momento registrado en la Estación",
@@ -1466,6 +1472,7 @@
       "pasta_angulos_3d": "Angles du 3D enregistrés dans le dossier personnel",
       "pasta_item_baixado": "Élément du dossier personnel téléchargé (ZIP)",
       "pasta_prancha_cortes": "Planche de coupes téléchargée (PDF)",
+      "pasta_filme": "Film d'impression généré (PDF)",
       "pasta_itens_vencidos": "Éléments du dossier personnel supprimés par le délai de conservation (1 an)",
       "pasta_item_apagado": "Élément du dossier personnel supprimé",
       "momento_registrado": "Meilleur moment enregistré dans la Station",
