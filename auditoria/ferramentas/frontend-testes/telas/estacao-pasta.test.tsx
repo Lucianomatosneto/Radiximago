@@ -423,6 +423,22 @@ it('montador de filme: erro do servidor mantem a caixa aberta e avisa', async ()
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Montar filme de impressão' })).toBeNull())
 })
 
+it('C5 (13/12/2026): recorte de tomografia (≥10) também é arrastável; item só-imagem não', async () => {
+  const RECORTE: ItemPasta = { ...REF, id: 11, tipo: 'recorte', nome: 'Recorte A', serie_uid: '9.9.1.5', total_imagens: 21 }
+  const PANO: ItemPasta = { ...REF, id: 12, tipo: 'panoramica', nome: 'Pano A', serie_uid: '9.9.1.6', total_imagens: 21 }
+  servidorFalso({ 'GET /pasta?estudo=1.2.3': lista([RECORTE, PANO]) })
+  abrir()
+  await screen.findByText('Pasta do exame (2)')
+  const linhas = screen.getAllByRole('listitem')
+  const recorteLi = linhas.find((l) => /Recorte A/.test(l.textContent || ''))!
+  const panoLi = linhas.find((l) => /Pano A/.test(l.textContent || ''))!
+  expect(recorteLi.getAttribute('draggable')).toBe('true')
+  const payload: Record<string, string> = {}
+  fireEvent.dragStart(recorteLi, { dataTransfer: { setData: (t: string, v: string) => { payload[t] = v }, effectAllowed: '' } })
+  expect(JSON.parse(payload['application/x-radix-pasta'])).toEqual({ estudo: '9.9.1', serie: '9.9.1.5' })
+  expect(panoLi.getAttribute('draggable')).toBe('false') // só imagem: abre pelo "Ver", não no centro
+})
+
 it('prazo de guarda (LGPD, 04/12/2026): a lista diz quanto tempo fica e quando cada item sai', async () => {
   servidorFalso({ 'GET /pasta?estudo=1.2.3': lista([ROT, REF]) })
   abrir()

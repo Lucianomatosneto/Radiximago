@@ -462,9 +462,10 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
                   </h4>
                   <ul className="space-y-1">
                     {itens.map((it) => {
-                      // 13/12/2026 (C5): itens abríveis (reformatação com ≥10 cortes)
-                      // podem ser ARRASTADOS para o centro da workstation para abrir.
-                      const abrivel = it.tipo === 'reformatacao' && it.total_imagens >= 10
+                      // 13/12/2026 (C5): itens que são séries de tomografia com
+                      // ≥10 cortes (reformatação e recorte) podem ser ARRASTADOS
+                      // para o centro da workstation para abrir como volume.
+                      const abrivel = (it.tipo === 'reformatacao' || it.tipo === 'recorte') && it.total_imagens >= 10
                       return (
                       <li
                         key={it.id}
