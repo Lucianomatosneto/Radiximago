@@ -207,18 +207,23 @@ it('serie com cortes inclinados: o 1o quadro se chama "Plano da série"', async 
   expect(within(screen.getByRole('region', { name: 'Axial' })).getByText('Plano da série')).toBeTruthy()
 })
 
-it('A3 (13/12/2026): ocultar/mostrar as informações da série sobre a imagem', async () => {
+it('A3 (13/12/2026): série/volume sobre a imagem (matriz·voxel·escala) e botão de ocultar', async () => {
   await abrir()
   await volumeChegou({ nativo: true })
+  act(() => motor.callbacks!.aoQuadro('axial', { corte: 64, total: 128, zoom: 1, largura: 3000, nivel: 900 }))
   const axial = screen.getByRole('region', { name: 'Axial' })
   expect(within(axial).getByText('Plano da série')).toBeTruthy()
+  // a matriz·voxel·escala agora aparece SOBRE a imagem (sem espaços no separador)
+  expect(within(axial).getByText(/192×192×128 · 0,30 mm/)).toBeTruthy()
   const botao = screen.getByRole('button', { name: 'Informações da série (mostrar/ocultar)' })
   expect(botao.getAttribute('aria-pressed')).toBe('true')
   fireEvent.click(botao) // oculta
   expect(within(axial).queryByText('Plano da série')).toBeNull()
+  expect(within(axial).queryByText(/192×192×128/)).toBeNull()
   expect(botao.getAttribute('aria-pressed')).toBe('false')
   fireEvent.click(botao) // mostra de novo
   expect(within(axial).getByText('Plano da série')).toBeTruthy()
+  expect(within(axial).getByText(/192×192×128/)).toBeTruthy()
 })
 
 it('respeita a serie pedida no endereco e troca de serie pelo seletor', async () => {
