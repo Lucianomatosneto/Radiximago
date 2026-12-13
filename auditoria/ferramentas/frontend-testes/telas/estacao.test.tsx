@@ -279,6 +279,18 @@ it('ferramentas pela barra e pelo teclado', async () => {
   expect(motor.restaurarZoom).toHaveBeenCalled()
 })
 
+it('A6 (13/12/2026): clicar de novo na ferramenta ativa desliga (volta a linhas)', async () => {
+  await abrir()
+  const barra = screen.getByRole('navigation', { name: 'Ferramentas' })
+  const distancia = within(barra).getByRole('button', { name: /^Distância/ })
+  fireEvent.click(distancia) // liga
+  expect(motor.escolherFerramenta).toHaveBeenLastCalledWith('distancia')
+  expect(distancia.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(distancia) // clicar de novo DESLIGA -> volta à navegação por linhas
+  expect(motor.escolherFerramenta).toHaveBeenLastCalledWith('linhas')
+  expect(distancia.getAttribute('aria-pressed')).toBe('false')
+})
+
 it('layouts: botoes, teclas 1-4, ampliar e restaurar um quadro', async () => {
   await abrir()
   const grupo = screen.getByRole('group', { name: 'Layouts' })

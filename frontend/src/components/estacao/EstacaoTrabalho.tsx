@@ -676,6 +676,12 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     setFerramenta(nome)
   }, [])
 
+  // A6 (13/12/2026): clicar de novo na ferramenta JÁ ativa a desliga, voltando
+  // à navegação por linhas ('linhas' é o estado neutro; o Esc já fazia isso).
+  const alternarFerramenta = useCallback((nome: NomeFerramenta) => {
+    escolher(ferramenta === nome && nome !== 'linhas' ? 'linhas' : nome)
+  }, [escolher, ferramenta])
+
   function aplicarJanela(chave: ChaveJanela) {
     setJanela(chave)
     const j = JANELAS.find((x) => x.chave === chave)
@@ -1354,7 +1360,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               <button
                 key={nome}
                 type="button"
-                onClick={() => escolher(nome)}
+                onClick={() => alternarFerramenta(nome)}
                 aria-pressed={ferramenta === nome}
                 aria-label={`${t(`ferramenta.${nome}`)} (${tecla})`}
                 title={`${t(`ferramenta.${nome}`)} (${tecla})`}
