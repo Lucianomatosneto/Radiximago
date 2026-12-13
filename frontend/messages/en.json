@@ -4324,7 +4324,12 @@
         "gerando": "Generating…",
         "fechar": "Close",
         "semSelecao": "Choose at least one image.",
-        "erro": "Could not generate the film."
+        "erro": "Could not generate the film.",
+        "previa": "Preview ({n} frames)",
+        "previaCarregando": "Building preview…",
+        "previaTitulo": "Film preview",
+        "previaAlt": "Preview frame {n}",
+        "erroPrevia": "Could not build the preview."
       }
     },
     "voltarVisualizador": "Viewer",

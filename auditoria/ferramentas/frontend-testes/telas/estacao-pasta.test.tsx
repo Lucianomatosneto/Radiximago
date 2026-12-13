@@ -342,6 +342,7 @@ it('montador de filme (Grupo E, 13/12/2026): escolhe imagens + layout e baixa o 
   const s = servidorFalso({
     'GET /pasta?estudo=1.2.3': lista([REF, POUCOS]),
     'GET /pasta/filme?item=8&colunas=1&linhas=2': { corpo: {} },
+    'GET /pasta/8/imagem/*': { corpo: {} },
   })
   const clique = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
   abrir()
@@ -354,6 +355,14 @@ it('montador de filme (Grupo E, 13/12/2026): escolhe imagens + layout e baixa o 
   // escolhe a primeira reformatacao (id 8) e o layout 1x2
   fireEvent.click(within(caixa).getByRole('checkbox', { name: /Reformatação · sem nome · 21 imagens/ }))
   fireEvent.click(within(caixa).getByRole('button', { name: '1×2' }))
+  // Fase 2b: pre-visualiza — 2 quadros (1x2) com as 2 primeiras imagens do item
+  fireEvent.click(within(caixa).getByRole('button', { name: 'Pré-visualizar (2 quadros)' }))
+  await waitFor(() => expect(within(caixa).getAllByRole('img')).toHaveLength(2))
+  expect(s.pedidos.some((p) => p.caminho === '/pasta/8/imagem/1')).toBe(true)
+  // trocar o layout limpa a previa (ela nao vale mais) e volta pra 1x2
+  fireEvent.click(within(caixa).getByRole('button', { name: '2×2' }))
+  expect(within(caixa).queryAllByRole('img')).toHaveLength(0)
+  fireEvent.click(within(caixa).getByRole('button', { name: '1×2' }))
   expect(within(caixa).getByRole('button', { name: 'Gerar filme (1)' }).hasAttribute('disabled')).toBe(false)
   fireEvent.click(within(caixa).getByRole('button', { name: 'Gerar filme (1)' }))
   await waitFor(() => expect(clique).toHaveBeenCalled())
@@ -365,11 +374,17 @@ it('montador de filme: erro do servidor mantem a caixa aberta e avisa', async ()
   servidorFalso({
     'GET /pasta?estudo=1.2.3': lista([REF]),
     'GET /pasta/filme?item=8&colunas=2&linhas=2': { status: 502 },
+    'GET /pasta/8/imagem/*': { status: 500 },
   })
   abrir()
   fireEvent.click(await screen.findByRole('button', { name: 'Montar filme (impressão)' }))
   const caixa = await screen.findByRole('dialog', { name: 'Montar filme de impressão' })
   fireEvent.click(within(caixa).getByRole('checkbox', { name: /Reformatação/ }))
+  // prévia sem conseguir nenhuma imagem avisa e nao mostra grade
+  fireEvent.click(within(caixa).getByRole('button', { name: /Pré-visualizar/ }))
+  expect(await within(caixa).findByText('Não foi possível montar a prévia.')).toBeTruthy()
+  expect(within(caixa).queryAllByRole('img')).toHaveLength(0)
+  // gerar com o servidor fora avisa e mantem a caixa
   fireEvent.click(within(caixa).getByRole('button', { name: 'Gerar filme (1)' }))
   expect(await within(caixa).findByText('Não foi possível gerar o filme.')).toBeTruthy()
   // fechar

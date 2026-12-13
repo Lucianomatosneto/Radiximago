@@ -4324,7 +4324,12 @@
         "gerando": "Gerando…",
         "fechar": "Fechar",
         "semSelecao": "Escolha ao menos uma imagem.",
-        "erro": "Não foi possível gerar o filme."
+        "erro": "Não foi possível gerar o filme.",
+        "previa": "Pré-visualizar ({n} quadros)",
+        "previaCarregando": "Montando prévia…",
+        "previaTitulo": "Prévia do filme",
+        "previaAlt": "Quadro {n} da prévia",
+        "erroPrevia": "Não foi possível montar a prévia."
       }
     },
     "voltarVisualizador": "Visualizador",
