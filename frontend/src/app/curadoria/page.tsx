@@ -334,6 +334,9 @@ export default function CuradoriaPage() {
   }, [])
 
   const [form, setForm] = useState<FormularioFicha>(FORM_VAZIO)
+  // P7 (13/12/2026): modo da curadoria — 'completa' ou 'metadados' (só
+  // anonimização + metadados, sem patologia curada).
+  const [modo, setModo] = useState<'completa' | 'metadados'>('completa')
 
   const [salvandoRascunho, setSalvandoRascunho] = useState(false)
   const [rascunhoSalvo, setRascunhoSalvo] = useState(false)
@@ -902,6 +905,7 @@ export default function CuradoriaPage() {
       situacao_dentes: ficha.situacao_dentes && typeof ficha.situacao_dentes === 'object' ? ficha.situacao_dentes : {},
       estruturas_extradentais: Array.isArray(ficha.estruturas_extradentais) ? ficha.estruturas_extradentais : [],
     })
+    setModo(ficha.modo_curadoria === 'metadados' ? 'metadados' : 'completa')
   }
 
   // item 5: pede ao servidor para soltar a ficha que esta aberta e nunca foi
@@ -1034,6 +1038,7 @@ export default function CuradoriaPage() {
     setFichaAtiva(null)
     setViewerInfo(null)
     setForm(FORM_VAZIO)
+    setModo('completa')
     setModoAjustado(false)
     setIndiceAtual(null)
     setSegundaOpiniaoReview(null)
@@ -1041,6 +1046,23 @@ export default function CuradoriaPage() {
     setMarcacaoAberta(false)
     setRevisadas([])
     if (autenticado) void carregarFila()
+  }
+
+  // P7 (13/12/2026): troca o modo de curadoria (completa / metadados) e persiste.
+  async function trocarModo(novo: 'completa' | 'metadados') {
+    if (!fichaAtiva || !autenticado || novo === modo) return
+    setModo(novo) // responde na hora; o PATCH guarda no servidor
+    try {
+      const r = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${fichaAtiva.curationId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ modo_curadoria: novo }),
+      })
+      if (!r.ok) setErroFormulario(await extrairErro(r, t('ficha.erroSalvarRascunho')))
+    } catch {
+      setErroFormulario(t('ficha.erroSalvarRascunho'))
+    }
   }
 
   async function salvarRascunho(opcoes?: {
@@ -1943,8 +1965,23 @@ export default function CuradoriaPage() {
             {fichaVisivel && fichaAtiva && (
               <aside className={`flex min-h-0 min-w-0 flex-col gap-2 ${layoutPanoramica ? 'h-[8.25rem] shrink-0' : 'flex-1'}`}>
                 <AvisoTextoNaImagem situacao={textoNaImagem.situacao} regioes={textoNaImagem.regioes} cortes={textoNaImagem.cortes} chave={fichaAtiva.curationId} />
+                {/* P7 (13/12/2026): escolha do modo de curadoria */}
+                <div role="group" aria-label={t('ficha.modo.titulo')} className="flex shrink-0 gap-1 rounded-xl border border-base-border bg-base-surface p-1 text-xs">
+                  {(['completa', 'metadados'] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => void trocarModo(m)}
+                      aria-pressed={modo === m}
+                      className={`flex-1 rounded-lg px-2 py-1 transition ${modo === m ? 'bg-teal-400/15 text-teal-100' : 'text-slate-300 hover:bg-white/5'}`}
+                    >
+                      {t(`ficha.modo.${m}`)}
+                    </button>
+                  ))}
+                </div>
                 <div className="flex min-h-0 flex-1">
                 <ColunaFichaCuradoria
+                  modo={modo}
                   horizontal={layoutPanoramica}
                   podeCriarTermo={!ehProfessor}
                   form={form}

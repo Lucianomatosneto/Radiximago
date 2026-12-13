@@ -743,4 +743,18 @@ describe('ponto 27a: primeiro clique nao se perde', () => {
     fireEvent.click(document.body)
     expect(pedir).toHaveBeenCalledTimes(1)
   })
+
+  it('P7 (13/12/2026): escolher "Só anonimização e região" guarda o modo (PATCH)', async () => {
+    const usuario = userEvent.setup()
+    const servidor = await abrirComFicha(rotasPadrao({}))
+    await usuario.click(screen.getByRole('button', { name: 'Só anonimização e região' }))
+    await waitFor(() =>
+      expect(
+        servidor.alteracoes().some(
+          (a) => a.caminho === '/curation/501' && a.metodo === 'PATCH'
+            && (a.corpo as { modo_curadoria?: string }).modo_curadoria === 'metadados',
+        ),
+      ).toBe(true),
+    )
+  })
 })

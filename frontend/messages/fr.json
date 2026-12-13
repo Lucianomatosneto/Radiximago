@@ -1014,7 +1014,12 @@
       "sugestaoEnviada": "Envoyée au curateur, qui vérifie vos marquages et décide de la publier dans la banque d’images.",
       "sugestaoGuardada": "Gardée dans Mes images avec vos marquages. Vous pouvez continuer et l’envoyer au curateur plus tard.",
       "avisoModoProfessor": "Vous marquez les images que vous avez envoyées. Remplissez la fiche et les dessins, puis choisissez « Envoyer au curateur » (il vérifie et la publie dans la banque d’images) ou « Garder dans Mes images » (vous seul la voyez).",
-      "erroSemResposta": "Le serveur n’a pas répondu ou a eu une erreur interne. Si cela continue, prévenez le support (journal : docker compose logs radix-api)."
+      "erroSemResposta": "Le serveur n’a pas répondu ou a eu une erreur interne. Si cela continue, prévenez le support (journal : docker compose logs radix-api).",
+      "modo": {
+        "titulo": "Mode de curation",
+        "completa": "Complète",
+        "metadados": "Anonymisation et région seulement"
+      }
     },
     "dadosSobrepostos": {
       "status": "Statut",
