@@ -115,12 +115,29 @@ describe('baixar e imprimir', () => {
       curation_ids: [200, 201],
       numeros: [1, 2],
       por_folha: 2,
+      colunas: 1, // com dados ao lado, a grade volta a 1 (empilhado)
       com_informacoes: true,
       campos: ['tipo', 'regiao', 'achados', 'marcadores'],
       com_marcacoes: false,
       formato: 'pdf',
     })
     expect(baixados).toEqual(['prancha aula.pdf'])
+  })
+
+  it('layout em grade: só aparece sem dados ao lado e envia as colunas escolhidas', async () => {
+    const usuario = userEvent.setup()
+    const { servidor, janela } = abrirDialogo({ 'POST /prancha/arquivo': { corpo: {} } })
+    // com dados ao lado, o seletor de grade NÃO aparece
+    expect(within(janela).queryByText('Layout (grade)')).toBeNull()
+    for (const c of ['Tipo e qualidade', 'Região (dentes)', 'Achados', 'Descrição', 'Lista de marcadores']) {
+      await usuario.click(within(janela).getByRole('checkbox', { name: c }))
+    }
+    // agora (só imagens) o seletor aparece; escolher 2 colunas
+    expect(within(janela).getByText('Layout (grade)')).toBeTruthy()
+    await usuario.click(within(janela).getByRole('button', { name: /2×2/ }))
+    await usuario.click(within(janela).getByRole('button', { name: /PNG/ }))
+    await within(janela).findByText('Prancha baixada.')
+    expect(servidor.alteracoes()[0].corpo).toMatchObject({ com_informacoes: false, colunas: 2, formato: 'png' })
   })
 
   it('PNG sem dados ao lado: avisa que a imagem ocupa a largura toda; nome padrao quando o servidor nao manda', async () => {
