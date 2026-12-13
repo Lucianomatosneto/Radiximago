@@ -1154,7 +1154,7 @@ it('protocolo de 1 clique arruma quadros, janela, espessura, ferramenta e 3D; fi
   expect(motor.suavizar).toHaveBeenLastCalledWith(0.3)
   fireEvent.click(within(screen.getByRole('group', { name: 'Filtro da imagem' })).getByRole('button', { name: 'Normal' }))
   expect(motor.nitidez).toHaveBeenLastCalledWith(0)
-  expect(motor.suavizar).toHaveBeenLastCalledWith(0)
+  expect(motor.suavizar).toHaveBeenLastCalledWith(1) // "normal" = interpolação linear (suave) por padrão
 })
 
 // ONDA 2 (05/12/2026): aula guiada (cenas) e modo exercicio (correcao na hora, nada guardado)
