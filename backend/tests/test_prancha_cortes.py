@@ -135,3 +135,37 @@ def test_rota_so_do_dono_em_pdf_e_auditada(client, db, criar_usuario, criar_refe
     finally:
         db.query(PastaItem).filter(PastaItem.id == item.id).delete()
         db.commit()
+
+
+def test_filme_da_pasta_monta_pdf_do_dono_e_valida(client, db, criar_usuario, criar_referencia, monkeypatch):
+    # FILME (Grupo E, 13/12/2026): itens escolhidos + layout -> PDF, só do dono.
+    dono = criar_usuario(perfil=UserRole.estudante)
+    outro = criar_usuario(perfil=UserRole.estudante)
+    ref = criar_referencia()
+    item = PastaItem(usuario_id=dono.id, orthanc_reference_id=ref.id, estudo_origem_uid="1.2.3", estudo_uid="9.9.7",
+                     serie_uid=f"9.9.7.{dono.id}", numero_serie=9907, tipo="reformatacao", nome="Molar 36", parametros={},
+                     total_imagens=4, bytes=10, instancias_orthanc=["c1", "c2", "c3", "c4"])
+    db.add(item)
+    db.commit()
+    try:
+        px = np.full((40, 60), 900, dtype=np.uint16)
+        monkeypatch.setattr(orthanc_client, "obter_arquivo_instancia", lambda ident: _dicom(px, comentario=f"Corte {ident}"))
+        tok = cabecalho_auth(obter_token(client, dono.email))
+        # layout 2x2 válido -> PDF
+        r = client.get(f"/pasta/filme?item={item.id}&colunas=2&linhas=2&titulo=Meu filme", headers=tok)
+        assert r.status_code == 200, r.text
+        assert r.headers["content-type"] == "application/pdf" and r.content.startswith(b"%PDF")
+        assert "attachment" in r.headers["content-disposition"]
+        log = db.query(AuditLog).filter(AuditLog.acao == "pasta_filme", AuditLog.entidade_id == item.id).one()
+        assert "4 imagens" in log.detalhes and "Molar 36" not in log.detalhes  # auditoria sem nome dado pelo usuário
+        # layout fora da lista -> 422
+        assert client.get(f"/pasta/filme?item={item.id}&colunas=5&linhas=5", headers=tok).status_code == 422
+        # item de outro dono -> 404
+        assert client.get(f"/pasta/filme?item={item.id}&colunas=2&linhas=2",
+                          headers=cabecalho_auth(obter_token(client, outro.email))).status_code == 404
+        # nenhuma imagem legível -> 502
+        monkeypatch.setattr(orthanc_client, "obter_arquivo_instancia", lambda ident: b"lixo")
+        assert client.get(f"/pasta/filme?item={item.id}&colunas=2&linhas=2", headers=tok).status_code == 502
+    finally:
+        db.query(PastaItem).filter(PastaItem.id == item.id).delete()
+        db.commit()
