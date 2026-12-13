@@ -9,7 +9,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Path, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from sqlalchemy import func
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field
 from app.core.database import get_db
@@ -126,6 +126,33 @@ def _trava_da_conta(db: Session, usuario_id: int) -> timedelta | None:
     return None
 
 
+# Numero fixo que separa estas filas de outras que venham a usar o mesmo
+# recurso do PostgreSQL (pg_advisory_xact_lock com duas chaves).
+_FILA_LOGIN_POR_CONTA = 8301
+
+
+def _vez_da_conta(db: Session, usuario_id: int) -> bool:
+    """Reserva a vez da conta ate o fim da transacao (o commit que grava a
+    falha, ou o fim do pedido). Devolve False se outra tentativa da MESMA conta
+    estiver em andamento. A reserva e do PostgreSQL, entao vale mesmo com
+    varios processos da API; contas diferentes nao interferem umas nas outras."""
+    return bool(db.execute(
+        text("SELECT pg_try_advisory_xact_lock(:fila, :conta)"),
+        {"fila": _FILA_LOGIN_POR_CONTA, "conta": int(usuario_id)},
+    ).scalar())
+
+
+def _resposta_tentativa_em_andamento() -> JSONResponse:
+    return JSONResponse(
+        status_code=429,
+        content={
+            "detail": "Outra tentativa de entrar nesta conta está em andamento. Aguarde alguns segundos e tente de novo.",
+            "codigo": "tentativa_em_andamento",
+        },
+        headers={"Retry-After": "5"},
+    )
+
+
 def _resposta_conta_travada(duracao: timedelta) -> JSONResponse:
     """429 com o MOTIVO (codigo) e o tempo (minutos), para a tela explicar em
     qualquer idioma; o texto em portugues vai em "detail", como nas demais."""
@@ -215,6 +242,15 @@ def login(
         ))
         db.commit()
         raise HTTPException(status_code=401, detail="Email ou senha incorretos")
+    # UMA TENTATIVA POR VEZ PARA A MESMA CONTA (13/12/2026): sem isto, 30
+    # pedidos enviados juntos liam a mesma contagem de falhas (ainda baixa),
+    # todos passavam, e a trava de 10 erros virava 30 tentativas por rodada.
+    # Quem chega enquanto outra tentativa da mesma conta esta em andamento e
+    # recusado NA HORA (sem fila: uma fila seguraria conexoes do banco e uma
+    # rajada as esgotaria para todos os usuarios). Pessoa de verdade nunca
+    # manda dois logins ao mesmo tempo.
+    if not _vez_da_conta(db, usuario.id):
+        return _resposta_tentativa_em_andamento()
     trava = _trava_da_conta(db, usuario.id)
     if trava:
         # durante a trava nem a senha certa entra
