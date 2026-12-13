@@ -33,7 +33,9 @@ export async function checarHealthEndpoint(
   traduzir?: (chave: string, params?: Record<string, string | number | Date>) => string
 ): Promise<ResultadoChecagem> {
   try {
-    const resposta = await fetch(url, { cache: 'no-store' })
+    // credentials (13/12/2026): em producao a saude detalhada so responde a
+    // administrador/suporte logado (ou de dentro do servidor) - manda o cookie
+    const resposta = await fetch(url, { cache: 'no-store', credentials: 'include' })
     if (!resposta.ok) {
       return {
         status: 'offline',
