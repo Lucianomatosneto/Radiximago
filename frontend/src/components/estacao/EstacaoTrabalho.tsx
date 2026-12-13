@@ -45,7 +45,7 @@ import {
 } from '../../lib/estacao/inicioFim'
 import PainelPanoramica from './PainelPanoramica'
 import CalibrarMedidas from './CalibrarMedidas'
-import { MAX_PONTOS, caminhoSuave, type PontoArcada } from '../../lib/estacao/arcada'
+import { LIMITES, MAX_PONTOS, caminhoSuave, escalaTelaPorMm, faixasLaterais, type Parametro, type PontoArcada } from '../../lib/estacao/arcada'
 import { PREDEFINICOES_3D, SEM_RECORTE, VISTAS_3D, type ModoRecorte, type Predefinicao3d, type Recorte } from '../../lib/estacao/transferencia'
 import { JANELAS, type ChaveJanela } from '../../lib/estacao/escala'
 import { PROTOCOLOS, type Protocolo } from '../../lib/estacao/protocolos'
@@ -164,12 +164,23 @@ function AlcaArrastar({ rotulo, aoArrastar, children }: { rotulo: string; aoArra
   )
 }
 
-/** previa da curva da arcada por cima do axial (acompanha zoom e deslocamento) */
-function TracadoArcada({ pontos, naTela, rotulo }: { pontos: PontoArcada[]; naTela: (mundo: number[]) => [number, number] | null; rotulo: string }) {
-  const tela = pontos.map((p) => naTela(p.mundo)).filter((x): x is [number, number] => x !== null)
-  if (!tela.length) return null
+/** previa da curva da arcada por cima do axial (acompanha zoom e deslocamento).
+ *  `largura` (mm) desenha a faixa que a reconstrução pega à esquerda e à direita
+ *  da linha (os cortes transversais pegam metade para cada lado). */
+function TracadoArcada({ pontos, naTela, rotulo, largura }: { pontos: PontoArcada[]; naTela: (mundo: number[]) => [number, number] | null; rotulo: string; largura: number }) {
+  const pares = pontos
+    .map((p) => ({ mundo: p.mundo, tela: naTela(p.mundo) }))
+    .filter((x): x is { mundo: number[]; tela: [number, number] } => x.tela !== null)
+  if (!pares.length) return null
+  const tela = pares.map((x) => x.tela)
+  // largura em mm -> meia-largura em px de tela, pela escala dos próprios pontos
+  const escala = pares.length >= 2 ? escalaTelaPorMm(pares[0].mundo, pares[pares.length - 1].mundo, pares[0].tela, pares[pares.length - 1].tela) : 0
+  const { esquerda, direita, banda } = faixasLaterais(tela, (largura / 2) * escala)
   return (
     <svg role="img" aria-label={rotulo} className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+      {banda && <path d={banda} fill="#fbbf24" fillOpacity={0.1} stroke="none" />}
+      {esquerda && <path d={esquerda} fill="none" stroke="#fbbf24" strokeWidth={1} strokeOpacity={0.5} />}
+      {direita && <path d={direita} fill="none" stroke="#fbbf24" strokeWidth={1} strokeOpacity={0.5} />}
       <path d={caminhoSuave(tela)} fill="none" stroke="#fbbf24" strokeWidth={2} strokeDasharray="6 4" />
       {tela.map(([x, y], i) => (
         <g key={i}>
@@ -502,6 +513,12 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [salvandoPasta, setSalvandoPasta] = useState(false)
   // panoramica a partir do volume (04/12/2026): pontos da arcada no axial
   const [arcada, setArcada] = useState<PontoArcada[]>([])
+  // 11/12/2026 (pedido do Luciano): parâmetros da panorâmica ficam aqui (e não
+  // só dentro do painel) para que o desenho da faixa sobre a axial use a mesma
+  // largura que o painel mostra/gera.
+  const [paramsPanoramica, setParamsPanoramica] = useState<Record<Parametro, number>>({
+    espessura: LIMITES.espessura.padrao, intervalo: LIMITES.intervalo.padrao, largura: LIMITES.largura.padrao,
+  })
   const [tracando, setTracando] = useState(false)
   const tracandoRef = useRef(false)
   tracandoRef.current = tracando
@@ -1384,7 +1401,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 <CamadaPlanejamento estado={estadoPlan} naTela={(m) => cena.current?.naTela(p, m) ?? null}
                   plano={cena.current?.planoAtual(p) ?? null} rotulo={t('planejamento.camada')} />
               )}
-              {p === 'axial' && arcada.length > 0 && <TracadoArcada pontos={arcada} naTela={(m) => cena.current?.naTela('axial', m) ?? null} rotulo={t('panoramica.tracado')} />}
+              {p === 'axial' && arcada.length > 0 && <TracadoArcada pontos={arcada} naTela={(m) => cena.current?.naTela('axial', m) ?? null} rotulo={t('panoramica.tracado')} largura={paramsPanoramica.largura} />}
               {marcacaoAula && marcacaoAula.plano === p && p !== 'tresD' && (
                 <CamadaMarcacao marcacao={marcacaoAula} centro={cena.current?.planoAtual(p)?.centro ?? null} naTela={(m) => cena.current?.naTela(p, m) ?? null} rotulo={t('aula.marcacaoCamada')} />
               )}
@@ -2015,6 +2032,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             serie={serie}
             pronto={Boolean(volume?.carregado)}
             pontos={arcada}
+            valores={paramsPanoramica}
+            setValores={setParamsPanoramica}
             tracando={tracando}
             onTracar={setTracando}
             onDesfazer={() => setArcada((a) => a.slice(0, -1))}

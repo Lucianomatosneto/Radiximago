@@ -82,3 +82,62 @@ export function cortesEstimados(pontos: PontoArcada[], intervalo: number): numbe
   if (pontos.length < MIN_PONTOS) return 0
   return Math.floor(comprimentoMm(pontos) / limitar('intervalo', intervalo)) + 1
 }
+
+// -------------------------------------------------------------------------
+// FAIXA LATERAL DA CURVA (11/12/2026, pedido do Luciano): desenhar sobre o
+// axial o quanto a reconstrução pega à ESQUERDA e à DIREITA da linha traçada
+// (a "largura" dos cortes transversais, metade para cada lado). Contas puras
+// em pixels de TELA, para poder testar sem WebGL.
+
+/** px de tela por mm, estimado por dois pontos da arcada (mundo x tela). */
+export function escalaTelaPorMm(mundoA: number[], mundoB: number[], telaA: [number, number], telaB: [number, number]): number {
+  const mm = Math.hypot(mundoB[0] - mundoA[0], mundoB[1] - mundoA[1], mundoB[2] - mundoA[2])
+  if (!(mm > 0)) return 0
+  return Math.hypot(telaB[0] - telaA[0], telaB[1] - telaA[1]) / mm
+}
+
+/** normal unitária (perpendicular) de cada vértice de uma polilinha 2D, pela
+ *  média das direções dos segmentos vizinhos. Vértices colados herdam a normal
+ *  anterior (evita divisão por zero). */
+function normaisPorVertice(pts: [number, number][]): [number, number][] {
+  const normais: [number, number][] = []
+  let ultima: [number, number] = [0, -1]
+  for (let i = 0; i < pts.length; i += 1) {
+    const ant = pts[Math.max(0, i - 1)]
+    const prox = pts[Math.min(pts.length - 1, i + 1)]
+    const tx = prox[0] - ant[0]
+    const ty = prox[1] - ant[1]
+    const comp = Math.hypot(tx, ty)
+    if (comp > 1e-6) {
+      // normal = tangente girada 90°
+      ultima = [-ty / comp, tx / comp]
+    }
+    normais.push(ultima)
+  }
+  return normais
+}
+
+const arred1 = (n: number) => Math.round(n * 10) / 10
+
+/**
+ * Caminhos SVG da faixa lateral: a borda à esquerda, a borda à direita (cada
+ * uma a `meiaLarguraPx` da curva) e a banda preenchida entre elas. Com menos de
+ * 2 pontos ou largura não-positiva, devolve tudo vazio.
+ */
+export function faixasLaterais(
+  tela: [number, number][],
+  meiaLarguraPx: number,
+): { esquerda: string; direita: string; banda: string } {
+  const vazio = { esquerda: '', direita: '', banda: '' }
+  if (tela.length < 2 || !(meiaLarguraPx > 0)) return vazio
+  const n = normaisPorVertice(tela)
+  const esq = tela.map((p, i): [number, number] => [p[0] + n[i][0] * meiaLarguraPx, p[1] + n[i][1] * meiaLarguraPx])
+  const dir = tela.map((p, i): [number, number] => [p[0] - n[i][0] * meiaLarguraPx, p[1] - n[i][1] * meiaLarguraPx])
+  // banda = polígono fechado: borda esquerda e volta pela direita (segmentos
+  // retos bastam para o preenchimento translúcido; as bordas suaves vão por cima)
+  let banda = `M ${arred1(esq[0][0])} ${arred1(esq[0][1])}`
+  for (let i = 1; i < esq.length; i += 1) banda += ` L ${arred1(esq[i][0])} ${arred1(esq[i][1])}`
+  for (let i = dir.length - 1; i >= 0; i -= 1) banda += ` L ${arred1(dir[i][0])} ${arred1(dir[i][1])}`
+  banda += ' Z'
+  return { esquerda: caminhoSuave(esq), direita: caminhoSuave(dir), banda }
+}
