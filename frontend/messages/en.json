@@ -4251,13 +4251,15 @@
         "rotacao3d": "3D rotation",
         "panoramica": "Panoramic",
         "recorte": "Crop",
-        "angulo3d": "3D angle"
+        "angulo3d": "3D angle",
+        "filme": "Film"
       },
       "subpasta": {
         "reformatacoes": "Reformats",
         "recortes": "Crops",
         "panoramicas": "Panoramics",
-        "tresD": "3D"
+        "tresD": "3D",
+        "filmes": "Films"
       },
       "semNome": "unnamed",
       "nome": "Name (optional)",
@@ -4329,7 +4331,12 @@
         "previaCarregando": "Building preview…",
         "previaTitulo": "Film preview",
         "previaAlt": "Preview frame {n}",
-        "erroPrevia": "Could not build the preview."
+        "erroPrevia": "Could not build the preview.",
+        "salvar": "Save to My images",
+        "salvando": "Saving…",
+        "salvo": "Film saved to My images.",
+        "erroSalvar": "Could not save the film.",
+        "precisaPrevia": "Preview the film before saving."
       }
     },
     "voltarVisualizador": "Viewer",
