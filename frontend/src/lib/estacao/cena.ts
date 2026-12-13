@@ -1237,11 +1237,27 @@ export class Cena {
   }
 
   // ---------------------------------------------------------------- medidas
+  /**
+   * Redesenha o layer (SVG) das medidas nos 3 planos. 13/12/2026 (bug "o 'x'
+   * nao apaga"): removeAnnotation tira a medida da memoria, mas o motor.render()
+   * so redesenha o volume; o traco da medida fica na tela ate o layer das
+   * anotacoes ser redesenhado. triggerAnnotationRender forca esse redesenho.
+   */
+  private redesenharMedidas() {
+    ;(['axial', 'sagital', 'coronal'] as const).forEach((p) => {
+      const el = (this.vp(p) as unknown as { element?: HTMLDivElement } | null)?.element
+      if (el) {
+        try { tools.utilities.triggerAnnotationRender(el) } catch { /* layer ainda nao pronto */ }
+      }
+    })
+  }
+
   /** apagar fica no historico: Ctrl+Z traz a medida de volta (05/12/2026) */
   apagarMedida(uid: string) {
     this.memoDeApagar(uid)
     tools.annotation.state.removeAnnotation(uid)
     this.motor?.render()
+    this.redesenharMedidas()
     this.avisarMedidas()
   }
 
@@ -1299,6 +1315,7 @@ export class Cena {
     h?.endGroupRecording()
     tools.annotation.state.removeAllAnnotations()
     this.motor?.render()
+    this.redesenharMedidas()
     this.avisarMedidas()
   }
 
