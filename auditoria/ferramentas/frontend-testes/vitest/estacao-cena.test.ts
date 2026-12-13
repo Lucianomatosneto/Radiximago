@@ -71,6 +71,7 @@ const falso = vi.hoisted(() => {
     }
     const vp = {
       id, tipo, mapper,
+      element: document.createElement('div'),
       props: {} as Record<string, unknown>,
       blend: null as unknown,
       slab: 0,
@@ -209,6 +210,7 @@ const falso = vi.hoisted(() => {
       },
     },
     Enums: { MouseBindings: B, KeyboardBindings: { Ctrl: 17 }, Events: EA },
+    utilities: { triggerAnnotationRender: vi.fn() },
     annotation: {
       state: {
         getAllAnnotations: () => estado.anotacoes,
