@@ -377,7 +377,7 @@ describe('resultados: selecao e acoes', () => {
     // "Trabalhar com a imagem" abre o visualizador completo e, fechando, volta
     expect(screen.getByRole('dialog', { name: 'Imagens selecionadas' })).toBeTruthy()
     expect(screen.queryByRole('dialog', { name: 'visualizador em sequência' })).toBeNull()
-    await usuario.click(screen.getByRole('button', { name: /Trabalhar com a imagem/ }))
+    await usuario.click(screen.getByRole('button', { name: 'Image Studio' }))
     expect(screen.getByRole('dialog', { name: 'visualizador em sequência' }).textContent).toContain('imagens 3 desde 0')
     expect(screen.queryByRole('dialog', { name: 'Imagens selecionadas' })).toBeNull()
     await usuario.click(screen.getByRole('button', { name: 'fechar visualizador' }))

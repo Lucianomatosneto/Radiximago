@@ -198,7 +198,7 @@ describe('selecao', () => {
     // 05/12/2026: primeiro a nova tela de visualizacao (65/35); "Trabalhar
     // com a imagem" abre o visualizador completo e, ao fechar, volta para ela
     expect(screen.getByRole('dialog', { name: 'Imagens selecionadas' })).toBeTruthy()
-    await usuario.click(screen.getByRole('button', { name: /Trabalhar com a imagem/ }))
+    await usuario.click(screen.getByRole('button', { name: 'Image Studio' }))
     const visualizador = screen.getByRole('dialog', { name: 'visualizador em sequência' })
     expect(visualizador.textContent).toContain('imagens 1,3')
     await usuario.click(within(visualizador).getByRole('button', { name: 'fechar visualizador' }))

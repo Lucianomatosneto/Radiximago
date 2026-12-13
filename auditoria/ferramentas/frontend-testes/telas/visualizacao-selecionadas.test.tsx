@@ -51,7 +51,7 @@ it('abre em 2x2 com paginas; escolhe imagem; grade 1x1/1x2; Trabalhar com a esco
   expect(screen.getByText('Página 3 de 5')).toBeTruthy() // continua na imagem 3
   await usuario.click(screen.getByRole('button', { name: 'Duas imagens lado a lado' }))
   expect(tela.querySelectorAll('[data-celula]')).toHaveLength(2)
-  await usuario.click(screen.getByRole('button', { name: /Trabalhar com a imagem/ }))
+  await usuario.click(screen.getByRole('button', { name: 'Image Studio' }))
   expect(trabalhar).toHaveBeenLastCalledWith(2)
   fireEvent.doubleClick(screen.getByRole('button', { name: /Escolher a imagem 4/ }))
   expect(trabalhar).toHaveBeenLastCalledWith(3)
