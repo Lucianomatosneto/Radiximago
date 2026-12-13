@@ -6,14 +6,15 @@
 // camada de dados (pilha2d) e o motor (motor2d) sao SIMULADOS: confere-se o
 // carregando -> imagem, a troca de ferramenta e o erro + "tentar de novo".
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { createRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const visorFake = { aplicarFerramenta: vi.fn(), destruir: vi.fn() }
+const visorFake = { aplicarFerramenta: vi.fn(), girar: vi.fn(), destruir: vi.fn() }
 
 vi.mock('../../../../frontend/src/lib/estacao/pilha2d', () => ({ carregarPilha2d: vi.fn() }))
 vi.mock('../../../../frontend/src/lib/estacao/motor2d', () => ({ montarVisor2d: vi.fn() }))
 
-import VisualizadorNativo2D from '../../../../frontend/src/components/visualizador/VisualizadorNativo2D'
+import VisualizadorNativo2D, { type VisorNativoHandle } from '../../../../frontend/src/components/visualizador/VisualizadorNativo2D'
 import { carregarPilha2d } from '../../../../frontend/src/lib/estacao/pilha2d'
 import { montarVisor2d } from '../../../../frontend/src/lib/estacao/motor2d'
 import { montarTela } from './apoio/montar'
@@ -25,6 +26,7 @@ beforeEach(() => {
   mPilha.mockReset()
   mMontar.mockReset()
   visorFake.aplicarFerramenta.mockReset()
+  visorFake.girar.mockReset()
   visorFake.destruir.mockReset()
   mMontar.mockResolvedValue(visorFake)
 })
@@ -47,6 +49,15 @@ describe('VisualizadorNativo2D', () => {
     await waitFor(() => expect(mMontar).toHaveBeenCalled())
     fireEvent.click(screen.getByRole('button', { name: 'Zoom' }))
     expect(visorFake.aplicarFerramenta).toHaveBeenCalledWith('zoom')
+  })
+
+  it('expoe girar pela ref (a Curadoria gira a imagem por aqui)', async () => {
+    mPilha.mockResolvedValue(['a'])
+    const ref = createRef<VisorNativoHandle>()
+    montarTela(<VisualizadorNativo2D ref={ref} estudo="1.2.est" serie="1.2.serie" />)
+    await waitFor(() => expect(mMontar).toHaveBeenCalled())
+    ref.current?.girar(90)
+    expect(visorFake.girar).toHaveBeenCalledWith(90)
   })
 
   it('a regua (medida) aciona a ferramenta no visor', async () => {

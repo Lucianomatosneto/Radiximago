@@ -16,10 +16,14 @@ const h = vi.hoisted(() => {
     passivas: [] as string[],
     grupoDestruido: [] as string[],
     motorDestruido: 0,
+    rot: 0,
+    rotacoes: [] as number[],
   }
   const vpFake = {
     setStack: async (ids: string[], i?: number) => { chamadas.setStack.push({ ids, i }) },
     render: () => {},
+    getRotation: () => chamadas.rot,
+    setRotation: (g: number) => { chamadas.rot = g; chamadas.rotacoes.push(g) },
   }
   const grupoFake = {
     addViewport: () => {},
@@ -61,6 +65,8 @@ describe('montarVisor2d', () => {
     c.passivas.length = 0
     c.grupoDestruido.length = 0
     c.motorDestruido = 0
+    c.rot = 0
+    c.rotacoes.length = 0
   })
 
   it('monta a pilha e deixa a janela (brilho/contraste) no botao esquerdo', async () => {
@@ -100,6 +106,18 @@ describe('montarVisor2d', () => {
     c.ativadas.length = 0
     visor.aplicarFerramenta('angulo')
     expect(c.ativadas.find((a) => a.nome === 'Angle')?.bind).toEqual([{ mouseButton: 1 }])
+    visor.destruir()
+  })
+
+  it('girar soma ao giro atual e aplica no viewport', async () => {
+    const visor = await montarVisor2d(elemento, ['a'])
+    c.rotacoes.length = 0
+    visor.girar(90)
+    expect(c.rotacoes.at(-1)).toBe(90)
+    visor.girar(90)
+    expect(c.rotacoes.at(-1)).toBe(180)
+    visor.girar(270) // (180 + 270) % 360 = 90
+    expect(c.rotacoes.at(-1)).toBe(90)
     visor.destruir()
   })
 

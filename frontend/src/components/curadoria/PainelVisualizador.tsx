@@ -1,8 +1,8 @@
 'use client'
 
-import { forwardRef, useState } from 'react'
+import { forwardRef, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import VisualizadorNativo2D from '../visualizador/VisualizadorNativo2D'
+import VisualizadorNativo2D, { type VisorNativoHandle } from '../visualizador/VisualizadorNativo2D'
 import SegundaOpiniaoBanner, { ReviewInfo } from './SegundaOpiniaoBanner'
 import StatusBadge from '../StatusBadge'
 import PainelDadosSobrepostos from './PainelDadosSobrepostos'
@@ -76,6 +76,10 @@ const PainelVisualizador = forwardRef<HTMLElement, {
   semCabecalho?: boolean
   /** acesso ao <iframe> do OHIF (girar a imagem na hora, sem recarregar) */
   iframeRef?: React.Ref<HTMLIFrameElement>
+  /** acesso ao visor NATIVO (girar na tela, quando o alternador esta ligado) */
+  nativoRef?: React.Ref<VisorNativoHandle>
+  /** avisa a Curadoria quando o visor nativo liga/desliga (para rotear o giro) */
+  onUsarNativo?: (nativo: boolean) => void
 }>(function PainelVisualizador(
   {
     fichaAtiva,
@@ -96,6 +100,8 @@ const PainelVisualizador = forwardRef<HTMLElement, {
     dadosNaColuna = false,
     semCabecalho = false,
     iframeRef,
+    nativoRef,
+    onUsarNativo,
   },
   ref
 ) {
@@ -107,6 +113,11 @@ const PainelVisualizador = forwardRef<HTMLElement, {
   const [nativo, setNativo] = useState(false)
   const podeNativo = !!viewerInfo?.study_instance_uid
   const viewerPronto = !!(viewerInfo?.abrivel && viewerInfo.viewer_url)
+  // mantem a Curadoria sabendo quando o visor nativo esta REALMENTE na tela
+  // (ligado E com StudyInstanceUID) - e assim que ela roteia o giro para ca
+  useEffect(() => {
+    onUsarNativo?.(nativo && podeNativo)
+  }, [nativo, podeNativo, onUsarNativo])
   const urlViewer =
     viewerPronto && dadosNaColuna
       ? `${viewerInfo!.viewer_url!}${viewerInfo!.viewer_url!.includes('?') ? '&' : '?'}radixRecolherEstudos=1&radixTeclaR=1`
@@ -224,6 +235,7 @@ const PainelVisualizador = forwardRef<HTMLElement, {
           </div>
         ) : nativo && podeNativo ? (
           <VisualizadorNativo2D
+            ref={nativoRef}
             estudo={viewerInfo!.study_instance_uid!}
             serie={viewerInfo?.series_instance_uid ?? null}
           />

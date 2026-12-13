@@ -11,24 +11,26 @@
  * O que faz: exibe, janela (brilho/contraste), zoom, mover e passa os cortes
  * (roda do mouse). As medidas (regua/angulo) ficam para a fatia seguinte.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { carregarPilha2d } from '../../lib/estacao/pilha2d'
 import { montarVisor2d, type Visor2d, type NomeFerramenta2d } from '../../lib/estacao/motor2d'
 
 const FERRAMENTAS_2D: NomeFerramenta2d[] = ['janela', 'mover', 'zoom', 'cortes', 'regua', 'angulo']
 
-export default function VisualizadorNativo2D({
-  estudo,
-  serie,
-  className,
-}: {
+/** o que a Curadoria pode pedir ao visor nativo de fora (ex.: girar) */
+export interface VisorNativoHandle {
+  /** gira a imagem na tela em +graus (o ControleOrientacao grava no arquivo) */
+  girar(graus: number): void
+}
+
+const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   /** StudyInstanceUID da imagem */
   estudo: string
   /** SeriesInstanceUID; pode vir vazio (o visor descobre a serie pelo estudo) */
   serie?: string | null
   className?: string
-}) {
+}>(function VisualizadorNativo2D({ estudo, serie, className }, ref) {
   const t = useTranslations('Visualizador.nativo')
   const areaRef = useRef<HTMLDivElement | null>(null)
   const visorRef = useRef<Visor2d | null>(null)
@@ -76,6 +78,12 @@ export default function VisualizadorNativo2D({
     setFerramenta(nome)
   }, [])
 
+  // a Curadoria (ControleOrientacao) gira por aqui; a gravacao no arquivo e a
+  // auditoria continuam no mesmo fluxo do OHIF
+  useImperativeHandle(ref, () => ({
+    girar: (graus: number) => visorRef.current?.girar(graus),
+  }), [])
+
   return (
     <div className={`relative h-full w-full bg-black ${className ?? ''}`} data-testid="visor-nativo-2d">
       {/* barra de ferramentas (canto superior DIREITO: o esquerdo e usado pela
@@ -118,4 +126,6 @@ export default function VisualizadorNativo2D({
       )}
     </div>
   )
-}
+})
+
+export default VisualizadorNativo2D
