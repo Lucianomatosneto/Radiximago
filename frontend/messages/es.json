@@ -4310,7 +4310,8 @@
       "expira": "Sale de la carpeta el {data}",
       "prazo": "Cada ítem queda {anos, plural, one {1 año} other {# años}} y después se borra solo. Para conservarlo, descargue el ZIP. Si la cuenta se elimina, la carpeta se va con ella.",
       "prancha": "Lámina PDF",
-      "pranchaDica": "Hoja A4 con los cortes numerados, la leyenda y una regla de 10 mm (12 por hoja), para imprimir"
+      "pranchaDica": "Hoja A4 con los cortes numerados, la leyenda y una regla de 10 mm (12 por hoja), para imprimir",
+      "arrastarAbrir": "Arrastre al centro para abrir"
     },
     "voltarVisualizador": "Visor",
     "sequencia": "Imágenes de la secuencia",

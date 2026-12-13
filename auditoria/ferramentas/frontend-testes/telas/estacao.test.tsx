@@ -216,6 +216,20 @@ it('respeita a serie pedida no endereco e troca de serie pelo seletor', async ()
   expect(motor.fechar).toHaveBeenCalled()
 })
 
+// ------------------------------------------------------------------ 13/12/2026: C5 arrastar item da pasta para o centro
+it('C5: soltar um item da pasta no centro da workstation abre a série', async () => {
+  await abrir()
+  const centro = screen.getByRole('main')
+  const dt = {
+    types: ['application/x-radix-pasta'],
+    dropEffect: '',
+    getData: (tipo: string) => (tipo === 'application/x-radix-pasta' ? JSON.stringify({ estudo: '1.2.3', serie: '1.2.3.9' }) : ''),
+  }
+  fireEvent.dragOver(centro, { dataTransfer: dt })
+  fireEvent.drop(centro, { dataTransfer: dt })
+  await waitFor(() => expect(motor.abrir).toHaveBeenLastCalledWith('1.2.3', '1.2.3.9', expect.anything()))
+})
+
 it('letras de orientacao e corte/janela de cada quadro', async () => {
   await abrir()
   act(() => motor.callbacks!.aoQuadro('axial', { corte: 64, total: 128, zoom: 1, largura: 3000, nivel: 900 }))
