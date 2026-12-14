@@ -238,6 +238,9 @@ const PainelVisualizador = forwardRef<HTMLElement, {
             ref={nativoRef}
             estudo={viewerInfo!.study_instance_uid!}
             serie={viewerInfo?.series_instance_uid ?? null}
+            marcacoes={form.marcacoes}
+            permitirDesenho={!!onAlternarMarcacao}
+            onCriarMarcacao={(m) => onChange({ ...form, marcacoes: [...(form.marcacoes ?? []), m] })}
           />
         ) : viewerPronto ? (
           <iframe

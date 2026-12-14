@@ -961,7 +961,12 @@
       "zoom": "Zoom",
       "cortes": "Scroll images",
       "regua": "Ruler",
-      "angulo": "Angle"
+      "angulo": "Angle",
+      "forma": {
+        "oval": "Oval",
+        "retangulo": "Rectangle",
+        "seta": "Arrow"
+      }
     }
   },
   "Curadoria": {

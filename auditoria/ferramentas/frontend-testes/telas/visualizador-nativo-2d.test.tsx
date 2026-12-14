@@ -62,6 +62,16 @@ describe('VisualizadorNativo2D', () => {
     expect(visorFake.aplicarFerramenta).toHaveBeenCalledWith('zoom')
   })
 
+  it('permitirDesenho: botoes de forma; escolher uma entra no modo desenho', async () => {
+    mPilha.mockResolvedValue(['a'])
+    montarTela(<VisualizadorNativo2D estudo="1.2.est" serie="1.2.serie" permitirDesenho />)
+    await waitFor(() => expect(mMontar).toHaveBeenCalled())
+    const oval = screen.getByRole('button', { name: 'Oval' })
+    expect(screen.queryByTestId('camada-desenho-nativo')).toBeNull()
+    fireEvent.click(oval)
+    await waitFor(() => expect(screen.getByTestId('camada-desenho-nativo')).toBeTruthy())
+  })
+
   it('modo desenho: mostra a camada de desenho sobre o visor', async () => {
     mPilha.mockResolvedValue(['a'])
     montarTela(<VisualizadorNativo2D estudo="1.2.est" serie="1.2.serie" desenhando="oval" />)
