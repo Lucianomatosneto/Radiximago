@@ -385,6 +385,24 @@ describe('resultados: selecao e acoes', () => {
     expect(screen.queryByRole('dialog', { name: 'Imagens selecionadas' })).toBeNull()
   })
 
+  it('"Ver" com selecao so de tomografia/ressonancia abre direto a Estacao (visor completo), pulando a grade (14/12)', async () => {
+    const usuario = userEvent.setup()
+    const volumes = [
+      resultado(21, { tipo_radiografia: 'tomografia', viewer_url: 'https://x/viewer?StudyInstanceUIDs=1.2' }),
+      resultado(22, { tipo_radiografia: 'ressonancia', viewer_url: 'https://x/viewer?StudyInstanceUIDs=3.4' }),
+    ]
+    await abrir(rotasPadrao({ [PESQUISA]: { corpo: { itens: volumes, total: 2 } } }))
+    await usuario.click(screen.getByRole('button', { name: /Pesquisar/ }))
+    await screen.findByText(/^2 imagens encontradas/)
+    await usuario.click(screen.getByRole('button', { name: 'Selecionar todas (2)' }))
+    await usuario.click(screen.getByRole('button', { name: /Ver 2 selecionad/ }))
+    // volumetricas (tomografia/RM): pula a grade e abre direto o visor completo,
+    // que abre a Estacao sozinho; as setas entre estudos vem com >1 estudo.
+    expect(screen.queryByRole('dialog', { name: 'Imagens selecionadas' })).toBeNull()
+    expect(screen.getByRole('dialog', { name: 'visualizador em sequência' })).toBeTruthy()
+    expect(screen.getByText(/desde 0/)).toBeTruthy()
+  })
+
   it('"Salvar em Minhas imagens" salva as selecionadas e informa; falha parcial e avisada', async () => {
     const usuario = userEvent.setup()
     const servidor = await abrir(rotasPadrao({

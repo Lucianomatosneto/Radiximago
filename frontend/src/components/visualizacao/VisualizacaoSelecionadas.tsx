@@ -30,7 +30,7 @@ import EtiquetaMarcacoes from '../visualizador/EtiquetaMarcacoes'
 import { TextoDefinicao, useDefinicaoAchado, useNomeDente } from '../visualizador/DefinicaoAchado'
 import { textoMarcacao, dentesDaMarcacao, useDescricaoCuradoria } from '../../lib/descricaoCuradoria'
 import type { ItemSequencia } from '../VisualizadorSequencial'
-import { estudoDe } from '../../lib/viewerUrl'
+import { estudoDe, ehVolumetrica } from '../../lib/viewerUrl'
 import VisualizadorNativo2D, { type VisorNativoHandle } from '../visualizador/VisualizadorNativo2D'
 import AcoesSelecao from '../pesquisa/AcoesSelecao'
 import { ALTERNAR_DESLIGADO, ALTERNAR_LIGADO, FOCO, FUNDO, VIDRO } from '../estacao/estilo'
@@ -47,8 +47,6 @@ const ICONE_MODO: Record<'curadoria' | 'estrutura', LucideIcon> = {
   curadoria: Info,
   estrutura: SquareDashed,
 }
-
-const ehTomografia = (item: ItemSequencia) => item.tipo_radiografia === 'tomografia'
 
 export default function VisualizacaoSelecionadas({
   itens,
@@ -235,7 +233,7 @@ export default function VisualizacaoSelecionadas({
         {/* "Image Studio" (Estacao 3D) so faz sentido para TOMOGRAFIA: para 2D
             tudo ja e inline nesta tela (entrada unica, pedido 14/12). Entao o
             botao e o duplo-clique so agem quando a imagem e tomografia. */}
-        {ehTomografia(item) && (
+        {ehVolumetrica(item) && (
           <button type="button" onClick={() => onTrabalhar(ativo)} title={t('trabalharDica')}
                   className={`flex items-center gap-1.5 rounded-lg border border-teal-300/40 bg-teal-400/15 px-3 py-1.5 text-xs font-semibold text-teal-50 hover:bg-teal-400/25 ${FOCO}`}>
             <Wrench aria-hidden="true" className="h-4 w-4" />
@@ -259,13 +257,13 @@ export default function VisualizacaoSelecionadas({
               // (as ferramentas aparecem no topo do proprio quadro). Os demais
               // quadros seguem como imagem estatica, clicavel para escolher.
               // Pedido 14/12 (opcao A: so o quadro em foco com as ferramentas).
-              const estudoNativo = escolhidaAgora && !ehTomografia(it) ? estudoDe(it.viewer_url) : null
+              const estudoNativo = escolhidaAgora && !ehVolumetrica(it) ? estudoDe(it.viewer_url) : null
               if (estudoNativo) {
                 return (
                   <div
                     key={it.curation_id}
                     data-celula={indice}
-                    onDoubleClick={() => { if (ehTomografia(it)) onTrabalhar(indice) }}
+                    onDoubleClick={() => { if (ehVolumetrica(it)) onTrabalhar(indice) }}
                     className="relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-xl bg-black ring-2 ring-teal-300/80"
                   >
                     <VisualizadorNativo2D ref={nativoRef} estudo={estudoNativo} serie={null} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} holofote={holofote} className="h-full w-full" />
@@ -305,12 +303,12 @@ export default function VisualizacaoSelecionadas({
                   <button
                     type="button"
                     onClick={() => { setAtivo(indice); setEscolhida(0) }}
-                    onDoubleClick={() => { if (ehTomografia(it)) onTrabalhar(indice) }}
+                    onDoubleClick={() => { if (ehVolumetrica(it)) onTrabalhar(indice) }}
                     aria-pressed={escolhidaAgora}
                     aria-label={t('escolherImagem', { numero: it.numero })}
                     className={`flex h-full w-full items-center justify-center ${FOCO}`}
                   >
-                    {!ehTomografia(it) && marcacoes && (it.marcacoes ?? []).length > 0 ? (
+                    {!ehVolumetrica(it) && marcacoes && (it.marcacoes ?? []).length > 0 ? (
                       <ImagemPrincipalMarcada curationId={it.curation_id} alt={rotulo} marcacoes={it.marcacoes ?? []} />
                     ) : (
                       <MiniaturaImagem curationId={it.curation_id} alt={rotulo} className="max-h-full max-w-full object-contain" />
@@ -318,7 +316,7 @@ export default function VisualizacaoSelecionadas({
                     <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-100">
                       #{it.numero}
                     </span>
-                    {ehTomografia(it) && (
+                    {ehVolumetrica(it) && (
                       <span className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] text-slate-200">
                         {t('tomografiaDica')}
                       </span>

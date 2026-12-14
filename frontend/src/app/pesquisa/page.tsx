@@ -17,6 +17,7 @@ import { useDescricaoCuradoria } from '../../lib/descricaoCuradoria'
 import { calcularAmpliacao, type Ampliacao } from '../../lib/ampliacaoGrade'
 import AcoesSelecao from '../../components/pesquisa/AcoesSelecao'
 import VisualizadorSequencial from '../../components/VisualizadorSequencial'
+import { ehVolumetrica } from '../../lib/viewerUrl'
 import VisualizacaoSelecionadas from '../../components/visualizacao/VisualizacaoSelecionadas'
 import SeletorDentesGrupos, { setasEntreBotoes } from '../../components/pesquisa/SeletorDentesGrupos'
 import type { Marcacao } from '../../lib/marcacoes'
@@ -1229,7 +1230,11 @@ function PesquisaConteudo() {
                       {selecionados.length > 0 && (
                         <button
                           type="button"
-                          onClick={() => setVisualizacao(0)}
+                          onClick={() =>
+                            itensSelecionados.length > 0 && itensSelecionados.every(ehVolumetrica)
+                              ? setIndiceVisualizador(0)
+                              : setVisualizacao(0)
+                          }
                           className="flex h-8 items-center gap-1.5 rounded-lg bg-brand px-3 text-xs font-semibold text-white shadow-glow transition hover:bg-brand-hover"
                         >
                           ▶{' '}

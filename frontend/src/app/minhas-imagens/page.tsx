@@ -14,6 +14,7 @@ import BotaoHolofote from '../../components/detalhe/BotaoHolofote'
 import CamadaSegmentacoes from '../../components/segmentacao/CamadaSegmentacoes'
 import { BotaoPintura, usePinturaNaGrade } from '../../components/segmentacao/PinturaNaGrade'
 import VisualizadorSequencial, { type ItemSequencia } from '../../components/VisualizadorSequencial'
+import { ehVolumetrica } from '../../lib/viewerUrl'
 import VisualizacaoSelecionadas from '../../components/visualizacao/VisualizacaoSelecionadas'
 import BotaoEnviar from '../../components/envios/BotaoEnviar'
 import { MenuSalvarComo } from '../../components/impressao/MenuSalvar'
@@ -497,7 +498,11 @@ export default function MinhasImagensPage() {
                     {temSelecao && (
                       <button
                         type="button"
-                        onClick={() => setVisualizacao(0)}
+                        onClick={() =>
+                          itensSelecionados.length > 0 && itensSelecionados.every(ehVolumetrica)
+                            ? setIndiceVisualizador(0)
+                            : setVisualizacao(0)
+                        }
                         className="flex h-8 items-center gap-1.5 rounded-lg bg-brand px-3 text-xs font-semibold text-white shadow-glow transition hover:bg-brand-hover"
                       >
                         ▶{' '}
