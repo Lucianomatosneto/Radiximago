@@ -338,6 +338,8 @@ export default function CuradoriaPage() {
   // P7 (13/12/2026): modo da curadoria — 'completa' ou 'metadados' (só
   // anonimização + metadados, sem patologia curada).
   const [modo, setModo] = useState<'completa' | 'metadados'>('completa')
+  // modo "Só anonimização e região": sem marcação de achados (a imagem segue visível)
+  const modoSemMarcacao = modo === 'metadados'
 
   const [salvandoRascunho, setSalvandoRascunho] = useState(false)
   const [rascunhoSalvo, setRascunhoSalvo] = useState(false)
@@ -1064,6 +1066,8 @@ export default function CuradoriaPage() {
   async function trocarModo(novo: 'completa' | 'metadados') {
     if (!fichaAtiva || !autenticado || novo === modo) return
     setModo(novo) // responde na hora; o PATCH guarda no servidor
+    // ao entrar em "Só anonimização e região", fecha a marcação de achados
+    if (novo === 'metadados') setMarcacaoAberta(false)
     try {
       const r = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${fichaAtiva.curationId}`, {
         method: 'PATCH',
@@ -1249,7 +1253,7 @@ export default function CuradoriaPage() {
       if (e.ctrlKey || e.metaKey || e.altKey) return
       const alvo = document.activeElement
       if (alvo instanceof HTMLElement && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || alvo.isContentEditable)) return
-      if (!fichaAtiva || modoAjustado) return
+      if (!fichaAtiva || modoAjustado || modoSemMarcacao) return
       e.preventDefault()
       alternarMarcacao()
     }
@@ -1291,8 +1295,8 @@ export default function CuradoriaPage() {
   // curador ve os numeros das marcacoes enquanto fala "um ...", "dois ...");
   // saindo da secao, volta o visualizador
   useEffect(() => {
-    setMarcacaoAberta(secaoAtiva === 'achados')
-  }, [secaoAtiva])
+    setMarcacaoAberta(!modoSemMarcacao && secaoAtiva === 'achados')
+  }, [secaoAtiva, modoSemMarcacao])
 
   const conferencia = useMemo(
     () => conferirFicha(form, duvidasVoz, SECOES_FICHA.filter((s) => estadoRoteiro[s] === 'pendente')),
@@ -1853,7 +1857,7 @@ export default function CuradoriaPage() {
                   onIframeCarregado={() => setOhifCarregado(true)}
                   miniatura={marcacaoGrande}
                   marcacaoAtiva={marcacaoAberta}
-                  onAlternarMarcacao={alternarMarcacao}
+                  onAlternarMarcacao={modoSemMarcacao ? undefined : alternarMarcacao}
                   dadosNaColuna
                   semCabecalho={fichaVisivel}
                   iframeRef={ohifRef}
