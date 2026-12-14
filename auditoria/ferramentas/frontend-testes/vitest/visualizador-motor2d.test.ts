@@ -18,12 +18,17 @@ const h = vi.hoisted(() => {
     motorDestruido: 0,
     rot: 0,
     rotacoes: [] as number[],
+    eventos: [] as string[],
+    temImagem: true,
   }
   const vpFake = {
     setStack: async (ids: string[], i?: number) => { chamadas.setStack.push({ ids, i }) },
     render: () => {},
     getRotation: () => chamadas.rot,
     setRotation: (g: number) => { chamadas.rot = g; chamadas.rotacoes.push(g) },
+    getCurrentImageId: () => (chamadas.temImagem ? 'img1' : undefined),
+    getImageData: () => (chamadas.temImagem ? { dimensions: [100, 100, 1] } : undefined),
+    worldToCanvas: (w: number[]) => [w[0], w[1]] as [number, number],
   }
   const grupoFake = {
     addViewport: () => {},
@@ -41,7 +46,11 @@ const h = vi.hoisted(() => {
 
 vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
   iniciarMotor: async () => {},
-  core: { RenderingEngine: h.RenderingEngineFake, Enums: { ViewportType: { STACK: 'stack' } } },
+  core: {
+    RenderingEngine: h.RenderingEngineFake,
+    Enums: { ViewportType: { STACK: 'stack' }, Events: { CAMERA_MODIFIED: 'cam', IMAGE_RENDERED: 'rend' } },
+    utilities: { imageToWorldCoords: (_id: string, coord: number[]) => [coord[0], coord[1], 0] },
+  },
   tools: {
     Enums: { MouseBindings: { Primary: 1, Secondary: 2, Auxiliary: 4, Wheel: 'wheel' } },
     ToolGroupManager: {
@@ -54,8 +63,13 @@ vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
 
 import { montarVisor2d } from '../../../../frontend/src/lib/estacao/motor2d'
 
-const elemento = {} as unknown as HTMLDivElement
 const c = h.chamadas
+const elemento = {
+  clientWidth: 200,
+  clientHeight: 150,
+  addEventListener: (n: string) => c.eventos.push(`add:${n}`),
+  removeEventListener: (n: string) => c.eventos.push(`rm:${n}`),
+} as unknown as HTMLDivElement
 
 describe('montarVisor2d', () => {
   beforeEach(() => {
@@ -67,6 +81,8 @@ describe('montarVisor2d', () => {
     c.motorDestruido = 0
     c.rot = 0
     c.rotacoes.length = 0
+    c.eventos.length = 0
+    c.temImagem = true
   })
 
   it('monta a pilha e deixa a janela (brilho/contraste) no botao esquerdo', async () => {
@@ -118,6 +134,36 @@ describe('montarVisor2d', () => {
     expect(c.rotacoes.at(-1)).toBe(180)
     visor.girar(270) // (180 + 270) % 360 = 90
     expect(c.rotacoes.at(-1)).toBe(90)
+    visor.destruir()
+  })
+
+  it('vista projeta coord. da imagem (0-1) para pixel de tela, acompanhando a camera', async () => {
+    const visor = await montarVisor2d(elemento, ['a'])
+    const v = visor.vista()
+    expect(v).not.toBeNull()
+    expect(v!.largura).toBe(200)
+    expect(v!.altura).toBe(150)
+    // paraTela(0.5,0.5) -> imageToWorldCoords('img1',[50,50]) -> worldToCanvas -> [50,50]
+    expect(v!.paraTela(0.5, 0.5)).toEqual([50, 50])
+    visor.destruir()
+  })
+
+  it('vista devolve null quando nao ha imagem', async () => {
+    const visor = await montarVisor2d(elemento, ['a'])
+    c.temImagem = false
+    expect(visor.vista()).toBeNull()
+    visor.destruir()
+  })
+
+  it('assinarVista escuta camera/render e o cancelador remove os ouvintes', async () => {
+    const visor = await montarVisor2d(elemento, ['a'])
+    c.eventos.length = 0
+    const cancelar = visor.assinarVista(() => {})
+    expect(c.eventos).toContain('add:cam')
+    expect(c.eventos).toContain('add:rend')
+    cancelar()
+    expect(c.eventos).toContain('rm:cam')
+    expect(c.eventos).toContain('rm:rend')
     visor.destruir()
   })
 

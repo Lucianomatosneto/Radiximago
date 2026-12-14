@@ -29,11 +29,24 @@ const MAPA: Record<NomeFerramenta2d, keyof typeof FERRAMENTAS> = {
 const nomeMotor = (n: NomeFerramenta2d) => FERRAMENTAS[MAPA[n]]
 const TODAS: NomeFerramenta2d[] = ['janela', 'mover', 'zoom', 'cortes', 'regua', 'angulo']
 
+/** projecao atual: converte coord. RELATIVA (0-1) da imagem em pixel de tela */
+export interface VistaVisor2d {
+  /** (rx,ry) relativos a imagem -> [x,y] em pixels do elemento, ou null */
+  paraTela(rx: number, ry: number): [number, number] | null
+  /** tamanho do elemento em pixels (para dimensionar a camada de marcacoes) */
+  largura: number
+  altura: number
+}
+
 export interface Visor2d {
   /** escolhe a ferramenta do botao esquerdo do mouse */
   aplicarFerramenta(nome: NomeFerramenta2d): void
   /** gira a imagem na tela em +graus (90/180/270), somando ao giro atual */
   girar(graus: number): void
+  /** projecao atual (imagem->tela), acompanhando zoom/mover/giro; null se vazio */
+  vista(): VistaVisor2d | null
+  /** avisa quando a vista muda (zoom/mover/giro/tamanho); devolve o cancelador */
+  assinarVista(aoMudar: () => void): () => void
   /** desliga tudo (chamar ao sair da tela) */
   destruir(): void
 }
@@ -96,10 +109,54 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
     vp.render()
   }
 
+  // PROJECAO imagem->tela (para a camada de marcacoes nativa). Usa a conversao
+  // do proprio Cornerstone (imageToWorldCoords -> worldToCanvas), entao acompanha
+  // zoom/mover/giro automaticamente.
+  const vpVista = vp as unknown as {
+    getCurrentImageId?: (indice?: number) => string | undefined
+    getImageData?: () => { dimensions?: number[] } | undefined
+    worldToCanvas: (world: number[]) => [number, number]
+  }
+  const vista = (): VistaVisor2d | null => {
+    const imageId = vpVista.getCurrentImageId?.()
+    const dims = vpVista.getImageData?.()?.dimensions
+    if (!imageId || !dims || dims.length < 2) return null
+    const cols = dims[0]
+    const rows = dims[1]
+    const paraTela = (rx: number, ry: number): [number, number] | null => {
+      try {
+        const world = (core.utilities as unknown as {
+          imageToWorldCoords: (id: string, coord: number[]) => number[] | undefined
+        }).imageToWorldCoords(imageId, [rx * cols, ry * rows])
+        if (!world) return null
+        const p = vpVista.worldToCanvas(world)
+        return [p[0], p[1]]
+      } catch {
+        return null
+      }
+    }
+    return { paraTela, largura: elemento.clientWidth, altura: elemento.clientHeight }
+  }
+
+  const assinarVista = (aoMudar: () => void): (() => void) => {
+    const Ev = core.Enums.Events as unknown as Record<string, string>
+    const nomes = [Ev.CAMERA_MODIFIED, Ev.IMAGE_RENDERED].filter(Boolean) as string[]
+    nomes.forEach((n) => elemento.addEventListener(n, aoMudar))
+    let ro: ResizeObserver | null = null
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => aoMudar())
+      ro.observe(elemento)
+    }
+    return () => {
+      nomes.forEach((n) => elemento.removeEventListener(n, aoMudar))
+      ro?.disconnect()
+    }
+  }
+
   const destruir = () => {
     try { tools.ToolGroupManager.destroyToolGroup(grupoId) } catch { /* ja destruido */ }
     try { (motor as unknown as { destroy: () => void }).destroy() } catch { /* ja destruido */ }
   }
 
-  return { aplicarFerramenta, girar, destruir }
+  return { aplicarFerramenta, girar, vista, assinarVista, destruir }
 }

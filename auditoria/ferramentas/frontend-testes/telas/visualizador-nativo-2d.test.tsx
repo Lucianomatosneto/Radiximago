@@ -9,7 +9,13 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { createRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const visorFake = { aplicarFerramenta: vi.fn(), girar: vi.fn(), destruir: vi.fn() }
+const visorFake = {
+  aplicarFerramenta: vi.fn(),
+  girar: vi.fn(),
+  destruir: vi.fn(),
+  vista: () => ({ paraTela: (rx: number, ry: number) => [rx * 100, ry * 100] as [number, number], largura: 100, altura: 100 }),
+  assinarVista: () => () => {},
+}
 
 vi.mock('../../../../frontend/src/lib/estacao/pilha2d', () => ({ carregarPilha2d: vi.fn() }))
 vi.mock('../../../../frontend/src/lib/estacao/motor2d', () => ({ montarVisor2d: vi.fn() }))
@@ -49,6 +55,19 @@ describe('VisualizadorNativo2D', () => {
     await waitFor(() => expect(mMontar).toHaveBeenCalled())
     fireEvent.click(screen.getByRole('button', { name: 'Zoom' }))
     expect(visorFake.aplicarFerramenta).toHaveBeenCalledWith('zoom')
+  })
+
+  it('com marcacoes: desenha a camada de marcacoes por cima', async () => {
+    mPilha.mockResolvedValue(['a'])
+    montarTela(
+      <VisualizadorNativo2D
+        estudo="1.2.est"
+        serie="1.2.serie"
+        marcacoes={[{ id: 'm1', tipo: 'oval', x: 0.1, y: 0.1, largura: 0.2, altura: 0.2 }]}
+      />,
+    )
+    await waitFor(() => expect(mMontar).toHaveBeenCalled())
+    await waitFor(() => expect(document.querySelector('svg')).toBeTruthy())
   })
 
   it('expoe girar pela ref (a Curadoria gira a imagem por aqui)', async () => {
