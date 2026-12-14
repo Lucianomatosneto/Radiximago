@@ -72,7 +72,16 @@ export default function VisualizacaoSelecionadas({
   const [pagina, setPagina] = useState(() => Math.floor(Math.min(Math.max(0, indiceInicial), Math.max(0, itens.length - 1)) / porPagina))
   const [modo, setModo] = useState<'curadoria' | 'estrutura'>('curadoria')
   // painel da direita recolhivel (pedido 14/12): as imagens ocupam a tela toda
-  const [painelAberto, setPainelAberto] = useState(true)
+  // painel FECHADO por padrao (14/12): a caixa de informacoes abre pela "i" na
+  // imagem, ocupando metade da tela ao lado da grade (50/50).
+  const [painelAberto, setPainelAberto] = useState(false)
+  // "i" da imagem: abre a curadoria em 50/50 (ou fecha, se ja aberta)
+  function alternarInfo() {
+    if (painelAberto) { setPainelAberto(false); return }
+    setModo('curadoria')
+    setLargura(50)
+    setPainelAberto(true)
+  }
   // ref do visor nativo do quadro EM FOCO, para o botao de girar (so na tela)
   const nativoRef = useRef<VisorNativoHandle>(null)
   // holofote: escurece a imagem fora das marcacoes no quadro em foco (14/12)
@@ -107,6 +116,20 @@ export default function VisualizacaoSelecionadas({
       </button>
     )
   }
+  // "i" (informacoes da curadoria) no canto superior esquerdo do quadro em foco,
+  // junto dos outros controles da imagem. Abre a caixa ao lado (50/50).
+  const botaoInfo = () => (
+    <button
+      type="button"
+      onClick={alternarInfo}
+      aria-pressed={painelAberto}
+      title={t('painel')}
+      aria-label={t('painel')}
+      className={`pointer-events-auto flex items-center justify-center rounded-md border p-1.5 ${painelAberto ? 'border-amber-300 bg-amber-300/25 text-amber-100' : 'border-amber-300/60 bg-black/70 text-amber-200 hover:border-amber-300'} ${FOCO}`}
+    >
+      <Info aria-hidden="true" className="h-4 w-4" />
+    </button>
+  )
   const [marcacoes, setMarcacoes] = useState(true)
   const [escolhida, setEscolhida] = useState(0)
   const [largura, setLargura] = useState(LARGURA_INICIAL)
@@ -264,6 +287,7 @@ export default function VisualizacaoSelecionadas({
                           <Lightbulb aria-hidden="true" className="h-4 w-4" />
                         </button>
                       )}
+                      {botaoInfo()}
                     </div>
                     <span className="pointer-events-none absolute bottom-2 left-2 z-10 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-100">
                       #{it.numero}
