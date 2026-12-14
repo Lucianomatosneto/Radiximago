@@ -61,7 +61,7 @@ const CLASSE_BOTAO_COMPACTO =
   'rounded-md border border-base-border bg-base-surface/80 px-3 py-1 text-xs text-slate-200 hover:border-brand hover:text-brand-300 disabled:opacity-60'
 
 // StudyInstanceUID dentro do viewer_url (".../viewer?StudyInstanceUIDs=<uid>")
-function estudoDe(viewerUrl: string | null): string | null {
+export function estudoDe(viewerUrl: string | null): string | null {
   if (!viewerUrl) return null
   try {
     return new URL(viewerUrl).searchParams.get('StudyInstanceUIDs')

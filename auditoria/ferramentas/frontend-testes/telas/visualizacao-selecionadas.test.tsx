@@ -19,6 +19,9 @@ vi.mock('../../../../frontend/src/components/MiniaturaImagem', () => ({
 vi.mock('../../../../frontend/src/components/visualizador/EtiquetaMarcacoes', () => ({
   default: ({ item }: { item: { curation_id: number } }) => <p>ficha da imagem {item.curation_id}</p>,
 }))
+vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D', () => ({
+  default: ({ estudo }: { estudo: string }) => <span data-visor-nativo={estudo}>visor nativo {estudo}</span>,
+}))
 
 const MARCAS = [
   { id: 'a', tipo: 'oval', x: 0.1, y: 0.1, largura: 0.1, altura: 0.1, achado: 'carie', achado_rotulo: 'Cárie em dentina', dentes: [36] },
@@ -105,6 +108,17 @@ it('sem marcacoes, tomografia e divisoria ajustavel', async () => {
   fireEvent.pointerMove(window, { clientX: 500 })
   fireEvent.pointerUp(window)
   await waitFor(() => expect(div.getAttribute('aria-valuenow')).toBe('60'))
+})
+
+it('quadro em foco com estudo 2D usa o visor nativo; os demais ficam estaticos (fatia 2, 14/12)', async () => {
+  servidorFalso({})
+  const comEstudo = item(1, { viewer_url: 'https://x/viewer?StudyInstanceUIDs=1.2.3', tipo_radiografia: 'panoramica' })
+  const semEstudo = item(2) // viewer_url null -> fica estatico
+  montarTela(<VisualizacaoSelecionadas itens={[comEstudo, semEstudo] as never} onFechar={vi.fn()} onTrabalhar={vi.fn()} />)
+  // foco inicial no primeiro (tem estudo DICOM): visor nativo interativo
+  expect(screen.getByText('visor nativo 1.2.3')).toBeTruthy()
+  // o segundo (sem estudo, nao focado): segue como botao de escolher
+  expect(screen.getByRole('button', { name: /Escolher a imagem 2/ })).toBeTruthy()
 })
 
 it('painel recolhe e reabre; as abas sao icones com nome acessivel (pedido 14/12)', async () => {

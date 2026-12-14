@@ -29,7 +29,8 @@ import MiniaturaImagem from '../MiniaturaImagem'
 import EtiquetaMarcacoes from '../visualizador/EtiquetaMarcacoes'
 import { TextoDefinicao, useDefinicaoAchado, useNomeDente } from '../visualizador/DefinicaoAchado'
 import { textoMarcacao, dentesDaMarcacao, useDescricaoCuradoria } from '../../lib/descricaoCuradoria'
-import type { ItemSequencia } from '../VisualizadorSequencial'
+import { estudoDe, type ItemSequencia } from '../VisualizadorSequencial'
+import VisualizadorNativo2D from '../visualizador/VisualizadorNativo2D'
 import { ALTERNAR_DESLIGADO, ALTERNAR_LIGADO, FOCO, FUNDO, VIDRO } from '../estacao/estilo'
 
 export type GradeVisualizacao = '1x1' | '1x2' | '2x2'
@@ -187,6 +188,26 @@ export default function VisualizacaoSelecionadas({
               const indice = pagina * porPagina + k
               const escolhidaAgora = indice === ativo
               const rotulo = it.descricao_didatica ?? t('imagemNumero', { numero: it.numero })
+              // Quadro EM FOCO e 2D com estudo DICOM: visor nativo interativo
+              // (as ferramentas aparecem no topo do proprio quadro). Os demais
+              // quadros seguem como imagem estatica, clicavel para escolher.
+              // Pedido 14/12 (opcao A: so o quadro em foco com as ferramentas).
+              const estudoNativo = escolhidaAgora && !ehTomografia(it) ? estudoDe(it.viewer_url) : null
+              if (estudoNativo) {
+                return (
+                  <div
+                    key={it.curation_id}
+                    data-celula={indice}
+                    onDoubleClick={() => onTrabalhar(indice)}
+                    className="relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-xl bg-black ring-2 ring-teal-300/80"
+                  >
+                    <VisualizadorNativo2D estudo={estudoNativo} serie={null} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} className="h-full w-full" />
+                    <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-100">
+                      #{it.numero}
+                    </span>
+                  </div>
+                )
+              }
               return (
                 <button
                   key={it.curation_id}
