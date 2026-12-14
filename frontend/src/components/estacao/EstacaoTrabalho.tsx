@@ -98,7 +98,16 @@ export const ESPESSURA_PADRAO_PROJECAO = 10
 function areas(layout: Layout, ativo: Plano): { colunas: string; linhas: string; area: Partial<Record<Plano, string>> } {
   if (layout === 'quatro') return { colunas: '1fr 1fr', linhas: '1fr 1fr', area: { axial: '1 / 1', sagital: '1 / 2', coronal: '2 / 1', tresD: '2 / 2' } }
   if (layout === 'tres') return { colunas: '1fr 1fr 1fr', linhas: '1fr', area: { axial: '1 / 1', sagital: '1 / 2', coronal: '1 / 3' } }
-  if (layout === 'um') return { colunas: '1fr', linhas: '1fr', area: { [ativo]: '1 / 1' } }
+  if (layout === 'um') {
+    // minimapa (14/12/2026, A4): o quadro ativo grande + os outros 2 planos
+    // ortogonais como miniaturas (com as linhas de referencia). O 3D nao entra.
+    const minis = (['axial', 'sagital', 'coronal'] as const).filter((p) => p !== ativo).slice(0, 2)
+    return {
+      colunas: '1fr minmax(76px, 13%)',
+      linhas: '1fr 1fr',
+      area: { [ativo]: '1 / 1 / 3 / 2', [minis[0]]: '1 / 2 / 2 / 3', [minis[1]]: '2 / 2 / 3 / 3' },
+    }
+  }
   // principal: o quadro ativo grande a esquerda, os outros tres empilhados
   const outros = PLANOS.filter((p) => p !== ativo)
   return {
@@ -1437,6 +1446,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           const area = grade.area[p]
           const i = info[p]
           const l = letras[p]
+          // miniatura do minimapa (A4): plano ortogonal pequeno no layout "um";
+          // some a tralha (barra de cortes, ferramentas, letras) para ficar limpa
+          const ehMini = layout === 'um' && !!area && p !== ativo
           return (
             <section
               key={p}
@@ -1460,7 +1472,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               {/* barra de rolagem dos CORTES (14/12/2026): arraste para passar os
                   cortes, alem da roda do mouse e das setas. So nos quadros 2D com
                   mais de um corte. Fica na borda direita. */}
-              {p !== 'tresD' && i && i.total > 1 && (
+              {!ehMini && p !== 'tresD' && i && i.total > 1 && (
                 <input
                   type="range"
                   min={1}
@@ -1546,6 +1558,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 </div>
               )}
               {/* controles no proprio quadro (01/12/2026): zoom, mover e brilho/contraste com o mouse */}
+              {!ehMini && (
               <div
                 role="toolbar"
                 aria-label={t('controlesQuadro', { plano: t(`plano.${p}`) })}
@@ -1568,7 +1581,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                   {layout === 'um' ? <Minimize2 aria-hidden="true" className="h-3.5 w-3.5" /> : <Maximize2 aria-hidden="true" className="h-3.5 w-3.5" />}
                 </BotaoQuadro>
               </div>
-              {l && (
+              )}
+              {!ehMini && l && (
                 <>
                   <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1.5 -translate-x-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.cima}</span>
                   <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.baixo}</span>

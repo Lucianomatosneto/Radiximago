@@ -308,8 +308,14 @@ it('layouts: botoes, teclas 1-4, ampliar e restaurar um quadro', async () => {
   await abrir()
   const grupo = screen.getByRole('group', { name: 'Layouts' })
   fireEvent.click(within(grupo).getByRole('button', { name: /^Um quadro/ }))
-  expect(screen.getByRole('region', { name: 'Sagital' }).className).toMatch(/(^| )hidden( |$)/)
+  // minimapa (A4): o ativo (Axial) grande, Sagital+Coronal como miniaturas, 3D escondido
   expect(screen.getByRole('region', { name: 'Axial' }).className).not.toMatch(/(^| )hidden( |$)/)
+  expect(screen.getByRole('region', { name: 'Sagital' }).className).not.toMatch(/(^| )hidden( |$)/)
+  expect(screen.getByRole('region', { name: 'Coronal' }).className).not.toMatch(/(^| )hidden( |$)/)
+  expect(screen.getByRole('region', { name: '3D' }).className).toMatch(/(^| )hidden( |$)/)
+  // a miniatura (Sagital) fica limpa (sem barra de ferramentas); o grande (Axial) mantem
+  expect(within(screen.getByRole('region', { name: 'Sagital' })).queryByRole('toolbar')).toBeNull()
+  expect(within(screen.getByRole('region', { name: 'Axial' })).getByRole('toolbar')).toBeTruthy()
   fireEvent.keyDown(window, { key: '3' })
   expect(screen.getByRole('region', { name: '3D' }).className).toMatch(/(^| )hidden( |$)/)
   expect(screen.getByRole('region', { name: 'Coronal' }).className).not.toMatch(/(^| )hidden( |$)/)
@@ -317,7 +323,9 @@ it('layouts: botoes, teclas 1-4, ampliar e restaurar um quadro', async () => {
   for (const nome of ['Axial', 'Sagital', 'Coronal', '3D']) expect(screen.getByRole('region', { name: nome }).className).not.toMatch(/(^| )hidden( |$)/)
   // ampliar o coronal (botao do quadro) e voltar
   fireEvent.click(screen.getByRole('button', { name: 'Ampliar Coronal' }))
-  expect(screen.getByRole('region', { name: 'Axial' }).className).toMatch(/(^| )hidden( |$)/)
+  // Coronal grande; Axial vira miniatura (visivel); so o 3D fica escondido
+  expect(screen.getByRole('region', { name: 'Axial' }).className).not.toMatch(/(^| )hidden( |$)/)
+  expect(screen.getByRole('region', { name: '3D' }).className).toMatch(/(^| )hidden( |$)/)
   fireEvent.doubleClick(screen.getByRole('region', { name: 'Coronal' }))
   expect(screen.getByRole('region', { name: 'Axial' }).className).not.toMatch(/(^| )hidden( |$)/)
 })
