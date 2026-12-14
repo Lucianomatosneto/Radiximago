@@ -4267,7 +4267,8 @@
       "aproximar": "Zoom in",
       "afastar": "Zoom out",
       "mover": "Move the image: press here and drag",
-      "janela": "Brightness and contrast: press here and drag (sideways = contrast, up/down = brightness)"
+      "janela": "Brightness and contrast: press here and drag (sideways = contrast, up/down = brightness)",
+      "barraCortes": "Scroll the {plano} slices (drag)"
     },
     "pasta": {
       "secao": "Exam folder ({n})",

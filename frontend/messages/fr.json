@@ -4267,7 +4267,8 @@
       "aproximar": "Rapprocher (zoom +)",
       "afastar": "Éloigner (zoom −)",
       "mover": "Déplacer l’image : appuyez ici et faites glisser",
-      "janela": "Luminosité et contraste : appuyez ici et faites glisser (côtés = contraste, haut/bas = luminosité)"
+      "janela": "Luminosité et contraste : appuyez ici et faites glisser (côtés = contraste, haut/bas = luminosité)",
+      "barraCortes": "Faire défiler les coupes de {plano} (glisser)"
     },
     "pasta": {
       "secao": "Dossier de l’examen ({n})",

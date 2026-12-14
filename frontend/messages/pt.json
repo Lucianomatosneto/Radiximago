@@ -4267,7 +4267,8 @@
       "aproximar": "Aproximar (zoom +)",
       "afastar": "Afastar (zoom −)",
       "mover": "Mover a imagem: aperte aqui e arraste",
-      "janela": "Brilho e contraste: aperte aqui e arraste (lados = contraste, cima/baixo = brilho)"
+      "janela": "Brilho e contraste: aperte aqui e arraste (lados = contraste, cima/baixo = brilho)",
+      "barraCortes": "Passar os cortes do {plano} (arraste)"
     },
     "pasta": {
       "secao": "Pasta do exame ({n})",
