@@ -195,9 +195,8 @@ describe('selecao e ver em sequencia', () => {
     await usuario.click(screen.getByRole('button', { name: /Ver 2 selecionadas/ }))
     // 05/12/2026: nova tela de visualizacao; "Trabalhar com a imagem" abre o visualizador
     expect(screen.getByRole('dialog', { name: 'Imagens selecionadas' })).toBeTruthy()
-    await usuario.click(screen.getByRole('button', { name: 'Image Studio' }))
-    expect(screen.getByRole('dialog', { name: 'visualizador em sequência' }).textContent).toContain('imagens 1 de Professora 1, 3 de Professora 3')
-    await usuario.click(screen.getByRole('button', { name: 'fechar visualizador' }))
+    // 2D (entrada unica, 14/12): sem botao "Image Studio" nem visor completo; Esc fecha.
+    expect(screen.queryByRole('button', { name: 'Image Studio' })).toBeNull()
     await usuario.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
     await usuario.click(screen.getByRole('button', { name: '+10' }))

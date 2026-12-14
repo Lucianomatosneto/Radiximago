@@ -207,11 +207,16 @@ export default function VisualizacaoSelecionadas({
           <Layers aria-hidden="true" className="h-4 w-4" />
           {t('marcacoes')}
         </button>
-        <button type="button" onClick={() => onTrabalhar(ativo)} title={t('trabalharDica')}
-                className={`flex items-center gap-1.5 rounded-lg border border-teal-300/40 bg-teal-400/15 px-3 py-1.5 text-xs font-semibold text-teal-50 hover:bg-teal-400/25 ${FOCO}`}>
-          <Wrench aria-hidden="true" className="h-4 w-4" />
-          {t('trabalhar')}
-        </button>
+        {/* "Image Studio" (Estacao 3D) so faz sentido para TOMOGRAFIA: para 2D
+            tudo ja e inline nesta tela (entrada unica, pedido 14/12). Entao o
+            botao e o duplo-clique so agem quando a imagem e tomografia. */}
+        {ehTomografia(item) && (
+          <button type="button" onClick={() => onTrabalhar(ativo)} title={t('trabalharDica')}
+                  className={`flex items-center gap-1.5 rounded-lg border border-teal-300/40 bg-teal-400/15 px-3 py-1.5 text-xs font-semibold text-teal-50 hover:bg-teal-400/25 ${FOCO}`}>
+            <Wrench aria-hidden="true" className="h-4 w-4" />
+            {t('trabalhar')}
+          </button>
+        )}
         <button type="button" onClick={onFechar} aria-label={t('fechar')} title={t('fechar')} className={`rounded-lg p-1.5 ${ALTERNAR_DESLIGADO} ${FOCO}`}>
           <X aria-hidden="true" className="h-5 w-5" />
         </button>
@@ -235,7 +240,7 @@ export default function VisualizacaoSelecionadas({
                   <div
                     key={it.curation_id}
                     data-celula={indice}
-                    onDoubleClick={() => onTrabalhar(indice)}
+                    onDoubleClick={() => { if (ehTomografia(it)) onTrabalhar(indice) }}
                     className="relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-xl bg-black ring-2 ring-teal-300/80"
                   >
                     <VisualizadorNativo2D ref={nativoRef} estudo={estudoNativo} serie={null} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} className="h-full w-full" />
@@ -264,7 +269,7 @@ export default function VisualizacaoSelecionadas({
                   <button
                     type="button"
                     onClick={() => { setAtivo(indice); setEscolhida(0) }}
-                    onDoubleClick={() => onTrabalhar(indice)}
+                    onDoubleClick={() => { if (ehTomografia(it)) onTrabalhar(indice) }}
                     aria-pressed={escolhidaAgora}
                     aria-label={t('escolherImagem', { numero: it.numero })}
                     className={`flex h-full w-full items-center justify-center ${FOCO}`}
