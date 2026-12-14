@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { Check, ChevronLeft, ChevronRight, Columns2, Grid2x2, Info, Layers, Lightbulb, Maximize2, PanelRightClose, PanelRightOpen, RotateCw, Square, SquareDashed, Wrench, X, type LucideIcon } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Columns2, Grid2x2, Info, Lightbulb, Maximize2, PanelRightClose, PanelRightOpen, RotateCw, Shapes, Square, SquareDashed, Wrench, X, type LucideIcon } from 'lucide-react'
 import ImagemPrincipalMarcada from '../detalhe/ImagemPrincipalMarcada'
 import MiniaturaImagem from '../MiniaturaImagem'
 import EtiquetaMarcacoes from '../visualizador/EtiquetaMarcacoes'
@@ -206,7 +206,7 @@ export default function VisualizacaoSelecionadas({
         </div>
         <button type="button" onClick={() => setMarcacoes((v) => !v)} aria-pressed={marcacoes} title={t('marcacoesDica')}
                 className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs ${marcacoes ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}>
-          <Layers aria-hidden="true" className="h-4 w-4" />
+          <Shapes aria-hidden="true" className="h-4 w-4" />
           {t('marcacoes')}
         </button>
         {/* "Image Studio" (Estacao 3D) so faz sentido para TOMOGRAFIA: para 2D
