@@ -58,10 +58,11 @@ it('abre em 2x2 com paginas; escolhe imagem; grade 1x1/1x2; Trabalhar com a esco
   expect(screen.getByText('Página 3 de 5')).toBeTruthy() // continua na imagem 3
   await usuario.click(screen.getByRole('button', { name: 'Duas imagens lado a lado' }))
   expect(tela.querySelectorAll('[data-celula]')).toHaveLength(2)
-  await usuario.click(screen.getByRole('button', { name: 'Image Studio' }))
-  expect(trabalhar).toHaveBeenLastCalledWith(2)
+  // 2D: nao ha botao "Image Studio" (tudo e inline) e o duplo-clique NAO abre
+  // o visor completo (entrada unica, 14/12).
+  expect(screen.queryByRole('button', { name: 'Image Studio' })).toBeNull()
   fireEvent.doubleClick(screen.getByRole('button', { name: /Escolher a imagem 4/ }))
-  expect(trabalhar).toHaveBeenLastCalledWith(3)
+  expect(trabalhar).not.toHaveBeenCalled()
   // setas passam a imagem; Esc fecha
   // (o duplo clique so abre o completo; a escolhida continua a 3)
   fireEvent.keyDown(document, { key: 'ArrowRight' })
@@ -125,6 +126,15 @@ it('quadro em foco com estudo 2D usa o visor nativo; os demais ficam estaticos (
   expect(screen.getByRole('button', { name: 'Girar a imagem na tela' })).toBeTruthy()
   // o segundo (sem estudo, nao focado): segue como botao de escolher
   expect(screen.getByRole('button', { name: /Escolher a imagem 2/ })).toBeTruthy()
+})
+
+it('tomografia: o botao Image Studio aparece e abre a Estacao (entrada unica, 14/12)', async () => {
+  const usuario = userEvent.setup()
+  servidorFalso({})
+  const trabalhar = vi.fn()
+  montarTela(<VisualizacaoSelecionadas itens={[item(1, { tipo_radiografia: 'tomografia' })] as never} onFechar={vi.fn()} onTrabalhar={trabalhar} />)
+  await usuario.click(screen.getByRole('button', { name: 'Image Studio' }))
+  expect(trabalhar).toHaveBeenCalledWith(0)
 })
 
 it('selecao para impressao: comeca com todas; quadradinho desmarca e o rodape conta (fatia 3)', async () => {

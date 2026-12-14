@@ -377,11 +377,10 @@ describe('resultados: selecao e acoes', () => {
     // "Trabalhar com a imagem" abre o visualizador completo e, fechando, volta
     expect(screen.getByRole('dialog', { name: 'Imagens selecionadas' })).toBeTruthy()
     expect(screen.queryByRole('dialog', { name: 'visualizador em sequência' })).toBeNull()
-    await usuario.click(screen.getByRole('button', { name: 'Image Studio' }))
-    expect(screen.getByRole('dialog', { name: 'visualizador em sequência' }).textContent).toContain('imagens 3 desde 0')
-    expect(screen.queryByRole('dialog', { name: 'Imagens selecionadas' })).toBeNull()
-    await usuario.click(screen.getByRole('button', { name: 'fechar visualizador' }))
-    expect(screen.getByRole('dialog', { name: 'Imagens selecionadas' })).toBeTruthy()
+    // 2D (entrada unica, 14/12): nao ha botao "Image Studio" nem visor completo
+    // (tudo e inline); o visor completo so abre para tomografia. Esc fecha.
+    expect(screen.queryByRole('button', { name: 'Image Studio' })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'visualizador em sequência' })).toBeNull()
     await usuario.keyboard('{Escape}')
     expect(screen.queryByRole('dialog', { name: 'Imagens selecionadas' })).toBeNull()
   })
