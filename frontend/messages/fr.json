@@ -4925,6 +4925,7 @@
     "painel": "Informations de l’image choisie",
     "recolherPainel": "Replier le panneau",
     "abrirPainel": "Afficher le panneau",
+    "girar": "Pivoter l’image à l’écran",
     "modos": "Que montrer dans le panneau",
     "modo": {
       "curadoria": "Curation",

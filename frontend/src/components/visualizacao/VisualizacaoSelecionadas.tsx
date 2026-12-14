@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { ChevronLeft, ChevronRight, Columns2, Grid2x2, Info, Layers, Maximize2, PanelRightClose, PanelRightOpen, Square, SquareDashed, Wrench, X, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Columns2, Grid2x2, Info, Layers, Maximize2, PanelRightClose, PanelRightOpen, RotateCw, Square, SquareDashed, Wrench, X, type LucideIcon } from 'lucide-react'
 import ImagemPrincipalMarcada from '../detalhe/ImagemPrincipalMarcada'
 import MiniaturaImagem from '../MiniaturaImagem'
 import EtiquetaMarcacoes from '../visualizador/EtiquetaMarcacoes'
@@ -31,7 +31,7 @@ import { TextoDefinicao, useDefinicaoAchado, useNomeDente } from '../visualizado
 import { textoMarcacao, dentesDaMarcacao, useDescricaoCuradoria } from '../../lib/descricaoCuradoria'
 import type { ItemSequencia } from '../VisualizadorSequencial'
 import { estudoDe } from '../../lib/viewerUrl'
-import VisualizadorNativo2D from '../visualizador/VisualizadorNativo2D'
+import VisualizadorNativo2D, { type VisorNativoHandle } from '../visualizador/VisualizadorNativo2D'
 import { ALTERNAR_DESLIGADO, ALTERNAR_LIGADO, FOCO, FUNDO, VIDRO } from '../estacao/estilo'
 
 export type GradeVisualizacao = '1x1' | '1x2' | '2x2'
@@ -72,6 +72,8 @@ export default function VisualizacaoSelecionadas({
   const [modo, setModo] = useState<'curadoria' | 'estrutura'>('curadoria')
   // painel da direita recolhivel (pedido 14/12): as imagens ocupam a tela toda
   const [painelAberto, setPainelAberto] = useState(true)
+  // ref do visor nativo do quadro EM FOCO, para o botao de girar (so na tela)
+  const nativoRef = useRef<VisorNativoHandle>(null)
   const [marcacoes, setMarcacoes] = useState(true)
   const [escolhida, setEscolhida] = useState(0)
   const [largura, setLargura] = useState(LARGURA_INICIAL)
@@ -202,8 +204,17 @@ export default function VisualizacaoSelecionadas({
                     onDoubleClick={() => onTrabalhar(indice)}
                     className="relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-xl bg-black ring-2 ring-teal-300/80"
                   >
-                    <VisualizadorNativo2D estudo={estudoNativo} serie={null} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} className="h-full w-full" />
-                    <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-100">
+                    <VisualizadorNativo2D ref={nativoRef} estudo={estudoNativo} serie={null} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} className="h-full w-full" />
+                    {/* controle AMBAR (esquerda): girar so na tela. As ferramentas
+                        azuis ficam a direita, dentro do proprio visor nativo. */}
+                    <div className="pointer-events-none absolute left-2 top-2 z-10 flex gap-1">
+                      <button type="button" onClick={() => nativoRef.current?.girar(90)}
+                              title={t('girar')} aria-label={t('girar')}
+                              className={`pointer-events-auto flex items-center justify-center rounded-md border border-amber-300/60 bg-black/70 p-1.5 text-amber-200 hover:border-amber-300 ${FOCO}`}>
+                        <RotateCw aria-hidden="true" className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <span className="pointer-events-none absolute bottom-2 left-2 z-10 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-100">
                       #{it.numero}
                     </span>
                   </div>
