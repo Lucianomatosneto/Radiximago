@@ -875,4 +875,14 @@ describe('alternador OHIF / nativo (imagem unica)', () => {
     abrir([item(1, false)])
     expect(screen.queryByRole('button', { name: /Nativo/i })).toBeNull()
   })
+
+  it('grade pequena (2 estudos): Nativo mostra o grid nativo, um visor por estudo', async () => {
+    const usuario = userEvent.setup()
+    servidor()
+    abrir([item(1, true), item(2, true)]) // grade padrao 1x2 -> grade do OHIF
+    expect(document.querySelector('iframe')).toBeTruthy()
+    await usuario.click(botao(/Nativo/i))
+    expect(screen.getAllByTestId('stub-nativo')).toHaveLength(2)
+    expect(document.querySelector('iframe')).toBeNull()
+  })
 })
