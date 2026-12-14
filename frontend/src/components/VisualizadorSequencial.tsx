@@ -242,6 +242,13 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   // ferramentas so, imagens lado a lado, como nos PACS. Se alguma imagem
   // da pagina nao tiver estudo no OHIF, cai na grade de imagens simples.
   const urlGrade = emGrade ? montarUrlGrade(itensPagina, grade) : null
+  // GRID NATIVO (beta): so em grades PEQUENAS (ate 4 quadros = 2x2) e com todos
+  // os itens da pagina tendo estudo DICOM. Cada quadro e um VisualizadorNativo2D
+  // com motor proprio; limitamos a 4 para nao estourar os contextos WebGL do
+  // navegador (grades maiores, 8/10, seguem no OHIF). Ver PLANO do grid nativo.
+  const MAX_CELULAS_NATIVO = 4
+  const todosComEstudoPagina = itensPagina.length > 0 && itensPagina.every((it) => !!estudoDe(it.viewer_url))
+  const podeNativoGrade = emGrade && celulas <= MAX_CELULAS_NATIVO && todosComEstudoPagina
   const origemOhif = origemDe(itens.find((i) => i.viewer_url)?.viewer_url ?? null)
 
   // Ao clicar numa imagem dentro do OHIF, ele avisa qual estudo ficou
@@ -1143,7 +1150,38 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
           )}
         </div>
 
-        {emGrade && urlGrade ? (
+        {nativo && podeNativoGrade ? (
+          // GRID NATIVO (beta, ate 2x2): uma grade CSS de visores nativos
+          // independentes, um por estudo. Cada um com suas marcacoes. Layouts
+          // maiores (8/10) nao caem aqui (podeNativoGrade limita a 4).
+          <div
+            className="grid h-full w-full gap-1 px-14 sm:px-16"
+            style={{
+              gridTemplateColumns: `repeat(${grade.colunas}, minmax(0, 1fr))`,
+              gridTemplateRows: `repeat(${grade.linhas}, minmax(0, 1fr))`,
+            }}
+          >
+            {itensPagina.map((item) => {
+              const est = estudoDe(item.viewer_url)
+              return (
+                <div key={item.curation_id} className="relative min-h-0 min-w-0 overflow-hidden rounded-md bg-black">
+                  {est && (
+                    <VisualizadorNativo2D
+                      key={`nativo-grade-${item.curation_id}`}
+                      estudo={est}
+                      serie={null}
+                      marcacoes={item.marcacoes ?? []}
+                      mostrarMarcacoes={mostraMarcacaoDe(item)}
+                    />
+                  )}
+                  <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-sm bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-200">
+                    #{item.numero}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        ) : emGrade && urlGrade ? (
           // UMA tela, um visualizador: o OHIF divide a propria area de
           // imagens na grade escolhida (ver montarUrlGrade). A "key" faz o
           // OHIF recarregar so quando muda a pagina ou o layout.
@@ -1285,8 +1323,8 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
           </div>
         )}
 
-        {/* alternador beta OHIF x nativo (so imagem unica, com estudo DICOM) */}
-        {!emGrade && estudoAtual && (
+        {/* alternador beta OHIF x nativo (imagem unica, ou grade pequena ate 2x2) */}
+        {((!emGrade && estudoAtual) || podeNativoGrade) && (
           <button
             type="button"
             onClick={() => setNativo((v) => !v)}
