@@ -51,6 +51,11 @@ vi.mock('../../../../frontend/src/components/visualizador/ColunaSeries', () => (
     </ul>
   ),
 }))
+vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D', () => ({
+  default: ({ estudo, serie }: { estudo: string; serie?: string | null }) => (
+    <div data-testid="stub-nativo">{`nativo:${estudo}:${serie ?? 'sem-serie'}`}</div>
+  ),
+}))
 
 const OHIF = 'http://ohif.teste/viewer?StudyInstanceUIDs=1.2'
 const img = (id: number, extra: object = {}) => ({
@@ -213,5 +218,21 @@ describe('series e tela cheia', () => {
     await abrir(2, rotasPadrao())
     await usuario.click(screen.getByRole('button', { name: ABRIR_TELA_CHEIA }))
     expect(screen.getByRole('button', { name: ABRIR_TELA_CHEIA })).toBeTruthy()
+  })
+})
+
+describe('alternador OHIF / nativo', () => {
+  it('Nativo troca o OHIF pelo visor nativo (estudo vindo do viewer_url)', async () => {
+    const usuario = userEvent.setup()
+    await abrir(2, rotasPadrao())
+    expect(ohif()).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: /Nativo/i }))
+    expect(screen.getByTestId('stub-nativo').textContent).toContain('nativo:1.2')
+    expect(ohif()).toBeNull()
+  })
+
+  it('imagem sem OHIF (sem viewer_url): nao ha alternador', async () => {
+    await abrir(3, rotasPadrao())
+    expect(screen.queryByRole('button', { name: /Nativo/i })).toBeNull()
   })
 })
