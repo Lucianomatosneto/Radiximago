@@ -4926,6 +4926,8 @@
     "recolherPainel": "Ocultar el panel",
     "abrirPainel": "Mostrar el panel",
     "girar": "Girar la imagen en la pantalla",
+    "selecionarImpressao": "Seleccionar esta imagen para impresión y acciones",
+    "selecionadasImpressao": "{n} seleccionadas",
     "modos": "Qué mostrar en el panel",
     "modo": {
       "curadoria": "Curaduría",

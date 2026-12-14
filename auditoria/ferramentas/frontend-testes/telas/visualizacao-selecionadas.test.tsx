@@ -23,6 +23,9 @@ vi.mock('../../../../frontend/src/components/visualizador/EtiquetaMarcacoes', ()
 vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D', () => ({
   default: forwardRef<unknown, { estudo: string }>(({ estudo }, _ref) => <span data-visor-nativo={estudo}>visor nativo {estudo}</span>),
 }))
+vi.mock('../../../../frontend/src/components/pesquisa/AcoesSelecao', () => ({
+  default: ({ itens }: { itens: { curation_id: number }[] }) => <div data-acoes>{itens.length} acoes</div>,
+}))
 
 const MARCAS = [
   { id: 'a', tipo: 'oval', x: 0.1, y: 0.1, largura: 0.1, altura: 0.1, achado: 'carie', achado_rotulo: 'Cárie em dentina', dentes: [36] },
@@ -122,6 +125,20 @@ it('quadro em foco com estudo 2D usa o visor nativo; os demais ficam estaticos (
   expect(screen.getByRole('button', { name: 'Girar a imagem na tela' })).toBeTruthy()
   // o segundo (sem estudo, nao focado): segue como botao de escolher
   expect(screen.getByRole('button', { name: /Escolher a imagem 2/ })).toBeTruthy()
+})
+
+it('selecao para impressao: comeca com todas; quadradinho desmarca e o rodape conta (fatia 3)', async () => {
+  const usuario = userEvent.setup()
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={ITENS as never} onFechar={vi.fn()} onTrabalhar={vi.fn()} />)
+  // comeca com as 5 marcadas (rodape + AcoesSelecao simulado)
+  expect(screen.getByText('5 selecionadas')).toBeTruthy()
+  expect(screen.getByText('5 acoes')).toBeTruthy()
+  // desmarca uma pelo quadradinho
+  const caixas = screen.getAllByRole('button', { name: 'Selecionar esta imagem para impressão e ações' })
+  await usuario.click(caixas[0])
+  expect(screen.getByText('4 selecionadas')).toBeTruthy()
+  expect(screen.getByText('4 acoes')).toBeTruthy()
 })
 
 it('painel recolhe e reabre; as abas sao icones com nome acessivel (pedido 14/12)', async () => {

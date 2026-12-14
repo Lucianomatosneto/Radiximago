@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { ChevronLeft, ChevronRight, Columns2, Grid2x2, Info, Layers, Maximize2, PanelRightClose, PanelRightOpen, RotateCw, Square, SquareDashed, Wrench, X, type LucideIcon } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Columns2, Grid2x2, Info, Layers, Maximize2, PanelRightClose, PanelRightOpen, RotateCw, Square, SquareDashed, Wrench, X, type LucideIcon } from 'lucide-react'
 import ImagemPrincipalMarcada from '../detalhe/ImagemPrincipalMarcada'
 import MiniaturaImagem from '../MiniaturaImagem'
 import EtiquetaMarcacoes from '../visualizador/EtiquetaMarcacoes'
@@ -32,6 +32,7 @@ import { textoMarcacao, dentesDaMarcacao, useDescricaoCuradoria } from '../../li
 import type { ItemSequencia } from '../VisualizadorSequencial'
 import { estudoDe } from '../../lib/viewerUrl'
 import VisualizadorNativo2D, { type VisorNativoHandle } from '../visualizador/VisualizadorNativo2D'
+import AcoesSelecao from '../pesquisa/AcoesSelecao'
 import { ALTERNAR_DESLIGADO, ALTERNAR_LIGADO, FOCO, FUNDO, VIDRO } from '../estacao/estilo'
 
 export type GradeVisualizacao = '1x1' | '1x2' | '2x2'
@@ -74,6 +75,36 @@ export default function VisualizacaoSelecionadas({
   const [painelAberto, setPainelAberto] = useState(true)
   // ref do visor nativo do quadro EM FOCO, para o botao de girar (so na tela)
   const nativoRef = useRef<VisorNativoHandle>(null)
+  // SELECAO PARA IMPRESSAO/ACOES (pedido 14/12): comeca com todas marcadas
+  // (a tela ja abre com as imagens escolhidas); o curador desmarca o que nao
+  // quer. O rodape liga essa selecao as acoes (Salvar como/Baixar/Enviar).
+  const [selImpressao, setSelImpressao] = useState<Set<number>>(() => new Set(itens.map((i) => i.curation_id)))
+  function alternarImpressao(cid: number) {
+    setSelImpressao((atual) => {
+      const nova = new Set(atual)
+      if (nova.has(cid)) nova.delete(cid)
+      else nova.add(cid)
+      return nova
+    })
+  }
+  // quadradinho de selecao no canto de cada quadro. E um botao IRMAO (nunca
+  // aninhado dentro do botao de escolher) - botao dentro de botao e HTML
+  // invalido. stopPropagation para marcar sem trocar o foco do quadro.
+  const caixaSelecao = (cid: number) => {
+    const sel = selImpressao.has(cid)
+    return (
+      <button
+        type="button"
+        onClick={(e) => { e.stopPropagation(); alternarImpressao(cid) }}
+        aria-pressed={sel}
+        title={t('selecionarImpressao')}
+        aria-label={t('selecionarImpressao')}
+        className={`absolute bottom-2 right-2 z-20 flex h-6 w-6 items-center justify-center rounded-md border transition ${sel ? 'border-teal-300 bg-teal-400 text-slate-900' : 'border-white/60 bg-black/60 text-transparent hover:text-white/50'} ${FOCO}`}
+      >
+        <Check aria-hidden="true" className="h-4 w-4" />
+      </button>
+    )
+  }
   const [marcacoes, setMarcacoes] = useState(true)
   const [escolhida, setEscolhida] = useState(0)
   const [largura, setLargura] = useState(LARGURA_INICIAL)
@@ -143,6 +174,9 @@ export default function VisualizacaoSelecionadas({
   const linhas = grade === '2x2' ? 2 : 1
   const linhasDescricao = descrever(item).filter((l) => l.marcacao === undefined)
   const chaveDef = marcacao ? `${item.curation_id}-${marcacao.id}` : ''
+  // imagens marcadas para impressao/acoes (rodape). ItemSequencia ja atende
+  // ItemImpressao (mesmos objetos que a pagina de busca passa a AcoesSelecao).
+  const itensImpressao = itens.filter((i) => selImpressao.has(i.curation_id))
   const resultadoDef = chaveDef ? abertas[chaveDef] : undefined
 
   const tela = (
@@ -217,34 +251,40 @@ export default function VisualizacaoSelecionadas({
                     <span className="pointer-events-none absolute bottom-2 left-2 z-10 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-100">
                       #{it.numero}
                     </span>
+                    {caixaSelecao(it.curation_id)}
                   </div>
                 )
               }
               return (
-                <button
+                <div
                   key={it.curation_id}
-                  type="button"
-                  onClick={() => { setAtivo(indice); setEscolhida(0) }}
-                  onDoubleClick={() => onTrabalhar(indice)}
-                  aria-pressed={escolhidaAgora}
-                  aria-label={t('escolherImagem', { numero: it.numero })}
                   data-celula={indice}
-                  className={`relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-xl bg-black ${escolhidaAgora ? 'ring-2 ring-teal-300/80' : 'ring-1 ring-white/[0.06]'} ${FOCO}`}
+                  className={`relative flex min-h-0 min-w-0 overflow-hidden rounded-xl bg-black ${escolhidaAgora ? 'ring-2 ring-teal-300/80' : 'ring-1 ring-white/[0.06]'}`}
                 >
-                  {!ehTomografia(it) && marcacoes && (it.marcacoes ?? []).length > 0 ? (
-                    <ImagemPrincipalMarcada curationId={it.curation_id} alt={rotulo} marcacoes={it.marcacoes ?? []} />
-                  ) : (
-                    <MiniaturaImagem curationId={it.curation_id} alt={rotulo} className="max-h-full max-w-full object-contain" />
-                  )}
-                  <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-100">
-                    #{it.numero}
-                  </span>
-                  {ehTomografia(it) && (
-                    <span className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] text-slate-200">
-                      {t('tomografiaDica')}
+                  <button
+                    type="button"
+                    onClick={() => { setAtivo(indice); setEscolhida(0) }}
+                    onDoubleClick={() => onTrabalhar(indice)}
+                    aria-pressed={escolhidaAgora}
+                    aria-label={t('escolherImagem', { numero: it.numero })}
+                    className={`flex h-full w-full items-center justify-center ${FOCO}`}
+                  >
+                    {!ehTomografia(it) && marcacoes && (it.marcacoes ?? []).length > 0 ? (
+                      <ImagemPrincipalMarcada curationId={it.curation_id} alt={rotulo} marcacoes={it.marcacoes ?? []} />
+                    ) : (
+                      <MiniaturaImagem curationId={it.curation_id} alt={rotulo} className="max-h-full max-w-full object-contain" />
+                    )}
+                    <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-100">
+                      #{it.numero}
                     </span>
-                  )}
-                </button>
+                    {ehTomografia(it) && (
+                      <span className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] text-slate-200">
+                        {t('tomografiaDica')}
+                      </span>
+                    )}
+                  </button>
+                  {caixaSelecao(it.curation_id)}
+                </div>
               )
             })}
           </div>
@@ -370,6 +410,16 @@ export default function VisualizacaoSelecionadas({
           </button>
         )}
       </div>
+
+      {/* RODAPE: selecao para impressao/acoes. So aparece quando ha ao menos
+          uma imagem marcada. Reaproveita AcoesSelecao (Salvar como/Baixar/
+          Enviar/Minhas imagens) da pagina de busca. Pedido 14/12. */}
+      {itensImpressao.length > 0 && (
+        <footer className={`${VIDRO} flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3 py-2`}>
+          <span className="text-xs text-slate-300">{t('selecionadasImpressao', { n: itensImpressao.length })}</span>
+          <AcoesSelecao itens={itensImpressao} />
+        </footer>
+      )}
     </div>
   )
   return typeof document !== 'undefined' ? createPortal(tela, document.body) : tela
