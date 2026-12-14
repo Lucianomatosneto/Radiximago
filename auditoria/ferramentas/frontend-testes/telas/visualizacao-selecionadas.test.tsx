@@ -101,7 +101,7 @@ it('sem marcacoes, tomografia e divisoria ajustavel', async () => {
   servidorFalso({})
   montarTela(<VisualizacaoSelecionadas itens={[item(1, { marcacoes: [] }), item(2, { tipo_radiografia: 'tomografia' })] as never} onFechar={() => undefined} onTrabalhar={() => undefined} />)
   expect(document.querySelectorAll('[data-miniatura]')).toHaveLength(2)
-  expect(screen.getByText(/Tomografia — use/)).toBeTruthy()
+  expect(screen.getByText(/Exame volumétrico — use/)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Mostrar o painel' }))
   fireEvent.click(screen.getByRole('tab', { name: 'Estrutura marcada' }))
   expect(screen.getByText(/não tem estruturas marcadas/)).toBeTruthy()
