@@ -4926,6 +4926,8 @@
     "recolherPainel": "Recolher o painel",
     "abrirPainel": "Mostrar o painel",
     "girar": "Girar a imagem na tela",
+    "selecionarImpressao": "Selecionar esta imagem para impressão e ações",
+    "selecionadasImpressao": "{n} selecionadas",
     "modos": "O que mostrar no painel",
     "modo": {
       "curadoria": "Curadoria",

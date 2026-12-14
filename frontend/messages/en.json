@@ -4926,6 +4926,8 @@
     "recolherPainel": "Collapse the panel",
     "abrirPainel": "Show the panel",
     "girar": "Rotate the image on screen",
+    "selecionarImpressao": "Select this image for printing and actions",
+    "selecionadasImpressao": "{n} selected",
     "modos": "What to show in the panel",
     "modo": {
       "curadoria": "Curation",
