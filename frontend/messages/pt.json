@@ -4923,6 +4923,8 @@
     "pagina": "Página {atual} de {total}",
     "divisoria": "Divisória entre as imagens e o painel (arraste ou use as setas)",
     "painel": "Informações da imagem escolhida",
+    "recolherPainel": "Recolher o painel",
+    "abrirPainel": "Mostrar o painel",
     "modos": "O que mostrar no painel",
     "modo": {
       "curadoria": "Curadoria",

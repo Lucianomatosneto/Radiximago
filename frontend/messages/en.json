@@ -4923,6 +4923,8 @@
     "pagina": "Page {atual} of {total}",
     "divisoria": "Divider between the images and the panel (drag or use the arrow keys)",
     "painel": "Information about the chosen image",
+    "recolherPainel": "Collapse the panel",
+    "abrirPainel": "Show the panel",
     "modos": "What to show in the panel",
     "modo": {
       "curadoria": "Curation",
