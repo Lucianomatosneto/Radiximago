@@ -4005,6 +4005,7 @@
     "voltar": "Voltar",
     "carregando": "Carregando…",
     "carregandoVolume": "Carregando o volume… {pct}%",
+    "previaCorte": "Prévia — carregando o volume…",
     "resumoSerie": "Série {numero} · {cortes} cortes · {modalidade}",
     "opcaoSerie": "Série {numero} · {cortes} cortes",
     "layouts": "Layouts",

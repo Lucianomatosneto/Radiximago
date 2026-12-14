@@ -4005,6 +4005,7 @@
     "voltar": "Volver",
     "carregando": "Cargando…",
     "carregandoVolume": "Cargando el volumen… {pct}%",
+    "previaCorte": "Vista previa — cargando el volumen…",
     "resumoSerie": "Serie {numero} · {cortes} cortes · {modalidade}",
     "opcaoSerie": "Serie {numero} · {cortes} cortes",
     "layouts": "Diseños",

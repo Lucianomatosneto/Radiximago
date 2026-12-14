@@ -29,6 +29,7 @@ import { useConfirmacao } from '../useConfirmacao'
 import { Pilula, Secao } from './partes'
 import MelhoresMomentos from './MelhoresMomentos'
 import EstruturasNo3d from './EstruturasNo3d'
+import PreviaCorte2d from './PreviaCorte2d'
 import PastaPessoal, { type ItemPasta } from './PastaPessoal'
 import MiniaturasGeradas from './MiniaturasGeradas'
 import AulaGuiada, { type EstadoTela, type GeomLesao, type PassoAula } from './AulaGuiada'
@@ -1450,6 +1451,12 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               style={{ gridArea: area }}
             >
               <div ref={elementos[p]} className={`absolute inset-0 ${p === 'axial' && tracando ? 'cursor-crosshair' : ''}`} onContextMenu={(e) => e.preventDefault()} />
+              {/* "primeiro corte na hora" (14/12/2026): enquanto o volume baixa, o
+                  quadro axial mostra o corte do meio como imagem 2D (previa, sem
+                  ferramentas). Some sozinho quando o volume fica pronto. */}
+              {p === 'axial' && area && volume && !volume.carregado && (
+                <div className="absolute inset-0 z-10"><PreviaCorte2d estudo={estudo} serie={serie} /></div>
+              )}
               {/* barra de rolagem dos CORTES (14/12/2026): arraste para passar os
                   cortes, alem da roda do mouse e das setas. So nos quadros 2D com
                   mais de um corte. Fica na borda direita. */}

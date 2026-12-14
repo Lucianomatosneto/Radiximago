@@ -115,6 +115,19 @@ describe('montarVisor2d', () => {
     visor.destruir()
   })
 
+  it('corte inicial: abre no indice pedido (previa do corte do meio) e limita ao intervalo valido', async () => {
+    const v1 = await montarVisor2d(elemento, ['a', 'b', 'c', 'd', 'e'], 2)
+    expect(c.setStack.at(-1)).toEqual({ ids: ['a', 'b', 'c', 'd', 'e'], i: 2 })
+    v1.destruir()
+    // acima do fim -> ultimo corte; abaixo de 0 -> primeiro corte
+    const v2 = await montarVisor2d(elemento, ['a', 'b'], 99)
+    expect(c.setStack.at(-1)).toEqual({ ids: ['a', 'b'], i: 1 })
+    v2.destruir()
+    const v3 = await montarVisor2d(elemento, ['a', 'b'], -5)
+    expect(c.setStack.at(-1)).toEqual({ ids: ['a', 'b'], i: 0 })
+    v3.destruir()
+  })
+
   it('aplicarFerramenta(zoom) poe o zoom no botao esquerdo', async () => {
     const visor = await montarVisor2d(elemento, ['a'])
     c.ativadas.length = 0
