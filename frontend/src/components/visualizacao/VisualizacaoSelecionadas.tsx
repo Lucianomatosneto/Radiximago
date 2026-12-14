@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { ChevronLeft, ChevronRight, Columns2, Grid2x2, Layers, Maximize2, Square, Wrench, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Columns2, Grid2x2, Info, Layers, Maximize2, PanelRightClose, PanelRightOpen, Square, SquareDashed, Wrench, X, type LucideIcon } from 'lucide-react'
 import ImagemPrincipalMarcada from '../detalhe/ImagemPrincipalMarcada'
 import MiniaturaImagem from '../MiniaturaImagem'
 import EtiquetaMarcacoes from '../visualizador/EtiquetaMarcacoes'
@@ -37,6 +37,13 @@ const CELULAS: Record<GradeVisualizacao, number> = { '1x1': 1, '1x2': 2, '2x2': 
 const LARGURA_INICIAL = 65
 const LARGURA_MIN = 45
 const LARGURA_MAX = 80
+
+// Icone de cada modo do painel (as abas "Curadoria/Estrutura marcada" viram
+// icones; o texto segue no title/aria-label). Pedido 14/12.
+const ICONE_MODO: Record<'curadoria' | 'estrutura', LucideIcon> = {
+  curadoria: Info,
+  estrutura: SquareDashed,
+}
 
 const ehTomografia = (item: ItemSequencia) => item.tipo_radiografia === 'tomografia'
 
@@ -61,6 +68,8 @@ export default function VisualizacaoSelecionadas({
   const [ativo, setAtivo] = useState(Math.min(Math.max(0, indiceInicial), Math.max(0, itens.length - 1)))
   const [pagina, setPagina] = useState(() => Math.floor(Math.min(Math.max(0, indiceInicial), Math.max(0, itens.length - 1)) / porPagina))
   const [modo, setModo] = useState<'curadoria' | 'estrutura'>('curadoria')
+  // painel da direita recolhivel (pedido 14/12): as imagens ocupam a tela toda
+  const [painelAberto, setPainelAberto] = useState(true)
   const [marcacoes, setMarcacoes] = useState(true)
   const [escolhida, setEscolhida] = useState(0)
   const [largura, setLargura] = useState(LARGURA_INICIAL)
@@ -172,7 +181,7 @@ export default function VisualizacaoSelecionadas({
 
       <div ref={areaRef} className="flex min-h-0 flex-1 gap-0">
         {/* ESQUERDA: imagens */}
-        <section aria-label={t('imagens')} className="flex min-h-0 min-w-0 flex-col" style={{ width: `${largura}%` }}>
+        <section aria-label={t('imagens')} className="flex min-h-0 min-w-0 flex-col" style={{ width: painelAberto ? `${largura}%` : '100%' }}>
           <div className="grid min-h-0 flex-1 gap-2" style={{ gridTemplateColumns: `repeat(${colunas}, minmax(0,1fr))`, gridTemplateRows: `repeat(${linhas}, minmax(0,1fr))` }}>
             {naPagina.map((it, k) => {
               const indice = pagina * porPagina + k
@@ -221,6 +230,8 @@ export default function VisualizacaoSelecionadas({
           )}
         </section>
 
+        {painelAberto ? (
+          <>
         {/* divisoria: arrastar ou setas do teclado */}
         <div
           role="separator"
@@ -240,13 +251,22 @@ export default function VisualizacaoSelecionadas({
 
         {/* DIREITA: curadoria */}
         <aside aria-label={t('painel')} className={`${VIDRO} flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl`}>
-          <div role="tablist" aria-label={t('modos')} className="flex gap-1 border-b border-white/[0.06] p-2">
-            {(['curadoria', 'estrutura'] as const).map((m) => (
-              <button key={m} type="button" role="tab" aria-selected={modo === m} onClick={() => setModo(m)}
-                      className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold ${modo === m ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}>
-                {t(`modo.${m}`)}
-              </button>
-            ))}
+          <div role="tablist" aria-label={t('modos')} className="flex items-center gap-1 border-b border-white/[0.06] p-2">
+            {(['curadoria', 'estrutura'] as const).map((m) => {
+              const Icone = ICONE_MODO[m]
+              return (
+                <button key={m} type="button" role="tab" aria-selected={modo === m} onClick={() => setModo(m)}
+                        title={t(`modo.${m}`)} aria-label={t(`modo.${m}`)}
+                        className={`flex items-center justify-center rounded-lg p-2 ${modo === m ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}>
+                  <Icone aria-hidden="true" className="h-4 w-4" />
+                </button>
+              )
+            })}
+            <span className="flex-1" />
+            <button type="button" onClick={() => setPainelAberto(false)} title={t('recolherPainel')} aria-label={t('recolherPainel')}
+                    className={`flex items-center justify-center rounded-lg p-2 ${ALTERNAR_DESLIGADO} ${FOCO}`}>
+              <PanelRightClose aria-hidden="true" className="h-4 w-4" />
+            </button>
           </div>
           <div role="tabpanel" aria-label={t(`modo.${modo}`)} className="min-h-0 flex-1 overflow-y-auto p-3 text-sm">
             {modo === 'curadoria' ? (
@@ -309,6 +329,13 @@ export default function VisualizacaoSelecionadas({
             )}
           </div>
         </aside>
+          </>
+        ) : (
+          <button type="button" onClick={() => setPainelAberto(true)} title={t('abrirPainel')} aria-label={t('abrirPainel')}
+                  className={`${VIDRO} flex shrink-0 items-center self-stretch rounded-2xl px-1 ${ALTERNAR_DESLIGADO} ${FOCO}`}>
+            <PanelRightOpen aria-hidden="true" className="h-5 w-5" />
+          </button>
+        )}
       </div>
     </div>
   )

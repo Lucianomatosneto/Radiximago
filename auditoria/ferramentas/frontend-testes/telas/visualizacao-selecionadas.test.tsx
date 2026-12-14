@@ -106,3 +106,21 @@ it('sem marcacoes, tomografia e divisoria ajustavel', async () => {
   fireEvent.pointerUp(window)
   await waitFor(() => expect(div.getAttribute('aria-valuenow')).toBe('60'))
 })
+
+it('painel recolhe e reabre; as abas sao icones com nome acessivel (pedido 14/12)', async () => {
+  const usuario = userEvent.setup()
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={ITENS as never} onFechar={vi.fn()} onTrabalhar={vi.fn()} />)
+  // aberto: divisoria e as duas abas (por nome acessivel) presentes
+  expect(screen.getByRole('separator')).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Curadoria' })).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Estrutura marcada' })).toBeTruthy()
+  // recolher: some a divisoria, as abas e o painel; aparece o botao de mostrar
+  await usuario.click(screen.getByRole('button', { name: 'Recolher o painel' }))
+  expect(screen.queryByRole('separator')).toBeNull()
+  expect(screen.queryByRole('tab', { name: 'Curadoria' })).toBeNull()
+  // reabrir
+  await usuario.click(screen.getByRole('button', { name: 'Mostrar o painel' }))
+  expect(screen.getByRole('separator')).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Curadoria' })).toBeTruthy()
+})
