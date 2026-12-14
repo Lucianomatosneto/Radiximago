@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
+import { RotateCw, Shapes, Lightbulb } from 'lucide-react'
 import MiniaturaImagem from './MiniaturaImagem'
 import ImagemPrincipalMarcada from './detalhe/ImagemPrincipalMarcada'
 import CompartilharImagem from './compartilhar/CompartilharImagem'
@@ -1579,10 +1580,7 @@ function SelosImagem({
           aria-label={dicaGirar}
           className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-amber-300/60 bg-black/70 px-2 py-0.5 text-[11px] font-bold text-amber-200 backdrop-blur-sm transition hover:border-amber-300"
         >
-          R{' '}
-          <span aria-hidden="true" className={`text-[13px] leading-none ${girando ? 'inline-block animate-spin' : ''}`}>
-            ⟳
-          </span>
+          <RotateCw className={`h-3.5 w-3.5 ${girando ? 'animate-spin' : ''}`} aria-hidden="true" />
         </button>
       )}
       {total > 0 && (
@@ -1600,10 +1598,7 @@ function SelosImagem({
               : 'border-amber-300/60 bg-black/70 text-amber-200 hover:border-amber-300'
           }`}
         >
-          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-            <ellipse cx="12" cy="12" rx="9" ry="6.5" />
-            <path d="M4 20l4-4" />
-          </svg>
+          <Shapes className="h-3.5 w-3.5" aria-hidden="true" />
           {total}
         </button>
       )}
@@ -1625,10 +1620,7 @@ function SelosImagem({
               : 'border-amber-300/60 bg-black/70 text-amber-200 hover:border-amber-300'
           }`}
         >
-          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" strokeLinecap="round" />
-          </svg>
+          <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       )}
       <EtiquetaMarcacoes
