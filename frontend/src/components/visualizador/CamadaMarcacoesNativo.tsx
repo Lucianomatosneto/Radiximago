@@ -12,8 +12,12 @@
  * segunda opiniao (e na Pesquisa) elas eram desenhadas DENTRO do OHIF. Para o
  * visor nativo substituir o OHIF nessas telas, ele precisa desenhar as marcacoes
  * - e e o que esta camada faz.
+ *
+ * HOLOFOTE (14/12/2026): com `holofote` ligado, escurece a imagem FORA das
+ * marcacoes (so as formas fechadas - oval/retangulo - "furam" o escuro), para
+ * destacar a lesao. Antes so o OHIF tinha isto.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { geometriaMarcacao, corMarcacao, type Marcacao } from '../../lib/marcacoes'
 import type { Visor2d } from '../../lib/estacao/motor2d'
 
@@ -24,15 +28,19 @@ export default function CamadaMarcacoesNativo({
   marcacoes,
   sugeridas = [],
   mostrar,
+  holofote = false,
 }: {
   visor: Visor2d | null
   marcacoes: Marcacao[]
   sugeridas?: Marcacao[]
   /** mostra/esconde as marcacoes do curador (as sugeridas aparecem sempre) */
   mostrar: boolean
+  /** escurece a imagem fora das marcacoes (destaque da lesao) */
+  holofote?: boolean
 }) {
   // re-desenha quando a vista muda (zoom/mover/giro/tamanho)
   const [, forcar] = useState(0)
+  const maskId = useId()
   useEffect(() => {
     if (!visor) return
     return visor.assinarVista(() => forcar((n) => n + 1))
@@ -49,6 +57,13 @@ export default function CamadaMarcacoesNativo({
     ...curador.map((m, i) => ({ m, numero: i + 1, sugerida: false })),
     ...sugeridas.map((m, i) => ({ m, numero: i + 1, sugerida: true })),
   ]
+  // geometria de cada marcacao, reusada pelo holofote e pelos tracos
+  const itensG = itens
+    .map((it) => ({ ...it, g: geometriaMarcacao(it.m, paraTela) }))
+    .filter(({ g }) => Number.isFinite(g.selo[0]) && Number.isFinite(g.pontos[0]?.[0]))
+  // so as formas FECHADAS (oval/retangulo) "furam" o escuro do holofote; setas
+  // nao tem area, entao nao recortam nada
+  const furos = itensG.filter(({ g }) => !g.seta)
 
   return (
     <svg
@@ -57,9 +72,20 @@ export default function CamadaMarcacoesNativo({
       className="pointer-events-none absolute inset-0 overflow-visible"
       aria-hidden="true"
     >
-      {itens.map(({ m, numero, sugerida }, k) => {
-        const g = geometriaMarcacao(m, paraTela)
-        if (!Number.isFinite(g.selo[0]) || !Number.isFinite(g.pontos[0]?.[0])) return null
+      {holofote && furos.length > 0 && (
+        <>
+          <defs>
+            <mask id={maskId}>
+              <rect x={0} y={0} width={vista.largura} height={vista.altura} fill="white" />
+              {furos.map(({ g }, k) => (
+                <path key={`furo-${k}`} d={g.caminho} fill="black" />
+              ))}
+            </mask>
+          </defs>
+          <rect x={0} y={0} width={vista.largura} height={vista.altura} fill="#000" opacity={0.6} mask={`url(#${maskId})`} />
+        </>
+      )}
+      {itensG.map(({ m, numero, sugerida, g }, k) => {
         const cor = sugerida ? ROSA_SUGERIDA : corMarcacao(m)
         return (
           <g key={m.id ?? k}>

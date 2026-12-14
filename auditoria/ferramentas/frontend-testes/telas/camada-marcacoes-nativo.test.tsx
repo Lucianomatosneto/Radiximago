@@ -39,6 +39,16 @@ describe('CamadaMarcacoesNativo', () => {
     expect(container.querySelectorAll('circle').length).toBe(2)
   })
 
+  it('holofote: escurece fora da marcacao (mascara + retangulo escuro) so com holofote=true', () => {
+    const semHolo = render(<CamadaMarcacoesNativo visor={visorFalso(VISTA)} marcacoes={[OVAL]} mostrar />)
+    expect(semHolo.container.querySelector('mask')).toBeNull()
+    cleanup()
+    const comHolo = render(<CamadaMarcacoesNativo visor={visorFalso(VISTA)} marcacoes={[OVAL]} mostrar holofote />)
+    expect(comHolo.container.querySelector('mask')).toBeTruthy()
+    const temRetEscuro = Array.from(comHolo.container.querySelectorAll('rect')).some((r) => r.getAttribute('mask'))
+    expect(temRetEscuro).toBe(true)
+  })
+
   it('mostrar=false: esconde as do curador, mantem as sugeridas (tracejadas)', () => {
     const { container } = render(
       <CamadaMarcacoesNativo visor={visorFalso(VISTA)} marcacoes={[OVAL]} sugeridas={[SETA]} mostrar={false} />,
