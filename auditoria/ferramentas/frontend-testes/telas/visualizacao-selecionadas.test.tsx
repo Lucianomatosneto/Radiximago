@@ -47,6 +47,8 @@ it('abre em 2x2 com paginas; escolhe imagem; grade 1x1/1x2; Trabalhar com a esco
   const tela = screen.getByRole('dialog', { name: 'Imagens selecionadas' })
   expect(tela.querySelectorAll('[data-celula]')).toHaveLength(4)
   expect(screen.getByText('Página 1 de 2')).toBeTruthy()
+  // painel fecha por padrao (14/12): abre pelo botao da borda
+  await usuario.click(screen.getByRole('button', { name: 'Mostrar o painel' }))
   expect(screen.getByText('ficha da imagem 101')).toBeTruthy()
   await usuario.click(screen.getByRole('button', { name: /Escolher a imagem 3/ }))
   expect(screen.getByText('Imagem 3 de 5')).toBeTruthy()
@@ -84,6 +86,7 @@ it('Estrutura marcada: escolhe a marcacao; identificacao, como reconhecer e dado
     'GET /anatomia/dentes/36': { corpo: { descricao: 'Primeiro molar inferior.', fonte: 'Atlas', tem_imagem: false } },
   })
   montarTela(<VisualizacaoSelecionadas itens={ITENS.slice(0, 1) as never} onFechar={() => undefined} onTrabalhar={() => undefined} />)
+  await usuario.click(screen.getByRole('button', { name: 'Mostrar o painel' }))
   await usuario.click(screen.getByRole('tab', { name: 'Estrutura marcada' }))
   const painel = screen.getByRole('tabpanel', { name: 'Estrutura marcada' })
   expect(within(painel).queryByText('1 marcas')).toBeNull() // a radiografia marcada saiu do painel
@@ -99,6 +102,7 @@ it('sem marcacoes, tomografia e divisoria ajustavel', async () => {
   montarTela(<VisualizacaoSelecionadas itens={[item(1, { marcacoes: [] }), item(2, { tipo_radiografia: 'tomografia' })] as never} onFechar={() => undefined} onTrabalhar={() => undefined} />)
   expect(document.querySelectorAll('[data-miniatura]')).toHaveLength(2)
   expect(screen.getByText(/Tomografia — use/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Mostrar o painel' }))
   fireEvent.click(screen.getByRole('tab', { name: 'Estrutura marcada' }))
   expect(screen.getByText(/não tem estruturas marcadas/)).toBeTruthy()
   const div = screen.getByRole('separator')
@@ -131,6 +135,10 @@ it('quadro em foco com estudo 2D usa o visor nativo; os demais ficam estaticos (
   expect(screen.getByRole('button', { name: 'Desligar o holofote' }).getAttribute('aria-pressed')).toBe('true')
   // o segundo (sem estudo, nao focado): segue como botao de escolher
   expect(screen.getByRole('button', { name: /Escolher a imagem 2/ })).toBeTruthy()
+  // a "i" da imagem abre a curadoria ao lado, em 50/50 (painel fecha por padrao)
+  expect(screen.queryByRole('separator')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Informações da imagem escolhida' }))
+  expect(screen.getByRole('separator').getAttribute('aria-valuenow')).toBe('50')
 })
 
 it('tomografia: o botao Image Studio aparece e abre a Estacao (entrada unica, 14/12)', async () => {
@@ -156,20 +164,20 @@ it('selecao para impressao: comeca com todas; quadradinho desmarca e o rodape co
   expect(screen.getByText('4 acoes')).toBeTruthy()
 })
 
-it('painel recolhe e reabre; as abas sao icones com nome acessivel (pedido 14/12)', async () => {
+it('painel: FECHADO por padrao; "Mostrar o painel" abre; "Recolher" fecha; abas sao icones (pedido 14/12)', async () => {
   const usuario = userEvent.setup()
   servidorFalso({})
   montarTela(<VisualizacaoSelecionadas itens={ITENS as never} onFechar={vi.fn()} onTrabalhar={vi.fn()} />)
-  // aberto: divisoria e as duas abas (por nome acessivel) presentes
-  expect(screen.getByRole('separator')).toBeTruthy()
-  expect(screen.getByRole('tab', { name: 'Curadoria' })).toBeTruthy()
-  expect(screen.getByRole('tab', { name: 'Estrutura marcada' })).toBeTruthy()
-  // recolher: some a divisoria, as abas e o painel; aparece o botao de mostrar
-  await usuario.click(screen.getByRole('button', { name: 'Recolher o painel' }))
+  // fechado por padrao: sem divisoria nem abas; ha o botao de mostrar
   expect(screen.queryByRole('separator')).toBeNull()
   expect(screen.queryByRole('tab', { name: 'Curadoria' })).toBeNull()
-  // reabrir
+  // abrir pela borda
   await usuario.click(screen.getByRole('button', { name: 'Mostrar o painel' }))
   expect(screen.getByRole('separator')).toBeTruthy()
   expect(screen.getByRole('tab', { name: 'Curadoria' })).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Estrutura marcada' })).toBeTruthy()
+  // recolher: some a divisoria e as abas
+  await usuario.click(screen.getByRole('button', { name: 'Recolher o painel' }))
+  expect(screen.queryByRole('separator')).toBeNull()
+  expect(screen.queryByRole('tab', { name: 'Curadoria' })).toBeNull()
 })
