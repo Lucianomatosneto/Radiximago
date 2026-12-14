@@ -4874,6 +4874,8 @@
     "salvarComoDica": "PDF, PNG or ZIP, choosing what to include; you can also print",
     "enviarEmail": "Send by e-mail",
     "enviarEmailDica": "PDF layout sheet to your own e-mail",
+    "imprimir": "Print",
+    "imprimirDica": "Opens the layout sheet to print",
     "compartilhar": "Share",
     "compartilharDica": "Share with Rádix people or groups, or invite someone who is not registered yet",
     "compartilharTitulo": "{n, plural, one {Share 1 image} other {Share # images}}",

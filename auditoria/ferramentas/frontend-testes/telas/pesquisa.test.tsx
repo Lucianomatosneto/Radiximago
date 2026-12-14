@@ -459,6 +459,12 @@ describe('resultados: selecao e acoes', () => {
     expect(within(prancha).getByRole('button', { name: /ZIP/ })).toBeTruthy()
     expect(within(prancha).getByRole('button', { name: /Imprimir/ })).toBeTruthy()
     await usuario.click(within(prancha).getByRole('button', { name: 'Fechar' }))
+    // Salvar > Imprimir: item visivel no menu que abre a prancha pronta para imprimir (14/12)
+    await usuario.click(within(barra).getByRole('button', { name: /^Salvar$/ }))
+    await usuario.click(screen.getByRole('menuitem', { name: /Imprimir/ }))
+    const pranchaImp = screen.getByRole('dialog', { name: 'Prancha com informações' })
+    expect(within(pranchaImp).getByRole('button', { name: /Imprimir/ })).toBeTruthy()
+    await usuario.click(within(pranchaImp).getByRole('button', { name: 'Fechar' }))
     // Salvar > Enviar por e-mail: prancha no modo e-mail
     await usuario.click(within(barra).getByRole('button', { name: /^Salvar$/ }))
     await usuario.click(screen.getByRole('menuitem', { name: /Enviar por e-mail/ }))
