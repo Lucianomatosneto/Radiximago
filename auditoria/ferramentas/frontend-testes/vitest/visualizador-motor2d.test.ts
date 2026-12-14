@@ -20,6 +20,8 @@ const h = vi.hoisted(() => {
     rotacoes: [] as number[],
     eventos: [] as string[],
     temImagem: true,
+    resizes: 0,
+    roDesconectado: false,
   }
   const vpFake = {
     setStack: async (ids: string[], i?: number) => { chamadas.setStack.push({ ids, i }) },
@@ -39,6 +41,7 @@ const h = vi.hoisted(() => {
   class RenderingEngineFake {
     enableElement(opc: { type: string }) { chamadas.enableElement.push(opc) }
     getViewport() { return vpFake }
+    resize() { chamadas.resizes += 1 }
     destroy() { chamadas.motorDestruido += 1 }
   }
   return { chamadas, grupoFake, RenderingEngineFake }
@@ -71,6 +74,16 @@ const elemento = {
   removeEventListener: (n: string) => c.eventos.push(`rm:${n}`),
 } as unknown as HTMLDivElement
 
+// ResizeObserver nao existe no ambiente node; simula para o observador de
+// tamanho do motor2d (observe dispara o callback na hora)
+class ResizeObserverStub {
+  cb: () => void
+  constructor(cb: () => void) { this.cb = cb }
+  observe() { this.cb() }
+  disconnect() { c.roDesconectado = true }
+}
+;(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = ResizeObserverStub
+
 describe('montarVisor2d', () => {
   beforeEach(() => {
     c.enableElement.length = 0
@@ -83,6 +96,8 @@ describe('montarVisor2d', () => {
     c.rotacoes.length = 0
     c.eventos.length = 0
     c.temImagem = true
+    c.resizes = 0
+    c.roDesconectado = false
   })
 
   it('monta a pilha e deixa a janela (brilho/contraste) no botao esquerdo', async () => {
@@ -165,6 +180,13 @@ describe('montarVisor2d', () => {
     expect(c.eventos).toContain('rm:cam')
     expect(c.eventos).toContain('rm:rend')
     visor.destruir()
+  })
+
+  it('redimensiona e reenquadra o Cornerstone quando o quadro muda de tamanho', async () => {
+    const visor = await montarVisor2d(elemento, ['a'])
+    expect(c.resizes).toBeGreaterThan(0) // observe() disparou o resize
+    visor.destruir()
+    expect(c.roDesconectado).toBe(true)
   })
 
   it('destruir desliga o grupo de ferramentas e o motor', async () => {
