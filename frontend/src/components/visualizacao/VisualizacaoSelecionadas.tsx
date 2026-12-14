@@ -358,11 +358,10 @@ export default function VisualizacaoSelecionadas({
                 </div>
                 {marcacao && (
                   <>
-                    {!ehTomografia(item) && (
-                      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-black">
-                        <ImagemPrincipalMarcada curationId={item.curation_id} alt={t('imagemDaMarcacao')} marcacoes={[marcacao]} />
-                      </div>
-                    )}
+                    {/* A radiografia marcada do paciente SAIU daqui (pedido
+                        14/12): o "?"/estrutura mostra so o ensino - anatomia
+                        (ilustracao), "como reconhecer" e patologia (DeCS) -
+                        sem a imagem do paciente junto. */}
                     <dl className="space-y-2 text-xs">
                       <div>
                         <dt className="text-[11px] uppercase tracking-wide text-slate-400">{t('identificacao')}</dt>

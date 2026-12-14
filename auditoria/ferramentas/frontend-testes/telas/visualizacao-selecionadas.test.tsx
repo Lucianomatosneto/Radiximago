@@ -75,7 +75,7 @@ it('abre em 2x2 com paginas; escolhe imagem; grade 1x1/1x2; Trabalhar com a esco
   expect(tela.querySelector('[data-imagem-marcada]')).toBeNull()
 })
 
-it('Estrutura marcada: escolhe a marcacao, mostra a imagem so com ela, identificacao, como reconhecer e dados', async () => {
+it('Estrutura marcada: escolhe a marcacao; identificacao, como reconhecer e dados (SEM a radiografia marcada, pedido 14/12)', async () => {
   const usuario = userEvent.setup()
   servidorFalso({
     'GET /descritores/ficha?*': { corpo: { codigo: 'D1', nome: 'Cárie Dental', definicao: 'Doença do esmalte.', achados_radiograficos: ['Área radiolúcida'], fonte: 'Ficha', imagem: null } },
@@ -85,7 +85,7 @@ it('Estrutura marcada: escolhe a marcacao, mostra a imagem so com ela, identific
   montarTela(<VisualizacaoSelecionadas itens={ITENS.slice(0, 1) as never} onFechar={() => undefined} onTrabalhar={() => undefined} />)
   await usuario.click(screen.getByRole('tab', { name: 'Estrutura marcada' }))
   const painel = screen.getByRole('tabpanel', { name: 'Estrutura marcada' })
-  expect(within(painel).getByText('1 marcas')).toBeTruthy() // so a marcacao escolhida
+  expect(within(painel).queryByText('1 marcas')).toBeNull() // a radiografia marcada saiu do painel
   expect(within(painel).getAllByText(/Primeiro molar inferior esquerdo/).length).toBeGreaterThan(0)
   expect(await within(painel).findByText('Área radiolúcida')).toBeTruthy()
   expect(within(painel).getByText(/Informações da curadoria/)).toBeTruthy()
