@@ -18,8 +18,21 @@ import { montarVisor2d, type Visor2d, type NomeFerramenta2d } from '../../lib/es
 import CamadaMarcacoesNativo from './CamadaMarcacoesNativo'
 import CamadaDesenhoNativo from './CamadaDesenhoNativo'
 import type { Marcacao, TipoMarcacao } from '../../lib/marcacoes'
+import { Contrast, Move, ZoomIn, Layers, Ruler, Angle, type LucideIcon } from 'lucide-react'
 
 const FERRAMENTAS_2D: NomeFerramenta2d[] = ['janela', 'mover', 'zoom', 'cortes', 'regua', 'angulo']
+
+// Icone de cada ferramenta da barra (lucide-react). O texto continua no
+// title/aria-label de cada botao: aparece ao passar o mouse e para leitores
+// de tela, entao o nome acessivel ("Zoom", "Regua"...) nao muda.
+const ICONE_FERRAMENTA: Record<NomeFerramenta2d, LucideIcon> = {
+  janela: Contrast,
+  mover: Move,
+  zoom: ZoomIn,
+  cortes: Layers,
+  regua: Ruler,
+  angulo: Angle,
+}
 
 /** o que a Curadoria pode pedir ao visor nativo de fora (ex.: girar) */
 export interface VisorNativoHandle {
@@ -117,19 +130,24 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
       {/* barra de ferramentas (canto superior DIREITO: o esquerdo e usado pela
           caixa de dados sobreposta da Curadoria) */}
       <div className="absolute right-2 top-2 z-10 flex gap-1 rounded-md bg-black/60 p-1">
-        {FERRAMENTAS_2D.map((n) => (
-          <button
-            key={n}
-            type="button"
-            onClick={() => escolher(n)}
-            aria-pressed={ferramenta === n}
-            className={`rounded px-2 py-1 text-xs ${
-              ferramenta === n ? 'bg-sky-600 text-white' : 'bg-white/10 text-white/80 hover:bg-white/20'
-            }`}
-          >
-            {t(n)}
-          </button>
-        ))}
+        {FERRAMENTAS_2D.map((n) => {
+          const Icone = ICONE_FERRAMENTA[n]
+          return (
+            <button
+              key={n}
+              type="button"
+              onClick={() => escolher(n)}
+              aria-pressed={ferramenta === n}
+              title={t(n)}
+              aria-label={t(n)}
+              className={`flex items-center justify-center rounded p-1.5 ${
+                ferramenta === n ? 'bg-sky-600 text-white' : 'bg-white/10 text-white/80 hover:bg-white/20'
+              }`}
+            >
+              <Icone className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )
+        })}
       </div>
 
       {/* formas de desenho (so quando o curador pode marcar) */}
