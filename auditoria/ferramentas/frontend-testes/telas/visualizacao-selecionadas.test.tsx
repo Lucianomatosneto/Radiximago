@@ -124,6 +124,11 @@ it('quadro em foco com estudo 2D usa o visor nativo; os demais ficam estaticos (
   expect(screen.getByText('visor nativo 1.2.3')).toBeTruthy()
   // o quadro em foco tem o botao AMBAR de girar na tela (fatia 2b)
   expect(screen.getByRole('button', { name: 'Girar a imagem na tela' })).toBeTruthy()
+  // holofote: aparece (quadro em foco com marcacoes) e alterna
+  const holo = screen.getByRole('button', { name: 'Ligar o holofote (destacar a marcação)' })
+  expect(holo.getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(holo)
+  expect(screen.getByRole('button', { name: 'Desligar o holofote' }).getAttribute('aria-pressed')).toBe('true')
   // o segundo (sem estudo, nao focado): segue como botao de escolher
   expect(screen.getByRole('button', { name: /Escolher a imagem 2/ })).toBeTruthy()
 })

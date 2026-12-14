@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { Check, ChevronLeft, ChevronRight, Columns2, Grid2x2, Info, Layers, Maximize2, PanelRightClose, PanelRightOpen, RotateCw, Square, SquareDashed, Wrench, X, type LucideIcon } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Columns2, Grid2x2, Info, Layers, Lightbulb, Maximize2, PanelRightClose, PanelRightOpen, RotateCw, Square, SquareDashed, Wrench, X, type LucideIcon } from 'lucide-react'
 import ImagemPrincipalMarcada from '../detalhe/ImagemPrincipalMarcada'
 import MiniaturaImagem from '../MiniaturaImagem'
 import EtiquetaMarcacoes from '../visualizador/EtiquetaMarcacoes'
@@ -75,6 +75,8 @@ export default function VisualizacaoSelecionadas({
   const [painelAberto, setPainelAberto] = useState(true)
   // ref do visor nativo do quadro EM FOCO, para o botao de girar (so na tela)
   const nativoRef = useRef<VisorNativoHandle>(null)
+  // holofote: escurece a imagem fora das marcacoes no quadro em foco (14/12)
+  const [holofote, setHolofote] = useState(false)
   // SELECAO PARA IMPRESSAO/ACOES (pedido 14/12): comeca com todas marcadas
   // (a tela ja abre com as imagens escolhidas); o curador desmarca o que nao
   // quer. O rodape liga essa selecao as acoes (Salvar como/Baixar/Enviar).
@@ -243,15 +245,25 @@ export default function VisualizacaoSelecionadas({
                     onDoubleClick={() => { if (ehTomografia(it)) onTrabalhar(indice) }}
                     className="relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-xl bg-black ring-2 ring-teal-300/80"
                   >
-                    <VisualizadorNativo2D ref={nativoRef} estudo={estudoNativo} serie={null} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} className="h-full w-full" />
-                    {/* controle AMBAR (esquerda): girar so na tela. As ferramentas
-                        azuis ficam a direita, dentro do proprio visor nativo. */}
+                    <VisualizadorNativo2D ref={nativoRef} estudo={estudoNativo} serie={null} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} holofote={holofote} className="h-full w-full" />
+                    {/* controles AMBAR (esquerda): girar so na tela e holofote
+                        (escurece fora da marcacao). As ferramentas azuis ficam a
+                        direita, dentro do proprio visor nativo. */}
                     <div className="pointer-events-none absolute left-2 top-2 z-10 flex gap-1">
                       <button type="button" onClick={() => nativoRef.current?.girar(90)}
                               title={t('girar')} aria-label={t('girar')}
                               className={`pointer-events-auto flex items-center justify-center rounded-md border border-amber-300/60 bg-black/70 p-1.5 text-amber-200 hover:border-amber-300 ${FOCO}`}>
                         <RotateCw aria-hidden="true" className="h-4 w-4" />
                       </button>
+                      {marcacoes && (it.marcacoes?.length ?? 0) > 0 && (
+                        <button type="button" onClick={() => setHolofote((v) => !v)}
+                                aria-pressed={holofote}
+                                title={holofote ? t('holofoteDesligar') : t('holofoteLigar')}
+                                aria-label={holofote ? t('holofoteDesligar') : t('holofoteLigar')}
+                                className={`pointer-events-auto flex items-center justify-center rounded-md border p-1.5 ${holofote ? 'border-amber-300 bg-amber-300/25 text-amber-100' : 'border-amber-300/60 bg-black/70 text-amber-200 hover:border-amber-300'} ${FOCO}`}>
+                          <Lightbulb aria-hidden="true" className="h-4 w-4" />
+                        </button>
+                      )}
                     </div>
                     <span className="pointer-events-none absolute bottom-2 left-2 z-10 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-100">
                       #{it.numero}

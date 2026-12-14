@@ -4926,6 +4926,8 @@
     "recolherPainel": "Replier le panneau",
     "abrirPainel": "Afficher le panneau",
     "girar": "Pivoter l’image à l’écran",
+    "holofoteLigar": "Activer le projecteur (mettre en valeur le repère)",
+    "holofoteDesligar": "Désactiver le projecteur",
     "selecionarImpressao": "Sélectionner cette image pour l’impression et les actions",
     "selecionadasImpressao": "{n} sélectionnées",
     "modos": "Que montrer dans le panneau",

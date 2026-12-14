@@ -58,8 +58,10 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   onCriarMarcacao?: (m: Marcacao) => void
   /** mostra os botoes de forma (oval/retangulo/seta) para o curador desenhar */
   permitirDesenho?: boolean
+  /** escurece a imagem fora das marcacoes (destaque da lesao) */
+  holofote?: boolean
 }>(function VisualizadorNativo2D(
-  { estudo, serie, className, marcacoes, marcacoesSugeridas, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho },
+  { estudo, serie, className, marcacoes, marcacoesSugeridas, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote },
   ref,
 ) {
   const t = useTranslations('Visualizador.nativo')
@@ -179,6 +181,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
           marcacoes={marcacoes ?? []}
           sugeridas={marcacoesSugeridas ?? []}
           mostrar={mostrarMarcacoes}
+          holofote={holofote}
         />
       )}
 
