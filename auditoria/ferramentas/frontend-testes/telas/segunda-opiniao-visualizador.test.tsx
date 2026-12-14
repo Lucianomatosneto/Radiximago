@@ -9,11 +9,17 @@
 // Dados inventados: nenhuma imagem real.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { act, cleanup, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import VisualizadorRevisao from '../../../../frontend/src/components/segundaOpiniao/VisualizadorRevisao'
 import type { Marcacao } from '../../../../frontend/src/lib/marcacoes'
 import { montarTela } from './apoio/montar'
+
+vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D', () => ({
+  default: ({ marcacoes, marcacoesSugeridas, mostrarMarcacoes }: { marcacoes?: unknown[]; marcacoesSugeridas?: unknown[]; mostrarMarcacoes?: boolean }) => (
+    <div data-testid="stub-nativo">{`n:${marcacoes?.length ?? 0}/${marcacoesSugeridas?.length ?? 0}/${mostrarMarcacoes}`}</div>
+  ),
+}))
 
 const ORIGEM = 'http://ohif.teste'
 const VIEWER = { abrivel: true, viewer_url: `${ORIGEM}/viewer?StudyInstanceUIDs=1.2.3` }
@@ -93,5 +99,21 @@ describe('marcacoes sugeridas pelo revisor', () => {
     const script = readFileSync(resolve(__dirname, '../../../../ohif/app-config.template.js'), 'utf8')
     expect(script).toContain("var COR_SUGERIDA = '#F472B6'")
     expect(script).toMatch(/m\.sugerida\)\s*traco\['stroke-dasharray'\]/)
+  })
+})
+
+describe('alternador OHIF / nativo', () => {
+  it('padrao e o OHIF; o botao Nativo aparece (ha estudo)', () => {
+    montar()
+    expect(document.querySelector('iframe')).toBeTruthy()
+    expect(screen.queryByTestId('stub-nativo')).toBeNull()
+    expect(screen.getByRole('button', { name: /Nativo/i })).toBeTruthy()
+  })
+
+  it('Nativo troca o OHIF e passa as marcacoes (curador + sugeridas + mostrar)', () => {
+    montar({ marcacoesSugeridas: SUGERIDAS })
+    fireEvent.click(screen.getByRole('button', { name: /Nativo/i }))
+    expect(screen.getByTestId('stub-nativo').textContent).toBe('n:1/1/true')
+    expect(document.querySelector('iframe')).toBeNull()
   })
 })

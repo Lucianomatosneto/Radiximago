@@ -15,6 +15,8 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 import { useTranslations } from 'next-intl'
 import { carregarPilha2d } from '../../lib/estacao/pilha2d'
 import { montarVisor2d, type Visor2d, type NomeFerramenta2d } from '../../lib/estacao/motor2d'
+import CamadaMarcacoesNativo from './CamadaMarcacoesNativo'
+import type { Marcacao } from '../../lib/marcacoes'
 
 const FERRAMENTAS_2D: NomeFerramenta2d[] = ['janela', 'mover', 'zoom', 'cortes', 'regua', 'angulo']
 
@@ -30,10 +32,20 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   /** SeriesInstanceUID; pode vir vazio (o visor descobre a serie pelo estudo) */
   serie?: string | null
   className?: string
-}>(function VisualizadorNativo2D({ estudo, serie, className }, ref) {
+  /** marcacoes do curador a desenhar por cima (opcional) */
+  marcacoes?: Marcacao[]
+  /** marcacoes SUGERIDAS pelo revisor (segunda opiniao); aparecem sempre */
+  marcacoesSugeridas?: Marcacao[]
+  /** mostra/esconde as marcacoes do curador (padrao: mostra) */
+  mostrarMarcacoes?: boolean
+}>(function VisualizadorNativo2D(
+  { estudo, serie, className, marcacoes, marcacoesSugeridas, mostrarMarcacoes = true },
+  ref,
+) {
   const t = useTranslations('Visualizador.nativo')
   const areaRef = useRef<HTMLDivElement | null>(null)
   const visorRef = useRef<Visor2d | null>(null)
+  const [visorAtivo, setVisorAtivo] = useState<Visor2d | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState(false)
   const [ferramenta, setFerramenta] = useState<NomeFerramenta2d>('janela')
@@ -56,6 +68,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
           return
         }
         visorRef.current = visor
+        setVisorAtivo(visor)
         visor.aplicarFerramenta('janela')
         setFerramenta('janela')
         setCarregando(false)
@@ -70,6 +83,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
       cancelado = true
       visorRef.current?.destruir()
       visorRef.current = null
+      setVisorAtivo(null)
     }
   }, [estudo, serie, tentativa])
 
@@ -106,6 +120,16 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
 
       {/* onde o Cornerstone desenha */}
       <div ref={areaRef} className="h-full w-full" />
+
+      {/* marcacoes (curador e sugeridas), acompanhando zoom/mover/giro */}
+      {((marcacoes && marcacoes.length > 0) || (marcacoesSugeridas && marcacoesSugeridas.length > 0)) && (
+        <CamadaMarcacoesNativo
+          visor={visorAtivo}
+          marcacoes={marcacoes ?? []}
+          sugeridas={marcacoesSugeridas ?? []}
+          mostrar={mostrarMarcacoes}
+        />
+      )}
 
       {carregando && (
         <div className="absolute inset-0 flex items-center justify-center text-sm text-white/80">
