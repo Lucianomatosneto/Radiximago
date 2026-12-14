@@ -16,7 +16,8 @@ import { useTranslations } from 'next-intl'
 import { carregarPilha2d } from '../../lib/estacao/pilha2d'
 import { montarVisor2d, type Visor2d, type NomeFerramenta2d } from '../../lib/estacao/motor2d'
 import CamadaMarcacoesNativo from './CamadaMarcacoesNativo'
-import type { Marcacao } from '../../lib/marcacoes'
+import CamadaDesenhoNativo from './CamadaDesenhoNativo'
+import type { Marcacao, TipoMarcacao } from '../../lib/marcacoes'
 
 const FERRAMENTAS_2D: NomeFerramenta2d[] = ['janela', 'mover', 'zoom', 'cortes', 'regua', 'angulo']
 
@@ -38,8 +39,12 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   marcacoesSugeridas?: Marcacao[]
   /** mostra/esconde as marcacoes do curador (padrao: mostra) */
   mostrarMarcacoes?: boolean
+  /** quando definida, liga o modo DESENHO com essa forma (oval/retangulo/seta) */
+  desenhando?: TipoMarcacao | null
+  /** chamada com a marcacao recem-desenhada (coords relativas 0-1) */
+  onCriarMarcacao?: (m: Marcacao) => void
 }>(function VisualizadorNativo2D(
-  { estudo, serie, className, marcacoes, marcacoesSugeridas, mostrarMarcacoes = true },
+  { estudo, serie, className, marcacoes, marcacoesSugeridas, mostrarMarcacoes = true, desenhando, onCriarMarcacao },
   ref,
 ) {
   const t = useTranslations('Visualizador.nativo')
@@ -129,6 +134,11 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
           sugeridas={marcacoesSugeridas ?? []}
           mostrar={mostrarMarcacoes}
         />
+      )}
+
+      {/* modo desenho: criar uma marcacao sobre a imagem */}
+      {desenhando && visorAtivo && (
+        <CamadaDesenhoNativo visor={visorAtivo} forma={desenhando} onCriar={(m) => onCriarMarcacao?.(m)} />
       )}
 
       {carregando && (

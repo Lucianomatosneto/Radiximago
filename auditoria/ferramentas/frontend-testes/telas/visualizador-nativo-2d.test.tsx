@@ -62,6 +62,13 @@ describe('VisualizadorNativo2D', () => {
     expect(visorFake.aplicarFerramenta).toHaveBeenCalledWith('zoom')
   })
 
+  it('modo desenho: mostra a camada de desenho sobre o visor', async () => {
+    mPilha.mockResolvedValue(['a'])
+    montarTela(<VisualizadorNativo2D estudo="1.2.est" serie="1.2.serie" desenhando="oval" />)
+    await waitFor(() => expect(mMontar).toHaveBeenCalled())
+    await waitFor(() => expect(screen.getByTestId('camada-desenho-nativo')).toBeTruthy())
+  })
+
   it('com marcacoes: desenha a camada de marcacoes por cima', async () => {
     mPilha.mockResolvedValue(['a'])
     montarTela(
