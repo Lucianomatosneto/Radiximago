@@ -24,6 +24,7 @@ import { BotaoAnexosImagem } from './anexos/AnexosCuradoria'
 // grande); o OHIF continua sendo o visualizador das radiografias.
 const EstacaoTrabalho = dynamic(() => import('./estacao/EstacaoTrabalho'), { ssr: false })
 import type { Marcacao } from '../lib/marcacoes'
+import VisualizadorNativo2D from './visualizador/VisualizadorNativo2D'
 import type { InfoCompartilhamento } from './compartilhar/AnotacoesCompartilhadas'
 import { textoMarcacao } from '../lib/descricaoCuradoria'
 import { girarMarcacoes } from '../lib/orientacao'
@@ -157,6 +158,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     [itensRecebidos, marcacoesGiradas]
   )
   const t = useTranslations('Visualizador')
+  const tToggle = useTranslations('Curadoria.visualizador')
   const tDescricao = useTranslations('DescricaoCuradoria')
   const tLocais = useTranslations('MarcacoesLocais')
   const tEstacao = useTranslations('Estacao')
@@ -173,6 +175,8 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   const [mensagem, setMensagem] = useState('')
   const [erro, setErro] = useState('')
   const [telaCheia, setTelaCheia] = useState(false)
+  // alternador beta: OHIF (padrao) x visor 2D nativo (so em imagem unica, nao na grade)
+  const [nativo, setNativo] = useState(false)
   const [infoSerie, setInfoSerie] = useState<InfoSerie | null>(null)
   // tomografia: abre na Estacao; "Voltar" da Estacao guarda aqui qual imagem
   // a pessoa preferiu ver no visualizador antigo (OHIF)
@@ -1232,6 +1236,20 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
               })}
             </div>
           </div>
+        ) : nativo && estudoAtual ? (
+          // VISOR NATIVO (beta, so imagem unica): desenha a imagem e as
+          // marcacoes do curador com o Cornerstone, no lugar do OHIF. A grade
+          // de varios estudos nao vem para ca (fica no OHIF). Giro e marcacoes
+          // locais ainda nao entram no nativo aqui.
+          <div className="relative h-full w-full flex-1">
+            <VisualizadorNativo2D
+              key={`nativo-${atual.curation_id}`}
+              estudo={estudoAtual}
+              serie={serieAtual?.series_instance_uid ?? null}
+              marcacoes={marcacoes}
+              mostrarMarcacoes={mostrarMarcacao}
+            />
+          </div>
         ) : urlComSerie ? (
           // As marcacoes do curador sao desenhadas DENTRO do OHIF (ver
           // ohif/app-config.template.js): a imagem e a mesma com ou sem
@@ -1265,6 +1283,22 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
               />
             )}
           </div>
+        )}
+
+        {/* alternador beta OHIF x nativo (so imagem unica, com estudo DICOM) */}
+        {!emGrade && estudoAtual && (
+          <button
+            type="button"
+            onClick={() => setNativo((v) => !v)}
+            aria-pressed={nativo}
+            title={nativo ? tToggle('usarOhif') : tToggle('usarNativo')}
+            className={`absolute left-1/2 top-3 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold backdrop-blur-sm transition ${
+              nativo ? 'border-sky-400 bg-sky-500 text-white' : 'border-sky-400/60 bg-sky-400/15 text-sky-200 hover:bg-sky-400/25'
+            }`}
+          >
+            {nativo ? tToggle('ohifRotulo') : tToggle('nativoRotulo')}
+            {!nativo && <span className="rounded-sm bg-sky-400/30 px-1 text-[10px] uppercase">{tToggle('beta')}</span>}
+          </button>
         )}
 
         {/* Selo das marcacoes do curador no canto da imagem (layout de 1) */}

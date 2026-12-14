@@ -162,6 +162,12 @@ function doOhif(data: unknown, origem = OHIF) {
 }
 const enviadas = (tipo: string) => janelaOhif.postMessage.mock.calls.map((c) => c[0]).filter((m) => m.tipo === tipo)
 
+vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D', () => ({
+  default: ({ estudo, marcacoes }: { estudo: string; marcacoes?: unknown[] }) => (
+    <div data-testid="stub-nativo">{`n:${estudo}:${marcacoes?.length ?? 0}`}</div>
+  ),
+}))
+
 const MARCA = { id: 'a', tipo: 'oval', x: 0.2, y: 0.3, largura: 0.1, altura: 0.2, achado: 'lesao_periapical' }
 function item(id: number, comOhif = false, extra: Partial<ItemSequencia> = {}): ItemSequencia {
   return {
@@ -850,5 +856,23 @@ describe('ponto 08: abrir com o painel da curadoria', () => {
     abrir(TRES)
     await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalled())
     expect(screen.queryByTitle('Ocultar as marcações do curador desta imagem')).toBeNull()
+  })
+})
+
+describe('alternador OHIF / nativo (imagem unica)', () => {
+  it('imagem unica com estudo: o botao Nativo troca o OHIF pelo visor nativo', async () => {
+    const usuario = userEvent.setup()
+    servidor()
+    abrir([item(1, true)])
+    expect(document.querySelector('iframe')).toBeTruthy()
+    await usuario.click(botao(/Nativo/i))
+    expect(screen.getByTestId('stub-nativo').textContent).toBe('n:1.1:1')
+    expect(document.querySelector('iframe')).toBeNull()
+  })
+
+  it('imagem sem estudo (sem OHIF): nao ha alternador', () => {
+    servidor()
+    abrir([item(1, false)])
+    expect(screen.queryByRole('button', { name: /Nativo/i })).toBeNull()
   })
 })
