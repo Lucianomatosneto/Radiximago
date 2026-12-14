@@ -13,7 +13,15 @@
  * (listarSeries) e abrimos a primeira serie que tem cortes - igual ao OHIF.
  */
 import { listarSeries, carregarSerie } from './dados'
-import { buscarCalibracao } from './calibracao'
+import { buscarCalibracao, type Calibracao } from './calibracao'
+
+/** dados de calibracao da serie 2D aberta (para o painel de calibrar medidas) */
+export interface InfoCalibracao2d {
+  serie: string
+  calibracao: Calibracao | null
+  /** tamanho do pixel (mm) que o ARQUIVO informa, ou null se nao informa */
+  pixelArquivoMm: number | null
+}
 
 /**
  * Decide qual serie abrir:
@@ -40,10 +48,16 @@ export async function resolverSerie(estudo: string, serie?: string | null): Prom
  * angulo) ja saem na escala fisica certa. Sem calibracao, cai na escala que o
  * proprio arquivo informar.
  */
-export async function carregarPilha2d(estudo: string, serie?: string | null): Promise<string[]> {
+export async function carregarPilha2d(
+  estudo: string,
+  serie?: string | null,
+  aoInfo?: (info: InfoCalibracao2d) => void,
+): Promise<string[]> {
   const uid = await resolverSerie(estudo, serie)
   const calibracao = await buscarCalibracao(uid)
-  const ids = await carregarSerie(estudo, uid, calibracao?.mm_por_pixel ?? null)
+  let pixelArquivoMm: number | null = null
+  const ids = await carregarSerie(estudo, uid, calibracao?.mm_por_pixel ?? null, (px) => { pixelArquivoMm = px })
+  aoInfo?.({ serie: uid, calibracao, pixelArquivoMm })
   if (!ids.length) throw new Error('sem-imagens')
   return ids
 }

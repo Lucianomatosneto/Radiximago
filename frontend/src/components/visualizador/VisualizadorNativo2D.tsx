@@ -13,8 +13,8 @@
  */
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { carregarPilha2d } from '../../lib/estacao/pilha2d'
-import { montarVisor2d, type Visor2d, type NomeFerramenta2d } from '../../lib/estacao/motor2d'
+import { carregarPilha2d, type InfoCalibracao2d } from '../../lib/estacao/pilha2d'
+import { montarVisor2d, type Visor2d, type NomeFerramenta2d, type Medida2d } from '../../lib/estacao/motor2d'
 import CamadaMarcacoesNativo from './CamadaMarcacoesNativo'
 import CamadaDesenhoNativo from './CamadaDesenhoNativo'
 import type { Marcacao, TipoMarcacao } from '../../lib/marcacoes'
@@ -38,6 +38,10 @@ const ICONE_FERRAMENTA: Record<NomeFerramenta2d, LucideIcon> = {
 export interface VisorNativoHandle {
   /** gira a imagem na tela em +graus (o ControleOrientacao grava no arquivo) */
   girar(graus: number): void
+  /** medidas (regua/angulo) desenhadas agora; base da calibracao pela linha */
+  medidas(): Medida2d[]
+  /** remonta o visor (ex.: apos calibrar, para a nova escala valer) */
+  recarregar(): void
 }
 
 const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
@@ -60,8 +64,10 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   permitirDesenho?: boolean
   /** escurece a imagem fora das marcacoes (destaque da lesao) */
   holofote?: boolean
+  /** recebe os dados de calibracao da serie (para o painel de calibrar medidas) */
+  aoInfoCalibracao?: (info: InfoCalibracao2d) => void
 }>(function VisualizadorNativo2D(
-  { estudo, serie, className, marcacoes, marcacoesSugeridas, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote },
+  { estudo, serie, className, marcacoes, marcacoesSugeridas, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao },
   ref,
 ) {
   const t = useTranslations('Visualizador.nativo')
@@ -71,6 +77,9 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   const desenhoAtivo = desenhando ?? formaDesenho
   const areaRef = useRef<HTMLDivElement | null>(null)
   const visorRef = useRef<Visor2d | null>(null)
+  // callback de info de calibracao numa ref: muda sem re-disparar o efeito
+  const aoInfoRef = useRef(aoInfoCalibracao)
+  aoInfoRef.current = aoInfoCalibracao
   const [visorAtivo, setVisorAtivo] = useState<Visor2d | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState(false)
@@ -86,7 +95,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
     if (!area) return
     ;(async () => {
       try {
-        const ids = await carregarPilha2d(estudo, serie)
+        const ids = await carregarPilha2d(estudo, serie, (info) => { if (!cancelado) aoInfoRef.current?.(info) })
         if (cancelado) return
         const visor = await montarVisor2d(area, ids)
         if (cancelado) {
@@ -125,6 +134,8 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   // auditoria continuam no mesmo fluxo do OHIF
   useImperativeHandle(ref, () => ({
     girar: (graus: number) => visorRef.current?.girar(graus),
+    medidas: () => visorRef.current?.medidas() ?? [],
+    recarregar: () => setTentativa((n) => n + 1),
   }), [])
 
   return (
