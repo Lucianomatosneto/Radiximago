@@ -13,7 +13,12 @@ const visorFake = {
   aplicarFerramenta: vi.fn(),
   girar: vi.fn(),
   destruir: vi.fn(),
-  vista: () => ({ paraTela: (rx: number, ry: number) => [rx * 100, ry * 100] as [number, number], largura: 100, altura: 100 }),
+  vista: () => ({
+    paraTela: (rx: number, ry: number) => [rx * 100, ry * 100] as [number, number],
+    telaParaImagem: (x: number, y: number) => [x / 100, y / 100] as [number, number],
+    largura: 100,
+    altura: 100,
+  }),
   assinarVista: () => () => {},
 }
 
