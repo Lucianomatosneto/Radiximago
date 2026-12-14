@@ -235,6 +235,23 @@ def destinatarios(usuario: User = Depends(obter_usuario_atual), db: Session = De
     return {"proprio": _pessoa(usuario, True), "outros": []}
 
 
+# exames volumetricos: o volume (serie de cortes) e grande demais para anexo de
+# e-mail, entao vai por link protegido em vez de anexo (ver enviar_email_prancha).
+_VOLUMETRICAS = {"tomografia", "ressonancia"}
+
+
+def _links_de_volume(db: Session, ids: list[int]) -> list[tuple[str, str]]:
+    """Para cada ficha volumetrica, um link protegido (exige login) para abrir a
+    imagem e baixar o volume. Reusa a rota de visualizacao do frontend."""
+    base = settings.FRONTEND_URL.rstrip("/")
+    links: list[tuple[str, str]] = []
+    for cid in ids:
+        ficha = _buscar_ficha_aprovada(db, cid)
+        if (getattr(ficha, "tipo_radiografia", None) or "") in _VOLUMETRICAS:
+            links.append((f"Imagem #{cid}", f"{base}/visualizar/{cid}"))
+    return links
+
+
 @router.post("/email")
 @limiter.limit(LIMITE_PRANCHA_EMAIL)
 def enviar_prancha_por_email(
@@ -260,6 +277,7 @@ def enviar_prancha_por_email(
     enviar_email_prancha(
         destino.email, destino.nome, len(ids), len(paginas), pdf, f"radix-imago-prancha-{len(ids)}-imagens.pdf",
         remetente=None if destino is usuario else usuario.nome,
+        links_volume=_links_de_volume(db, ids),
     )
     _auditar(db, usuario, "prancha_enviada_email", ids, pedido, len(paginas), para_id=destino.id)
     email_visivel = destino.email if destino is usuario else _mascarar(destino.email)

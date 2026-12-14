@@ -206,6 +206,26 @@ def test_prancha_por_email_vai_para_o_proprio_usuario_em_pdf(client, criar_usuar
     assert db.query(AuditLog).filter(AuditLog.acao == "prancha_enviada_email", AuditLog.usuario_id == usuario.id).count() == 1
 
 
+def test_prancha_por_email_poe_link_do_volume_so_para_exame_volumetrico(client, criar_usuario, criar_ficha, monkeypatch):
+    # 14/12/2026: o volume (tomografia/RM) e grande demais para anexo de e-mail,
+    # entao vai um LINK protegido (exige login); o 2D nao gera link.
+    usuario = criar_usuario()
+    token = obter_token(client, usuario.email)
+    volume = criar_ficha(tipo_radiografia="tomografia", descricao_didatica="vol")
+    plano = criar_ficha(tipo_radiografia="periapical", descricao_didatica="2d")
+    monkeypatch.setattr(prancha_router.orthanc_client, "obter_preview_instancia", lambda i: _png())
+    enviados = []
+    monkeypatch.setattr(prancha_router, "enviar_email_prancha", lambda *a, **k: enviados.append((a, k)))
+
+    r = client.post("/prancha/email", headers=cabecalho_auth(token),
+                    json={"curation_ids": [volume.id, plano.id]})
+    assert r.status_code == 200, r.text
+    links = enviados[0][1]["links_volume"]
+    urls = [url for _, url in links]
+    assert any(url.endswith(f"/visualizar/{volume.id}") for url in urls), urls
+    assert all(not url.endswith(f"/visualizar/{plano.id}") for url in urls), urls
+
+
 def test_prancha_por_email_tem_teto_de_imagens(client, criar_usuario):
     usuario = criar_usuario()
     token = obter_token(client, usuario.email)
