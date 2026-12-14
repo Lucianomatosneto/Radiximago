@@ -4005,6 +4005,7 @@
     "voltar": "Retour",
     "carregando": "Chargement…",
     "carregandoVolume": "Chargement du volume… {pct} %",
+    "previaCorte": "Aperçu — chargement du volume…",
     "resumoSerie": "Série {numero} · {cortes} coupes · {modalidade}",
     "opcaoSerie": "Série {numero} · {cortes} coupes",
     "layouts": "Dispositions",

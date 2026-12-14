@@ -60,7 +60,7 @@ let contador = 0
  * Liga o motor, cria a pilha com os cortes `imageIds` dentro de `elemento` e
  * devolve um controle para trocar a ferramenta e destruir depois.
  */
-export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]): Promise<Visor2d> {
+export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[], indiceInicial = 0): Promise<Visor2d> {
   await iniciarMotor()
   contador += 1
   const motorId = `radix-visor2d-${contador}`
@@ -82,7 +82,9 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
     // isso o acesso e por aqui. Gira o conteudo na tela, igual ao OHIF.
     setRotation: (graus: number) => void
   }
-  await vp.setStack(imageIds, 0)
+  // corte inicial: limitado ao intervalo valido (padrao 0 = primeiro)
+  const corte0 = Math.min(Math.max(0, Math.floor(indiceInicial)), Math.max(0, imageIds.length - 1))
+  await vp.setStack(imageIds, corte0)
   vp.render()
 
   const B = tools.Enums.MouseBindings
