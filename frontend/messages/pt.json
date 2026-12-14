@@ -4874,6 +4874,8 @@
     "salvarComoDica": "PDF, PNG ou ZIP, escolhendo o que vai junto; também dá para imprimir",
     "enviarEmail": "Enviar por e-mail",
     "enviarEmailDica": "Prancha em PDF para o seu próprio e-mail",
+    "imprimir": "Imprimir",
+    "imprimirDica": "Abre a prancha para imprimir",
     "compartilhar": "Compartilhar",
     "compartilharDica": "Compartilhar com pessoas ou grupos do Rádix, ou convidar quem ainda não tem cadastro",
     "compartilharTitulo": "{n, plural, one {Compartilhar 1 imagem} other {Compartilhar # imagens}}",

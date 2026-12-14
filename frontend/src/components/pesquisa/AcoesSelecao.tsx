@@ -15,9 +15,9 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronDown, Download, Mail, Save, Share2, X } from 'lucide-react'
+import { ChevronDown, Download, Mail, Printer, Save, Share2, X } from 'lucide-react'
 import { MenuSalvarMinhasImagens } from '../impressao/MenuSalvar'
-import { DialogoPrancha, type GrupoPrancha } from '../impressao/MenuPrancha'
+import { DialogoPrancha, type GrupoPrancha, type ModoPrancha } from '../impressao/MenuPrancha'
 import type { ItemImpressao } from '../impressao/MenuImpressao'
 import EnviarParaGrupo from '../envios/EnviarParaGrupo'
 import ConvidarPessoa from '../convites/ConvidarPessoa'
@@ -56,7 +56,7 @@ export default function AcoesSelecao({
   const t = useTranslations('AcoesSelecao')
   const [menuSalvar, setMenuSalvar] = useState(false)
   const [compartilhar, setCompartilhar] = useState(false)
-  const [prancha, setPrancha] = useState<'baixar' | 'email' | null>(null)
+  const [prancha, setPrancha] = useState<ModoPrancha | null>(null)
   const refSalvar = useFecharFora(menuSalvar, () => setMenuSalvar(false))
   const refCompartilhar = useFecharFora(compartilhar, () => setCompartilhar(false))
 
@@ -100,6 +100,13 @@ export default function AcoesSelecao({
               <span>
                 {t('enviarEmail')}
                 <span className="block text-[11px] text-ink-3">{t('enviarEmailDica')}</span>
+              </span>
+            </button>
+            <button type="button" role="menuitem" className={item} onClick={() => { setMenuSalvar(false); setPrancha('imprimir') }}>
+              <Printer aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-teal-600 dark:text-teal-300" />
+              <span>
+                {t('imprimir')}
+                <span className="block text-[11px] text-ink-3">{t('imprimirDica')}</span>
               </span>
             </button>
           </div>

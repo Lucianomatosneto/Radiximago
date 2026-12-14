@@ -4874,6 +4874,8 @@
     "salvarComoDica": "PDF, PNG ou ZIP, en choisissant ce qu’il faut inclure ; on peut aussi imprimer",
     "enviarEmail": "Envoyer par e-mail",
     "enviarEmailDica": "Planche PDF à votre propre e-mail",
+    "imprimir": "Imprimer",
+    "imprimirDica": "Ouvre la planche pour imprimer",
     "compartilhar": "Partager",
     "compartilharDica": "Partager avec des personnes ou des groupes de Rádix, ou inviter quelqu’un qui n’est pas encore inscrit",
     "compartilharTitulo": "{n, plural, one {Partager 1 image} other {Partager # images}}",

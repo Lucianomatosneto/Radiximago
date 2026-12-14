@@ -4874,6 +4874,8 @@
     "salvarComoDica": "PDF, PNG o ZIP, eligiendo qué incluir; también se puede imprimir",
     "enviarEmail": "Enviar por correo",
     "enviarEmailDica": "Lámina en PDF a su propio correo",
+    "imprimir": "Imprimir",
+    "imprimirDica": "Abre la lámina para imprimir",
     "compartilhar": "Compartir",
     "compartilharDica": "Compartir con personas o grupos de Rádix, o invitar a quien aún no está registrado",
     "compartilharTitulo": "{n, plural, one {Compartir 1 imagen} other {Compartir # imágenes}}",
