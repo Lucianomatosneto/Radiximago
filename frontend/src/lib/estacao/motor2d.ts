@@ -56,6 +56,60 @@ export interface Visor2d {
 
 let contador = 0
 
+/** uma faixa de janela/nivel: tudo abaixo de `lower` fica preto, acima de `upper` fica branco */
+export interface FaixaJanela { lower: number; upper: number }
+
+/**
+ * JANELA DE SEGURANCA (14/12/2026) - impede que uma imagem 2D abra PRETA.
+ *
+ * Por que existe: algumas imagens (ex.: radiografias interproximais/bitewing de
+ * sensor) nao trazem janela/nivel (WindowCenter/WindowWidth) utilizavel no
+ * arquivo DICOM, ou trazem um valor que deixa a tela toda preta ou toda branca.
+ * Sem janela util, o visor mostra preto ate o usuario arrastar o mouse. Aqui,
+ * olhamos os TONS REAIS da imagem (`amostra`, ja com o rescale aplicado) e, se a
+ * janela atual nao consegue mostrar nada, devolvemos uma janela [min, max] que
+ * garante a imagem visivel. Se a janela atual ja mostra a imagem (caso das
+ * panoramicas, que trazem janela boa), devolvemos `null` e NADA muda.
+ *
+ * Decisao: so re-janela quando a atual esta claramente quebrada (ausente,
+ * degenerada, ou inteiramente fora da faixa dos dados). Isso evita mexer nas
+ * imagens que ja abrem certas - risco baixo.
+ *
+ * @param amostra valores de pixel ja com rescale (ex.: StackViewport.getImageData().scalarData)
+ * @param voiAtual a janela que o Cornerstone definiu sozinho (pode faltar)
+ * @returns nova janela a aplicar, ou `null` para manter a atual
+ */
+export function janelaDeSeguranca(
+  amostra: ArrayLike<number>,
+  voiAtual: FaixaJanela | null | undefined,
+): FaixaJanela | null {
+  if (!amostra || amostra.length === 0) return null
+  // Varre no maximo ~500 mil amostras (passo) para nao travar em imagens grandes.
+  const passo = Math.max(1, Math.floor(amostra.length / 500000))
+  let min = Infinity
+  let max = -Infinity
+  for (let i = 0; i < amostra.length; i += passo) {
+    const v = amostra[i]
+    if (!Number.isFinite(v)) continue
+    if (v < min) min = v
+    if (v > max) max = v
+  }
+  // imagem plana (ou sem dados validos): nao da para calcular janela util
+  if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min) return null
+  // A janela atual serve se: existe, nao e degenerada e CRUZA a faixa dos dados
+  // (parte dela cai entre min e max). Se estiver toda acima (tudo preto) ou toda
+  // abaixo (tudo branco), nao serve.
+  const atualServe =
+    !!voiAtual &&
+    Number.isFinite(voiAtual.lower) &&
+    Number.isFinite(voiAtual.upper) &&
+    voiAtual.upper > voiAtual.lower &&
+    voiAtual.lower < max &&
+    voiAtual.upper > min
+  if (atualServe) return null
+  return { lower: min, upper: max }
+}
+
 /**
  * Liga o motor, cria a pilha com os cortes `imageIds` dentro de `elemento` e
  * devolve um controle para trocar a ferramenta e destruir depois.
@@ -81,10 +135,28 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
     // setRotation existe em runtime (StackViewport); o tipo e 'protected', por
     // isso o acesso e por aqui. Gira o conteudo na tela, igual ao OHIF.
     setRotation: (graus: number) => void
+    // leitura/escrita da janela (VOI) e dos tons da imagem, usados pela janela
+    // de seguranca abaixo. Existem em runtime no StackViewport.
+    getProperties?: () => { voiRange?: FaixaJanela } | undefined
+    getImageData?: () => { scalarData?: ArrayLike<number> } | undefined
+    setProperties?: (props: { voiRange: FaixaJanela }) => void
   }
   // corte inicial: limitado ao intervalo valido (padrao 0 = primeiro)
   const corte0 = Math.min(Math.max(0, Math.floor(indiceInicial)), Math.max(0, imageIds.length - 1))
   await vp.setStack(imageIds, corte0)
+  // JANELA DE SEGURANCA: se a imagem abriria preta (janela ausente/ruim),
+  // calcula uma janela a partir dos proprios tons e aplica. So age quando a
+  // janela atual nao mostra a imagem; caso contrario mantem a que veio do DICOM.
+  try {
+    const tons = vp.getImageData?.()?.scalarData
+    if (tons && tons.length) {
+      const voiAtual = vp.getProperties?.()?.voiRange ?? null
+      const nova = janelaDeSeguranca(tons, voiAtual)
+      if (nova) vp.setProperties?.({ voiRange: nova })
+    }
+  } catch {
+    /* se nao der para ler os tons, segue com o padrao do Cornerstone */
+  }
   vp.render()
 
   const B = tools.Enums.MouseBindings

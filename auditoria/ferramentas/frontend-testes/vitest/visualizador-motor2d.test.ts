@@ -22,6 +22,10 @@ const h = vi.hoisted(() => {
     temImagem: true,
     resizes: 0,
     roDesconectado: false,
+    // janela de seguranca: tons da imagem, janela atual e janelas aplicadas
+    tons: [0, 25, 50, 75, 100] as number[],
+    voiAtual: { lower: 0, upper: 100 } as { lower: number; upper: number } | null,
+    voiAplicada: [] as { lower: number; upper: number }[],
   }
   const vpFake = {
     setStack: async (ids: string[], i?: number) => { chamadas.setStack.push({ ids, i }) },
@@ -29,7 +33,9 @@ const h = vi.hoisted(() => {
     getRotation: () => chamadas.rot,
     setRotation: (g: number) => { chamadas.rot = g; chamadas.rotacoes.push(g) },
     getCurrentImageId: () => (chamadas.temImagem ? 'img1' : undefined),
-    getImageData: () => (chamadas.temImagem ? { dimensions: [100, 100, 1] } : undefined),
+    getImageData: () => (chamadas.temImagem ? { dimensions: [100, 100, 1], scalarData: chamadas.tons } : undefined),
+    getProperties: () => ({ voiRange: chamadas.voiAtual ?? undefined }),
+    setProperties: (p: { voiRange: { lower: number; upper: number } }) => chamadas.voiAplicada.push(p.voiRange),
     worldToCanvas: (w: number[]) => [w[0], w[1]] as [number, number],
     canvasToWorld: (c: number[]) => [c[0], c[1], 0],
   }
@@ -68,7 +74,7 @@ vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
   FERRAMENTAS: { janela: 'WindowLevel', mover: 'Pan', zoom: 'Zoom', cortes: 'StackScroll', distancia: 'Length', angulo: 'Angle' },
 }))
 
-import { montarVisor2d } from '../../../../frontend/src/lib/estacao/motor2d'
+import { montarVisor2d, janelaDeSeguranca } from '../../../../frontend/src/lib/estacao/motor2d'
 
 const c = h.chamadas
 const elemento = {
@@ -102,6 +108,9 @@ describe('montarVisor2d', () => {
     c.temImagem = true
     c.resizes = 0
     c.roDesconectado = false
+    c.tons = [0, 25, 50, 75, 100]
+    c.voiAtual = { lower: 0, upper: 100 }
+    c.voiAplicada.length = 0
   })
 
   it('monta a pilha e deixa a janela (brilho/contraste) no botao esquerdo', async () => {
@@ -126,6 +135,22 @@ describe('montarVisor2d', () => {
     const v3 = await montarVisor2d(elemento, ['a', 'b'], -5)
     expect(c.setStack.at(-1)).toEqual({ ids: ['a', 'b'], i: 0 })
     v3.destruir()
+  })
+
+  it('janela de seguranca: re-janela quando a imagem abriria preta', async () => {
+    c.tons = [0, 500, 1000, 1500, 2000]
+    c.voiAtual = { lower: 3000, upper: 4000 } // toda ACIMA dos dados -> tela preta
+    const visor = await montarVisor2d(elemento, ['a'])
+    expect(c.voiAplicada.at(-1)).toEqual({ lower: 0, upper: 2000 })
+    visor.destruir()
+  })
+
+  it('janela de seguranca: mantem a janela quando ela ja mostra a imagem', async () => {
+    c.tons = [0, 500, 1000, 1500, 2000]
+    c.voiAtual = { lower: 200, upper: 1800 } // cruza os dados -> serve, nao mexe
+    const visor = await montarVisor2d(elemento, ['a'])
+    expect(c.voiAplicada).toHaveLength(0)
+    visor.destruir()
   })
 
   it('aplicarFerramenta(zoom) poe o zoom no botao esquerdo', async () => {
@@ -219,5 +244,41 @@ describe('montarVisor2d', () => {
     visor.destruir()
     expect(c.grupoDestruido).toHaveLength(1)
     expect(c.motorDestruido).toBe(1)
+  })
+})
+
+// Funcao pura: decide se precisa re-janela (e qual) a partir dos tons da imagem
+// e da janela atual. Garante que nenhuma imagem 2D abra preta.
+describe('janelaDeSeguranca', () => {
+  it('janela ausente (null) -> devolve [min, max] dos tons', () => {
+    expect(janelaDeSeguranca([0, 10, 50], null)).toEqual({ lower: 0, upper: 50 })
+  })
+
+  it('janela toda ACIMA dos dados (tela preta) -> re-janela para [min, max]', () => {
+    expect(janelaDeSeguranca([0, 10, 50], { lower: 100, upper: 200 })).toEqual({ lower: 0, upper: 50 })
+  })
+
+  it('janela toda ABAIXO dos dados (tela branca) -> re-janela para [min, max]', () => {
+    expect(janelaDeSeguranca([100, 150, 200], { lower: 0, upper: 50 })).toEqual({ lower: 100, upper: 200 })
+  })
+
+  it('janela degenerada (lower == upper) -> re-janela para [min, max]', () => {
+    expect(janelaDeSeguranca([0, 10, 50], { lower: 20, upper: 20 })).toEqual({ lower: 0, upper: 50 })
+  })
+
+  it('janela boa que CRUZA os dados -> mantem (devolve null)', () => {
+    expect(janelaDeSeguranca([0, 10, 50], { lower: 5, upper: 40 })).toBeNull()
+  })
+
+  it('imagem plana (sem contraste) -> nao da para ajudar (null)', () => {
+    expect(janelaDeSeguranca([7, 7, 7], null)).toBeNull()
+  })
+
+  it('amostra vazia -> null', () => {
+    expect(janelaDeSeguranca([], { lower: 0, upper: 1 })).toBeNull()
+  })
+
+  it('ignora valores nao finitos ao achar min/max', () => {
+    expect(janelaDeSeguranca([NaN, 0, Infinity, 80, -Infinity], null)).toEqual({ lower: 0, upper: 80 })
   })
 })
