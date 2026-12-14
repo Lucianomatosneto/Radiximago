@@ -4925,6 +4925,7 @@
     "painel": "Information about the chosen image",
     "recolherPainel": "Collapse the panel",
     "abrirPainel": "Show the panel",
+    "girar": "Rotate the image on screen",
     "modos": "What to show in the panel",
     "modo": {
       "curadoria": "Curation",

@@ -7,6 +7,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
+import { forwardRef } from 'react'
 import VisualizacaoSelecionadas from '../../../../frontend/src/components/visualizacao/VisualizacaoSelecionadas'
 import { montarTela, servidorFalso } from './apoio/montar'
 
@@ -20,7 +21,7 @@ vi.mock('../../../../frontend/src/components/visualizador/EtiquetaMarcacoes', ()
   default: ({ item }: { item: { curation_id: number } }) => <p>ficha da imagem {item.curation_id}</p>,
 }))
 vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D', () => ({
-  default: ({ estudo }: { estudo: string }) => <span data-visor-nativo={estudo}>visor nativo {estudo}</span>,
+  default: forwardRef<unknown, { estudo: string }>(({ estudo }, _ref) => <span data-visor-nativo={estudo}>visor nativo {estudo}</span>),
 }))
 
 const MARCAS = [
@@ -117,6 +118,8 @@ it('quadro em foco com estudo 2D usa o visor nativo; os demais ficam estaticos (
   montarTela(<VisualizacaoSelecionadas itens={[comEstudo, semEstudo] as never} onFechar={vi.fn()} onTrabalhar={vi.fn()} />)
   // foco inicial no primeiro (tem estudo DICOM): visor nativo interativo
   expect(screen.getByText('visor nativo 1.2.3')).toBeTruthy()
+  // o quadro em foco tem o botao AMBAR de girar na tela (fatia 2b)
+  expect(screen.getByRole('button', { name: 'Girar a imagem na tela' })).toBeTruthy()
   // o segundo (sem estudo, nao focado): segue como botao de escolher
   expect(screen.getByRole('button', { name: /Escolher a imagem 2/ })).toBeTruthy()
 })
