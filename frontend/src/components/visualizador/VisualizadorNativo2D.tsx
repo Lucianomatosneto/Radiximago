@@ -43,11 +43,17 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   desenhando?: TipoMarcacao | null
   /** chamada com a marcacao recem-desenhada (coords relativas 0-1) */
   onCriarMarcacao?: (m: Marcacao) => void
+  /** mostra os botoes de forma (oval/retangulo/seta) para o curador desenhar */
+  permitirDesenho?: boolean
 }>(function VisualizadorNativo2D(
-  { estudo, serie, className, marcacoes, marcacoesSugeridas, mostrarMarcacoes = true, desenhando, onCriarMarcacao },
+  { estudo, serie, className, marcacoes, marcacoesSugeridas, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho },
   ref,
 ) {
   const t = useTranslations('Visualizador.nativo')
+  // forma escolhida pelos botoes (quando permitirDesenho); o prop `desenhando`
+  // tem prioridade (uso programatico)
+  const [formaDesenho, setFormaDesenho] = useState<TipoMarcacao | null>(null)
+  const desenhoAtivo = desenhando ?? formaDesenho
   const areaRef = useRef<HTMLDivElement | null>(null)
   const visorRef = useRef<Visor2d | null>(null)
   const [visorAtivo, setVisorAtivo] = useState<Visor2d | null>(null)
@@ -95,7 +101,10 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   const escolher = useCallback((nome: NomeFerramenta2d) => {
     visorRef.current?.aplicarFerramenta(nome)
     setFerramenta(nome)
+    setFormaDesenho(null) // escolher uma ferramenta sai do modo desenho
   }, [])
+
+  const FORMAS: TipoMarcacao[] = ['oval', 'retangulo', 'seta']
 
   // a Curadoria (ControleOrientacao) gira por aqui; a gravacao no arquivo e a
   // auditoria continuam no mesmo fluxo do OHIF
@@ -123,6 +132,25 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
         ))}
       </div>
 
+      {/* formas de desenho (so quando o curador pode marcar) */}
+      {permitirDesenho && (
+        <div className="absolute left-2 bottom-2 z-10 flex gap-1 rounded-md bg-black/60 p-1">
+          {FORMAS.map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFormaDesenho((v) => (v === f ? null : f))}
+              aria-pressed={formaDesenho === f}
+              className={`rounded px-2 py-1 text-xs ${
+                formaDesenho === f ? 'bg-teal-500 text-white' : 'bg-white/10 text-white/80 hover:bg-white/20'
+              }`}
+            >
+              {t(`forma.${f}`)}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* onde o Cornerstone desenha */}
       <div ref={areaRef} className="h-full w-full" />
 
@@ -137,8 +165,8 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
       )}
 
       {/* modo desenho: criar uma marcacao sobre a imagem */}
-      {desenhando && visorAtivo && (
-        <CamadaDesenhoNativo visor={visorAtivo} forma={desenhando} onCriar={(m) => onCriarMarcacao?.(m)} />
+      {desenhoAtivo && visorAtivo && (
+        <CamadaDesenhoNativo visor={visorAtivo} forma={desenhoAtivo} onCriar={(m) => onCriarMarcacao?.(m)} />
       )}
 
       {carregando && (
