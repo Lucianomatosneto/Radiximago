@@ -4267,7 +4267,8 @@
       "aproximar": "Acercar (zoom +)",
       "afastar": "Alejar (zoom −)",
       "mover": "Mover la imagen: presione aquí y arrastre",
-      "janela": "Brillo y contraste: presione aquí y arrastre (lados = contraste, arriba/abajo = brillo)"
+      "janela": "Brillo y contraste: presione aquí y arrastre (lados = contraste, arriba/abajo = brillo)",
+      "barraCortes": "Pasar los cortes de {plano} (arrastre)"
     },
     "pasta": {
       "secao": "Carpeta del examen ({n})",

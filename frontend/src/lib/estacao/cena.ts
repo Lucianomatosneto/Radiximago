@@ -467,6 +467,22 @@ export class Cena {
     try { core.utilities.scroll(v as never, { delta }) } catch { /* fim do volume */ }
   }
 
+  /** vai DIRETO para o corte `alvo` (1-based, como InfoQuadro.corte) no quadro -
+   *  usado pela barra de rolagem dos cortes (14/12/2026). Converte para o indice
+   *  0-based do viewport e rola o delta necessario, usando o indice VIVO (nao o
+   *  estado do React), para a barra nao "brigar" com a roda do mouse/as setas. */
+  irParaCorte(plano: Plano, alvo: number) {
+    const v = this.vp(plano)
+    if (!v || plano === 'tresD' || !Number.isFinite(alvo)) return
+    const vv = v as unknown as { getSliceIndex?: () => number; getNumberOfSlices?: () => number }
+    const atual = vv.getSliceIndex?.() ?? 0
+    const total = vv.getNumberOfSlices?.() ?? 0
+    if (total <= 0) return
+    const destino = Math.max(0, Math.min(total - 1, Math.round(alvo) - 1))
+    const delta = destino - atual
+    if (delta) try { core.utilities.scroll(v as never, { delta }) } catch { /* fim do volume */ }
+  }
+
   /** ferramenta do botao esquerdo nos planos */
   escolherFerramenta(nome: NomeFerramenta) {
     const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos)

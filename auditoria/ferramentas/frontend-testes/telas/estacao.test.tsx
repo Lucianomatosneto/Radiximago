@@ -60,6 +60,7 @@ const motor = vi.hoisted(() => ({
   medidaPerto: vi.fn((): { uid: string; botao: [number, number] } | null => null),
   // 06/12/2026 (relatorio de teste)
   passarCorte: vi.fn(),
+  irParaCorte: vi.fn(),
   instancia: null as null | { aoPedirTexto: ((inicial: string, pronto: (t: string) => void) => void) | null },
   apagarMedidas: vi.fn(),
   foto: vi.fn(() => 'data:image/png;base64,AAAA'),
@@ -93,6 +94,7 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     fechar() { motor.fechar() }
     aoPedirTexto: ((inicial: string, pronto: (t: string) => void) => void) | null = null
     passarCorte(p: string, d: number) { motor.passarCorte(p, d) }
+    irParaCorte(p: string, a: number) { motor.irParaCorte(p, a) }
     vp() { return { getCamera: () => ({ viewUp: [0, -1, 0], viewPlaneNormal: [0, 0, -1] }) } }
     planoAtual(p: string) { return p === 'tresD' ? null : motor.plano ?? { normal: [0, 0.5, 0.866], cima: [0, -0.866, 0.5], centro: [10, 20, 30] } }
     escolherFerramenta(n: string) { motor.escolherFerramenta(n) }
@@ -205,6 +207,17 @@ it('serie com cortes inclinados: o 1o quadro se chama "Plano da série"', async 
   await abrir()
   await volumeChegou({ nativo: true })
   expect(within(screen.getByRole('region', { name: 'Axial' })).getByText('Plano da série')).toBeTruthy()
+})
+
+it('barra de rolagem dos cortes: aparece no quadro 2D e vai direto ao corte (14/12)', async () => {
+  await abrir()
+  await volumeChegou({ nativo: true })
+  act(() => motor.callbacks!.aoQuadro('axial', { corte: 64, total: 128, zoom: 1, largura: null, nivel: null }))
+  const barra = screen.getByRole('slider', { name: 'Passar os cortes do Axial (arraste)' }) as HTMLInputElement
+  expect(barra.value).toBe('64')
+  expect(barra.max).toBe('128')
+  fireEvent.change(barra, { target: { value: '80' } })
+  expect(motor.irParaCorte).toHaveBeenCalledWith('axial', 80)
 })
 
 it('A3 (13/12/2026): série/volume sobre a imagem (matriz·voxel·escala) e botão de ocultar', async () => {

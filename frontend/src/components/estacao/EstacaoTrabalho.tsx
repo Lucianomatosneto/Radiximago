@@ -1450,6 +1450,23 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               style={{ gridArea: area }}
             >
               <div ref={elementos[p]} className={`absolute inset-0 ${p === 'axial' && tracando ? 'cursor-crosshair' : ''}`} onContextMenu={(e) => e.preventDefault()} />
+              {/* barra de rolagem dos CORTES (14/12/2026): arraste para passar os
+                  cortes, alem da roda do mouse e das setas. So nos quadros 2D com
+                  mais de um corte. Fica na borda direita. */}
+              {p !== 'tresD' && i && i.total > 1 && (
+                <input
+                  type="range"
+                  min={1}
+                  max={i.total}
+                  value={i.corte}
+                  onChange={(e) => cena.current?.irParaCorte(p, Number(e.target.value))}
+                  aria-label={t('quadro.barraCortes', { plano: t(`plano.${p}`) })}
+                  title={t('quadro.barraCortes', { plano: t(`plano.${p}`) })}
+                  data-barra-cortes={p}
+                  className="absolute right-1 top-8 bottom-8 z-20 w-3 cursor-pointer accent-sky-400"
+                  style={{ writingMode: 'vertical-lr', direction: 'rtl' }}
+                />
+              )}
               {p !== 'tresD' && (plan.canal.length > 0 || plan.implante) && (
                 <CamadaPlanejamento estado={estadoPlan} naTela={(m) => cena.current?.naTela(p, m) ?? null}
                   plano={cena.current?.planoAtual(p) ?? null} rotulo={t('planejamento.camada')} />
