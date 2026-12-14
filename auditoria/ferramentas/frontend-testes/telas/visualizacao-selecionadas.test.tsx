@@ -7,7 +7,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
-import { forwardRef } from 'react'
+import { forwardRef, useEffect, useImperativeHandle } from 'react'
 import VisualizacaoSelecionadas from '../../../../frontend/src/components/visualizacao/VisualizacaoSelecionadas'
 import { montarTela, servidorFalso } from './apoio/montar'
 
@@ -21,7 +21,15 @@ vi.mock('../../../../frontend/src/components/visualizador/EtiquetaMarcacoes', ()
   default: ({ item }: { item: { curation_id: number } }) => <p>ficha da imagem {item.curation_id}</p>,
 }))
 vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D', () => ({
-  default: forwardRef<unknown, { estudo: string }>(({ estudo }, _ref) => <span data-visor-nativo={estudo}>visor nativo {estudo}</span>),
+  default: forwardRef<unknown, { estudo: string; aoInfoCalibracao?: (i: unknown) => void }>(({ estudo, aoInfoCalibracao }, ref) => {
+    useEffect(() => { aoInfoCalibracao?.({ serie: `serie-de-${estudo}`, calibracao: null, pixelArquivoMm: null }) }, [estudo, aoInfoCalibracao])
+    useImperativeHandle(ref, () => ({ girar: () => {}, medidas: () => [{ uid: 'd1', tipo: 'distancia', valor: 200, unidade: 'px' }], recarregar: () => {} }), [])
+    return <span data-visor-nativo={estudo}>visor nativo {estudo}</span>
+  }),
+}))
+vi.mock('../../../../frontend/src/components/estacao/CalibrarMedidas', () => ({
+  default: ({ serie, podeCalibrar, unidade }: { serie: string | null; podeCalibrar: boolean; unidade?: string }) =>
+    <div data-calibrar={serie ?? ''}>calibrar {serie} · pode={String(podeCalibrar)} · un={unidade}</div>,
 }))
 vi.mock('../../../../frontend/src/components/pesquisa/AcoesSelecao', () => ({
   default: ({ itens }: { itens: { curation_id: number }[] }) => <div data-acoes>{itens.length} acoes</div>,
@@ -180,4 +188,30 @@ it('painel: FECHADO por padrao; "Mostrar o painel" abre; "Recolher" fecha; abas 
   await usuario.click(screen.getByRole('button', { name: 'Recolher o painel' }))
   expect(screen.queryByRole('separator')).toBeNull()
   expect(screen.queryByRole('tab', { name: 'Curadoria' })).toBeNull()
+})
+
+// CALIBRACAO 2D (14/12/2026): para curador/admin, uma imagem 2D com estudo
+// DICOM mostra o painel "Calibrar medidas" na aba Curadoria. O visor informa a
+// serie (aoInfoCalibracao); sem permissao, o painel nao aparece.
+function item2d() {
+  return item(1, { viewer_url: 'http://x/viewer?StudyInstanceUIDs=1.2.est', tipo_radiografia: 'periapical' })
+}
+
+it('calibracao 2D: curador ve o painel "Calibrar medidas" com a serie da imagem', async () => {
+  const usuario = userEvent.setup()
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={[item2d()] as never} podeCalibrar onFechar={() => {}} onTrabalhar={() => {}} />)
+  await usuario.click(screen.getByRole('button', { name: 'Mostrar o painel' }))
+  await waitFor(() => expect(screen.getByText('Calibrar medidas')).toBeTruthy())
+  // sem calibracao nem pixel do arquivo -> unidade px
+  expect(screen.getByText(/calibrar serie-de-1\.2\.est · pode=true · un=px/)).toBeTruthy()
+})
+
+it('calibracao 2D: sem permissao, o painel nao aparece', async () => {
+  const usuario = userEvent.setup()
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={[item2d()] as never} onFechar={() => {}} onTrabalhar={() => {}} />)
+  await usuario.click(screen.getByRole('button', { name: 'Mostrar o painel' }))
+  expect(screen.getByText('ficha da imagem 101')).toBeTruthy()
+  expect(screen.queryByText('Calibrar medidas')).toBeNull()
 })

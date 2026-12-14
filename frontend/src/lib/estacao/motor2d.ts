@@ -41,6 +41,16 @@ export interface VistaVisor2d {
   altura: number
 }
 
+/** uma medida feita no visor 2D (regua ou angulo), para a calibracao */
+export interface Medida2d {
+  uid: string
+  tipo: 'distancia' | 'angulo'
+  /** distancia (na escala em uso: mm se calibrado, senao px) ou angulo em graus */
+  valor?: number
+  /** unidade que o Cornerstone reportou ('mm' | 'px' para distancia; '°' para angulo) */
+  unidade?: string
+}
+
 export interface Visor2d {
   /** escolhe a ferramenta do botao esquerdo do mouse */
   aplicarFerramenta(nome: NomeFerramenta2d): void
@@ -50,6 +60,8 @@ export interface Visor2d {
   vista(): VistaVisor2d | null
   /** avisa quando a vista muda (zoom/mover/giro/tamanho); devolve o cancelador */
   assinarVista(aoMudar: () => void): () => void
+  /** medidas (regua/angulo) desenhadas agora neste visor; base da calibracao pela linha */
+  medidas(): Medida2d[]
   /** desliga tudo (chamar ao sair da tela) */
   destruir(): void
 }
@@ -257,11 +269,49 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
     roTamanho.observe(elemento)
   }
 
+  // MEDIDAS (14/12/2026): le as anotacoes de regua (Length) e angulo (Angle)
+  // deste visor para a calibracao pela linha. O Cornerstone guarda o resultado
+  // em cachedStats: a distancia em `length` (+ `unit`: 'mm' se ha escala fisica,
+  // senao 'px') e o angulo em `angle`. Mesma leitura usada na Estacao (cena.ts).
+  const anotacoesDe = (tools as unknown as {
+    annotation?: { state?: { getAnnotations?: (nome: string, el: HTMLElement) => unknown[] | undefined } }
+  }).annotation?.state
+  const lerMedidas = (nome: NomeFerramenta2d, tipo: 'distancia' | 'angulo'): Medida2d[] => {
+    const lista = (anotacoesDe?.getAnnotations?.(nomeMotor(nome), elemento) ?? []) as {
+      annotationUID?: string
+      data?: { cachedStats?: Record<string, Record<string, number | string | undefined>> }
+    }[]
+    const saida: Medida2d[] = []
+    for (const a of lista) {
+      if (!a.annotationUID) continue
+      const stats = Object.values(a.data?.cachedStats ?? {})[0] ?? {}
+      if (tipo === 'distancia') {
+        const v = stats.length
+        saida.push({
+          uid: a.annotationUID,
+          tipo,
+          valor: typeof v === 'number' && Number.isFinite(v) ? v : undefined,
+          unidade: typeof stats.unit === 'string' ? stats.unit : undefined,
+        })
+      } else {
+        const ang = stats.angle
+        saida.push({
+          uid: a.annotationUID,
+          tipo,
+          valor: typeof ang === 'number' && Number.isFinite(ang) ? ang : undefined,
+          unidade: '°',
+        })
+      }
+    }
+    return saida
+  }
+  const medidas = (): Medida2d[] => [...lerMedidas('regua', 'distancia'), ...lerMedidas('angulo', 'angulo')]
+
   const destruir = () => {
     try { roTamanho?.disconnect() } catch { /* ja desconectado */ }
     try { tools.ToolGroupManager.destroyToolGroup(grupoId) } catch { /* ja destruido */ }
     try { (motor as unknown as { destroy: () => void }).destroy() } catch { /* ja destruido */ }
   }
 
-  return { aplicarFerramenta, girar, vista, assinarVista, destruir }
+  return { aplicarFerramenta, girar, vista, assinarVista, medidas, destruir }
 }

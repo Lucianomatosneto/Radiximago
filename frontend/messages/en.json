@@ -4927,6 +4927,7 @@
     "pagina": "Page {atual} of {total}",
     "divisoria": "Divider between the images and the panel (drag or use the arrow keys)",
     "painel": "Information about the chosen image",
+    "calibrarMedidas": "Calibrate measurements",
     "recolherPainel": "Collapse the panel",
     "abrirPainel": "Show the panel",
     "girar": "Rotate the image on screen",

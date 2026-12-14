@@ -33,6 +33,9 @@ import type { ItemSequencia } from '../VisualizadorSequencial'
 import { estudoDe, ehVolumetrica } from '../../lib/viewerUrl'
 import VisualizadorNativo2D, { type VisorNativoHandle } from '../visualizador/VisualizadorNativo2D'
 import AcoesSelecao from '../pesquisa/AcoesSelecao'
+import CalibrarMedidas from '../estacao/CalibrarMedidas'
+import type { InfoCalibracao2d } from '../../lib/estacao/pilha2d'
+import type { Medida } from '../../lib/estacao/cena'
 import { ALTERNAR_DESLIGADO, ALTERNAR_LIGADO, FOCO, FUNDO, VIDRO } from '../estacao/estilo'
 
 export type GradeVisualizacao = '1x1' | '1x2' | '2x2'
@@ -53,12 +56,15 @@ export default function VisualizacaoSelecionadas({
   indiceInicial = 0,
   onFechar,
   onTrabalhar,
+  podeCalibrar = false,
 }: {
   itens: ItemSequencia[]
   indiceInicial?: number
   onFechar: () => void
   /** "Trabalhar com a imagem": abre o visualizador completo nesta imagem */
   onTrabalhar: (indice: number) => void
+  /** curador/administrador: pode calibrar as medidas da radiografia 2D */
+  podeCalibrar?: boolean
 }) {
   const t = useTranslations('VisualizacaoSelecionadas')
   const descrever = useDescricaoCuradoria()
@@ -139,6 +145,27 @@ export default function VisualizacaoSelecionadas({
   const item = itens[ativo]
   const lista = item?.marcacoes ?? []
   const marcacao = lista[Math.min(escolhida, Math.max(0, lista.length - 1))]
+
+  // CALIBRACAO 2D (14/12/2026): o visor nativo informa a serie/calibracao da
+  // imagem ativa; o curador calibra as medidas (mm) aqui, reusando o painel e o
+  // backend da Estacao. So vale para a imagem 2D em foco (unico visor montado).
+  const ativo2d = !!item && !ehVolumetrica(item)
+  const [infoCalib, setInfoCalib] = useState<InfoCalibracao2d | null>(null)
+  const [medidasCalib, setMedidasCalib] = useState<Medida[]>([])
+  // Nao zeramos infoCalib ao trocar de imagem: o visor remonta pela `key` e
+  // reinforma via aoInfoCalibracao; e a exibicao do painel ja e travada por
+  // `ativo2d` (nao aparece em tomografia). Alem disso, efeitos do filho rodam
+  // antes dos do pai, entao um reset aqui apagaria a info recem-informada.
+  useEffect(() => {
+    if (!podeCalibrar || !ativo2d || !painelAberto || modo !== 'curadoria') return
+    const ler = () => {
+      const ms = nativoRef.current?.medidas() ?? []
+      setMedidasCalib(ms.map((m) => ({ uid: m.uid, tipo: m.tipo, plano: null, texto: '', valorMm: m.valor })))
+    }
+    ler()
+    const id = window.setInterval(ler, 600)
+    return () => window.clearInterval(id)
+  }, [podeCalibrar, ativo2d, painelAberto, modo, item?.curation_id])
 
   const irPara = useCallback((indice: number) => {
     const alvo = Math.min(Math.max(0, indice), itens.length - 1)
@@ -266,7 +293,7 @@ export default function VisualizacaoSelecionadas({
                     onDoubleClick={() => { if (ehVolumetrica(it)) onTrabalhar(indice) }}
                     className="relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-xl bg-black ring-2 ring-teal-300/80"
                   >
-                    <VisualizadorNativo2D ref={nativoRef} estudo={estudoNativo} serie={null} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} holofote={holofote} className="h-full w-full" />
+                    <VisualizadorNativo2D ref={nativoRef} estudo={estudoNativo} serie={null} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} holofote={holofote} aoInfoCalibracao={setInfoCalib} className="h-full w-full" />
                     {/* controles AMBAR (esquerda): girar so na tela e holofote
                         (escurece fora da marcacao). As ferramentas azuis ficam a
                         direita, dentro do proprio visor nativo. */}
@@ -382,7 +409,25 @@ export default function VisualizacaoSelecionadas({
           </div>
           <div role="tabpanel" aria-label={t(`modo.${modo}`)} className="min-h-0 flex-1 overflow-y-auto p-3 text-sm">
             {modo === 'curadoria' ? (
-              <EtiquetaMarcacoes item={item} painel curationId={item.curation_id} compartilhamento={item.compartilhamento} semCompartilhar />
+              <div className="space-y-3">
+                <EtiquetaMarcacoes item={item} painel curationId={item.curation_id} compartilhamento={item.compartilhamento} semCompartilhar />
+                {podeCalibrar && ativo2d && infoCalib && (
+                  <div className="border-t border-white/[0.06] pt-3">
+                    <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{t('calibrarMedidas')}</h3>
+                    <CalibrarMedidas
+                      serie={infoCalib.serie}
+                      podeCalibrar={podeCalibrar}
+                      calibracao={infoCalib.calibracao}
+                      pixelArquivoMm={infoCalib.pixelArquivoMm}
+                      mmEmUso={infoCalib.calibracao?.mm_por_pixel ?? infoCalib.pixelArquivoMm ?? 1}
+                      semEscalaFisica={!infoCalib.calibracao && !infoCalib.pixelArquivoMm}
+                      medidas={medidasCalib}
+                      unidade={!infoCalib.calibracao && !infoCalib.pixelArquivoMm ? 'px' : 'mm'}
+                      aoMudar={() => nativoRef.current?.recarregar()}
+                    />
+                  </div>
+                )}
+              </div>
             ) : lista.length === 0 ? (
               <p className="text-xs text-slate-400">{t('semMarcacoes')}</p>
             ) : (

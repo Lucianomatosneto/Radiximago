@@ -49,7 +49,7 @@ describe('VisualizadorNativo2D', () => {
     montarTela(<VisualizadorNativo2D estudo="1.2.est" serie="1.2.serie" />)
     expect(screen.getByText('Carregando imagem…')).toBeTruthy()
     await waitFor(() => expect(mMontar).toHaveBeenCalled())
-    expect(mPilha).toHaveBeenCalledWith('1.2.est', '1.2.serie')
+    expect(mPilha).toHaveBeenCalledWith('1.2.est', '1.2.serie', expect.any(Function))
     expect(visorFake.aplicarFerramenta).toHaveBeenCalledWith('janela')
     await waitFor(() => expect(screen.queryByText('Carregando imagem…')).toBeNull())
   })

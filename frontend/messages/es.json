@@ -4927,6 +4927,7 @@
     "pagina": "Página {atual} de {total}",
     "divisoria": "Divisor entre las imágenes y el panel (arrastre o use las flechas)",
     "painel": "Información de la imagen elegida",
+    "calibrarMedidas": "Calibrar medidas",
     "recolherPainel": "Ocultar el panel",
     "abrirPainel": "Mostrar el panel",
     "girar": "Girar la imagen en la pantalla",

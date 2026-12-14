@@ -4927,6 +4927,7 @@
     "pagina": "Page {atual} sur {total}",
     "divisoria": "Séparateur entre les images et le panneau (faites glisser ou utilisez les flèches)",
     "painel": "Informations de l’image choisie",
+    "calibrarMedidas": "Étalonner les mesures",
     "recolherPainel": "Replier le panneau",
     "abrirPainel": "Afficher le panneau",
     "girar": "Pivoter l’image à l’écran",

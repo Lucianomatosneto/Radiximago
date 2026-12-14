@@ -745,6 +745,7 @@ export default function MinhasImagensPage() {
         <VisualizacaoSelecionadas
           itens={itensSelecionados}
           indiceInicial={visualizacao}
+          podeCalibrar={podeCurar}
           onFechar={() => setVisualizacao(null)}
           onTrabalhar={(indice) => {
             setVisualizacao(null)

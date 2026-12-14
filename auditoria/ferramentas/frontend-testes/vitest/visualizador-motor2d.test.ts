@@ -26,6 +26,8 @@ const h = vi.hoisted(() => {
     tons: [0, 25, 50, 75, 100] as number[],
     voiAtual: { lower: 0, upper: 100 } as { lower: number; upper: number } | null,
     voiAplicada: [] as { lower: number; upper: number }[],
+    // anotacoes (regua/angulo) por nome de ferramenta, para medidas()
+    anotacoes: {} as Record<string, unknown[]>,
   }
   const vpFake = {
     setStack: async (ids: string[], i?: number) => { chamadas.setStack.push({ ids, i }) },
@@ -70,6 +72,11 @@ vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
       createToolGroup: () => h.grupoFake,
       destroyToolGroup: (id: string) => h.chamadas.grupoDestruido.push(id),
     },
+    annotation: {
+      state: {
+        getAnnotations: (nome: string) => h.chamadas.anotacoes[nome] ?? [],
+      },
+    },
   },
   FERRAMENTAS: { janela: 'WindowLevel', mover: 'Pan', zoom: 'Zoom', cortes: 'StackScroll', distancia: 'Length', angulo: 'Angle' },
 }))
@@ -111,6 +118,7 @@ describe('montarVisor2d', () => {
     c.tons = [0, 25, 50, 75, 100]
     c.voiAtual = { lower: 0, upper: 100 }
     c.voiAplicada.length = 0
+    c.anotacoes = {}
   })
 
   it('monta a pilha e deixa a janela (brilho/contraste) no botao esquerdo', async () => {
@@ -150,6 +158,34 @@ describe('montarVisor2d', () => {
     c.voiAtual = { lower: 200, upper: 1800 } // cruza os dados -> serve, nao mexe
     const visor = await montarVisor2d(elemento, ['a'])
     expect(c.voiAplicada).toHaveLength(0)
+    visor.destruir()
+  })
+
+  it('medidas() le a regua (Length) e o angulo (Angle) do visor', async () => {
+    c.anotacoes = {
+      Length: [{ annotationUID: 'd1', data: { cachedStats: { img1: { length: 12.5, unit: 'mm' } } } }],
+      Angle: [{ annotationUID: 'a1', data: { cachedStats: { img1: { angle: 90 } } } }],
+    }
+    const visor = await montarVisor2d(elemento, ['a'])
+    expect(visor.medidas()).toEqual([
+      { uid: 'd1', tipo: 'distancia', valor: 12.5, unidade: 'mm' },
+      { uid: 'a1', tipo: 'angulo', valor: 90, unidade: '°' },
+    ])
+    visor.destruir()
+  })
+
+  it('medidas() marca px quando a serie nao tem escala fisica', async () => {
+    c.anotacoes = {
+      Length: [{ annotationUID: 'd2', data: { cachedStats: { img1: { length: 443, unit: 'px' } } } }],
+    }
+    const visor = await montarVisor2d(elemento, ['a'])
+    expect(visor.medidas()).toEqual([{ uid: 'd2', tipo: 'distancia', valor: 443, unidade: 'px' }])
+    visor.destruir()
+  })
+
+  it('medidas() devolve lista vazia quando nao ha anotacoes', async () => {
+    const visor = await montarVisor2d(elemento, ['a'])
+    expect(visor.medidas()).toEqual([])
     visor.destruir()
   })
 
