@@ -153,7 +153,21 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
     }
   }
 
+  // ENQUADRAMENTO (14/12/2026): quando o quadro muda de tamanho (ex.: cada
+  // celula da grade tem um tamanho), o Cornerstone precisa redimensionar o
+  // canvas e reenquadrar a imagem. Sem isto, a imagem fica cortada/fora de
+  // escala no quadro. resize(true, false): redimensiona na hora e reajusta a
+  // camera (a imagem volta a caber no quadro).
+  let roTamanho: ResizeObserver | null = null
+  if (typeof ResizeObserver !== 'undefined') {
+    roTamanho = new ResizeObserver(() => {
+      try { (motor as unknown as { resize: (imediato?: boolean, manterCamera?: boolean) => void }).resize(true, false) } catch { /* motor ja destruido */ }
+    })
+    roTamanho.observe(elemento)
+  }
+
   const destruir = () => {
+    try { roTamanho?.disconnect() } catch { /* ja desconectado */ }
     try { tools.ToolGroupManager.destroyToolGroup(grupoId) } catch { /* ja destruido */ }
     try { (motor as unknown as { destroy: () => void }).destroy() } catch { /* ja destruido */ }
   }
