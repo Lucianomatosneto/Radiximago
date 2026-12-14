@@ -31,6 +31,7 @@ const h = vi.hoisted(() => {
     getCurrentImageId: () => (chamadas.temImagem ? 'img1' : undefined),
     getImageData: () => (chamadas.temImagem ? { dimensions: [100, 100, 1] } : undefined),
     worldToCanvas: (w: number[]) => [w[0], w[1]] as [number, number],
+    canvasToWorld: (c: number[]) => [c[0], c[1], 0],
   }
   const grupoFake = {
     addViewport: () => {},
@@ -52,7 +53,10 @@ vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
   core: {
     RenderingEngine: h.RenderingEngineFake,
     Enums: { ViewportType: { STACK: 'stack' }, Events: { CAMERA_MODIFIED: 'cam', IMAGE_RENDERED: 'rend' } },
-    utilities: { imageToWorldCoords: (_id: string, coord: number[]) => [coord[0], coord[1], 0] },
+    utilities: {
+      imageToWorldCoords: (_id: string, coord: number[]) => [coord[0], coord[1], 0],
+      worldToImageCoords: (_id: string, world: number[]) => [world[0], world[1]],
+    },
   },
   tools: {
     Enums: { MouseBindings: { Primary: 1, Secondary: 2, Auxiliary: 4, Wheel: 'wheel' } },
@@ -160,6 +164,14 @@ describe('montarVisor2d', () => {
     expect(v!.altura).toBe(150)
     // paraTela(0.5,0.5) -> imageToWorldCoords('img1',[50,50]) -> worldToCanvas -> [50,50]
     expect(v!.paraTela(0.5, 0.5)).toEqual([50, 50])
+    visor.destruir()
+  })
+
+  it('telaParaImagem converte pixel de tela em coord. relativa (inverso de paraTela)', async () => {
+    const visor = await montarVisor2d(elemento, ['a'])
+    const v = visor.vista()!
+    // canvasToWorld([50,50]) -> [50,50,0]; worldToImageCoords -> [50,50]; /100 -> [0.5,0.5]
+    expect(v.telaParaImagem(50, 50)).toEqual([0.5, 0.5])
     visor.destruir()
   })
 

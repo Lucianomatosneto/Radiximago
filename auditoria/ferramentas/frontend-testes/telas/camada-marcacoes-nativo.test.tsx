@@ -19,7 +19,12 @@ function visorFalso(vista: VistaVisor2d | null): Visor2d {
     destruir: () => {},
   } as Visor2d
 }
-const VISTA: VistaVisor2d = { paraTela: (rx, ry) => [rx * 100, ry * 100], largura: 100, altura: 100 }
+const VISTA: VistaVisor2d = {
+  paraTela: (rx, ry) => [rx * 100, ry * 100],
+  telaParaImagem: (x, y) => [x / 100, y / 100],
+  largura: 100,
+  altura: 100,
+}
 const OVAL: Marcacao = { id: 'c1', tipo: 'oval', x: 0.1, y: 0.1, largura: 0.2, altura: 0.2, achado: 'carie' }
 const SETA: Marcacao = { id: 's1', tipo: 'seta', x1: 0.4, y1: 0.4, x2: 0.5, y2: 0.5 }
 

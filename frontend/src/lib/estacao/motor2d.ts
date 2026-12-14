@@ -33,6 +33,9 @@ const TODAS: NomeFerramenta2d[] = ['janela', 'mover', 'zoom', 'cortes', 'regua',
 export interface VistaVisor2d {
   /** (rx,ry) relativos a imagem -> [x,y] em pixels do elemento, ou null */
   paraTela(rx: number, ry: number): [number, number] | null
+  /** INVERSO: [x,y] em pixels do elemento -> (rx,ry) relativos (0-1), ou null.
+   * Base para DESENHAR marcacoes sobre o visor nativo (acompanha zoom/mover/giro). */
+  telaParaImagem(x: number, y: number): [number, number] | null
   /** tamanho do elemento em pixels (para dimensionar a camada de marcacoes) */
   largura: number
   altura: number
@@ -116,6 +119,7 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
     getCurrentImageId?: (indice?: number) => string | undefined
     getImageData?: () => { dimensions?: number[] } | undefined
     worldToCanvas: (world: number[]) => [number, number]
+    canvasToWorld: (canvas: number[]) => number[]
   }
   const vista = (): VistaVisor2d | null => {
     const imageId = vpVista.getCurrentImageId?.()
@@ -135,7 +139,20 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
         return null
       }
     }
-    return { paraTela, largura: elemento.clientWidth, altura: elemento.clientHeight }
+    const telaParaImagem = (x: number, y: number): [number, number] | null => {
+      try {
+        const world = vpVista.canvasToWorld([x, y])
+        if (!world) return null
+        const img = (core.utilities as unknown as {
+          worldToImageCoords: (id: string, world: number[]) => number[] | undefined
+        }).worldToImageCoords(imageId, world)
+        if (!img || !cols || !rows) return null
+        return [img[0] / cols, img[1] / rows]
+      } catch {
+        return null
+      }
+    }
+    return { paraTela, telaParaImagem, largura: elemento.clientWidth, altura: elemento.clientHeight }
   }
 
   const assinarVista = (aoMudar: () => void): (() => void) => {
