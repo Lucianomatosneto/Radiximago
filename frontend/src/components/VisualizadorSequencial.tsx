@@ -1119,9 +1119,12 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
         className="relative flex flex-1 items-center justify-center overflow-hidden transition-[padding] duration-200"
         // Quadro de informacoes na metade direita: com o OHIF, o visualizador
         // continua com a largura toda (barra de ferramentas de ponta a ponta)
-        // e o proprio OHIF encolhe so a area das imagens (espacoDireita); sem
-        // o OHIF, a area encolhe para a metade esquerda.
-        style={encolherArea && !ohifUnico ? { paddingRight: '50%' } : undefined}
+        // e o proprio OHIF encolhe so a area das imagens (espacoDireita). Sem o
+        // OHIF, a area encolhe para a metade esquerda - isso vale para a imagem
+        // estatica (sem estudo) E para o visor nativo (que, ao contrario do
+        // OHIF, nao se encolhe sozinho; sem isto a radiografia ficava cortada
+        // atras do quadro).
+        style={encolherArea && (!ohifUnico || nativo) ? { paddingRight: '50%' } : undefined}
       >
         {/* Seta de voltar (pagina/imagem anterior), colada na borda esquerda. */}
         <div
