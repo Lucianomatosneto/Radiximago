@@ -132,6 +132,29 @@ describe('montarVisor2d', () => {
     visor.destruir()
   })
 
+  it('espera o quadro ter tamanho antes de ligar (1a celula do mosaico nao abre preta)', async () => {
+    // erro #2: a 1a celula do mosaico montava num quadro 0x0 e abria preta.
+    // Aqui o quadro comeca 0x0 e so ganha tamanho na 2a leitura (como quando a
+    // grade se dimensiona); o motor2d so deve ligar o Cornerstone DEPOIS disso.
+    let leituras = 0
+    const semTamanho = {
+      get clientWidth() {
+        leituras++
+        return leituras <= 1 ? 0 : 200
+      },
+      get clientHeight() {
+        return leituras <= 1 ? 0 : 150
+      },
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    } as unknown as HTMLDivElement
+    const visor = await montarVisor2d(semTamanho, ['a'])
+    // chegou a ligar (nao ficou preso no quadro 0x0) e so uma vez
+    expect(c.enableElement.length).toBe(1)
+    expect(c.setStack.at(-1)).toEqual({ ids: ['a'], i: 0 })
+    visor.destruir()
+  })
+
   it('corte inicial: abre no indice pedido (previa do corte do meio) e limita ao intervalo valido', async () => {
     const v1 = await montarVisor2d(elemento, ['a', 'b', 'c', 'd', 'e'], 2)
     expect(c.setStack.at(-1)).toEqual({ ids: ['a', 'b', 'c', 'd', 'e'], i: 2 })

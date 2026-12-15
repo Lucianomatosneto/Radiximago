@@ -124,11 +124,57 @@ export function janelaDeSeguranca(
 }
 
 /**
+ * Espera o quadro ter tamanho na tela antes de "ligar" o Cornerstone.
+ *
+ * Por que (erro #2 da revisao de layout, 15/12/2026): ligar o visualizador num
+ * quadro com largura/altura ZERO nao desenha nada - fica PRETO. Isso acontecia
+ * com a 1a celula do mosaico de comparacao: ela monta antes de a grade estar
+ * dimensionada (as outras 3 sao imagens estaticas que so dao altura a linha
+ * depois de carregar), entao o Cornerstone ligava num quadro 0x0. O sintoma era
+ * "diz carregando mas nao abre; clico na imagem do lado e volto, ai aparece" -
+ * porque remontar ligava com o tamanho ja definido. Esperar o tamanho resolve na
+ * origem, sem depender de remontar.
+ *
+ * Resolve assim que o quadro ganha largura E altura (via ResizeObserver). Uma
+ * rede de seguranca (tempo limite) segue adiante mesmo sem medida, para nunca
+ * ficar preso num quadro escondido ou num ambiente sem layout real.
+ */
+function esperarTamanho(elemento: HTMLElement): Promise<void> {
+  return new Promise((resolver) => {
+    if (elemento.clientWidth > 0 && elemento.clientHeight > 0) {
+      resolver()
+      return
+    }
+    let feito = false
+    let ro: ResizeObserver | null = null
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const concluir = () => {
+      if (feito) return
+      feito = true
+      try { ro?.disconnect() } catch { /* ja desconectado */ }
+      if (timer) clearTimeout(timer)
+      resolver()
+    }
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => {
+        if (elemento.clientWidth > 0 && elemento.clientHeight > 0) concluir()
+      })
+      ro.observe(elemento)
+    }
+    // rede de seguranca: nunca ficar preso (quadro escondido/sem layout real)
+    timer = setTimeout(concluir, 3000)
+  })
+}
+
+/**
  * Liga o motor, cria a pilha com os cortes `imageIds` dentro de `elemento` e
  * devolve um controle para trocar a ferramenta e destruir depois.
  */
 export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[], indiceInicial = 0): Promise<Visor2d> {
   await iniciarMotor()
+  // so liga o Cornerstone depois que o quadro tem tamanho (ver esperarTamanho):
+  // ligar num quadro 0x0 abre a imagem PRETA ate um remonte (erro #2).
+  await esperarTamanho(elemento)
   contador += 1
   const motorId = `radix-visor2d-${contador}`
   const viewportId = `${motorId}-vp`
