@@ -966,6 +966,11 @@
         "oval": "Óvalo",
         "retangulo": "Rectángulo",
         "seta": "Flecha"
+      },
+      "grupo": {
+        "ver": "Ver",
+        "navegar": "Navegar",
+        "medir": "Medir"
       }
     }
   },
