@@ -673,6 +673,12 @@ function PesquisaConteudo() {
   const campoLabel = 'mb-1.5 block text-xs font-medium text-slate-400'
   const campoInput =
     'w-full rounded-lg border border-base-border bg-base-surface2 px-3 py-2 text-sm text-slate-100 outline-hidden focus:border-brand'
+  // 15/12/2026 (Etapa 3): cabecalho de GRUPO dentro da grade de filtros - ocupa
+  // a largura toda e segmenta visualmente as caixas (Paciente, Exame, etc.),
+  // sem tirar os campos da mesma grade (a navegacao por teclado e o holofote
+  // seguem iguais). first:mt-0 para o 1o grupo nao abrir com espaco a mais.
+  const grupoBusca =
+    'col-span-full mt-2 border-t border-base-border/50 pt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400 first:mt-0 first:border-t-0 first:pt-0'
 
   function pillClasse(ativo: boolean): string {
     return `rounded-full border px-3.5 py-1.5 text-sm transition-colors ${
@@ -848,6 +854,7 @@ function PesquisaConteudo() {
             {/* HOLOFOTE (globals.css .busca-holofote): o campo em uso fica aceso e
                 os demais quase apagados, como na Curadoria */}
             <div className="grade-busca grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              <p className={grupoBusca}>{t('grupoPaciente')}</p>
               <div>
                 <label className={campoLabel}>{t('campoGenero')}</label>
                 <div role="toolbar" aria-label={t('campoGenero')} className="flex flex-wrap gap-2" onKeyDown={setasEntreBotoes}>
@@ -864,6 +871,38 @@ function PesquisaConteudo() {
                 </div>
               </div>
 
+              {/* idade: minima e maxima na mesma caixa (junto do Genero, grupo
+                  "Paciente") */}
+              <div>
+                <label className={campoLabel}>{t('campoIdade')}</label>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    min={0}
+                    max={120}
+                    value={filtros.idade_min}
+                    onChange={(e) => atualizarFiltro('idade_min', e.target.value)}
+                    placeholder={t('campoIdadeMin')}
+                    aria-label={t('campoIdadeMin')}
+                    className={campoInput}
+                    style={estiloCaixaFiltro()}
+                  />
+                  <span className="text-xs text-slate-400">–</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={120}
+                    value={filtros.idade_max}
+                    onChange={(e) => atualizarFiltro('idade_max', e.target.value)}
+                    placeholder={t('campoIdadeMax')}
+                    aria-label={t('campoIdadeMax')}
+                    className={campoInput}
+                    style={estiloCaixaFiltro()}
+                  />
+                </div>
+              </div>
+
+              <p className={grupoBusca}>{t('grupoExame')}</p>
               {/* DENTES: por dente ou por grupo (incisivos, caninos, pre-
                   molares, molares, terceiros molares). Os antigos filtros
                   Arcada, Lado e Quadrante sairam desta tela. */}
@@ -950,6 +989,7 @@ function PesquisaConteudo() {
                 )}
               </div>
 
+              <p className={grupoBusca}>{t('grupoQualidade')}</p>
               <div className="col-span-2">
                 <label htmlFor={idErroTecnico} className={campoLabel}>{t('campoErroTecnico')}</label>
                 <FiltroErrosTecnicos
@@ -1010,6 +1050,7 @@ function PesquisaConteudo() {
                 </select>
               </div>
 
+              <p className={grupoBusca}>{t('grupoClassificacao')}</p>
               {/* 23/11/2026: denticao, situacao do dente (odontograma) e
                   estrutura fora dos dentes - lib/situacaoDentaria.ts */}
               <div>
@@ -1060,35 +1101,6 @@ function PesquisaConteudo() {
                 </select>
               </div>
 
-              {/* idade: minima e maxima na mesma caixa (economiza uma linha) */}
-              <div>
-                <label className={campoLabel}>{t('campoIdade')}</label>
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="number"
-                    min={0}
-                    max={120}
-                    value={filtros.idade_min}
-                    onChange={(e) => atualizarFiltro('idade_min', e.target.value)}
-                    placeholder={t('campoIdadeMin')}
-                    aria-label={t('campoIdadeMin')}
-                    className={campoInput}
-                    style={estiloCaixaFiltro()}
-                  />
-                  <span className="text-xs text-slate-400">–</span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={120}
-                    value={filtros.idade_max}
-                    onChange={(e) => atualizarFiltro('idade_max', e.target.value)}
-                    placeholder={t('campoIdadeMax')}
-                    aria-label={t('campoIdadeMax')}
-                    className={campoInput}
-                    style={estiloCaixaFiltro()}
-                  />
-                </div>
-              </div>
             </div>
 
             {/* Resumo do que esta selecionado no momento (secao 39 do
