@@ -95,6 +95,10 @@ export default function ImagensPage() {
   const tagLocale = TAG_LOCALE[locale] ?? 'pt-BR'
   const [autenticado, setAutenticado] = useState(false)
   const [imagens, setImagens] = useState<Imagem[]>([])
+  // 15/12/2026 (erro #4): numero OFICIAL de "aguardando curadoria", vindo da
+  // contagem unica do backend (um por exame; tomografia nao conta por corte).
+  // Antes a tela somava as imagens carregadas e divergia do Relatorio.
+  const [aguardandoOficial, setAguardandoOficial] = useState<number | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [busca, setBusca] = useState('')
   const [dataEntrada, setDataEntrada] = useState('')
@@ -158,6 +162,15 @@ export default function ImagensPage() {
         const dados: Imagem[] = await response.json()
         setImagens(dados)
         setCarregando(false)
+        // numero oficial de "aguardando" (mesma fonte do Relatorio). Se falhar,
+        // a tela cai no total calculado no navegador (sem travar a lista).
+        try {
+          const rs = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/admin/stats`, { credentials: 'include' })
+          if (rs.ok) {
+            const s = await rs.json()
+            if (typeof s?.aguardando_laudo === 'number') setAguardandoOficial(s.aguardando_laudo)
+          }
+        } catch { /* mantem o total calculado no navegador */ }
       } catch {
         // Falha de rede/conexao - tambem nao e problema de sessao.
         setErroLista(t('erroListaConexao'))
@@ -322,9 +335,12 @@ export default function ImagensPage() {
           <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <DashboardCard
               label={t('totalAguardandoCuradoria')}
-              valor={totalAguardando}
+              valor={aguardandoOficial ?? totalAguardando}
               cor="amber"
-              detalhe={t('totalAguardandoDetalhe', { recorte: totalAguardaRecorte, fila: totalAguardando - totalAguardaRecorte })}
+              detalhe={t('totalAguardandoDetalhe', {
+                recorte: totalAguardaRecorte,
+                fila: (aguardandoOficial ?? totalAguardando) - totalAguardaRecorte,
+              })}
             />
             <DashboardCard label={t('totalAprovadas')} valor={totalAprovadas} cor="green" />
           </div>
