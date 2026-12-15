@@ -81,6 +81,13 @@ const OPCOES_ORIGEM = [
   { valor: 'externa', chave: 'externa' },
 ]
 
+// 15/12/2026: nivel de curadoria. 'completa' = ficha com achados curados;
+// 'metadados' = curadoria so por anonimizacao + metadados/regiao (sem achados).
+const OPCOES_CURADORIA = [
+  { valor: 'completa', chave: 'completa' },
+  { valor: 'metadados', chave: 'metadados' },
+]
+
 // Cor suave da caixa de texto/selecao de cada filtro na Busca avancada - um
 // degrade indo do azul (primeiro campo) ao verde (ultimo campo), calculado
 // por interpolacao linear entre azul (#3b82f6) e verde (#22c55e). Indice =
@@ -115,6 +122,8 @@ interface Filtros {
   genero: string
   qualidade_tecnica: string
   origem: string
+  // 15/12/2026: nivel de curadoria ('completa' | 'metadados' | '')
+  curadoria: string
   idade_min: string
   idade_max: string
   // Fase 4 - classificacao odontologica estruturada.
@@ -143,6 +152,7 @@ const FILTROS_VAZIOS: Filtros = {
   genero: '',
   qualidade_tecnica: '',
   origem: '',
+  curadoria: '',
   idade_min: '',
   idade_max: '',
   quadrante: '',
@@ -178,6 +188,7 @@ const CHAVES_FILTRO: ChaveFiltroTexto[] = [
   'genero',
   'qualidade_tecnica',
   'origem',
+  'curadoria',
   'idade_min',
   'idade_max',
   'quadrante',
@@ -290,6 +301,7 @@ function PesquisaConteudo() {
   const traduzirGenero = (chave: string) => t(`opcoes.genero.${chave}`)
   const traduzirQualidadeTecnica = (chave: string) => t(`opcoes.qualidadeTecnica.${chave}`)
   const traduzirOrigem = (chave: string) => t(`opcoes.origem.${chave}`)
+  const traduzirCuradoria = (chave: string) => t(`opcoes.curadoria.${chave}`)
 
   const [autenticado, setAutenticado] = useState(false)
   const [carregandoPagina, setCarregandoPagina] = useState(true)
@@ -461,6 +473,7 @@ function PesquisaConteudo() {
       denticao: DENTICOES,
       situacao_dente: SITUACOES.map((s) => s.valor),
       estrutura: ESTRUTURAS,
+      curadoria: OPCOES_CURADORIA.map((o) => o.valor),
     }
     for (const chave of CHAVES_FILTRO) {
       const valor = searchParams.get(chave)
@@ -552,6 +565,7 @@ function PesquisaConteudo() {
     if (filtrosParaUsar.genero) params.set('genero', filtrosParaUsar.genero)
     if (filtrosParaUsar.qualidade_tecnica) params.set('qualidade_tecnica', filtrosParaUsar.qualidade_tecnica)
     if (filtrosParaUsar.origem) params.set('origem', filtrosParaUsar.origem)
+    if (filtrosParaUsar.curadoria) params.set('curadoria', filtrosParaUsar.curadoria)
     if (filtrosParaUsar.idade_min) params.set('idade_min', filtrosParaUsar.idade_min)
     if (filtrosParaUsar.idade_max) params.set('idade_max', filtrosParaUsar.idade_max)
     if (filtrosParaUsar.denticao) params.set('denticao', filtrosParaUsar.denticao)
@@ -940,6 +954,24 @@ function PesquisaConteudo() {
                   <option className="bg-white text-slate-900" value="">{t('opcaoTodas')}</option>
                   {OPCOES_ORIGEM.map((o) => (
                     <option className="bg-white text-slate-900" key={o.valor} value={o.valor}>{traduzirOrigem(o.chave)}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* 15/12/2026: nivel de curadoria - completa (com achados) x so
+                  anonimizacao + metadados/regiao */}
+              <div>
+                <label htmlFor="filtro-curadoria" className={campoLabel}>{t('campoCuradoria')}</label>
+                <select
+                  id="filtro-curadoria"
+                  value={filtros.curadoria}
+                  onChange={(e) => atualizarFiltro('curadoria', e.target.value)}
+                  className={campoInput}
+                  style={estiloCaixaFiltro(8)}
+                >
+                  <option className="bg-white text-slate-900" value="">{t('opcaoTodas')}</option>
+                  {OPCOES_CURADORIA.map((o) => (
+                    <option className="bg-white text-slate-900" key={o.valor} value={o.valor}>{traduzirCuradoria(o.chave)}</option>
                   ))}
                 </select>
               </div>

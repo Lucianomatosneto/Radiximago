@@ -522,6 +522,7 @@
     "campoQualidadeTecnica": "Technical quality",
     "campoDificuldade": "Difficulty",
     "campoOrigem": "Origin",
+    "campoCuradoria": "Curation",
     "campoIdadeMin": "Min. age",
     "campoIdadeMax": "Max. age",
     "resumoSelecaoTitulo": "Searching for",
@@ -596,7 +597,11 @@
         "aparelho": "Device (direct transfer)",
         "externa": "Manual upload"
       },
-      "origemRotulo": "Image origin"
+      "origemRotulo": "Image origin",
+      "curadoria": {
+        "completa": "Full (with findings)",
+        "metadados": "Anonymization & region only"
+      }
     },
     "voltarBuscaAvancada": "Back to advanced search",
     "filtrosEmUso": "{total, plural, one {1 filter in use} other {# filters in use}}",

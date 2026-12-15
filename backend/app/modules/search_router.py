@@ -240,6 +240,11 @@ def pesquisar_imagens(
     origem: Optional[OrigemImagem] = Query(
         None, description="'aparelho' (recebida direto de um aparelho cadastrado) ou 'externa' (envio manual)"
     ),
+    curadoria: Optional[Literal["completa", "metadados"]] = Query(
+        None,
+        description="Nivel de curadoria (15/12/2026): 'completa' (com achados curados) ou "
+        "'metadados' (so anonimizacao + metadados/regiao). Vazio = ambas.",
+    ),
     texto: Optional[str] = Query(
         None, max_length=150,
         description="Busca por palavras nos textos livres (achados detalhados, descricao, 'Outro' das marcacoes) - ver busca_texto.py",
@@ -312,6 +317,9 @@ def pesquisar_imagens(
         consulta = consulta.filter(Curation.dificuldade == dificuldade.value)
     if origem is not None:
         consulta = consulta.filter(OrthancReference.origem == origem.value)
+    # 15/12/2026: nivel de curadoria (completa x so metadados/regiao)
+    if curadoria is not None:
+        consulta = consulta.filter(Curation.modo_curadoria == curadoria)
     # 23/11/2026: denticao, odontograma de situacao e estruturas fora dos dentes
     if denticao is not None:
         consulta = consulta.filter(Curation.denticao == denticao.value)

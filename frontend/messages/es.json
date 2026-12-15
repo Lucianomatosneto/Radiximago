@@ -522,6 +522,7 @@
     "campoQualidadeTecnica": "Calidad técnica",
     "campoDificuldade": "Dificultad",
     "campoOrigem": "Origen",
+    "campoCuradoria": "Curaduría",
     "campoIdadeMin": "Edad mín.",
     "campoIdadeMax": "Edad máx.",
     "resumoSelecaoTitulo": "Buscando por",
@@ -596,7 +597,11 @@
         "aparelho": "Equipo (envío directo)",
         "externa": "Envío manual (carga)"
       },
-      "origemRotulo": "Origen de la imagen"
+      "origemRotulo": "Origen de la imagen",
+      "curadoria": {
+        "completa": "Completa (con hallazgos)",
+        "metadados": "Solo anonimización y región"
+      }
     },
     "voltarBuscaAvancada": "Volver a la búsqueda avanzada",
     "filtrosEmUso": "{total, plural, one {1 filtro en uso} other {# filtros en uso}}",
