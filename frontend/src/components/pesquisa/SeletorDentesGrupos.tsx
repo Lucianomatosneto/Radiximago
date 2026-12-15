@@ -91,7 +91,7 @@ export default function SeletorDentesGrupos({
               type="button"
               onClick={() => alternarGrupo(g.dentes)}
               aria-pressed={ativo}
-              className={`whitespace-nowrap rounded-full border px-1 py-1 text-center text-xs outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-amber-300 ${
+              className={`min-w-0 break-words rounded-full border px-1 py-1 text-center text-[11px] leading-tight outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-amber-300 ${
                 ativo ? 'border-brand bg-brand text-white' : 'border-base-border text-slate-300 hover:border-brand/50'
               }`}
             >

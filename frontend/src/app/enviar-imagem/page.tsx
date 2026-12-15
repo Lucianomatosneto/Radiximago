@@ -300,7 +300,7 @@ export default function EnviarImagemPage() {
 
             {!ehEstudante && (
               <fieldset>
-                <legend className="mb-1 text-sm font-medium text-ink">{t('passo3')}</legend>
+                <legend className="rotulo-passo">{t('passo3')}</legend>
                 <p className="mb-2 text-xs text-ink-2">{t('passo3Explica')}</p>
                 <SeletorPessoasGrupos pessoas={pessoas} grupos={grupos} aoMudar={(p, g) => { setPessoas(p); setGrupos(g) }} />
               </fieldset>
