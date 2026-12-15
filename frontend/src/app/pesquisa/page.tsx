@@ -1457,7 +1457,7 @@ function PesquisaConteudo() {
                                   }
                                 : undefined
                             }
-                            className="absolute bottom-1 right-1 z-20 flex items-center gap-1 transition-transform duration-200"
+                            className="absolute bottom-1 right-1 z-20 flex max-w-[calc(100%-0.5rem)] flex-wrap items-center justify-end gap-1 transition-transform duration-200"
                           >
                             <button
                               type="button"
