@@ -608,6 +608,7 @@
     },
     "voltarBuscaAvancada": "Retour à la recherche avancée",
     "filtrosEmUso": "{total, plural, one {1 filtre actif} other {# filtres actifs}}",
+    "removerFiltro": "Retirer le filtre {filtro}",
     "imprimirTodas": "Tous les résultats",
     "imprimirSelecionadas": "Sélectionnées uniquement",
     "campoTexto": "Rechercher par mots",

@@ -682,6 +682,35 @@ function PesquisaConteudo() {
     }`
   }
 
+  // 15/12/2026 (Etapa 3, lote 2a): chips dos filtros ativos, mostrados no modo
+  // resultados. Cada um tem um "x" que remove AQUELE filtro e refaz a busca na
+  // hora (sem voltar ao formulario inteiro). Reusa os mesmos rotulos do resumo
+  // "Pesquisando por". Passo os filtros novos direto para pesquisar() para nao
+  // depender do estado (que so atualiza no proximo render).
+  const removerFiltroEBuscar = (novo: Filtros) => {
+    setFiltros(novo)
+    void pesquisar(novo)
+  }
+  const chipsFiltrosAtivos: { id: string; rotulo: string; limpar: () => void }[] = []
+  if (filtros.tipo_radiografia)
+    chipsFiltrosAtivos.push({ id: 'tipo', rotulo: t('resumoTipoRadiografia', { tipo: rotular(OPCOES_TIPO_RADIOGRAFIA, filtros.tipo_radiografia, traduzirTipoRadiografia) }), limpar: () => removerFiltroEBuscar({ ...filtros, tipo_radiografia: '' }) })
+  if (filtros.quadrante)
+    chipsFiltrosAtivos.push({ id: 'quadrante', rotulo: t('resumoQuadrante', { numero: filtros.quadrante }), limpar: () => removerFiltroEBuscar({ ...filtros, quadrante: '' }) })
+  if (filtros.dentesSelecionados.length > 0)
+    chipsFiltrosAtivos.push({ id: 'dentes', rotulo: t('resumoDentes', { dentes: filtros.dentesSelecionados.join(', ') }), limpar: () => removerFiltroEBuscar({ ...filtros, dentesSelecionados: [], quadrante: '' }) })
+  if (filtros.termos.length > 0)
+    chipsFiltrosAtivos.push({ id: 'termos', rotulo: t('resumoTermos', { termos: filtros.termos.map((x) => x.rotulo).join(' + ') }), limpar: () => removerFiltroEBuscar({ ...filtros, termos: [] }) })
+  if (filtros.regiaoAnatomica)
+    chipsFiltrosAtivos.push({ id: 'regiao', rotulo: t('resumoRegiao', { regiao: tAchadosEstruturados(`regioes.${filtros.regiaoAnatomica}` as Parameters<typeof tAchadosEstruturados>[0]) }), limpar: () => removerFiltroEBuscar({ ...filtros, regiaoAnatomica: '' }) })
+  if (filtros.errosTecnicos.length > 0)
+    chipsFiltrosAtivos.push({ id: 'erros', rotulo: t('resumoErroTecnico', { erro: filtros.errosTecnicos.map(rotuloErro).join(' ou ') }), limpar: () => removerFiltroEBuscar({ ...filtros, errosTecnicos: [] }) })
+  if (filtros.denticao)
+    chipsFiltrosAtivos.push({ id: 'denticao', rotulo: tSit('resumoDenticao', { valor: tSit(`denticoes.${filtros.denticao}`) }), limpar: () => removerFiltroEBuscar({ ...filtros, denticao: '' }) })
+  if (filtros.situacao_dente)
+    chipsFiltrosAtivos.push({ id: 'situacao', rotulo: tSit('resumoSituacao', { valor: tSit(`situacoes.${filtros.situacao_dente}`) }), limpar: () => removerFiltroEBuscar({ ...filtros, situacao_dente: '' }) })
+  if (filtros.estrutura)
+    chipsFiltrosAtivos.push({ id: 'estrutura', rotulo: tSit('resumoEstrutura', { valor: tSit(`estruturas.${filtros.estrutura}`) }), limpar: () => removerFiltroEBuscar({ ...filtros, estrutura: '' }) })
+
   return (
     <div className="flex min-h-screen bg-base">
       {/* menu recolhido: sobra espaco para a grade de imagens */}
@@ -739,10 +768,27 @@ function PesquisaConteudo() {
           {filtrosRecolhidos ? (
             // Busca recolhida: so uma barra fina com o botao de voltar, para
             // as imagens encontradas ocuparem a tela.
-            <div className="mt-1 flex flex-wrap items-center gap-3">
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              {/* 15/12/2026 (Etapa 3, lote 2a): a contagem resume o total; os
+                  chips mostram os filtros clinicos ativos, cada um removivel
+                  pelo "x" que refaz a busca na hora (secao 4.2 do documento). */}
               {totalFiltrosAtivos > 0 && (
                 <span className="text-xs text-slate-400">{t('filtrosEmUso', { total: totalFiltrosAtivos })}</span>
               )}
+              {chipsFiltrosAtivos.map((c) => (
+                <span key={c.id} className="inline-flex items-center gap-1 rounded-full border border-brand/40 bg-brand/10 px-2.5 py-0.5 text-xs text-slate-200">
+                  {c.rotulo}
+                  <button
+                    type="button"
+                    onClick={c.limpar}
+                    disabled={pesquisando}
+                    aria-label={t('removerFiltro', { filtro: c.rotulo })}
+                    className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-status-danger/20 hover:text-status-danger disabled:opacity-50"
+                  >
+                    <span aria-hidden="true">×</span>
+                  </button>
+                </span>
+              ))}
               {erro && (
                 <p className="text-sm text-red-400" role="alert">
                   {erro}

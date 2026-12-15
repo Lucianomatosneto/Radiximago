@@ -172,6 +172,24 @@ describe('filtros e pesquisa', () => {
     expect(screen.getByText('6 filtros em uso')).toBeTruthy()
   })
 
+  it('15/12 (Etapa 3): no modo resultados, o "x" do chip remove o filtro e refaz a busca', async () => {
+    const usuario = userEvent.setup()
+    const servidor = await abrir(rotasPadrao())
+    await usuario.selectOptions(screen.getByRole('combobox', { name: 'Tipo de exame' }), 'Panorâmica')
+    await usuario.click(within(screen.getByRole('toolbar', { name: 'Sexo' })).getByRole('button', { name: 'Feminino' }))
+    await usuario.click(screen.getByRole('button', { name: /Pesquisar/ }))
+    await screen.findByText(/^3 imagens encontradas/)
+    // o chip do tipo aparece no modo resultados, com o "x" para remover
+    const remover = await screen.findByRole('button', { name: 'Remover filtro Tipo de exame: Panorâmica' })
+    await usuario.click(remover)
+    // a busca foi refeita SEM o tipo, mantendo o genero
+    await waitFor(() => {
+      const p = ultimaPesquisa(servidor)
+      expect(p.get('tipo_radiografia')).toBeNull()
+      expect(p.get('genero')).toBe('feminino')
+    })
+  })
+
   it('23/11: denticao, situacao do dente e estrutura fora dos dentes viram filtros da pesquisa', async () => {
     const usuario = userEvent.setup()
     const servidor = await abrir(rotasPadrao())
