@@ -136,7 +136,7 @@ export function OpcaoPrancha({
   desativado,
   onEscolher,
 }: {
-  modo: ModoPrancha
+  modo?: ModoPrancha
   desativado?: boolean
   onEscolher: () => void
 }) {
@@ -150,7 +150,7 @@ export function OpcaoPrancha({
     >
       <IconePrancha por={2} className="h-4 w-4 shrink-0" />
       <span>
-        {t(`opcaoMenu.${modo}`)}
+        {t(`opcaoMenu.${modo ?? 'geral'}`)}
         <span className="block text-[11px] text-slate-400">{t('opcaoMenuDica')}</span>
       </span>
     </button>
@@ -177,7 +177,7 @@ export function BotaoComPrancha({
   rotuloAcao: string
   onAcao: () => void
   desativado?: boolean
-  modo: ModoPrancha
+  modo?: ModoPrancha
   grupos: GrupoPrancha[]
   className: string
   /** a acao de sempre nao vale aqui (ex.: e-mail de serie) - so a prancha */
@@ -263,6 +263,16 @@ export function DialogoPrancha({
 }) {
   const t = useTranslations('Prancha')
   const descrever = useDescricaoCuradoria()
+  // 15/12/2026 (padrao de impressao): sem `modo`, a prancha mostra ABAS numa
+  // linha propria (Salvar como | Imprimir | Enviar por email), abrindo em
+  // "Salvar como" (escolher PNG/PDF/ZIP). Com `modo` (ex.: botao Enviar), fica
+  // travada naquela vista, sem abas (comportamento antigo preservado).
+  const comAbas = !modo
+  const [aba, setAba] = useState<ModoPrancha>('baixar')
+  const vista: ModoPrancha = modo ?? aba
+  const mostrarBaixar = vista === 'baixar'
+  const mostrarImprimir = vista === 'imprimir' || (!comAbas && modo === 'baixar')
+  const mostrarEmail = vista === 'email'
   const grupos = gruposTodos.filter((g) => g.itens.length > 0)
   const [chave, setChave] = useState(grupos[grupos.length > 1 ? 1 : 0]?.chave ?? '')
   const [porFolha, setPorFolha] = useState<1 | 2 | 3>(2)
@@ -648,10 +658,29 @@ export function DialogoPrancha({
         <p className="mb-3 text-xs text-slate-400">{t('resumo', { imagens: total, folhas })}</p>
         {demais && <p className="mb-3 text-xs text-amber-300">{t('limite', { maximo: MAX_IMAGENS })}</p>}
 
-        {/* 05/12/2026 (Documento Mestre 7.1): sem icone de impressao separado -
-            imprimir faz parte da prancha do "Salvar como" */}
-        <div className={`grid gap-2 ${modo === 'baixar' ? 'grid-cols-2 sm:grid-cols-4' : modo ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-4'}`}>
-          {(!modo || modo === 'baixar') && (
+        {/* 15/12/2026 (padrao de impressao): abas numa linha propria quando sem
+            `modo`. "Salvar como" = PNG/PDF/ZIP; "Imprimir" e "Enviar por email"
+            sao abas. Com `modo` (travado) segue o comportamento antigo. */}
+        {comAbas && (
+          <div role="tablist" aria-label={t('abasRotulo')} className="mb-3 flex gap-1 border-b border-base-border">
+            {(['baixar', 'imprimir', 'email'] as ModoPrancha[]).map((a) => (
+              <button
+                key={a}
+                type="button"
+                role="tab"
+                aria-selected={aba === a}
+                onClick={() => setAba(a)}
+                className={`-mb-px border-b-2 px-3 py-1.5 text-sm font-medium transition ${
+                  aba === a ? 'border-brand text-brand-300' : 'border-transparent text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {t(`aba.${a}`)}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className={`grid gap-2 ${mostrarBaixar ? (comAbas ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2 sm:grid-cols-4') : 'grid-cols-1'}`}>
+          {mostrarBaixar && (
             <>
               <button type="button" className={botaoAcao} disabled={!!ocupado || demais || total === 0} onClick={() => executar('pdf')}>
                 {ocupado === 'pdf' ? t('gerando') : `⬇ ${t('baixarPdf')}`}
@@ -664,12 +693,12 @@ export function DialogoPrancha({
               </button>
             </>
           )}
-          {(!modo || modo === 'imprimir' || modo === 'baixar') && (
+          {mostrarImprimir && (
             <button type="button" className={botaoAcao} disabled={!!ocupado || demais || total === 0} onClick={() => executar('imprimir')}>
               {ocupado === 'imprimir' ? t('gerando') : `🖨 ${t('imprimir')}`}
             </button>
           )}
-          {(!modo || modo === 'email') && (
+          {mostrarEmail && (
             <button
               type="button"
               className={botaoAcao}

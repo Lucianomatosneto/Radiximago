@@ -2168,7 +2168,8 @@
     "salvandoMinhas": "Guardando en Mis imágenes…",
     "minhasSalvas": "{total, plural, one {1 imagen está} other {# imágenes están}} en Mis imágenes.",
     "minhasFalhas": "{total, plural, one {1 imagen no pudo guardarse} other {# imágenes no pudieron guardarse}}.",
-    "salvarMinhasDica": "Guarda {total, plural, one {1 imagen} other {# imágenes}} en Mis imágenes (las seleccionadas; sin selección, todas)"
+    "salvarMinhasDica": "Guarda {total, plural, one {1 imagen} other {# imágenes}} en Mis imágenes (las seleccionadas; sin selección, todas)",
+    "imprimir": "Imprimir"
   },
   "Compartilhar": {
     "titulo": "Enviar a otra persona de Rádix",
@@ -2564,7 +2565,8 @@
     "opcaoMenu": {
       "baixar": "Descargar lámina con información…",
       "imprimir": "Imprimir lámina con información…",
-      "email": "Enviar lámina por correo…"
+      "email": "Enviar lámina por correo…",
+      "geral": "Imprimir / Guardar como…"
     },
     "opcaoMenuDica": "1, 2 o 3 imágenes por hoja, con los datos que usted elija",
     "confirmarTitulo": "Confirmar el envío por correo",
@@ -2599,7 +2601,13 @@
     "layoutTitulo": "Diseño (cuadrícula)",
     "layoutEmpilhado": "Apilado",
     "layoutDicaUma": "una debajo de la otra",
-    "layoutDica": "{n} por hoja"
+    "layoutDica": "{n} por hoja",
+    "abasRotulo": "Formato de salida",
+    "aba": {
+      "baixar": "Guardar como",
+      "imprimir": "Imprimir",
+      "email": "Enviar por email"
+    }
   },
   "SegundaOpiniao": {
     "titulo": "Segunda opinión",

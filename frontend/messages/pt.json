@@ -2168,7 +2168,8 @@
     "salvandoMinhas": "Salvando em Minhas imagens…",
     "minhasSalvas": "{total, plural, one {1 imagem está} other {# imagens estão}} em Minhas imagens.",
     "minhasFalhas": "{total, plural, one {1 imagem não pôde ser salva} other {# imagens não puderam ser salvas}}.",
-    "salvarMinhasDica": "Salva {total, plural, one {1 imagem} other {# imagens}} em Minhas imagens (as selecionadas; sem seleção, todas)"
+    "salvarMinhasDica": "Salva {total, plural, one {1 imagem} other {# imagens}} em Minhas imagens (as selecionadas; sem seleção, todas)",
+    "imprimir": "Imprimir"
   },
   "Compartilhar": {
     "titulo": "Enviar a outra pessoa do Rádix",
@@ -2564,7 +2565,8 @@
     "opcaoMenu": {
       "baixar": "Baixar prancha com informações…",
       "imprimir": "Imprimir prancha com informações…",
-      "email": "Enviar prancha por e-mail…"
+      "email": "Enviar prancha por e-mail…",
+      "geral": "Imprimir / Salvar como…"
     },
     "opcaoMenuDica": "1, 2 ou 3 imagens por folha, com os dados que você escolher",
     "confirmarTitulo": "Confirmar o envio por e-mail",
@@ -2599,7 +2601,13 @@
     "layoutTitulo": "Layout (grade)",
     "layoutEmpilhado": "Empilhado",
     "layoutDicaUma": "uma embaixo da outra",
-    "layoutDica": "{n} por folha"
+    "layoutDica": "{n} por folha",
+    "abasRotulo": "Formato de saída",
+    "aba": {
+      "baixar": "Salvar como",
+      "imprimir": "Imprimir",
+      "email": "Enviar por email"
+    }
   },
   "SegundaOpiniao": {
     "titulo": "Segunda opinião",

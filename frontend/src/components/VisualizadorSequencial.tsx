@@ -1481,7 +1481,6 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
                 rotuloAcao={t('baixarEstaImagem')}
                 onAcao={baixarUnico}
                 desativado={baixandoUnico}
-                modo="baixar"
                 grupos={gruposPrancha}
                 className={CLASSE_BOTAO_COMPACTO}
               />

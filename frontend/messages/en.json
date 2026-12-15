@@ -2168,7 +2168,8 @@
     "salvandoMinhas": "Saving to My images…",
     "minhasSalvas": "{total, plural, one {1 image is} other {# images are}} in My images.",
     "minhasFalhas": "{total, plural, one {1 image could not be saved} other {# images could not be saved}}.",
-    "salvarMinhasDica": "Saves {total, plural, one {1 image} other {# images}} to My images (the selected ones; with no selection, all)"
+    "salvarMinhasDica": "Saves {total, plural, one {1 image} other {# images}} to My images (the selected ones; with no selection, all)",
+    "imprimir": "Print"
   },
   "Compartilhar": {
     "titulo": "Send to another Rádix user",
@@ -2564,7 +2565,8 @@
     "opcaoMenu": {
       "baixar": "Download sheet with information…",
       "imprimir": "Print sheet with information…",
-      "email": "E-mail sheet…"
+      "email": "E-mail sheet…",
+      "geral": "Print / Save as…"
     },
     "opcaoMenuDica": "1, 2 or 3 images per sheet, with the data you choose",
     "confirmarTitulo": "Confirm sending by e-mail",
@@ -2599,7 +2601,13 @@
     "layoutTitulo": "Layout (grid)",
     "layoutEmpilhado": "Stacked",
     "layoutDicaUma": "one below the other",
-    "layoutDica": "{n} per sheet"
+    "layoutDica": "{n} per sheet",
+    "abasRotulo": "Output format",
+    "aba": {
+      "baixar": "Save as",
+      "imprimir": "Print",
+      "email": "Send by email"
+    }
   },
   "SegundaOpiniao": {
     "titulo": "Second opinion",

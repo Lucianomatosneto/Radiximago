@@ -2168,7 +2168,8 @@
     "salvandoMinhas": "Enregistrement dans Mes images…",
     "minhasSalvas": "{total, plural, one {1 image est} other {# images sont}} dans Mes images.",
     "minhasFalhas": "{total, plural, one {1 image n’a pas pu être enregistrée} other {# images n’ont pas pu être enregistrées}}.",
-    "salvarMinhasDica": "Enregistre {total, plural, one {1 image} other {# images}} dans Mes images (celles sélectionnées ; sans sélection, toutes)"
+    "salvarMinhasDica": "Enregistre {total, plural, one {1 image} other {# images}} dans Mes images (celles sélectionnées ; sans sélection, toutes)",
+    "imprimir": "Imprimer"
   },
   "Compartilhar": {
     "titulo": "Envoyer à une autre personne de Rádix",
@@ -2564,7 +2565,8 @@
     "opcaoMenu": {
       "baixar": "Télécharger la planche avec informations…",
       "imprimir": "Imprimer la planche avec informations…",
-      "email": "Envoyer la planche par e-mail…"
+      "email": "Envoyer la planche par e-mail…",
+      "geral": "Imprimer / Enregistrer sous…"
     },
     "opcaoMenuDica": "1, 2 ou 3 images par feuille, avec les données de votre choix",
     "confirmarTitulo": "Confirmer l’envoi par e-mail",
@@ -2599,7 +2601,13 @@
     "layoutTitulo": "Disposition (grille)",
     "layoutEmpilhado": "Empilé",
     "layoutDicaUma": "l'une sous l'autre",
-    "layoutDica": "{n} par feuille"
+    "layoutDica": "{n} par feuille",
+    "abasRotulo": "Format de sortie",
+    "aba": {
+      "baixar": "Enregistrer sous",
+      "imprimir": "Imprimer",
+      "email": "Envoyer par e-mail"
+    }
   },
   "SegundaOpiniao": {
     "titulo": "Second avis",
