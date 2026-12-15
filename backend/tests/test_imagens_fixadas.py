@@ -46,5 +46,5 @@ def test_ohif_fixado_pela_impressao_digital():
     ohif = [img for _, _, img in _imagens() if img.startswith("ohif/app")]
     assert ohif, "imagem do OHIF nao encontrada"
     for imagem in ohif:
-        assert imagem.startswith("ohif/app:v3.9.2@sha256:"), imagem
-        assert re.fullmatch(r"ohif/app:v3\.9\.2@sha256:[0-9a-f]{64}", imagem), imagem
+        assert imagem.startswith("ohif/app:v3.9.3@sha256:"), imagem
+        assert re.fullmatch(r"ohif/app:v3\.9\.3@sha256:[0-9a-f]{64}", imagem), imagem
