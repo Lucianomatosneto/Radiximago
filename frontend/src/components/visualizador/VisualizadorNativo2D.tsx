@@ -75,11 +75,14 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   /** recebe os dados de calibracao da serie (para o painel de calibrar medidas) */
   aoInfoCalibracao?: (info: InfoCalibracao2d) => void
   /** estruturas pintadas pelo curador, mostradas coloridas sobre a imagem */
+  /** quando definido, o estado de erro mostra "Ver no OHIF" (rede de seguranca
+   *  ao tornar o visor nativo o padrao) */
+  aoVerNoOhif?: () => void
   segmentacoes?: Segmentacao[]
   /** mostra/esconde as estruturas pintadas (padrao: esconde) */
   mostrarSegmentacoes?: boolean
 }>(function VisualizadorNativo2D(
-  { estudo, serie, className, marcacoes, marcacoesSugeridas, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao, segmentacoes, mostrarSegmentacoes = false },
+  { estudo, serie, className, marcacoes, marcacoesSugeridas, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao, aoVerNoOhif, segmentacoes, mostrarSegmentacoes = false },
   ref,
 ) {
   const t = useTranslations('Visualizador.nativo')
@@ -240,13 +243,24 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
       {erro && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-sm text-white/80">
           <span>{t('erro')}</span>
-          <button
-            type="button"
-            onClick={() => setTentativa((n) => n + 1)}
-            className="rounded bg-sky-600 px-3 py-1 text-white hover:bg-sky-500"
-          >
-            {t('tentar')}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setTentativa((n) => n + 1)}
+              className="rounded bg-sky-600 px-3 py-1 text-white hover:bg-sky-500"
+            >
+              {t('tentar')}
+            </button>
+            {aoVerNoOhif && (
+              <button
+                type="button"
+                onClick={aoVerNoOhif}
+                className="rounded border border-white/30 px-3 py-1 text-white/90 hover:bg-white/10"
+              >
+                {t('verNoOhif')}
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>

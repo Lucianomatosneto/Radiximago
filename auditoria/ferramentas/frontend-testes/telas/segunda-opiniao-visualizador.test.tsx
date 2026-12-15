@@ -41,8 +41,11 @@ function montar(props: Partial<Parameters<typeof VisualizadorRevisao>[0]> = {}) 
   return alternar
 }
 
-/** a ultima mensagem enviada ao OHIF depois que ele avisa que esta pronto */
+/** a ultima mensagem enviada ao OHIF depois que ele avisa que esta pronto.
+ *  O padrao agora e o visor nativo; troca para o OHIF antes de testar o postMessage. */
 function mensagemAoOhif() {
+  const btnOhif = screen.queryByRole('button', { name: /OHIF/i })
+  if (btnOhif) fireEvent.click(btnOhif)
   const iframe = document.querySelector('iframe') as HTMLIFrameElement
   const envio = vi.spyOn(iframe.contentWindow as Window, 'postMessage')
   act(() => {
@@ -102,18 +105,19 @@ describe('marcacoes sugeridas pelo revisor', () => {
   })
 })
 
-describe('alternador OHIF / nativo', () => {
-  it('padrao e o OHIF; o botao Nativo aparece (ha estudo)', () => {
+describe('alternador nativo / OHIF', () => {
+  it('padrao e o visor nativo; o botao OHIF aparece (ha estudo)', () => {
     montar()
-    expect(document.querySelector('iframe')).toBeTruthy()
-    expect(screen.queryByTestId('stub-nativo')).toBeNull()
-    expect(screen.getByRole('button', { name: /Nativo/i })).toBeTruthy()
+    expect(screen.getByTestId('stub-nativo')).toBeTruthy()
+    expect(document.querySelector('iframe')).toBeNull()
+    expect(screen.getByRole('button', { name: /OHIF/i })).toBeTruthy()
   })
 
-  it('Nativo troca o OHIF e passa as marcacoes (curador + sugeridas + mostrar)', () => {
+  it('o nativo ja mostra as marcacoes (curador + sugeridas + mostrar); OHIF troca de volta', () => {
     montar({ marcacoesSugeridas: SUGERIDAS })
-    fireEvent.click(screen.getByRole('button', { name: /Nativo/i }))
     expect(screen.getByTestId('stub-nativo').textContent).toBe('n:1/1/true')
-    expect(document.querySelector('iframe')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /OHIF/i }))
+    expect(document.querySelector('iframe')).toBeTruthy()
+    expect(screen.queryByTestId('stub-nativo')).toBeNull()
   })
 })

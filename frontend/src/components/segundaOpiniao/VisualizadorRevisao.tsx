@@ -56,8 +56,9 @@ export default function VisualizadorRevisao({
   const urlOhif = url ? `${url}${url.includes('?') ? '&' : '?'}radixRecolherEstudos=1` : null
   const origem = origemDe(url)
   const estudo = estudoDe(url)
-  // alternador beta: OHIF (padrao) x visor 2D nativo (desenha as marcacoes)
-  const [nativo, setNativo] = useState(false)
+  // alternador: visor 2D nativo (padrao) x OHIF. Se o nativo nao abrir, o erro
+  // oferece "Ver no OHIF" (aoVerNoOhif) e o alternador tambem troca a qualquer hora.
+  const [nativo, setNativo] = useState(true)
   const podeNativo = !!estudo
 
   const enviarRef = useRef<() => void>(() => {})
@@ -112,6 +113,7 @@ export default function VisualizadorRevisao({
           marcacoes={marcacoes}
           marcacoesSugeridas={marcacoesSugeridas}
           mostrarMarcacoes={mostrarMarcacoes}
+          aoVerNoOhif={() => setNativo(false)}
         />
       ) : urlOhif ? (
         <iframe ref={ohifRef} key={urlOhif} src={urlOhif} referrerPolicy="origin" title={t('titulo')} className="h-full w-full border-0" />
