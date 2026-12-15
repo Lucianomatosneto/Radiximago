@@ -675,7 +675,11 @@
     "soRegiaoConfirmada": "Only regions confirmed by the curator",
     "resultadosPrefixo": "Search",
     "resultadosDestaque": "results",
-    "irBuscaAvancada": "Go to advanced search"
+    "irBuscaAvancada": "Go to advanced search",
+    "grupoPaciente": "Patient",
+    "grupoExame": "Exam, teeth and region",
+    "grupoQualidade": "Quality and source",
+    "grupoClassificacao": "Dental classification"
   },
   "AlteracoesObservadas": {
     "categorias": {

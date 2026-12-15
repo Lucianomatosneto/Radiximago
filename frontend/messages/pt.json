@@ -675,7 +675,11 @@
     "soRegiaoConfirmada": "Só regiões confirmadas pelo curador",
     "resultadosPrefixo": "Resultados",
     "resultadosDestaque": "da busca",
-    "irBuscaAvancada": "Ir para busca avançada"
+    "irBuscaAvancada": "Ir para busca avançada",
+    "grupoPaciente": "Paciente",
+    "grupoExame": "Exame, dentes e região",
+    "grupoQualidade": "Qualidade e origem",
+    "grupoClassificacao": "Classificação odontológica"
   },
   "AlteracoesObservadas": {
     "categorias": {
