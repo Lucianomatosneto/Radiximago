@@ -523,6 +523,8 @@
     "campoDificuldade": "Difficulté",
     "campoOrigem": "Origine",
     "campoCuradoria": "Curation",
+    "seloMetadados": "Métadonnées seules",
+    "seloMetadadosAjuda": "Image curée par anonymisation et région seulement (sans observations curées).",
     "campoIdadeMin": "Âge min.",
     "campoIdadeMax": "Âge max.",
     "resumoSelecaoTitulo": "Recherche de",

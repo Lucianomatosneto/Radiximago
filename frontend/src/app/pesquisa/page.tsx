@@ -218,6 +218,8 @@ interface ResultadoImagem {
   qualidade_tecnica: string | null
   dificuldade: string | null
   origem: string | null
+  /** 15/12/2026: 'completa' (com achados) ou 'metadados' (so anonimizacao+regiao) */
+  modo_curadoria?: string | null
   descricao_didatica: string | null
   viewer_url: string | null
 }
@@ -1358,6 +1360,16 @@ function PesquisaConteudo() {
                                 alt=""
                                 className={`absolute inset-0 h-full w-full object-contain transition-opacity ${ampliado ? 'opacity-100' : 'opacity-0'}`}
                               />
+                            )}
+                            {/* 15/12/2026: selo para a imagem curada so por
+                                anonimizacao + regiao (sem achados curados) */}
+                            {imagem.modo_curadoria === 'metadados' && (
+                              <span
+                                className="pointer-events-none absolute left-1 top-1 rounded-full bg-amber-500/85 px-2 py-0.5 text-[10px] font-semibold text-white shadow"
+                                title={t('seloMetadadosAjuda')}
+                              >
+                                {t('seloMetadados')}
+                              </span>
                             )}
                           </div>
 
