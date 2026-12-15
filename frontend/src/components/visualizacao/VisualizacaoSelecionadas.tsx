@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { Check, ChevronLeft, ChevronRight, Columns2, Grid2x2, Info, Lightbulb, Maximize2, Paintbrush, PanelRightClose, PanelRightOpen, Palette, RotateCw, Shapes, Square, SquareDashed, Wrench, X, type LucideIcon } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Columns2, Grid2x2, Info, Lightbulb, Maximize2, Paintbrush, PanelRightClose, PanelRightOpen, Palette, RotateCcw, RotateCw, Shapes, Square, SquareDashed, SunMedium, Wrench, X, type LucideIcon } from 'lucide-react'
 import ImagemPrincipalMarcada from '../detalhe/ImagemPrincipalMarcada'
 import MiniaturaImagem from '../MiniaturaImagem'
 import EtiquetaMarcacoes from '../visualizador/EtiquetaMarcacoes'
@@ -176,6 +176,11 @@ export default function VisualizacaoSelecionadas({
   // Studio (abre o PintorSegmentacao no lugar da imagem). So aparece para quem
   // pode (podeCalibrar = curador/administrador).
   const [pintando, setPintando] = useState(false)
+  // Barra do pincel (14/12/2026): brilho/contraste da imagem de fundo (ajuste
+  // de exibicao, ajuda a enxergar a estrutura ao pintar) e popover de ajuste.
+  const [brilho, setBrilho] = useState(1)
+  const [contraste, setContraste] = useState(1)
+  const [ajustePintura, setAjustePintura] = useState(false)
   const botaoPintar = () => (
     <button
       type="button"
@@ -193,6 +198,9 @@ export default function VisualizacaoSelecionadas({
 
   const paginas = Math.max(1, Math.ceil(itens.length / porPagina))
   const naPagina = useMemo(() => itens.slice(pagina * porPagina, pagina * porPagina + porPagina), [itens, pagina, porPagina])
+  // Indices das imagens 2D (nao-volumetricas) - as unicas que podem ser
+  // pintadas. A barra do pincel navega so entre elas (14/12/2026).
+  const indicesPintaveis = useMemo(() => itens.flatMap((it, i) => (ehVolumetrica(it) ? [] : [i])), [itens])
   const item = itens[ativo]
   const lista = item?.marcacoes ?? []
   const marcacao = lista[Math.min(escolhida, Math.max(0, lista.length - 1))]
@@ -331,10 +339,54 @@ export default function VisualizacaoSelecionadas({
         <section aria-label={t('imagens')} className="flex min-h-0 min-w-0 flex-col" style={{ width: painelAberto ? `${largura}%` : '100%' }}>
           {pintando && podeCalibrar && ativo2d ? (
             <div className="flex min-h-0 flex-1 flex-col gap-2">
-              <div className="flex items-center justify-between rounded-xl bg-black/30 px-3 py-1.5">
+              {/* BARRA DO PINCEL (14/12/2026): no mesmo estilo do visor. Traz o
+                  que funciona de verdade pintando — navegar entre as imagens
+                  selecionadas (so as 2D), brilho/contraste da imagem de fundo e
+                  o concluir. Regua, angulo, girar e holofote pertencem ao motor
+                  nativo (Cornerstone) e so acendem quando o pintor migrar para
+                  ele (mesma fase de aposentar o OHIF). */}
+              <div className="flex flex-wrap items-center gap-2 rounded-xl bg-black/30 px-3 py-1.5">
                 <span className="text-xs font-semibold text-amber-200">{t('pintandoTitulo', { numero: item.numero })}</span>
-                <button type="button" onClick={() => { setPintando(false); pintura.recarregar(item.curation_id) }}
-                        className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${ALTERNAR_LIGADO} ${FOCO}`}>
+                {indicesPintaveis.length > 1 && (
+                  <div role="group" aria-label={t('pintarNavegar')} className="flex items-center gap-1 rounded-lg bg-black/40 p-0.5">
+                    <button type="button" aria-label={t('pintarAnterior')} title={t('pintarAnterior')}
+                            disabled={indicesPintaveis.indexOf(ativo) <= 0}
+                            onClick={() => { const p = indicesPintaveis.indexOf(ativo); if (p > 0) { setAtivo(indicesPintaveis[p - 1]); setEscolhida(0) } }}
+                            className={`rounded-md p-1.5 text-amber-200 hover:text-amber-100 disabled:opacity-30 ${FOCO}`}>
+                      <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+                    </button>
+                    <span className="min-w-[5.5rem] text-center text-[11px] font-medium text-amber-100">{t('contador', { atual: indicesPintaveis.indexOf(ativo) + 1, total: indicesPintaveis.length })}</span>
+                    <button type="button" aria-label={t('pintarProxima')} title={t('pintarProxima')}
+                            disabled={indicesPintaveis.indexOf(ativo) >= indicesPintaveis.length - 1}
+                            onClick={() => { const p = indicesPintaveis.indexOf(ativo); if (p < indicesPintaveis.length - 1) { setAtivo(indicesPintaveis[p + 1]); setEscolhida(0) } }}
+                            className={`rounded-md p-1.5 text-amber-200 hover:text-amber-100 disabled:opacity-30 ${FOCO}`}>
+                      <ChevronRight aria-hidden="true" className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
+                <button type="button" aria-pressed={ajustePintura} title={t('pintarAjuste')} aria-label={t('pintarAjuste')}
+                        onClick={() => setAjustePintura((v) => !v)}
+                        className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${ajustePintura ? 'border-teal-300 bg-teal-400/20 text-teal-50' : 'border-white/15 bg-black/40 text-slate-200 hover:border-white/30'} ${FOCO}`}>
+                  <SunMedium aria-hidden="true" className="h-4 w-4" />{t('pintarAjuste')}
+                </button>
+                {ajustePintura && (
+                  <div className="flex items-center gap-3 rounded-lg bg-black/40 px-3 py-1">
+                    <label className="flex items-center gap-1.5 text-[11px] text-slate-300">
+                      {t('pintarBrilho')}
+                      <input type="range" min={0.5} max={1.8} step={0.05} value={brilho} onChange={(e) => setBrilho(Number(e.target.value))} className="h-1 w-20 accent-teal-300" />
+                    </label>
+                    <label className="flex items-center gap-1.5 text-[11px] text-slate-300">
+                      {t('pintarContraste')}
+                      <input type="range" min={0.5} max={2} step={0.05} value={contraste} onChange={(e) => setContraste(Number(e.target.value))} className="h-1 w-20 accent-teal-300" />
+                    </label>
+                    <button type="button" onClick={() => { setBrilho(1); setContraste(1) }} aria-label={t('pintarResetAjuste')} title={t('pintarResetAjuste')}
+                            className={`rounded-md p-1 text-slate-300 hover:text-slate-100 ${FOCO}`}>
+                      <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+                <button type="button" onClick={() => { setPintando(false); setAjustePintura(false); setBrilho(1); setContraste(1); pintura.recarregar(item.curation_id) }}
+                        className={`ml-auto flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${ALTERNAR_LIGADO} ${FOCO}`}>
                   <Check aria-hidden="true" className="h-4 w-4" />{t('pintarConcluir')}
                 </button>
               </div>
@@ -344,6 +396,7 @@ export default function VisualizacaoSelecionadas({
                   curationId={item.curation_id}
                   dentesFicha={item.dentes ?? []}
                   urlImagem={`${process.env.NEXT_PUBLIC_API_URL}/search/${item.curation_id}/preview`}
+                  filtroImagem={`brightness(${brilho}) contrast(${contraste})`}
                 />
               </div>
             </div>

@@ -4958,7 +4958,14 @@
     "pintar": "Pintar estructuras",
     "pintarDica": "Pintar estructuras sobre esta imagen (curador)",
     "pintandoTitulo": "Pintando estructuras — imagen #{numero}",
-    "pintarConcluir": "Finalizar"
+    "pintarConcluir": "Finalizar",
+    "pintarNavegar": "Navegar entre las imágenes",
+    "pintarAnterior": "Imagen anterior",
+    "pintarProxima": "Imagen siguiente",
+    "pintarAjuste": "Brillo y contraste",
+    "pintarBrilho": "Brillo",
+    "pintarContraste": "Contraste",
+    "pintarResetAjuste": "Restablecer brillo y contraste"
   },
   "AvisoSessao": {
     "titulo": "Su sesión termina en {tempo}",

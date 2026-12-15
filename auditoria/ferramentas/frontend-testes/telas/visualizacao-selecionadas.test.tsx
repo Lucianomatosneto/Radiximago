@@ -28,7 +28,7 @@ vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D',
   }),
 }))
 vi.mock('../../../../frontend/src/components/segmentacao/PintorSegmentacao', () => ({
-  default: ({ curationId }: { curationId: number }) => <div data-pintor={curationId}>pintor {curationId}</div>,
+  default: ({ curationId, filtroImagem }: { curationId: number; filtroImagem?: string }) => <div data-pintor={curationId} data-filtro={filtroImagem}>pintor {curationId}</div>,
 }))
 vi.mock('../../../../frontend/src/components/estacao/CalibrarMedidas', () => ({
   default: ({ serie, podeCalibrar, unidade }: { serie: string | null; podeCalibrar: boolean; unidade?: string }) =>
@@ -262,6 +262,28 @@ it('pintar estruturas: curador abre o pintor no Studio e conclui', async () => {
   expect(document.querySelector('[data-pintor]')).toBeTruthy() // o pintor abriu
   await usuario.click(screen.getByRole('button', { name: 'Concluir' }))
   expect(document.querySelector('[data-pintor]')).toBeNull() // voltou
+})
+
+it('pintar estruturas: barra do pincel navega entre as imagens 2D e ajusta brilho/contraste', async () => {
+  const usuario = userEvent.setup()
+  servidorFalso({})
+  const itens = [
+    item(1, { viewer_url: 'http://x/viewer?StudyInstanceUIDs=1.2.a', tipo_radiografia: 'periapical' }),
+    item(2, { viewer_url: 'http://x/viewer?StudyInstanceUIDs=1.2.b', tipo_radiografia: 'periapical' }),
+  ]
+  montarTela(<VisualizacaoSelecionadas itens={itens as never} podeCalibrar onFechar={() => {}} onTrabalhar={() => {}} />)
+  await usuario.click(screen.getByRole('button', { name: 'Pintar estruturas' }))
+  // abriu no #1 com filtro neutro
+  expect(document.querySelector('[data-pintor="101"]')?.getAttribute('data-filtro')).toBe('brightness(1) contrast(1)')
+  // navega para a proxima imagem 2D (o pintor remonta no curation_id 102)
+  await usuario.click(screen.getByRole('button', { name: 'Próxima imagem' }))
+  expect(document.querySelector('[data-pintor="102"]')).toBeTruthy()
+  await usuario.click(screen.getByRole('button', { name: 'Imagem anterior' }))
+  expect(document.querySelector('[data-pintor="101"]')).toBeTruthy()
+  // ajuste de brilho/contraste chega ao pintor
+  await usuario.click(screen.getByRole('button', { name: 'Brilho e contraste' }))
+  fireEvent.change(screen.getByLabelText('Brilho'), { target: { value: '1.4' } })
+  expect(document.querySelector('[data-pintor="101"]')?.getAttribute('data-filtro')).toContain('brightness(1.4)')
 })
 
 it('pintar estruturas: sem permissao, o botao de pintar nao aparece', () => {

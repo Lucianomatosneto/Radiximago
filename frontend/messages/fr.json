@@ -4958,7 +4958,14 @@
     "pintar": "Peindre les structures",
     "pintarDica": "Peindre les structures sur cette image (curateur)",
     "pintandoTitulo": "Peinture des structures — image #{numero}",
-    "pintarConcluir": "Terminer"
+    "pintarConcluir": "Terminer",
+    "pintarNavegar": "Naviguer entre les images",
+    "pintarAnterior": "Image précédente",
+    "pintarProxima": "Image suivante",
+    "pintarAjuste": "Luminosité et contraste",
+    "pintarBrilho": "Luminosité",
+    "pintarContraste": "Contraste",
+    "pintarResetAjuste": "Réinitialiser la luminosité et le contraste"
   },
   "AvisoSessao": {
     "titulo": "Votre session se termine dans {tempo}",
