@@ -136,6 +136,20 @@ export default function VisualizacaoSelecionadas({
   )
   const [marcacoes, setMarcacoes] = useState(true)
   const [escolhida, setEscolhida] = useState(0)
+  // "Marcacoes" como icone AMBAR ao lado do "i" (pedido 14/12): liga/desliga as
+  // marcacoes do curador sobre a imagem, na MESMA COR do "i".
+  const botaoMarcacoes = () => (
+    <button
+      type="button"
+      onClick={() => setMarcacoes((v) => !v)}
+      aria-pressed={marcacoes}
+      title={t('marcacoesDica')}
+      aria-label={t('marcacoes')}
+      className={`pointer-events-auto flex items-center justify-center rounded-md border p-1.5 ${marcacoes ? 'border-amber-300 bg-amber-300/25 text-amber-100' : 'border-amber-300/60 bg-black/70 text-amber-200 hover:border-amber-300'} ${FOCO}`}
+    >
+      <Shapes aria-hidden="true" className="h-4 w-4" />
+    </button>
+  )
   const [largura, setLargura] = useState(LARGURA_INICIAL)
   const areaRef = useRef<HTMLDivElement>(null)
   const arrastando = useRef(false)
@@ -222,6 +236,12 @@ export default function VisualizacaoSelecionadas({
   if (!item) return null
   const colunas = grade === '1x1' ? 1 : 2
   const linhas = grade === '2x2' ? 2 : 1
+  // Quando o "i" abre a curadoria (painelAberto): a area das imagens mostra SO a
+  // imagem em foco (grande) e a curadoria ocupa a metade ao lado - 50/50, sem a
+  // "coluna" separada (pedido 14/12).
+  const itensGrade = painelAberto ? [item] : naPagina
+  const gradeColunas = painelAberto ? 1 : colunas
+  const gradeLinhas = painelAberto ? 1 : linhas
   const linhasDescricao = descrever(item).filter((l) => l.marcacao === undefined)
   const chaveDef = marcacao ? `${item.curation_id}-${marcacao.id}` : ''
   // imagens marcadas para impressao/acoes (rodape). ItemSequencia ja atende
@@ -252,11 +272,8 @@ export default function VisualizacaoSelecionadas({
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => setMarcacoes((v) => !v)} aria-pressed={marcacoes} title={t('marcacoesDica')}
-                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs ${marcacoes ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}>
-          <Shapes aria-hidden="true" className="h-4 w-4" />
-          {t('marcacoes')}
-        </button>
+        {/* O "Marcacoes" saiu daqui (pedido 14/12): virou icone ambar ao lado do
+            "i" de informacoes, dentro dos controles da imagem (ver botaoMarcacoes). */}
         {/* "Image Studio" (Estacao 3D) so faz sentido para TOMOGRAFIA: para 2D
             tudo ja e inline nesta tela (entrada unica, pedido 14/12). Entao o
             botao e o duplo-clique so agem quando a imagem e tomografia. */}
@@ -275,9 +292,9 @@ export default function VisualizacaoSelecionadas({
       <div ref={areaRef} className="flex min-h-0 flex-1 gap-0">
         {/* ESQUERDA: imagens */}
         <section aria-label={t('imagens')} className="flex min-h-0 min-w-0 flex-col" style={{ width: painelAberto ? `${largura}%` : '100%' }}>
-          <div className="grid min-h-0 flex-1 gap-2" style={{ gridTemplateColumns: `repeat(${colunas}, minmax(0,1fr))`, gridTemplateRows: `repeat(${linhas}, minmax(0,1fr))` }}>
-            {naPagina.map((it, k) => {
-              const indice = pagina * porPagina + k
+          <div className="grid min-h-0 flex-1 gap-2" style={{ gridTemplateColumns: `repeat(${gradeColunas}, minmax(0,1fr))`, gridTemplateRows: `repeat(${gradeLinhas}, minmax(0,1fr))` }}>
+            {itensGrade.map((it, k) => {
+              const indice = painelAberto ? ativo : pagina * porPagina + k
               const escolhidaAgora = indice === ativo
               const rotulo = it.descricao_didatica ?? t('imagemNumero', { numero: it.numero })
               // Quadro EM FOCO e 2D com estudo DICOM: visor nativo interativo
@@ -313,6 +330,7 @@ export default function VisualizacaoSelecionadas({
                         </button>
                       )}
                       {botaoInfo()}
+                      {botaoMarcacoes()}
                     </div>
                     <span className="pointer-events-none absolute bottom-2 left-2 z-10 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-100">
                       #{it.numero}
@@ -354,7 +372,7 @@ export default function VisualizacaoSelecionadas({
               )
             })}
           </div>
-          {paginas > 1 && (
+          {paginas > 1 && !painelAberto && (
             <nav aria-label={t('paginas')} className="mt-2 flex items-center justify-center gap-2 text-xs text-slate-300">
               <button type="button" onClick={() => setPagina((p) => Math.max(0, p - 1))} disabled={pagina === 0} aria-label={t('anterior')}
                       className={`rounded-lg p-1.5 ${ALTERNAR_DESLIGADO} disabled:opacity-30 ${FOCO}`}>
@@ -388,8 +406,9 @@ export default function VisualizacaoSelecionadas({
           className={`mx-1 w-1.5 shrink-0 cursor-col-resize rounded-full bg-white/[0.06] hover:bg-teal-300/40 ${FOCO}`}
         />
 
-        {/* DIREITA: curadoria */}
-        <aside aria-label={t('painel')} className={`${VIDRO} flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl`}>
+        {/* DIREITA: curadoria - preenche a metade ao lado da imagem (50/50), como
+            uma area de imagem, e NAO como uma coluna flutuante (pedido 14/12). */}
+        <aside aria-label={t('painel')} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-slate-900/70 ring-1 ring-white/10">
           <div role="tablist" aria-label={t('modos')} className="flex items-center gap-1 border-b border-white/[0.06] p-2">
             {(['curadoria', 'estrutura'] as const).map((m) => {
               const Icone = ICONE_MODO[m]

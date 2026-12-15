@@ -20,14 +20,12 @@ import CamadaDesenhoNativo from './CamadaDesenhoNativo'
 import type { Marcacao, TipoMarcacao } from '../../lib/marcacoes'
 import { Contrast, Move, ZoomIn, Layers, Ruler, Angle, type LucideIcon } from 'lucide-react'
 
-const FERRAMENTAS_2D: NomeFerramenta2d[] = ['janela', 'mover', 'zoom', 'cortes', 'regua', 'angulo']
-
 // Grupos da barra (14/12/2026, pedido do Luciano "mais intuitiva"): cada botao
-// mostra o ICONE + o NOME, separado por funcao - VER (janela/zoom/mover),
-// NAVEGAR (cortes) e MEDIR (regua/angulo). Facilita para quem esta aprendendo.
-const GRUPOS_2D: { chave: 'ver' | 'navegar' | 'medir'; ferramentas: NomeFerramenta2d[] }[] = [
+// mostra o ICONE + o NOME, separado por uma divisoria entre VER e MEDIR (sem a
+// palavra do grupo escrita). "Passar imagens" (cortes) NAO entra: a radiografia
+// 2D e uma imagem unica, nao ha cortes para folhear.
+const GRUPOS_2D: { chave: 'ver' | 'medir'; ferramentas: NomeFerramenta2d[] }[] = [
   { chave: 'ver', ferramentas: ['janela', 'zoom', 'mover'] },
-  { chave: 'navegar', ferramentas: ['cortes'] },
   { chave: 'medir', ferramentas: ['regua', 'angulo'] },
 ]
 
@@ -150,13 +148,10 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
     <div className={`relative h-full w-full bg-black ${className ?? ''}`} data-testid="visor-nativo-2d">
       {/* barra de ferramentas (canto superior DIREITO: o esquerdo e usado pela
           caixa de dados sobreposta da Curadoria) */}
-      <div className="absolute right-2 top-2 z-10 flex max-w-[calc(100%-1rem)] flex-wrap items-stretch justify-end gap-1 rounded-md bg-black/70 p-1">
+      <div className="absolute right-2 top-2 z-10 flex max-w-[calc(100%-9rem)] flex-wrap items-stretch justify-end gap-1 rounded-md bg-black/70 p-1">
         {GRUPOS_2D.map((g, gi) => (
           <div key={g.chave} className="flex items-center gap-1">
             {gi > 0 && <span aria-hidden="true" className="mx-0.5 h-6 w-px self-center bg-white/15" />}
-            <span className="select-none px-0.5 text-[9px] font-semibold uppercase tracking-wide text-white/40" aria-hidden="true">
-              {t(`grupo.${g.chave}`)}
-            </span>
             {g.ferramentas.map((n) => {
               const Icone = ICONE_FERRAMENTA[n]
               return (

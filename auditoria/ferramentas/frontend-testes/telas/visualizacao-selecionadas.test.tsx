@@ -55,12 +55,9 @@ it('abre em 2x2 com paginas; escolhe imagem; grade 1x1/1x2; Trabalhar com a esco
   const tela = screen.getByRole('dialog', { name: 'Imagens selecionadas' })
   expect(tela.querySelectorAll('[data-celula]')).toHaveLength(4)
   expect(screen.getByText('Página 1 de 2')).toBeTruthy()
-  // painel fecha por padrao (14/12): abre pelo botao da borda
-  await usuario.click(screen.getByRole('button', { name: 'Mostrar o painel' }))
-  expect(screen.getByText('ficha da imagem 101')).toBeTruthy()
+  // navegacao na grade com o painel FECHADO (padrao)
   await usuario.click(screen.getByRole('button', { name: /Escolher a imagem 3/ }))
   expect(screen.getByText('Imagem 3 de 5')).toBeTruthy()
-  expect(screen.getByText('ficha da imagem 103')).toBeTruthy()
   await usuario.click(screen.getByRole('button', { name: 'Próxima página' }))
   expect(tela.querySelectorAll('[data-celula]')).toHaveLength(1)
   await usuario.click(screen.getByRole('button', { name: 'Uma imagem' }))
@@ -81,9 +78,18 @@ it('abre em 2x2 com paginas; escolhe imagem; grade 1x1/1x2; Trabalhar com a esco
   expect(screen.getByText('Imagem 3 de 5')).toBeTruthy()
   fireEvent.keyDown(document, { key: 'Escape' })
   expect(fechar).toHaveBeenCalled()
-  // marcacoes desligadas: so a miniatura
-  await usuario.click(screen.getByRole('button', { name: 'Marcações' }))
-  expect(tela.querySelector('[data-imagem-marcada]')).toBeNull()
+})
+
+it('o "i" abre a curadoria em 50/50: so a imagem em foco + a ficha ao lado (sem a coluna/grade)', async () => {
+  const usuario = userEvent.setup()
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={ITENS as never} onFechar={() => {}} onTrabalhar={() => {}} />)
+  const tela = screen.getByRole('dialog', { name: 'Imagens selecionadas' })
+  expect(tela.querySelectorAll('[data-celula]')).toHaveLength(4) // grade normal com o painel fechado
+  await usuario.click(screen.getByRole('button', { name: 'Mostrar o painel' }))
+  // com o painel aberto: a grade mostra SO a imagem em foco (1 quadro) e a ficha ao lado
+  expect(tela.querySelectorAll('[data-celula]')).toHaveLength(1)
+  expect(screen.getByText('ficha da imagem 101')).toBeTruthy()
 })
 
 it('Estrutura marcada: escolhe a marcacao; identificacao, como reconhecer e dados (SEM a radiografia marcada, pedido 14/12)', async () => {
@@ -214,4 +220,14 @@ it('calibracao 2D: sem permissao, o painel nao aparece', async () => {
   await usuario.click(screen.getByRole('button', { name: 'Mostrar o painel' }))
   expect(screen.getByText('ficha da imagem 101')).toBeTruthy()
   expect(screen.queryByText('Calibrar medidas')).toBeNull()
+})
+
+it('Marcacoes virou icone ambar ao lado do "i" no quadro 2D (saiu do cabecalho)', async () => {
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={[item2d()] as never} onFechar={() => {}} onTrabalhar={() => {}} />)
+  // o botao de marcacoes agora e um icone no quadro da imagem (nao mais no topo)
+  const marcacoes = screen.getByRole('button', { name: 'Marcações' })
+  expect(marcacoes).toBeTruthy()
+  // comeca ligado (marcacoes visiveis)
+  expect(marcacoes.getAttribute('aria-pressed')).toBe('true')
 })
