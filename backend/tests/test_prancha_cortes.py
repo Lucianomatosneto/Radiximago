@@ -13,7 +13,9 @@ from pydicom.uid import ExplicitVRLittleEndian, SecondaryCaptureImageStorage, ge
 from app.modules import orthanc_client
 from app.modules.audit_logs import AuditLog
 from app.modules.pasta import PastaItem
-from app.modules.prancha_cortes import CortePrancha, corte_do_dicom, montar_prancha_cortes, prancha_em_pdf
+from app.modules.prancha_cortes import (
+    CortePrancha, corte_do_dicom, filme_em_pdf, montar_filme, montar_grade, montar_prancha_cortes, prancha_em_pdf,
+)
 from app.modules.users import UserRole
 from tests.conftest import cabecalho_auth, obter_token
 
@@ -82,6 +84,25 @@ def test_monta_folhas_numeradas_com_regua_e_recusa_pedidos_ruins():
     assert pdf.startswith(b"%PDF")
 
 
+def test_montar_grade_e_filme_layouts():
+    # FILME (Grupo E, 13/12/2026): motor comum colunas x linhas + layouts do filme
+    corte = CortePrancha(imagem=_cinza(), legenda="Corte X", pixel_mm=0.2)
+    # grade 2x2 = 4 por folha -> 5 imagens dão 2 folhas
+    paginas = montar_grade([corte] * 5, "Filme", 2, 2)
+    assert len(paginas) == 2 and paginas[0].size == (1240, 1754)
+    # o filme só aceita layouts da lista (1x2, 2x2, 3x3… valem)
+    assert len(montar_filme([corte], "x", 1, 2)) == 1
+    assert len(montar_filme([corte] * 9, "x", 3, 3)) == 1
+    with pytest.raises(ValueError):
+        montar_filme([corte], "x", 5, 5)  # layout fora da lista
+    with pytest.raises(ValueError):
+        montar_grade([corte], "x", 0, 2)  # layout inválido
+    with pytest.raises(ValueError):
+        montar_grade([], "x", 2, 2)  # sem cortes
+    pdf = filme_em_pdf([corte] * 2, "Filme", 2, 1)
+    assert pdf.startswith(b"%PDF")
+
+
 def _cinza():
     from PIL import Image
 
@@ -111,6 +132,40 @@ def test_rota_so_do_dono_em_pdf_e_auditada(client, db, criar_usuario, criar_refe
         # nenhum corte legivel: avisa
         monkeypatch.setattr(orthanc_client, "obter_arquivo_instancia", lambda ident: b"lixo")
         assert client.get(f"/pasta/{item.id}/prancha", headers=cabecalho_auth(obter_token(client, dono.email))).status_code == 502
+    finally:
+        db.query(PastaItem).filter(PastaItem.id == item.id).delete()
+        db.commit()
+
+
+def test_filme_da_pasta_monta_pdf_do_dono_e_valida(client, db, criar_usuario, criar_referencia, monkeypatch):
+    # FILME (Grupo E, 13/12/2026): itens escolhidos + layout -> PDF, só do dono.
+    dono = criar_usuario(perfil=UserRole.estudante)
+    outro = criar_usuario(perfil=UserRole.estudante)
+    ref = criar_referencia()
+    item = PastaItem(usuario_id=dono.id, orthanc_reference_id=ref.id, estudo_origem_uid="1.2.3", estudo_uid="9.9.7",
+                     serie_uid=f"9.9.7.{dono.id}", numero_serie=9907, tipo="reformatacao", nome="Molar 36", parametros={},
+                     total_imagens=4, bytes=10, instancias_orthanc=["c1", "c2", "c3", "c4"])
+    db.add(item)
+    db.commit()
+    try:
+        px = np.full((40, 60), 900, dtype=np.uint16)
+        monkeypatch.setattr(orthanc_client, "obter_arquivo_instancia", lambda ident: _dicom(px, comentario=f"Corte {ident}"))
+        tok = cabecalho_auth(obter_token(client, dono.email))
+        # layout 2x2 válido -> PDF
+        r = client.get(f"/pasta/filme?item={item.id}&colunas=2&linhas=2&titulo=Meu filme", headers=tok)
+        assert r.status_code == 200, r.text
+        assert r.headers["content-type"] == "application/pdf" and r.content.startswith(b"%PDF")
+        assert "attachment" in r.headers["content-disposition"]
+        log = db.query(AuditLog).filter(AuditLog.acao == "pasta_filme", AuditLog.entidade_id == item.id).one()
+        assert "4 imagens" in log.detalhes and "Molar 36" not in log.detalhes  # auditoria sem nome dado pelo usuário
+        # layout fora da lista -> 422
+        assert client.get(f"/pasta/filme?item={item.id}&colunas=5&linhas=5", headers=tok).status_code == 422
+        # item de outro dono -> 404
+        assert client.get(f"/pasta/filme?item={item.id}&colunas=2&linhas=2",
+                          headers=cabecalho_auth(obter_token(client, outro.email))).status_code == 404
+        # nenhuma imagem legível -> 502
+        monkeypatch.setattr(orthanc_client, "obter_arquivo_instancia", lambda ident: b"lixo")
+        assert client.get(f"/pasta/filme?item={item.id}&colunas=2&linhas=2", headers=tok).status_code == 502
     finally:
         db.query(PastaItem).filter(PastaItem.id == item.id).delete()
         db.commit()

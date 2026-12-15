@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
+import { RotateCw, Shapes, Lightbulb } from 'lucide-react'
 import MiniaturaImagem from './MiniaturaImagem'
 import ImagemPrincipalMarcada from './detalhe/ImagemPrincipalMarcada'
 import CompartilharImagem from './compartilhar/CompartilharImagem'
@@ -24,6 +25,8 @@ import { BotaoAnexosImagem } from './anexos/AnexosCuradoria'
 // grande); o OHIF continua sendo o visualizador das radiografias.
 const EstacaoTrabalho = dynamic(() => import('./estacao/EstacaoTrabalho'), { ssr: false })
 import type { Marcacao } from '../lib/marcacoes'
+import { estudoDe } from '../lib/viewerUrl'
+import VisualizadorNativo2D from './visualizador/VisualizadorNativo2D'
 import type { InfoCompartilhamento } from './compartilhar/AnotacoesCompartilhadas'
 import { textoMarcacao } from '../lib/descricaoCuradoria'
 import { girarMarcacoes } from '../lib/orientacao'
@@ -57,16 +60,6 @@ export interface ItemSequencia {
 
 const CLASSE_BOTAO_COMPACTO =
   'rounded-md border border-base-border bg-base-surface/80 px-3 py-1 text-xs text-slate-200 hover:border-brand hover:text-brand-300 disabled:opacity-60'
-
-// StudyInstanceUID dentro do viewer_url (".../viewer?StudyInstanceUIDs=<uid>")
-function estudoDe(viewerUrl: string | null): string | null {
-  if (!viewerUrl) return null
-  try {
-    return new URL(viewerUrl).searchParams.get('StudyInstanceUIDs')
-  } catch {
-    return null
-  }
-}
 
 function origemDe(viewerUrl: string | null): string | null {
   if (!viewerUrl) return null
@@ -157,6 +150,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
     [itensRecebidos, marcacoesGiradas]
   )
   const t = useTranslations('Visualizador')
+  const tToggle = useTranslations('Curadoria.visualizador')
   const tDescricao = useTranslations('DescricaoCuradoria')
   const tLocais = useTranslations('MarcacoesLocais')
   const tEstacao = useTranslations('Estacao')
@@ -173,6 +167,8 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   const [mensagem, setMensagem] = useState('')
   const [erro, setErro] = useState('')
   const [telaCheia, setTelaCheia] = useState(false)
+  // alternador beta: OHIF (padrao) x visor 2D nativo (so em imagem unica, nao na grade)
+  const [nativo, setNativo] = useState(false)
   const [infoSerie, setInfoSerie] = useState<InfoSerie | null>(null)
   // tomografia: abre na Estacao; "Voltar" da Estacao guarda aqui qual imagem
   // a pessoa preferiu ver no visualizador antigo (OHIF)
@@ -238,6 +234,13 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   // ferramentas so, imagens lado a lado, como nos PACS. Se alguma imagem
   // da pagina nao tiver estudo no OHIF, cai na grade de imagens simples.
   const urlGrade = emGrade ? montarUrlGrade(itensPagina, grade) : null
+  // GRID NATIVO (beta): so em grades PEQUENAS (ate 4 quadros = 2x2) e com todos
+  // os itens da pagina tendo estudo DICOM. Cada quadro e um VisualizadorNativo2D
+  // com motor proprio; limitamos a 4 para nao estourar os contextos WebGL do
+  // navegador (grades maiores, 8/10, seguem no OHIF). Ver PLANO do grid nativo.
+  const MAX_CELULAS_NATIVO = 4
+  const todosComEstudoPagina = itensPagina.length > 0 && itensPagina.every((it) => !!estudoDe(it.viewer_url))
+  const podeNativoGrade = emGrade && celulas <= MAX_CELULAS_NATIVO && todosComEstudoPagina
   const origemOhif = origemDe(itens.find((i) => i.viewer_url)?.viewer_url ?? null)
 
   // Ao clicar numa imagem dentro do OHIF, ele avisa qual estudo ficou
@@ -1107,9 +1110,12 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
         className="relative flex flex-1 items-center justify-center overflow-hidden transition-[padding] duration-200"
         // Quadro de informacoes na metade direita: com o OHIF, o visualizador
         // continua com a largura toda (barra de ferramentas de ponta a ponta)
-        // e o proprio OHIF encolhe so a area das imagens (espacoDireita); sem
-        // o OHIF, a area encolhe para a metade esquerda.
-        style={encolherArea && !ohifUnico ? { paddingRight: '50%' } : undefined}
+        // e o proprio OHIF encolhe so a area das imagens (espacoDireita). Sem o
+        // OHIF, a area encolhe para a metade esquerda - isso vale para a imagem
+        // estatica (sem estudo) E para o visor nativo (que, ao contrario do
+        // OHIF, nao se encolhe sozinho; sem isto a radiografia ficava cortada
+        // atras do quadro).
+        style={encolherArea && (!ohifUnico || nativo) ? { paddingRight: '50%' } : undefined}
       >
         {/* Seta de voltar (pagina/imagem anterior), colada na borda esquerda. */}
         <div
@@ -1139,7 +1145,38 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
           )}
         </div>
 
-        {emGrade && urlGrade ? (
+        {nativo && podeNativoGrade ? (
+          // GRID NATIVO (beta, ate 2x2): uma grade CSS de visores nativos
+          // independentes, um por estudo. Cada um com suas marcacoes. Layouts
+          // maiores (8/10) nao caem aqui (podeNativoGrade limita a 4).
+          <div
+            className="grid h-full w-full gap-1 px-14 sm:px-16"
+            style={{
+              gridTemplateColumns: `repeat(${grade.colunas}, minmax(0, 1fr))`,
+              gridTemplateRows: `repeat(${grade.linhas}, minmax(0, 1fr))`,
+            }}
+          >
+            {itensPagina.map((item) => {
+              const est = estudoDe(item.viewer_url)
+              return (
+                <div key={item.curation_id} className="relative min-h-0 min-w-0 overflow-hidden rounded-md bg-black">
+                  {est && (
+                    <VisualizadorNativo2D
+                      key={`nativo-grade-${item.curation_id}`}
+                      estudo={est}
+                      serie={null}
+                      marcacoes={item.marcacoes ?? []}
+                      mostrarMarcacoes={mostraMarcacaoDe(item)}
+                    />
+                  )}
+                  <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-sm bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-200">
+                    #{item.numero}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        ) : emGrade && urlGrade ? (
           // UMA tela, um visualizador: o OHIF divide a propria area de
           // imagens na grade escolhida (ver montarUrlGrade). A "key" faz o
           // OHIF recarregar so quando muda a pagina ou o layout.
@@ -1232,6 +1269,20 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
               })}
             </div>
           </div>
+        ) : nativo && estudoAtual ? (
+          // VISOR NATIVO (beta, so imagem unica): desenha a imagem e as
+          // marcacoes do curador com o Cornerstone, no lugar do OHIF. A grade
+          // de varios estudos nao vem para ca (fica no OHIF). Giro e marcacoes
+          // locais ainda nao entram no nativo aqui.
+          <div className="relative h-full w-full flex-1">
+            <VisualizadorNativo2D
+              key={`nativo-${atual.curation_id}`}
+              estudo={estudoAtual}
+              serie={serieAtual?.series_instance_uid ?? null}
+              marcacoes={marcacoes}
+              mostrarMarcacoes={mostrarMarcacao}
+            />
+          </div>
         ) : urlComSerie ? (
           // As marcacoes do curador sao desenhadas DENTRO do OHIF (ver
           // ohif/app-config.template.js): a imagem e a mesma com ou sem
@@ -1265,6 +1316,22 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
               />
             )}
           </div>
+        )}
+
+        {/* alternador beta OHIF x nativo (imagem unica, ou grade pequena ate 2x2) */}
+        {((!emGrade && estudoAtual) || podeNativoGrade) && (
+          <button
+            type="button"
+            onClick={() => setNativo((v) => !v)}
+            aria-pressed={nativo}
+            title={nativo ? tToggle('usarOhif') : tToggle('usarNativo')}
+            className={`absolute left-1/2 top-3 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold backdrop-blur-sm transition ${
+              nativo ? 'border-sky-400 bg-sky-500 text-white' : 'border-sky-400/60 bg-sky-400/15 text-sky-200 hover:bg-sky-400/25'
+            }`}
+          >
+            {nativo ? tToggle('ohifRotulo') : tToggle('nativoRotulo')}
+            {!nativo && <span className="rounded-sm bg-sky-400/30 px-1 text-[10px] uppercase">{tToggle('beta')}</span>}
+          </button>
         )}
 
         {/* Selo das marcacoes do curador no canto da imagem (layout de 1) */}
@@ -1414,7 +1481,6 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
                 rotuloAcao={t('baixarEstaImagem')}
                 onAcao={baixarUnico}
                 desativado={baixandoUnico}
-                modo="baixar"
                 grupos={gruposPrancha}
                 className={CLASSE_BOTAO_COMPACTO}
               />
@@ -1507,10 +1573,7 @@ function SelosImagem({
           aria-label={dicaGirar}
           className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-amber-300/60 bg-black/70 px-2 py-0.5 text-[11px] font-bold text-amber-200 backdrop-blur-sm transition hover:border-amber-300"
         >
-          R{' '}
-          <span aria-hidden="true" className={`text-[13px] leading-none ${girando ? 'inline-block animate-spin' : ''}`}>
-            ⟳
-          </span>
+          <RotateCw className={`h-3.5 w-3.5 ${girando ? 'animate-spin' : ''}`} aria-hidden="true" />
         </button>
       )}
       {total > 0 && (
@@ -1528,10 +1591,7 @@ function SelosImagem({
               : 'border-amber-300/60 bg-black/70 text-amber-200 hover:border-amber-300'
           }`}
         >
-          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-            <ellipse cx="12" cy="12" rx="9" ry="6.5" />
-            <path d="M4 20l4-4" />
-          </svg>
+          <Shapes className="h-3.5 w-3.5" aria-hidden="true" />
           {total}
         </button>
       )}
@@ -1553,10 +1613,7 @@ function SelosImagem({
               : 'border-amber-300/60 bg-black/70 text-amber-200 hover:border-amber-300'
           }`}
         >
-          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" strokeLinecap="round" />
-          </svg>
+          <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       )}
       <EtiquetaMarcacoes

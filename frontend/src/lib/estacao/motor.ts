@@ -18,6 +18,7 @@
 import * as core from '@cornerstonejs/core'
 import * as tools from '@cornerstonejs/tools'
 import { criarLinhasRadix } from './linhas'
+import { cabecalhosCorte } from './cabecalhos'
 import dicomImageLoader from '@cornerstonejs/dicom-image-loader'
 import { registerDefaultProviders } from '@cornerstonejs/metadata'
 
@@ -52,7 +53,10 @@ export function iniciarMotor(): Promise<void> {
   pronto = (async () => {
     registerDefaultProviders()
     const nucleos = typeof navigator !== 'undefined' && navigator.hardwareConcurrency ? navigator.hardwareConcurrency : 2
-    dicomImageLoader.init({ maxWebWorkers: Math.max(1, Math.min(4, Math.floor(nucleos / 2))) })
+    dicomImageLoader.init({
+      maxWebWorkers: Math.max(1, Math.min(4, Math.floor(nucleos / 2))),
+      beforeSend: () => cabecalhosCorte(),
+    })
     core.volumeLoader.registerUnknownVolumeLoader(core.cornerstoneStreamingImageVolumeLoader as never)
     core.volumeLoader.registerVolumeLoader('cornerstoneStreamingImageVolume', core.cornerstoneStreamingImageVolumeLoader as never)
     await core.init({

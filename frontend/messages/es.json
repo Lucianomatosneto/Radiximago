@@ -949,6 +949,30 @@
       "botaoCopiar": "Copiar",
       "copiado": "Copiado ✓",
       "copiar": "Copiar {rotulo}"
+    },
+    "nativo": {
+      "titulo": "Visor nativo",
+      "beta": "beta",
+      "carregando": "Cargando imagen…",
+      "erro": "No se pudo cargar la imagen.",
+      "tentar": "Intentar de nuevo",
+      "janela": "Brillo/contraste",
+      "mover": "Mover",
+      "zoom": "Zoom",
+      "cortes": "Pasar imágenes",
+      "regua": "Regla",
+      "angulo": "Ángulo",
+      "forma": {
+        "oval": "Óvalo",
+        "retangulo": "Rectángulo",
+        "seta": "Flecha"
+      },
+      "grupo": {
+        "ver": "Ver",
+        "navegar": "Navegar",
+        "medir": "Medir"
+      },
+      "verNoOhif": "Ver en OHIF"
     }
   },
   "Curadoria": {
@@ -1014,7 +1038,12 @@
       "sugestaoEnviada": "Enviada al curador. Él revisa sus marcaciones y decide si la publica en el banco de imágenes.",
       "sugestaoGuardada": "Guardada en Mis imágenes con sus marcaciones. Puede continuar y enviarla al curador después.",
       "avisoModoProfessor": "Usted está marcando las imágenes que envió. Complete la ficha y los dibujos y elija \"Enviar al curador\" (él revisa y publica en el banco de imágenes) o \"Guardar en Mis imágenes\" (queda solo con usted).",
-      "erroSemResposta": "El servidor no respondió o tuvo un error interno. Si continúa, avise al soporte (registro: docker compose logs radix-api)."
+      "erroSemResposta": "El servidor no respondió o tuvo un error interno. Si continúa, avise al soporte (registro: docker compose logs radix-api).",
+      "modo": {
+        "titulo": "Modo de curaduría",
+        "completa": "Completa",
+        "metadados": "Solo anonimización y región"
+      }
     },
     "dadosSobrepostos": {
       "status": "Estado",
@@ -1056,7 +1085,12 @@
       "naoDisponivel": "No fue posible cargar el visor para esta imagen.",
       "marcarImagem": "Marcar imagen",
       "fecharMarcacao": "Cerrar marcación",
-      "atalhoMarcar": "Abrir/cerrar la imagen para marcación (tecla M)"
+      "atalhoMarcar": "Abrir/cerrar la imagen para marcación (tecla M)",
+      "nativoRotulo": "Nativo",
+      "ohifRotulo": "OHIF",
+      "beta": "beta",
+      "usarNativo": "Probar el visor nativo (beta)",
+      "usarOhif": "Volver a OHIF"
     },
     "marcador": {
       "removerMarcacao": "✕ Quitar marcación",
@@ -2134,7 +2168,8 @@
     "salvandoMinhas": "Guardando en Mis imágenes…",
     "minhasSalvas": "{total, plural, one {1 imagen está} other {# imágenes están}} en Mis imágenes.",
     "minhasFalhas": "{total, plural, one {1 imagen no pudo guardarse} other {# imágenes no pudieron guardarse}}.",
-    "salvarMinhasDica": "Guarda {total, plural, one {1 imagen} other {# imágenes}} en Mis imágenes (las seleccionadas; sin selección, todas)"
+    "salvarMinhasDica": "Guarda {total, plural, one {1 imagen} other {# imágenes}} en Mis imágenes (las seleccionadas; sin selección, todas)",
+    "imprimir": "Imprimir"
   },
   "Compartilhar": {
     "titulo": "Enviar a otra persona de Rádix",
@@ -2530,7 +2565,8 @@
     "opcaoMenu": {
       "baixar": "Descargar lámina con información…",
       "imprimir": "Imprimir lámina con información…",
-      "email": "Enviar lámina por correo…"
+      "email": "Enviar lámina por correo…",
+      "geral": "Imprimir / Guardar como…"
     },
     "opcaoMenuDica": "1, 2 o 3 imágenes por hoja, con los datos que usted elija",
     "confirmarTitulo": "Confirmar el envío por correo",
@@ -2561,7 +2597,17 @@
     "previa": "Vista previa de la lámina",
     "atualizarPrevia": "Actualizar la vista previa",
     "previaTitulo": "Vista previa de la lámina",
-    "fecharPrevia": "Cerrar la vista previa"
+    "fecharPrevia": "Cerrar la vista previa",
+    "layoutTitulo": "Diseño (cuadrícula)",
+    "layoutEmpilhado": "Apilado",
+    "layoutDicaUma": "una debajo de la otra",
+    "layoutDica": "{n} por hoja",
+    "abasRotulo": "Formato de salida",
+    "aba": {
+      "baixar": "Guardar como",
+      "imprimir": "Imprimir",
+      "email": "Enviar por email"
+    }
   },
   "SegundaOpiniao": {
     "titulo": "Segunda opinión",
@@ -3973,6 +4019,7 @@
     "voltar": "Volver",
     "carregando": "Cargando…",
     "carregandoVolume": "Cargando el volumen… {pct}%",
+    "previaCorte": "Vista previa — cargando el volumen…",
     "resumoSerie": "Serie {numero} · {cortes} cortes · {modalidade}",
     "opcaoSerie": "Serie {numero} · {cortes} cortes",
     "layouts": "Diseños",
@@ -3988,6 +4035,8 @@
     "abrirPainel": "Abrir el panel",
     "fecharPainel": "Contraer el panel",
     "painel": "Panel de ajustes",
+    "acessarRecursos": "Acceda a los recursos aquí",
+    "pastaAtalhos": "También guardados en este examen",
     "ferramentas": "Herramientas",
     "navegacao": "Navegación",
     "medidas": "Medidas",
@@ -4024,7 +4073,7 @@
       "tresD": "3D",
       "medidas": "Medidas ({n})",
       "gerar": "Reformateo por el eje elegido",
-      "ficha": "Ficha de la curaduría y anotaciones",
+      "ficha": "Hallazgos de la curaduría y anotaciones",
       "momentos": "Mejores momentos",
       "protocolos": "Protocolos de 1 clic",
       "aula": "Clase guiada y ejercicio",
@@ -4047,6 +4096,7 @@
     "espessura": "Espesor del corte",
     "espessuraMm": "{mm} mm",
     "corteFino": "Corte fino (resolución del vóxel)",
+    "espessuraManual": "Otro espesor (mm)",
     "fino": "Fino",
     "modoProjecao": "Modo del corte grueso",
     "modo": {
@@ -4061,6 +4111,7 @@
     },
     "espessuraDica": "Fino = la resolución original del examen. Los cortes gruesos (mm) suman varios cortes en el modo elegido; no se reduce nada en el volumen.",
     "obliquoDica": "Con la herramienta Líneas: arrastre una línea para mover el corte; arrastre la bolita de color de la punta para GIRAR el plano y angular el corte según la estructura.",
+    "obliquoVistas": "Ajustar el 3D",
     "limiarOsso": "Umbral",
     "limiarOssoRotulo": "Umbral del 3D (HU)",
     "automatico": "automático",
@@ -4108,7 +4159,7 @@
       "pastaBotao": "Guardar",
       "pastaBotaoPainel": "Guardar en mi carpeta",
       "salvando": "Guardando en la carpeta…",
-      "salvaNaPasta": "Guardado en su carpeta: {cortes} imágenes. Véalo en \"Mi carpeta\" abajo.",
+      "salvaNaPasta": "Guardado en su carpeta: {cortes} imágenes. Véalo en \"Carpeta del examen\" abajo.",
       "publicarDica": "Curaduría: la serie entra en el estudio y todos los que pueden ver el estudio también la ven."
     },
     "planoDaSerie": "Plano de la serie",
@@ -4170,7 +4221,7 @@
       "titulo": "Recorte inclinado",
       "digitar": "Ángulo del recorte inclinado (grados)",
       "grupo": "Inclinar el plano para el recorte",
-      "dica": "Inclina el plano aquí, marca Inicio y Fin (superior e inferior) abajo y guarda en Mi carpeta — el recorte sale inclinado."
+      "dica": "Inclina el plano aquí, marca Inicio y Fin (superior e inferior) abajo y guarda en Carpeta del examen — el recorte sale inclinado."
     },
     "giro": {
       "titulo": "Líneas en el {plano}",
@@ -4180,7 +4231,9 @@
       "digitar": "Ángulo de las líneas (grados)",
       "exemplo": "ej.: 15",
       "aplicar": "Aplicar",
-      "dica": "Gira las líneas del cuadro activo alrededor del cruce, sin arrastrar. Las teclas [ y ] giran 1°; con Shift, 5°. Escriba el ángulo y presione Enter para ir directo a él."
+      "dica": "Gira las líneas del cuadro activo alrededor del cruce, sin arrastrar. Las teclas [ y ] giran 1°; con Shift, 5°. Escriba el ángulo y presione Enter para ir directo a él.",
+      "desfazer": "Deshacer",
+      "refazer": "Rehacer"
     },
     "girarUm": "Girar líneas 1°",
     "girarCinco": "Girar líneas 5°",
@@ -4229,11 +4282,14 @@
       "aproximar": "Acercar (zoom +)",
       "afastar": "Alejar (zoom −)",
       "mover": "Mover la imagen: presione aquí y arrastre",
-      "janela": "Brillo y contraste: presione aquí y arrastre (lados = contraste, arriba/abajo = brillo)"
+      "janela": "Brillo y contraste: presione aquí y arrastre (lados = contraste, arriba/abajo = brillo)",
+      "barraCortes": "Pasar los cortes de {plano} (arrastre)"
     },
     "pasta": {
-      "secao": "Mi carpeta de este estudio ({n})",
-      "lista": "Ítems de mi carpeta",
+      "secao": "Carpeta del examen ({n})",
+      "nomePasta": "Nombre de esta carpeta (opcional)",
+      "nomePastaExemplo": "ej.: Estudio del diente 36",
+      "lista": "Ítems de la carpeta del examen",
       "vazia": "Todavía no hay nada guardado. Use \"Guardar en mi carpeta\" (reformateo) o la adquisición en rotación del 3D.",
       "espaco": "Espacio usado en la carpeta",
       "espacoUsado": "{usado} de {limite} usados",
@@ -4241,7 +4297,17 @@
       "tipo": {
         "reformatacao": "Reformateo",
         "rotacao3d": "Rotación 3D",
-        "panoramica": "Panorámica"
+        "panoramica": "Panorámica",
+        "recorte": "Recorte",
+        "angulo3d": "Ángulo 3D",
+        "filme": "Película"
+      },
+      "subpasta": {
+        "reformatacoes": "Reformateos",
+        "recortes": "Recortes",
+        "panoramicas": "Panorámicas",
+        "tresD": "3D",
+        "filmes": "Películas"
       },
       "semNome": "sin nombre",
       "nome": "Nombre (opcional)",
@@ -4294,7 +4360,32 @@
       "expira": "Sale de la carpeta el {data}",
       "prazo": "Cada ítem queda {anos, plural, one {1 año} other {# años}} y después se borra solo. Para conservarlo, descargue el ZIP. Si la cuenta se elimina, la carpeta se va con ella.",
       "prancha": "Lámina PDF",
-      "pranchaDica": "Hoja A4 con los cortes numerados, la leyenda y una regla de 10 mm (12 por hoja), para imprimir"
+      "pranchaDica": "Hoja A4 con los cortes numerados, la leyenda y una regla de 10 mm (12 por hoja), para imprimir",
+      "arrastarAbrir": "Arrastre al centro para abrir",
+      "filme": {
+        "botao": "Montar película de impresión",
+        "titulo": "Montar película de impresión",
+        "escolha": "Elija las imágenes",
+        "layout": "Formato (columnas × filas)",
+        "nome": "Nombre (opcional)",
+        "nomeExemplo": "Ej.: Reformateos del 36",
+        "aviso": "Uso educativo — imágenes anonimizadas, no validado para diagnóstico.",
+        "gerar": "Generar película ({n})",
+        "gerando": "Generando…",
+        "fechar": "Cerrar",
+        "semSelecao": "Elija al menos una imagen.",
+        "erro": "No se pudo generar la película.",
+        "previa": "Previsualizar ({n} cuadros)",
+        "previaCarregando": "Montando vista previa…",
+        "previaTitulo": "Vista previa de la película",
+        "previaAlt": "Cuadro {n} de la vista previa",
+        "erroPrevia": "No se pudo montar la vista previa.",
+        "salvar": "Guardar en Mis imágenes",
+        "salvando": "Guardando…",
+        "salvo": "Película guardada en Mis imágenes.",
+        "erroSalvar": "No se pudo guardar la película.",
+        "precisaPrevia": "Previsualice la película antes de guardar."
+      }
     },
     "voltarVisualizador": "Visor",
     "sequencia": "Imágenes de la secuencia",
@@ -4335,9 +4426,10 @@
       "publicarTexto": "La panorámica y cerca de {cortes} cortes transversales entran en el estudio como series nuevas; todos los que pueden ver el estudio también las ven.",
       "publicarBotao": "Publicar",
       "cancelar": "Cancelar",
-      "salvaNaPasta": "Guardado en su carpeta: {total} imágenes (panorámica + cortes). Véalo en \"Mi carpeta\".",
+      "salvaNaPasta": "Guardado en su carpeta: {total} imágenes (panorámica + cortes). Véalo en \"Carpeta del examen\".",
       "publicada": "Publicada en el estudio: panorámica + {cortes} cortes transversales.",
-      "erro": "No fue posible generar la panorámica. Intente de nuevo."
+      "erro": "No fue posible generar la panorámica. Intente de nuevo.",
+      "arrastarLargura": "Arrastre para ajustar el ancho"
     },
     "medidasEscala": "Medidas en milímetros calculadas del propio examen (tamaño del píxel y espaciado entre cortes del DICOM), no del tamaño de la pantalla.",
     "medidasSemEscala": "Este examen no informa el tamaño del píxel (Pixel Spacing): las medidas aparecen, pero la escala en milímetros NO está garantizada.",
@@ -4345,10 +4437,10 @@
     "momentos": {
       "dica": "Registre el corte que importa: la imagen del cuadro elegido, con plano, corte y posición. Solo usted lo ve; se puede incluir en la lámina.",
       "registrar": "Registrar este momento",
-        "salvarPasta": "Guardar en Mi carpeta",
-        "salvarPastaDica": "Guarda estos ángulos como un ítem en Mi carpeta; luego puedes generar la lámina en PDF allí.",
-        "salvoPasta": "{n, plural, one {1 ángulo guardado} other {# ángulos guardados}} en Mi carpeta. Genera la lámina en PDF allí.",
-        "erroPasta": "No se pudo guardar en Mi carpeta.",
+      "salvarPasta": "Guardar en Carpeta del examen",
+      "salvarPastaDica": "Guarda estos ángulos como un ítem en Carpeta del examen; luego puedes generar la lámina en PDF allí.",
+      "salvoPasta": "{n, plural, one {1 ángulo guardado} other {# ángulos guardados}} en Carpeta del examen. Genera la lámina en PDF allí.",
+      "erroPasta": "No se pudo guardar en Carpeta del examen.",
       "novo": "Nuevo mejor momento",
       "corte": "corte {n} de {total}",
       "estrutura": "Estructura anatómica",
@@ -4393,13 +4485,13 @@
       "abrirImagem": "Ver la imagen {n}"
     },
     "recorte": {
-      "salvarPrancha": "Guardar recorte en Mi carpeta",
+      "salvarPrancha": "Guardar recorte en Carpeta del examen",
       "salvando": "Guardando…",
       "titulo": "Guardar recorte de cortes",
-      "texto": "Se guardarán en Mi carpeta los cortes {primeiro} a {ultimo} ({cortes} en total). Luego puedes generar la lámina en PDF allí.",
-      "botao": "Guardar en Mi carpeta",
+      "texto": "Se guardarán en Carpeta del examen los cortes {primeiro} a {ultimo} ({cortes} en total). Luego puedes generar la lámina en PDF allí.",
+      "botao": "Guardar en Carpeta del examen",
       "precisaAxial": "Marca el Inicio y el Fin en el cuadro Axial para recortar los cortes originales.",
-      "salvo": "{cortes, plural, one {1 corte guardado} other {# cortes guardados}} en Mi carpeta. Genera la lámina en PDF allí.",
+      "salvo": "{cortes, plural, one {1 corte guardado} other {# cortes guardados}} en Carpeta del examen. Genera la lámina en PDF allí.",
       "erro": "No se pudo guardar el recorte."
     },
     "faixa": {
@@ -4638,7 +4730,7 @@
         "dica": "Trazar la arcada en el axial y generar la panorámica con cortes transversales"
       },
       "pasta": {
-        "nome": "Mi carpeta",
+        "nome": "Carpeta del examen",
         "dica": "Sus series generadas: ver, abrir, ZIP, lámina en PDF y adquisición en rotación del 3D"
       },
       "momentos": {
@@ -4658,8 +4750,8 @@
         "dica": "Estructuras pintadas por la curaduría mostradas dentro del 3D"
       },
       "ficha": {
-        "nome": "Ficha",
-        "dica": "Información de la ficha de la imagen"
+        "nome": "Hallazgos",
+        "dica": "Información de los hallazgos de la imagen"
       },
       "video": {
         "nome": "Video",
@@ -4774,7 +4866,8 @@
         "rodape": "Rádix Imago — uso educativo y de investigación. No es un informe ni documento clínico."
       }
     },
-    "nomeMedidaPadrao": "Medida {n}"
+    "nomeMedidaPadrao": "Medida {n}",
+    "infoSerie": "Información de la serie (mostrar/ocultar)"
   },
   "Enviar": {
     "botao": "Enviar",
@@ -4795,6 +4888,8 @@
     "salvarComoDica": "PDF, PNG o ZIP, eligiendo qué incluir; también se puede imprimir",
     "enviarEmail": "Enviar por correo",
     "enviarEmailDica": "Lámina en PDF a su propio correo",
+    "imprimir": "Imprimir",
+    "imprimirDica": "Abre la lámina para imprimir",
     "compartilhar": "Compartir",
     "compartilharDica": "Compartir con personas o grupos de Rádix, o invitar a quien aún no está registrado",
     "compartilharTitulo": "{n, plural, one {Compartir 1 imagen} other {Compartir # imágenes}}",
@@ -4833,19 +4928,27 @@
     },
     "marcacoes": "Marcaciones",
     "marcacoesDica": "Mostrar u ocultar las marcaciones del curador en las imágenes",
-    "trabalhar": "Trabajar con la imagen",
+    "trabalhar": "Image Studio",
     "trabalharDica": "Abre la imagen elegida en el visor completo, con medidas, ventanas, MPR y 3D (tomografía)",
     "fechar": "Cerrar",
     "imagens": "Imágenes",
     "imagemNumero": "Imagen {numero}",
-    "escolherImagem": "Elegir la imagen {numero} (doble clic: trabajar con la imagen)",
-    "tomografiaDica": "Tomografía — use “Trabajar con la imagen”",
+    "escolherImagem": "Elegir la imagen {numero} (doble clic: abrir en Image Studio)",
+    "tomografiaDica": "Estudio volumétrico — use “Image Studio”",
     "paginas": "Páginas",
     "anterior": "Página anterior",
     "proxima": "Página siguiente",
     "pagina": "Página {atual} de {total}",
     "divisoria": "Divisor entre las imágenes y el panel (arrastre o use las flechas)",
     "painel": "Información de la imagen elegida",
+    "calibrarMedidas": "Calibrar medidas",
+    "recolherPainel": "Ocultar el panel",
+    "abrirPainel": "Mostrar el panel",
+    "girar": "Girar la imagen en la pantalla",
+    "holofoteLigar": "Encender el foco (resaltar la marcación)",
+    "holofoteDesligar": "Apagar el foco",
+    "selecionarImpressao": "Seleccionar esta imagen para impresión y acciones",
+    "selecionadasImpressao": "{n} seleccionadas",
     "modos": "Qué mostrar en el panel",
     "modo": {
       "curadoria": "Curaduría",
@@ -4858,7 +4961,25 @@
     "identificacao": "Identificación",
     "comoReconhecer": "Cómo se reconoce en la imagen",
     "verDescricao": "Ver la descripción y los hallazgos radiográficos",
-    "complementares": "Información de la curaduría"
+    "complementares": "Información de la curaduría",
+    "estruturas": "Estructuras",
+    "estruturasDica": "Mostrar u ocultar las estructuras pintadas por el curador",
+    "pintar": "Pintar estructuras",
+    "pintarDica": "Pintar estructuras sobre esta imagen (curador)",
+    "pintandoTitulo": "Pintando estructuras — imagen #{numero}",
+    "pintarConcluir": "Finalizar",
+    "pintarNavegar": "Navegar entre las imágenes",
+    "pintarAnterior": "Imagen anterior",
+    "pintarProxima": "Imagen siguiente",
+    "pintarAjuste": "Brillo y contraste",
+    "pintarBrilho": "Brillo",
+    "pintarContraste": "Contraste",
+    "pintarResetAjuste": "Restablecer brillo y contraste",
+    "pintarZoom": "Zoom",
+    "pintarZoomMais": "Acercar",
+    "pintarZoomMenos": "Alejar",
+    "pintarZoomAjustar": "Ajustar a la pantalla",
+    "pintarMover": "Mover"
   },
   "AvisoSessao": {
     "titulo": "Su sesión termina en {tempo}",

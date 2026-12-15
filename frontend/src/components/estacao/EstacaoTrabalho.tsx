@@ -23,12 +23,13 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Clapperboard,
   ArrowLeft, ArrowUpRight, Camera, LogOut, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, Columns3, Contrast, Crosshair, Expand, Keyboard, LayoutGrid,
   LayoutPanelLeft, Maximize2, Minimize2, Move, PanelRightClose, PanelRightOpen, RotateCcw, Ruler, Scan, Shrink, Square,
-  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, Undo2, Redo2, Wand2, Activity, SquareStack, Rotate3d, Scissors, Spline, FolderOpen, Star, GraduationCap, Bone, Shapes, FileText, Download, X, type LucideIcon,
+  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, Undo2, Redo2, Wand2, Activity, SquareStack, Rotate3d, Scissors, Spline, FolderOpen, Star, GraduationCap, Bone, Shapes, FileText, Download, X, PanelTopOpen, Eye, EyeOff, type LucideIcon,
 } from 'lucide-react'
 import { useConfirmacao } from '../useConfirmacao'
 import { Pilula, Secao } from './partes'
 import MelhoresMomentos from './MelhoresMomentos'
 import EstruturasNo3d from './EstruturasNo3d'
+import PreviaCorte2d from './PreviaCorte2d'
 import PastaPessoal, { type ItemPasta } from './PastaPessoal'
 import MiniaturasGeradas from './MiniaturasGeradas'
 import AulaGuiada, { type EstadoTela, type GeomLesao, type PassoAula } from './AulaGuiada'
@@ -40,12 +41,12 @@ import GravarVideo from './GravarVideo'
 import PlanejamentoImplante, { CamadaPlanejamento, type EstadoPlanejamento } from './PlanejamentoImplante'
 import { MARGEM_PADRAO_MM, folgaAoCanal } from '../../lib/estacao/implante'
 import {
-  LIMITES_FAIXA, cortesPorEspessura, faixaDasMarcas, intervaloPorQuantidade, mesmoPlano, planosDaFaixa, problemaDaFaixa,
+  LIMITES_FAIXA, cortesPorEspessura, faixaDasMarcas, intervaloPorQuantidade, limitarEspessuraManual, mesmoPlano, planosDaFaixa, problemaDaFaixa,
   type MarcaCorte, type ModoFaixa,
 } from '../../lib/estacao/inicioFim'
 import PainelPanoramica from './PainelPanoramica'
 import CalibrarMedidas from './CalibrarMedidas'
-import { MAX_PONTOS, caminhoSuave, type PontoArcada } from '../../lib/estacao/arcada'
+import { LIMITES, MAX_PONTOS, caminhoSuave, escalaTelaPorMm, faixasLaterais, larguraArrastada, limitar, meioDaCurva, type Parametro, type PontoArcada } from '../../lib/estacao/arcada'
 import { PREDEFINICOES_3D, SEM_RECORTE, VISTAS_3D, type ModoRecorte, type Predefinicao3d, type Recorte } from '../../lib/estacao/transferencia'
 import { JANELAS, type ChaveJanela } from '../../lib/estacao/escala'
 import { PROTOCOLOS, type Protocolo } from '../../lib/estacao/protocolos'
@@ -75,8 +76,11 @@ const MEDIDAS_BARRA: { nome: NomeFerramenta; icone: LucideIcon; tecla: string }[
   { nome: 'seta', icone: ArrowUpRight, tecla: 'T' },
 ]
 // filtros prontos (05/12/2026, Onda 1): realce de bordas e suavizacao do ruido
+// "suave" liga a interpolação LINEAR (suaviza o granulado); "bordas" usa
+// NEAREST (suave:0 -> pixels reais, mais duro). "normal" = suave por padrão
+// (o volume já carrega com interpolação linear).
 const FILTROS = [
-  { chave: 'normal', nitidez: 0, suave: 0 },
+  { chave: 'normal', nitidez: 0, suave: 1 },
   { chave: 'bordas', nitidez: 0.6, suave: 0 },
   { chave: 'suave', nitidez: 0, suave: 0.5 },
 ] as const
@@ -94,7 +98,16 @@ export const ESPESSURA_PADRAO_PROJECAO = 10
 function areas(layout: Layout, ativo: Plano): { colunas: string; linhas: string; area: Partial<Record<Plano, string>> } {
   if (layout === 'quatro') return { colunas: '1fr 1fr', linhas: '1fr 1fr', area: { axial: '1 / 1', sagital: '1 / 2', coronal: '2 / 1', tresD: '2 / 2' } }
   if (layout === 'tres') return { colunas: '1fr 1fr 1fr', linhas: '1fr', area: { axial: '1 / 1', sagital: '1 / 2', coronal: '1 / 3' } }
-  if (layout === 'um') return { colunas: '1fr', linhas: '1fr', area: { [ativo]: '1 / 1' } }
+  if (layout === 'um') {
+    // minimapa (14/12/2026, A4): o quadro ativo grande + os outros 2 planos
+    // ortogonais como miniaturas (com as linhas de referencia). O 3D nao entra.
+    const minis = (['axial', 'sagital', 'coronal'] as const).filter((p) => p !== ativo).slice(0, 2)
+    return {
+      colunas: '1fr minmax(76px, 13%)',
+      linhas: '1fr 1fr',
+      area: { [ativo]: '1 / 1 / 3 / 2', [minis[0]]: '1 / 2 / 2 / 3', [minis[1]]: '2 / 2 / 3 / 3' },
+    }
+  }
   // principal: o quadro ativo grande a esquerda, os outros tres empilhados
   const outros = PLANOS.filter((p) => p !== ativo)
   return {
@@ -164,12 +177,42 @@ function AlcaArrastar({ rotulo, aoArrastar, children }: { rotulo: string; aoArra
   )
 }
 
-/** previa da curva da arcada por cima do axial (acompanha zoom e deslocamento) */
-function TracadoArcada({ pontos, naTela, rotulo }: { pontos: PontoArcada[]; naTela: (mundo: number[]) => [number, number] | null; rotulo: string }) {
-  const tela = pontos.map((p) => naTela(p.mundo)).filter((x): x is [number, number] => x !== null)
-  if (!tela.length) return null
+/** previa da curva da arcada por cima do axial (acompanha zoom e deslocamento).
+ *  `largura` (mm) desenha a faixa que a reconstrução pega à esquerda e à direita
+ *  da linha (os cortes transversais pegam metade para cada lado). */
+function TracadoArcada({ pontos, naTela, rotulo, largura, onLargura, arrastarRotulo }: { pontos: PontoArcada[]; naTela: (mundo: number[]) => [number, number] | null; rotulo: string; largura: number; onLargura?: (mm: number) => void; arrastarRotulo?: string }) {
+  const svgRef = useRef<SVGSVGElement>(null)
+  const pares = pontos
+    .map((p) => ({ mundo: p.mundo, tela: naTela(p.mundo) }))
+    .filter((x): x is { mundo: number[]; tela: [number, number] } => x.tela !== null)
+  if (!pares.length) return null
+  const tela = pares.map((x) => x.tela)
+  // largura em mm -> meia-largura em px de tela, pela escala dos próprios pontos
+  const escala = pares.length >= 2 ? escalaTelaPorMm(pares[0].mundo, pares[pares.length - 1].mundo, pares[0].tela, pares[pares.length - 1].tela) : 0
+  const meia = (largura / 2) * escala
+  const { esquerda, direita, banda } = faixasLaterais(tela, meia)
+  // handle para arrastar a largura: na borda, no meio da curva
+  const meio = meioDaCurva(tela)
+  const handle: [number, number] | null = meio && meia > 0 ? [meio.centro[0] + meio.normal[0] * meia, meio.centro[1] + meio.normal[1] * meia] : null
+  function aoArrastar(e: React.PointerEvent) {
+    if (!svgRef.current || !meio || !escala || !onLargura) return
+    const r = svgRef.current.getBoundingClientRect()
+    onLargura(limitar('largura', larguraArrastada(meio.centro, meio.normal, [e.clientX - r.left, e.clientY - r.top], escala)))
+  }
   return (
-    <svg role="img" aria-label={rotulo} className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+    <svg ref={svgRef} role="img" aria-label={rotulo} className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+      {banda && <path d={banda} fill="#fbbf24" fillOpacity={0.1} stroke="none" />}
+      {esquerda && <path d={esquerda} fill="none" stroke="#fbbf24" strokeWidth={1} strokeOpacity={0.5} />}
+      {direita && <path d={direita} fill="none" stroke="#fbbf24" strokeWidth={1} strokeOpacity={0.5} />}
+      {handle && onLargura && (
+        <circle
+          cx={handle[0]} cy={handle[1]} r={7} fill="#fbbf24" stroke="#0b1220" strokeWidth={2}
+          role="slider" aria-label={arrastarRotulo} aria-valuenow={Math.round(largura)} aria-valuemin={LIMITES.largura.min} aria-valuemax={LIMITES.largura.max}
+          className="pointer-events-auto cursor-ns-resize"
+          onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); e.preventDefault() }}
+          onPointerMove={(e) => { if (e.buttons) aoArrastar(e) }}
+        />
+      )}
       <path d={caminhoSuave(tela)} fill="none" stroke="#fbbf24" strokeWidth={2} strokeDasharray="6 4" />
       {tela.map(([x, y], i) => (
         <g key={i}>
@@ -276,6 +319,29 @@ const GRUPOS_PAINEL = [
 ] as const
 type ChaveGrupo = (typeof GRUPOS_PAINEL)[number]['chave']
 
+// A2 (11/12/2026, pedido do Luciano): cores LEVES por ícone, agrupadas por
+// função (visualização = azul/ciano, medidas = âmbar, saída = rosa, pastas =
+// verde, ensino = teal), só para "quebrar" a monotonia cinza e dar um pouco de
+// destaque. Classes literais completas para o Tailwind reconhecer no build.
+const COR_ICONE: Record<ChaveGrupo, string> = {
+  protocolos: 'text-violet-300/80',
+  serie: 'text-sky-300/80',
+  janela: 'text-sky-300/80',
+  corte: 'text-sky-300/80',
+  obliquo: 'text-cyan-300/80',
+  tresD: 'text-cyan-300/80',
+  medidas: 'text-amber-300/80',
+  gerar: 'text-rose-300/80',
+  panoramica: 'text-rose-300/80',
+  pasta: 'text-emerald-300/80',
+  momentos: 'text-amber-300/80',
+  aula: 'text-teal-300/80',
+  video: 'text-fuchsia-300/80',
+  planejamento: 'text-orange-300/80',
+  estruturas: 'text-violet-300/80',
+  ficha: 'text-teal-300/80',
+}
+
 function Grupo({ chave, atual, children }: { chave: ChaveGrupo; atual: ChaveGrupo; children: ReactNode }) {
   return <div hidden={chave !== atual} data-grupo={chave}>{children}</div>
 }
@@ -301,7 +367,7 @@ function GradeDoPainel({ atual, aoEscolher, grupos, t, medidas }: {
             atual === chave ? 'bg-white/15 text-white ring-1 ring-white/30' : 'text-slate-400 hover:bg-white/[0.07] hover:text-slate-100'
           }`}
         >
-          <Icone aria-hidden="true" className="h-[18px] w-[18px]" />
+          <Icone aria-hidden="true" className={`h-[18px] w-[18px] ${atual === chave ? '' : COR_ICONE[chave]}`} />
           <span className="text-center">{t(`grupos.${chave}.nome`)}</span>
           {chave === 'medidas' && medidas > 0 && (
             <span aria-hidden="true" className="absolute right-1 top-0.5 rounded-full bg-teal-400/90 px-1 font-mono text-[9px] text-slate-950">{medidas}</span>
@@ -387,6 +453,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [layout, setLayout] = useState<Layout>('quatro')
   // linhas de referencia (crosshair) visiveis? (pedido do Luciano, 08/12/2026)
   const [linhasVisiveis, setLinhasVisiveis] = useState(true)
+  // A3 (13/12/2026): mostrar sobre a imagem as informacoes de serie/volume
+  // (nome do plano + corte/janela)? A pessoa pode OCULTAR para ver a imagem limpa.
+  const [infoVisivel, setInfoVisivel] = useState(true)
   const [ativo, setAtivo] = useState<Plano>('axial')
   const [ferramenta, setFerramenta] = useState<NomeFerramenta>('linhas')
   const [painel, setPainel] = useState(true)
@@ -400,7 +469,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [invertido, setInvertido] = useState(false)
   const [nitidez, setNitidez] = useState(0)
   // 05/12/2026 (Onda 1): suavizar ruido, desfazer/refazer, nomes das medidas, protocolo
-  const [suavizacao, setSuavizacao] = useState(0)
+  // padrão "suave" (1 = interpolação linear), igual ao load do volume (13/12/2026)
+  const [suavizacao, setSuavizacao] = useState(1)
   const [historico, setHistorico] = useState({ desfazer: false, refazer: false })
   const [nomesMedidas, setNomesMedidas] = useState<Record<string, string>>({})
   const [protocolo, setProtocolo] = useState<Protocolo['chave'] | null>(null)
@@ -408,6 +478,14 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [perfilAberto, setPerfilAberto] = useState<string | null>(null)
   // 05/12/2026: o painel da direita virou uma grade de icones; so a secao escolhida aparece
   const [grupoPainel, setGrupoPainel] = useState<ChaveGrupo>('protocolos')
+  // 11/12/2026 (pedido do Luciano): ao entrar no Reformatar (obliquo), a grade
+  // de icones recolhe e vira uma barrinha "Acesse os recursos aqui" no topo,
+  // liberando a largura do painel para os recursos do Reformatar. A barrinha
+  // traz a grade de volta para navegar a outra secao.
+  const [gradeRecolhida, setGradeRecolhida] = useState(false)
+  useEffect(() => {
+    setGradeRecolhida(grupoPainel === 'obliquo')
+  }, [grupoPainel])
   // "Salvar como" da tomografia/RM (item 12): lista com caixinhas dos 4 tipos
   const [salvarComoAberto, setSalvarComoAberto] = useState(false)
   const [salvandoComo, setSalvandoComo] = useState(false)
@@ -422,6 +500,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [atalhos, setAtalhos] = useState(false)
   // 01/12/2026: girar as linhas sem arrastar + guia do primeiro acesso
   const [anguloDigitado, setAnguloDigitado] = useState('')
+  // 11/12/2026: desfazer/refazer da angulacao (Reformatar)
+  const [anguloHist, setAnguloHist] = useState({ podeDesfazer: false, podeRefazer: false })
   const [guia, setGuia] = useState<number | null>(null)
   // etapa 1c: 3D avancado
   const [pred3d, setPred3d] = useState<Predefinicao3d>('osso')
@@ -469,6 +549,12 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [salvandoPasta, setSalvandoPasta] = useState(false)
   // panoramica a partir do volume (04/12/2026): pontos da arcada no axial
   const [arcada, setArcada] = useState<PontoArcada[]>([])
+  // 11/12/2026 (pedido do Luciano): parâmetros da panorâmica ficam aqui (e não
+  // só dentro do painel) para que o desenho da faixa sobre a axial use a mesma
+  // largura que o painel mostra/gera.
+  const [paramsPanoramica, setParamsPanoramica] = useState<Record<Parametro, number>>({
+    espessura: LIMITES.espessura.padrao, intervalo: LIMITES.intervalo.padrao, largura: LIMITES.largura.padrao,
+  })
   const [tracando, setTracando] = useState(false)
   const tracandoRef = useRef(false)
   tracandoRef.current = tracando
@@ -599,6 +685,12 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     cena.current?.escolherFerramenta(nome)
     setFerramenta(nome)
   }, [])
+
+  // A6 (13/12/2026): clicar de novo na ferramenta JÁ ativa a desliga, voltando
+  // à navegação por linhas ('linhas' é o estado neutro; o Esc já fazia isso).
+  const alternarFerramenta = useCallback((nome: NomeFerramenta) => {
+    escolher(ferramenta === nome && nome !== 'linhas' ? 'linhas' : nome)
+  }, [escolher, ferramenta])
 
   function aplicarJanela(chave: ChaveJanela) {
     setJanela(chave)
@@ -1031,8 +1123,10 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const planoGiroAtual = useRef(planoGiro)
   planoGiroAtual.current = planoGiro
 
+  const SEM_HIST = { podeDesfazer: false, podeRefazer: false }
   function girarLinhas(graus: number) {
     cena.current?.girarLinhas(planoGiroAtual.current, graus)
+    setAnguloHist(cena.current?.estadoAngulos() ?? SEM_HIST)
   }
 
   function aplicarAngulo() {
@@ -1042,6 +1136,14 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     girarLinhas(alvo - atual)
     setAnguloDigitado('')
   }
+
+  // 11/12/2026: restaurar/desfazer/refazer a angulacao do Reformatar
+  function restaurarAngulos() {
+    cena.current?.restaurarAngulos()
+    setAnguloHist(cena.current?.estadoAngulos() ?? SEM_HIST)
+  }
+  function desfazerAngulo() { setAnguloHist(cena.current?.desfazerAngulo() ?? SEM_HIST) }
+  function refazerAngulo() { setAnguloHist(cena.current?.refazerAngulo() ?? SEM_HIST) }
 
   // GUIA DO PRIMEIRO ACESSO: abre sozinho uma vez (lembrado neste navegador);
   // o botao "?" da barra de cima abre de novo
@@ -1208,6 +1310,17 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
         >
           <Crosshair aria-hidden="true" className="h-4 w-4" />
         </button>
+        <button
+          type="button"
+          onClick={() => setInfoVisivel((v) => !v)}
+          aria-pressed={infoVisivel}
+          aria-label={t('infoSerie')}
+          title={t('infoSerie')}
+          data-teste="alternar-info-serie"
+          className={`flex h-8 w-9 shrink-0 items-center justify-center rounded-lg transition ${infoVisivel ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}
+        >
+          {infoVisivel ? <Eye aria-hidden="true" className="h-4 w-4" /> : <EyeOff aria-hidden="true" className="h-4 w-4" />}
+        </button>
         {barraAcoes && (
           // BUG-14: em tela estreita (ex.: 1150 px) as acoes rolam de lado em vez
           // de empurrar para fora os botoes do canto (painel, tela cheia, ajuda)
@@ -1257,7 +1370,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               <button
                 key={nome}
                 type="button"
-                onClick={() => escolher(nome)}
+                onClick={() => alternarFerramenta(nome)}
                 aria-pressed={ferramenta === nome}
                 aria-label={`${t(`ferramenta.${nome}`)} (${tecla})`}
                 title={`${t(`ferramenta.${nome}`)} (${tecla})`}
@@ -1273,7 +1386,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           </div>
         ))}
         <div className="my-1 h-px w-8 bg-white/10" />
-        <button type="button" onClick={() => cena.current?.restaurarAngulos()} aria-label={t('restaurarAngulos')} title={t('restaurarAngulos')} className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-white/10 hover:text-white">
+        <button type="button" onClick={restaurarAngulos} aria-label={t('restaurarAngulos')} title={t('restaurarAngulos')} className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-white/10 hover:text-white">
           <RotateCcw aria-hidden="true" className="h-[18px] w-[18px]" />
         </button>
         <button type="button" onClick={() => cena.current?.restaurarZoom()} aria-label={t('restaurarZoom')} title={t('restaurarZoom')} className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-white/10 hover:text-white">
@@ -1318,11 +1431,24 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
         className="relative grid min-h-0 min-w-0 gap-2"
         style={{ gridTemplateColumns: grade.colunas, gridTemplateRows: grade.linhas }}
         aria-label={t('quadros')}
+        onDragOver={(e) => { if (e.dataTransfer.types.includes('application/x-radix-pasta')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy' } }}
+        onDrop={(e) => {
+          const dado = e.dataTransfer.getData('application/x-radix-pasta')
+          if (!dado) return
+          e.preventDefault()
+          try {
+            const { estudo, serie } = JSON.parse(dado) as { estudo?: string; serie?: string }
+            if (estudo && serie) abrirDaPasta(estudo, serie)
+          } catch { /* conteúdo arrastado não é um item da pasta */ }
+        }}
       >
         {PLANOS.map((p) => {
           const area = grade.area[p]
           const i = info[p]
           const l = letras[p]
+          // miniatura do minimapa (A4): plano ortogonal pequeno no layout "um";
+          // some a tralha (barra de cortes, ferramentas, letras) para ficar limpa
+          const ehMini = layout === 'um' && !!area && p !== ativo
           return (
             <section
               key={p}
@@ -1337,11 +1463,34 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               style={{ gridArea: area }}
             >
               <div ref={elementos[p]} className={`absolute inset-0 ${p === 'axial' && tracando ? 'cursor-crosshair' : ''}`} onContextMenu={(e) => e.preventDefault()} />
+              {/* "primeiro corte na hora" (14/12/2026): enquanto o volume baixa, o
+                  quadro axial mostra o corte do meio como imagem 2D (previa, sem
+                  ferramentas). Some sozinho quando o volume fica pronto. */}
+              {p === 'axial' && area && volume && !volume.carregado && (
+                <div className="absolute inset-0 z-10"><PreviaCorte2d estudo={estudo} serie={serie} /></div>
+              )}
+              {/* barra de rolagem dos CORTES (14/12/2026): arraste para passar os
+                  cortes, alem da roda do mouse e das setas. So nos quadros 2D com
+                  mais de um corte. Fica na borda direita. */}
+              {!ehMini && p !== 'tresD' && i && i.total > 1 && (
+                <input
+                  type="range"
+                  min={1}
+                  max={i.total}
+                  value={i.corte}
+                  onChange={(e) => cena.current?.irParaCorte(p, Number(e.target.value))}
+                  aria-label={t('quadro.barraCortes', { plano: t(`plano.${p}`) })}
+                  title={t('quadro.barraCortes', { plano: t(`plano.${p}`) })}
+                  data-barra-cortes={p}
+                  className="absolute right-1 top-8 bottom-8 z-20 w-3 cursor-pointer accent-sky-400"
+                  style={{ writingMode: 'vertical-lr', direction: 'rtl' }}
+                />
+              )}
               {p !== 'tresD' && (plan.canal.length > 0 || plan.implante) && (
                 <CamadaPlanejamento estado={estadoPlan} naTela={(m) => cena.current?.naTela(p, m) ?? null}
                   plano={cena.current?.planoAtual(p) ?? null} rotulo={t('planejamento.camada')} />
               )}
-              {p === 'axial' && arcada.length > 0 && <TracadoArcada pontos={arcada} naTela={(m) => cena.current?.naTela('axial', m) ?? null} rotulo={t('panoramica.tracado')} />}
+              {p === 'axial' && arcada.length > 0 && <TracadoArcada pontos={arcada} naTela={(m) => cena.current?.naTela('axial', m) ?? null} rotulo={t('panoramica.tracado')} largura={paramsPanoramica.largura} onLargura={(mm) => setParamsPanoramica((v) => ({ ...v, largura: mm }))} arrastarRotulo={t('panoramica.arrastarLargura')} />}
               {marcacaoAula && marcacaoAula.plano === p && p !== 'tresD' && (
                 <CamadaMarcacao marcacao={marcacaoAula} centro={cena.current?.planoAtual(p)?.centro ?? null} naTela={(m) => cena.current?.naTela(p, m) ?? null} rotulo={t('aula.marcacaoCamada')} />
               )}
@@ -1401,12 +1550,15 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                   <X aria-hidden="true" className="h-3 w-3" />
                 </button>
               )}
-              {/* rotulo do plano, com a cor das linhas dele */}
-              <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5 rounded-md bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
-                <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: COR[p] }} />
-                {p === 'axial' && volume?.nativo ? t('planoDaSerie') : t(`plano.${p}`)}
-              </div>
+              {/* rotulo do plano, com a cor das linhas dele (A3: ocultavel) */}
+              {infoVisivel && (
+                <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5 rounded-md bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+                  <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: COR[p] }} />
+                  {p === 'axial' && volume?.nativo ? t('planoDaSerie') : t(`plano.${p}`)}
+                </div>
+              )}
               {/* controles no proprio quadro (01/12/2026): zoom, mover e brilho/contraste com o mouse */}
+              {!ehMini && (
               <div
                 role="toolbar"
                 aria-label={t('controlesQuadro', { plano: t(`plano.${p}`) })}
@@ -1429,7 +1581,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                   {layout === 'um' ? <Minimize2 aria-hidden="true" className="h-3.5 w-3.5" /> : <Maximize2 aria-hidden="true" className="h-3.5 w-3.5" />}
                 </BotaoQuadro>
               </div>
-              {l && (
+              )}
+              {!ehMini && l && (
                 <>
                   <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1.5 -translate-x-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.cima}</span>
                   <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.baixo}</span>
@@ -1443,12 +1596,16 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                   {t('tresDAguarda', { pct: volume.progresso })}
                 </p>
               )}
-              {/* corte e janela no alto (embaixo fica a regua de escala, em mm) */}
-              {i && p !== 'tresD' && (
+              {/* corte e janela no alto (embaixo fica a regua de escala, em mm) — A3: ocultavel */}
+              {infoVisivel && i && p !== 'tresD' && (
                 <span className="pointer-events-none absolute left-2 top-8 rounded bg-black/45 px-1.5 py-0.5 font-mono text-[10px] leading-tight text-slate-300">
                   {t('corteDe', { n: i.corte, total: i.total })} · {Math.round(i.zoom * 100)}%
                   {i.largura !== null && <><br />{t('larguraNivel', { l: i.largura, n: i.nivel ?? '' })}</>}
                   {i.inclinacao !== null && i.inclinacao !== undefined && i.inclinacao !== 0 && <><br />∠ {numero(i.inclinacao, 1)}°</>}
+                  {/* A3 (13/12/2026): série e volume (matriz · voxel · escala) sobre a imagem */}
+                  {volume?.dimensoes && volume.espacamento && (
+                    <><br />{volume.dimensoes.join('×')} · {numero(Math.min(...volume.espacamento), 2)} mm · {volume.escala?.emHu ? 'HU' : t('escalaPropria')}</>
+                  )}
                 </span>
               )}
             </section>
@@ -1478,7 +1635,18 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       {/* ------------------------------------------------ painel */}
       {painel ? (
         <aside aria-label={t('painel')} className={`w-[300px] min-h-0 overflow-y-auto rounded-2xl ${vidro}`}>
-          <GradeDoPainel atual={grupoPainel} aoEscolher={setGrupoPainel} grupos={gruposVisiveis} t={t} medidas={medidas.length} />
+          {gradeRecolhida ? (
+            <button
+              type="button"
+              onClick={() => setGradeRecolhida(false)}
+              className="sticky top-0 z-10 flex w-full items-center justify-end gap-1.5 border-b border-white/[0.08] bg-slate-950/80 px-3 py-2 text-[11px] text-slate-300 backdrop-blur hover:text-white"
+            >
+              <PanelTopOpen aria-hidden="true" className="h-3.5 w-3.5" />
+              {t('acessarRecursos')}
+            </button>
+          ) : (
+            <GradeDoPainel atual={grupoPainel} aoEscolher={setGrupoPainel} grupos={gruposVisiveis} t={t} medidas={medidas.length} />
+          )}
           <Grupo chave="ficha" atual={grupoPainel}>
           {painelFicha && (
             <Secao titulo={t('secao.ficha')}>
@@ -1617,10 +1785,17 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             <div role="group" aria-label={t('espessura')} className="grid grid-cols-5 gap-1.5">
               {ESPESSURAS.map((mm) => (
                 <Pilula key={mm} ativo={espessura === mm} onClick={() => mudarEspessura(mm)} rotulo={mm ? t('espessuraMm', { mm }) : t('corteFino')}>
-                  {mm ? `${mm}` : t('fino')}
+                  {mm ? t('espessuraMm', { mm }) : t('fino')}
                 </Pilula>
               ))}
             </div>
+            <label className="block text-xs text-slate-400">
+              {t('espessuraManual')}
+              <input type="number" min={0} max={LIMITES_FAIXA.espessuraMax} step={0.5} value={espessura}
+                aria-label={t('espessuraManual')}
+                onChange={(e) => mudarEspessura(limitarEspessuraManual(Number(e.target.value)))}
+                className="mt-0.5 w-full rounded-lg border border-white/10 bg-black/35 px-2 py-1 font-mono text-slate-100" />
+            </label>
             <div role="group" aria-label={t('modoProjecao')} className="grid grid-cols-3 gap-1.5">
               {(['mip', 'media', 'minip'] as const).map((m) => (
                 <Pilula key={m} ativo={espessura > 0 && modo === m} onClick={() => mudarEspessura(espessura, m, true)} titulo={t(`modoDica.${m}`)}>
@@ -1637,7 +1812,28 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             <p className="text-[11px] leading-relaxed text-slate-400">{t('obliquoDica')}</p>
             <div className="grid grid-cols-2 gap-1.5">
               <Pilula ativo={ferramenta === 'linhas'} onClick={() => escolher('linhas')}>{t('ferramenta.linhas')}</Pilula>
-              <Pilula onClick={() => cena.current?.restaurarAngulos()}>{t('restaurarAngulos')}</Pilula>
+              <Pilula onClick={restaurarAngulos}>{t('restaurarAngulos')}</Pilula>
+            </div>
+            {/* 11/12/2026 (pedido do Luciano): desfazer/refazer a ultima angulacao */}
+            <div className="grid grid-cols-2 gap-1.5">
+              <button type="button" onClick={desfazerAngulo} disabled={!anguloHist.podeDesfazer}
+                className="rounded-lg border border-white/10 px-2 py-1 text-xs text-slate-200 hover:bg-white/10 disabled:opacity-40 disabled:hover:bg-transparent">
+                {t('giro.desfazer')}
+              </button>
+              <button type="button" onClick={refazerAngulo} disabled={!anguloHist.podeRefazer}
+                className="rounded-lg border border-white/10 px-2 py-1 text-xs text-slate-200 hover:bg-white/10 disabled:opacity-40 disabled:hover:bg-transparent">
+                {t('giro.refazer')}
+              </button>
+            </div>
+            {/* A (11/12/2026, pedido do Luciano): ajustar o 3D de dentro do
+                Reformatar - frente, laterais, superior, inferior e posterior */}
+            <div>
+              <p className="mb-1 text-[11px] text-slate-400">{t('obliquoVistas')}</p>
+              <div role="group" aria-label={t('obliquoVistas')} className="grid grid-cols-3 gap-1.5">
+                {VISTAS_3D.map((v) => (
+                  <Pilula key={v} onClick={() => { cena.current?.vista3d(v); setAtivo('tresD') }}>{t(`tres.vista.${v}`)}</Pilula>
+                ))}
+              </div>
             </div>
             {/* girar sem arrastar (01/12/2026): botoes, teclado e angulo digitado */}
             <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] p-2">
@@ -1933,6 +2129,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             serie={serie}
             pronto={Boolean(volume?.carregado)}
             pontos={arcada}
+            valores={paramsPanoramica}
+            setValores={setParamsPanoramica}
             tracando={tracando}
             onTracar={setTracando}
             onDesfazer={() => setArcada((a) => a.slice(0, -1))}
@@ -1956,6 +2154,27 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             versao={versaoPasta}
             onAbrirSerie={abrirDaPasta}
           />
+          {/* 11/12/2026 (pedido do Luciano, Grupo C): Medidas, Melhores Momentos
+              e Vídeos vivem em seções próprias; aqui aparecem como ATALHOS da
+              Pasta do exame (levam para onde o conteúdo já está, sem duplicar
+              dados - respeita a guarda/compartilhamento de cada coleção). */}
+          <div className="mx-2 mb-2 mt-3 rounded-lg border border-white/[0.06] bg-white/[0.02] p-2">
+            <p className="mb-1.5 text-[11px] font-semibold text-slate-300">{t('pastaAtalhos')}</p>
+            <div role="group" aria-label={t('pastaAtalhos')} className="grid grid-cols-3 gap-1.5">
+              {([['medidas', Ruler, medidas.length], ['momentos', Star, null], ['video', Clapperboard, null]] as const).map(([chave, Icone, n]) => (
+                <button
+                  key={chave}
+                  type="button"
+                  onClick={() => setGrupoPainel(chave)}
+                  title={t(`grupos.${chave}.dica`)}
+                  className="flex flex-col items-center gap-1 rounded-lg px-1 py-2 text-[10px] leading-tight text-slate-300 transition hover:bg-white/[0.07] hover:text-white"
+                >
+                  <Icone aria-hidden="true" className={`h-4 w-4 ${COR_ICONE[chave]}`} />
+                  <span className="text-center">{t(`grupos.${chave}.nome`)}{typeof n === 'number' ? ` (${n})` : ''}</span>
+                </button>
+              ))}
+            </div>
+          </div>
           </Grupo>
 
           <Grupo chave="estruturas" atual={grupoPainel}>

@@ -1,0 +1,109 @@
+'use client'
+
+/**
+ * CAMADA DE MARCACOES do visor 2D nativo (13/12/2026).
+ *
+ * Desenha as marcacoes (do curador e as SUGERIDAS pelo revisor) por cima do
+ * visor nativo, acompanhando zoom/mover/giro. Reaproveita a MESMA geometria do
+ * Radix (`geometriaMarcacao`): a unica diferenca e a funcao `paraTela`, que aqui
+ * vem do Cornerstone (vista do visor), em vez do tamanho fixo da miniatura.
+ *
+ * Por que isto existe: na Curadoria as marcacoes sao uma camada nativa; ja na
+ * segunda opiniao (e na Pesquisa) elas eram desenhadas DENTRO do OHIF. Para o
+ * visor nativo substituir o OHIF nessas telas, ele precisa desenhar as marcacoes
+ * - e e o que esta camada faz.
+ *
+ * HOLOFOTE (14/12/2026): com `holofote` ligado, escurece a imagem FORA das
+ * marcacoes (so as formas fechadas - oval/retangulo - "furam" o escuro), para
+ * destacar a lesao. Antes so o OHIF tinha isto.
+ */
+import { useEffect, useId, useState } from 'react'
+import { geometriaMarcacao, corMarcacao, type Marcacao } from '../../lib/marcacoes'
+import type { Visor2d } from '../../lib/estacao/motor2d'
+
+const ROSA_SUGERIDA = '#F472B6'
+
+export default function CamadaMarcacoesNativo({
+  visor,
+  marcacoes,
+  sugeridas = [],
+  mostrar,
+  holofote = false,
+}: {
+  visor: Visor2d | null
+  marcacoes: Marcacao[]
+  sugeridas?: Marcacao[]
+  /** mostra/esconde as marcacoes do curador (as sugeridas aparecem sempre) */
+  mostrar: boolean
+  /** escurece a imagem fora das marcacoes (destaque da lesao) */
+  holofote?: boolean
+}) {
+  // re-desenha quando a vista muda (zoom/mover/giro/tamanho)
+  const [, forcar] = useState(0)
+  const maskId = useId()
+  useEffect(() => {
+    if (!visor) return
+    return visor.assinarVista(() => forcar((n) => n + 1))
+  }, [visor])
+
+  const vista = visor?.vista() ?? null
+  if (!vista) return null
+
+  const paraTela = (rx: number, ry: number): [number, number] =>
+    vista.paraTela(rx, ry) ?? [NaN, NaN]
+
+  const curador = mostrar ? marcacoes : []
+  const itens = [
+    ...curador.map((m, i) => ({ m, numero: i + 1, sugerida: false })),
+    ...sugeridas.map((m, i) => ({ m, numero: i + 1, sugerida: true })),
+  ]
+  // geometria de cada marcacao, reusada pelo holofote e pelos tracos
+  const itensG = itens
+    .map((it) => ({ ...it, g: geometriaMarcacao(it.m, paraTela) }))
+    .filter(({ g }) => Number.isFinite(g.selo[0]) && Number.isFinite(g.pontos[0]?.[0]))
+  // so as formas FECHADAS (oval/retangulo) "furam" o escuro do holofote; setas
+  // nao tem area, entao nao recortam nada
+  const furos = itensG.filter(({ g }) => !g.seta)
+
+  return (
+    <svg
+      width={vista.largura}
+      height={vista.altura}
+      className="pointer-events-none absolute inset-0 overflow-visible"
+      aria-hidden="true"
+    >
+      {holofote && furos.length > 0 && (
+        <>
+          <defs>
+            <mask id={maskId}>
+              <rect x={0} y={0} width={vista.largura} height={vista.altura} fill="white" />
+              {furos.map(({ g }, k) => (
+                <path key={`furo-${k}`} d={g.caminho} fill="black" />
+              ))}
+            </mask>
+          </defs>
+          <rect x={0} y={0} width={vista.largura} height={vista.altura} fill="#000" opacity={0.6} mask={`url(#${maskId})`} />
+        </>
+      )}
+      {itensG.map(({ m, numero, sugerida, g }, k) => {
+        const cor = sugerida ? ROSA_SUGERIDA : corMarcacao(m)
+        return (
+          <g key={m.id ?? k}>
+            <path
+              d={g.caminho}
+              fill="none"
+              stroke={cor}
+              strokeWidth={2}
+              strokeDasharray={sugerida ? '5 3' : undefined}
+            />
+            {g.seta && <path d={g.seta.ponta} fill="none" stroke={cor} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />}
+            <circle cx={g.selo[0]} cy={g.selo[1]} r={11} fill={cor} stroke="#0b1220" strokeWidth={2} />
+            <text x={g.selo[0]} y={g.selo[1]} textAnchor="middle" dominantBaseline="central" fontSize={12} fontWeight={700} fill="#0b1220">
+              {numero}
+            </text>
+          </g>
+        )
+      })}
+    </svg>
+  )
+}

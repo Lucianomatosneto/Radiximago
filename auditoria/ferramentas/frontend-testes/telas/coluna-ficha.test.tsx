@@ -26,7 +26,7 @@ vi.mock('../../../../frontend/src/components/anexos/AnexosCuradoria', async (ori
 // o "dono" da ficha (como a tela da Curadoria): guarda o formulario e o item aceso
 const estado: { form: FormularioFicha; etapa: EtapaFicha } = { form: FORM_VAZIO, etapa: 'anonimizacao' }
 const abrirMarcacao = vi.fn()
-function Dono({ inicial, teclasAtivas = true, erro = '', salvo = false, horizontal = false }: { inicial: Partial<FormularioFicha>; teclasAtivas?: boolean; erro?: string; salvo?: boolean; horizontal?: boolean }) {
+function Dono({ inicial, teclasAtivas = true, erro = '', salvo = false, horizontal = false, modo = 'completa' }: { inicial: Partial<FormularioFicha>; teclasAtivas?: boolean; erro?: string; salvo?: boolean; horizontal?: boolean; modo?: 'completa' | 'metadados' }) {
   const [form, setForm] = useState<FormularioFicha>({ ...FORM_VAZIO, ...inicial })
   const [etapa, setEtapa] = useState<EtapaFicha>('anonimizacao')
   const [revisadas, setRevisadas] = useState<SecaoFicha[]>([])
@@ -34,6 +34,7 @@ function Dono({ inicial, teclasAtivas = true, erro = '', salvo = false, horizont
   estado.etapa = etapa
   return (
     <ColunaFichaCuradoria
+      modo={modo}
       form={form}
       onChange={setForm}
       curationId={1}
@@ -632,5 +633,25 @@ describe('deciduos no dente de cada achado', () => {
   it('sem denticao (ou permanente): so os permanentes', () => {
     const lista = abrirComAchado('')
     expect(Array.from(lista.options).map((o) => o.value)).not.toContain('55')
+  })
+})
+
+describe('P7 (13/12/2026): duas situações de curadoria', () => {
+  it('modo "metadados" esconde achados, erro técnico e descrição didática; mantém os metadados', () => {
+    servidorFalso({ 'GET /vocabulario?com_nomes=true': { corpo: VOCABULARIO } })
+    montarTela(<Dono inicial={{ tipo_radiografia: 'periapical' }} modo="metadados" />)
+    expect(document.querySelector('[data-secao="achados"]')).toBeNull()
+    expect(document.querySelector('[data-secao="descricao"]')).toBeNull()
+    expect(document.querySelector('[data-secao="erro_tecnico"]')).toBeNull()
+    // os metadados (anonimização, idade, sexo, tipo, dentes) e as observações continuam
+    expect(document.querySelector('[data-secao="dados"]')).toBeTruthy()
+    expect(document.querySelector('[data-secao="observacoes"]')).toBeTruthy()
+  })
+
+  it('modo "completa" (padrão) mostra achados e descrição', () => {
+    servidorFalso({ 'GET /vocabulario?com_nomes=true': { corpo: VOCABULARIO } })
+    montarTela(<Dono inicial={{ tipo_radiografia: 'periapical' }} />)
+    expect(document.querySelector('[data-secao="achados"]')).toBeTruthy()
+    expect(document.querySelector('[data-secao="descricao"]')).toBeTruthy()
   })
 })

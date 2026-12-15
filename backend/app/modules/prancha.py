@@ -306,33 +306,51 @@ def montar_paginas(
     por_folha: Literal[1, 2, 3] = 2,
     com_informacoes: bool = True,
     data: str | None = None,
+    colunas: Literal[1, 2, 3] = 1,
 ) -> list[Image.Image]:
-    """Monta as folhas: imagens empilhadas a esquerda, informacoes a direita."""
+    """Monta as folhas.
+
+    - `colunas=1` (padrao): imagens empilhadas na esquerda e, se
+      `com_informacoes`, as informacoes da curadoria na direita (layout
+      historico, inalterado).
+    - `colunas>1`: as imagens vao numa GRADE `colunas x por_folha` (so imagens,
+      sem o painel de informacoes), para quem quer escolher o layout da
+      impressao (ex.: 2x2, 3x3). `por_folha` passa a ser o numero de LINHAS.
+    """
     if por_folha not in (1, 2, 3):
         raise ValueError("por_folha deve ser 1, 2 ou 3")
+    if colunas not in (1, 2, 3):
+        raise ValueError("colunas deve ser 1, 2 ou 3")
+    em_grade = colunas > 1  # a grade nao usa o painel de informacoes
     data = data or datetime.now().strftime("%d/%m/%Y")
-    grupos = [itens[i:i + por_folha] for i in range(0, len(itens), por_folha)] or [[]]
+    por_pagina = por_folha * colunas
+    grupos = [itens[i:i + por_pagina] for i in range(0, len(itens), por_pagina)] or [[]]
     paginas: list[Image.Image] = []
     area_y0 = TOPO_CONTEUDO
     area_y1 = ALTURA - RODAPE_ALTURA
     altura_linha = (area_y1 - area_y0 - VAO_LINHAS * (por_folha - 1)) // por_folha
+    largura_col = (LARGURA - 2 * MARGEM - VAO_COLUNAS * (colunas - 1)) // colunas
     metade = (LARGURA - 2 * MARGEM - VAO_COLUNAS) // 2
     for n, grupo in enumerate(grupos, start=1):
         pagina = Image.new("RGB", (LARGURA, ALTURA), "white")
         _cabecalho_e_rodape(pagina, n, len(grupos), data)
         desenho = ImageDraw.Draw(pagina)
         for k, item in enumerate(grupo):
-            y0 = area_y0 + k * (altura_linha + VAO_LINHAS)
+            linha = k // colunas
+            coluna = k % colunas
+            y0 = area_y0 + linha * (altura_linha + VAO_LINHAS)
             y1 = y0 + altura_linha
-            if com_informacoes:
+            cx0 = MARGEM + coluna * (largura_col + VAO_COLUNAS)
+            cx1 = cx0 + largura_col
+            if com_informacoes and not em_grade:
                 caixa_img = (MARGEM + 8, y0 + 8, MARGEM + metade - 4, y1 - 8)
                 caixa_info = (MARGEM + metade + VAO_COLUNAS + 4, y0 + 8, LARGURA - MARGEM - 8, y1 - 8)
                 _colar_imagem(pagina, item.imagem_png, caixa_img, item.numero)
                 _desenhar_informacoes(pagina, item, caixa_info)
             else:
-                _colar_imagem(pagina, item.imagem_png, (MARGEM + 8, y0 + 8, LARGURA - MARGEM - 8, y1 - 8), item.numero)
-            # moldura UNICA em volta da imagem e das suas informacoes
-            desenho.rounded_rectangle((MARGEM, y0, LARGURA - MARGEM, y1), radius=14, outline=COR_MOLDURA, width=3)
+                _colar_imagem(pagina, item.imagem_png, (cx0 + 8, y0 + 8, cx1 - 8, y1 - 8), item.numero)
+            # moldura UNICA em volta de cada celula (imagem + informacoes)
+            desenho.rounded_rectangle((cx0, y0, cx1, y1), radius=14, outline=COR_MOLDURA, width=3)
         paginas.append(pagina)
     return paginas
 

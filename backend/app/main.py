@@ -1,9 +1,10 @@
 ﻿import asyncio
+import ipaddress
 import logging
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from slowapi.errors import RateLimitExceeded
@@ -178,8 +179,51 @@ fonte_tomografia.buscar_calibracao = mm_por_pixel_da_serie
 async def health():
     return {"status": "ok", "service": "radix-api"}
 
+def _pedido_interno(request: Request) -> bool:
+    """Saude detalhada (banco, migracoes, Orthanc) e so para uso interno
+    (ASVS 13.4.5). Antes so o Caddy escondia estas rotas; no modo tunel
+    (Cloudflare) nao ha Caddy e qualquer visitante via o estado do banco
+    (avaliacao no endereco publico, 13/12/2026). Fora de producao, liberado.
+    Em producao: pedidos vindos deste computador ou da rede interna do
+    Docker (o IP do visitante vem da Cloudflare - SEGURANCA.md 3.1.1), ou de
+    administrador/suporte logado (paineis). Os demais recebem 404."""
+    if settings.ENVIRONMENT != "production":
+        return True
+    try:
+        ip = ipaddress.ip_address(request.client.host if request.client else "")
+    except ValueError:
+        return False
+    return ip.is_loopback or ip.is_private
+
+
+def _administracao_logada(request: Request) -> bool:
+    """Administrador ou suporte logado: os paineis Administrativo e Integracoes
+    mostram a saude do banco e do Orthanc (o navegador manda o cookie)."""
+    from app.modules.auth import obter_usuario_atual
+    from app.core.sessao import NOME_COOKIE_TOKEN
+    from app.modules.users import UserRole
+
+    token = request.cookies.get(NOME_COOKIE_TOKEN)
+    if not token:
+        return False
+    db = SessionLocal()
+    try:
+        usuario = obter_usuario_atual(request, token, db)
+        return usuario.perfil in (UserRole.administrador, UserRole.suporte)
+    except HTTPException:
+        return False
+    finally:
+        db.close()
+
+
+def _so_interno(request: Request) -> None:
+    if not (_pedido_interno(request) or _administracao_logada(request)):
+        raise HTTPException(status_code=404, detail="Not Found")
+
+
 @app.get("/health/database")
-async def health_database():
+async def health_database(request: Request):
+    _so_interno(request)
     try:
         db = SessionLocal()
         try:
@@ -194,7 +238,8 @@ async def health_database():
         return {"status": "erro", "database": "indisponivel"}
 
 @app.get("/health/orthanc")
-async def health_orthanc():
+async def health_orthanc(request: Request):
+    _so_interno(request)
     try:
         orthanc_client.listar_instancias()
         return {"status": "ok", "orthanc": "conectado"}

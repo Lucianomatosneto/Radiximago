@@ -469,6 +469,11 @@
           "en": "Administrator took over another curator's record in progress"
         },
         {
+          "valor": "ficha_retomada_da_fila",
+          "pt": "Curador retomou da fila um exame sem reserva ativa",
+          "en": "Curator took a case back from the queue (no active hold)"
+        },
+        {
           "valor": "aparelho_cadastrado",
           "pt": "Aparelho da rede cadastrado",
           "en": "Network device registered"
@@ -667,6 +672,16 @@
           "valor": "pasta_prancha_cortes",
           "pt": "Prancha de cortes baixada (PDF)",
           "en": "Slice sheet downloaded (PDF)"
+        },
+        {
+          "valor": "pasta_filme",
+          "pt": "Filme de impressão gerado (PDF)",
+          "en": "Print film generated (PDF)"
+        },
+        {
+          "valor": "pasta_filme_salvo",
+          "pt": "Filme salvo como imagem em Minhas imagens",
+          "en": "Print film saved as image in My images"
         },
         {
           "valor": "pasta_itens_vencidos",
@@ -1191,6 +1206,7 @@
       "sugestao_professor_enviada": "Profesor envió la ficha al curador",
       "sugestao_professor_guardada": "Profesor guardó la imagen marcada en Mis imágenes",
       "ficha_assumida": "Administrador asumió una ficha en curso de otro curador",
+      "ficha_retomada_da_fila": "Curador retomó de la cola un examen sin reserva activa",
       "aparelho_cadastrado": "Equipo de la red registrado",
       "aparelho_alterado": "Equipo de la red modificado",
       "aparelho_liberado": "Equipo de la red habilitado",
@@ -1231,6 +1247,8 @@
       "pasta_angulos_3d": "Ángulos del 3D guardados en la carpeta personal",
       "pasta_item_baixado": "Ítem de la carpeta personal descargado (ZIP)",
       "pasta_prancha_cortes": "Lámina de cortes descargada (PDF)",
+      "pasta_filme": "Película de impresión generada (PDF)",
+      "pasta_filme_salvo": "Película guardada como imagen en Mis imágenes",
       "pasta_itens_vencidos": "Ítems de la carpeta personal borrados por el plazo de conservación (1 año)",
       "pasta_item_apagado": "Ítem de la carpeta personal borrado",
       "momento_registrado": "Mejor momento registrado en la Estación",
@@ -1426,6 +1444,7 @@
       "sugestao_professor_enviada": "L’enseignant a envoyé la fiche au curateur",
       "sugestao_professor_guardada": "L’enseignant a gardé l’image marquée dans Mes images",
       "ficha_assumida": "L’administrateur a repris une fiche en cours d’un autre curateur",
+      "ficha_retomada_da_fila": "Le curateur a repris dans la file un examen sans réservation active",
       "aparelho_cadastrado": "Appareil du réseau enregistré",
       "aparelho_alterado": "Appareil du réseau modifié",
       "aparelho_liberado": "Appareil du réseau autorisé",
@@ -1466,6 +1485,8 @@
       "pasta_angulos_3d": "Angles du 3D enregistrés dans le dossier personnel",
       "pasta_item_baixado": "Élément du dossier personnel téléchargé (ZIP)",
       "pasta_prancha_cortes": "Planche de coupes téléchargée (PDF)",
+      "pasta_filme": "Film d'impression généré (PDF)",
+      "pasta_filme_salvo": "Film enregistré comme image dans Mes images",
       "pasta_itens_vencidos": "Éléments du dossier personnel supprimés par le délai de conservation (1 an)",
       "pasta_item_apagado": "Élément du dossier personnel supprimé",
       "momento_registrado": "Meilleur moment enregistré dans la Station",

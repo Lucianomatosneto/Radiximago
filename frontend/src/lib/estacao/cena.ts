@@ -30,6 +30,8 @@ import { textoArea, textoDeEscalaExport, textoDistancia } from './escala_texto'
 import { letraDoVetor } from './orientacao'
 import { cameraDaTomada, tamanhoDaFoto, type Camera3d, type Tomada } from './rotacao'
 import { pixelDoIndice } from './arcada'
+import { Historico } from './historico'
+import { aplicarAngulos, capturarAngulos, type FotoAngulos } from './foto-angulos'
 import { MARCA_DO_VIDEO, tamanhoDoVideo, type FormatoVideo } from './video'
 import {
   CAMERA_DA_VISTA, SEM_RECORTE, caixaDaTela, limiarPadrao, normalizarRecorte, planosDoRecorte, semRecorte, transferencia,
@@ -165,6 +167,7 @@ export function cortesInclinados(imageId: string | undefined): boolean {
 }
 
 type Plano2d = 'axial' | 'sagital' | 'coronal'
+/** foto das câmeras dos 3 planos (para desfazer/refazer a angulação) */
 const PLANOS_2D: Plano2d[] = ['axial', 'sagital', 'coronal']
 /** em cada plano, a linha usada para medir a inclinacao */
 const REFERENCIA_DA_INCLINACAO: Record<Plano2d, Plano2d> = { axial: 'sagital', sagital: 'coronal', coronal: 'sagital' }
@@ -464,6 +467,22 @@ export class Cena {
     try { core.utilities.scroll(v as never, { delta }) } catch { /* fim do volume */ }
   }
 
+  /** vai DIRETO para o corte `alvo` (1-based, como InfoQuadro.corte) no quadro -
+   *  usado pela barra de rolagem dos cortes (14/12/2026). Converte para o indice
+   *  0-based do viewport e rola o delta necessario, usando o indice VIVO (nao o
+   *  estado do React), para a barra nao "brigar" com a roda do mouse/as setas. */
+  irParaCorte(plano: Plano, alvo: number) {
+    const v = this.vp(plano)
+    if (!v || plano === 'tresD' || !Number.isFinite(alvo)) return
+    const vv = v as unknown as { getSliceIndex?: () => number; getNumberOfSlices?: () => number }
+    const atual = vv.getSliceIndex?.() ?? 0
+    const total = vv.getNumberOfSlices?.() ?? 0
+    if (total <= 0) return
+    const destino = Math.max(0, Math.min(total - 1, Math.round(alvo) - 1))
+    const delta = destino - atual
+    if (delta) try { core.utilities.scroll(v as never, { delta }) } catch { /* fim do volume */ }
+  }
+
   /** ferramenta do botao esquerdo nos planos */
   escolherFerramenta(nome: NomeFerramenta) {
     const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos)
@@ -514,12 +533,42 @@ export class Cena {
 
   /** "Restaurar ângulos": planos retos de novo, centro no meio do volume */
   restaurarAngulos() {
+    this.antesDeAngular()
     const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos)
     const inst = g?.getToolInstance(FERRAMENTAS.linhas) as { resetCrosshairs?: () => void } | undefined
     try { inst?.resetCrosshairs?.() } catch { /* segue */ }
     ;(['axial', 'sagital', 'coronal'] as const).forEach((p) => this.vp(p)?.resetCamera({ resetPan: true, resetZoom: true, resetToCenter: true, resetRotation: true }))
     this.motor?.render()
+    this.depoisDeAngular()
   }
+
+  // --------------------------------------------------- desfazer/refazer ANGULO
+  // 11/12/2026 (pedido do Luciano): desfazer/refazer a ultima angulacao do
+  // Reformatar. Guarda "fotos" das cameras dos 3 planos antes/depois de cada
+  // acao (girar ou restaurar) e volta/avanca nelas. Separado do Ctrl+Z das
+  // medidas (que mexe no historico do Cornerstone).
+  // a lógica de pilha (desfazer/refazer) fica num módulo PURO e testável
+  // (historico.ts); aqui só o que depende do Cornerstone: tirar/aplicar a foto.
+  private histAng = new Historico<FotoAngulos>()
+
+  private fotoAngulos(): FotoAngulos {
+    return capturarAngulos((p) => this.vp(p as Plano2d)?.getCamera())
+  }
+
+  private porFoto(foto: FotoAngulos | null) {
+    aplicarAngulos(foto, (p, cam) => {
+      const v = this.vp(p as Plano2d) as unknown as { setCamera?: (c: Record<string, unknown>) => void } | null
+      v?.setCamera?.({ ...cam })
+    })
+    this.motor?.render()
+  }
+
+  private antesDeAngular() { this.histAng.iniciar(this.fotoAngulos()) }
+  private depoisDeAngular() { this.histAng.registrar(this.fotoAngulos()) }
+
+  estadoAngulos() { return this.histAng.estado }
+  desfazerAngulo() { this.porFoto(this.histAng.desfazer()); return this.histAng.estado }
+  refazerAngulo() { this.porFoto(this.histAng.refazer()); return this.histAng.estado }
 
   /**
    * GIRAR AS LINHAS SEM ARRASTAR (01/12/2026): gira as linhas que aparecem no
@@ -530,6 +579,7 @@ export class Cena {
   girarLinhas(plano: Plano2d, graus: number) {
     const ativo = this.vp(plano)?.getCamera()
     if (!ativo?.viewPlaneNormal || !Number.isFinite(graus) || graus === 0) return
+    this.antesDeAngular()
     const eixo = normalizar(ativo.viewPlaneNormal)
     const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos)
     const inst = g?.getToolInstance(FERRAMENTAS.linhas) as { toolCenter?: number[] } | undefined
@@ -551,6 +601,7 @@ export class Cena {
       })
     })
     this.motor?.render()
+    this.depoisDeAngular()
   }
 
   /**
@@ -648,10 +699,17 @@ export class Cena {
   }
 
   /** nitidez (0 a 1) - filtro do proprio motor, so na tela (o DICOM nao muda) */
-  /** SUAVIZAR (05/12/2026, Onda 1): reduz o ruido (granulado) dos cortes */
+  /**
+   * SUAVIZAR (05/12/2026, Onda 1; corrigido 13/12/2026): o Cornerstone3D NAO
+   * tem propriedade de "denoise"; a antiga `smoothing` era ignorada (no-op). O
+   * controle suportado e a INTERPOLACAO entre os voxels: LINEAR (1) suaviza o
+   * granulado; NEAREST (0) mostra os pixels reais (mais "duro"). valor > 0 ->
+   * suave (linear); valor 0 -> cru (nearest). So na tela, o DICOM nao muda.
+   */
   suavizar(valor: number) {
+    const tipo = valor > 0 ? 1 : 0 // 1 = LINEAR, 0 = NEAREST
     ;(['axial', 'sagital', 'coronal'] as const).forEach((p) => {
-      this.vp(p)?.setProperties({ smoothing: valor } as never)
+      this.vp(p)?.setProperties({ interpolationType: tipo })
       this.vp(p)?.render()
     })
   }
@@ -1195,11 +1253,27 @@ export class Cena {
   }
 
   // ---------------------------------------------------------------- medidas
+  /**
+   * Redesenha o layer (SVG) das medidas nos 3 planos. 13/12/2026 (bug "o 'x'
+   * nao apaga"): removeAnnotation tira a medida da memoria, mas o motor.render()
+   * so redesenha o volume; o traco da medida fica na tela ate o layer das
+   * anotacoes ser redesenhado. triggerAnnotationRender forca esse redesenho.
+   */
+  private redesenharMedidas() {
+    ;(['axial', 'sagital', 'coronal'] as const).forEach((p) => {
+      const el = (this.vp(p) as unknown as { element?: HTMLDivElement } | null)?.element
+      if (el) {
+        try { tools.utilities.triggerAnnotationRender(el) } catch { /* layer ainda nao pronto */ }
+      }
+    })
+  }
+
   /** apagar fica no historico: Ctrl+Z traz a medida de volta (05/12/2026) */
   apagarMedida(uid: string) {
     this.memoDeApagar(uid)
     tools.annotation.state.removeAnnotation(uid)
     this.motor?.render()
+    this.redesenharMedidas()
     this.avisarMedidas()
   }
 
@@ -1257,6 +1331,7 @@ export class Cena {
     h?.endGroupRecording()
     tools.annotation.state.removeAllAnnotations()
     this.motor?.render()
+    this.redesenharMedidas()
     this.avisarMedidas()
   }
 

@@ -29,7 +29,20 @@ from fastapi import Request
 from app.core.config import settings
 from app.core.security import criar_token_acesso, decodificar_token
 
-NOME_COOKIE_TOKEN = "access_token"
+def nome_do_cookie(ambiente: str) -> str:
+    """Nome do cookie da sessao. Em producao leva o prefixo "__Secure-"
+    (ASVS 3.3.1, 13/12/2026): o navegador so aceita um cookie com esse nome
+    se ele vier por HTTPS e com o atributo Secure, entao um site falso em
+    http nao consegue gravar por cima dele. "__Host-" nao serve aqui: ele
+    proibe o Domain, e a sessao precisa valer em app., api. e
+    viewer.radiximago.com.br. Fora de producao (http://localhost) o prefixo
+    faria o navegador recusar o cookie, por isso fica o nome simples.
+    A portaria das imagens (orthanc/cors-proxy.conf.template) aceita os dois.
+    Na troca, quem estava logado precisa entrar de novo uma vez."""
+    return "__Secure-access_token" if ambiente == "production" else "access_token"
+
+
+NOME_COOKIE_TOKEN = nome_do_cookie(settings.ENVIRONMENT)
 COOKIE_SECURE = settings.ENVIRONMENT == "production"
 # na internet: ".radiximago.com.br" (telas, API e visualizador em subdominios)
 COOKIE_DOMAIN = settings.COOKIE_DOMAIN.strip() or None
@@ -46,6 +59,10 @@ def definir_cookie_token(response, token: str) -> None:
         path="/",
         domain=COOKIE_DOMAIN,
     )
+    if NOME_COOKIE_TOKEN != "access_token":
+        # apaga o cookie do nome antigo (antes de 13/12/2026), que pode ter
+        # ficado no navegador de quem ja tinha entrado
+        response.delete_cookie(key="access_token", path="/", domain=COOKIE_DOMAIN)
 
 
 def token_renovado(payload: dict, usuario_id: int, perfil: str, agora: float | None = None) -> str | None:

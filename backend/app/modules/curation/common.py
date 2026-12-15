@@ -4,6 +4,7 @@ usados por mais de um sub-fluxo (consultas, ficha, aprovacao/descarte,
 segunda opiniao).
 """
 
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import HTTPException
@@ -12,6 +13,33 @@ from app.modules.users import perfil_texto
 from app.modules.audit_logs import AuditLog
 from app.modules.curations import Curation, CurationHistory, StatusCuradoria
 from app.modules.orthanc_references import cortes_da_serie, texto_do_exame
+
+# 15/12/2026 (pedido do Luciano): abrir um exame NAO reserva mais. So o Salvar
+# reserva a ficha para o curador, e a reserva vale por UMA SEMANA. Se ele nao
+# finalizar em 7 dias, a ficha volta para a fila geral (qualquer curador pega).
+# "Reserva ativa" = ja foi salva (salvo_em preenchido) nos ultimos 7 dias.
+JANELA_RESERVA = timedelta(days=7)
+
+
+def limite_reserva() -> datetime:
+    """Fichas salvas antes deste instante perderam a reserva (voltam a fila)."""
+    return datetime.now(timezone.utc) - JANELA_RESERVA
+
+
+def reserva_ativa_em(salvo_em) -> bool:
+    """True se o instante de salvamento esta dentro da janela de uma semana."""
+    if salvo_em is None:
+        return False
+    if salvo_em.tzinfo is None:  # coluna pode voltar "ingenua" no SQLite dos testes
+        salvo_em = salvo_em.replace(tzinfo=timezone.utc)
+    return salvo_em >= limite_reserva()
+
+
+def reserva_ativa(ficha) -> bool:
+    """True se a ficha tem um curador dono e foi salva ha menos de uma semana.
+    Exige curador_id: sugestao de professor enviada mas nao assumida (sem dono)
+    nunca esta reservada, mesmo com salvo_em preenchido."""
+    return ficha is not None and ficha.curador_id is not None and reserva_ativa_em(ficha.salvo_em)
 
 STATUS_FINAIS = [
     StatusCuradoria.APROVADA.value,
@@ -123,14 +151,34 @@ def _exigir_fora_de_segunda_opiniao(ficha: Curation, curation_id: int) -> None:
 def _campos_minimos_faltando(ficha) -> list:
     """Campos minimos para LIBERAR uma imagem (Bloco 6, secao 10; decisao de
     02/11/2026: quem cura e o curador e a regra vale no servidor, nao so na
-    tela). Devolve os nomes (em portugues) do que falta."""
+    tela). Devolve os nomes (em portugues) do que falta.
+
+    15/12/2026 (pedido do Luciano): a exigencia depende do MODO de curadoria.
+    - 'completa': curadoria cheia - exige achado, qualidade e descricao
+      didatica (como sempre), alem de tipo e localizacao.
+    - 'metadados': caminho leve "so anonimizacao + regiao". NAO exige achado,
+      qualidade nem descricao; em troca, exige idade (faixa etaria) e genero,
+      que facilitam a busca. A imagem entra na pesquisa por tipo/regiao/dente.
+      A anonimizacao validada continua obrigatoria para os dois modos (e
+      conferida a parte, em _executar_aprovacao - governanca de LGPD)."""
     faltando = []
     if not ficha.tipo_radiografia:
         faltando.append("tipo de radiografia")
-    # 22/11/2026: "Regioes da imagem" saiu da tela; panoramica e tomografia
-    # continuam passando pelas regioes padrao do exame
+    # localizacao: dente OU regiao anatomica. 22/11/2026: "Regioes da imagem"
+    # saiu da tela; panoramica e tomografia passam pelas regioes padrao do
+    # exame. Oclusal: a arcada (maxila/mandibula) entra como regiao.
     if not (ficha.dentes or ficha.regioes_imagem):
         faltando.append("dente ou região anatômica")
+
+    if getattr(ficha, "modo_curadoria", "completa") == "metadados":
+        # caminho leve: idade + genero ajudam a busca e substituem a patologia
+        if not (ficha.idade_min or ficha.idade_max):
+            faltando.append("faixa etária")
+        if not (ficha.genero or "").strip():
+            faltando.append("gênero")
+        return faltando
+
+    # modo 'completa': exige a curadoria cheia
     if not (ficha.achado_principal or ficha.alteracoes_observadas or getattr(ficha, "achados", None)):
         faltando.append("achado radiográfico")
     if not ficha.qualidade_tecnica:

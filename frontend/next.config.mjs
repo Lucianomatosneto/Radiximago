@@ -76,6 +76,10 @@ const CABECALHOS_DE_PROTECAO = [
   { key: 'Permissions-Policy', value: 'microphone=(self), camera=(self), geolocation=(), payment=(), usb=(), bluetooth=()' },
   // Isola esta janela de outras abas abertas por outros sites (Spectre/XS-Leaks).
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+  // HSTS (ASVS 3.4.1, 13/12/2026): quando as telas sao montadas para o
+  // endereco publico (API em https://), o navegador passa a usar SO HTTPS por
+  // 1 ano. No modo tunel nao ha Caddy para mandar este cabecalho.
+  ...(ORIGEM_API.startsWith('https://') ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000' }] : []),
 ]
 
 /** @type {import('next').NextConfig} */
