@@ -321,6 +321,17 @@
   outline: 6px solid transparent;
   background-color: rgb(var(--rgb-base-surface) / 0.55);
 }
+/* 15/12/2026: a Busca por termos fica FORA da grade, entao nao pegava o anel
+   do holofote. Esta classe (.campo-holofote) da o mesmo contorno verde quando
+   o campo esta em uso (focado). */
+.busca-holofote .campo-holofote {
+  border-radius: 0.75rem;
+  transition: box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.busca-holofote .campo-holofote:focus-within {
+  box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.85), 0 0 28px -4px rgba(45, 212, 191, 0.6);
+  background-color: rgb(var(--rgb-base-surface) / 0.55);
+}
 
 /* LARGURA DE LEITURA (01/11/2026): nas telas de texto, lista e formulario
    (lib/navegacao.ts: ROTAS_LARGURA_LIMITADA) o conteudo fica com no maximo
