@@ -756,7 +756,14 @@ function PesquisaConteudo() {
               linha so e menor: sobra altura para as duas linhas de imagens
               aparecerem inteiras. Ao rolar, ele sobe e some; fica so a barra
               de ferramentas fixa (mais abaixo). */}
-          <div ref={topoFixoRef} className={filtrosRecolhidos ? 'pt-3' : ''}>
+          {/* 15/12/2026 (Etapa 3): no desktop (xl), filtros a ESQUERDA (painel
+              fixo que rola sozinho) e resultados a DIREITA. No mobile, uma
+              coluna so, com a alternancia de antes. */}
+          <div className="lg:flex lg:items-start lg:gap-5">
+          <div
+            ref={topoFixoRef}
+            className={`${filtrosRecolhidos ? 'pt-3' : ''} lg:w-[20rem] lg:shrink-0 lg:self-start lg:sticky lg:top-2 lg:max-h-[calc(100vh-1rem)] lg:overflow-y-auto lg:pr-1`}
+          >
           {/* 05/12/2026 (Documento Mestre 2.2): com resultados na tela o titulo
               e "Resultados da busca", com o icone "Ir para busca avancada" ao
               lado (a tela nao e necessariamente um "voltar") */}
@@ -791,10 +798,12 @@ function PesquisaConteudo() {
             )}
           </p>
 
-          {filtrosRecolhidos ? (
-            // Busca recolhida: so uma barra fina com o botao de voltar, para
-            // as imagens encontradas ocuparem a tela.
-            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+          {filtrosRecolhidos && (
+            // Busca recolhida: barra fina com os chips. 15/12/2026 (Etapa 3,
+            // painel lateral): no DESKTOP (xl) os filtros ficam na coluna da
+            // esquerda mesmo com resultados, entao esta barra some; ela vale so
+            // no mobile, onde filtros e resultados continuam se alternando.
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 lg:hidden">
               {/* 15/12/2026 (Etapa 3, lote 2a): a contagem resume o total; os
                   chips mostram os filtros clinicos ativos, cada um removivel
                   pelo "x" que refaz a busca na hora (secao 4.2 do documento). */}
@@ -815,25 +824,12 @@ function PesquisaConteudo() {
                   </button>
                 </span>
               ))}
-              {erro && (
-                <p className="text-sm text-red-400" role="alert">
-                  {erro}
-                  {podeTentarDeNovo && (
-                    <button
-                      type="button"
-                      onClick={() => pesquisar()}
-                      disabled={pesquisando}
-                      className="ml-2 rounded-md border border-red-400/60 px-2 py-0.5 text-xs font-semibold text-red-500 hover:bg-red-500/10 disabled:opacity-50"
-                    >
-                      {t('tentarDeNovo')}
-                    </button>
-                  )}
-                </p>
-              )}
             </div>
-          ) : (
-          <>
-          <section role="search" aria-label={t('buscaAvancadaTitulo')} className="busca-holofote mt-4 rounded-2xl border border-base-border bg-base-surface/35 p-4" onKeyDown={setasNasListas}>
+          )}
+          {/* Formulario de filtros. No desktop (xl) fica SEMPRE visivel, na
+              coluna da esquerda; no mobile, some quando a busca esta recolhida
+              (a barra fina acima o substitui). */}
+          <section role="search" aria-label={t('buscaAvancadaTitulo')} className={`@container busca-holofote rounded-2xl border border-base-border bg-base-surface/35 p-4 ${filtrosRecolhidos ? 'mt-2 max-lg:hidden' : 'mt-4'}`} onKeyDown={setasNasListas}>
             {/* titulo da busca e, NO FIM DA MESMA LINHA, o icone "Acesso
                 rapido por tipo de exame" (as caixas de tipo abrem logo abaixo) */}
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -873,7 +869,7 @@ function PesquisaConteudo() {
 
             {/* HOLOFOTE (globals.css .busca-holofote): o campo em uso fica aceso e
                 os demais quase apagados, como na Curadoria */}
-            <div className="grade-busca grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="grade-busca grid grid-cols-1 gap-3 @sm:grid-cols-2 @xl:grid-cols-3 @3xl:grid-cols-4">
               <p className={grupoBusca}>{t('grupoPaciente')}</p>
               <div>
                 <label className={campoLabel}>{t('campoGenero')}</label>
@@ -1202,11 +1198,9 @@ function PesquisaConteudo() {
               )}
             </div>
           </section>
-          </>
-          )}
           </div>
 
-          <div className={filtrosRecolhidos ? 'mt-2' : 'mt-6'}>
+          <div className={`min-w-0 ${filtrosRecolhidos ? 'mt-2 lg:mt-0' : 'mt-6 lg:mt-0'} lg:flex-1`}>
             {/* 29/11/2026: termo de diagnostico mais especifico que a radiografia
                 permite confirmar - mostra o achado da ficha e explica por que */}
             {jaPesquisou && !pesquisando && avisosTermos.length > 0 && (
@@ -1667,6 +1661,7 @@ function PesquisaConteudo() {
                 </div>
               </>
             )}
+          </div>
           </div>
         </main>
       </div>

@@ -167,8 +167,11 @@ describe('filtros e pesquisa', () => {
       modo_dentes: 'todos',
       limit: '200',
     })
-    // a busca se recolhe para dar espaco as imagens
-    expect(screen.queryByRole('search')).toBeNull()
+    // 15/12/2026 (Etapa 3, painel lateral): no desktop os filtros ficam numa
+    // coluna fixa a esquerda e NAO somem ao buscar (antes a busca recolhia por
+    // completo). No mobile a secao fica escondida por CSS (max-lg:hidden), que o
+    // jsdom nao aplica, entao ela segue consultavel aqui.
+    expect(screen.queryByRole('search')).not.toBeNull()
     expect(screen.getByText('6 filtros em uso')).toBeTruthy()
   })
 
