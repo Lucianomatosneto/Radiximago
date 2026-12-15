@@ -294,7 +294,7 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
   )
 
   const marca = (
-    <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-teal-300 to-teal-500 text-slate-950 shadow-[0_0_18px_-2px_rgba(45,212,191,0.7)]">
+    <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-brand-300 to-brand text-white shadow-[0_0_18px_-2px_rgb(var(--rgb-brand)/0.55)]">
       <ScanLine className="h-5 w-5" />
     </span>
   )
@@ -333,8 +333,8 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
                         onClick={item.chave === 'curadoria' ? aoClicarCuradoria : undefined}
                         className={`group relative flex h-10 w-10 items-center justify-center rounded-full transition ${estaAtivo ? 'border border-slate-300/80 bg-white/80 text-ink shadow-sm dark:border-white/30 dark:bg-white/15 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]' : 'text-ink-3 hover:bg-slate-900/[0.06] hover:text-ink dark:hover:bg-white/10'}`}
                       >
-                        <Icone aria-hidden="true" className="h-[18px] w-[18px]" />
-                        {c.n > 0 && <span aria-hidden="true" className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-teal-500 ring-2 ring-white dark:bg-teal-300 dark:ring-slate-900" />}
+                        <Icone aria-hidden="true" className={`h-[18px] w-[18px] ${estaAtivo ? 'text-brand-300' : ''}`} />
+                        {c.n > 0 && <span aria-hidden="true" className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-brand ring-2 ring-white dark:ring-slate-900" />}
                         <Etiqueta texto={rotulo} numero={c.n} />
                       </Link>
                     )
@@ -367,7 +367,7 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
           </Link>
         </div>
         <div className="px-4 pb-2">
-          <label className="flex items-center gap-2 rounded-full border border-slate-300/70 bg-white/60 px-3 py-2 text-sm text-ink-3 focus-within:border-teal-500 dark:border-white/15 dark:bg-white/[0.06] dark:focus-within:border-white/35">
+          <label className="flex items-center gap-2 rounded-full border border-slate-300/70 bg-white/60 px-3 py-2 text-sm text-ink-3 focus-within:border-brand dark:border-white/15 dark:bg-white/[0.06] dark:focus-within:border-white/35">
             <Search aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span className="sr-only">{t('buscar')}</span>
             <input
@@ -407,11 +407,11 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
                           : 'border border-transparent text-ink-2 hover:bg-slate-900/[0.05] hover:text-ink dark:hover:bg-white/[0.07]'
                       }`}
                     >
-                      <item.icone aria-hidden="true" className={`h-[18px] w-[18px] shrink-0 ${estaAtivo ? 'text-teal-600 dark:text-teal-300' : 'text-ink-3 group-hover:text-ink-2'}`} />
+                      <item.icone aria-hidden="true" className={`h-[18px] w-[18px] shrink-0 ${estaAtivo ? 'text-brand-300' : 'text-ink-3 group-hover:text-ink-2'}`} />
                       <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
                         <span className="truncate">{t(`itens.${item.chave}`)}</span>
                         {c.n > 0 && (
-                          <span className="rounded-full bg-teal-500 px-1.5 text-[11px] font-bold leading-5 text-white dark:bg-teal-300 dark:text-slate-950" aria-label={c.rotulo}>
+                          <span className="rounded-full bg-brand px-1.5 text-[11px] font-bold leading-5 text-white" aria-label={c.rotulo}>
                             {c.n}
                           </span>
                         )}

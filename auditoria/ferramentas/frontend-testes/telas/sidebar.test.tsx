@@ -116,7 +116,7 @@ describe('grupos: convites e pedidos esperando resposta (17/11/2026)', () => {
   it('menu recolhido: um ponto no icone de "Grupos"', async () => {
     abrir('estudante', undefined, { 'GET /grupos/pendencias': { corpo: { convites: 1, pedidos: 0 } } }, true)
     const link = await screen.findByRole('link', { name: 'Grupos' })
-    await waitFor(() => expect(link.querySelector('span.bg-teal-500')).not.toBeNull())
+    await waitFor(() => expect(link.querySelector('span.bg-brand')).not.toBeNull())
   })
 })
 
@@ -316,12 +316,12 @@ describe('clique na borda do item (A1)', () => {
     expect(curadoria.className).not.toMatch(/from-|bg-linear/) // sem uma cor por item
   })
 
-  it('item da tela atual: capsula de vidro com borda e icone verde-agua; os demais neutros', async () => {
+  it('item da tela atual: capsula de vidro com borda e icone na cor da marca; os demais neutros', async () => {
     abrir('administrador')
     const ativo = await screen.findByRole('link', { current: 'page' })
     expect(ativo.className).toMatch(/dark:border-white\/30/)
-    expect(ativo.querySelector('svg.text-teal-600')).toBeTruthy()
+    expect(ativo.querySelector('svg.text-brand-300')).toBeTruthy()
     const outros = screen.getAllByRole('link').filter((l) => l !== ativo && !l.getAttribute('aria-current'))
-    expect(outros.every((l) => !l.querySelector('svg.text-teal-600'))).toBe(true)
+    expect(outros.every((l) => !l.querySelector('svg.text-brand-300'))).toBe(true)
   })
 })
