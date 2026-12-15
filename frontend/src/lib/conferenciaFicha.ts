@@ -53,12 +53,21 @@ export function dentesCitados(texto: string): number[] {
 
 const FRASES_NORMAL = ['sem alteracoes', 'sem alteracao', 'dentro da normalidade', 'nada digno de nota', 'aspecto normal', 'normal']
 
-export function conferirFicha(ficha: FichaConferencia, duvidasVoz = 0, secoesPendentes: SecaoFicha[] = []): ItemConferencia[] {
+export function conferirFicha(
+  ficha: FichaConferencia,
+  duvidasVoz = 0,
+  secoesPendentes: SecaoFicha[] = [],
+  // 15/12/2026: no modo 'metadados' ("so anonimizacao e regiao") as secoes de
+  // patologia (achados, erro tecnico, descricao) nao aparecem na tela, entao a
+  // conferencia NAO avisa sobre elas nem cobra o roteiro dessas secoes.
+  modo: 'completa' | 'metadados' = 'completa',
+): ItemConferencia[] {
   const itens: ItemConferencia[] = []
+  const soMetadados = modo === 'metadados'
   const add = (nivel: ItemConferencia['nivel'], chave: string, secao: SecaoFicha, parametros?: ItemConferencia['parametros']) =>
     itens.push({ nivel, chave, secao, parametros })
 
-  // obrigatorios
+  // obrigatorios (valem nos dois modos)
   if (!ficha.anonimizacao_validada) add('bloqueio', 'anonimizacao', 'dados')
   if (!ficha.tipo_radiografia) add('bloqueio', 'tipo', 'dados')
   if (!ficha.genero) add('aviso', 'sexo', 'dados')
@@ -71,27 +80,34 @@ export function conferirFicha(ficha: FichaConferencia, duvidasVoz = 0, secoesPen
   const faltando = citados.filter((d) => !ficha.dentes.includes(d))
   if (faltando.length) add('aviso', 'denteNoTexto', 'dados', { dentes: faltando.join(', ') })
 
-  // marcacoes: cada uma precisa de um achado (secao Achados)
-  const ligadas = new Set((ficha.achados ?? []).flatMap((a) => a.marcacoes))
-  const semAchado = ficha.marcacoes.map((m, i) => (!ligadas.has(m.id) ? i + 1 : 0)).filter(Boolean)
-  if (semAchado.length && !ficha.sem_alteracoes) add('aviso', 'marcacaoSemAchado', 'achados', { numeros: semAchado.join(', ') })
+  // Avisos de PATOLOGIA (achados, marcacoes, descricao) - so no modo completa.
+  if (!soMetadados) {
+    // marcacoes: cada uma precisa de um achado (secao Achados)
+    const ligadas = new Set((ficha.achados ?? []).flatMap((a) => a.marcacoes))
+    const semAchado = ficha.marcacoes.map((m, i) => (!ligadas.has(m.id) ? i + 1 : 0)).filter(Boolean)
+    if (semAchado.length && !ficha.sem_alteracoes) add('aviso', 'marcacaoSemAchado', 'achados', { numeros: semAchado.join(', ') })
 
-  // coerencia
-  const descricao = normalizar(ficha.descricao_didatica)
-  const dizNormal = FRASES_NORMAL.some((f) => descricao.includes(f))
-  if (dizNormal && ficha.alteracoes_observadas.length > 0) add('aviso', 'contradicao', 'descricao')
-  if (!temAchado && !ficha.achados_detalhe.trim() && !dizNormal && !ficha.sem_alteracoes) add('aviso', 'semAchados', 'achados')
-  if (ficha.sem_alteracoes && (ficha.achados ?? []).length) add('aviso', 'contradicao', 'achados')
-  const semLocal = (ficha.achados ?? []).map((a, i) => (!a.dentes.length && !a.regiao ? i + 1 : 0)).filter(Boolean)
-  if (semLocal.length) add('aviso', 'achadoSemLocal', 'achados', { numeros: semLocal.join(', ') })
-  // descricao vazia so avisa se o curador nao declarou "sem descrição"
-  if (!ficha.descricao_didatica.trim() && secoesPendentes.includes('descricao')) add('aviso', 'descricaoVazia', 'descricao')
+    // coerencia
+    const descricao = normalizar(ficha.descricao_didatica)
+    const dizNormal = FRASES_NORMAL.some((f) => descricao.includes(f))
+    if (dizNormal && ficha.alteracoes_observadas.length > 0) add('aviso', 'contradicao', 'descricao')
+    if (!temAchado && !ficha.achados_detalhe.trim() && !dizNormal && !ficha.sem_alteracoes) add('aviso', 'semAchados', 'achados')
+    if (ficha.sem_alteracoes && (ficha.achados ?? []).length) add('aviso', 'contradicao', 'achados')
+    const semLocal = (ficha.achados ?? []).map((a, i) => (!a.dentes.length && !a.regiao ? i + 1 : 0)).filter(Boolean)
+    if (semLocal.length) add('aviso', 'achadoSemLocal', 'achados', { numeros: semLocal.join(', ') })
+    // descricao vazia so avisa se o curador nao declarou "sem descrição"
+    if (!ficha.descricao_didatica.trim() && secoesPendentes.includes('descricao')) add('aviso', 'descricaoVazia', 'descricao')
+  }
 
   if (duvidasVoz > 0) add('aviso', 'duvidasVoz', 'dados', { quantidade: duvidasVoz })
 
-  // roteiro: secoes opcionais que ninguem olhou (nem "Nada a registrar")
+  // roteiro: secoes opcionais que ninguem olhou (nem "Nada a registrar"). No
+  // modo metadados nao ha roteiro de patologia - so as secoes visiveis desse
+  // modo (nunca achados, erro tecnico nem descricao).
+  const OCULTAS_METADADOS: SecaoFicha[] = ['achados', 'erro_tecnico', 'descricao']
   for (const secao of secoesPendentes) {
     if (secao === 'dados' || secao === 'descricao') continue // ja cobertas acima
+    if (soMetadados && OCULTAS_METADADOS.includes(secao)) continue
     add('aviso', 'secaoPendente', secao, { numero: SECOES_FICHA.indexOf(secao) + 1 })
   }
 
