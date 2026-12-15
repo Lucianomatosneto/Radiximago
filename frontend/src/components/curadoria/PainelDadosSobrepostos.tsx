@@ -313,6 +313,30 @@ export default function PainelDadosSobrepostos({
               </button>
             ))}
           </div>
+          {/* 15/12/2026 (pedido do Luciano): na OCLUSAL basta a arcada
+              (superior=maxila / inferior=mandibula) - atalho que grava a regiao
+              da imagem, sem precisar marcar dente a dente. */}
+          {form.tipo_radiografia === 'oclusal' && (
+            <div role="group" aria-label={t('arcadaOclusal')} className="mb-1.5 flex flex-wrap items-center gap-1.5">
+              <span className="text-xs text-slate-400">{t('arcadaOclusal')}:</span>
+              {([['maxila', 'arcadaSuperior'], ['mandibula', 'arcadaInferior']] as const).map(([regiao, chave]) => {
+                const ativo = (form.regioes_imagem ?? []).includes(regiao)
+                return (
+                  <button
+                    key={regiao}
+                    type="button"
+                    aria-pressed={ativo}
+                    onClick={() => onChange({ ...form, regioes_imagem: ativo ? [] : [regiao] })}
+                    className={`${botaoOpcao} px-2 py-0.5 text-xs ${
+                      ativo ? 'border-brand bg-brand text-white' : 'border-base-border text-slate-300 hover:border-brand/50'
+                    }`}
+                  >
+                    {t(chave)}
+                  </button>
+                )
+              })}
+            </div>
+          )}
           <div className="space-y-1 rounded-lg border border-teal-500/30 bg-teal-600/10 p-1.5">
             {linhaDentes(ARCADA_SUPERIOR)}
             {!semDeciduos && mostraDeciduos(form.denticao) && linhaDeciduos(DECIDUOS_SUPERIOR)}
