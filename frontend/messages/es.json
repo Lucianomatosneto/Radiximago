@@ -1077,7 +1077,10 @@
       "chaveDentes": "36 e 37",
       "chaveQualidade": "boa",
       "regioesImagem": "Regiones que muestra la imagen",
-      "regioesImagemAjuda": "Usadas por el filtro “Región anatómica” de la Búsqueda avanzada. Panorámica y tomografía ya vienen sugeridas; marque o desmarque según la imagen."
+      "regioesImagemAjuda": "Usadas por el filtro “Región anatómica” de la Búsqueda avanzada. Panorámica y tomografía ya vienen sugeridas; marque o desmarque según la imagen.",
+      "arcadaOclusal": "Arcada",
+      "arcadaSuperior": "Superior",
+      "arcadaInferior": "Inferior"
     },
     "visualizador": {
       "ampliarImagem": "Ampliar imagen",
