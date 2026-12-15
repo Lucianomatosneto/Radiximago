@@ -36,8 +36,10 @@ def reserva_ativa_em(salvo_em) -> bool:
 
 
 def reserva_ativa(ficha) -> bool:
-    """True se a ficha foi salva e a reserva de uma semana ainda vale."""
-    return ficha is not None and reserva_ativa_em(ficha.salvo_em)
+    """True se a ficha tem um curador dono e foi salva ha menos de uma semana.
+    Exige curador_id: sugestao de professor enviada mas nao assumida (sem dono)
+    nunca esta reservada, mesmo com salvo_em preenchido."""
+    return ficha is not None and ficha.curador_id is not None and reserva_ativa_em(ficha.salvo_em)
 
 STATUS_FINAIS = [
     StatusCuradoria.APROVADA.value,

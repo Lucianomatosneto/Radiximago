@@ -123,7 +123,14 @@ def listar_pendentes(
     # reserva, e a reserva vale UMA SEMANA. "Reserva ativa" = a ficha foi salva
     # (salvo_em) ha menos de 7 dias. Sem reserva ativa, o exame fica na fila
     # geral; depois de uma semana sem finalizar, volta para a fila.
-    reserva_ativa_sql = and_(Curation.salvo_em.isnot(None), Curation.salvo_em >= limite_reserva())
+    # reserva ativa = um curador DONO (curador_id) salvou ha menos de 7 dias.
+    # Exige curador_id: uma sugestao de professor enviada mas ainda nao assumida
+    # (curador_id NULL) nunca conta como reservada, mesmo com salvo_em preenchido.
+    reserva_ativa_sql = and_(
+        Curation.curador_id.isnot(None),
+        Curation.salvo_em.isnot(None),
+        Curation.salvo_em >= limite_reserva(),
+    )
     # rascunho PRIVADO do professor (criado e ainda nao enviado) nunca entra na
     # fila do curador
     rascunho_professor = and_(
