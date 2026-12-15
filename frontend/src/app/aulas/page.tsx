@@ -11,6 +11,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { GraduationCap, Trash2, Users } from 'lucide-react'
 import Sidebar from '../../components/Sidebar'
+import CabecalhoTela from '../../components/layout/CabecalhoTela'
 import Topbar from '../../components/Topbar'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
@@ -111,15 +112,14 @@ export default function MinhasAulasPage() {
 
   return (
     <div className="flex min-h-screen bg-base">
-      <Sidebar />
-      <div className="flex flex-1 flex-col">
+      <Sidebar recolhivel />
+      <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />
         <main className="flex-1 overflow-y-auto p-6">
-          <h1 className="titulo-pagina tela-entra mb-2 flex items-center gap-2">
-            <GraduationCap aria-hidden="true" className="h-6 w-6 text-brand-300" />
-            {t('titulo')}
-          </h1>
-          <p className="mb-6 max-w-2xl text-sm text-slate-400">{t('explicacao')}</p>
+          {/* 15/12/2026 (erro #12): mesmo cabecalho padrao das outras telas
+              (icone da secao + titulo + subtitulo), no lugar do h1 solto. */}
+          <CabecalhoTela icone={GraduationCap} titulo={t('titulo')} subtitulo={t('explicacao')} />
+          <div className="mb-6" />
 
           {erro && <p className="mb-4 text-sm text-red-400" role="alert">{erro}</p>}
           {aviso && <p className="mb-4 text-sm text-emerald-300" role="status">{aviso}</p>}

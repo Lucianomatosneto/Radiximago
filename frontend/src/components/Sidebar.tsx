@@ -303,7 +303,7 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
   // secoes e o nome numa etiqueta ao passar o mouse (ou com o teclado)
   if (recolhido) {
     return (
-      <div className="relative z-40 h-screen shrink-0 p-3 print:hidden">
+      <div className="sticky top-0 z-40 h-screen shrink-0 self-start p-3 print:hidden">
         <aside className="vidro-forte relative flex h-full w-16 flex-col items-center justify-between rounded-[2rem] border py-4" aria-label={t('navegacao')}>
           {botaoRecolher}
           <div className="flex min-h-0 flex-col items-center gap-2 overflow-y-auto overflow-x-visible">
@@ -353,7 +353,7 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
   }
 
   return (
-    <div className={`z-40 h-screen shrink-0 p-3 print:hidden ${telaEstreita ? 'fixed left-0 top-0' : 'relative'}`}>
+    <div className={`z-40 h-screen shrink-0 self-start p-3 print:hidden ${telaEstreita ? 'fixed left-0 top-0' : 'sticky top-0'}`}>
       <aside className={`vidro-forte relative flex h-full w-64 flex-col rounded-[1.75rem] border ${telaEstreita ? 'shadow-2xl' : ''}`} aria-label={t('navegacao')}>
         {botaoRecolher}
         <div className="flex items-center gap-3 px-5 pb-3 pt-5">
