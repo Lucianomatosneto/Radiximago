@@ -156,6 +156,7 @@ describe('baixar e imprimir', () => {
   it('imprimir: abre a impressao numa moldura escondida e avisa', async () => {
     const usuario = userEvent.setup()
     const { janela } = abrirDialogo({ 'POST /prancha/arquivo': { corpo: {} } })
+    await usuario.click(within(janela).getByRole('tab', { name: 'Imprimir' }))
     await usuario.click(within(janela).getByRole('button', { name: /Imprimir/ }))
     expect(await within(janela).findByText(/Janela de impressão aberta/)).toBeTruthy()
     expect(document.querySelector('iframe')?.getAttribute('src')).toBe('blob:teste')
@@ -184,11 +185,19 @@ describe('baixar e imprimir', () => {
     expect(baixados[0]).toMatch(/^radix-imago-2-imagens-\d{4}-\d{2}-\d{2}\.zip$/)
   })
 
-  it('mais de 30 imagens: avisa o limite e trava PDF/PNG/imprimir/e-mail (o ZIP continua)', () => {
-    const { janela } = abrirDialogo({}, [{ chave: 'todas', rotulo: 'Todas', itens: itens(31) }])
+  it('mais de 30 imagens: avisa o limite e trava PDF/PNG/imprimir/e-mail (o ZIP continua)', async () => {
+    const usuario = userEvent.setup()
+    const { janela } = abrirDialogo({ 'GET /prancha/destinatarios': { corpo: { proprio: EU, outros: [] } } }, [{ chave: 'todas', rotulo: 'Todas', itens: itens(31) }])
     expect(within(janela).getByText('Escolha no máximo 30 imagens por prancha.')).toBeTruthy()
-    for (const nome of [/PDF/, /PNG/, /Imprimir/, /E-mail/]) expect((within(janela).getByRole('button', { name: nome }) as HTMLButtonElement).disabled).toBe(true)
+    // aba "Salvar como" (padrao): PDF e PNG travam; o ZIP continua
+    for (const nome of [/PDF/, /PNG/]) expect((within(janela).getByRole('button', { name: nome }) as HTMLButtonElement).disabled).toBe(true)
     expect((within(janela).getByRole('button', { name: /ZIP/ }) as HTMLButtonElement).disabled).toBe(false)
+    // aba Imprimir: trava
+    await usuario.click(within(janela).getByRole('tab', { name: 'Imprimir' }))
+    expect((within(janela).getByRole('button', { name: /Imprimir/ }) as HTMLButtonElement).disabled).toBe(true)
+    // aba Enviar por email: trava
+    await usuario.click(within(janela).getByRole('tab', { name: 'Enviar por email' }))
+    expect((within(janela).getByRole('button', { name: /E-mail/ }) as HTMLButtonElement).disabled).toBe(true)
   })
 })
 
@@ -199,6 +208,7 @@ describe('enviar por e-mail', () => {
       'GET /prancha/destinatarios': { corpo: { proprio: EU, outros: [] } },
       'POST /prancha/email': { corpo: { mensagem: 'Prancha enviada para eu@exemplo.test.' } },
     })
+    await usuario.click(within(janela).getByRole('tab', { name: 'Enviar por email' }))
     await usuario.click(within(janela).getByRole('button', { name: /E-mail/ }))
     const confirmar = await within(janela).findByRole('group', { name: 'Confirmar o envio por e-mail' })
     expect(confirmar.textContent).toContain('eu@exemplo.test')
@@ -216,6 +226,7 @@ describe('enviar por e-mail', () => {
       [{ chave: 'todas', rotulo: 'Todas', itens: itens(16) }]
     )
     expect(within(janela).getByText('Por e-mail, até 15 imagens por prancha.')).toBeTruthy()
+    await usuario.click(within(janela).getByRole('tab', { name: 'Enviar por email' }))
     await usuario.click(within(janela).getByRole('button', { name: /E-mail/ }))
     const confirmar = await within(janela).findByRole('group', { name: 'Confirmar o envio por e-mail' })
     expect(within(confirmar).getByRole('alert').textContent).toMatch(/hotmail\.com/)
@@ -227,6 +238,7 @@ describe('enviar por e-mail', () => {
   it('04/12/2026: o e-mail da prancha vai so para mim (enviar a outra pessoa fica no botao "Enviar")', async () => {
     const usuario = userEvent.setup()
     const { janela } = abrirDialogo({ 'GET /prancha/destinatarios': { corpo: { proprio: EU, outros: [] } } })
+    await usuario.click(within(janela).getByRole('tab', { name: 'Enviar por email' }))
     await usuario.click(within(janela).getByRole('button', { name: /E-mail/ }))
     expect(await within(janela).findByText(EU.email)).toBeTruthy()
     expect(within(janela).queryByRole('radio', { name: /outras pessoas/ })).toBeNull()
@@ -239,6 +251,7 @@ describe('enviar por e-mail', () => {
   ])('erro (%s): mostra o motivo', async (_caso, rotas, mensagem) => {
     const usuario = userEvent.setup()
     const { janela } = abrirDialogo(rotas as Record<string, Rota>)
+    await usuario.click(within(janela).getByRole('tab', { name: 'Enviar por email' }))
     await usuario.click(within(janela).getByRole('button', { name: /E-mail/ }))
     const botao = within(janela).queryByRole('button', { name: 'Confirmar envio' })
     if (botao) await usuario.click(await within(janela).findByRole('button', { name: 'Confirmar envio' }))

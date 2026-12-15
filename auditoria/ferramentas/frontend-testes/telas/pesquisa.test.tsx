@@ -434,7 +434,7 @@ describe('resultados: selecao e acoes', () => {
     expect(lupa.getAttribute('aria-pressed')).toBe('true')
   })
 
-  it('Documento Mestre 2.2/2.3 (05/12): "Resultados da busca"; acoes so com selecao, com descricao e sem imprimir', async () => {
+  it('Documento Mestre 2.2/2.3 (05/12): "Resultados da busca"; acoes so com selecao; impressao em abas (Salvar como | Imprimir | Email)', async () => {
     const usuario = userEvent.setup()
     await abrir(rotasPadrao({ 'GET /convites/meus': { corpo: { itens: [] } } }))
     await pesquisarTudo(usuario)
@@ -442,34 +442,31 @@ describe('resultados: selecao e acoes', () => {
     expect(screen.getByRole('button', { name: 'Ir para busca avançada' }).getAttribute('title')).toBe('Ir para busca avançada')
     // antes de selecionar: nenhuma acao
     expect(document.querySelector('[data-acoes-selecao]')).toBeNull()
-    expect(screen.queryByRole('button', { name: /^Salvar$/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: /Imprimir/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Imprimir$/ })).toBeNull()
     const [primeira] = screen.getAllByRole('checkbox', { name: /^Selecionar imagem/ })
     await usuario.click(primeira)
     const barra = document.querySelector('[data-acoes-selecao]') as HTMLElement
     expect(barra).toBeTruthy()
     expect(within(barra).getByRole('button', { name: /Salvar em Minhas imagens/ }).getAttribute('title')).toMatch(/Minhas imagens/)
-    expect(within(barra).getByRole('button', { name: /^Salvar$/ }).getAttribute('title')).toMatch(/PDF, PNG ou ZIP/)
     expect(within(barra).getByRole('button', { name: /^Compartilhar$/ }).getAttribute('title')).toMatch(/convidar/)
-    expect(within(barra).queryByRole('button', { name: /Imprimir/ })).toBeNull()
-    // Salvar: "Salvar como" abre a prancha com PDF, PNG, ZIP e imprimir
-    await usuario.click(within(barra).getByRole('button', { name: /^Salvar$/ }))
-    await usuario.click(screen.getByRole('menuitem', { name: /Salvar como/ }))
+    // nao existe mais o menu "Salvar"; o botao de impressao chama-se "Imprimir"
+    expect(within(barra).queryByRole('button', { name: /^Salvar$/ })).toBeNull()
+    // "Imprimir" abre direto a prancha com as abas Salvar como | Imprimir | Enviar por email
+    await usuario.click(within(barra).getByRole('button', { name: /^Imprimir$/ }))
     const prancha = screen.getByRole('dialog', { name: 'Prancha com informações' })
+    expect(within(prancha).getByRole('tab', { name: 'Salvar como' })).toBeTruthy()
+    expect(within(prancha).getByRole('tab', { name: 'Imprimir' })).toBeTruthy()
+    expect(within(prancha).getByRole('tab', { name: 'Enviar por email' })).toBeTruthy()
+    // aba Salvar como (padrao): tem o ZIP
     expect(within(prancha).getByRole('button', { name: /ZIP/ })).toBeTruthy()
+    // aba Imprimir: tem o botao imprimir, sem ZIP
+    await usuario.click(within(prancha).getByRole('tab', { name: 'Imprimir' }))
     expect(within(prancha).getByRole('button', { name: /Imprimir/ })).toBeTruthy()
+    expect(within(prancha).queryByRole('button', { name: /ZIP/ })).toBeNull()
+    // aba Enviar por email: sem ZIP
+    await usuario.click(within(prancha).getByRole('tab', { name: 'Enviar por email' }))
+    expect(within(prancha).queryByRole('button', { name: /ZIP/ })).toBeNull()
     await usuario.click(within(prancha).getByRole('button', { name: 'Fechar' }))
-    // Salvar > Imprimir: item visivel no menu que abre a prancha pronta para imprimir (14/12)
-    await usuario.click(within(barra).getByRole('button', { name: /^Salvar$/ }))
-    await usuario.click(screen.getByRole('menuitem', { name: /Imprimir/ }))
-    const pranchaImp = screen.getByRole('dialog', { name: 'Prancha com informações' })
-    expect(within(pranchaImp).getByRole('button', { name: /Imprimir/ })).toBeTruthy()
-    await usuario.click(within(pranchaImp).getByRole('button', { name: 'Fechar' }))
-    // Salvar > Enviar por e-mail: prancha no modo e-mail
-    await usuario.click(within(barra).getByRole('button', { name: /^Salvar$/ }))
-    await usuario.click(screen.getByRole('menuitem', { name: /Enviar por e-mail/ }))
-    expect(within(screen.getByRole('dialog', { name: 'Prancha com informações' })).queryByRole('button', { name: /ZIP/ })).toBeNull()
-    await usuario.click(screen.getByRole('button', { name: 'Fechar' }))
     // Compartilhar: pessoas e grupos + convite para quem nao tem cadastro
     await usuario.click(within(barra).getByRole('button', { name: /^Compartilhar$/ }))
     const painel = screen.getByRole('dialog', { name: 'Compartilhar' })
