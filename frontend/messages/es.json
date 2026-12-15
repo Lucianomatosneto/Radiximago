@@ -4952,7 +4952,9 @@
     "identificacao": "Identificación",
     "comoReconhecer": "Cómo se reconoce en la imagen",
     "verDescricao": "Ver la descripción y los hallazgos radiográficos",
-    "complementares": "Información de la curaduría"
+    "complementares": "Información de la curaduría",
+    "estruturas": "Estructuras",
+    "estruturasDica": "Mostrar u ocultar las estructuras pintadas por el curador"
   },
   "AvisoSessao": {
     "titulo": "Su sesión termina en {tempo}",
