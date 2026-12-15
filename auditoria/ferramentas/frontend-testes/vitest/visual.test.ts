@@ -101,17 +101,25 @@ describe('ordem do botao (proxima escolha)', () => {
 })
 
 describe('script de pre-pintura', () => {
-  it('aplica a escolha salva por cima do padrao, sem piscar', () => {
-    // o servidor ja deixou o padrao no <html>
-    document.documentElement.setAttribute('data-visual', 'classico')
+  it('a escolha salva vence o padrao', () => {
+    // o React deixou so o data-visual-padrao; o script define o data-visual
     document.documentElement.setAttribute('data-visual-padrao', 'classico')
     localStorage.setItem('visual', 'novo')
     // roda o mesmo script que vai no <head> (lib/visual.ts)
     new Function(SCRIPT_VISUAL_INICIAL)()
     expect(document.documentElement.getAttribute('data-visual')).toBe('novo')
   })
-  it('sem escolha salva: nao mexe no padrao', () => {
-    document.documentElement.setAttribute('data-visual', 'classico')
+  it('sem escolha salva: usa o padrao do servidor (classico)', () => {
+    document.documentElement.setAttribute('data-visual-padrao', 'classico')
+    new Function(SCRIPT_VISUAL_INICIAL)()
+    expect(document.documentElement.getAttribute('data-visual')).toBe('classico')
+  })
+  it('sem escolha salva e padrao novo: usa novo', () => {
+    document.documentElement.setAttribute('data-visual-padrao', 'novo')
+    new Function(SCRIPT_VISUAL_INICIAL)()
+    expect(document.documentElement.getAttribute('data-visual')).toBe('novo')
+  })
+  it('sem padrao definido: cai para classico', () => {
     new Function(SCRIPT_VISUAL_INICIAL)()
     expect(document.documentElement.getAttribute('data-visual')).toBe('classico')
   })

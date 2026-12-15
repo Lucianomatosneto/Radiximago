@@ -47,7 +47,12 @@ export default async function RootLayout({
   return (
     <html
       lang={langHtml(locale)}
-      data-visual={visualPadrao}
+      // data-visual (classico|novo) NAO e escrito aqui pelo React de proposito:
+      // o botao VisualToggle troca esse atributo direto no DOM, e se o React
+      // tambem o controlasse haveria conflito (o tema novo "nao acionava"). Igual
+      // ao claro/escuro, que usa uma CLASSE que o React nao controla. Quem define
+      // o data-visual antes da 1a pintura e o SCRIPT_VISUAL_INICIAL (abaixo), a
+      // partir deste data-visual-padrao e da escolha salva. Ver lib/visual.ts.
       data-visual-padrao={visualPadrao}
       // Impede a traducao automatica do navegador (Google Tradutor do
       // Chrome): ela troca os textos da pagina por baixo do React e causa
