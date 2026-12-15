@@ -41,28 +41,28 @@ const iframe = () => document.querySelector('iframe')
 afterEach(() => cleanup())
 
 describe('alternador OHIF / nativo', () => {
-  it('padrao e o OHIF (iframe); o botao "Nativo" aparece quando ha StudyInstanceUID', () => {
+  it('padrao e o visor nativo; o botao "OHIF" aparece quando ha StudyInstanceUID', () => {
     montarTela(<PainelVisualizador {...BASE} viewerInfo={comUid} />)
-    expect(iframe()).toBeTruthy()
-    expect(screen.queryByTestId('stub-nativo')).toBeNull()
-    expect(screen.getByRole('button', { name: /Nativo/i })).toBeTruthy()
-  })
-
-  it('clicar troca para o visor nativo (iframe sai) e o botao passa a "OHIF"', () => {
-    montarTela(<PainelVisualizador {...BASE} viewerInfo={comUid} />)
-    fireEvent.click(screen.getByRole('button', { name: /Nativo/i }))
     expect(screen.getByTestId('stub-nativo').textContent).toBe('nativo:1.2.est:1.2.serie')
     expect(iframe()).toBeNull()
     expect(screen.getByRole('button', { name: /OHIF/i })).toBeTruthy()
   })
 
-  it('avisa a Curadoria (onUsarNativo) ao ligar o visor nativo', () => {
+  it('clicar troca para o OHIF (iframe aparece) e o botao passa a "Nativo"', () => {
+    montarTela(<PainelVisualizador {...BASE} viewerInfo={comUid} />)
+    fireEvent.click(screen.getByRole('button', { name: /OHIF/i }))
+    expect(iframe()).toBeTruthy()
+    expect(screen.queryByTestId('stub-nativo')).toBeNull()
+    expect(screen.getByRole('button', { name: /Nativo/i })).toBeTruthy()
+  })
+
+  it('avisa a Curadoria (onUsarNativo): comeca no nativo (true); ao trocar para OHIF vira false', () => {
     const onUsarNativo = vi.fn()
     montarTela(<PainelVisualizador {...BASE} viewerInfo={comUid} onUsarNativo={onUsarNativo} />)
-    // comeca no OHIF: avisado com false
-    expect(onUsarNativo).toHaveBeenLastCalledWith(false)
-    fireEvent.click(screen.getByRole('button', { name: /Nativo/i }))
+    // comeca no nativo: avisado com true
     expect(onUsarNativo).toHaveBeenLastCalledWith(true)
+    fireEvent.click(screen.getByRole('button', { name: /OHIF/i }))
+    expect(onUsarNativo).toHaveBeenLastCalledWith(false)
   })
 
   it('sem StudyInstanceUID: nao ha alternador (so o OHIF)', () => {
