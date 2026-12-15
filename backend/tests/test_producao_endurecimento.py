@@ -44,3 +44,20 @@ def test_documentacao_da_api_fica_desligada_em_producao():
     assert '_DOCUMENTACAO_LIGADA = settings.ENVIRONMENT != "production"' in texto
     for rota in ("docs_url", "redoc_url", "openapi_url"):
         assert f'{rota}="/' in texto and "if _DOCUMENTACAO_LIGADA else None" in texto
+
+
+def test_imagem_da_api_nao_leva_testes_nem_dados_de_usuarios():
+    # ASVS 15.2.3 (13/12/2026): testes (com DICOM de teste), fotos de perfil e
+    # anexos da curadoria (podem ter termos de pacientes) nunca entram na imagem
+    ignorar = _ler("backend/.dockerignore").split()
+    for item in ("tests/", "dicom_teste/", "uploads/", "anexos_curadoria/", "*.dcm", ".env"):
+        assert item in ignorar, item
+
+
+def test_tunel_roda_o_codigo_da_imagem_e_so_monta_pastas_de_dados():
+    texto = _ler("docker-compose.tunel.yml")
+    bloco = texto.split("  radix-api:", 1)[1].split("\n  radix-", 1)[0]
+    assert "volumes: !override" in bloco
+    assert "./backend:/app" not in bloco
+    for pasta in ("./backend/uploads:/app/uploads", "./backend/anexos_curadoria:/app/anexos_curadoria", "./backups:/backups:ro"):
+        assert pasta in bloco, pasta

@@ -53,7 +53,11 @@ function emCampoDeTexto(): boolean {
 // do holofote (deciduos, odontograma, estruturas) sao cliques: aparecem como
 // vizinhos do item aceso.
 interface Cartao { id: string; etapas: EtapaFicha[] }
-function cartoesDaFicha(tipo: string, denticao: string): Cartao[] {
+// P7 (13/12/2026): no modo 'metadados' (curadoria só por anonimização +
+// metadados) estas seções não aparecem — nada de patologia curada.
+const SECOES_SO_COMPLETA = ['achados', 'erro_gerais', 'erro_do_exame', 'descricao']
+
+function cartoesDaFicha(tipo: string, denticao: string, modo: 'completa' | 'metadados' = 'completa'): Cartao[] {
   const comOdontograma = TIPOS_COM_ODONTOGRAMA.includes(tipo)
   const errosDoExame = errosParaTipo(tipo).some((e) => e.grupo !== 'geral')
   const lista: (Cartao | false)[] = [
@@ -73,6 +77,7 @@ function cartoesDaFicha(tipo: string, denticao: string): Cartao[] {
     { id: 'aprovar', etapas: ['aprovar'] },
   ]
   return lista.filter((c): c is Cartao => !!c)
+    .filter((c) => modo === 'completa' || !SECOES_SO_COMPLETA.includes(c.id))
 }
 const VISIVEIS = 3
 
@@ -174,7 +179,9 @@ export default function ColunaFichaCuradoria({
   acoesFinais,
   podeCriarTermo = true,
   horizontal = false,
+  modo = 'completa',
 }: {
+  modo?: 'completa' | 'metadados'
   form: FormularioFicha
   onChange: (form: FormularioFicha) => void
   statusFicha?: string
@@ -494,7 +501,7 @@ export default function ColunaFichaCuradoria({
     // altura fixa, sem rolagem; so 3 aparecem por vez, com o cartao do item
     // aceso no meio. → / Tab avancam e ← / Shift+Tab voltam (ver aoTeclar);
     // o mouse continua acendendo qualquer item visivel.
-    const cartoes = cartoesDaFicha(form.tipo_radiografia, form.denticao)
+    const cartoes = cartoesDaFicha(form.tipo_radiografia, form.denticao, modo)
     const indiceAtivo = Math.max(0, cartoes.findIndex((c) => c.etapas.includes(etapaAtiva)))
     const inicio = Math.min(Math.max(0, indiceAtivo - 1), Math.max(0, cartoes.length - VISIVEIS))
     const dadosDoCartao = (etapas: EtapaFicha[]) => (
@@ -580,10 +587,11 @@ export default function ColunaFichaCuradoria({
       <div ref={rolagemRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pr-1 pt-1">
         {secaoDados}
         {secaoOdontograma}
-        {secaoAchados}
+        {/* P7: no modo 'metadados' não há patologia curada */}
+        {modo === 'completa' && secaoAchados}
         {secaoEstruturas}
-        {secaoErro}
-        {secaoDescricao}
+        {modo === 'completa' && secaoErro}
+        {modo === 'completa' && secaoDescricao}
         {secaoObservacoes}
         {finais}
         {/* espaco no fim: o ultimo item tambem consegue rolar ate o topo */}

@@ -1,0 +1,270 @@
+'use client'
+
+/**
+ * VISUALIZADOR 2D NATIVO (13/12/2026) - Fatia 1.
+ *
+ * Mostra uma serie 2D com o Cornerstone DENTRO da tela do Radix, no lugar do
+ * iframe do OHIF. Nesta fatia ele ainda NAO e usado por nenhuma tela (entra so
+ * na Fatia 2, atras de um alternador na Curadoria) - aqui ele apenas EXISTE e
+ * e testado, para o OHIF seguir intacto enquanto validamos o nativo.
+ *
+ * O que faz: exibe, janela (brilho/contraste), zoom, mover e passa os cortes
+ * (roda do mouse). As medidas (regua/angulo) ficam para a fatia seguinte.
+ */
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { carregarPilha2d, type InfoCalibracao2d } from '../../lib/estacao/pilha2d'
+import { montarVisor2d, type Visor2d, type NomeFerramenta2d, type Medida2d } from '../../lib/estacao/motor2d'
+import CamadaMarcacoesNativo from './CamadaMarcacoesNativo'
+import CamadaSegmentacoesNativo from './CamadaSegmentacoesNativo'
+import type { Segmentacao } from '../../lib/segmentacoes'
+import CamadaDesenhoNativo from './CamadaDesenhoNativo'
+import type { Marcacao, TipoMarcacao } from '../../lib/marcacoes'
+import { Contrast, Move, ZoomIn, Layers, Ruler, Angle, type LucideIcon } from 'lucide-react'
+
+// Grupos da barra (14/12/2026, pedido do Luciano "mais intuitiva"): cada botao
+// mostra o ICONE + o NOME, separado por uma divisoria entre VER e MEDIR (sem a
+// palavra do grupo escrita). "Passar imagens" (cortes) NAO entra: a radiografia
+// 2D e uma imagem unica, nao ha cortes para folhear.
+const GRUPOS_2D: { chave: 'ver' | 'medir'; ferramentas: NomeFerramenta2d[] }[] = [
+  { chave: 'ver', ferramentas: ['janela', 'zoom', 'mover'] },
+  { chave: 'medir', ferramentas: ['regua', 'angulo'] },
+]
+
+// Icone de cada ferramenta da barra (lucide-react). O texto do nome vem do
+// title/aria-label e agora tambem aparece ESCRITO ao lado do icone.
+const ICONE_FERRAMENTA: Record<NomeFerramenta2d, LucideIcon> = {
+  janela: Contrast,
+  mover: Move,
+  zoom: ZoomIn,
+  cortes: Layers,
+  regua: Ruler,
+  angulo: Angle,
+}
+
+/** o que a Curadoria pode pedir ao visor nativo de fora (ex.: girar) */
+export interface VisorNativoHandle {
+  /** gira a imagem na tela em +graus (o ControleOrientacao grava no arquivo) */
+  girar(graus: number): void
+  /** medidas (regua/angulo) desenhadas agora; base da calibracao pela linha */
+  medidas(): Medida2d[]
+  /** remonta o visor (ex.: apos calibrar, para a nova escala valer) */
+  recarregar(): void
+}
+
+const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
+  /** StudyInstanceUID da imagem */
+  estudo: string
+  /** SeriesInstanceUID; pode vir vazio (o visor descobre a serie pelo estudo) */
+  serie?: string | null
+  className?: string
+  /** marcacoes do curador a desenhar por cima (opcional) */
+  marcacoes?: Marcacao[]
+  /** marcacoes SUGERIDAS pelo revisor (segunda opiniao); aparecem sempre */
+  marcacoesSugeridas?: Marcacao[]
+  /** mostra/esconde as marcacoes do curador (padrao: mostra) */
+  mostrarMarcacoes?: boolean
+  /** quando definida, liga o modo DESENHO com essa forma (oval/retangulo/seta) */
+  desenhando?: TipoMarcacao | null
+  /** chamada com a marcacao recem-desenhada (coords relativas 0-1) */
+  onCriarMarcacao?: (m: Marcacao) => void
+  /** mostra os botoes de forma (oval/retangulo/seta) para o curador desenhar */
+  permitirDesenho?: boolean
+  /** escurece a imagem fora das marcacoes (destaque da lesao) */
+  holofote?: boolean
+  /** recebe os dados de calibracao da serie (para o painel de calibrar medidas) */
+  aoInfoCalibracao?: (info: InfoCalibracao2d) => void
+  /** estruturas pintadas pelo curador, mostradas coloridas sobre a imagem */
+  /** quando definido, o estado de erro mostra "Ver no OHIF" (rede de seguranca
+   *  ao tornar o visor nativo o padrao) */
+  aoVerNoOhif?: () => void
+  segmentacoes?: Segmentacao[]
+  /** mostra/esconde as estruturas pintadas (padrao: esconde) */
+  mostrarSegmentacoes?: boolean
+}>(function VisualizadorNativo2D(
+  { estudo, serie, className, marcacoes, marcacoesSugeridas, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao, aoVerNoOhif, segmentacoes, mostrarSegmentacoes = false },
+  ref,
+) {
+  const t = useTranslations('Visualizador.nativo')
+  // forma escolhida pelos botoes (quando permitirDesenho); o prop `desenhando`
+  // tem prioridade (uso programatico)
+  const [formaDesenho, setFormaDesenho] = useState<TipoMarcacao | null>(null)
+  const desenhoAtivo = desenhando ?? formaDesenho
+  const areaRef = useRef<HTMLDivElement | null>(null)
+  const visorRef = useRef<Visor2d | null>(null)
+  // callback de info de calibracao numa ref: muda sem re-disparar o efeito
+  const aoInfoRef = useRef(aoInfoCalibracao)
+  aoInfoRef.current = aoInfoCalibracao
+  const [visorAtivo, setVisorAtivo] = useState<Visor2d | null>(null)
+  const [carregando, setCarregando] = useState(true)
+  const [erro, setErro] = useState(false)
+  // null = nenhuma ferramenta ativa (liga/desliga: clicar na ativa desliga)
+  const [ferramenta, setFerramenta] = useState<NomeFerramenta2d | null>('janela')
+  // bump para "tentar de novo" recomecar o efeito
+  const [tentativa, setTentativa] = useState(0)
+
+  useEffect(() => {
+    let cancelado = false
+    setCarregando(true)
+    setErro(false)
+    const area = areaRef.current
+    if (!area) return
+    ;(async () => {
+      try {
+        const ids = await carregarPilha2d(estudo, serie, (info) => { if (!cancelado) aoInfoRef.current?.(info) })
+        if (cancelado) return
+        const visor = await montarVisor2d(area, ids)
+        if (cancelado) {
+          visor.destruir()
+          return
+        }
+        visorRef.current = visor
+        setVisorAtivo(visor)
+        visor.aplicarFerramenta('janela')
+        setFerramenta('janela')
+        setCarregando(false)
+      } catch {
+        if (!cancelado) {
+          setErro(true)
+          setCarregando(false)
+        }
+      }
+    })()
+    return () => {
+      cancelado = true
+      visorRef.current?.destruir()
+      visorRef.current = null
+      setVisorAtivo(null)
+    }
+  }, [estudo, serie, tentativa])
+
+  const escolher = useCallback((nome: NomeFerramenta2d) => {
+    if (ferramenta === nome) {
+      // clicar na ferramenta ATIVA desliga (liga/desliga, como no Cornerstone):
+      // o botao esquerdo fica sem acao; a roda segue passando cortes
+      visorRef.current?.aplicarFerramenta('nenhuma')
+      setFerramenta(null)
+      return
+    }
+    visorRef.current?.aplicarFerramenta(nome)
+    setFerramenta(nome)
+    setFormaDesenho(null) // escolher uma ferramenta sai do modo desenho
+  }, [ferramenta])
+
+  const FORMAS: TipoMarcacao[] = ['oval', 'retangulo', 'seta']
+
+  // a Curadoria (ControleOrientacao) gira por aqui; a gravacao no arquivo e a
+  // auditoria continuam no mesmo fluxo do OHIF
+  useImperativeHandle(ref, () => ({
+    girar: (graus: number) => visorRef.current?.girar(graus),
+    medidas: () => visorRef.current?.medidas() ?? [],
+    recarregar: () => setTentativa((n) => n + 1),
+  }), [])
+
+  return (
+    <div className={`relative h-full w-full bg-black ${className ?? ''}`} data-testid="visor-nativo-2d">
+      {/* barra de ferramentas (canto superior DIREITO: o esquerdo e usado pela
+          caixa de dados sobreposta da Curadoria) */}
+      <div className="absolute right-2 top-2 z-10 flex max-w-[calc(100%-9rem)] flex-wrap items-stretch justify-end gap-1 rounded-md bg-black/70 p-1">
+        {GRUPOS_2D.map((g, gi) => (
+          <div key={g.chave} className="flex items-center gap-1">
+            {gi > 0 && <span aria-hidden="true" className="mx-0.5 h-6 w-px self-center bg-white/15" />}
+            {g.ferramentas.map((n) => {
+              const Icone = ICONE_FERRAMENTA[n]
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => escolher(n)}
+                  aria-pressed={ferramenta === n}
+                  title={t(n)}
+                  aria-label={t(n)}
+                  className={`flex items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium ${
+                    ferramenta === n ? 'bg-sky-600 text-white' : 'bg-white/10 text-white/80 hover:bg-white/20'
+                  }`}
+                >
+                  <Icone className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{t(n)}</span>
+                </button>
+              )
+            })}
+          </div>
+        ))}
+      </div>
+
+      {/* formas de desenho (so quando o curador pode marcar) */}
+      {permitirDesenho && (
+        <div className="absolute left-2 bottom-2 z-10 flex gap-1 rounded-md bg-black/60 p-1">
+          {FORMAS.map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFormaDesenho((v) => (v === f ? null : f))}
+              aria-pressed={formaDesenho === f}
+              className={`rounded px-2 py-1 text-xs ${
+                formaDesenho === f ? 'bg-teal-500 text-white' : 'bg-white/10 text-white/80 hover:bg-white/20'
+              }`}
+            >
+              {t(`forma.${f}`)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* onde o Cornerstone desenha */}
+      <div ref={areaRef} className="h-full w-full" />
+
+      {/* estruturas pintadas pelo curador (coloridas), acompanhando zoom/mover */}
+      {mostrarSegmentacoes && segmentacoes && segmentacoes.length > 0 && (
+        <CamadaSegmentacoesNativo visor={visorAtivo} segmentacoes={segmentacoes} mostrar={mostrarSegmentacoes} />
+      )}
+
+      {/* marcacoes (curador e sugeridas), acompanhando zoom/mover/giro */}
+      {((marcacoes && marcacoes.length > 0) || (marcacoesSugeridas && marcacoesSugeridas.length > 0)) && (
+        <CamadaMarcacoesNativo
+          visor={visorAtivo}
+          marcacoes={marcacoes ?? []}
+          sugeridas={marcacoesSugeridas ?? []}
+          mostrar={mostrarMarcacoes}
+          holofote={holofote}
+        />
+      )}
+
+      {/* modo desenho: criar uma marcacao sobre a imagem */}
+      {desenhoAtivo && visorAtivo && (
+        <CamadaDesenhoNativo visor={visorAtivo} forma={desenhoAtivo} onCriar={(m) => onCriarMarcacao?.(m)} />
+      )}
+
+      {carregando && (
+        <div className="absolute inset-0 flex items-center justify-center text-sm text-white/80">
+          {t('carregando')}
+        </div>
+      )}
+      {erro && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-sm text-white/80">
+          <span>{t('erro')}</span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setTentativa((n) => n + 1)}
+              className="rounded bg-sky-600 px-3 py-1 text-white hover:bg-sky-500"
+            >
+              {t('tentar')}
+            </button>
+            {aoVerNoOhif && (
+              <button
+                type="button"
+                onClick={aoVerNoOhif}
+                className="rounded border border-white/30 px-3 py-1 text-white/90 hover:bg-white/10"
+              >
+                {t('verNoOhif')}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+})
+
+export default VisualizadorNativo2D

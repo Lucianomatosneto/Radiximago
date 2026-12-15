@@ -6,6 +6,7 @@ Prancha de estudo: imagens empilhadas a esquerda e informacoes a direita,
 import io
 import zipfile
 
+import pytest
 from PIL import Image
 
 from app.modules import prancha, prancha_router
@@ -62,6 +63,29 @@ def test_sem_informacoes_a_imagem_usa_a_largura_toda():
     pagina = prancha.montar_paginas(itens, por_folha=2, com_informacoes=False)[0]
     y = prancha.TOPO_CONTEUDO + 300
     assert pagina.getpixel((prancha.LARGURA * 3 // 4, y)) == (0, 0, 0)
+
+
+def test_grade_colunas_arruma_imagens_lado_a_lado():
+    # 13/12/2026: layout em grade (colunas x por_folha), só imagens. 2x2 = 4 por folha.
+    itens = [prancha.ItemPrancha(numero=n, curation_id=n, imagem_png=_png(valor=0)) for n in range(1, 5)]
+    paginas = prancha.montar_paginas(itens, por_folha=2, colunas=2)
+    assert len(paginas) == 1
+    pagina = paginas[0]
+    colunas, linhas = 2, 2
+    largura_col = (prancha.LARGURA - 2 * prancha.MARGEM - prancha.VAO_COLUNAS * (colunas - 1)) // colunas
+    altura_linha = (prancha.ALTURA - prancha.RODAPE_ALTURA - prancha.TOPO_CONTEUDO - prancha.VAO_LINHAS * (linhas - 1)) // linhas
+    # cada uma das 4 células tem uma imagem preta no seu centro (prova a grade 2x2)
+    for lin in range(linhas):
+        for col in range(colunas):
+            cx = prancha.MARGEM + col * (largura_col + prancha.VAO_COLUNAS) + largura_col // 2
+            cy = prancha.TOPO_CONTEUDO + lin * (altura_linha + prancha.VAO_LINHAS) + altura_linha // 2
+            assert pagina.getpixel((cx, cy)) == (0, 0, 0)
+
+
+def test_colunas_invalida_recusada():
+    item = [prancha.ItemPrancha(numero=1, curation_id=1, imagem_png=_png(valor=0))]
+    with pytest.raises(ValueError):
+        prancha.montar_paginas(item, colunas=4)  # type: ignore[arg-type]
 
 
 def test_texto_muito_longo_nao_quebra_a_folha():
@@ -180,6 +204,26 @@ def test_prancha_por_email_vai_para_o_proprio_usuario_em_pdf(client, criar_usuar
     assert destinatario == usuario.email and total == 2 and folhas == 1
     assert pdf.startswith(b"%PDF") and nome.endswith(".pdf")
     assert db.query(AuditLog).filter(AuditLog.acao == "prancha_enviada_email", AuditLog.usuario_id == usuario.id).count() == 1
+
+
+def test_prancha_por_email_poe_link_do_volume_so_para_exame_volumetrico(client, criar_usuario, criar_ficha, monkeypatch):
+    # 14/12/2026: o volume (tomografia/RM) e grande demais para anexo de e-mail,
+    # entao vai um LINK protegido (exige login); o 2D nao gera link.
+    usuario = criar_usuario()
+    token = obter_token(client, usuario.email)
+    volume = criar_ficha(tipo_radiografia="tomografia", descricao_didatica="vol")
+    plano = criar_ficha(tipo_radiografia="periapical", descricao_didatica="2d")
+    monkeypatch.setattr(prancha_router.orthanc_client, "obter_preview_instancia", lambda i: _png())
+    enviados = []
+    monkeypatch.setattr(prancha_router, "enviar_email_prancha", lambda *a, **k: enviados.append((a, k)))
+
+    r = client.post("/prancha/email", headers=cabecalho_auth(token),
+                    json={"curation_ids": [volume.id, plano.id]})
+    assert r.status_code == 200, r.text
+    links = enviados[0][1]["links_volume"]
+    urls = [url for _, url in links]
+    assert any(url.endswith(f"/visualizar/{volume.id}") for url in urls), urls
+    assert all(not url.endswith(f"/visualizar/{plano.id}") for url in urls), urls
 
 
 def test_prancha_por_email_tem_teto_de_imagens(client, criar_usuario):

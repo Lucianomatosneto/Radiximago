@@ -15,6 +15,7 @@ import enum
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
@@ -307,6 +308,13 @@ class Curation(Base):
     # Fluxo
     status: Mapped[str] = mapped_column(String(25), nullable=False, default="pendente", index=True)
     anonimizacao_validada: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # 13/12/2026 (P7, duas situacoes de curadoria): como a imagem foi curada.
+    #   'completa'  = curadoria cheia (marcacoes, achados, descricao didatica...).
+    #   'metadados' = so conferencia de anonimizacao + metadados (idade, genero,
+    #                 tipo, dentes/regiao), SEM patologia curada; a imagem entra
+    #                 so na busca por regiao/anatomia. A busca diferencia por este
+    #                 campo (alem de a ficha 'metadados' nao ter achados).
+    modo_curadoria: Mapped[str] = mapped_column(String(12), nullable=False, server_default="completa", index=True)
 
     # Autoria e datas
     curador_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id"), nullable=True, index=True)
@@ -330,6 +338,10 @@ class Curation(Base):
     # existindo e funcionando exatamente como antes. Ver achados.py.
     achados = relationship("Achado", back_populates="curation")
     erros_tecnicos = relationship("ErroTecnico", back_populates="curation")
+
+    __table_args__ = (
+        CheckConstraint("modo_curadoria in ('completa','metadados')", name="ck_curation_modo"),
+    )
 
 
 # ---------------------------------------------------------------------

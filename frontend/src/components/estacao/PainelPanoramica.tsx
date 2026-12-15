@@ -31,6 +31,10 @@ export interface PropsPainelPanoramica {
   serie: string | null
   pronto: boolean
   pontos: PontoArcada[]
+  /** 11/12/2026: controlado pelo pai, para o desenho da faixa na axial usar a
+   *  mesma largura/espessura/intervalo que o painel */
+  valores: Record<Parametro, number>
+  setValores: (v: Record<Parametro, number>) => void
   tracando: boolean
   onTracar: (ligar: boolean) => void
   onDesfazer: () => void
@@ -44,7 +48,7 @@ export interface PropsPainelPanoramica {
 }
 
 export default function PainelPanoramica({
-  serie, pronto, pontos, tracando, onTracar, onDesfazer, onLimpar, podePublicar, onSalvoNaPasta, onPublicado,
+  serie, pronto, pontos, valores, setValores, tracando, onTracar, onDesfazer, onLimpar, podePublicar, onSalvoNaPasta, onPublicado,
 }: PropsPainelPanoramica) {
   const t = useTranslations('Estacao.panoramica')
   const tCanal = useTranslations('Reconstrucao')
@@ -52,9 +56,6 @@ export default function PainelPanoramica({
   const [publicada, setPublicada] = useState<{ refId: number; recId: number } | null>(null)
   const [canalAberto, setCanalAberto] = useState(false)
   const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao({ classe: 'tela-estacao' }) // pergunta com o tema escuro da Estacao
-  const [valores, setValores] = useState<Record<Parametro, number>>({
-    espessura: LIMITES.espessura.padrao, intervalo: LIMITES.intervalo.padrao, largura: LIMITES.largura.padrao,
-  })
   const [nome, setNome] = useState('')
   const [ocupado, setOcupado] = useState<'pasta' | 'estudo' | null>(null)
   const [mensagem, setMensagem] = useState('')

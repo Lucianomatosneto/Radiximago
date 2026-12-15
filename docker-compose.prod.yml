@@ -43,8 +43,11 @@ services:
     environment:
       # a API so e alcancada pelo Caddy (rede interna): confiar no IP do
       # visitante que ele informa - limite de tentativas e auditoria por
-      # pessoa, nao pelo IP do Caddy
-      - FORWARDED_ALLOW_IPS=*
+      # pessoa, nao pelo IP do Caddy. So as redes internas sao confiaveis
+      # (nunca "*", que faria valer o endereco escrito pelo proprio
+      # visitante - ver docker-compose.tunel.yml e o teste
+      # tests/test_ip_real_atras_do_proxy.py).
+      - FORWARDED_ALLOW_IPS=127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
 
   radix-whisper:
     profiles: ['voz']
