@@ -523,6 +523,8 @@
     "campoDificuldade": "Dificuldade",
     "campoOrigem": "Origem",
     "campoCuradoria": "Curadoria",
+    "seloMetadados": "Só metadados",
+    "seloMetadadosAjuda": "Imagem curada só por anonimização e região (sem achados curados).",
     "campoIdadeMin": "Idade mín.",
     "campoIdadeMax": "Idade máx.",
     "resumoSelecaoTitulo": "Pesquisando por",

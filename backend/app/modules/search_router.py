@@ -504,6 +504,8 @@ def pesquisar_imagens(
             "total_segmentacoes": segmentacoes.get(ficha.id, 0),
             "qualidade_tecnica": ficha.qualidade_tecnica,
             "dificuldade": ficha.dificuldade,
+            # 15/12/2026: nivel de curadoria (selo "so metadados" ao estudante)
+            "modo_curadoria": ficha.modo_curadoria,
             "descricao_didatica": ficha.descricao_didatica,
             "erros_tecnicos": erros.get(ficha.id, []),
             # informacoes adicionais e anexos (08/11/2026): so o aviso de que

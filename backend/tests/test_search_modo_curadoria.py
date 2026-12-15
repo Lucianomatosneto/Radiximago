@@ -55,3 +55,15 @@ def test_filtro_curadoria_invalido_recusado(client, criar_usuario, criar_ficha):
     headers = _headers(client, criar_usuario)
     r = client.get("/search", headers=headers, params={"curadoria": "qualquer"})
     assert r.status_code == 422, r.text
+
+
+def test_item_da_busca_traz_modo_curadoria(client, criar_usuario, criar_ficha, db):
+    """O item do /search expoe modo_curadoria (dado do selo "so metadados")."""
+    headers = _headers(client, criar_usuario)
+    ficha = criar_ficha()
+    ficha.modo_curadoria = "metadados"
+    db.commit()
+    r = client.get("/search", headers=headers)
+    assert r.status_code == 200, r.text
+    item = next(i for i in r.json()["itens"] if i["curation_id"] == ficha.id)
+    assert item["modo_curadoria"] == "metadados"

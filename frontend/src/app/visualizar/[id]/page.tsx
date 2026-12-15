@@ -56,6 +56,8 @@ interface ImagemDidatica {
   /** medidas da tomografia gravadas na ficha (24/11/2026) */
   medidas?: MedidaFicha[]
   qualidade_tecnica: string | null
+  /** 15/12/2026: 'completa' (com achados) ou 'metadados' (so anonimizacao+regiao) */
+  modo_curadoria?: string | null
   descricao_didatica: string | null
   erros_tecnicos?: string[]
   viewer_url: string | null
@@ -68,6 +70,7 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
   const t = useTranslations('VisualizarImagem')
   const tComum = useTranslations('Comum')
   const tOpcoes = useTranslations('Pesquisa.opcoes')
+  const tPesquisa = useTranslations('Pesquisa')
   const tVisualizador = useTranslations('Curadoria.visualizador')
 
   function rotular(opcoes: string[], valor: string | null, namespace: 'tipoRadiografia' | 'qualidadeTecnica'): string {
@@ -300,6 +303,16 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
                             de espaco com o chip de tipo de radiografia. */}
                         <Logo variante="icone" />
                         <ChipList itens={[rotular(OPCOES_TIPO_RADIOGRAFIA, imagem.tipo_radiografia, 'tipoRadiografia')]} tom="marca" />
+                        {/* 15/12/2026: selo "so metadados" - curadoria so por
+                            anonimizacao + regiao, sem achados curados */}
+                        {imagem.modo_curadoria === 'metadados' && (
+                          <span
+                            className="rounded-full bg-amber-500/85 px-2 py-0.5 text-[11px] font-semibold text-white"
+                            title={tPesquisa('seloMetadadosAjuda')}
+                          >
+                            {tPesquisa('seloMetadados')}
+                          </span>
+                        )}
                       </div>
                       {podeNativo && (
                         <button
