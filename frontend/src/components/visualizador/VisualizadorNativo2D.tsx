@@ -22,9 +22,17 @@ import { Contrast, Move, ZoomIn, Layers, Ruler, Angle, type LucideIcon } from 'l
 
 const FERRAMENTAS_2D: NomeFerramenta2d[] = ['janela', 'mover', 'zoom', 'cortes', 'regua', 'angulo']
 
-// Icone de cada ferramenta da barra (lucide-react). O texto continua no
-// title/aria-label de cada botao: aparece ao passar o mouse e para leitores
-// de tela, entao o nome acessivel ("Zoom", "Regua"...) nao muda.
+// Grupos da barra (14/12/2026, pedido do Luciano "mais intuitiva"): cada botao
+// mostra o ICONE + o NOME, separado por funcao - VER (janela/zoom/mover),
+// NAVEGAR (cortes) e MEDIR (regua/angulo). Facilita para quem esta aprendendo.
+const GRUPOS_2D: { chave: 'ver' | 'navegar' | 'medir'; ferramentas: NomeFerramenta2d[] }[] = [
+  { chave: 'ver', ferramentas: ['janela', 'zoom', 'mover'] },
+  { chave: 'navegar', ferramentas: ['cortes'] },
+  { chave: 'medir', ferramentas: ['regua', 'angulo'] },
+]
+
+// Icone de cada ferramenta da barra (lucide-react). O texto do nome vem do
+// title/aria-label e agora tambem aparece ESCRITO ao lado do icone.
 const ICONE_FERRAMENTA: Record<NomeFerramenta2d, LucideIcon> = {
   janela: Contrast,
   mover: Move,
@@ -142,25 +150,34 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
     <div className={`relative h-full w-full bg-black ${className ?? ''}`} data-testid="visor-nativo-2d">
       {/* barra de ferramentas (canto superior DIREITO: o esquerdo e usado pela
           caixa de dados sobreposta da Curadoria) */}
-      <div className="absolute right-2 top-2 z-10 flex gap-1 rounded-md bg-black/60 p-1">
-        {FERRAMENTAS_2D.map((n) => {
-          const Icone = ICONE_FERRAMENTA[n]
-          return (
-            <button
-              key={n}
-              type="button"
-              onClick={() => escolher(n)}
-              aria-pressed={ferramenta === n}
-              title={t(n)}
-              aria-label={t(n)}
-              className={`flex items-center justify-center rounded p-1.5 ${
-                ferramenta === n ? 'bg-sky-600 text-white' : 'bg-white/10 text-white/80 hover:bg-white/20'
-              }`}
-            >
-              <Icone className="h-4 w-4" aria-hidden="true" />
-            </button>
-          )
-        })}
+      <div className="absolute right-2 top-2 z-10 flex max-w-[calc(100%-1rem)] flex-wrap items-stretch justify-end gap-1 rounded-md bg-black/70 p-1">
+        {GRUPOS_2D.map((g, gi) => (
+          <div key={g.chave} className="flex items-center gap-1">
+            {gi > 0 && <span aria-hidden="true" className="mx-0.5 h-6 w-px self-center bg-white/15" />}
+            <span className="select-none px-0.5 text-[9px] font-semibold uppercase tracking-wide text-white/40" aria-hidden="true">
+              {t(`grupo.${g.chave}`)}
+            </span>
+            {g.ferramentas.map((n) => {
+              const Icone = ICONE_FERRAMENTA[n]
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => escolher(n)}
+                  aria-pressed={ferramenta === n}
+                  title={t(n)}
+                  aria-label={t(n)}
+                  className={`flex items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium ${
+                    ferramenta === n ? 'bg-sky-600 text-white' : 'bg-white/10 text-white/80 hover:bg-white/20'
+                  }`}
+                >
+                  <Icone className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{t(n)}</span>
+                </button>
+              )
+            })}
+          </div>
+        ))}
       </div>
 
       {/* formas de desenho (so quando o curador pode marcar) */}
