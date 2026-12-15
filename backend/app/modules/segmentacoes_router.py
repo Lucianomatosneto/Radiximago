@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.modules.auth import PERFIS_CURADORIA, PERFIS_CURADORIA_ESCRITA, obter_usuario_atual
 from app.modules.compartilhamentos import CompartilhamentoImagem
-from app.modules.curation.common import STATUS_EDITAVEIS, _registrar_auditoria
+from app.modules.curation.common import _registrar_auditoria
 from app.modules.curations import Curation, DENTES_PERMANENTES, StatusCuradoria
 from app.modules.segmentacoes import (
     MAX_CARACTERES_MASCARA,
@@ -148,10 +148,14 @@ def _eh_curadoria_escrita(usuario: User) -> bool:
 
 
 def _exigir_pintor(usuario: User, ficha: Curation) -> None:
+    # As estruturas pintadas sao CAMADA DE ENSINO (decisao do Luciano, 14/12/2026):
+    # material didatico sobre a imagem, NAO o registro diagnostico. Por isso a
+    # curadoria pode pinta-las/edita-las em QUALQUER status da ficha, inclusive
+    # depois de aprovada - diferente dos achados/laudo, que seguem imutaveis apos
+    # a aprovacao (regra em outro modulo). Toda acao aqui continua auditada
+    # (_registrar_auditoria nos endpoints), garantindo rastreabilidade (LGPD).
     if not _eh_curadoria_escrita(usuario):
         raise HTTPException(status_code=403, detail="Somente a curadoria pode pintar estruturas.")
-    if ficha.status not in STATUS_EDITAVEIS:
-        raise HTTPException(status_code=409, detail="A ficha já foi finalizada e não pode mais ser pintada.")
 
 
 def _saida(s: SegmentacaoCuradoria) -> dict:

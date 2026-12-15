@@ -288,7 +288,8 @@
       "grupos": "Groups",
       "aparelhos": "Network devices",
       "minhaInstituicao": "My institution",
-      "instituicoes": "Institutions"
+      "instituicoes": "Institutions",
+      "aulas": "Lessons"
     },
     "novasCompartilhadas": "{quantidade} new",
     "abrirMenu": "Open the navigation menu",
@@ -390,7 +391,8 @@
       "tipoRadiografia": "Radiograph type",
       "achadoPrincipal": "Main finding",
       "qualidadeTecnica": "Technical quality",
-      "achadosEQualidade": "Findings and quality"
+      "achadosEQualidade": "Findings and quality",
+      "odonto": "Dental radiographic images"
     },
     "categorias": {
       "periapicais": "Periapicals",
@@ -405,7 +407,9 @@
       "tratamentoEndodontico": "Endodontic treatment",
       "errosTecnicos": "Technical errors",
       "altaQualidade": "High teaching-quality images",
-      "tomografias": "CBCT scans"
+      "tomografias": "CBCT scans",
+      "raioX": "X-ray",
+      "ressonancia": "MRI"
     },
     "totalSingular": "image available in total",
     "totalPlural": "images available in total",
@@ -422,7 +426,9 @@
       "tratamentoEndodontico": "filled canals, posts and failures",
       "errosTecnicos": "positioning, exposure and processing",
       "altaQualidade": "excellent technical quality for teaching"
-    }
+    },
+    "verTipos": "See types",
+    "voltarTipos": "Back to types"
   },
   "ImagensRecebidas": {
     "titulo": "Received images",
@@ -550,7 +556,8 @@
         "panoramica": "Panoramic",
         "interproximal": "Interproximal",
         "oclusal": "Occlusal",
-        "tomografia": "CBCT"
+        "tomografia": "CBCT",
+        "ressonancia": "MRI"
       },
       "genero": {
         "masculino": "Male",
@@ -942,6 +949,30 @@
       "botaoCopiar": "Copy",
       "copiado": "Copied ✓",
       "copiar": "Copy {rotulo}"
+    },
+    "nativo": {
+      "titulo": "Native viewer",
+      "beta": "beta",
+      "carregando": "Loading image…",
+      "erro": "Could not load the image.",
+      "tentar": "Try again",
+      "janela": "Brightness/contrast",
+      "mover": "Pan",
+      "zoom": "Zoom",
+      "cortes": "Scroll images",
+      "regua": "Ruler",
+      "angulo": "Angle",
+      "forma": {
+        "oval": "Oval",
+        "retangulo": "Rectangle",
+        "seta": "Arrow"
+      },
+      "grupo": {
+        "ver": "View",
+        "navegar": "Navigate",
+        "medir": "Measure"
+      },
+      "verNoOhif": "View in OHIF"
     }
   },
   "Curadoria": {
@@ -1007,7 +1038,12 @@
       "sugestaoEnviada": "Sent to the curator, who checks your markings and decides whether to publish it in the image bank.",
       "sugestaoGuardada": "Kept in My images with your markings. You can continue and send it to the curator later.",
       "avisoModoProfessor": "You are marking the images you sent. Fill in the record and drawings, then choose \"Send to curator\" (they check and publish it in the image bank) or \"Keep in My images\" (only you see it).",
-      "erroSemResposta": "The server did not answer or had an internal error. If it continues, tell support (log: docker compose logs radix-api)."
+      "erroSemResposta": "The server did not answer or had an internal error. If it continues, tell support (log: docker compose logs radix-api).",
+      "modo": {
+        "titulo": "Curation mode",
+        "completa": "Full",
+        "metadados": "Anonymization & region only"
+      }
     },
     "dadosSobrepostos": {
       "status": "Status",
@@ -1049,7 +1085,12 @@
       "naoDisponivel": "Couldn't load the viewer for this image.",
       "marcarImagem": "Mark image",
       "fecharMarcacao": "Close marking",
-      "atalhoMarcar": "Open/close the marking image (M key)"
+      "atalhoMarcar": "Open/close the marking image (M key)",
+      "nativoRotulo": "Native",
+      "ohifRotulo": "OHIF",
+      "beta": "beta",
+      "usarNativo": "Try the native viewer (beta)",
+      "usarOhif": "Back to OHIF"
     },
     "marcador": {
       "removerMarcacao": "✕ Remove marking",
@@ -1349,7 +1390,9 @@
       "regiaoSugerida": "suggested",
       "confirmar": "confirm",
       "confirmarRegiao": "Confirm the suggested region: {regiao}",
-      "regiaoSugeridaDica": "The system suggested this region from the finding. Confirm it if correct, or pick another in the list. In research, only confirmed regions count as the curator's statement."
+      "regiaoSugeridaDica": "The system suggested this region from the finding. Confirm it if correct, or pick another in the list. In research, only confirmed regions count as the curator's statement.",
+      "descritorOficial": "DeCS: {nome}",
+      "descritorAConferir": "to review"
     },
     "errosFicha": {
       "paraTipo": "Possible errors for {tipo}:",
@@ -2125,7 +2168,8 @@
     "salvandoMinhas": "Saving to My images…",
     "minhasSalvas": "{total, plural, one {1 image is} other {# images are}} in My images.",
     "minhasFalhas": "{total, plural, one {1 image could not be saved} other {# images could not be saved}}.",
-    "salvarMinhasDica": "Saves {total, plural, one {1 image} other {# images}} to My images (the selected ones; with no selection, all)"
+    "salvarMinhasDica": "Saves {total, plural, one {1 image} other {# images}} to My images (the selected ones; with no selection, all)",
+    "imprimir": "Print"
   },
   "Compartilhar": {
     "titulo": "Send to another Rádix user",
@@ -2259,7 +2303,19 @@
       "fonteTexto": "Source: {fonte}",
       "editar": "Edit definition",
       "sem": "No definition: the \"?\" on the marks does not explain this finding yet.",
-      "escrever": "Write definition"
+      "escrever": "Write definition",
+      "tituloIdioma": "Definition in {idioma}",
+      "semNoIdioma": "No definition in {idioma}.",
+      "escreverNoIdioma": "Write definition in {idioma}",
+      "outrosIdiomas": "Definition in other languages ({quantidade})",
+      "fecharOutrosIdiomas": "Close other languages",
+      "erroCarregar": "The definition could not be loaded.",
+      "erroSalvar": "The definition could not be saved.",
+      "origem": {
+        "equipe": "Written by the team",
+        "antiga": "Previous definition of the term",
+        "decs": "Official DeCS definition"
+      }
     },
     "filtroTermos": "Filter by term, synonym or DeCS code",
     "mostrandoTermos": "Showing {visiveis} of {total}",
@@ -2267,7 +2323,8 @@
     "mostrarMaisTermos": "Show {quantidade} more",
     "adicionarSinonimoDe": "Add a synonym of {termo}",
     "abrirLigacoesDecs": "Curation of the links to DeCS →",
-    "abrirTerminologias": "Terminologies (official source) →"
+    "abrirTerminologias": "Terminologies (official source) →",
+    "abrirRevisaoIndependente": "Independent review of the links (kappa) →"
   },
   "Voz": {
     "titulo": "Voice curation",
@@ -2508,7 +2565,8 @@
     "opcaoMenu": {
       "baixar": "Download sheet with information…",
       "imprimir": "Print sheet with information…",
-      "email": "E-mail sheet…"
+      "email": "E-mail sheet…",
+      "geral": "Print / Save as…"
     },
     "opcaoMenuDica": "1, 2 or 3 images per sheet, with the data you choose",
     "confirmarTitulo": "Confirm sending by e-mail",
@@ -2539,7 +2597,17 @@
     "previa": "Preview the layout sheet",
     "atualizarPrevia": "Update the preview",
     "previaTitulo": "Layout sheet preview",
-    "fecharPrevia": "Close the preview"
+    "fecharPrevia": "Close the preview",
+    "layoutTitulo": "Layout (grid)",
+    "layoutEmpilhado": "Stacked",
+    "layoutDicaUma": "one below the other",
+    "layoutDica": "{n} per sheet",
+    "abasRotulo": "Output format",
+    "aba": {
+      "baixar": "Save as",
+      "imprimir": "Print",
+      "email": "Send by email"
+    }
   },
   "SegundaOpiniao": {
     "titulo": "Second opinion",
@@ -2932,7 +3000,7 @@
     "sugeridosTitulo": "Suggested from the record text:",
     "decs": {
       "encontradoPor": "found via “{texto}” · {idioma}",
-      "rodape": "Also suggests via DeCS, in Portuguese, English, Spanish and French (up to 10).",
+      "rodape": "Also suggests via DeCS, in the site's language (up to 10).",
       "idiomas": {
         "pt": "Portuguese",
         "en": "English",
@@ -3021,7 +3089,8 @@
       "instituicoes": "Institutions",
       "minhaInstituicao": "My institution",
       "ligacoesDecs": "Links to DeCS",
-      "terminologias": "Terminologies"
+      "terminologias": "Terminologies",
+      "revisaoIndependente": "Independent review"
     },
     "voltar": "Back"
   },
@@ -3227,7 +3296,7 @@
     "membros": "{n, plural, one {1 person} other {# people}}",
     "semMembros": "No people yet.",
     "editar": "Edit",
-    "apagar": "Delete",
+    "apagar": "Delete group",
     "apagarTitulo": "Delete group {nome}?",
     "apagarTexto": "Images you already sent to these people stay with them. This is recorded in the audit log.",
     "apagarSim": "Yes, delete",
@@ -3280,7 +3349,8 @@
     "voce": "You",
     "responder": "Reply",
     "responderRotulo": "Reply to {nome}",
-    "origem_link": "joined via link"
+    "origem_link": "joined via link",
+    "criarAula": "Create lesson"
   },
   "MeusGrupos": {
     "titulo": "My groups",
@@ -3949,6 +4019,7 @@
     "voltar": "Back",
     "carregando": "Loading…",
     "carregandoVolume": "Loading volume… {pct}%",
+    "previaCorte": "Preview — loading volume…",
     "resumoSerie": "Series {numero} · {cortes} slices · {modalidade}",
     "opcaoSerie": "Series {numero} · {cortes} slices",
     "layouts": "Layouts",
@@ -3964,6 +4035,8 @@
     "abrirPainel": "Open panel",
     "fecharPainel": "Collapse panel",
     "painel": "Settings panel",
+    "acessarRecursos": "Access the tools here",
+    "pastaAtalhos": "Also saved in this exam",
     "ferramentas": "Tools",
     "navegacao": "Navigation",
     "medidas": "Measurements",
@@ -4000,7 +4073,7 @@
       "tresD": "3D",
       "medidas": "Measurements ({n})",
       "gerar": "Reformat along the chosen axis",
-      "ficha": "Curation record and notes",
+      "ficha": "Curation findings and notes",
       "momentos": "Best moments",
       "protocolos": "One-click protocols",
       "aula": "Guided lesson and exercise",
@@ -4023,6 +4096,7 @@
     "espessura": "Slice thickness",
     "espessuraMm": "{mm} mm",
     "corteFino": "Thin slice (voxel resolution)",
+    "espessuraManual": "Other thickness (mm)",
     "fino": "Thin",
     "modoProjecao": "Thick slab mode",
     "modo": {
@@ -4037,6 +4111,7 @@
     },
     "espessuraDica": "Thin = the exam's original resolution. Thick slabs (mm) combine several slices in the chosen mode; the volume itself is never reduced.",
     "obliquoDica": "With the Lines tool: drag a line to move the slice; drag the coloured dot at its end to ROTATE the plane and angle the slice to the structure.",
+    "obliquoVistas": "Adjust the 3D",
     "limiarOsso": "Threshold",
     "limiarOssoRotulo": "3D threshold (HU)",
     "automatico": "automatic",
@@ -4084,7 +4159,7 @@
       "pastaBotao": "Save",
       "pastaBotaoPainel": "Save to my folder",
       "salvando": "Saving to folder…",
-      "salvaNaPasta": "Saved to your folder: {cortes} images. See \"My folder\" below.",
+      "salvaNaPasta": "Saved to your folder: {cortes} images. See \"Exam folder\" below.",
       "publicarDica": "Curation: the series is added to the study and everyone who can see the study sees it too."
     },
     "planoDaSerie": "Series plane",
@@ -4124,6 +4199,10 @@
       "recorteDe": "Crop from side {lado}",
       "recorteAte": "Crop from side {lado} (end)",
       "recorteDica": "Each row cuts the volume from one side of the patient to the other. Only the 3D changes; the planes stay whole.",
+      "caixaDesenhar": "Draw box",
+      "caixaDesenharDica": "Turn on and drag the mouse on a 2D frame to draw the box that bounds the 3D region.",
+      "caixaDesenharAtiva": "Box mode on: drag the mouse on a 2D frame (Axial, Sagittal or Coronal) to bound the region.",
+      "caixaDesenharQuadro": "Draw the crop box on the {plano} frame",
       "semRecorte": "No crop",
       "fino": "Fine 3D",
       "finoDica": "More samples per ray: sharper, slightly slower",
@@ -4138,6 +4217,12 @@
         "remover": "Crop INSIDE the area: what is inside the box disappears and the rest of the volume remains"
       }
     },
+    "inclinado": {
+      "titulo": "Tilted crop",
+      "digitar": "Tilted crop angle (degrees)",
+      "grupo": "Tilt the plane for the crop",
+      "dica": "Tilt the plane here, mark Start and End (top and bottom) below and save to Exam folder — the crop comes out tilted."
+    },
     "giro": {
       "titulo": "Lines in {plano}",
       "grupo": "Rotate the lines",
@@ -4146,7 +4231,9 @@
       "digitar": "Line angle (degrees)",
       "exemplo": "e.g. 15",
       "aplicar": "Apply",
-      "dica": "Rotates the active pane's lines around the crossing point, without dragging. Keys [ and ] rotate 1°; with Shift, 5°. Type an angle and press Enter to go straight to it."
+      "dica": "Rotates the active pane's lines around the crossing point, without dragging. Keys [ and ] rotate 1°; with Shift, 5°. Type an angle and press Enter to go straight to it.",
+      "desfazer": "Undo",
+      "refazer": "Redo"
     },
     "girarUm": "Rotate lines 1°",
     "girarCinco": "Rotate lines 5°",
@@ -4195,11 +4282,14 @@
       "aproximar": "Zoom in",
       "afastar": "Zoom out",
       "mover": "Move the image: press here and drag",
-      "janela": "Brightness and contrast: press here and drag (sideways = contrast, up/down = brightness)"
+      "janela": "Brightness and contrast: press here and drag (sideways = contrast, up/down = brightness)",
+      "barraCortes": "Scroll the {plano} slices (drag)"
     },
     "pasta": {
-      "secao": "My folder for this study ({n})",
-      "lista": "My folder items",
+      "secao": "Exam folder ({n})",
+      "nomePasta": "Folder name (optional)",
+      "nomePastaExemplo": "e.g. Tooth 36 study",
+      "lista": "Exam folder items",
       "vazia": "Nothing saved yet. Use \"Save to my folder\" (reformat) or the 3D rotation capture.",
       "espaco": "Folder space used",
       "espacoUsado": "{usado} of {limite} used",
@@ -4207,7 +4297,17 @@
       "tipo": {
         "reformatacao": "Reformat",
         "rotacao3d": "3D rotation",
-        "panoramica": "Panoramic"
+        "panoramica": "Panoramic",
+        "recorte": "Crop",
+        "angulo3d": "3D angle",
+        "filme": "Film"
+      },
+      "subpasta": {
+        "reformatacoes": "Reformats",
+        "recortes": "Crops",
+        "panoramicas": "Panoramics",
+        "tresD": "3D",
+        "filmes": "Films"
       },
       "semNome": "unnamed",
       "nome": "Name (optional)",
@@ -4260,7 +4360,32 @@
       "expira": "Leaves the folder on {data}",
       "prazo": "Each item is kept for {anos, plural, one {1 year} other {# years}} and then deleted automatically. To keep it, download the ZIP. If the account is deleted, the folder goes with it.",
       "prancha": "PDF sheet",
-      "pranchaDica": "A4 sheet with numbered slices, captions and a 10 mm ruler (12 per page), ready to print"
+      "pranchaDica": "A4 sheet with numbered slices, captions and a 10 mm ruler (12 per page), ready to print",
+      "arrastarAbrir": "Drag to the center to open",
+      "filme": {
+        "botao": "Assemble print film",
+        "titulo": "Assemble print film",
+        "escolha": "Choose the images",
+        "layout": "Format (columns × rows)",
+        "nome": "Name (optional)",
+        "nomeExemplo": "e.g.: Reformats of 36",
+        "aviso": "Educational use — anonymized images, not validated for diagnosis.",
+        "gerar": "Generate film ({n})",
+        "gerando": "Generating…",
+        "fechar": "Close",
+        "semSelecao": "Choose at least one image.",
+        "erro": "Could not generate the film.",
+        "previa": "Preview ({n} frames)",
+        "previaCarregando": "Building preview…",
+        "previaTitulo": "Film preview",
+        "previaAlt": "Preview frame {n}",
+        "erroPrevia": "Could not build the preview.",
+        "salvar": "Save to My images",
+        "salvando": "Saving…",
+        "salvo": "Film saved to My images.",
+        "erroSalvar": "Could not save the film.",
+        "precisaPrevia": "Preview the film before saving."
+      }
     },
     "voltarVisualizador": "Viewer",
     "sequencia": "Images in the sequence",
@@ -4301,9 +4426,10 @@
       "publicarTexto": "The panoramic and about {cortes} cross-sections are added to the study as new series; everyone who can see the study sees them too.",
       "publicarBotao": "Publish",
       "cancelar": "Cancel",
-      "salvaNaPasta": "Saved to your folder: {total} images (panoramic + cross-sections). See \"My folder\".",
+      "salvaNaPasta": "Saved to your folder: {total} images (panoramic + cross-sections). See \"Exam folder\".",
       "publicada": "Published in the study: panoramic + {cortes} cross-sections.",
-      "erro": "Could not generate the panoramic. Try again."
+      "erro": "Could not generate the panoramic. Try again.",
+      "arrastarLargura": "Drag to adjust the width"
     },
     "medidasEscala": "Measurements in millimeters computed from the exam itself (DICOM pixel size and slice spacing), not from the screen size.",
     "medidasSemEscala": "This exam does not report the pixel size (Pixel Spacing): measurements appear, but the millimeter scale is NOT guaranteed.",
@@ -4311,6 +4437,10 @@
     "momentos": {
       "dica": "Record the slice that matters: the image of the chosen frame, with plane, slice and position. Only you see it; you can include it in the layout sheet.",
       "registrar": "Record this moment",
+      "salvarPasta": "Save to Exam folder",
+      "salvarPastaDica": "Saves these angles as an item in Exam folder; you can then generate the PDF sheet there.",
+      "salvoPasta": "{n, plural, one {1 angle saved} other {# angles saved}} to Exam folder. Generate the PDF sheet there.",
+      "erroPasta": "Could not save to Exam folder.",
       "novo": "New best moment",
       "corte": "slice {n} of {total}",
       "estrutura": "Anatomical structure",
@@ -4353,6 +4483,16 @@
       "geradas": "{total, plural, one {1 image generated} other {# images generated}} — click to view",
       "mostrando": "showing the first {n}",
       "abrirImagem": "View image {n}"
+    },
+    "recorte": {
+      "salvarPrancha": "Save slice range to Exam folder",
+      "salvando": "Saving…",
+      "titulo": "Save slice range",
+      "texto": "Slices {primeiro} to {ultimo} ({cortes} in total) will be saved to Exam folder. You can then generate the PDF sheet there.",
+      "botao": "Save to Exam folder",
+      "precisaAxial": "Mark Start and End on the Axial frame to crop the original slices.",
+      "salvo": "{cortes, plural, one {1 slice saved} other {# slices saved}} to Exam folder. Generate the PDF sheet there.",
+      "erro": "Could not save the slice range."
     },
     "faixa": {
       "pergunta": "How do you want to split the range?",
@@ -4476,7 +4616,44 @@
       "respostaCerta": "Answer: {estrutura}",
       "verResposta": "Show the answer",
       "tentarDeNovo": "Try again",
-      "naoGuardado": "Your answer is checked right away and is not stored."
+      "naoGuardado": "Your answer is checked right away and is not stored.",
+      "tentativas": "Attempts",
+      "certo": "Correct!",
+      "aindaNao": "Not yet. {n, plural, one {# attempt left} other {# attempts left}}.",
+      "semTentativas": "No attempts left. The marking appears at the end.",
+      "jaRespondida": "You already answered this one. The marking appears at the end.",
+      "resultado": "Result",
+      "acertouDeN": "You got {x} of {n}.",
+      "verMarcacao": "See the marking",
+      "certoCurto": "Correct",
+      "erradoCurto": "Wrong",
+      "naoRespondida": "Not answered",
+      "fechar": "Close",
+      "finalizar": "Finish",
+      "metodo": "Method",
+      "metodoCentro": "Center",
+      "metodoFaixa": "Start–end",
+      "metodoCaixa": "3D box",
+      "forma": "Shape",
+      "formaCirculo": "Circle",
+      "formaOval": "Oval",
+      "formaSeta": "Arrow",
+      "formaRetangulo": "Rectangle",
+      "marcarNaImagem": "Mark on the image",
+      "primeiroCorte": "First slice",
+      "ultimoCorte": "Last slice",
+      "caixaPrimeiroCorte": "Box 1st slice",
+      "caixaUltimoCorte": "Box last slice",
+      "caixaDica": "Draw the rectangle on one slice and mark the first and last slice: that closes the box (anterior–posterior, lateral and superior–inferior limits).",
+      "lesaoMarcada": "Lesion marked.",
+      "lesaoSemMarca": "Not marked. Use \"Mark on the image\" or the crosshair + radius.",
+      "marcacaoCamada": "Lesion marking",
+      "descritor": "Descriptor (DeCS)",
+      "descritorDica": "Search the lesion descriptor",
+      "estruturaDente": "Structure (tooth, Atlas):",
+      "estruturaNenhum": "— none —",
+      "descricaoAula": "Description (optional)",
+      "descricaoAulaDica": "A short summary, to find it later in My lessons"
     },
     "perfil": {
       "abrir": "Density profile of measurement {n}",
@@ -4553,7 +4730,7 @@
         "dica": "Trace the arch on the axial and generate the panoramic with cross-sections"
       },
       "pasta": {
-        "nome": "My folder",
+        "nome": "Exam folder",
         "dica": "Your generated series: view, open, ZIP, PDF sheet and 3D rotation capture"
       },
       "momentos": {
@@ -4573,8 +4750,8 @@
         "dica": "Structures painted by curation shown inside the 3D"
       },
       "ficha": {
-        "nome": "Record",
-        "dica": "Image record information"
+        "nome": "Findings",
+        "dica": "Image findings information"
       },
       "video": {
         "nome": "Video",
@@ -4645,7 +4822,52 @@
       "desfazer": "Undo calibration (back to the file)",
       "aviso": "Educational use: not validated for clinical planning.",
       "erro": "Could not save the calibration. Try again."
-    }
+    },
+    "linhasReferencia": "Reference lines",
+    "salvarComo": {
+      "abrir": "Save as (CT/MR)",
+      "titulo": "Save as",
+      "dica": "Check what you want to keep or send:",
+      "fechar": "Close",
+      "cancelar": "Cancel",
+      "salvar": "Save",
+      "salvando": "Saving…",
+      "semFicha": "Available only on an image with an approved record.",
+      "tipos": {
+        "volume_axial": {
+          "nome": "Axial volume (DICOM)",
+          "descricao": "The acquired series, as DICOM (ZIP)."
+        },
+        "reformatacoes": {
+          "nome": "Saved reformations",
+          "descricao": "The reformations kept in this series’ folder."
+        },
+        "marcadas": {
+          "nome": "Marked image",
+          "descricao": "The current view, with the lesion marking."
+        },
+        "momentos": {
+          "nome": "Best moments",
+          "descricao": "The frames you saved as best moments."
+        }
+      },
+      "imprimir": {
+        "nome": "Print the curation summary",
+        "descricao": "The description + markings + measurements, on one printable sheet."
+      },
+      "impressao": {
+        "titulo": "Curation summary",
+        "descricao": "Description",
+        "achados": "Findings",
+        "marcacoes": "Markings",
+        "medicoes": "Measurements",
+        "marcacaoLinha": "{plano}, slice {corte}",
+        "semConteudo": "No description, markings or measurements to show.",
+        "rodape": "Rádix Imago — educational and research use. Not a report or clinical document."
+      }
+    },
+    "nomeMedidaPadrao": "Measurement {n}",
+    "infoSerie": "Series info (show/hide)"
   },
   "Enviar": {
     "botao": "Send",
@@ -4666,6 +4888,8 @@
     "salvarComoDica": "PDF, PNG or ZIP, choosing what to include; you can also print",
     "enviarEmail": "Send by e-mail",
     "enviarEmailDica": "PDF layout sheet to your own e-mail",
+    "imprimir": "Print",
+    "imprimirDica": "Opens the layout sheet to print",
     "compartilhar": "Share",
     "compartilharDica": "Share with Rádix people or groups, or invite someone who is not registered yet",
     "compartilharTitulo": "{n, plural, one {Share 1 image} other {Share # images}}",
@@ -4704,19 +4928,27 @@
     },
     "marcacoes": "Marks",
     "marcacoesDica": "Show or hide the curator's marks on the images",
-    "trabalhar": "Work with the image",
+    "trabalhar": "Image Studio",
     "trabalharDica": "Opens the chosen image in the full viewer, with measurements, windows, MPR and 3D (CT)",
     "fechar": "Close",
     "imagens": "Images",
     "imagemNumero": "Image {numero}",
-    "escolherImagem": "Choose image {numero} (double click: work with the image)",
-    "tomografiaDica": "CT — use “Work with the image”",
+    "escolherImagem": "Choose image {numero} (double click: open in Image Studio)",
+    "tomografiaDica": "Volumetric study — use “Image Studio”",
     "paginas": "Pages",
     "anterior": "Previous page",
     "proxima": "Next page",
     "pagina": "Page {atual} of {total}",
     "divisoria": "Divider between the images and the panel (drag or use the arrow keys)",
     "painel": "Information about the chosen image",
+    "calibrarMedidas": "Calibrate measurements",
+    "recolherPainel": "Collapse the panel",
+    "abrirPainel": "Show the panel",
+    "girar": "Rotate the image on screen",
+    "holofoteLigar": "Turn on the spotlight (highlight the marking)",
+    "holofoteDesligar": "Turn off the spotlight",
+    "selecionarImpressao": "Select this image for printing and actions",
+    "selecionadasImpressao": "{n} selected",
     "modos": "What to show in the panel",
     "modo": {
       "curadoria": "Curation",
@@ -4729,7 +4961,25 @@
     "identificacao": "Identification",
     "comoReconhecer": "How it is recognized on the image",
     "verDescricao": "See the description and radiographic findings",
-    "complementares": "Curation information"
+    "complementares": "Curation information",
+    "estruturas": "Structures",
+    "estruturasDica": "Show or hide the structures painted by the curator",
+    "pintar": "Paint structures",
+    "pintarDica": "Paint structures over this image (curator)",
+    "pintandoTitulo": "Painting structures — image #{numero}",
+    "pintarConcluir": "Done",
+    "pintarNavegar": "Navigate between images",
+    "pintarAnterior": "Previous image",
+    "pintarProxima": "Next image",
+    "pintarAjuste": "Brightness and contrast",
+    "pintarBrilho": "Brightness",
+    "pintarContraste": "Contrast",
+    "pintarResetAjuste": "Reset brightness and contrast",
+    "pintarZoom": "Zoom",
+    "pintarZoomMais": "Zoom in",
+    "pintarZoomMenos": "Zoom out",
+    "pintarZoomAjustar": "Fit to screen",
+    "pintarMover": "Pan"
   },
   "AvisoSessao": {
     "titulo": "Your session ends in {tempo}",
@@ -4806,7 +5056,10 @@
     "rejeitar": "Reject",
     "soLeitura": "Your profile can only view.",
     "notaRejeitar": "Once rejected, the link leaves the search. DeCS data is never changed.",
-    "credito": "Vocabulary: DeCS – BIREME/PAHO/WHO, which includes MeSH® (NLM). Licensed for teaching and research."
+    "credito": "Vocabulary: DeCS – BIREME/PAHO/WHO, which includes MeSH® (NLM). Licensed for teaching and research.",
+    "verRevisao": "Independent review (kappa)",
+    "nomeEmIdioma": "Name in {idioma}",
+    "conferirNome": "Name in {idioma} (check it and correct it if needed):"
   },
   "Terminologias": {
     "sobretitulo": "Integrations · Terminologies",
@@ -4855,5 +5108,109 @@
     "ativacao": "Edition activated",
     "ativa": "edition in use",
     "arquivosFora": "The original files stay outside the repository. No screen exports the vocabulary."
+  },
+  "RevisaoIndependente": {
+    "sobretitulo": "Vocabulary · Validation (F6)",
+    "titulo": "Independent review of the links to DeCS",
+    "subtitulo": "Give your opinion on each link without seeing the other reviewers’ answers or the official decision. With two reviewers, the system computes the agreement (Cohen’s kappa) for the research.",
+    "verCuradoria": "Go to the link curation",
+    "semEdicao": "No DeCS edition is active.",
+    "erroCarregar": "Could not load the links.",
+    "erroSalvar": "Could not save the opinion. Try again.",
+    "progresso": "You have answered {feitas} of {total}",
+    "progressoRotulo": "Review progress",
+    "filtros": "Show",
+    "filtro": {
+      "pendentes": "To answer",
+      "respondidas": "Answered"
+    },
+    "tudoFeito": "Done! You have answered every link.",
+    "nadaRespondido": "You have not answered any link yet.",
+    "itemRotulo": "Link under review",
+    "posicao": "Link {atual} of {total} in this list",
+    "termoRadix": "Rádix term",
+    "descritorDecs": "DeCS descriptor",
+    "pergunta": "Compared with the DeCS descriptor, the Rádix term is:",
+    "categorias": {
+      "exactMatch": "Exact (same subject)",
+      "closeMatch": "Close (almost the same)",
+      "broadMatch": "Broader than DeCS",
+      "narrowMatch": "Narrower than DeCS",
+      "relatedMatch": "Related (neighbouring subject)",
+      "rejeitar": "Wrong link (reject)"
+    },
+    "comentario": "Comment (optional)",
+    "salvarProxima": "Save and go to the next",
+    "anterior": "Previous",
+    "pular": "Skip",
+    "dicaTeclas": "Keys 1 to 6 choose; Enter saves.",
+    "cega": "Blind review: you do not see the proposed type, the official decision or the others’ answers. Your opinion does not change the link.",
+    "concordanciaTitulo": "Agreement between reviewers (administrator only)",
+    "concordanciaTexto": "Cohen’s kappa on the links both answered: across the 6 answers and only “accept vs reject”. Aggregated numbers, without each person’s opinion.",
+    "revisorLinha": "{nome}: {feitas} of {total} answered",
+    "precisaDois": "Kappa appears once two reviewers have answered.",
+    "col": {
+      "par": "Reviewers",
+      "itens": "Shared links",
+      "kappa6": "Kappa (6 answers)",
+      "kappa2": "Kappa (accept vs reject)"
+    },
+    "leitura": {
+      "pobre": "poor",
+      "leve": "slight",
+      "razoavel": "fair",
+      "moderada": "moderate",
+      "substancial": "substantial",
+      "quase_perfeita": "almost perfect"
+    },
+    "referencia": "Kappa interpretation: Landis & Koch (1977)."
+  },
+  "NavegadorDescritores": {
+    "anterior": "Previous",
+    "proximo": "Next",
+    "posicao": "{atual} of {total}",
+    "buscar": "Find a descriptor (name, synonym or code)",
+    "nenhum": "No descriptor found.",
+    "dicaTeclas": "Use the ‹ › arrows (or the ← → keys) to go to the previous and next one, in alphabetical order.",
+    "dicaLista": "↑ ↓ move · Enter selects",
+    "outrosIdiomas": "Other languages",
+    "fecharOutrosIdiomas": "Close other languages",
+    "semNome": "no name in this language yet",
+    "semNomeNoIdioma": "no name in {idioma} yet: shown in Portuguese",
+    "sinonimosEm": "Synonyms in {idioma}",
+    "sinonimosLista": "Synonyms: {lista}",
+    "semSinonimos": "No synonyms in this language.",
+    "adicionarSinonimoEm": "Add a synonym of {termo} in {idioma}",
+    "idiomas": {
+      "pt": "Portuguese",
+      "en": "English",
+      "es": "Spanish",
+      "fr": "French"
+    },
+    "buscarCurto": "Name, synonym or code",
+    "idiomasEmFrase": {
+      "pt": "Portuguese",
+      "en": "English",
+      "es": "Spanish",
+      "fr": "French"
+    }
+  },
+  "MinhasAulas": {
+    "titulo": "My lessons",
+    "explicacao": "Your guided lessons, with the date, the classes and the description. To present or edit a lesson, open the exam in the Workstation.",
+    "vazio": "You haven’t created any lessons yet. Lessons are created in the Workstation, from an exam.",
+    "criadaEm": "Created on {data}",
+    "turmasRotulo": "Classes:",
+    "semTurma": "not shared yet",
+    "contagem": "{passos} steps · {perguntas} questions",
+    "apagar": "Delete",
+    "apagarTitulo": "Delete the lesson?",
+    "apagarTexto": "The lesson “{titulo}” will be deleted. This cannot be undone.",
+    "apagarBotao": "Yes, delete",
+    "cancelar": "Cancel",
+    "apagada": "Lesson deleted.",
+    "erroCarregar": "Could not load your lessons.",
+    "erroApagar": "Could not delete the lesson.",
+    "carregando": "Loading…"
   }
 }

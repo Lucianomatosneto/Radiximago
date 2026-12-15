@@ -252,6 +252,8 @@ export default function GruposCriados() {
                   </section>
 
                   <div className="flex gap-3 text-xs">
+                    {/* 08/12/2026 (item 4.5): criar uma aula ja aplicada a este grupo (segue na Estacao) */}
+                    <a href={`/estacao?grupo=${g.id}`} className="text-brand underline">{t('criarAula')}</a>
                     <button type="button" onClick={() => abrirFormulario(g)} className="text-brand underline">{t('editar')}</button>
                     <button type="button" onClick={() => apagar(g)} className="text-rose-600 underline dark:text-rose-400">{t('apagar')}</button>
                   </div>

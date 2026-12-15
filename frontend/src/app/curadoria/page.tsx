@@ -7,9 +7,10 @@ import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import BotaoInicio from '../../components/BotaoInicio'
 import Logo from '../../components/Logo'
-import { CaixaModalidade, type EmAndamentoOutro, ORDEM_MODALIDADES, PerguntaModalidade, totalDaFila } from '../../components/curadoria/EscolhaModalidade'
+import { CaixaModalidade, ORDEM_MODALIDADES, PerguntaModalidade, totalDaFila } from '../../components/curadoria/EscolhaModalidade'
 import FilaCuradoriaHorizontal, { ImagemPendente } from '../../components/curadoria/FilaCuradoriaHorizontal'
 import PainelVisualizador, { ViewerInfo } from '../../components/curadoria/PainelVisualizador'
+import type { VisorNativoHandle } from '../../components/visualizador/VisualizadorNativo2D'
 // 05/12/2026 (decisao do Luciano): tomografia na Curadoria abre na ESTACAO DE
 // TRABALHO do Radix (cornerstone3D), no lugar do OHIF com o painel antigo.
 // O motor de imagens so roda no navegador (WebGL).
@@ -180,8 +181,6 @@ export default function CuradoriaPage() {
   // exame que vai curar. '' = todas. Com mais de uma modalidade na fila e
   // nada escolhido ainda, a tela PERGUNTA antes de abrir a 1a imagem.
   const [porTipo, setPorTipo] = useState<Record<string, number>>({})
-  // 29/11/2026 (ponto 27b): exames que outro curador abriu (ficam com ele)
-  const [emAndamentoOutros, setEmAndamentoOutros] = useState<EmAndamentoOutro[]>([])
   const [tipoFiltro, setTipoFiltro] = useState('')
   const [perguntandoModalidade, setPerguntandoModalidade] = useState(false)
   const tipoFiltroRef = useRef('')
@@ -194,6 +193,39 @@ export default function CuradoriaPage() {
   const autoAbriuPrimeiraRef = useRef(false)
 
   const [fichaAtiva, setFichaAtiva] = useState<FichaAtiva | null>(null)
+  // item 5 (08/12/2026): a ficha so fica reservada depois do primeiro Salvar.
+  // Enquanto `fichaSalva` for false, sair da imagem (proxima/anterior,
+  // finalizar, trocar de imagem ou fechar a tela) "solta" a ficha - o servidor
+  // apaga a ficha nao salva e a imagem volta para a fila. Os refs acompanham o
+  // valor mais recente para o cleanup de desmontagem (quando o React descarta a
+  // tela) poder soltar a ficha sem depender do fechamento do render.
+  const [fichaSalva, setFichaSalva] = useState(false)
+  const fichaAtivaRef = useRef<FichaAtiva | null>(null)
+  const fichaSalvaRef = useRef(false)
+  useEffect(() => { fichaAtivaRef.current = fichaAtiva }, [fichaAtiva])
+  useEffect(() => { fichaSalvaRef.current = fichaSalva }, [fichaSalva])
+  // item 5: soltar a ficha nao salva quando o curador fecha a aba/recarrega
+  // (beforeunload -> sendBeacon) ou sai da tela de curadoria (desmontagem ->
+  // fetch keepalive). Best-effort: se nao chegar, a ficha vazia so fica e e
+  // reaproveitada na proxima abertura - sem regressao em relacao a hoje.
+  useEffect(() => {
+    const aoFechar = () => {
+      const atual = fichaAtivaRef.current
+      if (atual && !fichaSalvaRef.current) {
+        navigator.sendBeacon?.(`${process.env.NEXT_PUBLIC_API_URL}/curation/${atual.curationId}/soltar`)
+      }
+    }
+    window.addEventListener('beforeunload', aoFechar)
+    return () => {
+      window.removeEventListener('beforeunload', aoFechar)
+      const atual = fichaAtivaRef.current
+      if (atual && !fichaSalvaRef.current) {
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${atual.curationId}/soltar`, {
+          method: 'POST', credentials: 'include', keepalive: true,
+        }).catch(() => {})
+      }
+    }
+  }, [])
   // verificacao de texto gravado na imagem (ver AvisoTextoNaImagem)
   // cortes: exame em volume (tomografia) - a ficha vale para todos os cortes
   const [textoNaImagem, setTextoNaImagem] = useState<{ situacao: string | null; regioes: number | null; cortes: number }>({
@@ -301,6 +333,11 @@ export default function CuradoriaPage() {
   }, [])
 
   const [form, setForm] = useState<FormularioFicha>(FORM_VAZIO)
+  // P7 (13/12/2026): modo da curadoria — 'completa' ou 'metadados' (só
+  // anonimização + metadados, sem patologia curada).
+  const [modo, setModo] = useState<'completa' | 'metadados'>('completa')
+  // modo "Só anonimização e região": sem marcação de achados (a imagem segue visível)
+  const modoSemMarcacao = modo === 'metadados'
 
   const [salvandoRascunho, setSalvandoRascunho] = useState(false)
   const [rascunhoSalvo, setRascunhoSalvo] = useState(false)
@@ -512,14 +549,12 @@ export default function CuradoriaPage() {
       const dados = await resposta.json()
       const contagem: Record<string, number> = dados.por_tipo ?? {}
       setPorTipo(contagem)
-      const outros: EmAndamentoOutro[] = Array.isArray(dados.em_andamento_outros) ? dados.em_andamento_outros : []
-      setEmAndamentoOutros(outros)
       if (!modalidadeDecididaRef.current && !ehProfessorRef.current) {
         // 29/11/2026 (ponto 21): a tela inicial mostra SEMPRE as 5
         // modalidades (com a contagem de cada uma) - antes so perguntava com
         // 2 ou mais modalidades na fila
         modalidadeDecididaRef.current = true
-        if (totalDaFila(contagem) > 0 || outros.length > 0) setPerguntandoModalidade(true)
+        if (totalDaFila(contagem) > 0) setPerguntandoModalidade(true)
       }
       aplicarFila(dados.itens ?? [], dados.total_pendentes ?? 0, { append: opcoes?.append })
       setAguardandoRecorte(dados.aguardando_recorte ?? 0)
@@ -596,7 +631,18 @@ export default function CuradoriaPage() {
   // tras (ControleOrientacao). O OHIF NAO recarrega - so a imagem de marcacao
   // (escondida) busca o arquivo novo. Sem o OHIF aberto, recarrega como antes.
   const ohifRef = useRef<HTMLIFrameElement>(null)
+  // visor NATIVO (alternador beta do PainelVisualizador): quando ligado, o giro
+  // vai para ca em vez do OHIF. Ref para girar na tela; estado para saber qual
+  // dos dois esta na tela.
+  const nativoRef = useRef<VisorNativoHandle>(null)
+  const [visualizadorNativo, setVisualizadorNativo] = useState(false)
   function girarNaTela(graus: Giro): boolean {
+    // visor nativo na tela: gira o viewport do Cornerstone (a gravacao no
+    // arquivo e a auditoria seguem o mesmo fluxo do OHIF, pelo ControleOrientacao)
+    if (visualizadorNativo && nativoRef.current) {
+      nativoRef.current.girar(graus)
+      return true
+    }
     const janela = ohifRef.current?.contentWindow
     const url = viewerInfo?.viewer_url
     if (!janela || !url) return false
@@ -823,6 +869,12 @@ export default function CuradoriaPage() {
     }
     const ficha = await resposta.json()
     setFichaAtiva({ curationId: ficha.id, orthancReferenceId })
+    // item 5: ficha ja salva antes (rascunho) fica reservada; ficha recem-aberta
+    // (salvo_em vazio) e solta se o curador sair sem salvar. Escrevo os refs de
+    // forma sincrona para a proxima navegacao ler o valor certo na hora.
+    fichaAtivaRef.current = { curationId: ficha.id, orthancReferenceId }
+    fichaSalvaRef.current = !!ficha.salvo_em
+    setFichaSalva(!!ficha.salvo_em)
     setTextoNaImagem({ situacao: ficha.texto_na_imagem ?? null, regioes: ficha.texto_regioes ?? null, cortes: ficha.cortes ?? 1 })
     setStatusFicha(ficha.status ?? 'em_analise')
     setSegundaOpiniaoReview(null)
@@ -863,10 +915,33 @@ export default function CuradoriaPage() {
       situacao_dentes: ficha.situacao_dentes && typeof ficha.situacao_dentes === 'object' ? ficha.situacao_dentes : {},
       estruturas_extradentais: Array.isArray(ficha.estruturas_extradentais) ? ficha.estruturas_extradentais : [],
     })
+    setModo(ficha.modo_curadoria === 'metadados' ? 'metadados' : 'completa')
+  }
+
+  // item 5: pede ao servidor para soltar a ficha que esta aberta e nunca foi
+  // salva. O servidor so apaga se for do proprio curador, ainda editavel e nao
+  // salva (salvo_em vazio); ja salvas sao mantidas. Best-effort: se a rede
+  // falhar, o comportamento volta a ser o de antes (a ficha vazia fica, e e
+  // reaproveitada quando o curador abre a imagem de novo) - sem regressao.
+  async function soltarFicha(curationId: number) {
+    try {
+      await fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${curationId}/soltar`, {
+        method: 'POST',
+        credentials: 'include',
+      })
+    } catch {
+      /* best-effort: ignora falha de rede */
+    }
   }
 
   async function abrirImagem(imagem: ImagemPendente, indiceNavegacao?: number) {
     if (!autenticado || criandoId !== null) return
+    // trocar de imagem sem ter salvo a atual: solta a ficha anterior para ela
+    // voltar a fila antes de abrir a proxima
+    const anterior = fichaAtivaRef.current
+    if (anterior && !fichaSalvaRef.current) {
+      await soltarFicha(anterior.curationId)
+    }
     setCriandoId(imagem.orthanc_reference_id)
     setErroFila('')
     // Toda imagem nova comeca sem nenhum dos dois sinais de "carregou" -
@@ -962,9 +1037,18 @@ export default function CuradoriaPage() {
   }
 
   function finalizarFichaAtiva() {
+    // item 5: saiu da imagem sem salvar -> solta a ficha (volta para a fila)
+    const atual = fichaAtivaRef.current
+    if (atual && !fichaSalvaRef.current) {
+      void soltarFicha(atual.curationId)
+    }
+    fichaAtivaRef.current = null
+    fichaSalvaRef.current = false
+    setFichaSalva(false)
     setFichaAtiva(null)
     setViewerInfo(null)
     setForm(FORM_VAZIO)
+    setModo('completa')
     setModoAjustado(false)
     setIndiceAtual(null)
     setSegundaOpiniaoReview(null)
@@ -972,6 +1056,25 @@ export default function CuradoriaPage() {
     setMarcacaoAberta(false)
     setRevisadas([])
     if (autenticado) void carregarFila()
+  }
+
+  // P7 (13/12/2026): troca o modo de curadoria (completa / metadados) e persiste.
+  async function trocarModo(novo: 'completa' | 'metadados') {
+    if (!fichaAtiva || !autenticado || novo === modo) return
+    setModo(novo) // responde na hora; o PATCH guarda no servidor
+    // ao entrar em "Só anonimização e região", fecha a marcação de achados
+    if (novo === 'metadados') setMarcacaoAberta(false)
+    try {
+      const r = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${fichaAtiva.curationId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ modo_curadoria: novo }),
+      })
+      if (!r.ok) setErroFormulario(await extrairErro(r, t('ficha.erroSalvarRascunho')))
+    } catch {
+      setErroFormulario(t('ficha.erroSalvarRascunho'))
+    }
   }
 
   async function salvarRascunho(opcoes?: {
@@ -1005,6 +1108,10 @@ export default function CuradoriaPage() {
         setErroFormulario(await extrairErro(resposta, t('ficha.erroSalvarRascunho')))
         return false
       }
+      // item 5: salvou (mesmo auto-save silencioso) -> a ficha fica reservada e
+      // nao e mais solta ao sair. O servidor fixou o salvo_em no mesmo PATCH.
+      setFichaSalva(true)
+      fichaSalvaRef.current = true  // sincrono: aprovar() navega logo em seguida
       if (!opcoes?.silencioso) {
         setRascunhoSalvo(true)
         setTimeout(() => setRascunhoSalvo(false), 2000)
@@ -1118,6 +1225,9 @@ export default function CuradoriaPage() {
       }
       setModalMotivo(null)
       setMotivoTexto('')
+      // item 5: ficha processada (descarte/acao) - nao deve ser "solta" ao
+      // avancar para a proxima
+      fichaSalvaRef.current = true
       await irParaProxima()
     } catch {
       setErroMotivo(t('modalMotivo.erroConcluirAcao'))
@@ -1139,7 +1249,7 @@ export default function CuradoriaPage() {
       if (e.ctrlKey || e.metaKey || e.altKey) return
       const alvo = document.activeElement
       if (alvo instanceof HTMLElement && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || alvo.isContentEditable)) return
-      if (!fichaAtiva || modoAjustado) return
+      if (!fichaAtiva || modoAjustado || modoSemMarcacao) return
       e.preventDefault()
       alternarMarcacao()
     }
@@ -1181,8 +1291,8 @@ export default function CuradoriaPage() {
   // curador ve os numeros das marcacoes enquanto fala "um ...", "dois ...");
   // saindo da secao, volta o visualizador
   useEffect(() => {
-    setMarcacaoAberta(secaoAtiva === 'achados')
-  }, [secaoAtiva])
+    setMarcacaoAberta(!modoSemMarcacao && secaoAtiva === 'achados')
+  }, [secaoAtiva, modoSemMarcacao])
 
   const conferencia = useMemo(
     () => conferirFicha(form, duvidasVoz, SECOES_FICHA.filter((s) => estadoRoteiro[s] === 'pendente')),
@@ -1615,7 +1725,7 @@ export default function CuradoriaPage() {
           </div>
         )}
 
-        {perguntandoModalidade && <PerguntaModalidade porTipo={porTipo} onEscolher={escolherModalidade} emAndamentoOutros={emAndamentoOutros} />}
+        {perguntandoModalidade && <PerguntaModalidade porTipo={porTipo} onEscolher={escolherModalidade} />}
 
         {/* AREA DE TRABALHO - barra superior + fila horizontal + visualizador
             + ficha. Nao e o elemento que vira tela cheia (o alvo e o
@@ -1743,10 +1853,12 @@ export default function CuradoriaPage() {
                   onIframeCarregado={() => setOhifCarregado(true)}
                   miniatura={marcacaoGrande}
                   marcacaoAtiva={marcacaoAberta}
-                  onAlternarMarcacao={alternarMarcacao}
+                  onAlternarMarcacao={modoSemMarcacao ? undefined : alternarMarcacao}
                   dadosNaColuna
                   semCabecalho={fichaVisivel}
                   iframeRef={ohifRef}
+                  nativoRef={nativoRef}
+                  onUsarNativo={setVisualizadorNativo}
                 />
                 )}
                 {/* roda de giro: pequena, no canto de baixo a direita da imagem (fora do contador do OHIF) */}
@@ -1867,8 +1979,23 @@ export default function CuradoriaPage() {
             {fichaVisivel && fichaAtiva && (
               <aside className={`flex min-h-0 min-w-0 flex-col gap-2 ${layoutPanoramica ? 'h-[8.25rem] shrink-0' : 'flex-1'}`}>
                 <AvisoTextoNaImagem situacao={textoNaImagem.situacao} regioes={textoNaImagem.regioes} cortes={textoNaImagem.cortes} chave={fichaAtiva.curationId} />
+                {/* P7 (13/12/2026): escolha do modo de curadoria */}
+                <div role="group" aria-label={t('ficha.modo.titulo')} className="flex shrink-0 gap-1 rounded-xl border border-base-border bg-base-surface p-1 text-xs">
+                  {(['completa', 'metadados'] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => void trocarModo(m)}
+                      aria-pressed={modo === m}
+                      className={`flex-1 rounded-lg px-2 py-1 transition ${modo === m ? 'bg-teal-400/15 text-teal-100' : 'text-slate-300 hover:bg-white/5'}`}
+                    >
+                      {t(`ficha.modo.${m}`)}
+                    </button>
+                  ))}
+                </div>
                 <div className="flex min-h-0 flex-1">
                 <ColunaFichaCuradoria
+                  modo={modo}
                   horizontal={layoutPanoramica}
                   podeCriarTermo={!ehProfessor}
                   form={form}

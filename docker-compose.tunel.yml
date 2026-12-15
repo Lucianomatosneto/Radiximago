@@ -22,8 +22,37 @@ services:
       - FRONTEND_URL=https://app.radiximago.com.br
       - OHIF_BASE_URL=https://viewer.radiximago.com.br
       - COOKIE_DOMAIN=.radiximago.com.br
-      # visitas chegam pelo radix-cloudflared: usar o IP real do visitante
-      - FORWARDED_ALLOW_IPS=*
+      # visitas chegam pelo radix-cloudflared: usar o IP real do visitante.
+      # Confiar SO nas redes internas (o radix-cloudflared esta numa delas),
+      # nunca em "*": com "*" o uvicorn usa o PRIMEIRO endereco do cabecalho
+      # X-Forwarded-For, que o proprio visitante escreve, e um robo trocaria
+      # de "IP" a cada tentativa (achado de 13/12/2026). Com a lista abaixo,
+      # vale o ultimo endereco externo, que a Cloudflare acrescenta.
+      # O teste tests/test_ip_real_atras_do_proxy.py confere esta linha.
+      - FORWARDED_ALLOW_IPS=127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+    # PORTAS SO NESTE COMPUTADOR (13/12/2026): no modo normal as portas
+    # 8000, 3000, 3001 e 8042 ficam abertas em todas as interfaces, e qualquer
+    # pessoa na mesma rede Wi-Fi alcancava a API e as telas direto, sem passar
+    # pela Cloudflare. No modo internet ficam so em 127.0.0.1 (localhost
+    # continua funcionando para os scripts de conferencia). O tunel nao usa
+    # estas portas: ele fala com os servicos pela rede interna do Docker.
+    ports: !override
+      - '127.0.0.1:8000:8000'
+    # CODIGO DA IMAGEM, NAO DA PASTA (13/12/2026): no modo normal a pasta
+    # backend inteira entra na API (para editar e ver na hora). Na internet
+    # isso deixava o codigo-fonte gravavel pelo proprio servico e levava os
+    # testes junto (ASVS 15.2.3). Aqui, como no servidor
+    # (docker-compose.prod.yml), a API roda o codigo montado na imagem pelo
+    # tunel-ligar.ps1 (--build) e so recebe as pastas de dados.
+    volumes: !override
+      - ./backups:/backups:ro
+      - ./backend/uploads:/app/uploads
+      - ./backend/anexos_curadoria:/app/anexos_curadoria
+      - ${RADIX_TERMINOLOGIAS:-./dados_licenciados}:/terminologias:ro
+
+  radix-orthanc-cors:
+    ports: !override
+      - '127.0.0.1:8042:80'
 
   radix-orthanc:
     environment:
@@ -38,6 +67,8 @@ services:
   radix-ohif:
     environment:
       - RADIX_ORIGEM_CONFIAVEL=https://app.radiximago.com.br
+    ports: !override
+      - '127.0.0.1:3001:80'
 
   # telas compiladas (mais rapidas e sem ferramentas de desenvolvimento)
   radix-frontend:
@@ -52,6 +83,8 @@ services:
       - NEXT_PUBLIC_API_URL=https://api.radiximago.com.br
       - NEXT_PUBLIC_OHIF_URL=https://viewer.radiximago.com.br
     volumes: !reset []
+    ports: !override
+      - '127.0.0.1:3000:3000'
 
   radix-cloudflared:
     # versao FIXA (M-03 da auditoria, 12/11/2026): ":latest" mudaria sozinho
@@ -59,7 +92,7 @@ services:
     # versao publicada ha pelo menos 2 semanas em
     # https://github.com/cloudflare/cloudflared/releases, troque o numero
     # abaixo e rode: docker compose -f docker-compose.yml -f docker-compose.tunel.yml up -d
-    image: cloudflare/cloudflared:2026.11.2
+    image: cloudflare/cloudflared:2026.12.0
     container_name: radix-cloudflared
     restart: unless-stopped
     command: ['tunnel', '--no-autoupdate', 'run']

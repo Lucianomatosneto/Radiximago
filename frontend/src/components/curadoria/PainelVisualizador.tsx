@@ -1,7 +1,8 @@
 'use client'
 
-import { forwardRef } from 'react'
+import { forwardRef, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import VisualizadorNativo2D, { type VisorNativoHandle } from '../visualizador/VisualizadorNativo2D'
 import SegundaOpiniaoBanner, { ReviewInfo } from './SegundaOpiniaoBanner'
 import StatusBadge from '../StatusBadge'
 import PainelDadosSobrepostos from './PainelDadosSobrepostos'
@@ -75,6 +76,10 @@ const PainelVisualizador = forwardRef<HTMLElement, {
   semCabecalho?: boolean
   /** acesso ao <iframe> do OHIF (girar a imagem na hora, sem recarregar) */
   iframeRef?: React.Ref<HTMLIFrameElement>
+  /** acesso ao visor NATIVO (girar na tela, quando o alternador esta ligado) */
+  nativoRef?: React.Ref<VisorNativoHandle>
+  /** avisa a Curadoria quando o visor nativo liga/desliga (para rotear o giro) */
+  onUsarNativo?: (nativo: boolean) => void
 }>(function PainelVisualizador(
   {
     fichaAtiva,
@@ -95,11 +100,26 @@ const PainelVisualizador = forwardRef<HTMLElement, {
     dadosNaColuna = false,
     semCabecalho = false,
     iframeRef,
+    nativoRef,
+    onUsarNativo,
   },
   ref
 ) {
   const t = useTranslations('Curadoria.visualizador')
+  // ALTERNADOR BETA (13/12/2026, Fatia 2): troca o iframe do OHIF pelo
+  // visualizador 2D NATIVO (Cornerstone). Padrao OHIF; so aparece quando ha
+  // StudyInstanceUID (o nativo precisa dele). O OHIF segue intacto - trocar
+  // apenas escolhe qual dos dois a tela monta.
+  // 15/12/2026: padrao agora e o visor nativo (era OHIF). Se o nativo nao abrir,
+  // o estado de erro oferece "Ver no OHIF"; o alternador beta tambem troca.
+  const [nativo, setNativo] = useState(true)
+  const podeNativo = !!viewerInfo?.study_instance_uid
   const viewerPronto = !!(viewerInfo?.abrivel && viewerInfo.viewer_url)
+  // mantem a Curadoria sabendo quando o visor nativo esta REALMENTE na tela
+  // (ligado E com StudyInstanceUID) - e assim que ela roteia o giro para ca
+  useEffect(() => {
+    onUsarNativo?.(nativo && podeNativo)
+  }, [nativo, podeNativo, onUsarNativo])
   const urlViewer =
     viewerPronto && dadosNaColuna
       ? `${viewerInfo!.viewer_url!}${viewerInfo!.viewer_url!.includes('?') ? '&' : '?'}radixRecolherEstudos=1&radixTeclaR=1`
@@ -152,6 +172,24 @@ const PainelVisualizador = forwardRef<HTMLElement, {
                     <kbd className="ml-0.5 rounded-sm border border-current/40 px-1 font-mono text-[10px] opacity-80">M</kbd>
                   </button>
                 )}
+                {podeNativo && (
+                  <button
+                    type="button"
+                    onClick={() => setNativo((v) => !v)}
+                    aria-pressed={nativo}
+                    title={nativo ? t('usarOhif') : t('usarNativo')}
+                    className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                      nativo
+                        ? 'border-sky-400 bg-sky-500 text-white'
+                        : 'border-sky-400/60 bg-sky-400/15 text-sky-200 hover:bg-sky-400/25'
+                    }`}
+                  >
+                    {nativo ? t('ohifRotulo') : t('nativoRotulo')}
+                    {!nativo && (
+                      <span className="rounded-sm bg-sky-400/30 px-1 text-[10px] uppercase">{t('beta')}</span>
+                    )}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={onAlternarAjustar}
@@ -197,6 +235,16 @@ const PainelVisualizador = forwardRef<HTMLElement, {
           <div className="flex h-full items-center justify-center text-slate-400">
             {t('carregandoVisualizador')}
           </div>
+        ) : nativo && podeNativo ? (
+          <VisualizadorNativo2D
+            ref={nativoRef}
+            estudo={viewerInfo!.study_instance_uid!}
+            serie={viewerInfo?.series_instance_uid ?? null}
+            marcacoes={form.marcacoes}
+            permitirDesenho={!!onAlternarMarcacao}
+            onCriarMarcacao={(m) => onChange({ ...form, marcacoes: [...(form.marcacoes ?? []), m] })}
+            aoVerNoOhif={() => setNativo(false)}
+          />
         ) : viewerPronto ? (
           <iframe
             ref={iframeRef}

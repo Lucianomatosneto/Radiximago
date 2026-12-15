@@ -30,9 +30,11 @@ import { textoArea, textoDeEscalaExport, textoDistancia } from './escala_texto'
 import { letraDoVetor } from './orientacao'
 import { cameraDaTomada, tamanhoDaFoto, type Camera3d, type Tomada } from './rotacao'
 import { pixelDoIndice } from './arcada'
+import { Historico } from './historico'
+import { aplicarAngulos, capturarAngulos, type FotoAngulos } from './foto-angulos'
 import { MARCA_DO_VIDEO, tamanhoDoVideo, type FormatoVideo } from './video'
 import {
-  CAMERA_DA_VISTA, SEM_RECORTE, limiarPadrao, normalizarRecorte, planosDoRecorte, semRecorte, transferencia,
+  CAMERA_DA_VISTA, SEM_RECORTE, caixaDaTela, limiarPadrao, normalizarRecorte, planosDoRecorte, semRecorte, transferencia,
   type ModoRecorte, type Predefinicao3d, type Recorte, type Vista3d,
 } from './transferencia'
 
@@ -165,6 +167,7 @@ export function cortesInclinados(imageId: string | undefined): boolean {
 }
 
 type Plano2d = 'axial' | 'sagital' | 'coronal'
+/** foto das câmeras dos 3 planos (para desfazer/refazer a angulação) */
 const PLANOS_2D: Plano2d[] = ['axial', 'sagital', 'coronal']
 /** em cada plano, a linha usada para medir a inclinacao */
 const REFERENCIA_DA_INCLINACAO: Record<Plano2d, Plano2d> = { axial: 'sagital', sagital: 'coronal', coronal: 'sagital' }
@@ -224,6 +227,7 @@ export class Cena {
   private elementos: Partial<Record<Plano, HTMLDivElement>> = {}
   private pararArcada: (() => void) | null = null
   private pararClique: (() => void) | null = null
+  private pararMarcar: (() => void) | null = null
   private estadoVolume: EstadoVolume = {
     carregado: false, progresso: 0, dimensoes: null, espacamento: null, reduzido: false, escala: null, limiarAuto: null, faixa: null, nativo: false,
   }
@@ -316,6 +320,8 @@ export class Cena {
     this.pararArcada = null
     this.pararClique?.()
     this.pararClique = null
+    this.pararMarcar?.()
+    this.pararMarcar = null
     this.desligar.forEach((f) => f())
     this.desligar = []
     try { tools.ToolGroupManager.destroyToolGroup(this.grupoPlanos) } catch { /* nao havia */ }
@@ -461,6 +467,22 @@ export class Cena {
     try { core.utilities.scroll(v as never, { delta }) } catch { /* fim do volume */ }
   }
 
+  /** vai DIRETO para o corte `alvo` (1-based, como InfoQuadro.corte) no quadro -
+   *  usado pela barra de rolagem dos cortes (14/12/2026). Converte para o indice
+   *  0-based do viewport e rola o delta necessario, usando o indice VIVO (nao o
+   *  estado do React), para a barra nao "brigar" com a roda do mouse/as setas. */
+  irParaCorte(plano: Plano, alvo: number) {
+    const v = this.vp(plano)
+    if (!v || plano === 'tresD' || !Number.isFinite(alvo)) return
+    const vv = v as unknown as { getSliceIndex?: () => number; getNumberOfSlices?: () => number }
+    const atual = vv.getSliceIndex?.() ?? 0
+    const total = vv.getNumberOfSlices?.() ?? 0
+    if (total <= 0) return
+    const destino = Math.max(0, Math.min(total - 1, Math.round(alvo) - 1))
+    const delta = destino - atual
+    if (delta) try { core.utilities.scroll(v as never, { delta }) } catch { /* fim do volume */ }
+  }
+
   /** ferramenta do botao esquerdo nos planos */
   escolherFerramenta(nome: NomeFerramenta) {
     const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos)
@@ -493,14 +515,60 @@ export class Cena {
     return this.ferramenta
   }
 
+  /**
+   * Mostra/oculta as LINHAS DE REFERENCIA (crosshair) dos planos 2D (pedido do
+   * Luciano, 08/12/2026). Oculto = setToolDisabled (some do desenho e para de
+   * reagir). Visivel = ferramenta ativa quando as linhas sao a escolhida; senao
+   * so renderizadas (passiva). Conferencia no Cornerstone real: homologacao.
+   */
+  mostrarLinhas(visivel: boolean) {
+    const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos)
+    if (!g) return
+    try {
+      if (!visivel) g.setToolDisabled(FERRAMENTAS.linhas)
+      else if (this.ferramenta === 'linhas') g.setToolActive(FERRAMENTAS.linhas, { bindings: [{ mouseButton: tools.Enums.MouseBindings.Primary }] })
+      else g.setToolPassive(FERRAMENTAS.linhas)
+    } catch { /* grupo ainda nao montado */ }
+  }
+
   /** "Restaurar ângulos": planos retos de novo, centro no meio do volume */
   restaurarAngulos() {
+    this.antesDeAngular()
     const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos)
     const inst = g?.getToolInstance(FERRAMENTAS.linhas) as { resetCrosshairs?: () => void } | undefined
     try { inst?.resetCrosshairs?.() } catch { /* segue */ }
     ;(['axial', 'sagital', 'coronal'] as const).forEach((p) => this.vp(p)?.resetCamera({ resetPan: true, resetZoom: true, resetToCenter: true, resetRotation: true }))
     this.motor?.render()
+    this.depoisDeAngular()
   }
+
+  // --------------------------------------------------- desfazer/refazer ANGULO
+  // 11/12/2026 (pedido do Luciano): desfazer/refazer a ultima angulacao do
+  // Reformatar. Guarda "fotos" das cameras dos 3 planos antes/depois de cada
+  // acao (girar ou restaurar) e volta/avanca nelas. Separado do Ctrl+Z das
+  // medidas (que mexe no historico do Cornerstone).
+  // a lógica de pilha (desfazer/refazer) fica num módulo PURO e testável
+  // (historico.ts); aqui só o que depende do Cornerstone: tirar/aplicar a foto.
+  private histAng = new Historico<FotoAngulos>()
+
+  private fotoAngulos(): FotoAngulos {
+    return capturarAngulos((p) => this.vp(p as Plano2d)?.getCamera())
+  }
+
+  private porFoto(foto: FotoAngulos | null) {
+    aplicarAngulos(foto, (p, cam) => {
+      const v = this.vp(p as Plano2d) as unknown as { setCamera?: (c: Record<string, unknown>) => void } | null
+      v?.setCamera?.({ ...cam })
+    })
+    this.motor?.render()
+  }
+
+  private antesDeAngular() { this.histAng.iniciar(this.fotoAngulos()) }
+  private depoisDeAngular() { this.histAng.registrar(this.fotoAngulos()) }
+
+  estadoAngulos() { return this.histAng.estado }
+  desfazerAngulo() { this.porFoto(this.histAng.desfazer()); return this.histAng.estado }
+  refazerAngulo() { this.porFoto(this.histAng.refazer()); return this.histAng.estado }
 
   /**
    * GIRAR AS LINHAS SEM ARRASTAR (01/12/2026): gira as linhas que aparecem no
@@ -511,6 +579,7 @@ export class Cena {
   girarLinhas(plano: Plano2d, graus: number) {
     const ativo = this.vp(plano)?.getCamera()
     if (!ativo?.viewPlaneNormal || !Number.isFinite(graus) || graus === 0) return
+    this.antesDeAngular()
     const eixo = normalizar(ativo.viewPlaneNormal)
     const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos)
     const inst = g?.getToolInstance(FERRAMENTAS.linhas) as { toolCenter?: number[] } | undefined
@@ -532,6 +601,7 @@ export class Cena {
       })
     })
     this.motor?.render()
+    this.depoisDeAngular()
   }
 
   /**
@@ -629,10 +699,17 @@ export class Cena {
   }
 
   /** nitidez (0 a 1) - filtro do proprio motor, so na tela (o DICOM nao muda) */
-  /** SUAVIZAR (05/12/2026, Onda 1): reduz o ruido (granulado) dos cortes */
+  /**
+   * SUAVIZAR (05/12/2026, Onda 1; corrigido 13/12/2026): o Cornerstone3D NAO
+   * tem propriedade de "denoise"; a antiga `smoothing` era ignorada (no-op). O
+   * controle suportado e a INTERPOLACAO entre os voxels: LINEAR (1) suaviza o
+   * granulado; NEAREST (0) mostra os pixels reais (mais "duro"). valor > 0 ->
+   * suave (linear); valor 0 -> cru (nearest). So na tela, o DICOM nao muda.
+   */
   suavizar(valor: number) {
+    const tipo = valor > 0 ? 1 : 0 // 1 = LINEAR, 0 = NEAREST
     ;(['axial', 'sagital', 'coronal'] as const).forEach((p) => {
-      this.vp(p)?.setProperties({ smoothing: valor } as never)
+      this.vp(p)?.setProperties({ interpolationType: tipo })
       this.vp(p)?.render()
     })
   }
@@ -730,6 +807,26 @@ export class Cena {
     this.aplicarRecorte()
     this.vp('tresD')?.render()
     return this.recorte
+  }
+
+  /**
+   * CAIXA ARRASTADA (Fase 2, 09/12/2026): o usuario desenha um retangulo num
+   * quadro 2D (coordenadas de tela, x0,y0 -> x1,y1) e isso vira a caixa de
+   * recorte do 3D. Converte cada canto: tela -> mundo (canvasToWorld do quadro)
+   * -> indice do volume (worldToIndex), e caixaParaRecorte monta o recorte,
+   * mexendo so nos dois eixos do plano (o eixo perpendicular mantem o atual).
+   * O 3D ja atualiza (recorte3d). Devolve o recorte aplicado, ou null se nao
+   * deu para converter.
+   */
+  recorteDaCaixa(plano: Plano, x0: number, y0: number, x1: number, y1: number): Recorte | null {
+    if (plano === 'tresD') return null
+    const v = this.vp(plano) as unknown as { canvasToWorld?: (p: [number, number]) => number[] } | null
+    const volume = core.cache.getVolume(this.volumeId) as unknown as {
+      dimensions: [number, number, number]
+      imageData: { worldToIndex: (p: number[]) => number[] }
+    } | undefined
+    const novo = caixaDaTela(v, volume, x0, y0, x1, y1, this.recorte)
+    return novo ? this.recorte3d(novo) : null
   }
 
   /** 3D SO DO TRECHO marcado com Inicio e Fim (05/12/2026): recebe os 2
@@ -1091,6 +1188,58 @@ export class Cena {
     }
   }
 
+  /**
+   * MARCAR A LESAO (Fase B, 08/12/2026): um ARRASTO num quadro de plano vira
+   * uma geometria para o exercicio "ache a lesao". `aoArrasto` recebe o inicio
+   * e o fim do arrasto (mm) e o plano; `terminou` indica o soltar do botao.
+   * null volta ao normal. O componente interpreta por forma e le planoAtual().
+   */
+  marcarLesao(aoArrasto: ((d: { plano: Plano2d; inicio: number[]; fim: number[]; terminou: boolean }) => void) | null) {
+    this.pararMarcar?.()
+    this.pararMarcar = null
+    if (!aoArrasto) return
+    const desligar: (() => void)[] = []
+    PLANOS_2D.forEach((p) => {
+      const el = this.elementos[p]
+      if (!el) return
+      let inicio: number[] | null = null
+      const mundoDe = (ev: MouseEvent): number[] | null => {
+        const v = this.vp(p)
+        if (!v) return null
+        const r = el.getBoundingClientRect()
+        try { return [...v.canvasToWorld([ev.clientX - r.left, ev.clientY - r.top])] } catch { return null }
+      }
+      const onDown = (ev: MouseEvent) => {
+        if (ev.button !== 0) return
+        ev.stopImmediatePropagation(); ev.preventDefault()
+        inicio = mundoDe(ev)
+      }
+      const onMove = (ev: MouseEvent) => {
+        if (!inicio) return
+        const fim = mundoDe(ev)
+        if (fim) aoArrasto({ plano: p, inicio, fim, terminou: false })
+      }
+      const onUp = (ev: MouseEvent) => {
+        if (!inicio) return
+        const fim = mundoDe(ev) ?? inicio
+        aoArrasto({ plano: p, inicio, fim, terminou: true })
+        inicio = null
+      }
+      const parar = (ev: PointerEvent) => { if (ev.button === 0) ev.stopImmediatePropagation() }
+      el.addEventListener('mousedown', onDown, true)
+      el.addEventListener('mousemove', onMove, true)
+      window.addEventListener('mouseup', onUp, true)
+      el.addEventListener('pointerdown', parar, true)
+      desligar.push(() => {
+        el.removeEventListener('mousedown', onDown, true)
+        el.removeEventListener('mousemove', onMove, true)
+        window.removeEventListener('mouseup', onUp, true)
+        el.removeEventListener('pointerdown', parar, true)
+      })
+    })
+    this.pararMarcar = () => desligar.forEach((f) => f())
+  }
+
   /** onde um ponto do mundo aparece num quadro (pixels do quadro) */
   naTela(plano: Plano, mundo: number[]): [number, number] | null {
     const v = this.vp(plano) as unknown as { worldToCanvas?: (p: number[]) => number[] } | null
@@ -1104,11 +1253,27 @@ export class Cena {
   }
 
   // ---------------------------------------------------------------- medidas
+  /**
+   * Redesenha o layer (SVG) das medidas nos 3 planos. 13/12/2026 (bug "o 'x'
+   * nao apaga"): removeAnnotation tira a medida da memoria, mas o motor.render()
+   * so redesenha o volume; o traco da medida fica na tela ate o layer das
+   * anotacoes ser redesenhado. triggerAnnotationRender forca esse redesenho.
+   */
+  private redesenharMedidas() {
+    ;(['axial', 'sagital', 'coronal'] as const).forEach((p) => {
+      const el = (this.vp(p) as unknown as { element?: HTMLDivElement } | null)?.element
+      if (el) {
+        try { tools.utilities.triggerAnnotationRender(el) } catch { /* layer ainda nao pronto */ }
+      }
+    })
+  }
+
   /** apagar fica no historico: Ctrl+Z traz a medida de volta (05/12/2026) */
   apagarMedida(uid: string) {
     this.memoDeApagar(uid)
     tools.annotation.state.removeAnnotation(uid)
     this.motor?.render()
+    this.redesenharMedidas()
     this.avisarMedidas()
   }
 
@@ -1166,6 +1331,7 @@ export class Cena {
     h?.endGroupRecording()
     tools.annotation.state.removeAllAnnotations()
     this.motor?.render()
+    this.redesenharMedidas()
     this.avisarMedidas()
   }
 

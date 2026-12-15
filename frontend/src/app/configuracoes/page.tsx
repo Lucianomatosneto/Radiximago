@@ -18,6 +18,7 @@ const MODALIDADES_RADIOGRAFIA = [
   'interproximal',
   'oclusal',
   'tomografia',
+  'ressonancia',
 ]
 
 const STATUS_CURADORIA = [

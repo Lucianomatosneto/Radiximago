@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, Session, mapped_column
 from sqlalchemy.sql import func
@@ -36,6 +36,7 @@ from app.core.database import Base
 LIMITE_ROTEIROS = 100
 PASSOS_MAX = 30
 TITULO_MAX = 80
+DESCRICAO_MAX = 500
 TEXTO_MAX = 1000
 RESPOSTA_MAX = 120
 
@@ -49,6 +50,9 @@ class RoteiroAula(Base):
         Integer, ForeignKey("orthanc_references.id", ondelete="CASCADE"), nullable=False, index=True)
     serie_uid: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     titulo: Mapped[str] = mapped_column(String(TITULO_MAX), nullable=False)
+    # descricao da aula (08/12/2026, item 8.3): aparece em "Minhas aulas" junto
+    # da data (criado_em) e das turmas (grupos). Texto livre, pode ficar vazio.
+    descricao: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
     passos: Mapped[list] = mapped_column(JSONB, nullable=False)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     atualizado_em: Mapped[datetime] = mapped_column(

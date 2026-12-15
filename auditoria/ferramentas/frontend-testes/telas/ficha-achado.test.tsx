@@ -35,8 +35,8 @@ describe('ficha do achado no "?"', () => {
   it('com ficha: imagem com aviso, nome, definicao e principais achados; pede pelo nome especifico', async () => {
     const servidor = await abrir({
       'GET /descritores/ficha?texto=C%C3%A1rie%20em%20dentina': { corpo: FICHA },
-      'GET /vocabulario/definicao?texto=C%C3%A1rie%20em%20dentina': { status: 404 },
-      'GET /vocabulario/definicao?texto=C%C3%A1rie': { corpo: { termo: 'Cárie Dentária', definicao: 'Localized destruction…', fonte: 'MeSH' } },
+      'GET /vocabulario/definicao?texto=C%C3%A1rie%20em%20dentina&idioma=pt': { status: 404 },
+      'GET /vocabulario/definicao?texto=C%C3%A1rie&idioma=pt': { corpo: { termo: 'Cárie Dentária', definicao: 'Localized destruction…', fonte: 'MeSH' } },
       'GET /anatomia/dentes/16': { corpo: { dente: 16, descricao: null, fonte: null, tem_imagem: true } },
     })
     expect(await screen.findByText('Cárie Dental')).toBeTruthy()
@@ -54,8 +54,8 @@ describe('ficha do achado no "?"', () => {
     await abrir({
       'GET /descritores/ficha?texto=C%C3%A1rie%20em%20dentina': { status: 404 },
       'GET /descritores/ficha?texto=C%C3%A1rie': { status: 404 },
-      'GET /vocabulario/definicao?texto=C%C3%A1rie%20em%20dentina': { status: 404 },
-      'GET /vocabulario/definicao?texto=C%C3%A1rie': { corpo: { termo: 'Cárie', definicao: 'Definição do vocabulário.', fonte: 'Fonte X' } },
+      'GET /vocabulario/definicao?texto=C%C3%A1rie%20em%20dentina&idioma=pt': { status: 404 },
+      'GET /vocabulario/definicao?texto=C%C3%A1rie&idioma=pt': { corpo: { termo: 'Cárie', definicao: 'Definição do vocabulário.', fonte: 'Fonte X' } },
       'GET /anatomia/dentes/16': { corpo: { dente: 16, descricao: null, fonte: null, tem_imagem: false } },
     })
     expect(await screen.findByText('Definição do vocabulário.')).toBeTruthy()

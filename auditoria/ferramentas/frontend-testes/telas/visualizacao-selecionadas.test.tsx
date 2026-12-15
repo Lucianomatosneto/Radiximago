@@ -7,6 +7,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
+import { forwardRef, useEffect, useImperativeHandle } from 'react'
 import VisualizacaoSelecionadas from '../../../../frontend/src/components/visualizacao/VisualizacaoSelecionadas'
 import { montarTela, servidorFalso } from './apoio/montar'
 
@@ -18,6 +19,28 @@ vi.mock('../../../../frontend/src/components/MiniaturaImagem', () => ({
 }))
 vi.mock('../../../../frontend/src/components/visualizador/EtiquetaMarcacoes', () => ({
   default: ({ item }: { item: { curation_id: number } }) => <p>ficha da imagem {item.curation_id}</p>,
+}))
+vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D', () => ({
+  default: forwardRef<unknown, { estudo: string; aoInfoCalibracao?: (i: unknown) => void }>(({ estudo, aoInfoCalibracao }, ref) => {
+    useEffect(() => { aoInfoCalibracao?.({ serie: `serie-de-${estudo}`, calibracao: null, pixelArquivoMm: null }) }, [estudo, aoInfoCalibracao])
+    useImperativeHandle(ref, () => ({ girar: () => {}, medidas: () => [{ uid: 'd1', tipo: 'distancia', valor: 200, unidade: 'px' }], recarregar: () => {} }), [])
+    return <span data-visor-nativo={estudo}>visor nativo {estudo}</span>
+  }),
+}))
+vi.mock('../../../../frontend/src/components/segmentacao/PintorSegmentacao', () => ({
+  default: forwardRef<unknown, { curationId: number; filtroImagem?: string; modoMover?: boolean }>(({ curationId, filtroImagem, modoMover }, ref) => {
+    useImperativeHandle(ref, () => ({ mais() {}, menos() {}, ajustarZoom() {} }), [])
+    return <div data-pintor={curationId} data-filtro={filtroImagem} data-mover={String(!!modoMover)}>pintor {curationId}</div>
+  }),
+}))
+vi.mock('../../../../frontend/src/components/estacao/CalibrarMedidas', () => ({
+  default: ({ serie, podeCalibrar, unidade }: { serie: string | null; podeCalibrar: boolean; unidade?: string }) =>
+    <div data-calibrar={serie ?? ''}>calibrar {serie} · pode={String(podeCalibrar)} · un={unidade}</div>,
+}))
+vi.mock('../../../../frontend/src/components/pesquisa/AcoesSelecao', () => ({
+  default: ({ itens, abrirParaCima }: { itens: { curation_id: number }[]; abrirParaCima?: boolean }) => (
+    <div data-acoes data-para-cima={String(!!abrirParaCima)}>{itens.length} acoes</div>
+  ),
 }))
 
 const MARCAS = [
@@ -40,10 +63,9 @@ it('abre em 2x2 com paginas; escolhe imagem; grade 1x1/1x2; Trabalhar com a esco
   const tela = screen.getByRole('dialog', { name: 'Imagens selecionadas' })
   expect(tela.querySelectorAll('[data-celula]')).toHaveLength(4)
   expect(screen.getByText('Página 1 de 2')).toBeTruthy()
-  expect(screen.getByText('ficha da imagem 101')).toBeTruthy()
+  // navegacao na grade com o painel FECHADO (padrao)
   await usuario.click(screen.getByRole('button', { name: /Escolher a imagem 3/ }))
   expect(screen.getByText('Imagem 3 de 5')).toBeTruthy()
-  expect(screen.getByText('ficha da imagem 103')).toBeTruthy()
   await usuario.click(screen.getByRole('button', { name: 'Próxima página' }))
   expect(tela.querySelectorAll('[data-celula]')).toHaveLength(1)
   await usuario.click(screen.getByRole('button', { name: 'Uma imagem' }))
@@ -51,10 +73,11 @@ it('abre em 2x2 com paginas; escolhe imagem; grade 1x1/1x2; Trabalhar com a esco
   expect(screen.getByText('Página 3 de 5')).toBeTruthy() // continua na imagem 3
   await usuario.click(screen.getByRole('button', { name: 'Duas imagens lado a lado' }))
   expect(tela.querySelectorAll('[data-celula]')).toHaveLength(2)
-  await usuario.click(screen.getByRole('button', { name: /Trabalhar com a imagem/ }))
-  expect(trabalhar).toHaveBeenLastCalledWith(2)
+  // 2D: nao ha botao "Image Studio" (tudo e inline) e o duplo-clique NAO abre
+  // o visor completo (entrada unica, 14/12).
+  expect(screen.queryByRole('button', { name: 'Image Studio' })).toBeNull()
   fireEvent.doubleClick(screen.getByRole('button', { name: /Escolher a imagem 4/ }))
-  expect(trabalhar).toHaveBeenLastCalledWith(3)
+  expect(trabalhar).not.toHaveBeenCalled()
   // setas passam a imagem; Esc fecha
   // (o duplo clique so abre o completo; a escolhida continua a 3)
   fireEvent.keyDown(document, { key: 'ArrowRight' })
@@ -63,12 +86,21 @@ it('abre em 2x2 com paginas; escolhe imagem; grade 1x1/1x2; Trabalhar com a esco
   expect(screen.getByText('Imagem 3 de 5')).toBeTruthy()
   fireEvent.keyDown(document, { key: 'Escape' })
   expect(fechar).toHaveBeenCalled()
-  // marcacoes desligadas: so a miniatura
-  await usuario.click(screen.getByRole('button', { name: 'Marcações' }))
-  expect(tela.querySelector('[data-imagem-marcada]')).toBeNull()
 })
 
-it('Estrutura marcada: escolhe a marcacao, mostra a imagem so com ela, identificacao, como reconhecer e dados', async () => {
+it('o "i" abre a curadoria em 50/50: so a imagem em foco + a ficha ao lado (sem a coluna/grade)', async () => {
+  const usuario = userEvent.setup()
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={ITENS as never} onFechar={() => {}} onTrabalhar={() => {}} />)
+  const tela = screen.getByRole('dialog', { name: 'Imagens selecionadas' })
+  expect(tela.querySelectorAll('[data-celula]')).toHaveLength(4) // grade normal com o painel fechado
+  await usuario.click(screen.getByRole('button', { name: 'Mostrar o painel' }))
+  // com o painel aberto: a grade mostra SO a imagem em foco (1 quadro) e a ficha ao lado
+  expect(tela.querySelectorAll('[data-celula]')).toHaveLength(1)
+  expect(screen.getByText('ficha da imagem 101')).toBeTruthy()
+})
+
+it('Estrutura marcada: escolhe a marcacao; identificacao, como reconhecer e dados (SEM a radiografia marcada, pedido 14/12)', async () => {
   const usuario = userEvent.setup()
   servidorFalso({
     'GET /descritores/ficha?*': { corpo: { codigo: 'D1', nome: 'Cárie Dental', definicao: 'Doença do esmalte.', achados_radiograficos: ['Área radiolúcida'], fonte: 'Ficha', imagem: null } },
@@ -76,9 +108,10 @@ it('Estrutura marcada: escolhe a marcacao, mostra a imagem so com ela, identific
     'GET /anatomia/dentes/36': { corpo: { descricao: 'Primeiro molar inferior.', fonte: 'Atlas', tem_imagem: false } },
   })
   montarTela(<VisualizacaoSelecionadas itens={ITENS.slice(0, 1) as never} onFechar={() => undefined} onTrabalhar={() => undefined} />)
+  await usuario.click(screen.getByRole('button', { name: 'Mostrar o painel' }))
   await usuario.click(screen.getByRole('tab', { name: 'Estrutura marcada' }))
   const painel = screen.getByRole('tabpanel', { name: 'Estrutura marcada' })
-  expect(within(painel).getByText('1 marcas')).toBeTruthy() // so a marcacao escolhida
+  expect(within(painel).queryByText('1 marcas')).toBeNull() // a radiografia marcada saiu do painel
   expect(within(painel).getAllByText(/Primeiro molar inferior esquerdo/).length).toBeGreaterThan(0)
   expect(await within(painel).findByText('Área radiolúcida')).toBeTruthy()
   expect(within(painel).getByText(/Informações da curadoria/)).toBeTruthy()
@@ -90,7 +123,8 @@ it('sem marcacoes, tomografia e divisoria ajustavel', async () => {
   servidorFalso({})
   montarTela(<VisualizacaoSelecionadas itens={[item(1, { marcacoes: [] }), item(2, { tipo_radiografia: 'tomografia' })] as never} onFechar={() => undefined} onTrabalhar={() => undefined} />)
   expect(document.querySelectorAll('[data-miniatura]')).toHaveLength(2)
-  expect(screen.getByText(/Tomografia — use/)).toBeTruthy()
+  expect(screen.getByText(/Exame volumétrico — use/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Mostrar o painel' }))
   fireEvent.click(screen.getByRole('tab', { name: 'Estrutura marcada' }))
   expect(screen.getByText(/não tem estruturas marcadas/)).toBeTruthy()
   const div = screen.getByRole('separator')
@@ -105,4 +139,171 @@ it('sem marcacoes, tomografia e divisoria ajustavel', async () => {
   fireEvent.pointerMove(window, { clientX: 500 })
   fireEvent.pointerUp(window)
   await waitFor(() => expect(div.getAttribute('aria-valuenow')).toBe('60'))
+})
+
+it('quadro em foco com estudo 2D usa o visor nativo; os demais ficam estaticos (fatia 2, 14/12)', async () => {
+  servidorFalso({})
+  const comEstudo = item(1, { viewer_url: 'https://x/viewer?StudyInstanceUIDs=1.2.3', tipo_radiografia: 'panoramica' })
+  const semEstudo = item(2) // viewer_url null -> fica estatico
+  montarTela(<VisualizacaoSelecionadas itens={[comEstudo, semEstudo] as never} onFechar={vi.fn()} onTrabalhar={vi.fn()} />)
+  // foco inicial no primeiro (tem estudo DICOM): visor nativo interativo
+  expect(screen.getByText('visor nativo 1.2.3')).toBeTruthy()
+  // o quadro em foco tem o botao AMBAR de girar na tela (fatia 2b)
+  expect(screen.getByRole('button', { name: 'Girar a imagem na tela' })).toBeTruthy()
+  // holofote: aparece (quadro em foco com marcacoes) e alterna
+  const holo = screen.getByRole('button', { name: 'Ligar o holofote (destacar a marcação)' })
+  expect(holo.getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(holo)
+  expect(screen.getByRole('button', { name: 'Desligar o holofote' }).getAttribute('aria-pressed')).toBe('true')
+  // o segundo (sem estudo, nao focado): segue como botao de escolher
+  expect(screen.getByRole('button', { name: /Escolher a imagem 2/ })).toBeTruthy()
+  // a "i" da imagem abre a curadoria ao lado, em 50/50 (painel fecha por padrao)
+  expect(screen.queryByRole('separator')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Informações da imagem escolhida' }))
+  expect(screen.getByRole('separator').getAttribute('aria-valuenow')).toBe('50')
+})
+
+it('tomografia: o botao Image Studio aparece e abre a Estacao (entrada unica, 14/12)', async () => {
+  const usuario = userEvent.setup()
+  servidorFalso({})
+  const trabalhar = vi.fn()
+  montarTela(<VisualizacaoSelecionadas itens={[item(1, { tipo_radiografia: 'tomografia' })] as never} onFechar={vi.fn()} onTrabalhar={trabalhar} />)
+  await usuario.click(screen.getByRole('button', { name: 'Image Studio' }))
+  expect(trabalhar).toHaveBeenCalledWith(0)
+})
+
+it('selecao para impressao: comeca com todas; quadradinho desmarca e o rodape conta (fatia 3)', async () => {
+  const usuario = userEvent.setup()
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={ITENS as never} onFechar={vi.fn()} onTrabalhar={vi.fn()} />)
+  // comeca com as 5 marcadas (rodape + AcoesSelecao simulado)
+  expect(screen.getByText('5 selecionadas')).toBeTruthy()
+  expect(screen.getByText('5 acoes')).toBeTruthy()
+  // no rodape do Studio os menus Salvar/Compartilhar abrem PARA CIMA (senao somem embaixo)
+  expect(document.querySelector('[data-acoes]')?.getAttribute('data-para-cima')).toBe('true')
+  // desmarca uma pelo quadradinho
+  const caixas = screen.getAllByRole('button', { name: 'Selecionar esta imagem para impressão e ações' })
+  await usuario.click(caixas[0])
+  expect(screen.getByText('4 selecionadas')).toBeTruthy()
+  expect(screen.getByText('4 acoes')).toBeTruthy()
+})
+
+it('painel: FECHADO por padrao; "Mostrar o painel" abre; "Recolher" fecha; abas sao icones (pedido 14/12)', async () => {
+  const usuario = userEvent.setup()
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={ITENS as never} onFechar={vi.fn()} onTrabalhar={vi.fn()} />)
+  // fechado por padrao: sem divisoria nem abas; ha o botao de mostrar
+  expect(screen.queryByRole('separator')).toBeNull()
+  expect(screen.queryByRole('tab', { name: 'Curadoria' })).toBeNull()
+  // abrir pela borda
+  await usuario.click(screen.getByRole('button', { name: 'Mostrar o painel' }))
+  expect(screen.getByRole('separator')).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Curadoria' })).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Estrutura marcada' })).toBeTruthy()
+  // recolher: some a divisoria e as abas
+  await usuario.click(screen.getByRole('button', { name: 'Recolher o painel' }))
+  expect(screen.queryByRole('separator')).toBeNull()
+  expect(screen.queryByRole('tab', { name: 'Curadoria' })).toBeNull()
+})
+
+// CALIBRACAO 2D (14/12/2026): para curador/admin, uma imagem 2D com estudo
+// DICOM mostra o painel "Calibrar medidas" na aba Curadoria. O visor informa a
+// serie (aoInfoCalibracao); sem permissao, o painel nao aparece.
+function item2d() {
+  return item(1, { viewer_url: 'http://x/viewer?StudyInstanceUIDs=1.2.est', tipo_radiografia: 'periapical' })
+}
+
+it('calibracao 2D: curador ve o painel "Calibrar medidas" com a serie da imagem', async () => {
+  const usuario = userEvent.setup()
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={[item2d()] as never} podeCalibrar onFechar={() => {}} onTrabalhar={() => {}} />)
+  await usuario.click(screen.getByRole('button', { name: 'Mostrar o painel' }))
+  await waitFor(() => expect(screen.getByText('Calibrar medidas')).toBeTruthy())
+  // sem calibracao nem pixel do arquivo -> unidade px
+  expect(screen.getByText(/calibrar serie-de-1\.2\.est · pode=true · un=px/)).toBeTruthy()
+})
+
+it('calibracao 2D: sem permissao, o painel nao aparece', async () => {
+  const usuario = userEvent.setup()
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={[item2d()] as never} onFechar={() => {}} onTrabalhar={() => {}} />)
+  await usuario.click(screen.getByRole('button', { name: 'Mostrar o painel' }))
+  expect(screen.getByText('ficha da imagem 101')).toBeTruthy()
+  expect(screen.queryByText('Calibrar medidas')).toBeNull()
+})
+
+it('Marcacoes virou icone ambar ao lado do "i" no quadro 2D (saiu do cabecalho)', async () => {
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={[item2d()] as never} onFechar={() => {}} onTrabalhar={() => {}} />)
+  // o botao de marcacoes agora e um icone no quadro da imagem (nao mais no topo)
+  const marcacoes = screen.getByRole('button', { name: 'Marcações' })
+  expect(marcacoes).toBeTruthy()
+  // comeca ligado (marcacoes visiveis)
+  expect(marcacoes.getAttribute('aria-pressed')).toBe('true')
+})
+
+it('anotacoes pessoais: o quadro 2D ganha a camada de notas do usuario', async () => {
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={[item2d()] as never} onFechar={() => {}} onTrabalhar={() => {}} />)
+  const tela = screen.getByRole('dialog', { name: 'Imagens selecionadas' })
+  // a camada de anotacoes pessoais (AnotacoesImagem) esta presente sobre a imagem
+  expect(tela.querySelector('[data-anotacoes-raiz]')).toBeTruthy()
+})
+
+it('estruturas pintadas: o quadro 2D tem o botao liga/desliga (Estruturas)', async () => {
+  const usuario = userEvent.setup()
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={[item2d()] as never} onFechar={() => {}} onTrabalhar={() => {}} />)
+  const botao = screen.getByRole('button', { name: 'Estruturas' })
+  expect(botao.getAttribute('aria-pressed')).toBe('false') // comeca escondido
+  await usuario.click(botao)
+  expect(botao.getAttribute('aria-pressed')).toBe('true') // liga a exibicao
+})
+
+it('pintar estruturas: curador abre o pintor no Studio e conclui', async () => {
+  const usuario = userEvent.setup()
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={[item2d()] as never} podeCalibrar onFechar={() => {}} onTrabalhar={() => {}} />)
+  const pintar = screen.getByRole('button', { name: 'Pintar estruturas' })
+  await usuario.click(pintar)
+  expect(document.querySelector('[data-pintor]')).toBeTruthy() // o pintor abriu
+  await usuario.click(screen.getByRole('button', { name: 'Concluir' }))
+  expect(document.querySelector('[data-pintor]')).toBeNull() // voltou
+})
+
+it('pintar estruturas: barra do pincel navega entre as imagens 2D e ajusta brilho/contraste', async () => {
+  const usuario = userEvent.setup()
+  servidorFalso({})
+  const itens = [
+    item(1, { viewer_url: 'http://x/viewer?StudyInstanceUIDs=1.2.a', tipo_radiografia: 'periapical' }),
+    item(2, { viewer_url: 'http://x/viewer?StudyInstanceUIDs=1.2.b', tipo_radiografia: 'periapical' }),
+  ]
+  montarTela(<VisualizacaoSelecionadas itens={itens as never} podeCalibrar onFechar={() => {}} onTrabalhar={() => {}} />)
+  await usuario.click(screen.getByRole('button', { name: 'Pintar estruturas' }))
+  // abriu no #1 com filtro neutro
+  expect(document.querySelector('[data-pintor="101"]')?.getAttribute('data-filtro')).toBe('brightness(1) contrast(1)')
+  // navega para a proxima imagem 2D (o pintor remonta no curation_id 102)
+  await usuario.click(screen.getByRole('button', { name: 'Próxima imagem' }))
+  expect(document.querySelector('[data-pintor="102"]')).toBeTruthy()
+  await usuario.click(screen.getByRole('button', { name: 'Imagem anterior' }))
+  expect(document.querySelector('[data-pintor="101"]')).toBeTruthy()
+  // ajuste de brilho/contraste chega ao pintor
+  await usuario.click(screen.getByRole('button', { name: 'Brilho e contraste' }))
+  fireEvent.change(screen.getByLabelText('Brilho'), { target: { value: '1.4' } })
+  expect(document.querySelector('[data-pintor="101"]')?.getAttribute('data-filtro')).toContain('brightness(1.4)')
+  // Mover liga/desliga chega ao pintor (modoMover)
+  expect(document.querySelector('[data-pintor="101"]')?.getAttribute('data-mover')).toBe('false')
+  await usuario.click(screen.getByRole('button', { name: 'Mover' }))
+  expect(document.querySelector('[data-pintor="101"]')?.getAttribute('data-mover')).toBe('true')
+  // os botoes de zoom acionam o pintor pelo ref sem erro
+  await usuario.click(screen.getByRole('button', { name: 'Aproximar' }))
+  await usuario.click(screen.getByRole('button', { name: 'Afastar' }))
+  await usuario.click(screen.getByRole('button', { name: 'Ajustar à tela' }))
+  expect(document.querySelector('[data-pintor="101"]')).toBeTruthy()
+})
+
+it('pintar estruturas: sem permissao, o botao de pintar nao aparece', () => {
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={[item2d()] as never} onFechar={() => {}} onTrabalhar={() => {}} />)
+  expect(screen.queryByRole('button', { name: 'Pintar estruturas' })).toBeNull()
 })

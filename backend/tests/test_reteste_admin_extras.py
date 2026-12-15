@@ -31,7 +31,10 @@ def _ler(caminho: str) -> str:
 
 def test_banco_de_imagens_tem_cartao_para_cada_tipo():
     grade = _ler("src/components/GradeCategoriasImagens.tsx")
-    valores = set(re.findall(r"parametro: 'tipo_radiografia',\s*valor: '([a-z_]+)'", grade))
+    # 08/12/2026: o topo tem Raio-X (abre os 4 subtipos), Tomografia e
+    # Ressonancia. Todo tipo tem de ser alcancavel: os subtipos vem de
+    # `valor: '...'` e tomografia/ressonancia dos href `tipo_radiografia=...`.
+    valores = set(re.findall(r"valor: '([a-z_]+)'", grade)) | set(re.findall(r"tipo_radiografia=([a-z_]+)", grade))
     assert valores == {t.value for t in TipoRadiografia}
     for lingua in ("pt", "en"):
         assert json.loads(_ler(f"messages/{lingua}.json"))["GradeCategorias"]["categorias"]["tomografias"]

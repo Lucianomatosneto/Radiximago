@@ -33,9 +33,9 @@ const ESPERADO: Record<string, string[]> = {
   estudante: ['Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões'],
   pesquisador: ['Banco de imagens', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões'],
   suporte: ['Banco de imagens', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Aparelhos da rede'],
-  professor: ['Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Imagens recebidas', 'Curadoria'],
-  curador: ['Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Vocabulário', 'Macros', 'Relatórios'],
-  administrador: ['Início', 'Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Vocabulário', 'Macros', 'Relatórios', 'Painel administrativo', 'Usuários', 'Instituições', 'Auditoria', 'Integrações', 'Aparelhos da rede', 'Configurações'],
+  professor: ['Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Aulas', 'Sugestões', 'Imagens recebidas', 'Curadoria'],
+  curador: ['Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Aulas', 'Sugestões', 'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Vocabulário', 'Macros', 'Relatórios'],
+  administrador: ['Início', 'Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Aulas', 'Sugestões', 'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Vocabulário', 'Macros', 'Relatórios', 'Painel administrativo', 'Usuários', 'Instituições', 'Auditoria', 'Integrações', 'Aparelhos da rede', 'Configurações'],
   // 30/11/2026 (instituicoes): gere so as pessoas da propria instituicao
   administrador_instituicao: ['Banco de imagens', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Minha instituição', 'Usuários'],
 }
@@ -179,6 +179,13 @@ describe('menu recolhido', () => {
     expect(screen.getByRole('button', { name: 'Recolher o menu de navegação' }).getAttribute('aria-expanded')).toBe('true')
     await usuario.click(screen.getByRole('button', { name: 'Recolher o menu de navegação' }))
     expect(screen.getByRole('button', { name: 'Abrir o menu de navegação' })).toBeTruthy()
+  })
+
+  it('P7 (13/12/2026): por padrão a coluna começa recolhida (sem preferência salva)', async () => {
+    window.localStorage.removeItem('radix-menu-recolhido')
+    servidorFalso({ 'GET /auth/me': { corpo: sessao('estudante') }, 'GET /shares/recebidas/novas': { corpo: { quantidade: 0 } } })
+    montarTela(<Sidebar />)
+    expect(await screen.findByRole('button', { name: 'Abrir o menu de navegação' })).toBeTruthy()
   })
 
   it('tela estreita (celular): comeca recolhido em qualquer tela', async () => {

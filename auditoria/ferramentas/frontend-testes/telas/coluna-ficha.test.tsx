@@ -8,7 +8,9 @@
 // Enter confirma), os cliques e o que vai para a ficha.
 // Fica de fora: "Informacoes adicionais"/anexos (envio de arquivos - outro componente).
 import { useState } from 'react'
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
+import mensagensEn from '../../../../frontend/messages/en.json'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ColunaFichaCuradoria from '../../../../frontend/src/components/curadoria/ColunaFichaCuradoria'
@@ -24,7 +26,7 @@ vi.mock('../../../../frontend/src/components/anexos/AnexosCuradoria', async (ori
 // o "dono" da ficha (como a tela da Curadoria): guarda o formulario e o item aceso
 const estado: { form: FormularioFicha; etapa: EtapaFicha } = { form: FORM_VAZIO, etapa: 'anonimizacao' }
 const abrirMarcacao = vi.fn()
-function Dono({ inicial, teclasAtivas = true, erro = '', salvo = false, horizontal = false }: { inicial: Partial<FormularioFicha>; teclasAtivas?: boolean; erro?: string; salvo?: boolean; horizontal?: boolean }) {
+function Dono({ inicial, teclasAtivas = true, erro = '', salvo = false, horizontal = false, modo = 'completa' }: { inicial: Partial<FormularioFicha>; teclasAtivas?: boolean; erro?: string; salvo?: boolean; horizontal?: boolean; modo?: 'completa' | 'metadados' }) {
   const [form, setForm] = useState<FormularioFicha>({ ...FORM_VAZIO, ...inicial })
   const [etapa, setEtapa] = useState<EtapaFicha>('anonimizacao')
   const [revisadas, setRevisadas] = useState<SecaoFicha[]>([])
@@ -32,6 +34,7 @@ function Dono({ inicial, teclasAtivas = true, erro = '', salvo = false, horizont
   estado.etapa = etapa
   return (
     <ColunaFichaCuradoria
+      modo={modo}
       form={form}
       onChange={setForm}
       curationId={1}
@@ -53,7 +56,7 @@ function Dono({ inicial, teclasAtivas = true, erro = '', salvo = false, horizont
 
 const VOCABULARIO = { termos: [{ id: 5, termo: 'Nódulo pulpar', categoria: 'achado', ativo: true, nas_curadorias: true, sinonimos: [{ id: 1, sinonimo: 'pedra pulpar' }] }] }
 function abrir(inicial: Partial<FormularioFicha> = {}, extra: Record<string, Rota> = {}, props: { teclasAtivas?: boolean; erro?: string; salvo?: boolean; horizontal?: boolean } = {}) {
-  const servidor = servidorFalso({ 'GET /vocabulario': { corpo: VOCABULARIO }, ...extra })
+  const servidor = servidorFalso({ 'GET /vocabulario?com_nomes=true': { corpo: VOCABULARIO }, ...extra })
   montarTela(<Dono inicial={inicial} {...props} />)
   return servidor
 }
@@ -228,6 +231,88 @@ describe('achados das marcacoes', () => {
     await usuario.keyboard('{Enter}')
     expect(estado.form.achados.find((a) => a.marcacoes.includes('m2'))).toEqual(expect.objectContaining({ tipo: 'outro', termo_id: 5, rotulo: 'Nódulo pulpar' }))
     expect(estado.form.termos).toContain(5)
+  })
+
+  it('07/12/2026: a lista mostra o descritor oficial do DeCS e acha pelo nome oficial em outro idioma', async () => {
+    const usuario = userEvent.setup()
+    abrir({ marcacoes: MARCACOES.slice(0, 1) }, {
+      'GET /vocabulario/descritores-ligados': {
+        corpo: {
+          edicao: 'DeCS 2026',
+          termos: [
+            { termo_id: 5, termo: 'Nódulo pulpar', termo_normalizado: 'nodulo pulpar', descritor: 'D900077', situacao: 'a_conferir',
+              nomes: { pt: 'Calcificações da Polpa Fictícias', en: 'Fictional Pulp Stones' } },
+          ],
+        },
+      },
+    })
+    fireEvent.pointerDown(document.querySelector('[data-secao="achados"]') as HTMLElement)
+    const campo = screen.getByPlaceholderText(/achado da marcação 1/)
+    await usuario.click(campo)
+    await usuario.type(campo, 'fictional pulp')
+    const lista = screen.getByRole('listbox')
+    const opcao = await within(lista).findByRole('button', { name: /Nódulo pulpar/ })
+    const decs = within(opcao).getByText('D900077').closest('[data-teste="descritor-oficial"]') as HTMLElement
+    expect(decs.textContent).toBe('D900077DeCS: Calcificações da Polpa Fictícias· a conferir')
+    await usuario.click(opcao)
+    expect(estado.form.achados).toEqual([expect.objectContaining({ tipo: 'outro', termo_id: 5 })])
+  })
+
+  it('07/12/2026: um achado por vez, so os sinonimos do idioma do site; setas andam e o globo mostra os outros idiomas', async () => {
+    const usuario = userEvent.setup()
+    const MISTO = {
+      termos: [
+        { id: 5, termo: 'Nódulo pulpar', categoria: 'achado', ativo: true, nas_curadorias: true, nomes: { en: 'Pulp stone' },
+          sinonimos: [{ id: 1, sinonimo: 'pedra pulpar', idioma: 'pt' }, { id: 2, sinonimo: 'denticle', idioma: 'en' }] },
+      ],
+    }
+    abrir({ marcacoes: MARCACOES.slice(0, 1) }, { 'GET /vocabulario?com_nomes=true': { corpo: MISTO } })
+    fireEvent.pointerDown(document.querySelector('[data-secao="achados"]') as HTMLElement)
+    const campo = screen.getByPlaceholderText(/achado da marcação 1/)
+    await usuario.click(campo)
+    await usuario.type(campo, 'nodulo')
+    const lista = screen.getByRole('listbox')
+    const atual = await within(lista).findByRole('button', { name: /Nódulo pulpar/ })
+    expect(atual.textContent).toContain('Sinônimos: pedra pulpar')
+    expect(atual.textContent).not.toContain('denticle')
+    expect(within(lista).getByText('1 de 1')).toBeTruthy()
+    await usuario.click(within(lista).getByRole('button', { name: 'Outros idiomas' }))
+    const painel = lista.querySelector('[data-teste="painel-outros-idiomas"]') as HTMLElement
+    expect(within(painel).getByText('Pulp stone')).toBeTruthy()
+    expect(within(painel).getByText('Sinônimos: denticle')).toBeTruthy()
+    // sem texto: todos, um por vez, em ordem alfabetica
+    await usuario.clear(campo)
+    expect(within(lista).getByText(/^1 de \d+$/)).toBeTruthy()
+    const primeiro = within(lista).getByRole('button', { name: /^Agenesia dentária/ })
+    expect(primeiro).toBeTruthy()
+    await usuario.click(within(lista).getByRole('button', { name: 'Próximo' }))
+    expect(within(lista).getByText(/^2 de \d+$/)).toBeTruthy()
+    expect(within(lista).queryByRole('button', { name: /^Agenesia dentária/ })).toBeNull()
+  })
+
+  it('07/12/2026: site em ingles mostra o nome em ingles, mas a ficha guarda o termo do Radix', async () => {
+    const usuario = userEvent.setup()
+    servidorFalso({
+      'GET /vocabulario?com_nomes=true': {
+        corpo: { termos: [{ id: 5, termo: 'Nódulo pulpar', categoria: 'achado', ativo: true, nas_curadorias: true, nomes: { en: 'Pulp stone' },
+          sinonimos: [{ id: 1, sinonimo: 'pedra pulpar', idioma: 'pt' }, { id: 2, sinonimo: 'denticle', idioma: 'en' }] }] },
+      },
+    })
+    render(
+      <NextIntlClientProvider locale="en" messages={mensagensEn} timeZone="America/Sao_Paulo">
+        <Dono inicial={{ marcacoes: MARCACOES.slice(0, 1) }} />
+      </NextIntlClientProvider>,
+    )
+    fireEvent.pointerDown(document.querySelector('[data-secao="achados"]') as HTMLElement)
+    const campo = screen.getByPlaceholderText(/finding for marking 1/i)
+    await usuario.click(campo)
+    await usuario.type(campo, 'denticle')
+    const atual = await within(screen.getByRole('listbox')).findByRole('button', { name: /Pulp stone/ })
+    expect(atual.textContent).toContain('Synonyms: denticle')
+    expect(atual.textContent).not.toContain('pedra pulpar')
+    await usuario.click(atual)
+    expect(estado.form.achados).toEqual([expect.objectContaining({ tipo: 'outro', termo_id: 5, rotulo: 'Nódulo pulpar' })])
+    expect((campo as HTMLInputElement).value).toBe('Pulp stone')
   })
 
   it('o achado escolhido ganha dente e regiao', async () => {
@@ -548,5 +633,25 @@ describe('deciduos no dente de cada achado', () => {
   it('sem denticao (ou permanente): so os permanentes', () => {
     const lista = abrirComAchado('')
     expect(Array.from(lista.options).map((o) => o.value)).not.toContain('55')
+  })
+})
+
+describe('P7 (13/12/2026): duas situações de curadoria', () => {
+  it('modo "metadados" esconde achados, erro técnico e descrição didática; mantém os metadados', () => {
+    servidorFalso({ 'GET /vocabulario?com_nomes=true': { corpo: VOCABULARIO } })
+    montarTela(<Dono inicial={{ tipo_radiografia: 'periapical' }} modo="metadados" />)
+    expect(document.querySelector('[data-secao="achados"]')).toBeNull()
+    expect(document.querySelector('[data-secao="descricao"]')).toBeNull()
+    expect(document.querySelector('[data-secao="erro_tecnico"]')).toBeNull()
+    // os metadados (anonimização, idade, sexo, tipo, dentes) e as observações continuam
+    expect(document.querySelector('[data-secao="dados"]')).toBeTruthy()
+    expect(document.querySelector('[data-secao="observacoes"]')).toBeTruthy()
+  })
+
+  it('modo "completa" (padrão) mostra achados e descrição', () => {
+    servidorFalso({ 'GET /vocabulario?com_nomes=true': { corpo: VOCABULARIO } })
+    montarTela(<Dono inicial={{ tipo_radiografia: 'periapical' }} />)
+    expect(document.querySelector('[data-secao="achados"]')).toBeTruthy()
+    expect(document.querySelector('[data-secao="descricao"]')).toBeTruthy()
   })
 })

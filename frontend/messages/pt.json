@@ -288,7 +288,8 @@
       "grupos": "Grupos",
       "aparelhos": "Aparelhos da rede",
       "minhaInstituicao": "Minha instituição",
-      "instituicoes": "Instituições"
+      "instituicoes": "Instituições",
+      "aulas": "Aulas"
     },
     "novasCompartilhadas": "{quantidade} novas",
     "abrirMenu": "Abrir o menu de navegação",
@@ -390,7 +391,8 @@
       "tipoRadiografia": "Tipo de radiografia",
       "achadoPrincipal": "Achado principal",
       "qualidadeTecnica": "Qualidade técnica",
-      "achadosEQualidade": "Achados e qualidade"
+      "achadosEQualidade": "Achados e qualidade",
+      "odonto": "Imagens radiográficas odontológicas"
     },
     "categorias": {
       "periapicais": "Periapicais",
@@ -405,7 +407,9 @@
       "tratamentoEndodontico": "Tratamento endodôntico",
       "errosTecnicos": "Erros técnicos",
       "altaQualidade": "Imagens de alta qualidade didática",
-      "tomografias": "Tomografias (TCFC)"
+      "tomografias": "Tomografias (TCFC)",
+      "raioX": "Raio-X",
+      "ressonancia": "Ressonância magnética"
     },
     "totalSingular": "imagem disponível no total",
     "totalPlural": "imagens disponíveis no total",
@@ -422,7 +426,9 @@
       "tratamentoEndodontico": "canais obturados, núcleos e falhas",
       "errosTecnicos": "posicionamento, exposição e processamento",
       "altaQualidade": "qualidade técnica ótima para o ensino"
-    }
+    },
+    "verTipos": "Ver tipos",
+    "voltarTipos": "Voltar aos tipos"
   },
   "ImagensRecebidas": {
     "titulo": "Imagens recebidas",
@@ -550,7 +556,8 @@
         "panoramica": "Panorâmica",
         "interproximal": "Interproximal",
         "oclusal": "Oclusal",
-        "tomografia": "Tomografia (TCFC)"
+        "tomografia": "Tomografia (TCFC)",
+        "ressonancia": "Ressonância magnética"
       },
       "genero": {
         "masculino": "Masculino",
@@ -942,6 +949,30 @@
       "botaoCopiar": "Copiar",
       "copiado": "Copiado ✓",
       "copiar": "Copiar {rotulo}"
+    },
+    "nativo": {
+      "titulo": "Visualizador nativo",
+      "beta": "beta",
+      "carregando": "Carregando imagem…",
+      "erro": "Não foi possível carregar a imagem.",
+      "tentar": "Tentar de novo",
+      "janela": "Brilho/contraste",
+      "mover": "Mover",
+      "zoom": "Zoom",
+      "cortes": "Passar imagens",
+      "regua": "Régua",
+      "angulo": "Ângulo",
+      "forma": {
+        "oval": "Oval",
+        "retangulo": "Retângulo",
+        "seta": "Seta"
+      },
+      "grupo": {
+        "ver": "Ver",
+        "navegar": "Navegar",
+        "medir": "Medir"
+      },
+      "verNoOhif": "Ver no OHIF"
     }
   },
   "Curadoria": {
@@ -1007,7 +1038,12 @@
       "sugestaoEnviada": "Enviada ao curador. Ele confere as suas marcações e decide se publica no banco de imagens.",
       "sugestaoGuardada": "Guardada em Minhas imagens com as suas marcações. Você pode continuar e enviar ao curador depois.",
       "avisoModoProfessor": "Você está marcando as imagens que você enviou. Preencha a ficha e os desenhos e escolha \"Enviar ao curador\" (ele confere e publica no banco de imagens) ou \"Guardar em Minhas imagens\" (fica só com você).",
-      "erroSemResposta": "O servidor não respondeu ou teve um erro interno. Se continuar, avise o suporte (registro: docker compose logs radix-api)."
+      "erroSemResposta": "O servidor não respondeu ou teve um erro interno. Se continuar, avise o suporte (registro: docker compose logs radix-api).",
+      "modo": {
+        "titulo": "Modo de curadoria",
+        "completa": "Completa",
+        "metadados": "Só anonimização e região"
+      }
     },
     "dadosSobrepostos": {
       "status": "Status",
@@ -1049,7 +1085,12 @@
       "naoDisponivel": "Não foi possível carregar o visualizador para esta imagem.",
       "marcarImagem": "Marcar imagem",
       "fecharMarcacao": "Fechar marcação",
-      "atalhoMarcar": "Abrir/fechar a imagem para marcação (tecla M)"
+      "atalhoMarcar": "Abrir/fechar a imagem para marcação (tecla M)",
+      "nativoRotulo": "Nativo",
+      "ohifRotulo": "OHIF",
+      "beta": "beta",
+      "usarNativo": "Testar o visualizador nativo (beta)",
+      "usarOhif": "Voltar ao OHIF"
     },
     "marcador": {
       "removerMarcacao": "✕ Remover marcação",
@@ -1349,7 +1390,9 @@
       "regiaoSugerida": "sugerida",
       "confirmar": "confirmar",
       "confirmarRegiao": "Confirmar a região sugerida: {regiao}",
-      "regiaoSugeridaDica": "O sistema sugeriu esta região a partir do achado. Confirme se estiver certa, ou escolha outra na lista. Na pesquisa, só a confirmada conta como afirmação do curador."
+      "regiaoSugeridaDica": "O sistema sugeriu esta região a partir do achado. Confirme se estiver certa, ou escolha outra na lista. Na pesquisa, só a confirmada conta como afirmação do curador.",
+      "descritorOficial": "DeCS: {nome}",
+      "descritorAConferir": "a conferir"
     },
     "errosFicha": {
       "paraTipo": "Erros possíveis para {tipo}:",
@@ -2125,7 +2168,8 @@
     "salvandoMinhas": "Salvando em Minhas imagens…",
     "minhasSalvas": "{total, plural, one {1 imagem está} other {# imagens estão}} em Minhas imagens.",
     "minhasFalhas": "{total, plural, one {1 imagem não pôde ser salva} other {# imagens não puderam ser salvas}}.",
-    "salvarMinhasDica": "Salva {total, plural, one {1 imagem} other {# imagens}} em Minhas imagens (as selecionadas; sem seleção, todas)"
+    "salvarMinhasDica": "Salva {total, plural, one {1 imagem} other {# imagens}} em Minhas imagens (as selecionadas; sem seleção, todas)",
+    "imprimir": "Imprimir"
   },
   "Compartilhar": {
     "titulo": "Enviar a outra pessoa do Rádix",
@@ -2259,7 +2303,19 @@
       "fonteTexto": "Fonte: {fonte}",
       "editar": "Editar definição",
       "sem": "Sem definição: o \"?\" das marcações ainda não explica este achado.",
-      "escrever": "Escrever definição"
+      "escrever": "Escrever definição",
+      "tituloIdioma": "Definição em {idioma}",
+      "semNoIdioma": "Sem definição em {idioma}.",
+      "escreverNoIdioma": "Escrever definição em {idioma}",
+      "outrosIdiomas": "Definição nos outros idiomas ({quantidade})",
+      "fecharOutrosIdiomas": "Fechar os outros idiomas",
+      "erroCarregar": "Não foi possível carregar a definição.",
+      "erroSalvar": "Não foi possível salvar a definição.",
+      "origem": {
+        "equipe": "Escrita pela equipe",
+        "antiga": "Definição anterior do termo",
+        "decs": "Definição oficial do DeCS"
+      }
     },
     "filtroTermos": "Filtrar por termo, sinônimo ou código DeCS",
     "mostrandoTermos": "Mostrando {visiveis} de {total}",
@@ -2267,7 +2323,8 @@
     "mostrarMaisTermos": "Mostrar mais {quantidade}",
     "adicionarSinonimoDe": "Acrescentar sinônimo de {termo}",
     "abrirLigacoesDecs": "Curadoria das ligações ao DeCS →",
-    "abrirTerminologias": "Terminologias (fonte oficial) →"
+    "abrirTerminologias": "Terminologias (fonte oficial) →",
+    "abrirRevisaoIndependente": "Revisão independente das ligações (kappa) →"
   },
   "Voz": {
     "titulo": "Curadoria por voz",
@@ -2508,7 +2565,8 @@
     "opcaoMenu": {
       "baixar": "Baixar prancha com informações…",
       "imprimir": "Imprimir prancha com informações…",
-      "email": "Enviar prancha por e-mail…"
+      "email": "Enviar prancha por e-mail…",
+      "geral": "Imprimir / Salvar como…"
     },
     "opcaoMenuDica": "1, 2 ou 3 imagens por folha, com os dados que você escolher",
     "confirmarTitulo": "Confirmar o envio por e-mail",
@@ -2539,7 +2597,17 @@
     "previa": "Pré-visualizar a prancha",
     "atualizarPrevia": "Atualizar a prévia",
     "previaTitulo": "Prévia da prancha",
-    "fecharPrevia": "Fechar a prévia"
+    "fecharPrevia": "Fechar a prévia",
+    "layoutTitulo": "Layout (grade)",
+    "layoutEmpilhado": "Empilhado",
+    "layoutDicaUma": "uma embaixo da outra",
+    "layoutDica": "{n} por folha",
+    "abasRotulo": "Formato de saída",
+    "aba": {
+      "baixar": "Salvar como",
+      "imprimir": "Imprimir",
+      "email": "Enviar por email"
+    }
   },
   "SegundaOpiniao": {
     "titulo": "Segunda opinião",
@@ -2932,7 +3000,7 @@
     "sugeridosTitulo": "Sugeridos pelo texto da ficha:",
     "decs": {
       "encontradoPor": "encontrado por “{texto}” · {idioma}",
-      "rodape": "Também sugere pelo DeCS, em português, inglês, espanhol e francês (até 10).",
+      "rodape": "Também sugere pelo DeCS, no idioma do site (até 10).",
       "idiomas": {
         "pt": "português",
         "en": "inglês",
@@ -3021,7 +3089,8 @@
       "instituicoes": "Instituições",
       "minhaInstituicao": "Minha instituição",
       "ligacoesDecs": "Ligações ao DeCS",
-      "terminologias": "Terminologias"
+      "terminologias": "Terminologias",
+      "revisaoIndependente": "Revisão independente"
     },
     "voltar": "Voltar"
   },
@@ -3227,7 +3296,7 @@
     "membros": "{n, plural, one {1 pessoa} other {# pessoas}}",
     "semMembros": "Sem pessoas ainda.",
     "editar": "Editar",
-    "apagar": "Apagar",
+    "apagar": "Apagar grupo",
     "apagarTitulo": "Apagar o grupo {nome}?",
     "apagarTexto": "As imagens que você já enviou para essas pessoas continuam com elas. Fica registrado na auditoria.",
     "apagarSim": "Sim, apagar",
@@ -3241,11 +3310,11 @@
     "origem_convite": "aceitou convite",
     "origem_pedido": "pedido autorizado",
     "origem_anterior": "já estava no grupo",
-    "tirar": "Tirar",
-    "tirarRotulo": "Tirar {nome} do grupo",
-    "tirarTitulo": "Tirar {nome} do grupo?",
+    "tirar": "Remover",
+    "tirarRotulo": "Remover {nome} do grupo",
+    "tirarTitulo": "Remover {nome} do grupo?",
     "tirarTexto": "A pessoa deixa de receber as próximas imagens do grupo. Fica registrado na auditoria.",
-    "tirarSim": "Sim, tirar",
+    "tirarSim": "Sim, remover",
     "retirado": "Pessoa retirada do grupo.",
     "pedidos": "Pedidos para entrar",
     "autorizar": "Autorizar",
@@ -3280,7 +3349,8 @@
     "voce": "Você",
     "responder": "Responder",
     "responderRotulo": "Responder a {nome}",
-    "origem_link": "entrou pelo link"
+    "origem_link": "entrou pelo link",
+    "criarAula": "Criar aula"
   },
   "MeusGrupos": {
     "titulo": "Meus grupos",
@@ -3949,6 +4019,7 @@
     "voltar": "Voltar",
     "carregando": "Carregando…",
     "carregandoVolume": "Carregando o volume… {pct}%",
+    "previaCorte": "Prévia — carregando o volume…",
     "resumoSerie": "Série {numero} · {cortes} cortes · {modalidade}",
     "opcaoSerie": "Série {numero} · {cortes} cortes",
     "layouts": "Layouts",
@@ -3964,6 +4035,8 @@
     "abrirPainel": "Abrir o painel",
     "fecharPainel": "Recolher o painel",
     "painel": "Painel de ajustes",
+    "acessarRecursos": "Acesse os recursos aqui",
+    "pastaAtalhos": "Também salvos neste exame",
     "ferramentas": "Ferramentas",
     "navegacao": "Navegação",
     "medidas": "Medidas",
@@ -4000,7 +4073,7 @@
       "tresD": "3D",
       "medidas": "Medidas ({n})",
       "gerar": "Reformatação pelo eixo escolhido",
-      "ficha": "Ficha da curadoria e anotações",
+      "ficha": "Achados da curadoria e anotações",
       "momentos": "Melhores momentos",
       "protocolos": "Protocolos de 1 clique",
       "aula": "Aula guiada e exercício",
@@ -4023,6 +4096,7 @@
     "espessura": "Espessura do corte",
     "espessuraMm": "{mm} mm",
     "corteFino": "Corte fino (resolução do voxel)",
+    "espessuraManual": "Outra espessura (mm)",
     "fino": "Fino",
     "modoProjecao": "Modo do corte espesso",
     "modo": {
@@ -4037,6 +4111,7 @@
     },
     "espessuraDica": "Fino = a resolução original do exame. Os cortes espessos (mm) somam vários cortes no modo escolhido; nada é reduzido no volume.",
     "obliquoDica": "Com a ferramenta Linhas: arraste uma linha para mover o corte; arraste a bolinha colorida da ponta para GIRAR o plano e angular o corte conforme a estrutura.",
+    "obliquoVistas": "Ajustar o 3D",
     "limiarOsso": "Limiar",
     "limiarOssoRotulo": "Limiar do 3D (HU)",
     "automatico": "automático",
@@ -4084,7 +4159,7 @@
       "pastaBotao": "Salvar",
       "pastaBotaoPainel": "Salvar na minha pasta",
       "salvando": "Salvando na pasta…",
-      "salvaNaPasta": "Salvo na sua pasta: {cortes} imagens. Veja em \"Minha pasta\" abaixo.",
+      "salvaNaPasta": "Salvo na sua pasta: {cortes} imagens. Veja em \"Pasta do exame\" abaixo.",
       "publicarDica": "Curadoria: a série entra no estudo e todos que podem ver o estudo também a veem."
     },
     "planoDaSerie": "Plano da série",
@@ -4124,6 +4199,10 @@
       "recorteDe": "Recorte do lado {lado}",
       "recorteAte": "Recorte do lado {lado} (fim)",
       "recorteDica": "Cada linha corta o volume de um lado ao outro do paciente. Só o 3D muda; os planos continuam inteiros.",
+      "caixaDesenhar": "Desenhar caixa",
+      "caixaDesenharDica": "Ligue e arraste o mouse num quadro 2D para desenhar a caixa que delimita a região do 3D.",
+      "caixaDesenharAtiva": "Modo caixa ligado: arraste o mouse num quadro 2D (Axial, Sagital ou Coronal) para delimitar a região.",
+      "caixaDesenharQuadro": "Desenhar a caixa de recorte no quadro {plano}",
       "semRecorte": "Sem recorte",
       "fino": "3D fino",
       "finoDica": "Mais amostras por raio: mais nítido, um pouco mais lento",
@@ -4138,6 +4217,12 @@
         "remover": "Recortar DENTRO da área: some o que está dentro da caixa e fica o resto do volume"
       }
     },
+    "inclinado": {
+      "titulo": "Recorte inclinado",
+      "digitar": "Ângulo do recorte inclinado (graus)",
+      "grupo": "Inclinar o plano para o recorte",
+      "dica": "Incline o plano aqui, marque Início e Fim (superior e inferior) abaixo e salve na Pasta do exame — o recorte sai inclinado."
+    },
     "giro": {
       "titulo": "Linhas no {plano}",
       "grupo": "Girar as linhas",
@@ -4146,7 +4231,9 @@
       "digitar": "Ângulo das linhas (graus)",
       "exemplo": "ex.: 15",
       "aplicar": "Aplicar",
-      "dica": "Gira as linhas do quadro ativo em volta do cruzamento, sem arrastar. Teclas [ e ] giram 1°; com Shift, 5°. Digite o ângulo e aperte Enter para ir direto a ele."
+      "dica": "Gira as linhas do quadro ativo em volta do cruzamento, sem arrastar. Teclas [ e ] giram 1°; com Shift, 5°. Digite o ângulo e aperte Enter para ir direto a ele.",
+      "desfazer": "Desfazer",
+      "refazer": "Refazer"
     },
     "girarUm": "Girar linhas 1°",
     "girarCinco": "Girar linhas 5°",
@@ -4195,11 +4282,14 @@
       "aproximar": "Aproximar (zoom +)",
       "afastar": "Afastar (zoom −)",
       "mover": "Mover a imagem: aperte aqui e arraste",
-      "janela": "Brilho e contraste: aperte aqui e arraste (lados = contraste, cima/baixo = brilho)"
+      "janela": "Brilho e contraste: aperte aqui e arraste (lados = contraste, cima/baixo = brilho)",
+      "barraCortes": "Passar os cortes do {plano} (arraste)"
     },
     "pasta": {
-      "secao": "Minha pasta deste estudo ({n})",
-      "lista": "Itens da minha pasta",
+      "secao": "Pasta do exame ({n})",
+      "nomePasta": "Nome desta pasta (opcional)",
+      "nomePastaExemplo": "ex.: Estudo do dente 36",
+      "lista": "Itens da pasta do exame",
       "vazia": "Nada salvo ainda. Use \"Salvar na minha pasta\" (reformatação) ou a aquisição em rotação do 3D.",
       "espaco": "Espaço usado na pasta",
       "espacoUsado": "{usado} de {limite} usados",
@@ -4207,7 +4297,17 @@
       "tipo": {
         "reformatacao": "Reformatação",
         "rotacao3d": "Rotação 3D",
-        "panoramica": "Panorâmica"
+        "panoramica": "Panorâmica",
+        "recorte": "Recorte",
+        "angulo3d": "Ângulo 3D",
+        "filme": "Filme"
+      },
+      "subpasta": {
+        "reformatacoes": "Reformatações",
+        "recortes": "Recortes",
+        "panoramicas": "Panorâmicas",
+        "tresD": "3D",
+        "filmes": "Filmes"
       },
       "semNome": "sem nome",
       "nome": "Nome (opcional)",
@@ -4260,7 +4360,32 @@
       "expira": "Sai da pasta em {data}",
       "prazo": "Cada item fica {anos, plural, one {1 ano} other {# anos}} e depois é apagado sozinho. Para guardar, baixe o ZIP. Se a conta for excluída, a pasta sai junto.",
       "prancha": "Prancha PDF",
-      "pranchaDica": "Folha A4 com os cortes numerados, a legenda e uma régua de 10 mm (12 por folha), para imprimir"
+      "pranchaDica": "Folha A4 com os cortes numerados, a legenda e uma régua de 10 mm (12 por folha), para imprimir",
+      "arrastarAbrir": "Arraste para o centro para abrir",
+      "filme": {
+        "botao": "Montar filme (impressão)",
+        "titulo": "Montar filme de impressão",
+        "escolha": "Escolha as imagens",
+        "layout": "Formato (colunas × linhas)",
+        "nome": "Nome (opcional)",
+        "nomeExemplo": "Ex.: Reformatações do 36",
+        "aviso": "Uso educacional — imagens anonimizadas, não validado para diagnóstico.",
+        "gerar": "Gerar filme ({n})",
+        "gerando": "Gerando…",
+        "fechar": "Fechar",
+        "semSelecao": "Escolha ao menos uma imagem.",
+        "erro": "Não foi possível gerar o filme.",
+        "previa": "Pré-visualizar ({n} quadros)",
+        "previaCarregando": "Montando prévia…",
+        "previaTitulo": "Prévia do filme",
+        "previaAlt": "Quadro {n} da prévia",
+        "erroPrevia": "Não foi possível montar a prévia.",
+        "salvar": "Salvar em Minhas imagens",
+        "salvando": "Salvando…",
+        "salvo": "Filme salvo em Minhas imagens.",
+        "erroSalvar": "Não foi possível salvar o filme.",
+        "precisaPrevia": "Pré-visualize o filme antes de salvar."
+      }
     },
     "voltarVisualizador": "Visualizador",
     "sequencia": "Imagens da sequência",
@@ -4301,9 +4426,10 @@
       "publicarTexto": "A panorâmica e cerca de {cortes} cortes transversais entram no estudo como séries novas; todos que podem ver o estudo também as veem.",
       "publicarBotao": "Publicar",
       "cancelar": "Cancelar",
-      "salvaNaPasta": "Salvo na sua pasta: {total} imagens (panorâmica + cortes). Veja em \"Minha pasta\".",
+      "salvaNaPasta": "Salvo na sua pasta: {total} imagens (panorâmica + cortes). Veja em \"Pasta do exame\".",
       "publicada": "Publicada no estudo: panorâmica + {cortes} cortes transversais.",
-      "erro": "Não foi possível gerar a panorâmica. Tente de novo."
+      "erro": "Não foi possível gerar a panorâmica. Tente de novo.",
+      "arrastarLargura": "Arraste para ajustar a largura"
     },
     "medidasEscala": "Medidas em milímetros calculadas do próprio exame (tamanho do pixel e espaçamento entre cortes do DICOM), não do tamanho da tela.",
     "medidasSemEscala": "Este exame não informa o tamanho do pixel (Pixel Spacing): as medidas aparecem, mas a escala em milímetros NÃO é garantida.",
@@ -4311,6 +4437,10 @@
     "momentos": {
       "dica": "Registre o corte que importa: a imagem do quadro escolhido, com plano, corte e posição. Só você vê; dá para incluir na prancha.",
       "registrar": "Registrar este momento",
+      "salvarPasta": "Salvar na Pasta do exame",
+      "salvarPastaDica": "Salva estes ângulos como um item na Pasta do exame; depois você gera a prancha em PDF por lá.",
+      "salvoPasta": "{n, plural, one {1 ângulo salvo} other {# ângulos salvos}} na Pasta do exame. Gere a prancha em PDF por lá.",
+      "erroPasta": "Não foi possível salvar na Pasta do exame.",
       "novo": "Novo melhor momento",
       "corte": "corte {n} de {total}",
       "estrutura": "Estrutura anatômica",
@@ -4353,6 +4483,16 @@
       "geradas": "{total, plural, one {1 imagem gerada} other {# imagens geradas}} — clique para ver",
       "mostrando": "mostrando as {n} primeiras",
       "abrirImagem": "Ver a imagem {n}"
+    },
+    "recorte": {
+      "salvarPrancha": "Salvar recorte na Pasta do exame",
+      "salvando": "Salvando…",
+      "titulo": "Salvar recorte de cortes",
+      "texto": "Vai salvar na Pasta do exame os cortes {primeiro} a {ultimo} ({cortes} no total). Depois você gera a prancha em PDF por lá.",
+      "botao": "Salvar na Pasta do exame",
+      "precisaAxial": "Marque o Início e o Fim no quadro Axial para recortar os cortes originais.",
+      "salvo": "{cortes, plural, one {1 corte salvo} other {# cortes salvos}} na Pasta do exame. Gere a prancha em PDF por lá.",
+      "erro": "Não foi possível salvar o recorte."
     },
     "faixa": {
       "pergunta": "Como quer dividir o trecho?",
@@ -4476,7 +4616,44 @@
       "respostaCerta": "Resposta: {estrutura}",
       "verResposta": "Ver a resposta",
       "tentarDeNovo": "Tentar de novo",
-      "naoGuardado": "Sua resposta é corrigida na hora e não fica guardada."
+      "naoGuardado": "Sua resposta é corrigida na hora e não fica guardada.",
+      "tentativas": "Tentativas",
+      "certo": "Acertou!",
+      "aindaNao": "Ainda não. {n, plural, one {Resta # tentativa} other {Restam # tentativas}}.",
+      "semTentativas": "Sem mais tentativas. A marcação aparece no fim.",
+      "jaRespondida": "Você já respondeu esta. A marcação aparece no fim.",
+      "resultado": "Resultado",
+      "acertouDeN": "Você acertou {x} de {n}.",
+      "verMarcacao": "Ver a marcação",
+      "certoCurto": "Acertou",
+      "erradoCurto": "Errou",
+      "naoRespondida": "Não respondida",
+      "fechar": "Fechar",
+      "finalizar": "Finalizar",
+      "metodo": "Método",
+      "metodoCentro": "Centro",
+      "metodoFaixa": "Início–fim",
+      "metodoCaixa": "Caixa 3D",
+      "forma": "Forma",
+      "formaCirculo": "Círculo",
+      "formaOval": "Oval",
+      "formaSeta": "Seta",
+      "formaRetangulo": "Retângulo",
+      "marcarNaImagem": "Marcar na imagem",
+      "primeiroCorte": "Primeiro corte",
+      "ultimoCorte": "Último corte",
+      "caixaPrimeiroCorte": "1º corte da caixa",
+      "caixaUltimoCorte": "Último corte da caixa",
+      "caixaDica": "Desenhe o retângulo num corte e marque o primeiro e o último corte: isso fecha a caixa (limites ântero-posterior, lateral e superior-inferior).",
+      "lesaoMarcada": "Lesão marcada.",
+      "lesaoSemMarca": "Sem marca. Use \"Marcar na imagem\" ou o cruzamento + raio.",
+      "marcacaoCamada": "Marcação da lesão",
+      "descritor": "Descritor (DeCS)",
+      "descritorDica": "Busque o descritor da lesão",
+      "estruturaDente": "Estrutura (dente, Atlas):",
+      "estruturaNenhum": "— nenhum —",
+      "descricaoAula": "Descrição (opcional)",
+      "descricaoAulaDica": "Um resumo da aula, para achar depois em Minhas aulas"
     },
     "perfil": {
       "abrir": "Perfil de densidade da medida {n}",
@@ -4553,7 +4730,7 @@
         "dica": "Traçar a arcada no axial e gerar a panorâmica com cortes transversais"
       },
       "pasta": {
-        "nome": "Minha pasta",
+        "nome": "Pasta do exame",
         "dica": "Suas séries geradas: ver, abrir, baixar ZIP, prancha em PDF e aquisição em rotação do 3D"
       },
       "momentos": {
@@ -4573,8 +4750,8 @@
         "dica": "Estruturas pintadas pela curadoria mostradas dentro do 3D"
       },
       "ficha": {
-        "nome": "Ficha",
-        "dica": "Informações da ficha da imagem"
+        "nome": "Achados",
+        "dica": "Informações dos achados da imagem"
       },
       "video": {
         "nome": "Vídeo",
@@ -4645,7 +4822,52 @@
       "desfazer": "Desfazer calibração (voltar ao arquivo)",
       "aviso": "Uso educacional: não validado para planejamento clínico.",
       "erro": "Não foi possível salvar a calibração. Tente de novo."
-    }
+    },
+    "linhasReferencia": "Linhas de referência",
+    "salvarComo": {
+      "abrir": "Salvar como (tomografia/RM)",
+      "titulo": "Salvar como",
+      "dica": "Marque o que você quer guardar ou enviar:",
+      "fechar": "Fechar",
+      "cancelar": "Cancelar",
+      "salvar": "Salvar",
+      "salvando": "Salvando…",
+      "semFicha": "Disponível só em imagem com ficha aprovada.",
+      "tipos": {
+        "volume_axial": {
+          "nome": "Volume axial (DICOM)",
+          "descricao": "A série adquirida no exame, em DICOM (ZIP)."
+        },
+        "reformatacoes": {
+          "nome": "Reformatações salvas",
+          "descricao": "As reformatações guardadas na pasta desta série."
+        },
+        "marcadas": {
+          "nome": "Imagem marcada",
+          "descricao": "A imagem do quadro atual, com a marcação da lesão."
+        },
+        "momentos": {
+          "nome": "Melhores momentos",
+          "descricao": "Os quadros que você guardou como melhores momentos."
+        }
+      },
+      "imprimir": {
+        "nome": "Imprimir a descrição da curadoria",
+        "descricao": "A descrição + as marcações + as medições, em uma folha para imprimir."
+      },
+      "impressao": {
+        "titulo": "Resumo da curadoria",
+        "descricao": "Descrição",
+        "achados": "Achados",
+        "marcacoes": "Marcações",
+        "medicoes": "Medições",
+        "marcacaoLinha": "{plano}, corte {corte}",
+        "semConteudo": "Sem descrição, marcações ou medições para mostrar.",
+        "rodape": "Rádix Imago — uso educacional e de pesquisa. Não é laudo nem documento clínico."
+      }
+    },
+    "nomeMedidaPadrao": "Medida {n}",
+    "infoSerie": "Informações da série (mostrar/ocultar)"
   },
   "Enviar": {
     "botao": "Enviar",
@@ -4666,6 +4888,8 @@
     "salvarComoDica": "PDF, PNG ou ZIP, escolhendo o que vai junto; também dá para imprimir",
     "enviarEmail": "Enviar por e-mail",
     "enviarEmailDica": "Prancha em PDF para o seu próprio e-mail",
+    "imprimir": "Imprimir",
+    "imprimirDica": "Abre a prancha para imprimir",
     "compartilhar": "Compartilhar",
     "compartilharDica": "Compartilhar com pessoas ou grupos do Rádix, ou convidar quem ainda não tem cadastro",
     "compartilharTitulo": "{n, plural, one {Compartilhar 1 imagem} other {Compartilhar # imagens}}",
@@ -4704,19 +4928,27 @@
     },
     "marcacoes": "Marcações",
     "marcacoesDica": "Mostrar ou esconder as marcações do curador nas imagens",
-    "trabalhar": "Trabalhar com a imagem",
+    "trabalhar": "Image Studio",
     "trabalharDica": "Abre a imagem escolhida no visualizador completo, com medidas, janelas, MPR e 3D (tomografia)",
     "fechar": "Fechar",
     "imagens": "Imagens",
     "imagemNumero": "Imagem {numero}",
-    "escolherImagem": "Escolher a imagem {numero} (duplo clique: trabalhar com a imagem)",
-    "tomografiaDica": "Tomografia — use “Trabalhar com a imagem”",
+    "escolherImagem": "Escolher a imagem {numero} (duplo clique: abrir no Image Studio)",
+    "tomografiaDica": "Exame volumétrico — use o “Image Studio”",
     "paginas": "Páginas",
     "anterior": "Página anterior",
     "proxima": "Próxima página",
     "pagina": "Página {atual} de {total}",
     "divisoria": "Divisória entre as imagens e o painel (arraste ou use as setas)",
     "painel": "Informações da imagem escolhida",
+    "calibrarMedidas": "Calibrar medidas",
+    "recolherPainel": "Recolher o painel",
+    "abrirPainel": "Mostrar o painel",
+    "girar": "Girar a imagem na tela",
+    "holofoteLigar": "Ligar o holofote (destacar a marcação)",
+    "holofoteDesligar": "Desligar o holofote",
+    "selecionarImpressao": "Selecionar esta imagem para impressão e ações",
+    "selecionadasImpressao": "{n} selecionadas",
     "modos": "O que mostrar no painel",
     "modo": {
       "curadoria": "Curadoria",
@@ -4729,7 +4961,25 @@
     "identificacao": "Identificação",
     "comoReconhecer": "Como se reconhece na imagem",
     "verDescricao": "Ver a descrição e os achados radiográficos",
-    "complementares": "Informações da curadoria"
+    "complementares": "Informações da curadoria",
+    "estruturas": "Estruturas",
+    "estruturasDica": "Mostrar ou esconder as estruturas pintadas pelo curador",
+    "pintar": "Pintar estruturas",
+    "pintarDica": "Pintar estruturas sobre esta imagem (curador)",
+    "pintandoTitulo": "Pintando estruturas — imagem #{numero}",
+    "pintarConcluir": "Concluir",
+    "pintarNavegar": "Navegar entre as imagens",
+    "pintarAnterior": "Imagem anterior",
+    "pintarProxima": "Próxima imagem",
+    "pintarAjuste": "Brilho e contraste",
+    "pintarBrilho": "Brilho",
+    "pintarContraste": "Contraste",
+    "pintarResetAjuste": "Restaurar brilho e contraste",
+    "pintarZoom": "Zoom",
+    "pintarZoomMais": "Aproximar",
+    "pintarZoomMenos": "Afastar",
+    "pintarZoomAjustar": "Ajustar à tela",
+    "pintarMover": "Mover"
   },
   "AvisoSessao": {
     "titulo": "Sua sessão termina em {tempo}",
@@ -4806,7 +5056,10 @@
     "rejeitar": "Rejeitar",
     "soLeitura": "Seu perfil só pode consultar.",
     "notaRejeitar": "Rejeitada, a ligação sai da busca. O dado do DeCS nunca é alterado.",
-    "credito": "Vocabulário: DeCS – BIREME/OPAS/OMS, que inclui o MeSH® (NLM). Uso licenciado para ensino e pesquisa."
+    "credito": "Vocabulário: DeCS – BIREME/OPAS/OMS, que inclui o MeSH® (NLM). Uso licenciado para ensino e pesquisa.",
+    "verRevisao": "Revisão independente (kappa)",
+    "nomeEmIdioma": "Nome em {idioma}",
+    "conferirNome": "Nome em {idioma} (confira e corrija se preciso):"
   },
   "Terminologias": {
     "sobretitulo": "Integrações · Terminologias",
@@ -4855,5 +5108,109 @@
     "ativacao": "Ativação da edição",
     "ativa": "edição em uso",
     "arquivosFora": "Os arquivos originais ficam fora do repositório. Nenhuma tela exporta o vocabulário."
+  },
+  "RevisaoIndependente": {
+    "sobretitulo": "Vocabulário · Validação (F6)",
+    "titulo": "Revisão independente das ligações ao DeCS",
+    "subtitulo": "Dê o seu parecer sobre cada ligação sem ver o dos outros revisores nem a decisão oficial. Com dois revisores, o sistema calcula a concordância (kappa de Cohen) para a pesquisa.",
+    "verCuradoria": "Ir para a curadoria das ligações",
+    "semEdicao": "Nenhuma edição do DeCS está ativa.",
+    "erroCarregar": "Não foi possível carregar as ligações.",
+    "erroSalvar": "Não foi possível salvar o parecer. Tente de novo.",
+    "progresso": "Você respondeu {feitas} de {total}",
+    "progressoRotulo": "Progresso da revisão",
+    "filtros": "Mostrar",
+    "filtro": {
+      "pendentes": "A responder",
+      "respondidas": "Respondidas"
+    },
+    "tudoFeito": "Pronto! Você respondeu todas as ligações.",
+    "nadaRespondido": "Você ainda não respondeu nenhuma ligação.",
+    "itemRotulo": "Ligação em revisão",
+    "posicao": "Ligação {atual} de {total} nesta lista",
+    "termoRadix": "Termo do Rádix",
+    "descritorDecs": "Descritor do DeCS",
+    "pergunta": "Em relação ao descritor do DeCS, o termo do Rádix é:",
+    "categorias": {
+      "exactMatch": "Igual (mesmo assunto)",
+      "closeMatch": "Próximo (quase o mesmo)",
+      "broadMatch": "Mais amplo que o DeCS",
+      "narrowMatch": "Mais específico que o DeCS",
+      "relatedMatch": "Relacionado (assunto vizinho)",
+      "rejeitar": "Ligação errada (rejeitar)"
+    },
+    "comentario": "Comentário (opcional)",
+    "salvarProxima": "Salvar e ir para a próxima",
+    "anterior": "Anterior",
+    "pular": "Pular",
+    "dicaTeclas": "Teclas 1 a 6 escolhem; Enter salva.",
+    "cega": "Revisão cega: você não vê o tipo proposto, a decisão oficial nem as respostas dos outros. Seu parecer não muda a ligação.",
+    "concordanciaTitulo": "Concordância entre revisores (só o administrador vê)",
+    "concordanciaTexto": "Kappa de Cohen sobre as ligações que os dois responderam: nas 6 respostas e só \"aceitar x rejeitar\". Números agregados, sem o parecer de cada um.",
+    "revisorLinha": "{nome}: {feitas} de {total} respondidas",
+    "precisaDois": "O kappa aparece quando dois revisores tiverem respondido.",
+    "col": {
+      "par": "Revisores",
+      "itens": "Ligações em comum",
+      "kappa6": "Kappa (6 respostas)",
+      "kappa2": "Kappa (aceitar x rejeitar)"
+    },
+    "leitura": {
+      "pobre": "pobre",
+      "leve": "leve",
+      "razoavel": "razoável",
+      "moderada": "moderada",
+      "substancial": "substancial",
+      "quase_perfeita": "quase perfeita"
+    },
+    "referencia": "Leitura do kappa: Landis & Koch (1977)."
+  },
+  "NavegadorDescritores": {
+    "anterior": "Anterior",
+    "proximo": "Próximo",
+    "posicao": "{atual} de {total}",
+    "buscar": "Achar um descritor (nome, sinônimo ou código)",
+    "nenhum": "Nenhum descritor encontrado.",
+    "dicaTeclas": "Use as setas ‹ › (ou as teclas ← →) para passar ao anterior e ao seguinte, em ordem alfabética.",
+    "dicaLista": "↑ ↓ passam · Enter escolhe",
+    "outrosIdiomas": "Outros idiomas",
+    "fecharOutrosIdiomas": "Fechar outros idiomas",
+    "semNome": "ainda sem nome neste idioma",
+    "semNomeNoIdioma": "ainda sem nome em {idioma}: aparece em português",
+    "sinonimosEm": "Sinônimos em {idioma}",
+    "sinonimosLista": "Sinônimos: {lista}",
+    "semSinonimos": "Sem sinônimos neste idioma.",
+    "adicionarSinonimoEm": "Acrescentar sinônimo de {termo} em {idioma}",
+    "idiomas": {
+      "pt": "Português",
+      "en": "Inglês",
+      "es": "Espanhol",
+      "fr": "Francês"
+    },
+    "buscarCurto": "Nome, sinônimo ou código",
+    "idiomasEmFrase": {
+      "pt": "português",
+      "en": "inglês",
+      "es": "espanhol",
+      "fr": "francês"
+    }
+  },
+  "MinhasAulas": {
+    "titulo": "Minhas aulas",
+    "explicacao": "Suas aulas guiadas, com a data, as turmas e a descrição. Para apresentar ou editar uma aula, abra o exame na Estação.",
+    "vazio": "Você ainda não criou nenhuma aula. As aulas são criadas na Estação, a partir de um exame.",
+    "criadaEm": "Criada em {data}",
+    "turmasRotulo": "Turmas:",
+    "semTurma": "ainda não compartilhada",
+    "contagem": "{passos} passos · {perguntas} perguntas",
+    "apagar": "Apagar",
+    "apagarTitulo": "Apagar a aula?",
+    "apagarTexto": "A aula “{titulo}” será apagada. Isto não pode ser desfeito.",
+    "apagarBotao": "Sim, apagar",
+    "cancelar": "Cancelar",
+    "apagada": "Aula apagada.",
+    "erroCarregar": "Não foi possível carregar suas aulas.",
+    "erroApagar": "Não foi possível apagar a aula.",
+    "carregando": "Carregando…"
   }
 }

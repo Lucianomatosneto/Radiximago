@@ -26,7 +26,7 @@ from app.core.rate_limit import limiter
 from app.modules.audit_logs import AuditLog
 from app.modules.auth import exigir_perfis, obter_usuario_atual
 from app.modules.aulas import (
-    LIMITE_ROTEIROS, PASSOS_MAX, RESPOSTA_MAX, TEXTO_MAX, TITULO_MAX, RoteiroAula, RoteiroAulaGrupo,
+    DESCRICAO_MAX, LIMITE_ROTEIROS, PASSOS_MAX, RESPOSTA_MAX, TEXTO_MAX, TITULO_MAX, RoteiroAula, RoteiroAulaGrupo,
 )
 from app.modules.grupos import GrupoEnvio, GrupoEnvioMembro
 from app.modules.grupos_router import PERFIS_GRUPOS
@@ -37,12 +37,80 @@ router = APIRouter(prefix="/aulas", tags=["Aula guiada da tomografia"])
 
 NAO_ENCONTRADO = "Aula não encontrada."
 COORDENADA_MAX = 100000.0  # mm: qualquer exame cabe com folga
+# raio da marca (mm): ate 150 para caber ESTRUTURAS grandes (maxila, seio),
+# nao so lesoes pequenas. Antes era 30 e barrava o salvar de marcas grandes.
+RAIO_MAX_MM = 150.0
+CENTRO_FOLGA_MM = 3.0  # Fase B: meia-espessura do metodo "centro" no eixo dos cortes
+FAIXA_FOLGA_MM = 1.0   # Fase B: folga nas pontas da faixa inicio-fim
 
 
 def _ponto(valor: list[float]) -> list[float]:
     if len(valor) != 3 or not all(isinstance(v, (int, float)) and math.isfinite(v) and abs(v) < COORDENADA_MAX for v in valor):
         raise ValueError("Ponto inválido (três números em mm).")
     return [round(float(v), 2) for v in valor]
+
+
+# ------- vetores (mm, espaco do volume) para o acerto da Fase B -------
+def _sub(a: list[float], b: list[float]) -> list[float]:
+    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+
+
+def _dot(a: list[float], b: list[float]) -> float:
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def _cross(a: list[float], b: list[float]) -> list[float]:
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+
+
+def _unit(a: list[float]) -> list[float]:
+    n = math.sqrt(_dot(a, a))
+    return [a[0] / n, a[1] / n, a[2] / n] if n > 1e-9 else [0.0, 0.0, 0.0]
+
+
+def _acertou(ponto: list[float], p: dict) -> bool:
+    """Acerto do clique na marcacao da lesao. Sem `normal` (pergunta antiga):
+    esfera 3D |clique - alvo| <= raio. Com `normal` (Fase B): a forma no plano
+    (circulo/oval/seta) X a faixa de cortes ao longo da normal (eixo da rolagem).
+    'centro' = so o corte do meio com uma folga; 'inicio_fim' = toda a faixa."""
+    alvo = p["alvo"]
+    # Caixa 3D (6 limites, 08/12/2026): um BLOCO alinhado aos eixos do volume,
+    # definido por dois cantos (caixa_min/caixa_max) em mm. Acerto = clique
+    # dentro dos seis limites (com folga). Nao usa plano nem forma.
+    cmin, cmax = p.get("caixa_min"), p.get("caixa_max")
+    if p.get("metodo") == "caixa" and cmin and cmax:
+        return all(
+            min(cmin[i], cmax[i]) - CENTRO_FOLGA_MM <= ponto[i] <= max(cmin[i], cmax[i]) + CENTRO_FOLGA_MM
+            for i in range(3)
+        )
+    raio = float(p.get("raio_mm", 5.0))
+    normal = p.get("normal")
+    if not normal:
+        return math.dist(ponto, alvo) <= raio
+    n = _unit(normal)
+    d = _sub(ponto, alvo)
+    ao_longo = _dot(d, n)                                 # no eixo dos cortes
+    no_plano = _sub(d, [ao_longo * c for c in n])         # componente no plano
+    forma = p.get("forma")
+    if forma in ("oval", "retangulo"):
+        cima = _unit(p.get("cima") or [0.0, 1.0, 0.0])
+        direita = _unit(_cross(n, cima))
+        ra = float(p.get("raio_mm", 5.0)) or 1.0
+        rb = float(p.get("raio_b_mm", ra)) or 1.0
+        u, v = _dot(no_plano, direita), _dot(no_plano, cima)
+        if forma == "oval":
+            dentro = (u / ra) ** 2 + (v / rb) ** 2 <= 1.0
+        else:  # retangulo: dentro das metades no plano (gira junto com `cima`)
+            dentro = abs(u) <= ra and abs(v) <= rb
+    else:  # circulo e seta: raio em volta do ponto, no plano
+        dentro = math.dist(no_plano, [0.0, 0.0, 0.0]) <= raio
+    if not dentro:
+        return False
+    if p.get("metodo") == "inicio_fim" and p.get("corte_inicio") and p.get("corte_fim"):
+        ai = _dot(_sub(p["corte_inicio"], alvo), n)
+        af = _dot(_sub(p["corte_fim"], alvo), n)
+        return min(ai, af) - FAIXA_FOLGA_MM <= ao_longo <= max(ai, af) + FAIXA_FOLGA_MM
+    return abs(ao_longo) <= CENTRO_FOLGA_MM
 
 
 class Passo(BaseModel):
@@ -58,7 +126,30 @@ class Passo(BaseModel):
     # so nas perguntas: a resposta certa (fica no servidor)
     resposta: str = Field("", max_length=RESPOSTA_MAX)
     alvo: Optional[list[float]] = Field(default=None, min_length=3, max_length=3)
-    raio_mm: float = Field(5.0, ge=1, le=30)
+    raio_mm: float = Field(5.0, ge=1, le=RAIO_MAX_MM)
+    # Fase A (08/12/2026): tentativas que o aluno tem na questao. E uma regra (o
+    # aluno ve este numero), nao a resposta. A contagem e feita na tela; nada e
+    # guardado (LGPD).
+    tentativas: int = Field(3, ge=1, le=10)
+    # Fase B (08/12/2026): marcacao 3D da lesao. forma + plano (normal/cima) +
+    # metodo (centro ou faixa de cortes inicio-fim). Sem `normal` = pergunta
+    # antiga (acerto por esfera 3D). Nada disto vai para o aluno antes do fim.
+    forma: Literal["circulo", "oval", "seta", "retangulo"] = "circulo"
+    metodo: Literal["centro", "inicio_fim", "caixa"] = "centro"
+    plano_lesao: Optional[Literal["axial", "sagital", "coronal"]] = None
+    raio_b_mm: float = Field(5.0, ge=1, le=RAIO_MAX_MM)  # 2o raio do oval/retangulo
+    normal: Optional[list[float]] = Field(default=None, min_length=3, max_length=3)      # eixo dos cortes
+    cima: Optional[list[float]] = Field(default=None, min_length=3, max_length=3)        # orientacao (gira a forma)
+    seta_cauda: Optional[list[float]] = Field(default=None, min_length=3, max_length=3)  # so desenho da seta
+    corte_inicio: Optional[list[float]] = Field(default=None, min_length=3, max_length=3)
+    corte_fim: Optional[list[float]] = Field(default=None, min_length=3, max_length=3)
+    # Caixa 3D (6 limites, 08/12/2026): dois cantos do bloco, em mm do volume.
+    caixa_min: Optional[list[float]] = Field(default=None, min_length=3, max_length=3)
+    caixa_max: Optional[list[float]] = Field(default=None, min_length=3, max_length=3)
+    # Descritor (DeCS) e estrutura (Atlas) ligados a marca. Sao o enunciado da
+    # pergunta (o aluno ve); a geometria e que fica escondida ate o fim.
+    descritor: str = Field("", max_length=160)
+    estrutura: str = Field("", max_length=160)
 
     @field_validator("centro")
     @classmethod
@@ -70,23 +161,36 @@ class Passo(BaseModel):
     def _alvo(cls, v: Optional[list[float]]) -> Optional[list[float]]:
         return None if v is None else _ponto(v)
 
-    @field_validator("titulo", "texto", "resposta")
+    @field_validator("normal", "cima", "seta_cauda", "corte_inicio", "corte_fim", "caixa_min", "caixa_max")
+    @classmethod
+    def _ponto_opcional(cls, v: Optional[list[float]]) -> Optional[list[float]]:
+        return None if v is None else _ponto(v)
+
+    @field_validator("titulo", "texto", "resposta", "descritor", "estrutura")
     @classmethod
     def _limpar(cls, v: str) -> str:
         return v.strip()
 
     @model_validator(mode="after")
     def _pergunta_completa(self) -> "Passo":
-        if self.tipo == "pergunta" and (self.alvo is None or not self.resposta):
-            raise ValueError("A pergunta precisa da estrutura (resposta) e do ponto certo.")
+        if self.tipo == "pergunta":
+            if self.alvo is None or not self.resposta:
+                raise ValueError("A pergunta precisa da estrutura (resposta) e do ponto certo.")
+            if self.metodo == "inicio_fim" and (self.corte_inicio is None or self.corte_fim is None):
+                raise ValueError("No método início-fim, marque o primeiro e o último corte.")
+            if self.metodo == "caixa" and (self.caixa_min is None or self.caixa_max is None):
+                raise ValueError("No método caixa 3D, marque os seis limites (os dois cantos do bloco).")
         if self.tipo == "cena":
-            self.alvo, self.resposta = None, ""
+            self.alvo, self.resposta, self.descritor, self.estrutura = None, "", "", ""
+            self.normal = self.cima = self.seta_cauda = self.corte_inicio = self.corte_fim = None
+            self.caixa_min = self.caixa_max = None
         return self
 
 
 class RoteiroDados(BaseModel):
     serie_uid: str = Field(..., min_length=3, max_length=64)
     titulo: str = Field(..., min_length=1, max_length=TITULO_MAX)
+    descricao: str = Field("", max_length=DESCRICAO_MAX)
     passos: list[Passo] = Field(..., min_length=1, max_length=PASSOS_MAX)
 
     @field_validator("titulo")
@@ -96,10 +200,16 @@ class RoteiroDados(BaseModel):
         if not v:
             raise ValueError("Dê um título à aula.")
         return v
+
+    @field_validator("descricao")
+    @classmethod
+    def _descricao(cls, v: str) -> str:
+        return v.strip()
 
 
 class RoteiroEdicao(BaseModel):
     titulo: str = Field(..., min_length=1, max_length=TITULO_MAX)
+    descricao: str = Field("", max_length=DESCRICAO_MAX)
     passos: list[Passo] = Field(..., min_length=1, max_length=PASSOS_MAX)
 
     @field_validator("titulo")
@@ -109,6 +219,11 @@ class RoteiroEdicao(BaseModel):
         if not v:
             raise ValueError("Dê um título à aula.")
         return v
+
+    @field_validator("descricao")
+    @classmethod
+    def _descricao(cls, v: str) -> str:
+        return v.strip()
 
 
 class GruposDados(BaseModel):
@@ -168,7 +283,11 @@ def _do_dono(db: Session, roteiro_id: int, usuario: User) -> RoteiroAula:
 
 def _passo_publico(p: dict) -> dict:
     """para quem responde: tudo, menos a resposta certa"""
-    saida = {k: v for k, v in p.items() if k not in ("alvo", "resposta", "raio_mm")}
+    # descritor e estrutura NAO saem daqui: sao o enunciado (o aluno precisa
+    # saber o que procurar). So a geometria da resposta e escondida.
+    saida = {k: v for k, v in p.items() if k not in (
+        "alvo", "resposta", "raio_mm", "raio_b_mm", "forma", "metodo", "plano_lesao",
+        "normal", "cima", "seta_cauda", "corte_inicio", "corte_fim", "caixa_min", "caixa_max")}
     if p.get("tipo") == "pergunta":
         saida["pergunta"] = True
     return saida
@@ -178,10 +297,12 @@ def _saida(db: Session, r: RoteiroAula, e_dono: bool) -> dict:
     return {
         "id": r.id,
         "titulo": r.titulo,
+        "descricao": r.descricao or "",
         "serie_uid": r.serie_uid,
         "e_dono": e_dono,
         "passos": list(r.passos) if e_dono else [_passo_publico(p) for p in r.passos],
         "grupos": _grupos_do_roteiro(db, r.id) if e_dono else [],
+        "criado_em": r.criado_em.isoformat() if r.criado_em else None,
         "atualizado_em": r.atualizado_em.isoformat() if r.atualizado_em else None,
     }
 
@@ -204,7 +325,7 @@ def criar_aula(
     if db.query(RoteiroAula).filter(RoteiroAula.dono_id == usuario.id).count() >= LIMITE_ROTEIROS:
         raise HTTPException(status_code=409, detail=f"Limite de {LIMITE_ROTEIROS} aulas atingido: apague alguma.")
     r = RoteiroAula(dono_id=usuario.id, orthanc_reference_id=exame.id, serie_uid=dados.serie_uid,
-                    titulo=dados.titulo, passos=[p.model_dump() for p in dados.passos])
+                    titulo=dados.titulo, descricao=dados.descricao, passos=[p.model_dump() for p in dados.passos])
     db.add(r)
     db.flush()
     _auditar(db, usuario, "aula_criada", r.id, f"Aula guiada criada: {_resumo(dados.passos)}.")
@@ -223,6 +344,7 @@ def editar_aula(
 ):
     r = _do_dono(db, roteiro_id, usuario)
     r.titulo = dados.titulo
+    r.descricao = dados.descricao
     r.passos = [p.model_dump() for p in dados.passos]
     _auditar(db, usuario, "aula_editada", r.id, f"Aula guiada editada: {_resumo(dados.passos)}.")
     db.commit()
@@ -292,6 +414,46 @@ def listar_aulas(
     }
 
 
+def _turmas_do_roteiro(db: Session, roteiro_id: int) -> list[dict]:
+    """as turmas (grupos) com que a aula foi compartilhada, com o nome de cada."""
+    linhas = (
+        db.query(GrupoEnvio.id, GrupoEnvio.nome)
+        .join(RoteiroAulaGrupo, RoteiroAulaGrupo.grupo_id == GrupoEnvio.id)
+        .filter(RoteiroAulaGrupo.roteiro_id == roteiro_id)
+        .order_by(GrupoEnvio.nome).all()
+    )
+    return [{"id": gid, "nome": nome} for (gid, nome) in linhas]
+
+
+# IMPORTANTE: esta rota ("/minhas") vem ANTES de "/{roteiro_id}" para o
+# FastAPI nao tentar ler "minhas" como um numero de aula.
+@router.get("/minhas")
+def minhas_aulas(usuario: User = Depends(exigir_perfis(*PERFIS_GRUPOS)), db: Session = Depends(get_db)):
+    """Pagina "Minhas aulas" (item 8.3): TODAS as aulas do usuario (qualquer
+    exame), com data (criado_em), turmas (grupos) e descricao - para listar e
+    gerenciar fora da Estacao. Nao traz os passos (so o resumo)."""
+    roteiros = (
+        db.query(RoteiroAula).filter(RoteiroAula.dono_id == usuario.id)
+        .order_by(RoteiroAula.criado_em.desc()).all()
+    )
+    return {
+        "aulas": [
+            {
+                "id": r.id,
+                "titulo": r.titulo,
+                "descricao": r.descricao or "",
+                "serie_uid": r.serie_uid,
+                "criado_em": r.criado_em.isoformat() if r.criado_em else None,
+                "atualizado_em": r.atualizado_em.isoformat() if r.atualizado_em else None,
+                "turmas": _turmas_do_roteiro(db, r.id),
+                "total_passos": len(r.passos or []),
+                "total_perguntas": sum(1 for p in (r.passos or []) if isinstance(p, dict) and p.get("tipo") == "pergunta"),
+            }
+            for r in roteiros
+        ]
+    }
+
+
 @router.get("/{roteiro_id}")
 def ver_aula(roteiro_id: int, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
     r, e_dono = _roteiro_visivel(db, roteiro_id, usuario)
@@ -314,12 +476,27 @@ def responder_pergunta(
     if numero < 1 or numero > len(r.passos) or r.passos[numero - 1].get("tipo") != "pergunta":
         raise HTTPException(status_code=404, detail="Pergunta não encontrada.")
     p = r.passos[numero - 1]
-    alvo = p["alvo"]
-    distancia = math.dist(dados.ponto, alvo)
-    return {
-        "acerto": distancia <= float(p.get("raio_mm", 5.0)),
-        "distancia_mm": round(distancia, 1),
-        "alvo": alvo,
-        "resposta": p.get("resposta", ""),
-        "raio_mm": p.get("raio_mm", 5.0),
-    }
+    # Fase A/B (08/12/2026): a correcao NAO revela a resposta - so se acertou. A
+    # marcacao certa (geometria) so aparece quando o aluno finaliza (/gabarito).
+    return {"acerto": _acertou(dados.ponto, p)}
+
+
+@router.get("/{roteiro_id}/gabarito")
+def gabarito(roteiro_id: int, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    """As respostas certas, para a tela REVELAR so quando o aluno finaliza a
+    atividade (Fase A, 08/12/2026). Mesma visibilidade das demais rotas (dono ou
+    participante do grupo); nada e guardado. Esconder a resposta e pedagogico,
+    nao segredo forte - a correcao ja dependia da confianca no cliente."""
+    r, _ = _roteiro_visivel(db, roteiro_id, usuario)
+    perguntas = [
+        {"numero": i + 1, "resposta": p.get("resposta", ""), "alvo": p.get("alvo"),
+         "raio_mm": p.get("raio_mm", 5.0), "raio_b_mm": p.get("raio_b_mm", p.get("raio_mm", 5.0)),
+         "forma": p.get("forma", "circulo"), "metodo": p.get("metodo", "centro"),
+         "plano_lesao": p.get("plano_lesao"), "normal": p.get("normal"), "cima": p.get("cima"),
+         "seta_cauda": p.get("seta_cauda"), "corte_inicio": p.get("corte_inicio"),
+         "corte_fim": p.get("corte_fim"), "caixa_min": p.get("caixa_min"), "caixa_max": p.get("caixa_max"),
+         "descritor": p.get("descritor", ""), "estrutura": p.get("estrutura", "")}
+        for i, p in enumerate(r.passos)
+        if p.get("tipo") == "pergunta"
+    ]
+    return {"perguntas": perguntas}

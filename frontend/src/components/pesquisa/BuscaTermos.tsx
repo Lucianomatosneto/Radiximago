@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { normalizarBusca, procurarNoCatalogo, token, type ItemCatalogo, type TermoBusca } from '../../lib/catalogoTermos'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
 
@@ -55,6 +55,10 @@ export default function BuscaTermos({
   multilingue?: boolean
 }) {
   const t = useTranslations('BuscaTermos')
+  // idioma da interface (pt/en/es/fr): a Pesquisa avancada so sugere termos do
+  // DeCS no idioma do site (08/12/2026). Nao reduz quais imagens sao achadas -
+  // a ligacao com as imagens e sempre pelo codigo do descritor, nao pelo termo.
+  const idiomaDaTela = useLocale()
   const id = useId()
   const [consulta, setConsulta] = useState('')
   const [aberto, setAberto] = useState(false)
@@ -74,7 +78,7 @@ export default function BuscaTermos({
     let valido = true
     const espera = setTimeout(async () => {
       const r = await fetchOuNulo(
-        `${process.env.NEXT_PUBLIC_API_URL}/vocabulario/sugestoes-multilingue?q=${encodeURIComponent(texto)}`,
+        `${process.env.NEXT_PUBLIC_API_URL}/vocabulario/sugestoes-multilingue?q=${encodeURIComponent(texto)}&idioma=${idiomaDaTela}`,
         { credentials: 'include' },
       )
       if (!valido || !r?.ok) return
@@ -94,7 +98,7 @@ export default function BuscaTermos({
       valido = false
       clearTimeout(espera)
     }
-  }, [consulta, multilingue])
+  }, [consulta, multilingue, idiomaDaTela])
 
   const escolhidos = new Set(selecionados.map(token))
   // 01/11/2026: ate LIMITE_SUGESTOES (antes 12) com rolagem; se houver mais,

@@ -333,3 +333,67 @@ def relatorio(plano: Plano, resultado: ResultadoLigacao) -> dict:
             "termos_nao_encontrados_apos_a_carga": resultado.termos_nao_encontrados,
         },
     }
+
+
+# ---------------------------------------------------------------------------
+# REVISAO INDEPENDENTE (fase F6, 07/12/2026): concordancia entre revisores.
+# Cada revisor (a professora, um 2o especialista) da o SEU parecer sobre cada
+# ligacao SEM ver o dos outros nem a decisao oficial: um dos 5 tipos SKOS ou
+# "rejeitar". Com dois ou mais revisores, o kappa de Cohen mede a
+# concordancia alem do acaso (Cohen, 1960; leitura de Landis & Koch, 1977).
+# Nao muda a ligacao: a decisao oficial continua em vocabulario_mapeamento
+# (tomada depois, por consenso).
+# ---------------------------------------------------------------------------
+
+CATEGORIAS_REVISAO = ("exactMatch", "closeMatch", "broadMatch", "narrowMatch", "relatedMatch", "rejeitar")
+
+
+class VocabularioRevisaoIndependente(Base):
+    __tablename__ = "vocabulario_revisao_independente"
+    __table_args__ = (
+        UniqueConstraint("mapeamento_id", "revisor_id", name="uq_vocabulario_revisao_independente"),
+        CheckConstraint("categoria in ('exactMatch','closeMatch','broadMatch','narrowMatch','relatedMatch',"
+                        "'rejeitar')", name="ck_vocabulario_revisao_categoria"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    mapeamento_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("vocabulario_mapeamento.id", ondelete="CASCADE"), nullable=False, index=True)
+    revisor_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"),
+                                            nullable=False, index=True)
+    categoria: Mapped[str] = mapped_column(String(12), nullable=False)
+    comentario: Mapped[str | None] = mapped_column(Text, nullable=True)
+    criado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    atualizado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+def kappa_de_cohen(pares: list[tuple[str, str]]) -> dict:
+    """Concordancia entre DOIS revisores sobre os mesmos itens.
+
+    po = proporcao de itens com a mesma resposta;
+    pe = concordancia esperada pelo acaso (soma, por categoria, do produto
+         das proporcoes de cada revisor);
+    kappa = (po - pe) / (1 - pe). Com pe = 1 (os dois usaram uma so e a
+    mesma categoria em tudo) o kappa nao e definido: devolve None.
+    """
+    n = len(pares)
+    if n == 0:
+        return {"itens": 0, "concordancia": None, "kappa": None, "leitura": None}
+    po = sum(1 for a, b in pares if a == b) / n
+    categorias = {c for par in pares for c in par}
+    pe = sum((sum(1 for a, _ in pares if a == c) / n) * (sum(1 for _, b in pares if b == c) / n)
+             for c in categorias)
+    kappa = None if pe >= 1 else (po - pe) / (1 - pe)
+    return {"itens": n, "concordancia": round(po, 4), "kappa": None if kappa is None else round(kappa, 4),
+            "leitura": leitura_kappa(kappa)}
+
+
+def leitura_kappa(kappa: float | None) -> str | None:
+    """Faixas de Landis & Koch (1977)."""
+    if kappa is None:
+        return None
+    for limite, texto in ((0.0, "pobre"), (0.20, "leve"), (0.40, "razoavel"), (0.60, "moderada"),
+                          (0.80, "substancial")):
+        if kappa <= limite:
+            return texto
+    return "quase_perfeita"

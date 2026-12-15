@@ -162,6 +162,7 @@ docker compose exec radix-api python scripts/rodar_testes.py tests/test_terminol
 | `PUT /vocabulario/rotulos/{id}` | admin, curador | Corrige ou confirma o nome num idioma. Texto trocado passa a ter origem `equipe`. Auditoria: `vocabulario_rotulo_conferido` |
 | `GET /vocabulario/fonte-oficial` | curadoria | Tela "Terminologias": edição ativa, licença, conteúdo por idioma, importações (com o SHA-256 de cada arquivo) e situação das ligações |
 | `GET /vocabulario/descritor-do-achado?texto=&idioma=` | qualquer pessoa com login | "?" do achado na imagem aberta: um descritor por pedido. Traz o código, os nomes do Rádix em en/es/fr (camada de curadoria), a definição oficial (nota de escopo do conceito preferido) no idioma da tela (sem ela, em português) e os links da fonte e do MeSH. Ligação rejeitada ou inexistente: 404 |
+| `GET /vocabulario/descritores-ligados` | curadoria | Lista de achados da curadoria (07/12/2026): para cada termo com ligação não rejeitada, o código e os nomes oficiais pt/en/es/fr. A tela mostra "D016399 · DeCS: Abscesso Periapical" ao lado do termo e também acha o termo pelo nome oficial em outro idioma. O curador continua escolhendo o termo do Rádix. Só os descritores ligados, nunca o vocabulário inteiro |
 
 Uma ligação **rejeitada** sai da busca (F4). O DeCS (esquema `terminologia`) nunca muda.
 
@@ -197,3 +198,80 @@ docker compose exec radix-api python scripts/medir_busca_multilingue.py
 **Licença:** o resultado contém só códigos, contagens e medidas, nunca textos do DeCS.
 
 **Limite:** só entram as ligações cujo termo tem ao menos uma imagem relevante. O número de imagens do acervo limita o tamanho da amostra, e isso deve ser dito na dissertação.
+
+## Fase F6 (validação): revisão independente e kappa (07/12/2026)
+
+Esta etapa mede quanto a professora e um segundo revisor concordam sobre as ligações ao DeCS.
+
+- **Tela:** `/vocabulario/revisao-independente`. Administrador e curador respondem; o link fica em Vocabulário e na curadoria das ligações.
+- **Revisão cega:** cada revisor vê só o termo do Rádix e o descritor (código e nome oficial). Não vê o tipo proposto, a decisão oficial nem as respostas dos outros.
+- **Resposta:** um dos 5 tipos SKOS ou "rejeitar". Teclas 1 a 6 escolhem a resposta; Enter salva.
+- **Gravação:** cada parecer fica em `vocabulario_revisao_independente` (migração `c6e8a0b2d4f6`), com auditoria `vocabulario_revisao_independente`. O parecer **não muda** a ligação. A decisão oficial continua na curadoria das ligações e deve ser tomada depois, por consenso.
+- **Concordância:** `GET /vocabulario/revisao-independente/concordancia`, só para o administrador e só com números agregados. Mostra o kappa de Cohen de cada par de revisores, de dois modos:
+  - (a) nas 6 respostas;
+  - (b) só "aceitar x rejeitar".
+  A leitura do valor segue Landis & Koch (1977).
+- **Desfazer:** `alembic downgrade b4e6a8c0d2f4`. Apaga só a tabela e os pareceres.
+- **Pendência:** o segundo revisor ainda não foi definido. A participação dele pode precisar entrar no CEP/TCLE; confirmar com o orientador.
+
+## Cada idioma do site com os seus termos (07/12/2026)
+
+Pedido do Luciano: no site em português aparecem só o nome e os sinônimos em
+português; em inglês, só os em inglês; e assim por diante. Vale para três
+telas: **Vocabulário controlado**, **Ligações com o DeCS** e a **lista de
+achados da ficha** (curadoria).
+
+- **Um descritor por vez**, em ordem alfabética no idioma do site (sem
+  diferença de maiúsculas e acentos). Setas ‹ › (e as teclas ← → fora das
+  caixas de texto) passam para o anterior e o seguinte; na lista de achados,
+  ↑ ↓ e Enter.
+- **Caixa de busca** para achar um descritor pelo nome (em qualquer idioma),
+  sinônimo ou código.
+- **Ícone de globo** dentro do cartão: abre o nome e os sinônimos nos outros
+  idiomas. No Vocabulário, dá para acrescentar ou tirar sinônimos de cada
+  idioma por ali; nas Ligações, conferir o nome em cada idioma.
+- Termo sem nome no idioma do site: aparece em português, com o aviso
+  "ainda sem nome em …".
+- A ficha **continua guardando o termo do Rádix (em português)**: só a tela muda.
+
+| O quê | Onde |
+|---|---|
+| `sinonimos_termo.idioma` (pt/en/es/fr; vazio = português) | migração `d8f0b2c4e6a8` (só acrescenta a coluna) |
+| `GET /vocabulario?com_nomes=true` | nome do termo em en/es/fr (`vocabulario_rotulo`); só perfis que preenchem/conferem fichas |
+| `POST /vocabulario/termos/{id}/sinonimos` | aceita `idioma` (a tela manda o idioma do site, ou o escolhido no globo) |
+| `GET /vocabulario/ligacoes?idioma=en` | ordem alfabética e busca pelo nome no idioma; devolve os sinônimos com o idioma |
+
+**Sinônimos antigos (sem idioma).** A carga do VTRI guardou sinônimos em pt,
+en e es juntos. O script `scripts/classificar_idioma_sinonimos.py` preenche
+o idioma de cada um, nesta ordem: arquivo do VTRI (se estiver no servidor),
+nome do termo em cada idioma, termos do descritor do DeCS ligado, termo igual
+em outro descritor do DeCS. Só lê o DeCS (nenhum texto é copiado), nunca
+troca um idioma já preenchido e grava a auditoria
+`vocabulario_sinonimos_idioma` (só contagens). O que não for descoberto fica
+como português e aparece no relatório.
+
+```powershell
+docker compose exec radix-api python scripts/classificar_idioma_sinonimos.py            # simula
+docker compose exec radix-api python scripts/classificar_idioma_sinonimos.py --aplicar  # grava
+```
+
+### Definição no idioma do site (07/12/2026)
+
+A descrição do termo também segue o idioma do site (cartão do Vocabulário e
+"?" da imagem aberta). Para cada idioma, nesta ordem:
+
+1. a definição **escrita pela equipe** nesse idioma (tabela nova
+   `vocabulario_definicao`, migração `e0a2c4e6f8b0`, sempre com a fonte);
+2. a **definição anterior** do termo (`termos_vocabulario.definicao`), se
+   for desse idioma — a da carga do VTRI veio do MeSH e conta como inglês
+   (a fonte diz "MeSH"/"inglês"); a escrita pelo curador, como português;
+3. a **definição oficial do DeCS** nesse idioma (nota de escopo do conceito
+   preferido do descritor ligado), lida do DeCS com o crédito — nunca copiada.
+
+| O quê | Onde |
+|---|---|
+| `GET /vocabulario/termos/{id}/definicoes` | as 4 definições do termo, com a origem (equipe, antiga, DeCS); perfis de curadoria; um termo por pedido |
+| `PUT /vocabulario/termos/{id}/definicoes/{idioma}` | a equipe escreve (ou apaga, com texto vazio) a definição num idioma; exige fonte; auditoria `vocabulario_definicao_idioma` |
+| `GET /vocabulario/definicao?texto=&idioma=` | "?" da imagem: a da equipe no idioma; senão a antiga, com `idioma_definicao` (a tela prefere a oficial do DeCS quando a antiga é de outro idioma) |
+
+Nada foi copiado nem apagado: a definição antiga continua no banco.

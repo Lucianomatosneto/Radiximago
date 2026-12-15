@@ -185,6 +185,9 @@ class CurationUpdate(BaseModel):
     # 08/11/2026: texto livre que nao vai para a Pesquisa avancada
     informacoes_adicionais: Optional[TextoLongo] = None
     anonimizacao_validada: Optional[bool] = None
+    # P7 (13/12/2026, duas situacoes de curadoria): 'completa' (padrao) ou
+    # 'metadados' (so anonimizacao + metadados, sem patologia curada).
+    modo_curadoria: Optional[Literal["completa", "metadados"]] = None
     # Termos do vocabulario controlado ligados a ficha (lista completa -
     # substitui a anterior). Ver app/modules/vocabulario.py.
     termos: Optional[List[int]] = Field(default=None, max_length=MAX_TERMOS)

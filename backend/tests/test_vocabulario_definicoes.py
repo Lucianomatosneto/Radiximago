@@ -84,7 +84,8 @@ def test_qualquer_pessoa_logada_le_pelo_nome_ou_sinonimo(client, criar_usuario):
     for texto in (f"lesao teste {marca}", f"LESÃO TESTE {marca}", f"Imagem teste {marca}"):
         r = client.get("/vocabulario/definicao", headers=estudante, params={"texto": texto})
         assert r.status_code == 200, (texto, r.text)
-        assert r.json() == {"termo": f"Lesão Teste {marca}", "definicao": DEFINICAO, "fonte": FONTE}
+        assert r.json() == {"termo": f"Lesão Teste {marca}", "definicao": DEFINICAO, "fonte": FONTE,
+                            "idioma_definicao": "pt", "origem": "antiga"}
 
 
 def test_sem_definicao_inativo_ou_inexistente_da_404_igual(client, criar_usuario):

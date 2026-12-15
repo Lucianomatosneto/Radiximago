@@ -126,6 +126,8 @@ O aceite destes Termos **não substitui** a autorização do paciente, da instit
 
 9.3. As curadorias produzidas na Plataforma integram o acervo científico do Rádix Imago. A autoria de cada curadoria é registrada e pode ser reconhecida em publicações, conforme as normas acadêmicas.
 
+9.4. **Aviso de conteúdo indevido.** Se você acredita que uma imagem ou outro conteúdo da Plataforma viola direito autoral seu ou de outra pessoa, pode identificar um paciente ou é impróprio, escreva para **privacidade@radiximago.com.br** dizendo qual é o conteúdo (por exemplo, o endereço da tela ou o número da imagem) e o motivo. O conteúdo pode ser **retirado de circulação** enquanto o aviso é analisado, e a resposta é enviada ao e-mail de quem avisou.
+
 ## 10. Pesquisa científica e dados de uso
 
 10.1. **Dados de uso agregados e sem identificação** (por exemplo, quantidade de curadorias, tempo médio de uso, funções mais usadas) podem ser usados pelo Responsável em relatórios, estudos e publicações científicas.

@@ -24,7 +24,7 @@ sem espacos repetidos) - ver normalizar().
 import re
 import unicodedata
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from sqlalchemy.orm import Mapped, mapped_column
@@ -76,13 +76,48 @@ class TermoVocabulario(Base):
 
 class SinonimoTermo(Base):
     __tablename__ = "sinonimos_termo"
+    __table_args__ = (
+        CheckConstraint("idioma is null or idioma in ('pt','en','es','fr')", name="ck_sinonimos_termo_idioma"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     termo_id: Mapped[int] = mapped_column(Integer, ForeignKey("termos_vocabulario.id", ondelete="CASCADE"), nullable=False, index=True)
     sinonimo: Mapped[str] = mapped_column(String(150), nullable=False)
     sinonimo_normalizado: Mapped[str] = mapped_column(String(150), nullable=False, unique=True, index=True)
+    # 07/12/2026: idioma do sinonimo (pt, en, es, fr). Vazio = portugues
+    # (os sinonimos escritos pelos curadores antes desta data).
+    idioma: Mapped[str | None] = mapped_column(String(2), nullable=True)
+
+    @property
+    def idioma_efetivo(self) -> str:
+        return self.idioma or "pt"
 
     termo = relationship("TermoVocabulario", back_populates="sinonimos")
+
+
+class DefinicaoTermo(Base):
+    """Definicao do termo escrita pela EQUIPE num idioma (07/12/2026).
+
+    A tela mostra a definicao no idioma do site: primeiro esta; senao a
+    definicao antiga (termos_vocabulario.definicao) se for do mesmo idioma;
+    senao a definicao oficial do DeCS (lida do DeCS, nunca copiada para ca)."""
+
+    __tablename__ = "vocabulario_definicao"
+    __table_args__ = (
+        UniqueConstraint("termo_id", "idioma", name="uq_vocabulario_definicao"),
+        CheckConstraint("idioma in ('pt','en','es','fr')", name="ck_vocabulario_definicao_idioma"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    termo_id: Mapped[int] = mapped_column(Integer, ForeignKey("termos_vocabulario.id", ondelete="CASCADE"),
+                                          nullable=False, index=True)
+    idioma: Mapped[str] = mapped_column(String(2), nullable=False)
+    texto: Mapped[str] = mapped_column(Text, nullable=False)
+    fonte: Mapped[str] = mapped_column(String(300), nullable=False)
+    atualizado_por_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id", ondelete="SET NULL"),
+                                                          nullable=True)
+    atualizado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now(),
+                                                           onupdate=func.now())
 
 
 class CurationTermo(Base):

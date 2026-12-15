@@ -469,6 +469,11 @@
           "en": "Administrator took over another curator's record in progress"
         },
         {
+          "valor": "ficha_retomada_da_fila",
+          "pt": "Curador retomou da fila um exame sem reserva ativa",
+          "en": "Curator took a case back from the queue (no active hold)"
+        },
+        {
           "valor": "aparelho_cadastrado",
           "pt": "Aparelho da rede cadastrado",
           "en": "Network device registered"
@@ -649,6 +654,16 @@
           "en": "Panoramic (from the volume) saved to personal folder"
         },
         {
+          "valor": "pasta_recorte_cortes",
+          "pt": "Recorte de cortes salvo na pasta pessoal",
+          "en": "Slice range saved to personal folder"
+        },
+        {
+          "valor": "pasta_angulos_3d",
+          "pt": "Ângulos do 3D salvos na pasta pessoal",
+          "en": "Chosen 3D angles saved to personal folder"
+        },
+        {
           "valor": "pasta_item_baixado",
           "pt": "Item da pasta pessoal baixado (ZIP)",
           "en": "Personal folder item downloaded (ZIP)"
@@ -657,6 +672,16 @@
           "valor": "pasta_prancha_cortes",
           "pt": "Prancha de cortes baixada (PDF)",
           "en": "Slice sheet downloaded (PDF)"
+        },
+        {
+          "valor": "pasta_filme",
+          "pt": "Filme de impressão gerado (PDF)",
+          "en": "Print film generated (PDF)"
+        },
+        {
+          "valor": "pasta_filme_salvo",
+          "pt": "Filme salvo como imagem em Minhas imagens",
+          "en": "Print film saved as image in My images"
         },
         {
           "valor": "pasta_itens_vencidos",
@@ -826,6 +851,11 @@
           "en": "Second-opinion note dismissed"
         },
         {
+          "valor": "ficha_nao_salva_solta",
+          "pt": "Ficha não salva solta (imagem voltou à fila)",
+          "en": "Unsaved record released (image back to queue)"
+        },
+        {
           "valor": "criacao_achado",
           "pt": "Achado criado",
           "en": "Finding created"
@@ -951,6 +981,21 @@
           "valor": "vocabulario_rotulo_conferido",
           "pt": "Nome em outro idioma conferido",
           "en": "Translated label reviewed"
+        },
+        {
+          "valor": "vocabulario_revisao_independente",
+          "pt": "Parecer de revisão independente (kappa)",
+          "en": "Independent review opinion (kappa)"
+        },
+        {
+          "valor": "vocabulario_sinonimos_idioma",
+          "pt": "Idioma dos sinônimos preenchido",
+          "en": "Synonym languages filled in"
+        },
+        {
+          "valor": "vocabulario_definicao_idioma",
+          "pt": "Definição do termo num idioma",
+          "en": "Term definition in a language"
         },
         {
           "valor": "macro_criada",
@@ -1161,6 +1206,7 @@
       "sugestao_professor_enviada": "Profesor envió la ficha al curador",
       "sugestao_professor_guardada": "Profesor guardó la imagen marcada en Mis imágenes",
       "ficha_assumida": "Administrador asumió una ficha en curso de otro curador",
+      "ficha_retomada_da_fila": "Curador retomó de la cola un examen sin reserva activa",
       "aparelho_cadastrado": "Equipo de la red registrado",
       "aparelho_alterado": "Equipo de la red modificado",
       "aparelho_liberado": "Equipo de la red habilitado",
@@ -1197,8 +1243,12 @@
       "pasta_reformatacao": "Reformateo guardado en la carpeta personal",
       "pasta_rotacao3d": "Adquisición en rotación del 3D guardada en la carpeta personal",
       "pasta_panoramica": "Panorámica (a partir del volumen) guardada en la carpeta personal",
+      "pasta_recorte_cortes": "Recorte de cortes guardado en la carpeta personal",
+      "pasta_angulos_3d": "Ángulos del 3D guardados en la carpeta personal",
       "pasta_item_baixado": "Ítem de la carpeta personal descargado (ZIP)",
       "pasta_prancha_cortes": "Lámina de cortes descargada (PDF)",
+      "pasta_filme": "Película de impresión generada (PDF)",
+      "pasta_filme_salvo": "Película guardada como imagen en Mis imágenes",
       "pasta_itens_vencidos": "Ítems de la carpeta personal borrados por el plazo de conservación (1 año)",
       "pasta_item_apagado": "Ítem de la carpeta personal borrado",
       "momento_registrado": "Mejor momento registrado en la Estación",
@@ -1231,6 +1281,7 @@
       "descarte_pos_segunda_opiniao": "Descartada tras segunda opinión",
       "anotacao_segunda_opiniao_incorporada": "Anotación de la segunda opinión incorporada",
       "anotacao_segunda_opiniao_dispensada": "Anotación de la segunda opinión descartada",
+      "ficha_nao_salva_solta": "Ficha no guardada liberada (la imagen volvió a la cola)",
       "criacao_achado": "Hallazgo creado",
       "edicao_achado": "Hallazgo editado",
       "exclusao_achado": "Hallazgo eliminado",
@@ -1267,7 +1318,10 @@
       "sugestao_enviada": "Sugerencia enviada",
       "sugestao_assumida": "El curador asumió la sugerencia del profesor",
       "envio_ao_curador": "Profesor envió la ficha al curador (historial)",
-      "sugestao_andamento_alterado": "Estado de la sugerencia modificado"
+      "sugestao_andamento_alterado": "Estado de la sugerencia modificado",
+      "vocabulario_revisao_independente": "Dictamen de revisión independiente (kappa)",
+      "vocabulario_sinonimos_idioma": "Idioma de los sinónimos completado",
+      "vocabulario_definicao_idioma": "Definición del término en un idioma"
     }
   },
   "fr": {
@@ -1390,6 +1444,7 @@
       "sugestao_professor_enviada": "L’enseignant a envoyé la fiche au curateur",
       "sugestao_professor_guardada": "L’enseignant a gardé l’image marquée dans Mes images",
       "ficha_assumida": "L’administrateur a repris une fiche en cours d’un autre curateur",
+      "ficha_retomada_da_fila": "Le curateur a repris dans la file un examen sans réservation active",
       "aparelho_cadastrado": "Appareil du réseau enregistré",
       "aparelho_alterado": "Appareil du réseau modifié",
       "aparelho_liberado": "Appareil du réseau autorisé",
@@ -1426,8 +1481,12 @@
       "pasta_reformatacao": "Reconstruction enregistrée dans le dossier personnel",
       "pasta_rotacao3d": "Acquisition en rotation de la 3D enregistrée dans le dossier personnel",
       "pasta_panoramica": "Panoramique (à partir du volume) enregistrée dans le dossier personnel",
+      "pasta_recorte_cortes": "Découpe de coupes enregistrée dans le dossier personnel",
+      "pasta_angulos_3d": "Angles du 3D enregistrés dans le dossier personnel",
       "pasta_item_baixado": "Élément du dossier personnel téléchargé (ZIP)",
       "pasta_prancha_cortes": "Planche de coupes téléchargée (PDF)",
+      "pasta_filme": "Film d'impression généré (PDF)",
+      "pasta_filme_salvo": "Film enregistré comme image dans Mes images",
       "pasta_itens_vencidos": "Éléments du dossier personnel supprimés par le délai de conservation (1 an)",
       "pasta_item_apagado": "Élément du dossier personnel supprimé",
       "momento_registrado": "Meilleur moment enregistré dans la Station",
@@ -1460,6 +1519,7 @@
       "descarte_pos_segunda_opiniao": "Écartée après second avis",
       "anotacao_segunda_opiniao_incorporada": "Annotation du second avis intégrée",
       "anotacao_segunda_opiniao_dispensada": "Annotation du second avis écartée",
+      "ficha_nao_salva_solta": "Fiche non enregistrée libérée (l'image est revenue dans la file)",
       "criacao_achado": "Observation créée",
       "edicao_achado": "Observation modifiée",
       "exclusao_achado": "Observation supprimée",
@@ -1496,7 +1556,10 @@
       "sugestao_enviada": "Suggestion envoyée",
       "sugestao_assumida": "Le curateur a repris la suggestion de l’enseignant",
       "envio_ao_curador": "L’enseignant a envoyé la fiche au curateur (historique)",
-      "sugestao_andamento_alterado": "Statut de la suggestion modifié"
+      "sugestao_andamento_alterado": "Statut de la suggestion modifié",
+      "vocabulario_revisao_independente": "Avis de révision indépendante (kappa)",
+      "vocabulario_sinonimos_idioma": "Langue des synonymes renseignée",
+      "vocabulario_definicao_idioma": "Définition du terme dans une langue"
     }
   }
 }

@@ -38,7 +38,7 @@ from app.modules import orthanc_client
 from app.modules.audit_logs import AuditLog
 from app.modules.auth import obter_usuario_atual
 from app.modules.orthanc_references import OrthancReference
-from app.modules.pasta import DIAS_GUARDAR_PASTA, PastaItem, apagar_itens, expira_em
+from app.modules.pasta import DIAS_GUARDAR_PASTA, PastaItem, PastaNome, apagar_itens, expira_em
 from app.modules.reconstrucao.dicom_derivado import gerar_instancia_colorida
 from app.modules.reconstrucao.router import (
     TRAVA,
@@ -49,6 +49,7 @@ from app.modules.reconstrucao.router import (
     calcular_obliqua,
     calcular_panoramica,
     gravar_panoramica,
+    recortar_cortes,
 )
 from app.modules.users import User
 
@@ -144,8 +145,33 @@ def listar_pasta(
                      or_(PastaItem.estudo_origem_uid == estudo, PastaItem.estudo_uid == estudo))
              .order_by(PastaItem.id.desc()).all())
     usados, total_itens = _uso(db, usuario)
+    nome_pasta = db.query(PastaNome.nome).filter(PastaNome.usuario_id == usuario.id, PastaNome.estudo_uid == estudo).scalar() or ""
     return {"itens": [_saida(i) for i in itens], "bytes_usados": usados, "limite_bytes": LIMITE_BYTES,
-            "itens_usados": total_itens, "limite_itens": LIMITE_ITENS, "dias_guarda": DIAS_GUARDAR_PASTA}
+            "itens_usados": total_itens, "limite_itens": LIMITE_ITENS, "dias_guarda": DIAS_GUARDAR_PASTA,
+            "nome_pasta": nome_pasta}
+
+
+class PedidoNomePasta(BaseModel):
+    estudo: str = Field(..., max_length=64, pattern=UID_DICOM)
+    nome: str = Field("", max_length=60, pattern=r"^[\w\s.,()/+-]*$")
+
+
+@router.put("/nome")
+def definir_nome_pasta(pedido: PedidoNomePasta, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    """Nome que a pessoa deu a sua Pasta do exame deste estudo (11/12/2026).
+    So um rotulo pessoal (o estudo ja e anonimo); vazio = sem nome. Um por
+    (pessoa, estudo): se ja existe, atualiza."""
+    nome = pedido.nome.strip()
+    registro = (db.query(PastaNome)
+                .filter(PastaNome.usuario_id == usuario.id, PastaNome.estudo_uid == pedido.estudo)
+                .one_or_none())
+    if registro is None:
+        registro = PastaNome(usuario_id=usuario.id, estudo_uid=pedido.estudo, nome=nome)
+        db.add(registro)
+    else:
+        registro.nome = nome
+    db.commit()
+    return {"nome_pasta": nome}
 
 
 # --------------------------------------------------------------------- reformatacao
@@ -179,6 +205,52 @@ def gerar_reformatacao(pedido: PedidoReformatacao, usuario: User = Depends(obter
         db.add(item)
         _auditar(db, usuario, "pasta_reformatacao", ref.id,
                  f"Reformatacao na pasta pessoal: {len(r.instancias)} cortes, a cada {pedido.intervalo_mm:g} mm, {r.faixa}.")
+        db.commit()
+        db.refresh(item)
+        return _saida(item)
+    finally:
+        TRAVA.release()
+
+
+# --------------------------------------------------------------------- recorte de cortes
+class PedidoRecorteCortes(BaseModel):
+    serie_uid: str = Field(..., max_length=64, pattern=UID_DICOM)
+    # 1-based, inclusivo (como a pessoa vê os cortes na Estação: "corte 1..N")
+    primeiro: int = Field(..., ge=1)
+    ultimo: int = Field(..., ge=1)
+    nome: str = Field("", max_length=40, pattern=r"^[\w\s.,()/+-]*$")
+
+
+@router.post("/recorte-cortes", status_code=201)
+def gerar_recorte_cortes(pedido: PedidoRecorteCortes, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    """
+    RECORTE DE CORTES (08/12/2026): salva na pasta pessoal um recorte contíguo
+    [primeiro..ultimo] da série aberta (qualquer perfil). Os cortes são copiados
+    fiéis (sem recálculo de pixels) para uma série nova no estudo privado do dono.
+    Depois, a prancha em PDF sai pelo fluxo que já existe (GET /pasta/{id}/prancha).
+    """
+    if pedido.primeiro > pedido.ultimo:
+        raise HTTPException(status_code=422, detail="O primeiro corte precisa vir antes do último.")
+    ref = _exame_da_serie(db, pedido.serie_uid, usuario)
+    _conferir_espaco(db, usuario)
+    if not TRAVA.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail="Há outra reconstrução em andamento no servidor; tente de novo em instantes.")
+    try:
+        estudo_uid, numero = _estudo_privado(db, usuario, ref)
+        try:
+            r = recortar_cortes(ref.orthanc_id, pedido.serie_uid, pedido.primeiro, pedido.ultimo, pedido.nome.strip(), numero, estudo_uid)
+        except ValueError as erro:
+            raise HTTPException(status_code=422, detail=str(erro)) from erro
+        item = PastaItem(
+            usuario_id=usuario.id, orthanc_reference_id=ref.id, estudo_origem_uid=ref.study_instance_uid,
+            estudo_uid=estudo_uid, serie_uid=r.serie_uid, numero_serie=numero, tipo="recorte",
+            nome=pedido.nome.strip(),
+            parametros={"primeiro": r.primeiro, "ultimo": r.ultimo, "total_origem": r.total_origem},
+            total_imagens=len(r.instancias), bytes=r.bytes_gravados, instancias_orthanc=r.instancias,
+        )
+        db.add(item)
+        _auditar(db, usuario, "pasta_recorte_cortes", ref.id,
+                 f"Recorte na pasta pessoal: cortes {r.primeiro} a {r.ultimo} de {r.total_origem} ({len(r.instancias)} cortes).")
         db.commit()
         db.refresh(item)
         return _saida(item)
@@ -321,6 +393,182 @@ def gerar_rotacao(
     return _saida(item)
 
 
+# --------------------------------------------------------------------- angulos do 3D escolhidos
+class PedidoAngulos3d(BaseModel):
+    serie_uid: str = Field(..., max_length=64, pattern=UID_DICOM)
+    # os momentos (angulos capturados) escolhidos, na ordem desejada
+    momento_ids: list[int] = Field(..., min_length=1, max_length=4 * MAX_POR_DIRECAO + 1)
+    nome: str = Field("", max_length=40, pattern=r"^[\w\s.,()/+-]*$")
+
+
+@router.post("/angulos-3d", status_code=201)
+def gerar_angulos_3d(pedido: PedidoAngulos3d, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    """
+    ANGULOS DO 3D ESCOLHIDOS (09/12/2026, Fase 3): salva na pasta pessoal os
+    angulos que a pessoa escolheu (os "momentos" capturados na Estacao), como
+    uma serie de imagens DICOM Secondary Capture coloridas no estudo privado do
+    dono. Diferente de /rotacao (volta automatica), aqui sao os angulos a dedo.
+    A imagem ja esta salva como momento, entao nao ha reenvio. A prancha em PDF
+    sai depois pela Minha pasta (fluxo que ja existe).
+    """
+    # import local: momentos_router importa deste modulo (evita ciclo no topo)
+    from app.modules.momentos_router import momentos_para_prancha
+    ref = _exame_da_serie(db, pedido.serie_uid, usuario)
+    _conferir_espaco(db, usuario)
+    momentos = momentos_para_prancha(db, usuario, pedido.momento_ids)
+    if not momentos:
+        raise HTTPException(status_code=404, detail="Nenhum momento encontrado para salvar.")
+    g = _geometria(ref)
+    estudo_uid, numero = _estudo_privado(db, usuario, ref)
+    serie_uid = generate_uid()
+    nome = pedido.nome.strip()
+    descricao = f"RADIX - Angulos do 3D {nome}".strip() if nome else "RADIX - Angulos do 3D"
+    derivacao = (
+        f"Angulos do 3D escolhidos (Estacao de trabalho, Radix Imago) da serie "
+        f"{g.primeiro.SeriesInstanceUID}: {len(momentos)} imagens renderizadas na tela, selecionadas pela pessoa."
+    )
+    enviados: list[str] = []
+    total_bytes = 0
+    try:
+        for i, m in enumerate(momentos):
+            with Image.open(io.BytesIO(m.imagem_png)) as img:
+                pixels = np.asarray(img.convert("RGB"))
+            rotulo = (m.estrutura or m.descricao or f"Angulo {i + 1}")[:64]
+            conteudo = gerar_instancia_colorida(g.primeiro, pixels, serie_uid, numero, descricao, i + 1, derivacao,
+                                                rotulo, estudo_uid)
+            total_bytes += len(conteudo)
+            enviados.append(orthanc_client.enviar_instancia(conteudo)["ID"])
+    except Exception:
+        for ident in enviados:  # nao deixa meia serie para tras
+            try:
+                orthanc_client.excluir_instancia(ident)
+            except Exception:  # noqa: S110 - limpeza best effort
+                pass
+        raise
+    item = PastaItem(
+        usuario_id=usuario.id, orthanc_reference_id=ref.id, estudo_origem_uid=ref.study_instance_uid,
+        estudo_uid=estudo_uid, serie_uid=serie_uid, numero_serie=numero, tipo="angulo3d", nome=nome,
+        parametros={"momentos": len(momentos)},
+        total_imagens=len(enviados), bytes=total_bytes, instancias_orthanc=enviados,
+    )
+    db.add(item)
+    _auditar(db, usuario, "pasta_angulos_3d", ref.id,
+             f"Angulos do 3D escolhidos salvos na pasta pessoal: {len(enviados)} imagens.")
+    db.commit()
+    db.refresh(item)
+    return _saida(item)
+
+
+# --------------------------------------------------------------------- filme (Grupo E, 13/12/2026)
+@router.get("/filme")
+def filme_da_pasta(
+    item: list[int] = Query(..., description="IDs dos itens da pasta que entram no filme"),
+    colunas: int = Query(..., ge=1, le=4),
+    linhas: int = Query(..., ge=1, le=5),
+    titulo: str | None = Query(None, max_length=90),
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """FILME DE IMPRESSÃO (Grupo E): monta as imagens dos itens ESCOLHIDOS num
+    layout colunas x linhas (1x1, 1x2, 2x1, 2x2, 2x3, 3x3, 3x4, 4x5) e devolve
+    o PDF. Só do dono dos itens. Reusa o motor da prancha (prancha_cortes)."""
+    from app.modules.prancha_cortes import LAYOUTS_FILME, MAX_CORTES_PRANCHA, corte_do_dicom, filme_em_pdf
+
+    if (colunas, linhas) not in LAYOUTS_FILME:
+        raise HTTPException(status_code=422, detail="Layout de filme não suportado.")
+    if not item:
+        raise HTTPException(status_code=422, detail="Escolha ao menos um item para o filme.")
+    cortes = []
+    for item_id in item:
+        it = _item_do_dono(db, item_id, usuario)  # 404 se não for do dono
+        for ident in list(it.instancias_orthanc):
+            if len(cortes) >= MAX_CORTES_PRANCHA:
+                break
+            try:
+                cortes.append(corte_do_dicom(orthanc_client.obter_arquivo_instancia(ident)))
+            except Exception:  # noqa: BLE001 - imagem ilegível: o filme sai sem ela
+                continue
+    if not cortes:
+        raise HTTPException(status_code=502, detail="Não foi possível ler as imagens escolhidas.")
+    titulo_final = (titulo or f"Filme · {len(cortes)} imagens")[:90]
+    pdf = filme_em_pdf(cortes, titulo_final, colunas, linhas)
+    db.add(AuditLog(usuario_id=usuario.id, acao="pasta_filme", entidade="pasta_item", entidade_id=item[0],
+                    resultado="sucesso",
+                    detalhes=f"Filme de impressão {colunas}x{linhas}: {len(cortes)} imagens de {len(item)} itens."))
+    db.commit()
+    return Response(content=pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": disposicao_de_arquivo("radix-filme.pdf", baixar=True)})
+
+
+# ----------------------------------------------- salvar o filme como imagem (Grupo E, Fase 3)
+class PedidoFilmeSalvar(BaseModel):
+    serie_uid: str = Field(..., max_length=64, pattern=UID_DICOM)
+    nome: str = Field("", max_length=40, pattern=r"^[\w\s.,()/+-]*$")
+    colunas: int = Field(..., ge=1, le=4)
+    linhas: int = Field(..., ge=1, le=5)
+    # os itens que entraram no filme, só para rastreabilidade (auditoria)
+    itens: list[int] = Field(..., min_length=1, max_length=200)
+
+
+@router.post("/filme/salvar", status_code=201)
+def salvar_filme(
+    dados: str = Form(..., max_length=20000),
+    imagem: UploadFile = File(...),
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """SALVAR O FILME COMO IMAGEM (Grupo E, Fase 3): recebe a grade do filme já
+    montada na tela (um PNG) e guarda em Minhas imagens como uma imagem
+    (tipo "filme"), que abre no visualizador, serve aos modos do Radix e pode ser
+    compartilhada pelo fluxo de imagem que já existe. Mesmo caminho de
+    armazenamento da rotação 3D (imagem feita na tela -> instância no Orthanc)."""
+    from app.modules.prancha_cortes import LAYOUTS_FILME
+
+    try:
+        pedido = PedidoFilmeSalvar.model_validate(json.loads(dados))
+    except (ValueError, ValidationError) as erro:
+        raise HTTPException(status_code=422, detail="Dados do filme inválidos.") from erro
+    if (pedido.colunas, pedido.linhas) not in LAYOUTS_FILME:
+        raise HTTPException(status_code=422, detail="Layout de filme não suportado.")
+    ref = _exame_da_serie(db, pedido.serie_uid, usuario)
+    _conferir_espaco(db, usuario)
+    for item_id in pedido.itens:  # confere que cada item é do dono (404 se não for)
+        _item_do_dono(db, item_id, usuario)
+    pixels = _ler_png(imagem)
+    g = _geometria(ref)
+    estudo_uid, numero = _estudo_privado(db, usuario, ref)
+    serie_uid = generate_uid()
+    nome = pedido.nome.strip()
+    descricao = f"RADIX - Filme {nome}".strip() if nome else "RADIX - Filme de impressão"
+    derivacao = (
+        f"Filme de impressao (Estacao de trabalho, Radix Imago) layout {pedido.colunas}x{pedido.linhas} "
+        f"a partir de {len(pedido.itens)} item(ns) da pasta. Grade montada na tela."
+    )
+    conteudo = gerar_instancia_colorida(g.primeiro, pixels, serie_uid, numero, descricao, 1, derivacao,
+                                        "Filme", estudo_uid)
+    ident = orthanc_client.enviar_instancia(conteudo)["ID"]
+    try:
+        item = PastaItem(
+            usuario_id=usuario.id, orthanc_reference_id=ref.id, estudo_origem_uid=ref.study_instance_uid,
+            estudo_uid=estudo_uid, serie_uid=serie_uid, numero_serie=numero, tipo="filme", nome=nome,
+            parametros={"colunas": pedido.colunas, "linhas": pedido.linhas, "itens": list(pedido.itens),
+                        "rotulos": ["Filme"]},
+            total_imagens=1, bytes=len(conteudo), instancias_orthanc=[ident],
+        )
+        db.add(item)
+        _auditar(db, usuario, "pasta_filme_salvo", ref.id,
+                 f"Filme salvo em Minhas imagens: layout {pedido.colunas}x{pedido.linhas}, {len(pedido.itens)} item(ns).")
+        db.commit()
+    except Exception:  # não deixa instância órfã no Orthanc se o banco falhar
+        try:
+            orthanc_client.excluir_instancia(ident)
+        except Exception:  # noqa: S110 - limpeza best effort
+            pass
+        raise
+    db.refresh(item)
+    return _saida(item)
+
+
 # --------------------------------------------------------------------- ver, baixar, apagar
 @router.get("/{item_id}/imagem/{n}")
 def imagem_do_item(item_id: int, n: int = Path(..., ge=1, le=10000), usuario: User = Depends(obter_usuario_atual),
@@ -349,7 +597,7 @@ def zip_do_item(item_id: int, usuario: User = Depends(obter_usuario_atual), db: 
                     headers={"Content-Disposition": disposicao_de_arquivo(nome, baixar=True)})
 
 
-NOMES_TIPO = {"reformatacao": "Reformatação", "panoramica": "Panorâmica e cortes transversais", "rotacao": "Rotação 3D"}
+NOMES_TIPO = {"reformatacao": "Reformatação", "panoramica": "Panorâmica e cortes transversais", "rotacao": "Rotação 3D", "recorte": "Recorte de cortes", "angulo3d": "Ângulos do 3D"}
 
 
 @router.get("/{item_id}/prancha")

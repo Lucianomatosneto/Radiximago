@@ -8,7 +8,7 @@ ficha.
 from datetime import datetime, timezone
 
 from fastapi import Depends, HTTPException, Query, Response
-from sqlalchemy import and_, func, or_
+from sqlalchemy import and_, func, not_, or_
 from sqlalchemy.orm import Session
 
 from app.core.cabecalhos import disposicao_de_arquivo
@@ -30,7 +30,7 @@ from app.modules.curations import (
 
 from app.modules.vocabulario import CurationTermo
 from app.modules.achados import Achado, ErroTecnico
-from .common import STATUS_EDITAVEIS, _buscar_ficha
+from .common import STATUS_EDITAVEIS, _buscar_ficha, limite_reserva, reserva_ativa_em
 from .router import router
 
 
@@ -119,43 +119,48 @@ def listar_pendentes(
     pelo recorte (roteiro recortar_molduras.py) - ver geometria_imagem.py.
     """
 
-    # etapa C (08/11/2026): entram tambem as SUGESTOES de professor ja
-    # enviadas e ainda nao assumidas por um curador (ficha ja preenchida)
-    sugestao_aguardando = and_(
-        Curation.sugestao_enviada_em.isnot(None),
-        Curation.status == StatusCuradoria.EM_ANALISE.value,
-        Curation.curador_id.is_(None),
+    # 15/12/2026 (pedido do Luciano): ABRIR nao reserva mais - so o Salvar
+    # reserva, e a reserva vale UMA SEMANA. "Reserva ativa" = a ficha foi salva
+    # (salvo_em) ha menos de 7 dias. Sem reserva ativa, o exame fica na fila
+    # geral; depois de uma semana sem finalizar, volta para a fila.
+    # reserva ativa = um curador DONO (curador_id) salvou ha menos de 7 dias.
+    # Exige curador_id: uma sugestao de professor enviada mas ainda nao assumida
+    # (curador_id NULL) nunca conta como reservada, mesmo com salvo_em preenchido.
+    reserva_ativa_sql = and_(
+        Curation.curador_id.isnot(None),
+        Curation.salvo_em.isnot(None),
+        Curation.salvo_em >= limite_reserva(),
     )
+    # rascunho PRIVADO do professor (criado e ainda nao enviado) nunca entra na
+    # fila do curador
+    rascunho_professor = and_(
+        Curation.sugerida_por_id.isnot(None),
+        Curation.sugestao_enviada_em.is_(None),
+    )
+    editavel = Curation.status.in_(STATUS_EDITAVEIS)
+    # disponivel na fila geral: editavel, SEM reserva ativa e nao e rascunho
+    # privado de professor (inclui exame nunca curado, aberto e nao salvo, ou com
+    # a reserva de 7 dias ja expirada - de qualquer curador)
+    disponivel = and_(editavel, not_(reserva_ativa_sql), not_(rascunho_professor))
+    # minhas reservas ativas (para continuar): eu salvei e a semana ainda vale
+    minha_reserva = and_(Curation.curador_id == usuario.id, reserva_ativa_sql, editavel)
+    # o administrador ve tambem as reservas ativas de QUALQUER curador
+    if _perfil(usuario) == "administrador":
+        minha_reserva = and_(reserva_ativa_sql, editavel)
     # Tomografia (18/11/2026): um exame em volume entra na fila como UM item -
     # o primeiro corte que chegou (os demais cortes da mesma serie ficam fora
     # da fila; a ficha dele vale para o exame inteiro e o visualizador abre
     # o estudo completo). Radiografias nao sao afetadas (em_volume = falso).
     nao_e_corte_seguinte = filtro_exame_unico()
-    # 23/11/2026 (pedido do Luciano): abrir uma imagem ja cria a ficha; quem
-    # saia sem aprovar perdia a imagem de vista. As fichas EM ANDAMENTO do
-    # PROPRIO curador voltam para a fila, para continuar (as de outro
-    # curador continuam fora - cada um cuida das suas).
-    minha_em_andamento = and_(
-        Curation.curador_id == usuario.id,
-        Curation.status.in_(STATUS_EDITAVEIS),
-    )
-    # 24/11/2026 (pedido do Luciano, opcao A): o ADMINISTRADOR ve tambem as
-    # fichas em andamento de QUALQUER curador (ex.: as 2 tomografias abertas
-    # pelo "Curador Demonstracao"); ao abrir, ele assume a ficha (ficha.py).
-    if _perfil(usuario) == "administrador":
-        minha_em_andamento = and_(
-            Curation.curador_id.isnot(None),
-            Curation.status.in_(STATUS_EDITAVEIS),
-        )
     if tipo is not None and tipo not in FILTROS_TIPO:
         raise HTTPException(status_code=422, detail="Modalidade desconhecida.")
     # modalidade preliminar (23/11/2026): a sugestao de professor ja tem o
     # tipo na ficha; as demais usam o tipo conhecido na entrada da imagem
     tipo_da_fila = func.coalesce(Curation.tipo_radiografia, OrthancReference.tipo_preliminar, NAO_INFORMADO)
     consulta_toda = (
-        db.query(OrthancReference, Curation.id, Curation.sugerida_por_id, tipo_da_fila, Curation.curador_id)
+        db.query(OrthancReference, Curation.id, Curation.sugerida_por_id, tipo_da_fila, Curation.curador_id, Curation.salvo_em)
         .outerjoin(Curation, Curation.orthanc_reference_id == OrthancReference.id)
-        .filter(or_(Curation.id.is_(None), sugestao_aguardando, minha_em_andamento))
+        .filter(or_(Curation.id.is_(None), disponivel, minha_reserva))
         .filter(OrthancReference.ativo.is_(True))
         # etapa B (08/11/2026): imagens "so para mim" e em analise nao entram
         .filter(OrthancReference.destino == DestinoImagem.FILA.value)
@@ -200,6 +205,7 @@ def listar_pendentes(
                 Curation.curador_id.isnot(None),
                 Curation.curador_id != usuario.id,
                 Curation.status.in_(STATUS_EDITAVEIS),
+                reserva_ativa_sql,
                 OrthancReference.ativo.is_(True),
                 OrthancReference.destino == DestinoImagem.FILA.value,
                 nao_e_corte_seguinte,
@@ -216,7 +222,7 @@ def listar_pendentes(
     cortes = contar_cortes(db, [ref for ref, *_ in registros])
 
     ids_nomes = {sid for _, _, sid, *_ in registros if sid} | {
-        cid for *_, cid in registros if cid is not None and cid != usuario.id}
+        cid for *_, cid, _ in registros if cid is not None and cid != usuario.id}
     nomes = {u.id: u.nome for u in db.query(User).filter(User.id.in_(ids_nomes))} if ids_nomes else {}
     itens = [
         {
@@ -234,13 +240,13 @@ def listar_pendentes(
             "cortes": cortes[ref.id],
             # modalidade preliminar (23/11/2026); None = nao informado
             "tipo_preliminar": None if tipo_item == NAO_INFORMADO else tipo_item,
-            # ficha que ESTE curador ja abriu e nao terminou (continuar)
-            "em_andamento": curation_id is not None and curador_id == usuario.id,
-            # ficha em andamento de OUTRO curador (so o administrador ve):
-            # nome de quem esta com ela; abrir = assumir (24/11/2026)
-            "em_andamento_de": nomes.get(curador_id) if curation_id is not None and curador_id not in (None, usuario.id) else None,
+            # 15/12/2026: ficha que ESTE curador SALVOU e cuja reserva (uma
+            # semana) ainda vale - aparece como "continuar"
+            "em_andamento": curation_id is not None and curador_id == usuario.id and reserva_ativa_em(salvo_item),
+            # reserva ativa de OUTRO curador (so o administrador ve)
+            "em_andamento_de": nomes.get(curador_id) if curation_id is not None and curador_id not in (None, usuario.id) and reserva_ativa_em(salvo_item) else None,
         }
-        for ref, curation_id, sugerida_por_id, tipo_item, curador_id in registros
+        for ref, curation_id, sugerida_por_id, tipo_item, curador_id, salvo_item in registros
     ]
 
     return {
@@ -650,6 +656,11 @@ def obter_ficha(
         "curador_id": ficha.curador_id,
         "criado_em": ficha.criado_em.isoformat() if ficha.criado_em else None,
         "atualizado_em": ficha.atualizado_em.isoformat() if ficha.atualizado_em else None,
+        # item 5: a tela sabe se a ficha ja foi salva (rascunho) ou e so uma
+        # reserva aberta (solta ao sair sem salvar)
+        "salvo_em": ficha.salvo_em.isoformat() if ficha.salvo_em else None,
+        # P7 (13/12/2026): modo de curadoria ('completa' ou 'metadados')
+        "modo_curadoria": ficha.modo_curadoria,
         # secao unica "Achados" (ver ficha._sincronizar_achados)
         "achados": [
             {

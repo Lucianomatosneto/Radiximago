@@ -84,7 +84,7 @@ describe('valores', () => {
     await abrir()
     const fixos = secao('Valores fixos do sistema')
     const tipos = within(fixos).getByText('Modalidades de radiografia').nextElementSibling as HTMLElement
-    expect([...tipos.children].map((c) => c.getAttribute('title'))).toEqual(['periapical', 'panoramica', 'interproximal', 'oclusal', 'tomografia'])
+    expect([...tipos.children].map((c) => c.getAttribute('title'))).toEqual(['periapical', 'panoramica', 'interproximal', 'oclusal', 'tomografia', 'ressonancia'])
     expect(within(tipos).getByTitle('panoramica').textContent).toBe('Panorâmica')
     const status = within(fixos).getByText('Status de curadoria').nextElementSibling as HTMLElement
     expect(status.children).toHaveLength(7) // + arquivada (18/11/2026)

@@ -1,0 +1,236 @@
+"""
+Item 5 (08/12/2026) - "so reserva ao Salvar".
+
+Regra de negocio:
+- Abrir uma imagem cria uma ficha EM_ANALISE, mas ela ainda NAO esta salva
+  (salvo_em = NULL): e so uma reserva aberta.
+- O primeiro Salvar (PATCH) fixa salvo_em: a ficha vira rascunho e fica
+  reservada para o curador reabrir.
+- Sair sem salvar chama POST /curation/{id}/soltar, que APAGA a ficha nao
+  salva -> a imagem volta para a fila.
+- Soltar NAO apaga uma ficha ja salva, nem a ficha de outro curador.
+"""
+
+from app.modules.curations import Curation, StatusCuradoria
+from app.modules.users import UserRole
+from tests.conftest import cabecalho_auth, obter_token
+
+
+def _abrir(client, token, referencia_id):
+    """Abre a imagem (cria a ficha) e devolve o curation_id."""
+    resposta = client.post(
+        f"/curation/{referencia_id}",
+        headers=cabecalho_auth(token),
+        json={"tipo_radiografia": "periapical"},
+    )
+    assert resposta.status_code == 200, resposta.text
+    return resposta.json()["curation_id"]
+
+
+def test_abrir_imagem_nao_marca_salvo_em(client, db, criar_usuario, criar_referencia):
+    """Abrir cria a ficha, mas salvo_em continua NULL (reserva nao salva)."""
+    usuario = criar_usuario(perfil=UserRole.curador)
+    token = obter_token(client, usuario.email)
+    referencia = criar_referencia()
+
+    curation_id = _abrir(client, token, referencia.id)
+
+    db.expire_all()
+    ficha = db.query(Curation).filter(Curation.id == curation_id).first()
+    assert ficha is not None
+    assert ficha.salvo_em is None
+
+
+def test_salvar_marca_salvo_em(client, db, criar_usuario, criar_referencia):
+    """O primeiro PATCH (Salvar) fixa salvo_em: a ficha vira rascunho."""
+    usuario = criar_usuario(perfil=UserRole.curador)
+    token = obter_token(client, usuario.email)
+    referencia = criar_referencia()
+    curation_id = _abrir(client, token, referencia.id)
+
+    resposta = client.patch(
+        f"/curation/{curation_id}",
+        headers=cabecalho_auth(token),
+        json={"tipo_radiografia": "panoramica"},
+    )
+    assert resposta.status_code == 200, resposta.text
+    assert resposta.json()["salvo_em"] is not None
+
+    db.expire_all()
+    ficha = db.query(Curation).filter(Curation.id == curation_id).first()
+    assert ficha.salvo_em is not None
+
+
+def test_modo_curadoria_completa_por_padrao_e_vira_metadados(client, db, criar_usuario, criar_referencia):
+    """P7 (13/12/2026): a ficha nasce 'completa'; o PATCH pode marcar 'metadados'
+    (curadoria só por anonimização + metadados). Valor inválido é recusado."""
+    usuario = criar_usuario(perfil=UserRole.curador)
+    token = obter_token(client, usuario.email)
+    referencia = criar_referencia()
+    curation_id = _abrir(client, token, referencia.id)
+
+    # nasce como curadoria completa
+    ficha = db.query(Curation).filter(Curation.id == curation_id).first()
+    assert ficha.modo_curadoria == "completa"
+
+    # marca como 'metadados' e a resposta reflete
+    resposta = client.patch(
+        f"/curation/{curation_id}",
+        headers=cabecalho_auth(token),
+        json={"modo_curadoria": "metadados"},
+    )
+    assert resposta.status_code == 200, resposta.text
+    assert resposta.json()["modo_curadoria"] == "metadados"
+    db.expire_all()
+    assert db.query(Curation).filter(Curation.id == curation_id).first().modo_curadoria == "metadados"
+
+    # a ficha completa (GET) também expõe o modo
+    completa = client.get(f"/curation/{curation_id}", headers=cabecalho_auth(token))
+    assert completa.status_code == 200, completa.text
+    assert completa.json()["modo_curadoria"] == "metadados"
+
+    # valor fora dos dois permitidos é recusado (422)
+    ruim = client.patch(
+        f"/curation/{curation_id}",
+        headers=cabecalho_auth(token),
+        json={"modo_curadoria": "qualquer"},
+    )
+    assert ruim.status_code == 422
+
+
+def test_soltar_apaga_ficha_nao_salva(client, db, criar_usuario, criar_referencia):
+    """Soltar uma ficha nunca salva apaga ela -> imagem volta a fila."""
+    usuario = criar_usuario(perfil=UserRole.curador)
+    token = obter_token(client, usuario.email)
+    referencia = criar_referencia()
+    curation_id = _abrir(client, token, referencia.id)
+
+    resposta = client.post(
+        f"/curation/{curation_id}/soltar",
+        headers=cabecalho_auth(token),
+    )
+    assert resposta.status_code == 204, resposta.text
+
+    db.expire_all()
+    ficha = db.query(Curation).filter(Curation.id == curation_id).first()
+    assert ficha is None
+
+    # a imagem voltou a fila: da pra abrir de novo (criar outra ficha)
+    novo_id = _abrir(client, token, referencia.id)
+    assert novo_id != curation_id
+
+
+def test_soltar_nao_apaga_ficha_salva(client, db, criar_usuario, criar_referencia):
+    """Ficha ja salva (rascunho) NAO e apagada pelo soltar (requisito 5.2)."""
+    usuario = criar_usuario(perfil=UserRole.curador)
+    token = obter_token(client, usuario.email)
+    referencia = criar_referencia()
+    curation_id = _abrir(client, token, referencia.id)
+
+    client.patch(
+        f"/curation/{curation_id}",
+        headers=cabecalho_auth(token),
+        json={"tipo_radiografia": "panoramica"},
+    )
+
+    resposta = client.post(
+        f"/curation/{curation_id}/soltar",
+        headers=cabecalho_auth(token),
+    )
+    assert resposta.status_code == 204, resposta.text
+
+    db.expire_all()
+    ficha = db.query(Curation).filter(Curation.id == curation_id).first()
+    assert ficha is not None
+    assert ficha.salvo_em is not None
+
+
+def test_soltar_de_outro_curador_nao_apaga(client, db, criar_usuario, criar_referencia):
+    """Um curador nao solta a ficha aberta por outro curador."""
+    dono = criar_usuario(perfil=UserRole.curador)
+    outro = criar_usuario(perfil=UserRole.curador)
+    token_dono = obter_token(client, dono.email)
+    token_outro = obter_token(client, outro.email)
+    referencia = criar_referencia()
+    curation_id = _abrir(client, token_dono, referencia.id)
+
+    resposta = client.post(
+        f"/curation/{curation_id}/soltar",
+        headers=cabecalho_auth(token_outro),
+    )
+    assert resposta.status_code == 204, resposta.text
+
+    db.expire_all()
+    ficha = db.query(Curation).filter(Curation.id == curation_id).first()
+    assert ficha is not None  # continua reservada ao dono
+
+
+# ---------------------------------------------------------------------------
+# Governanca da reserva (15/12/2026, pedido do Luciano): "so o Salvar reserva;
+# a reserva vale uma semana; quem salva primeiro fica com o exame".
+# ---------------------------------------------------------------------------
+
+
+def test_salvar_reserva_o_exame_e_bloqueia_outro_curador(client, db, criar_usuario, criar_referencia):
+    """O primeiro Salvar reserva o exame por uma semana: enquanto a reserva
+    esta ativa, outro curador nao consegue abrir (409) nem salvar por cima."""
+    dono = criar_usuario(perfil=UserRole.curador)
+    outro = criar_usuario(perfil=UserRole.curador)
+    tok_dono = obter_token(client, dono.email)
+    tok_outro = obter_token(client, outro.email)
+    referencia = criar_referencia()
+    curation_id = _abrir(client, tok_dono, referencia.id)
+    # dono salva -> reserva ativa
+    salvar = client.patch(f"/curation/{curation_id}", headers=cabecalho_auth(tok_dono),
+                          json={"tipo_radiografia": "panoramica"})
+    assert salvar.status_code == 200, salvar.text
+    # outro nao abre o exame reservado
+    r_abrir = client.post(f"/curation/{referencia.id}", headers=cabecalho_auth(tok_outro), json={})
+    assert r_abrir.status_code == 409, r_abrir.text
+    # outro nao salva por cima
+    r_salvar = client.patch(f"/curation/{curation_id}", headers=cabecalho_auth(tok_outro),
+                            json={"tipo_radiografia": "oclusal"})
+    assert r_salvar.status_code == 409, r_salvar.text
+
+
+def test_primeiro_a_salvar_fica_com_a_ficha(client, db, criar_usuario, criar_referencia):
+    """Dois curadores abrem o mesmo exame (abrir nao reserva). Quem salvar
+    primeiro fica com ele; o outro e bloqueado ao tentar salvar (409)."""
+    a = criar_usuario(perfil=UserRole.curador)
+    b = criar_usuario(perfil=UserRole.curador)
+    tok_a = obter_token(client, a.email)
+    tok_b = obter_token(client, b.email)
+    referencia = criar_referencia()
+    cid = _abrir(client, tok_a, referencia.id)
+    # B abre o mesmo exame: sem reserva ativa, assume a ficha (retomada, 200)
+    rb = client.post(f"/curation/{referencia.id}", headers=cabecalho_auth(tok_b), json={})
+    assert rb.status_code == 200, rb.text
+    assert rb.json()["curation_id"] == cid
+    # A salva primeiro -> a ficha fica com A
+    ra = client.patch(f"/curation/{cid}", headers=cabecalho_auth(tok_a),
+                      json={"tipo_radiografia": "panoramica"})
+    assert ra.status_code == 200, ra.text
+    db.expire_all()
+    assert db.query(Curation).filter(Curation.id == cid).first().curador_id == a.id
+    # B tenta salvar depois -> 409 (A ja reservou)
+    rb2 = client.patch(f"/curation/{cid}", headers=cabecalho_auth(tok_b),
+                       json={"tipo_radiografia": "oclusal"})
+    assert rb2.status_code == 409, rb2.text
+
+
+def test_administrador_edita_ficha_reservada_sem_tirar_do_dono(client, db, criar_usuario, criar_referencia):
+    """O administrador pode editar uma ficha reservada por outro curador, e
+    isso NAO transfere a autoria (so 'assumir' na abertura transfere)."""
+    dono = criar_usuario(perfil=UserRole.curador)
+    admin = criar_usuario(perfil=UserRole.administrador)
+    tok_dono = obter_token(client, dono.email)
+    tok_admin = obter_token(client, admin.email)
+    referencia = criar_referencia()
+    cid = _abrir(client, tok_dono, referencia.id)
+    client.patch(f"/curation/{cid}", headers=cabecalho_auth(tok_dono),
+                 json={"tipo_radiografia": "panoramica"})
+    r = client.patch(f"/curation/{cid}", headers=cabecalho_auth(tok_admin),
+                     json={"tipo_radiografia": "oclusal"})
+    assert r.status_code == 200, r.text
+    db.expire_all()
+    assert db.query(Curation).filter(Curation.id == cid).first().curador_id == dono.id

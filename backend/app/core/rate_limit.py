@@ -32,6 +32,7 @@ test_2_4_1_limite_geral_em_todas_as_rotas). O vigia usa o mesmo contador
 da biblioteca, entao `limiter.reset()` zera os dois.
 """
 
+import ipaddress
 import threading
 
 from fastapi import HTTPException, Request
@@ -64,12 +65,31 @@ MAX_ZIPS_SIMULTANEOS = 2      # ZIPs sendo montados ao mesmo tempo no servidor
 MENSAGEM_LIMITE = "Muitos pedidos em pouco tempo. Aguarde alguns minutos e tente novamente."
 
 
+def endereco_agrupado(endereco: str) -> str:
+    """Endereco de rede usado como chave dos limites sem login.
+
+    IPv6 (13/12/2026): um unico cliente costuma receber um bloco /64 inteiro
+    (18 quintilhoes de enderecos) e pode trocar de endereco a cada tentativa.
+    Por isso os enderecos IPv6 sao contados pelo bloco /64, e nao um a um.
+    IPv4 (e IPv6 que apenas "embrulha" um IPv4) continua endereco a endereco.
+    Texto que nao e endereco (ex.: "testclient") volta igual."""
+    try:
+        ip = ipaddress.ip_address(endereco)
+    except ValueError:
+        return endereco
+    if isinstance(ip, ipaddress.IPv6Address):
+        if ip.ipv4_mapped is not None:
+            return str(ip.ipv4_mapped)
+        return str(ipaddress.IPv6Network(f"{ip}/64", strict=False))
+    return str(ip)
+
+
 def chave_do_pedido(request: Request) -> str:
-    """Conta do usuario logado; sem login, o endereco de rede."""
+    """Conta do usuario logado; sem login, o endereco de rede (IPv6 por bloco /64)."""
     from app.core.registro_seguranca import usuario_do_pedido
 
     usuario_id = usuario_do_pedido(request)
-    return f"u:{usuario_id}" if usuario_id is not None else get_remote_address(request)
+    return f"u:{usuario_id}" if usuario_id is not None else endereco_agrupado(get_remote_address(request))
 
 
 limiter = Limiter(key_func=chave_do_pedido)

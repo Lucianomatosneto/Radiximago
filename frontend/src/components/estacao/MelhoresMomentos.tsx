@@ -64,7 +64,7 @@ function MiniaturaMomento({ id, alt }: { id: number; alt: string }) {
   return src ? <img src={src} alt={alt} className="h-12 w-12 shrink-0 rounded-md bg-black object-cover" /> : <span className="h-12 w-12 shrink-0 rounded-md bg-black/50" />
 }
 
-export default function MelhoresMomentos({ serie, pronto, capturar }: { serie: string | null; pronto: boolean; capturar: () => Captura | null }) {
+export default function MelhoresMomentos({ serie, pronto, capturar, aoSalvarNaPasta }: { serie: string | null; pronto: boolean; capturar: () => Captura | null; aoSalvarNaPasta?: () => void }) {
   const t = useTranslations('Estacao.momentos')
   const tPlano = useTranslations('Estacao.plano')
   const [itens, setItens] = useState<Momento[]>([])
@@ -156,6 +156,35 @@ export default function MelhoresMomentos({ serie, pronto, capturar }: { serie: s
     void carregar()
   }
 
+  // Fase 3 (09/12/2026): salva os angulos escolhidos (todos os momentos da
+  // serie) como um item na Minha pasta. A imagem ja esta salva no servidor;
+  // manda so os ids. A prancha em PDF sai depois pela Minha pasta.
+  async function salvarNaPasta() {
+    if (!serie || itens.length === 0) return
+    setOcupado(true)
+    setMensagem('')
+    setErro('')
+    try {
+      const r = await fetch(`${API}/pasta/angulos-3d`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ serie_uid: serie, momento_ids: itens.map((m) => m.id), nome: '' }),
+      })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok) {
+        setErro(typeof d.detail === 'string' ? d.detail : t('erroPasta'))
+        return
+      }
+      setMensagem(t('salvoPasta', { n: d.total_imagens ?? itens.length }))
+      aoSalvarNaPasta?.()
+    } catch {
+      setErro(t('erroPasta'))
+    } finally {
+      setOcupado(false)
+    }
+  }
+
   const nomePlano = (p: string) => (['axial', 'sagital', 'coronal', 'tresD'].includes(p) ? tPlano(p) : p)
   return (
     <div className="space-y-2">
@@ -216,6 +245,12 @@ export default function MelhoresMomentos({ serie, pronto, capturar }: { serie: s
             </li>
           ))}
         </ul>
+      )}
+      {itens.length > 0 && (
+        <button type="button" onClick={() => void salvarNaPasta()} disabled={ocupado} title={t('salvarPastaDica')}
+          className="w-full rounded-xl border border-teal-300/30 bg-teal-300/10 px-3 py-2 text-xs font-medium text-teal-100 hover:bg-teal-300/20 disabled:opacity-50">
+          {ocupado ? t('salvando') : t('salvarPasta')}
+        </button>
       )}
       {quadroConfirmacao}
     </div>

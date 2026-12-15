@@ -15,6 +15,7 @@ import enum
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
@@ -58,6 +59,10 @@ class TipoRadiografia(str, enum.Enum):
     # Tomografia computadorizada de feixe conico (TCFC / CBCT) - incluida
     # para a curadoria filtrar os erros tecnicos proprios da tomografia.
     TOMOGRAFIA = "tomografia"
+    # Ressonancia magnetica (08/12/2026): categoria do Banco de imagens. Ainda
+    # sem imagens no acervo; existe para a busca aceitar o filtro e o cartao de
+    # RM nao dar erro. A coluna e texto (String), entao nao exige migracao.
+    RESSONANCIA = "ressonancia"
 
 
 class Genero(str, enum.Enum):
@@ -303,6 +308,13 @@ class Curation(Base):
     # Fluxo
     status: Mapped[str] = mapped_column(String(25), nullable=False, default="pendente", index=True)
     anonimizacao_validada: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # 13/12/2026 (P7, duas situacoes de curadoria): como a imagem foi curada.
+    #   'completa'  = curadoria cheia (marcacoes, achados, descricao didatica...).
+    #   'metadados' = so conferencia de anonimizacao + metadados (idade, genero,
+    #                 tipo, dentes/regiao), SEM patologia curada; a imagem entra
+    #                 so na busca por regiao/anatomia. A busca diferencia por este
+    #                 campo (alem de a ficha 'metadados' nao ter achados).
+    modo_curadoria: Mapped[str] = mapped_column(String(12), nullable=False, server_default="completa", index=True)
 
     # Autoria e datas
     curador_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id"), nullable=True, index=True)
@@ -314,6 +326,11 @@ class Curation(Base):
     sugestao_enviada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     criado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
     atualizado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), onupdate=func.now())
+    # 08/12/2026 (item 5): marca o primeiro SALVAR da ficha. Enquanto for NULL a
+    # ficha e so uma reserva aberta (o curador abriu, mas nao salvou); sair sem
+    # salvar a "solta" (apaga) e a imagem volta a fila. Salvar fixa a data e a
+    # ficha passa a ser um rascunho que o curador pode reabrir.
+    salvo_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     # Classificacao odontologica estruturada (Fase 1) - ADITIVA, em
     # paralelo aos campos de classificacao acima (achado_principal,
@@ -321,6 +338,10 @@ class Curation(Base):
     # existindo e funcionando exatamente como antes. Ver achados.py.
     achados = relationship("Achado", back_populates="curation")
     erros_tecnicos = relationship("ErroTecnico", back_populates="curation")
+
+    __table_args__ = (
+        CheckConstraint("modo_curadoria in ('completa','metadados')", name="ck_curation_modo"),
+    )
 
 
 # ---------------------------------------------------------------------

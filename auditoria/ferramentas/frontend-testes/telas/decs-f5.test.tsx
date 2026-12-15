@@ -25,10 +25,20 @@ vi.mock('next/navigation', () => ({ useRouter: () => roteador, usePathname: () =
 vi.mock('../../../../frontend/src/components/Sidebar', () => ({ default: () => <nav aria-label="menu lateral" /> }))
 vi.mock('../../../../frontend/src/components/Topbar', () => ({ default: () => <header aria-label="barra do topo" /> }))
 
+// Idioma da interface (next-intl). O teste controla `idiomaTela.atual`; padrao
+// "pt" (igual ao montarTela). Mantem useTranslations real (mensagens pt.json),
+// so troca useLocale - e assim verifica que a tela usa o idioma escolhido.
+const idiomaTela = vi.hoisted(() => ({ atual: 'pt' }))
+vi.mock('next-intl', async (importarReal) => {
+  const real = await importarReal<typeof import('next-intl')>()
+  return { ...real, useLocale: () => idiomaTela.atual }
+})
+
 const sessao = (perfil: string) => ({ id: 1, nome: 'Pessoa Teste', email: 'pessoa@exemplo.test', perfil, foto_perfil_url: null })
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  idiomaTela.atual = 'pt'
 })
 
 // ---------------------------------------------------------------- 1) "?"
@@ -49,7 +59,9 @@ describe('imagem aberta: termo do DeCS no "?"', () => {
   it('mostra codigo, nomes, definicao do DeCS (no lugar da do Vocabulario), credito e aviso', async () => {
     const servidor = servidorFalso({
       'GET /descritores/ficha?texto=Les%C3%A3o%20X': { status: 404 },
-      'GET /vocabulario/definicao?texto=Les%C3%A3o%20X': { corpo: { termo: 'Lesão X', definicao: 'Definição antiga em inglês.', fonte: 'MeSH' } },
+      'GET /vocabulario/definicao?texto=Les%C3%A3o%20X&idioma=pt': {
+        corpo: { termo: 'Lesão X', definicao: 'Definição antiga em inglês.', fonte: 'MeSH', idioma_definicao: 'en', origem: 'antiga' },
+      },
       'GET /vocabulario/descritor-do-achado?texto=Les%C3%A3o%20X&idioma=pt': { corpo: DECS },
     })
     montarTela(<TelaDefinicao />)
@@ -69,10 +81,26 @@ describe('imagem aberta: termo do DeCS no "?"', () => {
     expect(servidor.pedidos.some((p) => p.caminho.startsWith('/vocabulario/descritor-do-achado'))).toBe(true)
   })
 
+  it('07/12/2026: definicao da equipe no idioma do site vem antes da do DeCS', async () => {
+    servidorFalso({
+      'GET /descritores/ficha?texto=Les%C3%A3o%20X': { status: 404 },
+      'GET /vocabulario/definicao?texto=Les%C3%A3o%20X&idioma=pt': {
+        corpo: { termo: 'Lesão X', definicao: 'Texto da equipe em português.', fonte: 'Curadoria', idioma_definicao: 'pt', origem: 'equipe' },
+      },
+      'GET /vocabulario/descritor-do-achado?texto=Les%C3%A3o%20X&idioma=pt': { corpo: DECS },
+    })
+    montarTela(<TelaDefinicao />)
+    await act(async () => alternarRef('m1', 'Lesão X'))
+    expect(await screen.findByText('Texto da equipe em português.')).toBeTruthy()
+    // o DeCS continua com codigo e nomes, mas sem repetir a definicao
+    const secao = (await screen.findByText('Lesão Fictícia')).closest('[data-teste="termo-decs"]') as HTMLElement
+    expect(within(secao).queryByText('Definição inventada do DeCS.')).toBeNull()
+  })
+
   it('sem ligacao ao DeCS (404): tudo como antes', async () => {
     servidorFalso({
       'GET /descritores/ficha?texto=Les%C3%A3o%20X': { status: 404 },
-      'GET /vocabulario/definicao?texto=Les%C3%A3o%20X': { corpo: { termo: 'Lesão X', definicao: 'Definição do vocabulário.', fonte: null } },
+      'GET /vocabulario/definicao?texto=Les%C3%A3o%20X&idioma=pt': { corpo: { termo: 'Lesão X', definicao: 'Definição do vocabulário.', fonte: null } },
     })
     montarTela(<TelaDefinicao />)
     await act(async () => alternarRef('m1', 'Lesão X'))
@@ -106,10 +134,12 @@ describe('busca do estudante com o DeCS', () => {
     expect(within(caixa).getByText(/DeCS – BIREME\/OPAS\/OMS/)).toBeTruthy()
   })
 
-  it('a caixa de termos sugere pelo DeCS em outro idioma e diz por qual texto achou', async () => {
+  it('a caixa de termos sugere pelo DeCS e manda o idioma do site para filtrar (pt)', async () => {
+    // 08/12/2026: a Pesquisa avancada passa a pedir so os termos do idioma da
+    // tela. Com o site em portugues, a chamada leva idioma=pt.
     const servidor = servidorFalso({
-      'GET /vocabulario/sugestoes-multilingue?q=fictio': {
-        corpo: { sugestoes: [{ termo_id: 5, termo: 'Lesão Fictícia', token: 'vocab:5', descritor: 'D900001', texto_digitado_bateu_com: 'Fictional Lesion', idioma: 'en', situacao_ligacao: 'validado' }] },
+      'GET /vocabulario/sugestoes-multilingue?q=fictio&idioma=pt': {
+        corpo: { sugestoes: [{ termo_id: 5, termo: 'Lesão Fictícia', token: 'vocab:5', descritor: 'D900001', texto_digitado_bateu_com: 'Lesão Fictícia', idioma: 'pt', situacao_ligacao: 'validado' }] },
       },
     })
     let escolhidos: TermoBusca[] = []
@@ -120,11 +150,29 @@ describe('busca do estudante com o DeCS', () => {
     }
     montarTela(<Caixa />)
     await userEvent.type(screen.getByRole('combobox'), 'fictio')
-    const opcao = await screen.findByText('encontrado por “Fictional Lesion” · inglês')
+    const opcao = await screen.findByText('encontrado por “Lesão Fictícia” · português')
     expect(screen.getByText('Lesão Fictícia')).toBeTruthy()
     await userEvent.click(opcao)
     expect(escolhidos).toEqual([{ tipo: 'vocab', valor: '5', rotulo: 'Lesão Fictícia' }])
+    const pedido = servidor.pedidos.find((p) => p.caminho.startsWith('/vocabulario/sugestoes-multilingue'))
+    expect(pedido?.caminho).toContain('idioma=pt')
     expect(servidor.pedidos.filter((p) => p.caminho.startsWith('/vocabulario/sugestoes-multilingue')).length).toBe(1)
+  })
+
+  it('com o site em inglês, pede as sugestões só em inglês (idioma=en)', async () => {
+    // prova que o filtro segue o idioma da interface, nao um valor fixo
+    idiomaTela.atual = 'en'
+    const servidor = servidorFalso({
+      'GET /vocabulario/sugestoes-multilingue?q=fictio&idioma=en': {
+        corpo: { sugestoes: [{ termo_id: 5, termo: 'Fictional Lesion', token: 'vocab:5', descritor: 'D900001', texto_digitado_bateu_com: 'Fictional Lesion', idioma: 'en', situacao_ligacao: 'validado' }] },
+      },
+    })
+    montarTela(<BuscaTermos catalogo={[]} selecionados={[]} onChange={() => {}} multilingue rotuloCampo="Termos" placeholder="Digite" />)
+    await userEvent.type(screen.getByRole('combobox'), 'fictio')
+    await waitFor(() => expect(servidor.pedidos.some((p) => p.caminho.startsWith('/vocabulario/sugestoes-multilingue'))).toBe(true))
+    const pedido = servidor.pedidos.find((p) => p.caminho.startsWith('/vocabulario/sugestoes-multilingue'))
+    expect(pedido?.caminho).toContain('idioma=en')
+    expect(pedido?.caminho).not.toContain('idioma=pt')
   })
 
   it('sem a opcao multilingue (curadoria) nada vai ao servidor', async () => {
@@ -144,6 +192,10 @@ const LIGACAO = {
     { id: 101, idioma: 'pt', rotulo: 'Panorâmica F', origem: 'radix', situacao: 'a_conferir' },
     { id: 102, idioma: 'en', rotulo: 'Fictional X-ray', origem: 'decs', situacao: 'a_conferir' },
     { id: 103, idioma: 'fr', rotulo: 'Radio fictive', origem: 'decs', situacao: 'a_conferir' },
+  ],
+  sinonimos: [
+    { id: 1, sinonimo: 'panorâmica fictícia', idioma: 'pt' },
+    { id: 2, sinonimo: 'fictional panoramic', idioma: 'en' },
   ],
 }
 function rotasLigacoes(perfil: string, extra: Record<string, Rota> = {}): Record<string, Rota> {
@@ -168,11 +220,20 @@ describe('curadoria das ligacoes ao DeCS', () => {
     expect(await screen.findByRole('heading', { name: 'Curadoria das ligações ao DeCS' })).toBeTruthy()
     expect((await screen.findByRole('tab', { name: 'A conferir · 381' })).getAttribute('aria-selected')).toBe('true')
     expect(screen.getByRole('tab', { name: 'Nome diferente do DeCS · 26' })).toBeTruthy()
-    await userEvent.click(await screen.findByRole('button', { name: 'Panorâmica F' }))
-    const painel = screen.getByRole('complementary', { name: 'Ligação selecionada' })
+    // 07/12/2026: uma ligacao por vez, ja aberta; so os sinonimos em portugues
+    expect(await screen.findByRole('heading', { level: 2, name: 'Panorâmica F' })).toBeTruthy()
+    const painel = screen.getByRole('region', { name: 'Ligação selecionada' })
+    expect(within(painel).getByText('1 de 1')).toBeTruthy()
     expect(within(painel).getByText('Nome oficial: Radiografia Fictícia')).toBeTruthy()
+    const sinonimos = painel.querySelector('[data-teste="sinonimos-idioma"]') as HTMLElement
+    expect(sinonimos.textContent).toBe('panorâmica fictícia')
+    expect(servidor.pedidos.find((p) => p.caminho.startsWith('/vocabulario/ligacoes'))?.caminho).toContain('idioma=pt')
     await userEvent.click(within(painel).getByLabelText('Igual (mesmo assunto)'))
-    const fr = within(painel).getByLabelText('FR')
+    // os nomes em outros idiomas ficam atras do globo
+    expect(within(painel).queryByLabelText('Nome em Francês')).toBeNull()
+    await userEvent.click(within(painel).getByRole('button', { name: 'Outros idiomas' }))
+    expect(within(painel).getByText('Sinônimos: fictional panoramic')).toBeTruthy()
+    const fr = within(painel).getByLabelText('Nome em francês')
     await userEvent.clear(fr)
     await userEvent.type(fr, 'Radiographie fictive')
     await userEvent.type(within(painel).getByLabelText('Justificativa (opcional)'), 'Mesmo assunto.')
@@ -192,8 +253,7 @@ describe('curadoria das ligacoes ao DeCS', () => {
       }),
     )
     montarTela(<LigacoesDecsPage />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Panorâmica F' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Rejeitar' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Rejeitar' }))
     expect(await screen.findByText('Ligação de “Panorâmica F” rejeitada: saiu da busca.')).toBeTruthy()
     expect(servidor.pedidos.find((p) => p.metodo === 'POST')?.corpo).toEqual({ acao: 'rejeitar' })
     expect(servidor.pedidos.some((p) => p.metodo === 'PUT')).toBe(false)
@@ -201,11 +261,42 @@ describe('curadoria das ligacoes ao DeCS', () => {
     await waitFor(() => expect(servidor.pedidos.some((p) => p.caminho.includes('filtro=nome_diferente'))).toBe(true))
   })
 
+  it('setas passam uma por uma; no fim da pagina a seta pede a pagina seguinte; a caixa procura no servidor', async () => {
+    const itens = (inicio: number, n: number) =>
+      Array.from({ length: n }, (_, i) => ({ ...LIGACAO, id: 1000 + inicio + i, termo: `Termo ${String(inicio + i).padStart(2, '0')}` }))
+    const servidor = servidorFalso(
+      rotasLigacoes('curador', {
+        'GET /vocabulario/ligacoes?*': (p) => {
+          const busca = new URLSearchParams(p.caminho.split('?')[1])
+          const skip = Number(busca.get('skip'))
+          const q = busca.get('q')
+          const lista = q ? itens(7, 1) : skip === 0 ? itens(0, 50) : itens(50, 2)
+          return { corpo: { edicao: 'DeCS 2026', total: q ? 1 : 52, contagens: { a_conferir: 52 }, itens: lista } }
+        },
+      }),
+    )
+    montarTela(<LigacoesDecsPage />)
+    expect(await screen.findByRole('heading', { level: 2, name: 'Termo 00' })).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Próximo' }))
+    expect(screen.getByRole('heading', { level: 2, name: 'Termo 01' })).toBeTruthy()
+    expect(screen.getByText('2 de 52')).toBeTruthy()
+    // vai ate a ultima da pagina e passa para a seguinte
+    for (let i = 0; i < 48; i++) await userEvent.click(screen.getByRole('button', { name: 'Próximo' }))
+    expect(screen.getByRole('heading', { level: 2, name: 'Termo 49' })).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Próximo' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Termo 50' })).toBeTruthy()
+    expect(screen.getByText('51 de 52')).toBeTruthy()
+    expect(servidor.pedidos.some((p) => p.caminho.includes('skip=50'))).toBe(true)
+    // a caixa procura (no servidor) um descritor especifico
+    await userEvent.type(screen.getByRole('searchbox', { name: /Achar um descritor/ }), 'Termo 07{Enter}')
+    expect(await screen.findByRole('heading', { level: 2, name: 'Termo 07' })).toBeTruthy()
+    await waitFor(() => expect(servidor.pedidos.some((p) => p.caminho.includes('q=Termo+07'))).toBe(true))
+  })
+
   it('suporte so consulta; estudante vai para acesso negado', async () => {
     servidorFalso(rotasLigacoes('suporte'))
     montarTela(<LigacoesDecsPage />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Panorâmica F' }))
-    expect(screen.getByText('Seu perfil só pode consultar.')).toBeTruthy()
+    expect(await screen.findByText('Seu perfil só pode consultar.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Validar ligação e nomes' })).toBeNull()
     cleanup()
     servidorFalso(rotasLigacoes('estudante'))

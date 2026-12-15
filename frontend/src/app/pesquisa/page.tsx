@@ -17,6 +17,7 @@ import { useDescricaoCuradoria } from '../../lib/descricaoCuradoria'
 import { calcularAmpliacao, type Ampliacao } from '../../lib/ampliacaoGrade'
 import AcoesSelecao from '../../components/pesquisa/AcoesSelecao'
 import VisualizadorSequencial from '../../components/VisualizadorSequencial'
+import { ehVolumetrica } from '../../lib/viewerUrl'
 import VisualizacaoSelecionadas from '../../components/visualizacao/VisualizacaoSelecionadas'
 import SeletorDentesGrupos, { setasEntreBotoes } from '../../components/pesquisa/SeletorDentesGrupos'
 import type { Marcacao } from '../../lib/marcacoes'
@@ -292,6 +293,8 @@ function PesquisaConteudo() {
 
   const [autenticado, setAutenticado] = useState(false)
   const [carregandoPagina, setCarregandoPagina] = useState(true)
+  // curador/administrador: pode calibrar as medidas da radiografia 2D (14/12/2026)
+  const [podeCalibrar, setPodeCalibrar] = useState(false)
   // 29/11/2026 (relatorio, ponto 05): vindo do Banco de imagens com um filtro
   // na URL (ex.: clique em "Panorâmica"), a tela NAO mostra o formulario da
   // Busca avancada enquanto espera o vocabulario e a busca automatica - antes
@@ -419,9 +422,10 @@ function PesquisaConteudo() {
   const rotuloDoToken = (tk: string) => catalogo.find((i) => token(i) === tk)?.rotulo
 
   // sessao (Fase 3e): 401 -> login; sem conexao -> aviso + Tentar de novo
-  const { semConexao, verificando, tentarDeNovo } = useVerificarSessao(() => {
+  const { semConexao, verificando, tentarDeNovo } = useVerificarSessao((sessao) => {
     setAutenticado(true)
     setCarregandoPagina(false)
+    setPodeCalibrar(['curador', 'administrador'].includes(sessao.perfil))
 
     fetch(`${process.env.NEXT_PUBLIC_API_URL}/vocabulario`, { credentials: 'include' })
       .then((resposta) => (resposta.ok ? resposta.json() : null))
@@ -1229,7 +1233,11 @@ function PesquisaConteudo() {
                       {selecionados.length > 0 && (
                         <button
                           type="button"
-                          onClick={() => setVisualizacao(0)}
+                          onClick={() =>
+                            itensSelecionados.length > 0 && itensSelecionados.every(ehVolumetrica)
+                              ? setIndiceVisualizador(0)
+                              : setVisualizacao(0)
+                          }
                           className="flex h-8 items-center gap-1.5 rounded-lg bg-brand px-3 text-xs font-semibold text-white shadow-glow transition hover:bg-brand-hover"
                         >
                           ▶{' '}
@@ -1546,6 +1554,7 @@ function PesquisaConteudo() {
         <VisualizacaoSelecionadas
           itens={itensSelecionados}
           indiceInicial={visualizacao}
+          podeCalibrar={podeCalibrar}
           onFechar={() => setVisualizacao(null)}
           onTrabalhar={(indice) => {
             setVisualizacao(null)

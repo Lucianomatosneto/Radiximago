@@ -113,3 +113,28 @@ def test_corte_de_quem_estuda_devolve_a_conexao_antes_do_calculo(client, criar_u
     antes = engine.pool.checkedout()
     assert _plano(client, cab, ficha_tc, "coronal", 10).status_code == 200
     assert durante == [antes]
+
+
+# ---- resumo da ficha para imprimir na Estacao (item 12.3, 08/12/2026) ----
+def test_ficha_resumo_traz_descricao_e_marcacoes(client, criar_usuario, ficha_tc, db):  # noqa: F811
+    ficha_tc.descricao_didatica = "Lesão no ápice do dente 36."
+    ficha_tc.achado_principal = "lesao_periapical"
+    db.commit()
+    cab = _cab(client, criar_usuario, UserRole.estudante)
+    r = client.get(f"/search/{ficha_tc.id}/ficha-resumo", headers=cab)
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["descricao_didatica"] == "Lesão no ápice do dente 36."
+    assert d["achado_principal"] == "lesao_periapical"
+    assert any(m.get("plano") == "axial" for m in d["marcacoes"])
+
+
+def test_ficha_resumo_nao_aprovada_404(client, criar_usuario, ficha_tc, db):  # noqa: F811
+    ficha_tc.status = "em_analise"
+    db.commit()
+    cab = _cab(client, criar_usuario, UserRole.estudante)
+    assert client.get(f"/search/{ficha_tc.id}/ficha-resumo", headers=cab).status_code == 404
+
+
+def test_ficha_resumo_sem_login_401(client, ficha_tc):  # noqa: F811
+    assert client.get(f"/search/{ficha_tc.id}/ficha-resumo").status_code == 401

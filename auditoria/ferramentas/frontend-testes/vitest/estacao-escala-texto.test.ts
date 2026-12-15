@@ -34,10 +34,20 @@ describe('unidade da medida: mm só quando há escala', () => {
 describe('escala declarada na exportação bate com o Pixel Spacing', () => {
   it('isotrópico 0,30 mm', () => {
     // espacamento = [dz, dy, dx]
-    expect(textoDeEscalaExport([0.5, 0.3, 0.3], false)).toBe('pixel do exame: 0,30 × 0,30 mm')
+    expect(textoDeEscalaExport([0.5, 0.3, 0.3], false)).toBe('voxel do exame: 0,30 × 0,30 × 0,50 mm (não é a escala desta imagem)')
   })
   it('anisotrópico usa o eixo certo (dx colunas, dy linhas)', () => {
-    expect(textoDeEscalaExport([0.5, 0.1, 0.2], false)).toBe('pixel do exame: 0,20 × 0,10 mm')
+    expect(textoDeEscalaExport([0.5, 0.1, 0.2], false)).toBe('voxel do exame: 0,20 × 0,10 × 0,50 mm (não é a escala desta imagem)')
+  })
+  it('metrologia M3 (07/12): declara o VOXEL inteiro (dx × dy × dz), porque a foto pode ser de um plano coronal ou sagital', () => {
+    // antes o rodape dizia so dx × dy: num corte coronal/sagital de voxel
+    // anisotropico (0,3 × 0,3 × 0,5) isso dava a ideia errada do tamanho do
+    // pixel daquele plano. E o rodape avisa que nao e a escala da foto (que
+    // pode estar ampliada na tela).
+    const t = textoDeEscalaExport([0.5, 0.3, 0.3], false)
+    expect(t).toContain('0,50')
+    expect(t).toContain('não é a escala desta imagem')
+    expect(textoDeEscalaExport([0, 0.3, 0.3], false)).toBe('escala desconhecida')
   })
   it('sem escala física: "escala desconhecida", nunca inventa mm', () => {
     expect(textoDeEscalaExport([0.5, 0.3, 0.3], true)).toBe('escala desconhecida')
