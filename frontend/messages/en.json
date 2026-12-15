@@ -4952,7 +4952,9 @@
     "identificacao": "Identification",
     "comoReconhecer": "How it is recognized on the image",
     "verDescricao": "See the description and radiographic findings",
-    "complementares": "Curation information"
+    "complementares": "Curation information",
+    "estruturas": "Structures",
+    "estruturasDica": "Show or hide the structures painted by the curator"
   },
   "AvisoSessao": {
     "titulo": "Your session ends in {tempo}",

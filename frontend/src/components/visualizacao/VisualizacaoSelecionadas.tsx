@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { Check, ChevronLeft, ChevronRight, Columns2, Grid2x2, Info, Lightbulb, Maximize2, PanelRightClose, PanelRightOpen, RotateCw, Shapes, Square, SquareDashed, Wrench, X, type LucideIcon } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Columns2, Grid2x2, Info, Lightbulb, Maximize2, PanelRightClose, PanelRightOpen, Palette, RotateCw, Shapes, Square, SquareDashed, Wrench, X, type LucideIcon } from 'lucide-react'
 import ImagemPrincipalMarcada from '../detalhe/ImagemPrincipalMarcada'
 import MiniaturaImagem from '../MiniaturaImagem'
 import EtiquetaMarcacoes from '../visualizador/EtiquetaMarcacoes'
@@ -34,6 +34,7 @@ import { estudoDe, ehVolumetrica } from '../../lib/viewerUrl'
 import VisualizadorNativo2D, { type VisorNativoHandle } from '../visualizador/VisualizadorNativo2D'
 import AcoesSelecao from '../pesquisa/AcoesSelecao'
 import AnotacoesImagem from '../detalhe/AnotacoesImagem'
+import { usePinturaNaGrade } from '../segmentacao/PinturaNaGrade'
 import CalibrarMedidas from '../estacao/CalibrarMedidas'
 import type { InfoCalibracao2d } from '../../lib/estacao/pilha2d'
 import type { Medida } from '../../lib/estacao/cena'
@@ -151,6 +152,25 @@ export default function VisualizacaoSelecionadas({
       <Shapes aria-hidden="true" className="h-4 w-4" />
     </button>
   )
+  // ESTRUTURAS PINTADAS (14/12): mostra/esconde as estruturas que o curador
+  // pintou (coloridas) sobre a imagem. As mascaras sao buscadas no 1o clique
+  // (usePinturaNaGrade). Icone AMBAR, ao lado do "i"/marcacoes.
+  const pintura = usePinturaNaGrade()
+  const botaoEstruturas = (cid: number) => {
+    const ligado = pintura.visivel(cid)
+    return (
+      <button
+        type="button"
+        onClick={() => pintura.alternar(cid)}
+        aria-pressed={ligado}
+        title={t('estruturasDica')}
+        aria-label={t('estruturas')}
+        className={`pointer-events-auto flex items-center justify-center rounded-md border p-1.5 ${ligado ? 'border-amber-300 bg-amber-300/25 text-amber-100' : 'border-amber-300/60 bg-black/70 text-amber-200 hover:border-amber-300'} ${FOCO}`}
+      >
+        <Palette aria-hidden="true" className="h-4 w-4" />
+      </button>
+    )
+  }
   const [largura, setLargura] = useState(LARGURA_INICIAL)
   const areaRef = useRef<HTMLDivElement>(null)
   const arrastando = useRef(false)
@@ -311,7 +331,7 @@ export default function VisualizacaoSelecionadas({
                     onDoubleClick={() => { if (ehVolumetrica(it)) onTrabalhar(indice) }}
                     className="relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-xl bg-black ring-2 ring-teal-300/80"
                   >
-                    <VisualizadorNativo2D ref={nativoRef} estudo={estudoNativo} serie={null} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} holofote={holofote} aoInfoCalibracao={setInfoCalib} className="h-full w-full" />
+                    <VisualizadorNativo2D ref={nativoRef} estudo={estudoNativo} serie={null} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} holofote={holofote} aoInfoCalibracao={setInfoCalib} segmentacoes={pintura.dados(it.curation_id)} mostrarSegmentacoes={pintura.visivel(it.curation_id)} className="h-full w-full" />
                     {/* ANOTACOES PESSOAIS (14/12): notas de texto do proprio
                         usuario sobre a imagem (privadas, separadas das marcacoes
                         do curador). O botao "+ Anotação" so aparece com a imagem
@@ -338,6 +358,7 @@ export default function VisualizacaoSelecionadas({
                       )}
                       {botaoInfo()}
                       {botaoMarcacoes()}
+                      {botaoEstruturas(it.curation_id)}
                     </div>
                     <span className="pointer-events-none absolute bottom-2 left-2 z-10 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-100">
                       #{it.numero}

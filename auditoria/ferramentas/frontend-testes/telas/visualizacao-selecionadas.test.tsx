@@ -239,3 +239,13 @@ it('anotacoes pessoais: o quadro 2D ganha a camada de notas do usuario', async (
   // a camada de anotacoes pessoais (AnotacoesImagem) esta presente sobre a imagem
   expect(tela.querySelector('[data-anotacoes-raiz]')).toBeTruthy()
 })
+
+it('estruturas pintadas: o quadro 2D tem o botao liga/desliga (Estruturas)', async () => {
+  const usuario = userEvent.setup()
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={[item2d()] as never} onFechar={() => {}} onTrabalhar={() => {}} />)
+  const botao = screen.getByRole('button', { name: 'Estruturas' })
+  expect(botao.getAttribute('aria-pressed')).toBe('false') // comeca escondido
+  await usuario.click(botao)
+  expect(botao.getAttribute('aria-pressed')).toBe('true') // liga a exibicao
+})

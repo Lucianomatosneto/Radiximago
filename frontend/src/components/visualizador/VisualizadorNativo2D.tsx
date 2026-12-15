@@ -16,6 +16,8 @@ import { useTranslations } from 'next-intl'
 import { carregarPilha2d, type InfoCalibracao2d } from '../../lib/estacao/pilha2d'
 import { montarVisor2d, type Visor2d, type NomeFerramenta2d, type Medida2d } from '../../lib/estacao/motor2d'
 import CamadaMarcacoesNativo from './CamadaMarcacoesNativo'
+import CamadaSegmentacoesNativo from './CamadaSegmentacoesNativo'
+import type { Segmentacao } from '../../lib/segmentacoes'
 import CamadaDesenhoNativo from './CamadaDesenhoNativo'
 import type { Marcacao, TipoMarcacao } from '../../lib/marcacoes'
 import { Contrast, Move, ZoomIn, Layers, Ruler, Angle, type LucideIcon } from 'lucide-react'
@@ -72,8 +74,12 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   holofote?: boolean
   /** recebe os dados de calibracao da serie (para o painel de calibrar medidas) */
   aoInfoCalibracao?: (info: InfoCalibracao2d) => void
+  /** estruturas pintadas pelo curador, mostradas coloridas sobre a imagem */
+  segmentacoes?: Segmentacao[]
+  /** mostra/esconde as estruturas pintadas (padrao: esconde) */
+  mostrarSegmentacoes?: boolean
 }>(function VisualizadorNativo2D(
-  { estudo, serie, className, marcacoes, marcacoesSugeridas, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao },
+  { estudo, serie, className, marcacoes, marcacoesSugeridas, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao, segmentacoes, mostrarSegmentacoes = false },
   ref,
 ) {
   const t = useTranslations('Visualizador.nativo')
@@ -196,6 +202,11 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
 
       {/* onde o Cornerstone desenha */}
       <div ref={areaRef} className="h-full w-full" />
+
+      {/* estruturas pintadas pelo curador (coloridas), acompanhando zoom/mover */}
+      {mostrarSegmentacoes && segmentacoes && segmentacoes.length > 0 && (
+        <CamadaSegmentacoesNativo visor={visorAtivo} segmentacoes={segmentacoes} mostrar={mostrarSegmentacoes} />
+      )}
 
       {/* marcacoes (curador e sugeridas), acompanhando zoom/mover/giro */}
       {((marcacoes && marcacoes.length > 0) || (marcacoesSugeridas && marcacoesSugeridas.length > 0)) && (
