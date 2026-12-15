@@ -4954,7 +4954,11 @@
     "verDescricao": "Ver a descrição e os achados radiográficos",
     "complementares": "Informações da curadoria",
     "estruturas": "Estruturas",
-    "estruturasDica": "Mostrar ou esconder as estruturas pintadas pelo curador"
+    "estruturasDica": "Mostrar ou esconder as estruturas pintadas pelo curador",
+    "pintar": "Pintar estruturas",
+    "pintarDica": "Pintar estruturas sobre esta imagem (curador)",
+    "pintandoTitulo": "Pintando estruturas — imagem #{numero}",
+    "pintarConcluir": "Concluir"
   },
   "AvisoSessao": {
     "titulo": "Sua sessão termina em {tempo}",

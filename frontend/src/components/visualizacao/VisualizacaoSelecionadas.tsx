@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { Check, ChevronLeft, ChevronRight, Columns2, Grid2x2, Info, Lightbulb, Maximize2, PanelRightClose, PanelRightOpen, Palette, RotateCw, Shapes, Square, SquareDashed, Wrench, X, type LucideIcon } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Columns2, Grid2x2, Info, Lightbulb, Maximize2, Paintbrush, PanelRightClose, PanelRightOpen, Palette, RotateCw, Shapes, Square, SquareDashed, Wrench, X, type LucideIcon } from 'lucide-react'
 import ImagemPrincipalMarcada from '../detalhe/ImagemPrincipalMarcada'
 import MiniaturaImagem from '../MiniaturaImagem'
 import EtiquetaMarcacoes from '../visualizador/EtiquetaMarcacoes'
@@ -35,6 +35,7 @@ import VisualizadorNativo2D, { type VisorNativoHandle } from '../visualizador/Vi
 import AcoesSelecao from '../pesquisa/AcoesSelecao'
 import AnotacoesImagem from '../detalhe/AnotacoesImagem'
 import { usePinturaNaGrade } from '../segmentacao/PinturaNaGrade'
+import PintorSegmentacao from '../segmentacao/PintorSegmentacao'
 import CalibrarMedidas from '../estacao/CalibrarMedidas'
 import type { InfoCalibracao2d } from '../../lib/estacao/pilha2d'
 import type { Medida } from '../../lib/estacao/cena'
@@ -171,6 +172,21 @@ export default function VisualizacaoSelecionadas({
       </button>
     )
   }
+  // MODO PINTURA (etapa 2, 14/12): curador/admin pinta estruturas no proprio
+  // Studio (abre o PintorSegmentacao no lugar da imagem). So aparece para quem
+  // pode (podeCalibrar = curador/administrador).
+  const [pintando, setPintando] = useState(false)
+  const botaoPintar = () => (
+    <button
+      type="button"
+      onClick={() => setPintando(true)}
+      title={t('pintarDica')}
+      aria-label={t('pintar')}
+      className={`pointer-events-auto flex items-center justify-center rounded-md border border-amber-300/60 bg-black/70 p-1.5 text-amber-200 hover:border-amber-300 ${FOCO}`}
+    >
+      <Paintbrush aria-hidden="true" className="h-4 w-4" />
+    </button>
+  )
   const [largura, setLargura] = useState(LARGURA_INICIAL)
   const areaRef = useRef<HTMLDivElement>(null)
   const arrastando = useRef(false)
@@ -313,6 +329,26 @@ export default function VisualizacaoSelecionadas({
       <div ref={areaRef} className="flex min-h-0 flex-1 gap-0">
         {/* ESQUERDA: imagens */}
         <section aria-label={t('imagens')} className="flex min-h-0 min-w-0 flex-col" style={{ width: painelAberto ? `${largura}%` : '100%' }}>
+          {pintando && podeCalibrar && ativo2d ? (
+            <div className="flex min-h-0 flex-1 flex-col gap-2">
+              <div className="flex items-center justify-between rounded-xl bg-black/30 px-3 py-1.5">
+                <span className="text-xs font-semibold text-amber-200">{t('pintandoTitulo', { numero: item.numero })}</span>
+                <button type="button" onClick={() => { setPintando(false); pintura.recarregar(item.curation_id) }}
+                        className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${ALTERNAR_LIGADO} ${FOCO}`}>
+                  <Check aria-hidden="true" className="h-4 w-4" />{t('pintarConcluir')}
+                </button>
+              </div>
+              <div className="min-h-0 flex-1 overflow-hidden rounded-xl bg-black ring-2 ring-amber-300/60">
+                <PintorSegmentacao
+                  key={item.curation_id}
+                  curationId={item.curation_id}
+                  dentesFicha={item.dentes ?? []}
+                  urlImagem={`${process.env.NEXT_PUBLIC_API_URL}/search/${item.curation_id}/preview`}
+                />
+              </div>
+            </div>
+          ) : (
+          <>
           <div className="grid min-h-0 flex-1 gap-2" style={{ gridTemplateColumns: `repeat(${gradeColunas}, minmax(0,1fr))`, gridTemplateRows: `repeat(${gradeLinhas}, minmax(0,1fr))` }}>
             {itensGrade.map((it, k) => {
               const indice = painelAberto ? ativo : pagina * porPagina + k
@@ -359,6 +395,7 @@ export default function VisualizacaoSelecionadas({
                       {botaoInfo()}
                       {botaoMarcacoes()}
                       {botaoEstruturas(it.curation_id)}
+                      {podeCalibrar && botaoPintar()}
                     </div>
                     <span className="pointer-events-none absolute bottom-2 left-2 z-10 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-100">
                       #{it.numero}
@@ -412,6 +449,8 @@ export default function VisualizacaoSelecionadas({
                 <ChevronRight aria-hidden="true" className="h-4 w-4" />
               </button>
             </nav>
+          )}
+          </>
           )}
         </section>
 

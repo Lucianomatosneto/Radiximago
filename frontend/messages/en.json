@@ -4954,7 +4954,11 @@
     "verDescricao": "See the description and radiographic findings",
     "complementares": "Curation information",
     "estruturas": "Structures",
-    "estruturasDica": "Show or hide the structures painted by the curator"
+    "estruturasDica": "Show or hide the structures painted by the curator",
+    "pintar": "Paint structures",
+    "pintarDica": "Paint structures over this image (curator)",
+    "pintandoTitulo": "Painting structures — image #{numero}",
+    "pintarConcluir": "Done"
   },
   "AvisoSessao": {
     "titulo": "Your session ends in {tempo}",

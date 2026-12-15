@@ -27,6 +27,9 @@ vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D',
     return <span data-visor-nativo={estudo}>visor nativo {estudo}</span>
   }),
 }))
+vi.mock('../../../../frontend/src/components/segmentacao/PintorSegmentacao', () => ({
+  default: ({ curationId }: { curationId: number }) => <div data-pintor={curationId}>pintor {curationId}</div>,
+}))
 vi.mock('../../../../frontend/src/components/estacao/CalibrarMedidas', () => ({
   default: ({ serie, podeCalibrar, unidade }: { serie: string | null; podeCalibrar: boolean; unidade?: string }) =>
     <div data-calibrar={serie ?? ''}>calibrar {serie} · pode={String(podeCalibrar)} · un={unidade}</div>,
@@ -248,4 +251,21 @@ it('estruturas pintadas: o quadro 2D tem o botao liga/desliga (Estruturas)', asy
   expect(botao.getAttribute('aria-pressed')).toBe('false') // comeca escondido
   await usuario.click(botao)
   expect(botao.getAttribute('aria-pressed')).toBe('true') // liga a exibicao
+})
+
+it('pintar estruturas: curador abre o pintor no Studio e conclui', async () => {
+  const usuario = userEvent.setup()
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={[item2d()] as never} podeCalibrar onFechar={() => {}} onTrabalhar={() => {}} />)
+  const pintar = screen.getByRole('button', { name: 'Pintar estruturas' })
+  await usuario.click(pintar)
+  expect(document.querySelector('[data-pintor]')).toBeTruthy() // o pintor abriu
+  await usuario.click(screen.getByRole('button', { name: 'Concluir' }))
+  expect(document.querySelector('[data-pintor]')).toBeNull() // voltou
+})
+
+it('pintar estruturas: sem permissao, o botao de pintar nao aparece', () => {
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={[item2d()] as never} onFechar={() => {}} onTrabalhar={() => {}} />)
+  expect(screen.queryByRole('button', { name: 'Pintar estruturas' })).toBeNull()
 })

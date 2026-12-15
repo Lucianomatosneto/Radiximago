@@ -83,7 +83,9 @@ export default function PintorSegmentacao({
   corteTc,
 }: {
   curationId: number
-  orthancReferenceId: number
+  /** ref. do Orthanc so para a imagem de previa; dispensavel quando `urlImagem`
+   *  e informada (ex.: no Image Studio, que tem a imagem por curation_id). */
+  orthancReferenceId?: number
   /** dentes ja marcados na ficha: aparecem primeiro na lista */
   dentesFicha: number[]
   /** TOMOGRAFIA (24/11/2026, recurso 8): imagem do corte, no lugar da previa */
