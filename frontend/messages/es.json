@@ -2118,6 +2118,14 @@
     "cliqueEscuro": "haga clic para el modo oscuro",
     "cliqueClaro": "haga clic para el modo claro"
   },
+  "VisualToggle": {
+    "classico": "clásico",
+    "novo": "nuevo",
+    "estadoPadrao": "Tema visual: {tema} (predeterminado del sistema)",
+    "estadoFixo": "Tema visual: {tema}",
+    "cliquePadrao": "haz clic para seguir el predeterminado del sistema",
+    "cliqueTema": "haz clic para el tema {tema}"
+  },
   "ConfirmarEmail": {
     "titulo": "Confirme su correo",
     "subtitulo": "Último paso: escriba la contraseña que definió en la solicitud de acceso.",

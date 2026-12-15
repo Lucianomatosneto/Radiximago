@@ -2118,6 +2118,14 @@
     "cliqueEscuro": "click for dark mode",
     "cliqueClaro": "click for light mode"
   },
+  "VisualToggle": {
+    "classico": "classic",
+    "novo": "new",
+    "estadoPadrao": "Visual theme: {tema} (system default)",
+    "estadoFixo": "Visual theme: {tema}",
+    "cliquePadrao": "click to follow the system default",
+    "cliqueTema": "click for the {tema} theme"
+  },
   "ConfirmarEmail": {
     "titulo": "Confirm your email",
     "subtitulo": "Last step: enter the password you chose in your access request.",
