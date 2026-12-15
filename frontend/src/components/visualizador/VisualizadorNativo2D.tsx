@@ -236,8 +236,13 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
       )}
 
       {carregando && (
-        <div className="absolute inset-0 flex items-center justify-center text-sm text-white/80">
-          {t('carregando')}
+        // 15/12/2026 (revisao de layout, erro #2): skeleton enquanto a imagem
+        // carrega, em vez de um quadro preto que parece imagem quebrada. Vale
+        // para a Curadoria, a Segunda opiniao e o mosaico de comparacao.
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3" aria-busy="true">
+          <div className="absolute inset-0 animate-pulse bg-gradient-to-br from-white/[0.08] via-white/[0.03] to-transparent" />
+          <div className="h-7 w-7 animate-spin rounded-full border-2 border-white/25 border-t-white/80" />
+          <span className="text-xs text-white/70">{t('carregando')}</span>
         </div>
       )}
       {erro && (
