@@ -20,8 +20,11 @@ import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 const roteador = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => roteador, usePathname: () => '/curadoria' }))
 vi.mock('../../../../frontend/src/components/curadoria/PainelVisualizador', () => ({
-  default: ({ viewerInfo }: { viewerInfo: { viewer_url: string | null } | null }) => (
-    <div data-testid="visualizador">{viewerInfo?.viewer_url ?? 'sem imagem'}</div>
+  default: ({ viewerInfo, onAlternarMarcacao }: { viewerInfo: { viewer_url: string | null } | null; onAlternarMarcacao?: () => void }) => (
+    <>
+      <div data-testid="visualizador">{viewerInfo?.viewer_url ?? 'sem imagem'}</div>
+      {onAlternarMarcacao ? <span data-testid="pode-marcar" /> : null}
+    </>
   ),
 }))
 vi.mock('../../../../frontend/src/components/curadoria/MarcadorAchado', () => ({ default: () => null }))
@@ -742,5 +745,32 @@ describe('ponto 27a: primeiro clique nao se perde', () => {
     expect(pedir).toHaveBeenCalledTimes(1)
     fireEvent.click(document.body)
     expect(pedir).toHaveBeenCalledTimes(1)
+  })
+
+  it('P7 (13/12/2026): escolher "Só anonimização e região" guarda o modo (PATCH)', async () => {
+    const usuario = userEvent.setup()
+    const servidor = await abrirComFicha(rotasPadrao({}))
+    await usuario.click(screen.getByRole('button', { name: 'Só anonimização e região' }))
+    await waitFor(() =>
+      expect(
+        servidor.alteracoes().some(
+          (a) => a.caminho === '/curation/501' && a.metodo === 'PATCH'
+            && (a.corpo as { modo_curadoria?: string }).modo_curadoria === 'metadados',
+        ),
+      ).toBe(true),
+    )
+  })
+
+  it('P7: no modo "Só anonimização e região" a ferramenta de marcação some (a imagem fica)', async () => {
+    const usuario = userEvent.setup()
+    await abrirComFicha(rotasPadrao({}))
+    // modo completa: dá para marcar (o painel recebe onAlternarMarcacao)
+    expect(screen.queryByTestId('pode-marcar')).toBeTruthy()
+    // a imagem (visualizador) está presente
+    expect(screen.getByTestId('visualizador')).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: 'Só anonimização e região' }))
+    // metadados: a marcação some, mas a imagem continua
+    await waitFor(() => expect(screen.queryByTestId('pode-marcar')).toBeNull())
+    expect(screen.getByTestId('visualizador')).toBeTruthy()
   })
 })

@@ -4,6 +4,7 @@ import IdentificadoresImagem from './IdentificadoresImagem'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
+import { Info } from 'lucide-react'
 import { useDescricaoCuradoria, type ItemDescritivel } from '../../lib/descricaoCuradoria'
 import NotasVisualizador from './NotasVisualizador'
 import CompartilharImagem from '../compartilhar/CompartilharImagem'
@@ -475,10 +476,7 @@ export default function EtiquetaMarcacoes({
             : 'border-teal-600/50 text-teal-800 hover:border-teal-600 dark:border-teal-300/50 dark:text-teal-100 dark:hover:border-teal-300'
         }`}
       >
-        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 11v6M12 7.5v.5" strokeLinecap="round" />
-        </svg>
+        <Info className="h-3.5 w-3.5" aria-hidden="true" />
         {mostrarContagem && totalMarcacoes > 0 && <span>{totalMarcacoes}</span>}
       </button>
 

@@ -99,7 +99,7 @@ it('sem captura avisa; erro do servidor aparece; cancelar descarta', async () =>
   expect(screen.queryByRole('group', { name: 'Novo melhor momento' })).toBeNull()
 })
 
-it('salva os angulos escolhidos na Minha pasta (Fase 3)', async () => {
+it('salva os angulos escolhidos na Pasta do exame (Fase 3)', async () => {
   const usuario = userEvent.setup()
   const aoSalvar = vi.fn()
   const servidor = servidorFalso({
@@ -108,14 +108,14 @@ it('salva os angulos escolhidos na Minha pasta (Fase 3)', async () => {
     'POST /pasta/angulos-3d': { status: 201, corpo: { id: 9, total_imagens: 1 } },
   })
   montarTela(<MelhoresMomentos serie="1.2.3" pronto capturar={vi.fn()} aoSalvarNaPasta={aoSalvar} />)
-  await usuario.click(await screen.findByRole('button', { name: 'Salvar na Minha pasta' }))
+  await usuario.click(await screen.findByRole('button', { name: 'Salvar na Pasta do exame' }))
   await screen.findByRole('status')
   const envio = servidor.alteracoes().find((p) => p.caminho === '/pasta/angulos-3d')!
   expect(envio.corpo).toMatchObject({ serie_uid: '1.2.3', momento_ids: [5] })
   expect(aoSalvar).toHaveBeenCalled()
 })
 
-it('erro ao salvar na Minha pasta aparece', async () => {
+it('erro ao salvar na Pasta do exame aparece', async () => {
   const usuario = userEvent.setup()
   servidorFalso({
     'GET /momentos?serie=1.2.3': { corpo: { itens: [ITEM] } },
@@ -123,7 +123,7 @@ it('erro ao salvar na Minha pasta aparece', async () => {
     'POST /pasta/angulos-3d': { status: 409, corpo: { detail: 'Limite de 300 itens na pasta.' } },
   })
   montarTela(<MelhoresMomentos serie="1.2.3" pronto capturar={vi.fn()} />)
-  await usuario.click(await screen.findByRole('button', { name: 'Salvar na Minha pasta' }))
+  await usuario.click(await screen.findByRole('button', { name: 'Salvar na Pasta do exame' }))
   expect((await screen.findByRole('alert')).textContent).toMatch(/Limite de 300/)
 })
 
@@ -135,7 +135,7 @@ it('salvar na pasta: sem callback e sem total no corpo usa a contagem local', as
     'POST /pasta/angulos-3d': { status: 201, corpo: { id: 9 } }, // sem total_imagens
   })
   montarTela(<MelhoresMomentos serie="1.2.3" pronto capturar={vi.fn()} />) // sem aoSalvarNaPasta
-  await usuario.click(await screen.findByRole('button', { name: 'Salvar na Minha pasta' }))
+  await usuario.click(await screen.findByRole('button', { name: 'Salvar na Pasta do exame' }))
   expect((await screen.findByRole('status')).textContent).toMatch(/1 ângulo salvo/)
 })
 
@@ -147,6 +147,6 @@ it('salvar na pasta: erro sem detalhe de texto usa a mensagem padrao', async () 
     'POST /pasta/angulos-3d': { status: 500, corpo: {} }, // detail ausente
   })
   montarTela(<MelhoresMomentos serie="1.2.3" pronto capturar={vi.fn()} />)
-  await usuario.click(await screen.findByRole('button', { name: 'Salvar na Minha pasta' }))
-  expect((await screen.findByRole('alert')).textContent).toMatch(/Não foi possível salvar na Minha pasta/)
+  await usuario.click(await screen.findByRole('button', { name: 'Salvar na Pasta do exame' }))
+  expect((await screen.findByRole('alert')).textContent).toMatch(/Não foi possível salvar na Pasta do exame/)
 })

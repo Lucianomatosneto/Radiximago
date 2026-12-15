@@ -53,6 +53,7 @@ Compartilhamos dados apenas com quem é necessário para a Plataforma funcionar,
 
 - **Provedor de hospedagem**: guarda a Plataforma, o banco de dados e as cópias de segurança. O nome do provedor, o país dos servidores e o mecanismo de proteção serão informados aqui **antes** de a Plataforma receber usuários fora do ambiente de testes.
 - **Serviço de envio de e-mail (Brevo, empresa com sede na França)**: recebe o seu nome e e-mail para enviar mensagens do sistema (confirmação de cadastro, redefinição de senha, avisos e links de pranchas).
+- **Rede de entrega e proteção do site (Cloudflare, empresa com sede nos Estados Unidos)**: todo acesso ao endereço radiximago.com.br passa pela rede da Cloudflare, que entrega as páginas com conexão protegida (HTTPS) e barra ataques. Para isso, ela trata o seu **endereço de rede**, dados técnicos do navegador e o conteúdo das páginas **enquanto ele trafega**. A Cloudflare não guarda o acervo nem o banco de dados.
 - **Outros usuários da Plataforma**: veem o seu nome quando você é autor de uma curadoria, envia uma imagem para análise ou compartilha uma imagem ou prancha com eles.
 - **Grupos**: o dono de um grupo vê o nome, o e-mail mascarado e a forma de entrada de quem participa, e os comentários que cada participante faz nas imagens do grupo. Quem procura um grupo vê **só o nome do grupo e quem o criou**. Os participantes não veem uns aos outros, nem os comentários dos colegas.
 - **Autoridades públicas**: somente quando houver obrigação legal ou ordem judicial.
@@ -61,7 +62,7 @@ O Rádix Imago **não envia** imagens nem dados de usuários para serviços exte
 
 ## 6. Transferência internacional
 
-O serviço de e-mail (Brevo) trata o seu nome e e-mail na **União Europeia**, e a hospedagem poderá ter servidores fora do Brasil, conforme a contratação. Toda transferência internacional segue os arts. 33 a 36 da LGPD e a **Resolução CD/ANPD nº 19/2024**, com um mecanismo válido para cada fornecedor: decisão de adequação reconhecida pela ANPD ou **cláusulas-padrão contratuais** aprovadas pela ANPD. O país e o mecanismo de cada fornecedor ficam indicados nesta cláusula; pedidos de cópia das garantias podem ser feitos pelo canal da cláusula 1.
+O serviço de e-mail (Brevo) trata o seu nome e e-mail na **União Europeia**. A Cloudflare trata os dados de acesso na sua rede mundial de centros de dados, inclusive nos **Estados Unidos**, segundo o seu acordo de tratamento de dados (Data Processing Addendum). A hospedagem poderá ter servidores fora do Brasil, conforme a contratação. Toda transferência internacional segue os arts. 33 a 36 da LGPD e a **Resolução CD/ANPD nº 19/2024**, com um mecanismo válido para cada fornecedor: decisão de adequação reconhecida pela ANPD ou **cláusulas-padrão contratuais** aprovadas pela ANPD. O país e o mecanismo de cada fornecedor ficam indicados nesta cláusula; pedidos de cópia das garantias podem ser feitos pelo canal da cláusula 1.
 
 ## 7. Por quanto tempo guardamos
 

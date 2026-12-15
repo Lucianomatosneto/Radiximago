@@ -23,13 +23,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { ChevronLeft, ChevronRight, Columns2, Grid2x2, Layers, Maximize2, Square, Wrench, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Columns2, Grid2x2, Info, Lightbulb, Maximize2, Move, Paintbrush, PanelRightClose, PanelRightOpen, Palette, RotateCcw, RotateCw, Shapes, Square, SquareDashed, SunMedium, Wrench, X, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react'
 import ImagemPrincipalMarcada from '../detalhe/ImagemPrincipalMarcada'
 import MiniaturaImagem from '../MiniaturaImagem'
 import EtiquetaMarcacoes from '../visualizador/EtiquetaMarcacoes'
 import { TextoDefinicao, useDefinicaoAchado, useNomeDente } from '../visualizador/DefinicaoAchado'
 import { textoMarcacao, dentesDaMarcacao, useDescricaoCuradoria } from '../../lib/descricaoCuradoria'
 import type { ItemSequencia } from '../VisualizadorSequencial'
+import { estudoDe, ehVolumetrica } from '../../lib/viewerUrl'
+import VisualizadorNativo2D, { type VisorNativoHandle } from '../visualizador/VisualizadorNativo2D'
+import AcoesSelecao from '../pesquisa/AcoesSelecao'
+import AnotacoesImagem from '../detalhe/AnotacoesImagem'
+import { usePinturaNaGrade } from '../segmentacao/PinturaNaGrade'
+import PintorSegmentacao, { type PintorHandle } from '../segmentacao/PintorSegmentacao'
+import CalibrarMedidas from '../estacao/CalibrarMedidas'
+import type { InfoCalibracao2d } from '../../lib/estacao/pilha2d'
+import type { Medida } from '../../lib/estacao/cena'
 import { ALTERNAR_DESLIGADO, ALTERNAR_LIGADO, FOCO, FUNDO, VIDRO } from '../estacao/estilo'
 
 export type GradeVisualizacao = '1x1' | '1x2' | '2x2'
@@ -38,19 +47,27 @@ const LARGURA_INICIAL = 65
 const LARGURA_MIN = 45
 const LARGURA_MAX = 80
 
-const ehTomografia = (item: ItemSequencia) => item.tipo_radiografia === 'tomografia'
+// Icone de cada modo do painel (as abas "Curadoria/Estrutura marcada" viram
+// icones; o texto segue no title/aria-label). Pedido 14/12.
+const ICONE_MODO: Record<'curadoria' | 'estrutura', LucideIcon> = {
+  curadoria: Info,
+  estrutura: SquareDashed,
+}
 
 export default function VisualizacaoSelecionadas({
   itens,
   indiceInicial = 0,
   onFechar,
   onTrabalhar,
+  podeCalibrar = false,
 }: {
   itens: ItemSequencia[]
   indiceInicial?: number
   onFechar: () => void
   /** "Trabalhar com a imagem": abre o visualizador completo nesta imagem */
   onTrabalhar: (indice: number) => void
+  /** curador/administrador: pode calibrar as medidas da radiografia 2D */
+  podeCalibrar?: boolean
 }) {
   const t = useTranslations('VisualizacaoSelecionadas')
   const descrever = useDescricaoCuradoria()
@@ -61,17 +78,155 @@ export default function VisualizacaoSelecionadas({
   const [ativo, setAtivo] = useState(Math.min(Math.max(0, indiceInicial), Math.max(0, itens.length - 1)))
   const [pagina, setPagina] = useState(() => Math.floor(Math.min(Math.max(0, indiceInicial), Math.max(0, itens.length - 1)) / porPagina))
   const [modo, setModo] = useState<'curadoria' | 'estrutura'>('curadoria')
+  // painel da direita recolhivel (pedido 14/12): as imagens ocupam a tela toda
+  // painel FECHADO por padrao (14/12): a caixa de informacoes abre pela "i" na
+  // imagem, ocupando metade da tela ao lado da grade (50/50).
+  const [painelAberto, setPainelAberto] = useState(false)
+  // "i" da imagem: abre a curadoria em 50/50 (ou fecha, se ja aberta)
+  function alternarInfo() {
+    if (painelAberto) { setPainelAberto(false); return }
+    setModo('curadoria')
+    setLargura(50)
+    setPainelAberto(true)
+  }
+  // ref do visor nativo do quadro EM FOCO, para o botao de girar (so na tela)
+  const nativoRef = useRef<VisorNativoHandle>(null)
+  // holofote: escurece a imagem fora das marcacoes no quadro em foco (14/12)
+  const [holofote, setHolofote] = useState(false)
+  // SELECAO PARA IMPRESSAO/ACOES (pedido 14/12): comeca com todas marcadas
+  // (a tela ja abre com as imagens escolhidas); o curador desmarca o que nao
+  // quer. O rodape liga essa selecao as acoes (Salvar como/Baixar/Enviar).
+  const [selImpressao, setSelImpressao] = useState<Set<number>>(() => new Set(itens.map((i) => i.curation_id)))
+  function alternarImpressao(cid: number) {
+    setSelImpressao((atual) => {
+      const nova = new Set(atual)
+      if (nova.has(cid)) nova.delete(cid)
+      else nova.add(cid)
+      return nova
+    })
+  }
+  // quadradinho de selecao no canto de cada quadro. E um botao IRMAO (nunca
+  // aninhado dentro do botao de escolher) - botao dentro de botao e HTML
+  // invalido. stopPropagation para marcar sem trocar o foco do quadro.
+  const caixaSelecao = (cid: number) => {
+    const sel = selImpressao.has(cid)
+    return (
+      <button
+        type="button"
+        onClick={(e) => { e.stopPropagation(); alternarImpressao(cid) }}
+        aria-pressed={sel}
+        title={t('selecionarImpressao')}
+        aria-label={t('selecionarImpressao')}
+        className={`absolute bottom-2 right-2 z-20 flex h-6 w-6 items-center justify-center rounded-md border transition ${sel ? 'border-teal-300 bg-teal-400 text-slate-900' : 'border-white/60 bg-black/60 text-transparent hover:text-white/50'} ${FOCO}`}
+      >
+        <Check aria-hidden="true" className="h-4 w-4" />
+      </button>
+    )
+  }
+  // "i" (informacoes da curadoria) no canto superior esquerdo do quadro em foco,
+  // junto dos outros controles da imagem. Abre a caixa ao lado (50/50).
+  const botaoInfo = () => (
+    <button
+      type="button"
+      onClick={alternarInfo}
+      aria-pressed={painelAberto}
+      title={t('painel')}
+      aria-label={t('painel')}
+      className={`pointer-events-auto flex items-center justify-center rounded-md border p-1.5 ${painelAberto ? 'border-amber-300 bg-amber-300/25 text-amber-100' : 'border-amber-300/60 bg-black/70 text-amber-200 hover:border-amber-300'} ${FOCO}`}
+    >
+      <Info aria-hidden="true" className="h-4 w-4" />
+    </button>
+  )
   const [marcacoes, setMarcacoes] = useState(true)
   const [escolhida, setEscolhida] = useState(0)
+  // "Marcacoes" como icone AMBAR ao lado do "i" (pedido 14/12): liga/desliga as
+  // marcacoes do curador sobre a imagem, na MESMA COR do "i".
+  const botaoMarcacoes = () => (
+    <button
+      type="button"
+      onClick={() => setMarcacoes((v) => !v)}
+      aria-pressed={marcacoes}
+      title={t('marcacoesDica')}
+      aria-label={t('marcacoes')}
+      className={`pointer-events-auto flex items-center justify-center rounded-md border p-1.5 ${marcacoes ? 'border-amber-300 bg-amber-300/25 text-amber-100' : 'border-amber-300/60 bg-black/70 text-amber-200 hover:border-amber-300'} ${FOCO}`}
+    >
+      <Shapes aria-hidden="true" className="h-4 w-4" />
+    </button>
+  )
+  // ESTRUTURAS PINTADAS (14/12): mostra/esconde as estruturas que o curador
+  // pintou (coloridas) sobre a imagem. As mascaras sao buscadas no 1o clique
+  // (usePinturaNaGrade). Icone AMBAR, ao lado do "i"/marcacoes.
+  const pintura = usePinturaNaGrade()
+  const botaoEstruturas = (cid: number) => {
+    const ligado = pintura.visivel(cid)
+    return (
+      <button
+        type="button"
+        onClick={() => pintura.alternar(cid)}
+        aria-pressed={ligado}
+        title={t('estruturasDica')}
+        aria-label={t('estruturas')}
+        className={`pointer-events-auto flex items-center justify-center rounded-md border p-1.5 ${ligado ? 'border-amber-300 bg-amber-300/25 text-amber-100' : 'border-amber-300/60 bg-black/70 text-amber-200 hover:border-amber-300'} ${FOCO}`}
+      >
+        <Palette aria-hidden="true" className="h-4 w-4" />
+      </button>
+    )
+  }
+  // MODO PINTURA (etapa 2, 14/12): curador/admin pinta estruturas no proprio
+  // Studio (abre o PintorSegmentacao no lugar da imagem). So aparece para quem
+  // pode (podeCalibrar = curador/administrador).
+  const [pintando, setPintando] = useState(false)
+  // Barra do pincel (14/12/2026): brilho/contraste da imagem de fundo (ajuste
+  // de exibicao, ajuda a enxergar a estrutura ao pintar) e popover de ajuste.
+  const [brilho, setBrilho] = useState(1)
+  const [contraste, setContraste] = useState(1)
+  const [ajustePintura, setAjustePintura] = useState(false)
+  const [moverPincel, setMoverPincel] = useState(false)
+  const pintorRef = useRef<PintorHandle>(null)
+  const botaoPintar = () => (
+    <button
+      type="button"
+      onClick={() => setPintando(true)}
+      title={t('pintarDica')}
+      aria-label={t('pintar')}
+      className={`pointer-events-auto flex items-center justify-center rounded-md border border-amber-300/60 bg-black/70 p-1.5 text-amber-200 hover:border-amber-300 ${FOCO}`}
+    >
+      <Paintbrush aria-hidden="true" className="h-4 w-4" />
+    </button>
+  )
   const [largura, setLargura] = useState(LARGURA_INICIAL)
   const areaRef = useRef<HTMLDivElement>(null)
   const arrastando = useRef(false)
 
   const paginas = Math.max(1, Math.ceil(itens.length / porPagina))
   const naPagina = useMemo(() => itens.slice(pagina * porPagina, pagina * porPagina + porPagina), [itens, pagina, porPagina])
+  // Indices das imagens 2D (nao-volumetricas) - as unicas que podem ser
+  // pintadas. A barra do pincel navega so entre elas (14/12/2026).
+  const indicesPintaveis = useMemo(() => itens.flatMap((it, i) => (ehVolumetrica(it) ? [] : [i])), [itens])
   const item = itens[ativo]
   const lista = item?.marcacoes ?? []
   const marcacao = lista[Math.min(escolhida, Math.max(0, lista.length - 1))]
+
+  // CALIBRACAO 2D (14/12/2026): o visor nativo informa a serie/calibracao da
+  // imagem ativa; o curador calibra as medidas (mm) aqui, reusando o painel e o
+  // backend da Estacao. So vale para a imagem 2D em foco (unico visor montado).
+  const ativo2d = !!item && !ehVolumetrica(item)
+  const [infoCalib, setInfoCalib] = useState<InfoCalibracao2d | null>(null)
+  const [medidasCalib, setMedidasCalib] = useState<Medida[]>([])
+  // Nao zeramos infoCalib ao trocar de imagem: o visor remonta pela `key` e
+  // reinforma via aoInfoCalibracao; e a exibicao do painel ja e travada por
+  // `ativo2d` (nao aparece em tomografia). Alem disso, efeitos do filho rodam
+  // antes dos do pai, entao um reset aqui apagaria a info recem-informada.
+  useEffect(() => {
+    if (!podeCalibrar || !ativo2d || !painelAberto || modo !== 'curadoria') return
+    const ler = () => {
+      const ms = nativoRef.current?.medidas() ?? []
+      setMedidasCalib(ms.map((m) => ({ uid: m.uid, tipo: m.tipo, plano: null, texto: '', valorMm: m.valor })))
+    }
+    ler()
+    const id = window.setInterval(ler, 600)
+    return () => window.clearInterval(id)
+  }, [podeCalibrar, ativo2d, painelAberto, modo, item?.curation_id])
 
   const irPara = useCallback((indice: number) => {
     const alvo = Math.min(Math.max(0, indice), itens.length - 1)
@@ -128,8 +283,17 @@ export default function VisualizacaoSelecionadas({
   if (!item) return null
   const colunas = grade === '1x1' ? 1 : 2
   const linhas = grade === '2x2' ? 2 : 1
+  // Quando o "i" abre a curadoria (painelAberto): a area das imagens mostra SO a
+  // imagem em foco (grande) e a curadoria ocupa a metade ao lado - 50/50, sem a
+  // "coluna" separada (pedido 14/12).
+  const itensGrade = painelAberto ? [item] : naPagina
+  const gradeColunas = painelAberto ? 1 : colunas
+  const gradeLinhas = painelAberto ? 1 : linhas
   const linhasDescricao = descrever(item).filter((l) => l.marcacao === undefined)
   const chaveDef = marcacao ? `${item.curation_id}-${marcacao.id}` : ''
+  // imagens marcadas para impressao/acoes (rodape). ItemSequencia ja atende
+  // ItemImpressao (mesmos objetos que a pagina de busca passa a AcoesSelecao).
+  const itensImpressao = itens.filter((i) => selImpressao.has(i.curation_id))
   const resultadoDef = chaveDef ? abertas[chaveDef] : undefined
 
   const tela = (
@@ -155,16 +319,18 @@ export default function VisualizacaoSelecionadas({
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => setMarcacoes((v) => !v)} aria-pressed={marcacoes} title={t('marcacoesDica')}
-                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs ${marcacoes ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}>
-          <Layers aria-hidden="true" className="h-4 w-4" />
-          {t('marcacoes')}
-        </button>
-        <button type="button" onClick={() => onTrabalhar(ativo)} title={t('trabalharDica')}
-                className={`flex items-center gap-1.5 rounded-lg border border-teal-300/40 bg-teal-400/15 px-3 py-1.5 text-xs font-semibold text-teal-50 hover:bg-teal-400/25 ${FOCO}`}>
-          <Wrench aria-hidden="true" className="h-4 w-4" />
-          {t('trabalhar')}
-        </button>
+        {/* O "Marcacoes" saiu daqui (pedido 14/12): virou icone ambar ao lado do
+            "i" de informacoes, dentro dos controles da imagem (ver botaoMarcacoes). */}
+        {/* "Image Studio" (Estacao 3D) so faz sentido para TOMOGRAFIA: para 2D
+            tudo ja e inline nesta tela (entrada unica, pedido 14/12). Entao o
+            botao e o duplo-clique so agem quando a imagem e tomografia. */}
+        {ehVolumetrica(item) && (
+          <button type="button" onClick={() => onTrabalhar(ativo)} title={t('trabalharDica')}
+                  className={`flex items-center gap-1.5 rounded-lg border border-teal-300/40 bg-teal-400/15 px-3 py-1.5 text-xs font-semibold text-teal-50 hover:bg-teal-400/25 ${FOCO}`}>
+            <Wrench aria-hidden="true" className="h-4 w-4" />
+            {t('trabalhar')}
+          </button>
+        )}
         <button type="button" onClick={onFechar} aria-label={t('fechar')} title={t('fechar')} className={`rounded-lg p-1.5 ${ALTERNAR_DESLIGADO} ${FOCO}`}>
           <X aria-hidden="true" className="h-5 w-5" />
         </button>
@@ -172,41 +338,184 @@ export default function VisualizacaoSelecionadas({
 
       <div ref={areaRef} className="flex min-h-0 flex-1 gap-0">
         {/* ESQUERDA: imagens */}
-        <section aria-label={t('imagens')} className="flex min-h-0 min-w-0 flex-col" style={{ width: `${largura}%` }}>
-          <div className="grid min-h-0 flex-1 gap-2" style={{ gridTemplateColumns: `repeat(${colunas}, minmax(0,1fr))`, gridTemplateRows: `repeat(${linhas}, minmax(0,1fr))` }}>
-            {naPagina.map((it, k) => {
-              const indice = pagina * porPagina + k
+        <section aria-label={t('imagens')} className="flex min-h-0 min-w-0 flex-col" style={{ width: painelAberto ? `${largura}%` : '100%' }}>
+          {pintando && podeCalibrar && ativo2d ? (
+            <div className="flex min-h-0 flex-1 flex-col gap-2">
+              {/* BARRA DO PINCEL (14/12/2026): no mesmo estilo do visor. Traz o
+                  que funciona de verdade pintando — navegar entre as imagens
+                  selecionadas (so as 2D), brilho/contraste da imagem de fundo e
+                  o concluir. Regua, angulo, girar e holofote pertencem ao motor
+                  nativo (Cornerstone) e so acendem quando o pintor migrar para
+                  ele (mesma fase de aposentar o OHIF). */}
+              <div className="flex flex-wrap items-center gap-2 rounded-xl bg-black/30 px-3 py-1.5">
+                <span className="text-xs font-semibold text-amber-200">{t('pintandoTitulo', { numero: item.numero })}</span>
+                {indicesPintaveis.length > 1 && (
+                  <div role="group" aria-label={t('pintarNavegar')} className="flex items-center gap-1 rounded-lg bg-black/40 p-0.5">
+                    <button type="button" aria-label={t('pintarAnterior')} title={t('pintarAnterior')}
+                            disabled={indicesPintaveis.indexOf(ativo) <= 0}
+                            onClick={() => { const p = indicesPintaveis.indexOf(ativo); if (p > 0) { setAtivo(indicesPintaveis[p - 1]); setEscolhida(0) } }}
+                            className={`rounded-md p-1.5 text-amber-200 hover:text-amber-100 disabled:opacity-30 ${FOCO}`}>
+                      <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+                    </button>
+                    <span className="min-w-[5.5rem] text-center text-[11px] font-medium text-amber-100">{t('contador', { atual: indicesPintaveis.indexOf(ativo) + 1, total: indicesPintaveis.length })}</span>
+                    <button type="button" aria-label={t('pintarProxima')} title={t('pintarProxima')}
+                            disabled={indicesPintaveis.indexOf(ativo) >= indicesPintaveis.length - 1}
+                            onClick={() => { const p = indicesPintaveis.indexOf(ativo); if (p < indicesPintaveis.length - 1) { setAtivo(indicesPintaveis[p + 1]); setEscolhida(0) } }}
+                            className={`rounded-md p-1.5 text-amber-200 hover:text-amber-100 disabled:opacity-30 ${FOCO}`}>
+                      <ChevronRight aria-hidden="true" className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
+                <button type="button" aria-pressed={ajustePintura} title={t('pintarAjuste')} aria-label={t('pintarAjuste')}
+                        onClick={() => setAjustePintura((v) => !v)}
+                        className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${ajustePintura ? 'border-teal-300 bg-teal-400/20 text-teal-50' : 'border-white/15 bg-black/40 text-slate-200 hover:border-white/30'} ${FOCO}`}>
+                  <SunMedium aria-hidden="true" className="h-4 w-4" />{t('pintarAjuste')}
+                </button>
+                {ajustePintura && (
+                  <div className="flex items-center gap-3 rounded-lg bg-black/40 px-3 py-1">
+                    <label className="flex items-center gap-1.5 text-[11px] text-slate-300">
+                      {t('pintarBrilho')}
+                      <input type="range" min={0.5} max={1.8} step={0.05} value={brilho} onChange={(e) => setBrilho(Number(e.target.value))} className="h-1 w-20 accent-teal-300" />
+                    </label>
+                    <label className="flex items-center gap-1.5 text-[11px] text-slate-300">
+                      {t('pintarContraste')}
+                      <input type="range" min={0.5} max={2} step={0.05} value={contraste} onChange={(e) => setContraste(Number(e.target.value))} className="h-1 w-20 accent-teal-300" />
+                    </label>
+                    <button type="button" onClick={() => { setBrilho(1); setContraste(1) }} aria-label={t('pintarResetAjuste')} title={t('pintarResetAjuste')}
+                            className={`rounded-md p-1 text-slate-300 hover:text-slate-100 ${FOCO}`}>
+                      <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+                {/* Zoom (controla o zoom proprio do pintor) */}
+                <div role="group" aria-label={t('pintarZoom')} className="flex items-center gap-0.5 rounded-lg bg-black/40 p-0.5">
+                  <button type="button" aria-label={t('pintarZoomMenos')} title={t('pintarZoomMenos')} onClick={() => pintorRef.current?.menos()}
+                          className={`rounded-md p-1.5 text-slate-200 hover:text-white ${FOCO}`}>
+                    <ZoomOut aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                  <button type="button" aria-label={t('pintarZoomAjustar')} title={t('pintarZoomAjustar')} onClick={() => pintorRef.current?.ajustarZoom()}
+                          className={`rounded-md p-1.5 text-slate-200 hover:text-white ${FOCO}`}>
+                    <Maximize2 aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                  <button type="button" aria-label={t('pintarZoomMais')} title={t('pintarZoomMais')} onClick={() => pintorRef.current?.mais()}
+                          className={`rounded-md p-1.5 text-slate-200 hover:text-white ${FOCO}`}>
+                    <ZoomIn aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                </div>
+                {/* Mover: com ele ligado, arrastar com o botao esquerdo desloca a imagem */}
+                <button type="button" aria-pressed={moverPincel} title={t('pintarMover')} aria-label={t('pintarMover')}
+                        onClick={() => setMoverPincel((v) => !v)}
+                        className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${moverPincel ? 'border-teal-300 bg-teal-400/20 text-teal-50' : 'border-white/15 bg-black/40 text-slate-200 hover:border-white/30'} ${FOCO}`}>
+                  <Move aria-hidden="true" className="h-4 w-4" />{t('pintarMover')}
+                </button>
+                <button type="button" onClick={() => { setPintando(false); setAjustePintura(false); setBrilho(1); setContraste(1); setMoverPincel(false); pintura.recarregar(item.curation_id) }}
+                        className={`ml-auto flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${ALTERNAR_LIGADO} ${FOCO}`}>
+                  <Check aria-hidden="true" className="h-4 w-4" />{t('pintarConcluir')}
+                </button>
+              </div>
+              <div className="min-h-0 flex-1 overflow-hidden rounded-xl bg-black ring-2 ring-amber-300/60">
+                <PintorSegmentacao
+                  key={item.curation_id}
+                  ref={pintorRef}
+                  curationId={item.curation_id}
+                  dentesFicha={item.dentes ?? []}
+                  urlImagem={`${process.env.NEXT_PUBLIC_API_URL}/search/${item.curation_id}/preview`}
+                  filtroImagem={`brightness(${brilho}) contrast(${contraste})`}
+                  modoMover={moverPincel}
+                />
+              </div>
+            </div>
+          ) : (
+          <>
+          <div className="grid min-h-0 flex-1 gap-2" style={{ gridTemplateColumns: `repeat(${gradeColunas}, minmax(0,1fr))`, gridTemplateRows: `repeat(${gradeLinhas}, minmax(0,1fr))` }}>
+            {itensGrade.map((it, k) => {
+              const indice = painelAberto ? ativo : pagina * porPagina + k
               const escolhidaAgora = indice === ativo
               const rotulo = it.descricao_didatica ?? t('imagemNumero', { numero: it.numero })
-              return (
-                <button
-                  key={it.curation_id}
-                  type="button"
-                  onClick={() => { setAtivo(indice); setEscolhida(0) }}
-                  onDoubleClick={() => onTrabalhar(indice)}
-                  aria-pressed={escolhidaAgora}
-                  aria-label={t('escolherImagem', { numero: it.numero })}
-                  data-celula={indice}
-                  className={`relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-xl bg-black ${escolhidaAgora ? 'ring-2 ring-teal-300/80' : 'ring-1 ring-white/[0.06]'} ${FOCO}`}
-                >
-                  {!ehTomografia(it) && marcacoes && (it.marcacoes ?? []).length > 0 ? (
-                    <ImagemPrincipalMarcada curationId={it.curation_id} alt={rotulo} marcacoes={it.marcacoes ?? []} />
-                  ) : (
-                    <MiniaturaImagem curationId={it.curation_id} alt={rotulo} className="max-h-full max-w-full object-contain" />
-                  )}
-                  <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-100">
-                    #{it.numero}
-                  </span>
-                  {ehTomografia(it) && (
-                    <span className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] text-slate-200">
-                      {t('tomografiaDica')}
+              // Quadro EM FOCO e 2D com estudo DICOM: visor nativo interativo
+              // (as ferramentas aparecem no topo do proprio quadro). Os demais
+              // quadros seguem como imagem estatica, clicavel para escolher.
+              // Pedido 14/12 (opcao A: so o quadro em foco com as ferramentas).
+              const estudoNativo = escolhidaAgora && !ehVolumetrica(it) ? estudoDe(it.viewer_url) : null
+              if (estudoNativo) {
+                return (
+                  <div
+                    key={it.curation_id}
+                    data-celula={indice}
+                    onDoubleClick={() => { if (ehVolumetrica(it)) onTrabalhar(indice) }}
+                    className="relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-xl bg-black ring-2 ring-teal-300/80"
+                  >
+                    <VisualizadorNativo2D ref={nativoRef} estudo={estudoNativo} serie={null} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} holofote={holofote} aoInfoCalibracao={setInfoCalib} segmentacoes={pintura.dados(it.curation_id)} mostrarSegmentacoes={pintura.visivel(it.curation_id)} className="h-full w-full" />
+                    {/* ANOTACOES PESSOAIS (14/12): notas de texto do proprio
+                        usuario sobre a imagem (privadas, separadas das marcacoes
+                        do curador). O botao "+ Anotação" so aparece com a imagem
+                        grande (50/50 ou 1 imagem); as notas ja feitas aparecem
+                        sempre. Reusa o componente que ja grava no backend. */}
+                    <AnotacoesImagem curationId={it.curation_id} filaVisivel={false} semBotaoNova={!(painelAberto || grade === '1x1')} />
+                    {/* controles AMBAR (esquerda): girar so na tela e holofote
+                        (escurece fora da marcacao). As ferramentas azuis ficam a
+                        direita, dentro do proprio visor nativo. */}
+                    <div className="pointer-events-none absolute left-2 top-2 z-10 flex gap-1">
+                      <button type="button" onClick={() => nativoRef.current?.girar(90)}
+                              title={t('girar')} aria-label={t('girar')}
+                              className={`pointer-events-auto flex items-center justify-center rounded-md border border-amber-300/60 bg-black/70 p-1.5 text-amber-200 hover:border-amber-300 ${FOCO}`}>
+                        <RotateCw aria-hidden="true" className="h-4 w-4" />
+                      </button>
+                      {marcacoes && (it.marcacoes?.length ?? 0) > 0 && (
+                        <button type="button" onClick={() => setHolofote((v) => !v)}
+                                aria-pressed={holofote}
+                                title={holofote ? t('holofoteDesligar') : t('holofoteLigar')}
+                                aria-label={holofote ? t('holofoteDesligar') : t('holofoteLigar')}
+                                className={`pointer-events-auto flex items-center justify-center rounded-md border p-1.5 ${holofote ? 'border-amber-300 bg-amber-300/25 text-amber-100' : 'border-amber-300/60 bg-black/70 text-amber-200 hover:border-amber-300'} ${FOCO}`}>
+                          <Lightbulb aria-hidden="true" className="h-4 w-4" />
+                        </button>
+                      )}
+                      {botaoInfo()}
+                      {botaoMarcacoes()}
+                      {botaoEstruturas(it.curation_id)}
+                      {podeCalibrar && botaoPintar()}
+                    </div>
+                    <span className="pointer-events-none absolute bottom-2 left-2 z-10 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-100">
+                      #{it.numero}
                     </span>
-                  )}
-                </button>
+                    {caixaSelecao(it.curation_id)}
+                  </div>
+                )
+              }
+              return (
+                <div
+                  key={it.curation_id}
+                  data-celula={indice}
+                  className={`relative flex min-h-0 min-w-0 overflow-hidden rounded-xl bg-black ${escolhidaAgora ? 'ring-2 ring-teal-300/80' : 'ring-1 ring-white/[0.06]'}`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => { setAtivo(indice); setEscolhida(0) }}
+                    onDoubleClick={() => { if (ehVolumetrica(it)) onTrabalhar(indice) }}
+                    aria-pressed={escolhidaAgora}
+                    aria-label={t('escolherImagem', { numero: it.numero })}
+                    className={`flex h-full w-full items-center justify-center ${FOCO}`}
+                  >
+                    {!ehVolumetrica(it) && marcacoes && (it.marcacoes ?? []).length > 0 ? (
+                      <ImagemPrincipalMarcada curationId={it.curation_id} alt={rotulo} marcacoes={it.marcacoes ?? []} />
+                    ) : (
+                      <MiniaturaImagem curationId={it.curation_id} alt={rotulo} className="max-h-full max-w-full object-contain" />
+                    )}
+                    <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-100">
+                      #{it.numero}
+                    </span>
+                    {ehVolumetrica(it) && (
+                      <span className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] text-slate-200">
+                        {t('tomografiaDica')}
+                      </span>
+                    )}
+                  </button>
+                  {caixaSelecao(it.curation_id)}
+                </div>
               )
             })}
           </div>
-          {paginas > 1 && (
+          {paginas > 1 && !painelAberto && (
             <nav aria-label={t('paginas')} className="mt-2 flex items-center justify-center gap-2 text-xs text-slate-300">
               <button type="button" onClick={() => setPagina((p) => Math.max(0, p - 1))} disabled={pagina === 0} aria-label={t('anterior')}
                       className={`rounded-lg p-1.5 ${ALTERNAR_DESLIGADO} disabled:opacity-30 ${FOCO}`}>
@@ -219,8 +528,12 @@ export default function VisualizacaoSelecionadas({
               </button>
             </nav>
           )}
+          </>
+          )}
         </section>
 
+        {painelAberto ? (
+          <>
         {/* divisoria: arrastar ou setas do teclado */}
         <div
           role="separator"
@@ -238,19 +551,47 @@ export default function VisualizacaoSelecionadas({
           className={`mx-1 w-1.5 shrink-0 cursor-col-resize rounded-full bg-white/[0.06] hover:bg-teal-300/40 ${FOCO}`}
         />
 
-        {/* DIREITA: curadoria */}
-        <aside aria-label={t('painel')} className={`${VIDRO} flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl`}>
-          <div role="tablist" aria-label={t('modos')} className="flex gap-1 border-b border-white/[0.06] p-2">
-            {(['curadoria', 'estrutura'] as const).map((m) => (
-              <button key={m} type="button" role="tab" aria-selected={modo === m} onClick={() => setModo(m)}
-                      className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold ${modo === m ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}>
-                {t(`modo.${m}`)}
-              </button>
-            ))}
+        {/* DIREITA: curadoria - preenche a metade ao lado da imagem (50/50), como
+            uma area de imagem, e NAO como uma coluna flutuante (pedido 14/12). */}
+        <aside aria-label={t('painel')} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-slate-900/70 ring-1 ring-white/10">
+          <div role="tablist" aria-label={t('modos')} className="flex items-center gap-1 border-b border-white/[0.06] p-2">
+            {(['curadoria', 'estrutura'] as const).map((m) => {
+              const Icone = ICONE_MODO[m]
+              return (
+                <button key={m} type="button" role="tab" aria-selected={modo === m} onClick={() => setModo(m)}
+                        title={t(`modo.${m}`)} aria-label={t(`modo.${m}`)}
+                        className={`flex items-center justify-center rounded-lg p-2 ${modo === m ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}>
+                  <Icone aria-hidden="true" className="h-4 w-4" />
+                </button>
+              )
+            })}
+            <span className="flex-1" />
+            <button type="button" onClick={() => setPainelAberto(false)} title={t('recolherPainel')} aria-label={t('recolherPainel')}
+                    className={`flex items-center justify-center rounded-lg p-2 ${ALTERNAR_DESLIGADO} ${FOCO}`}>
+              <PanelRightClose aria-hidden="true" className="h-4 w-4" />
+            </button>
           </div>
           <div role="tabpanel" aria-label={t(`modo.${modo}`)} className="min-h-0 flex-1 overflow-y-auto p-3 text-sm">
             {modo === 'curadoria' ? (
-              <EtiquetaMarcacoes item={item} painel curationId={item.curation_id} compartilhamento={item.compartilhamento} semCompartilhar />
+              <div className="space-y-3">
+                <EtiquetaMarcacoes item={item} painel curationId={item.curation_id} compartilhamento={item.compartilhamento} semCompartilhar />
+                {podeCalibrar && ativo2d && infoCalib && (
+                  <div className="border-t border-white/[0.06] pt-3">
+                    <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{t('calibrarMedidas')}</h3>
+                    <CalibrarMedidas
+                      serie={infoCalib.serie}
+                      podeCalibrar={podeCalibrar}
+                      calibracao={infoCalib.calibracao}
+                      pixelArquivoMm={infoCalib.pixelArquivoMm}
+                      mmEmUso={infoCalib.calibracao?.mm_por_pixel ?? infoCalib.pixelArquivoMm ?? 1}
+                      semEscalaFisica={!infoCalib.calibracao && !infoCalib.pixelArquivoMm}
+                      medidas={medidasCalib}
+                      unidade={!infoCalib.calibracao && !infoCalib.pixelArquivoMm ? 'px' : 'mm'}
+                      aoMudar={() => nativoRef.current?.recarregar()}
+                    />
+                  </div>
+                )}
+              </div>
             ) : lista.length === 0 ? (
               <p className="text-xs text-slate-400">{t('semMarcacoes')}</p>
             ) : (
@@ -265,11 +606,10 @@ export default function VisualizacaoSelecionadas({
                 </div>
                 {marcacao && (
                   <>
-                    {!ehTomografia(item) && (
-                      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-black">
-                        <ImagemPrincipalMarcada curationId={item.curation_id} alt={t('imagemDaMarcacao')} marcacoes={[marcacao]} />
-                      </div>
-                    )}
+                    {/* A radiografia marcada do paciente SAIU daqui (pedido
+                        14/12): o "?"/estrutura mostra so o ensino - anatomia
+                        (ilustracao), "como reconhecer" e patologia (DeCS) -
+                        sem a imagem do paciente junto. */}
                     <dl className="space-y-2 text-xs">
                       <div>
                         <dt className="text-[11px] uppercase tracking-wide text-slate-400">{t('identificacao')}</dt>
@@ -309,7 +649,24 @@ export default function VisualizacaoSelecionadas({
             )}
           </div>
         </aside>
+          </>
+        ) : (
+          <button type="button" onClick={() => setPainelAberto(true)} title={t('abrirPainel')} aria-label={t('abrirPainel')}
+                  className={`${VIDRO} flex shrink-0 items-center self-stretch rounded-2xl px-1 ${ALTERNAR_DESLIGADO} ${FOCO}`}>
+            <PanelRightOpen aria-hidden="true" className="h-5 w-5" />
+          </button>
+        )}
       </div>
+
+      {/* RODAPE: selecao para impressao/acoes. So aparece quando ha ao menos
+          uma imagem marcada. Reaproveita AcoesSelecao (Salvar como/Baixar/
+          Enviar/Minhas imagens) da pagina de busca. Pedido 14/12. */}
+      {itensImpressao.length > 0 && (
+        <footer className={`${VIDRO} flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3 py-2`}>
+          <span className="text-xs text-slate-300">{t('selecionadasImpressao', { n: itensImpressao.length })}</span>
+          <AcoesSelecao itens={itensImpressao} abrirParaCima />
+        </footer>
+      )}
     </div>
   )
   return typeof document !== 'undefined' ? createPortal(tela, document.body) : tela

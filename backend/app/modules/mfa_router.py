@@ -61,6 +61,12 @@ def _registrar(db: Session, usuario: User, acao: str, resultado: str, detalhes: 
     ))
 
 
+def _reservar_tentativa(jti: str) -> None:
+    """Conta a tentativa antes de conferir o codigo (ver mfa.reservar_tentativa)."""
+    if not mfa.reservar_tentativa(jti):
+        raise HTTPException(status_code=401, detail="Etapa expirada. Digite o e-mail e a senha de novo.")
+
+
 def _usuario_do_desafio(db: Session, desafio: str) -> tuple[User, str]:
     dados = decodificar_desafio_mfa(desafio)
     if not dados or not mfa.desafio_disponivel(dados["jti"]):
@@ -72,7 +78,7 @@ def _usuario_do_desafio(db: Session, desafio: str) -> tuple[User, str]:
 
 
 def _codigo_errado(db: Session, usuario: User, jti: str | None, acao: str = "falha_segundo_fator") -> None:
-    restantes = mfa.registrar_tentativa_errada(jti) if jti else None
+    restantes = mfa.tentativas_restantes(jti) if jti else None
     _registrar(db, usuario, acao, "negado", "Código errado." + (f" Restam {restantes} tentativa(s)." if jti else ""))
     db.commit()
     raise HTTPException(status_code=401, detail=INVALIDO)
@@ -86,6 +92,7 @@ def login_segundo_fator(request: Request, response: Response, dados: PedidoDesaf
     usuario, jti = _usuario_do_desafio(db, dados.desafio)
     if not usuario.totp_ativo:
         raise HTTPException(status_code=409, detail="O aplicativo autenticador ainda não foi cadastrado.")
+    _reservar_tentativa(jti)
     aceito, recuperacao = mfa.conferir_segundo_fator(usuario, dados.codigo)
     if not aceito:
         _codigo_errado(db, usuario, jti)
@@ -128,6 +135,7 @@ def login_cadastro_confirmar(request: Request, response: Response, dados: Pedido
     usuario, jti = _usuario_do_desafio(db, dados.desafio)
     if usuario.totp_ativo:
         raise HTTPException(status_code=409, detail="O aplicativo autenticador já está cadastrado.")
+    _reservar_tentativa(jti)
     if not mfa.conferir_codigo(usuario, dados.codigo):
         _codigo_errado(db, usuario, jti)
     mfa.consumir_desafio(jti)

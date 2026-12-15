@@ -52,6 +52,9 @@ CSP_ARQUIVOS_ENVIADOS = "default-src 'none'; frame-ancestors 'none'; sandbox"
 _FORA_DO_NOME = re.compile(r"[^A-Za-z0-9._-]")
 
 
+HSTS = "max-age=31536000"
+
+
 def disposicao_de_arquivo(nome: str, baixar: bool = False) -> str:
     """Valor do cabecalho Content-Disposition (OWASP ASVS 5.4.1).
 
@@ -99,6 +102,12 @@ async def protecao_de_navegador(request: Request, call_next):
     h.setdefault("X-Content-Type-Options", "nosniff")
     h.setdefault("Referrer-Policy", "no-referrer")
     h.setdefault("X-Frame-Options", "DENY")
+    if settings.ENVIRONMENT == "production":
+        # HSTS (ASVS 3.4.1, 13/12/2026): o navegador passa a usar SO HTTPS com
+        # este endereco por 1 ano. Antes so o Caddy mandava este cabecalho, e
+        # no modo tunel (Cloudflare) nao ha Caddy - a avaliacao no endereco
+        # publico mostrou que ele faltava.
+        h.setdefault("Strict-Transport-Security", HSTS)
     caminho = request.url.path
     eh_pagina = h.get("content-type", "").startswith("text/html")
     if caminho.startswith("/uploads/"):

@@ -31,8 +31,21 @@
 
 # Allowlist de origens locais equivalentes (localhost e 127.0.0.1 apontam
 # pro mesmo host, mas o navegador trata como origens CORS diferentes).
+# Cookie de login do Radix (13/12/2026): em producao ele se chama
+# "__Secure-access_token" (ASVS 3.3.1 - o navegador so aceita esse nome
+# vindo por HTTPS); fora dela, "access_token". O Nginx nao aceita hifen no
+# nome de variavel ($cookie_...), entao o valor e lido do cabecalho Cookie.
+# O nome NOVO vem primeiro: depois da troca o navegador ainda pode ter o
+# cookie antigo (de outra pessoa que usou o mesmo navegador), e a memoria de
+# 30 s da portaria nao pode ser separada por ele.
+map $http_cookie $radix_cookie_sessao {
+    default "";
+    "~(?:^|;\s*)__Secure-access_token=(?<radix_seguro>[^;]+)" $radix_seguro;
+    "~(?:^|;\s*)access_token=(?<radix_simples>[^;]+)" $radix_simples;
+}
+
 # sem cookie de login, nunca usa nem guarda resposta da portaria
-map $cookie_access_token $radix_sem_cookie {
+map $radix_cookie_sessao $radix_sem_cookie {
     default 0;
     "" 1;
 }
@@ -120,7 +133,7 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         # guarda so o "pode" (204), por 30 s (explicado no topo)
         proxy_cache radix_portaria;
-        proxy_cache_key "$cookie_access_token|$request_method|$radix_chave_portaria";
+        proxy_cache_key "$radix_cookie_sessao|$request_method|$radix_chave_portaria";
         proxy_cache_methods GET HEAD POST;
         proxy_cache_valid 204 30s;
         proxy_cache_valid any 0;
