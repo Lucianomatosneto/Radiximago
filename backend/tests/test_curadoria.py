@@ -4,7 +4,7 @@ validada), descartar (com justificativa obrigatoria), e o controle de
 acesso (so administrador/suporte/curador operam esses endpoints).
 """
 
-from app.modules.curations import StatusCuradoria
+from app.modules.curations import Curation, StatusCuradoria
 from app.modules.users import UserRole
 from tests.conftest import cabecalho_auth, obter_token
 
@@ -67,7 +67,10 @@ def test_nao_cria_ficha_pra_referencia_inativa(client, criar_usuario, criar_refe
     assert resposta.status_code == 409
 
 
-def test_nao_cria_segunda_ficha_pra_mesma_referencia(client, criar_usuario, criar_ficha):
+def test_nao_cria_segunda_ficha_pra_mesma_referencia(client, criar_usuario, criar_ficha, db):
+    """POST numa referencia que ja tem ficha nao cria uma SEGUNDA ficha.
+    15/12/2026: como a ficha existente nao tem reserva ativa (nunca salva), o
+    curador a RETOMA - devolve a MESMA ficha (200), sem duplicar."""
     usuario = criar_usuario(perfil=UserRole.curador)
     token = obter_token(client, usuario.email)
     ficha_existente = criar_ficha(status=StatusCuradoria.EM_ANALISE.value)
@@ -78,7 +81,12 @@ def test_nao_cria_segunda_ficha_pra_mesma_referencia(client, criar_usuario, cria
         json={"tipo_radiografia": "periapical"},
     )
 
-    assert resposta.status_code == 409
+    assert resposta.status_code in (200, 201), resposta.text
+    assert resposta.json()["curation_id"] == ficha_existente.id
+    # continua existindo apenas UMA ficha para a referencia
+    total = db.query(Curation).filter(
+        Curation.orthanc_reference_id == ficha_existente.orthanc_reference_id).count()
+    assert total == 1
 
 
 def test_aprovar_exige_anonimizacao_validada(client, criar_usuario, criar_ficha):

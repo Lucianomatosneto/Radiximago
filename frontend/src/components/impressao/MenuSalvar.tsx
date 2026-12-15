@@ -64,8 +64,8 @@ export function MenuSalvarComo({
   enxuto?: boolean
   soIcone?: boolean
 }) {
-  // 08/11/2026 (pedido do Luciano): "Salvar como" abre direto a PRANCHA, com
-  // PDF, PNG e ZIP (imagens soltas + .txt com os dados escolhidos).
+  // 15/12/2026 (padrao de impressao): o botao chama-se "Imprimir" e abre direto
+  // a PRANCHA, que tem as abas Salvar como (PNG/PDF/ZIP) | Imprimir | Email.
   const t = useTranslations('Salvar')
   const [prancha, setPrancha] = useState(false)
   return (
@@ -76,15 +76,15 @@ export function MenuSalvarComo({
         disabled={!grupos.some((g) => g.itens.length)}
         aria-haspopup="dialog"
         data-teste="botao-salvar-como"
-        title={soIcone ? t('salvarComo') : undefined}
-        aria-label={soIcone ? t('salvarComo') : undefined}
+        title={soIcone ? t('imprimir') : undefined}
+        aria-label={soIcone ? t('imprimir') : undefined}
         className={`flex items-center rounded-lg border border-base-border bg-base-surface text-slate-200 hover:border-brand hover:text-brand-300 disabled:opacity-50 ${
           enxuto ? 'h-8 gap-1.5 px-2.5 text-xs' : 'gap-2 px-4 py-2 text-sm'
         }`}
       >
-        💾 {!soIcone && t('salvarComo')}
+        🖨 {!soIcone && t('imprimir')}
       </button>
-      {prancha && <DialogoPrancha grupos={grupos} modo="baixar" onFechar={() => setPrancha(false)} />}
+      {prancha && <DialogoPrancha grupos={grupos} onFechar={() => setPrancha(false)} />}
     </>
   )
 }

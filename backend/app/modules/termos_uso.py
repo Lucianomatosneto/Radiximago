@@ -37,13 +37,15 @@ from app.modules.auth import obter_usuario_atual
 from app.modules.sessoes import encerrar_sessao
 from app.modules.users import User, UserRole, perfil_texto
 
-TERMOS_VERSAO = "1.3"
-TERMOS_VIGENCIA = "04/12/2026"
+TERMOS_VERSAO = "1.4"
+TERMOS_VIGENCIA = "13/12/2026"
 TERMOS_MUDANCAS = (
-    "Estação de trabalho da tomografia: a sua pasta pessoal (imagens que você gera a partir da tomografia, como "
-    "reformatações, fotos do 3D em rotação e panorâmicas) é só sua, fica guardada por 1 ano e é apagada junto com a conta."
+    "Política de Privacidade: passa a informar a Cloudflare, rede que entrega o site com conexão protegida e barra "
+    "ataques (trata o seu endereço de rede durante o acesso). Termos de Uso: novo canal para avisar sobre conteúdo "
+    "que viole direito autoral, possa identificar um paciente ou seja impróprio."
 )
-# historico: 1.2 (17/11/2026) - grupos: convites, pedidos, modo aula, comentarios particulares e prazos;
+# historico: 1.3 (04/12/2026) - pasta pessoal da Estacao de trabalho (1 ano; apagada com a conta);
+# 1.2 (17/11/2026) - grupos: convites, pedidos, modo aula, comentarios particulares e prazos;
 # 1.1 (11/11/2026) - autoria sem vinculo institucional; desidentificacao x anonimizacao;
 # controlador e operador; bases legais; transferencia internacional (Resolucao ANPD 19/2024);
 # prazos; foro do consumidor; proibicao ampliada de uso em IA.

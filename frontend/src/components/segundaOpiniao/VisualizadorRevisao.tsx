@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import type { Marcacao } from '../../lib/marcacoes'
 import { textoMarcacao } from '../../lib/descricaoCuradoria'
+import VisualizadorNativo2D from '../visualizador/VisualizadorNativo2D'
 import type { ViewerInfo } from './tipos'
 
 function origemDe(url: string | null): string | null {
@@ -49,11 +50,16 @@ export default function VisualizadorRevisao({
 }) {
   const t = useTranslations('SegundaOpiniao.visualizador')
   const tDescricao = useTranslations('DescricaoCuradoria')
+  const tToggle = useTranslations('Curadoria.visualizador')
   const ohifRef = useRef<HTMLIFrameElement>(null)
   const url = viewerInfo?.abrivel ? viewerInfo.viewer_url : null
   const urlOhif = url ? `${url}${url.includes('?') ? '&' : '?'}radixRecolherEstudos=1` : null
   const origem = origemDe(url)
   const estudo = estudoDe(url)
+  // alternador: visor 2D nativo (padrao) x OHIF. Se o nativo nao abrir, o erro
+  // oferece "Ver no OHIF" (aoVerNoOhif) e o alternador tambem troca a qualquer hora.
+  const [nativo, setNativo] = useState(true)
+  const podeNativo = !!estudo
 
   const enviarRef = useRef<() => void>(() => {})
   enviarRef.current = () => {
@@ -99,12 +105,37 @@ export default function VisualizadorRevisao({
     <div className="relative h-full min-h-[320px] w-full overflow-hidden rounded-xl border border-base-border bg-black">
       {carregando ? (
         <div className="flex h-full items-center justify-center text-sm text-slate-400">{t('carregando')}</div>
+      ) : nativo && podeNativo ? (
+        <VisualizadorNativo2D
+          key={`nativo-${estudo}`}
+          estudo={estudo!}
+          serie={null}
+          marcacoes={marcacoes}
+          marcacoesSugeridas={marcacoesSugeridas}
+          mostrarMarcacoes={mostrarMarcacoes}
+          aoVerNoOhif={() => setNativo(false)}
+        />
       ) : urlOhif ? (
         <iframe ref={ohifRef} key={urlOhif} src={urlOhif} referrerPolicy="origin" title={t('titulo')} className="h-full w-full border-0" />
       ) : (
         <div className="flex h-full items-center justify-center p-8 text-center text-sm text-slate-400">
           {viewerInfo?.motivo ?? t('indisponivel')}
         </div>
+      )}
+
+      {podeNativo && !carregando && (
+        <button
+          type="button"
+          onClick={() => setNativo((v) => !v)}
+          aria-pressed={nativo}
+          title={nativo ? tToggle('usarOhif') : tToggle('usarNativo')}
+          className={`absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold backdrop-blur-sm transition ${
+            nativo ? 'border-sky-400 bg-sky-500 text-white' : 'border-sky-400/60 bg-sky-400/15 text-sky-200 hover:bg-sky-400/25'
+          }`}
+        >
+          {nativo ? tToggle('ohifRotulo') : tToggle('nativoRotulo')}
+          {!nativo && <span className="rounded-sm bg-sky-400/30 px-1 text-[10px] uppercase">{tToggle('beta')}</span>}
+        </button>
       )}
       {urlOhif && marcacoesSugeridas.length > 0 && (
         <p className="absolute left-3 top-3 z-10 flex items-center gap-1.5 rounded-full border border-pink-400 bg-black/70 px-3 py-1 text-xs font-semibold text-pink-200 backdrop-blur-sm">

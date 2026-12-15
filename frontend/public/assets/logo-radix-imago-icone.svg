@@ -1,8 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-<rect x="0" y="0" width="512" height="512" rx="112.640" fill="#2563eb"/>
-<rect x="97.280" y="81.920" width="317.440" height="51.200" rx="25.600" fill="#ffffff" fill-opacity="1"/>
-<rect x="128.000" y="156.160" width="256.000" height="51.200" rx="25.600" fill="#dbeafe" fill-opacity="1"/>
-<rect x="158.720" y="230.400" width="194.560" height="51.200" rx="25.600" fill="#60a5fa" fill-opacity="1"/>
-<rect x="189.440" y="304.640" width="133.120" height="51.200" rx="25.600" fill="#2563eb" fill-opacity="1"/>
-<rect x="215.040" y="378.880" width="81.920" height="51.200" rx="25.600" fill="#13294b" fill-opacity="1"/>
+  <defs>
+    <linearGradient id="radix-linha" x1="150" y1="256" x2="362" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5eead4"/>
+      <stop offset="0.5" stop-color="#2dd4bf"/>
+      <stop offset="1" stop-color="#14b8a6"/>
+    </linearGradient>
+    <radialGradient id="radix-ponto" cx="0.36" cy="0.30" r="0.80">
+      <stop offset="0" stop-color="#6ee7d4"/>
+      <stop offset="0.45" stop-color="#10b981"/>
+      <stop offset="1" stop-color="#0d9488"/>
+    </radialGradient>
+  </defs>
+  <!-- moldura de escaneamento: 4 cantos arredondados (teal) -->
+  <g fill="none" stroke="#0d9488" stroke-width="36" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M112 210 L112 150 Q112 112 150 112 L210 112"/>
+    <path d="M302 112 L362 112 Q400 112 400 150 L400 210"/>
+    <path d="M400 302 L400 362 Q400 400 362 400 L302 400"/>
+    <path d="M210 400 L150 400 Q112 400 112 362 L112 302"/>
+  </g>
+  <!-- linha central (gradiente teal) -->
+  <line x1="152" y1="256" x2="360" y2="256" stroke="url(#radix-linha)" stroke-width="18" stroke-linecap="round"/>
+  <!-- ponto central (gradiente esmeralda) -->
+  <circle cx="256" cy="256" r="46" fill="url(#radix-ponto)"/>
 </svg>

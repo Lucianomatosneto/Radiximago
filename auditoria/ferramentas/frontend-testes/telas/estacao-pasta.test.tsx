@@ -2,13 +2,19 @@
 //
 // PASTA PESSOAL NA ESTACAO (01/12/2026): frontend/src/components/estacao/PastaPessoal.tsx
 // Aquisicao em rotacao do 3D (quantas fotos para cada lado, passo em graus),
-// lista "Minha pasta deste estudo" (espaco usado, ver, abrir, ZIP, apagar) e o
+// lista "Pasta do exame" (espaco usado, ver, abrir, ZIP, apagar) e o
 // passador de imagens. O giro do 3D (WebGL) e trocado por uma funcao falsa.
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import PastaPessoal, { dataCurta, tamanhoLegivel, type ItemPasta } from '../../../../frontend/src/components/estacao/PastaPessoal'
 import { montarTela, servidorFalso } from './apoio/montar'
+
+// a montagem do PNG usa canvas (testada à parte em vitest/estacao-filme.test.ts);
+// aqui trocamos por uma função falsa para focar no fluxo de salvar.
+vi.mock('../../../../frontend/src/lib/estacao/filme', () => ({
+  comporFilmePng: vi.fn(async () => new Blob(['png'], { type: 'image/png' })),
+}))
 
 const ROT: ItemPasta = {
   id: 7, tipo: 'rotacao3d', nome: 'Giro do 36', estudo_uid: '9.9.1', serie_uid: '9.9.1.1', numero_serie: 9901,
@@ -181,45 +187,53 @@ it('lista: espaco quase cheio, ver, abrir na Estacao, baixar e apagar', async ()
     'GET /pasta/7/imagem/*': { corpo: {} },
   })
   const { abrirSerie } = abrir()
-  const ul = await screen.findByRole('list', { name: 'Itens da minha pasta' })
+  await screen.findByText('Pasta do exame (3)')
   expect(screen.getByRole('progressbar', { name: 'Espaço usado na pasta' }).getAttribute('aria-valuenow')).toBe('95')
-  expect(screen.getByText('Minha pasta deste estudo (3)')).toBeTruthy()
-  const linhas = within(ul).getAllByRole('listitem')
-  expect(linhas[1].textContent).toMatch(/Reformatação · sem nome · 21 imagens/)
-  // so reformatacao com 10 imagens ou mais abre na Estacao
-  expect(within(linhas[0]).queryByRole('button', { name: 'Abrir na Estação' })).toBeNull()
+  // 11/12/2026: itens em subpastas por tipo. Ordem na tela: Reformatacoes (REF, POUCOS) e depois 3D (ROT).
+  const linhas = screen.getAllByRole('listitem')
+  expect(linhas[0].textContent).toMatch(/Reformatação · sem nome · 21 imagens/)
+  // so reformatacao com 10 imagens ou mais abre na Estacao (POUCOS e ROT nao)
+  expect(within(linhas[1]).queryByRole('button', { name: 'Abrir na Estação' })).toBeNull()
   expect(within(linhas[2]).queryByRole('button', { name: 'Abrir na Estação' })).toBeNull()
-  fireEvent.click(within(linhas[1]).getByRole('button', { name: 'Abrir na Estação' }))
+  fireEvent.click(within(linhas[0]).getByRole('button', { name: 'Abrir na Estação' }))
   expect(abrirSerie).toHaveBeenCalledWith('9.9.1', '9.9.1.2')
+  // C5 (13/12/2026): item abrível é arrastável e carrega o payload para soltar no centro
+  expect(linhas[0].getAttribute('draggable')).toBe('true')
+  const payload: Record<string, string> = {}
+  fireEvent.dragStart(linhas[0], { dataTransfer: { setData: (t: string, v: string) => { payload[t] = v }, effectAllowed: '' } })
+  expect(JSON.parse(payload['application/x-radix-pasta'])).toEqual({ estudo: '9.9.1', serie: '9.9.1.2' })
+  // o item que NÃO abre não é arrastável
+  expect(linhas[2].getAttribute('draggable')).toBe('false')
 
-  // baixar: ok e falha
+  // baixar: ok (REF) e falha (ROT, id 7)
   const clique = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
-  fireEvent.click(within(linhas[1]).getByRole('button', { name: 'ZIP' }))
-  await waitFor(() => expect(clique).toHaveBeenCalled())
   fireEvent.click(within(linhas[0]).getByRole('button', { name: 'ZIP' }))
+  await waitFor(() => expect(clique).toHaveBeenCalled())
+  fireEvent.click(within(linhas[2]).getByRole('button', { name: 'ZIP' }))
   expect(await screen.findByText('Não foi possível baixar. Tente de novo.')).toBeTruthy()
   // prancha de cortes em PDF (05/12/2026)
   clique.mockClear()
-  fireEvent.click(within(linhas[1]).getByRole('button', { name: 'Prancha PDF' }))
+  fireEvent.click(within(linhas[0]).getByRole('button', { name: 'Prancha PDF' }))
   await waitFor(() => expect(clique).toHaveBeenCalled())
   expect(s.pedidos.some((p) => p.caminho === '/pasta/8/prancha?por_folha=12')).toBe(true)
   clique.mockRestore()
 
   // apagar: cancelar, confirmar e falha
-  fireEvent.click(within(linhas[1]).getByRole('button', { name: 'Apagar Reformatação' }))
+  fireEvent.click(within(linhas[0]).getByRole('button', { name: 'Apagar Reformatação' }))
   const pergunta = await screen.findByRole('alertdialog', { name: 'Apagar da sua pasta?' })
   expect(pergunta.textContent).toMatch(/"Reformatação" \(21 imagens\) será apagado de vez/)
   fireEvent.click(within(pergunta).getAllByRole('button', { name: 'Cancelar' }).at(-1)!)
   expect(s.alteracoes()).toHaveLength(0)
-  fireEvent.click(within(linhas[1]).getByRole('button', { name: 'Apagar Reformatação' }))
+  fireEvent.click(within(linhas[0]).getByRole('button', { name: 'Apagar Reformatação' }))
   await confirmar('Apagar')
   await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2))
   fireEvent.click(screen.getByRole('button', { name: 'Apagar Curta' }))
   await confirmar('Apagar')
   expect(await screen.findByText('Não foi possível apagar. Tente de novo.')).toBeTruthy()
 
-  // abrir o passador e apagar o item aberto fecha o passador
-  fireEvent.click(within(screen.getAllByRole('listitem')[0]).getByRole('button', { name: 'Ver' }))
+  // abrir o passador do item de 3D (Giro do 36)
+  const liRot = screen.getAllByRole('listitem').find((li) => li.textContent?.includes('Giro do 36'))!
+  fireEvent.click(within(liRot).getByRole('button', { name: 'Ver' }))
   expect(await screen.findByRole('dialog', { name: 'Imagens de Giro do 36' })).toBeTruthy()
 })
 
@@ -315,14 +329,124 @@ it('item sem nome e sem rotulos: usa o tipo', async () => {
   expect(await within(caixa).findByText('1/21')).toBeTruthy()
 })
 
+it('nome editavel da Pasta do exame (C parte 2, 11/12/2026): carrega e salva', async () => {
+  const s = servidorFalso({
+    'GET /pasta?estudo=1.2.3': { corpo: { itens: [REF], bytes_usados: 1, limite_bytes: LIMITE, itens_usados: 1, limite_itens: 300, dias_guarda: 365, nome_pasta: 'Nome salvo' } },
+    'PUT /pasta/nome': { corpo: { nome_pasta: 'Caso do 36' } },
+  })
+  abrir()
+  const campo = await screen.findByLabelText('Nome desta pasta (opcional)') as HTMLInputElement
+  await waitFor(() => expect(campo.value).toBe('Nome salvo')) // carrega o valor do servidor (espera o efeito)
+  fireEvent.change(campo, { target: { value: 'Caso do 36' } })
+  fireEvent.blur(campo)
+  await waitFor(() => expect(s.pedidos.some((p) => p.metodo === 'PUT' && p.caminho === '/pasta/nome')).toBe(true))
+  expect(s.pedidos.find((p) => p.caminho === '/pasta/nome')!.corpo).toEqual({ estudo: '1.2.3', nome: 'Caso do 36' })
+})
+
+
+it('montador de filme (Grupo E, 13/12/2026): escolhe imagens + layout e baixa o PDF', async () => {
+  const s = servidorFalso({
+    'GET /pasta?estudo=1.2.3': lista([REF, POUCOS]),
+    'GET /pasta/filme?item=8&colunas=1&linhas=2': { corpo: {} },
+    'GET /pasta/8/imagem/*': { corpo: {} },
+  })
+  const clique = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+  abrir()
+  // abre o montador
+  fireEvent.click(await screen.findByRole('button', { name: 'Montar filme (impressão)' }))
+  const caixa = await screen.findByRole('dialog', { name: 'Montar filme de impressão' })
+  // sem nenhuma imagem escolhida o botao fica desligado
+  const gerar = within(caixa).getByRole('button', { name: /Gerar filme/ })
+  expect(gerar.hasAttribute('disabled')).toBe(true)
+  // escolhe a primeira reformatacao (id 8) e o layout 1x2
+  fireEvent.click(within(caixa).getByRole('checkbox', { name: /Reformatação · sem nome · 21 imagens/ }))
+  fireEvent.click(within(caixa).getByRole('button', { name: '1×2' }))
+  // Fase 2b: pre-visualiza — 2 quadros (1x2) com as 2 primeiras imagens do item
+  fireEvent.click(within(caixa).getByRole('button', { name: 'Pré-visualizar (2 quadros)' }))
+  await waitFor(() => expect(within(caixa).getAllByRole('img')).toHaveLength(2))
+  expect(s.pedidos.some((p) => p.caminho === '/pasta/8/imagem/1')).toBe(true)
+  // trocar o layout limpa a previa (ela nao vale mais) e volta pra 1x2
+  fireEvent.click(within(caixa).getByRole('button', { name: '2×2' }))
+  expect(within(caixa).queryAllByRole('img')).toHaveLength(0)
+  fireEvent.click(within(caixa).getByRole('button', { name: '1×2' }))
+  expect(within(caixa).getByRole('button', { name: 'Gerar filme (1)' }).hasAttribute('disabled')).toBe(false)
+  fireEvent.click(within(caixa).getByRole('button', { name: 'Gerar filme (1)' }))
+  await waitFor(() => expect(clique).toHaveBeenCalled())
+  expect(s.pedidos.some((p) => p.caminho === '/pasta/filme?item=8&colunas=1&linhas=2')).toBe(true)
+  clique.mockRestore()
+})
+
+it('montador de filme (Fase 3): salva como imagem em Minhas imagens', async () => {
+  const s = servidorFalso({
+    'GET /pasta?estudo=1.2.3': lista([REF, POUCOS]),
+    'GET /pasta/8/imagem/*': { corpo: {} },
+    'POST /pasta/filme/salvar': { status: 201, corpo: { ...REF, id: 50, tipo: 'filme', nome: 'Meu filme', total_imagens: 1 } },
+  })
+  abrir()
+  fireEvent.click(await screen.findByRole('button', { name: 'Montar filme (impressão)' }))
+  const caixa = await screen.findByRole('dialog', { name: 'Montar filme de impressão' })
+  fireEvent.click(within(caixa).getByRole('checkbox', { name: /Reformatação · sem nome · 21 imagens/ }))
+  fireEvent.click(within(caixa).getByRole('button', { name: '1×2' }))
+  // sem pré-visualizar não dá pra salvar
+  expect(within(caixa).getByRole('button', { name: 'Salvar em Minhas imagens' }).hasAttribute('disabled')).toBe(true)
+  fireEvent.click(within(caixa).getByRole('button', { name: 'Pré-visualizar (2 quadros)' }))
+  await waitFor(() => expect(within(caixa).getAllByRole('img')).toHaveLength(2))
+  fireEvent.click(within(caixa).getByRole('button', { name: 'Salvar em Minhas imagens' }))
+  // avisa que salvou (fora da caixa, que fecha) e envia o POST com os dados certos
+  expect(await screen.findByText('Filme salvo em Minhas imagens.')).toBeTruthy()
+  const envio = s.pedidos.find((p) => p.caminho === '/pasta/filme/salvar')!
+  expect(envio.metodo).toBe('POST')
+  expect(JSON.parse((envio.corpo as Record<string, string>).dados)).toMatchObject({
+    serie_uid: '1.2.3.1', colunas: 1, linhas: 2, itens: [8],
+  })
+})
+
+it('montador de filme: erro do servidor mantem a caixa aberta e avisa', async () => {
+  servidorFalso({
+    'GET /pasta?estudo=1.2.3': lista([REF]),
+    'GET /pasta/filme?item=8&colunas=2&linhas=2': { status: 502 },
+    'GET /pasta/8/imagem/*': { status: 500 },
+  })
+  abrir()
+  fireEvent.click(await screen.findByRole('button', { name: 'Montar filme (impressão)' }))
+  const caixa = await screen.findByRole('dialog', { name: 'Montar filme de impressão' })
+  fireEvent.click(within(caixa).getByRole('checkbox', { name: /Reformatação/ }))
+  // prévia sem conseguir nenhuma imagem avisa e nao mostra grade
+  fireEvent.click(within(caixa).getByRole('button', { name: /Pré-visualizar/ }))
+  expect(await within(caixa).findByText('Não foi possível montar a prévia.')).toBeTruthy()
+  expect(within(caixa).queryAllByRole('img')).toHaveLength(0)
+  // gerar com o servidor fora avisa e mantem a caixa
+  fireEvent.click(within(caixa).getByRole('button', { name: 'Gerar filme (1)' }))
+  expect(await within(caixa).findByText('Não foi possível gerar o filme.')).toBeTruthy()
+  // fechar
+  fireEvent.click(within(caixa).getByRole('button', { name: 'Fechar' }))
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Montar filme de impressão' })).toBeNull())
+})
+
+it('C5 (13/12/2026): recorte de tomografia (≥10) também é arrastável; item só-imagem não', async () => {
+  const RECORTE: ItemPasta = { ...REF, id: 11, tipo: 'recorte', nome: 'Recorte A', serie_uid: '9.9.1.5', total_imagens: 21 }
+  const PANO: ItemPasta = { ...REF, id: 12, tipo: 'panoramica', nome: 'Pano A', serie_uid: '9.9.1.6', total_imagens: 21 }
+  servidorFalso({ 'GET /pasta?estudo=1.2.3': lista([RECORTE, PANO]) })
+  abrir()
+  await screen.findByText('Pasta do exame (2)')
+  const linhas = screen.getAllByRole('listitem')
+  const recorteLi = linhas.find((l) => /Recorte A/.test(l.textContent || ''))!
+  const panoLi = linhas.find((l) => /Pano A/.test(l.textContent || ''))!
+  expect(recorteLi.getAttribute('draggable')).toBe('true')
+  const payload: Record<string, string> = {}
+  fireEvent.dragStart(recorteLi, { dataTransfer: { setData: (t: string, v: string) => { payload[t] = v }, effectAllowed: '' } })
+  expect(JSON.parse(payload['application/x-radix-pasta'])).toEqual({ estudo: '9.9.1', serie: '9.9.1.5' })
+  expect(panoLi.getAttribute('draggable')).toBe('false') // só imagem: abre pelo "Ver", não no centro
+})
 
 it('prazo de guarda (LGPD, 04/12/2026): a lista diz quanto tempo fica e quando cada item sai', async () => {
   servidorFalso({ 'GET /pasta?estudo=1.2.3': lista([ROT, REF]) })
   abrir()
   expect(await screen.findByText(/Cada item fica 1 ano e depois é apagado sozinho/)).toBeTruthy()
-  const linhas = screen.getAllByRole('listitem')
-  expect(within(linhas[0]).getByText('Sai da pasta em 01/12/2027')).toBeTruthy()
-  expect(within(linhas[1]).queryByText(/Sai da pasta/)).toBeNull() // sem data: nao mostra
+  // 11/12/2026: itens agrupados por subpasta, entao a verificacao e por conteudo
+  // (independente da ordem): so o item COM data mostra "Sai da pasta".
+  expect(screen.getByText('Sai da pasta em 01/12/2027')).toBeTruthy()
+  expect(screen.getAllByText(/Sai da pasta/)).toHaveLength(1)
   expect(dataCurta('2027-12-01T10:00:00Z', 'en')).toBe('01/12/2027')
   expect(dataCurta('nao e data')).toBeNull()
   expect(dataCurta(null)).toBeNull()

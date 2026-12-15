@@ -81,10 +81,11 @@ const ITENS_MENU: ItemMenu[] = [
   { chave: 'sugestoes', href: '/sugestoes', ativo: true, icone: Lightbulb, secao: 'ensino' },
 ]
 
-// `recolhivel`: a tela pede o menu RECOLHIDO (uma faixa fina com o botao
-// "☰"), para sobrar espaco para o conteudo (ex.: grade de imagens da
-// Pesquisa). O botao abre o menu inteiro e outro clique recolhe de novo.
-export default function Sidebar({ recolhivel = false }: { recolhivel?: boolean } = {}) {
+// `recolhivel`: estado INICIAL do menu (uma faixa fina com o botao "☰"), para
+// sobrar espaco para o conteudo. P7 (13/12/2026): o padrao passou a ser
+// RECOLHIDO em todas as telas, com a seta para expandir. A escolha de quem ja
+// usou fica lembrada neste navegador e tem prioridade sobre este padrao.
+export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } = {}) {
   const t = useTranslations('Sidebar')
   const [recolhido, setRecolhido] = useState(recolhivel)
   // celular e tablet estreito (<768px): o menu comeca recolhido em TODAS as

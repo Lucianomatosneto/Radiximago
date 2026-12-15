@@ -160,7 +160,7 @@ A troca de **situação da ficha** acontece só pelas ações próprias (aprovar
 |---|---|
 | Confirmação, acesso e correção | o usuário vê e edita nome, instituição e foto; o administrador corrige o restante |
 | Eliminação | exclusão de conta pelo administrador (marca `excluido`, bloqueia o acesso e mantém a trilha de auditoria por obrigação de rastreabilidade); desde 04/12/2026 apaga também a pasta pessoal da Estação (imagens e registros) |
-| Informação sobre compartilhamento | não há compartilhamento com terceiros; o e-mail sai pelo servidor SMTP configurado |
+| Informação sobre compartilhamento | fornecedores listados na Política de Privacidade, cláusulas 5 e 6: **Brevo** (envio de e-mail: nome e e-mail) e, desde a versão 1.4 (13/12/2026), **Cloudflare** (entrega do site pelo túnel: endereço de rede e dados técnicos do navegador durante o acesso; não guarda o acervo nem o banco). Nenhum dado vai para serviço de IA externo |
 
 **Pendências registradas:**
 - criptografia e cópia externa dos backups;

@@ -1,0 +1,320 @@
+// @vitest-environment node
+//
+// MOTOR 2D (13/12/2026): monta uma serie numa pilha (StackViewport) do
+// Cornerstone. Aqui o Cornerstone e SIMULADO (o motor de verdade precisa de
+// canvas/WebGL): confere-se que a pilha e montada, que trocar a ferramenta
+// ativa o botao esquerdo e que destruir desliga grupo e motor.
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+// vi.mock e icado para o topo do arquivo; por isso os dublês do Cornerstone
+// precisam nascer dentro de vi.hoisted (que roda antes), senao o mock nao os ve.
+const h = vi.hoisted(() => {
+  const chamadas = {
+    enableElement: [] as { type: string }[],
+    setStack: [] as { ids: string[]; i?: number }[],
+    ativadas: [] as { nome: string; bind: unknown[] }[],
+    passivas: [] as string[],
+    grupoDestruido: [] as string[],
+    motorDestruido: 0,
+    rot: 0,
+    rotacoes: [] as number[],
+    eventos: [] as string[],
+    temImagem: true,
+    resizes: 0,
+    roDesconectado: false,
+    // janela de seguranca: tons da imagem, janela atual e janelas aplicadas
+    tons: [0, 25, 50, 75, 100] as number[],
+    voiAtual: { lower: 0, upper: 100 } as { lower: number; upper: number } | null,
+    voiAplicada: [] as { lower: number; upper: number }[],
+    // anotacoes (regua/angulo) por nome de ferramenta, para medidas()
+    anotacoes: {} as Record<string, unknown[]>,
+  }
+  const vpFake = {
+    setStack: async (ids: string[], i?: number) => { chamadas.setStack.push({ ids, i }) },
+    render: () => {},
+    getRotation: () => chamadas.rot,
+    setRotation: (g: number) => { chamadas.rot = g; chamadas.rotacoes.push(g) },
+    getCurrentImageId: () => (chamadas.temImagem ? 'img1' : undefined),
+    getImageData: () => (chamadas.temImagem ? { dimensions: [100, 100, 1], scalarData: chamadas.tons } : undefined),
+    getProperties: () => ({ voiRange: chamadas.voiAtual ?? undefined }),
+    setProperties: (p: { voiRange: { lower: number; upper: number } }) => chamadas.voiAplicada.push(p.voiRange),
+    worldToCanvas: (w: number[]) => [w[0], w[1]] as [number, number],
+    canvasToWorld: (c: number[]) => [c[0], c[1], 0],
+  }
+  const grupoFake = {
+    addViewport: () => {},
+    addTool: () => {},
+    setToolActive: (nome: string, opc: { bindings: unknown[] }) => chamadas.ativadas.push({ nome, bind: opc.bindings }),
+    setToolPassive: (nome: string) => chamadas.passivas.push(nome),
+  }
+  class RenderingEngineFake {
+    enableElement(opc: { type: string }) { chamadas.enableElement.push(opc) }
+    getViewport() { return vpFake }
+    resize() { chamadas.resizes += 1 }
+    destroy() { chamadas.motorDestruido += 1 }
+  }
+  return { chamadas, grupoFake, RenderingEngineFake }
+})
+
+vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
+  iniciarMotor: async () => {},
+  core: {
+    RenderingEngine: h.RenderingEngineFake,
+    Enums: { ViewportType: { STACK: 'stack' }, Events: { CAMERA_MODIFIED: 'cam', IMAGE_RENDERED: 'rend' } },
+    utilities: {
+      imageToWorldCoords: (_id: string, coord: number[]) => [coord[0], coord[1], 0],
+      worldToImageCoords: (_id: string, world: number[]) => [world[0], world[1]],
+    },
+  },
+  tools: {
+    Enums: { MouseBindings: { Primary: 1, Secondary: 2, Auxiliary: 4, Wheel: 'wheel' } },
+    ToolGroupManager: {
+      createToolGroup: () => h.grupoFake,
+      destroyToolGroup: (id: string) => h.chamadas.grupoDestruido.push(id),
+    },
+    annotation: {
+      state: {
+        getAnnotations: (nome: string) => h.chamadas.anotacoes[nome] ?? [],
+      },
+    },
+  },
+  FERRAMENTAS: { janela: 'WindowLevel', mover: 'Pan', zoom: 'Zoom', cortes: 'StackScroll', distancia: 'Length', angulo: 'Angle' },
+}))
+
+import { montarVisor2d, janelaDeSeguranca } from '../../../../frontend/src/lib/estacao/motor2d'
+
+const c = h.chamadas
+const elemento = {
+  clientWidth: 200,
+  clientHeight: 150,
+  addEventListener: (n: string) => c.eventos.push(`add:${n}`),
+  removeEventListener: (n: string) => c.eventos.push(`rm:${n}`),
+} as unknown as HTMLDivElement
+
+// ResizeObserver nao existe no ambiente node; simula para o observador de
+// tamanho do motor2d (observe dispara o callback na hora)
+class ResizeObserverStub {
+  cb: () => void
+  constructor(cb: () => void) { this.cb = cb }
+  observe() { this.cb() }
+  disconnect() { c.roDesconectado = true }
+}
+;(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = ResizeObserverStub
+
+describe('montarVisor2d', () => {
+  beforeEach(() => {
+    c.enableElement.length = 0
+    c.setStack.length = 0
+    c.ativadas.length = 0
+    c.passivas.length = 0
+    c.grupoDestruido.length = 0
+    c.motorDestruido = 0
+    c.rot = 0
+    c.rotacoes.length = 0
+    c.eventos.length = 0
+    c.temImagem = true
+    c.resizes = 0
+    c.roDesconectado = false
+    c.tons = [0, 25, 50, 75, 100]
+    c.voiAtual = { lower: 0, upper: 100 }
+    c.voiAplicada.length = 0
+    c.anotacoes = {}
+  })
+
+  it('monta a pilha e deixa a janela (brilho/contraste) no botao esquerdo', async () => {
+    const visor = await montarVisor2d(elemento, ['a', 'b'])
+    expect(c.enableElement[0].type).toBe('stack')
+    expect(c.setStack[0]).toEqual({ ids: ['a', 'b'], i: 0 })
+    const janela = c.ativadas.find((a) => a.nome === 'WindowLevel')
+    expect(janela?.bind).toEqual([{ mouseButton: 1 }])
+    const cortes = c.ativadas.find((a) => a.nome === 'StackScroll')
+    expect(cortes?.bind).toEqual([{ mouseButton: 'wheel' }])
+    visor.destruir()
+  })
+
+  it('corte inicial: abre no indice pedido (previa do corte do meio) e limita ao intervalo valido', async () => {
+    const v1 = await montarVisor2d(elemento, ['a', 'b', 'c', 'd', 'e'], 2)
+    expect(c.setStack.at(-1)).toEqual({ ids: ['a', 'b', 'c', 'd', 'e'], i: 2 })
+    v1.destruir()
+    // acima do fim -> ultimo corte; abaixo de 0 -> primeiro corte
+    const v2 = await montarVisor2d(elemento, ['a', 'b'], 99)
+    expect(c.setStack.at(-1)).toEqual({ ids: ['a', 'b'], i: 1 })
+    v2.destruir()
+    const v3 = await montarVisor2d(elemento, ['a', 'b'], -5)
+    expect(c.setStack.at(-1)).toEqual({ ids: ['a', 'b'], i: 0 })
+    v3.destruir()
+  })
+
+  it('janela de seguranca: re-janela quando a imagem abriria preta', async () => {
+    c.tons = [0, 500, 1000, 1500, 2000]
+    c.voiAtual = { lower: 3000, upper: 4000 } // toda ACIMA dos dados -> tela preta
+    const visor = await montarVisor2d(elemento, ['a'])
+    expect(c.voiAplicada.at(-1)).toEqual({ lower: 0, upper: 2000 })
+    visor.destruir()
+  })
+
+  it('janela de seguranca: mantem a janela quando ela ja mostra a imagem', async () => {
+    c.tons = [0, 500, 1000, 1500, 2000]
+    c.voiAtual = { lower: 200, upper: 1800 } // cruza os dados -> serve, nao mexe
+    const visor = await montarVisor2d(elemento, ['a'])
+    expect(c.voiAplicada).toHaveLength(0)
+    visor.destruir()
+  })
+
+  it('medidas() le a regua (Length) e o angulo (Angle) do visor', async () => {
+    c.anotacoes = {
+      Length: [{ annotationUID: 'd1', data: { cachedStats: { img1: { length: 12.5, unit: 'mm' } } } }],
+      Angle: [{ annotationUID: 'a1', data: { cachedStats: { img1: { angle: 90 } } } }],
+    }
+    const visor = await montarVisor2d(elemento, ['a'])
+    expect(visor.medidas()).toEqual([
+      { uid: 'd1', tipo: 'distancia', valor: 12.5, unidade: 'mm' },
+      { uid: 'a1', tipo: 'angulo', valor: 90, unidade: '°' },
+    ])
+    visor.destruir()
+  })
+
+  it('medidas() marca px quando a serie nao tem escala fisica', async () => {
+    c.anotacoes = {
+      Length: [{ annotationUID: 'd2', data: { cachedStats: { img1: { length: 443, unit: 'px' } } } }],
+    }
+    const visor = await montarVisor2d(elemento, ['a'])
+    expect(visor.medidas()).toEqual([{ uid: 'd2', tipo: 'distancia', valor: 443, unidade: 'px' }])
+    visor.destruir()
+  })
+
+  it('medidas() devolve lista vazia quando nao ha anotacoes', async () => {
+    const visor = await montarVisor2d(elemento, ['a'])
+    expect(visor.medidas()).toEqual([])
+    visor.destruir()
+  })
+
+  it('aplicarFerramenta(zoom) poe o zoom no botao esquerdo', async () => {
+    const visor = await montarVisor2d(elemento, ['a'])
+    c.ativadas.length = 0
+    visor.aplicarFerramenta('zoom')
+    const zoom = c.ativadas.find((a) => a.nome === 'Zoom')
+    expect(zoom?.bind).toEqual([{ mouseButton: 1 }])
+    visor.destruir()
+  })
+
+  it('aplicarFerramenta(cortes) mantem a roda e ganha o botao esquerdo', async () => {
+    const visor = await montarVisor2d(elemento, ['a'])
+    c.ativadas.length = 0
+    visor.aplicarFerramenta('cortes')
+    const cortes = c.ativadas.find((a) => a.nome === 'StackScroll')
+    expect(cortes?.bind).toEqual([{ mouseButton: 1 }, { mouseButton: 'wheel' }])
+    visor.destruir()
+  })
+
+  it('regua e angulo viram as ferramentas Length/Angle no botao esquerdo', async () => {
+    const visor = await montarVisor2d(elemento, ['a'])
+    c.ativadas.length = 0
+    visor.aplicarFerramenta('regua')
+    expect(c.ativadas.find((a) => a.nome === 'Length')?.bind).toEqual([{ mouseButton: 1 }])
+    c.ativadas.length = 0
+    visor.aplicarFerramenta('angulo')
+    expect(c.ativadas.find((a) => a.nome === 'Angle')?.bind).toEqual([{ mouseButton: 1 }])
+    visor.destruir()
+  })
+
+  it('girar soma ao giro atual e aplica no viewport', async () => {
+    const visor = await montarVisor2d(elemento, ['a'])
+    c.rotacoes.length = 0
+    visor.girar(90)
+    expect(c.rotacoes.at(-1)).toBe(90)
+    visor.girar(90)
+    expect(c.rotacoes.at(-1)).toBe(180)
+    visor.girar(270) // (180 + 270) % 360 = 90
+    expect(c.rotacoes.at(-1)).toBe(90)
+    visor.destruir()
+  })
+
+  it('vista projeta coord. da imagem (0-1) para pixel de tela, acompanhando a camera', async () => {
+    const visor = await montarVisor2d(elemento, ['a'])
+    const v = visor.vista()
+    expect(v).not.toBeNull()
+    expect(v!.largura).toBe(200)
+    expect(v!.altura).toBe(150)
+    // paraTela(0.5,0.5) -> imageToWorldCoords('img1',[50,50]) -> worldToCanvas -> [50,50]
+    expect(v!.paraTela(0.5, 0.5)).toEqual([50, 50])
+    visor.destruir()
+  })
+
+  it('telaParaImagem converte pixel de tela em coord. relativa (inverso de paraTela)', async () => {
+    const visor = await montarVisor2d(elemento, ['a'])
+    const v = visor.vista()!
+    // canvasToWorld([50,50]) -> [50,50,0]; worldToImageCoords -> [50,50]; /100 -> [0.5,0.5]
+    expect(v.telaParaImagem(50, 50)).toEqual([0.5, 0.5])
+    visor.destruir()
+  })
+
+  it('vista devolve null quando nao ha imagem', async () => {
+    const visor = await montarVisor2d(elemento, ['a'])
+    c.temImagem = false
+    expect(visor.vista()).toBeNull()
+    visor.destruir()
+  })
+
+  it('assinarVista escuta camera/render e o cancelador remove os ouvintes', async () => {
+    const visor = await montarVisor2d(elemento, ['a'])
+    c.eventos.length = 0
+    const cancelar = visor.assinarVista(() => {})
+    expect(c.eventos).toContain('add:cam')
+    expect(c.eventos).toContain('add:rend')
+    cancelar()
+    expect(c.eventos).toContain('rm:cam')
+    expect(c.eventos).toContain('rm:rend')
+    visor.destruir()
+  })
+
+  it('redimensiona e reenquadra o Cornerstone quando o quadro muda de tamanho', async () => {
+    const visor = await montarVisor2d(elemento, ['a'])
+    expect(c.resizes).toBeGreaterThan(0) // observe() disparou o resize
+    visor.destruir()
+    expect(c.roDesconectado).toBe(true)
+  })
+
+  it('destruir desliga o grupo de ferramentas e o motor', async () => {
+    const visor = await montarVisor2d(elemento, ['a'])
+    visor.destruir()
+    expect(c.grupoDestruido).toHaveLength(1)
+    expect(c.motorDestruido).toBe(1)
+  })
+})
+
+// Funcao pura: decide se precisa re-janela (e qual) a partir dos tons da imagem
+// e da janela atual. Garante que nenhuma imagem 2D abra preta.
+describe('janelaDeSeguranca', () => {
+  it('janela ausente (null) -> devolve [min, max] dos tons', () => {
+    expect(janelaDeSeguranca([0, 10, 50], null)).toEqual({ lower: 0, upper: 50 })
+  })
+
+  it('janela toda ACIMA dos dados (tela preta) -> re-janela para [min, max]', () => {
+    expect(janelaDeSeguranca([0, 10, 50], { lower: 100, upper: 200 })).toEqual({ lower: 0, upper: 50 })
+  })
+
+  it('janela toda ABAIXO dos dados (tela branca) -> re-janela para [min, max]', () => {
+    expect(janelaDeSeguranca([100, 150, 200], { lower: 0, upper: 50 })).toEqual({ lower: 100, upper: 200 })
+  })
+
+  it('janela degenerada (lower == upper) -> re-janela para [min, max]', () => {
+    expect(janelaDeSeguranca([0, 10, 50], { lower: 20, upper: 20 })).toEqual({ lower: 0, upper: 50 })
+  })
+
+  it('janela boa que CRUZA os dados -> mantem (devolve null)', () => {
+    expect(janelaDeSeguranca([0, 10, 50], { lower: 5, upper: 40 })).toBeNull()
+  })
+
+  it('imagem plana (sem contraste) -> nao da para ajudar (null)', () => {
+    expect(janelaDeSeguranca([7, 7, 7], null)).toBeNull()
+  })
+
+  it('amostra vazia -> null', () => {
+    expect(janelaDeSeguranca([], { lower: 0, upper: 1 })).toBeNull()
+  })
+
+  it('ignora valores nao finitos ao achar min/max', () => {
+    expect(janelaDeSeguranca([NaN, 0, Infinity, 80, -Infinity], null)).toEqual({ lower: 0, upper: 80 })
+  })
+})
