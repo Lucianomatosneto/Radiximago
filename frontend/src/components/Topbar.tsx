@@ -8,6 +8,7 @@ import { BookOpen, ChevronDown, CircleHelp, GraduationCap, Microscope, Settings,
 import TrilhaNavegacao from './TrilhaNavegacao'
 import { ROTAS_LARGURA_LIMITADA, casaRota, telaDaRota } from '../lib/navegacao'
 import ThemeToggle from './ThemeToggle'
+import VisualToggle from './VisualToggle'
 import { useSessaoComEstado } from '../lib/useVerificarSessao'
 import CentralAjuda from './ajuda/CentralAjuda'
 
@@ -252,6 +253,7 @@ export default function Topbar({
       </div>
 
       <div className="flex items-center gap-1 sm:gap-3 lg:gap-6">
+        <VisualToggle />
         <ThemeToggle />
 
         {/* Central de ajuda: busca por qualquer recurso do sistema */}

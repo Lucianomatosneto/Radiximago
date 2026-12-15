@@ -7,6 +7,7 @@ import TermoCiencia from '../components/TermoCiencia'
 import AvisoSessao from '../components/AvisoSessao'
 import ConvitePendente from '../components/convites/ConvitePendente'
 import { SCRIPT_TEMA_INICIAL } from '../lib/tema'
+import { SCRIPT_VISUAL_INICIAL } from '../lib/visual'
 import { langHtml } from '../lib/idioma'
 import { getLocale, getTranslations } from 'next-intl/server'
 
@@ -35,9 +36,19 @@ export default async function RootLayout({
   // certas sozinho, sem precisar passar como propriedade.
   const locale = await getLocale()
 
+  // Tema visual padrao do sistema, definido pela variavel de ambiente
+  // RADIX_VISUAL_PADRAO (classico|novo). Sem definicao, "classico" - a
+  // identidade de sempre. Carimbamos no <html> para que (1) quem nunca
+  // escolheu ja veja o padrao certo sem "piscar" e (2) o botao VisualToggle
+  // saiba qual e o padrao. A escolha manual do usuario (se houver) e aplicada
+  // por cima pelo SCRIPT_VISUAL_INICIAL antes da 1a pintura. Ver lib/visual.ts.
+  const visualPadrao = process.env.RADIX_VISUAL_PADRAO === 'novo' ? 'novo' : 'classico'
+
   return (
     <html
       lang={langHtml(locale)}
+      data-visual={visualPadrao}
+      data-visual-padrao={visualPadrao}
       // Impede a traducao automatica do navegador (Google Tradutor do
       // Chrome): ela troca os textos da pagina por baixo do React e causa
       // o erro "o conteudo do texto nao corresponde" (hidratacao). O
@@ -55,6 +66,12 @@ export default async function RootLayout({
           // depois trocar pra claro (ou vice-versa): a escolha salva ou, sem
           // escolha, o tema do computador/celular - ve lib/tema.ts.
           dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA_INICIAL }}
+        />
+        <script
+          // Aplica a escolha manual do tema visual (classico/novo) antes do
+          // 1o paint, por cima do padrao ja carimbado no <html> - ve
+          // lib/visual.ts. Sem escolha, nada muda (fica no padrao).
+          dangerouslySetInnerHTML={{ __html: SCRIPT_VISUAL_INICIAL }}
         />
       </head>
       <body>

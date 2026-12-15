@@ -2118,6 +2118,14 @@
     "cliqueEscuro": "cliquez pour le mode sombre",
     "cliqueClaro": "cliquez pour le mode clair"
   },
+  "VisualToggle": {
+    "classico": "classique",
+    "novo": "nouveau",
+    "estadoPadrao": "Thème visuel : {tema} (par défaut du système)",
+    "estadoFixo": "Thème visuel : {tema}",
+    "cliquePadrao": "cliquez pour suivre le réglage par défaut du système",
+    "cliqueTema": "cliquez pour le thème {tema}"
+  },
   "ConfirmarEmail": {
     "titulo": "Confirmez votre e-mail",
     "subtitulo": "Dernière étape : tapez le mot de passe que vous avez défini dans la demande d’accès.",
