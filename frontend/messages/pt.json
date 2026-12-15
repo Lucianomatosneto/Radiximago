@@ -553,6 +553,7 @@
     "limparSelecao": "Limpar seleção",
     "selecionarImagem": "Selecionar imagem #{numero}",
     "imagemNumero": "Imagem #{numero}",
+    "abrirImagemNumero": "Abrir imagem {numero}",
     "opcoes": {
       "tipoRadiografia": {
         "periapical": "Periapical",
@@ -3225,7 +3226,7 @@
       "volumeSelo": "TC · {cortes} cortes"
     },
     "seletor": {
-      "grupos": "Meus grupos",
+      "grupos": "Grupos de que participo",
       "semGrupos": "Você ainda não tem grupos. Crie em \"Grupos\" no menu.",
       "pessoas": "Pessoas",
       "buscar": "Digite pelo menos {n} letras do nome ou e-mail",
@@ -3625,7 +3626,7 @@
   "EnviarParaGrupo": {
     "botao": "Enviar para pessoas ou grupos",
     "explica": "{n, plural, one {A imagem selecionada vai} other {As # imagens selecionadas vão}} para os grupos que você escolher, com as marcações oficiais da ficha.",
-    "meusGrupos": "Meus grupos",
+    "meusGrupos": "Grupos de que participo",
     "semGrupos": "Você ainda não tem grupos. Crie um abaixo.",
     "criarNovo": "+ Criar grupo novo",
     "nomeNovo": "Nome do grupo novo",

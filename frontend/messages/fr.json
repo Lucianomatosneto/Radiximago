@@ -553,6 +553,7 @@
     "limparSelecao": "Effacer la sélection",
     "selecionarImagem": "Sélectionner l’image n°{numero}",
     "imagemNumero": "Image n°{numero}",
+    "abrirImagemNumero": "Ouvrir l’image {numero}",
     "opcoes": {
       "tipoRadiografia": {
         "periapical": "Rétro-alvéolaire",
@@ -3225,7 +3226,7 @@
       "volumeSelo": "TDM · {cortes} coupes"
     },
     "seletor": {
-      "grupos": "Mes groupes",
+      "grupos": "Groupes dont je fais partie",
       "semGrupos": "Vous n’avez pas encore de groupe. Créez-en dans « Groupes » du menu.",
       "pessoas": "Personnes",
       "buscar": "Tapez au moins {n} lettres du nom ou de l’e-mail",
@@ -3625,7 +3626,7 @@
   "EnviarParaGrupo": {
     "botao": "Envoyer à des personnes ou des groupes",
     "explica": "{n, plural, one {L’image sélectionnée va} other {Les # images sélectionnées vont}} aux groupes que vous choisissez, avec les marquages officiels de la fiche.",
-    "meusGrupos": "Mes groupes",
+    "meusGrupos": "Groupes dont je fais partie",
     "semGrupos": "Vous n’avez pas encore de groupe. Créez-en un ci-dessous.",
     "criarNovo": "+ Créer un nouveau groupe",
     "nomeNovo": "Nom du nouveau groupe",

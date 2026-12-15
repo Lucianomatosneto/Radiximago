@@ -274,7 +274,8 @@ describe('filtros e pesquisa', () => {
     await abrir(rotasPadrao({ [PESQUISA]: { corpo: { itens: ACHADOS, total: 250 } } }))
     await usuario.click(screen.getByRole('button', { name: /Pesquisar/ }))
     expect((await screen.findByText(/^250 imagens encontradas/)).textContent).toContain('(mostrando as primeiras 3)')
-    expect(screen.getAllByRole('img', { name: /^Imagem/ }).length).toBeGreaterThanOrEqual(3)
+    // 15/12/2026 (erro #7): cada miniatura virou um botao que abre o visualizador
+    expect(screen.getAllByRole('button', { name: /^Abrir imagem/ }).length).toBeGreaterThanOrEqual(3)
     expect(screen.getByAltText('Ficha 13 de teste.')).toBeTruthy()
   })
 })

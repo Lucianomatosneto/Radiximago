@@ -1334,12 +1334,22 @@ function PesquisaConteudo() {
                             ampliado ? 'z-30 shadow-2xl' : 'z-0'
                           } ${marcada ? 'border-brand ring-2 ring-brand/60' : ampliado ? 'border-brand/60' : 'border-base-border'}`}
                         >
-                          {/* clicar na imagem NAO abre outra tela (pedido de 20/10/2026):
-                              a imagem fica na grade; para abrir, selecione e use "Ver" */}
+                          {/* 15/12/2026 (erro #7, decisao do Luciano invertendo a de
+                              20/10): clicar na miniatura ABRE o visualizador da
+                              imagem. A selecao continua no quadradinho e a lupa no
+                              hover (icone proprio). */}
                           <div
-                            role="img"
-                            aria-label={t('imagemNumero', { numero: indice + 1 })}
-                            className="relative block h-full w-full overflow-hidden rounded-lg"
+                            role="button"
+                            tabIndex={0}
+                            aria-label={t('abrirImagemNumero', { numero: indice + 1 })}
+                            onClick={() => router.push(`/visualizar/${imagem.curation_id}`)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault()
+                                router.push(`/visualizar/${imagem.curation_id}`)
+                              }
+                            }}
+                            className="relative block h-full w-full cursor-pointer overflow-hidden rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                           >
                             <MiniaturaImagem
                               curationId={imagem.curation_id}

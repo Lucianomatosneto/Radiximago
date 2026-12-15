@@ -553,6 +553,7 @@
     "limparSelecao": "Clear selection",
     "selecionarImagem": "Select image #{numero}",
     "imagemNumero": "Image #{numero}",
+    "abrirImagemNumero": "Open image {numero}",
     "opcoes": {
       "tipoRadiografia": {
         "periapical": "Periapical",
@@ -3225,7 +3226,7 @@
       "volumeSelo": "CT · {cortes} slices"
     },
     "seletor": {
-      "grupos": "My groups",
+      "grupos": "Groups I’m in",
       "semGrupos": "You have no groups yet. Create them in \"Groups\" in the menu.",
       "pessoas": "People",
       "buscar": "Type at least {n} letters of the name or e-mail",
@@ -3625,7 +3626,7 @@
   "EnviarParaGrupo": {
     "botao": "Send to people or groups",
     "explica": "{n, plural, one {The selected image goes} other {The # selected images go}} to the groups you choose, with the record's official markings.",
-    "meusGrupos": "My groups",
+    "meusGrupos": "Groups I’m in",
     "semGrupos": "You have no groups yet. Create one below.",
     "criarNovo": "+ Create new group",
     "nomeNovo": "New group name",
