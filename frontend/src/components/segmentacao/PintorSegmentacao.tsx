@@ -81,6 +81,7 @@ export default function PintorSegmentacao({
   dentesFicha,
   urlImagem,
   corteTc,
+  filtroImagem,
 }: {
   curationId: number
   /** ref. do Orthanc so para a imagem de previa; dispensavel quando `urlImagem`
@@ -92,6 +93,10 @@ export default function PintorSegmentacao({
   urlImagem?: string
   /** o corte pintado: so as estruturas dele aparecem; as novas o levam */
   corteTc?: { plano: 'axial' | 'sagital' | 'coronal'; corte: number }
+  /** CSS `filter` aplicado SO na imagem de fundo (ex.: "brightness(1.2)
+   *  contrast(1.3)") - 14/12/2026, ajuste de brilho/contraste da barra do
+   *  Image Studio. Nao afeta as mascaras pintadas, so a radiografia. */
+  filtroImagem?: string
 }) {
   const t = useTranslations('Segmentacao')
   const planoTc = corteTc?.plano
@@ -769,7 +774,7 @@ export default function PintorSegmentacao({
               src={src}
               alt={t('altImagem')}
               className="absolute inset-0 h-full w-full select-none"
-              style={{ imageRendering: zoom >= 3 ? 'pixelated' : 'auto' }}
+              style={{ imageRendering: zoom >= 3 ? 'pixelated' : 'auto', filter: filtroImagem || undefined }}
               draggable={false}
             />
             {segs.map((s) => (

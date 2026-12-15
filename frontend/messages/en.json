@@ -4958,7 +4958,14 @@
     "pintar": "Paint structures",
     "pintarDica": "Paint structures over this image (curator)",
     "pintandoTitulo": "Painting structures — image #{numero}",
-    "pintarConcluir": "Done"
+    "pintarConcluir": "Done",
+    "pintarNavegar": "Navigate between images",
+    "pintarAnterior": "Previous image",
+    "pintarProxima": "Next image",
+    "pintarAjuste": "Brightness and contrast",
+    "pintarBrilho": "Brightness",
+    "pintarContraste": "Contrast",
+    "pintarResetAjuste": "Reset brightness and contrast"
   },
   "AvisoSessao": {
     "titulo": "Your session ends in {tempo}",
