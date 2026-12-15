@@ -1,14 +1,14 @@
-# Auditoria automática — 2026-12-07
+# Auditoria automática — 2026-12-15
 
-Commit analisado: `347069d`
+Commit analisado: `8bef20b`
 
 ## Testes
 
 | Suíte | Executados | Aprovados | Reprovados | Ignorados |
 |---|---|---|---|---|
-| Backend (suíte do projeto) | 1450 | 1450 | 0 | 0 |
+| Backend (suíte do projeto) | 1516 | 1516 | 0 | 0 |
 | Auditoria da API | 13 | 13 | 0 | 0 |
-| Frontend (Vitest) | 2054 | 2054 | 0 | 0 |
+| Frontend (Vitest) | 2239 | 2238 | 1 | 0 |
 
 ## Segurança
 
@@ -19,13 +19,13 @@ Commit analisado: `347069d`
 
 ## Qualidade
 
-- Ruff: 4 ocorrência(s)
-- Mypy: Found 26 errors in 5 files (checked 124 source files)
-- ESLint: 0 erro(s), 11 aviso(s)
+- Ruff: 5 ocorrência(s)
+- Mypy: Found 28 errors in 6 files (checked 124 source files)
+- ESLint: 0 erro(s), 10 aviso(s)
 
 ## Desempenho
 
-- k6: p95 = 5.1 ms; falhas = 0.00%
-- Lighthouse (login): Performance 63, Accessibility 100, Best Practices 100, SEO 100
+- k6: p95 = 7.7 ms; falhas = 0.00%
+- Lighthouse (login): Performance 62, Accessibility 100, Best Practices 100, SEO 100
 
 > Resultados automáticos. Problemas só são considerados resolvidos após reteste na Auditoria.
