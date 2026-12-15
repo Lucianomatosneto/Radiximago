@@ -502,8 +502,16 @@ html[data-visual='novo'].dark {
   --rgb-vidro-terciario: 99 102 241;
 }
 
-/* novo + escuro confortavel (mesmo abrandamento do classico) */
+/* novo + escuro confortavel: o FundoAplicacao.tsx dessatura a marca para um
+   azul suave (46 88 178) no modo confortavel (html.dark[data-fundo]). Essa
+   regra tem a MESMA forca que a do tema novo e, injetada depois, venceria -
+   fazendo o violeta "sumir" nas telas logadas. Aqui damos ao novo uma versao
+   VIOLETA suave equivalente, com seletor mais especifico (vence por regra,
+   nao por ordem). Contraste branco-sobre-marca conferido (WCAG AA). */
 html[data-visual='novo'].dark[data-fundo] {
+  --rgb-brand: 108 80 172;
+  --rgb-brand-hover: 124 96 188;
+  --rgb-brand-300: 150 130 196;
   --rgb-vidro-secundario: 120 95 180;
   --rgb-vidro-terciario: 95 100 170;
 }
