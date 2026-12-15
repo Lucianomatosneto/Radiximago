@@ -971,7 +971,8 @@
         "ver": "View",
         "navegar": "Navigate",
         "medir": "Measure"
-      }
+      },
+      "verNoOhif": "View in OHIF"
     }
   },
   "Curadoria": {

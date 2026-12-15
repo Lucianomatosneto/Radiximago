@@ -971,7 +971,8 @@
         "ver": "Ver",
         "navegar": "Navegar",
         "medir": "Medir"
-      }
+      },
+      "verNoOhif": "Ver en OHIF"
     }
   },
   "Curadoria": {
