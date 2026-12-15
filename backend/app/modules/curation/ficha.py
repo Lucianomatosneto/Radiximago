@@ -14,7 +14,7 @@ from app.modules.vocabulario import CurationTermo, TermoVocabulario
 from app.modules.achados import Achado, ErroTecnico, regiao_e_origem
 from app.modules.curations import AlteracaoObservada
 
-from .common import STATUS_EDITAVEIS, _buscar_ficha, _perfil_de, e_rascunho_do_professor, _registrar_auditoria, _registrar_historico, _valor
+from .common import STATUS_EDITAVEIS, _buscar_ficha, _perfil_de, e_rascunho_do_professor, _registrar_auditoria, _registrar_historico, _valor, reserva_ativa
 from .router import router
 from .schemas import CurationCreate, CurationUpdate
 from .situacao_dentaria import (
@@ -96,25 +96,43 @@ def criar_curadoria(
     # (a fila mostra essas fichas para continuar)
     if ja_existe and not professor and ja_existe.curador_id == usuario.id and ja_existe.status in STATUS_EDITAVEIS:
         return _resposta_criacao(ja_existe, "Ficha em andamento reaberta.")
-    # 24/11/2026 (pedido do Luciano, opcao A): o ADMINISTRADOR assume a ficha
-    # em andamento de outro curador (ex.: fichas esquecidas). Fica no
-    # historico da ficha e na auditoria, com quem estava antes.
-    if (ja_existe and _perfil_de(usuario) == "administrador" and ja_existe.curador_id is not None
-            and ja_existe.curador_id != usuario.id and ja_existe.status in STATUS_EDITAVEIS):
-        anterior = db.query(User).filter(User.id == ja_existe.curador_id).first()
-        nome_anterior = anterior.nome if anterior else f"usuario {ja_existe.curador_id}"
-        id_anterior = ja_existe.curador_id
-        ja_existe.curador_id = usuario.id
-        _registrar_historico(
-            db, ja_existe.id, usuario.id, "ficha_assumida", ja_existe.status, ja_existe.status,
-            f"Administrador assumiu a ficha em andamento de {nome_anterior}.",
+    # 15/12/2026 (pedido do Luciano): a RESERVA agora e so do Salvar e vale por
+    # uma semana. Reserva de OUTRO curador ainda ATIVA (salva ha menos de 7
+    # dias): so o ADMINISTRADOR assume; os demais recebem 409.
+    if (ja_existe and ja_existe.curador_id is not None and ja_existe.curador_id != usuario.id
+            and ja_existe.status in STATUS_EDITAVEIS and reserva_ativa(ja_existe)):
+        if _perfil_de(usuario) == "administrador":
+            anterior = db.query(User).filter(User.id == ja_existe.curador_id).first()
+            nome_anterior = anterior.nome if anterior else f"usuario {ja_existe.curador_id}"
+            id_anterior = ja_existe.curador_id
+            ja_existe.curador_id = usuario.id
+            _registrar_historico(
+                db, ja_existe.id, usuario.id, "ficha_assumida", ja_existe.status, ja_existe.status,
+                f"Administrador assumiu a ficha reservada por {nome_anterior}.",
+            )
+            _registrar_auditoria(
+                db, usuario.id, "ficha_assumida", ja_existe.id, "sucesso",
+                f"Ficha {ja_existe.id} assumida pelo administrador {usuario.id}; curador anterior {id_anterior}.",
+            )
+            db.commit()
+            return _resposta_criacao(ja_existe, "Ficha reservada assumida pelo administrador.")
+        raise HTTPException(
+            status_code=409,
+            detail="Este exame esta reservado por outro curador (ate uma semana apos o ultimo salvamento). Peca a ele ou ao administrador.",
         )
-        _registrar_auditoria(
-            db, usuario.id, "ficha_assumida", ja_existe.id, "sucesso",
-            f"Ficha {ja_existe.id} assumida pelo administrador {usuario.id}; curador anterior {id_anterior}.",
-        )
-        db.commit()
-        return _resposta_criacao(ja_existe, "Ficha em andamento assumida.")
+    # 15/12/2026: SEM reserva ativa (aberta e nunca salva, ou reserva de 7 dias
+    # ja expirada) - a imagem esta na fila geral; quem abre continua a curadoria
+    # e vira o curador atual. So o Salvar reserva de fato.
+    if ja_existe and not professor and ja_existe.status in STATUS_EDITAVEIS:
+        if ja_existe.curador_id != usuario.id:
+            id_anterior = ja_existe.curador_id
+            ja_existe.curador_id = usuario.id
+            _registrar_auditoria(
+                db, usuario.id, "ficha_retomada_da_fila", ja_existe.id, "sucesso",
+                f"Ficha {ja_existe.id} retomada da fila pelo curador {usuario.id} (sem reserva ativa; curador anterior {id_anterior}).",
+            )
+            db.commit()
+        return _resposta_criacao(ja_existe, "Ficha aberta para continuar a curadoria.")
     if ja_existe:
         raise HTTPException(
             status_code=409,
@@ -301,6 +319,16 @@ def editar_curadoria(
             ),
         )
 
+    # 15/12/2026 (pedido do Luciano): nao deixa salvar por cima da reserva ATIVA
+    # de outro curador (quem salvou primeiro fica com a ficha por uma semana). O
+    # administrador pode editar mesmo assim.
+    if (ficha.curador_id is not None and ficha.curador_id != usuario.id
+            and reserva_ativa(ficha) and _perfil_de(usuario) != "administrador"):
+        raise HTTPException(
+            status_code=409,
+            detail="Este exame esta reservado por outro curador. Peca a ele ou ao administrador.",
+        )
+
     exigir_dentes_validos(dados.dentes)
     situacao_nova = normalizar_situacao(dados.situacao_dentes) if dados.situacao_dentes is not None else ficha.situacao_dentes
     exigir_deciduos_coerentes(
@@ -428,10 +456,16 @@ def editar_curadoria(
             f"Ficha {ficha.id} editada com apoio da curadoria por voz.",
         )
 
-    # item 5: o primeiro Salvar fixa a reserva - a ficha deixa de ser "aberta e
-    # nao salva" e passa a ser um rascunho que o curador pode reabrir.
-    if ficha.salvo_em is None:
-        ficha.salvo_em = datetime.now(timezone.utc)
+    # 15/12/2026: o Salvar reserva a ficha para este curador e RENOVA a janela de
+    # uma semana a cada salvamento (so o Salvar reserva; abrir nao prende mais).
+    # O admin editando a ficha de outro nao rouba o dono (isso so acontece ao
+    # "assumir" na abertura). O rascunho do professor (sugestao ainda nao
+    # enviada) NAO e reservado: ele mantem curador_id None ate um curador
+    # assumir a sugestao - senao o handoff professor->curador quebraria.
+    if not e_rascunho_do_professor(ficha):
+        if _perfil_de(usuario) != "administrador" or ficha.curador_id is None:
+            ficha.curador_id = usuario.id
+    ficha.salvo_em = datetime.now(timezone.utc)
     _registrar_historico(
         db, ficha.id, usuario.id, "edicao",
         ficha.status, ficha.status, "Campos de classificacao da ficha editados.",

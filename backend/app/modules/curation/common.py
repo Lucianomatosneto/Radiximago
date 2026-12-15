@@ -4,6 +4,7 @@ usados por mais de um sub-fluxo (consultas, ficha, aprovacao/descarte,
 segunda opiniao).
 """
 
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import HTTPException
@@ -12,6 +13,33 @@ from app.modules.users import perfil_texto
 from app.modules.audit_logs import AuditLog
 from app.modules.curations import Curation, CurationHistory, StatusCuradoria
 from app.modules.orthanc_references import cortes_da_serie, texto_do_exame
+
+# 15/12/2026 (pedido do Luciano): abrir um exame NAO reserva mais. So o Salvar
+# reserva a ficha para o curador, e a reserva vale por UMA SEMANA. Se ele nao
+# finalizar em 7 dias, a ficha volta para a fila geral (qualquer curador pega).
+# "Reserva ativa" = ja foi salva (salvo_em preenchido) nos ultimos 7 dias.
+JANELA_RESERVA = timedelta(days=7)
+
+
+def limite_reserva() -> datetime:
+    """Fichas salvas antes deste instante perderam a reserva (voltam a fila)."""
+    return datetime.now(timezone.utc) - JANELA_RESERVA
+
+
+def reserva_ativa_em(salvo_em) -> bool:
+    """True se o instante de salvamento esta dentro da janela de uma semana."""
+    if salvo_em is None:
+        return False
+    if salvo_em.tzinfo is None:  # coluna pode voltar "ingenua" no SQLite dos testes
+        salvo_em = salvo_em.replace(tzinfo=timezone.utc)
+    return salvo_em >= limite_reserva()
+
+
+def reserva_ativa(ficha) -> bool:
+    """True se a ficha tem um curador dono e foi salva ha menos de uma semana.
+    Exige curador_id: sugestao de professor enviada mas nao assumida (sem dono)
+    nunca esta reservada, mesmo com salvo_em preenchido."""
+    return ficha is not None and ficha.curador_id is not None and reserva_ativa_em(ficha.salvo_em)
 
 STATUS_FINAIS = [
     StatusCuradoria.APROVADA.value,

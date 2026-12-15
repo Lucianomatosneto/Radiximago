@@ -469,6 +469,11 @@
           "en": "Administrator took over another curator's record in progress"
         },
         {
+          "valor": "ficha_retomada_da_fila",
+          "pt": "Curador retomou da fila um exame sem reserva ativa",
+          "en": "Curator took a case back from the queue (no active hold)"
+        },
+        {
           "valor": "aparelho_cadastrado",
           "pt": "Aparelho da rede cadastrado",
           "en": "Network device registered"
@@ -1201,6 +1206,7 @@
       "sugestao_professor_enviada": "Profesor envió la ficha al curador",
       "sugestao_professor_guardada": "Profesor guardó la imagen marcada en Mis imágenes",
       "ficha_assumida": "Administrador asumió una ficha en curso de otro curador",
+      "ficha_retomada_da_fila": "Curador retomó de la cola un examen sin reserva activa",
       "aparelho_cadastrado": "Equipo de la red registrado",
       "aparelho_alterado": "Equipo de la red modificado",
       "aparelho_liberado": "Equipo de la red habilitado",
@@ -1438,6 +1444,7 @@
       "sugestao_professor_enviada": "L’enseignant a envoyé la fiche au curateur",
       "sugestao_professor_guardada": "L’enseignant a gardé l’image marquée dans Mes images",
       "ficha_assumida": "L’administrateur a repris une fiche en cours d’un autre curateur",
+      "ficha_retomada_da_fila": "Le curateur a repris dans la file un examen sans réservation active",
       "aparelho_cadastrado": "Appareil du réseau enregistré",
       "aparelho_alterado": "Appareil du réseau modifié",
       "aparelho_liberado": "Appareil du réseau autorisé",

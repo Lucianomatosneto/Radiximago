@@ -29,10 +29,6 @@ export const ORDEM_MODALIDADES = [
  *  imagens, e Panoramica/Tomografia "sumiam") */
 export const MODALIDADES_PRINCIPAIS = ['periapical', 'interproximal', 'oclusal', 'panoramica', 'tomografia'] as const
 const EXTRAS = ['intraoral', 'nao_informado'] as const
-const MODALIDADES_CONHECIDAS = new Set<string>([...MODALIDADES_PRINCIPAIS, ...EXTRAS])
-
-/** exames que outro curador abriu (ficam na fila de quem abriu) */
-export type EmAndamentoOutro = { tipo: string; curador: string | null; total: number }
 
 /** as 5 principais + intraoral/nao informado quando houver */
 export function modalidadesParaEscolher(porTipo: Record<string, number>): string[] {
@@ -51,12 +47,10 @@ export function totalDaFila(porTipo: Record<string, number>): number {
 export function PerguntaModalidade({
   porTipo,
   onEscolher,
-  emAndamentoOutros = [],
 }: {
   porTipo: Record<string, number>
   /** '' = todas */
   onEscolher: (tipo: string) => void
-  emAndamentoOutros?: EmAndamentoOutro[]
 }) {
   const t = useTranslations('ModalidadeFila')
   const opcoes = [...modalidadesParaEscolher(porTipo).map((m) => ({ valor: m, total: porTipo[m] ?? 0 })), { valor: '', total: totalDaFila(porTipo) }]
@@ -102,19 +96,9 @@ export function PerguntaModalidade({
           })}
         </div>
         <span id="modalidade-vazia" className="sr-only">{t('nenhuma')}</span>
-        {emAndamentoOutros.length > 0 && (
-          <div role="note" className="mt-4 rounded-2xl border border-amber-300/30 bg-amber-300/10 px-4 py-3 text-xs text-ink">
-            <p className="font-semibold text-amber-200">{t('comOutroTitulo')}</p>
-            <ul className="mt-1 space-y-0.5">
-              {emAndamentoOutros.map((a) => (
-                <li key={`${a.tipo}-${a.curador}`}>
-                  {t('comOutro', { total: a.total, tipo: t(MODALIDADES_CONHECIDAS.has(a.tipo) ? a.tipo : 'nao_informado'), curador: a.curador ?? '—' })}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-1 text-ink-2">{t('comOutroExplica')}</p>
-          </div>
-        )}
+        {/* 15/12/2026 (pedido do Luciano): removida a caixa "em andamento com
+            outro curador" - abrir nao reserva mais; so o Salvar reserva, por
+            uma semana. Exames nao salvos ficam na fila geral para qualquer um. */}
         {/* 23/11/2026: periapical, interproximal e oclusal so se separam
             olhando - a triagem faz isso em lote */}
         {((porTipo.intraoral ?? 0) > 0 || (porTipo.nao_informado ?? 0) > 0) && (
