@@ -83,9 +83,11 @@ export function proximaPreferenciaVisual(atual: PreferenciaVisual, padrao: Visua
   return 'padrao'
 }
 
-// Script que roda antes da 1a pintura (app/layout.tsx). O servidor ja
-// deixou data-visual = padrao no <html>; aqui so aplicamos POR CIMA a
-// escolha manual salva, se houver uma valida. Sem escolha, nada muda
-// (fica no padrao do servidor), entao nao ha "piscar".
+// Script que roda antes da 1a pintura (app/layout.tsx). O React NAO escreve
+// data-visual no <html> (so o data-visual-padrao); e este script que define o
+// data-visual antes de a tela aparecer, a partir da escolha salva ou, sem
+// escolha, do padrao do servidor. Assim o atributo fica fora do controle do
+// React (como a classe do claro/escuro) e o botao VisualToggle pode troca-lo
+// sem o React desfazer. Sem "piscar", porque roda antes da 1a pintura.
 export const SCRIPT_VISUAL_INICIAL =
-  "(function(){try{var v=localStorage.getItem('visual');if(v==='classico'||v==='novo'){document.documentElement.setAttribute('data-visual',v)}}catch(e){}})();"
+  "(function(){try{var d=document.documentElement;var p=d.getAttribute('data-visual-padrao')||'classico';var v=localStorage.getItem('visual');d.setAttribute('data-visual',(v==='classico'||v==='novo')?v:p);}catch(e){}})();"
