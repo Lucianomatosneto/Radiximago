@@ -88,30 +88,16 @@ const OPCOES_CURADORIA = [
   { valor: 'metadados', chave: 'metadados' },
 ]
 
-// Cor suave da caixa de texto/selecao de cada filtro na Busca avancada - um
-// degrade indo do azul (primeiro campo) ao verde (ultimo campo), calculado
-// por interpolacao linear entre azul (#3b82f6) e verde (#22c55e). Indice =
-// posicao do campo na grade (Genero=0 - sem caixa de texto, entao sem cor -,
-// Dente=1, ... Idade max=10).
-const CORES_CAIXA_FILTRO: [number, number, number][] = [
-  [59, 130, 246],
-  [57, 137, 231],
-  [54, 143, 216],
-  [52, 150, 200],
-  [49, 157, 185],
-  [47, 164, 170],
-  [44, 170, 155],
-  [42, 177, 140],
-  [39, 184, 124],
-  [37, 190, 109],
-  [34, 197, 94],
-]
-
-function estiloCaixaFiltro(indice: number): { backgroundColor: string; borderColor: string } {
-  const [r, g, b] = CORES_CAIXA_FILTRO[indice % CORES_CAIXA_FILTRO.length]
+// Estilo das caixas de filtro da Busca avancada. 15/12/2026 (Etapa 3, secao
+// 4.2 do documento de layout): antes cada filtro recebia um tom diferente de
+// um arco-iris azul->verde, que "destoava dos campos de texto". Agora TODOS
+// usam o mesmo estilo neutro - a mesma superficie e borda dos campos de texto
+// (tokens do tema), entao acompanham o tema (clássico azul / novo violeta) e
+// ficam uniformes. Sem parametro: o estilo e igual para todas as caixas.
+function estiloCaixaFiltro(): { backgroundColor: string; borderColor: string } {
   return {
-    backgroundColor: `rgba(${r}, ${g}, ${b}, 0.16)`,
-    borderColor: `rgba(${r}, ${g}, ${b}, 0.55)`,
+    backgroundColor: 'rgb(var(--rgb-base-surface2))',
+    borderColor: 'rgb(var(--rgb-base-border))',
   }
 }
 
@@ -722,21 +708,21 @@ function PesquisaConteudo() {
           {filtrosRecolhidos ? (
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-bold text-ink">
-                {t('resultadosPrefixo')} <span className="text-teal-600 dark:text-teal-300">{t('resultadosDestaque')}</span>
+                {t('resultadosPrefixo')} <span className="text-brand-300">{t('resultadosDestaque')}</span>
               </h1>
               <button
                 type="button"
                 onClick={voltarBuscaAvancada}
                 title={t('irBuscaAvancada')}
                 aria-label={t('irBuscaAvancada')}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-teal-200 backdrop-blur-sm transition hover:border-teal-300/50 hover:bg-white/10"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-brand-300 backdrop-blur-sm transition hover:border-brand/50 hover:bg-white/10"
               >
                 <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
               </button>
             </div>
           ) : (
             <h1 className="titulo-pagina tela-entra">
-              {t('tituloPrefixo')} <span className="text-teal-600 dark:text-teal-300">{t('tituloDestaque')}</span>
+              {t('tituloPrefixo')} <span className="text-brand-300">{t('tituloDestaque')}</span>
             </h1>
           )}
           <p className={`mt-1 text-sm text-slate-400 ${filtrosRecolhidos ? 'hidden' : ''}`}>
@@ -789,7 +775,7 @@ function PesquisaConteudo() {
                 title={t('acessoRapidoTitulo')}
                 className="flex items-center gap-2 rounded-xl border border-base-border bg-base-surface/40 px-3 py-1.5 text-sm font-medium text-slate-200 transition hover:border-brand/60"
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-500/20 text-xl" aria-hidden="true">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/15 text-xl" aria-hidden="true">
                   🦷
                 </span>
                 {t('acessoRapidoTitulo')}
@@ -809,7 +795,7 @@ function PesquisaConteudo() {
                 multilingue
                 rotuloCampo={t('campoTermos')}
                 placeholder={t('placeholderTermos')}
-                estilo={estiloCaixaFiltro(2)}
+                estilo={estiloCaixaFiltro()}
               />
             </div>
 
@@ -839,7 +825,7 @@ function PesquisaConteudo() {
                   (Genero, Tipo de exame) - a caixa fica alinhada com elas */}
               <div className="col-span-2">
                 <label className={campoLabel}>{t('campoDentes')}</label>
-                <div className="rounded-lg border p-2.5" style={estiloCaixaFiltro(1)}>
+                <div className="rounded-lg border p-2.5" style={estiloCaixaFiltro()}>
                   <SeletorDentesGrupos
                     key={chaveSeletorDentes}
                     dentesSelecionados={filtros.dentesSelecionados}
@@ -880,7 +866,7 @@ function PesquisaConteudo() {
                   value={filtros.tipo_radiografia}
                   onChange={(e) => atualizarFiltro('tipo_radiografia', e.target.value)}
                   className={campoInput}
-                  style={estiloCaixaFiltro(4)}
+                  style={estiloCaixaFiltro()}
                 >
                   <option className="bg-white text-slate-900" value="">{t('opcaoTodas')}</option>
                   {OPCOES_TIPO_RADIOGRAFIA.map((o) => (
@@ -896,7 +882,7 @@ function PesquisaConteudo() {
                   value={filtros.regiaoAnatomica}
                   onChange={(e) => atualizarFiltro('regiaoAnatomica', e.target.value)}
                   className={campoInput}
-                  style={estiloCaixaFiltro(10)}
+                  style={estiloCaixaFiltro()}
                 >
                   <option className="bg-white text-slate-900" value="">{t('opcaoTodas')}</option>
                   {REGIOES_ANATOMICAS.map((valor) => (
@@ -924,7 +910,7 @@ function PesquisaConteudo() {
                   idCampo={idErroTecnico}
                   selecionados={filtros.errosTecnicos}
                   onChange={(errosTecnicos) => setFiltros((f) => ({ ...f, errosTecnicos }))}
-                  estilo={estiloCaixaFiltro(0)}
+                  estilo={estiloCaixaFiltro()}
                 />
               </div>
 
@@ -935,7 +921,7 @@ function PesquisaConteudo() {
                   value={filtros.qualidade_tecnica}
                   onChange={(e) => atualizarFiltro('qualidade_tecnica', e.target.value)}
                   className={campoInput}
-                  style={estiloCaixaFiltro(6)}
+                  style={estiloCaixaFiltro()}
                 >
                   <option className="bg-white text-slate-900" value="">{t('opcaoTodas')}</option>
                   {OPCOES_QUALIDADE_TECNICA.map((o) => (
@@ -951,7 +937,7 @@ function PesquisaConteudo() {
                   value={filtros.origem}
                   onChange={(e) => atualizarFiltro('origem', e.target.value)}
                   className={campoInput}
-                  style={estiloCaixaFiltro(8)}
+                  style={estiloCaixaFiltro()}
                 >
                   <option className="bg-white text-slate-900" value="">{t('opcaoTodas')}</option>
                   {OPCOES_ORIGEM.map((o) => (
@@ -969,7 +955,7 @@ function PesquisaConteudo() {
                   value={filtros.curadoria}
                   onChange={(e) => atualizarFiltro('curadoria', e.target.value)}
                   className={campoInput}
-                  style={estiloCaixaFiltro(8)}
+                  style={estiloCaixaFiltro()}
                 >
                   <option className="bg-white text-slate-900" value="">{t('opcaoTodas')}</option>
                   {OPCOES_CURADORIA.map((o) => (
@@ -987,7 +973,7 @@ function PesquisaConteudo() {
                   value={filtros.denticao}
                   onChange={(e) => atualizarFiltro('denticao', e.target.value)}
                   className={campoInput}
-                  style={estiloCaixaFiltro(2)}
+                  style={estiloCaixaFiltro()}
                 >
                   <option className="bg-white text-slate-900" value="">{t('opcaoTodas')}</option>
                   {DENTICOES.map((valor) => (
@@ -1003,7 +989,7 @@ function PesquisaConteudo() {
                   value={filtros.situacao_dente}
                   onChange={(e) => atualizarFiltro('situacao_dente', e.target.value)}
                   className={campoInput}
-                  style={estiloCaixaFiltro(4)}
+                  style={estiloCaixaFiltro()}
                 >
                   <option className="bg-white text-slate-900" value="">{t('opcaoTodas')}</option>
                   {SITUACOES.map(({ valor }) => (
@@ -1019,7 +1005,7 @@ function PesquisaConteudo() {
                   value={filtros.estrutura}
                   onChange={(e) => atualizarFiltro('estrutura', e.target.value)}
                   className={campoInput}
-                  style={estiloCaixaFiltro(5)}
+                  style={estiloCaixaFiltro()}
                 >
                   <option className="bg-white text-slate-900" value="">{t('opcaoTodas')}</option>
                   {ESTRUTURAS.map((valor) => (
@@ -1041,7 +1027,7 @@ function PesquisaConteudo() {
                     placeholder={t('campoIdadeMin')}
                     aria-label={t('campoIdadeMin')}
                     className={campoInput}
-                    style={estiloCaixaFiltro(9)}
+                    style={estiloCaixaFiltro()}
                   />
                   <span className="text-xs text-slate-400">–</span>
                   <input
@@ -1053,7 +1039,7 @@ function PesquisaConteudo() {
                     placeholder={t('campoIdadeMax')}
                     aria-label={t('campoIdadeMax')}
                     className={campoInput}
-                    style={estiloCaixaFiltro(10)}
+                    style={estiloCaixaFiltro()}
                   />
                 </div>
               </div>
@@ -1197,7 +1183,7 @@ function PesquisaConteudo() {
                         onClick={voltarBuscaAvancada}
                         title={t('irBuscaAvancada')}
                         aria-label={t('irBuscaAvancada')}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-teal-200 backdrop-blur-sm transition hover:border-teal-300/50 hover:bg-white/10"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-brand-300 backdrop-blur-sm transition hover:border-brand/50 hover:bg-white/10"
                       >
                         <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
                       </button>
