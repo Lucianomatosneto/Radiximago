@@ -95,7 +95,8 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   const [visorAtivo, setVisorAtivo] = useState<Visor2d | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState(false)
-  const [ferramenta, setFerramenta] = useState<NomeFerramenta2d>('janela')
+  // null = nenhuma ferramenta ativa (liga/desliga: clicar na ativa desliga)
+  const [ferramenta, setFerramenta] = useState<NomeFerramenta2d | null>('janela')
   // bump para "tentar de novo" recomecar o efeito
   const [tentativa, setTentativa] = useState(0)
 
@@ -135,10 +136,17 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   }, [estudo, serie, tentativa])
 
   const escolher = useCallback((nome: NomeFerramenta2d) => {
+    if (ferramenta === nome) {
+      // clicar na ferramenta ATIVA desliga (liga/desliga, como no Cornerstone):
+      // o botao esquerdo fica sem acao; a roda segue passando cortes
+      visorRef.current?.aplicarFerramenta('nenhuma')
+      setFerramenta(null)
+      return
+    }
     visorRef.current?.aplicarFerramenta(nome)
     setFerramenta(nome)
     setFormaDesenho(null) // escolher uma ferramenta sai do modo desenho
-  }, [])
+  }, [ferramenta])
 
   const FORMAS: TipoMarcacao[] = ['oval', 'retangulo', 'seta']
 
