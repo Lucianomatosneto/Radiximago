@@ -151,14 +151,34 @@ def _exigir_fora_de_segunda_opiniao(ficha: Curation, curation_id: int) -> None:
 def _campos_minimos_faltando(ficha) -> list:
     """Campos minimos para LIBERAR uma imagem (Bloco 6, secao 10; decisao de
     02/11/2026: quem cura e o curador e a regra vale no servidor, nao so na
-    tela). Devolve os nomes (em portugues) do que falta."""
+    tela). Devolve os nomes (em portugues) do que falta.
+
+    15/12/2026 (pedido do Luciano): a exigencia depende do MODO de curadoria.
+    - 'completa': curadoria cheia - exige achado, qualidade e descricao
+      didatica (como sempre), alem de tipo e localizacao.
+    - 'metadados': caminho leve "so anonimizacao + regiao". NAO exige achado,
+      qualidade nem descricao; em troca, exige idade (faixa etaria) e genero,
+      que facilitam a busca. A imagem entra na pesquisa por tipo/regiao/dente.
+      A anonimizacao validada continua obrigatoria para os dois modos (e
+      conferida a parte, em _executar_aprovacao - governanca de LGPD)."""
     faltando = []
     if not ficha.tipo_radiografia:
         faltando.append("tipo de radiografia")
-    # 22/11/2026: "Regioes da imagem" saiu da tela; panoramica e tomografia
-    # continuam passando pelas regioes padrao do exame
+    # localizacao: dente OU regiao anatomica. 22/11/2026: "Regioes da imagem"
+    # saiu da tela; panoramica e tomografia passam pelas regioes padrao do
+    # exame. Oclusal: a arcada (maxila/mandibula) entra como regiao.
     if not (ficha.dentes or ficha.regioes_imagem):
         faltando.append("dente ou região anatômica")
+
+    if getattr(ficha, "modo_curadoria", "completa") == "metadados":
+        # caminho leve: idade + genero ajudam a busca e substituem a patologia
+        if not (ficha.idade_min or ficha.idade_max):
+            faltando.append("faixa etária")
+        if not (ficha.genero or "").strip():
+            faltando.append("gênero")
+        return faltando
+
+    # modo 'completa': exige a curadoria cheia
     if not (ficha.achado_principal or ficha.alteracoes_observadas or getattr(ficha, "achados", None)):
         faltando.append("achado radiográfico")
     if not ficha.qualidade_tecnica:
