@@ -1295,8 +1295,8 @@ export default function CuradoriaPage() {
   }, [secaoAtiva, modoSemMarcacao])
 
   const conferencia = useMemo(
-    () => conferirFicha(form, duvidasVoz, SECOES_FICHA.filter((s) => estadoRoteiro[s] === 'pendente')),
-    [form, duvidasVoz, estadoRoteiro]
+    () => conferirFicha(form, duvidasVoz, SECOES_FICHA.filter((s) => estadoRoteiro[s] === 'pendente'), modo),
+    [form, duvidasVoz, estadoRoteiro, modo]
   )
 
   // guia "Como laudar": abre sozinho na primeira ficha deste navegador
