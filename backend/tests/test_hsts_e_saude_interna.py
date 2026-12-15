@@ -65,3 +65,41 @@ def test_paineis_de_administracao_continuam_vendo(client, criar_usuario, monkeyp
     cliente = _cliente("200.100.50.25")
     cliente.cookies.set("access_token", token)
     assert cliente.get("/health/database").status_code == esperado
+
+
+# --- cookie de sessao com prefixo __Secure- (ASVS 3.3.1) --------------------
+
+def test_cookie_de_sessao_tem_prefixo_secure_em_producao():
+    # em producao o navegador so aceita "__Secure-" vindo por HTTPS e com
+    # Secure; fora dela (http://localhost) fica o nome simples
+    from app.core.sessao import nome_do_cookie
+    assert nome_do_cookie("production") == "__Secure-access_token"
+    assert nome_do_cookie("development") == "access_token"
+    assert nome_do_cookie("test") == "access_token"
+
+
+def test_login_em_producao_grava_o_cookie_novo_e_apaga_o_antigo(monkeypatch):
+    from starlette.responses import Response
+    import app.core.sessao as sessao
+    monkeypatch.setattr(sessao, "NOME_COOKIE_TOKEN", sessao.nome_do_cookie("production"))
+    monkeypatch.setattr(sessao, "COOKIE_SECURE", True)
+    resposta = Response()
+    sessao.definir_cookie_token(resposta, "token-inventado")
+    cookies = resposta.headers.getlist("set-cookie")
+    novo = next(c for c in cookies if c.startswith("__Secure-access_token="))
+    assert "secure" in novo.lower() and "httponly" in novo.lower()
+    assert any(c.startswith('access_token="";') or c.startswith("access_token=;") for c in cookies)
+
+
+def test_portaria_das_imagens_le_os_dois_nomes_e_prefere_o_novo():
+    from pathlib import Path
+    raiz = Path(__file__).resolve().parents[2]
+    arquivo = raiz / "orthanc" / "cors-proxy.conf.template"
+    if not arquivo.exists():
+        pytest.skip("pasta orthanc nao montada neste ambiente de teste")
+    texto = arquivo.read_text(encoding="utf-8")
+    assert "$cookie_access_token" not in texto  # o Nginx nao enxergaria o nome com hifen
+    novo = texto.index("__Secure-access_token=(?<radix_seguro>")
+    antigo = texto.index("access_token=(?<radix_simples>")
+    assert novo < antigo  # a primeira regra que combina vence: o nome novo
+    assert 'proxy_cache_key "$radix_cookie_sessao|' in texto
