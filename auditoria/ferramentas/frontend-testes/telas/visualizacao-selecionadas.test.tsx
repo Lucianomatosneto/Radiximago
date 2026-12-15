@@ -231,3 +231,11 @@ it('Marcacoes virou icone ambar ao lado do "i" no quadro 2D (saiu do cabecalho)'
   // comeca ligado (marcacoes visiveis)
   expect(marcacoes.getAttribute('aria-pressed')).toBe('true')
 })
+
+it('anotacoes pessoais: o quadro 2D ganha a camada de notas do usuario', async () => {
+  servidorFalso({})
+  montarTela(<VisualizacaoSelecionadas itens={[item2d()] as never} onFechar={() => {}} onTrabalhar={() => {}} />)
+  const tela = screen.getByRole('dialog', { name: 'Imagens selecionadas' })
+  // a camada de anotacoes pessoais (AnotacoesImagem) esta presente sobre a imagem
+  expect(tela.querySelector('[data-anotacoes-raiz]')).toBeTruthy()
+})

@@ -33,6 +33,7 @@ import type { ItemSequencia } from '../VisualizadorSequencial'
 import { estudoDe, ehVolumetrica } from '../../lib/viewerUrl'
 import VisualizadorNativo2D, { type VisorNativoHandle } from '../visualizador/VisualizadorNativo2D'
 import AcoesSelecao from '../pesquisa/AcoesSelecao'
+import AnotacoesImagem from '../detalhe/AnotacoesImagem'
 import CalibrarMedidas from '../estacao/CalibrarMedidas'
 import type { InfoCalibracao2d } from '../../lib/estacao/pilha2d'
 import type { Medida } from '../../lib/estacao/cena'
@@ -311,6 +312,12 @@ export default function VisualizacaoSelecionadas({
                     className="relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-xl bg-black ring-2 ring-teal-300/80"
                   >
                     <VisualizadorNativo2D ref={nativoRef} estudo={estudoNativo} serie={null} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} holofote={holofote} aoInfoCalibracao={setInfoCalib} className="h-full w-full" />
+                    {/* ANOTACOES PESSOAIS (14/12): notas de texto do proprio
+                        usuario sobre a imagem (privadas, separadas das marcacoes
+                        do curador). O botao "+ Anotação" so aparece com a imagem
+                        grande (50/50 ou 1 imagem); as notas ja feitas aparecem
+                        sempre. Reusa o componente que ja grava no backend. */}
+                    <AnotacoesImagem curationId={it.curation_id} filaVisivel={false} semBotaoNova={!(painelAberto || grade === '1x1')} />
                     {/* controles AMBAR (esquerda): girar so na tela e holofote
                         (escurece fora da marcacao). As ferramentas azuis ficam a
                         direita, dentro do proprio visor nativo. */}
