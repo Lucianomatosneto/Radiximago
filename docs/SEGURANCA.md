@@ -112,6 +112,20 @@ Também neutralizados antes de **contextos perigosos**:
 
 Implementação: biblioteca `slowapi` (`@limiter.limit` em cada rota) e um "vigia" próprio para o limite geral (`app/core/rate_limit.py`). Os limites de e-mail, ZIP, envio de DICOM e sincronização, por hora, estão em `REGRAS_DE_NEGOCIO.md`, seção 3. Testes: `test_rate_limit_no_login`, `tests/test_anti_abuso.py`.
 
+### 3.1.1 Robôs que trocam de endereço e pedidos enviados juntos (13/12/2026)
+Achados da conferência com listas de segurança publicadas por desenvolvedores (`claude/auditoria/CONFERENCIA_checklists_instagram_2026-12-13.md` no Projeto):
+
+| Ataque | Defesa | Teste |
+|---|---|---|
+| **Inventar o próprio endereço.** Com `FORWARDED_ALLOW_IPS=*`, o uvicorn usava o **primeiro** endereço do cabeçalho `X-Forwarded-For`, que o visitante escreve; um robô trocava de "IP" a cada tentativa e escapava dos limites por endereço | Produção (túnel e Caddy) confia só nas redes internas (`127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16`). Vale o **último** endereço externo da lista, que a Cloudflare ou o Caddy escreveu | `tests/test_ip_real_atras_do_proxy.py` |
+| **Trocar de endereço IPv6.** Um cliente recebe um bloco /64 inteiro | Sem login, os limites contam IPv6 pelo bloco /64 (`endereco_agrupado`) | idem |
+| **Mandar 20 a 30 tentativas juntas.** Todas liam a mesma contagem de falhas, ainda baixa, e passavam | Login: cada tentativa reserva a vez da conta no PostgreSQL (`pg_try_advisory_xact_lock`); quem chega com outra em andamento recebe 429 (`codigo: tentativa_em_andamento`) na hora, sem fila. Código do aplicativo: a tentativa é contada **antes** de conferir o código, numa operação só | `tests/test_tentativas_simultaneas.py` |
+| **Alcançar a API direto pela rede Wi-Fi.** No modo túnel as portas ficavam em todas as interfaces | No modo internet, as portas 8000, 3000, 3001 e 8042 ficam só em `127.0.0.1`. O túnel usa a rede interna do Docker. A porta DICOM 4242 continua aberta de propósito (entrada dos aparelhos) | `test_tunel_deixa_as_portas_so_neste_computador` |
+| **Sem HSTS no modo túnel.** Só o Caddy mandava `Strict-Transport-Security`; a avaliação no endereço público mostrou que faltava (ASVS 3.4.1) | Em produção a API manda `max-age=31536000`; as telas também, quando montadas para a API em `https://` (`next.config.mjs`) | `tests/test_hsts_e_saude_interna.py` |
+| **Saúde detalhada aberta.** `/health/database` e `/health/orthanc` mostravam a qualquer visitante o estado do banco e das migrações (ASVS 13.4.5); só o Caddy as escondia | Em produção respondem só a pedidos de dentro do servidor (loopback ou rede interna) e a administrador/suporte logado (painéis); os demais recebem 404. `/health` simples continua aberto | idem |
+| **Cookie sem prefixo** (ASVS 3.3.1). Sem o prefixo, um site falso em `http://` conseguiria gravar um cookie de sessão por cima do verdadeiro | Em produção o cookie se chama `__Secure-access_token`: o navegador só o aceita vindo por HTTPS e com `Secure`. `__Host-` não é possível porque a sessão vale em app., api. e viewer. (3.3.3 não se aplica). A portaria das imagens lê os dois nomes e prefere o novo; o login apaga o cookie antigo. Na publicação, todos entram de novo uma vez | `test_cookie_de_sessao_tem_prefixo_secure_em_producao` e seguintes |
+| **Código-fonte gravável e testes na produção** (ASVS 15.2.3). No modo túnel a API montava a pasta `backend` inteira (gravável) e a imagem levava testes, fotos de perfil e anexos da curadoria | `.dockerignore` tira testes, DICOM de teste e dados de usuários da imagem; no modo túnel a API roda o código da imagem e só monta as pastas de dados | `test_imagem_da_api_nao_leva_testes_nem_dados_de_usuarios`, `test_tunel_roda_o_codigo_da_imagem_e_so_monta_pastas_de_dados` |
+
 ### 3.2 Outras defesas
 - Mensagem **igual** para e-mail inexistente e senha errada ("Email ou senha incorretos"); "esqueci a senha" sempre responde a mesma frase (não revela quais e-mails existem).
 - Senhas guardadas só como resumo **Argon2id** (as anteriores a 19/10/2026, em bcrypt, são convertidas no próximo login).
@@ -186,7 +200,7 @@ Testes: `tests/test_segundo_fator.py` (18 testes, 6 deles da conferência de ide
 
 | Regra | Valor | Justificativa |
 |---|---|---|
-| Onde fica o "crachá" (token JWT) | cookie `HttpOnly`, `SameSite=Lax` (inacessível a scripts da página) | evita roubo por XSS |
+| Onde fica o "crachá" (token JWT) | cookie `HttpOnly`, `SameSite=Lax` (inacessível a scripts da página); em produção, `Secure` e nome `__Secure-access_token` (13/12/2026) | evita roubo por XSS e cookie gravado por site falso |
 | Inatividade | **60 minutos** sem uso encerram a sessão | equilíbrio entre segurança e sessões de curadoria longas |
 | Renovação | enquanto o usuário usa o sistema, o crachá é renovado automaticamente (após metade da validade) | não desconectar quem está trabalhando |
 | Duração máxima absoluta | **12 horas** desde o login, mesmo com uso contínuo | ASVS 3.3.2 (v4) / 7.3.2 (v5): reautenticação periódica |

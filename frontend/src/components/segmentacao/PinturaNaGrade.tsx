@@ -25,8 +25,21 @@ export function usePinturaNaGrade() {
       .catch(() => buscando.current.delete(curationId))
   }, [])
 
+  // recarrega as mascaras de uma imagem (ex.: depois de pintar no Image Studio)
+  // e garante que fiquem visiveis, sem depender do cache do primeiro clique.
+  const recarregar = useCallback((curationId: number) => {
+    listarSegmentacoes(curationId)
+      .then((itens) => {
+        buscando.current.add(curationId)
+        setDados((d) => ({ ...d, [curationId]: itens }))
+        setVisiveis((lista) => (lista.includes(curationId) ? lista : [...lista, curationId]))
+      })
+      .catch(() => {})
+  }, [])
+
   return {
     alternar,
+    recarregar,
     visivel: (curationId: number) => visiveis.includes(curationId),
     dados: (curationId: number) => dados[curationId] ?? [],
   }

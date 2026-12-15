@@ -1,6 +1,17 @@
 'use client'
 
 import { use, useEffect, useRef, useState } from 'react'
+import VisualizadorNativo2D from '../../../components/visualizador/VisualizadorNativo2D'
+
+/** o StudyInstanceUID fica dentro do link do OHIF (?StudyInstanceUIDs=...) */
+function estudoDaUrl(url: string | null): string | null {
+  if (!url) return null
+  try {
+    return new URL(url, window.location.origin).searchParams.get('StudyInstanceUIDs')
+  } catch {
+    return null
+  }
+}
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import Sidebar from '../../../components/Sidebar'
@@ -79,6 +90,8 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
   // imagem, nao so o OHIF sozinho.
   const colunaPrincipalRef = useRef<HTMLDivElement>(null)
   const [telaCheia, setTelaCheia] = useState(false)
+  // alternador beta: OHIF (padrao) x visor 2D nativo (Cornerstone)
+  const [nativo, setNativo] = useState(false)
 
   useEffect(() => {
     function aoMudarTelaCheia() {
@@ -184,6 +197,10 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
     imagem?.viewer_url && serieSelecionada
       ? `${imagem.viewer_url}&SeriesInstanceUIDs=${serieSelecionada.series_instance_uid}`
       : imagem?.viewer_url ?? null
+  // visor nativo: o estudo vem de dentro do viewer_url; a serie e a selecionada
+  const estudoNativo = estudoDaUrl(imagem?.viewer_url ?? null)
+  const serieNativo = serieSelecionada?.series_instance_uid ?? null
+  const podeNativo = !!estudoNativo
 
   if (semConexao) return <AvisoSemConexao aoTentar={tentarDeNovo} ocupado={verificando} />
   // antes de o servidor confirmar a sessao, nada restrito (anexos, edicao) e
@@ -284,6 +301,24 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
                         <Logo variante="icone" />
                         <ChipList itens={[rotular(OPCOES_TIPO_RADIOGRAFIA, imagem.tipo_radiografia, 'tipoRadiografia')]} tom="marca" />
                       </div>
+                      {podeNativo && (
+                        <button
+                          type="button"
+                          onClick={() => setNativo((v) => !v)}
+                          aria-pressed={nativo}
+                          title={nativo ? tVisualizador('usarOhif') : tVisualizador('usarNativo')}
+                          className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                            nativo
+                              ? 'border-sky-400 bg-sky-500 text-white'
+                              : 'border-sky-400/60 bg-sky-400/15 text-sky-200 hover:bg-sky-400/25'
+                          }`}
+                        >
+                          {nativo ? tVisualizador('ohifRotulo') : tVisualizador('nativoRotulo')}
+                          {!nativo && (
+                            <span className="rounded-sm bg-sky-400/30 px-1 text-[10px] uppercase">{tVisualizador('beta')}</span>
+                          )}
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={alternarTelaCheia}
@@ -302,7 +337,15 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
                         )}
                       </button>
                     </div>
-                    {viewerUrlComSerie ? (
+                    {nativo && podeNativo ? (
+                      <div className="h-full min-h-[78vh] w-full flex-1">
+                        <VisualizadorNativo2D
+                          key={`nativo-${imagem.curation_id}-${serieNativo ?? 'auto'}`}
+                          estudo={estudoNativo!}
+                          serie={serieNativo}
+                        />
+                      </div>
+                    ) : viewerUrlComSerie ? (
                       <iframe
                         key={imagem.curation_id}
                         src={viewerUrlComSerie}

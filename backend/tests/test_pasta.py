@@ -112,6 +112,42 @@ def test_estudante_gera_reformatacao_na_propria_pasta(client, criar_usuario, tc_
     assert db.query(AuditLog).filter(AuditLog.acao == "pasta_reformatacao", AuditLog.usuario_id == estudante.id).count() == 2
 
 
+def test_salvar_filme_como_imagem(client, criar_usuario, tc_aprovada, orthanc_pasta, db):
+    """Grupo E Fase 3: a grade do filme (um PNG feito na tela) vira uma imagem
+    em Minhas imagens (tipo 'filme'), do dono; valida layout e dono dos itens."""
+    enviados, _ = orthanc_pasta
+    estudante = criar_usuario(perfil=UserRole.estudante)
+    from tests.conftest import cabecalho_auth, obter_token
+
+    cab = cabecalho_auth(obter_token(client, estudante.email))
+    # um item de origem (reformatação) para citar no filme
+    origem = client.post("/pasta/reformatacao", headers=cab, json=_reformatacao()).json()
+
+    def _salvar(dados, imagem=None, cabecalho=cab):
+        arq = imagem if imagem is not None else [("imagem", ("filme.png", _png(), "image/png"))]
+        return client.post("/pasta/filme/salvar", headers=cabecalho, data={"dados": json.dumps(dados)}, files=arq)
+
+    base = {"serie_uid": SERIE, "nome": "Meu filme", "colunas": 2, "linhas": 2, "itens": [origem["id"]]}
+    r = _salvar(base)
+    assert r.status_code == 201, r.text
+    item = r.json()
+    assert item["tipo"] == "filme" and item["total_imagens"] == 1
+    assert item["estudo_uid"] != ESTUDO  # foi para o estudo privado da pessoa
+    ds = dcmread(io.BytesIO(enviados[-1]))
+    assert ds.SeriesDescription == "RADIX - Filme Meu filme"
+    assert db.query(AuditLog).filter(AuditLog.acao == "pasta_filme_salvo", AuditLog.usuario_id == estudante.id).count() == 1
+
+    # layout fora da lista -> 422
+    assert _salvar({**base, "colunas": 5, "linhas": 5}).status_code == 422
+    # dados não-JSON -> 422
+    assert client.post("/pasta/filme/salvar", headers=cab, data={"dados": "{nao e json"},
+                       files=[("imagem", ("f.png", _png(), "image/png"))]).status_code == 422
+    # citar item de outra pessoa -> 404
+    outro = criar_usuario(perfil=UserRole.estudante)
+    cab2 = cabecalho_auth(obter_token(client, outro.email))
+    assert _salvar(base, cabecalho=cab2).status_code == 404
+
+
 def test_rotacao_do_3d_lista_ver_baixar_apagar(client, criar_usuario, tc_aprovada, orthanc_pasta, db):
     enviados, apagadas = orthanc_pasta
     cab = _cab(client, criar_usuario, UserRole.professor)
@@ -236,3 +272,34 @@ def test_serie_pedida_pelo_uid_dicom_acha_o_registro_com_id_interno(client, cria
     monkeypatch.setattr(orthanc_client, "ids_internos_da_serie", lambda uid: ["a1b2c3d4-id-interno-do-orthanc"] if uid == SERIE else [])
     r = client.post("/pasta/reformatacao", headers=cab, json=_reformatacao())
     assert r.status_code == 201, r.text
+
+
+def test_nome_editavel_da_pasta_do_exame(client, criar_usuario, db):
+    """C parte 2 (11/12/2026): a pessoa poe um nome na sua Pasta do exame; e so
+    dela, faz upsert (nao duplica), corta espacos, aceita vazio e recusa texto
+    invalido."""
+    from app.modules.pasta import PastaNome
+
+    cab = _cab(client, criar_usuario, UserRole.estudante)
+    # comeca sem nome
+    assert client.get(f"/pasta?estudo={ESTUDO}", headers=cab).json()["nome_pasta"] == ""
+    # define (corta espacos)
+    r = client.put("/pasta/nome", headers=cab, json={"estudo": ESTUDO, "nome": "  Caso do 36  "})
+    assert r.status_code == 200
+    assert r.json()["nome_pasta"] == "Caso do 36"
+    assert client.get(f"/pasta?estudo={ESTUDO}", headers=cab).json()["nome_pasta"] == "Caso do 36"
+    # atualiza: upsert, nao duplica a linha
+    client.put("/pasta/nome", headers=cab, json={"estudo": ESTUDO, "nome": "Outro nome"})
+    assert db.query(PastaNome).filter(PastaNome.estudo_uid == ESTUDO).count() == 1
+    assert client.get(f"/pasta?estudo={ESTUDO}", headers=cab).json()["nome_pasta"] == "Outro nome"
+    # o nome e so da pessoa: outra nao ve
+    outro = _cab(client, criar_usuario, UserRole.professor)
+    assert client.get(f"/pasta?estudo={ESTUDO}", headers=outro).json()["nome_pasta"] == ""
+    # vazio limpa o nome
+    assert client.put("/pasta/nome", headers=cab, json={"estudo": ESTUDO, "nome": ""}).json()["nome_pasta"] == ""
+    assert client.get(f"/pasta?estudo={ESTUDO}", headers=cab).json()["nome_pasta"] == ""
+    # texto invalido (caractere proibido) e recusado
+    assert client.put("/pasta/nome", headers=cab, json={"estudo": ESTUDO, "nome": "x<script>"}).status_code == 422
+    # teardown
+    db.query(PastaNome).filter(PastaNome.estudo_uid == ESTUDO).delete()
+    db.commit()

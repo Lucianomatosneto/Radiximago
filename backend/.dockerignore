@@ -6,3 +6,15 @@ __pycache__/
 .pytest_cache/
 .venv/
 venv/
+
+# ASVS 15.2.3 (13/12/2026): a imagem de producao leva so o necessario para
+# rodar. Testes (com DICOM de teste) ficam de fora. Dados enviados pelos
+# usuarios (fotos de perfil, anexos da curadoria - podem ter termos de
+# pacientes) NUNCA entram na imagem: ficam no disco do servidor, montados
+# como pastas (docker-compose.tunel.yml / docker-compose.prod.yml), e nao em
+# camadas da imagem que podem ser copiadas ou enviadas a outro lugar.
+tests/
+dicom_teste/
+uploads/
+anexos_curadoria/
+*.dcm

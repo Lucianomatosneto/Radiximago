@@ -949,6 +949,30 @@
       "botaoCopiar": "Copier",
       "copiado": "Copié ✓",
       "copiar": "Copier {rotulo}"
+    },
+    "nativo": {
+      "titulo": "Visionneuse native",
+      "beta": "beta",
+      "carregando": "Chargement de l'image…",
+      "erro": "Impossible de charger l'image.",
+      "tentar": "Réessayer",
+      "janela": "Luminosité/contraste",
+      "mover": "Déplacer",
+      "zoom": "Zoom",
+      "cortes": "Faire défiler les images",
+      "regua": "Règle",
+      "angulo": "Angle",
+      "forma": {
+        "oval": "Ovale",
+        "retangulo": "Rectangle",
+        "seta": "Flèche"
+      },
+      "grupo": {
+        "ver": "Voir",
+        "navegar": "Naviguer",
+        "medir": "Mesurer"
+      },
+      "verNoOhif": "Voir dans OHIF"
     }
   },
   "Curadoria": {
@@ -1014,7 +1038,12 @@
       "sugestaoEnviada": "Envoyée au curateur, qui vérifie vos marquages et décide de la publier dans la banque d’images.",
       "sugestaoGuardada": "Gardée dans Mes images avec vos marquages. Vous pouvez continuer et l’envoyer au curateur plus tard.",
       "avisoModoProfessor": "Vous marquez les images que vous avez envoyées. Remplissez la fiche et les dessins, puis choisissez « Envoyer au curateur » (il vérifie et la publie dans la banque d’images) ou « Garder dans Mes images » (vous seul la voyez).",
-      "erroSemResposta": "Le serveur n’a pas répondu ou a eu une erreur interne. Si cela continue, prévenez le support (journal : docker compose logs radix-api)."
+      "erroSemResposta": "Le serveur n’a pas répondu ou a eu une erreur interne. Si cela continue, prévenez le support (journal : docker compose logs radix-api).",
+      "modo": {
+        "titulo": "Mode de curation",
+        "completa": "Complète",
+        "metadados": "Anonymisation et région seulement"
+      }
     },
     "dadosSobrepostos": {
       "status": "Statut",
@@ -1056,7 +1085,12 @@
       "naoDisponivel": "Impossible de charger le visualiseur pour cette image.",
       "marcarImagem": "Marquer l’image",
       "fecharMarcacao": "Fermer le marquage",
-      "atalhoMarcar": "Ouvrir/fermer l’image de marquage (touche M)"
+      "atalhoMarcar": "Ouvrir/fermer l’image de marquage (touche M)",
+      "nativoRotulo": "Natif",
+      "ohifRotulo": "OHIF",
+      "beta": "beta",
+      "usarNativo": "Essayer la visionneuse native (beta)",
+      "usarOhif": "Revenir à OHIF"
     },
     "marcador": {
       "removerMarcacao": "✕ Retirer le marquage",
@@ -2134,7 +2168,8 @@
     "salvandoMinhas": "Enregistrement dans Mes images…",
     "minhasSalvas": "{total, plural, one {1 image est} other {# images sont}} dans Mes images.",
     "minhasFalhas": "{total, plural, one {1 image n’a pas pu être enregistrée} other {# images n’ont pas pu être enregistrées}}.",
-    "salvarMinhasDica": "Enregistre {total, plural, one {1 image} other {# images}} dans Mes images (celles sélectionnées ; sans sélection, toutes)"
+    "salvarMinhasDica": "Enregistre {total, plural, one {1 image} other {# images}} dans Mes images (celles sélectionnées ; sans sélection, toutes)",
+    "imprimir": "Imprimer"
   },
   "Compartilhar": {
     "titulo": "Envoyer à une autre personne de Rádix",
@@ -2530,7 +2565,8 @@
     "opcaoMenu": {
       "baixar": "Télécharger la planche avec informations…",
       "imprimir": "Imprimer la planche avec informations…",
-      "email": "Envoyer la planche par e-mail…"
+      "email": "Envoyer la planche par e-mail…",
+      "geral": "Imprimer / Enregistrer sous…"
     },
     "opcaoMenuDica": "1, 2 ou 3 images par feuille, avec les données de votre choix",
     "confirmarTitulo": "Confirmer l’envoi par e-mail",
@@ -2561,7 +2597,17 @@
     "previa": "Aperçu de la planche",
     "atualizarPrevia": "Mettre à jour l’aperçu",
     "previaTitulo": "Aperçu de la planche",
-    "fecharPrevia": "Fermer l’aperçu"
+    "fecharPrevia": "Fermer l’aperçu",
+    "layoutTitulo": "Disposition (grille)",
+    "layoutEmpilhado": "Empilé",
+    "layoutDicaUma": "l'une sous l'autre",
+    "layoutDica": "{n} par feuille",
+    "abasRotulo": "Format de sortie",
+    "aba": {
+      "baixar": "Enregistrer sous",
+      "imprimir": "Imprimer",
+      "email": "Envoyer par e-mail"
+    }
   },
   "SegundaOpiniao": {
     "titulo": "Second avis",
@@ -3973,6 +4019,7 @@
     "voltar": "Retour",
     "carregando": "Chargement…",
     "carregandoVolume": "Chargement du volume… {pct} %",
+    "previaCorte": "Aperçu — chargement du volume…",
     "resumoSerie": "Série {numero} · {cortes} coupes · {modalidade}",
     "opcaoSerie": "Série {numero} · {cortes} coupes",
     "layouts": "Dispositions",
@@ -3988,6 +4035,8 @@
     "abrirPainel": "Ouvrir le panneau",
     "fecharPainel": "Réduire le panneau",
     "painel": "Panneau de réglages",
+    "acessarRecursos": "Accéder aux outils ici",
+    "pastaAtalhos": "Aussi enregistrés dans cet examen",
     "ferramentas": "Outils",
     "navegacao": "Navigation",
     "medidas": "Mesures",
@@ -4024,7 +4073,7 @@
       "tresD": "3D",
       "medidas": "Mesures ({n})",
       "gerar": "Reconstruction selon l’axe choisi",
-      "ficha": "Fiche de curation et annotations",
+      "ficha": "Observations de curation et annotations",
       "momentos": "Meilleurs moments",
       "protocolos": "Protocoles en 1 clic",
       "aula": "Cours guidé et exercice",
@@ -4047,6 +4096,7 @@
     "espessura": "Épaisseur de coupe",
     "espessuraMm": "{mm} mm",
     "corteFino": "Coupe fine (résolution du voxel)",
+    "espessuraManual": "Autre épaisseur (mm)",
     "fino": "Fine",
     "modoProjecao": "Mode de la coupe épaisse",
     "modo": {
@@ -4061,6 +4111,7 @@
     },
     "espessuraDica": "Fine = la résolution d’origine de l’examen. Les coupes épaisses (mm) additionnent plusieurs coupes selon le mode choisi ; rien n’est réduit dans le volume.",
     "obliquoDica": "Avec l’outil Lignes : faites glisser une ligne pour déplacer la coupe ; faites glisser la pastille colorée à l’extrémité pour FAIRE PIVOTER le plan et orienter la coupe selon la structure.",
+    "obliquoVistas": "Ajuster la 3D",
     "limiarOsso": "Seuil",
     "limiarOssoRotulo": "Seuil de la 3D (UH)",
     "automatico": "automatique",
@@ -4108,7 +4159,7 @@
       "pastaBotao": "Enregistrer",
       "pastaBotaoPainel": "Enregistrer dans mon dossier",
       "salvando": "Enregistrement dans le dossier…",
-      "salvaNaPasta": "Enregistré dans votre dossier : {cortes} images. Voyez-les dans « Mon dossier » ci-dessous.",
+      "salvaNaPasta": "Enregistré dans votre dossier : {cortes} images. Voyez-les dans « Dossier de l’examen » ci-dessous.",
       "publicarDica": "Curation : la série entre dans l’étude et tous ceux qui peuvent voir l’étude la voient aussi."
     },
     "planoDaSerie": "Plan de la série",
@@ -4170,7 +4221,7 @@
       "titulo": "Découpe inclinée",
       "digitar": "Angle de la découpe inclinée (degrés)",
       "grupo": "Incliner le plan pour la découpe",
-      "dica": "Inclinez le plan ici, marquez Début et Fin (haut et bas) ci-dessous et enregistrez dans Mon dossier — la découpe sort inclinée."
+      "dica": "Inclinez le plan ici, marquez Début et Fin (haut et bas) ci-dessous et enregistrez dans Dossier de l’examen — la découpe sort inclinée."
     },
     "giro": {
       "titulo": "Lignes sur le plan {plano}",
@@ -4180,7 +4231,9 @@
       "digitar": "Angle des lignes (degrés)",
       "exemplo": "ex. : 15",
       "aplicar": "Appliquer",
-      "dica": "Fait pivoter les lignes du cadre actif autour du croisement, sans glisser. Les touches [ et ] font pivoter de 1° ; avec Maj, de 5°. Tapez l’angle et appuyez sur Entrée pour y aller directement."
+      "dica": "Fait pivoter les lignes du cadre actif autour du croisement, sans glisser. Les touches [ et ] font pivoter de 1° ; avec Maj, de 5°. Tapez l’angle et appuyez sur Entrée pour y aller directement.",
+      "desfazer": "Annuler",
+      "refazer": "Rétablir"
     },
     "girarUm": "Pivoter les lignes de 1°",
     "girarCinco": "Pivoter les lignes de 5°",
@@ -4229,11 +4282,14 @@
       "aproximar": "Rapprocher (zoom +)",
       "afastar": "Éloigner (zoom −)",
       "mover": "Déplacer l’image : appuyez ici et faites glisser",
-      "janela": "Luminosité et contraste : appuyez ici et faites glisser (côtés = contraste, haut/bas = luminosité)"
+      "janela": "Luminosité et contraste : appuyez ici et faites glisser (côtés = contraste, haut/bas = luminosité)",
+      "barraCortes": "Faire défiler les coupes de {plano} (glisser)"
     },
     "pasta": {
-      "secao": "Mon dossier de cette étude ({n})",
-      "lista": "Éléments de mon dossier",
+      "secao": "Dossier de l’examen ({n})",
+      "nomePasta": "Nom de ce dossier (optionnel)",
+      "nomePastaExemplo": "ex. : Étude de la dent 36",
+      "lista": "Éléments du dossier de l’examen",
       "vazia": "Rien d’enregistré pour l’instant. Utilisez « Enregistrer dans mon dossier » (reconstruction) ou l’acquisition en rotation de la 3D.",
       "espaco": "Espace utilisé dans le dossier",
       "espacoUsado": "{usado} utilisés sur {limite}",
@@ -4241,7 +4297,17 @@
       "tipo": {
         "reformatacao": "Reconstruction",
         "rotacao3d": "Rotation 3D",
-        "panoramica": "Panoramique"
+        "panoramica": "Panoramique",
+        "recorte": "Découpe",
+        "angulo3d": "Angle 3D",
+        "filme": "Film"
+      },
+      "subpasta": {
+        "reformatacoes": "Reconstructions",
+        "recortes": "Découpes",
+        "panoramicas": "Panoramiques",
+        "tresD": "3D",
+        "filmes": "Films"
       },
       "semNome": "sans nom",
       "nome": "Nom (facultatif)",
@@ -4294,7 +4360,32 @@
       "expira": "Sort du dossier le {data}",
       "prazo": "Chaque élément reste {anos, plural, one {1 an} other {# ans}} puis est supprimé automatiquement. Pour le conserver, téléchargez le ZIP. Si le compte est supprimé, le dossier part avec lui.",
       "prancha": "Planche PDF",
-      "pranchaDica": "Feuille A4 avec les coupes numérotées, la légende et une règle de 10 mm (12 par feuille), à imprimer"
+      "pranchaDica": "Feuille A4 avec les coupes numérotées, la légende et une règle de 10 mm (12 par feuille), à imprimer",
+      "arrastarAbrir": "Glisser au centre pour ouvrir",
+      "filme": {
+        "botao": "Monter le film d'impression",
+        "titulo": "Monter le film d'impression",
+        "escolha": "Choisissez les images",
+        "layout": "Format (colonnes × lignes)",
+        "nome": "Nom (facultatif)",
+        "nomeExemplo": "Ex. : Reformatages du 36",
+        "aviso": "Usage éducatif — images anonymisées, non validé pour le diagnostic.",
+        "gerar": "Générer le film ({n})",
+        "gerando": "Génération…",
+        "fechar": "Fermer",
+        "semSelecao": "Choisissez au moins une image.",
+        "erro": "Impossible de générer le film.",
+        "previa": "Aperçu ({n} cases)",
+        "previaCarregando": "Construction de l'aperçu…",
+        "previaTitulo": "Aperçu du film",
+        "previaAlt": "Case {n} de l'aperçu",
+        "erroPrevia": "Impossible de construire l'aperçu.",
+        "salvar": "Enregistrer dans Mes images",
+        "salvando": "Enregistrement…",
+        "salvo": "Film enregistré dans Mes images.",
+        "erroSalvar": "Impossible d'enregistrer le film.",
+        "precisaPrevia": "Prévisualisez le film avant d'enregistrer."
+      }
     },
     "voltarVisualizador": "Visualiseur",
     "sequencia": "Images de la séquence",
@@ -4335,9 +4426,10 @@
       "publicarTexto": "La panoramique et environ {cortes} coupes transversales entrent dans l’étude comme nouvelles séries ; tous ceux qui peuvent voir l’étude les voient aussi.",
       "publicarBotao": "Publier",
       "cancelar": "Annuler",
-      "salvaNaPasta": "Enregistré dans votre dossier : {total} images (panoramique + coupes). Voyez-les dans « Mon dossier ».",
+      "salvaNaPasta": "Enregistré dans votre dossier : {total} images (panoramique + coupes). Voyez-les dans « Dossier de l’examen ».",
       "publicada": "Publiée dans l’étude : panoramique + {cortes} coupes transversales.",
-      "erro": "Impossible de générer la panoramique. Réessayez."
+      "erro": "Impossible de générer la panoramique. Réessayez.",
+      "arrastarLargura": "Glisser pour régler la largeur"
     },
     "medidasEscala": "Mesures en millimètres calculées à partir de l’examen lui-même (taille du pixel et espacement entre coupes du DICOM), pas de la taille de l’écran.",
     "medidasSemEscala": "Cet examen n’indique pas la taille du pixel (Pixel Spacing) : les mesures s’affichent, mais l’échelle en millimètres N’est PAS garantie.",
@@ -4345,10 +4437,10 @@
     "momentos": {
       "dica": "Enregistrez la coupe qui compte : l’image du cadre choisi, avec le plan, la coupe et la position. Vous seul la voyez ; elle peut être incluse dans la planche.",
       "registrar": "Enregistrer ce moment",
-        "salvarPasta": "Enregistrer dans Mon dossier",
-        "salvarPastaDica": "Enregistre ces angles comme élément dans Mon dossier ; vous pourrez ensuite générer la planche en PDF là-bas.",
-        "salvoPasta": "{n, plural, one {1 angle enregistré} other {# angles enregistrés}} dans Mon dossier. Générez la planche en PDF là-bas.",
-        "erroPasta": "Impossible d'enregistrer dans Mon dossier.",
+      "salvarPasta": "Enregistrer dans Dossier de l’examen",
+      "salvarPastaDica": "Enregistre ces angles comme élément dans Dossier de l’examen ; vous pourrez ensuite générer la planche en PDF là-bas.",
+      "salvoPasta": "{n, plural, one {1 angle enregistré} other {# angles enregistrés}} dans Dossier de l’examen. Générez la planche en PDF là-bas.",
+      "erroPasta": "Impossible d'enregistrer dans Dossier de l’examen.",
       "novo": "Nouveau meilleur moment",
       "corte": "coupe {n} sur {total}",
       "estrutura": "Structure anatomique",
@@ -4393,13 +4485,13 @@
       "abrirImagem": "Voir l’image {n}"
     },
     "recorte": {
-      "salvarPrancha": "Enregistrer la découpe dans Mon dossier",
+      "salvarPrancha": "Enregistrer la découpe dans Dossier de l’examen",
       "salvando": "Enregistrement…",
       "titulo": "Enregistrer la découpe de coupes",
-      "texto": "Les coupes {primeiro} à {ultimo} ({cortes} au total) seront enregistrées dans Mon dossier. Vous pourrez ensuite générer la planche en PDF là-bas.",
-      "botao": "Enregistrer dans Mon dossier",
+      "texto": "Les coupes {primeiro} à {ultimo} ({cortes} au total) seront enregistrées dans Dossier de l’examen. Vous pourrez ensuite générer la planche en PDF là-bas.",
+      "botao": "Enregistrer dans Dossier de l’examen",
       "precisaAxial": "Marquez le Début et la Fin sur le cadre Axial pour découper les coupes d'origine.",
-      "salvo": "{cortes, plural, one {1 coupe enregistrée} other {# coupes enregistrées}} dans Mon dossier. Générez la planche en PDF là-bas.",
+      "salvo": "{cortes, plural, one {1 coupe enregistrée} other {# coupes enregistrées}} dans Dossier de l’examen. Générez la planche en PDF là-bas.",
       "erro": "Impossible d'enregistrer la découpe."
     },
     "faixa": {
@@ -4638,7 +4730,7 @@
         "dica": "Tracer l’arcade sur l’axial et générer la panoramique avec des coupes transversales"
       },
       "pasta": {
-        "nome": "Mon dossier",
+        "nome": "Dossier de l’examen",
         "dica": "Vos séries générées : voir, ouvrir, ZIP, planche PDF et acquisition en rotation de la 3D"
       },
       "momentos": {
@@ -4658,8 +4750,8 @@
         "dica": "Structures peintes par la curation affichées dans la 3D"
       },
       "ficha": {
-        "nome": "Fiche",
-        "dica": "Informations de la fiche de l’image"
+        "nome": "Observations",
+        "dica": "Informations des observations de l’image"
       },
       "video": {
         "nome": "Vidéo",
@@ -4774,7 +4866,8 @@
         "rodape": "Rádix Imago — usage éducatif et de recherche. Ni compte rendu ni document clinique."
       }
     },
-    "nomeMedidaPadrao": "Mesure {n}"
+    "nomeMedidaPadrao": "Mesure {n}",
+    "infoSerie": "Infos de la série (afficher/masquer)"
   },
   "Enviar": {
     "botao": "Envoyer",
@@ -4795,6 +4888,8 @@
     "salvarComoDica": "PDF, PNG ou ZIP, en choisissant ce qu’il faut inclure ; on peut aussi imprimer",
     "enviarEmail": "Envoyer par e-mail",
     "enviarEmailDica": "Planche PDF à votre propre e-mail",
+    "imprimir": "Imprimer",
+    "imprimirDica": "Ouvre la planche pour imprimer",
     "compartilhar": "Partager",
     "compartilharDica": "Partager avec des personnes ou des groupes de Rádix, ou inviter quelqu’un qui n’est pas encore inscrit",
     "compartilharTitulo": "{n, plural, one {Partager 1 image} other {Partager # images}}",
@@ -4833,19 +4928,27 @@
     },
     "marcacoes": "Marquages",
     "marcacoesDica": "Afficher ou masquer les marquages du curateur sur les images",
-    "trabalhar": "Travailler sur l’image",
+    "trabalhar": "Image Studio",
     "trabalharDica": "Ouvre l’image choisie dans le visualiseur complet, avec mesures, fenêtres, MPR et 3D (tomodensitométrie)",
     "fechar": "Fermer",
     "imagens": "Images",
     "imagemNumero": "Image {numero}",
-    "escolherImagem": "Choisir l’image {numero} (double clic : travailler sur l’image)",
-    "tomografiaDica": "Tomodensitométrie — utilisez « Travailler sur l’image »",
+    "escolherImagem": "Choisir l’image {numero} (double clic : ouvrir dans Image Studio)",
+    "tomografiaDica": "Examen volumétrique — utilisez « Image Studio »",
     "paginas": "Pages",
     "anterior": "Page précédente",
     "proxima": "Page suivante",
     "pagina": "Page {atual} sur {total}",
     "divisoria": "Séparateur entre les images et le panneau (faites glisser ou utilisez les flèches)",
     "painel": "Informations de l’image choisie",
+    "calibrarMedidas": "Étalonner les mesures",
+    "recolherPainel": "Replier le panneau",
+    "abrirPainel": "Afficher le panneau",
+    "girar": "Pivoter l’image à l’écran",
+    "holofoteLigar": "Activer le projecteur (mettre en valeur le repère)",
+    "holofoteDesligar": "Désactiver le projecteur",
+    "selecionarImpressao": "Sélectionner cette image pour l’impression et les actions",
+    "selecionadasImpressao": "{n} sélectionnées",
     "modos": "Que montrer dans le panneau",
     "modo": {
       "curadoria": "Curation",
@@ -4858,7 +4961,25 @@
     "identificacao": "Identification",
     "comoReconhecer": "Comment la reconnaître sur l’image",
     "verDescricao": "Voir la description et les signes radiographiques",
-    "complementares": "Informations de la curation"
+    "complementares": "Informations de la curation",
+    "estruturas": "Structures",
+    "estruturasDica": "Afficher ou masquer les structures peintes par le curateur",
+    "pintar": "Peindre les structures",
+    "pintarDica": "Peindre les structures sur cette image (curateur)",
+    "pintandoTitulo": "Peinture des structures — image #{numero}",
+    "pintarConcluir": "Terminer",
+    "pintarNavegar": "Naviguer entre les images",
+    "pintarAnterior": "Image précédente",
+    "pintarProxima": "Image suivante",
+    "pintarAjuste": "Luminosité et contraste",
+    "pintarBrilho": "Luminosité",
+    "pintarContraste": "Contraste",
+    "pintarResetAjuste": "Réinitialiser la luminosité et le contraste",
+    "pintarZoom": "Zoom",
+    "pintarZoomMais": "Agrandir",
+    "pintarZoomMenos": "Réduire",
+    "pintarZoomAjustar": "Ajuster à l'écran",
+    "pintarMover": "Déplacer"
   },
   "AvisoSessao": {
     "titulo": "Votre session se termine dans {tempo}",

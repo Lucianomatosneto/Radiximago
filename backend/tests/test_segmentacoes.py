@@ -144,9 +144,13 @@ def test_quem_nao_e_curadoria_nao_pinta(client, criar_usuario, criar_ficha, perf
     assert client.post(f"/segmentacoes/ficha/{ficha.id}", json=_nova(), headers=_auth(client, criar_usuario, perfil)).status_code == 403
 
 
-def test_ficha_finalizada_nao_e_pintada(client, criar_usuario, criar_ficha):
+def test_ficha_aprovada_ainda_pode_ser_pintada(client, criar_usuario, criar_ficha):
+    # Camada de ensino (14/12/2026): a curadoria pinta/edita estruturas mesmo
+    # com a ficha aprovada - elas sao material didatico, nao o registro
+    # diagnostico (os achados/laudo e que seguem imutaveis, em outro modulo).
+    # Continua auditado e restrito a curadoria.
     ficha = criar_ficha(status=StatusCuradoria.APROVADA.value)
-    assert client.post(f"/segmentacoes/ficha/{ficha.id}", json=_nova(), headers=_auth(client, criar_usuario)).status_code == 409
+    assert client.post(f"/segmentacoes/ficha/{ficha.id}", json=_nova(), headers=_auth(client, criar_usuario)).status_code == 201
 
 
 def test_entradas_invalidas_sao_recusadas(client, criar_usuario, criar_ficha):
