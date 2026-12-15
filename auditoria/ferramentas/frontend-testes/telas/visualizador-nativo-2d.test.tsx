@@ -62,6 +62,19 @@ describe('VisualizadorNativo2D', () => {
     expect(visorFake.aplicarFerramenta).toHaveBeenCalledWith('zoom')
   })
 
+  it('liga/desliga: clicar na ferramenta ativa desliga (aplica "nenhuma")', async () => {
+    mPilha.mockResolvedValue(['a'])
+    montarTela(<VisualizadorNativo2D estudo="1.2.est" serie={null} />)
+    await waitFor(() => expect(mMontar).toHaveBeenCalled())
+    const zoom = screen.getByRole('button', { name: 'Zoom' })
+    fireEvent.click(zoom) // liga
+    expect(visorFake.aplicarFerramenta).toHaveBeenLastCalledWith('zoom')
+    expect(zoom.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(zoom) // desliga
+    expect(visorFake.aplicarFerramenta).toHaveBeenLastCalledWith('nenhuma')
+    expect(zoom.getAttribute('aria-pressed')).toBe('false')
+  })
+
   it('permitirDesenho: botoes de forma; escolher uma entra no modo desenho', async () => {
     mPilha.mockResolvedValue(['a'])
     montarTela(<VisualizadorNativo2D estudo="1.2.est" serie="1.2.serie" permitirDesenho />)

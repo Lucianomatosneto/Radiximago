@@ -52,8 +52,9 @@ export interface Medida2d {
 }
 
 export interface Visor2d {
-  /** escolhe a ferramenta do botao esquerdo do mouse */
-  aplicarFerramenta(nome: NomeFerramenta2d): void
+  /** escolhe a ferramenta do botao esquerdo do mouse; 'nenhuma' desliga todas
+   *  (liga/desliga), deixando o clique esquerdo sem acao e so a roda passando cortes */
+  aplicarFerramenta(nome: NomeFerramenta2d | 'nenhuma'): void
   /** gira a imagem na tela em +graus (90/180/270), somando ao giro atual */
   girar(graus: number): void
   /** projecao atual (imagem->tela), acompanhando zoom/mover/giro; null se vazio */
@@ -179,10 +180,15 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
   // Botao esquerdo = ferramenta escolhida; a roda SEMPRE passa os cortes.
   // As medidas (regua/angulo) ficam PASSIVAS quando nao escolhidas: o desenho
   // continua visivel, mas so a ferramenta ativa cria/edita.
-  const aplicarFerramenta = (novo: NomeFerramenta2d) => {
+  const aplicarFerramenta = (novo: NomeFerramenta2d | 'nenhuma') => {
     TODAS.forEach((n) => {
       try { grupo.setToolPassive(nomeMotor(n)) } catch { /* ainda nao ativa */ }
     })
+    // 'nenhuma' (liga/desliga): nada no botao esquerdo; a roda segue passando cortes
+    if (novo === 'nenhuma') {
+      grupo.setToolActive(nomeMotor('cortes'), { bindings: [{ mouseButton: B.Wheel }] })
+      return
+    }
     const bind =
       novo === 'cortes'
         ? [{ mouseButton: B.Primary }, { mouseButton: B.Wheel }]
