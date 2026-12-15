@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   TIPOS_ESTRUTURA,
@@ -75,13 +75,21 @@ function hexParaRgb(cor: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
 }
 
-export default function PintorSegmentacao({
+/** Controle externo do zoom do pintor (barra do Image Studio) */
+export interface PintorHandle {
+  mais(): void
+  menos(): void
+  ajustarZoom(): void
+}
+
+function PintorSegmentacaoImpl({
   curationId,
   orthancReferenceId,
   dentesFicha,
   urlImagem,
   corteTc,
   filtroImagem,
+  modoMover,
 }: {
   curationId: number
   /** ref. do Orthanc so para a imagem de previa; dispensavel quando `urlImagem`
@@ -97,7 +105,10 @@ export default function PintorSegmentacao({
    *  contrast(1.3)") - 14/12/2026, ajuste de brilho/contraste da barra do
    *  Image Studio. Nao afeta as mascaras pintadas, so a radiografia. */
   filtroImagem?: string
-}) {
+  /** liga/desliga do "Mover" (barra do Studio): com ele ligado, o clique
+   *  esquerdo arrasta a imagem (pan) em vez de pintar. */
+  modoMover?: boolean
+}, ref: Ref<PintorHandle>) {
   const t = useTranslations('Segmentacao')
   const planoTc = corteTc?.plano
   const corteNum = corteTc?.corte
@@ -147,6 +158,15 @@ export default function PintorSegmentacao({
   const traco = useRef<{ ultimo: Ponto; ref: number } | null>(null)
   const arrasto = useRef<{ x: number; y: number; desloc: Ponto } | null>(null)
   const espaco = useRef(false)
+  // le sempre o valor atual do "Mover" dentro dos handlers de ponteiro
+  const moverRef = useRef(false)
+  moverRef.current = !!modoMover
+  // zoom controlado pela barra do Studio (botoes + / - / ajustar)
+  useImperativeHandle(ref, () => ({
+    mais: () => aplicarZoom(zoom * 1.25),
+    menos: () => aplicarZoom(zoom / 1.25),
+    ajustarZoom: () => aplicarZoom(1),
+  }), [zoom])
   const dentro = useRef(false)
   const varinha = useRef<{ id: number; ponto: Ponto; base: Mascara; valor: 0 | 1 } | null>(null)
   // preenchimento por pontos: a mascara de ANTES, para refazer ao mover um ponto
@@ -378,8 +398,8 @@ export default function PintorSegmentacao({
 
   // ---------------------------------------------------------------- ferramentas
   function aoPressionar(ev: React.PointerEvent<HTMLDivElement>) {
-    // arrastar a imagem: botao direito, do meio, ou Espaco
-    if (ev.button === 2 || ev.button === 1 || espaco.current) {
+    // arrastar a imagem: botao direito, do meio, Espaco, ou "Mover" ligado (clique esquerdo)
+    if (ev.button === 2 || ev.button === 1 || espaco.current || (moverRef.current && ev.button === 0)) {
       ev.preventDefault()
       ev.currentTarget.setPointerCapture(ev.pointerId)
       arrasto.current = { x: ev.clientX, y: ev.clientY, desloc }
@@ -836,7 +856,7 @@ export default function PintorSegmentacao({
             data-pintura
             className="absolute inset-0 touch-none"
             style={{
-              cursor: arrasto.current || espaco.current ? 'grabbing' : !ativo ? 'not-allowed' : usaPincel ? 'none' : 'crosshair',
+              cursor: arrasto.current ? 'grabbing' : espaco.current || moverRef.current ? 'grab' : !ativo ? 'not-allowed' : usaPincel ? 'none' : 'crosshair',
             }}
             onPointerDown={aoPressionar}
             onPointerMove={aoMover}
@@ -1150,3 +1170,6 @@ export default function PintorSegmentacao({
     </div>
   )
 }
+
+const PintorSegmentacao = forwardRef(PintorSegmentacaoImpl)
+export default PintorSegmentacao

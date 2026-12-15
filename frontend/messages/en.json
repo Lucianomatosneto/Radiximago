@@ -4965,7 +4965,12 @@
     "pintarAjuste": "Brightness and contrast",
     "pintarBrilho": "Brightness",
     "pintarContraste": "Contrast",
-    "pintarResetAjuste": "Reset brightness and contrast"
+    "pintarResetAjuste": "Reset brightness and contrast",
+    "pintarZoom": "Zoom",
+    "pintarZoomMais": "Zoom in",
+    "pintarZoomMenos": "Zoom out",
+    "pintarZoomAjustar": "Fit to screen",
+    "pintarMover": "Pan"
   },
   "AvisoSessao": {
     "titulo": "Your session ends in {tempo}",

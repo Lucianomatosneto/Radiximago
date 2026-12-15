@@ -4965,7 +4965,12 @@
     "pintarAjuste": "Luminosité et contraste",
     "pintarBrilho": "Luminosité",
     "pintarContraste": "Contraste",
-    "pintarResetAjuste": "Réinitialiser la luminosité et le contraste"
+    "pintarResetAjuste": "Réinitialiser la luminosité et le contraste",
+    "pintarZoom": "Zoom",
+    "pintarZoomMais": "Agrandir",
+    "pintarZoomMenos": "Réduire",
+    "pintarZoomAjustar": "Ajuster à l'écran",
+    "pintarMover": "Déplacer"
   },
   "AvisoSessao": {
     "titulo": "Votre session se termine dans {tempo}",
