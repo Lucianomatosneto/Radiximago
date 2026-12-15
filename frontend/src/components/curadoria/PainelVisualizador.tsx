@@ -110,7 +110,9 @@ const PainelVisualizador = forwardRef<HTMLElement, {
   // visualizador 2D NATIVO (Cornerstone). Padrao OHIF; so aparece quando ha
   // StudyInstanceUID (o nativo precisa dele). O OHIF segue intacto - trocar
   // apenas escolhe qual dos dois a tela monta.
-  const [nativo, setNativo] = useState(false)
+  // 15/12/2026: padrao agora e o visor nativo (era OHIF). Se o nativo nao abrir,
+  // o estado de erro oferece "Ver no OHIF"; o alternador beta tambem troca.
+  const [nativo, setNativo] = useState(true)
   const podeNativo = !!viewerInfo?.study_instance_uid
   const viewerPronto = !!(viewerInfo?.abrivel && viewerInfo.viewer_url)
   // mantem a Curadoria sabendo quando o visor nativo esta REALMENTE na tela
@@ -241,6 +243,7 @@ const PainelVisualizador = forwardRef<HTMLElement, {
             marcacoes={form.marcacoes}
             permitirDesenho={!!onAlternarMarcacao}
             onCriarMarcacao={(m) => onChange({ ...form, marcacoes: [...(form.marcacoes ?? []), m] })}
+            aoVerNoOhif={() => setNativo(false)}
           />
         ) : viewerPronto ? (
           <iframe
