@@ -190,6 +190,14 @@ describe('filtros e pesquisa', () => {
     })
   })
 
+  it('15/12 (Etapa 3): escolher o genero pula o foco para o proximo campo (Idade)', async () => {
+    const usuario = userEvent.setup()
+    await abrir(rotasPadrao())
+    await usuario.click(within(screen.getByRole('toolbar', { name: 'Sexo' })).getByRole('button', { name: 'Feminino' }))
+    // o foco pulou para a proxima caixa do grupo "Paciente" (Idade minima)
+    expect(document.activeElement).toBe(screen.getByRole('spinbutton', { name: 'Idade mín.' }))
+  })
+
   it('23/11: denticao, situacao do dente e estrutura fora dos dentes viram filtros da pesquisa', async () => {
     const usuario = userEvent.setup()
     const servidor = await abrir(rotasPadrao())

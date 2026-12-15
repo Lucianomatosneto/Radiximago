@@ -101,6 +101,26 @@ function estiloCaixaFiltro(): { backgroundColor: string; borderColor: string } {
   }
 }
 
+// 15/12/2026: ao escolher um valor num campo de clique unico (ex.: Genero), o
+// foco PULA para o proximo campo da grade, agilizando o preenchimento. Acha o
+// campo atual entre os filhos da grade e foca o primeiro controle do proximo
+// (os cabecalhos de grupo <p> nao tem controle, entao sao pulados). Nos selects
+// NAO usamos isto, para as setas poderem trocar a opcao sem o foco fugir.
+function focarProximoCampo(el: HTMLElement | null) {
+  const grade = el?.closest('.grade-busca')
+  if (!grade || !el) return
+  const campos = Array.from(grade.children) as HTMLElement[]
+  const atual = campos.findIndex((c) => c.contains(el))
+  if (atual < 0) return
+  for (let i = atual + 1; i < campos.length; i++) {
+    const foco = campos[i].querySelector<HTMLElement>('select, input, button, [tabindex]')
+    if (foco) {
+      foco.focus()
+      return
+    }
+  }
+}
+
 interface Filtros {
   tipo_radiografia: string
   arcada: string
@@ -838,7 +858,7 @@ function PesquisaConteudo() {
             {/* BUSCA POR TERMOS: os mesmos termos que o curador marca (grupos,
                 achados, regioes, vocabulario odontologico com sinonimos) -
                 sugestoes enquanto digita; ou palavras livres nos textos */}
-            <div className="mb-3">
+            <div className="campo-holofote mb-3">
               <BuscaTermos
                 catalogo={catalogo}
                 selecionados={filtros.termos}
@@ -862,7 +882,10 @@ function PesquisaConteudo() {
                     <button
                       key={o.valor || 'todos'}
                       type="button"
-                      onClick={() => atualizarFiltro('genero', o.valor)}
+                      onClick={(e) => {
+                        atualizarFiltro('genero', o.valor)
+                        focarProximoCampo(e.currentTarget)
+                      }}
                       className={pillClasse(filtros.genero === o.valor)}
                     >
                       {o.valor ? traduzirGenero(o.chave) : t('campoTodos')}
