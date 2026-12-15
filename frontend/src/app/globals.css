@@ -479,45 +479,49 @@ html[data-visual='novo'] {
   --shadow-glow: 0 0 48px -12px rgb(var(--rgb-brand) / 0.3);
 }
 
+/* Identidade do novo: VIOLETA / INDIGO (15/12/2026). Escolhida por ser
+   claramente distinta do teal/azul do classico - assim, ao clicar na paleta,
+   a diferenca aparece nos elementos que ja usam o token da marca (bg-brand,
+   text-brand, focos). As cores fixas (teal) de cada tela passam a seguir o
+   tema na Etapa 3. Contraste branco-sobre-marca conferido para WCAG AA. */
+
 /* novo + escuro */
 html[data-visual='novo'].dark {
-  --rgb-base: 9 13 15;
-  --rgb-base-surface: 18 24 26;
-  --rgb-base-surface2: 27 34 37;
-  --rgb-base-border: 42 54 57;
-  --rgb-brand: 20 184 166;
-  --rgb-brand-hover: 45 212 191;
-  --rgb-brand-active: 17 94 89;
-  --rgb-brand-50: 153 246 228;
-  --rgb-brand-300: 94 234 212;
-  --rgb-brand-700: 19 78 74;
-  --rgb-status-info: 45 212 191;
-  /* acentos do vidro liquido no tom do novo */
-  --rgb-vidro-secundario: 56 189 180;
-  --rgb-vidro-terciario: 45 160 200;
+  --rgb-base: 12 11 18;
+  --rgb-base-surface: 22 20 32;
+  --rgb-base-surface2: 31 28 44;
+  --rgb-base-border: 49 44 70;
+  --rgb-brand: 124 58 237;
+  --rgb-brand-hover: 139 92 246;
+  --rgb-brand-active: 46 16 101;
+  --rgb-brand-50: 221 214 254;
+  --rgb-brand-300: 167 139 250;
+  --rgb-brand-700: 49 25 95;
+  /* acentos do vidro liquido no tom do novo (violeta/indigo) */
+  --rgb-vidro-secundario: 139 92 246;
+  --rgb-vidro-terciario: 99 102 241;
 }
 
 /* novo + escuro confortavel (mesmo abrandamento do classico) */
 html[data-visual='novo'].dark[data-fundo] {
-  --rgb-vidro-secundario: 70 150 145;
-  --rgb-vidro-terciario: 72 130 170;
+  --rgb-vidro-secundario: 120 95 180;
+  --rgb-vidro-terciario: 95 100 170;
 }
 
 /* novo + claro */
 html[data-visual='novo'].light {
-  --rgb-base: 244 250 249;
+  --rgb-base: 248 247 252;
   --rgb-base-surface: 255 255 255;
-  --rgb-base-surface2: 234 244 242;
-  --rgb-base-border: 212 229 226;
-  --rgb-brand: 15 118 110;
-  --rgb-brand-hover: 17 94 89;
-  --rgb-brand-active: 204 251 241;
-  --rgb-brand-50: 240 253 250;
-  --rgb-brand-300: 15 118 110;
-  --rgb-brand-700: 17 94 89;
-  --rgb-status-info: 15 118 110;
-  --rgb-vidro-secundario: 45 160 150;
-  --rgb-vidro-terciario: 56 150 190;
+  --rgb-base-surface2: 240 238 249;
+  --rgb-base-border: 224 220 240;
+  --rgb-brand: 109 40 217;
+  --rgb-brand-hover: 91 33 182;
+  --rgb-brand-active: 237 233 254;
+  --rgb-brand-50: 245 243 255;
+  --rgb-brand-300: 109 40 217;
+  --rgb-brand-700: 76 29 149;
+  --rgb-vidro-secundario: 124 58 237;
+  --rgb-vidro-terciario: 99 102 241;
 }
 
 /* ---------- superficies em vidro fosco ---------- */
