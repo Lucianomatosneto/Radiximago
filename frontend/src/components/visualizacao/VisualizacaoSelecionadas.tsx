@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { Check, ChevronLeft, ChevronRight, Columns2, Grid2x2, Info, Lightbulb, Maximize2, Paintbrush, PanelRightClose, PanelRightOpen, Palette, RotateCcw, RotateCw, Shapes, Square, SquareDashed, SunMedium, Wrench, X, type LucideIcon } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Columns2, Grid2x2, Info, Lightbulb, Maximize2, Move, Paintbrush, PanelRightClose, PanelRightOpen, Palette, RotateCcw, RotateCw, Shapes, Square, SquareDashed, SunMedium, Wrench, X, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react'
 import ImagemPrincipalMarcada from '../detalhe/ImagemPrincipalMarcada'
 import MiniaturaImagem from '../MiniaturaImagem'
 import EtiquetaMarcacoes from '../visualizador/EtiquetaMarcacoes'
@@ -35,7 +35,7 @@ import VisualizadorNativo2D, { type VisorNativoHandle } from '../visualizador/Vi
 import AcoesSelecao from '../pesquisa/AcoesSelecao'
 import AnotacoesImagem from '../detalhe/AnotacoesImagem'
 import { usePinturaNaGrade } from '../segmentacao/PinturaNaGrade'
-import PintorSegmentacao from '../segmentacao/PintorSegmentacao'
+import PintorSegmentacao, { type PintorHandle } from '../segmentacao/PintorSegmentacao'
 import CalibrarMedidas from '../estacao/CalibrarMedidas'
 import type { InfoCalibracao2d } from '../../lib/estacao/pilha2d'
 import type { Medida } from '../../lib/estacao/cena'
@@ -181,6 +181,8 @@ export default function VisualizacaoSelecionadas({
   const [brilho, setBrilho] = useState(1)
   const [contraste, setContraste] = useState(1)
   const [ajustePintura, setAjustePintura] = useState(false)
+  const [moverPincel, setMoverPincel] = useState(false)
+  const pintorRef = useRef<PintorHandle>(null)
   const botaoPintar = () => (
     <button
       type="button"
@@ -385,7 +387,28 @@ export default function VisualizacaoSelecionadas({
                     </button>
                   </div>
                 )}
-                <button type="button" onClick={() => { setPintando(false); setAjustePintura(false); setBrilho(1); setContraste(1); pintura.recarregar(item.curation_id) }}
+                {/* Zoom (controla o zoom proprio do pintor) */}
+                <div role="group" aria-label={t('pintarZoom')} className="flex items-center gap-0.5 rounded-lg bg-black/40 p-0.5">
+                  <button type="button" aria-label={t('pintarZoomMenos')} title={t('pintarZoomMenos')} onClick={() => pintorRef.current?.menos()}
+                          className={`rounded-md p-1.5 text-slate-200 hover:text-white ${FOCO}`}>
+                    <ZoomOut aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                  <button type="button" aria-label={t('pintarZoomAjustar')} title={t('pintarZoomAjustar')} onClick={() => pintorRef.current?.ajustarZoom()}
+                          className={`rounded-md p-1.5 text-slate-200 hover:text-white ${FOCO}`}>
+                    <Maximize2 aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                  <button type="button" aria-label={t('pintarZoomMais')} title={t('pintarZoomMais')} onClick={() => pintorRef.current?.mais()}
+                          className={`rounded-md p-1.5 text-slate-200 hover:text-white ${FOCO}`}>
+                    <ZoomIn aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                </div>
+                {/* Mover: com ele ligado, arrastar com o botao esquerdo desloca a imagem */}
+                <button type="button" aria-pressed={moverPincel} title={t('pintarMover')} aria-label={t('pintarMover')}
+                        onClick={() => setMoverPincel((v) => !v)}
+                        className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${moverPincel ? 'border-teal-300 bg-teal-400/20 text-teal-50' : 'border-white/15 bg-black/40 text-slate-200 hover:border-white/30'} ${FOCO}`}>
+                  <Move aria-hidden="true" className="h-4 w-4" />{t('pintarMover')}
+                </button>
+                <button type="button" onClick={() => { setPintando(false); setAjustePintura(false); setBrilho(1); setContraste(1); setMoverPincel(false); pintura.recarregar(item.curation_id) }}
                         className={`ml-auto flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${ALTERNAR_LIGADO} ${FOCO}`}>
                   <Check aria-hidden="true" className="h-4 w-4" />{t('pintarConcluir')}
                 </button>
@@ -393,10 +416,12 @@ export default function VisualizacaoSelecionadas({
               <div className="min-h-0 flex-1 overflow-hidden rounded-xl bg-black ring-2 ring-amber-300/60">
                 <PintorSegmentacao
                   key={item.curation_id}
+                  ref={pintorRef}
                   curationId={item.curation_id}
                   dentesFicha={item.dentes ?? []}
                   urlImagem={`${process.env.NEXT_PUBLIC_API_URL}/search/${item.curation_id}/preview`}
                   filtroImagem={`brightness(${brilho}) contrast(${contraste})`}
+                  modoMover={moverPincel}
                 />
               </div>
             </div>

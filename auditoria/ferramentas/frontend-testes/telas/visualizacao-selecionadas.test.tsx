@@ -28,7 +28,10 @@ vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D',
   }),
 }))
 vi.mock('../../../../frontend/src/components/segmentacao/PintorSegmentacao', () => ({
-  default: ({ curationId, filtroImagem }: { curationId: number; filtroImagem?: string }) => <div data-pintor={curationId} data-filtro={filtroImagem}>pintor {curationId}</div>,
+  default: forwardRef<unknown, { curationId: number; filtroImagem?: string; modoMover?: boolean }>(({ curationId, filtroImagem, modoMover }, ref) => {
+    useImperativeHandle(ref, () => ({ mais() {}, menos() {}, ajustarZoom() {} }), [])
+    return <div data-pintor={curationId} data-filtro={filtroImagem} data-mover={String(!!modoMover)}>pintor {curationId}</div>
+  }),
 }))
 vi.mock('../../../../frontend/src/components/estacao/CalibrarMedidas', () => ({
   default: ({ serie, podeCalibrar, unidade }: { serie: string | null; podeCalibrar: boolean; unidade?: string }) =>
@@ -284,6 +287,15 @@ it('pintar estruturas: barra do pincel navega entre as imagens 2D e ajusta brilh
   await usuario.click(screen.getByRole('button', { name: 'Brilho e contraste' }))
   fireEvent.change(screen.getByLabelText('Brilho'), { target: { value: '1.4' } })
   expect(document.querySelector('[data-pintor="101"]')?.getAttribute('data-filtro')).toContain('brightness(1.4)')
+  // Mover liga/desliga chega ao pintor (modoMover)
+  expect(document.querySelector('[data-pintor="101"]')?.getAttribute('data-mover')).toBe('false')
+  await usuario.click(screen.getByRole('button', { name: 'Mover' }))
+  expect(document.querySelector('[data-pintor="101"]')?.getAttribute('data-mover')).toBe('true')
+  // os botoes de zoom acionam o pintor pelo ref sem erro
+  await usuario.click(screen.getByRole('button', { name: 'Aproximar' }))
+  await usuario.click(screen.getByRole('button', { name: 'Afastar' }))
+  await usuario.click(screen.getByRole('button', { name: 'Ajustar à tela' }))
+  expect(document.querySelector('[data-pintor="101"]')).toBeTruthy()
 })
 
 it('pintar estruturas: sem permissao, o botao de pintar nao aparece', () => {

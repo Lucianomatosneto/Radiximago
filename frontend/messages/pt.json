@@ -4965,7 +4965,12 @@
     "pintarAjuste": "Brilho e contraste",
     "pintarBrilho": "Brilho",
     "pintarContraste": "Contraste",
-    "pintarResetAjuste": "Restaurar brilho e contraste"
+    "pintarResetAjuste": "Restaurar brilho e contraste",
+    "pintarZoom": "Zoom",
+    "pintarZoomMais": "Aproximar",
+    "pintarZoomMenos": "Afastar",
+    "pintarZoomAjustar": "Ajustar à tela",
+    "pintarMover": "Mover"
   },
   "AvisoSessao": {
     "titulo": "Sua sessão termina em {tempo}",
