@@ -38,7 +38,9 @@ vi.mock('../../../../frontend/src/components/estacao/CalibrarMedidas', () => ({
     <div data-calibrar={serie ?? ''}>calibrar {serie} · pode={String(podeCalibrar)} · un={unidade}</div>,
 }))
 vi.mock('../../../../frontend/src/components/pesquisa/AcoesSelecao', () => ({
-  default: ({ itens }: { itens: { curation_id: number }[] }) => <div data-acoes>{itens.length} acoes</div>,
+  default: ({ itens, abrirParaCima }: { itens: { curation_id: number }[]; abrirParaCima?: boolean }) => (
+    <div data-acoes data-para-cima={String(!!abrirParaCima)}>{itens.length} acoes</div>
+  ),
 }))
 
 const MARCAS = [
@@ -177,6 +179,8 @@ it('selecao para impressao: comeca com todas; quadradinho desmarca e o rodape co
   // comeca com as 5 marcadas (rodape + AcoesSelecao simulado)
   expect(screen.getByText('5 selecionadas')).toBeTruthy()
   expect(screen.getByText('5 acoes')).toBeTruthy()
+  // no rodape do Studio os menus Salvar/Compartilhar abrem PARA CIMA (senao somem embaixo)
+  expect(document.querySelector('[data-acoes]')?.getAttribute('data-para-cima')).toBe('true')
   // desmarca uma pelo quadradinho
   const caixas = screen.getAllByRole('button', { name: 'Selecionar esta imagem para impressão e ações' })
   await usuario.click(caixas[0])

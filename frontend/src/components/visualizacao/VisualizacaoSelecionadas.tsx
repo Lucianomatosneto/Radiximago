@@ -664,7 +664,7 @@ export default function VisualizacaoSelecionadas({
       {itensImpressao.length > 0 && (
         <footer className={`${VIDRO} flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3 py-2`}>
           <span className="text-xs text-slate-300">{t('selecionadasImpressao', { n: itensImpressao.length })}</span>
-          <AcoesSelecao itens={itensImpressao} />
+          <AcoesSelecao itens={itensImpressao} abrirParaCima />
         </footer>
       )}
     </div>
