@@ -48,12 +48,18 @@ function useFecharFora(aberto: boolean, fechar: () => void) {
 export default function AcoesSelecao({
   itens,
   soIcone = false,
+  abrirParaCima = false,
 }: {
   /** imagens SELECIONADAS, na ordem da tela (com o numero que a pessoa ve) */
   itens: ItemImpressao[]
   soIcone?: boolean
+  /** abre os menus (Salvar/Compartilhar) PARA CIMA - usar quando a barra fica
+   *  no rodape da tela (ex.: Image Studio), senao eles saem pela parte de baixo */
+  abrirParaCima?: boolean
 }) {
   const t = useTranslations('AcoesSelecao')
+  // posicao vertical dos menus: para cima (rodape) ou para baixo (padrao)
+  const posV = abrirParaCima ? 'bottom-full mb-2' : 'top-full mt-2'
   const [menuSalvar, setMenuSalvar] = useState(false)
   const [compartilhar, setCompartilhar] = useState(false)
   const [prancha, setPrancha] = useState<ModoPrancha | null>(null)
@@ -87,7 +93,7 @@ export default function AcoesSelecao({
           <ChevronDown aria-hidden="true" className="h-3 w-3 opacity-70" />
         </button>
         {menuSalvar && (
-          <div role="menu" aria-label={t('salvar')} className="absolute right-0 top-full z-70 mt-2 w-72 rounded-xl border border-base-border bg-base-surface/95 p-1.5 shadow-2xl backdrop-blur-md">
+          <div role="menu" aria-label={t('salvar')} className={`absolute right-0 ${posV} z-70 w-72 rounded-xl border border-base-border bg-base-surface/95 p-1.5 shadow-2xl backdrop-blur-md`}>
             <button type="button" role="menuitem" className={item} onClick={() => { setMenuSalvar(false); setPrancha('baixar') }}>
               <Download aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-teal-600 dark:text-teal-300" />
               <span>
@@ -130,7 +136,7 @@ export default function AcoesSelecao({
           {!soIcone && t('compartilhar')}
         </button>
         {compartilhar && (
-          <div role="dialog" aria-label={t('compartilhar')} className="absolute right-0 top-full z-70 mt-2 max-h-[75vh] w-80 space-y-3 overflow-y-auto rounded-xl border border-base-border bg-base-surface/95 p-3 shadow-2xl backdrop-blur-md">
+          <div role="dialog" aria-label={t('compartilhar')} className={`absolute right-0 ${posV} z-70 max-h-[75vh] w-80 space-y-3 overflow-y-auto rounded-xl border border-base-border bg-base-surface/95 p-3 shadow-2xl backdrop-blur-md`}>
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-ink">{t('compartilharTitulo', { n: ids.length })}</p>
               <button type="button" onClick={() => setCompartilhar(false)} aria-label={t('fechar')} className="text-ink-3 hover:text-ink">
