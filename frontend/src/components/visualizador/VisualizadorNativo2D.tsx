@@ -20,7 +20,7 @@ import CamadaSegmentacoesNativo from './CamadaSegmentacoesNativo'
 import type { Segmentacao } from '../../lib/segmentacoes'
 import CamadaDesenhoNativo from './CamadaDesenhoNativo'
 import type { Marcacao, TipoMarcacao } from '../../lib/marcacoes'
-import { Contrast, Move, ZoomIn, Layers, Ruler, Angle, type LucideIcon } from 'lucide-react'
+import { Contrast, Move, ZoomIn, Layers, Ruler, Angle, RotateCcw, SunMoon, type LucideIcon } from 'lucide-react'
 
 // Grupos da barra (14/12/2026, pedido do Luciano "mais intuitiva"): cada botao
 // mostra o ICONE + o NOME, separado por uma divisoria entre VER e MEDIR (sem a
@@ -102,6 +102,8 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   const [ferramenta, setFerramenta] = useState<NomeFerramenta2d | null>('janela')
   // bump para "tentar de novo" recomecar o efeito
   const [tentativa, setTentativa] = useState(0)
+  // 16/12/2026 (Etapa 3 lote 4): inversao de cores (negativo) ligada/desligada
+  const [invertido, setInvertido] = useState(false)
 
   useEffect(() => {
     let cancelado = false
@@ -151,6 +153,18 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
     setFormaDesenho(null) // escolher uma ferramenta sai do modo desenho
   }, [ferramenta])
 
+  // 16/12/2026 (Etapa 3 lote 4): acoes de imagem do visor nativo
+  const inverterCores = useCallback(() => {
+    visorRef.current?.inverter()
+    setInvertido((v) => !v)
+  }, [])
+  const restaurarVista = useCallback(() => {
+    visorRef.current?.restaurar()
+    setInvertido(false)
+  }, [])
+  // trocar de imagem (ou recarregar) volta sem inversao
+  useEffect(() => { setInvertido(false) }, [estudo, serie, tentativa])
+
   const FORMAS: TipoMarcacao[] = ['oval', 'retangulo', 'seta']
 
   // a Curadoria (ControleOrientacao) gira por aqui; a gravacao no arquivo e a
@@ -163,12 +177,13 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
 
   return (
     <div className={`relative h-full w-full bg-black ${className ?? ''}`} data-testid="visor-nativo-2d">
-      {/* barra de ferramentas (canto superior DIREITO: o esquerdo e usado pela
-          caixa de dados sobreposta da Curadoria) */}
-      <div className="absolute right-2 top-2 z-10 flex max-w-[calc(100%-9rem)] flex-wrap items-stretch justify-end gap-1 rounded-md bg-black/70 p-1">
+      {/* 16/12/2026 (Etapa 3 lote 4): barra de ferramentas VERTICAL unica (estilo
+          OHIF) no canto superior DIREITO (o esquerdo e usado pela caixa de dados
+          sobreposta da Curadoria). Junta ver/medir + inverter cores e restaurar. */}
+      <div className="absolute right-2 top-2 z-10 flex flex-col items-stretch gap-1 rounded-md bg-black/70 p-1">
         {GRUPOS_2D.map((g, gi) => (
-          <div key={g.chave} className="flex items-center gap-1">
-            {gi > 0 && <span aria-hidden="true" className="mx-0.5 h-6 w-px self-center bg-white/15" />}
+          <div key={g.chave} className="flex flex-col gap-1">
+            {gi > 0 && <span aria-hidden="true" className="my-0.5 h-px w-full bg-white/15" />}
             {g.ferramentas.map((n) => {
               const Icone = ICONE_FERRAMENTA[n]
               return (
@@ -190,6 +205,31 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
             })}
           </div>
         ))}
+        {/* acoes de imagem: inverter cores (liga/desliga) e restaurar a vista */}
+        <span aria-hidden="true" className="my-0.5 h-px w-full bg-white/15" />
+        <button
+          type="button"
+          onClick={inverterCores}
+          aria-pressed={invertido}
+          title={t('inverter')}
+          aria-label={t('inverter')}
+          className={`flex items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium ${
+            invertido ? 'bg-sky-600 text-white' : 'bg-white/10 text-white/80 hover:bg-white/20'
+          }`}
+        >
+          <SunMoon className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{t('inverter')}</span>
+        </button>
+        <button
+          type="button"
+          onClick={restaurarVista}
+          title={t('restaurar')}
+          aria-label={t('restaurar')}
+          className="flex items-center gap-1 rounded bg-white/10 px-1.5 py-1 text-[11px] font-medium text-white/80 hover:bg-white/20"
+        >
+          <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{t('restaurar')}</span>
+        </button>
       </div>
 
       {/* formas de desenho (so quando o curador pode marcar) */}

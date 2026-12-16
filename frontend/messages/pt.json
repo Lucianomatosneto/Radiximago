@@ -985,7 +985,9 @@
         "navegar": "Navegar",
         "medir": "Medir"
       },
-      "verNoOhif": "Ver no OHIF"
+      "verNoOhif": "Ver no OHIF",
+      "inverter": "Inverter cores",
+      "restaurar": "Restaurar"
     }
   },
   "Curadoria": {
