@@ -7,7 +7,8 @@ import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useSessaoAtual } from '../lib/useVerificarSessao'
 import { paginaInicial } from '../lib/navegacao'
-import { type LucideIcon, Building2, Camera, ChartColumn, Cpu, ClipboardList, GraduationCap, Inbox, UsersRound, LayoutDashboard, Library, Lightbulb, LogOut, MessagesSquare, Plug, ScrollText, Settings, Share2, SlidersHorizontal, Star, Tags, Users, Zap, Search, ScanLine, ChevronLeft, ChevronRight } from 'lucide-react'
+import Logo from './Logo'
+import { type LucideIcon, Building2, Camera, ChartColumn, Cpu, ClipboardList, GraduationCap, Inbox, UsersRound, LayoutDashboard, Library, Lightbulb, LogOut, MessagesSquare, Plug, ScrollText, Settings, Share2, SlidersHorizontal, Star, Tags, Users, Zap, Search, ChevronLeft, ChevronRight } from 'lucide-react'
 
 interface ItemMenu {
   chave: string
@@ -300,11 +301,8 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
     </button>
   )
 
-  const marca = (
-    <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-brand-300 to-brand text-white shadow-[0_0_18px_-2px_rgb(var(--rgb-brand)/0.55)]">
-      <ScanLine className="h-5 w-5" />
-    </span>
-  )
+  // marca oficial (16/12/2026): so o rosto - o nome vem ao lado (menu aberto)
+  const marca = <Logo variante="marca" />
 
   // MENU RECOLHIDO: trilho de icones em capsula, com separadores entre as
   // secoes e o nome numa etiqueta ao passar o mouse (ou com o teclado)
@@ -366,11 +364,7 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
         <div className="flex items-center gap-3 px-5 pb-3 pt-5">
           {/* a marca leva a pagina inicial do perfil (antes era o logo da barra do topo) */}
           <Link href={paginaInicial(perfil)} aria-label={t('irInicio')} className="flex min-w-0 items-center gap-3 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
-            {marca}
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold text-ink">Rádix Imago</span>
-              <span className="block truncate text-[11px] text-ink-3">{t('subtitulo')}</span>
-            </span>
+            <Logo variante="sidebar" />
           </Link>
         </div>
         <div className="px-4 pb-2">

@@ -1,6 +1,6 @@
 {
   "Logo": {
-    "tagline": "Ensino e pesquisa em saúde"
+    "tagline": "Biblioteca científica global de imagens"
   },
   "SeletorIdioma": {
     "pt": "PT",
@@ -298,7 +298,6 @@
     "convitesNovos": "{quantidade, plural, one {1 convite} other {# convites}}",
     "imagensNovas": "{quantidade, plural, one {1 imagem nova} other {# imagens novas}}",
     "e": " e ",
-    "subtitulo": "Banco de imagens para ensino",
     "buscar": "Buscar telas",
     "nadaEncontrado": "Nenhuma tela com esse nome.",
     "secoes": {

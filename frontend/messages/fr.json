@@ -1,6 +1,6 @@
 {
   "Logo": {
-    "tagline": "Enseignement et recherche en santé"
+    "tagline": "Bibliothèque scientifique mondiale d'images"
   },
   "SeletorIdioma": {
     "pt": "PT",
@@ -298,7 +298,6 @@
     "convitesNovos": "{quantidade, plural, one {1 invitation} other {# invitations}}",
     "imagensNovas": "{quantidade, plural, one {1 nouvelle image} other {# nouvelles images}}",
     "e": " et ",
-    "subtitulo": "Images pour l’enseignement",
     "buscar": "Chercher…",
     "nadaEncontrado": "Aucun écran portant ce nom.",
     "secoes": {
