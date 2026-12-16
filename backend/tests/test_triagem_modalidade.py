@@ -157,3 +157,60 @@ def test_sugestao_do_professor_na_fila_tambem_e_corrigida(client, criar_usuario,
         db.query(CurationHistory).filter(CurationHistory.curation_id == ficha.id).delete()
         db.delete(db.get(Curation, ficha.id))
         db.commit()
+
+
+def test_imagem_com_ficha_editavel_disponivel_na_fila_e_corrigida(client, criar_usuario, criar_referencia, db):
+    """Ficha aberta/abandonada (editavel, SEM reserva ativa) tambem e corrigida.
+    Antes a triagem avisava mas a imagem continuava na categoria errada, porque a
+    fila agrupa por Curation.tipo_radiografia (coalesce) e a ficha nao mudava."""
+    from app.modules.curations import CurationHistory, StatusCuradoria
+
+    cab = _cab(client, criar_usuario)
+    curador = criar_usuario(perfil=UserRole.curador)
+    ref = _na_fila(criar_referencia, db, "interproximal")
+    # aberta e nunca salva (salvo_em=None): editavel e sem reserva ativa
+    ficha = Curation(
+        orthanc_reference_id=ref.id, tipo_radiografia="interproximal",
+        status=StatusCuradoria.PENDENTE.value, curador_id=curador.id, salvo_em=None,
+    )
+    db.add(ficha)
+    db.commit()
+    try:
+        r = client.post("/curation/triagem", headers=cab, json={"orthanc_reference_ids": [ref.id], "tipo": "periapical"})
+        assert r.json() == {"alteradas": 1, "ignoradas": 0}
+        db.expire_all()
+        assert db.get(Curation, ficha.id).tipo_radiografia == "periapical"
+        assert db.get(OrthancReference, ref.id).tipo_preliminar == "periapical"
+    finally:
+        db.query(CurationHistory).filter(CurationHistory.curation_id == ficha.id).delete()
+        db.delete(db.get(Curation, ficha.id))
+        db.commit()
+
+
+def test_reserva_ativa_de_outro_curador_nao_e_mexida(client, criar_usuario, criar_referencia, db):
+    """Ficha reservada por OUTRO curador (salva ha menos de 7 dias) fica de fora:
+    nem aparece na fila dele, e a triagem nao a altera (conta como ignorada)."""
+    from datetime import datetime, timezone
+
+    from app.modules.curations import CurationHistory, StatusCuradoria
+
+    cab = _cab(client, criar_usuario)
+    outro = criar_usuario(perfil=UserRole.curador)
+    ref = _na_fila(criar_referencia, db, "interproximal")
+    ficha = Curation(
+        orthanc_reference_id=ref.id, tipo_radiografia="interproximal",
+        status=StatusCuradoria.PENDENTE.value, curador_id=outro.id,
+        salvo_em=datetime.now(timezone.utc),
+    )
+    db.add(ficha)
+    db.commit()
+    try:
+        r = client.post("/curation/triagem", headers=cab, json={"orthanc_reference_ids": [ref.id], "tipo": "periapical"})
+        assert r.json() == {"alteradas": 0, "ignoradas": 1}
+        db.expire_all()
+        assert db.get(Curation, ficha.id).tipo_radiografia == "interproximal"
+        assert db.get(OrthancReference, ref.id).tipo_preliminar == "interproximal"
+    finally:
+        db.query(CurationHistory).filter(CurationHistory.curation_id == ficha.id).delete()
+        db.delete(db.get(Curation, ficha.id))
+        db.commit()
