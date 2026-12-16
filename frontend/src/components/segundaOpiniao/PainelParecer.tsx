@@ -17,11 +17,12 @@ import {
 const campo =
   'w-full rounded-lg border border-teal-500/40 bg-teal-100/70 px-3 py-2 text-sm text-ink outline-hidden focus:border-brand dark:bg-teal-600/20'
 
-// HOLOFOTE (mesmo da Curadoria): o item da vez fica aceso, com contorno
-// turquesa brilhante e letras maiores; os demais ficam quase apagados.
+// HOLOFOTE (mesmo da Curadoria): o item da vez fica aceso, com contorno na COR
+// DA MARCA (segue o tema) e letras maiores. 16/12/2026: os demais ficam mais
+// apagados, mas ainda LEGIVEIS (antes a opacidade .22 deixava quase invisivel).
 export const ACESO =
-  'relative z-10 bg-base-surface shadow-[0_0_0_2px_rgba(45,212,191,.85),0_0_32px_-4px_rgba(45,212,191,.6)]'
-export const APAGADO = 'opacity-[.22] saturate-0 hover:opacity-60 cursor-pointer'
+  'relative z-10 bg-base-surface shadow-[0_0_0_2px_rgb(var(--rgb-brand)/0.85),0_0_32px_-4px_rgb(var(--rgb-brand)/0.6)]'
+export const APAGADO = 'opacity-60 hover:opacity-100 cursor-pointer'
 
 /** a pessoa esta digitando (nao roubar as teclas) */
 export function digitando(alvo: EventTarget | null): boolean {
@@ -157,7 +158,7 @@ export default function PainelParecer({
           if (!doGrupo.length) return null
           return (
             <div key={g.chave} className="mb-3 last:mb-0">
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-teal-700 dark:text-teal-300">{g.titulo}</p>
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-brand dark:text-brand-300">{g.titulo}</p>
               <ul className="space-y-2">
                 {doGrupo.map((item) => {
                   const indice = itens.indexOf(item)
@@ -322,19 +323,22 @@ function ItemRevisao({
         anotando ? COR_AVALIACAO[valor.avaliacao].borda : 'border-base-border'
       } ${aceso ? `${ACESO} p-3.5` : 'bg-base-surface2/40'} ${apagado ? (anotando ? 'opacity-50 hover:opacity-80 cursor-pointer' : APAGADO) : ''}`}
     >
-      <div className="flex items-start gap-2">
+      {/* 16/12/2026 (#20): no item ATIVO, rotulo/valor em cima e os 3 botoes
+          embaixo (antes o rotulo "Tipo de radiografia" quebrava em 3 linhas,
+          espremido ao lado dos botoes). Nos itens de lista segue lado a lado. */}
+      <div className={`flex gap-2 ${aceso ? 'flex-col' : 'items-start'}`}>
         <div className="min-w-0 flex-1">
-          <p className={`font-medium ${aceso ? 'text-sm text-teal-700 dark:text-teal-200' : 'text-xs text-slate-400'}`}>{item.rotulo}</p>
+          <p className={`font-medium ${aceso ? 'text-sm text-brand dark:text-brand-300' : 'text-xs text-slate-400'}`}>{item.rotulo}</p>
           <p className={`whitespace-pre-line text-ink ${aceso ? 'text-lg font-semibold' : 'text-sm'} ${longo && !aberto && !aceso ? 'line-clamp-3' : ''}`}>
             {item.valor}
           </p>
           {longo && (
-            <button type="button" onClick={() => setAberto((v) => !v)} className="text-[11px] text-teal-700 dark:text-teal-300 hover:underline">
+            <button type="button" onClick={() => setAberto((v) => !v)} className="text-[11px] text-brand dark:text-brand-300 hover:underline">
               {aberto ? t('item.verMenos') : t('item.verMais')}
             </button>
           )}
         </div>
-        <div role="radiogroup" aria-label={t('item.avaliarItem', { item: item.rotulo })} className="flex shrink-0 overflow-hidden rounded-lg border border-base-border">
+        <div role="radiogroup" aria-label={t('item.avaliarItem', { item: item.rotulo })} className={`flex shrink-0 overflow-hidden rounded-lg border border-base-border ${aceso ? 'self-start' : ''}`}>
           {(['concordo', 'ajustar', 'discordo'] as Avaliacao[]).map((a) => {
             const escolhida = valor.avaliacao === a
             return (
