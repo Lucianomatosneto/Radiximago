@@ -3383,7 +3383,8 @@
     "responder": "Reply",
     "responderRotulo": "Reply to {nome}",
     "origem_link": "joined via link",
-    "criarAula": "Create lesson"
+    "criarAula": "Create lesson",
+    "criarPrimeiro": "Create first group"
   },
   "MeusGrupos": {
     "titulo": "My groups",
