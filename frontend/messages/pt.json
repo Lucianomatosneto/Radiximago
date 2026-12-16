@@ -988,7 +988,9 @@
       },
       "verNoOhif": "Ver no OHIF",
       "inverter": "Inverter cores",
-      "restaurar": "Restaurar"
+      "restaurar": "Restaurar",
+      "recolherBarra": "Recolher a barra",
+      "mostrarBarra": "Mostrar a barra"
     }
   },
   "Curadoria": {

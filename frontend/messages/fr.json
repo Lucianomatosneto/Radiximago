@@ -988,7 +988,9 @@
       },
       "verNoOhif": "Voir dans OHIF",
       "inverter": "Inverser les couleurs",
-      "restaurar": "Réinitialiser"
+      "restaurar": "Réinitialiser",
+      "recolherBarra": "Réduire la barre",
+      "mostrarBarra": "Afficher la barre"
     }
   },
   "Curadoria": {

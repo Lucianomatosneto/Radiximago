@@ -988,7 +988,9 @@
       },
       "verNoOhif": "View in OHIF",
       "inverter": "Invert colors",
-      "restaurar": "Reset"
+      "restaurar": "Reset",
+      "recolherBarra": "Collapse toolbar",
+      "mostrarBarra": "Show toolbar"
     }
   },
   "Curadoria": {

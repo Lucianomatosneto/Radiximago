@@ -66,6 +66,22 @@ describe('VisualizadorNativo2D', () => {
     expect(visorFake.aplicarFerramenta).toHaveBeenCalledWith('zoom')
   })
 
+  it('recolher a barra esconde as ferramentas; mostrar traz de volta', async () => {
+    mPilha.mockResolvedValue(['a'])
+    montarTela(<VisualizadorNativo2D estudo="1.2.est" serie={null} />)
+    await waitFor(() => expect(mMontar).toHaveBeenCalled())
+    // começa com as ferramentas visíveis
+    expect(screen.getByRole('button', { name: 'Zoom' })).toBeTruthy()
+    // recolher a barra inteira: só sobra o punho ("Mostrar a barra")
+    fireEvent.click(screen.getByRole('button', { name: 'Recolher a barra' }))
+    expect(screen.queryByRole('button', { name: 'Zoom' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Inverter cores' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Mostrar a barra' })).toBeTruthy()
+    // mostrar de novo traz as ferramentas
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar a barra' }))
+    expect(screen.getByRole('button', { name: 'Zoom' })).toBeTruthy()
+  })
+
   it('inverter cores e restaurar chamam o visor (lote 4)', async () => {
     mPilha.mockResolvedValue(['a'])
     montarTela(<VisualizadorNativo2D estudo="1.2.est" serie={null} />)
