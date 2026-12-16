@@ -1507,7 +1507,7 @@ export default function CuradoriaPage() {
               {/* parecer completo, item por item, com "Acrescentar a curadoria" */}
               <Link
                 href={`/segunda-opiniao?aba=devolvidas&review=${item.id}`}
-                className="mt-2 flex items-center justify-center gap-1.5 rounded-lg border border-teal-400/50 bg-teal-400/10 px-3 py-1.5 text-xs font-semibold text-teal-100 hover:bg-teal-400/20"
+                className="mt-2 flex items-center justify-center gap-1.5 rounded-lg border border-brand/50 bg-brand/10 px-3 py-1.5 text-xs font-semibold text-brand-50 hover:bg-brand/20"
               >
                 {t('reviewsRespondidas.abrirParecerCompleto')} →
               </Link>
@@ -1921,7 +1921,7 @@ export default function CuradoriaPage() {
                     marcacaoGrande && telaCheiaAtiva
                       ? 'fixed inset-0 z-[70] flex flex-col overflow-hidden bg-base p-3'
                       : marcacaoGrande
-                        ? 'relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-teal-400/60 bg-base-surface p-3'
+                        ? 'relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-brand/60 bg-base-surface p-3'
                         : 'hidden'
                   }
                 >
@@ -1959,8 +1959,8 @@ export default function CuradoriaPage() {
                         onClick={() => setAbaMarcacao(aba)}
                         className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
                           abaMarcacao === aba
-                            ? 'border-teal-500 bg-teal-500/15 text-teal-800 dark:border-teal-300 dark:text-teal-100'
-                            : 'border-base-border text-slate-600 hover:border-teal-500 dark:text-slate-300'
+                            ? 'border-brand bg-brand/15 text-brand-700 dark:border-brand-300 dark:text-brand-50'
+                            : 'border-base-border text-slate-600 hover:border-brand dark:text-slate-300'
                         }`}
                       >
                         {aba === 'formas' ? tSegmentacao('abaFormas') : `🖌 ${tSegmentacao('abaPintura')}`}
@@ -1972,7 +1972,7 @@ export default function CuradoriaPage() {
                         onClick={() => setPinturaTelaCheia((v) => !v)}
                         aria-pressed={telaCheiaAtiva}
                         title={telaCheiaAtiva ? tSegmentacao('sairTelaCheiaDica') : tSegmentacao('telaCheiaDica')}
-                        className="ml-auto rounded-full border border-teal-500/60 bg-teal-500/10 px-3 py-1 text-xs font-semibold text-teal-800 hover:bg-teal-500/20 dark:text-teal-100"
+                        className="ml-auto rounded-full border border-brand/60 bg-brand/10 px-3 py-1 text-xs font-semibold text-brand-700 hover:bg-brand/20 dark:text-brand-50"
                       >
                         {telaCheiaAtiva ? `✕ ${tSegmentacao('sairTelaCheia')}` : `⛶ ${tSegmentacao('telaCheia')}`}
                       </button>
@@ -2024,7 +2024,7 @@ export default function CuradoriaPage() {
                       type="button"
                       onClick={() => void trocarModo(m)}
                       aria-pressed={modo === m}
-                      className={`flex-1 rounded-lg px-2 py-1 transition ${modo === m ? 'bg-teal-400/15 text-teal-100' : 'text-slate-300 hover:bg-white/5'}`}
+                      className={`flex-1 rounded-lg px-2 py-1 transition ${modo === m ? 'bg-brand/15 text-brand-50' : 'text-slate-300 hover:bg-white/5'}`}
                     >
                       {t(`ficha.modo.${m}`)}
                     </button>
@@ -2174,7 +2174,7 @@ function SetaImagem({
       disabled={desativada}
       aria-label={rotulo}
       title={rotulo}
-      className={`absolute top-1/2 z-30 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-teal-500/50 bg-base-surface/90 text-teal-700 shadow-md backdrop-blur-sm transition hover:scale-110 hover:border-teal-400 hover:bg-teal-500/15 hover:shadow-[0_0_14px_rgba(45,212,191,.45)] disabled:cursor-not-allowed disabled:opacity-25 disabled:hover:scale-100 dark:text-teal-200 ${
+      className={`absolute top-1/2 z-30 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-brand/50 bg-base-surface/90 text-brand-700 shadow-md backdrop-blur-sm transition hover:scale-110 hover:border-brand hover:bg-brand/15 hover:shadow-[0_0_14px_rgb(var(--rgb-brand)/0.45)] disabled:cursor-not-allowed disabled:opacity-25 disabled:hover:scale-100 dark:text-brand-300 ${
         lado === 'esquerda' ? 'left-0' : 'right-0'
       }`}
     >
