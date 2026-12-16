@@ -1061,7 +1061,8 @@
       "faixaAnonimizacaoAcao": "Ir a anonimización",
       "progresso": "{feitas} de {total}",
       "salvoHaSegundos": "Guardado hace {s} s",
-      "salvoHaMinutos": "Guardado hace {min} min"
+      "salvoHaMinutos": "Guardado hace {min} min",
+      "indice": "Índice de la ficha"
     },
     "dadosSobrepostos": {
       "status": "Estado",

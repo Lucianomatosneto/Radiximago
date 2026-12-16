@@ -88,6 +88,20 @@ describe('faixa de anonimizacao', () => {
   })
 })
 
+// 16/12/2026 (Etapa 3 lote 3b): indice das secoes fixo no topo.
+describe('índice das seções', () => {
+  it('lista as seções e clicar leva/acende a seção', async () => {
+    const usuario = userEvent.setup()
+    abrir({ anonimizacao_validada: true })
+    const indice = screen.getByRole('navigation', { name: 'Índice da ficha' })
+    const chip = within(indice).getByRole('button', { name: /Descrição/ })
+    expect(chip).toBeTruthy()
+    await usuario.click(chip)
+    // clicar no indice acende a propria secao (aria-current="step" com data-etapa)
+    expect(aceso()).toBe('descricao')
+  })
+})
+
 describe('holofote pelo teclado', () => {
   it('comeca em "Anonimização"; Enter valida e passa para "Tipo"', () => {
     abrir()

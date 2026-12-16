@@ -7,7 +7,7 @@ import PainelDadosSobrepostos, { LinhasDeciduos } from './PainelDadosSobrepostos
 import PainelAchadosFicha from './PainelAchadosFicha'
 import PainelErrosTecnicosFicha from './PainelErrosTecnicosFicha'
 import type { FormularioFicha } from './FichaCuradoriaForm'
-import { ETAPA_INICIAL, SECAO_DA_ETAPA, etapaVizinha, primeiraEtapa, type EtapaFicha, type SecaoFicha } from '../../lib/secoesCuradoria'
+import { ETAPA_INICIAL, SECAO_DA_ETAPA, SECOES_FICHA, etapaVizinha, primeiraEtapa, type EtapaFicha, type SecaoFicha } from '../../lib/secoesCuradoria'
 import type { ItemConferencia } from '../../lib/conferenciaFicha'
 import { SECOES_OPCIONAIS, estadoSecoes, temConteudo, type EstadoSecao } from '../../lib/progressoFicha'
 import AjudaSecao from './AjudaSecao'
@@ -585,6 +585,34 @@ export default function ColunaFichaCuradoria({
       {topo && <div className="shrink-0">{topo}</div>}
 
       <div ref={rolagemRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pr-1 pt-1">
+        {/* 16/12/2026 (Etapa 3 lote 3b): indice das secoes, fixo no topo. Mostra
+            o progresso (✓ = concluida) e, ao clicar, acende/leva ate a secao (a
+            mesma acao de clicar na propria secao). Nao usa aria-current="step"
+            (reservado a secao) para nao confundir a navegacao do holofote. */}
+        <nav aria-label={tFicha('indice')} className="sticky top-0 z-20 -mx-1 flex flex-wrap gap-1 bg-base-surface/95 px-1 pb-1 pt-0.5 backdrop-blur">
+          {SECOES_FICHA.filter((id) => modo === 'completa' || (id !== 'achados' && id !== 'erro_tecnico' && id !== 'descricao')).map((id) => {
+            const concluida = estado[id] === 'concluida'
+            const estaAtiva = id === secaoAtiva
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => ativarPorClique(primeiraEtapa(id))}
+                aria-current={estaAtiva || undefined}
+                className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                  estaAtiva
+                    ? 'border-brand bg-brand/15 text-brand-300'
+                    : concluida
+                      ? 'border-emerald-400/40 text-emerald-300 hover:bg-emerald-400/10'
+                      : 'border-base-border text-ink-3 hover:border-brand/50 hover:text-ink-2'
+                }`}
+              >
+                {concluida && <span aria-hidden="true">✓</span>}
+                {tSecoes(id)}
+              </button>
+            )
+          })}
+        </nav>
         {/* 15/12/2026 (Etapa 3 lote 3, item #22): enquanto a anonimizacao nao
             foi validada a ficha fica "apagada" (holofote na 1a etapa); esta
             faixa explica o porque e leva direto para a etapa de anonimizacao,
