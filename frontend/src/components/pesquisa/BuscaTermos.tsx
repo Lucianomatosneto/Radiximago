@@ -119,9 +119,11 @@ export default function BuscaTermos({
     listaRef.current?.querySelector<HTMLElement>(`[data-indice="${cursor}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [cursor])
   // 15/12/2026: ao abrir a tela (autoFoco), o campo ja fica selecionado e pronto
-  // para digitar. Roda so na montagem.
+  // para digitar. Roda so na montagem e SO se nada ainda estiver focado, para
+  // nao roubar o foco de quem ja clicou em outro campo enquanto a tela carrega.
   useEffect(() => {
-    if (autoFoco) campoRef.current?.focus()
+    const nadaFocado = !document.activeElement || document.activeElement === document.body
+    if (autoFoco && nadaFocado) campoRef.current?.focus()
   }, [autoFoco])
   const sugestoes = useMemo(() => {
     const achados: (ItemCatalogo | SugestaoDecs)[] = procurarNoCatalogo(catalogo, consulta, LIMITE_SUGESTOES).filter(
