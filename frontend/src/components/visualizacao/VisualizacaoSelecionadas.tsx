@@ -126,7 +126,7 @@ export default function VisualizacaoSelecionadas({
         aria-pressed={sel}
         title={t('selecionarImpressao')}
         aria-label={t('selecionarImpressao')}
-        className={`absolute bottom-2 right-2 z-20 flex h-6 w-6 items-center justify-center rounded-md border transition ${sel ? 'border-teal-300 bg-teal-400 text-slate-900' : 'border-white/60 bg-black/60 text-transparent hover:text-white/50'} ${FOCO}`}
+        className={`absolute bottom-2 right-2 z-20 flex h-6 w-6 items-center justify-center rounded-md border transition ${sel ? 'border-brand-300 bg-brand text-slate-900' : 'border-white/60 bg-black/60 text-transparent hover:text-white/50'} ${FOCO}`}
       >
         <Check aria-hidden="true" className="h-4 w-4" />
       </button>
@@ -369,7 +369,7 @@ export default function VisualizacaoSelecionadas({
             botao e o duplo-clique so agem quando a imagem e tomografia. */}
         {ehVolumetrica(item) && (
           <button type="button" onClick={() => onTrabalhar(ativo)} title={t('trabalharDica')}
-                  className={`flex items-center gap-1.5 rounded-lg border border-teal-300/40 bg-teal-400/15 px-3 py-1.5 text-xs font-semibold text-teal-50 hover:bg-teal-400/25 ${FOCO}`}>
+                  className={`flex items-center gap-1.5 rounded-lg border border-brand-300/40 bg-brand/15 px-3 py-1.5 text-xs font-semibold text-brand-50 hover:bg-brand/25 ${FOCO}`}>
             <Wrench aria-hidden="true" className="h-4 w-4" />
             {t('trabalhar')}
           </button>
@@ -411,18 +411,18 @@ export default function VisualizacaoSelecionadas({
                 )}
                 <button type="button" aria-pressed={ajustePintura} title={t('pintarAjuste')} aria-label={t('pintarAjuste')}
                         onClick={() => setAjustePintura((v) => !v)}
-                        className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${ajustePintura ? 'border-teal-300 bg-teal-400/20 text-teal-50' : 'border-white/15 bg-black/40 text-slate-200 hover:border-white/30'} ${FOCO}`}>
+                        className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${ajustePintura ? 'border-brand-300 bg-brand/20 text-brand-50' : 'border-white/15 bg-black/40 text-slate-200 hover:border-white/30'} ${FOCO}`}>
                   <SunMedium aria-hidden="true" className="h-4 w-4" />{t('pintarAjuste')}
                 </button>
                 {ajustePintura && (
                   <div className="flex items-center gap-3 rounded-lg bg-black/40 px-3 py-1">
                     <label className="flex items-center gap-1.5 text-[11px] text-slate-300">
                       {t('pintarBrilho')}
-                      <input type="range" min={0.5} max={1.8} step={0.05} value={brilho} onChange={(e) => setBrilho(Number(e.target.value))} className="h-1 w-20 accent-teal-300" />
+                      <input type="range" min={0.5} max={1.8} step={0.05} value={brilho} onChange={(e) => setBrilho(Number(e.target.value))} className="h-1 w-20 accent-brand-300" />
                     </label>
                     <label className="flex items-center gap-1.5 text-[11px] text-slate-300">
                       {t('pintarContraste')}
-                      <input type="range" min={0.5} max={2} step={0.05} value={contraste} onChange={(e) => setContraste(Number(e.target.value))} className="h-1 w-20 accent-teal-300" />
+                      <input type="range" min={0.5} max={2} step={0.05} value={contraste} onChange={(e) => setContraste(Number(e.target.value))} className="h-1 w-20 accent-brand-300" />
                     </label>
                     <button type="button" onClick={() => { setBrilho(1); setContraste(1) }} aria-label={t('pintarResetAjuste')} title={t('pintarResetAjuste')}
                             className={`rounded-md p-1 text-slate-300 hover:text-slate-100 ${FOCO}`}>
@@ -448,7 +448,7 @@ export default function VisualizacaoSelecionadas({
                 {/* Mover: com ele ligado, arrastar com o botao esquerdo desloca a imagem */}
                 <button type="button" aria-pressed={moverPincel} title={t('pintarMover')} aria-label={t('pintarMover')}
                         onClick={() => setMoverPincel((v) => !v)}
-                        className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${moverPincel ? 'border-teal-300 bg-teal-400/20 text-teal-50' : 'border-white/15 bg-black/40 text-slate-200 hover:border-white/30'} ${FOCO}`}>
+                        className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${moverPincel ? 'border-brand-300 bg-brand/20 text-brand-50' : 'border-white/15 bg-black/40 text-slate-200 hover:border-white/30'} ${FOCO}`}>
                   <Move aria-hidden="true" className="h-4 w-4" />{t('pintarMover')}
                 </button>
                 <button type="button" onClick={() => { setPintando(false); setAjustePintura(false); setBrilho(1); setContraste(1); setMoverPincel(false); pintura.recarregar(item.curation_id) }}
@@ -486,7 +486,7 @@ export default function VisualizacaoSelecionadas({
                     key={it.curation_id}
                     data-celula={indice}
                     onDoubleClick={() => { if (ehVolumetrica(it)) onTrabalhar(indice) }}
-                    className="relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-xl bg-black ring-2 ring-teal-300/80"
+                    className="relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-xl bg-black ring-2 ring-brand-300/80"
                   >
                     <VisualizadorNativo2D ref={nativoRef} estudo={estudoNativo} serie={null} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} marcacoesPessoais={pessoais.lista} permitirDesenho={marcandoPessoal} onCriarMarcacao={(m: Marcacao) => void pessoais.criar(m)} holofote={holofote} aoInfoCalibracao={setInfoCalib} segmentacoes={pintura.dados(it.curation_id)} mostrarSegmentacoes={pintura.visivel(it.curation_id)} barraOculta={retraido} recolhivel={false} historicoEdicao className="h-full w-full" />
                     {/* ANOTACOES PESSOAIS (14/12): notas de texto do proprio
@@ -584,7 +584,7 @@ export default function VisualizacaoSelecionadas({
                         )}
                       </div>
                     )}
-                    <span className="pointer-events-none absolute bottom-2 left-2 z-10 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-100">
+                    <span className="pointer-events-none absolute bottom-2 left-2 z-10 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-brand-50">
                       #{it.numero}
                     </span>
                     {caixaSelecao(it.curation_id)}
@@ -595,7 +595,7 @@ export default function VisualizacaoSelecionadas({
                 <div
                   key={it.curation_id}
                   data-celula={indice}
-                  className={`relative flex min-h-0 min-w-0 overflow-hidden rounded-xl bg-black ${escolhidaAgora ? 'ring-2 ring-teal-300/80' : 'ring-1 ring-white/[0.06]'}`}
+                  className={`relative flex min-h-0 min-w-0 overflow-hidden rounded-xl bg-black ${escolhidaAgora ? 'ring-2 ring-brand-300/80' : 'ring-1 ring-white/[0.06]'}`}
                 >
                   <button
                     type="button"
@@ -610,7 +610,7 @@ export default function VisualizacaoSelecionadas({
                     ) : (
                       <MiniaturaImagem curationId={it.curation_id} alt={rotulo} className="max-h-full max-w-full object-contain" />
                     )}
-                    <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-100">
+                    <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-brand-50">
                       #{it.numero}
                     </span>
                     {ehVolumetrica(it) && (
@@ -672,7 +672,7 @@ export default function VisualizacaoSelecionadas({
             if (e.key === 'ArrowLeft') { e.stopPropagation(); setLargura((l) => Math.max(LARGURA_MIN, l - 5)) }
             if (e.key === 'ArrowRight') { e.stopPropagation(); setLargura((l) => Math.min(LARGURA_MAX, l + 5)) }
           }}
-          className={`mx-1 w-1.5 shrink-0 cursor-col-resize rounded-full bg-white/[0.06] hover:bg-teal-300/40 ${FOCO}`}
+          className={`mx-1 w-1.5 shrink-0 cursor-col-resize rounded-full bg-white/[0.06] hover:bg-brand-300/40 ${FOCO}`}
         />
 
         {/* DIREITA: curadoria - preenche a metade ao lado da imagem (50/50), como

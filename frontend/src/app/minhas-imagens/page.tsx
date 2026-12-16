@@ -384,7 +384,7 @@ export default function MinhasImagensPage() {
                 }`}
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="flex h-8 items-center rounded-full bg-brand/10 px-3 text-xs font-medium text-teal-700 dark:text-brand-300">
+                  <span className="flex h-8 items-center rounded-full bg-brand/10 px-3 text-xs font-medium text-brand-700 dark:text-brand-300">
                     {t('quantidade', { quantidade: visiveis.length })}
                   </span>
 
@@ -605,9 +605,9 @@ export default function MinhasImagensPage() {
                           {infoAberta && (
                             <div
                               role="tooltip"
-                              className="absolute inset-0 z-10 overflow-y-auto rounded-lg border border-teal-300/50 bg-base-surface/95 p-2 pb-8 text-left text-[11px] leading-snug shadow-xl backdrop-blur-sm"
+                              className="absolute inset-0 z-10 overflow-y-auto rounded-lg border border-brand-300/50 bg-base-surface/95 p-2 pb-8 text-left text-[11px] leading-snug shadow-xl backdrop-blur-sm"
                             >
-                              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-teal-700 dark:text-teal-200">
+                              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-300">
                                 {tMarcacoes('tituloImagem', { numero: indice + 1 })}
                               </p>
                               {linhasInfo.length === 0 ? (
@@ -696,8 +696,8 @@ export default function MinhasImagensPage() {
                               aria-label={infoFixada ? tMarcacoes('fecharDescricao') : tMarcacoes('abrirDescricao')}
                               className={`${icone} ${
                                 infoFixada
-                                  ? 'border-teal-500 text-teal-700 ring-2 ring-teal-300/70 dark:border-teal-300 dark:text-teal-100'
-                                  : 'border-teal-600/50 text-teal-800 hover:border-teal-600 dark:border-teal-300/50 dark:text-teal-100 dark:hover:border-teal-300'
+                                  ? 'border-brand text-brand-700 ring-2 ring-brand-300/70 dark:border-brand-300 dark:text-brand-50'
+                                  : 'border-brand/50 text-brand-700 hover:border-brand dark:border-brand-300/50 dark:text-brand-50 dark:hover:border-brand-300'
                               }`}
                             >
                               <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
@@ -720,7 +720,7 @@ export default function MinhasImagensPage() {
                               title={tPesquisa('ampliarImagem')}
                               aria-label={tPesquisa('ampliarImagem')}
                               aria-pressed={ampliado}
-                              className={`${icone} border-teal-600/50 text-teal-800 hover:border-teal-600 dark:border-teal-300/50 dark:text-teal-100 dark:hover:border-teal-300`}
+                              className={`${icone} border-brand/50 text-brand-700 hover:border-brand dark:border-brand-300/50 dark:text-brand-50 dark:hover:border-brand-300`}
                             >
                               <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
                                 <circle cx="11" cy="11" r="6.5" />
