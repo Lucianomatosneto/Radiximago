@@ -22,16 +22,16 @@ from typing import List
 
 from fastapi import Depends
 from pydantic import BaseModel, Field
-from sqlalchemy import and_, or_
+from sqlalchemy import and_, not_, or_
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.modules.auth import PERFIS_CURADORIA_ESCRITA, exigir_perfis
-from app.modules.curations import Curation, StatusCuradoria, TipoRadiografia
+from app.modules.curations import Curation, TipoRadiografia
 from app.modules.orthanc_references import DestinoImagem, OrthancReference
 from app.modules.users import User
 
-from .common import _registrar_auditoria, _registrar_historico
+from .common import STATUS_EDITAVEIS, _perfil_de, _registrar_auditoria, _registrar_historico, limite_reserva
 from .router import router
 
 MAX_POR_VEZ = 100
@@ -50,13 +50,29 @@ def triar_modalidade(
     db: Session = Depends(get_db),
 ):
     ids = sorted(set(dados.orthanc_reference_ids))
-    # sugestao do professor aguardando curador: esta na fila COM ficha (mesma
-    # regra de consultas.listar_pendentes)
-    sugestao_aguardando = and_(
-        Curation.sugestao_enviada_em.isnot(None),
-        Curation.status == StatusCuradoria.EM_ANALISE.value,
-        Curation.curador_id.is_(None),
+    # ELEGIBILIDADE igual a da fila (consultas.listar_pendentes): a triagem pode
+    # corrigir TODA imagem que aparece na fila - sem ficha, com sugestao de
+    # professor, com ficha aberta/abandonada (editavel, sem reserva ativa) ou com
+    # a MINHA reserva ativa. Antes so pegava "sem ficha" ou "sugestao de
+    # professor"; uma imagem com ficha editavel comum era ignorada e, como a fila
+    # agrupa por Curation.tipo_radiografia (coalesce), continuava na categoria
+    # errada mesmo com o aviso ("avisa mas nao move").
+    reserva_ativa_sql = and_(
+        Curation.curador_id.isnot(None),
+        Curation.salvo_em.isnot(None),
+        Curation.salvo_em >= limite_reserva(),
     )
+    rascunho_professor = and_(
+        Curation.sugerida_por_id.isnot(None),
+        Curation.sugestao_enviada_em.is_(None),
+    )
+    editavel = Curation.status.in_(STATUS_EDITAVEIS)
+    disponivel = and_(editavel, not_(reserva_ativa_sql), not_(rascunho_professor))
+    if _perfil_de(usuario) == "administrador":
+        minha_reserva = and_(reserva_ativa_sql, editavel)
+    else:
+        minha_reserva = and_(Curation.curador_id == usuario.id, reserva_ativa_sql, editavel)
+    elegivel = or_(Curation.id.is_(None), disponivel, minha_reserva)
     na_fila = (
         db.query(OrthancReference, Curation)
         .outerjoin(Curation, Curation.orthanc_reference_id == OrthancReference.id)
@@ -64,7 +80,7 @@ def triar_modalidade(
             OrthancReference.id.in_(ids),
             OrthancReference.ativo.is_(True),
             OrthancReference.destino == DestinoImagem.FILA.value,
-            or_(Curation.id.is_(None), sugestao_aguardando),
+            elegivel,
         )
         .all()
     )
