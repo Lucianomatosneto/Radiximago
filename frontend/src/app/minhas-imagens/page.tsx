@@ -762,6 +762,7 @@ export default function MinhasImagensPage() {
             setIndiceVisualizador(null)
           }}
           descricaoAoLado
+          preferirNativo
         />
       )}
       {quadroConfirmacao}
