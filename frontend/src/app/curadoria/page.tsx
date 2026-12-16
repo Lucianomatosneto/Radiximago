@@ -2014,7 +2014,7 @@ export default function CuradoriaPage() {
             </div>
 
             {fichaVisivel && fichaAtiva && (
-              <aside className={`flex min-h-0 min-w-0 flex-col gap-2 ${layoutPanoramica ? 'h-[8.25rem] shrink-0' : 'flex-1'}`}>
+              <aside className={`flex min-h-0 min-w-0 flex-col gap-2 ${layoutPanoramica ? 'h-[15rem] shrink-0' : 'flex-1'}`}>
                 <AvisoTextoNaImagem situacao={textoNaImagem.situacao} regioes={textoNaImagem.regioes} cortes={textoNaImagem.cortes} chave={fichaAtiva.curationId} />
                 {/* P7 (13/12/2026): escolha do modo de curadoria */}
                 <div role="group" aria-label={t('ficha.modo.titulo')} className="flex shrink-0 gap-1 rounded-xl border border-base-border bg-base-surface p-1 text-xs">

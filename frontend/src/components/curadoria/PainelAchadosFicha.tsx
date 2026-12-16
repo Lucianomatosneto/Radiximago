@@ -142,6 +142,7 @@ function SeletorTipo({
   onOutros,
   placeholder,
   idioma,
+  abrirParaCima = false,
 }: {
   /** texto do achado ja escolhido */
   valor: string
@@ -151,6 +152,9 @@ function SeletorTipo({
   onOutros?: (texto: string) => void
   placeholder: string
   idioma: string
+  /** abre a lista PARA CIMA (layout com a ficha embaixo da tela, ex.: oclusal/
+   *  panoramica) - senao a lista abriria para baixo e sairia da tela */
+  abrirParaCima?: boolean
 }) {
   const t = useTranslations('Curadoria.achadosFicha')
   const tNav = useTranslations('NavegadorDescritores')
@@ -217,7 +221,9 @@ function SeletorTipo({
       />
       {busca !== null && (
         <div
-          className="absolute left-0 right-0 top-full z-30 mt-1 rounded-lg border border-base-border bg-base-surface p-2 shadow-2xl"
+          className={`absolute left-0 right-0 z-30 max-h-[60vh] overflow-y-auto rounded-lg border border-base-border bg-base-surface p-2 shadow-2xl ${
+            abrirParaCima ? 'bottom-full mb-1' : 'top-full mt-1'
+          }`}
           role="listbox"
           data-teste="opcoes-achado"
           // clicar dentro da caixa (setas, globo) nao fecha a lista
@@ -291,6 +297,7 @@ export default function PainelAchadosFicha({
   palavrasChave = false,
   podeCriarTermo = true,
   curationId,
+  abrirParaCima = false,
 }: {
   form: FormularioFicha
   onChange: (form: FormularioFicha) => void
@@ -299,6 +306,8 @@ export default function PainelAchadosFicha({
   podeCriarTermo?: boolean
   /** ficha aberta: habilita "Informações adicionais" e anexos */
   curationId?: number
+  /** layout com a ficha embaixo da tela: a lista de achados abre para cima */
+  abrirParaCima?: boolean
 }) {
   const t = useTranslations('Curadoria.achadosFicha')
   const tItens = useTranslations('AlteracoesObservadas.itens')
@@ -540,6 +549,7 @@ export default function PainelAchadosFicha({
                     onEscolher={(op) => mudarDaMarcacao(m.id, { tipo: op.tipo, termo_id: op.termo_id, rotulo: op.termo_id ? op.rotuloPt : undefined })}
                     onOutros={podeCriarTermo ? (texto) => setOutrosDe({ marcacao: m.id, texto }) : undefined}
                     placeholder={t('qualAchado', { numero: n + 1 })}
+                    abrirParaCima={abrirParaCima}
                   />
                   <PalavraChave texto={`${NUMEROS[n] ?? n + 1} …`} visivel={palavrasChave && !a} />
                 </div>

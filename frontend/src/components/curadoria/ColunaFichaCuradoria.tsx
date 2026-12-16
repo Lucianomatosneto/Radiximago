@@ -444,7 +444,7 @@ export default function ColunaFichaCuradoria({
         </button>
       }
     >
-      <PainelAchadosFicha form={form} onChange={onChange} palavrasChave={etapaAtiva === 'achados'} podeCriarTermo={podeCriarTermo} curationId={curationId} />
+      <PainelAchadosFicha form={form} onChange={onChange} palavrasChave={etapaAtiva === 'achados'} podeCriarTermo={podeCriarTermo} curationId={curationId} abrirParaCima={horizontal} />
     </Secao>
   )
 
