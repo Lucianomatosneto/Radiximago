@@ -8,7 +8,7 @@ import { formatarData, iniciais, marcacoesSugeridasDe, type AnotacaoServidor, ty
 
 const TAG_LOCALE: Record<string, string> = { pt: 'pt-BR', en: 'en-US', es: 'es-ES', fr: 'fr-FR' }
 const campo =
-  'w-full rounded-lg border border-teal-500/40 bg-teal-100/70 px-3 py-2 text-sm text-ink outline-hidden focus:border-brand dark:bg-teal-600/20'
+  'w-full rounded-lg border border-brand/40 bg-brand-50/70 px-3 py-2 text-sm text-ink outline-hidden focus:border-brand dark:bg-brand/20'
 
 /**
  * Tela de QUEM PEDIU, quando a segunda opiniao volta: o parecer do revisor e
@@ -106,16 +106,16 @@ export default function PainelDevolvida({
   return (
     <div className="space-y-4">
       {/* parecer do revisor */}
-      <section className="rounded-xl border border-teal-400/30 bg-teal-500/5 p-4">
+      <section className="rounded-xl border border-brand/30 bg-brand/5 p-4">
         <div className="flex items-start gap-3">
           <span
             aria-hidden="true"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-500/20 text-sm font-bold text-teal-800 dark:text-teal-100 ring-1 ring-teal-400/40"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/20 text-sm font-bold text-brand dark:text-brand-300 ring-1 ring-brand/40"
           >
             {iniciais(detalhe.revisor?.nome)}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-teal-700 dark:text-teal-300">{t('devolvida.parecerDe')}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-brand dark:text-brand-300">{t('devolvida.parecerDe')}</p>
             <p className="truncate text-sm font-semibold text-ink">{detalhe.revisor?.nome ?? '—'}</p>
             <p className="text-xs text-slate-400">{t('devolvida.respondidoEm', { data: formatarData(detalhe.respondido_em, tagLocale) })}</p>
           </div>
@@ -130,7 +130,7 @@ export default function PainelDevolvida({
           ) : null}
         </div>
         {detalhe.parecer_revisor && (
-          <p className="mt-3 whitespace-pre-line border-l-2 border-teal-400/50 pl-2.5 text-sm text-slate-200">{detalhe.parecer_revisor}</p>
+          <p className="mt-3 whitespace-pre-line border-l-2 border-brand/50 pl-2.5 text-sm text-slate-200">{detalhe.parecer_revisor}</p>
         )}
       </section>
 
@@ -169,7 +169,7 @@ export default function PainelDevolvida({
                 className={`rounded-lg border border-base-border border-l-4 p-3 ${cor.esquerda}`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className={`font-semibold ${aceso === n.id ? 'text-sm text-teal-700 dark:text-teal-200' : 'text-xs text-slate-300'}`}>
+                  <p className={`font-semibold ${aceso === n.id ? 'text-sm text-brand dark:text-brand-300' : 'text-xs text-slate-300'}`}>
                     {item?.rotulo ?? n.rotulo}
                   </p>
                   <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${cor.fundo} ${cor.texto}`}>
@@ -268,7 +268,7 @@ export default function PainelDevolvida({
           {!descartando ? (
             <div className="space-y-3">
               <label className="flex items-center gap-2 text-sm text-slate-200">
-                <input type="checkbox" checked={anonimizacaoOk} onChange={(e) => setAnonimizacaoOk(e.target.checked)} className="h-4 w-4 accent-teal-400" />
+                <input type="checkbox" checked={anonimizacaoOk} onChange={(e) => setAnonimizacaoOk(e.target.checked)} className="h-4 w-4 accent-[rgb(var(--rgb-brand))]" />
                 {t('devolvida.anonimizacao')}
               </label>
               <div className="flex flex-wrap gap-2">

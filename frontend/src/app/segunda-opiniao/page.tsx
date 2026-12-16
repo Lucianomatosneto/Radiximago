@@ -395,13 +395,13 @@ export default function SegundaOpiniaoPage() {
                   aria-selected={aba === a}
                   onClick={() => trocarAba(a)}
                   className={`flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium transition ${
-                    aba === a ? 'bg-teal-400/15 text-teal-800 dark:text-teal-100 ring-1 ring-teal-400/50' : 'text-slate-300 hover:text-white'
+                    aba === a ? 'bg-brand/15 text-brand dark:text-brand-300 ring-1 ring-brand/50' : 'text-slate-300 hover:text-white'
                   }`}
                 >
                   {a === 'revisar' ? t('abas.revisar') : t('abas.devolvidas')}
                   <span
                     className={`min-w-5 rounded-full px-1.5 text-[10px] font-bold ${
-                      total ? (a === 'devolvidas' ? 'bg-amber-400 text-black' : 'bg-teal-400 text-black') : 'bg-white/10 text-slate-400'
+                      total ? (a === 'devolvidas' ? 'bg-amber-400 text-black' : 'bg-brand text-black') : 'bg-white/10 text-slate-400'
                     }`}
                   >
                     {total}
@@ -427,7 +427,7 @@ export default function SegundaOpiniaoPage() {
             <button
               type="button"
               onClick={alternarTelaCheia}
-              className="flex items-center gap-2 rounded-full border border-teal-400/40 bg-teal-400/10 px-3.5 py-1.5 text-xs font-medium text-teal-700 dark:text-teal-200 hover:bg-teal-400/20"
+              className="flex items-center gap-2 rounded-full border border-brand/40 bg-brand/10 px-3.5 py-1.5 text-xs font-medium text-brand dark:text-brand-300 hover:bg-brand/20"
             >
               <span aria-hidden="true">⛶</span> {telaCheia ? t('sairTelaCheia') : t('telaCheia')}
             </button>
@@ -565,7 +565,7 @@ export default function SegundaOpiniaoPage() {
                     onClick={enviarParecer}
                     disabled={!podeEnviar}
                     className={`shrink-0 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white shadow-glow transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40 ${
-                      etapaEnviar ? 'scale-110 shadow-[0_0_0_2px_rgba(45,212,191,.9),0_0_28px_-2px_rgba(45,212,191,.7)]' : ''
+                      etapaEnviar ? 'scale-110 shadow-[0_0_0_2px_rgb(var(--rgb-brand)/0.9),0_0_28px_-2px_rgb(var(--rgb-brand)/0.7)]' : ''
                     }`}
                   >
                     {enviando ? t('rodape.enviando') : t('rodape.enviar')}

@@ -49,8 +49,8 @@ export default function FilaSegundaOpiniao({
               aria-current={escolhido}
               className={`flex w-full gap-3 rounded-xl border p-2 text-left transition ${
                 escolhido
-                  ? 'border-teal-400/70 bg-teal-400/10 ring-1 ring-teal-400/40'
-                  : 'border-base-border bg-base-surface/60 hover:border-teal-400/40'
+                  ? 'border-brand/70 bg-brand/10 ring-1 ring-brand/40'
+                  : 'border-base-border bg-base-surface/60 hover:border-brand/40'
               }`}
             >
               <MiniaturaFila

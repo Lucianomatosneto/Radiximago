@@ -15,7 +15,7 @@ import {
 
 // Mesma caixa de texto da Curadoria (cor solida turquesa clara)
 const campo =
-  'w-full rounded-lg border border-teal-500/40 bg-teal-100/70 px-3 py-2 text-sm text-ink outline-hidden focus:border-brand dark:bg-teal-600/20'
+  'w-full rounded-lg border border-brand/40 bg-brand-50/70 px-3 py-2 text-sm text-ink outline-hidden focus:border-brand dark:bg-brand/20'
 
 // HOLOFOTE (mesmo da Curadoria): o item da vez fica aceso, com contorno na COR
 // DA MARCA (segue o tema) e letras maiores. 16/12/2026: os demais ficam mais
@@ -218,7 +218,7 @@ export default function PainelParecer({
                   if (holofote) onEtapa(itens.length + 1)
                 }}
                 className={`flex items-start gap-3 rounded-xl border px-3 py-2.5 text-left transition disabled:opacity-50 ${
-                  escolhida ? `${COR_CLASSIFICACAO[c]} ring-1 ring-current` : 'border-base-border text-slate-300 hover:border-teal-400/50'
+                  escolhida ? `${COR_CLASSIFICACAO[c]} ring-1 ring-current` : 'border-base-border text-slate-300 hover:border-brand/50'
                 }`}
               >
                 <span
@@ -232,7 +232,7 @@ export default function PainelParecer({
                   <span className="block text-sm font-semibold">
                     {t(`classificacao.${c}`)}
                     {!classificacao && c === sugestao && !somenteLeitura && (
-                      <span className="ml-2 rounded-full bg-teal-400/15 px-1.5 py-0.5 text-[10px] font-medium text-teal-700 dark:text-teal-200">
+                      <span className="ml-2 rounded-full bg-brand/15 px-1.5 py-0.5 text-[10px] font-medium text-brand dark:text-brand-300">
                         {t('parecer.sugerida')}
                       </span>
                     )}
