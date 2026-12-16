@@ -13,10 +13,10 @@ Endpoints:
 - DELETE /annotations/{annotation_id} -> remove uma anotacao
 """
 
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -28,8 +28,38 @@ from app.modules.anotacoes import AnotacaoImagem
 router = APIRouter(prefix="/annotations", tags=["Anotacoes"])
 
 
+class GeometriaForma(BaseModel):
+    """Forma pessoal desenhada sobre a imagem - MESMO formato de Marcacao
+    (curation/schemas.py), coords relativas (0-1): oval/retangulo usam
+    x,y,largura,altura; seta usa x1,y1 (cauda) + x2,y2 (ponta). `angulo`
+    gira a forma (opcional)."""
+
+    tipo: Literal["oval", "retangulo", "seta"]
+    x: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    y: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    largura: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    altura: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    x1: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    y1: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    x2: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    y2: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    angulo: Optional[float] = None
+
+    @model_validator(mode="after")
+    def _coerente(self):
+        """Cada forma precisa das proprias coordenadas (OWASP ASVS 2.2.3):
+        uma 'seta' sem ponta ou um 'oval' sem tamanho nao sao validos."""
+        exigidas = ("x1", "y1", "x2", "y2") if self.tipo == "seta" else ("x", "y", "largura", "altura")
+        faltando = [c for c in exigidas if getattr(self, c) is None]
+        if faltando:
+            raise ValueError(f"{self.tipo} precisa de {', '.join(exigidas)}")
+        return self
+
+
 class AnotacaoCreate(BaseModel):
-    texto: str = Field(min_length=1, max_length=2000)
+    # texto agora e OPCIONAL: uma marcacao por forma pode nao ter texto. Uma
+    # nota de texto (legado) ainda exige texto (ver validador abaixo).
+    texto: Optional[str] = Field(default=None, max_length=2000)
     cor: str = Field(default="#facc15", max_length=20)
     tamanho_fonte: int = Field(default=14, ge=10, le=48)
     negrito: bool = False
@@ -43,6 +73,23 @@ class AnotacaoCreate(BaseModel):
     # Se True, a nota fica sempre visivel na imagem (nao so um marcador
     # pequeno que precisa ser clicado).
     fixada: bool = False
+    # MARCACAO PESSOAL POR FORMA (16/12/2026): forma + geometria. NULL = nota
+    # de texto. O descritor oficial (DeCS) e so APOIO, opcional.
+    forma: Optional[Literal["oval", "retangulo", "seta"]] = None
+    geometria: Optional[GeometriaForma] = None
+    descritor_codigo: Optional[str] = Field(default=None, max_length=50)
+    descritor_rotulo: Optional[str] = Field(default=None, max_length=300)
+
+    @model_validator(mode="after")
+    def _forma_ou_texto(self):
+        if self.forma is not None:
+            if self.geometria is None:
+                raise ValueError("marcação por forma precisa de geometria")
+            if self.geometria.tipo != self.forma:
+                raise ValueError("forma e geometria.tipo devem coincidir")
+        elif not (self.texto and self.texto.strip()):
+            raise ValueError("nota de texto precisa de texto")
+        return self
 
 
 class AnotacaoUpdate(BaseModel):
@@ -59,6 +106,10 @@ class AnotacaoUpdate(BaseModel):
     alvo_x: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     alvo_y: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     fixada: Optional[bool] = None
+    forma: Optional[Literal["oval", "retangulo", "seta"]] = None
+    geometria: Optional[GeometriaForma] = None
+    descritor_codigo: Optional[str] = Field(default=None, max_length=50)
+    descritor_rotulo: Optional[str] = Field(default=None, max_length=300)
 
 
 def _serializar(anotacao: AnotacaoImagem) -> dict:
@@ -75,6 +126,10 @@ def _serializar(anotacao: AnotacaoImagem) -> dict:
         "alvo_x": anotacao.alvo_x,
         "alvo_y": anotacao.alvo_y,
         "fixada": anotacao.fixada,
+        "forma": anotacao.forma,
+        "geometria": anotacao.geometria,
+        "descritor_codigo": anotacao.descritor_codigo,
+        "descritor_rotulo": anotacao.descritor_rotulo,
         "criado_em": anotacao.criado_em.isoformat() if anotacao.criado_em else None,
         "atualizado_em": anotacao.atualizado_em.isoformat() if anotacao.atualizado_em else None,
     }
@@ -114,7 +169,7 @@ def criar_anotacao(
     anotacao = AnotacaoImagem(
         curation_id=curation_id,
         usuario_id=usuario.id,
-        texto=dados.texto.strip(),
+        texto=(dados.texto.strip() if dados.texto else None),
         cor=dados.cor,
         tamanho_fonte=dados.tamanho_fonte,
         negrito=dados.negrito,
@@ -124,6 +179,10 @@ def criar_anotacao(
         alvo_x=dados.alvo_x,
         alvo_y=dados.alvo_y,
         fixada=dados.fixada,
+        forma=dados.forma,
+        geometria=(dados.geometria.model_dump() if dados.geometria else None),
+        descritor_codigo=dados.descritor_codigo,
+        descritor_rotulo=dados.descritor_rotulo,
     )
     db.add(anotacao)
     db.commit()
@@ -169,6 +228,14 @@ def editar_anotacao(
     anotacao.alvo_y = dados.alvo_y
     if dados.fixada is not None:
         anotacao.fixada = dados.fixada
+    if dados.forma is not None:
+        anotacao.forma = dados.forma
+    if dados.geometria is not None:
+        anotacao.geometria = dados.geometria.model_dump()
+    # descritor de APOIO: sobrescreve sempre (o frontend reenvia o estado
+    # completo), o que permite remover o descritor mandando null - igual ao alvo
+    anotacao.descritor_codigo = dados.descritor_codigo
+    anotacao.descritor_rotulo = dados.descritor_rotulo
 
     db.commit()
     db.refresh(anotacao)
