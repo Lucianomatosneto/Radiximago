@@ -26,6 +26,11 @@ const h = vi.hoisted(() => {
     tons: [0, 25, 50, 75, 100] as number[],
     voiAtual: { lower: 0, upper: 100 } as { lower: number; upper: number } | null,
     voiAplicada: [] as { lower: number; upper: number }[],
+    // inversao de cores e reset (lote 4)
+    invert: false,
+    invertSets: [] as boolean[],
+    resetCamera: 0,
+    resetProperties: 0,
     // anotacoes (regua/angulo) por nome de ferramenta, para medidas()
     anotacoes: {} as Record<string, unknown[]>,
   }
@@ -36,8 +41,13 @@ const h = vi.hoisted(() => {
     setRotation: (g: number) => { chamadas.rot = g; chamadas.rotacoes.push(g) },
     getCurrentImageId: () => (chamadas.temImagem ? 'img1' : undefined),
     getImageData: () => (chamadas.temImagem ? { dimensions: [100, 100, 1], scalarData: chamadas.tons } : undefined),
-    getProperties: () => ({ voiRange: chamadas.voiAtual ?? undefined }),
-    setProperties: (p: { voiRange: { lower: number; upper: number } }) => chamadas.voiAplicada.push(p.voiRange),
+    getProperties: () => ({ voiRange: chamadas.voiAtual ?? undefined, invert: chamadas.invert }),
+    setProperties: (p: { voiRange?: { lower: number; upper: number }; invert?: boolean }) => {
+      if (p.voiRange) chamadas.voiAplicada.push(p.voiRange)
+      if (typeof p.invert === 'boolean') { chamadas.invert = p.invert; chamadas.invertSets.push(p.invert) }
+    },
+    resetCamera: () => { chamadas.resetCamera += 1 },
+    resetProperties: () => { chamadas.resetProperties += 1 },
     worldToCanvas: (w: number[]) => [w[0], w[1]] as [number, number],
     canvasToWorld: (c: number[]) => [c[0], c[1], 0],
   }
@@ -250,6 +260,28 @@ describe('montarVisor2d', () => {
     expect(c.rotacoes.at(-1)).toBe(180)
     visor.girar(270) // (180 + 270) % 360 = 90
     expect(c.rotacoes.at(-1)).toBe(90)
+    visor.destruir()
+  })
+
+  it('inverter liga e desliga a inversao de cores (lote 4)', async () => {
+    const visor = await montarVisor2d(elemento, ['a'])
+    c.invertSets.length = 0
+    visor.inverter()
+    expect(c.invertSets.at(-1)).toBe(true)
+    visor.inverter()
+    expect(c.invertSets.at(-1)).toBe(false)
+    visor.destruir()
+  })
+
+  it('restaurar reseta camera e propriedades e zera o giro (lote 4)', async () => {
+    const visor = await montarVisor2d(elemento, ['a'])
+    c.resetCamera = 0
+    c.resetProperties = 0
+    c.rotacoes.length = 0
+    visor.restaurar()
+    expect(c.resetProperties).toBe(1)
+    expect(c.resetCamera).toBe(1)
+    expect(c.rotacoes.at(-1)).toBe(0)
     visor.destruir()
   })
 

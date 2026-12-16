@@ -12,6 +12,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const visorFake = {
   aplicarFerramenta: vi.fn(),
   girar: vi.fn(),
+  inverter: vi.fn(),
+  restaurar: vi.fn(),
   destruir: vi.fn(),
   vista: () => ({
     paraTela: (rx: number, ry: number) => [rx * 100, ry * 100] as [number, number],
@@ -38,6 +40,8 @@ beforeEach(() => {
   mMontar.mockReset()
   visorFake.aplicarFerramenta.mockReset()
   visorFake.girar.mockReset()
+  visorFake.inverter.mockReset()
+  visorFake.restaurar.mockReset()
   visorFake.destruir.mockReset()
   mMontar.mockResolvedValue(visorFake)
 })
@@ -60,6 +64,19 @@ describe('VisualizadorNativo2D', () => {
     await waitFor(() => expect(mMontar).toHaveBeenCalled())
     fireEvent.click(screen.getByRole('button', { name: 'Zoom' }))
     expect(visorFake.aplicarFerramenta).toHaveBeenCalledWith('zoom')
+  })
+
+  it('inverter cores e restaurar chamam o visor (lote 4)', async () => {
+    mPilha.mockResolvedValue(['a'])
+    montarTela(<VisualizadorNativo2D estudo="1.2.est" serie={null} />)
+    await waitFor(() => expect(mMontar).toHaveBeenCalled())
+    const inverter = screen.getByRole('button', { name: 'Inverter cores' })
+    fireEvent.click(inverter)
+    expect(visorFake.inverter).toHaveBeenCalled()
+    expect(inverter.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Restaurar' }))
+    expect(visorFake.restaurar).toHaveBeenCalled()
+    expect(inverter.getAttribute('aria-pressed')).toBe('false') // restaurar desliga a inversao
   })
 
   it('liga/desliga: clicar na ferramenta ativa desliga (aplica "nenhuma")', async () => {
