@@ -723,8 +723,11 @@ describe('layout da panoramica', () => {
     await abrirComFicha(rotasPadrao({ 'GET /curation/501': { corpo: ficha(501, { tipo_radiografia: tipo }) } }))
     const linha = document.querySelector('[data-linha-titulo]') as HTMLElement
     expect(within(linha).getByRole('heading', { level: 1, name: 'Curadoria' })).toBeTruthy()
-    const voz = within(linha).getByLabelText('barra da voz')
-    expect(within(voz).getByText('Imagem 1 de 2')).toBeTruthy()
+    expect(within(linha).getByLabelText('barra da voz')).toBeTruthy()
+    // 15/12/2026 (Etapa 3 lote 2): a posicao na fila saiu da barra de voz para o
+    // grupo da esquerda (ao lado de Inicio), mas segue na linha do titulo
+    expect(within(linha).getByText('Imagem 1 de 2')).toBeTruthy()
+    expect(within(linha).getByRole('button', { name: 'Descartar' })).toBeTruthy()
     expect(linha.className).toContain('flex-wrap')
     // a ficha nao repete a barra
     expect(within(screen.getByRole('region', { name: 'ficha simplificada' })).queryByLabelText('barra da voz')).toBeNull()
