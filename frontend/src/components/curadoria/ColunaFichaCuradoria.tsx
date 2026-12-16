@@ -96,6 +96,7 @@ function Secao({
   rodape,
   simples = false,
   anotacaoVazio,
+  recolher,
   children,
 }: {
   id: SecaoFicha
@@ -114,10 +115,14 @@ function Secao({
   simples?: boolean
   /** "Sem observações" etc. quando declarada sem conteudo */
   anotacaoVazio?: string
+  /** modo "ficha recolhida": seções inativas mostram só o cabeçalho */
+  recolher?: boolean
   children: ReactNode
 }) {
   const t = useTranslations('Curadoria.coluna')
   const compacta = useFichaCompacta()
+  // colapsada = ficha recolhida E esta secao nao e a que esta em foco
+  const colapsada = Boolean(recolher) && !ativa && !holofote
   return (
     <section
       data-secao={id}
@@ -129,17 +134,19 @@ function Secao({
       onFocus={() => !ativa && !simples && onAtivar()}
       className={`scroll-mt-2 rounded-xl border relative transition-[opacity,border-color,box-shadow] duration-200 ${compacta ? 'h-full p-2' : 'p-3'} ${
         holofote
-          ? `z-10 border-teal-300 bg-base-surface shadow-[0_0_0_3px_rgba(45,212,191,.28),0_0_40px_-2px_rgba(45,212,191,.55)] ${compacta ? '' : 'zoom-[1.5]'}`
+          ? `z-10 border-brand bg-base-surface shadow-[0_0_0_3px_rgb(var(--rgb-brand)/0.28),0_0_40px_-2px_rgb(var(--rgb-brand)/0.55)] ${compacta ? '' : 'zoom-[1.5]'}`
           : ativa
             ? 'z-10 border-base-border bg-base-surface'
-            : 'border-base-border bg-base-surface/70 opacity-[.18] saturate-0 hover:opacity-50'
+            : colapsada
+              ? 'border-base-border bg-base-surface/70 opacity-90'
+              : 'border-base-border bg-base-surface/70 opacity-[.18] saturate-0 hover:opacity-50'
       }`}
     >
       {/* brilho de "acabou de ser preenchida" - so este enfeite e recriado
           (key), os campos da secao continuam montados */}
       {piscando ? <span key={piscando} aria-hidden="true" className="secao-preenchida pointer-events-none absolute inset-0 rounded-xl" /> : null}
       <header className={`${compacta ? 'mb-1' : 'mb-2'} flex items-center gap-2`}>
-        <h3 className={`text-sm font-semibold ${ativa ? 'text-teal-100' : 'text-slate-300'}`}>{titulo}</h3>
+        <h3 className={`text-sm font-semibold ${ativa ? 'text-brand-300' : 'text-slate-300'}`}>{titulo}</h3>
         {!simples && <AjudaSecao secao={id} />}
         {estado === 'concluida' && <span className="text-xs font-bold text-emerald-400" title={t('concluida')}>✓</span>}
         {/* "não" / "sem observações": fica anotado aqui (so para a equipe -
@@ -155,7 +162,7 @@ function Secao({
       </header>
       {/* secao apagada: o primeiro clique so acende (nao muda valores); em
           "Dados" cada item cuida disso (PainelDadosSobrepostos) */}
-      <div className={ativa || simples ? '' : 'pointer-events-none'}>{children}</div>
+      <div className={`${colapsada ? 'hidden' : ''} ${ativa || simples ? '' : 'pointer-events-none'}`}>{children}</div>
       {!compacta && ativa && rodape && <div className={`flex flex-wrap items-center gap-2 border-t border-white/10 ${compacta ? 'mt-1 pt-1 [&_button]:py-0.5' : 'mt-3 pt-2'}`}>{rodape}</div>}
     </section>
   )
@@ -216,6 +223,9 @@ export default function ColunaFichaCuradoria({
   const secaoAtiva: SecaoFicha | null = etapaAtiva === 'aprovar' ? null : SECAO_DA_ETAPA[etapaAtiva]
   // cursor das setas ←/→ nos itens de varias escolhas (dentes, erros)
   const [cursor, setCursor] = useState(0)
+  // ficha recolhida (acordeão): seções inativas mostram só o cabeçalho; padrão
+  // desligado, então nada muda até o curador clicar em "Recolher ficha"
+  const [recolhido, setRecolhido] = useState(false)
   useEffect(() => setCursor(0), [etapaAtiva])
   const rolagemRef = useRef<HTMLDivElement>(null)
   const tSecoes = useTranslations('Curadoria.secoes')
@@ -376,6 +386,7 @@ export default function ColunaFichaCuradoria({
     estado: estado[id],
     rodape: rodape(id),
     anotacaoVazio: revisadas.includes(id) && !temConteudo(id, form) && t.has(`semConteudo.${id}`) ? t(`semConteudo.${id}`) : undefined,
+    recolher: recolhido,
   })
 
   // rodape da secao ativa: so "Nada a registrar" (opcionais, sem
@@ -612,6 +623,15 @@ export default function ColunaFichaCuradoria({
               </button>
             )
           })}
+          <button
+            type="button"
+            onClick={() => setRecolhido((v) => !v)}
+            aria-pressed={recolhido}
+            className="ml-auto flex items-center gap-1 rounded-full border border-base-border px-2 py-0.5 text-[11px] font-medium text-ink-3 transition-colors hover:border-brand/50 hover:text-ink-2"
+          >
+            <span aria-hidden="true">{recolhido ? '▾' : '▸'}</span>
+            {recolhido ? tFicha('expandirFicha') : tFicha('recolherFicha')}
+          </button>
         </nav>
         {/* 15/12/2026 (Etapa 3 lote 3, item #22): enquanto a anonimizacao nao
             foi validada a ficha fica "apagada" (holofote na 1a etapa); esta

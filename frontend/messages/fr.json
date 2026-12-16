@@ -1065,7 +1065,9 @@
       "progresso": "{feitas} sur {total}",
       "salvoHaSegundos": "Enregistré il y a {s} s",
       "salvoHaMinutos": "Enregistré il y a {min} min",
-      "indice": "Sommaire de la fiche"
+      "indice": "Sommaire de la fiche",
+      "recolherFicha": "Réduire la fiche",
+      "expandirFicha": "Développer la fiche"
     },
     "dadosSobrepostos": {
       "status": "Statut",

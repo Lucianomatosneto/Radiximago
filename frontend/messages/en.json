@@ -1065,7 +1065,9 @@
       "progresso": "{feitas} of {total}",
       "salvoHaSegundos": "Saved {s}s ago",
       "salvoHaMinutos": "Saved {min}min ago",
-      "indice": "Form index"
+      "indice": "Form index",
+      "recolherFicha": "Collapse form",
+      "expandirFicha": "Expand form"
     },
     "dadosSobrepostos": {
       "status": "Status",
