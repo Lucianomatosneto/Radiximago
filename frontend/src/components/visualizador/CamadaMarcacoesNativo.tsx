@@ -19,7 +19,17 @@
  */
 import { useEffect, useId, useState } from 'react'
 import { geometriaMarcacao, corMarcacao, type Marcacao } from '../../lib/marcacoes'
+import { textoMarcacao } from '../../lib/descricaoCuradoria'
 import type { Visor2d } from '../../lib/estacao/motor2d'
+
+// descritor da marcacao para o tooltip (hover): o nome ESPECIFICO do achado
+// (achado_rotulo, ex.: "Cárie em dentina") quando houver, senao o rotulo geral
+function descritorMarcacao(m: Marcacao): string {
+  const especifico = (m.achado_rotulo ?? '').trim()
+  if (especifico) return especifico
+  const geral = textoMarcacao(m)
+  return geral === '—' ? '' : geral
+}
 
 const ROSA_SUGERIDA = '#F472B6'
 
@@ -87,8 +97,14 @@ export default function CamadaMarcacoesNativo({
       )}
       {itensG.map(({ m, numero, sugerida, g }, k) => {
         const cor = sugerida ? ROSA_SUGERIDA : corMarcacao(m)
+        // ao passar o mouse no contorno ou no selo, mostra o descritor (tooltip
+        // nativo via <title>). pointer-events: auto só nas formas pintadas - o
+        // meio vazio da marcação continua deixando o mouse chegar na imagem.
+        const descritor = descritorMarcacao(m)
+        const dica = descritor ? `${numero}. ${descritor}` : `${numero}`
         return (
-          <g key={m.id ?? k}>
+          <g key={m.id ?? k} style={{ pointerEvents: 'auto' }}>
+            <title>{dica}</title>
             <path
               d={g.caminho}
               fill="none"
