@@ -585,6 +585,22 @@ export default function ColunaFichaCuradoria({
       {topo && <div className="shrink-0">{topo}</div>}
 
       <div ref={rolagemRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pr-1 pt-1">
+        {/* 15/12/2026 (Etapa 3 lote 3, item #22): enquanto a anonimizacao nao
+            foi validada a ficha fica "apagada" (holofote na 1a etapa); esta
+            faixa explica o porque e leva direto para a etapa de anonimizacao,
+            em vez de so campos apagados. */}
+        {!form.anonimizacao_validada && (
+          <div role="note" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-200">
+            <span>{tFicha('faixaAnonimizacao')}</span>
+            <button
+              type="button"
+              onClick={() => irPara('anonimizacao')}
+              className="shrink-0 rounded-lg border border-amber-300/50 px-2.5 py-1 text-xs font-semibold text-amber-100 hover:bg-amber-400/20"
+            >
+              {tFicha('faixaAnonimizacaoAcao')}
+            </button>
+          </div>
+        )}
         {secaoDados}
         {secaoOdontograma}
         {/* P7: no modo 'metadados' não há patologia curada */}

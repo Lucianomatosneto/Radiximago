@@ -777,3 +777,20 @@ describe('ponto 27a: primeiro clique nao se perde', () => {
     expect(screen.getByTestId('visualizador')).toBeTruthy()
   })
 })
+
+// 15/12/2026 (Etapa 3, lote 3a): indicador de progresso das secoes ao lado das
+// acoes fixas. (A faixa de anonimizacao vive no ColunaFichaCuradoria, que aqui
+// e mockado; o "Salvo ha N s" e do autosave silencioso - o botao Salvar avanca
+// para a proxima imagem. Ambos ficam cobertos pelos testes do componente/fluxo
+// proprio, nao por este arquivo.)
+describe('Lote 3a: indicador de progresso das secoes', () => {
+  it('mostra "N de M" e aumenta ao preencher a ficha', async () => {
+    const usuario = userEvent.setup()
+    await abrirComFicha(rotasPadrao())
+    const ind = () => document.querySelector('[data-teste="indicadores-ficha"]') as HTMLElement | null
+    expect(ind()).not.toBeNull()
+    expect(ind()?.textContent).toMatch(/0 de \d+/) // comeca em 0
+    await preencherObrigatorios(usuario)
+    await waitFor(() => expect(ind()?.textContent).toMatch(/[1-9]\d* de \d+/)) // subiu
+  })
+})

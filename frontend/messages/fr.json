@@ -1056,7 +1056,12 @@
         "titulo": "Mode de curation",
         "completa": "Complète",
         "metadados": "Anonymisation et région seulement"
-      }
+      },
+      "faixaAnonimizacao": "Validez l’anonymisation pour débloquer la fiche",
+      "faixaAnonimizacaoAcao": "Aller à l’anonymisation",
+      "progresso": "{feitas} sur {total}",
+      "salvoHaSegundos": "Enregistré il y a {s} s",
+      "salvoHaMinutos": "Enregistré il y a {min} min"
     },
     "dadosSobrepostos": {
       "status": "Statut",

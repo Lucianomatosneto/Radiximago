@@ -74,6 +74,20 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+// 15/12/2026 (Etapa 3 lote 3a, item #22): em vez de so campos apagados, uma
+// faixa explica a trava e leva para a etapa de anonimizacao.
+describe('faixa de anonimizacao', () => {
+  it('aparece ate validar a anonimizacao, com botao para ir ate ela', () => {
+    abrir({ anonimizacao_validada: false })
+    expect(screen.getByText('Valide a anonimização para liberar a ficha')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Ir para anonimização' })).toBeTruthy()
+  })
+  it('some quando a anonimizacao ja foi validada', () => {
+    abrir({ anonimizacao_validada: true })
+    expect(screen.queryByText('Valide a anonimização para liberar a ficha')).toBeNull()
+  })
+})
+
 describe('holofote pelo teclado', () => {
   it('comeca em "Anonimização"; Enter valida e passa para "Tipo"', () => {
     abrir()
