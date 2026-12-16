@@ -1056,7 +1056,12 @@
         "titulo": "Modo de curadoria",
         "completa": "Completa",
         "metadados": "Só anonimização e região"
-      }
+      },
+      "faixaAnonimizacao": "Valide a anonimização para liberar a ficha",
+      "faixaAnonimizacaoAcao": "Ir para anonimização",
+      "progresso": "{feitas} de {total}",
+      "salvoHaSegundos": "Salvo há {s} s",
+      "salvoHaMinutos": "Salvo há {min} min"
     },
     "dadosSobrepostos": {
       "status": "Status",

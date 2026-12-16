@@ -341,6 +341,9 @@ export default function CuradoriaPage() {
 
   const [salvandoRascunho, setSalvandoRascunho] = useState(false)
   const [rascunhoSalvo, setRascunhoSalvo] = useState(false)
+  // 15/12/2026 (Etapa 3 lote 3): quando foi o ultimo salvamento, para o
+  // indicador "Salvo ha N s" ao lado das acoes da ficha
+  const [ultimoSalvoEm, setUltimoSalvoEm] = useState<number | null>(null)
   const [aprovando, setAprovando] = useState(false)
   const [erroFormulario, setErroFormulario] = useState('')
 
@@ -875,6 +878,7 @@ export default function CuradoriaPage() {
     fichaAtivaRef.current = { curationId: ficha.id, orthancReferenceId }
     fichaSalvaRef.current = !!ficha.salvo_em
     setFichaSalva(!!ficha.salvo_em)
+    setUltimoSalvoEm(ficha.salvo_em ? Date.parse(String(ficha.salvo_em)) : null)
     setTextoNaImagem({ situacao: ficha.texto_na_imagem ?? null, regioes: ficha.texto_regioes ?? null, cortes: ficha.cortes ?? 1 })
     setStatusFicha(ficha.status ?? 'em_analise')
     setSegundaOpiniaoReview(null)
@@ -1112,6 +1116,7 @@ export default function CuradoriaPage() {
       // nao e mais solta ao sair. O servidor fixou o salvo_em no mesmo PATCH.
       setFichaSalva(true)
       fichaSalvaRef.current = true  // sincrono: aprovar() navega logo em seguida
+      setUltimoSalvoEm(Date.now())
       if (!opcoes?.silencioso) {
         setRascunhoSalvo(true)
         setTimeout(() => setRascunhoSalvo(false), 2000)
@@ -1287,6 +1292,15 @@ export default function CuradoriaPage() {
   }, [])
 
   const estadoRoteiro = useMemo(() => estadoSecoes(form, revisadas), [form, revisadas])
+  // 15/12/2026 (Etapa 3 lote 3): progresso das secoes concluidas e um relogio
+  // leve (10 em 10 s) para o indicador "Salvo ha N s" junto das acoes
+  const concluidasFicha = useMemo(() => SECOES_FICHA.filter((s) => estadoRoteiro[s] === 'concluida').length, [estadoRoteiro])
+  const [agoraTick, setAgoraTick] = useState(() => Date.now())
+  useEffect(() => {
+    if (!fichaAtiva) return
+    const id = window.setInterval(() => setAgoraTick(Date.now()), 10000)
+    return () => window.clearInterval(id)
+  }, [fichaAtiva])
   // secao "Achados" em destaque: a imagem de marcacao abre sozinha (o
   // curador ve os numeros das marcacoes enquanto fala "um ...", "dois ...");
   // saindo da secao, volta o visualizador
@@ -1605,6 +1619,20 @@ export default function CuradoriaPage() {
   ) : null
   acoesTecladoRef.current = { salvar: aoClicarSalvar, segunda: () => abrirModalMotivo('segunda_opiniao') }
   // acoes da ficha (Salvar/Aprovar/...) no fim da coluna, depois das caixas
+  // 15/12/2026 (Etapa 3 lote 3): progresso das secoes + "Salvo ha N s", ao lado
+  // das acoes fixas no rodape da ficha
+  const salvoTexto = ultimoSalvoEm !== null
+    ? (() => {
+        const seg = Math.max(0, Math.round((agoraTick - ultimoSalvoEm) / 1000))
+        return seg < 60 ? t('ficha.salvoHaSegundos', { s: seg }) : t('ficha.salvoHaMinutos', { min: Math.round(seg / 60) })
+      })()
+    : null
+  const indicadoresFicha = (
+    <span className="flex items-center gap-2 whitespace-nowrap text-xs text-ink-3" data-teste="indicadores-ficha">
+      <span>{t('ficha.progresso', { feitas: concluidasFicha, total: SECOES_FICHA.length })}</span>
+      {salvoTexto && <span className="text-emerald-400">· {salvoTexto}</span>}
+    </span>
+  )
   const acoesFicha = fichaAtiva ? (
     <BarraSuperiorCuradoria
       posicaoAtual={indiceAtual !== null ? indiceAtual + 1 : null}
@@ -1623,6 +1651,7 @@ export default function CuradoriaPage() {
       destacarAprovar={etapaAtiva === 'aprovar'}
       acaoEscolhida={acaoEscolhida}
       parte="acoes"
+      extra={indicadoresFicha}
       semDescartar
       modoProfessor={ehProfessor ? {
         onEnviarCurador: () => concluirSugestao('enviar-sugestao'),
