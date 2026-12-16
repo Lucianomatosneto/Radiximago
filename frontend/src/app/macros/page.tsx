@@ -73,7 +73,7 @@ const VAZIA: Edicao['conteudo'] = {
 }
 
 const campoTexto =
-  'w-full rounded-lg border border-teal-500/40 bg-teal-100/70 dark:bg-teal-600/20 px-2.5 py-1.5 text-sm text-ink outline-hidden focus:border-brand'
+  'w-full rounded-lg border border-brand/40 bg-brand-50/70 dark:bg-brand/20 px-2.5 py-1.5 text-sm text-ink outline-hidden focus:border-brand'
 
 async function lerErro(r: Response, padrao: string) {
   try {
@@ -273,7 +273,7 @@ export default function MacrosPage() {
           </button>
           <div>
             <h1 className="titulo-pagina tela-entra">
-              {t('tituloPrefixo')} <span className="text-violet-600 dark:text-violet-300">{t('tituloDestaque')}</span>
+              {t('tituloPrefixo')} <span className="text-brand dark:text-brand-300">{t('tituloDestaque')}</span>
             </h1>
             <p className="mt-1 max-w-3xl text-sm text-slate-400">{t('subtitulo')}</p>
           </div>
@@ -290,7 +290,7 @@ export default function MacrosPage() {
             </div>
 
             {edicao && c && (
-              <div className="mb-4 space-y-3 rounded-xl border border-violet-300/40 bg-violet-400/5 p-4">
+              <div className="mb-4 space-y-3 rounded-xl border border-brand/40 bg-brand/5 p-4">
                 <div>
                   <label htmlFor={`${id}-nome`} className="mb-1 block text-xs font-medium text-slate-400">{t('nome')}</label>
                   <input id={`${id}-nome`} value={edicao.nome} maxLength={80} onChange={(e) => setEdicao({ ...edicao, nome: e.target.value })} className={campoTexto} placeholder={t('exemploNome')} />
@@ -348,7 +348,7 @@ export default function MacrosPage() {
                 </div>
                 <div>
                   <p className="mb-1 text-xs font-medium text-slate-400">
-                    {t('dentes')} {c.dentes.length > 0 && <span className="text-teal-300">({c.dentes.join(', ')})</span>}
+                    {t('dentes')} {c.dentes.length > 0 && <span className="text-brand-300">({c.dentes.join(', ')})</span>}
                   </p>
                   <div className="space-y-1 rounded-lg border border-base-border p-1.5">
                     {[DENTES_FDI.slice(0, 16), DENTES_FDI.slice(16, 32), DENTES_FDI.slice(32, 42), DENTES_FDI.slice(42)].map((linha, i) => (
@@ -409,7 +409,7 @@ export default function MacrosPage() {
                         ].filter(Boolean).join(' · ')}
                       </p>
                     </div>
-                    <button type="button" onClick={() => editar(m)} className="text-xs text-teal-200 hover:underline">{t('editar')}</button>
+                    <button type="button" onClick={() => editar(m)} className="text-xs text-brand-300 hover:underline">{t('editar')}</button>
                     <button type="button" onClick={() => alternarAtiva(m)} className="text-xs text-slate-400 hover:text-ink">
                       {m.ativo ? t('desativar') : t('reativar')}
                     </button>
