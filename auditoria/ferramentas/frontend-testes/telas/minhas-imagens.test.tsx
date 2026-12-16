@@ -18,9 +18,9 @@ vi.mock('../../../../frontend/src/components/Sidebar', () => ({ default: () => <
 vi.mock('../../../../frontend/src/components/Topbar', () => ({ default: () => <header aria-label="barra do topo" /> }))
 // 22/11/2026: as imagens enviadas por mim viraram grade (GradeEnvios, teste proprio)
 vi.mock('../../../../frontend/src/components/envios/GradeEnvios', () => ({
-  default: ({ equipe, filtroTipo }: { equipe: boolean; filtroTipo: string | null }) => (
+  default: ({ podeCurar, filtroTipo }: { podeCurar?: boolean; filtroTipo: string | null }) => (
     <section aria-label="meus envios" data-filtro={filtroTipo ?? 'todos'}>
-      {equipe ? 'envios: equipe' : 'envios: pessoal'}
+      {podeCurar ? 'envios: curador' : 'envios: comum'}
     </section>
   ),
 }))
@@ -98,10 +98,10 @@ describe('permissao por perfil e carregar', () => {
   })
 
   it.each([
-    ['estudante', 'envios: pessoal'],
-    ['curador', 'envios: equipe'],
-    ['administrador', 'envios: equipe'],
-    ['professor', 'envios: equipe'],
+    ['estudante', 'envios: comum'],
+    ['curador', 'envios: curador'],
+    ['administrador', 'envios: curador'],
+    ['professor', 'envios: comum'],
   ])('%s: entra e ve a sua lista (secao de envios: %s)', async (perfil, envios) => {
     await abrir(rotasPadrao({ 'GET /auth/me': { corpo: { ...ESTUDANTE, perfil } } }))
     expect(roteador.push).not.toHaveBeenCalled()

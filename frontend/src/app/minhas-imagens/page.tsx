@@ -78,7 +78,6 @@ const MAX_IMAGENS_EMAIL_LOTE = 10
 export default function MinhasImagensPage() {
   const router = useRouter()
   const t = useTranslations('MinhasImagens')
-  const [equipe, setEquipe] = useState(false)
   // curador e administrador: "Pedir segunda opiniao" das selecionadas (22/11/2026)
   const [podeCurar, setPodeCurar] = useState(false)
   const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao()
@@ -125,7 +124,6 @@ export default function MinhasImagensPage() {
 
   // sessao (Fase 3e): 401 -> login; sem conexao -> aviso + Tentar de novo
   const { semConexao, verificando, tentarDeNovo } = useVerificarSessao((sessao) => {
-    setEquipe(['professor', 'curador', 'administrador'].includes(sessao.perfil))
     setPodeCurar(['curador', 'administrador'].includes(sessao.perfil))
     void carregar()
   })
@@ -353,7 +351,7 @@ export default function MinhasImagensPage() {
           {/* filtro por tipo (22/11/2026): vale para as enviadas e para as salvas */}
           <FiltroTipoRadiografia valor={filtroTipo} aoMudar={trocarFiltro} />
           {/* etapa B (08/11/2026): imagens que EU enviei - em grade desde 22/11/2026 */}
-          <GradeEnvios equipe={equipe} filtroTipo={filtroTipo} />
+          <GradeEnvios filtroTipo={filtroTipo} podeCurar={podeCurar} />
 
           {erro && (
             <p className="mt-3 text-sm text-red-400" role="alert">

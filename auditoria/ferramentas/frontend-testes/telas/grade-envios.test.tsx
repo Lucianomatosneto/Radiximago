@@ -17,11 +17,17 @@ import GradeEnvios from '../../../../frontend/src/components/envios/GradeEnvios'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
 vi.mock('../../../../frontend/src/components/MiniaturaFila', () => ({ default: ({ alt }: { alt: string }) => <img alt={alt} /> }))
-vi.mock('../../../../frontend/src/components/envios/SeletorPessoasGrupos', () => ({
-  default: ({ aoMudar }: { aoMudar: (p: { id: number; nome: string }[], g: number[]) => void }) => (
-    <button type="button" onClick={() => aoMudar([{ id: 4, nome: 'Ana' }], [9])}>
-      escolher Ana e o grupo 9
-    </button>
+// barra de ações comum (salvar como / imprimir / e-mail / compartilhar com
+// pessoas e grupos) - testada no próprio AcoesSelecao; aqui só confirmamos que
+// a grade a monta com as imagens selecionadas
+vi.mock('../../../../frontend/src/components/pesquisa/AcoesSelecao', () => ({
+  default: ({ itens }: { itens: { curation_id: number }[] }) => (
+    <div data-acoes={itens.map((i) => i.curation_id).join(',')}>ações da seleção</div>
+  ),
+}))
+vi.mock('../../../../frontend/src/components/segundaOpiniao/PedirSegundaOpiniaoLote', () => ({
+  default: ({ curationIds }: { curationIds: number[] }) => (
+    <button type="button">pedir 2ª opinião ({curationIds.length})</button>
   ),
 }))
 
@@ -50,11 +56,12 @@ const rotas = (extra: Record<string, Rota> = {}): Record<string, Rota> => ({
   'GET /envios/analistas': { corpo: ANALISTAS },
   ...extra,
 })
-function abrir(r: Record<string, Rota>, { equipe = false, filtroTipo = null as string | null } = {}) {
+function abrir(r: Record<string, Rota>, { podeCurar = false, filtroTipo = null as string | null } = {}) {
   const servidor = servidorFalso(r)
-  montarTela(<GradeEnvios equipe={equipe} filtroTipo={filtroTipo} />)
+  montarTela(<GradeEnvios filtroTipo={filtroTipo} podeCurar={podeCurar} />)
   return servidor
 }
+const acoesSelecao = () => document.querySelector('[data-acoes]')
 const quadrado = (id: number) => screen.getByRole('img', { name: `Imagem nº ${id}` }).closest('[data-cartao-envio]') as HTMLElement
 const marcar = (id: number) => fireEvent.click(within(quadrado(id)).getByRole('checkbox'))
 
@@ -86,28 +93,26 @@ describe('grade das imagens enviadas por mim', () => {
     expect(within(quadrado(2)).getByText(/Imagem cortada/)).toBeTruthy()
   })
 
-  it('equipe: seleciona e envia a pessoas ou grupos, uma chamada por imagem', async () => {
-    const usuario = userEvent.setup()
-    const servidor = abrir(
-      rotas({
-        'POST /envios/1/enviar-para': { corpo: { mensagem: 'Enviada.' } },
-        'POST /envios/3/enviar-para': { corpo: { mensagem: 'Enviada.' } },
-      }),
-      { equipe: true },
-    )
+  it('com seleção, mostra a barra de ações completa (salvar/imprimir/compartilhar) com as imagens escolhidas', async () => {
+    abrir(rotas())
     await screen.findByRole('img', { name: 'Imagem nº 1' })
-    expect(screen.queryByRole('button', { name: 'Enviar a pessoas ou grupos' })).toBeNull() // so com selecao
+    expect(acoesSelecao()).toBeNull() // só com seleção
     marcar(1)
     marcar(3)
-    await usuario.click(screen.getByRole('button', { name: 'Enviar a pessoas ou grupos' }))
-    await usuario.click(screen.getByRole('button', { name: 'escolher Ana e o grupo 9' }))
-    await usuario.click(screen.getByRole('button', { name: 'Enviar' }))
-    await waitFor(() => expect(servidor.alteracoes()).toHaveLength(2))
-    expect(servidor.alteracoes()).toEqual([
-      { metodo: 'POST', caminho: '/envios/1/enviar-para', corpo: { pessoas_ids: [4], grupos_ids: [9] } },
-      { metodo: 'POST', caminho: '/envios/3/enviar-para', corpo: { pessoas_ids: [4], grupos_ids: [9] } },
-    ])
-    expect(await screen.findByText('Enviado: 2 imagens.')).toBeTruthy()
+    await waitFor(() => expect(acoesSelecao()).not.toBeNull())
+    expect(acoesSelecao()?.getAttribute('data-acoes')).toBe('1,3')
+  })
+
+  it('"Pedir segunda opinião" só aparece para curador/administrador (podeCurar)', async () => {
+    abrir(rotas())
+    await screen.findByRole('img', { name: 'Imagem nº 1' })
+    marcar(1)
+    expect(screen.queryByRole('button', { name: /pedir 2ª opinião/ })).toBeNull()
+    cleanup()
+    abrir(rotas(), { podeCurar: true })
+    await screen.findByRole('img', { name: 'Imagem nº 1' })
+    marcar(1)
+    expect(screen.getByRole('button', { name: /pedir 2ª opinião/ })).toBeTruthy()
   })
 
   it('estudante: nao envia a pessoas; manda as selecionadas para analise com quem escolher', async () => {
@@ -121,7 +126,6 @@ describe('grade das imagens enviadas por mim', () => {
     await screen.findByRole('img', { name: 'Imagem nº 1' })
     marcar(1)
     marcar(2)
-    expect(screen.queryByRole('button', { name: 'Enviar a pessoas ou grupos' })).toBeNull()
     await usuario.click(screen.getByRole('button', { name: 'Enviar para análise' }))
     await usuario.selectOptions(screen.getByRole('combobox', { name: 'Quem vai analisar' }), '21')
     await usuario.type(screen.getByRole('textbox', { name: 'Recado (opcional)' }), 'Ajuda?')
@@ -177,11 +181,11 @@ describe('recebidas de colegas (Compartilhadas comigo, 22/11/2026)', () => {
   })
   function abrirRecebidas(r: Record<string, Rota>, filtroTipo: string | null = null) {
     const servidor = servidorFalso(r)
-    montarTela(<GradeEnvios modo="recebidas" equipe filtroTipo={filtroTipo} />)
+    montarTela(<GradeEnvios modo="recebidas" filtroTipo={filtroTipo} />)
     return servidor
   }
 
-  it('mostra quem enviou no "i", marca as novas como vistas e so oferece "Ver selecionadas"', async () => {
+  it('mostra quem enviou no "i", marca as novas como vistas e oferece a barra de ações + Ver selecionadas', async () => {
     const servidor = abrirRecebidas(rotasRecebidas())
     expect(await screen.findByRole('heading', { name: 'Recebidas de colegas' })).toBeTruthy()
     await screen.findByRole('img', { name: 'Imagem nº 11' })
@@ -189,8 +193,12 @@ describe('recebidas de colegas (Compartilhadas comigo, 22/11/2026)', () => {
     expect(within(quadrado(11)).getByText(/Enviada por Prof\. Silva/)).toBeTruthy()
     await waitFor(() => expect(servidor.alteracoes()).toEqual([{ metodo: 'POST', caminho: '/envios/recebidas/vistas', corpo: undefined }]))
     marcar(11)
-    expect(screen.queryByRole('button', { name: 'Enviar a pessoas ou grupos' })).toBeNull()
+    // agora as recebidas também têm a barra completa (salvar/imprimir/compartilhar)
+    await waitFor(() => expect(acoesSelecao()).not.toBeNull())
+    expect(acoesSelecao()?.getAttribute('data-acoes')).toBe('11')
+    // mas não as ações de dono (análise/retirar) nem "pedir 2ª opinião"
     expect(screen.queryByRole('button', { name: /Retirar/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /pedir 2ª opinião/ })).toBeNull()
     expect(screen.getByRole('button', { name: /Ver 1 selecionada/ })).toBeTruthy()
     expect(servidor.pedidos.some((p) => p.caminho === '/envios/analistas')).toBe(false)
   })

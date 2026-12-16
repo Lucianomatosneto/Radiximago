@@ -20,9 +20,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import MiniaturaFila from '../MiniaturaFila'
-import SeletorPessoasGrupos, { type Pessoa } from './SeletorPessoasGrupos'
 import { useConfirmacao } from '../useConfirmacao'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
+import AcoesSelecao from '../pesquisa/AcoesSelecao'
+import PedirSegundaOpiniaoLote from '../segundaOpiniao/PedirSegundaOpiniaoLote'
+import type { ItemImpressao } from '../impressao/MenuImpressao'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 
@@ -67,13 +69,14 @@ export function urlVisualizadorJunto(urls: string[]): string | null {
 }
 
 export default function GradeEnvios({
-  equipe,
   filtroTipo,
   modo = 'meus',
+  podeCurar = false,
 }: {
-  equipe: boolean
   filtroTipo: string | null
   modo?: 'meus' | 'recebidas'
+  /** curador/administrador: habilita "Pedir segunda opinião" nas minhas imagens */
+  podeCurar?: boolean
 }) {
   const meus = modo === 'meus'
   const t = useTranslations('EnviarImagem.lista')
@@ -83,9 +86,7 @@ export default function GradeEnvios({
   const [itens, setItens] = useState<Item[] | null>(null)
   const [analistas, setAnalistas] = useState<Analista[]>([])
   const [selecionados, setSelecionados] = useState<number[]>([])
-  const [painel, setPainel] = useState<'pessoas' | 'analise' | null>(null)
-  const [pessoas, setPessoas] = useState<Pessoa[]>([])
-  const [grupos, setGrupos] = useState<number[]>([])
+  const [painel, setPainel] = useState<'analise' | null>(null)
   const [analista, setAnalista] = useState('')
   const [recado, setRecado] = useState('')
   const [info, setInfo] = useState<number | null>(null)
@@ -124,6 +125,16 @@ export default function GradeEnvios({
   const escolhidos = visiveis.filter((i) => selecionados.includes(i.id))
   const temSelecao = escolhidos.length > 0
   const todasDoDono = meus && temSelecao && escolhidos.every((i) => DO_DONO.includes(i.situacao))
+  // itens das selecionadas para a barra de ações comum (salvar como, imprimir,
+  // e-mail, compartilhar com pessoas/grupos) - o número é a posição na grade
+  const itensImpressao: ItemImpressao[] = useMemo(
+    () =>
+      visiveis
+        .map((i, n) => ({ i, numero: n + 1 }))
+        .filter(({ i }) => selecionados.includes(i.id))
+        .map(({ i, numero }) => ({ curation_id: i.id, numero, tipo_radiografia: i.tipo_radiografia ?? null })),
+    [visiveis, selecionados],
+  )
 
   function alternar(id: number) {
     setSelecionados((atual) => (atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id]))
@@ -170,12 +181,6 @@ export default function GradeEnvios({
       void carregar()
     }
     return feitas
-  }
-
-  async function enviarPessoas() {
-    await paraCada((i) => `/envios/${i.id}/enviar-para`, 'POST', { pessoas_ids: pessoas.map((p) => p.id), grupos_ids: grupos })
-    setPessoas([])
-    setGrupos([])
   }
 
   async function enviarAnalise() {
@@ -232,10 +237,9 @@ export default function GradeEnvios({
                 </button>
               )}
               <div className="ml-auto flex flex-wrap items-center gap-1.5">
-                {temSelecao && equipe && meus && (
-                  <button type="button" onClick={() => setPainel(painel === 'pessoas' ? null : 'pessoas')} aria-expanded={painel === 'pessoas'} className={botao}>
-                    {t('enviarPessoas')}
-                  </button>
+                {temSelecao && <AcoesSelecao itens={itensImpressao} />}
+                {meus && podeCurar && temSelecao && (
+                  <PedirSegundaOpiniaoLote curationIds={selecionados} className={botao} onConcluido={() => setSelecionados([])} />
                 )}
                 {todasDoDono && analistas.length > 0 && (
                   <button type="button" onClick={() => setPainel(painel === 'analise' ? null : 'analise')} aria-expanded={painel === 'analise'} className={botao}>
@@ -259,16 +263,6 @@ export default function GradeEnvios({
               </div>
             </div>
 
-            {painel === 'pessoas' && temSelecao && (
-              <div className="mt-2 space-y-2 rounded-lg border border-base-border bg-base-surface p-2">
-                <SeletorPessoasGrupos pessoas={pessoas} grupos={grupos} aoMudar={(p, g) => { setPessoas(p); setGrupos(g) }} />
-                <div className="flex gap-2">
-                  <button type="button" disabled={ocupado || (!pessoas.length && !grupos.length)} onClick={() => void enviarPessoas()}
-                          className="rounded bg-brand px-3 py-1 text-xs text-white disabled:opacity-50">{t('enviar')}</button>
-                  <button type="button" onClick={() => setPainel(null)} className="text-xs text-ink-3">{t('cancelar')}</button>
-                </div>
-              </div>
-            )}
             {painel === 'analise' && todasDoDono && (
               <div className="mt-2 space-y-2 rounded-lg border border-base-border bg-base-surface p-2">
                 <select value={analista} onChange={(e) => setAnalista(e.target.value)} aria-label={t('quemAnalisa')}
