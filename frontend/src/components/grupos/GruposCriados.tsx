@@ -175,7 +175,16 @@ export default function GruposCriados() {
           )}
 
           {grupos.length === 0 ? (
-            <p className="estado-vazio max-w-5xl">{t('vazio')}</p>
+            // 16/12/2026 (Etapa 4, padrão de estado vazio do documento): ícone +
+            // frase + botão de ação, em vez de só texto.
+            !editando && (
+              <div className="flex max-w-5xl flex-col items-center gap-3 rounded-2xl border border-base-border bg-base-surface2/40 py-10 text-center">
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand/15 text-brand"><Users aria-hidden="true" className="h-6 w-6" /></span>
+                <p className="text-sm text-ink-2">{t('vazio')}</p>
+                <button type="button" onClick={() => abrirFormulario({ id: 0, nome: '', aceita_pedidos: true, membros: [] })}
+                        className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover">{t('criarPrimeiro')}</button>
+              </div>
+            )
           ) : (
             <ul className="grid max-w-5xl grid-cols-1 gap-3 md:grid-cols-2">
               {grupos.map((g) => (
