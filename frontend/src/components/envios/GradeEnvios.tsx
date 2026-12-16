@@ -329,7 +329,7 @@ export default function GradeEnvios({
                     <div className="absolute bottom-1 right-1 z-20 flex items-center gap-1">
                       <button type="button" onClick={() => setInfo(infoAberta ? null : item.id)} aria-pressed={infoAberta}
                               aria-label={tGrade('info')} title={tGrade('info')}
-                              className="flex items-center rounded-full border border-teal-300/50 bg-black/70 px-1.5 py-0.5 text-teal-100 hover:border-teal-300">
+                              className="flex items-center rounded-full border border-brand/50 bg-black/70 px-1.5 py-0.5 text-brand-300 hover:border-brand">
                         <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                           <circle cx="12" cy="12" r="9" />
                           <path d="M12 11v6M12 7.5v.5" strokeLinecap="round" />
@@ -337,7 +337,7 @@ export default function GradeEnvios({
                       </button>
                       {item.viewer_url && (
                         <a href={item.viewer_url} target="_blank" rel="noopener noreferrer" aria-label={t('abrir')} title={t('abrir')}
-                           className="flex items-center rounded-full border border-teal-300/50 bg-black/70 px-1.5 py-0.5 text-teal-100 hover:border-teal-300">
+                           className="flex items-center rounded-full border border-brand/50 bg-black/70 px-1.5 py-0.5 text-brand-300 hover:border-brand">
                           <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
                             <circle cx="11" cy="11" r="6.5" />
                             <path d="M20 20l-4.2-4.2M11 8.5v5M8.5 11h5" />
