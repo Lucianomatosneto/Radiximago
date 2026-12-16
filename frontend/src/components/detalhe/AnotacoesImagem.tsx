@@ -22,6 +22,19 @@ interface Anotacao {
   fixada: boolean
 }
 
+// corpo enviado ao servidor para CRIAR uma anotacao (POST). Usado também para
+// RECRIAR uma anotação ao desfazer/refazer.
+type CorpoAnotacao = {
+  texto: string; cor: string; tamanho_fonte: number; negrito: boolean; italico: boolean
+  fixada: boolean; pos_x: number | null; pos_y: number | null; alvo_x: number | null; alvo_y: number | null
+}
+const corpoDe = (a: Anotacao): CorpoAnotacao => ({
+  texto: a.texto, cor: a.cor, tamanho_fonte: a.tamanho_fonte, negrito: a.negrito, italico: a.italico,
+  fixada: a.fixada, pos_x: a.pos_x, pos_y: a.pos_y, alvo_x: a.alvo_x, alvo_y: a.alvo_y,
+})
+// um passo do histórico: como desfazer e como refazer aquela ação
+type PassoAnotacao = { desfazer: () => Promise<void>; refazer: () => Promise<void> }
+
 // Cores prontas pra escolher - a pessoa nao precisa digitar um codigo de
 // cor, so clicar numa bolinha. Cada cor tem tambem uma "ponta de seta" (ver
 // <defs> mais abaixo) pronta com essa mesma cor. `chave` referencia o
@@ -136,6 +149,10 @@ export default function AnotacoesImagem({ curationId, filaVisivel, semBotaoNova 
   useEffect(() => {
     setModoAdicionar(false)
     setEditando(null)
+    // troca de imagem: zera o histórico de desfazer/refazer das anotações
+    historico.current = []
+    refeitos.current = []
+    bumpHist()
     void carregar()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [curationId])
@@ -313,6 +330,53 @@ export default function AnotacoesImagem({ curationId, filaVisivel, semBotaoNova 
     setEditando((atual) => (atual ? { ...atual, alvoX: null, alvoY: null } : atual))
   }
 
+  // ---------------------------------------------------- desfazer/refazer
+  // Histórico de CRIAR/APAGAR anotação. Cada passo controla o próprio id por
+  // closure, porque RECRIAR faz um novo POST (id novo). Reaproveita as mesmas
+  // rotas; não mexe no arrasto/edição.
+  const historico = useRef<PassoAnotacao[]>([])
+  const refeitos = useRef<PassoAnotacao[]>([])
+  const [, setVersaoHist] = useState(0)
+  const bumpHist = () => setVersaoHist((n) => n + 1)
+  const registrarPasso = (p: PassoAnotacao) => { historico.current.push(p); refeitos.current = []; bumpHist() }
+
+  // cria no servidor SEM registrar histórico (uso interno do desfazer/refazer)
+  const criarNoServidor = useCallback(async (corpo: CorpoAnotacao): Promise<Anotacao | null> => {
+    try {
+      const r = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/annotations/${curationId}`, {
+        method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo),
+      })
+      if (!r.ok) { setErro(t('erroSalvar')); return null }
+      const salva: Anotacao = await r.json()
+      setAnotacoes((atual) => (atual.some((a) => a.id === salva.id) ? atual : [...atual, salva]))
+      return salva
+    } catch { setErro(t('erroSalvar')); return null }
+  }, [curationId, t])
+  // apaga no servidor SEM registrar histórico
+  const apagarNoServidor = useCallback(async (id: number): Promise<boolean> => {
+    try {
+      const r = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/annotations/${id}`, { method: 'DELETE', credentials: 'include' })
+      if (!r.ok) { setErro(t('erroExcluir')); return false }
+      setAnotacoes((atual) => atual.filter((a) => a.id !== id))
+      return true
+    } catch { setErro(t('erroExcluir')); return false }
+  }, [t])
+
+  const desfazerAnotacao = useCallback(async () => {
+    const p = historico.current.pop()
+    if (!p) return
+    await p.desfazer()
+    refeitos.current.push(p)
+    bumpHist()
+  }, [])
+  const refazerAnotacao = useCallback(async () => {
+    const p = refeitos.current.pop()
+    if (!p) return
+    await p.refazer()
+    historico.current.push(p)
+    bumpHist()
+  }, [])
+
   async function salvar() {
     if (!editando) return
     const conteudo = texto.trim()
@@ -356,6 +420,16 @@ export default function AnotacoesImagem({ curationId, filaVisivel, semBotaoNova 
         const jaExiste = atual.some((a) => a.id === salva.id)
         return jaExiste ? atual.map((a) => (a.id === salva.id ? salva : a)) : [...atual, salva]
       })
+      // CRIAÇÃO (não edição): vira um passo do histórico - desfazer apaga a
+      // anotação; refazer a recria (novo id). A edição (PUT) não entra aqui.
+      if (!editando.id) {
+        let idAtual = salva.id
+        const corpoSalvo = corpo
+        registrarPasso({
+          desfazer: async () => { await apagarNoServidor(idAtual) },
+          refazer: async () => { const nova = await criarNoServidor(corpoSalvo); if (nova) idAtual = nova.id },
+        })
+      }
       setEditando(null)
     } catch {
       setErro(t('erroSalvar'))
@@ -365,6 +439,8 @@ export default function AnotacoesImagem({ curationId, filaVisivel, semBotaoNova 
   }
 
   async function removerAnotacao(id: number) {
+    // guarda os dados ANTES de apagar, para o desfazer poder recriar a nota
+    const alvo = anotacoes.find((a) => a.id === id)
     setSalvando(true)
     setErro('')
     try {
@@ -377,6 +453,16 @@ export default function AnotacoesImagem({ curationId, filaVisivel, semBotaoNova 
         return
       }
       setAnotacoes((atual) => atual.filter((a) => a.id !== id))
+      // vira um passo do histórico: desfazer RECRIA a nota (novo id); refazer
+      // apaga de novo
+      if (alvo) {
+        const dados = corpoDe(alvo)
+        let idAtual: number | null = null
+        registrarPasso({
+          desfazer: async () => { const nova = await criarNoServidor(dados); if (nova) idAtual = nova.id },
+          refazer: async () => { if (idAtual != null && (await apagarNoServidor(idAtual))) idAtual = null },
+        })
+      }
     } catch {
       setErro(t('erroExcluir'))
     } finally {
@@ -403,6 +489,23 @@ export default function AnotacoesImagem({ curationId, filaVisivel, semBotaoNova 
         >
           {modoAdicionar ? t('cancelar') : t('novaAnotacao')}
         </button>
+      )}
+
+      {/* DESFAZER / REFAZER das anotações (criar/apagar) - só aparecem quando há
+          algo no histórico, logo acima do botão "+ Anotação" */}
+      {!semBotaoNova && (historico.current.length > 0 || refeitos.current.length > 0) && (
+        <div className={`pointer-events-auto absolute bottom-[8.5rem] z-50 flex gap-1 ${filaVisivel ? 'left-[300px] sm:left-[364px]' : 'left-3 sm:left-6'}`}>
+          <button type="button" onClick={() => void desfazerAnotacao()} disabled={historico.current.length === 0}
+                  title={t('desfazer')} aria-label={t('desfazer')}
+                  className="rounded-lg border border-base-border bg-black/60 px-2.5 py-1.5 text-xs font-medium text-white/90 backdrop-blur-sm transition hover:border-brand hover:text-brand-300 disabled:opacity-40">
+            {t('desfazer')}
+          </button>
+          <button type="button" onClick={() => void refazerAnotacao()} disabled={refeitos.current.length === 0}
+                  title={t('refazer')} aria-label={t('refazer')}
+                  className="rounded-lg border border-base-border bg-black/60 px-2.5 py-1.5 text-xs font-medium text-white/90 backdrop-blur-sm transition hover:border-brand hover:text-brand-300 disabled:opacity-40">
+            {t('refazer')}
+          </button>
+        </div>
       )}
 
       {modoAdicionar && (
