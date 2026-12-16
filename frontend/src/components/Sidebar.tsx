@@ -32,11 +32,11 @@ const PERFIS_ADMIN_E_CURADOR = ['administrador', 'curador']
 // em auth.py (backend) para o raciocinio completo.
 const PERFIS_ENVIO_IMAGENS = ['administrador', 'curador', 'professor']
 
-// COLUNA DE NAVEGACAO (05/12/2026, Documento Mestre 11.1, decisao do Luciano:
-// "pode mudar de cor, minimalista"): sem uma cor por item. Icone + nome em
-// tons neutros; o item da tela atual ganha fundo suave e uma barrinha
-// verde-agua a esquerda (o mesmo detalhe da Estacao). Igual para todos os
-// perfis; o que muda por perfil sao so os itens (permissoes).
+// COLUNA DE NAVEGACAO (05/12/2026, Documento Mestre 11.1; moderniza. 15/12/2026):
+// sem uma cor por item. Icone + nome em tons neutros; o item da tela atual
+// ganha DESTAQUE na cor da marca (fundo suave + barrinha a esquerda + icone e
+// texto realcados) - a cor segue o tema (azul no classico, violeta no novo).
+// Igual para todos os perfis; o que muda por perfil sao so os itens (permissoes).
 
 const ITENS_MENU: ItemMenu[] = [
   // Inicio (painel de indicadores) so para o administrador: para os demais
@@ -81,10 +81,12 @@ const ITENS_MENU: ItemMenu[] = [
   { chave: 'sugestoes', href: '/sugestoes', ativo: true, icone: Lightbulb, secao: 'ensino' },
 ]
 
-// `recolhivel`: estado INICIAL do menu (uma faixa fina com o botao "☰"), para
-// sobrar espaco para o conteudo. P7 (13/12/2026): o padrao passou a ser
-// RECOLHIDO em todas as telas, com a seta para expandir. A escolha de quem ja
-// usou fica lembrada neste navegador e tem prioridade sobre este padrao.
+// `recolhivel`: estado INICIAL do menu na PRIMEIRA pintura (uma faixa fina com
+// o botao "☰"). 15/12/2026 (decisao do Luciano, reve a P7 de 13/12): no
+// COMPUTADOR o menu abre por padrao logo apos a montagem (ver o useEffect de
+// armazenamento, mais abaixo), para ficar mais visivel; no CELULAR segue
+// recolhido. A escolha de quem recolher/abrir fica lembrada neste navegador e
+// tem prioridade sobre o padrao.
 export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } = {}) {
   const t = useTranslations('Sidebar')
   const [recolhido, setRecolhido] = useState(recolhivel)
@@ -251,8 +253,13 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
   const campoBusca = useRef<HTMLInputElement>(null)
   useEffect(() => {
     try {
+      // 15/12/2026 (decisao do Luciano, reve a P7): no computador o menu ABRE
+      // por padrao, para ficar mais visivel. Quem recolher tem a escolha
+      // lembrada neste navegador (tem prioridade). No celular (tela estreita)
+      // segue recolhido, senao ocupa mais da metade da tela.
+      if (window.matchMedia('(max-width: 767px)').matches) return
       const salvo = window.localStorage.getItem(CHAVE_RECOLHIDO)
-      if (salvo !== null && !window.matchMedia('(max-width: 767px)').matches) setRecolhido(salvo === '1')
+      setRecolhido(salvo === '1')
     } catch {
       // navegador sem armazenamento: segue o padrao da tela
     }
@@ -331,7 +338,7 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
                         aria-label={rotulo}
                         aria-current={estaAtivo ? 'page' : undefined}
                         onClick={item.chave === 'curadoria' ? aoClicarCuradoria : undefined}
-                        className={`group relative flex h-10 w-10 items-center justify-center rounded-full transition ${estaAtivo ? 'border border-slate-300/80 bg-white/80 text-ink shadow-sm dark:border-white/30 dark:bg-white/15 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]' : 'text-ink-3 hover:bg-slate-900/[0.06] hover:text-ink dark:hover:bg-white/10'}`}
+                        className={`group relative flex h-10 w-10 items-center justify-center rounded-full transition ${estaAtivo ? 'bg-brand/15 text-ink ring-1 ring-brand/40 dark:bg-brand/25' : 'text-ink-3 hover:bg-slate-900/[0.06] hover:text-ink dark:hover:bg-white/10'}`}
                       >
                         <Icone aria-hidden="true" className={`h-[18px] w-[18px] ${estaAtivo ? 'text-brand-300' : ''}`} />
                         {c.n > 0 && <span aria-hidden="true" className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-brand ring-2 ring-white dark:ring-slate-900" />}
@@ -387,7 +394,7 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
           {secoes.length === 0 && <p className="px-3 py-2 text-xs text-ink-3">{t('nadaEncontrado')}</p>}
           {secoes.map(({ secao, itens }) => (
             <div key={secao} className="mt-2">
-              <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-4">{t(`secoes.${secao}`)}</p>
+              <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-3">{t(`secoes.${secao}`)}</p>
               <div className="flex flex-col gap-0.5">
                 {itens.map((item) => {
                   // Destaque do item ativo: rota atual === href do item, ou uma
@@ -401,12 +408,13 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
                       aria-current={estaAtivo ? 'page' : undefined}
                       onClick={item.chave === 'curadoria' ? aoClicarCuradoria : undefined}
                       // A1 (22/11/2026): a AREA do clique fica parada
-                      className={`group relative flex items-center gap-3 rounded-full px-3 py-2 text-sm font-medium transition-colors ${
+                      className={`group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
                         estaAtivo
-                          ? 'border border-slate-300/80 bg-white/80 text-ink shadow-sm dark:border-white/30 dark:bg-white/[0.12] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
-                          : 'border border-transparent text-ink-2 hover:bg-slate-900/[0.05] hover:text-ink dark:hover:bg-white/[0.07]'
+                          ? 'bg-brand/10 text-ink ring-1 ring-brand/30 dark:bg-brand/20 dark:ring-brand/40'
+                          : 'text-ink-2 hover:bg-slate-900/[0.05] hover:text-ink dark:hover:bg-white/[0.07]'
                       }`}
                     >
+                      {estaAtivo && <span aria-hidden="true" className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r bg-brand-300" />}
                       <item.icone aria-hidden="true" className={`h-[18px] w-[18px] shrink-0 ${estaAtivo ? 'text-brand-300' : 'text-ink-3 group-hover:text-ink-2'}`} />
                       <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
                         <span className="truncate">{t(`itens.${item.chave}`)}</span>

@@ -33,6 +33,7 @@ export default function BuscaTermos({
   rotuloCampo,
   estilo,
   multilingue = false,
+  autoFoco = false,
 }: {
   catalogo: ItemCatalogo[]
   selecionados: TermoBusca[]
@@ -53,6 +54,11 @@ export default function BuscaTermos({
    * no maximo 10). Cada sugestao diz por qual texto do DeCS foi achada.
    */
   multilingue?: boolean
+  /**
+   * Pesquisa avancada (15/12/2026): foca o campo ao montar, para a pessoa ja
+   * poder digitar assim que a tela abre. Nos outros usos fica desligado.
+   */
+  autoFoco?: boolean
 }) {
   const t = useTranslations('BuscaTermos')
   // idioma da interface (pt/en/es/fr): a Pesquisa avancada so sugere termos do
@@ -112,6 +118,13 @@ export default function BuscaTermos({
   useEffect(() => {
     listaRef.current?.querySelector<HTMLElement>(`[data-indice="${cursor}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [cursor])
+  // 15/12/2026: ao abrir a tela (autoFoco), o campo ja fica selecionado e pronto
+  // para digitar. Roda so na montagem e SO se nada ainda estiver focado, para
+  // nao roubar o foco de quem ja clicou em outro campo enquanto a tela carrega.
+  useEffect(() => {
+    const nadaFocado = !document.activeElement || document.activeElement === document.body
+    if (autoFoco && nadaFocado) campoRef.current?.focus()
+  }, [autoFoco])
   const sugestoes = useMemo(() => {
     const achados: (ItemCatalogo | SugestaoDecs)[] = procurarNoCatalogo(catalogo, consulta, LIMITE_SUGESTOES).filter(
       (i) => !escolhidos.has(token(i)),

@@ -198,6 +198,11 @@ describe('filtros e pesquisa', () => {
     expect(document.activeElement).toBe(screen.getByRole('spinbutton', { name: 'Idade mín.' }))
   })
 
+  it('15/12 (Etapa 3): o campo "Buscar por termos" ja vem focado ao abrir a tela', async () => {
+    await abrir(rotasPadrao())
+    expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Buscar por termos' }))
+  })
+
   it('23/11: denticao, situacao do dente e estrutura fora dos dentes viram filtros da pesquisa', async () => {
     const usuario = userEvent.setup()
     const servidor = await abrir(rotasPadrao())
