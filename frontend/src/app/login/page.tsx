@@ -275,7 +275,7 @@ export default function LoginPage() {
 
       {/* barra superior: marca e idioma */}
       <header className="relative z-20 flex h-12 items-center justify-between border-b border-white/10 bg-black/60 px-4 backdrop-blur-xs lg:fixed lg:inset-x-0 lg:top-0">
-        <Logo variante="navbar" className="[&_span]:text-white" />
+        <Logo variante="navbar" fundoEscuro />
         <SeletorIdioma />
       </header>
 
