@@ -483,7 +483,7 @@ export default function ColunaFichaCuradoria({
   const finais = (
     <>
       {acoesFinais && (
-        <div data-etapa="aprovar" className={`scroll-my-6 rounded-xl ${etapaAtiva === 'aprovar' ? `relative z-10 ${horizontal ? '' : 'zoom-[1.5]'}` : ''}`}>
+        <div data-etapa="aprovar" className={`scroll-my-6 rounded-xl ${etapaAtiva === 'aprovar' ? 'relative z-10' : ''}`}>
           {acoesFinais}
         </div>
       )}
@@ -593,10 +593,15 @@ export default function ColunaFichaCuradoria({
         {modo === 'completa' && secaoErro}
         {modo === 'completa' && secaoDescricao}
         {secaoObservacoes}
-        {finais}
         {/* espaco no fim: o ultimo item tambem consegue rolar ate o topo */}
         <div className="h-[40vh]" aria-hidden="true" />
       </div>
+      {/* 15/12/2026 (Etapa 3, item #5 do documento do Luciano): as acoes
+          (Salvar · Aprovar · 2a opiniao) ficam FIXAS no rodape do painel,
+          sempre visiveis, em vez de rolarem junto com a ficha. */}
+      {(acoesFinais || erro || rascunhoSalvo) && (
+        <div className="shrink-0 border-t border-base-border pt-2">{finais}</div>
+      )}
     </div>
   )
 }
