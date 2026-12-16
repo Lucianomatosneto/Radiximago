@@ -258,7 +258,11 @@ export default function AnotacoesImagem({ curationId, filaVisivel, semBotaoNova 
       })
       if (resposta.ok) {
         const dados = await resposta.json()
-        setAnotacoes(dados.itens ?? [])
+        // 16/12/2026: a rota /annotations devolve TAMBÉM as marcações por forma
+        // (item 6). Aqui tratamos só as NOTAS DE TEXTO (forma vazia); as formas
+        // têm o seu próprio overlay (CamadaMarcacoesNativo + useMarcacoesPessoais).
+        const itens = (dados.itens ?? []).filter((a: { forma?: string | null }) => !a.forma)
+        setAnotacoes(itens)
       }
     } catch {
       // sem anotacoes carregadas, a imagem so fica sem marcadores - nao e critico

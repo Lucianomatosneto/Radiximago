@@ -21,10 +21,16 @@ vi.mock('../../../../frontend/src/components/visualizador/EtiquetaMarcacoes', ()
   default: ({ item }: { item: { curation_id: number } }) => <p>ficha da imagem {item.curation_id}</p>,
 }))
 vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D', () => ({
-  default: forwardRef<unknown, { estudo: string; aoInfoCalibracao?: (i: unknown) => void }>(({ estudo, aoInfoCalibracao }, ref) => {
+  default: forwardRef<unknown, { estudo: string; aoInfoCalibracao?: (i: unknown) => void; permitirDesenho?: boolean; onCriarMarcacao?: (m: unknown) => void }>(({ estudo, aoInfoCalibracao, permitirDesenho, onCriarMarcacao }, ref) => {
     useEffect(() => { aoInfoCalibracao?.({ serie: `serie-de-${estudo}`, calibracao: null, pixelArquivoMm: null }) }, [estudo, aoInfoCalibracao])
     useImperativeHandle(ref, () => ({ girar: () => {}, medidas: () => [{ uid: 'd1', tipo: 'distancia', valor: 200, unidade: 'px' }], recarregar: () => {} }), [])
-    return <span data-visor-nativo={estudo}>visor nativo {estudo}</span>
+    return (
+      <span data-visor-nativo={estudo}>visor nativo {estudo}
+        {permitirDesenho && (
+          <button type="button" data-desenhar onClick={() => onCriarMarcacao?.({ id: 'novo', tipo: 'oval', x: 0.2, y: 0.2, largura: 0.2, altura: 0.2 })}>desenhar</button>
+        )}
+      </span>
+    )
   }),
 }))
 vi.mock('../../../../frontend/src/components/segmentacao/PintorSegmentacao', () => ({
@@ -331,4 +337,49 @@ it('pintar estruturas: sem permissao, o botao de pintar nao aparece', () => {
   servidorFalso({})
   montarTela(<VisualizacaoSelecionadas itens={[item2d()] as never} onFechar={() => {}} onTrabalhar={() => {}} />)
   expect(screen.queryByRole('button', { name: 'Pintar estruturas' })).toBeNull()
+})
+
+// ---- Marcações pessoais por forma (item 6, 16/12/2026) ----
+function soEstudo() {
+  return item(1, { viewer_url: 'https://x/viewer?StudyInstanceUIDs=1.2.3', tipo_radiografia: 'panoramica' })
+}
+
+it('modo "Marcar (pessoal)": o botão abre o painel (vazio por padrão)', async () => {
+  servidorFalso({ 'GET /annotations/101': { corpo: { itens: [] } } })
+  montarTela(<VisualizacaoSelecionadas itens={[soEstudo()] as never} onFechar={vi.fn()} onTrabalhar={vi.fn()} />)
+  const botao = await screen.findByRole('button', { name: 'Marcar (pessoal)' })
+  expect(screen.queryByText('Minhas marcações')).toBeNull()
+  fireEvent.click(botao)
+  expect(await screen.findByText('Minhas marcações')).toBeTruthy()
+  expect(screen.getByText('Nenhuma marcação pessoal ainda.')).toBeTruthy()
+})
+
+it('desenhar no modo marcar cria a marcação pessoal (POST /annotations)', async () => {
+  const servidor = servidorFalso({
+    'GET /annotations/101': { corpo: { itens: [] } },
+    'POST /annotations/101': { status: 200, corpo: { id: 9, forma: 'oval', geometria: { tipo: 'oval', x: 0.2, y: 0.2, largura: 0.2, altura: 0.2 }, descritor_codigo: null, descritor_rotulo: null } },
+  })
+  montarTela(<VisualizacaoSelecionadas itens={[soEstudo()] as never} onFechar={vi.fn()} onTrabalhar={vi.fn()} />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Marcar (pessoal)' }))
+  // o visor (mock) mostra o botão "desenhar" só quando permitirDesenho está ligado
+  fireEvent.click(await screen.findByText('desenhar'))
+  await waitFor(() => expect(servidor.alteracoes().some((m) => m.metodo === 'POST' && m.caminho === '/annotations/101')).toBe(true))
+  const post = servidor.alteracoes().find((m) => m.metodo === 'POST')
+  expect((post?.corpo as { forma?: string }).forma).toBe('oval')
+})
+
+it('carrega marcação pessoal salva, mostra o descritor, troca (PUT) e remove (DELETE)', async () => {
+  const servidor = servidorFalso({
+    'GET /annotations/101': { corpo: { itens: [{ id: 7, forma: 'oval', geometria: { tipo: 'oval', x: 0.1, y: 0.1, largura: 0.2, altura: 0.2 }, descritor_codigo: 'carie', descritor_rotulo: 'Cárie' }] } },
+    'PUT /annotations/7': { status: 200, corpo: {} },
+    'DELETE /annotations/7': { status: 204 },
+  })
+  montarTela(<VisualizacaoSelecionadas itens={[soEstudo()] as never} onFechar={vi.fn()} onTrabalhar={vi.fn()} />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Marcar (pessoal)' }))
+  const sel = await screen.findByLabelText('Descritor oficial (opcional)') as HTMLSelectElement
+  expect(sel.value).toBe('carie')
+  fireEvent.change(sel, { target: { value: 'lesao_periapical' } })
+  await waitFor(() => expect(servidor.alteracoes().some((m) => m.metodo === 'PUT' && m.caminho === '/annotations/7')).toBe(true))
+  fireEvent.click(screen.getByRole('button', { name: 'Remover marcação' }))
+  await waitFor(() => expect(servidor.alteracoes().some((m) => m.metodo === 'DELETE' && m.caminho === '/annotations/7')).toBe(true))
 })

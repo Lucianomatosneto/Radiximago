@@ -5031,7 +5031,14 @@
     "tamanhoReal": "Taille réelle (plein écran)",
     "minimizar": "Réduire (retour à la mosaïque)",
     "esconderControles": "Masquer les commandes",
-    "mostrarControles": "Afficher les commandes"
+    "mostrarControles": "Afficher les commandes",
+    "marcarPessoal": "Marquer (personnel)",
+    "marcarPessoalDica": "Dessinez une flèche, un ovale ou un rectangle comme note d’étude personnelle (vous seul la voyez).",
+    "marcacoesPessoaisTitulo": "Mes marquages",
+    "semMarcacoesPessoais": "Aucun marquage personnel pour l’instant.",
+    "descritorOpcional": "Descripteur officiel (facultatif)",
+    "semDescritor": "Sans descripteur",
+    "removerMarcacao": "Retirer le marquage"
   },
   "AvisoSessao": {
     "titulo": "Votre session se termine dans {tempo}",

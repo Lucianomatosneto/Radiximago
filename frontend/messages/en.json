@@ -5031,7 +5031,14 @@
     "tamanhoReal": "Actual size (full screen)",
     "minimizar": "Minimize (back to grid)",
     "esconderControles": "Hide the controls",
-    "mostrarControles": "Show the controls"
+    "mostrarControles": "Show the controls",
+    "marcarPessoal": "Mark (personal)",
+    "marcarPessoalDica": "Draw an arrow, oval or rectangle as a personal study note (only you see it).",
+    "marcacoesPessoaisTitulo": "My markings",
+    "semMarcacoesPessoais": "No personal markings yet.",
+    "descritorOpcional": "Official descriptor (optional)",
+    "semDescritor": "No descriptor",
+    "removerMarcacao": "Remove marking"
   },
   "AvisoSessao": {
     "titulo": "Your session ends in {tempo}",
