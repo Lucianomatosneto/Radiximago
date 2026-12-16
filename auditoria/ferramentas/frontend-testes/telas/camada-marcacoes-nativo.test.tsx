@@ -58,6 +58,18 @@ describe('CamadaMarcacoesNativo', () => {
     expect(tracejada).toBe(true)
   })
 
+  it('hover: cada marcação ganha um <title> com o descritor usado (achado_rotulo)', () => {
+    const comRotulo: Marcacao = { ...OVAL, achado_rotulo: 'Cárie em dentina' }
+    const { container } = render(
+      <CamadaMarcacoesNativo visor={visorFalso(VISTA)} marcacoes={[comRotulo]} mostrar />,
+    )
+    const titulos = Array.from(container.querySelectorAll('title')).map((el) => el.textContent)
+    expect(titulos.some((texto) => texto?.includes('Cárie em dentina'))).toBe(true)
+    // o grupo da marcação recebe o mouse (pointer-events) para o tooltip funcionar
+    const grupo = container.querySelector('title')?.parentElement as unknown as SVGGElement
+    expect((grupo as unknown as HTMLElement).style.pointerEvents).toBe('auto')
+  })
+
   it('sem vista (visor vazio): nao desenha nada', () => {
     const { container } = render(
       <CamadaMarcacoesNativo visor={visorFalso(null)} marcacoes={[OVAL]} sugeridas={[]} mostrar />,
