@@ -3310,6 +3310,12 @@
       "rotulo": "Type d’examen (facultatif)",
       "naoSei": "Je ne sais pas — le système reconnaît la tomodensitométrie et la panoramique",
       "explica": "Aide le curateur à choisir ce qu’il va curer. Il le vérifie et le corrige dans la curation."
+    },
+    "indicadorPassos": {
+      "aria": "Étapes d'envoi",
+      "arquivo": "Fichier",
+      "destino": "Destination",
+      "compartilhar": "Envoyer aussi à"
     }
   },
   "Grupos": {
