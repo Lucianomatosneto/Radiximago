@@ -163,6 +163,26 @@ it('quadro em foco com estudo 2D usa o visor nativo; os demais ficam estaticos (
   expect(screen.getByRole('separator').getAttribute('aria-valuenow')).toBe('50')
 })
 
+it('retrair tudo esconde todos os controles âmbar; "tamanho real" leva a 1x1', async () => {
+  servidorFalso({})
+  const comEstudo = item(1, { viewer_url: 'https://x/viewer?StudyInstanceUIDs=1.2.3', tipo_radiografia: 'panoramica' })
+  const semEstudo = item(2)
+  montarTela(<VisualizacaoSelecionadas itens={[comEstudo, semEstudo] as never} onFechar={vi.fn()} onTrabalhar={vi.fn()} />)
+  // começa com os controles visíveis e o "tamanho real" (são 2 imagens, não é 1x1)
+  expect(screen.getByRole('button', { name: 'Girar a imagem na tela' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Tamanho real (tela cheia)' })).toBeTruthy()
+  // RETRAIR: esconde girar e tamanho real; o botão vira "Mostrar os controles"
+  fireEvent.click(screen.getByRole('button', { name: 'Esconder os controles' }))
+  expect(screen.queryByRole('button', { name: 'Girar a imagem na tela' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Tamanho real (tela cheia)' })).toBeNull()
+  // MOSTRAR de novo traz os controles
+  fireEvent.click(screen.getByRole('button', { name: 'Mostrar os controles' }))
+  expect(screen.getByRole('button', { name: 'Girar a imagem na tela' })).toBeTruthy()
+  // TAMANHO REAL leva a 1x1 (e então o próprio botão some, pois já está em 1x1)
+  fireEvent.click(screen.getByRole('button', { name: 'Tamanho real (tela cheia)' }))
+  expect(screen.queryByRole('button', { name: 'Tamanho real (tela cheia)' })).toBeNull()
+})
+
 it('tomografia: o botao Image Studio aparece e abre a Estacao (entrada unica, 14/12)', async () => {
   const usuario = userEvent.setup()
   servidorFalso({})

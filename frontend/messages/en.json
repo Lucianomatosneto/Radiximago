@@ -5023,7 +5023,10 @@
     "pintarZoomMais": "Zoom in",
     "pintarZoomMenos": "Zoom out",
     "pintarZoomAjustar": "Fit to screen",
-    "pintarMover": "Pan"
+    "pintarMover": "Pan",
+    "tamanhoReal": "Actual size (full screen)",
+    "esconderControles": "Hide the controls",
+    "mostrarControles": "Show the controls"
   },
   "AvisoSessao": {
     "titulo": "Your session ends in {tempo}",
