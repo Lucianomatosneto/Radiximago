@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 // aqui. A navegacao fica no topo da coluna e as acoes no FIM da ficha
 // (depois de Observacoes internas), onde o holofote chega no passo Aprovar.
 // destaque do ultimo passo (holofote): a acao que o Enter vai fazer
-const DESTAQUE = 'relative z-10 scale-110 ring-4 ring-teal-300 shadow-[0_0_28px_rgba(45,212,191,.8)]'
+const DESTAQUE = 'relative z-10 scale-110 ring-4 ring-brand-300 shadow-[0_0_28px_rgb(var(--rgb-brand)/0.8)]'
 
 export default function BarraSuperiorCuradoria({
   posicaoAtual,
