@@ -428,7 +428,8 @@
       "altaQualidade": "calidad técnica óptima para la enseñanza"
     },
     "verTipos": "Ver tipos",
-    "voltarTipos": "Volver a los tipos"
+    "voltarTipos": "Volver a los tipos",
+    "semImagens": "Sin imágenes"
   },
   "ImagensRecebidas": {
     "titulo": "Imágenes recibidas",

@@ -59,7 +59,7 @@ export default function BancoImagensPage() {
               buscaNaBarra && (
                 <Link
                   href="/pesquisa"
-                  className="tela-entra flex items-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_8px_20px_-10px_rgba(37,99,235,.95)] transition hover:bg-blue-500"
+                  className="tela-entra flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white shadow-[0_8px_20px_-10px_rgb(var(--rgb-brand)/0.95)] transition hover:bg-brand-hover"
                 >
                   <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
                     <circle cx="11" cy="11" r="6.5" />
@@ -75,10 +75,10 @@ export default function BancoImagensPage() {
             {/* cabecalho */}
             <section className="mb-10 flex flex-col gap-7 xl:flex-row xl:items-end xl:justify-between">
               <div className="max-w-2xl">
-                <p className="tela-entra mb-3 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[.22em] text-teal-700 dark:text-teal-300">
+                <p className="tela-entra mb-3 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[.22em] text-brand dark:text-brand-300">
                   <span className="relative flex h-2 w-2" aria-hidden="true">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal-400 opacity-60 motion-reduce:animate-none" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-teal-400" />
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-60 motion-reduce:animate-none" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
                   </span>
                   {t('rotuloAcervo')}
                 </p>
@@ -101,7 +101,7 @@ export default function BancoImagensPage() {
                 <Link
                   ref={botaoBuscaRef}
                   href="/pesquisa"
-                  className="group flex items-center justify-center gap-2.5 self-center rounded-full bg-blue-600 px-7 py-3.5 text-[15px] font-semibold text-white shadow-[0_10px_26px_-10px_rgba(37,99,235,.95)] transition hover:bg-blue-500 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300"
+                  className="group flex items-center justify-center gap-2.5 self-center rounded-full bg-brand px-7 py-3.5 text-[15px] font-semibold text-white shadow-[0_10px_26px_-10px_rgb(var(--rgb-brand)/0.95)] transition hover:bg-brand-hover focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                   <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
                     <circle cx="11" cy="11" r="6.5" />

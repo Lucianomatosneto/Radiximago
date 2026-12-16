@@ -52,4 +52,20 @@ describe('categorias do Banco de imagens', () => {
     await usuario.click(screen.getByRole('button', { name: /Voltar aos tipos/ }))
     expect(screen.getByRole('button', { name: /Raio-X/ })).toBeTruthy()
   })
+
+  it('16/12 (#24): categoria com 0 imagens mostra "Sem imagens" e não é clicável', () => {
+    servidorFalso({})
+    const contagens = {
+      total: 15,
+      por_tipo_radiografia: { panoramica: 10, tomografia: 5, ressonancia: 0 },
+      por_achado_principal: {},
+      por_qualidade_tecnica: {},
+    } as unknown as Parameters<typeof GradeCategoriasImagens>[0]['contagens']
+    montarTela(<GradeCategoriasImagens contagens={contagens} />)
+    expect(screen.getAllByText('Sem imagens').length).toBeGreaterThanOrEqual(1)
+    // a Ressonância (0 imagens) deixa de ser um link para a pesquisa vazia
+    expect(screen.queryByRole('link', { name: /Ressonância/i })).toBeNull()
+    // Tomografia (com imagens) segue como link normal
+    expect(screen.getByRole('link', { name: /Tomografia/i })).toBeTruthy()
+  })
 })

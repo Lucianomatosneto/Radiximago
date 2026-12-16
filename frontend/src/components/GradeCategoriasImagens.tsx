@@ -133,6 +133,10 @@ function CartaoCategoria({ rotulo, destaque, contagem, total, indice, mostrarPer
   const numero = useContador(contagem)
   const fracao = contagem !== null && total ? contagem / total : 0
   const percentual = Math.round(fracao * 100)
+  // 16/12/2026 (#24): categoria de abertura direta (href) com ZERO imagens nao
+  // deve convidar a "Abrir" uma pesquisa vazia; mostra "Sem imagens" e nao e
+  // clicavel. "Ver tipos" (Raio-X, aoClicar) segue normal, pois tem subtipos.
+  const vazio = href !== undefined && contagem === 0
 
   // "Lanterna" colorida que segue o mouse dentro do cartao
   function aoMover(e: PointerEvent<HTMLElement>) {
@@ -177,17 +181,26 @@ function CartaoCategoria({ rotulo, destaque, contagem, total, indice, mostrarPer
         )}
         <div className="mt-2.5 flex items-center justify-between text-xs">
           <span className="text-ink-3">{mostrarPercentual && contagem !== null && total ? t('doAcervo', { pct: percentual }) : ' '}</span>
-          <span className="cartao-ver flex items-center gap-1 font-medium">
-            {chamada}
-            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
+          <span className={`flex items-center gap-1 font-medium ${vazio ? 'text-ink-3' : 'cartao-ver'}`}>
+            {vazio ? t('semImagens') : chamada}
+            {!vazio && (
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            )}
           </span>
         </div>
       </div>
     </>
   )
 
+  if (vazio) {
+    return (
+      <div onPointerMove={aoMover} style={estilo} className={`${classe} cursor-default opacity-80`} data-teste={dataTeste} aria-disabled="true">
+        {conteudo}
+      </div>
+    )
+  }
   if (aoClicar) {
     return (
       <button type="button" onClick={aoClicar} onPointerMove={aoMover} style={estilo} className={classe} data-teste={dataTeste}>
@@ -232,7 +245,7 @@ export default function GradeCategoriasImagens({ contagens }: Props) {
           <h2 id="grupo-tipoRadiografia" className="text-xs font-semibold uppercase tracking-[.18em] text-ink-2">
             {t('rotulos.tipoRadiografia')}
           </h2>
-          <span className="h-px flex-1 bg-linear-to-r from-teal-400/40 to-transparent" aria-hidden="true" />
+          <span className="h-px flex-1 bg-linear-to-r from-brand/40 to-transparent" aria-hidden="true" />
           {nivel === 'topo' && <span className="font-mono text-[11px] text-ink-4">03</span>}
         </div>
         <p className="mb-4 text-xs text-ink-3">{t('rotulos.odonto')}</p>
