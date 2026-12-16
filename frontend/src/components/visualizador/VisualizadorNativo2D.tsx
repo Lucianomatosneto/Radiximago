@@ -20,12 +20,12 @@ import CamadaSegmentacoesNativo from './CamadaSegmentacoesNativo'
 import type { Segmentacao } from '../../lib/segmentacoes'
 import CamadaDesenhoNativo from './CamadaDesenhoNativo'
 import type { Marcacao, TipoMarcacao } from '../../lib/marcacoes'
-import { Contrast, Move, ZoomIn, Layers, Ruler, Angle, RotateCcw, SunMoon, type LucideIcon } from 'lucide-react'
+import { Contrast, Move, ZoomIn, Layers, Ruler, Angle, RotateCcw, SunMoon, ChevronsRight, SlidersHorizontal, type LucideIcon } from 'lucide-react'
 
-// Grupos da barra (14/12/2026, pedido do Luciano "mais intuitiva"): cada botao
-// mostra o ICONE + o NOME, separado por uma divisoria entre VER e MEDIR (sem a
-// palavra do grupo escrita). "Passar imagens" (cortes) NAO entra: a radiografia
-// 2D e uma imagem unica, nao ha cortes para folhear.
+// Grupos da barra, separados por uma divisoria entre VER e MEDIR. 16/12/2026
+// (pedido do Luciano): cada botao mostra SO O ICONE; o nome aparece ao passar o
+// mouse (tooltip). "Passar imagens" (cortes) NAO entra: a radiografia 2D e uma
+// imagem unica, nao ha cortes para folhear.
 const GRUPOS_2D: { chave: 'ver' | 'medir'; ferramentas: NomeFerramenta2d[] }[] = [
   { chave: 'ver', ferramentas: ['janela', 'zoom', 'mover'] },
   { chave: 'medir', ferramentas: ['regua', 'angulo'] },
@@ -104,6 +104,9 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   const [tentativa, setTentativa] = useState(0)
   // 16/12/2026 (Etapa 3 lote 4): inversao de cores (negativo) ligada/desligada
   const [invertido, setInvertido] = useState(false)
+  // 16/12/2026 (pedido do Luciano): a barra pode ser RECOLHIDA inteira quando
+  // estiver atrapalhando a imagem; sobra so um pequeno punho no canto
+  const [barraRecolhida, setBarraRecolhida] = useState(false)
 
   useEffect(() => {
     let cancelado = false
@@ -181,55 +184,75 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
           usado pela caixa de dados sobreposta da Curadoria). 16/12/2026 (lote 4):
           ganhou inverter cores e restaurar. */}
       <div className="absolute right-2 top-2 z-10 flex max-w-[calc(100%-9rem)] flex-wrap items-stretch justify-end gap-1 rounded-md bg-black/70 p-1">
-        {GRUPOS_2D.map((g, gi) => (
-          <div key={g.chave} className="flex items-center gap-1">
-            {gi > 0 && <span aria-hidden="true" className="mx-0.5 h-6 w-px self-center bg-white/15" />}
-            {g.ferramentas.map((n) => {
-              const Icone = ICONE_FERRAMENTA[n]
-              return (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => escolher(n)}
-                  aria-pressed={ferramenta === n}
-                  title={t(n)}
-                  aria-label={t(n)}
-                  className={`flex items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium ${
-                    ferramenta === n ? 'bg-sky-600 text-white' : 'bg-white/10 text-white/80 hover:bg-white/20'
-                  }`}
-                >
-                  <Icone className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{t(n)}</span>
-                </button>
-              )
-            })}
-          </div>
-        ))}
-        {/* acoes de imagem: inverter cores (liga/desliga) e restaurar a vista */}
-        <span aria-hidden="true" className="mx-0.5 h-6 w-px self-center bg-white/15" />
+        {/* recolher/mostrar a barra inteira: quando a barra atrapalha a imagem,
+            o usuario recolhe tudo e sobra so este punho no canto */}
         <button
           type="button"
-          onClick={inverterCores}
-          aria-pressed={invertido}
-          title={t('inverter')}
-          aria-label={t('inverter')}
-          className={`flex items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium ${
-            invertido ? 'bg-sky-600 text-white' : 'bg-white/10 text-white/80 hover:bg-white/20'
-          }`}
+          onClick={() => setBarraRecolhida((v) => !v)}
+          aria-pressed={barraRecolhida}
+          aria-expanded={!barraRecolhida}
+          title={barraRecolhida ? t('mostrarBarra') : t('recolherBarra')}
+          aria-label={barraRecolhida ? t('mostrarBarra') : t('recolherBarra')}
+          className="group relative flex items-center rounded bg-white/10 p-1 text-white/80 hover:bg-white/20"
         >
-          <SunMoon className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{t('inverter')}</span>
+          {barraRecolhida ? <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" /> : <ChevronsRight className="h-4 w-4 shrink-0" aria-hidden="true" />}
+          <span aria-hidden="true" className="pointer-events-none absolute right-0 top-full z-20 mt-1 hidden whitespace-nowrap rounded bg-black/90 px-1.5 py-0.5 text-[10px] font-normal text-white group-hover:block">
+            {barraRecolhida ? t('mostrarBarra') : t('recolherBarra')}
+          </span>
         </button>
-        <button
-          type="button"
-          onClick={restaurarVista}
-          title={t('restaurar')}
-          aria-label={t('restaurar')}
-          className="flex items-center gap-1 rounded bg-white/10 px-1.5 py-1 text-[11px] font-medium text-white/80 hover:bg-white/20"
-        >
-          <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{t('restaurar')}</span>
-        </button>
+        {!barraRecolhida && (
+          <>
+            {GRUPOS_2D.map((g, gi) => (
+              <div key={g.chave} className="flex items-center gap-1">
+                {gi > 0 && <span aria-hidden="true" className="mx-0.5 h-6 w-px self-center bg-white/15" />}
+                {g.ferramentas.map((n) => {
+                  const Icone = ICONE_FERRAMENTA[n]
+                  return (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => escolher(n)}
+                      aria-pressed={ferramenta === n}
+                      title={t(n)}
+                      aria-label={t(n)}
+                      className={`group relative flex items-center rounded p-1 ${
+                        ferramenta === n ? 'bg-sky-600 text-white' : 'bg-white/10 text-white/80 hover:bg-white/20'
+                      }`}
+                    >
+                      <Icone className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span aria-hidden="true" className="pointer-events-none absolute right-0 top-full z-20 mt-1 hidden whitespace-nowrap rounded bg-black/90 px-1.5 py-0.5 text-[10px] font-normal text-white group-hover:block">{t(n)}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            ))}
+            {/* acoes de imagem: inverter cores (liga/desliga) e restaurar a vista */}
+            <span aria-hidden="true" className="mx-0.5 h-6 w-px self-center bg-white/15" />
+            <button
+              type="button"
+              onClick={inverterCores}
+              aria-pressed={invertido}
+              title={t('inverter')}
+              aria-label={t('inverter')}
+              className={`group relative flex items-center rounded p-1 ${
+                invertido ? 'bg-sky-600 text-white' : 'bg-white/10 text-white/80 hover:bg-white/20'
+              }`}
+            >
+              <SunMoon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span aria-hidden="true" className="pointer-events-none absolute right-0 top-full z-20 mt-1 hidden whitespace-nowrap rounded bg-black/90 px-1.5 py-0.5 text-[10px] font-normal text-white group-hover:block">{t('inverter')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={restaurarVista}
+              title={t('restaurar')}
+              aria-label={t('restaurar')}
+              className="group relative flex items-center rounded bg-white/10 p-1 text-white/80 hover:bg-white/20"
+            >
+              <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span aria-hidden="true" className="pointer-events-none absolute right-0 top-full z-20 mt-1 hidden whitespace-nowrap rounded bg-black/90 px-1.5 py-0.5 text-[10px] font-normal text-white group-hover:block">{t('restaurar')}</span>
+            </button>
+          </>
+        )}
       </div>
 
       {/* formas de desenho (so quando o curador pode marcar) */}
