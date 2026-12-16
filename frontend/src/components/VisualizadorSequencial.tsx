@@ -104,6 +104,11 @@ interface Props {
    *  da imagem (quadro ampliado) na metade direita; a coluna "Studies" do
    *  OHIF (miniaturas a esquerda) fica recolhida */
   descricaoAoLado?: boolean
+  /** 16/12/2026 (pedido do Luciano): abrir já no visor NATIVO (Cornerstone, com
+   *  todas as ferramentas) em vez do OHIF. Usado em "Compartilhadas comigo".
+   *  Só vale para imagem única com estudo DICOM; sem DICOM cai no padrão. O
+   *  alternador OHIF⇄nativo continua disponível. */
+  preferirNativo?: boolean
 }
 
 interface InfoSerie {
@@ -128,7 +133,7 @@ async function extrairErro(response: Response, generica: string): Promise<string
   return generica
 }
 
-export default function VisualizadorSequencial({ itens: itensRecebidos, indiceInicial, onFechar, descricaoAoLado = false }: Props) {
+export default function VisualizadorSequencial({ itens: itensRecebidos, indiceInicial, onFechar, descricaoAoLado = false, preferirNativo = false }: Props) {
   const router = useRouter()
   // GIRAR NO VISUALIZADOR (pedido de 20/10/2026):
   // - "R" (todos): gira so na tela, como o atalho do proprio OHIF;
@@ -167,8 +172,9 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   const [mensagem, setMensagem] = useState('')
   const [erro, setErro] = useState('')
   const [telaCheia, setTelaCheia] = useState(false)
-  // alternador beta: OHIF (padrao) x visor 2D nativo (so em imagem unica, nao na grade)
-  const [nativo, setNativo] = useState(false)
+  // alternador beta: OHIF (padrao) x visor 2D nativo (so em imagem unica, nao na
+  // grade). 16/12/2026: em "Compartilhadas comigo" ja comeca no nativo.
+  const [nativo, setNativo] = useState(preferirNativo)
   const [infoSerie, setInfoSerie] = useState<InfoSerie | null>(null)
   // tomografia: abre na Estacao; "Voltar" da Estacao guarda aqui qual imagem
   // a pessoa preferiu ver no visualizador antigo (OHIF)

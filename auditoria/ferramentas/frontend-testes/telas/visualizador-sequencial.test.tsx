@@ -189,10 +189,10 @@ function servidor(extras: Record<string, Rota> = {}) {
     ...extras,
   })
 }
-function abrir(itens: ItemSequencia[], opcoes: { indice?: number; descricaoAoLado?: boolean } = {}) {
+function abrir(itens: ItemSequencia[], opcoes: { indice?: number; descricaoAoLado?: boolean; preferirNativo?: boolean } = {}) {
   const fechar = vi.fn()
   const tela = montarTela(
-    <VisualizadorSequencial itens={itens} indiceInicial={opcoes.indice ?? 0} onFechar={fechar} descricaoAoLado={opcoes.descricaoAoLado} />
+    <VisualizadorSequencial itens={itens} indiceInicial={opcoes.indice ?? 0} onFechar={fechar} descricaoAoLado={opcoes.descricaoAoLado} preferirNativo={opcoes.preferirNativo} />
   )
   return { fechar, tela }
 }
@@ -226,6 +226,13 @@ afterEach(() => {
 describe('uma imagem por vez', () => {
   beforeEach(() => {
     window.innerWidth = 500 // tela estreita: comeca com 1 imagem
+  })
+
+  it('16/12 (Compartilhadas): preferirNativo abre já no visor nativo (Cornerstone)', () => {
+    servidor()
+    abrir([item(1, true)], { preferirNativo: true })
+    // sem clicar no alternador, o visor nativo (com estudo DICOM) ja aparece
+    expect(screen.getByTestId('stub-nativo')).toBeTruthy()
   })
 
   it('cabecalho, setas « » e do teclado, Esc e "Fechar"', async () => {

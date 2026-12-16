@@ -713,6 +713,7 @@ export default function CompartilhadasComigoPage() {
             setIndiceVisualizador(null)
           }}
           descricaoAoLado
+          preferirNativo
         />
       )}
     </div>
