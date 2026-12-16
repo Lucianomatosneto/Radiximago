@@ -291,8 +291,9 @@ describe('marcacoes locais da resposta', () => {
   it('mostra a camada de quem respondeu so no cartao que as trouxe', async () => {
     const local = { id: 'loc-1', tipo: 'oval', x: 0.2, y: 0.3, largura: 0.1, altura: 0.1, achado: 'carie' }
     await abrir(rotasPadrao({ 'GET /shares/recebidas': { corpo: { itens: [recebida(1, { marcacoes_locais: [local] }), recebida(2)] } } }))
-    const camada = cartao(1).querySelector('[data-marcacoes-locais]')
-    expect(camada?.getAttribute('aria-label')).toBe('Marcações locais de Professora 1')
+    // a camada de marcações locais monta um tick depois do carregamento: espera
+    await waitFor(() => expect(cartao(1).querySelector('[data-marcacoes-locais]')).not.toBeNull())
+    expect(cartao(1).querySelector('[data-marcacoes-locais]')?.getAttribute('aria-label')).toBe('Marcações locais de Professora 1')
     expect(cartao(2).querySelector('[data-marcacoes-locais]')).toBeNull()
   })
 })

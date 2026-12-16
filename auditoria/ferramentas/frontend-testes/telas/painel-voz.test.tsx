@@ -337,11 +337,12 @@ describe('duvidas: fala nao reconhecida espera a confirmacao do curador', () => 
   it('"Você quis dizer Cárie?": aceita, preenche e ensina a frase ao sistema', async () => {
     const usuario = userEvent.setup()
     const { s, aplicar, duvidas, aprendeu } = await falarDuvida()
-    expect(duvidas).toHaveBeenLastCalledWith(1)
+    // o contador de dúvidas é avisado num efeito; espera ele chegar a 1
+    await waitFor(() => expect(duvidas).toHaveBeenLastCalledWith(1))
     expect((screen.getByRole('checkbox', { name: /Lembrar esta correção/ }) as HTMLInputElement).checked).toBe(true)
     await usuario.click(screen.getByRole('button', { name: 'Você quis dizer Cárie?' }))
     expect(aplicar).toHaveBeenLastCalledWith({ ...FORM, termos: [1] })
-    expect(duvidas).toHaveBeenLastCalledWith(0)
+    await waitFor(() => expect(duvidas).toHaveBeenLastCalledWith(0))
     // o aviso so aparece depois que o servidor guardou a frase
     expect(await screen.findByText('Aprendido: “carry” será reconhecido da próxima vez.')).toBeTruthy()
     expect(aprendeu).toHaveBeenCalled()

@@ -23,10 +23,20 @@ const SCRIPT = readFileSync(resolve(__dirname, '../../../../ohif/app-config.temp
 // no fim de cada teste.
 type Ouvinte = [string, EventListenerOrEventListenerObject, boolean | AddEventListenerOptions | undefined]
 const ouvintes: Ouvinte[] = []
+// o script tambem pendura ouvintes no WINDOW (message/keydown/resize/wheel...);
+// guardamos para remover, senao sobram entre os testes e, somados a laços de
+// animacao, disparam depois do teste e quebram o ambiente ("document is not
+// defined").
+const ouvintesWin: Ouvinte[] = []
 
 afterEach(() => {
+  // descarta timers fake pendentes ANTES de voltar aos reais, para nenhum
+  // setInterval/setTimeout do script sobreviver ao fim do teste
+  vi.clearAllTimers()
   vi.useRealTimers()
+  vi.unstubAllGlobals()
   for (const [tipo, ouvinte, opcoes] of ouvintes.splice(0)) document.removeEventListener(tipo, ouvinte, opcoes)
+  for (const [tipo, ouvinte, opcoes] of ouvintesWin.splice(0)) window.removeEventListener(tipo, ouvinte, opcoes)
   document.body.innerHTML = ''
   localStorage.clear()
   delete (window as unknown as { commandsManager?: unknown }).commandsManager
@@ -35,15 +45,25 @@ afterEach(() => {
 function montar(html: string) {
   document.body.innerHTML = html
   vi.useFakeTimers()
+  // o script do OHIF inicia laços de requestAnimationFrame; em teste eles viram
+  // no-op para nao restar callback assincrono depois que o ambiente desmonta
+  vi.stubGlobal('requestAnimationFrame', () => 0)
+  vi.stubGlobal('cancelAnimationFrame', () => {})
   const pendurar = document.addEventListener.bind(document)
   const espia = vi.spyOn(document, 'addEventListener').mockImplementation(((tipo: string, ouvinte: EventListenerOrEventListenerObject, opcoes?: boolean | AddEventListenerOptions) => {
     ouvintes.push([tipo, ouvinte, opcoes])
     pendurar(tipo, ouvinte, opcoes)
   }) as typeof document.addEventListener)
+  const pendurarWin = window.addEventListener.bind(window)
+  const espiaWin = vi.spyOn(window, 'addEventListener').mockImplementation(((tipo: string, ouvinte: EventListenerOrEventListenerObject, opcoes?: boolean | AddEventListenerOptions) => {
+    ouvintesWin.push([tipo, ouvinte, opcoes])
+    pendurarWin(tipo, ouvinte, opcoes)
+  }) as typeof window.addEventListener)
   // eslint-disable-next-line no-new-func
   new Function(SCRIPT)()
   vi.advanceTimersByTime(2000)
   espia.mockRestore()
+  espiaWin.mockRestore()
 }
 
 describe('OHIF em portugues', () => {
