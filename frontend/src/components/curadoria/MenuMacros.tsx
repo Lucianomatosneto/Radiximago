@@ -83,7 +83,7 @@ export default function MenuMacros({
         onClick={() => setAberto((v) => !v)}
         aria-expanded={aberto}
         title={t('dica')}
-        className="flex items-center gap-1 rounded-full border border-violet-300/50 bg-violet-400/10 px-2.5 py-1 text-xs font-semibold text-violet-100 hover:bg-violet-400/20"
+        className="flex items-center gap-1 rounded-full border border-brand/50 bg-brand/10 px-2.5 py-1 text-xs font-semibold text-brand-300 hover:bg-brand/20"
       >
         ⚡ {t('botao')} <span className="text-[10px] opacity-70">▾</span>
       </button>
@@ -109,7 +109,7 @@ export default function MenuMacros({
                 {macros.length === 0 ? (
                   <>
                     {t('nenhumaAtiva')}{' '}
-                    <Link href="/macros" className="font-semibold text-teal-300 underline hover:text-teal-200">{t('abrirMacros')}</Link>
+                    <Link href="/macros" className="font-semibold text-brand-300 underline hover:text-brand-300">{t('abrirMacros')}</Link>
                   </>
                 ) : (
                   t('nenhuma')
@@ -153,12 +153,12 @@ export default function MenuMacros({
                 </button>
               </div>
             ) : (
-              <button type="button" onClick={() => { setCriando(true); setMensagem('') }} className="w-full rounded-lg px-2 py-1 text-left text-xs text-teal-200 hover:bg-white/5">
+              <button type="button" onClick={() => { setCriando(true); setMensagem('') }} className="w-full rounded-lg px-2 py-1 text-left text-xs text-brand-300 hover:bg-white/5">
                 + {t('salvarFichaComoMacro')}
               </button>
             )}
             {mensagem && <p className="mt-1 px-2 text-[11px] text-slate-300">{mensagem}</p>}
-            <Link href="/macros" target="_blank" rel="noopener" className="mt-1 block px-2 text-[11px] text-slate-400 hover:text-teal-200 hover:underline">
+            <Link href="/macros" target="_blank" rel="noopener" className="mt-1 block px-2 text-[11px] text-slate-400 hover:text-brand-300 hover:underline">
               {t('gerenciar')} →
             </Link>
           </div>
