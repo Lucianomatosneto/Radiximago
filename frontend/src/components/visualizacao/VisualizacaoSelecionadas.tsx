@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { Check, ChevronLeft, ChevronRight, Columns2, Eye, EyeOff, Grid2x2, Info, Lightbulb, Maximize2, Minimize2, Move, Paintbrush, PanelRightClose, PanelRightOpen, Palette, RotateCcw, RotateCw, Shapes, Square, SquareDashed, SunMedium, Wrench, X, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Columns2, Eye, EyeOff, Grid2x2, Info, Lightbulb, Maximize2, Minimize2, Move, Paintbrush, PanelRightClose, PanelRightOpen, Palette, PenLine, RotateCcw, RotateCw, Shapes, Square, SquareDashed, SunMedium, Trash2, Wrench, X, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react'
 import ImagemPrincipalMarcada from '../detalhe/ImagemPrincipalMarcada'
 import MiniaturaImagem from '../MiniaturaImagem'
 import EtiquetaMarcacoes from '../visualizador/EtiquetaMarcacoes'
@@ -34,6 +34,8 @@ import { estudoDe, ehVolumetrica } from '../../lib/viewerUrl'
 import VisualizadorNativo2D, { type VisorNativoHandle } from '../visualizador/VisualizadorNativo2D'
 import AcoesSelecao from '../pesquisa/AcoesSelecao'
 import AnotacoesImagem from '../detalhe/AnotacoesImagem'
+import { useMarcacoesPessoais } from '../../lib/marcacoesPessoais'
+import { OPCOES_ACHADO_MARCACAO, rotularAchadoMarcacao, type Marcacao } from '../../lib/marcacoes'
 import { usePinturaNaGrade } from '../segmentacao/PinturaNaGrade'
 import PintorSegmentacao, { type PintorHandle } from '../segmentacao/PintorSegmentacao'
 import CalibrarMedidas from '../estacao/CalibrarMedidas'
@@ -212,6 +214,24 @@ export default function VisualizacaoSelecionadas({
   const indicesPintaveis = useMemo(() => itens.flatMap((it, i) => (ehVolumetrica(it) ? [] : [i])), [itens])
   const item = itens[ativo]
   const lista = item?.marcacoes ?? []
+  // MARCACOES PESSOAIS (16/12/2026, item 6): seta/oval/retangulo do proprio
+  // usuario sobre a imagem em foco, com descritor oficial opcional "so como
+  // apoio". Pessoais e separadas da curadoria (ver lib/marcacoesPessoais). O
+  // desenho em si usa o modo do visor nativo (permitirDesenho/onCriarMarcacao).
+  const pessoais = useMarcacoesPessoais(item && !ehVolumetrica(item) ? item.curation_id : null)
+  const [marcandoPessoal, setMarcandoPessoal] = useState(false)
+  const botaoMarcarPessoal = () => (
+    <button
+      type="button"
+      onClick={() => setMarcandoPessoal((v) => !v)}
+      aria-pressed={marcandoPessoal}
+      title={t('marcarPessoalDica')}
+      aria-label={t('marcarPessoal')}
+      className={`pointer-events-auto flex items-center justify-center rounded-md border p-1.5 ${marcandoPessoal ? 'border-amber-300 bg-amber-300/25 text-amber-100' : 'border-amber-300/60 bg-black/70 text-amber-200 hover:border-amber-300'} ${FOCO}`}
+    >
+      <PenLine aria-hidden="true" className="h-4 w-4" />
+    </button>
+  )
   const marcacao = lista[Math.min(escolhida, Math.max(0, lista.length - 1))]
 
   // CALIBRACAO 2D (14/12/2026): o visor nativo informa a serie/calibracao da
@@ -468,13 +488,17 @@ export default function VisualizacaoSelecionadas({
                     onDoubleClick={() => { if (ehVolumetrica(it)) onTrabalhar(indice) }}
                     className="relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-xl bg-black ring-2 ring-teal-300/80"
                   >
-                    <VisualizadorNativo2D ref={nativoRef} estudo={estudoNativo} serie={null} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} holofote={holofote} aoInfoCalibracao={setInfoCalib} segmentacoes={pintura.dados(it.curation_id)} mostrarSegmentacoes={pintura.visivel(it.curation_id)} barraOculta={retraido} recolhivel={false} historicoEdicao className="h-full w-full" />
+                    <VisualizadorNativo2D ref={nativoRef} estudo={estudoNativo} serie={null} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} marcacoesPessoais={pessoais.lista} permitirDesenho={marcandoPessoal} onCriarMarcacao={(m: Marcacao) => void pessoais.criar(m)} holofote={holofote} aoInfoCalibracao={setInfoCalib} segmentacoes={pintura.dados(it.curation_id)} mostrarSegmentacoes={pintura.visivel(it.curation_id)} barraOculta={retraido} recolhivel={false} historicoEdicao className="h-full w-full" />
                     {/* ANOTACOES PESSOAIS (14/12): notas de texto do proprio
                         usuario sobre a imagem (privadas, separadas das marcacoes
                         do curador). O botao "+ Anotação" so aparece com a imagem
                         grande (50/50 ou 1 imagem); as notas ja feitas aparecem
                         sempre. Reusa o componente que ja grava no backend. */}
-                    <AnotacoesImagem curationId={it.curation_id} filaVisivel={false} semBotaoNova={retraido || !(painelAberto || grade === '1x1')} />
+                    {/* 16/12/2026: a CRIAÇÃO por texto foi substituída pelas
+                        marcações por forma (botão âmbar "Marcar"); o
+                        AnotacoesImagem fica só para EXIBIR/editar notas de texto
+                        antigas, sem o botão "+ Anotação" (semBotaoNova sempre). */}
+                    <AnotacoesImagem curationId={it.curation_id} filaVisivel={false} semBotaoNova />
                     {/* controles AMBAR (esquerda): girar so na tela e holofote
                         (escurece fora da marcacao). As ferramentas azuis ficam a
                         direita, dentro do proprio visor nativo. */}
@@ -507,6 +531,7 @@ export default function VisualizacaoSelecionadas({
                           {botaoMarcacoes()}
                           {botaoEstruturas(it.curation_id)}
                           {podeCalibrar && botaoPintar()}
+                          {botaoMarcarPessoal()}
                           {/* AMPLIAR / MINIMIZAR: em tela cheia (1x1) o botao vira
                               "minimizar" e volta ao layout anterior; nos demais,
                               "tamanho real" amplia esta imagem para a tela toda */}
@@ -526,6 +551,39 @@ export default function VisualizacaoSelecionadas({
                         </>
                       )}
                     </div>
+                    {/* PAINEL das marcações pessoais: descritor oficial opcional
+                        (apoio) e remover. Só no modo "Marcar". O desenho em si usa
+                        o seletor de forma do próprio visor (canto inferior). */}
+                    {marcandoPessoal && (
+                      <div className="pointer-events-auto absolute right-2 top-14 z-20 flex max-h-[70%] w-56 flex-col gap-1 overflow-y-auto rounded-lg border border-amber-300/50 bg-black/80 p-2 text-[11px] text-amber-50 backdrop-blur-sm">
+                        <p className="font-semibold text-amber-200">{t('marcacoesPessoaisTitulo')}</p>
+                        <p className="text-amber-100/70">{t('marcarPessoalDica')}</p>
+                        {pessoais.lista.length === 0 ? (
+                          <p className="italic text-amber-100/50">{t('semMarcacoesPessoais')}</p>
+                        ) : (
+                          pessoais.lista.map((mp, i) => (
+                            <div key={mp.anotacaoId} className="flex items-center gap-1 rounded-md bg-amber-300/10 p-1">
+                              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-400 text-[10px] font-bold text-slate-900">{i + 1}</span>
+                              <select
+                                value={mp.achado ?? ''}
+                                onChange={(e) => { const v = e.target.value; void pessoais.definirDescritor(mp, v || null, v ? rotularAchadoMarcacao(v) : null) }}
+                                aria-label={t('descritorOpcional')}
+                                className="min-w-0 flex-1 rounded border border-amber-300/40 bg-black/50 px-1 py-0.5 text-amber-50"
+                              >
+                                <option value="">{t('semDescritor')}</option>
+                                {OPCOES_ACHADO_MARCACAO.map((o) => (
+                                  <option key={o.valor} value={o.valor}>{rotularAchadoMarcacao(o.valor)}</option>
+                                ))}
+                              </select>
+                              <button type="button" onClick={() => void pessoais.remover(mp.anotacaoId)} title={t('removerMarcacao')} aria-label={t('removerMarcacao')}
+                                      className={`shrink-0 rounded p-1 text-amber-200 hover:text-red-300 ${FOCO}`}>
+                                <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    )}
                     <span className="pointer-events-none absolute bottom-2 left-2 z-10 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-100">
                       #{it.numero}
                     </span>

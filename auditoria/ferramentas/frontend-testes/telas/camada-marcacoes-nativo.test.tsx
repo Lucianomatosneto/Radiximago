@@ -49,6 +49,19 @@ describe('CamadaMarcacoesNativo', () => {
     expect(temRetEscuro).toBe(true)
   })
 
+  it('pessoais: desenha em ambar e aparece mesmo com mostrar=false (com descritor na dica)', () => {
+    const PESS: Marcacao = { id: 'p1', tipo: 'oval', x: 0.6, y: 0.6, largura: 0.2, altura: 0.2, achado_rotulo: 'Cárie em dentina' }
+    const { container } = render(
+      <CamadaMarcacoesNativo visor={visorFalso(VISTA)} marcacoes={[OVAL]} pessoais={[PESS]} mostrar={false} />,
+    )
+    // curador escondido (mostrar=false); a pessoal aparece => 1 selo, em ambar
+    const circulos = [...container.querySelectorAll('circle')]
+    expect(circulos.length).toBe(1)
+    expect(circulos[0].getAttribute('fill')).toBe('#FBBF24')
+    // a dica (tooltip) traz o descritor
+    expect([...container.querySelectorAll('title')].some((t) => (t.textContent ?? '').includes('Cárie em dentina'))).toBe(true)
+  })
+
   it('mostrar=false: esconde as do curador, mantem as sugeridas (tracejadas)', () => {
     const { container } = render(
       <CamadaMarcacoesNativo visor={visorFalso(VISTA)} marcacoes={[OVAL]} sugeridas={[SETA]} mostrar={false} />,

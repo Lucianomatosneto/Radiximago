@@ -5031,7 +5031,14 @@
     "tamanhoReal": "Tamaño real (pantalla completa)",
     "minimizar": "Minimizar (volver al mosaico)",
     "esconderControles": "Ocultar los controles",
-    "mostrarControles": "Mostrar los controles"
+    "mostrarControles": "Mostrar los controles",
+    "marcarPessoal": "Marcar (personal)",
+    "marcarPessoalDica": "Dibuje una flecha, óvalo o rectángulo como nota personal de estudio (solo usted la ve).",
+    "marcacoesPessoaisTitulo": "Mis marcaciones",
+    "semMarcacoesPessoais": "Aún no hay marcaciones personales.",
+    "descritorOpcional": "Descriptor oficial (opcional)",
+    "semDescritor": "Sin descriptor",
+    "removerMarcacao": "Quitar marcación"
   },
   "AvisoSessao": {
     "titulo": "Su sesión termina en {tempo}",

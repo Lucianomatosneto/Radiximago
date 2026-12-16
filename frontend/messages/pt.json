@@ -5031,7 +5031,14 @@
     "tamanhoReal": "Tamanho real (tela cheia)",
     "minimizar": "Minimizar (voltar ao mosaico)",
     "esconderControles": "Esconder os controles",
-    "mostrarControles": "Mostrar os controles"
+    "mostrarControles": "Mostrar os controles",
+    "marcarPessoal": "Marcar (pessoal)",
+    "marcarPessoalDica": "Desenhe seta, oval ou retângulo como nota pessoal de estudo (só você vê).",
+    "marcacoesPessoaisTitulo": "Minhas marcações",
+    "semMarcacoesPessoais": "Nenhuma marcação pessoal ainda.",
+    "descritorOpcional": "Descritor oficial (opcional)",
+    "semDescritor": "Sem descritor",
+    "removerMarcacao": "Remover marcação"
   },
   "AvisoSessao": {
     "titulo": "Sua sessão termina em {tempo}",

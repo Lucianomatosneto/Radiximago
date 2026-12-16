@@ -32,17 +32,23 @@ function descritorMarcacao(m: Marcacao): string {
 }
 
 const ROSA_SUGERIDA = '#F472B6'
+// marcacoes PESSOAIS (16/12/2026): cor ambar, distinta do curador (cor do
+// achado) e das sugeridas (rosa) - deixa claro que sao notas do proprio usuario
+const AMBAR_PESSOAL = '#FBBF24'
 
 export default function CamadaMarcacoesNativo({
   visor,
   marcacoes,
   sugeridas = [],
+  pessoais = [],
   mostrar,
   holofote = false,
 }: {
   visor: Visor2d | null
   marcacoes: Marcacao[]
   sugeridas?: Marcacao[]
+  /** marcacoes PESSOAIS do usuario (apoio de estudo) - sempre visiveis, ambar */
+  pessoais?: Marcacao[]
   /** mostra/esconde as marcacoes do curador (as sugeridas aparecem sempre) */
   mostrar: boolean
   /** escurece a imagem fora das marcacoes (destaque da lesao) */
@@ -74,6 +80,11 @@ export default function CamadaMarcacoesNativo({
   // so as formas FECHADAS (oval/retangulo) "furam" o escuro do holofote; setas
   // nao tem area, entao nao recortam nada
   const furos = itensG.filter(({ g }) => !g.seta)
+  // marcacoes pessoais: numeradas a parte, sempre visiveis (independem do
+  // `mostrar`, que e so das marcacoes do curador)
+  const pessoaisG = pessoais
+    .map((m, i) => ({ m, numero: i + 1, g: geometriaMarcacao(m, paraTela) }))
+    .filter(({ g }) => Number.isFinite(g.selo[0]) && Number.isFinite(g.pontos[0]?.[0]))
 
   return (
     <svg
@@ -114,6 +125,21 @@ export default function CamadaMarcacoesNativo({
             />
             {g.seta && <path d={g.seta.ponta} fill="none" stroke={cor} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />}
             <circle cx={g.selo[0]} cy={g.selo[1]} r={11} fill={cor} stroke="#0b1220" strokeWidth={2} />
+            <text x={g.selo[0]} y={g.selo[1]} textAnchor="middle" dominantBaseline="central" fontSize={12} fontWeight={700} fill="#0b1220">
+              {numero}
+            </text>
+          </g>
+        )
+      })}
+      {pessoaisG.map(({ m, numero, g }, k) => {
+        const descritor = descritorMarcacao(m)
+        const dica = descritor ? `${numero}. ${descritor}` : `${numero}`
+        return (
+          <g key={m.id ?? `p${k}`} style={{ pointerEvents: 'auto' }}>
+            <title>{dica}</title>
+            <path d={g.caminho} fill="none" stroke={AMBAR_PESSOAL} strokeWidth={2} />
+            {g.seta && <path d={g.seta.ponta} fill="none" stroke={AMBAR_PESSOAL} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />}
+            <circle cx={g.selo[0]} cy={g.selo[1]} r={11} fill={AMBAR_PESSOAL} stroke="#0b1220" strokeWidth={2} />
             <text x={g.selo[0]} y={g.selo[1]} textAnchor="middle" dominantBaseline="central" fontSize={12} fontWeight={700} fill="#0b1220">
               {numero}
             </text>
