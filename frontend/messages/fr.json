@@ -802,7 +802,9 @@
         "azul": "Bleu",
         "roxo": "Violet",
         "laranja": "Orange"
-      }
+      },
+      "desfazer": "Annuler",
+      "refazer": "Rétablir"
     },
     "layout": {
       "titulo": "Disposition de l’écran : combien d’images côte à côte",

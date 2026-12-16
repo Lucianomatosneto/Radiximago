@@ -225,3 +225,49 @@ describe('editar e excluir', () => {
     expect(screen.queryByText('Não foi possível excluir a anotação.')).toBeNull() // abrir a edicao limpa o aviso antigo
   })
 })
+
+describe('desfazer / refazer (criar e apagar)', () => {
+  it('os botoes so aparecem quando ha historico', async () => {
+    abrir()
+    await screen.findByRole('button', { name: '+ Anotação' })
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Refazer' })).toBeNull()
+  })
+
+  it('desfazer uma anotacao recem-criada a apaga no servidor; refazer a recria', async () => {
+    const usuario = userEvent.setup()
+    const servidor = abrir({
+      'POST /annotations/7': (p) => ({ status: 201, corpo: { ...MARCADOR, id: 50, ...(p.corpo as object) } }),
+      'DELETE /annotations/50': { status: 204 },
+    })
+    const caixa = await novaNoPonto(usuario, [100, 50])
+    await usuario.type(caixa, 'Para desfazer')
+    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    expect(await screen.findByTitle('Para desfazer')).toBeTruthy()
+
+    await usuario.click(screen.getByRole('button', { name: 'Desfazer' }))
+    await waitFor(() => expect(screen.queryByTitle('Para desfazer')).toBeNull())
+    expect(servidor.alteracoes().some((m) => m.metodo === 'DELETE' && m.caminho === '/annotations/50')).toBe(true)
+
+    await usuario.click(screen.getByRole('button', { name: 'Refazer' }))
+    expect(await screen.findByTitle('Para desfazer')).toBeTruthy()
+    expect(servidor.alteracoes().filter((m) => m.metodo === 'POST' && m.caminho === '/annotations/7').length).toBe(2)
+  })
+
+  it('desfazer uma exclusao recria a anotacao no servidor', async () => {
+    const usuario = userEvent.setup()
+    const servidor = abrir({
+      'DELETE /annotations/2': { status: 204 },
+      'POST /annotations/7': (p) => ({ status: 201, corpo: { ...MARCADOR, id: 60, ...(p.corpo as object) } }),
+    })
+    const marcador = (await screen.findByTitle('Rever esta área')).parentElement as HTMLElement
+    await usuario.click(within(marcador).getByTitle('Excluir esta anotação'))
+    await waitFor(() => expect(screen.queryByTitle('Rever esta área')).toBeNull())
+
+    await usuario.click(screen.getByRole('button', { name: 'Desfazer' }))
+    expect(await screen.findByTitle('Rever esta área')).toBeTruthy()
+    const posts = servidor.alteracoes().filter((m) => m.metodo === 'POST' && m.caminho === '/annotations/7')
+    expect(posts.length).toBe(1)
+    expect(posts[0].corpo).toMatchObject({ texto: 'Rever esta área' })
+  })
+})

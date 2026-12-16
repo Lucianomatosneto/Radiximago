@@ -802,7 +802,9 @@
         "azul": "Azul",
         "roxo": "Morado",
         "laranja": "Naranja"
-      }
+      },
+      "desfazer": "Deshacer",
+      "refazer": "Rehacer"
     },
     "layout": {
       "titulo": "Diseño de la pantalla: cuántas imágenes lado a lado",

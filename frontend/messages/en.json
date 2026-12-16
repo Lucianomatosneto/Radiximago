@@ -802,7 +802,9 @@
         "azul": "Blue",
         "roxo": "Purple",
         "laranja": "Orange"
-      }
+      },
+      "desfazer": "Undo",
+      "refazer": "Redo"
     },
     "layout": {
       "titulo": "Screen layout: how many images side by side",

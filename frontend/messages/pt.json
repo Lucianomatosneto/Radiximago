@@ -802,7 +802,9 @@
         "azul": "Azul",
         "roxo": "Roxo",
         "laranja": "Laranja"
-      }
+      },
+      "desfazer": "Desfazer",
+      "refazer": "Refazer"
     },
     "layout": {
       "titulo": "Layout da tela: quantas imagens lado a lado",
