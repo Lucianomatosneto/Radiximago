@@ -1061,7 +1061,8 @@
       "faixaAnonimizacaoAcao": "Go to anonymization",
       "progresso": "{feitas} of {total}",
       "salvoHaSegundos": "Saved {s}s ago",
-      "salvoHaMinutos": "Saved {min}min ago"
+      "salvoHaMinutos": "Saved {min}min ago",
+      "indice": "Form index"
     },
     "dadosSobrepostos": {
       "status": "Status",

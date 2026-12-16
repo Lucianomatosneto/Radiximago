@@ -1061,7 +1061,8 @@
       "faixaAnonimizacaoAcao": "Ir para anonimização",
       "progresso": "{feitas} de {total}",
       "salvoHaSegundos": "Salvo há {s} s",
-      "salvoHaMinutos": "Salvo há {min} min"
+      "salvoHaMinutos": "Salvo há {min} min",
+      "indice": "Índice da ficha"
     },
     "dadosSobrepostos": {
       "status": "Status",
