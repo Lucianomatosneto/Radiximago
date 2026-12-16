@@ -45,6 +45,9 @@ const SO_ADMIN_INSTITUICAO = ['minhaInstituicao']
 beforeEach(() => {
   nav.caminho = '/banco-imagens'
   vi.useRealTimers()
+  // 15/12/2026: o padrao no PC agora e ABERTO; cada teste comeca sem
+  // preferencia salva, e os testes do trilho recolhido salvam '1' de proposito.
+  window.localStorage.clear()
 })
 afterEach(() => cleanup())
 
@@ -114,6 +117,7 @@ describe('grupos: convites e pedidos esperando resposta (17/11/2026)', () => {
   })
 
   it('menu recolhido: um ponto no icone de "Grupos"', async () => {
+    window.localStorage.setItem('radix-menu-recolhido', '1') // simula quem escolheu recolher
     abrir('estudante', undefined, { 'GET /grupos/pendencias': { corpo: { convites: 1, pedidos: 0 } } }, true)
     const link = await screen.findByRole('link', { name: 'Grupos' })
     await waitFor(() => expect(link.querySelector('span.bg-brand')).not.toBeNull())
@@ -167,6 +171,7 @@ describe('menu recolhido', () => {
   it('a tela pede o menu recolhido: so icones com o nome; abre e recolhe de novo', async () => {
     const usuario = userEvent.setup()
     nav.caminho = '/compartilhadas-comigo'
+    window.localStorage.setItem('radix-menu-recolhido', '1') // simula quem escolheu recolher
     abrir('estudante', { corpo: { quantidade: 2 } }, {}, true)
     const menu = screen.getByRole('complementary', { name: 'Navegação' })
     await within(menu).findByRole('link', { name: 'Enviar imagem' })
@@ -181,11 +186,11 @@ describe('menu recolhido', () => {
     expect(screen.getByRole('button', { name: 'Abrir o menu de navegação' })).toBeTruthy()
   })
 
-  it('P7 (13/12/2026): por padrão a coluna começa recolhida (sem preferência salva)', async () => {
+  it('15/12/2026 (revê P7): no computador a coluna abre por padrão (sem preferência salva)', async () => {
     window.localStorage.removeItem('radix-menu-recolhido')
     servidorFalso({ 'GET /auth/me': { corpo: sessao('estudante') }, 'GET /shares/recebidas/novas': { corpo: { quantidade: 0 } } })
     montarTela(<Sidebar />)
-    expect(await screen.findByRole('button', { name: 'Abrir o menu de navegação' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Recolher o menu de navegação' })).toBeTruthy()
   })
 
   it('tela estreita (celular): comeca recolhido em qualquer tela', async () => {
@@ -218,6 +223,7 @@ describe('menu recolhido', () => {
   })
 
   it('busca de telas: filtra os itens, Esc limpa e Ctrl+K leva ate a busca (abrindo o menu recolhido)', async () => {
+    window.localStorage.setItem('radix-menu-recolhido', '1') // comeca recolhido para o Ctrl+K abrir
     abrir('curador', undefined, {}, true)
     await screen.findByRole('link', { name: 'Curadoria' })
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
@@ -316,10 +322,13 @@ describe('clique na borda do item (A1)', () => {
     expect(curadoria.className).not.toMatch(/from-|bg-linear/) // sem uma cor por item
   })
 
-  it('item da tela atual: capsula de vidro com borda e icone na cor da marca; os demais neutros', async () => {
+  it('item da tela atual: destaque na cor da marca (fundo + barrinha) e icone na cor da marca; os demais neutros', async () => {
     abrir('administrador')
     const ativo = await screen.findByRole('link', { current: 'page' })
-    expect(ativo.className).toMatch(/dark:border-white\/30/)
+    // 15/12/2026: deixou de ser a capsula branca; agora fundo e barrinha na cor
+    // da marca (seguem o tema)
+    expect(ativo.className).toMatch(/bg-brand\/10/)
+    expect(ativo.querySelector('span.bg-brand-300')).toBeTruthy() // barrinha a esquerda
     expect(ativo.querySelector('svg.text-brand-300')).toBeTruthy()
     const outros = screen.getAllByRole('link').filter((l) => l !== ativo && !l.getAttribute('aria-current'))
     expect(outros.every((l) => !l.querySelector('svg.text-brand-300'))).toBe(true)
