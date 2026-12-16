@@ -167,10 +167,10 @@ export default function RevisaoIndependentePage() {
         <Topbar />
         <main className="flex-1 space-y-5 overflow-y-auto p-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-teal-700 dark:text-teal-300">{t('sobretitulo')}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-brand dark:text-brand-300">{t('sobretitulo')}</p>
             <h1 className="titulo-pagina tela-entra">{t('titulo')}</h1>
             <p className="mt-1 max-w-3xl text-sm text-slate-400">{t('subtitulo')}</p>
-            <Link href="/vocabulario/ligacoes" className="mt-2 inline-block text-sm text-teal-700 underline dark:text-teal-300">
+            <Link href="/vocabulario/ligacoes" className="mt-2 inline-block text-sm text-brand underline dark:text-brand-300">
               {t('verCuradoria')}
             </Link>
           </div>
@@ -263,7 +263,7 @@ export default function RevisaoIndependentePage() {
                   <label className="block text-sm text-ink">
                     {t('comentario')}
                     <textarea
-                      className="mt-1 min-h-[3.5rem] w-full rounded-lg border border-teal-500/40 bg-teal-100/70 px-2.5 py-1.5 text-sm text-ink dark:bg-teal-600/20"
+                      className="mt-1 min-h-[3.5rem] w-full rounded-lg border border-brand/40 bg-brand-50/70 px-2.5 py-1.5 text-sm text-ink dark:bg-brand/20"
                       maxLength={1000}
                       value={comentario}
                       onChange={(e) => setComentario(e.target.value)}

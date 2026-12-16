@@ -121,7 +121,7 @@ export default function NavegadorDescritores({
           placeholder={t('buscarCurto')}
           aria-label={t('buscar')}
           title={t('buscar')}
-          className="min-w-56 flex-1 rounded-lg border border-teal-500/40 bg-teal-100/70 px-3 py-1.5 text-sm text-ink outline-hidden placeholder:text-slate-500 focus:border-brand dark:bg-teal-600/20"
+          className="min-w-56 flex-1 rounded-lg border border-brand/40 bg-brand-50/70 px-3 py-1.5 text-sm text-ink outline-hidden placeholder:text-slate-500 focus:border-brand dark:bg-brand/20"
         />
         <SetasDescritor total={total} posicao={posicao} onIr={onIr} />
       </div>
@@ -168,7 +168,7 @@ export function OutrosIdiomas({
         aria-expanded={aberto}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => setAberto((a) => !a)}
-        className={`inline-flex items-center gap-1 rounded-full border border-teal-400/40 text-teal-700 hover:bg-teal-400/10 dark:text-teal-200 ${
+        className={`inline-flex items-center gap-1 rounded-full border border-brand/40 text-brand hover:bg-brand/10 dark:text-brand-300 ${
           compacto ? 'px-1.5 py-0 text-[11px]' : 'px-2 py-0.5 text-xs'
         }`}
         data-teste="outros-idiomas"

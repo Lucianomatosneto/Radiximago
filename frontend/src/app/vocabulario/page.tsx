@@ -334,7 +334,7 @@ export default function VocabularioPage() {
 
   const caixa = 'rounded-2xl border border-base-border bg-base-surface p-5'
   const entrada =
-    'w-full rounded-lg border border-teal-500/40 bg-teal-100/70 px-2.5 py-1.5 text-sm text-ink outline-hidden focus:border-brand dark:bg-teal-600/20'
+    'w-full rounded-lg border border-brand/40 bg-brand-50/70 px-2.5 py-1.5 text-sm text-ink outline-hidden focus:border-brand dark:bg-brand/20'
   const botao = 'rounded-lg border border-base-border px-3 py-1.5 text-sm text-slate-200 hover:border-brand hover:text-brand-300'
   const botaoPrincipal = 'rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-50'
 
@@ -355,18 +355,18 @@ export default function VocabularioPage() {
         <main className="flex-1 space-y-6 overflow-y-auto p-6">
           <div>
             <h1 className="titulo-pagina tela-entra">
-              {t('tituloPrefixo')} <span className="text-teal-600 dark:text-teal-300">{t('tituloDestaque')}</span>
+              {t('tituloPrefixo')} <span className="text-brand dark:text-brand-300">{t('tituloDestaque')}</span>
             </h1>
             <p className="mt-1 max-w-3xl text-sm text-slate-400">{t('subtitulo')}</p>
             {/* DeCS F5 (07/12/2026): conferencia das ligacoes ao DeCS e a fonte oficial */}
             <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              <Link href="/vocabulario/ligacoes" className="text-teal-700 underline hover:text-teal-500 dark:text-teal-300">
+              <Link href="/vocabulario/ligacoes" className="text-brand underline hover:text-brand-hover dark:text-brand-300">
                 {t('abrirLigacoesDecs')}
               </Link>
-              <Link href="/integracoes/terminologias" className="text-teal-700 underline hover:text-teal-500 dark:text-teal-300">
+              <Link href="/integracoes/terminologias" className="text-brand underline hover:text-brand-hover dark:text-brand-300">
                 {t('abrirTerminologias')}
               </Link>
-              <Link href="/vocabulario/revisao-independente" className="text-teal-700 underline hover:text-teal-500 dark:text-teal-300">
+              <Link href="/vocabulario/revisao-independente" className="text-brand underline hover:text-brand-hover dark:text-brand-300">
                 {t('abrirRevisaoIndependente')}
               </Link>
             </p>
@@ -381,7 +381,7 @@ export default function VocabularioPage() {
 
           {/* FORMULARIO: promover a termo oficial */}
           {promovendo && (
-            <section className={`${caixa} border-teal-400/50`}>
+            <section className={`${caixa} border-brand/50`}>
               <h2 className="mb-3 text-sm font-semibold text-ink">{t('promoverTitulo')}</h2>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
                 <label className="text-xs text-slate-400">
@@ -400,7 +400,7 @@ export default function VocabularioPage() {
                 </label>
                 <label className="text-xs text-slate-400">
                   {t('campoDecs')}{' '}
-                  <a href="https://decs.bvsalud.org/" target="_blank" rel="noopener noreferrer" className="text-teal-300 underline">
+                  <a href="https://decs.bvsalud.org/" target="_blank" rel="noopener noreferrer" className="text-brand-300 underline">
                     DeCS
                   </a>
                   <input className={`${entrada} mt-1`} value={promovendo.decs} maxLength={30} placeholder="D000000" onChange={(e) => setPromovendo({ ...promovendo, decs: e.target.value })} />
@@ -490,7 +490,7 @@ export default function VocabularioPage() {
                         <td className="py-1.5 pl-3 text-right">
                           <button
                             type="button"
-                            className="whitespace-nowrap rounded-md border border-teal-400/40 px-2 py-0.5 text-xs text-teal-200 hover:bg-teal-400/10"
+                            className="whitespace-nowrap rounded-md border border-brand/40 px-2 py-0.5 text-xs text-brand-300 hover:bg-brand/10"
                             onClick={() => {
                               setPromovendo({ termo: l.texto, categoria: 'achado', decs: '', sinonimos: '' })
                               window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -546,7 +546,7 @@ export default function VocabularioPage() {
                       const chave = `${termo.id}:${idiomaSinonimo}`
                       return (
                         <input
-                          className={`rounded-full border border-white/15 bg-transparent px-2 py-0.5 text-xs text-ink outline-hidden focus:border-teal-300 ${pequena ? 'mt-1 w-48' : 'w-44'}`}
+                          className={`rounded-full border border-white/15 bg-transparent px-2 py-0.5 text-xs text-ink outline-hidden focus:border-brand ${pequena ? 'mt-1 w-48' : 'w-44'}`}
                           placeholder={t('adicionarSinonimo')}
                           lang={idiomaSinonimo}
                           // BUG-24 (06/12/2026): leitor de tela nao le "placeholder" como rotulo
@@ -576,7 +576,7 @@ export default function VocabularioPage() {
                             {tNav('semNomeNoIdioma', { idioma: tNav(`idiomasEmFrase.${idioma}`) })}
                           </span>
                         )}
-                        <span className="rounded-full bg-teal-400/10 px-2 py-0.5 text-[11px] text-teal-200">{t(`categorias.${termo.categoria}`)}</span>
+                        <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] text-brand-300">{t(`categorias.${termo.categoria}`)}</span>
                         {termo.codigo_decs && <span className="text-[11px] text-slate-400">DeCS {termo.codigo_decs}</span>}
                         <span className="ml-auto text-right text-xs text-slate-400">
                           {/* mesmo numero da Pesquisa avancada + as ligadas (01/11/2026) */}
@@ -624,16 +624,16 @@ export default function VocabularioPage() {
                       {/* 08/11/2026: onde o termo aparece como opcao */}
                       <div className="mt-2 flex flex-wrap gap-4 text-xs text-ink-2">
                         <label className="flex cursor-pointer items-center gap-1.5">
-                          <input type="checkbox" checked={termo.na_busca !== false} onChange={(e) => editar(termo, { na_busca: e.target.checked })} className="h-3.5 w-3.5 accent-teal-400" />
+                          <input type="checkbox" checked={termo.na_busca !== false} onChange={(e) => editar(termo, { na_busca: e.target.checked })} className="h-3.5 w-3.5 accent-[rgb(var(--rgb-brand))]" />
                           {t('opcaoNaBusca')}
                         </label>
                         <label className="flex cursor-pointer items-center gap-1.5">
-                          <input type="checkbox" checked={termo.nas_curadorias !== false} onChange={(e) => editar(termo, { nas_curadorias: e.target.checked })} className="h-3.5 w-3.5 accent-teal-400" />
+                          <input type="checkbox" checked={termo.nas_curadorias !== false} onChange={(e) => editar(termo, { nas_curadorias: e.target.checked })} className="h-3.5 w-3.5 accent-[rgb(var(--rgb-brand))]" />
                           {t('opcaoNasCuradorias')}
                         </label>
                       </div>
                       <div className="mt-2 flex flex-wrap gap-2">
-                        <button type="button" className="text-xs text-teal-200 hover:underline" onClick={() => abrirConferencia(termo)}>
+                        <button type="button" className="text-xs text-brand-300 hover:underline" onClick={() => abrirConferencia(termo)}>
                           {t('conferirFichas')}
                         </button>
                         <button type="button" className="text-xs text-slate-400 hover:underline" onClick={() => editar(termo, { ativo: !termo.ativo })}>
