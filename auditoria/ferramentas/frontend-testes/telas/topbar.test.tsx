@@ -41,29 +41,29 @@ afterEach(() => cleanup())
 
 describe('quem esta logado', () => {
   it.each([
-    ['curador', 'Curador', '/banco-imagens', 'Banco de imagens'],
-    ['administrador', 'Administrador', '/dashboard', 'Painel'],
-  ])('%s: mostra nome e perfil; na pagina inicial do perfil, a barra diz o nome dela', async (perfil, rotulo, inicio, nomeInicio) => {
+    ['curador', 'Curador', '/banco-imagens'],
+    ['administrador', 'Administrador', '/dashboard'],
+  ])('%s: mostra nome e perfil; a barra do topo mostra a marca Radix Imago', async (perfil, rotulo, inicio) => {
     nav.caminho = inicio
     abrir(perfil)
     expect(await screen.findByText('Ana Maria Teste')).toBeTruthy()
     expect(within(botaoUsuario()).getByText(rotulo)).toBeTruthy()
     expect(screen.getByText('AT')).toBeTruthy() // iniciais (no celular, no lugar do icone)
-    await waitFor(() => expect(screen.getByTestId('tela-atual').textContent).toBe(nomeInicio))
+    await waitFor(() => expect(screen.getByTestId('tela-atual').textContent).toBe('Radix Imago'))
   })
 
-  // 05/12/2026 (pedido do Luciano): sem o logo azul; no lugar, o nome da tela
-  // (o atalho para a pagina inicial foi para a marca do menu lateral)
+  // 16/12/2026 (pedido do Luciano): no topo fica a MARCA "Radix Imago", não o
+  // nome da tela - o nome já aparece no título (h1), então repetir era redundante
   it.each([
-    ['/minhas-imagens', 'Minhas imagens'],
-    ['/grupos/aula/7', 'Nº 7'],
-    ['/caminho-desconhecido', null],
-  ])('barra do topo: nome da tela atual em %s, sem logo', async (caminho, nome) => {
+    ['/minhas-imagens'],
+    ['/grupos/aula/7'],
+    ['/caminho-desconhecido'],
+  ])('barra do topo: mostra "Radix Imago" (não o nome da tela) em %s', async (caminho) => {
     nav.caminho = caminho
     abrir('estudante')
     await screen.findByText('Ana Maria Teste')
     expect(screen.queryByRole('link', { name: /ir para a página inicial/ })).toBeNull()
-    expect(screen.queryByTestId('tela-atual')?.textContent ?? null).toBe(nome)
+    expect(screen.getByTestId('tela-atual').textContent).toBe('Radix Imago')
   })
 
   it.each([
