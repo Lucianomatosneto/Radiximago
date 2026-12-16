@@ -100,6 +100,23 @@ describe('índice das seções', () => {
     // clicar no indice acende a propria secao (aria-current="step" com data-etapa)
     expect(aceso()).toBe('descricao')
   })
+
+  it('"Recolher ficha" esconde o corpo das seções inativas, mantendo o cabeçalho', async () => {
+    const usuario = userEvent.setup()
+    abrir({ anonimizacao_validada: true })
+    const obs = document.querySelector('[data-secao="observacoes"]') as HTMLElement
+    const cabecalho = () => obs.querySelector('header') as HTMLElement
+    const corpo = () => Array.from(obs.children).find((el) => el.tagName === 'DIV') as HTMLElement
+    // começa expandida: corpo visível
+    expect(corpo().classList.contains('hidden')).toBe(false)
+    // recolher: cabeçalho continua, corpo fica escondido
+    await usuario.click(screen.getByRole('button', { name: /Recolher ficha/i }))
+    expect(cabecalho()).toBeTruthy()
+    expect(corpo().classList.contains('hidden')).toBe(true)
+    // expandir de novo
+    await usuario.click(screen.getByRole('button', { name: /Expandir ficha/i }))
+    expect(corpo().classList.contains('hidden')).toBe(false)
+  })
 })
 
 describe('holofote pelo teclado', () => {

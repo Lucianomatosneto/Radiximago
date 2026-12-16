@@ -1065,7 +1065,9 @@
       "progresso": "{feitas} de {total}",
       "salvoHaSegundos": "Guardado hace {s} s",
       "salvoHaMinutos": "Guardado hace {min} min",
-      "indice": "Índice de la ficha"
+      "indice": "Índice de la ficha",
+      "recolherFicha": "Contraer ficha",
+      "expandirFicha": "Expandir ficha"
     },
     "dadosSobrepostos": {
       "status": "Estado",
