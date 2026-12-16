@@ -294,7 +294,7 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
       aria-expanded={!recolhido}
       title={recolhido ? t('abrirMenu') : t('recolherMenu')}
       aria-label={recolhido ? t('abrirMenu') : t('recolherMenu')}
-      className="absolute -right-3 top-6 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-900 shadow-lg transition hover:scale-105 dark:border-white/25 dark:bg-white/90"
+      className="absolute -right-3 top-1/2 -translate-y-1/2 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-900 shadow-lg transition hover:scale-105 dark:border-white/25 dark:bg-white/90"
     >
       {recolhido ? <ChevronRight aria-hidden="true" className="h-4 w-4 text-slate-900" /> : <ChevronLeft aria-hidden="true" className="h-4 w-4 text-slate-900" />}
     </button>
