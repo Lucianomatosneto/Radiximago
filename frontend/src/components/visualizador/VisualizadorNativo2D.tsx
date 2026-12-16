@@ -20,7 +20,10 @@ import CamadaSegmentacoesNativo from './CamadaSegmentacoesNativo'
 import type { Segmentacao } from '../../lib/segmentacoes'
 import CamadaDesenhoNativo from './CamadaDesenhoNativo'
 import type { Marcacao, TipoMarcacao } from '../../lib/marcacoes'
-import { Contrast, Move, ZoomIn, Layers, Ruler, Angle, RotateCcw, SunMoon, ChevronsRight, SlidersHorizontal, type LucideIcon } from 'lucide-react'
+import { Contrast, Move, ZoomIn, Layers, Ruler, Angle, RotateCcw, SunMoon, ChevronsRight, SlidersHorizontal, Undo2, Redo2, type LucideIcon } from 'lucide-react'
+
+// um passo reversível do histórico de ajustes do visor (desfazer/refazer)
+type AcaoImagem = { tipo: 'inverter' } | { tipo: 'girar'; graus: number }
 
 // Grupos da barra, separados por uma divisoria entre VER e MEDIR. 16/12/2026
 // (pedido do Luciano): cada botao mostra SO O ICONE; o nome aparece ao passar o
@@ -84,8 +87,13 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   /** esconde A BARRA INTEIRA de ferramentas (controle externo: "retrair tudo"
    *  da tela de Imagens selecionadas, que recolhe todos os controles de uma vez) */
   barraOculta?: boolean
+  /** liga o DESFAZER/REFAZER dos ajustes do visor (inverter cores, girar) com
+   *  botões na barra. Só onde o ajuste é VISUAL e local (ex.: Imagens
+   *  selecionadas). NÃO usar na Curadoria, onde girar é salvo no arquivo e
+   *  auditado - lá o desfazer tem que passar pelo fluxo próprio. */
+  historicoEdicao?: boolean
 }>(function VisualizadorNativo2D(
-  { estudo, serie, className, marcacoes, marcacoesSugeridas, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao, aoVerNoOhif, segmentacoes, mostrarSegmentacoes = false, barraOculta = false },
+  { estudo, serie, className, marcacoes, marcacoesSugeridas, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao, aoVerNoOhif, segmentacoes, mostrarSegmentacoes = false, barraOculta = false, historicoEdicao = false },
   ref,
 ) {
   const t = useTranslations('Visualizador.nativo')
@@ -159,27 +167,70 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
     setFormaDesenho(null) // escolher uma ferramenta sai do modo desenho
   }, [ferramenta])
 
+  // 16/12/2026 (DESFAZER/REFAZER dos ajustes do visor): cada ação de imagem
+  // reversível (inverter, girar) vira um PASSO no histórico. Guardadas como
+  // DADOS (não funções), fáceis de testar: desfazer aplica o inverso, refazer
+  // reaplica. Em refs (não re-disparam efeitos); `versaoHist` só re-renderiza
+  // os botões (habilitado/desabilitado).
+  const passado = useRef<AcaoImagem[]>([])
+  const futuro = useRef<AcaoImagem[]>([])
+  const [, setVersaoHist] = useState(0)
+  const aplicarAcao = useCallback((a: AcaoImagem, inverso: boolean) => {
+    if (a.tipo === 'inverter') {
+      visorRef.current?.inverter()
+      setInvertido((v) => !v)
+    } else {
+      visorRef.current?.girar(inverso ? -a.graus : a.graus)
+    }
+  }, [])
+  const registrarAcao = useCallback((a: AcaoImagem) => {
+    if (!historicoEdicao) return
+    passado.current.push(a)
+    futuro.current = []
+    setVersaoHist((n) => n + 1)
+  }, [historicoEdicao])
+  const desfazer = useCallback(() => {
+    const a = passado.current.pop()
+    if (!a) return
+    aplicarAcao(a, true)
+    futuro.current.push(a)
+    setVersaoHist((n) => n + 1)
+  }, [aplicarAcao])
+  const refazer = useCallback(() => {
+    const a = futuro.current.pop()
+    if (!a) return
+    aplicarAcao(a, false)
+    passado.current.push(a)
+    setVersaoHist((n) => n + 1)
+  }, [aplicarAcao])
+
   // 16/12/2026 (Etapa 3 lote 4): acoes de imagem do visor nativo
   const inverterCores = useCallback(() => {
     visorRef.current?.inverter()
     setInvertido((v) => !v)
-  }, [])
+    registrarAcao({ tipo: 'inverter' })
+  }, [registrarAcao])
   const restaurarVista = useCallback(() => {
     visorRef.current?.restaurar()
     setInvertido(false)
   }, [])
-  // trocar de imagem (ou recarregar) volta sem inversao
-  useEffect(() => { setInvertido(false) }, [estudo, serie, tentativa])
+  // trocar de imagem (ou recarregar) volta sem inversao e zera o historico
+  useEffect(() => {
+    setInvertido(false)
+    passado.current = []
+    futuro.current = []
+    setVersaoHist((n) => n + 1)
+  }, [estudo, serie, tentativa])
 
   const FORMAS: TipoMarcacao[] = ['oval', 'retangulo', 'seta']
 
   // a Curadoria (ControleOrientacao) gira por aqui; a gravacao no arquivo e a
   // auditoria continuam no mesmo fluxo do OHIF
   useImperativeHandle(ref, () => ({
-    girar: (graus: number) => visorRef.current?.girar(graus),
+    girar: (graus: number) => { visorRef.current?.girar(graus); registrarAcao({ tipo: 'girar', graus }) },
     medidas: () => visorRef.current?.medidas() ?? [],
     recarregar: () => setTentativa((n) => n + 1),
-  }), [])
+  }), [registrarAcao])
 
   return (
     <div className={`relative h-full w-full bg-black ${className ?? ''}`} data-testid="visor-nativo-2d">
@@ -206,6 +257,24 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
         </button>
         {!barraRecolhida && (
           <>
+            {/* DESFAZER / REFAZER dos ajustes do visor (só onde é visual e local) */}
+            {historicoEdicao && (
+              <div className="flex items-center gap-1">
+                <button type="button" onClick={desfazer} disabled={passado.current.length === 0}
+                        title={t('desfazer')} aria-label={t('desfazer')}
+                        className="group relative flex items-center rounded bg-white/10 p-1 text-white/80 hover:bg-white/20 disabled:opacity-40">
+                  <Undo2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span aria-hidden="true" className="pointer-events-none absolute right-0 top-full z-20 mt-1 hidden whitespace-nowrap rounded bg-black/90 px-1.5 py-0.5 text-[10px] font-normal text-white group-hover:block">{t('desfazer')}</span>
+                </button>
+                <button type="button" onClick={refazer} disabled={futuro.current.length === 0}
+                        title={t('refazer')} aria-label={t('refazer')}
+                        className="group relative flex items-center rounded bg-white/10 p-1 text-white/80 hover:bg-white/20 disabled:opacity-40">
+                  <Redo2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span aria-hidden="true" className="pointer-events-none absolute right-0 top-full z-20 mt-1 hidden whitespace-nowrap rounded bg-black/90 px-1.5 py-0.5 text-[10px] font-normal text-white group-hover:block">{t('refazer')}</span>
+                </button>
+                <span aria-hidden="true" className="mx-0.5 h-6 w-px self-center bg-white/15" />
+              </div>
+            )}
             {GRUPOS_2D.map((g, gi) => (
               <div key={g.chave} className="flex items-center gap-1">
                 {gi > 0 && <span aria-hidden="true" className="mx-0.5 h-6 w-px self-center bg-white/15" />}

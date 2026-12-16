@@ -66,6 +66,27 @@ describe('VisualizadorNativo2D', () => {
     expect(visorFake.aplicarFerramenta).toHaveBeenCalledWith('zoom')
   })
 
+  it('historicoEdicao: desfazer/refazer dos ajustes do visor (inverter cores)', async () => {
+    mPilha.mockResolvedValue(['a'])
+    montarTela(<VisualizadorNativo2D estudo="1.2.est" serie={null} historicoEdicao />)
+    await waitFor(() => expect(mMontar).toHaveBeenCalled())
+    // sem ações ainda: Desfazer desabilitado
+    expect((screen.getByRole('button', { name: 'Desfazer' }) as HTMLButtonElement).disabled).toBe(true)
+    // inverter cores: aplica no visor e registra um passo
+    fireEvent.click(screen.getByRole('button', { name: 'Inverter cores' }))
+    expect(visorFake.inverter).toHaveBeenCalledTimes(1)
+    const desfazer = screen.getByRole('button', { name: 'Desfazer' }) as HTMLButtonElement
+    expect(desfazer.disabled).toBe(false)
+    // desfazer: inverte de novo (volta ao normal) e habilita o Refazer
+    fireEvent.click(desfazer)
+    expect(visorFake.inverter).toHaveBeenCalledTimes(2)
+    const refazer = screen.getByRole('button', { name: 'Refazer' }) as HTMLButtonElement
+    expect(refazer.disabled).toBe(false)
+    // refazer: aplica de novo
+    fireEvent.click(refazer)
+    expect(visorFake.inverter).toHaveBeenCalledTimes(3)
+  })
+
   it('barraOculta: esconde a barra de ferramentas inteira (controle externo "retrair tudo")', async () => {
     mPilha.mockResolvedValue(['a'])
     montarTela(<VisualizadorNativo2D estudo="1.2.est" serie={null} barraOculta />)

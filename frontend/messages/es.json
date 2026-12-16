@@ -990,7 +990,9 @@
       "inverter": "Invertir colores",
       "restaurar": "Restaurar",
       "recolherBarra": "Contraer la barra",
-      "mostrarBarra": "Mostrar la barra"
+      "mostrarBarra": "Mostrar la barra",
+      "desfazer": "Deshacer",
+      "refazer": "Rehacer"
     }
   },
   "Curadoria": {
