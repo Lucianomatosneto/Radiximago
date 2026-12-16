@@ -460,7 +460,7 @@ export default function AnotacoesImagem({ curationId, filaVisivel, semBotaoNova 
         let idAtual: number | null = null
         registrarPasso({
           desfazer: async () => { const nova = await criarNoServidor(dados); if (nova) idAtual = nova.id },
-          refazer: async () => { if (idAtual != null && (await apagarNoServidor(idAtual))) idAtual = null },
+          refazer: async () => { if (idAtual !== null && (await apagarNoServidor(idAtual))) idAtual = null },
         })
       }
     } catch {
