@@ -985,7 +985,9 @@
         "navegar": "Navigate",
         "medir": "Measure"
       },
-      "verNoOhif": "View in OHIF"
+      "verNoOhif": "View in OHIF",
+      "inverter": "Invert colors",
+      "restaurar": "Reset"
     }
   },
   "Curadoria": {

@@ -57,6 +57,10 @@ export interface Visor2d {
   aplicarFerramenta(nome: NomeFerramenta2d | 'nenhuma'): void
   /** gira a imagem na tela em +graus (90/180/270), somando ao giro atual */
   girar(graus: number): void
+  /** inverte as cores (negativo) da imagem; chamar de novo desfaz */
+  inverter(): void
+  /** volta ao enquadramento e janela iniciais (zoom, mover, giro e inversao) */
+  restaurar(): void
   /** projecao atual (imagem->tela), acompanhando zoom/mover/giro; null se vazio */
   vista(): VistaVisor2d | null
   /** avisa quando a vista muda (zoom/mover/giro/tamanho); devolve o cancelador */
@@ -194,11 +198,14 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
     // setRotation existe em runtime (StackViewport); o tipo e 'protected', por
     // isso o acesso e por aqui. Gira o conteudo na tela, igual ao OHIF.
     setRotation: (graus: number) => void
-    // leitura/escrita da janela (VOI) e dos tons da imagem, usados pela janela
-    // de seguranca abaixo. Existem em runtime no StackViewport.
-    getProperties?: () => { voiRange?: FaixaJanela } | undefined
+    // leitura/escrita da janela (VOI), da inversao de cores e dos tons da
+    // imagem. Existem em runtime no StackViewport.
+    getProperties?: () => { voiRange?: FaixaJanela; invert?: boolean } | undefined
     getImageData?: () => { scalarData?: ArrayLike<number> } | undefined
-    setProperties?: (props: { voiRange: FaixaJanela }) => void
+    setProperties?: (props: { voiRange?: FaixaJanela; invert?: boolean }) => void
+    // voltar ao enquadramento/janela iniciais (StackViewport, runtime)
+    resetCamera?: () => void
+    resetProperties?: () => void
   }
   // corte inicial: limitado ao intervalo valido (padrao 0 = primeiro)
   const corte0 = Math.min(Math.max(0, Math.floor(indiceInicial)), Math.max(0, imageIds.length - 1))
@@ -247,6 +254,30 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
   const girar = (graus: number) => {
     const atual = typeof vp.getRotation === 'function' ? vp.getRotation() : 0
     vp.setRotation((((atual + graus) % 360) + 360) % 360)
+    vp.render()
+  }
+
+  // INVERTER cores (negativo): liga/desliga a inversao do StackViewport.
+  const inverter = () => {
+    const atual = vp.getProperties?.()?.invert ?? false
+    vp.setProperties?.({ invert: !atual })
+    vp.render()
+  }
+
+  // RESTAURAR: volta ao enquadramento e janela iniciais (zoom, mover, giro e
+  // inversao). resetProperties limpa a VOI calculada, entao reaplicamos a
+  // janela de seguranca para a imagem nao voltar preta (erro #2).
+  const restaurar = () => {
+    try { vp.resetProperties?.() } catch { /* sem resetProperties no runtime */ }
+    try { vp.resetCamera?.() } catch { /* sem resetCamera no runtime */ }
+    if (typeof vp.setRotation === 'function') vp.setRotation(0)
+    try {
+      const tons = vp.getImageData?.()?.scalarData
+      if (tons && tons.length) {
+        const nova = janelaDeSeguranca(tons, vp.getProperties?.()?.voiRange ?? null)
+        if (nova) vp.setProperties?.({ voiRange: nova })
+      }
+    } catch { /* se nao der para ler os tons, segue com o padrao do Cornerstone */ }
     vp.render()
   }
 
@@ -365,5 +396,5 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
     try { (motor as unknown as { destroy: () => void }).destroy() } catch { /* ja destruido */ }
   }
 
-  return { aplicarFerramenta, girar, vista, assinarVista, medidas, destruir }
+  return { aplicarFerramenta, girar, inverter, restaurar, vista, assinarVista, medidas, destruir }
 }
