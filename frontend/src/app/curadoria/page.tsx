@@ -1574,25 +1574,11 @@ export default function CuradoriaPage() {
           <button
             type="button"
             onClick={() => setGuiaAberto(true)}
-            className="rounded-full border border-sky-300/50 bg-sky-400/10 px-3 py-1.5 text-xs font-semibold text-sky-100 hover:bg-sky-400/20"
+            className="rounded-full border border-brand/40 bg-brand/10 px-3 py-1.5 text-xs font-semibold text-brand-300 hover:bg-brand/20"
           >
             📘 {t('comoLaudar')}
           </button>
           <MenuMacros macros={macros} onAplicar={aplicarMacroDoMenu} onCriar={criarMacroDaFicha} />
-          <button
-            type="button"
-            onClick={() => abrirModalMotivo('descartar')}
-            className="rounded-full border border-red-800/60 px-3 py-1.5 text-xs font-semibold text-red-300 hover:bg-red-950/40"
-          >
-            {t('barraSuperior.descartar')}
-          </button>
-          {/* posicao na fila; as SETAS de passar a imagem ficam ao
-              lado da caixa da imagem (27/10/2026) */}
-          <span className="whitespace-nowrap text-sm font-medium text-slate-300">
-            <span title={t('barraSuperior.explicacaoFila', { recorte: aguardandoRecorte })}>
-              {indiceAtual !== null ? t('barraSuperior.imagemXdeY', { atual: indiceAtual + 1, total: totalPendentes }) : '—'}
-            </span>
-          </span>
           {badgeReviewsRespondidas}
         </>
       }
@@ -1682,41 +1668,63 @@ export default function CuradoriaPage() {
             <Logo variante="icone" />
             <h1 className="titulo-pagina text-xl!">{t('titulo')}</h1>
             <BotaoInicio rotulo={t('inicio')} />
-            {/* BUG-28 (06/12/2026): com "flex-1" este grupo ficava com a sobra da
+            {/* grupo ESQUERDA (navegacao, 15/12/2026 Etapa 3 lote 2): Inicio +
+                posicao na fila. As SETAS de passar a imagem ficam ao lado da
+                caixa da imagem (27/10/2026). */}
+            {fichaAtiva && (
+              <span className="whitespace-nowrap text-sm font-medium text-ink-2" title={t('barraSuperior.explicacaoFila', { recorte: aguardandoRecorte })}>
+                {indiceAtual !== null ? t('barraSuperior.imagemXdeY', { atual: indiceAtual + 1, total: totalPendentes }) : '—'}
+              </span>
+            )}
+            {/* grupo CENTRO (ferramentas): voz + Como laudar + Macros.
+                BUG-28 (06/12/2026): com "flex-1" este grupo ficava com a sobra da
                 linha (quase nada a 1150 px) e os botoes empilhavam em coluna, uns
                 sobre os outros. Agora ele tem o tamanho do proprio conteudo: se
                 nao couber ao lado do titulo, desce INTEIRO para a linha de baixo */}
             {topoFicha && <div data-topo-ficha className="min-w-0 max-w-full flex-[1_1_auto]">{topoFicha}</div>}
-            {!ehProfessor && !perguntandoModalidade && totalDaFila(porTipo) > 0 && (
-              <CaixaModalidade porTipo={porTipo} valor={tipoFiltro} onEscolher={escolherModalidade} />
-            )}
-            {/* 23/11/2026: curando uma modalidade, imagens que nao sao dela
-                vao para a certa na triagem daquela modalidade */}
-            {!ehProfessor && !perguntandoModalidade && tipoFiltro && (
-              <Link
-                href={`/curadoria/triagem?tipo=${encodeURIComponent(tipoFiltro)}`}
-                title={tModalidade('corrigirDica')}
-                className="whitespace-nowrap rounded-full border border-base-border px-2.5 py-1 text-xs text-ink-2 hover:border-teal-300 hover:text-teal-200"
-              >
-                <span aria-hidden="true">⇄ </span>
-                {tModalidade('corrigir')}
-              </Link>
-            )}
-            {/* Atalho visivel para a tela cheia "de verdade" (sem abas e
-                barra de endereco): o navegador so deixa entrar nela com um
-                clique ou tecla da pessoa - e cliques DENTRO do visualizador
-                (iframe do OHIF) nao chegam a esta pagina, entao o
-                "primeiro clique" automatico nem sempre consegue. Some
-                assim que a tela cheia esta ativa. */}
-            {!telaCheia && !janelaCheia && (
-              <button
-                type="button"
-                onClick={alternarTelaCheia}
-                className="ml-auto flex items-center gap-2 rounded-full border border-teal-400/40 bg-teal-400/10 px-3.5 py-1.5 text-xs font-medium text-teal-200 hover:bg-teal-400/20"
-              >
-                <span aria-hidden="true">⛶</span> {t('foco.entrarTelaCheia')}
-              </button>
-            )}
+            {/* grupo DIREITA (15/12/2026, Etapa 3 lote 2): Modalidade · Corrigir ·
+                Descartar · Tela cheia, agrupados e empurrados para a direita */}
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              {!ehProfessor && !perguntandoModalidade && totalDaFila(porTipo) > 0 && (
+                <CaixaModalidade porTipo={porTipo} valor={tipoFiltro} onEscolher={escolherModalidade} />
+              )}
+              {/* 23/11/2026: curando uma modalidade, imagens que nao sao dela
+                  vao para a certa na triagem daquela modalidade */}
+              {!ehProfessor && !perguntandoModalidade && tipoFiltro && (
+                <Link
+                  href={`/curadoria/triagem?tipo=${encodeURIComponent(tipoFiltro)}`}
+                  title={tModalidade('corrigirDica')}
+                  className="whitespace-nowrap rounded-full border border-base-border px-2.5 py-1 text-xs text-ink-2 hover:border-brand hover:text-brand-300"
+                >
+                  <span aria-hidden="true">⇄ </span>
+                  {tModalidade('corrigir')}
+                </Link>
+              )}
+              {fichaAtiva && (
+                <button
+                  type="button"
+                  onClick={() => abrirModalMotivo('descartar')}
+                  className="rounded-full border border-red-800/60 px-3 py-1.5 text-xs font-semibold text-red-300 hover:bg-red-950/40"
+                >
+                  {t('barraSuperior.descartar')}
+                </button>
+              )}
+              {/* Atalho visivel para a tela cheia "de verdade" (sem abas e
+                  barra de endereco): o navegador so deixa entrar nela com um
+                  clique ou tecla da pessoa - e cliques DENTRO do visualizador
+                  (iframe do OHIF) nao chegam a esta pagina, entao o
+                  "primeiro clique" automatico nem sempre consegue. Some
+                  assim que a tela cheia esta ativa. */}
+              {!telaCheia && !janelaCheia && (
+                <button
+                  type="button"
+                  onClick={alternarTelaCheia}
+                  className="flex items-center gap-2 rounded-full border border-brand/40 bg-brand/10 px-3.5 py-1.5 text-xs font-medium text-brand-300 hover:bg-brand/20"
+                >
+                  <span aria-hidden="true">⛶</span> {t('foco.entrarTelaCheia')}
+                </button>
+              )}
+            </div>
             {erroReviewsRespondidas && (
               <p className="text-xs text-red-400" role="alert">
                 {erroReviewsRespondidas}
