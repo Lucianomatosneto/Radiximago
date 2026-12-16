@@ -222,6 +222,32 @@
   }
 }
 
+/* MARCA OFICIAL (16/12/2026) - components/Logo.tsx desenha duas versoes de
+   cada imagem da marca: a "-claro" (branca, para fundo escuro) e a original
+   (azul-marinho, para fundo claro). Aqui so a certa aparece. O padrao do
+   sistema e escuro; com o tema claro aparece a original - menos nas telas que
+   ficam sempre escuras (login, estacao e telas publicas de fundo escuro). */
+.logo-sobre-escuro {
+  display: block;
+}
+.logo-sobre-claro {
+  display: none;
+}
+html.light:not([data-fundo-escuro]) .logo-sobre-escuro {
+  display: none;
+}
+html.light:not([data-fundo-escuro]) .logo-sobre-claro {
+  display: block;
+}
+html.light .tela-login .logo-sobre-escuro,
+html.light .tela-estacao .logo-sobre-escuro {
+  display: block;
+}
+html.light .tela-login .logo-sobre-claro,
+html.light .tela-estacao .logo-sobre-claro {
+  display: none;
+}
+
 /* Alturas da logo por contexto (components/Logo.tsx) - mobile sempre
    automatico entre 40-60px, sobe pro valor definitivo a partir do sm. */
 .logo--navbar {
