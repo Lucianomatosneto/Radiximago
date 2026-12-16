@@ -5023,7 +5023,10 @@
     "pintarZoomMais": "Acercar",
     "pintarZoomMenos": "Alejar",
     "pintarZoomAjustar": "Ajustar a la pantalla",
-    "pintarMover": "Mover"
+    "pintarMover": "Mover",
+    "tamanhoReal": "Tamaño real (pantalla completa)",
+    "esconderControles": "Ocultar los controles",
+    "mostrarControles": "Mostrar los controles"
   },
   "AvisoSessao": {
     "titulo": "Su sesión termina en {tempo}",

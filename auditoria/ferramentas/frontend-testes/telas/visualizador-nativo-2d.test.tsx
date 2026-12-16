@@ -66,6 +66,15 @@ describe('VisualizadorNativo2D', () => {
     expect(visorFake.aplicarFerramenta).toHaveBeenCalledWith('zoom')
   })
 
+  it('barraOculta: esconde a barra de ferramentas inteira (controle externo "retrair tudo")', async () => {
+    mPilha.mockResolvedValue(['a'])
+    montarTela(<VisualizadorNativo2D estudo="1.2.est" serie={null} barraOculta />)
+    await waitFor(() => expect(mMontar).toHaveBeenCalled())
+    expect(screen.queryByRole('button', { name: 'Zoom' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Recolher a barra/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Inverter cores/ })).toBeNull()
+  })
+
   it('recolher a barra esconde as ferramentas; mostrar traz de volta', async () => {
     mPilha.mockResolvedValue(['a'])
     montarTela(<VisualizadorNativo2D estudo="1.2.est" serie={null} />)

@@ -5023,7 +5023,10 @@
     "pintarZoomMais": "Agrandir",
     "pintarZoomMenos": "Réduire",
     "pintarZoomAjustar": "Ajuster à l'écran",
-    "pintarMover": "Déplacer"
+    "pintarMover": "Déplacer",
+    "tamanhoReal": "Taille réelle (plein écran)",
+    "esconderControles": "Masquer les commandes",
+    "mostrarControles": "Afficher les commandes"
   },
   "AvisoSessao": {
     "titulo": "Votre session se termine dans {tempo}",

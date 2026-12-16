@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { Check, ChevronLeft, ChevronRight, Columns2, Grid2x2, Info, Lightbulb, Maximize2, Move, Paintbrush, PanelRightClose, PanelRightOpen, Palette, RotateCcw, RotateCw, Shapes, Square, SquareDashed, SunMedium, Wrench, X, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Columns2, Eye, EyeOff, Grid2x2, Info, Lightbulb, Maximize2, Move, Paintbrush, PanelRightClose, PanelRightOpen, Palette, RotateCcw, RotateCw, Shapes, Square, SquareDashed, SunMedium, Wrench, X, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react'
 import ImagemPrincipalMarcada from '../detalhe/ImagemPrincipalMarcada'
 import MiniaturaImagem from '../MiniaturaImagem'
 import EtiquetaMarcacoes from '../visualizador/EtiquetaMarcacoes'
@@ -74,6 +74,10 @@ export default function VisualizacaoSelecionadas({
   const nomeDente = useNomeDente()
   const { abertas, alternar } = useDefinicaoAchado()
   const [grade, setGrade] = useState<GradeVisualizacao>(() => (itens.length === 1 ? '1x1' : itens.length === 2 ? '1x2' : '2x2'))
+  // "retrair tudo" (pedido do Luciano): esconde TODOS os controles sobre a
+  // imagem de uma vez - os âmbar (girar/holofote/info/marcações/pincel/tamanho
+  // real), o "+ Anotação" e a barra do visor nativo - deixando só o punho
+  const [retraido, setRetraido] = useState(false)
   const porPagina = CELULAS[grade]
   const [ativo, setAtivo] = useState(Math.min(Math.max(0, indiceInicial), Math.max(0, itens.length - 1)))
   const [pagina, setPagina] = useState(() => Math.floor(Math.min(Math.max(0, indiceInicial), Math.max(0, itens.length - 1)) / porPagina))
@@ -445,35 +449,55 @@ export default function VisualizacaoSelecionadas({
                     onDoubleClick={() => { if (ehVolumetrica(it)) onTrabalhar(indice) }}
                     className="relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-xl bg-black ring-2 ring-teal-300/80"
                   >
-                    <VisualizadorNativo2D ref={nativoRef} estudo={estudoNativo} serie={null} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} holofote={holofote} aoInfoCalibracao={setInfoCalib} segmentacoes={pintura.dados(it.curation_id)} mostrarSegmentacoes={pintura.visivel(it.curation_id)} className="h-full w-full" />
+                    <VisualizadorNativo2D ref={nativoRef} estudo={estudoNativo} serie={null} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} holofote={holofote} aoInfoCalibracao={setInfoCalib} segmentacoes={pintura.dados(it.curation_id)} mostrarSegmentacoes={pintura.visivel(it.curation_id)} barraOculta={retraido} className="h-full w-full" />
                     {/* ANOTACOES PESSOAIS (14/12): notas de texto do proprio
                         usuario sobre a imagem (privadas, separadas das marcacoes
                         do curador). O botao "+ Anotação" so aparece com a imagem
                         grande (50/50 ou 1 imagem); as notas ja feitas aparecem
                         sempre. Reusa o componente que ja grava no backend. */}
-                    <AnotacoesImagem curationId={it.curation_id} filaVisivel={false} semBotaoNova={!(painelAberto || grade === '1x1')} />
+                    <AnotacoesImagem curationId={it.curation_id} filaVisivel={false} semBotaoNova={retraido || !(painelAberto || grade === '1x1')} />
                     {/* controles AMBAR (esquerda): girar so na tela e holofote
                         (escurece fora da marcacao). As ferramentas azuis ficam a
                         direita, dentro do proprio visor nativo. */}
                     <div className="pointer-events-none absolute left-2 top-2 z-10 flex gap-1">
-                      <button type="button" onClick={() => nativoRef.current?.girar(90)}
-                              title={t('girar')} aria-label={t('girar')}
+                      {/* RETRAIR TUDO: esconde/mostra todos os controles de uma vez */}
+                      <button type="button" onClick={() => setRetraido((v) => !v)}
+                              aria-pressed={retraido}
+                              title={retraido ? t('mostrarControles') : t('esconderControles')}
+                              aria-label={retraido ? t('mostrarControles') : t('esconderControles')}
                               className={`pointer-events-auto flex items-center justify-center rounded-md border border-amber-300/60 bg-black/70 p-1.5 text-amber-200 hover:border-amber-300 ${FOCO}`}>
-                        <RotateCw aria-hidden="true" className="h-4 w-4" />
+                        {retraido ? <Eye aria-hidden="true" className="h-4 w-4" /> : <EyeOff aria-hidden="true" className="h-4 w-4" />}
                       </button>
-                      {marcacoes && (it.marcacoes?.length ?? 0) > 0 && (
-                        <button type="button" onClick={() => setHolofote((v) => !v)}
-                                aria-pressed={holofote}
-                                title={holofote ? t('holofoteDesligar') : t('holofoteLigar')}
-                                aria-label={holofote ? t('holofoteDesligar') : t('holofoteLigar')}
-                                className={`pointer-events-auto flex items-center justify-center rounded-md border p-1.5 ${holofote ? 'border-amber-300 bg-amber-300/25 text-amber-100' : 'border-amber-300/60 bg-black/70 text-amber-200 hover:border-amber-300'} ${FOCO}`}>
-                          <Lightbulb aria-hidden="true" className="h-4 w-4" />
-                        </button>
+                      {!retraido && (
+                        <>
+                          <button type="button" onClick={() => nativoRef.current?.girar(90)}
+                                  title={t('girar')} aria-label={t('girar')}
+                                  className={`pointer-events-auto flex items-center justify-center rounded-md border border-amber-300/60 bg-black/70 p-1.5 text-amber-200 hover:border-amber-300 ${FOCO}`}>
+                            <RotateCw aria-hidden="true" className="h-4 w-4" />
+                          </button>
+                          {marcacoes && (it.marcacoes?.length ?? 0) > 0 && (
+                            <button type="button" onClick={() => setHolofote((v) => !v)}
+                                    aria-pressed={holofote}
+                                    title={holofote ? t('holofoteDesligar') : t('holofoteLigar')}
+                                    aria-label={holofote ? t('holofoteDesligar') : t('holofoteLigar')}
+                                    className={`pointer-events-auto flex items-center justify-center rounded-md border p-1.5 ${holofote ? 'border-amber-300 bg-amber-300/25 text-amber-100' : 'border-amber-300/60 bg-black/70 text-amber-200 hover:border-amber-300'} ${FOCO}`}>
+                              <Lightbulb aria-hidden="true" className="h-4 w-4" />
+                            </button>
+                          )}
+                          {botaoInfo()}
+                          {botaoMarcacoes()}
+                          {botaoEstruturas(it.curation_id)}
+                          {podeCalibrar && botaoPintar()}
+                          {/* TAMANHO REAL: expande esta imagem para a tela toda (1x1) */}
+                          {grade !== '1x1' && (
+                            <button type="button" onClick={() => mudarGrade('1x1')}
+                                    title={t('tamanhoReal')} aria-label={t('tamanhoReal')}
+                                    className={`pointer-events-auto flex items-center justify-center rounded-md border border-amber-300/60 bg-black/70 p-1.5 text-amber-200 hover:border-amber-300 ${FOCO}`}>
+                              <Maximize2 aria-hidden="true" className="h-4 w-4" />
+                            </button>
+                          )}
+                        </>
                       )}
-                      {botaoInfo()}
-                      {botaoMarcacoes()}
-                      {botaoEstruturas(it.curation_id)}
-                      {podeCalibrar && botaoPintar()}
                     </div>
                     <span className="pointer-events-none absolute bottom-2 left-2 z-10 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-100">
                       #{it.numero}

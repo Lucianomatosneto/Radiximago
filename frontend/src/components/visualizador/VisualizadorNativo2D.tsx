@@ -81,8 +81,11 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   segmentacoes?: Segmentacao[]
   /** mostra/esconde as estruturas pintadas (padrao: esconde) */
   mostrarSegmentacoes?: boolean
+  /** esconde A BARRA INTEIRA de ferramentas (controle externo: "retrair tudo"
+   *  da tela de Imagens selecionadas, que recolhe todos os controles de uma vez) */
+  barraOculta?: boolean
 }>(function VisualizadorNativo2D(
-  { estudo, serie, className, marcacoes, marcacoesSugeridas, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao, aoVerNoOhif, segmentacoes, mostrarSegmentacoes = false },
+  { estudo, serie, className, marcacoes, marcacoesSugeridas, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao, aoVerNoOhif, segmentacoes, mostrarSegmentacoes = false, barraOculta = false },
   ref,
 ) {
   const t = useTranslations('Visualizador.nativo')
@@ -183,6 +186,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
       {/* barra de ferramentas HORIZONTAL no canto superior DIREITO (o esquerdo e
           usado pela caixa de dados sobreposta da Curadoria). 16/12/2026 (lote 4):
           ganhou inverter cores e restaurar. */}
+      {!barraOculta && (
       <div className="absolute right-2 top-2 z-10 flex max-w-[calc(100%-9rem)] flex-wrap items-stretch justify-end gap-1 rounded-md bg-black/70 p-1">
         {/* recolher/mostrar a barra inteira: quando a barra atrapalha a imagem,
             o usuario recolhe tudo e sobra so este punho no canto */}
@@ -254,6 +258,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
           </>
         )}
       </div>
+      )}
 
       {/* formas de desenho (so quando o curador pode marcar) */}
       {permitirDesenho && (
