@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { Check, ChevronLeft, ChevronRight, Columns2, Eye, EyeOff, Grid2x2, Info, Lightbulb, Maximize2, Move, Paintbrush, PanelRightClose, PanelRightOpen, Palette, RotateCcw, RotateCw, Shapes, Square, SquareDashed, SunMedium, Wrench, X, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Columns2, Eye, EyeOff, Grid2x2, Info, Lightbulb, Maximize2, Minimize2, Move, Paintbrush, PanelRightClose, PanelRightOpen, Palette, RotateCcw, RotateCw, Shapes, Square, SquareDashed, SunMedium, Wrench, X, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react'
 import ImagemPrincipalMarcada from '../detalhe/ImagemPrincipalMarcada'
 import MiniaturaImagem from '../MiniaturaImagem'
 import EtiquetaMarcacoes from '../visualizador/EtiquetaMarcacoes'
@@ -74,6 +74,9 @@ export default function VisualizacaoSelecionadas({
   const nomeDente = useNomeDente()
   const { abertas, alternar } = useDefinicaoAchado()
   const [grade, setGrade] = useState<GradeVisualizacao>(() => (itens.length === 1 ? '1x1' : itens.length === 2 ? '1x2' : '2x2'))
+  // "ampliar em tela cheia" (pedido do Luciano 16/12): guarda o layout de onde
+  // viemos (2x2/1x2) para o "minimizar" voltar exatamente para ele.
+  const [gradeAnterior, setGradeAnterior] = useState<GradeVisualizacao>('2x2')
   // "retrair tudo" (pedido do Luciano): esconde TODOS os controles sobre a
   // imagem de uma vez - os âmbar (girar/holofote/info/marcações/pincel/tamanho
   // real), o "+ Anotação" e a barra do visor nativo - deixando só o punho
@@ -242,6 +245,22 @@ export default function VisualizacaoSelecionadas({
   function mudarGrade(nova: GradeVisualizacao) {
     setGrade(nova)
     setPagina(Math.floor(ativo / CELULAS[nova]))
+  }
+
+  // AMPLIAR EM TELA CHEIA (pedido 16/12): o usuario escolhe QUAL dos quadros
+  // quer ver grande - clicar no "ampliar" de um quadro foca aquele e vai para
+  // 1x1 (tela cheia da imagem). Guarda o layout atual para o "minimizar" voltar.
+  function ampliarTela(indice: number) {
+    if (grade !== '1x1') setGradeAnterior(grade)
+    setAtivo(indice)
+    setEscolhida(0)
+    mudarGrade('1x1')
+  }
+  // MINIMIZAR: volta do 1x1 para o layout de onde veio (ex.: 2x2). O mesmo
+  // controle do "ampliar" vira "minimizar" quando ja esta em tela cheia.
+  function minimizarTela() {
+    const voltar = gradeAnterior === '1x1' ? (itens.length >= 3 ? '2x2' : itens.length === 2 ? '1x2' : '1x1') : gradeAnterior
+    mudarGrade(voltar)
   }
 
   // teclado: Esc fecha; setas passam a imagem escolhida
@@ -449,7 +468,7 @@ export default function VisualizacaoSelecionadas({
                     onDoubleClick={() => { if (ehVolumetrica(it)) onTrabalhar(indice) }}
                     className="relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-xl bg-black ring-2 ring-teal-300/80"
                   >
-                    <VisualizadorNativo2D ref={nativoRef} estudo={estudoNativo} serie={null} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} holofote={holofote} aoInfoCalibracao={setInfoCalib} segmentacoes={pintura.dados(it.curation_id)} mostrarSegmentacoes={pintura.visivel(it.curation_id)} barraOculta={retraido} historicoEdicao className="h-full w-full" />
+                    <VisualizadorNativo2D ref={nativoRef} estudo={estudoNativo} serie={null} marcacoes={it.marcacoes ?? []} mostrarMarcacoes={marcacoes} holofote={holofote} aoInfoCalibracao={setInfoCalib} segmentacoes={pintura.dados(it.curation_id)} mostrarSegmentacoes={pintura.visivel(it.curation_id)} barraOculta={retraido} recolhivel={false} historicoEdicao className="h-full w-full" />
                     {/* ANOTACOES PESSOAIS (14/12): notas de texto do proprio
                         usuario sobre a imagem (privadas, separadas das marcacoes
                         do curador). O botao "+ Anotação" so aparece com a imagem
@@ -488,9 +507,17 @@ export default function VisualizacaoSelecionadas({
                           {botaoMarcacoes()}
                           {botaoEstruturas(it.curation_id)}
                           {podeCalibrar && botaoPintar()}
-                          {/* TAMANHO REAL: expande esta imagem para a tela toda (1x1) */}
-                          {grade !== '1x1' && (
-                            <button type="button" onClick={() => mudarGrade('1x1')}
+                          {/* AMPLIAR / MINIMIZAR: em tela cheia (1x1) o botao vira
+                              "minimizar" e volta ao layout anterior; nos demais,
+                              "tamanho real" amplia esta imagem para a tela toda */}
+                          {grade === '1x1' ? (
+                            <button type="button" onClick={minimizarTela}
+                                    title={t('minimizar')} aria-label={t('minimizar')}
+                                    className={`pointer-events-auto flex items-center justify-center rounded-md border border-amber-300/60 bg-black/70 p-1.5 text-amber-200 hover:border-amber-300 ${FOCO}`}>
+                              <Minimize2 aria-hidden="true" className="h-4 w-4" />
+                            </button>
+                          ) : (
+                            <button type="button" onClick={() => ampliarTela(indice)}
                                     title={t('tamanhoReal')} aria-label={t('tamanhoReal')}
                                     className={`pointer-events-auto flex items-center justify-center rounded-md border border-amber-300/60 bg-black/70 p-1.5 text-amber-200 hover:border-amber-300 ${FOCO}`}>
                               <Maximize2 aria-hidden="true" className="h-4 w-4" />
@@ -534,6 +561,21 @@ export default function VisualizacaoSelecionadas({
                       </span>
                     )}
                   </button>
+                  {/* AMPLIAR / MINIMIZAR também nos quadros não-focados: o usuário
+                      escolhe QUAL dos quatro quer ver grande; em tela cheia (1x1)
+                      vira "minimizar" e volta ao layout anterior. É botão IRMÃO
+                      (nunca aninhado no botão de escolher). Some no "retrair tudo". */}
+                  {!retraido && (
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); if (grade === '1x1') minimizarTela(); else ampliarTela(indice) }}
+                      title={grade === '1x1' ? t('minimizar') : t('tamanhoReal')}
+                      aria-label={grade === '1x1' ? t('minimizar') : t('tamanhoReal')}
+                      className={`absolute right-2 top-2 z-20 flex items-center justify-center rounded-md border border-amber-300/60 bg-black/70 p-1.5 text-amber-200 hover:border-amber-300 ${FOCO}`}
+                    >
+                      {grade === '1x1' ? <Minimize2 aria-hidden="true" className="h-4 w-4" /> : <Maximize2 aria-hidden="true" className="h-4 w-4" />}
+                    </button>
+                  )}
                   {caixaSelecao(it.curation_id)}
                 </div>
               )
