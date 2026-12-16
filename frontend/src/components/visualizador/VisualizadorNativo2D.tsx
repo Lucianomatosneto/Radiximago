@@ -20,7 +20,7 @@ import CamadaSegmentacoesNativo from './CamadaSegmentacoesNativo'
 import type { Segmentacao } from '../../lib/segmentacoes'
 import CamadaDesenhoNativo from './CamadaDesenhoNativo'
 import type { Marcacao, TipoMarcacao } from '../../lib/marcacoes'
-import { Contrast, Move, ZoomIn, Layers, Ruler, Angle, RotateCcw, SunMoon, ChevronsRight, SlidersHorizontal, Undo2, Redo2, type LucideIcon } from 'lucide-react'
+import { Contrast, Move, ZoomIn, Layers, Ruler, Angle, SunMoon, ChevronsRight, SlidersHorizontal, Undo2, Redo2, type LucideIcon } from 'lucide-react'
 
 // um passo reversível do histórico de ajustes do visor (desfazer/refazer)
 type AcaoImagem = { tipo: 'inverter' } | { tipo: 'girar'; graus: number }
@@ -92,8 +92,13 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
    *  selecionadas). NÃO usar na Curadoria, onde girar é salvo no arquivo e
    *  auditado - lá o desfazer tem que passar pelo fluxo próprio. */
   historicoEdicao?: boolean
+  /** mostra o "punho" próprio da barra (recolher só a barra do visor). Padrão
+   *  true (Curadoria). Em telas que já têm um "retrair tudo" externo (Imagens
+   *  selecionadas), passar false: aí existe UM só retrair, que some com os dois
+   *  lados, sem um segundo botão que recolheria só a direita. */
+  recolhivel?: boolean
 }>(function VisualizadorNativo2D(
-  { estudo, serie, className, marcacoes, marcacoesSugeridas, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao, aoVerNoOhif, segmentacoes, mostrarSegmentacoes = false, barraOculta = false, historicoEdicao = false },
+  { estudo, serie, className, marcacoes, marcacoesSugeridas, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao, aoVerNoOhif, segmentacoes, mostrarSegmentacoes = false, barraOculta = false, historicoEdicao = false, recolhivel = true },
   ref,
 ) {
   const t = useTranslations('Visualizador.nativo')
@@ -210,10 +215,6 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
     setInvertido((v) => !v)
     registrarAcao({ tipo: 'inverter' })
   }, [registrarAcao])
-  const restaurarVista = useCallback(() => {
-    visorRef.current?.restaurar()
-    setInvertido(false)
-  }, [])
   // trocar de imagem (ou recarregar) volta sem inversao e zera o historico
   useEffect(() => {
     setInvertido(false)
@@ -240,7 +241,10 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
       {!barraOculta && (
       <div className="absolute right-2 top-2 z-10 flex max-w-[calc(100%-9rem)] flex-wrap items-stretch justify-end gap-1 rounded-md bg-black/70 p-1">
         {/* recolher/mostrar a barra inteira: quando a barra atrapalha a imagem,
-            o usuario recolhe tudo e sobra so este punho no canto */}
+            o usuario recolhe tudo e sobra so este punho no canto. Só aparece em
+            `recolhivel` (Curadoria); nas Imagens selecionadas, o "retrair tudo"
+            externo já cuida disso (um só retrair, os dois lados). */}
+        {recolhivel && (
         <button
           type="button"
           onClick={() => setBarraRecolhida((v) => !v)}
@@ -255,7 +259,8 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
             {barraRecolhida ? t('mostrarBarra') : t('recolherBarra')}
           </span>
         </button>
-        {!barraRecolhida && (
+        )}
+        {(!recolhivel || !barraRecolhida) && (
           <>
             {/* DESFAZER / REFAZER dos ajustes do visor (só onde é visual e local) */}
             {historicoEdicao && (
@@ -299,7 +304,9 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
                 })}
               </div>
             ))}
-            {/* acoes de imagem: inverter cores (liga/desliga) e restaurar a vista */}
+            {/* acao de imagem: inverter cores (liga/desliga no MESMO icone).
+                O "restaurar" foi removido (pedido do Luciano 16/12): o inverter
+                desliga sozinho e o girar vem da tela; sem botao de reset. */}
             <span aria-hidden="true" className="mx-0.5 h-6 w-px self-center bg-white/15" />
             <button
               type="button"
@@ -313,16 +320,6 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
             >
               <SunMoon className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span aria-hidden="true" className="pointer-events-none absolute right-0 top-full z-20 mt-1 hidden whitespace-nowrap rounded bg-black/90 px-1.5 py-0.5 text-[10px] font-normal text-white group-hover:block">{t('inverter')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={restaurarVista}
-              title={t('restaurar')}
-              aria-label={t('restaurar')}
-              className="group relative flex items-center rounded bg-white/10 p-1 text-white/80 hover:bg-white/20"
-            >
-              <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span aria-hidden="true" className="pointer-events-none absolute right-0 top-full z-20 mt-1 hidden whitespace-nowrap rounded bg-black/90 px-1.5 py-0.5 text-[10px] font-normal text-white group-hover:block">{t('restaurar')}</span>
             </button>
           </>
         )}

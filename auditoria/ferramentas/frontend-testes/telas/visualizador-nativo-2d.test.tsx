@@ -112,17 +112,20 @@ describe('VisualizadorNativo2D', () => {
     expect(screen.getByRole('button', { name: 'Zoom' })).toBeTruthy()
   })
 
-  it('inverter cores e restaurar chamam o visor (lote 4)', async () => {
+  it('inverter cores liga/desliga no mesmo ícone (sem "restaurar")', async () => {
     mPilha.mockResolvedValue(['a'])
     montarTela(<VisualizadorNativo2D estudo="1.2.est" serie={null} />)
     await waitFor(() => expect(mMontar).toHaveBeenCalled())
     const inverter = screen.getByRole('button', { name: 'Inverter cores' })
     fireEvent.click(inverter)
-    expect(visorFake.inverter).toHaveBeenCalled()
+    expect(visorFake.inverter).toHaveBeenCalledTimes(1)
     expect(inverter.getAttribute('aria-pressed')).toBe('true')
-    fireEvent.click(screen.getByRole('button', { name: 'Restaurar' }))
-    expect(visorFake.restaurar).toHaveBeenCalled()
-    expect(inverter.getAttribute('aria-pressed')).toBe('false') // restaurar desliga a inversao
+    // clicar de novo no MESMO ícone desliga a inversão
+    fireEvent.click(inverter)
+    expect(visorFake.inverter).toHaveBeenCalledTimes(2)
+    expect(inverter.getAttribute('aria-pressed')).toBe('false')
+    // o "Restaurar" foi removido (pedido 16/12)
+    expect(screen.queryByRole('button', { name: 'Restaurar' })).toBeNull()
   })
 
   it('liga/desliga: clicar na ferramenta ativa desliga (aplica "nenhuma")', async () => {
