@@ -868,6 +868,7 @@ function PesquisaConteudo() {
                 rotuloCampo={t('campoTermos')}
                 placeholder={t('placeholderTermos')}
                 estilo={estiloCaixaFiltro()}
+                autoFoco
               />
             </div>
 
