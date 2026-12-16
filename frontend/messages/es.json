@@ -3310,6 +3310,12 @@
       "rotulo": "Tipo de examen (opcional)",
       "naoSei": "No sé — el sistema reconoce tomografía y panorámica",
       "explica": "Ayuda al curador a elegir qué va a curar. Él lo revisa y corrige en la curaduría."
+    },
+    "indicadorPassos": {
+      "aria": "Pasos para enviar",
+      "arquivo": "Archivo",
+      "destino": "Destino",
+      "compartilhar": "Enviar también"
     }
   },
   "Grupos": {

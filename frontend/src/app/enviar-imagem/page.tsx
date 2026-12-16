@@ -16,7 +16,7 @@
 //   conforme o protocolo da instituicao; so usa a tela depois de "Estou
 //   ciente" (o aceite vai para a auditoria: POST /envios/aviso-ciente).
 
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { Camera, FileUp, Send } from 'lucide-react'
@@ -226,6 +226,17 @@ export default function EnviarImagemPage() {
 
           {ciente && !modoFoto && (
           <form method="post" onSubmit={enviar} className="cartao-secao max-w-3xl space-y-6">
+            <nav aria-label={t('indicadorPassos.aria')} className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-base-border pb-4">
+              {(ehEstudante ? ['arquivo', 'destino'] : ['arquivo', 'destino', 'compartilhar']).map((passo, i) => (
+                <Fragment key={passo}>
+                  {i > 0 && <span aria-hidden="true" className="h-px w-5 bg-base-border" />}
+                  <span className="inline-flex items-center gap-1.5">
+                    <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-brand/15 text-[11px] font-semibold text-brand">{i + 1}</span>
+                    <span className="text-xs font-medium text-ink-2">{t(`indicadorPassos.${passo}`)}</span>
+                  </span>
+                </Fragment>
+              ))}
+            </nav>
             <fieldset>
               <legend className="rotulo-passo">{t('passo1')}</legend>
               <div className="flex flex-wrap gap-3">

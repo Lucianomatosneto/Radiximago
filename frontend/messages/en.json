@@ -3310,6 +3310,12 @@
       "rotulo": "Exam type (optional)",
       "naoSei": "Not sure — the system recognizes CT and panoramic",
       "explica": "Helps the curator choose what to curate. They check and correct it during curation."
+    },
+    "indicadorPassos": {
+      "aria": "Steps to send",
+      "arquivo": "File",
+      "destino": "Destination",
+      "compartilhar": "Also send to"
     }
   },
   "Grupos": {
