@@ -81,7 +81,7 @@ export default function DefinicaoPorIdioma({ termoId, idioma }: { termoId: numbe
   const nomeIdioma = tNav(`idiomasEmFrase.${idioma}`)
   const atual = definicoes?.[idioma] ?? null
   const outras = IDIOMAS_SITE.filter((i) => i !== idioma && definicoes?.[i])
-  const botao = 'text-xs text-teal-700 hover:underline dark:text-teal-200'
+  const botao = 'text-xs text-brand hover:underline dark:text-brand-300'
 
   return (
     <div className="mt-2 rounded-lg border border-white/10 bg-white/[0.02] p-2 text-xs" data-teste="definicao-idioma">
@@ -103,7 +103,7 @@ export default function DefinicaoPorIdioma({ termoId, idioma }: { termoId: numbe
               onChange={(e) => setEditando({ ...editando, texto: e.target.value })}
               rows={3}
               maxLength={2000}
-              className="mt-1 w-full rounded-md border border-white/15 bg-transparent px-2 py-1 text-xs text-ink outline-hidden focus:border-teal-300"
+              className="mt-1 w-full rounded-md border border-white/15 bg-transparent px-2 py-1 text-xs text-ink outline-hidden focus:border-brand"
             />
           </label>
           <label className="block text-slate-400">
@@ -113,7 +113,7 @@ export default function DefinicaoPorIdioma({ termoId, idioma }: { termoId: numbe
               onChange={(e) => setEditando({ ...editando, fonte: e.target.value })}
               maxLength={300}
               placeholder={t('fonteDica')}
-              className="mt-1 w-full rounded-md border border-white/15 bg-transparent px-2 py-1 text-xs text-ink outline-hidden focus:border-teal-300"
+              className="mt-1 w-full rounded-md border border-white/15 bg-transparent px-2 py-1 text-xs text-ink outline-hidden focus:border-brand"
             />
           </label>
           <p className="text-[11px] text-slate-500">{t('direitos')}</p>

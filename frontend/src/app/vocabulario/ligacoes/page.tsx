@@ -221,7 +221,7 @@ export default function LigacoesDecsPage() {
 
   const caixa = 'rounded-2xl border border-base-border bg-base-surface p-5'
   const entrada =
-    'w-full rounded-lg border border-teal-500/40 bg-teal-100/70 px-2.5 py-1.5 text-sm text-ink outline-hidden focus:border-brand dark:bg-teal-600/20'
+    'w-full rounded-lg border border-brand/40 bg-brand-50/70 px-2.5 py-1.5 text-sm text-ink outline-hidden focus:border-brand dark:bg-brand/20'
   const contagens = lista?.contagens ?? {}
   const total = lista?.total ?? 0
 
@@ -233,17 +233,17 @@ export default function LigacoesDecsPage() {
         <main className="flex-1 space-y-5 overflow-y-auto p-6">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-teal-700 dark:text-teal-300">
+              <p className="text-xs font-semibold uppercase tracking-wide text-brand dark:text-brand-300">
                 {t('sobretitulo', { edicao: lista?.edicao ?? 'DeCS' })}
               </p>
               <h1 className="titulo-pagina tela-entra">{t('titulo')}</h1>
               <p className="mt-1 max-w-3xl text-sm text-slate-400">{t('subtitulo')}</p>
             </div>
             <div className="flex flex-col items-end gap-1">
-              <Link href="/integracoes/terminologias" className="text-sm text-teal-700 underline hover:text-teal-500 dark:text-teal-300">
+              <Link href="/integracoes/terminologias" className="text-sm text-brand underline hover:text-brand-hover dark:text-brand-300">
                 {t('verTerminologias')}
               </Link>
-              <Link href="/vocabulario/revisao-independente" className="text-sm text-teal-700 underline hover:text-teal-500 dark:text-teal-300">
+              <Link href="/vocabulario/revisao-independente" className="text-sm text-brand underline hover:text-brand-hover dark:text-brand-300">
                 {t('verRevisao')}
               </Link>
             </div>
