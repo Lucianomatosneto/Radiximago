@@ -990,7 +990,9 @@
       "inverter": "Invert colors",
       "restaurar": "Reset",
       "recolherBarra": "Collapse toolbar",
-      "mostrarBarra": "Show toolbar"
+      "mostrarBarra": "Show toolbar",
+      "desfazer": "Undo",
+      "refazer": "Redo"
     }
   },
   "Curadoria": {
