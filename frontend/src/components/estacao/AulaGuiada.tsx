@@ -450,7 +450,7 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
       )}
 
       {rascunho && (
-        <div className="space-y-2 rounded-xl border border-teal-300/20 bg-teal-300/[0.04] p-2.5">
+        <div className="space-y-2 rounded-xl border border-brand/20 bg-brand/[0.04] p-2.5">
           <label className="block text-xs text-slate-400">
             {t('titulo')}
             <input type="text" maxLength={80} value={rascunho.titulo} onChange={(e) => setRascunho({ ...rascunho, titulo: e.target.value })} className={CAMPO} />
@@ -584,7 +584,7 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
       {apresentando && passoAtual && typeof document !== 'undefined' && createPortal(
         <div role="dialog" aria-modal="false" aria-label={t('apresentacao', { titulo: apresentando.roteiro.titulo })}
           className="fixed bottom-12 left-1/2 z-[60] w-[min(640px,calc(100vw-2rem))] -translate-x-1/2 rounded-2xl border border-white/15 bg-slate-950/90 p-4 text-slate-100 shadow-2xl backdrop-blur">
-          <div className="flex items-center gap-2 text-[11px] uppercase tracking-wide text-teal-200/90">
+          <div className="flex items-center gap-2 text-[11px] uppercase tracking-wide text-brand-300/90">
             <span>{apresentando.roteiro.titulo}</span>
             {!resultado && <span className="ml-auto font-mono">{t('passoDe', { n: apresentando.indice + 1, total: apresentando.roteiro.passos.length })}</span>}
             <button type="button" onClick={encerrarApresentacao} aria-label={t('encerrar')} className={`${resultado ? 'ml-auto ' : ''}rounded p-0.5 text-slate-300 hover:text-white`}><X aria-hidden="true" className="h-4 w-4" /></button>
@@ -662,7 +662,7 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
                 </button>
                 <button type="button" onClick={() => aplicarPasso(passoAtual)} className="text-xs text-slate-400 underline decoration-white/20 underline-offset-2 hover:text-white">{t('voltarCena')}</button>
                 {apresentando.indice >= apresentando.roteiro.passos.length - 1 ? (
-                  <button type="button" onClick={() => void finalizar()} className="ml-auto inline-flex items-center gap-1 rounded-lg border border-teal-300/40 bg-teal-300/10 px-3 py-1.5 text-sm text-teal-100 hover:bg-teal-300/20">{t('finalizar')}</button>
+                  <button type="button" onClick={() => void finalizar()} className="ml-auto inline-flex items-center gap-1 rounded-lg border border-brand/40 bg-brand/10 px-3 py-1.5 text-sm text-brand-300 hover:bg-brand/20">{t('finalizar')}</button>
                 ) : (
                   <button type="button" onClick={() => andar(1)} className="ml-auto inline-flex items-center gap-1 rounded-lg border border-white/15 px-3 py-1.5 text-sm hover:bg-white/10">
                     {t('proximo')}<ChevronRight aria-hidden="true" className="h-4 w-4" />
