@@ -324,7 +324,7 @@ export default function CompartilhadasComigoPage() {
           <FiltroTipoRadiografia valor={filtroTipo} aoMudar={trocarFiltro} />
           {analisa && <SecaoEnvios modo="analisar" />}
           {/* etapa C (08/11/2026): imagens que colegas me enviaram - em grade desde 22/11/2026 */}
-          <GradeEnvios modo="recebidas" equipe={false} filtroTipo={filtroTipo} />
+          <GradeEnvios modo="recebidas" filtroTipo={filtroTipo} />
 
           {erro && (
             <p className="mt-3 text-sm text-red-400" role="alert">
