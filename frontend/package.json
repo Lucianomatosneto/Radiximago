@@ -8,7 +8,7 @@
     "start": "next start"
   },
   "dependencies": {
-    "@cornerstonejs/core": "5.28.0",
+    "@cornerstonejs/core": "5.29.5",
     "@cornerstonejs/dicom-image-loader": "5.28.0",
     "@cornerstonejs/metadata": "5.28.0",
     "@cornerstonejs/tools": "5.28.0",
