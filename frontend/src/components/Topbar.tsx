@@ -240,7 +240,7 @@ export default function Topbar({
             não o nome da tela - o nome já aparece no título (h1) logo abaixo,
             então repetir era redundante. */}
         <p aria-hidden="true" data-testid="tela-atual" className="flex min-w-0 items-center gap-2.5 pl-2 text-base font-semibold tracking-tight text-ink sm:text-lg">
-          <span className="h-2 w-2 shrink-0 rounded-full bg-teal-500 shadow-[0_0_10px_rgba(45,212,191,0.8)] dark:bg-teal-300" />
+          <span className="h-2 w-2 shrink-0 rounded-full bg-brand shadow-[0_0_10px_rgba(45,212,191,0.8)] dark:bg-brand-300" />
           <span className="truncate">Radix Imago</span>
         </p>
         {acao}
@@ -256,7 +256,7 @@ export default function Topbar({
           onClick={() => setAjudaAberta(true)}
           aria-haspopup="dialog"
           aria-expanded={ajudaAberta}
-          className="flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 text-sm text-ink-2 hover:text-ink sm:min-h-0 sm:py-2 border-slate-300/70 bg-white/60 hover:border-teal-500/60 dark:border-white/15 dark:bg-white/[0.06] dark:hover:border-white/35"
+          className="flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 text-sm text-ink-2 hover:text-ink sm:min-h-0 sm:py-2 border-slate-300/70 bg-white/60 hover:border-brand-hover/60 dark:border-white/15 dark:bg-white/[0.06] dark:hover:border-white/35"
         >
           <CircleHelp aria-hidden="true" className="h-5 w-5 sm:h-4 sm:w-4" /> <span className="sr-only sm:not-sr-only">{t('ajuda')}</span>
         </button>
@@ -269,9 +269,9 @@ export default function Topbar({
             aria-haspopup="menu"
             aria-expanded={menuAberto}
             aria-controls="menu-usuario"
-            className="flex min-h-[44px] items-center gap-2 rounded-full border p-1 text-sm sm:py-1.5 sm:pl-1.5 sm:pr-3 border-slate-300/70 bg-white/60 hover:border-teal-500/60 dark:border-white/15 dark:bg-white/[0.06] dark:hover:border-white/35"
+            className="flex min-h-[44px] items-center gap-2 rounded-full border p-1 text-sm sm:py-1.5 sm:pl-1.5 sm:pr-3 border-slate-300/70 bg-white/60 hover:border-brand-hover/60 dark:border-white/15 dark:bg-white/[0.06] dark:hover:border-white/35"
           >
-            <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-gradient-to-b from-teal-300 to-teal-500 text-sm text-slate-950 sm:h-8 sm:w-8">
+            <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-gradient-to-b from-brand-300 to-brand text-sm text-slate-950 sm:h-8 sm:w-8">
               {fotoPerfilUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={urlCompleta(fotoPerfilUrl)} alt="" className="h-full w-full object-cover" />

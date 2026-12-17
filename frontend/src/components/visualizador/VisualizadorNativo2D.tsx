@@ -340,7 +340,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
               onClick={() => setFormaDesenho((v) => (v === f ? null : f))}
               aria-pressed={formaDesenho === f}
               className={`rounded px-2 py-1 text-xs ${
-                formaDesenho === f ? 'bg-teal-500 text-white' : 'bg-white/10 text-white/80 hover:bg-white/20'
+                formaDesenho === f ? 'bg-brand text-white' : 'bg-white/10 text-white/80 hover:bg-white/20'
               }`}
             >
               {t(`forma.${f}`)}

@@ -160,8 +160,8 @@ const PainelVisualizador = forwardRef<HTMLElement, {
                     title={t('atalhoMarcar')}
                     className={`flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                       marcacaoAtiva
-                        ? 'border-teal-400 bg-teal-500 text-white'
-                        : 'border-teal-400/60 bg-teal-400/15 text-teal-200 hover:bg-teal-400/25'
+                        ? 'border-brand bg-brand text-white'
+                        : 'border-brand/60 bg-brand/15 text-brand-300 hover:bg-brand-hover/25'
                     }`}
                   >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" className="h-3.5 w-3.5" aria-hidden="true">

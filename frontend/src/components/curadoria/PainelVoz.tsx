@@ -563,7 +563,7 @@ export default function PainelVoz({
             : 'border-slate-400 bg-slate-500/20 text-slate-300'
           : gravando
             ? 'animate-pulse border-red-400 bg-red-500/80 text-white'
-            : 'border-teal-300 bg-teal-500/20 text-teal-100 hover:bg-teal-500/30'
+            : 'border-brand-300 bg-brand/20 text-brand-50 hover:bg-brand-hover/30'
       }`}
     >
       {!continuo && gravando ? <span className="h-3 w-3 rounded-xs bg-white" /> : <IconeMicrofone className={grande ? 'h-5 w-5' : 'h-4 w-4'} />}
@@ -585,7 +585,7 @@ export default function PainelVoz({
         </p>
         {etapaAtiva && (
           <p className="text-[11px] text-slate-400">
-            {t('destino')} <span className="font-semibold text-teal-200">{tEtapas(etapaAtiva)}</span>
+            {t('destino')} <span className="font-semibold text-brand-300">{tEtapas(etapaAtiva)}</span>
 
           </p>
         )}
@@ -606,7 +606,7 @@ export default function PainelVoz({
         ) : null}
       </div>
       {podeDesfazer && (
-        <button type="button" onClick={desfazer} title={t('desfazer')} aria-label={t('desfazer')} className="rounded-full border border-white/15 px-2 py-0.5 text-xs text-slate-300 hover:border-teal-300">
+        <button type="button" onClick={desfazer} title={t('desfazer')} aria-label={t('desfazer')} className="rounded-full border border-white/15 px-2 py-0.5 text-xs text-slate-300 hover:border-brand-hover">
           ↶
         </button>
       )}
@@ -615,7 +615,7 @@ export default function PainelVoz({
         onClick={() => setAberto((v) => !v)}
         aria-expanded={aberto}
         title={aberto ? t('recolher') : t('abrirPainel')}
-        className="rounded-full border border-white/15 px-2 py-0.5 text-xs text-slate-300 hover:border-teal-300"
+        className="rounded-full border border-white/15 px-2 py-0.5 text-xs text-slate-300 hover:border-brand-hover"
       >
         {aberto ? '▾' : '▸'}
       </button>
@@ -641,8 +641,8 @@ export default function PainelVoz({
                     type="button"
                     onClick={() => aceitarSugestao(n, s)}
                     className={`rounded border px-1.5 py-0.5 text-[11px] ${
-                      i === 0 ? 'border-teal-300 bg-teal-400/15 font-semibold text-teal-100' : 'border-teal-300/40 text-teal-100'
-                    } hover:bg-teal-300/20`}
+                      i === 0 ? 'border-brand-300 bg-brand/15 font-semibold text-brand-50' : 'border-brand-300/40 text-brand-50'
+                    } hover:bg-brand-hover/20`}
                   >
                     {i === 0 && n.parecido ? `${t('voceQuisDizer')} ${s.rotulo}?` : s.rotulo}
                   </button>
@@ -682,7 +682,7 @@ export default function PainelVoz({
       {disponivel === false && <p className="rounded-md bg-red-500/10 p-2 text-xs text-red-300">{t('indisponivel')}</p>}
       <p className="text-[10px] text-slate-500">{t('privacidade')} {t('rodape')}</p>
       <div>
-        <button type="button" onClick={() => setAjuda((v) => !v)} className="text-[11px] font-semibold text-teal-200 hover:underline" aria-expanded={ajuda}>
+        <button type="button" onClick={() => setAjuda((v) => !v)} className="text-[11px] font-semibold text-brand-300 hover:underline" aria-expanded={ajuda}>
           {ajuda ? '▾' : '▸'} {t('ajudaTitulo')}
         </button>
         {ajuda && (
@@ -742,7 +742,7 @@ export default function PainelVoz({
           <span
             id={idDica}
             role="tooltip"
-            className="pointer-events-none absolute left-1/2 top-full z-40 mt-1 hidden w-max max-w-64 -translate-x-1/2 rounded-md border border-teal-300/40 bg-base-surface px-2 py-1 text-center text-[11px] leading-snug text-ink shadow-lg group-hover:block group-focus-within:block"
+            className="pointer-events-none absolute left-1/2 top-full z-40 mt-1 hidden w-max max-w-64 -translate-x-1/2 rounded-md border border-brand-300/40 bg-base-surface px-2 py-1 text-center text-[11px] leading-snug text-ink shadow-lg group-hover:block group-focus-within:block"
           >
             {t('espacoAudioDica')}
           </span>
@@ -777,7 +777,7 @@ export default function PainelVoz({
           type="button"
           onClick={() => setAberto(true)}
           title={t('abrirPainel')}
-          className="flex items-center gap-2 rounded-full border border-teal-300/60 bg-base-surface/95 px-4 py-2.5 text-sm font-semibold text-teal-100 shadow-2xl backdrop-blur-sm hover:border-teal-300"
+          className="flex items-center gap-2 rounded-full border border-brand-300/60 bg-base-surface/95 px-4 py-2.5 text-sm font-semibold text-brand-50 shadow-2xl backdrop-blur-sm hover:border-brand-hover"
         >
           <IconeMicrofone className="h-4 w-4" />
           {t('titulo')}
@@ -787,7 +787,7 @@ export default function PainelVoz({
   }
   return (
     <section
-      className="fixed bottom-4 right-4 z-60 w-[min(26rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-teal-300/40 bg-base-surface/95 text-left shadow-2xl backdrop-blur-md"
+      className="fixed bottom-4 right-4 z-60 w-[min(26rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-brand-300/40 bg-base-surface/95 text-left shadow-2xl backdrop-blur-md"
       aria-label={t('titulo')}
       onKeyDown={(e) => e.stopPropagation()}
     >

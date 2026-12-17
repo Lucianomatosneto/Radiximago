@@ -35,9 +35,9 @@ export default function ExplicacaoBuscaDecs({ explicacoes }: { explicacoes: Expl
     <section
       aria-labelledby="titulo-explicacao-decs"
       data-teste="explicacao-decs"
-      className="mb-3 rounded-xl border border-teal-400/40 bg-teal-400/10 px-4 py-3 text-sm text-ink"
+      className="mb-3 rounded-xl border border-brand/40 bg-brand/10 px-4 py-3 text-sm text-ink"
     >
-      <h2 id="titulo-explicacao-decs" className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-teal-700 dark:text-teal-200">
+      <h2 id="titulo-explicacao-decs" className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-300">
         {t('titulo')}
       </h2>
       <ul className="space-y-1.5">

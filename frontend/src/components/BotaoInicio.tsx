@@ -33,7 +33,7 @@ export default function BotaoInicio({ rotulo }: { rotulo: string }) {
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
         router.push(destino)
       }}
-      className="ml-1 inline-flex items-center gap-1.5 rounded-full border border-teal-500/40 bg-teal-500/10 px-3 py-1.5 text-xs font-semibold text-teal-800 shadow-sm transition hover:border-teal-400 hover:bg-teal-500/20 dark:text-teal-100"
+      className="ml-1 inline-flex items-center gap-1.5 rounded-full border border-brand/40 bg-brand/10 px-3 py-1.5 text-xs font-semibold text-brand-700 shadow-sm transition hover:border-brand-hover hover:bg-brand-hover/20 dark:text-brand-50"
     >
       <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M3 11l9-7 9 7" />

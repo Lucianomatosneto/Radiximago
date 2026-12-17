@@ -182,7 +182,7 @@ export function BotaoDefinicao({ achado, aberta, onClick }: { achado: string; ab
       title={t('oQueE', { achado })}
       // 29/11/2026 (ponto 09): o "?" fica COLADO ao termo, nao no fim da linha
       className={`ml-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold leading-none transition ${
-        aberta ? 'border-teal-300 bg-teal-300 text-black' : 'border-teal-300/60 text-teal-200 hover:bg-teal-300/20'
+        aberta ? 'border-brand-300 bg-brand-300 text-black' : 'border-brand-300/60 text-brand-300 hover:bg-brand-hover/20'
       }`}
     >
       ?
@@ -212,7 +212,7 @@ function SecaoAnatomia({ anatomia }: { anatomia: Anatomia }) {
   const nomeDente = useNomeDente()
   return (
     <section className="mb-1.5">
-      <p className="font-semibold text-teal-200">
+      <p className="font-semibold text-brand-300">
         {t('anatomia', { numero: anatomia.dente })} <span className="font-normal text-slate-300">· {nomeDente(anatomia.dente)}</span>
       </p>
       {anatomia.tipo === 'erro' ? (
@@ -250,7 +250,7 @@ export function TextoDefinicao({ achado, resultado }: { achado: string; resultad
   const locale = useLocale()
   if (resultado === 'carregando') {
     return (
-      <div role="note" aria-label={achado} className="mb-1 ml-5 rounded-md border border-teal-300/30 bg-teal-400/10 px-2 py-1.5 text-[11px] leading-snug text-ink">
+      <div role="note" aria-label={achado} className="mb-1 ml-5 rounded-md border border-brand-300/30 bg-brand/10 px-2 py-1.5 text-[11px] leading-snug text-ink">
         {t('carregando')}
       </div>
     )
@@ -261,13 +261,13 @@ export function TextoDefinicao({ achado, resultado }: { achado: string; resultad
   const radixNoIdioma = definicao.tipo === 'ok' && definicao.idioma === locale
   const definicaoDoDecs = !ficha && !radixNoIdioma && !!decs?.definicao
   return (
-    <div role="note" aria-label={achado} className="mb-1 ml-5 rounded-md border border-teal-300/30 bg-teal-400/10 px-2 py-1.5 text-[11px] leading-snug text-ink">
+    <div role="note" aria-label={achado} className="mb-1 ml-5 rounded-md border border-brand-300/30 bg-brand/10 px-2 py-1.5 text-[11px] leading-snug text-ink">
       {anatomias.map((a) => (
         <SecaoAnatomia key={a.dente} anatomia={a} />
       ))}
       <section>
         {anatomias.length > 0 && !ficha && (
-          <p className="font-semibold text-teal-200">
+          <p className="font-semibold text-brand-300">
             {t('achado')} <span className="font-normal text-slate-300">· {definicao.tipo === 'ok' ? definicao.termo : achado}</span>
           </p>
         )}
@@ -303,20 +303,20 @@ function SecaoFicha({ ficha }: { ficha: Ficha }) {
             <img
               src={`${API}/descritores/imagem/${ficha.imagem}`}
               alt={t('imagemAchado', { achado: ficha.nome })}
-              className="w-full rounded border border-teal-300/40 bg-black object-contain"
+              className="w-full rounded border border-brand-300/40 bg-black object-contain"
               loading="lazy"
             />
             <figcaption className="mt-0.5 text-[9px] italic leading-tight text-slate-400">{t('rotuloIlustracao')}</figcaption>
           </figure>
         )}
         <div className="min-w-[10rem] flex-1">
-          <p className="text-[13px] font-semibold text-teal-200">{ficha.nome}</p>
+          <p className="text-[13px] font-semibold text-brand-300">{ficha.nome}</p>
           <p className="whitespace-pre-line">{ficha.definicao}</p>
         </div>
       </div>
       {ficha.achadosRadiograficos.length > 0 && (
-        <div className="rounded-md border border-teal-300/30 bg-black/20 px-2 py-1.5">
-          <p className="font-semibold text-teal-200">{t('principaisAchados')}</p>
+        <div className="rounded-md border border-brand-300/30 bg-black/20 px-2 py-1.5">
+          <p className="font-semibold text-brand-300">{t('principaisAchados')}</p>
           <ul className="ml-4 list-disc">
             {ficha.achadosRadiograficos.map((a) => (
               <li key={a}>{a}</li>
@@ -334,10 +334,10 @@ function SecaoFicha({ ficha }: { ficha: Ficha }) {
 function SecaoDecs({ decs, comDefinicao }: { decs: Decs; comDefinicao: boolean }) {
   const t = useTranslations('Visualizador.definicao.decs')
   return (
-    <section className="mt-2 space-y-1.5 border-t border-teal-300/30 pt-1.5" data-teste="termo-decs">
+    <section className="mt-2 space-y-1.5 border-t border-brand-300/30 pt-1.5" data-teste="termo-decs">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[12px] font-semibold text-teal-200">{decs.termo}</span>
-        <span className="rounded border border-teal-300/50 px-1 font-mono text-[10px] text-teal-100" title={t('codigo')}>
+        <span className="text-[12px] font-semibold text-brand-300">{decs.termo}</span>
+        <span className="rounded border border-brand-300/50 px-1 font-mono text-[10px] text-brand-50" title={t('codigo')}>
           {decs.descritor}
         </span>
         {decs.situacao === 'a_conferir' && (
@@ -356,21 +356,21 @@ function SecaoDecs({ decs, comDefinicao }: { decs: Decs; comDefinicao: boolean }
       )}
       {comDefinicao && decs.definicao && (
         <div>
-          <p className="font-semibold text-teal-200">{t('definicao')}</p>
+          <p className="font-semibold text-brand-300">{t('definicao')}</p>
           <p className="whitespace-pre-line" lang={decs.definicaoIdioma ?? undefined}>{decs.definicao}</p>
         </div>
       )}
       <p className="text-[10px] leading-snug text-slate-400">
         {t('credito', { fonte: decs.fonte, detentor: decs.detentor })}{' '}
         {decs.urlFonte && (
-          <a href={decs.urlFonte} target="_blank" rel="noopener noreferrer" className="underline hover:text-teal-200">
+          <a href={decs.urlFonte} target="_blank" rel="noopener noreferrer" className="underline hover:text-brand-hover">
             {t('verFonte')}
           </a>
         )}
         {decs.urlMesh && (
           <>
             {' · '}
-            <a href={decs.urlMesh} target="_blank" rel="noopener noreferrer" className="underline hover:text-teal-200">
+            <a href={decs.urlMesh} target="_blank" rel="noopener noreferrer" className="underline hover:text-brand-hover">
               {t('verMesh')}
             </a>
           </>

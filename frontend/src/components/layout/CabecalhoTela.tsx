@@ -38,7 +38,7 @@ export default function CabecalhoTela({
       <div className="flex flex-wrap items-start gap-3">
         <span
           aria-hidden="true"
-          className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-teal-500/25 bg-teal-500/10 text-teal-700 shadow-[inset_0_1px_0_rgba(255,255,255,.12)] dark:text-teal-300"
+          className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-brand/25 bg-brand/10 text-brand-700 shadow-[inset_0_1px_0_rgba(255,255,255,.12)] dark:text-brand-300"
         >
           <Icone className="h-5 w-5" />
         </span>
@@ -48,7 +48,7 @@ export default function CabecalhoTela({
             {destaque && (
               <>
                 {' '}
-                <span className="text-teal-600 dark:text-teal-300">{destaque}</span>
+                <span className="text-brand dark:text-brand-300">{destaque}</span>
               </>
             )}
           </h1>

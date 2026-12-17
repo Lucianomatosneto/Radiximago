@@ -531,7 +531,7 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
                 {uso.itens.map((it) => (
                   <li key={it.id}>
                     <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 hover:bg-white/5">
-                      <input type="checkbox" checked={filmeSel.has(it.id)} onChange={() => alternarFilme(it.id)} className="accent-teal-400" />
+                      <input type="checkbox" checked={filmeSel.has(it.id)} onChange={() => alternarFilme(it.id)} className="accent-brand" />
                       <span className="truncate">{t('item', { tipo: t(`tipo.${it.tipo}`), nome: it.nome || t('semNome'), total: it.total_imagens })}</span>
                     </label>
                   </li>
@@ -543,7 +543,7 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
                   const ativo = filmeLayout[0] === c && filmeLayout[1] === l
                   return (
                     <button key={`${c}x${l}`} type="button" onClick={() => escolherLayout(c, l)} aria-pressed={ativo}
-                      className={`rounded-lg border px-1 py-1.5 font-mono text-[11px] ${ativo ? 'border-teal-300/60 bg-teal-300/15 text-white' : 'border-white/10 text-slate-300 hover:border-white/25'}`}>
+                      className={`rounded-lg border px-1 py-1.5 font-mono text-[11px] ${ativo ? 'border-brand-300/60 bg-brand-300/15 text-white' : 'border-white/10 text-slate-300 hover:border-white/25'}`}>
                       {c}×{l}
                     </button>
                   )
@@ -576,7 +576,7 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
             </div>
             <div className="space-y-2 border-t border-white/10 px-4 py-3">
               <button type="button" onClick={() => void salvarFilme()} disabled={salvandoFilme || !previa}
-                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-teal-300/50 bg-teal-300/10 px-2 py-2 text-teal-100 enabled:hover:bg-teal-300/20 disabled:opacity-40">
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-brand-300/50 bg-brand-300/10 px-2 py-2 text-brand-50 enabled:hover:bg-brand-hover/20 disabled:opacity-40">
                 <FolderOpen aria-hidden="true" className="h-4 w-4" />
                 {salvandoFilme ? t('filme.salvando') : t('filme.salvar')}
               </button>

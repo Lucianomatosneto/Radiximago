@@ -34,7 +34,7 @@ import { errosParaTipo } from '../../lib/errosTecnicos'
 // O painel de voz fica fixo no topo da coluna (`topo`), fora da rolagem.
 
 const campoTexto =
-  'w-full rounded-lg border border-teal-500/40 bg-teal-100/70 dark:bg-teal-600/20 px-2.5 py-1.5 text-sm text-ink outline-hidden focus:border-brand'
+  'w-full rounded-lg border border-brand/40 bg-brand-50/70 dark:bg-brand/20 px-2.5 py-1.5 text-sm text-ink outline-hidden focus:border-brand'
 
 function emCampoDeTexto(): boolean {
   const alvo = document.activeElement
@@ -436,7 +436,7 @@ export default function ColunaFichaCuradoria({
           onClick={onAlternarMarcacao}
           aria-pressed={marcacaoAberta}
           className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
-            marcacaoAberta ? 'border-teal-400 bg-teal-500 text-white' : 'border-teal-400/60 bg-teal-400/15 text-teal-200 hover:bg-teal-400/25'
+            marcacaoAberta ? 'border-brand bg-brand text-white' : 'border-brand/60 bg-brand/15 text-brand-300 hover:bg-brand-hover/25'
           }`}
         >
           {marcacaoAberta ? t('fecharMarcacao') : t('abrirMarcacao')}
@@ -682,7 +682,7 @@ export function ListaConferencia({ itens, onIr }: { itens: ItemConferencia[]; on
             {item.nivel === 'bloqueio' ? t('bloqueio') : t('aviso')}
           </span>
           <span className="min-w-0 flex-1 text-slate-200">{t(`itens.${item.chave}`, item.parametros ?? {})}</span>
-          <button type="button" onClick={() => onIr(item.secao)} className="shrink-0 text-[11px] text-teal-200 hover:underline">
+          <button type="button" onClick={() => onIr(item.secao)} className="shrink-0 text-[11px] text-brand-300 hover:underline">
             {tSecoes(item.secao)} →
           </button>
         </li>

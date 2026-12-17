@@ -26,7 +26,7 @@ function Progresso({ titulo, feitas, total, aviso }: { titulo: string; feitas: n
           {feitas} / {total}
         </p>
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
-          <div className="h-full bg-teal-400 transition-all" style={{ width: `${total ? (feitas / total) * 100 : 0}%` }} />
+          <div className="h-full bg-brand transition-all" style={{ width: `${total ? (feitas / total) * 100 : 0}%` }} />
         </div>
         {aviso && <p className="mt-2 text-xs text-amber-300">{aviso}</p>}
       </div>
@@ -150,7 +150,7 @@ export function MenuSalvarMinhasImagens({
         data-teste="botao-salvar-minhas"
         title={alvo ? t('salvarMinhasDica', { total: alvo.itens.length }) : t('salvarMinhas')}
         aria-label={soIcone ? t('salvarMinhas') : undefined}
-        className={`flex items-center rounded-lg border border-white/10 bg-white/5 text-slate-100 backdrop-blur-sm transition hover:border-teal-300/50 hover:bg-white/10 disabled:opacity-50 ${
+        className={`flex items-center rounded-lg border border-white/10 bg-white/5 text-slate-100 backdrop-blur-sm transition hover:border-brand-hover/50 hover:bg-white/10 disabled:opacity-50 ${
           enxuto ? 'h-8 gap-1.5 px-2.5 text-xs font-medium' : 'gap-2 px-4 py-2 text-sm'
         }`}
       >

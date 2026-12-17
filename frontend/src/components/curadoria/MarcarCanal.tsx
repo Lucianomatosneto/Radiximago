@@ -183,11 +183,11 @@ export default function MarcarCanal({ refId, recId, aoGravar, aoFechar }: Props)
               type="button"
               disabled={tracados.length >= MAX_TRACADOS || tracados[atual].length < 2}
               onClick={() => setTracados((ts) => [...ts, []])}
-              className="text-teal-300 hover:underline disabled:opacity-40"
+              className="text-brand-300 hover:underline disabled:opacity-40"
             >
               {t('canalNovoTracado')}
             </button>
-            <button type="button" disabled={total === 0} onClick={desfazer} className="text-teal-300 hover:underline disabled:opacity-40">
+            <button type="button" disabled={total === 0} onClick={desfazer} className="text-brand-300 hover:underline disabled:opacity-40">
               {t('desfazer')}
             </button>
             <button type="button" disabled={total === 0} onClick={() => setTracados([[]])} className="text-slate-400 hover:underline disabled:opacity-40">

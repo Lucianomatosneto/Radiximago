@@ -55,7 +55,7 @@ function Linha({ rotulo, valor, mono = false }: { rotulo: string; valor: string;
         }}
         onKeyDown={(e) => e.stopPropagation()}
         aria-label={t('copiar', { rotulo })}
-        className="shrink-0 rounded-full border border-teal-300/50 px-2 py-0.5 text-[10px] font-medium text-teal-200 transition hover:bg-teal-300/15"
+        className="shrink-0 rounded-full border border-brand-300/50 px-2 py-0.5 text-[10px] font-medium text-brand-300 transition hover:bg-brand-hover/15"
       >
         {copiado ? t('copiado') : t('botaoCopiar')}
       </button>

@@ -28,7 +28,7 @@ const ARCADA_INFERIOR = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36,
 
 const campoLabel = 'flex items-center gap-2 text-sm font-medium text-slate-300'
 const campoInput =
-  'w-full rounded-lg border border-teal-500/40 bg-teal-100/70 dark:bg-teal-600/20 px-2.5 py-1.5 text-sm text-ink outline-hidden focus:border-brand'
+  'w-full rounded-lg border border-brand/40 bg-brand-50/70 dark:bg-brand/20 px-2.5 py-1.5 text-sm text-ink outline-hidden focus:border-brand'
 const botaoOpcao = 'rounded-full border px-3 py-1.5 text-sm transition-colors'
 
 /** etiqueta da palavra-chave de voz de um campo */
@@ -294,7 +294,7 @@ export default function PainelDadosSobrepostos({
           <p className={`${campoLabel} mb-1.5`}>
             {t('dentes')}
             <PalavraChave texto={t('chaveDentes')} visivel={pk('dentes')} />
-            {form.dentes.length > 0 && <span className="ml-auto text-xs text-teal-200">{form.dentes.join(', ')}</span>}
+            {form.dentes.length > 0 && <span className="ml-auto text-xs text-brand-300">{form.dentes.join(', ')}</span>}
           </p>
           {/* DENTICAO (23/11/2026): mista ou decidua mostra os deciduos 51-85 */}
           <div role="group" aria-label={tSit('denticao')} className="mb-1.5 flex flex-wrap items-center gap-1.5">
@@ -337,7 +337,7 @@ export default function PainelDadosSobrepostos({
               })}
             </div>
           )}
-          <div className="space-y-1 rounded-lg border border-teal-500/30 bg-teal-600/10 p-1.5">
+          <div className="space-y-1 rounded-lg border border-brand/30 bg-brand/10 p-1.5">
             {linhaDentes(ARCADA_SUPERIOR)}
             {!semDeciduos && mostraDeciduos(form.denticao) && linhaDeciduos(DECIDUOS_SUPERIOR)}
             <div className="border-t border-white/10" />
@@ -436,7 +436,7 @@ export function LinhasDeciduos({ form, onChange }: { form: FormularioFicha; onCh
   return (
     <div className="flex h-full flex-col gap-1 rounded-xl border border-base-border bg-base-surface/70 p-1.5">
       <p className="text-xs font-medium text-slate-300">{t('deciduosTitulo')}</p>
-      <div className="space-y-0.5 rounded-lg border border-teal-500/30 bg-teal-600/10 p-1">
+      <div className="space-y-0.5 rounded-lg border border-brand/30 bg-brand/10 p-1">
         {linha(DECIDUOS_SUPERIOR)}
         <div className="border-t border-white/10" />
         {linha(DECIDUOS_INFERIOR)}

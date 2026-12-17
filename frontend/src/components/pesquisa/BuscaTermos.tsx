@@ -195,7 +195,7 @@ export default function BuscaTermos({
     grupo: 'border-rose-400/60 bg-rose-500/15 text-rose-800 dark:text-rose-100',
     achado: 'border-amber-400/60 bg-amber-500/15 text-amber-800 dark:text-amber-100',
     regiao: 'border-sky-400/60 bg-sky-500/15 text-sky-800 dark:text-sky-100',
-    vocab: 'border-teal-400/60 bg-teal-500/15 text-teal-800 dark:text-teal-100',
+    vocab: 'border-brand/60 bg-brand/15 text-brand-700 dark:text-brand-50',
     dentes: 'border-violet-400/60 bg-violet-500/15 text-violet-800 dark:text-violet-100',
     dente: 'border-violet-400/60 bg-violet-500/15 text-violet-800 dark:text-violet-100',
     novo: 'border-emerald-500/60 bg-emerald-500/15 text-emerald-800 dark:text-emerald-100',
@@ -295,7 +295,7 @@ export default function BuscaTermos({
                 {'decs' in s ? (
                   <span className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500" data-teste="sugestao-decs">
                     <span>{t('decs.encontradoPor', { texto: s.decs.texto, idioma: t(`decs.idiomas.${s.decs.idioma}`) })}</span>
-                    <span className="rounded border border-teal-400/40 px-1 font-mono text-[10px] text-teal-700 dark:text-teal-200">
+                    <span className="rounded border border-brand/40 px-1 font-mono text-[10px] text-brand-700 dark:text-brand-300">
                       {s.decs.descritor}
                     </span>
                   </span>

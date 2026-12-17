@@ -97,12 +97,12 @@ const campoLabel = 'mb-1 block text-xs font-medium text-slate-400'
 // Descricao didatica/Observacoes internas, que ocupam quase a largura
 // toda da tela) a MESMA classe CSS mostra claramente azul de um lado e
 // verde do outro - a mesma cor, mas com aparencia bem diferente conforme
-// o tamanho do elemento. teal-600 (escuro) / teal-100 (claro) e
+// o tamanho do elemento. brand (escuro) / brand-50 (claro) e
 // exatamente esse tom "meio-termo" entre o azul e o verde que a caixa
 // estreita ja mostrava - usando ele como cor SOLIDA (nao degrade),
 // qualquer caixa fica identica visualmente, nao importa a largura.
 const campoInputDegrade =
-  'w-full rounded-lg border border-teal-500/40 bg-teal-100/70 dark:bg-teal-600/20 px-2.5 py-1.5 text-sm text-ink outline-hidden focus:border-brand'
+  'w-full rounded-lg border border-brand/40 bg-brand-50/70 dark:bg-brand/20 px-2.5 py-1.5 text-sm text-ink outline-hidden focus:border-brand'
 
 // Ficha de curadoria: agora so tem "Regiao anatomica" (Descricao
 // didatica, Observacoes internas - Qualidade tecnica saiu pra caixa

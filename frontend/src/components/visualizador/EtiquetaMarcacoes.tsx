@@ -356,7 +356,7 @@ export default function EtiquetaMarcacoes({
                           <button
                             type="button"
                             aria-label={`${l.rotulo}: ${l.valor}`}
-                            className="flex items-center gap-1.5 rounded text-left focus-visible:bg-white/10 focus-visible:outline-1 focus-visible:outline-teal-300"
+                            className="flex items-center gap-1.5 rounded text-left focus-visible:bg-white/10 focus-visible:outline-1 focus-visible:outline-brand-300"
                             onFocus={() => onFocoMarcacao?.(l.marcacao!)}
                             onBlur={() => onFocoMarcacao?.(null)}
                             onKeyDown={(e) => {
@@ -425,7 +425,7 @@ export default function EtiquetaMarcacoes({
       onClick={alternarMaximizar}
       title={maximizado ? t('restaurarQuadro') : t('ampliarQuadro')}
       aria-label={maximizado ? t('restaurarQuadro') : t('ampliarQuadro')}
-      className="flex shrink-0 items-center border-l border-teal-300/25 px-2 text-teal-100/80 hover:bg-teal-400/15 hover:text-teal-100"
+      className="flex shrink-0 items-center border-l border-brand-300/25 px-2 text-brand-50/80 hover:bg-brand-hover/15 hover:text-brand-hover"
     >
       {maximizado ? (
         <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -469,11 +469,11 @@ export default function EtiquetaMarcacoes({
         aria-expanded={aberta}
         aria-label={t('etiquetaAria', { total: totalMarcacoes })}
         className={`flex items-center gap-1 rounded-full border bg-white/90 px-2 py-0.5 text-[11px] font-semibold backdrop-blur-sm dark:bg-black/70 ${
-          fixada ? 'ring-2 ring-teal-300/70 ' : ''
+          fixada ? 'ring-2 ring-brand-300/70 ' : ''
         }${
           mostrarContagem && totalMarcacoes > 0
             ? 'border-amber-500/70 text-amber-800 hover:border-amber-500 dark:border-amber-300/60 dark:text-amber-200 dark:hover:border-amber-300'
-            : 'border-teal-600/50 text-teal-800 hover:border-teal-600 dark:border-teal-300/50 dark:text-teal-100 dark:hover:border-teal-300'
+            : 'border-brand/50 text-brand-700 hover:border-brand-hover dark:border-brand-300/50 dark:text-brand-50 dark:hover:border-brand-hover'
         }`}
       >
         <Info className="h-3.5 w-3.5" aria-hidden="true" />
@@ -491,10 +491,10 @@ export default function EtiquetaMarcacoes({
             role="dialog"
             aria-label={item.numero ? t('tituloImagem', { numero: item.numero }) : t('tituloCuradoria')}
             style={{ left: retProprio.left, top: retProprio.top, width: retProprio.width, height: retProprio.height }}
-            className="fixed z-250 flex flex-col overflow-hidden rounded-lg border-2 border-teal-300/70 bg-base-surface/95 text-left shadow-2xl backdrop-blur-md"
+            className="fixed z-250 flex flex-col overflow-hidden rounded-lg border-2 border-brand-300/70 bg-base-surface/95 text-left shadow-2xl backdrop-blur-md"
           >
-            <div className="flex shrink-0 items-stretch border-b border-teal-300/25 bg-teal-400/10">
-              <div className="flex flex-1 select-none items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-teal-100/80">
+            <div className="flex shrink-0 items-stretch border-b border-brand-300/25 bg-brand/10">
+              <div className="flex flex-1 select-none items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-brand-50/80">
                 <span className="truncate">{item.numero ? t('tituloImagem', { numero: item.numero }) : t('tituloCuradoria')}</span>
               </div>
               {podeAmpliar && botaoAmpliar}
@@ -503,7 +503,7 @@ export default function EtiquetaMarcacoes({
                 onClick={() => setFixada(false)}
                 aria-label={t('fecharDescricao')}
                 title={t('fecharDescricao')}
-                className="flex w-9 items-center justify-center border-l border-teal-300/25 text-teal-100/80 hover:bg-teal-400/20 hover:text-teal-50"
+                className="flex w-9 items-center justify-center border-l border-brand-300/25 text-brand-50/80 hover:bg-brand-hover/20 hover:text-brand-hover"
               >
                 ✕
               </button>
@@ -520,10 +520,10 @@ export default function EtiquetaMarcacoes({
             transform: `translate(${desloc.x}px, ${desloc.y}px)`,
             ...(tamanho ? { width: tamanho.w, height: tamanho.h, maxHeight: 'none' } : {}),
           }}
-          className="absolute right-0 top-full mt-1 flex max-h-[60vh] w-80 flex-col overflow-hidden rounded-lg border border-teal-300/40 bg-base-surface/95 text-left shadow-2xl backdrop-blur-md"
+          className="absolute right-0 top-full mt-1 flex max-h-[60vh] w-80 flex-col overflow-hidden rounded-lg border border-brand-300/40 bg-base-surface/95 text-left shadow-2xl backdrop-blur-md"
         >
           {/* barra superior: alca para arrastar o quadro inteiro + ampliar */}
-          <div className="flex shrink-0 items-stretch border-b border-teal-300/25 bg-teal-400/10">
+          <div className="flex shrink-0 items-stretch border-b border-brand-300/25 bg-brand/10">
             <div
               onPointerDown={iniciarArraste}
               onPointerMove={moverArraste}
@@ -532,7 +532,7 @@ export default function EtiquetaMarcacoes({
               onDoubleClick={() => setDesloc({ x: 0, y: 0 })}
               title={t('arrastarQuadro')}
               aria-label={t('arrastarQuadro')}
-              className="flex flex-1 cursor-grab touch-none select-none items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-teal-100/80 hover:bg-teal-400/10 hover:text-teal-100 active:cursor-grabbing"
+              className="flex flex-1 cursor-grab touch-none select-none items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-brand-50/80 hover:bg-brand-hover/10 hover:text-brand-hover active:cursor-grabbing"
             >
               {/* icone de "mover" (setas nas quatro direcoes) */}
               <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -560,7 +560,7 @@ export default function EtiquetaMarcacoes({
             onDoubleClick={() => setTamanho(null)}
             title={t('redimensionarQuadro')}
             aria-label={t('redimensionarQuadro')}
-            className="absolute bottom-0 left-0 flex h-4 w-4 cursor-nesw-resize touch-none items-end justify-start p-0.5 text-teal-200/60 hover:text-teal-100"
+            className="absolute bottom-0 left-0 flex h-4 w-4 cursor-nesw-resize touch-none items-end justify-start p-0.5 text-brand-300/60 hover:text-brand-hover"
           >
             <svg viewBox="0 0 10 10" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" aria-hidden="true">
               <path d="M1 1v8h8M1 5l4 4" />
@@ -580,10 +580,10 @@ export default function EtiquetaMarcacoes({
             role="dialog"
             aria-label={item.numero ? t('tituloImagem', { numero: item.numero }) : t('tituloCuradoria')}
             style={{ left: retAmp.left, top: retAmp.top, width: retAmp.width, height: retAmp.height }}
-            className="fixed z-250 flex flex-col overflow-hidden rounded-lg border border-teal-300/40 bg-base-surface/95 text-left shadow-2xl backdrop-blur-md"
+            className="fixed z-250 flex flex-col overflow-hidden rounded-lg border border-brand-300/40 bg-base-surface/95 text-left shadow-2xl backdrop-blur-md"
           >
-            <div className="flex shrink-0 items-stretch border-b border-teal-300/25 bg-teal-400/10">
-              <div className="flex flex-1 select-none items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-teal-100/80">
+            <div className="flex shrink-0 items-stretch border-b border-brand-300/25 bg-brand/10">
+              <div className="flex flex-1 select-none items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-brand-50/80">
                 <span className="truncate">{t('barraAmpliado')}</span>
               </div>
               {botaoAmpliar}
@@ -613,12 +613,12 @@ export default function EtiquetaMarcacoes({
             // dentro de um cartao que e link (Pesquisa): cliques na caixa
             // nao podem abrir a imagem
             onClick={(e) => e.stopPropagation()}
-            className={`fixed z-300 flex flex-col overflow-hidden rounded-lg border border-teal-300/40 bg-base-surface/95 text-left shadow-2xl backdrop-blur-md ${
+            className={`fixed z-300 flex flex-col overflow-hidden rounded-lg border border-brand-300/40 bg-base-surface/95 text-left shadow-2xl backdrop-blur-md ${
               janelaGrande ? 'max-h-[86vh] text-[13px]' : 'max-h-[70vh] w-80'
             }`}
           >
             {/* barra: arrastar a caixa para onde quiser + fechar */}
-            <div className="flex shrink-0 items-stretch border-b border-teal-300/25 bg-teal-400/10">
+            <div className="flex shrink-0 items-stretch border-b border-brand-300/25 bg-brand/10">
               <div
                 onPointerDown={(e) => {
                   inicioCliqueBarra.current = { x: e.clientX, y: e.clientY }
@@ -634,7 +634,7 @@ export default function EtiquetaMarcacoes({
                 onPointerCancel={terminarArraste}
                 title={t('arrastarQuadro')}
                 aria-label={t('arrastarQuadro')}
-                className="flex flex-1 cursor-grab touch-none select-none items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-teal-100/80 hover:bg-teal-400/10 hover:text-teal-100 active:cursor-grabbing"
+                className="flex flex-1 cursor-grab touch-none select-none items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-brand-50/80 hover:bg-brand-hover/10 hover:text-brand-hover active:cursor-grabbing"
               >
                 <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" />
@@ -650,7 +650,7 @@ export default function EtiquetaMarcacoes({
                 title={janelaGrande ? t('restaurarQuadro') : t('ampliarQuadro')}
                 aria-label={janelaGrande ? t('restaurarQuadro') : t('ampliarQuadro')}
                 aria-pressed={janelaGrande}
-                className="flex shrink-0 items-center border-l border-teal-300/25 px-2 text-teal-100/80 hover:bg-teal-400/15 hover:text-teal-100"
+                className="flex shrink-0 items-center border-l border-brand-300/25 px-2 text-brand-50/80 hover:bg-brand-hover/15 hover:text-brand-hover"
               >
                 {janelaGrande ? (
                   <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -667,7 +667,7 @@ export default function EtiquetaMarcacoes({
                 onClick={() => setFixada(false)}
                 aria-label={t('fecharDescricao')}
                 title={t('fecharDescricao')}
-                className="flex shrink-0 items-center border-l border-teal-300/25 px-2.5 text-base leading-none text-teal-100/80 hover:bg-teal-400/15 hover:text-white"
+                className="flex shrink-0 items-center border-l border-brand-300/25 px-2.5 text-base leading-none text-brand-50/80 hover:bg-brand-hover/15 hover:text-white"
               >
                 ×
               </button>
@@ -692,7 +692,7 @@ export default function EtiquetaMarcacoes({
           <div
             role="tooltip"
             style={{ left: pos.left, top: pos.top }}
-            className="pointer-events-none fixed z-300 max-h-[360px] w-80 overflow-hidden rounded-lg border border-teal-300/40 bg-base-surface/95 p-3 text-left shadow-2xl backdrop-blur-md"
+            className="pointer-events-none fixed z-300 max-h-[360px] w-80 overflow-hidden rounded-lg border border-brand-300/40 bg-base-surface/95 p-3 text-left shadow-2xl backdrop-blur-md"
           >
             {conteudo}
           </div>,

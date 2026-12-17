@@ -184,7 +184,7 @@ export default function CompartilharImagem({
       }}
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-teal-200">{t('titulo')}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-300">{t('titulo')}</p>
         {(emBotao || embutido) && (
           <button
             type="button"
@@ -207,7 +207,7 @@ export default function CompartilharImagem({
             }}
             title={t('abrir')}
             aria-label={t('abrir')}
-            className="flex h-6 w-6 items-center justify-center rounded-full border border-teal-300/50 text-teal-100 hover:border-teal-300 hover:bg-teal-300/10"
+            className="flex h-6 w-6 items-center justify-center rounded-full border border-brand-300/50 text-brand-50 hover:border-brand-hover hover:bg-brand-hover/10"
           >
             {/* icone de compartilhar (tres pontos ligados) */}
             <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
@@ -242,7 +242,7 @@ export default function CompartilharImagem({
               aria-label={t('placeholderEmail')}
               autoComplete="off"
               maxLength={150}
-              className="w-full rounded-md border border-teal-500/40 bg-black/40 px-2 py-1.5 text-xs text-ink outline-hidden placeholder:text-slate-500 focus:border-teal-300"
+              className="w-full rounded-md border border-brand/40 bg-black/40 px-2 py-1.5 text-xs text-ink outline-hidden placeholder:text-slate-500 focus:border-brand-300"
               autoFocus
             />
             {sugestoes.length > 0 && (
@@ -250,7 +250,7 @@ export default function CompartilharImagem({
                 id={`compartilhar-sugestoes-${curationId}`}
                 role="listbox"
                 aria-label={t('sugestoes')}
-                className="absolute left-0 right-0 z-20 mt-1 max-h-40 overflow-auto rounded-md border border-teal-500/40 bg-slate-950 py-1 shadow-lg"
+                className="absolute left-0 right-0 z-20 mt-1 max-h-40 overflow-auto rounded-md border border-brand/40 bg-slate-950 py-1 shadow-lg"
               >
                 {sugestoes.map((p) => (
                   <li
@@ -273,7 +273,7 @@ export default function CompartilharImagem({
                         setErro('')
                       }
                     }}
-                    className="cursor-pointer px-2 py-1 text-xs text-ink hover:bg-teal-300/10 focus:bg-teal-300/10 focus:outline-hidden"
+                    className="cursor-pointer px-2 py-1 text-xs text-ink hover:bg-brand-hover/10 focus:bg-brand-300/10 focus:outline-hidden"
                   >
                     {p.nome} <span className="text-slate-500">({p.email})</span>
                   </li>
@@ -288,10 +288,10 @@ export default function CompartilharImagem({
             aria-label={t('placeholderMensagem')}
             maxLength={500}
             rows={2}
-            className="w-full resize-y rounded-md border border-teal-500/40 bg-black/40 px-2 py-1.5 text-xs text-ink outline-hidden placeholder:text-slate-500 focus:border-teal-300"
+            className="w-full resize-y rounded-md border border-brand/40 bg-black/40 px-2 py-1.5 text-xs text-ink outline-hidden placeholder:text-slate-500 focus:border-brand-300"
           />
           <label className="flex items-center gap-1.5 text-xs text-ink">
-            <input type="checkbox" checked={permiteResposta} onChange={(e) => setPermiteResposta(e.target.checked)} className="accent-teal-400" />
+            <input type="checkbox" checked={permiteResposta} onChange={(e) => setPermiteResposta(e.target.checked)} className="accent-brand" />
             {t('permitirResposta')}
           </label>
           <p className="text-[10px] leading-snug text-slate-500">{t('explicacao')}</p>
@@ -303,7 +303,7 @@ export default function CompartilharImagem({
               type="button"
               onClick={enviar}
               disabled={enviando}
-              className="rounded-md bg-teal-500/80 px-2 py-0.5 text-xs font-semibold text-black hover:bg-teal-400 disabled:opacity-50"
+              className="rounded-md bg-brand/80 px-2 py-0.5 text-xs font-semibold text-black hover:bg-brand-hover disabled:opacity-50"
             >
               {enviando ? t('enviando') : t('enviar')}
             </button>
@@ -319,7 +319,7 @@ export default function CompartilharImagem({
               href={convite.link}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-w-0 flex-1 truncate text-[11px] text-teal-200 underline hover:text-teal-100"
+              className="min-w-0 flex-1 truncate text-[11px] text-brand-300 underline hover:text-brand-hover"
             >
               {convite.link}
             </a>
@@ -333,7 +333,7 @@ export default function CompartilharImagem({
                   // sem acesso a area de transferencia: o link continua visivel para copiar
                 }
               }}
-              className="shrink-0 rounded-sm border border-teal-300/40 px-1.5 py-0.5 text-[10px] text-teal-100 hover:bg-teal-300/10"
+              className="shrink-0 rounded-sm border border-brand-300/40 px-1.5 py-0.5 text-[10px] text-brand-50 hover:bg-brand-hover/10"
             >
               {copiado ? t('linkCopiado') : t('copiarLink')}
             </button>
@@ -389,7 +389,7 @@ export default function CompartilharImagem({
         <div
           role="dialog"
           aria-label={t('titulo')}
-          className="absolute bottom-full right-0 z-50 mb-2 w-80 max-w-[90vw] rounded-lg border border-teal-500/30 bg-slate-950/95 p-3 text-left shadow-2xl backdrop-blur-md"
+          className="absolute bottom-full right-0 z-50 mb-2 w-80 max-w-[90vw] rounded-lg border border-brand/30 bg-slate-950/95 p-3 text-left shadow-2xl backdrop-blur-md"
         >
           {conteudo}
         </div>

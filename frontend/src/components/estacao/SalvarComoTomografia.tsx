@@ -45,7 +45,7 @@ export default function SalvarComoTomografia({
 
   return (
     <div role="presentation" className="tela-estacao fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onKeyDown={(e) => e.stopPropagation()}>
-      <div role="dialog" aria-modal="true" aria-labelledby="titulo-salvar-como" className="w-full max-w-md rounded-xl border border-teal-300/30 bg-[#0b1220] p-4 text-slate-200 shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-labelledby="titulo-salvar-como" className="w-full max-w-md rounded-xl border border-brand-300/30 bg-[#0b1220] p-4 text-slate-200 shadow-2xl">
         <div className="mb-1 flex items-center justify-between">
           <h2 id="titulo-salvar-como" className="text-sm font-semibold text-ink">{t('titulo')}</h2>
           <button type="button" onClick={onFechar} aria-label={t('fechar')} className="rounded p-0.5 text-slate-400 hover:text-white"><X aria-hidden="true" className="h-4 w-4" /></button>
@@ -60,7 +60,7 @@ export default function SalvarComoTomografia({
                 <label className={`flex cursor-pointer items-start gap-2 rounded-lg border border-white/10 bg-black/20 p-2 ${disponivel ? 'hover:bg-white/5' : 'cursor-not-allowed opacity-50'}`}>
                   <input
                     type="checkbox"
-                    className="mt-0.5 h-4 w-4 accent-teal-400"
+                    className="mt-0.5 h-4 w-4 accent-brand"
                     checked={sel[tipo] === true}
                     disabled={!disponivel}
                     onChange={(e) => setSel((s) => ({ ...s, [tipo]: e.target.checked }))}
@@ -77,7 +77,7 @@ export default function SalvarComoTomografia({
 
         {/* acao a parte: imprimir a descricao da curadoria + marcacoes + medicoes (item 12.3) */}
         <label className={`mt-1.5 flex cursor-pointer items-start gap-2 rounded-lg border border-white/10 bg-black/20 p-2 ${temFicha ? 'hover:bg-white/5' : 'cursor-not-allowed opacity-50'}`}>
-          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-teal-400" checked={imprimir} disabled={!temFicha} onChange={(e) => setImprimir(e.target.checked)} />
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-brand" checked={imprimir} disabled={!temFicha} onChange={(e) => setImprimir(e.target.checked)} />
           <span className="min-w-0">
             <span className="block text-sm text-slate-100">{t('imprimir.nome')}</span>
             <span className="block text-[11px] text-slate-400">{temFicha ? t('imprimir.descricao') : t('semFicha')}</span>

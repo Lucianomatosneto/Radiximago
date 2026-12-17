@@ -169,7 +169,7 @@ export default function ControleOrientacao({
   girarRef.current = girar
 
   const botao =
-    'flex h-8 w-8 items-center justify-center rounded-full text-slate-100 transition hover:bg-white/15 hover:text-teal-200 disabled:cursor-wait disabled:opacity-40'
+    'flex h-8 w-8 items-center justify-center rounded-full text-slate-100 transition hover:bg-white/15 hover:text-brand-hover disabled:cursor-wait disabled:opacity-40'
 
   return (
     <div className="pointer-events-auto flex flex-col items-end gap-1.5">
@@ -190,16 +190,16 @@ export default function ControleOrientacao({
           onClick={() => girar(90)}
           title={t('teclaDica')}
           aria-label={t('teclaDica')}
-          className="ml-0.5 flex h-6 min-w-6 items-center justify-center rounded-md border border-teal-300/60 bg-white/10 px-1 font-mono text-[11px] font-bold text-teal-100 shadow-[inset_0_-1px_0_rgba(255,255,255,0.15)] transition hover:bg-teal-400/25"
+          className="ml-0.5 flex h-6 min-w-6 items-center justify-center rounded-md border border-brand-300/60 bg-white/10 px-1 font-mono text-[11px] font-bold text-brand-50 shadow-[inset_0_-1px_0_rgba(255,255,255,0.15)] transition hover:bg-brand-hover/25"
         >
           R
         </button>
         <button type="button" className={botao} onClick={() => girar(270)} title={t('esquerdaDica')} aria-label={t('esquerdaDica')}>
           <IconeGirar sentido="anti" />
         </button>
-        <span aria-live="polite" className={`flex justify-center text-[11px] text-teal-200 transition-all ${girando || salvo ? 'w-5' : 'w-0'}`}>
+        <span aria-live="polite" className={`flex justify-center text-[11px] text-brand-300 transition-all ${girando || salvo ? 'w-5' : 'w-0'}`}>
           {girando ? (
-            <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-teal-300 border-t-transparent" aria-label={t('girando')} />
+            <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-brand-300 border-t-transparent" aria-label={t('girando')} />
           ) : salvo ? (
             <span aria-label={t('salvo')}>✓</span>
           ) : null}

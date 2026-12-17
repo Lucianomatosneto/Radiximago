@@ -1,5 +1,5 @@
 const CORES_DESTAQUE = {
-  teal: 'text-teal-300',
+  teal: 'text-brand-300',
   green: 'text-emerald-400',
   red: 'text-red-400',
   amber: 'text-amber-400',
@@ -36,8 +36,8 @@ export default function DashboardCard({ label, valor, cor = 'teal', detalhe, onC
         type="button"
         onClick={onClick}
         aria-pressed={!!ativo}
-        className={`rounded-xl border bg-base-surface p-5 text-left shadow-xs transition hover:border-teal-600 ${
-          ativo ? 'border-teal-500 ring-1 ring-teal-500' : 'border-base-border'
+        className={`rounded-xl border bg-base-surface p-5 text-left shadow-xs transition hover:border-brand-hover ${
+          ativo ? 'border-brand ring-1 ring-brand' : 'border-base-border'
         }`}
       >
         {conteudo}

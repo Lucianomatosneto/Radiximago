@@ -147,7 +147,7 @@ export default function NotasVisualizador({ curationId, onAbrir }: { curationId:
     // (setas trocam de imagem, Esc fecha, K liga marcacoes)
     <div role="group" aria-label={t('titulo')} className="mt-3 border-t border-white/10 pt-2" onKeyDown={(e) => e.stopPropagation()}>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-teal-200">{t('titulo')}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-300">{t('titulo')}</p>
         {!aberta && (
           <button
             type="button"
@@ -158,7 +158,7 @@ export default function NotasVisualizador({ curationId, onAbrir }: { curationId:
             }}
             title={t('nova')}
             aria-label={t('nova')}
-            className="flex h-6 w-6 items-center justify-center rounded-full border border-teal-300/50 text-teal-100 hover:border-teal-300 hover:bg-teal-300/10"
+            className="flex h-6 w-6 items-center justify-center rounded-full border border-brand-300/50 text-brand-50 hover:border-brand-hover hover:bg-brand-hover/10"
           >
             <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
               <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16v4z" strokeLinejoin="round" />
@@ -225,7 +225,7 @@ export default function NotasVisualizador({ curationId, onAbrir }: { curationId:
               rows={4}
               placeholder={t('placeholder')}
               aria-label={t('placeholder')}
-              className="w-full resize-y rounded-md border border-teal-500/40 bg-black/40 px-2 py-1.5 pb-4 text-xs leading-snug text-ink outline-hidden placeholder:text-slate-500 focus:border-teal-300"
+              className="w-full resize-y rounded-md border border-brand/40 bg-black/40 px-2 py-1.5 pb-4 text-xs leading-snug text-ink outline-hidden placeholder:text-slate-500 focus:border-brand-300"
             />
             {/* marca discreta no canto da caixa de texto */}
             <span className="pointer-events-none absolute bottom-1.5 right-5 select-none text-[7px] leading-none text-slate-400/50" aria-hidden="true">
@@ -253,7 +253,7 @@ export default function NotasVisualizador({ curationId, onAbrir }: { curationId:
                 type="button"
                 onClick={salvar}
                 disabled={salvando}
-                className="rounded-md bg-teal-500/80 px-2 py-0.5 text-xs font-semibold text-black hover:bg-teal-400 disabled:opacity-50"
+                className="rounded-md bg-brand/80 px-2 py-0.5 text-xs font-semibold text-black hover:bg-brand-hover disabled:opacity-50"
               >
                 {t('salvar')}
               </button>

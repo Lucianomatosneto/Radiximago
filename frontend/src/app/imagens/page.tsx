@@ -375,8 +375,8 @@ export default function ImagensPage() {
               projeto as cores "slate-*" sao trocadas pelo tema (globals.css:
               slate-700 = cor de BORDA, quase branca no tema claro); para texto,
               usar as cores do tema (text-ink, text-ink-2) */}
-          <section className="mb-6 rounded-xl border border-teal-300 bg-linear-to-r from-emerald-50 via-teal-50 to-blue-50 p-4 dark:border-teal-700/40 dark:from-emerald-950/50 dark:via-teal-950/40 dark:to-blue-950/50">
-            <h2 className="mb-1 text-sm font-semibold text-teal-800 dark:text-teal-300">{t('enviarTitulo')}</h2>
+          <section className="mb-6 rounded-xl border border-brand-300 bg-linear-to-r from-emerald-50 via-brand-50 to-blue-50 p-4 dark:border-brand-700/40 dark:from-emerald-950/50 dark:via-brand-700/40 dark:to-blue-950/50">
+            <h2 className="mb-1 text-sm font-semibold text-brand-700 dark:text-brand-300">{t('enviarTitulo')}</h2>
             <p className="mb-3 text-xs text-ink-2">
               {t('enviarDescricao')}
             </p>

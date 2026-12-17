@@ -85,14 +85,14 @@ export default function CentralAjuda({ aberta, onFechar, perfil }: { aberta: boo
     const texto = topico[idioma] ?? topico.pt
     const aberto = expandido === topico.id
     return (
-      <li key={topico.id} className={`rounded-lg border transition-colors ${aberto ? 'border-teal-300/50 bg-teal-400/10' : 'border-white/10 bg-white/3 hover:border-teal-300/30'}`}>
+      <li key={topico.id} className={`rounded-lg border transition-colors ${aberto ? 'border-brand-300/50 bg-brand/10' : 'border-white/10 bg-white/3 hover:border-brand-hover/30'}`}>
         <button
           type="button"
           onClick={() => setExpandido(aberto ? null : topico.id)}
           aria-expanded={aberto}
           className="flex w-full items-start gap-2 px-3 py-2.5 text-left outline-hidden focus-visible:ring-2 focus-visible:ring-amber-300"
         >
-          <span className={`mt-0.5 text-xs text-teal-200 transition-transform ${aberto ? 'rotate-90' : ''}`} aria-hidden="true">
+          <span className={`mt-0.5 text-xs text-brand-300 transition-transform ${aberto ? 'rotate-90' : ''}`} aria-hidden="true">
             ▶
           </span>
           <span className="min-w-0 flex-1">
@@ -102,7 +102,7 @@ export default function CentralAjuda({ aberta, onFechar, perfil }: { aberta: boo
         </button>
         {aberto && (
           <div className="px-3 pb-3 pl-8">
-            <ol className="list-decimal space-y-1.5 pl-4 text-[13px] leading-snug text-slate-200 marker:font-semibold marker:text-teal-300">
+            <ol className="list-decimal space-y-1.5 pl-4 text-[13px] leading-snug text-slate-200 marker:font-semibold marker:text-brand-300">
               {texto.passos.map((passo, i) => (
                 <li key={i}>{passo}</li>
               ))}
@@ -116,7 +116,7 @@ export default function CentralAjuda({ aberta, onFechar, perfil }: { aberta: boo
               <Link
                 href={topico.link}
                 onClick={onFechar}
-                className="mt-2.5 inline-flex items-center gap-1 rounded-md border border-teal-300/40 px-2.5 py-1 text-xs font-semibold text-teal-200 hover:bg-teal-400/15"
+                className="mt-2.5 inline-flex items-center gap-1 rounded-md border border-brand-300/40 px-2.5 py-1 text-xs font-semibold text-brand-300 hover:bg-brand-hover/15"
               >
                 {t('irParaTela')} →
               </Link>
@@ -135,7 +135,7 @@ export default function CentralAjuda({ aberta, onFechar, perfil }: { aberta: boo
         role="dialog"
         aria-modal="true"
         aria-label={t('titulo')}
-        className="relative flex h-full w-full max-w-[460px] flex-col border-l border-teal-300/30 bg-base-surface/95 shadow-2xl backdrop-blur-md"
+        className="relative flex h-full w-full max-w-[460px] flex-col border-l border-brand-300/30 bg-base-surface/95 shadow-2xl backdrop-blur-md"
       >
         <header className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
           <div>
@@ -149,7 +149,7 @@ export default function CentralAjuda({ aberta, onFechar, perfil }: { aberta: boo
             onClick={onFechar}
             aria-label={t('fechar')}
             title={t('fechar')}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 text-lg leading-none text-slate-300 hover:border-teal-300/50 hover:text-white"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 text-lg leading-none text-slate-300 hover:border-brand-hover/50 hover:text-white"
           >
             ×
           </button>
@@ -168,7 +168,7 @@ export default function CentralAjuda({ aberta, onFechar, perfil }: { aberta: boo
               value={consulta}
               onChange={(e) => setConsulta(e.target.value)}
               placeholder={t('placeholder')}
-              className="w-full rounded-lg border border-teal-500/40 bg-black/30 py-2.5 pl-9 pr-3 text-sm text-ink outline-hidden placeholder:text-slate-500 focus:border-teal-300"
+              className="w-full rounded-lg border border-brand/40 bg-black/30 py-2.5 pl-9 pr-3 text-sm text-ink outline-hidden placeholder:text-slate-500 focus:border-brand-300"
             />
           </label>
           <p className="mt-1.5 text-[11px] text-slate-500">{t('exemplos')}</p>
@@ -178,7 +178,7 @@ export default function CentralAjuda({ aberta, onFechar, perfil }: { aberta: boo
           {buscando ? (
             resultados.length > 0 ? (
               <>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-teal-200">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-brand-300">
                   {t('resultados', { total: resultados.length })}
                 </p>
                 <ul className="space-y-2">{resultados.map(cartao)}</ul>
@@ -202,7 +202,7 @@ export default function CentralAjuda({ aberta, onFechar, perfil }: { aberta: boo
                 if (lista.length === 0) return null
                 return (
                   <section key={categoria}>
-                    <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-teal-200">{t(`categorias.${categoria}`)}</h3>
+                    <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-brand-300">{t(`categorias.${categoria}`)}</h3>
                     <ul className="space-y-2">{lista.map(cartao)}</ul>
                   </section>
                 )

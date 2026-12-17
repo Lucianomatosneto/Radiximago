@@ -192,7 +192,7 @@ export default function ReconstrucoesTomografia({ curationId }: { curationId: nu
             passar(passos[e.key])
           }
         }}
-        className="mt-2 flex justify-center rounded-lg bg-black p-2 outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+        className="mt-2 flex justify-center rounded-lg bg-black p-2 outline-none focus-visible:ring-2 focus-visible:ring-brand"
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- PNG gerado pela API com login */}
         <img src={url('corte')} alt={t('altCorte', { n })} draggable={false} className="block h-[40vh] w-auto max-w-none select-none" />

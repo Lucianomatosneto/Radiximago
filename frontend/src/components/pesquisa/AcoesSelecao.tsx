@@ -23,7 +23,7 @@ import EnviarParaGrupo from '../envios/EnviarParaGrupo'
 import ConvidarPessoa from '../convites/ConvidarPessoa'
 
 export const CLASSE_ACAO =
-  'flex h-8 items-center gap-1.5 rounded-lg border border-base-border bg-base-surface2 px-2.5 text-xs font-medium text-ink backdrop-blur-sm transition hover:border-teal-300/50 hover:bg-brand/10 disabled:opacity-50'
+  'flex h-8 items-center gap-1.5 rounded-lg border border-base-border bg-base-surface2 px-2.5 text-xs font-medium text-ink backdrop-blur-sm transition hover:border-brand-hover/50 hover:bg-brand/10 disabled:opacity-50'
 
 function useFecharFora(aberto: boolean, fechar: () => void) {
   const ref = useRef<HTMLDivElement>(null)
@@ -94,7 +94,7 @@ export default function AcoesSelecao({
           aria-expanded={compartilhar}
           title={t('compartilharDica')}
           aria-label={soIcone ? t('compartilhar') : undefined}
-          className="flex h-8 items-center gap-1.5 rounded-lg border border-teal-300/50 bg-teal-400/15 px-3 text-xs font-semibold text-teal-700 dark:text-teal-100 transition hover:bg-teal-400/25"
+          className="flex h-8 items-center gap-1.5 rounded-lg border border-brand-300/50 bg-brand/15 px-3 text-xs font-semibold text-brand-700 dark:text-brand-50 transition hover:bg-brand-hover/25"
         >
           <Share2 aria-hidden="true" className="h-3.5 w-3.5" />
           {!soIcone && t('compartilhar')}
