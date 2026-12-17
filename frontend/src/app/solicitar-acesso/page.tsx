@@ -127,7 +127,7 @@ export default function SolicitarAcessoPage() {
         </div>
 
         {convidado && !enviado && (
-          <p role="status" className="mb-4 rounded-lg border border-teal-400/30 bg-teal-400/10 p-3 text-sm leading-snug text-teal-100">
+          <p role="status" className="mb-4 rounded-lg border border-brand/30 bg-brand/10 p-3 text-sm leading-snug text-brand-50">
             {tConvite('recebidoCadastro')}
           </p>
         )}

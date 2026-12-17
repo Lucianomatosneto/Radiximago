@@ -107,7 +107,7 @@ export default function FundoAplicacao({ intensity = 'subtle' }: { intensity?: I
           className="painel-vidro pointer-events-none fixed bottom-5 right-5 z-20 hidden rounded-xl px-4 py-2.5 text-right font-mono text-[11px] uppercase leading-relaxed tracking-wider text-ink-2 lg:block"
         >
           {t('hemisferio')}{' '}
-          <b className="font-semibold text-teal-700 dark:text-teal-300">{longitude < 0 ? t('ocidental') : t('oriental')}</b>
+          <b className="font-semibold text-brand-700 dark:text-brand-300">{longitude < 0 ? t('ocidental') : t('oriental')}</b>
           <br />
           {t(regiaoDe(longitude))} · <span className="tabular-nums">{Math.abs(longitude)}°{longitude < 0 ? 'W' : 'E'}</span>
         </p>
