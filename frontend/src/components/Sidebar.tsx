@@ -3,11 +3,12 @@
 import { createPortal } from 'react-dom'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useSessaoAtual } from '../lib/useVerificarSessao'
 import { paginaInicial } from '../lib/navegacao'
-import { type LucideIcon, Building2, Camera, ChartColumn, Cpu, ClipboardList, GraduationCap, Inbox, UsersRound, LayoutDashboard, Library, Lightbulb, LogOut, MessagesSquare, Plug, ScrollText, Settings, Share2, SlidersHorizontal, Star, Tags, Users, Zap, ScanLine, ChevronLeft, ChevronRight } from 'lucide-react'
+import { type LucideIcon, Building2, Camera, ChartColumn, Cpu, ClipboardList, GraduationCap, Inbox, UsersRound, LayoutDashboard, Library, Lightbulb, LogOut, MessagesSquare, Plug, ScrollText, Settings, Share2, SlidersHorizontal, Star, Tags, Users, Zap, ChevronLeft, ChevronRight } from 'lucide-react'
 
 interface ItemMenu {
   chave: string
@@ -285,9 +286,7 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
   )
 
   const marca = (
-    <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-brand-300 to-brand text-white shadow-[0_0_18px_-2px_rgb(var(--rgb-brand)/0.55)]">
-      <ScanLine className="h-5 w-5" />
-    </span>
+    <Image src="/assets/logo-radix-imago-icone.svg" alt="" aria-hidden="true" width={40} height={40} priority className="h-10 w-10 shrink-0" />
   )
 
   // MENU RECOLHIDO: trilho de icones em capsula, com separadores entre as
