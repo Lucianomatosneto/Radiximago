@@ -205,6 +205,28 @@ describe('selecao', () => {
     await usuario.keyboard('{Escape}')
     expect(screen.queryByRole('dialog', { name: 'Imagens selecionadas' })).toBeNull()
   })
+
+  it('tomografia: "Image Studio" abre o visor completo e "fechar" volta para as selecionadas', async () => {
+    const usuario = userEvent.setup()
+    const tomos = [imagem(201, { tipo_radiografia: 'tomografia' }), imagem(202, { tipo_radiografia: 'tomografia' })]
+    await abrir(
+      rotasPadrao({
+        [LISTA]: { corpo: { itens: tomos } },
+        'GET /search/201/serie-info': { corpo: { eh_serie: true } },
+        'GET /search/202/serie-info': { corpo: { eh_serie: true } },
+      }),
+    )
+    await usuario.click(caixa(1))
+    await usuario.click(caixa(2))
+    await usuario.click(screen.getByRole('button', { name: /Ver 2 selecionadas/ }))
+    expect(screen.getByRole('dialog', { name: 'Imagens selecionadas' })).toBeTruthy()
+    // tomografia tem o botao "Image Studio", que abre o visualizador completo
+    await usuario.click(screen.getByRole('button', { name: 'Image Studio' }))
+    expect(screen.getByRole('dialog', { name: 'visualizador em sequência' })).toBeTruthy()
+    // ao fechar, volta para a tela de selecionadas
+    await usuario.click(screen.getByRole('button', { name: 'fechar visualizador' }))
+    expect(screen.getByRole('dialog', { name: 'Imagens selecionadas' })).toBeTruthy()
+  })
 })
 
 describe('tirar da lista', () => {
