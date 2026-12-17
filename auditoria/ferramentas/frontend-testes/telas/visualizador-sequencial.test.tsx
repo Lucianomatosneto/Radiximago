@@ -128,7 +128,7 @@ vi.mock('../../../../frontend/src/components/anexos/AnexosCuradoria', () => ({ B
 // 05/12/2026 (Documento Mestre 7.1): sem icone de impressao - os grupos da
 // prancha sao conferidos no "Salvar como" (que tambem imprime)
 vi.mock('../../../../frontend/src/components/impressao/MenuSalvar', () => ({
-  MenuSalvarComo: ({ grupos }: { grupos: { rotulo: string; itens: unknown[] }[] }) => (
+  BotaoSalvar: ({ grupos }: { grupos: { rotulo: string; itens: unknown[] }[] }) => (
     <span data-testid="grupos-prancha">{grupos.map((g) => `${g.rotulo}: ${g.itens.length}`).join(' | ')}</span>
   ),
   MenuSalvarMinhasImagens: () => null,

@@ -13,7 +13,7 @@ import { BotaoPintura, usePinturaNaGrade } from '../../components/segmentacao/Pi
 import VisualizadorSequencial, { type ItemSequencia } from '../../components/VisualizadorSequencial'
 import VisualizacaoSelecionadas from '../../components/visualizacao/VisualizacaoSelecionadas'
 import ResponderCompartilhamento from '../../components/compartilhar/ResponderCompartilhamento'
-import { MenuSalvarComo, MenuSalvarMinhasImagens } from '../../components/impressao/MenuSalvar'
+import { BotaoSalvar, MenuSalvarMinhasImagens } from '../../components/impressao/MenuSalvar'
 import { useDescricaoCuradoria } from '../../lib/descricaoCuradoria'
 import { proporcaoValida } from '../../lib/proporcao'
 import { calcularAmpliacao, type Ampliacao } from '../../lib/ampliacaoGrade'
@@ -396,7 +396,7 @@ export default function CompartilhadasComigoPage() {
 
                   <div className="ml-auto flex flex-wrap items-center gap-1.5">
                     <MenuSalvarMinhasImagens grupos={gruposAcoes} enxuto soIcone={barraRolada} />
-                    <MenuSalvarComo grupos={gruposAcoes} enxuto soIcone={barraRolada} />
+                    <BotaoSalvar grupos={gruposAcoes} enxuto soIcone={barraRolada} />
                     {temSelecao && (
                       <button
                         type="button"

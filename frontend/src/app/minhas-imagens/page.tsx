@@ -16,7 +16,7 @@ import { BotaoPintura, usePinturaNaGrade } from '../../components/segmentacao/Pi
 import VisualizadorSequencial, { type ItemSequencia } from '../../components/VisualizadorSequencial'
 import VisualizacaoSelecionadas from '../../components/visualizacao/VisualizacaoSelecionadas'
 import BotaoEnviar from '../../components/envios/BotaoEnviar'
-import { MenuSalvarComo } from '../../components/impressao/MenuSalvar'
+import { BotaoSalvar } from '../../components/impressao/MenuSalvar'
 import { useDescricaoCuradoria } from '../../lib/descricaoCuradoria'
 import { proporcaoValida } from '../../lib/proporcao'
 import { calcularAmpliacao, type Ampliacao } from '../../lib/ampliacaoGrade'
@@ -436,7 +436,7 @@ export default function MinhasImagensPage() {
                   </div>
 
                   <div className="ml-auto flex flex-wrap items-center gap-1.5">
-                    <MenuSalvarComo grupos={gruposAcoes} enxuto soIcone={barraRolada} />
+                    <BotaoSalvar grupos={gruposAcoes} enxuto soIcone={barraRolada} />
                     {/* ENVIAR (04/12/2026): um botao so - para o meu e-mail (as
                         selecionadas, sem tomografia, ou a prancha) ou para outra
                         pessoa ou grupo do Radix (as selecionadas) */}
