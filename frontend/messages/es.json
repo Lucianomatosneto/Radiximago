@@ -3207,13 +3207,15 @@
       "quantidade": "{n, plural, one {1 imagen} other {# imágenes}}",
       "selecionarTodas": "Seleccionar todas ({n})",
       "limpar": "Limpiar selección",
-      "retirar": "Retirar {n, plural, one {la seleccionada} other {las # seleccionadas}}",
-      "retirarTitulo": "¿Retirar {n, plural, one {esta imagen} other {estas # imágenes}}?",
+      "retirar": "Eliminar {n, plural, one {la seleccionada} other {las # seleccionadas}}",
+      "retirarTitulo": "¿Eliminar {n, plural, one {esta imagen} other {estas # imágenes}}?",
       "verSelecionadas": "Ver {n, plural, one {1 seleccionada} other {# seleccionadas}}",
       "selecionar": "Seleccionar la imagen n.º {id}",
       "info": "Ver información",
       "feito": "Enviado: {n, plural, one {1 imagen} other {# imágenes}}.",
-      "nenhumDoTipo": "Ninguna imagen de este tipo enviada por usted."
+      "nenhumDoTipo": "Ninguna imagen de este tipo enviada por usted.",
+      "retirarSim": "Sí, eliminar",
+      "retirarTexto": "Sale de Mis imágenes. Queda registrado en la auditoría quién la eliminó."
     },
     "lista": {
       "tituloMeus": "Imágenes enviadas por mí",
@@ -5282,5 +5284,15 @@
     "erroCarregar": "No se pudieron cargar sus clases.",
     "erroApagar": "No se pudo eliminar la clase.",
     "carregando": "Cargando…"
+  },
+  "VisorEnvios": {
+    "titulo": "Imágenes enviadas",
+    "contador": "{n} de {total}",
+    "anterior": "Anterior",
+    "proxima": "Siguiente",
+    "fechar": "Cerrar",
+    "abrirOhif": "Abrir en OHIF",
+    "volumeOhif": "Esta imagen tiene varios cortes — ábrela en OHIF para recorrerlos.",
+    "semEstudo": "No se pudo abrir esta imagen en el visor nativo."
   }
 }
