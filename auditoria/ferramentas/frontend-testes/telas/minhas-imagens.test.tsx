@@ -205,6 +205,28 @@ describe('selecao', () => {
     await usuario.keyboard('{Escape}')
     expect(screen.queryByRole('dialog', { name: 'Imagens selecionadas' })).toBeNull()
   })
+
+  it('tomografia: "Image Studio" abre o visor completo e "fechar" volta para as selecionadas', async () => {
+    const usuario = userEvent.setup()
+    const tomos = [imagem(201, { tipo_radiografia: 'tomografia' }), imagem(202, { tipo_radiografia: 'tomografia' })]
+    await abrir(
+      rotasPadrao({
+        [LISTA]: { corpo: { itens: tomos } },
+        'GET /search/201/serie-info': { corpo: { eh_serie: true } },
+        'GET /search/202/serie-info': { corpo: { eh_serie: true } },
+      }),
+    )
+    await usuario.click(caixa(1))
+    await usuario.click(caixa(2))
+    await usuario.click(screen.getByRole('button', { name: /Ver 2 selecionadas/ }))
+    expect(screen.getByRole('dialog', { name: 'Imagens selecionadas' })).toBeTruthy()
+    // tomografia tem o botao "Image Studio", que abre o visualizador completo
+    await usuario.click(screen.getByRole('button', { name: 'Image Studio' }))
+    expect(screen.getByRole('dialog', { name: 'visualizador em sequência' })).toBeTruthy()
+    // ao fechar, volta para a tela de selecionadas
+    await usuario.click(screen.getByRole('button', { name: 'fechar visualizador' }))
+    expect(screen.getByRole('dialog', { name: 'Imagens selecionadas' })).toBeTruthy()
+  })
 })
 
 describe('tirar da lista', () => {
@@ -212,10 +234,10 @@ describe('tirar da lista', () => {
     const usuario = userEvent.setup()
     const servidor = await abrir(rotasPadrao())
     await usuario.click(caixa(1))
-    await usuario.click(screen.getByRole('button', { name: 'Tirar da lista (1)' }))
-    expect(screen.getByText(/Tirar 1 imagem de Minhas imagens\?/)).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: 'Excluir selecionada (1)' }))
+    expect(screen.getByText(/Excluir 1 imagem de Minhas imagens\?/)).toBeTruthy()
     await usuario.click(screen.getByRole('button', { name: 'Cancelar' }))
-    expect(screen.queryByText(/Tirar 1 imagem de Minhas imagens\?/)).toBeNull()
+    expect(screen.queryByText(/Excluir 1 imagem de Minhas imagens\?/)).toBeNull()
     expect(servidor.alteracoes()).toEqual([])
   })
 
@@ -227,7 +249,7 @@ describe('tirar da lista', () => {
     }))
     await usuario.click(caixa(1))
     await usuario.click(caixa(3))
-    await usuario.click(screen.getByRole('button', { name: 'Tirar da lista (2)' }))
+    await usuario.click(screen.getByRole('button', { name: 'Excluir selecionada (2)' }))
     await usuario.click(screen.getByRole('button', { name: 'Sim, tirar' }))
     await waitFor(() => expect(screen.getByText('1 imagem salva')).toBeTruthy())
     expect(servidor.alteracoes().map((p) => `${p.metodo} ${p.caminho}`)).toEqual(['DELETE /saved-images/101', 'DELETE /saved-images/103'])
@@ -242,7 +264,7 @@ describe('tirar da lista', () => {
       'DELETE /saved-images/102': { status: 403, corpo: { detail: 'Imagem bloqueada.' } },
     }))
     await usuario.click(screen.getByRole('button', { name: 'Selecionar todas (3)' }))
-    await usuario.click(screen.getByRole('button', { name: 'Tirar da lista (3)' }))
+    await usuario.click(screen.getByRole('button', { name: 'Excluir selecionada (3)' }))
     await usuario.click(screen.getByRole('button', { name: 'Sim, tirar' }))
     expect((await screen.findByRole('alert')).textContent).toBe('Imagem bloqueada.')
     expect(screen.getByText('2 imagens salvas')).toBeTruthy()
@@ -253,7 +275,7 @@ describe('tirar da lista', () => {
     const usuario = userEvent.setup()
     await abrir(rotasPadrao({ 'DELETE /saved-images/101': 'SEM_CONEXAO' }))
     await usuario.click(caixa(1))
-    await usuario.click(screen.getByRole('button', { name: 'Tirar da lista (1)' }))
+    await usuario.click(screen.getByRole('button', { name: 'Excluir selecionada (1)' }))
     await usuario.click(screen.getByRole('button', { name: 'Sim, tirar' }))
     expect((await screen.findByRole('alert')).textContent).toBe('Não foi possível remover a imagem.')
     expect(screen.getByText('3 imagens salvas')).toBeTruthy()
