@@ -17,6 +17,13 @@ import GradeEnvios from '../../../../frontend/src/components/envios/GradeEnvios'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
 vi.mock('../../../../frontend/src/components/MiniaturaFila', () => ({ default: ({ alt }: { alt: string }) => <img alt={alt} /> }))
+// visor nativo das selecionadas (testado no proprio VisorEnviosNativo): aqui
+// so confirmamos que ele abre com as imagens certas e no indice certo
+vi.mock('../../../../frontend/src/components/envios/VisorEnviosNativo', () => ({
+  default: ({ itens, indiceInicial }: { itens: { id: number }[]; indiceInicial: number }) => (
+    <div role="dialog" aria-label="Imagens enviadas">visor nativo: {itens.map((i) => i.id).join(',')} @ {indiceInicial}</div>
+  ),
+}))
 // barra de ações comum (salvar como / imprimir / e-mail / compartilhar com
 // pessoas e grupos) - testada no próprio AcoesSelecao; aqui só confirmamos que
 // a grade a monta com as imagens selecionadas
@@ -140,7 +147,7 @@ describe('grade das imagens enviadas por mim', () => {
     marcar(1)
     marcar(3) // na fila
     expect(screen.queryByRole('button', { name: 'Enviar para análise' })).toBeNull()
-    expect(screen.queryByRole('button', { name: /Retirar/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Excluir/ })).toBeNull()
   })
 
   it('retirar as selecionadas pede confirmacao e apaga uma por uma', async () => {
@@ -151,21 +158,29 @@ describe('grade das imagens enviadas por mim', () => {
     await screen.findByRole('img', { name: 'Imagem nº 1' })
     marcar(1)
     marcar(2)
-    await usuario.click(screen.getByRole('button', { name: /Retirar/ }))
-    await usuario.click(await screen.findByRole('button', { name: 'Sim, retirar' }))
+    await usuario.click(screen.getByRole('button', { name: /Excluir/ }))
+    await usuario.click(await screen.findByRole('button', { name: 'Sim, excluir' }))
     await waitFor(() => expect(servidor.alteracoes()).toHaveLength(2))
     expect(servidor.alteracoes().map((a) => `${a.metodo} ${a.caminho}`)).toEqual(['DELETE /envios/1', 'DELETE /envios/2'])
   })
 
-  it('"Ver selecionadas" abre o visualizador com as selecionadas juntas', async () => {
-    const abrirJanela = vi.spyOn(window, 'open').mockImplementation(() => null)
+  it('"Ver selecionadas" abre o visor nativo com as selecionadas', async () => {
     abrir(rotas())
     await screen.findByRole('img', { name: 'Imagem nº 1' })
     marcar(1)
     marcar(2)
     fireEvent.click(screen.getByRole('button', { name: /Ver 2 selecionadas/ }))
-    expect(abrirJanela).toHaveBeenCalledWith('http://ohif.teste/viewer?StudyInstanceUIDs=1.2.1%2C1.2.2', '_blank', 'noopener,noreferrer')
-    abrirJanela.mockRestore()
+    const visor = await screen.findByRole('dialog', { name: 'Imagens enviadas' })
+    expect(visor.textContent).toContain('1,2')
+  })
+
+  it('a lupa de uma imagem abre o visor nativo nela, no contexto das visíveis', async () => {
+    abrir(rotas())
+    await screen.findByRole('img', { name: 'Imagem nº 1' })
+    fireEvent.click(within(quadrado(2)).getByRole('button', { name: 'Abrir no visualizador' }))
+    const visor = await screen.findByRole('dialog', { name: 'Imagens enviadas' })
+    // abre com todas as visíveis começando no índice da nº 2
+    expect(visor.textContent).toContain('@ 1')
   })
 })
 
@@ -197,7 +212,7 @@ describe('recebidas de colegas (Compartilhadas comigo, 22/11/2026)', () => {
     await waitFor(() => expect(acoesSelecao()).not.toBeNull())
     expect(acoesSelecao()?.getAttribute('data-acoes')).toBe('11')
     // mas não as ações de dono (análise/retirar) nem "pedir 2ª opinião"
-    expect(screen.queryByRole('button', { name: /Retirar/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Excluir/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /pedir 2ª opinião/ })).toBeNull()
     expect(screen.getByRole('button', { name: /Ver 1 selecionada/ })).toBeTruthy()
     expect(servidor.pedidos.some((p) => p.caminho === '/envios/analistas')).toBe(false)

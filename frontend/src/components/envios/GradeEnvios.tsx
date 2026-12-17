@@ -24,6 +24,7 @@ import { useConfirmacao } from '../useConfirmacao'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
 import AcoesSelecao from '../pesquisa/AcoesSelecao'
 import PedirSegundaOpiniaoLote from '../segundaOpiniao/PedirSegundaOpiniaoLote'
+import VisorEnviosNativo, { type ItemEnvioVisor } from './VisorEnviosNativo'
 import type { ItemImpressao } from '../impressao/MenuImpressao'
 
 const API = process.env.NEXT_PUBLIC_API_URL
@@ -54,20 +55,6 @@ const CORES: Record<Situacao, string> = {
 }
 const DO_DONO: Situacao[] = ['so_para_mim', 'devolvida']
 
-/** Junta os enderecos do visualizador numa so janela (StudyInstanceUIDs=a,b). */
-export function urlVisualizadorJunto(urls: string[]): string | null {
-  const validas = urls.filter(Boolean)
-  if (!validas.length) return null
-  try {
-    const base = new URL(validas[0])
-    const estudos = validas.flatMap((u) => (new URL(u).searchParams.get('StudyInstanceUIDs') ?? '').split(',')).filter(Boolean)
-    base.searchParams.set('StudyInstanceUIDs', Array.from(new Set(estudos)).join(','))
-    return base.toString()
-  } catch {
-    return null
-  }
-}
-
 export default function GradeEnvios({
   filtroTipo,
   modo = 'meus',
@@ -93,6 +80,8 @@ export default function GradeEnvios({
   const [ocupado, setOcupado] = useState(false)
   const [mensagem, setMensagem] = useState('')
   const [erro, setErro] = useState('')
+  // visor nativo das selecionadas (substitui o antigo "abrir no OHIF")
+  const [visor, setVisor] = useState<{ itens: ItemEnvioVisor[]; indice: number } | null>(null)
 
   const carregar = useCallback(async () => {
     const r = await fetchOuNulo(`${API}/envios/${meus ? 'meus' : 'recebidas'}`, { credentials: 'include' })
@@ -192,16 +181,20 @@ export default function GradeEnvios({
   async function retirar() {
     const sim = await pedirConfirmacao({
       titulo: tGrade('retirarTitulo', { n: escolhidos.length }),
-      texto: t('retirarTexto'),
-      botao: t('retirarSim'),
+      texto: tGrade('retirarTexto'),
+      botao: tGrade('retirarSim'),
       cancelar: t('cancelar'),
     })
     if (sim) await paraCada((i) => `/envios/${i.id}`, 'DELETE')
   }
 
+  /** monta a lista para o visor nativo a partir de uma lista de envios */
+  function paraVisor(lista: Item[]): ItemEnvioVisor[] {
+    return lista.map((i, n) => ({ id: i.id, numero: n + 1, viewer_url: i.viewer_url, tipo_radiografia: i.tipo_radiografia ?? null }))
+  }
+
   function verSelecionadas() {
-    const url = urlVisualizadorJunto(escolhidos.map((i) => i.viewer_url ?? ''))
-    if (url) window.open(url, '_blank', 'noopener,noreferrer')
+    if (escolhidos.length) setVisor({ itens: paraVisor(escolhidos), indice: 0 })
   }
 
   if (itens === null) return null
@@ -330,13 +323,13 @@ export default function GradeEnvios({
                         </svg>
                       </button>
                       {item.viewer_url && (
-                        <a href={item.viewer_url} target="_blank" rel="noopener noreferrer" aria-label={t('abrir')} title={t('abrir')}
+                        <button type="button" onClick={() => setVisor({ itens: paraVisor(visiveis), indice })} aria-label={t('abrir')} title={t('abrir')}
                            className="flex items-center rounded-full border border-brand/50 bg-black/70 px-1.5 py-0.5 text-brand-300 hover:border-brand">
                           <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
                             <circle cx="11" cy="11" r="6.5" />
                             <path d="M20 20l-4.2-4.2M11 8.5v5M8.5 11h5" />
                           </svg>
-                        </a>
+                        </button>
                       )}
                     </div>
                   </div>
@@ -347,6 +340,9 @@ export default function GradeEnvios({
         </>
       )}
       {quadroConfirmacao}
+      {visor && (
+        <VisorEnviosNativo itens={visor.itens} indiceInicial={visor.indice} onFechar={() => setVisor(null)} />
+      )}
     </section>
   )
 }

@@ -3207,13 +3207,15 @@
       "quantidade": "{n, plural, one {1 image} other {# images}}",
       "selecionarTodas": "Tout sélectionner ({n})",
       "limpar": "Effacer la sélection",
-      "retirar": "Retirer {n, plural, one {celle sélectionnée} other {les # sélectionnées}}",
-      "retirarTitulo": "Retirer {n, plural, one {cette image} other {ces # images}} ?",
+      "retirar": "Supprimer {n, plural, one {celle sélectionnée} other {les # sélectionnées}}",
+      "retirarTitulo": "Supprimer {n, plural, one {cette image} other {ces # images}} ?",
       "verSelecionadas": "Voir {n, plural, one {1 sélectionnée} other {# sélectionnées}}",
       "selecionar": "Sélectionner l’image n° {id}",
       "info": "Voir les informations",
       "feito": "Envoyé : {n, plural, one {1 image} other {# images}}.",
-      "nenhumDoTipo": "Aucune image de ce type envoyée par vous."
+      "nenhumDoTipo": "Aucune image de ce type envoyée par vous.",
+      "retirarSim": "Oui, supprimer",
+      "retirarTexto": "Elle sort de Mes images. Le journal d’audit enregistre qui l’a supprimée."
     },
     "lista": {
       "tituloMeus": "Images envoyées par moi",
@@ -5282,5 +5284,15 @@
     "erroCarregar": "Impossible de charger vos cours.",
     "erroApagar": "Impossible de supprimer le cours.",
     "carregando": "Chargement…"
+  },
+  "VisorEnvios": {
+    "titulo": "Images envoyées",
+    "contador": "{n} sur {total}",
+    "anterior": "Précédente",
+    "proxima": "Suivante",
+    "fechar": "Fermer",
+    "abrirOhif": "Ouvrir dans OHIF",
+    "volumeOhif": "Cette image comporte plusieurs coupes — ouvrez-la dans OHIF pour les parcourir.",
+    "semEstudo": "Impossible d'ouvrir cette image dans la visionneuse native."
   }
 }

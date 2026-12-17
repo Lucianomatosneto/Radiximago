@@ -3207,13 +3207,15 @@
       "quantidade": "{n, plural, one {1 image} other {# images}}",
       "selecionarTodas": "Select all ({n})",
       "limpar": "Clear selection",
-      "retirar": "Remove {n, plural, one {the selected one} other {the # selected}}",
-      "retirarTitulo": "Remove {n, plural, one {this image} other {these # images}}?",
+      "retirar": "Delete {n, plural, one {the selected one} other {the # selected}}",
+      "retirarTitulo": "Delete {n, plural, one {this image} other {these # images}}?",
       "verSelecionadas": "View {n, plural, one {1 selected} other {# selected}}",
       "selecionar": "Select image no. {id}",
       "info": "View details",
       "feito": "Done: {n, plural, one {1 image} other {# images}}.",
-      "nenhumDoTipo": "No image you sent is of this type."
+      "nenhumDoTipo": "No image you sent is of this type.",
+      "retirarSim": "Yes, delete",
+      "retirarTexto": "It leaves My images. The audit log records who deleted it."
     },
     "lista": {
       "tituloMeus": "Images I sent",
@@ -5282,5 +5284,15 @@
     "erroCarregar": "Could not load your lessons.",
     "erroApagar": "Could not delete the lesson.",
     "carregando": "Loading…"
+  },
+  "VisorEnvios": {
+    "titulo": "Sent images",
+    "contador": "{n} of {total}",
+    "anterior": "Previous",
+    "proxima": "Next",
+    "fechar": "Close",
+    "abrirOhif": "Open in OHIF",
+    "volumeOhif": "This image has multiple slices — open it in OHIF to scroll through.",
+    "semEstudo": "This image could not be opened in the native viewer."
   }
 }
