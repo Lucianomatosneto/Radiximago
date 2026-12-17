@@ -3211,6 +3211,7 @@
       "retirarTitulo": "Excluir {n, plural, one {esta imagem} other {estas # imagens}}?",
       "verSelecionadas": "Ver {n, plural, one {1 selecionada} other {# selecionadas}}",
       "selecionar": "Selecionar a imagem nº {id}",
+      "excluirUma": "Excluir a imagem {id}",
       "info": "Ver informações",
       "feito": "Enviado: {n, plural, one {1 imagem} other {# imagens}}.",
       "nenhumDoTipo": "Nenhuma imagem enviada por você deste tipo.",
@@ -3237,7 +3238,7 @@
       "quemAnalisa": "Quem vai analisar",
       "recadoOpcional": "Recado (opcional)",
       "enviarAnalise": "Enviar",
-      "mandarParaAnalise": "Enviar para análise",
+      "mandarParaAnalise": "Enviar para a fila de curadoria",
       "retirar": "Retirar",
       "cancelar": "Cancelar",
       "retirarTitulo": "Retirar esta imagem?",
@@ -4974,6 +4975,8 @@
   "VisualizacaoSelecionadas": {
     "titulo": "Imagens selecionadas",
     "contador": "Imagem {atual} de {total}",
+    "imagemAnterior": "Imagem anterior",
+    "proximaImagem": "Próxima imagem",
     "grade": "Quantas imagens na tela",
     "gradeNome": {
       "1x1": "Uma imagem",
