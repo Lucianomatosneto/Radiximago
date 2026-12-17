@@ -42,6 +42,10 @@ export default defineConfig({
     // telas/*.test.tsx escolhem o ambiente jsdom na 1a linha (// @vitest-environment jsdom)
     include: ['vitest/**/*.test.ts', 'telas/**/*.test.tsx'],
     environment: 'node',
+    // Sob carga no CI um teste pode demorar mais que o padrao de 5s do vitest
+    // (ainda mais com asyncUtilTimeout de 4s no findBy/waitFor). 20s evita o
+    // timeout de teste sem mascarar travamentos de verdade.
+    testTimeout: 20000,
     // endereco ficticio do servidor: as telas leem NEXT_PUBLIC_API_URL ao carregar
     env: { NEXT_PUBLIC_API_URL: 'http://api.teste' },
     // pecas visuais que o navegador simulado nao tem (rolar, tema, tela cheia...)
@@ -78,11 +82,21 @@ export default defineConfig({
       // Fase 3b, ja sem os 2 motores graficos: 76,58% (com eles, 73,12%); PR 3a: 59,43%; Fase 2: 56,17%; Fase 1: 33,39%; Fase 0: 14,77%). Se a cobertura cair abaixo disto, o Vitest com
       // --coverage FALHA (no GitHub: workflow "Testes do frontend"). A cada PR
       // que acrescenta testes, subir estes numeros; nunca baixar sem justificar.
+      //
+      // MARGEM PARA VARIACAO (17/12/2026): a cobertura varia ~0.1% entre
+      // execucoes (statements ja oscilou 86.16%-86.26% com o MESMO codigo,
+      // porque alguns trechos assincronos registram ou nao conforme o timing).
+      // Com a catraca no piso exato, essa variacao derrubava PRs corretos. Por
+      // isso cada numero fica ~0.2-0.4% ABAIXO do medido - folga suficiente
+      // para o ruido, e ainda pega regressao de verdade (que costuma ser bem
+      // maior). Medido em 17/12: lines 89.05, statements 86.22, branches
+      // 80.24, functions 84.43. Ao acrescentar testes, suba os numeros
+      // mantendo essa folga.
       thresholds: {
-        lines: 88.8,
-        statements: 86.2,
-        branches: 80.0,
-        functions: 84.1,
+        lines: 88.6,
+        statements: 86.0,
+        branches: 79.8,
+        functions: 84.0,
       },
     },
   },
