@@ -3162,7 +3162,7 @@
     "subtituloEstudante": "Envíe la foto de una radiografía desde el celular o un archivo DICOM desde la computadora. Elija si queda solo con usted o si va a un profesor, curador o investigador para que la analice.",
     "subtituloEquipe": "Envíe la foto de una radiografía desde el celular o archivos DICOM. Van a la cola de curaduría, donde el curador decide qué entra en el banco de imágenes.",
     "passo1": "1. Archivo DICOM desde la computadora",
-    "tirarFoto": "Tomar foto con la cámara",
+    "tirarFoto": "Tomar foto",
     "escolherArquivo": "Elegir archivo",
     "ajudaArquivo": "Acepta solo DICOM (.dcm), hasta 20 archivos por vez. Las fotos (JPG, PNG) van por la opción \"Foto de la radiografía\", arriba.",
     "tirarDaLista": "Quitar {nome} de la lista",
@@ -3324,7 +3324,9 @@
       "arquivo": "Archivo",
       "destino": "Destino",
       "compartilhar": "Enviar también"
-    }
+    },
+    "escolherDICOM": "Elegir DICOM",
+    "paraOndeVai": "A dónde va"
   },
   "Grupos": {
     "titulo": "Grupos",

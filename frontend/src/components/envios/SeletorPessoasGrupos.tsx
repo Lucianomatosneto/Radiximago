@@ -20,6 +20,7 @@ export default function SeletorPessoasGrupos({
   grupos,
   aoMudar,
   somentePessoas = false,
+  emCaixas = false,
   urlBusca = '/grupos/pessoas',
   minimoBusca = 2,
   ocultarSemGrupos = false,
@@ -29,6 +30,9 @@ export default function SeletorPessoasGrupos({
   aoMudar: (pessoas: Pessoa[], grupos: number[]) => void
   /** tela Grupos: so escolhe pessoas (grupo dentro de grupo nao existe) */
   somentePessoas?: boolean
+  /** Enviar imagem (16/12/2026): grupos e pessoas cada um na sua CAIXA, para
+   *  ficarem como caixas de "Para onde vai" (fila, só para mim, grupos, pessoas) */
+  emCaixas?: boolean
   /** de onde vem a busca de pessoas (prancha: qualquer usuario, /prancha/pessoas) */
   urlBusca?: string
   minimoBusca?: number
@@ -70,24 +74,29 @@ export default function SeletorPessoasGrupos({
     aoMudar(pessoas, grupos.includes(id) ? grupos.filter((g) => g !== id) : [...grupos, id])
   }
 
+  const caixa = emCaixas ? 'rounded-lg border border-base-border p-3' : ''
   return (
-    <div className="space-y-3" data-teste="seletor-pessoas-grupos">
-      {somentePessoas ? null : meusGrupos.length > 0 ? (
-        <div>
-          <p className="mb-1 text-xs font-medium text-ink-2">{t('grupos')}</p>
-          <div className="flex flex-wrap gap-2">
-            {meusGrupos.map((g) => (
-              <label key={g.id} className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${grupos.includes(g.id) ? 'border-brand bg-brand/10 text-ink' : 'border-base-border text-ink-2'}`}>
-                <input type="checkbox" checked={grupos.includes(g.id)} onChange={() => alternarGrupo(g.id)} className="sr-only" />
-                {g.nome} <span className="text-ink-3">({g.membros.length})</span>
-              </label>
-            ))}
-          </div>
+    <div className={emCaixas ? 'space-y-2' : 'space-y-3'} data-teste="seletor-pessoas-grupos">
+      {!somentePessoas && (
+        <div className={caixa}>
+          {meusGrupos.length > 0 ? (
+            <div>
+              <p className="mb-1 text-xs font-medium text-ink-2">{t('grupos')}</p>
+              <div className="flex flex-wrap gap-2">
+                {meusGrupos.map((g) => (
+                  <label key={g.id} className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${grupos.includes(g.id) ? 'border-brand bg-brand/10 text-ink' : 'border-base-border text-ink-2'}`}>
+                    <input type="checkbox" checked={grupos.includes(g.id)} onChange={() => alternarGrupo(g.id)} className="sr-only" />
+                    {g.nome} <span className="text-ink-3">({g.membros.length})</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          ) : ocultarSemGrupos ? null : (
+            <p className="text-xs text-ink-3">{t('semGrupos')}</p>
+          )}
         </div>
-      ) : ocultarSemGrupos ? null : (
-        <p className="text-xs text-ink-3">{t('semGrupos')}</p>
       )}
-      <div>
+      <div className={caixa}>
         <label htmlFor="busca-pessoa" className="mb-1 block text-xs font-medium text-ink-2">{t('pessoas')}</label>
         <input id="busca-pessoa" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={t('buscar', { n: minimoBusca })}
                className="w-full rounded-lg border border-base-border bg-base-surface2 px-3 py-2 text-sm text-ink" />

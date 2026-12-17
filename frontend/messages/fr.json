@@ -3162,7 +3162,7 @@
     "subtituloEstudante": "Envoyez la photo d’une radiographie depuis le téléphone ou un fichier DICOM depuis l’ordinateur. Choisissez si elle reste avec vous seul ou si elle va à un enseignant, curateur ou chercheur pour analyse.",
     "subtituloEquipe": "Envoyez la photo d’une radiographie depuis le téléphone ou des fichiers DICOM. Ils vont dans la file de curation, où le curateur décide ce qui entre dans la banque d’images.",
     "passo1": "1. Fichier DICOM depuis l’ordinateur",
-    "tirarFoto": "Prendre une photo avec l’appareil",
+    "tirarFoto": "Prendre une photo",
     "escolherArquivo": "Choisir un fichier",
     "ajudaArquivo": "Accepte seulement le DICOM (.dcm), jusqu’à 20 fichiers à la fois. Les photos (JPG, PNG) passent par l’option « Photo de la radiographie », ci-dessus.",
     "tirarDaLista": "Retirer {nome} de la liste",
@@ -3324,7 +3324,9 @@
       "arquivo": "Fichier",
       "destino": "Destination",
       "compartilhar": "Envoyer aussi à"
-    }
+    },
+    "escolherDICOM": "Choisir DICOM",
+    "paraOndeVai": "Où cela va"
   },
   "Grupos": {
     "titulo": "Groupes",
