@@ -41,6 +41,7 @@ export default function CamadaMarcacoesNativo({
   marcacoes,
   sugeridas = [],
   pessoais = [],
+  aoClicarPessoal,
   mostrar,
   holofote = false,
 }: {
@@ -49,6 +50,8 @@ export default function CamadaMarcacoesNativo({
   sugeridas?: Marcacao[]
   /** marcacoes PESSOAIS do usuario (apoio de estudo) - sempre visiveis, ambar */
   pessoais?: Marcacao[]
+  /** clicar numa marcacao pessoal (ex.: para abrir/editar o descritor dela) */
+  aoClicarPessoal?: (id: string) => void
   /** mostra/esconde as marcacoes do curador (as sugeridas aparecem sempre) */
   mostrar: boolean
   /** escurece a imagem fora das marcacoes (destaque da lesao) */
@@ -135,7 +138,11 @@ export default function CamadaMarcacoesNativo({
         const descritor = descritorMarcacao(m)
         const dica = descritor ? `${numero}. ${descritor}` : `${numero}`
         return (
-          <g key={m.id ?? `p${k}`} style={{ pointerEvents: 'auto' }}>
+          <g
+            key={m.id ?? `p${k}`}
+            style={{ pointerEvents: 'auto', cursor: aoClicarPessoal ? 'pointer' : undefined }}
+            onClick={aoClicarPessoal ? () => aoClicarPessoal(m.id ?? '') : undefined}
+          >
             <title>{dica}</title>
             <path d={g.caminho} fill="none" stroke={AMBAR_PESSOAL} strokeWidth={2} />
             {g.seta && <path d={g.seta.ponta} fill="none" stroke={AMBAR_PESSOAL} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />}

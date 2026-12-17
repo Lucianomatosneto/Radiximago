@@ -115,7 +115,14 @@ export default function CamadaMarcacoes({
     return marcacoes.map((m) => geometriaMarcacao(m, paraTela))
   }, [marcacoes, tam, r.x, r.y, r.largura, r.altura])
 
-  const texto = (i: number) => `${t('marcacaoN', { numero: i + 1 })}: ${textoMarcacao(marcacoes[i])}`
+  // 16/12/2026: ao passar o mouse, mostra o DESCRITOR ESPECÍFICO marcado
+  // (achado_rotulo, ex.: "Cárie em dentina") quando houver; senão o rótulo
+  // geral. Igual ao visor nativo, para "todas as marcações" exibirem o descritor.
+  const texto = (i: number) => {
+    const m = marcacoes[i]
+    const especifico = (m.achado_rotulo ?? '').trim()
+    return `${t('marcacaoN', { numero: i + 1 })}: ${especifico || textoMarcacao(m)}`
+  }
 
   // teclado so enquanto o mouse esta sobre a imagem (nao atrapalha o resto da tela)
   useEffect(() => {

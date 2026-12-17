@@ -21,14 +21,17 @@ vi.mock('../../../../frontend/src/components/visualizador/EtiquetaMarcacoes', ()
   default: ({ item }: { item: { curation_id: number } }) => <p>ficha da imagem {item.curation_id}</p>,
 }))
 vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D', () => ({
-  default: forwardRef<unknown, { estudo: string; aoInfoCalibracao?: (i: unknown) => void; permitirDesenho?: boolean; onCriarMarcacao?: (m: unknown) => void }>(({ estudo, aoInfoCalibracao, permitirDesenho, onCriarMarcacao }, ref) => {
+  default: forwardRef<unknown, { estudo: string; aoInfoCalibracao?: (i: unknown) => void; desenhando?: string | null; onCriarMarcacao?: (m: unknown) => void; marcacoesPessoais?: { id?: string }[]; aoClicarMarcacaoPessoal?: (id: string) => void }>(({ estudo, aoInfoCalibracao, desenhando, onCriarMarcacao, marcacoesPessoais, aoClicarMarcacaoPessoal }, ref) => {
     useEffect(() => { aoInfoCalibracao?.({ serie: `serie-de-${estudo}`, calibracao: null, pixelArquivoMm: null }) }, [estudo, aoInfoCalibracao])
     useImperativeHandle(ref, () => ({ girar: () => {}, medidas: () => [{ uid: 'd1', tipo: 'distancia', valor: 200, unidade: 'px' }], recarregar: () => {} }), [])
     return (
       <span data-visor-nativo={estudo}>visor nativo {estudo}
-        {permitirDesenho && (
-          <button type="button" data-desenhar onClick={() => onCriarMarcacao?.({ id: 'novo', tipo: 'oval', x: 0.2, y: 0.2, largura: 0.2, altura: 0.2 })}>desenhar</button>
+        {desenhando && (
+          <button type="button" data-desenhar onClick={() => onCriarMarcacao?.({ id: 'novo', tipo: desenhando, x: 0.2, y: 0.2, largura: 0.2, altura: 0.2 })}>desenhar</button>
         )}
+        {(marcacoesPessoais ?? []).map((m) => (
+          <button key={m.id} type="button" data-sel-pessoal={m.id} onClick={() => aoClicarMarcacaoPessoal?.(m.id ?? '')}>sel {m.id}</button>
+        ))}
       </span>
     )
   }),
@@ -344,38 +347,47 @@ function soEstudo() {
   return item(1, { viewer_url: 'https://x/viewer?StudyInstanceUIDs=1.2.3', tipo_radiografia: 'panoramica' })
 }
 
-it('modo "Marcar (pessoal)": o botão abre o painel (vazio por padrão)', async () => {
+it('modo "Marcar (pessoal)" mostra as formas como ícones no topo (sem painel aparente)', async () => {
   servidorFalso({ 'GET /annotations/101': { corpo: { itens: [] } } })
   montarTela(<VisualizacaoSelecionadas itens={[soEstudo()] as never} onFechar={vi.fn()} onTrabalhar={vi.fn()} />)
   const botao = await screen.findByRole('button', { name: 'Marcar (pessoal)' })
-  expect(screen.queryByText('Minhas marcações')).toBeNull()
+  // sem o modo ligado, nao ha icones de forma nem barra de descritor
+  expect(screen.queryByRole('button', { name: 'Oval' })).toBeNull()
+  expect(screen.queryByLabelText('Descritor oficial (opcional)')).toBeNull()
   fireEvent.click(botao)
-  expect(await screen.findByText('Minhas marcações')).toBeTruthy()
-  expect(screen.getByText('Nenhuma marcação pessoal ainda.')).toBeTruthy()
+  expect(await screen.findByRole('button', { name: 'Oval' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Retângulo' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Seta' })).toBeTruthy()
+  // a caixa de descritor NAO fica aparente so por ligar o modo
+  expect(screen.queryByLabelText('Descritor oficial (opcional)')).toBeNull()
 })
 
-it('desenhar no modo marcar cria a marcação pessoal (POST /annotations)', async () => {
+it('escolher a forma e desenhar cria a marcação pessoal (POST com a forma escolhida)', async () => {
   const servidor = servidorFalso({
     'GET /annotations/101': { corpo: { itens: [] } },
-    'POST /annotations/101': { status: 200, corpo: { id: 9, forma: 'oval', geometria: { tipo: 'oval', x: 0.2, y: 0.2, largura: 0.2, altura: 0.2 }, descritor_codigo: null, descritor_rotulo: null } },
+    'POST /annotations/101': { status: 200, corpo: { id: 9, forma: 'retangulo', geometria: { tipo: 'retangulo', x: 0.2, y: 0.2, largura: 0.2, altura: 0.2 }, descritor_codigo: null, descritor_rotulo: null } },
   })
   montarTela(<VisualizacaoSelecionadas itens={[soEstudo()] as never} onFechar={vi.fn()} onTrabalhar={vi.fn()} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Marcar (pessoal)' }))
-  // o visor (mock) mostra o botão "desenhar" só quando permitirDesenho está ligado
+  // escolhe a forma (retângulo) -> o visor entra em modo desenho
+  fireEvent.click(screen.getByRole('button', { name: 'Retângulo' }))
   fireEvent.click(await screen.findByText('desenhar'))
   await waitFor(() => expect(servidor.alteracoes().some((m) => m.metodo === 'POST' && m.caminho === '/annotations/101')).toBe(true))
   const post = servidor.alteracoes().find((m) => m.metodo === 'POST')
-  expect((post?.corpo as { forma?: string }).forma).toBe('oval')
+  expect((post?.corpo as { forma?: string }).forma).toBe('retangulo')
 })
 
-it('carrega marcação pessoal salva, mostra o descritor, troca (PUT) e remove (DELETE)', async () => {
+it('clicar numa marcação abre a barra do descritor; troca (PUT) e remove (DELETE)', async () => {
   const servidor = servidorFalso({
     'GET /annotations/101': { corpo: { itens: [{ id: 7, forma: 'oval', geometria: { tipo: 'oval', x: 0.1, y: 0.1, largura: 0.2, altura: 0.2 }, descritor_codigo: 'carie', descritor_rotulo: 'Cárie' }] } },
     'PUT /annotations/7': { status: 200, corpo: {} },
     'DELETE /annotations/7': { status: 204 },
   })
   montarTela(<VisualizacaoSelecionadas itens={[soEstudo()] as never} onFechar={vi.fn()} onTrabalhar={vi.fn()} />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Marcar (pessoal)' }))
+  // a barra do descritor NÃO aparece até clicar numa marcação
+  await screen.findByText('sel p7')
+  expect(screen.queryByLabelText('Descritor oficial (opcional)')).toBeNull()
+  fireEvent.click(screen.getByText('sel p7'))
   const sel = await screen.findByLabelText('Descritor oficial (opcional)') as HTMLSelectElement
   expect(sel.value).toBe('carie')
   fireEvent.change(sel, { target: { value: 'lesao_periapical' } })

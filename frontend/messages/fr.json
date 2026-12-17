@@ -5038,7 +5038,12 @@
     "semMarcacoesPessoais": "Aucun marquage personnel pour l’instant.",
     "descritorOpcional": "Descripteur officiel (facultatif)",
     "semDescritor": "Sans descripteur",
-    "removerMarcacao": "Retirer le marquage"
+    "removerMarcacao": "Retirer le marquage",
+    "forma": {
+      "oval": "Ovale",
+      "retangulo": "Rectangle",
+      "seta": "Flèche"
+    }
   },
   "AvisoSessao": {
     "titulo": "Votre session se termine dans {tempo}",

@@ -5038,7 +5038,12 @@
     "semMarcacoesPessoais": "Aún no hay marcaciones personales.",
     "descritorOpcional": "Descriptor oficial (opcional)",
     "semDescritor": "Sin descriptor",
-    "removerMarcacao": "Quitar marcación"
+    "removerMarcacao": "Quitar marcación",
+    "forma": {
+      "oval": "Óvalo",
+      "retangulo": "Rectángulo",
+      "seta": "Flecha"
+    }
   },
   "AvisoSessao": {
     "titulo": "Su sesión termina en {tempo}",

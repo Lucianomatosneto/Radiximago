@@ -5038,7 +5038,12 @@
     "semMarcacoesPessoais": "Nenhuma marcação pessoal ainda.",
     "descritorOpcional": "Descritor oficial (opcional)",
     "semDescritor": "Sem descritor",
-    "removerMarcacao": "Remover marcação"
+    "removerMarcacao": "Remover marcação",
+    "forma": {
+      "oval": "Oval",
+      "retangulo": "Retângulo",
+      "seta": "Seta"
+    }
   },
   "AvisoSessao": {
     "titulo": "Sua sessão termina em {tempo}",

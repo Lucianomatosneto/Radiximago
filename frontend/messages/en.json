@@ -5038,7 +5038,12 @@
     "semMarcacoesPessoais": "No personal markings yet.",
     "descritorOpcional": "Official descriptor (optional)",
     "semDescritor": "No descriptor",
-    "removerMarcacao": "Remove marking"
+    "removerMarcacao": "Remove marking",
+    "forma": {
+      "oval": "Oval",
+      "retangulo": "Rectangle",
+      "seta": "Arrow"
+    }
   },
   "AvisoSessao": {
     "titulo": "Your session ends in {tempo}",
