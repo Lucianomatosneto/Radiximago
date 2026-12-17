@@ -180,7 +180,6 @@ describe('menu recolhido', () => {
     const abrirMenu = screen.getByRole('button', { name: 'Abrir o menu de navegação' })
     expect(abrirMenu.getAttribute('aria-expanded')).toBe('false')
     await usuario.click(abrirMenu)
-    expect(screen.getByRole('searchbox', { name: 'Buscar telas' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Recolher o menu de navegação' }).getAttribute('aria-expanded')).toBe('true')
     await usuario.click(screen.getByRole('button', { name: 'Recolher o menu de navegação' }))
     expect(screen.getByRole('button', { name: 'Abrir o menu de navegação' })).toBeTruthy()
@@ -222,22 +221,6 @@ describe('menu recolhido', () => {
     window.localStorage.removeItem('radix-menu-recolhido')
   })
 
-  it('busca de telas: filtra os itens, Esc limpa e Ctrl+K leva ate a busca (abrindo o menu recolhido)', async () => {
-    window.localStorage.setItem('radix-menu-recolhido', '1') // comeca recolhido para o Ctrl+K abrir
-    abrir('curador', undefined, {}, true)
-    await screen.findByRole('link', { name: 'Curadoria' })
-    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
-    const busca = await screen.findByRole('searchbox', { name: 'Buscar telas' })
-    await waitFor(() => expect(document.activeElement).toBe(busca))
-    // secoes com titulo
-    expect(screen.getByText('Curadoria', { selector: 'p' })).toBeTruthy()
-    fireEvent.change(busca, { target: { value: 'macro' } })
-    expect(itens()).toEqual(['Macros'])
-    fireEvent.change(busca, { target: { value: 'zzz' } })
-    expect(screen.getByText('Nenhuma tela com esse nome.')).toBeTruthy()
-    fireEvent.keyDown(busca, { key: 'Escape' })
-    expect(itens().length).toBeGreaterThan(5)
-  })
 })
 
 describe('acoes', () => {

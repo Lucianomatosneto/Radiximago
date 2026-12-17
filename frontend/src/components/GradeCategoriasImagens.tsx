@@ -240,16 +240,7 @@ export default function GradeCategoriasImagens({ contagens }: Props) {
 
   return (
     <div className="space-y-9">
-      <section aria-labelledby="grupo-tipoRadiografia">
-        <div className="mb-1 flex items-center gap-3">
-          <h2 id="grupo-tipoRadiografia" className="text-xs font-semibold uppercase tracking-[.18em] text-ink-2">
-            {t('rotulos.tipoRadiografia')}
-          </h2>
-          <span className="h-px flex-1 bg-linear-to-r from-brand/40 to-transparent" aria-hidden="true" />
-          {nivel === 'topo' && <span className="font-mono text-[11px] text-ink-4">03</span>}
-        </div>
-        <p className="mb-4 text-xs text-ink-3">{t('rotulos.odonto')}</p>
-
+      <section aria-label={t('rotulos.tipoRadiografia')}>
         {nivel === 'topo' ? (
           <div className={grade}>
             <CartaoCategoria

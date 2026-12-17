@@ -299,15 +299,6 @@
     "imagensNovas": "{quantidade, plural, one {1 nouvelle image} other {# nouvelles images}}",
     "e": " et ",
     "subtitulo": "Images pour l’enseignement",
-    "buscar": "Chercher…",
-    "nadaEncontrado": "Aucun écran portant ce nom.",
-    "secoes": {
-      "principal": "Principal",
-      "imagens": "Mes images",
-      "ensino": "Enseignement et collaboration",
-      "curadoria": "Curation",
-      "administracao": "Administration"
-    },
     "irInicio": "Rádix Imago — aller à la page d’accueil"
   },
   "Topbar": {
