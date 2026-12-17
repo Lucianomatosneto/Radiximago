@@ -285,7 +285,7 @@ def gerar_panoramica(pedido: PedidoPanoramicaPasta, usuario: User = Depends(obte
             parametros={
                 "pontos_px": [[round(float(c), 2), round(float(r), 2)] for c, r in pedido.pontos_px],
                 "espessura_mm": pedido.espessura_mm, "intervalo_mm": pedido.intervalo_mm,
-                "largura_mm": pedido.largura_mm, "tamanho_pixel_mm": imagens.passo,
+                "largura_mm": pedido.largura_mm, "modo": pedido.modo, "tamanho_pixel_mm": imagens.passo,
                 "serie_cortes_uid": gravada.serie_cortes_uid, "total_cortes": len(imagens.cortes),
                 "rotulos": ["Panorâmica"] + [f"Corte {i}" for i in range(1, len(imagens.cortes) + 1)],
             },
@@ -294,7 +294,7 @@ def gerar_panoramica(pedido: PedidoPanoramicaPasta, usuario: User = Depends(obte
         db.add(item)
         _auditar(db, usuario, "pasta_panoramica", ref.id,
                  f"Panoramica + {len(imagens.cortes)} cortes transversais na pasta pessoal; faixa {pedido.espessura_mm:g} mm, "
-                 f"intervalo {pedido.intervalo_mm:g} mm, largura {pedido.largura_mm:g} mm, {len(pedido.pontos_px)} pontos.")
+                 f"intervalo {pedido.intervalo_mm:g} mm, largura {pedido.largura_mm:g} mm, projecao {pedido.modo}, {len(pedido.pontos_px)} pontos.")
         db.commit()
         db.refresh(item)
         return _saida(item)
