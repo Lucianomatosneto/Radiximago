@@ -53,11 +53,11 @@ async function abrir(perfil: string, extra: Record<string, Rota> = {}) {
   montarTela(<EnviarImagemPage />)
   await screen.findByRole('heading', { name: 'Enviar imagem' })
   fireEvent.click(await screen.findByRole('button', { name: 'Estou ciente' }))
-  await screen.findByLabelText('Escolher arquivo', { selector: 'input' })
+  await screen.findByLabelText('Escolher DICOM', { selector: 'input' })
   return servidor
 }
 const dicom = (nome: string) => new File(['conteudo de teste'], nome, { type: 'application/dicom' })
-const entrada = () => screen.getByLabelText('Escolher arquivo', { selector: 'input' }) as HTMLInputElement
+const entrada = () => screen.getByLabelText('Escolher DICOM', { selector: 'input' }) as HTMLInputElement
 const envios = (s: ReturnType<typeof servidorFalso>) => s.alteracoes().filter((p) => p.caminho === '/envios').map((p) => p.corpo)
 
 beforeEach(() => vi.clearAllMocks())
@@ -70,9 +70,9 @@ describe('aviso com aceite ao entrar (pedido do video, 22/11/2026)', () => {
     const aviso = await screen.findByRole('dialog', { name: 'Antes de enviar' })
     expect(aviso.textContent).toContain('não tem finalidade diagnóstica')
     expect(aviso.textContent).toContain('prontuário do paciente')
-    expect(screen.queryByLabelText('Escolher arquivo', { selector: 'input' })).toBeNull()
+    expect(screen.queryByLabelText('Escolher DICOM', { selector: 'input' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Estou ciente' }))
-    await screen.findByLabelText('Escolher arquivo', { selector: 'input' })
+    await screen.findByLabelText('Escolher DICOM', { selector: 'input' })
     expect(screen.queryByRole('dialog', { name: 'Antes de enviar' })).toBeNull()
     expect(servidor.alteracoes()).toEqual([{ metodo: 'POST', caminho: '/envios/aviso-ciente', corpo: undefined }])
   })
@@ -82,7 +82,7 @@ describe('aviso com aceite ao entrar (pedido do video, 22/11/2026)', () => {
     montarTela(<EnviarImagemPage />)
     fireEvent.click(await screen.findByRole('button', { name: 'Estou ciente' }))
     expect(await screen.findByText('Não foi possível registrar o aceite. Tente de novo.')).toBeTruthy()
-    expect(screen.queryByLabelText('Escolher arquivo', { selector: 'input' })).toBeNull()
+    expect(screen.queryByLabelText('Escolher DICOM', { selector: 'input' })).toBeNull()
   })
 
   it('"Voltar" sai da tela sem enviar nada', async () => {
@@ -114,14 +114,16 @@ describe('quem pode enviar', () => {
     expect(screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['pessoal', 'analise'])
     expect((screen.getByRole('radio', { name: /Só para mim/ }) as HTMLInputElement).checked).toBe(true)
     expect(servidor.pedidos.map((p) => p.caminho)).toContain('/envios/analistas')
-    expect(screen.queryByText('3. Enviar também para (opcional)')).toBeNull()
+    // estudante nao tem as caixas de grupos/pessoas
+    expect(screen.queryByRole('button', { name: 'escolher Ana, Bia e o grupo 2' })).toBeNull()
   })
 
   it.each(['professor', 'curador', 'administrador'])('%s: comeca em "Fila de curadoria" e pode enviar a pessoas e grupos', async (perfil) => {
     const servidor = await abrir(perfil)
     expect(screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['fila', 'pessoal'])
     expect((screen.getByRole('radio', { name: /Fila de curadoria/ }) as HTMLInputElement).checked).toBe(true)
-    expect(screen.getByText('3. Enviar também para (opcional)')).toBeTruthy()
+    // "Para onde vai" traz as caixas de grupos e de pessoas
+    expect(screen.getByRole('button', { name: 'escolher Ana, Bia e o grupo 2' })).toBeTruthy()
     expect(servidor.pedidos.map((p) => p.caminho)).not.toContain('/envios/analistas')
   })
 
@@ -266,10 +268,10 @@ describe('enviar', () => {
 })
 
 describe('foto pelo celular', () => {
-  it('"Enviar foto da radiografia" troca o formulario pelo envio de foto, com os mesmos destinos; "sair" volta', async () => {
+  it('"Tirar foto" troca o formulario pelo envio de foto, com os mesmos destinos; "sair" volta', async () => {
     const usuario = userEvent.setup()
     await abrir('estudante')
-    await usuario.click(screen.getByRole('button', { name: /Enviar foto da radiografia/ }))
+    await usuario.click(screen.getByRole('button', { name: 'Tirar foto' }))
     const foto = screen.getByRole('region', { name: 'envio de foto' })
     expect(foto.textContent).toContain('destinos pessoal,analise; analistas Prof. Teste,Curadora Teste')
     expect(screen.queryByRole('button', { name: 'Enviar' })).toBeNull()

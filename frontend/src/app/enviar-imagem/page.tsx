@@ -16,10 +16,10 @@
 //   conforme o protocolo da instituicao; so usa a tela depois de "Estou
 //   ciente" (o aceite vai para a auditoria: POST /envios/aviso-ciente).
 
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
-import { Camera, FileUp, Send } from 'lucide-react'
+import { Camera, FileUp, Images, Send } from 'lucide-react'
 import TipoExameEnvio from '../../components/envios/TipoExameEnvio'
 import EnvioFotoCelular from '../../components/envios/EnvioFotoCelular'
 import Sidebar from '../../components/Sidebar'
@@ -71,7 +71,7 @@ export default function EnviarImagemPage() {
   const [enviando, setEnviando] = useState(false)
   const [resultados, setResultados] = useState<Resultado[]>([])
   const [erro, setErro] = useState('')
-  const [modoFoto, setModoFoto] = useState(false)
+  const [modoFoto, setModoFoto] = useState<'camera' | 'galeria' | false>(false)
   const entradaArquivo = useRef<HTMLInputElement>(null)
 
   const ehEstudante = sessao?.perfil === 'estudante'
@@ -183,7 +183,7 @@ export default function EnviarImagemPage() {
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />
-        <main className="min-w-0 flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
+        <main className="min-w-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
           <CabecalhoTela icone={Camera} titulo={t('titulo')} subtitulo={t(ehEstudante ? 'subtituloEstudante' : 'subtituloEquipe')} />
 
           {!ciente ? (
@@ -209,74 +209,56 @@ export default function EnviarImagemPage() {
               </div>
             </section>
           ) : modoFoto ? (
-            <EnvioFotoCelular opcoes={opcoes} analistas={analistas} onSair={() => setModoFoto(false)} />
-          ) : (
-            <section className="cartao-secao max-w-3xl !border-brand/40">
-              <h2 className="cartao-secao-titulo">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand/15 text-brand"><Camera aria-hidden="true" className="h-4 w-4" /></span>
-                {t('foto.titulo')}
-              </h2>
-              <p className="mt-1 text-sm text-ink-2">{t('foto.explica')}</p>
-              <button type="button" onClick={() => setModoFoto(true)} data-teste="abrir-envio-foto"
-                      className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-medium text-white hover:bg-brand-hover sm:w-auto">
-                <Camera aria-hidden="true" className="h-5 w-5" /> {t('foto.comecar')}
-              </button>
-            </section>
-          )}
+            <EnvioFotoCelular opcoes={opcoes} analistas={analistas} abrir={modoFoto} onSair={() => setModoFoto(false)} />
+          ) : null}
 
           {ciente && !modoFoto && (
-          <form method="post" onSubmit={enviar} className="cartao-secao max-w-3xl space-y-6">
-            <nav aria-label={t('indicadorPassos.aria')} className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-base-border pb-4">
-              {(ehEstudante ? ['arquivo', 'destino'] : ['arquivo', 'destino', 'compartilhar']).map((passo, i) => (
-                <Fragment key={passo}>
-                  {i > 0 && <span aria-hidden="true" className="h-px w-5 bg-base-border" />}
-                  <span className="inline-flex items-center gap-1.5">
-                    <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-brand/15 text-[11px] font-semibold text-brand">{i + 1}</span>
-                    <span className="text-xs font-medium text-ink-2">{t(`indicadorPassos.${passo}`)}</span>
-                  </span>
-                </Fragment>
-              ))}
-            </nav>
-            <fieldset>
-              <legend className="rotulo-passo">{t('passo1')}</legend>
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={() => entradaArquivo.current?.click()}
-                  className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-base-border px-4 py-6 text-sm font-medium text-ink transition hover:border-brand hover:bg-brand/5"
-                >
-                  <FileUp aria-hidden="true" className="h-6 w-6 text-brand" /> {t('escolherArquivo')}
-                </button>
-              </div>
-              <input ref={entradaArquivo} type="file" multiple accept=".dcm,application/dicom"
-                     className="sr-only" aria-label={t('escolherArquivo')}
-                     onChange={(e) => { escolher(e.target.files); e.target.value = '' }} />
-              <p className="mt-2 text-xs text-ink-3">{t('ajudaArquivo')}</p>
-              {arquivos.length > 0 && (
-                <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4" data-teste="arquivos-escolhidos">
-                  {arquivos.map((a, i) => (
-                    <li key={`${a.name}-${i}`} className="item-lista overflow-hidden !p-0 text-xs">
-                      {previas[i] ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={previas[i]} alt={a.name} className="h-24 w-full object-cover" />
-                      ) : (
-                        <div className="flex h-24 items-center justify-center text-ink-3">DICOM</div>
-                      )}
-                      <div className="flex items-center justify-between gap-1 p-1.5">
-                        <span className="truncate text-ink" title={a.name}>{a.name}</span>
-                        <button type="button" onClick={() => setArquivos(arquivos.filter((_, j) => j !== i))}
-                                className="text-ink-3 hover:text-rose-500" aria-label={t('tirarDaLista', { nome: a.name })}>×</button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </fieldset>
+          <form method="post" onSubmit={enviar} className="cartao-secao max-w-3xl space-y-4">
+            {/* 3 formas de entrada LADO A LADO: câmera, galeria, DICOM (16/12/2026) */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <button type="button" onClick={() => setModoFoto('camera')} data-teste="entrada-camera"
+                      className="flex flex-col items-center gap-1.5 rounded-xl border-2 border-dashed border-base-border px-3 py-4 text-sm font-medium text-ink transition hover:border-brand hover:bg-brand/5">
+                <Camera aria-hidden="true" className="h-6 w-6 text-brand" /> {t('tirarFoto')}
+              </button>
+              <button type="button" onClick={() => setModoFoto('galeria')} data-teste="entrada-galeria"
+                      className="flex flex-col items-center gap-1.5 rounded-xl border-2 border-dashed border-base-border px-3 py-4 text-sm font-medium text-ink transition hover:border-brand hover:bg-brand/5">
+                <Images aria-hidden="true" className="h-6 w-6 text-brand" /> {t('foto.escolherGaleria')}
+              </button>
+              <button type="button" onClick={() => entradaArquivo.current?.click()} data-teste="entrada-dicom"
+                      className="flex flex-col items-center gap-1.5 rounded-xl border-2 border-dashed border-base-border px-3 py-4 text-sm font-medium text-ink transition hover:border-brand hover:bg-brand/5">
+                <FileUp aria-hidden="true" className="h-6 w-6 text-brand" /> {t('escolherDICOM')}
+              </button>
+            </div>
+            <input ref={entradaArquivo} type="file" multiple accept=".dcm,application/dicom"
+                   className="sr-only" aria-label={t('escolherDICOM')}
+                   onChange={(e) => { escolher(e.target.files); e.target.value = '' }} />
+
+            {arquivos.length > 0 && (
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-teste="arquivos-escolhidos">
+                {arquivos.map((a, i) => (
+                  <li key={`${a.name}-${i}`} className="item-lista overflow-hidden !p-0 text-xs">
+                    {previas[i] ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={previas[i]} alt={a.name} className="h-24 w-full object-cover" />
+                    ) : (
+                      <div className="flex h-24 items-center justify-center text-ink-3">DICOM</div>
+                    )}
+                    <div className="flex items-center justify-between gap-1 p-1.5">
+                      <span className="truncate text-ink" title={a.name}>{a.name}</span>
+                      <button type="button" onClick={() => setArquivos(arquivos.filter((_, j) => j !== i))}
+                              className="text-ink-3 hover:text-rose-500" aria-label={t('tirarDaLista', { nome: a.name })}>×</button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
 
             <TipoExameEnvio id="tipo-exame" valor={tipoExame} aoMudar={setTipoExame} className={campo} />
 
+            {/* PARA ONDE VAI: quatro caixas uma embaixo da outra - fila de
+                curadoria, só para mim, grupos e pessoas (pedido 16/12/2026) */}
             <fieldset>
-              <legend className="rotulo-passo">{t('passo2')}</legend>
+              <legend className="rotulo-passo">{t('paraOndeVai')}</legend>
               <div className="space-y-2">
                 {opcoes.map((op) => (
                   <label key={op} htmlFor={`destino-${op}`} className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${destino === op ? 'border-brand bg-brand/5' : 'border-base-border'}`}>
@@ -287,6 +269,9 @@ export default function EnviarImagemPage() {
                     </span>
                   </label>
                 ))}
+                {!ehEstudante && (
+                  <SeletorPessoasGrupos emCaixas pessoas={pessoas} grupos={grupos} aoMudar={(p, g) => { setPessoas(p); setGrupos(g) }} />
+                )}
               </div>
             </fieldset>
 
@@ -303,18 +288,10 @@ export default function EnviarImagemPage() {
                 </div>
                 <div>
                   <label htmlFor="nota" className="mb-1 block text-sm font-medium text-ink">{t('recado')}</label>
-                  <textarea id="nota" value={nota} onChange={(e) => setNota(e.target.value)} maxLength={500} rows={3}
+                  <textarea id="nota" value={nota} onChange={(e) => setNota(e.target.value)} maxLength={500} rows={2}
                             className={campo} placeholder={t('recadoExemplo')} />
                 </div>
               </div>
-            )}
-
-            {!ehEstudante && (
-              <fieldset>
-                <legend className="rotulo-passo">{t('passo3')}</legend>
-                <p className="mb-2 text-xs text-ink-2">{t('passo3Explica')}</p>
-                <SeletorPessoasGrupos pessoas={pessoas} grupos={grupos} aoMudar={(p, g) => { setPessoas(p); setGrupos(g) }} />
-              </fieldset>
             )}
 
             <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-ink-2">{t('avisoDados')}</p>

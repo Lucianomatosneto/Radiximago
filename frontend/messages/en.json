@@ -3162,7 +3162,7 @@
     "subtituloEstudante": "Send a photo of a radiograph from your phone or a DICOM file from your computer. Choose whether it stays with you only or goes to a professor, curator or researcher for review.",
     "subtituloEquipe": "Send a photo of a radiograph from your phone or DICOM files. They go to the curation queue, where the curator decides what enters the image bank.",
     "passo1": "1. DICOM file from the computer",
-    "tirarFoto": "Take a photo with the camera",
+    "tirarFoto": "Take photo",
     "escolherArquivo": "Choose file",
     "ajudaArquivo": "Only DICOM (.dcm), up to 20 files at a time. Photos (JPG, PNG) go through the \"Radiograph photo\" option above.",
     "tirarDaLista": "Remove {nome} from the list",
@@ -3324,7 +3324,9 @@
       "arquivo": "File",
       "destino": "Destination",
       "compartilhar": "Also send to"
-    }
+    },
+    "escolherDICOM": "Choose DICOM",
+    "paraOndeVai": "Where it goes"
   },
   "Grupos": {
     "titulo": "Groups",

@@ -43,10 +43,15 @@ async function lerErro(r: Response, padrao: string) {
 export default function EnvioFotoCelular({
   opcoes,
   analistas,
+  abrir,
   onSair,
 }: {
   opcoes: Destino[]
   analistas: Analista[]
+  /** veio dos botoes "Tirar foto"/"Escolher da galeria" da tela Enviar:
+   *  tenta abrir direto o input certo (melhor-esforco; se o navegador barrar
+   *  por falta de gesto, os botoes continuam a vista) */
+  abrir?: 'camera' | 'galeria'
   onSair: () => void
 }) {
   const t = useTranslations('EnviarImagem')
@@ -72,6 +77,13 @@ export default function EnvioFotoCelular({
   const camera = useRef<HTMLInputElement>(null)
   const galeria = useRef<HTMLInputElement>(null)
   const iniciou = useRef(false)
+  // abre direto a camera/galeria escolhida na tela Enviar (uma vez)
+  const jaAbriu = useRef(false)
+  useEffect(() => {
+    if (etapa !== 'foto' || !abrir || jaAbriu.current) return
+    jaAbriu.current = true
+    ;(abrir === 'camera' ? camera.current : galeria.current)?.click()
+  }, [etapa, abrir])
 
   const descartar = useCallback(() => {
     setArquivo(null)
