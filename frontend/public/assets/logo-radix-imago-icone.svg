@@ -1,25 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="radix-linha" x1="150" y1="256" x2="362" y2="256" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#5eead4"/>
-      <stop offset="0.5" stop-color="#2dd4bf"/>
-      <stop offset="1" stop-color="#14b8a6"/>
+    <linearGradient id="navyTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#123F70"/>
+      <stop offset="55%" stop-color="#0B2B52"/>
+      <stop offset="100%" stop-color="#061A35"/>
     </linearGradient>
-    <radialGradient id="radix-ponto" cx="0.36" cy="0.30" r="0.80">
-      <stop offset="0" stop-color="#6ee7d4"/>
-      <stop offset="0.45" stop-color="#10b981"/>
-      <stop offset="1" stop-color="#0d9488"/>
-    </radialGradient>
+    <linearGradient id="tealMiddle" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#48E6DF"/>
+      <stop offset="50%" stop-color="#14B8B0"/>
+      <stop offset="100%" stop-color="#087E83"/>
+    </linearGradient>
+    <linearGradient id="navyBottom" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1763A0"/>
+      <stop offset="55%" stop-color="#0B3565"/>
+      <stop offset="100%" stop-color="#071D3C"/>
+    </linearGradient>
   </defs>
-  <!-- moldura de escaneamento: 4 cantos arredondados (teal) -->
-  <g fill="none" stroke="#0d9488" stroke-width="36" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M112 210 L112 150 Q112 112 150 112 L210 112"/>
-    <path d="M302 112 L362 112 Q400 112 400 150 L400 210"/>
-    <path d="M400 302 L400 362 Q400 400 362 400 L302 400"/>
-    <path d="M210 400 L150 400 Q112 400 112 362 L112 302"/>
-  </g>
-  <!-- linha central (gradiente teal) -->
-  <line x1="152" y1="256" x2="360" y2="256" stroke="url(#radix-linha)" stroke-width="18" stroke-linecap="round"/>
-  <!-- ponto central (gradiente esmeralda) -->
-  <circle cx="256" cy="256" r="46" fill="url(#radix-ponto)"/>
+  <path d="M256 290 L423 382 Q443 393 423 405 L276 486 Q256 497 236 486 L89 405 Q69 393 89 382 Z" fill="#061A35"/>
+  <path d="M256 270 L423 362 Q443 373 423 385 L276 466 Q256 477 236 466 L89 385 Q69 373 89 362 Z" fill="url(#navyBottom)" stroke="#1676B9" stroke-width="3"/>
+  <path d="M256 190 L423 282 Q443 293 423 305 L276 386 Q256 397 236 386 L89 305 Q69 293 89 282 Z" fill="#087E83"/>
+  <path d="M256 170 L423 262 Q443 273 423 285 L276 366 Q256 377 236 366 L89 285 Q69 273 89 262 Z" fill="url(#tealMiddle)" stroke="#48E6DF" stroke-width="3"/>
+  <path d="M256 90 L423 182 Q443 193 423 205 L276 286 Q256 297 236 286 L89 205 Q69 193 89 182 Z" fill="#061A35"/>
+  <path d="M256 70 L423 162 Q443 173 423 185 L276 266 Q256 277 236 266 L89 185 Q69 173 89 162 Z" fill="url(#navyTop)" stroke="#1684C9" stroke-width="3"/>
 </svg>
