@@ -3211,6 +3211,7 @@
       "retirarTitulo": "Delete {n, plural, one {this image} other {these # images}}?",
       "verSelecionadas": "View {n, plural, one {1 selected} other {# selected}}",
       "selecionar": "Select image no. {id}",
+      "excluirUma": "Delete image {id}",
       "info": "View details",
       "feito": "Done: {n, plural, one {1 image} other {# images}}.",
       "nenhumDoTipo": "No image you sent is of this type.",
@@ -3237,7 +3238,7 @@
       "quemAnalisa": "Who will review",
       "recadoOpcional": "Note (optional)",
       "enviarAnalise": "Send",
-      "mandarParaAnalise": "Send for review",
+      "mandarParaAnalise": "Send to the curation queue",
       "retirar": "Remove",
       "cancelar": "Cancel",
       "retirarTitulo": "Remove this image?",
@@ -4974,6 +4975,8 @@
   "VisualizacaoSelecionadas": {
     "titulo": "Selected images",
     "contador": "Image {atual} of {total}",
+    "imagemAnterior": "Previous image",
+    "proximaImagem": "Next image",
     "grade": "How many images on screen",
     "gradeNome": {
       "1x1": "One image",

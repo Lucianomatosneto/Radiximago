@@ -133,7 +133,7 @@ describe('grade das imagens enviadas por mim', () => {
     await screen.findByRole('img', { name: 'Imagem nº 1' })
     marcar(1)
     marcar(2)
-    await usuario.click(screen.getByRole('button', { name: 'Enviar para análise' }))
+    await usuario.click(screen.getByRole('button', { name: 'Enviar para a fila de curadoria' }))
     await usuario.selectOptions(screen.getByRole('combobox', { name: 'Quem vai analisar' }), '21')
     await usuario.type(screen.getByRole('textbox', { name: 'Recado (opcional)' }), 'Ajuda?')
     await usuario.click(screen.getByRole('button', { name: 'Enviar' }))
@@ -141,27 +141,25 @@ describe('grade das imagens enviadas por mim', () => {
     expect(servidor.alteracoes()[0]).toEqual({ metodo: 'POST', caminho: '/envios/1/analise', corpo: { analista_id: 21, nota: 'Ajuda?' } })
   })
 
-  it('"Enviar para análise" e "Retirar" so aparecem se todas as selecionadas ainda sao so minhas ou devolvidas', async () => {
+  it('"Enviar para a fila de curadoria" so aparece se todas as selecionadas ainda sao so minhas ou devolvidas; a lixeira so nas do dono', async () => {
     abrir(rotas())
     await screen.findByRole('img', { name: 'Imagem nº 1' })
     marcar(1)
     marcar(3) // na fila
-    expect(screen.queryByRole('button', { name: 'Enviar para análise' })).toBeNull()
-    expect(screen.queryByRole('button', { name: /Excluir/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Enviar para a fila de curadoria' })).toBeNull()
+    // lixeira por imagem: aparece na "so minha" (1), nao na "na fila" (3)
+    expect(within(quadrado(1)).getByRole('button', { name: 'Excluir a imagem 1' })).toBeTruthy()
+    expect(within(quadrado(3)).queryByRole('button', { name: /Excluir/ })).toBeNull()
   })
 
-  it('retirar as selecionadas pede confirmacao e apaga uma por uma', async () => {
+  it('a lixeira de uma imagem pede confirmacao e exclui aquela imagem', async () => {
     const usuario = userEvent.setup()
-    const servidor = abrir(
-      rotas({ 'DELETE /envios/1': { corpo: { mensagem: 'ok' } }, 'DELETE /envios/2': { corpo: { mensagem: 'ok' } } }),
-    )
+    const servidor = abrir(rotas({ 'DELETE /envios/1': { corpo: { mensagem: 'ok' } } }))
     await screen.findByRole('img', { name: 'Imagem nº 1' })
-    marcar(1)
-    marcar(2)
-    await usuario.click(screen.getByRole('button', { name: /Excluir/ }))
+    await usuario.click(within(quadrado(1)).getByRole('button', { name: 'Excluir a imagem 1' }))
     await usuario.click(await screen.findByRole('button', { name: 'Sim, excluir' }))
-    await waitFor(() => expect(servidor.alteracoes()).toHaveLength(2))
-    expect(servidor.alteracoes().map((a) => `${a.metodo} ${a.caminho}`)).toEqual(['DELETE /envios/1', 'DELETE /envios/2'])
+    await waitFor(() => expect(servidor.alteracoes()).toHaveLength(1))
+    expect(servidor.alteracoes().map((a) => `${a.metodo} ${a.caminho}`)).toEqual(['DELETE /envios/1'])
   })
 
   it('"Ver selecionadas" abre o visor nativo com as selecionadas', async () => {

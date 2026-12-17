@@ -81,7 +81,7 @@ describe('meus envios', () => {
   it('mandar para analise: exige quem analisa; manda analista e recado e mostra a resposta', async () => {
     const usuario = userEvent.setup()
     const servidor = abrir('meus', meus({ 'POST /envios/1/analise': { corpo: { mensagem: 'Enviada para Prof. Teste.' } } }))
-    await usuario.click(await within(await waitFor(() => cartao(1))).findByRole('button', { name: 'Enviar para análise' }))
+    await usuario.click(await within(await waitFor(() => cartao(1))).findByRole('button', { name: 'Enviar para a fila de curadoria' }))
     const enviar = within(cartao(1)).getByRole('button', { name: 'Enviar' }) as HTMLButtonElement
     expect(enviar.disabled).toBe(true)
     await usuario.selectOptions(within(cartao(1)).getByRole('combobox', { name: 'Quem vai analisar' }), 'Prof. Teste')
@@ -95,10 +95,10 @@ describe('meus envios', () => {
   it('sem recado vai null; "Cancelar" fecha; sem analistas o botao nem aparece', async () => {
     const usuario = userEvent.setup()
     const servidor = abrir('meus', meus({ 'POST /envios/2/analise': { corpo: {} } }))
-    await usuario.click(await within(await waitFor(() => cartao(2))).findByRole('button', { name: 'Enviar para análise' }))
+    await usuario.click(await within(await waitFor(() => cartao(2))).findByRole('button', { name: 'Enviar para a fila de curadoria' }))
     await usuario.click(within(cartao(2)).getByRole('button', { name: 'Cancelar' }))
     expect(within(cartao(2)).queryByRole('combobox')).toBeNull()
-    await usuario.click(within(cartao(2)).getByRole('button', { name: 'Enviar para análise' }))
+    await usuario.click(within(cartao(2)).getByRole('button', { name: 'Enviar para a fila de curadoria' }))
     await usuario.selectOptions(within(cartao(2)).getByRole('combobox'), 'Prof. Teste')
     await usuario.click(within(cartao(2)).getByRole('button', { name: 'Enviar' }))
     await waitFor(() => expect(servidor.alteracoes()[0].corpo).toEqual({ analista_id: 21, nota: null }))
@@ -106,7 +106,7 @@ describe('meus envios', () => {
     cleanup()
     abrir('meus', meus({ 'GET /envios/analistas': { corpo: { pessoas: [] } } }))
     await waitFor(() => expect(within(cartao(1)).getByRole('button', { name: 'Retirar' })).toBeTruthy())
-    expect(within(cartao(1)).queryByRole('button', { name: 'Enviar para análise' })).toBeNull()
+    expect(within(cartao(1)).queryByRole('button', { name: 'Enviar para a fila de curadoria' })).toBeNull()
   })
 
   it('retirar pede confirmacao: "Cancelar" nao apaga; "Sim, retirar" apaga', async () => {

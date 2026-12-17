@@ -670,6 +670,23 @@ export default function VisualizacaoSelecionadas({
               </button>
             </nav>
           )}
+          {/* Com o "i" aberto a grade mostra so a imagem em foco (50/50 com a
+              curadoria). A navegacao de pagina some, entao damos aqui, na metade
+              da imagem, as setas para ir a imagem anterior/proxima - fora do
+              painel de curadoria (pedido 17/12). */}
+          {painelAberto && itens.length > 1 && (
+            <nav aria-label={t('imagens')} className="mt-2 flex items-center justify-center gap-2 text-xs text-slate-300">
+              <button type="button" onClick={() => irPara(ativo - 1)} disabled={ativo === 0} aria-label={t('imagemAnterior')} title={t('imagemAnterior')}
+                      className={`rounded-lg p-1.5 ${ALTERNAR_DESLIGADO} disabled:opacity-30 ${FOCO}`}>
+                <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+              </button>
+              <span>{t('contador', { atual: ativo + 1, total: itens.length })}</span>
+              <button type="button" onClick={() => irPara(ativo + 1)} disabled={ativo === itens.length - 1} aria-label={t('proximaImagem')} title={t('proximaImagem')}
+                      className={`rounded-lg p-1.5 ${ALTERNAR_DESLIGADO} disabled:opacity-30 ${FOCO}`}>
+                <ChevronRight aria-hidden="true" className="h-4 w-4" />
+              </button>
+            </nav>
+          )}
           </>
           )}
         </section>

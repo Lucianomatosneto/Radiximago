@@ -178,14 +178,48 @@ export default function GradeEnvios({
     setRecado('')
   }
 
-  async function retirar() {
+  // Exclusao POR IMAGEM (17/12/2026): a lixeira em cada quadro, no lugar do
+  // antigo botao "Excluir selecionada" em lote. So o dono exclui as proprias
+  // imagens ("so para mim", devolvida ou em analise). Mantem a confirmacao,
+  // por ser acao destrutiva e auditada.
+  function podeExcluir(item: Item): boolean {
+    return meus && (item.situacao === 'so_para_mim' || item.situacao === 'devolvida' || item.situacao === 'em_analise')
+  }
+
+  async function excluirUma(item: Item) {
     const sim = await pedirConfirmacao({
-      titulo: tGrade('retirarTitulo', { n: escolhidos.length }),
+      titulo: tGrade('retirarTitulo', { n: 1 }),
       texto: tGrade('retirarTexto'),
       botao: tGrade('retirarSim'),
       cancelar: t('cancelar'),
     })
-    if (sim) await paraCada((i) => `/envios/${i.id}`, 'DELETE')
+    if (!sim) return
+    setErro('')
+    setMensagem('')
+    setOcupado(true)
+    try {
+      const r = await fetchOuNulo(`${API}/envios/${item.id}`, { method: 'DELETE', credentials: 'include' })
+      if (!r) {
+        setErro(tComum('semConexao'))
+        return
+      }
+      if (!r.ok) {
+        let motivo = t('erro')
+        try {
+          const d = await r.json()
+          if (typeof d?.detail === 'string') motivo = d.detail
+        } catch {
+          // sem corpo
+        }
+        setErro(motivo)
+        return
+      }
+      setMensagem(tGrade('feito', { n: 1 }))
+      setSelecionados((a) => a.filter((x) => x !== item.id))
+      void carregar()
+    } finally {
+      setOcupado(false)
+    }
   }
 
   /** monta a lista para o visor nativo a partir de uma lista de envios */
@@ -239,11 +273,6 @@ export default function GradeEnvios({
                     {t('mandarParaAnalise')}
                   </button>
                 )}
-                {todasDoDono && (
-                  <button type="button" onClick={() => void retirar()} disabled={ocupado} className={`${botao} hover:border-red-500 hover:text-red-500`}>
-                    {tGrade('retirar', { n: escolhidos.length })}
-                  </button>
-                )}
                 {temSelecao && (
                   <button
                     type="button"
@@ -282,6 +311,37 @@ export default function GradeEnvios({
               {visiveis.map((item, indice) => {
                 const marcada = selecionados.includes(item.id)
                 const infoAberta = info === item.id
+                // caixa de marcacao e acoes (info/lupa) sao posicionadas por modo:
+                // em "Minhas imagens" a caixa fica no topo direito (ao lado da
+                // lixeira) e as acoes embaixo; em "Compartilhadas comigo" a caixa
+                // vai para o canto inferior direito e as acoes sobem (pedido 17/12).
+                const caixaMarcacao = (
+                  <label className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-md bg-black/70">
+                    <input type="checkbox" checked={marcada} onChange={() => alternar(item.id)}
+                           aria-label={tGrade('selecionar', { id: item.id })} className="h-3.5 w-3.5 accent-brand" />
+                  </label>
+                )
+                const acoes = (
+                  <>
+                    <button type="button" onClick={() => setInfo(infoAberta ? null : item.id)} aria-pressed={infoAberta}
+                            aria-label={tGrade('info')} title={tGrade('info')}
+                            className="flex items-center rounded-full border border-brand/50 bg-black/70 px-1.5 py-0.5 text-brand-300 hover:border-brand">
+                      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 11v6M12 7.5v.5" strokeLinecap="round" />
+                      </svg>
+                    </button>
+                    {item.viewer_url && (
+                      <button type="button" onClick={() => setVisor({ itens: paraVisor(visiveis), indice })} aria-label={t('abrir')} title={t('abrir')}
+                         className="flex items-center rounded-full border border-brand/50 bg-black/70 px-1.5 py-0.5 text-brand-300 hover:border-brand">
+                        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+                          <circle cx="11" cy="11" r="6.5" />
+                          <path d="M20 20l-4.2-4.2M11 8.5v5M8.5 11h5" />
+                        </svg>
+                      </button>
+                    )}
+                  </>
+                )
                 return (
                   <div key={item.id} data-cartao-envio className={`relative aspect-square overflow-hidden rounded-lg border bg-black ${marcada ? 'border-brand ring-2 ring-brand/60' : 'border-base-border'}`}>
                     <div role="img" aria-label={t('imagemN', { id: item.id })} className="h-full w-full">
@@ -291,10 +351,24 @@ export default function GradeEnvios({
                     <span className="absolute left-1 top-1 z-10 flex h-5 min-w-5 items-center justify-center rounded-full bg-black/70 px-1 text-[10px] font-semibold text-white">
                       {indice + 1}
                     </span>
-                    <label className="absolute right-1 top-1 z-20 flex h-5 w-5 cursor-pointer items-center justify-center rounded-md bg-black/70">
-                      <input type="checkbox" checked={marcada} onChange={() => alternar(item.id)}
-                             aria-label={tGrade('selecionar', { id: item.id })} className="h-3.5 w-3.5 accent-brand" />
-                    </label>
+                    <div className="absolute right-1 top-1 z-20 flex items-center gap-1">
+                      {meus ? (
+                        <>
+                          {podeExcluir(item) && (
+                            <button type="button" onClick={() => void excluirUma(item)} disabled={ocupado}
+                                    aria-label={tGrade('excluirUma', { id: item.id })} title={tGrade('excluirUma', { id: item.id })}
+                                    className="flex h-5 w-5 items-center justify-center rounded-md bg-black/70 text-red-300 hover:text-red-400 disabled:opacity-50">
+                              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M4 7h16M9 7V5h6v2M7 7l1 12h8l1-12M10 11v6M14 11v6" />
+                              </svg>
+                            </button>
+                          )}
+                          {caixaMarcacao}
+                        </>
+                      ) : (
+                        acoes
+                      )}
+                    </div>
                     <div className="absolute bottom-1 left-1 z-10 flex flex-col items-start gap-0.5">
                       {item.em_volume && (item.cortes ?? 1) > 1 && (
                         <span className="rounded bg-sky-700/90 px-1.5 py-0.5 text-[10px] font-semibold text-white">{t('volumeSelo', { cortes: item.cortes ?? 1 })}</span>
@@ -314,23 +388,7 @@ export default function GradeEnvios({
                     )}
 
                     <div className="absolute bottom-1 right-1 z-20 flex items-center gap-1">
-                      <button type="button" onClick={() => setInfo(infoAberta ? null : item.id)} aria-pressed={infoAberta}
-                              aria-label={tGrade('info')} title={tGrade('info')}
-                              className="flex items-center rounded-full border border-brand/50 bg-black/70 px-1.5 py-0.5 text-brand-300 hover:border-brand">
-                        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                          <circle cx="12" cy="12" r="9" />
-                          <path d="M12 11v6M12 7.5v.5" strokeLinecap="round" />
-                        </svg>
-                      </button>
-                      {item.viewer_url && (
-                        <button type="button" onClick={() => setVisor({ itens: paraVisor(visiveis), indice })} aria-label={t('abrir')} title={t('abrir')}
-                           className="flex items-center rounded-full border border-brand/50 bg-black/70 px-1.5 py-0.5 text-brand-300 hover:border-brand">
-                          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
-                            <circle cx="11" cy="11" r="6.5" />
-                            <path d="M20 20l-4.2-4.2M11 8.5v5M8.5 11h5" />
-                          </svg>
-                        </button>
-                      )}
+                      {meus ? acoes : caixaMarcacao}
                     </div>
                   </div>
                 )

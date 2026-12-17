@@ -107,6 +107,10 @@ it('o "i" abre a curadoria em 50/50: so a imagem em foco + a ficha ao lado (sem 
   // com o painel aberto: a grade mostra SO a imagem em foco (1 quadro) e a ficha ao lado
   expect(tela.querySelectorAll('[data-celula]')).toHaveLength(1)
   expect(screen.getByText('ficha da imagem 101')).toBeTruthy()
+  // com o "i" aberto ainda da para ir a proxima imagem (a navegacao nao fica
+  // atras do painel de curadoria, pedido 17/12)
+  await usuario.click(screen.getByRole('button', { name: 'Próxima imagem' }))
+  expect(screen.getByText('ficha da imagem 102')).toBeTruthy()
 })
 
 it('Estrutura marcada: escolhe a marcacao; identificacao, como reconhecer e dados (SEM a radiografia marcada, pedido 14/12)', async () => {
