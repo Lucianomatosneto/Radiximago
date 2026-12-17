@@ -67,6 +67,8 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   marcacoesSugeridas?: Marcacao[]
   /** marcacoes PESSOAIS do usuario (apoio de estudo); aparecem sempre, ambar */
   marcacoesPessoais?: Marcacao[]
+  /** clicar numa marcacao pessoal (ex.: abrir o descritor dela) */
+  aoClicarMarcacaoPessoal?: (id: string) => void
   /** mostra/esconde as marcacoes do curador (padrao: mostra) */
   mostrarMarcacoes?: boolean
   /** quando definida, liga o modo DESENHO com essa forma (oval/retangulo/seta) */
@@ -100,7 +102,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
    *  lados, sem um segundo botão que recolheria só a direita. */
   recolhivel?: boolean
 }>(function VisualizadorNativo2D(
-  { estudo, serie, className, marcacoes, marcacoesSugeridas, marcacoesPessoais, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao, aoVerNoOhif, segmentacoes, mostrarSegmentacoes = false, barraOculta = false, historicoEdicao = false, recolhivel = true },
+  { estudo, serie, className, marcacoes, marcacoesSugeridas, marcacoesPessoais, aoClicarMarcacaoPessoal, mostrarMarcacoes = true, desenhando, onCriarMarcacao, permitirDesenho, holofote, aoInfoCalibracao, aoVerNoOhif, segmentacoes, mostrarSegmentacoes = false, barraOculta = false, historicoEdicao = false, recolhivel = true },
   ref,
 ) {
   const t = useTranslations('Visualizador.nativo')
@@ -362,6 +364,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
           marcacoes={marcacoes ?? []}
           sugeridas={marcacoesSugeridas ?? []}
           pessoais={marcacoesPessoais ?? []}
+          aoClicarPessoal={aoClicarMarcacaoPessoal}
           mostrar={mostrarMarcacoes}
           holofote={holofote}
         />

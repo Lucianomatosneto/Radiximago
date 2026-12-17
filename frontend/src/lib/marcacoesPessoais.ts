@@ -92,8 +92,8 @@ export function useMarcacoesPessoais(curationId: number | null) {
 
   useEffect(() => { void carregar() }, [carregar])
 
-  const criar = useCallback(async (m: Marcacao, descritor?: { codigo: string; rotulo: string } | null) => {
-    if (curationId === null) return
+  const criar = useCallback(async (m: Marcacao, descritor?: { codigo: string; rotulo: string } | null): Promise<MarcacaoPessoal | null> => {
+    if (curationId === null) return null
     try {
       const r = await fetch(`${base}/annotations/${curationId}`, {
         method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
@@ -102,8 +102,11 @@ export function useMarcacoesPessoais(curationId: number | null) {
           descritor_codigo: descritor?.codigo ?? null, descritor_rotulo: descritor?.rotulo ?? null,
         }),
       })
-      if (r.ok) await carregar()
-    } catch { /* silencioso */ }
+      if (!r.ok) return null
+      const criada: AnotacaoApi = await r.json()
+      await carregar()
+      return paraMarcacao(criada)
+    } catch { return null }
   }, [base, curationId, carregar])
 
   const remover = useCallback(async (anotacaoId: number) => {
