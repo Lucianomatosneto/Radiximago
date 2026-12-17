@@ -23,7 +23,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Clapperboard,
   ArrowLeft, ArrowUpRight, Camera, LogOut, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, Columns3, Contrast, Crosshair, Expand, Keyboard, LayoutGrid,
   LayoutPanelLeft, Maximize2, Minimize2, Move, PanelRightClose, PanelRightOpen, RotateCcw, Ruler, Scan, Shrink, Square,
-  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, Undo2, Redo2, Wand2, Activity, SquareStack, Rotate3d, Scissors, Spline, FolderOpen, Star, GraduationCap, Bone, Shapes, FileText, Download, X, PanelTopOpen, Eye, EyeOff, type LucideIcon,
+  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, Undo2, Redo2, Wand2, Activity, SquareStack, Rotate3d, Scissors, Spline, FolderOpen, Star, GraduationCap, Bone, Shapes, FileText, Download, X, PanelTopOpen, Eye, EyeOff, Play, Pause, type LucideIcon,
 } from 'lucide-react'
 import { useConfirmacao } from '../useConfirmacao'
 import { Pilula, Secao } from './partes'
@@ -461,10 +461,20 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [painel, setPainel] = useState(true)
   const [telaCheia, setTelaCheia] = useState(false)
   const [info, setInfo] = useState<Partial<Record<Plano, InfoQuadro>>>({})
+  // MODO CINE (16/12/2026): passa os cortes de um plano automaticamente ("play").
+  // Um plano por vez; null = parado. O timer chama avancarCineCorte (com loop).
+  const [cinePlano, setCinePlano] = useState<Plano | null>(null)
   const [letras, setLetras] = useState<Partial<Record<Plano, ReturnType<typeof letrasDasBordas>>>>({})
   const [volume, setVolume] = useState<EstadoVolume | null>(null)
   const [medidas, setMedidas] = useState<Medida[]>([])
   const [cursor, setCursor] = useState('')
+  // timer do CINE: enquanto um plano estiver tocando, avanca 1 corte a cada
+  // ~140 ms (com loop ao chegar no fim). Para ao pausar, trocar de plano ou sair.
+  useEffect(() => {
+    if (!cinePlano) return
+    const id = window.setInterval(() => cena.current?.avancarCineCorte(cinePlano), 140)
+    return () => window.clearInterval(id)
+  }, [cinePlano])
   const [janela, setJanela] = useState<ChaveJanela>('osso')
   const [invertido, setInvertido] = useState(false)
   const [nitidez, setNitidez] = useState(0)
@@ -595,6 +605,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     setTracando(false)
     setErro('')
     setPred3d('osso')
+    setCinePlano(null) // troca de serie: para o "play" dos cortes
     setRecorte(SEM_RECORTE)
     setModoRecorte('manter')
     setFino3d(false)
@@ -1485,6 +1496,22 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                   className="absolute right-1 top-8 bottom-8 z-20 w-3 cursor-pointer accent-sky-400"
                   style={{ writingMode: 'vertical-lr', direction: 'rtl' }}
                 />
+              )}
+              {/* CINE (16/12/2026): "play" que passa os cortes deste plano
+                  automaticamente (loop). Um plano por vez. Fica no canto superior
+                  direito, acima da barra de rolagem. */}
+              {!ehMini && p !== 'tresD' && i && i.total > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setCinePlano((v) => (v === p ? null : p))}
+                  aria-pressed={cinePlano === p}
+                  title={cinePlano === p ? t('quadro.cinePausar') : t('quadro.cinePassar', { plano: t(`plano.${p}`) })}
+                  aria-label={cinePlano === p ? t('quadro.cinePausar') : t('quadro.cinePassar', { plano: t(`plano.${p}`) })}
+                  data-cine={p}
+                  className={`absolute right-1 top-1 z-20 rounded p-1 ${cinePlano === p ? 'bg-sky-500 text-white' : 'bg-black/60 text-sky-200 hover:bg-black/80'}`}
+                >
+                  {cinePlano === p ? <Pause aria-hidden="true" className="h-3.5 w-3.5" /> : <Play aria-hidden="true" className="h-3.5 w-3.5" />}
+                </button>
               )}
               {p !== 'tresD' && (plan.canal.length > 0 || plan.implante) && (
                 <CamadaPlanejamento estado={estadoPlan} naTela={(m) => cena.current?.naTela(p, m) ?? null}

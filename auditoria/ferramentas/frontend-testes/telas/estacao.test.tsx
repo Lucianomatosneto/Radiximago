@@ -61,6 +61,7 @@ const motor = vi.hoisted(() => ({
   // 06/12/2026 (relatorio de teste)
   passarCorte: vi.fn(),
   irParaCorte: vi.fn(),
+  avancarCineCorte: vi.fn(),
   instancia: null as null | { aoPedirTexto: ((inicial: string, pronto: (t: string) => void) => void) | null },
   apagarMedidas: vi.fn(),
   foto: vi.fn(() => 'data:image/png;base64,AAAA'),
@@ -95,6 +96,7 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     aoPedirTexto: ((inicial: string, pronto: (t: string) => void) => void) | null = null
     passarCorte(p: string, d: number) { motor.passarCorte(p, d) }
     irParaCorte(p: string, a: number) { motor.irParaCorte(p, a) }
+    avancarCineCorte(p: string) { motor.avancarCineCorte(p) }
     vp() { return { getCamera: () => ({ viewUp: [0, -1, 0], viewPlaneNormal: [0, 0, -1] }) } }
     planoAtual(p: string) { return p === 'tresD' ? null : motor.plano ?? { normal: [0, 0.5, 0.866], cima: [0, -0.866, 0.5], centro: [10, 20, 30] } }
     escolherFerramenta(n: string) { motor.escolherFerramenta(n) }
@@ -218,6 +220,27 @@ it('barra de rolagem dos cortes: aparece no quadro 2D e vai direto ao corte (14/
   expect(barra.max).toBe('128')
   fireEvent.change(barra, { target: { value: '80' } })
   expect(motor.irParaCorte).toHaveBeenCalledWith('axial', 80)
+})
+
+it('cine (16/12): "play" passa os cortes do plano automaticamente; pausar para', async () => {
+  await abrir()
+  await volumeChegou({ nativo: true })
+  act(() => motor.callbacks!.aoQuadro('axial', { corte: 10, total: 128, zoom: 1, largura: null, nivel: null }))
+  vi.useFakeTimers()
+  try {
+    const play = document.querySelector('[data-cine="axial"]') as HTMLButtonElement
+    expect(play).toBeTruthy()
+    act(() => { play.click() })
+    act(() => { vi.advanceTimersByTime(300) }) // ~2 passos de 140ms
+    expect(motor.avancarCineCorte).toHaveBeenCalledWith('axial')
+    // pausar: o timer para de chamar
+    motor.avancarCineCorte.mockClear()
+    act(() => { play.click() })
+    act(() => { vi.advanceTimersByTime(300) })
+    expect(motor.avancarCineCorte).not.toHaveBeenCalled()
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 it('A3 (13/12/2026): série/volume sobre a imagem (matriz·voxel·escala) e botão de ocultar', async () => {

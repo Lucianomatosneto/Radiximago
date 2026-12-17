@@ -4331,7 +4331,9 @@
       "afastar": "Zoom out",
       "mover": "Move the image: press here and drag",
       "janela": "Brightness and contrast: press here and drag (sideways = contrast, up/down = brightness)",
-      "barraCortes": "Scroll the {plano} slices (drag)"
+      "barraCortes": "Scroll the {plano} slices (drag)",
+      "cinePassar": "Play through the slices ({plano})",
+      "cinePausar": "Pause"
     },
     "pasta": {
       "secao": "Exam folder ({n})",
