@@ -29,13 +29,18 @@ if (-not $maisNova) {
     exit 1
 }
 
-# 3. Seguranca: se houver mudancas locais nao salvas, PARA (para nao apagar nada).
-$pendencias = git status --porcelain
+# 3. Seguranca: PARA so se houver mudanca em CODIGO RASTREADO nao salvo (um
+#    arquivo do projeto editado a mao). Arquivos SOLTOS que voce guardou na
+#    pasta (PDFs, videos, exports .mbox, docs proprios) sao "nao rastreados":
+#    trocar de branch NAO os apaga, entao eles nao travam a atualizacao e NUNCA
+#    devem ser apagados. Por isso ignoramos os nao rastreados aqui.
+$pendencias = git status --porcelain --untracked-files=no
 if ($pendencias) {
     Write-Host ""
-    Write-Host "Ha mudancas locais nao salvas nesta pasta - nao vou mexer para nao apagar nada." -ForegroundColor Red
-    Write-Host "Se essas mudancas nao importam, descarte com:  git restore . ; git clean -fd"
-    Write-Host "Depois rode este script de novo. (Em caso de duvida, mande um print para analise.)"
+    Write-Host "Ha mudanca em codigo do projeto nao salva - nao vou mexer para nao apagar seu trabalho." -ForegroundColor Red
+    Write-Host "Veja o que e com:  git status"
+    Write-Host "Se essa mudanca no CODIGO nao importa, desfaca so ela com:  git restore ."
+    Write-Host "(Isso NAO apaga seus arquivos soltos - PDFs, videos, docs. Em duvida, mande um print.)"
     exit 1
 }
 
