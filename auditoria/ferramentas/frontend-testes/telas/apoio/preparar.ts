@@ -5,8 +5,15 @@
 // Roda antes de cada arquivo de teste (setupFiles do vitest.config.ts);
 // nos testes que nao sao de tela (ambiente node) nao faz nada.
 import { afterEach, expect, vi } from 'vitest'
+import { configure } from '@testing-library/react'
 import { textosFaltando } from './textosFaltando'
 import { esquecerSessao } from '../../../../../frontend/src/lib/sessao'
+
+// No CI (2 nucleos rodando a suite inteira) o padrao de 1000ms do
+// findBy*/waitFor* estourava sob carga e derrubava testes corretos "de vez em
+// quando" (ex.: grupos/link de convite). 4000ms da folga; o caso que passa
+// resolve em poucos ms, entao nao deixa a suite mais lenta.
+configure({ asyncUtilTimeout: 4000 })
 
 // cada teste e "uma pagina nova": a resposta de sessao que as telas guardam por
 // 2 segundos (D-8, 07/12/2026) nao pode passar de um teste para o seguinte
