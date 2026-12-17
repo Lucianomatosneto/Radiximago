@@ -202,6 +202,22 @@ describe('selecao e ver em sequencia', () => {
     await usuario.click(screen.getByRole('button', { name: '+10' }))
     expect(screen.getByRole('button', { name: /Ver 3 selecionadas/ })).toBeTruthy()
   })
+
+  it('tomografia: "Image Studio" abre o visor completo e "fechar" volta para as selecionadas', async () => {
+    const usuario = userEvent.setup()
+    const tomos = [recebida(1, { tipo_radiografia: 'tomografia' }), recebida(2, { tipo_radiografia: 'tomografia' })]
+    await abrir(rotasPadrao({ 'GET /shares/recebidas': { corpo: { itens: tomos } } }))
+    await usuario.click(screen.getByRole('checkbox', { name: 'Selecionar imagem #1' }))
+    await usuario.click(screen.getByRole('checkbox', { name: 'Selecionar imagem #2' }))
+    await usuario.click(screen.getByRole('button', { name: /Ver 2 selecionadas/ }))
+    expect(screen.getByRole('dialog', { name: 'Imagens selecionadas' })).toBeTruthy()
+    // tomografia tem o botao "Image Studio", que abre o visualizador completo
+    await usuario.click(screen.getByRole('button', { name: 'Image Studio' }))
+    expect(screen.getByRole('dialog', { name: 'visualizador em sequência' })).toBeTruthy()
+    // ao fechar, volta para a tela de selecionadas
+    await usuario.click(screen.getByRole('button', { name: 'fechar visualizador' }))
+    expect(screen.getByRole('dialog', { name: 'Imagens selecionadas' })).toBeTruthy()
+  })
 })
 
 describe('icones de cada quadrado', () => {
