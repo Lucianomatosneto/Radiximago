@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useSessaoAtual } from '../lib/useVerificarSessao'
 import { paginaInicial } from '../lib/navegacao'
-import { type LucideIcon, Building2, Camera, ChartColumn, Cpu, ClipboardList, GraduationCap, Inbox, UsersRound, LayoutDashboard, Library, Lightbulb, LogOut, MessagesSquare, Plug, ScrollText, Settings, Share2, SlidersHorizontal, Star, Tags, Users, Zap, Search, ScanLine, ChevronLeft, ChevronRight } from 'lucide-react'
+import { type LucideIcon, Building2, Camera, ChartColumn, Cpu, ClipboardList, GraduationCap, Inbox, UsersRound, LayoutDashboard, Library, Lightbulb, LogOut, MessagesSquare, Plug, ScrollText, Settings, Share2, SlidersHorizontal, Star, Tags, Users, Zap, ScanLine, ChevronLeft, ChevronRight } from 'lucide-react'
 
 interface ItemMenu {
   chave: string
@@ -249,8 +249,6 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
   // pequeno, busca de telas (Ctrl+K), item atual em capsula, contadores e,
   // recolhido, um trilho de icones com o nome numa etiqueta ao passar o
   // mouse. A escolha recolhido/aberto fica lembrada neste navegador.
-  const [busca, setBusca] = useState('')
-  const campoBusca = useRef<HTMLInputElement>(null)
   useEffect(() => {
     try {
       // 15/12/2026 (decisao do Luciano, reve a P7): no computador o menu ABRE
@@ -270,21 +268,7 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
       return !v
     })
   }
-  // Ctrl+K (ou Cmd+K): procurar uma tela do menu
-  useEffect(() => {
-    function aoTeclar(ev: KeyboardEvent) {
-      if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.key.toLowerCase() === 'k') {
-        ev.preventDefault()
-        setRecolhido(false)
-        window.setTimeout(() => campoBusca.current?.focus(), 0)
-      }
-    }
-    window.addEventListener('keydown', aoTeclar)
-    return () => window.removeEventListener('keydown', aoTeclar)
-  }, [])
-
-  const termo = busca.trim().toLocaleLowerCase()
-  const itensFiltrados = itensVisiveis.filter((item) => item.ativo && (!termo || t(`itens.${item.chave}`).toLocaleLowerCase().includes(termo)))
+  const itensFiltrados = itensVisiveis.filter((item) => item.ativo)
   const secoes = ORDEM_SECOES.map((secao) => ({ secao, itens: itensFiltrados.filter((i) => i.secao === secao) })).filter((g) => g.itens.length > 0)
 
   const botaoRecolher = (
@@ -317,11 +301,6 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
             <Link href={paginaInicial(perfil)} aria-label={t('irInicio')} className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
               {marca}
             </Link>
-            <button type="button" onClick={() => { setRecolhido(false); window.setTimeout(() => campoBusca.current?.focus(), 0) }}
-              aria-label={t('buscar')} className="group relative mt-1 flex h-10 w-10 items-center justify-center rounded-full text-ink-3 hover:bg-slate-900/[0.06] hover:text-ink dark:hover:bg-white/10">
-              <Search aria-hidden="true" className="h-[18px] w-[18px]" />
-              <Etiqueta texto={t('buscar')} />
-            </button>
             <nav className="flex flex-col items-center gap-1">
               {secoes.map(({ secao, itens }, n) => (
                 <div key={secao} className="flex flex-col items-center gap-1">
@@ -373,28 +352,9 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
             </span>
           </Link>
         </div>
-        <div className="px-4 pb-2">
-          <label className="flex items-center gap-2 rounded-full border border-slate-300/70 bg-white/60 px-3 py-2 text-sm text-ink-3 focus-within:border-brand dark:border-white/15 dark:bg-white/[0.06] dark:focus-within:border-white/35">
-            <Search aria-hidden="true" className="h-4 w-4 shrink-0" />
-            <span className="sr-only">{t('buscar')}</span>
-            <input
-              ref={campoBusca}
-              type="search"
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Escape') setBusca('') }}
-              placeholder={t('buscar')}
-              className="min-w-0 flex-1 bg-transparent text-ink placeholder:text-ink-3 focus:outline-none"
-            />
-            <kbd aria-hidden="true" className="rounded-md border border-slate-300/70 px-1.5 dark:border-white/15 py-0.5 font-mono text-[10px] text-ink-3">Ctrl K</kbd>
-          </label>
-        </div>
-
-        <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
-          {secoes.length === 0 && <p className="px-3 py-2 text-xs text-ink-3">{t('nadaEncontrado')}</p>}
+        <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-2 pt-2">
           {secoes.map(({ secao, itens }) => (
             <div key={secao} className="mt-2">
-              <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-3">{t(`secoes.${secao}`)}</p>
               <div className="flex flex-col gap-0.5">
                 {itens.map((item) => {
                   // Destaque do item ativo: rota atual === href do item, ou uma

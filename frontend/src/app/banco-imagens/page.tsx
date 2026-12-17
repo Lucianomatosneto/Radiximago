@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import Sidebar from '../../components/Sidebar'
 import Topbar from '../../components/Topbar'
-import GradeCategoriasImagens, { useContador, useContagensBanco } from '../../components/GradeCategoriasImagens'
+import GradeCategoriasImagens, { useContagensBanco } from '../../components/GradeCategoriasImagens'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 
@@ -20,7 +20,6 @@ export default function BancoImagensPage() {
   const [carregando, setCarregando] = useState(true)
   // contagens so com a sessao confirmada (Fase 3e)
   const contagens = useContagensBanco(!carregando)
-  const total = useContador(contagens?.total ?? null, 1200)
   // ao rolar a tela, o botao grande "Busca avancada" sai de vista: um botao
   // compacto aparece fixo na barra do topo, ao lado do logo (27/10/2026)
   const botaoBuscaRef = useRef<HTMLAnchorElement | null>(null)
@@ -75,13 +74,6 @@ export default function BancoImagensPage() {
             {/* cabecalho */}
             <section className="mb-10 flex flex-col gap-7 xl:flex-row xl:items-end xl:justify-between">
               <div className="max-w-2xl">
-                <p className="tela-entra mb-3 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[.22em] text-brand dark:text-brand-300">
-                  <span className="relative flex h-2 w-2" aria-hidden="true">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-60 motion-reduce:animate-none" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
-                  </span>
-                  {t('rotuloAcervo')}
-                </p>
                 <h1 className="tela-entra titulo-pagina titulo-pagina--grande" style={{ animationDelay: '60ms' }}>
                   {t('titulo')}
                 </h1>
@@ -91,13 +83,6 @@ export default function BancoImagensPage() {
               </div>
 
               <div className="tela-entra flex flex-wrap items-stretch gap-3" style={{ animationDelay: '180ms' }}>
-                <div className="painel-vidro flex min-w-[210px] flex-col justify-center rounded-2xl px-5 py-3.5">
-                  <span className="text-[11px] font-medium uppercase tracking-[.16em] text-ink-3">{t('totalAcervo')}</span>
-                  <span className="mt-1 flex items-baseline gap-2">
-                    <span className="font-mono text-3xl font-semibold tabular-nums text-ink">{total ?? '—'}</span>
-                    <span className="text-xs text-ink-3">{t('imagensAprovadas')}</span>
-                  </span>
-                </div>
                 <Link
                   ref={botaoBuscaRef}
                   href="/pesquisa"
