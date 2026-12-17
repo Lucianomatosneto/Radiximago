@@ -118,7 +118,7 @@ export default function Estrutura3d({ curationId, nome, onFechar }: { curationId
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={t('titulo', { nome })} className="fixed inset-0 z-[70] flex flex-col text-slate-100" style={{ background: FUNDO }}>
       <header className={`m-2 flex items-center gap-3 rounded-xl px-4 py-2 ${VIDRO}`}>
-        <Box className="h-5 w-5 text-teal-300" aria-hidden="true" />
+        <Box className="h-5 w-5 text-brand-300" aria-hidden="true" />
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{t('titulo', { nome })}</h2>
         <button type="button" onClick={onFechar} className={`rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-white ${FOCO}`} aria-label={t('fechar')} title={t('fechar')}>
           <X className="h-5 w-5" aria-hidden="true" />
@@ -169,10 +169,10 @@ export default function Estrutura3d({ curationId, nome, onFechar }: { curationId
             </div>
             <label className="block text-slate-300">
               {t('opacidade', { pct: Math.round(opacidade * 100) })}
-              <input type="range" min={10} max={100} value={Math.round(opacidade * 100)} onChange={(e) => setOpacidade(Number(e.target.value) / 100)} className="w-full accent-teal-400" />
+              <input type="range" min={10} max={100} value={Math.round(opacidade * 100)} onChange={(e) => setOpacidade(Number(e.target.value) / 100)} className="w-full accent-brand" />
             </label>
             <label className="flex items-start gap-2 text-slate-300">
-              <input type="checkbox" checked={interpolar} onChange={(e) => setInterpolar(e.target.checked)} className="mt-0.5 accent-teal-400" />
+              <input type="checkbox" checked={interpolar} onChange={(e) => setInterpolar(e.target.checked)} className="mt-0.5 accent-brand" />
               <span>{t('interpolar')}</span>
             </label>
           </section>

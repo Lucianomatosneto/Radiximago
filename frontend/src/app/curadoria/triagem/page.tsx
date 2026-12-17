@@ -162,7 +162,7 @@ export default function TriagemPage() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h1 className="titulo-pagina tela-entra">
-                {t('tituloPrefixo')} <span className="text-teal-600 dark:text-teal-300">{t('tituloDestaque')}</span>
+                {t('tituloPrefixo')} <span className="text-brand dark:text-brand-300">{t('tituloDestaque')}</span>
               </h1>
               <p className="mt-1 max-w-3xl text-sm text-slate-400">{t('explica')}</p>
               <p className="mt-1 max-w-3xl text-sm text-slate-400">{t('explicaCorrigir')}</p>
@@ -188,7 +188,7 @@ export default function TriagemPage() {
                 ))}
               </select>
             </label>
-            <button type="button" onClick={() => setSelecionadas(itens.map((i) => i.orthanc_reference_id))} className="text-sm text-teal-300 hover:underline">
+            <button type="button" onClick={() => setSelecionadas(itens.map((i) => i.orthanc_reference_id))} className="text-sm text-brand-300 hover:underline">
               {t('selecionarTodas')}
             </button>
             {selecionadas.length > 0 && (
@@ -211,7 +211,7 @@ export default function TriagemPage() {
                   type="button"
                   disabled={!selecionadas.length || marcando}
                   onClick={() => void marcar(tipo)}
-                  className="rounded-lg border border-teal-400/50 bg-teal-400/10 px-3 py-1.5 text-sm font-medium text-teal-100 hover:bg-teal-400/20 disabled:opacity-40"
+                  className="rounded-lg border border-brand/50 bg-brand/10 px-3 py-1.5 text-sm font-medium text-brand-50 hover:bg-brand-hover/20 disabled:opacity-40"
                 >
                   {tm(tipo)}
                 </button>
@@ -244,12 +244,12 @@ export default function TriagemPage() {
                     aria-label={t('imagem', { id })}
                     onClick={() => alternar(id)}
                     className={`block w-full overflow-hidden rounded-xl border-2 bg-black transition ${
-                      marcada ? 'border-teal-300 ring-2 ring-teal-300/50' : 'border-base-border hover:border-teal-300/50'
+                      marcada ? 'border-brand-300 ring-2 ring-brand-300/50' : 'border-base-border hover:border-brand-hover/50'
                     }`}
                   >
                     <MiniaturaFila orthancReferenceId={id} alt={t('imagem', { id })} className="aspect-square w-full object-contain" />
                     {marcada && (
-                      <span aria-hidden="true" className="absolute left-2 top-2 rounded-full bg-teal-300 px-1.5 text-xs font-bold text-black">
+                      <span aria-hidden="true" className="absolute left-2 top-2 rounded-full bg-brand-300 px-1.5 text-xs font-bold text-black">
                         ✓
                       </span>
                     )}

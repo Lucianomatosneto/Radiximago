@@ -268,7 +268,7 @@ function CamadaMarcacao({ marcacao, centro, naTela, rotulo }: { marcacao: Marcac
   if (!centro) return null
   const d = desenhoNoQuadro(marcacao, centro, naTela)
   if (!d) return null
-  const cor = '#5eead4' // teal-300: o detalhe verde-agua do Radix
+  const cor = '#5eead4' // brand-300: o detalhe verde-agua do Radix
   if (d.tipo === 'seta') {
     const cauda = d.cauda ?? [d.cx, d.cy]
     const ang = Math.atan2(d.cy - cauda[1], d.cx - cauda[0]), a = 12
@@ -335,11 +335,11 @@ const COR_ICONE: Record<ChaveGrupo, string> = {
   panoramica: 'text-rose-300/80',
   pasta: 'text-emerald-300/80',
   momentos: 'text-amber-300/80',
-  aula: 'text-teal-300/80',
+  aula: 'text-brand-300/80',
   video: 'text-fuchsia-300/80',
   planejamento: 'text-orange-300/80',
   estruturas: 'text-violet-300/80',
-  ficha: 'text-teal-300/80',
+  ficha: 'text-brand-300/80',
 }
 
 function Grupo({ chave, atual, children }: { chave: ChaveGrupo; atual: ChaveGrupo; children: ReactNode }) {
@@ -370,7 +370,7 @@ function GradeDoPainel({ atual, aoEscolher, grupos, t, medidas }: {
           <Icone aria-hidden="true" className={`h-[18px] w-[18px] ${atual === chave ? '' : COR_ICONE[chave]}`} />
           <span className="text-center">{t(`grupos.${chave}.nome`)}</span>
           {chave === 'medidas' && medidas > 0 && (
-            <span aria-hidden="true" className="absolute right-1 top-0.5 rounded-full bg-teal-400/90 px-1 font-mono text-[9px] text-slate-950">{medidas}</span>
+            <span aria-hidden="true" className="absolute right-1 top-0.5 rounded-full bg-brand/90 px-1 font-mono text-[9px] text-slate-950">{medidas}</span>
           )}
         </button>
       ))}
@@ -1390,7 +1390,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 }`}
               >
                 {/* o detalhe verde-agua: a barrinha da ferramenta ativa */}
-                {ferramenta === nome && <span aria-hidden="true" className="absolute -left-1 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-teal-300" />}
+                {ferramenta === nome && <span aria-hidden="true" className="absolute -left-1 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-brand-300" />}
                 <Icone aria-hidden="true" className="h-[18px] w-[18px]" />
               </button>
             ))}
@@ -1552,7 +1552,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 >
                   {caixaArrasto && caixaArrasto.plano === p && (
                     <div
-                      className="pointer-events-none absolute border-2 border-teal-300 bg-teal-300/10"
+                      className="pointer-events-none absolute border-2 border-brand-300 bg-brand-300/10"
                       style={{
                         left: Math.min(caixaArrasto.x0, caixaArrasto.x1),
                         top: Math.min(caixaArrasto.y0, caixaArrasto.y1),
@@ -1958,7 +1958,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                   <Pilula ativo={desenhandoCaixa} onClick={() => { setDesenhandoCaixa((v) => !v); setCaixaArrasto(null) }} titulo={t('tres.caixaDesenharDica')}>
                     {t('tres.caixaDesenhar')}
                   </Pilula>
-                  {desenhandoCaixa && <p className="text-[11px] leading-relaxed text-teal-200">{t('tres.caixaDesenharAtiva')}</p>}
+                  {desenhandoCaixa && <p className="text-[11px] leading-relaxed text-brand-300">{t('tres.caixaDesenharAtiva')}</p>}
                   <p className="text-[11px] leading-relaxed text-slate-500">{t('tres.recorteDica')}</p>
                   <div className="grid grid-cols-2 gap-1.5">
                     <Pilula onClick={() => aplicarRecorte(SEM_RECORTE)}>{t('tres.semRecorte')}</Pilula>
@@ -2016,7 +2016,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 <div className="space-y-0.5 font-mono text-[11px] text-slate-300" role="status">
                   {marcaInicio && <p>{t('inicioFim.marcadoInicio', { plano: t(`plano.${marcaInicio.plano}`), corte: marcaInicio.corte, total: marcaInicio.total })}</p>}
                   {marcaFim && <p>{t('inicioFim.marcadoFim', { plano: t(`plano.${marcaFim.plano}`), corte: marcaFim.corte, total: marcaFim.total })}</p>}
-                  {usandoMarcas && <p className="text-teal-200">{t('inicioFim.distancia', { mm: Math.abs(gerAte - gerDe).toFixed(1) })}</p>}
+                  {usandoMarcas && <p className="text-brand-300">{t('inicioFim.distancia', { mm: Math.abs(gerAte - gerDe).toFixed(1) })}</p>}
                   <button type="button" onClick={limparMarcas} className="text-slate-400 underline decoration-white/20 underline-offset-2 hover:text-white">
                     {t('inicioFim.limpar')}
                   </button>
@@ -2024,12 +2024,12 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               )}
               {marcaInicio && marcaFim && marcaInicio.plano === 'axial' && marcaFim.plano === 'axial' && (
                 <button type="button" onClick={salvarRecorteCortes} disabled={salvandoPasta}
-                  className="w-full rounded-xl border border-teal-300/30 bg-teal-300/10 px-3 py-2 text-xs font-medium text-teal-100 hover:bg-teal-300/20 disabled:opacity-50">
+                  className="w-full rounded-xl border border-brand-300/30 bg-brand-300/10 px-3 py-2 text-xs font-medium text-brand-50 hover:bg-brand-hover/20 disabled:opacity-50">
                   {salvandoPasta ? t('recorte.salvando') : t('recorte.salvarPrancha')}
                 </button>
               )}
               {usandoMarcas ? (
-                <div className="space-y-2 rounded-xl border border-teal-300/20 bg-teal-300/[0.04] p-2.5">
+                <div className="space-y-2 rounded-xl border border-brand-300/20 bg-brand-300/[0.04] p-2.5">
                   <p className="text-[11px] font-medium text-slate-200">{t('faixa.pergunta')}</p>
                   <div role="group" aria-label={t('faixa.pergunta')} className="grid grid-cols-2 gap-1.5">
                     {(['quantidade', 'espessura'] as const).map((m) => (
@@ -2060,7 +2060,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                       </label>
                     </div>
                   )}
-                  <p className="font-mono text-[11px] text-teal-100" role="status">
+                  <p className="font-mono text-[11px] text-brand-50" role="status">
                     {problema
                       ? t(`faixa.problema.${problema}`, { min: LIMITES_FAIXA.intervaloMin, max: LIMITES_FAIXA.intervaloMax, maximo: LIMITES_FAIXA.maxCortes })
                       : t(`faixa.resumo.${modoFaixa}`, { cortes: cortesUsados, intervalo: intervaloUsado.toFixed(2), espessura: espessuraUsada })}
@@ -2282,7 +2282,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                       <span className="shrink-0 font-mono text-slate-100">{m.texto}</span>
                       {m.tipo === 'distancia' && (
                         <button type="button" onClick={() => setPerfilAberto((u) => (u === m.uid ? null : m.uid))} aria-pressed={perfilAberto === m.uid}
-                          aria-label={t('perfil.abrir', { n: i + 1 })} title={t('perfil.dica')} className="rounded p-0.5 text-slate-500 hover:text-teal-200">
+                          aria-label={t('perfil.abrir', { n: i + 1 })} title={t('perfil.dica')} className="rounded p-0.5 text-slate-500 hover:text-brand-hover">
                           <Activity aria-hidden="true" className="h-3.5 w-3.5" />
                         </button>
                       )}
@@ -2320,7 +2320,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       {guia !== null && (
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/55 p-4">
           <div role="dialog" aria-modal="true" aria-labelledby="estacao-guia-titulo" className={`w-full max-w-md rounded-2xl p-6 ${vidro} bg-slate-950/85`}>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-teal-200/90">{t('guia.passo', { n: guia + 1, total: PASSOS_GUIA.length })}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-300/90">{t('guia.passo', { n: guia + 1, total: PASSOS_GUIA.length })}</p>
             <h2 id="estacao-guia-titulo" className="mt-1 text-lg font-semibold text-white">{t(`guia.${PASSOS_GUIA[guia]}.titulo`)}</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-300">{t(`guia.${PASSOS_GUIA[guia]}.texto`)}</p>
             <div className="mt-5 flex items-center gap-2">
@@ -2348,7 +2348,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
         <span className="ml-auto flex items-center gap-3">
           {volume && !volume.carregado && <span role="status">{t('carregandoVolume', { pct: volume.progresso })}</span>}
           {volume?.carregado && (
-            <span className={volume.reduzido ? 'text-amber-300' : 'text-teal-300'} data-qualidade={volume.reduzido ? 'reduzida' : 'total'}>
+            <span className={volume.reduzido ? 'text-amber-300' : 'text-brand-300'} data-qualidade={volume.reduzido ? 'reduzida' : 'total'}>
               {volume.reduzido ? t('qualidadeReduzida') : t('qualidadeTotal')}
             </span>
           )}

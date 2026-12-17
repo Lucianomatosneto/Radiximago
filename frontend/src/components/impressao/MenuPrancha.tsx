@@ -520,7 +520,7 @@ export function DialogoPrancha({
 
   const opcao = (ativo: boolean) =>
     `flex flex-1 flex-col items-center gap-1.5 rounded-xl border px-3 py-3 text-sm transition ${
-      ativo ? 'border-teal-400 bg-teal-400/10 text-teal-100 ring-2 ring-teal-400/40' : 'border-base-border text-slate-300 hover:border-teal-400/60'
+      ativo ? 'border-brand bg-brand/10 text-brand-50 ring-2 ring-brand/40' : 'border-base-border text-slate-300 hover:border-brand-hover/60'
     }`
   const botaoAcao =
     'flex items-center justify-center gap-1.5 rounded-lg border border-base-border bg-base-surface px-3 py-2 text-sm text-slate-200 hover:border-brand hover:text-brand-300 disabled:cursor-not-allowed disabled:opacity-50'
@@ -566,7 +566,7 @@ export function DialogoPrancha({
                 <label
                   key={g.chave}
                   className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-sm ${
-                    g.chave === grupo?.chave ? 'border-teal-400 text-teal-100' : 'border-base-border text-slate-300'
+                    g.chave === grupo?.chave ? 'border-brand text-brand-50' : 'border-base-border text-slate-300'
                   }`}
                 >
                   <input
@@ -574,7 +574,7 @@ export function DialogoPrancha({
                     name="grupo-prancha"
                     checked={g.chave === grupo?.chave}
                     onChange={() => setChave(g.chave)}
-                    className="accent-teal-400"
+                    className="accent-brand"
                   />
                   {g.rotulo} ({g.itens.length})
                 </label>
@@ -616,12 +616,12 @@ export function DialogoPrancha({
             {CAMPOS.map((c) => {
               const ligado = campos.includes(c)
               return (
-                <label key={c} className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${ligado ? 'border-teal-400 bg-teal-400/10 text-teal-100' : 'border-base-border text-slate-300'}`}>
+                <label key={c} className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${ligado ? 'border-brand bg-brand/10 text-brand-50' : 'border-base-border text-slate-300'}`}>
                   <input
                     type="checkbox"
                     checked={ligado}
                     onChange={() => setCampos(ligado ? campos.filter((x) => x !== c) : CAMPOS.filter((x) => x === c || campos.includes(x)))}
-                    className="h-3.5 w-3.5 accent-teal-400"
+                    className="h-3.5 w-3.5 accent-brand"
                   />
                   {t(`campos.${c}`)}
                 </label>
@@ -632,7 +632,7 @@ export function DialogoPrancha({
         </fieldset>
         <div className="mb-4 space-y-2 text-sm">
           <label className="flex cursor-pointer items-center gap-2">
-            <input type="checkbox" checked={comMarcacoes} onChange={(e) => setComMarcacoes(e.target.checked)} className="h-4 w-4 accent-teal-400" />
+            <input type="checkbox" checked={comMarcacoes} onChange={(e) => setComMarcacoes(e.target.checked)} className="h-4 w-4 accent-brand" />
             {t('comMarcacoes')}
           </label>
         </div>
@@ -646,7 +646,7 @@ export function DialogoPrancha({
                   type="checkbox"
                   checked={momentosEscolhidos.includes(m.id)}
                   onChange={(e) => setMomentosEscolhidos((atual) => (e.target.checked ? [...atual, m.id] : atual.filter((x) => x !== m.id)))}
-                  className="h-4 w-4 accent-teal-400"
+                  className="h-4 w-4 accent-brand"
                 />
                 {m.estrutura || t('momentoSemNome', { n: k + 1 })}
                 <span className="text-slate-500">· {m.plano}{m.corte !== null ? ` ${m.corte + 1}` : ''}</span>

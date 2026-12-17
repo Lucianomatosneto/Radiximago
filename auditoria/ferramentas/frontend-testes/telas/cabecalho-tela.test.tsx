@@ -19,7 +19,7 @@ describe('cabecalho das telas', () => {
       </CabecalhoTela>,
     )
     expect(screen.getByRole('heading', { level: 1, name: 'Minhas imagens' })).toBeTruthy()
-    expect(screen.getByText('imagens').className).toContain('text-teal-600')
+    expect(screen.getByText('imagens').className).toContain('text-brand')
     expect(screen.getByText('Imagens que você salvou.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Novo' })).toBeTruthy()
     expect(screen.getByRole('tablist', { name: 'abas' })).toBeTruthy()

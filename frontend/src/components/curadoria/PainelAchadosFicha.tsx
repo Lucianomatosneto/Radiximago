@@ -94,7 +94,7 @@ function FormOutros({
     if (falha) setErro(falha)
   }
   return (
-    <div className="mt-2 space-y-2 rounded-lg border border-teal-400/50 bg-teal-400/5 p-2.5" data-teste="form-outros">
+    <div className="mt-2 space-y-2 rounded-lg border border-brand/50 bg-brand/5 p-2.5" data-teste="form-outros">
       <p className="text-xs font-semibold text-ink">{t('outrosTitulo')}</p>
       <input
         autoFocus
@@ -113,11 +113,11 @@ function FormOutros({
         className="w-full rounded-lg border border-base-border bg-base-surface2 px-2.5 py-1 text-sm text-ink outline-hidden focus:border-brand"
       />
       <label className="flex cursor-pointer items-center gap-2 text-xs text-ink-2">
-        <input type="checkbox" checked={naBusca} onChange={(e) => setNaBusca(e.target.checked)} className="h-3.5 w-3.5 accent-teal-400" />
+        <input type="checkbox" checked={naBusca} onChange={(e) => setNaBusca(e.target.checked)} className="h-3.5 w-3.5 accent-brand" />
         {t('outrosNaBusca')}
       </label>
       <label className="flex cursor-pointer items-center gap-2 text-xs text-ink-2">
-        <input type="checkbox" checked={nasCuradorias} onChange={(e) => setNasCuradorias(e.target.checked)} className="h-3.5 w-3.5 accent-teal-400" />
+        <input type="checkbox" checked={nasCuradorias} onChange={(e) => setNasCuradorias(e.target.checked)} className="h-3.5 w-3.5 accent-brand" />
         {t('outrosNasCuradorias')}
       </label>
       <p className="text-[11px] text-ink-3">{t('outrosAjuda')}</p>
@@ -216,7 +216,7 @@ function SeletorTipo({
         placeholder={placeholder}
         aria-autocomplete="list"
         className={`w-full rounded-lg border px-2.5 py-1 text-sm outline-hidden focus:border-brand ${
-          valor ? 'border-teal-500/40 bg-teal-600/15 font-semibold text-ink' : 'border-dashed border-amber-300/60 bg-amber-300/5 text-amber-100'
+          valor ? 'border-brand/40 bg-brand/15 font-semibold text-ink' : 'border-dashed border-amber-300/60 bg-amber-300/5 text-amber-100'
         }`}
       />
       {busca !== null && (
@@ -236,7 +236,7 @@ function SeletorTipo({
             <span className="text-[10px] text-ink-3">{tNav('dicaLista')}</span>
           </div>
           {atual ? (
-            <div className={`rounded-md border px-2.5 py-1.5 ${naOutros ? 'border-base-border' : 'border-teal-400/50 bg-teal-400/10'}`}>
+            <div className={`rounded-md border px-2.5 py-1.5 ${naOutros ? 'border-base-border' : 'border-brand/50 bg-brand/10'}`}>
               <button
                 type="button"
                 aria-selected={!naOutros}
@@ -260,7 +260,7 @@ function SeletorTipo({
                 )}
                 {atual.decs && (
                   <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-3" data-teste="descritor-oficial">
-                    <span className="rounded border border-teal-400/40 px-1 font-mono text-[10px] text-teal-200">{atual.decs.descritor}</span>
+                    <span className="rounded border border-brand/40 px-1 font-mono text-[10px] text-brand-300">{atual.decs.descritor}</span>
                     {atual.decs.nome && <span>{t('descritorOficial', { nome: atual.decs.nome })}</span>}
                     {atual.decs.situacao === 'a_conferir' && <span className="text-amber-200">· {t('descritorAConferir')}</span>}
                   </span>
@@ -280,7 +280,7 @@ function SeletorTipo({
                 e.preventDefault()
                 escolher(achadas.length)
               }}
-              className={`mt-1.5 w-full rounded-md border-t border-base-border px-2.5 py-1.5 text-left text-sm font-semibold text-brand ${naOutros ? 'bg-teal-400/15' : 'hover:bg-white/5'}`}
+              className={`mt-1.5 w-full rounded-md border-t border-base-border px-2.5 py-1.5 text-left text-sm font-semibold text-brand ${naOutros ? 'bg-brand/15' : 'hover:bg-white/5'}`}
             >
               {filtro ? t('outrosComTexto', { texto: (busca ?? '').trim() }) : t('outrosOpcao')}
             </button>

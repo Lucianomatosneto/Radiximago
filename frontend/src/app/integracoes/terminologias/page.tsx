@@ -102,7 +102,7 @@ export default function TerminologiasPage() {
         <Topbar />
         <main className="flex-1 space-y-5 overflow-y-auto p-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-teal-700 dark:text-teal-300">{t('sobretitulo')}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-300">{t('sobretitulo')}</p>
             <h1 className="titulo-pagina tela-entra">{t('titulo')}</h1>
             <p className="mt-1 max-w-3xl text-sm text-slate-400">{t('subtitulo')}</p>
           </div>
@@ -140,7 +140,7 @@ export default function TerminologiasPage() {
                   <p className="text-sm text-slate-400">
                     {t('ligacoesDetalhe', { validadas: lig.validado, aConferir: lig.a_conferir, rejeitadas: lig.rejeitado })}
                   </p>
-                  <Link href="/vocabulario/ligacoes" className="mt-2 inline-block text-sm text-teal-700 underline hover:text-teal-500 dark:text-teal-300">
+                  <Link href="/vocabulario/ligacoes" className="mt-2 inline-block text-sm text-brand-700 underline hover:text-brand-hover dark:text-brand-300">
                     {t('abrirCuradoria')}
                   </Link>
                 </section>

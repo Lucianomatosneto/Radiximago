@@ -50,11 +50,11 @@ export default function LegendaImagem({
       title={textoCompleto}
       aria-pressed={ativa}
       className={`min-w-0 rounded-md border-t-2 px-2 pt-0.5 text-left leading-tight transition ${
-        ativa ? 'border-teal-400 bg-teal-400/10' : 'border-transparent hover:bg-white/5'
+        ativa ? 'border-brand bg-brand/10' : 'border-transparent hover:bg-white/5'
       }`}
     >
       <span className="block truncate text-[12px] text-slate-300">
-        <b className={`font-semibold ${ativa ? 'text-teal-200' : 'text-ink'}`}>#{item.numero}</b>
+        <b className={`font-semibold ${ativa ? 'text-brand-300' : 'text-ink'}`}>#{item.numero}</b>
         {linha1.length > 0 && <span> · {linha1.join(' · ')}</span>}
       </span>
       <span className="block truncate text-[11px] text-slate-400">

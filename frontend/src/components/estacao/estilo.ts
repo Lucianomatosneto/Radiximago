@@ -18,7 +18,7 @@ export const VIDRO =
   'border border-white/[0.08] bg-[linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.022))] backdrop-blur-xl shadow-[0_10px_34px_rgba(0,0,0,.5),inset_0_1px_0_rgba(255,255,255,.06)]'
 
 /** foco do teclado: o detalhe verde-agua */
-export const FOCO = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300/70'
+export const FOCO = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300/70'
 
 /** botao de alternar (ferramenta, layout): ligado e desligado */
 export const ALTERNAR_LIGADO =
@@ -37,7 +37,7 @@ export const BOTAO_SECUNDARIO =
 export const CAMPO = 'mt-0.5 w-full rounded-lg border border-white/10 bg-black/35 px-2 py-1 font-mono text-slate-100 focus:border-white/30 focus:outline-none'
 
 /** mensagem de sucesso (o detalhe verde-agua) */
-export const SUCESSO = 'text-teal-200'
+export const SUCESSO = 'text-brand-300'
 
 /** controle deslizante */
 export const DESLIZANTE = 'w-full accent-slate-300'

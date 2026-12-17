@@ -609,7 +609,7 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
                     const chaveFicha = `res-${i}`
                     return (
                       <li key={i} className="flex flex-wrap items-center gap-1.5 rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-sm">
-                        <span className={estado === true ? 'text-teal-200' : estado === false ? 'text-red-300' : 'text-slate-400'}>
+                        <span className={estado === true ? 'text-brand-300' : estado === false ? 'text-red-300' : 'text-slate-400'}>
                           {estado === true ? t('certoCurto') : estado === false ? t('erradoCurto') : t('naoRespondida')}
                         </span>
                         <span className="min-w-0 flex-1 truncate text-slate-200">{gab?.resposta || p.titulo}</span>
@@ -647,7 +647,7 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
                   {!correcao ? (
                     <p className="text-amber-100">{resolvida ? t('jaRespondida') : t('cliqueNaEstrutura')}</p>
                   ) : correcao.acerto ? (
-                    <p className="font-semibold text-teal-200">{t('certo')}</p>
+                    <p className="font-semibold text-brand-300">{t('certo')}</p>
                   ) : resolvida ? (
                     <p className="font-semibold text-red-300">{t('semTentativas')}</p>
                   ) : (

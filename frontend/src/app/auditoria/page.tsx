@@ -318,7 +318,7 @@ export default function AuditoriaPage() {
 
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <label className="flex items-center gap-2 text-xs text-slate-400">
-                <input type="checkbox" checked={agrupar} onChange={(e) => setAgrupar(e.target.checked)} className="h-4 w-4 accent-teal-500" />
+                <input type="checkbox" checked={agrupar} onChange={(e) => setAgrupar(e.target.checked)} className="h-4 w-4 accent-brand" />
                 {t('agruparRepetidos')}
               </label>
               <button

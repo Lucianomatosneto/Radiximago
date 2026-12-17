@@ -760,8 +760,8 @@ function PintorSegmentacaoImpl({
   const chip = (ligado: boolean) =>
     `rounded-lg border px-2 py-1 text-xs font-semibold transition ${
       ligado
-        ? 'border-teal-500 bg-teal-500/15 text-teal-800 dark:border-teal-300 dark:text-teal-100'
-        : 'border-base-border text-slate-600 hover:border-teal-500 dark:text-slate-300'
+        ? 'border-brand bg-brand/15 text-brand-700 dark:border-brand-300 dark:text-brand-50'
+        : 'border-base-border text-slate-600 hover:border-brand-hover dark:text-slate-300'
     }`
   const pixels = ativo ? contar(mascaras.current.get(ativo.id) ?? new Uint8Array()) : 0
 
@@ -888,13 +888,13 @@ function PintorSegmentacaoImpl({
         {/* barra do zoom */}
         {src && tela && (
           <div className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full border border-white/15 bg-black/60 px-1.5 py-0.5 text-[11px] text-slate-100 backdrop-blur">
-            <button type="button" onClick={() => aplicarZoom(zoom / 1.25)} className="px-1 hover:text-teal-200" aria-label={t('zoomMenos')}>
+            <button type="button" onClick={() => aplicarZoom(zoom / 1.25)} className="px-1 hover:text-brand-hover" aria-label={t('zoomMenos')}>
               −
             </button>
-            <button type="button" onClick={() => aplicarZoom(1)} className="min-w-10 tabular-nums hover:text-teal-200" title={t('zoomAjustar')}>
+            <button type="button" onClick={() => aplicarZoom(1)} className="min-w-10 tabular-nums hover:text-brand-hover" title={t('zoomAjustar')}>
               {Math.round(zoom * 100)}%
             </button>
-            <button type="button" onClick={() => aplicarZoom(zoom * 1.25)} className="px-1 hover:text-teal-200" aria-label={t('zoomMais')}>
+            <button type="button" onClick={() => aplicarZoom(zoom * 1.25)} className="px-1 hover:text-brand-hover" aria-label={t('zoomMais')}>
               +
             </button>
           </div>
@@ -946,7 +946,7 @@ function PintorSegmentacaoImpl({
             type="button"
             onClick={() => criar()}
             disabled={criando || !tam}
-            className="w-full rounded-lg bg-teal-600 px-3 py-1.5 font-semibold text-white hover:bg-teal-500 disabled:opacity-50"
+            className="w-full rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
           >
             + {t('criar', { nome: nomeSugerido(tipoNovo, denteNovo) })}
           </button>
@@ -989,14 +989,14 @@ function PintorSegmentacaoImpl({
           </div>
           <p className="text-[11px] leading-snug text-slate-500">{t(`dica.${ferramenta}`)}</p>
           {ferramenta === 'pontos' && (
-            <div className="space-y-1.5 rounded-lg border border-teal-500/40 bg-teal-500/5 p-2">
+            <div className="space-y-1.5 rounded-lg border border-brand/40 bg-brand/5 p-2">
               <p className="text-ink">{t('pontosContagem', { total: pontos.length })}</p>
               <div className="flex gap-1.5">
                 <button
                   type="button"
                   onClick={() => preencherPontos()}
                   disabled={pontos.length < 3 || !ativo}
-                  className="flex-1 rounded-lg bg-teal-600 px-2 py-1.5 font-semibold text-white hover:bg-teal-500 disabled:opacity-40"
+                  className="flex-1 rounded-lg bg-brand px-2 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-40"
                 >
                   {preenchido ? t('pontosRefazer') : t('pontosPreencher')} <kbd className="ml-1 text-[9px] opacity-80">Enter</kbd>
                 </button>
@@ -1005,7 +1005,7 @@ function PintorSegmentacaoImpl({
                 </button>
               </div>
               <label className="flex items-start gap-1.5 text-slate-600 dark:text-slate-300">
-                <input type="checkbox" checked={ajustarDensidade} onChange={(e) => setAjustarDensidade(e.target.checked)} className="mt-0.5 accent-teal-600" />
+                <input type="checkbox" checked={ajustarDensidade} onChange={(e) => setAjustarDensidade(e.target.checked)} className="mt-0.5 accent-brand" />
                 <span>{t('pontosAjustar')}</span>
               </label>
             </div>
@@ -1013,13 +1013,13 @@ function PintorSegmentacaoImpl({
           {usaPincel && (
             <label className="block text-slate-500">
               {t('tamanho', { px: tamanho })}
-              <input type="range" min={2} max={150} value={tamanho} onChange={(e) => setTamanho(Number(e.target.value))} className="w-full accent-teal-600" />
+              <input type="range" min={2} max={150} value={tamanho} onChange={(e) => setTamanho(Number(e.target.value))} className="w-full accent-brand" />
             </label>
           )}
           {(ferramenta === 'inteligente' || ferramenta === 'varinha') && (
             <label className="block text-slate-500">
               {t('tolerancia', { valor: tolerancia })}
-              <input type="range" min={2} max={120} value={tolerancia} onChange={(e) => setTolerancia(Number(e.target.value))} className="w-full accent-teal-600" />
+              <input type="range" min={2} max={120} value={tolerancia} onChange={(e) => setTolerancia(Number(e.target.value))} className="w-full accent-brand" />
             </label>
           )}
           <div className="flex gap-1.5">
@@ -1051,7 +1051,7 @@ function PintorSegmentacaoImpl({
                 max={90}
                 value={Math.round(opacidade * 100)}
                 onChange={(e) => setOpacidade(Number(e.target.value) / 100)}
-                className="w-full accent-teal-600"
+                className="w-full accent-brand"
               />
             </label>
           )}
@@ -1085,7 +1085,7 @@ function PintorSegmentacaoImpl({
                     <button
                       type="button"
                       onClick={() => setVer3d(g.nome)}
-                      className="rounded-lg bg-teal-600 px-1.5 py-0.5 font-semibold text-white hover:bg-teal-500"
+                      className="rounded-lg bg-brand px-1.5 py-0.5 font-semibold text-white hover:bg-brand-hover"
                       title={t('tres.abrirDica', { nome: g.nome })}
                       aria-label={t('tres.abrirDica', { nome: g.nome })}
                     >
@@ -1110,7 +1110,7 @@ function PintorSegmentacaoImpl({
                 <li
                   key={s.id}
                   className={`flex items-center gap-1.5 rounded-lg border px-1.5 py-1 ${
-                    s.id === ativoId ? 'border-teal-500 bg-teal-500/10' : 'border-base-border'
+                    s.id === ativoId ? 'border-brand bg-brand/10' : 'border-base-border'
                   }`}
                 >
                   <input

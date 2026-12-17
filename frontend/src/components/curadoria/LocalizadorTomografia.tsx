@@ -72,7 +72,7 @@ export default function LocalizadorTomografia({ refId, geo, plano, corte, faixaC
           e.stopPropagation()
           setEscondido(false)
         }}
-        className={`${lugar} rounded-md border border-teal-400/60 bg-black/70 px-2 py-0.5 text-xs text-teal-100`}
+        className={`${lugar} rounded-md border border-brand/60 bg-black/70 px-2 py-0.5 text-xs text-brand-50`}
       >
         {t('mostrar')}
       </button>
@@ -81,7 +81,7 @@ export default function LocalizadorTomografia({ refId, geo, plano, corte, faixaC
 
   return (
     <figure
-      className={`${lugar} w-36 overflow-hidden rounded-md border border-teal-400/70 bg-black shadow-lg`}
+      className={`${lugar} w-36 overflow-hidden rounded-md border border-brand/70 bg-black shadow-lg`}
       onMouseDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
     >
@@ -112,7 +112,7 @@ export default function LocalizadorTomografia({ refId, geo, plano, corte, faixaC
           )}
         </svg>
       </button>
-      <figcaption className="flex items-center justify-between bg-black/80 px-1.5 py-0.5 text-[10px] text-teal-100">
+      <figcaption className="flex items-center justify-between bg-black/80 px-1.5 py-0.5 text-[10px] text-brand-50">
         <span>{t(miniatura)}</span>
         <button
           type="button"

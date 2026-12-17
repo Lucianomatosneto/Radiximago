@@ -33,7 +33,7 @@ export function CampoCodigo({
   const t = useTranslations('SegundoFator')
   const cor =
     variante === 'escura'
-      ? 'border-slate-600 bg-transparent text-white placeholder:text-slate-500 focus:border-teal-300'
+      ? 'border-slate-600 bg-transparent text-white placeholder:text-slate-500 focus:border-brand-300'
       : 'border-base-border bg-base-surface2 text-slate-100 focus:border-brand'
   return (
     <div>
@@ -89,7 +89,7 @@ export function CadastroAplicativo({
       <img src={dados.qr_code} alt={t('altQr')} className="h-44 w-44 rounded-lg bg-white p-1" />
       <p className={`text-xs ${variante === 'escura' ? 'text-white/70' : 'text-slate-400'}`}>
         {t('semCamera')}{' '}
-        <code className="select-all break-all rounded-sm bg-black/40 px-1.5 py-0.5 font-mono text-[12px] text-teal-200">
+        <code className="select-all break-all rounded-sm bg-black/40 px-1.5 py-0.5 font-mono text-[12px] text-brand-300">
           {dados.segredo.replace(/(.{4})/g, '$1 ').trim()}
         </code>
       </p>
@@ -133,7 +133,7 @@ export function CodigosRecuperacao({
         <button
           type="button"
           onClick={copiar}
-          className={`rounded-lg border border-slate-500 px-4 py-2 text-sm hover:border-teal-300 hover:text-teal-200 ${corTexto(variante)}`}
+          className={`rounded-lg border border-slate-500 px-4 py-2 text-sm hover:border-brand-hover hover:text-brand-hover ${corTexto(variante)}`}
         >
           {copiado ? t('copiado') : t('copiar')}
         </button>

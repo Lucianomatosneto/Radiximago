@@ -226,7 +226,7 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
         <main className="flex flex-1 flex-col overflow-y-auto p-3 sm:p-6">
           <div className="mb-4">
             <h1 className="titulo-pagina tela-entra">
-              {t('tituloPrefixo')} <span className="text-teal-600 dark:text-teal-300">{t('tituloDestaque')}</span>
+              {t('tituloPrefixo')} <span className="text-brand dark:text-brand-300">{t('tituloDestaque')}</span>
             </h1>
             <p className="mt-1 text-sm text-slate-400">
               {t('subtitulo')}

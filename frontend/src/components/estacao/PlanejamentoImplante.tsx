@@ -128,7 +128,7 @@ export default function PlanejamentoImplante({ estado, mudar, colocarImplante, a
           className="w-16 rounded-lg border border-white/10 bg-black/35 px-2 py-1 font-mono text-slate-100" />
       </label>
       {estado.implante && (
-        <p role={alerta ? 'alert' : 'status'} className={`rounded-lg px-2 py-1.5 font-mono text-[11px] ${alerta ? 'border border-red-400/50 bg-red-500/15 text-red-200' : 'text-teal-200'}`}>
+        <p role={alerta ? 'alert' : 'status'} className={`rounded-lg px-2 py-1.5 font-mono text-[11px] ${alerta ? 'border border-red-400/50 bg-red-500/15 text-red-200' : 'text-brand-300'}`}>
           {estado.folga === null
             ? t('semCanal')
             : estado.folga.folgaMm < 0

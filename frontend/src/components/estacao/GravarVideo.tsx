@@ -137,7 +137,7 @@ export default function GravarVideo({ ativo, quadro, marcas, gravar }: {
       {gravando ? (
         <div className="space-y-1">
           <div role="progressbar" aria-label={t('gravando')} aria-valuemin={0} aria-valuemax={progresso.total} aria-valuenow={progresso.feitos} className="h-1.5 overflow-hidden rounded-full bg-white/10">
-            <div className="h-full bg-teal-300/80" style={{ width: `${(progresso.feitos / Math.max(1, progresso.total)) * 100}%` }} />
+            <div className="h-full bg-brand-300/80" style={{ width: `${(progresso.feitos / Math.max(1, progresso.total)) * 100}%` }} />
           </div>
           <p>{t('gravandoN', { feitos: progresso.feitos, total: progresso.total })}</p>
           <button type="button" onClick={() => parar.current?.()} className={BOTAO_SECUNDARIO}>

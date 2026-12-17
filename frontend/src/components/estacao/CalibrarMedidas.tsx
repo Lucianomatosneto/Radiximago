@@ -101,7 +101,7 @@ export default function CalibrarMedidas({
   return (
     <div className="space-y-1.5" data-testid="calibracao">
       {calibracao ? (
-        <p className="rounded-lg border border-teal-300/30 bg-teal-300/[0.07] px-2 py-1.5 text-[11px] leading-snug text-teal-100">
+        <p className="rounded-lg border border-brand-300/30 bg-brand-300/[0.07] px-2 py-1.5 text-[11px] leading-snug text-brand-50">
           {t('calibrada', { mm: numero(calibracao.mm_por_pixel, 3), quem: calibracao.calibrado_por ?? '—' })}
           {calibracao.metodo === 'linha' && calibracao.referencia_mm
             ? ` ${t('calibradaLinha', { ref: numero(calibracao.referencia_mm, 1), estrutura: calibracao.estrutura || t('estruturaNaoInformada') })}`

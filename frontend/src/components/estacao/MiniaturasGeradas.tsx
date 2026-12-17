@@ -59,7 +59,7 @@ export default function MiniaturasGeradas({ item }: { item: ItemPasta }) {
             <button
               type="button"
               onClick={() => setAberta(i + 1)}
-              className={`block aspect-square w-full overflow-hidden rounded-md border border-white/10 bg-black hover:border-teal-300/70 ${FOCO}`}
+              className={`block aspect-square w-full overflow-hidden rounded-md border border-white/10 bg-black hover:border-brand-hover/70 ${FOCO}`}
               aria-label={t('abrirImagem', { n: i + 1 })}
               title={t('abrirImagem', { n: i + 1 })}
             >

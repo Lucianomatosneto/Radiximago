@@ -111,7 +111,7 @@ export default function EstruturasNo3d({
                 checked={ligadas.includes(g.chave)}
                 disabled={ocupada === g.chave || !volumePronto}
                 onChange={() => void alternar(g)}
-                className="accent-teal-400"
+                className="accent-brand"
                 aria-label={t('mostrar', { nome: g.nome })}
               />
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: g.cor }} aria-hidden="true" />

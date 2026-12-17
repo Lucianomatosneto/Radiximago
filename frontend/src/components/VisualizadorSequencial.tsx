@@ -1175,7 +1175,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
                       mostrarMarcacoes={mostraMarcacaoDe(item)}
                     />
                   )}
-                  <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-sm bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-200">
+                  <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-sm bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-brand-300">
                     #{item.numero}
                   </span>
                 </div>
@@ -1243,7 +1243,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
                     title={t('layout.celulaDica')}
                     aria-label={t('irParaImagem', { numero: item.numero })}
                     aria-pressed={ativa}
-                    className={`relative flex min-h-0 min-w-0 items-center justify-center bg-black ${ativa ? 'ring-2 ring-inset ring-teal-400/80' : ''}`}
+                    className={`relative flex min-h-0 min-w-0 items-center justify-center bg-black ${ativa ? 'ring-2 ring-inset ring-brand/80' : ''}`}
                   >
                     <div
                       key={versaoArquivo[item.curation_id] ?? 0}
@@ -1266,7 +1266,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
                     )}
                     </div>
                     {/* etiqueta discreta no canto, como nos PACS */}
-                    <span className="pointer-events-none absolute left-2 top-2 rounded-sm bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-teal-200">
+                    <span className="pointer-events-none absolute left-2 top-2 rounded-sm bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-brand-300">
                       #{item.numero}
                     </span>
                     <SelosImagem {...propsSelos(item)} className="right-2 top-2" />

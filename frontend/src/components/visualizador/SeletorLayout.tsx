@@ -90,7 +90,7 @@ export default function SeletorLayout({
         aria-haspopup="true"
         aria-expanded={aberto}
         title={t('titulo')}
-        className="flex items-center gap-2 rounded-full border border-teal-400/50 bg-teal-400/10 px-3 py-1.5 text-sm text-teal-200 hover:bg-teal-400/20"
+        className="flex items-center gap-2 rounded-full border border-brand/50 bg-brand/10 px-3 py-1.5 text-sm text-brand-300 hover:bg-brand-hover/20"
       >
         <Icone grade={grade} />
         {t('rotulo', { total, linhas: grade.linhas, colunas: grade.colunas })}
@@ -108,8 +108,8 @@ export default function SeletorLayout({
                 onClick={() => escolher(p.grade)}
                 className={`flex flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 text-xs transition ${
                   igual(p.grade, grade)
-                    ? 'border-teal-400 bg-teal-400/15 text-teal-200'
-                    : 'border-base-border text-slate-300 hover:border-teal-400/60 hover:text-teal-200'
+                    ? 'border-brand bg-brand/15 text-brand-300'
+                    : 'border-base-border text-slate-300 hover:border-brand-hover/60 hover:text-brand-hover'
                 }`}
               >
                 <Icone grade={p.grade} tamanho={26} />
@@ -120,7 +120,7 @@ export default function SeletorLayout({
 
           <p className="mb-2 mt-4 text-[11px] font-semibold uppercase tracking-[.14em] text-slate-400">
             {t('personalizar')}{' '}
-            <span className="normal-case tracking-normal text-teal-300">
+            <span className="normal-case tracking-normal text-brand-300">
               {hover ? `${hover.linhas} × ${hover.colunas}` : ''}
             </span>
           </p>
@@ -143,7 +143,7 @@ export default function SeletorLayout({
                   onClick={() => escolher({ linhas: l, colunas: c })}
                   aria-label={t('gradeAria', { linhas: l, colunas: c })}
                   className={`h-6 w-[1.6rem] rounded border transition ${
-                    ativo ? 'border-teal-400 bg-teal-400/40' : 'border-base-border bg-base-surface2 hover:border-teal-400/60'
+                    ativo ? 'border-brand bg-brand/40' : 'border-base-border bg-base-surface2 hover:border-brand-hover/60'
                   }`}
                 />
               )

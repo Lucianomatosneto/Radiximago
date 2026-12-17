@@ -271,7 +271,7 @@ describe('criar, trocar a cor e apagar estruturas', () => {
     expect(screen.getByText('Opacidade da pintura: 70%')).toBeTruthy()
     tecla('c') // contorno: so a borda do quadrado
     await waitFor(() => expect(folhaCor.style.opacity).toBe('1'))
-    expect(screen.getByRole('button', { name: /Contorno/ }).className).toContain('border-teal-500')
+    expect(screen.getByRole('button', { name: /Contorno/ }).className).toContain('border-brand')
     await usuario.click(screen.getByRole('button', { name: 'Preenchido' }))
     await usuario.click(screen.getByRole('button', { name: /^Contorno/ }))
     await usuario.click(screen.getByRole('button', { name: 'Esconder' }))

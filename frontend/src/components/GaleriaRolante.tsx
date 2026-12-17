@@ -108,7 +108,7 @@ export default function GaleriaRolante({ compacta = false }: { compacta?: boolea
       {!compacta && (
       <div className="texto-legivel mx-auto mb-7 flex max-w-5xl flex-col gap-1 px-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[.22em] text-teal-700 dark:text-teal-300">{t('rotulo')}</p>
+          <p className="font-mono text-[11px] uppercase tracking-[.22em] text-brand-700 dark:text-brand-300">{t('rotulo')}</p>
           <h2 id="galeria-titulo" className="mt-1.5 text-2xl font-semibold tracking-tight text-ink">
             {t('titulo')}
           </h2>

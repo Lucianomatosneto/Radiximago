@@ -50,7 +50,7 @@ export default function AjudaSecao({ secao }: { secao: SecaoFicha }) {
         aria-label={t('rotulo', { secao: tSecoes(secao) })}
         title={t('rotulo', { secao: tSecoes(secao) })}
         className={`flex h-5 w-5 items-center justify-center rounded-full border text-[11px] font-bold transition-colors ${
-          aberto ? 'border-teal-300 bg-teal-400 text-slate-900' : 'border-slate-500 text-slate-300 hover:border-teal-300 hover:text-teal-200'
+          aberto ? 'border-brand-300 bg-brand text-slate-900' : 'border-slate-500 text-slate-300 hover:border-brand-hover hover:text-brand-hover'
         }`}
       >
         ?
@@ -58,10 +58,10 @@ export default function AjudaSecao({ secao }: { secao: SecaoFicha }) {
       {aberto && (
         <div
           role="dialog"
-          className="absolute left-0 top-full z-40 mt-1 w-72 rounded-xl border border-teal-300/40 bg-base-surface p-3 text-left shadow-2xl"
+          className="absolute left-0 top-full z-40 mt-1 w-72 rounded-xl border border-brand-300/40 bg-base-surface p-3 text-left shadow-2xl"
           onMouseDown={(e) => e.stopPropagation()}
         >
-          <p className="mb-1 text-xs font-semibold text-teal-200">🎤 {t('comoFalar')}</p>
+          <p className="mb-1 text-xs font-semibold text-brand-300">🎤 {t('comoFalar')}</p>
           {exemplos.length ? (
             <ul className="space-y-1">
               {exemplos.map((ex) => (

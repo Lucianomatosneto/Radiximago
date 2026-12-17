@@ -42,7 +42,7 @@ export default function PerfilDensidade({ comprimentoMm, pontos }: { comprimento
           <span className="text-slate-500">HU</span>
         </div>
         <p className="font-mono">{t('resumo', { menor: resumo.menor, maior: resumo.maior, media: resumo.media })}</p>
-        <p className="font-mono text-teal-200">{t('acima', { mm: num(resumo.totalAcimaMm), trechos: resumo.trechos.length, limiar })}</p>
+        <p className="font-mono text-brand-300">{t('acima', { mm: num(resumo.totalAcimaMm), trechos: resumo.trechos.length, limiar })}</p>
         <p className="text-slate-500">{t('aviso')}</p>
       </figcaption>
     </figure>

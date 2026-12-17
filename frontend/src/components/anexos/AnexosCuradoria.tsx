@@ -140,7 +140,7 @@ export function InformacoesAdicionaisFicha({
           disabled={temConteudo}
           title={temConteudo ? t('naoDesligar') : undefined}
           onChange={(e) => setAberta(e.target.checked)}
-          className="h-4 w-4 accent-teal-400"
+          className="h-4 w-4 accent-brand"
         />
         <span className="font-semibold">{t('titulo')}</span>
         {anexos.length > 0 && <span className="text-xs text-ink-3">📎 {anexos.length}</span>}

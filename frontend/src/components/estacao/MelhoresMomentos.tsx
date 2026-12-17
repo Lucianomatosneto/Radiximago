@@ -248,7 +248,7 @@ export default function MelhoresMomentos({ serie, pronto, capturar, aoSalvarNaPa
       )}
       {itens.length > 0 && (
         <button type="button" onClick={() => void salvarNaPasta()} disabled={ocupado} title={t('salvarPastaDica')}
-          className="w-full rounded-xl border border-teal-300/30 bg-teal-300/10 px-3 py-2 text-xs font-medium text-teal-100 hover:bg-teal-300/20 disabled:opacity-50">
+          className="w-full rounded-xl border border-brand-300/30 bg-brand-300/10 px-3 py-2 text-xs font-medium text-brand-50 hover:bg-brand-hover/20 disabled:opacity-50">
           {ocupado ? t('salvando') : t('salvarPasta')}
         </button>
       )}

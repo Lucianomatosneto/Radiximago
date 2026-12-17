@@ -59,7 +59,7 @@ export default function GuiaLaudo({ aberto, onFechar }: { aberto: boolean; onFec
 
   return (
     <div className="fixed inset-0 z-80 flex items-center justify-center bg-black/65 p-4" role="dialog" aria-modal="true" aria-labelledby="titulo-guia">
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-teal-300/40 bg-base-surface shadow-2xl">
+      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-brand-300/40 bg-base-surface shadow-2xl">
         <header className="flex items-center gap-3 border-b border-white/10 px-5 py-3">
           <span className="text-xl" aria-hidden="true">📘</span>
           <h2 id="titulo-guia" className="text-base font-bold text-ink">{t('titulo')}</h2>
@@ -77,7 +77,7 @@ export default function GuiaLaudo({ aberto, onFechar }: { aberto: boolean; onFec
               onClick={() => setPasso(i)}
               aria-current={i === passo ? 'step' : undefined}
               className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                i === passo ? 'bg-teal-400 text-slate-900' : i < passo ? 'bg-teal-400/20 text-teal-100' : 'bg-white/5 text-slate-400 hover:text-ink'
+                i === passo ? 'bg-brand text-slate-900' : i < passo ? 'bg-brand/20 text-brand-50' : 'bg-white/5 text-slate-400 hover:text-ink'
               }`}
             >
               {i === 0 ? '★' : i === PASSOS.length - 1 ? '✓' : i}
@@ -90,7 +90,7 @@ export default function GuiaLaudo({ aberto, onFechar }: { aberto: boolean; onFec
             <p className="text-[11px] uppercase tracking-wide text-slate-500">
               {t('passoDe', { atual: passo + 1, total: PASSOS.length })}
             </p>
-            <h3 className="text-lg font-semibold text-teal-100">{t(`passos.${id}.titulo`)}</h3>
+            <h3 className="text-lg font-semibold text-brand-50">{t(`passos.${id}.titulo`)}</h3>
             <p className="mt-1 text-sm leading-relaxed text-slate-300">{t(`passos.${id}.texto`)}</p>
           </div>
           {fazer.length > 0 && (

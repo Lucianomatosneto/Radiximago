@@ -300,7 +300,7 @@ export default function EnvioFotoCelular({
 
           <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
             <input type="checkbox" checked={confirmado} onChange={(e) => setConfirmado(e.target.checked)}
-                   className="mt-0.5 h-5 w-5 accent-teal-500" data-teste="confirmacao-sem-dados" />
+                   className="mt-0.5 h-5 w-5 accent-brand" data-teste="confirmacao-sem-dados" />
             <span className="text-sm text-ink">{tf('confirmacao')}</span>
           </label>
 

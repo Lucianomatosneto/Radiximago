@@ -306,9 +306,9 @@ export default function MarcadorTomografia({
   const nomes: Record<Plano, string> = { axial: t('axial'), sagital: t('sagital'), coronal: t('coronal') }
   const doExame = marcacoes.filter((m) => m.plano && typeof m.corte === 'number')
   const porPlano = (p: Plano) => doExame.filter((m) => m.plano === p).length
-  const botaoVer = 'rounded-md border border-base-border px-2 py-0.5 text-xs text-ink-2 hover:border-teal-500'
+  const botaoVer = 'rounded-md border border-base-border px-2 py-0.5 text-xs text-ink-2 hover:border-brand-hover'
   const botaoLigado = (ligado: boolean) =>
-    `rounded-md border px-2 py-0.5 text-xs ${ligado ? 'border-yellow-400 bg-yellow-400/15 text-yellow-800 dark:text-yellow-200' : 'border-base-border text-ink-2 hover:border-teal-500'}`
+    `rounded-md border px-2 py-0.5 text-xs ${ligado ? 'border-yellow-400 bg-yellow-400/15 text-yellow-800 dark:text-yellow-200' : 'border-base-border text-ink-2 hover:border-brand-hover'}`
   const filtro = `brightness(${Number(brilho.toFixed(3))}) contrast(${Number(contraste.toFixed(3))})${invertido ? ' invert(1)' : ''}`
 
   return (
@@ -327,7 +327,7 @@ export default function MarcadorTomografia({
                   setFerramenta(null)
                 }}
                 className={`rounded-lg border px-3 py-1 text-xs font-semibold ${
-                  aba === a ? 'border-teal-500 bg-teal-500/15 text-teal-800 dark:text-teal-100' : 'border-base-border text-ink-2 hover:border-teal-500'
+                  aba === a ? 'border-brand bg-brand/15 text-brand-700 dark:text-brand-50' : 'border-base-border text-ink-2 hover:border-brand-hover'
                 }`}
               >
                 {t(a === 'formas' ? 'abaFormas' : 'abaPintura')}
@@ -344,12 +344,12 @@ export default function MarcadorTomografia({
                 aria-pressed={plano === p}
                 onClick={() => trocarPlano(p)}
                 className={`flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold ${
-                  plano === p ? 'border-teal-500 bg-teal-500/15 text-teal-800 dark:text-teal-100' : 'border-base-border text-ink-2 hover:border-teal-500'
+                  plano === p ? 'border-brand bg-brand/15 text-brand-700 dark:text-brand-50' : 'border-base-border text-ink-2 hover:border-brand-hover'
                 }`}
               >
                 {nomes[p]}
                 {porPlano(p) > 0 && (
-                  <span data-testid={`contagem-${p}`} aria-hidden="true" className="rounded-full bg-teal-600 px-1.5 text-[10px] leading-4 text-white">
+                  <span data-testid={`contagem-${p}`} aria-hidden="true" className="rounded-full bg-brand px-1.5 text-[10px] leading-4 text-white">
                     {porPlano(p)}
                   </span>
                 )}
@@ -481,7 +481,7 @@ export default function MarcadorTomografia({
               }
             }
           }}
-          className="min-h-0 flex-1 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+          className="min-h-0 flex-1 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           {aba === 'pintura' && curationId !== undefined ? (
             <PintorSegmentacao
@@ -526,11 +526,11 @@ export default function MarcadorTomografia({
         ) : (
           <ul aria-label={t('marcacoesDoExame')} className="space-y-1">
             {doExame.map((m, i) => (
-              <li key={m.id} className={`flex items-center justify-between gap-2 rounded border px-2 py-1 ${doCorte(m) ? 'border-teal-500' : 'border-base-border'}`}>
+              <li key={m.id} className={`flex items-center justify-between gap-2 rounded border px-2 py-1 ${doCorte(m) ? 'border-brand' : 'border-base-border'}`}>
                 <span className="text-ink-2">
                   {i + 1}. {nomes[m.plano as Plano]} · {t('corteN', { n: (m.corte ?? 0) + 1 })}
                 </span>
-                <button type="button" onClick={() => irPara(m)} className="text-teal-300 hover:underline">
+                <button type="button" onClick={() => irPara(m)} className="text-brand-300 hover:underline">
                   {t('ir')}
                 </button>
               </li>
@@ -542,7 +542,7 @@ export default function MarcadorTomografia({
           onClick={() => void exportar()}
           disabled={doExame.length === 0}
           title={t('exportarDica')}
-          className="w-full rounded-md border border-teal-500/60 px-2 py-1 text-teal-700 hover:bg-teal-500/10 disabled:cursor-not-allowed disabled:opacity-40 dark:text-teal-200"
+          className="w-full rounded-md border border-brand/60 px-2 py-1 text-brand-700 hover:bg-brand-hover/10 disabled:cursor-not-allowed disabled:opacity-40 dark:text-brand-300"
         >
           {t('exportar')}
         </button>

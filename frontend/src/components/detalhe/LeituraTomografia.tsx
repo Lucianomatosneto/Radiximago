@@ -205,7 +205,7 @@ export default function LeituraTomografia({
   }
 
   const botao = (ligado: boolean) =>
-    `rounded-md border px-2 py-0.5 text-xs ${ligado ? 'border-yellow-400 bg-yellow-400/15 text-yellow-800 dark:text-yellow-200' : 'border-base-border text-ink-2 hover:border-teal-500'}`
+    `rounded-md border px-2 py-0.5 text-xs ${ligado ? 'border-yellow-400 bg-yellow-400/15 text-yellow-800 dark:text-yellow-200' : 'border-base-border text-ink-2 hover:border-brand-hover'}`
 
   return (
     <section aria-labelledby="titulo-lesoes-tc" className="mt-4 rounded-2xl border border-base-border bg-base-surface p-4">
@@ -223,7 +223,7 @@ export default function LeituraTomografia({
                   aria-pressed={plano === p}
                   onClick={() => trocarPlano(p)}
                   className={`rounded-full border px-3 py-1 text-xs font-semibold ${
-                    plano === p ? 'border-teal-500 bg-teal-500/15 text-teal-800 dark:text-teal-100' : 'border-base-border text-ink-2 hover:border-teal-500'
+                    plano === p ? 'border-brand bg-brand/15 text-brand-700 dark:text-brand-50' : 'border-base-border text-ink-2 hover:border-brand-hover'
                   }`}
                 >
                   {nomes[p]}
@@ -324,7 +324,7 @@ export default function LeituraTomografia({
                 trocarPlano(planoDaTecla[tecla])
               }
             }}
-            className="flex min-h-[50vh] items-center justify-center overflow-auto rounded-lg bg-black outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+            className="flex min-h-[50vh] items-center justify-center overflow-auto rounded-lg bg-black outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
             {/* o quadro tem o tamanho da imagem: marcacoes e medidas (em
                 fracao da imagem) caem no lugar certo */}
@@ -418,7 +418,7 @@ export default function LeituraTomografia({
                       type="button"
                       aria-current={aberta ? 'true' : undefined}
                       onClick={() => irPara(m)}
-                      className={`w-full rounded border px-2 py-1 text-left hover:border-teal-500 ${aberta ? 'border-teal-500 bg-teal-500/10' : 'border-base-border'}`}
+                      className={`w-full rounded border px-2 py-1 text-left hover:border-brand-hover ${aberta ? 'border-brand bg-brand/10' : 'border-base-border'}`}
                     >
                       <span className="font-semibold text-ink">
                         {resultado ? (encontrada(m.id) ? '✓ ' : '✗ ') : ''}

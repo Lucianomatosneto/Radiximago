@@ -77,7 +77,7 @@ export default function TresPlanosTomografia({
               onClick={(e) => clicar(p, e)}
               onDoubleClick={() => onEscolherPlano(p)}
               className={`relative block cursor-crosshair overflow-hidden rounded-md border-2 bg-black ${
-                planoPrincipal === p ? 'border-teal-400' : 'border-base-border hover:border-teal-600'
+                planoPrincipal === p ? 'border-brand' : 'border-base-border hover:border-brand-hover'
               }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- PNG gerado pela API com login */}
