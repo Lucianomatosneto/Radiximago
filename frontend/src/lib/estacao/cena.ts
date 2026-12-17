@@ -483,6 +483,21 @@ export class Cena {
     if (delta) try { core.utilities.scroll(v as never, { delta }) } catch { /* fim do volume */ }
   }
 
+  /** MODO CINE (16/12/2026): avanca 1 corte no plano; ao passar do ultimo,
+   *  volta ao primeiro (loop), para "passar os cortes" automaticamente. Usa o
+   *  indice VIVO do viewport (como irParaCorte), nao o estado do React. */
+  avancarCineCorte(plano: Plano) {
+    const v = this.vp(plano)
+    if (!v || plano === 'tresD') return
+    const vv = v as unknown as { getSliceIndex?: () => number; getNumberOfSlices?: () => number }
+    const atual = vv.getSliceIndex?.() ?? 0
+    const total = vv.getNumberOfSlices?.() ?? 0
+    if (total <= 1) return
+    // no ultimo corte, volta para o primeiro (delta negativo); senao, +1
+    const delta = atual >= total - 1 ? -(total - 1) : 1
+    try { core.utilities.scroll(v as never, { delta }) } catch { /* fim do volume */ }
+  }
+
   /** ferramenta do botao esquerdo nos planos */
   escolherFerramenta(nome: NomeFerramenta) {
     const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos)

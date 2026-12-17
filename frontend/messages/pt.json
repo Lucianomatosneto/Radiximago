@@ -4331,7 +4331,9 @@
       "afastar": "Afastar (zoom −)",
       "mover": "Mover a imagem: aperte aqui e arraste",
       "janela": "Brilho e contraste: aperte aqui e arraste (lados = contraste, cima/baixo = brilho)",
-      "barraCortes": "Passar os cortes do {plano} (arraste)"
+      "barraCortes": "Passar os cortes do {plano} (arraste)",
+      "cinePassar": "Passar os cortes ({plano}) automaticamente",
+      "cinePausar": "Pausar"
     },
     "pasta": {
       "secao": "Pasta do exame ({n})",

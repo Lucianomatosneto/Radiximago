@@ -4331,7 +4331,9 @@
       "afastar": "Éloigner (zoom −)",
       "mover": "Déplacer l’image : appuyez ici et faites glisser",
       "janela": "Luminosité et contraste : appuyez ici et faites glisser (côtés = contraste, haut/bas = luminosité)",
-      "barraCortes": "Faire défiler les coupes de {plano} (glisser)"
+      "barraCortes": "Faire défiler les coupes de {plano} (glisser)",
+      "cinePassar": "Défiler les coupes ({plano}) automatiquement",
+      "cinePausar": "Pause"
     },
     "pasta": {
       "secao": "Dossier de l’examen ({n})",
