@@ -5045,7 +5045,9 @@
       "oval": "Oval",
       "retangulo": "Rectangle",
       "seta": "Arrow"
-    }
+    },
+    "buscarDescritor": "Search descriptor (DeCS)…",
+    "semResultadoDescritor": "No descriptor found"
   },
   "AvisoSessao": {
     "titulo": "Your session ends in {tempo}",

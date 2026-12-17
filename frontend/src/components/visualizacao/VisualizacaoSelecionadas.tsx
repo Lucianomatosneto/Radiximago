@@ -35,7 +35,8 @@ import VisualizadorNativo2D, { type VisorNativoHandle } from '../visualizador/Vi
 import AcoesSelecao from '../pesquisa/AcoesSelecao'
 import AnotacoesImagem from '../detalhe/AnotacoesImagem'
 import { useMarcacoesPessoais } from '../../lib/marcacoesPessoais'
-import { OPCOES_ACHADO_MARCACAO, rotularAchadoMarcacao, type Marcacao, type TipoMarcacao } from '../../lib/marcacoes'
+import { type Marcacao, type TipoMarcacao } from '../../lib/marcacoes'
+import BuscaDescritorMarcacao from './BuscaDescritorMarcacao'
 import { usePinturaNaGrade } from '../segmentacao/PinturaNaGrade'
 import PintorSegmentacao, { type PintorHandle } from '../segmentacao/PintorSegmentacao'
 import CalibrarMedidas from '../estacao/CalibrarMedidas'
@@ -586,17 +587,11 @@ export default function VisualizacaoSelecionadas({
                     {pessoalSel && (
                       <div className="pointer-events-auto absolute bottom-2 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-amber-300/50 bg-black/85 px-2 py-1.5 text-[11px] text-amber-50 backdrop-blur-sm">
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-400 text-[10px] font-bold text-slate-900">{pessoalSelIdx + 1}</span>
-                        <select
-                          value={pessoalSel.achado ?? ''}
-                          onChange={(e) => { const v = e.target.value; void pessoais.definirDescritor(pessoalSel, v || null, v ? rotularAchadoMarcacao(v) : null) }}
-                          aria-label={t('descritorOpcional')}
-                          className="min-w-0 rounded border border-amber-300/40 bg-black/50 px-1 py-0.5 text-amber-50"
-                        >
-                          <option value="">{t('semDescritor')}</option>
-                          {OPCOES_ACHADO_MARCACAO.map((o) => (
-                            <option key={o.valor} value={o.valor}>{rotularAchadoMarcacao(o.valor)}</option>
-                          ))}
-                        </select>
+                        <BuscaDescritorMarcacao
+                          rotuloAtual={pessoalSel.achado_rotulo ?? null}
+                          onEscolher={(codigo, rotulo) => void pessoais.definirDescritor(pessoalSel, codigo, rotulo)}
+                          onLimpar={() => void pessoais.definirDescritor(pessoalSel, null, null)}
+                        />
                         <button type="button" onClick={() => { void pessoais.remover(pessoalSel.anotacaoId); setSelPessoalId(null) }} title={t('removerMarcacao')} aria-label={t('removerMarcacao')}
                                 className={`shrink-0 rounded p-1 text-amber-200 hover:text-red-300 ${FOCO}`}>
                           <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />

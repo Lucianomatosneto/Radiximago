@@ -377,21 +377,39 @@ it('escolher a forma e desenhar cria a marcação pessoal (POST com a forma esco
   expect((post?.corpo as { forma?: string }).forma).toBe('retangulo')
 })
 
-it('clicar numa marcação abre a barra do descritor; troca (PUT) e remove (DELETE)', async () => {
+it('clicar numa marcação com descritor mostra a etiqueta e permite remover (DELETE)', async () => {
   const servidor = servidorFalso({
-    'GET /annotations/101': { corpo: { itens: [{ id: 7, forma: 'oval', geometria: { tipo: 'oval', x: 0.1, y: 0.1, largura: 0.2, altura: 0.2 }, descritor_codigo: 'carie', descritor_rotulo: 'Cárie' }] } },
-    'PUT /annotations/7': { status: 200, corpo: {} },
+    'GET /annotations/101': { corpo: { itens: [{ id: 7, forma: 'oval', geometria: { tipo: 'oval', x: 0.1, y: 0.1, largura: 0.2, altura: 0.2 }, descritor_codigo: 'D003731', descritor_rotulo: 'Cárie Dentária' }] } },
     'DELETE /annotations/7': { status: 204 },
   })
   montarTela(<VisualizacaoSelecionadas itens={[soEstudo()] as never} onFechar={vi.fn()} onTrabalhar={vi.fn()} />)
-  // a barra do descritor NÃO aparece até clicar numa marcação
+  // a barra NÃO aparece até clicar numa marcação
   await screen.findByText('sel p7')
-  expect(screen.queryByLabelText('Descritor oficial (opcional)')).toBeNull()
+  expect(screen.queryByText('Cárie Dentária')).toBeNull()
   fireEvent.click(screen.getByText('sel p7'))
-  const sel = await screen.findByLabelText('Descritor oficial (opcional)') as HTMLSelectElement
-  expect(sel.value).toBe('carie')
-  fireEvent.change(sel, { target: { value: 'lesao_periapical' } })
-  await waitFor(() => expect(servidor.alteracoes().some((m) => m.metodo === 'PUT' && m.caminho === '/annotations/7')).toBe(true))
+  // mostra o descritor atual como etiqueta (não um campo sempre aparente)
+  expect(await screen.findByText('Cárie Dentária')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Remover marcação' }))
   await waitFor(() => expect(servidor.alteracoes().some((m) => m.metodo === 'DELETE' && m.caminho === '/annotations/7')).toBe(true))
+})
+
+it('marcação sem descritor: buscar no DeCS e escolher grava o código (PUT)', async () => {
+  const servidor = servidorFalso({
+    'GET /annotations/101': { corpo: { itens: [{ id: 8, forma: 'seta', geometria: { tipo: 'seta', x1: 0.1, y1: 0.1, x2: 0.5, y2: 0.6 }, descritor_codigo: null, descritor_rotulo: null }] } },
+    'GET /vocabulario/sugestoes-multilingue*': { corpo: { sugestoes: [{ termo_id: 50, termo: 'Lesão periapical', descritor: 'D003731' }] } },
+    'PUT /annotations/8': { status: 200, corpo: {} },
+  })
+  montarTela(<VisualizacaoSelecionadas itens={[soEstudo()] as never} onFechar={vi.fn()} onTrabalhar={vi.fn()} />)
+  fireEvent.click(await screen.findByText('sel p8'))
+  // sem descritor: aparece o campo de BUSCA (não um select)
+  const campo = await screen.findByLabelText('Descritor oficial (opcional)')
+  fireEvent.change(campo, { target: { value: 'lesao' } })
+  // após o debounce + busca, a sugestão do DeCS aparece; escolher grava
+  fireEvent.click(await screen.findByText('Lesão periapical'))
+  await waitFor(() => {
+    const put = servidor.alteracoes().find((m) => m.metodo === 'PUT' && m.caminho === '/annotations/8')
+    expect(put).toBeTruthy()
+    expect((put?.corpo as { descritor_codigo?: string; descritor_rotulo?: string }).descritor_codigo).toBe('D003731')
+    expect((put?.corpo as { descritor_rotulo?: string }).descritor_rotulo).toBe('Lesão periapical')
+  })
 })
