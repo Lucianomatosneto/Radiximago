@@ -2,6 +2,7 @@
 
 import { use, useEffect, useRef, useState } from 'react'
 import VisualizadorNativo2D from '../../../components/visualizador/VisualizadorNativo2D'
+import { ehVolumetrica } from '../../../lib/viewerUrl'
 
 /** o StudyInstanceUID fica dentro do link do OHIF (?StudyInstanceUIDs=...) */
 function estudoDaUrl(url: string | null): string | null {
@@ -93,8 +94,11 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
   // imagem, nao so o OHIF sozinho.
   const colunaPrincipalRef = useRef<HTMLDivElement>(null)
   const [telaCheia, setTelaCheia] = useState(false)
-  // alternador beta: OHIF (padrao) x visor 2D nativo (Cornerstone)
-  const [nativo, setNativo] = useState(false)
+  // Visor (C-1, 17/12/2026): no 2D abre direto no visor NATIVO (Cornerstone);
+  // o volumetrico (TC/RM) continua no OHIF, que o nativo 2D nao exibe.
+  // `nativoManual` guarda a escolha do usuario no alternador; enquanto for
+  // null, segue o padrao (nativo no 2D). O OHIF continua a um clique.
+  const [nativoManual, setNativoManual] = useState<boolean | null>(null)
 
   useEffect(() => {
     function aoMudarTelaCheia() {
@@ -203,7 +207,9 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
   // visor nativo: o estudo vem de dentro do viewer_url; a serie e a selecionada
   const estudoNativo = estudoDaUrl(imagem?.viewer_url ?? null)
   const serieNativo = serieSelecionada?.series_instance_uid ?? null
-  const podeNativo = !!estudoNativo
+  // o visor nativo so faz sentido no 2D: o volumetrico (TC/RM) precisa do OHIF
+  const podeNativo = !!estudoNativo && !!imagem && !ehVolumetrica(imagem)
+  const nativo = nativoManual ?? podeNativo
 
   if (semConexao) return <AvisoSemConexao aoTentar={tentarDeNovo} ocupado={verificando} />
   // antes de o servidor confirmar a sessao, nada restrito (anexos, edicao) e
@@ -317,7 +323,7 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
                       {podeNativo && (
                         <button
                           type="button"
-                          onClick={() => setNativo((v) => !v)}
+                          onClick={() => setNativoManual(!nativo)}
                           aria-pressed={nativo}
                           title={nativo ? tVisualizador('usarOhif') : tVisualizador('usarNativo')}
                           className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors ${
