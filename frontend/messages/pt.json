@@ -5045,7 +5045,9 @@
       "oval": "Oval",
       "retangulo": "Retângulo",
       "seta": "Seta"
-    }
+    },
+    "buscarDescritor": "Buscar descritor (DeCS)…",
+    "semResultadoDescritor": "Nenhum descritor encontrado"
   },
   "AvisoSessao": {
     "titulo": "Sua sessão termina em {tempo}",
