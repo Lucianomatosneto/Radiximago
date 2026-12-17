@@ -56,7 +56,7 @@ const FUNDO =
 
 function Icone({ tipo }: { tipo: 'escudo' | 'pessoa' | 'rota' }) {
   return (
-    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-teal-300/40 bg-teal-400/10 text-teal-300">
+    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-brand-300/40 bg-brand/10 text-brand-300">
       <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         {tipo === 'escudo' && (<><path d="M12 3 4.5 6v6c0 4.5 3.2 7.8 7.5 9 4.3-1.2 7.5-4.5 7.5-9V6z" /><path d="m9 12 2 2 4-4" /></>)}
         {tipo === 'pessoa' && (<><circle cx="12" cy="8" r="4" /><path d="M5 21c.8-3.5 3.6-6 7-6s6.2 2.5 7 6" /></>)}
@@ -264,7 +264,7 @@ export default function LoginPage() {
 
   const sombraTexto = { textShadow: '0 1px 10px rgba(0,0,0,.95)' }
   const campo =
-    'w-full border-0 border-b border-slate-600 bg-transparent px-0.5 py-3 text-base text-white outline-hidden transition placeholder:text-slate-500 focus:border-teal-300 focus-visible:outline-hidden'
+    'w-full border-0 border-b border-slate-600 bg-transparent px-0.5 py-3 text-base text-white outline-hidden transition placeholder:text-slate-500 focus:border-brand-300 focus-visible:outline-hidden'
   const area = foco >= 0 ? AREAS[foco] : null
 
   return (
@@ -346,7 +346,7 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setMostrarSenha((v) => !v)}
-                    className="absolute right-0 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 transition-colors hover:text-white focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-teal-300"
+                    className="absolute right-0 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 transition-colors hover:text-white focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand-300"
                     aria-label={mostrarSenha ? t('ocultarSenha') : t('mostrarSenha')}
                   >
                     {mostrarSenha ? (
@@ -394,7 +394,7 @@ export default function LoginPage() {
 
           <Link
             href="/conheca"
-            className="group mt-6 inline-flex items-center gap-2 text-[13.5px] font-medium text-teal-300 transition hover:text-teal-200"
+            className="group mt-6 inline-flex items-center gap-2 text-[13.5px] font-medium text-brand-300 transition hover:text-brand-hover"
             style={sombraTexto}
           >
             {t('conhecaRadix')}

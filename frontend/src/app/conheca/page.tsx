@@ -163,7 +163,7 @@ const PUBLICO = ['estudante', 'professor', 'curador', 'pesquisador'] as const
 const SEGURANCA = ['anonimizacao', 'perfis', 'auditoria', 'voz', 'privadas', 'naoDiagnostico'] as const
 
 function Rotulo({ children }: { children: React.ReactNode }) {
-  return <p className="font-mono text-[11px] uppercase tracking-[.22em] text-teal-700 dark:text-teal-300">{children}</p>
+  return <p className="font-mono text-[11px] uppercase tracking-[.22em] text-brand-700 dark:text-brand-300">{children}</p>
 }
 
 // Pagina de apresentacao do RADIX IMAGO (/conheca), acessada pelo link
@@ -225,13 +225,13 @@ export default function ConhecaPage() {
         {/* 1. PRIMEIRA TELA: chamada + galeria rolando, sem precisar rolar */}
         <section className="flex min-h-[calc(100svh-64px)] flex-col justify-center gap-5 py-5">
           <div className="animar-entrada flex flex-col items-center text-center">
-            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-teal-400/30 bg-teal-400/10 px-3.5 py-1 font-mono text-[11px] uppercase tracking-[.2em] text-teal-700 dark:text-teal-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-teal-400" aria-hidden="true" />
+            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3.5 py-1 font-mono text-[11px] uppercase tracking-[.2em] text-brand-700 dark:text-brand-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
               {t('selo')}
             </p>
             <h1 className="titulo-pagina text-balance text-[clamp(30px,4.2vw,54px)]! leading-[1.05]! tracking-[-0.035em]!">
               {tLogin('tituloDestaque1')}
-              <span className="block text-teal-600 dark:text-teal-300">{tLogin('tituloDestaque2')}</span>
+              <span className="block text-brand dark:text-brand-300">{tLogin('tituloDestaque2')}</span>
             </h1>
             <p className="texto-legivel mt-4 max-w-2xl text-balance text-base leading-relaxed text-ink-2 md:text-lg">{t('chamada')}</p>
             <div className="mt-5 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
@@ -244,7 +244,7 @@ export default function ConhecaPage() {
                   <path d="M5 12h14M13 6l6 6-6 6" />
                 </svg>
               </Link>
-              <a href="#como-funciona" className="vidro inline-flex items-center justify-center rounded-full border px-6 py-3 text-[15px] font-semibold text-ink transition hover:border-teal-400/50">
+              <a href="#como-funciona" className="vidro inline-flex items-center justify-center rounded-full border px-6 py-3 text-[15px] font-semibold text-ink transition hover:border-brand-hover/50">
                 {t('verComoFunciona')}
               </a>
             </div>
@@ -252,7 +252,7 @@ export default function ConhecaPage() {
             <ul aria-label={t('destaques.rotulo')} className="mt-4 flex max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-ink-3">
               {CONFIANCA.map((c) => (
                 <li key={c} className="inline-flex items-center gap-1.5">
-                  <span className="text-teal-600 dark:text-teal-300">
+                  <span className="text-brand dark:text-brand-300">
                     <IconeCheck />
                   </span>
                   {t(`confianca.${c}`)}
@@ -286,10 +286,10 @@ export default function ConhecaPage() {
           <h2 className={titulo2}>{t('comoFunciona.titulo')}</h2>
           <ol className="relative mt-10 grid grid-cols-1 gap-4 md:grid-cols-4">
             {/* linha que liga as etapas (telas largas) */}
-            <span aria-hidden="true" className="absolute left-[12.5%] right-[12.5%] top-[19px] hidden h-px bg-linear-to-r from-teal-400/50 via-teal-400/30 to-teal-400/50 md:block" />
+            <span aria-hidden="true" className="absolute left-[12.5%] right-[12.5%] top-[19px] hidden h-px bg-linear-to-r from-brand/50 via-brand/30 to-brand/50 md:block" />
             {PASSOS.map((passo, i) => (
               <li key={passo} className="relative flex flex-col items-start md:items-center md:text-center">
-                <span className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full border border-teal-400/40 bg-base font-mono text-sm font-semibold text-teal-700 dark:text-teal-300">
+                <span className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full border border-brand/40 bg-base font-mono text-sm font-semibold text-brand-700 dark:text-brand-300">
                   {i + 1}
                 </span>
                 <h3 className="mt-4 text-base font-semibold text-ink">{t(`comoFunciona.passos.${passo}.titulo`)}</h3>
@@ -310,7 +310,7 @@ export default function ConhecaPage() {
                 className={`rounded-2xl border p-6 transition-colors ${recurso.largo ? 'lg:col-span-2' : ''} ${
                   recurso.destaque
                     ? 'border-blue-500/30 bg-linear-to-br from-blue-500/10 to-cyan-400/5 hover:border-blue-400/50'
-                    : 'vidro hover:border-teal-400/40'
+                    : 'vidro hover:border-brand-hover/40'
                 }`}
               >
                 <div
@@ -337,7 +337,7 @@ export default function ConhecaPage() {
           <ul className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {PUBLICO.map((p) => (
               <li key={p} className="vidro rounded-2xl border p-6">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-500/10 text-teal-700 dark:text-teal-300">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand/10 text-brand-700 dark:text-brand-300">
                   <IconePessoa tipo={p} />
                 </span>
                 <h3 className="mt-4 text-base font-semibold text-ink">{t(`publico.itens.${p}.titulo`)}</h3>
@@ -369,7 +369,7 @@ export default function ConhecaPage() {
             </div>
             {/* depois: expansao */}
             <div className="vidro rounded-2xl border p-6">
-              <span className="inline-flex items-center gap-2 rounded-full bg-teal-500/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-teal-700 dark:text-teal-300">
+              <span className="inline-flex items-center gap-2 rounded-full bg-brand/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-300">
                 {t('expansao.depois')}
               </span>
               <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -396,7 +396,7 @@ export default function ConhecaPage() {
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {SEGURANCA.map((s) => (
                 <li key={s} className="flex items-start gap-2.5 text-sm leading-snug text-ink-2">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-500/15 text-teal-700 dark:text-teal-300">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand/15 text-brand-700 dark:text-brand-300">
                     <IconeCheck />
                   </span>
                   {t(`seguranca.itens.${s}`)}
@@ -408,14 +408,14 @@ export default function ConhecaPage() {
 
         {/* 8. CHAMADA FINAL */}
         <section className="pb-16 pt-24">
-          <div className="relative overflow-hidden rounded-3xl border border-blue-500/30 bg-linear-to-br from-blue-600/20 via-cyan-500/10 to-teal-500/10 px-6 py-12 text-center sm:px-8">
+          <div className="relative overflow-hidden rounded-3xl border border-blue-500/30 bg-linear-to-br from-blue-600/20 via-cyan-500/10 to-brand/10 px-6 py-12 text-center sm:px-8">
             <h2 className="text-balance text-3xl font-semibold tracking-tight text-ink">{t('ctaFinal.titulo')}</h2>
             <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-ink-2">{t('ctaFinal.texto')}</p>
             <div className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
               <Link href="/solicitar-acesso" className="rounded-full bg-blue-600 px-7 py-3 text-[15px] font-semibold text-white shadow-lg shadow-blue-500/25 transition hover:bg-blue-500">
                 {t('ctaFinal.botao')}
               </Link>
-              <Link href="/login" className="vidro rounded-full border px-6 py-3 text-[15px] font-semibold text-ink transition hover:border-teal-400/50">
+              <Link href="/login" className="vidro rounded-full border px-6 py-3 text-[15px] font-semibold text-ink transition hover:border-brand-hover/50">
                 {t('entrar')}
               </Link>
             </div>
