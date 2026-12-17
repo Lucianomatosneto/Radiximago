@@ -191,6 +191,8 @@ class PedidoReconstrucao(BaseModel):
     espessura_mm: float = Field(10.0, ge=ESPESSURA_MIN, le=ESPESSURA_MAX)
     intervalo_mm: float = Field(1.0, ge=INTERVALO_MIN, le=INTERVALO_MAX)
     largura_mm: float = Field(40.0, ge=LARGURA_MIN, le=LARGURA_MAX)
+    # projecao da faixa da panoramica (em HU): media (padrao), mip ou minip
+    modo: Literal["media", "mip", "minip"] = "media"
 
 
 class ImagensPanoramica(NamedTuple):
@@ -218,7 +220,7 @@ def calcular_panoramica(g: fonte.Geometria, pedido: PedidoReconstrucao) -> Image
         volume = fonte.carregar_volume(g, (l0, l1, c0, c1))
         # pontos em mm a partir do canto do recorte
         pontos_mm = [((c - c0) * dx, (r - l0) * dy) for c, r in pontos]
-        pano, passo = panoramica(volume, pontos_mm, espessura_mm=pedido.espessura_mm)
+        pano, passo = panoramica(volume, pontos_mm, espessura_mm=pedido.espessura_mm, modo=pedido.modo)
         cortes, _ = cortes_transversais(volume, pontos_mm, intervalo_mm=pedido.intervalo_mm,
                                         largura_mm=pedido.largura_mm, passo_mm=passo)
     except ValueError as erro:

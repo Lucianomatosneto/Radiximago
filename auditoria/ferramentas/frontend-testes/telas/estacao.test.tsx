@@ -1067,6 +1067,8 @@ it('panoramica (04/12): tracar a arcada no axial, desfazer, Backspace, Esc, salv
   expect((screen.getByLabelText('Faixa (mm)') as HTMLInputElement).value).toBe('40')
   fireEvent.change(screen.getByLabelText('Intervalo (mm)'), { target: { value: '2' } })
   fireEvent.change(screen.getByLabelText('Nome (opcional)', { selector: 'input[placeholder="ex.: Arcada inferior"]' }), { target: { value: ' Inferior ' } })
+  // projecao da faixa: MIP em vez da media (padrao)
+  fireEvent.change(screen.getByLabelText('Projeção'), { target: { value: 'mip' } })
   // salvar na pasta
   fireEvent.click(screen.getByRole('button', { name: 'Gerar panorâmica na minha pasta' }))
   const pergunta = await screen.findByRole('alertdialog', { name: 'Gerar a panorâmica na sua pasta?' })
@@ -1074,7 +1076,7 @@ it('panoramica (04/12): tracar a arcada no axial, desfazer, Backspace, Esc, salv
   painel('Reformatar')
   expect(await screen.findByText(/Salvo na sua pasta: 31 imagens/)).toBeTruthy()
   expect(s.pedidos.find((p) => p.caminho === '/pasta/panoramica')!.corpo).toEqual({
-    pontos_px: [[10, 10], [40, 50], [80, 10]], espessura_mm: 40, intervalo_mm: 2, largura_mm: 40, serie_uid: '1.2.3.1', nome: 'Inferior',
+    pontos_px: [[10, 10], [40, 50], [80, 10]], espessura_mm: 40, intervalo_mm: 2, largura_mm: 40, modo: 'mip', serie_uid: '1.2.3.1', nome: 'Inferior',
   })
   // publicar no estudo (curadoria)
   painel('Panorâmica')
@@ -1082,7 +1084,7 @@ it('panoramica (04/12): tracar a arcada no axial, desfazer, Backspace, Esc, salv
   fireEvent.click(within(await screen.findByRole('alertdialog', { name: 'Publicar a panorâmica no estudo?' })).getByRole('button', { name: 'Publicar' }))
   expect(await screen.findByText('Publicada no estudo: panorâmica + 30 cortes transversais.')).toBeTruthy()
   expect(s.pedidos.find((p) => p.caminho === '/reconstrucao/serie/1.2.3.1/panoramica')!.corpo).toEqual({
-    pontos_px: [[10, 10], [40, 50], [80, 10]], espessura_mm: 40, intervalo_mm: 2, largura_mm: 40,
+    pontos_px: [[10, 10], [40, 50], [80, 10]], espessura_mm: 40, intervalo_mm: 2, largura_mm: 40, modo: 'mip',
   })
   // 05/12/2026: "Marcar canal mandibular" (veio da tela de Reconstrucao antiga) abre numa janela sobre a Estacao
   fireEvent.click(screen.getByRole('button', { name: 'Marcar canal mandibular' }))
