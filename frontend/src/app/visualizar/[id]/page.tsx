@@ -372,11 +372,18 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
                       </button>
                     </div>
                     {nativo && podeNativo ? (
-                      <div className="h-full min-h-[78vh] w-full flex-1">
+                      <div className="w-full flex-1">
+                        {/* 18/12 (auditoria #1): ALTURA DEFINIDA no visor nativo.
+                            O h-full/min-h-[78vh] "desabava" para 0 aqui (altura
+                            percentual dentro de um item flex nao resolve), e a
+                            imagem decodificava mas ficava preta por nao ter
+                            espaco vertical. Em tela cheia a <section> ja tem
+                            altura definida, entao h-full volta a valer. */}
                         <VisualizadorNativo2D
                           key={`nativo-${imagem.curation_id}-${serieNativo ?? 'auto'}`}
                           estudo={estudoNativo!}
                           serie={serieNativo}
+                          className={telaCheia ? 'h-full w-full' : 'h-[78vh] w-full'}
                         />
                       </div>
                     ) : viewerUrlComSerie ? (
