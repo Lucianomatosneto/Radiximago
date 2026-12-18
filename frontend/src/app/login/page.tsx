@@ -275,15 +275,18 @@ export default function LoginPage() {
           className="flex flex-col lg:fixed lg:bottom-9 lg:left-0 lg:top-12 lg:w-[640px] lg:justify-[safe_center] lg:overflow-y-auto lg:px-[clamp(40px,6vw,96px)]"
         >
           {/* 18/12/2026: a marca conceitual (arte aprovada) substitui a frase.
-              A imagem ja traz o simbolo + "RADIX IMAGO" + as duas frases. */}
-          <Image
-            src="/assets/marca-radix-imago.png"
-            alt={`${t('tituloDestaque1')} ${t('tituloDestaque2')}`}
-            width={1536}
-            height={1024}
-            priority
-            className="h-auto w-full max-w-[520px]"
-          />
+              A imagem ja traz o simbolo + "RADIX IMAGO" + as duas frases. Fica
+              dentro do <h1> (heading da pagina); o alt e o nome acessivel. */}
+          <h1 className="w-full max-w-[520px]">
+            <Image
+              src="/assets/marca-radix-imago.png"
+              alt={`${t('tituloDestaque1')} ${t('tituloDestaque2')}`}
+              width={1536}
+              height={1024}
+              priority
+              className="h-auto w-full"
+            />
+          </h1>
 
           <div className="mt-[42vh] lg:hidden" aria-hidden="true" />
 
