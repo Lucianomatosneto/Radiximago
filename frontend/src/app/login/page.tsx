@@ -278,7 +278,7 @@ export default function LoginPage() {
           {/* 18/12/2026: marca no canto superior esquerdo - SIMBOLO com fundo
               transparente + texto em HTML (30% maior), sem "da unidade a
               universalidade" e sem a logo pequena. Fica dentro do <h1>. */}
-          <h1 className="flex items-center gap-4">
+          <h1 className="flex items-center gap-5">
             <Image
               src="/assets/simbolo-radix-imago.png"
               alt=""
@@ -286,13 +286,16 @@ export default function LoginPage() {
               width={610}
               height={610}
               priority
-              className="h-[84px] w-[84px] shrink-0 drop-shadow-[0_0_20px_rgba(45,212,191,0.38)] sm:h-[104px] sm:w-[104px]"
+              className="h-[108px] w-[108px] shrink-0 drop-shadow-[0_0_22px_rgba(45,212,191,0.4)] sm:h-[135px] sm:w-[135px]"
             />
             <span>
-              <span className="block text-[34px] font-extrabold leading-none tracking-wide sm:text-[42px]" style={sombraTexto}>
-                <span className="text-white">RÁDIX</span> <span className="text-brand-300">IMAGO</span>
+              {/* degrade animado nas cores anteriores (branco -> verde-agua ->
+                  turquesa -> azul claro); sem text-shadow, que apareceria por
+                  dentro do texto transparente */}
+              <span className="titulo-login-animado block text-[44px] font-extrabold leading-none tracking-wide sm:text-[54px]">
+                RÁDIX IMAGO
               </span>
-              <span className="mt-2.5 block text-[14px] font-medium uppercase tracking-[0.16em] text-brand-300/90 sm:text-[16px]" style={sombraTexto}>
+              <span className="mt-3 block text-[18px] font-medium uppercase tracking-[0.16em] text-brand-300/90 sm:text-[20px]" style={sombraTexto}>
                 {t('tituloDestaque1')} {t('tituloDestaque2')}
               </span>
             </span>
