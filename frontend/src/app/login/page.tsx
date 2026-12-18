@@ -251,8 +251,10 @@ export default function LoginPage() {
   }
 
   const sombraTexto = { textShadow: '0 1px 10px rgba(0,0,0,.95)' }
-  const campo =
-    'w-full border-0 border-b border-slate-600 bg-transparent px-0.5 py-3 text-base text-white outline-hidden transition placeholder:text-slate-500 focus:border-brand-300 focus-visible:outline-hidden'
+  // campo EM CAIXA (e-mail/senha) - mesmo estilo dos campos com holofote das
+  // telas de busca/curadoria: borda, fundo e cantos arredondados (18/12/2026)
+  const caixaCampo =
+    'w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2.5 text-[15px] text-white outline-hidden transition placeholder:text-slate-500 focus:border-brand-300'
   const area = foco >= 0 ? AREAS[foco] : null
 
   return (
@@ -331,22 +333,23 @@ export default function LoginPage() {
             </form>
           ) : (
           <form method="post" onSubmit={handleSubmit} noValidate className="mt-8 flex max-w-[430px] flex-col gap-4 lg:mt-10">
-              {/* 18/12/2026: e-mail e senha com o mesmo HOLOFOTE das telas de
-                  busca/curadoria - o campo em foco acende em teal e o outro apaga */}
-              <div className="busca-holofote">
-              <div className="grade-busca flex flex-col gap-4">
+              {/* 18/12/2026: e-mail e senha numa CAIXA com HOLOFOTE, igual as
+                  telas de busca/curadoria - cartao com borda + campos em caixa;
+                  o campo em foco acende em teal e o outro apaga */}
+              <div className="busca-holofote rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-xs">
+              <div className="grade-busca flex flex-col gap-3">
               <div>
-                <label htmlFor="email" className="block text-[13px] font-medium text-slate-200" style={sombraTexto}>{t('email')}</label>
-                <input id="email" name="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={campo} placeholder={t('emailPlaceholder')} />
+                <label htmlFor="email" className="mb-1.5 block text-[13px] font-medium text-slate-200" style={sombraTexto}>{t('email')}</label>
+                <input id="email" name="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={caixaCampo} placeholder={t('emailPlaceholder')} />
               </div>
               <div>
-                <label htmlFor="senha" className="block text-[13px] font-medium text-slate-200" style={sombraTexto}>{t('senha')}</label>
+                <label htmlFor="senha" className="mb-1.5 block text-[13px] font-medium text-slate-200" style={sombraTexto}>{t('senha')}</label>
                 <div className="relative">
-                  <input id="senha" name="senha" type={mostrarSenha ? 'text' : 'password'} autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} className={`${campo} pr-10`} placeholder="••••••••" />
+                  <input id="senha" name="senha" type={mostrarSenha ? 'text' : 'password'} autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} className={`${caixaCampo} pr-10`} placeholder="••••••••" />
                   <button
                     type="button"
                     onClick={() => setMostrarSenha((v) => !v)}
-                    className="absolute right-0 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 transition-colors hover:text-white focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand-300"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 transition-colors hover:text-white focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand-300"
                     aria-label={mostrarSenha ? t('ocultarSenha') : t('mostrarSenha')}
                   >
                     {mostrarSenha ? (
