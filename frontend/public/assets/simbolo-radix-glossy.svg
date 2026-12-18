@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="nT" x1="0" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#2E6FB0"/><stop offset="0.45" stop-color="#0E2E57"/><stop offset="1" stop-color="#05142C"/>
+    </linearGradient>
+    <linearGradient id="tM" x1="0" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#9FFBF0"/><stop offset="0.45" stop-color="#19C2B6"/><stop offset="1" stop-color="#076A6E"/>
+    </linearGradient>
+    <linearGradient id="nB" x1="0" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#3A86CE"/><stop offset="0.45" stop-color="#103E6E"/><stop offset="1" stop-color="#061D3C"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.6"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#glow)">
+    <path d="M256 290 L423 382 Q443 393 423 405 L276 486 Q256 497 236 486 L89 405 Q69 393 89 382 Z" fill="#061A35"/>
+    <path d="M256 270 L423 362 Q443 373 423 385 L276 466 Q256 477 236 466 L89 385 Q69 373 89 362 Z" fill="url(#nB)" stroke="#5FD4FF" stroke-width="4"/>
+    <path d="M256 278 L402 358 L276 384 L118 358 Z" fill="url(#sheen)" opacity="0.35"/>
+    <path d="M256 190 L423 282 Q443 293 423 305 L276 386 Q256 397 236 386 L89 305 Q69 293 89 282 Z" fill="#076A6E"/>
+    <path d="M256 170 L423 262 Q443 273 423 285 L276 366 Q256 377 236 366 L89 285 Q69 273 89 262 Z" fill="url(#tM)" stroke="#8FF7EC" stroke-width="4"/>
+    <path d="M256 178 L402 258 L276 284 L118 258 Z" fill="url(#sheen)" opacity="0.4"/>
+    <path d="M256 90 L423 182 Q443 193 423 205 L276 286 Q256 297 236 286 L89 205 Q69 193 89 182 Z" fill="#05142C"/>
+    <path d="M256 70 L423 162 Q443 173 423 185 L276 266 Q256 277 236 266 L89 185 Q69 173 89 162 Z" fill="url(#nT)" stroke="#5FD4FF" stroke-width="4"/>
+    <path d="M256 78 L404 160 L276 186 L116 160 Z" fill="url(#sheen)" opacity="0.5"/>
+    <path d="M150 120 Q256 86 362 120" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.55"/>
+  </g>
+</svg>

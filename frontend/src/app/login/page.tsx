@@ -278,28 +278,28 @@ export default function LoginPage() {
           {/* 18/12/2026: marca no canto superior esquerdo - SIMBOLO com fundo
               transparente + texto em HTML (30% maior), sem "da unidade a
               universalidade" e sem a logo pequena. Fica dentro do <h1>. */}
-          {/* 18/12/2026: marca EMPILHADA e grande, para ocupar o espaco -
-              simbolo em cima, "RADIX IMAGO" e a frase embaixo */}
+          {/* 18/12/2026: "RADIX IMAGO" AO LADO do simbolo; a frase embaixo
+              (pode quebrar). Simbolo GLOSSY em vetor (tres camadas, sem planeta/
+              espermatozoide, com brilho/reflexos - efeito glossy, sem emenda). */}
           <div className="flex flex-col items-start">
-            {/* simbolo ORIGINAL em VETOR (tres camadas), limpo e sem emenda
-                (sem planeta/espermatozoide, sem cortar canto) */}
-            <Image
-              src="/assets/logo-radix-imago-icone.svg"
-              alt=""
-              aria-hidden
-              width={512}
-              height={512}
-              priority
-              className="h-[200px] w-[200px] drop-shadow-[0_0_26px_rgba(45,212,191,0.44)] sm:h-[248px] sm:w-[248px]"
-            />
-            {/* degrade animado (branco -> verde-agua -> turquesa -> azul claro);
-                sem text-shadow, que apareceria por dentro do texto transparente */}
-            <h1 className="titulo-login-animado mt-4 block text-[60px] font-extrabold leading-none tracking-wide sm:text-[76px]">
-              RÁDIX IMAGO
+            <h1 className="flex items-center gap-4">
+              <Image
+                src="/assets/simbolo-radix-glossy.svg"
+                alt=""
+                aria-hidden
+                width={512}
+                height={512}
+                priority
+                className="h-[160px] w-[160px] shrink-0 drop-shadow-[0_0_26px_rgba(45,212,191,0.45)] sm:h-[196px] sm:w-[196px]"
+              />
+              {/* degrade animado (branco -> verde-agua -> turquesa -> azul claro);
+                  sem text-shadow, que apareceria por dentro do texto transparente */}
+              <span className="titulo-login-animado block text-[44px] font-extrabold leading-none tracking-wide sm:text-[54px]">
+                RÁDIX IMAGO
+              </span>
             </h1>
-            {/* descricao: ocupa mais a direita (ate perto do globo), linha unica
-                no desktop; cor teal da cena, nao roxa */}
-            <p className="mt-4 text-[22px] font-medium uppercase tracking-[0.18em] text-[#99f6e4]/90 sm:text-[26px] lg:whitespace-nowrap" style={sombraTexto}>
+            {/* descricao embaixo, pode quebrar; cor teal da cena, nao roxa */}
+            <p className="mt-4 max-w-[480px] text-[18px] font-medium uppercase leading-snug tracking-[0.16em] text-[#99f6e4]/90 sm:text-[20px]" style={sombraTexto}>
               {t('tituloDestaque1')} {t('tituloDestaque2')}
             </p>
           </div>
