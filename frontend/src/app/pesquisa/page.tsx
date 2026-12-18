@@ -262,6 +262,41 @@ async function extrairErro(response: Response, generica: string): Promise<string
   return generica
 }
 
+// Monta os parametros de busca (filtros) para o /search. Reaproveitado por
+// pesquisar() e pela navegacao: ao abrir uma imagem, os mesmos filtros vao na
+// URL de /visualizar/{id}, para a tela de Detalhes contar so o conjunto
+// filtrado ("Caso X de N") e para "Voltar" reabrir a Pesquisa com o filtro.
+// Sem "limit" (quem chama define). DRY + Separation of Concerns.
+function montarParamsBusca(filtros: Filtros): URLSearchParams {
+  const params = new URLSearchParams()
+  if (filtros.tipo_radiografia) params.set('tipo_radiografia', filtros.tipo_radiografia)
+  if (filtros.arcada) params.set('arcada', filtros.arcada)
+  if (filtros.lado) params.set('lado', filtros.lado)
+  if (filtros.genero) params.set('genero', filtros.genero)
+  if (filtros.qualidade_tecnica) params.set('qualidade_tecnica', filtros.qualidade_tecnica)
+  if (filtros.origem) params.set('origem', filtros.origem)
+  if (filtros.curadoria) params.set('curadoria', filtros.curadoria)
+  if (filtros.idade_min) params.set('idade_min', filtros.idade_min)
+  if (filtros.idade_max) params.set('idade_max', filtros.idade_max)
+  if (filtros.denticao) params.set('denticao', filtros.denticao)
+  if (filtros.situacao_dente) params.set('situacao_dente', filtros.situacao_dente)
+  if (filtros.estrutura) params.set('estrutura', filtros.estrutura)
+  // dentes individuais mandam; sem dente, o quadrante sozinho vira filtro
+  if (filtros.dentesSelecionados.length > 0) {
+    filtros.dentesSelecionados.forEach((d) => params.append('dentes', String(d)))
+    if (filtros.dentesSelecionados.length > 1) {
+      params.set('modo_dentes', filtros.modoDentes)
+    }
+  } else if (filtros.quadrante) {
+    params.set('quadrante', filtros.quadrante)
+  }
+  if (filtros.regiaoAnatomica) params.set('regiao_anatomica', filtros.regiaoAnatomica)
+  if (filtros.regiaoAnatomica && filtros.regiaoConfirmada) params.set('regiao_confirmada', 'true')
+  filtros.termos.forEach((termo) => params.append('termos', token(termo)))
+  filtros.errosTecnicos.forEach((erro) => params.append('erros_tecnicos', erro))
+  return params
+}
+
 function PesquisaConteudo() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -559,6 +594,13 @@ function PesquisaConteudo() {
     setChaveSeletorDentes((c) => c + 1)
   }
 
+  // Abre a imagem levando os filtros atuais na URL, para a tela de Detalhes
+  // navegar so dentro do conjunto filtrado e o "Voltar" reabrir a Pesquisa.
+  function abrirDetalhe(curationId: number) {
+    const qs = montarParamsBusca(filtros).toString()
+    router.push(`/visualizar/${curationId}${qs ? `?${qs}` : ''}`)
+  }
+
   const [podeTentarDeNovo, setPodeTentarDeNovo] = useState(false)
 
   async function pesquisar(filtrosParaUsar: Filtros = filtros) {
@@ -568,38 +610,7 @@ function PesquisaConteudo() {
     setJaPesquisou(true)
     setFiltrosRecolhidos(true)
 
-    const params = new URLSearchParams()
-    if (filtrosParaUsar.tipo_radiografia) params.set('tipo_radiografia', filtrosParaUsar.tipo_radiografia)
-    if (filtrosParaUsar.arcada) params.set('arcada', filtrosParaUsar.arcada)
-    if (filtrosParaUsar.lado) params.set('lado', filtrosParaUsar.lado)
-    if (filtrosParaUsar.genero) params.set('genero', filtrosParaUsar.genero)
-    if (filtrosParaUsar.qualidade_tecnica) params.set('qualidade_tecnica', filtrosParaUsar.qualidade_tecnica)
-    if (filtrosParaUsar.origem) params.set('origem', filtrosParaUsar.origem)
-    if (filtrosParaUsar.curadoria) params.set('curadoria', filtrosParaUsar.curadoria)
-    if (filtrosParaUsar.idade_min) params.set('idade_min', filtrosParaUsar.idade_min)
-    if (filtrosParaUsar.idade_max) params.set('idade_max', filtrosParaUsar.idade_max)
-    if (filtrosParaUsar.denticao) params.set('denticao', filtrosParaUsar.denticao)
-    if (filtrosParaUsar.situacao_dente) params.set('situacao_dente', filtrosParaUsar.situacao_dente)
-    if (filtrosParaUsar.estrutura) params.set('estrutura', filtrosParaUsar.estrutura)
-
-    // Fase 4 - dentes: se ha dentes INDIVIDUAIS marcados, eles mandam (o
-    // quadrante vira redundante, a interface nunca marca os dois ao mesmo
-    // tempo - ver SeletorDentesQuadrante). Sem dente nenhum marcado mas
-    // com um quadrante escolhido, o quadrante sozinho vira filtro (secao
-    // 9/10 do pedido: "Quadrante 4, nenhum dente selecionado" -> pesquisa
-    // por qualquer dente do Q4).
-    if (filtrosParaUsar.dentesSelecionados.length > 0) {
-      filtrosParaUsar.dentesSelecionados.forEach((d) => params.append('dentes', String(d)))
-      if (filtrosParaUsar.dentesSelecionados.length > 1) {
-        params.set('modo_dentes', filtrosParaUsar.modoDentes)
-      }
-    } else if (filtrosParaUsar.quadrante) {
-      params.set('quadrante', filtrosParaUsar.quadrante)
-    }
-    if (filtrosParaUsar.regiaoAnatomica) params.set('regiao_anatomica', filtrosParaUsar.regiaoAnatomica)
-    if (filtrosParaUsar.regiaoAnatomica && filtrosParaUsar.regiaoConfirmada) params.set('regiao_confirmada', 'true')
-    filtrosParaUsar.termos.forEach((termo) => params.append('termos', token(termo)))
-    filtrosParaUsar.errosTecnicos.forEach((erro) => params.append('erros_tecnicos', erro))
+    const params = montarParamsBusca(filtrosParaUsar)
 
     // Antes nao mandava "limit" nenhum, entao o backend usava o padrao
     // (50) - "Selecionar todas" e a selecao em lote so fazem sentido
@@ -1413,11 +1424,11 @@ function PesquisaConteudo() {
                             role="button"
                             tabIndex={0}
                             aria-label={t('abrirImagemNumero', { numero: indice + 1 })}
-                            onClick={() => router.push(`/visualizar/${imagem.curation_id}`)}
+                            onClick={() => abrirDetalhe(imagem.curation_id)}
                             onKeyDown={(e) => {
                               if (e.key === 'Enter' || e.key === ' ') {
                                 e.preventDefault()
-                                router.push(`/visualizar/${imagem.curation_id}`)
+                                abrirDetalhe(imagem.curation_id)
                               }
                             }}
                             className="relative block h-full w-full cursor-pointer overflow-hidden rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"

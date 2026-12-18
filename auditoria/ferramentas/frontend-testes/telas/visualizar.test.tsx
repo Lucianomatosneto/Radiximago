@@ -16,7 +16,8 @@ import VisualizarImagemPage from '../../../../frontend/src/app/visualizar/[id]/p
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
 const roteador = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => roteador, usePathname: () => '/visualizar/2' }))
+const filtrosUrl = vi.hoisted(() => ({ query: '' }))
+vi.mock('next/navigation', () => ({ useRouter: () => roteador, usePathname: () => '/visualizar/2', useSearchParams: () => new URLSearchParams(filtrosUrl.query) }))
 vi.mock('../../../../frontend/src/components/Sidebar', () => ({ default: () => <nav aria-label="menu lateral" /> }))
 vi.mock('../../../../frontend/src/components/Topbar', () => ({ default: () => <header aria-label="barra do topo" /> }))
 vi.mock('../../../../frontend/src/components/Logo', () => ({ default: () => null }))
@@ -97,7 +98,10 @@ async function abrir(id: number, rotas: Record<string, Rota>) {
 const ABRIR_TELA_CHEIA = 'Abrir em tela cheia'
 const ohif = () => screen.queryByTitle('Visualizador OHIF') as HTMLIFrameElement | null
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  filtrosUrl.query = ''
+})
 afterEach(() => {
   cleanup()
   Reflect.deleteProperty(document, 'fullscreenElement')
@@ -166,7 +170,21 @@ describe('navegar', () => {
     await usuario.click(screen.getByRole('button', { name: 'estudo 3' }))
     expect(roteador.push).toHaveBeenLastCalledWith('/visualizar/3')
     await usuario.click(screen.getByRole('button', { name: '← Voltar para pesquisa' }))
-    expect(roteador.back).toHaveBeenCalled()
+    // 18/12 (auditoria #4): "Voltar" vai para a Pesquisa, nao history.back
+    // (que voltava para o caso anterior). Sem filtros na URL, vai para /pesquisa.
+    expect(roteador.push).toHaveBeenLastCalledWith('/pesquisa')
+  })
+
+  it('leva os filtros da busca: navegacao e "Voltar" mantem o filtro (auditoria #4/#5)', async () => {
+    const usuario = userEvent.setup()
+    filtrosUrl.query = 'tipo_radiografia=panoramica'
+    await abrir(2, rotasPadrao({ 'GET /search?tipo_radiografia=panoramica&limit=200': { corpo: { itens: LISTA } } }))
+    // navegar entre casos leva o mesmo filtro adiante
+    await usuario.click(screen.getByRole('button', { name: 'Próximo caso →' }))
+    expect(roteador.push).toHaveBeenLastCalledWith('/visualizar/3?tipo_radiografia=panoramica')
+    // "Voltar" reabre a Pesquisa com o mesmo filtro (nao a lista inteira)
+    await usuario.click(screen.getByRole('button', { name: '← Voltar para pesquisa' }))
+    expect(roteador.push).toHaveBeenLastCalledWith('/pesquisa?tipo_radiografia=panoramica')
   })
 
   it('na primeira e na ultima, o botao do lado sem caso fica desligado', async () => {
