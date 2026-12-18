@@ -3305,7 +3305,23 @@
         "trocarFoto": "Change photo",
         "erroAbrir": "Could not open this photo. Try another one.",
         "erroGerar": "Could not prepare the photo. Try again."
-      }
+      },
+      "semFotos": "No photos in the batch yet. Take a photo or choose from your computer.",
+      "escolherComputador": "Choose from computer",
+      "naRemessa": "{n} in the batch",
+      "revisarEnviar": "Review and send",
+      "adicionarMais": "Add more photos",
+      "confirmacaoRemessa": "I confirm the images do not show data that identifies the patient.",
+      "enviarTodas": "Send all ({n})",
+      "enviandoProgresso": "Sending {i} of {n}…",
+      "removerFoto": "Remove photo {i}",
+      "resumoRemessa": "{ok} of {n} sent.",
+      "enviarMais": "Send more photos",
+      "recebidas": "Photos received.",
+      "semFotosEnviar": "Add at least one photo.",
+      "limiteHora": "You reached this hour's sending limit. Try the rest later.",
+      "algunsFalharam": "Some photos were not sent. They are still in the batch; try again.",
+      "limiteRemessa": "Maximum of {n} photos per batch."
     },
     "jaExistente": "This image is already in Radix (repeated file). No new copy was created.",
     "tipoExame": {

@@ -3305,7 +3305,23 @@
         "trocarFoto": "Changer de photo",
         "erroAbrir": "Impossible d’ouvrir cette photo. Essayez-en une autre.",
         "erroGerar": "Impossible de préparer la photo. Réessayez."
-      }
+      },
+      "semFotos": "Aucune photo dans le lot pour l'instant. Prenez une photo ou choisissez depuis l'ordinateur.",
+      "escolherComputador": "Choisir depuis l'ordinateur",
+      "naRemessa": "{n} dans le lot",
+      "revisarEnviar": "Vérifier et envoyer",
+      "adicionarMais": "Ajouter d'autres photos",
+      "confirmacaoRemessa": "Je confirme que les images ne montrent aucune donnée identifiant le patient.",
+      "enviarTodas": "Tout envoyer ({n})",
+      "enviandoProgresso": "Envoi de {i} sur {n}…",
+      "removerFoto": "Retirer la photo {i}",
+      "resumoRemessa": "{ok} sur {n} envoyées.",
+      "enviarMais": "Envoyer plus de photos",
+      "recebidas": "Photos reçues.",
+      "semFotosEnviar": "Ajoutez au moins une photo.",
+      "limiteHora": "Vous avez atteint la limite d'envois de cette heure. Réessayez le reste plus tard.",
+      "algunsFalharam": "Certaines photos n'ont pas été envoyées. Elles restent dans le lot ; réessayez.",
+      "limiteRemessa": "Maximum de {n} photos par lot."
     },
     "jaExistente": "Cette image est déjà dans Radix (fichier répété). Aucune nouvelle copie n’a été créée.",
     "tipoExame": {

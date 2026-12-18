@@ -222,7 +222,7 @@ export default function EnviarImagemPage() {
               </button>
               <button type="button" onClick={() => setModoFoto('galeria')} data-teste="entrada-galeria"
                       className="flex flex-col items-center gap-1.5 rounded-xl border-2 border-dashed border-base-border px-3 py-4 text-sm font-medium text-ink transition hover:border-brand hover:bg-brand/5">
-                <Images aria-hidden="true" className="h-6 w-6 text-brand" /> {t('foto.escolherGaleria')}
+                <Images aria-hidden="true" className="h-6 w-6 text-brand" /> {t('foto.escolherComputador')}
               </button>
               <button type="button" onClick={() => entradaArquivo.current?.click()} data-teste="entrada-dicom"
                       className="flex flex-col items-center gap-1.5 rounded-xl border-2 border-dashed border-base-border px-3 py-4 text-sm font-medium text-ink transition hover:border-brand hover:bg-brand/5">

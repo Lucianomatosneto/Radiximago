@@ -3305,7 +3305,23 @@
         "trocarFoto": "Cambiar foto",
         "erroAbrir": "No fue posible abrir esta foto. Pruebe otra.",
         "erroGerar": "No fue posible preparar la foto. Intente de nuevo."
-      }
+      },
+      "semFotos": "Aún no hay fotos en el lote. Toma una foto o elige desde la computadora.",
+      "escolherComputador": "Elegir desde la computadora",
+      "naRemessa": "{n} en el lote",
+      "revisarEnviar": "Revisar y enviar",
+      "adicionarMais": "Agregar más fotos",
+      "confirmacaoRemessa": "Confirmo que las imágenes no muestran datos que identifiquen al paciente.",
+      "enviarTodas": "Enviar todas ({n})",
+      "enviandoProgresso": "Enviando {i} de {n}…",
+      "removerFoto": "Quitar foto {i}",
+      "resumoRemessa": "{ok} de {n} enviadas.",
+      "enviarMais": "Enviar más fotos",
+      "recebidas": "Fotos recibidas.",
+      "semFotosEnviar": "Agrega al menos una foto.",
+      "limiteHora": "Alcanzaste el límite de envíos de esta hora. Intenta el resto más tarde.",
+      "algunsFalharam": "Algunas fotos no se enviaron. Siguen en el lote; inténtalo de nuevo.",
+      "limiteRemessa": "Máximo de {n} fotos por lote."
     },
     "jaExistente": "Esta imagen ya está en Radix (archivo repetido). No se creó ninguna copia nueva.",
     "tipoExame": {
