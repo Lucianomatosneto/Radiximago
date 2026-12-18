@@ -278,9 +278,11 @@ export default function LoginPage() {
           {/* 18/12/2026: marca no canto superior esquerdo - SIMBOLO com fundo
               transparente + texto em HTML (30% maior), sem "da unidade a
               universalidade" e sem a logo pequena. Fica dentro do <h1>. */}
-          <h1 className="flex items-center gap-5">
-            {/* 18/12/2026: simbolo ORIGINAL em VETOR (tres camadas), limpo e sem
-                emenda (sem planeta/espermatozoide, sem cortar canto); +30% */}
+          {/* 18/12/2026: marca EMPILHADA e grande, para ocupar o espaco -
+              simbolo em cima, "RADIX IMAGO" e a frase embaixo */}
+          <div className="flex flex-col items-start">
+            {/* simbolo ORIGINAL em VETOR (tres camadas), limpo e sem emenda
+                (sem planeta/espermatozoide, sem cortar canto) */}
             <Image
               src="/assets/logo-radix-imago-icone.svg"
               alt=""
@@ -288,19 +290,19 @@ export default function LoginPage() {
               width={512}
               height={512}
               priority
-              className="h-[182px] w-[182px] shrink-0 drop-shadow-[0_0_24px_rgba(45,212,191,0.42)] sm:h-[229px] sm:w-[229px]"
+              className="h-[200px] w-[200px] drop-shadow-[0_0_26px_rgba(45,212,191,0.44)] sm:h-[248px] sm:w-[248px]"
             />
             {/* degrade animado (branco -> verde-agua -> turquesa -> azul claro);
                 sem text-shadow, que apareceria por dentro do texto transparente */}
-            <span className="titulo-login-animado block text-[44px] font-extrabold leading-none tracking-wide sm:text-[54px]">
+            <h1 className="titulo-login-animado mt-4 block text-[60px] font-extrabold leading-none tracking-wide sm:text-[76px]">
               RÁDIX IMAGO
-            </span>
-          </h1>
-          {/* descricao: ocupa mais a direita (ate perto do globo), em linha unica
-              no desktop; cor teal da cena, nao roxa */}
-          <p className="mt-4 text-[18px] font-medium uppercase tracking-[0.18em] text-[#99f6e4]/90 sm:text-[20px] lg:whitespace-nowrap" style={sombraTexto}>
-            {t('tituloDestaque1')} {t('tituloDestaque2')}
-          </p>
+            </h1>
+            {/* descricao: ocupa mais a direita (ate perto do globo), linha unica
+                no desktop; cor teal da cena, nao roxa */}
+            <p className="mt-4 text-[22px] font-medium uppercase tracking-[0.18em] text-[#99f6e4]/90 sm:text-[26px] lg:whitespace-nowrap" style={sombraTexto}>
+              {t('tituloDestaque1')} {t('tituloDestaque2')}
+            </p>
+          </div>
 
           <div className="mt-[42vh] lg:hidden" aria-hidden="true" />
 
@@ -336,12 +338,12 @@ export default function LoginPage() {
               </div>
             </form>
           ) : (
-          <form method="post" onSubmit={handleSubmit} noValidate className="mt-8 flex max-w-[430px] flex-col gap-4 lg:mt-10">
-              {/* 18/12/2026: e-mail e senha numa CAIXA com HOLOFOTE, igual as
-                  telas de busca/curadoria - cartao com borda + campos em caixa;
-                  o campo em foco acende em teal e o outro apaga */}
+          <form method="post" onSubmit={handleSubmit} noValidate className="mt-8 flex max-w-[540px] flex-col gap-4 lg:mt-10">
+              {/* 18/12/2026: e-mail e senha LADO A LADO numa CAIXA com HOLOFOTE,
+                  igual as telas de busca/curadoria - cartao com borda + campos em
+                  caixa; o campo em foco acende em teal e o outro apaga */}
               <div className="busca-holofote rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-xs">
-              <div className="grade-busca flex flex-col gap-3">
+              <div className="grade-busca grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
               <div>
                 <label htmlFor="email" className="mb-1.5 block text-[13px] font-medium text-slate-200" style={sombraTexto}>{t('email')}</label>
                 <input id="email" name="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={caixaCampo} placeholder={t('emailPlaceholder')} />
