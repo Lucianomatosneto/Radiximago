@@ -14,7 +14,7 @@ function estudoDaUrl(url: string | null): string | null {
   }
 }
 import { useTranslations } from 'next-intl'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Sidebar from '../../../components/Sidebar'
 import Topbar from '../../../components/Topbar'
 import { ChipList } from '../../../components/detalhe/Chip'
@@ -70,6 +70,12 @@ interface ImagemDidatica {
 export default function VisualizarImagemPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter()
   const curationId = Number(use(params).id)
+  // Filtros da busca que trouxe o usuario ate aqui (vem na URL, montados pela
+  // Pesquisa). Mantem a lista restrita ao conjunto filtrado ("Caso X de N"),
+  // leva o filtro ao navegar entre casos e faz o "Voltar" reabrir a Pesquisa
+  // com o mesmo filtro. Vazio = acesso direto (comportamento antigo: lista toda).
+  const filtrosBusca = useSearchParams()
+  const filtrosQuery = filtrosBusca.toString()
   const t = useTranslations('VisualizarImagem')
   const tComum = useTranslations('Comum')
   const tOpcoes = useTranslations('Pesquisa.opcoes')
@@ -158,10 +164,13 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
     setErro('')
     try {
       // Nao existe endpoint de busca por id unico neste conjunto publico -
-      // reaproveitamos /search (sem filtros, limite maximo permitido) e
-      // localizamos o item pelo curation_id na resposta. A mesma lista
-      // tambem alimenta a navegacao "Caso anterior / Proximo caso".
-      const resposta = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/search?limit=200`, {
+      // reaproveitamos /search e localizamos o item pelo curation_id na
+      // resposta. A mesma lista alimenta a navegacao "Caso anterior / Proximo".
+      // Levamos os MESMOS filtros da busca de origem (vindos na URL), para a
+      // lista ser so o conjunto filtrado ("Caso X de N" correto). Sem filtros
+      // (acesso direto), cai no comportamento antigo: a lista inteira.
+      const prefixoFiltros = filtrosQuery ? `${filtrosQuery}&` : ''
+      const resposta = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/search?${prefixoFiltros}limit=200`, {
         credentials: 'include',
       })
       if (resposta.status === 401) {
@@ -195,7 +204,8 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
 
   function irPara(indice: number) {
     const alvo = lista[indice]
-    if (alvo) router.push(`/visualizar/${alvo.curation_id}`)
+    // leva os mesmos filtros adiante, para a navegacao seguir no conjunto filtrado
+    if (alvo) router.push(`/visualizar/${alvo.curation_id}${filtrosQuery ? `?${filtrosQuery}` : ''}`)
   }
 
   // Anexa o SeriesInstanceUID da serie selecionada na coluna de series ao
@@ -254,7 +264,7 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
               podeProxima={podeProxima}
               onAnterior={() => irPara(indiceAtual - 1)}
               onProxima={() => irPara(indiceAtual + 1)}
-              onVoltar={() => router.back()}
+              onVoltar={() => router.push(`/pesquisa${filtrosQuery ? `?${filtrosQuery}` : ''}`)}
             />
           )}
 
@@ -273,7 +283,10 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
                   largura minima garantida pra imagem nao ficar pequena -
                   em telas mais estreitas a linha toda rola na horizontal
                   em vez de espremer o visualizador. */}
-              <div className="flex flex-1 flex-col gap-4 overflow-x-auto lg:flex-row lg:items-start">
+              {/* 18/12: lado a lado so a partir de xl (>=1280px); abaixo disso
+                  empilha em 1 coluna, senao o visualizador (min 480px) + a
+                  ficha estouravam a largura e cortavam a direita (auditoria #3) */}
+              <div className="flex flex-1 flex-col gap-4 overflow-x-auto xl:flex-row xl:items-start">
                 {/* COLUNA - Exames encontrados na pesquisa (clicar abre
                     outro exame, alem dos botoes Caso anterior/Proximo). */}
                 <ColunaEstudos
