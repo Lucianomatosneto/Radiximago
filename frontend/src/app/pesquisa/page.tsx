@@ -631,6 +631,15 @@ function PesquisaConteudo() {
         const motivo = await extrairErro(resposta, t('erroPesquisaGenerico'))
         setPodeTentarDeNovo(errouServidor(resposta.status))
         setErro(errouServidor(resposta.status) ? `${t('servidorOcupado')} ${motivo === t('erroPesquisaGenerico') ? '' : motivo}`.trim() : motivo)
+        // 18/12 (auditoria #8): erro de validacao (ex.: idade min > max, 422)
+        // nao pode deixar o resultado ANTIGO na tela com a mensagem de erro.
+        // Limpa a lista; num erro de servidor (5xx, com "tentar de novo")
+        // preserva o que ja estava para o usuario nao perder a visao.
+        if (!errouServidor(resposta.status)) {
+          setResultados([])
+          setTotalResultados(0)
+          setSelecionados([])
+        }
         return
       }
       setPodeTentarDeNovo(false)

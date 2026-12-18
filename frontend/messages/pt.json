@@ -2382,7 +2382,7 @@
     "desfazer": "Desfazer",
     "rodape": "Salva como rascunho • aprovar continua manual",
     "aConferir": "{quantidade} a conferir",
-    "indisponivel": "Serviço de voz indisponível. Verifique se o container radix-whisper está ligado.",
+    "indisponivel": "Ditado por voz indisponível no momento.",
     "semSuporte": "Este navegador não permite gravar áudio.",
     "semPermissao": "Sem acesso ao microfone. Permita o uso do microfone para este site.",
     "erroTranscrever": "Não foi possível transcrever o áudio.",

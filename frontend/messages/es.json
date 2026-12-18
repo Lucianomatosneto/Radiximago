@@ -2382,7 +2382,7 @@
     "desfazer": "Deshacer",
     "rodape": "Se guarda como borrador • aprobar sigue siendo manual",
     "aConferir": "{quantidade} por revisar",
-    "indisponivel": "Servicio de voz no disponible. Verifique que el contenedor radix-whisper esté encendido.",
+    "indisponivel": "El dictado por voz no está disponible en este momento.",
     "semSuporte": "Este navegador no permite grabar audio.",
     "semPermissao": "Sin acceso al micrófono. Permita el uso del micrófono para este sitio.",
     "erroTranscrever": "No fue posible transcribir el audio.",
