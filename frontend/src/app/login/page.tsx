@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
+import Image from 'next/image'
 import Logo from '../../components/Logo'
 import SeletorIdioma from '../../components/SeletorIdioma'
 import CenaLogin from '../../components/login/CenaLogin'
@@ -273,11 +274,18 @@ export default function LoginPage() {
           aria-label={t('acessoSistema')}
           className="flex flex-col lg:fixed lg:bottom-9 lg:left-0 lg:top-12 lg:w-[640px] lg:justify-[safe_center] lg:overflow-y-auto lg:px-[clamp(40px,6vw,96px)]"
         >
-          {/* degrade animado nas letras (globals.css, 10/11/2026); sem sombra,
-              que apareceria por dentro do texto transparente */}
-          <h1 className="titulo-login-animado text-4xl font-semibold leading-[1.02] tracking-[-0.035em] lg:text-[clamp(38px,3.6vw,58px)]">
-            {t('tituloDestaque1')}
-            <span className="block">{t('tituloDestaque2')}</span>
+          {/* 18/12/2026: a marca conceitual (arte aprovada) substitui a frase.
+              A imagem ja traz o simbolo + "RADIX IMAGO" + as duas frases. Fica
+              dentro do <h1> (heading da pagina); o alt e o nome acessivel. */}
+          <h1 className="w-full max-w-[520px]">
+            <Image
+              src="/assets/marca-radix-imago.png"
+              alt={`${t('tituloDestaque1')} ${t('tituloDestaque2')}`}
+              width={1536}
+              height={1024}
+              priority
+              className="h-auto w-full"
+            />
           </h1>
 
           <div className="mt-[42vh] lg:hidden" aria-hidden="true" />
@@ -315,6 +323,10 @@ export default function LoginPage() {
             </form>
           ) : (
           <form method="post" onSubmit={handleSubmit} noValidate className="mt-8 flex max-w-[430px] flex-col gap-4 lg:mt-10">
+              {/* 18/12/2026: e-mail e senha com o mesmo HOLOFOTE das telas de
+                  busca/curadoria - o campo em foco acende em teal e o outro apaga */}
+              <div className="busca-holofote">
+              <div className="grade-busca flex flex-col gap-4">
               <div>
                 <label htmlFor="email" className="block text-[13px] font-medium text-slate-200" style={sombraTexto}>{t('email')}</label>
                 <input id="email" name="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={campo} placeholder={t('emailPlaceholder')} />
@@ -343,6 +355,8 @@ export default function LoginPage() {
                   </button>
                 </div>
               </div>
+              </div>
+              </div>
               {erro && (
                 <p className="rounded-md bg-red-950/70 px-3 py-2 text-sm text-red-200" role="alert">{erro}</p>
               )}
@@ -369,16 +383,6 @@ export default function LoginPage() {
             </form>
           )}
 
-          <Link
-            href="/conheca"
-            className="group mt-6 inline-flex items-center gap-2 text-[13.5px] font-medium text-brand-300 transition hover:text-brand-hover"
-            style={sombraTexto}
-          >
-            {t('conhecaRadix')}
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true">
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </Link>
         </section>
 
         {/* 29/11/2026 (relatorio, ponto 03): a barra de controles do globo
@@ -403,12 +407,14 @@ export default function LoginPage() {
             (hemisferio/continente) no canto inferior direito */}
       </div>
 
-      {/* rodape: aviso sobre as imagens ilustrativas */}
-      <footer className="fixed inset-x-0 bottom-0 z-20 flex h-9 items-center gap-2 border-t border-white/10 bg-black/70 px-4 text-[11.5px] text-slate-400 backdrop-blur-xs">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
-          <path d="M12 3 4.5 6v6c0 4.5 3.2 7.8 7.5 9 4.3-1.2 7.5-4.5 7.5-9V6z" />
-        </svg>
-        <span className="truncate">{t('avisoIA')}</span>
+      {/* rodape: "Conheca o Radix Imago" na margem inferior esquerda + Termos a direita */}
+      <footer className="fixed inset-x-0 bottom-0 z-20 flex h-9 items-center gap-2 border-t border-white/10 bg-black/70 px-4 text-[12px] text-slate-300 backdrop-blur-xs">
+        <Link href="/conheca" className="group inline-flex items-center gap-1.5 font-medium text-brand-300 transition hover:text-brand-hover">
+          {t('conhecaRadix')}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </Link>
         {/* Termos de Uso e Politica de Privacidade: sempre disponiveis, sem login */}
         <a href="/termos" className="ml-auto shrink-0 text-slate-300 underline hover:text-white">{t('linkTermos')}</a>
       </footer>
