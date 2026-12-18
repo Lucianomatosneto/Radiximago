@@ -263,9 +263,9 @@ export default function LoginPage() {
       <style>{'@keyframes etiquetaEntra{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.etiqueta-area{animation:none!important}}'}</style>
       <CenaLogin controleRef={controleRef} aoMudarFoco={aoMudarFoco} />
 
-      {/* barra superior: so o idioma (a marca agora fica no canto superior
-          esquerdo da coluna, 18/12/2026 - sem a logo pequena duplicada) */}
-      <header className="relative z-20 flex h-12 items-center justify-end border-b border-white/10 bg-black/60 px-4 backdrop-blur-xs lg:fixed lg:inset-x-0 lg:top-0">
+      {/* barra superior: verde proximo da margem inferior da tela (#0B5E58);
+          so o idioma (a marca fica no canto superior esquerdo da coluna) */}
+      <header className="relative z-20 flex h-12 items-center justify-end border-b border-teal-300/20 bg-[#0B5E58]/80 px-4 backdrop-blur-xs lg:fixed lg:inset-x-0 lg:top-0">
         <SeletorIdioma />
       </header>
 
@@ -279,14 +279,16 @@ export default function LoginPage() {
               transparente + texto em HTML (30% maior), sem "da unidade a
               universalidade" e sem a logo pequena. Fica dentro do <h1>. */}
           <h1 className="flex items-center gap-5">
+            {/* 18/12/2026: simbolo ORIGINAL limpo (tres camadas), SEM planeta
+                nem espermatozoide, +30% de tamanho (so o simbolo) */}
             <Image
-              src="/assets/simbolo-radix-imago.png"
+              src="/assets/logo-radix-imago-icone.svg"
               alt=""
               aria-hidden
-              width={610}
-              height={610}
+              width={512}
+              height={512}
               priority
-              className="h-[108px] w-[108px] shrink-0 drop-shadow-[0_0_22px_rgba(45,212,191,0.4)] sm:h-[135px] sm:w-[135px]"
+              className="h-[140px] w-[140px] shrink-0 drop-shadow-[0_0_22px_rgba(45,212,191,0.4)] sm:h-[176px] sm:w-[176px]"
             />
             <span>
               {/* degrade animado nas cores anteriores (branco -> verde-agua ->
@@ -295,7 +297,8 @@ export default function LoginPage() {
               <span className="titulo-login-animado block text-[44px] font-extrabold leading-none tracking-wide sm:text-[54px]">
                 RÁDIX IMAGO
               </span>
-              <span className="mt-3 block text-[18px] font-medium uppercase tracking-[0.16em] text-brand-300/90 sm:text-[20px]" style={sombraTexto}>
+              {/* descricao alinhada a cena (verde-agua do degrade), nao roxa */}
+              <span className="mt-3 block text-[18px] font-medium uppercase tracking-[0.16em] text-[#99f6e4]/90 sm:text-[20px]" style={sombraTexto}>
                 {t('tituloDestaque1')} {t('tituloDestaque2')}
               </span>
             </span>
