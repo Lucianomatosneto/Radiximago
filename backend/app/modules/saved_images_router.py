@@ -19,7 +19,7 @@ from app.core.config import settings
 from app.modules.achados import erros_por_ficha
 from app.modules.auth import obter_usuario_atual
 from app.modules.users import User
-from app.modules.orthanc_references import OrthancReference
+from app.modules.orthanc_references import OrthancReference, contar_cortes
 from app.modules.curations import Curation, StatusCuradoria
 from app.modules.saved_images import SavedImage
 from app.modules.segmentacoes import contar_por_ficha
@@ -109,6 +109,8 @@ def listar_imagens_salvas(
     erros = erros_por_ficha(db, [r[1].id for r in resultados])
     # estruturas pintadas pelo curador (icone de pintura no quadrado)
     segmentacoes = contar_por_ficha(db, [r[1].id for r in resultados])
+    # contagem real de cortes: o visor decide volume por ela, nao pelo rotulo
+    cortes = contar_cortes(db, [r[2] for r in resultados])
     itens = []
     for salva, ficha, ref in resultados:
         if ref.study_instance_uid:
@@ -131,6 +133,8 @@ def listar_imagens_salvas(
             "descricao_didatica": ficha.descricao_didatica,
             "erros_tecnicos": erros.get(ficha.id, []),
             "viewer_url": viewer_url,
+            "em_volume": ref.em_volume,
+            "cortes": cortes[ref.id],
             "salvo_em": salva.criado_em.isoformat() if salva.criado_em else None,
         })
 

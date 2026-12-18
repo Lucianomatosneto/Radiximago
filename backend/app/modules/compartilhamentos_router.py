@@ -49,7 +49,7 @@ from app.modules.audit_logs import AuditLog
 from app.modules.auth import obter_usuario_atual
 from app.modules.compartilhamentos import CompartilhamentoImagem
 from app.modules.curations import Curation, StatusCuradoria
-from app.modules.orthanc_references import OrthancReference
+from app.modules.orthanc_references import OrthancReference, contar_cortes
 from app.modules.users import User
 from app.modules.segmentacoes import contar_por_ficha
 from app.modules.curation.schemas import Marcacao
@@ -316,6 +316,8 @@ def listar_recebidas(
     resultados = _recebidas_query(db, usuario).order_by(CompartilhamentoImagem.criado_em.desc()).all()
     erros = erros_por_ficha(db, [r[1].id for r in resultados])
     segmentacoes = contar_por_ficha(db, [r[1].id for r in resultados])
+    # contagem real de cortes: o visor decide volume por ela, nao pelo rotulo
+    cortes = contar_cortes(db, [r[2] for r in resultados])
     itens = []
     for comp, ficha, ref, remetente in resultados:
         viewer_url = (
@@ -348,6 +350,8 @@ def listar_recebidas(
             "descricao_didatica": ficha.descricao_didatica,
             "erros_tecnicos": erros.get(ficha.id, []),
             "viewer_url": viewer_url,
+            "em_volume": ref.em_volume,
+            "cortes": cortes[ref.id],
         })
     return {"quantidade": len(itens), "itens": itens}
 

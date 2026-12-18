@@ -49,6 +49,8 @@ const OPCOES_QUALIDADE_TECNICA = ['otima', 'boa', 'regular', 'insatisfatoria']
 interface ImagemDidatica {
   curation_id: number
   tipo_radiografia: string | null
+  /** nº real de cortes do exame (1 = 2D; >1 = volume) - decide o visor */
+  cortes?: number | null
   achado_principal: string | null
   dentes: number[] | null
   achados_detalhe: string | null

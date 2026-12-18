@@ -210,6 +210,8 @@ interface ResultadoImagem {
   orthanc_id: string
   modalidade: string
   tipo_radiografia: string | null
+  /** nº real de cortes do exame (1 = 2D; >1 = volume) - decide o visor */
+  cortes?: number | null
   dentes: number[] | null
   achado_principal: string | null
   achados_detalhe: string | null
@@ -672,6 +674,7 @@ function PesquisaConteudo() {
       numero,
       descricao_didatica: imagem.descricao_didatica,
       tipo_radiografia: imagem.tipo_radiografia,
+      cortes: imagem.cortes,
       viewer_url: imagem.viewer_url,
       achados_detalhe: imagem.achados_detalhe,
       alteracoes_observadas: imagem.alteracoes_observadas,
