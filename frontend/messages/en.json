@@ -2382,7 +2382,7 @@
     "desfazer": "Undo",
     "rodape": "Saved as draft • approving stays manual",
     "aConferir": "{quantidade} to review",
-    "indisponivel": "Voice service unavailable. Check that the radix-whisper container is running.",
+    "indisponivel": "Voice dictation is unavailable right now.",
     "semSuporte": "This browser cannot record audio.",
     "semPermissao": "No microphone access. Allow microphone use for this site.",
     "erroTranscrever": "Could not transcribe the audio.",

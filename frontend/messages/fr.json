@@ -2382,7 +2382,7 @@
     "desfazer": "Annuler",
     "rodape": "Enregistré comme brouillon • l’approbation reste manuelle",
     "aConferir": "{quantidade} à vérifier",
-    "indisponivel": "Service vocal indisponible. Vérifiez que le conteneur radix-whisper est allumé.",
+    "indisponivel": "La dictée vocale est indisponible pour le moment.",
     "semSuporte": "Ce navigateur ne permet pas d’enregistrer de l’audio.",
     "semPermissao": "Pas d’accès au micro. Autorisez l’usage du micro pour ce site.",
     "erroTranscrever": "Impossible de transcrire l’audio.",
