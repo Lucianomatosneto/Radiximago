@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import Image from 'next/image'
-import Logo from '../../components/Logo'
 import SeletorIdioma from '../../components/SeletorIdioma'
 import CenaLogin from '../../components/login/CenaLogin'
 import type { ControleCena } from '../../components/login/motorCenaLogin'
@@ -262,9 +261,9 @@ export default function LoginPage() {
       <style>{'@keyframes etiquetaEntra{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.etiqueta-area{animation:none!important}}'}</style>
       <CenaLogin controleRef={controleRef} aoMudarFoco={aoMudarFoco} />
 
-      {/* barra superior: marca e idioma */}
-      <header className="relative z-20 flex h-12 items-center justify-between border-b border-white/10 bg-black/60 px-4 backdrop-blur-xs lg:fixed lg:inset-x-0 lg:top-0">
-        <Logo variante="navbar" className="[&_span]:text-white" />
+      {/* barra superior: so o idioma (a marca agora fica no canto superior
+          esquerdo da coluna, 18/12/2026 - sem a logo pequena duplicada) */}
+      <header className="relative z-20 flex h-12 items-center justify-end border-b border-white/10 bg-black/60 px-4 backdrop-blur-xs lg:fixed lg:inset-x-0 lg:top-0">
         <SeletorIdioma />
       </header>
 
@@ -272,20 +271,29 @@ export default function LoginPage() {
         {/* coluna esquerda: titulo, acesso e caracteristicas */}
         <section
           aria-label={t('acessoSistema')}
-          className="flex flex-col lg:fixed lg:bottom-9 lg:left-0 lg:top-12 lg:w-[640px] lg:justify-[safe_center] lg:overflow-y-auto lg:px-[clamp(40px,6vw,96px)]"
+          className="flex flex-col lg:fixed lg:bottom-9 lg:left-0 lg:top-12 lg:w-[640px] lg:justify-start lg:overflow-y-auto lg:pl-8 lg:pr-[clamp(40px,6vw,96px)] lg:pt-6"
         >
-          {/* 18/12/2026: a marca conceitual (arte aprovada) substitui a frase.
-              A imagem ja traz o simbolo + "RADIX IMAGO" + as duas frases. Fica
-              dentro do <h1> (heading da pagina); o alt e o nome acessivel. */}
-          <h1 className="w-full max-w-[520px]">
+          {/* 18/12/2026: marca no canto superior esquerdo - SIMBOLO com fundo
+              transparente + texto em HTML (destaque maior), sem "da unidade a
+              universalidade" e sem a logo pequena. Fica dentro do <h1>. */}
+          <h1 className="flex items-center gap-3.5">
             <Image
-              src="/assets/marca-radix-imago.png"
-              alt={`${t('tituloDestaque1')} ${t('tituloDestaque2')}`}
-              width={1536}
-              height={1024}
+              src="/assets/simbolo-radix-imago.png"
+              alt=""
+              aria-hidden
+              width={610}
+              height={610}
               priority
-              className="h-auto w-full"
+              className="h-16 w-16 shrink-0 drop-shadow-[0_0_18px_rgba(45,212,191,0.35)] sm:h-20 sm:w-20"
             />
+            <span>
+              <span className="block text-[26px] font-extrabold leading-none tracking-wide sm:text-[32px]" style={sombraTexto}>
+                <span className="text-white">RÁDIX</span> <span className="text-brand-300">IMAGO</span>
+              </span>
+              <span className="mt-2 block text-[11px] font-medium uppercase tracking-[0.16em] text-brand-300/90 sm:text-[12.5px]" style={sombraTexto}>
+                {t('tituloDestaque1')} {t('tituloDestaque2')}
+              </span>
+            </span>
           </h1>
 
           <div className="mt-[42vh] lg:hidden" aria-hidden="true" />
