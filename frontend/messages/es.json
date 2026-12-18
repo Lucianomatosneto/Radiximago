@@ -192,8 +192,8 @@
     "naoDiagnostico": "Plataforma académica para enseñanza e investigación. No está destinada al diagnóstico ni sustituye la historia clínica o el PACS clínico."
   },
   "Login": {
-    "tituloDestaque1": "Base inteligente de imágenes",
-    "tituloDestaque2": "enseñanza e investigación",
+    "tituloDestaque1": "Biblioteca global de imágenes",
+    "tituloDestaque2": "para enseñanza e investigación",
     "bemVindo": "Bienvenido",
     "email": "Correo electrónico",
     "senha": "Contraseña",
@@ -209,10 +209,7 @@
     "erroCredenciais": "Correo o contraseña incorrectos",
     "erroGenerico": "No fue posible entrar. Intente de nuevo más tarde.",
     "altIlustracao": "Ilustración de anatomía dental en rayos X",
-    "apresentacao": "Presentación",
     "acessoSistema": "Acceso al sistema",
-    "caracteristicaAnonimizadas": "Imágenes anonimizadas",
-    "caracteristicaCuradas": "Curadas por especialistas",
     "primeiroAcesso": "Primer acceso",
     "avisoIA": "Imágenes ilustrativas generadas por IA. Uso exclusivo para enseñanza e investigación; no destinado al diagnóstico clínico.",
     "areaRadiologia": "Radiología médica",

@@ -54,18 +54,6 @@ const FUNDO =
   'radial-gradient(70% 45% at 50% 100%, rgba(45,212,191,.45), transparent 70%),' +
   'linear-gradient(180deg, #000 0%, #000 38%, #032826 70%, #0B5E58 100%)'
 
-function Icone({ tipo }: { tipo: 'escudo' | 'pessoa' | 'rota' }) {
-  return (
-    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-brand-300/40 bg-brand/10 text-brand-300">
-      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        {tipo === 'escudo' && (<><path d="M12 3 4.5 6v6c0 4.5 3.2 7.8 7.5 9 4.3-1.2 7.5-4.5 7.5-9V6z" /><path d="m9 12 2 2 4-4" /></>)}
-        {tipo === 'pessoa' && (<><circle cx="12" cy="8" r="4" /><path d="M5 21c.8-3.5 3.6-6 7-6s6.2 2.5 7 6" /></>)}
-        {tipo === 'rota' && (<><circle cx="6" cy="18" r="2.2" /><circle cx="18" cy="6" r="2.2" /><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8" /></>)}
-      </svg>
-    </span>
-  )
-}
-
 export default function LoginPage() {
   const t = useTranslations('Login')
   const tComum = useTranslations('Comum')
@@ -327,15 +315,7 @@ export default function LoginPage() {
             </form>
           ) : (
           <form method="post" onSubmit={handleSubmit} noValidate className="mt-8 flex max-w-[430px] flex-col gap-4 lg:mt-10">
-              <div className="flex flex-wrap justify-end gap-x-4 gap-y-1 text-[13px]">
-                <Link href="/solicitar-acesso" className="text-blue-400 hover:text-blue-300 hover:underline" style={sombraTexto}>
-                  {t('primeiroAcesso')}
-                </Link>
-                <Link href="/instituicao/cadastro" className="text-blue-400 hover:text-blue-300 hover:underline" style={sombraTexto}>
-                  {t('cadastrarInstituicao')}
-                </Link>
-              </div>
-              <div className="-mt-3">
+              <div>
                 <label htmlFor="email" className="block text-[13px] font-medium text-slate-200" style={sombraTexto}>{t('email')}</label>
                 <input id="email" name="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={campo} placeholder={t('emailPlaceholder')} />
               </div>
@@ -363,10 +343,6 @@ export default function LoginPage() {
                   </button>
                 </div>
               </div>
-              <div className="flex justify-end text-[13px]">
-                <Link href="/esqueci-senha" className="text-blue-400 hover:text-blue-300 hover:underline" style={sombraTexto}>{t('esqueciSenha')}</Link>
-              </div>
-  
               {erro && (
                 <p className="rounded-md bg-red-950/70 px-3 py-2 text-sm text-red-200" role="alert">{erro}</p>
               )}
@@ -383,13 +359,15 @@ export default function LoginPage() {
                   </svg>
                 )}
               </button>
+
+              {/* 18/12/2026: os tres links lado a lado, abaixo do botao Entrar */}
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
+                <Link href="/solicitar-acesso" className="text-blue-400 hover:text-blue-300 hover:underline" style={sombraTexto}>{t('primeiroAcesso')}</Link>
+                <Link href="/instituicao/cadastro" className="text-blue-400 hover:text-blue-300 hover:underline" style={sombraTexto}>{t('cadastrarInstituicao')}</Link>
+                <Link href="/esqueci-senha" className="text-blue-400 hover:text-blue-300 hover:underline" style={sombraTexto}>{t('esqueciSenha')}</Link>
+              </div>
             </form>
           )}
-
-          <ul className="mt-10 flex max-w-[460px] flex-wrap gap-x-6 gap-y-2 text-[13.5px] text-slate-200" aria-label={t('apresentacao')} style={sombraTexto}>
-            <li className="flex items-center gap-2.5"><Icone tipo="escudo" />{t('caracteristicaAnonimizadas')}</li>
-            <li className="flex items-center gap-2.5"><Icone tipo="pessoa" />{t('caracteristicaCuradas')}</li>
-          </ul>
 
           <Link
             href="/conheca"

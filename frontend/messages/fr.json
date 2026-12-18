@@ -192,8 +192,8 @@
     "naoDiagnostico": "Plateforme académique pour l’enseignement et la recherche. Non destinée au diagnostic ; ne remplace ni le dossier médical ni un PACS clinique."
   },
   "Login": {
-    "tituloDestaque1": "Base d’images intelligente",
-    "tituloDestaque2": "enseignement et recherche",
+    "tituloDestaque1": "Bibliothèque mondiale d'images",
+    "tituloDestaque2": "pour l'enseignement et la recherche",
     "bemVindo": "Bienvenue",
     "email": "E-mail",
     "senha": "Mot de passe",
@@ -209,10 +209,7 @@
     "erroCredenciais": "E-mail ou mot de passe incorrect",
     "erroGenerico": "Connexion impossible. Réessayez plus tard.",
     "altIlustracao": "Illustration de l’anatomie dentaire en style radiographique",
-    "apresentacao": "Présentation",
     "acessoSistema": "Accès au système",
-    "caracteristicaAnonimizadas": "Images anonymisées",
-    "caracteristicaCuradas": "Curées par des spécialistes",
     "primeiroAcesso": "Premier accès",
     "avisoIA": "Images illustratives générées par IA. Pour l’enseignement et la recherche uniquement ; non destinées au diagnostic clinique.",
     "areaRadiologia": "Radiologie médicale",

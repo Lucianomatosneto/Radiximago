@@ -192,8 +192,8 @@
     "naoDiagnostico": "Plataforma acadêmica para ensino e pesquisa. Não se destina a diagnóstico nem substitui prontuário ou PACS clínico."
   },
   "Login": {
-    "tituloDestaque1": "Base inteligente de imagens",
-    "tituloDestaque2": "ensino e pesquisa",
+    "tituloDestaque1": "Biblioteca global de imagens",
+    "tituloDestaque2": "para ensino e pesquisa",
     "bemVindo": "Bem-vindo",
     "email": "E-mail",
     "senha": "Senha",
@@ -209,10 +209,7 @@
     "erroCredenciais": "E-mail ou senha incorretos",
     "erroGenerico": "Não foi possível entrar. Tente novamente mais tarde.",
     "altIlustracao": "Ilustração de anatomia dentária em raio-X",
-    "apresentacao": "Apresentação",
     "acessoSistema": "Acesso ao sistema",
-    "caracteristicaAnonimizadas": "Imagens anonimizadas",
-    "caracteristicaCuradas": "Curadas por especialistas",
     "primeiroAcesso": "Primeiro acesso",
     "avisoIA": "Imagens ilustrativas geradas por IA. Uso exclusivo para ensino e pesquisa; não destinado a diagnóstico clínico.",
     "areaRadiologia": "Radiologia médica",
