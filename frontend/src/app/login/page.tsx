@@ -279,14 +279,14 @@ export default function LoginPage() {
               transparente + texto em HTML (30% maior), sem "da unidade a
               universalidade" e sem a logo pequena. Fica dentro do <h1>. */}
           <h1 className="flex items-center gap-5">
-            {/* 18/12/2026: simbolo GLOSSY limpo (tres camadas), SEM planeta nem
-                espermatozoide, mantendo o acabamento; +30% de tamanho (so o simbolo) */}
+            {/* 18/12/2026: simbolo ORIGINAL em VETOR (tres camadas), limpo e sem
+                emenda (sem planeta/espermatozoide, sem cortar canto); +30% */}
             <Image
-              src="/assets/simbolo-radix-imago.png"
+              src="/assets/logo-radix-imago-icone.svg"
               alt=""
               aria-hidden
-              width={609}
-              height={610}
+              width={512}
+              height={512}
               priority
               className="h-[182px] w-[182px] shrink-0 drop-shadow-[0_0_24px_rgba(45,212,191,0.42)] sm:h-[229px] sm:w-[229px]"
             />
