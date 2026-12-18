@@ -12,11 +12,11 @@
 // Cada foto da CAMERA passa pelo EditorFoto (girar, recortar, tarja manual);
 // as escolhidas do computador entram direto na remessa.
 
-import TipoExameEnvio from './TipoExameEnvio'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Camera, ImageUp, Send, X } from 'lucide-react'
+import { Camera, ImageUp, Send } from 'lucide-react'
 import EditorFoto from './EditorFoto'
+import MiniaturaAmpliavel from './MiniaturaAmpliavel'
 import { DADOS_PACIENTE_VAZIO, FormularioDadosPaciente, enviarDadosPaciente, erroDadosPaciente, type DadosPacienteFormulario } from './DadosPaciente'
 
 const API = process.env.NEXT_PUBLIC_API_URL
@@ -52,7 +52,6 @@ export default function EnvioFotoCelular({
   const [analistaId, setAnalistaId] = useState('')
   // ponto 14 (29/11/2026): dados do paciente + termo (so foto para analise)
   const [paciente, setPaciente] = useState<DadosPacienteFormulario>(DADOS_PACIENTE_VAZIO)
-  const [tipoExame, setTipoExame] = useState('')
   const [nota, setNota] = useState('')
   const [progresso, setProgresso] = useState<{ i: number; n: number } | null>(null)
   const [resultado, setResultado] = useState<{ ok: number; total: number } | null>(null)
@@ -104,7 +103,6 @@ export default function EnvioFotoCelular({
     dados.append('comprovante', janela.comprovante)
     dados.append('destino', destino)
     dados.append('confirmacao_sem_identificacao', 'true')
-    if (tipoExame) dados.append('tipo_radiografia', tipoExame)
     if (destino === 'analise') {
       dados.append('analista_id', analistaId)
       if (nota.trim()) dados.append('nota', nota.trim())
@@ -194,15 +192,14 @@ export default function EnvioFotoCelular({
   const miniaturas = (removivel: boolean) => (
     <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4" data-teste="remessa-fotos">
       {remessa.map((_, i) => (
-        <li key={i} className="relative overflow-hidden rounded-lg border border-base-border">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {previas[i] && <img src={previas[i]} alt={`${i + 1}`} className="h-24 w-full object-cover" />}
-          {removivel && (
-            <button type="button" onClick={() => tirarDaRemessa(i)}
-                    className="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white hover:bg-black/80"
-                    aria-label={tf('removerFoto', { i: i + 1 })} data-teste="remover-foto">
-              <X aria-hidden="true" className="h-3.5 w-3.5" />
-            </button>
+        <li key={i} className="relative h-24">
+          {previas[i] && (
+            <MiniaturaAmpliavel
+              src={previas[i]}
+              alt={`${i + 1}`}
+              aoRemover={removivel ? () => tirarDaRemessa(i) : undefined}
+              rotuloRemover={tf('removerFoto', { i: i + 1 })}
+            />
           )}
         </li>
       ))}
@@ -282,13 +279,6 @@ export default function EnvioFotoCelular({
                    className="mt-0.5 h-5 w-5 accent-brand" data-teste="confirmacao-sem-dados" />
             <span className="text-sm text-ink">{tf('confirmacaoRemessa')}</span>
           </label>
-
-          <TipoExameEnvio
-            id="tipo-exame-foto"
-            valor={tipoExame}
-            aoMudar={setTipoExame}
-            className="min-h-11 w-full rounded-lg border border-base-border bg-base-surface2 px-3 text-sm text-ink"
-          />
 
           <fieldset>
             <legend className="mb-2 text-sm font-medium text-ink">{t('passo2')}</legend>
