@@ -273,12 +273,12 @@ export default function LoginPage() {
         {/* coluna esquerda: titulo, acesso e caracteristicas */}
         <section
           aria-label={t('acessoSistema')}
-          className="flex flex-col lg:fixed lg:bottom-9 lg:left-0 lg:top-12 lg:w-[640px] lg:justify-start lg:overflow-y-auto lg:pl-8 lg:pr-[clamp(40px,6vw,96px)] lg:pt-6"
+          className="flex flex-col lg:fixed lg:bottom-9 lg:left-0 lg:top-12 lg:w-[640px] lg:justify-between lg:overflow-y-auto lg:pl-10 lg:pr-[clamp(40px,6vw,96px)] lg:py-8"
         >
           {/* 18/12/2026: marca no canto superior esquerdo - SIMBOLO com fundo
-              transparente + texto em HTML (destaque maior), sem "da unidade a
+              transparente + texto em HTML (30% maior), sem "da unidade a
               universalidade" e sem a logo pequena. Fica dentro do <h1>. */}
-          <h1 className="flex items-center gap-3.5">
+          <h1 className="flex items-center gap-4">
             <Image
               src="/assets/simbolo-radix-imago.png"
               alt=""
@@ -286,13 +286,13 @@ export default function LoginPage() {
               width={610}
               height={610}
               priority
-              className="h-16 w-16 shrink-0 drop-shadow-[0_0_18px_rgba(45,212,191,0.35)] sm:h-20 sm:w-20"
+              className="h-[84px] w-[84px] shrink-0 drop-shadow-[0_0_20px_rgba(45,212,191,0.38)] sm:h-[104px] sm:w-[104px]"
             />
             <span>
-              <span className="block text-[26px] font-extrabold leading-none tracking-wide sm:text-[32px]" style={sombraTexto}>
+              <span className="block text-[34px] font-extrabold leading-none tracking-wide sm:text-[42px]" style={sombraTexto}>
                 <span className="text-white">RÁDIX</span> <span className="text-brand-300">IMAGO</span>
               </span>
-              <span className="mt-2 block text-[11px] font-medium uppercase tracking-[0.16em] text-brand-300/90 sm:text-[12.5px]" style={sombraTexto}>
+              <span className="mt-2.5 block text-[14px] font-medium uppercase tracking-[0.16em] text-brand-300/90 sm:text-[16px]" style={sombraTexto}>
                 {t('tituloDestaque1')} {t('tituloDestaque2')}
               </span>
             </span>
@@ -394,6 +394,13 @@ export default function LoginPage() {
             </form>
           )}
 
+          {/* 18/12/2026: "Conheca" na base da coluna (preenche a metade esquerda) */}
+          <Link href="/conheca" className="group inline-flex items-center gap-2 self-start text-[14px] font-medium text-brand-300 transition hover:text-brand-hover" style={sombraTexto}>
+            {t('conhecaRadix')}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </Link>
         </section>
 
         {/* 29/11/2026 (relatorio, ponto 03): a barra de controles do globo
@@ -418,16 +425,10 @@ export default function LoginPage() {
             (hemisferio/continente) no canto inferior direito */}
       </div>
 
-      {/* rodape: "Conheca o Radix Imago" na margem inferior esquerda + Termos a direita */}
-      <footer className="fixed inset-x-0 bottom-0 z-20 flex h-9 items-center gap-2 border-t border-white/10 bg-black/70 px-4 text-[12px] text-slate-300 backdrop-blur-xs">
-        <Link href="/conheca" className="group inline-flex items-center gap-1.5 font-medium text-brand-300 transition hover:text-brand-hover">
-          {t('conhecaRadix')}
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true">
-            <path d="M5 12h14M13 6l6 6-6 6" />
-          </svg>
-        </Link>
+      {/* rodape: so os Termos a direita ("Conheca" foi para a coluna esquerda) */}
+      <footer className="fixed inset-x-0 bottom-0 z-20 flex h-9 items-center justify-end gap-2 border-t border-white/10 bg-black/70 px-4 text-[12px] text-slate-300 backdrop-blur-xs">
         {/* Termos de Uso e Politica de Privacidade: sempre disponiveis, sem login */}
-        <a href="/termos" className="ml-auto shrink-0 text-slate-300 underline hover:text-white">{t('linkTermos')}</a>
+        <a href="/termos" className="shrink-0 text-slate-300 underline hover:text-white">{t('linkTermos')}</a>
       </footer>
     </main>
   )
