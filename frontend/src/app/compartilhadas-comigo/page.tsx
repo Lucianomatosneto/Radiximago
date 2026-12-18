@@ -49,6 +49,8 @@ interface Recebida {
   novo: boolean
   quantidade_anotacoes: number
   tipo_radiografia: string | null
+  /** nº real de cortes do exame (1 = 2D; >1 = volume) - decide o visor */
+  cortes?: number | null
   /** quem compartilhou permitiu responder? (22/11/2026) */
   permite_resposta?: boolean
   achado_principal: string | null
@@ -257,6 +259,7 @@ export default function CompartilhadasComigoPage() {
     numero,
     descricao_didatica: i.descricao_didatica,
     tipo_radiografia: i.tipo_radiografia,
+    cortes: i.cortes,
     viewer_url: i.viewer_url,
     achados_detalhe: i.achados_detalhe,
     alteracoes_observadas: i.alteracoes_observadas,

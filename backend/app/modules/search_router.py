@@ -34,7 +34,7 @@ from app.core.rate_limit import (
 )
 from app.modules.auth import obter_usuario_atual
 from app.modules.users import User
-from app.modules.orthanc_references import OrthancReference, OrigemImagem
+from app.modules.orthanc_references import OrthancReference, OrigemImagem, contar_cortes
 from app.modules import orthanc_client
 from app.modules.marcacoes_imagem import desenhar_marcacoes_na_imagem
 from app.modules.segmentacoes import contar_por_ficha
@@ -474,6 +474,11 @@ def pesquisar_imagens(
     from app.modules.anexos_curadoria import contar_por_ficha as contar_anexos
     anexos = contar_anexos(db, [r[0].id for r in resultados])
     segmentacoes = contar_por_ficha(db, [r[0].id for r in resultados])
+    # Numero REAL de cortes de cada exame (1 para radiografia 2D; >1 so quando
+    # ha mesmo varios cortes). O frontend usa isso para decidir o visor (nativo
+    # 2D x Estacao) pela contagem real, nao pelo rotulo tipo_radiografia - uma
+    # tomografia de UM corte so deixa de ser tratada como volume (17/12/2026).
+    cortes = contar_cortes(db, [ref for _, ref in resultados])
     itens = []
     for ficha, ref in resultados:
         if ref.study_instance_uid:
@@ -514,6 +519,10 @@ def pesquisar_imagens(
             "total_anexos": anexos.get(ficha.id, 0),
             "origem": ref.origem,
             "viewer_url": viewer_url,
+            # volume real (tomografia/ressonancia com varios cortes): o visor
+            # decide pela contagem, nao pelo rotulo (17/12/2026)
+            "em_volume": ref.em_volume,
+            "cortes": cortes[ref.id],
         })
 
     return {

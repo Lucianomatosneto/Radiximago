@@ -44,6 +44,8 @@ export interface ItemSequencia {
   descricao_didatica: string | null
   erros_tecnicos?: string[]
   tipo_radiografia: string | null
+  /** nº real de cortes do exame (1 = 2D; >1 = volume) - decide o visor */
+  cortes?: number | null
   viewer_url: string | null
   achados_detalhe?: string | null
   alteracoes_observadas?: string[] | null
