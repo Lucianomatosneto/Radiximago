@@ -238,7 +238,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   }), [registrarAcao])
 
   return (
-    <div className={`relative h-full w-full bg-black ${className ?? ''}`} data-testid="visor-nativo-2d">
+    <div className={`relative w-full bg-black ${className ?? 'h-full'}`} data-testid="visor-nativo-2d">
       {/* barra de ferramentas HORIZONTAL no canto superior DIREITO (o esquerdo e
           usado pela caixa de dados sobreposta da Curadoria). 16/12/2026 (lote 4):
           ganhou inverter cores e restaurar. */}
