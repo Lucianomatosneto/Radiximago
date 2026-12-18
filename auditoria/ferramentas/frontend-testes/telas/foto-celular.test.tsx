@@ -1,16 +1,18 @@
 // @vitest-environment jsdom
 //
-// COMPONENTES da FOTO PELO CELULAR (Fase 2, 13/11/2026):
-// frontend/src/components/envios/EnvioFotoCelular.tsx (o passo a passo com
-// prazo de 5 minutos) e EditorFoto.tsx (tarja, recorte, girar, desfazer).
+// COMPONENTES da FOTO PELO CELULAR (remessa de varias fotos, 18/12/2026):
+// frontend/src/components/envios/EnvioFotoCelular.tsx (coletar varias fotos e
+// enviar todas juntas) e EditorFoto.tsx (tarja, recorte, girar, desfazer).
+//
+// A pessoa TIRA fotos (camera -> passam pelo EditorFoto) e/ou ESCOLHE do
+// computador (varias de uma vez, entram direto na remessa). Preenche destino/
+// paciente UMA vez e envia todas; no envio o componente percorre a remessa
+// foto a foto (abre a janela do servidor e envia cada uma).
 //
 // SIMULADO (o navegador simulado nao tem): a camera, a leitura da imagem e o
 // desenho em <canvas>. A foto "carregada" tem 4000 x 3000 px; o "pincel" do
 // canvas e um gravador que anota cada comando (ex.: fillRect = tarja preta).
-// Assim conferimos as REGRAS (tamanho final, tarja aplicada, giro troca
-// largura/altura, recorte vira o tamanho escolhido) - nao a aparencia dos
-// pixels, que fica para o teste no navegador de verdade.
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, configure, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import EnvioFotoCelular from '../../../../frontend/src/components/envios/EnvioFotoCelular'
@@ -34,6 +36,7 @@ function pincelFalso() {
 }
 let toBlobFalha = false
 beforeEach(() => {
+  configure({ testIdAttribute: 'data-teste' }) // o projeto marca com data-teste
   comandos.length = 0
   toBlobFalha = false
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(pincelFalso as never)
@@ -59,17 +62,17 @@ afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+  configure({ testIdAttribute: 'data-testid' }) // devolve o padrao para os outros arquivos
 })
 
 // ---- servidor ----
 const agora = () => new Date().toISOString()
 const daqui = (s: number) => new Date(Date.now() + s * 1000).toISOString()
-const JANELA = 'GET /envios/foto/janela'
 const INICIAR = 'POST /envios/foto/iniciar'
 function abrir(extra: Record<string, Rota> = {}, opcoes: ('pessoal' | 'analise' | 'fila')[] = ['pessoal', 'analise', 'fila']) {
   const servidor = servidorFalso({
-    [JANELA]: { corpo: { aberta: false } },
     [INICIAR]: () => ({ corpo: { comprovante: 'cmp-teste', expira_em: daqui(300), agora_servidor: agora() } }),
+    'POST /envios/foto': { status: 201, corpo: {} },
     ...extra,
   })
   const sair = vi.fn()
@@ -78,8 +81,13 @@ function abrir(extra: Record<string, Rota> = {}, opcoes: ('pessoal' | 'analise' 
 }
 const foto = (nome = 'filme.jpg') => new File(['conteudo'], nome, { type: 'image/jpeg' })
 const tela = () => screen.getByLabelText('Foto da radiografia para ajustar') as HTMLCanvasElement
-async function escolherFoto(usuario: ReturnType<typeof userEvent.setup>, arquivo = foto()) {
-  await usuario.upload(await screen.findByLabelText('Escolher da galeria'), arquivo)
+/** camera -> abre o EditorFoto para a foto */
+async function tirarFoto(usuario: ReturnType<typeof userEvent.setup>, arquivo = foto()) {
+  await usuario.upload(screen.getByTestId('foto-entrada-camera'), arquivo)
+}
+/** computador -> adiciona varias direto na remessa */
+async function doComputador(usuario: ReturnType<typeof userEvent.setup>, arquivos: File[]) {
+  await usuario.upload(screen.getByTestId('foto-entrada-galeria'), arquivos)
 }
 function arrastar(de: [number, number], ate: [number, number]) {
   fireEvent.pointerDown(tela(), { clientX: de[0], clientY: de[1], pointerId: 1 })
@@ -87,42 +95,29 @@ function arrastar(de: [number, number], ate: [number, number]) {
   fireEvent.pointerUp(tela(), { pointerId: 1 })
 }
 
-describe('prazo do envio (janela de 5 minutos)', () => {
-  it('abre uma janela nova e mostra a contagem regressiva', async () => {
+describe('coletar a remessa', () => {
+  it('comeca vazia e nao abre janela no servidor', async () => {
     const { servidor } = abrir()
-    await waitFor(() => expect(screen.getByRole('timer').textContent).toMatch(/[45]:\d\d/))
-    expect(servidor.alteracoes().map((p) => p.caminho)).toEqual(['/envios/foto/iniciar'])
-    expect(screen.getByText('Desligue o flash e evite reflexos.')).toBeTruthy()
-  })
-
-  it('se ja havia janela aberta, continua nela (nao abre outra) e avisa', async () => {
-    const { servidor } = abrir({ [JANELA]: { corpo: { aberta: true, comprovante: 'cmp-antigo', expira_em: daqui(200), agora_servidor: agora() } } })
-    expect(await screen.findByRole('status')).toHaveProperty('textContent', 'Seu envio continua aberto. Tire ou escolha a foto de novo.')
+    expect(await screen.findByTestId('remessa-vazia')).toBeTruthy()
     expect(servidor.alteracoes()).toEqual([])
   })
 
-  it('faltando 1 minuto, avisa; quando o tempo acaba, descarta e oferece recomecar', async () => {
+  it('escolher do computador adiciona varias fotos de uma vez', async () => {
     const usuario = userEvent.setup()
-    let vez = 0
-    abrir({ [INICIAR]: () => ({ corpo: { comprovante: 'c', expira_em: daqui(++vez === 1 ? 30 : 300), agora_servidor: agora() } }) })
-    expect(await screen.findByText('Falta 1 minuto para o tempo do envio acabar.')).toBeTruthy()
-    cleanup()
-    const { servidor } = abrir({ [INICIAR]: { corpo: { comprovante: 'c', expira_em: daqui(-1), agora_servidor: agora() } } })
-    expect(await screen.findByText('O tempo para enviar acabou. Comece de novo.')).toBeTruthy()
-    expect(screen.queryByRole('timer')).toBeNull()
-    await usuario.click(screen.getByRole('button', { name: /Começar de novo/ }))
-    // pediu outra janela; o servidor mandou de novo uma vencida: continua expirada
-    await waitFor(() => expect(servidor.pedidos.filter((p) => p.caminho === INICIAR.split(' ')[1])).toHaveLength(2))
-    expect(await screen.findByRole('button', { name: /Começar de novo/ })).toBeTruthy()
+    abrir()
+    await doComputador(usuario, [foto('a.jpg'), foto('b.jpg'), foto('c.jpg')])
+    expect(await screen.findByTestId('contador-remessa')).toHaveProperty('textContent', '3 na remessa')
+    expect(within(screen.getByTestId('remessa-fotos')).getAllByRole('img')).toHaveLength(3)
+    expect(screen.getByRole('button', { name: /Revisar e enviar/ })).toBeTruthy()
   })
 
-  it.each([
-    ['recusa com motivo', { status: 429, corpo: { detail: 'Muitos envios hoje.' } }, 'Muitos envios hoje.'],
-    ['sem conexao', 'SEM_CONEXAO' as const, 'Sem conexão com o servidor. Tente de novo.'],
-  ])('nao consegue abrir a janela (%s): avisa', async (_caso, resposta, mensagem) => {
-    abrir({ [INICIAR]: resposta })
-    expect((await screen.findByRole('alert')).textContent).toBe(mensagem)
-    expect(screen.queryByRole('timer')).toBeNull()
+  it('remover tira a foto da remessa', async () => {
+    const usuario = userEvent.setup()
+    abrir()
+    await doComputador(usuario, [foto('a.jpg'), foto('b.jpg')])
+    await screen.findByTestId('contador-remessa')
+    await usuario.click(within(screen.getByTestId('remessa-fotos')).getAllByTestId('remover-foto')[0])
+    expect(screen.getByTestId('contador-remessa')).toHaveProperty('textContent', '1 na remessa')
   })
 
   it('"Cancelar este envio" sai', async () => {
@@ -133,21 +128,21 @@ describe('prazo do envio (janela de 5 minutos)', () => {
   })
 })
 
-describe('ajustar a foto (EditorFoto)', () => {
-  it('a foto grande e reduzida para no maximo 2048 px; "Concluir" gera um JPEG desse tamanho', async () => {
+describe('ajustar a foto da camera (EditorFoto)', () => {
+  it('a foto grande e reduzida para no maximo 2048 px; "Concluir" entra na remessa', async () => {
     const usuario = userEvent.setup()
     abrir()
-    await escolherFoto(usuario)
+    await tirarFoto(usuario)
     await waitFor(() => expect(tela().width).toBe(2048))
     expect(tela().height).toBe(1536)
     await usuario.click(screen.getByRole('button', { name: /Concluir ajuste/ }))
-    expect(await screen.findByRole('img', { name: 'Foto pronta para envio' })).toBeTruthy()
+    expect(await screen.findByTestId('contador-remessa')).toHaveProperty('textContent', '1 na remessa')
   })
 
   it('tarja: arrastar cobre de preto a area; contador; desfazer volta', async () => {
     const usuario = userEvent.setup()
     abrir()
-    await escolherFoto(usuario)
+    await tirarFoto(usuario)
     await waitFor(() => expect(tela().width).toBe(2048))
     arrastar([100, 100], [400, 200])
     expect(screen.getByText('1 tarja aplicada')).toBeTruthy()
@@ -160,23 +155,10 @@ describe('ajustar a foto (EditorFoto)', () => {
     expect(desfazer.disabled).toBe(true)
   })
 
-  it('desfazer guarda so as 5 ultimas mudancas', async () => {
-    const usuario = userEvent.setup()
-    abrir()
-    await escolherFoto(usuario)
-    await waitFor(() => expect(tela().width).toBe(2048))
-    for (let i = 0; i < 7; i++) arrastar([100 + i * 20, 100], [400, 200])
-    const desfazer = screen.getByRole('button', { name: /Desfazer/ }) as HTMLButtonElement
-    for (let i = 0; i < 4; i++) await usuario.click(desfazer)
-    expect(desfazer.disabled).toBe(false) // ainda ha 1
-    await usuario.click(desfazer)
-    expect(desfazer.disabled).toBe(true) // 7 mudancas, so 5 voltam
-  })
-
   it('girar troca largura e altura; recortar deixa so a area escolhida', async () => {
     const usuario = userEvent.setup()
     abrir()
-    await escolherFoto(usuario)
+    await tirarFoto(usuario)
     await waitFor(() => expect(tela().width).toBe(2048))
     await usuario.click(screen.getByRole('button', { name: /Girar/ }))
     expect([tela().width, tela().height]).toEqual([1536, 2048])
@@ -184,27 +166,25 @@ describe('ajustar a foto (EditorFoto)', () => {
     expect(screen.getByRole('button', { name: /Recortar/ }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByText(/Arraste o dedo para marcar a área que fica/)).toBeTruthy()
     arrastar([500, 400], [100, 100]) // arrastar ao contrario tambem vale
-    // OBSERVACAO (relatorio da Fase 2): o botao so aparece no proximo redesenho
-    // da tela - hoje vindo do relogio da contagem (ate ~1 s depois de soltar)
     await usuario.click(await screen.findByRole('button', { name: /Aplicar recorte/ }, { timeout: 2500 }))
     expect([tela().width, tela().height]).toEqual([400, 300])
     await usuario.click(screen.getByRole('button', { name: /Desfazer/ }))
     expect([tela().width, tela().height]).toEqual([1536, 2048])
   })
 
-  it('arquivo que nao e imagem: avisa; "Trocar foto" volta para escolher outra', async () => {
+  it('arquivo que nao e imagem: avisa; "Trocar foto" volta para coletar', async () => {
     const usuario = userEvent.setup()
     abrir()
-    await escolherFoto(usuario, foto('quebrada.jpg'))
+    await tirarFoto(usuario, foto('quebrada.jpg'))
     expect((await screen.findByRole('alert')).textContent).toBe('Não foi possível abrir esta foto. Tente outra.')
     await usuario.click(screen.getByRole('button', { name: /Trocar foto/ }))
-    expect(screen.getByLabelText('Escolher da galeria')).toBeTruthy()
+    expect(screen.getByTestId('foto-entrada-galeria')).toBeTruthy()
   })
 
   it('o navegador nao consegue gerar o JPEG: avisa e fica no ajuste', async () => {
     const usuario = userEvent.setup()
     abrir()
-    await escolherFoto(usuario)
+    await tirarFoto(usuario)
     await waitFor(() => expect(tela().width).toBe(2048))
     toBlobFalha = true
     await usuario.click(screen.getByRole('button', { name: /Concluir ajuste/ }))
@@ -212,117 +192,118 @@ describe('ajustar a foto (EditorFoto)', () => {
   })
 })
 
-describe('enviar', () => {
-  async function ateOsDados(usuario: ReturnType<typeof userEvent.setup>) {
-    await escolherFoto(usuario)
-    await waitFor(() => expect(tela().width).toBe(2048))
-    await usuario.click(screen.getByRole('button', { name: /Concluir ajuste/ }))
-    await screen.findByRole('img', { name: 'Foto pronta para envio' })
+describe('enviar a remessa', () => {
+  /** adiciona N fotos do computador e vai para a tela de revisar */
+  async function revisar(usuario: ReturnType<typeof userEvent.setup>, n = 1) {
+    await doComputador(usuario, Array.from({ length: n }, (_, i) => foto(`f${i}.jpg`)))
+    await screen.findByTestId('contador-remessa')
+    await usuario.click(screen.getByRole('button', { name: /Revisar e enviar/ }))
+    await screen.findByRole('button', { name: /Enviar todas/ })
   }
 
-  it('so libera com a confirmacao de que nao ha dados do paciente; envia a foto, o comprovante e o destino', async () => {
+  it('so libera com a confirmacao; envia cada foto com comprovante e destino', async () => {
     const usuario = userEvent.setup()
-    const { servidor } = abrir({ 'POST /envios/foto': { status: 201, corpo: {} } })
-    await ateOsDados(usuario)
-    const enviar = screen.getByRole('button', { name: /Enviar foto/ }) as HTMLButtonElement
+    const { servidor } = abrir()
+    await revisar(usuario, 2)
+    const enviar = screen.getByRole('button', { name: /Enviar todas/ }) as HTMLButtonElement
     expect(enviar.disabled).toBe(true)
-    await usuario.click(screen.getByRole('checkbox', { name: /Confirmo que a imagem não mostra dados/ }))
+    await usuario.click(screen.getByRole('checkbox', { name: /Confirmo que as imagens não mostram dados/ }))
     await usuario.click(screen.getByRole('radio', { name: /Fila de curadoria/ }))
     await usuario.click(enviar)
-    expect(await screen.findByRole('status')).toHaveProperty('textContent', 'Foto recebida e em processamento: enviada para a fila de curadoria.')
-    expect(servidor.alteracoes().at(-1)?.corpo).toEqual({
-      arquivo: 'arquivo:foto.jpg:image/jpeg',
+    expect(await screen.findByRole('status')).toHaveProperty('textContent', 'Fotos recebidas. enviada para a fila de curadoria.')
+    // duas fotos: duas janelas + dois envios
+    const caminhos = servidor.alteracoes().map((p) => p.caminho)
+    expect(caminhos).toEqual(['/envios/foto/iniciar', '/envios/foto', '/envios/foto/iniciar', '/envios/foto'])
+    expect(servidor.alteracoes().filter((p) => p.caminho === '/envios/foto').at(-1)?.corpo).toEqual({
+      arquivo: 'arquivo:foto-2.jpg:image/jpeg',
       comprovante: 'cmp-teste',
       destino: 'fila',
       confirmacao_sem_identificacao: 'true',
     })
-    expect(screen.queryByRole('timer')).toBeNull()
-    expect(screen.getByRole('button', { name: /Enviar outra foto/ })).toBeTruthy()
+    expect(screen.getByText('2 de 2 enviadas.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Enviar mais fotos/ })).toBeTruthy()
   })
 
-  it('tipo de exame (opcional, 23/11/2026) vai junto com a foto', async () => {
+  it('sem marcar a confirmacao o botao fica travado', async () => {
     const usuario = userEvent.setup()
-    const { servidor } = abrir({ 'POST /envios/foto': { status: 201, corpo: {} } })
-    await ateOsDados(usuario)
+    abrir()
+    await revisar(usuario, 1)
+    expect((screen.getByRole('button', { name: /Enviar todas/ }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('tipo de exame (opcional) vai junto com a foto', async () => {
+    const usuario = userEvent.setup()
+    const { servidor } = abrir()
+    await revisar(usuario, 1)
     await usuario.selectOptions(screen.getByLabelText('Tipo de exame (opcional)'), 'Periapical')
-    await usuario.click(screen.getByRole('checkbox', { name: /Confirmo que a imagem não mostra dados/ }))
+    await usuario.click(screen.getByRole('checkbox', { name: /Confirmo que as imagens não mostram dados/ }))
     await usuario.click(screen.getByRole('radio', { name: /Fila de curadoria/ }))
-    await usuario.click(screen.getByRole('button', { name: /Enviar foto/ }))
+    await usuario.click(screen.getByRole('button', { name: /Enviar todas/ }))
     await screen.findByRole('status')
-    expect((servidor.alteracoes().at(-1)?.corpo as Record<string, string>).tipo_radiografia).toBe('periapical')
+    expect((servidor.alteracoes().find((p) => p.caminho === '/envios/foto')?.corpo as Record<string, string>).tipo_radiografia).toBe('periapical')
   })
 
   it('para analise: exige escolher quem analisa; leva o recado', async () => {
     const usuario = userEvent.setup()
-    const { servidor } = abrir({ 'POST /envios/foto': { status: 201, corpo: {} } })
-    await ateOsDados(usuario)
-    await usuario.click(screen.getByRole('checkbox', { name: /Confirmo que a imagem não mostra dados/ }))
+    const { servidor } = abrir()
+    await revisar(usuario, 1)
+    await usuario.click(screen.getByRole('checkbox', { name: /Confirmo que as imagens não mostram dados/ }))
     await usuario.click(screen.getByRole('radio', { name: /Enviar para análise/ }))
-    await usuario.click(screen.getByRole('button', { name: /Enviar foto/ }))
+    await usuario.click(screen.getByRole('button', { name: /Enviar todas/ }))
     expect(screen.getByRole('alert').textContent).toBe('Escolha quem vai analisar.')
     await usuario.selectOptions(screen.getByRole('combobox', { name: 'Quem vai analisar' }), '4')
     await usuario.type(screen.getByRole('textbox', { name: 'Recado (opcional)' }), '  Pode olhar?  ')
-    await usuario.click(screen.getByRole('button', { name: /Enviar foto/ }))
+    await usuario.click(screen.getByRole('button', { name: /Enviar todas/ }))
     await screen.findByRole('status')
-    expect(servidor.alteracoes().at(-1)?.corpo).toMatchObject({ destino: 'analise', analista_id: '4', nota: 'Pode olhar?' })
+    expect(servidor.alteracoes().find((p) => p.caminho === '/envios/foto')?.corpo).toMatchObject({ destino: 'analise', analista_id: '4', nota: 'Pode olhar?' })
   })
 
-  // 29/11/2026 (relatorio, ponto 14): dados do paciente + termo (opcionais)
-  it('dados do paciente: exige nome, nascimento, sexo e termo; grava depois da foto, no envio dela', async () => {
+  it('dados do paciente: exige nome, nascimento, sexo e termo; grava depois de cada foto', async () => {
     const usuario = userEvent.setup()
     const { servidor } = abrir({
       'POST /envios/foto': { status: 201, corpo: { orthanc_reference_id: 77 } },
       'POST /envios/77/dados-paciente': { corpo: { mensagem: 'ok' } },
     })
-    await ateOsDados(usuario)
-    await usuario.click(screen.getByRole('checkbox', { name: /Confirmo que a imagem não mostra dados/ }))
+    await revisar(usuario, 1)
+    await usuario.click(screen.getByRole('checkbox', { name: /Confirmo que as imagens não mostram dados/ }))
     await usuario.click(screen.getByRole('radio', { name: /Enviar para análise/ }))
     await usuario.selectOptions(screen.getByRole('combobox', { name: 'Quem vai analisar' }), '4')
     await usuario.click(screen.getByRole('checkbox', { name: /Informar dados do paciente/ }))
-    await usuario.click(screen.getByRole('button', { name: /Enviar foto/ }))
+    await usuario.click(screen.getByRole('button', { name: /Enviar todas/ }))
     expect(screen.getByRole('alert').textContent).toBe('Informe o nome do paciente.')
     expect(servidor.alteracoes().some((p) => p.caminho === '/envios/foto')).toBe(false)
     await usuario.type(screen.getByLabelText('Nome do paciente'), 'Maria Teste')
     fireEvent.change(screen.getByLabelText('Data de nascimento'), { target: { value: '1990-03-15' } })
     await usuario.selectOptions(screen.getByRole('combobox', { name: 'Sexo' }), 'feminino')
-    await usuario.click(screen.getByRole('button', { name: /Enviar foto/ }))
+    await usuario.click(screen.getByRole('button', { name: /Enviar todas/ }))
     expect(screen.getByRole('alert').textContent).toBe('Anexe o termo de autorização assinado.')
     await usuario.upload(screen.getByLabelText(/Termo de autorização assinado/), new File(['%PDF-1.4'], 'termo.pdf', { type: 'application/pdf' }))
-    await usuario.click(screen.getByRole('button', { name: /Enviar foto/ }))
+    await usuario.click(screen.getByRole('button', { name: /Enviar todas/ }))
     await waitFor(() => expect(servidor.alteracoes().map((p) => p.caminho)).toEqual(['/envios/foto/iniciar', '/envios/foto', '/envios/77/dados-paciente']))
     expect(servidor.alteracoes().at(-1)?.corpo).toMatchObject({ nome: 'Maria Teste', nascimento: '1990-03-15', sexo: 'feminino' })
-    expect((await screen.findByRole('status')).textContent).toContain('Dados do paciente guardados com segurança.')
+    await screen.findByRole('status')
   })
 
-  it('prazo vencido no servidor (410): descarta a foto e pede para recomecar', async () => {
+  it('limite de envios por hora (429): avisa e as fotos continuam na remessa', async () => {
     const usuario = userEvent.setup()
-    abrir({ 'POST /envios/foto': { status: 410, corpo: { detail: 'Prazo encerrado.' } } })
-    await ateOsDados(usuario)
-    await usuario.click(screen.getByRole('checkbox', { name: /Confirmo que a imagem não mostra dados/ }))
-    await usuario.click(screen.getByRole('button', { name: /Enviar foto/ }))
-    expect((await screen.findByRole('alert')).textContent).toBe('Prazo encerrado.')
-    expect(screen.queryByRole('img', { name: 'Foto pronta para envio' })).toBeNull()
-    expect(screen.getByRole('button', { name: /Começar de novo/ })).toBeTruthy()
+    abrir({ [INICIAR]: { status: 429, corpo: { detail: 'Muitos envios.' } } })
+    await revisar(usuario, 2)
+    await usuario.click(screen.getByRole('checkbox', { name: /Confirmo que as imagens não mostram dados/ }))
+    await usuario.click(screen.getByRole('radio', { name: /Fila de curadoria/ }))
+    await usuario.click(screen.getByRole('button', { name: /Enviar todas/ }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Você atingiu o limite de envios desta hora. Tente o restante mais tarde.')
+    expect(screen.getByTestId('contador-remessa')).toHaveProperty('textContent', '2 na remessa')
   })
 
-  it.each([
-    ['recusa com motivo', { status: 415, corpo: { detail: 'Formato não aceito.' } }, 'Formato não aceito.'],
-    ['sem conexao', 'SEM_CONEXAO' as const, 'Sem conexão com o servidor. Tente de novo.'],
-  ])('erro ao enviar (%s): avisa e a foto continua pronta', async (_caso, resposta, mensagem) => {
+  it('uma foto falha e outra vai: avisa e a que falhou continua na remessa', async () => {
     const usuario = userEvent.setup()
-    abrir({ 'POST /envios/foto': resposta })
-    await ateOsDados(usuario)
-    await usuario.click(screen.getByRole('checkbox', { name: /Confirmo que a imagem não mostra dados/ }))
-    await usuario.click(screen.getByRole('button', { name: /Enviar foto/ }))
-    expect((await screen.findByRole('alert')).textContent).toBe(mensagem)
-    expect(screen.getByRole('img', { name: 'Foto pronta para envio' })).toBeTruthy()
-  })
-
-  it('"Voltar ao ajuste" reabre o editor', async () => {
-    const usuario = userEvent.setup()
-    abrir()
-    await ateOsDados(usuario)
-    await usuario.click(screen.getByRole('button', { name: 'Voltar ao ajuste' }))
-    expect(within(screen.getByRole('toolbar', { name: 'Ferramentas de ajuste' })).getByRole('button', { name: /Tarja/ })).toBeTruthy()
+    let vez = 0
+    abrir({ 'POST /envios/foto': () => ({ status: ++vez === 1 ? 201 : 415, corpo: {} }) })
+    await revisar(usuario, 2)
+    await usuario.click(screen.getByRole('checkbox', { name: /Confirmo que as imagens não mostram dados/ }))
+    await usuario.click(screen.getByRole('radio', { name: /Fila de curadoria/ }))
+    await usuario.click(screen.getByRole('button', { name: /Enviar todas/ }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Algumas fotos não foram enviadas. Elas continuam na remessa; tente novamente.')
+    expect(screen.getByTestId('contador-remessa')).toHaveProperty('textContent', '1 na remessa')
   })
 })

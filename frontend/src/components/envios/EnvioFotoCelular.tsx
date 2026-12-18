@@ -1,44 +1,30 @@
 'use client'
 
-// ENVIO DA FOTO DO NEGATOSCOPIO PELO CELULAR (Fase 1, 10/11/2026)
+// ENVIO DE FOTOS DO NEGATOSCOPIO (remessa de varias fotos, 18/12/2026)
 // docs/ESPECIFICACAO_FASE1_FOTO_CELULAR.md
 //
-// 1. "Enviar foto" abre uma JANELA no servidor (/envios/foto/iniciar): o
-//    servidor devolve um comprovante de uso unico e a hora de termino pelo
-//    relogio DELE. A contagem usa a diferenca entre o relogio do servidor e o
-//    do celular - mudar a hora do celular nao muda nada.
-// 2. Tirar foto (camera) ou escolher da galeria -> ajustar (girar, recortar,
-//    tarja) -> confirmar que nao ha dados do paciente -> destino -> enviar.
-// 3. O navegador NAO guarda o comprovante (ASVS 14.3.3: so preferencias no
-//    navegador). Se o celular recarregar a pagina ao voltar da camera, a tela
-//    pergunta ao servidor (/envios/foto/janela): a janela continua valendo,
-//    com o mesmo prazo, e so a foto precisa ser refeita.
-// 4. Acabou o tempo: a foto e descartada do celular e recomeca do inicio.
+// A pessoa pode TIRAR VARIAS fotos (camera) e/ou ESCOLHER VARIAS do computador;
+// elas se acumulam numa REMESSA (miniaturas). Preenche o destino/paciente UMA
+// vez e envia todas juntas. No envio, o componente percorre a remessa foto a
+// foto reaproveitando o fluxo que ja existe: para cada foto abre uma janela no
+// servidor (/envios/foto/iniciar, comprovante de uso unico) e envia a foto
+// (/envios/foto). O servidor continua aplicando a TARJA automatica de texto.
+// Cada foto da CAMERA passa pelo EditorFoto (girar, recortar, tarja manual);
+// as escolhidas do computador entram direto na remessa.
 
 import TipoExameEnvio from './TipoExameEnvio'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Camera, ImageUp, Send, Timer } from 'lucide-react'
+import { Camera, ImageUp, Send, X } from 'lucide-react'
 import EditorFoto from './EditorFoto'
 import { DADOS_PACIENTE_VAZIO, FormularioDadosPaciente, enviarDadosPaciente, erroDadosPaciente, type DadosPacienteFormulario } from './DadosPaciente'
 
 const API = process.env.NEXT_PUBLIC_API_URL
-const AVISO_SEGUNDOS = 60
+const MAX_REMESSA = 20
 
 type Destino = 'pessoal' | 'analise' | 'fila'
 type Analista = { id: number; nome: string; perfil: string }
-type Janela = { comprovante: string; expiraServidor: number; diferenca: number }
-type Etapa = 'inicio' | 'foto' | 'ajuste' | 'dados' | 'feito' | 'expirou'
-
-async function lerErro(r: Response, padrao: string) {
-  try {
-    const d = await r.json()
-    if (typeof d?.detail === 'string') return d.detail
-  } catch {
-    // sem corpo legivel
-  }
-  return padrao
-}
+type Etapa = 'coletar' | 'ajuste' | 'revisar' | 'enviando' | 'feito'
 
 export default function EnvioFotoCelular({
   opcoes,
@@ -48,7 +34,7 @@ export default function EnvioFotoCelular({
 }: {
   opcoes: Destino[]
   analistas: Analista[]
-  /** veio dos botoes "Tirar foto"/"Escolher da galeria" da tela Enviar:
+  /** veio dos botoes "Tirar foto"/"Escolher do computador" da tela Enviar:
    *  tenta abrir direto o input certo (melhor-esforco; se o navegador barrar
    *  por falta de gesto, os botoes continuam a vista) */
   abrir?: 'camera' | 'galeria'
@@ -57,138 +43,64 @@ export default function EnvioFotoCelular({
   const t = useTranslations('EnviarImagem')
   const tf = useTranslations('EnviarImagem.foto')
   const tp = useTranslations('DadosPaciente')
-  const [janela, setJanela] = useState<Janela | null>(null)
-  const [restante, setRestante] = useState(0)
-  const [etapa, setEtapa] = useState<Etapa>('inicio')
-  const [arquivo, setArquivo] = useState<File | null>(null)
-  const [foto, setFoto] = useState<Blob | null>(null)
-  const [previa, setPrevia] = useState('')
+  const [etapa, setEtapa] = useState<Etapa>('coletar')
+  const [remessa, setRemessa] = useState<Blob[]>([])
+  const [previas, setPrevias] = useState<string[]>([])
+  const [arquivo, setArquivo] = useState<File | null>(null) // foto da camera no editor
   const [confirmado, setConfirmado] = useState(false)
   const [destino, setDestino] = useState<Destino>(opcoes[0])
   const [analistaId, setAnalistaId] = useState('')
   // ponto 14 (29/11/2026): dados do paciente + termo (so foto para analise)
   const [paciente, setPaciente] = useState<DadosPacienteFormulario>(DADOS_PACIENTE_VAZIO)
-  const [dadosPendentes, setDadosPendentes] = useState<number | null>(null)
   const [tipoExame, setTipoExame] = useState('')
   const [nota, setNota] = useState('')
-  const [enviando, setEnviando] = useState(false)
+  const [progresso, setProgresso] = useState<{ i: number; n: number } | null>(null)
+  const [resultado, setResultado] = useState<{ ok: number; total: number } | null>(null)
   const [erro, setErro] = useState('')
   const [mensagem, setMensagem] = useState('')
   const camera = useRef<HTMLInputElement>(null)
   const galeria = useRef<HTMLInputElement>(null)
-  const iniciou = useRef(false)
-  // abre direto a camera/galeria escolhida na tela Enviar (uma vez)
   const jaAbriu = useRef(false)
+
+  // abre direto a camera/galeria escolhida na tela Enviar (uma vez, remessa vazia)
   useEffect(() => {
-    if (etapa !== 'foto' || !abrir || jaAbriu.current) return
+    if (etapa !== 'coletar' || remessa.length || !abrir || jaAbriu.current) return
     jaAbriu.current = true
     ;(abrir === 'camera' ? camera.current : galeria.current)?.click()
-  }, [etapa, abrir])
+  }, [etapa, abrir, remessa.length])
 
-  const descartar = useCallback(() => {
-    setArquivo(null)
-    setFoto(null)
-    setConfirmado(false)
-  }, [])
+  // previas das miniaturas: uma URL por foto da remessa (liberadas ao mudar)
+  useEffect(() => {
+    const urls = remessa.map((b) => URL.createObjectURL(b))
+    setPrevias(urls)
+    return () => urls.forEach((u) => URL.revokeObjectURL(u))
+  }, [remessa])
 
-  const abrirJanela = useCallback(async () => {
+  function adicionar(blob: Blob) {
     setErro('')
     setMensagem('')
-    descartar()
-    try {
-      const r = await fetch(`${API}/envios/foto/iniciar`, { method: 'POST', credentials: 'include' })
-      if (!r.ok) {
-        setErro(await lerErro(r, tf('erroAbrir')))
-        return
-      }
-      const d = await r.json()
-      const nova: Janela = {
-        comprovante: d.comprovante,
-        expiraServidor: Date.parse(d.expira_em),
-        diferenca: Date.parse(d.agora_servidor) - Date.now(),
-      }
-      setJanela(nova)
-      setEtapa('foto')
-    } catch {
-      setErro(t('erroConexao'))
-    }
-  }, [descartar, t, tf])
-
-  // ao abrir: retoma a janela guardada (pagina recarregada) ou abre uma nova
-  useEffect(() => {
-    if (iniciou.current) return // uma janela so, mesmo se o efeito rodar duas vezes
-    iniciou.current = true
-    fetch(`${API}/envios/foto/janela`, { credentials: 'include' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.aberta) {
-          setJanela({
-            comprovante: d.comprovante,
-            expiraServidor: Date.parse(d.expira_em),
-            diferenca: Date.parse(d.agora_servidor) - Date.now(),
-          })
-          setEtapa('foto')
-          setMensagem(tf('janelaRetomada'))
-        } else {
-          void abrirJanela()
-        }
-      })
-      .catch(() => abrirJanela())
-  }, [abrirJanela, tf])
-
-  // contagem regressiva pelo relogio do servidor
-  useEffect(() => {
-    if (!janela || etapa === 'feito' || etapa === 'expirou') return
-    const passo = () => {
-      const s = Math.max(0, Math.ceil((janela.expiraServidor - (Date.now() + janela.diferenca)) / 1000))
-      setRestante(s)
-      if (s <= 0) {
-        descartar()
-        setEtapa('expirou')
-      }
-    }
-    passo()
-    const id = window.setInterval(passo, 500)
-    return () => window.clearInterval(id)
-  }, [janela, etapa, descartar])
-
-  useEffect(() => {
-    if (!foto) {
-      setPrevia('')
-      return
-    }
-    const url = URL.createObjectURL(foto)
-    setPrevia(url)
-    return () => URL.revokeObjectURL(url)
-  }, [foto])
-
-  function escolher(lista: FileList | null) {
-    const f = lista?.[0]
-    if (!f) return
-    setErro('')
-    setArquivo(f)
-    setEtapa('ajuste')
+    setRemessa((atuais) => [...atuais, blob].slice(0, MAX_REMESSA))
   }
 
-  async function enviar() {
-    if (!janela || !foto) return
+  function adicionarDoComputador(lista: FileList | null) {
+    if (!lista?.length) return
     setErro('')
-    if (!confirmado) {
-      setErro(tf('confirmeSemDados'))
-      return
-    }
-    if (destino === 'analise' && !analistaId) {
-      setErro(t('escolhaAnalista'))
-      return
-    }
-    const erroPaciente = destino === 'analise' ? erroDadosPaciente(paciente) : null
-    if (erroPaciente) {
-      setErro(tp(erroPaciente))
-      return
-    }
-    setEnviando(true)
+    setMensagem('')
+    const novos = Array.from(lista)
+    setRemessa((atuais) => [...atuais, ...novos].slice(0, MAX_REMESSA))
+  }
+
+  function tirarDaRemessa(indice: number) {
+    setRemessa((atuais) => atuais.filter((_, i) => i !== indice))
+  }
+
+  async function enviarUma(foto: Blob, ordem: number): Promise<'ok' | 'falha' | 'limite'> {
+    const rj = await fetch(`${API}/envios/foto/iniciar`, { method: 'POST', credentials: 'include' })
+    if (rj.status === 429) return 'limite'
+    if (!rj.ok) return 'falha'
+    const janela = await rj.json()
     const dados = new FormData()
-    dados.append('arquivo', foto, 'foto.jpg')
+    dados.append('arquivo', foto, `foto-${ordem}.jpg`)
     dados.append('comprovante', janela.comprovante)
     dados.append('destino', destino)
     dados.append('confirmacao_sem_identificacao', 'true')
@@ -197,111 +109,178 @@ export default function EnvioFotoCelular({
       dados.append('analista_id', analistaId)
       if (nota.trim()) dados.append('nota', nota.trim())
     }
-    try {
-      const r = await fetch(`${API}/envios/foto`, { method: 'POST', credentials: 'include', body: dados })
-      if (r.ok) {
-        const corpo = await r.json().catch(() => null)
-        descartar()
-        setMensagem(`${tf('recebida')} ${t(`enviado.${destino}`)}`)
-        setEtapa('feito')
-        // a imagem ja foi; agora os dados do paciente (cifrados no servidor)
-        if (destino === 'analise' && paciente.ativo && corpo?.orthanc_reference_id) {
-          await gravarPaciente(Number(corpo.orthanc_reference_id))
-        }
-      } else if (r.status === 410 || r.status === 409) {
-        descartar()
-        setErro(await lerErro(r, tf('tempoAcabou')))
-        setEtapa('expirou')
-      } else {
-        setErro(await lerErro(r, t('erroEnviar')))
+    const r = await fetch(`${API}/envios/foto`, { method: 'POST', credentials: 'include', body: dados })
+    if (r.status === 429) return 'limite'
+    if (!r.ok) return 'falha'
+    if (destino === 'analise' && paciente.ativo) {
+      const corpo = await r.json().catch(() => null)
+      if (corpo?.orthanc_reference_id) {
+        await enviarDadosPaciente(Number(corpo.orthanc_reference_id), paciente, tp('erroEnviar'))
       }
-    } catch {
-      setErro(t('erroConexao'))
-    } finally {
-      setEnviando(false)
     }
+    return 'ok'
   }
 
-  async function gravarPaciente(imagemId: number) {
-    const falha = await enviarDadosPaciente(imagemId, paciente, tp('erroEnviar'))
-    if (falha) {
-      setDadosPendentes(imagemId)
-      setErro(`${tp('erroEnviar')} ${falha === tp('erroEnviar') ? '' : falha}`.trim())
+  async function enviarTodas() {
+    setErro('')
+    if (!remessa.length) {
+      setErro(tf('semFotosEnviar'))
+      return
+    }
+    if (!confirmado) {
+      setErro(tf('confirmeSemDados'))
+      return
+    }
+    if (destino === 'analise' && !analistaId) {
+      setErro(t('escolhaAnalista'))
+      return
+    }
+    if (destino === 'analise') {
+      const erroPaciente = erroDadosPaciente(paciente)
+      if (erroPaciente) {
+        setErro(tp(erroPaciente))
+        return
+      }
+    }
+    setEtapa('enviando')
+    const total = remessa.length
+    const falharam: Blob[] = []
+    let ok = 0
+    let limite = false
+    for (let i = 0; i < remessa.length; i++) {
+      setProgresso({ i: i + 1, n: total })
+      try {
+        const saida = await enviarUma(remessa[i], i + 1)
+        if (saida === 'ok') {
+          ok++
+        } else if (saida === 'limite') {
+          limite = true
+          falharam.push(...remessa.slice(i))
+          break
+        } else {
+          falharam.push(remessa[i])
+        }
+      } catch {
+        falharam.push(remessa[i])
+      }
+    }
+    setProgresso(null)
+    setResultado({ ok, total })
+    if (falharam.length) {
+      setRemessa(falharam)
+      setConfirmado(false)
+      setErro(limite ? tf('limiteHora') : tf('algunsFalharam'))
+      setEtapa('revisar')
     } else {
-      setDadosPendentes(null)
-      setPaciente(DADOS_PACIENTE_VAZIO)
-      setMensagem((m) => `${m} ${tp('dadosSalvos')}`.trim())
+      setRemessa([])
+      setMensagem(`${tf('recebidas')} ${t(`enviado.${destino}`)}`)
+      setEtapa('feito')
     }
   }
 
-  const minutos = Math.floor(restante / 60)
-  const segundos = String(restante % 60).padStart(2, '0')
-  const pouco = restante > 0 && restante <= AVISO_SEGUNDOS
+  function recomecar() {
+    setResultado(null)
+    setMensagem('')
+    setErro('')
+    setConfirmado(false)
+    setEtapa('coletar')
+  }
+
   const botaoPrincipal =
     'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-50'
   const botaoSecundario =
     'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-base-border px-4 text-sm text-ink hover:border-brand'
 
+  const miniaturas = (removivel: boolean) => (
+    <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4" data-teste="remessa-fotos">
+      {remessa.map((_, i) => (
+        <li key={i} className="relative overflow-hidden rounded-lg border border-base-border">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {previas[i] && <img src={previas[i]} alt={`${i + 1}`} className="h-24 w-full object-cover" />}
+          {removivel && (
+            <button type="button" onClick={() => tirarDaRemessa(i)}
+                    className="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white hover:bg-black/80"
+                    aria-label={tf('removerFoto', { i: i + 1 })} data-teste="remover-foto">
+              <X aria-hidden="true" className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+
   return (
     <section className="cartao-secao max-w-3xl space-y-4" data-teste="envio-foto">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="cartao-secao-titulo">{tf('titulo')}</h2>
-        {janela && etapa !== 'feito' && etapa !== 'expirou' && (
-          <p role="timer" aria-live={pouco ? 'assertive' : 'off'} data-teste="contagem"
-             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold tabular-nums ${
-               pouco ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200' : 'bg-brand/10 text-ink'}`}>
-            <Timer aria-hidden="true" className="h-4 w-4" /> {minutos}:{segundos}
-          </p>
+        {remessa.length > 0 && etapa !== 'feito' && (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-sm font-semibold text-ink"
+                data-teste="contador-remessa">
+            {tf('naRemessa', { n: remessa.length })}
+          </span>
         )}
       </div>
-      {pouco && etapa !== 'feito' && <p className="text-sm text-amber-800 dark:text-amber-200" role="alert">{tf('falta1Minuto')}</p>}
       {mensagem && <p className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-800 dark:text-emerald-300" role="status">{mensagem}</p>}
       {erro && <p className="rounded-lg bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300" role="alert">{erro}</p>}
 
-      {etapa === 'foto' && (
+      {etapa === 'coletar' && (
         <div className="space-y-3">
           <ul className="list-disc space-y-1 pl-5 text-sm text-ink-2">
             <li>{tf('dica1')}</li>
             <li>{tf('dica2')}</li>
             <li>{tf('dica3')}</li>
           </ul>
+          {remessa.length > 0 ? miniaturas(true) : (
+            <p className="rounded-lg border border-dashed border-base-border p-3 text-sm text-ink-3" data-teste="remessa-vazia">
+              {tf('semFotos')}
+            </p>
+          )}
           <div className="flex flex-col gap-2 sm:flex-row">
-            <button type="button" onClick={() => camera.current?.click()} className={botaoPrincipal} data-teste="foto-camera">
+            <button type="button" onClick={() => camera.current?.click()} className={botaoPrincipal} data-teste="foto-camera"
+                    disabled={remessa.length >= MAX_REMESSA}>
               <Camera aria-hidden="true" className="h-5 w-5" /> {t('tirarFoto')}
             </button>
-            <button type="button" onClick={() => galeria.current?.click()} className={botaoSecundario} data-teste="foto-galeria">
-              <ImageUp aria-hidden="true" className="h-5 w-5" /> {tf('escolherGaleria')}
+            <button type="button" onClick={() => galeria.current?.click()} className={botaoSecundario} data-teste="foto-galeria"
+                    disabled={remessa.length >= MAX_REMESSA}>
+              <ImageUp aria-hidden="true" className="h-5 w-5" /> {tf('escolherComputador')}
             </button>
           </div>
+          {remessa.length >= MAX_REMESSA && <p className="text-xs text-ink-3">{tf('limiteRemessa', { n: MAX_REMESSA })}</p>}
+          {remessa.length > 0 && (
+            <button type="button" onClick={() => { setErro(''); setEtapa('revisar') }} className={`${botaoPrincipal} w-full sm:w-auto`}
+                    data-teste="revisar-remessa">
+              <Send aria-hidden="true" className="h-4 w-4" /> {tf('revisarEnviar')}
+            </button>
+          )}
           {/* capture="environment": no celular abre direto a camera de tras */}
           <input ref={camera} type="file" accept="image/*" capture="environment" className="sr-only"
-                 aria-label={t('tirarFoto')} onChange={(e) => { escolher(e.target.files); e.target.value = '' }} />
-          <input ref={galeria} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only"
-                 aria-label={tf('escolherGaleria')} data-teste="foto-entrada-galeria"
-                 onChange={(e) => { escolher(e.target.files); e.target.value = '' }} />
+                 aria-label={t('tirarFoto')} data-teste="foto-entrada-camera"
+                 onChange={(e) => { const f = e.target.files?.[0]; if (f) { setArquivo(f); setEtapa('ajuste') } e.target.value = '' }} />
+          <input ref={galeria} type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only"
+                 aria-label={tf('escolherComputador')} data-teste="foto-entrada-galeria"
+                 onChange={(e) => { adicionarDoComputador(e.target.files); e.target.value = '' }} />
         </div>
       )}
 
       {etapa === 'ajuste' && arquivo && (
         <EditorFoto
           arquivo={arquivo}
-          onPronto={(blob) => { setFoto(blob); setEtapa('dados') }}
-          onCancelar={() => { setArquivo(null); setEtapa('foto') }}
+          onPronto={(blob) => { adicionar(blob); setArquivo(null); setEtapa('coletar') }}
+          onCancelar={() => { setArquivo(null); setEtapa('coletar') }}
         />
       )}
 
-      {etapa === 'dados' && foto && (
+      {etapa === 'revisar' && (
         <div className="space-y-4">
-          {previa && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={previa} alt={tf('previa')} className="max-h-64 rounded-lg border border-base-border object-contain" />
-          )}
-          <button type="button" onClick={() => setEtapa('ajuste')} className="text-sm text-brand underline">{tf('voltarAjuste')}</button>
+          {miniaturas(true)}
+          <button type="button" onClick={() => setEtapa('coletar')} className="text-sm text-brand underline" data-teste="adicionar-mais">
+            {tf('adicionarMais')}
+          </button>
 
           <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
             <input type="checkbox" checked={confirmado} onChange={(e) => setConfirmado(e.target.checked)}
                    className="mt-0.5 h-5 w-5 accent-brand" data-teste="confirmacao-sem-dados" />
-            <span className="text-sm text-ink">{tf('confirmacao')}</span>
+            <span className="text-sm text-ink">{tf('confirmacaoRemessa')}</span>
           </label>
 
           <TipoExameEnvio
@@ -348,29 +327,34 @@ export default function EnvioFotoCelular({
             </div>
           )}
 
-          <button type="button" onClick={enviar} disabled={enviando || !confirmado} className={`${botaoPrincipal} w-full sm:w-auto`}
+          <button type="button" onClick={enviarTodas} disabled={!confirmado} className={`${botaoPrincipal} w-full sm:w-auto`}
                   data-teste="enviar-foto">
-            <Send aria-hidden="true" className="h-4 w-4" /> {enviando ? t('enviando') : tf('enviar')}
+            <Send aria-hidden="true" className="h-4 w-4" /> {tf('enviarTodas', { n: remessa.length })}
           </button>
         </div>
       )}
 
-      {(etapa === 'feito' || etapa === 'expirou') && (
-        <div className="flex flex-col gap-2 sm:flex-row">
-          {etapa === 'expirou' && !erro && <p className="text-sm text-ink">{tf('tempoAcabou')}</p>}
-          {etapa === 'feito' && dadosPendentes !== null && (
-            <button type="button" onClick={() => void gravarPaciente(dadosPendentes)} className={botaoSecundario}>
-              {tp('tentarDadosDeNovo')}
-            </button>
+      {etapa === 'enviando' && (
+        <p className="rounded-lg bg-brand/10 p-3 text-sm text-ink" role="status" data-teste="enviando-remessa">
+          {tf('enviandoProgresso', { i: progresso?.i ?? 1, n: progresso?.n ?? remessa.length })}
+        </p>
+      )}
+
+      {etapa === 'feito' && (
+        <div className="space-y-3">
+          {resultado && (
+            <p className="text-sm text-ink" data-teste="resumo-remessa">{tf('resumoRemessa', { ok: resultado.ok, n: resultado.total })}</p>
           )}
-          <button type="button" onClick={abrirJanela} className={botaoPrincipal} data-teste="nova-foto">
-            <Camera aria-hidden="true" className="h-4 w-4" /> {etapa === 'feito' ? tf('outraFoto') : tf('recomecar')}
-          </button>
-          <button type="button" onClick={onSair} className={botaoSecundario}>{tf('sair')}</button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button type="button" onClick={recomecar} className={botaoPrincipal} data-teste="enviar-mais">
+              <Camera aria-hidden="true" className="h-4 w-4" /> {tf('enviarMais')}
+            </button>
+            <button type="button" onClick={onSair} className={botaoSecundario}>{tf('sair')}</button>
+          </div>
         </div>
       )}
 
-      {etapa !== 'feito' && etapa !== 'expirou' && (
+      {etapa !== 'feito' && etapa !== 'enviando' && (
         <button type="button" onClick={onSair} className="text-xs text-ink-3 underline">
           {tf('cancelar')}
         </button>
