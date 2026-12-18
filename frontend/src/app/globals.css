@@ -386,8 +386,21 @@ html[data-largura="limitada"] .trilha-lista {
   from { background-position: 0% 50%; }
   to { background-position: 300% 50%; }
 }
+/* barra superior do login com o MESMO degrade animado da palavra RADIX IMAGO */
+.barra-login-degrade {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-login-titulo-1),
+    var(--color-login-titulo-2),
+    var(--color-login-titulo-3),
+    var(--color-login-titulo-4),
+    var(--color-login-titulo-1)
+  );
+  background-size: 300% 100%;
+  animation: titulo-login-desliza 7s linear infinite;
+}
 @media (prefers-reduced-motion: reduce) {
-  .titulo-login-animado { animation: none; }
+  .titulo-login-animado, .barra-login-degrade { animation: none; }
 }
 
 /*

@@ -263,9 +263,9 @@ export default function LoginPage() {
       <style>{'@keyframes etiquetaEntra{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.etiqueta-area{animation:none!important}}'}</style>
       <CenaLogin controleRef={controleRef} aoMudarFoco={aoMudarFoco} />
 
-      {/* barra superior: verde proximo da margem inferior da tela (#0B5E58);
+      {/* barra superior com o MESMO degrade animado da palavra RADIX IMAGO;
           so o idioma (a marca fica no canto superior esquerdo da coluna) */}
-      <header className="relative z-20 flex h-12 items-center justify-end border-b border-teal-300/20 bg-[#0B5E58]/80 px-4 backdrop-blur-xs lg:fixed lg:inset-x-0 lg:top-0">
+      <header className="barra-login-degrade relative z-20 flex h-12 items-center justify-end border-b border-white/15 px-4 lg:fixed lg:inset-x-0 lg:top-0">
         <SeletorIdioma />
       </header>
 
@@ -279,30 +279,28 @@ export default function LoginPage() {
               transparente + texto em HTML (30% maior), sem "da unidade a
               universalidade" e sem a logo pequena. Fica dentro do <h1>. */}
           <h1 className="flex items-center gap-5">
-            {/* 18/12/2026: simbolo ORIGINAL limpo (tres camadas), SEM planeta
-                nem espermatozoide, +30% de tamanho (so o simbolo) */}
+            {/* 18/12/2026: simbolo GLOSSY limpo (tres camadas), SEM planeta nem
+                espermatozoide, mantendo o acabamento; +30% de tamanho (so o simbolo) */}
             <Image
-              src="/assets/logo-radix-imago-icone.svg"
+              src="/assets/simbolo-radix-imago.png"
               alt=""
               aria-hidden
-              width={512}
-              height={512}
+              width={609}
+              height={610}
               priority
-              className="h-[140px] w-[140px] shrink-0 drop-shadow-[0_0_22px_rgba(45,212,191,0.4)] sm:h-[176px] sm:w-[176px]"
+              className="h-[182px] w-[182px] shrink-0 drop-shadow-[0_0_24px_rgba(45,212,191,0.42)] sm:h-[229px] sm:w-[229px]"
             />
-            <span>
-              {/* degrade animado nas cores anteriores (branco -> verde-agua ->
-                  turquesa -> azul claro); sem text-shadow, que apareceria por
-                  dentro do texto transparente */}
-              <span className="titulo-login-animado block text-[44px] font-extrabold leading-none tracking-wide sm:text-[54px]">
-                RÁDIX IMAGO
-              </span>
-              {/* descricao alinhada a cena (verde-agua do degrade), nao roxa */}
-              <span className="mt-3 block text-[18px] font-medium uppercase tracking-[0.16em] text-[#99f6e4]/90 sm:text-[20px]" style={sombraTexto}>
-                {t('tituloDestaque1')} {t('tituloDestaque2')}
-              </span>
+            {/* degrade animado (branco -> verde-agua -> turquesa -> azul claro);
+                sem text-shadow, que apareceria por dentro do texto transparente */}
+            <span className="titulo-login-animado block text-[44px] font-extrabold leading-none tracking-wide sm:text-[54px]">
+              RÁDIX IMAGO
             </span>
           </h1>
+          {/* descricao: ocupa mais a direita (ate perto do globo), em linha unica
+              no desktop; cor teal da cena, nao roxa */}
+          <p className="mt-4 text-[18px] font-medium uppercase tracking-[0.18em] text-[#99f6e4]/90 sm:text-[20px] lg:whitespace-nowrap" style={sombraTexto}>
+            {t('tituloDestaque1')} {t('tituloDestaque2')}
+          </p>
 
           <div className="mt-[42vh] lg:hidden" aria-hidden="true" />
 
