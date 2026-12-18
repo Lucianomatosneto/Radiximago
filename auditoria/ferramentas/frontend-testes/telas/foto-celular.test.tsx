@@ -111,6 +111,18 @@ describe('coletar a remessa', () => {
     expect(screen.getByRole('button', { name: /Revisar e enviar/ })).toBeTruthy()
   })
 
+  it('passar o mouse na miniatura mostra a previa ampliada', async () => {
+    const usuario = userEvent.setup()
+    abrir()
+    await doComputador(usuario, [foto('a.jpg')])
+    await screen.findByTestId('contador-remessa')
+    expect(screen.queryByTestId('previa-ampliada')).toBeNull()
+    await usuario.hover(screen.getByTestId('miniatura-ampliavel'))
+    expect(await screen.findByTestId('previa-ampliada')).toBeTruthy()
+    await usuario.unhover(screen.getByTestId('miniatura-ampliavel'))
+    await waitFor(() => expect(screen.queryByTestId('previa-ampliada')).toBeNull())
+  })
+
   it('remover tira a foto da remessa', async () => {
     const usuario = userEvent.setup()
     abrir()
@@ -229,18 +241,6 @@ describe('enviar a remessa', () => {
     abrir()
     await revisar(usuario, 1)
     expect((screen.getByRole('button', { name: /Enviar todas/ }) as HTMLButtonElement).disabled).toBe(true)
-  })
-
-  it('tipo de exame (opcional) vai junto com a foto', async () => {
-    const usuario = userEvent.setup()
-    const { servidor } = abrir()
-    await revisar(usuario, 1)
-    await usuario.selectOptions(screen.getByLabelText('Tipo de exame (opcional)'), 'Periapical')
-    await usuario.click(screen.getByRole('checkbox', { name: /Confirmo que as imagens não mostram dados/ }))
-    await usuario.click(screen.getByRole('radio', { name: /Fila de curadoria/ }))
-    await usuario.click(screen.getByRole('button', { name: /Enviar todas/ }))
-    await screen.findByRole('status')
-    expect((servidor.alteracoes().find((p) => p.caminho === '/envios/foto')?.corpo as Record<string, string>).tipo_radiografia).toBe('periapical')
   })
 
   it('para analise: exige escolher quem analisa; leva o recado', async () => {
