@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState, FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { usePathname, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
@@ -317,7 +318,11 @@ export default function Topbar({
         </div>
       </div>
 
-      {modalPerfilAberto && (
+      {/* 18/12 (auditoria #7): o modal vai por PORTAL no document.body. Dentro
+          da Topbar (que tem backdrop-filter), o position:fixed contava a partir
+          da Topbar e o modal abria fora da tela (top negativo). No body, o
+          `fixed inset-0` cobre a tela inteira e o modal fica centralizado. */}
+      {modalPerfilAberto && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
           <div role="dialog" aria-modal="true" aria-labelledby={idTituloPerfil} className="w-full max-w-sm rounded-2xl border border-base-border bg-base-surface p-6 shadow-2xl">
             <h2 id={idTituloPerfil} className="mb-1 text-lg font-semibold text-ink">{t('meuPerfil')}</h2>
@@ -405,7 +410,8 @@ export default function Topbar({
             onClick={fecharModalPerfil}
             className="fixed inset-0 -z-10"
           />
-        </div>
+        </div>,
+        document.body,
       )}
     </header>
     </div>
