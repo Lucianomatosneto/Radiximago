@@ -389,7 +389,6 @@ export default function LoginPage() {
           <ul className="mt-10 flex max-w-[460px] flex-wrap gap-x-6 gap-y-2 text-[13.5px] text-slate-200" aria-label={t('apresentacao')} style={sombraTexto}>
             <li className="flex items-center gap-2.5"><Icone tipo="escudo" />{t('caracteristicaAnonimizadas')}</li>
             <li className="flex items-center gap-2.5"><Icone tipo="pessoa" />{t('caracteristicaCuradas')}</li>
-            <li className="flex items-center gap-2.5"><Icone tipo="rota" />{t('caracteristicaRastreaveis')}</li>
           </ul>
 
           <Link
