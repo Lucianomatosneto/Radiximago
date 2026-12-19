@@ -235,24 +235,9 @@ describe('acoes', () => {
     expect(pedir).toHaveBeenCalledTimes(1) // outros itens nao pedem
   })
 
-  it.each([
-    ['menu aberto, servidor responde', false, { status: 204 } as Rota],
-    ['menu recolhido, sem conexao', true, 'SEM_CONEXAO' as Rota],
-  ])('"Sair" (%s): avisa o servidor e recarrega no login', async (_n, recolhivel, rota) => {
-    const usuario = userEvent.setup()
-    const recarregar = vi.fn()
-    const original = window.location
-    Object.defineProperty(window, 'location', { configurable: true, value: { ...original, replace: recarregar } })
-    try {
-      const servidor = abrir('estudante', undefined, { 'POST /auth/logout': rota }, recolhivel)
-      await screen.findByRole('link', { name: 'Enviar imagem' })
-      await usuario.click(screen.getByRole('button', { name: 'Sair' }))
-      await waitFor(() => expect(recarregar).toHaveBeenCalledWith('/login'))
-      expect(servidor.pedidos.some((p) => p.metodo === 'POST' && p.caminho === '/auth/logout')).toBe(true)
-    } finally {
-      Object.defineProperty(window, 'location', { configurable: true, value: original })
-    }
-  })
+  // 18/12/2026 (pedido do Luciano): o botao "Sair" saiu da barra lateral - o
+  // logout agora fica so no menu do usuario, na barra do topo (ver Topbar e o
+  // seu teste). Por isso nao ha mais teste de "Sair" aqui.
 })
 
 // Fase 3d (16/11/2026), itens 7 e 8.

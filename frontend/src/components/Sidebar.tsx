@@ -8,7 +8,7 @@ import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useSessaoAtual } from '../lib/useVerificarSessao'
 import { paginaInicial } from '../lib/navegacao'
-import { type LucideIcon, Building2, Camera, ChartColumn, Cpu, ClipboardList, GraduationCap, Inbox, UsersRound, LayoutDashboard, Library, Lightbulb, LogOut, MessagesSquare, Plug, ScrollText, Settings, Share2, SlidersHorizontal, Star, Tags, Users, Zap, ChevronLeft, ChevronRight } from 'lucide-react'
+import { type LucideIcon, Building2, Camera, ChartColumn, Cpu, ClipboardList, GraduationCap, Inbox, UsersRound, LayoutDashboard, Library, Lightbulb, MessagesSquare, Plug, ScrollText, Settings, Share2, SlidersHorizontal, Star, Tags, Users, Zap, ChevronLeft, ChevronRight } from 'lucide-react'
 
 interface ItemMenu {
   chave: string
@@ -208,20 +208,6 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
     })
   }
 
-  async function handleSair() {
-    try {
-      await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/logout`, {
-        method: 'POST',
-        credentials: 'include',
-      })
-    } catch {
-      // segue pro login mesmo se a chamada falhar - nao trava a UI
-    }
-    // recarrega a pagina inteira: descarta da memoria do navegador o que foi
-    // carregado com o login (OWASP ASVS 14.3.1)
-    window.location.replace('/login')
-  }
-
   // Antes do perfil carregar (1o render, GET /auth/me ainda em voo), nao
   // mostra os itens restritos - evita um "flash" deles pra quem nao tem
   // acesso.
@@ -328,10 +314,6 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
               ))}
             </nav>
           </div>
-          <button type="button" onClick={handleSair} aria-label={t('sair')} className="group relative flex h-10 w-10 items-center justify-center rounded-full text-status-danger hover:bg-red-500/15">
-            <LogOut aria-hidden="true" className="h-[18px] w-[18px]" />
-            <Etiqueta texto={t('sair')} />
-          </button>
         </aside>
       </div>
     )
@@ -391,17 +373,6 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
             </div>
           ))}
         </nav>
-
-        <div className="border-t border-slate-900/10 px-3 py-3 dark:border-white/10">
-          <button
-            type="button"
-            onClick={handleSair}
-            className="flex w-full items-center gap-3 rounded-full px-3 py-2 text-left text-sm font-medium text-status-danger transition-colors hover:bg-red-500/10"
-          >
-            <LogOut aria-hidden="true" className="h-4 w-4" />
-            {t('sair')}
-          </button>
-        </div>
       </aside>
     </div>
   )
