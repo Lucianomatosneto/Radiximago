@@ -237,13 +237,10 @@ export default function Topbar({
       className="barra-topo vidro-forte flex h-16 items-center justify-between gap-2 rounded-[1.75rem] border px-3 sm:h-[4.5rem] sm:px-5"
     >
       <div className="flex min-w-0 items-center gap-4">
-        {/* 16/12/2026 (pedido do Luciano): no topo fica a MARCA "Radix Imago",
-            não o nome da tela - o nome já aparece no título (h1) logo abaixo,
-            então repetir era redundante. */}
-        <p aria-hidden="true" data-testid="tela-atual" className="flex min-w-0 items-center gap-2.5 pl-2 text-base font-semibold tracking-tight text-ink sm:text-lg">
-          <span className="h-2 w-2 shrink-0 rounded-full bg-brand shadow-[0_0_10px_rgba(45,212,191,0.8)] dark:bg-brand-300" />
-          <span className="truncate">Radix Imago</span>
-        </p>
+        {/* 18/12/2026 (pedido do Luciano): a marca "Radix Imago" saiu do topo -
+            a barra lateral (logo + nome) ja mostra a marca logo a esquerda, e
+            os dois lado a lado ficavam repetidos. O topo fica so com a acao da
+            tela (quando houver) e os controles a direita. */}
         {acao}
       </div>
 

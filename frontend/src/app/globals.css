@@ -573,7 +573,7 @@ html[data-visual='novo'].light {
    cima a baixo e e TRANSLUCIDA - deixa o fundo da tela (estrelas/mapa)
    aparecer atraves dela; o desfoque mantem o texto sempre legivel. */
 .coluna-nav {
-  background-color: rgb(var(--rgb-base-surface) / 0.34);
+  background-color: rgb(var(--rgb-base-surface) / 0.24);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
   backdrop-filter: blur(16px) saturate(140%);
   border-color: var(--vidro-borda);
