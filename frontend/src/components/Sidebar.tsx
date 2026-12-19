@@ -277,7 +277,7 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
     // descontando a barra. A logo saiu daqui (foi para a barra do topo).
     return (
       <div className="sticky top-16 z-40 h-[calc(100vh-4rem)] shrink-0 self-start print:hidden sm:top-20 sm:h-[calc(100vh-5rem)]">
-        <aside className="coluna-nav relative flex h-full w-16 flex-col items-center justify-between border-r py-4" aria-label={t('navegacao')}>
+        <aside className="coluna-nav relative flex h-full w-16 flex-col items-center justify-between py-4" aria-label={t('navegacao')}>
           {botaoRecolher}
           <div className="flex min-h-0 flex-col items-center gap-2 overflow-y-auto overflow-x-visible">
             <nav className="flex flex-col items-center gap-1">
@@ -317,7 +317,7 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
   // total). A logo + nome sairam daqui (foram para a barra do topo).
   return (
     <div className={`z-40 shrink-0 self-start print:hidden ${telaEstreita ? 'fixed left-0 top-16 h-[calc(100vh-4rem)]' : 'sticky top-16 h-[calc(100vh-4rem)] sm:top-20 sm:h-[calc(100vh-5rem)]'}`}>
-      <aside className={`coluna-nav relative flex h-full w-64 flex-col border-r ${telaEstreita ? 'shadow-2xl' : ''}`} aria-label={t('navegacao')}>
+      <aside className={`coluna-nav relative flex h-full w-64 flex-col ${telaEstreita ? 'shadow-2xl' : ''}`} aria-label={t('navegacao')}>
         {botaoRecolher}
         <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-2 pt-4">
           {secoes.map(({ secao, itens }) => (
