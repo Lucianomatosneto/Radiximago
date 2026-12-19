@@ -234,7 +234,9 @@ export default function Topbar({
     <div className={`px-3 pt-3 print:hidden ${fixa ? 'sticky top-0 z-30' : 'relative z-30'}`}>
     <header
       // 29/11/2026 (relatorio, diretriz visual): barra em vidro fosco
-      className="barra-topo vidro-forte flex h-16 items-center justify-between gap-2 rounded-[1.75rem] border px-3 sm:h-[4.5rem] sm:px-5"
+      // 18/12/2026 (pedido do Luciano): barra do topo com o MESMO degrade
+      // animado (muda de cor) da tela de entrada - classe barra-login-degrade.
+      className="barra-topo barra-login-degrade flex h-16 items-center justify-between gap-2 rounded-[1.75rem] border border-white/15 px-3 sm:h-[4.5rem] sm:px-5"
     >
       <div className="flex min-w-0 items-center gap-4">
         {/* 18/12/2026 (pedido do Luciano): a marca "Radix Imago" saiu do topo -

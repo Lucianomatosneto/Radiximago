@@ -286,7 +286,7 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
   )
 
   const marca = (
-    <Image src="/assets/simbolo-radix-glossy.svg" alt="" aria-hidden="true" width={512} height={512} priority className="h-11 w-11 shrink-0 drop-shadow-[0_0_10px_rgba(45,212,191,0.35)]" />
+    <Image src="/assets/simbolo-radix-glossy.svg" alt="" aria-hidden="true" width={512} height={512} priority className="h-14 w-14 shrink-0 drop-shadow-[0_0_10px_rgba(45,212,191,0.35)]" />
   )
 
   // MENU RECOLHIDO: trilho de icones em capsula, com separadores entre as
@@ -346,8 +346,8 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
           <Link href={paginaInicial(perfil)} aria-label={t('irInicio')} className="flex min-w-0 items-center gap-3 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
             {marca}
             <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold text-ink">Rádix Imago</span>
-              <span className="block truncate text-[11px] text-ink-3">{t('subtitulo')}</span>
+              <span className="block truncate text-lg font-semibold text-ink">Rádix Imago</span>
+              <span className="block truncate text-[14px] text-ink-3">{t('subtitulo')}</span>
             </span>
           </Link>
         </div>
