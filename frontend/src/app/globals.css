@@ -603,6 +603,13 @@ html[data-topbar] main {
   }
 }
 
+/* 19/12/2026 (pedido do Luciano): a barra do topo (degrade vivo) fica ~30% mais
+   escura, para o texto e os controles ficarem bem visiveis. O veu escuro vai
+   POR BAIXO do conteudo (inset box-shadow), entao nao cobre o texto. */
+.barra-topo {
+  box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.3);
+}
+
 /* janelas (modais): vidro mais opaco, para o texto ficar sempre legivel */
 [role='dialog'][aria-modal='true'].bg-base-surface,
 [role='dialog'][aria-modal='true'] > .bg-base-surface {
