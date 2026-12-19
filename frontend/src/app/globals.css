@@ -574,9 +574,11 @@ html[data-visual='novo'].light {
    aparecer atraves dela; o desfoque mantem o texto sempre legivel. */
 .coluna-nav {
   /* 19/12/2026 (pedido do Luciano): a coluna de navegacao e uma EXTENSAO do
-     fundo principal - sem fundo proprio nem divisa, o planeta atravessa por
-     ela. No escuro, uma leve sombra no texto mantem a leitura. */
+     fundo principal - sem fundo proprio, o planeta atravessa por ela. Mantem
+     uma LINHA de delimitacao a direita (border-color, usada pelo border-r no
+     Sidebar). No escuro, uma leve sombra no texto mantem a leitura. */
   background-color: transparent;
+  border-color: var(--vidro-borda);
 }
 html:not(.light) .coluna-nav {
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
