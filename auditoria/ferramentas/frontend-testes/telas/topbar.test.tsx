@@ -51,21 +51,21 @@ describe('quem esta logado', () => {
     expect(screen.getByText('AT')).toBeTruthy() // iniciais (no celular, no lugar do icone)
   })
 
-  // 18/12/2026 (pedido do Luciano): a marca "Radix Imago" SAIU da barra do topo
-  // - a barra lateral (logo + nome) ja mostra a marca logo a esquerda, e os dois
-  // lado a lado ficavam repetidos. O topo nao mostra mais nem a marca nem o nome
-  // da tela.
+  // 19/12/2026 (pedido do Luciano): a marca (logo + nome + descricao) agora fica
+  // DENTRO da barra do topo, em largura total (saiu da barra lateral). A barra do
+  // topo mostra "Rádix Imago" e o link da logo leva a pagina inicial do perfil.
+  // O nome da tela continua fora do topo (sem data-testid="tela-atual").
   it.each([
     ['/minhas-imagens'],
     ['/grupos/aula/7'],
     ['/caminho-desconhecido'],
-  ])('barra do topo: NAO mostra mais a marca "Radix Imago" em %s', async (caminho) => {
+  ])('barra do topo: mostra a marca "Rádix Imago" (logo leva ao inicio) em %s', async (caminho) => {
     nav.caminho = caminho
     abrir('estudante')
     await screen.findByText('Ana Maria Teste')
-    expect(screen.queryByRole('link', { name: /ir para a página inicial/ })).toBeNull()
+    expect(screen.getByText('Rádix Imago')).toBeTruthy()
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Rádix Imago — ir para a página inicial' }).getAttribute('href')).toBe('/banco-imagens'))
     expect(screen.queryByTestId('tela-atual')).toBeNull()
-    expect(screen.queryByText('Radix Imago')).toBeNull()
   })
 
   it.each([

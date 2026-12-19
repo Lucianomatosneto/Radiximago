@@ -590,6 +590,19 @@ html[data-visual='novo'].light {
   );
 }
 
+/* 19/12/2026 (pedido do Luciano): a barra do topo virou uma faixa FIXA de
+   largura total (encostada no canto superior esquerdo). O conteudo das telas
+   (main) desce abaixo dela. Vale so nas telas que montam a Topbar - ela marca
+   html[data-topbar] enquanto esta na tela. */
+html[data-topbar] main {
+  margin-top: 4rem;
+}
+@media (min-width: 640px) {
+  html[data-topbar] main {
+    margin-top: 5rem;
+  }
+}
+
 /* janelas (modais): vidro mais opaco, para o texto ficar sempre legivel */
 [role='dialog'][aria-modal='true'].bg-base-surface,
 [role='dialog'][aria-modal='true'] > .bg-base-surface {
