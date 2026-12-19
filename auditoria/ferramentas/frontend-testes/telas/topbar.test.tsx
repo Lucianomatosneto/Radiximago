@@ -43,27 +43,29 @@ describe('quem esta logado', () => {
   it.each([
     ['curador', 'Curador', '/banco-imagens'],
     ['administrador', 'Administrador', '/dashboard'],
-  ])('%s: mostra nome e perfil; a barra do topo mostra a marca Radix Imago', async (perfil, rotulo, inicio) => {
+  ])('%s: mostra nome e perfil', async (perfil, rotulo, inicio) => {
     nav.caminho = inicio
     abrir(perfil)
     expect(await screen.findByText('Ana Maria Teste')).toBeTruthy()
     expect(within(botaoUsuario()).getByText(rotulo)).toBeTruthy()
     expect(screen.getByText('AT')).toBeTruthy() // iniciais (no celular, no lugar do icone)
-    await waitFor(() => expect(screen.getByTestId('tela-atual').textContent).toBe('Radix Imago'))
   })
 
-  // 16/12/2026 (pedido do Luciano): no topo fica a MARCA "Radix Imago", não o
-  // nome da tela - o nome já aparece no título (h1), então repetir era redundante
+  // 18/12/2026 (pedido do Luciano): a marca "Radix Imago" SAIU da barra do topo
+  // - a barra lateral (logo + nome) ja mostra a marca logo a esquerda, e os dois
+  // lado a lado ficavam repetidos. O topo nao mostra mais nem a marca nem o nome
+  // da tela.
   it.each([
     ['/minhas-imagens'],
     ['/grupos/aula/7'],
     ['/caminho-desconhecido'],
-  ])('barra do topo: mostra "Radix Imago" (não o nome da tela) em %s', async (caminho) => {
+  ])('barra do topo: NAO mostra mais a marca "Radix Imago" em %s', async (caminho) => {
     nav.caminho = caminho
     abrir('estudante')
     await screen.findByText('Ana Maria Teste')
     expect(screen.queryByRole('link', { name: /ir para a página inicial/ })).toBeNull()
-    expect(screen.getByTestId('tela-atual').textContent).toBe('Radix Imago')
+    expect(screen.queryByTestId('tela-atual')).toBeNull()
+    expect(screen.queryByText('Radix Imago')).toBeNull()
   })
 
   it.each([
