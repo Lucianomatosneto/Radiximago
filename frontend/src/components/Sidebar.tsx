@@ -286,15 +286,15 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
   )
 
   const marca = (
-    <Image src="/assets/logo-radix-imago-icone.svg" alt="" aria-hidden="true" width={40} height={40} priority className="h-10 w-10 shrink-0" />
+    <Image src="/assets/simbolo-radix-glossy.svg" alt="" aria-hidden="true" width={512} height={512} priority className="h-11 w-11 shrink-0 drop-shadow-[0_0_10px_rgba(45,212,191,0.35)]" />
   )
 
   // MENU RECOLHIDO: trilho de icones em capsula, com separadores entre as
   // secoes e o nome numa etiqueta ao passar o mouse (ou com o teclado)
   if (recolhido) {
     return (
-      <div className="sticky top-0 z-40 h-screen shrink-0 self-start p-3 print:hidden">
-        <aside className="vidro-forte relative flex h-full w-16 flex-col items-center justify-between rounded-[2rem] border py-4" aria-label={t('navegacao')}>
+      <div className="sticky top-0 z-40 h-screen shrink-0 self-start print:hidden">
+        <aside className="coluna-nav relative flex h-full w-16 flex-col items-center justify-between border-r py-4" aria-label={t('navegacao')}>
           {botaoRecolher}
           <div className="flex min-h-0 flex-col items-center gap-2 overflow-y-auto overflow-x-visible">
             <Link href={paginaInicial(perfil)} aria-label={t('irInicio')} className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
@@ -316,7 +316,7 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
                         aria-label={rotulo}
                         aria-current={estaAtivo ? 'page' : undefined}
                         onClick={item.chave === 'curadoria' ? aoClicarCuradoria : undefined}
-                        className={`group relative flex h-10 w-10 items-center justify-center rounded-full transition ${estaAtivo ? 'bg-brand/15 text-ink ring-1 ring-brand/40 dark:bg-brand/25' : 'text-ink-3 hover:bg-slate-900/[0.06] hover:text-ink dark:hover:bg-white/10'}`}
+                        className={`group relative flex h-10 w-10 items-center justify-center rounded-full transition ${estaAtivo ? 'bg-brand/10 text-ink' : 'text-ink-3 hover:bg-slate-900/[0.06] hover:text-ink dark:hover:bg-white/10'}`}
                       >
                         <Icone aria-hidden="true" className={`h-[18px] w-[18px] ${estaAtivo ? 'text-brand-300' : ''}`} />
                         {c.n > 0 && <span aria-hidden="true" className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-brand ring-2 ring-white dark:ring-slate-900" />}
@@ -338,8 +338,8 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
   }
 
   return (
-    <div className={`z-40 h-screen shrink-0 self-start p-3 print:hidden ${telaEstreita ? 'fixed left-0 top-0' : 'sticky top-0'}`}>
-      <aside className={`vidro-forte relative flex h-full w-64 flex-col rounded-[1.75rem] border ${telaEstreita ? 'shadow-2xl' : ''}`} aria-label={t('navegacao')}>
+    <div className={`z-40 h-screen shrink-0 self-start print:hidden ${telaEstreita ? 'fixed left-0 top-0' : 'sticky top-0'}`}>
+      <aside className={`coluna-nav relative flex h-full w-64 flex-col border-r ${telaEstreita ? 'shadow-2xl' : ''}`} aria-label={t('navegacao')}>
         {botaoRecolher}
         <div className="flex items-center gap-3 px-5 pb-3 pt-5">
           {/* a marca leva a pagina inicial do perfil (antes era o logo da barra do topo) */}
@@ -369,11 +369,12 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
                       // A1 (22/11/2026): a AREA do clique fica parada
                       className={`group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
                         estaAtivo
-                          ? 'bg-brand/10 text-ink ring-1 ring-brand/30 dark:bg-brand/20 dark:ring-brand/40'
+                          ? 'holofote-nav text-ink'
                           : 'text-ink-2 hover:bg-slate-900/[0.05] hover:text-ink dark:hover:bg-white/[0.07]'
                       }`}
                     >
-                      {estaAtivo && <span aria-hidden="true" className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r bg-brand-300" />}
+                      {/* marcador do item atual: barrinha a esquerda bem suave */}
+                      {estaAtivo && <span aria-hidden="true" className="absolute left-0 top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-r bg-brand-300/60" />}
                       <item.icone aria-hidden="true" className={`h-[18px] w-[18px] shrink-0 ${estaAtivo ? 'text-brand-300' : 'text-ink-3 group-hover:text-ink-2'}`} />
                       <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
                         <span className="truncate">{t(`itens.${item.chave}`)}</span>

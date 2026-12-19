@@ -569,6 +569,27 @@ html[data-visual='novo'].light {
   background-color: var(--vidro-fundo-forte);
 }
 
+/* Coluna de navegacao (18/12/2026, pedido do Luciano): ocupa a tela de
+   cima a baixo e e TRANSLUCIDA - deixa o fundo da tela (estrelas/mapa)
+   aparecer atraves dela; o desfoque mantem o texto sempre legivel. */
+.coluna-nav {
+  background-color: rgb(var(--rgb-base-surface) / 0.34);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  border-color: var(--vidro-borda);
+}
+/* Holofote MUITO suave marcando o item selecionado (quase imperceptivel):
+   um leve brilho que nasce a esquerda e se dissolve. Segue a cor da marca
+   (muda com o tema), em opacidade baixa. */
+.holofote-nav {
+  background-image: radial-gradient(
+    150% 130% at 0% 50%,
+    rgb(var(--rgb-brand) / 0.16),
+    rgb(var(--rgb-brand) / 0.05) 48%,
+    transparent 74%
+  );
+}
+
 /* janelas (modais): vidro mais opaco, para o texto ficar sempre legivel */
 [role='dialog'][aria-modal='true'].bg-base-surface,
 [role='dialog'][aria-modal='true'] > .bg-base-surface {
@@ -676,6 +697,7 @@ a.bg-brand:not(.sem-vidro):not(.sr-only)::before,
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .vidro,
   .vidro-forte,
+  .coluna-nav,
   .abas-vidro,
   [role='dialog'][aria-modal='true'].bg-base-surface,
   [role='dialog'][aria-modal='true'] > .bg-base-surface {
@@ -685,6 +707,7 @@ a.bg-brand:not(.sem-vidro):not(.sr-only)::before,
 @media (prefers-reduced-transparency: reduce) {
   .vidro,
   .vidro-forte,
+  .coluna-nav,
   .abas-vidro,
   [role='dialog'][aria-modal='true'].bg-base-surface,
   [role='dialog'][aria-modal='true'] > .bg-base-surface {

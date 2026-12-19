@@ -308,10 +308,11 @@ describe('clique na borda do item (A1)', () => {
   it('item da tela atual: destaque na cor da marca (fundo + barrinha) e icone na cor da marca; os demais neutros', async () => {
     abrir('administrador')
     const ativo = await screen.findByRole('link', { current: 'page' })
-    // 15/12/2026: deixou de ser a capsula branca; agora fundo e barrinha na cor
-    // da marca (seguem o tema)
-    expect(ativo.className).toMatch(/bg-brand\/10/)
-    expect(ativo.querySelector('span.bg-brand-300')).toBeTruthy() // barrinha a esquerda
+    // 18/12/2026: holofote MUITO suave (quase imperceptivel) marcando o item
+    // atual - um leve brilho (classe holofote-nav, na cor da marca) + barrinha
+    // discreta a esquerda. Antes era capsula com fundo + anel mais fortes.
+    expect(ativo.className).toMatch(/holofote-nav/)
+    expect(ativo.querySelector('span[class*="bg-brand-300"]')).toBeTruthy() // barrinha a esquerda
     expect(ativo.querySelector('svg.text-brand-300')).toBeTruthy()
     const outros = screen.getAllByRole('link').filter((l) => l !== ativo && !l.getAttribute('aria-current'))
     expect(outros.every((l) => !l.querySelector('svg.text-brand-300'))).toBe(true)
