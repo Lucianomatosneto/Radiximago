@@ -295,7 +295,7 @@ export default function LoginPage() {
               {/* degrade animado (branco -> verde-agua -> turquesa -> azul claro);
                   sem text-shadow, que apareceria por dentro do texto transparente */}
               <span className="titulo-login-animado block text-[44px] font-extrabold leading-none tracking-wide sm:text-[54px]">
-                RÁDIX IMAGO
+                RADIX IMAGO
               </span>
             </h1>
             {/* descricao embaixo, pode quebrar; cor teal da cena, nao roxa */}
@@ -378,17 +378,24 @@ export default function LoginPage() {
                 <p className="rounded-md bg-red-950/70 px-3 py-2 text-sm text-red-200" role="alert">{erro}</p>
               )}
   
+              {/* 18/12/2026: botao Entrar com efeito GLOSSY - fundo em degrade
+                  (claro em cima, escuro embaixo), borda superior iluminada,
+                  profundidade interna e uma faixa de brilho de vidro no topo */}
               <button
                 type="submit"
                 disabled={carregando}
-                className="group mt-1 flex min-w-[200px] items-center justify-center gap-2 self-start rounded-full bg-blue-600 px-9 py-3.5 text-[15px] font-semibold text-white shadow-[0_10px_26px_-10px_rgba(37,99,235,.95)] transition hover:bg-blue-500 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 disabled:opacity-60"
+                className="group relative mt-1 flex min-w-[200px] items-center justify-center self-start overflow-hidden rounded-full bg-gradient-to-b from-sky-400 via-blue-500 to-blue-700 px-9 py-3.5 text-[15px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.55),inset_0_-3px_8px_rgba(0,0,0,0.28),0_10px_26px_-8px_rgba(37,99,235,0.9)] transition hover:brightness-110 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 disabled:opacity-60"
               >
-                {carregando ? t('entrando') : t('entrar')}
-                {!carregando && (
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true">
-                    <path d="M5 12h14M13 6l6 6-6 6" />
-                  </svg>
-                )}
+                {/* brilho de vidro (glossy) na metade de cima */}
+                <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1/2 rounded-t-full bg-gradient-to-b from-white/45 to-transparent" />
+                <span className="relative z-[1] inline-flex items-center gap-2">
+                  {carregando ? t('entrando') : t('entrar')}
+                  {!carregando && (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true">
+                      <path d="M5 12h14M13 6l6 6-6 6" />
+                    </svg>
+                  )}
+                </span>
               </button>
 
               {/* 18/12/2026: os tres links lado a lado, abaixo do botao Entrar */}
