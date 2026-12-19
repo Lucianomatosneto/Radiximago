@@ -110,11 +110,9 @@ describe('grupos: convites e pedidos esperando resposta (17/11/2026)', () => {
     await waitFor(() => expect(contagens()).toBe(antes + 1))
   })
 
-  // 05/12/2026: a marca do menu (aberto e recolhido) leva a pagina inicial do perfil
-  it.each([[false, 'estudante', '/banco-imagens'], [true, 'administrador', '/dashboard']])('marca leva a pagina inicial (recolhido: %s, %s)', async (recolhido, perfil, inicio) => {
-    abrir(perfil, undefined, {}, recolhido)
-    await waitFor(() => expect(screen.getByRole('link', { name: 'Rádix Imago — ir para a página inicial' }).getAttribute('href')).toBe(inicio))
-  })
+  // 19/12/2026 (pedido do Luciano): a marca (logo + nome) saiu da barra lateral e
+  // foi para a barra do topo, em largura total. O link "ir para a pagina inicial"
+  // agora e testado na Topbar (ver topbar.test). Aqui o menu nao tem mais logo.
 
   it('menu recolhido: um ponto no icone de "Grupos"', async () => {
     window.localStorage.setItem('radix-menu-recolhido', '1') // simula quem escolheu recolher

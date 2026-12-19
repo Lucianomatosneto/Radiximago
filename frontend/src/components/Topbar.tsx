@@ -5,9 +5,10 @@ import { createPortal } from 'react-dom'
 import { usePathname, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
+import Image from 'next/image'
 import { BookOpen, ChevronDown, CircleHelp, GraduationCap, Microscope, Settings, ShieldCheck, UserRound, Wrench, type LucideIcon } from 'lucide-react'
 import TrilhaNavegacao from './TrilhaNavegacao'
-import { ROTAS_LARGURA_LIMITADA, casaRota } from '../lib/navegacao'
+import { ROTAS_LARGURA_LIMITADA, casaRota, paginaInicial } from '../lib/navegacao'
 import ThemeToggle from './ThemeToggle'
 import VisualToggle from './VisualToggle'
 import { useSessaoComEstado } from '../lib/useVerificarSessao'
@@ -54,16 +55,24 @@ async function extrairErro(response: Response, generica: string): Promise<string
 
 export default function Topbar({
   acao,
-  fixa = false,
 }: {
   /** botao extra ao lado do logo (ex.: "Busca avançada" no Banco de imagens) */
   acao?: React.ReactNode
-  /** a barra fica presa no topo ao rolar a tela */
+  /** (mantido por compatibilidade; a barra agora e sempre fixa em largura total) */
   fixa?: boolean
 } = {}) {
   const t = useTranslations('Topbar')
   const router = useRouter()
   const rota = usePathname() || '/'
+
+  // 19/12/2026 (pedido do Luciano): a barra do topo passou a ser uma faixa de
+  // LARGURA TOTAL e fixa, com a logo + descricao dentro dela. Enquanto ela esta
+  // montada, marca o <html data-topbar> para o conteudo das telas descer abaixo
+  // dela (regra global em globals.css) e a barra lateral comecar abaixo dela.
+  useEffect(() => {
+    document.documentElement.dataset.topbar = ''
+    return () => { delete document.documentElement.dataset.topbar }
+  }, [])
 
   // largura de leitura (~1200px) nas telas de texto/lista - ver globals.css
   useEffect(() => {
@@ -231,18 +240,35 @@ export default function Topbar({
     <>
     {/* 05/12/2026 (padrao "vidro", etapa 2): barra flutuante arredondada,
         no mesmo estilo do menu lateral */}
-    <div className={`px-3 pt-3 print:hidden ${fixa ? 'sticky top-0 z-30' : 'relative z-30'}`}>
+    <div className="print:hidden fixed inset-x-0 top-0 z-40">
     <header
-      // 29/11/2026 (relatorio, diretriz visual): barra em vidro fosco
-      // 18/12/2026 (pedido do Luciano): barra do topo com o MESMO degrade
-      // animado (muda de cor) da tela de entrada - classe barra-login-degrade.
-      className="barra-topo barra-login-degrade flex h-16 items-center justify-between gap-2 rounded-[1.75rem] border border-white/15 px-3 sm:h-[4.5rem] sm:px-5"
+      // 19/12/2026 (pedido do Luciano): barra do topo em LARGURA TOTAL, encostada
+      // no canto superior esquerdo, com a logo + descricao DENTRO dela. Degrade
+      // animado (barra-login-degrade) igual ao da tela de entrada.
+      className="barra-topo barra-login-degrade flex h-16 items-center justify-between gap-3 border-b border-white/15 px-4 sm:h-20 sm:px-6"
     >
-      <div className="flex min-w-0 items-center gap-4">
-        {/* 18/12/2026 (pedido do Luciano): a marca "Radix Imago" saiu do topo -
-            a barra lateral (logo + nome) ja mostra a marca logo a esquerda, e
-            os dois lado a lado ficavam repetidos. O topo fica so com a acao da
-            tela (quando houver) e os controles a direita. */}
+      <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+        {/* 19/12/2026: a marca (logo + nome + descricao) agora fica DENTRO da
+            barra do topo, a esquerda (saiu da barra lateral). */}
+        <Link
+          href={paginaInicial(perfil)}
+          aria-label="Rádix Imago — ir para a página inicial"
+          className="flex min-w-0 items-center gap-3 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
+        >
+          <Image
+            src="/assets/simbolo-radix-glossy.svg"
+            alt=""
+            aria-hidden="true"
+            width={512}
+            height={512}
+            priority
+            className="h-12 w-12 shrink-0 drop-shadow-[0_0_10px_rgba(45,212,191,0.35)] sm:h-[60px] sm:w-[60px]"
+          />
+          <span className="min-w-0">
+            <span className="block truncate text-lg font-bold tracking-tight text-ink sm:text-xl">Rádix Imago</span>
+            <span className="hidden truncate text-[12px] text-ink-2 md:block md:text-[13px]">Biblioteca global de imagens para ensino e pesquisa em saúde</span>
+          </span>
+        </Link>
         {acao}
       </div>
 

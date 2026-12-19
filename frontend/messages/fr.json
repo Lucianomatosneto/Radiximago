@@ -292,9 +292,7 @@
     "pendentesGrupos": "{quantidade, plural, one {1 en attente de réponse} other {# en attente de réponse}}",
     "convitesNovos": "{quantidade, plural, one {1 invitation} other {# invitations}}",
     "imagensNovas": "{quantidade, plural, one {1 nouvelle image} other {# nouvelles images}}",
-    "e": " et ",
-    "subtitulo": "Images pour l’enseignement",
-    "irInicio": "Rádix Imago — aller à la page d’accueil"
+    "e": " et "
   },
   "Topbar": {
     "ajuda": "Aide",

@@ -3,11 +3,9 @@
 import { createPortal } from 'react-dom'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useSessaoAtual } from '../lib/useVerificarSessao'
-import { paginaInicial } from '../lib/navegacao'
 import { type LucideIcon, Building2, Camera, ChartColumn, Cpu, ClipboardList, GraduationCap, Inbox, UsersRound, LayoutDashboard, Library, Lightbulb, MessagesSquare, Plug, ScrollText, Settings, Share2, SlidersHorizontal, Star, Tags, Users, Zap, ChevronLeft, ChevronRight } from 'lucide-react'
 
 interface ItemMenu {
@@ -271,21 +269,17 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
     </button>
   )
 
-  const marca = (
-    <Image src="/assets/simbolo-radix-glossy.svg" alt="" aria-hidden="true" width={512} height={512} priority className="h-14 w-14 shrink-0 drop-shadow-[0_0_10px_rgba(45,212,191,0.35)]" />
-  )
-
   // MENU RECOLHIDO: trilho de icones em capsula, com separadores entre as
   // secoes e o nome numa etiqueta ao passar o mouse (ou com o teclado)
   if (recolhido) {
+    // 19/12/2026: a barra lateral comeca ABAIXO da barra do topo (fixa, em
+    // largura total); por isso o deslocamento top-16/sm:top-20 e a altura
+    // descontando a barra. A logo saiu daqui (foi para a barra do topo).
     return (
-      <div className="sticky top-0 z-40 h-screen shrink-0 self-start print:hidden">
+      <div className="sticky top-16 z-40 h-[calc(100vh-4rem)] shrink-0 self-start print:hidden sm:top-20 sm:h-[calc(100vh-5rem)]">
         <aside className="coluna-nav relative flex h-full w-16 flex-col items-center justify-between border-r py-4" aria-label={t('navegacao')}>
           {botaoRecolher}
           <div className="flex min-h-0 flex-col items-center gap-2 overflow-y-auto overflow-x-visible">
-            <Link href={paginaInicial(perfil)} aria-label={t('irInicio')} className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
-              {marca}
-            </Link>
             <nav className="flex flex-col items-center gap-1">
               {secoes.map(({ secao, itens }, n) => (
                 <div key={secao} className="flex flex-col items-center gap-1">
@@ -319,21 +313,13 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
     )
   }
 
+  // 19/12/2026: a barra lateral comeca ABAIXO da barra do topo (fixa, em largura
+  // total). A logo + nome sairam daqui (foram para a barra do topo).
   return (
-    <div className={`z-40 h-screen shrink-0 self-start print:hidden ${telaEstreita ? 'fixed left-0 top-0' : 'sticky top-0'}`}>
+    <div className={`z-40 shrink-0 self-start print:hidden ${telaEstreita ? 'fixed left-0 top-16 h-[calc(100vh-4rem)]' : 'sticky top-16 h-[calc(100vh-4rem)] sm:top-20 sm:h-[calc(100vh-5rem)]'}`}>
       <aside className={`coluna-nav relative flex h-full w-64 flex-col border-r ${telaEstreita ? 'shadow-2xl' : ''}`} aria-label={t('navegacao')}>
         {botaoRecolher}
-        <div className="flex items-center gap-3 px-5 pb-3 pt-5">
-          {/* a marca leva a pagina inicial do perfil (antes era o logo da barra do topo) */}
-          <Link href={paginaInicial(perfil)} aria-label={t('irInicio')} className="flex min-w-0 items-center gap-3 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
-            {marca}
-            <span className="min-w-0">
-              <span className="block truncate text-lg font-semibold text-ink">Rádix Imago</span>
-              <span className="block truncate text-[14px] text-ink-3">{t('subtitulo')}</span>
-            </span>
-          </Link>
-        </div>
-        <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-2 pt-2">
+        <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-2 pt-4">
           {secoes.map(({ secao, itens }) => (
             <div key={secao} className="mt-2">
               <div className="flex flex-col gap-0.5">

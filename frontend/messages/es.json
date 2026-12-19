@@ -292,9 +292,7 @@
     "pendentesGrupos": "{quantidade, plural, one {1 esperando respuesta} other {# esperando respuesta}}",
     "convitesNovos": "{quantidade, plural, one {1 invitación} other {# invitaciones}}",
     "imagensNovas": "{quantidade, plural, one {1 imagen nueva} other {# imágenes nuevas}}",
-    "e": " y ",
-    "subtitulo": "Banco de imágenes para enseñanza",
-    "irInicio": "Rádix Imago — ir a la página inicial"
+    "e": " y "
   },
   "Topbar": {
     "ajuda": "Ayuda",
