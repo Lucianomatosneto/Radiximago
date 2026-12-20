@@ -130,7 +130,9 @@ export default function EnviarImagemPage() {
         dados.append('analista_id', analistaId)
         if (nota.trim()) dados.append('nota', nota.trim())
       }
-      if (!ehEstudante) {
+      // 20/12/2026 (v6 Secao 5): o aluno tambem envia a pessoas/grupos (a imagem
+      // vai anonimizada pelo backend). So nao vale junto com "enviar para analise".
+      if (!ehEstudante || destino !== 'analise') {
         if (pessoas.length) dados.append('pessoas', pessoas.map((p) => p.id).join(','))
         if (grupos.length) dados.append('grupos', grupos.join(','))
       }
@@ -266,8 +268,11 @@ export default function EnviarImagemPage() {
                     </span>
                   </label>
                 ))}
-                {!ehEstudante && (
+                {(!ehEstudante || destino !== 'analise') && (
                   <SeletorPessoasGrupos emCaixas pessoas={pessoas} grupos={grupos} aoMudar={(p, g) => { setPessoas(p); setGrupos(g) }} />
+                )}
+                {ehEstudante && destino !== 'analise' && (pessoas.length > 0 || grupos.length > 0) && (
+                  <p className="text-xs text-ink-2">{t('avisoAnonimizaAluno')}</p>
                 )}
               </div>
             </fieldset>

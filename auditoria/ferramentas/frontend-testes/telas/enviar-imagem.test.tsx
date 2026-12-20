@@ -114,7 +114,12 @@ describe('quem pode enviar', () => {
     expect(screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['pessoal', 'analise'])
     expect((screen.getByRole('radio', { name: /Só para mim/ }) as HTMLInputElement).checked).toBe(true)
     expect(servidor.pedidos.map((p) => p.caminho)).toContain('/envios/analistas')
-    // estudante nao tem as caixas de grupos/pessoas
+    // 20/12/2026 (v6 Secao 5): o estudante AGORA tem as caixas de grupos/pessoas
+    // (a imagem vai anonimizada), menos quando escolhe "Enviar para analise".
+    expect(screen.queryByRole('button', { name: 'escolher Ana, Bia e o grupo 2' })).not.toBeNull()
+    const usuario = userEvent.setup()
+    const radioAnalise = screen.getAllByRole('radio').find((r) => (r as HTMLInputElement).value === 'analise')!
+    await usuario.click(radioAnalise)
     expect(screen.queryByRole('button', { name: 'escolher Ana, Bia e o grupo 2' })).toBeNull()
   })
 

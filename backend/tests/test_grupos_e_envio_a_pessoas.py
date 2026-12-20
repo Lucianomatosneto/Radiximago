@@ -176,4 +176,4 @@ def test_telas_de_grupos_e_recebidas():
     # 22/11/2026: as recebidas de colegas viraram grade (GradeEnvios modo recebidas)
     assert '<GradeEnvios modo="recebidas"' in (front / "app/compartilhadas-comigo/page.tsx").read_text(encoding="utf-8")
     envio = (front / "app/enviar-imagem/page.tsx").read_text(encoding="utf-8")
-    assert "dados.append('grupos'" in envio and "if (!ehEstudante)" in envio
+    assert "dados.append('grupos'" in envio and "!ehEstudante || destino !== 'analise'" in envio
