@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useSessaoAtual } from '../lib/useVerificarSessao'
-import { type LucideIcon, Building2, Camera, ChartColumn, Cpu, ClipboardList, GraduationCap, Inbox, UsersRound, LayoutDashboard, Library, Lightbulb, MessagesSquare, Plug, ScrollText, Settings, Share2, SlidersHorizontal, Star, Tags, Users, Zap, ChevronLeft, ChevronRight } from 'lucide-react'
+import { type LucideIcon, Building2, Camera, ChartColumn, Cpu, ClipboardList, CreditCard, GraduationCap, Inbox, UsersRound, LayoutDashboard, Library, Lightbulb, MessagesSquare, Plug, ScrollText, Settings, Share2, SlidersHorizontal, Star, Tags, Users, Zap, ChevronLeft, ChevronRight } from 'lucide-react'
 
 interface ItemMenu {
   chave: string
@@ -54,6 +54,7 @@ const ITENS_MENU: ItemMenu[] = [
   // "Pesquisa avancada" saiu do menu: ja e acessada pelo Banco de imagens
   // (cartoes e botao) e por Minhas imagens
   { chave: 'bancoImagens', href: '/banco-imagens', ativo: true, icone: Library, secao: 'principal' },
+  { chave: 'assinatura', href: '/assinatura', ativo: true, icone: CreditCard, secao: 'principal' },
   // etapa B (08/11/2026): arquivo ou camera do celular, para todos que enviam
   { chave: 'enviarImagem', href: '/enviar-imagem', ativo: true, icone: Camera, perfis: ['estudante', 'professor', 'curador', 'administrador'], secao: 'imagens' },
   // etapa C (08/11/2026): grupos de envio (cada um cuida dos seus); pesquisador tambem cria (17/11/2026)

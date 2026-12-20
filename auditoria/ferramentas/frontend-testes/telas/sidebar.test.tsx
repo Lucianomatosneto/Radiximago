@@ -28,16 +28,16 @@ function abrir(perfil: string | null, novas: Rota = { corpo: { quantidade: 0 } }
 }
 const itens = () => screen.getAllByRole('link').filter((l) => !l.getAttribute('aria-label')?.includes('página inicial')).map((l) => l.getAttribute('aria-label') ?? l.textContent?.replace(/\d+$/, '').trim())
 
-const TODOS = ['Banco de imagens', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões']
+const TODOS = ['Banco de imagens', 'Assinatura', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões']
 const ESPERADO: Record<string, string[]> = {
-  estudante: ['Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões'],
-  pesquisador: ['Banco de imagens', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões'],
-  suporte: ['Banco de imagens', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Aparelhos da rede'],
-  professor: ['Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Aulas', 'Sugestões', 'Imagens recebidas', 'Curadoria'],
-  curador: ['Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Aulas', 'Sugestões', 'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Vocabulário', 'Macros', 'Relatórios'],
-  administrador: ['Início', 'Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Aulas', 'Sugestões', 'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Vocabulário', 'Macros', 'Relatórios', 'Painel administrativo', 'Usuários', 'Instituições', 'Auditoria', 'Integrações', 'Aparelhos da rede', 'Configurações'],
+  estudante: ['Banco de imagens', 'Assinatura', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões'],
+  pesquisador: ['Banco de imagens', 'Assinatura', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões'],
+  suporte: ['Banco de imagens', 'Assinatura', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Aparelhos da rede'],
+  professor: ['Banco de imagens', 'Assinatura', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Aulas', 'Sugestões', 'Imagens recebidas', 'Curadoria'],
+  curador: ['Banco de imagens', 'Assinatura', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Aulas', 'Sugestões', 'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Vocabulário', 'Macros', 'Relatórios'],
+  administrador: ['Início', 'Banco de imagens', 'Assinatura', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Aulas', 'Sugestões', 'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Vocabulário', 'Macros', 'Relatórios', 'Painel administrativo', 'Usuários', 'Instituições', 'Auditoria', 'Integrações', 'Aparelhos da rede', 'Configurações'],
   // 30/11/2026 (instituicoes): gere so as pessoas da propria instituicao
-  administrador_instituicao: ['Banco de imagens', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Minha instituição', 'Usuários'],
+  administrador_instituicao: ['Banco de imagens', 'Assinatura', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Minha instituição', 'Usuários'],
 }
 // itens que so o administrador da instituicao ve (o administrador do Radix nao)
 const SO_ADMIN_INSTITUICAO = ['minhaInstituicao']
