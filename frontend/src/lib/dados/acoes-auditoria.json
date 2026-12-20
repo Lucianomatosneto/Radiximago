@@ -188,6 +188,11 @@
           "valor": "remocao_foto_perfil",
           "pt": "Foto de perfil removida",
           "en": "Profile photo removed"
+        },
+        {
+          "valor": "plano_alterado",
+          "pt": "Plano de assinatura alterado",
+          "en": "Subscription plan changed"
         }
       ]
     },
@@ -1153,6 +1158,7 @@
       "exclusao_usuario": "Usuario eliminado",
       "atualizacao_foto_perfil": "Foto de perfil cambiada",
       "remocao_foto_perfil": "Foto de perfil quitada",
+      "plano_alterado": "Plan de suscripción cambiado",
       "acesso_negado": "Acceso denegado (sin permiso)",
       "origem_recusada": "Solicitud de otro sitio rechazada",
       "limite_excedido": "Límite de solicitudes excedido",
@@ -1391,6 +1397,7 @@
       "exclusao_usuario": "Utilisateur supprimé",
       "atualizacao_foto_perfil": "Photo de profil changée",
       "remocao_foto_perfil": "Photo de profil retirée",
+      "plano_alterado": "Forfait d’abonnement modifié",
       "acesso_negado": "Accès refusé (sans permission)",
       "origem_recusada": "Requête d’un autre site refusée",
       "limite_excedido": "Limite de requêtes dépassée",
