@@ -4538,7 +4538,12 @@
       "montando": "construction…",
       "cortes": "{total, plural, one {1 coupe} other {# coupes}}",
       "abrir": "Ouvrir {nome} en 3D (pivoter, STL, photo)",
-      "inclinada": "Les coupes de cette tomodensitométrie sont inclinées : la structure ne peut pas être placée sur le volume de façon fiable. Utilisez « Ouvrir en 3D »."
+      "inclinada": "Les coupes de cette tomodensitométrie sont inclinées : la structure ne peut pas être placée sur le volume de façon fiable. Utilisez « Ouvrir en 3D ».",
+      "volumeBotao": "Volume",
+      "volumeLendo": "mesure…",
+      "volumeIndisponivel": "indisponible",
+      "volumeResultado": "{cm3} cm³",
+      "volumeUso": "Volume de la structure (enseignement et recherche uniquement)"
     },
     "inicioFim": {
       "dica": "Faites défiler les coupes jusqu’à la première voulue et cliquez sur Début ; puis jusqu’à la dernière et cliquez sur Fin. La série va du Début à la Fin, dans le plan du cadre.",

@@ -53,6 +53,17 @@ export async function buscarEstrutura3d(curationId: number, nome: string, interp
   return r.json()
 }
 
+export interface VolumeEstrutura { volume_mm3: number; volume_cm3: number; uso: string }
+
+/** 20/12/2026 (C-3): volume (mm3/cm3) da estrutura pintada, SEM montar o 3D
+ *  pesado — para ver o volume sem abrir a tela 3D. So ensino e pesquisa;
+ *  gateado no servidor (devolve null quando o recurso esta indisponivel). */
+export async function buscarVolumeEstrutura(curationId: number, nome: string): Promise<VolumeEstrutura | null> {
+  const r = await fetchOuNulo(`${API}/segmentacoes/ficha/${curationId}/estrutura-volume?${new URLSearchParams({ nome })}`, { credentials: 'include', cache: 'no-store' })
+  if (!r || !r.ok) return null
+  return r.json()
+}
+
 /** 1 bit por voxel (ordem "little": o bit 0 do byte e o 1o voxel) -> 0/1. */
 export function desempacotarVoxels(dados: string, total: number): Uint8Array {
   const bin = atob(dados)

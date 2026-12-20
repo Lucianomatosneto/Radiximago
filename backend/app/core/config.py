@@ -52,6 +52,12 @@ class Settings(BaseSettings):
     PLANO_PRECO_PROMOCIONAL: bool = True               # mostra "preco promocional de lancamento"
     PLANO_CONTATO_INSTITUCIONAL: str = "contato@radiximago.com.br"  # e-mail do informativo institucional
 
+    # Volumetria/subtracao/extracao 3D de estrutura pintada (20/12/2026, C-3).
+    # Recurso que TANGENCIA as finalidades futuras (planejamento/fabricacao) da
+    # Diretriz Mestra. Fica atras desta CHAVE para poder ser DESABILITADO no Radix
+    # ate a hora certa; por ora habilitado SO PARA TESTES. Uso: ensino e pesquisa.
+    RECURSO_VOLUMETRIA_ESTRUTURA: bool = True
+
     # Orthanc - servidor DICOM
     ORTHANC_URL: str = "http://radix-orthanc:8042"
     ORTHANC_USERNAME: str = "admin"

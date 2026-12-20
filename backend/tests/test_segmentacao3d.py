@@ -199,3 +199,30 @@ def test_origem_paciente_so_com_cortes_axiais_retos():
     del G.primeiro.ImageOrientationPatient
     assert _origem_paciente(G) is None
 
+
+
+def test_rota_volume_da_estrutura(client, db, criar_usuario, criar_ficha, tomografia_simulada):
+    # 20/12/2026 (C-3): volume leve (mm3/cm3) da estrutura pintada, sem o 3D pesado
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6))
+    _pintar(client, h, ficha.id, "Dente 36", "axial", 5, (4, 2, 8, 6))
+    r = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura-volume", params={"nome": " dente 36 "}, headers=h)
+    assert r.status_code == 200, r.text
+    j = r.json()
+    assert j["nome"] == "Dente 36"
+    assert j["uso"] == "ensino_pesquisa"
+    assert j["volume_mm3"] > 0
+    assert j["volume_cm3"] == round(j["volume_mm3"] / 1000.0, 3)
+    assert db.query(SegmentacaoCuradoria).count() == 2  # nada gravado alem das pinturas
+
+
+def test_volume_gateado_pela_chave_desligada(client, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch):
+    # com a chave RECURSO_VOLUMETRIA_ESTRUTURA desligada, o recurso some (404)
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "RECURSO_VOLUMETRIA_ESTRUTURA", False)
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6))
+    r = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura-volume", params={"nome": "Dente 36"}, headers=h)
+    assert r.status_code == 404

@@ -26,6 +26,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.modules.auth import PERFIS_CURADORIA, PERFIS_CURADORIA_ESCRITA, obter_usuario_atual
 from app.modules.compartilhamentos import CompartilhamentoImagem
@@ -281,6 +282,56 @@ def estrutura_3d(
         # origem_mm a este ponto para por o 3D sobre o volume (None: nao sobrepor)
         "grade_paciente_mm": origem_paciente,
         **pacote,
+    }
+
+
+@router.get("/ficha/{curation_id}/estrutura-volume")
+def volume_da_estrutura(
+    curation_id: int,
+    nome: Annotated[str, Query(min_length=1, max_length=60)],
+    interpolar: bool = True,
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """Volume (mm3 e cm3) da estrutura pintada, de forma LEVE (sem o 3D pesado),
+    para ver o volume sem abrir a tela 3D. 20/12/2026 (C-3) — uso de ENSINO E
+    PESQUISA. Gateado por RECURSO_VOLUMETRIA_ESTRUTURA (pode ser desligado no
+    Radix). So leitura; nao muda a tomografia original."""
+    if not settings.RECURSO_VOLUMETRIA_ESTRUTURA:
+        raise HTTPException(status_code=404, detail="Recurso de volumetria indisponível no momento.")
+    ficha = _ficha(db, curation_id)
+    if not _pode_ver(db, usuario, ficha):
+        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+    alvo = nome.strip().lower()
+    linhas = (
+        db.query(SegmentacaoCuradoria)
+        .filter(
+            SegmentacaoCuradoria.curation_id == ficha.id,
+            SegmentacaoCuradoria.plano.isnot(None),
+            func.lower(func.trim(SegmentacaoCuradoria.nome)) == alvo,
+        )
+        .order_by(SegmentacaoCuradoria.id)
+        .all()
+    )
+    if not linhas:
+        raise HTTPException(status_code=404, detail="Estrutura não encontrada nesta tomografia.")
+    grade, _ = _grade_da_tomografia(db, ficha)
+    try:
+        fatias = [FatiaPintada(plano=s.plano or "", corte=int(s.corte or 0), mascara=ler_mascara_png(s.mascara)) for s in linhas]
+        volume = montar_volume(fatias, grade, interpolar=interpolar)
+    except (EstruturaVazia, EstruturaGrandeDemais) as erro:
+        raise HTTPException(status_code=422, detail=str(erro)) from erro
+    except ValueError as erro:  # pintura antiga incompativel com a tomografia
+        raise HTTPException(status_code=422, detail=f"Pintura incompatível com esta tomografia: {erro}") from erro
+    dz, dy, dx = grade.espacamento
+    mm3 = round(float(volume.sum()) * dx * dy * dz, 1)
+    return {
+        "curation_id": ficha.id,
+        "nome": linhas[0].nome,
+        "interpolado": interpolar,
+        "volume_mm3": mm3,
+        "volume_cm3": round(mm3 / 1000.0, 3),
+        "uso": "ensino_pesquisa",
     }
 
 

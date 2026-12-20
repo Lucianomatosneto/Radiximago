@@ -70,6 +70,28 @@ describe('estruturas pintadas no 3D da Estacao', () => {
     expect(palco.mostrarAtor3d).toHaveBeenCalledTimes(3)
   })
 
+  it('mede o volume da estrutura sob demanda (C-3, so ensino e pesquisa)', async () => {
+    const u = userEvent.setup()
+    servidorFalso({
+      'GET /segmentacoes/ficha/5': { corpo: { itens: [SEG] } },
+      'GET /segmentacoes/ficha/5/estrutura-volume?*': { corpo: { volume_mm3: 1234.5, volume_cm3: 1.235, uso: 'ensino_pesquisa' } },
+    })
+    montarTela(<EstruturasNo3d curationId={5} palco={() => null} volumePronto={{ v: 1 }} />)
+    await u.click(await screen.findByRole('button', { name: 'Volume' }))
+    expect(await screen.findByText('1.235 cm³')).toBeTruthy()
+  })
+
+  it('volume indisponivel (recurso desligado): mostra "indisponível"', async () => {
+    const u = userEvent.setup()
+    servidorFalso({
+      'GET /segmentacoes/ficha/5': { corpo: { itens: [SEG] } },
+      'GET /segmentacoes/ficha/5/estrutura-volume?*': { status: 404, corpo: { detail: 'indisponível' } },
+    })
+    montarTela(<EstruturasNo3d curationId={5} palco={() => null} volumePronto={{ v: 1 }} />)
+    await u.click(await screen.findByRole('button', { name: 'Volume' }))
+    expect(await screen.findByText('indisponível')).toBeTruthy()
+  })
+
   it('cortes inclinados: avisa e nao poe; erro do servidor aparece; abrir a janela 3D', async () => {
     const usuario = userEvent.setup()
     let falhar = false
