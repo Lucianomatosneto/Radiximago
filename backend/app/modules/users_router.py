@@ -11,7 +11,7 @@ from typing import Literal, Optional
 from app.core.database import get_db
 from app.core.security import gerar_hash_senha
 from app.core.politica_senha import problema_na_senha
-from app.core.limites import Email, Instituicao, InstituicaoLida, Nome, Senha, TextoMedio
+from app.core.limites import Email, Instituicao, InstituicaoLida, Nome, Senha, TextoCurto, TextoMedio
 from app.core.email import enviar_email_acesso_aprovado, enviar_email_acesso_rejeitado
 from app.modules.users import User, UserRole, perfil_texto
 from app.modules.auth import exigir_perfis, obter_usuario_atual, PERFIS_ADMIN
@@ -639,7 +639,7 @@ def atualizar_usuario(
     return usuario
 
 class DefinirPlano(BaseModel):
-    plano: str  # "free" | "pago"
+    plano: TextoCurto  # "free" | "pago" (validado no endpoint)
 
 
 @router.patch("/{user_id}/plano")
