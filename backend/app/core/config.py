@@ -43,6 +43,15 @@ class Settings(BaseSettings):
     COTA_FREE_TCRM_MES1: int = 3        # exames TC/RM no 1o mes
     COTA_FREE_TCRM_DEMAIS: int = 2      # exames TC/RM nos meses seguintes
 
+    # Precos dos planos (20/12/2026, Fluxo de Acesso v6). SO PARA EXIBICAO na
+    # tela de assinatura — a cobranca de verdade sera feita pelo Mercado Pago
+    # (PR 2). Em reais (BRL). Configuraveis por .env.
+    PLANO_PRECO_INDIVIDUAL_MENSAL: float = 29.90       # publico geral, mensal
+    PLANO_PRECO_ESTUDANTE_MENSAL_NO_ANUAL: float = 14.90   # estudante institucional (valor/mes, cobrado no anual)
+    PLANO_PRECO_ESTUDANTE_ANUAL: float = 178.80        # 14,90 x 12
+    PLANO_PRECO_PROMOCIONAL: bool = True               # mostra "preco promocional de lancamento"
+    PLANO_CONTATO_INSTITUCIONAL: str = "contato@radiximago.com.br"  # e-mail do informativo institucional
+
     # Orthanc - servidor DICOM
     ORTHANC_URL: str = "http://radix-orthanc:8042"
     ORTHANC_USERNAME: str = "admin"
