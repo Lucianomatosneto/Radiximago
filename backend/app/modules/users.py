@@ -18,6 +18,14 @@ class UserRole(str, enum.Enum):
     # instituicao (app/modules/instituicoes.py); nunca e o administrador geral
     administrador_instituicao = "administrador_instituicao"
 
+
+class Plano(str, enum.Enum):
+    """Plano de assinatura, SEPARADO do perfil (20/12/2026, Fluxo de Acesso v6).
+    'pago' = acesso total, sem cota; 'free' = usuario publico com cota."""
+    free = "free"
+    pago = "pago"
+
+
 class User(Base):
     __tablename__ = "users"
 
@@ -36,6 +44,12 @@ class User(Base):
     instituicao_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("instituicoes.id", ondelete="SET NULL"), nullable=True, index=True)
     ativo: Mapped[bool | None] = mapped_column(Boolean, default=True)
     bloqueado: Mapped[bool | None] = mapped_column(Boolean, default=False)
+    # 20/12/2026 (Fluxo de Acesso v6, Secao 3.1/8): PLANO de assinatura, SEPARADO
+    # do perfil. 'pago' = acesso total/sem cota (default das contas existentes e
+    # institucionais, para nao quebrar o acesso atual); 'free' = usuario publico,
+    # com cota de download. 'plano_desde' ancora o calculo mensal da cota do Free.
+    plano: Mapped[str] = mapped_column(String(10), nullable=False, default="pago", server_default="pago")
+    plano_desde: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Foto de perfil: autoatendimento (o proprio usuario troca a sua, ver
     # POST/DELETE /users/me/avatar) - caminho relativo servido em /uploads.
     foto_perfil_url: Mapped[str | None] = mapped_column(String(255), nullable=True)

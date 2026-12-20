@@ -36,6 +36,13 @@ class Settings(BaseSettings):
     # sessao renovada enquanto o usuario usa o sistema, mas no maximo por
     # este tempo depois do login (ver app/core/sessao.py - OWASP ASVS 3.3.2)
     SESSAO_MAXIMA_HORAS: int = 12
+
+    # Cotas de download do plano Free (20/12/2026, Fluxo de Acesso v6, Secao 3.1).
+    # Reiniciam a cada mes (nao acumulam). Configuraveis por .env.
+    COTA_FREE_2D_MES: int = 10          # imagens 2D por mes
+    COTA_FREE_TCRM_MES1: int = 3        # exames TC/RM no 1o mes
+    COTA_FREE_TCRM_DEMAIS: int = 2      # exames TC/RM nos meses seguintes
+
     # Orthanc - servidor DICOM
     ORTHANC_URL: str = "http://radix-orthanc:8042"
     ORTHANC_USERNAME: str = "admin"
