@@ -14,9 +14,9 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Box } from 'lucide-react'
+import { Box, Eraser } from 'lucide-react'
 import { listarSegmentacoes } from '../../lib/segmentacoes'
-import { agruparPorEstrutura, buscarEstrutura3d, buscarVolumeEstrutura, type GrupoEstrutura, type VolumeEstrutura } from '../../lib/segmentacao3d'
+import { agruparPorEstrutura, buscarEstrutura3d, buscarVolumeEstrutura, subtrairEstrutura, type GrupoEstrutura, type VolumeEstrutura } from '../../lib/segmentacao3d'
 import Estrutura3d from '../segmentacao/Estrutura3d'
 import { Secao } from './partes'
 import { FOCO } from './estilo'
@@ -53,6 +53,22 @@ export default function EstruturasNo3d({
     setVolumes((v) => ({ ...v, [nome]: 'lendo' }))
     const r = await buscarVolumeEstrutura(curationId, nome)
     setVolumes((v) => ({ ...v, [nome]: r ?? 'erro' }))
+  }
+
+  // 20/12/2026 (C-3): "remover do volume" — gera na pasta pessoal uma cópia da
+  // tomografia sem a estrutura pintada (voxels -> ar). So ensino e pesquisa.
+  const [subtraindo, setSubtraindo] = useState<string | null>(null)
+  async function removerDoVolume(nome: string) {
+    setAviso('')
+    setSubtraindo(nome)
+    try {
+      const r = await subtrairEstrutura(curationId, nome)
+      setAviso(r ? t('subtraidoOk', { cortes: r.cortes_alterados }) : t('subtrairIndisponivel'))
+    } catch (e) {
+      setAviso((e as Error).message)
+    } finally {
+      setSubtraindo(null)
+    }
   }
   const atores = useRef(new Map<string, unknown>())
 
@@ -144,6 +160,16 @@ export default function EstruturasNo3d({
                 </button>
               )
             })()}
+            <button
+              type="button"
+              onClick={() => void removerDoVolume(g.nome)}
+              disabled={subtraindo === g.nome}
+              className={`rounded-md p-1 text-slate-300 hover:bg-white/10 hover:text-white disabled:opacity-50 ${FOCO}`}
+              title={t('subtrairUso')}
+              aria-label={t('subtrair', { nome: g.nome })}
+            >
+              <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
             <button
               type="button"
               onClick={() => setAbrir(g.nome)}

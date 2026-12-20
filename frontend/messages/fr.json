@@ -4543,7 +4543,11 @@
       "volumeLendo": "mesure…",
       "volumeIndisponivel": "indisponible",
       "volumeResultado": "{cm3} cm³",
-      "volumeUso": "Volume de la structure (enseignement et recherche uniquement)"
+      "volumeUso": "Volume de la structure (enseignement et recherche uniquement)",
+      "subtrair": "Retirer {nome} du volume",
+      "subtrairUso": "Retirer la structure du volume et enregistrer dans le dossier (enseignement et recherche uniquement)",
+      "subtraidoOk": "Série sans la structure enregistrée dans votre dossier ({cortes} coupes avec la structure)",
+      "subtrairIndisponivel": "Fonction indisponible pour le moment"
     },
     "inicioFim": {
       "dica": "Faites défiler les coupes jusqu’à la première voulue et cliquez sur Début ; puis jusqu’à la dernière et cliquez sur Fin. La série va du Début à la Fin, dans le plan du cadre.",

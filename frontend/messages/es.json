@@ -4543,7 +4543,11 @@
       "volumeLendo": "midiendo…",
       "volumeIndisponivel": "no disponible",
       "volumeResultado": "{cm3} cm³",
-      "volumeUso": "Volumen de la estructura (solo para enseñanza e investigación)"
+      "volumeUso": "Volumen de la estructura (solo para enseñanza e investigación)",
+      "subtrair": "Quitar {nome} del volumen",
+      "subtrairUso": "Quitar la estructura del volumen y guardar en la carpeta (solo para enseñanza e investigación)",
+      "subtraidoOk": "Serie sin la estructura guardada en tu carpeta ({cortes} cortes con la estructura)",
+      "subtrairIndisponivel": "Función no disponible por ahora"
     },
     "inicioFim": {
       "dica": "Pase los cortes hasta el primero que quiere y haga clic en Inicio; después hasta el último y haga clic en Fin. La serie va del Inicio al Fin, en el plano del cuadro.",
