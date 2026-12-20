@@ -588,8 +588,8 @@
       },
       "origemRotulo": "Image origin",
       "curadoria": {
-        "completa": "Full (with findings)",
-        "metadados": "Anonymization & region only"
+        "completa": "Full (total)",
+        "metadados": "Partial"
       }
     },
     "voltarBuscaAvancada": "Back to advanced search",
