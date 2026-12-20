@@ -703,6 +703,19 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     escolher(ferramenta === nome && nome !== 'linhas' ? 'linhas' : nome)
   }, [escolher, ferramenta])
 
+  // 20/12/2026 (frente A, pedido do Luciano): ao abrir a PANORÂMICA, a Estação
+  // fica só no quadro axial (layout 'um'), num corte CENTRAL do bloco de imagens
+  // — é no axial que se marcam os pontos da arcada. Nos demais grupos, só troca
+  // o painel da direita, como antes.
+  const escolherGrupo = useCallback((chave: ChaveGrupo) => {
+    setGrupoPainel(chave)
+    if (chave === 'panoramica') {
+      setLayout('um')
+      setAtivo('axial')
+      requestAnimationFrame(() => cena.current?.irParaCorteCentral?.('axial'))
+    }
+  }, [])
+
   function aplicarJanela(chave: ChaveJanela) {
     setJanela(chave)
     const j = JANELAS.find((x) => x.chave === chave)
@@ -1672,7 +1685,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               {t('acessarRecursos')}
             </button>
           ) : (
-            <GradeDoPainel atual={grupoPainel} aoEscolher={setGrupoPainel} grupos={gruposVisiveis} t={t} medidas={medidas.length} />
+            <GradeDoPainel atual={grupoPainel} aoEscolher={escolherGrupo} grupos={gruposVisiveis} t={t} medidas={medidas.length} />
           )}
           <Grupo chave="ficha" atual={grupoPainel}>
           {painelFicha && (
