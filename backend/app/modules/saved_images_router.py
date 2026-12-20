@@ -82,6 +82,28 @@ def remover_imagem_salva(
     return {"mensagem": "Imagem removida dos salvos."}
 
 
+@router.delete("/propria/{orthanc_reference_id}")
+def remover_imagem_propria_salva(
+    orthanc_reference_id: int,
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """Tira dos salvos uma imagem PROPRIA (20/12/2026, v6 Secao 5). So mexe na
+    propria entrada; nao apaga a imagem nem o envio."""
+    removidos = (
+        db.query(SavedImage)
+        .filter(
+            SavedImage.user_id == usuario.id,
+            SavedImage.orthanc_reference_id == orthanc_reference_id,
+        )
+        .delete()
+    )
+    if not removidos:
+        raise HTTPException(status_code=404, detail="Essa imagem não está salva.")
+    db.commit()
+    return {"mensagem": "Imagem removida dos salvos."}
+
+
 @router.get("/")
 def listar_imagens_salvas(
     usuario: User = Depends(obter_usuario_atual),
@@ -138,4 +160,31 @@ def listar_imagens_salvas(
             "salvo_em": salva.criado_em.isoformat() if salva.criado_em else None,
         })
 
-    return {"quantidade": len(itens), "itens": itens, "indisponiveis": indisponiveis}
+    # 20/12/2026 (Fluxo de Acesso v6, Secao 5): imagens PROPRIAS que o usuario
+    # enviou e ficaram guardadas aqui (ainda sem curadoria). Reusa o mesmo
+    # formato das "Enviadas" (_item) para o frontend renderizar igual.
+    from app.modules.envios_router import _item as _item_envio
+    proprias_rows = (
+        db.query(SavedImage, OrthancReference)
+        .join(OrthancReference, SavedImage.orthanc_reference_id == OrthancReference.id)
+        .filter(
+            SavedImage.user_id == usuario.id,
+            SavedImage.orthanc_reference_id.isnot(None),
+            OrthancReference.ativo.is_(True),
+        )
+        .order_by(SavedImage.criado_em.desc())
+        .all()
+    )
+    proprias = []
+    for salva, ref in proprias_rows:
+        item = _item_envio(db, ref)
+        item["salvo_em"] = salva.criado_em.isoformat() if salva.criado_em else None
+        item["origem"] = "propria"
+        proprias.append(item)
+
+    return {
+        "quantidade": len(itens),
+        "itens": itens,
+        "indisponiveis": indisponiveis,
+        "proprias": proprias,
+    }

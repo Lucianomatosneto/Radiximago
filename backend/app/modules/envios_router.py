@@ -62,6 +62,7 @@ from app.modules.images_router import ler_arquivo_limitado, receber_dicom
 from app.modules.orthanc_references import (
     DestinoImagem, OrthancReference, contar_cortes, filtro_exame_unico, propagar_ao_exame, visivel_para,
 )
+from app.modules.saved_images import garantir_imagem_propria_salva
 from app.modules.users import User, UserRole, perfil_texto
 
 router = APIRouter(prefix="/envios", tags=["Envio de imagens"])
@@ -261,6 +262,12 @@ def enviar_imagem(
         ref = _referencia_recebida(db, resultado)
         if ref.enviado_por_id == usuario.id:
             resultado["enviada_para"] = enviar_a_pessoas(db, ref, usuario, pessoas_ids, grupos_ids)
+            db.commit()
+    # 20/12/2026 (Fluxo de Acesso v6, Secao 5): o aluno mantem uma copia da
+    # PROPRIA imagem em "Minhas imagens" (lista estrela) sempre que envia.
+    if usuario.perfil == UserRole.estudante.value:
+        ref = _referencia_recebida(db, resultado)
+        if ref.enviado_por_id == usuario.id and garantir_imagem_propria_salva(db, usuario.id, ref.id):
             db.commit()
     resultado["destino"] = destino
     resultado["foto_convertida"] = False
