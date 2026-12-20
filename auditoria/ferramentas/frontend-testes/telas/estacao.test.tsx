@@ -32,6 +32,7 @@ const motor = vi.hoisted(() => ({
   suavizar: vi.fn(),
   centro: [10, 20, 30] as number[] | null,
   irPara: vi.fn(),
+  irParaCorteCentral: vi.fn(),
   clique: null as null | ((mundo: number[]) => void),
   capturarClique: vi.fn((cb: null | ((mundo: number[]) => void)) => { motor.clique = cb }),
   perfilDaMedida: vi.fn((uid: string) => (uid === 'm1' ? { comprimentoMm: 3, pontos: [{ mm: 0, hu: 100 }, { mm: 1, hu: 900 }, { mm: 2, hu: 1100 }, { mm: 3, hu: 200 }] } : null)),
@@ -96,6 +97,7 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     aoPedirTexto: ((inicial: string, pronto: (t: string) => void) => void) | null = null
     passarCorte(p: string, d: number) { motor.passarCorte(p, d) }
     irParaCorte(p: string, a: number) { motor.irParaCorte(p, a) }
+    irParaCorteCentral(p: string) { motor.irParaCorteCentral(p) }
     avancarCineCorte(p: string) { motor.avancarCineCorte(p) }
     vp() { return { getCamera: () => ({ viewUp: [0, -1, 0], viewPlaneNormal: [0, 0, -1] }) } }
     planoAtual(p: string) { return p === 'tresD' ? null : motor.plano ?? { normal: [0, 0.5, 0.866], cima: [0, -0.866, 0.5], centro: [10, 20, 30] } }
@@ -1030,6 +1032,8 @@ it('panoramica (04/12): tracar a arcada no axial, desfazer, Backspace, Esc, salv
   })
   await abrir({ podeGerarSerie: true })
   painel('Panorâmica')
+  // 20/12/2026 (frente A): abrir a Panorâmica leva a Estação ao axial num corte central
+  await waitFor(() => expect(motor.irParaCorteCentral).toHaveBeenCalledWith('axial'))
   const tracar = screen.getByRole('button', { name: 'Traçar arcada no axial' }) as HTMLButtonElement
   expect(tracar.disabled).toBe(true) // volume ainda chegando
   await volumeChegou()
