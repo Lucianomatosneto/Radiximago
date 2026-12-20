@@ -588,8 +588,8 @@
       },
       "origemRotulo": "Origine de l’image",
       "curadoria": {
-        "completa": "Complète (avec observations)",
-        "metadados": "Anonymisation et région seulement"
+        "completa": "Complète (totale)",
+        "metadados": "Partielle"
       }
     },
     "voltarBuscaAvancada": "Retour à la recherche avancée",

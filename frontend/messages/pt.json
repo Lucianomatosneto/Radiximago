@@ -588,8 +588,8 @@
       },
       "origemRotulo": "Origem da imagem",
       "curadoria": {
-        "completa": "Completa (com achados)",
-        "metadados": "Só anonimização e região"
+        "completa": "Completa (total)",
+        "metadados": "Parcial"
       }
     },
     "voltarBuscaAvancada": "Voltar à busca avançada",
