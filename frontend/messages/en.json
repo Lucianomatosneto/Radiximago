@@ -3330,7 +3330,8 @@
       "compartilhar": "Also send to"
     },
     "escolherDICOM": "Choose DICOM",
-    "paraOndeVai": "Where it goes"
+    "paraOndeVai": "Where it goes",
+    "avisoAnonimizaAluno": "When you send to classmates and groups, the image goes without the patient's data (anonymized)."
   },
   "Grupos": {
     "titulo": "Groups",
