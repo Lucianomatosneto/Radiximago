@@ -33,6 +33,7 @@ from app.core.rate_limit import (
     limiter,
 )
 from app.modules.auth import obter_usuario_atual
+from app.modules.planos import registrar_download, verificar_cota_download
 from app.modules.users import User
 from app.modules.orthanc_references import OrthancReference, OrigemImagem, contar_cortes
 from app.modules import orthanc_client
@@ -718,6 +719,8 @@ def baixar_zip_imagens(
     imagem comum, sem precisar de software DICOM.
     """
     ficha = _buscar_ficha_aprovada(db, curation_id)
+    # Cota do plano Free (nao afeta plano pago/institucional). 20/12/2026.
+    verificar_cota_download(db, usuario, ficha)
     _, instancias = _instancias_do_estudo_da_ficha(ficha)
     if len(instancias) > MAX_CORTES_ZIP_PNG:
         raise HTTPException(
@@ -739,6 +742,7 @@ def baixar_zip_imagens(
             )
             zip_arquivo.writestr(f"corte_{indice:03d}.png", conteudo)
 
+    registrar_download(db, usuario, ficha)
     return Response(
         content=buffer.getvalue(),
         media_type="application/zip",
@@ -760,6 +764,8 @@ def baixar_zip_dicom(
     especializado (nao um visualizador de imagem comum) pra abrir.
     """
     ficha = _buscar_ficha_aprovada(db, curation_id)
+    # Cota do plano Free (nao afeta plano pago/institucional). 20/12/2026.
+    verificar_cota_download(db, usuario, ficha)
     orthanc_study_id, _ = _instancias_do_estudo_da_ficha(ficha)
     with VagaDeTrabalhoPesado():
         conteudo = _chamar_orthanc(
@@ -768,6 +774,7 @@ def baixar_zip_dicom(
             orthanc_study_id,
         )
 
+    registrar_download(db, usuario, ficha)
     return Response(
         content=conteudo,
         media_type="application/zip",
