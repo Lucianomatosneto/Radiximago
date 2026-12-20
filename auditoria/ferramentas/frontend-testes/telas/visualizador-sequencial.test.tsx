@@ -699,7 +699,7 @@ describe('com o OHIF (estudos DICOM)', () => {
 
   it('grade no OHIF: um iframe com os estudos da pagina; o OHIF avisa qual estudo esta ativo', async () => {
     servidor()
-    abrir(COM_OHIF)
+    abrir(COM_OHIF, { preferirNativo: false })
     const quadro = screen.getByTitle('Visualizador com 2 imagens lado a lado') as HTMLIFrameElement
     const url = new URL(quadro.src)
     expect(url.origin).toBe(OHIF)
@@ -717,7 +717,7 @@ describe('com o OHIF (estudos DICOM)', () => {
   it('manda as marcacoes ao OHIF: com o texto de cada uma, quais estao visiveis, foco e holofote', async () => {
     const usuario = userEvent.setup()
     servidor()
-    abrir(COM_OHIF)
+    abrir(COM_OHIF, { preferirNativo: false })
     const ultima = () => enviadas('radix-marcacoes').at(-1)
     expect(ultima().estudos['1.1'][0].texto).toMatch(/^Marcação 1: /)
     expect(ultima().estudos['1.2']).toEqual([])
@@ -741,7 +741,7 @@ describe('com o OHIF (estudos DICOM)', () => {
   it('isolar uma marcacao: liga as marcacoes da imagem e pede ao OHIF para isolar', async () => {
     const usuario = userEvent.setup()
     servidor()
-    abrir(COM_OHIF)
+    abrir(COM_OHIF, { preferirNativo: false })
     await usuario.click(botao('isolar #5'))
     expect(enviadas('radix-isolar')).toEqual([{ tipo: 'radix-isolar', uid: '1.1', indice: 0 }])
     expect(enviadas('radix-marcacoes').at(-1).visiveis).toEqual(['1.1'])
@@ -749,7 +749,7 @@ describe('com o OHIF (estudos DICOM)', () => {
 
   it('o OHIF informa onde cada imagem esta: o "i" usa essas medidas (ate 25, so numeros validos)', async () => {
     servidor()
-    abrir(COM_OHIF)
+    abrir(COM_OHIF, { preferirNativo: false })
     doOhif({
       tipo: 'radix-quadros',
       quadros: [{ x: 510, y: 60, w: 480, h: 500 }, { x: 10, y: 60, w: 480, h: 500 }, { x: 'x' }, null],
@@ -774,7 +774,7 @@ describe('com o OHIF (estudos DICOM)', () => {
         },
       },
     })
-    abrir(COM_OHIF, { descricaoAoLado: true })
+    abrir(COM_OHIF, { descricaoAoLado: true, preferirNativo: false })
     expect(await screen.findByText(/Série 1 de 2/)).toBeTruthy()
     expect(cabecalho()).toContain('(10 cortes)')
     const quadro = () => screen.getByTitle('Visualizador OHIF - Imagem #5') as HTMLIFrameElement
@@ -815,7 +815,7 @@ describe('com o OHIF (estudos DICOM)', () => {
     window.innerWidth = 500
     sessao.perfil = 'curador'
     const s = servidor({ 'POST /curation/ficha/1/girar': { corpo: {} } })
-    abrir(COM_OHIF)
+    abrir(COM_OHIF, { preferirNativo: false })
     await screen.findByRole('button', { name: /Grava o giro na imagem/ })
     doOhif({ tipo: 'radix-tecla-girar' }) // tecla R apertada dentro do OHIF
     await gravarParaTodos()
@@ -835,7 +835,7 @@ describe('com o OHIF (estudos DICOM)', () => {
     window.innerWidth = 500
     sessao.perfil = 'suporte'
     servidor({ 'POST /curation/ficha/1/girar': { status: 500 } })
-    abrir(COM_OHIF)
+    abrir(COM_OHIF, { preferirNativo: false })
     await screen.findByRole('button', { name: /Grava o giro na imagem/ })
     fireEvent.keyDown(window, { key: 'r' })
     await gravarParaTodos()
@@ -870,7 +870,7 @@ describe('alternador OHIF / nativo (imagem unica)', () => {
   it('imagem unica com estudo: o botao Nativo troca o OHIF pelo visor nativo', async () => {
     const usuario = userEvent.setup()
     servidor()
-    abrir([item(1, true)])
+    abrir([item(1, true)], { preferirNativo: false })
     expect(document.querySelector('iframe')).toBeTruthy()
     await usuario.click(botao(/Nativo/i))
     expect(screen.getByTestId('stub-nativo').textContent).toBe('n:1.1:1')
@@ -886,7 +886,7 @@ describe('alternador OHIF / nativo (imagem unica)', () => {
   it('grade pequena (2 estudos): Nativo mostra o grid nativo, um visor por estudo', async () => {
     const usuario = userEvent.setup()
     servidor()
-    abrir([item(1, true), item(2, true)]) // grade padrao 1x2 -> grade do OHIF
+    abrir([item(1, true), item(2, true)], { preferirNativo: false }) // grade padrao 1x2 -> grade do OHIF
     expect(document.querySelector('iframe')).toBeTruthy()
     await usuario.click(botao(/Nativo/i))
     expect(screen.getAllByTestId('stub-nativo')).toHaveLength(2)
