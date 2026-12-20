@@ -163,7 +163,10 @@ def _item(db: Session, ref: OrthancReference) -> dict:
     }
 
 
-PERFIS_QUE_ENVIAM_A_PESSOAS = (UserRole.professor, UserRole.curador, UserRole.administrador)
+# 20/12/2026 (Fluxo de Acesso v6, Secao 5): o estudante tambem pode enviar a
+# pessoas/grupos, mas SO com a imagem anonimizada (ver enviar_imagem). Os demais
+# perfis enviam sem anonimizar (o professor/curador precisa dos dados do paciente).
+PERFIS_QUE_ENVIAM_A_PESSOAS = (UserRole.estudante, UserRole.professor, UserRole.curador, UserRole.administrador)
 DESTINATARIOS_MAX = 300
 
 
@@ -261,6 +264,12 @@ def enviar_imagem(
     if pessoas_ids or grupos_ids:
         ref = _referencia_recebida(db, resultado)
         if ref.enviado_por_id == usuario.id:
+            # LGPD (v6 Secao 5): quando o ALUNO envia a pessoas/grupos, a imagem
+            # vai ANONIMIZADA (remove os dados do paciente antes de chegar aos
+            # destinatarios), igual ao envio para a fila de curadoria. Os demais
+            # perfis nao anonimizam (precisam dos dados para analisar/curar).
+            if usuario.perfil == UserRole.estudante.value:
+                dados_paciente.anonimizar_da_imagem(db, ref.id, "envio_a_pessoas", usuario.id)
             resultado["enviada_para"] = enviar_a_pessoas(db, ref, usuario, pessoas_ids, grupos_ids)
             db.commit()
     # 20/12/2026 (Fluxo de Acesso v6, Secao 5): o aluno mantem uma copia da
