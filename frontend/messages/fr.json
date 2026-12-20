@@ -3241,7 +3241,17 @@
       "abrir": "Ouvrir dans le visualiseur",
       "enviarPessoas": "Envoyer à des personnes ou des groupes",
       "enviar": "Envoyer",
-      "volumeSelo": "TDM · {cortes} coupes"
+      "volumeSelo": "TDM · {cortes} coupes",
+      "historico": "Historique",
+      "historicoAcoes": {
+        "upload_imagem": "Envoyée",
+        "dados_paciente_anonimizados": "Anonymisée",
+        "imagem_enviada_analise": "Envoyée pour analyse",
+        "imagem_analise_devolvida": "Renvoyée par l’analyste",
+        "imagem_analise_para_fila": "Envoyée à la file de curation",
+        "imagem_enviada_pessoas": "Envoyée à des personnes/groupes",
+        "imagem_pessoal_retirada": "Retirée"
+      }
     },
     "seletor": {
       "grupos": "Groupes dont je fais partie",

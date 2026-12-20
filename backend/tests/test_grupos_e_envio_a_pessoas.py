@@ -177,3 +177,22 @@ def test_telas_de_grupos_e_recebidas():
     assert '<GradeEnvios modo="recebidas"' in (front / "app/compartilhadas-comigo/page.tsx").read_text(encoding="utf-8")
     envio = (front / "app/enviar-imagem/page.tsx").read_text(encoding="utf-8")
     assert "dados.append('grupos'" in envio and "!ehEstudante || destino !== 'analise'" in envio
+
+
+def test_historico_do_envio_traz_etapas_datadas(client, criar_usuario, orthanc_falso, db):  # noqa: F811
+    # 20/12/2026 (v6 Secao 7): linha do tempo da imagem enviada, so para o dono.
+    aluno, outro = criar_usuario(), criar_usuario()
+    ref_id = _enviar(client, _cab(client, aluno), "pessoal", pessoas=str(outro.id)).json()["orthanc_reference_id"]
+    corpo = client.get(f"/envios/{ref_id}/historico", headers=_cab(client, aluno)).json()
+    acoes = [e["acao"] for e in corpo["eventos"]]
+    assert "upload_imagem" in acoes and "imagem_enviada_pessoas" in acoes
+    # ordenado por data (crescente), com data e SEM detalhes (dados sensiveis)
+    quando = [e["quando"] for e in corpo["eventos"]]
+    assert all(quando) and quando == sorted(quando)
+    assert all("detalhes" not in e for e in corpo["eventos"])
+
+
+def test_historico_so_do_proprio_dono(client, criar_usuario, orthanc_falso, db):  # noqa: F811
+    aluno, outro = criar_usuario(), criar_usuario()
+    ref_id = _enviar(client, _cab(client, aluno), "pessoal").json()["orthanc_reference_id"]
+    assert client.get(f"/envios/{ref_id}/historico", headers=_cab(client, outro)).status_code == 403

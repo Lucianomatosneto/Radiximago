@@ -3241,7 +3241,17 @@
       "abrir": "Open in viewer",
       "enviarPessoas": "Send to people or groups",
       "enviar": "Send",
-      "volumeSelo": "CT · {cortes} slices"
+      "volumeSelo": "CT · {cortes} slices",
+      "historico": "History",
+      "historicoAcoes": {
+        "upload_imagem": "Sent",
+        "dados_paciente_anonimizados": "Anonymized",
+        "imagem_enviada_analise": "Sent for analysis",
+        "imagem_analise_devolvida": "Returned by the analyst",
+        "imagem_analise_para_fila": "Moved to the curation queue",
+        "imagem_enviada_pessoas": "Sent to people/groups",
+        "imagem_pessoal_retirada": "Withdrawn"
+      }
     },
     "seletor": {
       "grupos": "Groups I’m in",

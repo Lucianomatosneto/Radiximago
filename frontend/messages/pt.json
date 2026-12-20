@@ -3241,7 +3241,17 @@
       "abrir": "Abrir no visualizador",
       "enviarPessoas": "Enviar a pessoas ou grupos",
       "enviar": "Enviar",
-      "volumeSelo": "TC · {cortes} cortes"
+      "volumeSelo": "TC · {cortes} cortes",
+      "historico": "Histórico",
+      "historicoAcoes": {
+        "upload_imagem": "Enviada",
+        "dados_paciente_anonimizados": "Anonimizada",
+        "imagem_enviada_analise": "Enviada para análise",
+        "imagem_analise_devolvida": "Devolvida pelo analista",
+        "imagem_analise_para_fila": "Encaminhada à fila de curadoria",
+        "imagem_enviada_pessoas": "Enviada a pessoas/grupos",
+        "imagem_pessoal_retirada": "Retirada"
+      }
     },
     "seletor": {
       "grupos": "Grupos de que participo",
