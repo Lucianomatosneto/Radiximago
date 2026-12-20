@@ -4538,7 +4538,12 @@
       "montando": "building…",
       "cortes": "{total, plural, one {1 slice} other {# slices}}",
       "abrir": "Open {nome} in 3D (rotate, STL, snapshot)",
-      "inclinada": "The slices of this CT are tilted: the structure cannot be placed on the volume safely. Use \"Open in 3D\"."
+      "inclinada": "The slices of this CT are tilted: the structure cannot be placed on the volume safely. Use \"Open in 3D\".",
+      "volumeBotao": "Volume",
+      "volumeLendo": "measuring…",
+      "volumeIndisponivel": "unavailable",
+      "volumeResultado": "{cm3} cm³",
+      "volumeUso": "Structure volume (teaching and research only)"
     },
     "inicioFim": {
       "dica": "Scroll to the first slice you want and click Start; then to the last one and click End. The series goes from Start to End, in the frame's plane.",

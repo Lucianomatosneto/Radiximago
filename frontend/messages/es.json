@@ -4538,7 +4538,12 @@
       "montando": "armando…",
       "cortes": "{total, plural, one {1 corte} other {# cortes}}",
       "abrir": "Abrir {nome} en 3D (girar, STL, foto)",
-      "inclinada": "Los cortes de esta tomografía están inclinados: la estructura no puede ponerse sobre el volumen con seguridad. Use \"Abrir en 3D\"."
+      "inclinada": "Los cortes de esta tomografía están inclinados: la estructura no puede ponerse sobre el volumen con seguridad. Use \"Abrir en 3D\".",
+      "volumeBotao": "Volumen",
+      "volumeLendo": "midiendo…",
+      "volumeIndisponivel": "no disponible",
+      "volumeResultado": "{cm3} cm³",
+      "volumeUso": "Volumen de la estructura (solo para enseñanza e investigación)"
     },
     "inicioFim": {
       "dica": "Pase los cortes hasta el primero que quiere y haga clic en Inicio; después hasta el último y haga clic en Fin. La serie va del Inicio al Fin, en el plano del cuadro.",

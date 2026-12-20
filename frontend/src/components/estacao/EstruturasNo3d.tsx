@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Box } from 'lucide-react'
 import { listarSegmentacoes } from '../../lib/segmentacoes'
-import { agruparPorEstrutura, buscarEstrutura3d, type GrupoEstrutura } from '../../lib/segmentacao3d'
+import { agruparPorEstrutura, buscarEstrutura3d, buscarVolumeEstrutura, type GrupoEstrutura, type VolumeEstrutura } from '../../lib/segmentacao3d'
 import Estrutura3d from '../segmentacao/Estrutura3d'
 import { Secao } from './partes'
 import { FOCO } from './estilo'
@@ -45,6 +45,15 @@ export default function EstruturasNo3d({
   const [ocupada, setOcupada] = useState<string | null>(null)
   const [aviso, setAviso] = useState('')
   const [abrir, setAbrir] = useState<string | null>(null)
+  // 20/12/2026 (C-3): volume (cm3) da estrutura, sob demanda, sem abrir o 3D.
+  // So ensino e pesquisa; gateado no servidor (null => indisponivel).
+  const [volumes, setVolumes] = useState<Record<string, VolumeEstrutura | 'lendo' | 'erro'>>({})
+
+  async function medirVolume(nome: string) {
+    setVolumes((v) => ({ ...v, [nome]: 'lendo' }))
+    const r = await buscarVolumeEstrutura(curationId, nome)
+    setVolumes((v) => ({ ...v, [nome]: r ?? 'erro' }))
+  }
   const atores = useRef(new Map<string, unknown>())
 
   useEffect(() => {
@@ -118,6 +127,23 @@ export default function EstruturasNo3d({
               <span className="truncate" title={g.nome}>{g.nome}</span>
               <span className="shrink-0 text-slate-500">{ocupada === g.chave ? t('montando') : t('cortes', { total: g.cortes })}</span>
             </label>
+            {(() => {
+              const vol = volumes[g.nome]
+              if (vol && vol !== 'lendo' && vol !== 'erro') {
+                return <span className="shrink-0 tabular-nums text-brand" title={t('volumeUso')}>{t('volumeResultado', { cm3: vol.volume_cm3 })}</span>
+              }
+              return (
+                <button
+                  type="button"
+                  onClick={() => void medirVolume(g.nome)}
+                  disabled={vol === 'lendo'}
+                  className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] text-slate-300 hover:bg-white/10 hover:text-white disabled:opacity-50 ${FOCO}`}
+                  title={t('volumeUso')}
+                >
+                  {vol === 'lendo' ? t('volumeLendo') : vol === 'erro' ? t('volumeIndisponivel') : t('volumeBotao')}
+                </button>
+              )
+            })()}
             <button
               type="button"
               onClick={() => setAbrir(g.nome)}
