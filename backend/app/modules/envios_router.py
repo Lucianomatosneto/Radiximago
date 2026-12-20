@@ -472,6 +472,42 @@ def meus_envios(usuario: User = Depends(obter_usuario_atual), db: Session = Depe
     return {"itens": [_item(db, r) for r in refs]}
 
 
+# 20/12/2026 (Fluxo de Acesso v6, Secao 7): eventos do ciclo de vida de uma
+# imagem enviada que compoem a "linha do tempo". So o TIPO e o QUANDO entram no
+# historico (nunca os detalhes, que podem ter dados sensiveis).
+_ACOES_HISTORICO = (
+    "upload_imagem",                 # enviada
+    "dados_paciente_anonimizados",   # anonimizada
+    "imagem_enviada_analise",        # enviada para analise
+    "imagem_analise_devolvida",      # devolvida pelo analista
+    "imagem_analise_para_fila",      # encaminhada a fila de curadoria
+    "imagem_enviada_pessoas",        # enviada a pessoas/grupos
+    "imagem_pessoal_retirada",       # retirada pelo dono
+)
+
+
+@router.get("/{imagem_id}/historico")
+def historico_envio(imagem_id: int, usuario: User = Depends(obter_usuario_atual),
+                    db: Session = Depends(get_db)):
+    """Linha do tempo DATADA de UMA imagem enviada, so para o DONO. Deriva dos
+    eventos ja registrados na auditoria da propria imagem; devolve apenas o tipo
+    do evento e quando (sem detalhes). 20/12/2026, v6 Secao 7."""
+    ref = _buscar(db, imagem_id)
+    if ref.enviado_por_id != usuario.id:
+        raise HTTPException(status_code=403, detail="Voce so ve o historico das suas proprias imagens.")
+    eventos = (
+        db.query(AuditLog.acao, AuditLog.criado_em)
+        .filter(AuditLog.entidade == "orthanc_reference",
+                AuditLog.entidade_id == imagem_id,
+                AuditLog.acao.in_(_ACOES_HISTORICO),
+                AuditLog.resultado == "sucesso")
+        .order_by(AuditLog.criado_em.asc())
+        .all()
+    )
+    return {"eventos": [{"acao": acao, "quando": quando.isoformat() if quando else None}
+                        for acao, quando in eventos]}
+
+
 @router.get("/para-analisar")
 def para_analisar(usuario: User = Depends(exigir_perfis(*PERFIS_QUE_ANALISAM)), db: Session = Depends(get_db)):
     refs = (db.query(OrthancReference)

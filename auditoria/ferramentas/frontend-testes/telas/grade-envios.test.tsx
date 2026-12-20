@@ -100,6 +100,21 @@ describe('grade das imagens enviadas por mim', () => {
     expect(within(quadrado(2)).getByText(/Imagem cortada/)).toBeTruthy()
   })
 
+  it('o "i" mostra a linha do tempo (histórico) da imagem enviada', async () => {
+    // 20/12/2026 (v6 Seção 7): ao abrir o "i", busca /envios/{id}/historico e lista as etapas datadas
+    abrir(rotas({
+      'GET /envios/1/historico': { corpo: { eventos: [
+        { acao: 'upload_imagem', quando: '2026-12-01T10:00:00Z' },
+        { acao: 'imagem_enviada_pessoas', quando: '2026-12-02T10:00:00Z' },
+      ] } },
+    }))
+    await screen.findByRole('img', { name: 'Imagem nº 1' })
+    fireEvent.click(within(quadrado(1)).getByRole('button', { name: 'Ver informações' }))
+    expect(await within(quadrado(1)).findByText('Histórico')).toBeTruthy()
+    expect(within(quadrado(1)).getByText('Enviada')).toBeTruthy()
+    expect(within(quadrado(1)).getByText('Enviada a pessoas/grupos')).toBeTruthy()
+  })
+
   it('com seleção, mostra a barra de ações completa (salvar/imprimir/compartilhar) com as imagens escolhidas', async () => {
     abrir(rotas())
     await screen.findByRole('img', { name: 'Imagem nº 1' })
