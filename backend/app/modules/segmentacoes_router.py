@@ -384,7 +384,14 @@ def estrutura_reslice(
         raise HTTPException(status_code=422, detail=f"Corte incompatível com esta tomografia: {erro}") from erro
     png = mascara_para_png_colorida(secao, cor)
     # sem cache do navegador: a secção muda a cada pincelada
-    return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-store"})
+    return Response(
+        content=png,
+        media_type="image/png",
+        headers={
+            "Cache-Control": "no-store",
+            "Content-Disposition": f'inline; filename="radix-imago-{ficha.id}-reslice.png"',
+        },
+    )
 
 
 def _geometria_e_ref(db: Session, ficha: Curation):
