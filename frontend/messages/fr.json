@@ -2887,7 +2887,8 @@
       "pincel": "Pinceau",
       "varinha": "Baguette",
       "laco": "Lasso",
-      "pontos": "Points"
+      "pontos": "Points",
+      "sementes": "Graines"
     },
     "dica": {
       "inteligente": "Pinceau intelligent : peint seulement ce qui a une densité proche du point de départ — il ne déborde ni sur l’os ni sur le fond. Ajustez la tolérance.",
@@ -2897,7 +2898,8 @@
       "apagar": "Alterne entre peindre et effacer, avec n’importe quel outil (touche E).",
       "buracos": "Peint les espaces restés sans peinture à l’intérieur de la structure.",
       "suavizar": "Retire les dentelures du bord et les petits points isolés.",
-      "pontos": "Points aux extrémités : cliquez sur des points du bord de la structure (couronne, apex, côtés — dans n’importe quel ordre) et appuyez sur Remplir. Faites glisser un point pour ajuster ; la peinture se refait seule. Retour arrière efface le dernier point, Échap termine."
+      "pontos": "Points aux extrémités : cliquez sur des points du bord de la structure (couronne, apex, côtés — dans n’importe quel ordre) et appuyez sur Remplir. Faites glisser un point pour ajuster ; la peinture se refait seule. Retour arrière efface le dernier point, Échap termine.",
+      "sementes": "Marquez des points à l’intérieur (vert) et à l’extérieur (rouge) ; l’ordinateur fait croître la structure entre eux"
     },
     "modoApagando": "Effacement",
     "modoPintando": "Peinture",
@@ -2992,6 +2994,14 @@
       "brilho": "Luminosité de l’image : {pct}%",
       "contraste": "Contraste de l’image : {pct}%",
       "restaurar": "Réinitialiser l’image"
+    },
+    "sementes": {
+      "dentro": "Intérieur",
+      "fora": "Extérieur",
+      "contagem": "{total} graine(s)",
+      "crescer": "Faire croître",
+      "limpar": "Effacer",
+      "faltaDentro": "Marquez au moins un point à l’INTÉRIEUR (vert) avant de faire croître."
     }
   },
   "BuscaTermos": {
