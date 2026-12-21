@@ -16,7 +16,7 @@ tomografia original nunca é alterada (a máscara é um "papel vegetal" por cima
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, LargeBinary, String
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, LargeBinary, String
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
@@ -46,5 +46,11 @@ class SegmentacaoPessoal(Base):
     # pintura de radiografia (imagem inteira).
     plano: Mapped[str | None] = mapped_column(String(10), nullable=True)
     corte: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # LIMIAR (21/12/2026, precisão semiautomática): faixa de cinza/HU que, DENTRO
+    # da área pintada, define a estrutura (ex.: só o osso). Nulo = sem limiar
+    # (comportamento atual: toda a área pintada conta). Aplicado no cálculo do
+    # volume/3D (que carrega o HU real); ver PLANO_volumetria_semiautomatica.
+    limiar_min: Mapped[float | None] = mapped_column(Float, nullable=True)
+    limiar_max: Mapped[float | None] = mapped_column(Float, nullable=True)
     criado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
     atualizado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

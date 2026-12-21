@@ -79,6 +79,16 @@ def _validar_dente(valor: Optional[int]) -> Optional[int]:
     return valor
 
 
+# LIMIAR (21/12/2026): faixa de cinza/HU. Bem larga para caber TC (HU, negativos)
+# e cinza bruto; o min tem de ser <= max quando os dois vêm.
+Limiar = Annotated[float, Field(ge=-100000, le=100000)]
+
+
+def _validar_faixa_limiar(lo: Optional[float], hi: Optional[float]) -> None:
+    if lo is not None and hi is not None and lo > hi:
+        raise ValueError("limiar_min não pode ser maior que limiar_max.")
+
+
 class SegmentacaoEntrada(BaseModel):
     nome: Nome
     dente: Optional[int] = None
@@ -87,11 +97,15 @@ class SegmentacaoEntrada(BaseModel):
     # tomografia (24/11/2026, recurso 8): o corte pintado; os dois juntos
     plano: Optional[Literal["axial", "sagital", "coronal"]] = None
     corte: Optional[int] = Field(default=None, ge=0, le=100000)
+    # precisão semiautomática: faixa de cinza/HU que define a estrutura
+    limiar_min: Optional[Limiar] = None
+    limiar_max: Optional[Limiar] = None
 
     @model_validator(mode="after")
     def _plano_e_corte_juntos(self):
         if (self.plano is None) != (self.corte is None):
             raise ValueError("Informe o plano e o corte juntos (pintura na tomografia).")
+        _validar_faixa_limiar(self.limiar_min, self.limiar_max)
         return self
 
     @field_validator("cor")
@@ -111,6 +125,16 @@ class SegmentacaoAlteracao(BaseModel):
     sem_dente: bool = False  # tira o dente (dente=None sozinho significa "nao mudar")
     cor: Optional[Cor] = None
     mascara: Optional[Mascara] = None
+    # precisão semiautomática: altera a faixa de limiar. 'sem_limiar' tira o limiar
+    # (voltar a contar toda a área). limiar_min/max sozinhos: "não mudar" se nulos.
+    limiar_min: Optional[Limiar] = None
+    limiar_max: Optional[Limiar] = None
+    sem_limiar: bool = False
+
+    @model_validator(mode="after")
+    def _faixa(self):
+        _validar_faixa_limiar(self.limiar_min, self.limiar_max)
+        return self
 
     @field_validator("cor")
     @classmethod
@@ -176,6 +200,8 @@ def _saida(s: SegmentacaoCuradoria) -> dict:
         "mascara": mascara_para_exibir(s.mascara),
         "plano": s.plano,
         "corte": s.corte,
+        "limiar_min": s.limiar_min,
+        "limiar_max": s.limiar_max,
         "atualizado_em": s.atualizado_em.isoformat() if s.atualizado_em else None,
     }
 
@@ -550,6 +576,7 @@ def criar(
         curation_id=ficha.id, nome=dados.nome.strip(), dente=dados.dente, cor=dados.cor,
         mascara=png, largura=largura, altura=altura, criado_por_id=usuario.id,
         plano=dados.plano, corte=dados.corte,
+        limiar_min=dados.limiar_min, limiar_max=dados.limiar_max,
     )
     db.add(nova)
     db.flush()
@@ -598,6 +625,17 @@ def alterar(
         png, largura, altura = _sanitizar(dados.mascara)
         s.mascara, s.largura, s.altura = png, largura, altura
         mudou.append(f"pintura ({pixels_pintados(png)} pixels)")
+    if dados.sem_limiar:
+        if s.limiar_min is not None or s.limiar_max is not None:
+            s.limiar_min, s.limiar_max = None, None
+            mudou.append("limiar removido")
+    else:
+        if dados.limiar_min is not None and dados.limiar_min != s.limiar_min:
+            s.limiar_min = dados.limiar_min
+            mudou.append("limiar_min")
+        if dados.limiar_max is not None and dados.limiar_max != s.limiar_max:
+            s.limiar_max = dados.limiar_max
+            mudou.append("limiar_max")
     if mudou:
         _registrar_auditoria(
             db, usuario.id, "segmentacao_alterada", ficha.id, "sucesso",
