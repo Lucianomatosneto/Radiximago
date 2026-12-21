@@ -234,6 +234,43 @@ def test_mascara_para_png_colorida_e_transparente_fora():
     assert img[0, 0, 3] == 0  # fora = transparente
 
 
+def test_filtrar_por_hu_mantem_so_a_faixa():
+    # precisão semiautomática (opção A): resultado = (pintura) E (HU na faixa)
+    mascara = np.ones((2, 2, 3), dtype=bool)
+    hu = np.array([[[100, 500, 2000], [-10, 800, 1200]],
+                   [[0, 1600, 300], [50, 50, 50]]], dtype=np.int16)
+    # faixa [400, 1500]: ficam 500, 800, 1200 (dentro); caem 100, 2000, -10, 0, 1600, 300, 50...
+    r = s3.filtrar_por_hu(mascara, hu, 400, 1500)
+    assert r[0, 0, 1] and r[0, 1, 1] and r[0, 1, 2]  # 500, 800, 1200
+    assert not r[0, 0, 0] and not r[0, 0, 2] and not r[1, 0, 1]  # 100, 2000, 1600
+    assert int(r.sum()) == 3
+
+
+def test_filtrar_por_hu_limites_abertos_e_sem_faixa():
+    mascara = np.ones((1, 1, 4), dtype=bool)
+    hu = np.array([[[-100, 0, 500, 1500]]], dtype=np.int16)
+    # só mínimo: >= 0
+    assert int(s3.filtrar_por_hu(mascara, hu, 0, None).sum()) == 3
+    # só máximo: <= 500
+    assert int(s3.filtrar_por_hu(mascara, hu, None, 500).sum()) == 3
+    # sem faixa: devolve a máscara como está (o MESMO objeto, sem custo)
+    assert s3.filtrar_por_hu(mascara, hu, None, None) is mascara
+
+
+def test_filtrar_por_hu_so_na_pintura():
+    # fora da pintura nada entra, mesmo com HU na faixa
+    mascara = np.zeros((1, 1, 3), dtype=bool)
+    mascara[0, 0, 1] = True
+    hu = np.full((1, 1, 3), 1000, dtype=np.int16)
+    r = s3.filtrar_por_hu(mascara, hu, 500, 1500)
+    assert int(r.sum()) == 1 and r[0, 0, 1]
+
+
+def test_filtrar_por_hu_recusa_formas_diferentes():
+    with pytest.raises(ValueError, match="formas diferentes"):
+        s3.filtrar_por_hu(np.ones((2, 2), dtype=bool), np.ones((2, 3), dtype=np.int16), 0, 1)
+
+
 def test_origem_paciente_so_com_cortes_axiais_retos():
     from app.modules.segmentacoes_router import _origem_paciente
 
@@ -266,6 +303,80 @@ def test_rota_volume_da_estrutura(client, db, criar_usuario, criar_ficha, tomogr
     assert j["volume_mm3"] > 0
     assert j["volume_cm3"] == round(j["volume_mm3"] / 1000.0, 3)
     assert db.query(SegmentacaoCuradoria).count() == 2  # nada gravado alem das pinturas
+
+
+def _mock_hu(monkeypatch, valor):
+    """Simula fonte.carregar_volume devolvendo HU constante `valor` na janela
+    pedida (forma do recorte), para testar o filtro por limiar de ponta a ponta."""
+    from app.modules.reconstrucao import fonte
+
+    class _Vol:
+        def __init__(self, dados):
+            self.dados = dados
+
+    def _cv(g, recorte):
+        l0, l1, c0, c1 = recorte
+        return _Vol(np.full((len(g.ids), l1 - l0, c1 - c0), valor, dtype=np.int16))
+
+    monkeypatch.setattr(fonte, "carregar_volume", _cv)
+
+
+def _pintar_limiar(client, h, ficha_id, nome, plano, corte, caixa, lo, hi):
+    corpo = {"nome": nome, "dente": 36, "cor": "#56b4e9",
+             "mascara": _png(largura=12, altura=8, caixa=caixa), "plano": plano, "corte": corte,
+             "limiar_min": lo, "limiar_max": hi}
+    assert client.post(f"/segmentacoes/ficha/{ficha_id}", json=corpo, headers=h).status_code == 201
+
+
+def test_volume_aplica_limiar_hu(client, db, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch):
+    # OPÇÃO A (21/12/2026): o limiar refina o VOLUME no cálculo (não a pintura).
+    # HU todo na faixa -> volume cheio; HU todo fora -> volume zera. A pintura
+    # gravada (máscara) não muda em nenhum dos casos.
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar_limiar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6), 500, 1500)
+    url = f"/segmentacoes/ficha/{ficha.id}/estrutura-volume"
+
+    _mock_hu(monkeypatch, 1000)  # dentro de [500, 1500]
+    cheio = client.get(url, params={"nome": "Dente 36"}, headers=h).json()["volume_mm3"]
+    assert cheio > 0
+
+    _mock_hu(monkeypatch, 0)  # fora da faixa -> nada sobra
+    vazio = client.get(url, params={"nome": "Dente 36"}, headers=h).json()["volume_mm3"]
+    assert vazio == 0.0
+
+    # a pintura em si (máscara gravada) continua intacta
+    assert db.query(SegmentacaoCuradoria).count() == 1
+
+
+def test_3d_zera_com_limiar_fora_da_faixa(client, db, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch):
+    # estrutura3d: se o limiar derruba todos os voxels, a estrutura fica vazia (422)
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar_limiar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6), 500, 1500)
+    _mock_hu(monkeypatch, 0)  # tudo fora
+    r = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36"}, headers=h)
+    assert r.status_code == 422
+    _mock_hu(monkeypatch, 1000)  # tudo dentro -> volta a ter 3D
+    assert client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36"}, headers=h).status_code == 200
+
+
+def test_reslice_ignora_o_limiar(client, db, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch):
+    # OPÇÃO A: o reslice AO VIVO mostra a pintura crua (não aplica o filtro),
+    # então não chama carregar_volume nem some com a estrutura.
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar_limiar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6), 500, 1500)
+
+    from app.modules.reconstrucao import fonte
+
+    def _boom(*a, **k):  # se o reslice tentar HU, o teste falha
+        raise AssertionError("o reslice não deve carregar HU (opção A)")
+
+    monkeypatch.setattr(fonte, "carregar_volume", _boom)
+    r = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura-reslice",
+                   params={"nome": "Dente 36", "plano": "axial", "corte": 2}, headers=h)
+    assert r.status_code == 200 and r.headers["content-type"] == "image/png"
 
 
 def test_volume_gateado_pela_chave_desligada(client, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch):

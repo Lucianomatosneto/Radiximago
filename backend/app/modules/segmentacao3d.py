@@ -174,6 +174,36 @@ def reslice(vol: np.ndarray, plano: str, corte: int) -> np.ndarray:
     raise ValueError("Plano desconhecido.")
 
 
+def filtrar_por_hu(
+    mascara: np.ndarray,
+    hu: np.ndarray,
+    limiar_min: float | None = None,
+    limiar_max: float | None = None,
+) -> np.ndarray:
+    """PRECISÃO SEMIAUTOMÁTICA — filtro por densidade (21/12/2026, "opção A").
+
+    Mantém na máscara volumétrica apenas os voxels cujo valor real de cinza
+    (HU na TC) está na faixa [limiar_min, limiar_max]. É aplicado NO CÁLCULO
+    (volume/3D/subtração/extração), não na pintura: a máscara pintada pelo
+    curador continua intacta; aqui só se decide o que entra na conta.
+
+      resultado = (máscara pintada) E (HU dentro da faixa)
+
+    Limite nulo = aberto daquele lado (só min: "≥ min"; só max: "≤ max"; ambos
+    nulos: nada muda, devolve a máscara como está). `mascara` (bool) e `hu`
+    (valores HU) têm a MESMA forma [cortes, linhas, colunas]. Função pura."""
+    if limiar_min is None and limiar_max is None:
+        return mascara
+    if mascara.shape != hu.shape:
+        raise ValueError("A máscara e o volume de HU têm formas diferentes.")
+    dentro = np.ones(mascara.shape, dtype=bool)
+    if limiar_min is not None:
+        dentro &= hu >= limiar_min
+    if limiar_max is not None:
+        dentro &= hu <= limiar_max
+    return mascara.astype(bool) & dentro
+
+
 def _hex_para_rgb(cor: str | None) -> tuple[int, int, int]:
     """'#56b4e9' -> (86,180,233); cor inválida/ausente -> azul padrão."""
     s = (cor or "").strip().lstrip("#")
