@@ -99,6 +99,7 @@ function PintorSegmentacaoImpl({
   pessoal = false,
   podePublicar = false,
   podeVolumetria = true,
+  mostrarReslice = false,
 }: {
   curationId: number
   /** ref. do Orthanc so para a imagem de previa; dispensavel quando `urlImagem`
@@ -126,6 +127,10 @@ function PintorSegmentacaoImpl({
   /** VOLUMETRIA (21/12/2026): mostra o "3D" (reconstrução/volume). É recurso do
    *  plano Workstation; false esconde o botão. O servidor também barra (403). */
   podeVolumetria?: boolean
+  /** MODO PAINT DA ESTAÇÃO (21/12/2026): mostra, por baixo da pintura, a
+   *  estrutura REPROJETADA (reslice) das outras vistas — assim pintar num plano
+   *  aparece nos outros. Só faz sentido com `corteTc` (tomografia). */
+  mostrarReslice?: boolean
 }, ref: Ref<PintorHandle>) {
   const t = useTranslations('Segmentacao')
   const { recado: recadoPlano, avisar: avisarPlano, limpar: limparRecadoPlano } = useRecadoPlano()
@@ -271,6 +276,45 @@ function PintorSegmentacaoImpl({
     }
   }, [orthancReferenceId, urlImagem])
 
+  // ---- RESLICE (21/12/2026): a estrutura reprojetada das OUTRAS vistas, por
+  // baixo da pintura. Assim, pintar num plano aparece nos outros. Busca a
+  // secção (PNG transparente) de cada estrutura no corte atual, com credenciais
+  // (como a imagem do corte). `versaoReslice` sobe a cada pincelada salva.
+  const [resliceUrls, setResliceUrls] = useState<string[]>([])
+  const [versaoReslice, setVersaoReslice] = useState(0)
+  useEffect(() => {
+    if (!mostrarReslice || !planoTc || corteNum === undefined || curationId === undefined) {
+      setResliceUrls([])
+      return
+    }
+    let cancelado = false
+    const criadas: string[] = []
+    void (async () => {
+      const lista = await listarSegmentacoesPessoais(curationId).catch(() => [])
+      const nomes = Array.from(new Set(lista.map((s) => s.nome)))
+      const API = process.env.NEXT_PUBLIC_API_URL
+      for (const nome of nomes) {
+        try {
+          const r = await fetch(
+            `${API}/segmentacoes/ficha/${curationId}/estrutura-reslice?nome=${encodeURIComponent(nome)}&plano=${planoTc}&corte=${corteNum}&pessoal=true&_v=${versaoReslice}`,
+            { credentials: 'include' },
+          )
+          if (!r.ok) continue
+          criadas.push(URL.createObjectURL(await r.blob()))
+        } catch { /* ignora uma estrutura que falhou */ }
+      }
+      if (cancelado) {
+        criadas.forEach(URL.revokeObjectURL)
+        return
+      }
+      setResliceUrls(criadas)
+    })()
+    return () => {
+      cancelado = true
+      criadas.forEach(URL.revokeObjectURL)
+    }
+  }, [mostrarReslice, curationId, planoTc, corteNum, versaoReslice])
+
   useEffect(() => {
     const el = areaRef.current
     if (!el) return
@@ -395,6 +439,8 @@ function PintorSegmentacaoImpl({
     try {
       await apiSeg.alterar(id, { mascara: pngDaMascara(m) })
       setEstado((e) => ({ ...e, [id]: 'salvo' }))
+      // atualiza o reslice nas outras vistas (modo paint da Estação)
+      if (mostrarReslice) setVersaoReslice((v) => v + 1)
     } catch (e) {
       setEstado((s) => ({ ...s, [id]: 'erro' }))
       setErro((e as Error).message)
@@ -838,6 +884,11 @@ function PintorSegmentacaoImpl({
               style={{ imageRendering: zoom >= 3 ? 'pixelated' : 'auto', filter: filtroImagem || undefined }}
               draggable={false}
             />
+            {/* RESLICE: a estrutura reprojetada das outras vistas, por baixo da pintura */}
+            {mostrarReslice && resliceUrls.map((u) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={u} src={u} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full select-none" draggable={false} />
+            ))}
             {segs.map((s) => (
               <canvas
                 key={s.id}

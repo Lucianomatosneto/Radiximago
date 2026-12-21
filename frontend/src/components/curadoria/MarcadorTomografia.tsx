@@ -504,6 +504,7 @@ export default function MarcadorTomografia({
               pessoal={pessoal}
               podePublicar={podePublicar}
               podeVolumetria={podeVolumetria}
+              mostrarReslice={pessoal}
             />
           ) : (
           <MarcadorAchado
