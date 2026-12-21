@@ -2970,6 +2970,23 @@
       "publicarDica": "Publish {nome} to the official collection (everyone sees it); your personal copy is kept",
       "publicando": "publishing…",
       "publicadoOk": "'{nome}' published to the collection ({total})"
+    },
+    "limiar": {
+      "titulo": "Density (HU)",
+      "dica": "Inside the painted area of “{nome}”, the volume counts only voxels with density (HU) in this range. The painting itself does not change.",
+      "min": "Minimum",
+      "max": "Maximum",
+      "osso": "Bone",
+      "ossoDica": "Typical bone/tooth range (300 to 3071 HU)",
+      "aplicar": "Apply to volume",
+      "aplicando": "Applying…",
+      "semFiltro": "No filter",
+      "semFiltroDica": "Removes the range: the volume counts the whole painted area again",
+      "volume": "Volume",
+      "calculando": "calculating…",
+      "cm3": "{cm3} cm³",
+      "faltaFaixa": "Fill in the minimum and maximum (HU), or use “No filter”.",
+      "minMaior": "The minimum cannot be greater than the maximum."
     }
   },
   "BuscaTermos": {
