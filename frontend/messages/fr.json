@@ -4972,7 +4972,9 @@
       }
     },
     "nomeMedidaPadrao": "Mesure {n}",
-    "infoSerie": "Infos de la série (afficher/masquer)"
+    "infoSerie": "Infos de la série (afficher/masquer)",
+    "pintura": "Peinture",
+    "pinturaDica": "Peindre des structures sur la tomographie (usage personnel)"
   },
   "Enviar": {
     "botao": "Envoyer",
@@ -5385,5 +5387,12 @@
     "benEstacaoPro": "Station de travail professionnelle, avec 3D complète",
     "benVolumetria": "Volumétrie : volume, soustraction et extraction de structures",
     "wsVoceParceira": "Votre établissement est partenaire : vous avez droit au tarif réduit."
+  },
+  "Pintura": {
+    "titulo": "Peinture de la tomographie",
+    "carregando": "Chargement...",
+    "voltar": "Retour",
+    "semWorkstation": "La peinture professionnelle de la tomographie fait partie de l'offre Workstation. Abonnez-vous à l'offre Workstation pour l'utiliser.",
+    "erroImagem": "Image de tomographie invalide."
   }
 }

@@ -172,6 +172,7 @@ const MARCA = { id: 'a', tipo: 'oval', x: 0.2, y: 0.3, largura: 0.1, altura: 0.2
 function item(id: number, comOhif = false, extra: Partial<ItemSequencia> = {}): ItemSequencia {
   return {
     curation_id: id,
+    orthanc_reference_id: id * 100,
     numero: id + 4,
     descricao_didatica: id === 2 ? null : `Imagem de teste ${id}`,
     tipo_radiografia: 'periapical',
@@ -439,6 +440,34 @@ describe('baixar, salvar e enviar por e-mail', () => {
     await usuario.click(within(estacao).getByRole('button', { name: 'Visualizador' }))
     expect(screen.queryByRole('region', { name: 'Estação falsa' })).toBeNull()
     expect(await screen.findByTestId('stub-nativo')).toBeTruthy()
+  })
+
+  it('tomografia: botão "Pintura" (Workstation) navega para /pintura; apagado fora do plano', async () => {
+    // 21/12/2026 (modo paint da Estação): curador (equipe) é Workstation -> navega;
+    // estudante sem o plano -> botão apagado + mensagem, sem navegar.
+    const usuario = userEvent.setup()
+    sessao.perfil = 'curador'
+    servidor({ 'GET /search/1/serie-info': { corpo: { eh_serie: true, total_cortes: 12 } },
+               'GET /search/1/series': { corpo: { series: [{ series_instance_uid: '1.1.9', series_number: '1', modality: 'CT', total_instancias: 12 }] } } })
+    abrir([item(1, true)])
+    await screen.findByTestId('stub-nativo')
+    const pintura = botao('Pintura')
+    expect(pintura.className).not.toMatch(/grayscale/)
+    await usuario.click(pintura)
+    expect(roteador.push).toHaveBeenCalledWith('/pintura/1?ref=100')
+    cleanup()
+    roteador.push.mockClear()
+    // estudante: apagado, clicar mostra a mensagem e NÃO navega
+    sessao.perfil = 'estudante'
+    servidor({ 'GET /search/1/serie-info': { corpo: { eh_serie: true, total_cortes: 12 } },
+               'GET /search/1/series': { corpo: { series: [{ series_instance_uid: '1.1.9', series_number: '1', modality: 'CT', total_instancias: 12 }] } } })
+    abrir([item(1, true)])
+    await screen.findByTestId('stub-nativo')
+    const pintura2 = botao('Pintura')
+    expect(pintura2.className).toMatch(/grayscale/)
+    await usuario.click(pintura2)
+    expect(roteador.push).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert').textContent).toMatch(/Workstation/)
   })
 
   it('tomografia na sequencia: abre no nativo; a Estação é a pedido; sem lista de series fica no visualizador', async () => {

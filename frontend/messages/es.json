@@ -4972,7 +4972,9 @@
       }
     },
     "nomeMedidaPadrao": "Medida {n}",
-    "infoSerie": "Información de la serie (mostrar/ocultar)"
+    "infoSerie": "Información de la serie (mostrar/ocultar)",
+    "pintura": "Pintura",
+    "pinturaDica": "Pintar estructuras en la tomografía (uso propio)"
   },
   "Enviar": {
     "botao": "Enviar",
@@ -5385,5 +5387,12 @@
     "benEstacaoPro": "Estación de trabajo profesional, con 3D completo",
     "benVolumetria": "Volumetría: volumen, sustracción y extracción de estructuras",
     "wsVoceParceira": "Tu institución es socia: tienes derecho al precio con descuento."
+  },
+  "Pintura": {
+    "titulo": "Pintura de la tomografía",
+    "carregando": "Cargando...",
+    "voltar": "Volver",
+    "semWorkstation": "La pintura profesional de la tomografía forma parte del plan Workstation. Suscríbete al plan Workstation para utilizarla.",
+    "erroImagem": "Imagen de tomografía no válida."
   }
 }

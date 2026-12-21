@@ -50,17 +50,20 @@ const limitar = (v: number, min: number, max: number) => Math.min(max, Math.max(
 
 export default function MarcadorTomografia({
   orthancReferenceId,
-  marcacoes,
-  onMarcar,
+  marcacoes = [],
+  onMarcar = () => {},
   onCarregou,
   medidas: medidasDaFicha,
   onMedir,
   curationId,
   dentesFicha = [],
+  pessoal = false,
+  podePublicar = false,
+  podeVolumetria = true,
 }: {
   orthancReferenceId: number
-  marcacoes: Marcacao[]
-  onMarcar: (marcacoes: Marcacao[]) => void
+  marcacoes?: Marcacao[]
+  onMarcar?: (marcacoes: Marcacao[]) => void
   onCarregou?: () => void
   /** medidas gravadas na ficha (recurso 6); com onMedir, viram dado da ficha */
   medidas?: MedidaFicha[]
@@ -68,6 +71,13 @@ export default function MarcadorTomografia({
   /** ficha aberta: liga a aba "Pintura" (pincel no corte, recurso 8) */
   curationId?: number
   dentesFicha?: number[]
+  /** MODO PAINT DA ESTAÇÃO (21/12/2026): pinta na camada PESSOAL (não oficial);
+   *  abre direto na aba Pintura e esconde a aba de marcações (que é curadoria). */
+  pessoal?: boolean
+  /** curador: pode publicar a própria pintura pessoal no acervo oficial */
+  podePublicar?: boolean
+  /** volumetria/3D (plano Workstation) */
+  podeVolumetria?: boolean
 }) {
   const t = useTranslations('Curadoria.marcadorTomografia')
   const formato = useFormatter()
@@ -82,7 +92,7 @@ export default function MarcadorTomografia({
   const passarRef = useRef<(sentido: number) => void>(() => {})
   // PINTURA NO CORTE (24/11/2026, recurso 8): aba "Formas" (marcacoes e
   // medidas) ou "Pintura" (o pincel das radiografias sobre o corte aberto)
-  const [aba, setAba] = useState<'formas' | 'pintura'>('formas')
+  const [aba, setAba] = useState<'formas' | 'pintura'>(pessoal ? 'pintura' : 'formas')
   const abaRef = useRef(aba)
   abaRef.current = aba
 
@@ -314,7 +324,7 @@ export default function MarcadorTomografia({
   return (
     <div className="flex h-full min-h-0 gap-3">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-        {curationId !== undefined && (
+        {curationId !== undefined && !pessoal && (
           <div role="tablist" aria-label={t('modo')} className="flex gap-1.5">
             {(['formas', 'pintura'] as const).map((a) => (
               <button
@@ -491,6 +501,9 @@ export default function MarcadorTomografia({
               dentesFicha={dentesFicha}
               urlImagem={`${API}/reconstrucao/${orthancReferenceId}/plano.png?plano=${plano}&indice=${corte}`}
               corteTc={{ plano, corte }}
+              pessoal={pessoal}
+              podePublicar={podePublicar}
+              podeVolumetria={podeVolumetria}
             />
           ) : (
           <MarcadorAchado
