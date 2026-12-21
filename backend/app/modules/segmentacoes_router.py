@@ -335,6 +335,111 @@ def volume_da_estrutura(
     }
 
 
+def _geometria_e_ref(db: Session, ficha: Curation):
+    """A geometria (cortes em ordem espacial) + a OrthancReference da tomografia."""
+    from app.modules.reconstrucao import fonte
+
+    ref = db.query(OrthancReference).filter(OrthancReference.id == ficha.orthanc_reference_id).first()
+    if not ref:
+        raise HTTPException(status_code=404, detail="Imagem não encontrada.")
+    try:
+        g = fonte.geometria(ref.orthanc_id)
+    except ValueError as erro:  # nao e tomografia
+        raise HTTPException(status_code=422, detail=str(erro)) from erro
+    return g, ref
+
+
+class PedidoSubtrairEstrutura(BaseModel):
+    nome: str = Field(..., min_length=1, max_length=60)
+    interpolar: bool = True
+
+
+@router.post("/ficha/{curation_id}/subtrair-estrutura", status_code=201)
+def subtrair_estrutura(
+    curation_id: int,
+    pedido: PedidoSubtrairEstrutura,
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """
+    SÉRIE SEM A ESTRUTURA (C-3, ENSINO E PESQUISA, 20/12/2026): gera na PASTA
+    pessoal uma cópia da tomografia com os voxels da estrutura pintada `nome`
+    virados para ar (-1000 HU) — para ver/medir "o resto". Gateado por
+    RECURSO_VOLUMETRIA_ESTRUTURA (desligável no Radix; por ora só para testes).
+    A tomografia ORIGINAL não muda. Quem pode: quem vê a pintura e pode abrir a
+    tomografia (_pode_ver). A série nova é DERIVED/SECONDARY, referenciando a
+    série original.
+    """
+    if not settings.RECURSO_VOLUMETRIA_ESTRUTURA:
+        raise HTTPException(status_code=404, detail="Recurso de volumetria indisponível no momento.")
+    ficha = _ficha(db, curation_id)
+    if not _pode_ver(db, usuario, ficha):
+        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+    alvo = pedido.nome.strip().lower()
+    linhas = (
+        db.query(SegmentacaoCuradoria)
+        .filter(
+            SegmentacaoCuradoria.curation_id == ficha.id,
+            SegmentacaoCuradoria.plano.isnot(None),
+            func.lower(func.trim(SegmentacaoCuradoria.nome)) == alvo,
+        )
+        .order_by(SegmentacaoCuradoria.id)
+        .all()
+    )
+    if not linhas:
+        raise HTTPException(status_code=404, detail="Estrutura não encontrada nesta tomografia.")
+
+    # importados aqui: a pasta pessoal e a reconstrução puxam pydicom/numpy/Orthanc
+    from app.modules.pasta import PastaItem
+    from app.modules.pasta_router import _auditar, _conferir_espaco, _estudo_privado
+    from app.modules.reconstrucao.router import TRAVA, gerar_serie_subtraida
+
+    g, ref = _geometria_e_ref(db, ficha)
+    grade = GradeVolume(cortes=len(g.ids), linhas=g.linhas, colunas=g.colunas, espacamento=g.espacamento)
+    try:
+        fatias = [FatiaPintada(plano=s.plano or "", corte=int(s.corte or 0), mascara=ler_mascara_png(s.mascara)) for s in linhas]
+        mascara = montar_volume(fatias, grade, interpolar=pedido.interpolar)
+    except (EstruturaVazia, EstruturaGrandeDemais) as erro:
+        raise HTTPException(status_code=422, detail=str(erro)) from erro
+    except ValueError as erro:  # pintura antiga incompativel com a tomografia
+        raise HTTPException(status_code=422, detail=f"Pintura incompatível com esta tomografia: {erro}") from erro
+    if not mascara.any():
+        raise HTTPException(status_code=422, detail="A estrutura pintada está vazia.")
+
+    _conferir_espaco(db, usuario)
+    if not TRAVA.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail="Há outra reconstrução em andamento no servidor; tente de novo em instantes.")
+    try:
+        estudo_uid, numero = _estudo_privado(db, usuario, ref)
+        serie_origem = ref.series_instance_uid or getattr(g.primeiro, "SeriesInstanceUID", "")
+        try:
+            r = gerar_serie_subtraida(g, mascara, linhas[0].nome, numero, estudo_uid, serie_origem)
+        except ValueError as erro:
+            raise HTTPException(status_code=422, detail=str(erro)) from erro
+        item = PastaItem(
+            usuario_id=usuario.id, orthanc_reference_id=ref.id, estudo_origem_uid=ref.study_instance_uid,
+            estudo_uid=estudo_uid, serie_uid=r.serie_uid, numero_serie=numero, tipo="subtracao",
+            nome=linhas[0].nome,
+            parametros={
+                "estrutura": linhas[0].nome, "cortes_alterados": r.cortes_alterados,
+                "total_cortes": r.total_cortes, "interpolado": pedido.interpolar, "uso": "ensino_pesquisa",
+            },
+            total_imagens=len(r.instancias), bytes=r.bytes_gravados, instancias_orthanc=r.instancias,
+        )
+        db.add(item)
+        _auditar(db, usuario, "pasta_subtracao_estrutura", ref.id,
+                 f"Série sem a estrutura '{linhas[0].nome}' salva na pasta pessoal (ensino/pesquisa): "
+                 f"{r.total_cortes} cortes, estrutura presente em {r.cortes_alterados}.")
+        db.commit()
+        db.refresh(item)
+        return {
+            "curation_id": ficha.id, "serie_uid": r.serie_uid, "total_cortes": r.total_cortes,
+            "cortes_alterados": r.cortes_alterados, "item_id": item.id, "uso": "ensino_pesquisa",
+        }
+    finally:
+        TRAVA.release()
+
+
 @router.post("/ficha/{curation_id}", status_code=201)
 def criar(
     curation_id: int,

@@ -4543,7 +4543,11 @@
       "volumeLendo": "measuring…",
       "volumeIndisponivel": "unavailable",
       "volumeResultado": "{cm3} cm³",
-      "volumeUso": "Structure volume (teaching and research only)"
+      "volumeUso": "Structure volume (teaching and research only)",
+      "subtrair": "Remove {nome} from the volume",
+      "subtrairUso": "Remove the structure from the volume and save to the folder (teaching and research only)",
+      "subtraidoOk": "Series without the structure saved to your folder ({cortes} slices with the structure)",
+      "subtrairIndisponivel": "Feature unavailable right now"
     },
     "inicioFim": {
       "dica": "Scroll to the first slice you want and click Start; then to the last one and click End. The series goes from Start to End, in the frame's plane.",

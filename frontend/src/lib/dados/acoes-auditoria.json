@@ -664,6 +664,11 @@
           "en": "Slice range saved to personal folder"
         },
         {
+          "valor": "pasta_subtracao_estrutura",
+          "pt": "Série sem a estrutura pintada salva na pasta pessoal (ensino/pesquisa)",
+          "en": "Series without the painted structure saved to personal folder (teaching/research)"
+        },
+        {
           "valor": "pasta_angulos_3d",
           "pt": "Ângulos do 3D salvos na pasta pessoal",
           "en": "Chosen 3D angles saved to personal folder"
@@ -1250,6 +1255,7 @@
       "pasta_rotacao3d": "Adquisición en rotación del 3D guardada en la carpeta personal",
       "pasta_panoramica": "Panorámica (a partir del volumen) guardada en la carpeta personal",
       "pasta_recorte_cortes": "Recorte de cortes guardado en la carpeta personal",
+      "pasta_subtracao_estrutura": "Serie sin la estructura pintada guardada en la carpeta personal (enseñanza/investigación)",
       "pasta_angulos_3d": "Ángulos del 3D guardados en la carpeta personal",
       "pasta_item_baixado": "Ítem de la carpeta personal descargado (ZIP)",
       "pasta_prancha_cortes": "Lámina de cortes descargada (PDF)",
@@ -1489,6 +1495,7 @@
       "pasta_rotacao3d": "Acquisition en rotation de la 3D enregistrée dans le dossier personnel",
       "pasta_panoramica": "Panoramique (à partir du volume) enregistrée dans le dossier personnel",
       "pasta_recorte_cortes": "Découpe de coupes enregistrée dans le dossier personnel",
+      "pasta_subtracao_estrutura": "Série sans la structure peinte enregistrée dans le dossier personnel (enseignement/recherche)",
       "pasta_angulos_3d": "Angles du 3D enregistrés dans le dossier personnel",
       "pasta_item_baixado": "Élément du dossier personnel téléchargé (ZIP)",
       "pasta_prancha_cortes": "Planche de coupes téléchargée (PDF)",

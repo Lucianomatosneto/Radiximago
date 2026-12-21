@@ -92,6 +92,28 @@ describe('estruturas pintadas no 3D da Estacao', () => {
     expect(await screen.findByText('indisponível')).toBeTruthy()
   })
 
+  it('remove a estrutura do volume (C-3): salva a serie sem a estrutura na pasta', async () => {
+    const u = userEvent.setup()
+    servidorFalso({
+      'GET /segmentacoes/ficha/5': { corpo: { itens: [SEG] } },
+      'POST /segmentacoes/ficha/5/subtrair-estrutura': { status: 201, corpo: { serie_uid: '1.2.9', total_cortes: 10, cortes_alterados: 3, item_id: 7, uso: 'ensino_pesquisa' } },
+    })
+    montarTela(<EstruturasNo3d curationId={5} palco={() => null} volumePronto={{ v: 1 }} />)
+    await u.click(await screen.findByRole('button', { name: 'Remover Dente 11 do volume' }))
+    expect((await screen.findByRole('status')).textContent).toContain('3 cortes')
+  })
+
+  it('remover do volume com o recurso desligado: avisa indisponivel', async () => {
+    const u = userEvent.setup()
+    servidorFalso({
+      'GET /segmentacoes/ficha/5': { corpo: { itens: [SEG] } },
+      'POST /segmentacoes/ficha/5/subtrair-estrutura': { status: 404, corpo: { detail: 'Recurso de volumetria indisponível no momento.' } },
+    })
+    montarTela(<EstruturasNo3d curationId={5} palco={() => null} volumePronto={{ v: 1 }} />)
+    await u.click(await screen.findByRole('button', { name: 'Remover Dente 11 do volume' }))
+    expect((await screen.findByRole('status')).textContent).toContain('indisponível')
+  })
+
   it('cortes inclinados: avisa e nao poe; erro do servidor aparece; abrir a janela 3D', async () => {
     const usuario = userEvent.setup()
     let falhar = false
