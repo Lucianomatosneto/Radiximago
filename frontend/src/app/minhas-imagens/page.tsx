@@ -25,6 +25,7 @@ import GradeEnvios from '../../components/envios/GradeEnvios'
 import PedirSegundaOpiniaoLote from '../../components/segundaOpiniao/PedirSegundaOpiniaoLote'
 import FiltroTipoRadiografia from '../../components/FiltroTipoRadiografia'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
+import { planoPeloMenos } from '../../lib/sessao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 import CabecalhoTela from '../../components/layout/CabecalhoTela'
 import { Star } from 'lucide-react'
@@ -81,6 +82,9 @@ export default function MinhasImagensPage() {
   const t = useTranslations('MinhasImagens')
   // curador e administrador: "Pedir segunda opiniao" das selecionadas (22/11/2026)
   const [podeCurar, setPodeCurar] = useState(false)
+  // 21/12/2026: paint = plano Pago; volumetria/3D = plano Workstation (equipe isenta).
+  const [podePintar, setPodePintar] = useState(false)
+  const [podeVolumetria, setPodeVolumetria] = useState(false)
   const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao()
   const tComum = useTranslations('Comum')
   const tPesquisa = useTranslations('Pesquisa')
@@ -126,6 +130,8 @@ export default function MinhasImagensPage() {
   // sessao (Fase 3e): 401 -> login; sem conexao -> aviso + Tentar de novo
   const { semConexao, verificando, tentarDeNovo } = useVerificarSessao((sessao) => {
     setPodeCurar(['curador', 'administrador'].includes(sessao.perfil))
+    setPodePintar(planoPeloMenos(sessao, 'pago'))
+    setPodeVolumetria(planoPeloMenos(sessao, 'workstation'))
     void carregar()
   })
 
@@ -742,6 +748,8 @@ export default function MinhasImagensPage() {
           itens={itensSelecionados}
           indiceInicial={visualizacao}
           podeCalibrar={podeCurar}
+          podePintar={podePintar}
+          podeVolumetria={podeVolumetria}
           onFechar={() => setVisualizacao(null)}
           onTrabalhar={(indice) => {
             setVisualizacao(null)

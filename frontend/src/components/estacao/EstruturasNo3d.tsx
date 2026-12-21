@@ -20,6 +20,7 @@ import { agruparPorEstrutura, buscarEstrutura3d, buscarVolumeEstrutura, extrairE
 import Estrutura3d from '../segmentacao/Estrutura3d'
 import { Secao } from './partes'
 import { FOCO } from './estilo'
+import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
 
 export interface PalcoEstruturas {
   mostrarAtor3d: (uid: string, ator: unknown) => boolean
@@ -32,14 +33,19 @@ export default function EstruturasNo3d({
   curationId,
   palco,
   volumePronto,
+  podeVolumetria = true,
 }: {
   curationId: number
   /** a cena da Estacao (null enquanto monta) */
   palco: () => PalcoEstruturas | null
   /** muda quando o volume e (re)carregado: as ligadas voltam ao 3D */
   volumePronto: unknown
+  /** PLANO (21/12/2026): a volumetria/3D é recurso do plano Workstation.
+   *  false esconde todo o painel (o servidor também barra com 403). */
+  podeVolumetria?: boolean
 }) {
   const t = useTranslations('Estacao.estruturas')
+  const { recado: recadoPlano, avisar: avisarPlano, limpar: limparRecadoPlano } = useRecadoPlano()
   const [grupos, setGrupos] = useState<GrupoEstrutura[]>([])
   const [ligadas, setLigadas] = useState<string[]>([])
   const [ocupada, setOcupada] = useState<string | null>(null)
@@ -126,6 +132,9 @@ export default function EstruturasNo3d({
     }
   }
 
+  // 21/12/2026: volumetria/3D é do plano Workstation. O painel continua visível,
+  // mas com os botões APAGADOS e, ao clicar, a mensagem de "assine o plano".
+  const bloqueado = !podeVolumetria
   if (!grupos.length) return null
   return (
     <Secao titulo={t('titulo')}>
@@ -138,9 +147,9 @@ export default function EstruturasNo3d({
                 <input
                   type="checkbox"
                   checked={ligadas.includes(g.chave)}
-                  disabled={ocupada === g.chave || !volumePronto}
-                  onChange={() => void alternar(g)}
-                  className="accent-brand"
+                  disabled={!bloqueado && (ocupada === g.chave || !volumePronto)}
+                  onChange={() => (bloqueado ? avisarPlano('Workstation') : void alternar(g))}
+                  className={`accent-brand ${bloqueado ? BOTAO_APAGADO : ''}`}
                   aria-label={t('mostrar', { nome: g.nome })}
                 />
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: g.cor }} aria-hidden="true" />
@@ -149,18 +158,18 @@ export default function EstruturasNo3d({
               </label>
               <button
                 type="button"
-                onClick={() => setMenu((m) => (m === g.chave ? null : g.chave))}
+                onClick={() => (bloqueado ? avisarPlano('Workstation') : setMenu((m) => (m === g.chave ? null : g.chave)))}
                 aria-expanded={menu === g.chave}
                 aria-haspopup="menu"
-                className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] text-slate-300 hover:bg-white/10 hover:text-white ${FOCO}`}
+                className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] text-slate-300 hover:bg-white/10 hover:text-white ${FOCO} ${bloqueado ? BOTAO_APAGADO : ''}`}
                 title={t('volumetriaUso')}
               >
                 {t('volumetria')}
               </button>
               <button
                 type="button"
-                onClick={() => setAbrir(g.nome)}
-                className={`rounded-md p-1 text-slate-300 hover:bg-white/10 hover:text-white ${FOCO}`}
+                onClick={() => (bloqueado ? avisarPlano('Workstation') : setAbrir(g.nome))}
+                className={`rounded-md p-1 text-slate-300 hover:bg-white/10 hover:text-white ${FOCO} ${bloqueado ? BOTAO_APAGADO : ''}`}
                 title={t('abrir', { nome: g.nome })}
                 aria-label={t('abrir', { nome: g.nome })}
               >
@@ -199,6 +208,7 @@ export default function EstruturasNo3d({
       </ul>
       {aviso && <p role="status" className="text-[11px] text-amber-200">{aviso}</p>}
       {abrir && <Estrutura3d curationId={curationId} nome={abrir} onFechar={() => setAbrir(null)} />}
+      <BannerRecadoPlano recado={recadoPlano} aoFechar={limparRecadoPlano} />
     </Secao>
   )
 }

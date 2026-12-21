@@ -394,6 +394,9 @@ export interface PropsEstacao {
   onVoltar: () => void
   /** curador e administrador: gerar serie nova pela angulacao (etapa 1b) */
   podeGerarSerie?: boolean
+  /** PLANO (21/12/2026): a volumetria/3D é do plano Workstation.
+   *  default true (equipe/curadoria); a página da Estação passa o valor real. */
+  podeVolumetria?: boolean
   /** 04/12/2026 (Estacao como tela da tomografia): aberta pelo visualizador,
    *  recebe a barra de acoes (Imprimir, Baixar, Minhas imagens, Enviar)... */
   barraAcoes?: ReactNode
@@ -433,7 +436,7 @@ export function contarCortes(de: number, ate: number, intervalo: number): number
 const CHAVE_GUIA = 'radix-estacao-guia-visto'
 const PASSOS_GUIA = ['quadros', 'linhas', 'mouse', 'ferramentas', 'painel'] as const
 
-export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false, barraAcoes, painelFicha, navegacao, rotuloVoltar, curationId, embutida = false }: PropsEstacao) {
+export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false, podeVolumetria = true, barraAcoes, painelFicha, navegacao, rotuloVoltar, curationId, embutida = false }: PropsEstacao) {
   const t = useTranslations('Estacao')
   const locale = useLocale()
   // letras de orientacao: D/E em portugues; R/L (padrao DICOM) em ingles e espanhol
@@ -2221,7 +2224,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           {/* 05/12/2026 (Documento Mestre 5.3): estruturas pintadas pelo curador
               dentro do 3D, no lugar certo do volume */}
           {curationId !== undefined && (
-            <EstruturasNo3d curationId={curationId} palco={() => cena.current} volumePronto={volume?.carregado ? volume : null} />
+            <EstruturasNo3d curationId={curationId} palco={() => cena.current} volumePronto={volume?.carregado ? volume : null} podeVolumetria={podeVolumetria} />
           )}
           </Grupo>
 

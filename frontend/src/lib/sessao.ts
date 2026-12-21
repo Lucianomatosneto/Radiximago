@@ -3,11 +3,32 @@ export interface SessaoUsuario {
   nome: string
   email: string
   perfil: string
+  /** Plano de assinatura (21/12/2026): 'free' | 'pago' | 'workstation'.
+   * Servidor antigo (sem o campo) é tratado como 'pago', para não barrar. */
+  plano?: string
   foto_perfil_url: string | null
   /** falta aceitar a versao atual dos Termos de Uso (GET /auth/me) */
   termos_uso_pendentes?: boolean
   /** falta aceitar o termo de ciencia desta sessao (GET /auth/me) */
   termo_ciencia_pendente?: boolean
+}
+
+// GATING POR PLANO (21/12/2026 — DECISAO_planos_3_niveis_workstation).
+// Espelha a regra do backend (app/modules/planos.py): hierarquia
+// free < pago < workstation, e a EQUIPE INTERNA (administrador/curador/
+// suporte) passa por qualquer cadeado. Isto é só para ESCONDER controles;
+// a segurança de verdade é o 403 do servidor, que o navegador não contorna.
+export type NivelPlano = 'free' | 'pago' | 'workstation'
+const _NIVEL_PLANO: Record<string, number> = { free: 0, pago: 1, workstation: 2 }
+const _PERFIS_EQUIPE = new Set(['administrador', 'curador', 'suporte'])
+
+/** O usuário da sessão tem um plano >= `minimo`? Equipe interna sempre sim.
+ * Sessão ausente -> false. Plano desconhecido/nulo cai em 'pago' (default). */
+export function planoPeloMenos(sessao: SessaoUsuario | null | undefined, minimo: NivelPlano): boolean {
+  if (!sessao) return false
+  if (_PERFIS_EQUIPE.has(sessao.perfil)) return true
+  const nivel = _NIVEL_PLANO[sessao.plano ?? 'pago'] ?? _NIVEL_PLANO.pago
+  return nivel >= _NIVEL_PLANO[minimo]
 }
 
 // Migracao de localStorage pra cookie httpOnly (2026-08): o token do JWT

@@ -258,7 +258,8 @@
     "pularConteudo": "Saltar al contenido",
     "semConexao": "Sin conexión con el servidor. Intente de nuevo.",
     "tentarDeNovo": "Intentar de nuevo",
-    "areaImagemAltura": "Imagen de la tomografía: las flechas cambian la altura del corte axial"
+    "areaImagemAltura": "Imagen de la tomografía: las flechas cambian la altura del corte axial",
+    "recursoDoPlano": "Esta función forma parte del plan {plano}. Suscríbete al plan {plano} para utilizarla."
   },
   "Sidebar": {
     "navegacao": "Navegación",
