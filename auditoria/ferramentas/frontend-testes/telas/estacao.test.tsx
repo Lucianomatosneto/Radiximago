@@ -582,6 +582,17 @@ it('modo Pintura (21/12): botão na barra abre o pintor pessoal; apagado fora do
   expect(screen.getByRole('alert').textContent).toMatch(/Workstation/)
 })
 
+it('modo Pintura (21/12): sem orthancReferenceId, resolve o ref pelo curationId (serie-info)', async () => {
+  // robustez: a tela que abre a Estação pode não passar o orthancReferenceId;
+  // a Estação o busca sozinha pelo curationId e o pincel aparece mesmo assim.
+  servidorFalso({ 'GET /search/7/serie-info': { corpo: { eh_serie: true, total_cortes: 12, orthanc_reference_id: 321 } } })
+  await abrir({ curationId: 7, podeWorkstation: true }) // SEM orthancReferenceId
+  const pintura = await screen.findByRole('button', { name: /Pintar estruturas/ })
+  fireEvent.click(pintura)
+  const pintor = await screen.findByTestId('stub-pintor')
+  expect(pintor.dataset.ref).toBe('321') // o ref resolvido chega ao pintor
+})
+
 // ------------------------------------------------------------------ etapa 1b
 const GERADA = {
   id: 3, serie_uid: '1.2.3.77', numero_serie: 9803, total_cortes: 21, criado_em: '2026-11-30T20:00:00Z', criado_por: 'Curador Teste',

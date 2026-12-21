@@ -654,7 +654,9 @@ def obter_info_serie(
     """
     ficha = _buscar_ficha_aprovada(db, curation_id)
     _, instancias = _instancias_do_estudo_da_ficha(ficha)
-    return {"eh_serie": len(instancias) > 1, "total_cortes": len(instancias)}
+    # orthanc_reference_id: deixa a Estação resolver sozinha a imagem a partir do
+    # curation_id (modo Pintura), sem depender de cada tela repassar o campo.
+    return {"eh_serie": len(instancias) > 1, "total_cortes": len(instancias), "orthanc_reference_id": ficha.orthanc_reference_id}
 
 
 @router.get("/{curation_id}/ficha-resumo")

@@ -448,7 +448,7 @@ const PASSOS_GUIA = ['quadros', 'linhas', 'mouse', 'ferramentas', 'painel'] as c
 // MARCADOR DE VERSÃO DAS TELAS (21/12/2026): aparece no cabeçalho da Estação.
 // Serve para confirmar, a olho nu, que o frontend foi reconstruído no deploy.
 // Bump a cada produção que mexe nas telas.
-const VERSAO_TELAS = 'p184'
+const VERSAO_TELAS = 'p185'
 
 export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false, podeVolumetria = true, barraAcoes, painelFicha, navegacao, rotuloVoltar, curationId, orthancReferenceId, podeWorkstation = true, podePublicar = false, embutida = false }: PropsEstacao) {
   const t = useTranslations('Estacao')
@@ -472,7 +472,26 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   // com o pintor de tomografia na camada pessoal (com reslice nas outras vistas).
   const [modoPintura, setModoPintura] = useState(false)
   const { recado: recadoPlano, avisar: avisarPlano, limpar: limparRecadoPlano } = useRecadoPlano()
-  const temPintura = orthancReferenceId !== undefined && curationId !== undefined
+  // ROBUSTEZ (21/12/2026): a Estação resolve o orthanc_reference_id sozinha a
+  // partir do curationId quando a tela que a abriu não o repassa — assim o modo
+  // Pintura aparece em QUALQUER caminho que tenha o curationId, sem depender de
+  // cada tela lembrar de passar o campo. Se vier pelo prop, usa direto.
+  const [refBuscado, setRefBuscado] = useState<number | undefined>(undefined)
+  useEffect(() => {
+    if (orthancReferenceId !== undefined || curationId === undefined) return
+    let cancelado = false
+    fetch(`${process.env.NEXT_PUBLIC_API_URL}/search/${curationId}/serie-info`, { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { orthanc_reference_id?: number } | null) => {
+        if (!cancelado && typeof d?.orthanc_reference_id === 'number') setRefBuscado(d.orthanc_reference_id)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelado = true
+    }
+  }, [orthancReferenceId, curationId])
+  const refEfetivo = orthancReferenceId ?? refBuscado
+  const temPintura = refEfetivo !== undefined && curationId !== undefined
   // linhas de referencia (crosshair) visiveis? (pedido do Luciano, 08/12/2026)
   const [linhasVisiveis, setLinhasVisiveis] = useState(true)
   // A3 (13/12/2026): mostrar sobre a imagem as informacoes de serie/volume
@@ -2429,7 +2448,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           </div>
           <div className="min-h-0 flex-1">
             <MarcadorTomografia
-              orthancReferenceId={orthancReferenceId as number}
+              orthancReferenceId={refEfetivo as number}
               curationId={curationId}
               pessoal
               podePublicar={podePublicar}
