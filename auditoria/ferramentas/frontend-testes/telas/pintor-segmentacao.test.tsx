@@ -303,6 +303,40 @@ describe('criar, trocar a cor e apagar estruturas', () => {
 })
 
 describe('ferramentas de pintura', () => {
+  it('sementes (G): marca ponto dentro, cresce a estrutura e grava; "Limpar" tira as sementes', async () => {
+    const usuario = userEvent.setup()
+    const { s, camada } = await montar([SEG])
+    tecla('g')
+    expect(ferramenta('Sementes').getAttribute('aria-pressed')).toBe('true')
+    clicar(camada, 30, 20) // semente DENTRO (verde, padrão)
+    expect(screen.getByText('1 semente(s)')).toBeTruthy()
+    expect(document.querySelector('circle[fill="#22c55e"]')).toBeTruthy() // ponto verde
+    await usuario.click(screen.getByRole('button', { name: /Crescer/ }))
+    // cresceu e gravou (PATCH com máscara); as sementes somem
+    await waitFor(() => expect(ultimaMascara(s)).toMatch(/^data:image\/png;pixels=/))
+    expect(screen.getByText('0 semente(s)')).toBeTruthy()
+    // "Limpar" zera depois de marcar de novo
+    clicar(camada, 40, 25)
+    expect(screen.getByText('1 semente(s)')).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: 'Limpar' }))
+    expect(screen.getByText('0 semente(s)')).toBeTruthy()
+  })
+
+  it('sementes: ponto "Fora" fica vermelho; sem plano Workstation a ferramenta não aparece', async () => {
+    const usuario = userEvent.setup()
+    const { camada } = await montar([SEG])
+    tecla('g')
+    await usuario.click(screen.getByRole('button', { name: /Fora/ }))
+    clicar(camada, 30, 20)
+    expect(document.querySelector('circle[fill="#ef4444"]')).toBeTruthy() // ponto vermelho
+    cleanup()
+    // sem Workstation (podeVolumetria=false): a ferramenta Sementes não existe
+    servidor([SEG])
+    montarTela(<PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[36]} podeVolumetria={false} />)
+    await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    expect(screen.queryByRole('button', { name: /^Sementes\s*G$/ })).toBeNull()
+  })
+
   it('varinha (W): um clique pinta o dente inteiro (400 px) e grava; no fundo, avisa que ficou grande demais', async () => {
     const { s, camada } = await montar([SEG])
     tecla('w')

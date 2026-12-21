@@ -2887,7 +2887,8 @@
       "pincel": "Brush",
       "varinha": "Wand",
       "laco": "Lasso",
-      "pontos": "Points"
+      "pontos": "Points",
+      "sementes": "Seeds"
     },
     "dica": {
       "inteligente": "Smart brush: paints only what has a density similar to where you started — it does not leak into bone or background. Adjust the tolerance.",
@@ -2897,7 +2898,8 @@
       "apagar": "Switches between painting and erasing, with any tool (E key).",
       "buracos": "Paints the unpainted gaps inside the structure.",
       "suavizar": "Removes jagged edges and stray dots.",
-      "pontos": "Extreme points: click points on the edge of the structure (top, apex, sides — any order) and press Fill. Drag a point to adjust; the paint redoes itself. Backspace removes the last point, Esc finishes."
+      "pontos": "Extreme points: click points on the edge of the structure (top, apex, sides — any order) and press Fill. Drag a point to adjust; the paint redoes itself. Backspace removes the last point, Esc finishes.",
+      "sementes": "Mark points inside (green) and outside (red); the computer grows the structure between them"
     },
     "modoApagando": "Erasing",
     "modoPintando": "Painting",
@@ -2992,6 +2994,14 @@
       "brilho": "Image brightness: {pct}%",
       "contraste": "Image contrast: {pct}%",
       "restaurar": "Reset image"
+    },
+    "sementes": {
+      "dentro": "Inside",
+      "fora": "Outside",
+      "contagem": "{total} seed(s)",
+      "crescer": "Grow",
+      "limpar": "Clear",
+      "faltaDentro": "Mark at least one INSIDE (green) point before growing."
     }
   },
   "BuscaTermos": {

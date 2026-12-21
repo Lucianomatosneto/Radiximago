@@ -2887,7 +2887,8 @@
       "pincel": "Pincel",
       "varinha": "Varinha",
       "laco": "Laço",
-      "pontos": "Pontos"
+      "pontos": "Pontos",
+      "sementes": "Sementes"
     },
     "dica": {
       "inteligente": "Pincel inteligente: pinta só o que tem densidade parecida com o ponto onde você começou — não vaza para o osso nem para o fundo. Ajuste a tolerância.",
@@ -2897,7 +2898,8 @@
       "apagar": "Alterna entre pintar e apagar, com qualquer ferramenta (tecla E).",
       "buracos": "Pinta os espaços que ficaram sem tinta dentro da estrutura.",
       "suavizar": "Tira o serrilhado da borda e pontinhos soltos.",
-      "pontos": "Pontos nas extremidades: clique pontos na borda da estrutura (topo, ápice, lados — em qualquer ordem) e aperte Preencher. Arraste um ponto para ajustar; a pintura se refaz sozinha. Backspace apaga o último ponto, Esc conclui."
+      "pontos": "Pontos nas extremidades: clique pontos na borda da estrutura (topo, ápice, lados — em qualquer ordem) e aperte Preencher. Arraste um ponto para ajustar; a pintura se refaz sozinha. Backspace apaga o último ponto, Esc conclui.",
+      "sementes": "Marque pontos dentro (verde) e fora (vermelho); o computador cresce a estrutura entre eles"
     },
     "modoApagando": "Apagando",
     "modoPintando": "Pintando",
@@ -2992,6 +2994,14 @@
       "brilho": "Brilho da imagem: {pct}%",
       "contraste": "Contraste da imagem: {pct}%",
       "restaurar": "Restaurar imagem"
+    },
+    "sementes": {
+      "dentro": "Dentro",
+      "fora": "Fora",
+      "contagem": "{total} semente(s)",
+      "crescer": "Crescer",
+      "limpar": "Limpar",
+      "faltaDentro": "Marque ao menos um ponto DENTRO (verde) antes de crescer."
     }
   },
   "BuscaTermos": {

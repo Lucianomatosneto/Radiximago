@@ -2887,7 +2887,8 @@
       "pincel": "Pincel",
       "varinha": "Varita",
       "laco": "Lazo",
-      "pontos": "Puntos"
+      "pontos": "Puntos",
+      "sementes": "Semillas"
     },
     "dica": {
       "inteligente": "Pincel inteligente: pinta solo lo que tiene densidad parecida al punto donde empezó — no se escapa al hueso ni al fondo. Ajuste la tolerancia.",
@@ -2897,7 +2898,8 @@
       "apagar": "Alterna entre pintar y borrar, con cualquier herramienta (tecla E).",
       "buracos": "Pinta los espacios que quedaron sin pintura dentro de la estructura.",
       "suavizar": "Quita el dentado del borde y los puntitos sueltos.",
-      "pontos": "Puntos en los extremos: haga clic en puntos del borde de la estructura (corona, ápice, lados — en cualquier orden) y presione Rellenar. Arrastre un punto para ajustar; la pintura se rehace sola. Retroceso borra el último punto, Esc concluye."
+      "pontos": "Puntos en los extremos: haga clic en puntos del borde de la estructura (corona, ápice, lados — en cualquier orden) y presione Rellenar. Arrastre un punto para ajustar; la pintura se rehace sola. Retroceso borra el último punto, Esc concluye.",
+      "sementes": "Marca puntos dentro (verde) y fuera (rojo); el ordenador hace crecer la estructura entre ellos"
     },
     "modoApagando": "Borrando",
     "modoPintando": "Pintando",
@@ -2992,6 +2994,14 @@
       "brilho": "Brillo de la imagen: {pct}%",
       "contraste": "Contraste de la imagen: {pct}%",
       "restaurar": "Restablecer imagen"
+    },
+    "sementes": {
+      "dentro": "Dentro",
+      "fora": "Fuera",
+      "contagem": "{total} semilla(s)",
+      "crescer": "Crecer",
+      "limpar": "Limpiar",
+      "faltaDentro": "Marca al menos un punto DENTRO (verde) antes de crecer."
     }
   },
   "BuscaTermos": {

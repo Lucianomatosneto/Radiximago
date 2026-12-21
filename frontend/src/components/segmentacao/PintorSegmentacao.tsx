@@ -26,6 +26,8 @@ import {
   aplicarRegiao,
   contar,
   crescerRegiao,
+  growCut,
+  type SementeGrowCut,
   curvaSuave,
   ehBorda,
   intensidadeEm,
@@ -66,7 +68,7 @@ import {
  * mascara (1 bit) e registra na auditoria. A radiografia nao e alterada.
  */
 
-type Ferramenta = 'pontos' | 'pincel' | 'inteligente' | 'varinha' | 'laco'
+type Ferramenta = 'pontos' | 'pincel' | 'inteligente' | 'varinha' | 'laco' | 'sementes'
 type Estado = 'salvando' | 'salvo' | 'erro'
 interface Ponto {
   x: number
@@ -197,6 +199,9 @@ function PintorSegmentacaoImpl({
   const [laco, setLaco] = useState<Ponto[] | null>(null)
   // modo "pontos nas extremidades"
   const [pontos, setPontos] = useState<Ponto[]>([])
+  // SEMENTES (Fatia 3): pontos dentro (verde) e fora (vermelho) do corte atual
+  const [sementes, setSementes] = useState<SementeGrowCut[]>([])
+  const [semDentro, setSemDentro] = useState(true)
   const [ajustarDensidade, setAjustarDensidade] = useState(true)
   const [preenchido, setPreenchido] = useState(false)
   const [tipoNovo, setTipoNovo] = useState<TipoEstrutura>('dente')
@@ -526,6 +531,11 @@ function PintorSegmentacaoImpl({
       }
       return
     }
+    if (ferramenta === 'sementes') {
+      // coloca uma semente: verde (dentro) ou vermelha (fora, barreira)
+      setSementes((lista) => [...lista, { x: Math.round(p.x), y: Math.round(p.y), dentro: semDentro }])
+      return
+    }
     if (ferramenta === 'varinha') {
       const antes = new Uint8Array(m)
       const regiao = crescerRegiao(cinza.current, w, h, p.x, p.y, tolerancia)
@@ -659,6 +669,27 @@ function PintorSegmentacaoImpl({
     porPontos.current = null
   }
 
+  // SEMENTES (Fatia 3): cresce a estrutura a partir das sementes (GrowCut) e
+  // ACRESCENTA o resultado à máscara da estrutura ativa (não apaga o que já há).
+  function crescerSementes() {
+    if (ativoId === null || !cinza.current) return
+    const m = mascaras.current.get(ativoId)
+    if (!m) return
+    if (!sementes.some((s) => s.dentro)) {
+      setAviso(t('sementes.faltaDentro'))
+      return
+    }
+    setAviso('')
+    const crescida = growCut(cinza.current, w, h, sementes)
+    guardarHistorico(ativoId)
+    const novo = new Uint8Array(m)
+    for (let i = 0; i < novo.length; i++) if (crescida[i]) novo[i] = 1
+    mascaras.current.set(ativoId, novo)
+    desenhar(ativoId)
+    void salvar(ativoId)
+    setSementes([])
+  }
+
   // depois de preencher, mover um ponto ou mudar o ajuste refaz a pintura
   const assinaturaPontos = pontos.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(';')
   useEffect(() => {
@@ -744,6 +775,7 @@ function PintorSegmentacaoImpl({
         s: () => setFerramenta('inteligente'),
         w: () => setFerramenta('varinha'),
         l: () => setFerramenta('laco'),
+        g: () => { if (podeVolumetria) setFerramenta('sementes') },
         e: () => setApagar((v) => !v),
         c: () => setContorno((v) => !v),
         '[': () => setTamanho((v) => Math.max(2, v - 4)),
@@ -917,6 +949,8 @@ function PintorSegmentacaoImpl({
     { id: 'pincel', icone: '🖌', tecla: 'B' },
     { id: 'varinha', icone: '🪄', tecla: 'W' },
     { id: 'laco', icone: '➰', tecla: 'L' },
+    // precisão (Workstation): segmentação assistida por sementes
+    ...(podeVolumetria ? [{ id: 'sementes' as const, icone: '🌱', tecla: 'G' }] : []),
   ]
   const chip = (ligado: boolean) =>
     `rounded-lg border px-2 py-1 text-xs font-semibold transition ${
@@ -1012,6 +1046,22 @@ function PintorSegmentacaoImpl({
                   strokeDasharray="4 3"
                   vectorEffect="non-scaling-stroke"
                 />
+              </svg>
+            )}
+            {ferramenta === 'sementes' && sementes.length > 0 && tela && (
+              <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
+                {sementes.map((s, i) => (
+                  <circle
+                    key={i}
+                    cx={s.x}
+                    cy={s.y}
+                    r={(5 * w) / (tela.largura * zoom)}
+                    fill={s.dentro ? '#22c55e' : '#ef4444'}
+                    stroke="#0b1220"
+                    strokeWidth={1.5}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
               </svg>
             )}
           </div>
@@ -1174,6 +1224,30 @@ function PintorSegmentacaoImpl({
                 <input type="checkbox" checked={ajustarDensidade} onChange={(e) => setAjustarDensidade(e.target.checked)} className="mt-0.5 accent-brand" />
                 <span>{t('pontosAjustar')}</span>
               </label>
+            </div>
+          )}
+          {ferramenta === 'sementes' && (
+            <div className="space-y-1.5 rounded-lg border border-brand/40 bg-brand/5 p-2">
+              <div className="flex gap-1.5">
+                <button type="button" aria-pressed={semDentro} onClick={() => setSemDentro(true)}
+                  className={`flex-1 rounded-lg border px-2 py-1 text-xs font-semibold ${semDentro ? 'border-green-500 bg-green-500/15 text-green-700 dark:text-green-200' : 'border-base-border text-ink-2'}`}>
+                  ● {t('sementes.dentro')}
+                </button>
+                <button type="button" aria-pressed={!semDentro} onClick={() => setSemDentro(false)}
+                  className={`flex-1 rounded-lg border px-2 py-1 text-xs font-semibold ${!semDentro ? 'border-red-500 bg-red-500/15 text-red-700 dark:text-red-200' : 'border-base-border text-ink-2'}`}>
+                  ● {t('sementes.fora')}
+                </button>
+              </div>
+              <p className="text-ink">{t('sementes.contagem', { total: sementes.length })}</p>
+              <div className="flex gap-1.5">
+                <button type="button" onClick={crescerSementes} disabled={!ativo || !sementes.some((s) => s.dentro)}
+                  className="flex-1 rounded-lg bg-brand px-2 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-40">
+                  {t('sementes.crescer')} <kbd className="ml-1 text-[9px] opacity-80">G</kbd>
+                </button>
+                <button type="button" onClick={() => setSementes([])} disabled={!sementes.length} className={`${chip(false)} disabled:opacity-40`}>
+                  {t('sementes.limpar')}
+                </button>
+              </div>
             </div>
           )}
           {usaPincel && (
