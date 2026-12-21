@@ -105,6 +105,49 @@ export async function apagarSegmentacao(id: number): Promise<void> {
   if (!r.ok) throw await erroDaResposta(r, 'Não foi possível apagar a estrutura.')
 }
 
+// ------------------------------------------------------------------ camada PESSOAL
+// 20/12/2026 (revisão da D16): pintura PESSOAL (uso próprio), de qualquer perfil
+// que pode abrir a imagem — privada do dono, separada da camada oficial. Mesma
+// forma de dados; só muda o caminho (/segmentacoes-pessoais).
+const API_PESSOAL = `${API}/segmentacoes-pessoais`
+
+export async function listarSegmentacoesPessoais(curationId: number): Promise<Segmentacao[]> {
+  const r = await fetchOuNulo(`${API_PESSOAL}/ficha/${curationId}`, { credentials: 'include', cache: 'no-store' })
+  if (!r) throw new Error(SEM_CONEXAO)
+  if (!r.ok) throw await erroDaResposta(r, 'Não foi possível carregar a pintura.')
+  return (await r.json()).itens as Segmentacao[]
+}
+
+export async function criarSegmentacaoPessoal(
+  curationId: number,
+  dados: { nome: string; dente: number | null; cor: string; mascara: string; plano?: 'axial' | 'sagital' | 'coronal'; corte?: number }
+): Promise<Segmentacao> {
+  const r = await fetchOuNulo(`${API_PESSOAL}/ficha/${curationId}`, {
+    method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados),
+  })
+  if (!r) throw new Error(SEM_CONEXAO)
+  if (!r.ok) throw await erroDaResposta(r, 'Não foi possível criar a estrutura.')
+  return r.json()
+}
+
+export async function alterarSegmentacaoPessoal(
+  id: number,
+  dados: Partial<{ nome: string; dente: number; sem_dente: boolean; cor: string; mascara: string }>
+): Promise<Segmentacao> {
+  const r = await fetchOuNulo(`${API_PESSOAL}/${id}`, {
+    method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados),
+  })
+  if (!r) throw new Error(SEM_CONEXAO)
+  if (!r.ok) throw await erroDaResposta(r, 'Não foi possível salvar a pintura.')
+  return r.json()
+}
+
+export async function apagarSegmentacaoPessoal(id: number): Promise<void> {
+  const r = await fetchOuNulo(`${API_PESSOAL}/${id}`, { method: 'DELETE', credentials: 'include' })
+  if (!r) throw new Error(SEM_CONEXAO)
+  if (!r.ok) throw await erroDaResposta(r, 'Não foi possível apagar a estrutura.')
+}
+
 /** Resolucao da mascara: a da imagem, limitada a 1024 px no lado maior. */
 export function tamanhoDaMascara(largura: number, altura: number): { largura: number; altura: number } {
   const escala = Math.min(1, 1024 / Math.max(largura, altura))

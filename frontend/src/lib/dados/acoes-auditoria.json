@@ -916,6 +916,21 @@
           "en": "Segmentation deleted"
         },
         {
+          "valor": "segmentacao_pessoal_criada",
+          "pt": "Pintura pessoal criada (uso próprio)",
+          "en": "Personal painting created (own use)"
+        },
+        {
+          "valor": "segmentacao_pessoal_alterada",
+          "pt": "Pintura pessoal alterada",
+          "en": "Personal painting changed"
+        },
+        {
+          "valor": "segmentacao_pessoal_apagada",
+          "pt": "Pintura pessoal apagada",
+          "en": "Personal painting deleted"
+        },
+        {
           "valor": "transcricao_voz",
           "pt": "Fala transcrita (voz)",
           "en": "Speech transcribed"
@@ -1309,6 +1324,9 @@
       "segmentacao_criada": "Estructura pintada (segmentación)",
       "segmentacao_alterada": "Segmentación modificada",
       "segmentacao_apagada": "Segmentación borrada",
+      "segmentacao_pessoal_criada": "Pintura personal creada (uso propio)",
+      "segmentacao_pessoal_alterada": "Pintura personal modificada",
+      "segmentacao_pessoal_apagada": "Pintura personal borrada",
       "transcricao_voz": "Habla transcrita (voz)",
       "voz_frase_aprendida": "Frase de voz aprendida",
       "voz_frase_esquecida": "Frase de voz olvidada",
@@ -1550,6 +1568,9 @@
       "segmentacao_criada": "Structure peinte (segmentation)",
       "segmentacao_alterada": "Segmentation modifiée",
       "segmentacao_apagada": "Segmentation supprimée",
+      "segmentacao_pessoal_criada": "Peinture personnelle créée (usage propre)",
+      "segmentacao_pessoal_alterada": "Peinture personnelle modifiée",
+      "segmentacao_pessoal_apagada": "Peinture personnelle supprimée",
       "transcricao_voz": "Parole transcrite (voix)",
       "voz_frase_aprendida": "Phrase vocale apprise",
       "voz_frase_esquecida": "Phrase vocale oubliée",

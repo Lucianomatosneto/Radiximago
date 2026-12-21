@@ -414,7 +414,7 @@ export default function VisualizacaoSelecionadas({
       <div ref={areaRef} className="flex min-h-0 flex-1 gap-0">
         {/* ESQUERDA: imagens */}
         <section aria-label={t('imagens')} className="flex min-h-0 min-w-0 flex-col" style={{ width: painelAberto ? `${largura}%` : '100%' }}>
-          {pintando && podeCalibrar && ativo2d ? (
+          {pintando && ativo2d ? (
             <div className="flex min-h-0 flex-1 flex-col gap-2">
               {/* BARRA DO PINCEL (14/12/2026): no mesmo estilo do visor. Traz o
                   que funciona de verdade pintando — navegar entre as imagens
@@ -497,6 +497,7 @@ export default function VisualizacaoSelecionadas({
                   urlImagem={`${process.env.NEXT_PUBLIC_API_URL}/search/${item.curation_id}/preview`}
                   filtroImagem={`brightness(${brilho}) contrast(${contraste})`}
                   modoMover={moverPincel}
+                  pessoal={!podeCalibrar}
                 />
               </div>
             </div>
@@ -566,7 +567,7 @@ export default function VisualizacaoSelecionadas({
                           {botaoInfo()}
                           {botaoMarcacoes()}
                           {botaoEstruturas(it.curation_id)}
-                          {podeCalibrar && botaoPintar()}
+                          {botaoPintar()}
                           {botaoMarcarPessoal()}
                           {marcandoPessoal && iconesFormaPessoal()}
                           {/* AMPLIAR / MINIMIZAR: em tela cheia (1x1) o botao vira

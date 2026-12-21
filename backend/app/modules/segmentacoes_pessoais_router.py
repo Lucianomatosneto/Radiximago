@@ -1,0 +1,180 @@
+"""
+PINTURA PESSOAL DE ESTRUTURAS — rotas (20/12/2026, revisão da D16).
+
+Camada PESSOAL: qualquer perfil que pode ABRIR a imagem pinta estruturas para
+uso próprio (privadas por dono). Diferente da curadoria (só curador/admin, camada
+oficial que todos veem). Reaproveita os schemas e a sanitização da curadoria.
+
+- GET    /segmentacoes-pessoais/ficha/{id}  -> as MINHAS pinturas desta imagem
+- POST   /segmentacoes-pessoais/ficha/{id}  -> cria uma pintura minha
+- PATCH  /segmentacoes-pessoais/{id}        -> altera uma pintura MINHA
+- DELETE /segmentacoes-pessoais/{id}        -> apaga uma pintura MINHA
+
+Segurança/LGPD: só o DONO vê/edita/apaga (outro recebe 404, sem revelar que
+existe). A imagem precisa estar visível para quem pinta (_pode_ver). Cada ação
+é auditada. A imagem original nunca é alterada (máscara = papel vegetal).
+"""
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
+from app.modules.auth import obter_usuario_atual
+from app.modules.curation.common import _registrar_auditoria
+from app.modules.segmentacoes import (
+    MascaraInvalida,
+    mascara_para_exibir,
+    pixels_pintados,
+    sanitizar_mascara,
+)
+from app.modules.segmentacoes_pessoais import (
+    MAX_CORTES_PESSOAIS_POR_FICHA,
+    MAX_SEGMENTACOES_PESSOAIS_POR_FICHA,
+    SegmentacaoPessoal,
+)
+from app.modules.segmentacoes_router import (
+    SegmentacaoAlteracao,
+    SegmentacaoEntrada,
+    _ficha,
+    _pode_ver,
+)
+from app.modules.users import User
+
+router = APIRouter(prefix="/segmentacoes-pessoais", tags=["Pintura pessoal de estruturas"])
+
+
+def _sanitizar(texto: str) -> tuple[bytes, int, int]:
+    try:
+        return sanitizar_mascara(texto)
+    except MascaraInvalida as erro:
+        raise HTTPException(status_code=422, detail=str(erro)) from erro
+
+
+def _saida(s: SegmentacaoPessoal) -> dict:
+    return {
+        "id": s.id,
+        "curation_id": s.curation_id,
+        "nome": s.nome,
+        "dente": s.dente,
+        "cor": s.cor,
+        "largura": s.largura,
+        "altura": s.altura,
+        "mascara": mascara_para_exibir(s.mascara),
+        "plano": s.plano,
+        "corte": s.corte,
+        "pessoal": True,
+        "atualizado_em": s.atualizado_em.isoformat() if s.atualizado_em else None,
+    }
+
+
+@router.get("/ficha/{curation_id}")
+def listar(curation_id: int, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    ficha = _ficha(db, curation_id)
+    if not _pode_ver(db, usuario, ficha):
+        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+    itens = (
+        db.query(SegmentacaoPessoal)
+        .filter(SegmentacaoPessoal.usuario_id == usuario.id, SegmentacaoPessoal.curation_id == ficha.id)
+        .order_by(SegmentacaoPessoal.id)
+        .all()
+    )
+    return {"curation_id": ficha.id, "itens": [_saida(s) for s in itens]}
+
+
+@router.post("/ficha/{curation_id}", status_code=201)
+def criar(
+    curation_id: int,
+    dados: SegmentacaoEntrada,
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    ficha = _ficha(db, curation_id)
+    if not _pode_ver(db, usuario, ficha):
+        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+    na_tc = dados.plano is not None
+    total = (
+        db.query(SegmentacaoPessoal)
+        .filter(
+            SegmentacaoPessoal.usuario_id == usuario.id,
+            SegmentacaoPessoal.curation_id == ficha.id,
+            SegmentacaoPessoal.plano.isnot(None) if na_tc else SegmentacaoPessoal.plano.is_(None),
+        )
+        .count()
+    )
+    limite = MAX_CORTES_PESSOAIS_POR_FICHA if na_tc else MAX_SEGMENTACOES_PESSOAIS_POR_FICHA
+    if total >= limite:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Limite de {limite} cortes pintados por tomografia." if na_tc else f"Limite de {limite} estruturas por imagem.",
+        )
+    png, largura, altura = _sanitizar(dados.mascara)
+    nova = SegmentacaoPessoal(
+        usuario_id=usuario.id, curation_id=ficha.id, nome=dados.nome.strip(), dente=dados.dente, cor=dados.cor,
+        mascara=png, largura=largura, altura=altura, plano=dados.plano, corte=dados.corte,
+    )
+    db.add(nova)
+    db.flush()
+    _registrar_auditoria(
+        db, usuario.id, "segmentacao_pessoal_criada", ficha.id, "sucesso",
+        f"Pintura pessoal '{nova.nome}' (id {nova.id}) criada; {pixels_pintados(png)} pixels em {largura}x{altura}"
+        + (f" no corte {nova.corte} do plano {nova.plano}." if na_tc else "."),
+    )
+    db.commit()
+    db.refresh(nova)
+    return _saida(nova)
+
+
+def _minha(db: Session, segmentacao_id: int, usuario: User) -> SegmentacaoPessoal:
+    s = db.query(SegmentacaoPessoal).filter(SegmentacaoPessoal.id == segmentacao_id).first()
+    if not s or s.usuario_id != usuario.id:
+        # 404 (nao revela que existe de outra pessoa)
+        raise HTTPException(status_code=404, detail="Pintura não encontrada.")
+    return s
+
+
+@router.patch("/{segmentacao_id}")
+def alterar(
+    segmentacao_id: int,
+    dados: SegmentacaoAlteracao,
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    s = _minha(db, segmentacao_id, usuario)
+    mudou = []
+    if dados.nome is not None and dados.nome.strip() != s.nome:
+        s.nome = dados.nome.strip()
+        mudou.append("nome")
+    if dados.sem_dente and s.dente is not None:
+        s.dente = None
+        mudou.append("dente")
+    elif dados.dente is not None and dados.dente != s.dente:
+        s.dente = dados.dente
+        mudou.append("dente")
+    if dados.cor is not None and dados.cor != s.cor:
+        s.cor = dados.cor
+        mudou.append("cor")
+    if dados.mascara is not None:
+        png, largura, altura = _sanitizar(dados.mascara)
+        s.mascara, s.largura, s.altura = png, largura, altura
+        mudou.append(f"pintura ({pixels_pintados(png)} pixels)")
+    if mudou:
+        _registrar_auditoria(
+            db, usuario.id, "segmentacao_pessoal_alterada", s.curation_id, "sucesso",
+            f"Pintura pessoal '{s.nome}' (id {s.id}) alterada: {', '.join(mudou)}.",
+        )
+        db.commit()
+        db.refresh(s)
+    return _saida(s)
+
+
+@router.delete("/{segmentacao_id}")
+def apagar(segmentacao_id: int, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    s = _minha(db, segmentacao_id, usuario)
+    curation_id, nome, ident = s.curation_id, s.nome, s.id
+    _registrar_auditoria(
+        db, usuario.id, "segmentacao_pessoal_apagada", curation_id, "sucesso",
+        f"Pintura pessoal '{nome}' (id {ident}) apagada.",
+    )
+    db.delete(s)
+    db.commit()
+    return {"ok": True}
