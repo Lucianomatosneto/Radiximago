@@ -4194,7 +4194,7 @@
     "erroCarregar": "Impossible de charger les images. Réessayez.",
     "erroEstudo": "Adresse sans l’étude de tomodensitométrie.",
     "abrirNaEstacao": "Station de travail",
-    "abrirNaEstacaoDica": "Revient à la Station de travail (écran dédié à la tomodensitométrie : plans en résolution totale, lignes qui pivotent, 3D, mesures et dossier personnel)",
+    "abrirNaEstacaoDica": "Ouvrir la Station de travail (écran dédié à la tomodensitométrie : plans en résolution totale, lignes qui pivotent, 3D, mesures et dossier personnel)",
     "sair": "Quitter",
     "gerar": {
       "dica": "Faites pivoter les lignes jusqu’à ce que le plan soit aligné sur la structure (ex. : grand axe de la dent). Les coupes sont parallèles au plan du cadre actif ({plano}), de « De » à « À » (en mm, à partir du centre), avec l’épaisseur et le mode choisis plus haut.",

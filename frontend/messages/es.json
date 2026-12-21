@@ -4194,7 +4194,7 @@
     "erroCarregar": "No fue posible cargar las imágenes. Intente de nuevo.",
     "erroEstudo": "Dirección sin el estudio de la tomografía.",
     "abrirNaEstacao": "Estación de trabajo",
-    "abrirNaEstacaoDica": "Vuelve a la Estación de trabajo (pantalla propia de la tomografía: planos en resolución total, líneas que giran, 3D, medidas y carpeta personal)",
+    "abrirNaEstacaoDica": "Abrir la Estación de trabajo (pantalla propia de la tomografía: planos en resolución total, líneas que giran, 3D, medidas y carpeta personal)",
     "sair": "Salir",
     "gerar": {
       "dica": "Gire las líneas hasta que el plano quede alineado con la estructura (ej.: eje largo del diente). Los cortes salen paralelos al plano del cuadro activo ({plano}), de \"Desde\" hasta \"Hasta\" (en mm, a partir del centro), con el espesor y el modo elegidos arriba.",

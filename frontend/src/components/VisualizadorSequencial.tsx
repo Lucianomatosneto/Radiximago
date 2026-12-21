@@ -182,7 +182,10 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   const [infoSerie, setInfoSerie] = useState<InfoSerie | null>(null)
   // tomografia: abre na Estacao; "Voltar" da Estacao guarda aqui qual imagem
   // a pessoa preferiu ver no visualizador antigo (OHIF)
-  const [estacaoFechadaPara, setEstacaoFechadaPara] = useState<number | null>(null)
+  // 20/12/2026 (opção A, Luciano): a tomografia abre no visor NATIVO 2D (rola os
+  // cortes); a Estação (3D) só abre quando a pessoa clica em "Abrir na Estação".
+  // Guarda qual tomografia a pessoa pediu para ver na Estação (null = no Nativo).
+  const [estacaoPedida, setEstacaoPedida] = useState<number | null>(null)
   // com a Estacao na tela, as teclas sao dela (setas, Esc, R...)
   const estacaoAbertaRef = useRef(false)
   const [baixandoImagens, setBaixandoImagens] = useState(false)
@@ -472,9 +475,18 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   const estudoAtual = estudoDe(atual.viewer_url)
   // a Estacao abre sozinha com UMA imagem na tela, quando ela e uma tomografia
   // (serie de cortes) e a lista de series dela ja chegou
-  const estacaoAberta =
-    !!infoSerie?.eh_serie && !emGrade && !!estudoAtual && seriesDoItem === atual.curation_id && estacaoFechadaPara !== atual.curation_id
+  const ehTomografia =
+    !!infoSerie?.eh_serie && !emGrade && !!estudoAtual && seriesDoItem === atual.curation_id
+  // opção A (20/12/2026): a Estação (3D) só abre a pedido; por padrão a
+  // tomografia fica no visor Nativo 2D, com o botão "Abrir na Estação".
+  const estacaoAberta = ehTomografia && estacaoPedida === atual.curation_id
   estacaoAbertaRef.current = estacaoAberta
+  // opção A: ao abrir uma tomografia, o visor padrão passa a ser o Nativo 2D
+  // (rola os cortes com a roda). A pessoa ainda pode alternar para o OHIF pelo
+  // botão de sempre; ao trocar de tomografia, volta a começar no Nativo.
+  useEffect(() => {
+    if (ehTomografia) setNativo(true)
+  }, [ehTomografia, atual.curation_id])
   const serieAtual = seriesValidas[indiceSerie] ?? null
   const urlBase =
     atual.viewer_url && serieAtual
@@ -1033,7 +1045,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
           curationId={atual.curation_id}
           serieInicial={serieAtual?.series_instance_uid ?? null}
           podeGerarSerie={['curador', 'administrador'].includes(String(sessaoAtual?.perfil))}
-          onVoltar={() => setEstacaoFechadaPara(atual.curation_id)}
+          onVoltar={() => setEstacaoPedida(null)}
           rotuloVoltar={tEstacao('voltarVisualizador')}
           navegacao={itens.length > 1 ? {
             posicao: `${indice + 1}/${itens.length}`,
@@ -1475,7 +1487,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
                 {estudoAtual && (
                   <button
                     type="button"
-                    onClick={() => setEstacaoFechadaPara(null)}
+                    onClick={() => setEstacaoPedida(atual.curation_id)}
                     title={tEstacao('abrirNaEstacaoDica')}
                     data-abrir-estacao
                     className={CLASSE_BOTAO_COMPACTO}
