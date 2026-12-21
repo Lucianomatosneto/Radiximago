@@ -52,6 +52,7 @@ from app.modules.segmentacao3d import (
     FatiaPintada,
     GradeVolume,
     empacotar,
+    filtrar_por_hu,
     ler_mascara_png,
     mascara_para_png_colorida,
     montar_volume,
@@ -244,7 +245,10 @@ def _origem_paciente(g) -> list[float] | None:
     return [ipp[0] * fator, ipp[1] * fator, float(g.z_inicial)]  # z_inicial ja calibrado (BUG-02)
 
 
-def _grade_da_tomografia(db: Session, ficha: Curation) -> tuple[GradeVolume, list[float] | None]:
+def _grade_da_tomografia(db: Session, ficha: Curation):
+    """Devolve (geometria, grade de voxels, origem no paciente) da tomografia da
+    ficha. A geometria `g` é necessária para carregar o HU real (filtro por
+    limiar); a grade e a origem, para montar/posicionar o volume da estrutura."""
     # importado aqui: a reconstrucao puxa pydicom/numpy e o cliente do Orthanc
     from app.modules.reconstrucao import fonte
 
@@ -255,7 +259,49 @@ def _grade_da_tomografia(db: Session, ficha: Curation) -> tuple[GradeVolume, lis
         g = fonte.geometria(ref.orthanc_id)
     except ValueError as erro:  # nao e tomografia
         raise HTTPException(status_code=422, detail=str(erro)) from erro
-    return GradeVolume(cortes=len(g.ids), linhas=g.linhas, colunas=g.colunas, espacamento=g.espacamento), _origem_paciente(g)
+    grade = GradeVolume(cortes=len(g.ids), linhas=g.linhas, colunas=g.colunas, espacamento=g.espacamento)
+    return g, grade, _origem_paciente(g)
+
+
+def _limiar_efetivo(linhas) -> tuple[float | None, float | None]:
+    """A faixa de limiar (HU) EFETIVA da estrutura: a do corte pintado mais
+    recente que a definiu (mesma lógica da cor, que usa a do último corte).
+    Nenhum corte com limiar => (None, None) e nada é filtrado."""
+    for s in reversed(linhas):
+        if s.limiar_min is not None or s.limiar_max is not None:
+            return s.limiar_min, s.limiar_max
+    return None, None
+
+
+def _aplicar_limiar_hu(g, mascara, limiar_min: float | None, limiar_max: float | None):
+    """OPÇÃO A (21/12/2026): refina a MÁSCARA volumétrica mantendo só os voxels
+    com HU na faixa. Carrega o HU real APENAS na caixa da estrutura (econômico) e
+    só quando há faixa — sem faixa, devolve a máscara como está, sem tocar no
+    Orthanc. A pintura do curador não muda; o filtro vale para o volume/3D/série
+    derivada. Ergue ValueError do carregamento (tomografia inválida) para o
+    chamador tratar como 422."""
+    if limiar_min is None and limiar_max is None:
+        return mascara
+    from app.modules.reconstrucao import fonte
+
+    plano_xy = mascara.any(axis=0)  # extensão (linha, coluna) somando todos os cortes
+    ys, xs = np.nonzero(plano_xy)
+    if ys.size == 0:
+        return mascara  # máscara vazia: nada a filtrar
+    _, linhas_n, colunas_n = mascara.shape
+    y0, y1 = int(ys.min()), int(ys.max()) + 1
+    x0, x1 = int(xs.min()), int(xs.max()) + 1
+    # carregar_volume exige janela de pelo menos 2 px em cada eixo
+    if y1 - y0 < 2:
+        y0, y1 = max(0, min(y0, linhas_n - 2)), max(2, min(y1, linhas_n))
+    if x1 - x0 < 2:
+        x0, x1 = max(0, min(x0, colunas_n - 2)), max(2, min(x1, colunas_n))
+    hu = fonte.carregar_volume(g, (y0, y1, x0, x1)).dados  # [cortes, y1-y0, x1-x0], HU real
+    janela = mascara[:, y0:y1, x0:x1]
+    filtrada = filtrar_por_hu(janela, hu, limiar_min, limiar_max)
+    saida = np.zeros_like(mascara)
+    saida[:, y0:y1, x0:x1] = filtrada
+    return saida
 
 
 def _linhas_pintura(db: Session, ficha: Curation, alvo: str, usuario: User, pessoal: bool):
@@ -300,14 +346,15 @@ def estrutura_3d(
     linhas = _linhas_pintura(db, ficha, alvo, usuario, pessoal)
     if not linhas:
         raise HTTPException(status_code=404, detail="Estrutura não encontrada nesta tomografia.")
-    grade, origem_paciente = _grade_da_tomografia(db, ficha)
+    g, grade, origem_paciente = _grade_da_tomografia(db, ficha)
     try:
         fatias = [FatiaPintada(plano=s.plano or "", corte=int(s.corte or 0), mascara=ler_mascara_png(s.mascara)) for s in linhas]
         volume = montar_volume(fatias, grade, interpolar=interpolar)
+        volume = _aplicar_limiar_hu(g, volume, *_limiar_efetivo(linhas))
         pacote = empacotar(volume, grade)
     except (EstruturaVazia, EstruturaGrandeDemais) as erro:
         raise HTTPException(status_code=422, detail=str(erro)) from erro
-    except ValueError as erro:  # corte fora da tomografia (pintura antiga)
+    except ValueError as erro:  # corte fora da tomografia (pintura antiga) ou HU não carregável
         raise HTTPException(status_code=422, detail=f"Pintura incompatível com esta tomografia: {erro}") from erro
     planos: dict[str, int] = {}
     for s in linhas:
@@ -350,13 +397,14 @@ def volume_da_estrutura(
     linhas = _linhas_pintura(db, ficha, alvo, usuario, pessoal)
     if not linhas:
         raise HTTPException(status_code=404, detail="Estrutura não encontrada nesta tomografia.")
-    grade, _ = _grade_da_tomografia(db, ficha)
+    g, grade, _ = _grade_da_tomografia(db, ficha)
     try:
         fatias = [FatiaPintada(plano=s.plano or "", corte=int(s.corte or 0), mascara=ler_mascara_png(s.mascara)) for s in linhas]
         volume = montar_volume(fatias, grade, interpolar=interpolar)
+        volume = _aplicar_limiar_hu(g, volume, *_limiar_efetivo(linhas))
     except (EstruturaVazia, EstruturaGrandeDemais) as erro:
         raise HTTPException(status_code=422, detail=str(erro)) from erro
-    except ValueError as erro:  # pintura antiga incompativel com a tomografia
+    except ValueError as erro:  # pintura antiga incompativel ou HU não carregável
         raise HTTPException(status_code=422, detail=f"Pintura incompatível com esta tomografia: {erro}") from erro
     dz, dy, dx = grade.espacamento
     mm3 = round(float(volume.sum()) * dx * dy * dz, 1)
@@ -398,7 +446,9 @@ def estrutura_reslice(
     alvo = nome.strip().lower()
     linhas = _linhas_pintura(db, ficha, alvo, usuario, pessoal)
     cor = linhas[-1].cor if linhas else None
-    grade, _ = _grade_da_tomografia(db, ficha)
+    # OPÇÃO A: o reslice AO VIVO mostra a pintura como está (o limiar refina só o
+    # volume/3D, não o rabisco na tela). Por isso aqui NÃO aplicamos o filtro HU.
+    _g, grade, _ = _grade_da_tomografia(db, ficha)
     try:
         if linhas:
             fatias = [FatiaPintada(plano=s.plano or "", corte=int(s.corte or 0), mascara=ler_mascara_png(s.mascara)) for s in linhas]
