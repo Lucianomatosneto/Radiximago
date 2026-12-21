@@ -44,6 +44,7 @@ import { Share2 } from 'lucide-react'
 interface Recebida {
   id: number
   curation_id: number
+  orthanc_reference_id?: number
   remetente_nome: string
   mensagem: string | null
   compartilhado_em: string | null
@@ -262,6 +263,7 @@ export default function CompartilhadasComigoPage() {
 
   const paraVisualizador = (i: Recebida, numero: number): ItemSequencia => ({
     curation_id: i.curation_id,
+    orthanc_reference_id: i.orthanc_reference_id,
     numero,
     descricao_didatica: i.descricao_didatica,
     tipo_radiografia: i.tipo_radiografia,

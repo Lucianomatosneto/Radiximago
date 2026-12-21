@@ -328,6 +328,8 @@ def listar_recebidas(
         itens.append({
             "id": comp.id,
             "curation_id": ficha.id,
+            # 21/12/2026: necessário para o modo Pintura da Estação (sem ele o botão some)
+            "orthanc_reference_id": ref.id,
             "remetente_nome": remetente.nome,
             # recado "apagado" por quem recebeu nao aparece mais para ele
             "mensagem": None if comp.mensagem_oculta else comp.mensagem,
