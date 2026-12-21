@@ -66,20 +66,28 @@ export async function buscarVolumeEstrutura(curationId: number, nome: string): P
 
 export interface SerieSubtraida { serie_uid: string; total_cortes: number; cortes_alterados: number; item_id: number; uso: string }
 
-/** 20/12/2026 (C-3): gera na PASTA pessoal uma cópia da tomografia com a
- *  estrutura pintada REMOVIDA (voxels -> ar), para ver/medir "o resto". So
- *  ensino e pesquisa; gateado no servidor. Devolve a série gerada, ou null
- *  (recurso desligado / sem acesso), ou lança com a mensagem do servidor. */
-export async function subtrairEstrutura(curationId: number, nome: string, interpolar = true): Promise<SerieSubtraida | null> {
-  const r = await fetchOuNulo(`${API}/segmentacoes/ficha/${curationId}/subtrair-estrutura`, {
+/** 20/12/2026 (C-3): gera na PASTA pessoal uma série derivada a partir da
+ *  estrutura pintada. So ensino e pesquisa; gateado no servidor. Devolve a
+ *  série gerada, ou null (recurso desligado / sem acesso), ou lança com a
+ *  mensagem do servidor.
+ *  - 'subtrair-estrutura' -> cópia sem a estrutura (voxels -> ar; o resto fica)
+ *  - 'extrair-estrutura'  -> só a estrutura (HU reais dentro; ar fora) */
+async function _derivarEstrutura(curationId: number, nome: string, rota: 'subtrair-estrutura' | 'extrair-estrutura', erroPadrao: string, interpolar = true): Promise<SerieSubtraida | null> {
+  const r = await fetchOuNulo(`${API}/segmentacoes/ficha/${curationId}/${rota}`, {
     method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ nome, interpolar }),
   })
   if (!r) return null
   if (r.status === 404) return null  // recurso desligado ou estrutura/ficha fora de alcance
-  if (!r.ok) throw new Error((await r.json().catch(() => null))?.detail || 'Não foi possível gerar a série sem a estrutura.')
+  if (!r.ok) throw new Error((await r.json().catch(() => null))?.detail || erroPadrao)
   return r.json()
 }
+
+export const subtrairEstrutura = (curationId: number, nome: string, interpolar = true) =>
+  _derivarEstrutura(curationId, nome, 'subtrair-estrutura', 'Não foi possível gerar a série sem a estrutura.', interpolar)
+
+export const extrairEstrutura = (curationId: number, nome: string, interpolar = true) =>
+  _derivarEstrutura(curationId, nome, 'extrair-estrutura', 'Não foi possível gerar a série só da estrutura.', interpolar)
 
 /** 1 bit por voxel (ordem "little": o bit 0 do byte e o 1o voxel) -> 0/1. */
 export function desempacotarVoxels(dados: string, total: number): Uint8Array {

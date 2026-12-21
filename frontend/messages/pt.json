@@ -4547,7 +4547,10 @@
       "subtrair": "Remover {nome} do volume",
       "subtrairUso": "Remover a estrutura do volume e salvar na pasta (só para ensino e pesquisa)",
       "subtraidoOk": "Série sem a estrutura salva na sua pasta ({cortes} cortes com a estrutura)",
-      "subtrairIndisponivel": "Recurso indisponível no momento"
+      "subtrairIndisponivel": "Recurso indisponível no momento",
+      "extrair": "Gerar série só de {nome}",
+      "extrairUso": "Gerar uma série só da estrutura (densidades reais dentro, ar fora) e salvar na pasta (só para ensino e pesquisa)",
+      "extraidoOk": "Série só da estrutura salva na sua pasta ({cortes} cortes com a estrutura)"
     },
     "inicioFim": {
       "dica": "Passe os cortes até o primeiro que você quer e clique em Início; depois até o último e clique em Fim. A série vai do Início ao Fim, no plano do quadro.",

@@ -14,9 +14,9 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Box, Eraser } from 'lucide-react'
+import { Box, Eraser, Scissors } from 'lucide-react'
 import { listarSegmentacoes } from '../../lib/segmentacoes'
-import { agruparPorEstrutura, buscarEstrutura3d, buscarVolumeEstrutura, subtrairEstrutura, type GrupoEstrutura, type VolumeEstrutura } from '../../lib/segmentacao3d'
+import { agruparPorEstrutura, buscarEstrutura3d, buscarVolumeEstrutura, extrairEstrutura, subtrairEstrutura, type GrupoEstrutura, type VolumeEstrutura } from '../../lib/segmentacao3d'
 import Estrutura3d from '../segmentacao/Estrutura3d'
 import { Secao } from './partes'
 import { FOCO } from './estilo'
@@ -57,17 +57,18 @@ export default function EstruturasNo3d({
 
   // 20/12/2026 (C-3): "remover do volume" — gera na pasta pessoal uma cópia da
   // tomografia sem a estrutura pintada (voxels -> ar). So ensino e pesquisa.
-  const [subtraindo, setSubtraindo] = useState<string | null>(null)
-  async function removerDoVolume(nome: string) {
+  const [derivando, setDerivando] = useState<string | null>(null)
+  async function derivar(nome: string, modo: 'subtrair' | 'extrair') {
     setAviso('')
-    setSubtraindo(nome)
+    setDerivando(`${modo}:${nome}`)
     try {
-      const r = await subtrairEstrutura(curationId, nome)
-      setAviso(r ? t('subtraidoOk', { cortes: r.cortes_alterados }) : t('subtrairIndisponivel'))
+      const r = await (modo === 'extrair' ? extrairEstrutura : subtrairEstrutura)(curationId, nome)
+      if (!r) setAviso(t('subtrairIndisponivel'))
+      else setAviso(t(modo === 'extrair' ? 'extraidoOk' : 'subtraidoOk', { cortes: r.cortes_alterados }))
     } catch (e) {
       setAviso((e as Error).message)
     } finally {
-      setSubtraindo(null)
+      setDerivando(null)
     }
   }
   const atores = useRef(new Map<string, unknown>())
@@ -162,13 +163,23 @@ export default function EstruturasNo3d({
             })()}
             <button
               type="button"
-              onClick={() => void removerDoVolume(g.nome)}
-              disabled={subtraindo === g.nome}
+              onClick={() => void derivar(g.nome, 'subtrair')}
+              disabled={derivando === `subtrair:${g.nome}`}
               className={`rounded-md p-1 text-slate-300 hover:bg-white/10 hover:text-white disabled:opacity-50 ${FOCO}`}
               title={t('subtrairUso')}
               aria-label={t('subtrair', { nome: g.nome })}
             >
               <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void derivar(g.nome, 'extrair')}
+              disabled={derivando === `extrair:${g.nome}`}
+              className={`rounded-md p-1 text-slate-300 hover:bg-white/10 hover:text-white disabled:opacity-50 ${FOCO}`}
+              title={t('extrairUso')}
+              aria-label={t('extrair', { nome: g.nome })}
+            >
+              <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
             <button
               type="button"

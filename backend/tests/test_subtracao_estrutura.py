@@ -153,6 +153,31 @@ def test_mascara_de_tamanho_errado_recusada():
         recon.gerar_serie_subtraida(g, np.zeros((3, 8, 12), dtype=bool), "X", 9901, "e", "s")
 
 
+def test_extrai_so_a_estrutura_ar_fora_hu_dentro(monkeypatch):
+    linhas, colunas, n = 8, 12, 4
+    serie = "1.2.serie.orig"
+    cortes = {f"c{i}": _corte_dicom(linhas, colunas, serie) for i in range(n)}
+    g = _G(list(cortes.keys()), linhas, colunas, serie)
+    fake = _FakeOrthanc(cortes)
+    _ligar_orthanc(monkeypatch, fake)
+
+    mascara = np.zeros((n, linhas, colunas), dtype=bool)
+    mascara[1, 2:5, 3:7] = True  # estrutura só no corte 1
+
+    r = recon.gerar_serie_extraida(g, mascara, "Dente 36", 9901, "1.2.estudo.privado", serie)
+    assert r.total_cortes == n and r.cortes_alterados == 1 and len(r.instancias) == n
+    saidas = [dcmread(io.BytesIO(b)) for b in fake.enviados]
+    assert {s.SeriesInstanceUID for s in saidas} == {r.serie_uid}
+    for s in saidas:
+        assert list(s.ImageType[:2]) == ["DERIVED", "SECONDARY"]
+    # corte 1: dentro da máscara mantém a HU (FUNDO); fora vira ar
+    p1 = saidas[1].pixel_array
+    assert (p1[2:5, 3:7] == FUNDO).all()   # estrutura: HU real preservada
+    assert (p1[0:2, 0:2] == -1000).all()   # fora da estrutura: ar
+    # corte sem estrutura: tudo ar
+    assert (saidas[0].pixel_array == -1000).all()
+
+
 # ----------------------------------------------------------------- endpoint
 
 
@@ -207,5 +232,23 @@ def test_endpoint_salva_serie_sem_estrutura_na_pasta(client, db, criar_usuario, 
            .order_by(AuditLog.id.desc()).first())
     assert reg is not None
     # limpeza (o teardown do criar_ficha não conhece itens da pasta)
+    db.query(PastaItem).filter(PastaItem.id == item.id).delete()
+    db.commit()
+
+
+def test_endpoint_extrai_so_a_estrutura_na_pasta(client, db, criar_usuario, criar_ficha, tomografia_fake):
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    usuario = criar_usuario(perfil=UserRole.curador)
+    h = cabecalho_auth(obter_token(client, usuario.email))
+    _pintar(client, h, ficha.id, "Dente 36", 2, (4, 2, 8, 6))
+    r = client.post(f"/segmentacoes/ficha/{ficha.id}/extrair-estrutura", json={"nome": "Dente 36"}, headers=h)
+    assert r.status_code == 201, r.text
+    j = r.json()
+    assert j["total_cortes"] == 10 and j["uso"] == "ensino_pesquisa"
+    item = db.get(PastaItem, j["item_id"])
+    assert item is not None and item.tipo == "extracao" and item.total_imagens == 10
+    reg = (db.query(AuditLog).filter(AuditLog.usuario_id == usuario.id, AuditLog.acao == "pasta_extracao_estrutura")
+           .order_by(AuditLog.id.desc()).first())
+    assert reg is not None
     db.query(PastaItem).filter(PastaItem.id == item.id).delete()
     db.commit()

@@ -349,26 +349,22 @@ def _geometria_e_ref(db: Session, ficha: Curation):
     return g, ref
 
 
-class PedidoSubtrairEstrutura(BaseModel):
+class PedidoEstruturaDerivada(BaseModel):
     nome: str = Field(..., min_length=1, max_length=60)
     interpolar: bool = True
 
 
-@router.post("/ficha/{curation_id}/subtrair-estrutura", status_code=201)
-def subtrair_estrutura(
-    curation_id: int,
-    pedido: PedidoSubtrairEstrutura,
-    usuario: User = Depends(obter_usuario_atual),
-    db: Session = Depends(get_db),
-):
+def _derivar_serie_estrutura(db: Session, usuario: User, curation_id: int,
+                             pedido: PedidoEstruturaDerivada, *, extrair: bool) -> dict:
     """
-    SÉRIE SEM A ESTRUTURA (C-3, ENSINO E PESQUISA, 20/12/2026): gera na PASTA
-    pessoal uma cópia da tomografia com os voxels da estrutura pintada `nome`
-    virados para ar (-1000 HU) — para ver/medir "o resto". Gateado por
-    RECURSO_VOLUMETRIA_ESTRUTURA (desligável no Radix; por ora só para testes).
-    A tomografia ORIGINAL não muda. Quem pode: quem vê a pintura e pode abrir a
-    tomografia (_pode_ver). A série nova é DERIVED/SECONDARY, referenciando a
-    série original.
+    Núcleo comum da SUBTRAÇÃO e da EXTRAÇÃO (C-3, ENSINO E PESQUISA): gera na
+    PASTA pessoal uma série derivada da tomografia a partir da estrutura pintada
+    `nome`, gateada por RECURSO_VOLUMETRIA_ESTRUTURA (desligável no Radix; por
+    ora só para testes). A tomografia ORIGINAL não muda. Quem pode: quem vê a
+    pintura e pode abrir a tomografia (_pode_ver). A série nova é
+    DERIVED/SECONDARY, referenciando a original.
+    - extrair=False -> "sem a estrutura" (estrutura virada para ar; o resto fica)
+    - extrair=True  -> "só a estrutura" (HU reais dentro; ar fora)
     """
     if not settings.RECURSO_VOLUMETRIA_ESTRUTURA:
         raise HTTPException(status_code=404, detail="Recurso de volumetria indisponível no momento.")
@@ -392,7 +388,7 @@ def subtrair_estrutura(
     # importados aqui: a pasta pessoal e a reconstrução puxam pydicom/numpy/Orthanc
     from app.modules.pasta import PastaItem
     from app.modules.pasta_router import _auditar, _conferir_espaco, _estudo_privado
-    from app.modules.reconstrucao.router import TRAVA, gerar_serie_subtraida
+    from app.modules.reconstrucao.router import TRAVA, gerar_serie_extraida, gerar_serie_subtraida
 
     g, ref = _geometria_e_ref(db, ficha)
     grade = GradeVolume(cortes=len(g.ids), linhas=g.linhas, colunas=g.colunas, espacamento=g.espacamento)
@@ -406,6 +402,10 @@ def subtrair_estrutura(
     if not mascara.any():
         raise HTTPException(status_code=422, detail="A estrutura pintada está vazia.")
 
+    nome = linhas[0].nome
+    tipo = "extracao" if extrair else "subtracao"
+    acao = "pasta_extracao_estrutura" if extrair else "pasta_subtracao_estrutura"
+    gerar = gerar_serie_extraida if extrair else gerar_serie_subtraida
     _conferir_espaco(db, usuario)
     if not TRAVA.acquire(blocking=False):
         raise HTTPException(status_code=409, detail="Há outra reconstrução em andamento no servidor; tente de novo em instantes.")
@@ -413,22 +413,23 @@ def subtrair_estrutura(
         estudo_uid, numero = _estudo_privado(db, usuario, ref)
         serie_origem = ref.series_instance_uid or getattr(g.primeiro, "SeriesInstanceUID", "")
         try:
-            r = gerar_serie_subtraida(g, mascara, linhas[0].nome, numero, estudo_uid, serie_origem)
+            r = gerar(g, mascara, nome, numero, estudo_uid, serie_origem)
         except ValueError as erro:
             raise HTTPException(status_code=422, detail=str(erro)) from erro
         item = PastaItem(
             usuario_id=usuario.id, orthanc_reference_id=ref.id, estudo_origem_uid=ref.study_instance_uid,
-            estudo_uid=estudo_uid, serie_uid=r.serie_uid, numero_serie=numero, tipo="subtracao",
-            nome=linhas[0].nome,
+            estudo_uid=estudo_uid, serie_uid=r.serie_uid, numero_serie=numero, tipo=tipo,
+            nome=nome,
             parametros={
-                "estrutura": linhas[0].nome, "cortes_alterados": r.cortes_alterados,
+                "estrutura": nome, "cortes_alterados": r.cortes_alterados,
                 "total_cortes": r.total_cortes, "interpolado": pedido.interpolar, "uso": "ensino_pesquisa",
             },
             total_imagens=len(r.instancias), bytes=r.bytes_gravados, instancias_orthanc=r.instancias,
         )
         db.add(item)
-        _auditar(db, usuario, "pasta_subtracao_estrutura", ref.id,
-                 f"Série sem a estrutura '{linhas[0].nome}' salva na pasta pessoal (ensino/pesquisa): "
+        rotulo = "só a estrutura" if extrair else "sem a estrutura"
+        _auditar(db, usuario, acao, ref.id,
+                 f"Série {rotulo} '{nome}' salva na pasta pessoal (ensino/pesquisa): "
                  f"{r.total_cortes} cortes, estrutura presente em {r.cortes_alterados}.")
         db.commit()
         db.refresh(item)
@@ -438,6 +439,30 @@ def subtrair_estrutura(
         }
     finally:
         TRAVA.release()
+
+
+@router.post("/ficha/{curation_id}/subtrair-estrutura", status_code=201)
+def subtrair_estrutura(
+    curation_id: int,
+    pedido: PedidoEstruturaDerivada,
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """SÉRIE SEM A ESTRUTURA (C-3): estrutura pintada virada para ar; o resto
+    fica. Para ver/medir "o resto". Ver _derivar_serie_estrutura."""
+    return _derivar_serie_estrutura(db, usuario, curation_id, pedido, extrair=False)
+
+
+@router.post("/ficha/{curation_id}/extrair-estrutura", status_code=201)
+def extrair_estrutura(
+    curation_id: int,
+    pedido: PedidoEstruturaDerivada,
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """SÉRIE SÓ DA ESTRUTURA (C-3): mantém as HU reais dentro da estrutura
+    pintada e vira para ar tudo fora. Ver _derivar_serie_estrutura."""
+    return _derivar_serie_estrutura(db, usuario, curation_id, pedido, extrair=True)
 
 
 @router.post("/ficha/{curation_id}", status_code=201)
