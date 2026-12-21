@@ -1,6 +1,6 @@
 'use client'
 
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   TIPOS_ESTRUTURA,
@@ -9,6 +9,10 @@ import {
   apagarSegmentacao,
   criarSegmentacao,
   listarSegmentacoes,
+  alterarSegmentacaoPessoal,
+  apagarSegmentacaoPessoal,
+  criarSegmentacaoPessoal,
+  listarSegmentacoesPessoais,
   proximaCor,
   tamanhoDaMascara,
   type Segmentacao,
@@ -90,6 +94,7 @@ function PintorSegmentacaoImpl({
   corteTc,
   filtroImagem,
   modoMover,
+  pessoal = false,
 }: {
   curationId: number
   /** ref. do Orthanc so para a imagem de previa; dispensavel quando `urlImagem`
@@ -108,8 +113,19 @@ function PintorSegmentacaoImpl({
   /** liga/desliga do "Mover" (barra do Studio): com ele ligado, o clique
    *  esquerdo arrasta a imagem (pan) em vez de pintar. */
   modoMover?: boolean
+  /** PINTURA PESSOAL (20/12/2026): grava na camada PESSOAL (privada do usuário,
+   *  /segmentacoes-pessoais) em vez da oficial da curadoria. O "Ver em 3D" fica
+   *  só na camada oficial por enquanto (passo próprio). */
+  pessoal?: boolean
 }, ref: Ref<PintorHandle>) {
   const t = useTranslations('Segmentacao')
+  // 20/12/2026: na camada pessoal, as mesmas ações vão para /segmentacoes-pessoais
+  const apiSeg = useMemo(
+    () => (pessoal
+      ? { listar: listarSegmentacoesPessoais, criar: criarSegmentacaoPessoal, alterar: alterarSegmentacaoPessoal, apagar: apagarSegmentacaoPessoal }
+      : { listar: listarSegmentacoes, criar: criarSegmentacao, alterar: alterarSegmentacao, apagar: apagarSegmentacao }),
+    [pessoal],
+  )
   const planoTc = corteTc?.plano
   const corteNum = corteTc?.corte
   const [src, setSrc] = useState('')
@@ -289,7 +305,7 @@ function PintorSegmentacaoImpl({
     if (!w) return
     let cancelado = false
     setCarregando(true)
-    listarSegmentacoes(curationId)
+    apiSeg.listar(curationId)
       .then(async (todas) => {
         // tomografia: so as do corte aberto; radiografia: so as sem corte
         const itens = todas.filter((s) => (planoTc ? s.plano === planoTc && s.corte === corteNum : !s.plano))
@@ -322,7 +338,7 @@ function PintorSegmentacaoImpl({
     return () => {
       cancelado = true
     }
-  }, [curationId, w, h, planoTc, corteNum])
+  }, [curationId, w, h, planoTc, corteNum, apiSeg])
 
   // ---------------------------------------------------------------- salvar
   function pngDaMascara(m: Mascara): string {
@@ -352,7 +368,7 @@ function PintorSegmentacaoImpl({
     salvando.current.add(id)
     setEstado((e) => ({ ...e, [id]: 'salvando' }))
     try {
-      await alterarSegmentacao(id, { mascara: pngDaMascara(m) })
+      await apiSeg.alterar(id, { mascara: pngDaMascara(m) })
       setEstado((e) => ({ ...e, [id]: 'salvo' }))
     } catch (e) {
       setEstado((s) => ({ ...s, [id]: 'erro' }))
@@ -700,7 +716,7 @@ function PintorSegmentacaoImpl({
       const nome = continuarDe?.nome ?? nomeSugerido(tipoNovo, denteNovo)
       // tomografia: a mesma estrutura em outro corte fica com a mesma cor
       const mesma = corteTc ? gruposTc.find((g) => g.chave === chaveDaEstrutura(nome)) : undefined
-      const nova = await criarSegmentacao(curationId, {
+      const nova = await apiSeg.criar(curationId, {
         nome,
         dente: continuarDe ? continuarDe.dente : denteNovo === '' ? null : denteNovo,
         cor: continuarDe?.cor ?? mesma?.cor ?? proximaCor(segs.map((s) => s.cor)),
@@ -722,7 +738,7 @@ function PintorSegmentacaoImpl({
   async function mudarCor(id: number, cor: string) {
     setErro('')
     try {
-      await alterarSegmentacao(id, { cor })
+      await apiSeg.alterar(id, { cor })
     } catch (e) {
       setErro((e as Error).message)
     }
@@ -731,7 +747,7 @@ function PintorSegmentacaoImpl({
   async function apagarEstrutura(id: number) {
     setErro('')
     try {
-      await apagarSegmentacao(id)
+      await apiSeg.apagar(id)
       mascaras.current.delete(id)
       setTodasTc((lista) => lista.filter((s) => s.id !== id))
       folhasCor.current.delete(id)
@@ -1082,15 +1098,19 @@ function PintorSegmentacaoImpl({
                         {t('tres.continuar')}
                       </button>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => setVer3d(g.nome)}
-                      className="rounded-lg bg-brand px-1.5 py-0.5 font-semibold text-white hover:bg-brand-hover"
-                      title={t('tres.abrirDica', { nome: g.nome })}
-                      aria-label={t('tres.abrirDica', { nome: g.nome })}
-                    >
-                      3D
-                    </button>
+                    {/* o 3D ainda lê a camada OFICIAL; na pintura pessoal fica
+                        oculto por ora (passo próprio para o 3D/volumetria pessoal) */}
+                    {!pessoal && (
+                      <button
+                        type="button"
+                        onClick={() => setVer3d(g.nome)}
+                        className="rounded-lg bg-brand px-1.5 py-0.5 font-semibold text-white hover:bg-brand-hover"
+                        title={t('tres.abrirDica', { nome: g.nome })}
+                        aria-label={t('tres.abrirDica', { nome: g.nome })}
+                      >
+                        3D
+                      </button>
+                    )}
                   </li>
                 )
               })}
