@@ -624,4 +624,23 @@ describe('no corte da tomografia', () => {
     await waitFor(() => expect(s.alteracoes().length).toBe(1))
     expect(s.alteracoes()[0].corpo).toMatchObject({ nome: 'Dente 36', cor: '#cc79a7' })
   })
+
+  it('modo paint da Estação: desenha a estrutura reprojetada (reslice) por baixo da pintura', async () => {
+    // 21/12/2026: com mostrarReslice (camada pessoal), busca a secção da estrutura
+    // no corte atual e sobrepõe por baixo da pintura — assim pintar num plano
+    // aparece nos outros.
+    servidorFalso({
+      'GET /reconstrucao/55/plano.png?*': { corpo: {} },
+      'GET /segmentacoes-pessoais/ficha/1': { corpo: { itens: [{ ...SEG, pessoal: true }] } },
+      'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {} },
+    })
+    montarTela(
+      <PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[36]}
+        urlImagem="http://api.teste/reconstrucao/55/plano.png?plano=axial&indice=3"
+        corteTc={{ plano: 'axial', corte: 3 }} pessoal mostrarReslice />,
+    )
+    await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    // o overlay do reslice (img aria-hidden) aparece por baixo da pintura
+    await waitFor(() => expect(document.querySelectorAll('img[aria-hidden="true"]').length).toBeGreaterThan(0))
+  })
 })
