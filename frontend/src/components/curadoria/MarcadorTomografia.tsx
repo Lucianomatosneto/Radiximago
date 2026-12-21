@@ -505,6 +505,10 @@ export default function MarcadorTomografia({
               podePublicar={podePublicar}
               podeVolumetria={podeVolumetria}
               mostrarReslice={pessoal}
+              filtroImagem={filtro}
+              fundoBrilho={brilho}
+              fundoContraste={contraste}
+              aoMudarFundo={(campo, valor) => (campo === 'brilho' ? setBrilho(valor) : setContraste(valor))}
             />
           ) : (
           <MarcadorAchado
