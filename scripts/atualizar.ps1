@@ -61,6 +61,23 @@ Write-Host "Reconstruindo o site (pode levar alguns minutos)..." -ForegroundColo
 & "$PSScriptRoot\tunel-ligar.ps1"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+# 6. Atualiza a ESTRUTURA do banco (migracoes Alembic) ANTES de liberar o acesso.
+#    Por que (20/12/2026): o rebuild troca o CODIGO, mas nao mexe no banco. Se o
+#    codigo novo espera uma coluna/tabela que ainda nao existe, o sistema quebra
+#    (ex.: login 503 "column users.plano does not exist"). As migracoes do Radix
+#    sao ADITIVAS (so acrescentam) e seguras; roda-se com os MESMOS arquivos
+#    compose do tunel para acertar o conteiner. Se falhar, o script PARA e avisa.
+Write-Host ""
+Write-Host "Atualizando a estrutura do banco (migracoes)..." -ForegroundColor Cyan
+docker compose -f docker-compose.yml -f docker-compose.tunel.yml exec -T radix-api alembic upgrade head
+if ($LASTEXITCODE -ne 0) {
+    Write-Host ""
+    Write-Host "A atualizacao do banco (alembic upgrade) falhou - NAO conclua o login ainda." -ForegroundColor Red
+    Write-Host "O site pode ficar instavel ate o banco ser atualizado. Mande um print desta tela para analise." -ForegroundColor Red
+    exit 1
+}
+Write-Host "Banco atualizado." -ForegroundColor Green
+
 Write-Host ""
 Write-Host "Atualizado para a $maisNova e reconstruido." -ForegroundColor Green
 Write-Host "No navegador: recarregue com Ctrl+Shift+R (cache limpo) e faca login de novo." -ForegroundColor Green
