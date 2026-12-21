@@ -100,6 +100,9 @@ function PintorSegmentacaoImpl({
   podePublicar = false,
   podeVolumetria = true,
   mostrarReslice = false,
+  fundoBrilho,
+  fundoContraste,
+  aoMudarFundo,
 }: {
   curationId: number
   /** ref. do Orthanc so para a imagem de previa; dispensavel quando `urlImagem`
@@ -131,6 +134,12 @@ function PintorSegmentacaoImpl({
    *  estrutura REPROJETADA (reslice) das outras vistas — assim pintar num plano
    *  aparece nos outros. Só faz sentido com `corteTc` (tomografia). */
   mostrarReslice?: boolean
+  /** BRILHO/CONTRASTE da imagem de fundo (21/12/2026): quando `aoMudarFundo` é
+   *  dado, mostra os sliders no painel; os valores (1 = normal) vêm do pai, que
+   *  também monta o `filtroImagem`. Só ajusta a imagem — a pintura não muda. */
+  fundoBrilho?: number
+  fundoContraste?: number
+  aoMudarFundo?: (campo: 'brilho' | 'contraste', valor: number) => void
 }, ref: Ref<PintorHandle>) {
   const t = useTranslations('Segmentacao')
   const { recado: recadoPlano, avisar: avisarPlano, limpar: limparRecadoPlano } = useRecadoPlano()
@@ -1211,6 +1220,36 @@ function PintorSegmentacaoImpl({
                 className="w-full accent-brand"
               />
             </label>
+          )}
+          {/* BRILHO/CONTRASTE da imagem de fundo (21/12/2026): só a imagem muda,
+              para enxergar melhor a borda; a pintura fica igual. */}
+          {aoMudarFundo && (
+            <div className="space-y-1.5">
+              <label className="block text-slate-500">
+                {t('fundo.brilho', { pct: Math.round((fundoBrilho ?? 1) * 100) })}
+                <input
+                  type="range" min={20} max={400} value={Math.round((fundoBrilho ?? 1) * 100)}
+                  onChange={(e) => aoMudarFundo('brilho', Number(e.target.value) / 100)}
+                  className="w-full accent-brand"
+                />
+              </label>
+              <label className="block text-slate-500">
+                {t('fundo.contraste', { pct: Math.round((fundoContraste ?? 1) * 100) })}
+                <input
+                  type="range" min={20} max={400} value={Math.round((fundoContraste ?? 1) * 100)}
+                  onChange={(e) => aoMudarFundo('contraste', Number(e.target.value) / 100)}
+                  className="w-full accent-brand"
+                />
+              </label>
+              <button
+                type="button"
+                className={`${chip(false)} w-full`}
+                onClick={() => { aoMudarFundo('brilho', 1); aoMudarFundo('contraste', 1) }}
+                disabled={(fundoBrilho ?? 1) === 1 && (fundoContraste ?? 1) === 1}
+              >
+                {t('fundo.restaurar')}
+              </button>
+            </div>
           )}
         </section>
 

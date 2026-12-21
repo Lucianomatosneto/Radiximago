@@ -202,6 +202,27 @@ describe('carregar a imagem e as estruturas', () => {
     montarTela(<PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[]} />)
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Banco indisponível.')
   })
+
+  it('brilho/contraste do fundo (21/12): sliders chamam aoMudarFundo; "Restaurar" desabilitado no normal', async () => {
+    // só aparecem quando o pai passa aoMudarFundo (modo Pintura da Estação)
+    const aoMudar = vi.fn()
+    servidor([SEG])
+    montarTela(<PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[36]} fundoBrilho={1} fundoContraste={1} aoMudarFundo={aoMudar} />)
+    await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    fireEvent.change(screen.getByRole('slider', { name: /Brilho da imagem/ }), { target: { value: '150' } })
+    expect(aoMudar).toHaveBeenCalledWith('brilho', 1.5)
+    fireEvent.change(screen.getByRole('slider', { name: /Contraste da imagem/ }), { target: { value: '80' } })
+    expect(aoMudar).toHaveBeenCalledWith('contraste', 0.8)
+    // com brilho e contraste em 1 (normal), "Restaurar imagem" fica desabilitado
+    expect((screen.getByRole('button', { name: 'Restaurar imagem' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('sem aoMudarFundo: não mostra os controles de brilho/contraste do fundo', async () => {
+    servidor([SEG])
+    montarTela(<PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[36]} />)
+    await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    expect(screen.queryByRole('slider', { name: /Brilho da imagem/ })).toBeNull()
+  })
 })
 
 describe('criar, trocar a cor e apagar estruturas', () => {

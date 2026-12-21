@@ -2987,6 +2987,11 @@
       "cm3": "{cm3} cm³",
       "faltaFaixa": "Renseignez le minimum et le maximum (HU), ou utilisez « Sans filtre ».",
       "minMaior": "Le minimum ne peut pas être supérieur au maximum."
+    },
+    "fundo": {
+      "brilho": "Luminosité de l’image : {pct}%",
+      "contraste": "Contraste de l’image : {pct}%",
+      "restaurar": "Réinitialiser l’image"
     }
   },
   "BuscaTermos": {
