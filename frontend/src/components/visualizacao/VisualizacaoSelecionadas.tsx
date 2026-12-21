@@ -170,8 +170,9 @@ export default function VisualizacaoSelecionadas({
   // ESTRUTURAS PINTADAS (14/12): mostra/esconde as estruturas que o curador
   // pintou (coloridas) sobre a imagem. As mascaras sao buscadas no 1o clique
   // (usePinturaNaGrade). Icone AMBAR, ao lado do "i"/marcacoes.
-  // não-curador: o overlay mostra a MINHA pintura pessoal; curador: a oficial
-  const pintura = usePinturaNaGrade(!podeCalibrar)
+  // PR 3 (20/12/2026): TODOS pintam na camada PESSOAL no Image Studio; o overlay
+  // mostra a MINHA pintura pessoal. O curador publica no acervo pelo botão do pincel.
+  const pintura = usePinturaNaGrade(true)
   const botaoEstruturas = (cid: number) => {
     const ligado = pintura.visivel(cid)
     return (
@@ -498,7 +499,8 @@ export default function VisualizacaoSelecionadas({
                   urlImagem={`${process.env.NEXT_PUBLIC_API_URL}/search/${item.curation_id}/preview`}
                   filtroImagem={`brightness(${brilho}) contrast(${contraste})`}
                   modoMover={moverPincel}
-                  pessoal={!podeCalibrar}
+                  pessoal
+                  podePublicar={podeCalibrar}
                 />
               </div>
             </div>

@@ -2963,7 +2963,12 @@
       "nCortes": "{total, plural, one {1 corte} other {# cortes}}",
       "continuar": "Continuar aquí",
       "continuarDica": "Continuar la estructura {nome} en este corte (mismo nombre y color)",
-      "abrirDica": "Ver {nome} en 3D"
+      "abrirDica": "Ver {nome} en 3D",
+      "publicarBotao": "Publicar",
+      "publicar": "Publicar {nome} en el acervo",
+      "publicarDica": "Publicar {nome} en el acervo oficial (todos lo verán); tu copia personal se mantiene",
+      "publicando": "publicando…",
+      "publicadoOk": "'{nome}' publicada en el acervo ({total})"
     }
   },
   "BuscaTermos": {

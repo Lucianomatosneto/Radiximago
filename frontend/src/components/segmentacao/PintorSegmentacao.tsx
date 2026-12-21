@@ -13,6 +13,7 @@ import {
   apagarSegmentacaoPessoal,
   criarSegmentacaoPessoal,
   listarSegmentacoesPessoais,
+  publicarSegmentacaoPessoal,
   proximaCor,
   tamanhoDaMascara,
   type Segmentacao,
@@ -95,6 +96,7 @@ function PintorSegmentacaoImpl({
   filtroImagem,
   modoMover,
   pessoal = false,
+  podePublicar = false,
 }: {
   curationId: number
   /** ref. do Orthanc so para a imagem de previa; dispensavel quando `urlImagem`
@@ -114,9 +116,11 @@ function PintorSegmentacaoImpl({
    *  esquerdo arrasta a imagem (pan) em vez de pintar. */
   modoMover?: boolean
   /** PINTURA PESSOAL (20/12/2026): grava na camada PESSOAL (privada do usuário,
-   *  /segmentacoes-pessoais) em vez da oficial da curadoria. O "Ver em 3D" fica
-   *  só na camada oficial por enquanto (passo próprio). */
+   *  /segmentacoes-pessoais) em vez da oficial da curadoria. */
   pessoal?: boolean
+  /** CURADOR (PR 3): mostra "Publicar no acervo" para promover a própria pintura
+   *  pessoal à camada oficial (de ensino). Só faz sentido com `pessoal`. */
+  podePublicar?: boolean
 }, ref: Ref<PintorHandle>) {
   const t = useTranslations('Segmentacao')
   // 20/12/2026: na camada pessoal, as mesmas ações vão para /segmentacoes-pessoais
@@ -138,6 +142,21 @@ function PintorSegmentacaoImpl({
   // estrutura no corte aberto e para ve-la em 3D
   const [todasTc, setTodasTc] = useState<Segmentacao[]>([])
   const [ver3d, setVer3d] = useState<string | null>(null)
+  // PR 3 (curador): publicar a própria pintura pessoal no acervo oficial
+  const [publicando, setPublicando] = useState<string | null>(null)
+  const [recadoPublicar, setRecadoPublicar] = useState('')
+  async function publicarNoAcervo(nome: string) {
+    setRecadoPublicar('')
+    setPublicando(nome)
+    try {
+      const r = await publicarSegmentacaoPessoal(curationId, nome)
+      setRecadoPublicar(t('tres.publicadoOk', { nome: r.nome, total: r.publicadas }))
+    } catch (e) {
+      setRecadoPublicar((e as Error).message)
+    } finally {
+      setPublicando(null)
+    }
+  }
   const gruposTc = agruparPorEstrutura(todasTc)
   const [carregando, setCarregando] = useState(true)
   const [ativoId, setAtivoId] = useState<number | null>(null)
@@ -1107,6 +1126,19 @@ function PintorSegmentacaoImpl({
                     >
                       3D
                     </button>
+                    {/* PR 3 (curador): publicar a própria pintura pessoal no acervo oficial */}
+                    {podePublicar && pessoal && (
+                      <button
+                        type="button"
+                        onClick={() => void publicarNoAcervo(g.nome)}
+                        disabled={publicando === g.nome}
+                        className="rounded-lg bg-emerald-600 px-1.5 py-0.5 font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                        title={t('tres.publicarDica', { nome: g.nome })}
+                        aria-label={t('tres.publicar', { nome: g.nome })}
+                      >
+                        {publicando === g.nome ? t('tres.publicando') : t('tres.publicarBotao')}
+                      </button>
+                    )}
                   </li>
                 )
               })}
@@ -1182,6 +1214,7 @@ function PintorSegmentacaoImpl({
         )}
         <p className="text-[11px] leading-snug text-slate-500">{t('ajuda')}</p>
       </div>
+      {recadoPublicar && <p role="status" className="px-2 py-1 text-[11px] text-emerald-200">{recadoPublicar}</p>}
       {ver3d && <Estrutura3d curationId={curationId} nome={ver3d} onFechar={() => setVer3d(null)} pessoal={pessoal} />}
     </div>
   )
