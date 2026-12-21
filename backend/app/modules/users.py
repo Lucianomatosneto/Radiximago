@@ -20,10 +20,14 @@ class UserRole(str, enum.Enum):
 
 
 class Plano(str, enum.Enum):
-    """Plano de assinatura, SEPARADO do perfil (20/12/2026, Fluxo de Acesso v6).
-    'pago' = acesso total, sem cota; 'free' = usuario publico com cota."""
+    """Plano de assinatura, SEPARADO do perfil (20/12/2026, Fluxo de Acesso v6;
+    3 niveis em 21/12/2026 - DECISAO_planos_3_niveis_workstation).
+    - 'free'        = usuario publico, so Nativo em leitura + download com cota;
+    - 'pago'        = + paint simples + curadoria + download ilimitado;
+    - 'workstation' = + Estacao profissional (paint completo + volumetria)."""
     free = "free"
     pago = "pago"
+    workstation = "workstation"
 
 
 class User(Base):
@@ -48,7 +52,8 @@ class User(Base):
     # do perfil. 'pago' = acesso total/sem cota (default das contas existentes e
     # institucionais, para nao quebrar o acesso atual); 'free' = usuario publico,
     # com cota de download. 'plano_desde' ancora o calculo mensal da cota do Free.
-    plano: Mapped[str] = mapped_column(String(10), nullable=False, default="pago", server_default="pago")
+    # 21/12/2026: alargado de String(10) para 20 — "workstation" tem 11 caracteres.
+    plano: Mapped[str] = mapped_column(String(20), nullable=False, default="pago", server_default="pago")
     plano_desde: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Foto de perfil: autoatendimento (o proprio usuario troca a sua, ver
     # POST/DELETE /users/me/avatar) - caminho relativo servido em /uploads.

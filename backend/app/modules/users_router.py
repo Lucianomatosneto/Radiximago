@@ -653,8 +653,12 @@ def definir_plano(
     usuario (free | pago). Util para gestao manual e para testar as cotas
     enquanto o pagamento automatico (PR 2) nao esta no ar. 'plano_desde' ancora
     o calculo mensal da cota do Free, e so e definido ao ENTRAR no Free."""
-    if dados.plano not in ("free", "pago"):
-        raise HTTPException(status_code=422, detail="Plano invalido. Use 'free' ou 'pago'.")
+    from app.modules.planos import PLANOS_VALIDOS
+    if dados.plano not in PLANOS_VALIDOS:
+        raise HTTPException(
+            status_code=422,
+            detail="Plano invalido. Use 'free', 'pago' ou 'workstation'.",
+        )
     alvo = db.get(User, user_id)
     if alvo is None or alvo.excluido:
         raise HTTPException(status_code=404, detail="Usuario nao encontrado.")
