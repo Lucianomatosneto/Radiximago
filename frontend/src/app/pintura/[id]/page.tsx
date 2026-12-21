@@ -13,6 +13,8 @@ import { ArrowLeft } from 'lucide-react'
 import { useVerificarSessao } from '../../../lib/useVerificarSessao'
 import { planoPeloMenos } from '../../../lib/sessao'
 import AvisoSemConexao from '../../../components/AvisoSemConexao'
+import Sidebar from '../../../components/Sidebar'
+import Topbar from '../../../components/Topbar'
 
 // o pintor usa canvas; só no navegador
 const MarcadorTomografia = dynamic(() => import('../../../components/curadoria/MarcadorTomografia'), { ssr: false })
@@ -55,23 +57,29 @@ function Pagina() {
   }
 
   return (
-    <main className="flex h-screen flex-col gap-2 bg-base p-3">
-      <header className="flex items-center gap-2">
-        <button type="button" onClick={voltar} aria-label={t('voltar')} className="rounded-md p-1.5 text-ink-2 hover:bg-white/5 hover:text-ink">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        </button>
-        <h1 className="text-sm font-semibold text-ink">{t('titulo')}</h1>
-      </header>
-      <div className="min-h-0 flex-1">
-        <MarcadorTomografia
-          orthancReferenceId={ref}
-          curationId={curationId}
-          pessoal
-          podePublicar={podePublicar}
-          podeVolumetria
-        />
+    <div className="flex h-screen bg-base">
+      <Sidebar recolhivel />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Topbar />
+        <main className="flex min-h-0 flex-1 flex-col gap-2 p-3">
+          <header className="flex items-center gap-2">
+            <button type="button" onClick={voltar} aria-label={t('voltar')} className="rounded-md p-1.5 text-ink-2 hover:bg-white/5 hover:text-ink">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <h1 className="text-sm font-semibold text-ink">{t('titulo')}</h1>
+          </header>
+          <div className="min-h-0 flex-1">
+            <MarcadorTomografia
+              orthancReferenceId={ref}
+              curationId={curationId}
+              pessoal
+              podePublicar={podePublicar}
+              podeVolumetria
+            />
+          </div>
+        </main>
       </div>
-    </main>
+    </div>
   )
 }
 
