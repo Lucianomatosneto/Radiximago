@@ -511,7 +511,11 @@ export default function VisualizacaoSelecionadas({
               // (as ferramentas aparecem no topo do proprio quadro). Os demais
               // quadros seguem como imagem estatica, clicavel para escolher.
               // Pedido 14/12 (opcao A: so o quadro em foco com as ferramentas).
-              const estudoNativo = escolhidaAgora && !ehVolumetrica(it) ? estudoDe(it.viewer_url) : null
+              // 20/12/2026 (pedido do Luciano): o volumétrico (tomografia/
+              // ressonância) também abre no visor NATIVO, com os ícones e a barra
+              // de rolagem dos cortes — não mais só "use o Image Studio". A pintura
+              // segue sendo 2D (ativo2d exclui o volumétrico).
+              const estudoNativo = escolhidaAgora ? estudoDe(it.viewer_url) : null
               if (estudoNativo) {
                 return (
                   <div

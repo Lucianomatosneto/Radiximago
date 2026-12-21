@@ -961,6 +961,7 @@
       "mover": "Mover",
       "zoom": "Zoom",
       "cortes": "Pasar imágenes",
+      "cortesBarra": "Pasar los cortes (corte {atual} de {total})",
       "regua": "Regla",
       "angulo": "Ángulo",
       "forma": {

@@ -961,6 +961,7 @@
       "mover": "Déplacer",
       "zoom": "Zoom",
       "cortes": "Faire défiler les images",
+      "cortesBarra": "Faire défiler les coupes (coupe {atual} sur {total})",
       "regua": "Règle",
       "angulo": "Angle",
       "forma": {
