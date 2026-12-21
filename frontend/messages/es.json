@@ -2970,6 +2970,23 @@
       "publicarDica": "Publicar {nome} en el acervo oficial (todos lo verán); tu copia personal se mantiene",
       "publicando": "publicando…",
       "publicadoOk": "'{nome}' publicada en el acervo ({total})"
+    },
+    "limiar": {
+      "titulo": "Densidad (HU)",
+      "dica": "Dentro del área pintada de «{nome}», el volumen cuenta solo los vóxeles con densidad (HU) en este rango. La pintura no cambia.",
+      "min": "Mínimo",
+      "max": "Máximo",
+      "osso": "Hueso",
+      "ossoDica": "Rango típico de hueso/diente (300 a 3071 HU)",
+      "aplicar": "Aplicar al volumen",
+      "aplicando": "Aplicando…",
+      "semFiltro": "Sin filtro",
+      "semFiltroDica": "Quita el rango: el volumen vuelve a contar toda el área pintada",
+      "volume": "Volumen",
+      "calculando": "calculando…",
+      "cm3": "{cm3} cm³",
+      "faltaFaixa": "Rellena el mínimo y el máximo (HU), o usa «Sin filtro».",
+      "minMaior": "El mínimo no puede ser mayor que el máximo."
     }
   },
   "BuscaTermos": {

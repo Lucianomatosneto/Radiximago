@@ -697,6 +697,8 @@ function PesquisaConteudo() {
     .filter(({ imagem }) => selecionados.includes(imagem.curation_id))
     .map(({ imagem, numero }) => ({
       curation_id: imagem.curation_id,
+      // 21/12/2026: necessário para o modo Pintura da Estação (sem ele, temPintura=false)
+      orthanc_reference_id: imagem.orthanc_reference_id,
       numero,
       descricao_didatica: imagem.descricao_didatica,
       tipo_radiografia: imagem.tipo_radiografia,

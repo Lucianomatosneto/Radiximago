@@ -19,7 +19,7 @@ import {
   type Segmentacao,
   type TipoEstrutura,
 } from '../../lib/segmentacoes'
-import { agruparPorEstrutura, chaveDaEstrutura } from '../../lib/segmentacao3d'
+import { agruparPorEstrutura, chaveDaEstrutura, buscarVolumeEstrutura, type VolumeEstrutura } from '../../lib/segmentacao3d'
 import Estrutura3d from './Estrutura3d'
 import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
 import {
@@ -193,6 +193,13 @@ function PintorSegmentacaoImpl({
   const [tipoNovo, setTipoNovo] = useState<TipoEstrutura>('dente')
   const [denteNovo, setDenteNovo] = useState<number | ''>(dentesFicha[0] ?? '')
   const [criando, setCriando] = useState(false)
+  // PRECISÃO POR DENSIDADE (HU) — 21/12/2026, opção A: a faixa refina o VOLUME
+  // no cálculo (a pintura não muda). Grava limiar_min/limiar_max na estrutura.
+  const [limMin, setLimMin] = useState('')
+  const [limMax, setLimMax] = useState('')
+  const [aplicandoLimiar, setAplicandoLimiar] = useState(false)
+  const [volInfo, setVolInfo] = useState<VolumeEstrutura | null>(null)
+  const [volCarregando, setVolCarregando] = useState(false)
 
   const areaRef = useRef<HTMLDivElement>(null)
   const caixaRef = useRef<HTMLDivElement>(null)
@@ -836,6 +843,64 @@ function PintorSegmentacaoImpl({
   // ---------------------------------------------------------------- tela
   const dentesOrdenados = [...dentesFicha, ...TODOS_OS_DENTES.filter((d) => !dentesFicha.includes(d))]
   const ativo = segs.find((s) => s.id === ativoId) ?? null
+
+  // ----- PRECISÃO POR DENSIDADE (HU) — só na tomografia e no plano Workstation
+  const mostraLimiar = !!planoTc && podeVolumetria && !!ativo
+  // sincroniza os campos com o limiar já salvo da estrutura ativa (qualquer corte dela)
+  useEffect(() => {
+    if (!mostraLimiar || !ativo) return
+    const linha = todasTc.find((s) => s.nome === ativo.nome && (typeof s.limiar_min === 'number' || typeof s.limiar_max === 'number'))
+    setLimMin(typeof linha?.limiar_min === 'number' ? String(linha.limiar_min) : '')
+    setLimMax(typeof linha?.limiar_max === 'number' ? String(linha.limiar_max) : '')
+    setVolInfo(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ativo?.nome, mostraLimiar])
+
+  async function atualizarVolume(nome: string) {
+    setVolCarregando(true)
+    const v = await buscarVolumeEstrutura(curationId, nome, pessoal).catch(() => null)
+    setVolInfo(v)
+    setVolCarregando(false)
+  }
+
+  async function aplicarLimiar(semFiltro: boolean) {
+    if (!ativo) return
+    const nome = ativo.nome
+    const lmin = limMin.trim() === '' ? null : Number(limMin)
+    const lmax = limMax.trim() === '' ? null : Number(limMax)
+    if (!semFiltro) {
+      if (lmin === null || lmax === null || Number.isNaN(lmin) || Number.isNaN(lmax)) {
+        setAviso(t('limiar.faltaFaixa'))
+        return
+      }
+      if (lmin > lmax) {
+        setAviso(t('limiar.minMaior'))
+        return
+      }
+    }
+    const alvos = todasTc.filter((s) => s.nome === nome)
+    setAplicandoLimiar(true)
+    setAviso('')
+    setErro('')
+    try {
+      for (const s of alvos) {
+        await apiSeg.alterar(s.id, semFiltro ? { sem_limiar: true } : { limiar_min: lmin as number, limiar_max: lmax as number })
+      }
+      const patch = (lista: Segmentacao[]) =>
+        lista.map((s) => (s.nome === nome ? { ...s, limiar_min: semFiltro ? null : lmin, limiar_max: semFiltro ? null : lmax } : s))
+      setTodasTc(patch)
+      setSegs(patch)
+      if (semFiltro) {
+        setLimMin('')
+        setLimMax('')
+      }
+      await atualizarVolume(nome)
+    } catch (e) {
+      setErro((e as Error).message)
+    } finally {
+      setAplicandoLimiar(false)
+    }
+  }
   const usaPincel = ferramenta === 'pincel' || ferramenta === 'inteligente'
   const FERRAMENTAS: { id: Ferramenta; icone: string; tecla: string }[] = [
     { id: 'pontos', icone: '⦿', tecla: 'P' },
@@ -1200,6 +1265,57 @@ function PintorSegmentacaoImpl({
                 )
               })}
             </ul>
+          </section>
+        )}
+
+        {mostraLimiar && ativo && (
+          <section className="space-y-1.5 rounded-lg border border-base-border p-2" aria-label={t('limiar.titulo')}>
+            <h3 className="font-semibold text-ink">{t('limiar.titulo')}</h3>
+            <p className="text-[11px] leading-snug text-slate-500">{t('limiar.dica', { nome: ativo.nome })}</p>
+            <div className="flex items-end gap-1.5">
+              <label className="flex-1 text-[11px] text-slate-500">
+                {t('limiar.min')}
+                <input
+                  type="number"
+                  value={limMin}
+                  onChange={(e) => setLimMin(e.target.value)}
+                  placeholder="HU"
+                  className="mt-0.5 w-full rounded-md border border-base-border bg-base px-1.5 py-1 text-ink"
+                />
+              </label>
+              <label className="flex-1 text-[11px] text-slate-500">
+                {t('limiar.max')}
+                <input
+                  type="number"
+                  value={limMax}
+                  onChange={(e) => setLimMax(e.target.value)}
+                  placeholder="HU"
+                  className="mt-0.5 w-full rounded-md border border-base-border bg-base px-1.5 py-1 text-ink"
+                />
+              </label>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <button type="button" className={chip(false)} onClick={() => { setLimMin('300'); setLimMax('3071') }} title={t('limiar.ossoDica')}>
+                {t('limiar.osso')}
+              </button>
+              <button
+                type="button"
+                className="flex-1 rounded-lg bg-brand px-2 py-1 font-semibold text-white hover:bg-brand-hover disabled:opacity-40"
+                onClick={() => void aplicarLimiar(false)}
+                disabled={aplicandoLimiar}
+              >
+                {aplicandoLimiar ? t('limiar.aplicando') : t('limiar.aplicar')}
+              </button>
+              <button type="button" className={`${chip(false)} disabled:opacity-40`} onClick={() => void aplicarLimiar(true)} disabled={aplicandoLimiar} title={t('limiar.semFiltroDica')}>
+                {t('limiar.semFiltro')}
+              </button>
+            </div>
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="text-slate-500">{t('limiar.volume')}</span>
+              <span className="font-semibold text-ink">
+                {volCarregando ? t('limiar.calculando') : volInfo ? t('limiar.cm3', { cm3: volInfo.volume_cm3 }) : '—'}
+              </span>
+            </div>
           </section>
         )}
 

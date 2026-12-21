@@ -625,6 +625,40 @@ describe('no corte da tomografia', () => {
     expect(s.alteracoes()[0].corpo).toMatchObject({ nome: 'Dente 36', cor: '#cc79a7' })
   })
 
+  it('densidade (HU): aplica a faixa em todos os cortes da estrutura e mostra o volume; "Sem filtro" limpa', async () => {
+    // 21/12/2026 (opção A): a faixa de HU grava limiar_min/max em TODAS as linhas
+    // da estrutura (todos os cortes) e o volume é recalculado no servidor.
+    const usuario = userEvent.setup()
+    const s = servidor([NO_CORTE, OUTRO_CORTE, RX], {
+      'GET /reconstrucao/55/plano.png?*': { corpo: {} },
+      'GET /segmentacoes/ficha/1/estrutura-volume?*': { corpo: { volume_mm3: 1234.5, volume_cm3: 1.234, uso: 'ensino_pesquisa' } },
+    })
+    montarTela(
+      <PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[]}
+        urlImagem="http://api.teste/reconstrucao/55/plano.png?plano=sagital&indice=35"
+        corteTc={{ plano: 'sagital', corte: 35 }} podeVolumetria />,
+    )
+    await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    const painel = screen.getByRole('region', { name: 'Densidade (HU)' })
+    // preset "Osso" preenche 300..3071
+    await usuario.click(within(painel).getByRole('button', { name: 'Osso' }))
+    await usuario.click(within(painel).getByRole('button', { name: 'Aplicar ao volume' }))
+    // PATCH nas DUAS linhas da estrutura "Lesão" (cortes 35 e 36)
+    await waitFor(() => {
+      const limiares = s.alteracoes().filter((p) => p.metodo === 'PATCH' && (p.corpo as { limiar_min?: number }).limiar_min !== undefined)
+      expect(limiares.map((p) => p.caminho).sort()).toEqual(['/segmentacoes/11', '/segmentacoes/12'])
+      expect(limiares[0].corpo).toMatchObject({ limiar_min: 300, limiar_max: 3071 })
+    })
+    // o volume recalculado aparece
+    await waitFor(() => expect(within(painel).getByText('1.234 cm³')).toBeTruthy())
+    // "Sem filtro" grava sem_limiar nas duas linhas
+    await usuario.click(within(painel).getByRole('button', { name: 'Sem filtro' }))
+    await waitFor(() => {
+      const limpos = s.alteracoes().filter((p) => p.metodo === 'PATCH' && (p.corpo as { sem_limiar?: boolean }).sem_limiar)
+      expect(limpos.map((p) => p.caminho).sort()).toEqual(['/segmentacoes/11', '/segmentacoes/12'])
+    })
+  })
+
   it('modo paint da Estação: desenha a estrutura reprojetada (reslice) por baixo da pintura', async () => {
     // 21/12/2026: com mostrarReslice (camada pessoal), busca a secção da estrutura
     // no corte atual e sobrepõe por baixo da pintura — assim pintar num plano

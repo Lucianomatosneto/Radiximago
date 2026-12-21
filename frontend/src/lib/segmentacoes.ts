@@ -23,6 +23,10 @@ export interface Segmentacao {
   /** tomografia (24/11/2026): o corte pintado; null = radiografia */
   plano?: 'axial' | 'sagital' | 'coronal' | null
   corte?: number | null
+  /** precisão semiautomática (21/12/2026): faixa de densidade (HU) que refina o
+   *  VOLUME no cálculo (a pintura não muda). Nulo = sem filtro. */
+  limiar_min?: number | null
+  limiar_max?: number | null
 }
 
 const API = process.env.NEXT_PUBLIC_API_URL
@@ -86,7 +90,7 @@ export async function criarSegmentacao(
 
 export async function alterarSegmentacao(
   id: number,
-  dados: Partial<{ nome: string; dente: number; sem_dente: boolean; cor: string; mascara: string }>
+  dados: Partial<{ nome: string; dente: number; sem_dente: boolean; cor: string; mascara: string; limiar_min: number | null; limiar_max: number | null; sem_limiar: boolean }>
 ): Promise<Segmentacao> {
   const r = await fetchOuNulo(`${API}/segmentacoes/${id}`, {
     method: 'PATCH',
@@ -132,7 +136,7 @@ export async function criarSegmentacaoPessoal(
 
 export async function alterarSegmentacaoPessoal(
   id: number,
-  dados: Partial<{ nome: string; dente: number; sem_dente: boolean; cor: string; mascara: string }>
+  dados: Partial<{ nome: string; dente: number; sem_dente: boolean; cor: string; mascara: string; limiar_min: number | null; limiar_max: number | null; sem_limiar: boolean }>
 ): Promise<Segmentacao> {
   const r = await fetchOuNulo(`${API_PESSOAL}/${id}`, {
     method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados),

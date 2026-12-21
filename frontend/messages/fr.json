@@ -2970,6 +2970,23 @@
       "publicarDica": "Publier {nome} dans le fonds officiel (tout le monde le voit) ; votre copie personnelle est conservée",
       "publicando": "publication…",
       "publicadoOk": "'{nome}' publiée dans le fonds ({total})"
+    },
+    "limiar": {
+      "titulo": "Densité (HU)",
+      "dica": "Dans la zone peinte de « {nome} », le volume ne compte que les voxels dont la densité (HU) est dans cette plage. La peinture ne change pas.",
+      "min": "Minimum",
+      "max": "Maximum",
+      "osso": "Os",
+      "ossoDica": "Plage typique os/dent (300 à 3071 HU)",
+      "aplicar": "Appliquer au volume",
+      "aplicando": "Application…",
+      "semFiltro": "Sans filtre",
+      "semFiltroDica": "Retire la plage : le volume recompte toute la zone peinte",
+      "volume": "Volume",
+      "calculando": "calcul…",
+      "cm3": "{cm3} cm³",
+      "faltaFaixa": "Renseignez le minimum et le maximum (HU), ou utilisez « Sans filtre ».",
+      "minMaior": "Le minimum ne peut pas être supérieur au maximum."
     }
   },
   "BuscaTermos": {
