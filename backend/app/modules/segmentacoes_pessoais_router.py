@@ -69,6 +69,8 @@ def _saida(s: SegmentacaoPessoal) -> dict:
         "mascara": mascara_para_exibir(s.mascara),
         "plano": s.plano,
         "corte": s.corte,
+        "limiar_min": s.limiar_min,
+        "limiar_max": s.limiar_max,
         "pessoal": True,
         "atualizado_em": s.atualizado_em.isoformat() if s.atualizado_em else None,
     }
@@ -120,6 +122,7 @@ def criar(
     nova = SegmentacaoPessoal(
         usuario_id=usuario.id, curation_id=ficha.id, nome=dados.nome.strip(), dente=dados.dente, cor=dados.cor,
         mascara=png, largura=largura, altura=altura, plano=dados.plano, corte=dados.corte,
+        limiar_min=dados.limiar_min, limiar_max=dados.limiar_max,
     )
     db.add(nova)
     db.flush()
@@ -167,6 +170,17 @@ def alterar(
         png, largura, altura = _sanitizar(dados.mascara)
         s.mascara, s.largura, s.altura = png, largura, altura
         mudou.append(f"pintura ({pixels_pintados(png)} pixels)")
+    if dados.sem_limiar:
+        if s.limiar_min is not None or s.limiar_max is not None:
+            s.limiar_min, s.limiar_max = None, None
+            mudou.append("limiar removido")
+    else:
+        if dados.limiar_min is not None and dados.limiar_min != s.limiar_min:
+            s.limiar_min = dados.limiar_min
+            mudou.append("limiar_min")
+        if dados.limiar_max is not None and dados.limiar_max != s.limiar_max:
+            s.limiar_max = dados.limiar_max
+            mudou.append("limiar_max")
     if mudou:
         _registrar_auditoria(
             db, usuario.id, "segmentacao_pessoal_alterada", s.curation_id, "sucesso",
