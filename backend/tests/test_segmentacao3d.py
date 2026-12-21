@@ -196,6 +196,44 @@ def test_rota_estudante_workstation_ve_3d_da_ficha_aprovada(client, db, criar_us
     assert client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36"}, headers=he).status_code == 200
 
 
+def test_reslice_poe_a_seccao_no_lugar_certo_em_cada_plano():
+    # 21/12/2026 (modo paint da Estação): a secção do volume em cada plano é o
+    # inverso de fatia_no_grid (sagital/coronal com o z desvirado para a tela).
+    vol = np.zeros((10, 8, 12), dtype=bool)  # (cortes=z, linhas=y, colunas=x)
+    vol[3, 2, 5] = True
+    ax = s3.reslice(vol, "axial", 3)
+    assert ax.shape == (8, 12) and ax[2, 5] and ax.sum() == 1
+    sg = s3.reslice(vol, "sagital", 5)
+    assert sg.shape == (10, 8) and sg[10 - 1 - 3, 2] and sg.sum() == 1  # z de cima p/ baixo
+    co = s3.reslice(vol, "coronal", 2)
+    assert co.shape == (10, 12) and co[10 - 1 - 3, 5] and co.sum() == 1
+    # corte vazio -> nada; corte fora -> erro
+    assert s3.reslice(vol, "axial", 4).sum() == 0
+    with pytest.raises(ValueError):
+        s3.reslice(vol, "sagital", 99)
+
+
+def test_reslice_axial_bate_com_a_pintura_axial():
+    # pintar um corte axial e reslice no mesmo corte devolve a mesma marca
+    m = _m(8, 12, (2, 4, 5, 7))
+    vol = s3.montar_volume([s3.FatiaPintada("axial", 3, m)], GRADE)
+    secao = s3.reslice(vol, "axial", 3)
+    assert np.array_equal(secao, m)
+    assert s3.reslice(vol, "axial", 0).sum() == 0
+
+
+def test_mascara_para_png_colorida_e_transparente_fora():
+    m = np.zeros((4, 6), dtype=bool)
+    m[1, 2] = True
+    png = s3.mascara_para_png_colorida(m, "#56b4e9", alfa=150)
+    from PIL import Image as _Img
+    import io as _io
+    img = np.asarray(_Img.open(_io.BytesIO(png)).convert("RGBA"))
+    assert img.shape == (4, 6, 4)
+    assert tuple(img[1, 2]) == (86, 180, 233, 150)  # cor da estrutura
+    assert img[0, 0, 3] == 0  # fora = transparente
+
+
 def test_origem_paciente_so_com_cortes_axiais_retos():
     from app.modules.segmentacoes_router import _origem_paciente
 
@@ -245,6 +283,42 @@ def _pintar_pessoal(client, h, ficha_id, nome, corte, caixa):
     corpo = {"nome": nome, "dente": 36, "cor": "#56b4e9", "mascara": _png(largura=12, altura=8, caixa=caixa), "plano": "axial", "corte": corte}
     r = client.post(f"/segmentacoes-pessoais/ficha/{ficha_id}", json=corpo, headers=h)
     assert r.status_code == 201, r.text
+
+
+def test_endpoint_reslice_mostra_a_estrutura_nos_tres_planos(client, db, criar_usuario, criar_ficha, tomografia_simulada):
+    # 21/12/2026 (modo paint da Estação): pinta um corte axial e pede a secção
+    # da estrutura em cada plano — PNG com pixels no plano certo.
+    import io as _io
+    import numpy as _np
+    from PIL import Image as _Img
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)  # curador (equipe, isenta do plano)
+    _pintar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6))
+
+    def secao(plano, corte):
+        r = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura-reslice",
+                       params={"nome": "Dente 36", "plano": plano, "corte": corte}, headers=h)
+        assert r.status_code == 200, r.text
+        assert r.headers["content-type"] == "image/png"
+        return _np.asarray(_Img.open(_io.BytesIO(r.content)).convert("RGBA"))
+
+    # no corte axial pintado há pixels; num corte axial vazio, nada
+    assert secao("axial", 2)[..., 3].sum() > 0
+    assert secao("axial", 0)[..., 3].sum() == 0
+    # a estrutura também aparece nas vistas sagital e coronal (reprojetada)
+    assert secao("sagital", 5)[..., 3].sum() > 0
+    assert secao("coronal", 3)[..., 3].sum() > 0
+    # plano inválido -> 422
+    assert client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura-reslice",
+                      params={"nome": "Dente 36", "plano": "obliquo", "corte": 0}, headers=h).status_code == 422
+
+
+def test_endpoint_reslice_exige_workstation(client, db, criar_usuario, criar_ficha, tomografia_simulada):
+    ficha = criar_ficha(status=StatusCuradoria.APROVADA.value, tipo_radiografia="tomografia")
+    hp = _auth_plano(client, db, criar_usuario, UserRole.professor, "pago")
+    r = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura-reslice",
+                   params={"nome": "Dente 36", "plano": "axial", "corte": 0}, headers=hp)
+    assert r.status_code == 403, r.text
 
 
 def test_volumetria_na_camada_pessoal(client, db, criar_usuario, criar_ficha, tomografia_simulada):
