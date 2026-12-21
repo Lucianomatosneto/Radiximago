@@ -20,7 +20,7 @@ const INFO = (meu_plano = 'pago') => ({
   moeda: 'BRL',
   meu_plano,
   individual: { preco_mensal: 29.9 },
-  workstation: { preco_mensal: 120, preco_parceira: 60 },
+  workstation: { preco_mensal: 120, preco_parceira: 60, sou_parceiro: false, meu_preco: 120 },
   estudante_institucional: { preco_mensal: 14.9, preco_anual: 178.8, ciclo: 'anual' },
   institucional: { contato: 'contato@radiximago.com.br' },
   cota_free: { img_2d_mes: 10, tcrm_mes1: 3, tcrm_demais: 2 },

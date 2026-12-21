@@ -4062,7 +4062,15 @@
     "vinculadas": "{n, plural, one {# conta ligada} other {# contas ligadas}} à instituição.",
     "erroVincular": "Marque ao menos um texto e escolha a instituição.",
     "erroCarregar": "Não foi possível carregar as informações.",
-    "erroSalvar": "Não foi possível salvar."
+    "erroSalvar": "Não foi possível salvar.",
+    "parceiraMarcar": "Marcar como parceira",
+    "parceiraRemover": "Remover parceira",
+    "parceiraSelo": "Parceira",
+    "parceiraMarcarTitulo": "Marcar {nome} como parceira?",
+    "parceiraRemoverTitulo": "Remover {nome} das parceiras?",
+    "parceiraTexto": "Os membros de instituições parceiras pagam metade no plano Workstation.",
+    "parceiraMarcada": "Instituição marcada como parceira.",
+    "parceiraRemovida": "Instituição não é mais parceira."
   },
   "MinhaInstituicao": {
     "subtitulo": "Você gerencia o acesso das pessoas desta instituição: estudantes, professores, curadores e pesquisadores.",
@@ -5375,6 +5383,7 @@
     "wsParceira": "Instituições parceiras: {valor} (50% de desconto).",
     "benWsTudoPago": "Tudo do plano Individual",
     "benEstacaoPro": "Estação de trabalho profissional, com 3D completo",
-    "benVolumetria": "Volumetria: volume, subtração e extração de estruturas"
+    "benVolumetria": "Volumetria: volume, subtração e extração de estruturas",
+    "wsVoceParceira": "Sua instituição é parceira: você tem direito ao preço com desconto."
   }
 }

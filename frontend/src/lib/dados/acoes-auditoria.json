@@ -594,6 +594,11 @@
           "en": "Institution edited"
         },
         {
+          "valor": "instituicao_parceira_alterada",
+          "pt": "Instituição marcada como parceira (ou desmarcada)",
+          "en": "Institution marked as partner (or unmarked)"
+        },
+        {
           "valor": "suspensao_instituicao",
           "pt": "Instituição suspensa",
           "en": "Institution suspended"
@@ -1363,7 +1368,8 @@
       "sugestao_andamento_alterado": "Estado de la sugerencia modificado",
       "vocabulario_revisao_independente": "Dictamen de revisión independiente (kappa)",
       "vocabulario_sinonimos_idioma": "Idioma de los sinónimos completado",
-      "vocabulario_definicao_idioma": "Definición del término en un idioma"
+      "vocabulario_definicao_idioma": "Definición del término en un idioma",
+      "instituicao_parceira_alterada": "Institución marcada como socia (o desmarcada)"
     }
   },
   "fr": {
@@ -1608,7 +1614,8 @@
       "sugestao_andamento_alterado": "Statut de la suggestion modifié",
       "vocabulario_revisao_independente": "Avis de révision indépendante (kappa)",
       "vocabulario_sinonimos_idioma": "Langue des synonymes renseignée",
-      "vocabulario_definicao_idioma": "Définition du terme dans une langue"
+      "vocabulario_definicao_idioma": "Définition du terme dans une langue",
+      "instituicao_parceira_alterada": "Établissement marqué comme partenaire (ou retiré)"
     }
   }
 }
