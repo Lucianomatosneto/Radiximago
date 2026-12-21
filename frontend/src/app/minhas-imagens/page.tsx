@@ -46,6 +46,7 @@ import { Star } from 'lucide-react'
 
 interface ImagemSalva {
   curation_id: number
+  orthanc_reference_id?: number
   tipo_radiografia: string | null
   /** nº real de cortes do exame (1 = 2D; >1 = volume) - decide o visor */
   cortes?: number | null
@@ -310,6 +311,7 @@ export default function MinhasImagensPage() {
 
   const paraVisualizador = (i: ImagemSalva, numero: number): ItemSequencia => ({
     curation_id: i.curation_id,
+    orthanc_reference_id: i.orthanc_reference_id,
     numero,
     descricao_didatica: i.descricao_didatica,
     tipo_radiografia: i.tipo_radiografia,
