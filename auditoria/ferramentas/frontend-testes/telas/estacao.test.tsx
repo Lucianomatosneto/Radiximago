@@ -152,6 +152,14 @@ vi.mock('../../../../frontend/src/lib/estacao/dados', () => ({
   eVolume: (s: { cortes: number; modalidade: string }) => s.cortes >= 10 && s.modalidade === 'CT',
 }))
 
+// o pintor de tomografia tem teste próprio; aqui vira um stub que registra os props
+vi.mock('../../../../frontend/src/components/curadoria/MarcadorTomografia', () => ({
+  default: (p: { orthancReferenceId: number; curationId?: number; pessoal?: boolean; podePublicar?: boolean }) => (
+    <div data-testid="stub-pintor" data-ref={p.orthancReferenceId} data-curation={p.curationId}
+         data-pessoal={String(!!p.pessoal)} data-publicar={String(!!p.podePublicar)} />
+  ),
+}))
+
 const SERIES = [
   { uid: '1.2.3.1', numero: 1, modalidade: 'CT', cortes: 128, descricao: 'volume' },
   { uid: '1.2.3.2', numero: 2, modalidade: 'CT', cortes: 300, descricao: 'volume fino' },
@@ -548,6 +556,28 @@ it('estudo sem volume, sem permissao e falha ao carregar', async () => {
   motor.falhaAbrir = 'falha-dicomweb'
   montarTela(<EstacaoTrabalho estudo="1.2.3" onVoltar={() => undefined} />)
   expect((await screen.findByRole('alert')).textContent).toMatch(/Não foi possível/)
+})
+
+it('modo Pintura (21/12): botão na barra abre o pintor pessoal; apagado fora do Workstation', async () => {
+  // com orthancReferenceId + curationId + Workstation: o botão "Pintura" liga o pintor
+  await abrir({ curationId: 7, orthancReferenceId: 100, podeWorkstation: true, podePublicar: true })
+  const pintura = screen.getByRole('button', { name: 'Pintura' })
+  expect(pintura.className).not.toMatch(/grayscale/)
+  expect(screen.queryByTestId('stub-pintor')).toBeNull()
+  fireEvent.click(pintura)
+  const pintor = await screen.findByTestId('stub-pintor')
+  expect(pintor.dataset.ref).toBe('100')
+  expect(pintor.dataset.curation).toBe('7')
+  expect(pintor.dataset.pessoal).toBe('true')
+  expect(pintor.dataset.publicar).toBe('true')
+  cleanup()
+  // sem Workstation: botão apagado; clicar mostra a mensagem e NÃO abre o pintor
+  await abrir({ curationId: 7, orthancReferenceId: 100, podeWorkstation: false })
+  const pintura2 = screen.getByRole('button', { name: 'Pintura' })
+  expect(pintura2.className).toMatch(/grayscale/)
+  fireEvent.click(pintura2)
+  expect(screen.queryByTestId('stub-pintor')).toBeNull()
+  expect(screen.getByRole('alert').textContent).toMatch(/Workstation/)
 })
 
 // ------------------------------------------------------------------ etapa 1b

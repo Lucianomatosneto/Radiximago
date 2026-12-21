@@ -4974,7 +4974,8 @@
     "nomeMedidaPadrao": "Mesure {n}",
     "infoSerie": "Infos de la série (afficher/masquer)",
     "pintura": "Peinture",
-    "pinturaDica": "Peindre des structures sur la tomographie (usage personnel)"
+    "pinturaDica": "Peindre des structures sur la tomographie (usage personnel)",
+    "pinturaVoltar3d": "Retour à la 3D"
   },
   "Enviar": {
     "botao": "Envoyer",

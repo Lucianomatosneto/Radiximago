@@ -4974,7 +4974,8 @@
     "nomeMedidaPadrao": "Medida {n}",
     "infoSerie": "Informações da série (mostrar/ocultar)",
     "pintura": "Pintura",
-    "pinturaDica": "Pintar estruturas na tomografia (seu uso)"
+    "pinturaDica": "Pintar estruturas na tomografia (seu uso)",
+    "pinturaVoltar3d": "Voltar ao 3D"
   },
   "Enviar": {
     "botao": "Enviar",

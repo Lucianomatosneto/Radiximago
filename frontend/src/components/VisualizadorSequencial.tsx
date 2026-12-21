@@ -32,7 +32,6 @@ import { textoMarcacao } from '../lib/descricaoCuradoria'
 import { girarMarcacoes } from '../lib/orientacao'
 import { useSessaoAtual } from '../lib/useVerificarSessao'
 import { planoPeloMenos } from '../lib/sessao'
-import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from './RecadoPlano'
 import { errouServidor, lerComRepeticao } from '../lib/repetir'
 import { useConfirmacao } from './useConfirmacao'
 
@@ -153,9 +152,9 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   // so com a sessao confirmada pelo servidor (Fase 3e)
   const sessaoAtual = useSessaoAtual()
   const podeSalvarGiro = !!sessaoAtual && ['administrador', 'suporte', 'curador'].includes(sessaoAtual.perfil)
-  // 21/12/2026: pintura profissional de tomografia é do plano Workstation.
+  // 21/12/2026: pintura profissional de tomografia é do plano Workstation
+  // (passada à Estação, que tem o modo "Pintura" dentro dela).
   const podeWorkstation = planoPeloMenos(sessaoAtual, 'workstation')
-  const { recado: recadoPlano, avisar: avisarPlano, limpar: limparRecadoPlano } = useRecadoPlano()
   const [salvandoGiro, setSalvandoGiro] = useState(false)
   const [erroGiro, setErroGiro] = useState('')
   const itens = useMemo(
@@ -1050,6 +1049,9 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
           key={atual.curation_id}
           estudo={estudoAtual}
           curationId={atual.curation_id}
+          orthancReferenceId={atual.orthanc_reference_id}
+          podeWorkstation={podeWorkstation}
+          podePublicar={['curador', 'administrador'].includes(String(sessaoAtual?.perfil))}
           serieInicial={serieAtual?.series_instance_uid ?? null}
           podeGerarSerie={['curador', 'administrador'].includes(String(sessaoAtual?.perfil))}
           onVoltar={() => setEstacaoPedida(null)}
@@ -1502,21 +1504,6 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
                     {tEstacao('abrirNaEstacao')}
                   </button>
                 )}
-                {/* 21/12/2026: pintura profissional de tomografia (plano Workstation) */}
-                {estudoAtual && atual.orthanc_reference_id && (
-                  <button
-                    type="button"
-                    onClick={() => (podeWorkstation
-                      ? router.push(`/pintura/${atual.curation_id}?ref=${atual.orthanc_reference_id}`)
-                      : avisarPlano('Workstation'))}
-                    title={tEstacao('pinturaDica')}
-                    data-abrir-pintura
-                    className={`${CLASSE_BOTAO_COMPACTO} ${podeWorkstation ? '' : BOTAO_APAGADO}`}
-                  >
-                    {tEstacao('pintura')}
-                  </button>
-                )}
-                <BannerRecadoPlano recado={recadoPlano} aoFechar={limparRecadoPlano} />
               </>
             ) : (
               // BAIXAR (27/10/2026): menu com "esta imagem" e a prancha
