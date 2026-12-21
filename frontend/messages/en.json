@@ -4194,7 +4194,7 @@
     "erroCarregar": "Could not load the images. Please try again.",
     "erroEstudo": "Address without the CT study.",
     "abrirNaEstacao": "Workstation",
-    "abrirNaEstacaoDica": "Back to the Workstation (the CT screen: full-resolution planes, rotating lines, 3D, measurements and personal folder)",
+    "abrirNaEstacaoDica": "Open the Workstation (the CT screen: full-resolution planes, rotating lines, 3D, measurements and personal folder)",
     "sair": "Sign out",
     "gerar": {
       "dica": "Rotate the lines until the plane is aligned with the structure (e.g. the long axis of the tooth). Slices are parallel to the active view plane ({plano}), from \"From\" to \"To\" (in mm, from the centre), with the thickness and mode chosen above.",
