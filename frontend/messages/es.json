@@ -4550,7 +4550,13 @@
       "subtrairIndisponivel": "Función no disponible por ahora",
       "extrair": "Generar una serie solo de {nome}",
       "extrairUso": "Generar una serie solo de la estructura (densidades reales dentro, aire fuera) y guardar en la carpeta (solo para enseñanza e investigación)",
-      "extraidoOk": "Serie solo de la estructura guardada en tu carpeta ({cortes} cortes con la estructura)"
+      "extraidoOk": "Serie solo de la estructura guardada en tu carpeta ({cortes} cortes con la estructura)",
+      "volumetria": "Volumetría",
+      "volumetriaUso": "Medir, quitar o aislar la estructura (solo para enseñanza e investigación)",
+      "volumetriaMenu": "Volumetría de {nome}",
+      "subtrairMenu": "Quitar del volumen",
+      "extrairMenu": "Solo la estructura",
+      "usoEnsinoPesquisa": "Solo para enseñanza e investigación"
     },
     "inicioFim": {
       "dica": "Pase los cortes hasta el primero que quiere y haga clic en Inicio; después hasta el último y haga clic en Fin. La serie va del Inicio al Fin, en el plano del cuadro.",
