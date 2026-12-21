@@ -1325,18 +1325,6 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             {serieAtual ? t('resumoSerie', { numero: serieAtual.numero ?? '—', cortes: serieAtual.cortes, modalidade: serieAtual.modalidade }) : t('carregando')}
           </p>
         </div>
-        {temPintura && (
-          <button
-            type="button"
-            aria-pressed={modoPintura}
-            onClick={() => (podeWorkstation ? setModoPintura((v) => !v) : avisarPlano('Workstation'))}
-            title={t('pinturaDica')}
-            className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-sm ${modoPintura ? 'border-brand bg-brand/15 text-brand-50' : 'border-white/10 text-slate-300 hover:bg-white/10 hover:text-white'} ${podeWorkstation ? '' : BOTAO_APAGADO}`}
-          >
-            <Paintbrush aria-hidden="true" className="h-4 w-4" />
-            {t('pintura')}
-          </button>
-        )}
         <div role="group" aria-label={t('layouts')} className="mx-auto flex shrink-0 items-center gap-1 rounded-xl border border-white/10 bg-black/20 p-1">
           {LAYOUTS.map(({ chave, icone: Icone, tecla }) => (
             <button
@@ -1406,6 +1394,27 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
 
       {/* ------------------------------------------------ ferramentas */}
       <nav aria-label={t('ferramentas')} className={`flex flex-col items-center gap-1 overflow-y-auto rounded-2xl py-2 ${vidro}`}>
+        {/* 21/12/2026: modo PINTURA (Workstation) junto das ferramentas, onde o
+            usuário procura. Abre a sobreposição de pintura (MarcadorTomografia).
+            Apagado fora do plano Workstation. */}
+        {temPintura && (
+          <>
+            <button
+              type="button"
+              aria-pressed={modoPintura}
+              onClick={() => (podeWorkstation ? setModoPintura((v) => !v) : avisarPlano('Workstation'))}
+              aria-label={t('pinturaDica')}
+              title={t('pinturaDica')}
+              className={`relative flex h-10 w-10 items-center justify-center rounded-xl transition ${FOCO} ${
+                modoPintura ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO
+              } ${podeWorkstation ? '' : BOTAO_APAGADO}`}
+            >
+              {modoPintura && <span aria-hidden="true" className="absolute -left-1 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-brand-300" />}
+              <Paintbrush aria-hidden="true" className="h-[18px] w-[18px]" />
+            </button>
+            <div className="my-1 h-px w-8 bg-white/10" />
+          </>
+        )}
         {/* 05/12/2026: desfazer e refazer sempre a vista (antes so no painel de medidas e no Ctrl+Z) */}
         <button type="button" onClick={desfazer} disabled={!historico.desfazer} aria-label={t('desfazerDica')} title={t('desfazerDica')}
           className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent">

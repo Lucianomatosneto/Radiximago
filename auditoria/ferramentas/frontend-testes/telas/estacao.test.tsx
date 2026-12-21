@@ -559,9 +559,11 @@ it('estudo sem volume, sem permissao e falha ao carregar', async () => {
 })
 
 it('modo Pintura (21/12): botão na barra abre o pintor pessoal; apagado fora do Workstation', async () => {
+  // o botão fica na barra de ferramentas (rótulo = a dica), onde o usuário procura
+  const nomePincel = /Pintar estruturas/
   // com orthancReferenceId + curationId + Workstation: o botão "Pintura" liga o pintor
   await abrir({ curationId: 7, orthancReferenceId: 100, podeWorkstation: true, podePublicar: true })
-  const pintura = screen.getByRole('button', { name: 'Pintura' })
+  const pintura = screen.getByRole('button', { name: nomePincel })
   expect(pintura.className).not.toMatch(/grayscale/)
   expect(screen.queryByTestId('stub-pintor')).toBeNull()
   fireEvent.click(pintura)
@@ -573,7 +575,7 @@ it('modo Pintura (21/12): botão na barra abre o pintor pessoal; apagado fora do
   cleanup()
   // sem Workstation: botão apagado; clicar mostra a mensagem e NÃO abre o pintor
   await abrir({ curationId: 7, orthancReferenceId: 100, podeWorkstation: false })
-  const pintura2 = screen.getByRole('button', { name: 'Pintura' })
+  const pintura2 = screen.getByRole('button', { name: nomePincel })
   expect(pintura2.className).toMatch(/grayscale/)
   fireEvent.click(pintura2)
   expect(screen.queryByTestId('stub-pintor')).toBeNull()
