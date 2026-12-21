@@ -33,7 +33,7 @@ function baixar(url: string, nome: string) {
   a.remove()
 }
 
-export default function Estrutura3d({ curationId, nome, onFechar }: { curationId: number; nome: string; onFechar: () => void }) {
+export default function Estrutura3d({ curationId, nome, onFechar, pessoal = false }: { curationId: number; nome: string; onFechar: () => void; pessoal?: boolean }) {
   const t = useTranslations('Segmentacao.tres')
   const formato = useFormatter()
   const areaRef = useRef<HTMLDivElement>(null)
@@ -73,14 +73,14 @@ export default function Estrutura3d({ curationId, nome, onFechar }: { curationId
     let vivo = true
     setCarregando(true)
     setErro('')
-    buscarEstrutura3d(curationId, nome, interpolar)
+    buscarEstrutura3d(curationId, nome, interpolar, pessoal)
       .then((d) => vivo && setDados(d))
       .catch((e: Error) => vivo && setErro(e.message))
       .finally(() => vivo && setCarregando(false))
     return () => {
       vivo = false
     }
-  }, [curationId, nome, interpolar, versao])
+  }, [curationId, nome, interpolar, versao, pessoal])
 
   useEffect(() => {
     if (!pronta || !dados || !cenaRef.current) return

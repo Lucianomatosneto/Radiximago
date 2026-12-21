@@ -1098,19 +1098,15 @@ function PintorSegmentacaoImpl({
                         {t('tres.continuar')}
                       </button>
                     )}
-                    {/* o 3D ainda lê a camada OFICIAL; na pintura pessoal fica
-                        oculto por ora (passo próprio para o 3D/volumetria pessoal) */}
-                    {!pessoal && (
-                      <button
-                        type="button"
-                        onClick={() => setVer3d(g.nome)}
-                        className="rounded-lg bg-brand px-1.5 py-0.5 font-semibold text-white hover:bg-brand-hover"
-                        title={t('tres.abrirDica', { nome: g.nome })}
-                        aria-label={t('tres.abrirDica', { nome: g.nome })}
-                      >
-                        3D
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => setVer3d(g.nome)}
+                      className="rounded-lg bg-brand px-1.5 py-0.5 font-semibold text-white hover:bg-brand-hover"
+                      title={t('tres.abrirDica', { nome: g.nome })}
+                      aria-label={t('tres.abrirDica', { nome: g.nome })}
+                    >
+                      3D
+                    </button>
                   </li>
                 )
               })}
@@ -1186,7 +1182,7 @@ function PintorSegmentacaoImpl({
         )}
         <p className="text-[11px] leading-snug text-slate-500">{t('ajuda')}</p>
       </div>
-      {ver3d && <Estrutura3d curationId={curationId} nome={ver3d} onFechar={() => setVer3d(null)} />}
+      {ver3d && <Estrutura3d curationId={curationId} nome={ver3d} onFechar={() => setVer3d(null)} pessoal={pessoal} />}
     </div>
   )
 }

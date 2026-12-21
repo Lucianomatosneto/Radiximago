@@ -170,7 +170,8 @@ export default function VisualizacaoSelecionadas({
   // ESTRUTURAS PINTADAS (14/12): mostra/esconde as estruturas que o curador
   // pintou (coloridas) sobre a imagem. As mascaras sao buscadas no 1o clique
   // (usePinturaNaGrade). Icone AMBAR, ao lado do "i"/marcacoes.
-  const pintura = usePinturaNaGrade()
+  // não-curador: o overlay mostra a MINHA pintura pessoal; curador: a oficial
+  const pintura = usePinturaNaGrade(!podeCalibrar)
   const botaoEstruturas = (cid: number) => {
     const ligado = pintura.visivel(cid)
     return (

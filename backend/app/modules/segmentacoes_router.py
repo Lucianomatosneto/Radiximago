@@ -42,6 +42,7 @@ from app.modules.segmentacoes import (
     pixels_pintados,
     sanitizar_mascara,
 )
+from app.modules.segmentacoes_pessoais import SegmentacaoPessoal
 from app.modules.orthanc_references import OrthancReference
 from app.modules.segmentacao3d import (
     EstruturaGrandeDemais,
@@ -227,11 +228,28 @@ def _grade_da_tomografia(db: Session, ficha: Curation) -> tuple[GradeVolume, lis
     return GradeVolume(cortes=len(g.ids), linhas=g.linhas, colunas=g.colunas, espacamento=g.espacamento), _origem_paciente(g)
 
 
+def _linhas_pintura(db: Session, ficha: Curation, alvo: str, usuario: User, pessoal: bool):
+    """As pinturas (cortes) da estrutura `alvo` na camada escolhida:
+    - pessoal=False: camada OFICIAL (curadoria), o que todos veem;
+    - pessoal=True: a camada PESSOAL do próprio usuário (uso próprio).
+    Mesma forma de dados (plano/corte/mascara), então a volumetria é idêntica."""
+    modelo = SegmentacaoPessoal if pessoal else SegmentacaoCuradoria
+    q = db.query(modelo).filter(
+        modelo.curation_id == ficha.id,
+        modelo.plano.isnot(None),
+        func.lower(func.trim(modelo.nome)) == alvo,
+    )
+    if pessoal:
+        q = q.filter(modelo.usuario_id == usuario.id)
+    return q.order_by(modelo.id).all()
+
+
 @router.get("/ficha/{curation_id}/estrutura3d")
 def estrutura_3d(
     curation_id: int,
     nome: Annotated[str, Query(min_length=1, max_length=60)],
     interpolar: bool = True,
+    pessoal: bool = False,
     usuario: User = Depends(obter_usuario_atual),
     db: Session = Depends(get_db),
 ):
@@ -247,16 +265,7 @@ def estrutura_3d(
     if not _pode_ver(db, usuario, ficha):
         raise HTTPException(status_code=404, detail="Ficha não encontrada.")
     alvo = nome.strip().lower()
-    linhas = (
-        db.query(SegmentacaoCuradoria)
-        .filter(
-            SegmentacaoCuradoria.curation_id == ficha.id,
-            SegmentacaoCuradoria.plano.isnot(None),
-            func.lower(func.trim(SegmentacaoCuradoria.nome)) == alvo,
-        )
-        .order_by(SegmentacaoCuradoria.id)
-        .all()
-    )
+    linhas = _linhas_pintura(db, ficha, alvo, usuario, pessoal)
     if not linhas:
         raise HTTPException(status_code=404, detail="Estrutura não encontrada nesta tomografia.")
     grade, origem_paciente = _grade_da_tomografia(db, ficha)
@@ -290,6 +299,7 @@ def volume_da_estrutura(
     curation_id: int,
     nome: Annotated[str, Query(min_length=1, max_length=60)],
     interpolar: bool = True,
+    pessoal: bool = False,
     usuario: User = Depends(obter_usuario_atual),
     db: Session = Depends(get_db),
 ):
@@ -303,16 +313,7 @@ def volume_da_estrutura(
     if not _pode_ver(db, usuario, ficha):
         raise HTTPException(status_code=404, detail="Ficha não encontrada.")
     alvo = nome.strip().lower()
-    linhas = (
-        db.query(SegmentacaoCuradoria)
-        .filter(
-            SegmentacaoCuradoria.curation_id == ficha.id,
-            SegmentacaoCuradoria.plano.isnot(None),
-            func.lower(func.trim(SegmentacaoCuradoria.nome)) == alvo,
-        )
-        .order_by(SegmentacaoCuradoria.id)
-        .all()
-    )
+    linhas = _linhas_pintura(db, ficha, alvo, usuario, pessoal)
     if not linhas:
         raise HTTPException(status_code=404, detail="Estrutura não encontrada nesta tomografia.")
     grade, _ = _grade_da_tomografia(db, ficha)
@@ -352,6 +353,7 @@ def _geometria_e_ref(db: Session, ficha: Curation):
 class PedidoEstruturaDerivada(BaseModel):
     nome: str = Field(..., min_length=1, max_length=60)
     interpolar: bool = True
+    pessoal: bool = False
 
 
 def _derivar_serie_estrutura(db: Session, usuario: User, curation_id: int,
@@ -372,16 +374,8 @@ def _derivar_serie_estrutura(db: Session, usuario: User, curation_id: int,
     if not _pode_ver(db, usuario, ficha):
         raise HTTPException(status_code=404, detail="Ficha não encontrada.")
     alvo = pedido.nome.strip().lower()
-    linhas = (
-        db.query(SegmentacaoCuradoria)
-        .filter(
-            SegmentacaoCuradoria.curation_id == ficha.id,
-            SegmentacaoCuradoria.plano.isnot(None),
-            func.lower(func.trim(SegmentacaoCuradoria.nome)) == alvo,
-        )
-        .order_by(SegmentacaoCuradoria.id)
-        .all()
-    )
+    pessoal = pedido.pessoal
+    linhas = _linhas_pintura(db, ficha, alvo, usuario, pessoal)
     if not linhas:
         raise HTTPException(status_code=404, detail="Estrutura não encontrada nesta tomografia.")
 

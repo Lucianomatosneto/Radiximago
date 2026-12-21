@@ -226,3 +226,27 @@ def test_volume_gateado_pela_chave_desligada(client, criar_usuario, criar_ficha,
     _pintar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6))
     r = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura-volume", params={"nome": "Dente 36"}, headers=h)
     assert r.status_code == 404
+
+
+def _pintar_pessoal(client, h, ficha_id, nome, corte, caixa):
+    corpo = {"nome": nome, "dente": 36, "cor": "#56b4e9", "mascara": _png(largura=12, altura=8, caixa=caixa), "plano": "axial", "corte": corte}
+    r = client.post(f"/segmentacoes-pessoais/ficha/{ficha_id}", json=corpo, headers=h)
+    assert r.status_code == 201, r.text
+
+
+def test_volumetria_na_camada_pessoal(client, db, criar_usuario, criar_ficha, tomografia_simulada):
+    # PR 2 da pintura pessoal: a volumetria (3D/volume) funciona sobre a camada
+    # pessoal quando pedido com pessoal=true; a oficial segue separada.
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar_pessoal(client, h, ficha.id, "Dente 36", 2, (4, 2, 8, 6))
+    _pintar_pessoal(client, h, ficha.id, "Dente 36", 5, (4, 2, 8, 6))
+    # a camada OFICIAL está vazia -> 404 sem pessoal
+    assert client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36"}, headers=h).status_code == 404
+    # com pessoal=true, acha a estrutura pintada por mim
+    r = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36", "pessoal": "true"}, headers=h)
+    assert r.status_code == 200, r.text
+    assert r.json()["nome"] == "Dente 36"
+    # volume leve na camada pessoal
+    v = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura-volume", params={"nome": "Dente 36", "pessoal": "true"}, headers=h).json()
+    assert v["volume_cm3"] > 0 and v["uso"] == "ensino_pesquisa"
