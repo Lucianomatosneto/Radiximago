@@ -4062,7 +4062,15 @@
     "vinculadas": "{n, plural, one {# compte lié} other {# comptes liés}} à l’institution.",
     "erroVincular": "Cochez au moins un texte et choisissez l’institution.",
     "erroCarregar": "Impossible de charger les informations.",
-    "erroSalvar": "Enregistrement impossible."
+    "erroSalvar": "Enregistrement impossible.",
+    "parceiraMarcar": "Marquer comme partenaire",
+    "parceiraRemover": "Retirer le statut partenaire",
+    "parceiraSelo": "Partenaire",
+    "parceiraMarcarTitulo": "Marquer {nome} comme partenaire ?",
+    "parceiraRemoverTitulo": "Retirer {nome} des partenaires ?",
+    "parceiraTexto": "Les membres des établissements partenaires paient la moitié pour l'offre Workstation.",
+    "parceiraMarcada": "Établissement marqué comme partenaire.",
+    "parceiraRemovida": "L'établissement n'est plus partenaire."
   },
   "MinhaInstituicao": {
     "subtitulo": "Vous gérez l’accès des personnes de cette institution : étudiants, enseignants, curateurs et chercheurs.",
@@ -5375,6 +5383,7 @@
     "wsParceira": "Établissements partenaires : {valor} (50 % de réduction).",
     "benWsTudoPago": "Tout ce que contient l'offre Individuelle",
     "benEstacaoPro": "Station de travail professionnelle, avec 3D complète",
-    "benVolumetria": "Volumétrie : volume, soustraction et extraction de structures"
+    "benVolumetria": "Volumétrie : volume, soustraction et extraction de structures",
+    "wsVoceParceira": "Votre établissement est partenaire : vous avez droit au tarif réduit."
   }
 }

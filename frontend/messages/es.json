@@ -4062,7 +4062,15 @@
     "vinculadas": "{n, plural, one {# cuenta vinculada} other {# cuentas vinculadas}} a la institución.",
     "erroVincular": "Marque al menos un texto y elija la institución.",
     "erroCarregar": "No fue posible cargar la información.",
-    "erroSalvar": "No fue posible guardar."
+    "erroSalvar": "No fue posible guardar.",
+    "parceiraMarcar": "Marcar como socia",
+    "parceiraRemover": "Quitar socia",
+    "parceiraSelo": "Socia",
+    "parceiraMarcarTitulo": "¿Marcar {nome} como socia?",
+    "parceiraRemoverTitulo": "¿Quitar {nome} de las socias?",
+    "parceiraTexto": "Los miembros de instituciones socias pagan la mitad en el plan Workstation.",
+    "parceiraMarcada": "Institución marcada como socia.",
+    "parceiraRemovida": "La institución ya no es socia."
   },
   "MinhaInstituicao": {
     "subtitulo": "Usted gestiona el acceso de las personas de esta institución: estudiantes, profesores, curadores e investigadores.",
@@ -5375,6 +5383,7 @@
     "wsParceira": "Instituciones asociadas: {valor} (50% de descuento).",
     "benWsTudoPago": "Todo lo del plan Individual",
     "benEstacaoPro": "Estación de trabajo profesional, con 3D completo",
-    "benVolumetria": "Volumetría: volumen, sustracción y extracción de estructuras"
+    "benVolumetria": "Volumetría: volumen, sustracción y extracción de estructuras",
+    "wsVoceParceira": "Tu institución es socia: tienes derecho al precio con descuento."
   }
 }

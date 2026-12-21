@@ -24,7 +24,7 @@ type InfoPlanos = {
   moeda: string
   meu_plano: string
   individual: { preco_mensal: number }
-  workstation: { preco_mensal: number; preco_parceira: number }
+  workstation: { preco_mensal: number; preco_parceira: number; sou_parceiro: boolean; meu_preco: number }
   estudante_institucional: { preco_mensal: number; preco_anual: number; ciclo: string }
   institucional: { contato: string }
   cota_free: { img_2d_mes: number; tcrm_mes1: number; tcrm_demais: number }
@@ -117,6 +117,9 @@ export default function AssinaturaPage() {
               </p>
               {info && (
                 <p className="text-xs text-ink-2">{t('wsParceira', { valor: moeda(info.workstation.preco_parceira) })}</p>
+              )}
+              {info?.workstation.sou_parceiro && (
+                <p className="aviso-ok text-xs" role="status">{t('wsVoceParceira')}</p>
               )}
               <p className="text-sm text-ink-2">{t('wsDescricao')}</p>
               <ul className="space-y-1 text-sm text-ink-2">

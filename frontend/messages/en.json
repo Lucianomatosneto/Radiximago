@@ -4062,7 +4062,15 @@
     "vinculadas": "{n, plural, one {# account linked} other {# accounts linked}} to the institution.",
     "erroVincular": "Tick at least one text and choose the institution.",
     "erroCarregar": "Could not load the information.",
-    "erroSalvar": "Could not save."
+    "erroSalvar": "Could not save.",
+    "parceiraMarcar": "Mark as partner",
+    "parceiraRemover": "Remove partner",
+    "parceiraSelo": "Partner",
+    "parceiraMarcarTitulo": "Mark {nome} as a partner?",
+    "parceiraRemoverTitulo": "Remove {nome} from partners?",
+    "parceiraTexto": "Members of partner institutions pay half for the Workstation plan.",
+    "parceiraMarcada": "Institution marked as partner.",
+    "parceiraRemovida": "Institution is no longer a partner."
   },
   "MinhaInstituicao": {
     "subtitulo": "You manage access for this institution's people: students, teachers, curators and researchers.",
@@ -5375,6 +5383,7 @@
     "wsParceira": "Partner institutions: {valor} (50% off).",
     "benWsTudoPago": "Everything in the Individual plan",
     "benEstacaoPro": "Professional workstation, with full 3D",
-    "benVolumetria": "Volumetry: structure volume, subtraction and extraction"
+    "benVolumetria": "Volumetry: structure volume, subtraction and extraction",
+    "wsVoceParceira": "Your institution is a partner: you are entitled to the discounted price."
   }
 }

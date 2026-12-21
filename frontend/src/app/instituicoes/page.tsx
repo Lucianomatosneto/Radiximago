@@ -54,6 +54,7 @@ interface Instituicao {
   tipo: string
   situacao: 'ativa' | 'suspensa'
   aprovada_em: string | null
+  parceira: boolean
   pessoas_por_perfil: Record<string, number>
 }
 
@@ -237,6 +238,21 @@ export default function InstituicoesPage() {
     })
     if (!sim) return
     if (await enviar(`/instituicoes/${aberta.id}`, 'PATCH', { situacao: suspender ? 'suspensa' : 'ativa' }, suspender ? t('suspensa') : t('reativada'))) {
+      await abrir(aberta)
+    }
+  }
+
+  async function mudarParceira() {
+    if (!aberta) return
+    const marcar = !aberta.parceira
+    const sim = await pedirConfirmacao({
+      titulo: marcar ? t('parceiraMarcarTitulo', { nome: aberta.nome }) : t('parceiraRemoverTitulo', { nome: aberta.nome }),
+      texto: t('parceiraTexto'),
+      botao: marcar ? t('parceiraMarcar') : t('parceiraRemover'),
+      cancelar: t('cancelar'),
+    })
+    if (!sim) return
+    if (await enviar(`/instituicoes/${aberta.id}/parceira`, 'PATCH', { parceira: marcar }, marcar ? t('parceiraMarcada') : t('parceiraRemovida'))) {
       await abrir(aberta)
     }
   }
@@ -524,6 +540,9 @@ export default function InstituicoesPage() {
                       <button type="button" onClick={() => setEdicao({ nome: aberta.nome, sigla: aberta.sigla ?? '' })} className={botao}>
                         {t('editarNomeSigla')}
                       </button>
+                      <button type="button" disabled={ocupado} onClick={mudarParceira} className={botao}>
+                        {aberta.parceira ? t('parceiraRemover') : t('parceiraMarcar')}
+                      </button>
                       <button
                         type="button"
                         disabled={ocupado}
@@ -537,6 +556,7 @@ export default function InstituicoesPage() {
                 )}
                 <p className="text-sm text-ink-2">
                   {t(`situacoes.${aberta.situacao}`)} · {tTipo(aberta.tipo as Parameters<typeof tTipo>[0])} · {lugar(aberta)} · {t('aprovadaEm')} {data(aberta.aprovada_em)}
+                  {aberta.parceira && <span className="ml-2 rounded-full bg-brand/15 px-2 py-0.5 text-xs font-semibold text-brand">{t('parceiraSelo')}</span>}
                 </p>
               </div>
 
