@@ -2,7 +2,6 @@
 
 import { use, useEffect, useRef, useState } from 'react'
 import VisualizadorNativo2D from '../../../components/visualizador/VisualizadorNativo2D'
-import { ehVolumetrica } from '../../../lib/viewerUrl'
 
 /** o StudyInstanceUID fica dentro do link do OHIF (?StudyInstanceUIDs=...) */
 function estudoDaUrl(url: string | null): string | null {
@@ -219,8 +218,11 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
   // visor nativo: o estudo vem de dentro do viewer_url; a serie e a selecionada
   const estudoNativo = estudoDaUrl(imagem?.viewer_url ?? null)
   const serieNativo = serieSelecionada?.series_instance_uid ?? null
-  // o visor nativo so faz sentido no 2D: o volumetrico (TC/RM) precisa do OHIF
-  const podeNativo = !!estudoNativo && !!imagem && !ehVolumetrica(imagem)
+  // 21/12/2026 (C-1, convergência OHIF->Nativo): o visor Nativo agora também
+  // exibe o VOLUMÉTRICO (TC/RM) — passa os cortes com a barra de rolagem. Antes
+  // o volumétrico forçava o OHIF; agora o Nativo é o padrão também nele. O OHIF
+  // segue a um clique (alternador) e na Estação há o 3D completo.
+  const podeNativo = !!estudoNativo && !!imagem
   const nativo = nativoManual ?? podeNativo
 
   if (semConexao) return <AvisoSemConexao aoTentar={tentarDeNovo} ocupado={verificando} />

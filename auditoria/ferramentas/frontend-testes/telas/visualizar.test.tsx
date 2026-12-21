@@ -134,6 +134,15 @@ describe('abrir', () => {
     expect(screen.getByRole('button', { name: 'estudo 2' }).getAttribute('aria-pressed')).toBe('true')
   })
 
+  it('volumétrico (TC/RM) com visualizador: abre no visor nativo (C-1), com a série selecionada', async () => {
+    await abrir(9, rotasPadrao({
+      'GET /search?limit=200': { corpo: { itens: [img(9, { tipo_radiografia: 'tomografia' })] } },
+      'GET /search/9/series': { corpo: { series: [{ series_instance_uid: 's-x' }] } },
+    }))
+    await waitFor(() => expect(screen.getByTestId('stub-nativo').textContent).toContain('nativo:1.2:s-x'))
+    expect(ohif()).toBeNull()
+  })
+
   it('imagem sem visualizador: avisa; tipo e qualidade fora da lista aparecem como vieram', async () => {
     await abrir(3, rotasPadrao())
     expect(ohif()).toBeNull()
@@ -258,13 +267,16 @@ describe('alternador OHIF / nativo', () => {
     expect(screen.queryByTestId('stub-nativo')).toBeNull()
   })
 
-  it('volumetrico (tomografia) fica no OHIF e NAO oferece o visor nativo 2D', async () => {
-    // tomografia COM viewer_url: tem estudo, mas o nativo 2D nao serve -> OHIF, sem alternador
+  it('volumetrico (tomografia) abre no visor nativo (C-1), com o OHIF a um clique', async () => {
+    // 21/12 (C-1): o nativo passa os cortes (barra de rolagem), então o volumétrico
+    // também abre no nativo; o OHIF segue como alternativa pelo alternador.
     const soVolume = [img(2, { tipo_radiografia: 'tomografia' })]
     await abrir(2, rotasPadrao({ 'GET /search?limit=200': { corpo: { itens: soVolume } } }))
+    expect(screen.getByTestId('stub-nativo').textContent).toContain('nativo:1.2')
+    expect(ohif()).toBeNull()
+    // o alternador oferece o OHIF
+    await userEvent.setup().click(screen.getByRole('button', { name: /OHIF/i }))
     expect(ohif()?.src).toBe(OHIF)
-    expect(screen.queryByRole('button', { name: /Nativo/i })).toBeNull()
-    expect(screen.queryByTestId('stub-nativo')).toBeNull()
   })
 
   it('imagem sem OHIF (sem viewer_url): nao ha alternador', async () => {
