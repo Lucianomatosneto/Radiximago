@@ -8,7 +8,7 @@
 // "Assinar" fica em estado "pagamento em configuracao".
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { CreditCard, Check, Sparkles, Building2, GraduationCap } from 'lucide-react'
+import { CreditCard, Check, Sparkles, Building2, GraduationCap, Microscope } from 'lucide-react'
 import Sidebar from '../../components/Sidebar'
 import Topbar from '../../components/Topbar'
 import CabecalhoTela from '../../components/layout/CabecalhoTela'
@@ -24,6 +24,7 @@ type InfoPlanos = {
   moeda: string
   meu_plano: string
   individual: { preco_mensal: number }
+  workstation: { preco_mensal: number; preco_parceira: number }
   estudante_institucional: { preco_mensal: number; preco_anual: number; ciclo: string }
   institucional: { contato: string }
   cota_free: { img_2d_mes: number; tcrm_mes1: number; tcrm_demais: number }
@@ -105,6 +106,27 @@ export default function AssinaturaPage() {
               <BotaoAssinar t={t} />
             </section>
 
+            {/* Workstation (21/12/2026): Estacao profissional + volumetria */}
+            <section className="cartao-secao space-y-3 ring-1 ring-brand/40">
+              <h2 className="cartao-secao-titulo flex items-center gap-2">
+                <Microscope aria-hidden="true" className="h-5 w-5 text-brand" /> {t('wsTitulo')}
+              </h2>
+              {selo}
+              <p className="text-2xl font-bold text-ink">
+                {info ? moeda(info.workstation.preco_mensal) : '—'} <span className="text-sm font-normal text-ink-2">{t('porMes')}</span>
+              </p>
+              {info && (
+                <p className="text-xs text-ink-2">{t('wsParceira', { valor: moeda(info.workstation.preco_parceira) })}</p>
+              )}
+              <p className="text-sm text-ink-2">{t('wsDescricao')}</p>
+              <ul className="space-y-1 text-sm text-ink-2">
+                {['benWsTudoPago', 'benEstacaoPro', 'benVolumetria'].map((k) => (
+                  <li key={k} className="flex gap-2"><Check aria-hidden="true" className="h-4 w-4 shrink-0 text-brand" /> {t(k)}</li>
+                ))}
+              </ul>
+              <BotaoAssinar t={t} />
+            </section>
+
             {/* Estudante institucional */}
             <section className="cartao-secao space-y-3">
               <h2 className="cartao-secao-titulo flex items-center gap-2">
@@ -143,7 +165,8 @@ export default function AssinaturaPage() {
 }
 
 function BeneficiosPagos({ t }: { t: ReturnType<typeof useTranslations> }) {
-  const itens = ['benDownload', 'benCompartilhar', 'benPaint', 'benEstacao', 'benCuradoria', 'benFuturos']
+  // 21/12/2026: a Estação profissional saiu do Individual (virou o plano Workstation).
+  const itens = ['benDownload', 'benCompartilhar', 'benPaint', 'benCuradoria', 'benFuturos']
   return (
     <ul className="space-y-1 text-sm text-ink-2">
       {itens.map((k) => (

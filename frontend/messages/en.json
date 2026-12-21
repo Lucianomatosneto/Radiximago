@@ -5369,6 +5369,12 @@
     "benPaint": "Painting tool (Paint)",
     "benEstacao": "CT workstation",
     "benCuradoria": "Curation screen",
-    "benFuturos": "New features as they are released"
+    "benFuturos": "New features as they are released",
+    "wsTitulo": "Workstation",
+    "wsDescricao": "For professionals: the full workstation.",
+    "wsParceira": "Partner institutions: {valor} (50% off).",
+    "benWsTudoPago": "Everything in the Individual plan",
+    "benEstacaoPro": "Professional workstation, with full 3D",
+    "benVolumetria": "Volumetry: structure volume, subtraction and extraction"
   }
 }

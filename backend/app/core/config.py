@@ -49,6 +49,10 @@ class Settings(BaseSettings):
     PLANO_PRECO_INDIVIDUAL_MENSAL: float = 29.90       # publico geral, mensal
     PLANO_PRECO_ESTUDANTE_MENSAL_NO_ANUAL: float = 14.90   # estudante institucional (valor/mes, cobrado no anual)
     PLANO_PRECO_ESTUDANTE_ANUAL: float = 178.80        # 14,90 x 12
+    # Plano WORKSTATION (21/12/2026): Estacao profissional (paint completo +
+    # volumetria). Instituicao parceira paga metade.
+    PLANO_PRECO_WORKSTATION_MENSAL: float = 120.00     # profissional, mensal
+    PLANO_PRECO_WORKSTATION_PARCEIRA: float = 60.00    # instituicao parceira (50% off)
     PLANO_PRECO_PROMOCIONAL: bool = True               # mostra "preco promocional de lancamento"
     PLANO_CONTATO_INSTITUCIONAL: str = "contato@radiximago.com.br"  # e-mail do informativo institucional
 
