@@ -849,9 +849,9 @@ function PintorSegmentacaoImpl({
   // sincroniza os campos com o limiar já salvo da estrutura ativa (qualquer corte dela)
   useEffect(() => {
     if (!mostraLimiar || !ativo) return
-    const linha = todasTc.find((s) => s.nome === ativo.nome && (s.limiar_min != null || s.limiar_max != null))
-    setLimMin(linha?.limiar_min != null ? String(linha.limiar_min) : '')
-    setLimMax(linha?.limiar_max != null ? String(linha.limiar_max) : '')
+    const linha = todasTc.find((s) => s.nome === ativo.nome && (typeof s.limiar_min === 'number' || typeof s.limiar_max === 'number'))
+    setLimMin(typeof linha?.limiar_min === 'number' ? String(linha.limiar_min) : '')
+    setLimMax(typeof linha?.limiar_max === 'number' ? String(linha.limiar_max) : '')
     setVolInfo(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ativo?.nome, mostraLimiar])
