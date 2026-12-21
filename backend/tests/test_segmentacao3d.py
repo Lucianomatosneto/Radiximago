@@ -23,7 +23,17 @@ from app.modules import segmentacao3d as s3
 from app.modules.curations import StatusCuradoria
 from app.modules.segmentacoes import SegmentacaoCuradoria
 from app.modules.users import UserRole
+from tests.conftest import cabecalho_auth, obter_token
 from tests.test_segmentacoes import _auth, _png
+
+
+def _auth_plano(client, db, criar_usuario, perfil, plano):
+    """Autentica um usuario de um perfil/plano específicos (a volumetria passou
+    a exigir o plano Workstation em 21/12/2026; equipe interna é isenta)."""
+    u = criar_usuario(perfil=perfil)
+    u.plano = plano
+    db.commit()
+    return cabecalho_auth(obter_token(client, u.email))
 
 GRADE = s3.GradeVolume(cortes=10, linhas=8, colunas=12, espacamento=(2.0, 0.5, 0.5))
 
@@ -162,24 +172,27 @@ def test_rota_devolve_o_volume_da_estrutura(client, db, criar_usuario, criar_fic
     assert [bool(sub2[z].any()) for z in range(sub2.shape[0])] == [False, True, False, False, True, False]
 
 
-def test_rota_estrutura_inexistente_e_acesso(client, criar_usuario, criar_ficha, tomografia_simulada):
+def test_rota_estrutura_inexistente_e_acesso(client, db, criar_usuario, criar_ficha, tomografia_simulada):
     ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
     h = _auth(client, criar_usuario)
     _pintar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6))
     assert client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Canal"}, headers=h).status_code == 404
-    # estudante nao ve pintura de ficha em analise: mesma resposta de "nao existe"
-    he = _auth(client, criar_usuario, UserRole.estudante)
+    # estudante (mesmo no Workstation) nao ve pintura de ficha em analise: 404
+    # (passa o cadeado de plano, cai na visibilidade). Sem Workstation seria 403.
+    he = _auth_plano(client, db, criar_usuario, UserRole.estudante, "workstation")
     assert client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36"}, headers=he).status_code == 404
     assert client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "x" * 61}, headers=h).status_code == 422
 
 
-def test_rota_estudante_ve_3d_da_ficha_aprovada(client, db, criar_usuario, criar_ficha, tomografia_simulada):
+def test_rota_estudante_workstation_ve_3d_da_ficha_aprovada(client, db, criar_usuario, criar_ficha, tomografia_simulada):
+    # 21/12/2026: a volumetria exige o plano Workstation. Um estudante COM esse
+    # plano vê o 3D de uma ficha aprovada (que ele pode abrir).
     ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
     h = _auth(client, criar_usuario)
     _pintar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6))
     ficha.status = StatusCuradoria.APROVADA.value
     db.commit()
-    he = _auth(client, criar_usuario, UserRole.estudante)
+    he = _auth_plano(client, db, criar_usuario, UserRole.estudante, "workstation")
     assert client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36"}, headers=he).status_code == 200
 
 

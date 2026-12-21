@@ -32,6 +32,7 @@ from app.modules.auth import PERFIS_CURADORIA, PERFIS_CURADORIA_ESCRITA, obter_u
 from app.modules.compartilhamentos import CompartilhamentoImagem
 from app.modules.curation.common import _registrar_auditoria
 from app.modules.curations import Curation, DENTES_PERMANENTES, StatusCuradoria
+from app.modules.planos import PLANO_WORKSTATION, exigir_plano_minimo
 from app.modules.segmentacoes import (
     MAX_CARACTERES_MASCARA,
     MAX_CORTES_PINTADOS_POR_FICHA,
@@ -261,6 +262,8 @@ def estrutura_3d(
     So leitura: nada e gravado e a tomografia original nao muda. Quem ve:
     as mesmas pessoas que veem a pintura (_pode_ver).
     """
+    # 21/12/2026: a volumetria/3D faz parte da Estação profissional (plano Workstation).
+    exigir_plano_minimo(usuario, PLANO_WORKSTATION, "volumetria")
     ficha = _ficha(db, curation_id)
     if not _pode_ver(db, usuario, ficha):
         raise HTTPException(status_code=404, detail="Ficha não encontrada.")
@@ -309,6 +312,8 @@ def volume_da_estrutura(
     Radix). So leitura; nao muda a tomografia original."""
     if not settings.RECURSO_VOLUMETRIA_ESTRUTURA:
         raise HTTPException(status_code=404, detail="Recurso de volumetria indisponível no momento.")
+    # 21/12/2026: volumetria é da Estação profissional (plano Workstation).
+    exigir_plano_minimo(usuario, PLANO_WORKSTATION, "volumetria")
     ficha = _ficha(db, curation_id)
     if not _pode_ver(db, usuario, ficha):
         raise HTTPException(status_code=404, detail="Ficha não encontrada.")
@@ -370,6 +375,8 @@ def _derivar_serie_estrutura(db: Session, usuario: User, curation_id: int,
     """
     if not settings.RECURSO_VOLUMETRIA_ESTRUTURA:
         raise HTTPException(status_code=404, detail="Recurso de volumetria indisponível no momento.")
+    # 21/12/2026: subtração/extração são da Estação profissional (plano Workstation).
+    exigir_plano_minimo(usuario, PLANO_WORKSTATION, "volumetria")
     ficha = _ficha(db, curation_id)
     if not _pode_ver(db, usuario, ficha):
         raise HTTPException(status_code=404, detail="Ficha não encontrada.")

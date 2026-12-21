@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.modules.auth import obter_usuario_atual
 from app.modules.curation.common import _registrar_auditoria
+from app.modules.planos import PLANO_PAGO, exigir_plano_minimo
 from app.modules.segmentacoes import (
     MAX_CORTES_PINTADOS_POR_FICHA,
     MAX_SEGMENTACOES_POR_FICHA,
@@ -94,6 +95,8 @@ def criar(
     usuario: User = Depends(obter_usuario_atual),
     db: Session = Depends(get_db),
 ):
+    # 21/12/2026: o paint (mesmo pessoal) faz parte do plano Pago (equipe isenta).
+    exigir_plano_minimo(usuario, PLANO_PAGO, "pintura")
     ficha = _ficha(db, curation_id)
     if not _pode_ver(db, usuario, ficha):
         raise HTTPException(status_code=404, detail="Ficha não encontrada.")
@@ -145,6 +148,7 @@ def alterar(
     usuario: User = Depends(obter_usuario_atual),
     db: Session = Depends(get_db),
 ):
+    exigir_plano_minimo(usuario, PLANO_PAGO, "pintura")
     s = _minha(db, segmentacao_id, usuario)
     mudou = []
     if dados.nome is not None and dados.nome.strip() != s.nome:

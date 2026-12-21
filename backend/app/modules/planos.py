@@ -33,6 +33,59 @@ from app.core.database import Base
 TIPO_2D = "2D"
 TIPO_TCRM = "TCRM"
 PLANO_FREE = "free"
+PLANO_PAGO = "pago"
+PLANO_WORKSTATION = "workstation"
+PLANOS_VALIDOS = (PLANO_FREE, PLANO_PAGO, PLANO_WORKSTATION)
+
+# Hierarquia dos planos (cada nivel contem o anterior): free < pago < workstation.
+_NIVEL_PLANO = {PLANO_FREE: 0, PLANO_PAGO: 1, PLANO_WORKSTATION: 2}
+
+# Nome amigavel do plano exigido, para a mensagem de erro.
+_NOME_PLANO = {PLANO_PAGO: "Pago", PLANO_WORKSTATION: "Workstation"}
+
+# Perfis de EQUIPE INTERNA: passam por qualquer cadeado de plano, pois
+# precisam das ferramentas independentemente da dimensao comercial
+# (DECISAO_planos_3_niveis_workstation_2026-12-21). O plano Workstation e a
+# dimensao comercial para profissionais EXTERNOS, nao para a equipe.
+_PERFIS_EQUIPE = {"administrador", "curador", "suporte"}
+
+
+def _valor_perfil(usuario: Any) -> str:
+    perfil = getattr(usuario, "perfil", None)
+    return str(getattr(perfil, "value", perfil) or "")
+
+
+def _eh_equipe(usuario: Any) -> bool:
+    return _valor_perfil(usuario) in _PERFIS_EQUIPE
+
+
+def nivel_plano(plano: str | None) -> int:
+    """Nivel numerico do plano; desconhecido/nulo cai em 'pago' (default das
+    contas existentes, para nao barrar quem ja tinha acesso)."""
+    return _NIVEL_PLANO.get(plano or PLANO_PAGO, _NIVEL_PLANO[PLANO_PAGO])
+
+
+def plano_libera(usuario: Any, plano_minimo: str) -> bool:
+    """O usuario tem acesso a um recurso que exige 'plano_minimo'?
+    Equipe interna (admin/curador/suporte) sempre libera."""
+    if _eh_equipe(usuario):
+        return True
+    return nivel_plano(getattr(usuario, "plano", PLANO_PAGO)) >= _NIVEL_PLANO[plano_minimo]
+
+
+def exigir_plano_minimo(usuario: Any, plano_minimo: str, recurso: str) -> None:
+    """Barra (HTTP 403) quem nao tem o plano necessario para um recurso.
+    Equipe interna passa. Use dentro de um endpoint que ja tem o 'usuario'."""
+    if plano_libera(usuario, plano_minimo):
+        return
+    nome = _NOME_PLANO.get(plano_minimo, plano_minimo)
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail=(
+            f"O recurso '{recurso}' faz parte do plano {nome}. "
+            f"Assine o plano {nome} para utilizá-lo."
+        ),
+    )
 
 # tipos_radiografia que contam como exame de TC/RM (o resto conta como 2D)
 _TIPOS_TCRM = {"tomografia", "ressonancia"}
