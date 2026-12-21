@@ -150,6 +150,54 @@ def montar_volume(fatias: list[FatiaPintada], grade: GradeVolume, interpolar: bo
     return vol
 
 
+def reslice(vol: np.ndarray, plano: str, corte: int) -> np.ndarray:
+    """SECÇÃO 2D da máscara volumétrica no (plano, corte), já na ORIENTAÇÃO da
+    imagem mostrada daquele plano (inverso de `fatia_no_grid`):
+      - axial  (corte = z): vol[z, :, :]            -> [linhas, colunas]
+      - sagital(corte = x): vol[:, :, x][::-1, :]   -> [cortes, linhas]  (z de cima p/ baixo)
+      - coronal(corte = y): vol[:, y, :][::-1, :]   -> [cortes, colunas] (z de cima p/ baixo)
+    É o que se sobrepõe àquela vista para ver a estrutura reprojetada nos outros
+    planos. `vol` tem forma [cortes, linhas, colunas]."""
+    cortes, linhas, colunas = vol.shape
+    if plano == "axial":
+        if not 0 <= corte < cortes:
+            raise ValueError("Corte fora da tomografia.")
+        return vol[corte, :, :]
+    if plano == "sagital":
+        if not 0 <= corte < colunas:
+            raise ValueError("Corte fora da tomografia.")
+        return vol[:, :, corte][::-1, :]
+    if plano == "coronal":
+        if not 0 <= corte < linhas:
+            raise ValueError("Corte fora da tomografia.")
+        return vol[:, corte, :][::-1, :]
+    raise ValueError("Plano desconhecido.")
+
+
+def _hex_para_rgb(cor: str | None) -> tuple[int, int, int]:
+    """'#56b4e9' -> (86,180,233); cor inválida/ausente -> azul padrão."""
+    s = (cor or "").strip().lstrip("#")
+    if len(s) == 6:
+        try:
+            return int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16)
+        except ValueError:
+            pass
+    return 86, 180, 233
+
+
+def mascara_para_png_colorida(mascara: np.ndarray, cor: str | None, alfa: int = 150) -> bytes:
+    """Máscara booleana -> PNG RGBA: cor da estrutura (semitransparente) onde é
+    True, totalmente transparente no resto. Serve de sobreposição no corte."""
+    r, g, b = _hex_para_rgb(cor)
+    h, w = mascara.shape
+    rgba = np.zeros((h, w, 4), dtype=np.uint8)
+    m = mascara.astype(bool)
+    rgba[m] = (r, g, b, alfa)
+    buf = io.BytesIO()
+    Image.fromarray(rgba, mode="RGBA").save(buf, format="PNG")
+    return buf.getvalue()
+
+
 def caixa_da_estrutura(vol: np.ndarray, margem: int = 1) -> tuple[slice, slice, slice]:
     """Menor caixa que contem a estrutura (+ 1 voxel de folga para a
     superficie fechar)."""

@@ -21,7 +21,8 @@ auditoria (acoes segmentacao_criada / _alterada / _apagada).
 import re
 from typing import Annotated, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+import numpy as np
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -52,7 +53,9 @@ from app.modules.segmentacao3d import (
     GradeVolume,
     empacotar,
     ler_mascara_png,
+    mascara_para_png_colorida,
     montar_volume,
+    reslice,
 )
 from app.modules.users import User, perfil_texto
 
@@ -339,6 +342,56 @@ def volume_da_estrutura(
         "volume_cm3": round(mm3 / 1000.0, 3),
         "uso": "ensino_pesquisa",
     }
+
+
+_PLANOS_RESLICE = ("axial", "sagital", "coronal")
+
+
+@router.get("/ficha/{curation_id}/estrutura-reslice")
+def estrutura_reslice(
+    curation_id: int,
+    nome: Annotated[str, Query(min_length=1, max_length=60)],
+    plano: Annotated[str, Query(min_length=1, max_length=10)],
+    corte: Annotated[int, Query(ge=0, le=100000)],
+    interpolar: bool = True,
+    pessoal: bool = False,
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """MODO PAINT DA ESTAÇÃO (21/12/2026): devolve a SECÇÃO da estrutura pintada
+    `nome` no (plano, corte), como PNG RGBA (cor da estrutura, transparente fora),
+    para sobrepor na vista daquele plano. É o que faz a pintura "aparecer nos
+    outros planos". Só leitura; a tomografia não muda. Recurso do plano
+    Workstation (volumetria). Quem vê: quem vê a pintura (_pode_ver)."""
+    exigir_plano_minimo(usuario, PLANO_WORKSTATION, "volumetria")
+    if plano not in _PLANOS_RESLICE:
+        raise HTTPException(status_code=422, detail="Plano inválido (use axial, sagital ou coronal).")
+    ficha = _ficha(db, curation_id)
+    if not _pode_ver(db, usuario, ficha):
+        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+    alvo = nome.strip().lower()
+    linhas = _linhas_pintura(db, ficha, alvo, usuario, pessoal)
+    cor = linhas[-1].cor if linhas else None
+    grade, _ = _grade_da_tomografia(db, ficha)
+    try:
+        if linhas:
+            fatias = [FatiaPintada(plano=s.plano or "", corte=int(s.corte or 0), mascara=ler_mascara_png(s.mascara)) for s in linhas]
+            vol = montar_volume(fatias, grade, interpolar=interpolar)
+        else:
+            vol = np.zeros((grade.cortes, grade.linhas, grade.colunas), dtype=bool)
+        secao = reslice(vol, plano, corte)
+    except ValueError as erro:
+        raise HTTPException(status_code=422, detail=f"Corte incompatível com esta tomografia: {erro}") from erro
+    png = mascara_para_png_colorida(secao, cor)
+    # sem cache do navegador: a secção muda a cada pincelada
+    return Response(
+        content=png,
+        media_type="image/png",
+        headers={
+            "Cache-Control": "no-store",
+            "Content-Disposition": f'inline; filename="radix-imago-{ficha.id}-reslice.png"',
+        },
+    )
 
 
 def _geometria_e_ref(db: Session, ficha: Curation):
