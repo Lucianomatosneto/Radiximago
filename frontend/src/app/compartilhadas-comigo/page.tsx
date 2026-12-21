@@ -22,6 +22,7 @@ import SecaoEnvios from '../../components/envios/SecaoEnvios'
 import GradeEnvios from '../../components/envios/GradeEnvios'
 import FiltroTipoRadiografia from '../../components/FiltroTipoRadiografia'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
+import { planoPeloMenos } from '../../lib/sessao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 import ListaPranchasRecebidas from '../../components/compartilhar/ListaPranchasRecebidas'
 import CabecalhoTela from '../../components/layout/CabecalhoTela'
@@ -132,12 +133,17 @@ export default function CompartilhadasComigoPage() {
   const [analisa, setAnalisa] = useState(false)
   // curador/administrador: pode calibrar as medidas da radiografia 2D (14/12/2026)
   const [podeCalibrar, setPodeCalibrar] = useState(false)
+  // 21/12/2026: paint = plano Pago; volumetria/3D = plano Workstation (equipe isenta).
+  const [podePintar, setPodePintar] = useState(false)
+  const [podeVolumetria, setPodeVolumetria] = useState(false)
 
   // sessao (Fase 3e): 401 -> login; sem conexao -> aviso + Tentar de novo
   const { semConexao, verificando, tentarDeNovo } = useVerificarSessao((sessao) => {
     // ponto 14 (29/11/2026): o pesquisador tambem analisa as fotos de estudantes
     setAnalisa(['professor', 'curador', 'pesquisador'].includes(sessao.perfil))
     setPodeCalibrar(['curador', 'administrador'].includes(sessao.perfil))
+    setPodePintar(planoPeloMenos(sessao, 'pago'))
+    setPodeVolumetria(planoPeloMenos(sessao, 'workstation'))
     void carregar()
   })
 
@@ -695,6 +701,8 @@ export default function CompartilhadasComigoPage() {
           itens={itensSelecionados}
           indiceInicial={visualizacao}
           podeCalibrar={podeCalibrar}
+          podePintar={podePintar}
+          podeVolumetria={podeVolumetria}
           onFechar={() => setVisualizacao(null)}
           onTrabalhar={(indice) => {
             setVisualizacao(null)

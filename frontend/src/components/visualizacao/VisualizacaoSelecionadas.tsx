@@ -39,6 +39,7 @@ import { type Marcacao, type TipoMarcacao } from '../../lib/marcacoes'
 import BuscaDescritorMarcacao from './BuscaDescritorMarcacao'
 import { usePinturaNaGrade } from '../segmentacao/PinturaNaGrade'
 import PintorSegmentacao, { type PintorHandle } from '../segmentacao/PintorSegmentacao'
+import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
 import CalibrarMedidas from '../estacao/CalibrarMedidas'
 import type { InfoCalibracao2d } from '../../lib/estacao/pilha2d'
 import type { Medida } from '../../lib/estacao/cena'
@@ -63,6 +64,8 @@ export default function VisualizacaoSelecionadas({
   onFechar,
   onTrabalhar,
   podeCalibrar = false,
+  podePintar = true,
+  podeVolumetria = true,
 }: {
   itens: ItemSequencia[]
   indiceInicial?: number
@@ -71,10 +74,15 @@ export default function VisualizacaoSelecionadas({
   onTrabalhar: (indice: number) => void
   /** curador/administrador: pode calibrar as medidas da radiografia 2D */
   podeCalibrar?: boolean
+  /** PLANO (21/12/2026): o paint é do plano Pago; false esconde o pincel. */
+  podePintar?: boolean
+  /** PLANO (21/12/2026): a volumetria é do plano Workstation; false esconde o 3D. */
+  podeVolumetria?: boolean
 }) {
   const t = useTranslations('VisualizacaoSelecionadas')
   const descrever = useDescricaoCuradoria()
   const nomeDente = useNomeDente()
+  const { recado: recadoPlano, avisar: avisarPlano, limpar: limparRecadoPlano } = useRecadoPlano()
   const { abertas, alternar } = useDefinicaoAchado()
   const [grade, setGrade] = useState<GradeVisualizacao>(() => (itens.length === 1 ? '1x1' : itens.length === 2 ? '1x2' : '2x2'))
   // "ampliar em tela cheia" (pedido do Luciano 16/12): guarda o layout de onde
@@ -202,10 +210,10 @@ export default function VisualizacaoSelecionadas({
   const botaoPintar = () => (
     <button
       type="button"
-      onClick={() => setPintando(true)}
+      onClick={() => (podePintar ? setPintando(true) : avisarPlano('Pago'))}
       title={t('pintarDica')}
       aria-label={t('pintar')}
-      className={`pointer-events-auto flex items-center justify-center rounded-md border border-amber-300/60 bg-black/70 p-1.5 text-amber-200 hover:border-amber-300 ${FOCO}`}
+      className={`pointer-events-auto flex items-center justify-center rounded-md border border-amber-300/60 bg-black/70 p-1.5 text-amber-200 hover:border-amber-300 ${FOCO} ${podePintar ? '' : BOTAO_APAGADO}`}
     >
       <Paintbrush aria-hidden="true" className="h-4 w-4" />
     </button>
@@ -501,6 +509,7 @@ export default function VisualizacaoSelecionadas({
                   modoMover={moverPincel}
                   pessoal
                   podePublicar={podeCalibrar}
+                  podeVolumetria={podeVolumetria}
                 />
               </div>
             </div>
@@ -838,6 +847,7 @@ export default function VisualizacaoSelecionadas({
           <AcoesSelecao itens={itensImpressao} abrirParaCima />
         </footer>
       )}
+      <BannerRecadoPlano recado={recadoPlano} aoFechar={limparRecadoPlano} />
     </div>
   )
   return typeof document !== 'undefined' ? createPortal(tela, document.body) : tela

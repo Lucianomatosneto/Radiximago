@@ -21,6 +21,7 @@ import {
 } from '../../lib/segmentacoes'
 import { agruparPorEstrutura, chaveDaEstrutura } from '../../lib/segmentacao3d'
 import Estrutura3d from './Estrutura3d'
+import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
 import {
   aplicarRegiao,
   contar,
@@ -97,6 +98,7 @@ function PintorSegmentacaoImpl({
   modoMover,
   pessoal = false,
   podePublicar = false,
+  podeVolumetria = true,
 }: {
   curationId: number
   /** ref. do Orthanc so para a imagem de previa; dispensavel quando `urlImagem`
@@ -121,8 +123,12 @@ function PintorSegmentacaoImpl({
   /** CURADOR (PR 3): mostra "Publicar no acervo" para promover a própria pintura
    *  pessoal à camada oficial (de ensino). Só faz sentido com `pessoal`. */
   podePublicar?: boolean
+  /** VOLUMETRIA (21/12/2026): mostra o "3D" (reconstrução/volume). É recurso do
+   *  plano Workstation; false esconde o botão. O servidor também barra (403). */
+  podeVolumetria?: boolean
 }, ref: Ref<PintorHandle>) {
   const t = useTranslations('Segmentacao')
+  const { recado: recadoPlano, avisar: avisarPlano, limpar: limparRecadoPlano } = useRecadoPlano()
   // 20/12/2026: na camada pessoal, as mesmas ações vão para /segmentacoes-pessoais
   const apiSeg = useMemo(
     () => (pessoal
@@ -1119,8 +1125,8 @@ function PintorSegmentacaoImpl({
                     )}
                     <button
                       type="button"
-                      onClick={() => setVer3d(g.nome)}
-                      className="rounded-lg bg-brand px-1.5 py-0.5 font-semibold text-white hover:bg-brand-hover"
+                      onClick={() => (podeVolumetria ? setVer3d(g.nome) : avisarPlano('Workstation'))}
+                      className={`rounded-lg bg-brand px-1.5 py-0.5 font-semibold text-white hover:bg-brand-hover ${podeVolumetria ? '' : BOTAO_APAGADO}`}
                       title={t('tres.abrirDica', { nome: g.nome })}
                       aria-label={t('tres.abrirDica', { nome: g.nome })}
                     >
@@ -1216,6 +1222,7 @@ function PintorSegmentacaoImpl({
       </div>
       {recadoPublicar && <p role="status" className="px-2 py-1 text-[11px] text-emerald-200">{recadoPublicar}</p>}
       {ver3d && <Estrutura3d curationId={curationId} nome={ver3d} onFechar={() => setVer3d(null)} pessoal={pessoal} />}
+      <BannerRecadoPlano recado={recadoPlano} aoFechar={limparRecadoPlano} />
     </div>
   )
 }

@@ -22,6 +22,7 @@ import VisualizacaoSelecionadas from '../../components/visualizacao/Visualizacao
 import SeletorDentesGrupos, { setasEntreBotoes } from '../../components/pesquisa/SeletorDentesGrupos'
 import type { Marcacao } from '../../lib/marcacoes'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
+import { planoPeloMenos } from '../../lib/sessao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 import { TIPOS_ACHADO, REGIOES_ANATOMICAS } from '../../lib/achados'
 import { rotuloErro } from '../../lib/errosTecnicos'
@@ -352,6 +353,9 @@ function PesquisaConteudo() {
   const [carregandoPagina, setCarregandoPagina] = useState(true)
   // curador/administrador: pode calibrar as medidas da radiografia 2D (14/12/2026)
   const [podeCalibrar, setPodeCalibrar] = useState(false)
+  // 21/12/2026: paint = plano Pago; volumetria/3D = plano Workstation (equipe isenta).
+  const [podePintar, setPodePintar] = useState(false)
+  const [podeVolumetria, setPodeVolumetria] = useState(false)
   // 29/11/2026 (relatorio, ponto 05): vindo do Banco de imagens com um filtro
   // na URL (ex.: clique em "Panorâmica"), a tela NAO mostra o formulario da
   // Busca avancada enquanto espera o vocabulario e a busca automatica - antes
@@ -483,6 +487,8 @@ function PesquisaConteudo() {
     setAutenticado(true)
     setCarregandoPagina(false)
     setPodeCalibrar(['curador', 'administrador'].includes(sessao.perfil))
+    setPodePintar(planoPeloMenos(sessao, 'pago'))
+    setPodeVolumetria(planoPeloMenos(sessao, 'workstation'))
 
     fetch(`${process.env.NEXT_PUBLIC_API_URL}/vocabulario`, { credentials: 'include' })
       .then((resposta) => (resposta.ok ? resposta.json() : null))
@@ -1700,6 +1706,8 @@ function PesquisaConteudo() {
           itens={itensSelecionados}
           indiceInicial={visualizacao}
           podeCalibrar={podeCalibrar}
+          podePintar={podePintar}
+          podeVolumetria={podeVolumetria}
           onFechar={() => setVisualizacao(null)}
           onTrabalhar={(indice) => {
             setVisualizacao(null)

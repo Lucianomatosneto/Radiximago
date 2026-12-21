@@ -9,6 +9,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
+import { planoPeloMenos } from '../../lib/sessao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 
 // o motor de imagens so roda no navegador (WebGL)
@@ -23,8 +24,11 @@ function Pagina() {
   // etapa 1b: curador e administrador geram series pela angulacao (o servidor
   // confere de novo; aqui so mostra ou esconde o painel)
   const [podeGerarSerie, setPodeGerarSerie] = useState(false)
+  // 21/12/2026: a volumetria/3D é do plano Workstation (equipe interna isenta).
+  const [podeVolumetria, setPodeVolumetria] = useState(false)
   const { semConexao, verificando, tentarDeNovo } = useVerificarSessao((sessao) => {
     setPodeGerarSerie(['curador', 'administrador'].includes(String(sessao.perfil)))
+    setPodeVolumetria(planoPeloMenos(sessao, 'workstation'))
     setPronto(true)
   })
   if (semConexao) return <AvisoSemConexao aoTentar={tentarDeNovo} ocupado={verificando} />
@@ -38,6 +42,7 @@ function Pagina() {
       estudo={estudo}
       serieInicial={serie && /^[0-9.]{1,64}$/.test(serie) ? serie : null}
       podeGerarSerie={podeGerarSerie}
+      podeVolumetria={podeVolumetria}
       onVoltar={() => (window.history.length > 1 ? router.back() : router.push('/banco-imagens'))}
     />
   )

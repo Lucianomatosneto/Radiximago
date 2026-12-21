@@ -258,7 +258,8 @@
     "pularConteudo": "Aller au contenu",
     "semConexao": "Pas de connexion au serveur. Réessayez.",
     "tentarDeNovo": "Réessayer",
-    "areaImagemAltura": "Image de tomodensitométrie : les flèches changent la hauteur de la coupe axiale"
+    "areaImagemAltura": "Image de tomodensitométrie : les flèches changent la hauteur de la coupe axiale",
+    "recursoDoPlano": "Cette fonctionnalité fait partie de l'offre {plano}. Abonnez-vous à l'offre {plano} pour l'utiliser."
   },
   "Sidebar": {
     "navegacao": "Navigation",
