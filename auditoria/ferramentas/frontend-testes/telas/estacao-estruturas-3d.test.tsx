@@ -77,8 +77,9 @@ describe('estruturas pintadas no 3D da Estacao', () => {
       'GET /segmentacoes/ficha/5/estrutura-volume?*': { corpo: { volume_mm3: 1234.5, volume_cm3: 1.235, uso: 'ensino_pesquisa' } },
     })
     montarTela(<EstruturasNo3d curationId={5} palco={() => null} volumePronto={{ v: 1 }} />)
-    await u.click(await screen.findByRole('button', { name: 'Volume' }))
-    expect(await screen.findByText('1.235 cm³')).toBeTruthy()
+    await u.click(await screen.findByRole('button', { name: 'Volumetria' }))
+    await u.click(await screen.findByRole('menuitem', { name: 'Volume' }))
+    expect(await screen.findByText(/1\.235 cm³/)).toBeTruthy()
   })
 
   it('volume indisponivel (recurso desligado): mostra "indisponível"', async () => {
@@ -88,7 +89,8 @@ describe('estruturas pintadas no 3D da Estacao', () => {
       'GET /segmentacoes/ficha/5/estrutura-volume?*': { status: 404, corpo: { detail: 'indisponível' } },
     })
     montarTela(<EstruturasNo3d curationId={5} palco={() => null} volumePronto={{ v: 1 }} />)
-    await u.click(await screen.findByRole('button', { name: 'Volume' }))
+    await u.click(await screen.findByRole('button', { name: 'Volumetria' }))
+    await u.click(await screen.findByRole('menuitem', { name: 'Volume' }))
     expect(await screen.findByText('indisponível')).toBeTruthy()
   })
 
@@ -99,7 +101,8 @@ describe('estruturas pintadas no 3D da Estacao', () => {
       'POST /segmentacoes/ficha/5/subtrair-estrutura': { status: 201, corpo: { serie_uid: '1.2.9', total_cortes: 10, cortes_alterados: 3, item_id: 7, uso: 'ensino_pesquisa' } },
     })
     montarTela(<EstruturasNo3d curationId={5} palco={() => null} volumePronto={{ v: 1 }} />)
-    await u.click(await screen.findByRole('button', { name: 'Remover Dente 11 do volume' }))
+    await u.click(await screen.findByRole('button', { name: 'Volumetria' }))
+    await u.click(await screen.findByRole('menuitem', { name: 'Remover Dente 11 do volume' }))
     expect((await screen.findByRole('status')).textContent).toContain('3 cortes')
   })
 
@@ -110,7 +113,8 @@ describe('estruturas pintadas no 3D da Estacao', () => {
       'POST /segmentacoes/ficha/5/extrair-estrutura': { status: 201, corpo: { serie_uid: '1.2.8', total_cortes: 10, cortes_alterados: 2, item_id: 8, uso: 'ensino_pesquisa' } },
     })
     montarTela(<EstruturasNo3d curationId={5} palco={() => null} volumePronto={{ v: 1 }} />)
-    await u.click(await screen.findByRole('button', { name: 'Gerar série só de Dente 11' }))
+    await u.click(await screen.findByRole('button', { name: 'Volumetria' }))
+    await u.click(await screen.findByRole('menuitem', { name: 'Gerar série só de Dente 11' }))
     expect((await screen.findByRole('status')).textContent).toContain('só da estrutura')
   })
 
@@ -121,7 +125,8 @@ describe('estruturas pintadas no 3D da Estacao', () => {
       'POST /segmentacoes/ficha/5/subtrair-estrutura': { status: 404, corpo: { detail: 'Recurso de volumetria indisponível no momento.' } },
     })
     montarTela(<EstruturasNo3d curationId={5} palco={() => null} volumePronto={{ v: 1 }} />)
-    await u.click(await screen.findByRole('button', { name: 'Remover Dente 11 do volume' }))
+    await u.click(await screen.findByRole('button', { name: 'Volumetria' }))
+    await u.click(await screen.findByRole('menuitem', { name: 'Remover Dente 11 do volume' }))
     expect((await screen.findByRole('status')).textContent).toContain('indisponível')
   })
 

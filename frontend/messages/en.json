@@ -4550,7 +4550,13 @@
       "subtrairIndisponivel": "Feature unavailable right now",
       "extrair": "Generate a series of {nome} only",
       "extrairUso": "Generate a series of only the structure (real densities inside, air outside) and save to the folder (teaching and research only)",
-      "extraidoOk": "Series of only the structure saved to your folder ({cortes} slices with the structure)"
+      "extraidoOk": "Series of only the structure saved to your folder ({cortes} slices with the structure)",
+      "volumetria": "Volumetry",
+      "volumetriaUso": "Measure, remove or isolate the structure (teaching and research only)",
+      "volumetriaMenu": "Volumetry of {nome}",
+      "subtrairMenu": "Remove from the volume",
+      "extrairMenu": "Only the structure",
+      "usoEnsinoPesquisa": "Teaching and research only"
     },
     "inicioFim": {
       "dica": "Scroll to the first slice you want and click Start; then to the last one and click End. The series goes from Start to End, in the frame's plane.",

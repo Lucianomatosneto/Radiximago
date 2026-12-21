@@ -58,6 +58,8 @@ export default function EstruturasNo3d({
   // 20/12/2026 (C-3): "remover do volume" — gera na pasta pessoal uma cópia da
   // tomografia sem a estrutura pintada (voxels -> ar). So ensino e pesquisa.
   const [derivando, setDerivando] = useState<string | null>(null)
+  // menu "Volumetria" aberto por estrutura (une Volume, Remover do volume e Só a estrutura)
+  const [menu, setMenu] = useState<string | null>(null)
   async function derivar(nome: string, modo: 'subtrair' | 'extrair') {
     setAviso('')
     setDerivando(`${modo}:${nome}`)
@@ -130,66 +132,68 @@ export default function EstruturasNo3d({
       <p className="text-[11px] leading-relaxed text-slate-400">{t('dica')}</p>
       <ul className="space-y-1">
         {grupos.map((g) => (
-          <li key={g.chave} className="flex items-center gap-2 text-xs text-slate-200">
-            <label className="flex min-w-0 flex-1 items-center gap-2">
-              <input
-                type="checkbox"
-                checked={ligadas.includes(g.chave)}
-                disabled={ocupada === g.chave || !volumePronto}
-                onChange={() => void alternar(g)}
-                className="accent-brand"
-                aria-label={t('mostrar', { nome: g.nome })}
-              />
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: g.cor }} aria-hidden="true" />
-              <span className="truncate" title={g.nome}>{g.nome}</span>
-              <span className="shrink-0 text-slate-500">{ocupada === g.chave ? t('montando') : t('cortes', { total: g.cortes })}</span>
-            </label>
-            {(() => {
-              const vol = volumes[g.nome]
-              if (vol && vol !== 'lendo' && vol !== 'erro') {
-                return <span className="shrink-0 tabular-nums text-brand" title={t('volumeUso')}>{t('volumeResultado', { cm3: vol.volume_cm3 })}</span>
-              }
-              return (
-                <button
-                  type="button"
-                  onClick={() => void medirVolume(g.nome)}
-                  disabled={vol === 'lendo'}
-                  className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] text-slate-300 hover:bg-white/10 hover:text-white disabled:opacity-50 ${FOCO}`}
-                  title={t('volumeUso')}
-                >
-                  {vol === 'lendo' ? t('volumeLendo') : vol === 'erro' ? t('volumeIndisponivel') : t('volumeBotao')}
+          <li key={g.chave} className="text-xs text-slate-200">
+            <div className="flex items-center gap-2">
+              <label className="flex min-w-0 flex-1 items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={ligadas.includes(g.chave)}
+                  disabled={ocupada === g.chave || !volumePronto}
+                  onChange={() => void alternar(g)}
+                  className="accent-brand"
+                  aria-label={t('mostrar', { nome: g.nome })}
+                />
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: g.cor }} aria-hidden="true" />
+                <span className="truncate" title={g.nome}>{g.nome}</span>
+                <span className="shrink-0 text-slate-500">{ocupada === g.chave ? t('montando') : t('cortes', { total: g.cortes })}</span>
+              </label>
+              <button
+                type="button"
+                onClick={() => setMenu((m) => (m === g.chave ? null : g.chave))}
+                aria-expanded={menu === g.chave}
+                aria-haspopup="menu"
+                className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] text-slate-300 hover:bg-white/10 hover:text-white ${FOCO}`}
+                title={t('volumetriaUso')}
+              >
+                {t('volumetria')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setAbrir(g.nome)}
+                className={`rounded-md p-1 text-slate-300 hover:bg-white/10 hover:text-white ${FOCO}`}
+                title={t('abrir', { nome: g.nome })}
+                aria-label={t('abrir', { nome: g.nome })}
+              >
+                <Box className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+            {menu === g.chave && (
+              <div role="menu" aria-label={t('volumetriaMenu', { nome: g.nome })} className="ml-5 mt-1 flex flex-col items-start gap-1 rounded-md border border-white/10 bg-white/5 p-2">
+                {(() => {
+                  const vol = volumes[g.nome]
+                  if (vol && vol !== 'lendo' && vol !== 'erro') {
+                    return <span className="tabular-nums text-brand">{t('volumeBotao')}: {t('volumeResultado', { cm3: vol.volume_cm3 })}</span>
+                  }
+                  return (
+                    <button type="button" role="menuitem" onClick={() => void medirVolume(g.nome)} disabled={vol === 'lendo'}
+                      className={`rounded px-1 py-0.5 hover:bg-white/10 hover:text-white disabled:opacity-50 ${FOCO}`}>
+                      {vol === 'lendo' ? t('volumeLendo') : vol === 'erro' ? t('volumeIndisponivel') : t('volumeBotao')}
+                    </button>
+                  )
+                })()}
+                <button type="button" role="menuitem" onClick={() => void derivar(g.nome, 'subtrair')}
+                  disabled={derivando === `subtrair:${g.nome}`} aria-label={t('subtrair', { nome: g.nome })}
+                  className={`flex items-center gap-1.5 rounded px-1 py-0.5 hover:bg-white/10 hover:text-white disabled:opacity-50 ${FOCO}`}>
+                  <Eraser className="h-3.5 w-3.5" aria-hidden="true" /> {t('subtrairMenu')}
                 </button>
-              )
-            })()}
-            <button
-              type="button"
-              onClick={() => void derivar(g.nome, 'subtrair')}
-              disabled={derivando === `subtrair:${g.nome}`}
-              className={`rounded-md p-1 text-slate-300 hover:bg-white/10 hover:text-white disabled:opacity-50 ${FOCO}`}
-              title={t('subtrairUso')}
-              aria-label={t('subtrair', { nome: g.nome })}
-            >
-              <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => void derivar(g.nome, 'extrair')}
-              disabled={derivando === `extrair:${g.nome}`}
-              className={`rounded-md p-1 text-slate-300 hover:bg-white/10 hover:text-white disabled:opacity-50 ${FOCO}`}
-              title={t('extrairUso')}
-              aria-label={t('extrair', { nome: g.nome })}
-            >
-              <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setAbrir(g.nome)}
-              className={`rounded-md p-1 text-slate-300 hover:bg-white/10 hover:text-white ${FOCO}`}
-              title={t('abrir', { nome: g.nome })}
-              aria-label={t('abrir', { nome: g.nome })}
-            >
-              <Box className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+                <button type="button" role="menuitem" onClick={() => void derivar(g.nome, 'extrair')}
+                  disabled={derivando === `extrair:${g.nome}`} aria-label={t('extrair', { nome: g.nome })}
+                  className={`flex items-center gap-1.5 rounded px-1 py-0.5 hover:bg-white/10 hover:text-white disabled:opacity-50 ${FOCO}`}>
+                  <Scissors className="h-3.5 w-3.5" aria-hidden="true" /> {t('extrairMenu')}
+                </button>
+                <p className="text-[10px] leading-snug text-slate-500">{t('usoEnsinoPesquisa')}</p>
+              </div>
+            )}
           </li>
         ))}
       </ul>

@@ -4550,7 +4550,13 @@
       "subtrairIndisponivel": "Fonction indisponible pour le moment",
       "extrair": "Générer une série de {nome} seule",
       "extrairUso": "Générer une série de la structure seule (densités réelles à l'intérieur, air à l'extérieur) et l'enregistrer dans le dossier (enseignement et recherche uniquement)",
-      "extraidoOk": "Série de la structure seule enregistrée dans votre dossier ({cortes} coupes avec la structure)"
+      "extraidoOk": "Série de la structure seule enregistrée dans votre dossier ({cortes} coupes avec la structure)",
+      "volumetria": "Volumétrie",
+      "volumetriaUso": "Mesurer, retirer ou isoler la structure (enseignement et recherche uniquement)",
+      "volumetriaMenu": "Volumétrie de {nome}",
+      "subtrairMenu": "Retirer du volume",
+      "extrairMenu": "La structure seule",
+      "usoEnsinoPesquisa": "Enseignement et recherche uniquement"
     },
     "inicioFim": {
       "dica": "Faites défiler les coupes jusqu’à la première voulue et cliquez sur Début ; puis jusqu’à la dernière et cliquez sur Fin. La série va du Début à la Fin, dans le plan du cadre.",
