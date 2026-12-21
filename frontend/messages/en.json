@@ -961,6 +961,7 @@
       "mover": "Pan",
       "zoom": "Zoom",
       "cortes": "Scroll images",
+      "cortesBarra": "Scroll through the slices (slice {atual} of {total})",
       "regua": "Ruler",
       "angulo": "Angle",
       "forma": {
