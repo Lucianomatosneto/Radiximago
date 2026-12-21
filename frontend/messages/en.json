@@ -4972,7 +4972,9 @@
       }
     },
     "nomeMedidaPadrao": "Measurement {n}",
-    "infoSerie": "Series info (show/hide)"
+    "infoSerie": "Series info (show/hide)",
+    "pintura": "Painting",
+    "pinturaDica": "Paint structures on the tomography (your own use)"
   },
   "Enviar": {
     "botao": "Send",
@@ -5385,5 +5387,12 @@
     "benEstacaoPro": "Professional workstation, with full 3D",
     "benVolumetria": "Volumetry: structure volume, subtraction and extraction",
     "wsVoceParceira": "Your institution is a partner: you are entitled to the discounted price."
+  },
+  "Pintura": {
+    "titulo": "Tomography painting",
+    "carregando": "Loading...",
+    "voltar": "Back",
+    "semWorkstation": "Professional tomography painting is part of the Workstation plan. Subscribe to the Workstation plan to use it.",
+    "erroImagem": "Invalid tomography image."
   }
 }

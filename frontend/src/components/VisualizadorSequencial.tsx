@@ -31,6 +31,8 @@ import type { InfoCompartilhamento } from './compartilhar/AnotacoesCompartilhada
 import { textoMarcacao } from '../lib/descricaoCuradoria'
 import { girarMarcacoes } from '../lib/orientacao'
 import { useSessaoAtual } from '../lib/useVerificarSessao'
+import { planoPeloMenos } from '../lib/sessao'
+import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from './RecadoPlano'
 import { errouServidor, lerComRepeticao } from '../lib/repetir'
 import { useConfirmacao } from './useConfirmacao'
 
@@ -40,6 +42,8 @@ import { useConfirmacao } from './useConfirmacao'
 // em vez de quebrar.
 export interface ItemSequencia {
   curation_id: number
+  /** id da imagem no servidor (para as imagens de corte da tomografia) */
+  orthanc_reference_id?: number
   numero: number
   descricao_didatica: string | null
   erros_tecnicos?: string[]
@@ -149,6 +153,9 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   // so com a sessao confirmada pelo servidor (Fase 3e)
   const sessaoAtual = useSessaoAtual()
   const podeSalvarGiro = !!sessaoAtual && ['administrador', 'suporte', 'curador'].includes(sessaoAtual.perfil)
+  // 21/12/2026: pintura profissional de tomografia é do plano Workstation.
+  const podeWorkstation = planoPeloMenos(sessaoAtual, 'workstation')
+  const { recado: recadoPlano, avisar: avisarPlano, limpar: limparRecadoPlano } = useRecadoPlano()
   const [salvandoGiro, setSalvandoGiro] = useState(false)
   const [erroGiro, setErroGiro] = useState('')
   const itens = useMemo(
@@ -1495,6 +1502,21 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
                     {tEstacao('abrirNaEstacao')}
                   </button>
                 )}
+                {/* 21/12/2026: pintura profissional de tomografia (plano Workstation) */}
+                {estudoAtual && atual.orthanc_reference_id && (
+                  <button
+                    type="button"
+                    onClick={() => (podeWorkstation
+                      ? router.push(`/pintura/${atual.curation_id}?ref=${atual.orthanc_reference_id}`)
+                      : avisarPlano('Workstation'))}
+                    title={tEstacao('pinturaDica')}
+                    data-abrir-pintura
+                    className={`${CLASSE_BOTAO_COMPACTO} ${podeWorkstation ? '' : BOTAO_APAGADO}`}
+                  >
+                    {tEstacao('pintura')}
+                  </button>
+                )}
+                <BannerRecadoPlano recado={recadoPlano} aoFechar={limparRecadoPlano} />
               </>
             ) : (
               // BAIXAR (27/10/2026): menu com "esta imagem" e a prancha
