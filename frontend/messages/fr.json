@@ -4547,7 +4547,10 @@
       "subtrair": "Retirer {nome} du volume",
       "subtrairUso": "Retirer la structure du volume et enregistrer dans le dossier (enseignement et recherche uniquement)",
       "subtraidoOk": "Série sans la structure enregistrée dans votre dossier ({cortes} coupes avec la structure)",
-      "subtrairIndisponivel": "Fonction indisponible pour le moment"
+      "subtrairIndisponivel": "Fonction indisponible pour le moment",
+      "extrair": "Générer une série de {nome} seule",
+      "extrairUso": "Générer une série de la structure seule (densités réelles à l'intérieur, air à l'extérieur) et l'enregistrer dans le dossier (enseignement et recherche uniquement)",
+      "extraidoOk": "Série de la structure seule enregistrée dans votre dossier ({cortes} coupes avec la structure)"
     },
     "inicioFim": {
       "dica": "Faites défiler les coupes jusqu’à la première voulue et cliquez sur Début ; puis jusqu’à la dernière et cliquez sur Fin. La série va du Début à la Fin, dans le plan du cadre.",

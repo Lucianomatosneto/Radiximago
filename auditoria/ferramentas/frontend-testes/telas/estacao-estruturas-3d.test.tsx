@@ -103,6 +103,17 @@ describe('estruturas pintadas no 3D da Estacao', () => {
     expect((await screen.findByRole('status')).textContent).toContain('3 cortes')
   })
 
+  it('extrai só a estrutura (C-3): salva a serie só da estrutura na pasta', async () => {
+    const u = userEvent.setup()
+    servidorFalso({
+      'GET /segmentacoes/ficha/5': { corpo: { itens: [SEG] } },
+      'POST /segmentacoes/ficha/5/extrair-estrutura': { status: 201, corpo: { serie_uid: '1.2.8', total_cortes: 10, cortes_alterados: 2, item_id: 8, uso: 'ensino_pesquisa' } },
+    })
+    montarTela(<EstruturasNo3d curationId={5} palco={() => null} volumePronto={{ v: 1 }} />)
+    await u.click(await screen.findByRole('button', { name: 'Gerar série só de Dente 11' }))
+    expect((await screen.findByRole('status')).textContent).toContain('só da estrutura')
+  })
+
   it('remover do volume com o recurso desligado: avisa indisponivel', async () => {
     const u = userEvent.setup()
     servidorFalso({
