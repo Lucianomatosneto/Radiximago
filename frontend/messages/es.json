@@ -5369,6 +5369,12 @@
     "benPaint": "Herramienta de pintura (Paint)",
     "benEstacao": "Estación de trabajo de la tomografía",
     "benCuradoria": "Pantalla de curaduría",
-    "benFuturos": "Nuevos recursos a medida que se publiquen"
+    "benFuturos": "Nuevos recursos a medida que se publiquen",
+    "wsTitulo": "Workstation",
+    "wsDescricao": "Para profesionales: la estación de trabajo completa.",
+    "wsParceira": "Instituciones asociadas: {valor} (50% de descuento).",
+    "benWsTudoPago": "Todo lo del plan Individual",
+    "benEstacaoPro": "Estación de trabajo profesional, con 3D completo",
+    "benVolumetria": "Volumetría: volumen, sustracción y extracción de estructuras"
   }
 }

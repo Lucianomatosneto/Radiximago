@@ -25,6 +25,10 @@ def info_planos(usuario: User = Depends(obter_usuario_atual)):
         "individual": {
             "preco_mensal": settings.PLANO_PRECO_INDIVIDUAL_MENSAL,
         },
+        "workstation": {
+            "preco_mensal": settings.PLANO_PRECO_WORKSTATION_MENSAL,
+            "preco_parceira": settings.PLANO_PRECO_WORKSTATION_PARCEIRA,
+        },
         "estudante_institucional": {
             "preco_mensal": settings.PLANO_PRECO_ESTUDANTE_MENSAL_NO_ANUAL,
             "preco_anual": settings.PLANO_PRECO_ESTUDANTE_ANUAL,

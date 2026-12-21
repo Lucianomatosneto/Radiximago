@@ -20,6 +20,7 @@ const INFO = (meu_plano = 'pago') => ({
   moeda: 'BRL',
   meu_plano,
   individual: { preco_mensal: 29.9 },
+  workstation: { preco_mensal: 120, preco_parceira: 60 },
   estudante_institucional: { preco_mensal: 14.9, preco_anual: 178.8, ciclo: 'anual' },
   institucional: { contato: 'contato@radiximago.com.br' },
   cota_free: { img_2d_mes: 10, tcrm_mes1: 3, tcrm_demais: 2 },
@@ -54,6 +55,13 @@ describe('tela de assinatura', () => {
     expect(await screen.findByText(/R\$\s*29,90/)).toBeTruthy()
     expect(screen.getByText(/R\$\s*14,90/)).toBeTruthy()
     expect(screen.getAllByText('Preço promocional de lançamento').length).toBeGreaterThan(0)
+  })
+
+  it('mostra o plano Workstation com R$ 120 e o desconto de parceira (R$ 60)', async () => {
+    await abrir()
+    expect(await screen.findByRole('heading', { name: 'Workstation' })).toBeTruthy()
+    expect(screen.getByText(/R\$\s*120,00/)).toBeTruthy()
+    expect(screen.getByText(/R\$\s*60,00/)).toBeTruthy()
   })
 
   it('para quem ja e pago, avisa que tem acesso total', async () => {

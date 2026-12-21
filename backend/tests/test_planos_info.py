@@ -21,6 +21,9 @@ def test_info_traz_precos_cota_e_plano(client, db, criar_usuario):
     assert corpo["moeda"] == "BRL"
     assert corpo["promocional"] == settings.PLANO_PRECO_PROMOCIONAL
     assert corpo["individual"]["preco_mensal"] == settings.PLANO_PRECO_INDIVIDUAL_MENSAL
+    # 21/12/2026: plano Workstation (R$ 120; R$ 60 parceira)
+    assert corpo["workstation"]["preco_mensal"] == settings.PLANO_PRECO_WORKSTATION_MENSAL
+    assert corpo["workstation"]["preco_parceira"] == settings.PLANO_PRECO_WORKSTATION_PARCEIRA
     assert corpo["estudante_institucional"]["preco_mensal"] == settings.PLANO_PRECO_ESTUDANTE_MENSAL_NO_ANUAL
     assert corpo["estudante_institucional"]["ciclo"] == "anual"
     assert corpo["institucional"]["contato"] == settings.PLANO_CONTATO_INSTITUCIONAL
