@@ -445,6 +445,11 @@ export function contarCortes(de: number, ate: number, intervalo: number): number
 const CHAVE_GUIA = 'radix-estacao-guia-visto'
 const PASSOS_GUIA = ['quadros', 'linhas', 'mouse', 'ferramentas', 'painel'] as const
 
+// MARCADOR DE VERSÃO DAS TELAS (21/12/2026): aparece no cabeçalho da Estação.
+// Serve para confirmar, a olho nu, que o frontend foi reconstruído no deploy.
+// Bump a cada produção que mexe nas telas.
+const VERSAO_TELAS = 'p184'
+
 export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false, podeVolumetria = true, barraAcoes, painelFicha, navegacao, rotuloVoltar, curationId, orthancReferenceId, podeWorkstation = true, podePublicar = false, embutida = false }: PropsEstacao) {
   const t = useTranslations('Estacao')
   const locale = useLocale()
@@ -1320,7 +1325,13 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
         )}
         <div className="h-6 w-px bg-white/10" />
         <div className="min-w-0">
-          <h1 className="truncate text-sm font-semibold tracking-tight text-white">{t('titulo')}</h1>
+          <h1 className="truncate text-sm font-semibold tracking-tight text-white">
+            {t('titulo')}
+            {/* marcador de diagnóstico: versão das telas + se o pincel está disponível */}
+            <span aria-hidden="true" className="ml-2 font-mono text-[10px] font-normal text-slate-500" title="Versão das telas / disponibilidade do pincel">
+              {VERSAO_TELAS} · {temPintura ? 'pincel:sim' : 'pincel:não'}
+            </span>
+          </h1>
           <p className="truncate text-[11px] text-slate-400">
             {serieAtual ? t('resumoSerie', { numero: serieAtual.numero ?? '—', cortes: serieAtual.cortes, modalidade: serieAtual.modalidade }) : t('carregando')}
           </p>
