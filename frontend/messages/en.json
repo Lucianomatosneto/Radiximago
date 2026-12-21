@@ -2963,7 +2963,12 @@
       "nCortes": "{total, plural, one {1 slice} other {# slices}}",
       "continuar": "Continue here",
       "continuarDica": "Continue the structure {nome} on this slice (same name and colour)",
-      "abrirDica": "View {nome} in 3D"
+      "abrirDica": "View {nome} in 3D",
+      "publicarBotao": "Publish",
+      "publicar": "Publish {nome} to the collection",
+      "publicarDica": "Publish {nome} to the official collection (everyone sees it); your personal copy is kept",
+      "publicando": "publishing…",
+      "publicadoOk": "'{nome}' published to the collection ({total})"
     }
   },
   "BuscaTermos": {

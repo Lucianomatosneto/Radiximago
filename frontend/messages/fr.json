@@ -2963,7 +2963,12 @@
       "nCortes": "{total, plural, one {1 coupe} other {# coupes}}",
       "continuar": "Continuer ici",
       "continuarDica": "Continuer la structure {nome} sur cette coupe (même nom et même couleur)",
-      "abrirDica": "Voir {nome} en 3D"
+      "abrirDica": "Voir {nome} en 3D",
+      "publicarBotao": "Publier",
+      "publicar": "Publier {nome} dans le fonds",
+      "publicarDica": "Publier {nome} dans le fonds officiel (tout le monde le voit) ; votre copie personnelle est conservée",
+      "publicando": "publication…",
+      "publicadoOk": "'{nome}' publiée dans le fonds ({total})"
     }
   },
   "BuscaTermos": {

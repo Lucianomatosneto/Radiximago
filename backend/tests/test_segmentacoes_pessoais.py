@@ -64,3 +64,33 @@ def test_sem_poder_ver_a_ficha_404(client, criar_usuario, criar_ficha):
     ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="periapical")
     _aluno, h = _user(client, criar_usuario, UserRole.estudante)
     assert client.post(f"/segmentacoes-pessoais/ficha/{ficha.id}", json=_nova(), headers=h).status_code == 404
+
+
+def test_curador_publica_a_propria_pintura_no_acervo(client, db, criar_usuario, criar_ficha):
+    # PR 3: o curador promove a PRÓPRIA pintura pessoal para a camada oficial;
+    # mantém a cópia pessoal. Só curador/admin publica.
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="periapical")
+    curador, h = _user(client, criar_usuario, UserRole.curador)
+    rid = client.post(f"/segmentacoes-pessoais/ficha/{ficha.id}", json=_nova(), headers=h).json()["id"]
+    r = client.post(f"/segmentacoes-pessoais/ficha/{ficha.id}/publicar", json={"nome": "Dente 36"}, headers=h)
+    assert r.status_code == 201, r.text
+    assert r.json()["publicadas"] == 1
+    # a OFICIAL ganhou a cópia
+    oficial = client.get(f"/segmentacoes/ficha/{ficha.id}", headers=h).json()["itens"]
+    assert len(oficial) == 1 and oficial[0]["nome"] == "Dente 36"
+    # a PESSOAL continua lá (cópia, não movimento)
+    assert db.get(SegmentacaoPessoal, rid) is not None
+    assert (db.query(AuditLog).filter(AuditLog.usuario_id == curador.id, AuditLog.acao == "segmentacao_pessoal_publicada").first()) is not None
+    # limpeza
+    from app.modules.segmentacoes import SegmentacaoCuradoria
+    db.query(SegmentacaoCuradoria).filter(SegmentacaoCuradoria.curation_id == ficha.id).delete()
+    db.query(SegmentacaoPessoal).filter(SegmentacaoPessoal.id == rid).delete()
+    db.commit()
+
+
+def test_nao_curador_nao_publica(client, criar_usuario, criar_ficha):
+    ficha = criar_ficha(status=StatusCuradoria.APROVADA.value, tipo_radiografia="periapical")
+    _aluno, h = _user(client, criar_usuario, UserRole.estudante)
+    client.post(f"/segmentacoes-pessoais/ficha/{ficha.id}", json=_nova(), headers=h)
+    r = client.post(f"/segmentacoes-pessoais/ficha/{ficha.id}/publicar", json={"nome": "Dente 36"}, headers=h)
+    assert r.status_code == 403

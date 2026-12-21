@@ -16,13 +16,18 @@ existe). A imagem precisa estar visível para quem pinta (_pode_ver). Cada açã
 """
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.modules.auth import obter_usuario_atual
 from app.modules.curation.common import _registrar_auditoria
 from app.modules.segmentacoes import (
+    MAX_CORTES_PINTADOS_POR_FICHA,
+    MAX_SEGMENTACOES_POR_FICHA,
     MascaraInvalida,
+    SegmentacaoCuradoria,
     mascara_para_exibir,
     pixels_pintados,
     sanitizar_mascara,
@@ -35,6 +40,7 @@ from app.modules.segmentacoes_pessoais import (
 from app.modules.segmentacoes_router import (
     SegmentacaoAlteracao,
     SegmentacaoEntrada,
+    _exigir_pintor,
     _ficha,
     _pode_ver,
 )
@@ -178,3 +184,67 @@ def apagar(segmentacao_id: int, usuario: User = Depends(obter_usuario_atual), db
     db.delete(s)
     db.commit()
     return {"ok": True}
+
+
+class PedidoPublicar(BaseModel):
+    nome: str = Field(..., min_length=1, max_length=60)
+
+
+@router.post("/ficha/{curation_id}/publicar", status_code=201)
+def publicar(
+    curation_id: int,
+    pedido: PedidoPublicar,
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """
+    PUBLICAR NO ACERVO (20/12/2026, revisão da D16): o CURADOR promove a PRÓPRIA
+    pintura pessoal para a camada OFICIAL (de ensino, que todos veem). Copia (não
+    move): a cópia pessoal do autor é mantida. Só curador/admin (_exigir_pintor,
+    403 para os demais). Respeita os limites da camada oficial. Auditado.
+    """
+    ficha = _ficha(db, curation_id)
+    _exigir_pintor(usuario, ficha)  # só curador/admin
+    alvo = pedido.nome.strip().lower()
+    minhas = (
+        db.query(SegmentacaoPessoal)
+        .filter(
+            SegmentacaoPessoal.usuario_id == usuario.id,
+            SegmentacaoPessoal.curation_id == ficha.id,
+            func.lower(func.trim(SegmentacaoPessoal.nome)) == alvo,
+        )
+        .order_by(SegmentacaoPessoal.id)
+        .all()
+    )
+    if not minhas:
+        raise HTTPException(status_code=404, detail="Você não tem essa pintura pessoal nesta imagem.")
+    # respeita os limites da camada OFICIAL (radiografia x tomografia)
+    na_tc = minhas[0].plano is not None
+    ja_oficiais = (
+        db.query(SegmentacaoCuradoria)
+        .filter(
+            SegmentacaoCuradoria.curation_id == ficha.id,
+            SegmentacaoCuradoria.plano.isnot(None) if na_tc else SegmentacaoCuradoria.plano.is_(None),
+        )
+        .count()
+    )
+    limite = MAX_CORTES_PINTADOS_POR_FICHA if na_tc else MAX_SEGMENTACOES_POR_FICHA
+    if ja_oficiais + len(minhas) > limite:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Publicar excede o limite de {limite} cortes pintados por tomografia." if na_tc else f"Publicar excede o limite de {limite} estruturas por imagem.",
+        )
+    nome_oficial = minhas[0].nome
+    for s in minhas:
+        db.add(SegmentacaoCuradoria(
+            curation_id=ficha.id, nome=s.nome, dente=s.dente, cor=s.cor,
+            mascara=s.mascara, largura=s.largura, altura=s.altura, criado_por_id=usuario.id,
+            plano=s.plano, corte=s.corte,
+        ))
+    _registrar_auditoria(
+        db, usuario.id, "segmentacao_pessoal_publicada", ficha.id, "sucesso",
+        f"Pintura pessoal '{nome_oficial}' publicada no acervo oficial ({len(minhas)} "
+        + ("cortes de tomografia)." if na_tc else "estrutura(s))."),
+    )
+    db.commit()
+    return {"curation_id": ficha.id, "nome": nome_oficial, "publicadas": len(minhas)}

@@ -37,9 +37,9 @@ vi.mock('../../../../frontend/src/components/visualizador/VisualizadorNativo2D',
   }),
 }))
 vi.mock('../../../../frontend/src/components/segmentacao/PintorSegmentacao', () => ({
-  default: forwardRef<unknown, { curationId: number; filtroImagem?: string; modoMover?: boolean; pessoal?: boolean }>(({ curationId, filtroImagem, modoMover, pessoal }, ref) => {
+  default: forwardRef<unknown, { curationId: number; filtroImagem?: string; modoMover?: boolean; pessoal?: boolean; podePublicar?: boolean }>(({ curationId, filtroImagem, modoMover, pessoal, podePublicar }, ref) => {
     useImperativeHandle(ref, () => ({ mais() {}, menos() {}, ajustarZoom() {} }), [])
-    return <div data-pintor={curationId} data-filtro={filtroImagem} data-mover={String(!!modoMover)} data-pessoal={String(!!pessoal)}>pintor {curationId}</div>
+    return <div data-pintor={curationId} data-filtro={filtroImagem} data-mover={String(!!modoMover)} data-pessoal={String(!!pessoal)} data-publicar={String(!!podePublicar)}>pintor {curationId}</div>
   }),
 }))
 vi.mock('../../../../frontend/src/components/estacao/CalibrarMedidas', () => ({
@@ -346,16 +346,21 @@ it('pintura pessoal (20/12): sem curador o pincel aparece e pinta na camada pess
   // sem podeCalibrar (não é curador): o pincel AGORA aparece (pintura própria)
   montarTela(<VisualizacaoSelecionadas itens={[item2d()] as never} onFechar={() => {}} onTrabalhar={() => {}} />)
   await usuario.click(screen.getByRole('button', { name: 'Pintar estruturas' }))
-  // o pintor abre na camada PESSOAL (pessoal=true)
-  expect(screen.getByText(/^pintor /).closest('[data-pintor]')?.getAttribute('data-pessoal')).toBe('true')
+  // o pintor abre na camada PESSOAL (pessoal=true); sem publicar (não é curador)
+  const pintor = screen.getByText(/^pintor /).closest('[data-pintor]')
+  expect(pintor?.getAttribute('data-pessoal')).toBe('true')
+  expect(pintor?.getAttribute('data-publicar')).toBe('false')
 })
 
-it('curador: o pincel pinta na camada OFICIAL (pessoal=false)', async () => {
+it('curador (PR 3): pinta na camada pessoal e pode publicar no acervo', async () => {
   const usuario = userEvent.setup()
   servidorFalso({})
   montarTela(<VisualizacaoSelecionadas itens={[item2d()] as never} podeCalibrar onFechar={() => {}} onTrabalhar={() => {}} />)
   await usuario.click(screen.getByRole('button', { name: 'Pintar estruturas' }))
-  expect(screen.getByText(/^pintor /).closest('[data-pintor]')?.getAttribute('data-pessoal')).toBe('false')
+  const pintor = screen.getByText(/^pintor /).closest('[data-pintor]')
+  // todos pintam pessoal; o curador ganha o botão "Publicar" (podePublicar=true)
+  expect(pintor?.getAttribute('data-pessoal')).toBe('true')
+  expect(pintor?.getAttribute('data-publicar')).toBe('true')
 })
 
 // ---- Marcações pessoais por forma (item 6, 16/12/2026) ----

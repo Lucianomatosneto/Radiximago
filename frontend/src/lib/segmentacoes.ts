@@ -148,6 +148,17 @@ export async function apagarSegmentacaoPessoal(id: number): Promise<void> {
   if (!r.ok) throw await erroDaResposta(r, 'Não foi possível apagar a estrutura.')
 }
 
+/** 20/12/2026 (PR 3): o CURADOR publica a PRÓPRIA pintura pessoal no acervo
+ *  oficial (camada de ensino). Copia (mantém a pessoal). Devolve quantas foram. */
+export async function publicarSegmentacaoPessoal(curationId: number, nome: string): Promise<{ nome: string; publicadas: number }> {
+  const r = await fetchOuNulo(`${API_PESSOAL}/ficha/${curationId}/publicar`, {
+    method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome }),
+  })
+  if (!r) throw new Error(SEM_CONEXAO)
+  if (!r.ok) throw await erroDaResposta(r, 'Não foi possível publicar no acervo.')
+  return r.json()
+}
+
 /** Resolucao da mascara: a da imagem, limitada a 1024 px no lado maior. */
 export function tamanhoDaMascara(largura: number, altura: number): { largura: number; altura: number } {
   const escala = Math.min(1, 1024 / Math.max(largura, altura))
