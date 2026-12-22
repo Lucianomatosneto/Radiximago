@@ -1,0 +1,7 @@
+[
+  {
+    "id": "pip:pillow:CVE-2026-137940",
+    "motivo": "Gravidade media, so derruba o processo. Esta no ImageMath, que o Radix nao usa. A correcao (13.1.0) ainda nao estava no PyPI em 22/12/2026. Ao sair, atualizar a Pillow e apagar esta excecao.",
+    "ate": "2027-01-21"
+  }
+]
