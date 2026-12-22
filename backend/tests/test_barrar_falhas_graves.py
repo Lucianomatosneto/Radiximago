@@ -23,7 +23,7 @@ LIMPO = {
     "gitleaks.json": [],
     "pip-audit.json": {"dependencies": [{"name": "fastapi", "vulns": []}]},
     "npm-audit.json": {"vulnerabilities": {}},
-    "semgrep.json": {"results": []},
+    "semgrep.json": {"results": [], "errors": [], "paths": {"scanned": ["a.py"]}},
 }
 
 
@@ -33,7 +33,8 @@ def npm(gravidade):
 
 
 def semgrep(gravidade):
-    return {"results": [{"check_id": "regra", "path": "a.py", "extra": {"severity": gravidade}}]}
+    achado = {"check_id": "regra", "path": "a.py", "extra": {"severity": gravidade}}
+    return {**LIMPO["semgrep.json"], "results": [achado]}
 
 
 @pytest.fixture
@@ -57,6 +58,13 @@ def test_sem_achados_passa(relatorios):
         ("npm-audit.json", npm("high"), "npm:lib:GHSA-1"),
         ("npm-audit.json", npm("critical"), "npm:lib:GHSA-1"),
         ("semgrep.json", semgrep("ERROR"), "semgrep:regra:a.py"),
+        ("pip-audit.json", {"dependencies": [{"name": "x", "skip_reason": "nao achei"}]}, "pip:x:nao-auditada"),
+        ("semgrep.json", {**LIMPO["semgrep.json"], "paths": {"scanned": []}}, "semgrep:nenhum-arquivo-analisado"),
+        (
+            "semgrep.json",
+            {**LIMPO["semgrep.json"], "errors": [{"level": "error", "type": "SemgrepError"}]},
+            "semgrep:erro-interno:SemgrepError",
+        ),
     ],
 )
 def test_falha_grave_reprova_e_excecao_valida_libera(relatorios, nome, dados, esperado):

@@ -5,9 +5,10 @@ Reprova a verificacao "seguranca" quando ha falha grave (22/12/2026).
 Antes, as ferramentas rodavam e o resultado so aparecia no resumo: o PR ficava
 verde mesmo com achado grave. O que reprova:
   - Gitleaks: qualquer segredo encontrado;
-  - pip-audit: qualquer vulnerabilidade (o relatorio nao traz a gravidade);
+  - pip-audit: qualquer vulnerabilidade (o relatorio nao traz a gravidade) ou
+    biblioteca que ele nao conseguiu conferir;
   - npm audit: vulnerabilidade alta ou critica;
-  - Semgrep: achado de gravidade ERROR;
+  - Semgrep: achado de gravidade ERROR, erro interno ou nenhum arquivo analisado;
   - relatorio que falta ou teste da propria ferramenta que falhou: sem
     evidencia de execucao, a verificacao nao vale.
 
@@ -46,13 +47,30 @@ def _npm(dados: dict) -> list[str]:
     return achados
 
 
+def _pip(dados: dict) -> list[str]:
+    achados = []
+    for p in dados["dependencies"]:
+        if "skip_reason" in p:
+            achados.append(f"pip:{p['name']}:nao-auditada")
+        achados += [f"pip:{p['name']}:{v['id']}" for v in p.get("vulns", [])]
+    return achados
+
+
+def _semgrep(dados: dict) -> list[str]:
+    # sem conseguir carregar as regras, o Semgrep grava um relatorio valido e vazio
+    achados = [f"semgrep:erro-interno:{e.get('type', '')}" for e in dados["errors"] if e.get("level") == "error"]
+    if not dados["paths"]["scanned"]:
+        achados.append("semgrep:nenhum-arquivo-analisado")
+    return achados + [f"semgrep:{r['check_id']}:{r['path']}" for r in dados["results"]
+                      if r["extra"]["severity"] in ("ERROR", "CRITICAL", "HIGH")]
+
+
 # cada leitor devolve identificadores estaveis, usados tambem nas excecoes
 LEITORES = {
     "gitleaks.json": lambda d: [f"gitleaks:{a['Fingerprint']}" for a in d],
-    "pip-audit.json": lambda d: [f"pip:{p['name']}:{v['id']}" for p in d["dependencies"] for v in p.get("vulns", [])],
+    "pip-audit.json": _pip,
     "npm-audit.json": _npm,
-    "semgrep.json": lambda d: [f"semgrep:{r['check_id']}:{r['path']}" for r in d["results"]
-                               if r["extra"]["severity"] in ("ERROR", "CRITICAL", "HIGH")],
+    "semgrep.json": _semgrep,
 }
 
 
