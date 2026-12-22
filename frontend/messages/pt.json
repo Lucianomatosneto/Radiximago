@@ -1798,6 +1798,7 @@
     "linhaBackup": "Último backup {rotulo}: {data} — {tamanho} ({quantidade, plural, one {# guardado} other {# guardados}}).",
     "backupBanco": "do banco",
     "backupImagens": "das imagens",
+    "linhaEnsaio": "Restauração testada em {data}: a cópia do banco abriu e os dados voltaram.",
     "alertas": {
       "backup_banco_ausente": "Nenhum backup do banco de dados encontrado.",
       "backup_banco_vazio": "O último backup do banco de dados está VAZIO (0 bytes).",
@@ -1805,6 +1806,8 @@
       "backup_imagens_ausente": "Nenhum backup das imagens encontrado.",
       "backup_imagens_vazio": "O último backup das imagens está VAZIO (0 bytes).",
       "backup_imagens_antigo": "O último backup das imagens tem mais de 36 horas.",
+      "ensaio_restauracao_pendente": "A restauração do backup ainda não foi testada nos últimos dias. O teste é automático, uma vez por semana.",
+      "ensaio_restauracao_reprovado": "O último teste de restauração FALHOU. Até ele passar, não há garantia de que o backup recupera o sistema. Avise o suporte.",
       "disco_pouco_espaco": "Pouco espaço em disco (menos de 10% livre).",
       "pasta_backup_indisponivel": "A pasta de backups não está ligada ao sistema (reinicie o radix-api com docker compose up -d).",
       "orthanc_estatisticas_indisponiveis": "Não foi possível ler o tamanho das imagens no Orthanc."

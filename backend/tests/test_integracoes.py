@@ -6,8 +6,10 @@ Tela de Integracoes (22/10/2026): status de OHIF e Armazenamento.
 - Nao depende do Docker (nada de docker.sock).
 """
 
+import json
 import os
 import time
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -43,6 +45,12 @@ def test_status_exige_login(client):
     assert client.get("/integracoes/status").status_code == 401
 
 
+def _ensaio(pasta, aprovado=True, dias_atras=1):
+    data = (datetime.now(timezone.utc) - timedelta(days=dias_atras)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    dados = {"data": data, "aprovado": aprovado, "problemas": 0 if aprovado else 1, "arquivo": "a.dump"}
+    _arquivo(pasta / "ensaio" / "ultimo.json", conteudo=json.dumps(dados).encode())
+
+
 def test_backups_recentes_e_cheios_ficam_online(tmp_path, orthanc_ok, monkeypatch):
     from collections import namedtuple
 
@@ -50,6 +58,7 @@ def test_backups_recentes_e_cheios_ficam_online(tmp_path, orthanc_ok, monkeypatc
     monkeypatch.setattr(integracoes_router.shutil, "disk_usage", lambda _: Uso(100 * 1024**3, 40 * 1024**3, 60 * 1024**3))
     _arquivo(tmp_path / "postgres" / "radix-imago-20261021-030000.dump")
     _arquivo(tmp_path / "orthanc" / "orthanc-dados-20261021-030000.tar.gz")
+    _ensaio(tmp_path)
     r = integracoes_router.situacao_armazenamento(tmp_path)
     assert r["status"] == "online", r["alertas"]
     assert r["orthanc"] == {"tamanho_mb": 512, "instancias": 454}
@@ -64,8 +73,28 @@ def test_pouco_espaco_em_disco_avisa(tmp_path, orthanc_ok, monkeypatch):
     monkeypatch.setattr(integracoes_router.shutil, "disk_usage", lambda _: Uso(100 * 1024**3, 95 * 1024**3, 5 * 1024**3))
     _arquivo(tmp_path / "postgres" / "a.dump")
     _arquivo(tmp_path / "orthanc" / "b.tar.gz")
+    _ensaio(tmp_path)
     r = integracoes_router.situacao_armazenamento(tmp_path)
     assert r["status"] == "instavel" and r["alertas"] == ["disco_pouco_espaco"]
+
+
+@pytest.mark.parametrize(
+    ("preparar", "status", "alerta"),
+    [
+        (lambda p: None, "instavel", "ensaio_restauracao_pendente"),
+        (lambda p: _ensaio(p, dias_atras=11), "instavel", "ensaio_restauracao_pendente"),
+        (lambda p: _arquivo(p / "ensaio" / "ultimo.json", conteudo=b"{cortado"), "instavel", "ensaio_restauracao_pendente"),
+        (lambda p: _ensaio(p, aprovado=False), "erro", "ensaio_restauracao_reprovado"),
+        (lambda p: _ensaio(p, aprovado=False, dias_atras=30), "erro", "ensaio_restauracao_reprovado"),
+    ],
+)
+def test_ensaio_de_restauracao_avisa(tmp_path, orthanc_ok, monkeypatch, preparar, status, alerta):
+    monkeypatch.setattr(integracoes_router, "PERCENTUAL_DISCO_MINIMO", 0)
+    _arquivo(tmp_path / "postgres" / "a.dump")
+    _arquivo(tmp_path / "orthanc" / "b.tar.gz")
+    preparar(tmp_path)
+    r = integracoes_router.situacao_armazenamento(tmp_path)
+    assert (r["status"], r["alertas"]) == (status, [alerta])
 
 
 def test_backup_vazio_vira_erro(tmp_path, orthanc_ok):

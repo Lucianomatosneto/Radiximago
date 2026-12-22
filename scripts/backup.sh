@@ -22,6 +22,9 @@ INTERVALO="${BACKUP_INTERVALO_S:-86400}"            # entre uma rodada e outra
 ESPERA_BANCO="${BACKUP_ESPERA_BANCO_S:-300}"        # quanto esperar o banco ligar
 NOVA_TENTATIVA="${BACKUP_NOVA_TENTATIVA_S:-900}"    # entre tentativas depois de falhar
 PASSO="${BACKUP_PASSO_S:-5}"
+ENSAIO="${BACKUP_ENSAIO:-/testar-restauracao.sh}"
+ENSAIO_MINUTOS="${BACKUP_ENSAIO_MINUTOS:-9360}"     # 6 dias e meio: na pratica, 1 vez por semana
+ENSAIO_LIMITE="${BACKUP_ENSAIO_LIMITE_S:-1800}"
 
 registrar() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1"; }
 
@@ -86,6 +89,48 @@ copiar_imagens() {
   return 1
 }
 
+# Roda um programa com limite de tempo. O timeout do BusyBox (imagem alpine) avisa
+# so o primeiro processo, e um pg_restore travado seguraria as copias diarias.
+# Aqui o programa ganha um grupo proprio, e o aviso vai para o grupo inteiro.
+com_limite() {
+  limite="$1"
+  shift
+  setsid "$@" &
+  grupo=$!
+  corrido=0
+  while kill -0 "$grupo" 2>/dev/null; do
+    if [ "$corrido" -eq "$limite" ]; then
+      registrar "Passou do limite de ${limite}s: encerrando" >&2
+      kill -TERM "-$grupo" 2>/dev/null || true
+    elif [ "$corrido" -ge $((limite + 30)) ]; then # nao se encerrou sozinho
+      kill -KILL "-$grupo" 2>/dev/null || true
+      break
+    fi
+    sleep 1
+    corrido=$((corrido + 1))
+  done
+  wait "$grupo"
+}
+
+# Restaura a copia num PostgreSQL temporario, 1 vez por semana. Se o ultimo
+# ensaio reprovou, repete a cada rodada ate passar.
+ensaiar_restauracao() {
+  if [ ! -f "$ENSAIO" ]; then
+    registrar "Ensaio de restauracao indisponivel: falta $ENSAIO" >&2
+    return 0
+  fi
+  ultimo="$PASTA/ensaio/ultimo.json"
+  if grep -q '"aprovado": true' "$ultimo" 2>/dev/null && [ -n "$(find "$ultimo" -mmin "-$ENSAIO_MINUTOS")" ]; then
+    return 0
+  fi
+  registrar "Ensaio de restauracao: inicio"
+  if BACKUP_PASTA="$PASTA" com_limite "$ENSAIO_LIMITE" sh "$ENSAIO"; then
+    registrar "Ensaio de restauracao APROVADO"
+  else
+    registrar "ERRO: ensaio de restauracao REPROVADO. Repete na proxima rodada" >&2
+  fi
+}
+
 mkdir -p "$PASTA/postgres" "$PASTA/orthanc"
 
 while true; do
@@ -111,6 +156,8 @@ while true; do
   elif [ "$banco_ok" = 1 ]; then
     registrar "Backup concluido - mantendo os $RETENCAO mais recentes de cada tipo"
   fi
+
+  if [ "$banco_ok" = 1 ]; then ensaiar_restauracao; fi
 
   # a proxima rodada continua contando do inicio desta
   falta=$((INTERVALO - ($(date +%s) - inicio)))

@@ -37,7 +37,8 @@ PG_ISREADY = """#!/bin/sh
 
 
 class Ensaio:
-    def __init__(self, tmp_path: Path, **ajustes: str):
+    def __init__(self, tmp_path: Path, interpretador: tuple[str, ...] = ("sh",), **ajustes: str):
+        self.interpretador = interpretador
         self.estado = tmp_path / "estado"
         self.backups = tmp_path / "backups"
         programas = tmp_path / "programas"
@@ -63,7 +64,7 @@ class Ensaio:
     def __enter__(self):
         self._arquivo = self.saida.open("w")
         self.processo = subprocess.Popen(
-            ["sh", str(SCRIPT)], env=self.env, stdout=self._arquivo, stderr=subprocess.STDOUT, start_new_session=True
+            [*self.interpretador, str(SCRIPT)], env=self.env, stdout=self._arquivo, stderr=subprocess.STDOUT, start_new_session=True
         )
         return self
 
@@ -173,3 +174,43 @@ def test_copia_cortada_das_imagens_nao_ocupa_o_lugar_das_boas(tmp_path):
         assert "Postgres OK" in ensaio.texto()
     assert [a.read_text() for a in ensaio.copias("orthanc", "*.tar.gz")] == ["copia boa"] * 2
     assert len(ensaio.copias("orthanc", "*.incompleto")) <= 2  # a ultima e, se parou no meio, a anterior
+
+
+def test_ensaio_de_restauracao_roda_uma_vez_e_repete_so_se_reprovar(tmp_path):
+    script = tmp_path / "ensaio.sh"
+    script.write_text(
+        'echo x >> "$ESTADO/ensaios"\nmkdir -p "$BACKUP_PASTA/ensaio"\n'
+        'if [ "$(wc -l < "$ESTADO/ensaios")" -ge 2 ]; then a=true; else a=false; fi\n'
+        'echo "{\\"aprovado\\": $a}" > "$BACKUP_PASTA/ensaio/ultimo.json"\n[ "$a" = true ]\n'
+    )
+    ensaio = Ensaio(tmp_path, BACKUP_INTERVALO_S="1", BACKUP_ENSAIO=str(script))
+    ensaio.ligar_banco()
+    with ensaio:
+        assert ensaio.esperar(lambda: ensaio.texto().count("Backup concluido") >= 5, 25), ensaio.texto()
+    texto = ensaio.texto()
+    assert texto.count("restauracao REPROVADO") == 1 and texto.count("restauracao APROVADO") == 1
+    assert len((ensaio.estado / "ensaios").read_text().split()) == 2  # aprovado: so daqui a uma semana
+
+
+def test_sem_copia_do_banco_nao_ensaia(tmp_path):
+    script = tmp_path / "ensaio.sh"
+    script.write_text('touch "$ESTADO/ensaiou"\n')
+    with Ensaio(tmp_path, BACKUP_INTERVALO_S="2", BACKUP_ENSAIO=str(script)) as ensaio:
+        assert ensaio.esperar(lambda: ensaio.texto().count("Iniciando backup") >= 2), ensaio.texto()
+        assert not (ensaio.estado / "ensaiou").exists()
+
+
+@pytest.mark.parametrize("interpretador", [("sh",), ("busybox", "sh")], ids=["sh", "busybox"])
+def test_ensaio_travado_nao_segura_as_copias(tmp_path, interpretador):
+    """O programa travado e filho do ensaio: o limite precisa alcancar os dois."""
+    if not shutil.which(interpretador[0]):
+        pytest.skip("sem BusyBox neste ambiente")
+    script = tmp_path / "ensaio.sh"
+    script.write_text('trap "echo limpou >> $ESTADO/limpou; exit 1" TERM\nsleep 60\n')
+    ajustes = {"BACKUP_INTERVALO_S": "1", "BACKUP_ENSAIO": str(script), "BACKUP_ENSAIO_LIMITE_S": "2"}
+    ensaio = Ensaio(tmp_path, interpretador, **ajustes)
+    ensaio.ligar_banco()
+    with ensaio:
+        assert ensaio.esperar(lambda: ensaio.texto().count("Backup concluido") >= 2, 12), ensaio.texto()
+    assert "Passou do limite" in ensaio.texto() and "REPROVADO" in ensaio.texto()
+    assert (ensaio.estado / "limpou").exists()  # o ensaio teve chance de apagar o temporario

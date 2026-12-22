@@ -25,6 +25,7 @@ So leitura; nao expoe segredos nem dados de pacientes (os nomes dos
 arquivos de backup sao apenas data/hora). Acesso: administrador e suporte.
 """
 
+import json
 import logging
 import os
 import shutil
@@ -58,6 +59,7 @@ PASTA_BACKUPS = Path(os.environ.get("RADIX_PASTA_BACKUPS", "/backups"))
 HORAS_BACKUP_ANTIGO = 36
 # menos que isso livre no disco = alerta
 PERCENTUAL_DISCO_MINIMO = 10.0
+DIAS_ENSAIO_ANTIGO = 10  # o ensaio e semanal; a folga cobre uns dias com o computador desligado
 
 
 def _ultimo_backup(pasta: Path, padrao: str) -> Optional[dict]:
@@ -84,12 +86,28 @@ def _avaliar_backup(nome: str, backup: Optional[dict], alertas: list[str]) -> No
         alertas.append(f"backup_{nome}_antigo")
 
 
+def _ultimo_ensaio(pasta_backups: Path) -> Optional[dict]:
+    """Ultimo ensaio de restauracao (scripts/testar-restauracao.sh). Ilegivel = None."""
+    try:
+        dados = json.loads((pasta_backups / "ensaio" / "ultimo.json").read_text(encoding="utf-8"))
+        data = datetime.fromisoformat(dados["data"].replace("Z", "+00:00"))
+        return {
+            "aprovado": dados["aprovado"] is True,
+            "arquivo": str(dados["arquivo"]),
+            "data": data.isoformat(),
+            "dias_desde": round((datetime.now(timezone.utc) - data).total_seconds() / 86400, 1),
+        }
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
 def situacao_armazenamento(pasta_backups: Path = PASTA_BACKUPS) -> dict:
     alertas: list[str] = []
 
     disco = None
     backup_banco = None
     backup_imagens = None
+    ensaio = None
     if pasta_backups.is_dir():
         uso = shutil.disk_usage(pasta_backups)
         disco = {
@@ -103,6 +121,11 @@ def situacao_armazenamento(pasta_backups: Path = PASTA_BACKUPS) -> dict:
         backup_imagens = _ultimo_backup(pasta_backups / "orthanc", "*.tar.gz")
         _avaliar_backup("banco", backup_banco, alertas)
         _avaliar_backup("imagens", backup_imagens, alertas)
+        ensaio = _ultimo_ensaio(pasta_backups)
+        if ensaio is None or (ensaio["aprovado"] and ensaio["dias_desde"] > DIAS_ENSAIO_ANTIGO):
+            alertas.append("ensaio_restauracao_pendente")
+        elif not ensaio["aprovado"]:
+            alertas.append("ensaio_restauracao_reprovado")
     else:
         alertas.append("pasta_backup_indisponivel")
 
@@ -117,9 +140,9 @@ def situacao_armazenamento(pasta_backups: Path = PASTA_BACKUPS) -> dict:
         logger.warning("Nao foi possivel ler as estatisticas do Orthanc.", exc_info=True)
         alertas.append("orthanc_estatisticas_indisponiveis")
 
-    # erro: backup vazio/ausente (risco real de perder dados);
+    # erro: backup vazio/ausente ou que nao restaura (risco real de perder dados);
     # instavel: antigo, pouco disco ou algo que nao deu para ler
-    graves = [a for a in alertas if a.endswith("_vazio") or a.endswith("_ausente")]
+    graves = [a for a in alertas if a.endswith(("_vazio", "_ausente", "_reprovado"))]
     if pasta_backups.is_dir() and graves:
         status = "erro"
     elif alertas:
@@ -134,6 +157,7 @@ def situacao_armazenamento(pasta_backups: Path = PASTA_BACKUPS) -> dict:
         "orthanc": orthanc,
         "backup_banco": backup_banco,
         "backup_imagens": backup_imagens,
+        "ensaio_restauracao": ensaio,
     }
 
 
