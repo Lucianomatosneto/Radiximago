@@ -26,5 +26,27 @@
       "menor: desenvolvimento/fila.py, linhas 242-246: um envio recusado por regra de proteção do GitHub pode ser tratado como disputa entre sessões, com mensagem errada. Observado na leitura, não executado."
     ],
     "quando": "2026-12-22T17:09:37+00:00"
+  },
+  {
+    "pr": 654,
+    "sha": "95ed9827ad4b1f2aaf69268d58797e212c68ce6d",
+    "autor": "Coordenadora 22/12",
+    "revisor": "Revisor separado 22/12",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Fila persistente, reserva, autorização de nível 3 e revisão por versão funcionam. Os seis achados graves e médios anteriores foram refeitos pela linha de comando e agora são recusados ou corrigidos.",
+      "arquitetura": "Um arquivo Python sem dependências e um ramo próprio para os dados. Não entra no sistema.",
+      "seguranca": "Sem senha, dado pessoal ou detalhe de falha aberta nos arquivos. O guia agora avisa que o texto de 'autorizar' é declarado, e não prova.",
+      "desempenho": "Cada comando busca o ramo e usa uma cópia temporária, removida no fim. Aceitável para poucas tarefas.",
+      "qualidade": "Mensagens de recusa claras. Recusa do GitHub por regra de proteção agora aparece como tal, em vez de ser tratada como disputa entre sessões.",
+      "testes": "Os 33 testes passaram. Cobrem os desvios corrigidos e conferem se os comandos do guia são aceitos pela ferramenta.",
+      "regressoes": "Nada do sistema importa estes arquivos. A versão nova leu a fila real sem erro, só consulta, e 'pode-integrar' respondeu corretamente sobre um PR aberto."
+    },
+    "achados": [
+      "menor: desenvolvimento/fila.py, linhas 169-170: a contagem de tentativas só recomeça no caminho direto de 'bloqueada' para 'planejada'. Passando por 'backlog', continua valendo a antiga. Observado na leitura.",
+      "menor: desenvolvimento/fila.py, linhas 155-164: ao concluir, --pr aceita qualquer PR aprovado, sem conferir se é o da tarefa. Fica no histórico.",
+      "menor: desenvolvimento/fila.py: concluir olha a última revisão do PR, mas não se ela é da versão que foi integrada. Quem confere isso é 'pode-integrar'."
+    ],
+    "quando": "2026-12-22T17:22:32+00:00"
   }
 ]
