@@ -4948,7 +4948,7 @@
       "calibradaLinha": "Référence : {ref} mm sur {estrutura}.",
       "estruturaNaoInformada": "structure non renseignée",
       "semEscala": "Cet examen n’indique pas la taille du pixel : les mesures en millimètres N’ont PAS d’échelle garantie tant que le curateur n’a pas calibré.",
-      "doArquivo": "Échelle des mesures : celle du fichier lui-même (pixel de {mm} mm), pas encore vérifiée par le curateur.",
+      "doArquivo": "Mesure provisoire : échelle issue du fichier (pixel de {mm} mm), PAS encore vérifiée. En tomographie (CBCT) cette valeur est souvent peu fiable — les mesures en mm peuvent être fausses. Calibrez pour confirmer.",
       "abrir": "Calibrer les mesures",
       "explicacao": "Si les mesures semblent plus grandes ou plus petites que la réalité, indiquez la vraie taille. Cela vaut pour tous ceux qui ouvrent cette série ; le fichier d’origine ne change pas et tout est enregistré dans le journal d’audit.",
       "modo": "Comment calibrer",

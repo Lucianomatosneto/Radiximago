@@ -13,7 +13,8 @@ const distancia = { uid: 'd1', tipo: 'distancia', plano: 'axial' as const, texto
 
 it('estudante ve a origem da escala e nao ve o botao de calibrar', () => {
   montarTela(<CalibrarMedidas serie="1.2.3" podeCalibrar={false} calibracao={null} pixelArquivoMm={1} mmEmUso={1} medidas={[]} />)
-  expect(screen.getByText(/do próprio arquivo \(pixel de 1,000 mm\)/)).toBeTruthy()
+  // P1-04 (22/12/2026): escala do arquivo, não conferida -> ressalva de medida provisória
+  expect(screen.getByText(/Medida provisória: escala vinda do arquivo \(pixel de 1,000 mm\)/)).toBeTruthy()
   expect(screen.queryByRole('button', { name: /Calibrar medidas/ })).toBeNull()
 })
 

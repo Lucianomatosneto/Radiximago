@@ -53,7 +53,7 @@ export async function buscarEstrutura3d(curationId: number, nome: string, interp
   return r.json()
 }
 
-export interface VolumeEstrutura { volume_mm3: number; volume_cm3: number; uso: string }
+export interface VolumeEstrutura { volume_mm3: number; volume_cm3: number; uso: string; aviso?: string | null }
 
 /** 20/12/2026 (C-3): volume (mm3/cm3) da estrutura pintada, SEM montar o 3D
  *  pesado — para ver o volume sem abrir a tela 3D. So ensino e pesquisa;

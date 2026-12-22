@@ -53,6 +53,7 @@ from app.modules.segmentacao3d import (
     GradeVolume,
     empacotar,
     filtrar_por_hu,
+    lacunas_axiais_grandes,
     ler_mascara_png,
     mascara_para_png_colorida,
     montar_volume,
@@ -296,12 +297,38 @@ def _aplicar_limiar_hu(g, mascara, limiar_min: float | None, limiar_max: float |
         y0, y1 = max(0, min(y0, linhas_n - 2)), max(2, min(y1, linhas_n))
     if x1 - x0 < 2:
         x0, x1 = max(0, min(x0, colunas_n - 2)), max(2, min(x1, colunas_n))
-    hu = fonte.carregar_volume(g, (y0, y1, x0, x1)).dados  # [cortes, y1-y0, x1-x0], HU real
+    volume = fonte.carregar_volume(g, (y0, y1, x0, x1)).dados  # [cortes, y1-y0, x1-x0], escala do exame
     janela = mascara[:, y0:y1, x0:x1]
-    filtrada = filtrar_por_hu(janela, hu, limiar_min, limiar_max)
+    # P1-02 (22/12/2026): o volume vem na ESCALA DO EXAME (TCFC muitas vezes não
+    # é HU). O usuário informa o limiar em HU, então convertemos o limiar para a
+    # escala do exame (valor = b + a*HU) antes de comparar — a mesma escala do
+    # visor. Sem isso, partes moles (HU baixo) passavam pelo filtro.
+    a, b, _em_hu = fonte.escala_do_exame(g)
+    lim_min_exame = None if limiar_min is None else b + a * limiar_min
+    lim_max_exame = None if limiar_max is None else b + a * limiar_max
+    filtrada = filtrar_por_hu(janela, volume, lim_min_exame, lim_max_exame)
     saida = np.zeros_like(mascara)
     saida[:, y0:y1, x0:x1] = filtrada
     return saida
+
+
+def _aviso_lacunas(fatias, grade, interpolar: bool) -> str | None:
+    """P1-03 (22/12/2026): avisa quando há vãos grandes entre cortes axiais
+    pintados (distantes demais para interpolar). Nesses trechos o volume fica
+    sem preenchimento e a medida SUBESTIMA — melhor dizer do que calcular em
+    silêncio. Só vale com interpolação ligada (desligada, o usuário já sabe que
+    só conta o que pintou). None quando não há vão grande."""
+    if not interpolar:
+        return None
+    vaos = lacunas_axiais_grandes(fatias, grade)
+    if not vaos:
+        return None
+    return (
+        f"Atenção: {len(vaos)} vão(s) grande(s) entre cortes axiais pintados, distantes "
+        "demais para interpolar com segurança. Esses trechos ficam sem preenchimento, "
+        "então o volume provavelmente SUBESTIMA o real. Pinte cortes intermediários "
+        "para uma medida confiável."
+    )
 
 
 def _linhas_pintura(db: Session, ficha: Curation, alvo: str, usuario: User, pessoal: bool):
@@ -369,6 +396,7 @@ def estrutura_3d(
         # onde o grid comeca no sistema do paciente (mm): a Estacao soma
         # origem_mm a este ponto para por o 3D sobre o volume (None: nao sobrepor)
         "grade_paciente_mm": origem_paciente,
+        "aviso": _aviso_lacunas(fatias, grade, interpolar),
         **pacote,
     }
 
@@ -415,6 +443,7 @@ def volume_da_estrutura(
         "volume_mm3": mm3,
         "volume_cm3": round(mm3 / 1000.0, 3),
         "uso": "ensino_pesquisa",
+        "aviso": _aviso_lacunas(fatias, grade, interpolar),
     }
 
 
