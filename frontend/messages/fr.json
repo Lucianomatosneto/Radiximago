@@ -4945,6 +4945,7 @@
     "voxelDica": "Taille de chaque « petit cube » de la tomodensitométrie, en millimètres (côté × côté × hauteur). C’est la base de toutes les mesures.",
     "escalaDica": "Unité de densité : UH (Hounsfield : air ≈ −1000, eau 0, os au-dessus de 400) ou l’échelle de l’appareil lui-même, que Radix convertit en estimation en UH (≈).",
     "apagarTodasConfirmar": "Cliquez de nouveau pour tout effacer",
+    "apagarTodasDica": "Efface seulement les mesures (règle, angle, aire, densité). Les peintures et structures ne sont pas touchées.",
     "calibracao": {
       "calibrada": "Échelle des mesures calibrée par le curateur : pixel de {mm} mm ({quem}).",
       "calibradaLinha": "Référence : {ref} mm sur {estrutura}.",

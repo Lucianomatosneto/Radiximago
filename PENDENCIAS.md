@@ -38,3 +38,9 @@ preto, câmera). Deixo a análise pronta para uma sessão com navegador.
   rótulos quando !calibrado; (3) nos metadados do STL, campo/descrição
   "medidas não calibradas" quando !calibrado; (4) validar no navegador com
   exame sintético. Testável por componente (Estrutura3d) uma vez fiado o estado.
+
+- **N2-10** confirmar intenção: "Apagar todas" já não toca nas pinturas (são
+  máscaras no servidor, não anotações). Hoje ele limpa medidas + crosshairs
+  (crosshairs é intencional conforme teste). Feito: tooltip esclarecendo.
+  Se a intenção for NÃO limpar crosshairs (só medidas), é mudança de
+  comportamento + ajuste do teste estacao-cena — precisa do aval do Luciano.

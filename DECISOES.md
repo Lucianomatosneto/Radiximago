@@ -17,3 +17,15 @@ Decisão (reversível): deixar o botão clicável (desabilitado só enquanto
 propaga) e o clique sem estrutura mostra o aviso novo `propagar.faltaEstrutura`
 ("Selecione a estrutura que você quer propagar…"). Nenhuma mudança de dados;
 só UX. Teste: pintor-segmentacao.test.tsx "N2-05".
+
+## N2-10 — "Apagar todas" (22/12/2026)
+Investigado: "Apagar todas" chama apagarMedidas(), que remove anotações do
+Cornerstone (régua/ângulo/área/densidade/seta + crosshairs). As PINTURAS e
+estruturas NÃO são anotações — são máscaras no servidor —, então já não são
+afetadas. O teste estacao-cena existente mostra que limpar as crosshairs é
+intencional. Escopar a remoção às ferramentas de medida quebraria esse teste e
+mudaria comportamento proposital; por isso NÃO mudei o comportamento.
+Decisão (segura, reversível): adicionar tooltip "apagarTodasDica" ao botão
+deixando claro que apaga só as medidas e que pinturas/estruturas ficam. Se o
+pedido do N2-10 for mudança de comportamento (ex.: não limpar crosshairs),
+confirmar com o Luciano — registrado também em PENDENCIAS.

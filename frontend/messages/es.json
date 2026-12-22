@@ -4945,6 +4945,7 @@
     "voxelDica": "Tamaño de cada \"cubito\" de la tomografía, en milímetros (lado × lado × altura). Es la base de todas las medidas.",
     "escalaDica": "Unidad de la densidad: HU (Hounsfield: aire ≈ −1000, agua 0, hueso por encima de 400) o la escala del propio equipo, que Radix convierte en una estimación en HU (≈).",
     "apagarTodasConfirmar": "Haga clic de nuevo para borrar todas",
+    "apagarTodasDica": "Borra solo las medidas (regla, ángulo, área, densidad). Las pinturas y estructuras no se ven afectadas.",
     "calibracao": {
       "calibrada": "Escala de las medidas calibrada por el curador: píxel de {mm} mm ({quem}).",
       "calibradaLinha": "Referencia: {ref} mm en {estrutura}.",

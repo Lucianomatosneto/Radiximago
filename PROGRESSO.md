@@ -22,3 +22,4 @@ desligada (só Etapa 2), banco só aditivo, **nada em produção**, exame sinté
 - 2026-12-22: isolamento criado (ramo + marca). Início do N1-01.
 - 2026-12-22: N1-01 FEITO (guarda no /soltar). Próximo: N1-02.
 - 2026-12-22: N2-05 FEITO (aviso ao propagar sem estrutura; i18n 4 línguas + teste). Próximo: N1-04.
+- 2026-12-22: N2-10 esclarecido (tooltip; sem mudar comportamento — pinturas já ficam seguras). Próximo: N2-06.
