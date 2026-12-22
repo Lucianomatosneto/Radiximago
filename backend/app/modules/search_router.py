@@ -33,8 +33,9 @@ from app.core.rate_limit import (
     limiter,
 )
 from app.modules.auth import obter_usuario_atual
+from app.modules.planos import registrar_download, verificar_cota_download
 from app.modules.users import User
-from app.modules.orthanc_references import OrthancReference, OrigemImagem
+from app.modules.orthanc_references import OrthancReference, OrigemImagem, contar_cortes
 from app.modules import orthanc_client
 from app.modules.marcacoes_imagem import desenhar_marcacoes_na_imagem
 from app.modules.segmentacoes import contar_por_ficha
@@ -474,6 +475,11 @@ def pesquisar_imagens(
     from app.modules.anexos_curadoria import contar_por_ficha as contar_anexos
     anexos = contar_anexos(db, [r[0].id for r in resultados])
     segmentacoes = contar_por_ficha(db, [r[0].id for r in resultados])
+    # Numero REAL de cortes de cada exame (1 para radiografia 2D; >1 so quando
+    # ha mesmo varios cortes). O frontend usa isso para decidir o visor (nativo
+    # 2D x Estacao) pela contagem real, nao pelo rotulo tipo_radiografia - uma
+    # tomografia de UM corte so deixa de ser tratada como volume (17/12/2026).
+    cortes = contar_cortes(db, [ref for _, ref in resultados])
     itens = []
     for ficha, ref in resultados:
         if ref.study_instance_uid:
@@ -514,6 +520,10 @@ def pesquisar_imagens(
             "total_anexos": anexos.get(ficha.id, 0),
             "origem": ref.origem,
             "viewer_url": viewer_url,
+            # volume real (tomografia/ressonancia com varios cortes): o visor
+            # decide pela contagem, nao pelo rotulo (17/12/2026)
+            "em_volume": ref.em_volume,
+            "cortes": cortes[ref.id],
         })
 
     return {
@@ -644,7 +654,9 @@ def obter_info_serie(
     """
     ficha = _buscar_ficha_aprovada(db, curation_id)
     _, instancias = _instancias_do_estudo_da_ficha(ficha)
-    return {"eh_serie": len(instancias) > 1, "total_cortes": len(instancias)}
+    # orthanc_reference_id: deixa a Estação resolver sozinha a imagem a partir do
+    # curation_id (modo Pintura), sem depender de cada tela repassar o campo.
+    return {"eh_serie": len(instancias) > 1, "total_cortes": len(instancias), "orthanc_reference_id": ficha.orthanc_reference_id}
 
 
 @router.get("/{curation_id}/ficha-resumo")
@@ -709,6 +721,8 @@ def baixar_zip_imagens(
     imagem comum, sem precisar de software DICOM.
     """
     ficha = _buscar_ficha_aprovada(db, curation_id)
+    # Cota do plano Free (nao afeta plano pago/institucional). 20/12/2026.
+    verificar_cota_download(db, usuario, ficha)
     _, instancias = _instancias_do_estudo_da_ficha(ficha)
     if len(instancias) > MAX_CORTES_ZIP_PNG:
         raise HTTPException(
@@ -730,6 +744,7 @@ def baixar_zip_imagens(
             )
             zip_arquivo.writestr(f"corte_{indice:03d}.png", conteudo)
 
+    registrar_download(db, usuario, ficha)
     return Response(
         content=buffer.getvalue(),
         media_type="application/zip",
@@ -751,6 +766,8 @@ def baixar_zip_dicom(
     especializado (nao um visualizador de imagem comum) pra abrir.
     """
     ficha = _buscar_ficha_aprovada(db, curation_id)
+    # Cota do plano Free (nao afeta plano pago/institucional). 20/12/2026.
+    verificar_cota_download(db, usuario, ficha)
     orthanc_study_id, _ = _instancias_do_estudo_da_ficha(ficha)
     with VagaDeTrabalhoPesado():
         conteudo = _chamar_orthanc(
@@ -759,6 +776,7 @@ def baixar_zip_dicom(
             orthanc_study_id,
         )
 
+    registrar_download(db, usuario, ficha)
     return Response(
         content=conteudo,
         media_type="application/zip",

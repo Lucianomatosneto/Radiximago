@@ -1,6 +1,6 @@
 'use client'
 
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   TIPOS_ESTRUTURA,
@@ -9,17 +9,26 @@ import {
   apagarSegmentacao,
   criarSegmentacao,
   listarSegmentacoes,
+  alterarSegmentacaoPessoal,
+  apagarSegmentacaoPessoal,
+  criarSegmentacaoPessoal,
+  listarSegmentacoesPessoais,
+  publicarSegmentacaoPessoal,
   proximaCor,
   tamanhoDaMascara,
   type Segmentacao,
   type TipoEstrutura,
 } from '../../lib/segmentacoes'
-import { agruparPorEstrutura, chaveDaEstrutura } from '../../lib/segmentacao3d'
+import { agruparPorEstrutura, chaveDaEstrutura, buscarVolumeEstrutura, type VolumeEstrutura } from '../../lib/segmentacao3d'
 import Estrutura3d from './Estrutura3d'
+import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
 import {
   aplicarRegiao,
   contar,
   crescerRegiao,
+  growCut,
+  sementesDaMascara,
+  type SementeGrowCut,
   curvaSuave,
   ehBorda,
   intensidadeEm,
@@ -60,11 +69,22 @@ import {
  * mascara (1 bit) e registra na auditoria. A radiografia nao e alterada.
  */
 
-type Ferramenta = 'pontos' | 'pincel' | 'inteligente' | 'varinha' | 'laco'
+export type Ferramenta = 'pontos' | 'pincel' | 'inteligente' | 'varinha' | 'laco' | 'sementes'
 type Estado = 'salvando' | 'salvo' | 'erro'
-interface Ponto {
+export interface Ponto {
   x: number
   y: number
+}
+
+/** P2-07 (22/12/2026): estado de VISTA que deve sobreviver à troca de corte
+ *  (zoom, posição/pan, ferramenta ativa e estrutura ativa). O pai (ex.:
+ *  MarcadorTomografia) guarda este objeto e o repassa a cada corte, para que
+ *  o usuário não perca o enquadramento nem a ferramenta ao avançar o corte. */
+export interface SessaoVista {
+  zoom: number
+  desloc: Ponto
+  ferramenta: Ferramenta
+  ativoId: number | null
 }
 
 const MAX_HISTORICO = 20
@@ -90,6 +110,15 @@ function PintorSegmentacaoImpl({
   corteTc,
   filtroImagem,
   modoMover,
+  pessoal = false,
+  podePublicar = false,
+  podeVolumetria = true,
+  mostrarReslice = false,
+  fundoBrilho,
+  fundoContraste,
+  aoMudarFundo,
+  sessaoVista,
+  aoMudarSessao,
 }: {
   curationId: number
   /** ref. do Orthanc so para a imagem de previa; dispensavel quando `urlImagem`
@@ -108,8 +137,40 @@ function PintorSegmentacaoImpl({
   /** liga/desliga do "Mover" (barra do Studio): com ele ligado, o clique
    *  esquerdo arrasta a imagem (pan) em vez de pintar. */
   modoMover?: boolean
+  /** PINTURA PESSOAL (20/12/2026): grava na camada PESSOAL (privada do usuário,
+   *  /segmentacoes-pessoais) em vez da oficial da curadoria. */
+  pessoal?: boolean
+  /** CURADOR (PR 3): mostra "Publicar no acervo" para promover a própria pintura
+   *  pessoal à camada oficial (de ensino). Só faz sentido com `pessoal`. */
+  podePublicar?: boolean
+  /** VOLUMETRIA (21/12/2026): mostra o "3D" (reconstrução/volume). É recurso do
+   *  plano Workstation; false esconde o botão. O servidor também barra (403). */
+  podeVolumetria?: boolean
+  /** MODO PAINT DA ESTAÇÃO (21/12/2026): mostra, por baixo da pintura, a
+   *  estrutura REPROJETADA (reslice) das outras vistas — assim pintar num plano
+   *  aparece nos outros. Só faz sentido com `corteTc` (tomografia). */
+  mostrarReslice?: boolean
+  /** BRILHO/CONTRASTE da imagem de fundo (21/12/2026): quando `aoMudarFundo` é
+   *  dado, mostra os sliders no painel; os valores (1 = normal) vêm do pai, que
+   *  também monta o `filtroImagem`. Só ajusta a imagem — a pintura não muda. */
+  fundoBrilho?: number
+  fundoContraste?: number
+  aoMudarFundo?: (campo: 'brilho' | 'contraste', valor: number) => void
+  /** P2-07 (22/12/2026): vista a restaurar ao montar (vinda do pai). Mantém
+   *  zoom, pan, ferramenta e estrutura ativa quando o corte muda. */
+  sessaoVista?: SessaoVista
+  /** avisa o pai sempre que a vista muda, para ele guardar e repassar. */
+  aoMudarSessao?: (s: SessaoVista) => void
 }, ref: Ref<PintorHandle>) {
   const t = useTranslations('Segmentacao')
+  const { recado: recadoPlano, avisar: avisarPlano, limpar: limparRecadoPlano } = useRecadoPlano()
+  // 20/12/2026: na camada pessoal, as mesmas ações vão para /segmentacoes-pessoais
+  const apiSeg = useMemo(
+    () => (pessoal
+      ? { listar: listarSegmentacoesPessoais, criar: criarSegmentacaoPessoal, alterar: alterarSegmentacaoPessoal, apagar: apagarSegmentacaoPessoal }
+      : { listar: listarSegmentacoes, criar: criarSegmentacao, alterar: alterarSegmentacao, apagar: apagarSegmentacao }),
+    [pessoal],
+  )
   const planoTc = corteTc?.plano
   const corteNum = corteTc?.corte
   const [src, setSrc] = useState('')
@@ -122,10 +183,25 @@ function PintorSegmentacaoImpl({
   // estrutura no corte aberto e para ve-la em 3D
   const [todasTc, setTodasTc] = useState<Segmentacao[]>([])
   const [ver3d, setVer3d] = useState<string | null>(null)
+  // PR 3 (curador): publicar a própria pintura pessoal no acervo oficial
+  const [publicando, setPublicando] = useState<string | null>(null)
+  const [recadoPublicar, setRecadoPublicar] = useState('')
+  async function publicarNoAcervo(nome: string) {
+    setRecadoPublicar('')
+    setPublicando(nome)
+    try {
+      const r = await publicarSegmentacaoPessoal(curationId, nome)
+      setRecadoPublicar(t('tres.publicadoOk', { nome: r.nome, total: r.publicadas }))
+    } catch (e) {
+      setRecadoPublicar((e as Error).message)
+    } finally {
+      setPublicando(null)
+    }
+  }
   const gruposTc = agruparPorEstrutura(todasTc)
   const [carregando, setCarregando] = useState(true)
-  const [ativoId, setAtivoId] = useState<number | null>(null)
-  const [ferramenta, setFerramenta] = useState<Ferramenta>('pontos')
+  const [ativoId, setAtivoId] = useState<number | null>(sessaoVista?.ativoId ?? null)
+  const [ferramenta, setFerramenta] = useState<Ferramenta>(sessaoVista?.ferramenta ?? 'pontos')
   const [apagar, setApagar] = useState(false)
   const [tamanho, setTamanho] = useState(22)
   const [tolerancia, setTolerancia] = useState(28)
@@ -137,16 +213,27 @@ function PintorSegmentacaoImpl({
   const [aviso, setAviso] = useState('')
   const [confirmarApagar, setConfirmarApagar] = useState<number | null>(null)
   const [cursor, setCursor] = useState<Ponto | null>(null)
-  const [zoom, setZoom] = useState(1)
-  const [desloc, setDesloc] = useState<Ponto>({ x: 0, y: 0 })
+  const [zoom, setZoom] = useState(sessaoVista?.zoom ?? 1)
+  const [desloc, setDesloc] = useState<Ponto>(sessaoVista?.desloc ?? { x: 0, y: 0 })
   const [laco, setLaco] = useState<Ponto[] | null>(null)
   // modo "pontos nas extremidades"
   const [pontos, setPontos] = useState<Ponto[]>([])
+  // SEMENTES (Fatia 3): pontos dentro (verde) e fora (vermelho) do corte atual
+  const [sementes, setSementes] = useState<SementeGrowCut[]>([])
+  const [propagando, setPropagando] = useState(false)
+  const [semDentro, setSemDentro] = useState(true)
   const [ajustarDensidade, setAjustarDensidade] = useState(true)
   const [preenchido, setPreenchido] = useState(false)
   const [tipoNovo, setTipoNovo] = useState<TipoEstrutura>('dente')
   const [denteNovo, setDenteNovo] = useState<number | ''>(dentesFicha[0] ?? '')
   const [criando, setCriando] = useState(false)
+  // PRECISÃO POR DENSIDADE (HU) — 21/12/2026, opção A: a faixa refina o VOLUME
+  // no cálculo (a pintura não muda). Grava limiar_min/limiar_max na estrutura.
+  const [limMin, setLimMin] = useState('')
+  const [limMax, setLimMax] = useState('')
+  const [aplicandoLimiar, setAplicandoLimiar] = useState(false)
+  const [volInfo, setVolInfo] = useState<VolumeEstrutura | null>(null)
+  const [volCarregando, setVolCarregando] = useState(false)
 
   const areaRef = useRef<HTMLDivElement>(null)
   const caixaRef = useRef<HTMLDivElement>(null)
@@ -177,6 +264,13 @@ function PintorSegmentacaoImpl({
   const relogioVarinha = useRef<ReturnType<typeof setTimeout> | null>(null)
   const segsRef = useRef<Segmentacao[]>([])
   segsRef.current = segs
+
+  // P2-07 (22/12/2026): avisa o pai quando a vista muda (zoom/pan/ferramenta/
+  // estrutura ativa). O pai guarda e repassa via `sessaoVista`, para a vista
+  // sobreviver à troca de corte (o componente é remontado a cada corte).
+  useEffect(() => {
+    aoMudarSessao?.({ zoom, desloc, ferramenta, ativoId })
+  }, [zoom, desloc, ferramenta, ativoId, aoMudarSessao])
 
   const tam = natural ? tamanhoDaMascara(natural.largura, natural.altura) : null
   const w = tam?.largura ?? 0
@@ -229,6 +323,45 @@ function PintorSegmentacaoImpl({
       if (url) URL.revokeObjectURL(url)
     }
   }, [orthancReferenceId, urlImagem])
+
+  // ---- RESLICE (21/12/2026): a estrutura reprojetada das OUTRAS vistas, por
+  // baixo da pintura. Assim, pintar num plano aparece nos outros. Busca a
+  // secção (PNG transparente) de cada estrutura no corte atual, com credenciais
+  // (como a imagem do corte). `versaoReslice` sobe a cada pincelada salva.
+  const [resliceUrls, setResliceUrls] = useState<string[]>([])
+  const [versaoReslice, setVersaoReslice] = useState(0)
+  useEffect(() => {
+    if (!mostrarReslice || !planoTc || corteNum === undefined || curationId === undefined) {
+      setResliceUrls([])
+      return
+    }
+    let cancelado = false
+    const criadas: string[] = []
+    void (async () => {
+      const lista = await listarSegmentacoesPessoais(curationId).catch(() => [])
+      const nomes = Array.from(new Set(lista.map((s) => s.nome)))
+      const API = process.env.NEXT_PUBLIC_API_URL
+      for (const nome of nomes) {
+        try {
+          const r = await fetch(
+            `${API}/segmentacoes/ficha/${curationId}/estrutura-reslice?nome=${encodeURIComponent(nome)}&plano=${planoTc}&corte=${corteNum}&pessoal=true&_v=${versaoReslice}`,
+            { credentials: 'include' },
+          )
+          if (!r.ok) continue
+          criadas.push(URL.createObjectURL(await r.blob()))
+        } catch { /* ignora uma estrutura que falhou */ }
+      }
+      if (cancelado) {
+        criadas.forEach(URL.revokeObjectURL)
+        return
+      }
+      setResliceUrls(criadas)
+    })()
+    return () => {
+      cancelado = true
+      criadas.forEach(URL.revokeObjectURL)
+    }
+  }, [mostrarReslice, curationId, planoTc, corteNum, versaoReslice])
 
   useEffect(() => {
     const el = areaRef.current
@@ -289,7 +422,7 @@ function PintorSegmentacaoImpl({
     if (!w) return
     let cancelado = false
     setCarregando(true)
-    listarSegmentacoes(curationId)
+    apiSeg.listar(curationId)
       .then(async (todas) => {
         // tomografia: so as do corte aberto; radiografia: so as sem corte
         const itens = todas.filter((s) => (planoTc ? s.plano === planoTc && s.corte === corteNum : !s.plano))
@@ -322,7 +455,7 @@ function PintorSegmentacaoImpl({
     return () => {
       cancelado = true
     }
-  }, [curationId, w, h, planoTc, corteNum])
+  }, [curationId, w, h, planoTc, corteNum, apiSeg])
 
   // ---------------------------------------------------------------- salvar
   function pngDaMascara(m: Mascara): string {
@@ -352,8 +485,10 @@ function PintorSegmentacaoImpl({
     salvando.current.add(id)
     setEstado((e) => ({ ...e, [id]: 'salvando' }))
     try {
-      await alterarSegmentacao(id, { mascara: pngDaMascara(m) })
+      await apiSeg.alterar(id, { mascara: pngDaMascara(m) })
       setEstado((e) => ({ ...e, [id]: 'salvo' }))
+      // atualiza o reslice nas outras vistas (modo paint da Estação)
+      if (mostrarReslice) setVersaoReslice((v) => v + 1)
     } catch (e) {
       setEstado((s) => ({ ...s, [id]: 'erro' }))
       setErro((e as Error).message)
@@ -386,6 +521,20 @@ function PintorSegmentacaoImpl({
     varinha.current = null
     desenhar(id)
     void salvar(id)
+  }
+
+  // "Voltar" (Ctrl+Z e botão de desfazer): 22/12/2026. Na ferramenta PONTOS cada
+  // ponto clicado é uma AÇÃO — então voltar tira o ÚLTIMO ponto (igual ao
+  // Backspace); se a estrutura já estava preenchida, a pintura se refaz sozinha
+  // com os pontos restantes (efeito de `assinaturaPontos`). Só quando não há
+  // ponto pendente é que o voltar age no histórico da máscara (pincel/varinha/
+  // laço/preenchimento concluído).
+  function desfazerAcao() {
+    if (ferramenta === 'pontos' && pontos.length > 0) {
+      setPontos((lista) => lista.slice(0, -1))
+      return
+    }
+    voltar(ativoId, 'desfazer')
   }
 
   // ---------------------------------------------------------------- coordenadas
@@ -421,6 +570,11 @@ function PintorSegmentacaoImpl({
         setPontos((lista) => [...lista, { x: p.x, y: p.y }])
         pontoArrastado.current = pontos.length
       }
+      return
+    }
+    if (ferramenta === 'sementes') {
+      // coloca uma semente: verde (dentro) ou vermelha (fora, barreira)
+      setSementes((lista) => [...lista, { x: Math.round(p.x), y: Math.round(p.y), dentro: semDentro }])
       return
     }
     if (ferramenta === 'varinha') {
@@ -556,6 +710,120 @@ function PintorSegmentacaoImpl({
     porPontos.current = null
   }
 
+  // SEMENTES (Fatia 3): cresce a estrutura a partir das sementes (GrowCut) e
+  // ACRESCENTA o resultado à máscara da estrutura ativa (não apaga o que já há).
+  function crescerSementes() {
+    if (ativoId === null || !cinza.current) return
+    const m = mascaras.current.get(ativoId)
+    if (!m) return
+    if (!sementes.some((s) => s.dentro)) {
+      setAviso(t('sementes.faltaDentro'))
+      return
+    }
+    // P2-05 (22/12/2026): sem ao menos uma semente FORA (vermelha) o GrowCut não
+    // tem barreira e cresce até encher a caixa (um quadrado), em vez de parar na
+    // borda da estrutura. Exigimos uma semente FORA para um crescimento confiável.
+    if (!sementes.some((s) => !s.dentro)) {
+      setAviso(t('sementes.faltaFora'))
+      return
+    }
+    setAviso('')
+    const crescida = growCut(cinza.current, w, h, sementes)
+    guardarHistorico(ativoId)
+    const novo = new Uint8Array(m)
+    for (let i = 0; i < novo.length; i++) if (crescida[i]) novo[i] = 1
+    mascaras.current.set(ativoId, novo)
+    desenhar(ativoId)
+    void salvar(ativoId)
+    setSementes([])
+  }
+
+  // carrega a imagem de um corte (url) e devolve o cinza no tamanho da máscara.
+  // Mesma conversão da imagem do corte atual (ver efeito "imagem"). Para a
+  // propagação aos cortes vizinhos (P2-08). Devolve null se falhar.
+  async function carregarCinza(url: string): Promise<Uint8Array | null> {
+    try {
+      const r = await fetch(url, { credentials: 'include' })
+      if (!r.ok) return null
+      const obj = URL.createObjectURL(await r.blob())
+      try {
+        const g = await new Promise<Uint8Array | null>((resolve) => {
+          const img = new Image()
+          img.onload = () => {
+            const t2 = tamanhoDaMascara(img.naturalWidth, img.naturalHeight)
+            const c = document.createElement('canvas')
+            c.width = t2.largura
+            c.height = t2.altura
+            const ctx = c.getContext('2d', { willReadFrequently: true })
+            if (!ctx) { resolve(null); return }
+            ctx.drawImage(img, 0, 0, c.width, c.height)
+            const rgba = ctx.getImageData(0, 0, c.width, c.height).data
+            const out = new Uint8Array(c.width * c.height)
+            for (let i = 0; i < out.length; i++) out[i] = Math.round(0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2])
+            resolve(out)
+          }
+          img.onerror = () => resolve(null)
+          img.src = obj
+        })
+        return g
+      } finally {
+        URL.revokeObjectURL(obj)
+      }
+    } catch {
+      return null
+    }
+  }
+
+  // PROPAGAR AOS VIZINHOS (P2-08, 22/12/2026): leva a estrutura ativa (já
+  // pintada no corte atual) para os cortes vizinhos (±n). Em cada vizinho,
+  // re-cresce a estrutura com GrowCut usando a IMAGEM do próprio corte e as
+  // sementes derivadas da máscara atual, e cria a estrutura naquele corte (não
+  // sobrescreve um corte que já tenha a mesma estrutura). Recurso Workstation,
+  // na camada pessoal. É um ponto de partida — o usuário revisa cada corte.
+  async function propagarVizinhos(n = 2) {
+    if (ativoId === null || !ativo || corteNum === undefined || !planoTc || !urlImagem || !w) return
+    const m = mascaras.current.get(ativoId)
+    if (!m || contar(m) === 0) { setAviso(t('propagar.faltaMascara')); return }
+    const sementesBase = sementesDaMascara(m, w, h)
+    if (!sementesBase.some((s) => s.dentro)) { setAviso(t('propagar.faltaMascara')); return }
+    const chaveAtiva = chaveDaEstrutura(ativo.nome)
+    setPropagando(true); setAviso(''); setErro('')
+    try {
+      let feitos = 0
+      for (let d = 1; d <= n; d++) {
+        for (const cv of [corteNum - d, corteNum + d]) {
+          if (cv < 0) continue
+          const jaTem = todasTc.some((s) => s.plano === planoTc && s.corte === cv && chaveDaEstrutura(s.nome) === chaveAtiva)
+          if (jaTem) continue
+          const cinzaV = await carregarCinza(urlImagem.replace(/([?&]indice=)\d+/, `$1${cv}`))
+          if (!cinzaV) continue
+          const cresc = growCut(cinzaV, w, h, sementesBase)
+          if (contar(cresc) === 0) continue
+          const nova = await apiSeg.criar(curationId, {
+            nome: ativo.nome,
+            dente: ativo.dente ?? null,
+            cor: ativo.cor,
+            mascara: pngDaMascara(cresc),
+            plano: planoTc,
+            corte: cv,
+          })
+          setTodasTc((lista) => [...lista, nova])
+          feitos++
+        }
+      }
+      if (feitos > 0) {
+        setVersaoReslice((v) => v + 1)
+        setAviso(t('propagar.feito', { n: feitos }))
+      } else {
+        setAviso(t('propagar.nada'))
+      }
+    } catch (e) {
+      setErro((e as Error).message)
+    } finally {
+      setPropagando(false)
+    }
+  }
+
   // depois de preencher, mover um ponto ou mudar o ajuste refaz a pintura
   const assinaturaPontos = pontos.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(';')
   useEffect(() => {
@@ -623,7 +891,7 @@ function PintorSegmentacaoImpl({
       }
       if (ctrl && tecla === 'z') {
         ev.preventDefault()
-        voltar(ativoId, 'desfazer')
+        desfazerAcao()
         return
       }
       if (ctrl || ev.altKey) return
@@ -641,6 +909,7 @@ function PintorSegmentacaoImpl({
         s: () => setFerramenta('inteligente'),
         w: () => setFerramenta('varinha'),
         l: () => setFerramenta('laco'),
+        g: () => { if (podeVolumetria) setFerramenta('sementes') },
         e: () => setApagar((v) => !v),
         c: () => setContorno((v) => !v),
         '[': () => setTamanho((v) => Math.max(2, v - 4)),
@@ -700,7 +969,7 @@ function PintorSegmentacaoImpl({
       const nome = continuarDe?.nome ?? nomeSugerido(tipoNovo, denteNovo)
       // tomografia: a mesma estrutura em outro corte fica com a mesma cor
       const mesma = corteTc ? gruposTc.find((g) => g.chave === chaveDaEstrutura(nome)) : undefined
-      const nova = await criarSegmentacao(curationId, {
+      const nova = await apiSeg.criar(curationId, {
         nome,
         dente: continuarDe ? continuarDe.dente : denteNovo === '' ? null : denteNovo,
         cor: continuarDe?.cor ?? mesma?.cor ?? proximaCor(segs.map((s) => s.cor)),
@@ -722,7 +991,7 @@ function PintorSegmentacaoImpl({
   async function mudarCor(id: number, cor: string) {
     setErro('')
     try {
-      await alterarSegmentacao(id, { cor })
+      await apiSeg.alterar(id, { cor })
     } catch (e) {
       setErro((e as Error).message)
     }
@@ -731,7 +1000,7 @@ function PintorSegmentacaoImpl({
   async function apagarEstrutura(id: number) {
     setErro('')
     try {
-      await apagarSegmentacao(id)
+      await apiSeg.apagar(id)
       mascaras.current.delete(id)
       setTodasTc((lista) => lista.filter((s) => s.id !== id))
       folhasCor.current.delete(id)
@@ -749,6 +1018,64 @@ function PintorSegmentacaoImpl({
   // ---------------------------------------------------------------- tela
   const dentesOrdenados = [...dentesFicha, ...TODOS_OS_DENTES.filter((d) => !dentesFicha.includes(d))]
   const ativo = segs.find((s) => s.id === ativoId) ?? null
+
+  // ----- PRECISÃO POR DENSIDADE (HU) — só na tomografia e no plano Workstation
+  const mostraLimiar = !!planoTc && podeVolumetria && !!ativo
+  // sincroniza os campos com o limiar já salvo da estrutura ativa (qualquer corte dela)
+  useEffect(() => {
+    if (!mostraLimiar || !ativo) return
+    const linha = todasTc.find((s) => s.nome === ativo.nome && (typeof s.limiar_min === 'number' || typeof s.limiar_max === 'number'))
+    setLimMin(typeof linha?.limiar_min === 'number' ? String(linha.limiar_min) : '')
+    setLimMax(typeof linha?.limiar_max === 'number' ? String(linha.limiar_max) : '')
+    setVolInfo(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ativo?.nome, mostraLimiar])
+
+  async function atualizarVolume(nome: string) {
+    setVolCarregando(true)
+    const v = await buscarVolumeEstrutura(curationId, nome, pessoal).catch(() => null)
+    setVolInfo(v)
+    setVolCarregando(false)
+  }
+
+  async function aplicarLimiar(semFiltro: boolean) {
+    if (!ativo) return
+    const nome = ativo.nome
+    const lmin = limMin.trim() === '' ? null : Number(limMin)
+    const lmax = limMax.trim() === '' ? null : Number(limMax)
+    if (!semFiltro) {
+      if (lmin === null || lmax === null || Number.isNaN(lmin) || Number.isNaN(lmax)) {
+        setAviso(t('limiar.faltaFaixa'))
+        return
+      }
+      if (lmin > lmax) {
+        setAviso(t('limiar.minMaior'))
+        return
+      }
+    }
+    const alvos = todasTc.filter((s) => s.nome === nome)
+    setAplicandoLimiar(true)
+    setAviso('')
+    setErro('')
+    try {
+      for (const s of alvos) {
+        await apiSeg.alterar(s.id, semFiltro ? { sem_limiar: true } : { limiar_min: lmin as number, limiar_max: lmax as number })
+      }
+      const patch = (lista: Segmentacao[]) =>
+        lista.map((s) => (s.nome === nome ? { ...s, limiar_min: semFiltro ? null : lmin, limiar_max: semFiltro ? null : lmax } : s))
+      setTodasTc(patch)
+      setSegs(patch)
+      if (semFiltro) {
+        setLimMin('')
+        setLimMax('')
+      }
+      await atualizarVolume(nome)
+    } catch (e) {
+      setErro((e as Error).message)
+    } finally {
+      setAplicandoLimiar(false)
+    }
+  }
   const usaPincel = ferramenta === 'pincel' || ferramenta === 'inteligente'
   const FERRAMENTAS: { id: Ferramenta; icone: string; tecla: string }[] = [
     { id: 'pontos', icone: '⦿', tecla: 'P' },
@@ -756,6 +1083,8 @@ function PintorSegmentacaoImpl({
     { id: 'pincel', icone: '🖌', tecla: 'B' },
     { id: 'varinha', icone: '🪄', tecla: 'W' },
     { id: 'laco', icone: '➰', tecla: 'L' },
+    // precisão (Workstation): segmentação assistida por sementes
+    ...(podeVolumetria ? [{ id: 'sementes' as const, icone: '🌱', tecla: 'G' }] : []),
   ]
   const chip = (ligado: boolean) =>
     `rounded-lg border px-2 py-1 text-xs font-semibold transition ${
@@ -797,6 +1126,11 @@ function PintorSegmentacaoImpl({
               style={{ imageRendering: zoom >= 3 ? 'pixelated' : 'auto', filter: filtroImagem || undefined }}
               draggable={false}
             />
+            {/* RESLICE: a estrutura reprojetada das outras vistas, por baixo da pintura */}
+            {mostrarReslice && resliceUrls.map((u) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={u} src={u} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full select-none" draggable={false} />
+            ))}
             {segs.map((s) => (
               <canvas
                 key={s.id}
@@ -846,6 +1180,22 @@ function PintorSegmentacaoImpl({
                   strokeDasharray="4 3"
                   vectorEffect="non-scaling-stroke"
                 />
+              </svg>
+            )}
+            {ferramenta === 'sementes' && sementes.length > 0 && tela && (
+              <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
+                {sementes.map((s, i) => (
+                  <circle
+                    key={i}
+                    cx={s.x}
+                    cy={s.y}
+                    r={(5 * w) / (tela.largura * zoom)}
+                    fill={s.dentro ? '#22c55e' : '#ef4444'}
+                    stroke="#0b1220"
+                    strokeWidth={1.5}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
               </svg>
             )}
           </div>
@@ -980,7 +1330,7 @@ function PintorSegmentacaoImpl({
             >
               ⌫ {apagar ? t('modoApagando') : t('modoPintando')} <kbd className="ml-1 text-[9px] opacity-70">E</kbd>
             </button>
-            <button type="button" className={chip(false)} onClick={() => voltar(ativoId, 'desfazer')} title={t('desfazerDica')} aria-label={t('desfazerDica')}>
+            <button type="button" className={chip(false)} onClick={() => desfazerAcao()} title={t('desfazerDica')} aria-label={t('desfazerDica')}>
               ↶
             </button>
             <button type="button" className={chip(false)} onClick={() => voltar(ativoId, 'refazer')} title={t('refazerDica')} aria-label={t('refazerDica')}>
@@ -1008,6 +1358,42 @@ function PintorSegmentacaoImpl({
                 <input type="checkbox" checked={ajustarDensidade} onChange={(e) => setAjustarDensidade(e.target.checked)} className="mt-0.5 accent-brand" />
                 <span>{t('pontosAjustar')}</span>
               </label>
+            </div>
+          )}
+          {ferramenta === 'sementes' && (
+            <div className="space-y-1.5 rounded-lg border border-brand/40 bg-brand/5 p-2">
+              <div className="flex gap-1.5">
+                <button type="button" aria-pressed={semDentro} onClick={() => setSemDentro(true)}
+                  className={`flex-1 rounded-lg border px-2 py-1 text-xs font-semibold ${semDentro ? 'border-green-500 bg-green-500/15 text-green-700 dark:text-green-200' : 'border-base-border text-ink-2'}`}>
+                  ● {t('sementes.dentro')}
+                </button>
+                <button type="button" aria-pressed={!semDentro} onClick={() => setSemDentro(false)}
+                  className={`flex-1 rounded-lg border px-2 py-1 text-xs font-semibold ${!semDentro ? 'border-red-500 bg-red-500/15 text-red-700 dark:text-red-200' : 'border-base-border text-ink-2'}`}>
+                  ● {t('sementes.fora')}
+                </button>
+              </div>
+              <p className="text-ink">{t('sementes.contagem', { total: sementes.length })}</p>
+              <div className="flex gap-1.5">
+                <button type="button" onClick={crescerSementes} disabled={!ativo || !sementes.some((s) => s.dentro)}
+                  className="flex-1 rounded-lg bg-brand px-2 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-40">
+                  {t('sementes.crescer')} <kbd className="ml-1 text-[9px] opacity-80">G</kbd>
+                </button>
+                <button type="button" onClick={() => setSementes([])} disabled={!sementes.length} className={`${chip(false)} disabled:opacity-40`}>
+                  {t('sementes.limpar')}
+                </button>
+              </div>
+              {/* P2-08 (22/12/2026): leva a estrutura ativa aos cortes vizinhos */}
+              {planoTc && (
+                <button
+                  type="button"
+                  onClick={() => void propagarVizinhos(2)}
+                  disabled={!ativo || propagando}
+                  title={t('propagar.dica')}
+                  className={`${chip(false)} w-full disabled:opacity-40`}
+                >
+                  {propagando ? t('propagar.propagando') : t('propagar.botao')}
+                </button>
+              )}
             </div>
           )}
           {usaPincel && (
@@ -1055,6 +1441,36 @@ function PintorSegmentacaoImpl({
               />
             </label>
           )}
+          {/* BRILHO/CONTRASTE da imagem de fundo (21/12/2026): só a imagem muda,
+              para enxergar melhor a borda; a pintura fica igual. */}
+          {aoMudarFundo && (
+            <div className="space-y-1.5">
+              <label className="block text-slate-500">
+                {t('fundo.brilho', { pct: Math.round((fundoBrilho ?? 1) * 100) })}
+                <input
+                  type="range" min={20} max={400} value={Math.round((fundoBrilho ?? 1) * 100)}
+                  onChange={(e) => aoMudarFundo('brilho', Number(e.target.value) / 100)}
+                  className="w-full accent-brand"
+                />
+              </label>
+              <label className="block text-slate-500">
+                {t('fundo.contraste', { pct: Math.round((fundoContraste ?? 1) * 100) })}
+                <input
+                  type="range" min={20} max={400} value={Math.round((fundoContraste ?? 1) * 100)}
+                  onChange={(e) => aoMudarFundo('contraste', Number(e.target.value) / 100)}
+                  className="w-full accent-brand"
+                />
+              </label>
+              <button
+                type="button"
+                className={`${chip(false)} w-full`}
+                onClick={() => { aoMudarFundo('brilho', 1); aoMudarFundo('contraste', 1) }}
+                disabled={(fundoBrilho ?? 1) === 1 && (fundoContraste ?? 1) === 1}
+              >
+                {t('fundo.restaurar')}
+              </button>
+            </div>
+          )}
         </section>
 
         {planoTc && gruposTc.length > 0 && (
@@ -1084,17 +1500,88 @@ function PintorSegmentacaoImpl({
                     )}
                     <button
                       type="button"
-                      onClick={() => setVer3d(g.nome)}
-                      className="rounded-lg bg-brand px-1.5 py-0.5 font-semibold text-white hover:bg-brand-hover"
+                      onClick={() => (podeVolumetria ? setVer3d(g.nome) : avisarPlano('Workstation'))}
+                      className={`rounded-lg bg-brand px-1.5 py-0.5 font-semibold text-white hover:bg-brand-hover ${podeVolumetria ? '' : BOTAO_APAGADO}`}
                       title={t('tres.abrirDica', { nome: g.nome })}
                       aria-label={t('tres.abrirDica', { nome: g.nome })}
                     >
                       3D
                     </button>
+                    {/* PR 3 (curador): publicar a própria pintura pessoal no acervo oficial */}
+                    {podePublicar && pessoal && (
+                      <button
+                        type="button"
+                        onClick={() => void publicarNoAcervo(g.nome)}
+                        disabled={publicando === g.nome}
+                        className="rounded-lg bg-emerald-600 px-1.5 py-0.5 font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                        title={t('tres.publicarDica', { nome: g.nome })}
+                        aria-label={t('tres.publicar', { nome: g.nome })}
+                      >
+                        {publicando === g.nome ? t('tres.publicando') : t('tres.publicarBotao')}
+                      </button>
+                    )}
                   </li>
                 )
               })}
             </ul>
+          </section>
+        )}
+
+        {mostraLimiar && ativo && (
+          <section className="space-y-1.5 rounded-lg border border-base-border p-2" aria-label={t('limiar.titulo')}>
+            <h3 className="font-semibold text-ink">{t('limiar.titulo')}</h3>
+            <p className="text-[11px] leading-snug text-slate-500">{t('limiar.dica', { nome: ativo.nome })}</p>
+            <div className="flex items-end gap-1.5">
+              <label className="flex-1 text-[11px] text-slate-500">
+                {t('limiar.min')}
+                <input
+                  type="number"
+                  value={limMin}
+                  onChange={(e) => setLimMin(e.target.value)}
+                  placeholder="HU"
+                  className="mt-0.5 w-full rounded-md border border-base-border bg-base px-1.5 py-1 text-ink"
+                />
+              </label>
+              <label className="flex-1 text-[11px] text-slate-500">
+                {t('limiar.max')}
+                <input
+                  type="number"
+                  value={limMax}
+                  onChange={(e) => setLimMax(e.target.value)}
+                  placeholder="HU"
+                  className="mt-0.5 w-full rounded-md border border-base-border bg-base px-1.5 py-1 text-ink"
+                />
+              </label>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <button type="button" className={chip(false)} onClick={() => { setLimMin('300'); setLimMax('3071') }} title={t('limiar.ossoDica')}>
+                {t('limiar.osso')}
+              </button>
+              <button
+                type="button"
+                className="flex-1 rounded-lg bg-brand px-2 py-1 font-semibold text-white hover:bg-brand-hover disabled:opacity-40"
+                onClick={() => void aplicarLimiar(false)}
+                disabled={aplicandoLimiar}
+              >
+                {aplicandoLimiar ? t('limiar.aplicando') : t('limiar.aplicar')}
+              </button>
+              <button type="button" className={`${chip(false)} disabled:opacity-40`} onClick={() => void aplicarLimiar(true)} disabled={aplicandoLimiar} title={t('limiar.semFiltroDica')}>
+                {t('limiar.semFiltro')}
+              </button>
+            </div>
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="text-slate-500">{t('limiar.volume')}</span>
+              <span className="font-semibold text-ink">
+                {volCarregando ? t('limiar.calculando') : volInfo ? t('limiar.cm3', { cm3: volInfo.volume_cm3 }) : '—'}
+              </span>
+            </div>
+            {/* P1-03 (22/12/2026): avisa quando há vãos grandes entre cortes
+                pintados (volume subestimado) — vem do servidor. */}
+            {volInfo?.aviso && (
+              <p className="rounded-md bg-amber-500/15 px-2 py-1 text-[11px] text-amber-700 dark:text-amber-300" role="status">
+                {volInfo.aviso}
+              </p>
+            )}
           </section>
         )}
 
@@ -1166,7 +1653,9 @@ function PintorSegmentacaoImpl({
         )}
         <p className="text-[11px] leading-snug text-slate-500">{t('ajuda')}</p>
       </div>
-      {ver3d && <Estrutura3d curationId={curationId} nome={ver3d} onFechar={() => setVer3d(null)} />}
+      {recadoPublicar && <p role="status" className="px-2 py-1 text-[11px] text-emerald-200">{recadoPublicar}</p>}
+      {ver3d && <Estrutura3d curationId={curationId} nome={ver3d} onFechar={() => setVer3d(null)} pessoal={pessoal} />}
+      <BannerRecadoPlano recado={recadoPlano} aoFechar={limparRecadoPlano} />
     </div>
   )
 }

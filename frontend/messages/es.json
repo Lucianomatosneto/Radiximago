@@ -192,8 +192,8 @@
     "naoDiagnostico": "Plataforma académica para enseñanza e investigación. No está destinada al diagnóstico ni sustituye la historia clínica o el PACS clínico."
   },
   "Login": {
-    "tituloDestaque1": "Base inteligente de imágenes",
-    "tituloDestaque2": "enseñanza e investigación",
+    "tituloDestaque1": "Biblioteca global de imágenes",
+    "tituloDestaque2": "para enseñanza e investigación",
     "bemVindo": "Bienvenido",
     "email": "Correo electrónico",
     "senha": "Contraseña",
@@ -209,11 +209,7 @@
     "erroCredenciais": "Correo o contraseña incorrectos",
     "erroGenerico": "No fue posible entrar. Intente de nuevo más tarde.",
     "altIlustracao": "Ilustración de anatomía dental en rayos X",
-    "apresentacao": "Presentación",
     "acessoSistema": "Acceso al sistema",
-    "caracteristicaAnonimizadas": "Imágenes anonimizadas",
-    "caracteristicaCuradas": "Curadas por especialistas",
-    "caracteristicaRastreaveis": "Trazables del envío a la publicación",
     "primeiroAcesso": "Primer acceso",
     "avisoIA": "Imágenes ilustrativas generadas por IA. Uso exclusivo para enseñanza e investigación; no destinado al diagnóstico clínico.",
     "areaRadiologia": "Radiología médica",
@@ -262,11 +258,11 @@
     "pularConteudo": "Saltar al contenido",
     "semConexao": "Sin conexión con el servidor. Intente de nuevo.",
     "tentarDeNovo": "Intentar de nuevo",
-    "areaImagemAltura": "Imagen de la tomografía: las flechas cambian la altura del corte axial"
+    "areaImagemAltura": "Imagen de la tomografía: las flechas cambian la altura del corte axial",
+    "recursoDoPlano": "Esta función forma parte del plan {plano}. Suscríbete al plan {plano} para utilizarla."
   },
   "Sidebar": {
     "navegacao": "Navegación",
-    "sair": "Salir",
     "itens": {
       "inicio": "Inicio",
       "painelAdministrativo": "Panel administrativo",
@@ -275,6 +271,7 @@
       "curadoria": "Curaduría",
       "segundaOpiniao": "Segunda opinión",
       "bancoImagens": "Banco de imágenes",
+      "assinatura": "Suscripción",
       "minhasImagens": "Mis imágenes",
       "relatorios": "Informes",
       "auditoria": "Auditoría",
@@ -297,9 +294,7 @@
     "pendentesGrupos": "{quantidade, plural, one {1 esperando respuesta} other {# esperando respuesta}}",
     "convitesNovos": "{quantidade, plural, one {1 invitación} other {# invitaciones}}",
     "imagensNovas": "{quantidade, plural, one {1 imagen nueva} other {# imágenes nuevas}}",
-    "e": " y ",
-    "subtitulo": "Banco de imágenes para enseñanza",
-    "irInicio": "Rádix Imago — ir a la página inicial"
+    "e": " y "
   },
   "Topbar": {
     "ajuda": "Ayuda",
@@ -594,8 +589,8 @@
       },
       "origemRotulo": "Origen de la imagen",
       "curadoria": {
-        "completa": "Completa (con hallazgos)",
-        "metadados": "Solo anonimización y región"
+        "completa": "Completa (total)",
+        "metadados": "Parcial"
       }
     },
     "voltarBuscaAvancada": "Volver a la búsqueda avanzada",
@@ -967,6 +962,7 @@
       "mover": "Mover",
       "zoom": "Zoom",
       "cortes": "Pasar imágenes",
+      "cortesBarra": "Pasar los cortes (corte {atual} de {total})",
       "regua": "Regla",
       "angulo": "Ángulo",
       "forma": {
@@ -1614,7 +1610,7 @@
       "desafio": "Modo desafío",
       "revelar": "Revelar respuesta",
       "tentarDeNovo": "Intentar de nuevo",
-      "desafioInstrucao": "Encuentre las {n} lesiones marcadas por el curador: pase los cortes y haga clic donde está cada una.",
+      "desafioInstrucao": "{n, plural, one {Encuentre la lesión marcada} other {Encuentre las # lesiones marcadas}} por el curador: pase los cortes y haga clic donde está cada una.",
       "desafioResultado": "Usted encontró {encontradas} de {total} lesiones.",
       "seusPalpites": "Sus intentos",
       "palpiteN": "Intento {n}",
@@ -2382,7 +2378,7 @@
     "desfazer": "Deshacer",
     "rodape": "Se guarda como borrador • aprobar sigue siendo manual",
     "aConferir": "{quantidade} por revisar",
-    "indisponivel": "Servicio de voz no disponible. Verifique que el contenedor radix-whisper esté encendido.",
+    "indisponivel": "El dictado por voz no está disponible en este momento.",
     "semSuporte": "Este navegador no permite grabar audio.",
     "semPermissao": "Sin acceso al micrófono. Permita el uso del micrófono para este sitio.",
     "erroTranscrever": "No fue posible transcribir el audio.",
@@ -2891,7 +2887,8 @@
       "pincel": "Pincel",
       "varinha": "Varita",
       "laco": "Lazo",
-      "pontos": "Puntos"
+      "pontos": "Puntos",
+      "sementes": "Semillas"
     },
     "dica": {
       "inteligente": "Pincel inteligente: pinta solo lo que tiene densidad parecida al punto donde empezó — no se escapa al hueso ni al fondo. Ajuste la tolerancia.",
@@ -2901,7 +2898,8 @@
       "apagar": "Alterna entre pintar y borrar, con cualquier herramienta (tecla E).",
       "buracos": "Pinta los espacios que quedaron sin pintura dentro de la estructura.",
       "suavizar": "Quita el dentado del borde y los puntitos sueltos.",
-      "pontos": "Puntos en los extremos: haga clic en puntos del borde de la estructura (corona, ápice, lados — en cualquier orden) y presione Rellenar. Arrastre un punto para ajustar; la pintura se rehace sola. Retroceso borra el último punto, Esc concluye."
+      "pontos": "Puntos en los extremos: haga clic en puntos del borde de la estructura (corona, ápice, lados — en cualquier orden) y presione Rellenar. Arrastre un punto para ajustar; la pintura se rehace sola. Retroceso borra el último punto, Esc concluye.",
+      "sementes": "Marca puntos dentro (verde) y fuera (rojo); el ordenador hace crecer la estructura entre ellos"
     },
     "modoApagando": "Borrando",
     "modoPintando": "Pintando",
@@ -2968,7 +2966,51 @@
       "nCortes": "{total, plural, one {1 corte} other {# cortes}}",
       "continuar": "Continuar aquí",
       "continuarDica": "Continuar la estructura {nome} en este corte (mismo nombre y color)",
-      "abrirDica": "Ver {nome} en 3D"
+      "abrirDica": "Ver {nome} en 3D",
+      "publicarBotao": "Publicar",
+      "publicar": "Publicar {nome} en el acervo",
+      "publicarDica": "Publicar {nome} en el acervo oficial (todos lo verán); tu copia personal se mantiene",
+      "publicando": "publicando…",
+      "publicadoOk": "'{nome}' publicada en el acervo ({total})"
+    },
+    "limiar": {
+      "titulo": "Densidad (HU)",
+      "dica": "Dentro del área pintada de «{nome}», el volumen cuenta solo los vóxeles con densidad (HU) en este rango. La pintura no cambia.",
+      "min": "Mínimo",
+      "max": "Máximo",
+      "osso": "Hueso",
+      "ossoDica": "Rango típico de hueso/diente (300 a 3071 HU)",
+      "aplicar": "Aplicar al volumen",
+      "aplicando": "Aplicando…",
+      "semFiltro": "Sin filtro",
+      "semFiltroDica": "Quita el rango: el volumen vuelve a contar toda el área pintada",
+      "volume": "Volumen",
+      "calculando": "calculando…",
+      "cm3": "{cm3, number} cm³",
+      "faltaFaixa": "Rellena el mínimo y el máximo (HU), o usa «Sin filtro».",
+      "minMaior": "El mínimo no puede ser mayor que el máximo."
+    },
+    "fundo": {
+      "brilho": "Brillo de la imagen: {pct}%",
+      "contraste": "Contraste de la imagen: {pct}%",
+      "restaurar": "Restablecer imagen"
+    },
+    "sementes": {
+      "dentro": "Dentro",
+      "fora": "Fuera",
+      "contagem": "{total} semilla(s)",
+      "crescer": "Crecer",
+      "limpar": "Limpiar",
+      "faltaDentro": "Marca al menos un punto DENTRO (verde) antes de crecer.",
+      "faltaFora": "Marca al menos un punto FUERA (rojo) para limitar el crecimiento, o la semilla se vuelve un cuadrado."
+    },
+    "propagar": {
+      "botao": "Propagar ±2 cortes",
+      "propagando": "Propagando…",
+      "dica": "Lleva esta estructura a los 2 cortes vecinos de cada lado (se recrea con GrowCut en la imagen de cada corte). Revisa cada corte después.",
+      "faltaMascara": "Pinta la estructura en este corte antes de propagar.",
+      "feito": "Estructura propagada a {n} corte(s) vecino(s). Revisa cada uno.",
+      "nada": "Nada que propagar (los vecinos ya tienen la estructura o quedaron vacíos)."
     }
   },
   "BuscaTermos": {
@@ -3247,7 +3289,17 @@
       "abrir": "Abrir en el visor",
       "enviarPessoas": "Enviar a personas o grupos",
       "enviar": "Enviar",
-      "volumeSelo": "TC · {cortes} cortes"
+      "volumeSelo": "TC · {cortes} cortes",
+      "historico": "Historial",
+      "historicoAcoes": {
+        "upload_imagem": "Enviada",
+        "dados_paciente_anonimizados": "Anonimizada",
+        "imagem_enviada_analise": "Enviada para análisis",
+        "imagem_analise_devolvida": "Devuelta por el analista",
+        "imagem_analise_para_fila": "Enviada a la cola de curaduría",
+        "imagem_enviada_pessoas": "Enviada a personas/grupos",
+        "imagem_pessoal_retirada": "Retirada"
+      }
     },
     "seletor": {
       "grupos": "Grupos en los que participo",
@@ -3305,7 +3357,23 @@
         "trocarFoto": "Cambiar foto",
         "erroAbrir": "No fue posible abrir esta foto. Pruebe otra.",
         "erroGerar": "No fue posible preparar la foto. Intente de nuevo."
-      }
+      },
+      "semFotos": "Aún no hay fotos en el lote. Toma una foto o elige desde la computadora.",
+      "escolherComputador": "Elegir desde la computadora",
+      "naRemessa": "{n} en el lote",
+      "revisarEnviar": "Revisar y enviar",
+      "adicionarMais": "Agregar más fotos",
+      "confirmacaoRemessa": "Confirmo que las imágenes no muestran datos que identifiquen al paciente.",
+      "enviarTodas": "Enviar todas ({n})",
+      "enviandoProgresso": "Enviando {i} de {n}…",
+      "removerFoto": "Quitar foto {i}",
+      "resumoRemessa": "{ok} de {n} enviadas.",
+      "enviarMais": "Enviar más fotos",
+      "recebidas": "Fotos recibidas.",
+      "semFotosEnviar": "Agrega al menos una foto.",
+      "limiteHora": "Alcanzaste el límite de envíos de esta hora. Intenta el resto más tarde.",
+      "algunsFalharam": "Algunas fotos no se enviaron. Siguen en el lote; inténtalo de nuevo.",
+      "limiteRemessa": "Máximo de {n} fotos por lote."
     },
     "jaExistente": "Esta imagen ya está en Radix (archivo repetido). No se creó ninguna copia nueva.",
     "tipoExame": {
@@ -3320,7 +3388,8 @@
       "compartilhar": "Enviar también"
     },
     "escolherDICOM": "Elegir DICOM",
-    "paraOndeVai": "A dónde va"
+    "paraOndeVai": "A dónde va",
+    "avisoAnonimizaAluno": "Al enviar a compañeros y grupos, la imagen va sin los datos del paciente (anonimizada)."
   },
   "Grupos": {
     "titulo": "Grupos",
@@ -4034,7 +4103,15 @@
     "vinculadas": "{n, plural, one {# cuenta vinculada} other {# cuentas vinculadas}} a la institución.",
     "erroVincular": "Marque al menos un texto y elija la institución.",
     "erroCarregar": "No fue posible cargar la información.",
-    "erroSalvar": "No fue posible guardar."
+    "erroSalvar": "No fue posible guardar.",
+    "parceiraMarcar": "Marcar como socia",
+    "parceiraRemover": "Quitar socia",
+    "parceiraSelo": "Socia",
+    "parceiraMarcarTitulo": "¿Marcar {nome} como socia?",
+    "parceiraRemoverTitulo": "¿Quitar {nome} de las socias?",
+    "parceiraTexto": "Los miembros de instituciones socias pagan la mitad en el plan Workstation.",
+    "parceiraMarcada": "Institución marcada como socia.",
+    "parceiraRemovida": "La institución ya no es socia."
   },
   "MinhaInstituicao": {
     "subtitulo": "Usted gestiona el acceso de las personas de esta institución: estudiantes, profesores, curadores e investigadores.",
@@ -4173,7 +4250,7 @@
     "erroCarregar": "No fue posible cargar las imágenes. Intente de nuevo.",
     "erroEstudo": "Dirección sin el estudio de la tomografía.",
     "abrirNaEstacao": "Estación de trabajo",
-    "abrirNaEstacaoDica": "Vuelve a la Estación de trabajo (pantalla propia de la tomografía: planos en resolución total, líneas que giran, 3D, medidas y carpeta personal)",
+    "abrirNaEstacaoDica": "Abrir la Estación de trabajo (pantalla propia de la tomografía: planos en resolución total, líneas que giran, 3D, medidas y carpeta personal)",
     "sair": "Salir",
     "gerar": {
       "dica": "Gire las líneas hasta que el plano quede alineado con la estructura (ej.: eje largo del diente). Los cortes salen paralelos al plano del cuadro activo ({plano}), de \"Desde\" hasta \"Hasta\" (en mm, a partir del centro), con el espesor y el modo elegidos arriba.",
@@ -4517,7 +4594,25 @@
       "montando": "armando…",
       "cortes": "{total, plural, one {1 corte} other {# cortes}}",
       "abrir": "Abrir {nome} en 3D (girar, STL, foto)",
-      "inclinada": "Los cortes de esta tomografía están inclinados: la estructura no puede ponerse sobre el volumen con seguridad. Use \"Abrir en 3D\"."
+      "inclinada": "Los cortes de esta tomografía están inclinados: la estructura no puede ponerse sobre el volumen con seguridad. Use \"Abrir en 3D\".",
+      "volumeBotao": "Volumen",
+      "volumeLendo": "midiendo…",
+      "volumeIndisponivel": "no disponible",
+      "volumeResultado": "{cm3} cm³",
+      "volumeUso": "Volumen de la estructura (solo para enseñanza e investigación)",
+      "subtrair": "Quitar {nome} del volumen",
+      "subtrairUso": "Quitar la estructura del volumen y guardar en la carpeta (solo para enseñanza e investigación)",
+      "subtraidoOk": "Serie sin la estructura guardada en tu carpeta ({cortes} cortes con la estructura)",
+      "subtrairIndisponivel": "Función no disponible por ahora",
+      "extrair": "Generar una serie solo de {nome}",
+      "extrairUso": "Generar una serie solo de la estructura (densidades reales dentro, aire fuera) y guardar en la carpeta (solo para enseñanza e investigación)",
+      "extraidoOk": "Serie solo de la estructura guardada en tu carpeta ({cortes} cortes con la estructura)",
+      "volumetria": "Volumetría",
+      "volumetriaUso": "Medir, quitar o aislar la estructura (solo para enseñanza e investigación)",
+      "volumetriaMenu": "Volumetría de {nome}",
+      "subtrairMenu": "Quitar del volumen",
+      "extrairMenu": "Solo la estructura",
+      "usoEnsinoPesquisa": "Solo para enseñanza e investigación"
     },
     "inicioFim": {
       "dica": "Pase los cortes hasta el primero que quiere y haga clic en Inicio; después hasta el último y haga clic en Fin. La serie va del Inicio al Fin, en el plano del cuadro.",
@@ -4854,7 +4949,7 @@
       "calibradaLinha": "Referencia: {ref} mm en {estrutura}.",
       "estruturaNaoInformada": "estructura no informada",
       "semEscala": "Este examen no informa el tamaño del píxel: las medidas en milímetros NO tienen escala garantizada hasta que el curador calibre.",
-      "doArquivo": "Escala de las medidas: del propio archivo (píxel de {mm} mm), aún no revisada por el curador.",
+      "doArquivo": "Medida provisional: escala del archivo (píxel de {mm} mm), aún NO revisada. En tomografía (TCFC) ese valor suele ser poco fiable — las medidas en mm pueden estar equivocadas. Calibra para confirmar.",
       "abrir": "Calibrar medidas",
       "explicacao": "Si las medidas parecen mayores o menores que las reales, informe el tamaño verdadero. Vale para todos los que abren esta serie; el archivo original no cambia y todo queda en la auditoría.",
       "modo": "Cómo calibrar",
@@ -4918,7 +5013,10 @@
       }
     },
     "nomeMedidaPadrao": "Medida {n}",
-    "infoSerie": "Información de la serie (mostrar/ocultar)"
+    "infoSerie": "Información de la serie (mostrar/ocultar)",
+    "pintura": "Pintura",
+    "pinturaDica": "Pintar estructuras en la tomografía (uso propio)",
+    "pinturaVoltar3d": "Volver al 3D"
   },
   "Enviar": {
     "botao": "Enviar",
@@ -5293,5 +5391,50 @@
     "abrirOhif": "Abrir en OHIF",
     "volumeOhif": "Esta imagen tiene varios cortes — ábrela en OHIF para recorrerlos.",
     "semEstudo": "No se pudo abrir esta imagen en el visor nativo."
+  },
+  "Assinatura": {
+    "titulo": "Planes y",
+    "destaque": "suscripción",
+    "subtitulo": "Elija el plan que desbloquea todo Radix.",
+    "carregando": "Cargando...",
+    "promocional": "Precio promocional de lanzamiento",
+    "jaTemAcesso": "Usted ya tiene acceso total — su plan actual es el de pago.",
+    "porMes": "/mes",
+    "freeTitulo": "Gratuito",
+    "freePreco": "R$ 0",
+    "freeDescricao": "Para conocer el acervo, con descarga limitada por mes.",
+    "freeAcervo": "Acceso al banco de imágenes para enseñanza e investigación",
+    "freeDownloads": "Descarga de {d2d} imágenes 2D por mes y {tcrm1} exámenes de TC/RM en el 1.º mes ({tcrm2} en los meses siguientes)",
+    "indTitulo": "Individual",
+    "indDescricao": "Para el público general, suscripción mensual.",
+    "estTitulo": "Estudiante institucional",
+    "estDescricao": "Para estudiantes de instituciones registradas, en el plan anual.",
+    "estComoQualificar": "Válido para el correo institucional de una institución registrada en Radix (o vínculo con ella).",
+    "cobradoAnual": "cobrado anualmente ({valorAnual})",
+    "instTitulo": "Institucional",
+    "instDescricao": "Para facultades y escuelas, con condiciones propias.",
+    "instContato": "Instituciones: pónganse en contacto para adherir al plan institucional.",
+    "assinar": "Suscribirse",
+    "emConfiguracao": "Pago en configuración",
+    "benDownload": "Descarga ilimitada de imágenes",
+    "benCompartilhar": "Todos los modos de compartir",
+    "benPaint": "Herramienta de pintura (Paint)",
+    "benEstacao": "Estación de trabajo de la tomografía",
+    "benCuradoria": "Pantalla de curaduría",
+    "benFuturos": "Nuevos recursos a medida que se publiquen",
+    "wsTitulo": "Workstation",
+    "wsDescricao": "Para profesionales: la estación de trabajo completa.",
+    "wsParceira": "Instituciones asociadas: {valor} (50% de descuento).",
+    "benWsTudoPago": "Todo lo del plan Individual",
+    "benEstacaoPro": "Estación de trabajo profesional, con 3D completo",
+    "benVolumetria": "Volumetría: volumen, sustracción y extracción de estructuras",
+    "wsVoceParceira": "Tu institución es socia: tienes derecho al precio con descuento."
+  },
+  "Pintura": {
+    "titulo": "Pintura de la tomografía",
+    "carregando": "Cargando...",
+    "voltar": "Volver",
+    "semWorkstation": "La pintura profesional de la tomografía forma parte del plan Workstation. Suscríbete al plan Workstation para utilizarla.",
+    "erroImagem": "Imagen de tomografía no válida."
   }
 }

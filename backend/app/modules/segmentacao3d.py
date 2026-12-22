@@ -133,6 +133,21 @@ def interpolar_axiais(axiais: dict[int, np.ndarray], max_lacuna: int = MAX_LACUN
     return saida
 
 
+def lacunas_axiais_grandes(
+    fatias: list[FatiaPintada], grade: GradeVolume, max_lacuna: int = MAX_LACUNA
+) -> list[tuple[int, int]]:
+    """Pares de cortes AXIAIS pintados vizinhos cuja distância é grande demais
+    para interpolar com segurança (vão > max_lacuna cortes vazios entre eles).
+    A interpolação PULA esses vãos (interpolar_axiais), então o volume fica
+    "furado" entre eles e a medida de volume SUBESTIMA. P1-03 (22/12/2026): o
+    router usa isto para AVISAR o usuário em vez de calcular em silêncio.
+    Devolve os pares (a, b) de índices de corte axial, em ordem. Função pura."""
+    zs = sorted(
+        {i for f in fatias for (plano, i, _m) in [fatia_no_grid(f, grade)] if plano == "axial"}
+    )
+    return [(a, b) for a, b in zip(zs, zs[1:], strict=False) if (b - a - 1) > max_lacuna]
+
+
 def montar_volume(fatias: list[FatiaPintada], grade: GradeVolume, interpolar: bool = True) -> np.ndarray:
     """Volume booleano [cortes, linhas, colunas] da estrutura."""
     vol = np.zeros((grade.cortes, grade.linhas, grade.colunas), dtype=bool)
@@ -148,6 +163,84 @@ def montar_volume(fatias: list[FatiaPintada], grade: GradeVolume, interpolar: bo
     for z, m in (interpolar_axiais(axiais) if interpolar else axiais).items():
         vol[z] |= m
     return vol
+
+
+def reslice(vol: np.ndarray, plano: str, corte: int) -> np.ndarray:
+    """SECÇÃO 2D da máscara volumétrica no (plano, corte), já na ORIENTAÇÃO da
+    imagem mostrada daquele plano (inverso de `fatia_no_grid`):
+      - axial  (corte = z): vol[z, :, :]            -> [linhas, colunas]
+      - sagital(corte = x): vol[:, :, x][::-1, :]   -> [cortes, linhas]  (z de cima p/ baixo)
+      - coronal(corte = y): vol[:, y, :][::-1, :]   -> [cortes, colunas] (z de cima p/ baixo)
+    É o que se sobrepõe àquela vista para ver a estrutura reprojetada nos outros
+    planos. `vol` tem forma [cortes, linhas, colunas]."""
+    cortes, linhas, colunas = vol.shape
+    if plano == "axial":
+        if not 0 <= corte < cortes:
+            raise ValueError("Corte fora da tomografia.")
+        return vol[corte, :, :]
+    if plano == "sagital":
+        if not 0 <= corte < colunas:
+            raise ValueError("Corte fora da tomografia.")
+        return vol[:, :, corte][::-1, :]
+    if plano == "coronal":
+        if not 0 <= corte < linhas:
+            raise ValueError("Corte fora da tomografia.")
+        return vol[:, corte, :][::-1, :]
+    raise ValueError("Plano desconhecido.")
+
+
+def filtrar_por_hu(
+    mascara: np.ndarray,
+    hu: np.ndarray,
+    limiar_min: float | None = None,
+    limiar_max: float | None = None,
+) -> np.ndarray:
+    """PRECISÃO SEMIAUTOMÁTICA — filtro por densidade (21/12/2026, "opção A").
+
+    Mantém na máscara volumétrica apenas os voxels cujo valor real de cinza
+    (HU na TC) está na faixa [limiar_min, limiar_max]. É aplicado NO CÁLCULO
+    (volume/3D/subtração/extração), não na pintura: a máscara pintada pelo
+    curador continua intacta; aqui só se decide o que entra na conta.
+
+      resultado = (máscara pintada) E (HU dentro da faixa)
+
+    Limite nulo = aberto daquele lado (só min: "≥ min"; só max: "≤ max"; ambos
+    nulos: nada muda, devolve a máscara como está). `mascara` (bool) e `hu`
+    (valores HU) têm a MESMA forma [cortes, linhas, colunas]. Função pura."""
+    if limiar_min is None and limiar_max is None:
+        return mascara
+    if mascara.shape != hu.shape:
+        raise ValueError("A máscara e o volume de HU têm formas diferentes.")
+    dentro = np.ones(mascara.shape, dtype=bool)
+    if limiar_min is not None:
+        dentro &= hu >= limiar_min
+    if limiar_max is not None:
+        dentro &= hu <= limiar_max
+    return mascara.astype(bool) & dentro
+
+
+def _hex_para_rgb(cor: str | None) -> tuple[int, int, int]:
+    """'#56b4e9' -> (86,180,233); cor inválida/ausente -> azul padrão."""
+    s = (cor or "").strip().lstrip("#")
+    if len(s) == 6:
+        try:
+            return int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16)
+        except ValueError:
+            pass
+    return 86, 180, 233
+
+
+def mascara_para_png_colorida(mascara: np.ndarray, cor: str | None, alfa: int = 150) -> bytes:
+    """Máscara booleana -> PNG RGBA: cor da estrutura (semitransparente) onde é
+    True, totalmente transparente no resto. Serve de sobreposição no corte."""
+    r, g, b = _hex_para_rgb(cor)
+    h, w = mascara.shape
+    rgba = np.zeros((h, w, 4), dtype=np.uint8)
+    m = mascara.astype(bool)
+    rgba[m] = (r, g, b, alfa)
+    buf = io.BytesIO()
+    Image.fromarray(rgba, mode="RGBA").save(buf, format="PNG")
+    return buf.getvalue()
 
 
 def caixa_da_estrutura(vol: np.ndarray, margem: int = 1) -> tuple[slice, slice, slice]:

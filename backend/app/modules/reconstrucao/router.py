@@ -354,6 +354,134 @@ def recortar_cortes(orthanc_id_exame: str, serie_uid: str, primeiro: int, ultimo
     return RecorteGravado(nova_uid, enviados, total_bytes, primeiro, ultimo, total)
 
 
+# --------------------------------------------------------------------- subtração de estrutura (ensino/pesquisa)
+AR_HU = -1000.0  # densidade do ar — o "fundo" da tomografia
+
+
+def _valor_de_ar(ds) -> int:
+    """Valor BRUTO de pixel que, pela calibração do corte (RescaleSlope/Intercept),
+    corresponde a ar (-1000 HU), limitado à faixa do tipo de pixel do arquivo."""
+    slope = float(getattr(ds, "RescaleSlope", 1) or 1)
+    intercept = float(getattr(ds, "RescaleIntercept", 0) or 0)
+    bruto = (AR_HU - intercept) / (slope if slope else 1.0)
+    bits = int(getattr(ds, "BitsStored", 16) or 16)
+    assinado = int(getattr(ds, "PixelRepresentation", 0) or 0) == 1
+    if assinado:
+        menor, maior = -(2 ** (bits - 1)), 2 ** (bits - 1) - 1
+    else:
+        menor, maior = 0, 2 ** bits - 1
+    return int(max(menor, min(maior, round(bruto))))
+
+
+class SerieDerivadaEstrutura(NamedTuple):
+    serie_uid: str          # SeriesInstanceUID da série nova
+    instancias: list[str]   # IDs internos (Orthanc) das instâncias gravadas
+    bytes_gravados: int
+    cortes_alterados: int   # em quantos cortes a estrutura apareceu
+    total_cortes: int
+
+
+def _gerar_serie_estrutura(g: fonte.Geometria, mascara: np.ndarray, numero_serie: int,
+                           estudo_destino: str, serie_origem_uid: str, *, manter_dentro: bool,
+                           descricao: str, derivacao: str) -> SerieDerivadaEstrutura:
+    """
+    Clona a tomografia corte a corte e vira para AR (-1000 HU) uma parte dos
+    voxels, salvando como série NOVA (DERIVED/SECONDARY) no estudo privado da
+    pasta pessoal. A máscara é o volume 0/1 (cortes × linhas × colunas) no MESMO
+    grid de `g` (fonte.geometria), então máscara[k] casa com o corte g.ids[k].
+    - manter_dentro=False (SUBTRAÇÃO): vira para ar só os voxels DA estrutura
+      (o resto fica); cortes sem estrutura não mudam.
+    - manter_dentro=True  (EXTRAÇÃO): vira para ar tudo FORA da estrutura,
+      mantendo as HU reais dentro; todo corte é reescrito (os sem estrutura
+      ficam só de ar).
+    A tomografia original não muda.
+    """
+    from pydicom import dcmread
+    from pydicom.dataset import Dataset
+    from pydicom.sequence import Sequence
+
+    if mascara.shape[0] != len(g.ids):
+        raise ValueError("A máscara não corresponde à tomografia (número de cortes diferente).")
+    nova_uid = generate_uid()
+    descricao = descricao[:64]
+    derivacao = derivacao[:1024]
+    enviados: list[str] = []
+    total_bytes = 0
+    com_estrutura = 0
+    try:
+        for i, oid in enumerate(g.ids, start=1):
+            ds = dcmread(io.BytesIO(orthanc_client.obter_arquivo_instancia(oid)))
+            sintaxe = getattr(getattr(ds, "file_meta", None), "TransferSyntaxUID", None)
+            if sintaxe is not None and sintaxe.is_compressed:
+                ds.decompress()
+            m = mascara[i - 1]
+            tem = bool(m.any())
+            if tem:
+                com_estrutura += 1
+            # extração reescreve todo corte (ar fora); subtração só onde há estrutura
+            if manter_dentro or tem:
+                arr = ds.pixel_array
+                if m.shape != arr.shape:
+                    redim = Image.fromarray(((m > 0).astype(np.uint8) * 255)).resize(
+                        (arr.shape[1], arr.shape[0]), Image.NEAREST)
+                    m = np.asarray(redim) > 127
+                arr = arr.copy()
+                onde_ar = (m <= 0) if manter_dentro else (m > 0)
+                arr[onde_ar] = _valor_de_ar(ds)
+                ds.PixelData = arr.tobytes()
+            novo_sop = generate_uid()
+            if ds.file_meta is not None:
+                ds.file_meta.MediaStorageSOPInstanceUID = novo_sop
+            ds.SOPInstanceUID = novo_sop
+            ds.SeriesInstanceUID = nova_uid
+            ds.SeriesNumber = numero_serie
+            ds.InstanceNumber = i
+            ds.SeriesDescription = descricao
+            tipos_extra = list(getattr(ds, "ImageType", []))[2:]
+            ds.ImageType = ["DERIVED", "SECONDARY", *tipos_extra]
+            ds.DerivationDescription = derivacao
+            ref_orig = Dataset()
+            ref_orig.SeriesInstanceUID = serie_origem_uid
+            ds.ReferencedSeriesSequence = Sequence([ref_orig])
+            _estudo_da_pasta(ds, estudo_destino)
+            saida = io.BytesIO()
+            ds.save_as(saida, enforce_file_format=True)
+            conteudo = saida.getvalue()
+            enviados.append(orthanc_client.enviar_instancia(conteudo)["ID"])
+            total_bytes += len(conteudo)
+    except Exception:
+        # falhou no meio: tira do Orthanc o que já subiu (nada pela metade)
+        for ident in enviados:
+            try:
+                orthanc_client.excluir_instancia(ident)
+            except Exception:  # noqa: BLE001, S110 - limpeza é melhor esforço
+                pass
+        raise
+    return SerieDerivadaEstrutura(nova_uid, enviados, total_bytes, com_estrutura, len(g.ids))
+
+
+def gerar_serie_subtraida(g: fonte.Geometria, mascara: np.ndarray, nome: str,
+                          numero_serie: int, estudo_destino: str, serie_origem_uid: str) -> SerieDerivadaEstrutura:
+    """SÉRIE SEM A ESTRUTURA (ensino/pesquisa, 20/12/2026): estrutura pintada
+    virada para ar; o resto fica. Ver _gerar_serie_estrutura."""
+    descricao = f"RADIX - Sem estrutura {nome}".strip()
+    derivacao = (f"Estrutura pintada removida (voxels -> ar) da serie {serie_origem_uid} "
+                 "(Radix Imago - ensino e pesquisa).")
+    return _gerar_serie_estrutura(g, mascara, numero_serie, estudo_destino, serie_origem_uid,
+                                  manter_dentro=False, descricao=descricao, derivacao=derivacao)
+
+
+def gerar_serie_extraida(g: fonte.Geometria, mascara: np.ndarray, nome: str,
+                         numero_serie: int, estudo_destino: str, serie_origem_uid: str) -> SerieDerivadaEstrutura:
+    """SÉRIE SÓ DA ESTRUTURA (ensino/pesquisa, 20/12/2026): mantém as HU reais
+    dentro da estrutura pintada e vira para ar tudo fora. Ver _gerar_serie_estrutura."""
+    descricao = f"RADIX - So a estrutura {nome}".strip()
+    derivacao = (f"So a estrutura pintada (resto -> ar, HU reais dentro) da serie {serie_origem_uid} "
+                 "(Radix Imago - ensino e pesquisa).")
+    return _gerar_serie_estrutura(g, mascara, numero_serie, estudo_destino, serie_origem_uid,
+                                  manter_dentro=True, descricao=descricao, derivacao=derivacao)
+
+
 def _publicar_panoramica(db: Session, ref: OrthancReference, pedido: PedidoReconstrucao, usuario: User) -> dict:
     """panoramica + cortes como series NOVAS no estudo da tomografia (curadoria)"""
     if not TRAVA.acquire(blocking=False):

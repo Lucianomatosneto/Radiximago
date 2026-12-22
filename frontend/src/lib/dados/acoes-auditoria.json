@@ -188,6 +188,11 @@
           "valor": "remocao_foto_perfil",
           "pt": "Foto de perfil removida",
           "en": "Profile photo removed"
+        },
+        {
+          "valor": "plano_alterado",
+          "pt": "Plano de assinatura alterado",
+          "en": "Subscription plan changed"
         }
       ]
     },
@@ -589,6 +594,11 @@
           "en": "Institution edited"
         },
         {
+          "valor": "instituicao_parceira_alterada",
+          "pt": "Instituição marcada como parceira (ou desmarcada)",
+          "en": "Institution marked as partner (or unmarked)"
+        },
+        {
           "valor": "suspensao_instituicao",
           "pt": "Instituição suspensa",
           "en": "Institution suspended"
@@ -657,6 +667,16 @@
           "valor": "pasta_recorte_cortes",
           "pt": "Recorte de cortes salvo na pasta pessoal",
           "en": "Slice range saved to personal folder"
+        },
+        {
+          "valor": "pasta_subtracao_estrutura",
+          "pt": "Série sem a estrutura pintada salva na pasta pessoal (ensino/pesquisa)",
+          "en": "Series without the painted structure saved to personal folder (teaching/research)"
+        },
+        {
+          "valor": "pasta_extracao_estrutura",
+          "pt": "Série só da estrutura pintada salva na pasta pessoal (ensino/pesquisa)",
+          "en": "Series of only the painted structure saved to personal folder (teaching/research)"
         },
         {
           "valor": "pasta_angulos_3d",
@@ -899,6 +919,26 @@
           "valor": "segmentacao_apagada",
           "pt": "Segmentação apagada",
           "en": "Segmentation deleted"
+        },
+        {
+          "valor": "segmentacao_pessoal_criada",
+          "pt": "Pintura pessoal criada (uso próprio)",
+          "en": "Personal painting created (own use)"
+        },
+        {
+          "valor": "segmentacao_pessoal_alterada",
+          "pt": "Pintura pessoal alterada",
+          "en": "Personal painting changed"
+        },
+        {
+          "valor": "segmentacao_pessoal_apagada",
+          "pt": "Pintura pessoal apagada",
+          "en": "Personal painting deleted"
+        },
+        {
+          "valor": "segmentacao_pessoal_publicada",
+          "pt": "Pintura pessoal publicada no acervo (curador)",
+          "en": "Personal painting published to the collection (curator)"
         },
         {
           "valor": "transcricao_voz",
@@ -1153,6 +1193,7 @@
       "exclusao_usuario": "Usuario eliminado",
       "atualizacao_foto_perfil": "Foto de perfil cambiada",
       "remocao_foto_perfil": "Foto de perfil quitada",
+      "plano_alterado": "Plan de suscripción cambiado",
       "acesso_negado": "Acceso denegado (sin permiso)",
       "origem_recusada": "Solicitud de otro sitio rechazada",
       "limite_excedido": "Límite de solicitudes excedido",
@@ -1244,6 +1285,8 @@
       "pasta_rotacao3d": "Adquisición en rotación del 3D guardada en la carpeta personal",
       "pasta_panoramica": "Panorámica (a partir del volumen) guardada en la carpeta personal",
       "pasta_recorte_cortes": "Recorte de cortes guardado en la carpeta personal",
+      "pasta_subtracao_estrutura": "Serie sin la estructura pintada guardada en la carpeta personal (enseñanza/investigación)",
+      "pasta_extracao_estrutura": "Serie solo de la estructura pintada guardada en la carpeta personal (enseñanza/investigación)",
       "pasta_angulos_3d": "Ángulos del 3D guardados en la carpeta personal",
       "pasta_item_baixado": "Ítem de la carpeta personal descargado (ZIP)",
       "pasta_prancha_cortes": "Lámina de cortes descargada (PDF)",
@@ -1291,6 +1334,10 @@
       "segmentacao_criada": "Estructura pintada (segmentación)",
       "segmentacao_alterada": "Segmentación modificada",
       "segmentacao_apagada": "Segmentación borrada",
+      "segmentacao_pessoal_criada": "Pintura personal creada (uso propio)",
+      "segmentacao_pessoal_alterada": "Pintura personal modificada",
+      "segmentacao_pessoal_apagada": "Pintura personal borrada",
+      "segmentacao_pessoal_publicada": "Pintura personal publicada en el acervo (curador)",
       "transcricao_voz": "Habla transcrita (voz)",
       "voz_frase_aprendida": "Frase de voz aprendida",
       "voz_frase_esquecida": "Frase de voz olvidada",
@@ -1321,7 +1368,8 @@
       "sugestao_andamento_alterado": "Estado de la sugerencia modificado",
       "vocabulario_revisao_independente": "Dictamen de revisión independiente (kappa)",
       "vocabulario_sinonimos_idioma": "Idioma de los sinónimos completado",
-      "vocabulario_definicao_idioma": "Definición del término en un idioma"
+      "vocabulario_definicao_idioma": "Definición del término en un idioma",
+      "instituicao_parceira_alterada": "Institución marcada como socia (o desmarcada)"
     }
   },
   "fr": {
@@ -1391,6 +1439,7 @@
       "exclusao_usuario": "Utilisateur supprimé",
       "atualizacao_foto_perfil": "Photo de profil changée",
       "remocao_foto_perfil": "Photo de profil retirée",
+      "plano_alterado": "Forfait d’abonnement modifié",
       "acesso_negado": "Accès refusé (sans permission)",
       "origem_recusada": "Requête d’un autre site refusée",
       "limite_excedido": "Limite de requêtes dépassée",
@@ -1482,6 +1531,8 @@
       "pasta_rotacao3d": "Acquisition en rotation de la 3D enregistrée dans le dossier personnel",
       "pasta_panoramica": "Panoramique (à partir du volume) enregistrée dans le dossier personnel",
       "pasta_recorte_cortes": "Découpe de coupes enregistrée dans le dossier personnel",
+      "pasta_subtracao_estrutura": "Série sans la structure peinte enregistrée dans le dossier personnel (enseignement/recherche)",
+      "pasta_extracao_estrutura": "Série de la structure peinte seule enregistrée dans le dossier personnel (enseignement/recherche)",
       "pasta_angulos_3d": "Angles du 3D enregistrés dans le dossier personnel",
       "pasta_item_baixado": "Élément du dossier personnel téléchargé (ZIP)",
       "pasta_prancha_cortes": "Planche de coupes téléchargée (PDF)",
@@ -1529,6 +1580,10 @@
       "segmentacao_criada": "Structure peinte (segmentation)",
       "segmentacao_alterada": "Segmentation modifiée",
       "segmentacao_apagada": "Segmentation supprimée",
+      "segmentacao_pessoal_criada": "Peinture personnelle créée (usage propre)",
+      "segmentacao_pessoal_alterada": "Peinture personnelle modifiée",
+      "segmentacao_pessoal_apagada": "Peinture personnelle supprimée",
+      "segmentacao_pessoal_publicada": "Peinture personnelle publiée dans le fonds (curateur)",
       "transcricao_voz": "Parole transcrite (voix)",
       "voz_frase_aprendida": "Phrase vocale apprise",
       "voz_frase_esquecida": "Phrase vocale oubliée",
@@ -1559,7 +1614,8 @@
       "sugestao_andamento_alterado": "Statut de la suggestion modifié",
       "vocabulario_revisao_independente": "Avis de révision indépendante (kappa)",
       "vocabulario_sinonimos_idioma": "Langue des synonymes renseignée",
-      "vocabulario_definicao_idioma": "Définition du terme dans une langue"
+      "vocabulario_definicao_idioma": "Définition du terme dans une langue",
+      "instituicao_parceira_alterada": "Établissement marqué comme partenaire (ou retiré)"
     }
   }
 }

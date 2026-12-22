@@ -31,6 +31,7 @@ import type { InfoCompartilhamento } from './compartilhar/AnotacoesCompartilhada
 import { textoMarcacao } from '../lib/descricaoCuradoria'
 import { girarMarcacoes } from '../lib/orientacao'
 import { useSessaoAtual } from '../lib/useVerificarSessao'
+import { planoPeloMenos } from '../lib/sessao'
 import { errouServidor, lerComRepeticao } from '../lib/repetir'
 import { useConfirmacao } from './useConfirmacao'
 
@@ -40,10 +41,14 @@ import { useConfirmacao } from './useConfirmacao'
 // em vez de quebrar.
 export interface ItemSequencia {
   curation_id: number
+  /** id da imagem no servidor (para as imagens de corte da tomografia) */
+  orthanc_reference_id?: number
   numero: number
   descricao_didatica: string | null
   erros_tecnicos?: string[]
   tipo_radiografia: string | null
+  /** nº real de cortes do exame (1 = 2D; >1 = volume) - decide o visor */
+  cortes?: number | null
   viewer_url: string | null
   achados_detalhe?: string | null
   alteracoes_observadas?: string[] | null
@@ -105,9 +110,11 @@ interface Props {
    *  OHIF (miniaturas a esquerda) fica recolhida */
   descricaoAoLado?: boolean
   /** 16/12/2026 (pedido do Luciano): abrir já no visor NATIVO (Cornerstone, com
-   *  todas as ferramentas) em vez do OHIF. Usado em "Compartilhadas comigo".
-   *  Só vale para imagem única com estudo DICOM; sem DICOM cai no padrão. O
-   *  alternador OHIF⇄nativo continua disponível. */
+   *  todas as ferramentas) em vez do OHIF. 20/12/2026 (Fluxo de Acesso v6): o
+   *  Nativo passa a ser o PADRÃO em todos os fluxos (default true), atualizando
+   *  a decisão de 13/12 ("padrão segue OHIF até validar no ar"). Só vale para
+   *  imagem única com estudo DICOM; sem DICOM cai no padrão. O alternador
+   *  OHIF⇄nativo continua disponível, e a grade segue no OHIF. */
   preferirNativo?: boolean
 }
 
@@ -133,7 +140,7 @@ async function extrairErro(response: Response, generica: string): Promise<string
   return generica
 }
 
-export default function VisualizadorSequencial({ itens: itensRecebidos, indiceInicial, onFechar, descricaoAoLado = false, preferirNativo = false }: Props) {
+export default function VisualizadorSequencial({ itens: itensRecebidos, indiceInicial, onFechar, descricaoAoLado = false, preferirNativo = true }: Props) {
   const router = useRouter()
   // GIRAR NO VISUALIZADOR (pedido de 20/10/2026):
   // - "R" (todos): gira so na tela, como o atalho do proprio OHIF;
@@ -145,6 +152,9 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   // so com a sessao confirmada pelo servidor (Fase 3e)
   const sessaoAtual = useSessaoAtual()
   const podeSalvarGiro = !!sessaoAtual && ['administrador', 'suporte', 'curador'].includes(sessaoAtual.perfil)
+  // 21/12/2026: pintura profissional de tomografia é do plano Workstation
+  // (passada à Estação, que tem o modo "Pintura" dentro dela).
+  const podeWorkstation = planoPeloMenos(sessaoAtual, 'workstation')
   const [salvandoGiro, setSalvandoGiro] = useState(false)
   const [erroGiro, setErroGiro] = useState('')
   const itens = useMemo(
@@ -172,13 +182,16 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   const [mensagem, setMensagem] = useState('')
   const [erro, setErro] = useState('')
   const [telaCheia, setTelaCheia] = useState(false)
-  // alternador beta: OHIF (padrao) x visor 2D nativo (so em imagem unica, nao na
-  // grade). 16/12/2026: em "Compartilhadas comigo" ja comeca no nativo.
+  // alternador: visor 2D nativo (padrao desde 20/12/2026, Fluxo de Acesso v6) x
+  // OHIF (so em imagem unica, nao na grade). O alternador OHIF⇄nativo continua.
   const [nativo, setNativo] = useState(preferirNativo)
   const [infoSerie, setInfoSerie] = useState<InfoSerie | null>(null)
   // tomografia: abre na Estacao; "Voltar" da Estacao guarda aqui qual imagem
   // a pessoa preferiu ver no visualizador antigo (OHIF)
-  const [estacaoFechadaPara, setEstacaoFechadaPara] = useState<number | null>(null)
+  // 20/12/2026 (opção A, Luciano): a tomografia abre no visor NATIVO 2D (rola os
+  // cortes); a Estação (3D) só abre quando a pessoa clica em "Abrir na Estação".
+  // Guarda qual tomografia a pessoa pediu para ver na Estação (null = no Nativo).
+  const [estacaoPedida, setEstacaoPedida] = useState<number | null>(null)
   // com a Estacao na tela, as teclas sao dela (setas, Esc, R...)
   const estacaoAbertaRef = useRef(false)
   const [baixandoImagens, setBaixandoImagens] = useState(false)
@@ -468,9 +481,18 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   const estudoAtual = estudoDe(atual.viewer_url)
   // a Estacao abre sozinha com UMA imagem na tela, quando ela e uma tomografia
   // (serie de cortes) e a lista de series dela ja chegou
-  const estacaoAberta =
-    !!infoSerie?.eh_serie && !emGrade && !!estudoAtual && seriesDoItem === atual.curation_id && estacaoFechadaPara !== atual.curation_id
+  const ehTomografia =
+    !!infoSerie?.eh_serie && !emGrade && !!estudoAtual && seriesDoItem === atual.curation_id
+  // opção A (20/12/2026): a Estação (3D) só abre a pedido; por padrão a
+  // tomografia fica no visor Nativo 2D, com o botão "Abrir na Estação".
+  const estacaoAberta = ehTomografia && estacaoPedida === atual.curation_id
   estacaoAbertaRef.current = estacaoAberta
+  // opção A: ao abrir uma tomografia, o visor padrão passa a ser o Nativo 2D
+  // (rola os cortes com a roda). A pessoa ainda pode alternar para o OHIF pelo
+  // botão de sempre; ao trocar de tomografia, volta a começar no Nativo.
+  useEffect(() => {
+    if (ehTomografia) setNativo(true)
+  }, [ehTomografia, atual.curation_id])
   const serieAtual = seriesValidas[indiceSerie] ?? null
   const urlBase =
     atual.viewer_url && serieAtual
@@ -1027,9 +1049,12 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
           key={atual.curation_id}
           estudo={estudoAtual}
           curationId={atual.curation_id}
+          orthancReferenceId={atual.orthanc_reference_id}
+          podeWorkstation={podeWorkstation}
+          podePublicar={['curador', 'administrador'].includes(String(sessaoAtual?.perfil))}
           serieInicial={serieAtual?.series_instance_uid ?? null}
           podeGerarSerie={['curador', 'administrador'].includes(String(sessaoAtual?.perfil))}
-          onVoltar={() => setEstacaoFechadaPara(atual.curation_id)}
+          onVoltar={() => setEstacaoPedida(null)}
           rotuloVoltar={tEstacao('voltarVisualizador')}
           navegacao={itens.length > 1 ? {
             posicao: `${indice + 1}/${itens.length}`,
@@ -1471,7 +1496,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
                 {estudoAtual && (
                   <button
                     type="button"
-                    onClick={() => setEstacaoFechadaPara(null)}
+                    onClick={() => setEstacaoPedida(atual.curation_id)}
                     title={tEstacao('abrirNaEstacaoDica')}
                     data-abrir-estacao
                     className={CLASSE_BOTAO_COMPACTO}
