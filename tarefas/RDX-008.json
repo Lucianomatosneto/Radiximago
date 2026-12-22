@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "qualidade",
   "nivel": 3,
-  "estado": "aguardando_autorizacao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "analise conclui e gera numeros novos"
@@ -15,7 +15,9 @@
   "tentativas": 0,
   "autorizacao": "22/12/2026: Luciano trocou a chave no GitHub ('deu certo, seguir')",
   "pr": null,
-  "evidencias": [],
+  "evidencias": [
+    "execucao 51127116923: ANALYSIS SUCCESSFUL, 12 problemas abertos"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -32,6 +34,11 @@
       "quando": "2026-12-22T17:46:10+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "registrou a autorizacao: 22/12/2026: Luciano trocou a chave no GitHub ('deu certo, seguir')"
+    },
+    {
+      "quando": "2026-12-22T17:58:54+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "concluida: chave nova aceita (sem PR: configuracao no GitHub)"
     }
   ]
 }
