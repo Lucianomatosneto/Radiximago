@@ -3008,6 +3008,7 @@
       "botao": "Propagar ±2 cortes",
       "propagando": "Propagando…",
       "dica": "Leva esta estrutura para os 2 cortes vizinhos de cada lado (recria com GrowCut na imagem de cada corte). Revise cada corte depois.",
+      "faltaEstrutura": "Selecione a estrutura que você quer propagar (clique no nome dela na lista) antes de propagar.",
       "faltaMascara": "Pinte a estrutura neste corte antes de propagar.",
       "feito": "Estrutura propagada para {n} corte(s) vizinho(s). Revise cada um.",
       "nada": "Nada a propagar (vizinhos já têm a estrutura ou ficaram vazios)."

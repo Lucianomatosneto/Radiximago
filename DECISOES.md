@@ -9,3 +9,11 @@
   ficha representa trabalho do usuário; ele reabre a MESMA). Não mexi na FK/CASCADE
   (seria alteração de schema não-aditiva). Ligação por série fica como robustez
   futura — não é necessária para o aceite, que passa com esta guarda.
+
+## N2-05 — propagar sem estrutura ativa (22/12/2026)
+Antes: o botão "Propagar" (em TC) ficava desabilitado quando não havia
+estrutura ativa e `propagarVizinhos` saía em silêncio — clique sem retorno.
+Decisão (reversível): deixar o botão clicável (desabilitado só enquanto
+propaga) e o clique sem estrutura mostra o aviso novo `propagar.faltaEstrutura`
+("Selecione a estrutura que você quer propagar…"). Nenhuma mudança de dados;
+só UX. Teste: pintor-segmentacao.test.tsx "N2-05".

@@ -781,7 +781,11 @@ function PintorSegmentacaoImpl({
   // sobrescreve um corte que já tenha a mesma estrutura). Recurso Workstation,
   // na camada pessoal. É um ponto de partida — o usuário revisa cada corte.
   async function propagarVizinhos(n = 2) {
-    if (ativoId === null || !ativo || corteNum === undefined || !planoTc || !urlImagem || !w) return
+    // N2-05 (22/12/2026): se NENHUMA estrutura está ativa, avisar em vez de
+    // sair em silêncio (antes o clique em "Propagar" não dava retorno nenhum).
+    if (ativoId === null || !ativo) { setAviso(t('propagar.faltaEstrutura')); return }
+    // guardas de contexto (fora de uma TC): sem aviso, pois o botão nem aparece
+    if (corteNum === undefined || !planoTc || !urlImagem || !w) return
     const m = mascaras.current.get(ativoId)
     if (!m || contar(m) === 0) { setAviso(t('propagar.faltaMascara')); return }
     const sementesBase = sementesDaMascara(m, w, h)
@@ -1387,7 +1391,9 @@ function PintorSegmentacaoImpl({
                 <button
                   type="button"
                   onClick={() => void propagarVizinhos(2)}
-                  disabled={!ativo || propagando}
+                  // N2-05: clicável mesmo sem estrutura ativa, para o clique
+                  // poder explicar (propagarVizinhos avisa 'faltaEstrutura').
+                  disabled={propagando}
                   title={t('propagar.dica')}
                   className={`${chip(false)} w-full disabled:opacity-40`}
                 >

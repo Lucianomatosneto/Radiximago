@@ -341,6 +341,30 @@ describe('ferramentas de pintura', () => {
     expect(screen.getByText('1 semente(s)')).toBeTruthy() // as sementes continuam lá
   })
 
+  // N2-05 (22/12/2026): em TC, clicar em "Propagar" sem nenhuma estrutura
+  // ativa antes não dava retorno nenhum (saída silenciosa + botão apagado).
+  // Agora o botão é clicável e o clique explica o que falta.
+  it('propagar sem estrutura ativa avisa para selecionar uma (N2-05)', async () => {
+    const usuario = userEvent.setup()
+    servidor([]) // nenhuma estrutura neste corte de TC
+    montarTela(
+      <PintorSegmentacao
+        curationId={1}
+        orthancReferenceId={55}
+        dentesFicha={[36]}
+        corteTc={{ plano: 'axial', corte: 10 }}
+        podeVolumetria
+      />,
+    )
+    await screen.findByRole('img', { name: 'Radiografia para pintar estruturas' })
+    await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    const camada = document.querySelector('[data-pintura]') as HTMLElement
+    fireEvent.pointerEnter(camada)
+    tecla('g') // ferramenta de sementes (onde fica o botão Propagar)
+    await usuario.click(screen.getByRole('button', { name: /Propagar/ }))
+    expect(screen.getByText(/Selecione a estrutura que você quer propagar/)).toBeTruthy()
+  })
+
   it('sementes: ponto "Fora" fica vermelho; sem plano Workstation a ferramenta não aparece', async () => {
     const usuario = userEvent.setup()
     const { camada } = await montar([SEG])
