@@ -1,0 +1,29 @@
+{
+  "id": "RDX-044",
+  "titulo": "Lista de estruturas em tabela (R-06)",
+  "descricao": "Texto completo: claude/workstation/WORKSTATION-2.md no Projeto, item R-06.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-030"
+  ],
+  "criterios": [
+    "estrutura travada nao pode ser pintada por outra"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T20:02:55+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
