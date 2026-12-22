@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "observacao",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "queda simulada gera aviso"
@@ -22,6 +22,11 @@
       "quando": "2026-12-22T16:38:22+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-22T16:39:34+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "planejada: priorizada"
     }
   ]
 }
