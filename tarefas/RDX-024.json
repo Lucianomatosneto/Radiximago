@@ -1,0 +1,29 @@
+{
+  "id": "RDX-024",
+  "titulo": "Numeracao dos cortes igual na Estacao e na Pintura (N2-06)",
+  "descricao": "Diagnostico no Projeto: claude/diretriz-mestra/N2-06_numeracao_cortes_diagnostico_2026-12-22.md",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-023"
+  ],
+  "criterios": [
+    "mesmo corte com o mesmo numero nas duas telas, provado com o exame sintetico"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T19:55:51+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
