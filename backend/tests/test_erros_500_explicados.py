@@ -50,6 +50,25 @@ def test_erro_inesperado_traz_codigo_de_referencia():
     assert "detalhe interno" not in r.text
 
 
+def test_erro_inesperado_leva_cabecalho_cors():
+    # N2-08 (22/12/2026): o 500 e montado FORA do CORSMiddleware (que fica mais
+    # interno), entao precisa carregar o CORS por conta propria. Sem isso o
+    # navegador ve uma falha opaca de CORS e o painel some calado.
+    def rota():
+        raise RuntimeError("detalhe interno")
+    app.add_api_route("/__teste_erro_cors", rota, methods=["GET"])
+    cliente = TestClient(app, raise_server_exceptions=False)
+    # origem permitida: refletida no erro
+    r = cliente.get("/__teste_erro_cors", headers={"Origin": "http://localhost:3000"})
+    assert r.status_code == 500
+    assert r.headers.get("access-control-allow-origin") == "http://localhost:3000"
+    assert r.headers.get("access-control-allow-credentials") == "true"
+    # origem NAO permitida: nao e refletida
+    r2 = cliente.get("/__teste_erro_cors", headers={"Origin": "http://invasor.example"})
+    assert r2.status_code == 500
+    assert r2.headers.get("access-control-allow-origin") is None
+
+
 def test_migracoes_em_dia_e_painel(client, db, criar_usuario):
     assert estado_das_migracoes(db)["pendente"] is False  # banco de testes em dia
     cab = cabecalho_auth(obter_token(client, criar_usuario(perfil=UserRole.administrador).email))

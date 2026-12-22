@@ -44,3 +44,42 @@ preto, câmera). Deixo a análise pronta para uma sessão com navegador.
   (crosshairs é intencional conforme teste). Feito: tooltip esclarecendo.
   Se a intenção for NÃO limpar crosshairs (só medidas), é mudança de
   comportamento + ajuste do teste estacao-cena — precisa do aval do Luciano.
+
+- **N2-11 (parte visual)** o "X" da apresentação da aula fica coberto pela ficha
+  de dentes. O painel é `createPortal` para o body com `z-[60]`; se a ficha da
+  página de curadoria tiver z maior, cobre o X. Precisa checar no navegador o z
+  da ficha e ajustar. A parte do Esc já foi feita (fecha a apresentação).
+
+- **N2-06** numeração invertida Estação×Pintura — DIAGNOSTICADO (22/12).
+  Provado por teste que o BACKEND (plano.png: Pintura, lesões, Momentos, Aula)
+  numera o axial por z crescente (índice 0 = corte mais baixo), independente da
+  ordem do Orthanc. A Estação usa o índice nativo do Cornerstone (cena.ts ~1621,
+  `corte = getSliceIndex()+1`). Falta SÓ confirmar no navegador, com o exame
+  sintético (marcas em z opostos), se o Cornerstone está invertido; se estiver,
+  o conserto é 1 linha no axial (ou ordenar os imageIds por z). Procedimento e
+  plano em claude/diretriz-mestra/N2-06_numeracao_cortes_diagnostico_2026-12-22.md.
+- **N2-09** volume com filtro HU leva 9–16 s (meta: ≤2 s após o 1º cálculo).
+  Gargalo: `fonte.carregar_volume(g, box)` (segmentacoes_router.py:300) redecodifica
+  o DICOM a cada chamada. Plano: cache da SÉRIE decodificada em `reconstrucao.fonte`
+  (chave = UID da série; a série original é imutável, então não precisa invalidar),
+  LRU de 1–2 séries para limitar memória (~200 MB cada em int16), e fatiar a box a
+  partir dela. É mudança de desempenho Nível 2 (memória), precisa medir no stack
+  real com Orthanc. Teste do cache-hit: mockar o carregador e conferir 1 decode
+  entre 2 chamadas.
+
+- **N2-13** Reconstrução 2 (curva errada) é a padrão. Aceite: abrir a melhor e
+  deixar escolher a padrão. Precisa decisão de domínio (qual reconstrução é a
+  "melhor") + validação visual — não dá para escolher às cegas.
+
+- **N2-04** propagação com Dice ≥ 0,90 por corte. Meta de qualidade de algoritmo;
+  precisa do exame sintético para medir. Fora do que dá para validar aqui.
+
+- **N2-12** tarja preta sobre dentes. Toca a anonimização (regra 7 do pacote: não
+  alterar). Cobrir só o texto detectado + ajuste do curador com registro. Visual +
+  sensível → requer navegador e cuidado especial. Não mexido.
+
+### Habilitador comum (teste de aceite #1 do pacote)
+Vários itens acima (N2-04/06/09/13) dependem do **exame sintético** (esferas e
+cilindros de tamanho/densidade conhecidos, arcada com 4 "dentes", e um exame com
+escala errada) carregado no Orthanc local e renderizado no navegador. Construir
+esse exame é o próximo grande passo que destrava a validação desses itens.

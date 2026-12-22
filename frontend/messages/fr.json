@@ -1610,6 +1610,7 @@
       "desafio": "Mode défi",
       "revelar": "Révéler la réponse",
       "tentarDeNovo": "Réessayer",
+      "erroGeometria": "Impossible de charger le visualiseur de la tomographie. Vérifiez la connexion et réessayez.",
       "desafioInstrucao": "{n, plural, one {Trouvez la lésion marquée} other {Trouvez les # lésions marquées}} par le curateur : faites défiler les coupes et cliquez où se trouve chacune.",
       "desafioResultado": "Vous avez trouvé {encontradas} lésion(s) sur {total}.",
       "seusPalpites": "Vos essais",

@@ -97,6 +97,23 @@ describe('modo exercício: tentativas e revelar só no fim', () => {
   })
 })
 
+// N2-11 (22/12/2026): Esc fecha a apresentação (antes só o X, que podia ficar
+// coberto pela ficha de dentes).
+describe('fechar a apresentação (N2-11)', () => {
+  it('Esc fecha a apresentação da aula', async () => {
+    const usuario = userEvent.setup()
+    montar({
+      'GET /aulas?serie=S1': { corpo: { minhas: [], compartilhadas: [ROTEIRO] } },
+      'GET /grupos': { status: 403 },
+      'GET /aulas/7': { corpo: ROTEIRO },
+    })
+    await usuario.click(await screen.findByRole('button', { name: 'Apresentar Aula T' }))
+    expect(await screen.findByRole('dialog', { name: 'Apresentação: Aula T' })).toBeTruthy()
+    await usuario.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Apresentação: Aula T' })).toBeNull())
+  })
+})
+
 describe('montador: campo de tentativas na pergunta', () => {
   it('o professor vê o campo "Tentativas" ao acrescentar uma pergunta', async () => {
     const usuario = userEvent.setup()
