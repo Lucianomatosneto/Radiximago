@@ -4940,7 +4940,7 @@
       "calibradaLinha": "Reference: {ref} mm on {estrutura}.",
       "estruturaNaoInformada": "structure not given",
       "semEscala": "This exam does not state the pixel size: millimetre measurements have NO guaranteed scale until the curator calibrates it.",
-      "doArquivo": "Measurement scale: from the file itself ({mm} mm pixel), not yet checked by the curator.",
+      "doArquivo": "Provisional measurement: scale from the file ({mm} mm pixel), NOT yet checked. In cone-beam CT (CBCT) this value is often unreliable — the mm measurements may be wrong. Calibrate to confirm.",
       "abrir": "Calibrate measurements",
       "explicacao": "If measurements look larger or smaller than real, enter the true size. It applies to everyone who opens this series; the original file does not change and everything is audited.",
       "modo": "How to calibrate",

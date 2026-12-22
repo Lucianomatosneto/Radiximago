@@ -4940,7 +4940,7 @@
       "calibradaLinha": "Referencia: {ref} mm en {estrutura}.",
       "estruturaNaoInformada": "estructura no informada",
       "semEscala": "Este examen no informa el tamaño del píxel: las medidas en milímetros NO tienen escala garantizada hasta que el curador calibre.",
-      "doArquivo": "Escala de las medidas: del propio archivo (píxel de {mm} mm), aún no revisada por el curador.",
+      "doArquivo": "Medida provisional: escala del archivo (píxel de {mm} mm), aún NO revisada. En tomografía (TCFC) ese valor suele ser poco fiable — las medidas en mm pueden estar equivocadas. Calibra para confirmar.",
       "abrir": "Calibrar medidas",
       "explicacao": "Si las medidas parecen mayores o menores que las reales, informe el tamaño verdadero. Vale para todos los que abren esta serie; el archivo original no cambia y todo queda en la auditoría.",
       "modo": "Cómo calibrar",
