@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "revisao separada aprovada; raiz do repositorio sem os quatro arquivos"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 659,
-  "evidencias": [],
+  "evidencias": [
+    "PR 659: servidor 1702 testes, telas 2353 testes, 7 verificacoes verdes, revisao separada aprovada na 2a rodada"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -57,6 +59,11 @@
       "quando": "2026-12-22T20:37:21+00:00",
       "quem": "Rodada Workstation 2026-12-22 20h",
       "o_que": "em_revisao: nova revisao pedida"
+    },
+    {
+      "quando": "2026-12-22T20:48:37+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "concluida: integrado em redesign-ui; navegador real nao verificado"
     }
   ]
 }
