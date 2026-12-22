@@ -25,5 +25,29 @@
       "menor: não verificado: contêiner postgres:16-alpine e Docker Desktop no Windows. O script passou inteiro com o sh do BusyBox 1.36 do Ubuntu e o PostgreSQL 16. A tela não foi aberta num navegador real."
     ],
     "quando": "2026-12-22T17:58:51+00:00"
+  },
+  {
+    "pr": 658,
+    "sha": "bb6fbaeb3d4ab0593daf938f5a8a53bb3b06cd11",
+    "autor": "Coordenadora 22/12",
+    "revisor": "Revisor separado 22/12",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "O ensaio restaura a cópia num PostgreSQL temporário, uma vez por semana, com resultado na tela. Os dois achados anteriores foram refeitos e estão corrigidos: o limite de tempo vale no BusyBox, e a cópia com 0 fichas contra 301 no sistema reprova.",
+      "arquitetura": "Continua dentro do script de backup e do ensaio que já existiam. com_limite é uma função pequena, usada só pelo ensaio.",
+      "seguranca": "No banco do sistema o ensaio só lê. A limpeza de sobras apaga apenas pastas /tmp/radix-ensaio.* com mais de um dia: testado, uma recente e outra de nome diferente ficaram.",
+      "desempenho": "O fim normal não tem espera extra perceptível: o ensaio inteiro levou cerca de 1 segundo no banco de teste. Um ensaio travado segura as cópias no máximo pelo limite mais 30 segundos.",
+      "qualidade": "Conferido com o sh como processo 1, igual ao contêiner, com o sh comum e com o do BusyBox: o grupo de processos fica certo, o código de saída chega e não sobra processo zumbi.",
+      "testes": "Passaram 31 testes do servidor e, localmente, os 2344 de tela. O teste do ensaio travado roda também com BusyBox. À parte, testei pg_restore parado, tabela bloqueada e programa que ignora o pedido de encerrar.",
+      "regressoes": "As cópias continuam saindo antes do ensaio e seguem depois de um ensaio travado. No GitHub, 6 das 7 verificações passaram; a de telas falhou num teste de foco da Pesquisa, que este PR não toca, e que passou aqui."
+    },
+    "achados": [
+      "menor: verificação 'Testes do projeto, Vitest e build de produção' vermelha neste commit, por telas/pesquisa.test.tsx (campo 'Buscar por termos' com foco). Passou aqui e no commit anterior, então parece teste instável. Precisa rodar de novo e ficar verde antes de integrar.",
+      "menor: scripts/backup.sh, linha do sleep final: no BusyBox testado, a pausa termina antes da hora quando um processo órfão acaba dentro do contêiner. O PostgreSQL temporário de um ensaio feito à mão causa isso. Reproduzido: o ensaio manual disparou uma rodada extra de cópias, que ocupa lugar entre as 14. Não se perde a cópia mais nova. Sugestão: dormir em laço até a hora marcada.",
+      "menor: scripts/testar-restauracao.sh, regra de 'menos da metade': só vale com 20 linhas ou mais no sistema. Cópia com 0 fichas e sistema com 19 ainda sai APROVADO. Zero na cópia com dados no sistema deveria reprovar sempre. Outras tabelas não são contadas.",
+      "menor: scripts/backup.sh, com_limite: se for preciso matar à força, o PostgreSQL temporário continua ligado, a pasta fica até passar um dia e o resultado não é gravado, então a tela mantém o anterior. O registro do contêiner mostra REPROVADO. Reproduzido só com um programa que ignora o pedido de encerrar.",
+      "menor: não verificado: contêiner postgres:16-alpine e Docker Desktop no Windows. Foram usados o BusyBox 1.36 do Ubuntu e o PostgreSQL 16; não deu para baixar o BusyBox do Alpine."
+    ],
+    "quando": "2026-12-22T18:20:44+00:00"
   }
 ]
