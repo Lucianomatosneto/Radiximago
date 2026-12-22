@@ -1610,6 +1610,7 @@
       "desafio": "Challenge mode",
       "revelar": "Reveal answer",
       "tentarDeNovo": "Try again",
+      "erroGeometria": "Could not load the CT viewer. Check your connection and try again.",
       "desafioInstrucao": "{n, plural, one {Find the lesion marked} other {Find the # lesions marked}} by the curator: move through the slices and click where each one is.",
       "desafioResultado": "You found {encontradas} of {total} lesions.",
       "seusPalpites": "Your guesses",

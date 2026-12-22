@@ -53,6 +53,43 @@ describe('quando aparece', () => {
     expect(container.textContent).toBe('')
   })
 
+  // N2-08 (22/12/2026): a geometria às vezes falha por rede/CORS (1 em 5). Antes
+  // o painel sumia calado; agora tenta 3 vezes e mostra erro com botão de recarregar.
+  it('geometria falha por rede: tenta 3x, mostra erro e o botão recarrega (N2-08)', async () => {
+    let chamadas = 0
+    servidorFalso({
+      'GET /search/7/tomografia/geometria': () => {
+        chamadas += 1
+        return chamadas <= 3 ? 'SEM_CONEXAO' : { corpo: GEOMETRIA }
+      },
+    })
+    montarTela(<LeituraTomografia curationId={7} marcacoes={[RX]} />)
+    // depois das 3 falhas, aparece o aviso com o botão (as esperas somam ~1,2 s)
+    const aviso = await screen.findByRole('alert', {}, { timeout: 4000 })
+    expect(aviso).toBeTruthy()
+    expect(chamadas).toBe(3)
+    // "Tentar de novo" refaz a chamada; agora ela sucede e o visor aparece
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+    await screen.findByRole('img', { name: /Corte da tomografia/ })
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(chamadas).toBe(4)
+  })
+
+  // N2-08, segunda metade (22/12/2026): com o CORS nos erros, o 500/502/503 passou
+  // a CHEGAR na tela. Ele também é falha, e não "este exame não é tomografia".
+  it.each([500, 502, 503])('geometria responde %i: tenta 3x e avisa, em vez de sumir calado (N2-08)', async (status) => {
+    let chamadas = 0
+    servidorFalso({
+      'GET /search/7/tomografia/geometria': () => {
+        chamadas += 1
+        return { status, corpo: { detail: 'falha' } }
+      },
+    })
+    montarTela(<LeituraTomografia curationId={7} marcacoes={[RX]} />)
+    expect(await screen.findByRole('alert', {}, { timeout: 4000 })).toBeTruthy()
+    expect(chamadas).toBe(3)
+  })
+
   it('tomografia: titulo, lista das lesoes (so as com corte) e abre na primeira', async () => {
     await abrir()
     expect(screen.getByRole('heading', { name: 'Lesões deste exame' })).toBeTruthy()

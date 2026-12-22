@@ -36,6 +36,7 @@ import time
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
+from app.core.cabecalhos import cabecalhos_cors_de_erro
 from app.core.contexto_pedido import pedido_atual
 
 logger = logging.getLogger("radix_imago.seguranca")
@@ -153,8 +154,16 @@ async def registrar_eventos_de_seguranca(request: Request, call_next):
                 usuario_do_pedido(request),
             )
             mensagem = _mensagem_de_erro(desatualizado, codigo, orthanc)
-            cabecalhos = {"Retry-After": "60"} if desatualizado else None
-            return JSONResponse(status_code=status, content={"detail": mensagem, "codigo": codigo}, headers=cabecalhos)
+            # N2-08: esta resposta de erro e criada FORA do CORSMiddleware (que
+            # fica mais interno), entao precisa carregar o CORS por conta propria,
+            # senao o navegador ve uma falha opaca e o painel some calado.
+            cabecalhos = cabecalhos_cors_de_erro(request)
+            if desatualizado:
+                cabecalhos["Retry-After"] = "60"
+            return JSONResponse(
+                status_code=status, content={"detail": mensagem, "codigo": codigo},
+                headers=cabecalhos or None,
+            )
 
         status = resposta.status_code
         if status not in (403, 422, 429) or request.url.path.startswith(_ROTAS_COM_REGISTRO_PROPRIO):

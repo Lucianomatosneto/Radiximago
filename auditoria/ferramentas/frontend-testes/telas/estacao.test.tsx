@@ -1626,3 +1626,37 @@ it('Salvar como (tomo/RM): baixa o volume em DICOM e abre os melhores momentos',
   // apos salvar, o dialogo fecha e o painel vai para "Melhores momentos"
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Salvar como' })).toBeNull())
 })
+
+// ------------------------------------------------------------------ 22/12/2026: Esc com a aula aberta (N2-11)
+it('com a aula aberta, o Esc vai primeiro para o que esta por cima: atalhos e tracado; so depois fecha a aula', async () => {
+  const estado = { layout: 'quatro', quadro: 'axial', janela: 'osso', espessura_mm: 1, modo: 'media' }
+  const aula = { id: 3, titulo: 'Mandíbula', serie_uid: '1.2.3.1', e_dono: false, grupos: [], passos: [{ ...estado, tipo: 'cena', titulo: 'Cena 1', texto: '', centro: [0, 0, 0] }] }
+  servidorFalso({
+    'GET /aulas?serie=1.2.3.1': { corpo: { minhas: [], compartilhadas: [aula] } },
+    'GET /grupos': { status: 403 },
+    'GET /aulas/3': { corpo: aula },
+  })
+  await abrir({ podeGerarSerie: true })
+  await volumeChegou()
+  painel('Aula')
+  fireEvent.click(await screen.findByRole('button', { name: 'Apresentar Mandíbula' }))
+  await screen.findByRole('dialog', { name: 'Apresentação: Mandíbula' })
+  const aulaAberta = () => screen.queryByRole('dialog', { name: 'Apresentação: Mandíbula' }) !== null
+
+  fireEvent.keyDown(window, { key: '?' })
+  expect(screen.getByRole('dialog', { name: 'Atalhos de teclado' })).toBeTruthy()
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(screen.queryByRole('dialog', { name: 'Atalhos de teclado' })).toBeNull()
+  expect(aulaAberta()).toBe(true)
+
+  painel('Panorâmica')
+  const tracar = screen.getByRole('button', { name: 'Traçar arcada no axial' })
+  fireEvent.click(tracar)
+  expect(tracar.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(tracar.getAttribute('aria-pressed')).toBe('false')
+  expect(aulaAberta()).toBe(true)
+
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(aulaAberta()).toBe(false)
+})

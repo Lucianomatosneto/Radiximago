@@ -1,0 +1,40 @@
+# Workstation: decisões e diagnósticos
+
+O que ainda vale dos registros das sessões WORKSTATION-2 (22/12/2026). O andamento das tarefas fica na fila, não aqui.
+
+## Decisões em vigor
+
+| Item | Decisão |
+|---|---|
+| N1-01 | A ficha com trabalho feito não é apagada ao sair sem salvar. Ligar a pintura à série do exame fica como reforço futuro. |
+| N2-05 | "Propagar" fica clicável sem estrutura escolhida e explica o que falta. |
+| N2-08 | A geometria da tomografia é pedida até 3 vezes. Falha de rede ou erro 5xx mostra aviso com "Tentar de novo"; 422 quer dizer "não é tomografia" e não mostra nada. |
+| N2-08 | Erros 500, 502 e 503 levam o cabeçalho CORS, só para as origens permitidas. Sem ele o navegador esconde o erro real. |
+| N2-10 | "Apagar todas" tira medidas e linhas de referência. Pinturas são guardadas no servidor e não são afetadas. |
+| N2-11 | Esc fecha a apresentação da aula e não chega ao atalho da Estação. Num campo de texto, ou com outra janela por cima, o Esc é dela. |
+
+## Exame sintético
+
+Tomografia artificial, sem paciente, com objetos de tamanho e densidade conhecidos: `backend/tests/exame_sintetico.py`.
+
+- Esfera de raio 8 mm e 1500 HU, cerca de 2144,7 mm³.
+- Cilindro de raio 8 mm, altura 20 mm e 1000 HU, cerca de 4021,2 mm³.
+- Duas marcas em extremos opostos, para conferir a numeração dos cortes.
+- Variante sem tamanho de pixel, para conferir o aviso de medida não calibrada. Limite atual: a geometria do servidor responde erro 500 para ela, então ainda não abre na tela da imagem.
+
+Para gerar os arquivos DICOM, a partir de `backend/`: `python -m scripts.gerar_exame_sintetico pasta`.
+
+## Diagnósticos dos itens abertos
+
+| Item | O que já se sabe |
+|---|---|
+| N1-02 imagem esticada | `redimensionar()` em `cena.ts` chama `motor.resize(true, true)`, que preserva a câmera. Hipótese: ao trocar da panorâmica para 2×2 a câmera antiga não serve mais. Falta confirmar com a tela desenhada. |
+| N1-03 rótulo trocado | O rótulo do plano muda antes de a imagem nova chegar. Proposta: estado de carregamento que só troca quando a imagem termina. |
+| N1-04 não calibrado | Levar a situação de calibração da série até cada número mostrado e até o STL. Marcar errado uma medida calibrada seria pior que não marcar. |
+| N2-01, N2-02, N2-03 | Quadros pretos ao reabrir, seta pela metade e barra da Pintura. Dependem da tela desenhada. |
+| N2-04 propagar | Meta: Dice de 0,90 ou mais por corte. Medir com o exame sintético. |
+| N2-06 numeração | O servidor numera o axial de baixo para cima, provado em `test_numeracao_cortes.py`. A Estação usa o índice do Cornerstone. Falta comparar as duas na tela. |
+| N2-09 volume lento | `fonte.carregar_volume` decodifica o DICOM a cada chamada. Proposta: guardar 1 ou 2 séries já decodificadas, medindo a memória. |
+| N2-11 X coberto | O painel da aula usa `z-[60]`; conferir o da ficha de dentes. |
+| N2-12 tarja | Mexe na anonimização: só com decisão do Luciano. |
+| N2-13 reconstrução padrão | Depende de o Luciano dizer qual deve abrir primeiro. |

@@ -73,6 +73,11 @@ export default function LeituraTomografia({
   const [desafio, setDesafio] = useState(false)
   const [revelado, setRevelado] = useState(false)
   const [palpites, setPalpites] = useState<Palpite[]>([])
+  // N2-08 (22/12/2026): a chamada da geometria às vezes falha por rede/CORS
+  // (1 em 5 aberturas). Em vez de o painel sumir calado, tentamos 3 vezes e,
+  // se ainda falhar, mostramos um erro com botão "tentar de novo".
+  const [erroGeo, setErroGeo] = useState(false)
+  const [tentativaGeo, setTentativaGeo] = useState(0)
 
   const lesoes = marcacoes.filter((m) => m.plano && typeof m.corte === 'number')
   const primeira = lesoes[0]
@@ -80,8 +85,19 @@ export default function LeituraTomografia({
   useEffect(() => {
     let vivo = true
     void (async () => {
-      const r = await fetchOuNulo(`${API}/search/${curationId}/tomografia/geometria`, { credentials: 'include' })
-      if (!vivo || !r || !r.ok) return // nao e tomografia (ou sem conexao): nada aparece
+      setErroGeo(false)
+      // N2-08: tentar até 3 vezes, com uma pequena espera, quando a resposta nem
+      // chega (rede: fetchOuNulo devolve null) ou é falha do servidor (5xx).
+      let r: Response | null = null
+      for (let tentativa = 0; tentativa < 3; tentativa++) {
+        r = await fetchOuNulo(`${API}/search/${curationId}/tomografia/geometria`, { credentials: 'include' })
+        if (!vivo) return
+        if (r !== null && r.status < 500) break // resposta definitiva (tomografia ou não)
+        if (tentativa < 2) await new Promise((ok) => setTimeout(ok, 400 * (tentativa + 1)))
+      }
+      if (!vivo) return
+      if (r === null || r.status >= 500) { setErroGeo(true); return } // falhou as 3 vezes: erro com botão
+      if (!r.ok) return // respondeu, mas não é tomografia: nada aparece (como antes)
       const g = (await r.json().catch(() => null)) as GeometriaTomografia | null
       // so segue com uma geometria completa (resposta inesperada: nada aparece)
       const valida =
@@ -104,9 +120,9 @@ export default function LeituraTomografia({
     return () => {
       vivo = false
     }
-    // abre na primeira lesao so ao carregar o exame
+    // abre na primeira lesao so ao carregar o exame (ou ao "tentar de novo")
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [curationId])
+  }, [curationId, tentativaGeo])
 
   const total = geo ? totalNoPlano(geo, plano) : 0
   const passar = useCallback((sentido: number) => setCorte((c) => limitar(c + sentido, 0, Math.max(0, total - 1))), [total])
@@ -125,6 +141,22 @@ export default function LeituraTomografia({
       { passive: false },
     )
   }, [])
+
+  // N2-08: falha persistente ao carregar a geometria — avisa e oferece recarregar
+  if (erroGeo) {
+    return (
+      <div role="alert" className="flex items-center gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-100">
+        <span>{t('erroGeometria')}</span>
+        <button
+          type="button"
+          onClick={() => setTentativaGeo((n) => n + 1)}
+          className="ml-auto rounded-md border border-amber-500/50 px-2 py-1 text-xs font-semibold hover:bg-amber-500/20"
+        >
+          {t('tentarDeNovo')}
+        </button>
+      </div>
+    )
+  }
 
   if (!geo) return null
 

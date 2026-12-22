@@ -97,6 +97,83 @@ describe('modo exercício: tentativas e revelar só no fim', () => {
   })
 })
 
+// N2-11 (22/12/2026): Esc fecha a apresentação (antes só o X, que podia ficar
+// coberto pela ficha de dentes).
+describe('fechar a apresentação (N2-11)', () => {
+  it('Esc fecha a apresentação da aula', async () => {
+    const usuario = userEvent.setup()
+    montar({
+      'GET /aulas?serie=S1': { corpo: { minhas: [], compartilhadas: [ROTEIRO] } },
+      'GET /grupos': { status: 403 },
+      'GET /aulas/7': { corpo: ROTEIRO },
+    })
+    await usuario.click(await screen.findByRole('button', { name: 'Apresentar Aula T' }))
+    expect(await screen.findByRole('dialog', { name: 'Apresentação: Aula T' })).toBeTruthy()
+    await usuario.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Apresentação: Aula T' })).toBeNull())
+  })
+
+  it('o Esc que fecha a aula não chega ao atalho da Estação (que trocaria a ferramenta)', async () => {
+    const usuario = userEvent.setup()
+    // a Estação escuta o teclado na mesma janela, e começou a escutar antes da aula
+    const atalhoDaEstacao = vi.fn()
+    window.addEventListener('keydown', atalhoDaEstacao)
+    try {
+      montar({
+        'GET /aulas?serie=S1': { corpo: { minhas: [], compartilhadas: [ROTEIRO] } },
+        'GET /grupos': { status: 403 },
+        'GET /aulas/7': { corpo: ROTEIRO },
+      })
+      await usuario.click(await screen.findByRole('button', { name: 'Apresentar Aula T' }))
+      await screen.findByRole('dialog', { name: 'Apresentação: Aula T' })
+      await usuario.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Apresentação: Aula T' })).toBeNull())
+      expect(atalhoDaEstacao).not.toHaveBeenCalled()
+      // com a aula fechada, o Esc volta a ser da Estação
+      await usuario.keyboard('{Escape}')
+      expect(atalhoDaEstacao).toHaveBeenCalledTimes(1)
+    } finally {
+      window.removeEventListener('keydown', atalhoDaEstacao)
+    }
+  })
+
+  it('com a pergunta de apagar por cima, o Esc fecha a pergunta e a aula continua', async () => {
+    const usuario = userEvent.setup()
+    const minha = { ...ROTEIRO, e_dono: true }
+    montar({
+      'GET /aulas?serie=S1': { corpo: { minhas: [minha], compartilhadas: [] } },
+      'GET /grupos': { corpo: [] },
+      'GET /aulas/7': { corpo: minha },
+    })
+    await usuario.click(await screen.findByRole('button', { name: 'Apresentar Aula T' }))
+    await screen.findByRole('dialog', { name: 'Apresentação: Aula T' })
+    await usuario.click(screen.getByRole('button', { name: 'Apagar Aula T' }))
+    await screen.findByRole('alertdialog')
+    await usuario.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(screen.getByRole('dialog', { name: 'Apresentação: Aula T' })).toBeTruthy()
+  })
+
+  it('Esc dentro de um campo de texto é do campo: a aula continua aberta', async () => {
+    const usuario = userEvent.setup()
+    montar({
+      'GET /aulas?serie=S1': { corpo: { minhas: [], compartilhadas: [ROTEIRO] } },
+      'GET /grupos': { status: 403 },
+      'GET /aulas/7': { corpo: ROTEIRO },
+    })
+    await usuario.click(await screen.findByRole('button', { name: 'Apresentar Aula T' }))
+    await screen.findByRole('dialog', { name: 'Apresentação: Aula T' })
+    const campo = document.body.appendChild(document.createElement('input'))
+    try {
+      campo.focus()
+      await usuario.keyboard('{Escape}')
+      expect(screen.getByRole('dialog', { name: 'Apresentação: Aula T' })).toBeTruthy()
+    } finally {
+      campo.remove()
+    }
+  })
+})
+
 describe('montador: campo de tentativas na pergunta', () => {
   it('o professor vê o campo "Tentativas" ao acrescentar uma pergunta', async () => {
     const usuario = userEvent.setup()
