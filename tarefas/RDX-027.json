@@ -1,0 +1,29 @@
+{
+  "id": "RDX-027",
+  "titulo": "Propagar com qualidade (N2-04)",
+  "descricao": "",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-022"
+  ],
+  "criterios": [
+    "Dice de 0,90 ou mais por corte no exame sintetico, ou relato honesto do valor atingido"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T19:56:06+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
