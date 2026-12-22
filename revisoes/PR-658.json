@@ -1,0 +1,29 @@
+[
+  {
+    "pr": 658,
+    "sha": "5ef2f78cb363dfbf4203425f7d74f4e708cf7d30",
+    "autor": "Coordenadora 22/12",
+    "revisor": "Revisor separado 22/12",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O ensaio restaura de verdade a cópia num PostgreSQL temporário, roda uma vez por semana e aparece na tela. Mas o limite de tempo não vale no BusyBox, que é o do contêiner, e uma cópia sem nenhuma ficha é aprovada.",
+      "arquitetura": "Reaproveita o script e o laço que já existiam. O servidor temporário separado é melhor que o banco temporário dentro do servidor do sistema, usado antes.",
+      "seguranca": "Conferi cada chamada de psql e pg_restore: no sistema só houve SELECT, e o ensaio passou com um usuário que só pode ler. O rm atinge apenas a pasta criada por mktemp. Sem nome do banco, o script para antes de criar algo.",
+      "desempenho": "O ensaio roda depois das cópias, no máximo uma vez por rodada. Se um comando dele travar, segura o laço e adia as cópias seguintes.",
+      "qualidade": "O script é claro e sempre tenta registrar o resultado. Faltou tratar comando travado, sobra de execução interrompida e queda grande na contagem.",
+      "testes": "Passaram 33 testes do servidor, 110 de tela e a checagem de tipos. O teste usa cópias cortada, vazia e com linha órfã, e reprova todas. Não testa o limite de tempo, nem com o timeout do BusyBox, nem tabela que voltou vazia.",
+      "regressoes": "backup.sh mantém as cópias como estavam, e sem o arquivo do ensaio só avisa. A tela aceita resposta sem o campo novo. As chaves dos 4 idiomas são iguais. Até o primeiro ensaio, o Armazenamento fica 'instável'."
+    },
+    "achados": [
+      "grave: scripts/backup.sh, linha 104, com scripts/testar-restauracao.sh, linha 72: no BusyBox o limite de tempo não interrompe um comando travado. O timeout avisa só o sh, que espera o comando acabar. Reproduzido: limite de 8 s levou 26 s com o pg_restore parado e 30 s com uma tabela do sistema bloqueada; no laço do backup, limite de 2 s levou 21 s. Se o comando nunca terminar, as cópias diárias param. Com o timeout comum do Linux funciona, por isso os testes não mostram. Sugestão: rodar o ensaio sem segurar o laço, ou encerrar o grupo inteiro de processos, com teste usando BusyBox.",
+      "media: scripts/testar-restauracao.sh, linhas 112-117: tabela que volta vazia não reprova, mesmo que o sistema tenha dados. Reproduzido: cópia com 0 fichas e sistema com 301 saiu como APROVADO, com a frase 'os dados voltam'. Sugestão: reprovar quando a cópia tiver zero e o sistema não, ou quando a queda for grande.",
+      "menor: scripts/testar-restauracao.sh, linhas 37 e 65: se o contêiner for parado à força no meio, a pasta temporária fica com uma cópia restaurada do banco, e o ensaio seguinte não a apaga. Reproduzido (41 MB no banco de teste). Sugestão: limpar sobras antigas ao começar.",
+      "menor: scripts/testar-restauracao.sh, linhas 27 e 51-58, com backend/app/modules/integracoes_router.py, linha 125: se o ensaio não conseguir gravar o resultado, ou for morto à força, a tela mantém a aprovação antiga até completar 10 dias. Depois vira pendente. Observado na leitura.",
+      "menor: scripts/testar-restauracao.sh, linha 107: com o sistema fora do ar o ensaio aprova e diz 'outra versão do esquema'. É só aviso, mas a frase confunde.",
+      "menor: frontend/messages, ensaio_restauracao_reprovado: a mensagem culpa a cópia do banco, mas o ensaio também reprova por problema nas imagens ou por falha ao ligar o servidor temporário.",
+      "menor: scripts/testar-restauracao.sh, linha 41: a variável PGHOSTADDR, se um dia for definida no contêiner, vale mais que PGHOST e desviaria os comandos do servidor temporário. Hoje o docker-compose.yml não a define. Basta esvaziá-la ali.",
+      "menor: não verificado: contêiner postgres:16-alpine e Docker Desktop no Windows. O script passou inteiro com o sh do BusyBox 1.36 do Ubuntu e o PostgreSQL 16. A tela não foi aberta num navegador real."
+    ],
+    "quando": "2026-12-22T17:58:51+00:00"
+  }
+]
