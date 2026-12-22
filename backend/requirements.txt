@@ -10,7 +10,7 @@ PyJWT==2.15.1
 passlib[bcrypt]==1.9.6
 # senhas em Argon2id (app/core/security.py) e login em duas etapas (app/modules/mfa.py)
 argon2-cffi==25.1.0
-pyotp==2.12.4
+pyotp==2.12.5
 segno==1.6.6
 cryptography==51.0.1
 python-multipart==0.0.34
