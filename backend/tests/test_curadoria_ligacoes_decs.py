@@ -77,6 +77,11 @@ def estudante(client, criar_usuario):
     return cabecalho_auth(obter_token(client, criar_usuario(perfil=UserRole.estudante).email))
 
 
+@pytest.fixture()
+def professor(client, criar_usuario):
+    return cabecalho_auth(obter_token(client, criar_usuario(perfil=UserRole.professor).email))
+
+
 def _meus(itens, cenario):
     ids = {m for _, m, _ in cenario.values()}
     return [i for i in itens if i["id"] in ids]
@@ -249,7 +254,7 @@ def test_revisao_independente_cega_e_kappa(client, db, cenario, criar_usuario):
     assert len(log) == 3
 
 
-def test_descritores_ligados_para_a_lista_de_achados(client, cenario, curador, estudante):
+def test_descritores_ligados_para_a_lista_de_achados(client, cenario, curador, estudante, professor):
     t_a, l_a, nome_a = cenario["a"]
     t_b, l_b, _ = cenario["b"]
     client.post(f"/vocabulario/ligacoes/{l_b}/decisao", headers=curador, json={"acao": "rejeitar"})
@@ -260,6 +265,11 @@ def test_descritores_ligados_para_a_lista_de_achados(client, cenario, curador, e
     assert meus[t_a]["descritor"] == "D900001" and meus[t_a]["situacao"] == "a_conferir"
     assert meus[t_a]["nomes"].get("pt") and meus[t_a]["termo_normalizado"]
     assert client.get("/vocabulario/descritores-ligados", headers=estudante).status_code == 403
+    # 18/12/2026: o professor ve os descritores ao abrir a ficha de um achado
+    # (PERFIS_FICHA_LEITURA). So leitura e so os descritores ja ligados.
+    r_prof = client.get("/vocabulario/descritores-ligados", headers=professor)
+    assert r_prof.status_code == 200, r_prof.text
+    assert {x["termo_id"] for x in r_prof.json()["termos"]} == {x["termo_id"] for x in r.json()["termos"]}
 
 
 # --- 07/12/2026 (pedido do Luciano): cada idioma do site so com os seus termos ---

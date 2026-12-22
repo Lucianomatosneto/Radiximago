@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
-import Logo from '../../components/Logo'
+import Image from 'next/image'
 import SeletorIdioma from '../../components/SeletorIdioma'
 import CenaLogin from '../../components/login/CenaLogin'
 import type { ControleCena } from '../../components/login/motorCenaLogin'
@@ -53,18 +53,6 @@ const AREAS = [
 const FUNDO =
   'radial-gradient(70% 45% at 50% 100%, rgba(45,212,191,.45), transparent 70%),' +
   'linear-gradient(180deg, #000 0%, #000 38%, #032826 70%, #0B5E58 100%)'
-
-function Icone({ tipo }: { tipo: 'escudo' | 'pessoa' | 'rota' }) {
-  return (
-    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-brand-300/40 bg-brand/10 text-brand-300">
-      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        {tipo === 'escudo' && (<><path d="M12 3 4.5 6v6c0 4.5 3.2 7.8 7.5 9 4.3-1.2 7.5-4.5 7.5-9V6z" /><path d="m9 12 2 2 4-4" /></>)}
-        {tipo === 'pessoa' && (<><circle cx="12" cy="8" r="4" /><path d="M5 21c.8-3.5 3.6-6 7-6s6.2 2.5 7 6" /></>)}
-        {tipo === 'rota' && (<><circle cx="6" cy="18" r="2.2" /><circle cx="18" cy="6" r="2.2" /><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8" /></>)}
-      </svg>
-    </span>
-  )
-}
 
 export default function LoginPage() {
   const t = useTranslations('Login')
@@ -263,8 +251,10 @@ export default function LoginPage() {
   }
 
   const sombraTexto = { textShadow: '0 1px 10px rgba(0,0,0,.95)' }
-  const campo =
-    'w-full border-0 border-b border-slate-600 bg-transparent px-0.5 py-3 text-base text-white outline-hidden transition placeholder:text-slate-500 focus:border-brand-300 focus-visible:outline-hidden'
+  // campo EM CAIXA (e-mail/senha) - mesmo estilo dos campos com holofote das
+  // telas de busca/curadoria: borda, fundo e cantos arredondados (18/12/2026)
+  const caixaCampo =
+    'w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2.5 text-[15px] text-white outline-hidden transition placeholder:text-slate-500 focus:border-brand-300'
   const area = foco >= 0 ? AREAS[foco] : null
 
   return (
@@ -273,9 +263,9 @@ export default function LoginPage() {
       <style>{'@keyframes etiquetaEntra{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.etiqueta-area{animation:none!important}}'}</style>
       <CenaLogin controleRef={controleRef} aoMudarFoco={aoMudarFoco} />
 
-      {/* barra superior: marca e idioma */}
-      <header className="relative z-20 flex h-12 items-center justify-between border-b border-white/10 bg-black/60 px-4 backdrop-blur-xs lg:fixed lg:inset-x-0 lg:top-0">
-        <Logo variante="navbar" className="[&_span]:text-white" />
+      {/* barra superior com o MESMO degrade animado da palavra RADIX IMAGO;
+          so o idioma (a marca fica no canto superior esquerdo da coluna) */}
+      <header className="barra-login-degrade relative z-20 flex h-12 items-center justify-end border-b border-white/15 px-4 lg:fixed lg:inset-x-0 lg:top-0">
         <SeletorIdioma />
       </header>
 
@@ -283,14 +273,36 @@ export default function LoginPage() {
         {/* coluna esquerda: titulo, acesso e caracteristicas */}
         <section
           aria-label={t('acessoSistema')}
-          className="flex flex-col lg:fixed lg:bottom-9 lg:left-0 lg:top-12 lg:w-[640px] lg:justify-[safe_center] lg:overflow-y-auto lg:px-[clamp(40px,6vw,96px)]"
+          className="flex flex-col lg:fixed lg:bottom-9 lg:left-0 lg:top-12 lg:w-[640px] lg:justify-between lg:overflow-y-auto lg:pl-10 lg:pr-[clamp(40px,6vw,96px)] lg:py-8"
         >
-          {/* degrade animado nas letras (globals.css, 10/11/2026); sem sombra,
-              que apareceria por dentro do texto transparente */}
-          <h1 className="titulo-login-animado text-4xl font-semibold leading-[1.02] tracking-[-0.035em] lg:text-[clamp(38px,3.6vw,58px)]">
-            {t('tituloDestaque1')}
-            <span className="block">{t('tituloDestaque2')}</span>
-          </h1>
+          {/* 18/12/2026: marca no canto superior esquerdo - SIMBOLO com fundo
+              transparente + texto em HTML (30% maior), sem "da unidade a
+              universalidade" e sem a logo pequena. Fica dentro do <h1>. */}
+          {/* 18/12/2026: "RADIX IMAGO" AO LADO do simbolo; a frase embaixo
+              (pode quebrar). Simbolo GLOSSY em vetor (tres camadas, sem planeta/
+              espermatozoide, com brilho/reflexos - efeito glossy, sem emenda). */}
+          <div className="flex flex-col items-start">
+            <h1 className="flex items-center gap-4">
+              <Image
+                src="/assets/simbolo-radix-glossy.svg"
+                alt=""
+                aria-hidden
+                width={512}
+                height={512}
+                priority
+                className="h-[160px] w-[160px] shrink-0 drop-shadow-[0_0_26px_rgba(45,212,191,0.45)] sm:h-[196px] sm:w-[196px]"
+              />
+              {/* degrade animado (branco -> verde-agua -> turquesa -> azul claro);
+                  sem text-shadow, que apareceria por dentro do texto transparente */}
+              <span className="titulo-login-animado block text-[44px] font-extrabold leading-none tracking-wide sm:text-[54px]">
+                RADIX IMAGO
+              </span>
+            </h1>
+            {/* descricao embaixo, pode quebrar; cor teal da cena, nao roxa */}
+            <p className="mt-4 max-w-[480px] text-[18px] font-medium uppercase leading-snug tracking-[0.16em] text-[#99f6e4]/90 sm:text-[20px]" style={sombraTexto}>
+              {t('tituloDestaque1')} {t('tituloDestaque2')}
+            </p>
+          </div>
 
           <div className="mt-[42vh] lg:hidden" aria-hidden="true" />
 
@@ -326,27 +338,24 @@ export default function LoginPage() {
               </div>
             </form>
           ) : (
-          <form method="post" onSubmit={handleSubmit} noValidate className="mt-8 flex max-w-[430px] flex-col gap-4 lg:mt-10">
-              <div className="flex flex-wrap justify-end gap-x-4 gap-y-1 text-[13px]">
-                <Link href="/solicitar-acesso" className="text-blue-400 hover:text-blue-300 hover:underline" style={sombraTexto}>
-                  {t('primeiroAcesso')}
-                </Link>
-                <Link href="/instituicao/cadastro" className="text-blue-400 hover:text-blue-300 hover:underline" style={sombraTexto}>
-                  {t('cadastrarInstituicao')}
-                </Link>
-              </div>
-              <div className="-mt-3">
-                <label htmlFor="email" className="block text-[13px] font-medium text-slate-200" style={sombraTexto}>{t('email')}</label>
-                <input id="email" name="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={campo} placeholder={t('emailPlaceholder')} />
+          <form method="post" onSubmit={handleSubmit} noValidate className="mt-8 flex max-w-[540px] flex-col gap-4 lg:mt-10">
+              {/* 18/12/2026: e-mail e senha LADO A LADO numa CAIXA com HOLOFOTE,
+                  igual as telas de busca/curadoria - cartao com borda + campos em
+                  caixa; o campo em foco acende em teal e o outro apaga */}
+              <div className="busca-holofote rounded-2xl border border-white/12 bg-black/25 p-4 backdrop-blur-xs">
+              <div className="grade-busca grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+              <div>
+                <label htmlFor="email" className="mb-1.5 block text-[13px] font-medium text-slate-200" style={sombraTexto}>{t('email')}</label>
+                <input id="email" name="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={caixaCampo} placeholder={t('emailPlaceholder')} />
               </div>
               <div>
-                <label htmlFor="senha" className="block text-[13px] font-medium text-slate-200" style={sombraTexto}>{t('senha')}</label>
+                <label htmlFor="senha" className="mb-1.5 block text-[13px] font-medium text-slate-200" style={sombraTexto}>{t('senha')}</label>
                 <div className="relative">
-                  <input id="senha" name="senha" type={mostrarSenha ? 'text' : 'password'} autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} className={`${campo} pr-10`} placeholder="••••••••" />
+                  <input id="senha" name="senha" type={mostrarSenha ? 'text' : 'password'} autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} className={`${caixaCampo} pr-10`} placeholder="••••••••" />
                   <button
                     type="button"
                     onClick={() => setMostrarSenha((v) => !v)}
-                    className="absolute right-0 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 transition-colors hover:text-white focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand-300"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 transition-colors hover:text-white focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand-300"
                     aria-label={mostrarSenha ? t('ocultarSenha') : t('mostrarSenha')}
                   >
                     {mostrarSenha ? (
@@ -363,40 +372,43 @@ export default function LoginPage() {
                   </button>
                 </div>
               </div>
-              <div className="flex justify-end text-[13px]">
-                <Link href="/esqueci-senha" className="text-blue-400 hover:text-blue-300 hover:underline" style={sombraTexto}>{t('esqueciSenha')}</Link>
               </div>
-  
+              </div>
               {erro && (
                 <p className="rounded-md bg-red-950/70 px-3 py-2 text-sm text-red-200" role="alert">{erro}</p>
               )}
   
+              {/* 18/12/2026: botao Entrar com efeito GLOSSY - fundo em degrade
+                  (claro em cima, escuro embaixo), borda superior iluminada,
+                  profundidade interna e uma faixa de brilho de vidro no topo */}
               <button
                 type="submit"
                 disabled={carregando}
-                className="group mt-1 flex min-w-[200px] items-center justify-center gap-2 self-start rounded-full bg-blue-600 px-9 py-3.5 text-[15px] font-semibold text-white shadow-[0_10px_26px_-10px_rgba(37,99,235,.95)] transition hover:bg-blue-500 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 disabled:opacity-60"
+                className="group relative mt-1 flex min-w-[200px] items-center justify-center self-start overflow-hidden rounded-full bg-gradient-to-b from-sky-400 via-blue-500 to-blue-700 px-9 py-3.5 text-[15px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.55),inset_0_-3px_8px_rgba(0,0,0,0.28),0_10px_26px_-8px_rgba(37,99,235,0.9)] transition hover:brightness-110 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 disabled:opacity-60"
               >
-                {carregando ? t('entrando') : t('entrar')}
-                {!carregando && (
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true">
-                    <path d="M5 12h14M13 6l6 6-6 6" />
-                  </svg>
-                )}
+                {/* brilho de vidro (glossy) na metade de cima */}
+                <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1/2 rounded-t-full bg-gradient-to-b from-white/45 to-transparent" />
+                <span className="relative z-[1] inline-flex items-center gap-2">
+                  {carregando ? t('entrando') : t('entrar')}
+                  {!carregando && (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true">
+                      <path d="M5 12h14M13 6l6 6-6 6" />
+                    </svg>
+                  )}
+                </span>
               </button>
+
+              {/* 18/12/2026: os tres links lado a lado, abaixo do botao Entrar */}
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
+                <Link href="/solicitar-acesso" className="text-blue-400 hover:text-blue-300 hover:underline" style={sombraTexto}>{t('primeiroAcesso')}</Link>
+                <Link href="/instituicao/cadastro" className="text-blue-400 hover:text-blue-300 hover:underline" style={sombraTexto}>{t('cadastrarInstituicao')}</Link>
+                <Link href="/esqueci-senha" className="text-blue-400 hover:text-blue-300 hover:underline" style={sombraTexto}>{t('esqueciSenha')}</Link>
+              </div>
             </form>
           )}
 
-          <ul className="mt-10 flex max-w-[460px] flex-wrap gap-x-6 gap-y-2 text-[13.5px] text-slate-200" aria-label={t('apresentacao')} style={sombraTexto}>
-            <li className="flex items-center gap-2.5"><Icone tipo="escudo" />{t('caracteristicaAnonimizadas')}</li>
-            <li className="flex items-center gap-2.5"><Icone tipo="pessoa" />{t('caracteristicaCuradas')}</li>
-            <li className="flex items-center gap-2.5"><Icone tipo="rota" />{t('caracteristicaRastreaveis')}</li>
-          </ul>
-
-          <Link
-            href="/conheca"
-            className="group mt-6 inline-flex items-center gap-2 text-[13.5px] font-medium text-brand-300 transition hover:text-brand-hover"
-            style={sombraTexto}
-          >
+          {/* 18/12/2026: "Conheca" na base da coluna (preenche a metade esquerda) */}
+          <Link href="/conheca" className="group inline-flex items-center gap-2 self-start text-[14px] font-medium text-brand-300 transition hover:text-brand-hover" style={sombraTexto}>
             {t('conhecaRadix')}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true">
               <path d="M5 12h14M13 6l6 6-6 6" />
@@ -426,14 +438,10 @@ export default function LoginPage() {
             (hemisferio/continente) no canto inferior direito */}
       </div>
 
-      {/* rodape: aviso sobre as imagens ilustrativas */}
-      <footer className="fixed inset-x-0 bottom-0 z-20 flex h-9 items-center gap-2 border-t border-white/10 bg-black/70 px-4 text-[11.5px] text-slate-400 backdrop-blur-xs">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
-          <path d="M12 3 4.5 6v6c0 4.5 3.2 7.8 7.5 9 4.3-1.2 7.5-4.5 7.5-9V6z" />
-        </svg>
-        <span className="truncate">{t('avisoIA')}</span>
+      {/* rodape: so os Termos a direita ("Conheca" foi para a coluna esquerda) */}
+      <footer className="fixed inset-x-0 bottom-0 z-20 flex h-9 items-center justify-end gap-2 border-t border-white/10 bg-black/70 px-4 text-[12px] text-slate-300 backdrop-blur-xs">
         {/* Termos de Uso e Politica de Privacidade: sempre disponiveis, sem login */}
-        <a href="/termos" className="ml-auto shrink-0 text-slate-300 underline hover:text-white">{t('linkTermos')}</a>
+        <a href="/termos" className="shrink-0 text-slate-300 underline hover:text-white">{t('linkTermos')}</a>
       </footer>
     </main>
   )

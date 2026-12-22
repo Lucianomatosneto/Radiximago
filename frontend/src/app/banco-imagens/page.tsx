@@ -70,7 +70,11 @@ export default function BancoImagensPage() {
             }
           />
 
-          <main className="flex-1 px-5 pb-28 pt-8 sm:px-8 lg:px-10">
+          {/* 19/12/2026 (pedido do Luciano): o conteudo desce para o topo das
+              caixas cair por volta do meio da tela - o titulo "Banco de imagens",
+              a descricao e o botao "Busca avancada" descem junto (folga no topo
+              maior em telas largas; menor no celular). */}
+          <main className="flex-1 px-5 pb-28 pt-12 sm:px-8 sm:pt-20 lg:px-10 lg:pt-[26vh]">
             {/* cabecalho */}
             <section className="mb-10 flex flex-col gap-7 xl:flex-row xl:items-end xl:justify-between">
               <div className="max-w-2xl">

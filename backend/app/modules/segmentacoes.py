@@ -22,7 +22,7 @@ import binascii
 import io
 
 from PIL import Image
-from sqlalchemy import DateTime, ForeignKey, Integer, LargeBinary, String, func as sa_func
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, LargeBinary, String, func as sa_func
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import func
 from sqlalchemy.orm import Mapped, mapped_column
@@ -60,6 +60,11 @@ class SegmentacaoCuradoria(Base):
     # pintura de radiografia, sobre a imagem inteira.
     plano: Mapped[str | None] = mapped_column(String(10), nullable=True)
     corte: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # LIMIAR (21/12/2026, precisão semiautomática): faixa de cinza/HU que, DENTRO
+    # da área pintada, define a estrutura. Nulo = sem limiar. Ver
+    # PLANO_volumetria_semiautomatica.
+    limiar_min: Mapped[float | None] = mapped_column(Float, nullable=True)
+    limiar_max: Mapped[float | None] = mapped_column(Float, nullable=True)
     criado_por_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     criado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
     atualizado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
