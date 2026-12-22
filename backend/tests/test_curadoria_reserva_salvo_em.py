@@ -11,9 +11,18 @@ Regra de negocio:
 - Soltar NAO apaga uma ficha ja salva, nem a ficha de outro curador.
 """
 
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
+
+from app.modules.anexos_curadoria import AnexoCuradoria
 from app.modules.curations import Curation, StatusCuradoria
+from app.modules.segmentacoes import SegmentacaoCuradoria
+from app.modules.segmentacoes_pessoais import SegmentacaoPessoal
 from app.modules.users import UserRole
 from tests.conftest import cabecalho_auth, obter_token
+from tests.test_segmentacoes import _nova as _nova_pintura
 
 
 def _abrir(client, token, referencia_id):
@@ -118,6 +127,83 @@ def test_soltar_apaga_ficha_nao_salva(client, db, criar_usuario, criar_referenci
     # a imagem voltou a fila: da pra abrir de novo (criar outra ficha)
     novo_id = _abrir(client, token, referencia.id)
     assert novo_id != curation_id
+
+
+def test_soltar_nao_apaga_ficha_com_pintura_pessoal(client, db, criar_usuario, criar_referencia):
+    """N1-01 (22/12/2026): se o curador PINTOU (pintura pessoal) e sai sem salvar
+    a ficha, o soltar NÃO pode apagá-la — a pintura se perderia pelo CASCADE e, ao
+    reabrir, surgiria uma ficha nova (número diferente). A ficha e a pintura ficam,
+    e reabrir devolve a MESMA ficha."""
+    usuario = criar_usuario(perfil=UserRole.curador)
+    token = obter_token(client, usuario.email)
+    referencia = criar_referencia()
+    curation_id = _abrir(client, token, referencia.id)
+
+    # o curador pinta nessa ficha (camada pessoal), sem "Salvar" a ficha
+    r = client.post(
+        f"/segmentacoes-pessoais/ficha/{curation_id}",
+        headers=cabecalho_auth(token),
+        json=_nova_pintura(),
+    )
+    assert r.status_code in (200, 201), r.text
+
+    # sai sem salvar -> soltar
+    resposta = client.post(f"/curation/{curation_id}/soltar", headers=cabecalho_auth(token))
+    assert resposta.status_code == 204, resposta.text
+
+    db.expire_all()
+    # a ficha CONTINUA (tem trabalho do usuário)
+    assert db.query(Curation).filter(Curation.id == curation_id).first() is not None
+    # a pintura CONTINUA
+    assert db.query(SegmentacaoPessoal).filter_by(curation_id=curation_id).count() == 1
+    # reabrir devolve a MESMA ficha (mesmo número)
+    assert _abrir(client, token, referencia.id) == curation_id
+
+
+def _pintura_oficial(curation_id):
+    return SegmentacaoCuradoria(curation_id=curation_id, nome="Dente 36", cor="#56B4E9", mascara=b"x", largura=40, altura=20)
+
+
+def _anexo(curation_id):
+    return AnexoCuradoria(curation_id=curation_id, nome_original="foto.jpg", arquivo=f"n1-01-{curation_id}.jpg",
+                          tipo_mime="image/jpeg", tamanho=1)
+
+
+@pytest.mark.parametrize("trabalho", [_pintura_oficial, _anexo])
+def test_soltar_nao_apaga_ficha_com_pintura_oficial_ou_anexo(client, db, criar_usuario, criar_referencia, trabalho):
+    """A aba Pintura da Curadoria grava na camada oficial: sumia do mesmo jeito."""
+    token = obter_token(client, criar_usuario(perfil=UserRole.curador).email)
+    referencia = criar_referencia()
+    curation_id = _abrir(client, token, referencia.id)
+    item = trabalho(curation_id)
+    db.add(item)
+    db.commit()
+
+    assert client.post(f"/curation/{curation_id}/soltar", headers=cabecalho_auth(token)).status_code == 204
+
+    db.expire_all()
+    assert db.query(type(item)).filter_by(curation_id=curation_id).count() == 1
+    assert _abrir(client, token, referencia.id) == curation_id
+
+
+def test_pintura_gravada_no_mesmo_instante_nao_se_perde(client, db, criar_usuario, criar_referencia):
+    """A pintura esta sendo gravada quando a tela solta a ficha: o soltar espera e ve a pintura."""
+    token = obter_token(client, criar_usuario(perfil=UserRole.curador).email)
+    curation_id = _abrir(client, token, criar_referencia().id)
+    cabecalho = cabecalho_auth(token)
+    db.add(_pintura_oficial(curation_id))
+    db.flush()  # gravando, ainda sem confirmar
+
+    with ThreadPoolExecutor(1) as outra:
+        soltar = outra.submit(client.post, f"/curation/{curation_id}/soltar", headers=cabecalho)
+        time.sleep(1)
+        esperou = not soltar.done()
+        db.commit()
+        assert soltar.result(timeout=20).status_code == 204
+    assert esperou
+
+    db.expire_all()
+    assert db.query(SegmentacaoCuradoria).filter_by(curation_id=curation_id).count() == 1
 
 
 def test_soltar_nao_apaga_ficha_salva(client, db, criar_usuario, criar_referencia):

@@ -3008,6 +3008,7 @@
       "botao": "Propagar ±2 cortes",
       "propagando": "Propagando…",
       "dica": "Lleva esta estructura a los 2 cortes vecinos de cada lado (se recrea con GrowCut en la imagen de cada corte). Revisa cada corte después.",
+      "faltaEstrutura": "Selecciona la estructura que quieres propagar (haz clic en su nombre en la lista) antes de propagar.",
       "faltaMascara": "Pinta la estructura en este corte antes de propagar.",
       "feito": "Estructura propagada a {n} corte(s) vecino(s). Revisa cada uno.",
       "nada": "Nada que propagar (los vecinos ya tienen la estructura o quedaron vacíos)."
@@ -4944,6 +4945,7 @@
     "voxelDica": "Tamaño de cada \"cubito\" de la tomografía, en milímetros (lado × lado × altura). Es la base de todas las medidas.",
     "escalaDica": "Unidad de la densidad: HU (Hounsfield: aire ≈ −1000, agua 0, hueso por encima de 400) o la escala del propio equipo, que Radix convierte en una estimación en HU (≈).",
     "apagarTodasConfirmar": "Haga clic de nuevo para borrar todas",
+    "apagarTodasDica": "Borra solo las medidas (regla, ángulo, área, densidad). Las pinturas y estructuras no se ven afectadas.",
     "calibracao": {
       "calibrada": "Escala de las medidas calibrada por el curador: píxel de {mm} mm ({quem}).",
       "calibradaLinha": "Referencia: {ref} mm en {estrutura}.",

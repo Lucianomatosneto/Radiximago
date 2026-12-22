@@ -2380,7 +2380,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 {confirmarApagarTodas ? (
                   <Pilula onClick={() => { cena.current?.apagarMedidas(); setConfirmarApagarTodas(false) }}>{t('apagarTodasConfirmar')}</Pilula>
                 ) : (
-                  <Pilula onClick={() => { setConfirmarApagarTodas(true); setTimeout(() => setConfirmarApagarTodas(false), 4000) }}>{t('apagarTodas')}</Pilula>
+                  <Pilula titulo={t('apagarTodasDica')} onClick={() => { setConfirmarApagarTodas(true); setTimeout(() => setConfirmarApagarTodas(false), 4000) }}>{t('apagarTodas')}</Pilula>
                 )}
               </>
             )}

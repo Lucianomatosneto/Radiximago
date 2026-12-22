@@ -3008,6 +3008,7 @@
       "botao": "Spread ±2 slices",
       "propagando": "Spreading…",
       "dica": "Takes this structure to the 2 neighboring slices on each side (re-grown with GrowCut on each slice's image). Review each slice afterwards.",
+      "faltaEstrutura": "Select the structure you want to propagate (click its name in the list) before propagating.",
       "faltaMascara": "Paint the structure on this slice before spreading.",
       "feito": "Structure spread to {n} neighboring slice(s). Review each one.",
       "nada": "Nothing to spread (neighbors already have the structure or came out empty)."
@@ -4944,6 +4945,7 @@
     "voxelDica": "Size of each tomography \"cube\" (voxel) in millimetres (side × side × height). All measurements are based on it.",
     "escalaDica": "Density unit: HU (Hounsfield: air ≈ −1000, water 0, bone above 400) or the device's own scale, which Radix converts to an HU estimate (≈).",
     "apagarTodasConfirmar": "Click again to delete all",
+    "apagarTodasDica": "Clears only the measurements (ruler, angle, area, density). Paintings and structures are not affected.",
     "calibracao": {
       "calibrada": "Measurement scale calibrated by the curator: {mm} mm pixel ({quem}).",
       "calibradaLinha": "Reference: {ref} mm on {estrutura}.",
