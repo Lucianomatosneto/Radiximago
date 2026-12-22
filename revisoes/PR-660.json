@@ -1,0 +1,29 @@
+[
+  {
+    "pr": 660,
+    "sha": "5f02e121039b0303f5105a3fb37371672970ed80",
+    "autor": "Rodada Workstation 2026-12-22 20h",
+    "revisor": "Revisor separado PR 660",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atende a RDX-023: um só comando (npm run estacao) compilou as telas, abriu a Estação com o exame sintético, sem Orthanc, e gerou planos-e-3d.png. Abri a foto: axial com os dois discos, sagital e coronal com a esfera redonda e o 3D com a esfera e as duas marcas. O mesmo teste que gera a foto mede os 3 planos.",
+      "arquitetura": "Usa o exame de backend/tests/exame_sintetico.py e o Playwright que já existia; não há dependência nova nem mudança no código do sistema. Os arquivos .spec.ts ficam em pasta própria e a bancada entra no trabalho do GitHub que já existia.",
+      "seguranca": "Com a bancada ligada, vi as duas portas (3790 e 8790) abertas só em 127.0.0.1; pelo endereço de rede da máquina a 8790 não respondeu. O servidor não grava nada, usa sessão fictícia e exame artificial. Não toca em anonimização nem em produção. Não vi senha nem dado pessoal nas mudanças.",
+      "desempenho": "Não muda o sistema. No GitHub, o trabalho inteiro levou 3 min 37 s, para um limite de 20 min; a parte da Estação levou 1,4 min. Aqui: perto de 1 a 2 min compilando e cerca de 13 s sem compilar.",
+      "qualidade": "Código claro e documentado. Testei porta 3790 ocupada, porta 8790 ocupada, compilação quebrada e Python que não inicia: o comando terminou com erro em todos. Com SIGTERM, SIGINT ou a queda do servidor de imagens, os dois programas saíram e as portas ficaram livres.",
+      "testes": "Falharam, como deviam, com: esfera 3 mm fora do lugar, exame deslocado 4 mm, exame girado 180 graus, axial espelhado, axial e coronal esticados em 8%, espaço entre cortes 15% errado, sagital sem imagem e 3D sem imagem. Passaram, e não deviam: cilindro afastado na mesma diagonal e 3D achatado pela metade (ver achados).",
+      "regressoes": "npx vitest run: 152 arquivos e 2353 testes passaram, sem recolher os arquivos novos; tsc sem erro. No GitHub, neste commit, continuam 7 verificações, todas verdes; os 16 testes do OHIF passaram e os 2 da Estação passaram sem repetição."
+    },
+    "achados": [
+      "Menor: o teste confere só a razão entre as distâncias (24/22), não a distância. Com o cilindro movido para (cy 47,5; cx 50) ele passou. Sugestão: comparar também a distância com o diâmetro da esfera (24 mm para 16 mm).",
+      "Menor: no 3D só se conta se há mais de 500 pontos claros. Com o 3D achatado pela metade o teste passou. Ele prova que o 3D desenhou, não que está certo.",
+      "Menor: com o sagital sem imagem o teste falha, mas só depois de 2 minutos e com a mensagem 'locator.fill: Test timeout', que não diz que o quadro está vazio.",
+      "Menor: o teste de imagem esticada altera só o quadro axial. Trocar de layout ou redimensionar a janela não é testado; é onde uma imagem esticada costuma aparecer.",
+      "Menor: no GitHub a bancada da Estação só roda se a do OHIF passar, e as falhas dela saem no pacote chamado bancada-ohif-falhas.",
+      "Observação: a compilação da bancada fica em frontend/.next, apontando para o servidor de ensaio. O servir.sh avisa; o .dockerignore exclui essa pasta da imagem do sistema.",
+      "Estabilidade: além da primeira execução com compilação, 5 repetições seguidas e 1 com o processador ocupado passaram.",
+      "Não verificado: Orthanc real, login, permissões, gravação, placa de vídeo real, Windows e a suíte do servidor (pytest) nesta máquina; para o pytest vi só o resultado verde do GitHub. O arquivo de fotos guardado no GitHub não foi baixado."
+    ],
+    "quando": "2026-12-22T21:35:17+00:00"
+  }
+]
