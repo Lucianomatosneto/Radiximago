@@ -504,6 +504,23 @@ describe('ferramentas de pintura', () => {
     expect(screen.getByText('Clique na borda da estrutura para marcar os pontos')).toBeTruthy()
   })
 
+  // 22/12/2026: na ferramenta Pontos, "voltar" (Ctrl+Z e o botão de desfazer)
+  // remove o ÚLTIMO ponto, uma ação por vez — antes só o Backspace fazia isso.
+  it('pontos: Ctrl+Z e o botão de voltar removem o último ponto (um por vez)', async () => {
+    const usuario = userEvent.setup()
+    const { camada } = await montar([{ ...SEG, mascara: 'data:vazia' }])
+    tecla('p')
+    clicar(camada, 20, 10)
+    clicar(camada, 39, 10)
+    clicar(camada, 39, 29)
+    clicar(camada, 20, 29)
+    expect(screen.getByText('4 pontos')).toBeTruthy()
+    tecla('z', { ctrlKey: true }) // Ctrl+Z tira um ponto
+    expect(screen.getByText('3 pontos')).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: 'Desfazer a última pincelada (Ctrl+Z)' }))
+    expect(screen.getByText('2 pontos')).toBeTruthy()
+  })
+
   it('preencher buracos e suavizar bordas: cada um grava e pode ser desfeito', async () => {
     const usuario = userEvent.setup()
     const { s } = await montar([SEG])

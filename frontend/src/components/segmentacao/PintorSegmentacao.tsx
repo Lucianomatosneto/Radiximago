@@ -523,6 +523,20 @@ function PintorSegmentacaoImpl({
     void salvar(id)
   }
 
+  // "Voltar" (Ctrl+Z e botão de desfazer): 22/12/2026. Na ferramenta PONTOS cada
+  // ponto clicado é uma AÇÃO — então voltar tira o ÚLTIMO ponto (igual ao
+  // Backspace); se a estrutura já estava preenchida, a pintura se refaz sozinha
+  // com os pontos restantes (efeito de `assinaturaPontos`). Só quando não há
+  // ponto pendente é que o voltar age no histórico da máscara (pincel/varinha/
+  // laço/preenchimento concluído).
+  function desfazerAcao() {
+    if (ferramenta === 'pontos' && pontos.length > 0) {
+      setPontos((lista) => lista.slice(0, -1))
+      return
+    }
+    voltar(ativoId, 'desfazer')
+  }
+
   // ---------------------------------------------------------------- coordenadas
   function naMascara(clientX: number, clientY: number): (Ponto & { escala: number }) | null {
     const el = caixaRef.current
@@ -877,7 +891,7 @@ function PintorSegmentacaoImpl({
       }
       if (ctrl && tecla === 'z') {
         ev.preventDefault()
-        voltar(ativoId, 'desfazer')
+        desfazerAcao()
         return
       }
       if (ctrl || ev.altKey) return
@@ -1316,7 +1330,7 @@ function PintorSegmentacaoImpl({
             >
               ⌫ {apagar ? t('modoApagando') : t('modoPintando')} <kbd className="ml-1 text-[9px] opacity-70">E</kbd>
             </button>
-            <button type="button" className={chip(false)} onClick={() => voltar(ativoId, 'desfazer')} title={t('desfazerDica')} aria-label={t('desfazerDica')}>
+            <button type="button" className={chip(false)} onClick={() => desfazerAcao()} title={t('desfazerDica')} aria-label={t('desfazerDica')}>
               ↶
             </button>
             <button type="button" className={chip(false)} onClick={() => voltar(ativoId, 'refazer')} title={t('refazerDica')} aria-label={t('refazerDica')}>
