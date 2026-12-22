@@ -5,7 +5,7 @@
   "prioridade": "P0",
   "categoria": "backup",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-001"
   ],
@@ -13,7 +13,7 @@
     "ensaio roda sem intervencao e avisa quando falha"
   ],
   "responsavel": "Coordenadora 22/12",
-  "reservada_em": "2026-12-22T17:46:35+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -34,6 +34,11 @@
       "quando": "2026-12-22T17:46:35+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-22T17:51:16+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "em_testes: 28 testes locais, com restauracao real"
     }
   ]
 }
