@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "acesso",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "a tela de login avisa e leva ao endereco publicado; se a sessao nao for guardada apos o login, a mensagem diz isso"
@@ -22,6 +22,11 @@
       "quando": "2026-12-22T20:45:17+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-22T20:45:20+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "planejada: atrapalhou a entrada do Luciano em 22/12"
     }
   ]
 }
