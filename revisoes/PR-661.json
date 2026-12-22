@@ -1,0 +1,28 @@
+[
+  {
+    "pr": 661,
+    "sha": "38921b620a702d70642dc960c13d868d307e5044",
+    "autor": "Rodada Workstation 2026-12-22 20h",
+    "revisor": "Revisor separado PR 661",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "N1-02 atendido: na bancada, as 12 trocas de layout, os 14 painéis e 3 tamanhos de janela ficaram com menos de 1% de diferença na proporção. N1-03 atendido em parte: a imagem anterior some e aparece 'Carregando Coronal', mas o aviso de falha criado neste PR não some quando o corte carrega depois (achado 1). N1-04 não está aqui: está na RDX-064, planejada, com texto e critério próprios, e a separação consta no histórico da RDX-012 e no PR.",
+      "arquitetura": "Segue o que existe: a correção do N1-02 fica em redimensionar(), em cena.ts, e a regra do N1-03 num gancho único (useImagemEmDia), usado na leitura e na Curadoria. Não há dependência nova.",
+      "seguranca": "Li todas as mudanças: só telas, textos, testes e um documento. Nenhum acesso, endereço do servidor, segredo ou dado novo. Anonimização e LGPD não são afetadas. A bancada usa exame sintético.",
+      "desempenho": "Medido na bancada: parado por 3 s, nenhum redimensionamento; passando cortes sozinho por 3 s, nenhum. Cada troca de layout gera 2 pedidos, sem laço. Com a passagem automática ligada e o processador limitado a 1/8, a imagem ficou certa em 1,3 s.",
+      "qualidade": "Código claro e comentado, textos nos 4 idiomas. Falha em LeituraTomografia.tsx: urlComFalha é preenchido no erro e nunca é limpo quando a imagem carrega.",
+      "testes": "Desfiz cada correção e os testes falharam: cena.ts inteiro (4 de 4 falham), só o zoom (3 falham), só o vigia de tamanho (1 falha), LeituraTomografia (3 falham), MarcadorTomografia, MarcadorAchado e só a limpeza do erro (1 falha em cada), gancho que nunca esconde (4 falham). Falta o caso de voltar a um corte que falhou: o teste que escrevi para isso falhou no código do PR.",
+      "regressoes": "Na bancada, linhas inclinadas, corte, zoom e deslocamento ficaram iguais em 4 trocas de layout; tela com densidade 2, volume ainda carregando e cena fechada no meio da espera funcionaram sem erro. Nas radiografias, MarcadorAchado não recebe o aviso novo; por leitura, muda só que a falha de uma imagem deixa de esconder as seguintes. Desafio, medidas e marcações: testes existentes passaram. A pintura recebe o mesmo endereço de imagem de antes."
+    },
+    "achados": [
+      "BLOQUEIA. LeituraTomografia.tsx: o aviso 'Não foi possível carregar este corte.' fica sobre a imagem certa. Como repetir: um corte falha, a pessoa vai para o corte vizinho e volta; o corte agora carrega, a imagem aparece, mas o aviso continua. Reproduzido com teste de tela. Correção sugerida: limpar urlComFalha no onLoad (e ao trocar de corte) e incluir esse teste.",
+      "Menor. cena.ts: se o motor ficar ocupado sem pausa por 120 quadros (cerca de 2 s), redimensionar() desiste e a imagem fica esticada (67% no meu teste) até a próxima mudança de tamanho. Só consegui forçando um desenho a cada quadro; com a passagem automática real não aconteceu. Sugestão: tentar de novo quando o motor desocupar.",
+      "Menor. Curadoria: ao passar cortes no mesmo plano, por até 0,3 s ainda dá para marcar sobre o corte anterior, e a marca é gravada no novo. O comentário 'nem deixar marcar' em MarcadorTomografia.tsx promete mais do que faz. Já era assim antes, sem limite de tempo.",
+      "Menor. MarcadorAchado.tsx: depois de uma falha, até a próxima imagem chegar, a tela pode mostrar por instantes uma imagem quebrada, porque o endereço da anterior já foi liberado. Visto só na leitura do código.",
+      "Menor. desenvolvimento/workstation/README.md ainda lista o N1-04 sem citar a RDX-064, e o título da RDX-012 continua com N1-04. Vale citar a RDX-064 ao concluir.",
+      "Executado: bancada completa (6 de 6), Vitest completo (2357 de 2357), tsc sem erros, testes com cada correção desfeita e 9 testes extras de navegador meus, em cópia separada já removida. As 7 verificações do GitHub estavam verdes neste commit.",
+      "Não verificado: placa de vídeo real, exame grande, telas de leitura e Curadoria num navegador de verdade (só em teste de tela), gravação de vídeo durante troca de layout e testes do servidor (não mudou)."
+    ],
+    "quando": "2026-12-22T22:33:14+00:00"
+  }
+]
