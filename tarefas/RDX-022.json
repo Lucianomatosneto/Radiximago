@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "revisao separada aprovada; raiz do repositorio sem os quatro arquivos"
@@ -52,6 +52,11 @@
       "quando": "2026-12-22T20:37:19+00:00",
       "quem": "Rodada Workstation 2026-12-22 20h",
       "o_que": "em_testes: Esc corrigido, com 2 testes novos"
+    },
+    {
+      "quando": "2026-12-22T20:37:21+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "em_revisao: nova revisao pedida"
     }
   ]
 }
