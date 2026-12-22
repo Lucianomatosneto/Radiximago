@@ -1,0 +1,29 @@
+{
+  "id": "RDX-030",
+  "titulo": "Pintura pessoal ligada ao usuario e a serie do exame (N1-01, segunda parte)",
+  "descricao": "Texto completo: claude/workstation/WORKSTATION-2.md no Projeto, item N1-01. A primeira parte (PR 657) impede apagar a ficha com trabalho. Aqui: coluna nova da serie, so acrescentando, e arquivar no lugar de apagar.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-022"
+  ],
+  "criterios": [
+    "pintar, fechar, sair, entrar e reabrir 5 vezes sem mudar pintura nem ficha; nada apagado em cascata"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T20:01:45+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
