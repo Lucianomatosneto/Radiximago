@@ -140,3 +140,36 @@ def test_banco_parado_por_muito_tempo_nao_impede_as_imagens(tmp_path):
         assert ensaio.esperar(lambda: len(ensaio.copias("orthanc", "*.tar.gz")) >= 2, 25), ensaio.texto()
         assert ensaio.copias("postgres", "*.dump") == []
         assert "Backup concluido" not in ensaio.texto()
+
+
+def programa(ensaio: Ensaio, nome: str, texto: str) -> None:
+    arquivo = Path(ensaio.env["PATH"].split(":")[0]) / nome
+    arquivo.write_text(texto)
+    arquivo.chmod(0o755)
+
+
+def test_copia_do_banco_que_nao_ganha_o_nome_final_nao_e_sucesso(tmp_path):
+    ensaio = Ensaio(tmp_path)
+    ensaio.ligar_banco()
+    verdadeiro = shutil.which("mv")
+    programa(ensaio, "mv", f'#!/bin/sh\ncase "$1" in *.dump.parcial) exit 1;; esac\nexec {verdadeiro} "$@"\n')
+    with ensaio:
+        assert ensaio.esperar(lambda: "sem copia do banco" in ensaio.texto()), ensaio.texto()
+        assert "Postgres OK" not in ensaio.texto()
+        assert "Backup concluido" not in ensaio.texto()
+
+
+def test_copia_cortada_das_imagens_nao_ocupa_o_lugar_das_boas(tmp_path):
+    ensaio = Ensaio(tmp_path, BACKUP_RETENCAO="2", BACKUP_INTERVALO_S="1")
+    ensaio.ligar_banco()
+    programa(ensaio, "tar", '#!/bin/sh\necho cortado > "$2"\nexit 1\n')
+    boas = ensaio.backups / "orthanc"
+    boas.mkdir(parents=True)
+    for dia in ("01", "02"):
+        (boas / f"orthanc-dados-202612{dia}-000000.tar.gz").write_text("copia boa")
+    with ensaio:
+        assert ensaio.esperar(lambda: ensaio.texto().count("ERRO no backup do Orthanc") >= 3), ensaio.texto()
+        assert "Backup concluido" not in ensaio.texto()
+        assert "Postgres OK" in ensaio.texto()
+    assert [a.read_text() for a in ensaio.copias("orthanc", "*.tar.gz")] == ["copia boa"] * 2
+    assert len(ensaio.copias("orthanc", "*.incompleto")) <= 2  # a ultima e, se parou no meio, a anterior

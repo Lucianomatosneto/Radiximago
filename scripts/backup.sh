@@ -57,8 +57,8 @@ copiar_banco() {
   destino="$PASTA/postgres/radix-imago-$(date +%Y%m%d-%H%M%S).dump"
   provisorio="$destino.parcial"
   if pg_dump --format=custom --file="$provisorio" && [ -s "$provisorio" ] \
-     && pg_restore --list "$provisorio" >/dev/null 2>&1; then
-    mv "$provisorio" "$destino"
+     && pg_restore --list "$provisorio" >/dev/null 2>&1 \
+     && mv "$provisorio" "$destino"; then
     registrar "Postgres OK: $(basename "$destino") ($(wc -c < "$destino") bytes)"
     # backups vazios (de interrupcoes antigas) nao servem para nada e nao podem
     # ocupar a cota de retencao
@@ -71,14 +71,19 @@ copiar_banco() {
   return 1
 }
 
+# O mesmo cuidado com o nome provisorio. Se o tar reclamar, o arquivo pode estar
+# cortado: fica guardado como .incompleto (so o ultimo), sem contar entre os N.
 copiar_imagens() {
   imagens="$PASTA/orthanc/orthanc-dados-$(date +%Y%m%d-%H%M%S).tar.gz"
-  if tar -czf "$imagens" -C "$RAIZ_ORTHANC" orthanc_data; then
+  if tar -czf "$imagens.parcial" -C "$RAIZ_ORTHANC" orthanc_data && mv "$imagens.parcial" "$imagens"; then
     registrar "Orthanc OK: $(basename "$imagens")"
-  else
-    registrar "ERRO no backup do Orthanc" >&2
+    manter_recentes "$PASTA/orthanc" '*.tar.gz' "$RETENCAO"
+    return 0
   fi
-  manter_recentes "$PASTA/orthanc" '*.tar.gz' "$RETENCAO"
+  mv "$imagens.parcial" "$imagens.incompleto" 2>/dev/null || true
+  manter_recentes "$PASTA/orthanc" '*.incompleto' 1
+  registrar "ERRO no backup do Orthanc (guardado como .incompleto, nao conta como copia)" >&2
+  return 1
 }
 
 mkdir -p "$PASTA/postgres" "$PASTA/orthanc"
@@ -86,11 +91,12 @@ mkdir -p "$PASTA/postgres" "$PASTA/orthanc"
 while true; do
   inicio=$(date +%s)
   registrar "Iniciando backup"
-  find "$PASTA/postgres" -name '*.dump.parcial' -mmin +120 -delete 2>/dev/null || true
+  find "$PASTA/postgres" "$PASTA/orthanc" -name '*.parcial' -mmin +120 -delete 2>/dev/null || true
 
   banco_ok=0
   if copiar_banco; then banco_ok=1; fi
-  copiar_imagens
+  imagens_ok=0
+  if copiar_imagens; then imagens_ok=1; fi
 
   # So o banco e repetido: a copia das imagens tem varios GB. As tentativas
   # param quando chega a hora da proxima rodada, que copia as imagens tambem.
@@ -100,11 +106,14 @@ while true; do
     [ $(($(date +%s) - inicio)) -lt "$INTERVALO" ] || break
     if copiar_banco; then banco_ok=1; fi
   done
-  if [ "$banco_ok" = 1 ]; then
+  if [ "$imagens_ok" = 0 ]; then
+    registrar "Backup INCOMPLETO: sem copia das imagens. Nova tentativa na proxima rodada" >&2
+  elif [ "$banco_ok" = 1 ]; then
     registrar "Backup concluido - mantendo os $RETENCAO mais recentes de cada tipo"
   fi
 
   # a proxima rodada continua contando do inicio desta
   falta=$((INTERVALO - ($(date +%s) - inicio)))
+  [ "$falta" -le "$INTERVALO" ] || falta="$INTERVALO" # relogio atrasado no meio da rodada
   if [ "$falta" -gt 0 ]; then sleep "$falta"; fi
 done

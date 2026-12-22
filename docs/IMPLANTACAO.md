@@ -251,6 +251,7 @@ Termina com "ENSAIO APROVADO" ou lista os `[ERRO]`.
   imagens em `~/radiximago/backups` (mantém as 14 mais recentes).
 - Se o banco não responder (por exemplo, ainda ligando), o serviço espera até 5
   minutos e depois tenta copiar **só o banco** a cada 15 minutos, até conseguir.
+  Se a cópia das imagens falhar, o arquivo fica como `.incompleto` e não conta entre as cópias guardadas.
   Enquanto isso, o registro mostra `Backup INCOMPLETO`. Para conferir:
   `docker logs radix-backup --tail 30`.
 - Depois de atualizar o `scripts/backup.sh`, reinicie o serviço para ele usar o
