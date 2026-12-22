@@ -1,0 +1,27 @@
+{
+  "id": "RDX-060",
+  "titulo": "Pintura: avisar que ha duas areas, a pessoal e a da ficha",
+  "descricao": "Item 2. Nao juntar as areas: isso e decisao do Luciano. Texto completo no Projeto: claude/workstation/CORRECOES_pintura_tomografia_2026-12-22.md. Confirmar a causa no codigo antes de mudar.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "quem pinta numa tela e abre a outra ve o aviso com a quantidade certa; nada e copiado nem publicado sozinho"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T21:37:17+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
