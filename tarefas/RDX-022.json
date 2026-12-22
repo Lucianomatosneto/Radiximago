@@ -1,0 +1,27 @@
+{
+  "id": "RDX-022",
+  "titulo": "Trazer os 7 commits novos do ramo workstation-2 (PR 655)",
+  "descricao": "N2-08, N2-11, exame sintetico e diagnostico N2-06. Ramo novo a partir de redesign-ui; nao gravar no workstation-2. Tirar da raiz DECISOES, ENTREGA, PENDENCIAS e PROGRESSO: levar o que ainda vale para desenvolvimento/workstation/.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "revisao separada aprovada; raiz do repositorio sem os quatro arquivos"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T19:55:40+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
