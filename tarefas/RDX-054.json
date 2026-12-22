@@ -1,0 +1,29 @@
+{
+  "id": "RDX-054",
+  "titulo": "Registro do metodo de segmentacao (R-16)",
+  "descricao": "Texto completo: claude/workstation/WORKSTATION-2.md no Projeto, item R-16.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-035"
+  ],
+  "criterios": [
+    "exporta CSV sem identificar paciente; nada alem do listado"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T20:03:40+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
