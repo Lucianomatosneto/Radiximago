@@ -1,0 +1,27 @@
+{
+  "id": "RDX-061",
+  "titulo": "Pintura: nao aceitar traco antes de a estrutura ficar pronta",
+  "descricao": "Item 3. Traco feito logo apos Criar pode se perder. Texto completo no Projeto: claude/workstation/CORRECOES_pintura_tomografia_2026-12-22.md. Confirmar a causa no codigo antes de mudar.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "com a criacao atrasada em 10 s, nenhum traco some nem vai para a estrutura errada; teste automatico"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T21:37:22+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
