@@ -23,5 +23,28 @@
       "menor: não verificado: relatórios guardados no GitHub (o acesso ao armazenamento foi bloqueado) e os conjuntos de regras do Semgrep na internet (também bloqueados)."
     ],
     "quando": "2026-12-22T17:15:15+00:00"
+  },
+  {
+    "pr": 656,
+    "sha": "3dd7fef99475ab02186d936ce21df87312ad5754",
+    "autor": "Coordenadora 22/12",
+    "revisor": "Revisor separado 22/12",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Falha grave reprova, e ferramenta que não conferiu nada também. Refeitos com relatórios reais: Semgrep com regra inexistente, Semgrep com regra inválida e biblioteca pulada pelo pip-audit agora reprovam.",
+      "arquitetura": "Um script pequeno chamado no fim do fluxo existente, mais um arquivo de exceções com motivo e prazo.",
+      "seguranca": "Aumenta a proteção. A exceção da Pillow se justifica: o projeto não usa ImageMath, a falha é média e só derruba o processo, e a versão mais nova no PyPI ainda é a 13.0.0.",
+      "desempenho": "Só lê quatro arquivos no fim da verificação. Sem efeito no sistema.",
+      "qualidade": "Cada ferramenta tem um leitor curto. Campo ausente ou formato desconhecido reprova.",
+      "testes": "Os 16 testes passaram, com casos novos para os achados anteriores. O relatório de npm audit com pacotes antigos e falhas altas e críticas também reprovou.",
+      "regressoes": "Com os relatórios de pip-audit e npm audit gerados no dia, nada reprova além do aceito por exceção. As 7 verificações do GitHub estão verdes neste commit. A auditoria semanal consolida mesmo com falha."
+    },
+    "achados": [
+      "menor: auditoria/scripts/barrar_falhas_graves.py, função _semgrep: avisos de nível 'warn' do Semgrep, como arquivo lido só em parte, não aparecem no resumo da barreira.",
+      "menor: auditoria/scripts/barrar_falhas_graves.py: a exceção do Semgrep vale para a regra no arquivo inteiro e aceitaria achados novos dela ali.",
+      "menor: .github/workflows/seguranca.yml: as bibliotecas de whisper/ continuam fora da verificação (já era assim).",
+      "menor: não verificado: relatórios guardados no GitHub e regras do Semgrep na internet; a rede bloqueou os dois acessos."
+    ],
+    "quando": "2026-12-22T17:22:35+00:00"
   }
 ]
