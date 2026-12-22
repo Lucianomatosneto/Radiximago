@@ -46,6 +46,7 @@ def test_compartilha_e_destinatario_ve_imagem_e_anotacoes(client, criar_usuario,
     assert lista["quantidade"] == 1
     item = lista["itens"][0]
     assert item["curation_id"] == ficha.id
+    assert item["orthanc_reference_id"] == ficha.orthanc_reference_id  # modo Pintura da Estação
     assert item["mensagem"] == "Veja esta"
     assert item["quantidade_anotacoes"] == 1
     assert item["novo"] is True

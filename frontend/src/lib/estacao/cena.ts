@@ -483,6 +483,16 @@ export class Cena {
     if (delta) try { core.utilities.scroll(v as never, { delta }) } catch { /* fim do volume */ }
   }
 
+  /** vai para o corte do MEIO do volume no quadro (20/12/2026): a Panoramica
+   *  abre no axial, num corte central do bloco de imagens. */
+  irParaCorteCentral(plano: Plano) {
+    const v = this.vp(plano)
+    if (!v || plano === 'tresD') return
+    const total = (v as unknown as { getNumberOfSlices?: () => number }).getNumberOfSlices?.() ?? 0
+    if (total <= 0) return
+    this.irParaCorte(plano, Math.floor(total / 2) + 1)  // irParaCorte e 1-based
+  }
+
   /** MODO CINE (16/12/2026): avanca 1 corte no plano; ao passar do ultimo,
    *  volta ao primeiro (loop), para "passar os cortes" automaticamente. Usa o
    *  indice VIVO do viewport (como irParaCorte), nao o estado do React. */

@@ -30,7 +30,7 @@ vi.mock('@cornerstonejs/metadata', () => ({
   Enums: { MetadataModules: { NATURALIZED: 'naturalized' } },
 }))
 
-import { carregarSerie } from '../../../../frontend/src/lib/estacao/dados'
+import { carregarSerie, ordenarInstancias } from '../../../../frontend/src/lib/estacao/dados'
 
 function instancia(sop: string) {
   return { '00080018': { vr: 'UI', Value: [sop] }, '00280030': { vr: 'DS', Value: [0.3, 0.3] } }
@@ -54,5 +54,37 @@ describe('carregarSerie espera o registro dos metadados', () => {
     await expect(carregarSerie('1.2.estudo', '1.2.serie')).rejects.toThrow('falha-registro')
     vi.unstubAllGlobals()
     falhar = false
+  })
+})
+
+// P1-01 (22/12/2026): os cortes precisam sair na ordem física (posição), não na
+// ordem em que o servidor devolve os metadados. Casos: posição embaralhada,
+// reserva pelo InstanceNumber, e um único corte (radiografia 2D).
+describe('ordenarInstancias: ordem física dos cortes (P1-01)', () => {
+  // axial: linha (1,0,0) e coluna (0,1,0) -> normal (0,0,1); projeção = z
+  const axial = (z: number, num?: number) => ({
+    '00200032': { Value: [0, 0, z] },
+    '00200037': { Value: [1, 0, 0, 0, 1, 0] },
+    '00080018': { Value: [`sop-z${z}`] },
+    ...(num === undefined ? {} : { '00200013': { Value: [num] } }),
+  })
+  const zeta = (insts: Array<Record<string, { Value: unknown[] }>>) =>
+    insts.map((i) => (i['00200032'].Value as number[])[2])
+
+  it('ordena pela posição (z) mesmo chegando fora de ordem', () => {
+    const fora = [axial(5), axial(1), axial(3), axial(2), axial(4)]
+    expect(zeta(ordenarInstancias(fora))).toEqual([1, 2, 3, 4, 5])
+  })
+
+  it('sem posição, cai no InstanceNumber', () => {
+    const so = (n: number) => ({ '00200013': { Value: [n] }, '00080018': { Value: [`s${n}`] } })
+    const fora = [so(3), so(1), so(2)]
+    const ids = ordenarInstancias(fora).map((i) => (i['00200013'].Value as number[])[0])
+    expect(ids).toEqual([1, 2, 3])
+  })
+
+  it('um único corte (radiografia 2D) fica igual', () => {
+    const um = [axial(0)]
+    expect(ordenarInstancias(um)).toHaveLength(1)
   })
 })

@@ -128,6 +128,17 @@ describe('holofote pelo teclado', () => {
     expect(aceso()).toBe('tipo')
   })
 
+  // P1-05 (22/12/2026, LGPD): um Enter solto, com o foco FORA da ficha (ex.: o
+  // curador clicou no visor), NÃO pode marcar "anonimização validada".
+  it('Enter com foco fora da ficha não valida a anonimização', () => {
+    abrir()
+    expect(aceso()).toBe('anonimizacao')
+    ;(document.activeElement as HTMLElement | null)?.blur() // foco sai da ficha (vai para o body)
+    tecla('Enter')
+    expect(estado.form.anonimizacao_validada).not.toBe(true)
+    expect(aceso()).toBe('anonimizacao') // continua na anonimização
+  })
+
   it('←/→ trocam o tipo; Enter confirma e vai para a idade; um numero ja escreve a idade; Enter na idade passa adiante', () => {
     abrir()
     tecla('Tab')

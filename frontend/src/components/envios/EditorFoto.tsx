@@ -191,7 +191,10 @@ export default function EditorFoto({
       setSelecao(null)
       desenhar()
     }
-    // recorte: a selecao fica marcada ate tocar em "Aplicar recorte"
+    // recorte: a selecao fica marcada ate tocar em "Aplicar recorte". Forca um
+    // re-render agora que inicio.current ja e null, para o botao "Aplicar
+    // recorte" aparecer sem depender de outro redesenho externo.
+    setSelecao((s) => (s ? { ...s } : s))
   }
 
   function aplicarRecorte() {

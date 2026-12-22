@@ -13,7 +13,7 @@ function estudoDaUrl(url: string | null): string | null {
   }
 }
 import { useTranslations } from 'next-intl'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Sidebar from '../../../components/Sidebar'
 import Topbar from '../../../components/Topbar'
 import { ChipList } from '../../../components/detalhe/Chip'
@@ -48,6 +48,8 @@ const OPCOES_QUALIDADE_TECNICA = ['otima', 'boa', 'regular', 'insatisfatoria']
 interface ImagemDidatica {
   curation_id: number
   tipo_radiografia: string | null
+  /** nº real de cortes do exame (1 = 2D; >1 = volume) - decide o visor */
+  cortes?: number | null
   achado_principal: string | null
   dentes: number[] | null
   achados_detalhe: string | null
@@ -67,6 +69,12 @@ interface ImagemDidatica {
 export default function VisualizarImagemPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter()
   const curationId = Number(use(params).id)
+  // Filtros da busca que trouxe o usuario ate aqui (vem na URL, montados pela
+  // Pesquisa). Mantem a lista restrita ao conjunto filtrado ("Caso X de N"),
+  // leva o filtro ao navegar entre casos e faz o "Voltar" reabrir a Pesquisa
+  // com o mesmo filtro. Vazio = acesso direto (comportamento antigo: lista toda).
+  const filtrosBusca = useSearchParams()
+  const filtrosQuery = filtrosBusca.toString()
   const t = useTranslations('VisualizarImagem')
   const tComum = useTranslations('Comum')
   const tOpcoes = useTranslations('Pesquisa.opcoes')
@@ -93,8 +101,11 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
   // imagem, nao so o OHIF sozinho.
   const colunaPrincipalRef = useRef<HTMLDivElement>(null)
   const [telaCheia, setTelaCheia] = useState(false)
-  // alternador beta: OHIF (padrao) x visor 2D nativo (Cornerstone)
-  const [nativo, setNativo] = useState(false)
+  // Visor (C-1, 17/12/2026): no 2D abre direto no visor NATIVO (Cornerstone);
+  // o volumetrico (TC/RM) continua no OHIF, que o nativo 2D nao exibe.
+  // `nativoManual` guarda a escolha do usuario no alternador; enquanto for
+  // null, segue o padrao (nativo no 2D). O OHIF continua a um clique.
+  const [nativoManual, setNativoManual] = useState<boolean | null>(null)
 
   useEffect(() => {
     function aoMudarTelaCheia() {
@@ -152,10 +163,13 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
     setErro('')
     try {
       // Nao existe endpoint de busca por id unico neste conjunto publico -
-      // reaproveitamos /search (sem filtros, limite maximo permitido) e
-      // localizamos o item pelo curation_id na resposta. A mesma lista
-      // tambem alimenta a navegacao "Caso anterior / Proximo caso".
-      const resposta = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/search?limit=200`, {
+      // reaproveitamos /search e localizamos o item pelo curation_id na
+      // resposta. A mesma lista alimenta a navegacao "Caso anterior / Proximo".
+      // Levamos os MESMOS filtros da busca de origem (vindos na URL), para a
+      // lista ser so o conjunto filtrado ("Caso X de N" correto). Sem filtros
+      // (acesso direto), cai no comportamento antigo: a lista inteira.
+      const prefixoFiltros = filtrosQuery ? `${filtrosQuery}&` : ''
+      const resposta = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/search?${prefixoFiltros}limit=200`, {
         credentials: 'include',
       })
       if (resposta.status === 401) {
@@ -189,7 +203,8 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
 
   function irPara(indice: number) {
     const alvo = lista[indice]
-    if (alvo) router.push(`/visualizar/${alvo.curation_id}`)
+    // leva os mesmos filtros adiante, para a navegacao seguir no conjunto filtrado
+    if (alvo) router.push(`/visualizar/${alvo.curation_id}${filtrosQuery ? `?${filtrosQuery}` : ''}`)
   }
 
   // Anexa o SeriesInstanceUID da serie selecionada na coluna de series ao
@@ -203,7 +218,12 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
   // visor nativo: o estudo vem de dentro do viewer_url; a serie e a selecionada
   const estudoNativo = estudoDaUrl(imagem?.viewer_url ?? null)
   const serieNativo = serieSelecionada?.series_instance_uid ?? null
-  const podeNativo = !!estudoNativo
+  // 21/12/2026 (C-1, convergência OHIF->Nativo): o visor Nativo agora também
+  // exibe o VOLUMÉTRICO (TC/RM) — passa os cortes com a barra de rolagem. Antes
+  // o volumétrico forçava o OHIF; agora o Nativo é o padrão também nele. O OHIF
+  // segue a um clique (alternador) e na Estação há o 3D completo.
+  const podeNativo = !!estudoNativo && !!imagem
+  const nativo = nativoManual ?? podeNativo
 
   if (semConexao) return <AvisoSemConexao aoTentar={tentarDeNovo} ocupado={verificando} />
   // antes de o servidor confirmar a sessao, nada restrito (anexos, edicao) e
@@ -246,7 +266,7 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
               podeProxima={podeProxima}
               onAnterior={() => irPara(indiceAtual - 1)}
               onProxima={() => irPara(indiceAtual + 1)}
-              onVoltar={() => router.back()}
+              onVoltar={() => router.push(`/pesquisa${filtrosQuery ? `?${filtrosQuery}` : ''}`)}
             />
           )}
 
@@ -265,7 +285,10 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
                   largura minima garantida pra imagem nao ficar pequena -
                   em telas mais estreitas a linha toda rola na horizontal
                   em vez de espremer o visualizador. */}
-              <div className="flex flex-1 flex-col gap-4 overflow-x-auto lg:flex-row lg:items-start">
+              {/* 18/12: lado a lado so a partir de xl (>=1280px); abaixo disso
+                  empilha em 1 coluna, senao o visualizador (min 480px) + a
+                  ficha estouravam a largura e cortavam a direita (auditoria #3) */}
+              <div className="flex flex-1 flex-col gap-4 overflow-x-auto xl:flex-row xl:items-start">
                 {/* COLUNA - Exames encontrados na pesquisa (clicar abre
                     outro exame, alem dos botoes Caso anterior/Proximo). */}
                 <ColunaEstudos
@@ -317,7 +340,7 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
                       {podeNativo && (
                         <button
                           type="button"
-                          onClick={() => setNativo((v) => !v)}
+                          onClick={() => setNativoManual(!nativo)}
                           aria-pressed={nativo}
                           title={nativo ? tVisualizador('usarOhif') : tVisualizador('usarNativo')}
                           className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors ${
@@ -351,11 +374,18 @@ export default function VisualizarImagemPage({ params }: { params: Promise<{ id:
                       </button>
                     </div>
                     {nativo && podeNativo ? (
-                      <div className="h-full min-h-[78vh] w-full flex-1">
+                      <div className="w-full flex-1">
+                        {/* 18/12 (auditoria #1): ALTURA DEFINIDA no visor nativo.
+                            O h-full/min-h-[78vh] "desabava" para 0 aqui (altura
+                            percentual dentro de um item flex nao resolve), e a
+                            imagem decodificava mas ficava preta por nao ter
+                            espaco vertical. Em tela cheia a <section> ja tem
+                            altura definida, entao h-full volta a valer. */}
                         <VisualizadorNativo2D
                           key={`nativo-${imagem.curation_id}-${serieNativo ?? 'auto'}`}
                           estudo={estudoNativo!}
                           serie={serieNativo}
+                          className={telaCheia ? 'h-full w-full' : 'h-[78vh] w-full'}
                         />
                       </div>
                     ) : viewerUrlComSerie ? (

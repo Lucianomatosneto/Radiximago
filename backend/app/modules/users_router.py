@@ -11,7 +11,7 @@ from typing import Literal, Optional
 from app.core.database import get_db
 from app.core.security import gerar_hash_senha
 from app.core.politica_senha import problema_na_senha
-from app.core.limites import Email, Instituicao, InstituicaoLida, Nome, Senha, TextoMedio
+from app.core.limites import Email, Instituicao, InstituicaoLida, Nome, Senha, TextoCurto, TextoMedio
 from app.core.email import enviar_email_acesso_aprovado, enviar_email_acesso_rejeitado
 from app.modules.users import User, UserRole, perfil_texto
 from app.modules.auth import exigir_perfis, obter_usuario_atual, PERFIS_ADMIN
@@ -637,3 +637,39 @@ def atualizar_usuario(
     db.commit()
     db.refresh(usuario)
     return usuario
+
+class DefinirPlano(BaseModel):
+    plano: TextoCurto  # "free" | "pago" (validado no endpoint)
+
+
+@router.patch("/{user_id}/plano")
+def definir_plano(
+    user_id: int,
+    dados: DefinirPlano,
+    autor: User = Depends(exigir_perfis(UserRole.administrador)),
+    db: Session = Depends(get_db),
+):
+    """20/12/2026 (Fluxo de Acesso v6): o administrador define o PLANO de um
+    usuario (free | pago). Util para gestao manual e para testar as cotas
+    enquanto o pagamento automatico (PR 2) nao esta no ar. 'plano_desde' ancora
+    o calculo mensal da cota do Free, e so e definido ao ENTRAR no Free."""
+    from app.modules.planos import PLANOS_VALIDOS
+    if dados.plano not in PLANOS_VALIDOS:
+        raise HTTPException(
+            status_code=422,
+            detail="Plano invalido. Use 'free', 'pago' ou 'workstation'.",
+        )
+    alvo = db.get(User, user_id)
+    if alvo is None or alvo.excluido:
+        raise HTTPException(status_code=404, detail="Usuario nao encontrado.")
+    anterior = alvo.plano
+    alvo.plano = dados.plano
+    if dados.plano == "free" and alvo.plano_desde is None:
+        alvo.plano_desde = datetime.now(timezone.utc)
+    db.add(AuditLog(
+        usuario_id=autor.id, acao="plano_alterado", entidade="user", entidade_id=alvo.id,
+        resultado="sucesso", detalhes=f"Plano de {alvo.email}: {anterior} -> {dados.plano}.",
+    ))
+    db.commit()
+    db.refresh(alvo)
+    return {"id": alvo.id, "plano": alvo.plano, "plano_desde": alvo.plano_desde}

@@ -30,7 +30,14 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.modules.audit_logs import AuditLog
-from app.modules.auth import PERFIS_ADMIN, PERFIS_CURADORIA, PERFIS_CURADORIA_ESCRITA, exigir_perfis, obter_usuario_atual
+from app.modules.auth import (
+    PERFIS_ADMIN,
+    PERFIS_CURADORIA,
+    PERFIS_CURADORIA_ESCRITA,
+    PERFIS_FICHA_LEITURA,
+    exigir_perfis,
+    obter_usuario_atual,
+)
 from app.modules.terminologia.importacao import edicao_ativa
 from app.modules.terminologia.modelo import (ArquivoImportado, Conceito, Descritor, DescritorTexto, Fonte, Importacao,
                                              NotaEscopo)
@@ -451,12 +458,17 @@ def concordancia(
 # Pedido do Luciano: ao marcar um achado, o curador ve o descritor oficial do
 # DeCS ligado a cada termo (codigo e nome) e pode procurar tambem pelo nome
 # oficial em en/es/fr. Escolhe-se sempre o TERMO DO RADIX (vocabulario
-# controlado); o DeCS aparece como referencia. So perfis de curadoria e so
-# os descritores ja ligados (nunca o vocabulario inteiro - licenca).
+# controlado); o DeCS aparece como referencia. So os descritores ja ligados
+# (nunca o vocabulario inteiro - licenca BIR-DIR-317/26), e so com login.
+# 18/12/2026 (pedido do Luciano): o PROFESSOR tambem ve esses descritores ao
+# abrir a ficha de um achado (PainelAchadosFicha). Por isso usa-se
+# PERFIS_FICHA_LEITURA (admin, suporte, curador, professor) em vez de
+# PERFIS_CURADORIA. Continua SO LEITURA e SO dos descritores ja ligados -
+# nao amplia o acesso ao vocabulario inteiro nem fere a licenca.
 
 @router.get("/descritores-ligados")
 def descritores_ligados(
-    usuario: User = Depends(exigir_perfis(*PERFIS_CURADORIA)),
+    usuario: User = Depends(exigir_perfis(*PERFIS_FICHA_LEITURA)),
     db: Session = Depends(get_db),
 ):
     edicao = edicao_ativa(db, SIGLA)

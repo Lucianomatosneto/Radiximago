@@ -213,12 +213,17 @@ def _alturas(vol: Volume, passo: float) -> np.ndarray:
 
 
 # --------------------------------------------------------------------- panoramica
-def panoramica(vol: Volume, pontos_mm, espessura_mm: float = 10.0, passo_mm: float | None = None) -> tuple[np.ndarray, float]:
+def panoramica(vol: Volume, pontos_mm, espessura_mm: float = 10.0, passo_mm: float | None = None,
+               modo: str = "media") -> tuple[np.ndarray, float]:
     """Imagem panoramica [linhas = altura, colunas = ao longo da arcada] e o
-    tamanho do pixel (mm). Cada pixel = media da faixa de `espessura_mm`
-    perpendicular a arcada."""
+    tamanho do pixel (mm). Cada pixel projeta a faixa de `espessura_mm`
+    perpendicular a arcada, em unidades Hounsfield: `media` (padrao, media da
+    faixa), `mip` (maior valor - realca esmalte, osso e implantes) ou `minip`
+    (menor valor - realca ar e espacos)."""
     if not (ESPESSURA_MIN <= espessura_mm <= ESPESSURA_MAX):
         raise ValueError(f"Espessura deve ficar entre {ESPESSURA_MIN} e {ESPESSURA_MAX} mm.")
+    if modo not in MODOS_FAIXA:
+        raise ValueError("Modo da faixa desconhecido (use media, mip ou minip).")
     passo = _passo_padrao(vol, passo_mm)
     pos, normais = _curva_no_volume(vol, pontos_mm, passo)
     zs = _alturas(vol, passo)
@@ -232,7 +237,12 @@ def panoramica(vol: Volume, pontos_mm, espessura_mm: float = 10.0, passo_mm: flo
         ys = pos[c0:c1, 1, None] + normais[c0:c1, 1, None] * t[None, :]
         z = np.broadcast_to(zs[:, None, None], (len(zs),) + xs.shape)
         valores = amostrar(vol, z, np.broadcast_to(ys, z.shape), np.broadcast_to(xs, z.shape))
-        img[:, c0:c1] = valores.mean(axis=2)
+        if modo == "mip":
+            img[:, c0:c1] = valores.max(axis=2)
+        elif modo == "minip":
+            img[:, c0:c1] = valores.min(axis=2)
+        else:
+            img[:, c0:c1] = valores.mean(axis=2)
     return img, passo
 
 

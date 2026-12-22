@@ -141,14 +141,19 @@ describe('link de convite (pedido do video, 22/11/2026)', () => {
       'POST /grupos/3/link-convite': { corpo: { codigo: 'codigoXYZ_123', expira_em: '2026-11-29T12:00:00+00:00' } },
       'DELETE /grupos/3/link-convite': { corpo: { mensagem: 'ok' } },
     })
-    await usuario.click(within(cartao('Turma A')).getByRole('button', { name: 'Link de convite' }))
-    await usuario.click(await within(cartao('Turma A')).findByRole('button', { name: 'Gerar link de convite' }))
-    const campo = (await within(cartao('Turma A')).findByRole('textbox', { name: 'Link de convite do grupo' })) as HTMLInputElement
+    // sob carga a lista pode renderizar um instante depois: procura o cartao
+    // sempre esperando (mesmo padrao do teste da consulta atrasada, abaixo),
+    // em vez de um getByRole sincrono que corre com o re-render
+    const turmaA = () => waitFor(() => cartao('Turma A'))
+    await usuario.click(within(await turmaA()).getByRole('button', { name: 'Link de convite' }))
+    await usuario.click(await within(await turmaA()).findByRole('button', { name: 'Gerar link de convite' }))
+    const campo = (await within(await turmaA()).findByRole('textbox', { name: 'Link de convite do grupo' })) as HTMLInputElement
     expect(campo.value).toBe(`${window.location.origin}/grupos/entrar?c=codigoXYZ_123`)
-    expect(within(cartao('Turma A')).getByText(/Vale até/)).toBeTruthy()
-    await usuario.click(within(cartao('Turma A')).getByRole('button', { name: 'Cancelar link' }))
+    expect(within(await turmaA()).getByText(/Vale até/)).toBeTruthy()
+    await usuario.click(within(await turmaA()).getByRole('button', { name: 'Cancelar link' }))
     await waitFor(() => expect(servidor.alteracoes().map((a) => `${a.metodo} ${a.caminho}`)).toEqual(['POST /grupos/3/link-convite', 'DELETE /grupos/3/link-convite']))
-    expect(within(cartao('Turma A')).queryByRole('textbox', { name: 'Link de convite do grupo' })).toBeNull()
+    // o campo some so depois do DELETE resolver e re-renderizar: espera, nao assert sincrono
+    await waitFor(() => expect(within(cartao('Turma A')).queryByRole('textbox', { name: 'Link de convite do grupo' })).toBeNull())
   })
 
   // 23/11/2026: o teste acima falhava de vez em quando no computador
