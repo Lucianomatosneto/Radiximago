@@ -1,0 +1,29 @@
+{
+  "id": "RDX-039",
+  "titulo": "Nova tela: levar as ferramentas atuais para os seis modos",
+  "descricao": "Texto completo: claude/workstation/WORKSTATION-2.md no Projeto, item Etapa 2, modos.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-038"
+  ],
+  "criterios": [
+    "toda ferramenta de hoje e alcancavel no modo certo"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T20:02:32+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
