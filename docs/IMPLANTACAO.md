@@ -249,6 +249,12 @@ Termina com "ENSAIO APROVADO" ou lista os `[ERRO]`.
 
 - O serviço `radix-backup` grava, uma vez por dia, uma cópia do banco e das
   imagens em `~/radiximago/backups` (mantém as 14 mais recentes).
+- Se o banco não responder (por exemplo, ainda ligando), o serviço espera até 5
+  minutos e depois tenta copiar **só o banco** a cada 15 minutos, até conseguir.
+  Enquanto isso, o registro mostra `Backup INCOMPLETO`. Para conferir:
+  `docker logs radix-backup --tail 30`.
+- Depois de atualizar o `scripts/backup.sh`, reinicie o serviço para ele usar o
+  arquivo novo (isso também faz uma cópia na hora): `docker compose restart radix-backup`.
 - Essa cópia fica **no mesmo servidor**. Ative também o **backup semanal da
   Hostinger** (hPanel → VPS → Backups) e, de vez em quando, baixe uma cópia
   para o seu computador:
