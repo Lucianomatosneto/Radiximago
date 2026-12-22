@@ -1,0 +1,30 @@
+{
+  "id": "RDX-040",
+  "titulo": "Nova tela: Segmentar nos mesmos quadros",
+  "descricao": "Texto completo: claude/workstation/WORKSTATION-2.md no Projeto, item Etapa 2, Segmentar.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-039",
+    "RDX-031"
+  ],
+  "criterios": [
+    "pintar nos tres planos com o mesmo corte, zoom e janela"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T20:02:36+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
