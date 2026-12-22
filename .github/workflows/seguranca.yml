@@ -1,6 +1,7 @@
 # SEGURANÇA — Gitleaks (segredos no histórico), pip-audit e npm audit (bibliotecas),
-# Semgrep (análise do código). Por enquanto INFORMATIVO: os resultados vão para os
-# relatórios e para a Auditoria; não bloqueiam o desenvolvimento enquanto a linha de base é tratada.
+# Semgrep (análise do código). Desde 22/12/2026 REPROVA quando há falha grave
+# (auditoria/scripts/barrar_falhas_graves.py). Exceções com motivo e prazo:
+# auditoria/config/excecoes_seguranca.json.
 name: Segurança
 
 on:
@@ -15,7 +16,6 @@ jobs:
   seguranca:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
         with:
@@ -106,3 +106,10 @@ jobs:
           name: seguranca
           path: relatorios/
           if-no-files-found: ignore
+
+      # por ultimo, para os relatorios ficarem guardados mesmo quando reprova
+      - name: Barrar falhas graves
+        if: always()
+        run: |
+          set -o pipefail
+          python auditoria/scripts/barrar_falhas_graves.py relatorios | tee -a "$GITHUB_STEP_SUMMARY"

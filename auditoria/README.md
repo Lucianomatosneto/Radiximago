@@ -26,7 +26,7 @@ Inventário e validação de cada ferramenta: [`INVENTARIO.md`](INVENTARIO.md).
 | `testes-frontend.yml` | Testes do projeto, Vitest, build de produção | PR, manual | **Sim** |
 | `testes-e2e.yml` | Playwright (navegador real, telas públicas) | PR, manual | **Sim** |
 | `qualidade.yml` | Ruff, Mypy, ESLint, TypeScript | PR, manual | Só o TypeScript |
-| `seguranca.yml` | Gitleaks, pip-audit, npm audit, Semgrep | PR, manual | Não (por enquanto) |
+| `seguranca.yml` | Gitleaks, pip-audit, npm audit, Semgrep | PR, manual | **Sim**, nas falhas graves (`scripts/barrar_falhas_graves.py`; exceções com motivo e prazo em `config/excecoes_seguranca.json`) |
 | `desempenho.yml` | k6 (carga gradual) e Lighthouse | manual | Não |
 | `zap-passivo.yml` | OWASP ZAP, só observação | **só manual** | Não |
 | `sonarcloud.yml` | SonarCloud (opcional) | manual, semanal | Não |
