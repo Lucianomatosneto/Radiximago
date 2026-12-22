@@ -5,7 +5,7 @@
   "prioridade": "P0",
   "categoria": "github",
   "nivel": 3,
-  "estado": "backlog",
+  "estado": "aguardando_autorizacao",
   "depende_de": [],
   "criterios": [
     "as 7 verificacoes sao exigidas pelo GitHub"
@@ -22,6 +22,11 @@
       "quando": "2026-12-22T16:38:12+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-22T16:39:56+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "aguardando_autorizacao: passo a passo enviado em 22/12"
     }
   ]
 }
