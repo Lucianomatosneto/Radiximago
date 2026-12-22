@@ -1,0 +1,27 @@
+{
+  "id": "RDX-063",
+  "titulo": "Pintura: ajustes menores do teste de 22/12",
+  "descricao": "Aviso de criar estrutura em corte que ja tem, ajuda por cima da lista e numero da ficha na tela. Texto completo no Projeto: claude/workstation/CORRECOES_pintura_tomografia_2026-12-22.md. Confirmar a causa no codigo antes de mudar.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "os tres ajustes conferidos em janela de 1278 x 808"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T21:37:33+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
