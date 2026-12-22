@@ -20,8 +20,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { Camera, FileUp, Images, Send } from 'lucide-react'
-import TipoExameEnvio from '../../components/envios/TipoExameEnvio'
 import EnvioFotoCelular from '../../components/envios/EnvioFotoCelular'
+import MiniaturaAmpliavel from '../../components/envios/MiniaturaAmpliavel'
 import Sidebar from '../../components/Sidebar'
 import Topbar from '../../components/Topbar'
 import SeletorPessoasGrupos, { type Pessoa } from '../../components/envios/SeletorPessoasGrupos'
@@ -65,7 +65,6 @@ export default function EnviarImagemPage() {
   const [analistas, setAnalistas] = useState<Analista[]>([])
   const [analistaId, setAnalistaId] = useState('')
   const [nota, setNota] = useState('')
-  const [tipoExame, setTipoExame] = useState('')
   const [pessoas, setPessoas] = useState<Pessoa[]>([])
   const [grupos, setGrupos] = useState<number[]>([])
   const [enviando, setEnviando] = useState(false)
@@ -127,12 +126,13 @@ export default function EnviarImagemPage() {
       const dados = new FormData()
       dados.append('arquivo', arquivo)
       dados.append('destino', destino)
-      if (tipoExame) dados.append('tipo_radiografia', tipoExame)
       if (destino === 'analise') {
         dados.append('analista_id', analistaId)
         if (nota.trim()) dados.append('nota', nota.trim())
       }
-      if (!ehEstudante) {
+      // 20/12/2026 (v6 Secao 5): o aluno tambem envia a pessoas/grupos (a imagem
+      // vai anonimizada pelo backend). So nao vale junto com "enviar para analise".
+      if (!ehEstudante || destino !== 'analise') {
         if (pessoas.length) dados.append('pessoas', pessoas.map((p) => p.id).join(','))
         if (grupos.length) dados.append('grupos', grupos.join(','))
       }
@@ -222,7 +222,7 @@ export default function EnviarImagemPage() {
               </button>
               <button type="button" onClick={() => setModoFoto('galeria')} data-teste="entrada-galeria"
                       className="flex flex-col items-center gap-1.5 rounded-xl border-2 border-dashed border-base-border px-3 py-4 text-sm font-medium text-ink transition hover:border-brand hover:bg-brand/5">
-                <Images aria-hidden="true" className="h-6 w-6 text-brand" /> {t('foto.escolherGaleria')}
+                <Images aria-hidden="true" className="h-6 w-6 text-brand" /> {t('foto.escolherComputador')}
               </button>
               <button type="button" onClick={() => entradaArquivo.current?.click()} data-teste="entrada-dicom"
                       className="flex flex-col items-center gap-1.5 rounded-xl border-2 border-dashed border-base-border px-3 py-4 text-sm font-medium text-ink transition hover:border-brand hover:bg-brand/5">
@@ -238,8 +238,9 @@ export default function EnviarImagemPage() {
                 {arquivos.map((a, i) => (
                   <li key={`${a.name}-${i}`} className="item-lista overflow-hidden !p-0 text-xs">
                     {previas[i] ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={previas[i]} alt={a.name} className="h-24 w-full object-cover" />
+                      <div className="h-24 w-full">
+                        <MiniaturaAmpliavel src={previas[i]} alt={a.name} moldura={false} />
+                      </div>
                     ) : (
                       <div className="flex h-24 items-center justify-center text-ink-3">DICOM</div>
                     )}
@@ -252,8 +253,6 @@ export default function EnviarImagemPage() {
                 ))}
               </ul>
             )}
-
-            <TipoExameEnvio id="tipo-exame" valor={tipoExame} aoMudar={setTipoExame} className={campo} />
 
             {/* PARA ONDE VAI: quatro caixas uma embaixo da outra - fila de
                 curadoria, só para mim, grupos e pessoas (pedido 16/12/2026) */}
@@ -269,8 +268,11 @@ export default function EnviarImagemPage() {
                     </span>
                   </label>
                 ))}
-                {!ehEstudante && (
+                {(!ehEstudante || destino !== 'analise') && (
                   <SeletorPessoasGrupos emCaixas pessoas={pessoas} grupos={grupos} aoMudar={(p, g) => { setPessoas(p); setGrupos(g) }} />
+                )}
+                {ehEstudante && destino !== 'analise' && (pessoas.length > 0 || grupos.length > 0) && (
+                  <p className="text-xs text-ink-2">{t('avisoAnonimizaAluno')}</p>
                 )}
               </div>
             </fieldset>

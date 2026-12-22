@@ -23,12 +23,14 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Clapperboard,
   ArrowLeft, ArrowUpRight, Camera, LogOut, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, Columns3, Contrast, Crosshair, Expand, Keyboard, LayoutGrid,
   LayoutPanelLeft, Maximize2, Minimize2, Move, PanelRightClose, PanelRightOpen, RotateCcw, Ruler, Scan, Shrink, Square,
-  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, Undo2, Redo2, Wand2, Activity, SquareStack, Rotate3d, Scissors, Spline, FolderOpen, Star, GraduationCap, Bone, Shapes, FileText, Download, X, PanelTopOpen, Eye, EyeOff, Play, Pause, type LucideIcon,
+  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, Undo2, Redo2, Wand2, Activity, SquareStack, Rotate3d, Scissors, Spline, FolderOpen, Star, GraduationCap, Bone, Shapes, FileText, Download, X, PanelTopOpen, Eye, EyeOff, Play, Pause, Paintbrush, type LucideIcon,
 } from 'lucide-react'
 import { useConfirmacao } from '../useConfirmacao'
 import { Pilula, Secao } from './partes'
 import MelhoresMomentos from './MelhoresMomentos'
 import EstruturasNo3d from './EstruturasNo3d'
+import MarcadorTomografia from '../curadoria/MarcadorTomografia'
+import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
 import PreviaCorte2d from './PreviaCorte2d'
 import PastaPessoal, { type ItemPasta } from './PastaPessoal'
 import MiniaturasGeradas from './MiniaturasGeradas'
@@ -394,6 +396,9 @@ export interface PropsEstacao {
   onVoltar: () => void
   /** curador e administrador: gerar serie nova pela angulacao (etapa 1b) */
   podeGerarSerie?: boolean
+  /** PLANO (21/12/2026): a volumetria/3D é do plano Workstation.
+   *  default true (equipe/curadoria); a página da Estação passa o valor real. */
+  podeVolumetria?: boolean
   /** 04/12/2026 (Estacao como tela da tomografia): aberta pelo visualizador,
    *  recebe a barra de acoes (Imprimir, Baixar, Minhas imagens, Enviar)... */
   barraAcoes?: ReactNode
@@ -405,6 +410,13 @@ export interface PropsEstacao {
   rotuloVoltar?: string
   /** ficha da curadoria: as estruturas pintadas podem entrar no 3D (05/12/2026) */
   curationId?: number
+  /** MODO PAINT DA ESTAÇÃO (21/12/2026): id da imagem (para as imagens de corte
+   *  do pintor). Com ele + Workstation, aparece o botão "Pintura" na barra. */
+  orthancReferenceId?: number
+  /** plano Workstation: libera o modo Pintura (apagado+mensagem fora dele) */
+  podeWorkstation?: boolean
+  /** curador: pode publicar a própria pintura pessoal no acervo oficial */
+  podePublicar?: boolean
   /** 05/12/2026 (Curadoria): a Estacao abre DENTRO de outra tela (ocupa o
    *  espaco que receber, sem cobrir a tela toda), sem "Voltar" e sem "Sair" -
    *  a tela de fora tem os dela */
@@ -433,7 +445,12 @@ export function contarCortes(de: number, ate: number, intervalo: number): number
 const CHAVE_GUIA = 'radix-estacao-guia-visto'
 const PASSOS_GUIA = ['quadros', 'linhas', 'mouse', 'ferramentas', 'painel'] as const
 
-export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false, barraAcoes, painelFicha, navegacao, rotuloVoltar, curationId, embutida = false }: PropsEstacao) {
+// MARCADOR DE VERSÃO DAS TELAS (21/12/2026): aparece no cabeçalho da Estação.
+// Serve para confirmar, a olho nu, que o frontend foi reconstruído no deploy.
+// Bump a cada produção que mexe nas telas.
+const VERSAO_TELAS = 'p186'
+
+export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false, podeVolumetria = true, barraAcoes, painelFicha, navegacao, rotuloVoltar, curationId, orthancReferenceId, podeWorkstation = true, podePublicar = false, embutida = false }: PropsEstacao) {
   const t = useTranslations('Estacao')
   const locale = useLocale()
   // letras de orientacao: D/E em portugues; R/L (padrao DICOM) em ingles e espanhol
@@ -451,6 +468,30 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [serie, setSerie] = useState<string | null>(serieInicial ?? null)
   const [erro, setErro] = useState('')
   const [layout, setLayout] = useState<Layout>('quatro')
+  // 21/12/2026: modo PINTURA dentro da Estação (plano Workstation). Cobre a área
+  // com o pintor de tomografia na camada pessoal (com reslice nas outras vistas).
+  const [modoPintura, setModoPintura] = useState(false)
+  const { recado: recadoPlano, avisar: avisarPlano, limpar: limparRecadoPlano } = useRecadoPlano()
+  // ROBUSTEZ (21/12/2026): a Estação resolve o orthanc_reference_id sozinha a
+  // partir do curationId quando a tela que a abriu não o repassa — assim o modo
+  // Pintura aparece em QUALQUER caminho que tenha o curationId, sem depender de
+  // cada tela lembrar de passar o campo. Se vier pelo prop, usa direto.
+  const [refBuscado, setRefBuscado] = useState<number | undefined>(undefined)
+  useEffect(() => {
+    if (orthancReferenceId !== undefined || curationId === undefined) return
+    let cancelado = false
+    fetch(`${process.env.NEXT_PUBLIC_API_URL}/search/${curationId}/serie-info`, { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { orthanc_reference_id?: number } | null) => {
+        if (!cancelado && typeof d?.orthanc_reference_id === 'number') setRefBuscado(d.orthanc_reference_id)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelado = true
+    }
+  }, [orthancReferenceId, curationId])
+  const refEfetivo = orthancReferenceId ?? refBuscado
+  const temPintura = refEfetivo !== undefined && curationId !== undefined
   // linhas de referencia (crosshair) visiveis? (pedido do Luciano, 08/12/2026)
   const [linhasVisiveis, setLinhasVisiveis] = useState(true)
   // A3 (13/12/2026): mostrar sobre a imagem as informacoes de serie/volume
@@ -702,6 +743,19 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const alternarFerramenta = useCallback((nome: NomeFerramenta) => {
     escolher(ferramenta === nome && nome !== 'linhas' ? 'linhas' : nome)
   }, [escolher, ferramenta])
+
+  // 20/12/2026 (frente A, pedido do Luciano): ao abrir a PANORÂMICA, a Estação
+  // fica só no quadro axial (layout 'um'), num corte CENTRAL do bloco de imagens
+  // — é no axial que se marcam os pontos da arcada. Nos demais grupos, só troca
+  // o painel da direita, como antes.
+  const escolherGrupo = useCallback((chave: ChaveGrupo) => {
+    setGrupoPainel(chave)
+    if (chave === 'panoramica') {
+      setLayout('um')
+      setAtivo('axial')
+      requestAnimationFrame(() => cena.current?.irParaCorteCentral?.('axial'))
+    }
+  }, [])
 
   function aplicarJanela(chave: ChaveJanela) {
     setJanela(chave)
@@ -1290,7 +1344,13 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
         )}
         <div className="h-6 w-px bg-white/10" />
         <div className="min-w-0">
-          <h1 className="truncate text-sm font-semibold tracking-tight text-white">{t('titulo')}</h1>
+          <h1 className="truncate text-sm font-semibold tracking-tight text-white">
+            {t('titulo')}
+            {/* marcador de diagnóstico: versão das telas + se o pincel está disponível */}
+            <span aria-hidden="true" className="ml-2 font-mono text-[10px] font-normal text-slate-500" title="Versão das telas / disponibilidade do pincel">
+              {VERSAO_TELAS} · {temPintura ? 'pincel:sim' : 'pincel:não'}
+            </span>
+          </h1>
           <p className="truncate text-[11px] text-slate-400">
             {serieAtual ? t('resumoSerie', { numero: serieAtual.numero ?? '—', cortes: serieAtual.cortes, modalidade: serieAtual.modalidade }) : t('carregando')}
           </p>
@@ -1339,6 +1399,23 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             {barraAcoes}
           </div>
         )}
+        {/* 22/12/2026 (pedido do Luciano): botão PINTURA/Workstation em destaque,
+            no topo à direita, junto dos outros ícones. Apagado fora do plano. */}
+        {temPintura && (
+          <button
+            type="button"
+            aria-pressed={modoPintura}
+            onClick={() => (podeWorkstation ? setModoPintura((v) => !v) : avisarPlano('Workstation'))}
+            aria-label={t('pinturaDica')}
+            title={t('pinturaDica')}
+            className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${FOCO} ${
+              modoPintura ? 'border-brand bg-brand text-white shadow-sm' : 'border-brand/60 text-brand-100 hover:bg-brand/15'
+            } ${podeWorkstation ? '' : BOTAO_APAGADO}`}
+          >
+            <Paintbrush aria-hidden="true" className="h-4 w-4" />
+            <span className="hidden sm:inline">{t('pintura')}</span>
+          </button>
+        )}
         <button type="button" onClick={() => setGuia(0)} aria-label={t('guia.abrir')} title={t('guia.abrir')} className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
           <HelpCircle aria-hidden="true" className="h-4 w-4" />
         </button>
@@ -1364,6 +1441,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
 
       {/* ------------------------------------------------ ferramentas */}
       <nav aria-label={t('ferramentas')} className={`flex flex-col items-center gap-1 overflow-y-auto rounded-2xl py-2 ${vidro}`}>
+        {/* 22/12/2026: o botão PINTURA passou para o topo à direita (pedido do Luciano). */}
         {/* 05/12/2026: desfazer e refazer sempre a vista (antes so no painel de medidas e no Ctrl+Z) */}
         <button type="button" onClick={desfazer} disabled={!historico.desfazer} aria-label={t('desfazerDica')} title={t('desfazerDica')}
           className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent">
@@ -1672,7 +1750,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               {t('acessarRecursos')}
             </button>
           ) : (
-            <GradeDoPainel atual={grupoPainel} aoEscolher={setGrupoPainel} grupos={gruposVisiveis} t={t} medidas={medidas.length} />
+            <GradeDoPainel atual={grupoPainel} aoEscolher={escolherGrupo} grupos={gruposVisiveis} t={t} medidas={medidas.length} />
           )}
           <Grupo chave="ficha" atual={grupoPainel}>
           {painelFicha && (
@@ -2208,7 +2286,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           {/* 05/12/2026 (Documento Mestre 5.3): estruturas pintadas pelo curador
               dentro do 3D, no lugar certo do volume */}
           {curationId !== undefined && (
-            <EstruturasNo3d curationId={curationId} palco={() => cena.current} volumePronto={volume?.carregado ? volume : null} />
+            <EstruturasNo3d curationId={curationId} palco={() => cena.current} volumePronto={volume?.carregado ? volume : null} podeVolumetria={podeVolumetria} />
           )}
           </Grupo>
 
@@ -2355,6 +2433,28 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           {volume?.espacamento && <span>{t('voxelCurto', { mm: numero(Math.min(...volume.espacamento), 2) })}</span>}
         </span>
       </footer>
+      {/* ---- MODO PINTURA (21/12/2026): cobre a Estação com o pintor pessoal ---- */}
+      {modoPintura && temPintura && (
+        <div className="absolute inset-0 z-40 flex flex-col gap-2 rounded-2xl bg-base p-2">
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setModoPintura(false)} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-slate-300 hover:bg-white/10 hover:text-white">
+              <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+              {t('pinturaVoltar3d')}
+            </button>
+            <h2 className="text-sm font-semibold text-white">{t('pintura')}</h2>
+          </div>
+          <div className="min-h-0 flex-1">
+            <MarcadorTomografia
+              orthancReferenceId={refEfetivo as number}
+              curationId={curationId}
+              pessoal
+              podePublicar={podePublicar}
+              podeVolumetria={podeVolumetria}
+            />
+          </div>
+        </div>
+      )}
+      <BannerRecadoPlano recado={recadoPlano} aoFechar={limparRecadoPlano} />
     </div>
   )
 }

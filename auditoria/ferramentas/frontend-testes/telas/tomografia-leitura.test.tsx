@@ -149,6 +149,16 @@ describe('modo desafio', () => {
     expect(corte()).toContain('plano=axial&indice=100')
   })
 
+  // P3-11 (22/12/2026): com 1 lesão o texto dizia "Encontre as 1 lesões".
+  // Agora usa plural e concorda no singular.
+  it('com uma única lesão, usa o singular', async () => {
+    await abrir([LESAO_1, RX])
+    fireEvent.click(screen.getByRole('button', { name: 'Modo desafio' }))
+    expect(
+      screen.getByText('Encontre a lesão marcada pelo curador: passe os cortes e clique onde está cada uma.'),
+    ).toBeTruthy()
+  })
+
   it('palpites, revelar e tentar de novo', async () => {
     await desafio()
     const alvo = screen.getByTestId('camada-desafio')

@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { listarSegmentacoes, type Segmentacao } from '../../lib/segmentacoes'
+import { listarSegmentacoes, listarSegmentacoesPessoais, type Segmentacao } from '../../lib/segmentacoes'
 
 /**
  * Pintura das estruturas nas GRADES (Pesquisa avancada e Compartilhadas
@@ -11,31 +11,34 @@ import { listarSegmentacoes, type Segmentacao } from '../../lib/segmentacoes'
  * a quantidade - total_segmentacoes), e ficam guardadas enquanto a tela
  * estiver aberta.
  */
-export function usePinturaNaGrade() {
+export function usePinturaNaGrade(pessoal = false) {
   const [visiveis, setVisiveis] = useState<number[]>([])
   const [dados, setDados] = useState<Record<number, Segmentacao[]>>({})
   const buscando = useRef(new Set<number>())
+  // 20/12/2026 (PR 2 pintura pessoal): mostra a camada PESSOAL do usuário quando
+  // `pessoal` (não-curador), ou a oficial (curadoria) caso contrário.
+  const listar = pessoal ? listarSegmentacoesPessoais : listarSegmentacoes
 
   const alternar = useCallback((curationId: number) => {
     setVisiveis((lista) => (lista.includes(curationId) ? lista.filter((x) => x !== curationId) : [...lista, curationId]))
     if (buscando.current.has(curationId)) return
     buscando.current.add(curationId)
-    listarSegmentacoes(curationId)
+    listar(curationId)
       .then((itens) => setDados((d) => ({ ...d, [curationId]: itens })))
       .catch(() => buscando.current.delete(curationId))
-  }, [])
+  }, [listar])
 
   // recarrega as mascaras de uma imagem (ex.: depois de pintar no Image Studio)
   // e garante que fiquem visiveis, sem depender do cache do primeiro clique.
   const recarregar = useCallback((curationId: number) => {
-    listarSegmentacoes(curationId)
+    listar(curationId)
       .then((itens) => {
         buscando.current.add(curationId)
         setDados((d) => ({ ...d, [curationId]: itens }))
         setVisiveis((lista) => (lista.includes(curationId) ? lista : [...lista, curationId]))
       })
       .catch(() => {})
-  }, [])
+  }, [listar])
 
   return {
     alternar,

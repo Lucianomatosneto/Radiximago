@@ -418,6 +418,7 @@ def meu_perfil(request: Request, usuario: User = Depends(obter_usuario_atual), d
         "nome": usuario.nome,
         "email": usuario.email,
         "perfil": usuario.perfil,
+        "plano": getattr(usuario, "plano", "pago"),
         "foto_perfil_url": usuario.foto_perfil_url,
         "termos_uso_pendentes": not termos_aceitos(db, usuario),
         "termo_ciencia_pendente": not termo_aceito(db.get(SessaoUsuario, getattr(request.state, "sessao_jti", None) or "")),
