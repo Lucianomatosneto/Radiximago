@@ -385,7 +385,8 @@ it('medidas: escala do DICOM, aviso sem Pixel Spacing e uso educacional (Documen
   painel('Medidas')
   // 06/12/2026 (BUG-02): a escala diz de onde vem (arquivo ou curador)
   await volumeChegou({ pixelArquivoMm: 1 })
-  expect(screen.getByText(/Escala das medidas: do próprio arquivo \(pixel de 1,000 mm\)/)).toBeTruthy()
+  // P1-04 (22/12/2026): escala do arquivo, não conferida -> ressalva de medida provisória
+  expect(screen.getByText(/Medida provisória: escala vinda do arquivo \(pixel de 1,000 mm\)/)).toBeTruthy()
   expect(screen.getByText(/não são validadas para planejamento cirúrgico/)).toBeTruthy()
   await volumeChegou({ semEscalaFisica: true })
   expect(screen.getByRole('alert').textContent).toMatch(/NÃO têm escala garantida/)
