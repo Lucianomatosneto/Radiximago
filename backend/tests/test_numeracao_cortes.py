@@ -1,0 +1,95 @@
+"""
+N2-06 — CONVENÇÃO DE NUMERAÇÃO DOS CORTES AXIAIS (ataque com exame sintético).
+
+O reteste do Luciano achou numeração INVERTIDA entre a Estação (Cornerstone, no
+navegador) e a Pintura/painel de lesões (plano.png, no backend): o mesmo número
+mostrava anatomias de extremos opostos.
+
+Aqui provamos, com valores conhecidos, QUAL é a convenção do BACKEND (a que
+Pintura, painel de lesões, Momentos e Aula usam). Isso fixa o "certo" para o qual
+a Estação terá de se alinhar. O exame sintético tem duas marcas em extremos
+opostos de z, em cantos diferentes:
+  - MARCA_BASE  (z baixo)  no canto (24, 24) do corte;
+  - MARCA_TOPO  (z alto)   no canto (96, 96) do corte.
+
+Resultado esperado e testado:
+  - o backend numera o corte axial por z CRESCENTE (índice 0 = corte mais baixo),
+    então a MARCA_BASE aparece nos índices BAIXOS e a MARCA_TOPO nos ALTOS;
+  - isso vale INDEPENDENTE da ordem que o Orthanc devolve as instâncias (a
+    geometria normaliza pela posição z do DICOM).
+Nenhuma imagem de paciente.
+"""
+
+import io
+
+import numpy as np
+
+from app.modules import orthanc_client
+from app.modules.reconstrucao import fonte
+from tests.exame_sintetico import (
+    ESP,
+    MARCA_BASE,
+    MARCA_TOPO,
+    NZ,
+    cortes_dicom,
+)
+
+# posição das marcas no corte (voxel = pixel de saída, pois o axial não redimensiona)
+PX_BASE = (int(round(MARCA_BASE.cy / ESP)), int(round(MARCA_BASE.cx / ESP)))  # (24, 24)
+PX_TOPO = (int(round(MARCA_TOPO.cy / ESP)), int(round(MARCA_TOPO.cx / ESP)))  # (96, 96)
+I_BASE = sum(MARCA_BASE.indices_z()) // 2   # índice no meio da marca da base
+I_TOPO = sum(MARCA_TOPO.indices_z()) // 2   # índice no meio da marca do topo
+
+
+def _servir_sintetico(monkeypatch, *, ordem="asc"):
+    """Faz o orthanc_client servir o exame sintético. 'desc' devolve as
+    instâncias na ordem inversa, para provar que a geometria normaliza."""
+    mapa, ids = {}, []
+    for i, ds in enumerate(cortes_dicom(com_escala=True)):
+        buf = io.BytesIO()
+        ds.save_as(buf, write_like_original=False)
+        oid = f"id-{i:03d}"
+        mapa[oid] = buf.getvalue()
+        ids.append(oid)
+    if ordem == "desc":
+        ids = ids[::-1]
+    monkeypatch.setattr(orthanc_client, "obter_detalhes_instancia", lambda _id: {"ParentSeries": "serie-sint"})
+    monkeypatch.setattr(orthanc_client, "listar_cortes_ordenados", lambda _s: list(ids))
+    monkeypatch.setattr(orthanc_client, "obter_arquivo_instancia", lambda oid, **k: mapa[oid])
+    monkeypatch.setattr(fonte, "buscar_calibracao", None)  # fator = 1 (sem DB)
+
+
+def _claro(img, pos) -> bool:
+    return img[pos] > 200
+
+
+def _escuro(img, pos) -> bool:
+    return img[pos] < 60
+
+
+def test_backend_numera_axial_por_z_crescente(monkeypatch):
+    _servir_sintetico(monkeypatch, ordem="asc")
+    g = fonte.geometria("exame-sint")
+    assert len(g.ids) == NZ
+    base = fonte.imagem_do_plano(g, "axial", I_BASE)
+    topo = fonte.imagem_do_plano(g, "axial", I_TOPO)
+    # índice BAIXO mostra a marca da BASE (e não a do topo); e vice-versa
+    assert _claro(base, PX_BASE) and _escuro(base, PX_TOPO), (base[PX_BASE], base[PX_TOPO])
+    assert _claro(topo, PX_TOPO) and _escuro(topo, PX_BASE), (topo[PX_TOPO], topo[PX_BASE])
+
+
+def test_numeracao_nao_depende_da_ordem_do_orthanc(monkeypatch):
+    # mesmo quando o Orthanc devolve as instâncias de cima para baixo, a marca da
+    # base continua no índice BAIXO (a geometria reordena por posição z do DICOM)
+    _servir_sintetico(monkeypatch, ordem="desc")
+    g = fonte.geometria("exame-sint")
+    base = fonte.imagem_do_plano(g, "axial", I_BASE)
+    assert _claro(base, PX_BASE) and _escuro(base, PX_TOPO)
+
+
+def test_marcas_estao_em_extremos_opostos():
+    # sanidade do exame: as marcas não se sobrepõem e estão em z opostos
+    b0, b1 = MARCA_BASE.indices_z()
+    t0, t1 = MARCA_TOPO.indices_z()
+    assert b1 < t0, (b1, t0)       # base toda abaixo do topo
+    assert PX_BASE != PX_TOPO      # cantos diferentes do corte
