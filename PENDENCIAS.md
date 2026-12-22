@@ -50,14 +50,14 @@ preto, câmera). Deixo a análise pronta para uma sessão com navegador.
   página de curadoria tiver z maior, cobre o X. Precisa checar no navegador o z
   da ficha e ajustar. A parte do Esc já foi feita (fecha a apresentação).
 
-- **N2-06** numeração invertida Estação×Pintura. O visor (plano.png) numera por
-  `indice` (0-based, exibe +1) e a Estação usa o índice de corte do Cornerstone.
-  "299=mandíbula (Estação) vs 300=seio maxilar (Pintura)" mostra DIREÇÕES OPOSTAS
-  (um topo→base, o outro base→topo) + deslocamento de 1. Alinhar exige saber a
-  ordem real das fatias (ImagePositionPatient) e comparar a imagem renderizada —
-  escolher a direção errada pioraria. Validar com exame sintético no navegador.
-  Onde: backend do plano.png (ordem das fatias) vs motor2d/cena (Cornerstone).
-
+- **N2-06** numeração invertida Estação×Pintura — DIAGNOSTICADO (22/12).
+  Provado por teste que o BACKEND (plano.png: Pintura, lesões, Momentos, Aula)
+  numera o axial por z crescente (índice 0 = corte mais baixo), independente da
+  ordem do Orthanc. A Estação usa o índice nativo do Cornerstone (cena.ts ~1621,
+  `corte = getSliceIndex()+1`). Falta SÓ confirmar no navegador, com o exame
+  sintético (marcas em z opostos), se o Cornerstone está invertido; se estiver,
+  o conserto é 1 linha no axial (ou ordenar os imageIds por z). Procedimento e
+  plano em claude/diretriz-mestra/N2-06_numeracao_cortes_diagnostico_2026-12-22.md.
 - **N2-09** volume com filtro HU leva 9–16 s (meta: ≤2 s após o 1º cálculo).
   Gargalo: `fonte.carregar_volume(g, box)` (segmentacoes_router.py:300) redecodifica
   o DICOM a cada chamada. Plano: cache da SÉRIE decodificada em `reconstrucao.fonte`

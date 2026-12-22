@@ -75,6 +75,27 @@ ESFERA = Esfera(cz=20.0, cy=20.0, cx=20.0, raio=8.0, hu=1500.0)
 CILINDRO = Cilindro(cy=42.0, cx=44.0, raio=8.0, z0=10.0, z1=30.0, hu=1000.0)
 
 
+# MARCAS ASSIMÉTRICAS (N2-06): dois cubinhos em extremos OPOSTOS de z, em cantos
+# DIFERENTES do corte, para a direção da numeração ficar inequívoca no navegador.
+# Na "base" (z baixo) a marca fica no canto superior-esquerdo; no "topo" (z alto),
+# no canto inferior-direito. Assim, olhando um corte, sabe-se qual extremo é.
+@dataclass(frozen=True)
+class Marca:
+    z0: float
+    z1: float
+    cy: float
+    cx: float
+    lado: float
+    hu: float
+
+    def indices_z(self) -> tuple[int, int]:
+        return int(round(self.z0 / ESP)), int(round(self.z1 / ESP))
+
+
+MARCA_BASE = Marca(z0=1.0, z1=3.0, cy=12.0, cx=12.0, lado=6.0, hu=2500.0)   # z baixo
+MARCA_TOPO = Marca(z0=37.0, z1=39.0, cy=48.0, cx=48.0, lado=6.0, hu=2500.0)  # z alto
+
+
 def grade() -> GradeVolume:
     """A grade de voxels do exame (igual à que o backend monta do DICOM)."""
     return GradeVolume(cortes=NZ, linhas=NY, colunas=NX, espacamento=(ESP, ESP, ESP))
@@ -94,6 +115,13 @@ def volume_hu() -> np.ndarray:
         & (zz >= CILINDRO.z0) & (zz <= CILINDRO.z1)
     )
     dados[dentro_cil] = CILINDRO.hu
+    for marca in (MARCA_BASE, MARCA_TOPO):
+        m = marca.lado / 2.0
+        cubo = (
+            (np.abs(yy - marca.cy) <= m) & (np.abs(xx - marca.cx) <= m)
+            & (zz >= marca.z0) & (zz <= marca.z1)
+        )
+        dados[cubo] = marca.hu
     return dados
 
 

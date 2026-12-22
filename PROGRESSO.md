@@ -26,3 +26,4 @@ desligada (só Etapa 2), banco só aditivo, **nada em produção**, exame sinté
 - 2026-12-22 (sessão 2): N2-11 Esc fecha a apresentação da aula (teste aula-exercicio). Parte do X coberto -> PENDENCIAS (z da ficha, navegador).
 - 2026-12-22 (sessão 2): N2-08 feito (front: 3 tentativas + erro com botão; back: CORS nos erros 500/502/503). Próximo: N2-13.
 - 2026-12-22 (sessão 2): EXAME SINTÉTICO criado (teste de aceite nº 1). Gerador reutilizável (esfera e cilindro de volume conhecido, variante "escala errada"), exportação DICOM para o Orthanc, e testes de metrologia (esfera ≤2%, DICOM round-trip). Habilita a validação de N2-04/06/09/13 e render no navegador.
+- 2026-12-22 (sessão 2): N2-06 diagnosticado com o exame sintético. Convenção do backend (z crescente) PROVADA por teste (test_numeracao_cortes). Marcas assimétricas no exame + procedimento de navegador + ponto exato do conserto (cena.ts ~1621). Falta só a confirmação visual.
