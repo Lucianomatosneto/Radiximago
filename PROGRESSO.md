@@ -7,7 +7,7 @@ desligada (só Etapa 2), banco só aditivo, **nada em produção**, exame sinté
 
 ## Etapa 1 — correções obrigatórias
 ### Graves
-- [ ] N1-01 pintura some ao reabrir (ligar à série + arquivar em vez de cascata)
+- [x] N1-01 pintura some ao reabrir — ficha com pintura pessoal não é mais apagada pelo soltar (teste-primeiro; 302 testes de curadoria ok)
 - [ ] N1-02 imagem esticada ~4× após Panorâmica→2×2
 - [ ] N1-03 rótulo "Coronal" sobre axial no carregamento lento
 - [ ] N1-04 marca "não calibrado" em todo mm/mm²/mm³ e no STL, em todas as telas
@@ -18,3 +18,4 @@ desligada (só Etapa 2), banco só aditivo, **nada em produção**, exame sinté
 
 ## Log
 - 2026-12-22: isolamento criado (ramo + marca). Início do N1-01.
+- 2026-12-22: N1-01 FEITO (guarda no /soltar). Próximo: N1-02.

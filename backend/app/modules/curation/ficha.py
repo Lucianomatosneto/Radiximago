@@ -10,6 +10,7 @@ from app.modules.auth import exigir_perfis, PERFIS_FICHA_ESCRITA
 from app.modules.users import User
 from app.modules.orthanc_references import DestinoImagem, OrthancReference
 from app.modules.curations import Curation, CurationHistory, StatusCuradoria, TipoRadiografia
+from app.modules.segmentacoes_pessoais import SegmentacaoPessoal
 from app.modules.vocabulario import CurationTermo, TermoVocabulario
 from app.modules.achados import Achado, ErroTecnico, regiao_e_origem
 from app.modules.curations import AlteracaoObservada
@@ -522,11 +523,19 @@ def soltar_ficha_nao_salva(
     curador reabrir (requisito 5.2). Idempotente: devolve 204 de qualquer jeito.
     """
     ficha = db.query(Curation).filter(Curation.id == curation_id).first()
+    # N1-01 (22/12/2026): se o usuário PINTOU (camada pessoal), NÃO apagar a ficha
+    # — a pintura é ligada à ficha com CASCADE e se perderia, e ao reabrir surgiria
+    # uma ficha nova. Nesse caso a ficha representa trabalho do usuário, então ela
+    # fica (ele reabre a mesma). A imagem só volta à fila quando não há pintura.
+    tem_pintura_pessoal = (
+        db.query(SegmentacaoPessoal.id).filter(SegmentacaoPessoal.curation_id == curation_id).first() is not None
+    )
     if (
         ficha is not None
         and ficha.curador_id == usuario.id
         and ficha.status in STATUS_EDITAVEIS
         and ficha.salvo_em is None
+        and not tem_pintura_pessoal
     ):
         # uma ficha nunca salva so tem o historico de criacao; apaga isso e a
         # ficha (as demais tabelas ligadas ou tem CASCADE ou nao existem ainda).

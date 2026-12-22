@@ -12,8 +12,10 @@ Regra de negocio:
 """
 
 from app.modules.curations import Curation, StatusCuradoria
+from app.modules.segmentacoes_pessoais import SegmentacaoPessoal
 from app.modules.users import UserRole
 from tests.conftest import cabecalho_auth, obter_token
+from tests.test_segmentacoes import _nova as _nova_pintura
 
 
 def _abrir(client, token, referencia_id):
@@ -118,6 +120,37 @@ def test_soltar_apaga_ficha_nao_salva(client, db, criar_usuario, criar_referenci
     # a imagem voltou a fila: da pra abrir de novo (criar outra ficha)
     novo_id = _abrir(client, token, referencia.id)
     assert novo_id != curation_id
+
+
+def test_soltar_nao_apaga_ficha_com_pintura_pessoal(client, db, criar_usuario, criar_referencia):
+    """N1-01 (22/12/2026): se o curador PINTOU (pintura pessoal) e sai sem salvar
+    a ficha, o soltar NÃO pode apagá-la — a pintura se perderia pelo CASCADE e, ao
+    reabrir, surgiria uma ficha nova (número diferente). A ficha e a pintura ficam,
+    e reabrir devolve a MESMA ficha."""
+    usuario = criar_usuario(perfil=UserRole.curador)
+    token = obter_token(client, usuario.email)
+    referencia = criar_referencia()
+    curation_id = _abrir(client, token, referencia.id)
+
+    # o curador pinta nessa ficha (camada pessoal), sem "Salvar" a ficha
+    r = client.post(
+        f"/segmentacoes-pessoais/ficha/{curation_id}",
+        headers=cabecalho_auth(token),
+        json=_nova_pintura(),
+    )
+    assert r.status_code in (200, 201), r.text
+
+    # sai sem salvar -> soltar
+    resposta = client.post(f"/curation/{curation_id}/soltar", headers=cabecalho_auth(token))
+    assert resposta.status_code == 204, resposta.text
+
+    db.expire_all()
+    # a ficha CONTINUA (tem trabalho do usuário)
+    assert db.query(Curation).filter(Curation.id == curation_id).first() is not None
+    # a pintura CONTINUA
+    assert db.query(SegmentacaoPessoal).filter_by(curation_id=curation_id).count() == 1
+    # reabrir devolve a MESMA ficha (mesmo número)
+    assert _abrir(client, token, referencia.id) == curation_id
 
 
 def test_soltar_nao_apaga_ficha_salva(client, db, criar_usuario, criar_referencia):
