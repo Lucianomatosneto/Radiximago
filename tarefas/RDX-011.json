@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "seguranca",
   "nivel": 3,
-  "estado": "backlog",
+  "estado": "aguardando_autorizacao",
   "depende_de": [],
   "criterios": [
     "nenhuma credencial valida fora do lugar previsto"
@@ -22,6 +22,11 @@
       "quando": "2026-12-22T16:38:25+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-22T16:40:00+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "aguardando_autorizacao: preparar lista e pedir autorizacao"
     }
   ]
 }
