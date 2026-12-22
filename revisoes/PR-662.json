@@ -1,0 +1,35 @@
+[
+  {
+    "pr": 662,
+    "sha": "fe5222189be67dc80c22a482cfe3b4e2ec18e8cf",
+    "autor": "Rodada Workstation 2026-12-22 20h",
+    "revisor": "Revisor separado PR 662",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O caso principal funciona: em navegador de verdade, 10 saídas em cada tela (troca de endereço, atualizar, fechar a aba), com envio de 2,5 s, deram 10 avisos e 10 traços recuperados por tela. Mas o pedido 'nenhum traço se perde sem aviso' não é atendido em outros caminhos (achados 1 a 5), o primeiro traço de estrutura nova não é reenviado sozinho (achado 6) e, saindo por link interno, uma falha posterior não mostra nada (achado 7).",
+      "arquitetura": "A fila única por estrutura, fora do componente, é uma boa escolha e não repete algo existente. O ponto fraco: a pintura em conflito e o traço novo usam a mesma chave no navegador e na fila, então um apaga o outro.",
+      "seguranca": "A chave separa usuário, camada e ficha; o teste do autor com outra pessoa passou. Não guarda imagem, nome nem e-mail. Falta prazo: se o exame não for reaberto, a pintura fica no navegador sem limite, inclusive em computador compartilhado, e o documento de privacidade não diz isso.",
+      "desempenho": "A espera de 0,4 s da varinha saiu: cada passo do controle de tolerância agora gera a imagem da máscara e grava no navegador. A fila junta os envios, não esse trabalho. Lido no código, não medido.",
+      "qualidade": "Código claro e comentado. Os erros de envio são tratados, mas a pergunta de conflito não é atualizada depois de um traço novo e o texto culpa mudança ou recusa mesmo quando foi falha de rede.",
+      "testes": "Desfiz partes da correção. Sem guardar, sem avisar, sem reenviar, reenviando em conflito ou sem usar a fila na remontagem, os testes falham, como devem. Continuam passando sem: recarregar após 'usar', recarregar após 'descartar', redesenhar na recarga, salvar a varinha na hora, perguntar quando o reenvio falha e trocar beforeunload por pagehide na Curadoria. Essas 6 partes estão sem prova.",
+      "regressoes": "vitest completo: 2370 testes passaram em 154 arquivos; tsc sem erros. Regressão real: abrir o exame em uma segunda aba agora grava no servidor e pode apagar traço já confirmado (achado 1). A mudança para pagehide na Curadoria parece correta na leitura, e o servidor não apaga ficha com pintura; não foi executada."
+    },
+    "achados": [
+      "1. GRAVE. Duas abas: traço já confirmado (✓) é apagado sem aviso. Repetir (navegador real): aba A pinta o traço 1 com rede lenta; abrir a aba B no mesmo exame; a B acha o traço guardado e o reenvia; a A pinta o traço 2 e recebe ✓; o reenvio da B chega depois. Resultado: o servidor fica só com o traço 1. A aba B não pintou nada. O traço pode ser de uma aba ainda viva; é preciso coordenar as abas ou recusar no servidor a gravação com versão antiga.",
+      "2. GRAVE. 'Descartar' joga fora traço novo. Repetir: com a pergunta de conflito na tela e rede lenta, pintar dois traços e clicar em Descartar. A fila inteira da estrutura é apagada: o segundo traço nunca é enviado, some da tela e do navegador, e o aviso de saída é desligado com envio no ar. Com um só traço, ele chega ao servidor, mas a tela não o mostra.",
+      "3. GRAVE. Pintar sem responder à pergunta apaga a pintura guardada. Repetir: com a pergunta na tela, pintar um traço, esperar ✓, fechar e reabrir. A guardada não está no servidor nem no navegador e a pergunta não volta. O traço novo gravou por cima da mesma chave.",
+      "4. GRAVE. 'Usar a pintura guardada' seguido de um traço durante o envio perde a guardada. A tela ainda mostra a versão do servidor; o traço novo parte dela e substitui a guardada na fila. No fim, só o traço novo existe, sem aviso.",
+      "5. GRAVE. Recarga com lista antiga apaga traço salvo. (a) Clicar em Descartar com a lista demorando, pintar um traço que recebe ✓: a lista velha volta à tela e o próximo traço grava sem ele. Isto é novo no PR. (b) Mesmo efeito ao sair do corte e voltar com envio no ar, se a confirmação chegar antes da lista. Este caso já existia em redesign-ui (repeti lá), mas é o mesmo tipo de perda.",
+      "6. MÉDIO. Primeiro traço de estrutura recém-criada não é recuperado sozinho: aparece 'a estrutura mudou depois', o que é falso. A criação não anota a versão do servidor. O mesmo ocorre se a versão mudar no servidor sem o pintor anotar, como na leitura do código acontece ao trocar a cor ou aplicar a faixa de densidade.",
+      "7. MÉDIO. Saída por link interno: se o envio falhar depois, a nova tela não mostra nada (conferido em navegador real). O traço fica guardado e volta ao reabrir o exame, mas a pessoa não sabe que precisa reabrir. O pedido diz 'espera terminar ou avisa'.",
+      "8. MÉDIO. Pergunta velha: se o reenvio falha e a pessoa pinta de novo com sucesso, a pergunta continua. Clicar em 'Usar a pintura guardada' apaga o traço novo já salvo.",
+      "9. MENOR. Estrutura apagada em outro lugar durante o envio (404): ao reabrir o exame na mesma página, o traço continua na fila e o navegador pede confirmação de saída até a página ser fechada.",
+      "10. MENOR. Privacidade: incluir em docs/DADOS_E_PRIVACIDADE.md que a pintura fica sem prazo se o exame não for reaberto e que também sai quando a estrutura é apagada; de preferência, criar um prazo.",
+      "11. MENOR. Sair com o botão do mouse ainda apertado perde o traço sem aviso (navegador real). Está fora do período do '…'.",
+      "12. MENOR. Propagar cria estruturas fora desta fila: sair no meio não gera aviso. Visto só na leitura.",
+      "13. Executado: vitest completo, tsc, 11 alterações propositais, 15 testes próprios (10 falharam e geraram os achados) e roteiro próprio no Chromium com servidor falso e dados inventados.",
+      "14. Não verificado: servidor e banco reais, testes do backend, telas completas da Curadoria e da Estação (o pintor foi montado sozinho), sessão expirada, 403, resposta sem atualizado_em, máscaras de tamanhos diferentes, recuperação em outro corte da tomografia, laço, pontos e sementes em execução, desempenho medido, Firefox e Safari. Os textos nos 4 idiomas foram só lidos: as chaves existem em todos."
+    ],
+    "quando": "2026-12-22T23:20:26+00:00"
+  }
+]
