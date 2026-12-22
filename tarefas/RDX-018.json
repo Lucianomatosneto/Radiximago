@@ -1,0 +1,27 @@
+{
+  "id": "RDX-018",
+  "titulo": "Consolidar documentos contraditorios",
+  "descricao": "Lista na secao 5.4 do diagnostico de 22/12/2026.",
+  "prioridade": "P3",
+  "categoria": "documentacao",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "uma fonte por tema"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T16:38:41+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
