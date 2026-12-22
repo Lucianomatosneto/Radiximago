@@ -1,0 +1,27 @@
+{
+  "id": "RDX-006",
+  "titulo": "Proteger o ramo principal",
+  "descricao": "Configuracao feita pelo Luciano no GitHub.",
+  "prioridade": "P0",
+  "categoria": "github",
+  "nivel": 3,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "as 7 verificacoes sao exigidas pelo GitHub"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T16:38:12+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
