@@ -17,3 +17,11 @@ preto, câmera). Deixo a análise pronta para uma sessão com navegador.
 - **N2-02** desfazer seta pela metade trava medidas ("grouped memos" — interno do
   Cornerstone).
 - **N2-03** barra superior da Pintura (Régua/Ângulo/+/−) não age na imagem visível.
+
+- **N1-03** rótulo "Coronal" sobre imagem axial durante carregamento lento. O
+  conserto limpo (remontar a imagem com `key` por plano+corte, ou estado de
+  carregamento com onLoad) esbarra no harness de teste (o `key` fez o RTL ver
+  "múltiplas imagens"; o onLoad não dispara no jsdom e o overlay interceptava
+  cliques das medidas). Precisa ajustar o harness OU validar no navegador.
+  Proposta: estado `imgCarregando` + onLoad + overlay `pointer-events-none`,
+  disparando onLoad nos testes.
