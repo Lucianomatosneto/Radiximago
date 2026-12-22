@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 655,
+    "sha": "9e5a7bdf84f3cd0511e772b22f519cd03d5adbf1",
+    "autor": "Sessao WORKSTATION-2",
+    "revisor": "Revisor separado 22/12",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O caso descrito foi corrigido: a pintura pessoal fica e o curador reabre a mesma ficha. A perda continua na pintura da própria tela de Curadoria, que grava na camada oficial e usa o mesmo caminho de sair sem salvar.",
+      "arquitetura": "A conferência fica no lugar certo, em soltar_ficha_nao_salva (ficha.py), sem mudar o banco. Quatro arquivos de controle da sessão foram para a raiz do repositório.",
+      "seguranca": "Outro curador que abre a ficha não vê a pintura pessoal alheia: testado, a lista dele vem vazia. A resposta de 'soltar' é sempre igual e não revela se há pintura. Não foi achado segredo nos arquivos novos.",
+      "desempenho": "Uma consulta a mais ao sair da ficha, por coluna que tem índice (curation_id). Sem efeito nas telas.",
+      "qualidade": "Código e avisos claros, com textos nos 4 idiomas. A conferência e o apagamento não são protegidos contra gravação simultânea.",
+      "testes": "Passaram 182 testes do servidor ligados a curadoria, fila e pintura, 2344 testes de tela e a checagem de tipos. O teste da ficha e o do botão Propagar falham sem a mudança. Falta teste para a camada oficial; a dica do botão 'Apagar todas' não tem teste.",
+      "regressoes": "A ficha mantida não fica presa: sem salvar não há reserva, ela aparece na fila de outro curador e pode ser assumida por ele e retomada pelo dono. Testado. O servidor não tem outra rota que apague fichas; há o roteiro manual zerar_curadorias.py."
+    },
+    "achados": [
+      "grave: backend/app/modules/curation/ficha.py, linhas 530-539: a conferência só olha a pintura pessoal. A pintura feita na aba Pintura da Curadoria vai para a camada oficial (frontend/src/app/curadoria/page.tsx, linha 1985, sem a opção 'pessoal') e continua sendo apagada ao sair sem salvar. Reproduzido: pintura gravada, 'soltar', zero pinturas. O defeito já existia, mas é a mesma perda que o PR se propõe a resolver.",
+      "media: backend/app/modules/curation/ficha.py, linhas 530-551: os anexos da ficha também somem ao sair sem salvar, pelo mesmo motivo. Reproduzido.",
+      "media: backend/app/modules/curation/ficha.py, linhas 530-551: se a pintura for gravada entre a conferência e o apagamento, ela se perde. Reproduzido em simulação. Travar a linha da ficha antes de conferir resolveria. O intervalo é curto, mas a tela solta a ficha justamente ao sair.",
+      "menor: backend/zerar_curadorias.py, lista TABELAS (já existia): apaga as pinturas pessoais junto com as fichas, sem contá-las nem avisar na simulação.",
+      "menor: ENTREGA.md, DECISOES.md, PENDENCIAS.md e PROGRESSO.md na raiz: são registros de sessão num repositório público, e PENDENCIAS.md começa com 'nenhuma até agora' antes de listar várias.",
+      "menor: não verificado: comportamento no navegador real. A tela foi conferida por leitura e por testes automáticos."
+    ],
+    "quando": "2026-12-22T17:09:39+00:00"
+  }
+]
