@@ -1,0 +1,20 @@
+# PROGRESSO — WORKSTATION-2
+
+Ramo: `workstation-2`. Base (para REVERTER): **df1f23aa** (= origin/redesign-ui no início).
+Marca local: `antes-workstation-2` (não subiu ao remoto por restrição de tags; use o commit acima).
+Regras: um commit por item (código do item, ex. N1-01), teste primeiro, chave `workstation_v2`
+desligada (só Etapa 2), banco só aditivo, **nada em produção**, exame sintético.
+
+## Etapa 1 — correções obrigatórias
+### Graves
+- [ ] N1-01 pintura some ao reabrir (ligar à série + arquivar em vez de cascata)
+- [ ] N1-02 imagem esticada ~4× após Panorâmica→2×2
+- [ ] N1-03 rótulo "Coronal" sobre axial no carregamento lento
+- [ ] N1-04 marca "não calibrado" em todo mm/mm²/mm³ e no STL, em todas as telas
+### Funcionamento (N2-01..13) e Acabamento — ver WORKSTATION-2.md
+
+## Etapa 2 — nova organização de tela (atrás da chave workstation_v2)
+## Etapa 3 — recursos (R-01..R-17)
+
+## Log
+- 2026-12-22: isolamento criado (ramo + marca). Início do N1-01.
