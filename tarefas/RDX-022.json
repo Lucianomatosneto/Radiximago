@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "revisao separada aprovada; raiz do repositorio sem os quatro arquivos"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 659,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-22T20:12:00+00:00",
       "quem": "Rodada Workstation 2026-12-22 20h",
       "o_que": "em_testes: 7 commits trazidos; 2 defeitos corrigidos; testes locais verdes"
+    },
+    {
+      "quando": "2026-12-22T20:12:04+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "em_revisao: PR aberto, revisao separada pedida"
     }
   ]
 }
