@@ -128,7 +128,7 @@ vi.mock('../../../../frontend/src/components/anexos/AnexosCuradoria', () => ({ B
 // 05/12/2026 (Documento Mestre 7.1): sem icone de impressao - os grupos da
 // prancha sao conferidos no "Salvar como" (que tambem imprime)
 vi.mock('../../../../frontend/src/components/impressao/MenuSalvar', () => ({
-  MenuSalvarComo: ({ grupos }: { grupos: { rotulo: string; itens: unknown[] }[] }) => (
+  BotaoSalvar: ({ grupos }: { grupos: { rotulo: string; itens: unknown[] }[] }) => (
     <span data-testid="grupos-prancha">{grupos.map((g) => `${g.rotulo}: ${g.itens.length}`).join(' | ')}</span>
   ),
   MenuSalvarMinhasImagens: () => null,
@@ -172,6 +172,7 @@ const MARCA = { id: 'a', tipo: 'oval', x: 0.2, y: 0.3, largura: 0.1, altura: 0.2
 function item(id: number, comOhif = false, extra: Partial<ItemSequencia> = {}): ItemSequencia {
   return {
     curation_id: id,
+    orthanc_reference_id: id * 100,
     numero: id + 4,
     descricao_didatica: id === 2 ? null : `Imagem de teste ${id}`,
     tipo_radiografia: 'periapical',
@@ -406,7 +407,7 @@ describe('baixar, salvar e enviar por e-mail', () => {
     expect(screen.queryByRole('link', { name: 'Estação de trabalho' })).toBeNull()
   })
 
-  it('tomografia (04/12): abre direto na Estacao, com a ficha e a barra de acoes; "Visualizador" volta e o botao reabre', async () => {
+  it('tomografia (opção A, 20/12): abre no visor nativo com "Abrir na Estação"; o botão abre a Estação (ficha + barra) e "Visualizador" volta ao nativo', async () => {
     const usuario = userEvent.setup()
     sessao.perfil = 'curador'
     const SERIES = { corpo: { series: [{ series_instance_uid: '1.1.9', series_number: '1', modality: 'CT', total_instancias: 12 }] } }
@@ -416,32 +417,32 @@ describe('baixar, salvar e enviar por e-mail', () => {
       'POST /saved-images/1': { corpo: {} },
     })
     const { fechar } = abrir([item(1, true)])
+    // opção A: por padrão NÃO abre a Estação; fica no visor nativo (rola cortes)
+    expect(await screen.findByTestId('stub-nativo')).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Estação falsa' })).toBeNull()
+    // o botão "Abrir na Estação" (dica "Abrir a Estação") abre a Estação 3D
+    const abrirEstacao = botao('Estação de trabalho')
+    expect(abrirEstacao.title).toMatch(/Abrir a Estação/)
+    await usuario.click(abrirEstacao)
     const estacao = await screen.findByRole('region', { name: 'Estação falsa' })
     expect(estacao.dataset.estudo).toBe('1.1')
     expect(estacao.dataset.serie).toBe('1.1.9')
     expect(estacao.dataset.gera).toBe('true')
-    expect(within(estacao).queryByText(/\//)).toBeNull() // uma imagem so: sem "1/1"
-    // a ficha (EtiquetaMarcacoes no modo painel) e a barra com as acoes de sempre
+    // a ficha e a barra com as acoes de sempre continuam na Estacao
     expect(within(screen.getByRole('group', { name: 'ficha na estação' })).getByRole('button', { name: 'ampliar #5' })).toBeTruthy()
     const barra = screen.getByRole('group', { name: 'barra da estação' })
-    for (const nome of ['⬇ Imagens (ZIP)', '⬇ DICOM (ZIP)', '★ Minhas imagens', 'Enviar']) expect(within(barra).getByRole('button', { name: nome })).toBeTruthy()
-    expect(within(barra).getByRole('button', { name: '⬇ Imagens (ZIP)' }).title).toBe('⬇ Baixar imagens do estudo (ZIP, 12 imagens de todas as séries)')
-    // o resultado das acoes aparece na propria barra da Estacao
     await usuario.click(within(barra).getByRole('button', { name: '★ Minhas imagens' }))
     expect((await within(barra).findByRole('status')).textContent).toBe('Imagem salva em "Minhas imagens".')
     // com a Estacao na tela, as teclas sao dela: Esc nao fecha o visualizador
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(fechar).not.toHaveBeenCalled()
-    // "Visualizador": volta ao visualizador antigo; o botao reabre a Estacao
+    // "Visualizador": volta ao visor nativo
     await usuario.click(within(estacao).getByRole('button', { name: 'Visualizador' }))
     expect(screen.queryByRole('region', { name: 'Estação falsa' })).toBeNull()
-    const reabrir = botao('Estação de trabalho')
-    expect(reabrir.title).toMatch(/Volta para a Estação/)
-    await usuario.click(reabrir)
-    expect(await screen.findByRole('region', { name: 'Estação falsa' })).toBeTruthy()
+    expect(await screen.findByTestId('stub-nativo')).toBeTruthy()
   })
 
-  it('tomografia na sequencia: navega pela Estacao; radiografia volta ao visualizador; sem lista de series nao abre', async () => {
+  it('tomografia na sequencia: abre no nativo; a Estação é a pedido; sem lista de series fica no visualizador', async () => {
     const usuario = userEvent.setup()
     servidor({
       'GET /search/2/serie-info': { corpo: { eh_serie: true, total_cortes: 12 } },
@@ -449,18 +450,20 @@ describe('baixar, salvar e enviar por e-mail', () => {
     })
     window.innerWidth = 500 // celular: uma imagem por vez
     const { fechar } = abrir([item(1), item(2, true), item(3, true)], { indice: 1 })
+    // a #2 (indice 1) é tomografia: abre no nativo (cabeçalho "#6")
+    expect(await screen.findByTestId('stub-nativo')).toBeTruthy()
+    expect(cabecalho()).toContain('#6')
+    expect(screen.queryByRole('region', { name: 'Estação falsa' })).toBeNull()
+    // abre a Estação a pedido; sem lista de series a Estação escolhe (serie vazia)
+    await usuario.click(botao('Estação de trabalho'))
     const estacao = await screen.findByRole('region', { name: 'Estação falsa' })
-    expect(within(estacao).getByText('2/3')).toBeTruthy()
-    expect(estacao.dataset.serie).toBe('') // sem series na lista: a Estacao escolhe
+    expect(estacao.dataset.serie).toBe('')
     expect(estacao.dataset.gera).toBe('false') // estudante
-    fireEvent.keyDown(document, { key: 'ArrowRight' }) // as setas sao da Estacao
-    expect(within(screen.getByRole('region', { name: 'Estação falsa' })).getByText('2/3')).toBeTruthy()
-    await usuario.click(within(estacao).getByRole('button', { name: 'estação anterior' }))
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'Estação falsa' })).toBeNull())
-    expect(cabecalho()).toContain('#5')
+    // "Visualizador" volta ao nativo; daí a seta » vai para a #3
+    await usuario.click(within(estacao).getByRole('button', { name: 'Visualizador' }))
+    await screen.findByTestId('stub-nativo')
+    fireEvent.keyDown(document, { key: 'ArrowRight' })
     // a #3 e tomografia, mas a lista de series nao chega (404): fica no visualizador
-    fireEvent.keyDown(document, { key: 'ArrowRight' })
-    fireEvent.keyDown(document, { key: 'ArrowRight' })
     await waitFor(() => expect(cabecalho()).toContain('#7'))
     expect(screen.queryByRole('region', { name: 'Estação falsa' })).toBeNull()
     fireEvent.keyDown(document, { key: 'Escape' })
@@ -699,7 +702,7 @@ describe('com o OHIF (estudos DICOM)', () => {
 
   it('grade no OHIF: um iframe com os estudos da pagina; o OHIF avisa qual estudo esta ativo', async () => {
     servidor()
-    abrir(COM_OHIF)
+    abrir(COM_OHIF, { preferirNativo: false })
     const quadro = screen.getByTitle('Visualizador com 2 imagens lado a lado') as HTMLIFrameElement
     const url = new URL(quadro.src)
     expect(url.origin).toBe(OHIF)
@@ -717,7 +720,7 @@ describe('com o OHIF (estudos DICOM)', () => {
   it('manda as marcacoes ao OHIF: com o texto de cada uma, quais estao visiveis, foco e holofote', async () => {
     const usuario = userEvent.setup()
     servidor()
-    abrir(COM_OHIF)
+    abrir(COM_OHIF, { preferirNativo: false })
     const ultima = () => enviadas('radix-marcacoes').at(-1)
     expect(ultima().estudos['1.1'][0].texto).toMatch(/^Marcação 1: /)
     expect(ultima().estudos['1.2']).toEqual([])
@@ -741,7 +744,7 @@ describe('com o OHIF (estudos DICOM)', () => {
   it('isolar uma marcacao: liga as marcacoes da imagem e pede ao OHIF para isolar', async () => {
     const usuario = userEvent.setup()
     servidor()
-    abrir(COM_OHIF)
+    abrir(COM_OHIF, { preferirNativo: false })
     await usuario.click(botao('isolar #5'))
     expect(enviadas('radix-isolar')).toEqual([{ tipo: 'radix-isolar', uid: '1.1', indice: 0 }])
     expect(enviadas('radix-marcacoes').at(-1).visiveis).toEqual(['1.1'])
@@ -749,7 +752,7 @@ describe('com o OHIF (estudos DICOM)', () => {
 
   it('o OHIF informa onde cada imagem esta: o "i" usa essas medidas (ate 25, so numeros validos)', async () => {
     servidor()
-    abrir(COM_OHIF)
+    abrir(COM_OHIF, { preferirNativo: false })
     doOhif({
       tipo: 'radix-quadros',
       quadros: [{ x: 510, y: 60, w: 480, h: 500 }, { x: 10, y: 60, w: 480, h: 500 }, { x: 'x' }, null],
@@ -774,7 +777,7 @@ describe('com o OHIF (estudos DICOM)', () => {
         },
       },
     })
-    abrir(COM_OHIF, { descricaoAoLado: true })
+    abrir(COM_OHIF, { descricaoAoLado: true, preferirNativo: false })
     expect(await screen.findByText(/Série 1 de 2/)).toBeTruthy()
     expect(cabecalho()).toContain('(10 cortes)')
     const quadro = () => screen.getByTitle('Visualizador OHIF - Imagem #5') as HTMLIFrameElement
@@ -815,7 +818,7 @@ describe('com o OHIF (estudos DICOM)', () => {
     window.innerWidth = 500
     sessao.perfil = 'curador'
     const s = servidor({ 'POST /curation/ficha/1/girar': { corpo: {} } })
-    abrir(COM_OHIF)
+    abrir(COM_OHIF, { preferirNativo: false })
     await screen.findByRole('button', { name: /Grava o giro na imagem/ })
     doOhif({ tipo: 'radix-tecla-girar' }) // tecla R apertada dentro do OHIF
     await gravarParaTodos()
@@ -835,7 +838,7 @@ describe('com o OHIF (estudos DICOM)', () => {
     window.innerWidth = 500
     sessao.perfil = 'suporte'
     servidor({ 'POST /curation/ficha/1/girar': { status: 500 } })
-    abrir(COM_OHIF)
+    abrir(COM_OHIF, { preferirNativo: false })
     await screen.findByRole('button', { name: /Grava o giro na imagem/ })
     fireEvent.keyDown(window, { key: 'r' })
     await gravarParaTodos()
@@ -870,7 +873,7 @@ describe('alternador OHIF / nativo (imagem unica)', () => {
   it('imagem unica com estudo: o botao Nativo troca o OHIF pelo visor nativo', async () => {
     const usuario = userEvent.setup()
     servidor()
-    abrir([item(1, true)])
+    abrir([item(1, true)], { preferirNativo: false })
     expect(document.querySelector('iframe')).toBeTruthy()
     await usuario.click(botao(/Nativo/i))
     expect(screen.getByTestId('stub-nativo').textContent).toBe('n:1.1:1')
@@ -886,7 +889,7 @@ describe('alternador OHIF / nativo (imagem unica)', () => {
   it('grade pequena (2 estudos): Nativo mostra o grid nativo, um visor por estudo', async () => {
     const usuario = userEvent.setup()
     servidor()
-    abrir([item(1, true), item(2, true)]) // grade padrao 1x2 -> grade do OHIF
+    abrir([item(1, true), item(2, true)], { preferirNativo: false }) // grade padrao 1x2 -> grade do OHIF
     expect(document.querySelector('iframe')).toBeTruthy()
     await usuario.click(botao(/Nativo/i))
     expect(screen.getAllByTestId('stub-nativo')).toHaveLength(2)

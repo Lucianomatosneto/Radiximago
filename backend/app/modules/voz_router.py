@@ -19,6 +19,8 @@ Toda chamada ao servico de voz leva a chave compartilhada (cabecalho
 X-Radix-Chave, OWASP ASVS 13.2.1): o servico recusa quem nao a tiver.
 """
 
+import logging
+
 import httpx
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from sqlalchemy.orm import Session
@@ -30,6 +32,8 @@ from app.modules.audit_logs import AuditLog
 from app.modules.auth import PERFIS_CURADORIA, PERFIS_CURADORIA_ESCRITA, exigir_perfis
 from app.modules.users import User
 from app.modules.vocabulario import SinonimoTermo, TermoVocabulario
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/voz", tags=["Curadoria por voz"])
 
@@ -153,9 +157,12 @@ def transcrever(
             timeout=180,
         )
     except httpx.HTTPError as causa:
+        # 18/12 (auditoria #10): o detalhe tecnico (container radix-whisper) vai
+        # so para o log; o usuario ve uma mensagem simples.
+        logger.warning("Serviço de voz (radix-whisper) indisponível: %s", causa)
         raise HTTPException(
             status_code=503,
-            detail="Serviço de voz indisponível. Verifique se o container radix-whisper está ligado.",
+            detail="Ditado por voz indisponível no momento.",
         ) from causa
     finally:
         del conteudo

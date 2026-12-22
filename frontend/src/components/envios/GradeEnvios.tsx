@@ -18,7 +18,7 @@
 // abrir, e a unica acao e "Ver selecionadas". Sem nenhuma, a secao some.
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import MiniaturaFila from '../MiniaturaFila'
 import { useConfirmacao } from '../useConfirmacao'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
@@ -30,6 +30,9 @@ import type { ItemImpressao } from '../impressao/MenuImpressao'
 const API = process.env.NEXT_PUBLIC_API_URL
 
 type Situacao = 'so_para_mim' | 'devolvida' | 'em_analise' | 'na_fila' | 'no_banco'
+
+// 20/12/2026 (v6 Secao 7): um evento datado da linha do tempo da imagem enviada.
+type EventoHistorico = { acao: string; quando: string | null }
 type Item = {
   id: number
   situacao: Situacao
@@ -77,6 +80,9 @@ export default function GradeEnvios({
   const [analista, setAnalista] = useState('')
   const [recado, setRecado] = useState('')
   const [info, setInfo] = useState<number | null>(null)
+  // 20/12/2026 (v6 Secao 7): linha do tempo da imagem enviada (so no "i", so para o dono)
+  const [historico, setHistorico] = useState<Record<number, EventoHistorico[]>>({})
+  const locale = useLocale()
   const [ocupado, setOcupado] = useState(false)
   const [mensagem, setMensagem] = useState('')
   const [erro, setErro] = useState('')
@@ -101,6 +107,18 @@ export default function GradeEnvios({
       .then((d) => setAnalistas(d.pessoas ?? []))
       .catch(() => setAnalistas([]))
   }, [carregar, meus])
+
+  // carrega a linha do tempo quando o dono abre o "i" de uma imagem (uma vez)
+  useEffect(() => {
+    if (!meus || info === null || historico[info] !== undefined) return
+    const alvo = info
+    let vivo = true
+    void fetchOuNulo(`${API}/envios/${alvo}/historico`, { credentials: 'include' }).then(async (r) => {
+      const eventos: EventoHistorico[] = r && r.ok ? ((await r.json()).eventos ?? []) : []
+      if (vivo) setHistorico((h) => ({ ...h, [alvo]: eventos }))
+    })
+    return () => { vivo = false }
+  }, [meus, info, historico])
 
   const visiveis = useMemo(
     () => (itens ?? []).filter((i) => !filtroTipo || i.tipo_radiografia === filtroTipo),
@@ -384,6 +402,19 @@ export default function GradeEnvios({
                         {item.situacao === 'em_analise' && item.analista && <p>{t('comQuem', { nome: item.analista })}</p>}
                         {item.analise_nota && <p>“{item.analise_nota}”</p>}
                         {item.situacao === 'devolvida' && item.devolucao_nota && <p>{t('motivoDevolucao')}: “{item.devolucao_nota}”</p>}
+                        {meus && historico[item.id] && historico[item.id].length > 0 && (
+                          <div className="mt-1 border-t border-base-border pt-1">
+                            <p className="font-semibold">{t('historico')}</p>
+                            <ol className="space-y-0.5">
+                              {historico[item.id].map((ev, i) => (
+                                <li key={i} className="flex justify-between gap-2">
+                                  <span>{t(`historicoAcoes.${ev.acao}`)}</span>
+                                  {ev.quando && <span className="whitespace-nowrap text-ink-2">{new Date(ev.quando).toLocaleDateString(locale)}</span>}
+                                </li>
+                              ))}
+                            </ol>
+                          </div>
+                        )}
                       </div>
                     )}
 

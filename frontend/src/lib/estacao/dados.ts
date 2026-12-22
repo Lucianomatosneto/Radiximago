@@ -27,6 +27,63 @@ export interface SerieResumo {
 }
 
 const valor = (inst: InstanciaDicom, tag: string) => inst[tag]?.Value?.[0]
+/** todos os números de um tag multivalorado (ex.: posição, orientação) */
+const valores = (inst: InstanciaDicom, tag: string): number[] => {
+  const v = inst[tag]?.Value
+  return Array.isArray(v) ? v.map((x) => Number(x)).filter((n) => Number.isFinite(n)) : []
+}
+
+/**
+ * ORDENA OS CORTES como manda o DICOM (P1-01, 22/12/2026). Antes, a lista saía
+ * na ordem em que o servidor devolvia os metadados — que nem sempre é a ordem
+ * física dos cortes, deixando a tomografia "embaralhada" no visor nativo.
+ * Critério, nesta ordem:
+ *  1. se TODOS os cortes informam posição (ImagePositionPatient, 00200032) e
+ *     orientação (ImageOrientationPatient, 00200037): ordena pela posição
+ *     projetada na NORMAL do corte (produto vetorial linha×coluna) — a medida
+ *     física de "quão fundo" está cada corte;
+ *  2. senão, se algum informa o número da instância (InstanceNumber, 00200013):
+ *     ordena por ele;
+ *  3. senão, mantém a ordem de chegada.
+ * Em empate, mantém a ordem de chegada (ordenação estável). Para radiografia 2D
+ * (um único corte) é inofensivo. Função PURA, para ser testável.
+ */
+export function ordenarInstancias(instancias: InstanciaDicom[]): InstanciaDicom[] {
+  const comIdx = instancias.map((inst, i) => ({ inst, i }))
+  const posProjetada = (inst: InstanciaDicom): number | null => {
+    const pos = valores(inst, '00200032')
+    const ori = valores(inst, '00200037')
+    if (pos.length < 3 || ori.length < 6) return null
+    const [rx, ry, rz, cx, cy, cz] = ori
+    // normal = linha × coluna (produto vetorial dos cossenos de orientação)
+    const nx = ry * cz - rz * cy
+    const ny = rz * cx - rx * cz
+    const nz = rx * cy - ry * cx
+    return pos[0] * nx + pos[1] * ny + pos[2] * nz
+  }
+  if (comIdx.every((x) => posProjetada(x.inst) !== null)) {
+    return [...comIdx]
+      .sort((a, b) => {
+        const d = (posProjetada(a.inst) as number) - (posProjetada(b.inst) as number)
+        return d !== 0 ? d : a.i - b.i
+      })
+      .map((x) => x.inst)
+  }
+  const numInstancia = (inst: InstanciaDicom): number | null => {
+    const v = valor(inst, '00200013')
+    return v === undefined || v === null ? null : Number(v)
+  }
+  if (comIdx.some((x) => numInstancia(x.inst) !== null)) {
+    return [...comIdx]
+      .sort((a, b) => {
+        const na = numInstancia(a.inst) ?? Infinity
+        const nb = numInstancia(b.inst) ?? Infinity
+        return na !== nb ? na - nb : a.i - b.i
+      })
+      .map((x) => x.inst)
+  }
+  return instancias
+}
 
 async function lerJson(caminho: string) {
   const r = await fetch(caminho, { credentials: 'include', headers: { Accept: 'application/dicom+json' } })
@@ -69,7 +126,7 @@ export async function carregarSerie(
   aoArquivo?: (pixelArquivoMm: number | null) => void,
 ): Promise<string[]> {
   const caminho = `${RAIZ_DICOMWEB}/studies/${encodeURIComponent(estudo)}/series/${encodeURIComponent(serie)}`
-  const lidas = (await lerJson(`${caminho}/metadata`)) as InstanciaDicom[]
+  const lidas = ordenarInstancias((await lerJson(`${caminho}/metadata`)) as InstanciaDicom[])
   aoArquivo?.(pixelDoArquivo(lidas[0]))
   const instancias = mmPorPixel ? lidas.map((inst) => aplicarCalibracao(inst, mmPorPixel)) : lidas
   const NATURALIZADO = EnumsMetadata.MetadataModules.NATURALIZED

@@ -28,16 +28,16 @@ function abrir(perfil: string | null, novas: Rota = { corpo: { quantidade: 0 } }
 }
 const itens = () => screen.getAllByRole('link').filter((l) => !l.getAttribute('aria-label')?.includes('página inicial')).map((l) => l.getAttribute('aria-label') ?? l.textContent?.replace(/\d+$/, '').trim())
 
-const TODOS = ['Banco de imagens', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões']
+const TODOS = ['Banco de imagens', 'Assinatura', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões']
 const ESPERADO: Record<string, string[]> = {
-  estudante: ['Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões'],
-  pesquisador: ['Banco de imagens', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões'],
-  suporte: ['Banco de imagens', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Aparelhos da rede'],
-  professor: ['Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Aulas', 'Sugestões', 'Imagens recebidas', 'Curadoria'],
-  curador: ['Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Aulas', 'Sugestões', 'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Vocabulário', 'Macros', 'Relatórios'],
-  administrador: ['Início', 'Banco de imagens', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Aulas', 'Sugestões', 'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Vocabulário', 'Macros', 'Relatórios', 'Painel administrativo', 'Usuários', 'Instituições', 'Auditoria', 'Integrações', 'Aparelhos da rede', 'Configurações'],
+  estudante: ['Banco de imagens', 'Assinatura', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões'],
+  pesquisador: ['Banco de imagens', 'Assinatura', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões'],
+  suporte: ['Banco de imagens', 'Assinatura', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Aparelhos da rede'],
+  professor: ['Banco de imagens', 'Assinatura', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Aulas', 'Sugestões', 'Imagens recebidas', 'Curadoria'],
+  curador: ['Banco de imagens', 'Assinatura', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Aulas', 'Sugestões', 'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Vocabulário', 'Macros', 'Relatórios'],
+  administrador: ['Início', 'Banco de imagens', 'Assinatura', 'Enviar imagem', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Aulas', 'Sugestões', 'Imagens recebidas', 'Curadoria', 'Segunda opinião', 'Vocabulário', 'Macros', 'Relatórios', 'Painel administrativo', 'Usuários', 'Instituições', 'Auditoria', 'Integrações', 'Aparelhos da rede', 'Configurações'],
   // 30/11/2026 (instituicoes): gere so as pessoas da propria instituicao
-  administrador_instituicao: ['Banco de imagens', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Minha instituição', 'Usuários'],
+  administrador_instituicao: ['Banco de imagens', 'Assinatura', 'Minhas imagens', 'Compartilhadas comigo', 'Grupos', 'Sugestões', 'Minha instituição', 'Usuários'],
 }
 // itens que so o administrador da instituicao ve (o administrador do Radix nao)
 const SO_ADMIN_INSTITUICAO = ['minhaInstituicao']
@@ -110,11 +110,9 @@ describe('grupos: convites e pedidos esperando resposta (17/11/2026)', () => {
     await waitFor(() => expect(contagens()).toBe(antes + 1))
   })
 
-  // 05/12/2026: a marca do menu (aberto e recolhido) leva a pagina inicial do perfil
-  it.each([[false, 'estudante', '/banco-imagens'], [true, 'administrador', '/dashboard']])('marca leva a pagina inicial (recolhido: %s, %s)', async (recolhido, perfil, inicio) => {
-    abrir(perfil, undefined, {}, recolhido)
-    await waitFor(() => expect(screen.getByRole('link', { name: 'Rádix Imago — ir para a página inicial' }).getAttribute('href')).toBe(inicio))
-  })
+  // 19/12/2026 (pedido do Luciano): a marca (logo + nome) saiu da barra lateral e
+  // foi para a barra do topo, em largura total. O link "ir para a pagina inicial"
+  // agora e testado na Topbar (ver topbar.test). Aqui o menu nao tem mais logo.
 
   it('menu recolhido: um ponto no icone de "Grupos"', async () => {
     window.localStorage.setItem('radix-menu-recolhido', '1') // simula quem escolheu recolher
@@ -235,24 +233,9 @@ describe('acoes', () => {
     expect(pedir).toHaveBeenCalledTimes(1) // outros itens nao pedem
   })
 
-  it.each([
-    ['menu aberto, servidor responde', false, { status: 204 } as Rota],
-    ['menu recolhido, sem conexao', true, 'SEM_CONEXAO' as Rota],
-  ])('"Sair" (%s): avisa o servidor e recarrega no login', async (_n, recolhivel, rota) => {
-    const usuario = userEvent.setup()
-    const recarregar = vi.fn()
-    const original = window.location
-    Object.defineProperty(window, 'location', { configurable: true, value: { ...original, replace: recarregar } })
-    try {
-      const servidor = abrir('estudante', undefined, { 'POST /auth/logout': rota }, recolhivel)
-      await screen.findByRole('link', { name: 'Enviar imagem' })
-      await usuario.click(screen.getByRole('button', { name: 'Sair' }))
-      await waitFor(() => expect(recarregar).toHaveBeenCalledWith('/login'))
-      expect(servidor.pedidos.some((p) => p.metodo === 'POST' && p.caminho === '/auth/logout')).toBe(true)
-    } finally {
-      Object.defineProperty(window, 'location', { configurable: true, value: original })
-    }
-  })
+  // 18/12/2026 (pedido do Luciano): o botao "Sair" saiu da barra lateral - o
+  // logout agora fica so no menu do usuario, na barra do topo (ver Topbar e o
+  // seu teste). Por isso nao ha mais teste de "Sair" aqui.
 })
 
 // Fase 3d (16/11/2026), itens 7 e 8.
@@ -308,10 +291,11 @@ describe('clique na borda do item (A1)', () => {
   it('item da tela atual: destaque na cor da marca (fundo + barrinha) e icone na cor da marca; os demais neutros', async () => {
     abrir('administrador')
     const ativo = await screen.findByRole('link', { current: 'page' })
-    // 15/12/2026: deixou de ser a capsula branca; agora fundo e barrinha na cor
-    // da marca (seguem o tema)
-    expect(ativo.className).toMatch(/bg-brand\/10/)
-    expect(ativo.querySelector('span.bg-brand-300')).toBeTruthy() // barrinha a esquerda
+    // 18/12/2026: holofote MUITO suave (quase imperceptivel) marcando o item
+    // atual - um leve brilho (classe holofote-nav, na cor da marca) + barrinha
+    // discreta a esquerda. Antes era capsula com fundo + anel mais fortes.
+    expect(ativo.className).toMatch(/holofote-nav/)
+    expect(ativo.querySelector('span[class*="bg-brand-300"]')).toBeTruthy() // barrinha a esquerda
     expect(ativo.querySelector('svg.text-brand-300')).toBeTruthy()
     const outros = screen.getAllByRole('link').filter((l) => l !== ativo && !l.getAttribute('aria-current'))
     expect(outros.every((l) => !l.querySelector('svg.text-brand-300'))).toBe(true)

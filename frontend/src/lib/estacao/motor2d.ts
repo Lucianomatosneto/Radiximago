@@ -67,6 +67,14 @@ export interface Visor2d {
   assinarVista(aoMudar: () => void): () => void
   /** medidas (regua/angulo) desenhadas agora neste visor; base da calibracao pela linha */
   medidas(): Medida2d[]
+  /** quantos cortes a pilha tem (1 = imagem unica, ex.: radiografia 2D) */
+  totalCortes(): number
+  /** indice do corte mostrado agora (0-based) */
+  corteAtual(): number
+  /** mostra o corte `indice` (0-based, limitado ao intervalo valido) */
+  irParaCorte(indice: number): void
+  /** avisa quando o corte muda (roda do mouse ou irParaCorte); devolve o cancelador */
+  assinarCorte(aoMudar: (indice: number) => void): () => void
   /** desliga tudo (chamar ao sair da tela) */
   destruir(): void
 }
@@ -390,11 +398,33 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
   }
   const medidas = (): Medida2d[] => [...lerMedidas('regua', 'distancia'), ...lerMedidas('angulo', 'angulo')]
 
+  // NAVEGACAO DE CORTES (20/12/2026): a roda do mouse ja passa os cortes; estes
+  // metodos deixam uma BARRA DE ROLAGEM controlar e acompanhar o corte atual
+  // (tomografia/ressonancia no visor nativo).
+  const vpCortes = vp as unknown as {
+    getCurrentImageIdIndex?: () => number
+    setImageIdIndex?: (i: number) => Promise<void> | void
+  }
+  const totalCortes = () => imageIds.length
+  const corteAtual = () => {
+    try { return vpCortes.getCurrentImageIdIndex?.() ?? 0 } catch { return 0 }
+  }
+  const irParaCorte = (indice: number) => {
+    const i = Math.min(Math.max(0, Math.floor(indice)), Math.max(0, imageIds.length - 1))
+    try { void vpCortes.setImageIdIndex?.(i) } catch { /* fora do intervalo / sem metodo */ }
+  }
+  const assinarCorte = (aoMudar: (indice: number) => void) => {
+    const nome = (core.Enums.Events.STACK_NEW_IMAGE as unknown as string)
+    const handler = () => aoMudar(corteAtual())
+    elemento.addEventListener(nome, handler)
+    return () => elemento.removeEventListener(nome, handler)
+  }
+
   const destruir = () => {
     try { roTamanho?.disconnect() } catch { /* ja desconectado */ }
     try { tools.ToolGroupManager.destroyToolGroup(grupoId) } catch { /* ja destruido */ }
     try { (motor as unknown as { destroy: () => void }).destroy() } catch { /* ja destruido */ }
   }
 
-  return { aplicarFerramenta, girar, inverter, restaurar, vista, assinarVista, medidas, destruir }
+  return { aplicarFerramenta, girar, inverter, restaurar, vista, assinarVista, medidas, totalCortes, corteAtual, irParaCorte, assinarCorte, destruir }
 }

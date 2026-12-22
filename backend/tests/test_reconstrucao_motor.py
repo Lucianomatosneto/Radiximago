@@ -176,6 +176,24 @@ def test_pontos_fora_do_volume():
         panoramica(volume_sintetico(), [(10, 10), (200, 30), (300, 10)], espessura_mm=5)
 
 
+def test_modo_da_faixa_mip_realca_e_minip_rebaixa():
+    """MIP pega o maior valor (HU) da faixa -> realca o dente acima da media;
+    MinIP pega o menor -> fica abaixo da media no mesmo pixel."""
+    vol = volume_sintetico(desvio_mm=4.0)  # dente 4 mm fora da curva
+    linha = int((NZ * ESP - 20.0) / 0.5)
+    col = int(round(posicao_ao_longo(0.2) / 0.5))
+    media, _ = panoramica(vol, PONTOS, espessura_mm=12.0, passo_mm=0.5, modo="media")
+    mip, _ = panoramica(vol, PONTOS, espessura_mm=12.0, passo_mm=0.5, modo="mip")
+    minip, _ = panoramica(vol, PONTOS, espessura_mm=12.0, passo_mm=0.5, modo="minip")
+    assert mip[linha, col] > media[linha, col]
+    assert minip[linha, col] <= media[linha, col]
+
+
+def test_modo_da_faixa_desconhecido():
+    with pytest.raises(ValueError):
+        panoramica(volume_sintetico(), PONTOS, espessura_mm=6.0, modo="sepia")
+
+
 # ---------------------------------------------------------------- cortes transversais
 def test_cortes_transversais_mostram_o_canal_no_meio_e_na_altura_certa():
     vol = volume_sintetico()

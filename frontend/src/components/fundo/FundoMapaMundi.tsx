@@ -18,7 +18,7 @@ const ESTILO = `
 /* DISCRETO (telas internas, 01/11/2026): o mesmo mapa com ~40% de
    opacidade e um veu escuro suave atras da area de conteudo (direita do
    menu), para o texto ler melhor. No tema claro o veu e claro. */
-.fundo-mapa-mundi[data-intensidade="discreto"] canvas{opacity:.4}
+.fundo-mapa-mundi[data-intensidade="discreto"] canvas{opacity:.9}
 .fundo-mapa-veu{display:none}
 .fundo-mapa-brilhos{display:none}
 .fundo-mapa-mundi[data-intensidade="discreto"] .fundo-mapa-brilhos{display:block;background:
@@ -28,7 +28,7 @@ const ESTILO = `
   radial-gradient(38% 42% at 8% 4%, rgba(45,212,191,.16), transparent 70%),
   radial-gradient(34% 40% at 96% 10%, rgba(129,140,248,.12), transparent 70%);}
 .fundo-mapa-mundi[data-intensidade="discreto"] .fundo-mapa-veu{display:block;background:
-  radial-gradient(ellipse 75% 70% at 58% 48%, rgba(6,10,12,.55), rgba(6,10,12,.28) 65%, transparent 100%);}
+  radial-gradient(ellipse 75% 70% at 58% 48%, rgba(6,10,12,.16), rgba(6,10,12,.06) 65%, transparent 100%);}
 .light .fundo-mapa-mundi:not([data-forcar-escuro])[data-intensidade="discreto"] .fundo-mapa-veu{background:
   radial-gradient(ellipse 75% 70% at 58% 48%, rgba(255,255,255,.6), rgba(255,255,255,.3) 65%, transparent 100%);}
 .fundo-mapa-mundi{background:
@@ -45,6 +45,17 @@ const ESTILO = `
   linear-gradient(180deg,#0B1013 0%,#0C1215 45%,#0D1618 80%,#0F1C1C 100%);}
 .fundo-mapa-mundi[data-intensidade="leitura"] .fundo-mapa-vinheta,.fundo-mapa-mundi[data-intensidade="discreto"] .fundo-mapa-vinheta{background:
   radial-gradient(120% 95% at 55% 45%, transparent 60%, rgba(0,0,0,.18) 100%);}
+/* 18/12/2026 (pedido do Luciano): no modo DISCRETO (telas internas) o
+   planeta fica em DESTAQUE, com a mesma intensidade da tela de entrada
+   (foto) - gradiente vivo preto->turquesa e vinheta mais presente. O halo
+   do texto (ver FundoAplicacao) continua ligado no discreto, mantendo a
+   leitura. So no tema escuro; o tema claro mantem o seu gradiente proprio. */
+.fundo-mapa-mundi[data-intensidade="discreto"]{background:
+  radial-gradient(70% 45% at 50% 100%, rgba(45,212,191,.16), transparent 70%),
+  linear-gradient(180deg,#000 0%,#02080A 40%,#03201F 78%,#063936 100%);}
+.fundo-mapa-mundi[data-intensidade="discreto"] .fundo-mapa-vinheta{background:
+  radial-gradient(120% 95% at 55% 45%, transparent 45%, rgba(0,0,0,.55) 100%),
+  linear-gradient(180deg, rgba(0,0,0,.3), transparent 22%);}
 .light .fundo-mapa-mundi:not([data-forcar-escuro]){background:
   radial-gradient(70% 45% at 50% 100%, rgba(45,212,191,.22), transparent 70%),
   linear-gradient(180deg,#FAFCFD 0%,#F2F8F9 55%,#DDF4F0 100%);}

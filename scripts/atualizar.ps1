@@ -29,13 +29,18 @@ if (-not $maisNova) {
     exit 1
 }
 
-# 3. Seguranca: se houver mudancas locais nao salvas, PARA (para nao apagar nada).
-$pendencias = git status --porcelain
+# 3. Seguranca: PARA so se houver mudanca em CODIGO RASTREADO nao salvo (um
+#    arquivo do projeto editado a mao). Arquivos SOLTOS que voce guardou na
+#    pasta (PDFs, videos, exports .mbox, docs proprios) sao "nao rastreados":
+#    trocar de branch NAO os apaga, entao eles nao travam a atualizacao e NUNCA
+#    devem ser apagados. Por isso ignoramos os nao rastreados aqui.
+$pendencias = git status --porcelain --untracked-files=no
 if ($pendencias) {
     Write-Host ""
-    Write-Host "Ha mudancas locais nao salvas nesta pasta - nao vou mexer para nao apagar nada." -ForegroundColor Red
-    Write-Host "Se essas mudancas nao importam, descarte com:  git restore . ; git clean -fd"
-    Write-Host "Depois rode este script de novo. (Em caso de duvida, mande um print para analise.)"
+    Write-Host "Ha mudanca em codigo do projeto nao salva - nao vou mexer para nao apagar seu trabalho." -ForegroundColor Red
+    Write-Host "Veja o que e com:  git status"
+    Write-Host "Se essa mudanca no CODIGO nao importa, desfaca so ela com:  git restore ."
+    Write-Host "(Isso NAO apaga seus arquivos soltos - PDFs, videos, docs. Em duvida, mande um print.)"
     exit 1
 }
 
@@ -55,6 +60,23 @@ Write-Host ""
 Write-Host "Reconstruindo o site (pode levar alguns minutos)..." -ForegroundColor Cyan
 & "$PSScriptRoot\tunel-ligar.ps1"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+# 6. Atualiza a ESTRUTURA do banco (migracoes Alembic) ANTES de liberar o acesso.
+#    Por que (20/12/2026): o rebuild troca o CODIGO, mas nao mexe no banco. Se o
+#    codigo novo espera uma coluna/tabela que ainda nao existe, o sistema quebra
+#    (ex.: login 503 "column users.plano does not exist"). As migracoes do Radix
+#    sao ADITIVAS (so acrescentam) e seguras; roda-se com os MESMOS arquivos
+#    compose do tunel para acertar o conteiner. Se falhar, o script PARA e avisa.
+Write-Host ""
+Write-Host "Atualizando a estrutura do banco (migracoes)..." -ForegroundColor Cyan
+docker compose -f docker-compose.yml -f docker-compose.tunel.yml exec -T radix-api alembic upgrade head
+if ($LASTEXITCODE -ne 0) {
+    Write-Host ""
+    Write-Host "A atualizacao do banco (alembic upgrade) falhou - NAO conclua o login ainda." -ForegroundColor Red
+    Write-Host "O site pode ficar instavel ate o banco ser atualizado. Mande um print desta tela para analise." -ForegroundColor Red
+    exit 1
+}
+Write-Host "Banco atualizado." -ForegroundColor Green
 
 Write-Host ""
 Write-Host "Atualizado para a $maisNova e reconstruido." -ForegroundColor Green

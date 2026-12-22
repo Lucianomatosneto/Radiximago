@@ -20,6 +20,7 @@ from app.modules.termo_ciencia import router as termo_ciencia_router
 from app.modules.termos_uso import router as termos_uso_router
 from app.modules.mfa_router import router as mfa_router
 from app.modules.search_router import router as search_router
+from app.modules.planos_router import router as planos_router
 from app.modules.prancha_router import router as prancha_router
 from app.modules.admin_router import router as admin_router
 from app.modules.users_router import router as users_router
@@ -37,6 +38,7 @@ from app.modules.macros_router import router_frases, router_macros
 from app.modules.visualizador_router import router as visualizador_router
 from app.modules.integracoes_router import router as integracoes_router
 from app.modules.segmentacoes_router import router as segmentacoes_router
+from app.modules.segmentacoes_pessoais_router import router as segmentacoes_pessoais_router
 from app.modules.sugestoes import router as sugestoes_router
 from app.modules.envios_router import router as envios_router
 from app.modules.dados_paciente_router import router as dados_paciente_router
@@ -138,6 +140,7 @@ app.include_router(termo_ciencia_router)
 app.include_router(termos_uso_router)
 app.include_router(mfa_router)
 app.include_router(search_router)
+app.include_router(planos_router)
 app.include_router(prancha_router)
 app.include_router(admin_router)
 app.include_router(users_router)
@@ -156,6 +159,7 @@ app.include_router(router_frases)
 app.include_router(visualizador_router)
 app.include_router(integracoes_router)
 app.include_router(segmentacoes_router)
+app.include_router(segmentacoes_pessoais_router)
 app.include_router(sugestoes_router)
 app.include_router(envios_router)
 app.include_router(dados_paciente_router)  # 29/11/2026: dados do paciente (ponto 14)

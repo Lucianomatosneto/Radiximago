@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Star } from 'lucide-react'
+import { Printer, Star } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import type { GrupoImpressao, ItemImpressao } from './MenuImpressao'
 import { DialogoPrancha } from './MenuPrancha'
@@ -55,19 +55,34 @@ function useMensagemTemporaria(): [string, (m: string) => void] {
 }
 
 
-export function MenuSalvarComo({
+// BOTAO "SALVAR" UNICO (17/12/2026, B-1 - DRY): um so componente para o
+// "Imprimir/Salvar como" de TODAS as telas (resultados da busca, minhas
+// imagens, compartilhadas e o visor/Estacao). O botao abre a PRANCHA, que tem
+// as abas Salvar como (PNG/PDF/ZIP) | Imprimir | Email. Cada barra passa o seu
+// `className`; sem ele, usa o estilo compacto padrao. Antes havia duas copias
+// deste botao (aqui e dentro do AcoesSelecao).
+export function BotaoSalvar({
   grupos,
   enxuto = false,
   soIcone = false,
+  className,
+  titulo,
 }: {
   grupos: GrupoImpressao[]
   enxuto?: boolean
   soIcone?: boolean
+  /** estilo do botao; cada barra passa o seu. Sem valor, usa o compacto padrao. */
+  className?: string
+  /** dica (tooltip) ao parar o mouse; sem valor, so mostra no modo soIcone. */
+  titulo?: string
 }) {
-  // 15/12/2026 (padrao de impressao): o botao chama-se "Imprimir" e abre direto
-  // a PRANCHA, que tem as abas Salvar como (PNG/PDF/ZIP) | Imprimir | Email.
   const t = useTranslations('Salvar')
   const [prancha, setPrancha] = useState(false)
+  const estilo =
+    className ??
+    `flex items-center rounded-lg border border-base-border bg-base-surface text-slate-200 hover:border-brand hover:text-brand-300 disabled:opacity-50 ${
+      enxuto ? 'h-8 gap-1.5 px-2.5 text-xs' : 'gap-2 px-4 py-2 text-sm'
+    }`
   return (
     <>
       <button
@@ -76,13 +91,12 @@ export function MenuSalvarComo({
         disabled={!grupos.some((g) => g.itens.length)}
         aria-haspopup="dialog"
         data-teste="botao-salvar-como"
-        title={soIcone ? t('imprimir') : undefined}
+        title={titulo ?? (soIcone ? t('imprimir') : undefined)}
         aria-label={soIcone ? t('imprimir') : undefined}
-        className={`flex items-center rounded-lg border border-base-border bg-base-surface text-slate-200 hover:border-brand hover:text-brand-300 disabled:opacity-50 ${
-          enxuto ? 'h-8 gap-1.5 px-2.5 text-xs' : 'gap-2 px-4 py-2 text-sm'
-        }`}
+        className={estilo}
       >
-        🖨 {!soIcone && t('imprimir')}
+        <Printer aria-hidden="true" className="h-3.5 w-3.5" />
+        {!soIcone && t('imprimir')}
       </button>
       {prancha && <DialogoPrancha grupos={grupos} onFechar={() => setPrancha(false)} />}
     </>

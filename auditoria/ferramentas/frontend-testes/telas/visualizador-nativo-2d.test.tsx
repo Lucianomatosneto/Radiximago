@@ -22,6 +22,10 @@ const visorFake = {
     altura: 100,
   }),
   assinarVista: () => () => {},
+  totalCortes: () => 1,
+  corteAtual: () => 0,
+  irParaCorte: vi.fn(),
+  assinarCorte: () => () => {},
 }
 
 vi.mock('../../../../frontend/src/lib/estacao/pilha2d', () => ({ carregarPilha2d: vi.fn() }))
@@ -64,6 +68,32 @@ describe('VisualizadorNativo2D', () => {
     await waitFor(() => expect(mMontar).toHaveBeenCalled())
     fireEvent.click(screen.getByRole('button', { name: 'Zoom' }))
     expect(visorFake.aplicarFerramenta).toHaveBeenCalledWith('zoom')
+  })
+
+  it('barra de rolagem dos cortes (tomografia): aparece com vários cortes e arrastar vai para o corte', async () => {
+    visorFake.totalCortes = () => 5
+    visorFake.corteAtual = () => 0
+    visorFake.irParaCorte.mockClear()
+    mPilha.mockResolvedValue(['a', 'b', 'c', 'd', 'e'])
+    try {
+      montarTela(<VisualizadorNativo2D estudo="1.2.est" serie={null} />)
+      await waitFor(() => expect(mMontar).toHaveBeenCalled())
+      const barra = await screen.findByRole('slider')
+      expect((barra as HTMLInputElement).max).toBe('4')
+      expect(screen.getByText('1/5')).toBeTruthy()
+      fireEvent.change(barra, { target: { value: '3' } })
+      expect(visorFake.irParaCorte).toHaveBeenCalledWith(3)
+    } finally {
+      visorFake.totalCortes = () => 1
+      visorFake.corteAtual = () => 0
+    }
+  })
+
+  it('imagem única (radiografia 2D): não mostra a barra de rolagem', async () => {
+    mPilha.mockResolvedValue(['a'])
+    montarTela(<VisualizadorNativo2D estudo="1.2.est" serie={null} />)
+    await waitFor(() => expect(mMontar).toHaveBeenCalled())
+    expect(screen.queryByRole('slider')).toBeNull()
   })
 
   it('historicoEdicao: desfazer/refazer dos ajustes do visor (inverter cores)', async () => {

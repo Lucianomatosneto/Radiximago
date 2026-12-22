@@ -15,9 +15,9 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Printer, Share2, X } from 'lucide-react'
-import { MenuSalvarMinhasImagens } from '../impressao/MenuSalvar'
-import { DialogoPrancha, type GrupoPrancha } from '../impressao/MenuPrancha'
+import { Share2, X } from 'lucide-react'
+import { MenuSalvarMinhasImagens, BotaoSalvar } from '../impressao/MenuSalvar'
+import { type GrupoPrancha } from '../impressao/MenuPrancha'
 import type { ItemImpressao } from '../impressao/MenuImpressao'
 import EnviarParaGrupo from '../envios/EnviarParaGrupo'
 import ConvidarPessoa from '../convites/ConvidarPessoa'
@@ -61,7 +61,6 @@ export default function AcoesSelecao({
   // posicao vertical dos menus: para cima (rodape) ou para baixo (padrao)
   const posV = abrirParaCima ? 'bottom-full mb-2' : 'top-full mt-2'
   const [compartilhar, setCompartilhar] = useState(false)
-  const [prancha, setPrancha] = useState(false)
   const refCompartilhar = useFecharFora(compartilhar, () => setCompartilhar(false))
 
   if (!itens.length) return null
@@ -72,19 +71,10 @@ export default function AcoesSelecao({
     <div className="flex items-center gap-1.5" data-acoes-selecao>
       <MenuSalvarMinhasImagens grupos={grupos} enxuto soIcone={soIcone} />
 
-      {/* 15/12/2026 (padrao de impressao): botao unico "Imprimir" -> abre a
-          prancha com as abas Salvar como (PNG/PDF/ZIP) | Imprimir | Email. */}
-      <button
-        type="button"
-        onClick={() => { setPrancha(true); setCompartilhar(false) }}
-        aria-haspopup="dialog"
-        title={t('imprimirDica')}
-        aria-label={soIcone ? t('imprimir') : undefined}
-        className={CLASSE_ACAO}
-      >
-        <Printer aria-hidden="true" className="h-3.5 w-3.5" />
-        {!soIcone && t('imprimir')}
-      </button>
+      {/* 17/12/2026 (B-1): "Salvar"/Imprimir unico, o MESMO componente de todas
+          as telas; abre a prancha (abas Salvar como | Imprimir | Email). */}
+      <BotaoSalvar grupos={grupos} soIcone={soIcone} titulo={t('imprimirDica')} className={CLASSE_ACAO} />
+
 
       <div ref={refCompartilhar} className="relative">
         <button
@@ -113,7 +103,6 @@ export default function AcoesSelecao({
         )}
       </div>
 
-      {prancha && <DialogoPrancha grupos={grupos} onFechar={() => setPrancha(false)} />}
     </div>
   )
 }

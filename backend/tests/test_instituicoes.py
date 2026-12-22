@@ -75,6 +75,49 @@ def _pedido_acesso(db, inst, perfil=IntencaoPerfil.PROFESSOR):
     return p
 
 
+# ------------------------------------------------------------------ instituicao parceira (21/12/2026)
+def test_admin_marca_e_desmarca_instituicao_parceira(client, db, criar_usuario, instituicoes):
+    inst = instituicoes()
+    admin = criar_usuario(perfil=UserRole.administrador)
+    cab = _cab(client, admin)
+    # marca
+    r = client.patch(f"/instituicoes/{inst.id}/parceira", json={"parceira": True}, headers=cab)
+    assert r.status_code == 200, r.text
+    assert r.json()["parceira"] is True
+    db.refresh(inst)
+    assert inst.parceira is True
+    # auditado
+    assert db.query(AuditLog).filter(AuditLog.acao == "instituicao_parceira_alterada", AuditLog.entidade_id == inst.id).first() is not None
+    # desmarca
+    r2 = client.patch(f"/instituicoes/{inst.id}/parceira", json={"parceira": False}, headers=cab)
+    assert r2.status_code == 200 and r2.json()["parceira"] is False
+    # instituicao inexistente -> 404
+    assert client.patch("/instituicoes/99999/parceira", json={"parceira": True}, headers=cab).status_code == 404
+
+
+def test_nao_admin_nao_marca_parceira(client, criar_usuario, instituicoes, pessoa):
+    inst = instituicoes()
+    prof = pessoa(UserRole.professor, inst)
+    r = client.patch(f"/instituicoes/{inst.id}/parceira", json={"parceira": True}, headers=_cab(client, prof))
+    assert r.status_code == 403
+
+
+def test_planos_info_reconhece_membro_de_parceira(client, db, criar_usuario, instituicoes, pessoa):
+    from app.core.config import settings
+    inst = instituicoes()
+    inst.parceira = True
+    db.commit()
+    membro = pessoa(UserRole.professor, inst)
+    corpo = client.get("/planos/info", headers=_cab(client, membro)).json()
+    assert corpo["workstation"]["sou_parceiro"] is True
+    assert corpo["workstation"]["meu_preco"] == settings.PLANO_PRECO_WORKSTATION_PARCEIRA
+    # quem não é de parceira paga o preço cheio
+    de_fora = criar_usuario(perfil=UserRole.professor)
+    corpo2 = client.get("/planos/info", headers=_cab(client, de_fora)).json()
+    assert corpo2["workstation"]["sou_parceiro"] is False
+    assert corpo2["workstation"]["meu_preco"] == settings.PLANO_PRECO_WORKSTATION_MENSAL
+
+
 # ------------------------------------------------------------------ cadastro publico -> aprovacao
 CADASTRO = {
     "nome": "Faculdade de Odontologia Exemplo", "sigla": "FOE", "cidade": "Florianópolis", "uf": "SC",
