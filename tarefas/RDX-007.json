@@ -5,14 +5,14 @@
   "prioridade": "P1",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "achado grave de proposito reprova o PR",
     "lista de excecoes com motivo e prazo"
   ],
   "responsavel": "Coordenadora 22/12",
-  "reservada_em": "2026-12-22T16:40:25+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -33,6 +33,11 @@
       "quando": "2026-12-22T16:40:25+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-22T16:41:28+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "em_testes: 13 testes locais verdes"
     }
   ]
 }
