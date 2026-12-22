@@ -639,6 +639,41 @@ describe('no corte da tomografia', () => {
     expect(s.alteracoes()[0].corpo).toMatchObject({ nome: 'Lesão', plano: 'sagital', corte: 35 })
   })
 
+  // P2-08 (22/12/2026): propagar a estrutura ativa aos cortes vizinhos. O botão
+  // só aparece em tomografia, na ferramenta Sementes, com estrutura ativa.
+  it('P2-08: botão "Propagar" aparece em tomografia na ferramenta Sementes', async () => {
+    const usuario = userEvent.setup()
+    await montarNoCorte() // sagital 35, estrutura "Lesão" (id 11) fica ativa
+    await usuario.click(ferramenta('Sementes'))
+    const botao = screen.getByRole('button', { name: /Propagar/ })
+    expect(botao).toBeTruthy()
+    expect((botao as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('P2-08: propaga a estrutura ativa, cria nos vizinhos e pula o corte que já a tem', async () => {
+    const usuario = userEvent.setup()
+    const s = await montarNoCorte() // "Lesão" em 35 (ativa) e em 36 (OUTRO_CORTE)
+    const camada = document.querySelector('[data-pintura]') as HTMLElement
+    fireEvent.pointerEnter(camada)
+    // pinta a estrutura ativa (corte 35) para ter máscara não vazia
+    await usuario.click(ferramenta('Pincel'))
+    arrastar(camada, [[25, 15], [30, 20], [35, 25]])
+    // entra em Sementes e propaga ±2
+    await usuario.click(ferramenta('Sementes'))
+    const antes = s.alteracoes().length
+    await usuario.click(screen.getByRole('button', { name: /Propagar/ }))
+    // espera a propagação TERMINAR (mensagem final) — evita async pendente
+    await screen.findByText(/propagada para/i, {}, { timeout: 4000 })
+    const criados = s
+      .alteracoes()
+      .slice(antes)
+      .map((a) => (a.corpo as { corte?: number; nome?: string }).corte)
+    // criou em vizinhos, mas nunca no próprio corte (35) nem no 36 (já tem "Lesão")
+    expect(criados.length).toBeGreaterThan(0)
+    expect(criados).not.toContain(35)
+    expect(criados).not.toContain(36)
+  })
+
   // RECONSTRUCAO 3D (Documento Mestre 5, 05/12/2026): as estruturas de TODOS
   // os cortes, agrupadas pelo nome; continuar a estrutura no corte aberto
   // (mesmo nome e cor) e abrir o 3D

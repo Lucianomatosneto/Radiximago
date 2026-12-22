@@ -551,3 +551,34 @@ export function growCut(
   }
   return saida
 }
+
+/**
+ * SEMENTES A PARTIR DE UMA MÁSCARA (P2-08, 22/12/2026).
+ * Converte uma máscara já pintada num conjunto de SEMENTES do GrowCut, para
+ * "propagar" a estrutura a um corte vizinho: os pontos DENTRO viram sementes
+ * verdes e um anel em volta (dilatação − máscara) vira sementes vermelhas
+ * (barreira). Assim o GrowCut re-cresce a estrutura no corte vizinho usando a
+ * imagem DELE, ficando parecido com o corte de origem sem copiar os pixels.
+ * - `passo`: a grade de amostragem (px). Menos pontos = mais rápido.
+ * Função PURA (sem efeitos), para ser testável. Devolve [] se a máscara é vazia.
+ */
+export function sementesDaMascara(m: Mascara, w: number, h: number, passo = 8): SementeGrowCut[] {
+  const p = Math.max(1, Math.round(passo))
+  const sementes: SementeGrowCut[] = []
+  // DENTRO: pontos interiores, em grade
+  for (let y = 0; y < h; y += p) {
+    for (let x = 0; x < w; x += p) {
+      if (m[y * w + x] === 1) sementes.push({ x, y, dentro: true })
+    }
+  }
+  if (sementes.length === 0) return sementes
+  // FORA: anel em volta da estrutura (dilatação − máscara), em grade
+  const dil = dilatar(m, w, h, Math.max(2, p))
+  for (let y = 0; y < h; y += p) {
+    for (let x = 0; x < w; x += p) {
+      const i = y * w + x
+      if (dil[i] === 1 && m[i] === 0) sementes.push({ x, y, dentro: false })
+    }
+  }
+  return sementes
+}

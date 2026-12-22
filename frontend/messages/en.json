@@ -3002,6 +3002,14 @@
       "crescer": "Grow",
       "limpar": "Clear",
       "faltaDentro": "Mark at least one INSIDE (green) point before growing."
+    },
+    "propagar": {
+      "botao": "Spread ±2 slices",
+      "propagando": "Spreading…",
+      "dica": "Takes this structure to the 2 neighboring slices on each side (re-grown with GrowCut on each slice's image). Review each slice afterwards.",
+      "faltaMascara": "Paint the structure on this slice before spreading.",
+      "feito": "Structure spread to {n} neighboring slice(s). Review each one.",
+      "nada": "Nothing to spread (neighbors already have the structure or came out empty)."
     }
   },
   "BuscaTermos": {
