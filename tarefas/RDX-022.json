@@ -5,13 +5,13 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "revisao separada aprovada; raiz do repositorio sem os quatro arquivos"
   ],
   "responsavel": "Rodada Workstation 2026-12-22 20h",
-  "reservada_em": "2026-12-22T20:29:43+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 659,
@@ -47,6 +47,11 @@
       "quando": "2026-12-22T20:29:43+00:00",
       "quem": "Rodada Workstation 2026-12-22 20h",
       "o_que": "em_desenvolvimento: revisao reprovou: Esc da aula passava na frente de outra janela aberta"
+    },
+    {
+      "quando": "2026-12-22T20:37:19+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "em_testes: Esc corrigido, com 2 testes novos"
     }
   ]
 }
