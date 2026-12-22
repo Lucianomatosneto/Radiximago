@@ -84,7 +84,7 @@ jobs:
           cd auditoria/ferramentas/frontend-testes
           npm ci --no-audit --no-fund
           npm run cobertura
-      - uses: SonarSource/sonarqube-scan-action@v6
+      - uses: SonarSource/sonarqube-scan-action@v9
         if: steps.conf.outputs.ativo == 'sim'
         with:
           args: >
