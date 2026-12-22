@@ -3,6 +3,7 @@
 from datetime import datetime, timezone
 
 from fastapi import Depends, HTTPException, Response, status
+from sqlalchemy import exists, or_
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -10,7 +11,6 @@ from app.modules.auth import exigir_perfis, PERFIS_FICHA_ESCRITA
 from app.modules.users import User
 from app.modules.orthanc_references import DestinoImagem, OrthancReference
 from app.modules.curations import Curation, CurationHistory, StatusCuradoria, TipoRadiografia
-from app.modules.segmentacoes_pessoais import SegmentacaoPessoal
 from app.modules.vocabulario import CurationTermo, TermoVocabulario
 from app.modules.achados import Achado, ErroTecnico, regiao_e_origem
 from app.modules.curations import AlteracaoObservada
@@ -509,6 +509,22 @@ def editar_curadoria(
     }
 
 
+def _tem_trabalho_ligado(db: Session, curation_id: int) -> bool:
+    """
+    A ficha tem algo alem do historico: pintura (pessoal ou oficial), anexo,
+    anotacao... Olha TODAS as tabelas que apontam para a ficha, para que uma
+    tabela criada no futuro ja nasca protegida.
+    """
+    ligacoes = [
+        coluna
+        for tabela in Curation.metadata.tables.values()
+        if tabela.name != CurationHistory.__tablename__
+        for coluna in tabela.columns
+        if any(fk.target_fullname == "curations.id" for fk in coluna.foreign_keys)
+    ]
+    return bool(db.query(or_(*(exists().where(c == curation_id) for c in ligacoes))).scalar())
+
+
 @router.post("/{curation_id}/soltar", status_code=status.HTTP_204_NO_CONTENT)
 def soltar_ficha_nao_salva(
     curation_id: int,
@@ -520,25 +536,20 @@ def soltar_ficha_nao_salva(
     Solta a reserva - apaga a ficha "aberta e nao salva" para a imagem voltar a
     fila. So apaga se: e do proprio curador, ainda esta editavel e NUNCA foi
     salva (salvo_em NULL). Se ja foi salva (rascunho), NAO apaga - fica para o
-    curador reabrir (requisito 5.2). Idempotente: devolve 204 de qualquer jeito.
+    curador reabrir (requisito 5.2). Tambem fica se ja houver trabalho ligado a
+    ela (N1-01, 22/12/2026). Idempotente: devolve 204 de qualquer jeito.
     """
-    ficha = db.query(Curation).filter(Curation.id == curation_id).first()
-    # N1-01 (22/12/2026): se o usuário PINTOU (camada pessoal), NÃO apagar a ficha
-    # — a pintura é ligada à ficha com CASCADE e se perderia, e ao reabrir surgiria
-    # uma ficha nova. Nesse caso a ficha representa trabalho do usuário, então ela
-    # fica (ele reabre a mesma). A imagem só volta à fila quando não há pintura.
-    tem_pintura_pessoal = (
-        db.query(SegmentacaoPessoal.id).filter(SegmentacaoPessoal.curation_id == curation_id).first() is not None
-    )
+    # trava a ficha: uma pintura que chega neste instante espera, em vez de ser
+    # gravada entre a conferencia e o apagamento e sumir junto
+    ficha = db.query(Curation).filter(Curation.id == curation_id).with_for_update().first()
     if (
         ficha is not None
         and ficha.curador_id == usuario.id
         and ficha.status in STATUS_EDITAVEIS
         and ficha.salvo_em is None
-        and not tem_pintura_pessoal
+        and not _tem_trabalho_ligado(db, curation_id)
     ):
-        # uma ficha nunca salva so tem o historico de criacao; apaga isso e a
-        # ficha (as demais tabelas ligadas ou tem CASCADE ou nao existem ainda).
+        # so tem o historico de criacao: apaga isso e a ficha
         db.query(CurationHistory).filter(CurationHistory.curation_id == ficha.id).delete(synchronize_session=False)
         _registrar_auditoria(
             db, usuario.id, "ficha_nao_salva_solta", ficha.id, "sucesso",
