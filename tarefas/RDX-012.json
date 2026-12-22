@@ -5,16 +5,16 @@
   "prioridade": "P1",
   "categoria": "visor",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [
     "RDX-003"
   ],
   "criterios": [
     "cada item com teste que falhava antes"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Workstation 2026-12-22 20h",
+  "reservada_em": "2026-12-22T21:35:26+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -29,6 +29,11 @@
       "quando": "2026-12-22T16:39:36+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "planejada: priorizada"
+    },
+    {
+      "quando": "2026-12-22T21:35:26+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
