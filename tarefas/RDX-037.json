@@ -1,0 +1,29 @@
+{
+  "id": "RDX-037",
+  "titulo": "Calibracao guiada (R-03)",
+  "descricao": "Texto completo: claude/workstation/WORKSTATION-2.md no Projeto, item R-03.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-012"
+  ],
+  "criterios": [
+    "aviso so some apos confirmacao em um segundo objeto; valores em mm e STL recalculados"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T20:02:16+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
