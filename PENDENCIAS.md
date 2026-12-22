@@ -49,3 +49,11 @@ preto, câmera). Deixo a análise pronta para uma sessão com navegador.
   de dentes. O painel é `createPortal` para o body com `z-[60]`; se a ficha da
   página de curadoria tiver z maior, cobre o X. Precisa checar no navegador o z
   da ficha e ajustar. A parte do Esc já foi feita (fecha a apresentação).
+
+- **N2-06** numeração invertida Estação×Pintura. O visor (plano.png) numera por
+  `indice` (0-based, exibe +1) e a Estação usa o índice de corte do Cornerstone.
+  "299=mandíbula (Estação) vs 300=seio maxilar (Pintura)" mostra DIREÇÕES OPOSTAS
+  (um topo→base, o outro base→topo) + deslocamento de 1. Alinhar exige saber a
+  ordem real das fatias (ImagePositionPatient) e comparar a imagem renderizada —
+  escolher a direção errada pioraria. Validar com exame sintético no navegador.
+  Onde: backend do plano.png (ordem das fatias) vs motor2d/cena (Cornerstone).
