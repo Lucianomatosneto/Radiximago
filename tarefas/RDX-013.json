@@ -1,0 +1,31 @@
+{
+  "id": "RDX-013",
+  "titulo": "Publicacao com versao confirmada, copia antes e livro de publicacoes",
+  "descricao": "O script escolhe sozinho o numero mais alto e nao pede confirmacao.",
+  "prioridade": "P2",
+  "categoria": "publicacao",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-001"
+  ],
+  "criterios": [
+    "mostra a versao e pede confirmacao",
+    "faz copia do banco antes da migracao",
+    "ensina a voltar"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T16:38:29+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
