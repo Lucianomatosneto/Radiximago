@@ -1610,7 +1610,7 @@
       "desafio": "Modo desafío",
       "revelar": "Revelar respuesta",
       "tentarDeNovo": "Intentar de nuevo",
-      "desafioInstrucao": "Encuentre las {n} lesiones marcadas por el curador: pase los cortes y haga clic donde está cada una.",
+      "desafioInstrucao": "{n, plural, one {Encuentre la lesión marcada} other {Encuentre las # lesiones marcadas}} por el curador: pase los cortes y haga clic donde está cada una.",
       "desafioResultado": "Usted encontró {encontradas} de {total} lesiones.",
       "seusPalpites": "Sus intentos",
       "palpiteN": "Intento {n}",
@@ -2986,7 +2986,7 @@
       "semFiltroDica": "Quita el rango: el volumen vuelve a contar toda el área pintada",
       "volume": "Volumen",
       "calculando": "calculando…",
-      "cm3": "{cm3} cm³",
+      "cm3": "{cm3, number} cm³",
       "faltaFaixa": "Rellena el mínimo y el máximo (HU), o usa «Sin filtro».",
       "minMaior": "El mínimo no puede ser mayor que el máximo."
     },
@@ -3001,7 +3001,8 @@
       "contagem": "{total} semilla(s)",
       "crescer": "Crecer",
       "limpar": "Limpiar",
-      "faltaDentro": "Marca al menos un punto DENTRO (verde) antes de crecer."
+      "faltaDentro": "Marca al menos un punto DENTRO (verde) antes de crecer.",
+      "faltaFora": "Marca al menos un punto FUERA (rojo) para limitar el crecimiento, o la semilla se vuelve un cuadrado."
     },
     "propagar": {
       "botao": "Propagar ±2 cortes",

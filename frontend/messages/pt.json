@@ -1610,7 +1610,7 @@
       "desafio": "Modo desafio",
       "revelar": "Revelar resposta",
       "tentarDeNovo": "Tentar de novo",
-      "desafioInstrucao": "Encontre as {n} lesões marcadas pelo curador: passe os cortes e clique onde está cada uma.",
+      "desafioInstrucao": "{n, plural, one {Encontre a lesão marcada} other {Encontre as # lesões marcadas}} pelo curador: passe os cortes e clique onde está cada uma.",
       "desafioResultado": "Você encontrou {encontradas} de {total} lesões.",
       "seusPalpites": "Seus palpites",
       "palpiteN": "Palpite {n}",
@@ -2986,7 +2986,7 @@
       "semFiltroDica": "Remove a faixa: o volume volta a contar toda a área pintada",
       "volume": "Volume",
       "calculando": "calculando…",
-      "cm3": "{cm3} cm³",
+      "cm3": "{cm3, number} cm³",
       "faltaFaixa": "Preencha o mínimo e o máximo (HU), ou use “Sem filtro”.",
       "minMaior": "O mínimo não pode ser maior que o máximo."
     },
@@ -3001,7 +3001,8 @@
       "contagem": "{total} semente(s)",
       "crescer": "Crescer",
       "limpar": "Limpar",
-      "faltaDentro": "Marque ao menos um ponto DENTRO (verde) antes de crescer."
+      "faltaDentro": "Marque ao menos um ponto DENTRO (verde) antes de crescer.",
+      "faltaFora": "Marque ao menos um ponto FORA (vermelho) para limitar o crescimento, senão a semente vira um quadrado."
     },
     "propagar": {
       "botao": "Propagar ±2 cortes",

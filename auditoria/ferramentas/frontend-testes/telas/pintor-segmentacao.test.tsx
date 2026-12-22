@@ -311,6 +311,10 @@ describe('ferramentas de pintura', () => {
     clicar(camada, 30, 20) // semente DENTRO (verde, padrão)
     expect(screen.getByText('1 semente(s)')).toBeTruthy()
     expect(document.querySelector('circle[fill="#22c55e"]')).toBeTruthy() // ponto verde
+    // P2-05 (22/12/2026): crescer exige ao menos uma semente FORA (barreira)
+    await usuario.click(screen.getByRole('button', { name: /Fora/ }))
+    clicar(camada, 5, 5) // semente FORA (vermelha)
+    expect(screen.getByText('2 semente(s)')).toBeTruthy()
     await usuario.click(screen.getByRole('button', { name: /Crescer/ }))
     // cresceu e gravou (PATCH com máscara); as sementes somem
     await waitFor(() => expect(ultimaMascara(s)).toMatch(/^data:image\/png;pixels=/))
@@ -320,6 +324,21 @@ describe('ferramentas de pintura', () => {
     expect(screen.getByText('1 semente(s)')).toBeTruthy()
     await usuario.click(screen.getByRole('button', { name: 'Limpar' }))
     expect(screen.getByText('0 semente(s)')).toBeTruthy()
+  })
+
+  // P2-05 (22/12/2026): só com sementes DENTRO (sem FORA) o GrowCut não tem
+  // barreira e vira um quadrado. Agora "Crescer" avisa e não cresce.
+  it('sementes: só "Dentro" (sem "Fora") avisa e não cresce', async () => {
+    const usuario = userEvent.setup()
+    const { s, camada } = await montar([SEG])
+    tecla('g')
+    clicar(camada, 30, 20) // só DENTRO
+    const antes = s.alteracoes().length
+    await usuario.click(screen.getByRole('button', { name: /Crescer/ }))
+    // avisa sobre a semente FORA e NÃO grava nada
+    expect(screen.getByText(/ponto FORA \(vermelho\)/)).toBeTruthy()
+    expect(s.alteracoes().length).toBe(antes)
+    expect(screen.getByText('1 semente(s)')).toBeTruthy() // as sementes continuam lá
   })
 
   it('sementes: ponto "Fora" fica vermelho; sem plano Workstation a ferramenta não aparece', async () => {
@@ -740,7 +759,9 @@ describe('no corte da tomografia', () => {
       expect(limiares[0].corpo).toMatchObject({ limiar_min: 300, limiar_max: 3071 })
     })
     // o volume recalculado aparece
-    await waitFor(() => expect(within(painel).getByText('1.234 cm³')).toBeTruthy())
+    // P3-01 (22/12/2026): o volume no painel é formatado pelo idioma (pt usa
+    // vírgula decimal): 1,234 cm³ — não o número cru "1.234" (que em pt lê 1234).
+    await waitFor(() => expect(within(painel).getByText('1,234 cm³')).toBeTruthy())
     // "Sem filtro" grava sem_limiar nas duas linhas
     await usuario.click(within(painel).getByRole('button', { name: 'Sem filtro' }))
     await waitFor(() => {

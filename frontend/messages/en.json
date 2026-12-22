@@ -1610,7 +1610,7 @@
       "desafio": "Challenge mode",
       "revelar": "Reveal answer",
       "tentarDeNovo": "Try again",
-      "desafioInstrucao": "Find the {n} lesions marked by the curator: move through the slices and click where each one is.",
+      "desafioInstrucao": "{n, plural, one {Find the lesion marked} other {Find the # lesions marked}} by the curator: move through the slices and click where each one is.",
       "desafioResultado": "You found {encontradas} of {total} lesions.",
       "seusPalpites": "Your guesses",
       "palpiteN": "Guess {n}",
@@ -2986,7 +2986,7 @@
       "semFiltroDica": "Removes the range: the volume counts the whole painted area again",
       "volume": "Volume",
       "calculando": "calculating…",
-      "cm3": "{cm3} cm³",
+      "cm3": "{cm3, number} cm³",
       "faltaFaixa": "Fill in the minimum and maximum (HU), or use “No filter”.",
       "minMaior": "The minimum cannot be greater than the maximum."
     },
@@ -3001,7 +3001,8 @@
       "contagem": "{total} seed(s)",
       "crescer": "Grow",
       "limpar": "Clear",
-      "faltaDentro": "Mark at least one INSIDE (green) point before growing."
+      "faltaDentro": "Mark at least one INSIDE (green) point before growing.",
+      "faltaFora": "Mark at least one OUTSIDE (red) point to bound the growth, otherwise the seed becomes a square."
     },
     "propagar": {
       "botao": "Spread ±2 slices",

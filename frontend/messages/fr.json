@@ -1610,7 +1610,7 @@
       "desafio": "Mode défi",
       "revelar": "Révéler la réponse",
       "tentarDeNovo": "Réessayer",
-      "desafioInstrucao": "Trouvez les {n} lésions marquées par le curateur : faites défiler les coupes et cliquez où se trouve chacune.",
+      "desafioInstrucao": "{n, plural, one {Trouvez la lésion marquée} other {Trouvez les # lésions marquées}} par le curateur : faites défiler les coupes et cliquez où se trouve chacune.",
       "desafioResultado": "Vous avez trouvé {encontradas} lésion(s) sur {total}.",
       "seusPalpites": "Vos essais",
       "palpiteN": "Essai {n}",
@@ -2986,7 +2986,7 @@
       "semFiltroDica": "Retire la plage : le volume recompte toute la zone peinte",
       "volume": "Volume",
       "calculando": "calcul…",
-      "cm3": "{cm3} cm³",
+      "cm3": "{cm3, number} cm³",
       "faltaFaixa": "Renseignez le minimum et le maximum (HU), ou utilisez « Sans filtre ».",
       "minMaior": "Le minimum ne peut pas être supérieur au maximum."
     },
@@ -3001,7 +3001,8 @@
       "contagem": "{total} graine(s)",
       "crescer": "Faire croître",
       "limpar": "Effacer",
-      "faltaDentro": "Marquez au moins un point à l’INTÉRIEUR (vert) avant de faire croître."
+      "faltaDentro": "Marquez au moins un point à l’INTÉRIEUR (vert) avant de faire croître.",
+      "faltaFora": "Marquez au moins un point à l’EXTÉRIEUR (rouge) pour limiter la croissance, sinon la graine devient un carré."
     },
     "propagar": {
       "botao": "Propager ±2 coupes",
