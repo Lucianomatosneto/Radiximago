@@ -1,0 +1,29 @@
+{
+  "id": "RDX-043",
+  "titulo": "Preencher entre cortes (R-05)",
+  "descricao": "Texto completo: claude/workstation/WORKSTATION-2.md no Projeto, item R-05.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-027"
+  ],
+  "criterios": [
+    "cortes preenchidos ficam como 'a revisar' ate a conferencia"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T20:02:51+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
