@@ -68,11 +68,22 @@ import {
  * mascara (1 bit) e registra na auditoria. A radiografia nao e alterada.
  */
 
-type Ferramenta = 'pontos' | 'pincel' | 'inteligente' | 'varinha' | 'laco' | 'sementes'
+export type Ferramenta = 'pontos' | 'pincel' | 'inteligente' | 'varinha' | 'laco' | 'sementes'
 type Estado = 'salvando' | 'salvo' | 'erro'
-interface Ponto {
+export interface Ponto {
   x: number
   y: number
+}
+
+/** P2-07 (22/12/2026): estado de VISTA que deve sobreviver à troca de corte
+ *  (zoom, posição/pan, ferramenta ativa e estrutura ativa). O pai (ex.:
+ *  MarcadorTomografia) guarda este objeto e o repassa a cada corte, para que
+ *  o usuário não perca o enquadramento nem a ferramenta ao avançar o corte. */
+export interface SessaoVista {
+  zoom: number
+  desloc: Ponto
+  ferramenta: Ferramenta
+  ativoId: number | null
 }
 
 const MAX_HISTORICO = 20
@@ -105,6 +116,8 @@ function PintorSegmentacaoImpl({
   fundoBrilho,
   fundoContraste,
   aoMudarFundo,
+  sessaoVista,
+  aoMudarSessao,
 }: {
   curationId: number
   /** ref. do Orthanc so para a imagem de previa; dispensavel quando `urlImagem`
@@ -142,6 +155,11 @@ function PintorSegmentacaoImpl({
   fundoBrilho?: number
   fundoContraste?: number
   aoMudarFundo?: (campo: 'brilho' | 'contraste', valor: number) => void
+  /** P2-07 (22/12/2026): vista a restaurar ao montar (vinda do pai). Mantém
+   *  zoom, pan, ferramenta e estrutura ativa quando o corte muda. */
+  sessaoVista?: SessaoVista
+  /** avisa o pai sempre que a vista muda, para ele guardar e repassar. */
+  aoMudarSessao?: (s: SessaoVista) => void
 }, ref: Ref<PintorHandle>) {
   const t = useTranslations('Segmentacao')
   const { recado: recadoPlano, avisar: avisarPlano, limpar: limparRecadoPlano } = useRecadoPlano()
@@ -181,8 +199,8 @@ function PintorSegmentacaoImpl({
   }
   const gruposTc = agruparPorEstrutura(todasTc)
   const [carregando, setCarregando] = useState(true)
-  const [ativoId, setAtivoId] = useState<number | null>(null)
-  const [ferramenta, setFerramenta] = useState<Ferramenta>('pontos')
+  const [ativoId, setAtivoId] = useState<number | null>(sessaoVista?.ativoId ?? null)
+  const [ferramenta, setFerramenta] = useState<Ferramenta>(sessaoVista?.ferramenta ?? 'pontos')
   const [apagar, setApagar] = useState(false)
   const [tamanho, setTamanho] = useState(22)
   const [tolerancia, setTolerancia] = useState(28)
@@ -194,8 +212,8 @@ function PintorSegmentacaoImpl({
   const [aviso, setAviso] = useState('')
   const [confirmarApagar, setConfirmarApagar] = useState<number | null>(null)
   const [cursor, setCursor] = useState<Ponto | null>(null)
-  const [zoom, setZoom] = useState(1)
-  const [desloc, setDesloc] = useState<Ponto>({ x: 0, y: 0 })
+  const [zoom, setZoom] = useState(sessaoVista?.zoom ?? 1)
+  const [desloc, setDesloc] = useState<Ponto>(sessaoVista?.desloc ?? { x: 0, y: 0 })
   const [laco, setLaco] = useState<Ponto[] | null>(null)
   // modo "pontos nas extremidades"
   const [pontos, setPontos] = useState<Ponto[]>([])
@@ -244,6 +262,13 @@ function PintorSegmentacaoImpl({
   const relogioVarinha = useRef<ReturnType<typeof setTimeout> | null>(null)
   const segsRef = useRef<Segmentacao[]>([])
   segsRef.current = segs
+
+  // P2-07 (22/12/2026): avisa o pai quando a vista muda (zoom/pan/ferramenta/
+  // estrutura ativa). O pai guarda e repassa via `sessaoVista`, para a vista
+  // sobreviver à troca de corte (o componente é remontado a cada corte).
+  useEffect(() => {
+    aoMudarSessao?.({ zoom, desloc, ferramenta, ativoId })
+  }, [zoom, desloc, ferramenta, ativoId, aoMudarSessao])
 
   const tam = natural ? tamanhoDaMascara(natural.largura, natural.altura) : null
   const w = tam?.largura ?? 0

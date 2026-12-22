@@ -733,3 +733,51 @@ describe('no corte da tomografia', () => {
     await waitFor(() => expect(document.querySelectorAll('img[aria-hidden="true"]').length).toBeGreaterThan(0))
   })
 })
+
+// P2-07 (22/12/2026): ao trocar de corte o pintor é remontado (key={chaveCorte}),
+// o que antes zerava zoom/pan/ferramenta/estrutura ativa. Agora o pai guarda a
+// "vista" e a repassa em `sessaoVista`; o pintor a restaura ao montar e avisa
+// mudanças por `aoMudarSessao`. Assim o usuário não perde o enquadramento nem a
+// ferramenta ao avançar o corte (base para pintar o dente inteiro rápido).
+describe('P2-07: vista sobrevive à troca de corte', () => {
+  it('restaura a ferramenta ativa vinda do pai (sessaoVista)', async () => {
+    servidor([SEG])
+    montarTela(
+      <PintorSegmentacao
+        curationId={1}
+        orthancReferenceId={55}
+        dentesFicha={[36]}
+        sessaoVista={{ zoom: 1, desloc: { x: 0, y: 0 }, ferramenta: 'varinha', ativoId: null }}
+      />,
+    )
+    await screen.findByRole('img', { name: 'Radiografia para pintar estruturas' })
+    await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    // a Varinha já aparece pressionada, sem o usuário clicar nela
+    expect(ferramenta('Varinha').getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('avisa o pai (aoMudarSessao) ao trocar de ferramenta', async () => {
+    const usuario = userEvent.setup()
+    const avisos: Array<{ ferramenta: string }> = []
+    servidor([SEG])
+    const { camada } = await (async () => {
+      montarTela(
+        <PintorSegmentacao
+          curationId={1}
+          orthancReferenceId={55}
+          dentesFicha={[36]}
+          aoMudarSessao={(s) => avisos.push({ ferramenta: s.ferramenta })}
+        />,
+      )
+      await screen.findByRole('img', { name: 'Radiografia para pintar estruturas' })
+      await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+      const c = document.querySelector('[data-pintura]') as HTMLElement
+      fireEvent.pointerEnter(c)
+      return { camada: c }
+    })()
+    void camada
+    await usuario.click(ferramenta('Varinha'))
+    // o pai recebeu a vista com a ferramenta nova
+    await waitFor(() => expect(avisos.some((a) => a.ferramenta === 'varinha')).toBe(true))
+  })
+})
