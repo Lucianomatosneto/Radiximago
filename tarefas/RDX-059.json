@@ -5,7 +5,7 @@
   "prioridade": "P0",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "em 10 saidas durante o salvamento, nas duas telas e com rede lenta, nenhum traco se perde sem aviso; teste automatico"
@@ -22,6 +22,11 @@
       "quando": "2026-12-22T21:37:13+00:00",
       "quem": "Rodada Workstation 2026-12-22 20h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-22T21:37:15+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "planejada: pedido do Luciano em 22/12: deixar na fila para corrigir depois"
     }
   ]
 }
