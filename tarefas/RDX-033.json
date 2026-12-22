@@ -1,0 +1,29 @@
+{
+  "id": "RDX-033",
+  "titulo": "Escolher a reconstrucao padrao",
+  "descricao": "Texto completo: claude/workstation/WORKSTATION-2.md no Projeto, item N2-13. Nao decidir sozinho qual e a melhor clinicamente: registrar o criterio usado.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-023"
+  ],
+  "criterios": [
+    "o usuario define qual reconstrucao abre; sem escolha, nao abre a de curva errada"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T20:01:58+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
