@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "com a criacao atrasada em 10 s, nenhum traco some nem vai para a estrutura errada; teste automatico"
@@ -22,6 +22,11 @@
       "quando": "2026-12-22T21:37:22+00:00",
       "quem": "Rodada Workstation 2026-12-22 20h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-22T21:37:25+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "planejada: pedido do Luciano em 22/12: deixar na fila para corrigir depois"
     }
   ]
 }
