@@ -1,0 +1,27 @@
+{
+  "id": "RDX-028",
+  "titulo": "Contorno fechado com preenchimento (Fatia 2 da volumetria)",
+  "descricao": "Plano: claude/diretriz-mestra/PLANO_volumetria_semiautomatica_2026-12-21.md. Conferir antes o que ja existe.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "desenhar a borda preenche o miolo; volume confere no exame sintetico em ate 2%"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T19:56:10+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
