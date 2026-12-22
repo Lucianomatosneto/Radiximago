@@ -2986,7 +2986,7 @@
       "semFiltroDica": "Remove a faixa: o volume volta a contar toda a área pintada",
       "volume": "Volume",
       "calculando": "calculando…",
-      "cm3": "{cm3} cm³",
+      "cm3": "{cm3, number} cm³",
       "faltaFaixa": "Preencha o mínimo e o máximo (HU), ou use “Sem filtro”.",
       "minMaior": "O mínimo não pode ser maior que o máximo."
     },

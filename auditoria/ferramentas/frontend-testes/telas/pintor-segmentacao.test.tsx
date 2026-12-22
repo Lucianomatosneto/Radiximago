@@ -759,7 +759,9 @@ describe('no corte da tomografia', () => {
       expect(limiares[0].corpo).toMatchObject({ limiar_min: 300, limiar_max: 3071 })
     })
     // o volume recalculado aparece
-    await waitFor(() => expect(within(painel).getByText('1.234 cm³')).toBeTruthy())
+    // P3-01 (22/12/2026): o volume no painel é formatado pelo idioma (pt usa
+    // vírgula decimal): 1,234 cm³ — não o número cru "1.234" (que em pt lê 1234).
+    await waitFor(() => expect(within(painel).getByText('1,234 cm³')).toBeTruthy())
     // "Sem filtro" grava sem_limiar nas duas linhas
     await usuario.click(within(painel).getByRole('button', { name: 'Sem filtro' }))
     await waitFor(() => {

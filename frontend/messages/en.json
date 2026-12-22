@@ -2986,7 +2986,7 @@
       "semFiltroDica": "Removes the range: the volume counts the whole painted area again",
       "volume": "Volume",
       "calculando": "calculating…",
-      "cm3": "{cm3} cm³",
+      "cm3": "{cm3, number} cm³",
       "faltaFaixa": "Fill in the minimum and maximum (HU), or use “No filter”.",
       "minMaior": "The minimum cannot be greater than the maximum."
     },

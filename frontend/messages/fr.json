@@ -2986,7 +2986,7 @@
       "semFiltroDica": "Retire la plage : le volume recompte toute la zone peinte",
       "volume": "Volume",
       "calculando": "calcul…",
-      "cm3": "{cm3} cm³",
+      "cm3": "{cm3, number} cm³",
       "faltaFaixa": "Renseignez le minimum et le maximum (HU), ou utilisez « Sans filtre ».",
       "minMaior": "Le minimum ne peut pas être supérieur au maximum."
     },
