@@ -1798,6 +1798,7 @@
     "linhaBackup": "Latest {rotulo} backup: {data} — {tamanho} ({quantidade} kept).",
     "backupBanco": "database",
     "backupImagens": "images",
+    "linhaEnsaio": "Restore tested on {data}: the database copy opened and the data came back.",
     "alertas": {
       "backup_banco_ausente": "No database backup found.",
       "backup_banco_vazio": "The latest database backup is EMPTY (0 bytes).",
@@ -1805,6 +1806,8 @@
       "backup_imagens_ausente": "No image backup found.",
       "backup_imagens_vazio": "The latest image backup is EMPTY (0 bytes).",
       "backup_imagens_antigo": "The latest image backup is older than 36 hours.",
+      "ensaio_restauracao_pendente": "The backup restore has not been tested in the last few days. The test runs automatically once a week.",
+      "ensaio_restauracao_reprovado": "The last restore test FAILED: the database copy may not be usable to recover the system. Notify support.",
       "disco_pouco_espaco": "Low disk space (less than 10% free).",
       "pasta_backup_indisponivel": "The backup folder is not connected to the system (restart radix-api with docker compose up -d).",
       "orthanc_estatisticas_indisponiveis": "Could not read the image size in Orthanc."

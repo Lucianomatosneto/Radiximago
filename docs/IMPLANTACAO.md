@@ -232,16 +232,21 @@ radix restart radix-ohif   # o visualizador so le a configuracao ao ligar
 
 ### Ensaio de restauração do backup (sem risco)
 
-Um backup que nunca foi restaurado não é garantia. O script `scripts/testar-restauracao.sh`
-restaura o backup mais recente do banco **num banco temporário** (apagado no fim), compara com o
-sistema e confere a versão do esquema, as tabelas principais, a proteção da auditoria e a
-abertura e tamanho do último backup do Orthanc (a leitura completa, que demora, é opcional com `COMPLETO=1`). **Não altera o banco do sistema.** Faça-o depois de
-cada mudança no backup e de tempos em tempos (por exemplo, uma vez por mês):
+Um backup que nunca foi restaurado não é garantia. O serviço `radix-backup` faz o ensaio
+**sozinho, uma vez por semana**: liga um PostgreSQL temporário dentro do próprio contêiner, sem
+rede, restaura nele a cópia mais recente, confere e apaga tudo. **Não altera o banco do sistema**
+(só lê a versão e as contagens, para comparar). Se reprovar, repete a cada dia até passar.
+
+O resultado aparece em **Integrações → Armazenamento** e fica em `backups/ensaio/`
+(`ultimo.json` e `historico.txt`). Para rodar na hora:
 
 ```bash
-docker compose cp scripts/testar-restauracao.sh radix-backup:/tmp/testar-restauracao.sh
-docker compose exec radix-backup sh /tmp/testar-restauracao.sh
+docker compose exec radix-backup sh /testar-restauracao.sh
 ```
+
+Confere a versão do esquema, as tabelas principais, a proteção da auditoria e a abertura e o
+tamanho do último backup do Orthanc. A leitura completa das imagens, que demora, é opcional:
+`docker compose exec -e COMPLETO=1 radix-backup sh /testar-restauracao.sh`.
 
 Termina com "ENSAIO APROVADO" ou lista os `[ERRO]`.
 

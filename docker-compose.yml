@@ -47,6 +47,7 @@ services:
     entrypoint: ['sh', '/backup.sh']
     volumes:
       - ./scripts/backup.sh:/backup.sh:ro
+      - ./scripts/testar-restauracao.sh:/testar-restauracao.sh:ro
       - ./backups:/backups
       - orthanc_data:/orthanc_data:ro
     depends_on:
