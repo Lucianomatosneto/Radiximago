@@ -5,7 +5,7 @@
   "prioridade": "P0",
   "categoria": "github",
   "nivel": 3,
-  "estado": "aguardando_autorizacao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "as 7 verificacoes sao exigidas pelo GitHub"
@@ -15,7 +15,9 @@
   "tentativas": 0,
   "autorizacao": "22/12/2026: Luciano criou a regra proteger-redesign-ui ('cliquei em create e deu ruleset created') e corrigiu a lista ('feito')",
   "pr": null,
-  "evidencias": [],
+  "evidencias": [
+    "ruleset 30235732 ativo em redesign-ui em 22/12: exige PR e as 7 verificacoes, impede apagar e reescrever"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -32,6 +34,11 @@
       "quando": "2026-12-22T16:46:12+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "registrou a autorizacao: 22/12/2026: Luciano criou a regra proteger-redesign-ui ('cliquei em create e deu ruleset created') e corrigiu a lista ('feito')"
+    },
+    {
+      "quando": "2026-12-22T16:46:22+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "concluida: conferido pela API do GitHub"
     }
   ]
 }
