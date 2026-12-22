@@ -332,7 +332,7 @@ services:
   # e no .env:  SMTP_HOST=radix-mailpit  SMTP_PORT=1025  SMTP_USE_TLS=false
   # (ver docs/AVALIACAO_LOCAL.md). Portas so no proprio computador.
   radix-mailpit:
-    image: axllent/mailpit:v1.34
+    image: axllent/mailpit:v1.35
     container_name: radix-mailpit
     profiles: ['avaliacao']
     logging: *registros
