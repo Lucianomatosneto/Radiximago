@@ -1,0 +1,28 @@
+{
+  "id": "RDX-007",
+  "titulo": "Falhas graves de seguranca barram a integracao",
+  "descricao": "Hoje a verificacao de seguranca so informa. Criticas e altas devem reprovar, com excecoes justificadas.",
+  "prioridade": "P1",
+  "categoria": "seguranca",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "achado grave de proposito reprova o PR",
+    "lista de excecoes com motivo e prazo"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T16:38:14+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
