@@ -1,0 +1,30 @@
+[
+  {
+    "pr": 654,
+    "sha": "7eb0c8ba9870192308d4ad142a9058af8ea01200",
+    "autor": "Coordenadora 22/12",
+    "revisor": "Revisor separado 22/12",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "A fila grava, reserva e lê entre sessões, como pedido. Mas três regras prometidas nos guias podem ser contornadas por caminhos normais da ferramenta (ver achados).",
+      "arquitetura": "Um arquivo Python sem dependências, com regras separadas do armazenamento, e um ramo próprio para os dados. Não entra no sistema.",
+      "seguranca": "Não há senha, dado pessoal nem detalhe de falha aberta nos arquivos deste PR. A autorização do Luciano e o nome do revisor são declarados por quem usa; o guia avisa isso para --quem, mas não para a autorização.",
+      "desempenho": "Cada comando busca o ramo e cria uma cópia temporária, removida no fim. Aceitável para poucas tarefas; não afeta o sistema.",
+      "qualidade": "O código é claro. Falta validar o tipo dos campos da revisão, e os guias mostram comandos que não funcionam.",
+      "testes": "Os 20 testes passaram, inclusive o de gravação simultânea. Não cobrem os desvios encontrados nem conferem os comandos do guia.",
+      "regressoes": "Nada do sistema importa estes arquivos. CLAUDE.md passa a orientar todos os agentes, então erro no guia se espalha para todas as sessões."
+    },
+    "achados": [
+      "grave: desenvolvimento/fila.py, linhas 35-44 e 139-158: tarefa de nível 3 chega a 'em_desenvolvimento' e a 'concluida' sem autorização registrada. A autorização só é cobrada em 'pegar'; 'mover' não a confere. Reproduzido nos dois caminhos. O README (seção 'O que sempre espera o Luciano') afirma que a ferramenta recusa.",
+      "grave: desenvolvimento/fila.py, linhas 161-172, 216 e 336: se o arquivo de revisão trouxer o número do PR como texto (\"7\" em vez de 7), a gravação substitui as revisões anteriores do PR. Reproduzido: uma reprovação sumiu e ficou só a aprovação. O histórico do Git ainda guarda a versão anterior.",
+      "media: desenvolvimento/fila.py, linhas 147-151: para concluir, basta existir qualquer aprovação antiga, mesmo que a última revisão tenha reprovado; e sem informar --pr nenhuma revisão é cobrada. Os dois casos foram reproduzidos. 'pode-integrar' confere certo a última revisão da versão exata.",
+      "media: desenvolvimento/README.md, passos 4, 5 e 8: os comandos 'mover' estão sem --quem, que é obrigatório. Copiados como estão, dão erro.",
+      "media: desenvolvimento/fila.py, linhas 112-113: depois de 3 tentativas a tarefa não pode mais ser pega, nem após ser reavaliada e voltar para 'planejada', porque nada zera a contagem. Reproduzido.",
+      "media: desenvolvimento/fila.py, linhas 38-40 e 139-158: 'mover' leva uma tarefa em testes ou revisão de volta para 'em_desenvolvimento' sem olhar as outras. Assim ficaram duas tarefas em desenvolvimento ao mesmo tempo, contra a regra de uma por vez. Também não confere se quem move é quem reservou.",
+      "menor: desenvolvimento/README.md: não diz que a tarefa nova nasce em 'backlog' e precisa ir para 'planejada' antes de aparecer em 'proxima'.",
+      "menor: desenvolvimento/fila.py, linhas 253-256: se o mesmo commit tiver duas execuções com o mesmo nome, só uma é considerada, sem escolher a mais recente. Observado na leitura; os commits consultados não tinham repetição.",
+      "menor: desenvolvimento/fila.py, linhas 242-246: um envio recusado por regra de proteção do GitHub pode ser tratado como disputa entre sessões, com mensagem errada. Observado na leitura, não executado."
+    ],
+    "quando": "2026-12-22T17:09:37+00:00"
+  }
+]
