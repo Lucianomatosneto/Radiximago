@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 659,
+    "sha": "a1443aba0db4388ad691c9ea6cfcee1715e61221",
+    "autor": "Rodada Workstation 2026-12-22 20h",
+    "revisor": "Revisor separado PR 659",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os 7 commits do ramo workstation-2 estão no ramo, com mais um commit de correção. Os quatro arquivos saíram da raiz e o que ainda vale foi resumido em desenvolvimento/workstation/README.md. Falta corrigir o Esc da aula (N2-11), que quebra um comportamento que já funcionava (achado 1).",
+      "arquitetura": "O CORS dos erros usa a mesma lista de origens que já existe em cabecalhos.py, e o exame sintético mede o volume com as funções do próprio sistema. Nenhuma dependência nova e nenhuma migração.",
+      "seguranca": "O cabeçalho CORS nos erros só sai para origem da lista permitida: conferi 500, 502 e 503 com origem permitida, e 500 com origem estranha, que não recebe o cabeçalho. O exame é artificial, sem paciente, e não há segredo nas mudanças. Não mexe na anonimização.",
+      "desempenho": "Em falha, a geometria é pedida até 3 vezes, com esperas de 0,4 e 0,8 segundo. Sem falha continua um pedido só, e a resposta 422 não é repetida. Não medi tempo com servidor de imagens real.",
+      "qualidade": "O código é claro e o aviso existe nos 4 idiomas. O Esc da aula, porém, intercepta a tecla antes de qualquer janela aberta por cima, sem conferir se há uma (achado 1).",
+      "testes": "Suíte do servidor: 1702 passaram e 2 foram ignorados. Suíte de telas: 2351 passaram. tsc sem erros. Desfiz ou alterei 16 pontos na minha cópia e em todos algum teste relacionado falhou. Os testes não cobrem o Esc com outra janela aberta sobre a aula, nem o CORS em 502 e 503, que conferi à parte e funciona.",
+      "regressoes": "Com a aula aberta, o Esc deixou de fechar a lista de atalhos da Estação e a janela de confirmação. Um teste meu, na tela da Estação com a lista de atalhos, passa em redesign-ui e falha neste PR. O restante das suítes continua passando."
+    },
+    "achados": [
+      "BLOQUEIA: com a aula aberta e a lista de atalhos por cima, o Esc fecha a aula e deixa a lista na tela. Antes fechava só a lista. O aluno perde as tentativas e os acertos do exercício, que ficam só na tela. O mesmo acontece com a janela de confirmação de apagar aula. Pela leitura do código, também atinge o Esc que para a marcação do canal e o traçado da arcada. Sugestão: a aula só tratar o Esc quando não houver outra janela ou ação em andamento, com teste para a lista de atalhos e para a confirmação.",
+      "Menor, já existia: tomografia sem tamanho de pixel, como a variante escala_errada do exame sintético, causa erro interno no cálculo da geometria no servidor. Com este PR, a tela da imagem passaria a pedir para verificar a conexão, e tentar de novo não resolve. Essa variante ainda não serve para conferir o aviso de não calibrado nessa tela. Vale uma tarefa própria e uma nota no README da Workstation.",
+      "Menor: o aviso fala em tomografia mesmo quando a imagem é uma radiografia comum e o servidor falhou, porque a tela ainda não sabe o tipo do exame.",
+      "Menor: ao clicar em Tentar de novo, o aviso some e nada indica que está carregando até a resposta chegar.",
+      "Menor: controles deslizantes e caixas de marcar também contam como campo, então com o foco neles o Esc não fecha a aula.",
+      "Não verificado: navegador real, Orthanc real e numeração dos cortes desenhada pela Estação."
+    ],
+    "quando": "2026-12-22T20:29:54+00:00"
+  }
+]
