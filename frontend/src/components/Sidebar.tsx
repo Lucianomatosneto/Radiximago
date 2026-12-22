@@ -3,12 +3,10 @@
 import { createPortal } from 'react-dom'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useSessaoAtual } from '../lib/useVerificarSessao'
-import { paginaInicial } from '../lib/navegacao'
-import { type LucideIcon, Building2, Camera, ChartColumn, Cpu, ClipboardList, GraduationCap, Inbox, UsersRound, LayoutDashboard, Library, Lightbulb, LogOut, MessagesSquare, Plug, ScrollText, Settings, Share2, SlidersHorizontal, Star, Tags, Users, Zap, ChevronLeft, ChevronRight } from 'lucide-react'
+import { type LucideIcon, Building2, Camera, ChartColumn, Cpu, ClipboardList, CreditCard, GraduationCap, Inbox, UsersRound, LayoutDashboard, Library, Lightbulb, MessagesSquare, Plug, ScrollText, Settings, Share2, SlidersHorizontal, Star, Tags, Users, Zap, ChevronLeft, ChevronRight } from 'lucide-react'
 
 interface ItemMenu {
   chave: string
@@ -56,6 +54,7 @@ const ITENS_MENU: ItemMenu[] = [
   // "Pesquisa avancada" saiu do menu: ja e acessada pelo Banco de imagens
   // (cartoes e botao) e por Minhas imagens
   { chave: 'bancoImagens', href: '/banco-imagens', ativo: true, icone: Library, secao: 'principal' },
+  { chave: 'assinatura', href: '/assinatura', ativo: true, icone: CreditCard, secao: 'principal' },
   // etapa B (08/11/2026): arquivo ou camera do celular, para todos que enviam
   { chave: 'enviarImagem', href: '/enviar-imagem', ativo: true, icone: Camera, perfis: ['estudante', 'professor', 'curador', 'administrador'], secao: 'imagens' },
   // etapa C (08/11/2026): grupos de envio (cada um cuida dos seus); pesquisador tambem cria (17/11/2026)
@@ -208,20 +207,6 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
     })
   }
 
-  async function handleSair() {
-    try {
-      await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/logout`, {
-        method: 'POST',
-        credentials: 'include',
-      })
-    } catch {
-      // segue pro login mesmo se a chamada falhar - nao trava a UI
-    }
-    // recarrega a pagina inteira: descarta da memoria do navegador o que foi
-    // carregado com o login (OWASP ASVS 14.3.1)
-    window.location.replace('/login')
-  }
-
   // Antes do perfil carregar (1o render, GET /auth/me ainda em voo), nao
   // mostra os itens restritos - evita um "flash" deles pra quem nao tem
   // acesso.
@@ -285,21 +270,17 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
     </button>
   )
 
-  const marca = (
-    <Image src="/assets/logo-radix-imago-icone.svg" alt="" aria-hidden="true" width={40} height={40} priority className="h-10 w-10 shrink-0" />
-  )
-
   // MENU RECOLHIDO: trilho de icones em capsula, com separadores entre as
   // secoes e o nome numa etiqueta ao passar o mouse (ou com o teclado)
   if (recolhido) {
+    // 19/12/2026: a barra lateral comeca ABAIXO da barra do topo (fixa, em
+    // largura total); por isso o deslocamento top-16/sm:top-20 e a altura
+    // descontando a barra. A logo saiu daqui (foi para a barra do topo).
     return (
-      <div className="sticky top-0 z-40 h-screen shrink-0 self-start p-3 print:hidden">
-        <aside className="vidro-forte relative flex h-full w-16 flex-col items-center justify-between rounded-[2rem] border py-4" aria-label={t('navegacao')}>
+      <div className="sticky top-16 z-40 h-[calc(100vh-4rem)] shrink-0 self-start print:hidden sm:top-20 sm:h-[calc(100vh-5rem)]">
+        <aside className="coluna-nav relative flex h-full w-16 flex-col items-center justify-between border-r py-4" aria-label={t('navegacao')}>
           {botaoRecolher}
           <div className="flex min-h-0 flex-col items-center gap-2 overflow-y-auto overflow-x-visible">
-            <Link href={paginaInicial(perfil)} aria-label={t('irInicio')} className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
-              {marca}
-            </Link>
             <nav className="flex flex-col items-center gap-1">
               {secoes.map(({ secao, itens }, n) => (
                 <div key={secao} className="flex flex-col items-center gap-1">
@@ -316,7 +297,7 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
                         aria-label={rotulo}
                         aria-current={estaAtivo ? 'page' : undefined}
                         onClick={item.chave === 'curadoria' ? aoClicarCuradoria : undefined}
-                        className={`group relative flex h-10 w-10 items-center justify-center rounded-full transition ${estaAtivo ? 'bg-brand/15 text-ink ring-1 ring-brand/40 dark:bg-brand/25' : 'text-ink-3 hover:bg-slate-900/[0.06] hover:text-ink dark:hover:bg-white/10'}`}
+                        className={`group relative flex h-10 w-10 items-center justify-center rounded-full transition ${estaAtivo ? 'bg-brand/10 text-ink' : 'text-ink-3 hover:bg-slate-900/[0.06] hover:text-ink dark:hover:bg-white/10'}`}
                       >
                         <Icone aria-hidden="true" className={`h-[18px] w-[18px] ${estaAtivo ? 'text-brand-300' : ''}`} />
                         {c.n > 0 && <span aria-hidden="true" className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-brand ring-2 ring-white dark:ring-slate-900" />}
@@ -328,30 +309,18 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
               ))}
             </nav>
           </div>
-          <button type="button" onClick={handleSair} aria-label={t('sair')} className="group relative flex h-10 w-10 items-center justify-center rounded-full text-status-danger hover:bg-red-500/15">
-            <LogOut aria-hidden="true" className="h-[18px] w-[18px]" />
-            <Etiqueta texto={t('sair')} />
-          </button>
         </aside>
       </div>
     )
   }
 
+  // 19/12/2026: a barra lateral comeca ABAIXO da barra do topo (fixa, em largura
+  // total). A logo + nome sairam daqui (foram para a barra do topo).
   return (
-    <div className={`z-40 h-screen shrink-0 self-start p-3 print:hidden ${telaEstreita ? 'fixed left-0 top-0' : 'sticky top-0'}`}>
-      <aside className={`vidro-forte relative flex h-full w-64 flex-col rounded-[1.75rem] border ${telaEstreita ? 'shadow-2xl' : ''}`} aria-label={t('navegacao')}>
+    <div className={`z-40 shrink-0 self-start print:hidden ${telaEstreita ? 'fixed left-0 top-16 h-[calc(100vh-4rem)]' : 'sticky top-16 h-[calc(100vh-4rem)] sm:top-20 sm:h-[calc(100vh-5rem)]'}`}>
+      <aside className={`coluna-nav relative flex h-full w-64 flex-col border-r ${telaEstreita ? 'shadow-2xl' : ''}`} aria-label={t('navegacao')}>
         {botaoRecolher}
-        <div className="flex items-center gap-3 px-5 pb-3 pt-5">
-          {/* a marca leva a pagina inicial do perfil (antes era o logo da barra do topo) */}
-          <Link href={paginaInicial(perfil)} aria-label={t('irInicio')} className="flex min-w-0 items-center gap-3 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
-            {marca}
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold text-ink">Rádix Imago</span>
-              <span className="block truncate text-[11px] text-ink-3">{t('subtitulo')}</span>
-            </span>
-          </Link>
-        </div>
-        <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-2 pt-2">
+        <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-2 pt-4">
           {secoes.map(({ secao, itens }) => (
             <div key={secao} className="mt-2">
               <div className="flex flex-col gap-0.5">
@@ -369,11 +338,12 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
                       // A1 (22/11/2026): a AREA do clique fica parada
                       className={`group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
                         estaAtivo
-                          ? 'bg-brand/10 text-ink ring-1 ring-brand/30 dark:bg-brand/20 dark:ring-brand/40'
+                          ? 'holofote-nav text-ink'
                           : 'text-ink-2 hover:bg-slate-900/[0.05] hover:text-ink dark:hover:bg-white/[0.07]'
                       }`}
                     >
-                      {estaAtivo && <span aria-hidden="true" className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r bg-brand-300" />}
+                      {/* marcador do item atual: barrinha a esquerda bem suave */}
+                      {estaAtivo && <span aria-hidden="true" className="absolute left-0 top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-r bg-brand-300/60" />}
                       <item.icone aria-hidden="true" className={`h-[18px] w-[18px] shrink-0 ${estaAtivo ? 'text-brand-300' : 'text-ink-3 group-hover:text-ink-2'}`} />
                       <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
                         <span className="truncate">{t(`itens.${item.chave}`)}</span>
@@ -390,17 +360,6 @@ export default function Sidebar({ recolhivel = true }: { recolhivel?: boolean } 
             </div>
           ))}
         </nav>
-
-        <div className="border-t border-slate-900/10 px-3 py-3 dark:border-white/10">
-          <button
-            type="button"
-            onClick={handleSair}
-            className="flex w-full items-center gap-3 rounded-full px-3 py-2 text-left text-sm font-medium text-status-danger transition-colors hover:bg-red-500/10"
-          >
-            <LogOut aria-hidden="true" className="h-4 w-4" />
-            {t('sair')}
-          </button>
-        </div>
       </aside>
     </div>
   )

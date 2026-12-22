@@ -118,9 +118,48 @@ def test_professor_envia_a_grupo_e_pessoa_que_veem_e_a_imagem_vai_para_a_fila(
     assert db.query(AuditLog).filter(AuditLog.acao == "imagem_enviada_pessoas", AuditLog.entidade_id == ref_id).count() == 1
 
 
-def test_estudante_nao_envia_para_pessoas(client, criar_usuario, orthanc_falso):  # noqa: F811
+def test_estudante_envia_para_pessoas_com_copia_automatica(client, criar_usuario, orthanc_falso, db):  # noqa: F811
+    # 20/12/2026 (Fluxo de Acesso v6, Secao 5): o aluno PASSA a poder enviar a
+    # pessoas/grupos (antes era 403), e a imagem vai para o "Minhas imagens" dele.
+    from app.modules.grupos import EnvioDestinatario
+    from app.modules.saved_images import SavedImage
     aluno, outro = criar_usuario(), criar_usuario()
-    assert _enviar(client, _cab(client, aluno), "pessoal", pessoas=str(outro.id)).status_code == 403
+    r = _enviar(client, _cab(client, aluno), "pessoal", pessoas=str(outro.id))
+    assert r.status_code == 200
+    ref_id = r.json()["orthanc_reference_id"]
+    # o destinatario recebeu
+    assert db.query(EnvioDestinatario).filter(
+        EnvioDestinatario.orthanc_reference_id == ref_id,
+        EnvioDestinatario.destinatario_id == outro.id,
+    ).count() == 1
+    # copia automatica em "Minhas imagens" (lista estrela) de quem enviou
+    assert db.query(SavedImage).filter(
+        SavedImage.user_id == aluno.id, SavedImage.orthanc_reference_id == ref_id,
+    ).count() == 1
+    proprias = client.get("/saved-images/", headers=_cab(client, aluno)).json()["proprias"]
+    assert ref_id in [p["id"] for p in proprias]
+
+
+def test_envio_a_pessoas_do_aluno_anonimiza_os_dados_do_paciente(client, criar_usuario, orthanc_falso, db):  # noqa: F811
+    # LGPD: o aluno so envia a pessoas com a imagem ANONIMIZADA. Aqui simulamos a
+    # imagem COM dados do paciente e conferimos que a anonimizacao (mesmo motivo
+    # que o envio usa) apaga a identificacao.
+    from datetime import datetime, timezone
+    from app.modules.dados_paciente import DadosPacienteEnvio, anonimizar_da_imagem
+    aluno = criar_usuario()
+    ref_id = _enviar(client, _cab(client, aluno), "pessoal").json()["orthanc_reference_id"]
+    reg = DadosPacienteEnvio(
+        orthanc_reference_id=ref_id, enviado_por_id=aluno.id,
+        identificacao_cifrada="dados-do-paciente", criado_em=datetime.now(timezone.utc),
+        atualizado_em=datetime.now(timezone.utc),
+    )
+    db.add(reg)
+    db.commit()
+    assert anonimizar_da_imagem(db, ref_id, "envio_a_pessoas", aluno.id) is True
+    db.commit()
+    db.refresh(reg)
+    assert reg.identificacao_cifrada is None
+    assert reg.motivo_anonimizacao == "envio_a_pessoas"
 
 
 def test_telas_de_grupos_e_recebidas():
@@ -137,4 +176,23 @@ def test_telas_de_grupos_e_recebidas():
     # 22/11/2026: as recebidas de colegas viraram grade (GradeEnvios modo recebidas)
     assert '<GradeEnvios modo="recebidas"' in (front / "app/compartilhadas-comigo/page.tsx").read_text(encoding="utf-8")
     envio = (front / "app/enviar-imagem/page.tsx").read_text(encoding="utf-8")
-    assert "dados.append('grupos'" in envio and "if (!ehEstudante)" in envio
+    assert "dados.append('grupos'" in envio and "!ehEstudante || destino !== 'analise'" in envio
+
+
+def test_historico_do_envio_traz_etapas_datadas(client, criar_usuario, orthanc_falso, db):  # noqa: F811
+    # 20/12/2026 (v6 Secao 7): linha do tempo da imagem enviada, so para o dono.
+    aluno, outro = criar_usuario(), criar_usuario()
+    ref_id = _enviar(client, _cab(client, aluno), "pessoal", pessoas=str(outro.id)).json()["orthanc_reference_id"]
+    corpo = client.get(f"/envios/{ref_id}/historico", headers=_cab(client, aluno)).json()
+    acoes = [e["acao"] for e in corpo["eventos"]]
+    assert "upload_imagem" in acoes and "imagem_enviada_pessoas" in acoes
+    # ordenado por data (crescente), com data e SEM detalhes (dados sensiveis)
+    quando = [e["quando"] for e in corpo["eventos"]]
+    assert all(quando) and quando == sorted(quando)
+    assert all("detalhes" not in e for e in corpo["eventos"])
+
+
+def test_historico_so_do_proprio_dono(client, criar_usuario, orthanc_falso, db):  # noqa: F811
+    aluno, outro = criar_usuario(), criar_usuario()
+    ref_id = _enviar(client, _cab(client, aluno), "pessoal").json()["orthanc_reference_id"]
+    assert client.get(f"/envios/{ref_id}/historico", headers=_cab(client, outro)).status_code == 403

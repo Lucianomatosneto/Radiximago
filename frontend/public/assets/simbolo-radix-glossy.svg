@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="nT" x1="0" y1="0" x2="0.45" y2="1">
+      <stop offset="0" stop-color="#3B82C4"/><stop offset="0.5" stop-color="#0E2E57"/><stop offset="1" stop-color="#04112A"/>
+    </linearGradient>
+    <linearGradient id="tM" x1="0" y1="0" x2="0.45" y2="1">
+      <stop offset="0" stop-color="#B8FFF7"/><stop offset="0.5" stop-color="#1CC8BB"/><stop offset="1" stop-color="#066064"/>
+    </linearGradient>
+    <linearGradient id="nB" x1="0" y1="0" x2="0.45" y2="1">
+      <stop offset="0" stop-color="#4A96D8"/><stop offset="0.5" stop-color="#103E6E"/><stop offset="1" stop-color="#051A38"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="hot" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="4.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="cT"><path d="M256 72 L423 164 Q443 175 423 187 L276 268 Q256 279 236 268 L89 187 Q69 175 89 164 Z"/></clipPath>
+    <clipPath id="cM"><path d="M256 156 L423 248 Q443 259 423 271 L276 352 Q256 363 236 352 L89 271 Q69 259 89 248 Z"/></clipPath>
+    <clipPath id="cB"><path d="M256 240 L423 332 Q443 343 423 355 L276 436 Q256 447 236 436 L89 355 Q69 343 89 332 Z"/></clipPath>
+  </defs>
+  <!-- BASES com glow (sombra + face + borda acesa) -->
+  <g filter="url(#glow)">
+    <path d="M256 258 L423 350 Q443 361 423 373 L276 454 Q256 465 236 454 L89 373 Q69 361 89 350 Z" fill="#051630"/>
+    <path d="M256 240 L423 332 Q443 343 423 355 L276 436 Q256 447 236 436 L89 355 Q69 343 89 332 Z" fill="url(#nB)" stroke="#5FD4FF" stroke-width="3.5"/>
+    <path d="M256 174 L423 266 Q443 277 423 289 L276 370 Q256 381 236 370 L89 289 Q69 277 89 266 Z" fill="#066064"/>
+    <path d="M256 156 L423 248 Q443 259 423 271 L276 352 Q256 363 236 352 L89 271 Q69 259 89 248 Z" fill="url(#tM)" stroke="#8FF7EC" stroke-width="3.5"/>
+    <path d="M256 90 L423 182 Q443 193 423 205 L276 286 Q256 297 236 286 L89 205 Q69 193 89 182 Z" fill="#04112A"/>
+    <path d="M256 72 L423 164 Q443 175 423 187 L276 268 Q256 279 236 268 L89 187 Q69 175 89 164 Z" fill="url(#nT)" stroke="#5FD4FF" stroke-width="3.5"/>
+  </g>
+  <!-- BRILHOS recortados para dentro de cada face (sem glow, sem vazar) -->
+  <g clip-path="url(#cB)"><path d="M256 248 L405 330 L276 356 L116 330 Z" fill="url(#gloss)" opacity="0.5"/></g>
+  <g clip-path="url(#cM)">
+    <path d="M256 164 L405 246 L276 272 L116 246 Z" fill="url(#gloss)" opacity="0.55"/>
+    <ellipse cx="200" cy="210" rx="78" ry="30" fill="url(#hot)" opacity="0.45"/>
+  </g>
+  <g clip-path="url(#cT)">
+    <path d="M256 80 L406 162 L276 188 L114 162 Z" fill="url(#gloss)" opacity="0.6"/>
+    <ellipse cx="200" cy="126" rx="82" ry="30" fill="url(#hot)" opacity="0.5"/>
+  </g>
+</svg>

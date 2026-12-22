@@ -32,6 +32,7 @@ const motor = vi.hoisted(() => ({
   suavizar: vi.fn(),
   centro: [10, 20, 30] as number[] | null,
   irPara: vi.fn(),
+  irParaCorteCentral: vi.fn(),
   clique: null as null | ((mundo: number[]) => void),
   capturarClique: vi.fn((cb: null | ((mundo: number[]) => void)) => { motor.clique = cb }),
   perfilDaMedida: vi.fn((uid: string) => (uid === 'm1' ? { comprimentoMm: 3, pontos: [{ mm: 0, hu: 100 }, { mm: 1, hu: 900 }, { mm: 2, hu: 1100 }, { mm: 3, hu: 200 }] } : null)),
@@ -96,6 +97,7 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     aoPedirTexto: ((inicial: string, pronto: (t: string) => void) => void) | null = null
     passarCorte(p: string, d: number) { motor.passarCorte(p, d) }
     irParaCorte(p: string, a: number) { motor.irParaCorte(p, a) }
+    irParaCorteCentral(p: string) { motor.irParaCorteCentral(p) }
     avancarCineCorte(p: string) { motor.avancarCineCorte(p) }
     vp() { return { getCamera: () => ({ viewUp: [0, -1, 0], viewPlaneNormal: [0, 0, -1] }) } }
     planoAtual(p: string) { return p === 'tresD' ? null : motor.plano ?? { normal: [0, 0.5, 0.866], cima: [0, -0.866, 0.5], centro: [10, 20, 30] } }
@@ -148,6 +150,14 @@ const dados = vi.hoisted(() => ({ listarSeries: vi.fn() }))
 vi.mock('../../../../frontend/src/lib/estacao/dados', () => ({
   listarSeries: dados.listarSeries,
   eVolume: (s: { cortes: number; modalidade: string }) => s.cortes >= 10 && s.modalidade === 'CT',
+}))
+
+// o pintor de tomografia tem teste próprio; aqui vira um stub que registra os props
+vi.mock('../../../../frontend/src/components/curadoria/MarcadorTomografia', () => ({
+  default: (p: { orthancReferenceId: number; curationId?: number; pessoal?: boolean; podePublicar?: boolean }) => (
+    <div data-testid="stub-pintor" data-ref={p.orthancReferenceId} data-curation={p.curationId}
+         data-pessoal={String(!!p.pessoal)} data-publicar={String(!!p.podePublicar)} />
+  ),
 }))
 
 const SERIES = [
@@ -375,7 +385,8 @@ it('medidas: escala do DICOM, aviso sem Pixel Spacing e uso educacional (Documen
   painel('Medidas')
   // 06/12/2026 (BUG-02): a escala diz de onde vem (arquivo ou curador)
   await volumeChegou({ pixelArquivoMm: 1 })
-  expect(screen.getByText(/Escala das medidas: do próprio arquivo \(pixel de 1,000 mm\)/)).toBeTruthy()
+  // P1-04 (22/12/2026): escala do arquivo, não conferida -> ressalva de medida provisória
+  expect(screen.getByText(/Medida provisória: escala vinda do arquivo \(pixel de 1,000 mm\)/)).toBeTruthy()
   expect(screen.getByText(/não são validadas para planejamento cirúrgico/)).toBeTruthy()
   await volumeChegou({ semEscalaFisica: true })
   expect(screen.getByRole('alert').textContent).toMatch(/NÃO têm escala garantida/)
@@ -546,6 +557,41 @@ it('estudo sem volume, sem permissao e falha ao carregar', async () => {
   motor.falhaAbrir = 'falha-dicomweb'
   montarTela(<EstacaoTrabalho estudo="1.2.3" onVoltar={() => undefined} />)
   expect((await screen.findByRole('alert')).textContent).toMatch(/Não foi possível/)
+})
+
+it('modo Pintura (21/12): botão na barra abre o pintor pessoal; apagado fora do Workstation', async () => {
+  // o botão fica na barra de ferramentas (rótulo = a dica), onde o usuário procura
+  const nomePincel = /Pintar estruturas/
+  // com orthancReferenceId + curationId + Workstation: o botão "Pintura" liga o pintor
+  await abrir({ curationId: 7, orthancReferenceId: 100, podeWorkstation: true, podePublicar: true })
+  const pintura = screen.getByRole('button', { name: nomePincel })
+  expect(pintura.className).not.toMatch(/grayscale/)
+  expect(screen.queryByTestId('stub-pintor')).toBeNull()
+  fireEvent.click(pintura)
+  const pintor = await screen.findByTestId('stub-pintor')
+  expect(pintor.dataset.ref).toBe('100')
+  expect(pintor.dataset.curation).toBe('7')
+  expect(pintor.dataset.pessoal).toBe('true')
+  expect(pintor.dataset.publicar).toBe('true')
+  cleanup()
+  // sem Workstation: botão apagado; clicar mostra a mensagem e NÃO abre o pintor
+  await abrir({ curationId: 7, orthancReferenceId: 100, podeWorkstation: false })
+  const pintura2 = screen.getByRole('button', { name: nomePincel })
+  expect(pintura2.className).toMatch(/grayscale/)
+  fireEvent.click(pintura2)
+  expect(screen.queryByTestId('stub-pintor')).toBeNull()
+  expect(screen.getByRole('alert').textContent).toMatch(/Workstation/)
+})
+
+it('modo Pintura (21/12): sem orthancReferenceId, resolve o ref pelo curationId (serie-info)', async () => {
+  // robustez: a tela que abre a Estação pode não passar o orthancReferenceId;
+  // a Estação o busca sozinha pelo curationId e o pincel aparece mesmo assim.
+  servidorFalso({ 'GET /search/7/serie-info': { corpo: { eh_serie: true, total_cortes: 12, orthanc_reference_id: 321 } } })
+  await abrir({ curationId: 7, podeWorkstation: true }) // SEM orthancReferenceId
+  const pintura = await screen.findByRole('button', { name: /Pintar estruturas/ })
+  fireEvent.click(pintura)
+  const pintor = await screen.findByTestId('stub-pintor')
+  expect(pintor.dataset.ref).toBe('321') // o ref resolvido chega ao pintor
 })
 
 // ------------------------------------------------------------------ etapa 1b
@@ -1030,6 +1076,8 @@ it('panoramica (04/12): tracar a arcada no axial, desfazer, Backspace, Esc, salv
   })
   await abrir({ podeGerarSerie: true })
   painel('Panorâmica')
+  // 20/12/2026 (frente A): abrir a Panorâmica leva a Estação ao axial num corte central
+  await waitFor(() => expect(motor.irParaCorteCentral).toHaveBeenCalledWith('axial'))
   const tracar = screen.getByRole('button', { name: 'Traçar arcada no axial' }) as HTMLButtonElement
   expect(tracar.disabled).toBe(true) // volume ainda chegando
   await volumeChegou()
@@ -1067,6 +1115,8 @@ it('panoramica (04/12): tracar a arcada no axial, desfazer, Backspace, Esc, salv
   expect((screen.getByLabelText('Faixa (mm)') as HTMLInputElement).value).toBe('40')
   fireEvent.change(screen.getByLabelText('Intervalo (mm)'), { target: { value: '2' } })
   fireEvent.change(screen.getByLabelText('Nome (opcional)', { selector: 'input[placeholder="ex.: Arcada inferior"]' }), { target: { value: ' Inferior ' } })
+  // projecao da faixa: MIP em vez da media (padrao)
+  fireEvent.change(screen.getByLabelText('Projeção'), { target: { value: 'mip' } })
   // salvar na pasta
   fireEvent.click(screen.getByRole('button', { name: 'Gerar panorâmica na minha pasta' }))
   const pergunta = await screen.findByRole('alertdialog', { name: 'Gerar a panorâmica na sua pasta?' })
@@ -1074,7 +1124,7 @@ it('panoramica (04/12): tracar a arcada no axial, desfazer, Backspace, Esc, salv
   painel('Reformatar')
   expect(await screen.findByText(/Salvo na sua pasta: 31 imagens/)).toBeTruthy()
   expect(s.pedidos.find((p) => p.caminho === '/pasta/panoramica')!.corpo).toEqual({
-    pontos_px: [[10, 10], [40, 50], [80, 10]], espessura_mm: 40, intervalo_mm: 2, largura_mm: 40, serie_uid: '1.2.3.1', nome: 'Inferior',
+    pontos_px: [[10, 10], [40, 50], [80, 10]], espessura_mm: 40, intervalo_mm: 2, largura_mm: 40, modo: 'mip', serie_uid: '1.2.3.1', nome: 'Inferior',
   })
   // publicar no estudo (curadoria)
   painel('Panorâmica')
@@ -1082,7 +1132,7 @@ it('panoramica (04/12): tracar a arcada no axial, desfazer, Backspace, Esc, salv
   fireEvent.click(within(await screen.findByRole('alertdialog', { name: 'Publicar a panorâmica no estudo?' })).getByRole('button', { name: 'Publicar' }))
   expect(await screen.findByText('Publicada no estudo: panorâmica + 30 cortes transversais.')).toBeTruthy()
   expect(s.pedidos.find((p) => p.caminho === '/reconstrucao/serie/1.2.3.1/panoramica')!.corpo).toEqual({
-    pontos_px: [[10, 10], [40, 50], [80, 10]], espessura_mm: 40, intervalo_mm: 2, largura_mm: 40,
+    pontos_px: [[10, 10], [40, 50], [80, 10]], espessura_mm: 40, intervalo_mm: 2, largura_mm: 40, modo: 'mip',
   })
   // 05/12/2026: "Marcar canal mandibular" (veio da tela de Reconstrucao antiga) abre numa janela sobre a Estacao
   fireEvent.click(screen.getByRole('button', { name: 'Marcar canal mandibular' }))

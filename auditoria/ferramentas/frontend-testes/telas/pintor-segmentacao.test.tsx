@@ -202,6 +202,27 @@ describe('carregar a imagem e as estruturas', () => {
     montarTela(<PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[]} />)
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Banco indisponível.')
   })
+
+  it('brilho/contraste do fundo (21/12): sliders chamam aoMudarFundo; "Restaurar" desabilitado no normal', async () => {
+    // só aparecem quando o pai passa aoMudarFundo (modo Pintura da Estação)
+    const aoMudar = vi.fn()
+    servidor([SEG])
+    montarTela(<PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[36]} fundoBrilho={1} fundoContraste={1} aoMudarFundo={aoMudar} />)
+    await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    fireEvent.change(screen.getByRole('slider', { name: /Brilho da imagem/ }), { target: { value: '150' } })
+    expect(aoMudar).toHaveBeenCalledWith('brilho', 1.5)
+    fireEvent.change(screen.getByRole('slider', { name: /Contraste da imagem/ }), { target: { value: '80' } })
+    expect(aoMudar).toHaveBeenCalledWith('contraste', 0.8)
+    // com brilho e contraste em 1 (normal), "Restaurar imagem" fica desabilitado
+    expect((screen.getByRole('button', { name: 'Restaurar imagem' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('sem aoMudarFundo: não mostra os controles de brilho/contraste do fundo', async () => {
+    servidor([SEG])
+    montarTela(<PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[36]} />)
+    await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    expect(screen.queryByRole('slider', { name: /Brilho da imagem/ })).toBeNull()
+  })
 })
 
 describe('criar, trocar a cor e apagar estruturas', () => {
@@ -282,6 +303,59 @@ describe('criar, trocar a cor e apagar estruturas', () => {
 })
 
 describe('ferramentas de pintura', () => {
+  it('sementes (G): marca ponto dentro, cresce a estrutura e grava; "Limpar" tira as sementes', async () => {
+    const usuario = userEvent.setup()
+    const { s, camada } = await montar([SEG])
+    tecla('g')
+    expect(ferramenta('Sementes').getAttribute('aria-pressed')).toBe('true')
+    clicar(camada, 30, 20) // semente DENTRO (verde, padrão)
+    expect(screen.getByText('1 semente(s)')).toBeTruthy()
+    expect(document.querySelector('circle[fill="#22c55e"]')).toBeTruthy() // ponto verde
+    // P2-05 (22/12/2026): crescer exige ao menos uma semente FORA (barreira)
+    await usuario.click(screen.getByRole('button', { name: /Fora/ }))
+    clicar(camada, 5, 5) // semente FORA (vermelha)
+    expect(screen.getByText('2 semente(s)')).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: /Crescer/ }))
+    // cresceu e gravou (PATCH com máscara); as sementes somem
+    await waitFor(() => expect(ultimaMascara(s)).toMatch(/^data:image\/png;pixels=/))
+    expect(screen.getByText('0 semente(s)')).toBeTruthy()
+    // "Limpar" zera depois de marcar de novo
+    clicar(camada, 40, 25)
+    expect(screen.getByText('1 semente(s)')).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: 'Limpar' }))
+    expect(screen.getByText('0 semente(s)')).toBeTruthy()
+  })
+
+  // P2-05 (22/12/2026): só com sementes DENTRO (sem FORA) o GrowCut não tem
+  // barreira e vira um quadrado. Agora "Crescer" avisa e não cresce.
+  it('sementes: só "Dentro" (sem "Fora") avisa e não cresce', async () => {
+    const usuario = userEvent.setup()
+    const { s, camada } = await montar([SEG])
+    tecla('g')
+    clicar(camada, 30, 20) // só DENTRO
+    const antes = s.alteracoes().length
+    await usuario.click(screen.getByRole('button', { name: /Crescer/ }))
+    // avisa sobre a semente FORA e NÃO grava nada
+    expect(screen.getByText(/ponto FORA \(vermelho\)/)).toBeTruthy()
+    expect(s.alteracoes().length).toBe(antes)
+    expect(screen.getByText('1 semente(s)')).toBeTruthy() // as sementes continuam lá
+  })
+
+  it('sementes: ponto "Fora" fica vermelho; sem plano Workstation a ferramenta não aparece', async () => {
+    const usuario = userEvent.setup()
+    const { camada } = await montar([SEG])
+    tecla('g')
+    await usuario.click(screen.getByRole('button', { name: /Fora/ }))
+    clicar(camada, 30, 20)
+    expect(document.querySelector('circle[fill="#ef4444"]')).toBeTruthy() // ponto vermelho
+    cleanup()
+    // sem Workstation (podeVolumetria=false): a ferramenta Sementes não existe
+    servidor([SEG])
+    montarTela(<PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[36]} podeVolumetria={false} />)
+    await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    expect(screen.queryByRole('button', { name: /^Sementes\s*G$/ })).toBeNull()
+  })
+
   it('varinha (W): um clique pinta o dente inteiro (400 px) e grava; no fundo, avisa que ficou grande demais', async () => {
     const { s, camada } = await montar([SEG])
     tecla('w')
@@ -428,6 +502,23 @@ describe('ferramentas de pintura', () => {
     clicar(camada, 20, 10)
     await usuario.click(screen.getByRole('button', { name: 'Limpar' }))
     expect(screen.getByText('Clique na borda da estrutura para marcar os pontos')).toBeTruthy()
+  })
+
+  // 22/12/2026: na ferramenta Pontos, "voltar" (Ctrl+Z e o botão de desfazer)
+  // remove o ÚLTIMO ponto, uma ação por vez — antes só o Backspace fazia isso.
+  it('pontos: Ctrl+Z e o botão de voltar removem o último ponto (um por vez)', async () => {
+    const usuario = userEvent.setup()
+    const { camada } = await montar([{ ...SEG, mascara: 'data:vazia' }])
+    tecla('p')
+    clicar(camada, 20, 10)
+    clicar(camada, 39, 10)
+    clicar(camada, 39, 29)
+    clicar(camada, 20, 29)
+    expect(screen.getByText('4 pontos')).toBeTruthy()
+    tecla('z', { ctrlKey: true }) // Ctrl+Z tira um ponto
+    expect(screen.getByText('3 pontos')).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: 'Desfazer a última pincelada (Ctrl+Z)' }))
+    expect(screen.getByText('2 pontos')).toBeTruthy()
   })
 
   it('preencher buracos e suavizar bordas: cada um grava e pode ser desfeito', async () => {
@@ -584,6 +675,41 @@ describe('no corte da tomografia', () => {
     expect(s.alteracoes()[0].corpo).toMatchObject({ nome: 'Lesão', plano: 'sagital', corte: 35 })
   })
 
+  // P2-08 (22/12/2026): propagar a estrutura ativa aos cortes vizinhos. O botão
+  // só aparece em tomografia, na ferramenta Sementes, com estrutura ativa.
+  it('P2-08: botão "Propagar" aparece em tomografia na ferramenta Sementes', async () => {
+    const usuario = userEvent.setup()
+    await montarNoCorte() // sagital 35, estrutura "Lesão" (id 11) fica ativa
+    await usuario.click(ferramenta('Sementes'))
+    const botao = screen.getByRole('button', { name: /Propagar/ })
+    expect(botao).toBeTruthy()
+    expect((botao as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('P2-08: propaga a estrutura ativa, cria nos vizinhos e pula o corte que já a tem', async () => {
+    const usuario = userEvent.setup()
+    const s = await montarNoCorte() // "Lesão" em 35 (ativa) e em 36 (OUTRO_CORTE)
+    const camada = document.querySelector('[data-pintura]') as HTMLElement
+    fireEvent.pointerEnter(camada)
+    // pinta a estrutura ativa (corte 35) para ter máscara não vazia
+    await usuario.click(ferramenta('Pincel'))
+    arrastar(camada, [[25, 15], [30, 20], [35, 25]])
+    // entra em Sementes e propaga ±2
+    await usuario.click(ferramenta('Sementes'))
+    const antes = s.alteracoes().length
+    await usuario.click(screen.getByRole('button', { name: /Propagar/ }))
+    // espera a propagação TERMINAR (mensagem final) — evita async pendente
+    await screen.findByText(/propagada para/i, {}, { timeout: 4000 })
+    const criados = s
+      .alteracoes()
+      .slice(antes)
+      .map((a) => (a.corpo as { corte?: number; nome?: string }).corte)
+    // criou em vizinhos, mas nunca no próprio corte (35) nem no 36 (já tem "Lesão")
+    expect(criados.length).toBeGreaterThan(0)
+    expect(criados).not.toContain(35)
+    expect(criados).not.toContain(36)
+  })
+
   // RECONSTRUCAO 3D (Documento Mestre 5, 05/12/2026): as estruturas de TODOS
   // os cortes, agrupadas pelo nome; continuar a estrutura no corte aberto
   // (mesmo nome e cor) e abrir o 3D
@@ -623,5 +749,108 @@ describe('no corte da tomografia', () => {
     await usuario.click(screen.getByRole('button', { name: '+ Criar "Dente 36"' }))
     await waitFor(() => expect(s.alteracoes().length).toBe(1))
     expect(s.alteracoes()[0].corpo).toMatchObject({ nome: 'Dente 36', cor: '#cc79a7' })
+  })
+
+  it('densidade (HU): aplica a faixa em todos os cortes da estrutura e mostra o volume; "Sem filtro" limpa', async () => {
+    // 21/12/2026 (opção A): a faixa de HU grava limiar_min/max em TODAS as linhas
+    // da estrutura (todos os cortes) e o volume é recalculado no servidor.
+    const usuario = userEvent.setup()
+    const s = servidor([NO_CORTE, OUTRO_CORTE, RX], {
+      'GET /reconstrucao/55/plano.png?*': { corpo: {} },
+      'GET /segmentacoes/ficha/1/estrutura-volume?*': { corpo: { volume_mm3: 1234.5, volume_cm3: 1.234, uso: 'ensino_pesquisa' } },
+    })
+    montarTela(
+      <PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[]}
+        urlImagem="http://api.teste/reconstrucao/55/plano.png?plano=sagital&indice=35"
+        corteTc={{ plano: 'sagital', corte: 35 }} podeVolumetria />,
+    )
+    await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    const painel = screen.getByRole('region', { name: 'Densidade (HU)' })
+    // preset "Osso" preenche 300..3071
+    await usuario.click(within(painel).getByRole('button', { name: 'Osso' }))
+    await usuario.click(within(painel).getByRole('button', { name: 'Aplicar ao volume' }))
+    // PATCH nas DUAS linhas da estrutura "Lesão" (cortes 35 e 36)
+    await waitFor(() => {
+      const limiares = s.alteracoes().filter((p) => p.metodo === 'PATCH' && (p.corpo as { limiar_min?: number }).limiar_min !== undefined)
+      expect(limiares.map((p) => p.caminho).sort()).toEqual(['/segmentacoes/11', '/segmentacoes/12'])
+      expect(limiares[0].corpo).toMatchObject({ limiar_min: 300, limiar_max: 3071 })
+    })
+    // o volume recalculado aparece
+    // P3-01 (22/12/2026): o volume no painel é formatado pelo idioma (pt usa
+    // vírgula decimal): 1,234 cm³ — não o número cru "1.234" (que em pt lê 1234).
+    await waitFor(() => expect(within(painel).getByText('1,234 cm³')).toBeTruthy())
+    // "Sem filtro" grava sem_limiar nas duas linhas
+    await usuario.click(within(painel).getByRole('button', { name: 'Sem filtro' }))
+    await waitFor(() => {
+      const limpos = s.alteracoes().filter((p) => p.metodo === 'PATCH' && (p.corpo as { sem_limiar?: boolean }).sem_limiar)
+      expect(limpos.map((p) => p.caminho).sort()).toEqual(['/segmentacoes/11', '/segmentacoes/12'])
+    })
+  })
+
+  it('modo paint da Estação: desenha a estrutura reprojetada (reslice) por baixo da pintura', async () => {
+    // 21/12/2026: com mostrarReslice (camada pessoal), busca a secção da estrutura
+    // no corte atual e sobrepõe por baixo da pintura — assim pintar num plano
+    // aparece nos outros.
+    servidorFalso({
+      'GET /reconstrucao/55/plano.png?*': { corpo: {} },
+      'GET /segmentacoes-pessoais/ficha/1': { corpo: { itens: [{ ...SEG, pessoal: true }] } },
+      'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {} },
+    })
+    montarTela(
+      <PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[36]}
+        urlImagem="http://api.teste/reconstrucao/55/plano.png?plano=axial&indice=3"
+        corteTc={{ plano: 'axial', corte: 3 }} pessoal mostrarReslice />,
+    )
+    await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    // o overlay do reslice (img aria-hidden) aparece por baixo da pintura
+    await waitFor(() => expect(document.querySelectorAll('img[aria-hidden="true"]').length).toBeGreaterThan(0))
+  })
+})
+
+// P2-07 (22/12/2026): ao trocar de corte o pintor é remontado (key={chaveCorte}),
+// o que antes zerava zoom/pan/ferramenta/estrutura ativa. Agora o pai guarda a
+// "vista" e a repassa em `sessaoVista`; o pintor a restaura ao montar e avisa
+// mudanças por `aoMudarSessao`. Assim o usuário não perde o enquadramento nem a
+// ferramenta ao avançar o corte (base para pintar o dente inteiro rápido).
+describe('P2-07: vista sobrevive à troca de corte', () => {
+  it('restaura a ferramenta ativa vinda do pai (sessaoVista)', async () => {
+    servidor([SEG])
+    montarTela(
+      <PintorSegmentacao
+        curationId={1}
+        orthancReferenceId={55}
+        dentesFicha={[36]}
+        sessaoVista={{ zoom: 1, desloc: { x: 0, y: 0 }, ferramenta: 'varinha', ativoId: null }}
+      />,
+    )
+    await screen.findByRole('img', { name: 'Radiografia para pintar estruturas' })
+    await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    // a Varinha já aparece pressionada, sem o usuário clicar nela
+    expect(ferramenta('Varinha').getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('avisa o pai (aoMudarSessao) ao trocar de ferramenta', async () => {
+    const usuario = userEvent.setup()
+    const avisos: Array<{ ferramenta: string }> = []
+    servidor([SEG])
+    const { camada } = await (async () => {
+      montarTela(
+        <PintorSegmentacao
+          curationId={1}
+          orthancReferenceId={55}
+          dentesFicha={[36]}
+          aoMudarSessao={(s) => avisos.push({ ferramenta: s.ferramenta })}
+        />,
+      )
+      await screen.findByRole('img', { name: 'Radiografia para pintar estruturas' })
+      await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+      const c = document.querySelector('[data-pintura]') as HTMLElement
+      fireEvent.pointerEnter(c)
+      return { camada: c }
+    })()
+    void camada
+    await usuario.click(ferramenta('Varinha'))
+    // o pai recebeu a vista com a ferramenta nova
+    await waitFor(() => expect(avisos.some((a) => a.ferramenta === 'varinha')).toBe(true))
   })
 })

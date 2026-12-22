@@ -39,6 +39,7 @@ import { type Marcacao, type TipoMarcacao } from '../../lib/marcacoes'
 import BuscaDescritorMarcacao from './BuscaDescritorMarcacao'
 import { usePinturaNaGrade } from '../segmentacao/PinturaNaGrade'
 import PintorSegmentacao, { type PintorHandle } from '../segmentacao/PintorSegmentacao'
+import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
 import CalibrarMedidas from '../estacao/CalibrarMedidas'
 import type { InfoCalibracao2d } from '../../lib/estacao/pilha2d'
 import type { Medida } from '../../lib/estacao/cena'
@@ -63,6 +64,8 @@ export default function VisualizacaoSelecionadas({
   onFechar,
   onTrabalhar,
   podeCalibrar = false,
+  podePintar = true,
+  podeVolumetria = true,
 }: {
   itens: ItemSequencia[]
   indiceInicial?: number
@@ -71,10 +74,15 @@ export default function VisualizacaoSelecionadas({
   onTrabalhar: (indice: number) => void
   /** curador/administrador: pode calibrar as medidas da radiografia 2D */
   podeCalibrar?: boolean
+  /** PLANO (21/12/2026): o paint é do plano Pago; false esconde o pincel. */
+  podePintar?: boolean
+  /** PLANO (21/12/2026): a volumetria é do plano Workstation; false esconde o 3D. */
+  podeVolumetria?: boolean
 }) {
   const t = useTranslations('VisualizacaoSelecionadas')
   const descrever = useDescricaoCuradoria()
   const nomeDente = useNomeDente()
+  const { recado: recadoPlano, avisar: avisarPlano, limpar: limparRecadoPlano } = useRecadoPlano()
   const { abertas, alternar } = useDefinicaoAchado()
   const [grade, setGrade] = useState<GradeVisualizacao>(() => (itens.length === 1 ? '1x1' : itens.length === 2 ? '1x2' : '2x2'))
   // "ampliar em tela cheia" (pedido do Luciano 16/12): guarda o layout de onde
@@ -127,7 +135,11 @@ export default function VisualizacaoSelecionadas({
         aria-pressed={sel}
         title={t('selecionarImpressao')}
         aria-label={t('selecionarImpressao')}
-        className={`absolute bottom-2 right-2 z-20 flex h-6 w-6 items-center justify-center rounded-md border transition ${sel ? 'border-brand-300 bg-brand text-slate-900' : 'border-white/60 bg-black/60 text-transparent hover:text-white/50'} ${FOCO}`}
+        // sem-vidro: sem ele, a regra global `.botao-vidro` (button.bg-brand)
+        // forcava position:relative quando SELECIONADO (bg-brand), jogando o
+        // checkbox para o meio/topo do quadro em vez do canto (auditoria,
+        // 18/12). Com sem-vidro ele fica sempre no canto inferior direito.
+        className={`sem-vidro absolute bottom-2 right-2 z-20 flex h-6 w-6 items-center justify-center rounded-md border transition ${sel ? 'border-brand-300 bg-brand text-slate-900' : 'border-white/60 bg-black/60 text-transparent hover:text-white/50'} ${FOCO}`}
       >
         <Check aria-hidden="true" className="h-4 w-4" />
       </button>
@@ -166,7 +178,9 @@ export default function VisualizacaoSelecionadas({
   // ESTRUTURAS PINTADAS (14/12): mostra/esconde as estruturas que o curador
   // pintou (coloridas) sobre a imagem. As mascaras sao buscadas no 1o clique
   // (usePinturaNaGrade). Icone AMBAR, ao lado do "i"/marcacoes.
-  const pintura = usePinturaNaGrade()
+  // PR 3 (20/12/2026): TODOS pintam na camada PESSOAL no Image Studio; o overlay
+  // mostra a MINHA pintura pessoal. O curador publica no acervo pelo botão do pincel.
+  const pintura = usePinturaNaGrade(true)
   const botaoEstruturas = (cid: number) => {
     const ligado = pintura.visivel(cid)
     return (
@@ -196,10 +210,10 @@ export default function VisualizacaoSelecionadas({
   const botaoPintar = () => (
     <button
       type="button"
-      onClick={() => setPintando(true)}
+      onClick={() => (podePintar ? setPintando(true) : avisarPlano('Pago'))}
       title={t('pintarDica')}
       aria-label={t('pintar')}
-      className={`pointer-events-auto flex items-center justify-center rounded-md border border-amber-300/60 bg-black/70 p-1.5 text-amber-200 hover:border-amber-300 ${FOCO}`}
+      className={`pointer-events-auto flex items-center justify-center rounded-md border border-amber-300/60 bg-black/70 p-1.5 text-amber-200 hover:border-amber-300 ${FOCO} ${podePintar ? '' : BOTAO_APAGADO}`}
     >
       <Paintbrush aria-hidden="true" className="h-4 w-4" />
     </button>
@@ -410,7 +424,7 @@ export default function VisualizacaoSelecionadas({
       <div ref={areaRef} className="flex min-h-0 flex-1 gap-0">
         {/* ESQUERDA: imagens */}
         <section aria-label={t('imagens')} className="flex min-h-0 min-w-0 flex-col" style={{ width: painelAberto ? `${largura}%` : '100%' }}>
-          {pintando && podeCalibrar && ativo2d ? (
+          {pintando && ativo2d ? (
             <div className="flex min-h-0 flex-1 flex-col gap-2">
               {/* BARRA DO PINCEL (14/12/2026): no mesmo estilo do visor. Traz o
                   que funciona de verdade pintando — navegar entre as imagens
@@ -493,6 +507,9 @@ export default function VisualizacaoSelecionadas({
                   urlImagem={`${process.env.NEXT_PUBLIC_API_URL}/search/${item.curation_id}/preview`}
                   filtroImagem={`brightness(${brilho}) contrast(${contraste})`}
                   modoMover={moverPincel}
+                  pessoal
+                  podePublicar={podeCalibrar}
+                  podeVolumetria={podeVolumetria}
                 />
               </div>
             </div>
@@ -507,7 +524,11 @@ export default function VisualizacaoSelecionadas({
               // (as ferramentas aparecem no topo do proprio quadro). Os demais
               // quadros seguem como imagem estatica, clicavel para escolher.
               // Pedido 14/12 (opcao A: so o quadro em foco com as ferramentas).
-              const estudoNativo = escolhidaAgora && !ehVolumetrica(it) ? estudoDe(it.viewer_url) : null
+              // 20/12/2026 (pedido do Luciano): o volumétrico (tomografia/
+              // ressonância) também abre no visor NATIVO, com os ícones e a barra
+              // de rolagem dos cortes — não mais só "use o Image Studio". A pintura
+              // segue sendo 2D (ativo2d exclui o volumétrico).
+              const estudoNativo = escolhidaAgora ? estudoDe(it.viewer_url) : null
               if (estudoNativo) {
                 return (
                   <div
@@ -558,7 +579,7 @@ export default function VisualizacaoSelecionadas({
                           {botaoInfo()}
                           {botaoMarcacoes()}
                           {botaoEstruturas(it.curation_id)}
-                          {podeCalibrar && botaoPintar()}
+                          {botaoPintar()}
                           {botaoMarcarPessoal()}
                           {marcandoPessoal && iconesFormaPessoal()}
                           {/* AMPLIAR / MINIMIZAR: em tela cheia (1x1) o botao vira
@@ -826,6 +847,7 @@ export default function VisualizacaoSelecionadas({
           <AcoesSelecao itens={itensImpressao} abrirParaCima />
         </footer>
       )}
+      <BannerRecadoPlano recado={recadoPlano} aoFechar={limparRecadoPlano} />
     </div>
   )
   return typeof document !== 'undefined' ? createPortal(tela, document.body) : tela

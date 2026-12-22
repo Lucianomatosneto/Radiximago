@@ -60,6 +60,8 @@ export default function PainelPanoramica({
   const [ocupado, setOcupado] = useState<'pasta' | 'estudo' | null>(null)
   const [mensagem, setMensagem] = useState('')
   const [erro, setErro] = useState('')
+  // projecao da faixa (em HU): media (padrao), mip ou minip
+  const [modo, setModo] = useState<'media' | 'mip' | 'minip'>('media')
 
   const suficientes = pontos.length >= MIN_PONTOS
   const cortes = cortesEstimados(pontos, valores.intervalo)
@@ -84,6 +86,7 @@ export default function PainelPanoramica({
       espessura_mm: limitar('espessura', valores.espessura),
       intervalo_mm: limitar('intervalo', valores.intervalo),
       largura_mm: limitar('largura', valores.largura),
+      modo,
     }
     try {
       const r = await fetch(
@@ -162,6 +165,18 @@ export default function PainelPanoramica({
           </label>
         ))}
       </div>
+      <label className="block text-xs text-slate-400" title={t('modoDica')}>
+        {t('modo')}
+        <select
+          value={modo}
+          onChange={(e) => setModo(e.target.value as 'media' | 'mip' | 'minip')}
+          className={campo}
+        >
+          <option value="media">{t('modoMedia')}</option>
+          <option value="mip">{t('modoMip')}</option>
+          <option value="minip">{t('modoMinip')}</option>
+        </select>
+      </label>
       <label className="block text-xs text-slate-400">
         {t('nome')}
         <input type="text" maxLength={40} value={nome} onChange={(e) => setNome(e.target.value)} placeholder={t('nomeExemplo')}

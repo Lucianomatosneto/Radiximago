@@ -1,12 +1,14 @@
 'use client'
 
 import { useEffect, useId, useRef, useState, FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { usePathname, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
+import Image from 'next/image'
 import { BookOpen, ChevronDown, CircleHelp, GraduationCap, Microscope, Settings, ShieldCheck, UserRound, Wrench, type LucideIcon } from 'lucide-react'
 import TrilhaNavegacao from './TrilhaNavegacao'
-import { ROTAS_LARGURA_LIMITADA, casaRota } from '../lib/navegacao'
+import { ROTAS_LARGURA_LIMITADA, casaRota, paginaInicial } from '../lib/navegacao'
 import ThemeToggle from './ThemeToggle'
 import VisualToggle from './VisualToggle'
 import { useSessaoComEstado } from '../lib/useVerificarSessao'
@@ -53,16 +55,24 @@ async function extrairErro(response: Response, generica: string): Promise<string
 
 export default function Topbar({
   acao,
-  fixa = false,
 }: {
   /** botao extra ao lado do logo (ex.: "Busca avançada" no Banco de imagens) */
   acao?: React.ReactNode
-  /** a barra fica presa no topo ao rolar a tela */
+  /** (mantido por compatibilidade; a barra agora e sempre fixa em largura total) */
   fixa?: boolean
 } = {}) {
   const t = useTranslations('Topbar')
   const router = useRouter()
   const rota = usePathname() || '/'
+
+  // 19/12/2026 (pedido do Luciano): a barra do topo passou a ser uma faixa de
+  // LARGURA TOTAL e fixa, com a logo + descricao dentro dela. Enquanto ela esta
+  // montada, marca o <html data-topbar> para o conteudo das telas descer abaixo
+  // dela (regra global em globals.css) e a barra lateral comecar abaixo dela.
+  useEffect(() => {
+    document.documentElement.dataset.topbar = ''
+    return () => { delete document.documentElement.dataset.topbar }
+  }, [])
 
   // largura de leitura (~1200px) nas telas de texto/lista - ver globals.css
   useEffect(() => {
@@ -230,19 +240,35 @@ export default function Topbar({
     <>
     {/* 05/12/2026 (padrao "vidro", etapa 2): barra flutuante arredondada,
         no mesmo estilo do menu lateral */}
-    <div className={`px-3 pt-3 print:hidden ${fixa ? 'sticky top-0 z-30' : 'relative z-30'}`}>
+    <div className="print:hidden fixed inset-x-0 top-0 z-40">
     <header
-      // 29/11/2026 (relatorio, diretriz visual): barra em vidro fosco
-      className="barra-topo vidro-forte flex h-16 items-center justify-between gap-2 rounded-[1.75rem] border px-3 sm:h-[4.5rem] sm:px-5"
+      // 19/12/2026 (pedido do Luciano): barra do topo em LARGURA TOTAL, encostada
+      // no canto superior esquerdo, com a logo + descricao DENTRO dela. Degrade
+      // animado (barra-login-degrade) igual ao da tela de entrada.
+      className="barra-topo barra-login-degrade flex h-16 items-center justify-between gap-3 border-b border-white/15 px-4 sm:h-20 sm:px-6"
     >
-      <div className="flex min-w-0 items-center gap-4">
-        {/* 16/12/2026 (pedido do Luciano): no topo fica a MARCA "Radix Imago",
-            não o nome da tela - o nome já aparece no título (h1) logo abaixo,
-            então repetir era redundante. */}
-        <p aria-hidden="true" data-testid="tela-atual" className="flex min-w-0 items-center gap-2.5 pl-2 text-base font-semibold tracking-tight text-ink sm:text-lg">
-          <span className="h-2 w-2 shrink-0 rounded-full bg-brand shadow-[0_0_10px_rgba(45,212,191,0.8)] dark:bg-brand-300" />
-          <span className="truncate">Radix Imago</span>
-        </p>
+      <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+        {/* 19/12/2026: a marca (logo + nome + descricao) agora fica DENTRO da
+            barra do topo, a esquerda (saiu da barra lateral). */}
+        <Link
+          href={paginaInicial(perfil)}
+          aria-label="Rádix Imago — ir para a página inicial"
+          className="flex min-w-0 items-center gap-3 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
+        >
+          <Image
+            src="/assets/simbolo-radix-glossy.svg"
+            alt=""
+            aria-hidden="true"
+            width={512}
+            height={512}
+            priority
+            className="h-12 w-12 shrink-0 drop-shadow-[0_0_10px_rgba(45,212,191,0.35)] sm:h-[60px] sm:w-[60px]"
+          />
+          <span className="min-w-0" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.55)' }}>
+            <span className="block truncate text-lg font-bold tracking-tight text-white sm:text-xl">Rádix Imago</span>
+            <span className="hidden truncate text-[12px] text-white/85 md:block md:text-[13px]">Biblioteca global de imagens para ensino e pesquisa em saúde</span>
+          </span>
+        </Link>
         {acao}
       </div>
 
@@ -317,7 +343,11 @@ export default function Topbar({
         </div>
       </div>
 
-      {modalPerfilAberto && (
+      {/* 18/12 (auditoria #7): o modal vai por PORTAL no document.body. Dentro
+          da Topbar (que tem backdrop-filter), o position:fixed contava a partir
+          da Topbar e o modal abria fora da tela (top negativo). No body, o
+          `fixed inset-0` cobre a tela inteira e o modal fica centralizado. */}
+      {modalPerfilAberto && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
           <div role="dialog" aria-modal="true" aria-labelledby={idTituloPerfil} className="w-full max-w-sm rounded-2xl border border-base-border bg-base-surface p-6 shadow-2xl">
             <h2 id={idTituloPerfil} className="mb-1 text-lg font-semibold text-ink">{t('meuPerfil')}</h2>
@@ -405,7 +435,8 @@ export default function Topbar({
             onClick={fecharModalPerfil}
             className="fixed inset-0 -z-10"
           />
-        </div>
+        </div>,
+        document.body,
       )}
     </header>
     </div>

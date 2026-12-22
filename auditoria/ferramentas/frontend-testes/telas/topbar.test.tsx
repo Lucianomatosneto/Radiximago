@@ -43,27 +43,29 @@ describe('quem esta logado', () => {
   it.each([
     ['curador', 'Curador', '/banco-imagens'],
     ['administrador', 'Administrador', '/dashboard'],
-  ])('%s: mostra nome e perfil; a barra do topo mostra a marca Radix Imago', async (perfil, rotulo, inicio) => {
+  ])('%s: mostra nome e perfil', async (perfil, rotulo, inicio) => {
     nav.caminho = inicio
     abrir(perfil)
     expect(await screen.findByText('Ana Maria Teste')).toBeTruthy()
     expect(within(botaoUsuario()).getByText(rotulo)).toBeTruthy()
     expect(screen.getByText('AT')).toBeTruthy() // iniciais (no celular, no lugar do icone)
-    await waitFor(() => expect(screen.getByTestId('tela-atual').textContent).toBe('Radix Imago'))
   })
 
-  // 16/12/2026 (pedido do Luciano): no topo fica a MARCA "Radix Imago", não o
-  // nome da tela - o nome já aparece no título (h1), então repetir era redundante
+  // 19/12/2026 (pedido do Luciano): a marca (logo + nome + descricao) agora fica
+  // DENTRO da barra do topo, em largura total (saiu da barra lateral). A barra do
+  // topo mostra "Rádix Imago" e o link da logo leva a pagina inicial do perfil.
+  // O nome da tela continua fora do topo (sem data-testid="tela-atual").
   it.each([
     ['/minhas-imagens'],
     ['/grupos/aula/7'],
     ['/caminho-desconhecido'],
-  ])('barra do topo: mostra "Radix Imago" (não o nome da tela) em %s', async (caminho) => {
+  ])('barra do topo: mostra a marca "Rádix Imago" (logo leva ao inicio) em %s', async (caminho) => {
     nav.caminho = caminho
     abrir('estudante')
     await screen.findByText('Ana Maria Teste')
-    expect(screen.queryByRole('link', { name: /ir para a página inicial/ })).toBeNull()
-    expect(screen.getByTestId('tela-atual').textContent).toBe('Radix Imago')
+    expect(screen.getByText('Rádix Imago')).toBeTruthy()
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Rádix Imago — ir para a página inicial' }).getAttribute('href')).toBe('/banco-imagens'))
+    expect(screen.queryByTestId('tela-atual')).toBeNull()
   })
 
   it.each([

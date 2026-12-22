@@ -36,6 +36,32 @@ class Settings(BaseSettings):
     # sessao renovada enquanto o usuario usa o sistema, mas no maximo por
     # este tempo depois do login (ver app/core/sessao.py - OWASP ASVS 3.3.2)
     SESSAO_MAXIMA_HORAS: int = 12
+
+    # Cotas de download do plano Free (20/12/2026, Fluxo de Acesso v6, Secao 3.1).
+    # Reiniciam a cada mes (nao acumulam). Configuraveis por .env.
+    COTA_FREE_2D_MES: int = 10          # imagens 2D por mes
+    COTA_FREE_TCRM_MES1: int = 3        # exames TC/RM no 1o mes
+    COTA_FREE_TCRM_DEMAIS: int = 2      # exames TC/RM nos meses seguintes
+
+    # Precos dos planos (20/12/2026, Fluxo de Acesso v6). SO PARA EXIBICAO na
+    # tela de assinatura — a cobranca de verdade sera feita pelo Mercado Pago
+    # (PR 2). Em reais (BRL). Configuraveis por .env.
+    PLANO_PRECO_INDIVIDUAL_MENSAL: float = 29.90       # publico geral, mensal
+    PLANO_PRECO_ESTUDANTE_MENSAL_NO_ANUAL: float = 14.90   # estudante institucional (valor/mes, cobrado no anual)
+    PLANO_PRECO_ESTUDANTE_ANUAL: float = 178.80        # 14,90 x 12
+    # Plano WORKSTATION (21/12/2026): Estacao profissional (paint completo +
+    # volumetria). Instituicao parceira paga metade.
+    PLANO_PRECO_WORKSTATION_MENSAL: float = 120.00     # profissional, mensal
+    PLANO_PRECO_WORKSTATION_PARCEIRA: float = 60.00    # instituicao parceira (50% off)
+    PLANO_PRECO_PROMOCIONAL: bool = True               # mostra "preco promocional de lancamento"
+    PLANO_CONTATO_INSTITUCIONAL: str = "contato@radiximago.com.br"  # e-mail do informativo institucional
+
+    # Volumetria/subtracao/extracao 3D de estrutura pintada (20/12/2026, C-3).
+    # Recurso que TANGENCIA as finalidades futuras (planejamento/fabricacao) da
+    # Diretriz Mestra. Fica atras desta CHAVE para poder ser DESABILITADO no Radix
+    # ate a hora certa; por ora habilitado SO PARA TESTES. Uso: ensino e pesquisa.
+    RECURSO_VOLUMETRIA_ESTRUTURA: bool = True
+
     # Orthanc - servidor DICOM
     ORTHANC_URL: str = "http://radix-orthanc:8042"
     ORTHANC_USERNAME: str = "admin"

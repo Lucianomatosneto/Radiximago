@@ -355,15 +355,23 @@ export function preencherPorPontos(cinza: Uint8Array, w: number, h: number, pont
   const curva = curvaSuave(ordenarEmVolta(pontos))
   const dentro = preencherPoligono(w, h, curva)
   if (!ajustar || contar(dentro) < 20) return dentro
-  const xs = curva.map((p) => p.x)
-  const ys = curva.map((p) => p.y)
-  const lado = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys))
-  const folga = dilatar(dentro, w, h, Math.max(1, Math.round(lado * 0.02)))
-  // limiar de Otsu com os tons da regiao (com a folga, para pegar um pouco de "fora")
+  // ------------------------------------------------------------------
+  // "Ajustar à densidade" (reescrito em 22/12/2026).
+  // Regras do Luciano, a partir do teste real:
+  //  1) NUNCA pintar fora da curva marcada — o resultado é sempre ⊆ `dentro`.
+  //  2) Preencher a estrutura INTEIRA (inclusive canal/polpa, que são escuros):
+  //     o ajuste só APARA o fundo que encostou na borda (quando um ponto pegou
+  //     um pedaço de osso/vizinho), preservando os bolsões internos.
+  // Antes, a versão antiga: (a) criava uma folga de 2% PARA FORA e deixava a
+  // tinta escapar para o dente vizinho; e (b) pintava só os pixels do tom da
+  // estrutura, abrindo "mordidas" no interior escuro. Os dois defeitos sumem
+  // aparando apenas o fundo ligado à borda, sem sair da curva.
+  // ------------------------------------------------------------------
+  // limiar de Otsu só com os tons DENTRO da curva (não olhamos para fora)
   const tons: number[] = []
-  for (let i = 0; i < folga.length; i++) if (folga[i]) tons.push(cinza[i])
+  for (let i = 0; i < dentro.length; i++) if (dentro[i]) tons.push(cinza[i])
   const limiar = limiarOtsu(tons)
-  // a estrutura e o grupo (claro ou escuro) que domina DENTRO da curva
+  // a estrutura é o grupo (claro ou escuro) que domina DENTRO da curva
   let claros = 0
   let n = 0
   for (let i = 0; i < dentro.length; i++) {
@@ -372,15 +380,38 @@ export function preencherPorPontos(cinza: Uint8Array, w: number, h: number, pont
     if (cinza[i] > limiar) claros++
   }
   const estruturaClara = claros * 2 >= n
-  const candidato = new Uint8Array(w * h)
-  for (let i = 0; i < folga.length; i++) {
-    if (folga[i] && (cinza[i] > limiar) === estruturaClara) candidato[i] = 1
+  // "fundo" DENTRO da curva: pixels do lado OPOSTO ao da estrutura
+  const fundo = new Uint8Array(w * h)
+  for (let i = 0; i < dentro.length; i++) if (dentro[i] && (cinza[i] > limiar) !== estruturaClara) fundo[i] = 1
+  // flood do fundo a partir da BORDA da curva: só o fundo encostado na borda
+  // (rim) é removido; o fundo interno (canal/polpa) fica.
+  const rim = new Uint8Array(w * h)
+  const fila = new Int32Array(w * h)
+  let fim = 0
+  for (let i = 0; i < dentro.length; i++) {
+    if (fundo[i] && ehBorda(dentro, w, h, i)) {
+      rim[i] = 1
+      fila[fim++] = i
+    }
   }
-  // fica so a parte ligada ao interior da curva (a maior), sem buracos
-  const comp = maiorComponenteDentro(candidato, dentro, w, h)
-  const resultado = suavizar(preencherBuracos(comp, w, h), w, h, 1)
-  // seguranca: se o ajuste "sumiu" com a estrutura, fica a curva
-  return contar(resultado) < contar(dentro) * 0.15 ? dentro : resultado
+  let ini = 0
+  while (ini < fim) {
+    const i = fila[ini++]
+    const x = i % w
+    const viz = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i >= w ? i - w : -1, i < w * (h - 1) ? i + w : -1]
+    for (const v of viz) {
+      if (v >= 0 && fundo[v] && !rim[v]) {
+        rim[v] = 1
+        fila[fim++] = v
+      }
+    }
+  }
+  const resultado = new Uint8Array(w * h)
+  for (let i = 0; i < dentro.length; i++) resultado[i] = dentro[i] && !rim[i] ? 1 : 0
+  const suave = suavizar(preencherBuracos(resultado, w, h), w, h, 1)
+  // segurança: se o ajuste "comeu" demais (ex.: dente escuro mal separado do
+  // fundo), fica a curva cheia, que é o que o curador marcou.
+  return contar(suave) < contar(dentro) * 0.3 ? dentro : suave
 }
 
 /** Componente ligado (4 vizinhos) de `m` que mais se sobrepoe a `referencia`. */
@@ -419,4 +450,166 @@ export function maiorComponenteDentro(m: Mascara, referencia: Mascara, w: number
   if (!melhor) return saida
   for (let i = 0; i < saida.length; i++) if (rotulo[i] === melhor) saida[i] = 1
   return saida
+}
+
+// ---------------------------------------------------------------------------
+// SEMENTES (Fatia 3, 21/12/2026): segmentacao assistida por GrowCut 2D.
+// O usuario marca pontos DENTRO (verde) e FORA (vermelho) da estrutura; o
+// GrowCut cresce a regiao a partir dos pontos de dentro, seguindo os tons de
+// cinza, barrado pelos pontos de fora. Autômato celular simples (sem lib
+// pesada): cada pixel e "atacado" pelos vizinhos; a forca do ataque cai com a
+// diferenca de tom. Roda no navegador, sobre a imagem de cinza do corte (o
+// mesmo `cinza` que a varinha e o pincel inteligente ja usam). Funcao pura.
+export interface SementeGrowCut {
+  x: number
+  y: number
+  /** true = semente DENTRO da estrutura; false = semente FORA (fundo/barreira) */
+  dentro: boolean
+}
+
+// rotulos internos do GrowCut
+const _DENTRO = 1
+const _FORA = 2
+
+/**
+ * GrowCut 2D. Devolve a mascara (1 = dentro da estrutura) do tamanho w*h.
+ * Para ser rapido, so processa uma CAIXA em volta das sementes (+ margem), e o
+ * numero de passadas limita o quanto a regiao cresce (evita vazar sem controle).
+ * - raio: tamanho do carimbo de cada semente (px). Padrao 2.
+ * - iteracoes: passadas do automato. Padrao: ~ a diagonal da caixa (o bastante
+ *   para preencher a caixa), com um teto para o custo.
+ */
+export function growCut(
+  cinza: Uint8Array,
+  w: number,
+  h: number,
+  sementes: SementeGrowCut[],
+  opc: { raio?: number; iteracoes?: number } = {},
+): Mascara {
+  const saida = new Uint8Array(w * h)
+  const dentros = sementes.filter((s) => s.dentro)
+  if (dentros.length === 0) return saida // sem ponto de dentro nao ha o que crescer
+
+  const raio = Math.max(0, Math.round(opc.raio ?? 2))
+  // caixa em volta das sementes + margem (quanto a regiao pode crescer alem delas)
+  let x0 = Infinity
+  let y0 = Infinity
+  let x1 = -Infinity
+  let y1 = -Infinity
+  for (const s of sementes) {
+    x0 = Math.min(x0, s.x)
+    y0 = Math.min(y0, s.y)
+    x1 = Math.max(x1, s.x)
+    y1 = Math.max(y1, s.y)
+  }
+  const margem = Math.max(24, Math.round(Math.max(x1 - x0, y1 - y0)))
+  const cx0 = Math.max(0, Math.floor(x0 - margem))
+  const cy0 = Math.max(0, Math.floor(y0 - margem))
+  const cx1 = Math.min(w, Math.ceil(x1 + margem) + 1)
+  const cy1 = Math.min(h, Math.ceil(y1 + margem) + 1)
+  const bw = cx1 - cx0
+  const bh = cy1 - cy0
+  if (bw < 1 || bh < 1) return saida
+
+  // rotulo (0 = indefinido, 1 = dentro, 2 = fora) e forca (0..1), em coords locais
+  let rotulo = new Uint8Array(bw * bh)
+  let forca = new Float32Array(bw * bh)
+  const carimbarSemente = (s: SementeGrowCut) => {
+    const r = s.dentro ? _DENTRO : _FORA
+    const cxx = Math.round(s.x) - cx0
+    const cyy = Math.round(s.y) - cy0
+    for (let j = Math.max(0, cyy - raio); j <= Math.min(bh - 1, cyy + raio); j++) {
+      for (let i = Math.max(0, cxx - raio); i <= Math.min(bw - 1, cxx + raio); i++) {
+        const k = j * bw + i
+        rotulo[k] = r
+        forca[k] = 1
+      }
+    }
+  }
+  for (const s of sementes) carimbarSemente(s)
+
+  const iteracoes = Math.max(1, Math.min(opc.iteracoes ?? Math.round(Math.hypot(bw, bh)), 600))
+  let proxRotulo = new Uint8Array(bw * bh)
+  let proxForca = new Float32Array(bw * bh)
+  const viz = [-1, 1, -bw, bw, -bw - 1, -bw + 1, bw - 1, bw + 1]
+
+  for (let it = 0; it < iteracoes; it++) {
+    proxRotulo.set(rotulo)
+    proxForca.set(forca)
+    let mudou = false
+    for (let y = 0; y < bh; y++) {
+      for (let x = 0; x < bw; x++) {
+        const k = y * bw + x
+        const tomK = cinza[(y + cy0) * w + (x + cx0)]
+        let melhorR = rotulo[k]
+        let melhorF = forca[k]
+        for (let n = 0; n < 8; n++) {
+          // evita atravessar a borda da caixa na horizontal
+          if ((x === 0 && (n === 0 || n === 4 || n === 6)) || (x === bw - 1 && (n === 1 || n === 5 || n === 7))) continue
+          const kv = k + viz[n]
+          if (kv < 0 || kv >= bw * bh) continue
+          if (rotulo[kv] === 0) continue
+          const xv = kv % bw
+          const yv = (kv / bw) | 0
+          const tomV = cinza[(yv + cy0) * w + (xv + cx0)]
+          const g = 1 - Math.abs(tomK - tomV) / 255
+          const ataque = forca[kv] * g
+          if (ataque > melhorF) {
+            melhorF = ataque
+            melhorR = rotulo[kv]
+          }
+        }
+        if (melhorR !== rotulo[k] || melhorF !== forca[k]) {
+          proxRotulo[k] = melhorR
+          proxForca[k] = melhorF
+          mudou = true
+        }
+      }
+    }
+    const tr = rotulo
+    rotulo = proxRotulo
+    proxRotulo = tr
+    const tf = forca
+    forca = proxForca
+    proxForca = tf
+    if (!mudou) break
+  }
+
+  for (let y = 0; y < bh; y++) {
+    for (let x = 0; x < bw; x++) {
+      if (rotulo[y * bw + x] === _DENTRO) saida[(y + cy0) * w + (x + cx0)] = 1
+    }
+  }
+  return saida
+}
+
+/**
+ * SEMENTES A PARTIR DE UMA MÁSCARA (P2-08, 22/12/2026).
+ * Converte uma máscara já pintada num conjunto de SEMENTES do GrowCut, para
+ * "propagar" a estrutura a um corte vizinho: os pontos DENTRO viram sementes
+ * verdes e um anel em volta (dilatação − máscara) vira sementes vermelhas
+ * (barreira). Assim o GrowCut re-cresce a estrutura no corte vizinho usando a
+ * imagem DELE, ficando parecido com o corte de origem sem copiar os pixels.
+ * - `passo`: a grade de amostragem (px). Menos pontos = mais rápido.
+ * Função PURA (sem efeitos), para ser testável. Devolve [] se a máscara é vazia.
+ */
+export function sementesDaMascara(m: Mascara, w: number, h: number, passo = 8): SementeGrowCut[] {
+  const p = Math.max(1, Math.round(passo))
+  const sementes: SementeGrowCut[] = []
+  // DENTRO: pontos interiores, em grade
+  for (let y = 0; y < h; y += p) {
+    for (let x = 0; x < w; x += p) {
+      if (m[y * w + x] === 1) sementes.push({ x, y, dentro: true })
+    }
+  }
+  if (sementes.length === 0) return sementes
+  // FORA: anel em volta da estrutura (dilatação − máscara), em grade
+  const dil = dilatar(m, w, h, Math.max(2, p))
+  for (let y = 0; y < h; y += p) {
+    for (let x = 0; x < w; x += p) {
+      const i = y * w + x
+      if (dil[i] === 1 && m[i] === 0) sementes.push({ x, y, dentro: false })
+    }
+  }
+  return sementes
 }
