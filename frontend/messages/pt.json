@@ -3001,7 +3001,8 @@
       "contagem": "{total} semente(s)",
       "crescer": "Crescer",
       "limpar": "Limpar",
-      "faltaDentro": "Marque ao menos um ponto DENTRO (verde) antes de crescer."
+      "faltaDentro": "Marque ao menos um ponto DENTRO (verde) antes de crescer.",
+      "faltaFora": "Marque ao menos um ponto FORA (vermelho) para limitar o crescimento, senão a semente vira um quadrado."
     },
     "propagar": {
       "botao": "Propagar ±2 cortes",

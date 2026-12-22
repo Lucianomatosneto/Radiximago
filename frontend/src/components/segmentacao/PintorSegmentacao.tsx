@@ -706,6 +706,13 @@ function PintorSegmentacaoImpl({
       setAviso(t('sementes.faltaDentro'))
       return
     }
+    // P2-05 (22/12/2026): sem ao menos uma semente FORA (vermelha) o GrowCut não
+    // tem barreira e cresce até encher a caixa (um quadrado), em vez de parar na
+    // borda da estrutura. Exigimos uma semente FORA para um crescimento confiável.
+    if (!sementes.some((s) => !s.dentro)) {
+      setAviso(t('sementes.faltaFora'))
+      return
+    }
     setAviso('')
     const crescida = growCut(cinza.current, w, h, sementes)
     guardarHistorico(ativoId)

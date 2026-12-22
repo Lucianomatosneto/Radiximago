@@ -3001,7 +3001,8 @@
       "contagem": "{total} seed(s)",
       "crescer": "Grow",
       "limpar": "Clear",
-      "faltaDentro": "Mark at least one INSIDE (green) point before growing."
+      "faltaDentro": "Mark at least one INSIDE (green) point before growing.",
+      "faltaFora": "Mark at least one OUTSIDE (red) point to bound the growth, otherwise the seed becomes a square."
     },
     "propagar": {
       "botao": "Spread ±2 slices",
