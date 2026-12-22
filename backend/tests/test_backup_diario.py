@@ -1,0 +1,175 @@
+"""
+Backup diario (scripts/backup.sh) - o banco nao pode ficar sem copia calado.
+
+Achado de 22/12/2026: em 6 das 14 rodadas guardadas havia a copia das imagens,
+mas nao a do banco. O script tentava copiar o banco UMA vez; se o PostgreSQL
+ainda estivesse ligando (o Docker religa todos os servicos juntos), desistia
+ate o dia seguinte e ainda escrevia "Backup concluido".
+
+O teste roda o script de verdade, com pg_isready/pg_dump/pg_restore de mentira
+(so arquivos de texto), numa pasta temporaria. Nenhum banco e usado.
+"""
+
+import os
+import shutil
+import signal
+import subprocess
+import time
+from pathlib import Path
+
+import pytest
+
+SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "backup.sh"
+
+pytestmark = pytest.mark.skipif(
+    not SCRIPT.exists() or not shutil.which("sh"), reason="scripts/ nao disponivel neste ambiente"
+)
+
+# pg_dump de mentira: falha enquanto o arquivo "banco_no_ar" nao existir
+PG_DUMP = """#!/bin/sh
+echo tentativa >> "$ESTADO/tentativas"
+[ -e "$ESTADO/banco_no_ar" ] || exit 1
+for a in "$@"; do case "$a" in --file=*) echo "copia do banco" > "${a#--file=}";; esac; done
+"""
+PG_ISREADY = """#!/bin/sh
+[ -e "$ESTADO/banco_no_ar" ] || [ -e "$ESTADO/aceita_mas_falha" ]
+"""
+
+
+class Ensaio:
+    def __init__(self, tmp_path: Path, **ajustes: str):
+        self.estado = tmp_path / "estado"
+        self.backups = tmp_path / "backups"
+        programas = tmp_path / "programas"
+        for pasta in (self.estado, programas, tmp_path / "raiz" / "orthanc_data"):
+            pasta.mkdir(parents=True)
+        (tmp_path / "raiz" / "orthanc_data" / "corte.dcm").write_text("imagem sintetica")
+        for nome, texto in {"pg_dump": PG_DUMP, "pg_isready": PG_ISREADY, "pg_restore": "#!/bin/sh\nexit 0\n"}.items():
+            (programas / nome).write_text(texto)
+            (programas / nome).chmod(0o755)
+        self.saida = tmp_path / "saida.txt"
+        self.env = {
+            **os.environ,
+            "PATH": f"{programas}:{os.environ['PATH']}",
+            "ESTADO": str(self.estado),
+            "BACKUP_PASTA": str(self.backups),
+            "BACKUP_RAIZ_ORTHANC": str(tmp_path / "raiz"),
+            "BACKUP_ESPERA_BANCO_S": "1",
+            "BACKUP_NOVA_TENTATIVA_S": "1",
+            "BACKUP_PASSO_S": "1",
+            **ajustes,
+        }
+
+    def __enter__(self):
+        self._arquivo = self.saida.open("w")
+        self.processo = subprocess.Popen(
+            ["sh", str(SCRIPT)], env=self.env, stdout=self._arquivo, stderr=subprocess.STDOUT, start_new_session=True
+        )
+        return self
+
+    def __exit__(self, *_):
+        os.killpg(self.processo.pid, signal.SIGKILL)
+        self.processo.wait()
+        self._arquivo.close()
+
+    def ligar_banco(self) -> None:
+        (self.estado / "banco_no_ar").touch()
+
+    def copias(self, tipo: str, padrao: str) -> list[Path]:
+        return sorted((self.backups / tipo).glob(padrao))
+
+    def esperar(self, condicao, segundos: float = 15) -> bool:
+        limite = time.monotonic() + segundos
+        while time.monotonic() < limite:
+            if condicao():
+                return True
+            time.sleep(0.1)
+        return False
+
+    def texto(self) -> str:
+        return self.saida.read_text()
+
+
+def test_banco_pronto_copia_na_primeira_tentativa(tmp_path):
+    with Ensaio(tmp_path) as ensaio:
+        ensaio.ligar_banco()
+        assert ensaio.esperar(lambda: "Backup concluido" in ensaio.texto()), ensaio.texto()
+        assert len(ensaio.copias("postgres", "*.dump")) == 1
+        assert len(ensaio.copias("orthanc", "*.tar.gz")) == 1
+
+
+def test_banco_que_demora_a_ligar_e_esperado(tmp_path):
+    with Ensaio(tmp_path, BACKUP_ESPERA_BANCO_S="20") as ensaio:
+        time.sleep(1.5)
+        assert ensaio.copias("postgres", "*.dump") == []
+        ensaio.ligar_banco()
+        assert ensaio.esperar(lambda: ensaio.copias("postgres", "*.dump")), ensaio.texto()
+        assert "ERRO" not in ensaio.texto()
+
+
+def test_falha_do_banco_tenta_de_novo_sem_esperar_o_dia_seguinte(tmp_path):
+    with Ensaio(tmp_path) as ensaio:
+        (ensaio.estado / "aceita_mas_falha").touch()  # aceita conexao, mas a copia falha
+        assert ensaio.esperar(lambda: "ERRO no backup do Postgres" in ensaio.texto()), ensaio.texto()
+        # as imagens nao esperam o banco e a rodada NAO se diz concluida
+        assert ensaio.esperar(lambda: ensaio.copias("orthanc", "*.tar.gz")), ensaio.texto()
+        assert ensaio.esperar(lambda: "Backup INCOMPLETO" in ensaio.texto()), ensaio.texto()
+        assert "Backup concluido" not in ensaio.texto()
+
+        ensaio.ligar_banco()
+        assert ensaio.esperar(lambda: ensaio.copias("postgres", "*.dump")), ensaio.texto()
+        assert ensaio.esperar(lambda: "Backup concluido" in ensaio.texto()), ensaio.texto()
+        # a nova tentativa e so do banco: nao refaz a copia das imagens (varios GB)
+        assert len(ensaio.copias("orthanc", "*.tar.gz")) == 1
+        assert list(ensaio.backups.rglob("*.parcial")) == []
+
+
+def test_falhas_nao_apagam_as_copias_boas(tmp_path):
+    with Ensaio(tmp_path, BACKUP_RETENCAO="2") as ensaio:
+        antigas = ensaio.backups / "postgres"
+        antigas.mkdir(parents=True, exist_ok=True)
+        for dia in ("01", "02"):
+            (antigas / f"radix-imago-202612{dia}-000000.dump").write_text("copia boa")
+        tentativas = ensaio.estado / "tentativas"
+        assert ensaio.esperar(lambda: tentativas.exists() and len(tentativas.read_text().split()) >= 2), ensaio.texto()
+        assert len(ensaio.copias("postgres", "*.dump")) == 2
+
+
+def test_banco_parado_por_muito_tempo_nao_impede_as_imagens(tmp_path):
+    with Ensaio(tmp_path, BACKUP_INTERVALO_S="4") as ensaio:
+        assert ensaio.esperar(lambda: len(ensaio.copias("orthanc", "*.tar.gz")) >= 2, 25), ensaio.texto()
+        assert ensaio.copias("postgres", "*.dump") == []
+        assert "Backup concluido" not in ensaio.texto()
+
+
+def programa(ensaio: Ensaio, nome: str, texto: str) -> None:
+    arquivo = Path(ensaio.env["PATH"].split(":")[0]) / nome
+    arquivo.write_text(texto)
+    arquivo.chmod(0o755)
+
+
+def test_copia_do_banco_que_nao_ganha_o_nome_final_nao_e_sucesso(tmp_path):
+    ensaio = Ensaio(tmp_path)
+    ensaio.ligar_banco()
+    verdadeiro = shutil.which("mv")
+    programa(ensaio, "mv", f'#!/bin/sh\ncase "$1" in *.dump.parcial) exit 1;; esac\nexec {verdadeiro} "$@"\n')
+    with ensaio:
+        assert ensaio.esperar(lambda: "sem copia do banco" in ensaio.texto()), ensaio.texto()
+        assert "Postgres OK" not in ensaio.texto()
+        assert "Backup concluido" not in ensaio.texto()
+
+
+def test_copia_cortada_das_imagens_nao_ocupa_o_lugar_das_boas(tmp_path):
+    ensaio = Ensaio(tmp_path, BACKUP_RETENCAO="2", BACKUP_INTERVALO_S="1")
+    ensaio.ligar_banco()
+    programa(ensaio, "tar", '#!/bin/sh\necho cortado > "$2"\nexit 1\n')
+    boas = ensaio.backups / "orthanc"
+    boas.mkdir(parents=True)
+    for dia in ("01", "02"):
+        (boas / f"orthanc-dados-202612{dia}-000000.tar.gz").write_text("copia boa")
+    with ensaio:
+        assert ensaio.esperar(lambda: ensaio.texto().count("ERRO no backup do Orthanc") >= 3), ensaio.texto()
+        assert "Backup concluido" not in ensaio.texto()
+        assert "Postgres OK" in ensaio.texto()
+    assert [a.read_text() for a in ensaio.copias("orthanc", "*.tar.gz")] == ["copia boa"] * 2
+    assert len(ensaio.copias("orthanc", "*.incompleto")) <= 2  # a ultima e, se parou no meio, a anterior

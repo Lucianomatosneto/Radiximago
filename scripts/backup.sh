@@ -3,6 +3,11 @@
 # (volume orthanc_data, arquivos DICOM anonimizados). Roda em loop dentro
 # do container radix-backup (ver docker-compose.yml), uma vez por dia.
 #
+# Se o banco nao puder ser copiado (22/12/2026): espera o PostgreSQL ficar
+# pronto e, se ainda assim falhar, tenta SO o banco de novo a cada 15 minutos.
+# Antes havia uma unica tentativa: quando o Docker religava tudo junto, o banco
+# ainda estava ligando, a copia falhava e a proxima era so no dia seguinte.
+#
 # Mantem apenas os N backups mais recentes de cada tipo (BACKUP_RETENCAO,
 # default 14) - nao e um backup off-site: se o disco do servidor for
 # perdido por completo, esses arquivos vao junto. Para retencao fora do
@@ -10,7 +15,15 @@
 # externo (S3, Backblaze etc.), o que fica pra quando houver essa conta.
 set -eu
 
+PASTA="${BACKUP_PASTA:-/backups}"
+RAIZ_ORTHANC="${BACKUP_RAIZ_ORTHANC:-/}"
 RETENCAO="${BACKUP_RETENCAO:-14}"
+INTERVALO="${BACKUP_INTERVALO_S:-86400}"            # entre uma rodada e outra
+ESPERA_BANCO="${BACKUP_ESPERA_BANCO_S:-300}"        # quanto esperar o banco ligar
+NOVA_TENTATIVA="${BACKUP_NOVA_TENTATIVA_S:-900}"    # entre tentativas depois de falhar
+PASSO="${BACKUP_PASSO_S:-5}"
+
+registrar() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1"; }
 
 manter_recentes() {
   diretorio="$1"
@@ -23,45 +36,84 @@ manter_recentes() {
   fi
 }
 
-fazer_backup() {
-  carimbo=$(date +%Y%m%d-%H%M%S)
-  echo "[$(date '+%Y-%m-%d %H:%M:%S')] Iniciando backup $carimbo"
-
-  # Grava num arquivo PROVISORIO e so o promove a backup se ficou completo e
-  # legivel (02/11/2026). Antes, o arquivo era criado vazio no inicio: se o
-  # computador ou o Docker parasse no meio, sobrava um .dump de 0 bytes que
-  # ainda contava entre os N guardados e empurrava backups bons para fora.
-  destino="/backups/postgres/radix-imago-$carimbo.dump"
-  provisorio="$destino.parcial"
-  if pg_dump --format=custom --file="$provisorio" && [ -s "$provisorio" ] \
-     && pg_restore --list "$provisorio" >/dev/null 2>&1; then
-    mv "$provisorio" "$destino"
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] Postgres OK: radix-imago-$carimbo.dump ($(wc -c < "$destino") bytes)"
-  else
-    rm -f "$provisorio"
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] ERRO no backup do Postgres (arquivo descartado)" >&2
-  fi
-
-  if tar -czf "/backups/orthanc/orthanc-dados-$carimbo.tar.gz" -C / orthanc_data; then
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] Orthanc OK: orthanc-dados-$carimbo.tar.gz"
-  else
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] ERRO no backup do Orthanc" >&2
-  fi
-
-
-  # backups vazios (de interrupcoes antigas) nao servem para nada e nao podem
-  # ocupar a cota de retencao
-  find /backups/postgres -name '*.dump' -size 0 -delete 2>/dev/null || true
-  find /backups/postgres -name '*.dump.parcial' -mmin +120 -delete 2>/dev/null || true
-  manter_recentes /backups/postgres '*.dump' "$RETENCAO"
-  manter_recentes /backups/orthanc '*.tar.gz' "$RETENCAO"
-
-  echo "[$(date '+%Y-%m-%d %H:%M:%S')] Backup concluido - mantendo os $RETENCAO mais recentes de cada tipo"
+# Espera o PostgreSQL aceitar conexoes. Passado o limite, segue assim mesmo: o
+# pg_dump falha e mostra o motivo real no registro.
+esperar_banco() {
+  esperado=0
+  until pg_isready -q 2>/dev/null; do
+    [ "$esperado" -lt "$ESPERA_BANCO" ] || return 0
+    [ "$esperado" -gt 0 ] || registrar "O banco ainda nao responde: esperando ate ${ESPERA_BANCO}s"
+    sleep "$PASSO"
+    esperado=$((esperado + PASSO))
+  done
 }
 
-mkdir -p /backups/postgres /backups/orthanc
+# Grava num arquivo PROVISORIO e so o promove a backup se ficou completo e
+# legivel (02/11/2026). Antes, o arquivo era criado vazio no inicio: se o
+# computador ou o Docker parasse no meio, sobrava um .dump de 0 bytes que
+# ainda contava entre os N guardados e empurrava backups bons para fora.
+copiar_banco() {
+  esperar_banco
+  destino="$PASTA/postgres/radix-imago-$(date +%Y%m%d-%H%M%S).dump"
+  provisorio="$destino.parcial"
+  if pg_dump --format=custom --file="$provisorio" && [ -s "$provisorio" ] \
+     && pg_restore --list "$provisorio" >/dev/null 2>&1 \
+     && mv "$provisorio" "$destino"; then
+    registrar "Postgres OK: $(basename "$destino") ($(wc -c < "$destino") bytes)"
+    # backups vazios (de interrupcoes antigas) nao servem para nada e nao podem
+    # ocupar a cota de retencao
+    find "$PASTA/postgres" -name '*.dump' -size 0 -delete 2>/dev/null || true
+    manter_recentes "$PASTA/postgres" '*.dump' "$RETENCAO"
+    return 0
+  fi
+  rm -f "$provisorio"
+  registrar "ERRO no backup do Postgres (arquivo descartado)" >&2
+  return 1
+}
+
+# O mesmo cuidado com o nome provisorio. Se o tar reclamar, o arquivo pode estar
+# cortado: fica guardado como .incompleto (so o ultimo), sem contar entre os N.
+copiar_imagens() {
+  imagens="$PASTA/orthanc/orthanc-dados-$(date +%Y%m%d-%H%M%S).tar.gz"
+  if tar -czf "$imagens.parcial" -C "$RAIZ_ORTHANC" orthanc_data && mv "$imagens.parcial" "$imagens"; then
+    registrar "Orthanc OK: $(basename "$imagens")"
+    manter_recentes "$PASTA/orthanc" '*.tar.gz' "$RETENCAO"
+    return 0
+  fi
+  mv "$imagens.parcial" "$imagens.incompleto" 2>/dev/null || true
+  manter_recentes "$PASTA/orthanc" '*.incompleto' 1
+  registrar "ERRO no backup do Orthanc (guardado como .incompleto, nao conta como copia)" >&2
+  return 1
+}
+
+mkdir -p "$PASTA/postgres" "$PASTA/orthanc"
 
 while true; do
-  fazer_backup
-  sleep 86400
+  inicio=$(date +%s)
+  registrar "Iniciando backup"
+  find "$PASTA/postgres" "$PASTA/orthanc" -name '*.parcial' -mmin +120 -delete 2>/dev/null || true
+
+  banco_ok=0
+  if copiar_banco; then banco_ok=1; fi
+  imagens_ok=0
+  if copiar_imagens; then imagens_ok=1; fi
+
+  # So o banco e repetido: a copia das imagens tem varios GB. As tentativas
+  # param quando chega a hora da proxima rodada, que copia as imagens tambem.
+  while [ "$banco_ok" = 0 ]; do
+    registrar "Backup INCOMPLETO: sem copia do banco. Nova tentativa em ${NOVA_TENTATIVA}s" >&2
+    sleep "$NOVA_TENTATIVA"
+    [ $(($(date +%s) - inicio)) -lt "$INTERVALO" ] || break
+    if copiar_banco; then banco_ok=1; fi
+  done
+  if [ "$imagens_ok" = 0 ]; then
+    registrar "Backup INCOMPLETO: sem copia das imagens. Nova tentativa na proxima rodada" >&2
+  elif [ "$banco_ok" = 1 ]; then
+    registrar "Backup concluido - mantendo os $RETENCAO mais recentes de cada tipo"
+  fi
+
+  # a proxima rodada continua contando do inicio desta
+  falta=$((INTERVALO - ($(date +%s) - inicio)))
+  [ "$falta" -le "$INTERVALO" ] || falta="$INTERVALO" # relogio atrasado no meio da rodada
+  if [ "$falta" -gt 0 ]; then sleep "$falta"; fi
 done
