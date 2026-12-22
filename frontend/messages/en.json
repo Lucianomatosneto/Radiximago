@@ -2853,7 +2853,10 @@
     "pendente": {
       "titulo": "Unsaved painting",
       "recuperada": "{n, plural, one {One unsaved painting was recovered.} other {# unsaved paintings were recovered.}}",
-      "conflito": "The painting of “{nome}” kept in this browser was not applied, because the structure changed afterwards or the server refused it.",
+      "conflito": "The painting of “{nome}” kept in this browser was not applied, because the structure changed afterwards. Which version counts?",
+      "escolha": "First choose which version of the painting counts.",
+      "falhou": "{n, plural, one {One painting was not saved.} other {# paintings were not saved.}}",
+      "tentar": "Try again",
       "usar": "Use the kept painting",
       "descartar": "Discard"
     },

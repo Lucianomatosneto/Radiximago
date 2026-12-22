@@ -19,6 +19,7 @@ auditoria (acoes segmentacao_criada / _alterada / _apagada).
 """
 
 import re
+from datetime import datetime
 from typing import Annotated, Literal, Optional
 
 import numpy as np
@@ -132,6 +133,9 @@ class SegmentacaoAlteracao(BaseModel):
     limiar_min: Optional[Limiar] = None
     limiar_max: Optional[Limiar] = None
     sem_limiar: bool = False
+    # RDX-059 (22/12/2026): reenvio de pintura guardada no navegador. Se a
+    # estrutura mudou desde esta versao (`atualizado_em`), nada e gravado (409)
+    versao_esperada: Optional[datetime] = None
 
     @model_validator(mode="after")
     def _faixa(self):
@@ -670,6 +674,16 @@ def criar(
     return _saida(nova)
 
 
+def conferir_versao(db: Session, s, esperada: Optional[datetime]) -> None:
+    """Recusa gravar por cima de uma versao mais nova. A linha fica travada ate o
+    fim do pedido: outra gravacao no mesmo instante espera a vez."""
+    if esperada is None:
+        return
+    db.refresh(s, with_for_update=True)
+    if s.atualizado_em != esperada:
+        raise HTTPException(status_code=409, detail="A pintura mudou desde que esta versão foi guardada.")
+
+
 def _segmentacao(db: Session, segmentacao_id: int) -> SegmentacaoCuradoria:
     s = db.query(SegmentacaoCuradoria).filter(SegmentacaoCuradoria.id == segmentacao_id).first()
     if not s:
@@ -687,6 +701,7 @@ def alterar(
     s = _segmentacao(db, segmentacao_id)
     ficha = _ficha(db, s.curation_id)
     _exigir_pintor(usuario, ficha)
+    conferir_versao(db, s, dados.versao_esperada)
     mudou = []
     if dados.nome is not None and dados.nome.strip() != s.nome:
         s.nome = dados.nome.strip()

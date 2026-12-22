@@ -10,6 +10,8 @@ Confere:
 - a camada pessoal é separada da oficial (não aparece em /segmentacoes).
 """
 
+import pytest
+
 from app.modules.audit_logs import AuditLog
 from app.modules.curations import StatusCuradoria
 from app.modules.segmentacoes_pessoais import SegmentacaoPessoal
@@ -94,3 +96,24 @@ def test_nao_curador_nao_publica(client, criar_usuario, criar_ficha):
     client.post(f"/segmentacoes-pessoais/ficha/{ficha.id}", json=_nova(), headers=h)
     r = client.post(f"/segmentacoes-pessoais/ficha/{ficha.id}/publicar", json={"nome": "Dente 36"}, headers=h)
     assert r.status_code == 403
+
+
+@pytest.mark.parametrize("camada", ["segmentacoes-pessoais", "segmentacoes"])
+def test_reenvio_com_versao_antiga_nao_passa_por_cima(client, db, criar_usuario, criar_ficha, camada):
+    # RDX-059 (22/12/2026): a pintura guardada no navegador so entra se a do
+    # servidor ainda for a mesma de quando o exame foi conferido
+    _, h = _user(client, criar_usuario, UserRole.curador)
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value)
+    nova = client.post(f"/{camada}/ficha/{ficha.id}", json=_nova(), headers=h).json()
+    url, antiga = f"/{camada}/{nova['id']}", nova["atualizado_em"]
+    r = client.patch(url, json={"cor": "#e69f00", "versao_esperada": antiga}, headers=h)
+    assert r.status_code == 200, r.text
+    atual = r.json()["atualizado_em"]
+    assert atual != antiga
+    r = client.patch(url, json={"cor": "#009e73", "versao_esperada": antiga}, headers=h)
+    assert r.status_code == 409
+    no_servidor = client.get(f"/{camada}/ficha/{ficha.id}", headers=h).json()["itens"][0]
+    assert (no_servidor["cor"], no_servidor["atualizado_em"]) == ("#e69f00", atual)
+    # o salvamento normal (sem a versao) continua gravando
+    assert client.patch(url, json={"cor": "#cc79a7"}, headers=h).status_code == 200
+    assert client.delete(url, headers=h).status_code in (200, 204)

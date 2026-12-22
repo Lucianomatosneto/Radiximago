@@ -405,6 +405,8 @@ describe('ferramentas de pintura', () => {
     const tolerancia = () => screen.getByText(/Tolerância de densidade/).querySelector('input') as HTMLInputElement
     fireEvent.change(tolerancia(), { target: { value: '70' } }) // 60 -> 120 cabe: entra a aureola
     expect(screen.getByText('Tolerância de densidade: 70')).toBeTruthy()
+    // guardado na hora, sem espera em que sair perderia a mudanca (RDX-059)
+    expect(screen.getByText('…')).toBeTruthy()
     await waitFor(() => expect(ultimaMascara(s)).toBe('data:image/png;pixels=1000'), { timeout: 2000 }) // 100 + 30 x 30
     expect(contagem()).toBe('Dente 36: 1.000 pixels pintados') // numero no formato brasileiro
     fireEvent.change(tolerancia(), { target: { value: '20' } }) // volta a so o dente

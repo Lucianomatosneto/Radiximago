@@ -9,7 +9,7 @@ O que ainda vale dos registros das sessões WORKSTATION-2 (22/12/2026). O andame
 | N1-01 | A ficha com trabalho feito não é apagada ao sair sem salvar. Ligar a pintura à série do exame fica como reforço futuro. |
 | N1-02 | O motor descarta o pedido de redimensionar quando já há um desenho agendado. `redimensionar()` em `cena.ts` espera a vez, e um ResizeObserver vigia os quadros. O zoom é guardado em relação ao quadro: 100% é a imagem inteira. |
 | N1-03 | Ao trocar de plano, a imagem anterior some na hora. Ao passar cortes, só some se a nova demorar mais de 0,3 s. Regra em `useImagemEmDia.ts`. |
-| RDX-059 | O traço é guardado no navegador antes do envio e só sai com a confirmação do servidor. A fila é uma por estrutura e vale para a página inteira (`pinturaPendente.ts`). Se a estrutura mudou em outro lugar, a pessoa escolhe; nada é sobrescrito sozinho. |
+| RDX-059 | O traço é guardado no navegador antes do envio e só sai com a confirmação do servidor (`pinturaPendente.ts`). A fila é uma por estrutura e vale para a página inteira; cada aba guarda na própria chave. O reenvio leva a versão esperada, e o servidor recusa (409) se a pintura mudou. Com a pergunta aberta, aquela estrutura não aceita pintura. Limite conhecido: duas abas pintando a mesma estrutura ao mesmo tempo, vale a última. |
 | N2-05 | "Propagar" fica clicável sem estrutura escolhida e explica o que falta. |
 | N2-08 | A geometria da tomografia é pedida até 3 vezes. Falha de rede ou erro 5xx mostra aviso com "Tentar de novo"; 422 quer dizer "não é tomografia" e não mostra nada. |
 | N2-08 | Erros 500, 502 e 503 levam o cabeçalho CORS, só para as origens permitidas. Sem ele o navegador esconde o erro real. |

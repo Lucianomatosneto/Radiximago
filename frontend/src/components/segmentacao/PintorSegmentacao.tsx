@@ -1,6 +1,6 @@
 'use client'
 
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useReducer, useRef, useState, type Ref } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   TIPOS_ESTRUTURA,
@@ -19,7 +19,10 @@ import {
   type Segmentacao,
   type TipoEstrutura,
 } from '../../lib/segmentacoes'
-import { conferirPendentes, descartarPintura, pinturaNaFila, salvarPintura, type DonoPintura, type PinturaGuardada } from '../../lib/pinturaPendente'
+import {
+  conferirPendentes, contadorDeSalvas, descartarGuardada, descartarPintura, estadoDaPintura, ouvirMudouNoServidor, ouvirPintura, pinturaNaFila, reenviarGuardada, salvarPintura, segurarSaida,
+  type DonoPintura, type PinturaGuardada,
+} from '../../lib/pinturaPendente'
 import { obterSessaoAtual } from '../../lib/sessao'
 import { agruparPorEstrutura, chaveDaEstrutura, buscarVolumeEstrutura, type VolumeEstrutura } from '../../lib/segmentacao3d'
 import Estrutura3d from './Estrutura3d'
@@ -72,7 +75,6 @@ import {
  */
 
 export type Ferramenta = 'pontos' | 'pincel' | 'inteligente' | 'varinha' | 'laco' | 'sementes'
-type Estado = 'salvando' | 'salvo' | 'erro'
 export interface Ponto {
   x: number
   y: number
@@ -90,6 +92,7 @@ export interface SessaoVista {
 }
 
 const MAX_HISTORICO = 20
+const SINAL_DO_ESTADO = { salvando: '…', erro: '!', salvo: '✓', nenhum: '' } as const
 const ZOOM_MAX = 8
 
 function hexParaRgb(cor: string): [number, number, number] {
@@ -202,7 +205,7 @@ function PintorSegmentacaoImpl({
   }
   const gruposTc = agruparPorEstrutura(todasTc)
   const [carregando, setCarregando] = useState(true)
-  const [recarregar, setRecarregar] = useState(0)
+  const [recarga, setRecarga] = useState(0)
   const [ativoId, setAtivoId] = useState<number | null>(sessaoVista?.ativoId ?? null)
   const [ferramenta, setFerramenta] = useState<Ferramenta>(sessaoVista?.ferramenta ?? 'pontos')
   const [apagar, setApagar] = useState(false)
@@ -211,7 +214,6 @@ function PintorSegmentacaoImpl({
   const [opacidade, setOpacidade] = useState(0.45)
   const [contorno, setContorno] = useState(false)
   const [ocultas, setOcultas] = useState<number[]>([])
-  const [estado, setEstado] = useState<Record<number, Estado>>({})
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
   const [confirmarApagar, setConfirmarApagar] = useState<number | null>(null)
@@ -262,11 +264,18 @@ function PintorSegmentacaoImpl({
   // preenchimento por pontos: a mascara de ANTES, para refazer ao mover um ponto
   const porPontos = useRef<{ id: number; base: Mascara } | null>(null)
   const pontoArrastado = useRef<number | null>(null)
-  // RDX-059: dono da pintura (0 = sessao nao confirmada) e a versao de cada
+  // RDX-059: dono da pintura (0 = sessao nao confirmada) e a mascara de cada
   // estrutura no servidor, para guardar o traco ate ele ser confirmado
   const dono = useRef<DonoPintura>({ usuario: 0, ficha: curationId, camada: pessoal ? 'pessoal' : 'ficha' })
-  const versoes = useRef(new Map<number, string | null>())
+  const confirmadas = useRef(new Map<number, string>())
+  const [, redesenhar] = useReducer((n: number) => n + 1, 0)
+  useEffect(() => ouvirPintura(redesenhar), [])
+  useEffect(() => ouvirMudouNoServidor(recarregar), [])
   const [conflitos, setConflitos] = useState<(PinturaGuardada & { nome: string })[]>([])
+  // recarregando depois de uma escolha: pintar agora seria sobre a versao velha
+  const travado = useRef(false)
+  const soltarSaida = useRef<(() => void) | null>(null)
+  useEffect(() => () => soltarSaida.current?.(), [])
   const segsRef = useRef<Segmentacao[]>([])
   segsRef.current = segs
 
@@ -449,42 +458,45 @@ function PintorSegmentacaoImpl({
       const [x, y] = await Promise.all([decodificar(a, s.largura, s.altura), decodificar(b, s.largura, s.altura)])
       return x.every((v, i) => v === y[i])
     }
-    Promise.all([apiSeg.listar(curationId), obterSessaoAtual()])
-      .then(async ([todas, sessao]) => {
-        const d: DonoPintura = { usuario: sessao.estado === 'valida' ? sessao.sessao.id : 0, ficha: curationId, camada: pessoal ? 'pessoal' : 'ficha' }
+    async function carregar() {
+      const sessao = await obterSessaoAtual()
+      const d: DonoPintura = { usuario: sessao.estado === 'valida' ? sessao.sessao.id : 0, ficha: curationId, camada: pessoal ? 'pessoal' : 'ficha' }
+      for (;;) {
+        const antes = contadorDeSalvas()
+        const todas = await apiSeg.listar(curationId)
         // o que ficou sem confirmacao da ultima vez (RDX-059)
         const { recuperar, conflito } = d.usuario ? await conferirPendentes(d, todas, iguais) : { recuperar: [], conflito: [] }
-        if (cancelado) return
-        dono.current = d
-        for (const s of todas) {
-          versoes.current.set(s.id, s.atualizado_em)
-          s.mascara = recuperar.find((r) => r.id === s.id)?.mascara ?? pinturaNaFila({ ...d, id: s.id }) ?? s.mascara
-        }
+        const doServidor = new Map(todas.map((s) => [s.id, s.mascara]))
         // tomografia: so as do corte aberto; radiografia: so as sem corte
         const itens = todas.filter((s) => (planoTc ? s.plano === planoTc && s.corte === corteNum : !s.plano))
-        for (const s of itens) {
-          const m = await decodificar(s.mascara, w, h)
-          mascaras.current.set(s.id, m)
-        }
+        const prontas = new Map<number, Mascara>()
+        for (const s of todas) s.mascara = recuperar.find((r) => r.id === s.id)?.mascara ?? pinturaNaFila({ ...d, id: s.id }) ?? s.mascara
+        for (const s of itens) prontas.set(s.id, await decodificar(s.mascara, w, h))
         if (cancelado) return
+        // um traco foi confirmado enquanto a lista vinha: ela pode ser de antes dele
+        if (contadorDeSalvas() !== antes) continue
+        dono.current = d
+        doServidor.forEach((mascara, id) => confirmadas.current.set(id, mascara))
+        prontas.forEach((m, id) => mascaras.current.set(id, m))
         if (planoTc) setTodasTc(todas.filter((s) => !!s.plano))
         setSegs(itens)
         itens.forEach((s) => desenhar(s.id)) // recarga: as folhas ja existem
         setAtivoId((atual) => atual ?? itens[itens.length - 1]?.id ?? null)
-        const comNome = (g: PinturaGuardada) => ({ ...g, nome: todas.find((s) => s.id === g.id)?.nome ?? '' })
-        setConflitos(conflito.map(comNome))
+        setConflitos(conflito.map((g) => ({ ...g, nome: todas.find((s) => s.id === g.id)?.nome ?? '' })))
         if (recuperar.length > 0) setAviso(t('pendente.recuperada', { n: recuperar.length }))
-        recuperar.forEach((g) => void enviarGuardada(comNome(g)))
-        // ja na fila desta pagina (ex.: trocou de corte e voltou): acompanha o fim
-        itens.filter((s) => pinturaNaFila({ ...d, id: s.id }) !== null && !recuperar.some((r) => r.id === s.id)).forEach((s) => salvar(s.id))
-      })
+        recuperar.forEach((g) => void reenviar(g))
+        travado.current = false
+        return
+      }
+    }
+    carregar()
       .catch((e: Error) => !cancelado && setErro(e.message))
       .finally(() => !cancelado && setCarregando(false))
     return () => {
       cancelado = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [curationId, w, h, planoTc, corteNum, apiSeg, recarregar])
+  }, [curationId, w, h, planoTc, corteNum, apiSeg, recarga])
 
   // ---------------------------------------------------------------- salvar
   function pngDaMascara(m: Mascara): string {
@@ -504,43 +516,46 @@ function PintorSegmentacaoImpl({
     return c.toDataURL('image/png')
   }
 
-  async function enviar(id: number, mascara: string) {
-    setEstado((e) => ({ ...e, [id]: 'salvando' }))
+  async function acompanhar(envio: Promise<Segmentacao>) {
     try {
-      const r = await salvarPintura({ ...dono.current, id, mascara, base: versoes.current.get(id) ?? null }, apiSeg.alterar)
-      versoes.current.set(id, r.atualizado_em ?? null)
-      setEstado((e) => ({ ...e, [id]: 'salvo' }))
+      const gravada = await envio
+      // o proximo traco parte desta versao, e nao da que veio ao abrir
+      if (gravada.mascara) confirmadas.current.set(gravada.id, gravada.mascara)
       // atualiza o reslice nas outras vistas (modo paint da Estação)
       if (mostrarReslice) setVersaoReslice((v) => v + 1)
-      return true
     } catch (e) {
-      setEstado((s) => ({ ...s, [id]: 'erro' }))
-      setErro((e as Error).message)
-      return false
+      // 409 = mudou no servidor: o exame e conferido de novo (ouvirMudouNoServidor)
+      if ((e as { status?: number }).status !== 409) setErro((e as Error).message)
     }
   }
 
   function salvar(id: number) {
     const m = mascaras.current.get(id)
-    if (m) void enviar(id, pngDaMascara(m))
+    if (m) void acompanhar(salvarPintura({ ...dono.current, id }, pngDaMascara(m), confirmadas.current.get(id) ?? null, apiSeg.alterar))
   }
 
-  // pintura que ficou guardada no navegador (RDX-059): se o servidor recusar,
-  // ela continua guardada e a pessoa escolhe o que fazer
-  async function enviarGuardada(g: PinturaGuardada & { nome: string }) {
-    if (!(await enviar(g.id, g.mascara))) setConflitos((lista) => [...lista.filter((x) => x.id !== g.id), g])
+  // rascunho de outra vez (RDX-059)
+  const reenviar = (g: PinturaGuardada) => acompanhar(reenviarGuardada(g, apiSeg.alterar))
+
+  function recarregar() {
+    travado.current = true
+    setRecarga((v) => v + 1)
   }
 
-  function usarGuardada(g: PinturaGuardada & { nome: string }) {
-    setConflitos((lista) => lista.filter((x) => x.id !== g.id))
+  async function responderConflito(g: PinturaGuardada, usar: boolean) {
+    travado.current = true
     setErro('')
-    void enviarGuardada(g).then(() => setRecarregar((v) => v + 1))
+    if (usar) await reenviar(g)
+    else descartarGuardada(g)
+    recarregar()
   }
 
-  function descartarGuardada(g: PinturaGuardada) {
-    descartarPintura(g)
-    setConflitos((lista) => lista.filter((x) => x.id !== g.id))
-    setRecarregar((v) => v + 1)
+  /** com pergunta aberta (ou recarregando), pintar perderia uma das versoes */
+  function podePintar(id: number | null): id is number {
+    if (id === null || travado.current) return false
+    if (!conflitos.some((g) => g.id === id)) return true
+    setAviso(t('pendente.escolha'))
+    return false
   }
 
   // ---------------------------------------------------------------- historico
@@ -555,7 +570,7 @@ function PintorSegmentacaoImpl({
   }
 
   function voltar(id: number | null, de: 'desfazer' | 'refazer') {
-    if (id === null) return
+    if (!podePintar(id)) return
     const origem = (de === 'desfazer' ? desfazer : refazer).current.get(id)
     const destino = de === 'desfazer' ? refazer : desfazer
     const m = mascaras.current.get(id)
@@ -599,7 +614,7 @@ function PintorSegmentacaoImpl({
       arrasto.current = { x: ev.clientX, y: ev.clientY, desloc }
       return
     }
-    if (ev.button !== 0 || ativoId === null || !cinza.current) return
+    if (ev.button !== 0 || !cinza.current || !podePintar(ativoId)) return
     const p = naMascara(ev.clientX, ev.clientY)
     const m = mascaras.current.get(ativoId)
     if (!p || !m) return
@@ -637,6 +652,7 @@ function PintorSegmentacaoImpl({
     }
     varinha.current = null
     ev.currentTarget.setPointerCapture(ev.pointerId)
+    soltarSaida.current ??= segurarSaida() // traco comecado: sair agora o perderia
     guardarHistorico(ativoId)
     if (ferramenta === 'laco') {
       setLaco([{ x: p.x, y: p.y }])
@@ -682,6 +698,11 @@ function PintorSegmentacaoImpl({
   }
 
   function aoSoltar() {
+    soltarTraco()
+    soltarSaida.current?.()
+    soltarSaida.current = null
+  }
+  function soltarTraco() {
     if (arrasto.current) {
       arrasto.current = null
       return
@@ -709,7 +730,7 @@ function PintorSegmentacaoImpl({
   // tolerancia mexida logo depois de um clique da varinha: refaz a regiao na hora
   useEffect(() => {
     const v = varinha.current
-    if (!v || v.id !== ativoId || !cinza.current) return
+    if (!v || v.id !== ativoId || !cinza.current || !podePintar(v.id)) return
     const regiao = crescerRegiao(cinza.current, w, h, v.ponto.x, v.ponto.y, tolerancia)
     if (!regiao) {
       setAviso(t('varinhaGrandeDemais'))
@@ -726,7 +747,7 @@ function PintorSegmentacaoImpl({
 
   // ---------------------------------------------------------------- pontos
   function preencherPontos(lista = pontos) {
-    if (ativoId === null || !cinza.current) return
+    if (!cinza.current || !podePintar(ativoId)) return
     if (lista.length < 3) {
       setAviso(t('pontosPoucos'))
       return
@@ -757,7 +778,7 @@ function PintorSegmentacaoImpl({
   // SEMENTES (Fatia 3): cresce a estrutura a partir das sementes (GrowCut) e
   // ACRESCENTA o resultado à máscara da estrutura ativa (não apaga o que já há).
   function crescerSementes() {
-    if (ativoId === null || !cinza.current) return
+    if (!cinza.current || !podePintar(ativoId)) return
     const m = mascaras.current.get(ativoId)
     if (!m) return
     if (!sementes.some((s) => s.dentro)) {
@@ -836,6 +857,7 @@ function PintorSegmentacaoImpl({
     if (!sementesBase.some((s) => s.dentro)) { setAviso(t('propagar.faltaMascara')); return }
     const chaveAtiva = chaveDaEstrutura(ativo.nome)
     setPropagando(true); setAviso(''); setErro('')
+    const soltar = segurarSaida()
     try {
       let feitos = 0
       for (let d = 1; d <= n; d++) {
@@ -868,6 +890,7 @@ function PintorSegmentacaoImpl({
     } catch (e) {
       setErro((e as Error).message)
     } finally {
+      soltar()
       setPropagando(false)
     }
   }
@@ -885,7 +908,7 @@ function PintorSegmentacaoImpl({
   }, [ativoId])
 
   function operacao(tipo: 'buracos' | 'suavizar') {
-    if (ativoId === null) return
+    if (!podePintar(ativoId)) return
     const m = mascaras.current.get(ativoId)
     if (!m) return
     guardarHistorico(ativoId)
@@ -1025,6 +1048,7 @@ function PintorSegmentacaoImpl({
         ...(corteTc ? { plano: corteTc.plano, corte: corteTc.corte } : {}),
       })
       mascaras.current.set(nova.id, m)
+      confirmadas.current.set(nova.id, nova.mascara)
       if (corteTc) setTodasTc((lista) => [...lista, nova])
       setSegs((lista) => [...lista, nova])
       setAtivoId(nova.id)
@@ -1664,7 +1688,7 @@ function PintorSegmentacaoImpl({
                     {s.nome}
                   </button>
                   <span className="w-3 text-center text-[10px] text-slate-500" aria-live="polite">
-                    {estado[s.id] === 'salvando' ? '…' : estado[s.id] === 'erro' ? '!' : estado[s.id] === 'salvo' ? '✓' : ''}
+                    {SINAL_DO_ESTADO[estadoDaPintura({ ...dono.current, id: s.id }) ?? 'nenhum']}
                   </span>
                   <button
                     type="button"
@@ -1698,11 +1722,11 @@ function PintorSegmentacaoImpl({
         </section>
 
         {conflitos.map((g) => (
-          <div key={g.id} role="group" aria-label={t('pendente.titulo')} className="space-y-1.5 rounded-lg border border-amber-500/50 bg-amber-500/10 px-2 py-1.5 text-amber-800 dark:text-amber-200">
+          <div key={g.chave} role="group" aria-label={t('pendente.titulo')} className="space-y-1.5 rounded-lg border border-amber-500/50 bg-amber-500/10 px-2 py-1.5 text-amber-800 dark:text-amber-200">
             <p>{t('pendente.conflito', { nome: g.nome })}</p>
             <div className="flex gap-2">
-              <button type="button" onClick={() => usarGuardada(g)} className="rounded border border-amber-500/60 px-2 py-0.5 font-semibold hover:bg-amber-500/20">{t('pendente.usar')}</button>
-              <button type="button" onClick={() => descartarGuardada(g)} className="rounded px-2 py-0.5 hover:underline">{t('pendente.descartar')}</button>
+              <button type="button" onClick={() => void responderConflito(g, true)} className="rounded border border-amber-500/60 px-2 py-0.5 font-semibold hover:bg-amber-500/20">{t('pendente.usar')}</button>
+              <button type="button" onClick={() => void responderConflito(g, false)} className="rounded px-2 py-0.5 hover:underline">{t('pendente.descartar')}</button>
             </div>
           </div>
         ))}

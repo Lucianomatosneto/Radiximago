@@ -56,14 +56,15 @@ export type TipoEstrutura = (typeof TIPOS_ESTRUTURA)[number]
 /** Todos os dentes permanentes, na ordem dos quadrantes 1, 2, 3, 4. */
 export const TODOS_OS_DENTES: number[] = ([1, 2, 3, 4] as const).flatMap((q) => dentesDoQuadrante(q))
 
+/** o erro leva o codigo HTTP: quem salva a pintura trata 404 e 409 de outro jeito */
 async function erroDaResposta(r: Response, padrao: string): Promise<Error> {
   try {
     const dados = await r.json()
-    if (typeof dados?.detail === 'string') return new Error(dados.detail)
+    if (typeof dados?.detail === 'string') return Object.assign(new Error(dados.detail), { status: r.status })
   } catch {
     // sem corpo legivel
   }
-  return new Error(padrao)
+  return Object.assign(new Error(padrao), { status: r.status })
 }
 
 export async function listarSegmentacoes(curationId: number): Promise<Segmentacao[]> {
@@ -90,7 +91,7 @@ export async function criarSegmentacao(
 
 export async function alterarSegmentacao(
   id: number,
-  dados: Partial<{ nome: string; dente: number; sem_dente: boolean; cor: string; mascara: string; limiar_min: number | null; limiar_max: number | null; sem_limiar: boolean }>
+  dados: Partial<{ nome: string; dente: number; sem_dente: boolean; cor: string; mascara: string; versao_esperada: string; limiar_min: number | null; limiar_max: number | null; sem_limiar: boolean }>
 ): Promise<Segmentacao> {
   const r = await fetchOuNulo(`${API}/segmentacoes/${id}`, {
     method: 'PATCH',
@@ -136,7 +137,7 @@ export async function criarSegmentacaoPessoal(
 
 export async function alterarSegmentacaoPessoal(
   id: number,
-  dados: Partial<{ nome: string; dente: number; sem_dente: boolean; cor: string; mascara: string; limiar_min: number | null; limiar_max: number | null; sem_limiar: boolean }>
+  dados: Partial<{ nome: string; dente: number; sem_dente: boolean; cor: string; mascara: string; versao_esperada: string; limiar_min: number | null; limiar_max: number | null; sem_limiar: boolean }>
 ): Promise<Segmentacao> {
   const r = await fetchOuNulo(`${API_PESSOAL}/${id}`, {
     method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados),
