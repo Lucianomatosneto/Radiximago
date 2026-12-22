@@ -1,0 +1,29 @@
+{
+  "id": "RDX-064",
+  "titulo": "Marca 'nao calibrado' em todo mm, mm2, mm3 e no STL (N1-04)",
+  "descricao": "Separado da RDX-012. Texto completo: claude/workstation/WORKSTATION-2.md no Projeto, item N1-04. Levar a situacao de calibracao da serie ate cada numero; marcar errado uma medida calibrada e pior que nao marcar.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-012"
+  ],
+  "criterios": [
+    "a marca aparece em todas as telas e no nome do STL ate a calibracao ser confirmada, e some depois; com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T22:08:52+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
