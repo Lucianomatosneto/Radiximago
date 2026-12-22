@@ -448,7 +448,7 @@ const PASSOS_GUIA = ['quadros', 'linhas', 'mouse', 'ferramentas', 'painel'] as c
 // MARCADOR DE VERSÃO DAS TELAS (21/12/2026): aparece no cabeçalho da Estação.
 // Serve para confirmar, a olho nu, que o frontend foi reconstruído no deploy.
 // Bump a cada produção que mexe nas telas.
-const VERSAO_TELAS = 'p185'
+const VERSAO_TELAS = 'p186'
 
 export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false, podeVolumetria = true, barraAcoes, painelFicha, navegacao, rotuloVoltar, curationId, orthancReferenceId, podeWorkstation = true, podePublicar = false, embutida = false }: PropsEstacao) {
   const t = useTranslations('Estacao')
@@ -1399,6 +1399,23 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             {barraAcoes}
           </div>
         )}
+        {/* 22/12/2026 (pedido do Luciano): botão PINTURA/Workstation em destaque,
+            no topo à direita, junto dos outros ícones. Apagado fora do plano. */}
+        {temPintura && (
+          <button
+            type="button"
+            aria-pressed={modoPintura}
+            onClick={() => (podeWorkstation ? setModoPintura((v) => !v) : avisarPlano('Workstation'))}
+            aria-label={t('pinturaDica')}
+            title={t('pinturaDica')}
+            className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${FOCO} ${
+              modoPintura ? 'border-brand bg-brand text-white shadow-sm' : 'border-brand/60 text-brand-100 hover:bg-brand/15'
+            } ${podeWorkstation ? '' : BOTAO_APAGADO}`}
+          >
+            <Paintbrush aria-hidden="true" className="h-4 w-4" />
+            <span className="hidden sm:inline">{t('pintura')}</span>
+          </button>
+        )}
         <button type="button" onClick={() => setGuia(0)} aria-label={t('guia.abrir')} title={t('guia.abrir')} className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
           <HelpCircle aria-hidden="true" className="h-4 w-4" />
         </button>
@@ -1424,27 +1441,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
 
       {/* ------------------------------------------------ ferramentas */}
       <nav aria-label={t('ferramentas')} className={`flex flex-col items-center gap-1 overflow-y-auto rounded-2xl py-2 ${vidro}`}>
-        {/* 21/12/2026: modo PINTURA (Workstation) junto das ferramentas, onde o
-            usuário procura. Abre a sobreposição de pintura (MarcadorTomografia).
-            Apagado fora do plano Workstation. */}
-        {temPintura && (
-          <>
-            <button
-              type="button"
-              aria-pressed={modoPintura}
-              onClick={() => (podeWorkstation ? setModoPintura((v) => !v) : avisarPlano('Workstation'))}
-              aria-label={t('pinturaDica')}
-              title={t('pinturaDica')}
-              className={`relative flex h-10 w-10 items-center justify-center rounded-xl transition ${FOCO} ${
-                modoPintura ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO
-              } ${podeWorkstation ? '' : BOTAO_APAGADO}`}
-            >
-              {modoPintura && <span aria-hidden="true" className="absolute -left-1 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-brand-300" />}
-              <Paintbrush aria-hidden="true" className="h-[18px] w-[18px]" />
-            </button>
-            <div className="my-1 h-px w-8 bg-white/10" />
-          </>
-        )}
+        {/* 22/12/2026: o botão PINTURA passou para o topo à direita (pedido do Luciano). */}
         {/* 05/12/2026: desfazer e refazer sempre a vista (antes so no painel de medidas e no Ctrl+Z) */}
         <button type="button" onClick={desfazer} disabled={!historico.desfazer} aria-label={t('desfazerDica')} title={t('desfazerDica')}
           className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent">
