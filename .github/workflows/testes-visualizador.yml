@@ -34,13 +34,15 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: auditoria/ferramentas/frontend-testes/package-lock.json
+          cache-dependency-path: |
+            auditoria/ferramentas/frontend-testes/package-lock.json
+            frontend/package-lock.json
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11" # mesma versão do backend/Dockerfile
       - name: Bibliotecas do servidor de ensaio (as mesmas versões do backend)
-        # só pydicom e numpy: o servidor de ensaio não usa o resto do backend
-        run: pip install $(grep -E '^(pydicom|numpy)==' backend/requirements.txt)
+        # só estas: os servidores de ensaio não usam o resto do backend
+        run: pip install $(grep -iE '^(pydicom|numpy|pillow)==' backend/requirements.txt)
       - name: Instalar Playwright e o Chromium
         working-directory: auditoria/ferramentas/frontend-testes
         run: |
@@ -49,9 +51,23 @@ jobs:
       - name: Testes no OHIF de verdade
         working-directory: auditoria/ferramentas/frontend-testes
         run: npm run ohif
+      # BANCADA DA ESTAÇÃO (22/12/2026, RDX-023): a Estação de verdade com o
+      # exame sintético. Fica neste trabalho para as verificações continuarem 7.
+      - name: Dependências das telas (para compilar a Estação)
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+      - name: Testes na Estação de verdade
+        working-directory: auditoria/ferramentas/frontend-testes
+        run: npm run estacao
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: bancada-ohif-falhas
           path: auditoria/ferramentas/frontend-testes/test-results/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: bancada-estacao-fotos
+          path: auditoria/relatorios/estacao/
           if-no-files-found: ignore

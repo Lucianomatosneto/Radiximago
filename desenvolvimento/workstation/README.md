@@ -20,7 +20,9 @@ Tomografia artificial, sem paciente, com objetos de tamanho e densidade conhecid
 - Esfera de raio 8 mm e 1500 HU, cerca de 2144,7 mm³.
 - Cilindro de raio 8 mm, altura 20 mm e 1000 HU, cerca de 4021,2 mm³.
 - Duas marcas em extremos opostos, para conferir a numeração dos cortes.
-- Variante sem tamanho de pixel, para conferir o aviso de medida não calibrada. Limite atual: a geometria do servidor responde erro 500 para ela, então ainda não abre na tela da imagem.
+- Variante sem tamanho de pixel, para conferir o aviso de medida não calibrada. Limite atual: a geometria do servidor responde erro 500 para ela e a Estação não a carrega (RDX-057).
+
+Para ver a Estação desenhando este exame e medir a imagem: [bancada da Estação](../../auditoria/ferramentas/estacao/LEIA-ME.md).
 
 Para gerar os arquivos DICOM, a partir de `backend/`: `python -m scripts.gerar_exame_sintetico pasta`.
 
@@ -33,7 +35,7 @@ Para gerar os arquivos DICOM, a partir de `backend/`: `python -m scripts.gerar_e
 | N1-04 não calibrado | Levar a situação de calibração da série até cada número mostrado e até o STL. Marcar errado uma medida calibrada seria pior que não marcar. |
 | N2-01, N2-02, N2-03 | Quadros pretos ao reabrir, seta pela metade e barra da Pintura. Dependem da tela desenhada. |
 | N2-04 propagar | Meta: Dice de 0,90 ou mais por corte. Medir com o exame sintético. |
-| N2-06 numeração | O servidor numera o axial de baixo para cima, provado em `test_numeracao_cortes.py`. A Estação usa o índice do Cornerstone. Falta comparar as duas na tela. |
+| N2-06 numeração | O servidor numera o axial de baixo para cima, provado em `test_numeracao_cortes.py`. A Estação usa o índice do Cornerstone. Visto na bancada: no coronal ela conta de trás para a frente, e o servidor, da frente para trás. Falta comparar o axial. |
 | N2-09 volume lento | `fonte.carregar_volume` decodifica o DICOM a cada chamada. Proposta: guardar 1 ou 2 séries já decodificadas, medindo a memória. |
 | N2-11 X coberto | O painel da aula usa `z-[60]`; conferir o da ficha de dentes. |
 | N2-12 tarja | Mexe na anonimização: só com decisão do Luciano. |
