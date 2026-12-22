@@ -57,3 +57,29 @@ preto, câmera). Deixo a análise pronta para uma sessão com navegador.
   ordem real das fatias (ImagePositionPatient) e comparar a imagem renderizada —
   escolher a direção errada pioraria. Validar com exame sintético no navegador.
   Onde: backend do plano.png (ordem das fatias) vs motor2d/cena (Cornerstone).
+
+- **N2-09** volume com filtro HU leva 9–16 s (meta: ≤2 s após o 1º cálculo).
+  Gargalo: `fonte.carregar_volume(g, box)` (segmentacoes_router.py:300) redecodifica
+  o DICOM a cada chamada. Plano: cache da SÉRIE decodificada em `reconstrucao.fonte`
+  (chave = UID da série; a série original é imutável, então não precisa invalidar),
+  LRU de 1–2 séries para limitar memória (~200 MB cada em int16), e fatiar a box a
+  partir dela. É mudança de desempenho Nível 2 (memória), precisa medir no stack
+  real com Orthanc. Teste do cache-hit: mockar o carregador e conferir 1 decode
+  entre 2 chamadas.
+
+- **N2-13** Reconstrução 2 (curva errada) é a padrão. Aceite: abrir a melhor e
+  deixar escolher a padrão. Precisa decisão de domínio (qual reconstrução é a
+  "melhor") + validação visual — não dá para escolher às cegas.
+
+- **N2-04** propagação com Dice ≥ 0,90 por corte. Meta de qualidade de algoritmo;
+  precisa do exame sintético para medir. Fora do que dá para validar aqui.
+
+- **N2-12** tarja preta sobre dentes. Toca a anonimização (regra 7 do pacote: não
+  alterar). Cobrir só o texto detectado + ajuste do curador com registro. Visual +
+  sensível → requer navegador e cuidado especial. Não mexido.
+
+### Habilitador comum (teste de aceite #1 do pacote)
+Vários itens acima (N2-04/06/09/13) dependem do **exame sintético** (esferas e
+cilindros de tamanho/densidade conhecidos, arcada com 4 "dentes", e um exame com
+escala errada) carregado no Orthanc local e renderizado no navegador. Construir
+esse exame é o próximo grande passo que destrava a validação desses itens.
