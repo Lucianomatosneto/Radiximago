@@ -1,0 +1,30 @@
+{
+  "id": "RDX-056",
+  "titulo": "Testes de aceite e metas de desempenho do pacote",
+  "descricao": "Texto completo: claude/workstation/WORKSTATION-2.md no Projeto, item Aceite.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-042",
+    "RDX-055"
+  ],
+  "criterios": [
+    "os 7 testes de aceite executados e a saida registrada"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T20:03:49+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
