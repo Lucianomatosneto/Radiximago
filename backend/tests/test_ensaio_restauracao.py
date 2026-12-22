@@ -50,6 +50,8 @@ def ambiente(tmp_path):
         "PGDATABASE": ORIGEM,
     }
     estrutura = subprocess.run(["pg_dump", "--schema-only", url.database], env=env, check=True, capture_output=True, text=True).stdout
+    # pg_dump mais novo que o servidor escreve um ajuste que ele nao conhece
+    estrutura = estrutura.replace("SET transaction_timeout = 0;", "")
     sql(env, f"DROP DATABASE IF EXISTS {ORIGEM}", banco="postgres")
     sql(env, f"CREATE DATABASE {ORIGEM}", banco="postgres")
     try:
@@ -116,6 +118,15 @@ def test_copia_ruim_e_reprovada(ambiente, defeito):
     assert r.returncode == 1, r.stdout + r.stderr
     assert "[ERRO]" in r.stdout and "APROVADO" not in r.stdout
     assert resultado["aprovado"] is False and resultado["problemas"] >= 1
+
+
+def test_tabela_que_voltou_quase_vazia_reprova(ambiente):
+    """Restaurar sem erro nao basta: a copia tinha 1 registro e o sistema tem 40."""
+    copiar(ambiente)
+    sql(ambiente, "INSERT INTO audit_logs (acao, resultado) SELECT 'x', 'sucesso' FROM generate_series(1, 39)")
+    r, resultado = ensaiar(ambiente)
+    assert r.returncode == 1 and "menos da metade" in r.stdout
+    assert resultado["aprovado"] is False
 
 
 def test_sistema_ja_atualizado_so_avisa(ambiente):

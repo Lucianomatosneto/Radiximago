@@ -89,6 +89,29 @@ copiar_imagens() {
   return 1
 }
 
+# Roda um programa com limite de tempo. O timeout do BusyBox (imagem alpine) avisa
+# so o primeiro processo, e um pg_restore travado seguraria as copias diarias.
+# Aqui o programa ganha um grupo proprio, e o aviso vai para o grupo inteiro.
+com_limite() {
+  limite="$1"
+  shift
+  setsid "$@" &
+  grupo=$!
+  corrido=0
+  while kill -0 "$grupo" 2>/dev/null; do
+    if [ "$corrido" -eq "$limite" ]; then
+      registrar "Passou do limite de ${limite}s: encerrando" >&2
+      kill -TERM "-$grupo" 2>/dev/null || true
+    elif [ "$corrido" -ge $((limite + 30)) ]; then # nao se encerrou sozinho
+      kill -KILL "-$grupo" 2>/dev/null || true
+      break
+    fi
+    sleep 1
+    corrido=$((corrido + 1))
+  done
+  wait "$grupo"
+}
+
 # Restaura a copia num PostgreSQL temporario, 1 vez por semana. Se o ultimo
 # ensaio reprovou, repete a cada rodada ate passar.
 ensaiar_restauracao() {
@@ -101,7 +124,7 @@ ensaiar_restauracao() {
     return 0
   fi
   registrar "Ensaio de restauracao: inicio"
-  if BACKUP_PASTA="$PASTA" timeout "$ENSAIO_LIMITE" sh "$ENSAIO"; then
+  if BACKUP_PASTA="$PASTA" com_limite "$ENSAIO_LIMITE" sh "$ENSAIO"; then
     registrar "Ensaio de restauracao APROVADO"
   else
     registrar "ERRO: ensaio de restauracao REPROVADO. Repete na proxima rodada" >&2

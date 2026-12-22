@@ -1807,7 +1807,7 @@
       "backup_imagens_vazio": "La última copia de seguridad de las imágenes está VACÍA (0 bytes).",
       "backup_imagens_antigo": "La última copia de seguridad de las imágenes tiene más de 36 horas.",
       "ensaio_restauracao_pendente": "La restauración de la copia de seguridad no se ha probado en los últimos días. La prueba es automática, una vez por semana.",
-      "ensaio_restauracao_reprovado": "La última prueba de restauración FALLÓ: es posible que la copia de la base de datos no sirva para recuperar el sistema. Avise al soporte.",
+      "ensaio_restauracao_reprovado": "La última prueba de restauración FALLÓ. Hasta que se supere, no hay garantía de que la copia de seguridad recupere el sistema. Avise al soporte.",
       "disco_pouco_espaco": "Poco espacio en disco (menos del 10% libre).",
       "pasta_backup_indisponivel": "La carpeta de copias de seguridad no está conectada al sistema (reinicie radix-api con docker compose up -d).",
       "orthanc_estatisticas_indisponiveis": "No fue posible leer el tamaño de las imágenes en Orthanc."

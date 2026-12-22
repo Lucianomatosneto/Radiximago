@@ -1807,7 +1807,7 @@
       "backup_imagens_vazio": "La dernière sauvegarde des images est VIDE (0 octet).",
       "backup_imagens_antigo": "La dernière sauvegarde des images a plus de 36 heures.",
       "ensaio_restauracao_pendente": "La restauration de la sauvegarde n’a pas été testée ces derniers jours. Le test est automatique, une fois par semaine.",
-      "ensaio_restauracao_reprovado": "Le dernier test de restauration a ÉCHOUÉ : la copie de la base de données peut être inutilisable pour récupérer le système. Prévenez le support.",
+      "ensaio_restauracao_reprovado": "Le dernier test de restauration a ÉCHOUÉ. Tant qu’il n’a pas réussi, rien ne garantit que la sauvegarde permette de récupérer le système. Prévenez le support.",
       "disco_pouco_espaco": "Peu d’espace disque (moins de 10 % libre).",
       "pasta_backup_indisponivel": "Le dossier des sauvegardes n’est pas connecté au système (redémarrez radix-api avec docker compose up -d).",
       "orthanc_estatisticas_indisponiveis": "Impossible de lire la taille des images dans Orthanc."

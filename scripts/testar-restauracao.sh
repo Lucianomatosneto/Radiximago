@@ -34,11 +34,13 @@ erro()  { echo "  [ERRO]  $1"; FALHAS=$((FALHAS + 1)); }
 FALHAS=0
 
 # --- servidor temporario ---
+# sobra de um ensaio morto a forca: tem uma copia do banco, nao pode ficar
+find /tmp -maxdepth 1 -name 'radix-ensaio.*' -mmin +1440 -exec rm -rf {} + 2>/dev/null
 TEMP=$(mktemp -d /tmp/radix-ensaio.XXXXXX) || exit 1
 # o PostgreSQL se recusa a rodar como root
 como_postgres() { if [ "$(id -u)" = 0 ]; then su -s /bin/sh postgres -c "PATH='$PATH'; $1"; else sh -c "$1"; fi; }
 # PGHOST aponta para a pasta temporaria: estes comandos nunca chegam ao sistema
-no_temp() { PGHOST="$TEMP" PGPORT=5432 PGUSER=ensaio PGPASSWORD="" "$@"; }
+no_temp() { PGHOSTADDR="" PGHOST="$TEMP" PGPORT=5432 PGUSER=ensaio PGPASSWORD="" "$@"; }
 
 ligar_temporario() {
   [ "$(id -u)" != 0 ] || chown postgres "$TEMP" || return 1
@@ -49,12 +51,14 @@ ligar_temporario() {
 
 # Guarda o resultado para a tela Integracoes e uma linha no historico.
 registrar_resultado() {
-  mkdir -p "$PASTA/ensaio" || return
+  mkdir -p "$PASTA/ensaio" || return 1
   quando=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   arquivo=$(basename "${ARQ:-nenhum}")
   printf '{"data": "%s", "aprovado": %s, "problemas": %s, "arquivo": "%s"}\n' "$quando" "$1" "$2" "$arquivo" >"$PASTA/ensaio/ultimo.json.parcial" \
     && mv "$PASTA/ensaio/ultimo.json.parcial" "$PASTA/ensaio/ultimo.json"
+  gravou=$?
   echo "$quando aprovado=$1 problemas=$2 arquivo=$arquivo" >>"$PASTA/ensaio/historico.txt"
+  return $gravou
 }
 
 # Sempre roda no fim: sair antes da hora tambem conta como reprovado.
@@ -64,7 +68,10 @@ encerrar() {
   [ ! -d "$TEMP/dados" ] || como_postgres "pg_ctl -D '$TEMP/dados' -m immediate stop" >/dev/null 2>&1
   rm -rf "$TEMP"
   [ "$APROVADO" = true ] || [ "$FALHAS" -gt 0 ] || FALHAS=1
-  registrar_resultado "$APROVADO" "$FALHAS"
+  if ! registrar_resultado "$APROVADO" "$FALHAS"; then
+    echo "  [ERRO]  nao consegui gravar o resultado em $PASTA/ensaio"
+    APROVADO=false
+  fi
   [ "$APROVADO" = true ]
   exit $?
 }
@@ -102,9 +109,11 @@ if [ -z "$V_REST" ]; then
   erro "a versao do esquema nao voltou"
 elif [ "$V_REAL" = "$V_REST" ]; then
   ok "versao do esquema igual ao sistema ($V_REST)"
+elif [ -z "$V_REAL" ]; then
+  aviso "nao consegui ler a versao do sistema para comparar (backup: $V_REST)"
 else
   # normal logo depois de publicar: o sistema foi atualizado depois desta copia
-  aviso "o sistema esta em outra versao do esquema (sistema: ${V_REAL:-nao respondeu}; backup: $V_REST)"
+  aviso "o sistema esta em outra versao do esquema (sistema: $V_REAL; backup: $V_REST)"
 fi
 
 # 4. tabelas principais
@@ -113,7 +122,13 @@ for T in users audit_logs curations compartilhamentos_imagem sessoes_usuario; do
   N_REST=$(q_temp "SELECT count(*) FROM $T")
   N_REAL=$(q_real "SELECT count(*) FROM $T")
   printf "  %-24s %7s   %7s\n" "$T" "${N_REST:-?}" "${N_REAL:-?}"
-  if [ -z "$N_REST" ]; then erro "tabela $T nao voltou"; fi
+  if [ -z "$N_REST" ]; then
+    erro "tabela $T nao voltou"
+  elif [ "$T" != sessoes_usuario ] && [ "${N_REAL:-0}" -ge 20 ] && [ "$N_REST" -lt $((N_REAL / 2)) ]; then
+    # a copia tem minutos ou dias: menos da metade das linhas nao e crescimento normal
+    # (sessoes ficam de fora, porque variam muito)
+    erro "tabela $T voltou com menos da metade das linhas do sistema"
+  fi
 done
 USERS=$(q_temp "SELECT count(*) FROM users")
 LOGS=$(q_temp "SELECT count(*) FROM audit_logs")
