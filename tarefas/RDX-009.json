@@ -5,14 +5,14 @@
   "prioridade": "P1",
   "categoria": "qualidade",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "relatorio so sai com dados da semana, ou diz que faltam"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Coordenadora 22/12",
+  "reservada_em": "2026-12-22T19:57:11+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-22T16:39:32+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "planejada: priorizada"
+    },
+    {
+      "quando": "2026-12-22T19:57:11+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
