@@ -1,0 +1,29 @@
+{
+  "id": "RDX-032",
+  "titulo": "Apagar todas so apaga medidas",
+  "descricao": "Texto completo: claude/workstation/WORKSTATION-2.md no Projeto, item N2-10. O arquivo do Luciano confirma a mudanca de comportamento que estava em duvida.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-022"
+  ],
+  "criterios": [
+    "linhas de referencia e barra de escala continuam"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T20:01:54+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
