@@ -25,3 +25,16 @@ preto, câmera). Deixo a análise pronta para uma sessão com navegador.
   cliques das medidas). Precisa ajustar o harness OU validar no navegador.
   Proposta: estado `imgCarregando` + onLoad + overlay `pointer-events-none`,
   disparando onLoad nos testes.
+
+- **N1-04** marca "não calibrado" em todo mm/mm²/mm³ e no STL, em todas as telas.
+  A maioria dos rótulos é desenhada pelo Cornerstone (visor nativo, números
+  sobre a imagem) e pelo three.js (3D), ou vem do backend (volume_mm3 em
+  Estrutura3d.tsx, já rotulado "Volume aproximado"). Precisa decidir e fiar o
+  ESTADO de calibração (série calibrada? -> Calibracao.calibrado_em) até cada
+  ponto de exibição, senão corre-se o risco de marcar como "não calibrado" uma
+  medida já calibrada (marca de segurança errada é pior que ausente).
+  Plano: (1) propagar `calibrado: boolean` da série para Estrutura3d, visor
+  nativo e export STL; (2) sufixo i18n `naoCalibrado` ("· não calibrado") nos
+  rótulos quando !calibrado; (3) nos metadados do STL, campo/descrição
+  "medidas não calibradas" quando !calibrado; (4) validar no navegador com
+  exame sintético. Testável por componente (Estrutura3d) uma vez fiado o estado.
