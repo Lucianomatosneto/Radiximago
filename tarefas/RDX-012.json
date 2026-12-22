@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "visor",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [
     "RDX-003"
   ],
@@ -24,6 +24,11 @@
       "quando": "2026-12-22T16:38:27+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-22T16:39:36+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "planejada: priorizada"
     }
   ]
 }
