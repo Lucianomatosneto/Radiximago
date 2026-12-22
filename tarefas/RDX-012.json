@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "visor",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [
     "RDX-003"
   ],
@@ -13,7 +13,7 @@
     "cada item com teste que falhava antes"
   ],
   "responsavel": "Rodada Workstation 2026-12-22 20h",
-  "reservada_em": null,
+  "reservada_em": "2026-12-22T22:33:18+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 661,
@@ -44,6 +44,11 @@
       "quando": "2026-12-22T22:08:59+00:00",
       "quem": "Rodada Workstation 2026-12-22 20h",
       "o_que": "em_revisao: PR aberto, revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-22T22:33:18+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "em_desenvolvimento: revisao reprovou: aviso de falha ficava sobre imagem que carregou"
     }
   ]
 }
