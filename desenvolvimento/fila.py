@@ -42,6 +42,7 @@ TRANSICOES = {
     "bloqueada": {"backlog", "planejada", "aguardando_autorizacao"},
     "concluida": set(),
 }
+COM_TRABALHO = {"em_desenvolvimento", "em_testes", "em_revisao", "concluida"}  # nivel 3 so entra aqui autorizado
 HORAS_RESERVA = 6  # sessao que sumiu: depois disso outra pode retomar
 MAXIMO_TENTATIVAS = 3  # evita ciclo sem fim na mesma tarefa
 
@@ -103,6 +104,11 @@ def reserva_vencida(tarefa: dict) -> bool:
     return agora() - datetime.fromisoformat(tarefa["reservada_em"]) > timedelta(hours=HORAS_RESERVA)
 
 
+def outra_em_desenvolvimento(tarefa: dict, todas: dict) -> Optional[str]:
+    return next((t["id"] for t in todas.values() if t["id"] != tarefa["id"]
+                 and t["estado"] == "em_desenvolvimento" and not reserva_vencida(t)), None)
+
+
 def motivo_para_nao_pegar(tarefa: dict, todas: dict) -> Optional[str]:
     retomada = tarefa["estado"] == "em_desenvolvimento" and reserva_vencida(tarefa)
     if tarefa["estado"] != "planejada" and not retomada:
@@ -114,8 +120,7 @@ def motivo_para_nao_pegar(tarefa: dict, todas: dict) -> Optional[str]:
     pendentes = [d for d in tarefa["depende_de"] if todas[d]["estado"] != "concluida"]
     if pendentes:
         return f"depende de {', '.join(pendentes)}"
-    outra = next((t["id"] for t in todas.values() if t["id"] != tarefa["id"]
-                  and t["estado"] == "em_desenvolvimento" and not reserva_vencida(t)), None)
+    outra = outra_em_desenvolvimento(tarefa, todas)
     if outra:
         return f"{outra} ja esta em desenvolvimento (uma por vez)"
     return None
@@ -136,10 +141,17 @@ def pegar(tarefa: dict, todas: dict, quem: str) -> None:
     anotar(tarefa, quem, texto)
 
 
-def mover(tarefa: dict, estado: str, quem: str, nota: str, revisoes: list[dict], evidencia: str = "",
-          pr: Optional[int] = None, proxima_acao: str = "") -> None:
+def mover(tarefa: dict, todas: dict, estado: str, quem: str, nota: str, revisoes: list[dict], evidencia: str = "",
+          pr: Optional[int] = None, proxima_acao: str = "", sem_pr: str = "") -> None:
     if estado not in TRANSICOES[tarefa["estado"]]:
         raise Recusado(f"{tarefa['id']}: nao pode ir de '{tarefa['estado']}' para '{estado}'")
+    if tarefa["nivel"] == 3 and estado in COM_TRABALHO and not tarefa["autorizacao"]:
+        raise Recusado(f"{tarefa['id']}: e de nivel 3 e nao tem autorizacao do Luciano")
+    if tarefa["estado"] == "em_desenvolvimento" and not reserva_vencida(tarefa) and quem != tarefa["responsavel"]:
+        raise Recusado(f"{tarefa['id']}: esta reservada por '{tarefa['responsavel']}'")
+    outra = outra_em_desenvolvimento(tarefa, todas) if estado == "em_desenvolvimento" else None
+    if outra:
+        raise Recusado(f"{tarefa['id']}: {outra} ja esta em desenvolvimento (uma por vez)")
     if evidencia:
         tarefa["evidencias"].append(evidencia)
     if pr:
@@ -147,10 +159,19 @@ def mover(tarefa: dict, estado: str, quem: str, nota: str, revisoes: list[dict],
     if estado == "concluida":
         if not tarefa["evidencias"]:
             raise Recusado(f"{tarefa['id']}: para concluir e preciso registrar a evidencia")
-        if tarefa["pr"] and not any(r["veredito"] == "aprovado" for r in revisoes):
-            raise Recusado(f"{tarefa['id']}: o PR {tarefa['pr']} nao tem revisao aprovada registrada")
+        if tarefa["pr"]:
+            if not revisoes or revisoes[-1]["veredito"] != "aprovado":
+                raise Recusado(f"{tarefa['id']}: a ultima revisao do PR {tarefa['pr']} nao e uma aprovacao")
+        elif not sem_pr:
+            raise Recusado(f"{tarefa['id']}: informe --pr ou, se nao houve codigo, --sem-pr com o motivo")
+        else:
+            nota = f"{nota} (sem PR: {sem_pr})"
+    if tarefa["estado"] == "bloqueada" and estado == "planejada":
+        tarefa["tentativas"] = 0  # foi reavaliada: a nota diz o que mudou
     tarefa["proxima_acao"] = proxima_acao
     tarefa["estado"] = estado
+    if estado == "em_desenvolvimento":
+        tarefa["responsavel"] = quem
     if estado != "em_desenvolvimento":
         tarefa["reservada_em"] = None
     else:
@@ -159,6 +180,11 @@ def mover(tarefa: dict, estado: str, quem: str, nota: str, revisoes: list[dict],
 
 
 def nova_revisao(pr: int, sha: str, autor: str, revisor: str, veredito: str, criterios: dict, achados: list[str]) -> dict:
+    # o numero vira o nome do arquivo: "7" e 7 dariam o mesmo arquivo e um apagaria o outro
+    if type(pr) is not int or pr < 1:
+        raise Recusado("o campo 'pr' deve ser um numero, sem aspas")
+    if not isinstance(criterios, dict) or not isinstance(achados, list):
+        raise Recusado("'criterios' deve ser um objeto e 'achados' uma lista")
     if autor.strip().lower() == revisor.strip().lower():
         raise Recusado("quem escreveu o codigo nao pode registrar a propria revisao")
     if veredito not in ("aprovado", "reprovado"):
@@ -239,7 +265,8 @@ class Fila:
                     envio = _git(pasta, "push", "-q", "origin", f"HEAD:refs/heads/{RAMO}", confere=False)
                     if envio.returncode == 0:
                         return tarefas, revisoes
-                    if not re.search(r"rejected|fetch first|non-fast-forward|cannot lock ref", envio.stderr):
+                    recusa_do_github = re.search(r"GH\d{3}|protected|hook declined|rule violation", envio.stderr)
+                    if recusa_do_github or not re.search(r"rejected|fetch first|non-fast-forward|cannot lock ref", envio.stderr):
                         raise RuntimeError(f"nao consegui enviar a fila ao GitHub: {envio.stderr.strip()}")
                 finally:
                     _git(self.repo, "worktree", "remove", "--force", str(pasta), confere=False)
@@ -253,7 +280,8 @@ def _gh(caminho: str) -> dict:
 def consultar_pr(numero: int) -> tuple[dict, dict[str, Optional[str]]]:
     pr = _gh(f"repos/{REPOSITORIO}/pulls/{numero}")
     execucoes = _gh(f"repos/{REPOSITORIO}/commits/{pr['head']['sha']}/check-runs?filter=latest&per_page=100")["check_runs"]
-    return pr, {e["name"]: e["conclusion"] for e in execucoes}
+    # nome repetido no mesmo codigo: vale a execucao mais nova
+    return pr, {e["name"]: e["conclusion"] for e in sorted(execucoes, key=lambda e: e["id"])}
 
 
 # --- Linha de comando -------------------------------------------------------
@@ -293,6 +321,7 @@ def montar_argumentos() -> argparse.ArgumentParser:
     c.add_argument("--nota", required=True)
     c.add_argument("--evidencia", default="")
     c.add_argument("--pr", type=int)
+    c.add_argument("--sem-pr", default="", help="para concluir tarefa sem codigo: o motivo")
     c.add_argument("--proxima-acao", default="")
     c = sub.add_parser("autorizar", help="registra a autorizacao que o Luciano deu (nivel 3)")
     c.add_argument("id")
@@ -345,7 +374,7 @@ def executar(a: argparse.Namespace, fila: Fila) -> int:
                 anotar(t, a.quem, f"registrou a autorizacao: {a.texto}")
             else:
                 pr = a.pr or t["pr"]
-                mover(t, a.estado, a.quem, a.nota, revisoes.get(pr, []), a.evidencia, a.pr, a.proxima_acao)
+                mover(t, tarefas, a.estado, a.quem, a.nota, revisoes.get(pr, []), a.evidencia, a.pr, a.proxima_acao, a.sem_pr)
         feito["linha"] = _linha(t)
 
     fila.alterar(operacao, f"fila: {a.comando} {getattr(a, 'id', '')}".strip())

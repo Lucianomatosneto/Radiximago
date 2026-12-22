@@ -17,13 +17,15 @@ Como as tarefas do Radix são distribuídas, revisadas e integradas. Nada desta 
 1. `python desenvolvimento/fila.py proxima` mostra a tarefa livre mais importante.
 2. `pegar RDX-000 --quem "nome da sessão"` reserva a tarefa por 6 horas. Só uma fica em desenvolvimento por vez.
 3. Criar um ramo a partir de `redesign-ui`, escrever o teste, depois o código.
-4. `mover RDX-000 em_testes --nota "..."` e abrir o PR.
-5. `mover RDX-000 em_revisao --pr 000 --nota "..."` e pedir a revisão a um agente que **não escreveu o código**.
+4. `mover RDX-000 em_testes --nota "..." --quem "nome da sessão"` e abrir o PR.
+5. `mover RDX-000 em_revisao --pr 000 --nota "..." --quem "nome da sessão"` e pedir a revisão a um agente que **não escreveu o código**.
 6. `revisar revisao.json` registra o resultado. Mudou o código, precisa de nova revisão.
 7. `pode-integrar 000` confere as 7 verificações e a revisão desta versão exata. Só integrar se responder "pode integrar".
-8. `mover RDX-000 concluida --evidencia "..." --nota "..."` e voltar ao passo 1.
+8. `mover RDX-000 concluida --evidencia "..." --nota "..." --quem "nome da sessão"` e voltar ao passo 1. A última revisão do PR precisa ser uma aprovação. Tarefa sem código usa `--sem-pr "motivo"`.
 
-Depois de 3 tentativas a tarefa não pode mais ser pega: mover para `bloqueada`, explicar o motivo e seguir para outra.
+Tarefa nova nasce em `backlog`; mover para `planejada` quando estiver pronta para alguém pegar.
+
+Depois de 3 tentativas a tarefa não pode mais ser pega: mover para `bloqueada`, explicar o motivo e seguir para outra. Quando ela volta de `bloqueada` para `planejada`, a contagem recomeça.
 
 ## O que sempre espera o Luciano
 
@@ -38,4 +40,4 @@ Não escrever senha, dado pessoal nem o detalhe de uma falha de segurança abert
 ## Limites conhecidos
 
 - A ferramenta orienta quem a usa; ela não impede alguém de integrar pelo GitHub. Quem impede é a proteção de ramo.
-- O nome em `--quem` é declarado por quem usa. Ele registra, mas não prova, quem fez a revisão.
+- O nome em `--quem` é declarado por quem usa. Ele registra, mas não prova, quem fez a revisão. O mesmo vale para o texto de `autorizar`: a prova é a conversa com o Luciano.

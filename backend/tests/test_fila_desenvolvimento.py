@@ -8,6 +8,8 @@ temporario no lugar do GitHub. Nao usa rede nem banco.
 
 import importlib.util
 import json
+import re
+import shlex
 import subprocess
 from datetime import timedelta
 from pathlib import Path
@@ -92,18 +94,76 @@ def test_nao_pula_etapas_nem_entra_em_desenvolvimento_sem_reserva():
     t = criar(todas)
     for destino in ("concluida", "em_revisao", "em_desenvolvimento"):
         with pytest.raises(fila.Recusado):
-            fila.mover(t, destino, "s1", "x", [])
+            fila.mover(t, todas, destino, "s1", "x", [])
 
 
 def test_concluir_exige_evidencia_e_revisao_aprovada():
     todas = {}
     t = criar(todas, estado="em_revisao")
     with pytest.raises(fila.Recusado, match="evidencia"):
-        fila.mover(t, "concluida", "s1", "x", [])
+        fila.mover(t, todas, "concluida", "s1", "x", [])
     with pytest.raises(fila.Recusado, match="revisao"):
-        fila.mover(t, "concluida", "s1", "x", [revisao("reprovado")], evidencia="7 verdes", pr=1)
-    fila.mover(t, "concluida", "s1", "x", [revisao()], evidencia="7 verdes", pr=1)
+        fila.mover(t, todas, "concluida", "s1", "x", [revisao("reprovado")], evidencia="7 verdes", pr=1)
+    fila.mover(t, todas, "concluida", "s1", "x", [revisao()], evidencia="7 verdes", pr=1)
     assert t["estado"] == "concluida"
+
+
+@pytest.mark.parametrize("revisoes", [["aprovado", "reprovado"], []])
+def test_concluir_olha_a_ultima_revisao(revisoes):
+    todas = {}
+    t = criar(todas, estado="em_revisao")
+    with pytest.raises(fila.Recusado, match="ultima revisao"):
+        fila.mover(t, todas, "concluida", "s1", "x", [revisao(v) for v in revisoes], evidencia="ok", pr=1)
+
+
+def test_concluir_sem_pr_exige_motivo():
+    todas = {}
+    t = criar(todas, estado="em_revisao")
+    with pytest.raises(fila.Recusado, match="--sem-pr"):
+        fila.mover(t, todas, "concluida", "s1", "x", [], evidencia="ok")
+    fila.mover(t, todas, "concluida", "s1", "x", [], evidencia="ok", sem_pr="configuracao no site")
+    assert "configuracao no site" in t["historico"][-1]["o_que"]
+
+
+@pytest.mark.parametrize(
+    ("origem", "destino"),
+    [("aguardando_autorizacao", "em_revisao"), ("aguardando_autorizacao", "concluida"), ("em_testes", "em_desenvolvimento")],
+)
+def test_mover_nao_contorna_a_autorizacao_do_nivel_3(origem, destino):
+    todas = {}
+    t = criar(todas, estado=origem, nivel=3)
+    with pytest.raises(fila.Recusado, match="autorizacao"):
+        fila.mover(t, todas, destino, "s1", "x", [], evidencia="ok", sem_pr="x")
+    t["autorizacao"] = "Luciano, 22/12: autorizo"
+    fila.mover(t, todas, destino, "s1", "x", [], evidencia="ok", sem_pr="x")
+    assert t["estado"] == destino
+
+
+def test_mover_respeita_uma_por_vez_e_quem_reservou():
+    todas = {}
+    primeira, segunda = criar(todas, estado="em_testes"), criar(todas)
+    fila.pegar(segunda, todas, "s2")
+    with pytest.raises(fila.Recusado, match="uma por vez"):
+        fila.mover(primeira, todas, "em_desenvolvimento", "s1", "x", [])
+    with pytest.raises(fila.Recusado, match="reservada por 's2'"):
+        fila.mover(segunda, todas, "em_testes", "s1", "x", [])
+
+
+def test_tarefa_reavaliada_pode_ser_pega_de_novo():
+    todas = {}
+    t = criar(todas, estado="bloqueada")
+    t["tentativas"] = fila.MAXIMO_TENTATIVAS
+    fila.mover(t, todas, "planejada", "s1", "dividida em duas", [])
+    fila.pegar(t, todas, "s1")
+    assert t["tentativas"] == 1
+
+
+def test_comandos_do_guia_funcionam():
+    guia = (ARQUIVO.parent / "README.md").read_text(encoding="utf-8")
+    comandos = re.findall(r"`((?:mover|pegar|revisar|pode-integrar) [^`]+)`", guia)
+    assert len(comandos) >= 5
+    for comando in comandos:
+        fila.montar_argumentos().parse_args(shlex.split(comando))
 
 
 def test_toda_tarefa_tem_criterio_e_dependencia_real():
@@ -124,6 +184,13 @@ def test_ninguem_revisa_o_proprio_codigo():
 def test_revisao_incompleta_e_recusada():
     with pytest.raises(fila.Recusado, match="seguranca"):
         fila.nova_revisao(1, SHA, "dev", "rev", "aprovado", {**CRITERIOS, "seguranca": " "}, [])
+
+
+@pytest.mark.parametrize("numero", ["7", True, 0, None])
+def test_numero_do_pr_precisa_ser_numero(numero):
+    """"7" e 7 dariam o mesmo arquivo: a revisao nova apagaria as anteriores."""
+    with pytest.raises(fila.Recusado, match="numero"):
+        fila.nova_revisao(numero, SHA, "dev", "rev", "aprovado", CRITERIOS, [])
 
 
 def test_pode_integrar_so_com_tudo_certo():
