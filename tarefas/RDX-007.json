@@ -5,15 +5,15 @@
   "prioridade": "P1",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "achado grave de proposito reprova o PR",
     "lista de excecoes com motivo e prazo"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Coordenadora 22/12",
+  "reservada_em": "2026-12-22T16:40:25+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -28,6 +28,11 @@
       "quando": "2026-12-22T16:39:30+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "planejada: priorizada"
+    },
+    {
+      "quando": "2026-12-22T16:40:25+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
