@@ -1,0 +1,27 @@
+{
+  "id": "RDX-026",
+  "titulo": "Volume com filtro de densidade mais rapido (N2-09)",
+  "descricao": "Hoje 9 a 16 s: a serie e lida de novo a cada chamada. Guardar 1 ou 2 series em memoria, com limite.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "segunda chamada le a serie zero vezes; memoria maxima medida e registrada"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T19:56:01+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
