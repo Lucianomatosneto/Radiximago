@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 656,
+    "sha": "ecfacf3389b7e668508d002faa358fb1446d15f3",
+    "autor": "Coordenadora 22/12",
+    "revisor": "Revisor separado 22/12",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Falha grave encontrada passa a reprovar: conferido no código e com relatórios reais de pip-audit e npm audit. Mas a promessa de reprovar quando a ferramenta não rodou não vale para o Semgrep (ver achados).",
+      "arquitetura": "Um script pequeno em auditoria/scripts, chamado no fim do fluxo que já existia, e um arquivo de exceções com motivo e prazo. Não repete o consolidar.py, que só resume.",
+      "seguranca": "Aumenta a proteção: sai o continue-on-error e entra o bloqueio. A exceção da Pillow se justifica: nenhum arquivo do projeto usa ImageMath, nem as bibliotecas instaladas no ambiente de teste; a falha é de gravidade média e só derruba o processo; a versão mais nova no PyPI ainda é a 13.0.0.",
+      "desempenho": "O script só lê quatro arquivos no fim da verificação. Sem efeito no sistema.",
+      "qualidade": "Código curto e claro. Formato desconhecido ou relatório ausente reprova. Faltou olhar os campos de erro e de itens pulados dos relatórios.",
+      "testes": "Os 13 testes passaram, com exemplos no formato dos relatórios reais. Não há teste para Semgrep que terminou com erro nem para biblioteca que o pip-audit pulou.",
+      "regressoes": "A auditoria semanal reutiliza este fluxo, e a consolidação dela roda mesmo com falha (if: always). As 7 verificações do GitHub estavam verdes neste commit; no commit anterior do ramo, 'seguranca' reprovou."
+    },
+    "achados": [
+      "grave: auditoria/scripts/barrar_falhas_graves.py, linhas 54-55 e 58-73: o Semgrep que falha ao carregar regras grava um relatório válido, com zero achados, zero arquivos analisados e a lista 'errors' preenchida. O script aceita e a verificação fica verde. Reproduzido com o relatório real do Semgrep 1.190 e uma regra inexistente. No fluxo, o erro é ignorado (|| true) e o teste da ferramenta usa só um dos três conjuntos de regras, então não garante os outros dois. Sugestão: reprovar se houver erro de nível 'error' ou se 'paths.scanned' estiver vazio, com teste.",
+      "media: auditoria/scripts/barrar_falhas_graves.py, linha 52: biblioteca que o pip-audit não conseguiu conferir vem com 'skip_reason' e sem 'vulns', e passa em silêncio. Reproduzido com relatório real. Deve reprovar ou ao menos aparecer como aviso.",
+      "menor: .github/workflows/seguranca.yml: são conferidas as bibliotecas de backend/ e frontend/, mas não as de whisper/ (já era assim). Conferido agora à parte: nenhuma vulnerabilidade conhecida nas versões listadas.",
+      "menor: auditoria/scripts/barrar_falhas_graves.py, linhas 54-55: a exceção do Semgrep vale para a regra no arquivo inteiro, então também aceita achados novos da mesma regra naquele arquivo.",
+      "menor: npm audit com 'via' em texto foi conferido com relatório real: o pacote que só depende de outro não repete o aviso, e o pacote de origem aparece e reprova. Nada grave se perdeu nesse exemplo.",
+      "menor: não verificado: relatórios guardados no GitHub (o acesso ao armazenamento foi bloqueado) e os conjuntos de regras do Semgrep na internet (também bloqueados)."
+    ],
+    "quando": "2026-12-22T17:15:15+00:00"
+  }
+]
