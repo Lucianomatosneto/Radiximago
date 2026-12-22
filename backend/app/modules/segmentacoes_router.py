@@ -53,6 +53,7 @@ from app.modules.segmentacao3d import (
     GradeVolume,
     empacotar,
     filtrar_por_hu,
+    lacunas_axiais_grandes,
     ler_mascara_png,
     mascara_para_png_colorida,
     montar_volume,
@@ -311,6 +312,25 @@ def _aplicar_limiar_hu(g, mascara, limiar_min: float | None, limiar_max: float |
     return saida
 
 
+def _aviso_lacunas(fatias, grade, interpolar: bool) -> str | None:
+    """P1-03 (22/12/2026): avisa quando há vãos grandes entre cortes axiais
+    pintados (distantes demais para interpolar). Nesses trechos o volume fica
+    sem preenchimento e a medida SUBESTIMA — melhor dizer do que calcular em
+    silêncio. Só vale com interpolação ligada (desligada, o usuário já sabe que
+    só conta o que pintou). None quando não há vão grande."""
+    if not interpolar:
+        return None
+    vaos = lacunas_axiais_grandes(fatias, grade)
+    if not vaos:
+        return None
+    return (
+        f"Atenção: {len(vaos)} vão(s) grande(s) entre cortes axiais pintados, distantes "
+        "demais para interpolar com segurança. Esses trechos ficam sem preenchimento, "
+        "então o volume provavelmente SUBESTIMA o real. Pinte cortes intermediários "
+        "para uma medida confiável."
+    )
+
+
 def _linhas_pintura(db: Session, ficha: Curation, alvo: str, usuario: User, pessoal: bool):
     """As pinturas (cortes) da estrutura `alvo` na camada escolhida:
     - pessoal=False: camada OFICIAL (curadoria), o que todos veem;
@@ -376,6 +396,7 @@ def estrutura_3d(
         # onde o grid comeca no sistema do paciente (mm): a Estacao soma
         # origem_mm a este ponto para por o 3D sobre o volume (None: nao sobrepor)
         "grade_paciente_mm": origem_paciente,
+        "aviso": _aviso_lacunas(fatias, grade, interpolar),
         **pacote,
     }
 
@@ -422,6 +443,7 @@ def volume_da_estrutura(
         "volume_mm3": mm3,
         "volume_cm3": round(mm3 / 1000.0, 3),
         "uso": "ensino_pesquisa",
+        "aviso": _aviso_lacunas(fatias, grade, interpolar),
     }
 
 

@@ -1454,6 +1454,13 @@ function PintorSegmentacaoImpl({
                 {volCarregando ? t('limiar.calculando') : volInfo ? t('limiar.cm3', { cm3: volInfo.volume_cm3 }) : '—'}
               </span>
             </div>
+            {/* P1-03 (22/12/2026): avisa quando há vãos grandes entre cortes
+                pintados (volume subestimado) — vem do servidor. */}
+            {volInfo?.aviso && (
+              <p className="rounded-md bg-amber-500/15 px-2 py-1 text-[11px] text-amber-700 dark:text-amber-300" role="status">
+                {volInfo.aviso}
+              </p>
+            )}
           </section>
         )}
 

@@ -486,3 +486,30 @@ def test_volumetria_na_camada_pessoal(client, db, criar_usuario, criar_ficha, to
     # volume leve na camada pessoal
     v = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura-volume", params={"nome": "Dente 36", "pessoal": "true"}, headers=h).json()
     assert v["volume_cm3"] > 0 and v["uso"] == "ensino_pesquisa"
+
+
+# ---------------------------------------------------------------------------
+# P1-03 (22/12/2026): vãos grandes entre cortes axiais pintados são pulados pela
+# interpolação. O volume fica "furado" e SUBESTIMA — então avisamos o usuário.
+def test_lacunas_axiais_grandes_detecta_vao_distante():
+    grade = s3.GradeVolume(cortes=40, linhas=8, colunas=12, espacamento=(2.0, 0.5, 0.5))
+    cx = (2, 4, 5, 7)
+    longe = [s3.FatiaPintada("axial", 0, _m(8, 12, cx)), s3.FatiaPintada("axial", 20, _m(8, 12, cx))]
+    assert s3.lacunas_axiais_grandes(longe, grade) == [(0, 20)]  # vão 19 > 12
+    perto = [s3.FatiaPintada("axial", 0, _m(8, 12, cx)), s3.FatiaPintada("axial", 5, _m(8, 12, cx))]
+    assert s3.lacunas_axiais_grandes(perto, grade) == []  # vão 4 <= 12
+
+
+def test_aviso_lacunas_so_quando_interpola_e_ha_vao():
+    from app.modules.segmentacoes_router import _aviso_lacunas
+
+    grade = s3.GradeVolume(cortes=40, linhas=8, colunas=12, espacamento=(2.0, 0.5, 0.5))
+    cx = (2, 4, 5, 7)
+    longe = [s3.FatiaPintada("axial", 0, _m(8, 12, cx)), s3.FatiaPintada("axial", 20, _m(8, 12, cx))]
+    perto = [s3.FatiaPintada("axial", 0, _m(8, 12, cx)), s3.FatiaPintada("axial", 3, _m(8, 12, cx))]
+    # com interpolação e vão grande: avisa
+    assert _aviso_lacunas(longe, grade, interpolar=True) is not None
+    # sem interpolação: o usuário já sabe que só conta o pintado -> sem aviso
+    assert _aviso_lacunas(longe, grade, interpolar=False) is None
+    # sem vão grande: sem aviso
+    assert _aviso_lacunas(perto, grade, interpolar=True) is None

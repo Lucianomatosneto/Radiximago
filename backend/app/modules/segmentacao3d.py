@@ -133,6 +133,21 @@ def interpolar_axiais(axiais: dict[int, np.ndarray], max_lacuna: int = MAX_LACUN
     return saida
 
 
+def lacunas_axiais_grandes(
+    fatias: list[FatiaPintada], grade: GradeVolume, max_lacuna: int = MAX_LACUNA
+) -> list[tuple[int, int]]:
+    """Pares de cortes AXIAIS pintados vizinhos cuja distância é grande demais
+    para interpolar com segurança (vão > max_lacuna cortes vazios entre eles).
+    A interpolação PULA esses vãos (interpolar_axiais), então o volume fica
+    "furado" entre eles e a medida de volume SUBESTIMA. P1-03 (22/12/2026): o
+    router usa isto para AVISAR o usuário em vez de calcular em silêncio.
+    Devolve os pares (a, b) de índices de corte axial, em ordem. Função pura."""
+    zs = sorted(
+        {i for f in fatias for (plano, i, _m) in [fatia_no_grid(f, grade)] if plano == "axial"}
+    )
+    return [(a, b) for a, b in zip(zs, zs[1:], strict=False) if (b - a - 1) > max_lacuna]
+
+
 def montar_volume(fatias: list[FatiaPintada], grade: GradeVolume, interpolar: bool = True) -> np.ndarray:
     """Volume booleano [cortes, linhas, colunas] da estrutura."""
     vol = np.zeros((grade.cortes, grade.linhas, grade.colunas), dtype=bool)
