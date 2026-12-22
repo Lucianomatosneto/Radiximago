@@ -1,132 +1,37 @@
-# SONARQUBE / SONARCLOUD — análise de qualidade e segurança do código.
-#
-# O SonarCloud é a versão na nuvem do SonarQube e é GRATUITO para repositórios públicos
-# (o Radix é público). Este workflow só roda DEPOIS que você criar a conta e o segredo
-# SONAR_TOKEN (passo a passo em auditoria/README.md). Sem o segredo, ele é ignorado
-# sem erro. Cria dependência de um serviço externo: por isso exige sua autorização.
+# DIAGNOSTICO TEMPORARIO (22/12/2026), so neste ramo. Nao integrar.
+# Diz se a chave SONAR_TOKEN e aceita. Nunca imprime a chave.
 name: SonarCloud
-
 on:
   workflow_dispatch:
-  push:
-    branches: [auditoria/central]
-    paths: [".github/workflows/sonarcloud.yml"]
-  schedule:
-    - cron: "0 10 * * 1"
-
-permissions:
-  contents: read
-
+permissions: {}
 jobs:
-  sonar:
+  chave:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: radix_user
-          POSTGRES_PASSWORD: ci_descartavel
-          POSTGRES_DB: radix_imago_teste
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U radix_user -d radix_imago_teste"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    env:
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      DATABASE_URL: postgresql://radix_user:ci_descartavel@localhost:5432/radix_imago_teste
-      ORTHANC_PASSWORD: ci_descartavel
-      ENVIRONMENT: test
+    timeout-minutes: 5
     steps:
-      - name: Conferir se o SonarCloud foi configurado
-        id: conf
-        run: |
-          if [ -z "$SONAR_TOKEN" ]; then
-            echo "SONAR_TOKEN não configurado: etapa ignorada (veja auditoria/README.md)." | tee -a "$GITHUB_STEP_SUMMARY"
-            echo "ativo=nao" >> "$GITHUB_OUTPUT"
-          else
-            echo "ativo=sim" >> "$GITHUB_OUTPUT"
-          fi
-      - uses: actions/checkout@v7
-        if: steps.conf.outputs.ativo == 'sim'
-        with:
-          ref: redesign-ui   # branch de desenvolvimento real (enviada ao Sonar como 'main' para caber no plano gratuito)
-          fetch-depth: 0
-      - uses: actions/setup-python@v7
-        if: steps.conf.outputs.ativo == 'sim'
-        with:
-          python-version: "3.11"
-      - name: Preparar o backend para medir a cobertura dos testes
-        if: steps.conf.outputs.ativo == 'sim'
-        run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr
-          pip install -r backend/requirements.txt pytest-cov
-          echo "JWT_SECRET_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
-      - name: Testes do backend com cobertura
-        if: steps.conf.outputs.ativo == 'sim'
-        working-directory: backend
-        continue-on-error: true  # falha de teste nao impede a analise do Sonar (ela aparece no workflow de testes)
-        run: |
-          alembic upgrade head
-          pytest -q -p no:cacheprovider --cov=app --cov-report=xml:coverage.xml
-      - uses: actions/setup-node@v7
-        if: steps.conf.outputs.ativo == 'sim'
-        with:
-          node-version: "22"
-      - name: Cobertura do frontend (Vitest + testes de frontend/testes)
-        if: steps.conf.outputs.ativo == 'sim'
-        continue-on-error: true  # sem o relatorio, o Sonar so analisa sem a cobertura do frontend
-        run: |
-          (cd frontend && npm ci --no-audit --no-fund)
-          cd auditoria/ferramentas/frontend-testes
-          npm ci --no-audit --no-fund
-          npm run cobertura
-      - uses: SonarSource/sonarqube-scan-action@v9
-        if: steps.conf.outputs.ativo == 'sim'
-        with:
-          args: >
-            -Dsonar.organization=lucianomatosneto
-            -Dsonar.projectKey=Lucianomatosneto_Radiximago
-            -Dsonar.projectName="Radix Imago"
-            -Dsonar.sources=backend/app,frontend/src
-            -Dsonar.tests=backend/tests
-            -Dsonar.exclusions=**/node_modules/**,**/.next/**,**/alembic/versions/**
-            -Dsonar.coverage.exclusions=frontend/src/components/login/motorCenaLogin.ts,frontend/src/components/fundo/motorMapaMundi.ts
-            -Dsonar.python.version=3.11
-            -Dsonar.python.coverage.reportPaths=backend/coverage.xml
-            -Dsonar.javascript.lcov.reportPaths=frontend/coverage/lcov.info
-            -Dsonar.sourceEncoding=UTF-8
-            -Dsonar.branch.name=main
-      - name: Listar os problemas encontrados (resumo)
-        if: steps.conf.outputs.ativo == 'sim'
-        run: |
-          sleep 60
-          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
-          import os, json, base64, urllib.request, collections
-          tok = os.environ["SONAR_TOKEN"]
-          h = {"Authorization": "Basic " + base64.b64encode((tok + ":").encode()).decode()}
-          base = "https://sonarcloud.io/api/issues/search?componentKeys=Lucianomatosneto_Radiximago&branch=main&issueStatuses=OPEN,CONFIRMED&ps=500&p=%d"
-          itens, pag = [], 1
-          while True:
-              d = json.load(urllib.request.urlopen(urllib.request.Request(base % pag, headers=h)))
-              itens += d["issues"]
-              if pag * 500 >= d["total"]: break
-              pag += 1
-          print("## SonarCloud — problemas abertos na redesign-ui:", len(itens))
-          for q in ("SECURITY", "RELIABILITY"):
-              sel = [i for i in itens if any(x["softwareQuality"] == q for x in i.get("impacts", []))]
-              print("\n### %s: %d" % (q, len(sel)))
-              por_regra = collections.Counter((i["rule"], i["message"][:90]) for i in sel)
-              for (r, m), n in por_regra.most_common(12):
-                  print("- %dx %s — %s" % (n, r, m))
-              # 30/11/2026: confiabilidade tambem com arquivo e linha, para
-              # corrigir sem precisar abrir o painel do SonarCloud
-              if q in ("SECURITY", "RELIABILITY"):
-                  for i in sel:
-                      print("  * %s:%s [%s] %s" % (i["component"].split(":", 1)[-1], i.get("line"), i["severity"], i["message"][:120]))
-          PY
+      - name: Conferir a chave sem mostrar
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.error, urllib.request
+          t = os.environ["SONAR_TOKEN"]
+          print("RESULTADO tem espaco ou quebra de linha:", t != "".join(t.split()))
+          print("RESULTADO so letras, numeros, _ e -:", bool(re.fullmatch(r"[A-Za-z0-9_-]+", t.strip())))
+          print("RESULTADO parece o apelido, nao a chave:", "radix" in t.lower())
+          print("RESULTADO tamanho de chave (40 ou mais):", len(t.strip()) >= 40)
+          def ver(nome, url, mostrar=()):
+              req = urllib.request.Request(url, headers={"Authorization": "Bearer " + t.strip()})
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as r:
+                      corpo = json.load(r)
+                      dados = {k: corpo.get(k) for k in mostrar} if isinstance(corpo, dict) else ""
+                      print("RESULTADO", nome, r.status, dados)
+              except urllib.error.HTTPError as e:
+                  print("RESULTADO", nome, e.code)
+              except Exception as e:
+                  print("RESULTADO", nome, type(e).__name__)
+          ver("chave valida?", "https://sonarcloud.io/api/authentication/validate", ("valid",))
+          ver("projeto acessivel?", "https://sonarcloud.io/api/components/show?component=Lucianomatosneto_Radiximago")
+          ver("chamada que falha no analisador", "https://api.sonarcloud.io/analysis/jres?os=linux&arch=x86_64")
+          PY
