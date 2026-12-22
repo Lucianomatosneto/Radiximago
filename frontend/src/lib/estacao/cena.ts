@@ -137,6 +137,8 @@ type VolumeVp = {
   getSliceIndex: () => number
   getNumberOfSlices: () => number
   getZoom: () => number
+  setZoom?: (zoom: number) => void
+  viewportStatus?: string
   resetCamera: (o?: Record<string, boolean>) => void
   getActors: () => { actor: { getProperty: () => unknown } }[]
   canvasToWorld: (p: [number, number]) => [number, number, number]
@@ -169,6 +171,8 @@ export function cortesInclinados(imageId: string | undefined): boolean {
 type Plano2d = 'axial' | 'sagital' | 'coronal'
 /** foto das câmeras dos 3 planos (para desfazer/refazer a angulação) */
 const PLANOS_2D: Plano2d[] = ['axial', 'sagital', 'coronal']
+/** quanto o redimensionar espera o motor terminar o desenho agendado (cerca de 2 s) */
+const ESPERA_MAXIMA_EM_QUADROS = 120
 /** em cada plano, a linha usada para medir a inclinacao */
 const REFERENCIA_DA_INCLINACAO: Record<Plano2d, Plano2d> = { axial: 'sagital', sagital: 'coronal', coronal: 'sagital' }
 
@@ -228,6 +232,7 @@ export class Cena {
   private pararArcada: (() => void) | null = null
   private pararClique: (() => void) | null = null
   private pararMarcar: (() => void) | null = null
+  private pararAjuste: (() => void) | null = null
   private estadoVolume: EstadoVolume = {
     carregado: false, progresso: 0, dimensoes: null, espacamento: null, reduzido: false, escala: null, limiarAuto: null, faixa: null, nativo: false,
   }
@@ -306,6 +311,7 @@ export class Cena {
     this.montarFerramentas()
     this.ouvirQuadros()
     this.ouvirMedidas()
+    this.vigiarTamanho()
     motor.render()
   }
 
@@ -316,6 +322,7 @@ export class Cena {
   }
 
   private desmontar() {
+    this.pararAjuste?.()
     this.pararArcada?.()
     this.pararArcada = null
     this.pararClique?.()
@@ -340,9 +347,51 @@ export class Cena {
     }
   }
 
-  /** depois de mudar o layout (tamanho dos quadros) */
+  /**
+   * Ajusta o motor ao tamanho atual dos quadros (N1-02, 22/12/2026).
+   *
+   * O motor DESCARTA em silencio o pedido de redimensionar quando ja ha um
+   * desenho agendado (resize em ContextPoolRenderingEngine). Era o que
+   * acontecia ao abrir a Panoramica: o navegador esticava a imagem antiga no
+   * quadro novo, com aparencia normal. Por isso o pedido espera a vez.
+   *
+   * O zoom e guardado em relacao ao quadro: 100% continua sendo "a imagem
+   * inteira no quadro" em qualquer layout.
+   */
   redimensionar() {
-    try { this.motor?.resize(true, true) } catch { /* quadro escondido */ }
+    this.pararAjuste?.()
+    let quadro = 0
+    let restam = ESPERA_MAXIMA_EM_QUADROS
+    this.pararAjuste = () => { cancelAnimationFrame(quadro); this.pararAjuste = null }
+    const tentar = () => {
+      const motor = this.motor
+      if (!motor) return
+      if (restam > 0 && PLANOS.some((p) => this.vp(p)?.viewportStatus === core.Enums.ViewportStatus?.NEEDS_RENDER)) {
+        restam -= 1
+        quadro = requestAnimationFrame(tentar)
+        return
+      }
+      try {
+        const zooms = PLANOS_2D.map((p) => this.vp(p)?.getZoom())
+        motor.resize(true, true)
+        PLANOS_2D.forEach((p, i) => {
+          const v = this.vp(p)
+          const antes = zooms[i]
+          if (!v || !antes || Math.abs(v.getZoom() - antes) < 1e-6) return
+          v.setZoom?.(antes)
+          v.render()
+        })
+      } catch { /* quadro escondido */ }
+    }
+    tentar()
+  }
+
+  /** qualquer mudanca de tamanho dos quadros (layout, painel, janela, tela cheia) */
+  private vigiarTamanho() {
+    if (typeof ResizeObserver === 'undefined') return
+    const vigia = new ResizeObserver(() => this.redimensionar())
+    Object.values(this.elementos).forEach((el) => vigia.observe(el))
+    this.desligar.push(() => vigia.disconnect())
   }
 
   // ---------------------------------------------------------------- ferramentas

@@ -1477,6 +1477,8 @@
     "marcadorTomografia": {
       "carregando": "Chargement de la tomodensitométrie…",
       "erroCarregar": "Impossible d’ouvrir les coupes de cette tomodensitométrie.",
+      "carregandoPlano": "Chargement : {plano}…",
+      "erroCorte": "Impossible de charger cette coupe.",
       "plano": "Plan",
       "axial": "Axial",
       "sagital": "Sagittal",

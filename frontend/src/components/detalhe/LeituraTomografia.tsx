@@ -28,6 +28,7 @@ import MedidasTomografia, { type FerramentaMedida, type Medida } from '../curado
 import { CHAVE_ACHADO } from '../segundaOpiniao/tipos'
 import ConsentimentoDesafio from './ConsentimentoDesafio'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
+import { useImagemEmDia } from '../../lib/useImagemEmDia'
 import type { Marcacao } from '../../lib/marcacoes'
 import { listarSegmentacoes, type Segmentacao } from '../../lib/segmentacoes'
 import {
@@ -142,6 +143,12 @@ export default function LeituraTomografia({
     )
   }, [])
 
+  // N1-03: nunca mostrar o corte anterior com o rotulo do novo
+  const urlPlano = (p: PlanoTomografia, i: number) => `${API}/search/${curationId}/tomografia/plano.png?plano=${p}&indice=${i}`
+  const urlDoCorte = urlPlano(plano, corte)
+  const { esconder, aoCarregar } = useImagemEmDia(urlDoCorte, plano)
+  const [urlComFalha, setUrlComFalha] = useState('')
+
   // N2-08: falha persistente ao carregar a geometria — avisa e oferece recarregar
   if (erroGeo) {
     return (
@@ -221,7 +228,6 @@ export default function LeituraTomografia({
     setPalpites((ps) => [...ps, { plano, corte, ponto }])
   }
 
-  const urlPlano = (p: PlanoTomografia, i: number) => `${API}/search/${curationId}/tomografia/plano.png?plano=${p}&indice=${i}`
   const doCorte = lesoes.filter((m) => m.plano === plano && m.corte === corte)
   const chaveCorte = `${plano}:${corte}`
   const umaCasa = (v: number) => formato.number(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -356,14 +362,21 @@ export default function LeituraTomografia({
                 trocarPlano(planoDaTecla[tecla])
               }
             }}
-            className="flex min-h-[50vh] items-center justify-center overflow-auto rounded-lg bg-black outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="relative flex min-h-[50vh] items-center justify-center overflow-auto rounded-lg bg-black outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
+            {urlComFalha === urlDoCorte ? (
+              <p role="alert" className="absolute inset-x-0 text-center text-sm text-amber-200">{tCorte('erroCorte')}</p>
+            ) : (
+              esconder && <p aria-live="polite" className="absolute inset-x-0 text-center text-sm text-slate-300">{tCorte('carregandoPlano', { plano: nomes[plano] })}</p>
+            )}
             {/* o quadro tem o tamanho da imagem: marcacoes e medidas (em
                 fracao da imagem) caem no lugar certo */}
-            <div className="relative inline-block">
+            <div className={`relative inline-block ${esconder ? 'invisible' : ''}`}>
               {/* eslint-disable-next-line @next/next/no-img-element -- PNG gerado pela API com login */}
               <img
-                src={urlPlano(plano, corte)}
+                src={urlDoCorte}
+                onLoad={aoCarregar}
+                onError={() => setUrlComFalha(urlDoCorte)}
                 alt={t('altCorte', { plano: nomes[plano], n: corte + 1 })}
                 draggable={false}
                 className="block h-[65vh] w-auto max-w-none select-none"

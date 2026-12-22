@@ -1,0 +1,113 @@
+// N1-02: a imagem nunca aparece esticada, em nenhuma troca de painel, layout ou
+// tamanho da janela. Antes, ao voltar da Panoramica para 2 x 2, o sagital e o
+// coronal ficavam deformados, com aparencia normal e "100%" de zoom.
+import { expect, test, type Page } from '@playwright/test'
+import { abrir, foto, irParaCorte, medir } from './apoio'
+
+const LAYOUTS = ['Três planos e 3D (2 × 2) (1)', 'Plano principal grande + três (2)', 'Três planos lado a lado (3)', 'Um quadro (ampliado) (4)']
+const DOIS_POR_DOIS = LAYOUTS[0]
+const PAINEIS = ['Protocolos', 'Série', 'Janela', 'Espessura', 'Ângulo', '3D', 'Medidas', 'Reformatar', 'Panorâmica', 'Pasta do exame', 'Momentos', 'Aula', 'Vídeo', 'Implante']
+const PLANOS = ['axial', 'sagital', 'coronal'] as const
+
+const layout = (page: Page, nome: string) => page.getByRole('button', { name: nome, exact: true }).click()
+async function painel(page: Page, nome: string) {
+  // a grade de paineis recolhe sozinha depois da escolha: pode sumir entre
+  // olhar e clicar, entao abre e tenta de novo
+  await expect(async () => {
+    const recolhida = page.getByRole('button', { name: 'Acesse os recursos aqui' })
+    if (await recolhida.isVisible()) await recolhida.click({ timeout: 1_000 })
+    await page.getByRole('button', { name: nome, exact: true }).first().click({ timeout: 1_000 })
+  }).toPass({ timeout: 15_000 })
+}
+/** os dois planos passam pelo centro da esfera */
+async function naEsfera(page: Page) {
+  await irParaCorte(page, 'sagital', 41)
+  await irParaCorte(page, 'coronal', 80)
+}
+
+/** O que ha de errado nos quadros visiveis (lista vazia = nada). */
+async function deformados(page: Page): Promise<string[]> {
+  const problemas: string[] = []
+  for (const p of PLANOS) {
+    // 1) os pontos da imagem e o espaco dela na tela tem a mesma proporcao (menos de 1%)
+    const diferenca = await page.evaluate((plano) => {
+      const tela = document.querySelector<HTMLCanvasElement>(`[data-plano="${plano}"] canvas`)!
+      const r = tela.getBoundingClientRect()
+      return r.width ? Math.abs((r.width / r.height) / (tela.width / tela.height) - 1) : null
+    }, p)
+    if (diferenca === null) continue // quadro escondido neste layout
+    if (diferenca >= 0.01) problemas.push(`${p}: esticado ${(diferenca * 100).toFixed(0)}%`)
+    // 2) a esfera continua redonda e inteira (2 pontos de folga na medicao)
+    const esfera = await medir(page, p, 'esfera')
+    if (!esfera) problemas.push(`${p}: sem a esfera`)
+    else if (Math.abs(esfera.largura - esfera.altura) > 2) problemas.push(`${p}: esfera de ${esfera.largura.toFixed(0)} x ${esfera.altura.toFixed(0)}`)
+  }
+  return problemas
+}
+
+const conferir = (page: Page, momento: string) =>
+  expect.poll(() => deformados(page), { message: momento, timeout: 8_000 }).toEqual([])
+
+test.beforeEach(async ({ page }) => {
+  await abrir(page)
+  await naEsfera(page)
+  await conferir(page, 'ao abrir')
+})
+
+test('N1-02: Panorâmica e volta ao 2 × 2 não deformam o sagital e o coronal', async ({ page }) => {
+  const antes = (await medir(page, 'sagital', 'esfera'))!
+  await painel(page, 'Panorâmica')
+  await conferir(page, 'na Panorâmica')
+  await layout(page, DOIS_POR_DOIS)
+  await conferir(page, 'de volta ao 2 × 2')
+  await foto(page, 'n1-02-volta-da-panoramica')
+  // volta do mesmo tamanho, e continua certo depois de restaurar o zoom
+  expect(Math.abs((await medir(page, 'sagital', 'esfera'))!.largura - antes.largura)).toBeLessThan(3)
+  await page.getByRole('button', { name: 'Restaurar zoom e posição' }).first().click()
+  await naEsfera(page) // restaurar tambem volta ao corte do meio
+  await conferir(page, 'depois de restaurar o zoom')
+})
+
+test('N1-02: nenhuma troca de layout ou de painel deforma a imagem', async ({ page }) => {
+  test.setTimeout(240_000)
+  for (const de of LAYOUTS) {
+    for (const para of LAYOUTS) {
+      if (de === para) continue
+      await layout(page, de)
+      await layout(page, para)
+      await conferir(page, `${de} -> ${para}`)
+    }
+  }
+  await layout(page, DOIS_POR_DOIS)
+  for (const nome of PAINEIS) {
+    await painel(page, nome)
+    await conferir(page, `painel ${nome}`)
+  }
+})
+
+test('N1-02: o zoom escolhido vale em relação ao quadro e volta igual depois da troca', async ({ page }) => {
+  const largura = async () => (await medir(page, 'axial', 'esfera'))!.largura
+  const zoom = () => page.locator('[data-plano="axial"]').innerText().then((x) => x.match(/(\d+)%/)?.[1])
+  const original = await largura()
+  // aproxima o axial 1 passo pelo botao do quadro
+  await page.locator('[data-plano="axial"]').hover()
+  await page.locator('[data-plano="axial"]').getByRole('button', { name: 'Aproximar (zoom +)' }).click()
+  await expect.poll(largura).toBeGreaterThan(original + 5)
+  const [ampliada, escolhido] = [await largura(), await zoom()]
+  expect(Number(escolhido)).toBeGreaterThan(100)
+  await layout(page, LAYOUTS[2])
+  await conferir(page, 'com zoom, em tres colunas')
+  expect(await zoom()).toBe(escolhido)
+  await layout(page, DOIS_POR_DOIS)
+  await expect.poll(async () => Math.abs((await largura()) - ampliada)).toBeLessThan(3)
+  expect(await zoom()).toBe(escolhido)
+})
+
+test('N1-02: mudar o tamanho da janela ou recolher o painel não deforma a imagem', async ({ page }) => {
+  for (const [width, height] of [[1100, 700], [1280, 720], [1400, 850]]) {
+    await page.setViewportSize({ width, height })
+    await conferir(page, `janela de ${width} x ${height}`)
+  }
+  await page.getByRole('button', { name: 'Recolher o painel' }).click()
+  await conferir(page, 'painel recolhido')
+})

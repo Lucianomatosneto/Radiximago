@@ -80,6 +80,7 @@ export default function MarcadorAchado({
   transformacao,
   filtroImagem,
   sobreposicao,
+  avisoCarregando,
 }: {
   orthancReferenceId?: number
   /** Outra imagem no lugar do preview da curadoria (endereco completo). */
@@ -111,6 +112,8 @@ export default function MarcadorAchado({
    * carregamento). Opcional pra nao quebrar nenhum outro uso deste
    * componente. */
   onCarregou?: () => void
+  /** a imagem na tela ainda e a anterior: esconde e mostra este texto (N1-03) */
+  avisoCarregando?: string
 }) {
   const t = useTranslations('Curadoria.marcador')
   const tAchado = useTranslations('Pesquisa.opcoes.achadoPrincipal')
@@ -212,6 +215,7 @@ export default function MarcadorAchado({
   useEffect(() => {
     let urlObjeto = ''
     let cancelado = false
+    setErro(false) // a falha de um corte nao pode esconder os seguintes
 
     async function carregar() {
       try {
@@ -576,7 +580,10 @@ export default function MarcadorAchado({
           indistinguivel do fundo preto da propria radiografia - a imagem
           "parece" encostar nas bordas pro olho humano, sem cortar nada de
           verdade. */}
-      <div ref={containerRef} className="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-lg border border-base-border bg-black">
+      <div ref={containerRef} className="flex min-h-0 flex-1 items-center justify-center relative overflow-hidden rounded-lg border border-base-border bg-black">
+        {avisoCarregando && !erro && (
+          <p aria-live="polite" className="absolute inset-x-0 z-10 text-center text-sm text-slate-300">{avisoCarregando}</p>
+        )}
         {erro ? (
           <div className="flex h-40 w-full items-center justify-center text-xs text-slate-500">
             {t('semPreview')}
@@ -586,7 +593,7 @@ export default function MarcadorAchado({
         ) : (
           <div
             ref={wrapperRef}
-            className="relative overflow-hidden"
+            className={`relative overflow-hidden ${avisoCarregando ? 'invisible' : ''}`}
             style={{
               width: `${tamanhoRenderizado.largura}px`,
               height: `${tamanhoRenderizado.altura}px`,

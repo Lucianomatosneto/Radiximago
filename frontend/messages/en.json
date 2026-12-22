@@ -1477,6 +1477,8 @@
     "marcadorTomografia": {
       "carregando": "Loading the CT…",
       "erroCarregar": "Could not open the slices of this CT.",
+      "carregandoPlano": "Loading {plano}…",
+      "erroCorte": "Could not load this slice.",
       "plano": "Plane",
       "axial": "Axial",
       "sagital": "Sagittal",
