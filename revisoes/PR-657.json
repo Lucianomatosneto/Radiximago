@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 657,
+    "sha": "a9fb640d844d1c69fd296a43e16751c9ccb00cd8",
+    "autor": "Coordenadora 22/12 e Sessao WORKSTATION-2",
+    "revisor": "Revisor separado 22/12",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Sair sem salvar não apaga mais ficha com pintura pessoal, pintura oficial ou anexo. Os três casos foram refeitos pelas rotas reais e o trabalho ficou.",
+      "arquitetura": "A conferência olha todas as tabelas que apontam para a ficha (ficha.py, _tem_trabalho_ligado), então tabela nova já nasce protegida. Sem mudança no banco.",
+      "seguranca": "A resposta de 'soltar' continua igual em todos os casos. Outro curador não vê a pintura pessoal alheia, conferido na revisão anterior; esse trecho não mudou.",
+      "desempenho": "Uma consulta em 12 tabelas, só ao sair da ficha, por coluna indexada. A trava dura só essa conferência e foi solta logo depois, inclusive quando a ficha é mantida.",
+      "qualidade": "Código curto e comentado. A trava da ficha resolve a gravação simultânea.",
+      "testes": "Passaram 185 testes do servidor. Os 3 casos novos falham na versão anterior. As telas são iguais às do commit revisado antes, em que passaram 2344 testes de tela.",
+      "regressoes": "Abrir e só olhar não cria linha em nenhuma das 12 tabelas, e a ficha continua sendo apagada ao sair. Ficha mantida segue na fila, não presa. Um salvamento em andamento vence o 'soltar'. Testados os quatro casos."
+    },
+    "achados": [
+      "menor: backend/app/modules/curation/ficha.py: se o 'soltar' chegar primeiro, a pintura enviada em seguida espera e recebe erro 500 genérico, porque a ficha já não existe. Reproduzido. Não some em silêncio, mas uma mensagem própria seria melhor.",
+      "menor: backend/zerar_curadorias.py (já existia): apaga pinturas pessoais sem contá-las na simulação.",
+      "menor: ENTREGA.md, DECISOES.md, PENDENCIAS.md e PROGRESSO.md na raiz: registros de sessão num repositório público. ENTREGA.md descreve a solução antiga, só com a pintura pessoal.",
+      "menor: não verificado: comportamento no navegador real."
+    ],
+    "quando": "2026-12-22T17:22:39+00:00"
+  }
+]
