@@ -2850,6 +2850,13 @@
     }
   },
   "Segmentacao": {
+    "pendente": {
+      "titulo": "Unsaved painting",
+      "recuperada": "{n, plural, one {One unsaved painting was recovered.} other {# unsaved paintings were recovered.}}",
+      "conflito": "The painting of “{nome}” kept in this browser was not applied, because the structure changed afterwards or the server refused it.",
+      "usar": "Use the kept painting",
+      "descartar": "Discard"
+    },
     "abaFormas": "Shapes (circle, arrow)",
     "abaPintura": "Structure painting",
     "altImagem": "Radiograph for painting structures",

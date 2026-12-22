@@ -2850,6 +2850,13 @@
     }
   },
   "Segmentacao": {
+    "pendente": {
+      "titulo": "Peinture non enregistrée",
+      "recuperada": "{n, plural, one {Une peinture non enregistrée a été récupérée.} other {# peintures non enregistrées ont été récupérées.}}",
+      "conflito": "La peinture de « {nome} » conservée dans ce navigateur n’a pas été appliquée : la structure a changé depuis ou le serveur l’a refusée.",
+      "usar": "Utiliser la peinture conservée",
+      "descartar": "Abandonner"
+    },
     "abaFormas": "Formes (cercle, flèche)",
     "abaPintura": "Peinture des structures",
     "altImagem": "Radiographie pour peindre des structures",

@@ -23,6 +23,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PintorSegmentacao from '../../../../frontend/src/components/segmentacao/PintorSegmentacao'
+import { esquecerPendentesDaMemoria } from '../../../../frontend/src/lib/pinturaPendente'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
 // a janela 3D (vtk.js/WebGL) tem teste proprio (estrutura-3d.test.tsx)
@@ -149,6 +150,9 @@ const gravou = () =>
   })
 
 beforeEach(() => {
+  // cada teste e uma pagina nova: sem pintura pendente do anterior
+  esquecerPendentesDaMemoria()
+  localStorage.clear()
   vi.stubGlobal('Image', ImagemFalsa)
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(contexto as never)
   vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(function (this: HTMLCanvasElement) {

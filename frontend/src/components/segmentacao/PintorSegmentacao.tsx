@@ -19,6 +19,8 @@ import {
   type Segmentacao,
   type TipoEstrutura,
 } from '../../lib/segmentacoes'
+import { conferirPendentes, descartarPintura, pinturaNaFila, salvarPintura, type DonoPintura, type PinturaGuardada } from '../../lib/pinturaPendente'
+import { obterSessaoAtual } from '../../lib/sessao'
 import { agruparPorEstrutura, chaveDaEstrutura, buscarVolumeEstrutura, type VolumeEstrutura } from '../../lib/segmentacao3d'
 import Estrutura3d from './Estrutura3d'
 import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
@@ -200,6 +202,7 @@ function PintorSegmentacaoImpl({
   }
   const gruposTc = agruparPorEstrutura(todasTc)
   const [carregando, setCarregando] = useState(true)
+  const [recarregar, setRecarregar] = useState(0)
   const [ativoId, setAtivoId] = useState<number | null>(sessaoVista?.ativoId ?? null)
   const [ferramenta, setFerramenta] = useState<Ferramenta>(sessaoVista?.ferramenta ?? 'pontos')
   const [apagar, setApagar] = useState(false)
@@ -259,9 +262,11 @@ function PintorSegmentacaoImpl({
   // preenchimento por pontos: a mascara de ANTES, para refazer ao mover um ponto
   const porPontos = useRef<{ id: number; base: Mascara } | null>(null)
   const pontoArrastado = useRef<number | null>(null)
-  const salvando = useRef(new Set<number>())
-  const salvarDeNovo = useRef(new Set<number>())
-  const relogioVarinha = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // RDX-059: dono da pintura (0 = sessao nao confirmada) e a versao de cada
+  // estrutura no servidor, para guardar o traco ate ele ser confirmado
+  const dono = useRef<DonoPintura>({ usuario: 0, ficha: curationId, camada: pessoal ? 'pessoal' : 'ficha' })
+  const versoes = useRef(new Map<number, string | null>())
+  const [conflitos, setConflitos] = useState<(PinturaGuardada & { nome: string })[]>([])
   const segsRef = useRef<Segmentacao[]>([])
   segsRef.current = segs
 
@@ -422,40 +427,64 @@ function PintorSegmentacaoImpl({
     if (!w) return
     let cancelado = false
     setCarregando(true)
-    apiSeg.listar(curationId)
-      .then(async (todas) => {
+    const decodificar = (mascara: string, largura: number, altura: number) =>
+      new Promise<Mascara>((ok) => {
+        const m = new Uint8Array(largura * altura)
+        const img = new Image()
+        img.onload = () => {
+          const c = document.createElement('canvas')
+          c.width = largura
+          c.height = altura
+          const ctx = c.getContext('2d', { willReadFrequently: true })!
+          ctx.drawImage(img, 0, 0, largura, altura)
+          const d = ctx.getImageData(0, 0, largura, altura).data
+          for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 127 ? 1 : 0
+          ok(m)
+        }
+        img.onerror = () => ok(m)
+        img.src = mascara
+      })
+    const iguais = async (a: string, b: string, s: Segmentacao) => {
+      if (a === b) return true
+      const [x, y] = await Promise.all([decodificar(a, s.largura, s.altura), decodificar(b, s.largura, s.altura)])
+      return x.every((v, i) => v === y[i])
+    }
+    Promise.all([apiSeg.listar(curationId), obterSessaoAtual()])
+      .then(async ([todas, sessao]) => {
+        const d: DonoPintura = { usuario: sessao.estado === 'valida' ? sessao.sessao.id : 0, ficha: curationId, camada: pessoal ? 'pessoal' : 'ficha' }
+        // o que ficou sem confirmacao da ultima vez (RDX-059)
+        const { recuperar, conflito } = d.usuario ? await conferirPendentes(d, todas, iguais) : { recuperar: [], conflito: [] }
+        if (cancelado) return
+        dono.current = d
+        for (const s of todas) {
+          versoes.current.set(s.id, s.atualizado_em)
+          s.mascara = recuperar.find((r) => r.id === s.id)?.mascara ?? pinturaNaFila({ ...d, id: s.id }) ?? s.mascara
+        }
         // tomografia: so as do corte aberto; radiografia: so as sem corte
         const itens = todas.filter((s) => (planoTc ? s.plano === planoTc && s.corte === corteNum : !s.plano))
         for (const s of itens) {
-          const m = new Uint8Array(w * h)
-          await new Promise<void>((ok) => {
-            const img = new Image()
-            img.onload = () => {
-              const c = document.createElement('canvas')
-              c.width = w
-              c.height = h
-              const ctx = c.getContext('2d', { willReadFrequently: true })!
-              ctx.drawImage(img, 0, 0, w, h)
-              const d = ctx.getImageData(0, 0, w, h).data
-              for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 127 ? 1 : 0
-              ok()
-            }
-            img.onerror = () => ok()
-            img.src = s.mascara
-          })
+          const m = await decodificar(s.mascara, w, h)
           mascaras.current.set(s.id, m)
         }
         if (cancelado) return
         if (planoTc) setTodasTc(todas.filter((s) => !!s.plano))
         setSegs(itens)
+        itens.forEach((s) => desenhar(s.id)) // recarga: as folhas ja existem
         setAtivoId((atual) => atual ?? itens[itens.length - 1]?.id ?? null)
+        const comNome = (g: PinturaGuardada) => ({ ...g, nome: todas.find((s) => s.id === g.id)?.nome ?? '' })
+        setConflitos(conflito.map(comNome))
+        if (recuperar.length > 0) setAviso(t('pendente.recuperada', { n: recuperar.length }))
+        recuperar.forEach((g) => void enviarGuardada(comNome(g)))
+        // ja na fila desta pagina (ex.: trocou de corte e voltou): acompanha o fim
+        itens.filter((s) => pinturaNaFila({ ...d, id: s.id }) !== null && !recuperar.some((r) => r.id === s.id)).forEach((s) => salvar(s.id))
       })
       .catch((e: Error) => !cancelado && setErro(e.message))
       .finally(() => !cancelado && setCarregando(false))
     return () => {
       cancelado = true
     }
-  }, [curationId, w, h, planoTc, corteNum, apiSeg])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [curationId, w, h, planoTc, corteNum, apiSeg, recarregar])
 
   // ---------------------------------------------------------------- salvar
   function pngDaMascara(m: Mascara): string {
@@ -475,27 +504,43 @@ function PintorSegmentacaoImpl({
     return c.toDataURL('image/png')
   }
 
-  async function salvar(id: number) {
-    if (salvando.current.has(id)) {
-      salvarDeNovo.current.add(id)
-      return
-    }
-    const m = mascaras.current.get(id)
-    if (!m) return
-    salvando.current.add(id)
+  async function enviar(id: number, mascara: string) {
     setEstado((e) => ({ ...e, [id]: 'salvando' }))
     try {
-      await apiSeg.alterar(id, { mascara: pngDaMascara(m) })
+      const r = await salvarPintura({ ...dono.current, id, mascara, base: versoes.current.get(id) ?? null }, apiSeg.alterar)
+      versoes.current.set(id, r.atualizado_em ?? null)
       setEstado((e) => ({ ...e, [id]: 'salvo' }))
       // atualiza o reslice nas outras vistas (modo paint da Estação)
       if (mostrarReslice) setVersaoReslice((v) => v + 1)
+      return true
     } catch (e) {
       setEstado((s) => ({ ...s, [id]: 'erro' }))
       setErro((e as Error).message)
-    } finally {
-      salvando.current.delete(id)
-      if (salvarDeNovo.current.delete(id)) void salvar(id)
+      return false
     }
+  }
+
+  function salvar(id: number) {
+    const m = mascaras.current.get(id)
+    if (m) void enviar(id, pngDaMascara(m))
+  }
+
+  // pintura que ficou guardada no navegador (RDX-059): se o servidor recusar,
+  // ela continua guardada e a pessoa escolhe o que fazer
+  async function enviarGuardada(g: PinturaGuardada & { nome: string }) {
+    if (!(await enviar(g.id, g.mascara))) setConflitos((lista) => [...lista.filter((x) => x.id !== g.id), g])
+  }
+
+  function usarGuardada(g: PinturaGuardada & { nome: string }) {
+    setConflitos((lista) => lista.filter((x) => x.id !== g.id))
+    setErro('')
+    void enviarGuardada(g).then(() => setRecarregar((v) => v + 1))
+  }
+
+  function descartarGuardada(g: PinturaGuardada) {
+    descartarPintura(g)
+    setConflitos((lista) => lista.filter((x) => x.id !== g.id))
+    setRecarregar((v) => v + 1)
   }
 
   // ---------------------------------------------------------------- historico
@@ -520,7 +565,7 @@ function PintorSegmentacaoImpl({
     mascaras.current.set(id, anterior)
     varinha.current = null
     desenhar(id)
-    void salvar(id)
+    salvar(id)
   }
 
   // "Voltar" (Ctrl+Z e botão de desfazer): 22/12/2026. Na ferramenta PONTOS cada
@@ -587,7 +632,7 @@ function PintorSegmentacaoImpl({
       guardarHistorico(ativoId)
       desenhar(ativoId, aplicarRegiao(m, regiao, w, valor))
       varinha.current = { id: ativoId, ponto: p, base: antes, valor }
-      void salvar(ativoId)
+      salvar(ativoId)
       return
     }
     varinha.current = null
@@ -651,14 +696,14 @@ function PintorSegmentacaoImpl({
       const m = mascaras.current.get(ativoId)
       if (m && laco.length >= 3) {
         desenhar(ativoId, aplicarRegiao(m, preencherPoligono(w, h, laco), w, apagar ? 0 : 1))
-        void salvar(ativoId)
+        salvar(ativoId)
       }
       setLaco(null)
       return
     }
     if (!traco.current) return
     traco.current = null
-    if (ativoId !== null) void salvar(ativoId)
+    if (ativoId !== null) salvar(ativoId)
   }
 
   // tolerancia mexida logo depois de um clique da varinha: refaz a regiao na hora
@@ -675,8 +720,7 @@ function PintorSegmentacaoImpl({
     aplicarRegiao(m, regiao, w, v.valor)
     mascaras.current.set(v.id, m)
     desenhar(v.id)
-    if (relogioVarinha.current) clearTimeout(relogioVarinha.current)
-    relogioVarinha.current = setTimeout(() => salvar(v.id), 400)
+    salvar(v.id) // a fila junta os pedidos: sem espera, nao ha janela para perder o traco
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tolerancia])
 
@@ -701,7 +745,7 @@ function PintorSegmentacaoImpl({
     mascaras.current.set(ativoId, novo)
     desenhar(ativoId)
     setPreenchido(true)
-    void salvar(ativoId)
+    salvar(ativoId)
   }
 
   function concluirPontos() {
@@ -734,7 +778,7 @@ function PintorSegmentacaoImpl({
     for (let i = 0; i < novo.length; i++) if (crescida[i]) novo[i] = 1
     mascaras.current.set(ativoId, novo)
     desenhar(ativoId)
-    void salvar(ativoId)
+    salvar(ativoId)
     setSementes([])
   }
 
@@ -848,7 +892,7 @@ function PintorSegmentacaoImpl({
     varinha.current = null
     mascaras.current.set(ativoId, tipo === 'buracos' ? preencherBuracos(m, w, h) : suavizar(m, w, h))
     desenhar(ativoId)
-    void salvar(ativoId)
+    salvar(ativoId)
   }
 
   // ---------------------------------------------------------------- zoom
@@ -1005,6 +1049,7 @@ function PintorSegmentacaoImpl({
     setErro('')
     try {
       await apiSeg.apagar(id)
+      descartarPintura({ ...dono.current, id })
       mascaras.current.delete(id)
       setTodasTc((lista) => lista.filter((s) => s.id !== id))
       folhasCor.current.delete(id)
@@ -1652,6 +1697,15 @@ function PintorSegmentacaoImpl({
           {ativo && <p className="text-[11px] text-slate-500">{t('pixelsPintados', { nome: ativo.nome, total: pixels.toLocaleString('pt-BR') })}</p>}
         </section>
 
+        {conflitos.map((g) => (
+          <div key={g.id} role="group" aria-label={t('pendente.titulo')} className="space-y-1.5 rounded-lg border border-amber-500/50 bg-amber-500/10 px-2 py-1.5 text-amber-800 dark:text-amber-200">
+            <p>{t('pendente.conflito', { nome: g.nome })}</p>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => usarGuardada(g)} className="rounded border border-amber-500/60 px-2 py-0.5 font-semibold hover:bg-amber-500/20">{t('pendente.usar')}</button>
+              <button type="button" onClick={() => descartarGuardada(g)} className="rounded px-2 py-0.5 hover:underline">{t('pendente.descartar')}</button>
+            </div>
+          </div>
+        ))}
         {erro && (
           <p role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-2 py-1 text-red-700 dark:text-red-200">
             {erro}

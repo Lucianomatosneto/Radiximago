@@ -2850,6 +2850,13 @@
     }
   },
   "Segmentacao": {
+    "pendente": {
+      "titulo": "Pintura não salva",
+      "recuperada": "{n, plural, one {Uma pintura que não tinha sido salva foi recuperada.} other {# pinturas que não tinham sido salvas foram recuperadas.}}",
+      "conflito": "A pintura de “{nome}” guardada neste navegador não foi aplicada, porque a estrutura mudou depois ou o servidor recusou.",
+      "usar": "Usar a pintura guardada",
+      "descartar": "Descartar"
+    },
     "abaFormas": "Formas (círculo, seta)",
     "abaPintura": "Pintura de estruturas",
     "altImagem": "Radiografia para pintar estruturas",
