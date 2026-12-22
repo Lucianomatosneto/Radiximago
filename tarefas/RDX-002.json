@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "coordenacao",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "tarefa criada numa sessao aparece em outra",
@@ -15,7 +15,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 654,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -38,6 +38,11 @@
       "quando": "2026-12-22T16:39:21+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "em_testes: testes locais verdes"
+    },
+    {
+      "quando": "2026-12-22T16:39:23+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "em_revisao: PR aberto, aguarda revisao separada"
     }
   ]
 }
