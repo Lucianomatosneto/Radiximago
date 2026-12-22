@@ -24,5 +24,30 @@
       "Não verificado: placa de vídeo real, exame grande, telas de leitura e Curadoria num navegador de verdade (só em teste de tela), gravação de vídeo durante troca de layout e testes do servidor (não mudou)."
     ],
     "quando": "2026-12-22T22:33:14+00:00"
+  },
+  {
+    "pr": 661,
+    "sha": "e2faff36076d74c1c3abb34610f3a5eb5609f040",
+    "autor": "Rodada Workstation 2026-12-22 20h",
+    "revisor": "Revisor separado PR 661",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "N1-02 atendido: na bancada, 12 trocas de layout, 14 painéis e 3 tamanhos de janela com menos de 1% de diferença na proporção (executada no commit 38921b620a702d70642dc960c13d868d307e5044; cena.ts e estacao-real/ são idênticos neste). N1-03 atendido: a imagem anterior some, aparece 'Carregando Coronal', e o aviso de falha que reprovou a versão anterior agora some na nova tentativa. N1-04 está na RDX-064, agora citada também no README da workstation.",
+      "arquitetura": "Segue o que existe: N1-02 em redimensionar(), em cena.ts; N1-03 num gancho único usado na leitura e na Curadoria. No commit novo, as três saídas de erro do MarcadorAchado viraram uma função só. Sem dependência nova.",
+      "seguranca": "Li todas as mudanças dos dois commits: só telas, textos, testes e um documento. Nenhum acesso, segredo ou dado novo; anonimização e LGPD não são afetadas.",
+      "desempenho": "O commit novo não acrescenta pedidos ao servidor. No commit 38921b62, com cena.ts idêntico, medi: nenhum redimensionamento parado ou na passagem automática, e 2 por troca de layout, sem laço.",
+      "qualidade": "Código claro. A limpeza do aviso acontece ao sair do corte, então voltar a ele conta como nova tentativa. O comentário do MarcadorTomografia agora descreve o que o código faz.",
+      "testes": "O teste novo e a minha reprodução passam neste commit e os dois falham quando retiro a correção da LeituraTomografia. No commit anterior, desfiz as demais correções uma a uma e os testes falharam. A limpeza da imagem anterior no MarcadorAchado não tem teste no projeto (achado 1).",
+      "regressoes": "Radiografia comum no MarcadorAchado, com teste meu: uma carrega, outra falha, a seguinte carrega; sem imagem quebrada, sem aviso preso e sem o texto novo de carregamento. A falha atrasada de uma imagem abandonada não apaga a atual. Os testes existentes de desafio, medidas, marcações e pintura passaram."
+    },
+    "achados": [
+      "Menor. MarcadorAchado.tsx: a linha que apaga a imagem anterior depois de uma falha (setSrc('')) não tem teste no projeto. Se for retirada, os testes atuais continuam passando; só o meu teste extra falhou. A regra do CLAUDE.md pede teste para defeito corrigido; vale acrescentar.",
+      "Concordo em deixar a desistência após 120 quadros em cena.ts como limite conhecido: só aconteceu forçando um desenho a cada quadro, e não na passagem automática real, mesmo com o processador limitado a 1/8. Mas não achei esse limite escrito no README da workstation, na RDX-012 nem no PR; falta registrar.",
+      "Menor, limite aceito. Na Curadoria, ao passar cortes no mesmo plano, por até 0,3 s ainda dá para marcar sobre o corte anterior. Antes do PR isso não tinha limite de tempo.",
+      "Executado neste commit: Vitest completo (2358 de 2358), tsc sem erros, minha reprodução, teste extra de radiografia comum e duas correções desfeitas, em cópia separada já removida. As 7 verificações do GitHub estavam verdes neste commit.",
+      "Não repeti a bancada neste commit: ela passou 6 de 6 no commit 38921b620a702d70642dc960c13d868d307e5044 e conferi com git diff que cena.ts, estacao-real/ e a pasta da bancada não mudaram.",
+      "Não verificado: placa de vídeo real, exame grande, telas de leitura e Curadoria num navegador de verdade (só em teste de tela), gravação de vídeo durante troca de layout e testes do servidor (não mudou)."
+    ],
+    "quando": "2026-12-22T22:47:04+00:00"
   }
 ]
