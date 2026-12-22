@@ -137,6 +137,23 @@ describe('fechar a apresentação (N2-11)', () => {
     }
   })
 
+  it('com a pergunta de apagar por cima, o Esc fecha a pergunta e a aula continua', async () => {
+    const usuario = userEvent.setup()
+    const minha = { ...ROTEIRO, e_dono: true }
+    montar({
+      'GET /aulas?serie=S1': { corpo: { minhas: [minha], compartilhadas: [] } },
+      'GET /grupos': { corpo: [] },
+      'GET /aulas/7': { corpo: minha },
+    })
+    await usuario.click(await screen.findByRole('button', { name: 'Apresentar Aula T' }))
+    await screen.findByRole('dialog', { name: 'Apresentação: Aula T' })
+    await usuario.click(screen.getByRole('button', { name: 'Apagar Aula T' }))
+    await screen.findByRole('alertdialog')
+    await usuario.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(screen.getByRole('dialog', { name: 'Apresentação: Aula T' })).toBeTruthy()
+  })
+
   it('Esc dentro de um campo de texto é do campo: a aula continua aberta', async () => {
     const usuario = userEvent.setup()
     montar({

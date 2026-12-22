@@ -1771,6 +1771,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               capturarClique={capturarCliqueAula}
               marcarLesao={marcarLesaoAula}
               mostrarMarcacao={mostrarMarcacaoAula}
+              escOcupado={() => teclasRef.current.atalhos || teclasRef.current.marcandoCanal || tracandoRef.current}
             />
           </Secao>
           </Grupo>

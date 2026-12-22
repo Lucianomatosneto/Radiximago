@@ -11,7 +11,7 @@
  * responde. A correcao e na hora e nada da resposta e guardado (decisao do
  * Luciano, LGPD). Rotas em backend/app/modules/aulas_router.py.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { ArrowDown, ArrowUp, Box, ChevronLeft, ChevronRight, Circle, Crosshair, Egg, HelpCircle, Layers, MapPin, MoveUpRight, Play, Plus, Square, Trash, X } from 'lucide-react'
@@ -137,6 +137,8 @@ export interface PropsAula {
   marcarLesao?: (forma: FormaLesao, aoMarcar: (g: GeomLesao) => void) => void
   /** Fase B: desenha a marcacao sobre os cortes (previa do curador / revelacao); null limpa */
   mostrarMarcacao?: (m: PassoAula | null) => void
+  /** a Estacao tem algo aberto por cima que o Esc deve fechar antes da aula? */
+  escOcupado?: () => boolean
 }
 
 async function pedir(caminho: string, metodo = 'GET', corpo?: unknown) {
@@ -155,7 +157,7 @@ async function pedir(caminho: string, metodo = 'GET', corpo?: unknown) {
   }
 }
 
-export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPasso, irPara, capturarClique, marcarLesao, mostrarMarcacao }: PropsAula) {
+export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPasso, irPara, capturarClique, marcarLesao, mostrarMarcacao, escOcupado }: PropsAula) {
   const t = useTranslations('Estacao.aula')
   const { pedirConfirmacao, quadroConfirmacao } = useConfirmacao({ classe: 'tela-estacao' }) // pergunta com o tema escuro da Estacao
   const [minhas, setMinhas] = useState<Roteiro[]>([])
@@ -407,13 +409,17 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
   // e o X podia ficar coberto pela ficha de dentes. Enquanto a aula está aberta,
   // Esc a encerra. Escuta na fase de captura para vir ANTES do atalho da Estação
   // (mesma janela), que com o Esc trocaria a ferramenta. Num campo de texto o
-  // Esc é do campo.
+  // Esc é do campo; com outra janela por cima (ou traçado em andamento na
+  // Estação), o Esc é dela, e a aula continua com as tentativas do aluno.
+  const escOcupadoRef = useRef(escOcupado)
+  escOcupadoRef.current = escOcupado
   useEffect(() => {
     if (!apresentando) return
     function aoTeclar(ev: KeyboardEvent) {
       if (ev.key !== 'Escape') return
       const alvo = ev.target as HTMLElement | null
       if (alvo && (['INPUT', 'TEXTAREA', 'SELECT'].includes(alvo.tagName) || alvo.isContentEditable)) return
+      if (escOcupadoRef.current?.() || document.querySelector('[aria-modal="true"]')) return
       ev.preventDefault()
       ev.stopImmediatePropagation()
       encerrarApresentacao()

@@ -11,7 +11,7 @@ O que ainda vale dos registros das sessões WORKSTATION-2 (22/12/2026). O andame
 | N2-08 | A geometria da tomografia é pedida até 3 vezes. Falha de rede ou erro 5xx mostra aviso com "Tentar de novo"; 422 quer dizer "não é tomografia" e não mostra nada. |
 | N2-08 | Erros 500, 502 e 503 levam o cabeçalho CORS, só para as origens permitidas. Sem ele o navegador esconde o erro real. |
 | N2-10 | "Apagar todas" tira medidas e linhas de referência. Pinturas são guardadas no servidor e não são afetadas. |
-| N2-11 | Esc fecha a apresentação da aula e não chega ao atalho da Estação. Num campo de texto, o Esc é do campo. |
+| N2-11 | Esc fecha a apresentação da aula e não chega ao atalho da Estação. Num campo de texto, ou com outra janela por cima, o Esc é dela. |
 
 ## Exame sintético
 
@@ -20,7 +20,7 @@ Tomografia artificial, sem paciente, com objetos de tamanho e densidade conhecid
 - Esfera de raio 8 mm e 1500 HU, cerca de 2144,7 mm³.
 - Cilindro de raio 8 mm, altura 20 mm e 1000 HU, cerca de 4021,2 mm³.
 - Duas marcas em extremos opostos, para conferir a numeração dos cortes.
-- Variante sem tamanho de pixel, para conferir o aviso de medida não calibrada.
+- Variante sem tamanho de pixel, para conferir o aviso de medida não calibrada. Limite atual: a geometria do servidor responde erro 500 para ela, então ainda não abre na tela da imagem.
 
 Para gerar os arquivos DICOM, a partir de `backend/`: `python -m scripts.gerar_exame_sintetico pasta`.
 
