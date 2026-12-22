@@ -5,7 +5,7 @@
   "prioridade": "P0",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "em 10 saidas durante o salvamento, nas duas telas e com rede lenta, nenhum traco se perde sem aviso; teste automatico"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 662,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-22T23:06:50+00:00",
       "quem": "Rodada Workstation 2026-12-22 20h",
       "o_que": "em_testes: causa: envio cancelado ao fechar; prova em navegador real 20 de 20"
+    },
+    {
+      "quando": "2026-12-22T23:06:52+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "em_revisao: revisao separada pedida"
     }
   ]
 }
