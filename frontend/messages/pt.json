@@ -1610,7 +1610,7 @@
       "desafio": "Modo desafio",
       "revelar": "Revelar resposta",
       "tentarDeNovo": "Tentar de novo",
-      "desafioInstrucao": "Encontre as {n} lesões marcadas pelo curador: passe os cortes e clique onde está cada uma.",
+      "desafioInstrucao": "{n, plural, one {Encontre a lesão marcada} other {Encontre as # lesões marcadas}} pelo curador: passe os cortes e clique onde está cada uma.",
       "desafioResultado": "Você encontrou {encontradas} de {total} lesões.",
       "seusPalpites": "Seus palpites",
       "palpiteN": "Palpite {n}",
