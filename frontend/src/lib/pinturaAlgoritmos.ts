@@ -355,15 +355,23 @@ export function preencherPorPontos(cinza: Uint8Array, w: number, h: number, pont
   const curva = curvaSuave(ordenarEmVolta(pontos))
   const dentro = preencherPoligono(w, h, curva)
   if (!ajustar || contar(dentro) < 20) return dentro
-  const xs = curva.map((p) => p.x)
-  const ys = curva.map((p) => p.y)
-  const lado = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys))
-  const folga = dilatar(dentro, w, h, Math.max(1, Math.round(lado * 0.02)))
-  // limiar de Otsu com os tons da regiao (com a folga, para pegar um pouco de "fora")
+  // ------------------------------------------------------------------
+  // "Ajustar à densidade" (reescrito em 22/12/2026).
+  // Regras do Luciano, a partir do teste real:
+  //  1) NUNCA pintar fora da curva marcada — o resultado é sempre ⊆ `dentro`.
+  //  2) Preencher a estrutura INTEIRA (inclusive canal/polpa, que são escuros):
+  //     o ajuste só APARA o fundo que encostou na borda (quando um ponto pegou
+  //     um pedaço de osso/vizinho), preservando os bolsões internos.
+  // Antes, a versão antiga: (a) criava uma folga de 2% PARA FORA e deixava a
+  // tinta escapar para o dente vizinho; e (b) pintava só os pixels do tom da
+  // estrutura, abrindo "mordidas" no interior escuro. Os dois defeitos sumem
+  // aparando apenas o fundo ligado à borda, sem sair da curva.
+  // ------------------------------------------------------------------
+  // limiar de Otsu só com os tons DENTRO da curva (não olhamos para fora)
   const tons: number[] = []
-  for (let i = 0; i < folga.length; i++) if (folga[i]) tons.push(cinza[i])
+  for (let i = 0; i < dentro.length; i++) if (dentro[i]) tons.push(cinza[i])
   const limiar = limiarOtsu(tons)
-  // a estrutura e o grupo (claro ou escuro) que domina DENTRO da curva
+  // a estrutura é o grupo (claro ou escuro) que domina DENTRO da curva
   let claros = 0
   let n = 0
   for (let i = 0; i < dentro.length; i++) {
@@ -372,15 +380,38 @@ export function preencherPorPontos(cinza: Uint8Array, w: number, h: number, pont
     if (cinza[i] > limiar) claros++
   }
   const estruturaClara = claros * 2 >= n
-  const candidato = new Uint8Array(w * h)
-  for (let i = 0; i < folga.length; i++) {
-    if (folga[i] && (cinza[i] > limiar) === estruturaClara) candidato[i] = 1
+  // "fundo" DENTRO da curva: pixels do lado OPOSTO ao da estrutura
+  const fundo = new Uint8Array(w * h)
+  for (let i = 0; i < dentro.length; i++) if (dentro[i] && (cinza[i] > limiar) !== estruturaClara) fundo[i] = 1
+  // flood do fundo a partir da BORDA da curva: só o fundo encostado na borda
+  // (rim) é removido; o fundo interno (canal/polpa) fica.
+  const rim = new Uint8Array(w * h)
+  const fila = new Int32Array(w * h)
+  let fim = 0
+  for (let i = 0; i < dentro.length; i++) {
+    if (fundo[i] && ehBorda(dentro, w, h, i)) {
+      rim[i] = 1
+      fila[fim++] = i
+    }
   }
-  // fica so a parte ligada ao interior da curva (a maior), sem buracos
-  const comp = maiorComponenteDentro(candidato, dentro, w, h)
-  const resultado = suavizar(preencherBuracos(comp, w, h), w, h, 1)
-  // seguranca: se o ajuste "sumiu" com a estrutura, fica a curva
-  return contar(resultado) < contar(dentro) * 0.15 ? dentro : resultado
+  let ini = 0
+  while (ini < fim) {
+    const i = fila[ini++]
+    const x = i % w
+    const viz = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i >= w ? i - w : -1, i < w * (h - 1) ? i + w : -1]
+    for (const v of viz) {
+      if (v >= 0 && fundo[v] && !rim[v]) {
+        rim[v] = 1
+        fila[fim++] = v
+      }
+    }
+  }
+  const resultado = new Uint8Array(w * h)
+  for (let i = 0; i < dentro.length; i++) resultado[i] = dentro[i] && !rim[i] ? 1 : 0
+  const suave = suavizar(preencherBuracos(resultado, w, h), w, h, 1)
+  // segurança: se o ajuste "comeu" demais (ex.: dente escuro mal separado do
+  // fundo), fica a curva cheia, que é o que o curador marcou.
+  return contar(suave) < contar(dentro) * 0.3 ? dentro : suave
 }
 
 /** Componente ligado (4 vizinhos) de `m` que mais se sobrepoe a `referencia`. */
