@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 653,
+    "sha": "8f9e890346e0b747b3929be715e3828b3b2acb0f",
+    "autor": "Coordenadora 22/12",
+    "revisor": "Revisor separado 22/12",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Espera o banco e tenta de novo só o banco: conferido em scripts/backup.sh (linhas 41-49 e 97-102) e executado. Falta cobrir um caso: se a troca de nome do arquivo falhar, o registro diz que deu certo sem haver cópia.",
+      "arquitetura": "Continua um único script no mesmo contêiner, sem peça nova. Pastas e tempos passaram a ser ajustáveis por variável, com os valores de antes como padrão.",
+      "seguranca": "Não abre acesso nem escreve senha no registro. As imagens seguem montadas só para leitura (docker-compose.yml). Os testes usam programas de mentira e pasta temporária.",
+      "desempenho": "A nova tentativa não refaz a cópia das imagens, que é a parte pesada. Cada tentativa espera até 5 minutos e a pausa entre elas é de 15 minutos; não há laço sem pausa nos valores padrão.",
+      "qualidade": "O código é legível, mas o comando mv (linha 61) não tem o resultado conferido. Como a função é chamada dentro de um if, o set -e deixa de valer dentro dela.",
+      "testes": "Os 5 testes novos e os 8 de integrações passaram. Retirando só a nova tentativa, 2 testes falham, então eles provam essa parte. Nenhum teste cobre falha na troca de nome nem cópia de imagens cortada.",
+      "regressoes": "testar-restauracao.sh e integracoes_router.py continuam achando os arquivos: nomes, pastas e extensões não mudaram, e o provisório (.parcial) não é contado. Na versão anterior a falha do mv encerrava o script; agora ela passa como sucesso."
+    },
+    "achados": [
+      "grave: scripts/backup.sh, linhas 59-67: se o mv falhar, o script escreve 'Postgres OK' e 'Backup concluido' sem existir cópia do banco, e só tenta de novo na rodada do dia seguinte. Reproduzido com dash e com o sh do BusyBox. Na versão anterior o script parava com erro e o Docker o religava. Sugestão: só declarar sucesso se o mv der certo, com teste.",
+      "media: scripts/backup.sh, linhas 74-82 (já existia): a cópia das imagens é gravada direto com o nome final. Se o tar falhar, o arquivo cortado fica, conta entre os 14 guardados e empurra cópias boas para fora. Reproduzido: em rodadas seguidas com erro restaram só arquivos cortados. integracoes_router.py olha tamanho zero e data, então não avisaria.",
+      "menor: scripts/backup.sh, linhas 103-105: a frase 'Backup concluido' aparece mesmo quando a cópia das imagens falhou, porque só o banco é considerado.",
+      "menor: scripts/backup.sh, linhas 107-109: a pausa agora depende do relógio do computador. Se o relógio for atrasado durante a rodada, a pausa fica maior na mesma medida. Observado na leitura, não executado.",
+      "menor: não verificado: execução no contêiner postgres:16-alpine, em Docker Desktop no Windows, e com pg_dump real. Foi usado o BusyBox 1.36 do Ubuntu, com programas de mentira."
+    ],
+    "quando": "2026-12-22T17:09:34+00:00"
+  }
+]
