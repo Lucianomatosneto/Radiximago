@@ -1,0 +1,29 @@
+{
+  "id": "RDX-041",
+  "titulo": "Nova tela: roda, atalhos, ficha recolhivel, tela cheia e segunda janela",
+  "descricao": "Texto completo: claude/workstation/WORKSTATION-2.md no Projeto, item Etapa 2, regras.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-039"
+  ],
+  "criterios": [
+    "cada regra da secao Regras da tela com teste, a partir de 1280x720"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T20:02:41+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
