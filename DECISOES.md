@@ -41,3 +41,13 @@ CORSMiddleware (mais interno), então saía sem CORS → o navegador via falha o
 Novo helper cabecalhos_cors_de_erro reflete a origem permitida nesses erros.
 Testes: tomografia-leitura "N2-08" (front) e test_erros_500_explicados
 "...leva_cabecalho_cors" (back).
+
+## Exame sintético (teste de aceite nº 1) — 22/12/2026
+Criado backend/tests/exame_sintetico.py (gerador) + test_exame_sintetico.py
+(metrologia) + scripts/gerar_exame_sintetico.py (gera os .dcm para o Orthanc).
+Objetos de volume conhecido: esfera (raio 8 mm, 1500 HU, ~2144,7 mm³) e cilindro
+(raio 8 mm, altura 20 mm, 1000 HU, ~4021,2 mm³); voxel cúbico 0,5 mm; variante
+SEM PixelSpacing para exercitar o "não calibrado". Erro da esfera 0,47% (meta
+≤2%). Reaproveita FatiaPintada/GradeVolume/montar_volume do app, então mede pelo
+MESMO caminho. É o habilitador dos itens que faltam (precisam do exame no Orthanc
++ navegador): N2-04 (Dice), N2-06 (numeração), N2-09 (tempo), N2-13 (reconstrução).
