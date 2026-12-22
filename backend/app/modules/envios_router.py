@@ -62,6 +62,7 @@ from app.modules.images_router import ler_arquivo_limitado, receber_dicom
 from app.modules.orthanc_references import (
     DestinoImagem, OrthancReference, contar_cortes, filtro_exame_unico, propagar_ao_exame, visivel_para,
 )
+from app.modules.saved_images import garantir_imagem_propria_salva
 from app.modules.users import User, UserRole, perfil_texto
 
 router = APIRouter(prefix="/envios", tags=["Envio de imagens"])
@@ -162,7 +163,10 @@ def _item(db: Session, ref: OrthancReference) -> dict:
     }
 
 
-PERFIS_QUE_ENVIAM_A_PESSOAS = (UserRole.professor, UserRole.curador, UserRole.administrador)
+# 20/12/2026 (Fluxo de Acesso v6, Secao 5): o estudante tambem pode enviar a
+# pessoas/grupos, mas SO com a imagem anonimizada (ver enviar_imagem). Os demais
+# perfis enviam sem anonimizar (o professor/curador precisa dos dados do paciente).
+PERFIS_QUE_ENVIAM_A_PESSOAS = (UserRole.estudante, UserRole.professor, UserRole.curador, UserRole.administrador)
 DESTINATARIOS_MAX = 300
 
 
@@ -260,7 +264,19 @@ def enviar_imagem(
     if pessoas_ids or grupos_ids:
         ref = _referencia_recebida(db, resultado)
         if ref.enviado_por_id == usuario.id:
+            # LGPD (v6 Secao 5): quando o ALUNO envia a pessoas/grupos, a imagem
+            # vai ANONIMIZADA (remove os dados do paciente antes de chegar aos
+            # destinatarios), igual ao envio para a fila de curadoria. Os demais
+            # perfis nao anonimizam (precisam dos dados para analisar/curar).
+            if usuario.perfil == UserRole.estudante.value:
+                dados_paciente.anonimizar_da_imagem(db, ref.id, "envio_a_pessoas", usuario.id)
             resultado["enviada_para"] = enviar_a_pessoas(db, ref, usuario, pessoas_ids, grupos_ids)
+            db.commit()
+    # 20/12/2026 (Fluxo de Acesso v6, Secao 5): o aluno mantem uma copia da
+    # PROPRIA imagem em "Minhas imagens" (lista estrela) sempre que envia.
+    if usuario.perfil == UserRole.estudante.value:
+        ref = _referencia_recebida(db, resultado)
+        if ref.enviado_por_id == usuario.id and garantir_imagem_propria_salva(db, usuario.id, ref.id):
             db.commit()
     resultado["destino"] = destino
     resultado["foto_convertida"] = False
@@ -454,6 +470,42 @@ def meus_envios(usuario: User = Depends(obter_usuario_atual), db: Session = Depe
             .filter(filtro_exame_unico())
             .order_by(OrthancReference.id.desc()).limit(500).all())
     return {"itens": [_item(db, r) for r in refs]}
+
+
+# 20/12/2026 (Fluxo de Acesso v6, Secao 7): eventos do ciclo de vida de uma
+# imagem enviada que compoem a "linha do tempo". So o TIPO e o QUANDO entram no
+# historico (nunca os detalhes, que podem ter dados sensiveis).
+_ACOES_HISTORICO = (
+    "upload_imagem",                 # enviada
+    "dados_paciente_anonimizados",   # anonimizada
+    "imagem_enviada_analise",        # enviada para analise
+    "imagem_analise_devolvida",      # devolvida pelo analista
+    "imagem_analise_para_fila",      # encaminhada a fila de curadoria
+    "imagem_enviada_pessoas",        # enviada a pessoas/grupos
+    "imagem_pessoal_retirada",       # retirada pelo dono
+)
+
+
+@router.get("/{imagem_id}/historico")
+def historico_envio(imagem_id: int, usuario: User = Depends(obter_usuario_atual),
+                    db: Session = Depends(get_db)):
+    """Linha do tempo DATADA de UMA imagem enviada, so para o DONO. Deriva dos
+    eventos ja registrados na auditoria da propria imagem; devolve apenas o tipo
+    do evento e quando (sem detalhes). 20/12/2026, v6 Secao 7."""
+    ref = _buscar(db, imagem_id)
+    if ref.enviado_por_id != usuario.id:
+        raise HTTPException(status_code=403, detail="Voce so ve o historico das suas proprias imagens.")
+    eventos = (
+        db.query(AuditLog.acao, AuditLog.criado_em)
+        .filter(AuditLog.entidade == "orthanc_reference",
+                AuditLog.entidade_id == imagem_id,
+                AuditLog.acao.in_(_ACOES_HISTORICO),
+                AuditLog.resultado == "sucesso")
+        .order_by(AuditLog.criado_em.asc())
+        .all()
+    )
+    return {"eventos": [{"acao": acao, "quando": quando.isoformat() if quando else None}
+                        for acao, quando in eventos]}
 
 
 @router.get("/para-analisar")

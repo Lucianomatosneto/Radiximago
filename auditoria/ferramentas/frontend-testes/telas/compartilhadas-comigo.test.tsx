@@ -37,7 +37,7 @@ vi.mock('../../../../frontend/src/components/compartilhar/ResponderCompartilhame
 }))
 // 05/12/2026: sem icone de impressao; os grupos da prancha sao conferidos no "Salvar como"
 vi.mock('../../../../frontend/src/components/impressao/MenuSalvar', () => ({
-  MenuSalvarComo: ({ grupos }: { grupos: { rotulo: string; itens: unknown[] }[] }) => (
+  BotaoSalvar: ({ grupos }: { grupos: { rotulo: string; itens: unknown[] }[] }) => (
     <span data-testid="grupos">{grupos.map((g) => `${g.rotulo}: ${g.itens.length}`).join(' | ')}</span>
   ),
   MenuSalvarMinhasImagens: () => null,

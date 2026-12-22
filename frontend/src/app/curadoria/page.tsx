@@ -1869,6 +1869,8 @@ export default function CuradoriaPage() {
                       estudo={estudoTomografia}
                       serieInicial={viewerInfo?.series_instance_uid ?? null}
                       curationId={fichaAtiva.curationId}
+                      orthancReferenceId={fichaAtiva.orthancReferenceId}
+                      podePublicar={!ehProfessor}
                       podeGerarSerie={!ehProfessor}
                       onVoltar={() => undefined}
                     />

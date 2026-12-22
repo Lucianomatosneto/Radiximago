@@ -379,7 +379,9 @@ def test_telas_e_rotas_da_foto():
     front = Path(__file__).resolve().parents[2] / "frontend/src"
     tela = (front / "components/envios/EnvioFotoCelular.tsx").read_text(encoding="utf-8")
     assert "/envios/foto/iniciar" in tela and "confirmacao_sem_identificacao" in tela
-    assert "/envios/foto/janela" in tela and "sessionStorage" not in tela   # quem lembra a janela e o servidor
+    # Remessa (18/12/2026): a janela abre por foto, no envio; o comprovante
+    # NUNCA fica guardado no navegador (ASVS 14.3.3) - quem lembra e o servidor.
+    assert "sessionStorage" not in tela and "localStorage" not in tela
     editor = (front / "components/envios/EditorFoto.tsx").read_text(encoding="utf-8")
     assert "toBlob" in editor and "image/jpeg" in editor and "2048" in editor
     assert envios_router.router.url_path_for("enviar_foto") == "/envios/foto"
