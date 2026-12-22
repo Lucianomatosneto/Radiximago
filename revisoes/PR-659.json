@@ -23,5 +23,30 @@
       "Não verificado: navegador real, Orthanc real e numeração dos cortes desenhada pela Estação."
     ],
     "quando": "2026-12-22T20:29:54+00:00"
+  },
+  {
+    "pr": 659,
+    "sha": "de4c3f6897337c97fb8ef8f37a292ec2dc78737e",
+    "autor": "Rodada Workstation 2026-12-22 20h",
+    "revisor": "Revisor separado PR 659",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os 7 commits do workstation-2 estão no ramo, os quatro arquivos saíram da raiz e o que ainda vale está em desenvolvimento/workstation/README.md. O defeito do Esc que reprovou a versão a1443aba foi corrigido: refiz os casos e o resultado agora é o certo.",
+      "arquitetura": "A Estação informa à aula, por uma função opcional (escOcupado), se há atalhos, traçado ou marcação de canal em andamento. As outras janelas são reconhecidas pela marca aria-modal que já usam. Sem dependência nova nem migração.",
+      "seguranca": "Nada mudou no servidor desde a1443aba (git diff vazio em backend/). Naquela versão conferi que o CORS nos erros 500, 502 e 503 sai para origem permitida e que, no 500, origem estranha não recebe o cabeçalho. Exame artificial, sem paciente e sem segredo.",
+      "desempenho": "A correção só faz uma consulta à página quando se aperta Esc com a aula aberta. A geometria continua com um pedido só quando não há falha, e até 3 quando há. Não medi tempo com servidor de imagens real.",
+      "qualidade": "A mudança é pequena e comentada, e a decisão está no README da Workstation. O limite da variante sem tamanho de pixel também foi anotado lá.",
+      "testes": "Nesta versão: 2353 testes de tela passaram e tsc sem erros. Desfiz a correção de 6 formas: 5 fizeram os testes novos falhar. A sexta, retirar só a parte do canal, não é percebida por eles; um teste meu mostrou que essa parte funciona e que falha sem ela. O servidor não foi rodado de novo: em a1443aba, com o mesmo código de servidor, 1702 passaram e 2 foram ignorados.",
+      "regressoes": "Com a aula aberta, o Esc fecha primeiro a lista de atalhos ou a pergunta de apagar, e para o traçado ou a marcação do canal, e a aula continua. Nos casos dos atalhos, traçado e canal, conferi que o Esc seguinte fecha a aula. Também funcionou com a Estação embutida, depois de um clique no painel da aula. Não achei problema novo."
+    },
+    "achados": [
+      "Menor: falta no PR um teste para o Esc com a marcação do canal em andamento. O comportamento está certo, mas uma mudança futura poderia quebrá-lo sem aviso.",
+      "Menor, já existia: tomografia sem tamanho de pixel causa erro 500 na geometria. Está anotado no README; a tarefa própria foi informada pela coordenação e não a conferi na fila.",
+      "Menor: o aviso de falha fala em tomografia mesmo quando a imagem é uma radiografia comum.",
+      "Menor: ao clicar em Tentar de novo, nada indica que está carregando até a resposta chegar.",
+      "Menor: com o foco num controle deslizante ou caixa de marcar, o Esc não fecha a aula.",
+      "Não verificado: navegador real, Orthanc real e numeração dos cortes desenhada pela Estação."
+    ],
+    "quando": "2026-12-22T20:48:30+00:00"
   }
 ]
