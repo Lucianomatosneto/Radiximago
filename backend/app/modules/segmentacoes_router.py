@@ -21,16 +21,19 @@ auditoria (acoes segmentacao_criada / _alterada / _apagada).
 import re
 from typing import Annotated, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+import numpy as np
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.modules.auth import PERFIS_CURADORIA, PERFIS_CURADORIA_ESCRITA, obter_usuario_atual
 from app.modules.compartilhamentos import CompartilhamentoImagem
 from app.modules.curation.common import _registrar_auditoria
 from app.modules.curations import Curation, DENTES_PERMANENTES, StatusCuradoria
+from app.modules.planos import PLANO_WORKSTATION, exigir_plano_minimo
 from app.modules.segmentacoes import (
     MAX_CARACTERES_MASCARA,
     MAX_CORTES_PINTADOS_POR_FICHA,
@@ -41,6 +44,7 @@ from app.modules.segmentacoes import (
     pixels_pintados,
     sanitizar_mascara,
 )
+from app.modules.segmentacoes_pessoais import SegmentacaoPessoal
 from app.modules.orthanc_references import OrthancReference
 from app.modules.segmentacao3d import (
     EstruturaGrandeDemais,
@@ -48,8 +52,12 @@ from app.modules.segmentacao3d import (
     FatiaPintada,
     GradeVolume,
     empacotar,
+    filtrar_por_hu,
+    lacunas_axiais_grandes,
     ler_mascara_png,
+    mascara_para_png_colorida,
     montar_volume,
+    reslice,
 )
 from app.modules.users import User, perfil_texto
 
@@ -73,6 +81,16 @@ def _validar_dente(valor: Optional[int]) -> Optional[int]:
     return valor
 
 
+# LIMIAR (21/12/2026): faixa de cinza/HU. Bem larga para caber TC (HU, negativos)
+# e cinza bruto; o min tem de ser <= max quando os dois vêm.
+Limiar = Annotated[float, Field(ge=-100000, le=100000)]
+
+
+def _validar_faixa_limiar(lo: Optional[float], hi: Optional[float]) -> None:
+    if lo is not None and hi is not None and lo > hi:
+        raise ValueError("limiar_min não pode ser maior que limiar_max.")
+
+
 class SegmentacaoEntrada(BaseModel):
     nome: Nome
     dente: Optional[int] = None
@@ -81,11 +99,15 @@ class SegmentacaoEntrada(BaseModel):
     # tomografia (24/11/2026, recurso 8): o corte pintado; os dois juntos
     plano: Optional[Literal["axial", "sagital", "coronal"]] = None
     corte: Optional[int] = Field(default=None, ge=0, le=100000)
+    # precisão semiautomática: faixa de cinza/HU que define a estrutura
+    limiar_min: Optional[Limiar] = None
+    limiar_max: Optional[Limiar] = None
 
     @model_validator(mode="after")
     def _plano_e_corte_juntos(self):
         if (self.plano is None) != (self.corte is None):
             raise ValueError("Informe o plano e o corte juntos (pintura na tomografia).")
+        _validar_faixa_limiar(self.limiar_min, self.limiar_max)
         return self
 
     @field_validator("cor")
@@ -105,6 +127,16 @@ class SegmentacaoAlteracao(BaseModel):
     sem_dente: bool = False  # tira o dente (dente=None sozinho significa "nao mudar")
     cor: Optional[Cor] = None
     mascara: Optional[Mascara] = None
+    # precisão semiautomática: altera a faixa de limiar. 'sem_limiar' tira o limiar
+    # (voltar a contar toda a área). limiar_min/max sozinhos: "não mudar" se nulos.
+    limiar_min: Optional[Limiar] = None
+    limiar_max: Optional[Limiar] = None
+    sem_limiar: bool = False
+
+    @model_validator(mode="after")
+    def _faixa(self):
+        _validar_faixa_limiar(self.limiar_min, self.limiar_max)
+        return self
 
     @field_validator("cor")
     @classmethod
@@ -170,6 +202,8 @@ def _saida(s: SegmentacaoCuradoria) -> dict:
         "mascara": mascara_para_exibir(s.mascara),
         "plano": s.plano,
         "corte": s.corte,
+        "limiar_min": s.limiar_min,
+        "limiar_max": s.limiar_max,
         "atualizado_em": s.atualizado_em.isoformat() if s.atualizado_em else None,
     }
 
@@ -212,7 +246,10 @@ def _origem_paciente(g) -> list[float] | None:
     return [ipp[0] * fator, ipp[1] * fator, float(g.z_inicial)]  # z_inicial ja calibrado (BUG-02)
 
 
-def _grade_da_tomografia(db: Session, ficha: Curation) -> tuple[GradeVolume, list[float] | None]:
+def _grade_da_tomografia(db: Session, ficha: Curation):
+    """Devolve (geometria, grade de voxels, origem no paciente) da tomografia da
+    ficha. A geometria `g` é necessária para carregar o HU real (filtro por
+    limiar); a grade e a origem, para montar/posicionar o volume da estrutura."""
     # importado aqui: a reconstrucao puxa pydicom/numpy e o cliente do Orthanc
     from app.modules.reconstrucao import fonte
 
@@ -223,7 +260,91 @@ def _grade_da_tomografia(db: Session, ficha: Curation) -> tuple[GradeVolume, lis
         g = fonte.geometria(ref.orthanc_id)
     except ValueError as erro:  # nao e tomografia
         raise HTTPException(status_code=422, detail=str(erro)) from erro
-    return GradeVolume(cortes=len(g.ids), linhas=g.linhas, colunas=g.colunas, espacamento=g.espacamento), _origem_paciente(g)
+    grade = GradeVolume(cortes=len(g.ids), linhas=g.linhas, colunas=g.colunas, espacamento=g.espacamento)
+    return g, grade, _origem_paciente(g)
+
+
+def _limiar_efetivo(linhas) -> tuple[float | None, float | None]:
+    """A faixa de limiar (HU) EFETIVA da estrutura: a do corte pintado mais
+    recente que a definiu (mesma lógica da cor, que usa a do último corte).
+    Nenhum corte com limiar => (None, None) e nada é filtrado."""
+    for s in reversed(linhas):
+        if s.limiar_min is not None or s.limiar_max is not None:
+            return s.limiar_min, s.limiar_max
+    return None, None
+
+
+def _aplicar_limiar_hu(g, mascara, limiar_min: float | None, limiar_max: float | None):
+    """OPÇÃO A (21/12/2026): refina a MÁSCARA volumétrica mantendo só os voxels
+    com HU na faixa. Carrega o HU real APENAS na caixa da estrutura (econômico) e
+    só quando há faixa — sem faixa, devolve a máscara como está, sem tocar no
+    Orthanc. A pintura do curador não muda; o filtro vale para o volume/3D/série
+    derivada. Ergue ValueError do carregamento (tomografia inválida) para o
+    chamador tratar como 422."""
+    if limiar_min is None and limiar_max is None:
+        return mascara
+    from app.modules.reconstrucao import fonte
+
+    plano_xy = mascara.any(axis=0)  # extensão (linha, coluna) somando todos os cortes
+    ys, xs = np.nonzero(plano_xy)
+    if ys.size == 0:
+        return mascara  # máscara vazia: nada a filtrar
+    _, linhas_n, colunas_n = mascara.shape
+    y0, y1 = int(ys.min()), int(ys.max()) + 1
+    x0, x1 = int(xs.min()), int(xs.max()) + 1
+    # carregar_volume exige janela de pelo menos 2 px em cada eixo
+    if y1 - y0 < 2:
+        y0, y1 = max(0, min(y0, linhas_n - 2)), max(2, min(y1, linhas_n))
+    if x1 - x0 < 2:
+        x0, x1 = max(0, min(x0, colunas_n - 2)), max(2, min(x1, colunas_n))
+    volume = fonte.carregar_volume(g, (y0, y1, x0, x1)).dados  # [cortes, y1-y0, x1-x0], escala do exame
+    janela = mascara[:, y0:y1, x0:x1]
+    # P1-02 (22/12/2026): o volume vem na ESCALA DO EXAME (TCFC muitas vezes não
+    # é HU). O usuário informa o limiar em HU, então convertemos o limiar para a
+    # escala do exame (valor = b + a*HU) antes de comparar — a mesma escala do
+    # visor. Sem isso, partes moles (HU baixo) passavam pelo filtro.
+    a, b, _em_hu = fonte.escala_do_exame(g)
+    lim_min_exame = None if limiar_min is None else b + a * limiar_min
+    lim_max_exame = None if limiar_max is None else b + a * limiar_max
+    filtrada = filtrar_por_hu(janela, volume, lim_min_exame, lim_max_exame)
+    saida = np.zeros_like(mascara)
+    saida[:, y0:y1, x0:x1] = filtrada
+    return saida
+
+
+def _aviso_lacunas(fatias, grade, interpolar: bool) -> str | None:
+    """P1-03 (22/12/2026): avisa quando há vãos grandes entre cortes axiais
+    pintados (distantes demais para interpolar). Nesses trechos o volume fica
+    sem preenchimento e a medida SUBESTIMA — melhor dizer do que calcular em
+    silêncio. Só vale com interpolação ligada (desligada, o usuário já sabe que
+    só conta o que pintou). None quando não há vão grande."""
+    if not interpolar:
+        return None
+    vaos = lacunas_axiais_grandes(fatias, grade)
+    if not vaos:
+        return None
+    return (
+        f"Atenção: {len(vaos)} vão(s) grande(s) entre cortes axiais pintados, distantes "
+        "demais para interpolar com segurança. Esses trechos ficam sem preenchimento, "
+        "então o volume provavelmente SUBESTIMA o real. Pinte cortes intermediários "
+        "para uma medida confiável."
+    )
+
+
+def _linhas_pintura(db: Session, ficha: Curation, alvo: str, usuario: User, pessoal: bool):
+    """As pinturas (cortes) da estrutura `alvo` na camada escolhida:
+    - pessoal=False: camada OFICIAL (curadoria), o que todos veem;
+    - pessoal=True: a camada PESSOAL do próprio usuário (uso próprio).
+    Mesma forma de dados (plano/corte/mascara), então a volumetria é idêntica."""
+    modelo = SegmentacaoPessoal if pessoal else SegmentacaoCuradoria
+    q = db.query(modelo).filter(
+        modelo.curation_id == ficha.id,
+        modelo.plano.isnot(None),
+        func.lower(func.trim(modelo.nome)) == alvo,
+    )
+    if pessoal:
+        q = q.filter(modelo.usuario_id == usuario.id)
+    return q.order_by(modelo.id).all()
 
 
 @router.get("/ficha/{curation_id}/estrutura3d")
@@ -231,6 +352,7 @@ def estrutura_3d(
     curation_id: int,
     nome: Annotated[str, Query(min_length=1, max_length=60)],
     interpolar: bool = True,
+    pessoal: bool = False,
     usuario: User = Depends(obter_usuario_atual),
     db: Session = Depends(get_db),
 ):
@@ -242,30 +364,24 @@ def estrutura_3d(
     So leitura: nada e gravado e a tomografia original nao muda. Quem ve:
     as mesmas pessoas que veem a pintura (_pode_ver).
     """
+    # 21/12/2026: a volumetria/3D faz parte da Estação profissional (plano Workstation).
+    exigir_plano_minimo(usuario, PLANO_WORKSTATION, "volumetria")
     ficha = _ficha(db, curation_id)
     if not _pode_ver(db, usuario, ficha):
         raise HTTPException(status_code=404, detail="Ficha não encontrada.")
     alvo = nome.strip().lower()
-    linhas = (
-        db.query(SegmentacaoCuradoria)
-        .filter(
-            SegmentacaoCuradoria.curation_id == ficha.id,
-            SegmentacaoCuradoria.plano.isnot(None),
-            func.lower(func.trim(SegmentacaoCuradoria.nome)) == alvo,
-        )
-        .order_by(SegmentacaoCuradoria.id)
-        .all()
-    )
+    linhas = _linhas_pintura(db, ficha, alvo, usuario, pessoal)
     if not linhas:
         raise HTTPException(status_code=404, detail="Estrutura não encontrada nesta tomografia.")
-    grade, origem_paciente = _grade_da_tomografia(db, ficha)
+    g, grade, origem_paciente = _grade_da_tomografia(db, ficha)
     try:
         fatias = [FatiaPintada(plano=s.plano or "", corte=int(s.corte or 0), mascara=ler_mascara_png(s.mascara)) for s in linhas]
         volume = montar_volume(fatias, grade, interpolar=interpolar)
+        volume = _aplicar_limiar_hu(g, volume, *_limiar_efetivo(linhas))
         pacote = empacotar(volume, grade)
     except (EstruturaVazia, EstruturaGrandeDemais) as erro:
         raise HTTPException(status_code=422, detail=str(erro)) from erro
-    except ValueError as erro:  # corte fora da tomografia (pintura antiga)
+    except ValueError as erro:  # corte fora da tomografia (pintura antiga) ou HU não carregável
         raise HTTPException(status_code=422, detail=f"Pintura incompatível com esta tomografia: {erro}") from erro
     planos: dict[str, int] = {}
     for s in linhas:
@@ -280,8 +396,232 @@ def estrutura_3d(
         # onde o grid comeca no sistema do paciente (mm): a Estacao soma
         # origem_mm a este ponto para por o 3D sobre o volume (None: nao sobrepor)
         "grade_paciente_mm": origem_paciente,
+        "aviso": _aviso_lacunas(fatias, grade, interpolar),
         **pacote,
     }
+
+
+@router.get("/ficha/{curation_id}/estrutura-volume")
+def volume_da_estrutura(
+    curation_id: int,
+    nome: Annotated[str, Query(min_length=1, max_length=60)],
+    interpolar: bool = True,
+    pessoal: bool = False,
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """Volume (mm3 e cm3) da estrutura pintada, de forma LEVE (sem o 3D pesado),
+    para ver o volume sem abrir a tela 3D. 20/12/2026 (C-3) — uso de ENSINO E
+    PESQUISA. Gateado por RECURSO_VOLUMETRIA_ESTRUTURA (pode ser desligado no
+    Radix). So leitura; nao muda a tomografia original."""
+    if not settings.RECURSO_VOLUMETRIA_ESTRUTURA:
+        raise HTTPException(status_code=404, detail="Recurso de volumetria indisponível no momento.")
+    # 21/12/2026: volumetria é da Estação profissional (plano Workstation).
+    exigir_plano_minimo(usuario, PLANO_WORKSTATION, "volumetria")
+    ficha = _ficha(db, curation_id)
+    if not _pode_ver(db, usuario, ficha):
+        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+    alvo = nome.strip().lower()
+    linhas = _linhas_pintura(db, ficha, alvo, usuario, pessoal)
+    if not linhas:
+        raise HTTPException(status_code=404, detail="Estrutura não encontrada nesta tomografia.")
+    g, grade, _ = _grade_da_tomografia(db, ficha)
+    try:
+        fatias = [FatiaPintada(plano=s.plano or "", corte=int(s.corte or 0), mascara=ler_mascara_png(s.mascara)) for s in linhas]
+        volume = montar_volume(fatias, grade, interpolar=interpolar)
+        volume = _aplicar_limiar_hu(g, volume, *_limiar_efetivo(linhas))
+    except (EstruturaVazia, EstruturaGrandeDemais) as erro:
+        raise HTTPException(status_code=422, detail=str(erro)) from erro
+    except ValueError as erro:  # pintura antiga incompativel ou HU não carregável
+        raise HTTPException(status_code=422, detail=f"Pintura incompatível com esta tomografia: {erro}") from erro
+    dz, dy, dx = grade.espacamento
+    mm3 = round(float(volume.sum()) * dx * dy * dz, 1)
+    return {
+        "curation_id": ficha.id,
+        "nome": linhas[0].nome,
+        "interpolado": interpolar,
+        "volume_mm3": mm3,
+        "volume_cm3": round(mm3 / 1000.0, 3),
+        "uso": "ensino_pesquisa",
+        "aviso": _aviso_lacunas(fatias, grade, interpolar),
+    }
+
+
+_PLANOS_RESLICE = ("axial", "sagital", "coronal")
+
+
+@router.get("/ficha/{curation_id}/estrutura-reslice")
+def estrutura_reslice(
+    curation_id: int,
+    nome: Annotated[str, Query(min_length=1, max_length=60)],
+    plano: Annotated[str, Query(min_length=1, max_length=10)],
+    corte: Annotated[int, Query(ge=0, le=100000)],
+    interpolar: bool = True,
+    pessoal: bool = False,
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """MODO PAINT DA ESTAÇÃO (21/12/2026): devolve a SECÇÃO da estrutura pintada
+    `nome` no (plano, corte), como PNG RGBA (cor da estrutura, transparente fora),
+    para sobrepor na vista daquele plano. É o que faz a pintura "aparecer nos
+    outros planos". Só leitura; a tomografia não muda. Recurso do plano
+    Workstation (volumetria). Quem vê: quem vê a pintura (_pode_ver)."""
+    exigir_plano_minimo(usuario, PLANO_WORKSTATION, "volumetria")
+    if plano not in _PLANOS_RESLICE:
+        raise HTTPException(status_code=422, detail="Plano inválido (use axial, sagital ou coronal).")
+    ficha = _ficha(db, curation_id)
+    if not _pode_ver(db, usuario, ficha):
+        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+    alvo = nome.strip().lower()
+    linhas = _linhas_pintura(db, ficha, alvo, usuario, pessoal)
+    cor = linhas[-1].cor if linhas else None
+    # OPÇÃO A: o reslice AO VIVO mostra a pintura como está (o limiar refina só o
+    # volume/3D, não o rabisco na tela). Por isso aqui NÃO aplicamos o filtro HU.
+    _g, grade, _ = _grade_da_tomografia(db, ficha)
+    try:
+        if linhas:
+            fatias = [FatiaPintada(plano=s.plano or "", corte=int(s.corte or 0), mascara=ler_mascara_png(s.mascara)) for s in linhas]
+            vol = montar_volume(fatias, grade, interpolar=interpolar)
+        else:
+            vol = np.zeros((grade.cortes, grade.linhas, grade.colunas), dtype=bool)
+        secao = reslice(vol, plano, corte)
+    except ValueError as erro:
+        raise HTTPException(status_code=422, detail=f"Corte incompatível com esta tomografia: {erro}") from erro
+    png = mascara_para_png_colorida(secao, cor)
+    # sem cache do navegador: a secção muda a cada pincelada
+    return Response(
+        content=png,
+        media_type="image/png",
+        headers={
+            "Cache-Control": "no-store",
+            "Content-Disposition": f'inline; filename="radix-imago-{ficha.id}-reslice.png"',
+        },
+    )
+
+
+def _geometria_e_ref(db: Session, ficha: Curation):
+    """A geometria (cortes em ordem espacial) + a OrthancReference da tomografia."""
+    from app.modules.reconstrucao import fonte
+
+    ref = db.query(OrthancReference).filter(OrthancReference.id == ficha.orthanc_reference_id).first()
+    if not ref:
+        raise HTTPException(status_code=404, detail="Imagem não encontrada.")
+    try:
+        g = fonte.geometria(ref.orthanc_id)
+    except ValueError as erro:  # nao e tomografia
+        raise HTTPException(status_code=422, detail=str(erro)) from erro
+    return g, ref
+
+
+class PedidoEstruturaDerivada(BaseModel):
+    nome: str = Field(..., min_length=1, max_length=60)
+    interpolar: bool = True
+    pessoal: bool = False
+
+
+def _derivar_serie_estrutura(db: Session, usuario: User, curation_id: int,
+                             pedido: PedidoEstruturaDerivada, *, extrair: bool) -> dict:
+    """
+    Núcleo comum da SUBTRAÇÃO e da EXTRAÇÃO (C-3, ENSINO E PESQUISA): gera na
+    PASTA pessoal uma série derivada da tomografia a partir da estrutura pintada
+    `nome`, gateada por RECURSO_VOLUMETRIA_ESTRUTURA (desligável no Radix; por
+    ora só para testes). A tomografia ORIGINAL não muda. Quem pode: quem vê a
+    pintura e pode abrir a tomografia (_pode_ver). A série nova é
+    DERIVED/SECONDARY, referenciando a original.
+    - extrair=False -> "sem a estrutura" (estrutura virada para ar; o resto fica)
+    - extrair=True  -> "só a estrutura" (HU reais dentro; ar fora)
+    """
+    if not settings.RECURSO_VOLUMETRIA_ESTRUTURA:
+        raise HTTPException(status_code=404, detail="Recurso de volumetria indisponível no momento.")
+    # 21/12/2026: subtração/extração são da Estação profissional (plano Workstation).
+    exigir_plano_minimo(usuario, PLANO_WORKSTATION, "volumetria")
+    ficha = _ficha(db, curation_id)
+    if not _pode_ver(db, usuario, ficha):
+        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+    alvo = pedido.nome.strip().lower()
+    pessoal = pedido.pessoal
+    linhas = _linhas_pintura(db, ficha, alvo, usuario, pessoal)
+    if not linhas:
+        raise HTTPException(status_code=404, detail="Estrutura não encontrada nesta tomografia.")
+
+    # importados aqui: a pasta pessoal e a reconstrução puxam pydicom/numpy/Orthanc
+    from app.modules.pasta import PastaItem
+    from app.modules.pasta_router import _auditar, _conferir_espaco, _estudo_privado
+    from app.modules.reconstrucao.router import TRAVA, gerar_serie_extraida, gerar_serie_subtraida
+
+    g, ref = _geometria_e_ref(db, ficha)
+    grade = GradeVolume(cortes=len(g.ids), linhas=g.linhas, colunas=g.colunas, espacamento=g.espacamento)
+    try:
+        fatias = [FatiaPintada(plano=s.plano or "", corte=int(s.corte or 0), mascara=ler_mascara_png(s.mascara)) for s in linhas]
+        mascara = montar_volume(fatias, grade, interpolar=pedido.interpolar)
+    except (EstruturaVazia, EstruturaGrandeDemais) as erro:
+        raise HTTPException(status_code=422, detail=str(erro)) from erro
+    except ValueError as erro:  # pintura antiga incompativel com a tomografia
+        raise HTTPException(status_code=422, detail=f"Pintura incompatível com esta tomografia: {erro}") from erro
+    if not mascara.any():
+        raise HTTPException(status_code=422, detail="A estrutura pintada está vazia.")
+
+    nome = linhas[0].nome
+    tipo = "extracao" if extrair else "subtracao"
+    acao = "pasta_extracao_estrutura" if extrair else "pasta_subtracao_estrutura"
+    gerar = gerar_serie_extraida if extrair else gerar_serie_subtraida
+    _conferir_espaco(db, usuario)
+    if not TRAVA.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail="Há outra reconstrução em andamento no servidor; tente de novo em instantes.")
+    try:
+        estudo_uid, numero = _estudo_privado(db, usuario, ref)
+        serie_origem = ref.series_instance_uid or getattr(g.primeiro, "SeriesInstanceUID", "")
+        try:
+            r = gerar(g, mascara, nome, numero, estudo_uid, serie_origem)
+        except ValueError as erro:
+            raise HTTPException(status_code=422, detail=str(erro)) from erro
+        item = PastaItem(
+            usuario_id=usuario.id, orthanc_reference_id=ref.id, estudo_origem_uid=ref.study_instance_uid,
+            estudo_uid=estudo_uid, serie_uid=r.serie_uid, numero_serie=numero, tipo=tipo,
+            nome=nome,
+            parametros={
+                "estrutura": nome, "cortes_alterados": r.cortes_alterados,
+                "total_cortes": r.total_cortes, "interpolado": pedido.interpolar, "uso": "ensino_pesquisa",
+            },
+            total_imagens=len(r.instancias), bytes=r.bytes_gravados, instancias_orthanc=r.instancias,
+        )
+        db.add(item)
+        rotulo = "só a estrutura" if extrair else "sem a estrutura"
+        _auditar(db, usuario, acao, ref.id,
+                 f"Série {rotulo} '{nome}' salva na pasta pessoal (ensino/pesquisa): "
+                 f"{r.total_cortes} cortes, estrutura presente em {r.cortes_alterados}.")
+        db.commit()
+        db.refresh(item)
+        return {
+            "curation_id": ficha.id, "serie_uid": r.serie_uid, "total_cortes": r.total_cortes,
+            "cortes_alterados": r.cortes_alterados, "item_id": item.id, "uso": "ensino_pesquisa",
+        }
+    finally:
+        TRAVA.release()
+
+
+@router.post("/ficha/{curation_id}/subtrair-estrutura", status_code=201)
+def subtrair_estrutura(
+    curation_id: int,
+    pedido: PedidoEstruturaDerivada,
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """SÉRIE SEM A ESTRUTURA (C-3): estrutura pintada virada para ar; o resto
+    fica. Para ver/medir "o resto". Ver _derivar_serie_estrutura."""
+    return _derivar_serie_estrutura(db, usuario, curation_id, pedido, extrair=False)
+
+
+@router.post("/ficha/{curation_id}/extrair-estrutura", status_code=201)
+def extrair_estrutura(
+    curation_id: int,
+    pedido: PedidoEstruturaDerivada,
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """SÉRIE SÓ DA ESTRUTURA (C-3): mantém as HU reais dentro da estrutura
+    pintada e vira para ar tudo fora. Ver _derivar_serie_estrutura."""
+    return _derivar_serie_estrutura(db, usuario, curation_id, pedido, extrair=True)
 
 
 @router.post("/ficha/{curation_id}", status_code=201)
@@ -315,6 +655,7 @@ def criar(
         curation_id=ficha.id, nome=dados.nome.strip(), dente=dados.dente, cor=dados.cor,
         mascara=png, largura=largura, altura=altura, criado_por_id=usuario.id,
         plano=dados.plano, corte=dados.corte,
+        limiar_min=dados.limiar_min, limiar_max=dados.limiar_max,
     )
     db.add(nova)
     db.flush()
@@ -363,6 +704,17 @@ def alterar(
         png, largura, altura = _sanitizar(dados.mascara)
         s.mascara, s.largura, s.altura = png, largura, altura
         mudou.append(f"pintura ({pixels_pintados(png)} pixels)")
+    if dados.sem_limiar:
+        if s.limiar_min is not None or s.limiar_max is not None:
+            s.limiar_min, s.limiar_max = None, None
+            mudou.append("limiar removido")
+    else:
+        if dados.limiar_min is not None and dados.limiar_min != s.limiar_min:
+            s.limiar_min = dados.limiar_min
+            mudou.append("limiar_min")
+        if dados.limiar_max is not None and dados.limiar_max != s.limiar_max:
+            s.limiar_max = dados.limiar_max
+            mudou.append("limiar_max")
     if mudou:
         _registrar_auditoria(
             db, usuario.id, "segmentacao_alterada", ficha.id, "sucesso",

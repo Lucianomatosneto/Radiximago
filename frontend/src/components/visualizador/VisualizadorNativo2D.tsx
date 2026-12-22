@@ -127,6 +127,12 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   // 16/12/2026 (pedido do Luciano): a barra pode ser RECOLHIDA inteira quando
   // estiver atrapalhando a imagem; sobra so um pequeno punho no canto
   const [barraRecolhida, setBarraRecolhida] = useState(false)
+  // 20/12/2026 (pedido do Luciano): BARRA DE ROLAGEM dos cortes, para passar as
+  // imagens da tomografia/ressonancia (alem da roda do mouse). total=1 => imagem
+  // unica (radiografia): a barra nao aparece.
+  const [totalCortes, setTotalCortes] = useState(1)
+  const [corteAtual, setCorteAtual] = useState(0)
+  const cancelarCorte = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     let cancelado = false
@@ -147,6 +153,11 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
         setVisorAtivo(visor)
         visor.aplicarFerramenta('janela')
         setFerramenta('janela')
+        // barra de rolagem dos cortes: estado inicial + acompanha a roda do mouse
+        setTotalCortes(visor.totalCortes())
+        setCorteAtual(visor.corteAtual())
+        cancelarCorte.current?.()
+        cancelarCorte.current = visor.assinarCorte((i) => setCorteAtual(i))
         setCarregando(false)
       } catch {
         if (!cancelado) {
@@ -157,6 +168,8 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
     })()
     return () => {
       cancelado = true
+      cancelarCorte.current?.()
+      cancelarCorte.current = null
       visorRef.current?.destruir()
       visorRef.current = null
       setVisorAtivo(null)
@@ -238,7 +251,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   }), [registrarAcao])
 
   return (
-    <div className={`relative h-full w-full bg-black ${className ?? ''}`} data-testid="visor-nativo-2d">
+    <div className={`relative w-full bg-black ${className ?? 'h-full'}`} data-testid="visor-nativo-2d">
       {/* barra de ferramentas HORIZONTAL no canto superior DIREITO (o esquerdo e
           usado pela caixa de dados sobreposta da Curadoria). 16/12/2026 (lote 4):
           ganhou inverter cores e restaurar. */}
@@ -351,6 +364,27 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
 
       {/* onde o Cornerstone desenha */}
       <div ref={areaRef} className="h-full w-full" />
+
+      {/* BARRA DE ROLAGEM dos cortes (tomografia/ressonancia): slider vertical na
+          borda direita, centralizado, abaixo da barra de ferramentas. So aparece
+          quando ha mais de um corte. A roda do mouse continua passando os cortes
+          e a barra acompanha (assinarCorte). */}
+      {totalCortes > 1 && (
+        <div className="pointer-events-none absolute right-2 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-1">
+          <span className="rounded bg-black/70 px-1 py-0.5 text-[10px] tabular-nums text-white/85">{corteAtual + 1}/{totalCortes}</span>
+          <input
+            type="range"
+            min={0}
+            max={totalCortes - 1}
+            value={corteAtual}
+            onChange={(e) => { const i = Number(e.target.value); setCorteAtual(i); visorRef.current?.irParaCorte(i) }}
+            aria-label={t('cortesBarra', { atual: corteAtual + 1, total: totalCortes })}
+            title={t('cortes')}
+            className="pointer-events-auto h-44 cursor-pointer accent-sky-500"
+            style={{ writingMode: 'vertical-lr', direction: 'rtl' }}
+          />
+        </div>
+      )}
 
       {/* estruturas pintadas pelo curador (coloridas), acompanhando zoom/mover */}
       {mostrarSegmentacoes && segmentacoes && segmentacoes.length > 0 && (

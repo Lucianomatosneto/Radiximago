@@ -65,6 +65,9 @@ class Instituicao(Base):
     criada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
     aprovada_por_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     aprovada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # 21/12/2026 (DECISAO_planos_3_niveis_workstation): INSTITUICAO PARCEIRA ->
+    # seus membros pagam metade no plano Workstation. Marcada pelo admin do Radix.
+    parceira: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
 
 
 class PedidoInstituicao(Base):

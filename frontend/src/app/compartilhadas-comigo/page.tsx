@@ -13,7 +13,7 @@ import { BotaoPintura, usePinturaNaGrade } from '../../components/segmentacao/Pi
 import VisualizadorSequencial, { type ItemSequencia } from '../../components/VisualizadorSequencial'
 import VisualizacaoSelecionadas from '../../components/visualizacao/VisualizacaoSelecionadas'
 import ResponderCompartilhamento from '../../components/compartilhar/ResponderCompartilhamento'
-import { MenuSalvarComo, MenuSalvarMinhasImagens } from '../../components/impressao/MenuSalvar'
+import { BotaoSalvar, MenuSalvarMinhasImagens } from '../../components/impressao/MenuSalvar'
 import { useDescricaoCuradoria } from '../../lib/descricaoCuradoria'
 import { proporcaoValida } from '../../lib/proporcao'
 import { calcularAmpliacao, type Ampliacao } from '../../lib/ampliacaoGrade'
@@ -22,6 +22,7 @@ import SecaoEnvios from '../../components/envios/SecaoEnvios'
 import GradeEnvios from '../../components/envios/GradeEnvios'
 import FiltroTipoRadiografia from '../../components/FiltroTipoRadiografia'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
+import { planoPeloMenos } from '../../lib/sessao'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 import ListaPranchasRecebidas from '../../components/compartilhar/ListaPranchasRecebidas'
 import CabecalhoTela from '../../components/layout/CabecalhoTela'
@@ -43,12 +44,15 @@ import { Share2 } from 'lucide-react'
 interface Recebida {
   id: number
   curation_id: number
+  orthanc_reference_id?: number
   remetente_nome: string
   mensagem: string | null
   compartilhado_em: string | null
   novo: boolean
   quantidade_anotacoes: number
   tipo_radiografia: string | null
+  /** nº real de cortes do exame (1 = 2D; >1 = volume) - decide o visor */
+  cortes?: number | null
   /** quem compartilhou permitiu responder? (22/11/2026) */
   permite_resposta?: boolean
   achado_principal: string | null
@@ -130,12 +134,17 @@ export default function CompartilhadasComigoPage() {
   const [analisa, setAnalisa] = useState(false)
   // curador/administrador: pode calibrar as medidas da radiografia 2D (14/12/2026)
   const [podeCalibrar, setPodeCalibrar] = useState(false)
+  // 21/12/2026: paint = plano Pago; volumetria/3D = plano Workstation (equipe isenta).
+  const [podePintar, setPodePintar] = useState(false)
+  const [podeVolumetria, setPodeVolumetria] = useState(false)
 
   // sessao (Fase 3e): 401 -> login; sem conexao -> aviso + Tentar de novo
   const { semConexao, verificando, tentarDeNovo } = useVerificarSessao((sessao) => {
     // ponto 14 (29/11/2026): o pesquisador tambem analisa as fotos de estudantes
     setAnalisa(['professor', 'curador', 'pesquisador'].includes(sessao.perfil))
     setPodeCalibrar(['curador', 'administrador'].includes(sessao.perfil))
+    setPodePintar(planoPeloMenos(sessao, 'pago'))
+    setPodeVolumetria(planoPeloMenos(sessao, 'workstation'))
     void carregar()
   })
 
@@ -254,9 +263,11 @@ export default function CompartilhadasComigoPage() {
 
   const paraVisualizador = (i: Recebida, numero: number): ItemSequencia => ({
     curation_id: i.curation_id,
+    orthanc_reference_id: i.orthanc_reference_id,
     numero,
     descricao_didatica: i.descricao_didatica,
     tipo_radiografia: i.tipo_radiografia,
+    cortes: i.cortes,
     viewer_url: i.viewer_url,
     achados_detalhe: i.achados_detalhe,
     alteracoes_observadas: i.alteracoes_observadas,
@@ -396,7 +407,7 @@ export default function CompartilhadasComigoPage() {
 
                   <div className="ml-auto flex flex-wrap items-center gap-1.5">
                     <MenuSalvarMinhasImagens grupos={gruposAcoes} enxuto soIcone={barraRolada} />
-                    <MenuSalvarComo grupos={gruposAcoes} enxuto soIcone={barraRolada} />
+                    <BotaoSalvar grupos={gruposAcoes} enxuto soIcone={barraRolada} />
                     {temSelecao && (
                       <button
                         type="button"
@@ -692,6 +703,8 @@ export default function CompartilhadasComigoPage() {
           itens={itensSelecionados}
           indiceInicial={visualizacao}
           podeCalibrar={podeCalibrar}
+          podePintar={podePintar}
+          podeVolumetria={podeVolumetria}
           onFechar={() => setVisualizacao(null)}
           onTrabalhar={(indice) => {
             setVisualizacao(null)

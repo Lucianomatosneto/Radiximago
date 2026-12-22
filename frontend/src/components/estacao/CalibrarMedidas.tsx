@@ -110,7 +110,11 @@ export default function CalibrarMedidas({
       ) : semEscalaFisica ? (
         <p role="alert" className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-2 py-1.5 text-[11px] leading-snug text-amber-100">{t('semEscala')}</p>
       ) : (
-        <p className="text-[11px] leading-snug text-slate-400">
+        // P1-04 (22/12/2026): a escala vem do arquivo e NÃO foi conferida. Em
+        // TCFC o pixel declarado costuma ser pouco confiável (medidas saíam ~3x
+        // erradas sem aviso). Mostramos como RESSALVA visível + calibração, sem
+        // inventar escala.
+        <p role="note" className="rounded-lg border border-amber-400/30 bg-amber-400/[0.07] px-2 py-1.5 text-[11px] leading-snug text-amber-100">
           {t('doArquivo', { mm: pixelArquivoMm ? numero(pixelArquivoMm, 3) : '—' })}
         </p>
       )}

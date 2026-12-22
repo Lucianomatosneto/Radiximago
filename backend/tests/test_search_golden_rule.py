@@ -83,3 +83,23 @@ def test_preview_e_email_recusam_ficha_nao_aprovada(client, criar_usuario, criar
         f"/search/{ficha.id}/send-email", headers=cabecalho_auth(token)
     )
     assert resposta_email.status_code == 404
+
+
+def test_search_item_traz_contagem_de_cortes_para_2d(client, criar_usuario, criar_ficha):
+    """
+    Cada item do /search traz `cortes` (numero REAL de cortes do exame) e
+    `em_volume`. Uma radiografia 2D tem cortes=1 e em_volume=False - o
+    frontend decide o visor (nativo 2D x Estacao) pela contagem, nao pelo
+    rotulo tipo_radiografia, para que uma tomografia de UM corte so deixe de
+    ser tratada como volume (17/12/2026).
+    """
+    usuario = criar_usuario(perfil=UserRole.estudante)
+    token = obter_token(client, usuario.email)
+    ficha = criar_ficha(status=StatusCuradoria.APROVADA.value, ativo=True)
+
+    resposta = client.get("/search?limit=200", headers=cabecalho_auth(token))
+
+    assert resposta.status_code == 200
+    item = next(i for i in resposta.json()["itens"] if i["curation_id"] == ficha.id)
+    assert item["cortes"] == 1
+    assert item["em_volume"] is False

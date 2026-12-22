@@ -23,7 +23,17 @@ from app.modules import segmentacao3d as s3
 from app.modules.curations import StatusCuradoria
 from app.modules.segmentacoes import SegmentacaoCuradoria
 from app.modules.users import UserRole
+from tests.conftest import cabecalho_auth, obter_token
 from tests.test_segmentacoes import _auth, _png
+
+
+def _auth_plano(client, db, criar_usuario, perfil, plano):
+    """Autentica um usuario de um perfil/plano específicos (a volumetria passou
+    a exigir o plano Workstation em 21/12/2026; equipe interna é isenta)."""
+    u = criar_usuario(perfil=perfil)
+    u.plano = plano
+    db.commit()
+    return cabecalho_auth(obter_token(client, u.email))
 
 GRADE = s3.GradeVolume(cortes=10, linhas=8, colunas=12, espacamento=(2.0, 0.5, 0.5))
 
@@ -162,25 +172,103 @@ def test_rota_devolve_o_volume_da_estrutura(client, db, criar_usuario, criar_fic
     assert [bool(sub2[z].any()) for z in range(sub2.shape[0])] == [False, True, False, False, True, False]
 
 
-def test_rota_estrutura_inexistente_e_acesso(client, criar_usuario, criar_ficha, tomografia_simulada):
+def test_rota_estrutura_inexistente_e_acesso(client, db, criar_usuario, criar_ficha, tomografia_simulada):
     ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
     h = _auth(client, criar_usuario)
     _pintar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6))
     assert client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Canal"}, headers=h).status_code == 404
-    # estudante nao ve pintura de ficha em analise: mesma resposta de "nao existe"
-    he = _auth(client, criar_usuario, UserRole.estudante)
+    # estudante (mesmo no Workstation) nao ve pintura de ficha em analise: 404
+    # (passa o cadeado de plano, cai na visibilidade). Sem Workstation seria 403.
+    he = _auth_plano(client, db, criar_usuario, UserRole.estudante, "workstation")
     assert client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36"}, headers=he).status_code == 404
     assert client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "x" * 61}, headers=h).status_code == 422
 
 
-def test_rota_estudante_ve_3d_da_ficha_aprovada(client, db, criar_usuario, criar_ficha, tomografia_simulada):
+def test_rota_estudante_workstation_ve_3d_da_ficha_aprovada(client, db, criar_usuario, criar_ficha, tomografia_simulada):
+    # 21/12/2026: a volumetria exige o plano Workstation. Um estudante COM esse
+    # plano vê o 3D de uma ficha aprovada (que ele pode abrir).
     ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
     h = _auth(client, criar_usuario)
     _pintar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6))
     ficha.status = StatusCuradoria.APROVADA.value
     db.commit()
-    he = _auth(client, criar_usuario, UserRole.estudante)
+    he = _auth_plano(client, db, criar_usuario, UserRole.estudante, "workstation")
     assert client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36"}, headers=he).status_code == 200
+
+
+def test_reslice_poe_a_seccao_no_lugar_certo_em_cada_plano():
+    # 21/12/2026 (modo paint da Estação): a secção do volume em cada plano é o
+    # inverso de fatia_no_grid (sagital/coronal com o z desvirado para a tela).
+    vol = np.zeros((10, 8, 12), dtype=bool)  # (cortes=z, linhas=y, colunas=x)
+    vol[3, 2, 5] = True
+    ax = s3.reslice(vol, "axial", 3)
+    assert ax.shape == (8, 12) and ax[2, 5] and ax.sum() == 1
+    sg = s3.reslice(vol, "sagital", 5)
+    assert sg.shape == (10, 8) and sg[10 - 1 - 3, 2] and sg.sum() == 1  # z de cima p/ baixo
+    co = s3.reslice(vol, "coronal", 2)
+    assert co.shape == (10, 12) and co[10 - 1 - 3, 5] and co.sum() == 1
+    # corte vazio -> nada; corte fora -> erro
+    assert s3.reslice(vol, "axial", 4).sum() == 0
+    with pytest.raises(ValueError):
+        s3.reslice(vol, "sagital", 99)
+
+
+def test_reslice_axial_bate_com_a_pintura_axial():
+    # pintar um corte axial e reslice no mesmo corte devolve a mesma marca
+    m = _m(8, 12, (2, 4, 5, 7))
+    vol = s3.montar_volume([s3.FatiaPintada("axial", 3, m)], GRADE)
+    secao = s3.reslice(vol, "axial", 3)
+    assert np.array_equal(secao, m)
+    assert s3.reslice(vol, "axial", 0).sum() == 0
+
+
+def test_mascara_para_png_colorida_e_transparente_fora():
+    m = np.zeros((4, 6), dtype=bool)
+    m[1, 2] = True
+    png = s3.mascara_para_png_colorida(m, "#56b4e9", alfa=150)
+    from PIL import Image as _Img
+    import io as _io
+    img = np.asarray(_Img.open(_io.BytesIO(png)).convert("RGBA"))
+    assert img.shape == (4, 6, 4)
+    assert tuple(img[1, 2]) == (86, 180, 233, 150)  # cor da estrutura
+    assert img[0, 0, 3] == 0  # fora = transparente
+
+
+def test_filtrar_por_hu_mantem_so_a_faixa():
+    # precisão semiautomática (opção A): resultado = (pintura) E (HU na faixa)
+    mascara = np.ones((2, 2, 3), dtype=bool)
+    hu = np.array([[[100, 500, 2000], [-10, 800, 1200]],
+                   [[0, 1600, 300], [50, 50, 50]]], dtype=np.int16)
+    # faixa [400, 1500]: ficam 500, 800, 1200 (dentro); caem 100, 2000, -10, 0, 1600, 300, 50...
+    r = s3.filtrar_por_hu(mascara, hu, 400, 1500)
+    assert r[0, 0, 1] and r[0, 1, 1] and r[0, 1, 2]  # 500, 800, 1200
+    assert not r[0, 0, 0] and not r[0, 0, 2] and not r[1, 0, 1]  # 100, 2000, 1600
+    assert int(r.sum()) == 3
+
+
+def test_filtrar_por_hu_limites_abertos_e_sem_faixa():
+    mascara = np.ones((1, 1, 4), dtype=bool)
+    hu = np.array([[[-100, 0, 500, 1500]]], dtype=np.int16)
+    # só mínimo: >= 0
+    assert int(s3.filtrar_por_hu(mascara, hu, 0, None).sum()) == 3
+    # só máximo: <= 500
+    assert int(s3.filtrar_por_hu(mascara, hu, None, 500).sum()) == 3
+    # sem faixa: devolve a máscara como está (o MESMO objeto, sem custo)
+    assert s3.filtrar_por_hu(mascara, hu, None, None) is mascara
+
+
+def test_filtrar_por_hu_so_na_pintura():
+    # fora da pintura nada entra, mesmo com HU na faixa
+    mascara = np.zeros((1, 1, 3), dtype=bool)
+    mascara[0, 0, 1] = True
+    hu = np.full((1, 1, 3), 1000, dtype=np.int16)
+    r = s3.filtrar_por_hu(mascara, hu, 500, 1500)
+    assert int(r.sum()) == 1 and r[0, 0, 1]
+
+
+def test_filtrar_por_hu_recusa_formas_diferentes():
+    with pytest.raises(ValueError, match="formas diferentes"):
+        s3.filtrar_por_hu(np.ones((2, 2), dtype=bool), np.ones((2, 3), dtype=np.int16), 0, 1)
 
 
 def test_origem_paciente_so_com_cortes_axiais_retos():
@@ -199,3 +287,229 @@ def test_origem_paciente_so_com_cortes_axiais_retos():
     del G.primeiro.ImageOrientationPatient
     assert _origem_paciente(G) is None
 
+
+
+def test_rota_volume_da_estrutura(client, db, criar_usuario, criar_ficha, tomografia_simulada):
+    # 20/12/2026 (C-3): volume leve (mm3/cm3) da estrutura pintada, sem o 3D pesado
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6))
+    _pintar(client, h, ficha.id, "Dente 36", "axial", 5, (4, 2, 8, 6))
+    r = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura-volume", params={"nome": " dente 36 "}, headers=h)
+    assert r.status_code == 200, r.text
+    j = r.json()
+    assert j["nome"] == "Dente 36"
+    assert j["uso"] == "ensino_pesquisa"
+    assert j["volume_mm3"] > 0
+    assert j["volume_cm3"] == round(j["volume_mm3"] / 1000.0, 3)
+    assert db.query(SegmentacaoCuradoria).count() == 2  # nada gravado alem das pinturas
+
+
+def _mock_hu(monkeypatch, valor):
+    """Simula fonte.carregar_volume devolvendo HU constante `valor` na janela
+    pedida (forma do recorte), para testar o filtro por limiar de ponta a ponta."""
+    from app.modules.reconstrucao import fonte
+
+    class _Vol:
+        def __init__(self, dados):
+            self.dados = dados
+
+    def _cv(g, recorte):
+        l0, l1, c0, c1 = recorte
+        return _Vol(np.full((len(g.ids), l1 - l0, c1 - c0), valor, dtype=np.int16))
+
+    monkeypatch.setattr(fonte, "carregar_volume", _cv)
+    # exame já em HU (a=1, b=0): o limiar em HU vale direto, como neste teste.
+    # P1-02 (22/12/2026): _aplicar_limiar_hu agora converte o limiar pela escala
+    # do exame; aqui simulamos um exame que já está em HU (identidade).
+    monkeypatch.setattr(fonte, "escala_do_exame", lambda g: (1.0, 0.0, True))
+
+
+def _pintar_limiar(client, h, ficha_id, nome, plano, corte, caixa, lo, hi):
+    corpo = {"nome": nome, "dente": 36, "cor": "#56b4e9",
+             "mascara": _png(largura=12, altura=8, caixa=caixa), "plano": plano, "corte": corte,
+             "limiar_min": lo, "limiar_max": hi}
+    assert client.post(f"/segmentacoes/ficha/{ficha_id}", json=corpo, headers=h).status_code == 201
+
+
+def test_volume_aplica_limiar_hu(client, db, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch):
+    # OPÇÃO A (21/12/2026): o limiar refina o VOLUME no cálculo (não a pintura).
+    # HU todo na faixa -> volume cheio; HU todo fora -> volume zera. A pintura
+    # gravada (máscara) não muda em nenhum dos casos.
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar_limiar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6), 500, 1500)
+    url = f"/segmentacoes/ficha/{ficha.id}/estrutura-volume"
+
+    _mock_hu(monkeypatch, 1000)  # dentro de [500, 1500]
+    cheio = client.get(url, params={"nome": "Dente 36"}, headers=h).json()["volume_mm3"]
+    assert cheio > 0
+
+    _mock_hu(monkeypatch, 0)  # fora da faixa -> nada sobra
+    vazio = client.get(url, params={"nome": "Dente 36"}, headers=h).json()["volume_mm3"]
+    assert vazio == 0.0
+
+    # a pintura em si (máscara gravada) continua intacta
+    assert db.query(SegmentacaoCuradoria).count() == 1
+
+
+def test_volume_tcfc_converte_limiar_de_hu_para_a_escala_do_exame(
+    client, db, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch
+):
+    # P1-02 (22/12/2026): numa TCFC o volume NÃO está em HU (ex.: HU ≈ valor-1000).
+    # O usuário informa o limiar em HU; o filtro converte para a escala do exame.
+    # Antes, 1131 do aparelho (≈131 HU) era comparado como 1131 contra [300,3071]
+    # e passava (bug). Agora é convertido e corretamente EXCLUÍDO; já um voxel de
+    # ~1000 HU (valor 2000) é mantido.
+    from app.modules.reconstrucao import fonte
+
+    class _Vol:
+        def __init__(self, dados):
+            self.dados = dados
+
+    def _mock_tcfc(valor_exame):
+        def _cv(g, recorte):
+            l0, l1, c0, c1 = recorte
+            return _Vol(np.full((len(g.ids), l1 - l0, c1 - c0), valor_exame, dtype=np.int16))
+        monkeypatch.setattr(fonte, "carregar_volume", _cv)
+        # escala TCFC: valor = 1000 + 1*HU  (a=1, b=1000, não-HU)
+        monkeypatch.setattr(fonte, "escala_do_exame", lambda g: (1.0, 1000.0, False))
+
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar_limiar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6), 300, 3071)
+    url = f"/segmentacoes/ficha/{ficha.id}/estrutura-volume"
+
+    _mock_tcfc(1131)  # ≈131 HU -> abaixo de 300 HU -> excluído
+    assert client.get(url, params={"nome": "Dente 36"}, headers=h).json()["volume_mm3"] == 0.0
+
+    _mock_tcfc(2000)  # ≈1000 HU -> dentro de [300, 3071] -> mantido
+    assert client.get(url, params={"nome": "Dente 36"}, headers=h).json()["volume_mm3"] > 0
+
+
+def test_3d_zera_com_limiar_fora_da_faixa(client, db, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch):
+    # estrutura3d: se o limiar derruba todos os voxels, a estrutura fica vazia (422)
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar_limiar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6), 500, 1500)
+    _mock_hu(monkeypatch, 0)  # tudo fora
+    r = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36"}, headers=h)
+    assert r.status_code == 422
+    _mock_hu(monkeypatch, 1000)  # tudo dentro -> volta a ter 3D
+    assert client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36"}, headers=h).status_code == 200
+
+
+def test_reslice_ignora_o_limiar(client, db, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch):
+    # OPÇÃO A: o reslice AO VIVO mostra a pintura crua (não aplica o filtro),
+    # então não chama carregar_volume nem some com a estrutura.
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar_limiar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6), 500, 1500)
+
+    from app.modules.reconstrucao import fonte
+
+    def _boom(*a, **k):  # se o reslice tentar HU, o teste falha
+        raise AssertionError("o reslice não deve carregar HU (opção A)")
+
+    monkeypatch.setattr(fonte, "carregar_volume", _boom)
+    r = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura-reslice",
+                   params={"nome": "Dente 36", "plano": "axial", "corte": 2}, headers=h)
+    assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+
+
+def test_volume_gateado_pela_chave_desligada(client, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch):
+    # com a chave RECURSO_VOLUMETRIA_ESTRUTURA desligada, o recurso some (404)
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "RECURSO_VOLUMETRIA_ESTRUTURA", False)
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6))
+    r = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura-volume", params={"nome": "Dente 36"}, headers=h)
+    assert r.status_code == 404
+
+
+def _pintar_pessoal(client, h, ficha_id, nome, corte, caixa):
+    corpo = {"nome": nome, "dente": 36, "cor": "#56b4e9", "mascara": _png(largura=12, altura=8, caixa=caixa), "plano": "axial", "corte": corte}
+    r = client.post(f"/segmentacoes-pessoais/ficha/{ficha_id}", json=corpo, headers=h)
+    assert r.status_code == 201, r.text
+
+
+def test_endpoint_reslice_mostra_a_estrutura_nos_tres_planos(client, db, criar_usuario, criar_ficha, tomografia_simulada):
+    # 21/12/2026 (modo paint da Estação): pinta um corte axial e pede a secção
+    # da estrutura em cada plano — PNG com pixels no plano certo.
+    import io as _io
+    import numpy as _np
+    from PIL import Image as _Img
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)  # curador (equipe, isenta do plano)
+    _pintar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6))
+
+    def secao(plano, corte):
+        r = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura-reslice",
+                       params={"nome": "Dente 36", "plano": plano, "corte": corte}, headers=h)
+        assert r.status_code == 200, r.text
+        assert r.headers["content-type"] == "image/png"
+        return _np.asarray(_Img.open(_io.BytesIO(r.content)).convert("RGBA"))
+
+    # no corte axial pintado há pixels; num corte axial vazio, nada
+    assert secao("axial", 2)[..., 3].sum() > 0
+    assert secao("axial", 0)[..., 3].sum() == 0
+    # a estrutura também aparece nas vistas sagital e coronal (reprojetada)
+    assert secao("sagital", 5)[..., 3].sum() > 0
+    assert secao("coronal", 3)[..., 3].sum() > 0
+    # plano inválido -> 422
+    assert client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura-reslice",
+                      params={"nome": "Dente 36", "plano": "obliquo", "corte": 0}, headers=h).status_code == 422
+
+
+def test_endpoint_reslice_exige_workstation(client, db, criar_usuario, criar_ficha, tomografia_simulada):
+    ficha = criar_ficha(status=StatusCuradoria.APROVADA.value, tipo_radiografia="tomografia")
+    hp = _auth_plano(client, db, criar_usuario, UserRole.professor, "pago")
+    r = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura-reslice",
+                   params={"nome": "Dente 36", "plano": "axial", "corte": 0}, headers=hp)
+    assert r.status_code == 403, r.text
+
+
+def test_volumetria_na_camada_pessoal(client, db, criar_usuario, criar_ficha, tomografia_simulada):
+    # PR 2 da pintura pessoal: a volumetria (3D/volume) funciona sobre a camada
+    # pessoal quando pedido com pessoal=true; a oficial segue separada.
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar_pessoal(client, h, ficha.id, "Dente 36", 2, (4, 2, 8, 6))
+    _pintar_pessoal(client, h, ficha.id, "Dente 36", 5, (4, 2, 8, 6))
+    # a camada OFICIAL está vazia -> 404 sem pessoal
+    assert client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36"}, headers=h).status_code == 404
+    # com pessoal=true, acha a estrutura pintada por mim
+    r = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36", "pessoal": "true"}, headers=h)
+    assert r.status_code == 200, r.text
+    assert r.json()["nome"] == "Dente 36"
+    # volume leve na camada pessoal
+    v = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura-volume", params={"nome": "Dente 36", "pessoal": "true"}, headers=h).json()
+    assert v["volume_cm3"] > 0 and v["uso"] == "ensino_pesquisa"
+
+
+# ---------------------------------------------------------------------------
+# P1-03 (22/12/2026): vãos grandes entre cortes axiais pintados são pulados pela
+# interpolação. O volume fica "furado" e SUBESTIMA — então avisamos o usuário.
+def test_lacunas_axiais_grandes_detecta_vao_distante():
+    grade = s3.GradeVolume(cortes=40, linhas=8, colunas=12, espacamento=(2.0, 0.5, 0.5))
+    cx = (2, 4, 5, 7)
+    longe = [s3.FatiaPintada("axial", 0, _m(8, 12, cx)), s3.FatiaPintada("axial", 20, _m(8, 12, cx))]
+    assert s3.lacunas_axiais_grandes(longe, grade) == [(0, 20)]  # vão 19 > 12
+    perto = [s3.FatiaPintada("axial", 0, _m(8, 12, cx)), s3.FatiaPintada("axial", 5, _m(8, 12, cx))]
+    assert s3.lacunas_axiais_grandes(perto, grade) == []  # vão 4 <= 12
+
+
+def test_aviso_lacunas_so_quando_interpola_e_ha_vao():
+    from app.modules.segmentacoes_router import _aviso_lacunas
+
+    grade = s3.GradeVolume(cortes=40, linhas=8, colunas=12, espacamento=(2.0, 0.5, 0.5))
+    cx = (2, 4, 5, 7)
+    longe = [s3.FatiaPintada("axial", 0, _m(8, 12, cx)), s3.FatiaPintada("axial", 20, _m(8, 12, cx))]
+    perto = [s3.FatiaPintada("axial", 0, _m(8, 12, cx)), s3.FatiaPintada("axial", 3, _m(8, 12, cx))]
+    # com interpolação e vão grande: avisa
+    assert _aviso_lacunas(longe, grade, interpolar=True) is not None
+    # sem interpolação: o usuário já sabe que só conta o pintado -> sem aviso
+    assert _aviso_lacunas(longe, grade, interpolar=False) is None
+    # sem vão grande: sem aviso
+    assert _aviso_lacunas(perto, grade, interpolar=True) is None

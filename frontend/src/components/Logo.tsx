@@ -107,7 +107,7 @@ export default function Logo({ variante, className = '' }: LogoProps) {
       role="img"
     >
       <Image
-        src="/assets/logo-radix-imago-icone.svg"
+        src="/assets/simbolo-radix-glossy.svg"
         alt=""
         aria-hidden="true"
         width={cfg.iconePx}

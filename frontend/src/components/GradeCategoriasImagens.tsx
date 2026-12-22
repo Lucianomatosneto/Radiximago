@@ -314,7 +314,7 @@ export default function GradeCategoriasImagens({ contagens }: Props) {
 // em cascata. Fica aqui para nao depender do globals.css.
 export const ESTILO_CARTOES = `
 .cartao-categoria{
-  background:linear-gradient(160deg, color-mix(in srgb, var(--cor) 9%, rgba(255,255,255,.7)), rgba(255,255,255,.5));
+  background:linear-gradient(160deg, color-mix(in srgb, var(--cor) 9%, rgba(255,255,255,.42)), rgba(255,255,255,.3));
   border:1px solid color-mix(in srgb, var(--cor) 28%, rgba(15,23,42,.08));
   box-shadow:0 1px 2px rgba(15,23,42,.06), 0 12px 32px -18px color-mix(in srgb, var(--cor) 55%, transparent);
   backdrop-filter:blur(7px) saturate(140%);-webkit-backdrop-filter:blur(7px) saturate(140%);
