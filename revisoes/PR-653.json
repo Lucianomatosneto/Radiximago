@@ -22,5 +22,28 @@
       "menor: não verificado: execução no contêiner postgres:16-alpine, em Docker Desktop no Windows, e com pg_dump real. Foi usado o BusyBox 1.36 do Ubuntu, com programas de mentira."
     ],
     "quando": "2026-12-22T17:09:34+00:00"
+  },
+  {
+    "pr": 653,
+    "sha": "6b53e7484927fb57d77febdee2f92f9ea86e3656",
+    "autor": "Coordenadora 22/12",
+    "revisor": "Revisor separado 22/12",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Espera o banco, tenta de novo só o banco e agora só declara sucesso quando a cópia ganha o nome final (scripts/backup.sh, linhas 59-61). Os dois achados anteriores foram refeitos nesta versão e não se repetem.",
+      "arquitetura": "Continua um único script no mesmo contêiner. A cópia das imagens passou a usar o mesmo cuidado de nome provisório que a do banco já usava.",
+      "seguranca": "Não abre acesso nem escreve senha no registro. Imagens montadas só para leitura.",
+      "desempenho": "A nova tentativa não refaz a cópia das imagens. A pausa entre rodadas ficou limitada ao intervalo, mesmo com o relógio atrasado.",
+      "qualidade": "As duas funções devolvem sucesso ou falha, e o registro separa falta do banco de falta das imagens.",
+      "testes": "Os 7 testes de backup e os 8 de integrações passaram. Os dois casos novos refazem os achados anteriores. Também executei à parte com dash e BusyBox: troca de nome falhando, tar falhando e disco cheio.",
+      "regressoes": "testar-restauracao.sh e integracoes_router.py só procuram .dump e .tar.gz, então ignoram .parcial e .incompleto. Com as imagens falhando sempre, as cópias boas ficaram e o painel passa a avisar pela data."
+    },
+    "achados": [
+      "menor: scripts/backup.sh, linhas 82-86: com o disco cheio, o arquivo .incompleto pode ocupar vários GB até a rodada seguinte. No ensaio com disco pequeno as cópias do banco continuaram saindo, melhor que na versão anterior. Apagar o arquivo cortado seria mais simples.",
+      "menor: scripts/backup.sh: se a cópia das imagens falhar, a próxima tentativa é só no dia seguinte. O registro diz isso.",
+      "menor: docs/IMPLANTACAO.md: a frase sobre .incompleto entrou no meio da explicação do banco e separou 'Enquanto isso' do que ele se refere.",
+      "menor: não verificado: contêiner postgres:16-alpine, Docker Desktop no Windows e pg_dump real. Foram usados programas de mentira."
+    ],
+    "quando": "2026-12-22T17:22:27+00:00"
   }
 ]
