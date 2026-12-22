@@ -1,0 +1,28 @@
+{
+  "id": "RDX-014",
+  "titulo": "Ambiente de homologacao isolado",
+  "descricao": "Segunda instalacao com banco, imagens e portas proprios e dados sinteticos.",
+  "prioridade": "P2",
+  "categoria": "homologacao",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "sobe sem tocar nos dados da producao",
+    "roteiro padrao executado"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T16:38:31+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
