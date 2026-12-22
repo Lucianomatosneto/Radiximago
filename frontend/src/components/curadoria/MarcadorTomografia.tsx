@@ -35,6 +35,7 @@ import PintorSegmentacao, { type SessaoVista } from '../segmentacao/PintorSegmen
 import TresPlanosTomografia, { type Cursor3d } from './TresPlanosTomografia'
 import MedidasTomografia, { type FerramentaMedida, type Medida } from './MedidasTomografia'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
+import { useImagemEmDia } from '../../lib/useImagemEmDia'
 import type { Marcacao } from '../../lib/marcacoes'
 import { campoDuvidosoCm, exportarMarcacoesTc, tamanhoDoPlanoMm, valorDaMedida, type GeometriaTomografia, type MedidaFicha } from '../../lib/tomografia'
 
@@ -246,6 +247,9 @@ export default function MarcadorTomografia({
   }
 
   const chaveCorte = `${plano}:${corte}`
+  // N1-03: ao trocar de plano (ou se demorar), o corte anterior some ate o novo chegar
+  const urlDoCorte = `${API}/reconstrucao/${orthancReferenceId}/plano.png?plano=${plano}&indice=${corte}`
+  const { esconder, aoCarregar } = useImagemEmDia(urlDoCorte, plano)
   const naFicha = Boolean(onMedir)
   const medidasDoCorte: Medida[] = naFicha
     ? geo
@@ -505,7 +509,7 @@ export default function MarcadorTomografia({
               curationId={curationId}
               orthancReferenceId={orthancReferenceId}
               dentesFicha={dentesFicha}
-              urlImagem={`${API}/reconstrucao/${orthancReferenceId}/plano.png?plano=${plano}&indice=${corte}`}
+              urlImagem={urlDoCorte}
               corteTc={{ plano, corte }}
               pessoal={pessoal}
               podePublicar={podePublicar}
@@ -520,12 +524,13 @@ export default function MarcadorTomografia({
             />
           ) : (
           <MarcadorAchado
-            urlImagem={`${API}/reconstrucao/${orthancReferenceId}/plano.png?plano=${plano}&indice=${corte}`}
+            urlImagem={urlDoCorte}
+            avisoCarregando={esconder ? t('carregandoPlano', { plano: nomes[plano] }) : undefined}
             semRecorte
             semAchado
             marcacoes={visiveis}
             onMarcar={aoMarcar}
-            onCarregou={onCarregou}
+            onCarregou={() => { aoCarregar(); onCarregou?.() }}
             transformacao={`translate(${Number(desloc.x.toFixed(2))}px, ${Number(desloc.y.toFixed(2))}px) scale(${zoom})`}
             filtroImagem={filtro}
             sobreposicao={

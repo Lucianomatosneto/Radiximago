@@ -325,3 +325,60 @@ describe('medidas e pintura do curador', () => {
     expect(screen.getByRole('list', { name: 'Medidas do curador neste corte' })).toBeTruthy()
   })
 })
+
+// ------------------------------------------------------------------ N1-03 (22/12/2026)
+// Numa rede lenta, o rotulo "Coronal" ficava mais de 5 segundos sobre a imagem axial.
+describe('trocar de plano com a imagem demorando (N1-03)', () => {
+  const imagem = () => screen.getByRole('img', { name: /Corte da tomografia/ })
+  const escondida = () => imagem().closest('.invisible') !== null
+
+  it('esconde a imagem anterior e avisa; a nova aparece junto com o rótulo', async () => {
+    await abrir([LESAO_2])
+    fireEvent.load(imagem())
+    expect(escondida()).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Coronal' }))
+    expect(escondida()).toBe(true)
+    expect(screen.getByText('Carregando Coronal…')).toBeTruthy()
+    fireEvent.load(imagem())
+    expect(escondida()).toBe(false)
+    expect(screen.queryByText(/^Carregando/)).toBeNull()
+  })
+
+  it('passar o corte no mesmo plano não pisca; só esconde se demorar', async () => {
+    await abrir([LESAO_2])
+    fireEvent.load(imagem())
+    fireEvent.keyDown(screen.getByTestId('area-leitura-tomografia'), { key: 'ArrowUp' })
+    expect(escondida()).toBe(false)
+    await waitFor(() => expect(escondida()).toBe(true))
+    expect(screen.getByText('Carregando Axial…')).toBeTruthy()
+  })
+
+  it('se o corte não carregar, avisa, e o próximo corte volta a aparecer', async () => {
+    await abrir([LESAO_2])
+    fireEvent.load(imagem())
+    fireEvent.click(screen.getByRole('button', { name: 'Coronal' }))
+    fireEvent.error(imagem())
+    expect(screen.getByRole('alert').textContent).toBe('Não foi possível carregar este corte.')
+    expect(escondida()).toBe(true)
+    fireEvent.keyDown(screen.getByTestId('area-leitura-tomografia'), { key: 'ArrowUp' })
+    fireEvent.load(imagem())
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(escondida()).toBe(false)
+  })
+
+  it('voltar ao corte que falhou: o aviso sai já na nova tentativa e não fica sobre a imagem', async () => {
+    await abrir([LESAO_2])
+    fireEvent.load(imagem())
+    const area = screen.getByTestId('area-leitura-tomografia')
+    fireEvent.keyDown(area, { key: 'ArrowUp' })
+    fireEvent.error(imagem())
+    expect(screen.getByRole('alert')).toBeTruthy()
+    fireEvent.keyDown(area, { key: 'ArrowDown' })
+    fireEvent.load(imagem())
+    fireEvent.keyDown(area, { key: 'ArrowUp' })
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.load(imagem())
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(escondida()).toBe(false)
+  })
+})

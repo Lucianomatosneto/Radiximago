@@ -1477,6 +1477,8 @@
     "marcadorTomografia": {
       "carregando": "Cargando la tomografía…",
       "erroCarregar": "No fue posible abrir los cortes de esta tomografía.",
+      "carregandoPlano": "Cargando {plano}…",
+      "erroCorte": "No fue posible cargar este corte.",
       "plano": "Plano",
       "axial": "Axial",
       "sagital": "Sagital",
