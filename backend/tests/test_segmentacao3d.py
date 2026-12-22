@@ -319,6 +319,10 @@ def _mock_hu(monkeypatch, valor):
         return _Vol(np.full((len(g.ids), l1 - l0, c1 - c0), valor, dtype=np.int16))
 
     monkeypatch.setattr(fonte, "carregar_volume", _cv)
+    # exame já em HU (a=1, b=0): o limiar em HU vale direto, como neste teste.
+    # P1-02 (22/12/2026): _aplicar_limiar_hu agora converte o limiar pela escala
+    # do exame; aqui simulamos um exame que já está em HU (identidade).
+    monkeypatch.setattr(fonte, "escala_do_exame", lambda g: (1.0, 0.0, True))
 
 
 def _pintar_limiar(client, h, ficha_id, nome, plano, corte, caixa, lo, hi):
@@ -347,6 +351,40 @@ def test_volume_aplica_limiar_hu(client, db, criar_usuario, criar_ficha, tomogra
 
     # a pintura em si (máscara gravada) continua intacta
     assert db.query(SegmentacaoCuradoria).count() == 1
+
+
+def test_volume_tcfc_converte_limiar_de_hu_para_a_escala_do_exame(
+    client, db, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch
+):
+    # P1-02 (22/12/2026): numa TCFC o volume NÃO está em HU (ex.: HU ≈ valor-1000).
+    # O usuário informa o limiar em HU; o filtro converte para a escala do exame.
+    # Antes, 1131 do aparelho (≈131 HU) era comparado como 1131 contra [300,3071]
+    # e passava (bug). Agora é convertido e corretamente EXCLUÍDO; já um voxel de
+    # ~1000 HU (valor 2000) é mantido.
+    from app.modules.reconstrucao import fonte
+
+    class _Vol:
+        def __init__(self, dados):
+            self.dados = dados
+
+    def _mock_tcfc(valor_exame):
+        def _cv(g, recorte):
+            l0, l1, c0, c1 = recorte
+            return _Vol(np.full((len(g.ids), l1 - l0, c1 - c0), valor_exame, dtype=np.int16))
+        monkeypatch.setattr(fonte, "carregar_volume", _cv)
+        # escala TCFC: valor = 1000 + 1*HU  (a=1, b=1000, não-HU)
+        monkeypatch.setattr(fonte, "escala_do_exame", lambda g: (1.0, 1000.0, False))
+
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar_limiar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6), 300, 3071)
+    url = f"/segmentacoes/ficha/{ficha.id}/estrutura-volume"
+
+    _mock_tcfc(1131)  # ≈131 HU -> abaixo de 300 HU -> excluído
+    assert client.get(url, params={"nome": "Dente 36"}, headers=h).json()["volume_mm3"] == 0.0
+
+    _mock_tcfc(2000)  # ≈1000 HU -> dentro de [300, 3071] -> mantido
+    assert client.get(url, params={"nome": "Dente 36"}, headers=h).json()["volume_mm3"] > 0
 
 
 def test_3d_zera_com_limiar_fora_da_faixa(client, db, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch):

@@ -296,9 +296,16 @@ def _aplicar_limiar_hu(g, mascara, limiar_min: float | None, limiar_max: float |
         y0, y1 = max(0, min(y0, linhas_n - 2)), max(2, min(y1, linhas_n))
     if x1 - x0 < 2:
         x0, x1 = max(0, min(x0, colunas_n - 2)), max(2, min(x1, colunas_n))
-    hu = fonte.carregar_volume(g, (y0, y1, x0, x1)).dados  # [cortes, y1-y0, x1-x0], HU real
+    volume = fonte.carregar_volume(g, (y0, y1, x0, x1)).dados  # [cortes, y1-y0, x1-x0], escala do exame
     janela = mascara[:, y0:y1, x0:x1]
-    filtrada = filtrar_por_hu(janela, hu, limiar_min, limiar_max)
+    # P1-02 (22/12/2026): o volume vem na ESCALA DO EXAME (TCFC muitas vezes não
+    # é HU). O usuário informa o limiar em HU, então convertemos o limiar para a
+    # escala do exame (valor = b + a*HU) antes de comparar — a mesma escala do
+    # visor. Sem isso, partes moles (HU baixo) passavam pelo filtro.
+    a, b, _em_hu = fonte.escala_do_exame(g)
+    lim_min_exame = None if limiar_min is None else b + a * limiar_min
+    lim_max_exame = None if limiar_max is None else b + a * limiar_max
+    filtrada = filtrar_por_hu(janela, volume, lim_min_exame, lim_max_exame)
     saida = np.zeros_like(mascara)
     saida[:, y0:y1, x0:x1] = filtrada
     return saida
