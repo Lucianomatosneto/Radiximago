@@ -36,8 +36,8 @@ export interface Estrutura3d {
   grade_paciente_mm?: [number, number, number] | null
 }
 
-export async function buscarEstrutura3d(curationId: number, nome: string, interpolar = true): Promise<Estrutura3d> {
-  const params = new URLSearchParams({ nome, interpolar: interpolar ? 'true' : 'false' })
+export async function buscarEstrutura3d(curationId: number, nome: string, interpolar = true, pessoal = false): Promise<Estrutura3d> {
+  const params = new URLSearchParams({ nome, interpolar: interpolar ? 'true' : 'false', ...(pessoal ? { pessoal: 'true' } : {}) })
   const r = await fetchOuNulo(`${API}/segmentacoes/ficha/${curationId}/estrutura3d?${params}`, { credentials: 'include', cache: 'no-store' })
   if (!r) throw new Error('Sem conexão com o servidor. Tente de novo.')
   if (!r.ok) {
@@ -52,6 +52,42 @@ export async function buscarEstrutura3d(curationId: number, nome: string, interp
   }
   return r.json()
 }
+
+export interface VolumeEstrutura { volume_mm3: number; volume_cm3: number; uso: string; aviso?: string | null }
+
+/** 20/12/2026 (C-3): volume (mm3/cm3) da estrutura pintada, SEM montar o 3D
+ *  pesado — para ver o volume sem abrir a tela 3D. So ensino e pesquisa;
+ *  gateado no servidor (devolve null quando o recurso esta indisponivel). */
+export async function buscarVolumeEstrutura(curationId: number, nome: string, pessoal = false): Promise<VolumeEstrutura | null> {
+  const r = await fetchOuNulo(`${API}/segmentacoes/ficha/${curationId}/estrutura-volume?${new URLSearchParams({ nome, ...(pessoal ? { pessoal: 'true' } : {}) })}`, { credentials: 'include', cache: 'no-store' })
+  if (!r || !r.ok) return null
+  return r.json()
+}
+
+export interface SerieSubtraida { serie_uid: string; total_cortes: number; cortes_alterados: number; item_id: number; uso: string }
+
+/** 20/12/2026 (C-3): gera na PASTA pessoal uma série derivada a partir da
+ *  estrutura pintada. So ensino e pesquisa; gateado no servidor. Devolve a
+ *  série gerada, ou null (recurso desligado / sem acesso), ou lança com a
+ *  mensagem do servidor.
+ *  - 'subtrair-estrutura' -> cópia sem a estrutura (voxels -> ar; o resto fica)
+ *  - 'extrair-estrutura'  -> só a estrutura (HU reais dentro; ar fora) */
+async function _derivarEstrutura(curationId: number, nome: string, rota: 'subtrair-estrutura' | 'extrair-estrutura', erroPadrao: string, interpolar = true, pessoal = false): Promise<SerieSubtraida | null> {
+  const r = await fetchOuNulo(`${API}/segmentacoes/ficha/${curationId}/${rota}`, {
+    method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nome, interpolar, pessoal }),
+  })
+  if (!r) return null
+  if (r.status === 404) return null  // recurso desligado ou estrutura/ficha fora de alcance
+  if (!r.ok) throw new Error((await r.json().catch(() => null))?.detail || erroPadrao)
+  return r.json()
+}
+
+export const subtrairEstrutura = (curationId: number, nome: string, interpolar = true, pessoal = false) =>
+  _derivarEstrutura(curationId, nome, 'subtrair-estrutura', 'Não foi possível gerar a série sem a estrutura.', interpolar, pessoal)
+
+export const extrairEstrutura = (curationId: number, nome: string, interpolar = true, pessoal = false) =>
+  _derivarEstrutura(curationId, nome, 'extrair-estrutura', 'Não foi possível gerar a série só da estrutura.', interpolar, pessoal)
 
 /** 1 bit por voxel (ordem "little": o bit 0 do byte e o 1o voxel) -> 0/1. */
 export function desempacotarVoxels(dados: string, total: number): Uint8Array {

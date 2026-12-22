@@ -16,7 +16,8 @@ import VisualizarImagemPage from '../../../../frontend/src/app/visualizar/[id]/p
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
 const roteador = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => roteador, usePathname: () => '/visualizar/2' }))
+const filtrosUrl = vi.hoisted(() => ({ query: '' }))
+vi.mock('next/navigation', () => ({ useRouter: () => roteador, usePathname: () => '/visualizar/2', useSearchParams: () => new URLSearchParams(filtrosUrl.query) }))
 vi.mock('../../../../frontend/src/components/Sidebar', () => ({ default: () => <nav aria-label="menu lateral" /> }))
 vi.mock('../../../../frontend/src/components/Topbar', () => ({ default: () => <header aria-label="barra do topo" /> }))
 vi.mock('../../../../frontend/src/components/Logo', () => ({ default: () => null }))
@@ -97,7 +98,10 @@ async function abrir(id: number, rotas: Record<string, Rota>) {
 const ABRIR_TELA_CHEIA = 'Abrir em tela cheia'
 const ohif = () => screen.queryByTitle('Visualizador OHIF') as HTMLIFrameElement | null
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  filtrosUrl.query = ''
+})
 afterEach(() => {
   cleanup()
   Reflect.deleteProperty(document, 'fullscreenElement')
@@ -117,15 +121,26 @@ describe('abrir', () => {
     expect(servidor.pedidos.map((p) => p.caminho)).toEqual(['/auth/me'])
   })
 
-  it('imagem do meio: caso 2 de 3, visualizador OHIF, classificacao traduzida e aviso de uso', async () => {
+  it('imagem do meio: caso 2 de 3, abre no visor nativo (2D), classificacao traduzida e aviso de uso', async () => {
     await abrir(2, rotasPadrao())
     expect(screen.getByText('Caso 2 de 3')).toBeTruthy()
-    expect(ohif()?.src).toBe(OHIF)
+    // 2D (panoramica) abre direto no visor nativo; o OHIF fica a um clique
+    expect(screen.getByTestId('stub-nativo').textContent).toContain('nativo:1.2')
+    expect(ohif()).toBeNull()
     expect(screen.getAllByText('Panorâmica').length).toBeGreaterThan(0)
     expect(screen.getByText('Boa')).toBeTruthy()
     expect(screen.getByText('marcações: 1')).toBeTruthy()
     expect(screen.getByText(/exclusivamente para fins de ensino e pesquisa/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'estudo 2' }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('volumétrico (TC/RM) com visualizador: abre no visor nativo (C-1), com a série selecionada', async () => {
+    await abrir(9, rotasPadrao({
+      'GET /search?limit=200': { corpo: { itens: [img(9, { tipo_radiografia: 'tomografia' })] } },
+      'GET /search/9/series': { corpo: { series: [{ series_instance_uid: 's-x' }] } },
+    }))
+    await waitFor(() => expect(screen.getByTestId('stub-nativo').textContent).toContain('nativo:1.2:s-x'))
+    expect(ohif()).toBeNull()
   })
 
   it('imagem sem visualizador: avisa; tipo e qualidade fora da lista aparecem como vieram', async () => {
@@ -164,7 +179,21 @@ describe('navegar', () => {
     await usuario.click(screen.getByRole('button', { name: 'estudo 3' }))
     expect(roteador.push).toHaveBeenLastCalledWith('/visualizar/3')
     await usuario.click(screen.getByRole('button', { name: '← Voltar para pesquisa' }))
-    expect(roteador.back).toHaveBeenCalled()
+    // 18/12 (auditoria #4): "Voltar" vai para a Pesquisa, nao history.back
+    // (que voltava para o caso anterior). Sem filtros na URL, vai para /pesquisa.
+    expect(roteador.push).toHaveBeenLastCalledWith('/pesquisa')
+  })
+
+  it('leva os filtros da busca: navegacao e "Voltar" mantem o filtro (auditoria #4/#5)', async () => {
+    const usuario = userEvent.setup()
+    filtrosUrl.query = 'tipo_radiografia=panoramica'
+    await abrir(2, rotasPadrao({ 'GET /search?tipo_radiografia=panoramica&limit=200': { corpo: { itens: LISTA } } }))
+    // navegar entre casos leva o mesmo filtro adiante
+    await usuario.click(screen.getByRole('button', { name: 'Próximo caso →' }))
+    expect(roteador.push).toHaveBeenLastCalledWith('/visualizar/3?tipo_radiografia=panoramica')
+    // "Voltar" reabre a Pesquisa com o mesmo filtro (nao a lista inteira)
+    await usuario.click(screen.getByRole('button', { name: '← Voltar para pesquisa' }))
+    expect(roteador.push).toHaveBeenLastCalledWith('/pesquisa?tipo_radiografia=panoramica')
   })
 
   it('na primeira e na ultima, o botao do lado sem caso fica desligado', async () => {
@@ -180,6 +209,8 @@ describe('series e tela cheia', () => {
   it('series do estudo: a 1a entra no endereco do OHIF; escolher outra troca', async () => {
     const usuario = userEvent.setup()
     await abrir(2, rotasPadrao({ 'GET /search/2/series': { corpo: { series: [{ series_instance_uid: 's-a' }, { series_instance_uid: 's-b' }] } } }))
+    // 2D abre no nativo; este teste e do endereco do OHIF, entao troca para o OHIF
+    await usuario.click(screen.getByRole('button', { name: /OHIF/i }))
     await waitFor(() => expect(ohif()?.src).toBe(`${OHIF}&SeriesInstanceUIDs=s-a`))
     await usuario.click(screen.getByRole('button', { name: 'série s-b' }))
     expect(ohif()?.src).toBe(`${OHIF}&SeriesInstanceUIDs=s-b`)
@@ -189,7 +220,9 @@ describe('series e tela cheia', () => {
     ['erro', { status: 500 } as Rota],
     ['sem conexao', 'SEM_CONEXAO' as Rota],
   ])('series que falham (%s): fica o estudo inteiro', async (_n, rota) => {
+    const usuario = userEvent.setup()
     await abrir(2, rotasPadrao({ 'GET /search/2/series': rota }))
+    await usuario.click(screen.getByRole('button', { name: /OHIF/i }))
     await waitFor(() => expect(screen.getByRole('list', { name: 'séries' }).getAttribute('aria-busy')).toBe('false'))
     expect(ohif()?.src).toBe(OHIF)
   })
@@ -222,13 +255,28 @@ describe('series e tela cheia', () => {
 })
 
 describe('alternador OHIF / nativo', () => {
-  it('Nativo troca o OHIF pelo visor nativo (estudo vindo do viewer_url)', async () => {
+  it('2D (panoramica) abre no visor nativo por padrao; clicar em OHIF volta ao iframe', async () => {
     const usuario = userEvent.setup()
     await abrir(2, rotasPadrao())
-    expect(ohif()).toBeTruthy()
-    await usuario.click(screen.getByRole('button', { name: /Nativo/i }))
+    // padrao no 2D: visor nativo (Cornerstone)
     expect(screen.getByTestId('stub-nativo').textContent).toContain('nativo:1.2')
     expect(ohif()).toBeNull()
+    // o alternador oferece o OHIF; ao clicar, volta ao iframe
+    await usuario.click(screen.getByRole('button', { name: /OHIF/i }))
+    expect(ohif()).toBeTruthy()
+    expect(screen.queryByTestId('stub-nativo')).toBeNull()
+  })
+
+  it('volumetrico (tomografia) abre no visor nativo (C-1), com o OHIF a um clique', async () => {
+    // 21/12 (C-1): o nativo passa os cortes (barra de rolagem), então o volumétrico
+    // também abre no nativo; o OHIF segue como alternativa pelo alternador.
+    const soVolume = [img(2, { tipo_radiografia: 'tomografia' })]
+    await abrir(2, rotasPadrao({ 'GET /search?limit=200': { corpo: { itens: soVolume } } }))
+    expect(screen.getByTestId('stub-nativo').textContent).toContain('nativo:1.2')
+    expect(ohif()).toBeNull()
+    // o alternador oferece o OHIF
+    await userEvent.setup().click(screen.getByRole('button', { name: /OHIF/i }))
+    expect(ohif()?.src).toBe(OHIF)
   })
 
   it('imagem sem OHIF (sem viewer_url): nao ha alternador', async () => {

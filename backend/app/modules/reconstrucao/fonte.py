@@ -157,6 +157,63 @@ def _hu(ds: Dataset) -> np.ndarray:
     return ds.pixel_array.astype(np.float32) * slope + intercept
 
 
+def escala_de_amostra(amostra: np.ndarray) -> tuple[float, float, bool]:
+    """Descobre a escala do exame a partir de uma AMOSTRA dos seus valores.
+
+    MESMA REGRA do frontend (lib/estacao/escala.ts) e do OHIF. Muitas
+    tomografias odontológicas (TCFC) NÃO vêm em Hounsfield (HU): vêm em 0..4095
+    ou outra escala do aparelho. Os limiares de densidade são pensados em HU.
+    Esta função acha, no próprio exame, o AR (valor mais baixo ~ -1000 HU) e o
+    PICO DAS PARTES MOLES (~40 HU) e devolve o mapa linear:
+
+        valor_do_exame = b + a * HU          (logo  HU = (valor - b) / a)
+
+    Devolve (a, b, em_hu). `em_hu=True` quando o exame já está em HU (a=1, b=0).
+    Função PURA (sem Orthanc), para ser testável. P1-02 (22/12/2026): antes o
+    filtro comparava o valor cru do aparelho direto contra o limiar em HU, o que
+    deixava passar partes moles (ex.: 1131 do aparelho ≈ 144 HU era comparado
+    como 1131 contra a faixa 300..3071)."""
+    ordenada = np.sort(amostra.ravel())
+    n = ordenada.size
+    if n < 10:
+        return 1.0, 0.0, True
+
+    def pct(p: float) -> float:
+        return float(ordenada[min(n - 1, int(p * n))])
+
+    ar = pct(0.02)
+    topo = pct(0.995)
+    if not (topo > ar):
+        return 1.0, 0.0, True
+    if ar <= -500:  # já parece HU (o ar do exame perto de -1000)
+        return 1.0, 0.0, True
+    # pico das partes moles: o ponto mais alto do histograma suavizado acima do ar
+    num_faixas = 200
+    largura = (topo - ar) / num_faixas
+    ks = np.floor((ordenada - ar) / largura).astype(int)
+    dentro = (ks >= 0) & (ks < num_faixas)
+    hist = np.bincount(ks[dentro], minlength=num_faixas)[:num_faixas]
+    melhor = -1.0
+    pico = 0.0
+    for k in range(int(np.ceil(num_faixas * 0.1)), num_faixas):
+        soma = float(hist[max(0, k - 2):min(num_faixas, k + 3)].sum())
+        if soma > melhor:
+            melhor = soma
+            pico = ar + (k + 0.5) * largura
+    a = (pico - ar) / 1040.0
+    if a > 0:
+        return a, ar + 1000.0 * a, False
+    return 1.0, 0.0, True
+
+
+def escala_do_exame(g: Geometria) -> tuple[float, float, bool]:
+    """A escala (a, b, em_hu) do exame, amostrando cortes ao longo do volume —
+    como `volume_cinza`. Converte limiares em HU para a escala do exame com
+    b + a*HU. Ergue ValueError se o exame não puder ser lido."""
+    amostra = np.concatenate([_hu(ler_corte(oid)).ravel() for oid in g.ids[:: max(1, len(g.ids) // 12)]])
+    return escala_de_amostra(amostra)
+
+
 def volume_cinza(g: Geometria) -> np.ndarray:
     """O exame inteiro em 8 bits [corte, linha, coluna], guardado na memoria
     para o ultimo exame aberto (o sagital e o coronal precisam de todos os

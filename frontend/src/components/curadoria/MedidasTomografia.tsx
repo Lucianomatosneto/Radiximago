@@ -10,7 +10,7 @@
 //   marcacoes fica parado); desligada, so mostra as medidas do corte.
 // Os pontos ficam em FRACAO da imagem; as contas estao em lib/tomografia.ts.
 
-import { useState, type MouseEvent } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import { anguloGraus, distanciaMm, type Ponto, type TamanhoMm } from '../../lib/tomografia'
 
 export type FerramentaMedida = 'regua' | 'angulo'
@@ -40,6 +40,13 @@ export default function MedidasTomografia({
   rotulo: (m: Medida) => string
 }) {
   const [pendentes, setPendentes] = useState<Ponto[]>([])
+
+  // P2-12 (22/12/2026): ao trocar de ferramenta (ou desligar), descarta os
+  // pontos parciais. Sem isso, um ponto solto da Régua era reaproveitado ao
+  // começar o Ângulo e dava um valor errado (ex.: 58° em vez de 90°).
+  useEffect(() => {
+    setPendentes([])
+  }, [modo])
 
   function aoClicar(e: MouseEvent<HTMLDivElement>) {
     if (!modo) return

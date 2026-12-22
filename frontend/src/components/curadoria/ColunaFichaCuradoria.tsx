@@ -332,6 +332,12 @@ export default function ColunaFichaCuradoria({
         const total = tamanhoCursor(etapa, f)
         if (e.key === 'Enter') {
           if (e.repeat) return
+          // P1-05 (22/12/2026, LGPD): validar a ANONIMIZAÇÃO por Enter exige que
+          // o foco esteja DENTRO da ficha. Assim um Enter solto (foco no visor,
+          // num diálogo, etc.) não marca "anonimização validada" sem querer. A
+          // ficha recebe o foco ao abrir a imagem (ver efeito de foco), então o
+          // fluxo de teclado do curador continua funcionando.
+          if (etapa === 'anonimizacao' && !rolagemRef.current?.contains(document.activeElement)) return
           const r = confirmarComEnter(etapa, f, cursorRef.current)
           if (!r) return
           e.preventDefault()
@@ -367,6 +373,13 @@ export default function ColunaFichaCuradoria({
     document.addEventListener('keydown', aoTeclar)
     return () => document.removeEventListener('keydown', aoTeclar)
   }, [teclasAtivas, irPara])
+  // P1-05 (22/12/2026, LGPD): com a anonimização acesa e ainda não validada, a
+  // ficha recebe o foco — assim o Enter do curador valida sem precisar clicar, e
+  // um Enter solto FORA da ficha não valida (o foco estaria fora dela).
+  useEffect(() => {
+    if (!teclasAtivas || etapaAtiva !== 'anonimizacao' || form.anonimizacao_validada) return
+    rolagemRef.current?.focus({ preventScroll: true })
+  }, [teclasAtivas, etapaAtiva, form.anonimizacao_validada])
 
   const tFicha = useTranslations('Curadoria.ficha')
 
@@ -568,7 +581,7 @@ export default function ColunaFichaCuradoria({
       <FichaCompactaContext.Provider value>
         <div className="flex h-full min-h-0 w-full flex-col gap-1">
           {topo && <div className="shrink-0">{topo}</div>}
-          <div ref={rolagemRef} className="flex min-h-0 flex-1 gap-2">
+          <div ref={rolagemRef} tabIndex={-1} className="flex min-h-0 flex-1 gap-2 outline-none">
             {cartoes.map((c, i) => {
               const visivel = i >= inicio && i < inicio + VISIVEIS
               return (
@@ -595,7 +608,7 @@ export default function ColunaFichaCuradoria({
     <div className="flex h-full min-h-0 w-full flex-col gap-2">
       {topo && <div className="shrink-0">{topo}</div>}
 
-      <div ref={rolagemRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pr-1 pt-1">
+      <div ref={rolagemRef} tabIndex={-1} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pr-1 pt-1 outline-none">
         {/* 16/12/2026 (Etapa 3 lote 3b): indice das secoes, fixo no topo. Mostra
             o progresso (✓ = concluida) e, ao clicar, acende/leva ate a secao (a
             mesma acao de clicar na propria secao). Nao usa aria-current="step"

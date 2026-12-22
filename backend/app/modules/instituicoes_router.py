@@ -345,6 +345,7 @@ def _inst_saida(db: Session, i: Instituicao) -> dict:
         "tipo": i.tipo.value if hasattr(i.tipo, "value") else i.tipo,
         "situacao": i.situacao.value if hasattr(i.situacao, "value") else i.situacao,
         "aprovada_em": i.aprovada_em.isoformat() if i.aprovada_em else None,
+        "parceira": bool(i.parceira),
         "pessoas_por_perfil": _contagem_por_perfil(db, i.id),
     }
 
@@ -352,6 +353,34 @@ def _inst_saida(db: Session, i: Instituicao) -> dict:
 @router.get("")
 def listar_instituicoes(usuario: User = Depends(exigir_perfis(*PERFIS_ADMIN)), db: Session = Depends(get_db)):
     return [_inst_saida(db, i) for i in db.query(Instituicao).order_by(Instituicao.nome).all()]
+
+
+class DefinirParceira(BaseModel):
+    parceira: bool
+
+
+@router.patch("/{instituicao_id}/parceira")
+def definir_parceira(
+    instituicao_id: int,
+    dados: DefinirParceira,
+    usuario: User = Depends(exigir_perfis(*PERFIS_ADMIN)),
+    db: Session = Depends(get_db),
+):
+    """21/12/2026: o administrador do Rádix marca/desmarca uma instituição como
+    PARCEIRA. Membros de instituição parceira pagam metade no plano Workstation.
+    O reconhecimento do membro é por vínculo (users.instituicao_id)."""
+    inst = db.get(Instituicao, instituicao_id)
+    if inst is None:
+        raise HTTPException(status_code=404, detail="Instituição não encontrada.")
+    antes = bool(inst.parceira)
+    inst.parceira = bool(dados.parceira)
+    _auditar(
+        db, usuario.id, "instituicao_parceira_alterada", inst.id,
+        f"Instituição '{inst.nome}' parceira: {antes} -> {inst.parceira}.",
+    )
+    db.commit()
+    db.refresh(inst)
+    return _inst_saida(db, inst)
 
 
 @router.get("/nomes-antigos")

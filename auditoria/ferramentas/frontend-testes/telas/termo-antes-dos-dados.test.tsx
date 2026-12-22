@@ -186,7 +186,9 @@ describe.each(TELAS)('$nome', (tela) => {
   it('depois do aceite: confere a sessao de novo, sozinha', async () => {
     let sessao = FALTA_CIENCIA
     const servidor = await abrir(tela, () => sessao)
-    await esperar(20)
+    // espera a 1a checagem de sessao (componentes montados e ja ouvindo o aviso
+    // de aceite) em vez de um tempo fixo, que sob carga disparava o aceite cedo
+    await waitFor(() => expect(pedidosDeSessao(servidor)).toBeGreaterThan(0))
     const antes = pedidosDeSessao(servidor)
     sessao = EM_DIA
     aceitar()
@@ -196,7 +198,9 @@ describe.each(TELAS)('$nome', (tela) => {
   it('aviso de aceite com outro termo ainda pendente: continua sem pedir dados', async () => {
     let sessao = FALTA_TERMOS
     const servidor = await abrir(tela, () => sessao)
-    await esperar(20)
+    // espera a 1a checagem de sessao (componentes montados e ja ouvindo o aviso
+    // de aceite) em vez de um tempo fixo, que sob carga disparava o aceite cedo
+    await waitFor(() => expect(pedidosDeSessao(servidor)).toBeGreaterThan(0))
     const antes = pedidosDeSessao(servidor)
     sessao = FALTA_CIENCIA // aceitou os Termos de Uso; falta o termo de ciencia
     aceitar()

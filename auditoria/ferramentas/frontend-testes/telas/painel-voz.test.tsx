@@ -168,7 +168,7 @@ describe('painel flutuante: gravar e parar', () => {
     servidorFalso({ 'GET /voz/saude': { corpo: { disponivel: false } }, 'GET /vocabulario': { status: 500 } })
     montarTela(<PainelVoz fichaId={1} form={FORM} onAplicar={vi.fn()} onSalvar={vi.fn()} />)
     await usuario.click(screen.getByRole('button', { name: 'Curadoria por voz' }))
-    expect(await screen.findByText(/Serviço de voz indisponível/)).toBeTruthy()
+    expect(await screen.findByText(/Ditado por voz indisponível/)).toBeTruthy()
     expect((screen.getByRole('button', { name: 'Falar (Alt+V)' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
@@ -599,7 +599,7 @@ describe('escuta continua (coluna da ficha)', () => {
 
   it('professor (semVoz): nao consulta o servico e o microfone fica desativado', async () => {
     const { s } = montar({ semVoz: true })
-    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Serviço de voz indisponível. Verifique se o container radix-whisper está ligado.')
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Ditado por voz indisponível no momento.')
     expect((microfoneBotao() as HTMLButtonElement).disabled).toBe(true)
     expect(s.pedidos.some((p) => p.caminho === '/voz/saude')).toBe(false)
   })
