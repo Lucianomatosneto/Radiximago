@@ -44,3 +44,8 @@ preto, câmera). Deixo a análise pronta para uma sessão com navegador.
   (crosshairs é intencional conforme teste). Feito: tooltip esclarecendo.
   Se a intenção for NÃO limpar crosshairs (só medidas), é mudança de
   comportamento + ajuste do teste estacao-cena — precisa do aval do Luciano.
+
+- **N2-11 (parte visual)** o "X" da apresentação da aula fica coberto pela ficha
+  de dentes. O painel é `createPortal` para o body com `z-[60]`; se a ficha da
+  página de curadoria tiver z maior, cobre o X. Precisa checar no navegador o z
+  da ficha e ajustar. A parte do Esc já foi feita (fecha a apresentação).
