@@ -5,14 +5,14 @@
   "prioridade": "P0",
   "categoria": "dados",
   "nivel": 2,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "PR com as 7 verificacoes verdes",
     "pintar, fechar e reabrir sem perder a pintura"
   ],
   "responsavel": "Coordenadora 22/12",
-  "reservada_em": "2026-12-22T17:15:17+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -33,6 +33,11 @@
       "quando": "2026-12-22T17:15:17+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-22T17:15:19+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "em_testes: 92 testes locais; 3 dos novos falham sem a correcao"
     }
   ]
 }
