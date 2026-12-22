@@ -1,0 +1,29 @@
+{
+  "id": "RDX-045",
+  "titulo": "Navegar por dente (R-07)",
+  "descricao": "Texto completo: claude/workstation/WORKSTATION-2.md no Projeto, item R-07.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-038"
+  ],
+  "criterios": [
+    "ida ao dente em menos de 1 s depois da marcacao"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T20:03:00+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
