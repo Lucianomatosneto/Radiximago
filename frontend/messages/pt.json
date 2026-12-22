@@ -1610,6 +1610,7 @@
       "desafio": "Modo desafio",
       "revelar": "Revelar resposta",
       "tentarDeNovo": "Tentar de novo",
+      "erroGeometria": "Não foi possível carregar o visualizador da tomografia. Verifique a conexão e tente de novo.",
       "desafioInstrucao": "{n, plural, one {Encontre a lesão marcada} other {Encontre as # lesões marcadas}} pelo curador: passe os cortes e clique onde está cada uma.",
       "desafioResultado": "Você encontrou {encontradas} de {total} lesões.",
       "seusPalpites": "Seus palpites",

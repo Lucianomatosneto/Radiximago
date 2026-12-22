@@ -89,6 +89,22 @@ def origem_recusada(request: Request) -> bool:
     return request.headers.get("sec-fetch-site") == "cross-site"
 
 
+def cabecalhos_cors_de_erro(request: Request) -> dict[str, str]:
+    """N2-08 (22/12/2026): CORS para respostas de ERRO criadas FORA do
+    CORSMiddleware (ex.: o 500/502/503 que o registro de seguranca monta ao
+    capturar uma excecao). Sem estes cabecalhos o navegador ve uma falha opaca
+    de CORS no lugar do erro real, e o painel some calado. Reflete a origem so
+    quando ela esta na lista permitida, igual ao CORSMiddleware."""
+    origem = request.headers.get("origin")
+    if origem is not None and origem.rstrip("/") in ORIGENS_PERMITIDAS:
+        return {
+            "Access-Control-Allow-Origin": origem,
+            "Access-Control-Allow-Credentials": "true",
+            "Vary": "Origin",
+        }
+    return {}
+
+
 async def protecao_de_navegador(request: Request, call_next):
     if origem_recusada(request):
         request.state.origem_recusada = True  # o registro de seguranca grava "origem_recusada"

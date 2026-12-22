@@ -24,3 +24,4 @@ desligada (só Etapa 2), banco só aditivo, **nada em produção**, exame sinté
 - 2026-12-22: N2-05 FEITO (aviso ao propagar sem estrutura; i18n 4 línguas + teste). Próximo: N1-04.
 - 2026-12-22: N2-10 esclarecido (tooltip; sem mudar comportamento — pinturas já ficam seguras). Próximo: N2-06.
 - 2026-12-22 (sessão 2): N2-11 Esc fecha a apresentação da aula (teste aula-exercicio). Parte do X coberto -> PENDENCIAS (z da ficha, navegador).
+- 2026-12-22 (sessão 2): N2-08 feito (front: 3 tentativas + erro com botão; back: CORS nos erros 500/502/503). Próximo: N2-13.
