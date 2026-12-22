@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "achado grave de proposito reprova o PR",
@@ -15,7 +15,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 656,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -38,6 +38,11 @@
       "quando": "2026-12-22T16:41:28+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "em_testes: 13 testes locais verdes"
+    },
+    {
+      "quando": "2026-12-22T16:41:33+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "em_revisao: aguarda verificacoes e revisao separada"
     }
   ]
 }
