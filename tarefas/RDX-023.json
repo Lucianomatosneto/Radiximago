@@ -1,0 +1,29 @@
+{
+  "id": "RDX-023",
+  "titulo": "Bancada que desenha a Estacao com o exame sintetico",
+  "descricao": "Navegador automatico (Playwright, WebGL por software) abrindo a Estacao com o exame sintetico, sem Orthanc real, com captura de tela. Destrava N1-02, N1-03, N2-01, N2-02, N2-03, N2-06. Partir de auditoria/ferramentas/estacao e frontend-testes.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-022"
+  ],
+  "criterios": [
+    "captura dos 3 planos e do 3D gerada por comando unico e usada em ao menos um teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T19:55:47+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
