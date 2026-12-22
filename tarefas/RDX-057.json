@@ -1,0 +1,27 @@
+{
+  "id": "RDX-057",
+  "titulo": "Tomografia sem tamanho de pixel responde erro 500",
+  "descricao": "A geometria do servidor quebra quando o DICOM nao traz PixelSpacing. Reproduzir com a variante escala_errada do exame sintetico. Achado da revisao do PR 659.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "a tomografia sem escala abre e as medidas aparecem como nao calibradas, com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T20:37:17+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
