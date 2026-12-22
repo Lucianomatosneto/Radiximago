@@ -27,6 +27,7 @@ import {
   contar,
   crescerRegiao,
   growCut,
+  sementesDaMascara,
   type SementeGrowCut,
   curvaSuave,
   ehBorda,
@@ -219,6 +220,7 @@ function PintorSegmentacaoImpl({
   const [pontos, setPontos] = useState<Ponto[]>([])
   // SEMENTES (Fatia 3): pontos dentro (verde) e fora (vermelho) do corte atual
   const [sementes, setSementes] = useState<SementeGrowCut[]>([])
+  const [propagando, setPropagando] = useState(false)
   const [semDentro, setSemDentro] = useState(true)
   const [ajustarDensidade, setAjustarDensidade] = useState(true)
   const [preenchido, setPreenchido] = useState(false)
@@ -713,6 +715,92 @@ function PintorSegmentacaoImpl({
     desenhar(ativoId)
     void salvar(ativoId)
     setSementes([])
+  }
+
+  // carrega a imagem de um corte (url) e devolve o cinza no tamanho da máscara.
+  // Mesma conversão da imagem do corte atual (ver efeito "imagem"). Para a
+  // propagação aos cortes vizinhos (P2-08). Devolve null se falhar.
+  async function carregarCinza(url: string): Promise<Uint8Array | null> {
+    try {
+      const r = await fetch(url, { credentials: 'include' })
+      if (!r.ok) return null
+      const obj = URL.createObjectURL(await r.blob())
+      try {
+        const g = await new Promise<Uint8Array | null>((resolve) => {
+          const img = new Image()
+          img.onload = () => {
+            const t2 = tamanhoDaMascara(img.naturalWidth, img.naturalHeight)
+            const c = document.createElement('canvas')
+            c.width = t2.largura
+            c.height = t2.altura
+            const ctx = c.getContext('2d', { willReadFrequently: true })
+            if (!ctx) { resolve(null); return }
+            ctx.drawImage(img, 0, 0, c.width, c.height)
+            const rgba = ctx.getImageData(0, 0, c.width, c.height).data
+            const out = new Uint8Array(c.width * c.height)
+            for (let i = 0; i < out.length; i++) out[i] = Math.round(0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2])
+            resolve(out)
+          }
+          img.onerror = () => resolve(null)
+          img.src = obj
+        })
+        return g
+      } finally {
+        URL.revokeObjectURL(obj)
+      }
+    } catch {
+      return null
+    }
+  }
+
+  // PROPAGAR AOS VIZINHOS (P2-08, 22/12/2026): leva a estrutura ativa (já
+  // pintada no corte atual) para os cortes vizinhos (±n). Em cada vizinho,
+  // re-cresce a estrutura com GrowCut usando a IMAGEM do próprio corte e as
+  // sementes derivadas da máscara atual, e cria a estrutura naquele corte (não
+  // sobrescreve um corte que já tenha a mesma estrutura). Recurso Workstation,
+  // na camada pessoal. É um ponto de partida — o usuário revisa cada corte.
+  async function propagarVizinhos(n = 2) {
+    if (ativoId === null || !ativo || corteNum === undefined || !planoTc || !urlImagem || !w) return
+    const m = mascaras.current.get(ativoId)
+    if (!m || contar(m) === 0) { setAviso(t('propagar.faltaMascara')); return }
+    const sementesBase = sementesDaMascara(m, w, h)
+    if (!sementesBase.some((s) => s.dentro)) { setAviso(t('propagar.faltaMascara')); return }
+    const chaveAtiva = chaveDaEstrutura(ativo.nome)
+    setPropagando(true); setAviso(''); setErro('')
+    try {
+      let feitos = 0
+      for (let d = 1; d <= n; d++) {
+        for (const cv of [corteNum - d, corteNum + d]) {
+          if (cv < 0) continue
+          const jaTem = todasTc.some((s) => s.plano === planoTc && s.corte === cv && chaveDaEstrutura(s.nome) === chaveAtiva)
+          if (jaTem) continue
+          const cinzaV = await carregarCinza(urlImagem.replace(/([?&]indice=)\d+/, `$1${cv}`))
+          if (!cinzaV) continue
+          const cresc = growCut(cinzaV, w, h, sementesBase)
+          if (contar(cresc) === 0) continue
+          const nova = await apiSeg.criar(curationId, {
+            nome: ativo.nome,
+            dente: ativo.dente ?? null,
+            cor: ativo.cor,
+            mascara: pngDaMascara(cresc),
+            plano: planoTc,
+            corte: cv,
+          })
+          setTodasTc((lista) => [...lista, nova])
+          feitos++
+        }
+      }
+      if (feitos > 0) {
+        setVersaoReslice((v) => v + 1)
+        setAviso(t('propagar.feito', { n: feitos }))
+      } else {
+        setAviso(t('propagar.nada'))
+      }
+    } catch (e) {
+      setErro((e as Error).message)
+    } finally {
+      setPropagando(false)
+    }
   }
 
   // depois de preencher, mover um ponto ou mudar o ajuste refaz a pintura
@@ -1273,6 +1361,18 @@ function PintorSegmentacaoImpl({
                   {t('sementes.limpar')}
                 </button>
               </div>
+              {/* P2-08 (22/12/2026): leva a estrutura ativa aos cortes vizinhos */}
+              {planoTc && (
+                <button
+                  type="button"
+                  onClick={() => void propagarVizinhos(2)}
+                  disabled={!ativo || propagando}
+                  title={t('propagar.dica')}
+                  className={`${chip(false)} w-full disabled:opacity-40`}
+                >
+                  {propagando ? t('propagar.propagando') : t('propagar.botao')}
+                </button>
+              )}
             </div>
           )}
           {usaPincel && (
