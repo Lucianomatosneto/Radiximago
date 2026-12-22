@@ -216,6 +216,11 @@ export default function MarcadorAchado({
     let urlObjeto = ''
     let cancelado = false
     setErro(false) // a falha de um corte nao pode esconder os seguintes
+    const falhou = () => {
+      if (cancelado) return
+      setErro(true)
+      setSrc('') // a anterior ja foi liberada: nao mostrar imagem quebrada depois
+    }
 
     async function carregar() {
       try {
@@ -224,7 +229,7 @@ export default function MarcadorAchado({
           { credentials: 'include' }
         )
         if (!resposta.ok) {
-          if (!cancelado) setErro(true)
+          falhou()
           return
         }
         const blob = await resposta.blob()
@@ -242,12 +247,10 @@ export default function MarcadorAchado({
           setSrc(urlObjeto)
           onCarregou?.()
         }
-        imagemTeste.onerror = () => {
-          if (!cancelado) setErro(true)
-        }
+        imagemTeste.onerror = falhou
         imagemTeste.src = urlObjeto
       } catch {
-        if (!cancelado) setErro(true)
+        falhou()
       }
     }
 

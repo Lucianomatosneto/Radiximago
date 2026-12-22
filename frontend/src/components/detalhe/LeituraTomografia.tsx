@@ -148,6 +148,8 @@ export default function LeituraTomografia({
   const urlDoCorte = urlPlano(plano, corte)
   const { esconder, aoCarregar } = useImagemEmDia(urlDoCorte, plano)
   const [urlComFalha, setUrlComFalha] = useState('')
+  // saiu do corte: se voltar a ele, e uma tentativa nova
+  useEffect(() => () => setUrlComFalha(''), [urlDoCorte])
 
   // N2-08: falha persistente ao carregar a geometria — avisa e oferece recarregar
   if (erroGeo) {

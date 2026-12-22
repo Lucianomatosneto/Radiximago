@@ -247,7 +247,7 @@ export default function MarcadorTomografia({
   }
 
   const chaveCorte = `${plano}:${corte}`
-  // N1-03: nunca mostrar (nem deixar marcar) o corte anterior com o rotulo do novo
+  // N1-03: ao trocar de plano (ou se demorar), o corte anterior some ate o novo chegar
   const urlDoCorte = `${API}/reconstrucao/${orthancReferenceId}/plano.png?plano=${plano}&indice=${corte}`
   const { esconder, aoCarregar } = useImagemEmDia(urlDoCorte, plano)
   const naFicha = Boolean(onMedir)

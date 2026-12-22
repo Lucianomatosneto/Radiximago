@@ -32,7 +32,7 @@ Para gerar os arquivos DICOM, a partir de `backend/`: `python -m scripts.gerar_e
 
 | Item | O que já se sabe |
 |---|---|
-| N1-04 não calibrado | Levar a situação de calibração da série até cada número mostrado e até o STL. Marcar errado uma medida calibrada seria pior que não marcar. |
+| N1-04 não calibrado (RDX-064) | Levar a situação de calibração da série até cada número mostrado e até o STL. Marcar errado uma medida calibrada seria pior que não marcar. |
 | N2-01, N2-02, N2-03 | Quadros pretos ao reabrir, seta pela metade e barra da Pintura. Dependem da tela desenhada. |
 | N2-04 propagar | Meta: Dice de 0,90 ou mais por corte. Medir com o exame sintético. |
 | N2-06 numeração | O servidor numera o axial de baixo para cima, provado em `test_numeracao_cortes.py`. A Estação usa o índice do Cornerstone. Visto na bancada: no coronal ela conta de trás para a frente, e o servidor, da frente para trás. Falta comparar o axial. |
