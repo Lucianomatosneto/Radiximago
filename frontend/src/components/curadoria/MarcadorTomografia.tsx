@@ -31,7 +31,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react
 import { useFormatter, useTranslations } from 'next-intl'
 import MarcadorAchado from './MarcadorAchado'
 import LocalizadorTomografia from './LocalizadorTomografia'
-import PintorSegmentacao from '../segmentacao/PintorSegmentacao'
+import PintorSegmentacao, { type SessaoVista } from '../segmentacao/PintorSegmentacao'
 import TresPlanosTomografia, { type Cursor3d } from './TresPlanosTomografia'
 import MedidasTomografia, { type FerramentaMedida, type Medida } from './MedidasTomografia'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
@@ -105,6 +105,12 @@ export default function MarcadorTomografia({
   const zoomRef = useRef({ zoom: 1, desloc: { x: 0, y: 0 } })
   zoomRef.current = { zoom, desloc }
   const arrastoRef = useRef<{ botao: number; x: number; y: number } | null>(null)
+  // P2-07 (22/12/2026): a vista da PINTURA (zoom/pan/ferramenta/estrutura ativa)
+  // vive aqui, no pai, para sobreviver à troca de corte (o pintor é remontado a
+  // cada corte pela key={chaveCorte}). O callback é estável (só escreve no ref),
+  // então não dispara re-render nem laço.
+  const sessaoPinturaRef = useRef<SessaoVista>({ zoom: 1, desloc: { x: 0, y: 0 }, ferramenta: 'pontos', ativoId: null })
+  const guardarSessaoPintura = useCallback((s: SessaoVista) => { sessaoPinturaRef.current = s }, [])
 
   // medidas da tela, por plano e corte
   const [ferramenta, setFerramenta] = useState<FerramentaMedida | null>(null)
@@ -509,6 +515,8 @@ export default function MarcadorTomografia({
               fundoBrilho={brilho}
               fundoContraste={contraste}
               aoMudarFundo={(campo, valor) => (campo === 'brilho' ? setBrilho(valor) : setContraste(valor))}
+              sessaoVista={sessaoPinturaRef.current}
+              aoMudarSessao={guardarSessaoPintura}
             />
           ) : (
           <MarcadorAchado
