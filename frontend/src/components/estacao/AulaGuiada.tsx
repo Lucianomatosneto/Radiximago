@@ -405,18 +405,21 @@ export default function AulaGuiada({ serie, centroAtual, estadoAtual, aplicarPas
 
   // N2-11 (22/12/2026): Esc fecha a apresentação da aula. Antes só o X fechava,
   // e o X podia ficar coberto pela ficha de dentes. Enquanto a aula está aberta,
-  // Esc a encerra (e impede que o Esc chegue a algo atrás).
+  // Esc a encerra. Escuta na fase de captura para vir ANTES do atalho da Estação
+  // (mesma janela), que com o Esc trocaria a ferramenta. Num campo de texto o
+  // Esc é do campo.
   useEffect(() => {
     if (!apresentando) return
     function aoTeclar(ev: KeyboardEvent) {
-      if (ev.key === 'Escape') {
-        ev.preventDefault()
-        ev.stopPropagation()
-        encerrarApresentacao()
-      }
+      if (ev.key !== 'Escape') return
+      const alvo = ev.target as HTMLElement | null
+      if (alvo && (['INPUT', 'TEXTAREA', 'SELECT'].includes(alvo.tagName) || alvo.isContentEditable)) return
+      ev.preventDefault()
+      ev.stopImmediatePropagation()
+      encerrarApresentacao()
     }
-    window.addEventListener('keydown', aoTeclar)
-    return () => window.removeEventListener('keydown', aoTeclar)
+    window.addEventListener('keydown', aoTeclar, true)
+    return () => window.removeEventListener('keydown', aoTeclar, true)
     // encerrarApresentacao só chama setters e props estáveis; reassinar quando
     // a apresentação muda basta.
     // eslint-disable-next-line react-hooks/exhaustive-deps

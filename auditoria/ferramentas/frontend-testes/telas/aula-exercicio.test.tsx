@@ -112,6 +112,49 @@ describe('fechar a apresentação (N2-11)', () => {
     await usuario.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Apresentação: Aula T' })).toBeNull())
   })
+
+  it('o Esc que fecha a aula não chega ao atalho da Estação (que trocaria a ferramenta)', async () => {
+    const usuario = userEvent.setup()
+    // a Estação escuta o teclado na mesma janela, e começou a escutar antes da aula
+    const atalhoDaEstacao = vi.fn()
+    window.addEventListener('keydown', atalhoDaEstacao)
+    try {
+      montar({
+        'GET /aulas?serie=S1': { corpo: { minhas: [], compartilhadas: [ROTEIRO] } },
+        'GET /grupos': { status: 403 },
+        'GET /aulas/7': { corpo: ROTEIRO },
+      })
+      await usuario.click(await screen.findByRole('button', { name: 'Apresentar Aula T' }))
+      await screen.findByRole('dialog', { name: 'Apresentação: Aula T' })
+      await usuario.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Apresentação: Aula T' })).toBeNull())
+      expect(atalhoDaEstacao).not.toHaveBeenCalled()
+      // com a aula fechada, o Esc volta a ser da Estação
+      await usuario.keyboard('{Escape}')
+      expect(atalhoDaEstacao).toHaveBeenCalledTimes(1)
+    } finally {
+      window.removeEventListener('keydown', atalhoDaEstacao)
+    }
+  })
+
+  it('Esc dentro de um campo de texto é do campo: a aula continua aberta', async () => {
+    const usuario = userEvent.setup()
+    montar({
+      'GET /aulas?serie=S1': { corpo: { minhas: [], compartilhadas: [ROTEIRO] } },
+      'GET /grupos': { status: 403 },
+      'GET /aulas/7': { corpo: ROTEIRO },
+    })
+    await usuario.click(await screen.findByRole('button', { name: 'Apresentar Aula T' }))
+    await screen.findByRole('dialog', { name: 'Apresentação: Aula T' })
+    const campo = document.body.appendChild(document.createElement('input'))
+    try {
+      campo.focus()
+      await usuario.keyboard('{Escape}')
+      expect(screen.getByRole('dialog', { name: 'Apresentação: Aula T' })).toBeTruthy()
+    } finally {
+      campo.remove()
+    }
+  })
 })
 
 describe('montador: campo de tentativas na pergunta', () => {

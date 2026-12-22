@@ -83,7 +83,7 @@ def test_dicom_round_trip_mantem_os_valores():
     ds.save_as(buffer, write_like_original=False)
     buffer.seek(0)
     lido = dcmread(buffer)
-    assert int(lido.Rows), int(lido.Columns)
+    assert (int(lido.Rows), int(lido.Columns)) == (int(ds.Rows), int(ds.Columns))
     hu = lido.pixel_array.astype(np.float32) * float(lido.RescaleSlope) + float(lido.RescaleIntercept)
     y, x = int(round(ESFERA.cy / ESP)), int(round(ESFERA.cx / ESP))
     assert abs(hu[y, x] - ESFERA.hu) < 1

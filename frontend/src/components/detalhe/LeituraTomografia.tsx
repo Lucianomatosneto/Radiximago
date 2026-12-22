@@ -86,17 +86,17 @@ export default function LeituraTomografia({
     let vivo = true
     void (async () => {
       setErroGeo(false)
-      // N2-08: tentar até 3 vezes quando a resposta nem chega (falha de rede ou
-      // CORS = fetchOuNulo devolve null), com uma pequena espera entre as tentativas.
+      // N2-08: tentar até 3 vezes, com uma pequena espera, quando a resposta nem
+      // chega (rede: fetchOuNulo devolve null) ou é falha do servidor (5xx).
       let r: Response | null = null
       for (let tentativa = 0; tentativa < 3; tentativa++) {
         r = await fetchOuNulo(`${API}/search/${curationId}/tomografia/geometria`, { credentials: 'include' })
         if (!vivo) return
-        if (r !== null) break // o servidor respondeu (seja tomografia ou não)
+        if (r !== null && r.status < 500) break // resposta definitiva (tomografia ou não)
         if (tentativa < 2) await new Promise((ok) => setTimeout(ok, 400 * (tentativa + 1)))
       }
       if (!vivo) return
-      if (r === null) { setErroGeo(true); return } // falhou as 3 vezes: erro com botão
+      if (r === null || r.status >= 500) { setErroGeo(true); return } // falhou as 3 vezes: erro com botão
       if (!r.ok) return // respondeu, mas não é tomografia: nada aparece (como antes)
       const g = (await r.json().catch(() => null)) as GeometriaTomografia | null
       // so segue com uma geometria completa (resposta inesperada: nada aparece)

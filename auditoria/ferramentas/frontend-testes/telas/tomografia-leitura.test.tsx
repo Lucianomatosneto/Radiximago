@@ -75,6 +75,21 @@ describe('quando aparece', () => {
     expect(chamadas).toBe(4)
   })
 
+  // N2-08, segunda metade (22/12/2026): com o CORS nos erros, o 500/502/503 passou
+  // a CHEGAR na tela. Ele também é falha, e não "este exame não é tomografia".
+  it.each([500, 502, 503])('geometria responde %i: tenta 3x e avisa, em vez de sumir calado (N2-08)', async (status) => {
+    let chamadas = 0
+    servidorFalso({
+      'GET /search/7/tomografia/geometria': () => {
+        chamadas += 1
+        return { status, corpo: { detail: 'falha' } }
+      },
+    })
+    montarTela(<LeituraTomografia curationId={7} marcacoes={[RX]} />)
+    expect(await screen.findByRole('alert', {}, { timeout: 4000 })).toBeTruthy()
+    expect(chamadas).toBe(3)
+  })
+
   it('tomografia: titulo, lista das lesoes (so as com corte) e abre na primeira', async () => {
     await abrir()
     expect(screen.getByRole('heading', { name: 'Lesões deste exame' })).toBeTruthy()

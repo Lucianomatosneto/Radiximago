@@ -1,5 +1,5 @@
 """
-Gera o EXAME SINTÉTICO de tomografia (WORKSTATION-2, teste de aceite nº 1) como
+Gera o EXAME SINTÉTICO de tomografia (teste de aceite nº 1 da Workstation) como
 arquivos DICOM numa pasta, para carregar no Orthanc LOCAL e validar as telas no
 navegador (numeração dos cortes, volume, "não calibrado" etc.).
 
