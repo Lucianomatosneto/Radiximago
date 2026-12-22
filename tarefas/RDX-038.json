@@ -1,0 +1,30 @@
+{
+  "id": "RDX-038",
+  "titulo": "Nova tela: chave workstation_v2, seis modos e imagem com 65% da tela",
+  "descricao": "Texto completo: claude/workstation/WORKSTATION-2.md no Projeto, item Etapa 2, moldura. Ligar e desligar a chave nao perde nada.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-012",
+    "RDX-023"
+  ],
+  "criterios": [
+    "desligada por padrao; ligada, os 6 modos existem e a imagem ocupa 65% ou mais em 1278x987"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-22T20:02:27+00:00",
+      "quem": "Coordenadora 22/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
