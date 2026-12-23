@@ -1,0 +1,31 @@
+[
+  {
+    "pr": 663,
+    "sha": "5ee2349e57327df2f97fca0f7b2a3c886b7808a2",
+    "autor": "Rodada Workstation 2026-12-22 20h",
+    "revisor": "Revisor separado PR 663",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "RDX-062 atendida: em Chromium, com servidor simulado, 'Salvando…', 'Salvo' e 'Não foi salvo. Tentar de novo' apareceram no alto da imagem, e o botão reenviou. RDX-061 só em parte: sem sair do corte, nenhum traço passou; mas, ao trocar de corte e voltar durante a criação, o bloqueio some e o traço vai para a estrutura selecionada antes. Os dois ajustes da RDX-063 funcionam.",
+      "arquitetura": "Reusa podePintar, a fila de pinturaPendente e chaveDaEstrutura, sem dependência nova. O estado 'criando' vive só no componente, que é remontado a cada corte (key={chaveCorte} em MarcadorTomografia); por isso se perde na troca.",
+      "seguranca": "Lido o diff inteiro: não muda acesso, servidor, anonimização nem o que fica guardado no navegador. O risco é de integridade da pintura: gravar o traço na estrutura errada (achados 1 e 2).",
+      "desempenho": "A mudança só consulta o estado de cada estrutura em memória a cada redesenho. Lido no código; não foi medido.",
+      "qualidade": "Código curto e claro; falha na criação mostra o erro e libera a pintura (testado). A procura pelo nome não confere antes se a própria estrutura selecionada está na lista.",
+      "testes": "Os 4 testes novos falham com o componente antigo. Retirando uma parte por vez, falham sem o bloqueio, a faixa 'Criando', o indicador, a procura pelo nome, a regra de não escolher outra e a mensagem nova. Não há teste para nomes repetidos, troca de corte durante a criação, falha de outro corte nem o ajuste do painel. Suíte completa: 2407 passaram; tsc sem erros.",
+      "regressoes": "Radiografia comum: com dois nomes iguais, a recarga muda a seleção para a primeira (achado 1); o mesmo teste passa no código de redesign-ui. Ferramentas, atalhos, desfazer, buracos e suavizar ficaram bloqueados durante a criação, e o aviso geral continuou funcionando."
+    },
+    "achados": [
+      "IMPEDE 1 (regressão, PintorSegmentacao.tsx linhas 507-511): com duas estruturas de mesmo nome na imagem (o servidor permite), qualquer recarga do exame troca a seleção para a primeira. Repetir: radiografia com 'Lesão' (1) e 'Lesão' (2), a 2 selecionada; pintar com falha no envio; clicar em Descartar no aviso geral e confirmar; pintar de novo. O traço é gravado na 1. Em redesign-ui, é gravado na 2. Conserto sugerido: se a selecionada ainda está nos itens deste corte, mantê-la; só depois procurar pelo nome. Incluir teste.",
+      "IMPEDE 2 (requisito da RDX-061; já existia antes do PR): tomografia, corte 10, 'Osso' selecionada; clicar em Criar com a resposta atrasada; ir ao corte 11 e voltar ao 10 antes da resposta; pintar. O aviso 'Criando a estrutura…' não aparece e o traço é gravado em 'Osso'. Repetido em teste e no Chromium. A estrutura nova também não aparece selecionada quando a resposta chega. Conserto sugerido: guardar a criação em andamento fora do componente, por exame e corte, ou impedir a troca de corte até terminar. Incluir teste.",
+      "Menor: no tema claro, 'Escolha ao lado a estrutura que você quer pintar.' sai em letra escura sobre faixa escura, difícil de ler (text-slate-200 vira rgb(30,41,59)). O mesmo PR já corrigiu isso no zoom usando text-white. A faixa 'Crie uma estrutura' usa a mesma cor e já tinha o problema.",
+      "Menor: a faixa 'Criando a estrutura…' usa branco sobre sky-600, contraste calculado de cerca de 4,0 para 1, abaixo de 4,5 (WCAG AA). O sky-700 já usado no indicador resolve.",
+      "Menor: o indicador recebe o clique; pintar começando em cima dele não faz nada (testado). Ele fica no canto e só ocupa cerca de 180 x 23 pontos no estado de erro. Em 'Salvando' e 'Salvo' poderia deixar o clique passar.",
+      "Menor: em janela de 800 de largura, o indicador de erro ocupa a mesma faixa das mensagens centrais e pode cobri-las. Em 1278 x 808 não há sobreposição.",
+      "Menor: o indicador entra na tela já com o texto; alguns leitores de tela podem não anunciar essa primeira vez. Não foi testado com leitor de tela.",
+      "Menor: três partes podem ser retiradas sem nenhum teste novo falhar: contar falha de outro corte, o ajuste que impede o painel de encolher e esconder a mensagem central durante a criação. As duas primeiras foram conferidas à parte e funcionam (sem o ajuste, a lista ficou com altura 0 em 1278 x 808).",
+      "Integração: a verificação 'Bancada do visualizador (OHIF de verdade)' está vermelha neste commit, e a fila responde que não pode integrar. O registro mostra falha nos 4 testes N1-02 de estacao-real/layouts.spec.ts (imagem deformada na troca de layout), em arquivos que este PR não altera. Não há resultado dessa verificação no commit de base para comparar, e a causa não foi investigada.",
+      "Executado: npm ci, tsc, suíte completa, 5 testes próprios, comparação com redesign-ui, retirada de 9 partes, e Chromium em tema claro e escuro, em 1278 x 808 e 800 x 600, com página temporária e servidor simulado. Textos lidos nos 4 idiomas, sem erro encontrado; tela vista só em português. Não verificado: servidor real, tela completa da Curadoria ou da Estação, leitor de tela, celular, lentidão do salvamento (RDX-065)."
+    ],
+    "quando": "2026-12-23T01:35:37+00:00"
+  }
+]
