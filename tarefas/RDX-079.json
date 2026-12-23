@@ -1,0 +1,27 @@
+{
+  "id": "RDX-079",
+  "titulo": "Tela Imagens selecionadas ilegivel no tema claro",
+  "descricao": "No tema claro, a tela preta de Imagens selecionadas (e a pintura dentro dela) usa cores feitas para fundo claro: titulo ambar escuro, botao ligado azul-escuro sobre preto, e um botao da barra de baixo branco sobre branco, entre Salvar e Compartilhar. Visto na foto da bancada em 23/12.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "contraste minimo WCAG AA nos dois temas, com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T14:37:44+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
