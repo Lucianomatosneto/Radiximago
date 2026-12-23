@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-023"
   ],
@@ -13,7 +13,7 @@
     "cada item reproduzido na bancada antes da correcao"
   ],
   "responsavel": "Rodada Workstation 2026-12-23 04h",
-  "reservada_em": "2026-12-23T11:08:51+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 672,
@@ -64,6 +64,11 @@
       "quando": "2026-12-23T11:08:51+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_desenvolvimento: corrigido apos a revisao: Esc sai da régua na Pintura sem apagar os pontos; nova revisao pedida, sha c9bfc55b"
+    },
+    {
+      "quando": "2026-12-23T11:08:54+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_testes: corrigido apos a revisao: Esc sai da régua na Pintura sem apagar os pontos; nova revisao pedida, sha c9bfc55b"
     }
   ]
 }
