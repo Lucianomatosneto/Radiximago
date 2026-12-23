@@ -1,0 +1,27 @@
+{
+  "id": "RDX-078",
+  "titulo": "Estacao: sair as vezes passa de 5 s no GitHub, causa nao provada",
+  "descricao": "5 de 11 execucoes da bancada em 23/12, em maquinas lentas. Aqui a maior saida levou 0,93 s. O limite do teste foi a 30 s no PR 677. Pista nao testada: o React adia a troca de tela com atualizacoes continuas.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "o teste registra quanto cada saida demora e a causa fica explicada ou corrigida"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T14:21:48+00:00",
+      "quem": "Coordenadora 23/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
