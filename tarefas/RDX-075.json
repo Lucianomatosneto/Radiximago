@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "o recorte salva os cortes vistos ou avisa e recusa; teste com serie coronal, axial girado e exame inclinado"
@@ -22,6 +22,11 @@
       "quando": "2026-12-23T09:34:12+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-23T09:34:14+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "planejada: pronta"
     }
   ]
 }
