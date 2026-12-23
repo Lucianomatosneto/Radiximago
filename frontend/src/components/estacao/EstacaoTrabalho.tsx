@@ -30,6 +30,7 @@ import { Pilula, Secao } from './partes'
 import MelhoresMomentos from './MelhoresMomentos'
 import EstruturasNo3d from './EstruturasNo3d'
 import MarcadorTomografia from '../curadoria/MarcadorTomografia'
+import type { PosicaoNoExame } from '../../lib/tomografia'
 import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
 import PreviaCorte2d from './PreviaCorte2d'
 import PastaPessoal, { type ItemPasta } from './PastaPessoal'
@@ -477,6 +478,10 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   // 21/12/2026: modo PINTURA dentro da Estação (plano Workstation). Cobre a área
   // com o pintor de tomografia na camada pessoal (com reslice nas outras vistas).
   const [modoPintura, setModoPintura] = useState(false)
+  // N2-07 (RDX-031): a Pintura abre no ponto em que a Estacao esta, e devolve o dela
+  const [posicaoAoPintar, setPosicaoAoPintar] = useState<PosicaoNoExame | null>(null)
+  const posicaoDaPintura = useRef<PosicaoNoExame | null>(null)
+  const guardarPosicao = useCallback((p: PosicaoNoExame) => { posicaoDaPintura.current = p }, [])
   const { recado: recadoPlano, avisar: avisarPlano, limpar: limparRecadoPlano } = useRecadoPlano()
   // ROBUSTEZ (21/12/2026): a Estação resolve o orthanc_reference_id sozinha a
   // partir do curationId quando a tela que a abriu não o repassa — assim o modo
@@ -766,6 +771,19 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       requestAnimationFrame(() => cena.current?.irParaCorteCentral?.('axial'))
     }
   }, [])
+
+  function alternarPintura() {
+    if (!modoPintura) {
+      const cursor = cena.current?.posicaoNoExame?.()
+      posicaoDaPintura.current = null
+      setPosicaoAoPintar(cursor && serie ? { serie, cursor } : null)
+    } else {
+      const [antes, depois] = [posicaoAoPintar, posicaoDaPintura.current]
+      const mudou = !!depois && (['coluna', 'linha', 'corte'] as const).some((c) => depois.cursor[c] !== antes?.cursor[c])
+      if (mudou && depois.serie === serie) cena.current?.irParaPosicao?.(depois.cursor)
+    }
+    setModoPintura(!modoPintura)
+  }
 
   function aplicarJanela(chave: ChaveJanela) {
     setJanela(chave)
@@ -1415,7 +1433,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           <button
             type="button"
             aria-pressed={modoPintura}
-            onClick={() => (podeWorkstation ? setModoPintura((v) => !v) : avisarPlano('Workstation'))}
+            onClick={() => (podeWorkstation ? alternarPintura() : avisarPlano('Workstation'))}
             aria-label={t('pinturaDica')}
             title={t('pinturaDica')}
             className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${FOCO} ${
@@ -2457,7 +2475,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       {modoPintura && temPintura && (
         <div className="absolute inset-0 z-40 flex flex-col gap-2 rounded-2xl bg-base p-2">
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setModoPintura(false)} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-slate-300 hover:bg-white/10 hover:text-white">
+            <button type="button" onClick={alternarPintura} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-slate-300 hover:bg-white/10 hover:text-white">
               <ArrowLeft aria-hidden="true" className="h-4 w-4" />
               {t('pinturaVoltar3d')}
             </button>
@@ -2470,6 +2488,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               pessoal
               podePublicar={podePublicar}
               podeVolumetria={podeVolumetria}
+              posicaoInicial={posicaoAoPintar}
+              aoMudarPosicao={guardarPosicao}
             />
           </div>
         </div>

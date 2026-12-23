@@ -32,12 +32,12 @@ import { useFormatter, useTranslations } from 'next-intl'
 import MarcadorAchado from './MarcadorAchado'
 import LocalizadorTomografia from './LocalizadorTomografia'
 import PintorSegmentacao, { type PintorHandle, type SessaoVista } from '../segmentacao/PintorSegmentacao'
-import TresPlanosTomografia, { type Cursor3d } from './TresPlanosTomografia'
+import TresPlanosTomografia from './TresPlanosTomografia'
 import MedidasTomografia, { type FerramentaMedida, type Medida } from './MedidasTomografia'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
 import { useImagemEmDia } from '../../lib/useImagemEmDia'
 import type { Marcacao } from '../../lib/marcacoes'
-import { campoDuvidosoCm, exportarMarcacoesTc, tamanhoDoPlanoMm, valorDaMedida, type GeometriaTomografia, type MedidaFicha } from '../../lib/tomografia'
+import { campoDuvidosoCm, exportarMarcacoesTc, tamanhoDoPlanoMm, valorDaMedida, type Cursor3d, type GeometriaTomografia, type MedidaFicha, type PosicaoNoExame } from '../../lib/tomografia'
 import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 
 const API = process.env.NEXT_PUBLIC_API_URL
@@ -62,6 +62,8 @@ export default function MarcadorTomografia({
   pessoal = false,
   podePublicar = false,
   podeVolumetria = true,
+  posicaoInicial,
+  aoMudarPosicao,
 }: {
   orthancReferenceId: number
   marcacoes?: Marcacao[]
@@ -80,6 +82,9 @@ export default function MarcadorTomografia({
   podePublicar?: boolean
   /** volumetria/3D (plano Workstation) */
   podeVolumetria?: boolean
+  /** RDX-031: onde a outra tela estava. So vale para a mesma serie do exame */
+  posicaoInicial?: PosicaoNoExame | null
+  aoMudarPosicao?: (p: PosicaoNoExame) => void
 }) {
   const t = useTranslations('Curadoria.marcadorTomografia')
   const formato = useFormatter()
@@ -93,6 +98,7 @@ export default function MarcadorTomografia({
   const [tresPlanos, setTresPlanos] = useState(false)
   const [cursor, setCursor] = useState<Cursor3d>({ coluna: 0, linha: 0, corte: 0 })
   const passarRef = useRef<(sentido: number) => void>(() => {})
+  const posicaoRef = useRef(posicaoInicial)
   // PINTURA NO CORTE (24/11/2026, recurso 8): aba "Formas" (marcacoes e
   // medidas) ou "Pintura" (o pincel das radiografias sobre o corte aberto)
   const [aba, setAba] = useState<'formas' | 'pintura'>(pessoal ? 'pintura' : 'formas')
@@ -136,8 +142,11 @@ export default function MarcadorTomografia({
       const g: GeometriaTomografia = await r.json()
       if (!vivo) return
       setGeo(g)
-      setCorte(Math.floor(g.cortes / 2))
-      setCursor({ coluna: Math.floor(g.colunas / 2), linha: Math.floor(g.linhas / 2), corte: Math.floor(g.cortes / 2) })
+      const p = posicaoRef.current
+      const onde = p && p.serie === g.serie_uid ? p.cursor : { coluna: Math.floor(g.colunas / 2), linha: Math.floor(g.linhas / 2), corte: Math.floor(g.cortes / 2) }
+      const inicio = { coluna: limitar(onde.coluna, 0, g.colunas - 1), linha: limitar(onde.linha, 0, g.linhas - 1), corte: limitar(onde.corte, 0, g.cortes - 1) }
+      setCorte(inicio.corte)
+      setCursor(inicio)
     })()
     return () => {
       vivo = false
@@ -226,20 +235,22 @@ export default function MarcadorTomografia({
     setCorte(c[CAMPO[plano]])
   }
 
-  function planoPrincipalNoCursor(p: Plano) {
+  const { coluna, linha, corte: altura } = cursorEfetivo
+  const serieDosCortes = geo?.serie_uid
+  useEffect(() => {
+    if (serieDosCortes) aoMudarPosicao?.({ serie: serieDosCortes, cursor: { coluna, linha, corte: altura } })
+  }, [aoMudarPosicao, serieDosCortes, coluna, linha, altura])
+
+  // N2-07: trocar de plano continua no mesmo ponto do exame (antes voltava ao meio)
+  function trocarPlano(p: Plano) {
     setCursor(cursorEfetivo)
     setPlano(p)
     setCorte(cursorEfetivo[CAMPO[p]])
   }
 
-  function trocarPlano(p: Plano) {
-    if (!geo || p === plano) return
-    setPlano(p)
-    setCorte(Math.floor(totalNoPlano(geo, p) / 2))
-  }
-
   function irPara(m: Marcacao) {
     if (!m.plano || typeof m.corte !== 'number') return
+    setCursor(cursorEfetivo)
     setPlano(m.plano)
     setCorte(m.corte)
   }
@@ -463,7 +474,7 @@ export default function MarcadorTomografia({
             cursor={cursorEfetivo}
             onCursor={moverCursor}
             planoPrincipal={plano}
-            onEscolherPlano={planoPrincipalNoCursor}
+            onEscolherPlano={trocarPlano}
           />
         )}
         <p className="text-xs text-slate-400">{ferramenta ? t(ferramenta === 'regua' ? 'dicaRegua' : 'dicaAngulo') : t(pintando ? 'dicaPintura' : 'dica')}</p>

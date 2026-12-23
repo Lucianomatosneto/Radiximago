@@ -19,6 +19,7 @@
 import { core, tools, destruirMotor, iniciarMotor, FERRAMENTAS, type NomeFerramenta } from './motor'
 import { carregarSerie } from './dados'
 import { buscarEscala, type Calibracao } from './calibracao'
+import type { Cursor3d } from '../tomografia'
 import vtkPlane from '@kitware/vtk.js/Common/DataModel/Plane'
 import vtkVolume from '@kitware/vtk.js/Rendering/Core/Volume'
 import vtkVolumeMapper from '@kitware/vtk.js/Rendering/Core/VolumeMapper'
@@ -1625,6 +1626,46 @@ export class Cena {
       v.setCamera({ focalPoint: [...centro], position: pos.map((x, i) => x + delta[i]) })
       v.render()
     })
+  }
+
+  private volumeAberto() {
+    return core.cache.getVolume(this.volumeId) as unknown as {
+      dimensions: number[]
+      imageData?: { worldToIndex: (p: number[]) => number[]; indexToWorld: (i: number[]) => number[] }
+    } | undefined
+  }
+
+  /**
+   * MESMA POSICAO NA PINTURA (N2-07 / RDX-031): os cortes que passam pelo
+   * cruzamento das linhas, na contagem do servidor (a partir de 0). Com as
+   * linhas retas sao os numeros mostrados nos quadros; giradas, sai do ponto.
+   */
+  posicaoNoExame(): Cursor3d | null {
+    const v = this.volumeAberto()
+    const centro = this.centroDasLinhas()
+    if (!v?.imageData || !centro) return null
+    const reto = PLANOS_2D.every((p) => {
+      const n = this.vp(p)?.getCamera()?.viewPlaneNormal
+      return !!n && Math.abs(n.reduce((s, x, i) => s + x * this.eixos[p][i], 0)) > 0.9999
+    })
+    const [axial, sagital, coronal] = PLANOS_2D.map((p) => this.quadroDosCortes(p)?.numero)
+    if (reto && axial && sagital && coronal) return { coluna: sagital - 1, linha: coronal - 1, corte: axial - 1 }
+    const dentro = v.imageData.worldToIndex(centro).map((x, i) => Math.max(0, Math.min(v.dimensions[i] - 1, Math.round(x))))
+    if (!dentro.every(Number.isFinite)) return null
+    return { coluna: dentro[0], linha: dentro[1], corte: this.cortesParaCima() ? dentro[2] : v.dimensions[2] - 1 - dentro[2] }
+  }
+
+  /** o contrario: os 3 planos passam pelo ponto */
+  irParaPosicao(c: Cursor3d) {
+    const v = this.volumeAberto()
+    if (!v?.imageData) return
+    this.irPara(Array.from(v.imageData.indexToWorld([c.coluna, c.linha, this.cortesParaCima() ? c.corte : v.dimensions[2] - 1 - c.corte])))
+  }
+
+  /** o ultimo corte guardado no volume e o mais alto do paciente? */
+  private cortesParaCima() {
+    const dados = this.volumeAberto()?.imageData
+    return !dados || dados.indexToWorld([0, 0, 1])[2] >= dados.indexToWorld([0, 0, 0])[2]
   }
 
   /** um clique num quadro de plano vira um ponto em mm (para responder a

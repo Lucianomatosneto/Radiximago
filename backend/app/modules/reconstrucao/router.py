@@ -116,6 +116,9 @@ def obter_geometria(ref_id: int, usuario: User = Depends(exigir_perfis(*PERFIS_C
         "espacamento_mm": [dz, dy, dx],
         "altura_mm": (len(g.ids) - 1) * dz,
         "calibrado": g.calibrado,
+        # a Estacao pode estar com OUTRA serie do exame aberta: so com a mesma
+        # serie o numero do corte vale nas duas telas (RDX-031)
+        "serie_uid": str(getattr(g.primeiro, "SeriesInstanceUID", "")),
         "limites": {
             "espessura_mm": [ESPESSURA_MIN, ESPESSURA_MAX],
             "intervalo_mm": [INTERVALO_MIN, INTERVALO_MAX],

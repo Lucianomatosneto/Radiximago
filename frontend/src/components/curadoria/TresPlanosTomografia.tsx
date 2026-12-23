@@ -15,12 +15,8 @@
 import type { MouseEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import type { PlanoTomografia } from './LocalizadorTomografia'
+import type { Cursor3d } from '../../lib/tomografia'
 
-export interface Cursor3d {
-  coluna: number
-  linha: number
-  corte: number
-}
 
 const PLANOS: PlanoTomografia[] = ['axial', 'sagital', 'coronal']
 const pct = (v: number) => Number((v * 100).toFixed(2))

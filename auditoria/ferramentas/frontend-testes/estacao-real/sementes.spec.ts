@@ -2,9 +2,10 @@
 // verdade, com a politica de seguranca (CSP) das telas compiladas: o ajudante
 // precisa carregar, a tela precisa responder durante a conta e o resultado
 // precisa ser o mesmo da conta feita na propria tela.
-import { expect, test, type Page, type Route } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 import { CALIBRADO } from './apoio'
+import { abrirImagemSalva, responder } from './simular'
 
 test.use({ actionTimeout: 60_000 })
 const LADO = 1024
@@ -33,25 +34,13 @@ async function crescer(page: Page, comAjudante: boolean) {
   const png = Buffer.from(await desenhar(page), 'base64')
   // a estrutura comeca sem pintura
   const vazia = await page.evaluate((lado) => Object.assign(document.createElement('canvas'), { width: lado, height: lado }).toDataURL('image/png'), LADO)
-  const responder = (r: Route, corpo: unknown) => {
-    const origem = r.request().headers().origin ?? 'http://127.0.0.1:3790'
-    return r.fulfill({
-      status: 200,
-      headers: { 'access-control-allow-origin': origem, 'access-control-allow-credentials': 'true', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET, PATCH, OPTIONS' },
-      ...(Buffer.isBuffer(corpo) ? { contentType: 'image/png', body: corpo } : { contentType: 'application/json', body: JSON.stringify(corpo) }),
-    })
-  }
-  await page.route('**/saved-images/', (r) => responder(r, { itens: [{ curation_id: 101, tipo_radiografia: 'periapical', achado_principal: 'carie', descricao_didatica: 'Imagem sintética.', salvo_em: '2026-11-01T10:00:00Z', viewer_url: `http://127.0.0.1:3790/viewer?StudyInstanceUIDs=${CALIBRADO}`, marcacoes: [], dentes: [36] }] }))
   await page.route('**/search/101/preview**', (r) => responder(r, png))
   await page.route('**/segmentacoes-pessoais/ficha/101', (r) => responder(r, { itens: [{ ...SEG, mascara: vazia }] }))
   await page.route('**/segmentacoes-pessoais/7', (r) => {
     if (r.request().method() === 'PATCH') mascara = (r.request().postDataJSON() as { mascara: string }).mascara
     return responder(r, { ...SEG, atualizado_em: '2026-12-23T00:00:00Z' })
   })
-  await page.goto('/minhas-imagens')
-  // pelo teclado: com o mouse em cima, o cartao cresce e a caixa muda de lugar no meio do clique
-  await page.getByRole('checkbox', { name: 'Selecionar imagem #1' }).press('Space')
-  await page.getByRole('button', { name: /▶/ }).click()
+  await abrirImagemSalva(page, CALIBRADO)
   await page.getByRole('button', { name: 'Pintar estruturas' }).click()
   const camada = page.locator('[data-pintura]')
   await expect(page.getByText(/pixels pintados/)).toBeVisible()
