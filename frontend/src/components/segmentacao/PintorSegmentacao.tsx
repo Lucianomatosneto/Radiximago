@@ -20,7 +20,7 @@ import {
   type TipoEstrutura,
 } from '../../lib/segmentacoes'
 import {
-  conferirPendentes, contadorDeSalvas, criandoEstrutura, criarComAviso, descartarGuardada, descartarPintura, estadoDaPintura, ouvirCriacao, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, ultimaConfirmada,
+  conferirPendentes, contadorDeCriadas, contadorDeSalvas, criandoEstrutura, criarComAviso, descartarGuardada, descartarPintura, estadoDaPintura, ouvirCriacao, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, ultimaConfirmada,
   type DonoPintura, type LugarDaPintura, type PinturaGuardada,
 } from '../../lib/pinturaPendente'
 import { obterSessaoAtual } from '../../lib/sessao'
@@ -283,10 +283,11 @@ function PintorSegmentacaoImpl({
   const [, redesenhar] = useReducer((n: number) => n + 1, 0)
   useEffect(() => ouvirPintura(redesenhar), [])
   useEffect(() => ouvirMudouNoServidor(recarregar), [])
-  // terminou uma criacao comecada antes de o pintor ser remontado: mostra e seleciona a nova
-  useEffect(() => ouvirCriacao(aqui, (id) => {
-    if (criadaPorMim.current || id === null) return
-    setAtivoId(id)
+  // terminou uma criacao comecada antes de o pintor ser remontado: seleciona a nova, ou diz que falhou
+  useEffect(() => ouvirCriacao(aqui, (fim) => {
+    if (criadaPorMim.current) return
+    if ('erro' in fim) { setErro(fim.erro); return }
+    setAtivoId(fim.id)
     recarregar()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [aqui.ficha, aqui.camada, aqui.corte])
@@ -485,6 +486,7 @@ function PintorSegmentacaoImpl({
       const d: DonoPintura = { usuario: sessao.sessao.id, ficha: curationId, camada: pessoal ? 'pessoal' : 'ficha' }
       for (;;) {
         const antes = contadorDeSalvas()
+        const criadasAntes = contadorDeCriadas()
         const pedidaEm = Date.now()
         const todas = await apiSeg.listar(curationId)
         // o que ficou sem confirmacao da ultima vez (RDX-059)
@@ -496,8 +498,8 @@ function PintorSegmentacaoImpl({
         for (const s of todas) s.mascara = recuperar.find((r) => r.id === s.id)?.mascara ?? pinturaNaFila({ ...d, id: s.id }) ?? s.mascara
         for (const s of itens) prontas.set(s.id, await decodificar(s.mascara, w, h))
         if (cancelado) return
-        // um traco foi confirmado enquanto a lista vinha: ela pode ser de antes dele
-        if (contadorDeSalvas() !== antes) continue
+        // um traco foi confirmado, ou uma estrutura criada, enquanto a lista vinha: ela pode ser de antes disso
+        if (contadorDeSalvas() !== antes || contadorDeCriadas() !== criadasAntes) continue
         dono.current = d
         contadorNaCarga.current = antes
         doServidor.forEach((mascara, id) => confirmadas.current.set(id, mascara))
@@ -517,7 +519,8 @@ function PintorSegmentacaoImpl({
         setAtivoId((atual) => {
           if (itens.some((s) => s.id === atual)) return atual // ha nomes repetidos: a selecionada vale
           const antes = todas.find((s) => s.id === atual)
-          if (!antes) return itens[itens.length - 1]?.id ?? null
+          if (atual === null) return itens[itens.length - 1]?.id ?? null // acabou de abrir
+          if (!antes) return null // foi apagada em outro lugar
           return itens.find((s) => chaveDaEstrutura(s.nome) === chaveDaEstrutura(antes.nome))?.id ?? atual
         })
         setConflitos(conflito.map((g) => ({ ...g, nome: todas.find((s) => s.id === g.id)?.nome ?? '' })))
@@ -1127,8 +1130,10 @@ function PintorSegmentacaoImpl({
       mascaras.current.set(nova.id, m)
       confirmadas.current.set(nova.id, nova.mascara)
       anotarVersao(nova)
-      if (corteTc) setTodasTc((lista) => [...lista, nova])
-      setSegs((lista) => [...lista, nova])
+      // a lista do servidor pode ter chegado antes, ja com ela
+      const comNova = (lista: Segmentacao[]) => [...lista.filter((s) => s.id !== nova.id), nova]
+      if (corteTc) setTodasTc(comNova)
+      setSegs(comNova)
       setAtivoId(nova.id)
       setApagar(false)
     } catch (e) {

@@ -870,31 +870,39 @@ describe('estrutura sendo criada e estado do salvamento', () => {
     await waitFor(() => expect(g).toEqual([2]))
   })
 
-  it('trocar de corte e voltar durante a criação: continua esperando, e depois pinta na nova', async () => {
-    const g: number[] = []
-    let criar = () => {}
-    let criada = false
+  /** tomografia com "Osso" nos cortes 10 e 11; o POST fica preso ate responder() */
+  function tomografia(g: number[], falha = false) {
     const tc = (id: number, nome: string, corte: number) => estrutura(id, nome, VAZIA, { plano: 'axial', corte })
+    let criada = false
+    let liberar = () => {}
     ligarServidor({
       'GET /corte': { corpo: {} },
-      'GET /segmentacoes/ficha/1': () => ({ corpo: { itens: [tc(1, 'Osso', 10), tc(3, 'Osso', 11), ...(criada ? [tc(8, 'Dente', 10)] : [])] } }),
-      'POST /segmentacoes/ficha/1': () => { criada = true; return { corpo: tc(8, 'Dente', 10) } },
+      'GET /segmentacoes/ficha/1': () => ({ corpo: { itens: [...(criada ? [tc(8, 'Dente', 10)] : []), tc(1, 'Osso', 10), tc(3, 'Osso', 11)] } }),
+      'POST /segmentacoes/ficha/1': () => { if (falha) return { status: 500, corpo: { detail: 'Quebrou.' } }; criada = true; return { corpo: tc(8, 'Dente', 10) } },
       ...gravacoes([1, 3, 8], g),
     })
     const direto = globalThis.fetch
     vi.stubGlobal('fetch', async (u: string, i?: RequestInit) => {
-      if (i?.method === 'POST') await new Promise<void>((r) => { criar = r })
+      if (i?.method === 'POST') await new Promise<void>((r) => { liberar = r })
       return direto(u, i)
     })
     let sessao = { zoom: 1, desloc: { x: 0, y: 0 }, ferramenta: 'pincel' as const, ativoId: 1 as number | null }
-    const ir = async (corte: number) => {
-      cleanup()
-      montarTela(<PintorSegmentacao curationId={1} dentesFicha={[]} urlImagem="http://api.teste/corte" corteTc={{ plano: 'axial', corte }} sessaoVista={sessao} aoMudarSessao={(s) => { sessao = s as typeof sessao }} />)
-      return pronto()
+    return {
+      ir: async (corte: number) => {
+        cleanup()
+        montarTela(<PintorSegmentacao curationId={1} dentesFicha={[]} urlImagem="http://api.teste/corte" corteTc={{ plano: 'axial', corte }} sessaoVista={sessao} aoMudarSessao={(s) => { sessao = s as typeof sessao }} />)
+        return pronto()
+      },
+      responder: async () => { await act(async () => liberar()); await agir(100) },
     }
+  }
+  const clicarCriar = async () => { fireEvent.click(screen.getByRole('button', { name: /^\+ Criar/ })); await agir() }
+
+  it('trocar de corte e voltar durante a criação: continua esperando, e depois pinta na nova', async () => {
+    const g: number[] = []
+    const { ir, responder } = tomografia(g)
     await ir(10)
-    fireEvent.click(screen.getByRole('button', { name: /^\+ Criar/ }))
-    await agir()
+    await clicarCriar()
     await ir(11)
     expect(screen.queryByText(/Criando a estrutura/)).toBeNull() // no corte 11 pode pintar
     const camada = await ir(10)
@@ -902,11 +910,84 @@ describe('estrutura sendo criada e estado do salvamento', () => {
     pincelada(camada, 5, 5)
     await agir()
     expect(g).toEqual([])
-    await act(async () => criar())
-    await agir(100)
+    await responder()
     expect(screen.queryByText(/Criando a estrutura/)).toBeNull()
     pincelada(camada, 20, 5)
     await waitFor(() => expect(g).toEqual([8]))
+  })
+
+  it('a criação termina com a pessoa em outro corte: ao voltar, a nova está selecionada', async () => {
+    const g: number[] = []
+    const { ir, responder } = tomografia(g)
+    await ir(10)
+    await clicarCriar()
+    await ir(11)
+    await responder()
+    pincelada(await ir(10), 5, 5)
+    await waitFor(() => expect(g).toEqual([8]))
+  })
+
+  it.each(['depois', 'antes'])('a criação falha %s de voltar ao corte: a tela diz que não criou', async (quando) => {
+    const { ir, responder } = tomografia([], true)
+    await ir(10)
+    await clicarCriar()
+    await ir(11)
+    if (quando === 'antes') await responder()
+    await ir(10)
+    if (quando === 'depois') await responder()
+    expect((await screen.findByRole('alert')).textContent).toBe('Quebrou.')
+  })
+
+  it('lista pedida antes da criação chega depois dela: a nova continua na tela e selecionada', async () => {
+    const g: number[] = []
+    let criada = false
+    ligarServidor({
+      'GET /segmentacoes/ficha/1': () => ({ corpo: { itens: [...(criada ? [estrutura(8, 'Dente')] : []), estrutura(1, 'Osso')] } }),
+      'POST /segmentacoes/ficha/1': () => { criada = true; return { corpo: estrutura(8, 'Dente') } },
+      ...gravacoes([1, 8], g),
+    })
+    const presas: (() => void)[] = []
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', async (u: string, i?: RequestInit) => {
+      const r = await direto(u, i)
+      if (!criada && String(u).includes('/segmentacoes/ficha/1')) await new Promise<void>((ok) => presas.push(ok))
+      return r
+    })
+    montar()
+    await waitFor(() => expect(presas).toHaveLength(1))
+    await clicarCriar()
+    await act(async () => presas.splice(0).forEach((f) => f()))
+    const camada = await pronto()
+    await agir(100)
+    expect(screen.getAllByTitle('Pintar esta estrutura')).toHaveLength(2)
+    pincelada(camada, 5, 5)
+    await waitFor(() => expect(g).toEqual([8]))
+  })
+
+  it('a estrutura selecionada foi apagada em outro lugar: não passa a pintar em outra', async () => {
+    const g: number[] = []
+    let apagada = false
+    ligarServidor({
+      'GET /segmentacoes/ficha/1': () => ({ corpo: { itens: [estrutura(1, 'Osso'), ...(apagada ? [] : [estrutura(2, 'Lesão')])] } }),
+      ...gravacoes([1], g),
+      'PATCH /segmentacoes/2': () => { apagada = true; return { status: 409, corpo: { detail: 'Mudou.' } } },
+    })
+    const camada = await abrir()
+    pincelada(camada, 5, 5)
+    await screen.findByText(/Escolha ao lado/)
+    pincelada(camada, 20, 5)
+    await agir(150)
+    expect(g).toEqual([])
+  })
+
+  it('fechar a página durante a criação pede confirmação', async () => {
+    const { ir, responder } = tomografia([])
+    await ir(10)
+    expect(avisaAoSair()).toBe(false)
+    await clicarCriar()
+    expect(avisaAoSair()).toBe(true)
+    await responder()
+    expect(avisaAoSair()).toBe(false)
   })
 
   it('a criação falha: explica e volta a aceitar pintura na estrutura selecionada', async () => {

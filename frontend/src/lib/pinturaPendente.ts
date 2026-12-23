@@ -160,31 +160,51 @@ export function segurarSaida(): () => void {
 export type LugarDaPintura = Pick<DonoPintura, 'ficha' | 'camada'> & { corte?: string }
 const lugar = (l: LugarDaPintura) => `${l.camada}:${l.ficha}:${l.corte ?? ''}`
 export const criandoEstrutura = (l: LugarDaPintura) => criacoes.has(lugar(l))
-const ouvintesCriada = new Set<(l: string, id: number | null) => void>()
-/** avisa quando termina uma criacao neste lugar, com o id da estrutura (null = falhou) */
-export function ouvirCriacao(l: LugarDaPintura, f: (id: number | null) => void): () => void {
-  const ouvinte = (onde: string, id: number | null) => { if (onde === lugar(l)) f(id) }
-  ouvintesCriada.add(ouvinte)
-  return () => { ouvintesCriada.delete(ouvinte) }
+type FimDaCriacao = { id: number } | { erro: string }
+const ouvintesCriada = new Map<string, Set<(fim: FimDaCriacao) => void>>()
+/** terminaram sem ninguem naquele lugar para saber: avisa quem abrir */
+const terminadas = new Map<string, FimDaCriacao>()
+let criadas = 0
+/** avisa quando termina uma criacao neste lugar, mesmo que ja tenha terminado enquanto ele estava fechado */
+export function ouvirCriacao(l: LugarDaPintura, f: (fim: FimDaCriacao) => void): () => void {
+  const onde = lugar(l)
+  const aqui = ouvintesCriada.get(onde) ?? new Set()
+  ouvintesCriada.set(onde, aqui.add(f))
+  const fim = terminadas.get(onde)
+  terminadas.delete(onde)
+  if (fim) f(fim)
+  return () => {
+    aqui.delete(f)
+    if (aqui.size === 0 && ouvintesCriada.get(onde) === aqui) ouvintesCriada.delete(onde)
+  }
 }
 export async function criarComAviso(l: LugarDaPintura, criar: () => Promise<Segmentacao>): Promise<Segmentacao> {
   const onde = lugar(l)
   criacoes.add(onde)
+  terminadas.delete(onde)
   const soltar = segurarSaida()
-  let id: number | null = null
+  let fim: FimDaCriacao | undefined
   try {
     const nova = await criar()
-    id = nova.id
+    criadas += 1
+    fim = { id: nova.id }
     return nova
+  } catch (e) {
+    fim = { erro: (e as Error).message }
+    throw e
   } finally {
     criacoes.delete(onde)
     soltar()
-    ouvintesCriada.forEach((f) => f(onde, id))
+    const quem = ouvintesCriada.get(onde)
+    if (fim && quem) for (const f of [...quem]) f(fim)
+    else if (fim) terminadas.set(onde, fim)
   }
 }
 
 /** muda a cada confirmacao: uma lista pedida antes disso pode estar velha */
 export const contadorDeSalvas = () => salvas
+/** o mesmo, para estrutura criada */
+export const contadorDeCriadas = () => criadas
 
 export function estadoDaPintura(d: Estrutura): 'salvando' | 'salvo' | 'erro' | null {
   const item = fila.get(chaveDe(d))
@@ -352,6 +372,7 @@ export function esquecerPendentesDaMemoria() {
   fila.clear()
   confirmadas.clear()
   criacoes.clear()
+  terminadas.clear()
   semEspaco.clear()
   seguradas = 0
   aba = novaAba()
