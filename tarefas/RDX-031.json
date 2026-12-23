@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-024"
   ],
@@ -16,7 +16,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 680,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -39,6 +39,11 @@
       "quando": "2026-12-23T15:41:32+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_testes: telas 2549; servidor 52 dos arquivos pertinentes; bancada posicao.spec.ts 2 de 2"
+    },
+    {
+      "quando": "2026-12-23T15:41:34+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_revisao: revisao separada pedida, sha 1e601432"
     }
   ]
 }
