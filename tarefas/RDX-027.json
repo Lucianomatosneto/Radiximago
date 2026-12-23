@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-022"
   ],
@@ -69,6 +69,11 @@
       "quando": "2026-12-23T12:53:38+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_testes: corrigido apos a revisao: fim da estrutura medido dentro de cada corte, com crescimento rápido tratado à parte; nova revisao pedida, sha c56af77b"
+    },
+    {
+      "quando": "2026-12-23T12:53:40+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_revisao: corrigido apos a revisao: fim da estrutura medido dentro de cada corte, com crescimento rápido tratado à parte; nova revisao pedida, sha c56af77b"
     }
   ]
 }
