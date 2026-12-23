@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "quem pinta numa tela e abre a outra ve o aviso com a quantidade certa; nada e copiado nem publicado sozinho"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 664,
-  "evidencias": [],
+  "evidencias": [
+    "servidor 1709, telas 2424, sha e9868a5e"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -57,6 +59,11 @@
       "quando": "2026-12-23T04:06:37+00:00",
       "quem": "Rodada Workstation 2026-12-23 00h",
       "o_que": "em_revisao: segunda revisao pedida, sha e9868a5e"
+    },
+    {
+      "quando": "2026-12-23T04:16:03+00:00",
+      "quem": "Rodada Workstation 2026-12-23 00h",
+      "o_que": "concluida: integrada pelo PR 664, aprovada na 2a revisao"
     }
   ]
 }
