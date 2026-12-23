@@ -41,5 +41,26 @@
       "Propagar estrutura grande ja mediu 4,5 s no GitHub: a folga ate 8 s e menor do que o comentario sugere."
     ],
     "quando": "2026-12-23T14:21:42+00:00"
+  },
+  {
+    "pr": 677,
+    "sha": "5517786103b11882b4d70a6540b864493841bf49",
+    "autor": "Coordenadora 23/12",
+    "revisor": "Agente revisor separado (PR 677, conferencia final)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Diferenca contra redesign-ui sao so os 3 arquivos descritos.",
+      "arquitetura": "Usa a espera da biblioteca de testes e muda um limite.",
+      "seguranca": "So testes e um comentario, que confere com core/sessao.py.",
+      "desempenho": "O sistema nao muda; propagar levou 431 ms.",
+      "qualidade": "Os comentarios explicam o motivo.",
+      "testes": "Sem foco o teste novo falha; foco atrasado: novo passa e antigo falha; o metodo antigo levou 29,4 s, acima do limite de 8 s.",
+      "regressoes": "Nenhum codigo executavel do sistema mudou."
+    },
+    "achados": [
+      "Outro teste instavel visto no GitHub: telas/termo-antes-dos-dados (esperava 1 entrega da sessao, vieram 2); investigar.",
+      "Limite de 8 s pega travamento, nao piora de desempenho."
+    ],
+    "quando": "2026-12-23T14:27:06+00:00"
   }
 ]
