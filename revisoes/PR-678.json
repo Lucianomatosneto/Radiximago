@@ -25,5 +25,29 @@
       "Aviso publico descreve onde a producao roda."
     ],
     "quando": "2026-12-23T13:43:55+00:00"
+  },
+  {
+    "pr": 678,
+    "sha": "d492052553305aa11e0038ce01affee0c3c8dda2",
+    "autor": "Coordenadora 23/12",
+    "revisor": "Agente revisor separado (PR 678)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Refez a simulacao com servidor local e gh falso: queda abre um aviso, nao repete, volta fecha, nova queda abre outro.",
+      "arquitetura": "So o workflow, o script e o teste, sem dependencia nova.",
+      "seguranca": "Permissoes iguais; o aviso publico nao diz mais onde a producao roda.",
+      "desempenho": "Igual a versao anterior.",
+      "qualidade": "Recusa do gh termina com erro e mostra o motivo; Ruff limpo.",
+      "testes": "14 passam; 5 pontos estragados de proposito derrubam testes.",
+      "regressoes": "Nenhum codigo do sistema usa isso."
+    },
+    "achados": [
+      "Descricao do PR e texto inicial do script desatualizados.",
+      "Bloqueio permanente da Cloudflare fica em silencio.",
+      "Banco ou Orthanc parados: tarefa RDX-076.",
+      "403 sem marca da Cloudflare conta como queda.",
+      "Termos tecnicos podem aparecer no aviso."
+    ],
+    "quando": "2026-12-23T14:21:45+00:00"
   }
 ]
