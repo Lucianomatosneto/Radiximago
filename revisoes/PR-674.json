@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 674,
+    "sha": "5ba02e0ed64a9e19e121dd11d6475632ec642025",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 674)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "No exame sintético gerado pelo próprio servidor (esfera e cilindro, axial, sagital e coronal, 24 posições de partida) todos os cortes propagados deram Dice de 0,997 ou mais, e corte já pintado não foi alterado; mas uma estrutura pintada em duas partes, uma larga e outra de até 4 pixels, perde a parte fina inteira, sem aviso, mesmo com o vizinho idêntico.",
+      "arquitetura": "Li levarAoVizinho em pinturaAlgoritmos.ts e o laço em PintorSegmentacao.tsx: função pura no arquivo já usado para isso, reaproveita dilatar e suavizar, e sementesDaMascara saiu sem deixar uso no código.",
+      "seguranca": "Li a diferença: só telas, textos e testes; as rotas usadas são as mesmas de antes, sem acesso novo nem dado exposto.",
+      "desempenho": "Medi máscara de 1024 x 1024 com estruturas de raio 100, 300 e 480: 0,1 a 0,2 s por corte; o método antigo levou 14 s e 39 s nos raios 100 e 300.",
+      "qualidade": "Simulei falha do servidor na imagem dos vizinhos: a tela trata como fim do exame e diz que não há nada a propagar ou que propagou, sem avisar da falha; essa mensagem já era assim antes.",
+      "testes": "Rodei os 10 testes novos (passam; sem a mudança os 10 falham, porque a função não existe) e 123 testes das duas telas de pintura (passam); nenhum teste cobre estrutura com parte larga e parte fina, falha do servidor nem a parada pelo fim da estrutura na tela.",
+      "regressoes": "growCut não mudou e os testes restantes dele passam; tsc sem erros; em quase todas as minhas imagens o resultado foi melhor que o antigo, com exceção de estrutura que encolhe 4 pixels ou mais por corte."
+    },
+    "achados": [
+      "IMPEDE: em levarAoVizinho, a proteção de estrutura fina só age quando a pintura inteira some ao encolher. Com uma parte larga (raio 10) e um canal separado de 2, 3 ou 4 pixels, sobra 0% do canal no vizinho idêntico; com canal de 5 pixels sobra 99%. Ligado à parte larga e com ruído, o canal de 3 pixels cai a 42% no segundo corte e o de 2 pixels a 30%. Avaliar a proteção por parte da pintura, não pela pintura toda, e criar teste.",
+      "CORRIGIR JUNTO: erro 500 ou 503 na imagem do vizinho aparece como 'Nada a propagar' ou 'Estrutura propagada para 2 cortes'. Separar o fim do exame (422) da falha e avisar. Já existia antes.",
+      "Limite a registrar: a borda acompanha bem até cerca de 2 a 3 pixels por corte. Com raio mudando 4 pixels por corte o Dice foi 0,82 e 0,59 ao encolher, e ao crescer a tela diz que a estrutura não aparece, embora ela esteja lá. Canal de 3 pixels andando 2 por corte: 0,57 a 0,60, depois para. Canal de 2 pixels andando 1: 0,78.",
+      "Tabela do PR: a esfera confere (antes 0,71 a 0,97, depois 0,997 ou mais). O dente confere no depois (0,994 ou mais com ruído até 12; 0,97 com ruído 20), mas o antes medido com o dente do próprio teste foi 0,78 a 0,89, não 0,75 a 0,83.",
+      "Se o corte +1 tem a estrutura com pintura vazia, a propagação para e o +2 não é feito, sem explicação; antes o +2 era feito.",
+      "Se gravar um corte falha no meio, os já gravados ficam e a tela mostra só o erro, sem dizer quantos foram feitos. Já existia antes."
+    ],
+    "quando": "2026-12-23T12:23:59+00:00"
+  }
+]
