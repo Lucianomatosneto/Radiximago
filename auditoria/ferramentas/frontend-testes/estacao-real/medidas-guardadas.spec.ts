@@ -2,12 +2,12 @@
 // pagina, no mesmo corte e com o mesmo valor, e acompanham a escala calibrada.
 // O servidor das medidas e simulado aqui, com a regra da versao do de verdade.
 import { expect, test, type Page } from '@playwright/test'
-import { abrir, foto, irParaCorte } from './apoio'
+import { CALIBRADO, abrir, foto, irParaCorte } from './apoio'
 
 interface Item { uid: string; tipo: string; nome: string; corte: number | null; pontos: number[][]; rotulo: number[] | null; media: number | null }
 
 async function guardar(page: Page) {
-  const s = { itens: [] as Item[], versao: 0, puts: 0, foraDoAr: false, mmPorPixel: null as number | null }
+  const s = { itens: [] as Item[], versao: 0, puts: 0, foraDoAr: false, mmPorPixel: null as number | null, pessoa: 1, respostas: [] as number[], antigas: [] as { id: number; salva_em: string; medidas: Item[] }[] }
   const cabecalhos = () => ({
     'access-control-allow-origin': 'http://127.0.0.1:3790', 'access-control-allow-credentials': 'true',
     'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET, PUT, OPTIONS',
@@ -15,13 +15,18 @@ async function guardar(page: Page) {
   await page.route('**/medidas/serie/**', async (r) => {
     if (s.foraDoAr) return r.abort()
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cabecalhos() })
+    if (r.request().url().endsWith('/versoes')) return r.fulfill({ headers: cabecalhos(), json: { itens: s.antigas } })
     if (r.request().method() === 'PUT') {
       const corpo = r.request().postDataJSON() as { itens: Item[]; versao: number }
       s.puts += 1
-      if (corpo.versao !== s.versao) return r.fulfill({ status: 409, headers: cabecalhos(), json: {} })
+      // o servidor de verdade recusa medida repetida (422)
+      const status = new Set(corpo.itens.map((i) => i.uid)).size !== corpo.itens.length ? 422 : corpo.versao !== s.versao ? 409 : 200
+      s.respostas.push(status)
+      if (status !== 200) return r.fulfill({ status, headers: cabecalhos(), json: {} })
+      if (s.itens.length > 0) s.antigas.unshift({ id: s.versao, salva_em: new Date().toISOString(), medidas: s.itens })
       Object.assign(s, { itens: corpo.itens, versao: s.versao + 1 })
     }
-    return r.fulfill({ headers: cabecalhos(), json: { autor: 'Ensaio da Bancada', autor_id: 1, itens: s.itens, versao: s.versao, salva_em: s.versao ? new Date().toISOString() : null } })
+    return r.fulfill({ headers: cabecalhos(), json: { autor: `Pessoa ${s.pessoa}`, autor_id: s.pessoa, itens: s.itens, versao: s.versao, salva_em: s.versao ? new Date().toISOString() : null } })
   })
   await page.route('**/calibracao/serie/*', (r) => r.fulfill({
     headers: cabecalhos(),
@@ -39,7 +44,8 @@ const ponto = async (page: Page, plano: string, x: number, y: number) => {
 }
 async function arrastar(page: Page, ferramenta: RegExp, plano: string, de: [number, number], ate: [number, number]) {
   // pelo botao: com o foco na barra dos cortes, a tecla de atalho nao vale
-  await page.getByRole('navigation', { name: 'Ferramentas' }).getByRole('button', { name: ferramenta }).click()
+  const botao = page.getByRole('navigation', { name: 'Ferramentas' }).getByRole('button', { name: ferramenta })
+  if ((await botao.getAttribute('aria-pressed')) !== 'true') await botao.click() // clicar de novo desligaria
   await page.mouse.move(...(await ponto(page, plano, ...de)))
   await page.mouse.down()
   await page.mouse.move(...(await ponto(page, plano, ...ate)), { steps: 8 })
@@ -48,6 +54,9 @@ async function arrastar(page: Page, ferramenta: RegExp, plano: string, de: [numb
 }
 const numero = (texto: string) => Number(texto.match(/([\d.]+,\d+) mm/)![1].replace(',', '.'))
 const valores = async (page: Page) => (await lista(page).allInnerTexts()).map((x) => x.replace(/\s+/g, ' ').trim()).sort()
+
+const irPara = (page: Page, endereco: string) =>
+  page.evaluate((e) => (window as unknown as { next: { router: { push: (e: string) => void } } }).next.router.push(e), endereco)
 
 test('recarregar a página traz as mesmas medidas, no mesmo lugar', async ({ page }) => {
   const s = await guardar(page)
@@ -153,4 +162,98 @@ test('sem rede: avisa, não perde ao fechar e reabrir o exame, e grava quando vo
   await page.getByRole('button', { name: 'Tentar de novo' }).click()
   await expect.poll(() => s.itens.length).toBe(1)
   await expect(page.getByRole('alert').filter({ hasText: 'As medidas não foram salvas' })).toHaveCount(0)
+})
+
+test('outra pessoa entra sem recarregar a página: não vê nem recebe as medidas da anterior', async ({ page }) => {
+  const s = await guardar(page)
+  await abrir(page)
+  await painelMedidas(page)
+  await arrastar(page, /^Distância/, 'axial', [0.3, 0.3], [0.6, 0.3])
+  await page.getByRole('textbox', { name: 'Nome da medida 1' }).fill('segredo da Ana')
+  await expect.poll(() => s.itens[0]?.nome).toBe('segredo da Ana')
+  await irPara(page, '/banco-imagens')
+  await expect(page.locator('[data-estacao]')).toHaveCount(0, { timeout: 60_000 })
+  Object.assign(s, { itens: [], versao: 0, pessoa: 2, antigas: [] })
+  await irPara(page, `/estacao?estudo=${CALIBRADO}`)
+  await painelMedidas(page)
+  await expect(page.getByText('Só você vê estas medidas. Autor: Pessoa 2.')).toBeVisible({ timeout: 90_000 })
+  await arrastar(page, /^Distância/, 'axial', [0.3, 0.7], [0.6, 0.7])
+  await expect.poll(() => s.itens.length).toBe(1)
+  await expect(lista(page)).toHaveCount(1)
+  expect(s.itens[0].nome).toBe('')
+})
+
+test('apagar, voltar à versão anterior e Ctrl+Z: nada em dobro, e continua gravando', async ({ page }) => {
+  const s = await guardar(page)
+  await abrir(page)
+  await painelMedidas(page)
+  await arrastar(page, /^Distância/, 'axial', [0.3, 0.3], [0.6, 0.3])
+  await expect.poll(() => s.itens.length).toBe(1)
+  await page.getByRole('button', { name: 'Apagar Distância' }).click()
+  await expect.poll(() => s.itens.length).toBe(0)
+  await page.getByRole('button', { name: 'Versões anteriores' }).click()
+  await page.getByRole('button', { name: /^Voltar às medidas de/ }).click()
+  await expect(lista(page)).toHaveCount(1)
+  await page.locator('[data-plano="axial"]').hover()
+  await page.keyboard.press('Control+z')
+  await page.waitForTimeout(1000)
+  await arrastar(page, /^Distância/, 'axial', [0.3, 0.7], [0.6, 0.7])
+  await expect(lista(page)).toHaveCount(2)
+  await expect.poll(() => s.itens.length).toBe(2)
+  expect(s.respostas.every((x) => x === 200), s.respostas.join(' ')).toBe(true)
+})
+
+test('medida feita com o exame ainda chegando é gravada junto com as que já havia', async ({ page }) => {
+  const s = await guardar(page)
+  await abrir(page)
+  await painelMedidas(page)
+  await arrastar(page, /^Distância/, 'axial', [0.3, 0.3], [0.6, 0.3])
+  await expect.poll(() => s.itens.length).toBe(1)
+  // segura os ultimos cortes: o exame fica "carregando", ja com imagem
+  const soltar: (() => void)[] = []
+  let segurando = true
+  await page.route(/instances\/[\d.]+\.7\d\/frames/, async (r) => {
+    if (segurando) await new Promise<void>((ok) => soltar.push(ok))
+    return r.continue()
+  })
+  await page.reload()
+  await painelMedidas(page)
+  await expect(page.getByText(/^Medidas salvas às/)).toBeVisible({ timeout: 90_000 })
+  await expect.poll(() => soltar.length, { timeout: 60_000 }).toBeGreaterThan(5)
+  await arrastar(page, /^Distância/, 'sagital', [0.3, 0.7], [0.45, 0.65]) // o axial mostra uma previa ate o fim
+  await expect.poll(() => s.itens.length).toBe(2)
+  segurando = false
+  soltar.forEach((f) => f())
+  await expect(lista(page)).toHaveCount(2, { timeout: 60_000 })
+  await page.waitForTimeout(1500)
+  expect(s.itens).toHaveLength(2)
+})
+
+test('série inclinada: o corte da medida é o número que o quadro mostra', async ({ page }) => {
+  const s = await guardar(page)
+  const [cos, sen] = [Math.cos(Math.PI / 9), Math.sin(Math.PI / 9)] // 20 graus
+  await page.route('**/dicom-web/**/metadata', async (r) => {
+    const cortes = (await (await r.fetch()).json()) as Record<string, { Value: number[] }>[]
+    for (const c of cortes) {
+      const [x, y, z] = c['00200032'].Value
+      c['00200037'].Value = [1, 0, 0, 0, cos, sen]
+      c['00200032'].Value = [x, y * cos - z * sen, y * sen + z * cos]
+    }
+    return r.fulfill({ contentType: 'application/dicom+json', json: cortes })
+  })
+  await abrir(page)
+  await painelMedidas(page)
+  const numeroNoQuadro = async (plano: string) => Number((await page.locator(`[data-plano="${plano}"]`).innerText()).match(/(\d+)\/\d+ ·/)![1])
+  const total = Number(await page.locator('[data-barra-cortes="axial"]').getAttribute('max'))
+  for (const [i, corte] of [Math.round(total * 0.4), Math.round(total * 0.77)].entries()) {
+    await irParaCorte(page, 'axial', corte)
+    await arrastar(page, /^Distância/, 'axial', [0.3, 0.3], [0.6, 0.35])
+    await expect.poll(() => s.itens.length).toBe(i + 1)
+    expect(s.itens.map((m) => m.corte)).toContain(await numeroNoQuadro('axial'))
+  }
+  await arrastar(page, /^Distância/, 'coronal', [0.2, 0.65], [0.35, 0.75])
+  await expect.poll(() => s.itens.length).toBe(3)
+  const doCoronal = await numeroNoQuadro('coronal')
+  expect(s.itens.map((m) => m.corte)).toContain(doCoronal)
+  console.log(`cortes das medidas: ${s.itens.map((m) => m.corte).join(' ')}`)
 })

@@ -190,6 +190,7 @@ beforeEach(() => {
   // sem servidor; as medidas guardadas respondem "serie que nao conheco"
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     if (String(url).includes('/medidas/')) return new Response('{}', { status: 404 })
+    if (String(url).endsWith('/auth/me')) return Response.json({ id: 7, nome: 'Ana Souza', perfil: 'curador' })
     throw new TypeError('sem rede')
   }))
   motor.semEixos = false
@@ -1210,6 +1211,7 @@ it('panoramica (04/12): tracar a arcada no axial, desfazer, Backspace, Esc, salv
 it('panoramica: erros do servidor, cancelar, sem conexao; estudante nao publica', async () => {
   let resposta: unknown = { status: 422, corpo: { detail: 'Há pontos fora do corte axial; marque a arcada dentro da imagem.' } }
   servidorFalso({
+    'GET /auth/me': { corpo: { id: 7, nome: 'Ana Souza', perfil: 'curador' } },
     'GET /pasta?estudo=1.2.3': { corpo: { itens: [], bytes_usados: 0, limite_bytes: 1024 ** 3 } },
     'POST /pasta/panoramica': () => resposta as never,
   })
@@ -1360,6 +1362,7 @@ it('protocolo de 1 clique arruma quadros, janela, espessura, ferramenta e 3D; fi
 // ONDA 2 (05/12/2026): aula guiada (cenas) e modo exercicio (correcao na hora, nada guardado)
 it('professor monta a aula com cena e pergunta, salva e compartilha; apresentacao vai ate a cena', async () => {
   const s = servidorFalso({
+    'GET /auth/me': { corpo: { id: 7, nome: 'Ana Souza', perfil: 'curador' } },
     'GET /pasta?estudo=1.2.3': { corpo: { itens: [], bytes_usados: 0, limite_bytes: 1024 ** 3 } },
     'GET /aulas?serie=1.2.3.1': { corpo: { minhas: [], compartilhadas: [] } },
     'GET /grupos': { corpo: { grupos: [{ id: 5, nome: 'Turma A' }] } },
@@ -1849,4 +1852,27 @@ it('RDX-036: série que o servidor não conhece avisa que as medidas somem ao fe
   painel('Medidas')
   expect(await screen.findByText(/as medidas não ficam guardadas/)).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Versões anteriores' })).toBeNull()
+})
+
+it.each(['fechar a tela', 'Sair'])('RDX-036: %s logo depois de medir grava antes de ir embora', async (como) => {
+  const s = servidorDeMedidas([])
+  await abrir()
+  await volumeChegou()
+  painel('Medidas')
+  await screen.findByText('Só você vê estas medidas. Autor: Ana Souza.')
+  motor.paraGuardar = [GUARDADA]
+  act(() => motor.callbacks!.aoMedidas([NA_TELA]))
+  expect(s.puts).toHaveLength(0) // ainda na espera de juntar as mudancas
+  const ordem: string[] = []
+  const original = fetch
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    ordem.push(`${init?.method ?? 'GET'} ${String(url).replace(/^.*?\/(medidas|auth)/, '$1')}`)
+    return original(url, init)
+  }))
+  if (como === 'Sair') fireEvent.click(screen.getByRole('button', { name: 'Sair' }))
+  else cleanup()
+  await waitFor(() => expect(ordem.length).toBeGreaterThanOrEqual(como === 'Sair' ? 2 : 1), { timeout: 400 })
+  expect(ordem[0]).toBe('PUT medidas/serie/1.2.3.1')
+  if (como === 'Sair') expect(ordem[1]).toBe('POST auth/logout')
+  expect(s.itens).toMatchObject([{ uid: 'm1' }])
 })

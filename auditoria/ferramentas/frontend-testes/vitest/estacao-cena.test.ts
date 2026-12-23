@@ -171,6 +171,8 @@ const falso = vi.hoisted(() => {
   const historia = { pilha: [] as Memo[], pos: 0, grupo: null as Memo[] | null }
   const empilhar = (m: Memo) => { historia.pilha.splice(historia.pos); historia.pilha.push(m); historia.pos++; return m }
   const DefaultHistoryMemo = {
+    get size() { return 50 },
+    set size(_n: number) { historia.pilha = []; historia.pos = 0 },
     get canUndo() { return historia.pos > 0 },
     get canRedo() { return historia.pos < historia.pilha.length },
     undo() { if (historia.pos > 0) { historia.pos--; historia.pilha[historia.pos].restoreMemo(true) } },
@@ -1326,9 +1328,11 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
         estado.volume = comEscala(fator) as never
         cena.porMedidas(itens) // chegou antes do volume: espera, e nada e dado como apagado
         expect(estado.anotacoes).toEqual([])
-        expect(cena.medidasParaGuardar()).toBeNull()
-        // feita enquanto carregava: continua
+        // esperando: ja contam como desta serie, para o caderno nao achar que sumiram
+        expect(cena.medidasParaGuardar()!.map((m) => m.uid)).toEqual(itens.map((m) => m.uid))
+        // feita enquanto carregava: continua, e ja vai para o caderno
         estado.anotacoes = [anotar('nova', 'Length', 'axial', [0, 0, -1], [[1, 1, 100], [2, 1, 100]])]
+        expect(cena.medidasParaGuardar()!.map((m) => m.uid)).toEqual([...itens.map((m) => m.uid), 'nova'])
         await volumeCompleto()
         const lista = Object.fromEntries(ultima(ouvintes).map((m) => [m.uid, m]))
         expect(Object.keys(lista).sort()).toEqual(['a', 'd', 'e', 'h', 'nova', 'r', 's'])
@@ -1348,6 +1352,32 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
         expect(cena.medidasParaGuardar()).toBeNull()
         estado.anotacoes = []
       }
+    })
+
+    it('lista nova no meio de um desenho espera o desenho terminar, e o desfazer nao traz medida em dobro', async () => {
+      const { cena, ouvintes } = await abrirCena()
+      estado.volume = comEscala(1) as never
+      await volumeCompleto()
+      const d = (uid: string, x: number) => anotar(uid, 'Length', 'axial', [0, 0, -1], [[x, 15, 120], [30, 15, 120]])
+      estado.anotacoes = [d('a', 20), d('b', 21)]
+      const [guardadaA, guardadaB] = cena.medidasParaGuardar()!
+      cena.apagarMedida('b')
+      expect(cena.estadoHistorico().desfazer).toBe(true)
+      estado.anotacoes = [...estado.anotacoes, d('meia', 22)]
+      let desenhando = true
+      const g = grupo('-planos') as unknown as { getToolInstance: (n: string) => unknown }
+      const original = g.getToolInstance
+      g.getToolInstance = (n: string) => (n === 'Length' && desenhando ? { editData: { newAnnotation: true, annotation: { annotationUID: 'meia' } } } : original(n))
+      cena.porMedidas([guardadaA, guardadaB])
+      expect(estado.anotacoes).toHaveLength(2) // o desenho continua na tela
+      expect(cena.medidasParaGuardar()!.map((m) => m.uid)).toEqual(['a', 'b'])
+      estado.eventTarget.dispatchEvent(new Event(EA.ANNOTATION_COMPLETED))
+      desenhando = false
+      await Promise.resolve()
+      expect(ultima(ouvintes).map((m) => m.uid).sort()).toEqual(['a', 'b', 'meia'])
+      // "desfazer apagar b" ficou para tras: b ja voltou
+      cena.desfazer()
+      expect(ultima(ouvintes)).toHaveLength(3)
     })
 
     it('leva os 3 planos ao ponto da medida', async () => {

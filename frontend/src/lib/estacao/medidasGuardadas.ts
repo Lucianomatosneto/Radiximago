@@ -10,6 +10,8 @@
  *    depois, a medida reaberta sai certa;
  *  - o caderno vale para a pagina inteira: fechar e reabrir o exame, ou cair a
  *    placa de video, nao perde o que ainda nao foi confirmado;
+ *  - o que ficou na memoria so volta a tela depois de o servidor dizer quem esta
+ *    com a sessao aberta: a pagina pode ter trocado de pessoa sem recarregar;
  *  - enquanto a lista do servidor nao chegou, nada e gravado: gravar "vazio"
  *    apagaria o que estava la;
  *  - se outra janela gravou antes (409), as duas listas sao juntadas, medida a
@@ -18,6 +20,8 @@
  *    com algo pendente pede confirmacao. Nada disto vai para o armazenamento do
  *    navegador (docs/SEGURANCA.md, ASVS 14.3.3).
  */
+import { obterSessaoAtual } from '../sessao'
+
 const API = process.env.NEXT_PUBLIC_API_URL
 
 export type TipoMedida = 'distancia' | 'angulo' | 'densidade' | 'area' | 'retangulo' | 'seta'
@@ -80,11 +84,19 @@ class ErroDoServidor extends Error {
   constructor(public status: number) { super(`HTTP ${status}`) }
 }
 async function pedir<T>(caminho: string, init?: RequestInit): Promise<T> {
-  const r = await fetch(`${API}/medidas/serie/${caminho}`, { credentials: 'include', ...init })
-  if (!r.ok) throw new ErroDoServidor(r.status)
-  return r.json() as Promise<T>
+  const desistir = new AbortController()
+  const relogio = setTimeout(() => desistir.abort(), LIMITE_DO_PEDIDO_MS)
+  try {
+    const r = await fetch(`${API}/medidas/serie/${caminho}`, { credentials: 'include', signal: desistir.signal, ...init })
+    if (!r.ok) throw new ErroDoServidor(r.status)
+    return await (r.json() as Promise<T>)
+  } finally {
+    clearTimeout(relogio)
+  }
 }
 const passageira = (e: unknown) => !(e instanceof ErroDoServidor) || e.status >= 500
+/** pedido que nunca responde conta como falha da rede; se ele chegou, a junta resolve */
+const LIMITE_DO_PEDIDO_MS = 30_000
 interface Lista { autor: string; autor_id: number; itens: MedidaGuardada[]; versao: number; salva_em: string | null }
 
 const ESPERA_PARA_GRAVAR_MS = 600
@@ -101,6 +113,9 @@ export class CadernoDeMedidas {
   /** a ultima lista confirmada pelo servidor; null = ainda nao chegou */
   private base: { itens: MedidaGuardada[]; versao: number } | null = null
   private atual: MedidaGuardada[] = []
+  /** da ultima vez que a serie foi aberta: fora da tela ate se saber quem esta com a sessao */
+  private aConferir: MedidaGuardada[] = []
+  private precisaBuscar = true
   private guardarAnterior = false
   private aoTrocar: ((itens: MedidaGuardada[]) => void) | null = null
   private ocupado: Promise<void> | null = null
@@ -118,16 +133,22 @@ export class CadernoDeMedidas {
   /** ha algo que o servidor ainda nao confirmou */
   get pendente(): boolean {
     if (this.estado === 'soNaPagina') return false
+    if (this.aConferir.length > 0) return this.haviaPendente || this.atual.length > 0
     return this.base ? !mesmaLista(this.atual, this.base.itens) : this.atual.length > 0
   }
 
+  private haviaPendente = false
+
   /** A tela abriu a serie: busca a lista e avisa, agora e sempre que ela mudar por fora. */
   abrir(aoTrocar: (itens: MedidaGuardada[]) => void): () => void {
+    this.haviaPendente = this.pendente
+    this.aConferir = [...this.aConferir, ...this.atual]
+    this.atual = []
     this.aoTrocar = aoTrocar
-    // o que ja se sabe aparece na hora, mesmo sem rede
-    if (this.atual.length > 0) aoTrocar(this.atual)
-    if (!this.base) this.mudarEstado('abrindo')
-    void this.trabalhar(true)
+    this.precisaBuscar = true
+    this.autor = ''
+    this.mudarEstado('abrindo')
+    void this.trabalhar()
     return () => {
       if (this.aoTrocar === aoTrocar) this.aoTrocar = null
       void this.gravarJa()
@@ -141,7 +162,7 @@ export class CadernoDeMedidas {
     const nova = itens.map((m) => { const a = antes.get(m.uid); return a && mesmaMedida(a, m) ? a : m })
     if (mesmaLista(nova, this.atual)) return
     this.atual = nova
-    if (!this.base || this.estado === 'soNaPagina') return avisarAoSair()
+    if (this.precisaBuscar || this.estado === 'soNaPagina') return avisarAoSair()
     this.mudarEstado(nova.length > MAX_MEDIDAS ? 'cheio' : 'salvando')
     this.agendar(ESPERA_PARA_GRAVAR_MS)
   }
@@ -160,8 +181,8 @@ export class CadernoDeMedidas {
 
   /** "Tentar de novo", a rede voltou, ou a tela esta saindo: sem esperar a hora marcada. */
   gravarJa(): Promise<void> {
-    if (this.estado === 'soNaPagina' || (this.base && !this.pendente)) return Promise.resolve()
-    return this.trabalhar(false)
+    if (this.estado === 'soNaPagina' || (!this.precisaBuscar && !this.pendente)) return this.ocupado ?? Promise.resolve()
+    return this.trabalhar()
   }
 
   private mudarEstado(e: EstadoDasMedidas) {
@@ -172,63 +193,99 @@ export class CadernoDeMedidas {
 
   private agendar(ms: number) {
     if (this.relogio !== null) clearTimeout(this.relogio)
-    this.relogio = setTimeout(() => { this.relogio = null; void this.trabalhar(false) }, ms)
+    this.relogio = setTimeout(() => { this.relogio = null; void this.trabalhar() }, ms)
   }
 
   /** uma coisa por vez: quem chega no meio espera a mesma volta */
-  private trabalhar(buscar: boolean): Promise<void> {
+  private trabalhar(): Promise<void> {
     if (this.relogio !== null) clearTimeout(this.relogio)
     this.relogio = null
-    this.ocupado ??= this.buscarEGravar(buscar || !this.base).finally(() => { this.ocupado = null })
+    this.ocupado ??= this.buscarEGravar().finally(() => {
+      this.ocupado = null
+      // reabriram a serie no fim desta volta: falta buscar de novo
+      if (this.precisaBuscar && this.estado === 'abrindo') void this.trabalhar()
+    })
     return this.ocupado
   }
 
-  private async buscarEGravar(buscar: boolean) {
+  private async buscarEGravar() {
     try {
-      if (buscar) await this.buscarLista()
       let recusas = 0
-      while (this.base && this.pendente && this.atual.length <= MAX_MEDIDAS) {
+      while (this.precisaBuscar || (this.pendente && this.atual.length <= MAX_MEDIDAS)) {
+        if (this.precisaBuscar) await this.buscarLista()
+        if (this.precisaBuscar || !this.pendente || this.atual.length > MAX_MEDIDAS) continue
         this.mudarEstado('salvando')
         try {
           await this.gravar()
         } catch (e) {
           if (!(e instanceof ErroDoServidor) || e.status !== 409 || ++recusas > 3) throw e
-          await this.buscarLista()
+          this.precisaBuscar = true
         }
       }
       this.espera = PRIMEIRA_ESPERA_MS
       this.mudarEstado(this.atual.length > MAX_MEDIDAS ? 'cheio' : 'salvo')
     } catch (e) {
-      const semLista = !this.base
-      if (semLista && e instanceof ErroDoServidor && e.status === 404) return this.mudarEstado('soNaPagina')
-      if (!passageira(e) && (e as ErroDoServidor).status !== 409) return this.mudarEstado('erro')
-      this.mudarEstado(semLista ? 'semLista' : this.pendente ? 'insistindo' : 'salvo')
-      if (semLista || this.pendente) {
-        this.agendar(this.espera)
-        this.espera = Math.min(this.espera * 2, MAIOR_ESPERA_MS)
+      const semLista = this.precisaBuscar
+      if (semLista && e instanceof ErroDoServidor && e.status === 404 && (await this.valerSoNaPagina())) return
+      if (semLista && !this.autorId) {
+        const s = await obterSessaoAtual()
+        if (s.estado === 'valida') this.autorId ||= s.sessao.id
       }
+      // recusa ao GRAVAR (sessao caida, dado recusado): insistir nao resolve
+      if (!semLista && !passageira(e) && (e as ErroDoServidor).status !== 409) return this.mudarEstado('erro')
+      this.mudarEstado(semLista ? 'semLista' : 'insistindo')
+      this.agendar(this.espera)
+      this.espera = Math.min(this.espera * 2, MAIOR_ESPERA_MS)
     }
   }
 
+  /** O servidor nao conhece a serie; ainda assim, a memoria so volta para a propria pessoa. */
+  private async valerSoNaPagina(): Promise<boolean> {
+    const s = await obterSessaoAtual()
+    if (s.estado !== 'valida') return false
+    this.reconhecer(s.sessao.id, s.sessao.nome)
+    this.precisaBuscar = false
+    this.mudarEstado('soNaPagina')
+    return true
+  }
+
+  /** Agora se sabe de quem e a sessao: devolve o que ficou da vez anterior, se for dela. */
+  private reconhecer(id: number, nome: string, lista?: Lista) {
+    const naTela = this.atual
+    if (this.autorId && this.autorId !== id) {
+      // nada de uma pessoa passa para a outra. O que foi feito desde que a serie
+      // reabriu e de quem esta agora; sem reabrir, nao da para saber: sai
+      this.base = null
+      if (!this.aoTrocar || this.aoTrocar === this.telaConhecida) this.atual = []
+    } else this.atual = [...this.aConferir.filter((m) => !naTela.some((x) => x.uid === m.uid)), ...naTela]
+    this.aConferir = []
+    this.telaConhecida = this.aoTrocar
+    this.autorId = id
+    this.autor = nome
+    if (lista) {
+      this.atual = juntar(this.base?.itens ?? [], this.atual, lista.itens)
+      this.base = { itens: lista.itens, versao: lista.versao }
+      this.salvaEm = lista.salva_em ? new Date(lista.salva_em) : null
+    }
+    if (!mesmaLista(this.atual, naTela)) this.aoTrocar?.(this.atual)
+  }
+  /** a tela (abertura) em que a pessoa ja foi conferida */
+  private telaConhecida: unknown = null
+
   private async buscarLista() {
+    const daVez = this.aoTrocar
     const l = await pedir<Lista>(encodeURIComponent(this.serie))
-    // outra pessoa entrou nesta mesma pagina: o que estava aqui nao e dela
-    if (this.autorId && this.autorId !== l.autor_id) Object.assign(this, { base: null, atual: [] })
-    const junta = juntar(this.base?.itens ?? [], this.atual, l.itens)
-    const mudou = !mesmaLista(junta, this.atual)
-    this.base = { itens: l.itens, versao: l.versao }
-    this.atual = junta
-    this.autor = l.autor
-    this.autorId = l.autor_id
-    this.salvaEm = l.salva_em ? new Date(l.salva_em) : null
-    if (mudou) this.aoTrocar?.(junta)
+    // fecharam e reabriram enquanto a resposta vinha: ela pode ser da pessoa anterior
+    if (daVez !== this.aoTrocar && this.aoTrocar) return
+    this.precisaBuscar = false
+    this.reconhecer(l.autor_id, l.autor, l)
   }
 
   private async gravar() {
     const itens = this.atual
     const corpo = JSON.stringify({ itens, versao: this.base!.versao, autor_id: this.autorId, guardar_anterior: this.guardarAnterior })
     const l = await pedir<Lista>(encodeURIComponent(this.serie), {
-      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: corpo, keepalive: corpo.length < MAIOR_ENVIO_AO_SAIR,
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: corpo, keepalive: new Blob([corpo]).size < MAIOR_ENVIO_AO_SAIR,
     })
     this.guardarAnterior = false
     this.base = { itens, versao: l.versao }

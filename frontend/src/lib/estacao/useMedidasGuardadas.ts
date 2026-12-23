@@ -30,7 +30,8 @@ export function useMedidasGuardadas() {
     const mostrar = () => setSituacao({ estado: caderno.estado, salvaEm: caderno.salvaEm, autor: caderno.autor })
     const parar = caderno.ouvir(mostrar)
     const fechar = caderno.abrir((itens: MedidaGuardada[]) => {
-      trocarNomes({ ...nomesAgora.current, ...Object.fromEntries(itens.map((m) => [m.uid, m.nome])) })
+      // so os nomes desta lista: os de quem usou a pagina antes nao podem ficar
+      trocarNomes(Object.fromEntries(itens.map((m) => [m.uid, m.nome])))
       cena.porMedidas?.(itens)
     })
     mostrar()

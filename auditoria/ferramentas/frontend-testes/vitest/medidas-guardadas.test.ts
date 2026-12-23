@@ -2,6 +2,7 @@
 // RDX-036 (R-02): o caderno de medidas nunca perde nem apaga por engano. O
 // servidor aqui e de mentira, com a mesma regra do de verdade (409 se a versao mudou).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { esquecerSessao } from '../../../../frontend/src/lib/sessao'
 import { cadernoDaSerie, esquecerCadernos, juntar, mesmaMedida, type MedidaGuardada } from '../../../../frontend/src/lib/estacao/medidasGuardadas'
 
 const m = (uid: string, x = 1, nome = ''): MedidaGuardada => ({
@@ -9,7 +10,7 @@ const m = (uid: string, x = 1, nome = ''): MedidaGuardada => ({
 })
 const uids = (l: MedidaGuardada[]) => l.map((i) => i.uid)
 
-const servidor = { itens: [] as MedidaGuardada[], versao: 0, autor_id: 7, falha: 0 as number | 'rede', puts: 0, gets: 0, corpos: [] as Record<string, unknown>[] }
+const servidor = { itens: [] as MedidaGuardada[], versao: 0, autor_id: 7, falha: 0 as number | 'rede' | 'nunca', puts: 0, gets: 0, corpos: [] as Record<string, unknown>[] }
 const resposta = (status: number, corpo: unknown = {}) => new Response(JSON.stringify(corpo), { status })
 const lista = () => ({ autor: 'Ana', autor_id: servidor.autor_id, itens: servidor.itens, versao: servidor.versao, salva_em: servidor.versao ? '2026-12-23T12:00:00Z' : null })
 const saindo = () => { const ev = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(ev); return ev.defaultPrevented }
@@ -17,9 +18,12 @@ const saindo = () => { const ev = new Event('beforeunload', { cancelable: true }
 beforeEach(() => {
   vi.useFakeTimers()
   Object.assign(servidor, { itens: [], versao: 0, autor_id: 7, falha: 0, puts: 0, gets: 0, corpos: [] })
-  vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+  esquecerSessao()
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (String(url).endsWith('/auth/me')) return servidor.falha === 'rede' ? Promise.reject(new TypeError('Failed to fetch')) : resposta(200, { id: servidor.autor_id, nome: 'Ana', perfil: 'curador' })
     if (init?.method === 'PUT') servidor.puts += 1
     else servidor.gets += 1
+    if (servidor.falha === 'nunca') return new Promise((_ok, falha) => init?.signal?.addEventListener('abort', () => falha(new DOMException('', 'AbortError'))))
     if (servidor.falha === 'rede') throw new TypeError('Failed to fetch')
     if (servidor.falha) return resposta(servidor.falha)
     if (init?.method !== 'PUT') return resposta(200, lista())
@@ -104,11 +108,14 @@ describe('caderno', () => {
     const aoReabrir = vi.fn()
     expect(cadernoDaSerie('1.2')).toBe(c)
     c.abrir(aoReabrir)
-    expect(uids(aoReabrir.mock.calls[0][0])).toEqual(['a'])
     await passar()
+    // sem servidor nao se sabe quem esta com a sessao: a medida espera, sem sumir
+    expect(aoReabrir).not.toHaveBeenCalled()
+    expect([c.estado, c.pendente]).toEqual(['semLista', true])
     servidor.falha = 0
     window.dispatchEvent(new Event('online'))
     await passar()
+    expect(uids(aoReabrir.mock.calls[0][0])).toEqual(['a'])
     expect([uids(servidor.itens), c.estado]).toEqual([['a'], 'salvo'])
   })
 
@@ -136,8 +143,16 @@ describe('caderno', () => {
     expect([c.estado, servidor.puts, servidor.gets, saindo()]).toEqual(['soNaPagina', 0, 1, false])
     const aoReabrir = vi.fn()
     c.abrir(aoReabrir)
-    expect(uids(aoReabrir.mock.calls[0][0])).toEqual(['a'])
     await passar()
+    expect(uids(aoReabrir.mock.calls[0][0])).toEqual(['a'])
+    expect(c.estado).toBe('soNaPagina')
+    // e tambem aqui nada passa para outra pessoa
+    servidor.autor_id = 8
+    esquecerSessao()
+    const aoTrocarDePessoa = vi.fn()
+    c.abrir(aoTrocarDePessoa)
+    await passar()
+    expect(aoTrocarDePessoa.mock.calls.flatMap((x) => x[0])).toEqual([])
     expect(c.estado).toBe('soNaPagina')
   })
 
@@ -154,18 +169,76 @@ describe('caderno', () => {
     expect([c.estado, uids(servidor.itens)]).toEqual(['salvo', ['a']])
   })
 
-  it('outra pessoa entrou na mesma pagina: nada da anterior vai para a conta dela', async () => {
+  // 'pendente' = a rede caiu antes de a Ana sair; 'lista' = o que a outra pessoa ja tinha
+  it.each([[false, []], [false, [m('do-beto')]], [true, []], [true, [m('do-beto')]]])('outra pessoa abre na mesma pagina (pendente=%s): nada da Ana aparece nem vai para a conta dela', async (pendente, lista) => {
     const c = cadernoDaSerie('1.2')
-    c.abrir(vi.fn())
+    const fechar = c.abrir(vi.fn())
     await passar()
-    c.mudar([m('da-ana')])
+    if (pendente) servidor.falha = 'rede'
+    c.mudar([m('da-ana', 1, 'segredo')])
     await passar(700)
-    Object.assign(servidor, { itens: [m('do-beto')], versao: 1, autor_id: 8 })
+    fechar()
+    await passar()
+    Object.assign(servidor, { itens: lista, versao: lista.length, autor_id: 8, falha: 0, corpos: [] })
+    esquecerSessao()
+    const aoTrocar = vi.fn()
+    c.abrir(aoTrocar)
+    c.mudar([m('nova-do-beto')]) // mediu antes de a lista chegar
+    await passar(1000)
+    const esperado = [...uids(lista), 'nova-do-beto']
+    expect(aoTrocar.mock.calls.flatMap((x) => uids(x[0]))).not.toContain('da-ana')
+    expect(uids(servidor.itens)).toEqual(esperado)
+    expect(JSON.stringify(servidor.corpos)).not.toContain('segredo')
+  })
+
+  it('a sessao trocou de pessoa com o exame aberto: a lista na tela e trocada, mesmo que a nova nao tenha nada', async () => {
+    const c = cadernoDaSerie('1.2')
     const aoTrocar = vi.fn()
     c.abrir(aoTrocar)
     await passar()
-    expect(uids(aoTrocar.mock.calls.at(-1)![0])).toEqual(['do-beto'])
-    expect(uids(servidor.itens)).toEqual(['do-beto'])
+    c.mudar([m('da-ana')])
+    await passar(700)
+    servidor.versao = 9 // outra janela gravou: a proxima gravacao busca de novo
+    const original = servidor.autor_id
+    c.mudar([m('da-ana'), m('b')])
+    Object.assign(servidor, { itens: [], autor_id: original + 1 })
+    await passar(700)
+    expect(aoTrocar.mock.calls.at(-1)![0]).toEqual([])
+    expect(servidor.itens).toEqual([])
+  })
+
+  it('fechar a serie grava na hora o que esperava', async () => {
+    const c = cadernoDaSerie('1.2')
+    const fechar = c.abrir(vi.fn())
+    await passar()
+    c.mudar([m('a')])
+    fechar()
+    await passar(1)
+    expect(uids(servidor.itens)).toEqual(['a'])
+  })
+
+  it('servidor que nunca responde vira falha, e a proxima tentativa grava', async () => {
+    const c = cadernoDaSerie('1.2')
+    c.abrir(vi.fn())
+    await passar()
+    servidor.falha = 'nunca'
+    c.mudar([m('a')])
+    await passar(31_000)
+    expect(c.estado).toBe('insistindo')
+    servidor.falha = 0
+    await passar(6000)
+    expect([c.estado, uids(servidor.itens)]).toEqual(['salvo', ['a']])
+  })
+
+  it('sessao caida ao reabrir, sem nada pendente: diz que nao buscou, e tentar de novo busca', async () => {
+    const c = cadernoDaSerie('1.2')
+    servidor.falha = 401
+    c.abrir(vi.fn())
+    await passar()
+    expect([c.estado, c.pendente]).toEqual(['semLista', false])
+    servidor.falha = 0
+    await c.gravarJa()
+    expect(c.estado).toBe('salvo')
   })
 
   it('mais de 200: avisa e nao envia', async () => {

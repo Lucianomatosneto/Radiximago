@@ -1040,6 +1040,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
 
   // "Sair": o mesmo da Topbar (a Estacao ocupa a tela inteira, sem a Topbar)
   async function sair() {
+    // depois de sair nao da mais para gravar (RDX-036): espera o que falta, por pouco tempo
+    await Promise.race([guardadas.caderno()?.gravarJa(), new Promise((ok) => setTimeout(ok, 4000))])
     cena.current?.fechar()
     try {
       await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/logout`, { method: 'POST', credentials: 'include' })
