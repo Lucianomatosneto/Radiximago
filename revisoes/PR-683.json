@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 683,
+    "sha": "d6b45aaca79990513b680dcae83dc8cac1622a17",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 683)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Na bancada com o motor real, 5 reaberturas seguidas sem recarregar, saindo por /dashboard e por /sugestoes, mantiveram o tamanho dos 4 quadros; em ensaio próprio, saindo por /macros, axial, sagital, coronal e 3D mostraram imagem nas 5 vezes.",
+      "arquitetura": "A limpeza fica no mesmo efeito da Topbar que põe a marca, igual ao que já se faz com data-topbar; nada duplicado.",
+      "seguranca": "Lido o diff: só muda uma marca visual no navegador; não toca acesso, dados, anonimização nem segredos.",
+      "desempenho": "Lido o código: a limpeza apaga um atributo quando a rota muda ou a barra sai; sem consulta nem memória nova. Não foi medido.",
+      "qualidade": "Uma linha com comentário do motivo; tsc sem erros no frontend.",
+      "testes": "Sem a linha da correção, o teste novo da Topbar falha (limitada em vez de indefinido) e os 2 novos da bancada falham com axial preto; com ela, os 38 da Topbar e os 2 da bancada passam.",
+      "regressoes": "Na bancada, a marca continuou valendo entre duas telas de leitura (/sugestoes para /macros) e de tela larga para leitura (/banco-imagens para /macros), e sumiu na larga; na volta à Estação as marcas globais eram as mesmas da abertura direta. As telas que abrem o VisualizadorSequencial não estão na lista de largura limitada (conferido por leitura)."
+    },
+    "achados": [
+      "Menor, anterior a este PR: com a Estação aberta por cima de outra tela, a Topbar segue montada e html[data-topbar] main dá margem de 5rem ao main da Estação. Simulando a marca na bancada, os quadros desceram 85 px e perderam 43 px de altura cada, sem ficar vazios. Não foi conferido pelo fluxo real; sugere tarefa própria.",
+      "Menor: o teste da bancada confere o tamanho dos 4 quadros, mas imagem só no axial e no 3D; a descrição do PR diz imagem dos 4. Sagital e coronal foram conferidos no ensaio do revisor, em cortes com objeto.",
+      "Não verificado: /grupos deu erro técnico na bancada, cuja API é de ensaio, e não serviu de passagem; a tela publicada também não foi testada; a suíte completa não foi rodada pelo revisor."
+    ],
+    "quando": "2026-12-23T18:21:13+00:00"
+  }
+]
