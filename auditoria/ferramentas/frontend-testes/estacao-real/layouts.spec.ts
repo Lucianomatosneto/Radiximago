@@ -22,7 +22,7 @@ async function painel(page: Page, nome: string) {
 /** os dois planos passam pelo centro da esfera */
 async function naEsfera(page: Page) {
   await irParaCorte(page, 'sagital', 41)
-  await irParaCorte(page, 'coronal', 80)
+  await irParaCorte(page, 'coronal', 41)
 }
 
 /** O que ha de errado nos quadros visiveis (lista vazia = nada). */

@@ -243,6 +243,8 @@ export class Cena {
 
   private fechada = false
   private normaisIniciais: Partial<Record<Plano2d, number[]>> = {}
+  /** para onde o numero do corte cresce em cada plano (ver quadroDosCortes) */
+  private eixos: Record<Plano2d, number[]> = { axial: [0, 0, 1], sagital: [1, 0, 0], coronal: [0, 1, 0] }
   private readonly motorId: string
   private readonly grupoPlanos: string
   private readonly grupo3d: string
@@ -275,6 +277,9 @@ export class Cena {
     this.volumeId = `cornerstoneStreamingImageVolume:radix-${serie}`
     const volume = await core.volumeLoader.createAndCacheVolume(this.volumeId, { imageIds: ids })
     if (this.fechada) return
+    // as linhas e as colunas da imagem, no espaco do exame (ver quadroDosCortes)
+    const d = Array.from((volume as unknown as { direction?: ArrayLike<number> }).direction ?? [])
+    if (d.length === 9) this.eixos = { ...this.eixos, sagital: d.slice(0, 3), coronal: d.slice(3, 6) }
     const motor = new core.RenderingEngine(this.motorId)
     this.motor = motor
     const O = core.Enums.OrientationAxis as unknown as Record<string, string>
@@ -554,45 +559,49 @@ export class Cena {
     try { core.utilities.scroll(v as never, { delta }) } catch { /* fim do volume */ }
   }
 
-  /** vai DIRETO para o corte `alvo` (1-based, como InfoQuadro.corte) no quadro -
-   *  usado pela barra de rolagem dos cortes (14/12/2026). Converte para o indice
-   *  0-based do viewport e rola o delta necessario, usando o indice VIVO (nao o
-   *  estado do React), para a barra nao "brigar" com a roda do mouse/as setas. */
+  /**
+   * NUMERO DO CORTE (N2-06, RDX-024). O motor conta os cortes no sentido em que
+   * a camera olha; no axial e no coronal isso e o contrario do servidor (Pintura,
+   * lesoes, recorte de cortes). Vale a contagem do servidor, para o mesmo numero
+   * mostrar a mesma imagem em todas as telas: axial de baixo para cima, sagital
+   * pelas colunas e coronal pelas linhas da imagem.
+   * E lido da camera e do exame, e nao fixo por plano, porque depende de como o
+   * exame foi gravado. Serve nos dois sentidos: indice do motor <-> numero.
+   */
+  private quadroDosCortes(plano: Plano) {
+    const v = this.vp(plano) as unknown as { getSliceIndex?: () => number; getNumberOfSlices?: () => number; getCamera?: () => { viewPlaneNormal?: number[] } } | null
+    if (!v || plano === 'tresD') return null
+    const total = v.getNumberOfSlices?.() ?? 0
+    if (total <= 0) return null
+    const normal = v.getCamera?.()?.viewPlaneNormal ?? this.eixos[plano]
+    const invertido = normal.reduce((s, x, i) => s + x * this.eixos[plano][i], 0) < 0
+    const indice = v.getSliceIndex?.() ?? 0
+    return { total, indice, numero: invertido ? total - indice : indice + 1, indiceDe: (n: number) => (invertido ? total - n : n - 1) }
+  }
+
+  /** vai DIRETO para o corte `alvo` (o numero mostrado na tela, InfoQuadro.corte) -
+   *  usado pela barra de rolagem dos cortes (14/12/2026). Usa o indice VIVO do
+   *  viewport (nao o estado do React), para a barra nao "brigar" com a roda do
+   *  mouse/as setas. */
   irParaCorte(plano: Plano, alvo: number) {
-    const v = this.vp(plano)
-    if (!v || plano === 'tresD' || !Number.isFinite(alvo)) return
-    const vv = v as unknown as { getSliceIndex?: () => number; getNumberOfSlices?: () => number }
-    const atual = vv.getSliceIndex?.() ?? 0
-    const total = vv.getNumberOfSlices?.() ?? 0
-    if (total <= 0) return
-    const destino = Math.max(0, Math.min(total - 1, Math.round(alvo) - 1))
-    const delta = destino - atual
-    if (delta) try { core.utilities.scroll(v as never, { delta }) } catch { /* fim do volume */ }
+    const q = this.quadroDosCortes(plano)
+    if (!q || !Number.isFinite(alvo)) return
+    const delta = q.indiceDe(Math.max(1, Math.min(q.total, Math.round(alvo)))) - q.indice
+    if (delta) try { core.utilities.scroll(this.vp(plano) as never, { delta }) } catch { /* fim do volume */ }
   }
 
   /** vai para o corte do MEIO do volume no quadro (20/12/2026): a Panoramica
    *  abre no axial, num corte central do bloco de imagens. */
   irParaCorteCentral(plano: Plano) {
-    const v = this.vp(plano)
-    if (!v || plano === 'tresD') return
-    const total = (v as unknown as { getNumberOfSlices?: () => number }).getNumberOfSlices?.() ?? 0
-    if (total <= 0) return
-    this.irParaCorte(plano, Math.floor(total / 2) + 1)  // irParaCorte e 1-based
+    const q = this.quadroDosCortes(plano)
+    if (q) this.irParaCorte(plano, Math.floor(q.total / 2) + 1)
   }
 
   /** MODO CINE (16/12/2026): avanca 1 corte no plano; ao passar do ultimo,
-   *  volta ao primeiro (loop), para "passar os cortes" automaticamente. Usa o
-   *  indice VIVO do viewport (como irParaCorte), nao o estado do React. */
+   *  volta ao primeiro (loop), para "passar os cortes" automaticamente. */
   avancarCineCorte(plano: Plano) {
-    const v = this.vp(plano)
-    if (!v || plano === 'tresD') return
-    const vv = v as unknown as { getSliceIndex?: () => number; getNumberOfSlices?: () => number }
-    const atual = vv.getSliceIndex?.() ?? 0
-    const total = vv.getNumberOfSlices?.() ?? 0
-    if (total <= 1) return
-    // no ultimo corte, volta para o primeiro (delta negativo); senao, +1
-    const delta = atual >= total - 1 ? -(total - 1) : 1
-    try { core.utilities.scroll(v as never, { delta }) } catch { /* fim do volume */ }
+    const q = this.quadroDosCortes(plano)
+    if (q && q.total > 1) this.irParaCorte(plano, q.numero >= q.total ? 1 : q.numero + 1)
   }
 
   /** ferramenta do botao esquerdo nos planos */
@@ -1189,7 +1198,6 @@ export class Cena {
       setCamera: (c: Record<string, unknown>) => void
       render: () => void
       canvas: HTMLCanvasElement
-      getSliceIndex?: () => number
     } | null
     const rotacao = pedido.plano === 'tresD'
     if (!v || (rotacao && !this.tresDPronto)) throw new Error('quadro indisponivel')
@@ -1229,8 +1237,7 @@ export class Cena {
           v.setCamera({ ...cam, viewPlaneNormal: n0.map((x) => x / n) })
           this.aplicarRecorte()
         } else {
-          const atual = v.getSliceIndex?.() ?? 0
-          if (passo !== atual) core.utilities.scroll(v as never, { delta: passo - atual })
+          this.irParaCorte(pedido.plano, passo + 1) // `cortes` conta a partir de 0
         }
         v.render()
         await doisQuadros()
@@ -1705,8 +1712,9 @@ export class Cena {
     let corte = 0
     let total = 0
     try {
-      corte = v.getSliceIndex() + 1
-      total = v.getNumberOfSlices()
+      const q = this.quadroDosCortes(plano)
+      corte = q?.numero ?? 0
+      total = q?.total ?? 0
     } catch { /* 3D */ }
     const voi = v.getProperties?.()?.voiRange
     let largura: number | null = null

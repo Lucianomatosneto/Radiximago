@@ -311,6 +311,7 @@ def recortar_cortes(orthanc_id_exame: str, serie_uid: str, primeiro: int, ultimo
     total = len(ordenados)
     if total == 0:
         raise ValueError("A série não tem cortes para recortar.")
+    ordenados = fonte.de_baixo_para_cima(ordenados)[0]  # o numero e o que a tela mostra (N2-06)
     if not (1 <= primeiro <= ultimo <= total):
         raise ValueError(f"Intervalo inválido: cortes {primeiro} a {ultimo}; a série tem {total} cortes.")
 

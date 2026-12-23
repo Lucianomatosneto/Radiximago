@@ -2312,7 +2312,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 return {
                   plano: ativo,
                   png: c.foto(ativo),
-                  corte: ativo !== 'tresD' ? quadro?.corte : undefined,
+                  // o momento guarda a partir de 0 e mostra somando 1
+                  corte: ativo !== 'tresD' && quadro ? quadro.corte - 1 : undefined,
                   total: ativo !== 'tresD' ? quadro?.total : undefined,
                   posicao: foco ? Array.from(foco).slice(0, 3) : null,
                 }

@@ -21,10 +21,9 @@ test('abre os 3 planos e o 3D, com cada objeto no lugar e sem deformar', async (
   expect((cilindro.x - esfera.x) / (cilindro.y - esfera.y)).toBeCloseTo(24 / 22, 1)
 
   // o corte do meio do sagital e do coronal passa entre os objetos; levando a
-  // barra ao centro da esfera (20 mm), ela aparece redonda. O sagital conta a
-  // partir da direita (corte 41); o coronal conta de tras para a frente (corte
-  // 80), ao contrario do servidor: a RDX-024 decide a numeracao
-  for (const [plano, corte] of [['sagital', 41], ['coronal', 80]] as const) {
+  // barra ao centro da esfera (20 mm = corte 41), ela aparece redonda. A
+  // numeracao tem teste proprio (numeracao.spec.ts)
+  for (const [plano, corte] of [['sagital', 41], ['coronal', 41]] as const) {
     expect(await medir(page, plano, 'esfera')).toBeNull()
     await irParaCorte(page, plano, corte)
     await expect.poll(() => medir(page, plano, 'esfera'), { message: `a esfera nao apareceu no ${plano}` }).not.toBeNull()

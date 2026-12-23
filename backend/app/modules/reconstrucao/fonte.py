@@ -88,21 +88,26 @@ def gravar_na_escala(ds: Dataset, fator: float) -> None:
     ds.DerivationDescription = f"{str(getattr(ds, 'DerivationDescription', '') or '')[:1023 - len(nota)]} {nota}".strip()
 
 
+def de_baixo_para_cima(ids: list[str]) -> tuple[list[str], Dataset, Dataset]:
+    """Os cortes na ordem em que as telas os numeram (corte 1 = z mais baixo) e
+    os cabecalhos do primeiro e do ultimo. O Orthanc pode devolver ao contrario."""
+    primeiro, ultimo = ler_corte(ids[0], so_cabecalho=True), ler_corte(ids[-1], so_cabecalho=True)
+    z0, z1 = (getattr(c, "ImagePositionPatient", None) for c in (primeiro, ultimo))
+    if z0 and z1 and float(z1[2]) < float(z0[2]):
+        return ids[::-1], ultimo, primeiro
+    return ids, primeiro, ultimo
+
+
 def geometria(orthanc_id_do_exame: str) -> Geometria:
     """Descobre a serie do exame, a ordem dos cortes e as medidas."""
     serie = orthanc_client.obter_detalhes_instancia(orthanc_id_do_exame)["ParentSeries"]
     ids = orthanc_client.listar_cortes_ordenados(serie)
     if len(ids) < MIN_CORTES:
         raise NaoETomografia("Esta imagem não é uma tomografia (a reconstrução precisa de uma série de cortes).")
-    primeiro = ler_corte(ids[0], so_cabecalho=True)
-    if str(getattr(primeiro, "Modality", "")).upper() != "CT":
+    if str(getattr(ler_corte(ids[0], so_cabecalho=True), "Modality", "")).upper() != "CT":
         raise NaoETomografia("Esta imagem não é uma tomografia (modalidade diferente de CT).")
-    ultimo = ler_corte(ids[-1], so_cabecalho=True)
+    ids, primeiro, ultimo = de_baixo_para_cima(ids)
     z0, z1 = float(primeiro.ImagePositionPatient[2]), float(ultimo.ImagePositionPatient[2])
-    if z1 < z0:  # a ordem do Orthanc pode vir de cima para baixo
-        ids = ids[::-1]
-        z0, z1 = z1, z0
-        primeiro = ultimo
     dz = (z1 - z0) / (len(ids) - 1)
     if dz <= 0:
         raise NaoETomografia("Os cortes desta tomografia não têm posições diferentes.")
