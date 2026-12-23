@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-022"
   ],
@@ -54,6 +54,11 @@
       "quando": "2026-12-23T12:39:50+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_testes: corrigido apos a revisao: partes finas preservadas, falha de imagem avisada, limites registrados; nova revisao pedida, sha e3446f44"
+    },
+    {
+      "quando": "2026-12-23T12:39:52+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_revisao: corrigido apos a revisao: partes finas preservadas, falha de imagem avisada, limites registrados; nova revisao pedida, sha e3446f44"
     }
   ]
 }
