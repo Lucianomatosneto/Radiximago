@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-022"
   ],
@@ -13,7 +13,7 @@
     "Dice de 0,90 ou mais por corte no exame sintetico, ou relato honesto do valor atingido"
   ],
   "responsavel": "Rodada Workstation 2026-12-23 04h",
-  "reservada_em": "2026-12-23T12:09:26+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -34,6 +34,11 @@
       "quando": "2026-12-23T12:09:26+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-23T12:16:21+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_testes: Dice de 0,90 ou mais em cada corte; telas 2509"
     }
   ]
 }
