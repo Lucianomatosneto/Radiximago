@@ -2850,6 +2850,9 @@
     }
   },
   "Segmentacao": {
+    "criandoEstrutura": "Criando a estrutura… Aguarde para pintar.",
+    "escolhaParaPintar": "Escolha ao lado a estrutura que você quer pintar.",
+    "salvamento": {"titulo": "Estado do salvamento", "salvando": "Salvando…", "salvo": "Salvo", "erro": "Não foi salvo."},
     "pendente": {
       "titulo": "Pintura não salva",
       "recuperada": "{n, plural, one {Uma pintura que não tinha sido salva foi recuperada.} other {# pinturas que não tinham sido salvas foram recuperadas.}}",

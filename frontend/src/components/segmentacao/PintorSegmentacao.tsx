@@ -93,6 +93,12 @@ export interface SessaoVista {
 
 const MAX_HISTORICO = 20
 const ESPERA_PARA_INSISTIR_MS = 3000
+const COR_DO_SALVAMENTO = {
+  // sobre a imagem (fundo sempre escuro): text-white, que o tema claro nao troca
+  salvando: 'border-white/40 bg-sky-700 text-white',
+  salvo: 'border-white/40 bg-emerald-700 text-white',
+  erro: 'border-amber-400 bg-amber-100 text-amber-950',
+} as const
 const SINAL_DO_ESTADO = { salvando: '…', erro: '!', salvo: '✓', nenhum: '' } as const
 const ZOOM_MAX = 8
 
@@ -496,7 +502,13 @@ function PintorSegmentacaoImpl({
         if (planoTc) setTodasTc(todas.filter((s) => !!s.plano))
         setSegs(itens)
         itens.forEach((s) => desenhar(s.id)) // recarga: as folhas ja existem
-        setAtivoId((atual) => atual ?? itens[itens.length - 1]?.id ?? null)
+        // trocou de corte: a MESMA estrutura (pelo nome), se ela existir aqui. Se
+        // nao existir, nenhuma: escolher outra faria pintar na estrutura errada
+        setAtivoId((atual) => {
+          const antes = todas.find((s) => s.id === atual)
+          if (!antes) return itens[itens.length - 1]?.id ?? null
+          return itens.find((s) => chaveDaEstrutura(s.nome) === chaveDaEstrutura(antes.nome))?.id ?? atual
+        })
         setConflitos(conflito.map((g) => ({ ...g, nome: todas.find((s) => s.id === g.id)?.nome ?? '' })))
         if (recuperar.length > 0) setAviso(t('pendente.recuperada', { n: recuperar.length }))
         recuperar.forEach((g) => void reenviar(g))
@@ -598,11 +610,15 @@ function PintorSegmentacaoImpl({
 
   /** com pergunta aberta (ou recarregando), pintar perderia uma das versoes */
   function podePintar(id: number | null): id is number {
-    if (id === null || travado.current) return false
+    if (id === null || travado.current || criando) return false
     if (!conflitos.some((g) => g.id === id)) return true
     setAviso(t('pendente.escolha'))
     return false
   }
+
+  // o pior estado entre as estruturas do exame: uma falha noutro corte tambem conta
+  const estados = [...segs, ...todasTc].map((s) => estadoDaPintura({ ...dono.current, id: s.id }))
+  const salvamento = (['erro', 'salvando', 'salvo'] as const).find((e) => estados.includes(e))
 
   // ---------------------------------------------------------------- historico
   function guardarHistorico(id: number) {
@@ -1361,7 +1377,7 @@ function PintorSegmentacaoImpl({
         )}
         {/* barra do zoom */}
         {src && tela && (
-          <div className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full border border-white/15 bg-black/60 px-1.5 py-0.5 text-[11px] text-slate-100 backdrop-blur">
+          <div className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full border border-white/15 bg-black/60 px-1.5 py-0.5 text-[11px] text-white backdrop-blur">
             <button type="button" onClick={() => aplicarZoom(zoom / 1.25)} className="px-1 hover:text-brand-hover" aria-label={t('zoomMenos')}>
               −
             </button>
@@ -1373,9 +1389,20 @@ function PintorSegmentacaoImpl({
             </button>
           </div>
         )}
-        {!ativo && !carregando && src && (
+        {criando && (
+          <p role="status" className="pointer-events-none absolute inset-x-0 top-3 z-10 mx-auto w-fit rounded-full bg-sky-600 px-3 py-1 text-xs font-semibold text-white">
+            {t('criandoEstrutura')}
+          </p>
+        )}
+        {salvamento && (
+          <div role="group" aria-label={t('salvamento.titulo')} aria-live="polite" className={`absolute right-2 top-2 z-10 flex items-center gap-2 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${COR_DO_SALVAMENTO[salvamento]}`}>
+            <span>{t(`salvamento.${salvamento}`)}</span>
+            {salvamento === 'erro' && <button type="button" onClick={() => void tentarDeNovo()} className="underline">{t('pendente.tentar')}</button>}
+          </div>
+        )}
+        {!ativo && !carregando && !criando && src && (
           <p className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full bg-black/70 px-3 py-1 text-xs text-slate-200">
-            {t('crieParaPintar')}
+            {t(segs.length > 0 ? 'escolhaParaPintar' : 'crieParaPintar')}
           </p>
         )}
         {aviso && (
@@ -1386,7 +1413,7 @@ function PintorSegmentacaoImpl({
       </div>
 
       {/* controles */}
-      <div className="flex w-72 shrink-0 flex-col gap-3 overflow-y-auto pr-1 text-xs">
+      <div className="flex w-72 shrink-0 flex-col gap-3 overflow-y-auto pr-1 text-xs [&>*]:shrink-0">{/* sem encolher: em janela baixa a ajuda cobria a lista (RDX-063) */}
         <section className="space-y-1.5">
           <h3 className="font-semibold text-ink">{t('novaEstrutura')}</h3>
           <div className="flex gap-1.5">

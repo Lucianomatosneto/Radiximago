@@ -2850,6 +2850,9 @@
     }
   },
   "Segmentacao": {
+    "criandoEstrutura": "Creating the structure… Wait before painting.",
+    "escolhaParaPintar": "Choose the structure you want to paint on the side.",
+    "salvamento": {"titulo": "Saving status", "salvando": "Saving…", "salvo": "Saved", "erro": "Not saved."},
     "pendente": {
       "titulo": "Unsaved painting",
       "recuperada": "{n, plural, one {One unsaved painting was recovered.} other {# unsaved paintings were recovered.}}",

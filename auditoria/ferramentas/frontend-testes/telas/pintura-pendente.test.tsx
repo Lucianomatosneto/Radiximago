@@ -772,3 +772,80 @@ describe('regras da fila', () => {
     expect(avisaAoSair()).toBe(false)
   })
 })
+
+// RDX-061 e RDX-062 (22/12/2026), itens 3 e 4 do teste pelo navegador.
+describe('estrutura sendo criada e estado do salvamento', () => {
+  const estrutura = (id: number, nome: string, mascara = VAZIA, extra: object = {}) => ({ id, curation_id: 1, nome, dente: null, cor: '#56b4e9', largura: L, altura: A, plano: null, corte: null, mascara, atualizado_em: 'v1', ...extra })
+
+  it.each([['sem nenhuma estrutura', false], ['com outra estrutura selecionada', true]])('criação lenta, %s: avisa, não aceita traço, e depois pinta na nova', async (_caso, jaTem) => {
+    let criar = () => {}
+    const gravadas: Record<number, string> = {}
+    ligarServidor({
+      'GET /segmentacoes/ficha/1': { corpo: { itens: jaTem ? [estrutura(7, 'Osso')] : [] } },
+      'POST /segmentacoes/ficha/1': { corpo: estrutura(8, 'Dente') },
+      ...Object.fromEntries([7, 8].map((id) => [`PATCH /segmentacoes/${id}`, (p: { corpo: unknown }) => { gravadas[id] = (p.corpo as { mascara: string }).mascara; return { corpo: estrutura(id, 'x', gravadas[id]) } }])),
+    })
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') await new Promise<void>((r) => { criar = r })
+      return direto(url, init)
+    })
+    const camada = await abrir()
+    fireEvent.click(screen.getByRole('button', { name: /^\+ Criar/ }))
+    expect(screen.getByText('Criando a estrutura… Aguarde para pintar.')).toBeTruthy()
+    pincelada(camada, 5, 5)
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true })
+    await agir()
+    expect(gravadas).toEqual({})
+    await act(async () => criar())
+    await agir()
+    expect(screen.queryByText(/Criando a estrutura/)).toBeNull()
+    pincelada(camada, 20, 5)
+    await waitFor(() => expect(gravadas[8]).toBeTruthy())
+    expect(pintou(20, 5, gravadas[8])).toBe(true)
+    expect(pintou(5, 5, gravadas[8])).toBe(false)
+    expect(gravadas[7]).toBeUndefined()
+  })
+
+  it('perto da imagem: Salvando…, Salvo, e na falha o botão que tenta de novo', async () => {
+    ligarServidor()
+    const camada = await abrir()
+    const estado = () => screen.queryByRole('group', { name: 'Estado do salvamento' })?.textContent ?? null
+    expect(estado()).toBeNull()
+    lenta = true
+    pincelada(camada, 5, 5)
+    expect(estado()).toBe('Salvando…')
+    // fica na area da imagem, e nao no painel que rola
+    expect(screen.getByRole('group', { name: 'Estado do salvamento' }).parentElement).toBe(camada.parentElement)
+    lenta = false
+    await soltarEnvios()
+    expect(estado()).toBe('Salvo')
+    falhar = 500
+    pincelada(camada, 20, 5)
+    await waitFor(() => expect(estado()).toBe('Não foi salvo.Tentar de novo'))
+    falhar = 0
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+    await waitFor(() => expect(estado()).toBe('Salvo'))
+    expect(pintou(20, 5)).toBe(true)
+  })
+
+  it('troca de corte: continua na mesma estrutura; sem ela no corte, pede para escolher em vez de mandar criar', async () => {
+    const tc = (id: number, nome: string, corte: number) => estrutura(id, nome, VAZIA, { plano: 'axial', corte })
+    ligarServidor({
+      'GET /corte': { corpo: {} },
+      'GET /segmentacoes/ficha/1': { corpo: { itens: [tc(1, 'Osso', 10), tc(2, 'Dente', 10), tc(3, 'Osso', 11), tc(4, 'Dente', 11), tc(5, 'Dente', 12)] } },
+    })
+    const noCorte = async (corte: number, ativoId: number) => {
+      cleanup()
+      montarTela(<PintorSegmentacao curationId={1} dentesFicha={[]} urlImagem="http://api.teste/corte" corteTc={{ plano: 'axial', corte }} sessaoVista={{ zoom: 1, desloc: { x: 0, y: 0 }, ferramenta: 'pincel', ativoId }} />)
+      await pronto()
+    }
+    const contagem = () => screen.queryByText(/pixels pintados/)?.textContent ?? null
+    await noCorte(11, 1) // vinha do "Osso" do corte 10
+    await waitFor(() => expect(contagem()).toMatch(/^Osso/))
+    await noCorte(12, 1) // no corte 12 nao ha "Osso"
+    await waitFor(() => expect(screen.getByText('Escolha ao lado a estrutura que você quer pintar.')).toBeTruthy())
+    expect(contagem()).toBeNull()
+    expect(screen.queryByText(/Crie uma estrutura/)).toBeNull()
+  })
+})
