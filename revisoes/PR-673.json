@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 673,
+    "sha": "29a4f270f6764bd0902b9c55667134ba5b54c36a",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 673)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "A segunda chamada seguida do filtro não lê nenhum corte (contado nos testes do PR), mas o resultado nem sempre é igual ao de antes, como o PR afirma, e a memória foi registrada só para um exame de 400 cortes, não a máxima.",
+      "arquitetura": "Li fonte.py: a cópia fica num ponto só, dentro de carregar_volume, e serve ao filtro, à panorâmica e à série oblíqua; convive com o cache de 8 bits que já existia, sem substituí-lo.",
+      "seguranca": "Li as rotas de volume, 3D, panorâmica e oblíqua: a permissão é conferida antes de chegar à memória; num teste meu da panorâmica, com o exame na memória, estudante e professor receberam 403 e exame desativado deu 404.",
+      "desempenho": "Alternei dois exames 6 vezes e não houve vazamento; porém o pico do processo chegou a 949 MB (base 162 MB) com 780 cortes de 512 x 512 de densidade fracionada, contra 200 MB antes, e pedidos de exames diferentes agora esperam um pelo outro (4,1 s contra 2,1 s no meu ensaio).",
+      "qualidade": "A cópia é só de leitura, a falha no meio da leitura não deixa exame pela metade, e a trava é solta em caso de erro; o defeito está no tipo numérico da amostra em escala_do_exame.",
+      "testes": "Rodei os 6 testes novos e os de reconstrução, segmentação 3D e calibração: 142 passaram; com o fonte.py antigo, 5 dos 6 novos falham; nenhum compara a escala num exame fora de HU, justamente onde está o defeito.",
+      "regressoes": "Comparei o código antigo e o novo: janelas do volume, panorâmica e cortes transversais saíram idênticos em 3 tipos de exame, e a recalibração vale na hora; já o filtro de densidade mudou em 9 de 1500 exames artificiais fora de HU."
+    },
+    "achados": [
+      "BLOQUEIA: escala_do_exame (fonte.py, linha 325) calcula com int16 quando o exame está na memória e com float32 quando não está; o arredondamento do histograma muda e, em exames fora de HU, o limiar e o volume mudam (ex.: 2316 voxels antes, 2532 depois). O mesmo exame pode dar volumes diferentes conforme esteja ou não na memória. Converter a amostra da memória para float32 igualou os 9 casos; falta um teste com exame fora de HU que falhe sem a correção.",
+      "CORRIGIR JUNTO: registrar a memória máxima, e não só a de 400 cortes; em exame fracionado que passa de 400 MB depois de convertido, o servidor monta o exame inteiro e o descarta, com pico muito acima do limite anunciado.",
+      "Menor: exame de densidade fracionada acima de 400 MB (cerca de 400 cortes de 512 x 512) não fica guardado e continua sendo lido a cada chamada; convém dizer isso no README.",
+      "Menor: a trava fica presa durante toda a leitura, e até escala_do_exame de outro exame espera; se o Orthanc ficar lento, os pedidos se acumulam.",
+      "Menor: o comentário diz que um corte trocado recebe outro ID; no Orthanc o ID vem dos identificadores DICOM, não dos pixels. Não achei no código atual um caminho que regrave um corte de tomografia com os mesmos identificadores.",
+      "Não executado: bancada do visualizador, suíte completa, série oblíqua de ponta a ponta e medição no computador da produção."
+    ],
+    "quando": "2026-12-23T11:37:13+00:00"
+  }
+]
