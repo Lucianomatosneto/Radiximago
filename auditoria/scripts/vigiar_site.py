@@ -1,0 +1,120 @@
+"""VIGIA DO SITE (RDX-010, 23/12/2026).
+
+Abre, de fora, a tela de entrada e a resposta de saude do servidor. Se o Radix
+estiver fora do ar em varias tentativas seguidas, abre UM aviso (issue) no
+GitHub, que manda e-mail ao responsavel. Quando volta, escreve no mesmo aviso e
+fecha. Assim chega um e-mail na queda e outro na volta, e nao um a cada
+conferencia.
+
+So le duas paginas publicas, sem login. Nao mexe na producao.
+
+  python auditoria/scripts/vigiar_site.py --so-conferir   # so diz como esta
+  python auditoria/scripts/vigiar_site.py                 # abre ou fecha o aviso
+"""
+import argparse
+import json
+import os
+import subprocess
+import time
+import urllib.error
+import urllib.request
+from collections.abc import Callable
+
+SITIOS = {
+    "tela de entrada": "https://app.radiximago.com.br/login",
+    "servidor": "https://api.radiximago.com.br/health",
+}
+TENTATIVAS = 4
+ESPERA_S = 75  # ~4 minutos no total: uma atualizacao ou um tropeco da internet nao vira aviso
+TITULO = "Radix fora do ar"
+ROBO = "github-actions[bot]"
+RESPONSAVEL = "Lucianomatosneto"
+
+NO_AR, FORA, SEM_CERTEZA = "no ar", "fora do ar", "sem certeza"
+
+
+def conferir(url: str, abrir: Callable = urllib.request.urlopen) -> tuple[str, str]:
+    """(estado, motivo) de um endereco, em uma tentativa."""
+    pedido = urllib.request.Request(url, headers={"User-Agent": "radix-vigia (github actions)"})
+    try:
+        with abrir(pedido, timeout=20) as resposta:
+            return NO_AR, f"respondeu {resposta.status}"
+    except urllib.error.HTTPError as erro:
+        # a Cloudflare pode pedir "prove que nao e um robo": isso nao e queda
+        if erro.headers and erro.headers.get("cf-mitigated"):
+            return SEM_CERTEZA, "a proteção da Cloudflare barrou a conferencia"
+        # 5xx: servidor caiu ou o tunel esta desligado (530); 4xx: pagina que deveria existir nao existe
+        return FORA, f"respondeu erro {erro.code}"
+    except (OSError, ValueError) as erro:  # sem conexao, tempo esgotado, certificado
+        return FORA, f"não respondeu ({type(erro).__name__})"
+
+
+def situacao(sitios: dict[str, str], abrir: Callable = urllib.request.urlopen, esperar: Callable = time.sleep) -> dict[str, tuple[str, str]]:
+    """Confere cada endereco; quem nao estiver no ar ganha novas tentativas."""
+    resultado: dict[str, tuple[str, str]] = {}
+    for tentativa in range(TENTATIVAS):
+        if tentativa:
+            esperar(ESPERA_S)
+        for nome, url in sitios.items():
+            if resultado.get(nome, (FORA, ""))[0] != NO_AR:
+                resultado[nome] = conferir(url, abrir)
+        if all(estado == NO_AR for estado, _ in resultado.values()):
+            break
+    return resultado
+
+
+def gh(caminho: str, metodo: str = "GET", dados: dict | None = None):
+    comando = ["gh", "api", "-X", metodo, f"repos/{os.environ['GITHUB_REPOSITORY']}/{caminho}"]
+    entrada = None
+    if dados is not None:
+        comando += ["--input", "-"]
+        entrada = json.dumps(dados)
+    saida = subprocess.run(comando, input=entrada, capture_output=True, text=True, check=True).stdout
+    return json.loads(saida) if saida.strip() else None
+
+
+def aviso_aberto(api: Callable = gh) -> int | None:
+    """Numero do aviso aberto PELO VIGIA (o repositorio e publico: titulo igual de outra pessoa nao conta)."""
+    for item in api("issues?state=open&creator=github-actions%5Bbot%5D&per_page=100"):
+        if item["title"] == TITULO and item["user"]["login"] == ROBO and "pull_request" not in item:
+            return item["number"]
+    return None
+
+
+def agir(resultado: dict[str, tuple[str, str]], api: Callable = gh) -> str:
+    estados = {estado for estado, _ in resultado.values()}
+    linhas = "\n".join(f"- {nome}: {estado} ({motivo})" for nome, (estado, motivo) in resultado.items())
+    aberto = aviso_aberto(api)
+    if FORA in estados:
+        if aberto:
+            return f"continua fora do ar; aviso {aberto} ja esta aberto"
+        corpo = (
+            f"O vigia tentou {TENTATIVAS} vezes, por alguns minutos, e o Radix não respondeu.\n\n{linhas}\n\n"
+            "**O que conferir, nesta ordem:**\n"
+            "1. O notebook está ligado, acordado e com internet?\n"
+            "2. O Docker Desktop está aberto e com os contêineres verdes?\n"
+            "3. Se os dois estiverem bem, abra a conversa coordenadora do projeto e diga \"o Radix caiu\".\n\n"
+            "Este aviso fecha sozinho quando o Radix voltar."
+        )
+        novo = api("issues", "POST", {"title": TITULO, "body": corpo, "assignees": [RESPONSAVEL]})
+        return f"fora do ar; aviso {novo['number']} aberto"
+    if estados == {NO_AR} and aberto:
+        api(f"issues/{aberto}/comments", "POST", {"body": f"O Radix voltou.\n\n{linhas}"})
+        api(f"issues/{aberto}", "PATCH", {"state": "closed", "state_reason": "completed"})
+        return f"voltou; aviso {aberto} fechado"
+    return "no ar" if estados == {NO_AR} else "sem certeza; nada foi mudado"
+
+
+def main() -> None:
+    opcoes = argparse.ArgumentParser(description="Vigia do site do Radix")
+    opcoes.add_argument("--so-conferir", action="store_true", help="mostra a situacao e nao abre nem fecha aviso")
+    so_conferir = opcoes.parse_args().so_conferir
+    resultado = situacao(SITIOS)
+    for nome, (estado, motivo) in resultado.items():
+        print(f"{nome}: {estado} ({motivo})")
+    if not so_conferir:
+        print(agir(resultado))
+
+
+if __name__ == "__main__":
+    main()

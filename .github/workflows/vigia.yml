@@ -1,0 +1,44 @@
+# VIGIA DO SITE (RDX-010): a cada 15 minutos abre, de fora, a tela de entrada e a
+# resposta de saude do servidor. Fora do ar por ~4 minutos: abre UM aviso (issue),
+# que manda e-mail ao responsavel; quando volta, fecha. Nao entra no sistema nem
+# mexe na producao. O GitHub pode atrasar o horario em momentos de muito uso.
+name: Vigia do site
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+  # mudou o vigia: confere de verdade, sem abrir nem fechar aviso
+  pull_request:
+    paths:
+      - .github/workflows/vigia.yml
+      - auditoria/scripts/vigiar_site.py
+
+permissions:
+  contents: read
+
+# duas conferencias ao mesmo tempo abririam dois avisos
+concurrency:
+  group: vigia-${{ github.event_name == 'pull_request' && github.ref || 'site' }}
+  cancel-in-progress: false
+
+jobs:
+  conferir:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 auditoria/scripts/vigiar_site.py --so-conferir
+  vigiar:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 auditoria/scripts/vigiar_site.py
