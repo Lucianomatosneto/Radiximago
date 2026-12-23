@@ -5,13 +5,13 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "segunda chamada le a serie zero vezes; memoria maxima medida e registrada"
   ],
   "responsavel": "Rodada Workstation 2026-12-23 04h",
-  "reservada_em": null,
+  "reservada_em": "2026-12-23T11:47:54+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 673,
@@ -42,6 +42,11 @@
       "quando": "2026-12-23T11:32:27+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_revisao: revisao separada pedida, sha 29a4f270"
+    },
+    {
+      "quando": "2026-12-23T11:47:54+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_desenvolvimento: corrigido apos a revisao: mesma escala com e sem a memória, memória máxima medida, exame que não cabe para no começo; nova revisao pedida, sha b035cb15"
     }
   ]
 }
