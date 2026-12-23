@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "a Estacao mostra a versao realmente publicada",
     "sem a informacao, diz que nao sabe, em vez de mostrar numero velho"
   ],
   "responsavel": "Rodada Workstation 2026-12-23 04h",
-  "reservada_em": null,
+  "reservada_em": "2026-12-23T19:34:55+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 685,
@@ -43,6 +43,11 @@
       "quando": "2026-12-23T18:57:05+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_revisao: revisao separada pedida, sha 05a5075b"
+    },
+    {
+      "quando": "2026-12-23T19:34:55+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_desenvolvimento: corrigido apos a revisao: teste do cabecalho com e sem a versao; nova revisao pedida, sha c2b303cf"
     }
   ]
 }
