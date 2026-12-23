@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-064"
   ],
@@ -69,6 +69,11 @@
       "quando": "2026-12-23T06:01:07+00:00",
       "quem": "Rodada Workstation 2026-12-23 00h",
       "o_que": "em_testes: corrigido"
+    },
+    {
+      "quando": "2026-12-23T06:01:09+00:00",
+      "quem": "Rodada Workstation 2026-12-23 00h",
+      "o_que": "em_revisao: terceira revisao pedida, sha c3a055fe"
     }
   ]
 }
