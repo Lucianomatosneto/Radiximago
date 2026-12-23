@@ -11,6 +11,10 @@ const temImagem = async (page: Page) => {
   await expect.poll(() => pontosClaros(page, 'tresD'), { timeout: 60_000, message: '3D preto' }).toBeGreaterThan(500)
 }
 
+// sair desmonta a Estacao inteira; no GitHub, com a maquina cheia, passou dos 5 s
+// de costume (RDX-020). Presa de verdade, ela continua la depois de 30 s e reprova.
+const saiu = (page: Page) => expect(page.locator('[data-estacao]')).toHaveCount(0, { timeout: 30_000 })
+
 /** guarda as areas de desenho (WebGL) que a pagina abre, para conta-las e derruba-las */
 const anotarAreas = (page: Page) =>
   page.addInitScript(() => {
@@ -36,7 +40,7 @@ test('sair e reabrir 20 vezes sem recarregar a página: nenhum quadro preto', as
   avisos.length = 0 // o motor testa a placa ao ligar
   for (let vez = 1; vez <= 20; vez++) {
     await irPara(page, '/banco-imagens')
-    await expect(page.locator('[data-estacao]')).toHaveCount(0)
+    await saiu(page)
     await irPara(page, `/estacao?estudo=${CALIBRADO}`)
     await temImagem(page)
     expect(await areasVivas(page), `áreas abertas na vez ${vez}`).toBeLessThanOrEqual(aoAbrir) // fechar solta a area
@@ -101,7 +105,7 @@ test('sair com o campo do texto da seta aberto não estraga o desfazer do exame 
   await clicar(page, 'axial', 0.5, 0.6)
   await expect(page.getByRole('dialog', { name: 'Texto da seta' })).toBeVisible()
   await irPara(page, '/banco-imagens')
-  await expect(page.locator('[data-estacao]')).toHaveCount(0)
+  await saiu(page)
   await irPara(page, `/estacao?estudo=${CALIBRADO}`)
   await temImagem(page)
   await painelMedidas(page)
