@@ -20,5 +20,29 @@
       "O README ganhou também limites da propagação (N2-04), de outra tarefa; o PR declara isso, mas esses números não foram conferidos nesta revisão."
     ],
     "quando": "2026-12-23T13:11:57+00:00"
+  },
+  {
+    "pr": 676,
+    "sha": "7fe5915d3a2ff702cf44d9c7b84890dc9f551341",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 676)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "O critério do Laço foi conferido na versão 962daf3f (tela simulada e conta do servidor, erro de até 1,15% nos casos do PR) e nada disso mudou; a diferença até 7fe5915d são só reabrir.spec.ts e uma linha do README, que li inteiras.",
+      "arquitetura": "A função sair() junta a saída da Estação, antes repetida em dois testes, e usa a mesma espera de 60 s que temImagem já usava no arquivo.",
+      "seguranca": "Li a diferença: só teste e documentação, com exame sintético; nenhum acesso, segredo ou dado pessoal, e o registro novo só imprime tempos.",
+      "desempenho": "Nenhum código do sistema muda; no GitHub a bancada desta versão levou 14 min, e das 20 saídas 18 levaram até 140 ms e duas levaram 4,4 s.",
+      "qualidade": "O comentário não afirma causa e o que diz confere: li os registros de quatro execuções reprovadas no GitHub, de três ramos, e as oito tentativas pararam nesta mesma espera de 5 s.",
+      "testes": "Rodei reabrir.spec.ts com o motor real: 4 passam, saídas de 11 a 105 ms; numa cópia temporária em que a Estação não sai, a espera nova reprova aos 60 s; as conferências de quadro preto, áreas abertas, avisos e desfazer continuam iguais.",
+      "regressoes": "Só os dois testes que saem da Estação usam a função nova; a demora já reprovava ramos anteriores a este PR, então não veio dele; a bancada do GitHub passou nesta versão (14 da Estação e 16 do OHIF)."
+    },
+    "achados": [
+      "A demora é intermitente e sem causa provada: no GitHub as saídas são de milissegundos ou de mais de 4 s. Com o processador sobrecarregado de propósito, a página ficou travada até 7 s seguidos em algum momento do ciclo e a saída levou até 4,0 s, sem crescer a cada volta. Isso aponta para travamento passageiro, não tela presa. Recomendo uma tarefa própria para achar o que trava e medir num computador com placa de vídeo.",
+      "Com o limite em 60 s, uma saída de 10 ou 30 s passa no teste e só aparece para quem ler o registro. Quando a causa for conhecida, convém pôr um limite menor.",
+      "Os tempos só são impressos se as 20 voltas terminarem: numa reprovação, justamente os dados úteis se perdem. Imprimir a cada volta ou num finally resolve.",
+      "Na execução desta versão a maior saída foi de 4,4 s, abaixo dos 5 s antigos: o resultado verde não prova que a espera maior foi necessária nessa rodada.",
+      "Os limites da propagação (N2-04) no README são de outra tarefa e não foram conferidos nesta revisão."
+    ],
+    "quando": "2026-12-23T14:17:29+00:00"
   }
 ]
