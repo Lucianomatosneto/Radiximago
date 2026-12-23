@@ -44,5 +44,29 @@
       "Observacao: a bancada simula a resposta de geometria; sem Orthanc real. Troca de serie com a Pintura aberta foi conferida so por leitura."
     ],
     "quando": "2026-12-23T16:08:48+00:00"
+  },
+  {
+    "pr": 680,
+    "sha": "ee14f3013ccc3b2fd0ea5c24439573890245a0c6",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 680)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Abrir e fechar a Pintura mantem o ponto, agora tambem com o teclado: na bancada, com setas, PageDown, Home, End e [ na Pintura, a Estacao continuou em 21, 34 e 92, com a mesma serie e com outra serie aberta. Troca de plano e estrutura ativa: conferidas na bancada em 1e601432; esse codigo nao mudou desde entao.",
+      "arquitetura": "Reaproveita a contagem de cortes da RDX-024 e o cruzamento das linhas da aula guiada; Cursor3d passou para lib/tomografia.ts e a funcao repetida de trocar de plano saiu.",
+      "seguranca": "A rota de geometria, ja restrita por perfil e visibilidade do exame, passa a devolver o identificador da serie; lido em router.py, sem acesso novo nem dado de paciente.",
+      "desempenho": "No GitHub, as 6 medidas lidas de versoes anteriores (5 execucoes, uma com repeticao) tiveram parada de 3,4 a 5,7 s; neste sha, com willReadFrequently, 121 ms. E uma execucao so, e o jeito de medir tambem mudou neste commit: sustenta a hipotese, nao a prova. No ambiente do revisor a diferenca nao aparece.",
+      "qualidade": "A procura do aviso em role=status corrige um teste que passava sempre, e o registro dos tempos ajuda. O calculo de naConta descarta justamente a parada que termina quando o aviso some.",
+      "testes": "sementes.spec.ts deixou de provar que a tela responde. O revisor fez a conta das sementes ser refeita na tela: ela parou 4,7 s e o teste novo passou (68 ms 'na conta'); com a mesma alteracao, o teste anterior falhou. Na conta feita na propria tela, a medida nova tambem marca 0 ms. Teste da maquina de ensaio do GitHub neste sha: verde. Os demais testes do PR nao mudaram desde b311a6ab, onde passaram.",
+      "regressoes": "A mascara gravada nao mudou: 30 casos (6 tamanhos e 5 desenhos, ate 1024 x 1024) sairam iguais byte a byte, com pixels exatos, no Chromium da bancada, com o 2D feito por software. Com placa de video real nao foi testado. O codigo da posicao entre Estacao e Pintura nao mudou desde b311a6ab."
+    },
+    "achados": [
+      "BLOQUEIA: em sementes.spec.ts, naConta so conta o intervalo que comeca E termina com o aviso na tela. Se a tela trava e o aviso some no fim da trava, a parada fica de fora e o teste passa.",
+      "Correcao sugerida: voltar a exigir a parada total menor que metade da conta na tela (novo.parada < antigo.parada / 2), mantendo o aviso em role=status e o registro dos tempos. Com os numeros do GitHub neste sha (121 contra 8293 ms) essa exigencia passaria.",
+      "Observacao: a melhora com willReadFrequently tem uma unica execucao no GitHub e o relogio do teste mudou junto; o comentario do codigo afirma a causa como certa. Repetir a medida apos a correcao.",
+      "Observacao, nao bloqueia: a passagem automatica continua parada ao voltar da Pintura; a pessoa liga de novo se quiser.",
+      "Observacao: a bancada simula a resposta de geometria; sem Orthanc real. Troca de serie com a Pintura aberta foi conferida so por leitura."
+    ],
+    "quando": "2026-12-23T16:54:53+00:00"
   }
 ]
