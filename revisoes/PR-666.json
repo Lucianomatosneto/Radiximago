@@ -47,5 +47,26 @@
       "Aceito: cortes transversais da pasta e séries com canal desenhado seguem com 404 e sem marca. É o lado menos grave do requisito e não achei tela que abra essas séries diretamente. Convém registrar na fila."
     ],
     "quando": "2026-12-23T05:54:56+00:00"
+  },
+  {
+    "pr": 666,
+    "sha": "0fc048c95affdb787f79198cfa6d0b75b66aa363",
+    "autor": "Rodada Workstation 2026-12-23 00h",
+    "revisor": "Revisor separado PR 666",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "O impedimento da 2ª revisão foi corrigido: 'Última distância medida' só leva a marca quando a escala é sabidamente não confirmada (False); com null, true ou px sai limpa. Conferido no painel e na EstacaoTrabalho. Os dois casos raros aceitos estão na fila como RDX-070.",
+      "arquitetura": "CalibrarMedidas passou a receber 'confirmada', como os outros painéis recebem a situação da escala, e usa useMarcaDeEscala sem deduzir nada. Os dois únicos usos do painel (EstacaoTrabalho e VisualizacaoSelecionadas) passam o valor.",
+      "seguranca": "Nenhum código de servidor mudou entre 02153e39 e este commit, só um teste. Vale o conferido nas revisões anteriores: sem vazamento encontrado na rota de calibração, com permissão e exame inativo testados.",
+      "desempenho": "Só um valor a mais passado entre componentes; nenhuma consulta nova. Lido, não medido.",
+      "qualidade": "A propriedade é obrigatória no tipo: esquecer de passá-la impede a compilação. A regra ficou mais simples que a anterior.",
+      "testes": "105 de tela em 4 arquivos, 50 do servidor em 4 arquivos e tsc passaram. Fixar False, tirar a marca, cortar a ligação da Estação ou a de _montar faz testes falharem. Retirar a ligação do visualizador nativo não derruba teste de tela, mas o tsc acusa erro.",
+      "regressoes": "Diferença limitada a 6 arquivos, 3 de código de tela. O texto em px e o fluxo de calibrar e desfazer seguem passando. As suítes completas e a bancada não foram rodadas neste commit; a bancada passou em 02153e39 e cena.ts não mudou desde então."
+    },
+    "achados": [
+      "Menor: no visualizador nativo, a ligação confirmada={infoCalib.confirmada} é protegida só pelo tipo; um valor errado passaria sem teste de tela. Pode ir junto da RDX-070.",
+      "Aceito e registrado na RDX-070: marca indevida em série gerada de exame calibrado durante falha de rede, e séries secundárias com 404 sem marca."
+    ],
+    "quando": "2026-12-23T06:12:34+00:00"
   }
 ]
