@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "girar e recortar levam a pintura pessoal junto; teste automatico"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 669,
-  "evidencias": [],
+  "evidencias": [
+    "7 verificacoes verdes, sha 46a3dcb5"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-23T07:59:24+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_revisao: revisao separada pedida, sha 46a3dcb5"
+    },
+    {
+      "quando": "2026-12-23T08:09:30+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "concluida: integrada pelo PR 669, aprovada na 1a revisao"
     }
   ]
 }
