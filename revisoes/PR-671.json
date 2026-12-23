@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 671,
+    "sha": "e2367d5ed9f9dcc3a13691d60962482058c92aea",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 671)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Bancada com o motor real, varrendo corte a corte: em exame axial as marcas aparecem em 3-7 e 75-79 (axial) e 19-31 e 91-103 (sagital e coronal), os mesmos índices do servidor; Momentos registrou 'corte 7 de 80' com o quadro no 7. Aula não mostra número de corte (guarda posição em mm). Pintura e lesões foram conferidas pela função do servidor que as alimenta, não abertas na tela.",
+      "arquitetura": "A conversão ficou em um ponto só (quadroDosCortes em cena.ts), usado pelo contador, barra, passagem automática, corte central e vídeo; no servidor, de_baixo_para_cima é compartilhada por geometria e recorte.",
+      "seguranca": "Li o diff de backend e telas: não muda permissão, rota, anonimização nem dado exposto; o recorte continua passando por _exame_da_serie.",
+      "desempenho": "Pela leitura: na tela é uma conta por aviso de quadro; no recorte são duas leituras a mais de cabeçalho, e em geometria uma a mais. Não medi tempo.",
+      "qualidade": "tsc sem erros; o código está claro e comentado. O eixo axial fixo em z não define o sentido quando a série não é axial (ver achados).",
+      "testes": "Bancada do PR 10 de 10; 124 testes de telas e 78 de servidor pertinentes passaram. Com o código antigo falham 4 testes de telas e o teste novo do recorte. Não rodei a bancada contra o código antigo nem a suíte completa.",
+      "regressoes": "No motor real conferi vídeo do corte 1 ao 9, corpo do pedido de recorte (3 a 7), planos girados em 30 e 170 graus e nove variações de gravação do exame; por leitura, foto e rodapé não levam número, Início/Fim gera série por posição em mm e mini-quadros não têm barra."
+    },
+    "achados": [
+      "Série adquirida em corte coronal ou sagital: no quadro 'plano da série' a Estação conta ao contrário da ordem ao longo da normal, usada pelo visualizador nativo (marcas em 2-6 e 74-78 em vez de 3-7 e 75-79). O recorte segue a ordem do Orthanc, pois o z é igual em todos os cortes; se ela for crescente na normal, salva os cortes do outro lado, sem aviso. Já era assim antes do PR e a Pintura não abre essas séries. Sugestão: usar o eixo dos cortes do volume quando o z não decide e fazer o servidor ordenar pela mesma regra. Abrir tarefa.",
+      "Com o axial girado, 'Salvar recorte' continua disponível e manda números do plano girado (visto: 117 a 127 numa série de 80). Acima do total o servidor recusa; dentro dele copia cortes retos diferentes dos vistos. Já existia. Abrir tarefa.",
+      "Exame inclinado cerca de 2 graus: a Estação conta 84 cortes no axial e o servidor 80, com diferença de até 4 cortes. Já existia; as frases 'em todas as telas' do README e 'agora é o mesmo número' do PR valem só para exame axial sem inclinação.",
+      "Com distância entre cortes diferente do pixel (1,3 mm), sagital e coronal aparecem cerca de meio voxel deslocados; o axial ficou exato."
+    ],
+    "quando": "2026-12-23T09:33:39+00:00"
+  }
+]
