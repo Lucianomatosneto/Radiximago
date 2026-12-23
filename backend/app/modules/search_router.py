@@ -1022,6 +1022,8 @@ def listar_reconstrucoes_tomografia(
 ):
     from app.modules.reconstrucao.modelo import ReconstrucaoTomografia
 
+    from app.modules.calibracao import escala_da_origem
+
     ficha = _buscar_ficha_aprovada(db, curation_id)
     linhas = (
         db.query(ReconstrucaoTomografia)
@@ -1029,9 +1031,11 @@ def listar_reconstrucoes_tomografia(
         .order_by(ReconstrucaoTomografia.id.desc())
         .all()
     )
+    calibrado = escala_da_origem(db, ficha.orthanc_reference) if linhas else None
     return [
         {
             "id": r.id,
+            "calibrado": calibrado,
             "criado_em": r.criado_em.isoformat() if r.criado_em else None,
             "total_cortes": r.total_cortes,
             "tamanho_pixel_mm": r.tamanho_pixel_mm,

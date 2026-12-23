@@ -169,3 +169,13 @@ def test_filme_da_pasta_monta_pdf_do_dono_e_valida(client, db, criar_usuario, cr
     finally:
         db.query(PastaItem).filter(PastaItem.id == item.id).delete()
         db.commit()
+
+
+def test_regua_marca_quando_a_escala_nao_foi_confirmada():
+    # N1-04: 10 mm so sao 10 mm se a escala do exame foi conferida
+    from app.modules.prancha_cortes import texto_da_regua
+
+    assert [texto_da_regua(c) for c in (False, True, None)] == ["10 mm (não calibrado)", "10 mm", "10 mm"]
+    data = datetime(2026, 12, 23, tzinfo=timezone.utc)
+    folha = lambda c: montar_prancha_cortes([CortePrancha(_cinza(), "X", 0.2, c)], "T", 6, data)[0].tobytes()  # noqa: E731
+    assert folha(False) != folha(True) == folha(None)

@@ -253,6 +253,16 @@ it('cine (16/12): "play" passa os cortes do plano automaticamente; pausar para',
   }
 })
 
+it.each([[false, ' (não calibrado)'], [true, ''], [null, '']])('N1-04: voxel sobre a imagem, no painel e no rodapé, com a escala confirmada=%s', async (escalaConfirmada, marca) => {
+  await abrir()
+  await volumeChegou({ nativo: true, escalaConfirmada })
+  act(() => motor.callbacks!.aoQuadro('axial', { corte: 64, total: 128, zoom: 1, largura: 3000, nivel: 900 }))
+  const textos = screen.getAllByText(/0,30 mm/).map((e) => e.textContent!)
+  expect(textos.length).toBeGreaterThanOrEqual(3)
+  textos.forEach((x) => expect(x.includes('mm (não calibrado)')).toBe(marca !== ''))
+  expect((motor.callbacks as unknown as { textoNaoCalibrado: string }).textoNaoCalibrado).toBe('não calibrado')
+})
+
 it('A3 (13/12/2026): série/volume sobre a imagem (matriz·voxel·escala) e botão de ocultar', async () => {
   await abrir()
   await volumeChegou({ nativo: true })

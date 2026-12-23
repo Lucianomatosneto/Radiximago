@@ -56,3 +56,18 @@ describe('escala declarada na exportação bate com o Pixel Spacing', () => {
     expect(textoDeEscalaExport([0.5, 0.3, 0.3], true)).not.toContain('mm')
   })
 })
+
+describe('N1-04: a marca acompanha os milímetros até a escala ser confirmada', () => {
+  const M = 'não calibrado'
+  it('distância, área e voxel levam a marca; sem marca, nada muda', () => {
+    expect(textoDistancia(31.34, false, M)).toBe('31,34 mm (não calibrado)')
+    expect(textoArea(12.3, '400 HU', false, M)).toBe('12,3 mm² (não calibrado) · média 400 HU')
+    expect(textoDeEscalaExport([0.5, 0.3, 0.3], false, M)).toBe('voxel do exame: 0,30 × 0,30 × 0,50 mm (não calibrado) (não é a escala desta imagem)')
+    expect(textoDistancia(31.34, false, '')).toBe('31,34 mm')
+  })
+  it('em px não há milímetro a ressalvar', () => {
+    expect(textoDistancia(50, true, M)).toBe('50,00 px')
+    expect(textoArea(12.3, '—', true, M)).toBe('12,3 px² · média —')
+    expect(textoDeEscalaExport(null, true, M)).toBe('escala desconhecida')
+  })
+})

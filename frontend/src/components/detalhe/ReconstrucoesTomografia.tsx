@@ -18,6 +18,7 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
+import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 
@@ -29,6 +30,7 @@ interface Reconstrucao {
   intervalo_mm: number
   largura_mm: number
   tem_canal: boolean
+  calibrado?: boolean | null
 }
 
 const meio = (r: Reconstrucao) => Math.floor(r.total_cortes / 2) + 1
@@ -37,6 +39,7 @@ const limitar = (v: number, min: number, max: number) => Math.min(max, Math.max(
 export default function ReconstrucoesTomografia({ curationId }: { curationId: number }) {
   const t = useTranslations('VisualizarImagem.reconstrucoes')
   const formato = useFormatter()
+  const comEscala = useMarcaDeEscala()
   const [lista, setLista] = useState<Reconstrucao[]>([])
   const [recId, setRecId] = useState<number | null>(null)
   const [n, setN] = useState(1)
@@ -169,7 +172,7 @@ export default function ReconstrucoesTomografia({ curationId }: { curationId: nu
           aria-label={t('corteTransversal')}
           className="w-56"
         />
-        <span className="tabular-nums text-ink-2">{t('corteDe', { n, total: rec.total_cortes, mm: mm((n - 1) * rec.intervalo_mm) })}</span>
+        <span className="tabular-nums text-ink-2">{comEscala(t('corteDe', { n, total: rec.total_cortes, mm: mm((n - 1) * rec.intervalo_mm) }), rec.calibrado)}</span>
       </div>
       <div
         ref={areaRef}
@@ -184,7 +187,7 @@ export default function ReconstrucoesTomografia({ curationId }: { curationId: nu
         aria-valuemin={1}
         aria-valuemax={Math.max(1, rec.total_cortes)}
         aria-valuenow={n}
-        aria-valuetext={t('corteDe', { n, total: rec.total_cortes, mm: mm((n - 1) * rec.intervalo_mm) })}
+        aria-valuetext={comEscala(t('corteDe', { n, total: rec.total_cortes, mm: mm((n - 1) * rec.intervalo_mm) }), rec.calibrado)}
         onKeyDown={(e) => {
           const passos: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }
           if (e.key in passos) {

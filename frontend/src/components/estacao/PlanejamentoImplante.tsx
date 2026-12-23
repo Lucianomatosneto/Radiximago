@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import {
   COMPRIMENTOS_MM, DIAMETROS_MM, distanciaAoPlano, formaNoPlano, type Implante, type Vetor,
 } from '../../lib/estacao/implante'
+import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 import { Pilula } from './partes'
 
 const COR_CANAL = '#fb923c'
@@ -82,13 +83,15 @@ export function CamadaPlanejamento({ estado, naTela, plano, rotulo }: {
 }
 
 /** painel lateral */
-export default function PlanejamentoImplante({ estado, mudar, colocarImplante, aoMarcar }: {
+export default function PlanejamentoImplante({ estado, mudar, colocarImplante, aoMarcar, calibrado }: {
+  calibrado?: boolean | null
   estado: EstadoPlanejamento
   mudar: (m: Partial<EstadoPlanejamento>) => void
   colocarImplante: () => void
   aoMarcar: (ligar: boolean) => void
 }) {
   const t = useTranslations('Estacao.planejamento')
+  const comEscala = useMarcaDeEscala()
   const num = (v: number) => String(v).replace('.', ',')
   const alerta = estado.folga !== null && estado.folga.folgaMm < estado.margemMm
   return (
@@ -132,10 +135,10 @@ export default function PlanejamentoImplante({ estado, mudar, colocarImplante, a
           {estado.folga === null
             ? t('semCanal')
             : estado.folga.folgaMm < 0
-              ? t('invade', { mm: num(Math.abs(estado.folga.folgaMm)) })
-              : alerta
+              ? comEscala(t('invade', { mm: num(Math.abs(estado.folga.folgaMm)) }), calibrado)
+              : comEscala(alerta
                 ? t('abaixoMargem', { mm: num(estado.folga.folgaMm), margem: num(estado.margemMm) })
-                : t('folga', { mm: num(estado.folga.folgaMm) })}
+                : t('folga', { mm: num(estado.folga.folgaMm) }), calibrado)}
         </p>
       )}
     </div>

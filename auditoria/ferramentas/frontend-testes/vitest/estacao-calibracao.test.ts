@@ -1,7 +1,7 @@
 // CALIBRACAO DAS MEDIDAS (06/12/2026, BUG-02): a escala corrigida nos
 // metadados antes do motor; as proporcoes nao mudam, so a escala.
-import { describe, expect, it } from 'vitest'
-import { aplicarCalibracao, mmPorPixelPelaLinha, pixelDoArquivo } from '../../../../frontend/src/lib/estacao/calibracao'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { aplicarCalibracao, buscarEscala, mmPorPixelPelaLinha, pixelDoArquivo } from '../../../../frontend/src/lib/estacao/calibracao'
 
 const corte = {
   '00280030': { vr: 'DS', Value: [1, 1] },
@@ -32,5 +32,24 @@ describe('calibracao', () => {
     // mediu 28 mm onde o real e 8,5 mm, com pixel de 1 mm em uso
     expect(mmPorPixelPelaLinha(1, 28, 8.5)).toBeCloseTo(0.3036, 3)
     expect(mmPorPixelPelaLinha(1, 0, 8.5)).toBeNull()
+  })
+})
+
+describe('N1-04: a escala da série foi confirmada?', () => {
+  const responder = (status: number, corpo: object) => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(corpo), { status })))
+  afterEach(() => vi.unstubAllGlobals())
+  it.each([
+    [200, { calibracao: { mm_por_pixel: 0.3 }, confirmada: true }, true],
+    [200, { calibracao: null, confirmada: false }, false],
+    [200, { calibracao: null, confirmada: null }, null], // gerada de uma calibrada
+    [404, { detail: 'x' }, null], // o servidor nao conhece a serie
+    [500, {}, false], // a calibracao nao foi aplicada: os mm saem na escala do arquivo
+  ])('resposta %i %o: %s', async (status, corpo, esperado) => {
+    responder(status, corpo)
+    expect((await buscarEscala('1.2')).confirmada).toBe(esperado)
+  })
+  it('sem rede: também sai na escala do arquivo', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('rede') }))
+    expect(await buscarEscala('1.2')).toEqual({ calibracao: null, confirmada: false })
   })
 })

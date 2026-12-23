@@ -114,6 +114,8 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   const visorRef = useRef<Visor2d | null>(null)
   // callback de info de calibracao numa ref: muda sem re-disparar o efeito
   const aoInfoRef = useRef(aoInfoCalibracao)
+  const naoCalibradoRef = useRef('')
+  naoCalibradoRef.current = useTranslations('Escala')('naoCalibrado')
   aoInfoRef.current = aoInfoCalibracao
   const [visorAtivo, setVisorAtivo] = useState<Visor2d | null>(null)
   const [carregando, setCarregando] = useState(true)
@@ -142,9 +144,13 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
     if (!area) return
     ;(async () => {
       try {
-        const ids = await carregarPilha2d(estudo, serie, (info) => { if (!cancelado) aoInfoRef.current?.(info) })
+        let confirmada: boolean | null | undefined
+        const ids = await carregarPilha2d(estudo, serie, (info) => {
+          confirmada = info.confirmada
+          if (!cancelado) aoInfoRef.current?.(info)
+        })
         if (cancelado) return
-        const visor = await montarVisor2d(area, ids)
+        const visor = await montarVisor2d(area, ids, 0, confirmada === false ? naoCalibradoRef.current : '')
         if (cancelado) {
           visor.destruir()
           return

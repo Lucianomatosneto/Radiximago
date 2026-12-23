@@ -18,7 +18,7 @@
  */
 import { core, tools, iniciarMotor, FERRAMENTAS, type NomeFerramenta } from './motor'
 import { carregarSerie } from './dados'
-import { buscarCalibracao, type Calibracao } from './calibracao'
+import { buscarEscala, type Calibracao } from './calibracao'
 import vtkPlane from '@kitware/vtk.js/Common/DataModel/Plane'
 import vtkVolume from '@kitware/vtk.js/Rendering/Core/Volume'
 import vtkVolumeMapper from '@kitware/vtk.js/Rendering/Core/VolumeMapper'
@@ -26,7 +26,7 @@ import vtkImageData from '@kitware/vtk.js/Common/DataModel/ImageData'
 import vtkDataArray from '@kitware/vtk.js/Common/Core/DataArray'
 import { amostrar, escalaDoExame, faixaDaJanela, limiarAcima, limiarOsso, paraExame, paraHu, type Escala } from './escala'
 import { desenharCarimbos } from './carimbo'
-import { textoArea, textoDeEscalaExport, textoDistancia } from './escala_texto'
+import { comMarca, textoArea, textoDeEscalaExport, textoDistancia } from './escala_texto'
 import { letraDoVetor } from './orientacao'
 import { cameraDaTomada, tamanhoDaFoto, type Camera3d, type Tomada } from './rotacao'
 import { pixelDoIndice } from './arcada'
@@ -114,11 +114,15 @@ export interface EstadoVolume {
   semEscalaFisica?: boolean
   /** 06/12/2026 (BUG-02): calibracao do curador em uso (null = escala do arquivo) */
   calibracao?: Calibracao | null
+  /** N1-04: o curador confirmou a escala? null = nao se sabe */
+  escalaConfirmada?: boolean | null
   /** tamanho do pixel (mm) que o ARQUIVO informa (null = nao informa) */
   pixelArquivoMm?: number | null
 }
 
 interface Ouvintes {
+  /** N1-04: "não calibrado", no idioma da tela */
+  textoNaoCalibrado?: string
   aoQuadro?: (plano: Plano, info: InfoQuadro) => void
   aoVolume?: (estado: EstadoVolume) => void
   aoMedidas?: (medidas: Medida[]) => void
@@ -259,7 +263,7 @@ export class Cena {
     this.elementos = elementos
     // calibracao do curador (06/12/2026, BUG-02): aplicada nos metadados
     // ANTES de o motor montar o volume - as medidas ja saem na escala certa
-    const calibracao = await buscarCalibracao(serie)
+    const { calibracao, confirmada } = await buscarEscala(serie)
     if (this.fechada) return
     let pixelArquivoMm: number | null = null
     const ids = await carregarSerie(estudo, serie, calibracao?.mm_por_pixel ?? null, (mm) => { pixelArquivoMm = mm })
@@ -267,7 +271,7 @@ export class Cena {
     // serie com cortes inclinados (gerada por angulacao, ou adquirida assim):
     // o 1o quadro mostra os cortes como foram gravados ("plano da serie")
     const nativo = cortesInclinados(ids[0])
-    this.estadoVolume = { ...this.estadoVolume, nativo, semEscalaFisica: !temPixelSpacing(ids[0]), calibracao, pixelArquivoMm }
+    this.estadoVolume = { ...this.estadoVolume, nativo, semEscalaFisica: !temPixelSpacing(ids[0]), calibracao, escalaConfirmada: confirmada, pixelArquivoMm }
     this.volumeId = `cornerstoneStreamingImageVolume:radix-${serie}`
     const volume = await core.volumeLoader.createAndCacheVolume(this.volumeId, { imageIds: ids })
     if (this.fechada) return
@@ -415,6 +419,7 @@ export class Cena {
     const textoPonto = (data: { cachedStats?: Record<string, Record<string, unknown>> }, alvo: string) => this.rotulosDoPonto(data, alvo)
     ;(['janela', 'mover', 'zoom', 'cortes', 'escala', ...MEDIDAS] as NomeFerramenta[]).forEach((n) => {
       if (n === 'area' || n === 'retangulo') planos.addTool(FERRAMENTAS[n], { getTextLines: textoArea })
+      else if (n === 'distancia') planos.addTool(FERRAMENTAS[n], { getTextLines: (d: { cachedStats?: Record<string, Record<string, unknown>> }, alvo: string) => this.rotulosDaDistancia(d, alvo) })
       else if (n === 'densidade') planos.addTool(FERRAMENTAS[n], { getTextLines: textoPonto })
       // BUG-14: o texto da seta e pedido num campo DENTRO da Estacao (o motor
       // usava window.prompt, que trava a pagina)
@@ -429,6 +434,7 @@ export class Cena {
     planos.setToolActive(FERRAMENTAS.mover, { bindings: [{ mouseButton: B.Auxiliary }] })
     planos.setToolActive(FERRAMENTAS.cortes, { bindings: [{ mouseButton: B.Wheel }] })
     planos.setToolActive(FERRAMENTAS.zoom, { bindings: [{ mouseButton: B.Wheel, modifierKey: T.Enums.KeyboardBindings.Ctrl }] })
+    this.marcarBarraDeEscala()
     planos.setToolEnabled(FERRAMENTAS.escala)
     MEDIDAS.forEach((n) => planos.setToolPassive(FERRAMENTAS[n]))
     planos.setToolActive(FERRAMENTAS.linhas, { bindings: [{ mouseButton: B.Primary }] })
@@ -470,6 +476,23 @@ export class Cena {
     }
   }
 
+  /**
+   * N1-04: a barra de escala do motor ("25 mm") nao tem configuracao de texto;
+   * a marca vai na linha de baixo, para nao sair do quadro.
+   */
+  private marcarBarraDeEscala() {
+    type Ponto = [number, number]
+    const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos) as unknown as {
+      getToolInstance?: (nome: string) => { _getTextLines?: (mm: number) => string[]; computeCanvasScaleCoordinates?: (...a: unknown[]) => Ponto[] } | undefined
+    } | undefined
+    const barra = g?.getToolInstance?.(FERRAMENTAS.escala)
+    const [texto, lugar] = [barra?._getTextLines, barra?.computeCanvasScaleCoordinates]
+    if (!barra || typeof texto !== 'function' || typeof lugar !== 'function') return
+    barra._getTextLines = (mm) => [...texto.call(barra, mm), ...(this.marca() ? [this.marca()] : [])]
+    // sobe a barra o bastante para a segunda linha caber
+    barra.computeCanvasScaleCoordinates = (...a) => lugar.apply(barra, a).map(([x, y]) => [x, this.marca() ? y - 14 : y] as Ponto)
+  }
+
   /** quem mostra o campo do texto da seta (a tela da Estacao); sem ele, seta sem texto */
   aoPedirTexto: ((inicial: string, pronto: (texto: string) => void) => void) | null = null
   private pedirTextoDaSeta(inicial: string, pronto: (texto: string) => void) {
@@ -484,13 +507,23 @@ export class Cena {
     return `≈ ${Math.round(paraHu(this.escala, v))} HU`
   }
 
+  /** N1-04: a marca que acompanha os mm; vazia quando calibrado ou nao se sabe */
+  private marca(): string {
+    return this.estadoVolume.escalaConfirmada === false ? this.ouvintes.textoNaoCalibrado ?? '' : ''
+  }
+
+  private rotulosDaDistancia(data: { cachedStats?: Record<string, Record<string, unknown>> }, alvo: string): string[] | undefined {
+    const v = data.cachedStats?.[alvo]?.length
+    return typeof v === 'number' && Number.isFinite(v) ? [textoDistancia(v, this.estadoVolume.semEscalaFisica, this.marca())] : undefined
+  }
+
   private rotulosDaArea(data: { cachedStats?: Record<string, Record<string, unknown>> }, alvo: string): string[] {
     const st = data.cachedStats?.[alvo] ?? {}
     const linhas: string[] = []
     const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : null)
     const area = n(st.area)
     if (area !== null) {
-      linhas.push(st.isEmptyArea ? 'Área: não disponível em plano oblíquo' : `Área: ${area.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${String(st.areaUnit ?? 'mm²')}`)
+      linhas.push(st.isEmptyArea ? 'Área: não disponível em plano oblíquo' : comMarca(`Área: ${area.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${String(st.areaUnit ?? 'mm²')}`, this.estadoVolume.semEscalaFisica ? '' : this.marca()))
     }
     const media = this.textoHu(st.mean)
     if (media) linhas.push(`Média: ${media}`)
@@ -1177,7 +1210,7 @@ export class Cena {
     let parado = false
     aoComecar?.(() => { parado = true })
     const intervalo = 1000 / pedido.fps
-    const escalaVideo = textoDeEscalaExport(this.estadoVolume.espacamento, this.estadoVolume.semEscalaFisica)
+    const escalaVideo = textoDeEscalaExport(this.estadoVolume.espacamento, this.estadoVolume.semEscalaFisica, this.marca())
 
     gravador.start()
     gravador.pause()
@@ -1573,7 +1606,7 @@ export class Cena {
       ctx.drawImage(origem, 0, 0)
       // marca d'agua + escala do exame no rodape (metrologia M2): a imagem
       // exportada leva a escala; sem Pixel Spacing diz "escala desconhecida".
-      const escala = textoDeEscalaExport(this.estadoVolume.espacamento, this.estadoVolume.semEscalaFisica)
+      const escala = textoDeEscalaExport(this.estadoVolume.espacamento, this.estadoVolume.semEscalaFisica, this.marca())
       desenharCarimbos(ctx, tela.width, tela.height, escala, MARCA_DO_VIDEO)
       return tela.toDataURL('image/png')
     } catch {
@@ -1718,7 +1751,7 @@ export class Cena {
           if (typeof valor !== 'number' || Number.isNaN(valor)) return
           const hu = this.escala ? Math.round(paraHu(this.escala, valor)) : null
           this.ouvintes.aoCursor?.(
-            `${mundo.map((c) => c.toFixed(1)).join(' · ')} mm  |  ${Math.round(valor)}${hu !== null ? (this.escala?.emHu ? ' HU' : ` (≈ ${hu} HU)`) : ''}`,
+            `${comMarca(`${mundo.map((c) => c.toFixed(1)).join(' · ')} mm`, this.marca())}  |  ${Math.round(valor)}${hu !== null ? (this.escala?.emHu ? ' HU' : ` (≈ ${hu} HU)`) : ''}`,
           )
         } catch { /* fora do volume */ }
       }
@@ -1750,7 +1783,7 @@ export class Cena {
         // verdade (metrologia M2) - mostramos "px", nunca "mm" inventado.
         const sem = this.estadoVolume.semEscalaFisica
         const num = (v: unknown, casas = 1) => (typeof v === 'number' && Number.isFinite(v) ? v.toFixed(casas).replace('.', ',') : '—')
-        if (tipo === 'distancia') texto = textoDistancia(stats.length as number | undefined, sem)
+        if (tipo === 'distancia') texto = textoDistancia(stats.length as number | undefined, sem, this.marca())
         else if (tipo === 'angulo') texto = `${num(stats.angle, 1)}°`
         else if (tipo === 'densidade') {
           const v = stats.value as number
@@ -1760,7 +1793,7 @@ export class Cena {
           const mediaTexto = this.escala && typeof media === 'number'
             ? (this.escala.emHu ? `${Math.round(media)} HU` : `≈ ${Math.round(paraHu(this.escala, media))} HU`)
             : '—'
-          texto = textoArea(stats.area as number | undefined, mediaTexto, sem)
+          texto = textoArea(stats.area as number | undefined, mediaTexto, sem, this.marca())
         } else if (tipo === 'seta') texto = a.data.text ?? ''
         const plano = (a.metadata.viewportId as Plano) ?? null
         const valorMm = tipo === 'distancia' && typeof stats.length === 'number' && Number.isFinite(stats.length) ? stats.length : undefined

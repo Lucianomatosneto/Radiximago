@@ -12,8 +12,10 @@ from pydicom.sequence import Sequence
 
 from app.modules.audit_logs import AuditLog
 from app.modules.calibracao import CalibracaoSerie
+from app.modules.pasta import PastaItem
 from app.modules.reconstrucao import fonte
 from app.modules.users import UserRole
+from tests.conftest import cabecalho_auth, obter_token
 from tests.test_reconstrucao_api import ESP_XY, ESP_Z, NZ, SERIE, _cab
 from tests.test_reconstrucao_api import orthanc_falso, tomografia  # noqa: F401 - fixtures
 
@@ -33,11 +35,12 @@ def _url():
 
 def test_curador_calibra_e_o_servidor_usa_nas_contas(client, criar_usuario, serie, orthanc_falso, db):  # noqa: F811
     cab = _cab(client, criar_usuario)
-    assert client.get(_url(), headers=cab).json() == {"calibracao": None}
+    assert client.get(_url(), headers=cab).json() == {"calibracao": None, "confirmada": False}
 
     r = client.put(_url(), headers=cab, json={"mm_por_pixel": 0.8, "pixel_arquivo_mm": ESP_XY, "metodo": "linha",
                                                "referencia_mm": 8.5, "estrutura": "coroa do 11"})
     assert r.status_code == 200, r.text
+    assert r.json()["confirmada"] is True
     c = r.json()["calibracao"]
     assert c["mm_por_pixel"] == 0.8 and c["metodo"] == "linha" and c["referencia_mm"] == 8.5 and c["calibrado_por"]
 
@@ -54,7 +57,7 @@ def test_curador_calibra_e_o_servidor_usa_nas_contas(client, criar_usuario, seri
     assert SERIE in log.detalhes and "0.8 mm" in log.detalhes and "coroa do 11" in log.detalhes
 
     # desfazer: volta ao valor do arquivo
-    assert client.delete(_url(), headers=cab).json() == {"calibracao": None}
+    assert client.delete(_url(), headers=cab).json() == {"calibracao": None, "confirmada": False}
     g = client.get(f"/reconstrucao/{serie.id}/geometria", headers=cab).json()
     assert g["espacamento_mm"] == pytest.approx([ESP_Z, ESP_XY, ESP_XY])
     assert db.query(AuditLog).filter(AuditLog.acao == "calibracao_medidas_desfeita").count() >= 1
@@ -110,3 +113,21 @@ def test_serie_derivada_de_calibrada_nao_e_dada_como_nao_calibrada(serie, orthan
     monkeypatch.setattr(fonte, "ler_corte", derivado)
     monkeypatch.setattr(fonte, "buscar_calibracao", calibradas.get)
     assert fonte.geometria("corte-00").calibrado is esperado
+
+
+def test_serie_gerada_herda_a_duvida_da_origem(client, criar_usuario, serie, orthanc_falso, db):  # noqa: F811
+    # N1-04: a serie da pasta pessoal nao tem calibracao propria. Origem nunca
+    # calibrada: a tela marca. Calibrada: nao se sabe se a serie e de antes.
+    dono, outro = criar_usuario(perfil=UserRole.curador), criar_usuario(perfil=UserRole.curador)
+    cab, cab_outro = (cabecalho_auth(obter_token(client, u.email)) for u in (dono, outro))
+    db.add(PastaItem(usuario_id=dono.id, orthanc_reference_id=serie.id, estudo_origem_uid="1.2", estudo_uid="1.3", serie_uid="1.2.gerada",
+                     numero_serie=9001, tipo="reformatacao", nome="", parametros={}, total_imagens=1, bytes=1, instancias_orthanc=[]))
+    db.commit()
+    url = "/calibracao/serie/1.2.gerada"
+    assert client.get(url, headers=cab).json() == {"calibracao": None, "confirmada": False}
+    assert client.get(url, headers=cab_outro).status_code == 404  # e so do dono
+    client.put(_url(), headers=cab, json={"mm_por_pixel": 0.8, "metodo": "valor"})
+    assert client.get(url, headers=cab).json() == {"calibracao": None, "confirmada": None}
+    assert client.put(url, headers=cab, json={"mm_por_pixel": 0.8, "metodo": "valor"}).status_code == 404  # calibra-se a original
+    db.query(PastaItem).filter(PastaItem.serie_uid == "1.2.gerada").delete()
+    db.commit()

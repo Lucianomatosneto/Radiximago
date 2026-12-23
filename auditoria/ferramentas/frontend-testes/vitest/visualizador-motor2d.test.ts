@@ -33,6 +33,7 @@ const h = vi.hoisted(() => {
     resetProperties: 0,
     // anotacoes (regua/angulo) por nome de ferramenta, para medidas()
     anotacoes: {} as Record<string, unknown[]>,
+    configs: {} as Record<string, unknown>,
   }
   const vpFake = {
     setStack: async (ids: string[], i?: number) => { chamadas.setStack.push({ ids, i }) },
@@ -53,7 +54,7 @@ const h = vi.hoisted(() => {
   }
   const grupoFake = {
     addViewport: () => {},
-    addTool: () => {},
+    addTool: (nome: string, config?: unknown) => { chamadas.configs[nome] = config },
     setToolActive: (nome: string, opc: { bindings: unknown[] }) => chamadas.ativadas.push({ nome, bind: opc.bindings }),
     setToolPassive: (nome: string) => chamadas.passivas.push(nome),
   }
@@ -129,6 +130,13 @@ describe('montarVisor2d', () => {
     c.voiAtual = { lower: 0, upper: 100 }
     c.voiAplicada.length = 0
     c.anotacoes = {}
+  })
+
+  it.each([['mm', 'não calibrado', '138,20 mm (não calibrado)'], ['mm', '', '138,20 mm'], ['px', 'não calibrado', '138,20 px']])('N1-04: régua em %s com marca "%s"', async (unit, marca, texto) => {
+    await montarVisor2d(elemento, ['a'], 0, marca)
+    const { getTextLines } = c.configs.Length as { getTextLines: (d: unknown, alvo: string) => string[] | undefined }
+    expect(getTextLines({ cachedStats: { x: { length: 138.2, unit } } }, 'x')).toEqual([texto])
+    expect(getTextLines({ cachedStats: {} }, 'x')).toBeUndefined() // ainda desenhando
   })
 
   it('monta a pilha e deixa a janela (brilho/contraste) no botao esquerdo', async () => {

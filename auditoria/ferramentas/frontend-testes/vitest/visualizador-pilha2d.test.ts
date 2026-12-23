@@ -10,16 +10,16 @@ vi.mock('../../../../frontend/src/lib/estacao/dados', () => ({
   carregarSerie: vi.fn(),
 }))
 vi.mock('../../../../frontend/src/lib/estacao/calibracao', () => ({
-  buscarCalibracao: vi.fn(),
+  buscarEscala: vi.fn(),
 }))
 
 import { resolverSerie, carregarPilha2d } from '../../../../frontend/src/lib/estacao/pilha2d'
 import { listarSeries, carregarSerie } from '../../../../frontend/src/lib/estacao/dados'
-import { buscarCalibracao } from '../../../../frontend/src/lib/estacao/calibracao'
+import { buscarEscala } from '../../../../frontend/src/lib/estacao/calibracao'
 
 const mListar = listarSeries as unknown as ReturnType<typeof vi.fn>
 const mCarregar = carregarSerie as unknown as ReturnType<typeof vi.fn>
-const mCalibrar = buscarCalibracao as unknown as ReturnType<typeof vi.fn>
+const mCalibrar = buscarEscala as unknown as ReturnType<typeof vi.fn>
 
 function serie(uid: string, cortes: number) {
   return { uid, numero: null, modalidade: 'OT', cortes, descricao: '' }
@@ -62,7 +62,7 @@ describe('carregarPilha2d', () => {
   })
 
   it('aplica a calibracao do curador (mm_por_pixel) ao montar os cortes', async () => {
-    mCalibrar.mockResolvedValue({ mm_por_pixel: 0.1 })
+    mCalibrar.mockResolvedValue({ calibracao: { mm_por_pixel: 0.1 }, confirmada: true })
     mCarregar.mockResolvedValue(['a', 'b'])
     const ids = await carregarPilha2d('1.2.est', '1.2.serie')
     expect(ids).toEqual(['a', 'b'])
@@ -71,25 +71,25 @@ describe('carregarPilha2d', () => {
   })
 
   it('sem calibracao: monta na escala do arquivo (mm = null)', async () => {
-    mCalibrar.mockResolvedValue(null)
+    mCalibrar.mockResolvedValue({ calibracao: null, confirmada: false })
     mCarregar.mockResolvedValue(['a'])
     await carregarPilha2d('1.2.est', '1.2.serie')
     expect(mCarregar).toHaveBeenCalledWith('1.2.est', '1.2.serie', null, expect.any(Function))
   })
 
   it('aoInfo recebe serie, calibracao e o pixel do arquivo', async () => {
-    mCalibrar.mockResolvedValue({ mm_por_pixel: 0.2 })
+    mCalibrar.mockResolvedValue({ calibracao: { mm_por_pixel: 0.2 }, confirmada: true })
     mCarregar.mockImplementation(async (_e: string, _s: string, _mm: number | null, aoArquivo?: (px: number | null) => void) => {
       aoArquivo?.(0.35)
       return ['a']
     })
     const info: unknown[] = []
     await carregarPilha2d('1.2.est', '1.2.serie', (i) => info.push(i))
-    expect(info).toEqual([{ serie: '1.2.serie', calibracao: { mm_por_pixel: 0.2 }, pixelArquivoMm: 0.35 }])
+    expect(info).toEqual([{ serie: '1.2.serie', calibracao: { mm_por_pixel: 0.2 }, pixelArquivoMm: 0.35, confirmada: true }])
   })
 
   it('serie sem cortes: lanca sem-imagens', async () => {
-    mCalibrar.mockResolvedValue(null)
+    mCalibrar.mockResolvedValue({ calibracao: null, confirmada: false })
     mCarregar.mockResolvedValue([])
     await expect(carregarPilha2d('1.2.est', '1.2.serie')).rejects.toThrow('sem-imagens')
   })
