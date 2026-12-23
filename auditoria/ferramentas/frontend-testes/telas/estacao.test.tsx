@@ -160,6 +160,9 @@ vi.mock('../../../../frontend/src/components/curadoria/MarcadorTomografia', () =
   ),
 }))
 
+const publicada = vi.hoisted(() => ({ versao: null as string | null }))
+vi.mock('../../../../frontend/src/lib/versao', () => ({ get VERSAO_PUBLICADA() { return publicada.versao } }))
+
 const SERIES = [
   { uid: '1.2.3.1', numero: 1, modalidade: 'CT', cortes: 128, descricao: 'volume' },
   { uid: '1.2.3.2', numero: 2, modalidade: 'CT', cortes: 300, descricao: 'volume fino' },
@@ -1722,4 +1725,14 @@ it('com a aula aberta, o Esc vai primeiro para o que esta por cima: atalhos e tr
 
   fireEvent.keyDown(window, { key: 'Escape' })
   expect(aulaAberta()).toBe(false)
+})
+
+// RDX-083: o cabecalho mostrava "p186", um texto fixo, na versao 194
+it.each([['v195 · 1a2b3c4d', 'v195 · 1a2b3c4d'], [null, 'versão não informada']])('cabeçalho com a versão publicada (%s)', async (versao, texto) => {
+  publicada.versao = versao
+  await abrir()
+  const titulo = screen.getByRole('heading', { level: 1 }).textContent
+  expect(titulo).toContain(`${texto} · pincel`)
+  expect(titulo).not.toContain('p186')
+  publicada.versao = null
 })
