@@ -1,0 +1,27 @@
+{
+  "id": "RDX-093",
+  "titulo": "Radiografia: guardar as medidas do visualizador nativo",
+  "descricao": "A RDX-036 guarda as medidas da Estacao (tomografia). As feitas na radiografia, no visualizador nativo, ainda somem ao fechar. Reaproveitar medidas_guardadas; na radiografia vale a imagem, e nao a serie, como na RDX-030, e a medida acompanha giro e recorte.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "reabrir a radiografia mostra as mesmas medidas, tambem depois de girar ou recortar"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T23:46:44+00:00",
+      "quem": "Rodada Radix 2026-12-23 17h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
