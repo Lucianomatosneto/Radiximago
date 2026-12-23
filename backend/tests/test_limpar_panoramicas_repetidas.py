@@ -84,3 +84,20 @@ def test_sem_apagar_nada_muda_e_com_apagar_mantem_recente_e_canal(db, criar_refe
         db.query(ReconstrucaoTomografia).filter(ReconstrucaoTomografia.orthanc_reference_id == ref.id).delete()
         # a auditoria nao pode ser apagada (ASVS 16.4.2) - o registro fica
         db.commit()
+
+
+def test_a_escolhida_pelo_curador_nao_e_apagada(db, criar_referencia, monkeypatch, capsys):
+    """RDX-033: antiga, sem canal e sem uso, mas e a que abre primeiro."""
+    ref = criar_referencia()
+    recente, escolhida = _rec(db, ref.id, 1, 1), _rec(db, ref.id, 2, 5)
+    _rec(db, ref.id, 3, 9)
+    try:
+        db.query(ReconstrucaoTomografia).filter_by(id=escolhida).update({"padrao": True})
+        db.commit()
+        _rodar(monkeypatch, "--apagar")
+        db.expire_all()
+        assert {r.id for r in db.query(ReconstrucaoTomografia).filter_by(orthanc_reference_id=ref.id)} == {recente, escolhida}
+        assert "escolhida pelo curador" in capsys.readouterr().out
+    finally:
+        db.query(ReconstrucaoTomografia).filter_by(orthanc_reference_id=ref.id).delete()
+        db.commit()

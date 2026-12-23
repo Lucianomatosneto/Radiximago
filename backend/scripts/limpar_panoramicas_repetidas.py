@@ -7,8 +7,8 @@ mostrou um exame com a panoramica + cortes transversais gerados 6 vezes
 alguem clica em "Gerar" na panoramica, o Radix grava um conjunto novo.
 
 O que faz, para cada exame de tomografia:
-- MANTEM a reconstrucao mais recente (e qualquer uma que tenha o canal
-  mandibular marcado ou que esteja em Momentos, Minha pasta ou Aula);
+- MANTEM a reconstrucao mais recente (e qualquer uma que o curador escolheu
+  para abrir primeiro, que tenha o canal mandibular marcado ou que esteja em Momentos, Minha pasta ou Aula);
 - apaga as outras: as 2 series no Orthanc (panoramica + cortes) e o registro
   da reconstrucao no banco. A tomografia original NAO e tocada.
 - grava na auditoria os parametros de cada reconstrucao apagada (curva,
@@ -83,6 +83,8 @@ def main() -> None:
                 motivo = None
                 if i == 0:
                     motivo = "a mais recente"
+                elif r.padrao:
+                    motivo = "escolhida pelo curador para abrir primeiro"
                 elif r.canal:
                     motivo = "tem o canal mandibular marcado"
                 else:

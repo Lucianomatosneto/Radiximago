@@ -1073,8 +1073,7 @@ def escolher_reconstrucao_padrao(
     ).first()
     if not rec:
         raise HTTPException(status_code=404, detail="Reconstrução não encontrada.")
-    if padrao or rec.padrao:  # desfazer a que nao e a padrao nao mexe na escolha de outra
-        definir_padrao(db, ficha.orthanc_reference_id, rec_id if padrao else None)
+    if definir_padrao(db, ficha.orthanc_reference_id, rec_id, padrao):
         db.add(AuditLog(
             usuario_id=usuario.id, acao="reconstrucao_padrao", entidade="orthanc_reference", entidade_id=ficha.orthanc_reference_id,
             resultado="sucesso", detalhes=f"Reconstrucao {rec_id} {'escolhida como padrao' if padrao else 'deixou de ser a padrao'}.",

@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from app.modules.audit_logs import AuditLog
 from app.modules.curations import StatusCuradoria
 from app.modules.reconstrucao.modelo import ReconstrucaoTomografia
-from app.modules.reconstrucao.padrao import parece_arcada
+from app.modules.reconstrucao.padrao import definir_padrao, parece_arcada
 from app.modules.users import UserRole
 from tests.test_reconstrucao_api import _cab
 
@@ -118,3 +118,13 @@ def test_o_banco_so_aceita_uma_por_exame(db, exame):
     with pytest.raises(IntegrityError):
         db.query(ReconstrucaoTomografia).update({"padrao": True})
     db.rollback()
+
+
+def test_desfazer_nao_apaga_a_escolha_de_outro_curador(db, exame):
+    ficha, nova, _, _, _ = exame
+    um, dois = nova(ARCO), nova(ARCO)
+    assert definir_padrao(db, ficha.orthanc_reference_id, um, True)
+    assert definir_padrao(db, ficha.orthanc_reference_id, dois, True)
+    assert definir_padrao(db, ficha.orthanc_reference_id, um, False) is False
+    db.commit()
+    assert db.get(ReconstrucaoTomografia, dois).padrao

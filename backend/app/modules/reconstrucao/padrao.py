@@ -57,8 +57,9 @@ def primeira_a_abrir(linhas: Sequence[ReconstrucaoTomografia]) -> int | None:
     return max(linhas, key=lambda r: (r.padrao, bool(r.canal), _curva_certa(r), r.id)).id
 
 
-def definir_padrao(db: Session, ref_id: int, rec_id: int | None) -> ReconstrucaoTomografia | None:
-    """Uma so por exame; None = nenhuma. Devolve a escolhida (quem chama confirma)."""
+def definir_padrao(db: Session, ref_id: int, rec_id: int, padrao: bool) -> bool:
+    """Uma so por exame. Devolve se mudou (quem chama confirma no banco).
+    Desfazer so vale para a que e a padrao: nao mexe na escolha de outra."""
     linhas = (
         db.query(ReconstrucaoTomografia)
         .filter(ReconstrucaoTomografia.orthanc_reference_id == ref_id)
@@ -68,10 +69,11 @@ def definir_padrao(db: Session, ref_id: int, rec_id: int | None) -> Reconstrucao
         .all()
     )
     escolhida = next((r for r in linhas if r.id == rec_id), None)
+    if escolhida is None or escolhida.padrao == padrao:
+        return False
     for r in linhas:
-        if r is not escolhida:
-            r.padrao = False
+        r.padrao = False
     db.flush()  # solta a anterior antes: o banco so aceita uma por exame
-    if escolhida:
-        escolhida.padrao = True
-    return escolhida
+    escolhida.padrao = padrao
+    db.flush()
+    return True
