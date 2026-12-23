@@ -25,6 +25,7 @@ O que ainda vale dos registros das sessões WORKSTATION-2 (22/12/2026). O andame
 | N2-09 | O servidor guarda na memória o último exame lido, um só, até 400 MB, por 10 minutos sem uso (`_UltimoExame` em `reconstrucao/fonte.py`). Medido com 400 cortes de 512 × 512: a 2ª chamada caiu de 4,9 s para 0,3 s, com 210 MB a mais. O máximo medido foi 409 MB a mais, com 780 cortes. Exame que passa do limite continua sendo lido a cada chamada: mais de 800 cortes de 512 × 512, ou mais de 400 se a densidade tiver casas decimais. |
 | N2-10 | "Apagar todas" tira só as medidas do exame aberto. As linhas de referência e a barra de escala ficam na mesma memória do motor e continuam. Pinturas são guardadas no servidor e não são afetadas. |
 | N2-11 | Esc fecha a apresentação da aula e não chega ao atalho da Estação. Num campo de texto, ou com outra janela por cima, o Esc é dela. |
+| N2-13 | O curador escolhe a reconstrução panorâmica que abre primeiro. Sem escolha: canal marcado, depois curva em formato de arco (só geometria), depois a mais recente (`reconstrucao/padrao.py`). A ordem espera a confirmação do Luciano. |
 
 ## Exame sintético
 
@@ -46,4 +47,3 @@ Para gerar os arquivos DICOM, a partir de `backend/`: `python -m scripts.gerar_e
 | N1-04 não calibrado (RDX-064) | Levar a situação de calibração da série até cada número mostrado e até o STL. Marcar errado uma medida calibrada seria pior que não marcar. |
 | N2-11 X coberto | O painel da aula usa `z-[60]`; conferir o da ficha de dentes. |
 | N2-12 tarja | Mexe na anonimização: só com decisão do Luciano. |
-| N2-13 reconstrução padrão | Depende de o Luciano dizer qual deve abrir primeiro. |

@@ -1636,7 +1636,12 @@
       "corteTransversal": "Corte transversal",
       "corteDe": "Corte transversal {n} de {total} · {mm} mm ao longo da arcada",
       "altCorte": "Corte transversal {n}",
-      "areaImagem": "Corte transversal: as setas mudam o corte"
+      "areaImagem": "Corte transversal: as setas mudam o corte",
+      "opcaoPadrao": "Reconstrução {n} ({cortes} cortes) · padrão",
+      "padraoDefinir": "Abrir esta primeiro",
+      "padraoTirar": "Abre primeiro (tirar)",
+      "padraoDica": "A reconstrução que aparece primeiro para quem abre este exame",
+      "erroPadrao": "Não foi possível gravar a escolha. Tente de novo."
     }
   },
   "NavegacaoCasos": {

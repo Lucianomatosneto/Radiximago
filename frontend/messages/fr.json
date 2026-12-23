@@ -1636,7 +1636,12 @@
       "corteTransversal": "Coupe transversale",
       "corteDe": "Coupe transversale {n} sur {total} · {mm} mm le long de l’arcade",
       "altCorte": "Coupe transversale {n}",
-      "areaImagem": "Coupe transversale : les flèches changent la coupe"
+      "areaImagem": "Coupe transversale : les flèches changent la coupe",
+      "opcaoPadrao": "Reconstruction {n} ({cortes} coupes) · par défaut",
+      "padraoDefinir": "Ouvrir celle-ci en premier",
+      "padraoTirar": "S’ouvre en premier (retirer)",
+      "padraoDica": "La reconstruction affichée en premier à l’ouverture de cet examen",
+      "erroPadrao": "Impossible d’enregistrer le choix. Réessayez."
     }
   },
   "NavegacaoCasos": {

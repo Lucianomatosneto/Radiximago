@@ -14,7 +14,7 @@ fila nem na pesquisa como radiografia.
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, false, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -23,6 +23,8 @@ from app.core.database import Base
 
 class ReconstrucaoTomografia(Base):
     __tablename__ = "reconstrucoes_tomografia"
+    # no maximo uma padrao por exame (RDX-033)
+    __table_args__ = (Index("uq_reconstrucoes_tomografia_padrao", "orthanc_reference_id", unique=True, postgresql_where=text("padrao")),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     orthanc_reference_id: Mapped[int] = mapped_column(
@@ -41,6 +43,8 @@ class ReconstrucaoTomografia(Base):
     # ({"tracados": [[[coluna, linha], ...], ...], series desenhadas, quem,
     # quando}); None = ainda nao marcado
     canal: Mapped[Any | None] = mapped_column(JSONB, nullable=True)
+    # RDX-033: o curador escolheu esta para abrir primeiro (ver padrao.py)
+    padrao: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
 
 
 class ReconstrucaoMPR(Base):

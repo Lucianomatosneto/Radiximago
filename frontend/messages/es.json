@@ -1636,7 +1636,12 @@
       "corteTransversal": "Corte transversal",
       "corteDe": "Corte transversal {n} de {total} · {mm} mm a lo largo de la arcada",
       "altCorte": "Corte transversal {n}",
-      "areaImagem": "Corte transversal: las flechas cambian el corte"
+      "areaImagem": "Corte transversal: las flechas cambian el corte",
+      "opcaoPadrao": "Reconstrucción {n} ({cortes} cortes) · predeterminada",
+      "padraoDefinir": "Abrir esta primero",
+      "padraoTirar": "Se abre primero (quitar)",
+      "padraoDica": "La reconstrucción que aparece primero a quien abre este examen",
+      "erroPadrao": "No se pudo guardar la elección. Inténtelo de nuevo."
     }
   },
   "NavegacaoCasos": {

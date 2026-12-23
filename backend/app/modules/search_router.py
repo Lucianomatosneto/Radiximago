@@ -32,9 +32,10 @@ from app.core.rate_limit import (
     VagaDeTrabalhoPesado,
     limiter,
 )
-from app.modules.auth import obter_usuario_atual
+from app.modules.audit_logs import AuditLog
+from app.modules.auth import PERFIS_CURADORIA_ESCRITA, exigir_perfis, obter_usuario_atual
 from app.modules.planos import registrar_download, verificar_cota_download
-from app.modules.users import User
+from app.modules.users import User, perfil_texto
 from app.modules.orthanc_references import OrthancReference, OrigemImagem, contar_cortes
 from app.modules import orthanc_client
 from app.modules.marcacoes_imagem import desenhar_marcacoes_na_imagem
@@ -1021,6 +1022,7 @@ def listar_reconstrucoes_tomografia(
     db: Session = Depends(get_db),
 ):
     from app.modules.reconstrucao.modelo import ReconstrucaoTomografia
+    from app.modules.reconstrucao.padrao import primeira_a_abrir
 
     from app.modules.calibracao import escala_da_origem
 
@@ -1032,9 +1034,15 @@ def listar_reconstrucoes_tomografia(
         .all()
     )
     calibrado = escala_da_origem(db, ficha.orthanc_reference) if linhas else None
+    primeira = primeira_a_abrir(linhas)
+    pode_escolher = perfil_texto(usuario) in PERFIS_CURADORIA_ESCRITA
     return [
         {
             "id": r.id,
+            # RDX-033: a escolhida pelo curador e a que a tela abre (padrao.py)
+            "padrao": r.padrao,
+            "abre_primeiro": r.id == primeira,
+            "pode_escolher": pode_escolher,
             "calibrado": calibrado,
             "criado_em": r.criado_em.isoformat() if r.criado_em else None,
             "total_cortes": r.total_cortes,
@@ -1045,6 +1053,33 @@ def listar_reconstrucoes_tomografia(
         }
         for r in linhas
     ]
+
+
+@router.put("/{curation_id}/tomografia/reconstrucoes/{rec_id}/padrao")
+def escolher_reconstrucao_padrao(
+    curation_id: int,
+    rec_id: int,
+    padrao: bool = Query(True, description="false desfaz a escolha"),
+    usuario: User = Depends(exigir_perfis(*PERFIS_CURADORIA_ESCRITA)),
+    db: Session = Depends(get_db),
+):
+    """O curador diz qual reconstrucao abre primeiro (N2-13 / RDX-033)."""
+    from app.modules.reconstrucao.modelo import ReconstrucaoTomografia
+    from app.modules.reconstrucao.padrao import definir_padrao
+
+    ficha = _buscar_ficha_aprovada(db, curation_id)
+    rec = db.query(ReconstrucaoTomografia).filter(
+        ReconstrucaoTomografia.id == rec_id, ReconstrucaoTomografia.orthanc_reference_id == ficha.orthanc_reference_id
+    ).first()
+    if not rec:
+        raise HTTPException(status_code=404, detail="Reconstrução não encontrada.")
+    if definir_padrao(db, ficha.orthanc_reference_id, rec_id, padrao):
+        db.add(AuditLog(
+            usuario_id=usuario.id, acao="reconstrucao_padrao", entidade="orthanc_reference", entidade_id=ficha.orthanc_reference_id,
+            resultado="sucesso", detalhes=f"Reconstrucao {rec_id} {'escolhida como padrao' if padrao else 'deixou de ser a padrao'}.",
+        ))
+        db.commit()
+    return {"id": rec_id, "padrao": padrao}
 
 
 @router.get("/{curation_id}/tomografia/reconstrucoes/{rec_id}/imagem.png")
