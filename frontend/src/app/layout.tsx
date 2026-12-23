@@ -1,6 +1,7 @@
 import './globals.css'
 import { NextIntlClientProvider } from 'next-intl'
 import FundoAplicacao from '../components/fundo/FundoAplicacao'
+import FusoDoNavegador from '../components/FusoDoNavegador'
 import PularParaConteudo from '../components/PularParaConteudo'
 import TituloDaPagina from '../components/TituloDaPagina'
 import TermoCiencia from '../components/TermoCiencia'
@@ -82,19 +83,21 @@ export default async function RootLayout({
       </head>
       <body>
         <NextIntlClientProvider>
-          <PularParaConteudo />
-          <TituloDaPagina />
-          {/* mapa-mundi de fundo (padrao visual de todas as telas - ver FundoAplicacao) */}
-          <FundoAplicacao intensity="subtle" />
-          {children}
-          {/* termo de ciencia a cada login (sem o aceite o servidor recusa tudo) */}
-          <TermoCiencia />
-          {/* convite aberto antes do cadastro: aceito depois do login (05/12/2026) */}
-          <ConvitePendente />
-          {/* aviso 5 min antes de a sessao vencer (BUG-34, 06/12/2026) */}
-          <AvisoSessao />
-          {/* pintura que falhou ao salvar, mesmo depois de sair da tela (22/12/2026) */}
-          <AvisoPinturaPendente />
+          <FusoDoNavegador>
+            <PularParaConteudo />
+            <TituloDaPagina />
+            {/* mapa-mundi de fundo (padrao visual de todas as telas - ver FundoAplicacao) */}
+            <FundoAplicacao intensity="subtle" />
+            {children}
+            {/* termo de ciencia a cada login (sem o aceite o servidor recusa tudo) */}
+            <TermoCiencia />
+            {/* convite aberto antes do cadastro: aceito depois do login (05/12/2026) */}
+            <ConvitePendente />
+            {/* aviso 5 min antes de a sessao vencer (BUG-34, 06/12/2026) */}
+            <AvisoSessao />
+            {/* pintura que falhou ao salvar, mesmo depois de sair da tela (22/12/2026) */}
+            <AvisoPinturaPendente />
+          </FusoDoNavegador>
         </NextIntlClientProvider>
       </body>
     </html>

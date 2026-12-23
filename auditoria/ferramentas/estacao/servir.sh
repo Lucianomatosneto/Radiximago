@@ -29,5 +29,6 @@ trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
 trap 'exit 0' INT TERM
 # -I: o Python nao carrega nada da pasta atual nem de variaveis do ambiente
 "${PYTHON:-python3}" -I "$AQUI/servidor_bancada.py" --porta "$PORTA_SERVIDOR" --telas "http://127.0.0.1:$PORTA_TELAS" &
-node node_modules/next/dist/bin/next start -p "$PORTA_TELAS" -H 127.0.0.1 &
+# em UTC, como na publicacao: a hora das telas tem de vir do navegador (RDX-082)
+TZ=UTC node node_modules/next/dist/bin/next start -p "$PORTA_TELAS" -H 127.0.0.1 &
 wait -n # se um dos dois cair, a bancada para
