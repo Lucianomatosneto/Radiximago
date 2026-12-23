@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 669,
+    "sha": "46a3dcb510770b6a837335ee347de9ca1e2af21a",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 669)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atende: executei o giro pela rota e o recorte pelo roteiro real recortar_molduras.py (Orthanc simulado), e a pintura pessoal acompanhou nos dois; inclui pintura sem ficha e de outros usuários. O PR faz só isso.",
+      "arquitetura": "Acrescenta o ajuste em _ajustar_marcacoes, onde já se ajusta a pintura da ficha, e reaproveita o filtro do exame da RDX-030 (do_exame), que só perdeu o sublinhado do nome.",
+      "seguranca": "Li o diff: nenhuma rota, permissão ou dado novo na resposta; as pinturas de outras pessoas são ajustadas no servidor sem serem mostradas a quem gira, e a leitura continua filtrada pelo dono.",
+      "desempenho": "Uma consulta a mais por giro ou recorte, por coluna com índice (visto na migração c7d9e1f3a5b8). O custo cresce com o número de pinturas da imagem; não medi tempo.",
+      "qualidade": "Código curto e na mesma transação da troca do arquivo. Simulei falha na segunda máscara e na gravação da auditoria: pinturas, registro e arquivo antigo ficaram como antes e o arquivo novo foi apagado.",
+      "testes": "O teste novo falha com o substituir_instancia.py da base, falha se só o recorte deixar de levar a pintura pessoal e falha se o filtro usar a série em radiografia. Falha no meio e pintura sem ficha não estão no teste do PR; conferi com testes meus.",
+      "regressoes": "54 testes de pintura, giro, segmentações e geometria e 3 de recorte na entrada passaram. Testes meus: giros seguidos e dois pedidos em paralelo ficaram certos, corte de tomografia segue recusado (422) sem mudar a pintura, e gravação com versão anterior ao giro recebe 409. Não rodei a suíte completa."
+    },
+    "achados": [
+      "Menor: a leitura das pinturas pessoais no giro não trava as linhas. Forçando a coincidência, uma gravação confirmada (200) entre essa leitura e o fim do giro foi sobrescrita pela versão antiga girada. A janela normal é curta. Sugestão: with_for_update() na consulta; pela leitura, a pintura da ficha tem o mesmo padrão, anterior a este PR.",
+      "Menor: se o registro estiver marcado como volume mas o arquivo for radiografia, o giro alcança pinturas de outras imagens da série (reproduzido com dado montado). Não achei caminho normal até isso: a entrada decide a marca pela mesma função que recusa o giro. Como só radiografia é ajustada, filtrar apenas pela imagem seria mais seguro.",
+      "Menor: a auditoria do giro conta só as fichas ajustadas, não as pinturas pessoais."
+    ],
+    "quando": "2026-12-23T08:02:29+00:00"
+  }
+]
