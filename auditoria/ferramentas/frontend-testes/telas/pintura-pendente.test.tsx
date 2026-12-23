@@ -1352,6 +1352,21 @@ describe('barra de cima da Pintura', () => {
     expect(screen.queryByTestId('camada-medida')).toBeNull()
   })
 
+  it('Esc sai da régua sem apagar os pontos ainda não preenchidos', async () => {
+    const camada = await abrirBarra()
+    fireEvent.keyDown(window, { key: 'p' })
+    for (const x of [5, 12]) pincelada(camada, x, 5)
+    expect(screen.getByText(/^2 pontos/)).toBeTruthy()
+    clicar('Régua')
+    fireEvent.keyDown(window, { key: 'Backspace' })
+    fireEvent.keyDown(window, { key: 'Enter' })
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByTestId('camada-medida')).toBeNull()
+    expect(screen.getByText(/^2 pontos/)).toBeTruthy()
+    fireEvent.keyDown(window, { key: 'Escape' }) // sem a regua, Esc e dos pontos
+    expect(screen.queryByText(/^2 pontos/)).toBeNull()
+  })
+
   it('a dica diz o que a roda faz na Pintura', async () => {
     await abrirBarra()
     expect(screen.getByText(/A roda do mouse aproxima/)).toBeTruthy()

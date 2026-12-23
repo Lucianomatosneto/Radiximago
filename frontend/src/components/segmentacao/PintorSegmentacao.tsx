@@ -1117,7 +1117,13 @@ function PintorSegmentacaoImpl({
         return
       }
       if (ctrl || ev.altKey) return
-      if (ferramenta === 'pontos' && (ev.key === 'Enter' || ev.key === 'Escape' || ev.key === 'Backspace')) {
+      if (medindo && ev.key === 'Escape') { // Esc sai da medida, e os pontos ja marcados ficam
+        ev.preventDefault()
+        ev.stopPropagation()
+        aoEscolherFerramenta?.()
+        return
+      }
+      if (ferramenta === 'pontos' && !medindo && (ev.key === 'Enter' || ev.key === 'Escape' || ev.key === 'Backspace')) {
         ev.preventDefault()
         ev.stopPropagation()
         if (ev.key === 'Enter') preencherPontos()
