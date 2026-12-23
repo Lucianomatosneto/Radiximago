@@ -1,7 +1,8 @@
 # VIGIA DO SITE (RDX-010): a cada 15 minutos abre, de fora, a tela de entrada e a
 # resposta de saude do servidor. Fora do ar por ~4 minutos: abre UM aviso (issue),
 # que manda e-mail ao responsavel; quando volta, fecha. Nao entra no sistema nem
-# mexe na producao. O GitHub pode atrasar o horario em momentos de muito uso.
+# mexe na producao. O GitHub pode atrasar o horario em momentos de muito uso
+# e desliga o horario se o repositorio ficar 60 dias sem nenhuma mudanca.
 name: Vigia do site
 
 on:

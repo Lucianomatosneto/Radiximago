@@ -1,4 +1,5 @@
 """Vigia do site (auditoria/scripts/vigiar_site.py, RDX-010): queda simulada gera UM aviso; a volta fecha."""
+import http.client
 import importlib.util
 import io
 import urllib.error
@@ -67,7 +68,7 @@ def conferir_e_agir(abrir, github):
     return vigia.agir(vigia.situacao(SITIOS, abrir, lambda s: None), github)
 
 
-@pytest.mark.parametrize("queda", [erro_http(530), erro_http(502), erro_http(404), urllib.error.URLError("x"), TimeoutError()])
+@pytest.mark.parametrize("queda", [erro_http(530), erro_http(502), erro_http(404), urllib.error.URLError("x"), TimeoutError(), http.client.BadStatusLine("x")])
 def test_queda_simulada_gera_um_aviso_e_a_volta_fecha(queda):
     github = GitHubFalso()
     assert "aberto" in conferir_e_agir(site(queda), github)
@@ -79,7 +80,7 @@ def test_queda_simulada_gera_um_aviso_e_a_volta_fecha(queda):
     assert len(github.feito) == 1
 
     assert "voltou" in conferir_e_agir(site(None), github)
-    assert [f[0] for f in github.feito] == ["POST", "POST", "PATCH"]
+    assert [f[0] for f in github.feito] == ["POST", "PATCH", "POST"]
     assert github.issues[0]["state"] == "closed"
 
     # nova queda depois da volta: aviso novo
@@ -111,12 +112,13 @@ def test_so_um_dos_enderecos_fora_ja_avisa():
     assert "tela de entrada: no ar" in github.feito[0][2]["body"]
 
 
-def test_barreira_da_cloudflare_nao_abre_nem_fecha_aviso():
-    barrada = site(erro_http(403, cf_mitigated="challenge"))
+@pytest.mark.parametrize("barreira", [erro_http(403, cf_mitigated="challenge"), erro_http(429)])
+def test_barreira_da_cloudflare_nao_abre_nem_fecha_aviso(barreira):
+    barrada = site(barreira)
     github = GitHubFalso()
     assert "sem certeza" in conferir_e_agir(barrada, github)
     conferir_e_agir(site(erro_http(530)), github)
-    conferir_e_agir(site(erro_http(403, cf_mitigated="challenge")), github)
+    conferir_e_agir(site(barreira), github)
     assert github.issues[0]["state"] == "open" and len(github.feito) == 1
 
 
@@ -126,3 +128,17 @@ def test_titulo_igual_escrito_por_outra_pessoa_nao_conta():
     assert len(github.issues) == 2
     conferir_e_agir(site(None), github)
     assert github.issues[0]["state"] == "open"
+
+
+def test_github_recusou_mostra_o_motivo_e_reprova(monkeypatch):
+    monkeypatch.setenv("GITHUB_REPOSITORY", "pessoa/projeto")
+    recusa = vigia.subprocess.CompletedProcess([], 1, "", "HTTP 403: sem permissao")
+    monkeypatch.setattr(vigia.subprocess, "run", lambda *a, **k: recusa)
+    with pytest.raises(SystemExit, match="POST issues: HTTP 403: sem permissao"):
+        vigia.gh("issues", "POST", {"title": "x"})
+
+
+def test_aviso_publico_nao_conta_onde_a_producao_roda():
+    github = GitHubFalso()
+    conferir_e_agir(site(erro_http(530)), github)
+    assert not any(p in github.feito[0][2]["body"].lower() for p in ("notebook", "docker", "http"))

@@ -12,9 +12,11 @@ So le duas paginas publicas, sem login. Nao mexe na producao.
   python auditoria/scripts/vigiar_site.py                 # abre ou fecha o aviso
 """
 import argparse
+import http.client
 import json
 import os
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -42,10 +44,12 @@ def conferir(url: str, abrir: Callable = urllib.request.urlopen) -> tuple[str, s
     except urllib.error.HTTPError as erro:
         # a Cloudflare pode pedir "prove que nao e um robo": isso nao e queda
         if erro.headers and erro.headers.get("cf-mitigated"):
-            return SEM_CERTEZA, "a proteção da Cloudflare barrou a conferencia"
+            return SEM_CERTEZA, "a proteção da Cloudflare barrou a conferência"
+        if erro.code == 429:
+            return SEM_CERTEZA, "o site pediu para esperar (muitos pedidos)"
         # 5xx: servidor caiu ou o tunel esta desligado (530); 4xx: pagina que deveria existir nao existe
         return FORA, f"respondeu erro {erro.code}"
-    except (OSError, ValueError) as erro:  # sem conexao, tempo esgotado, certificado
+    except (OSError, ValueError, http.client.HTTPException) as erro:  # sem conexao, tempo esgotado, certificado
         return FORA, f"não respondeu ({type(erro).__name__})"
 
 
@@ -69,8 +73,10 @@ def gh(caminho: str, metodo: str = "GET", dados: dict | None = None):
     if dados is not None:
         comando += ["--input", "-"]
         entrada = json.dumps(dados)
-    saida = subprocess.run(comando, input=entrada, capture_output=True, text=True, check=True).stdout
-    return json.loads(saida) if saida.strip() else None
+    feito = subprocess.run(comando, input=entrada, capture_output=True, text=True, check=False)
+    if feito.returncode:
+        sys.exit(f"o GitHub recusou {metodo} {caminho}: {feito.stderr.strip()}")
+    return json.loads(feito.stdout) if feito.stdout.strip() else None
 
 
 def aviso_aberto(api: Callable = gh) -> int | None:
@@ -89,18 +95,17 @@ def agir(resultado: dict[str, tuple[str, str]], api: Callable = gh) -> str:
         if aberto:
             return f"continua fora do ar; aviso {aberto} ja esta aberto"
         corpo = (
-            f"O vigia tentou {TENTATIVAS} vezes, por alguns minutos, e o Radix não respondeu.\n\n{linhas}\n\n"
-            "**O que conferir, nesta ordem:**\n"
-            "1. O notebook está ligado, acordado e com internet?\n"
-            "2. O Docker Desktop está aberto e com os contêineres verdes?\n"
-            "3. Se os dois estiverem bem, abra a conversa coordenadora do projeto e diga \"o Radix caiu\".\n\n"
+            f"O vigia tentou {TENTATIVAS} vezes, por alguns minutos, e o Radix não respondeu como devia.\n\n{linhas}\n\n"
+            "Siga o roteiro \"Radix fora do ar\" nos documentos do Projeto ou diga \"o Radix caiu\" "
+            "na conversa coordenadora.\n\n"
             "Este aviso fecha sozinho quando o Radix voltar."
         )
         novo = api("issues", "POST", {"title": TITULO, "body": corpo, "assignees": [RESPONSAVEL]})
         return f"fora do ar; aviso {novo['number']} aberto"
     if estados == {NO_AR} and aberto:
-        api(f"issues/{aberto}/comments", "POST", {"body": f"O Radix voltou.\n\n{linhas}"})
+        # fecha primeiro: se o comentario falhar, nao fica aberto calando a proxima queda
         api(f"issues/{aberto}", "PATCH", {"state": "closed", "state_reason": "completed"})
+        api(f"issues/{aberto}/comments", "POST", {"body": f"O Radix voltou.\n\n{linhas}"})
         return f"voltou; aviso {aberto} fechado"
     return "no ar" if estados == {NO_AR} else "sem certeza; nada foi mudado"
 
