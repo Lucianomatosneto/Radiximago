@@ -38,6 +38,7 @@ import { fetchOuNulo } from '../../lib/fetchSeguro'
 import { useImagemEmDia } from '../../lib/useImagemEmDia'
 import type { Marcacao } from '../../lib/marcacoes'
 import { campoDuvidosoCm, exportarMarcacoesTc, tamanhoDoPlanoMm, valorDaMedida, type GeometriaTomografia, type MedidaFicha } from '../../lib/tomografia'
+import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 
@@ -82,6 +83,7 @@ export default function MarcadorTomografia({
 }) {
   const t = useTranslations('Curadoria.marcadorTomografia')
   const formato = useFormatter()
+  const comEscala = useMarcaDeEscala()
   const [geo, setGeo] = useState<GeometriaTomografia | null>(null)
   const [erro, setErro] = useState('')
   const [plano, setPlano] = useState<Plano>('axial')
@@ -284,7 +286,7 @@ export default function MarcadorTomografia({
   }
 
   const umaCasa = (v: number) => formato.number(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-  const rotuloMedida = (m: Medida) => (m.tipo === 'regua' ? `${umaCasa(m.valor)} mm` : `${umaCasa(m.valor)}°`)
+  const rotuloMedida = (m: Medida) => (m.tipo === 'regua' ? comEscala(`${umaCasa(m.valor)} mm`, geo?.calibrado) : `${umaCasa(m.valor)}°`)
 
   const [erroExportar, setErroExportar] = useState('')
 

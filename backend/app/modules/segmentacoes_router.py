@@ -426,6 +426,7 @@ def estrutura_3d(
         # onde o grid comeca no sistema do paciente (mm): a Estacao soma
         # origem_mm a este ponto para por o 3D sobre o volume (None: nao sobrepor)
         "grade_paciente_mm": origem_paciente,
+        "calibrado": g.calibrado,
         "aviso": _aviso_lacunas(fatias, grade, interpolar),
         **pacote,
     }
@@ -468,6 +469,7 @@ def volume_da_estrutura(
     mm3 = round(float(volume.sum()) * dx * dy * dz, 1)
     return {
         "curation_id": ficha.id,
+        "calibrado": g.calibrado,
         "nome": linhas[0].nome,
         "interpolado": interpolar,
         "volume_mm3": mm3,

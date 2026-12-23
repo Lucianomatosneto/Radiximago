@@ -47,6 +47,7 @@ import {
   type Caixa,
   type Mascara,
 } from '../../lib/pinturaAlgoritmos'
+import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 
 /**
  * PINTURA DE ESTRUTURAS na Curadoria (22/10/2026) - versao 2, com as
@@ -215,6 +216,7 @@ function PintorSegmentacaoImpl({
   const [carregando, setCarregando] = useState(true)
   const [recarga, setRecarga] = useState(0)
   const [ativoId, setAtivoId] = useState<number | null>(sessaoVista?.ativoId ?? null)
+  const comEscala = useMarcaDeEscala()
   const areas = useAreasDePintura(curationId) // RDX-060
   const naOutraArea = areas ? (pessoal ? areas.ficha : areas.pessoal) : 0
   const [ferramenta, setFerramenta] = useState<Ferramenta>(sessaoVista?.ferramenta ?? 'pontos')
@@ -1770,7 +1772,7 @@ function PintorSegmentacaoImpl({
             <div className="flex items-center justify-between text-[11px]">
               <span className="text-slate-500">{t('limiar.volume')}</span>
               <span className="font-semibold text-ink">
-                {volCarregando ? t('limiar.calculando') : volInfo ? t('limiar.cm3', { cm3: volInfo.volume_cm3 }) : '—'}
+                {volCarregando ? t('limiar.calculando') : volInfo ? comEscala(t('limiar.cm3', { cm3: volInfo.volume_cm3 }), volInfo.calibrado) : '—'}
               </span>
             </div>
             {/* P1-03 (22/12/2026): avisa quando há vãos grandes entre cortes

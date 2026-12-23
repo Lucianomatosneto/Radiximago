@@ -7,6 +7,8 @@ CALIBRACAO DAS MEDIDAS PELO CURADOR (06/12/2026, BUG-02 e BUG-16).
 - validacoes: faixa do tamanho do pixel e referencia obrigatoria na linha.
 """
 import pytest
+from pydicom.dataset import Dataset
+from pydicom.sequence import Sequence
 
 from app.modules.audit_logs import AuditLog
 from app.modules.calibracao import CalibracaoSerie
@@ -79,3 +81,32 @@ def test_valores_invalidos(client, criar_usuario, serie, orthanc_falso, corpo): 
 def test_serie_que_nao_existe(client, criar_usuario, serie, orthanc_falso):  # noqa: F811
     r = client.get("/calibracao/serie/9.9.9.9", headers=_cab(client, criar_usuario))
     assert r.status_code == 404
+
+
+def test_geometria_diz_se_a_escala_foi_confirmada(client, criar_usuario, serie, orthanc_falso):  # noqa: F811
+    # N1-04: a tela so marca "nao calibrado" quando o servidor diz False
+    cab = _cab(client, criar_usuario)
+    geo = lambda: client.get(f"/reconstrucao/{serie.id}/geometria", headers=cab).json()["calibrado"]  # noqa: E731
+    assert geo() is False
+    client.put(_url(), headers=cab, json={"mm_por_pixel": 0.8, "metodo": "valor"})
+    assert geo() is True
+    client.delete(_url(), headers=cab)
+    assert geo() is False
+
+
+@pytest.mark.parametrize("calibradas, esperado", [({}, False), ({"1.origem": 0.3}, None), ({"1.derivada": 0.3}, True)])
+def test_serie_derivada_de_calibrada_nao_e_dada_como_nao_calibrada(serie, orthanc_falso, monkeypatch, calibradas, esperado):  # noqa: F811
+    # marcar errado uma medida calibrada e pior que nao marcar
+    ler = fonte.ler_corte
+
+    def derivado(oid, so_cabecalho=False):
+        ds = ler(oid, so_cabecalho)
+        origem = Dataset()
+        origem.SeriesInstanceUID = "1.origem"
+        ds.SeriesInstanceUID = "1.derivada"
+        ds.ReferencedSeriesSequence = Sequence([origem])
+        return ds
+
+    monkeypatch.setattr(fonte, "ler_corte", derivado)
+    monkeypatch.setattr(fonte, "buscar_calibracao", calibradas.get)
+    assert fonte.geometria("corte-00").calibrado is esperado

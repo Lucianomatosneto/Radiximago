@@ -17,6 +17,7 @@ import { useTranslations } from 'next-intl'
 import { Box, Eraser, Scissors } from 'lucide-react'
 import { listarSegmentacoes } from '../../lib/segmentacoes'
 import { agruparPorEstrutura, buscarEstrutura3d, buscarVolumeEstrutura, extrairEstrutura, subtrairEstrutura, type GrupoEstrutura, type VolumeEstrutura } from '../../lib/segmentacao3d'
+import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 import Estrutura3d from '../segmentacao/Estrutura3d'
 import { Secao } from './partes'
 import { FOCO } from './estilo'
@@ -46,6 +47,7 @@ export default function EstruturasNo3d({
 }) {
   const t = useTranslations('Estacao.estruturas')
   const { recado: recadoPlano, avisar: avisarPlano, limpar: limparRecadoPlano } = useRecadoPlano()
+  const comEscala = useMarcaDeEscala()
   const [grupos, setGrupos] = useState<GrupoEstrutura[]>([])
   const [ligadas, setLigadas] = useState<string[]>([])
   const [ocupada, setOcupada] = useState<string | null>(null)
@@ -181,7 +183,7 @@ export default function EstruturasNo3d({
                 {(() => {
                   const vol = volumes[g.nome]
                   if (vol && vol !== 'lendo' && vol !== 'erro') {
-                    return <span className="tabular-nums text-brand">{t('volumeBotao')}: {t('volumeResultado', { cm3: vol.volume_cm3 })}</span>
+                    return <span className="tabular-nums text-brand">{t('volumeBotao')}: {comEscala(t('volumeResultado', { cm3: vol.volume_cm3 }), vol.calibrado)}</span>
                   }
                   return (
                     <button type="button" role="menuitem" onClick={() => void medirVolume(g.nome)} disabled={vol === 'lendo'}

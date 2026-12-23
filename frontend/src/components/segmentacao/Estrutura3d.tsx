@@ -19,6 +19,7 @@ import { createPortal } from 'react-dom'
 import { useFormatter, useTranslations } from 'next-intl'
 import { Box, Camera, Download, RefreshCw, X } from 'lucide-react'
 import { buscarEstrutura3d, nomeArquivo3d, type Estrutura3d as Dados3d } from '../../lib/segmentacao3d'
+import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 import type { Cena3dEstrutura, Vista3d } from './cena3dEstrutura'
 import { ALTERNAR_DESLIGADO, ALTERNAR_LIGADO, BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, FOCO, FUNDO, VIDRO } from '../estacao/estilo'
 
@@ -36,6 +37,7 @@ function baixar(url: string, nome: string) {
 export default function Estrutura3d({ curationId, nome, onFechar, pessoal = false }: { curationId: number; nome: string; onFechar: () => void; pessoal?: boolean }) {
   const t = useTranslations('Segmentacao.tres')
   const formato = useFormatter()
+  const comEscala = useMarcaDeEscala()
   const areaRef = useRef<HTMLDivElement>(null)
   const cenaRef = useRef<Cena3dEstrutura | null>(null)
   const [pronta, setPronta] = useState(false)
@@ -100,13 +102,14 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
     return () => window.removeEventListener('keydown', tecla)
   }, [onFechar])
 
+  const calibrado = dados?.calibrado
   const salvarStl = useCallback(() => {
     const blob = cenaRef.current?.stl()
     if (!blob) return
     const url = URL.createObjectURL(blob)
-    baixar(url, nomeArquivo3d(nome, curationId, 'stl'))
+    baixar(url, nomeArquivo3d(nome, curationId, 'stl', calibrado))
     setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }, [nome, curationId])
+  }, [nome, curationId, calibrado])
 
   const salvarFoto = useCallback(async () => {
     const png = await cenaRef.current?.foto()
@@ -146,7 +149,7 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
               <p className="text-slate-300">
                 {t('cortes', { total: planos.reduce((s, [, n]) => s + n, 0) })}: {planos.map(([p, n]) => `${t(`plano.${p}`)} ${n}`).join(' · ')}
               </p>
-              <p className="text-slate-300">{t('volume', { mm3: formato.number(dados.volume_mm3, { maximumFractionDigits: 1 }) })}</p>
+              <p className="text-slate-300">{comEscala(t('volume', { mm3: formato.number(dados.volume_mm3, { maximumFractionDigits: 1 }) }), dados.calibrado)}</p>
               <p className="text-slate-400">{t('triangulos', { total: triangulos })}</p>
             </section>
           )}

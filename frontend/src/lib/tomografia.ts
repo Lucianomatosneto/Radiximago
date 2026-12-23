@@ -23,6 +23,8 @@ export interface GeometriaTomografia {
   colunas: number
   /** [entre cortes, entre linhas, entre colunas], em mm */
   espacamento_mm: [number, number, number]
+  /** o curador confirmou a escala? null = nao se sabe (N1-04) */
+  calibrado?: boolean | null
 }
 
 export interface TamanhoMm {

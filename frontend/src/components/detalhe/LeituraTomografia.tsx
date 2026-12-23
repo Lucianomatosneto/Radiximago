@@ -40,6 +40,7 @@ import {
   type MedidaFicha,
   type Palpite,
 } from '../../lib/tomografia'
+import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 const PLANOS: PlanoTomografia[] = ['axial', 'sagital', 'coronal']
@@ -63,6 +64,7 @@ export default function LeituraTomografia({
   const tCorte = useTranslations('Curadoria.marcadorTomografia')
   const tAchado = useTranslations('Pesquisa.opcoes.achadoPrincipal')
   const formato = useFormatter()
+  const comEscala = useMarcaDeEscala()
   const [geo, setGeo] = useState<GeometriaTomografia | null>(null)
   const [plano, setPlano] = useState<PlanoTomografia>('axial')
   const [corte, setCorte] = useState(0)
@@ -233,7 +235,7 @@ export default function LeituraTomografia({
   const doCorte = lesoes.filter((m) => m.plano === plano && m.corte === corte)
   const chaveCorte = `${plano}:${corte}`
   const umaCasa = (v: number) => formato.number(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-  const rotuloMedida = (m: Medida) => (m.tipo === 'regua' ? `${umaCasa(m.valor)} mm` : `${umaCasa(m.valor)}°`)
+  const rotuloMedida = (m: Medida) => (m.tipo === 'regua' ? comEscala(`${umaCasa(m.valor)} mm`, geo?.calibrado) : `${umaCasa(m.valor)}°`)
   const nomes: Record<PlanoTomografia, string> = { axial: tCorte('axial'), sagital: tCorte('sagital'), coronal: tCorte('coronal') }
   const duvidoso = campoDuvidosoCm(geo)
 

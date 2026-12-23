@@ -115,6 +115,7 @@ def obter_geometria(ref_id: int, usuario: User = Depends(exigir_perfis(*PERFIS_C
         "colunas": g.colunas,
         "espacamento_mm": [dz, dy, dx],
         "altura_mm": (len(g.ids) - 1) * dz,
+        "calibrado": g.calibrado,
         "limites": {
             "espessura_mm": [ESPESSURA_MIN, ESPESSURA_MAX],
             "intervalo_mm": [INTERVALO_MIN, INTERVALO_MAX],

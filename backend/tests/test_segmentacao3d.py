@@ -140,6 +140,7 @@ def tomografia_simulada(monkeypatch):
         linhas, colunas, espacamento = 8, 12, (2.0, 0.5, 0.5)
         primeiro = Cab()
         z_inicial = 12.5
+        calibrado = False
 
     monkeypatch.setattr(fonte, "geometria", lambda orthanc_id: G())
 
@@ -297,6 +298,10 @@ def test_rota_volume_da_estrutura(client, db, criar_usuario, criar_ficha, tomogr
     _pintar(client, h, ficha.id, "Dente 36", "axial", 5, (4, 2, 8, 6))
     r = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura-volume", params={"nome": " dente 36 "}, headers=h)
     assert r.status_code == 200, r.text
+    # N1-04: o volume e o 3D dizem se a escala foi confirmada pelo curador
+    assert r.json()["calibrado"] is False
+    r3 = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36"}, headers=h)
+    assert r3.json()["calibrado"] is False
     j = r.json()
     assert j["nome"] == "Dente 36"
     assert j["uso"] == "ensino_pesquisa"

@@ -79,7 +79,19 @@ describe('estruturas pintadas no 3D da Estacao', () => {
     montarTela(<EstruturasNo3d curationId={5} palco={() => null} volumePronto={{ v: 1 }} />)
     await u.click(await screen.findByRole('button', { name: 'Volumetria' }))
     await u.click(await screen.findByRole('menuitem', { name: 'Volume' }))
-    expect(await screen.findByText(/1\.235 cm³/)).toBeTruthy()
+    expect(await screen.findByText(/1,235 cm³$/)).toBeTruthy()
+  })
+
+  it.each([[false, 'Volume: 1,235 cm³ (não calibrado)'], [true, 'Volume: 1,235 cm³'], [null, 'Volume: 1,235 cm³']])('N1-04: calibrado=%s no volume', async (calibrado, texto) => {
+    const u = userEvent.setup()
+    servidorFalso({
+      'GET /segmentacoes/ficha/5': { corpo: { itens: [SEG] } },
+      'GET /segmentacoes/ficha/5/estrutura-volume?*': { corpo: { volume_mm3: 1234.5, volume_cm3: 1.235, uso: 'ensino_pesquisa', calibrado } },
+    })
+    montarTela(<EstruturasNo3d curationId={5} palco={() => null} volumePronto={{ v: 1 }} />)
+    await u.click(await screen.findByRole('button', { name: 'Volumetria' }))
+    await u.click(await screen.findByRole('menuitem', { name: 'Volume' }))
+    expect((await screen.findByText(/cm³/)).textContent).toBe(texto)
   })
 
   it('volume indisponivel (recurso desligado): mostra "indisponível"', async () => {
