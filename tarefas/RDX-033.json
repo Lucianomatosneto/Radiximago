@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [
     "RDX-023"
   ],
@@ -13,7 +13,7 @@
     "o usuario define qual reconstrucao abre; sem escolha, nao abre a de curva errada"
   ],
   "responsavel": "Rodada Workstation 2026-12-23 04h",
-  "reservada_em": null,
+  "reservada_em": "2026-12-23T17:48:20+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 682,
@@ -59,6 +59,11 @@
       "quando": "2026-12-23T17:43:17+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_revisao: corrigido apos a revisao: nome do registro na tela de Auditoria, nos 4 idiomas; nova revisao pedida, sha 9ec77a65"
+    },
+    {
+      "quando": "2026-12-23T17:48:20+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_desenvolvimento: corrigido apos a revisao: a limpeza de panoramicas repetidas nao apaga a escolhida; desfazer nao apaga a escolha de outro curador; nova revisao pedida, sha d6fa387f"
     }
   ]
 }
