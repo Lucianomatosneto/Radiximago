@@ -13,6 +13,7 @@ from pydicom.uid import ExplicitVRLittleEndian, SecondaryCaptureImageStorage, ge
 from app.modules import orthanc_client
 from app.modules.audit_logs import AuditLog
 from app.modules.pasta import PastaItem
+from app.modules import prancha_cortes
 from app.modules.prancha_cortes import (
     CortePrancha, corte_do_dicom, filme_em_pdf, montar_filme, montar_grade, montar_prancha_cortes, prancha_em_pdf,
 )
@@ -121,10 +122,13 @@ def test_rota_so_do_dono_em_pdf_e_auditada(client, db, criar_usuario, criar_refe
     try:
         px = np.full((40, 60), 900, dtype=np.uint16)
         monkeypatch.setattr(orthanc_client, "obter_arquivo_instancia", lambda ident: _dicom(px, comentario=f"Corte {ident}"))
+        reguas = []
+        monkeypatch.setattr(prancha_cortes, "texto_da_regua", lambda c: reguas.append(c) or "10 mm")
         r = client.get(f"/pasta/{item.id}/prancha?por_folha=6", headers=cabecalho_auth(obter_token(client, dono.email)))
         assert r.status_code == 200, r.text
         assert r.headers["content-type"] == "application/pdf" and r.content.startswith(b"%PDF")
         assert "attachment" in r.headers["content-disposition"]
+        assert reguas == [False] * 3  # N1-04: exame nunca calibrado
         log = db.query(AuditLog).filter(AuditLog.acao == "pasta_prancha_cortes", AuditLog.entidade_id == item.id).one()
         assert "3 cortes" in log.detalhes and "Lado 36" not in log.detalhes
         assert client.get(f"/pasta/{item.id}/prancha", headers=cabecalho_auth(obter_token(client, outro.email))).status_code == 404
@@ -152,10 +156,13 @@ def test_filme_da_pasta_monta_pdf_do_dono_e_valida(client, db, criar_usuario, cr
         monkeypatch.setattr(orthanc_client, "obter_arquivo_instancia", lambda ident: _dicom(px, comentario=f"Corte {ident}"))
         tok = cabecalho_auth(obter_token(client, dono.email))
         # layout 2x2 válido -> PDF
+        reguas = []
+        monkeypatch.setattr(prancha_cortes, "texto_da_regua", lambda c: reguas.append(c) or "10 mm")
         r = client.get(f"/pasta/filme?item={item.id}&colunas=2&linhas=2&titulo=Meu filme", headers=tok)
         assert r.status_code == 200, r.text
         assert r.headers["content-type"] == "application/pdf" and r.content.startswith(b"%PDF")
         assert "attachment" in r.headers["content-disposition"]
+        assert reguas == [False] * 4  # N1-04: exame nunca calibrado
         log = db.query(AuditLog).filter(AuditLog.acao == "pasta_filme", AuditLog.entidade_id == item.id).one()
         assert "4 imagens" in log.detalhes and "Molar 36" not in log.detalhes  # auditoria sem nome dado pelo usuário
         # layout fora da lista -> 422
@@ -179,3 +186,14 @@ def test_regua_marca_quando_a_escala_nao_foi_confirmada():
     data = datetime(2026, 12, 23, tzinfo=timezone.utc)
     folha = lambda c: montar_prancha_cortes([CortePrancha(_cinza(), "X", 0.2, c)], "T", 6, data)[0].tobytes()  # noqa: E731
     assert folha(False) != folha(True) == folha(None)
+
+
+def test_posicao_do_melhor_momento_leva_a_marca():
+    from types import SimpleNamespace
+
+    from app.modules.prancha_router import linhas_do_momento
+
+    momento = SimpleNamespace(plano="axial", corte=3, total_cortes=9, posicao_mm=[21.4, 36.8, 20.0], estrutura="", descricao="", complementares="")
+    posicao = lambda c: linhas_do_momento(momento, c)[1].valor  # noqa: E731
+    assert posicao(False) == "21.4 · 36.8 · 20.0 (não calibrado)"
+    assert posicao(True) == posicao(None) == "21.4 · 36.8 · 20.0"

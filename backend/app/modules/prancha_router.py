@@ -59,7 +59,9 @@ from app.modules.marcacoes_imagem import desenhar_marcacoes_na_imagem
 from app.modules.prancha_envios import DESTINATARIOS_MAX, RECADO_MAX, PranchaEnviada
 from app.modules.prancha import ItemPrancha, Linha, descrever_ficha, em_pdf, em_png, montar_paginas
 from app.modules.search_router import _buscar_ficha_aprovada
+from app.modules.calibracao import escala_da_origem
 from app.modules.momentos_router import momentos_para_prancha
+from app.modules.orthanc_references import OrthancReference
 from app.modules.users import User, perfil_texto
 from app.core.email_digitacao import sugestao_de_email
 
@@ -101,13 +103,14 @@ class PedidoPrancha(BaseModel):
 NOME_PLANO = {"axial": "Axial", "sagital": "Sagital", "coronal": "Coronal", "tresD": "3D", "obliquo": "Oblíquo", "panoramica": "Panorâmica"}
 
 
-def linhas_do_momento(momento) -> list:
+def linhas_do_momento(momento, calibrado: bool | None = None) -> list:
     """Os dados de um melhor momento ao lado da imagem na prancha."""
     linhas = [Linha("Melhor momento", NOME_PLANO.get(momento.plano, momento.plano)
                     + (f", corte {momento.corte + 1}" + (f" de {momento.total_cortes}" if momento.total_cortes else "")
                        if momento.corte is not None else ""))]
     if momento.posicao_mm:
-        linhas.append(Linha("Posição (mm)", " · ".join(f"{v:.1f}" for v in momento.posicao_mm)))
+        linhas.append(Linha("Posição (mm)", " · ".join(f"{v:.1f}" for v in momento.posicao_mm)
+                            + (" (não calibrado)" if calibrado is False else "")))  # N1-04
     if momento.estrutura:
         linhas.append(Linha("Estrutura", momento.estrutura))
     if momento.descricao:
@@ -159,7 +162,8 @@ def _montar(db: Session, pedido: PedidoPrancha, usuario: User | None = None) -> 
             proximo = max(vistos.values(), default=0) + 1
             for k, momento in enumerate(momentos_para_prancha(db, usuario, pedido.momento_ids)):
                 itens.append(ItemPrancha(numero=proximo + k, curation_id=0, imagem_png=momento.imagem_png,
-                                         linhas=linhas_do_momento(momento)))
+                                         linhas=linhas_do_momento(momento, escala_da_origem(
+                                             db, db.get(OrthancReference, momento.orthanc_reference_id)))))
         com_informacoes = pedido.com_informacoes and pedido.campos != []
         paginas = montar_paginas(itens, pedido.por_folha, com_informacoes, colunas=pedido.colunas)
     return paginas, list(vistos)

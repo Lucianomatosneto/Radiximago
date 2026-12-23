@@ -108,12 +108,16 @@ def _serie_permitida(db: Session, serie_uid: str, usuario: User) -> None:
 
 def escala_da_origem(db: Session, ref) -> bool | None:
     """Para o que o Radix GEROU a partir do exame `ref` (N1-04): False se o exame
-    nunca foi calibrado; None se foi, porque a serie pode ser de antes disso."""
+    nunca foi calibrado; None se foi, porque a serie pode ser de antes disso, ou
+    se o Orthanc nao disser qual e o exame."""
     from app.modules import orthanc_client
 
     uid = ref.series_instance_uid or ""
-    uids = [uid] if "." in uid else [uid, orthanc_client.series_instance_uid_dicom(uid) or ""]
-    return None if db.query(CalibracaoSerie.id).filter(CalibracaoSerie.serie_uid.in_(uids)).first() else False
+    if "." not in uid:  # o banco guarda o ID interno do Orthanc
+        uid = orthanc_client.series_instance_uid_dicom(uid) if uid else None
+    if not uid or db.query(CalibracaoSerie.id).filter(CalibracaoSerie.serie_uid == uid).first():
+        return None
+    return False
 
 
 def _origem_da_serie_gerada(db: Session, serie_uid: str, usuario: User):

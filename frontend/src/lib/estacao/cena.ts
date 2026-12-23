@@ -512,6 +512,11 @@ export class Cena {
     return this.estadoVolume.escalaConfirmada === false ? this.ouvintes.textoNaoCalibrado ?? '' : ''
   }
 
+  /** o rodape da foto e do video exportados */
+  private escalaNoRodape(): string {
+    return textoDeEscalaExport(this.estadoVolume.espacamento, this.estadoVolume.semEscalaFisica, this.marca())
+  }
+
   private rotulosDaDistancia(data: { cachedStats?: Record<string, Record<string, unknown>> }, alvo: string): string[] | undefined {
     const v = data.cachedStats?.[alvo]?.length
     return typeof v === 'number' && Number.isFinite(v) ? [textoDistancia(v, this.estadoVolume.semEscalaFisica, this.marca())] : undefined
@@ -1210,7 +1215,7 @@ export class Cena {
     let parado = false
     aoComecar?.(() => { parado = true })
     const intervalo = 1000 / pedido.fps
-    const escalaVideo = textoDeEscalaExport(this.estadoVolume.espacamento, this.estadoVolume.semEscalaFisica, this.marca())
+    const escalaVideo = this.escalaNoRodape()
 
     gravador.start()
     gravador.pause()
@@ -1606,7 +1611,7 @@ export class Cena {
       ctx.drawImage(origem, 0, 0)
       // marca d'agua + escala do exame no rodape (metrologia M2): a imagem
       // exportada leva a escala; sem Pixel Spacing diz "escala desconhecida".
-      const escala = textoDeEscalaExport(this.estadoVolume.espacamento, this.estadoVolume.semEscalaFisica, this.marca())
+      const escala = this.escalaNoRodape()
       desenharCarimbos(ctx, tela.width, tela.height, escala, MARCA_DO_VIDEO)
       return tela.toDataURL('image/png')
     } catch {

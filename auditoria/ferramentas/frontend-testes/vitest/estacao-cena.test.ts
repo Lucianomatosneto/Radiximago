@@ -1112,6 +1112,17 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     expect(textos).toContain(`voxel do exame: ${fmt(esp![2])} × ${fmt(esp![1])} × ${fmt(esp![0])} mm (não é a escala desta imagem)`)
   })
 
+  it('N1-04: o rodapé da foto e do vídeo leva a marca', async () => {
+    vi.mocked(buscarEscala).mockResolvedValueOnce({ calibracao: null, confirmada: false })
+    const { cena } = await abrirCena()
+    ;(cena as unknown as { ouvintes: { textoNaoCalibrado: string } }).ouvintes.textoNaoCalibrado = 'não calibrado'
+    await volumeCompleto()
+    const { textos, restaurar } = espiarCarimbo()
+    cena.foto('axial')
+    restaurar()
+    expect(textos.some((x) => /^voxel do exame: .* mm \(não calibrado\)/.test(x))).toBe(true)
+  })
+
   it('metrologia M2: sem Pixel Spacing a foto diz "escala desconhecida", nunca mm', async () => {
     estado.escalaFisica = false
     const { cena } = await abrirCena()

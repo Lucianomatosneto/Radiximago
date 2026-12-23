@@ -18,6 +18,7 @@ import {
   type Calibracao,
 } from '../../lib/estacao/calibracao'
 import type { Medida } from '../../lib/estacao/cena'
+import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 import { BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, CAMPO, FOCO } from './estilo'
 
 const numero = (v: number, casas = 2) => v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas })
@@ -48,6 +49,7 @@ export default function CalibrarMedidas({
   aoMudar?: () => void
 }) {
   const t = useTranslations('Estacao.calibracao')
+  const comEscala = useMarcaDeEscala()
   const [aberta, setAberta] = useState(abertaInicial)
   const [modo, setModo] = useState<'linha' | 'valor'>('linha')
   const [real, setReal] = useState('')
@@ -139,7 +141,7 @@ export default function CalibrarMedidas({
           {modo === 'linha' ? (
             distancia ? (
               <>
-                <p className="text-[11px] text-slate-400">{t('ultimaDistancia', { valor: numero(distancia.valorMm ?? 0, 2), unidade })}</p>
+                <p className="text-[11px] text-slate-400">{t('ultimaDistancia', { valor: numero(distancia.valorMm ?? 0, 2), unidade: calibracao || unidade !== 'mm' ? unidade : comEscala(unidade, false) })}</p>
                 <label className="block">
                   {t('tamanhoReal')}
                   <input inputMode="decimal" value={real} onChange={(e) => setReal(e.target.value)} className={CAMPO} placeholder="8,5" aria-describedby="calib-exemplo" />

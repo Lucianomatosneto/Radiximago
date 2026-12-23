@@ -6,14 +6,18 @@ CALIBRACAO DAS MEDIDAS PELO CURADOR (06/12/2026, BUG-02 e BUG-16).
   posicao do 1o corte e a conferencia de espacamento regular dos cortes);
 - validacoes: faixa do tamanho do pixel e referencia obrigatoria na linha.
 """
+from types import SimpleNamespace
+
 import pytest
 from pydicom.dataset import Dataset
 from pydicom.sequence import Sequence
 
 from app.modules.audit_logs import AuditLog
-from app.modules.calibracao import CalibracaoSerie
+from app.modules import orthanc_client
+from app.modules.calibracao import CalibracaoSerie, escala_da_origem
 from app.modules.pasta import PastaItem
 from app.modules.reconstrucao import fonte
+from app.modules.reconstrucao.modelo import ReconstrucaoMPR, ReconstrucaoTomografia
 from app.modules.users import UserRole
 from tests.conftest import cabecalho_auth, obter_token
 from tests.test_reconstrucao_api import ESP_XY, ESP_Z, NZ, SERIE, _cab
@@ -131,3 +135,53 @@ def test_serie_gerada_herda_a_duvida_da_origem(client, criar_usuario, serie, ort
     assert client.put(url, headers=cab, json={"mm_por_pixel": 0.8, "metodo": "valor"}).status_code == 404  # calibra-se a original
     db.query(PastaItem).filter(PastaItem.serie_uid == "1.2.gerada").delete()
     db.commit()
+
+
+class _Banco:
+    """so o que escala_da_origem pergunta: ha calibracao para este uid?"""
+    def __init__(self, calibradas):
+        self.calibradas = calibradas
+
+    def query(self, *_):
+        return self
+
+    def filter(self, condicao):
+        self.pedido = condicao.right.value
+        return self
+
+    def first(self):
+        return (1,) if self.pedido in self.calibradas else None
+
+
+@pytest.mark.parametrize("guardado, dicom, calibradas, esperado", [
+    ("1.2.3", None, [], False),
+    ("1.2.3", None, ["1.2.3"], None),
+    ("id-do-orthanc", "1.2.3", [], False),
+    ("id-do-orthanc", "1.2.3", ["1.2.3"], None),
+    ("id-do-orthanc", None, ["1.2.3"], None),  # Orthanc fora do ar: nao da para dizer "nao calibrado"
+    (None, None, [], None),
+])
+def test_escala_da_origem_so_nega_quando_tem_certeza(monkeypatch, guardado, dicom, calibradas, esperado):
+    monkeypatch.setattr(orthanc_client, "series_instance_uid_dicom", lambda _uid: dicom)
+    assert escala_da_origem(_Banco(calibradas), SimpleNamespace(series_instance_uid=guardado)) is esperado
+
+
+def test_serie_publicada_segue_a_permissao_do_exame(client, criar_usuario, serie, orthanc_falso, db):  # noqa: F811
+    # MPR, panoramica e cortes publicados no estudo: le quem pode abrir o exame
+    cab, cab_aluno = _cab(client, criar_usuario), _cab(client, criar_usuario, UserRole.estudante)
+    comum = {"orthanc_reference_id": serie.id, "parametros": {}, "total_cortes": 1, "tamanho_pixel_mm": 0.4, "instancias_orthanc": []}
+    db.add_all([ReconstrucaoMPR(plano="axial", serie_uid="1.2.mpr", numero_serie=9, **comum),
+                ReconstrucaoTomografia(serie_panoramica_uid="1.2.pano", serie_cortes_uid="1.2.cortes", **comum)])
+    db.commit()
+    try:
+        for uid in ("1.2.mpr", "1.2.pano", "1.2.cortes"):
+            assert client.get(f"/calibracao/serie/{uid}", headers=cab).json() == {"calibracao": None, "confirmada": False}, uid
+            assert client.get(f"/calibracao/serie/{uid}", headers=cab_aluno).status_code == 404, uid  # exame nao aprovado
+        serie.ativo = False
+        db.commit()
+        assert client.get("/calibracao/serie/1.2.mpr", headers=cab).status_code == 404
+    finally:
+        serie.ativo = True
+        for modelo in (ReconstrucaoMPR, ReconstrucaoTomografia):
+            db.query(modelo).filter(modelo.orthanc_reference_id == serie.id).delete()
+        db.commit()
