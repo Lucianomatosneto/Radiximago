@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "qualidade",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "passa em 30 repeticoes seguidas"
@@ -22,6 +22,11 @@
       "quando": "2026-12-22T18:23:33+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-23T13:12:28+00:00",
+      "quem": "Coordenadora 23/12",
+      "o_que": "planejada: trabalho aqui em paralelo a rodada da Workstation"
     }
   ]
 }
