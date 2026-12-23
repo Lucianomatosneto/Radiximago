@@ -5,13 +5,13 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "segunda chamada le a serie zero vezes; memoria maxima medida e registrada"
   ],
   "responsavel": "Rodada Workstation 2026-12-23 04h",
-  "reservada_em": "2026-12-23T11:23:50+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -32,6 +32,11 @@
       "quando": "2026-12-23T11:23:50+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-23T11:32:25+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_testes: servidor 1761 passaram; 2a chamada de 4,9 s para 0,3 s"
     }
   ]
 }
