@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 684,
+    "sha": "669d7c4b4a8ee6ca4d0f165a6f171b4d40e6af13",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 684)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Com fuso reconhecido, atende: na bancada, telas em UTC e navegador em São Paulo e em Tóquio, o 'Salvo às' saiu na hora do navegador (2 de 2), sem erro de hidratação; falha quando o navegador não reconhece o fuso do computador (ver achados).",
+      "arquitetura": "FusoDoNavegador é um provedor do next-intl dentro do que já existia em app/layout.tsx; li o IntlProvider instalado e ele herda mensagens, formatos e cache do provedor de fora; nada repetido.",
+      "seguranca": "Li o diff inteiro: só telas, testes e texto; não há acesso novo nem dado enviado, e o fuso fica no navegador.",
+      "desempenho": "Lido no código, sem medição: uma atualização a mais logo após a montagem, sem consulta nova; no meu teste os filhos não foram remontados.",
+      "qualidade": "Código curto e claro, mas fusoDaqui não confere se o fuso informado é aceito: no Chrome real sem fuso reconhecido, a tela mostrou 'Segmentacao.salvamento.salvoAs' no lugar do aviso.",
+      "testes": "Os testes novos provam a mudança: com o componente anulado, falham 2 de 3 no Vitest (o caso UTC passa, como esperado) e 2 de 2 na bancada (18:34 em vez de 15:34); falta o caso de fuso não reconhecido.",
+      "regressoes": "Em teste próprio, a troca entre os 4 idiomas sem recarregar manteve textos, hora, campo digitado e estado, sem remontar; tsc sem erros; a regressão encontrada é o texto que vira chave quando o fuso não é reconhecido."
+    },
+    "achados": [
+      "BLOQUEIA: quando o Chrome não reconhece o fuso do computador, ele informa 'Etc/Unknown' e o próprio Intl recusa esse nome. O 'Salvo às' vira a chave do texto (visto no Chrome real), e a pergunta do conflito de pintura também (visto no Vitest). Antes do PR o texto aparecia, em UTC. Caso raro. Correção: em fusoDaqui, testar o fuso com new Intl.DateTimeFormat(undefined, { timeZone }) e, se for recusado, ficar com o do servidor; acrescentar o caso ao teste.",
+      "Menor, anterior ao PR: DadosPaciente.tsx calcula 'hoje' em UTC (toISOString) para o limite da data de nascimento; no Brasil, depois das 21h, aceita o dia seguinte.",
+      "Menor, anterior ao PR: prancha.py, prancha_cortes.py e segunda_opiniao.py escrevem a data pelo relógio do servidor; com ele em UTC, depois das 21h no Brasil sai o dia seguinte. Lido no código, não executado.",
+      "As telas que usam toLocaleString direto seguem o fuso do navegador; conferido por leitura, não tela a tela."
+    ],
+    "quando": "2026-12-23T18:37:16+00:00"
+  }
+]
