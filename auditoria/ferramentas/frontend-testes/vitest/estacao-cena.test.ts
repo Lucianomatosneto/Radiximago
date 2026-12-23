@@ -1281,7 +1281,7 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
       const [ponto] = [[20, 15, 120]]
       estado.anotacoes = [
         anotar('d', 'Length', 'axial', [0, 0, -1], [ponto, [30, 15, 120]], { handles: { points: [ponto, [30, 15, 120]], textBox: { hasMoved: true, worldPosition: [31, 16, 120] } } }),
-        anotar('s', 'ArrowAnnotate', 'sagital', [1, 0, 0], [ponto, [20, 16, 130]], { text: 'canal' }),
+        anotar('s', 'ArrowAnnotate', 'sagital', [1, 0, 0], [ponto, [20, 16, 130]], { label: 'canal' }),
         anotar('r', 'RectangleROI', 'coronal', [0, 1, 0], [ponto, ponto, ponto, ponto], { cachedStats: { x: { area: 3, mean: 812.456 } } }),
         anotar('i', 'Length', 'axial', [0, 0.6, 0.8], [ponto, [30, 15, 120]]),
         anotar('meia', 'Angle', 'axial', [0, 0, -1], [ponto, ponto]),
@@ -1378,6 +1378,28 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
       // "desfazer apagar b" ficou para tras: b ja voltou
       cena.desfazer()
       expect(ultima(ouvintes)).toHaveLength(3)
+    })
+
+    it('com o campo do texto da seta aberto a troca espera, e a seta so vale depois do texto', async () => {
+      const { cena } = await abrirCena()
+      estado.volume = comEscala(1) as never
+      await volumeCompleto()
+      let responder = (_t: string) => {}
+      cena.aoPedirTexto = (_inicial, pronto) => { responder = pronto }
+      const nova = anotar('nova', 'ArrowAnnotate', 'axial', [0, 0, -1], [[20, 15, 120], [30, 15, 120]], { label: '' })
+      estado.anotacoes = [nova]
+      const g = grupo('-planos')!
+      const original = g.getToolInstance
+      let desenhando = true
+      ;(g as unknown as { getToolInstance: (n: string) => unknown }).getToolInstance = (n) => (n === 'ArrowAnnotate' && desenhando ? { editData: { newAnnotation: true, annotation: { annotationUID: 'nova' } } } : (original as (n: string) => unknown)(n))
+      const pedir = g.ferramentas.find((f) => f.nome === 'ArrowAnnotate')!.config!.getTextCallback as unknown as (p: (t: string) => void) => void
+      pedir((texto) => { (nova.data as unknown as { label: string }).label = texto })
+      desenhando = false // o motor encerra o desenho assim que abre o campo
+      expect(cena.medidasParaGuardar()).toEqual([])
+      cena.porMedidas([])
+      expect(estado.anotacoes).toEqual([nova])
+      responder('canal')
+      expect(cena.medidasParaGuardar()).toMatchObject([{ uid: 'nova', texto: 'canal' }])
     })
 
     it('leva os 3 planos ao ponto da medida', async () => {

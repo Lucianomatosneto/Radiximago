@@ -4,16 +4,17 @@
 import { expect, test, type Page } from '@playwright/test'
 import { CALIBRADO, abrir, foto, irParaCorte } from './apoio'
 
-interface Item { uid: string; tipo: string; nome: string; corte: number | null; pontos: number[][]; rotulo: number[] | null; media: number | null }
+interface Item { uid: string; tipo: string; nome: string; texto: string; corte: number | null; pontos: number[][]; rotulo: number[] | null; media: number | null }
 
 async function guardar(page: Page) {
-  const s = { itens: [] as Item[], versao: 0, puts: 0, foraDoAr: false, mmPorPixel: null as number | null, pessoa: 1, respostas: [] as number[], antigas: [] as { id: number; salva_em: string; medidas: Item[] }[] }
+  const s = { itens: [] as Item[], versao: 0, puts: 0, foraDoAr: false, demora: 0, mmPorPixel: null as number | null, pessoa: 1, respostas: [] as number[], antigas: [] as { id: number; salva_em: string; medidas: Item[] }[] }
   const cabecalhos = () => ({
     'access-control-allow-origin': 'http://127.0.0.1:3790', 'access-control-allow-credentials': 'true',
     'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET, PUT, OPTIONS',
   })
   await page.route('**/medidas/serie/**', async (r) => {
     if (s.foraDoAr) return r.abort()
+    if (s.demora && r.request().method() === 'GET') await new Promise((ok) => setTimeout(ok, s.demora))
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cabecalhos() })
     if (r.request().url().endsWith('/versoes')) return r.fulfill({ headers: cabecalhos(), json: { itens: s.antigas } })
     if (r.request().method() === 'PUT') {
@@ -229,9 +230,76 @@ test('medida feita com o exame ainda chegando é gravada junto com as que já ha
   expect(s.itens).toHaveLength(2)
 })
 
-test('série inclinada: o corte da medida é o número que o quadro mostra', async ({ page }) => {
+const seta = async (page: Page, texto: string | null) => {
+  await arrastar(page, /^Seta/, 'axial', [0.2, 0.65], [0.35, 0.8])
+  const campo = page.getByRole('dialog', { name: 'Texto da seta' })
+  await expect(campo).toBeVisible()
+  if (texto === null) return
+  await campo.getByRole('textbox').fill(texto)
+  await campo.getByRole('textbox').press('Enter')
+  await expect(campo).toHaveCount(0)
+}
+
+test('o texto da seta volta com ela', async ({ page }) => {
   const s = await guardar(page)
-  const [cos, sen] = [Math.cos(Math.PI / 9), Math.sin(Math.PI / 9)] // 20 graus
+  await abrir(page)
+  await painelMedidas(page)
+  await seta(page, 'canal')
+  await expect.poll(() => s.itens[0]?.texto).toBe('canal')
+  await page.reload()
+  await painelMedidas(page)
+  await expect(lista(page)).toHaveCount(1, { timeout: 90_000 })
+  await expect(lista(page)).toContainText('canal')
+  await expect(noQuadro(page).filter({ hasText: 'canal' })).toHaveCount(1)
+  await page.waitForTimeout(1000)
+  expect(s.itens[0].texto).toBe('canal')
+})
+
+// a lista chega (rede lenta) ou muda (outra janela) com o campo do texto aberto
+for (const caso of ['lista atrasada', 'outra janela gravou'] as const) {
+  test(`campo do texto da seta aberto e ${caso}: a seta fica, com o texto, e medir continua`, async ({ page }) => {
+    const erros: string[] = []
+    page.on('pageerror', (e) => erros.push(e.message))
+    const s = await guardar(page)
+    await abrir(page)
+    await painelMedidas(page)
+    await arrastar(page, /^Distância/, 'axial', [0.2, 0.2], [0.45, 0.2])
+    await expect.poll(() => s.itens.length).toBe(1)
+    const outra = { ...structuredClone(s.itens[0]), uid: 'outra-janela', nome: 'outra' }
+    if (caso === 'lista atrasada') {
+      s.demora = 9000
+      await page.reload()
+      await painelMedidas(page)
+      await page.waitForTimeout(3500)
+      await seta(page, null)
+      await expect(page.getByText(/^Medidas salvas às/)).toBeVisible({ timeout: 30_000 })
+    } else {
+      // a gravacao e recusada, e a lista juntada so chega com o campo aberto
+      Object.assign(s, { itens: [...s.itens, outra], versao: s.versao + 5, demora: 5000 })
+      await arrastar(page, /^Distância/, 'axial', [0.2, 0.9], [0.45, 0.9])
+      await seta(page, null)
+      const gravacoes = s.puts
+      await expect.poll(() => s.puts, { timeout: 15_000 }).toBeGreaterThan(gravacoes)
+      expect(s.respostas).toContain(409)
+    }
+    await page.waitForTimeout(1000)
+    const campo = page.getByRole('dialog', { name: 'Texto da seta' })
+    await campo.getByRole('textbox').fill('canal')
+    await campo.getByRole('textbox').press('Enter')
+    await expect(campo).toHaveCount(0)
+    const antes = caso === 'lista atrasada' ? 2 : 4
+    await expect(lista(page)).toHaveCount(antes)
+    await expect.poll(() => s.itens.map((i) => i.texto).filter(Boolean)).toEqual(['canal'])
+    await arrastar(page, /^Distância/, 'sagital', [0.2, 0.75], [0.35, 0.65])
+    await expect(lista(page)).toHaveCount(antes + 1)
+    await expect.poll(() => s.itens.length).toBe(antes + 1)
+    expect(erros).toEqual([])
+  })
+}
+
+for (const graus of [20, -35]) test(`série inclinada ${graus}°: o corte da medida é o número que o quadro mostra`, async ({ page }) => {
+  const s = await guardar(page)
+  const [cos, sen] = [Math.cos((graus * Math.PI) / 180), Math.sin((graus * Math.PI) / 180)]
   await page.route('**/dicom-web/**/metadata', async (r) => {
     const cortes = (await (await r.fetch()).json()) as Record<string, { Value: number[] }>[]
     for (const c of cortes) {
@@ -244,16 +312,24 @@ test('série inclinada: o corte da medida é o número que o quadro mostra', asy
   await abrir(page)
   await painelMedidas(page)
   const numeroNoQuadro = async (plano: string) => Number((await page.locator(`[data-plano="${plano}"]`).innerText()).match(/(\d+)\/\d+ ·/)![1])
-  const total = Number(await page.locator('[data-barra-cortes="axial"]').getAttribute('max'))
-  for (const [i, corte] of [Math.round(total * 0.4), Math.round(total * 0.77)].entries()) {
-    await irParaCorte(page, 'axial', corte)
-    await arrastar(page, /^Distância/, 'axial', [0.3, 0.3], [0.6, 0.35])
-    await expect.poll(() => s.itens.length).toBe(i + 1)
-    expect(s.itens.map((m) => m.corte)).toContain(await numeroNoQuadro('axial'))
+  const vistos: string[] = []
+  for (const plano of ['axial', 'sagital', 'coronal'] as const) {
+    const total = Number(await page.locator(`[data-barra-cortes="${plano}"]`).getAttribute('max'))
+    // perto do comeco e do fim e onde o arredondamento errava por um
+    for (const corte of plano === 'coronal' ? [2, 20, 33, 50, 77, 100, 120, total - 1] : [7, Math.round(total * 0.77)]) {
+      await irParaCorte(page, plano, corte)
+      const antes = s.itens.map((m) => m.uid)
+      await arrastar(page, /^Distância/, plano, [0.1, 0.88], [0.25, 0.92])
+      await expect.poll(() => s.itens.length, `${plano} ${corte}`).toBe(antes.length + 1)
+      expect(s.itens.find((m) => !antes.includes(m.uid))!.corte, plano).toBe(await numeroNoQuadro(plano))
+      vistos.push(`${plano} ${corte}`)
+    }
   }
-  await arrastar(page, /^Distância/, 'coronal', [0.2, 0.65], [0.35, 0.75])
-  await expect.poll(() => s.itens.length).toBe(3)
-  const doCoronal = await numeroNoQuadro('coronal')
-  expect(s.itens.map((m) => m.corte)).toContain(doCoronal)
-  console.log(`cortes das medidas: ${s.itens.map((m) => m.corte).join(' ')}`)
+  console.log(`${graus} graus, conferidos: ${vistos.join(', ')}`)
+  const gravadas = s.puts
+  await page.reload()
+  await painelMedidas(page)
+  await expect(lista(page)).toHaveCount(s.itens.length, { timeout: 90_000 })
+  await page.waitForTimeout(1500)
+  expect(s.puts).toBe(gravadas) // so reabrir nao muda numero nenhum
 })

@@ -216,6 +216,9 @@ function fotoReduzida(origem: HTMLCanvasElement): Promise<Blob> {
   return new Promise((ok, falha) => destino.toBlob((b) => (b ? ok(b) : falha(new Error('foto vazia'))), 'image/png'))
 }
 
+/** o motor guarda o texto da seta em `label`; versoes anteriores, em `text` */
+const textoDaSeta = (d?: { text?: string; label?: string }) => d?.label || d?.text || ''
+
 export class Cena {
   private motor: InstanceType<typeof core.RenderingEngine> | null = null
   private volumeId = ''
@@ -324,7 +327,7 @@ export class Cena {
       const n = this.vp(p)?.getCamera()?.viewPlaneNormal
       if (n) this.normaisIniciais[p] = [...n]
     })
-    if (nativo) this.anotarCortesAoAbrir()
+    if (nativo) this.anotarFaixasAoAbrir()
     this.montarFerramentas()
     this.ouvirQuadros()
     this.esquecerMedidas()
@@ -447,12 +450,16 @@ export class Cena {
             this.responderSeta = null
             pronto(texto)
             if (!texto) this.esquecerNoHistorico('') // o motor tira a seta, mas deixava o grupo dela aberto
+            this.terminarTexto()
           }
           this.responderSeta = responder
+          this.textoAberto = { seta: this.uidEmDesenho() }
           this.pedirTextoDaSeta('', responder)
         },
-        changeTextCallback: (dados: { data?: { text?: string } }, _evento: unknown, pronto: (texto: string) => void) =>
-          this.pedirTextoDaSeta(dados?.data?.text ?? '', pronto),
+        changeTextCallback: (dados: { data?: { text?: string; label?: string } }, _evento: unknown, pronto: (texto: string) => void) => {
+          this.textoAberto = {}
+          this.pedirTextoDaSeta(textoDaSeta(dados?.data), (texto) => { pronto(texto); this.terminarTexto() })
+        },
       })
       else planos.addTool(FERRAMENTAS[n])
     })
@@ -523,6 +530,13 @@ export class Cena {
   aoPedirTexto: ((inicial: string, pronto: (texto: string) => void) => void) | null = null
   /** o campo do texto da seta esta aberto: responde uma vez so ('' = sem a seta) */
   private responderSeta: ((texto: string) => void) | null = null
+  /** o campo do texto esta aberto. O motor ja encerrou o desenho, mas a seta nova
+   *  (`seta`) so vale com o texto, e o historico dela so fecha depois da resposta */
+  private textoAberto: { seta?: string } | null = null
+  private terminarTexto() {
+    this.textoAberto = null
+    if (!this.fechada && !this.trocarMedidas()) this.avisarMedidas()
+  }
   private pedirTextoDaSeta(inicial: string, pronto: (texto: string) => void) {
     if (this.aoPedirTexto) this.aoPedirTexto(inicial, pronto)
     else pronto(inicial)
@@ -1907,6 +1921,7 @@ export class Cena {
    *  ou um desenho no meio), com o que estava na tela naquela hora */
   private medidasEmEspera: { itens: MedidaGuardada[]; antes: MedidaGuardada[] } | null = null
   private trocandoMedidas = false
+  private novaTentativa: ReturnType<typeof setTimeout> | null = null
 
   /** ao abrir: o motor ainda lembra as medidas da ultima vez, na escala de entao.
    *  Quem manda agora e o caderno da serie, e o desfazer comeca do zero. */
@@ -1923,12 +1938,18 @@ export class Cena {
 
   /** a medida que esta sendo desenhada agora (ainda nao vale) */
   private uidEmDesenho(): string | undefined {
+    if (this.textoAberto?.seta) return this.textoAberto.seta
+    return this.emUso(true)
+  }
+
+  /** a medida que o mouse esta desenhando ou, sem `soNova`, tambem a que esta arrastando */
+  private emUso(soNova: boolean): string | undefined {
     const grupo = tools.ToolGroupManager.getToolGroup(this.grupoPlanos) as unknown as {
       getToolInstance?: (nome: string) => { editData?: { annotation?: { annotationUID: string }; newAnnotation?: boolean } | null } | undefined
     } | undefined
     for (const nome of MEDIDAS) {
       const e = grupo?.getToolInstance?.(FERRAMENTAS[nome])?.editData
-      if (e?.newAnnotation) return e.annotation?.annotationUID
+      if (e?.annotation && (e.newAnnotation || !soNova)) return e.annotation.annotationUID
     }
     return undefined
   }
@@ -1949,11 +1970,13 @@ export class Cena {
     if (!v || Math.abs(produtoEscalar(normal, reta)) < 0.9999) return null
     let n: number
     if (this.estadoVolume.nativo) {
-      // serie inclinada: os planos nao seguem as linhas e colunas da imagem; conta
-      // a partir do corte com que o quadro abriu
-      const c = this.cortesAoAbrir[plano]
-      if (!c) return null
-      n = Math.round(c.numero + (produtoEscalar(subtrair(mundo, c.ponto), reta) / c.passo) * (produtoEscalar(reta, this.eixos[plano]) < 0 ? -1 : 1))
+      // serie inclinada: os planos nao seguem as linhas e colunas da imagem. A
+      // mesma conta do motor (getImageSliceDataForVolumeViewport), para dar o
+      // numero que o quadro mostra
+      const f = this.faixasAoAbrir[plano]
+      if (!f) return null
+      const i = Math.max(0, Math.min(f.total - 1, Math.floor(((produtoEscalar(mundo, reta) - f.min) / (f.max - f.min)) * f.total)))
+      n = produtoEscalar(reta, this.eixos[plano]) < 0 ? f.total - i : i + 1
     } else {
       const [i, j, k] = indice.map(Math.round)
       n = plano === 'sagital' ? i + 1 : plano === 'coronal' ? j + 1 : this.cortesParaCima() ? k + 1 : v.dimensions[2] - k
@@ -1964,15 +1987,12 @@ export class Cena {
   private direcaoDoQuadro(p: Plano2d): number[] {
     return (this.estadoVolume.nativo && this.normaisIniciais[p]) || this.eixos[p]
   }
-  private cortesAoAbrir: Partial<Record<Plano2d, { numero: number; ponto: number[]; passo: number }>> = {}
-  private anotarCortesAoAbrir() {
+  private faixasAoAbrir: Partial<Record<Plano2d, { min: number; max: number; total: number }>> = {}
+  private anotarFaixasAoAbrir() {
     PLANOS_2D.forEach((p) => {
-      const v = this.vp(p)
-      const cam = v?.getCamera()
-      const q = this.quadroDosCortes(p)
-      if (!v || !cam || !q) return
-      const passo = core.utilities.getTargetVolumeAndSpacingInNormalDir?.(v as never, cam as never)?.spacingInNormalDirection
-      if (passo) this.cortesAoAbrir[p] = { numero: q.numero, ponto: [...cam.focalPoint], passo }
+      const total = this.quadroDosCortes(p)?.total
+      const faixa = core.utilities.getVolumeSliceRangeInfo?.(this.vp(p) as never, this.volumeId)?.sliceRange
+      if (total && faixa && faixa.max > faixa.min) this.faixasAoAbrir[p] = { min: faixa.min, max: faixa.max, total }
     })
   }
 
@@ -2004,7 +2024,7 @@ export class Cena {
       const media = Object.values(a.data.cachedStats ?? {})[0]?.mean
       return [{
         uid: a.annotationUID, tipo, nome: '', plano, corte: this.corteDoPonto(plano, pontos[0], points[0], Array.from(normal)), pontos,
-        normal: arredondar(normal, 6), cima: arredondar(cima, 6), texto: tipo === 'seta' ? (a.data.text ?? '').slice(0, 80) : '',
+        normal: arredondar(normal, 6), cima: arredondar(cima, 6), texto: tipo === 'seta' ? textoDaSeta(a.data).slice(0, 80) : '',
         rotulo: textBox?.hasMoved && textBox.worldPosition ? naImagem(textBox.worldPosition) : null,
         media: (tipo === 'area' || tipo === 'retangulo') && typeof media === 'number' && Number.isFinite(media) ? Math.round(media * 100) / 100 : null,
       }]
@@ -2025,7 +2045,12 @@ export class Cena {
   private trocarMedidas(): boolean {
     const dados = this.volumeAberto()?.imageData
     const el = this.elementos.axial
-    if (!this.medidasEmEspera || !this.estadoVolume.carregado || !dados || !el || this.uidEmDesenho()) return false
+    if (this.fechada || !this.medidasEmEspera || !this.estadoVolume.carregado || !dados || !el) return false
+    if (this.textoAberto || this.emUso(false)) {
+      // trocar agora apagaria o que esta na mao da pessoa: tenta de novo logo
+      this.novaTentativa ??= setTimeout(() => { this.novaTentativa = null; this.trocarMedidas() }, 300)
+      return false
+    }
     const itens = this.medidasParaGuardar() ?? this.medidasEmEspera.itens
     this.medidasEmEspera = null
     const FrameOfReferenceUID = (this.vp('axial') as unknown as { getFrameOfReferenceUID?: () => string } | null)?.getFrameOfReferenceUID?.()
@@ -2044,7 +2069,7 @@ export class Cena {
             viewPlaneNormal: m.normal, viewUp: m.cima, cameraFocalPoint: pontos[0],
           },
           data: {
-            text: m.texto, label: '',
+            text: '', label: m.texto,
             handles: {
               points: pontos, activeHandleIndex: null, arrowFirst: true,
               textBox: {
@@ -2091,7 +2116,7 @@ export class Cena {
       annotationUID: string
       metadata: { toolName: string; viewportId?: string; FrameOfReferenceUID?: string; viewPlaneNormal?: ArrayLike<number>; viewUp?: ArrayLike<number> }
       data: {
-        cachedStats?: Record<string, Record<string, number | string | undefined>>; text?: string
+        cachedStats?: Record<string, Record<string, number | string | undefined>>; text?: string; label?: string
         handles?: { points?: number[][]; textBox?: { hasMoved?: boolean; worldPosition?: number[] } }
       }
     }[]
@@ -2127,7 +2152,7 @@ export class Cena {
             ? (this.escala.emHu ? `${Math.round(media)} HU` : `≈ ${Math.round(paraHu(this.escala, media))} HU`)
             : '—'
           texto = textoArea(stats.area as number | undefined, mediaTexto, sem, this.marca())
-        } else if (tipo === 'seta') texto = a.data.text ?? ''
+        } else if (tipo === 'seta') texto = textoDaSeta(a.data)
         const valorMm = tipo === 'distancia' && typeof stats.length === 'number' && Number.isFinite(stats.length) ? stats.length : undefined
         return { uid: a.annotationUID, tipo, plano: this.planoDaMedida(a.metadata), texto, valorMm, ...(cortes.has(a.annotationUID) && { corte: cortes.get(a.annotationUID) }) }
       })

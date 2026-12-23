@@ -191,6 +191,22 @@ describe('caderno', () => {
     expect(JSON.stringify(servidor.corpos)).not.toContain('segredo')
   })
 
+  it('resposta atrasada da pessoa anterior, com a serie ja reaberta por outra: nao aparece', async () => {
+    const normal = fetch
+    let soltar = (_r: Response) => {}
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((ok) => { soltar = ok })))
+    const c = cadernoDaSerie('1.2')
+    c.abrir(vi.fn())()
+    vi.stubGlobal('fetch', normal)
+    const aoTrocar = vi.fn()
+    c.abrir(aoTrocar)
+    soltar(resposta(200, { autor: 'Ana', autor_id: 7, itens: [m('da-ana')], versao: 1, salva_em: null }))
+    Object.assign(servidor, { autor_id: 8 })
+    await passar()
+    expect(aoTrocar.mock.calls.flatMap((x) => uids(x[0]))).toEqual([])
+    expect(c.estado).toBe('salvo')
+  })
+
   it('a sessao trocou de pessoa com o exame aberto: a lista na tela e trocada, mesmo que a nova nao tenha nada', async () => {
     const c = cadernoDaSerie('1.2')
     const aoTrocar = vi.fn()
