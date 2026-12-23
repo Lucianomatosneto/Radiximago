@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "medida na copia igual a da serie calibrada; teste automatico"
@@ -37,6 +37,11 @@
       "quando": "2026-12-23T06:14:38+00:00",
       "quem": "Rodada Workstation 2026-12-23 00h",
       "o_que": "em_testes: reproduzido e corrigido; servidor 150 pertinentes"
+    },
+    {
+      "quando": "2026-12-23T06:14:40+00:00",
+      "quem": "Rodada Workstation 2026-12-23 00h",
+      "o_que": "em_revisao: revisao separada pedida, sha 2e8b67c9"
     }
   ]
 }
