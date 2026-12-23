@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "a Estacao mostra a versao realmente publicada",
     "sem a informacao, diz que nao sabe, em vez de mostrar numero velho"
   ],
   "responsavel": "Rodada Workstation 2026-12-23 04h",
-  "reservada_em": "2026-12-23T18:47:52+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -33,6 +33,11 @@
       "quando": "2026-12-23T18:47:52+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-23T18:57:03+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_testes: telas 2564; script rodado em PowerShell 7 com docker falso, 5 casos"
     }
   ]
 }
