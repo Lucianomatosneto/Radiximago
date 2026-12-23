@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "qualidade",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "passa em 30 repeticoes seguidas"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 677,
-  "evidencias": [],
+  "evidencias": [
+    "PR 677, 30 repeticoes, 7 verificacoes verdes, revisao aprovada"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-23T13:12:35+00:00",
       "quem": "Coordenadora 23/12",
       "o_que": "em_revisao: revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-23T14:42:29+00:00",
+      "quem": "Coordenadora 23/12",
+      "o_que": "concluida: integrada; so testes, nada a publicar"
     }
   ]
 }
