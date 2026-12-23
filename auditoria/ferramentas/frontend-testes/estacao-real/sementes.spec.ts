@@ -100,7 +100,6 @@ test('sementes: a tela responde durante a conta, e o resultado é o mesmo da con
   expect(novo.avisou).toBe(true)
   const antigo = await crescer(await context.newPage(), false)
   expect(novo.mascara).toBe(antigo.mascara)
-  // a mesma maquina, a mesma conta: antes a tela parava a conta inteira. O que vem
-  // depois da conta (desenhar e gravar) vale para as duas e fica so no registro
-  expect(novo.naConta).toBeLessThan(antigo.parada / 2)
+  // a mesma maquina, a mesma conta: antes a tela parava a conta inteira.
+  expect(novo.parada).toBeLessThan(antigo.parada / 2)
 })
