@@ -118,7 +118,7 @@ describe('levarAoVizinho', () => {
     const cinza = Uint8Array.from(m, (v) => (v ? 180 : 40))
     const inicio = performance.now()
     const levada = levarAoVizinho(cinza, m, cinza, L, L)!
-    // o metodo antigo levava de 14 a 39 s; a maquina do GitHub, cheia, ja levou 3,2 s aqui (RDX-020)
+    // o metodo antigo levava de 14 a 39 s; no GitHub este ja levou de 3,2 a 4,5 s (RDX-020)
     expect(performance.now() - inicio).toBeLessThan(8000)
     expect(dice(levada, m)).toBeGreaterThanOrEqual(0.999)
   })
