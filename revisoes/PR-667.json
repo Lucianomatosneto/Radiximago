@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 667,
+    "sha": "2e8b67c9c574d2dae0c5ed47c216b9ee998dffee",
+    "autor": "Rodada Workstation 2026-12-23 00h",
+    "revisor": "Revisor separado PR 667",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atendido para pixel quadrado e para arquivo sem PixelSpacing: gerei recortes pela rota /pasta/recorte-cortes com calibração gravada no banco e comparei PixelSpacing, posição, espessura e distância entre cortes com aplicarCalibracao() real da Estação; diferença menor que 0,000002 mm. Com pixel não quadrado a cópia difere da Estação (achado 1), por divergência que já existia entre servidor e tela.",
+      "arquitetura": "fator_da_calibracao dá o mesmo fator que geometria() (executado com pixel quadrado e não quadrado). As duas rotas que clonam cortes usam a mesma gravar_na_escala. Panorâmica, canal, MPR e reformatação já gravam a escala calibrada; rotação, ângulos e filme não gravam escala (lido em router.py, dicom_derivado.py e pasta_router.py).",
+      "seguranca": "Nenhuma rota ou permissão nova. A cópia continua no estudo privado do dono; a nota gravada traz só o tamanho do pixel, sem nome de quem calibrou. A série original não é regravada.",
+      "desempenho": "Uma consulta de calibração por recorte (só no primeiro corte) e contas simples por corte; na cópia por estrutura reaproveita g.fator, sem consulta nova.",
+      "qualidade": "Valores arredondados em 6 casas; reli os arquivos do recorte com validação estrita do pydicom e nenhum decimal passou de 16 caracteres. A escala não é aplicada duas vezes: a cópia não tem calibração própria, calibrar a cópia responde 404 e série da pasta não serve de origem para outra cópia. SliceLocation fica na escala antiga (achado 2).",
+      "testes": "Retirei cada chamada de gravar_na_escala e os testes falharam (1 no recorte, 2 nas cópias por estrutura); sem escalar a posição, 3 falharam. Não falham ao retirar SpacingBetweenSlices nem ao trocar o índice do PixelSpacing (achado 3). 190 testes pertinentes do servidor passaram.",
+      "regressoes": "Série sem calibração sai com a mesma escala e a mesma descrição de antes (executado). A marca da RDX-068 na cópia: 'não se sabe' com origem calibrada, 'não calibrado' com origem nunca calibrada. Prancha e filme leem o PixelSpacing da própria cópia, agora calibrado (lido)."
+    },
+    "achados": [
+      "1. Pixel não quadrado: a Estação divide por PixelSpacing[0] (calibracao.ts) e o servidor por PixelSpacing[1] (fonte.py). Com arquivo 0,5 x 0,4 mm e calibração 0,8 mm, a Estação mostra 0,8 x 0,64 na original e a cópia sai 1,0 x 0,8 (25% de diferença). O volume da Estação usa a coluna como primeiro espaçamento, então o valor calibrado pela linha é o da coluna e o lado do servidor parece o correto. A divergência é anterior ao PR e incomum em tomografia; o comentário 'a mesma regra da Estacao' não vale nesse caso. Recomendo tarefa própria para corrigir calibracao.ts.",
+      "2. SliceLocation não é escalado: na cópia calibrada ele fica na escala do arquivo, enquanto a posição do corte muda. O Radix não lê esse campo, mas outro programa pode ler. FrameOfReferenceUID também continua o da original, embora as coordenadas tenham mudado de escala.",
+      "3. Faltam testes para SpacingBetweenSlices e para pixel não quadrado: alterar esses pontos no código não derruba nenhum teste.",
+      "4. Se o curador desfizer a calibração da original, a cópia já calibrada passa a ser marcada 'não calibrado' (executado). Se ele recalibrar, a cópia guarda a escala antiga e a tela não avisa.",
+      "5. Cópias feitas antes desta correção seguem na escala do arquivo e a tela não avisa, porque a marca fica em 'não se sabe'. O PR declara que precisam ser geradas de novo."
+    ],
+    "quando": "2026-12-23T06:22:32+00:00"
+  }
+]
