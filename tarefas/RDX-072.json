@@ -1,0 +1,27 @@
+{
+  "id": "RDX-072",
+  "titulo": "Pintura pessoal nao gira nem recorta com a radiografia",
+  "descricao": "Achado ao fazer a RDX-030, lido no codigo, ainda nao reproduzido. substituir_instancia._ajustar_marcacoes gira a pintura da ficha, mas nao a pessoal: depois de girar ou recortar a imagem, a pintura pessoal fica fora do lugar. Confirmar com teste antes de mudar.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "girar e recortar levam a pintura pessoal junto; teste automatico"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T07:49:16+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
