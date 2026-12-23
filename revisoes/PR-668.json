@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 668,
+    "sha": "8e9751feb2c13d3d22fd57c0714ee45aede6cf36",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 668)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atende: o teste de pintar, soltar, sair, entrar e reabrir 5 vezes passou com a mesma pintura e o mesmo número de ficha; apagar a ficha direto no banco, ou com zerar_curadorias.py aplicado em banco descartável, deixou a pintura guardada, e a ficha nova do exame a recebeu; a migração só acrescenta colunas, índices e ligação, e afrouxa a obrigatoriedade da ficha.",
+      "arquitetura": "Li o diff inteiro e as buscas por SegmentacaoPessoal no backend, nos roteiros e nas telas: a regra do exame está num só lugar (minhas_neste_exame e religar_ao_exame), é usada em listar, criar, publicar, totais e 3D/volume, e segue o critério de exame em volume já existente; a comparação automática entre modelo e banco migrado não apontou diferença nessa tabela.",
+      "seguranca": "Testei com dois curadores pintando o mesmo exame, antes e depois de a ficha ser apagada: cada um só listou a própria pintura, e alterar, apagar ou publicar a do outro deu 404; o filtro por dono continua em todas as consultas alteradas, e a mudança não toca na anonimização nem inclui senha ou dado pessoal.",
+      "desempenho": "Com 40.000 pinturas em banco descartável, a migração levou cerca de 1,3 s e uma consulta equivalente à nova regra usou os índices (0,14 ms no plano de execução).",
+      "qualidade": "O código é curto e explica os motivos; a data de alteração da pintura não muda ao religar (conferido no meu teste); a volta da migração trata e avisa o caso de pintura que ficou sem ficha.",
+      "testes": "A suíte do servidor passou no meu banco (1737 passaram, 2 pulados). Com o código e a migração antigos, falham os testes de apagar a ficha, de ficha em outro corte e de ida e volta da migração; os de 5 reaberturas e de radiografias da mesma série já passavam e servem de proteção contra regressão. Meus 21 testes extras passaram, incluindo 15 rodadas de pintar e soltar ao mesmo tempo.",
+      "regressoes": "Os testes antigos de pintura passaram com o código antigo sobre o banco novo (30), e os da pintura pessoal também após a volta parcial (12); ida e volta com 40.000 pinturas manteve quantidade, dono, ficha e data. Nenhum arquivo de tela mudou; não executei os testes de tela."
+    },
+    "achados": [
+      "Menor: se a mesma tomografia já tiver fichas em dois cortes, com a mesma estrutura pintada no mesmo corte nas duas, as duas pinturas aparecem juntas, e publicar copia as duas. Nada se perde. Convém contar esses casos antes de publicar.",
+      "Menor: criar ficha por outro corte da mesma tomografia cria uma segunda ficha (regra anterior ao PR). A segunda, não salva, pode ser apagada ao sair e mudar de número. A pintura não se perde.",
+      "Menor: o teste das 5 reaberturas não falha sem esta mudança, porque o PR 657 já garantia esse comportamento; a prova está nos outros três.",
+      "Menor: enquanto o exame estiver sem ficha, a pintura não aparece em nenhuma tela até a próxima ficha ser criada.",
+      "Menor: alterar uma pintura sem ficha devolve curation_id vazio, e o tipo na tela declara número. Sem uso encontrado nos componentes de pintura."
+    ],
+    "quando": "2026-12-23T07:57:46+00:00"
+  }
+]
