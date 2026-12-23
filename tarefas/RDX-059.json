@@ -5,7 +5,7 @@
   "prioridade": "P0",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "em 10 saidas durante o salvamento, nas duas telas e com rede lenta, nenhum traco se perde sem aviso; teste automatico"
@@ -82,6 +82,11 @@
       "quando": "2026-12-23T00:53:30+00:00",
       "quem": "Rodada Workstation 2026-12-22 20h",
       "o_que": "em_testes: 2 pontos da 3a revisao corrigidos, com testes"
+    },
+    {
+      "quando": "2026-12-23T00:53:32+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "em_revisao: quarta revisao pedida"
     }
   ]
 }
