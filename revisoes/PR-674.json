@@ -48,5 +48,30 @@
       "Mensagem de falha ao gravar junta duas frases sem ponto quando o texto do servidor não termina com ponto."
     ],
     "quando": "2026-12-23T12:43:02+00:00"
+  },
+  {
+    "pr": 674,
+    "sha": "c56af77b5698ee7dcaaf06446e9eddcc78ffe099",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 674)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "No exame sintético, com a normalização real do servidor e 36 posições de partida nos três planos (pontas da esfera e do cilindro incluídas), todo corte propagado deu Dice de 0,93 ou mais; nos 9 exames em que dente, esmalte ou implante acaba em osso ou gengiva, com 3 ruídos cada, a propagação parou nos 27; corte já pintado não é alterado e a tela pede a revisão de cada corte.",
+      "arquitetura": "Li a diferença para e3446f44: a regra do fim da estrutura e a segunda tentativa ficam dentro de levarAoVizinho, função pura, reaproveitando ajustarBorda e dilatar.",
+      "seguranca": "Li a diferença desde a base: só telas, textos nos 4 idiomas, testes e README; nenhuma rota, permissão ou dado novo.",
+      "desempenho": "Medi em 1024 x 1024, com raios de 100 a 480: 0,23 a 0,31 s por corte, e cerca de 0,4 s quando a estrutura acaba e há segunda tentativa; o método original levava de 14 a 39 s nos raios 100 e 300.",
+      "qualidade": "O contraste voltou a ser medido dentro de cada corte, com o motivo escrito no código; li a junção das frases na falha ao gravar, que agora põe o ponto; as 8 situações de falha na tela foram simuladas na versão e3446f44 e só essa junção mudou desde então.",
+      "testes": "Rodei 145 testes dos 4 arquivos de pintura e passam; com o algoritmo de e3446f44, falham os 3 novos do fim da estrutura e o de crescimento rápido, que agora exige Dice de 0,85.",
+      "regressoes": "Comparei as três versões em 104 imagens artificiais minhas: em relação a e3446f44 nada piorou, salvo um canal de 4 pixels andando 2 por corte, que já dava 0,39 e agora para; crescimento de 4 a 6 pixels por corte subiu para 0,99; tsc sem erros."
+    },
+    "achados": [
+      "Limite a registrar no README: se a estrutura acaba e sobra em volta dela uma camada fina do mesmo tom, solta no meio de algo bem mais escuro, a segunda tentativa a toma por crescimento e pinta a camada nos 2 cortes. Aconteceu com camada de 3 a 6 pixels em toda a volta, e com faixa de osso de 2 a 6 pixels de cada lado encostada direto no ar; a versão 5ba02e0e parava na maioria desses casos. Com gengiva ao lado da faixa de osso, a propagação parou em todos.",
+      "Sugestão não testada para esse limite: conferir se a borda achada na segunda tentativa já existia no mesmo lugar no corte de origem; se existia, é a camada de fora, não crescimento.",
+      "Se a estrutura acaba em cima da divisa entre osso e ar, as três versões continuam pintando.",
+      "Limites já aceitos e confirmados: esmalte sozinho em anel de 3 pixels andando 1 por corte (0,89 a 0,91); parte fina separada que acaba antes da larga continua pintada (0,67 e 0,61); encolher 4 pixels por corte (0,82 e 0,59); canal de 2 pixels andando 1 (0,78).",
+      "O README ainda não cita o anel de esmalte fino, e o PR ainda diz 15 testes novos; agora são 18.",
+      "Não verificado: tomografia real e bancada. As verificações do GitHub para este commit ainda não tinham terminado quando consultei."
+    ],
+    "quando": "2026-12-23T12:56:44+00:00"
   }
 ]
