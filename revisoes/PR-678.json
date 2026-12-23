@@ -1,0 +1,29 @@
+[
+  {
+    "pr": 678,
+    "sha": "7a99962cb8e2693115d77758b81869210f4fe13b",
+    "autor": "Coordenadora 23/12",
+    "revisor": "Agente revisor separado (PR 678)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Simulou queda com servidor local e gh falso: abre um aviso, nao repete, fecha na volta.",
+      "arquitetura": "Script e workflow proprios, como os existentes, sem dependencia nova.",
+      "seguranca": "issues: write so no trabalho agendado; em PR o token so le; sem segredo.",
+      "desempenho": "2 pedidos leves a cada 15 min; pior caso 385 s, abaixo do limite de 10 min.",
+      "qualidade": "Ruff limpo; falha do gh deixa o trabalho vermelho, mas sem motivo no registro.",
+      "testes": "10 passam; 6 de 8 alteracoes propositais derrubam testes.",
+      "regressoes": "So arquivos novos e uma linha no README; uma falha de tempo em teste de tela sem relacao."
+    },
+    "achados": [
+      "Mostrar o motivo quando o gh falhar.",
+      "Fechar antes de comentar.",
+      "So olha o codigo HTTP: banco ou Orthanc parados contam como no ar; vale tarefa propria.",
+      "429 conta como queda.",
+      "HTTPException nao tratada.",
+      "Textos sem acento.",
+      "Agendamento para apos 60 dias sem atividade.",
+      "Aviso publico descreve onde a producao roda."
+    ],
+    "quando": "2026-12-23T13:43:55+00:00"
+  }
+]
