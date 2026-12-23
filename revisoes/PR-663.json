@@ -27,5 +27,32 @@
       "Executado: npm ci, tsc, suíte completa, 5 testes próprios, comparação com redesign-ui, retirada de 9 partes, e Chromium em tema claro e escuro, em 1278 x 808 e 800 x 600, com página temporária e servidor simulado. Textos lidos nos 4 idiomas, sem erro encontrado; tela vista só em português. Não verificado: servidor real, tela completa da Curadoria ou da Estação, leitor de tela, celular, lentidão do salvamento (RDX-065)."
     ],
     "quando": "2026-12-23T01:35:37+00:00"
+  },
+  {
+    "pr": 663,
+    "sha": "38f6fc1e478d296f0bbca0fb579255a9d4b9124c",
+    "autor": "Rodada Workstation 2026-12-22 20h",
+    "revisor": "Revisor separado PR 663",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "RDX-062 continua atendida e os dois impedimentos da 1ª revisão foram corrigidos. RDX-061 ainda não: há dois caminhos em que o traço vai para a estrutura selecionada antes (achados 1 e 2).",
+      "arquitetura": "Guardar as criações em andamento em pinturaPendente.ts, por camada, exame e corte, segue o padrão que a fila já usa. Sem dependência nova.",
+      "seguranca": "Lido o diff: não muda acesso, servidor, anonimização nem o que fica guardado no navegador (as criações ficam só na memória). O risco é de integridade: traço na estrutura errada.",
+      "desempenho": "Um conjunto pequeno em memória e uma recarga a mais só quando a criação termina após troca de corte. Lido no código; não foi medido.",
+      "qualidade": "Código claro. Porém o aviso de fim de criação informa a falha (id nulo) e o pintor a ignora: depois de trocar de corte, a pessoa não fica sabendo que a estrutura não foi criada.",
+      "testes": "Retirei 5 partes do código novo, uma por vez: 4 fazem teste falhar; pedir confirmação ao sair durante a criação não tem teste. Faltam testes para lista lenta e para falha após troca de corte. Suíte completa: 2410 passaram; tsc sem erros.",
+      "regressoes": "Com a lista de estruturas ainda carregando, criar e pintar grava na estrutura antiga; em redesign-ui o mesmo teste grava na nova (achado 1). Isso já existia no commit anterior deste PR e não foi visto na 1ª revisão."
+    },
+    "achados": [
+      "IMPEDE 1 (regressão; setAtivoId dentro de carregar, em PintorSegmentacao.tsx): criar antes de a lista chegar. Repetir: imagem aberta e lista de estruturas lenta (3 s); o botão Criar já aceita clique; criar 'Dente' com resposta rápida; 'Dente' fica selecionada; chega a lista antiga, pedida antes da criação; a seleção pula para 'Osso' e 'Dente' some da lista; pintar. O traço é gravado em 'Osso'. Repetido no Vitest (radiografia) e no Chromium (tomografia, ao trocar de corte). Em redesign-ui o teste grava na nova. Conserto sugerido: não aceitar uma lista pedida antes do fim de uma criação (pedir de novo, como já é feito com contadorDeSalvas), ou só liberar Criar com a lista carregada. Incluir teste.",
+      "IMPEDE 2 (requisito; já existia antes do PR): a criação falha depois de trocar de corte e voltar. Repetir: tomografia, corte 10, 'Osso' selecionada; Criar com resposta atrasada; ir ao 11 e voltar ao 10; a resposta chega com erro 500; pintar. O aviso 'Criando a estrutura…' some, nenhuma mensagem de erro aparece e o traço é gravado em 'Osso'. A causa é ouvirCriacao ignorar id nulo. Conserto sugerido: mostrar o erro nesse caso. Incluir teste.",
+      "Menor: se a criação termina com a pessoa no corte 11, ao voltar ao 10 a selecionada é 'Osso', e não a estrutura recém-criada; o traço vai para 'Osso'. A tela mostra 'Osso' como selecionada, e isso segue a regra de continuar na mesma estrutura, por isso não reprova sozinho. Vale selecionar a nova na primeira volta.",
+      "Bancada: o prazo maior não esconde uma deformação permanente, porque a exigência é a mesma e o teste ainda falharia após 40 s. Ele deixa de acusar demora: no Chromium desta máquina, ao mudar o tamanho da janela, a imagem ficou esticada (até 22%) por 1 a 2 segundos antes de se corrigir. Na execução 51207644489, de outro PR, o teste viu 12% de deformação ao fim de 8 s. Sugiro uma tarefa própria para esconder ou redesenhar o quadro durante o ajuste.",
+      "Bancada, desistência após 120 quadros em redimensionar(): depois disso o pedido é feito uma única vez, e o código não confere se foi aceito. Forcei a desistência com 2 quadros em vez de 120 e a imagem se corrigiu do mesmo jeito nas 4 mudanças de janela testadas. Não consegui repetir uma deformação permanente, mas isso não prova que ela não exista em servidor lento.",
+      "Bancada: a verificação passou neste commit, mas com tempos iguais aos das execuções que já passavam com o prazo antigo. O caso do servidor lento, que motivou a mudança, ainda não foi demonstrado. A mudança de prazo também não pertence às tarefas deste PR.",
+      "Conferido e corrigido desde a 1ª revisão: nomes repetidos, troca de corte durante a criação, mensagem 'Escolha ao lado' legível no tema claro e faixa 'Criando' em sky-700. Continuam os menores: o indicador recebe o clique, pode cobrir mensagens em janela de 800 e não foi testado com leitor de tela.",
+      "Executado: npm ci, tsc, suíte completa; meus casos A, A2, B, C, D (passaram) e E, F, G (falharam), também contra redesign-ui; retirada de 5 partes; Chromium nos temas claro e escuro em 1278 x 808 com servidor simulado; bancada da Estação completa (6 testes passaram) e medição do tempo deformado. Só lido: pinturaPendente.ts inteiro, redimensionar() e os registros das execuções no GitHub. Não verificado: servidor real, telas completas da Curadoria e da Estação com pintura, leitor de tela, celular e servidor lento de verdade."
+    ],
+    "quando": "2026-12-23T02:20:35+00:00"
   }
 ]
