@@ -10,7 +10,8 @@ import CenaLogin from '../../components/login/CenaLogin'
 import type { ControleCena } from '../../components/login/motorCenaLogin'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
 import { paginaInicial } from '../../lib/navegacao'
-import { esquecerSessao } from '../../lib/sessao'
+import { enderecoQueGuardaSessao, type EnderecoPublicado } from '../../lib/enderecoPublicado'
+import { esquecerSessao, obterSessaoAtual } from '../../lib/sessao'
 import {
   CadastroAplicativo,
   CampoCodigo,
@@ -71,6 +72,9 @@ export default function LoginPage() {
     if (busca.get('termo') === 'recusado') setErro(t('termoRecusado'))
     if (busca.get('termos') === 'recusados') setErro(t('termosRecusados'))
   }, [t])
+  // aberta por um endereco que nao guarda o login (ex.: localhost com o Radix publicado)
+  const [enderecoCerto, setEnderecoCerto] = useState<EnderecoPublicado | null>(null)
+  useEffect(() => setEnderecoCerto(enderecoQueGuardaSessao(API, window.location)), [])
   const [carregando, setCarregando] = useState(false)
   const tSF = useTranslations('SegundoFator')
   const [etapa, setEtapa] = useState<EtapaSegundoFator | null>(null)
@@ -80,9 +84,18 @@ export default function LoginPage() {
   const [codigosTrocados, setCodigosTrocados] = useState(false)
   const [perfilFinal, setPerfilFinal] = useState('')
 
-  function irParaInicio(perfil: string) {
+  async function irParaInicio(perfil: string) {
     // acabou de entrar: a sessao mudou sem recarregar a pagina (D-8, 07/12/2026)
     esquecerSessao()
+    // RDX-058: o servidor aceitou, mas o navegador guardou a sessao? Se nao
+    // guardou, a proxima tela mandaria de volta para ca sem explicar nada.
+    // (A resposta valida e reaproveitada pela proxima tela; falta de conexao
+    // nao prende ninguem aqui: a proxima tela sabe tratar.)
+    if ((await obterSessaoAtual()).estado === 'invalida') {
+      setCodigosRecuperacao(null)
+      voltarAoInicio(t('erroSessaoNaoGuardada'))
+      return
+    }
     // Etapa E (08/11/2026): o link do e-mail (ex.: prancha recebida) pede o
     // login e depois VOLTA para onde a pessoa queria ir - so caminhos deste
     // proprio site (comecam com "/" e nunca "//"), nunca outro endereco.
@@ -169,7 +182,7 @@ export default function LoginPage() {
         setCodigosRecuperacao(dados.codigos_recuperacao)
         return
       }
-      irParaInicio(dados.perfil)
+      await irParaInicio(dados.perfil)
     } catch {
       setErro(tSF('erroGenerico'))
     } finally {
@@ -242,7 +255,7 @@ export default function LoginPage() {
         if (dados.segundo_fator === 'cadastro') await iniciarCadastro(dados.desafio)
         return
       }
-      irParaInicio(dados.perfil)
+      await irParaInicio(dados.perfil)
     } catch {
       setErro(t('erroGenerico'))
     } finally {
@@ -339,6 +352,12 @@ export default function LoginPage() {
             </form>
           ) : (
           <form method="post" onSubmit={handleSubmit} noValidate className="mt-8 flex max-w-[540px] flex-col gap-4 lg:mt-10">
+              {enderecoCerto && (
+                <p className="rounded-md border border-amber-300/40 bg-amber-950/80 px-3 py-2 text-sm text-amber-100" role="status">
+                  {t('avisoEndereco')}{' '}
+                  <a href={enderecoCerto.link} className="font-semibold text-white underline">{t('irParaEndereco', { endereco: enderecoCerto.nome })}</a>
+                </p>
+              )}
               {/* 18/12/2026: e-mail e senha LADO A LADO numa CAIXA com HOLOFOTE,
                   igual as telas de busca/curadoria - cartao com borda + campos em
                   caixa; o campo em foco acende em teal e o outro apaga */}

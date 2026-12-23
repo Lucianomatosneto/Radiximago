@@ -13,6 +13,7 @@ import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import LoginPage from '../../../../frontend/src/app/login/page'
+import { enderecoQueGuardaSessao } from '../../../../frontend/src/lib/enderecoPublicado'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
 const roteador = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }))
@@ -35,9 +36,11 @@ vi.mock('../../../../frontend/src/components/login/CenaLogin', () => ({
 }))
 
 const LOGIN = 'POST /auth/login'
+const EU = 'GET /auth/me'
 function abrir(rotas: Record<string, Rota>, busca = '') {
   window.history.replaceState(null, '', `/login${busca}`)
-  const servidor = servidorFalso(rotas)
+  // depois de entrar, a tela confere se o navegador guardou a sessao (RDX-058)
+  const servidor = servidorFalso({ [EU]: { corpo: { id: 1, nome: 'Pessoa de teste', email: 'aluno@exemplo.test', perfil: 'estudante', foto_perfil_url: null } }, ...rotas })
   montarTela(<LoginPage />)
   return servidor
 }
@@ -71,7 +74,7 @@ describe('entrar com e-mail e senha', () => {
     const servidor = abrir({ [LOGIN]: { corpo: { perfil: 'estudante' } } })
     await entrar(usuario, '  aluno@exemplo.test ')
     await waitFor(() => expect(roteador.push).toHaveBeenCalledWith('/banco-imagens'))
-    expect(servidor.pedidos).toEqual([
+    expect(servidor.alteracoes()).toEqual([
       { metodo: 'POST', caminho: '/auth/login', corpo: { username: 'aluno@exemplo.test', password: 'senha-de-teste' } },
     ])
   })
@@ -164,7 +167,7 @@ describe('login em duas etapas: codigo do aplicativo', () => {
     const usuario = userEvent.setup()
     const servidor = await ateOCodigo(usuario, { corpo: { perfil: 'professor' } })
     await waitFor(() => expect(roteador.push).toHaveBeenCalledWith('/banco-imagens'))
-    expect(servidor.pedidos.at(-1)).toEqual({ metodo: 'POST', caminho: '/auth/login/segundo-fator', corpo: { desafio: 'desafio-teste', codigo: '123456' } })
+    expect(servidor.alteracoes().at(-1)).toEqual({ metodo: 'POST', caminho: '/auth/login/segundo-fator', corpo: { desafio: 'desafio-teste', codigo: '123456' } })
   })
 
   it('codigo errado: avisa e limpa o campo', async () => {
@@ -228,7 +231,7 @@ describe('login em duas etapas: primeiro cadastro do aplicativo', () => {
     expect(screen.getByText(/seus códigos de recuperação antigos foram substituídos/)).toBeTruthy()
     expect(roteador.push).not.toHaveBeenCalled()
     await usuario.click(screen.getByRole('button', { name: 'Já guardei, continuar' }))
-    expect(roteador.push).toHaveBeenCalledWith('/banco-imagens')
+    await waitFor(() => expect(roteador.push).toHaveBeenCalledWith('/banco-imagens'))
   })
 
   it.each([
@@ -241,6 +244,78 @@ describe('login em duas etapas: primeiro cadastro do aplicativo', () => {
     await entrar(usuario)
     expect((await alerta()).textContent).toBe(mensagem)
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy()
+  })
+})
+
+describe('endereco que nao guarda a sessao (RDX-058)', () => {
+  const NAO_GUARDOU = 'Seu login foi aceito, mas este navegador não guardou a sessão. Entre pelo endereço oficial do Rádix Imago e confira se os cookies estão permitidos.'
+
+  // no teste a pagina esta em localhost e a API em api.teste: o caso de 22/12
+  it('avisa antes de digitar e leva ao endereco publicado, no mesmo caminho', () => {
+    abrir({}, '?volta=/pesquisa')
+    expect(screen.getByRole('status').textContent).toContain('Este endereço não guarda o seu login')
+    expect(screen.getByRole('link', { name: 'Entrar por app.teste' }).getAttribute('href')).toBe('http://app.teste/login?volta=/pesquisa')
+  })
+
+  it('senha aceita e sessao nao guardada: explica, em vez de mandar para uma tela que volta ao login', async () => {
+    const usuario = userEvent.setup()
+    abrir({ [LOGIN]: { corpo: { perfil: 'estudante' } }, [EU]: { status: 401 } })
+    await entrar(usuario)
+    expect((await alerta()).textContent).toBe(NAO_GUARDOU)
+    expect(roteador.push).not.toHaveBeenCalled()
+    expect((screen.getByRole('button', { name: 'Entrar' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('codigo das duas etapas aceito e sessao nao guardada: volta ao e-mail e senha com a explicacao', async () => {
+    const usuario = userEvent.setup()
+    abrir({ [LOGIN]: { corpo: { segundo_fator: 'codigo', desafio: 'd' } }, 'POST /auth/login/segundo-fator': { corpo: { perfil: 'curador' } }, [EU]: { status: 401 } })
+    await entrar(usuario)
+    await usuario.type(await screen.findByLabelText('Código'), '123456')
+    await usuario.click(screen.getByRole('button', { name: 'Confirmar' }))
+    expect((await alerta()).textContent).toBe(NAO_GUARDOU)
+    expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy()
+    expect(roteador.push).not.toHaveBeenCalled()
+  })
+
+  it('primeiro cadastro: os codigos de recuperacao aparecem antes da explicacao', async () => {
+    const usuario = userEvent.setup()
+    abrir({
+      [LOGIN]: { corpo: { segundo_fator: 'cadastro', desafio: 'd' } },
+      'POST /auth/login/cadastro-mfa/iniciar': { corpo: { segredo: 'ABCDEFGH', qr_code: 'data:image/png;base64,AAAA' } },
+      'POST /auth/login/cadastro-mfa/confirmar': { corpo: { perfil: 'curador', codigos_recuperacao: ['AAAA-BBBB'] } },
+      [EU]: { status: 401 },
+    })
+    await entrar(usuario)
+    await usuario.type(await screen.findByLabelText('Código'), '654321')
+    await usuario.click(screen.getByRole('button', { name: 'Confirmar' }))
+    expect(await screen.findByText('AAAA-BBBB')).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: 'Já guardei, continuar' }))
+    expect((await alerta()).textContent).toBe(NAO_GUARDOU)
+    expect(screen.queryByText('AAAA-BBBB')).toBeNull()
+  })
+
+  it.each([
+    ['sem conexao', 'SEM_CONEXAO' as Rota],
+    ['erro do servidor', { status: 500 } as Rota],
+  ])('conferencia falhou por %s: nao prende a pessoa no login', async (_n, rota) => {
+    const usuario = userEvent.setup()
+    abrir({ [LOGIN]: { corpo: { perfil: 'estudante' } }, [EU]: rota })
+    await entrar(usuario)
+    await waitFor(() => expect(roteador.push).toHaveBeenCalledWith('/banco-imagens'))
+  })
+
+  const pagina = (hostname: string) => ({ hostname, pathname: '/login', search: '' })
+  it.each([
+    ['https://api.exemplo.org', 'app.exemplo.org'],
+    ['https://api.exemplo.org', 'exemplo.org'],
+    ['http://localhost:8000', 'localhost'], // desenvolvimento
+    ['http://localhost:8000', '192.168.0.10'],
+    [undefined, 'localhost'],
+  ])('sem aviso: API %s, pagina em %s', (api, host) => {
+    expect(enderecoQueGuardaSessao(api, pagina(host))).toBeNull()
+  })
+  it.each(['localhost', '127.0.0.1', 'outroexemplo.org', 'app.exemplo.org.site-estranho.test'])('com aviso: pagina em %s', (host) => {
+    expect(enderecoQueGuardaSessao('https://api.exemplo.org', pagina(host))).toEqual({ nome: 'app.exemplo.org', link: 'https://app.exemplo.org/login' })
   })
 })
 
