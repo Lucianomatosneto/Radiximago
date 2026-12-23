@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-022"
   ],
@@ -17,7 +17,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 674,
-  "evidencias": [],
+  "evidencias": [
+    "Dice de 0,93 ou mais no exame sintetico; 7 verificacoes verdes, sha c56af77b"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -74,6 +76,11 @@
       "quando": "2026-12-23T12:53:40+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_revisao: corrigido apos a revisao: fim da estrutura medido dentro de cada corte, com crescimento rápido tratado à parte; nova revisao pedida, sha c56af77b"
+    },
+    {
+      "quando": "2026-12-23T13:09:34+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "concluida: integrada pelo PR 674, aprovada na 3a revisao"
     }
   ]
 }
