@@ -1,0 +1,28 @@
+{
+  "id": "RDX-082",
+  "titulo": "Hora do salvamento aparece 3 horas adiantada",
+  "descricao": "Teste do Luciano na tela (Chrome, 23/12, 12h02 a 12h17). Mostrou 'Salvo as 15:11' as 12:11. O aviso usa {hora, time, short} do next-intl e nenhum timeZone esta definido no frontend; a causa provavel e o provedor herdar o fuso do servidor (UTC). Usar o fuso do navegador e conferir os outros textos com data e hora, sem erro de hidratacao.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "a hora mostrada e igual a do computador do usuario",
+    "teste com servidor em UTC e navegador em outro fuso"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T15:28:06+00:00",
+      "quem": "Acompanhamento com o Luciano 23/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
