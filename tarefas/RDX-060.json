@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "quem pinta numa tela e abre a outra ve o aviso com a quantidade certa; nada e copiado nem publicado sozinho"
@@ -52,6 +52,11 @@
       "quando": "2026-12-23T04:06:35+00:00",
       "quem": "Rodada Workstation 2026-12-23 00h",
       "o_que": "em_testes: corrigido; telas 2424"
+    },
+    {
+      "quando": "2026-12-23T04:06:37+00:00",
+      "quem": "Rodada Workstation 2026-12-23 00h",
+      "o_que": "em_revisao: segunda revisao pedida, sha e9868a5e"
     }
   ]
 }
