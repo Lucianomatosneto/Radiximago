@@ -784,6 +784,11 @@
           "en": "Measurement scale calibrated by the curator"
         },
         {
+          "valor": "calibracao_conferida",
+          "pt": "Escala das medidas conferida em um segundo objeto",
+          "en": "Measurement scale checked on a second object"
+        },
+        {
           "valor": "calibracao_medidas_desfeita",
           "pt": "Calibração das medidas desfeita",
           "en": "Measurement calibration undone"
@@ -1318,6 +1323,7 @@
       "marcacao_canal_mandibular": "Conducto mandibular marcado en la reconstrucción",
       "medidas_guardadas": "Medidas personales de la Estación guardadas",
       "calibracao_medidas": "Escala de las medidas calibrada por el curador",
+      "calibracao_conferida": "Escala de las medidas comprobada en un segundo objeto",
       "calibracao_medidas_desfeita": "Calibración de las medidas deshecha",
       "moldura_recortada": "Marco blanco recortado",
       "curadorias_zeradas": "Curadurías reiniciadas (guion)",
@@ -1566,6 +1572,7 @@
       "marcacao_canal_mandibular": "Canal mandibulaire marqué sur la reconstruction",
       "medidas_guardadas": "Mesures personnelles de la Station enregistrées",
       "calibracao_medidas": "Échelle des mesures calibrée par le curateur",
+      "calibracao_conferida": "Échelle des mesures vérifiée sur un second objet",
       "calibracao_medidas_desfeita": "Calibration des mesures annulée",
       "moldura_recortada": "Cadre blanc recadré",
       "curadorias_zeradas": "Curations remises à zéro (script)",

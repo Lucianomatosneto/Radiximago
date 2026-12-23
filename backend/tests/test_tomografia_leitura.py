@@ -67,6 +67,8 @@ def test_a_leitura_sabe_se_a_escala_foi_confirmada(client, criar_usuario, ficha_
     monkeypatch.setattr(fonte, "buscar_calibracao", calibradas.get)
     assert _geo(client, cab, ficha_tc).json()["calibrado"] is False
     calibradas[SERIE] = 0.8
+    assert _geo(client, cab, ficha_tc).json()["calibrado"] is False  # RDX-037: falta conferir
+    monkeypatch.setattr(fonte, "escala_conferida", calibradas.__contains__)
     assert _geo(client, cab, ficha_tc).json()["calibrado"] is True
     calibradas.clear()
     assert _geo(client, cab, ficha_tc).json()["calibrado"] is False

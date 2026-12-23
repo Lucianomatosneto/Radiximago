@@ -5036,7 +5036,18 @@
       "salvar": "Save calibration",
       "desfazer": "Undo calibration (back to the file)",
       "aviso": "Educational use: not validated for clinical planning.",
-      "erro": "Could not save the calibration. Try again."
+      "erro": "Could not save the calibration. Try again.",
+      "faltaConferir": "It still needs to be checked on a second object. Until then, measurements keep the “not calibrated” mark.",
+      "conferida": "Checked by {quem} on {quando, date, short}, at {quando, time, short}: {estrutura}, measured {medido} mm, actual {real} mm.",
+      "abrirConferencia": "Check on a second object",
+      "passo1": "Step 1 of 2: calibrate",
+      "passo2": "Step 2 of 2: check",
+      "explicacaoConferencia": "Measure another object of known size, preferably in another direction or region. If the measurement matches the actual size (up to 5% or 1 pixel of difference), the scale is confirmed.",
+      "mecaOutro": "The last distance is the one used to calibrate. Measure another object with the Distance tool.",
+      "estruturaExemplo2": "e.g. 5 mm marker of the guide",
+      "diferenca": "Difference: {pct}%.",
+      "confirmar": "Confirm scale",
+      "refazer": "Redo the calibration"
     },
     "linhasReferencia": "Reference lines",
     "salvarComo": {

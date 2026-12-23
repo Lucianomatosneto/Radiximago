@@ -51,7 +51,7 @@ from app.modules.pasta_router import router as pasta_router
 from app.modules.convites_router import router as convites_router
 from app.modules.momentos_router import router as momentos_router
 from app.modules.aulas_router import router as aulas_router
-from app.modules.calibracao import mm_por_pixel_da_serie
+from app.modules.calibracao import escala_conferida, mm_por_pixel_da_serie
 from app.modules.calibracao import router as calibracao_router
 from app.modules.medidas_guardadas import router as medidas_guardadas_router
 from app.modules.reconstrucao import fonte as fonte_tomografia
@@ -180,6 +180,7 @@ app.include_router(calibracao_router)  # 06/12/2026: calibracao das medidas pelo
 app.include_router(medidas_guardadas_router)  # 23/12/2026: medidas da Estacao, por pessoa e serie (RDX-036)
 # o servidor usa a calibracao do curador nas contas da tomografia
 fonte_tomografia.buscar_calibracao = mm_por_pixel_da_serie
+fonte_tomografia.escala_conferida = escala_conferida
 
 @app.get("/health")
 async def health():

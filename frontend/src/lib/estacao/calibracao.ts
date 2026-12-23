@@ -25,6 +25,18 @@ export interface Calibracao {
   estrutura: string
   calibrado_por: string | null
   calibrado_em: string | null
+  /** a medida usada para calibrar: a conferencia pede outra */
+  referencia_uid?: string | null
+  /** RDX-037: o 2o objeto que confirmou a escala; null = falta conferir */
+  conferencia?: { medido_mm: number; real_mm: number; estrutura: string; conferido_por: string | null; conferido_em: string } | null
+}
+
+export interface PedidoConferencia {
+  mm_por_pixel: number
+  medido_mm: number
+  real_mm: number
+  estrutura: string
+  medida_uid: string | null
 }
 
 export interface PedidoCalibracao {
@@ -33,6 +45,7 @@ export interface PedidoCalibracao {
   metodo: 'linha' | 'valor'
   referencia_mm?: number | null
   estrutura?: string
+  referencia_uid?: string | null
 }
 
 const TAG = { espacamento: '00280030', posicao: '00200032', espessura: '00180050', entreCortes: '00180088' }
@@ -100,6 +113,15 @@ export async function buscarEscala(serie: string): Promise<EscalaDaSerie> {
 export function gravarCalibracao(serie: string, corpo: PedidoCalibracao) {
   return pedido(`/calibracao/serie/${encodeURIComponent(serie)}`, {
     method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(corpo),
+  })
+}
+
+/** RDX-037: confere a escala em um segundo objeto; o servidor decide se bate */
+export function conferirCalibracao(serie: string, corpo: PedidoConferencia) {
+  return pedido(`/calibracao/serie/${encodeURIComponent(serie)}/conferencia`, {
+    method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(corpo),
   })
