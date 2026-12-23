@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "com a criacao atrasada em 10 s, nenhum traco some nem vai para a estrutura errada; teste automatico"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 663,
-  "evidencias": [],
+  "evidencias": [
+    "telas 2418, bancada 6/6, 7 verificacoes verdes, sha 672706c0"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -87,6 +89,11 @@
       "quando": "2026-12-23T02:55:22+00:00",
       "quem": "Rodada Workstation 2026-12-22 20h",
       "o_que": "em_revisao: quarta revisao separada pedida, sha 672706c0"
+    },
+    {
+      "quando": "2026-12-23T03:07:49+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "concluida: integrada pelo PR 663, aprovada na 4a revisao"
     }
   ]
 }
