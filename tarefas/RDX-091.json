@@ -1,0 +1,27 @@
+{
+  "id": "RDX-091",
+  "titulo": "Publicar com internet oscilando: tentar de novo e avisar a causa certa",
+  "descricao": "Em 23/12, na rede do trabalho do Luciano, o DNS falhava em 3 de 10 consultas. O atualizar.ps1 faz git fetch e logo depois git ls-remote; o primeiro passava e o segundo falhava, e a tela dizia 'Nao encontrei nenhuma branch de producao'. Usar as branches ja trazidas pelo fetch em vez de consultar de novo, tentar algumas vezes em falha de rede, e dizer que a causa e a internet. Conferir a rede antes de comecar a construir.",
+  "prioridade": "P2",
+  "categoria": "publicacao",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "com o segundo acesso falhando, encontra a versao ja baixada; sem rede, para antes de mudar algo e diz que e a internet; ensaio em PowerShell com git falso"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T20:40:24+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
