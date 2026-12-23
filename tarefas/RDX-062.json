@@ -5,14 +5,14 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Salvando, Salvo ou Nao foi salvo aparece sem rolar o painel; falha simulada mostra a mensagem de erro"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Workstation 2026-12-22 20h",
+  "reservada_em": "2026-12-23T03:08:07+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-22T21:37:30+00:00",
       "quem": "Rodada Workstation 2026-12-22 20h",
       "o_que": "planejada: pedido do Luciano em 22/12: deixar na fila para corrigir depois"
+    },
+    {
+      "quando": "2026-12-23T03:08:07+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
