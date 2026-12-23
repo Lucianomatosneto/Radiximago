@@ -31,6 +31,7 @@ from pydicom.uid import CTImageStorage, ExplicitVRLittleEndian, generate_uid
 from app.modules import orthanc_client
 from app.modules.audit_logs import AuditLog
 from app.modules.orthanc_references import OrthancReference
+from app.modules.reconstrucao import fonte
 from app.modules.reconstrucao import router as modulo_router
 from app.modules.reconstrucao.modelo import ReconstrucaoTomografia
 from app.modules.users import UserRole
@@ -131,6 +132,8 @@ def test_geometria_da_tomografia(client, criar_usuario, tomografia, orthanc_fals
     assert (g["cortes"], g["linhas"], g["colunas"]) == (NZ, LINHAS, COLUNAS)
     assert g["espacamento_mm"] == pytest.approx([ESP_Z, ESP_XY, ESP_XY])
     assert g["altura_mm"] == pytest.approx((NZ - 1) * ESP_Z)
+    # RDX-031: a tela confere se a Estacao esta com esta mesma serie aberta
+    assert g["serie_uid"] and g["serie_uid"] == str(fonte.geometria(tomografia.orthanc_id).primeiro.SeriesInstanceUID)
 
 
 def test_corte_axial_em_png(client, criar_usuario, tomografia, orthanc_falso):

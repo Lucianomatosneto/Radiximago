@@ -1006,6 +1006,62 @@ describe('número do corte', () => {
   })
 })
 
+// N2-07 (RDX-031): o ponto do exame, na contagem do servidor, para a Pintura
+// (com o motor real: estacao-real/posicao.spec.ts)
+describe('posição no exame', () => {
+  const volumeAntes = estado.volume
+  afterEach(() => { estado.volume = volumeAntes })
+  /** voxel de 0,5 mm; o ultimo corte guardado e o mais alto (sobe = 1) ou o mais baixo (-1) */
+  const volume = (sobe: 1 | -1) => ({
+    dimensions: [100, 100, 80],
+    imageData: {
+      worldToIndex: (p: number[]) => [p[0] / 0.5, p[1] / 0.5, (p[2] / 0.5) * sobe],
+      indexToWorld: (i: number[]) => [i[0] * 0.5, i[1] * 0.5, i[2] * 0.5 * sobe],
+    },
+  })
+  const camera = (plano: string, viewPlaneNormal: number[], focalPoint: number[]) => {
+    (estado.viewports[plano] as unknown as { camera: unknown }).camera = { viewPlaneNormal, focalPoint, position: focalPoint }
+  }
+  const foco = (plano: string) => (estado.viewports[plano] as unknown as { camera: { focalPoint: number[] } }).camera.focalPoint
+
+  it('linhas retas: os mesmos números dos quadros, menos 1', async () => {
+    const { cena } = await abrirCena()
+    vi.runAllTimers()
+    estado.volume = volume(1) as never
+    camera('axial', [0, 0, -1], [10, 15, 30])
+    camera('sagital', [1, 0, 0], [10, 15, 30])
+    camera('coronal', [0, 1, 0], [10, 15, 30])
+    cena.irParaCorte('axial', 21)
+    cena.irParaCorte('sagital', 34)
+    cena.irParaCorte('coronal', 92)
+    expect(cena.posicaoNoExame()).toEqual({ coluna: 33, linha: 91, corte: 20 })
+  })
+
+  it.each([[1, 60], [-1, 20]] as const)('linhas giradas: o cruzamento vira corte; ida e volta batem (sentido %i)', async (sobe, k) => {
+    const { cena } = await abrirCena()
+    vi.runAllTimers()
+    estado.volume = volume(sobe) as never
+    const r = Math.SQRT1_2
+    const ponto = [10, 15, k * 0.5 * sobe]
+    camera('axial', [0, r, -r], ponto)
+    camera('sagital', [1, 0, 0], ponto)
+    camera('coronal', [0, r, r], ponto)
+    // de baixo para cima: no exame gravado ao contrario, o corte guardado 20 e o 59
+    const esperado = { coluna: 20, linha: 30, corte: sobe === 1 ? 60 : 59 }
+    expect(cena.posicaoNoExame()).toEqual(esperado)
+    cena.irParaPosicao({ coluna: 1, linha: 2, corte: 3 })
+    cena.irParaPosicao(esperado)
+    for (const p of ['axial', 'sagital', 'coronal']) expect(foco(p)).toEqual(ponto)
+  })
+
+  it('sem o exame carregado, não há posição', async () => {
+    const { cena } = await abrirCena()
+    estado.volume = undefined as never
+    expect(cena.posicaoNoExame()).toBeNull()
+    expect(() => cena.irParaPosicao({ coluna: 1, linha: 1, corte: 1 })).not.toThrow()
+  })
+})
+
 describe('quadros, cursor, medidas, foto e fechar', () => {
   it('cada quadro avisa corte, total, zoom e janela em HU', async () => {
     const { ouvintes, els } = await abrirCena()

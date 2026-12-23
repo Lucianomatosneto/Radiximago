@@ -60,3 +60,44 @@ it('trocar de plano esconde a imagem anterior ate a nova chegar; uma falha nao t
   await waitFor(() => expect(imagem()).toBeTruthy())
   expect(escondida()).toBe(false)
 })
+
+// N2-07 (RDX-031): o ponto do exame acompanha a troca de plano e a outra tela
+const corteAberto = (n: number, total: number) => screen.findByText(`Corte ${n} de ${total}`)
+const comSerie = () => {
+  const antes = globalThis.fetch
+  vi.stubGlobal('fetch', vi.fn((url: string) => (url.includes('/geometria')
+    ? Promise.resolve(new Response(JSON.stringify({ ...GEOMETRIA, serie_uid: '1.2.3.1' }), { status: 200 }))
+    : antes(url))))
+}
+
+it('trocar de plano continua no mesmo ponto, e nao volta ao corte do meio', async () => {
+  montarTela(<MarcadorTomografia orthancReferenceId={55} marcacoes={[]} onMarcar={vi.fn()} />)
+  await corteAberto(11, 20)
+  const barra = () => screen.getByRole('slider', { name: 'Corte' })
+  fireEvent.change(barra(), { target: { value: '3' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Sagital' }))
+  await corteAberto(26, 50)
+  fireEvent.change(barra(), { target: { value: '7' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Axial' }))
+  await corteAberto(4, 20)
+  fireEvent.click(screen.getByRole('button', { name: 'Sagital' }))
+  await corteAberto(8, 50)
+})
+
+it('abre no ponto da outra tela e avisa onde parou; ponto fora do exame para no ultimo corte', async () => {
+  comSerie()
+  const avisar = vi.fn()
+  montarTela(<MarcadorTomografia orthancReferenceId={55} posicaoInicial={{ serie: '1.2.3.1', cursor: { coluna: 5, linha: 999, corte: 2 } }} aoMudarPosicao={avisar} />)
+  await corteAberto(3, 20)
+  expect(avisar).toHaveBeenLastCalledWith({ serie: '1.2.3.1', cursor: { coluna: 5, linha: 39, corte: 2 } })
+  fireEvent.click(screen.getByRole('button', { name: 'Coronal' }))
+  await corteAberto(40, 40)
+  fireEvent.change(screen.getByRole('slider', { name: 'Corte' }), { target: { value: '10' } })
+  await waitFor(() => expect(avisar).toHaveBeenLastCalledWith({ serie: '1.2.3.1', cursor: { coluna: 5, linha: 10, corte: 2 } }))
+})
+
+it('ponto de outra serie nao vale: abre no meio', async () => {
+  comSerie()
+  montarTela(<MarcadorTomografia orthancReferenceId={55} posicaoInicial={{ serie: 'outra', cursor: { coluna: 5, linha: 6, corte: 2 } }} />)
+  await corteAberto(11, 20)
+})

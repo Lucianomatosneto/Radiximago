@@ -25,6 +25,22 @@ export interface GeometriaTomografia {
   espacamento_mm: [number, number, number]
   /** o curador confirmou a escala? null = nao se sabe (N1-04) */
   calibrado?: boolean | null
+  /** a serie destes cortes (RDX-031) */
+  serie_uid?: string
+}
+
+/** Um ponto do exame, pelos cortes que passam nele: sagital = coluna, coronal =
+ *  linha, axial = corte, de baixo para cima. Todos contam a partir de 0. */
+export interface Cursor3d {
+  coluna: number
+  linha: number
+  corte: number
+}
+
+/** O ponto em que uma tela parou, e em qual serie (RDX-031). */
+export interface PosicaoNoExame {
+  serie: string
+  cursor: Cursor3d
 }
 
 export interface TamanhoMm {

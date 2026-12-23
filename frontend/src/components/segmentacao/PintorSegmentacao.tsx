@@ -617,7 +617,10 @@ function PintorSegmentacaoImpl({
     const c = document.createElement('canvas')
     c.width = w
     c.height = h
-    const ctx = c.getContext('2d')!
+    // na memoria comum: na da placa de video, ler de volta para gravar pode ter de
+    // esperar por ela. Na bancada do GitHub a tela parava de 3 a 6 s aqui; com
+    // isto, 0,1 s (RDX-031; nao medido em placa de verdade)
+    const ctx = c.getContext('2d', { willReadFrequently: true })!
     const img = ctx.createImageData(w, h)
     for (let i = 0; i < m.length; i++) {
       if (!m[i]) continue
