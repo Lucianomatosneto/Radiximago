@@ -418,9 +418,13 @@ describe('traço guardado até o servidor confirmar', () => {
   it('estrutura apagada em outro lugar: explica e para de avisar ao sair', async () => {
     ligarServidor()
     const camada = await abrir()
+    pincelada(camada, 2, 5)
+    await waitFor(() => expect(pintou(2, 5)).toBe(true)) // ja houve um salvamento antes
     falhar = 404
     pincelada(camada, 5, 5)
-    expect((await screen.findByRole('alert')).textContent).toBe('Falha.')
+    await screen.findByRole('alert')
+    await agir(150)
+    expect(screen.getByRole('alert').textContent).toBe('Falha.') // o traco se perdeu: a explicacao fica
     expect(avisaAoSair()).toBe(false)
     expect(localStorage.length).toBe(0)
   })
@@ -1214,6 +1218,16 @@ describe('tentar de novo sozinho', () => {
     await vi.advanceTimersByTimeAsync(600_000)
     expect(alterar).toHaveBeenCalledTimes(1)
   })
+})
+
+it('desistir do que falhou, no aviso geral, tira o alerta da falha', async () => {
+  ligarServidor()
+  const camada = await abrir()
+  falhar = 403
+  pincelada(camada, 5, 5)
+  await screen.findByRole('alert')
+  act(() => desistirDaPintura({ usuario: 3, ficha: 1, camada: 'ficha', id: 7 }))
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
 })
 
 describe.each([['Curadoria', false, 'segmentacoes'], ['Estação', true, 'segmentacoes-pessoais']] as const)('versões anteriores: %s', (_tela, pessoal, caminho) => {

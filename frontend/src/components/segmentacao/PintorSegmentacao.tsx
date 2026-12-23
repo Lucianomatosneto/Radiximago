@@ -309,12 +309,17 @@ function PintorSegmentacaoImpl({
   const contadorNaCarga = useRef(0)
   // o painel rola: sem isto, a falha podia ficar abaixo da parte visivel
   const erroRef = useRef<HTMLParagraphElement>(null)
-  /** o alerta na tela e de um envio: some quando tudo for salvo */
-  const erroDoEnvio = useRef(false)
+  /** o alerta que veio de um envio: some quando AQUELA pintura for salva, e so ele */
+  const erroDoEnvio = useRef<{ id: number; mensagem: string; depoisDe: number } | null>(null)
+  function tirarErroDoEnvio() {
+    const mensagem = erroDoEnvio.current?.mensagem
+    erroDoEnvio.current = null
+    if (mensagem !== undefined) setErro((atual) => (atual === mensagem ? '' : atual))
+  }
   useEffect(() => { if (erro) erroRef.current?.scrollIntoView?.({ block: 'nearest' }) }, [erro])
   const [, redesenhar] = useReducer((n: number) => n + 1, 0)
   useEffect(() => ouvirPintura(redesenhar), [])
-  useEffect(() => ouvirMudouNoServidor(recarregar), [])
+  useEffect(() => ouvirMudouNoServidor(() => { tirarErroDoEnvio(); recarregar() }), [])
   // terminou uma criacao comecada antes de o pintor ser remontado: seleciona a nova, ou diz que falhou
   useEffect(() => ouvirCriacao(aqui, (fim) => {
     if (criadaPorMim.current) return
@@ -592,13 +597,13 @@ function PintorSegmentacaoImpl({
     return c.toDataURL('image/png')
   }
 
-  async function acompanhar(envio: Promise<Segmentacao>) {
+  async function acompanhar(id: number, envio: Promise<Segmentacao>) {
     try {
       await envio
     } catch (e) {
       // 409 = mudou no servidor: o exame e conferido de novo (ouvirMudouNoServidor)
       if ((e as { status?: number }).status === 409) return
-      erroDoEnvio.current = true
+      erroDoEnvio.current = { id, mensagem: (e as Error).message, depoisDe: contadorDeSalvas() }
       setErro((e as Error).message)
     }
   }
@@ -616,14 +621,14 @@ function PintorSegmentacaoImpl({
     const confirmada = confirmadas.current.get(id) ?? null
     // o traco comecou antes de a tela ser trocada pela versao do servidor
     if (travado.current && pinturaNaFila(estrutura) === null) guardarPintura(estrutura, pngDaMascara(m), confirmada)
-    else void acompanhar(salvarPintura(estrutura, pngDaMascara(m), { confirmada, versao: versoes.current.get(id) ?? null }, apiSeg.alterar))
+    else void acompanhar(id, salvarPintura(estrutura, pngDaMascara(m), { confirmada, versao: versoes.current.get(id) ?? null }, apiSeg.alterar))
   }
   function anotarVersao(s: Segmentacao) {
     if (s.id && s.atualizado_em) versoes.current.set(s.id, s.atualizado_em)
   }
 
   // rascunho de outra vez (RDX-059)
-  const reenviar = (g: PinturaGuardada) => acompanhar(reenviarGuardada(g, apiSeg.alterar))
+  const reenviar = (g: PinturaGuardada) => acompanhar(g.id, reenviarGuardada(g, apiSeg.alterar))
 
   function recarregar() {
     travado.current = true
@@ -659,13 +664,10 @@ function PintorSegmentacaoImpl({
   useEffect(() => {
     if (confirmacoesVistas.current === confirmacoes) return
     confirmacoesVistas.current = confirmacoes
+    const falha = erroDoEnvio.current
+    if (falha && (ultimaConfirmada({ ...dono.current, id: falha.id })?.ordem ?? 0) > falha.depoisDe) tirarErroDoEnvio()
     if (mostrarReslice) setVersaoReslice((v) => v + 1) // a pintura nas outras vistas (modo paint da Estação)
   }, [confirmacoes, mostrarReslice])
-  useEffect(() => {
-    if (salvamento === 'erro' || salvamento === 'salvando' || !erroDoEnvio.current) return
-    erroDoEnvio.current = false
-    setErro('')
-  }, [salvamento])
 
   // ---------------------------------------------------------------- historico
   function guardarHistorico(id: number) {
