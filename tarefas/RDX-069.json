@@ -1,0 +1,27 @@
+{
+  "id": "RDX-069",
+  "titulo": "Copias de uma serie calibrada perdem a calibracao",
+  "descricao": "Achado ao fazer a RDX-064, lido no codigo, ainda nao reproduzido. Recorte de cortes e copia sem a estrutura (reconstrucao/router.py) mantem o PixelSpacing do arquivo original, e a serie nova nasce sem registro de calibracao: as medidas voltam para a escala do arquivo. Confirmar com teste antes de mudar.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "medida na copia igual a da serie calibrada; teste automatico"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T04:17:50+00:00",
+      "quem": "Rodada Workstation 2026-12-23 00h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
