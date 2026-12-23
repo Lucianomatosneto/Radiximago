@@ -5091,7 +5091,31 @@
       "botao": "Recarregar imagem"
     },
     "versaoDica": "Versão publicada e se a Pintura está disponível",
-    "versaoDesconhecida": "versão não informada"
+    "versaoDesconhecida": "versão não informada",
+    "medidasSalvas": {
+      "estado": {
+        "abrindo": "Buscando as suas medidas…",
+        "salvo": "As medidas desta série ficam guardadas.",
+        "salvando": "Salvando as medidas…",
+        "insistindo": "As medidas não foram salvas. Tentando de novo…",
+        "erro": "As medidas não foram salvas.",
+        "semLista": "Não foi possível buscar as medidas guardadas. Tentando de novo…",
+        "cheio": "Limite de 200 medidas por série: as últimas não foram salvas. Apague algumas.",
+        "soNaPagina": "Nesta série as medidas não ficam guardadas: elas somem ao fechar a página."
+      },
+      "salvoAs": "Medidas salvas às {hora, time, short}",
+      "autor": "Só você vê estas medidas. Autor: {nome}.",
+      "tentar": "Tentar de novo",
+      "ir": "Ir para a medida {n}: {plano}, corte {corte}",
+      "irDica": "Corte da medida. Clique para ir até ela.",
+      "abrirVersoes": "Versões anteriores",
+      "fecharVersoes": "Fechar versões anteriores",
+      "versoesErro": "Não foi possível buscar as versões. Tente de novo.",
+      "versoesNenhuma": "Ainda não há versão anterior.",
+      "versao": "{quando, date, short}, {quando, time, short} · {n, plural, one {1 medida} other {# medidas}}",
+      "usar": "Usar esta",
+      "usarDica": "Voltar às medidas de {quando, date, short}, {quando, time, short}"
+    }
   },
   "Enviar": {
     "botao": "Enviar",

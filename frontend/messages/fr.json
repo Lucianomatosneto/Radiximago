@@ -5091,7 +5091,31 @@
       "botao": "Recharger l’image"
     },
     "versaoDica": "Version publiée et disponibilité de la Peinture",
-    "versaoDesconhecida": "version non indiquée"
+    "versaoDesconhecida": "version non indiquée",
+    "medidasSalvas": {
+      "estado": {
+        "abrindo": "Recherche de vos mesures…",
+        "salvo": "Les mesures de cette série sont conservées.",
+        "salvando": "Enregistrement des mesures…",
+        "insistindo": "Les mesures n’ont pas été enregistrées. Nouvelle tentative…",
+        "erro": "Les mesures n’ont pas été enregistrées.",
+        "semLista": "Impossible de récupérer les mesures enregistrées. Nouvelle tentative…",
+        "cheio": "Limite de 200 mesures par série : les dernières n’ont pas été enregistrées. Supprimez-en quelques-unes.",
+        "soNaPagina": "Dans cette série, les mesures ne sont pas conservées : elles disparaissent à la fermeture de la page."
+      },
+      "salvoAs": "Mesures enregistrées à {hora, time, short}",
+      "autor": "Vous seul voyez ces mesures. Auteur : {nome}.",
+      "tentar": "Réessayer",
+      "ir": "Aller à la mesure {n} : {plano}, coupe {corte}",
+      "irDica": "Coupe de la mesure. Cliquez pour y aller.",
+      "abrirVersoes": "Versions précédentes",
+      "fecharVersoes": "Fermer les versions précédentes",
+      "versoesErro": "Impossible de récupérer les versions. Réessayez.",
+      "versoesNenhuma": "Il n’y a pas encore de version précédente.",
+      "versao": "{quando, date, short}, {quando, time, short} · {n, plural, one {1 mesure} other {# mesures}}",
+      "usar": "Utiliser celle-ci",
+      "usarDica": "Revenir aux mesures du {quando, date, short}, {quando, time, short}"
+    }
   },
   "Enviar": {
     "botao": "Envoyer",

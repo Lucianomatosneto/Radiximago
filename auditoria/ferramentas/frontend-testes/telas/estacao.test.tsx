@@ -79,6 +79,10 @@ const motor = vi.hoisted(() => ({
   tracarArcada: vi.fn(),
   naTela: vi.fn((_p: string, m: number[]) => (m[0] < 0 ? null : [m[0] * 10, m[1] * 10] as [number, number])),
   falhaAbrir: '' as string,
+  // RDX-036: o que a cena diz que esta na tela, em posicao da imagem
+  paraGuardar: null as null | unknown[],
+  porMedidas: vi.fn(),
+  irParaMedida: vi.fn(),
   // Inicio/Fim (05/12): posicao do corte que a cena devolve em planoAtual
   plano: null as null | { normal: number[]; cima: number[]; centro: number[] },
 }))
@@ -138,6 +142,9 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     apagarMedida(uid: string) { motor.apagarMedida(uid) }
     medidaPerto(p: string, x: number, y: number) { return motor.medidaPerto(p as never, x as never, y as never) }
     apagarMedidas() { motor.apagarMedidas() }
+    medidasParaGuardar() { return motor.paraGuardar }
+    porMedidas(itens: unknown[]) { motor.porMedidas(itens) }
+    irParaMedida(uid: string) { motor.irParaMedida(uid) }
     foto(p: string) { return motor.foto(p) }
     capturarRotacoes(tm: unknown[], prog: (n: number) => void) { return motor.capturarRotacoes(tm, prog) }
     gravarVideo(p: never, prog: never, comecar: never) { return motor.gravarVideo(p, prog, comecar) }
@@ -161,6 +168,7 @@ vi.mock('../../../../frontend/src/components/curadoria/MarcadorTomografia', () =
 }))
 
 const publicada = vi.hoisted(() => ({ versao: null as string | null }))
+import { esquecerCadernos } from '../../../../frontend/src/lib/estacao/medidasGuardadas'
 vi.mock('../../../../frontend/src/lib/versao', () => ({ get VERSAO_PUBLICADA() { return publicada.versao } }))
 
 const SERIES = [
@@ -177,6 +185,14 @@ beforeEach(() => {
   for (const f of Object.values(motor)) if (typeof f === 'function' && 'mockClear' in f) (f as ReturnType<typeof vi.fn>).mockClear()
   motor.callbacks = null
   motor.falhaAbrir = ''
+  motor.paraGuardar = null
+  esquecerCadernos()
+  // sem servidor; as medidas guardadas respondem "serie que nao conheco"
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (String(url).includes('/medidas/')) return new Response('{}', { status: 404 })
+    if (String(url).endsWith('/auth/me')) return Response.json({ id: 7, nome: 'Ana Souza', perfil: 'curador' })
+    throw new TypeError('sem rede')
+  }))
   motor.semEixos = false
   motor.inclinacaoAtual = 12.5
   window.localStorage.setItem('radix-estacao-guia-visto', '1')
@@ -1195,6 +1211,7 @@ it('panoramica (04/12): tracar a arcada no axial, desfazer, Backspace, Esc, salv
 it('panoramica: erros do servidor, cancelar, sem conexao; estudante nao publica', async () => {
   let resposta: unknown = { status: 422, corpo: { detail: 'Há pontos fora do corte axial; marque a arcada dentro da imagem.' } }
   servidorFalso({
+    'GET /auth/me': { corpo: { id: 7, nome: 'Ana Souza', perfil: 'curador' } },
     'GET /pasta?estudo=1.2.3': { corpo: { itens: [], bytes_usados: 0, limite_bytes: 1024 ** 3 } },
     'POST /pasta/panoramica': () => resposta as never,
   })
@@ -1345,6 +1362,7 @@ it('protocolo de 1 clique arruma quadros, janela, espessura, ferramenta e 3D; fi
 // ONDA 2 (05/12/2026): aula guiada (cenas) e modo exercicio (correcao na hora, nada guardado)
 it('professor monta a aula com cena e pergunta, salva e compartilha; apresentacao vai ate a cena', async () => {
   const s = servidorFalso({
+    'GET /auth/me': { corpo: { id: 7, nome: 'Ana Souza', perfil: 'curador' } },
     'GET /pasta?estudo=1.2.3': { corpo: { itens: [], bytes_usados: 0, limite_bytes: 1024 ** 3 } },
     'GET /aulas?serie=1.2.3.1': { corpo: { minhas: [], compartilhadas: [] } },
     'GET /grupos': { corpo: { grupos: [{ id: 5, nome: 'Turma A' }] } },
@@ -1735,4 +1753,126 @@ it.each([['v195 · 1a2b3c4d', 'v195 · 1a2b3c4d'], [null, 'versão não informad
   expect(titulo).toContain(`${texto} · pincel`)
   expect(titulo).not.toContain('p186')
   publicada.versao = null
+})
+
+// ------------------------------------------------------------ RDX-036: medidas guardadas
+const GUARDADA = {
+  uid: 'm1', tipo: 'distancia', nome: 'raiz do 23', plano: 'axial', corte: 41, pontos: [[1, 2, 40], [5, 2, 40]], normal: [0, 0, -1], cima: [0, -1, 0], texto: '', rotulo: null, media: null,
+}
+const NA_TELA = { uid: 'm1', tipo: 'distancia', texto: '12,34 mm', plano: 'axial', corte: 41 }
+function servidorDeMedidas(itens: unknown[] = [GUARDADA]) {
+  const s = { itens, versao: itens.length ? 1 : 0, falha: 0, versoes: [] as unknown[], puts: [] as { itens: { uid: string; nome: string }[] }[] }
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (!String(url).includes('/medidas/')) throw new TypeError('sem rede')
+    if (s.falha) return new Response('{}', { status: s.falha })
+    if (String(url).endsWith('/versoes')) return Response.json({ itens: s.versoes })
+    if (init?.method === 'PUT') {
+      const corpo = JSON.parse(String(init.body))
+      s.puts.push(corpo)
+      s.itens = corpo.itens
+      s.versao += 1
+    }
+    return Response.json({ autor: 'Ana Souza', autor_id: 7, itens: s.itens, versao: s.versao, salva_em: s.versao ? '2026-12-23T15:04:00Z' : null })
+  }))
+  return s
+}
+
+it('RDX-036: a medida guardada volta com nome, corte e autor, e o clique no corte leva até ela', async () => {
+  servidorDeMedidas()
+  await abrir()
+  await volumeChegou()
+  await waitFor(() => expect(motor.porMedidas).toHaveBeenCalledWith([GUARDADA]))
+  painel('Medidas')
+  motor.paraGuardar = [{ ...GUARDADA, nome: '' }]
+  act(() => motor.callbacks!.aoMedidas([NA_TELA]))
+  expect((screen.getByRole('textbox', { name: 'Nome da medida 1' }) as HTMLInputElement).value).toBe('raiz do 23')
+  expect(screen.getByText('Só você vê estas medidas. Autor: Ana Souza.')).toBeTruthy()
+  expect(screen.getByText(/^Medidas salvas às \d/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Ir para a medida 1: Axial, corte 41' }))
+  expect(motor.irParaMedida).toHaveBeenCalledWith('m1')
+})
+
+it('RDX-036: dar nome e apagar gravam; trocar de série não apaga as da anterior', async () => {
+  const s = servidorDeMedidas()
+  await abrir()
+  await volumeChegou()
+  painel('Medidas')
+  motor.paraGuardar = [{ ...GUARDADA, nome: '' }]
+  await waitFor(() => expect(motor.porMedidas).toHaveBeenCalled())
+  act(() => motor.callbacks!.aoMedidas([NA_TELA]))
+  fireEvent.change(screen.getByRole('textbox', { name: 'Nome da medida 1' }), { target: { value: 'ápice' } })
+  await waitFor(() => expect(s.puts).toHaveLength(1), { timeout: 3000 })
+  expect(s.puts[0].itens).toMatchObject([{ uid: 'm1', nome: 'ápice' }])
+  // a cena que fecha ainda avisa "nenhuma medida": isso nao e apagar
+  const velha = motor.callbacks!
+  painel('Série')
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: '1.2.3.2' } })
+  await waitFor(() => expect(motor.abrir).toHaveBeenLastCalledWith('1.2.3', '1.2.3.2', expect.anything()))
+  motor.paraGuardar = []
+  act(() => velha.aoMedidas([]))
+  await new Promise((ok) => setTimeout(ok, 800))
+  expect(s.puts).toHaveLength(1)
+})
+
+it('RDX-036: a falha aparece sobre a imagem, em qualquer painel, e "Tentar de novo" grava', async () => {
+  const s = servidorDeMedidas([])
+  await abrir()
+  await volumeChegou()
+  await waitFor(() => expect(fetch).toHaveBeenCalled())
+  await act(async () => {})
+  s.falha = 503
+  motor.paraGuardar = [GUARDADA]
+  act(() => motor.callbacks!.aoMedidas([NA_TELA]))
+  const aviso = await screen.findByRole('alert', undefined, { timeout: 3000 })
+  expect(aviso.textContent).toMatch(/^As medidas não foram salvas. Tentando de novo…/)
+  s.falha = 0
+  fireEvent.click(within(aviso).getByRole('button', { name: 'Tentar de novo' }))
+  await waitFor(() => expect(s.itens).toHaveLength(1))
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+})
+
+it('RDX-036: volta a uma versão anterior das medidas', async () => {
+  const s = servidorDeMedidas([])
+  s.versao = 2
+  s.versoes = [{ id: 1, salva_em: '2026-12-23T14:00:00Z', medidas: [GUARDADA] }]
+  await abrir()
+  await volumeChegou()
+  painel('Medidas')
+  fireEvent.click(await screen.findByRole('button', { name: 'Versões anteriores' }))
+  expect(await screen.findByText(/· 1 medida$/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /^Voltar às medidas de/ }))
+  expect(motor.porMedidas).toHaveBeenLastCalledWith([GUARDADA])
+  await waitFor(() => expect(s.puts).toHaveLength(1), { timeout: 3000 })
+  expect(s.puts[0]).toMatchObject({ guardar_anterior: true, itens: [{ uid: 'm1' }] })
+})
+
+it('RDX-036: série que o servidor não conhece avisa que as medidas somem ao fechar', async () => {
+  await abrir()
+  await volumeChegou()
+  painel('Medidas')
+  expect(await screen.findByText(/as medidas não ficam guardadas/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Versões anteriores' })).toBeNull()
+})
+
+it.each(['fechar a tela', 'Sair'])('RDX-036: %s logo depois de medir grava antes de ir embora', async (como) => {
+  const s = servidorDeMedidas([])
+  await abrir()
+  await volumeChegou()
+  painel('Medidas')
+  await screen.findByText('Só você vê estas medidas. Autor: Ana Souza.')
+  motor.paraGuardar = [GUARDADA]
+  act(() => motor.callbacks!.aoMedidas([NA_TELA]))
+  expect(s.puts).toHaveLength(0) // ainda na espera de juntar as mudancas
+  const ordem: string[] = []
+  const original = fetch
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    ordem.push(`${init?.method ?? 'GET'} ${String(url).replace(/^.*?\/(medidas|auth)/, '$1')}`)
+    return original(url, init)
+  }))
+  if (como === 'Sair') fireEvent.click(screen.getByRole('button', { name: 'Sair' }))
+  else cleanup()
+  await waitFor(() => expect(ordem.length).toBeGreaterThanOrEqual(como === 'Sair' ? 2 : 1), { timeout: 400 })
+  expect(ordem[0]).toBe('PUT medidas/serie/1.2.3.1')
+  if (como === 'Sair') expect(ordem[1]).toBe('POST auth/logout')
+  expect(s.itens).toMatchObject([{ uid: 'm1' }])
 })

@@ -32,6 +32,7 @@ import { letraDoVetor } from './orientacao'
 import { cameraDaTomada, tamanhoDaFoto, type Camera3d, type Tomada } from './rotacao'
 import { pixelDoIndice } from './arcada'
 import { Historico } from './historico'
+import { PONTOS_POR_TIPO, juntar, type MedidaGuardada, type TipoMedida } from './medidasGuardadas'
 import { aplicarAngulos, capturarAngulos, type FotoAngulos } from './foto-angulos'
 import { MARCA_DO_VIDEO, tamanhoDoVideo, type FormatoVideo } from './video'
 import {
@@ -96,6 +97,8 @@ export interface Medida {
   texto: string
   /** distancia em mm (na escala em uso) - para a calibracao pela linha */
   valorMm?: number
+  /** o numero do corte em que ela esta; null com as linhas giradas */
+  corte?: number | null
 }
 
 export interface EstadoVolume {
@@ -213,6 +216,9 @@ function fotoReduzida(origem: HTMLCanvasElement): Promise<Blob> {
   return new Promise((ok, falha) => destino.toBlob((b) => (b ? ok(b) : falha(new Error('foto vazia'))), 'image/png'))
 }
 
+/** o motor guarda o texto da seta em `label`; versoes anteriores, em `text` */
+const textoDaSeta = (d?: { text?: string; label?: string }) => d?.label || d?.text || ''
+
 export class Cena {
   private motor: InstanceType<typeof core.RenderingEngine> | null = null
   private volumeId = ''
@@ -321,8 +327,10 @@ export class Cena {
       const n = this.vp(p)?.getCamera()?.viewPlaneNormal
       if (n) this.normaisIniciais[p] = [...n]
     })
+    if (nativo) this.anotarFaixasAoAbrir()
     this.montarFerramentas()
     this.ouvirQuadros()
+    this.esquecerMedidas()
     this.ouvirMedidas()
     this.vigiarTamanho()
     motor.render()
@@ -442,12 +450,16 @@ export class Cena {
             this.responderSeta = null
             pronto(texto)
             if (!texto) this.esquecerNoHistorico('') // o motor tira a seta, mas deixava o grupo dela aberto
+            this.terminarTexto()
           }
           this.responderSeta = responder
+          this.textoAberto = { seta: this.uidEmDesenho() }
           this.pedirTextoDaSeta('', responder)
         },
-        changeTextCallback: (dados: { data?: { text?: string } }, _evento: unknown, pronto: (texto: string) => void) =>
-          this.pedirTextoDaSeta(dados?.data?.text ?? '', pronto),
+        changeTextCallback: (dados: { data?: { text?: string; label?: string } }, _evento: unknown, pronto: (texto: string) => void) => {
+          this.textoAberto = {}
+          this.pedirTextoDaSeta(textoDaSeta(dados?.data), (texto) => { pronto(texto); this.terminarTexto() })
+        },
       })
       else planos.addTool(FERRAMENTAS[n])
     })
@@ -518,6 +530,13 @@ export class Cena {
   aoPedirTexto: ((inicial: string, pronto: (texto: string) => void) => void) | null = null
   /** o campo do texto da seta esta aberto: responde uma vez so ('' = sem a seta) */
   private responderSeta: ((texto: string) => void) | null = null
+  /** o campo do texto esta aberto. O motor ja encerrou o desenho, mas a seta nova
+   *  (`seta`) so vale com o texto, e o historico dela so fecha depois da resposta */
+  private textoAberto: { seta?: string } | null = null
+  private terminarTexto() {
+    this.textoAberto = null
+    if (!this.fechada && !this.trocarMedidas()) this.avisarMedidas()
+  }
   private pedirTextoDaSeta(inicial: string, pronto: (texto: string) => void) {
     if (this.aoPedirTexto) this.aoPedirTexto(inicial, pronto)
     else pronto(inicial)
@@ -1803,9 +1822,7 @@ export class Cena {
     await this.ligar3d()
     if (this.fechada) return
     this.ouvintes.aoVolume?.(this.estadoVolume)
-    // exame reaberto nesta pagina: as medidas dele continuam na memoria
-    this.redesenharMedidas()
-    this.avisarMedidas()
+    if (!this.trocarMedidas()) this.avisarMedidas()
   }
 
   /** entrega o volume (ja completo) ao quadro 3D e aplica o que a pessoa ja escolheu */
@@ -1899,11 +1916,209 @@ export class Cena {
     })
   }
 
+  // ---------------------------------------------------------------- medidas guardadas (RDX-036)
+  /** lista que chegou do servidor e ainda nao pode ir para a tela (volume chegando,
+   *  ou um desenho no meio), com o que estava na tela naquela hora */
+  private medidasEmEspera: { itens: MedidaGuardada[]; antes: MedidaGuardada[] } | null = null
+  private trocandoMedidas = false
+  private novaTentativa: ReturnType<typeof setTimeout> | null = null
+
+  /** ao abrir: o motor ainda lembra as medidas da ultima vez, na escala de entao.
+   *  Quem manda agora e o caderno da serie, e o desfazer comeca do zero. */
+  private esquecerMedidas() {
+    this.medidasDoExame().forEach((a) => tools.annotation.state.removeAnnotation(a.annotationUID))
+    this.esvaziarHistorico()
+  }
+
+  /** o historico lembra medidas que nao estao mais na tela: desfazer as traria em dobro */
+  private esvaziarHistorico() {
+    const h = this.historico() as { size?: number } | null
+    if (h?.size) h.size = h.size // trocar o tamanho esvazia
+  }
+
+  /** a medida que esta sendo desenhada agora (ainda nao vale) */
+  private uidEmDesenho(): string | undefined {
+    if (this.textoAberto?.seta) return this.textoAberto.seta
+    return this.emUso(true)
+  }
+
+  /** a medida que o mouse esta desenhando ou, sem `soNova`, tambem a que esta arrastando */
+  private emUso(soNova: boolean): string | undefined {
+    const grupo = tools.ToolGroupManager.getToolGroup(this.grupoPlanos) as unknown as {
+      getToolInstance?: (nome: string) => { editData?: { annotation?: { annotationUID: string }; newAnnotation?: boolean } | null } | undefined
+    } | undefined
+    for (const nome of MEDIDAS) {
+      const e = grupo?.getToolInstance?.(FERRAMENTAS[nome])?.editData
+      if (e?.annotation && (e.newAnnotation || !soNova)) return e.annotation.annotationUID
+    }
+    return undefined
+  }
+
+  /** o motor nem sempre diz em que quadro a medida foi feita: vale o plano mais proximo da direcao do corte */
+  private planoDaMedida(m: { viewportId?: string; viewPlaneNormal?: ArrayLike<number> }): Plano2d | null {
+    const dito = PLANOS_2D.find((p) => p === m.viewportId)
+    const normal = m.viewPlaneNormal && Array.from(m.viewPlaneNormal)
+    if (dito || !normal) return dito ?? null
+    const alinhado = (p: Plano2d) => Math.abs(produtoEscalar(normal, this.direcaoDoQuadro(p)))
+    return PLANOS_2D.reduce((melhor, p) => (alinhado(p) > alinhado(melhor) ? p : melhor))
+  }
+
+  /** o numero do corte (o mostrado no quadro) de um ponto; null se a medida foi feita com as linhas giradas */
+  private corteDoPonto(plano: Plano2d, indice: number[], mundo: number[], normal: number[]): number | null {
+    const v = this.volumeAberto()
+    const reta = this.direcaoDoQuadro(plano)
+    if (!v || Math.abs(produtoEscalar(normal, reta)) < 0.9999) return null
+    let n: number
+    if (this.estadoVolume.nativo) {
+      // serie inclinada: os planos nao seguem as linhas e colunas da imagem. A
+      // mesma conta do motor (getImageSliceDataForVolumeViewport), para dar o
+      // numero que o quadro mostra
+      const f = this.faixasAoAbrir[plano]
+      if (!f) return null
+      const i = Math.max(0, Math.min(f.total - 1, Math.floor(((produtoEscalar(mundo, reta) - f.min) / (f.max - f.min)) * f.total)))
+      n = produtoEscalar(reta, this.eixos[plano]) < 0 ? f.total - i : i + 1
+    } else {
+      const [i, j, k] = indice.map(Math.round)
+      n = plano === 'sagital' ? i + 1 : plano === 'coronal' ? j + 1 : this.cortesParaCima() ? k + 1 : v.dimensions[2] - k
+    }
+    return Number.isFinite(n) && n >= 1 ? n : null
+  }
+  /** a direcao dos cortes de um quadro com as linhas retas; na serie inclinada, a de quando ele abriu */
+  private direcaoDoQuadro(p: Plano2d): number[] {
+    return (this.estadoVolume.nativo && this.normaisIniciais[p]) || this.eixos[p]
+  }
+  private faixasAoAbrir: Partial<Record<Plano2d, { min: number; max: number; total: number }>> = {}
+  private anotarFaixasAoAbrir() {
+    PLANOS_2D.forEach((p) => {
+      const total = this.quadroDosCortes(p)?.total
+      const faixa = core.utilities.getVolumeSliceRangeInfo?.(this.vp(p) as never, this.volumeId)?.sliceRange
+      if (total && faixa && faixa.max > faixa.min) this.faixasAoAbrir[p] = { min: faixa.min, max: faixa.max, total }
+    })
+  }
+
+  /** as medidas prontas deste exame, em posicao da imagem; null = ainda nao se sabe.
+   *  Conta tambem as que chegaram do servidor e esperam para ir a tela. */
+  medidasParaGuardar(): MedidaGuardada[] | null {
+    const naTela = this.trocandoMedidas ? null : this.medidasNaTela()
+    const espera = this.medidasEmEspera
+    return naTela && espera ? juntar(espera.antes, naTela, espera.itens) : naTela
+  }
+
+  private medidasNaTela(): MedidaGuardada[] | null {
+    const dados = this.volumeAberto()?.imageData
+    if (this.fechada || !dados) return null
+    const vistas = new Set<string>()
+    const nomes = Object.fromEntries(MEDIDAS.map((m) => [FERRAMENTAS[m], m])) as Record<string, TipoMedida>
+    const emDesenho = this.uidEmDesenho()
+    const arredondar = (v: ArrayLike<number>, casas: number) => Array.from(v, (x) => Math.round(x * 10 ** casas) / 10 ** casas + 0)
+    const naImagem = (p: number[]) => arredondar(dados.worldToIndex(p), 4)
+    return this.medidasDoExame().flatMap((a) => {
+      const tipo = nomes[a.metadata.toolName]
+      const plano = this.planoDaMedida(a.metadata)
+      const { points, textBox } = a.data.handles ?? {}
+      const { viewPlaneNormal: normal, viewUp: cima } = a.metadata
+      if (vistas.has(a.annotationUID) || a.annotationUID === emDesenho || !plano || !normal || !cima || !points || points.length !== PONTOS_POR_TIPO[tipo]) return []
+      const pontos = points.map(naImagem)
+      if (!pontos.flat().every(Number.isFinite)) return []
+      vistas.add(a.annotationUID)
+      const media = Object.values(a.data.cachedStats ?? {})[0]?.mean
+      return [{
+        uid: a.annotationUID, tipo, nome: '', plano, corte: this.corteDoPonto(plano, pontos[0], points[0], Array.from(normal)), pontos,
+        normal: arredondar(normal, 6), cima: arredondar(cima, 6), texto: tipo === 'seta' ? textoDaSeta(a.data).slice(0, 80) : '',
+        rotulo: textBox?.hasMoved && textBox.worldPosition ? naImagem(textBox.worldPosition) : null,
+        media: (tipo === 'area' || tipo === 'retangulo') && typeof media === 'number' && Number.isFinite(media) ? Math.round(media * 100) / 100 : null,
+      }]
+    })
+  }
+
+  /**
+   * Poe na tela as medidas guardadas. O valor de cada uma e calculado aqui, da
+   * posicao e da escala em uso; o motor confere de novo quando o corte aparece.
+   * Com o volume chegando, ou um desenho no meio, espera; o que a pessoa fizer
+   * nesse intervalo e somado.
+   */
+  porMedidas(itens: MedidaGuardada[]) {
+    this.medidasEmEspera = { itens, antes: this.medidasNaTela() ?? [] }
+    this.trocarMedidas()
+  }
+
+  private trocarMedidas(): boolean {
+    const dados = this.volumeAberto()?.imageData
+    const el = this.elementos.axial
+    if (this.fechada || !this.medidasEmEspera || !this.estadoVolume.carregado || !dados || !el) return false
+    if (this.textoAberto || this.emUso(false)) {
+      // trocar agora apagaria o que esta na mao da pessoa: tenta de novo logo
+      this.novaTentativa ??= setTimeout(() => { this.novaTentativa = null; this.trocarMedidas() }, 300)
+      return false
+    }
+    const itens = this.medidasParaGuardar() ?? this.medidasEmEspera.itens
+    this.medidasEmEspera = null
+    const FrameOfReferenceUID = (this.vp('axial') as unknown as { getFrameOfReferenceUID?: () => string } | null)?.getFrameOfReferenceUID?.()
+    this.trocandoMedidas = true
+    try {
+      this.medidasDoExame().forEach((a) => tools.annotation.state.removeAnnotation(a.annotationUID))
+      this.esvaziarHistorico()
+      const zero = () => [0, 0, 0]
+      itens.forEach((m) => {
+        const pontos = m.pontos.map((p) => Array.from(dados.indexToWorld(p)))
+        tools.annotation.state.addAnnotation({
+          annotationUID: m.uid, highlighted: false, isLocked: false, isVisible: true,
+          invalidated: true, // o motor recalcula ao desenhar
+          metadata: {
+            toolName: FERRAMENTAS[m.tipo], viewportId: m.plano, FrameOfReferenceUID,
+            viewPlaneNormal: m.normal, viewUp: m.cima, cameraFocalPoint: pontos[0],
+          },
+          data: {
+            text: '', label: m.texto,
+            handles: {
+              points: pontos, activeHandleIndex: null, arrowFirst: true,
+              textBox: {
+                hasMoved: m.rotulo !== null, worldPosition: m.rotulo ? Array.from(dados.indexToWorld(m.rotulo)) : zero(),
+                worldBoundingBox: { topLeft: zero(), topRight: zero(), bottomLeft: zero(), bottomRight: zero() },
+              },
+            },
+            cachedStats: { [`volumeId:${this.volumeId}`]: this.valoresDaMedida(m, pontos) },
+          },
+        } as never, el)
+      })
+    } finally {
+      this.trocandoMedidas = false
+    }
+    this.motor?.render()
+    this.redesenharMedidas()
+    this.avisarMedidas()
+    return true
+  }
+
+  private valoresDaMedida(m: MedidaGuardada, p: number[][]): Record<string, number | null> {
+    const d = (a: number, b: number) => Math.hypot(...subtrair(p[a], p[b]))
+    if (m.tipo === 'distancia') return { length: d(0, 1) }
+    if (m.tipo === 'angulo') {
+      const cos = produtoEscalar(normalizar(subtrair(p[0], p[1])), normalizar(subtrair(p[2], p[1])))
+      return { angle: (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI }
+    }
+    if (m.tipo === 'area') return { area: (Math.PI / 4) * d(0, 1) * d(2, 3), mean: m.media }
+    if (m.tipo === 'retangulo') return { area: d(0, 1) * d(0, 2), mean: m.media }
+    if (m.tipo === 'densidade') {
+      try { return { value: this.vp(m.plano)?.getIntensityFromWorld(p[0] as [number, number, number]) ?? null } } catch { return { value: null } }
+    }
+    return {}
+  }
+
+  /** leva os 3 planos ao corte da medida */
+  irParaMedida(uid: string) {
+    const p = this.medidasDoExame().find((a) => a.annotationUID === uid)?.data.handles?.points
+    if (p?.length) this.irPara([0, 1, 2].map((i) => p.reduce((s, x) => s + x[i], 0) / p.length))
+  }
+
   private medidasDoExame() {
     const todas = tools.annotation.state.getAllAnnotations() as unknown as {
       annotationUID: string
-      metadata: { toolName: string; viewportId?: string; FrameOfReferenceUID?: string }
-      data: { cachedStats?: Record<string, Record<string, number | string | undefined>>; text?: string }
+      metadata: { toolName: string; viewportId?: string; FrameOfReferenceUID?: string; viewPlaneNormal?: ArrayLike<number>; viewUp?: ArrayLike<number> }
+      data: {
+        cachedStats?: Record<string, Record<string, number | string | undefined>>; text?: string; label?: string
+        handles?: { points?: number[][]; textBox?: { hasMoved?: boolean; worldPosition?: number[] } }
+      }
     }[]
     const nomes = MEDIDAS.map((m) => FERRAMENTAS[m] as string)
     // a memoria do motor guarda as medidas de todo exame aberto nesta pagina
@@ -1914,6 +2129,8 @@ export class Cena {
   }
 
   private avisarMedidas() {
+    if (this.trocandoMedidas) return
+    const cortes = new Map(this.medidasParaGuardar()?.map((m) => [m.uid, m.corte]))
     const nomes = Object.fromEntries(Object.entries(FERRAMENTAS).map(([k, v]) => [v, k]))
     const medidas: Medida[] = this.medidasDoExame()
       .map((a) => {
@@ -1935,17 +2152,23 @@ export class Cena {
             ? (this.escala.emHu ? `${Math.round(media)} HU` : `≈ ${Math.round(paraHu(this.escala, media))} HU`)
             : '—'
           texto = textoArea(stats.area as number | undefined, mediaTexto, sem, this.marca())
-        } else if (tipo === 'seta') texto = a.data.text ?? ''
-        const plano = (a.metadata.viewportId as Plano) ?? null
+        } else if (tipo === 'seta') texto = textoDaSeta(a.data)
         const valorMm = tipo === 'distancia' && typeof stats.length === 'number' && Number.isFinite(stats.length) ? stats.length : undefined
-        return { uid: a.annotationUID, tipo, plano: PLANOS.includes(plano as Plano) ? plano : null, texto, valorMm }
+        return { uid: a.annotationUID, tipo, plano: this.planoDaMedida(a.metadata), texto, valorMm, ...(cortes.has(a.annotationUID) && { corte: cortes.get(a.annotationUID) }) }
       })
     this.ouvintes.aoMedidas?.(medidas)
   }
 
   private ouvirMedidas() {
     const E = tools.Enums.Events as unknown as Record<string, string>
-    const avisar = () => this.avisarMedidas()
+    // o motor avisa "pronta" ANTES de encerrar o desenho: a medida so conta como
+    // pronta (e so vai para o caderno) depois que ele termina
+    const avisar = (ev: Event) => {
+      if (this.trocandoMedidas) return
+      this.avisarMedidas()
+      if (ev.type !== E.ANNOTATION_COMPLETED && !this.medidasEmEspera) return
+      queueMicrotask(() => { if (!this.fechada && !this.trocarMedidas()) this.avisarMedidas() })
+    }
     // ADDED: o "desfazer" de um apagar devolve a medida sem COMPLETED
     const nomes = [E.ANNOTATION_COMPLETED, E.ANNOTATION_MODIFIED, E.ANNOTATION_REMOVED, E.ANNOTATION_ADDED]
     nomes.forEach((nome) => core.eventTarget.addEventListener(nome, avisar))

@@ -252,6 +252,7 @@ Fonte única: constantes `PERFIS_ADMIN`, `PERFIS_IMAGENS`, `PERFIS_CURADORIA` (l
 | Imagens no visualizador (portaria das imagens) | admin: tudo; suporte: tudo, só leitura; curador: imagens cadastradas no Radix; demais: só aprovadas ou compartilhadas com a própria pessoa. Listas gerais e API do Orthanc: só admin/suporte |
 | Anotações pessoais | só o autor; quem recebe um compartilhamento vê só a anotação escrita no próprio compartilhamento e pode ocultá-la **só para si** |
 | Imagens salvas | só o dono |
+| Medidas da Estação de trabalho (RDX-036, 23/12/2026) | só o autor lê, grava e volta a uma versão anterior, e só enquanto puder abrir a série; o servidor recusa (403) se a sessão mudou de pessoa com a tela aberta. Nada fica no armazenamento do navegador. Testes: `test_medidas_guardadas.py` |
 | Pasta pessoal da Estação de trabalho (01/12/2026): reformatações, aquisições em rotação e panorâmicas (04/12/2026) | **só quem gerou** (lista, imagem, ZIP, apagar; outra pessoa recebe 404, sem saber que existe); o estudo privado no Orthanc só passa pela portaria das imagens para o dono; gera quem pode abrir a tomografia (mesma regra da portaria) |
 | Compartilhamentos | só imagens aprovadas; só remetente e destinatário veem |
 | Observações internas da ficha | só perfis de curadoria |

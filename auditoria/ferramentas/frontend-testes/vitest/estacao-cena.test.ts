@@ -171,6 +171,8 @@ const falso = vi.hoisted(() => {
   const historia = { pilha: [] as Memo[], pos: 0, grupo: null as Memo[] | null }
   const empilhar = (m: Memo) => { historia.pilha.splice(historia.pos); historia.pilha.push(m); historia.pos++; return m }
   const DefaultHistoryMemo = {
+    get size() { return 50 },
+    set size(_n: number) { historia.pilha = []; historia.pos = 0 },
     get canUndo() { return historia.pos > 0 },
     get canRedo() { return historia.pos < historia.pilha.length },
     undo() { if (historia.pos > 0) { historia.pos--; historia.pilha[historia.pos].restoreMemo(true) } },
@@ -220,6 +222,7 @@ const falso = vi.hoisted(() => {
       state: {
         getAllAnnotations: () => estado.anotacoes,
         removeAnnotation: (uid: string) => { estado.anotacoes = estado.anotacoes.filter((a) => (a as { annotationUID: string }).annotationUID !== uid) },
+        addAnnotation: (a: unknown) => { estado.anotacoes = [...estado.anotacoes, a] },
         removeAllAnnotations: () => { estado.anotacoes = [] },
         getAnnotation: (uid: string) => estado.anotacoes.find((a) => (a as { annotationUID: string }).annotationUID === uid),
       },
@@ -253,6 +256,7 @@ import { carregarSerie } from '../../../../frontend/src/lib/estacao/dados'
 import { buscarEscala } from '../../../../frontend/src/lib/estacao/calibracao'
 
 const { estado, B, E, EA, BM } = falso
+const RenderingEngineDosTestes = falso.core.RenderingEngine
 const grupo = (fim: string) => Object.values(estado.grupos).find((g) => g.id.endsWith(fim))
 
 // volume "do aparelho" (0..4095): ar, partes moles ~1000, osso ~2600
@@ -1237,12 +1241,177 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     expect(aoPerderImagem).toHaveBeenCalledTimes(1)
   })
 
-  it('a lista traz as medidas deste exame ao abrir, e nao as de outro aberto antes', async () => {
-    estado.anotacoes = ['este', 'outro'].map((f) => ({ annotationUID: f, metadata: { toolName: 'Length', viewportId: 'axial', FrameOfReferenceUID: f }, data: {} }))
-    const { ouvintes } = await abrirCena()
-    ;(estado.viewports.axial as unknown as { getFrameOfReferenceUID: () => string }).getFrameOfReferenceUID = () => 'este'
-    await volumeCompleto()
-    expect(ouvintes.aoMedidas.mock.calls.at(-1)![0].map((m: { uid: string }) => m.uid)).toEqual(['este'])
+  it('ao abrir, as medidas deixadas na memoria do motor saem (quem manda e o caderno); as de outro exame ficam', async () => {
+    const deste = () => (estado.anotacoes as { annotationUID: string }[]).map((a) => a.annotationUID)
+    const { cena } = await abrirCena()
+    const criar = RenderingEngineDosTestes.prototype.setViewports
+    RenderingEngineDosTestes.prototype.setViewports = function (l) {
+      criar.call(this, l)
+      ;(estado.viewports.axial as unknown as { getFrameOfReferenceUID: () => string }).getFrameOfReferenceUID = () => 'este'
+    }
+    try {
+      cena.fechar()
+      estado.anotacoes = ['este', 'outro'].map((f) => ({ annotationUID: f, metadata: { toolName: 'Length', viewportId: 'axial', FrameOfReferenceUID: f }, data: {} }))
+      await abrirCena()
+      expect(deste()).toEqual(['outro'])
+    } finally {
+      RenderingEngineDosTestes.prototype.setViewports = criar
+    }
+  })
+
+  describe('RDX-036: medidas guardadas em posicao da imagem', () => {
+    // pixel de 0,5 x 0,5 mm e cortes de 2 mm, com a origem fora do zero
+    const comEscala = (fator: number) => ({
+      ...volumeSintetico(), dimensions: [100, 80, 25],
+      imageData: {
+        worldToIndex: (p: number[]) => [(p[0] / fator - 10) / 0.5, (p[1] / fator + 5) / 0.5, (p[2] / fator - 100) / 2],
+        indexToWorld: (i: number[]) => [(i[0] * 0.5 + 10) * fator, (i[1] * 0.5 - 5) * fator, (i[2] * 2 + 100) * fator],
+      },
+    })
+    const anotar = (uid: string, toolName: string, viewportId: string, normal: number[], points: number[][], data = {}) => ({
+      annotationUID: uid, metadata: { toolName, viewportId, viewPlaneNormal: normal, viewUp: [0, -1, 0] }, data: { handles: { points }, ...data },
+    })
+    const ultima = (o: { aoMedidas: ReturnType<typeof vi.fn> }) => o.aoMedidas.mock.calls.at(-1)![0] as { uid: string; texto: string; corte: number; valorMm?: number }[]
+
+    it('ida: coluna, linha e corte; o que esta sendo desenhado e o que nao e medida ficam de fora', async () => {
+      const { cena, ouvintes } = await abrirCena()
+      expect(cena.medidasParaGuardar()).toBeNull() // o volume falso ainda nao tem geometria
+      estado.volume = comEscala(1) as never
+      await volumeCompleto()
+      const [ponto] = [[20, 15, 120]]
+      estado.anotacoes = [
+        anotar('d', 'Length', 'axial', [0, 0, -1], [ponto, [30, 15, 120]], { handles: { points: [ponto, [30, 15, 120]], textBox: { hasMoved: true, worldPosition: [31, 16, 120] } } }),
+        anotar('s', 'ArrowAnnotate', 'sagital', [1, 0, 0], [ponto, [20, 16, 130]], { label: 'canal' }),
+        anotar('r', 'RectangleROI', 'coronal', [0, 1, 0], [ponto, ponto, ponto, ponto], { cachedStats: { x: { area: 3, mean: 812.456 } } }),
+        anotar('i', 'Length', 'axial', [0, 0.6, 0.8], [ponto, [30, 15, 120]]),
+        anotar('meia', 'Angle', 'axial', [0, 0, -1], [ponto, ponto]),
+        anotar('agora', 'Probe', 'axial', [0, 0, -1], [ponto]),
+        anotar('x', 'Crosshairs', 'axial', [0, 0, -1], [ponto]),
+      ]
+      const g = grupo('-planos') as unknown as { getToolInstance: (n: string) => unknown }
+      const original = g.getToolInstance
+      // o motor avisa "pronta" antes de encerrar o desenho: o aviso que vale vem logo depois
+      let desenhando = true
+      const naLista = () => ultima(ouvintes).find((m) => m.uid === 'agora')?.corte
+      g.getToolInstance = (n: string) => (n === 'Probe' && desenhando ? { editData: { newAnnotation: true, annotation: { annotationUID: 'agora' } } } : original(n))
+      const itens = cena.medidasParaGuardar()!
+      expect(itens.map((m) => m.uid)).toEqual(['d', 's', 'r', 'i'])
+      estado.eventTarget.dispatchEvent(new Event(EA.ANNOTATION_COMPLETED))
+      expect(naLista()).toBeUndefined()
+      desenhando = false
+      await Promise.resolve()
+      expect(naLista()).toBe(11)
+      expect(itens[0]).toEqual({
+        uid: 'd', tipo: 'distancia', nome: '', plano: 'axial', corte: 11, pontos: [[20, 40, 10], [40, 40, 10]],
+        normal: [0, 0, -1], cima: [0, -1, 0], texto: '', rotulo: [42, 42, 10], media: null,
+      })
+      expect(itens[1]).toMatchObject({ corte: 21, texto: 'canal', rotulo: null })
+      expect(itens[2]).toMatchObject({ corte: 41, media: 812.46 })
+      // o motor de verdade nao diz o quadro: sai da direcao do corte
+      ;(estado.anotacoes as { metadata: { viewportId?: string } }[]).forEach((a) => { delete a.metadata.viewportId })
+      expect(cena.medidasParaGuardar()!.map((m) => m.plano)).toEqual(['axial', 'sagital', 'coronal', 'axial', 'axial'])
+      expect(itens[3].corte).toBeNull() // com as linhas giradas nao ha numero de corte
+    })
+
+    it('volta: o valor sai da escala em uso, e nao do que valia ao medir', async () => {
+      const P = (...pontos: number[][]) => ({ nome: '', plano: 'axial' as const, corte: 11, pontos, normal: [0, 0, -1], cima: [0, -1, 0], texto: '', rotulo: null, media: null })
+      const itens = [
+        { ...P([20, 40, 10], [40, 40, 10]), uid: 'd', tipo: 'distancia' as const },
+        { ...P([20, 40, 10], [20, 20, 10], [40, 20, 10]), uid: 'a', tipo: 'angulo' as const },
+        { ...P([20, 40, 10], [40, 40, 10], [20, 60, 10], [40, 60, 10]), uid: 'r', tipo: 'retangulo' as const, media: 1040 },
+        { ...P([30, 40, 10], [30, 60, 10], [20, 50, 10], [40, 50, 10]), uid: 'e', tipo: 'area' as const, media: 1040 },
+        { ...P([20, 40, 10], [40, 40, 10]), uid: 's', tipo: 'seta' as const, texto: 'canal' },
+        { ...P([20, 40, 10]), uid: 'h', tipo: 'densidade' as const },
+      ]
+      for (const [fator, distancia, area, elipse] of [[1, '10,00', '100,0', '78,5'], [0.4, '4,00', '16,0', '12,6']] as const) {
+        const { cena, ouvintes } = await abrirCena()
+        estado.volume = comEscala(fator) as never
+        cena.porMedidas(itens) // chegou antes do volume: espera, e nada e dado como apagado
+        expect(estado.anotacoes).toEqual([])
+        // esperando: ja contam como desta serie, para o caderno nao achar que sumiram
+        expect(cena.medidasParaGuardar()!.map((m) => m.uid)).toEqual(itens.map((m) => m.uid))
+        // feita enquanto carregava: continua, e ja vai para o caderno
+        estado.anotacoes = [anotar('nova', 'Length', 'axial', [0, 0, -1], [[1, 1, 100], [2, 1, 100]])]
+        expect(cena.medidasParaGuardar()!.map((m) => m.uid)).toEqual([...itens.map((m) => m.uid), 'nova'])
+        await volumeCompleto()
+        const lista = Object.fromEntries(ultima(ouvintes).map((m) => [m.uid, m]))
+        expect(Object.keys(lista).sort()).toEqual(['a', 'd', 'e', 'h', 'nova', 'r', 's'])
+        expect(lista.d.texto).toBe(`${distancia} mm`)
+        expect(lista.d.corte).toBe(11)
+        expect(lista.a.texto).toBe('90,0°')
+        expect(lista.r.texto).toMatch(new RegExp(`^${area} mm² · média`))
+        expect(lista.e.texto).toMatch(new RegExp(`^${elipse} mm² · média`))
+        expect(lista.s.texto).toBe('canal')
+        expect(lista.h.texto).toMatch(/^1040/)
+        // ida e volta nao mexe em nada
+        expect(cena.medidasParaGuardar()!.filter((m) => m.uid !== 'nova')).toEqual(itens.map((m) => expect.objectContaining({ uid: m.uid, pontos: m.pontos })))
+        // trocar a lista inteira (outra janela, ou uma versao anterior)
+        cena.porMedidas([itens[0]])
+        expect(ultima(ouvintes).map((m) => m.uid)).toEqual(['d'])
+        cena.fechar()
+        expect(cena.medidasParaGuardar()).toBeNull()
+        estado.anotacoes = []
+      }
+    })
+
+    it('lista nova no meio de um desenho espera o desenho terminar, e o desfazer nao traz medida em dobro', async () => {
+      const { cena, ouvintes } = await abrirCena()
+      estado.volume = comEscala(1) as never
+      await volumeCompleto()
+      const d = (uid: string, x: number) => anotar(uid, 'Length', 'axial', [0, 0, -1], [[x, 15, 120], [30, 15, 120]])
+      estado.anotacoes = [d('a', 20), d('b', 21)]
+      const [guardadaA, guardadaB] = cena.medidasParaGuardar()!
+      cena.apagarMedida('b')
+      expect(cena.estadoHistorico().desfazer).toBe(true)
+      estado.anotacoes = [...estado.anotacoes, d('meia', 22)]
+      let desenhando = true
+      const g = grupo('-planos') as unknown as { getToolInstance: (n: string) => unknown }
+      const original = g.getToolInstance
+      g.getToolInstance = (n: string) => (n === 'Length' && desenhando ? { editData: { newAnnotation: true, annotation: { annotationUID: 'meia' } } } : original(n))
+      cena.porMedidas([guardadaA, guardadaB])
+      expect(estado.anotacoes).toHaveLength(2) // o desenho continua na tela
+      expect(cena.medidasParaGuardar()!.map((m) => m.uid)).toEqual(['a', 'b'])
+      estado.eventTarget.dispatchEvent(new Event(EA.ANNOTATION_COMPLETED))
+      desenhando = false
+      await Promise.resolve()
+      expect(ultima(ouvintes).map((m) => m.uid).sort()).toEqual(['a', 'b', 'meia'])
+      // "desfazer apagar b" ficou para tras: b ja voltou
+      cena.desfazer()
+      expect(ultima(ouvintes)).toHaveLength(3)
+    })
+
+    it('com o campo do texto da seta aberto a troca espera, e a seta so vale depois do texto', async () => {
+      const { cena } = await abrirCena()
+      estado.volume = comEscala(1) as never
+      await volumeCompleto()
+      let responder = (_t: string) => {}
+      cena.aoPedirTexto = (_inicial, pronto) => { responder = pronto }
+      const nova = anotar('nova', 'ArrowAnnotate', 'axial', [0, 0, -1], [[20, 15, 120], [30, 15, 120]], { label: '' })
+      estado.anotacoes = [nova]
+      const g = grupo('-planos')!
+      const original = g.getToolInstance
+      let desenhando = true
+      ;(g as unknown as { getToolInstance: (n: string) => unknown }).getToolInstance = (n) => (n === 'ArrowAnnotate' && desenhando ? { editData: { newAnnotation: true, annotation: { annotationUID: 'nova' } } } : (original as (n: string) => unknown)(n))
+      const pedir = g.ferramentas.find((f) => f.nome === 'ArrowAnnotate')!.config!.getTextCallback as unknown as (p: (t: string) => void) => void
+      pedir((texto) => { (nova.data as unknown as { label: string }).label = texto })
+      desenhando = false // o motor encerra o desenho assim que abre o campo
+      expect(cena.medidasParaGuardar()).toEqual([])
+      cena.porMedidas([])
+      expect(estado.anotacoes).toEqual([nova])
+      responder('canal')
+      expect(cena.medidasParaGuardar()).toMatchObject([{ uid: 'nova', texto: 'canal' }])
+    })
+
+    it('leva os 3 planos ao ponto da medida', async () => {
+      const { cena } = await abrirCena()
+      estado.volume = comEscala(1) as never
+      await volumeCompleto()
+      estado.anotacoes = [anotar('d', 'Length', 'axial', [0, 0, -1], [[20, 15, 120], [30, 25, 120]])]
+      cena.irParaMedida('nao-existe')
+      expect(estado.viewports.axial.camera).toBeNull()
+      cena.irParaMedida('d')
+      for (const p of ['axial', 'sagital', 'coronal']) expect(estado.viewports[p].camera!.focalPoint).toEqual([25, 20, 120])
+    })
   })
 
   it('foto do quadro; falha do canvas devolve null', async () => {

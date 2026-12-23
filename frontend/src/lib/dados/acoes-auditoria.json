@@ -774,6 +774,11 @@
           "en": "Mandibular canal marked on the reconstruction"
         },
         {
+          "valor": "medidas_guardadas",
+          "pt": "Medidas pessoais da Estação salvas",
+          "en": "Personal Workstation measurements saved"
+        },
+        {
           "valor": "calibracao_medidas",
           "pt": "Escala das medidas calibrada pelo curador",
           "en": "Measurement scale calibrated by the curator"
@@ -1311,6 +1316,7 @@
       "convite_compartilhado": "Imágenes de la invitación compartidas (autorizado por quien invitó)",
       "convite_revogado": "Invitación de registro revocada",
       "marcacao_canal_mandibular": "Conducto mandibular marcado en la reconstrucción",
+      "medidas_guardadas": "Medidas personales de la Estación guardadas",
       "calibracao_medidas": "Escala de las medidas calibrada por el curador",
       "calibracao_medidas_desfeita": "Calibración de las medidas deshecha",
       "moldura_recortada": "Marco blanco recortado",
@@ -1558,6 +1564,7 @@
       "convite_compartilhado": "Images de l’invitation partagées (autorisé par la personne qui a invité)",
       "convite_revogado": "Invitation d’inscription révoquée",
       "marcacao_canal_mandibular": "Canal mandibulaire marqué sur la reconstruction",
+      "medidas_guardadas": "Mesures personnelles de la Station enregistrées",
       "calibracao_medidas": "Échelle des mesures calibrée par le curateur",
       "calibracao_medidas_desfeita": "Calibration des mesures annulée",
       "moldura_recortada": "Cadre blanc recadré",

@@ -50,12 +50,14 @@ import {
 } from '../../lib/estacao/inicioFim'
 import PainelPanoramica from './PainelPanoramica'
 import CalibrarMedidas from './CalibrarMedidas'
+import MedidasSalvas, { AvisoDasMedidas } from './MedidasSalvas'
 import { LIMITES, MAX_PONTOS, caminhoSuave, escalaTelaPorMm, faixasLaterais, larguraArrastada, limitar, meioDaCurva, type Parametro, type PontoArcada } from '../../lib/estacao/arcada'
 import { PREDEFINICOES_3D, SEM_RECORTE, VISTAS_3D, type ModoRecorte, type Predefinicao3d, type Recorte } from '../../lib/estacao/transferencia'
 import { JANELAS, type ChaveJanela } from '../../lib/estacao/escala'
 import { PROTOCOLOS, type Protocolo } from '../../lib/estacao/protocolos'
 import { letrasDasBordas } from '../../lib/estacao/orientacao'
 import type { NomeFerramenta } from '../../lib/estacao/motor'
+import { useMedidasGuardadas } from '../../lib/estacao/useMedidasGuardadas'
 import type { Cena, EstadoVolume, InfoQuadro, Medida, ModoEspessura, Plano } from '../../lib/estacao/cena'
 import type { SerieResumo } from '../../lib/estacao/dados'
 import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
@@ -530,7 +532,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   // padrão "suave" (1 = interpolação linear), igual ao load do volume (13/12/2026)
   const [suavizacao, setSuavizacao] = useState(1)
   const [historico, setHistorico] = useState({ desfazer: false, refazer: false })
-  const [nomesMedidas, setNomesMedidas] = useState<Record<string, string>>({})
+  // RDX-036: as medidas ficam guardadas, por pessoa e serie
+  const guardadas = useMedidasGuardadas()
+  const nomesMedidas = guardadas.nomes
   const [protocolo, setProtocolo] = useState<Protocolo['chave'] | null>(null)
   // perfil de densidade aberto (uid da medida de distancia)
   const [perfilAberto, setPerfilAberto] = useState<string | null>(null)
@@ -644,9 +648,10 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     // a cena DESTE efeito: a limpeza fecha so ela (trocar de serie depressa,
     // ou o React montar a tela duas vezes, nao mistura duas cenas)
     let minha: Cena | null = null
+    let desligarMedidas = () => {}
     setVolume(null)
     setMedidas([])
-    setNomesMedidas({})
+    guardadas.trocarNomes({})
     setProtocolo(null)
     setPlan((p) => ({ ...p, canal: [], marcandoCanal: false, implante: null }))
     setArcada([])
@@ -678,6 +683,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           aoMedidas: (m) => {
             if (!vivo) return
             setMedidas(m)
+            guardadas.anotar()
             setHistorico(c.estadoHistorico?.() ?? { desfazer: false, refazer: false })
           },
           aoCursor: (texto) => vivo && setCursor(texto),
@@ -693,15 +699,18 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           coronal: elementos.coronal.current!,
           tresD: elementos.tresD.current!,
         })
+        if (!vivo) return
+        desligarMedidas = guardadas.ligar(c, serie)
         // troca de serie: a cena nova nasce com o corte fino; reaplica a
         // espessura e o modo que a tela mostra (antes ficavam so no botao)
-        if (vivo && espessuraRef.current.mm) c.espessura(espessuraRef.current.mm, espessuraRef.current.modo)
+        if (espessuraRef.current.mm) c.espessura(espessuraRef.current.mm, espessuraRef.current.modo)
       } catch (e) {
         if (vivo) setErro((e as Error).message === 'sem-permissao' ? t('erroPermissao') : t('erroCarregar'))
       }
     })()
     return () => {
       vivo = false
+      desligarMedidas()
       if (minha) {
         minha.fechar()
         if (cena.current === minha) cena.current = null
@@ -1031,6 +1040,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
 
   // "Sair": o mesmo da Topbar (a Estacao ocupa a tela inteira, sem a Topbar)
   async function sair() {
+    // depois de sair nao da mais para gravar (RDX-036): espera o que falta, por pouco tempo
+    await Promise.race([guardadas.caderno()?.gravarJa(), new Promise((ok) => setTimeout(ok, 4000))])
     cena.current?.fechar()
     try {
       await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/logout`, { method: 'POST', credentials: 'include' })
@@ -1749,6 +1760,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             {erro}
           </div>
         )}
+        <AvisoDasMedidas situacao={guardadas.situacao} aoTentar={() => void guardadas.caderno()?.gravarJa()} />
         {imagemPerdida && (
           <div role="alert" className={`absolute inset-x-0 top-6 z-30 mx-auto w-fit max-w-md space-y-2 rounded-xl bg-slate-950/80 px-4 py-3 text-sm text-amber-100 ${vidro}`}>
             <p>{t('imagemPerdida.texto')}</p>
@@ -2379,6 +2391,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 <Redo2 aria-hidden="true" className="h-3.5 w-3.5" />{t('refazer')}
               </button>
             </div>
+            <MedidasSalvas key={serie} situacao={guardadas.situacao} caderno={guardadas.caderno} />
             {medidas.length === 0 ? (
               <p className="text-[11px] leading-relaxed text-slate-500">{t('semMedidas')}</p>
             ) : (
@@ -2386,16 +2399,25 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 <ul className="space-y-1">
                   {medidas.map((m, i) => (
                     <li key={m.uid} className="space-y-1">
-                    <div className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.03] px-2 py-1.5 text-xs">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-white/[0.06] bg-white/[0.03] px-2 py-1.5 text-xs">
                       <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: m.plano ? COR[m.plano] : '#94a3b8' }} />
                       <input
                         type="text" maxLength={30} value={nomesMedidas[m.uid] ?? ''}
-                        onChange={(e) => { const v = e.target.value; setNomesMedidas((n) => ({ ...n, [m.uid]: v })) }}
+                        onChange={(e) => guardadas.nomear(m.uid, e.target.value)}
                         placeholder={`${t(`ferramenta.${m.tipo}`)} ${i + 1}`}
                         aria-label={t('nomeMedida', { n: i + 1 })}
-                        className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1 py-0.5 text-slate-200 placeholder:text-slate-400 hover:border-white/10 focus:border-white/25 focus:outline-none"
+                        className="min-w-20 flex-1 rounded border border-transparent bg-transparent px-1 py-0.5 text-slate-200 placeholder:text-slate-400 hover:border-white/10 focus:border-white/25 focus:outline-none"
                       />
-                      <span className="shrink-0 font-mono text-slate-100">{m.texto}</span>
+                      {/* valor longo (area) desce para a linha de baixo, com os botoes junto */}
+                      <span className="ml-auto flex min-w-0 items-center gap-1.5">
+                      <span className="min-w-0 text-right font-mono text-slate-100">{m.texto}</span>
+                      {m.plano && m.corte !== undefined && (
+                        <button type="button" onClick={() => cena.current?.irParaMedida?.(m.uid)} title={t('medidasSalvas.irDica')}
+                          aria-label={t('medidasSalvas.ir', { n: i + 1, plano: t(`plano.${m.plano}`), corte: m.corte ?? '—' })}
+                          className="shrink-0 rounded border border-white/10 px-1 py-0.5 font-mono text-[10px] text-slate-300 hover:border-white/40">
+                          {m.corte ?? '—'}
+                        </button>
+                      )}
                       {m.tipo === 'distancia' && (
                         <button type="button" onClick={() => setPerfilAberto((u) => (u === m.uid ? null : m.uid))} aria-pressed={perfilAberto === m.uid}
                           aria-label={t('perfil.abrir', { n: i + 1 })} title={t('perfil.dica')} className="rounded p-0.5 text-slate-500 hover:text-brand-hover">
@@ -2405,6 +2427,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                       <button type="button" onClick={() => cena.current?.apagarMedida(m.uid)} aria-label={t('apagarMedida', { tipo: t(`ferramenta.${m.tipo}`) })} className="rounded p-0.5 text-slate-500 hover:text-red-300">
                         <Trash aria-hidden="true" className="h-3.5 w-3.5" />
                       </button>
+                      </span>
                     </div>
                     {perfilAberto === m.uid && (() => {
                       const perfil = cena.current?.perfilDaMedida?.(m.uid)

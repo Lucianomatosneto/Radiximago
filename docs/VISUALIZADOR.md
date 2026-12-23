@@ -693,6 +693,23 @@ real).
 - **Testes:** `tests/test_calibracao.py`, `vitest/estacao-calibracao.test.ts`,
   `telas/estacao-calibrar-medidas.test.tsx`.
 
+### Medidas que ficam guardadas (RDX-036, 23/12/2026)
+
+- **Onde:** Estação → painel **Medidas**. Ao reabrir a série, voltam as mesmas
+  medidas, com nome, número do corte (o clique leva até ele) e autor.
+- **De quem:** cada pessoa vê só as suas.
+- **O que se guarda:** a posição na imagem, nunca o valor em mm. Se o curador
+  calibrar a escala depois, o valor sai corrigido. O arquivo não muda.
+- **Falha:** o aviso aparece sobre a imagem, com "Tentar de novo", e o sistema
+  insiste sozinho. Sair da página com medida não gravada pede confirmação.
+- **Versões anteriores:** até 15 por série, no mesmo painel.
+- **Limites:** 200 medidas por série; medida feita com as linhas giradas só
+  aparece no quadro com a mesma inclinação; radiografias ainda não guardam.
+- **Código:** `backend/app/modules/medidas_guardadas.py`,
+  `frontend/src/lib/estacao/medidasGuardadas.ts`, `components/estacao/MedidasSalvas.tsx`.
+- **Testes:** `tests/test_medidas_guardadas.py`, `vitest/medidas-guardadas.test.ts`,
+  `estacao-real/medidas-guardadas.spec.ts` (motor de verdade).
+
 ### Radiografias 2D (BUG-16) — correção RETIRADA em 06/12/2026 (tarde)
 
 > **Atualização de 07/12/2026:** o problema foi resolvido por outro caminho,
