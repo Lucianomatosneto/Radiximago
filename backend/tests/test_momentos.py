@@ -84,17 +84,21 @@ def test_limite_por_pessoa(client, criar_usuario, criar_ficha):
 
 
 def test_entra_na_prancha_so_o_proprio(client, db, criar_usuario, criar_ficha):
+    from app.modules.prancha_router import linhas_do_momento
+
     dono = criar_usuario()
     outro = criar_usuario()
     t_dono = obter_token(client, dono.email)
     t_outro = obter_token(client, outro.email)
     ficha = criar_ficha(status=StatusCuradoria.APROVADA.value, tipo_radiografia="tomografia")
     m = _registrar(client, t_dono, ficha).json()
-    with patch("app.modules.prancha_router.orthanc_client.obter_preview_instancia", return_value=_png(200)):
+    with patch("app.modules.prancha_router.orthanc_client.obter_preview_instancia", return_value=_png(200)), \
+            patch("app.modules.prancha_router.linhas_do_momento", wraps=linhas_do_momento) as linhas:
         r = client.post("/prancha/arquivo", json={"curation_ids": [ficha.id], "por_folha": 1, "momento_ids": [m["id"]]},
                         headers=cabecalho_auth(t_dono))
         assert r.status_code == 200 and r.content.startswith(b"%PDF")
         com = r.content
+        assert linhas.call_args.args[1] is False  # N1-04: exame nunca calibrado, a posicao leva a marca
         r2 = client.post("/prancha/arquivo", json={"curation_ids": [ficha.id], "por_folha": 1, "momento_ids": [m["id"]]},
                          headers=cabecalho_auth(t_outro))
         assert r2.status_code == 200
