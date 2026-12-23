@@ -1,0 +1,28 @@
+{
+  "id": "RDX-085",
+  "titulo": "Propagar: ponta avanca em direcao ao dente vizinho",
+  "descricao": "Teste do Luciano na tela (Chrome, 23/12, 12h02 a 12h17). Um dente, corte 223 com 789 pixels; no 221 a pintura foi a 902 e uma ponta encosta no dente ao lado. Os 4 cortes seguiram a borda no resto. Reproduzir com dois dentes sinteticos quase encostados.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "no exame sintetico com dentes vizinhos, a pintura nao passa para o dente ao lado",
+    "Dice de 0,90 ou mais mantido em cada corte (RDX-027)"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T15:28:21+00:00",
+      "quem": "Acompanhamento com o Luciano 23/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
