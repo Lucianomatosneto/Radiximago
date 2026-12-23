@@ -17,7 +17,8 @@ Regras:
   Estacao aplica nos metadados antes de montar o volume.
 
 Rotas:
-- GET    /calibracao/serie/{uid}  -> a calibracao (ou {"calibracao": null})
+- GET    /calibracao/serie/{uid}  -> a calibracao (ou {"calibracao": null}) e
+  "confirmada": a escala foi conferida pelo curador? (null = nao se sabe)
 - PUT    /calibracao/serie/{uid}  -> grava ou troca (curador/admin)
 - DELETE /calibracao/serie/{uid}  -> desfaz (curador/admin)
 """
@@ -26,7 +27,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Path
+from fastapi import APIRouter, Depends, HTTPException, Path
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import CheckConstraint, DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, Session, mapped_column
@@ -71,9 +72,9 @@ def mm_por_pixel_da_serie(serie_uid: str) -> float | None:
 
 def _saida(c: CalibracaoSerie | None, db: Session) -> dict:
     if not c:
-        return {"calibracao": None}
+        return {"calibracao": None, "confirmada": False}
     autor = db.get(User, c.calibrado_por_id) if c.calibrado_por_id else None
-    return {"calibracao": {
+    return {"confirmada": True, "calibracao": {
         "mm_por_pixel": c.mm_por_pixel, "pixel_arquivo_mm": c.pixel_arquivo_mm, "metodo": c.metodo,
         "referencia_mm": c.referencia_mm, "estrutura": c.estrutura,
         "calibrado_por": autor.nome if autor else None,
@@ -105,9 +106,49 @@ def _serie_permitida(db: Session, serie_uid: str, usuario: User) -> None:
     _exame_da_serie(db, serie_uid, usuario)
 
 
+def escala_da_origem(db: Session, ref) -> bool | None:
+    """Para o que o Radix GEROU a partir do exame `ref` (N1-04): False se o exame
+    nunca foi calibrado; None se foi, porque a serie pode ser de antes disso, ou
+    se o Orthanc nao disser qual e o exame."""
+    from app.modules import orthanc_client
+
+    uid = ref.series_instance_uid or ""
+    if "." not in uid:  # o banco guarda o ID interno do Orthanc
+        uid = orthanc_client.series_instance_uid_dicom(uid) if uid else None
+    if not uid or db.query(CalibracaoSerie.id).filter(CalibracaoSerie.serie_uid == uid).first():
+        return None
+    return False
+
+
+def _origem_da_serie_gerada(db: Session, serie_uid: str, usuario: User):
+    """o exame de onde saiu a serie gerada (pasta pessoal do proprio usuario,
+    panoramica, cortes transversais ou MPR de um exame que ele pode abrir)"""
+    from app.modules.orthanc_references import OrthancReference
+    from app.modules.pasta import PastaItem
+    from app.modules.reconstrucao.modelo import ReconstrucaoMPR, ReconstrucaoTomografia
+    from app.modules.visualizador_router import _uids_permitidos
+
+    item = db.query(PastaItem).filter(PastaItem.serie_uid == serie_uid, PastaItem.usuario_id == usuario.id).first()
+    if item:
+        return db.get(OrthancReference, item.orthanc_reference_id)
+    R, M = ReconstrucaoTomografia, ReconstrucaoMPR
+    feita = (db.query(M.orthanc_reference_id).filter(M.serie_uid == serie_uid).first()
+             or db.query(R.orthanc_reference_id).filter((R.serie_cortes_uid == serie_uid) | (R.serie_panoramica_uid == serie_uid)).first())
+    ref = db.get(OrthancReference, feita[0]) if feita else None
+    if ref and ref.ativo and ref.study_instance_uid and _uids_permitidos(db, usuario, frozenset({ref.study_instance_uid})):
+        return ref
+    return None
+
+
 @router.get("/serie/{serie_uid}")
 def ler_calibracao(serie_uid: str = UID, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
-    _serie_permitida(db, serie_uid, usuario)
+    try:
+        _serie_permitida(db, serie_uid, usuario)
+    except HTTPException:
+        origem = _origem_da_serie_gerada(db, serie_uid, usuario)
+        if origem is None:
+            raise
+        return {"calibracao": None, "confirmada": escala_da_origem(db, origem)}
     return _saida(db.query(CalibracaoSerie).filter(CalibracaoSerie.serie_uid == serie_uid).first(), db)
 
 
@@ -152,4 +193,4 @@ def desfazer_calibracao(
                         detalhes=f"Série {serie_uid}: calibração de {c.mm_por_pixel:g} mm desfeita (volta ao valor do arquivo)."))
         db.delete(c)
         db.commit()
-    return {"calibracao": None}
+    return {"calibracao": None, "confirmada": False}

@@ -8,13 +8,15 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { caminhoDoPerfil, resumoDoPerfil, type PontoPerfil } from '../../lib/estacao/perfil'
+import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 
 const L = 260
 const A = 96
 const LIMIARES = [400, 700, 1000]
 
-export default function PerfilDensidade({ comprimentoMm, pontos }: { comprimentoMm: number; pontos: PontoPerfil[] }) {
+export default function PerfilDensidade({ comprimentoMm, pontos, calibrado }: { comprimentoMm: number; pontos: PontoPerfil[]; calibrado?: boolean | null }) {
   const t = useTranslations('Estacao.perfil')
+  const comEscala = useMarcaDeEscala()
   const [limiar, setLimiar] = useState(700)
   const resumo = resumoDoPerfil(pontos, limiar)
   if (!resumo) return null
@@ -25,7 +27,7 @@ export default function PerfilDensidade({ comprimentoMm, pontos }: { comprimento
   const num = (v: number) => v.toFixed(1).replace('.', ',')
   return (
     <figure className="space-y-1 rounded-lg border border-white/[0.08] bg-black/30 p-2">
-      <svg viewBox={`0 0 ${L} ${A}`} role="img" aria-label={t('grafico', { mm: num(comprimentoMm) })} className="h-24 w-full">
+      <svg viewBox={`0 0 ${L} ${A}`} role="img" aria-label={comEscala(t('grafico', { mm: num(comprimentoMm) }), calibrado)} className="h-24 w-full">
         {resumo.trechos.map((tr, i) => (
           <rect key={i} x={(tr.de / total) * L} y={0} width={Math.max(1, ((tr.ate - tr.de) / total) * L)} height={A} fill="rgba(45,212,191,0.12)" />
         ))}
@@ -42,7 +44,7 @@ export default function PerfilDensidade({ comprimentoMm, pontos }: { comprimento
           <span className="text-slate-500">HU</span>
         </div>
         <p className="font-mono">{t('resumo', { menor: resumo.menor, maior: resumo.maior, media: resumo.media })}</p>
-        <p className="font-mono text-brand-300">{t('acima', { mm: num(resumo.totalAcimaMm), trechos: resumo.trechos.length, limiar })}</p>
+        <p className="font-mono text-brand-300">{comEscala(t('acima', { mm: num(resumo.totalAcimaMm), trechos: resumo.trechos.length, limiar }), calibrado)}</p>
         <p className="text-slate-500">{t('aviso')}</p>
       </figcaption>
     </figure>

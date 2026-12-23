@@ -14,14 +14,18 @@ function num(v: unknown, casas = 1): string {
   return typeof v === 'number' && Number.isFinite(v) ? v.toFixed(casas).replace('.', ',') : '—'
 }
 
+/** N1-04: "12,34 mm (não calibrado)". Em px não há milímetro a ressalvar. `marca` vazia = calibrado ou não se sabe. */
+export const comMarca = (texto: string, marca?: string) => (marca ? `${texto} (${marca})` : texto)
+
 /** Distância: "12,34 mm" com escala; "12,34 px" sem escala física. */
-export function textoDistancia(lengthMm: number | undefined, semEscalaFisica?: boolean): string {
-  return `${num(lengthMm, 2)} ${semEscalaFisica ? 'px' : 'mm'}`
+export function textoDistancia(lengthMm: number | undefined, semEscalaFisica?: boolean, marca?: string): string {
+  return semEscalaFisica ? `${num(lengthMm, 2)} px` : comMarca(`${num(lengthMm, 2)} mm`, marca)
 }
 
 /** Área + média (HU já formatada): "12,3 mm² · média X" ou "12,3 px² · média X". */
-export function textoArea(areaMm2: number | undefined, mediaTexto: string, semEscalaFisica?: boolean): string {
-  return `${num(areaMm2, 1)} ${semEscalaFisica ? 'px²' : 'mm²'} · média ${mediaTexto}`
+export function textoArea(areaMm2: number | undefined, mediaTexto: string, semEscalaFisica?: boolean, marca?: string): string {
+  const area = semEscalaFisica ? `${num(areaMm2, 1)} px²` : comMarca(`${num(areaMm2, 1)} mm²`, marca)
+  return `${area} · média ${mediaTexto}`
 }
 
 /**
@@ -37,9 +41,10 @@ export function textoArea(areaMm2: number | undefined, mediaTexto: string, semEs
 export function textoDeEscalaExport(
   espacamento: readonly number[] | null | undefined,
   semEscalaFisica?: boolean,
+  marca?: string,
 ): string {
   if (semEscalaFisica || !espacamento || espacamento.length < 3) return 'escala desconhecida'
   const [dz, dy, dx] = espacamento
   if (![dx, dy, dz].every((v) => Number.isFinite(v) && v > 0)) return 'escala desconhecida'
-  return `voxel do exame: ${num(dx, 2)} × ${num(dy, 2)} × ${num(dz, 2)} mm (não é a escala desta imagem)`
+  return `voxel do exame: ${comMarca(`${num(dx, 2)} × ${num(dy, 2)} × ${num(dz, 2)} mm`, marca)} (não é a escala desta imagem)`
 }

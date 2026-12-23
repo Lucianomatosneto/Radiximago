@@ -20,9 +20,11 @@ import numpy as np
 import pytest
 from PIL import Image
 
+from app.modules.calibracao import CalibracaoSerie
 from app.modules.curations import StatusCuradoria
+from app.modules.orthanc_references import OrthancReference
 from app.modules.users import UserRole
-from tests.test_reconstrucao_api import _cab
+from tests.test_reconstrucao_api import SERIE, _cab
 from tests.test_reconstrucao_canal import orthanc_com_derivadas, reconstrucao  # noqa: F401 - fixtures
 from tests.test_reconstrucao_api import orthanc_falso, tomografia  # noqa: F401 - fixtures
 
@@ -104,3 +106,19 @@ def test_reconstrucao_de_outro_exame_404(client, criar_usuario, ficha, reconstru
 
 def test_sem_login_401(client, ficha):
     assert client.get(f"/search/{ficha.id}/tomografia/reconstrucoes").status_code == 401
+
+
+def test_a_lista_diz_se_a_escala_da_origem_foi_confirmada(client, criar_usuario, ficha, reconstrucao, db):  # noqa: F811
+    # N1-04: False = marcar "nao calibrado"; None = a origem foi calibrada, mas
+    # esta reconstrucao pode ser de antes disso
+    cab = _cab(client, criar_usuario, UserRole.estudante)
+    assert _lista(client, cab, ficha).json()[0]["calibrado"] is False
+    ref = db.get(OrthancReference, reconstrucao["ref"].id)
+    antes = ref.series_instance_uid
+    ref.series_instance_uid = SERIE
+    db.add(CalibracaoSerie(serie_uid=SERIE, mm_por_pixel=0.8, metodo="valor"))
+    db.commit()
+    assert _lista(client, cab, ficha).json()[0]["calibrado"] is None
+    ref.series_instance_uid = antes
+    db.query(CalibracaoSerie).filter(CalibracaoSerie.serie_uid == SERIE).delete()
+    db.commit()

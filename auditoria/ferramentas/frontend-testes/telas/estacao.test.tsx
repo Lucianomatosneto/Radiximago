@@ -253,6 +253,25 @@ it('cine (16/12): "play" passa os cortes do plano automaticamente; pausar para',
   }
 })
 
+it.each([[false, ' (não calibrado)'], [true, ''], [null, '']])('N1-04: voxel sobre a imagem, no painel e no rodapé, com a escala confirmada=%s', async (escalaConfirmada, marca) => {
+  await abrir()
+  await volumeChegou({ nativo: true, escalaConfirmada })
+  act(() => motor.callbacks!.aoQuadro('axial', { corte: 64, total: 128, zoom: 1, largura: 3000, nivel: 900 }))
+  const textos = screen.getAllByText(/0,30 mm/).map((e) => e.textContent!)
+  expect(textos.length).toBeGreaterThanOrEqual(3)
+  textos.forEach((x) => expect(x.includes('mm (não calibrado)')).toBe(marca !== ''))
+  expect((motor.callbacks as unknown as { textoNaoCalibrado: string }).textoNaoCalibrado).toBe('não calibrado')
+})
+
+it.each([[false, true], [null, false]])('N1-04: a última distância do painel de calibração, com a escala confirmada=%s', async (escalaConfirmada, marcada) => {
+  await abrir({ podeGerarSerie: true })
+  await volumeChegou({ escalaConfirmada, calibracao: null })
+  painel('Medidas')
+  act(() => motor.callbacks!.aoMedidas([{ uid: 'm1', tipo: 'distancia', texto: '12,34 mm', plano: 'axial', valorMm: 12.34 }]))
+  fireEvent.click(screen.getByRole('button', { name: /Calibrar medidas/ }))
+  expect(screen.getByText(/^Última distância medida/).textContent!.includes('não calibrado')).toBe(marcada)
+})
+
 it('A3 (13/12/2026): série/volume sobre a imagem (matriz·voxel·escala) e botão de ocultar', async () => {
   await abrir()
   await volumeChegou({ nativo: true })
@@ -443,6 +462,7 @@ it('recorte inclinado (Fase 5): inclina no mesmo painel do salvar', async () => 
 
 it('medidas aparecem no painel, ganham nome, desfazer/refazer (botoes e Ctrl+Z/Ctrl+Y) e podem ser apagadas', async () => {
   await abrir()
+  await volumeChegou({ escalaConfirmada: false }) // N1-04: os mm levam a marca
   painel('Medidas')
   expect(screen.getByText(/Escolha uma medida/)).toBeTruthy()
   // sem historico: os botoes ficam desligados
@@ -475,11 +495,11 @@ it('medidas aparecem no painel, ganham nome, desfazer/refazer (botoes e Ctrl+Z/C
   // perfil de densidade (so na distancia): grafico, resumo e limiar
   expect(screen.queryByRole('button', { name: 'Perfil de densidade da medida 2' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Perfil de densidade da medida 1' }))
-  expect(screen.getByRole('img', { name: 'Densidade ao longo de 3,0 mm' })).toBeTruthy()
+  expect(screen.getByRole('img', { name: 'Densidade ao longo de 3,0 mm (não calibrado)' })).toBeTruthy()
   expect(screen.getByText('Mín 100 · Máx 1100 · Média 575 HU')).toBeTruthy()
-  expect(screen.getByText('Acima de 700 HU: 1,0 mm em 1 trecho')).toBeTruthy()
+  expect(screen.getByText('Acima de 700 HU: 1,0 mm em 1 trecho (não calibrado)')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '1000' }))
-  expect(screen.getByText('Acima de 1000 HU: 0,0 mm em 1 trecho')).toBeTruthy()
+  expect(screen.getByText('Acima de 1000 HU: 0,0 mm em 1 trecho (não calibrado)')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Apagar Distância' }))
   expect(motor.apagarMedida).toHaveBeenCalledWith('m1')
   // "Apagar todas" pede confirmacao: o 1o clique so avisa
@@ -1080,7 +1100,7 @@ it('panoramica (04/12): tracar a arcada no axial, desfazer, Backspace, Esc, salv
   await waitFor(() => expect(motor.irParaCorteCentral).toHaveBeenCalledWith('axial'))
   const tracar = screen.getByRole('button', { name: 'Traçar arcada no axial' }) as HTMLButtonElement
   expect(tracar.disabled).toBe(true) // volume ainda chegando
-  await volumeChegou()
+  await volumeChegou({ escalaConfirmada: false })
   fireEvent.click(tracar)
   expect(tracar.getAttribute('aria-pressed')).toBe('true')
   await waitFor(() => expect(motor.aoPonto).toBeTypeOf('function'))
@@ -1097,7 +1117,7 @@ it('panoramica (04/12): tracar a arcada no axial, desfazer, Backspace, Esc, salv
   expect(tracado.querySelector('[role="slider"]')).toBeTruthy() // handle de arrastar a largura presente
   // Backspace tira o ultimo; o botao "desfazer" tambem
   fireEvent.keyDown(window, { key: 'Backspace' })
-  expect(screen.getByText(/2 de até 60 pontos/)).toBeTruthy()
+  expect(screen.getByText(/2 de até 60 pontos/).textContent).toMatch(/ mm \(não calibrado\)$/) // N1-04
   expect(screen.getByText('Marque mais 1 ponto(s) na arcada (mínimo 3)')).toBeTruthy()
   expect((screen.getByRole('button', { name: 'Gerar panorâmica na minha pasta' }) as HTMLButtonElement).disabled).toBe(true)
   fireEvent.click(screen.getByRole('button', { name: 'Tirar o último ponto' }))
@@ -1194,7 +1214,7 @@ it('Inicio e Fim: a serie vai do corte marcado no Inicio ao do Fim; miniaturas e
     'GET /pasta/7/imagem/*': { corpo: 'png' },
   })
   await abrir()
-  await volumeChegou()
+  await volumeChegou({ escalaConfirmada: false })
   // Inicio no corte 40 (z = 12 mm), Fim no corte 50 (z = 15 mm), axial olhando para -z
   motor.plano = { normal: [0, 0, -1], cima: [0, -1, 0], centro: [5, 5, 12] }
   act(() => motor.callbacks!.aoQuadro('axial', { corte: 40, total: 128, zoom: 1, largura: null, nivel: null }))
@@ -1205,7 +1225,7 @@ it('Inicio e Fim: a serie vai do corte marcado no Inicio ao do Fim; miniaturas e
   act(() => motor.callbacks!.aoQuadro('axial', { corte: 50, total: 128, zoom: 1, largura: null, nivel: null }))
   fireEvent.click(screen.getByRole('button', { name: 'Fim' }))
   expect(screen.getByText('Fim: Axial, corte 50 de 128')).toBeTruthy()
-  expect(screen.getByText('Do Início ao Fim: 3.0 mm')).toBeTruthy()
+  expect(screen.getByText('Do Início ao Fim: 3.0 mm (não calibrado)')).toBeTruthy()
   // com as marcas, os campos De/Ate somem: escolhe-se so QUANTIDADE ou ESPESSURA
   expect(screen.queryByLabelText('De (mm)')).toBeNull()
   // padrao: 20 imagens em 3 mm = perto demais (minimo 0,2 mm) -> nao deixa gerar
@@ -1377,7 +1397,7 @@ it('aluno apresenta a aula compartilhada e responde clicando; a correcao vem do 
 // ONDA 3, itens 5 e 7 (05/12/2026): implante virtual e alerta de margem do canal
 it('planejamento educacional: marca o canal, coloca o implante e avisa abaixo da margem', async () => {
   await abrir()
-  await volumeChegou()
+  await volumeChegou({ escalaConfirmada: false })
   painel('Implante')
   expect(screen.getByRole('note').textContent).toMatch(/não validado para planejamento clínico/)
   // marcar o canal: 2 cliques nos cortes (linha em y = 28)
@@ -1393,15 +1413,15 @@ it('planejamento educacional: marca o canal, coloca o implante e avisa abaixo da
   motor.plano = { normal: [0, 0, -1], cima: [0, -1, 0], centro: [10, 20, 30] }
   fireEvent.click(screen.getByRole('button', { name: 'Colocar no cruzamento' }))
   // ⌀4,1 x 10: apice em y = 25 -> 3 mm do canal
-  expect(screen.getByText('Folga até o canal: 3 mm')).toBeTruthy()
+  expect(screen.getByText('Folga até o canal: 3 mm (não calibrado)')).toBeTruthy()
   // a camada aparece nos quadros de plano
   expect(screen.getAllByRole('img', { name: 'Canal e implante virtual' }).length).toBeGreaterThan(0)
   // comprimento 15: apice em y = 27,5 -> 0,5 mm, abaixo da margem de 2 mm
   fireEvent.click(screen.getByRole('button', { name: 'Comprimento 15 mm' }))
-  expect(screen.getByRole('alert').textContent).toBe('Atenção: folga de 0,5 mm, abaixo da margem de 2 mm')
+  expect(screen.getByRole('alert').textContent).toBe('Atenção: folga de 0,5 mm, abaixo da margem de 2 mm (não calibrado)')
   // margem menor: some o alerta
   fireEvent.change(screen.getByLabelText('Margem de segurança (mm)'), { target: { value: '0.5' } })
-  expect(screen.getByText('Folga até o canal: 0,5 mm')).toBeTruthy()
+  expect(screen.getByText('Folga até o canal: 0,5 mm (não calibrado)')).toBeTruthy()
   // desfazer ponto e limpar; tirar o implante
   fireEvent.click(screen.getByRole('button', { name: 'Limpar' }))
   expect(screen.getByText('Marque o canal para ver a folga.')).toBeTruthy()

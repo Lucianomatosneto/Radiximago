@@ -22,6 +22,7 @@ from __future__ import annotations
 import io
 import json
 import zipfile
+from dataclasses import replace
 from typing import Literal
 
 import numpy as np
@@ -472,6 +473,7 @@ def filme_da_pasta(
     """FILME DE IMPRESSÃO (Grupo E): monta as imagens dos itens ESCOLHIDOS num
     layout colunas x linhas (1x1, 1x2, 2x1, 2x2, 2x3, 3x3, 3x4, 4x5) e devolve
     o PDF. Só do dono dos itens. Reusa o motor da prancha (prancha_cortes)."""
+    from app.modules.calibracao import escala_da_origem
     from app.modules.prancha_cortes import LAYOUTS_FILME, MAX_CORTES_PRANCHA, corte_do_dicom, filme_em_pdf
 
     if (colunas, linhas) not in LAYOUTS_FILME:
@@ -481,11 +483,12 @@ def filme_da_pasta(
     cortes = []
     for item_id in item:
         it = _item_do_dono(db, item_id, usuario)  # 404 se não for do dono
+        calibrado = escala_da_origem(db, db.get(OrthancReference, it.orthanc_reference_id))
         for ident in list(it.instancias_orthanc):
             if len(cortes) >= MAX_CORTES_PRANCHA:
                 break
             try:
-                cortes.append(corte_do_dicom(orthanc_client.obter_arquivo_instancia(ident)))
+                cortes.append(replace(corte_do_dicom(orthanc_client.obter_arquivo_instancia(ident)), calibrado=calibrado))
             except Exception:  # noqa: BLE001 - imagem ilegível: o filme sai sem ela
                 continue
     if not cortes:
@@ -605,16 +608,18 @@ def prancha_do_item(item_id: int, por_folha: int = Query(12, ge=6, le=20), usuar
                     db: Session = Depends(get_db)):
     """PRANCHA DE CORTES (05/12/2026, Onda 3): folha A4 com os cortes numerados,
     legenda e regua de 10 mm (app/modules/prancha_cortes.py)."""
+    from app.modules.calibracao import escala_da_origem
     from app.modules.prancha_cortes import GRADES, MAX_CORTES_PRANCHA, corte_do_dicom, prancha_em_pdf
 
     if por_folha not in GRADES:
         raise HTTPException(status_code=422, detail="Escolha 6, 12 ou 20 cortes por folha.")
     item = _item_do_dono(db, item_id, usuario)
     ids = list(item.instancias_orthanc)[:MAX_CORTES_PRANCHA]
+    calibrado = escala_da_origem(db, db.get(OrthancReference, item.orthanc_reference_id))
     cortes = []
     for ident in ids:
         try:
-            cortes.append(corte_do_dicom(orthanc_client.obter_arquivo_instancia(ident)))
+            cortes.append(replace(corte_do_dicom(orthanc_client.obter_arquivo_instancia(ident)), calibrado=calibrado))
         except Exception as erro:  # noqa: BLE001 - corte ilegivel: a prancha sai sem ele
             if not cortes and ident == ids[-1]:
                 raise HTTPException(status_code=502, detail="Não foi possível ler os cortes desta série.") from erro

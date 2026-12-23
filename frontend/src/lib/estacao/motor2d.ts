@@ -13,6 +13,7 @@
  * componente VisualizadorNativo2D, que so entra quando a tela pedir.
  */
 import { iniciarMotor, core, tools, FERRAMENTAS } from './motor'
+import { comMarca } from './escala_texto'
 
 /** ferramentas do visor 2D (subconjunto das da Estacao) */
 export type NomeFerramenta2d = 'janela' | 'mover' | 'zoom' | 'cortes' | 'regua' | 'angulo'
@@ -182,7 +183,7 @@ function esperarTamanho(elemento: HTMLElement): Promise<void> {
  * Liga o motor, cria a pilha com os cortes `imageIds` dentro de `elemento` e
  * devolve um controle para trocar a ferramenta e destruir depois.
  */
-export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[], indiceInicial = 0): Promise<Visor2d> {
+export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[], indiceInicial = 0, naoCalibrado = ''): Promise<Visor2d> {
   await iniciarMotor()
   // so liga o Cornerstone depois que o quadro tem tamanho (ver esperarTamanho):
   // ligar num quadro 0x0 abre a imagem PRETA ate um remonte (erro #2).
@@ -236,7 +237,13 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
   const B = tools.Enums.MouseBindings
   const grupo = tools.ToolGroupManager.createToolGroup(grupoId)!
   grupo.addViewport(viewportId, motorId)
-  TODAS.forEach((n) => grupo.addTool(nomeMotor(n)))
+  // N1-04: sem a escala confirmada, os mm da regua levam a marca sobre a imagem
+  const textoDaRegua = (d: { cachedStats?: Record<string, { length?: number; unit?: string }> }, alvo: string) => {
+    const { length, unit = '' } = d.cachedStats?.[alvo] ?? {}
+    if (typeof length !== 'number' || !Number.isFinite(length)) return undefined
+    return [comMarca(`${length.toFixed(2).replace('.', ',')} ${unit}`, unit.startsWith('mm') ? naoCalibrado : '')]
+  }
+  TODAS.forEach((n) => (n === 'regua' ? grupo.addTool(nomeMotor(n), { getTextLines: textoDaRegua }) : grupo.addTool(nomeMotor(n))))
 
   // Botao esquerdo = ferramenta escolhida; a roda SEMPRE passa os cortes.
   // As medidas (regua/angulo) ficam PASSIVAS quando nao escolhidas: o desenho

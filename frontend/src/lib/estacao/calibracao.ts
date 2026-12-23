@@ -71,19 +71,29 @@ export function aplicarCalibracao(inst: InstanciaDicom, mmPorPixel: number): Ins
   return copia
 }
 
-async function pedido(caminho: string, init?: RequestInit) {
+async function ler(caminho: string, init?: RequestInit) {
   const r = await fetch(`${API}${caminho}`, { credentials: 'include', ...init })
   const corpo = await r.json().catch(() => ({}))
-  if (!r.ok) throw new Error(typeof corpo?.detail === 'string' ? corpo.detail : 'falha')
-  return (corpo?.calibracao ?? null) as Calibracao | null
+  if (!r.ok) throw Object.assign(new Error(typeof corpo?.detail === 'string' ? corpo.detail : 'falha'), { status: r.status })
+  return corpo as { calibracao?: Calibracao | null; confirmada?: boolean | null }
 }
+const pedido = async (caminho: string, init?: RequestInit) => (await ler(caminho, init)).calibracao ?? null
 
-/** a calibracao da serie (ou null); falha de rede = sem calibracao */
-export async function buscarCalibracao(serie: string): Promise<Calibracao | null> {
+export interface EscalaDaSerie {
+  calibracao: Calibracao | null
+  /** o curador confirmou a escala? null = nao se sabe (N1-04): a tela nao marca */
+  confirmada: boolean | null
+}
+/**
+ * A escala da serie. Se o pedido falhar, as medidas saem na escala do ARQUIVO:
+ * nao estao calibradas, e a tela marca. Serie que o servidor nao conhece (404): nao se sabe.
+ */
+export async function buscarEscala(serie: string): Promise<EscalaDaSerie> {
   try {
-    return await pedido(`/calibracao/serie/${encodeURIComponent(serie)}`)
-  } catch {
-    return null
+    const r = await ler(`/calibracao/serie/${encodeURIComponent(serie)}`)
+    return { calibracao: r.calibracao ?? null, confirmada: r.confirmada ?? null }
+  } catch (e) {
+    return { calibracao: null, confirmada: (e as { status?: number }).status === 404 ? null : false }
   }
 }
 

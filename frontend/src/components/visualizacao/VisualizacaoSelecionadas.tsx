@@ -762,6 +762,7 @@ export default function VisualizacaoSelecionadas({
                       serie={infoCalib.serie}
                       podeCalibrar={podeCalibrar}
                       calibracao={infoCalib.calibracao}
+                      confirmada={infoCalib.confirmada}
                       pixelArquivoMm={infoCalib.pixelArquivoMm}
                       mmEmUso={infoCalib.calibracao?.mm_por_pixel ?? infoCalib.pixelArquivoMm ?? 1}
                       semEscalaFisica={!infoCalib.calibracao && !infoCalib.pixelArquivoMm}

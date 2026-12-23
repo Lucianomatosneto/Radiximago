@@ -22,12 +22,14 @@ import MarcarCanal from '../curadoria/MarcarCanal'
 import { useConfirmacao } from '../useConfirmacao'
 import { Secao } from './partes'
 import { LIMITES, MAX_PONTOS, MIN_PONTOS, comprimentoMm, cortesEstimados, limitar, type Parametro, type PontoArcada } from '../../lib/estacao/arcada'
+import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 import { BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, CAMPO, SUCESSO } from './estilo'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 const campo = CAMPO
 
 export interface PropsPainelPanoramica {
+  calibrado?: boolean | null
   serie: string | null
   pronto: boolean
   pontos: PontoArcada[]
@@ -48,9 +50,10 @@ export interface PropsPainelPanoramica {
 }
 
 export default function PainelPanoramica({
-  serie, pronto, pontos, valores, setValores, tracando, onTracar, onDesfazer, onLimpar, podePublicar, onSalvoNaPasta, onPublicado,
+  serie, pronto, pontos, valores, setValores, tracando, onTracar, onDesfazer, onLimpar, podePublicar, onSalvoNaPasta, onPublicado, calibrado,
 }: PropsPainelPanoramica) {
   const t = useTranslations('Estacao.panoramica')
+  const comEscala = useMarcaDeEscala()
   const tCanal = useTranslations('Reconstrucao')
   // panoramica publicada no exame: abre "Marcar canal mandibular"
   const [publicada, setPublicada] = useState<{ refId: number; recId: number } | null>(null)
@@ -137,7 +140,7 @@ export default function PainelPanoramica({
       <div className="flex items-center gap-2 text-xs">
         <span className="font-mono text-slate-300" aria-live="polite">
           {t('pontos', { n: pontos.length, max: MAX_PONTOS })}
-          {pontos.length > 1 && ` · ${t('comprimento', { mm: milimetros(comprimentoMm(pontos)) })}`}
+          {pontos.length > 1 && ` · ${comEscala(t('comprimento', { mm: milimetros(comprimentoMm(pontos)) }), calibrado)}`}
         </span>
         <button type="button" onClick={onDesfazer} disabled={!pontos.length || !!ocupado} title={t('desfazer')} aria-label={t('desfazer')}
           className="ml-auto rounded p-1 text-slate-300 hover:bg-white/10 disabled:opacity-30">

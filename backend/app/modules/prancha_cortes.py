@@ -40,6 +40,7 @@ class CortePrancha:
     imagem: Image.Image  # tons de cinza ou RGB, ja com a janela aplicada
     legenda: str
     pixel_mm: float | None  # tamanho do pixel na imagem ORIGINAL
+    calibrado: bool | None = None  # False: a regua sai marcada "não calibrado" (N1-04)
 
 
 def _numero(valor, padrao: float | None) -> float | None:
@@ -77,7 +78,11 @@ def corte_do_dicom(conteudo: bytes) -> CortePrancha:
     return CortePrancha(Image.fromarray(cinza, "L"), legenda, pixel)
 
 
-def _regua(desenho: ImageDraw.ImageDraw, x: int, y: int, px_por_mm: float) -> None:
+def texto_da_regua(calibrado: bool | None) -> str:
+    return "10 mm (não calibrado)" if calibrado is False else "10 mm"
+
+
+def _regua(desenho: ImageDraw.ImageDraw, x: int, y: int, px_por_mm: float, calibrado: bool | None = None) -> None:
     """regua de 10 mm com marcas a cada milimetro, no canto da imagem"""
     comprimento = int(round(REGUA_MM * px_por_mm))
     if comprimento < 12:
@@ -88,7 +93,7 @@ def _regua(desenho: ImageDraw.ImageDraw, x: int, y: int, px_por_mm: float) -> No
         xm = x + int(round(mm * px_por_mm))
         altura = 8 if mm in (0, 5, 10) else 4
         desenho.line([xm, y, xm, y - altura], fill=(250, 204, 21), width=1)
-    desenho.text((x + comprimento + 6, y - 16), "10 mm", fill=(250, 204, 21), font=_fonte(14, True))
+    desenho.text((x + comprimento + 6, y - 16), texto_da_regua(calibrado), fill=(250, 204, 21), font=_fonte(14, True))
 
 
 # LAYOUTS DO FILME (13/12/2026, Grupo E): grades colunas x linhas que o
@@ -136,7 +141,7 @@ def montar_grade(cortes: list[CortePrancha], titulo: str, colunas: int, linhas: 
             d.rectangle([x0 + 4, y0 + 4, x0 + 44, y0 + 28], fill=COR_MOLDURA)
             d.text((x0 + 10, y0 + 6), str(numero), fill="white", font=_fonte(17, True))
             if corte.pixel_mm:
-                _regua(d, xi + 10, yi + nova.height - 10, escala / corte.pixel_mm)
+                _regua(d, xi + 10, yi + nova.height - 10, escala / corte.pixel_mm, corte.calibrado)
             d.text((x0, y0 + caixa_alt + 4), corte.legenda[:60], fill=COR_SUAVE, font=_fonte(14))
         d.line([MARGEM, ALTURA_A4 - 70, LARGURA_A4 - MARGEM, ALTURA_A4 - 70], fill=COR_BORDA, width=1)
         d.text((MARGEM, ALTURA_A4 - 58), f"Rádix Imago · {data_texto} · {AVISO_EDUCACIONAL}", fill=COR_SUAVE, font=_fonte(15))

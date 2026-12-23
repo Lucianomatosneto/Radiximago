@@ -239,12 +239,12 @@ vi.mock('../../../../frontend/src/lib/estacao/dados', () => ({
   carregarSerie: vi.fn(async () => ['wadors:a', 'wadors:b']),
 }))
 vi.mock('../../../../frontend/src/lib/estacao/calibracao', () => ({
-  buscarCalibracao: vi.fn(async () => null),
+  buscarEscala: vi.fn(async () => ({ calibracao: null, confirmada: null })),
 }))
 
 import { Cena, cortesInclinados, girar, type Plano } from '../../../../frontend/src/lib/estacao/cena'
 import { carregarSerie } from '../../../../frontend/src/lib/estacao/dados'
-import { buscarCalibracao } from '../../../../frontend/src/lib/estacao/calibracao'
+import { buscarEscala } from '../../../../frontend/src/lib/estacao/calibracao'
 
 const { estado, B, E, EA, BM } = falso
 const grupo = (fim: string) => Object.values(estado.grupos).find((g) => g.id.endsWith(fim))
@@ -475,9 +475,9 @@ describe('ferramentas', () => {
 
   // 06/12/2026 (BUG-02): a calibracao do curador entra ANTES do volume
   it('calibracao do curador: buscada antes e passada para os metadados da serie', async () => {
-    vi.mocked(buscarCalibracao).mockResolvedValueOnce({ mm_por_pixel: 0.3, pixel_arquivo_mm: 1, metodo: 'valor', referencia_mm: null, estrutura: '', calibrado_por: 'C', calibrado_em: null })
+    vi.mocked(buscarEscala).mockResolvedValueOnce({ confirmada: true, calibracao: { mm_por_pixel: 0.3, pixel_arquivo_mm: 1, metodo: 'valor', referencia_mm: null, estrutura: '', calibrado_por: 'C', calibrado_em: null } })
     const { cena } = await abrirCena()
-    expect(buscarCalibracao).toHaveBeenCalledWith('1.2.3.1')
+    expect(buscarEscala).toHaveBeenCalledWith('1.2.3.1')
     expect(vi.mocked(carregarSerie).mock.lastCall?.slice(0, 3)).toEqual(['1.2.3', '1.2.3.1', 0.3])
     expect((cena as unknown as { estadoVolume: { calibracao: { mm_por_pixel: number } } }).estadoVolume.calibracao.mm_por_pixel).toBe(0.3)
   })
@@ -981,6 +981,23 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     expect(ouvintes.aoCursor).not.toHaveBeenCalled()
   })
 
+  it.each([[false, ' (não calibrado)'], [true, ''], [null, '']])('N1-04: com a escala confirmada=%s, os mm sobre a imagem, na lista e no cursor', async (confirmada, marca) => {
+    vi.mocked(buscarEscala).mockResolvedValueOnce({ calibracao: null, confirmada })
+    const { cena, ouvintes, els } = await abrirCena()
+    ;(cena as unknown as { ouvintes: { textoNaoCalibrado: string } }).ouvintes.textoNaoCalibrado = 'não calibrado'
+    await volumeCompleto()
+    const g = grupo('-planos')!
+    const linhas = (nome: string, d: object) => (g.ferramentas.find((f) => f.nome === nome)?.config as unknown as { getTextLines: (d: unknown, a: string) => string[] | undefined }).getTextLines({ cachedStats: { x: d } }, 'x')
+    expect(linhas('Length', { length: 31.336 })).toEqual([`31,34 mm${marca}`])
+    expect(linhas('Length', {})).toBeUndefined()
+    expect(linhas('EllipticalROI', { area: 12.34, areaUnit: 'mm²' })).toEqual([`Área: 12,3 mm²${marca}`])
+    estado.anotacoes = [{ annotationUID: 'd', metadata: { toolName: 'Length', viewportId: 'axial' }, data: { cachedStats: { x: { length: 31.336 } } } }]
+    estado.eventTarget.dispatchEvent(new Event(EA.ANNOTATION_COMPLETED))
+    expect(ouvintes.aoMedidas.mock.calls.at(-1)![0][0].texto).toBe(`31,34 mm${marca}`)
+    els.axial.dispatchEvent(new MouseEvent('mousemove', { clientX: 100, clientY: 20 }))
+    expect(ouvintes.aoCursor.mock.calls.at(-1)![0]).toContain(` mm${marca}  |`)
+  })
+
   it('medidas viram texto (mm, graus, HU, area) e podem ser apagadas', async () => {
     const { cena, ouvintes } = await abrirCena()
     await volumeCompleto()
@@ -1093,6 +1110,17 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     const fmt = (v: number) => v.toFixed(2).replace('.', ',')
     // o valor declarado na imagem bate com o espacamento do volume (dx x dy)
     expect(textos).toContain(`voxel do exame: ${fmt(esp![2])} × ${fmt(esp![1])} × ${fmt(esp![0])} mm (não é a escala desta imagem)`)
+  })
+
+  it('N1-04: o rodapé da foto e do vídeo leva a marca', async () => {
+    vi.mocked(buscarEscala).mockResolvedValueOnce({ calibracao: null, confirmada: false })
+    const { cena } = await abrirCena()
+    ;(cena as unknown as { ouvintes: { textoNaoCalibrado: string } }).ouvintes.textoNaoCalibrado = 'não calibrado'
+    await volumeCompleto()
+    const { textos, restaurar } = espiarCarimbo()
+    cena.foto('axial')
+    restaurar()
+    expect(textos.some((x) => /^voxel do exame: .* mm \(não calibrado\)/.test(x))).toBe(true)
   })
 
   it('metrologia M2: sem Pixel Spacing a foto diz "escala desconhecida", nunca mm', async () => {

@@ -56,6 +56,7 @@ import { letrasDasBordas } from '../../lib/estacao/orientacao'
 import type { NomeFerramenta } from '../../lib/estacao/motor'
 import type { Cena, EstadoVolume, InfoQuadro, Medida, ModoEspessura, Plano } from '../../lib/estacao/cena'
 import type { SerieResumo } from '../../lib/estacao/dados'
+import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 import { ALTERNAR_DESLIGADO, ALTERNAR_LIGADO, BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, CAMPO, DESLIZANTE, FOCO, FUNDO, SUCESSO, VIDRO } from './estilo'
 
 export type Layout = 'quatro' | 'principal' | 'tres' | 'um'
@@ -452,6 +453,8 @@ const VERSAO_TELAS = 'p186'
 
 export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false, podeVolumetria = true, barraAcoes, painelFicha, navegacao, rotuloVoltar, curationId, orthancReferenceId, podeWorkstation = true, podePublicar = false, embutida = false }: PropsEstacao) {
   const t = useTranslations('Estacao')
+  const naoCalibrado = useTranslations('Escala')('naoCalibrado')
+  const comEscala = useMarcaDeEscala()
   const locale = useLocale()
   // letras de orientacao: D/E em portugues; R/L (padrao DICOM) em ingles e espanhol
   const idioma = locale === 'pt' ? 'pt' : 'en'
@@ -658,6 +661,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
         const { Cena } = await import('../../lib/estacao/cena')
         if (!vivo) return
         const c = new Cena({
+          textoNaoCalibrado: naoCalibrado,
           aoQuadro: (p, i) => {
             if (!vivo) return
             setInfo((atual) => ({ ...atual, [p]: i }))
@@ -1709,7 +1713,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                   {i.inclinacao !== null && i.inclinacao !== undefined && i.inclinacao !== 0 && <><br />∠ {numero(i.inclinacao, 1)}°</>}
                   {/* A3 (13/12/2026): série e volume (matriz · voxel · escala) sobre a imagem */}
                   {volume?.dimensoes && volume.espacamento && (
-                    <><br />{volume.dimensoes.join('×')} · {numero(Math.min(...volume.espacamento), 2)} mm · {volume.escala?.emHu ? 'HU' : t('escalaPropria')}</>
+                    <><br />{volume.dimensoes.join('×')} · {comEscala(`${numero(Math.min(...volume.espacamento), 2)} mm`, volume.escalaConfirmada)} · {volume.escala?.emHu ? 'HU' : t('escalaPropria')}</>
                   )}
                 </span>
               )}
@@ -1778,7 +1782,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
 
           <Grupo chave="planejamento" atual={grupoPainel}>
           <Secao titulo={t('secao.planejamento')}>
-            <PlanejamentoImplante estado={estadoPlan} mudar={mudarPlan} colocarImplante={colocarImplante} aoMarcar={marcarCanal} />
+            <PlanejamentoImplante estado={estadoPlan} mudar={mudarPlan} colocarImplante={colocarImplante} aoMarcar={marcarCanal} calibrado={volume?.escalaConfirmada} />
           </Secao>
           </Grupo>
 
@@ -1835,7 +1839,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 <dt className="text-slate-400">{t('matriz')}</dt>
                 <dd className="text-right font-mono text-slate-200">{volume.dimensoes.join(' × ')}</dd>
                 <dt className="text-slate-400" title={t('voxelDica')}>{t('voxel')}</dt>
-                <dd className="text-right font-mono text-slate-200">{volume.espacamento.map((e) => numero(e, 2)).join(' × ')} mm</dd>
+                <dd className="text-right font-mono text-slate-200">{comEscala(`${volume.espacamento.map((e) => numero(e, 2)).join(' × ')} mm`, volume.escalaConfirmada)}</dd>
                 <dt className="text-slate-400" title={t('escalaDica')}>{t('escala')}</dt>
                 <dd className="text-right text-slate-200">{volume.escala?.emHu ? 'HU' : t('escalaPropria')}</dd>
               </dl>
@@ -2095,7 +2099,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 <div className="space-y-0.5 font-mono text-[11px] text-slate-300" role="status">
                   {marcaInicio && <p>{t('inicioFim.marcadoInicio', { plano: t(`plano.${marcaInicio.plano}`), corte: marcaInicio.corte, total: marcaInicio.total })}</p>}
                   {marcaFim && <p>{t('inicioFim.marcadoFim', { plano: t(`plano.${marcaFim.plano}`), corte: marcaFim.corte, total: marcaFim.total })}</p>}
-                  {usandoMarcas && <p className="text-brand-300">{t('inicioFim.distancia', { mm: Math.abs(gerAte - gerDe).toFixed(1) })}</p>}
+                  {usandoMarcas && <p className="text-brand-300">{comEscala(t('inicioFim.distancia', { mm: Math.abs(gerAte - gerDe).toFixed(1) }), volume?.escalaConfirmada)}</p>}
                   <button type="button" onClick={limparMarcas} className="text-slate-400 underline decoration-white/20 underline-offset-2 hover:text-white">
                     {t('inicioFim.limpar')}
                   </button>
@@ -2232,6 +2236,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
 
           <Grupo chave="panoramica" atual={grupoPainel}>
           <PainelPanoramica
+            calibrado={volume?.escalaConfirmada}
             serie={serie}
             pronto={Boolean(volume?.carregado)}
             pontos={arcada}
@@ -2326,6 +2331,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               serie={serie}
               podeCalibrar={podeGerarSerie}
               calibracao={volume?.calibracao}
+              confirmada={volume?.escalaConfirmada}
               pixelArquivoMm={volume?.pixelArquivoMm}
               mmEmUso={volume?.espacamento?.[0] ?? null}
               semEscalaFisica={volume?.semEscalaFisica}
@@ -2371,7 +2377,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                     </div>
                     {perfilAberto === m.uid && (() => {
                       const perfil = cena.current?.perfilDaMedida?.(m.uid)
-                      return perfil ? <PerfilDensidade comprimentoMm={perfil.comprimentoMm} pontos={perfil.pontos} />
+                      return perfil ? <PerfilDensidade comprimentoMm={perfil.comprimentoMm} pontos={perfil.pontos} calibrado={volume?.escalaConfirmada} />
                         : <p className="text-[11px] text-slate-500">{t('perfil.sem')}</p>
                     })()}
                     </li>
@@ -2431,7 +2437,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               {volume.reduzido ? t('qualidadeReduzida') : t('qualidadeTotal')}
             </span>
           )}
-          {volume?.espacamento && <span>{t('voxelCurto', { mm: numero(Math.min(...volume.espacamento), 2) })}</span>}
+          {volume?.espacamento && <span>{comEscala(t('voxelCurto', { mm: numero(Math.min(...volume.espacamento), 2) }), volume.escalaConfirmada)}</span>}
         </span>
       </footer>
       {/* ---- MODO PINTURA (21/12/2026): cobre a Estação com o pintor pessoal ---- */}
