@@ -1,0 +1,27 @@
+{
+  "id": "RDX-092",
+  "titulo": "Medidas guardadas: ajustes menores da revisao",
+  "descricao": "Observacoes da revisao do PR 687. Se a lista de medidas e a sessao falham na primeira abertura, o caderno fica sem dono e o que foi medido vai para quem entrar depois na mesma pagina (raro, so por leitura). Sair espera ate 4 s sem mostrar nada. Ctrl+Z nao desfaz a edicao do texto da seta, e Sem texto ao editar apaga o texto.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "medida sem dono conhecido nunca e gravada na conta de outra pessoa, com teste; Sair mostra que esta salvando; editar o texto da seta pode ser cancelado"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T23:46:41+00:00",
+      "quem": "Rodada Radix 2026-12-23 17h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
