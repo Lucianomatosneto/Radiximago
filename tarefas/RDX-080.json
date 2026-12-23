@@ -1,0 +1,27 @@
+{
+  "id": "RDX-080",
+  "titulo": "Teste do aviso de aceite dos termos falha as vezes",
+  "descricao": "telas/termo-antes-dos-dados, 'entrega a sessao uma vez so'. Causa provavel, por leitura: o segundo aviso chega antes de a tela deixar de escutar (useVerificarSessao). Efeito no uso: uma conferencia a mais, sem dano. Visto no PR 678.",
+  "prioridade": "P2",
+  "categoria": "qualidade",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "passa em 30 repeticoes e com o atraso forcado"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T14:43:34+00:00",
+      "quem": "Coordenadora 23/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
