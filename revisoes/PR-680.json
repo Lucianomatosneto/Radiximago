@@ -22,5 +22,27 @@
       "Observacao: troca de serie com a Pintura aberta foi conferida so por leitura (a posicao so volta se a serie for a mesma). Com o exame ainda carregando, a Pintura abriu no meio e a Estacao foi ao ponto dela na volta."
     ],
     "quando": "2026-12-23T15:54:05+00:00"
+  },
+  {
+    "pr": 680,
+    "sha": "b311a6ab9cea74cea643c6ef757c4cdb7575b87f",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 680)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Abrir e fechar a Pintura mantem o ponto, agora tambem com o teclado: na bancada, com setas, PageDown, Home, End e [ na Pintura, a Estacao continuou em 21, 34 e 92, com a mesma serie e com outra serie aberta. Troca de plano e estrutura ativa: conferidas na bancada em 1e601432; esse codigo nao mudou desde entao.",
+      "arquitetura": "Reaproveita a contagem de cortes da RDX-024 e o cruzamento das linhas da aula guiada; Cursor3d passou para lib/tomografia.ts e a funcao repetida de trocar de plano saiu.",
+      "seguranca": "A rota de geometria, ja restrita por perfil e visibilidade do exame, passa a devolver o identificador da serie; lido em router.py, sem acesso novo nem dado de paciente.",
+      "desempenho": "Por leitura: uma verificacao por tecla e contas pequenas ao abrir e fechar; nenhuma chamada nova ao servidor.",
+      "qualidade": "A trava e uma linha em EstacaoTrabalho.tsx, com o motivo escrito, e a passagem automatica para ao abrir a Pintura; tsc sem erros.",
+      "testes": "O teste de tela novo falha sem cada uma das duas correcoes, retiradas uma de cada vez. Passaram 247 testes nos 5 arquivos de tela pertinentes e 5 na bancada (2 do PR, 3 do revisor). Em 1e601432: com o codigo da base, falhavam 6 testes das telas e 1 do servidor; testes do servidor nao repetidos, pois ele nao mudou.",
+      "regressoes": "Na bancada, B, W, L, P e E continuam na Pintura, Esc nao a fecha, e as setas da Estacao voltam a valer depois. Por leitura, os outros atalhos de teclado das telas nao dependem do bloqueio que a Estacao fazia. Em 1e601432: marcacao e regua da Curadoria foram para o corte da tela; linhas retas e giradas conferidas em 3 orientacoes de exame."
+    },
+    "achados": [
+      "RESOLVIDO: as setas da Pintura passavam tambem os cortes da Estacao atras (reprovacao de 1e601432).",
+      "Observacao, nao bloqueia: a passagem automatica continua parada ao voltar da Pintura; a pessoa liga de novo se quiser.",
+      "Observacao: a bancada simula a resposta de geometria; sem Orthanc real. Troca de serie com a Pintura aberta foi conferida so por leitura."
+    ],
+    "quando": "2026-12-23T16:08:48+00:00"
   }
 ]
