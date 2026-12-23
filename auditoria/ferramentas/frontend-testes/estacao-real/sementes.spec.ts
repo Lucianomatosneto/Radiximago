@@ -49,7 +49,8 @@ async function crescer(page: Page, comAjudante: boolean) {
     return responder(r, { ...SEG, atualizado_em: '2026-12-23T00:00:00Z' })
   })
   await page.goto('/minhas-imagens')
-  await page.getByRole('checkbox', { name: 'Selecionar imagem #1' }).check({ force: true })
+  // pelo teclado: com o mouse em cima, o cartao cresce e a caixa muda de lugar no meio do clique
+  await page.getByRole('checkbox', { name: 'Selecionar imagem #1' }).press('Space')
   await page.getByRole('button', { name: /▶/ }).click()
   await page.getByRole('button', { name: 'Pintar estruturas' }).click()
   const camada = page.locator('[data-pintura]')

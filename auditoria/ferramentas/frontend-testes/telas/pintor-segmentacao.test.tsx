@@ -380,6 +380,27 @@ describe('ferramentas de pintura', () => {
       expect(ultimaMascara(outra.s)).toBe(comAjudante)
     })
 
+    it('durante a conta, na tomografia, "Propagar" fica desligado (usaria a pintura de antes)', async () => {
+      ajudantes.length = 0
+      const usuario = userEvent.setup()
+      servidor([{ ...SEG, plano: 'axial', corte: 10 }])
+      montarTela(<PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[36]} corteTc={{ plano: 'axial', corte: 10 }} podeVolumetria />)
+      await screen.findByRole('img', { name: 'Radiografia para pintar estruturas' })
+      await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+      const camada = document.querySelector('[data-pintura]') as HTMLElement
+      fireEvent.pointerEnter(camada)
+      tecla('g')
+      const propagar = () => (screen.getByRole('button', { name: /Propagar/ }) as HTMLButtonElement).disabled
+      clicar(camada, 30, 20)
+      await usuario.click(screen.getByRole('button', { name: /Fora/ }))
+      clicar(camada, 5, 5)
+      expect(propagar()).toBe(false)
+      await usuario.click(screen.getByRole('button', { name: /Crescer/ }))
+      expect(propagar()).toBe(true)
+      await act(async () => ajudantes[0].responder())
+      await waitFor(() => expect(propagar()).toBe(false))
+    })
+
     it('Cancelar para a conta, nao grava e mantem as sementes; da para crescer de novo', async () => {
       const { s, usuario } = await mandarCrescer()
       await usuario.click(screen.getByRole('button', { name: 'Cancelar' }))

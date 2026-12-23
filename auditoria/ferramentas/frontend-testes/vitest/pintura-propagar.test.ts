@@ -111,14 +111,16 @@ describe('levarAoVizinho', () => {
     }
   })
 
-  it('estrutura grande, na borda da imagem, não trava a tela', () => {
+  it('estrutura grande, na borda da imagem, não trava a tela', { timeout: 60_000 }, () => {
     const L = 1024
     const m = new Uint8Array(L * L)
     for (let y = 0; y < 700; y++) m.fill(1, y * L, y * L + 900)
     const cinza = Uint8Array.from(m, (v) => (v ? 180 : 40))
     const inicio = performance.now()
     const levada = levarAoVizinho(cinza, m, cinza, L, L)!
-    expect(performance.now() - inicio).toBeLessThan(3000)
+    // aqui leva 0,2 s; o servidor de testes, carregado, chegou a 3,2 s. Olhar a
+    // imagem inteira a cada passada leva dezenas de segundos e continua reprovando
+    expect(performance.now() - inicio).toBeLessThan(10_000)
     expect(dice(levada, m)).toBeGreaterThanOrEqual(0.999)
   })
 })

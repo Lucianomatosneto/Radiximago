@@ -750,6 +750,7 @@ function PintorSegmentacaoImpl({
   // ponto pendente é que o voltar age no histórico da máscara (pincel/varinha/
   // laço/preenchimento concluído).
   function desfazerAcao() {
+    if (cancelarSementes.current) return // espera a conta das sementes
     if (ferramenta === 'pontos' && pontos.length > 0) {
       setPontos((lista) => lista.slice(0, -1))
       return
@@ -1699,7 +1700,7 @@ function PintorSegmentacaoImpl({
                   onClick={() => void propagarVizinhos(2)}
                   // N2-05: clicável mesmo sem estrutura ativa, para o clique
                   // poder explicar (propagarVizinhos avisa 'faltaEstrutura').
-                  disabled={propagando}
+                  disabled={propagando || crescendo}
                   title={t('propagar.dica')}
                   className={`${chip(false)} w-full disabled:opacity-40`}
                 >
