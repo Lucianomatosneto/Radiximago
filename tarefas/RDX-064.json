@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-012"
   ],
@@ -54,6 +54,11 @@
       "quando": "2026-12-23T04:45:59+00:00",
       "quem": "Rodada Workstation 2026-12-23 00h",
       "o_que": "em_testes: teste da rota incluido; telas 2436"
+    },
+    {
+      "quando": "2026-12-23T04:46:01+00:00",
+      "quem": "Rodada Workstation 2026-12-23 00h",
+      "o_que": "em_revisao: segunda revisao pedida, sha 07ebfbb1"
     }
   ]
 }
