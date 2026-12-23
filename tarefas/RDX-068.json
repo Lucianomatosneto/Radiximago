@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-064"
   ],
@@ -13,7 +13,7 @@
     "todo numero medido em mm ou mm2 leva a marca ate a calibracao ser confirmada, e perde depois; com teste"
   ],
   "responsavel": "Rodada Workstation 2026-12-23 00h",
-  "reservada_em": "2026-12-23T05:38:08+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 666,
@@ -49,6 +49,11 @@
       "quando": "2026-12-23T05:38:08+00:00",
       "quem": "Rodada Workstation 2026-12-23 00h",
       "o_que": "em_desenvolvimento: revisao reprovou: falha do Orthanc marcava serie calibrada; posicao na prancha dos momentos; ligacoes sem teste"
+    },
+    {
+      "quando": "2026-12-23T05:45:44+00:00",
+      "quem": "Rodada Workstation 2026-12-23 00h",
+      "o_que": "em_testes: corrigido; telas 2469, servidor 213 pertinentes"
     }
   ]
 }
