@@ -49,5 +49,26 @@
       "Termos tecnicos podem aparecer no aviso."
     ],
     "quando": "2026-12-23T14:21:45+00:00"
+  },
+  {
+    "pr": 678,
+    "sha": "87e8eec7417088ab3c942834dd479cb6fe47fa5c",
+    "autor": "Coordenadora 23/12",
+    "revisor": "Agente revisor separado (PR 678, conferencia final)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Desde a versao revisada antes so mudou o texto inicial do script; a simulacao anterior continua valendo.",
+      "arquitetura": "Vigia em arquivos proprios, mais o PR 677 inteiro.",
+      "seguranca": "Workflow identico ao ja revisado.",
+      "desempenho": "Sem mudanca.",
+      "qualidade": "Descricao e texto batem com o comportamento.",
+      "testes": "14 passam.",
+      "regressoes": "Nenhum codigo do sistema muda; tsc limpo."
+    },
+    "achados": [
+      "Integrar o 677 primeiro.",
+      "Bloqueio permanente fica em silencio; banco ou Orthanc parados: RDX-076."
+    ],
+    "quando": "2026-12-23T14:27:09+00:00"
   }
 ]
