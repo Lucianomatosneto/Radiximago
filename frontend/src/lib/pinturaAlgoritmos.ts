@@ -588,14 +588,14 @@ const PASSO_DA_BORDA = 2
 /** Contraste minimo (tons, de 0 a 255) para dizer que a estrutura acabou. */
 const CONTRASTE_MINIMO = 15
 
-/** tom medio dentro da pintura e no anel em volta dela */
-function tons(cinza: Uint8Array, m: Mascara, w: number, h: number): { dentro: number; fora: number } {
+/** quanto a pintura se destaca do anel em volta dela (positivo = mais clara) */
+function contraste(cinza: Uint8Array, m: Mascara, w: number, h: number): number {
   const anel = dilatar(m, w, h, PASSO_DA_BORDA + 1)
   let [dentro, nd, fora, nf] = [0, 0, 0, 0]
   for (let i = 0; i < m.length; i++) {
     if (m[i]) { dentro += cinza[i]; nd++ } else if (anel[i]) { fora += cinza[i]; nf++ }
   }
-  return { dentro: nd ? dentro / nd : 0, fora: nf ? fora / nf : 0 }
+  return nd && nf ? dentro / nd - fora / nf : 0
 }
 
 /** Encolhe a mascara em `r` pixels (fora da imagem nao conta como fora da pintura). */
@@ -659,10 +659,15 @@ function semPontinhos(m: Mascara, w: number, h: number, minimo: number): Mascara
  */
 export function levarAoVizinho(origem: Uint8Array, m: Mascara, vizinho: Uint8Array, w: number, h: number): Mascara | null {
   const pronta = ajustarBorda(vizinho, m, w, h)
-  // acabou = o lugar dela tem o tom de fora E nao se destaca mais do que ha em volta
-  const [antes, agora] = [tons(origem, m, w, h), tons(vizinho, pronta, w, h)]
-  const contraste = antes.dentro - antes.fora
-  if (Math.abs(contraste) >= CONTRASTE_MINIMO && (agora.dentro - antes.fora) / contraste < 0.5 && (agora.dentro - agora.fora) / contraste < 0.25) return null
+  const antes = contraste(origem, m, w, h)
+  // O contraste e medido dentro de cada corte, nunca de um para o outro: o axial
+  // e clareado corte a corte, e o osso fica mais claro onde o dente acaba.
+  if (Math.abs(antes) >= CONTRASTE_MINIMO && contraste(vizinho, pronta, w, h) / antes < 0.25) {
+    // acabou, ou cresceu mais do que a borda anda? Comecando de fora, so a que
+    // cresceu encontra uma borda com o destaque que tinha
+    const maior = ajustarBorda(vizinho, dilatar(m, w, h, 2 * PASSO_DA_BORDA), w, h)
+    return contraste(vizinho, maior, w, h) / antes >= 0.6 ? maior : null
+  }
   return contar(pronta) > 0 ? pronta : null
 }
 

@@ -1043,7 +1043,8 @@ function PintorSegmentacaoImpl({
       }
     } catch (e) {
       if (feitos > 0) setVersaoReslice((v) => v + 1)
-      setErro(`${(e as Error).message}${feitos > 0 ? ` ${t('propagar.antesDaFalha', { n: feitos })}` : ''}`)
+      const falha = (e as Error).message
+      setErro(feitos > 0 ? `${falha.replace(/\.$/, '')}. ${t('propagar.antesDaFalha', { n: feitos })}` : falha)
     } finally {
       soltar()
       setPropagando(false)

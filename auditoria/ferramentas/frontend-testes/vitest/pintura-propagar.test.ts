@@ -72,6 +72,15 @@ describe('levarAoVizinho', () => {
     expect(levarAoVizinho(cinza, certo, osso, N, N)).toBeNull()
   })
 
+  // o servidor clareia cada axial pelos proprios tons (percentis 1 e 99,7): sem o
+  // dente, o osso passa a ser o mais claro
+  it.each([['no osso', 150, 150], ['no osso denso', 180, 180], ['entre osso e gengiva', 150, 70]])('o dente acaba %s e o corte seguinte é mais claro: não inventa pintura', (_onde, deBaixo, deCima) => {
+    semente = 11
+    const corte = (comDente: boolean) => desenhar((x, y) => (comDente && Math.hypot(x - 60, y - 60) <= 11 ? [215, true] : x < 12 ? [0, false] : [y > 60 ? deBaixo : deCima, false]), 6, comDente ? 1 : 235 / Math.max(deBaixo, deCima))
+    const [com, sem] = [corte(true), corte(false)]
+    expect(levarAoVizinho(com.cinza, com.certo, sem.cinza, N, N)).toBeNull()
+  })
+
   it('estrutura fina (canal de 3 pixels) não some', () => {
     const canal = (x0: number) => desenhar((x, y) => (Math.abs(x - x0) <= 1 && y > 30 && y < 90 ? [40, true] : [170, false]), 5)
     const [a, b] = [canal(60), canal(60)]
@@ -96,7 +105,10 @@ describe('levarAoVizinho', () => {
 
   it('estrutura que cresce depressa continua sendo levada, e não dada como terminada', () => {
     const disco = (r: number) => desenhar((x, y) => (Math.hypot(x - 60, y - 60) <= r ? [180, true] : [70, false]), 8)
-    expect(levarAoVizinho(disco(20).cinza, disco(20).certo, disco(26).cinza, N, N)).not.toBeNull()
+    for (const passo of [3, 4]) {
+      const levada = levarAoVizinho(disco(20).cinza, disco(20).certo, disco(20 + passo).cinza, N, N)
+      expect(levada && dice(levada, disco(20 + passo).certo), `${passo} pixels por corte`).toBeGreaterThanOrEqual(0.85)
+    }
   })
 
   it('estrutura grande, na borda da imagem, não trava a tela', () => {
