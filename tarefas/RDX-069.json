@@ -5,16 +5,16 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "medida na copia igual a da serie calibrada; teste automatico"
   ],
   "responsavel": "Rodada Workstation 2026-12-23 00h",
-  "reservada_em": "2026-12-23T06:12:45+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 667,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -32,6 +32,11 @@
       "quando": "2026-12-23T06:12:45+00:00",
       "quem": "Rodada Workstation 2026-12-23 00h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-23T06:14:38+00:00",
+      "quem": "Rodada Workstation 2026-12-23 00h",
+      "o_que": "em_testes: reproduzido e corrigido; servidor 150 pertinentes"
     }
   ]
 }
