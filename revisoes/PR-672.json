@@ -24,5 +24,32 @@
       "Limites: placa de video por software; pintura testada com respostas de API simuladas; telas de ensaio criadas so na copia do revisor."
     ],
     "quando": "2026-12-23T10:31:59+00:00"
+  },
+  {
+    "pr": 672,
+    "sha": "078cc391cd78afbeb5af4e7e4c8c403371bd49a9",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 672)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os 5 achados da revisao de f73eed5d foram refeitos na bancada e estao corrigidos; mas, com a ferramenta Pontos (a que abre por padrao), Esc nao sai da regua na Pintura, embora a dica na tela diga 'Esc sai'.",
+      "arquitetura": "destruirMotor() agora le _implementation.contextPool, campo interno do Cornerstone, com comentario e teste na bancada que avisa se ele mudar; a camada de medidas passou para dentro da camada do pintor, sem repetir o arrasto.",
+      "seguranca": "Li o diff desde f73eed5d: so telas e testes; nao muda acesso, dados enviados, anonimizacao nem segredos.",
+      "desempenho": "Rastreei as areas de desenho: todas soltas ao fechar, no visor 2D e na Estacao; mosaico de 12 quadros remontado 6 vezes ficou sempre em 12 areas, e a Estacao reaberta 3 vezes em 1.",
+      "qualidade": "tsc --noEmit sem erros; o texto da seta responde uma vez so e e fechado ao sair; falta tratar o Esc do pintor enquanto se mede (PintorSegmentacao.tsx, aoTeclar).",
+      "testes": "Rodei os 4 testes de reabrir.spec.ts (passaram), 399 testes de tela em 10 arquivos (passaram) e, tirando so o loseContext(), o teste das 20 reaberturas falhou ja na 1a volta (3 areas, limite 2); com as telas de f73eed5d falham os 2 testes da Pintura e o de destruirMotor. Nao repeti os outros specs da bancada; nenhum teste cobre o Esc com a regua e Pontos.",
+      "regressoes": "Conferi mosaico, previa 2D, duas cenas com o mesmo volume, troca rapida de estudo, desfazer/refazer, arrasto e atalhos medindo, clique fora da imagem e pintar sem medida ligada; a unica piora e o Esc, que em f73eed5d desligava a regua."
+    },
+    "achados": [
+      "BLOQUEIA (criado pela correcao): na Pintura com Pontos escolhido, regua ligada e mouse na imagem, Esc e capturado pelo pintor. A regua continua ligada, mesmo no segundo Esc, e os pontos ainda nao preenchidos sao apagados (2 marcadores viraram 0). Com o Pincel, Esc funciona. Sugestao: em aoTeclar, enquanto 'medindo', deixar o Esc para a regua (e avaliar Enter e Backspace), com teste usando Pontos.",
+      "Corrigido: a area de desenho e solta de verdade; um quadro 2D aberto seguiu visivel enquanto outro abriu e fechou 20 vezes (antes ficava preto na 14a).",
+      "Corrigido: o teste da bancada falha sem a liberacao da area.",
+      "Corrigido: com a regua ligada, botao direito, do meio e Espaco arrastam, e + 0 e B respondem; soltar o Espaco antes do mouse nao marca ponto, e o ponto pendente sobrevive ao arrasto.",
+      "Corrigido: clicar no pincel ja escolhido desliga a regua.",
+      "Corrigido: sair com o texto da seta aberto e voltar: 2 medidas novas, um desfazer tira so uma, e medir continua funcionando.",
+      "Ja existia na base: erro 'viewportsInfo' no registro durante a troca rapida de estudo; a imagem final aparece.",
+      "Limites: placa de video por software; pintura com respostas de API simuladas; tela de ensaio so na copia do revisor."
+    ],
+    "quando": "2026-12-23T10:57:59+00:00"
   }
 ]
