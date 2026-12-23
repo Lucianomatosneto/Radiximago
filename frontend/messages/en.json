@@ -2853,7 +2853,10 @@
     "pendente": {
       "titulo": "Unsaved painting",
       "recuperada": "{n, plural, one {One unsaved painting was recovered.} other {# unsaved paintings were recovered.}}",
-      "conflito": "The painting of “{nome}” kept in this browser was not applied, because the structure changed afterwards. Which version counts?",
+      "conflito": "The painting of “{nome}” kept in this browser on {quando, date, short} at {quando, time, short} was not applied, because the structure changed afterwards. Which version counts?",
+      "confirmarDescarte": "{n, plural, one {Discard the unsaved painting?} other {Discard the # unsaved paintings?}}",
+      "manter": "Keep",
+      "semSessao": "Could not confirm your access. Check the connection; painting opens by itself when it is back.",
       "escolha": "First choose which version of the painting counts.",
       "falhou": "{n, plural, one {One painting was not saved.} other {# paintings were not saved.}}",
       "tentar": "Try again",

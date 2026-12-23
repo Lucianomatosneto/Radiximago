@@ -81,7 +81,8 @@ proporção vale: o 3D deixava de ser desenhado uma vez por corte.
 **Ainda não feito (depende de decisão):** guardar os cortes no disco do
 navegador para reabrir o exame instantaneamente em outro dia. Isso entra
 em conflito com a regra adotada de que o navegador guarda só preferências
-(ASVS 14.3.3; teste `test_14_3_3_navegador_guarda_so_preferencias`). Em
+(ASVS 14.3.3; teste `test_14_3_3_navegador_guarda_so_preferencias`; a única
+exceção é a pintura ainda não salva, decidida em 22/12/2026). Em
 computador compartilhado de laboratório, outra pessoa no mesmo navegador
 poderia achar as imagens no disco. Por isso essa parte espera a decisão do
 responsável.

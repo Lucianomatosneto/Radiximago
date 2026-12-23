@@ -112,6 +112,7 @@ class ImagemFalsa {
 const SEG = { id: 7, curation_id: 1, nome: 'Dente 36', dente: 36, cor: '#56b4e9', largura: L, altura: A, mascara: 'data:mascara;bloco', atualizado_em: null }
 function servidor(itens: unknown[] = [], extras: Record<string, Rota> = {}) {
   return servidorFalso({
+    'GET /auth/me': { corpo: { id: 3, nome: 'Teste', email: 't@teste.example', perfil: 'curador', foto_perfil_url: null } },
     'GET /curation/55/preview': { corpo: {} },
     'GET /segmentacoes/ficha/1': { corpo: { itens } },
     'POST /segmentacoes/ficha/1': (p) => ({ corpo: { ...SEG, id: 8, ...(p.corpo as object), mascara: 'data:vazia' } }),

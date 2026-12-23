@@ -9,7 +9,7 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PintorSegmentacao from '../../../../frontend/src/components/segmentacao/PintorSegmentacao'
-import { esquecerPendentesDaMemoria } from '../../../../frontend/src/lib/pinturaPendente'
+import { conferirPendentes, esquecerPendentesDaMemoria, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo } from '../../../../frontend/src/lib/pinturaPendente'
 import AvisoPinturaPendente from '../../../../frontend/src/components/AvisoPinturaPendente'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
@@ -89,7 +89,11 @@ function ligarServidor(extras: Record<string, Rota> = {}, sessao: object = SESSA
   return s
 }
 async function abrir(pessoal = false) {
-  montarTela(<PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[]} pessoal={pessoal} />)
+  montar(pessoal)
+  return pronto()
+}
+const montar = (pessoal = false) => montarTela(<PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[]} pessoal={pessoal} />)
+async function pronto() {
   await screen.findByRole('img', { name: 'Radiografia para pintar estruturas' })
   await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
   const camada = document.querySelector('[data-pintura]') as HTMLElement
@@ -489,5 +493,214 @@ describe('traço guardado até o servidor confirmar', () => {
     await act(async () => { travar.splice(0).forEach((f) => f('chega')) })
     expect(await screen.findByText('✓')).toBeTruthy()
     expect(pintou(5, 5)).toBe(true)
+  })
+})
+
+// Caminhos achados pela revisao separada do PR 662.
+describe('a versão da tela deixou de valer no meio do trabalho', () => {
+  const OUTRA = `data:image/png;${15 * L + 35}` // o que outra pessoa pintou
+  const naTela = (x: number, y: number) => folha(document.querySelector('canvas')!).pixels.has(y * L + x)
+  const guardados = () => Object.values({ ...localStorage }).map((v) => JSON.parse(v as string).mascara as string)
+  const outroGrava = () => { noServidor = { mascara: OUTRA, versao: noServidor.versao + 1 } }
+  const apertar = (camada: HTMLElement, x: number, y: number) => fireEvent.pointerDown(camada, { button: 0, pointerId: 1, clientX: x * 10 + 5, clientY: y * 10 + 5 })
+  /** o traco (5,5) de outra vez esta sendo reenviado, preso na rede */
+  async function reenvioNoAr() {
+    ligarServidor()
+    lenta = true
+    pincelada(await abrir(), 5, 5)
+    await fecharPagina()
+    ligarServidor()
+    const camada = await abrir()
+    expect(travar.length).toBe(1)
+    return camada
+  }
+  async function descartarTudo() {
+    for (let b = screen.queryAllByRole('button', { name: 'Descartar' })[0]; b; b = screen.queryAllByRole('button', { name: 'Descartar' })[0]) {
+      fireEvent.click(b)
+      await agir(150)
+    }
+  }
+
+  it.each([['depois de a lista chegar', false], ['com a lista ainda vindo', true]])('traço começado antes da recusa, solto %s: não passa por cima e fica guardado', async (_quando, listaLenta) => {
+    const camada = await reenvioNoAr()
+    apertar(camada, 20, 5)
+    outroGrava()
+    lenta = false
+    if (listaLenta) listas = []
+    await soltarEnvios()
+    fireEvent.pointerUp(camada, { pointerId: 1 })
+    await agir()
+    if (listaLenta) {
+      const presas = listas!
+      listas = null
+      await act(async () => presas.forEach((f) => f()))
+      await agir()
+    }
+    expect(noServidor.mascara).toBe(OUTRA)
+    expect(guardados().some((m) => pintou(20, 5, m) && pintou(5, 5, m))).toBe(true)
+    expect(screen.queryAllByText(/mudou depois/).length).toBeGreaterThan(0)
+    expect(naTela(35, 15)).toBe(true)
+  })
+
+  it('pontos, varinha e desfazer não trazem de volta a versão antiga', async () => {
+    const camada = await reenvioNoAr()
+    fireEvent.keyDown(window, { key: 'p' })
+    for (const [x, y] of [[10, 3], [16, 3], [13, 8]]) pincelada(camada, x, y)
+    fireEvent.keyDown(window, { key: 'Enter' })
+    await agir(20)
+    outroGrava()
+    lenta = false
+    await soltarEnvios()
+    await descartarTudo()
+    expect(naTela(35, 15)).toBe(true)
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true })
+    pincelada(camada, 20, 12) // seria o 4o ponto do preenchimento antigo
+    await agir()
+    expect(noServidor.mascara).toBe(OUTRA)
+  })
+
+  it('descartar no aviso geral pede confirmação e a tela aberta volta ao que está no servidor', async () => {
+    ligarServidor()
+    montarTela(<AvisoPinturaPendente />)
+    const camada = await abrir()
+    falhar = 500
+    pincelada(camada, 5, 5)
+    fireEvent.click(await screen.findByRole('button', { name: 'Descartar' }))
+    expect(screen.getByText('Descartar a pintura que não foi salva?')).toBeTruthy()
+    expect(localStorage.length).toBe(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }))
+    await agir(150)
+    falhar = 0
+    expect([naTela(5, 5), localStorage.length, avisaAoSair()]).toEqual([false, 0, false])
+    pincelada(camada, 20, 5)
+    await waitFor(() => expect(pintou(20, 5)).toBe(true))
+    expect(pintou(5, 5)).toBe(false)
+  })
+
+  it.each([['ficha', false, 'segmentacoes'], ['pessoal', true, 'segmentacoes-pessoais']] as const)('sessão vencida e outra pessoa entra na mesma página (%s): ela não vê, não envia e não apaga', async (_camada, pessoal, caminho) => {
+    ligarServidor({}, SESSAO, caminho)
+    const camada = await abrir(pessoal)
+    falhar = 401
+    pincelada(camada, 5, 5)
+    await agir()
+    cleanup() // vai ao login sem recarregar a pagina
+    falhar = 0
+    const s = ligarServidor({}, { ...SESSAO, id: 4 }, caminho)
+    montarTela(<AvisoPinturaPendente />)
+    await agir()
+    expect(screen.queryByRole('alert')).toBeNull()
+    await tentarDeNovo()
+    expect(s.alteracoes()).toEqual([])
+    cleanup()
+    // o dono volta e recupera
+    ligarServidor({}, SESSAO, caminho)
+    await abrir(pessoal)
+    await waitFor(() => expect(pintou(5, 5)).toBe(true))
+  })
+
+  it('falha por outro motivo e outra pessoa entra: o aviso é só do dono', async () => {
+    ligarServidor()
+    falhar = 500
+    pincelada(await abrir(), 5, 5)
+    await agir()
+    cleanup()
+    falhar = 0
+    const s = ligarServidor({}, { ...SESSAO, id: 4 })
+    montarTela(<AvisoPinturaPendente />)
+    await agir()
+    expect(screen.queryByRole('alert')).toBeNull()
+    await tentarDeNovo()
+    expect(s.alteracoes()).toEqual([])
+    expect(localStorage.length).toBe(1)
+  })
+
+  it('sem confirmar quem é a pessoa, não abre para pintar; abre sozinho quando a conexão volta, com o traço pendente', async () => {
+    ligarServidor()
+    falhar = 500
+    pincelada(await abrir(), 5, 5)
+    await agir()
+    cleanup()
+    falhar = 0
+    ligarServidor({ 'GET /auth/me': { status: 503, corpo: {} } })
+    montar()
+    expect(await screen.findByText(/Não foi possível confirmar o seu acesso/)).toBeTruthy()
+    pincelada(document.querySelector('[data-pintura]')!, 20, 5)
+    expect(noServidor.mascara).toBe(VAZIA)
+    ligarServidor()
+    await waitFor(() => expect(screen.queryByText(/Não foi possível confirmar/)).toBeNull(), { timeout: 5000 })
+    await waitFor(() => expect(pintou(5, 5)).toBe(true)) // o que tinha falhado e reenviado
+    expect(naTela(5, 5)).toBe(true)
+  })
+
+  it('a lista falha depois da recusa: insiste e volta a aceitar pintura', async () => {
+    const camada = await reenvioNoAr()
+    outroGrava()
+    lenta = false
+    ligarServidor({ 'GET /segmentacoes/ficha/1': { status: 500, corpo: { detail: 'Fora do ar.' } } })
+    await soltarEnvios()
+    expect(await screen.findByText('Fora do ar.')).toBeTruthy()
+    ligarServidor()
+    await screen.findByText(/mudou depois/, {}, { timeout: 5000 })
+    expect(screen.queryByText('Fora do ar.')).toBeNull()
+    await descartarTudo()
+    pincelada(camada, 20, 5)
+    await waitFor(() => expect(pintou(20, 5)).toBe(true))
+    expect(pintou(35, 15)).toBe(true)
+  })
+
+  it('tentar de novo não passa por cima do que outra pessoa gravou nesse meio tempo', async () => {
+    ligarServidor()
+    const camada = await abrir()
+    falhar = 500
+    pincelada(camada, 5, 5)
+    await agir()
+    falhar = 0
+    outroGrava()
+    await act(async () => tentarDeNovo())
+    expect(await screen.findByText(/mudou depois/)).toBeTruthy()
+    expect(noServidor.mascara).toBe(OUTRA)
+  })
+})
+
+// A fila, sem a tela.
+describe('regras da fila', () => {
+  const D = { usuario: 3, ficha: 1, camada: 'ficha' as const, id: 7 }
+  const NADA = { confirmada: VAZIA, versao: 'v1' }
+  const presa = () => new Promise<never>(() => undefined)
+  const noExame = (mascara: string) => [{ id: 7, mascara, atualizado_em: 'v1' }] as never
+  const mesma = async (a: string, b: string) => a === b
+
+  it('cada aba guarda na própria chave', () => {
+    void salvarPintura(D, 'A', NADA, presa)
+    esquecerPendentesDaMemoria() // outra aba
+    void salvarPintura(D, 'B', NADA, presa)
+    expect(Object.values({ ...localStorage }).map((v) => JSON.parse(v as string).mascara).sort()).toEqual(['A', 'B'])
+  })
+
+  it('o reenvio só apaga o rascunho que leu: a outra aba pode ter guardado um mais novo', async () => {
+    void salvarPintura(D, 'A', NADA, presa)
+    const chave = localStorage.key(0)!
+    esquecerPendentesDaMemoria()
+    const { recuperar } = await conferirPendentes(D, noExame(VAZIA), mesma, Date.now())
+    localStorage.setItem(chave, JSON.stringify({ ...JSON.parse(localStorage.getItem(chave)!), mascara: 'A2' }))
+    await reenviarGuardada(recuperar[0], async () => ({ id: 7, mascara: 'A', atualizado_em: 'v2' }) as never)
+    expect(JSON.parse(localStorage.getItem(chave)!).mascara).toBe('A2')
+  })
+
+  it('estrutura fora de uma lista pedida antes do traço: o rascunho fica; numa lista posterior, sai', async () => {
+    void salvarPintura(D, 'A', NADA, presa)
+    esquecerPendentesDaMemoria()
+    await conferirPendentes(D, [], mesma, Date.now() - 1000)
+    expect(localStorage.length).toBe(1)
+    await conferirPendentes(D, [], mesma, Date.now() + 1000)
+    expect(localStorage.length).toBe(0)
+  })
+
+  it('segurar a saída (criar, propagar, traço em andamento) vale até soltar', () => {
+    const soltar = segurarSaida()
+    expect(avisaAoSair()).toBe(true)
+    soltar()
+    soltar()
+    expect(avisaAoSair()).toBe(false)
   })
 })

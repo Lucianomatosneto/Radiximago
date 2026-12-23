@@ -306,7 +306,12 @@ def test_14_2_3_sem_rastreadores_de_terceiros():
 def test_14_3_3_navegador_guarda_so_preferencias():
     chaves = set()
     for a, c in _codigo_frontend():
-        chaves |= set(re.findall(r"(?:local|session)Storage\.setItem\(\s*([A-Z_a-z'\"][^,]*),", c))
+        achadas = set(re.findall(r"(?:local|session)Storage\.setItem\(\s*([^,]+),", c))
+        # 22/12/2026 (RDX-059, decisao do Luciano): UNICA excecao que nao e
+        # preferencia - a pintura ainda nao salva, por ate 30 dias (ver abaixo)
+        if a.name == "pinturaPendente.ts":
+            achadas -= {"chave"}
+        chaves |= achadas
     # tema e "guia de laudo ja visto"; 29/11/2026 (ponto 28): pontos da curva
     # da reconstrucao panoramica em sessionStorage (some ao fechar a aba; so
     # coordenadas de uma imagem anonimizada - nenhum dado pessoal ou de sessao)
@@ -326,6 +331,19 @@ def test_14_3_3_navegador_guarda_so_preferencias():
     menu = (FRONTEND / "components" / "Sidebar.tsx").read_text(encoding="utf-8")
     assert "const CHAVE_RECOLHIDO = 'radix-menu-recolhido'" in menu
     assert re.search(r"localStorage\.setItem\(CHAVE_RECOLHIDO, \w+ \? '[01]' : '[01]'\)", menu)
+    # a pintura pendente: um ponto so de gravacao, so estes campos (nenhum dado
+    # pessoal nem a imagem) e o prazo decidido. Campo novo exige nova decisao.
+    pintura = (FRONTEND / "lib" / "pinturaPendente.ts").read_text(encoding="utf-8")
+    assert pintura.count("Storage.setItem(") == 1
+    assert "localStorage.setItem(chave, JSON.stringify(d))" in pintura
+    assert "function guardar(d: Rascunho)" in pintura
+    campos = set()
+    for nome in ("export interface DonoPintura", "interface Rascunho extends Estrutura"):
+        corpo = pintura.split(nome + " {", 1)[1].split("\n}", 1)[0]
+        campos |= set(re.findall(r"^  (\w+)\??:", corpo, re.M))
+    assert campos == {"usuario", "ficha", "camada", "mascara", "enviada", "confirmada", "quando"}, campos
+    assert "export type Estrutura = DonoPintura & { id: number }" in pintura
+    assert "const VALIDADE_MS = 30 * 24 * 60 * 60 * 1000" in pintura
 
 
 # ---------------------------------------------------------------- V15 codigo seguro

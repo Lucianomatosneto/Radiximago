@@ -206,6 +206,7 @@ Testes: `tests/test_segundo_fator.py` (18 testes, 6 deles da conferência de ide
 | Duração máxima absoluta | **12 horas** desde o login, mesmo com uso contínuo | ASVS 3.3.2 (v4) / 7.3.2 (v5): reautenticação periódica |
 | Sessões simultâneas | **permitidas, sem limite** (ex.: computador da clínica e notebook) | uso acadêmico em vários locais; cada sessão é rastreada e pode ser encerrada |
 | Sair | encerra a sessão **no servidor** (cópia do crachá deixa de valer) e pede ao navegador para limpar o cache | ASVS 7.4.1, 14.3.1 |
+| Armazenamento do navegador | guarda só preferências (tema, guias já vistos, menu). Única exceção, decidida pelo Luciano em 22/12/2026: a pintura ainda não salva, por até 30 dias, sem a imagem do exame nem dado pessoal além do número interno do usuário. Outra conta não vê nem envia; quem tem acesso técnico ao computador poderia achar o desenho | ASVS 14.3.3 |
 | Novo login no mesmo navegador | encerra a sessão anterior daquele navegador | ASVS 7.2.4 |
 | Trocar a senha | encerra as sessões dos **outros** aparelhos; o atual continua | ASVS 7.4.3 |
 | Redefinir a senha ("esqueci") | encerra **todas** as sessões | quem esqueceu pode ter perdido o controle da conta |
