@@ -1929,6 +1929,15 @@ export class Cena {
     return undefined
   }
 
+  /** o motor nem sempre diz em que quadro a medida foi feita: vale o plano mais proximo da direcao do corte */
+  private planoDaMedida(m: { viewportId?: string; viewPlaneNormal?: ArrayLike<number> }): Plano2d | null {
+    const dito = PLANOS_2D.find((p) => p === m.viewportId)
+    const normal = m.viewPlaneNormal && Array.from(m.viewPlaneNormal)
+    if (dito || !normal) return dito ?? null
+    const alinhado = (p: Plano2d) => Math.abs(produtoEscalar(normal, this.eixos[p]))
+    return PLANOS_2D.reduce((melhor, p) => (alinhado(p) > alinhado(melhor) ? p : melhor))
+  }
+
   /** o numero do corte (o mostrado no quadro) de um ponto da imagem */
   private corteDoPonto(plano: Plano2d, indice: number[], normal: number[]): number | null {
     const v = this.volumeAberto()
@@ -1948,7 +1957,7 @@ export class Cena {
     const naImagem = (p: number[]) => arredondar(dados.worldToIndex(p), 4)
     return this.medidasDoExame().flatMap((a) => {
       const tipo = nomes[a.metadata.toolName]
-      const plano = PLANOS_2D.find((p) => p === a.metadata.viewportId)
+      const plano = this.planoDaMedida(a.metadata)
       const { points, textBox } = a.data.handles ?? {}
       const { viewPlaneNormal: normal, viewUp: cima } = a.metadata
       if (a.annotationUID === emDesenho || !plano || !normal || !cima || !points || points.length !== PONTOS_POR_TIPO[tipo]) return []
@@ -2075,16 +2084,20 @@ export class Cena {
             : '—'
           texto = textoArea(stats.area as number | undefined, mediaTexto, sem, this.marca())
         } else if (tipo === 'seta') texto = a.data.text ?? ''
-        const plano = (a.metadata.viewportId as Plano) ?? null
         const valorMm = tipo === 'distancia' && typeof stats.length === 'number' && Number.isFinite(stats.length) ? stats.length : undefined
-        return { uid: a.annotationUID, tipo, plano: PLANOS.includes(plano as Plano) ? plano : null, texto, valorMm, ...(cortes.has(a.annotationUID) && { corte: cortes.get(a.annotationUID) }) }
+        return { uid: a.annotationUID, tipo, plano: this.planoDaMedida(a.metadata), texto, valorMm, ...(cortes.has(a.annotationUID) && { corte: cortes.get(a.annotationUID) }) }
       })
     this.ouvintes.aoMedidas?.(medidas)
   }
 
   private ouvirMedidas() {
     const E = tools.Enums.Events as unknown as Record<string, string>
-    const avisar = () => this.avisarMedidas()
+    // o motor avisa "pronta" ANTES de encerrar o desenho: a medida so conta como
+    // pronta (e so vai para o caderno) depois que ele termina
+    const avisar = (ev: Event) => {
+      this.avisarMedidas()
+      if (ev.type === E.ANNOTATION_COMPLETED) queueMicrotask(() => { if (!this.fechada) this.avisarMedidas() })
+    }
     // ADDED: o "desfazer" de um apagar devolve a medida sem COMPLETED
     const nomes = [E.ANNOTATION_COMPLETED, E.ANNOTATION_MODIFIED, E.ANNOTATION_REMOVED, E.ANNOTATION_ADDED]
     nomes.forEach((nome) => core.eventTarget.addEventListener(nome, avisar))

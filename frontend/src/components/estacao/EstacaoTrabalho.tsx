@@ -2397,16 +2397,18 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 <ul className="space-y-1">
                   {medidas.map((m, i) => (
                     <li key={m.uid} className="space-y-1">
-                    <div className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.03] px-2 py-1.5 text-xs">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-white/[0.06] bg-white/[0.03] px-2 py-1.5 text-xs">
                       <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: m.plano ? COR[m.plano] : '#94a3b8' }} />
                       <input
                         type="text" maxLength={30} value={nomesMedidas[m.uid] ?? ''}
                         onChange={(e) => guardadas.nomear(m.uid, e.target.value)}
                         placeholder={`${t(`ferramenta.${m.tipo}`)} ${i + 1}`}
                         aria-label={t('nomeMedida', { n: i + 1 })}
-                        className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1 py-0.5 text-slate-200 placeholder:text-slate-400 hover:border-white/10 focus:border-white/25 focus:outline-none"
+                        className="min-w-20 flex-1 rounded border border-transparent bg-transparent px-1 py-0.5 text-slate-200 placeholder:text-slate-400 hover:border-white/10 focus:border-white/25 focus:outline-none"
                       />
-                      <span className="shrink-0 font-mono text-slate-100">{m.texto}</span>
+                      {/* valor longo (area) desce para a linha de baixo, com os botoes junto */}
+                      <span className="ml-auto flex min-w-0 items-center gap-1.5">
+                      <span className="min-w-0 text-right font-mono text-slate-100">{m.texto}</span>
                       {m.plano && m.corte !== undefined && (
                         <button type="button" onClick={() => cena.current?.irParaMedida?.(m.uid)} title={t('medidasSalvas.irDica')}
                           aria-label={t('medidasSalvas.ir', { n: i + 1, plano: t(`plano.${m.plano}`), corte: m.corte ?? '—' })}
@@ -2423,6 +2425,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                       <button type="button" onClick={() => cena.current?.apagarMedida(m.uid)} aria-label={t('apagarMedida', { tipo: t(`ferramenta.${m.tipo}`) })} className="rounded p-0.5 text-slate-500 hover:text-red-300">
                         <Trash aria-hidden="true" className="h-3.5 w-3.5" />
                       </button>
+                      </span>
                     </div>
                     {perfilAberto === m.uid && (() => {
                       const perfil = cena.current?.perfilDaMedida?.(m.uid)

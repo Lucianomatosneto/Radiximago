@@ -41,7 +41,7 @@ export default function MedidasSalvas({ situacao, caderno }: { situacao: Situaca
   const { estado, salvaEm, autor } = situacao
   return (
     <div className="space-y-1 text-[11px] leading-snug text-slate-400">
-      <p aria-live="polite" className={FALHAS.includes(estado) ? 'text-amber-200' : ''}>
+      <p aria-live="polite" className={FALHAS.includes(estado) ? 'text-amber-100' : ''}>
         {estado === 'salvo' && salvaEm ? t('salvoAs', { hora: salvaEm }) : t(`estado.${estado}`)}
       </p>
       {autor && <p>{t('autor', { nome: autor })}</p>}

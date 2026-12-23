@@ -1272,7 +1272,7 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     const ultima = (o: { aoMedidas: ReturnType<typeof vi.fn> }) => o.aoMedidas.mock.calls.at(-1)![0] as { uid: string; texto: string; corte: number; valorMm?: number }[]
 
     it('ida: coluna, linha e corte; o que esta sendo desenhado e o que nao e medida ficam de fora', async () => {
-      const { cena } = await abrirCena()
+      const { cena, ouvintes } = await abrirCena()
       expect(cena.medidasParaGuardar()).toBeNull() // o volume falso ainda nao tem geometria
       estado.volume = comEscala(1) as never
       await volumeCompleto()
@@ -1281,22 +1281,33 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
         anotar('d', 'Length', 'axial', [0, 0, -1], [ponto, [30, 15, 120]], { handles: { points: [ponto, [30, 15, 120]], textBox: { hasMoved: true, worldPosition: [31, 16, 120] } } }),
         anotar('s', 'ArrowAnnotate', 'sagital', [1, 0, 0], [ponto, [20, 16, 130]], { text: 'canal' }),
         anotar('r', 'RectangleROI', 'coronal', [0, 1, 0], [ponto, ponto, ponto, ponto], { cachedStats: { x: { area: 3, mean: 812.456 } } }),
-        anotar('i', 'Length', 'axial', [0, 0.7071, 0.7071], [ponto, [30, 15, 120]]),
+        anotar('i', 'Length', 'axial', [0, 0.6, 0.8], [ponto, [30, 15, 120]]),
         anotar('meia', 'Angle', 'axial', [0, 0, -1], [ponto, ponto]),
         anotar('agora', 'Probe', 'axial', [0, 0, -1], [ponto]),
         anotar('x', 'Crosshairs', 'axial', [0, 0, -1], [ponto]),
       ]
       const g = grupo('-planos') as unknown as { getToolInstance: (n: string) => unknown }
       const original = g.getToolInstance
-      g.getToolInstance = (n: string) => (n === 'Probe' ? { editData: { newAnnotation: true, annotation: { annotationUID: 'agora' } } } : original(n))
+      // o motor avisa "pronta" antes de encerrar o desenho: o aviso que vale vem logo depois
+      let desenhando = true
+      const naLista = () => ultima(ouvintes).find((m) => m.uid === 'agora')?.corte
+      g.getToolInstance = (n: string) => (n === 'Probe' && desenhando ? { editData: { newAnnotation: true, annotation: { annotationUID: 'agora' } } } : original(n))
       const itens = cena.medidasParaGuardar()!
       expect(itens.map((m) => m.uid)).toEqual(['d', 's', 'r', 'i'])
+      estado.eventTarget.dispatchEvent(new Event(EA.ANNOTATION_COMPLETED))
+      expect(naLista()).toBeUndefined()
+      desenhando = false
+      await Promise.resolve()
+      expect(naLista()).toBe(11)
       expect(itens[0]).toEqual({
         uid: 'd', tipo: 'distancia', nome: '', plano: 'axial', corte: 11, pontos: [[20, 40, 10], [40, 40, 10]],
         normal: [0, 0, -1], cima: [0, -1, 0], texto: '', rotulo: [42, 42, 10], media: null,
       })
       expect(itens[1]).toMatchObject({ corte: 21, texto: 'canal', rotulo: null })
       expect(itens[2]).toMatchObject({ corte: 41, media: 812.46 })
+      // o motor de verdade nao diz o quadro: sai da direcao do corte
+      ;(estado.anotacoes as { metadata: { viewportId?: string } }[]).forEach((a) => { delete a.metadata.viewportId })
+      expect(cena.medidasParaGuardar()!.map((m) => m.plano)).toEqual(['axial', 'sagital', 'coronal', 'axial', 'axial'])
       expect(itens[3].corte).toBeNull() // com as linhas giradas nao ha numero de corte
     })
 
