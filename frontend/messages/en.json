@@ -3062,7 +3062,8 @@
       "pixels": "{total} pixels",
       "usar": "Use this",
       "usarDica": "Go back to the version from {quando, date, short}, {quando, time, short}",
-      "voltou": "The painting is back to the chosen version. Ctrl+Z undoes it."
+      "voltou": "The painting is back to the chosen version. Ctrl+Z undoes it.",
+      "naoAbriu": "This version could not be opened. The painting stays as it was."
     }
   },
   "BuscaTermos": {

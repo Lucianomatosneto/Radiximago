@@ -3062,7 +3062,8 @@
       "pixels": "{total} pixels",
       "usar": "Usar esta",
       "usarDica": "Voltar à versão de {quando, date, short}, {quando, time, short}",
-      "voltou": "A pintura voltou à versão escolhida. Ctrl+Z desfaz."
+      "voltou": "A pintura voltou à versão escolhida. Ctrl+Z desfaz.",
+      "naoAbriu": "Não foi possível abrir esta versão. A pintura continua como estava."
     }
   },
   "BuscaTermos": {

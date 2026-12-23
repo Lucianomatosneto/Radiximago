@@ -3062,7 +3062,8 @@
       "pixels": "{total} pixels",
       "usar": "Utiliser celle-ci",
       "usarDica": "Revenir à la version du {quando, date, short}, {quando, time, short}",
-      "voltou": "La peinture est revenue à la version choisie. Ctrl+Z annule."
+      "voltou": "La peinture est revenue à la version choisie. Ctrl+Z annule.",
+      "naoAbriu": "Impossible d’ouvrir cette version. La peinture reste telle quelle."
     }
   },
   "BuscaTermos": {

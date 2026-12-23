@@ -8,7 +8,9 @@ import pytest
 from app.modules import segmentacoes_versoes as modulo
 from app.modules.curations import StatusCuradoria
 from app.modules.orthanc_references import OrthancReference
+from app.modules.segmentacoes import recortar_mascara
 from app.modules.segmentacoes_versoes import SegmentacaoVersao
+from app.modules.substituir_instancia import substituir_arquivo
 from app.modules.users import UserRole
 from tests.conftest import cabecalho_auth, obter_token
 from tests.test_geometria_imagem import _dicom, _radiografia
@@ -69,6 +71,13 @@ def test_tracos_seguidos_nao_enchem_mas_apagar_sempre_guarda(pintura, monkeypatc
     assert len(pintura.versoes()) == 3
 
 
+def test_trocar_por_outro_desenho_do_mesmo_tamanho_guarda(pintura):
+    pintura.gravar(GRANDE)
+    pintura.gravar(MAIOR)
+    pintura.gravar((20, 2, 32, 10))  # logo depois, maior, em outro lugar: o anterior sumiu inteiro
+    assert [v["pixels"] for v in pintura.versoes()] == [88, 80]
+
+
 def test_ao_encher_fica_a_mais_antiga_e_a_mais_nova(pintura, monkeypatch):
     monkeypatch.setattr(modulo, "INTERVALO", timedelta(0))
     monkeypatch.setattr(modulo, "MAX_VERSOES", 4)
@@ -76,6 +85,10 @@ def test_ao_encher_fica_a_mais_antiga_e_a_mais_nova(pintura, monkeypatch):
         pintura.gravar((0, 0, largura, 1))
     pixels = [v["pixels"] for v in pintura.versoes()]
     assert len(pixels) == 4 and pixels[0] == 9 and pixels[-1] == 1
+    # se envios ao mesmo tempo passarem do limite, o seguinte corrige
+    monkeypatch.setattr(modulo, "MAX_VERSOES", 3)
+    pintura.gravar((0, 0, 11, 1))
+    assert len(pintura.versoes()) == 3
 
 
 def test_ninguem_mais_ve(client, pintura, criar_usuario):
@@ -98,6 +111,20 @@ def test_girar_a_imagem_gira_as_versoes(client, db, pintura, monkeypatch):
     r = client.post(f"/curation/imagem/{pintura.imagem_id}/girar", json={"graus": 90}, headers=pintura.cabecalho)
     assert r.status_code == 200, r.text
     assert np.array_equal(_matriz(pintura.versoes()[0]["mascara"]), np.rot90(original, -1))
+
+
+def test_recortar_a_imagem_acerta_o_total_da_versao(client, db, pintura, monkeypatch):
+    orthanc = OrthancFalso(monkeypatch)
+    ref = db.get(OrthancReference, pintura.imagem_id)
+    orthanc.guardar(ref.orthanc_id, _dicom(_radiografia(200, 400)))
+    pintura.gravar(GRANDE)
+    pintura.gravar(PEQUENA)
+    substituir_arquivo(
+        db, ref, _dicom(_radiografia(200, 100)), acao="moldura_recortada", detalhes="teste.", usuario_id=None,
+        marcacoes=lambda m: m or [], ponto=lambda x, y: (x, y), mascara=lambda png: recortar_mascara(png, (0, 0, 100, 200), 400, 200),
+    )
+    (v,) = pintura.versoes()
+    assert v["pixels"] == _matriz(v["mascara"]).sum() == 5 * 8
 
 
 def test_apagar_a_estrutura_leva_as_versoes(client, db, pintura):

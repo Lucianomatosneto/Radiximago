@@ -12,8 +12,10 @@ Quantas: ate MAX_VERSOES por estrutura em cada corte. Ao passar disso, sai a que
 menos faz falta: a que esta entre duas muito proximas. A mais antiga fica.
 """
 
+import io
 from datetime import datetime, timedelta, timezone
 
+from PIL import Image, ImageChops
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, LargeBinary, func
 from sqlalchemy.orm import Mapped, Session, defer, mapped_column
 
@@ -50,6 +52,14 @@ def _coluna(pintura: Pintura):
     return SegmentacaoVersao.pessoal_id if isinstance(pintura, SegmentacaoPessoal) else SegmentacaoVersao.curadoria_id
 
 
+def _pixels_que_somem(antes: bytes, depois: bytes) -> int:
+    """Pintados antes e nao depois. So o total enganaria: outro desenho do mesmo tamanho apaga tudo."""
+    with Image.open(io.BytesIO(antes)) as a, Image.open(io.BytesIO(depois)) as d:
+        if a.size != d.size:
+            return a.convert("L").histogram()[255]
+        return ImageChops.subtract(a.convert("L"), d.convert("L")).histogram()[255]
+
+
 def _versoes(db: Session, pintura: Pintura):
     """Da mais nova para a mais antiga."""
     return db.query(SegmentacaoVersao).filter(_coluna(pintura) == pintura.id).order_by(SegmentacaoVersao.salva_em.desc(), SegmentacaoVersao.id.desc())
@@ -64,17 +74,17 @@ def guardar_versao(db: Session, pintura: Pintura, nova_mascara: bytes) -> None:
         return  # a estrutura nasce vazia: nao ha para o que voltar
     agora = datetime.now(timezone.utc)
     guardadas = _versoes(db, pintura).options(defer(SegmentacaoVersao.mascara)).all()
-    perdeu_muito = pixels_pintados(nova_mascara) < tinha * (1 - PERDA_GRANDE)
+    perdeu_muito = _pixels_que_somem(pintura.mascara, nova_mascara) > tinha * PERDA_GRANDE
     if guardadas and not perdeu_muito and agora - max(v.guardada_em for v in guardadas) < INTERVALO:
         return
     db.add(SegmentacaoVersao(
         **{_coluna(pintura).key: pintura.id}, mascara=pintura.mascara, largura=pintura.largura, altura=pintura.altura,
         pixels=tinha, salva_em=pintura.atualizado_em or agora, guardada_em=agora,
     ))
-    if len(guardadas) >= MAX_VERSOES:
+    while len(guardadas) >= MAX_VERSOES:
         # a do meio de duas vizinhas mais proximas; a mais nova e a mais antiga ficam
         meio = range(1, len(guardadas) - 1)
-        db.delete(guardadas[min(meio, key=lambda i: guardadas[i - 1].salva_em - guardadas[i + 1].salva_em)])
+        db.delete(guardadas.pop(min(meio, key=lambda i: guardadas[i - 1].salva_em - guardadas[i + 1].salva_em)))
 
 
 def listar_versoes(db: Session, pintura: Pintura) -> list[dict]:

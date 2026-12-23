@@ -110,9 +110,9 @@ function hexParaRgb(cor: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
 }
 
-/** PNG da mascara -> um valor (0/1) por pixel, no tamanho pedido */
-const decodificar = (mascara: string, largura: number, altura: number) =>
-  new Promise<Mascara>((ok) => {
+/** PNG da mascara -> um valor (0/1) por pixel, no tamanho pedido; null se a imagem nao abrir */
+const decodificarOuNulo = (mascara: string, largura: number, altura: number) =>
+  new Promise<Mascara | null>((ok) => {
     const m = new Uint8Array(largura * altura)
     const img = new Image()
     img.onload = () => {
@@ -125,9 +125,11 @@ const decodificar = (mascara: string, largura: number, altura: number) =>
       for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 127 ? 1 : 0
       ok(m)
     }
-    img.onerror = () => ok(m)
+    img.onerror = () => ok(null)
     img.src = mascara
   })
+const decodificar = async (mascara: string, largura: number, altura: number) =>
+  (await decodificarOuNulo(mascara, largura, altura)) ?? new Uint8Array(largura * altura)
 
 /** Controle externo do zoom do pintor (barra do Image Studio) */
 export interface PintorHandle {
@@ -307,6 +309,8 @@ function PintorSegmentacaoImpl({
   const contadorNaCarga = useRef(0)
   // o painel rola: sem isto, a falha podia ficar abaixo da parte visivel
   const erroRef = useRef<HTMLParagraphElement>(null)
+  /** o alerta na tela e de um envio: some quando tudo for salvo */
+  const erroDoEnvio = useRef(false)
   useEffect(() => { if (erro) erroRef.current?.scrollIntoView?.({ block: 'nearest' }) }, [erro])
   const [, redesenhar] = useReducer((n: number) => n + 1, 0)
   useEffect(() => ouvirPintura(redesenhar), [])
@@ -591,11 +595,11 @@ function PintorSegmentacaoImpl({
   async function acompanhar(envio: Promise<Segmentacao>) {
     try {
       await envio
-      // atualiza o reslice nas outras vistas (modo paint da Estação)
-      if (mostrarReslice) setVersaoReslice((v) => v + 1)
     } catch (e) {
       // 409 = mudou no servidor: o exame e conferido de novo (ouvirMudouNoServidor)
-      if ((e as { status?: number }).status !== 409) setErro((e as Error).message)
+      if ((e as { status?: number }).status === 409) return
+      erroDoEnvio.current = true
+      setErro((e as Error).message)
     }
   }
 
@@ -649,6 +653,20 @@ function PintorSegmentacaoImpl({
   const estados = doExame.map(estadoDaPintura)
   const salvamento = (['erro', 'salvando', 'salvo'] as const).find((e) => estados.includes(e))
 
+  // a confirmacao pode vir de uma tentativa automatica, sem ninguem esperando por ela
+  const confirmacoes = contadorDeSalvas()
+  const confirmacoesVistas = useRef(confirmacoes)
+  useEffect(() => {
+    if (confirmacoesVistas.current === confirmacoes) return
+    confirmacoesVistas.current = confirmacoes
+    if (mostrarReslice) setVersaoReslice((v) => v + 1) // a pintura nas outras vistas (modo paint da Estação)
+  }, [confirmacoes, mostrarReslice])
+  useEffect(() => {
+    if (salvamento === 'erro' || salvamento === 'salvando' || !erroDoEnvio.current) return
+    erroDoEnvio.current = false
+    setErro('')
+  }, [salvamento])
+
   // ---------------------------------------------------------------- historico
   function guardarHistorico(id: number) {
     const m = mascaras.current.get(id)
@@ -675,9 +693,10 @@ function PintorSegmentacaoImpl({
   }
 
   /** RDX-035: troca o desenho pelo de uma versao anterior. E um traco como os
-   *  outros: da para desfazer, e o de agora tambem fica guardado no servidor. */
+   *  outros: da para desfazer, e o servidor guarda o que ele apagar. */
   async function usarVersao(id: number, mascara: string) {
-    const versao = await decodificar(mascara, w, h)
+    const versao = await decodificarOuNulo(mascara, w, h)
+    if (!versao) { setErro(t('versoes.naoAbriu')); return } // gravar assim apagaria a pintura
     if (id !== ativoId || !podePintar(id)) return
     guardarHistorico(id)
     varinha.current = null

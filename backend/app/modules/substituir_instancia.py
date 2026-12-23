@@ -32,7 +32,7 @@ from app.modules.anotacoes import AnotacaoImagem
 from app.modules.audit_logs import AuditLog
 from app.modules.curations import Curation
 from app.modules.orthanc_references import OrthancReference
-from app.modules.segmentacoes import SegmentacaoCuradoria
+from app.modules.segmentacoes import SegmentacaoCuradoria, pixels_pintados
 from app.modules.segmentacoes_pessoais import SegmentacaoPessoal, do_exame
 from app.modules.segmentacoes_versoes import SegmentacaoVersao
 
@@ -107,6 +107,8 @@ def _ajustar_marcacoes(
         )).all()
         for pintura in (*da_ficha, *pessoais, *versoes):
             pintura.mascara, pintura.largura, pintura.altura = mascara(pintura.mascara)
+        for versao in versoes:
+            versao.pixels = pixels_pintados(versao.mascara)  # o recorte pode ter tirado uma parte
     return len(fichas)
 
 
