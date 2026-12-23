@@ -5,16 +5,16 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [
     "RDX-012"
   ],
   "criterios": [
     "a marca aparece em todas as telas e no nome do STL ate a calibracao ser confirmada, e some depois; com teste"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Workstation 2026-12-23 00h",
+  "reservada_em": "2026-12-23T04:16:14+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -29,6 +29,11 @@
       "quando": "2026-12-22T22:08:54+00:00",
       "quem": "Rodada Workstation 2026-12-22 20h",
       "o_que": "planejada: separado da RDX-012: atinge mais de dez pontos e merece PR proprio"
+    },
+    {
+      "quando": "2026-12-23T04:16:14+00:00",
+      "quem": "Rodada Workstation 2026-12-23 00h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
