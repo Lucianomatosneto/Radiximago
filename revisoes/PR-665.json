@@ -22,5 +22,28 @@
       "MENOR: se uma série derivada for baixada e reenviada, a anonimização troca identificadores e o vínculo com a origem pode se perder, o que daria False. Não verificado: exige um Orthanc real."
     ],
     "quando": "2026-12-23T04:40:16+00:00"
+  },
+  {
+    "pr": 665,
+    "sha": "8f06e29f632c575d7ea3ad52821e7e34f6ca5791",
+    "autor": "Rodada Workstation 2026-12-23 00h",
+    "revisor": "Revisor separado PR 665",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Segunda revisão, limitada à diferença desde 1b7a8ba7 (3 arquivos); o restante não mudou. Volumes, nome do STL e régua da leitura e da marcação levam a marca só com False, e a exportação JSON agora informa escala_calibrada. Estação, visualizador nativo e reconstruções seguem na RDX-068.",
+      "arquitetura": "O campo novo da exportação usa o mesmo g.calibrado que já vem do servidor (frontend/src/lib/tomografia.ts), ao lado de medida_duvidosa, sem lógica repetida. A resposta continua nascendo só em reconstrucao/fonte.py.",
+      "seguranca": "A diferença não toca em rota, permissão nem anonimização; o arquivo exportado ganha só verdadeiro, falso ou nulo, sem dizer quem calibrou. As rotas foram lidas na primeira revisão e não mudaram.",
+      "desempenho": "A diferença não acrescenta consulta nem memória. Na primeira revisão medi uma consulta de calibração por chamada na série original, igual a antes; esse código não mudou.",
+      "qualidade": "Mudança de duas linhas de código, com null explicado como \"não se sabe\". O tsc passa sem erro neste commit; o erro de tipo do commit intermediário 07ebfbb1 foi corrigido.",
+      "testes": "O impedimento foi resolvido: sem \"calibrado\" na rota da leitura, o teste novo falha (1 falhou, 59 passaram). Sem escala_calibrada na exportação, o teste de tomografia.test.ts também falha. Com o código, passam 60 testes do servidor e 98 de tela.",
+      "regressoes": "exportarMarcacoesTc só é usada em MarcadorTomografia.tsx; o formato apenas ganhou um campo. Neste commit rodei só os testes pertinentes. As 354 do servidor e as 2436 de tela passaram no commit anterior; a suíte completa do servidor não foi executada por mim."
+    },
+    "achados": [
+      "RESOLVIDO: a rota da leitura agora tem teste do servidor com False, True e False, e ele falha sem o campo.",
+      "RESOLVIDO: a exportação JSON informa escala_calibrada (true, false ou null), com teste.",
+      "MENOR, para a RDX-068: régua da prancha, distância da aula guiada e série derivada de outra derivada. Conferi que estão anotadas no histórico daquela tarefa.",
+      "MENOR, não verificado: série derivada baixada e reenviada pode perder o vínculo com a origem na anonimização e ser dada como não calibrada. Exige um Orthanc real."
+    ],
+    "quando": "2026-12-23T05:00:36+00:00"
   }
 ]
