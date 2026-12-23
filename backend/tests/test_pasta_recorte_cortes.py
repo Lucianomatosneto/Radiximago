@@ -47,6 +47,17 @@ def test_estudante_salva_recorte_na_pasta(client, criar_usuario, tc_aprovada, or
     assert log is not None and "5 a 12 de 40" in log.detalhes
 
 
+def test_o_numero_do_corte_e_o_da_tela_mesmo_se_o_orthanc_devolver_ao_contrario(client, criar_usuario, tc_aprovada, orthanc_falso, monkeypatch):
+    """N2-06: corte 1 = o mais baixo, como na Pintura e na Estacao."""
+    normal, enviar, gravados = orthanc_client.listar_cortes_ordenados, orthanc_client.enviar_instancia, []
+    monkeypatch.setattr(orthanc_client, "listar_cortes_ordenados", lambda s: normal(s)[::-1])
+    monkeypatch.setattr(orthanc_client, "enviar_instancia", lambda c: gravados.append(dcmread(io.BytesIO(c))) or enviar(c))
+    r = client.post("/pasta/recorte-cortes", headers=_cab(client, criar_usuario), json=_pedido(5, 6))
+    assert r.status_code == 201, r.text
+    originais = [dcmread(io.BytesIO(orthanc_client.obter_arquivo_instancia(f"corte-{k:02d}"))) for k in (4, 5)]
+    assert [list(c.ImagePositionPatient) for c in gravados] == [list(c.ImagePositionPatient) for c in originais]
+
+
 def test_recorte_de_um_corte_so(client, criar_usuario, tc_aprovada, orthanc_falso, db):
     cab = _cab(client, criar_usuario)
     r = client.post("/pasta/recorte-cortes", headers=cab, json=_pedido(7, 7))

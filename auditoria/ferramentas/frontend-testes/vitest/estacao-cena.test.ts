@@ -31,6 +31,7 @@ const falso = vi.hoisted(() => {
     criarVolume: vi.fn(),
     carregar: vi.fn(),
     resetCrosshairs: vi.fn(),
+    direcao: undefined as number[] | undefined,
     falhaCanvas: false,
     falhaAtor: false,
     semDados3d: false,
@@ -179,7 +180,7 @@ const falso = vi.hoisted(() => {
     endGroupRecording() { const g = historia.grupo; historia.grupo = null; if (g?.length) empilhar({ restoreMemo: (u) => [...g].reverse().forEach((x) => x.restoreMemo(u)) }) },
   }
   const core = {
-    utilities: { HistoryMemo: { DefaultHistoryMemo } },
+    utilities: { HistoryMemo: { DefaultHistoryMemo }, scroll: (v: { corte: number }, o: { delta: number }) => { v.corte += o.delta } },
     eventTarget: estado.eventTarget,
     RenderingEngine,
     Enums: {
@@ -189,7 +190,7 @@ const falso = vi.hoisted(() => {
       BlendModes: BM,
     },
     volumeLoader: {
-      createAndCacheVolume: async (id: string, o: unknown) => { estado.criarVolume(id, o); return { load: estado.carregar } },
+      createAndCacheVolume: async (id: string, o: unknown) => { estado.criarVolume(id, o); return { load: estado.carregar, direction: estado.direcao } },
     },
     setVolumesForViewports: async () => undefined,
     cache: { getVolume: () => estado.volume },
@@ -952,11 +953,59 @@ describe('aquisicao em rotacao do 3D (pasta pessoal)', () => {
   })
 })
 
+// N2-06 (RDX-024): o mesmo numero mostra a mesma imagem na Estacao e no servidor
+// (com a imagem desenhada: estacao-real/numeracao.spec.ts)
+describe('número do corte', () => {
+  afterEach(() => { estado.direcao = undefined })
+  const contador = ({ ouvintes, els }: Awaited<ReturnType<typeof abrirCena>>) => (plano: 'axial' | 'sagital') => {
+    els[plano].dispatchEvent(new Event(E.CAMERA_MODIFIED))
+    return ouvintes.aoQuadro.mock.calls.filter(([p]) => p === plano).at(-1)![1].corte
+  }
+
+  it('o motor olha o axial de cima: o número cresce de baixo para cima; no sagital segue o motor', async () => {
+    const aberta = await abrirCena()
+    const { cena } = aberta
+    const numero = contador(aberta)
+    vi.runAllTimers()
+    const { axial, sagital } = estado.viewports
+    axial.corte = 0
+    expect(numero('axial')).toBe(128)
+    cena.irParaCorte('axial', 1)
+    expect([axial.corte, numero('axial')]).toEqual([127, 1])
+    cena.irParaCorte('axial', 500) // fora do exame: para no ultimo
+    expect([axial.corte, numero('axial')]).toEqual([0, 128])
+    cena.irParaCorte('sagital', 41)
+    expect([sagital.corte, numero('sagital')]).toEqual([40, 41])
+  })
+
+  it('exame gravado com as colunas ao contrário: segue as colunas, como o servidor', async () => {
+    estado.direcao = [-1, 0, 0, 0, -1, 0, 0, 0, 1]
+    const aberta = await abrirCena()
+    const { cena } = aberta
+    const numero = contador(aberta)
+    vi.runAllTimers()
+    cena.irParaCorte('sagital', 41)
+    expect([estado.viewports.sagital.corte, numero('sagital')]).toEqual([87, 41])
+  })
+
+  it('passagem automática e corte do meio usam o número', async () => {
+    const aberta = await abrirCena()
+    const { cena } = aberta
+    const numero = contador(aberta)
+    vi.runAllTimers()
+    cena.irParaCorte('axial', 127)
+    const vistos = [1, 2, 3].map(() => { cena.avancarCineCorte('axial'); return numero('axial') })
+    expect(vistos).toEqual([128, 1, 2])
+    cena.irParaCorteCentral('axial')
+    expect(numero('axial')).toBe(65)
+  })
+})
+
 describe('quadros, cursor, medidas, foto e fechar', () => {
   it('cada quadro avisa corte, total, zoom e janela em HU', async () => {
     const { ouvintes, els } = await abrirCena()
     vi.runAllTimers()
-    expect(ouvintes.aoQuadro).toHaveBeenCalledWith('axial', { corte: 11, total: 128, largura: null, nivel: null, zoom: 1.5, inclinacao: 0 })
+    expect(ouvintes.aoQuadro).toHaveBeenCalledWith('axial', { corte: 118, total: 128, largura: null, nivel: null, zoom: 1.5, inclinacao: 0 })
     expect(ouvintes.aoQuadro).toHaveBeenCalledWith('tresD', expect.objectContaining({ corte: 0 }))
     await volumeCompleto()
     estado.viewports.axial.props.voiRange = { lower: 0, upper: 0 }

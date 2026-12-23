@@ -1454,6 +1454,15 @@ it('painel em icones: nome embaixo, descricao no mouse, so a secao escolhida e c
   expect(within(grade).getByRole('button', { name: /Medidas/ }).textContent).toBe('Medidas1')
 })
 
+it('melhor momento: o corte registrado é o mesmo que o quadro mostra (N2-06)', async () => {
+  await abrir()
+  volumeChegou()
+  act(() => motor.callbacks!.aoQuadro('axial', { corte: 40, total: 128, zoom: 1, largura: null, nivel: null }))
+  painel('Momentos')
+  fireEvent.click(screen.getByRole('button', { name: /Registrar este momento/ }))
+  expect(screen.getByRole('group', { name: 'Novo melhor momento' }).textContent).toMatch(/corte 40 de 128/)
+})
+
 // 05/12/2026 (plano da Estacao, item 13): video da rolagem dos cortes e da volta do 3D
 it('video: grava os cortes do quadro ativo (todos, faixa ou Inicio/Fim) e a volta do 3D; baixa o arquivo', async () => {
   const original = (globalThis as { MediaRecorder?: unknown }).MediaRecorder
