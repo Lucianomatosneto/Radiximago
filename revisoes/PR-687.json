@@ -25,5 +25,28 @@
       "MENOR: keepalive conta caracteres; lista que chega no meio do desenho; Sair nao espera a gravacao"
     ],
     "quando": "2026-12-23T22:17:08+00:00"
+  },
+  {
+    "pr": 687,
+    "sha": "d440eec8b1b07ff99919c53d4ba16d7d8c30a613",
+    "autor": "Rodada Radix 2026-12-23 17h",
+    "revisor": "Agente revisor separado do PR 687 (2a revisao)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Reabrir traz as mesmas medidas, tambem as feitas carregando; faltam a seta com o campo de texto aberto e o corte no coronal de serie inclinada.",
+      "arquitetura": "juntar e usado no caderno e na cena, sem repetir logica; a espera nao reconhece a seta que aguarda o texto.",
+      "seguranca": "Troca de pessoa correta no motor real, com e sem pendencia; backend sem mudanca.",
+      "desempenho": "Reabrir nao grava, salvo o caso do corte inclinado; o laco termina, com espera crescente ate 1 min.",
+      "qualidade": "Pedidos com limite de 30 s e mensagem certa com sessao caida; falta tratar a seta a espera do texto.",
+      "testes": "Retirar a conferencia de pessoa derruba 4 testes e o esvaziar do historico 1; a guarda da resposta atrasada nao derruba nenhum.",
+      "regressoes": "158 testes de tela, tsc e 12 de motor real passam; a regressao e a da seta com o campo aberto."
+    },
+    "achados": [
+      "GRAVE: lista que chega com o campo Texto da seta aberto some com a seta e trava as medidas ate recarregar",
+      "MEDIO: corte errado por um no coronal de serie inclinada",
+      "MENOR: guarda da resposta atrasada sem teste",
+      "MENORES por leitura: caderno sem dono se tudo falhar na 1a abertura; Sair espera sem mostrar; arraste no instante da troca"
+    ],
+    "quando": "2026-12-23T23:03:02+00:00"
   }
 ]
