@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 670,
+    "sha": "f51c137f2dc386b9dce4ac29eb53885f2f73f60c",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 670)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "A nova tentativa automática salva o traço e a volta a uma versão funciona nas duas áreas (testes executados), mas depois de uma falha que se resolve sozinha a tela mostra 'Salvo às' junto com o alerta vermelho da falha. Medidas ficaram para a RDX-036, como combinado.",
+      "arquitetura": "Lido: segmentacoes_versoes.py serve às duas áreas sem duplicar código, a tentativa automática reaproveita tentarDeNovo e a volta usa o PATCH comum.",
+      "seguranca": "Conferido em teste: só o dono vê as versões pessoais (404 para colega), estudante não vê as da ficha e sem sessão é 401. Em teste próprio, com outra pessoa na sessão nada foi enviado, e o envio seguiu quando o dono voltou.",
+      "desempenho": "Medido com máscara de 2048x2048 e uma versão guardada a cada envio: de 0,11 s para 0,13 s por salvamento; listar 15 versões levou 0,8 s. Cerca de 5 KB por versão numa forma simples.",
+      "qualidade": "Código claro, mas o comentário de usarVersao afirma que o desenho atual sempre fica guardado no servidor, e isso nem sempre ocorre (ver achados).",
+      "testes": "59 testes de servidor e 72 de tela passaram, e o tsc não apontou erro. Dez de onze alterações propositais derrubaram os testes novos; a da conferência do dono foi pega por testes que já existiam. Nenhum teste olha o alerta depois da tentativa automática.",
+      "regressoes": "Giro das versões conferido por teste nas duas áreas; recorte só por leitura. Migração: ida, volta e ida sem erro em banco sem dados. Resposta perdida seguida de traço novo: recuperou sem perguntar."
+    },
+    "achados": [
+      "BLOQUEIA: PintorSegmentacao.tsx, acompanhar(): o alerta da falha só é limpo por outras ações. Quando a tentativa automática salva, fica 'Salvo às' com o alerta vermelho (reproduzido). Já ocorria no botão manual, mas agora é o caminho normal. Pela leitura, pelo mesmo motivo a pintura nos outros planos (versaoReslice) não é atualizada depois da tentativa automática. Limpar ao confirmar e testar.",
+      "CORRIGIR JUNTO: segmentacoes_versoes.py, perdeu_muito compara só o total de pixels. Trocar o desenho inteiro por outro de tamanho igual ou maior, menos de 2 minutos após a última versão, não guarda o atual (reproduzido). Ao voltar a uma versão assim, os últimos minutos só voltam com Ctrl+Z, que se perde ao trocar de corte. Sugestão: medir os pixels que somem, ou sempre guardar ao voltar a uma versão.",
+      "CORRIGIR JUNTO: se a imagem da versão não abrir, decodificar() devolve máscara vazia e usarVersao grava a pintura vazia (reproduzido). Deve avisar e não gravar.",
+      "Menor: envios simultâneos da mesma estrutura passam do limite de 15 versões (24 e 31 em 48 envios), e o excesso não é reduzido depois, porque sai uma por vez.",
+      "Menor: resposta perdida e botão do mouse apertado na hora da tentativa automática: a tela pergunta qual versão vale, embora as duas sejam da mesma pessoa. Nada se perde.",
+      "Menor: pela leitura, depois de recortar a imagem o total de pixels mostrado em cada versão fica o de antes."
+    ],
+    "quando": "2026-12-23T08:36:53+00:00"
+  }
+]
