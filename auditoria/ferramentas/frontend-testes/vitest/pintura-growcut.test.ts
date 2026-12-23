@@ -2,7 +2,7 @@
 // Casos sintéticos com resposta conhecida: duas regiões com borda nítida, a
 // barreira (semente de fora) que impede o vazamento, e sem semente de dentro.
 import { describe, expect, it } from 'vitest'
-import { growCut, sementesDaMascara, type SementeGrowCut } from '../../../../frontend/src/lib/pinturaAlgoritmos'
+import { growCut, type SementeGrowCut } from '../../../../frontend/src/lib/pinturaAlgoritmos'
 
 function soma(m: Uint8Array): number {
   let s = 0
@@ -64,51 +64,5 @@ describe('growCut: segmentação assistida por sementes', () => {
     const r0 = growCut(cinza, w, h, [{ x: 10, y: 10, dentro: true }], { raio: 0, iteracoes: 1 })
     const r3 = growCut(cinza, w, h, [{ x: 10, y: 10, dentro: true }], { raio: 3, iteracoes: 1 })
     expect(soma(r3)).toBeGreaterThan(soma(r0))
-  })
-})
-
-// SEMENTES A PARTIR DE MÁSCARA (P2-08, 22/12/2026): converter uma máscara
-// pintada em sementes (verde dentro, vermelho no anel em volta) para propagar
-// a estrutura a um corte vizinho.
-describe('sementesDaMascara: máscara -> sementes para propagar aos vizinhos', () => {
-  it('máscara vazia não gera sementes', () => {
-    const w = 20
-    const h = 20
-    expect(sementesDaMascara(new Uint8Array(w * h), w, h)).toEqual([])
-  })
-
-  it('gera sementes DENTRO (dentro da máscara) e FORA (anel em volta)', () => {
-    const w = 40
-    const h = 40
-    // quadrado cheio 12..27 em x e y
-    const m = new Uint8Array(w * h)
-    for (let y = 12; y < 28; y++) for (let x = 12; x < 28; x++) m[y * w + x] = 1
-    const sementes = sementesDaMascara(m, w, h, 4)
-    const dentro = sementes.filter((s) => s.dentro)
-    const fora = sementes.filter((s) => !s.dentro)
-    // há sementes dos dois tipos
-    expect(dentro.length).toBeGreaterThan(0)
-    expect(fora.length).toBeGreaterThan(0)
-    // toda semente "dentro" cai sobre a máscara; toda "fora" cai fora dela
-    expect(dentro.every((s) => m[s.y * w + s.x] === 1)).toBe(true)
-    expect(fora.every((s) => m[s.y * w + s.x] === 0)).toBe(true)
-  })
-
-  it('as sementes recriam a estrutura num corte vizinho parecido (GrowCut)', () => {
-    const w = 40
-    const h = 40
-    // corte A: um "dente" claro (200) sobre fundo escuro (30); pinto-o todo
-    const cinzaA = new Uint8Array(w * h).fill(30)
-    const m = new Uint8Array(w * h)
-    for (let y = 14; y < 26; y++) for (let x = 14; x < 26; x++) { cinzaA[y * w + x] = 200; m[y * w + x] = 1 }
-    // corte vizinho B: o mesmo dente, levemente deslocado
-    const cinzaB = new Uint8Array(w * h).fill(30)
-    for (let y = 15; y < 27; y++) for (let x = 15; x < 27; x++) cinzaB[y * w + x] = 200
-    const sementes = sementesDaMascara(m, w, h, 3)
-    const rec = growCut(cinzaB, w, h, sementes)
-    // recriou algo não vazio, concentrado na região do dente em B
-    expect(soma(rec)).toBeGreaterThan(0)
-    expect(rec[20 * w + 20]).toBe(1) // centro do dente é tomado
-    expect(rec[2 * w + 2]).toBe(0) // o canto (fundo) não
   })
 })

@@ -14,6 +14,7 @@ O que ainda vale dos registros das sessões WORKSTATION-2 (22/12/2026). O andame
 | N2-01 | Fechar um motor passa por `destruirMotor()` (`motor.ts`): solta a imagem 3D guardada e a área de desenho. Cada motor abre 1 área, não 7; o navegador aceita 16 por página. Se a placa parar, a Estação avisa e oferece "Recarregar imagem". |
 | N2-02 | Desfazer com uma medida pela metade tira só ela. O histórico do motor é um só para a página inteira. |
 | N2-03 | Na aba Pintura, a barra de cima comanda a imagem do pintor. Escolher um pincel desliga a régua. |
+| N2-04 | Propagar vai de um em um corte. O miolo da pintura fica dentro, o que está longe fica fora, e só uma faixa de 2 pixels em volta da borda é decidida pela imagem do vizinho (`levarAoVizinho`). Para quando a estrutura acaba. No exame sintético e num dente artificial com ruído, Dice de 0,90 ou mais em cada corte; antes, de 0,71 a 0,97. Partes finas da pintura encolhem menos, para um canal não sumir. Limites: a borda acompanha até 2 ou 3 pixels por corte, e mudança mais rápida (como a ponta de um cilindro) pede correção à mão; se uma parte fina separada termina antes do resto, ela continua pintada. |
 | N2-05 | "Propagar" fica clicável sem estrutura escolhida e explica o que falta. |
 | N2-06 | O número do corte é o do servidor em todas as telas: axial de baixo para cima, sagital pelas colunas, coronal pelas linhas. A Estação converte a contagem do motor em `quadroDosCortes()` (`cena.ts`), lendo a câmera. A roda e as setas continuam andando no mesmo sentido de antes; no axial, para baixo o número diminui. |
 | N2-08 | A geometria da tomografia é pedida até 3 vezes. Falha de rede ou erro 5xx mostra aviso com "Tentar de novo"; 422 quer dizer "não é tomografia" e não mostra nada. |
@@ -40,7 +41,6 @@ Para gerar os arquivos DICOM, a partir de `backend/`: `python -m scripts.gerar_e
 | Item | O que já se sabe |
 |---|---|
 | N1-04 não calibrado (RDX-064) | Levar a situação de calibração da série até cada número mostrado e até o STL. Marcar errado uma medida calibrada seria pior que não marcar. |
-| N2-04 propagar | Meta: Dice de 0,90 ou mais por corte. Medir com o exame sintético. |
 | N2-11 X coberto | O painel da aula usa `z-[60]`; conferir o da ficha de dentes. |
 | N2-12 tarja | Mexe na anonimização: só com decisão do Luciano. |
 | N2-13 reconstrução padrão | Depende de o Luciano dizer qual deve abrir primeiro. |

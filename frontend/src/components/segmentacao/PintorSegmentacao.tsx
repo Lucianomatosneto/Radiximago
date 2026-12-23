@@ -34,7 +34,7 @@ import {
   contar,
   crescerRegiao,
   growCut,
-  sementesDaMascara,
+  levarAoVizinho,
   type SementeGrowCut,
   curvaSuave,
   ehBorda,
@@ -954,92 +954,97 @@ function PintorSegmentacaoImpl({
     setSementes([])
   }
 
-  // carrega a imagem de um corte (url) e devolve o cinza no tamanho da máscara.
-  // Mesma conversão da imagem do corte atual (ver efeito "imagem"). Para a
-  // propagação aos cortes vizinhos (P2-08). Devolve null se falhar.
+  // O cinza de um corte vizinho, no tamanho da máscara (mesma conversão do corte
+  // aberto). null = o exame acabou (422); qualquer outra falha vira erro na tela.
   async function carregarCinza(url: string): Promise<Uint8Array | null> {
+    const falhou = () => new Error(t('propagar.semImagem'))
+    const r = await fetch(url, { credentials: 'include' }).catch(() => null)
+    if (r?.status === 422) return null
+    if (!r?.ok) throw falhou()
+    const obj = URL.createObjectURL(await r.blob())
     try {
-      const r = await fetch(url, { credentials: 'include' })
-      if (!r.ok) return null
-      const obj = URL.createObjectURL(await r.blob())
-      try {
-        const g = await new Promise<Uint8Array | null>((resolve) => {
-          const img = new Image()
-          img.onload = () => {
-            const t2 = tamanhoDaMascara(img.naturalWidth, img.naturalHeight)
-            const c = document.createElement('canvas')
-            c.width = t2.largura
-            c.height = t2.altura
-            const ctx = c.getContext('2d', { willReadFrequently: true })
-            if (!ctx) { resolve(null); return }
-            ctx.drawImage(img, 0, 0, c.width, c.height)
-            const rgba = ctx.getImageData(0, 0, c.width, c.height).data
-            const out = new Uint8Array(c.width * c.height)
-            for (let i = 0; i < out.length; i++) out[i] = Math.round(0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2])
-            resolve(out)
-          }
-          img.onerror = () => resolve(null)
-          img.src = obj
-        })
-        return g
-      } finally {
-        URL.revokeObjectURL(obj)
-      }
-    } catch {
-      return null
+      return await new Promise<Uint8Array>((resolve, reject) => {
+        const img = new Image()
+        img.onload = () => {
+          const t2 = tamanhoDaMascara(img.naturalWidth, img.naturalHeight)
+          const c = document.createElement('canvas')
+          c.width = t2.largura
+          c.height = t2.altura
+          const ctx = c.getContext('2d', { willReadFrequently: true })
+          if (!ctx) { reject(falhou()); return }
+          ctx.drawImage(img, 0, 0, c.width, c.height)
+          const rgba = ctx.getImageData(0, 0, c.width, c.height).data
+          const out = new Uint8Array(c.width * c.height)
+          for (let i = 0; i < out.length; i++) out[i] = Math.round(0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2])
+          resolve(out)
+        }
+        img.onerror = () => reject(falhou())
+        img.src = obj
+      })
+    } finally {
+      URL.revokeObjectURL(obj)
     }
   }
 
-  // PROPAGAR AOS VIZINHOS (P2-08, 22/12/2026): leva a estrutura ativa (já
-  // pintada no corte atual) para os cortes vizinhos (±n). Em cada vizinho,
-  // re-cresce a estrutura com GrowCut usando a IMAGEM do próprio corte e as
-  // sementes derivadas da máscara atual, e cria a estrutura naquele corte (não
-  // sobrescreve um corte que já tenha a mesma estrutura). Recurso Workstation,
-  // na camada pessoal. É um ponto de partida — o usuário revisa cada corte.
+  // PROPAGAR AOS VIZINHOS (P2-08; refeito na RDX-027): leva a estrutura ativa, já
+  // pintada neste corte, aos ±n vizinhos. Vai de um em um: cada corte parte do
+  // anterior. Um corte que já tem a estrutura não é alterado, e serve de base
+  // para o seguinte. É um ponto de partida: a pessoa revisa cada corte.
   async function propagarVizinhos(n = 2) {
     // N2-05 (22/12/2026): se NENHUMA estrutura está ativa, avisar em vez de
     // sair em silêncio (antes o clique em "Propagar" não dava retorno nenhum).
     if (ativoId === null || !ativo) { setAviso(t('propagar.faltaEstrutura')); return }
     // guardas de contexto (fora de uma TC): sem aviso, pois o botão nem aparece
-    if (corteNum === undefined || !planoTc || !urlImagem || !w) return
+    if (corteNum === undefined || !planoTc || !urlImagem || !w || !cinza.current) return
     const m = mascaras.current.get(ativoId)
     if (!m || contar(m) === 0) { setAviso(t('propagar.faltaMascara')); return }
-    const sementesBase = sementesDaMascara(m, w, h)
-    if (!sementesBase.some((s) => s.dentro)) { setAviso(t('propagar.faltaMascara')); return }
+    const aqui = { mascara: new Uint8Array(m), cinza: cinza.current }
     const chaveAtiva = chaveDaEstrutura(ativo.nome)
     setPropagando(true); setAviso(''); setErro('')
     const soltar = segurarSaida()
+    let feitos = 0
+    let acabou = false
     try {
-      let feitos = 0
-      for (let d = 1; d <= n; d++) {
-        for (const cv of [corteNum - d, corteNum + d]) {
-          if (cv < 0) continue
-          const jaTem = todasTc.some((s) => s.plano === planoTc && s.corte === cv && chaveDaEstrutura(s.nome) === chaveAtiva)
-          if (jaTem) continue
-          const cinzaV = await carregarCinza(urlImagem.replace(/([?&]indice=)\d+/, `$1${cv}`))
-          if (!cinzaV) continue
-          const cresc = growCut(cinzaV, w, h, sementesBase)
-          if (contar(cresc) === 0) continue
+      for (const sentido of [-1, 1]) {
+        let base: { mascara: Mascara; cinza: Uint8Array } = aqui
+        for (let d = 1; d <= n; d++) {
+          const cv = corteNum + sentido * d
+          const cinzaV = cv < 0 ? null : await carregarCinza(urlImagem.replace(/([?&]indice=)\d+/, `$1${cv}`))
+          if (!cinzaV || cinzaV.length !== base.cinza.length) break // fim do exame
+          const jaTem = todasTc.find((s) => s.plano === planoTc && s.corte === cv && chaveDaEstrutura(s.nome) === chaveAtiva)
+          if (jaTem) {
+            const pintada = await decodificar(jaTem.mascara, w, h)
+            // vazia (criada e nunca pintada): fica como esta, e a base segue por ela
+            const seguinte = contar(pintada) > 0 ? pintada : levarAoVizinho(base.cinza, base.mascara, cinzaV, w, h)
+            if (!seguinte) { acabou = true; break }
+            base = { mascara: seguinte, cinza: cinzaV }
+            continue
+          }
+          const levada = levarAoVizinho(base.cinza, base.mascara, cinzaV, w, h)
+          if (!levada) { acabou = true; break }
           const nova = await apiSeg.criar(curationId, {
             nome: ativo.nome,
             dente: ativo.dente ?? null,
             cor: ativo.cor,
-            mascara: pngDaMascara(cresc),
+            mascara: pngDaMascara(levada),
             plano: planoTc,
             corte: cv,
           })
           setTodasTc((lista) => [...lista, nova])
           feitos++
+          base = { mascara: levada, cinza: cinzaV }
         }
       }
       if (feitos > 0) {
         setVersaoReslice((v) => v + 1)
-        setAviso(t('propagar.feito', { n: feitos }))
+        setAviso(t(acabou ? 'propagar.feitoAteOFim' : 'propagar.feito', { n: feitos }))
       } else {
-        setAviso(t('propagar.nada'))
+        setAviso(t(acabou ? 'propagar.acabou' : 'propagar.nada'))
       }
     } catch (e) {
-      setErro((e as Error).message)
+      if (feitos > 0) setVersaoReslice((v) => v + 1)
+      const falha = (e as Error).message
+      setErro(feitos > 0 ? `${falha.replace(/\.$/, '')}. ${t('propagar.antesDaFalha', { n: feitos })}` : falha)
     } finally {
       soltar()
       setPropagando(false)
