@@ -1,0 +1,27 @@
+{
+  "id": "RDX-077",
+  "titulo": "Achar o que trava a Estação por alguns segundos ao abrir o exame",
+  "descricao": "Na bancada do GitHub (desenho por software), 2 de 20 saidas da Estacao levaram 4,4 s e execucoes anteriores passaram de 5 s; aqui, com o processador sobrecarregado, a pagina travou ate 7 s seguidos em algum momento do ciclo abrir/sair. Causa nao provada. Achar a conta que prende a pagina, medir tambem com placa de video, e imprimir os tempos de saida a cada volta em reabrir.spec.ts.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "causa identificada com medicao; travamento reduzido ou justificado; tempos registrados mesmo quando o teste reprova"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T14:17:31+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
