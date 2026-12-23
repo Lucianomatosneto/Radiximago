@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 677,
+    "sha": "b3759929dfae00318f038ee1b21204d987f14d1d",
+    "autor": "Coordenadora 23/12",
+    "revisor": "Agente revisor separado (PR 677)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Rodou o teste 30 vezes seguidas em processos separados: 30 passam, 0 falham.",
+      "arquitetura": "Leu o diff inteiro (2 arquivos); esperar o foco ja e o costume de outros testes.",
+      "seguranca": "No sistema so mudam linhas de comentario.",
+      "desempenho": "Sem efeito no sistema; a espera termina quando o foco chega, no maximo 4 s.",
+      "qualidade": "Conferiu os dois comentarios contra BuscaTermos.tsx e sessao.py: verdadeiros.",
+      "testes": "Com o foco atrasado em 150 ms o teste antigo falha e o novo passa; sem foco nenhum o novo falha.",
+      "regressoes": "Telas de pesquisa e login: 81 de 81; tsc sem erros."
+    },
+    "achados": [
+      "A falha original nao se repetiu; a causa foi demonstrada atrasando o foco de proposito.",
+      "Nao verificado: suite completa e cookie em navegador real."
+    ],
+    "quando": "2026-12-23T13:19:01+00:00"
+  }
+]
