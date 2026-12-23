@@ -1,0 +1,27 @@
+{
+  "id": "RDX-090",
+  "titulo": "Datas do servidor viram o dia as 21h no Brasil",
+  "descricao": "Achado da revisao do PR 684, lido no codigo. prancha.py, prancha_cortes.py e segunda_opiniao.py usam a data do relogio do servidor; se ele estiver em UTC, depois das 21h sai o dia seguinte. DadosPaciente.tsx calcula hoje em UTC para o limite da data de nascimento. Conferir o fuso da producao antes.",
+  "prioridade": "P3",
+  "categoria": "qualidade",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "data certa entre 21h e meia-noite no fuso do Brasil, com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T18:37:19+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
