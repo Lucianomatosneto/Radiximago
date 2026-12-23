@@ -67,5 +67,35 @@
       "Não verificado: telas completas da Curadoria e da Estação ligadas ao servidor real, login real entre duas pessoas (a troca foi simulada na resposta de /auth/me), erro 403, máscaras de tamanhos diferentes, varinha e sementes com sucesso, desempenho medido, Firefox e Safari. Textos nos 4 idiomas: chaves iguais e conteúdo lido, sem ver cada idioma na tela."
     ],
     "quando": "2026-12-23T00:07:38+00:00"
+  },
+  {
+    "pr": 662,
+    "sha": "e0cc2f67e63a996d286c87325690b55cfeb84d20",
+    "autor": "Rodada Workstation 2026-12-22 20h",
+    "revisor": "Revisor separado PR 662",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os 5 bloqueios da segunda revisão foram resolvidos, e o caso principal passou de novo no Chromium: 20 saídas, 20 avisos, 20 traços recuperados. Falta um caso: com a sessão recusada (401), o traço fica pendente e o sistema não avisa antes de fechar; a lista ainda pode mostrar ✓ (bloqueio 1).",
+      "arquitetura": "A fila única continua adequada, e a leitura da sessão reaproveita lib/sessao.ts. A saída da fila no 401 ficou desnecessária depois que o aviso e o reenvio passaram a filtrar pelo usuário, e é ela que causa o bloqueio 1.",
+      "seguranca": "Outra pessoa não vê, não envia e não apaga a pintura do dono (teste e Chromium). A exceção de guardar no navegador, porém, passou do autorizado em dois pontos: em um caminho grava também o nome da estrutura, e o prazo de 30 dias só é aplicado quando alguém abre a pintura (bloqueio 2).",
+      "desempenho": "Não medido. Lido: a falha de rede repete a consulta a cada 3 s enquanto a pintura está aberta, o que é aceitável. A repetição sem pausa em caso de 409 permanente continua.",
+      "qualidade": "Código claro e comentado. Após 'Tentar de novo' ou o reenvio automático, o pintor não atualiza a versão que conhece, o que gera perguntas falsas depois.",
+      "testes": "Desfiz 18 partes nas telas: 14 são percebidas. Passam sem: tirar da fila no 401, limpar a varinha, trava durante a recarga e segurar a saída ao propagar. No servidor, desfazer a trava da linha é percebido. O test_14_3_3 percebe campo novo na interface, prazo de 90 dias e segunda gravação com crase; não percebe campo a mais incluído no objeto, que é justamente o que acontece com o nome.",
+      "regressoes": "Telas: 2398 testes em 154 arquivos passaram; tsc sem erros. Servidor: suíte completa, 1706 passaram e 2 foram pulados, incluindo segmentação e test_nivel2_verificacoes. Mudança de comportamento: sem sessão confirmada a pintura não abre, com mensagem e nova tentativa."
+    },
+    "achados": [
+      "BLOQUEIA 1. Sessão recusada: a tela mostra ✓ para um traço que não foi salvo e não avisa ao fechar (Chromium). Repetir: pintar um traço e esperar ✓; fazer o servidor responder 401; pintar outro. Aparece a mensagem de erro do servidor, mas o sinal da estrutura continua ✓, fechar a página não pede confirmação, e em outra tela não há aviso. O traço está no navegador e volta ao reabrir o exame naquele computador; em outro, a pessoa não o encontra. O pedido diz que, com salvamento pendente, o sistema avisa antes de fechar. Causa: o 401 tira o item da fila, e o sinal volta para a confirmação anterior. Manter o item na fila no 401 fez passar os 80 testes dos dois arquivos de pintura, inclusive os de outra pessoa, porque o filtro por usuário já protege. Não repeti o roteiro no Chromium com essa troca.",
+      "BLOQUEIA 2. A exceção de armazenamento passa do autorizado. (a) O nome da estrutura, que é texto digitável, vai para o navegador. Repetir: com a pergunta de conflito, clicar em 'Usar a pintura guardada' com o envio falhando (500) e pintar outro traço; o registro guardado ganha o campo 'nome'. O objeto da pergunta leva o nome junto. O documento diz que só ficam o desenho e os números, e o test_14_3_3 não percebe. Gravar só os campos permitidos, um a um, e testar o conteúdo gravado. (b) O prazo de 30 dias só vale quando alguém abre a pintura naquele navegador. Repetir: rascunho de 40 dias, abrir outra tela do Radix; ele continua lá. DADOS_E_PRIVACIDADE.md explica isso; SEGURANCA.md diz apenas 'por até 30 dias', que foi o autorizado. Limpar os vencidos em qualquer abertura do Radix, pelo aviso geral que já está em todas as telas, e dizer nos dois documentos que, sem abrir o Radix, nada pode apagar.",
+      "MENOR 1. Pergunta falsa 'a estrutura mudou depois', com uma pessoa só. (a) O servidor grava, a resposta se perde e a pessoa pinta de novo. (b) O envio falha, 'Tentar de novo' salva, a pessoa pinta e fecha antes do ✓. Nada some sem resposta, mas quem clicar em 'Descartar' perde o traço por uma pergunta errada.",
+      "MENOR 2. Navegador sem espaço e sessão recusada ao mesmo tempo: o traço só existe na memória e o aviso de saída some. A correção do bloqueio 1 resolve.",
+      "MENOR 3. Faltam testes para a limpeza da varinha, a trava durante a recarga e o uso de segurar a saída ao propagar. O teste novo confere a função de segurar, não o uso dela.",
+      "MENOR 4. Com 409 permanente, as consultas se repetem sem pausa. Não achei como ocorreria com o servidor atual.",
+      "MENOR 5. Com sessão inválida, a mensagem diz que a pintura abre sozinha quando o acesso voltar, mas nesse caso não há nova tentativa (só leitura).",
+      "SITUAÇÃO DOS ACHADOS DA SEGUNDA REVISÃO. Bloqueios 1 a 5: resolvidos em execução. Menores 1, 2, 4, 5 e 6: resolvidos, com teste do autor ou meu. Menor 3: a pergunta agora mostra data e hora. Menor 7: continua. Menor 8: três das cinco partes têm teste que falha sem elas.",
+      "AUTORIZAÇÃO. A decisão do Luciano sobre a exceção me chegou por mensagem da coordenadora; eu não tenho como confirmá-la aqui. Avaliei o código contra o texto recebido: só o desenho e números internos, por até 30 dias.",
+      "Executado: suítes completas de telas e servidor, tsc, 18 alterações propositais nas telas, 5 no servidor e na regra de armazenamento, 29 testes próprios de telas e roteiro no Chromium com servidor falso e dados inventados. Banco descartável próprio, já apagado. Dos 29 testes, 10 falharam: 6 geraram achados e 4 foram reproduções antigas que não cabem no comportamento novo.",
+      "Não verificado: telas completas ligadas ao servidor real, login real entre duas pessoas (troca simulada na resposta de /auth/me), 403, máscaras de tamanhos diferentes, varinha e sementes com preenchimento bem-sucedido em meus testes, desempenho medido, Firefox e Safari. Nos idiomas en, es e fr, conferi só as chaves."
+    ],
+    "quando": "2026-12-23T00:43:26+00:00"
   }
 ]
