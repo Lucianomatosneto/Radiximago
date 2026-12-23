@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PintorSegmentacao from '../../../../frontend/src/components/segmentacao/PintorSegmentacao'
 import { conferirPendentes, desistirDaPintura, esquecerPendentesDaMemoria, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo } from '../../../../frontend/src/lib/pinturaPendente'
 import { apagarSegmentacaoPessoal, publicarSegmentacaoPessoal } from '../../../../frontend/src/lib/segmentacoes'
+import MarcadorTomografia from '../../../../frontend/src/components/curadoria/MarcadorTomografia'
 import AvisoPinturaPendente from '../../../../frontend/src/components/AvisoPinturaPendente'
 import { comIdioma, montarTela, servidorFalso, type Rota } from './apoio/montar'
 
@@ -1270,5 +1271,105 @@ describe.each([['Curadoria', false, 'segmentacoes'], ['Estação', true, 'segmen
     fireEvent.click(screen.getByRole('button', { name: 'Fechar versões anteriores' }))
     fireEvent.click(screen.getByRole('button', { name: 'Versões anteriores' }))
     expect(await screen.findByText(/Ainda não há versão anterior/)).toBeTruthy()
+  })
+})
+
+// N2-03 (RDX-025): Regua, Angulo, +, - e Ajustar mexiam na imagem escondida da aba Formas
+describe('barra de cima da Pintura', () => {
+  const GEO = { cortes: 10, linhas: 100, colunas: 100, espacamento_mm: [1, 1, 1], altura_mm: 9, limites: {}, calibrado: true }
+  const abrirBarra = async () => {
+    ligarServidor({
+      'GET /reconstrucao/55/geometria': { corpo: GEO },
+      'GET /reconstrucao/55/plano.png?*': { corpo: {} },
+      'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens: [{ id: 7, curation_id: 1, nome: 'Osso', dente: null, cor: '#56b4e9', largura: L, altura: A, plano: 'axial', corte: 5, mascara: noServidor.mascara, atualizado_em: 'v1' }] } }),
+      'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {} },
+    }, SESSAO, 'segmentacoes-pessoais')
+    montarTela(<MarcadorTomografia orthancReferenceId={55} curationId={1} pessoal />)
+    return pronto()
+  }
+  const imagem = () => screen.getByRole('img', { name: 'Radiografia para pintar estruturas' }).parentElement!.style.transform
+  const clicar = (nome: string) => fireEvent.click(screen.getByRole('button', { name: nome }))
+
+  it('+, − e Ajustar mexem na imagem que está na tela, com um só indicador de zoom', async () => {
+    await abrirBarra()
+    expect(screen.getAllByText('100%')).toHaveLength(1)
+    clicar('Aproximar')
+    expect(imagem()).toMatch(/scale\(1\.25\)/)
+    expect(screen.getAllByText('125%')).toHaveLength(1)
+    fireEvent.wheel(document.querySelector('[data-pintura]')!, { deltaY: -100 }) // a roda e o botao contam no mesmo lugar
+    expect(screen.getAllByText('150%')).toHaveLength(1)
+    clicar('Afastar')
+    expect(imagem()).toMatch(/scale\(1\.2\)/)
+    clicar('Ajustar')
+    expect(imagem()).toMatch(/scale\(1\)/)
+  })
+
+  it('Régua e Ângulo medem sobre a pintura, sem pintar; escolher um pincel volta a pintar', async () => {
+    const camada = await abrirBarra()
+    clicar('Régua')
+    const medir = (x: number, y: number) => fireEvent.click(screen.getByTestId('camada-medida'), { clientX: x, clientY: y })
+    medir(100, 100)
+    medir(300, 100)
+    expect(screen.getAllByText('50,0 mm').length).toBeGreaterThan(0) // metade de 100 mm
+    clicar('Ângulo')
+    medir(100, 100)
+    medir(200, 100)
+    medir(200, 50)
+    expect(screen.getAllByText('90,0°').length).toBeGreaterThan(0)
+    await agir()
+    expect(noServidor.mascara).toBe(VAZIA)
+    fireEvent.click(screen.getByRole('button', { name: /^Pincel\s*B/ })) // ja era a ferramenta de pintar
+    expect(screen.queryByTestId('camada-medida')).toBeNull()
+    pincelada(camada, 5, 5)
+    await waitFor(() => expect(pintou(5, 5)).toBe(true))
+  })
+
+  it('medindo, o botão direito e Espaço continuam arrastando, e os atalhos continuam valendo', async () => {
+    await abrirBarra()
+    clicar('Aproximar')
+    clicar('Régua')
+    const medida = screen.getByTestId('camada-medida')
+    const arrastar = (button: number, x: number) => {
+      fireEvent.pointerDown(medida, { button, clientX: 100, clientY: 100, pointerId: 1 })
+      fireEvent.pointerMove(medida, { clientX: 100 + x, clientY: 100, pointerId: 1 })
+      fireEvent.pointerUp(medida, { button, clientX: 100 + x, clientY: 100, pointerId: 1 })
+      fireEvent.click(medida, { clientX: 100 + x, clientY: 100 })
+    }
+    const x0 = Number(/translate\((-?[\d.]+)px/.exec(imagem())![1])
+    fireEvent.pointerDown(medida, { button: 2, clientX: 100, clientY: 100, pointerId: 1 })
+    fireEvent.pointerMove(medida, { clientX: 130, clientY: 100, pointerId: 1 })
+    fireEvent.pointerUp(medida, { button: 2, clientX: 130, clientY: 100, pointerId: 1 })
+    expect(imagem()).toContain(`translate(${x0 + 30}px`)
+    fireEvent.keyDown(window, { key: ' ' })
+    arrastar(0, 10)
+    arrastar(0, 10)
+    fireEvent.keyUp(window, { key: ' ' })
+    expect(imagem()).toContain(`translate(${x0 + 50}px`)
+    expect(screen.queryByText(/mm$/)).toBeNull() // arrastar com Espaco nao marca ponto
+    fireEvent.keyDown(window, { key: '0' })
+    expect(imagem()).toMatch(/scale\(1\)/)
+    fireEvent.keyDown(window, { key: 'b' })
+    expect(screen.queryByTestId('camada-medida')).toBeNull()
+  })
+
+  it('Esc sai da régua sem apagar os pontos ainda não preenchidos', async () => {
+    const camada = await abrirBarra()
+    fireEvent.keyDown(window, { key: 'p' })
+    for (const x of [5, 12]) pincelada(camada, x, 5)
+    expect(screen.getByText(/^2 pontos/)).toBeTruthy()
+    clicar('Régua')
+    fireEvent.keyDown(window, { key: 'Backspace' })
+    fireEvent.keyDown(window, { key: 'Enter' })
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByTestId('camada-medida')).toBeNull()
+    expect(screen.getByText(/^2 pontos/)).toBeTruthy()
+    fireEvent.keyDown(window, { key: 'Escape' }) // sem a regua, Esc e dos pontos
+    expect(screen.queryByText(/^2 pontos/)).toBeNull()
+  })
+
+  it('a dica diz o que a roda faz na Pintura', async () => {
+    await abrirBarra()
+    expect(screen.getByText(/A roda do mouse aproxima/)).toBeTruthy()
+    expect(screen.queryByText(/Roda do mouse ou setas/)).toBeNull()
   })
 })

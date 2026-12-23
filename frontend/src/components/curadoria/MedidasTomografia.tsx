@@ -90,7 +90,7 @@ export default function MedidasTomografia({
         // deslocando e mudando brilho/contraste
         if (modo && e.button === 0) e.stopPropagation()
       }}
-      className={`absolute inset-0 ${modo ? 'cursor-crosshair' : 'pointer-events-none'}`}
+      className={`absolute inset-0 ${modo ? 'pointer-events-auto cursor-crosshair' : 'pointer-events-none'}`}
     >
       <svg viewBox="0 0 1 1" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
         {medidas.map((m) => linha(m.pontos, m.id))}

@@ -1516,7 +1516,8 @@
       "abaFormas": "Shapes",
       "abaPintura": "Painting",
       "erroExportar": "The export could not be logged, so the file was not downloaded. Please try again.",
-      "areaImagem": "Slice image: arrow keys change the slice"
+      "areaImagem": "Slice image: arrow keys change the slice",
+      "dicaPintura": "Arrows ↑ ↓ move 1 slice; PageUp/PageDown, 10; Home/End, first and last. The mouse wheel zooms; the right button, or Space, drags the image."
     },
     "localizador": {
       "alt": "Locator: {miniatura} showing the position of the {plano} slice",
@@ -5070,7 +5071,11 @@
     "infoSerie": "Series info (show/hide)",
     "pintura": "Painting",
     "pinturaDica": "Paint structures on the tomography (your own use)",
-    "pinturaVoltar3d": "Back to 3D"
+    "pinturaVoltar3d": "Back to 3D",
+    "imagemPerdida": {
+      "texto": "The graphics card stopped drawing and the image disappeared. Measurements are kept; the canal, implant and arch curve must be redone.",
+      "botao": "Reload image"
+    }
   },
   "Enviar": {
     "botao": "Send",

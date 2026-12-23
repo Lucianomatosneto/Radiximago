@@ -1516,7 +1516,8 @@
       "abaFormas": "Formas",
       "abaPintura": "Pintura",
       "erroExportar": "Não foi possível registrar a exportação; o arquivo não foi baixado. Tente de novo.",
-      "areaImagem": "Imagem do corte: as setas mudam o corte"
+      "areaImagem": "Imagem do corte: as setas mudam o corte",
+      "dicaPintura": "Setas ↑ ↓ passam 1 corte; PageUp/PageDown, 10; Home/End, primeiro e último. A roda do mouse aproxima; o botão direito, ou Espaço, arrasta a imagem."
     },
     "localizador": {
       "alt": "Localizador: {miniatura} com a posição do corte {plano}",
@@ -5070,7 +5071,11 @@
     "infoSerie": "Informações da série (mostrar/ocultar)",
     "pintura": "Pintura",
     "pinturaDica": "Pintar estruturas na tomografia (seu uso)",
-    "pinturaVoltar3d": "Voltar ao 3D"
+    "pinturaVoltar3d": "Voltar ao 3D",
+    "imagemPerdida": {
+      "texto": "A placa de vídeo parou de desenhar e a imagem sumiu. As medidas continuam guardadas; canal, implante e curva da arcada precisam ser refeitos.",
+      "botao": "Recarregar imagem"
+    }
   },
   "Enviar": {
     "botao": "Enviar",

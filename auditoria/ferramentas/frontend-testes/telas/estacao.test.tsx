@@ -1454,6 +1454,17 @@ it('painel em icones: nome embaixo, descricao no mouse, so a secao escolhida e c
   expect(within(grade).getByRole('button', { name: /Medidas/ }).textContent).toBe('Medidas1')
 })
 
+it('placa de vídeo parou: avisa e o botão abre o exame de novo (N2-01)', async () => {
+  await abrir()
+  volumeChegou()
+  const vezes = motor.abrir.mock.calls.length
+  act(() => (motor.callbacks as unknown as { aoPerderImagem: () => void }).aoPerderImagem())
+  expect(screen.getByRole('alert').textContent).toMatch(/a imagem sumiu/)
+  fireEvent.click(screen.getByRole('button', { name: 'Recarregar imagem' }))
+  await waitFor(() => expect(motor.abrir).toHaveBeenCalledTimes(vezes + 1))
+  expect(screen.queryByRole('button', { name: 'Recarregar imagem' })).toBeNull()
+})
+
 it('melhor momento: o corte registrado é o mesmo que o quadro mostra (N2-06)', async () => {
   await abrir()
   volumeChegou()

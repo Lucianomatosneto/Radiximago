@@ -1516,7 +1516,8 @@
       "abaFormas": "Formas",
       "abaPintura": "Pintura",
       "erroExportar": "No fue posible registrar la exportación; el archivo no se descargó. Intente de nuevo.",
-      "areaImagem": "Imagen del corte: las flechas cambian el corte"
+      "areaImagem": "Imagen del corte: las flechas cambian el corte",
+      "dicaPintura": "Las flechas ↑ ↓ pasan 1 corte; PageUp/PageDown, 10; Home/End, primero y último. La rueda del ratón acerca; el botón derecho, o Espacio, arrastra la imagen."
     },
     "localizador": {
       "alt": "Localizador: {miniatura} con la posición del corte {plano}",
@@ -5070,7 +5071,11 @@
     "infoSerie": "Información de la serie (mostrar/ocultar)",
     "pintura": "Pintura",
     "pinturaDica": "Pintar estructuras en la tomografía (uso propio)",
-    "pinturaVoltar3d": "Volver al 3D"
+    "pinturaVoltar3d": "Volver al 3D",
+    "imagemPerdida": {
+      "texto": "La tarjeta de video dejó de dibujar y la imagen desapareció. Las medidas se conservan; el canal, el implante y la curva de la arcada deben rehacerse.",
+      "botao": "Recargar imagen"
+    }
   },
   "Enviar": {
     "botao": "Enviar",

@@ -11,6 +11,9 @@ O que ainda vale dos registros das sessões WORKSTATION-2 (22/12/2026). O andame
 | N1-03 | Ao trocar de plano, a imagem anterior some na hora. Ao passar cortes, só some se a nova demorar mais de 0,3 s. Regra em `useImagemEmDia.ts`. |
 | RDX-059 | O traço é guardado no navegador antes do envio e só sai com a confirmação do servidor (`pinturaPendente.ts`). A fila é uma por estrutura e vale para a página inteira; cada aba guarda na própria chave. O reenvio leva a versão esperada, e o servidor recusa (409) se a pintura mudou. Com a pergunta aberta, aquela estrutura não aceita pintura. Limite conhecido: duas abas pintando a mesma estrutura ao mesmo tempo, vale a última. |
 | RDX-035 | Versões anteriores ficam no servidor, uma por estrutura em cada corte. Guarda a cada 2 minutos de pintura, ou quando o desenho perde 20% ou mais. São até 15; ao encher, sai a que está entre duas muito próximas. Voltar grava o desenho escolhido como um traço comum, então dá para desfazer. Falha de rede ou erro 5xx é tentada de novo sozinha (5 s, 10 s… até 1 min). As versões das medidas entram com a RDX-036. |
+| N2-01 | Fechar um motor passa por `destruirMotor()` (`motor.ts`): solta a imagem 3D guardada e a área de desenho. Cada motor abre 1 área, não 7; o navegador aceita 16 por página. Se a placa parar, a Estação avisa e oferece "Recarregar imagem". |
+| N2-02 | Desfazer com uma medida pela metade tira só ela. O histórico do motor é um só para a página inteira. |
+| N2-03 | Na aba Pintura, a barra de cima comanda a imagem do pintor. Escolher um pincel desliga a régua. |
 | N2-05 | "Propagar" fica clicável sem estrutura escolhida e explica o que falta. |
 | N2-06 | O número do corte é o do servidor em todas as telas: axial de baixo para cima, sagital pelas colunas, coronal pelas linhas. A Estação converte a contagem do motor em `quadroDosCortes()` (`cena.ts`), lendo a câmera. A roda e as setas continuam andando no mesmo sentido de antes; no axial, para baixo o número diminui. |
 | N2-08 | A geometria da tomografia é pedida até 3 vezes. Falha de rede ou erro 5xx mostra aviso com "Tentar de novo"; 422 quer dizer "não é tomografia" e não mostra nada. |
@@ -36,7 +39,6 @@ Para gerar os arquivos DICOM, a partir de `backend/`: `python -m scripts.gerar_e
 | Item | O que já se sabe |
 |---|---|
 | N1-04 não calibrado (RDX-064) | Levar a situação de calibração da série até cada número mostrado e até o STL. Marcar errado uma medida calibrada seria pior que não marcar. |
-| N2-01, N2-02, N2-03 | Quadros pretos ao reabrir, seta pela metade e barra da Pintura. Dependem da tela desenhada. |
 | N2-04 propagar | Meta: Dice de 0,90 ou mais por corte. Medir com o exame sintético. |
 | N2-09 volume lento | `fonte.carregar_volume` decodifica o DICOM a cada chamada. Proposta: guardar 1 ou 2 séries já decodificadas, medindo a memória. |
 | N2-11 X coberto | O painel da aula usa `z-[60]`; conferir o da ficha de dentes. |

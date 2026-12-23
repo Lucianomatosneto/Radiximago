@@ -31,7 +31,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react
 import { useFormatter, useTranslations } from 'next-intl'
 import MarcadorAchado from './MarcadorAchado'
 import LocalizadorTomografia from './LocalizadorTomografia'
-import PintorSegmentacao, { type SessaoVista } from '../segmentacao/PintorSegmentacao'
+import PintorSegmentacao, { type PintorHandle, type SessaoVista } from '../segmentacao/PintorSegmentacao'
 import TresPlanosTomografia, { type Cursor3d } from './TresPlanosTomografia'
 import MedidasTomografia, { type FerramentaMedida, type Medida } from './MedidasTomografia'
 import { fetchOuNulo } from '../../lib/fetchSeguro'
@@ -113,7 +113,12 @@ export default function MarcadorTomografia({
   // cada corte pela key={chaveCorte}). O callback é estável (só escreve no ref),
   // então não dispara re-render nem laço.
   const sessaoPinturaRef = useRef<SessaoVista>({ zoom: 1, desloc: { x: 0, y: 0 }, ferramenta: 'pontos', ativoId: null })
-  const guardarSessaoPintura = useCallback((s: SessaoVista) => { sessaoPinturaRef.current = s }, [])
+  const pintorRef = useRef<PintorHandle>(null)
+  const [zoomPintura, setZoomPintura] = useState(1)
+  const guardarSessaoPintura = useCallback((s: SessaoVista) => {
+    sessaoPinturaRef.current = s
+    setZoomPintura(s.zoom)
+  }, [])
 
   // medidas da tela, por plano e corte
   const [ferramenta, setFerramenta] = useState<FerramentaMedida | null>(null)
@@ -316,6 +321,15 @@ export default function MarcadorTomografia({
     URL.revokeObjectURL(url)
   }
 
+  // N2-03: na aba Pintura a imagem e do pintor, com o zoom dele: a barra de cima
+  // comanda a imagem que esta na tela, e nao a que esta escondida
+  const pintando = aba === 'pintura' && curationId !== undefined
+  const botaoZoom = (acao: 'mais' | 'menos' | 'ajustarZoom') => {
+    if (pintando) pintorRef.current?.[acao]()
+    else if (acao === 'ajustarZoom') { setZoom(1); setDesloc({ x: 0, y: 0 }) }
+    else aplicarZoom(acao === 'mais' ? 1.25 : 0.8)
+  }
+
   if (erro) {
     return (
       <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
@@ -325,6 +339,16 @@ export default function MarcadorTomografia({
   }
   if (!geo) return <p className="text-sm text-slate-400">{t('carregando')}</p>
 
+  const camadaMedidas = (
+    <MedidasTomografia
+      key={chaveCorte}
+      modo={ferramenta}
+      tamanho={tamanhoDoPlanoMm(geo, plano)}
+      medidas={medidasDoCorte}
+      rotulo={rotuloMedida}
+      onNova={novaMedida}
+    />
+  )
   const nomes: Record<Plano, string> = { axial: t('axial'), sagital: t('sagital'), coronal: t('coronal') }
   const doExame = marcacoes.filter((m) => m.plano && typeof m.corte === 'number')
   const porPlano = (p: Plano) => doExame.filter((m) => m.plano === p).length
@@ -391,19 +415,16 @@ export default function MarcadorTomografia({
         </div>
         <div className="flex flex-wrap items-center gap-1 text-xs">
           <div role="group" aria-label={t('visualizacao')} className="flex items-center gap-1">
-            <button type="button" onClick={() => aplicarZoom(0.8)} aria-label={t('afastar')} title={t('afastar')} className={botaoVer}>
+            <button type="button" onClick={() => botaoZoom('menos')} aria-label={t('afastar')} title={t('afastar')} className={botaoVer}>
               −
             </button>
-            <span className="w-10 text-center tabular-nums text-ink-2">{Math.round(zoom * 100)}%</span>
-            <button type="button" onClick={() => aplicarZoom(1.25)} aria-label={t('aproximar')} title={t('aproximar')} className={botaoVer}>
+            <span className="w-10 text-center tabular-nums text-ink-2">{Math.round((pintando ? zoomPintura : zoom) * 100)}%</span>
+            <button type="button" onClick={() => botaoZoom('mais')} aria-label={t('aproximar')} title={t('aproximar')} className={botaoVer}>
               +
             </button>
             <button
               type="button"
-              onClick={() => {
-                setZoom(1)
-                setDesloc({ x: 0, y: 0 })
-              }}
+              onClick={() => botaoZoom('ajustarZoom')}
               className={botaoVer}
             >
               {t('ajustar')}
@@ -445,7 +466,7 @@ export default function MarcadorTomografia({
             onEscolherPlano={planoPrincipalNoCursor}
           />
         )}
-        <p className="text-xs text-slate-400">{ferramenta ? t(ferramenta === 'regua' ? 'dicaRegua' : 'dicaAngulo') : t('dica')}</p>
+        <p className="text-xs text-slate-400">{ferramenta ? t(ferramenta === 'regua' ? 'dicaRegua' : 'dicaAngulo') : t(pintando ? 'dicaPintura' : 'dica')}</p>
         {/* 24/11/2026 (decisao do Luciano, opcao A): exame com medida
             duvidosa (ex.: as tomografias da base publica, pixel de 1 mm) */}
         {campoDuvidosoCm(geo) > 0 && (
@@ -505,9 +526,14 @@ export default function MarcadorTomografia({
           }}
           className="min-h-0 flex-1 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
-          {aba === 'pintura' && curationId !== undefined ? (
+          {pintando ? (
             <PintorSegmentacao
               key={chaveCorte}
+              ref={pintorRef}
+              zoomNaBarra
+              sobreposicao={camadaMedidas}
+              medindo={ferramenta !== null}
+              aoEscolherFerramenta={() => setFerramenta(null)}
               curationId={curationId}
               orthancReferenceId={orthancReferenceId}
               dentesFicha={dentesFicha}
@@ -535,16 +561,7 @@ export default function MarcadorTomografia({
             onCarregou={() => { aoCarregar(); onCarregou?.() }}
             transformacao={`translate(${Number(desloc.x.toFixed(2))}px, ${Number(desloc.y.toFixed(2))}px) scale(${zoom})`}
             filtroImagem={filtro}
-            sobreposicao={
-              <MedidasTomografia
-                key={chaveCorte}
-                modo={ferramenta}
-                tamanho={tamanhoDoPlanoMm(geo, plano)}
-                medidas={medidasDoCorte}
-                rotulo={rotuloMedida}
-                onNova={novaMedida}
-              />
-            }
+            sobreposicao={camadaMedidas}
           />
           )}
         </div>

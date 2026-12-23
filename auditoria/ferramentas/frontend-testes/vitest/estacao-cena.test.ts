@@ -15,7 +15,7 @@ const falso = vi.hoisted(() => {
   const B = { Primary: 1, Secondary: 2, Auxiliary: 4, Wheel: 524288 }
   const E = {
     IMAGE_VOLUME_MODIFIED: 'IMAGE_VOLUME_MODIFIED', IMAGE_VOLUME_LOADING_COMPLETED: 'IMAGE_VOLUME_LOADING_COMPLETED',
-    CAMERA_MODIFIED: 'CAMERA_MODIFIED', VOI_MODIFIED: 'VOI_MODIFIED', VOLUME_NEW_IMAGE: 'VOLUME_NEW_IMAGE',
+    CAMERA_MODIFIED: 'CAMERA_MODIFIED', VOI_MODIFIED: 'VOI_MODIFIED', VOLUME_NEW_IMAGE: 'VOLUME_NEW_IMAGE', WEBGL_CONTEXT_LOST: 'WEBGL_CONTEXT_LOST',
   }
   const EA = { ANNOTATION_COMPLETED: 'AC', ANNOTATION_MODIFIED: 'AM', ANNOTATION_REMOVED: 'AR' }
   const BM = { COMPOSITE: 'composite', MAXIMUM_INTENSITY_BLEND: 'mip', MINIMUM_INTENSITY_BLEND: 'minip', AVERAGE_INTENSITY_BLEND: 'media' }
@@ -176,6 +176,10 @@ const falso = vi.hoisted(() => {
     undo() { if (historia.pos > 0) { historia.pos--; historia.pilha[historia.pos].restoreMemo(true) } },
     redo() { if (historia.pos < historia.pilha.length) { historia.pilha[historia.pos].restoreMemo(false); historia.pos++ } },
     push(m: Memo) { if (historia.grupo) { historia.grupo.push(m); return m } return empilhar(m) },
+    get isRecordingGrouped() { return historia.grupo !== null },
+    get ring() { return [historia.grupo ?? historia.pilha[historia.pos - 1]] },
+    position: 0,
+    rollbackUnusedGroupItem() { historia.pos--; historia.pilha.pop() },
     startGroupRecording() { historia.grupo = [] },
     endGroupRecording() { const g = historia.grupo; historia.grupo = null; if (g?.length) empilhar({ restoreMemo: (u) => [...g].reverse().forEach((x) => x.restoreMemo(u)) }) },
   }
@@ -235,6 +239,7 @@ const falso = vi.hoisted(() => {
 
 vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
   core: falso.core, tools: falso.tools, FERRAMENTAS: falso.FERRAMENTAS, iniciarMotor: falso.iniciarMotor,
+  destruirMotor: (m: { destroy: () => void }) => m.destroy(),
 }))
 vi.mock('../../../../frontend/src/lib/estacao/dados', () => ({
   carregarSerie: vi.fn(async () => ['wadors:a', 'wadors:b']),
@@ -1127,6 +1132,54 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     expect(cena.planoAtual('tresD')).toBeNull()
     cena.fechar()
     expect(cena.planoAtual('axial')).toBeNull()
+  })
+
+  // N2-02 (no motor de verdade: estacao-real/reabrir.spec.ts)
+  it.each([['seta', true], ['distancia', false]] as const)('desfazer com a medida pela metade (%s) tira so ela e fecha o grupo do historico', async (tipo, comGrupo) => {
+    const { cena } = await abrirCena()
+    await volumeCompleto()
+    const nome = falso.FERRAMENTAS[tipo]
+    const h = falso.core.utilities.HistoryMemo.DefaultHistoryMemo
+    const pronta = { annotationUID: 'pronta', metadata: { toolName: 'Length', viewportId: 'axial' }, data: {} }
+    const meia = { annotationUID: 'meia', metadata: { toolName: nome, viewportId: 'axial' }, data: {} }
+    estado.anotacoes = [pronta, meia]
+    const doneEditMemo = vi.fn()
+    const instancia = { isDrawing: true, editData: { annotation: meia, newAnnotation: true } as unknown, doneEditMemo, cancel: vi.fn(() => { instancia.isDrawing = false; instancia.editData = null }) }
+    const grupo = Object.values(estado.grupos).find((g) => g.viewports.includes('axial')) as unknown as { getToolInstance: (n: string) => unknown }
+    grupo.getToolInstance = (n) => (n === nome ? instancia : undefined)
+    h.push({ restoreMemo: () => { estado.anotacoes = estado.anotacoes.filter((a) => a !== pronta) } })
+    if (comGrupo) h.startGroupRecording()
+    h.push({ id: 'meia', restoreMemo: () => undefined } as never)
+
+    cena.desfazer()
+    expect(estado.anotacoes).toEqual([pronta])
+    expect(doneEditMemo).toHaveBeenCalled()
+    expect(h.isRecordingGrouped).toBe(false)
+    cena.desfazer() // agora sim, a pronta
+    expect(estado.anotacoes).toEqual([])
+  })
+
+  it('placa de video parou: avisa so a cena dona da imagem, e nunca depois de fechada', async () => {
+    const aoPerderImagem = vi.fn()
+    const cena = new Cena({ aoPerderImagem })
+    await cena.abrir('1.2.3', '1.2.3.1', elementos())
+    const perder = (id: string) => estado.eventTarget.dispatchEvent(new CustomEvent(E.WEBGL_CONTEXT_LOST, { detail: { renderingEngineId: id } }))
+    const meu = (cena as unknown as { motorId: string }).motorId
+    perder('outro-motor')
+    expect(aoPerderImagem).not.toHaveBeenCalled()
+    perder(meu)
+    expect(aoPerderImagem).toHaveBeenCalledTimes(1)
+    cena.fechar()
+    perder(meu)
+    expect(aoPerderImagem).toHaveBeenCalledTimes(1)
+  })
+
+  it('a lista traz as medidas deste exame ao abrir, e nao as de outro aberto antes', async () => {
+    estado.anotacoes = ['este', 'outro'].map((f) => ({ annotationUID: f, metadata: { toolName: 'Length', viewportId: 'axial', FrameOfReferenceUID: f }, data: {} }))
+    const { ouvintes } = await abrirCena()
+    ;(estado.viewports.axial as unknown as { getFrameOfReferenceUID: () => string }).getFrameOfReferenceUID = () => 'este'
+    await volumeCompleto()
+    expect(ouvintes.aoMedidas.mock.calls.at(-1)![0].map((m: { uid: string }) => m.uid)).toEqual(['este'])
   })
 
   it('foto do quadro; falha do canvas devolve null', async () => {
