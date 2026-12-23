@@ -29,6 +29,7 @@ export interface Estrutura3d {
   origem_mm: [number, number, number]
   voxels_pintados: number
   volume_mm3: number
+  calibrado?: boolean | null
   /** base64, 1 bit por voxel, x mais rapido */
   dados: string
   /** onde o grid da tomografia comeca no sistema do paciente (mm); null se
@@ -53,7 +54,7 @@ export async function buscarEstrutura3d(curationId: number, nome: string, interp
   return r.json()
 }
 
-export interface VolumeEstrutura { volume_mm3: number; volume_cm3: number; uso: string; aviso?: string | null }
+export interface VolumeEstrutura { volume_mm3: number; volume_cm3: number; uso: string; aviso?: string | null; calibrado?: boolean | null }
 
 /** 20/12/2026 (C-3): volume (mm3/cm3) da estrutura pintada, SEM montar o 3D
  *  pesado — para ver o volume sem abrir a tela 3D. So ensino e pesquisa;
@@ -132,15 +133,15 @@ export function agruparPorEstrutura(segs: Pick<Segmentacao, 'nome' | 'dente' | '
   return [...grupos.values()].sort((a, b) => a.nome.localeCompare(b.nome))
 }
 
-/** Nome de arquivo seguro para baixar o 3D (STL/PNG). */
-export function nomeArquivo3d(nome: string, curationId: number, extensao: 'stl' | 'png'): string {
+/** Nome de arquivo seguro para baixar o 3D (STL/PNG). O STL esta em mm: sem escala confirmada, o nome diz (N1-04). */
+export function nomeArquivo3d(nome: string, curationId: number, extensao: 'stl' | 'png', calibrado?: boolean | null): string {
   const base = nome
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/[^A-Za-z0-9]+/g, '-')
     .toLowerCase()
   const semHifenNasPontas = aparaHifens(base)
-  return `radix-imago-ficha-${curationId}-${semHifenNasPontas || 'estrutura'}-3d.${extensao}`
+  return `radix-imago-ficha-${curationId}-${semHifenNasPontas || 'estrutura'}-3d${extensao === 'stl' && calibrado === false ? '-nao-calibrado' : ''}.${extensao}`
 }
 
 /** Tira os hifens do comeco e do fim, sem expressao regular (Sonar S8786, 07/12/2026). */

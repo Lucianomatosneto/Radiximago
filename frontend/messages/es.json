@@ -2849,6 +2849,9 @@
       "acompanhar": "Seguir en Segunda opinión"
     }
   },
+  "Escala": {
+    "naoCalibrado": "sin calibrar"
+  },
   "Segmentacao": {
     "area": {
       "titulo": "Área de pintura",
@@ -4629,7 +4632,7 @@
       "volumeBotao": "Volumen",
       "volumeLendo": "midiendo…",
       "volumeIndisponivel": "no disponible",
-      "volumeResultado": "{cm3} cm³",
+      "volumeResultado": "{cm3, number} cm³",
       "volumeUso": "Volumen de la estructura (solo para enseñanza e investigación)",
       "subtrair": "Quitar {nome} del volumen",
       "subtrairUso": "Quitar la estructura del volumen y guardar en la carpeta (solo para enseñanza e investigación)",

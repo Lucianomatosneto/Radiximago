@@ -104,6 +104,15 @@ describe('estrutura em 3D', () => {
     await waitFor(() => expect(baixados[1]?.download).toBe('radix-imago-ficha-1-dente-36-3d.png'))
   })
 
+  it.each([[false, ' (não calibrado)', '-nao-calibrado'], [true, '', ''], [null, '', '']])('N1-04: calibrado=%s no volume e no nome do STL', async (calibrado, marca, noArquivo) => {
+    const usuario = userEvent.setup()
+    await abrir({ corpo: { ...DADOS, calibrado } })
+    await screen.findByText('Superfície com 1234 triângulos')
+    expect(screen.getByText(/mm³/).textContent).toBe(`Volume aproximado: 1.032,9 mm³${marca}`)
+    await usuario.click(screen.getByRole('button', { name: 'Baixar modelo 3D (STL)' }))
+    expect(baixados[0].download).toBe(`radix-imago-ficha-1-dente-36-3d${noArquivo}.stl`)
+  })
+
   it('sem STL (nada desenhado) nao baixa nada', async () => {
     const usuario = userEvent.setup()
     cena.stl.mockReturnValueOnce(null as unknown as Blob)

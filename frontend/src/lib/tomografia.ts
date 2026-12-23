@@ -23,6 +23,8 @@ export interface GeometriaTomografia {
   colunas: number
   /** [entre cortes, entre linhas, entre colunas], em mm */
   espacamento_mm: [number, number, number]
+  /** o curador confirmou a escala? null = nao se sabe (N1-04) */
+  calibrado?: boolean | null
 }
 
 export interface TamanhoMm {
@@ -142,7 +144,7 @@ export interface ExportacaoTomografia {
     colunas: number
     espacamento_mm: [number, number, number]
     /** o exame declara um campo maior que uma cabeca: mm nao confiaveis */
-    medida_duvidosa: boolean
+    medida_duvidosa: boolean; escala_calibrada: boolean | null
   }
   marcacoes: MarcacaoExportada[]
   /** medidas do curador (regua e angulo), com o valor calculado */
@@ -209,6 +211,7 @@ export function exportarMarcacoesTc(
       colunas: g.colunas,
       espacamento_mm: g.espacamento_mm,
       medida_duvidosa: campoDuvidosoCm(g) > 0,
+      escala_calibrada: g.calibrado ?? null, // null = nao se sabe
     },
     marcacoes: saida,
     medidas: medidas.map((m) => {

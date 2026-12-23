@@ -41,8 +41,8 @@ const GEOMETRIA = {
 }
 const JA_MARCADA: Marcacao = { id: 'm1', tipo: 'seta', x1: 0.1, y1: 0.1, x2: 0.3, y2: 0.3, plano: 'sagital', corte: 120 }
 
-async function abrir(marcacoes: Marcacao[] = []) {
-  servidorFalso({ 'GET /reconstrucao/55/geometria': { corpo: GEOMETRIA } })
+async function abrir(marcacoes: Marcacao[] = [], geometria: object = GEOMETRIA) {
+  servidorFalso({ 'GET /reconstrucao/55/geometria': { corpo: geometria } })
   const onMarcar = vi.fn()
   montarTela(<MarcadorTomografia orthancReferenceId={55} marcacoes={marcacoes} onMarcar={onMarcar} />)
   await screen.findByTestId('marcador')
@@ -307,6 +307,17 @@ describe('ver melhor o corte', () => {
 })
 
 describe('medidas em mm', () => {
+  it.each([[false, '75,0 mm (não calibrado)'], [true, '75,0 mm'], [null, '75,0 mm']])('N1-04: regua com calibrado=%s', async (calibrado, texto) => {
+    await abrir([], { ...GEOMETRIA, calibrado })
+    fireEvent.click(screen.getByRole('button', { name: 'Régua' }))
+    const camada = screen.getByTestId('camada-medida')
+    caixa100(camada)
+    fireEvent.click(camada, { clientX: 0, clientY: 50 })
+    fireEvent.click(camada, { clientX: 50, clientY: 50 })
+    expect(within(camada).getByText(texto)).toBeTruthy()
+    expect(within(screen.getByRole('list', { name: 'Medidas neste corte' })).getByText(`Régua: ${texto}`)).toBeTruthy()
+  })
+
   // GEOMETRIA: espacamento 0,3 mm -> o axial tem 500 x 0,3 = 150 mm de largura
   // e 400 x 0,3 = 120 mm de altura
   it('regua: dois cliques medem em mm; sai com Esc', async () => {

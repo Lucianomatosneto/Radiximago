@@ -970,7 +970,8 @@ def obter_geometria_tomografia(
     espacamento em mm [entre cortes, entre linhas, entre colunas]."""
     g = _geometria_da_ficha_aprovada(db, curation_id)
     dz, dy, dx = g.espacamento
-    return {"cortes": len(g.ids), "linhas": g.linhas, "colunas": g.colunas, "espacamento_mm": [dz, dy, dx]}
+    return {"cortes": len(g.ids), "linhas": g.linhas, "colunas": g.colunas, "espacamento_mm": [dz, dy, dx],
+            "calibrado": g.calibrado}
 
 
 @router.get("/{curation_id}/tomografia/plano.png")

@@ -2849,6 +2849,9 @@
       "acompanhar": "Follow in Second opinion"
     }
   },
+  "Escala": {
+    "naoCalibrado": "not calibrated"
+  },
   "Segmentacao": {
     "area": {
       "titulo": "Painting area",
@@ -4629,7 +4632,7 @@
       "volumeBotao": "Volume",
       "volumeLendo": "measuring…",
       "volumeIndisponivel": "unavailable",
-      "volumeResultado": "{cm3} cm³",
+      "volumeResultado": "{cm3, number} cm³",
       "volumeUso": "Structure volume (teaching and research only)",
       "subtrair": "Remove {nome} from the volume",
       "subtrairUso": "Remove the structure from the volume and save to the folder (teaching and research only)",

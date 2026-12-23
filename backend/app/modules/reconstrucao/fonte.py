@@ -41,6 +41,9 @@ class Geometria:
     # ficam na mesma escala de `espacamento` e `z_inicial` (que ja vem
     # calibrados) - igual a Estacao faz no navegador.
     fator: float = 1.0
+    # N1-04 (RDX-064): o curador confirmou a escala desta serie? None = nao se
+    # sabe (serie derivada de uma calibrada): a tela so marca quando e False.
+    calibrado: bool | None = None
 
 
 # quem informa a calibracao do curador (app/modules/calibracao.py liga ao
@@ -50,6 +53,12 @@ buscar_calibracao: Callable[[str], float | None] | None = None
 
 def ler_corte(orthanc_id: str, so_cabecalho: bool = False) -> Dataset:
     return dcmread(io.BytesIO(orthanc_client.obter_arquivo_instancia(orthanc_id)), stop_before_pixels=so_cabecalho)
+
+
+def _origem_calibrada(ds: Dataset) -> bool:
+    """A serie derivada aponta a de origem (dicom_derivado.py): ela foi calibrada?"""
+    origens = getattr(ds, "ReferencedSeriesSequence", None) or []
+    return any(buscar_calibracao(str(getattr(o, "SeriesInstanceUID", ""))) for o in origens)
 
 
 def geometria(orthanc_id_do_exame: str) -> Geometria:
@@ -72,13 +81,15 @@ def geometria(orthanc_id_do_exame: str) -> Geometria:
         raise NaoETomografia("Os cortes desta tomografia não têm posições diferentes.")
     dy, dx = (float(v) for v in primeiro.PixelSpacing)
     fator = 1.0
+    calibrado: bool | None = None
     if buscar_calibracao is not None:
-        calibrado = buscar_calibracao(str(getattr(primeiro, "SeriesInstanceUID", "")))
-        if calibrado and dx > 0:
-            fator = calibrado / dx
+        mm_calibrado = buscar_calibracao(str(getattr(primeiro, "SeriesInstanceUID", "")))
+        if mm_calibrado and dx > 0:
+            fator = mm_calibrado / dx
+        calibrado = True if mm_calibrado else None if _origem_calibrada(primeiro) else False
     return Geometria(ids=ids, linhas=int(primeiro.Rows), colunas=int(primeiro.Columns),
                      espacamento=(dz * fator, dy * fator, dx * fator), z_inicial=z0 * fator, primeiro=primeiro,
-                     fator=fator)
+                     fator=fator, calibrado=calibrado)
 
 
 def corte_axial_mip(g: Geometria, altura_mm: float, espessura_mm: float) -> np.ndarray:

@@ -151,6 +151,16 @@ describe('medidas', () => {
     expect(within(camada).getByText('60,0 mm')).toBeTruthy()
   })
 
+  it.each([[false, '60,0 mm (não calibrado)'], [true, '60,0 mm'], [null, '60,0 mm']])('N1-04: regua com calibrado=%s', async (calibrado, texto) => {
+    await abrir(undefined, { ...GEOMETRIA, calibrado })
+    fireEvent.click(screen.getByRole('button', { name: 'Régua' }))
+    const camada = screen.getByTestId('camada-medida')
+    caixa100(camada)
+    fireEvent.click(camada, { clientX: 0, clientY: 50 })
+    fireEvent.click(camada, { clientX: 50, clientY: 50 })
+    expect(within(camada).getByText(texto)).toBeTruthy()
+  })
+
   it('angulo: tres cliques', async () => {
     await abrir()
     fireEvent.click(screen.getByRole('button', { name: 'Ângulo' }))

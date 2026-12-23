@@ -792,7 +792,7 @@ describe('no corte da tomografia', () => {
     const usuario = userEvent.setup()
     const s = servidor([NO_CORTE, OUTRO_CORTE, RX], {
       'GET /reconstrucao/55/plano.png?*': { corpo: {} },
-      'GET /segmentacoes/ficha/1/estrutura-volume?*': { corpo: { volume_mm3: 1234.5, volume_cm3: 1.234, uso: 'ensino_pesquisa' } },
+      'GET /segmentacoes/ficha/1/estrutura-volume?*': { corpo: { volume_mm3: 1234.5, volume_cm3: 1.234, uso: 'ensino_pesquisa', calibrado: false } },
     })
     montarTela(
       <PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[]}
@@ -813,7 +813,7 @@ describe('no corte da tomografia', () => {
     // o volume recalculado aparece
     // P3-01 (22/12/2026): o volume no painel é formatado pelo idioma (pt usa
     // vírgula decimal): 1,234 cm³ — não o número cru "1.234" (que em pt lê 1234).
-    await waitFor(() => expect(within(painel).getByText('1,234 cm³')).toBeTruthy())
+    await waitFor(() => expect(within(painel).getByText('1,234 cm³ (não calibrado)')).toBeTruthy())
     // "Sem filtro" grava sem_limiar nas duas linhas
     await usuario.click(within(painel).getByRole('button', { name: 'Sem filtro' }))
     await waitFor(() => {
