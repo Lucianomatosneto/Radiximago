@@ -1,0 +1,27 @@
+{
+  "id": "RDX-067",
+  "titulo": "Pintura: oferecer Tentar de novo quando a lista de estruturas e recusada",
+  "descricao": "Achado da 4a revisao do PR 663, ja existia antes. Se a recarga da lista recebe 403 ou 429, a pintura fica bloqueada ate trocar de corte ou reabrir, e a mensagem nao diz isso.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "a tela explica e oferece tentar de novo; teste automatico"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T03:07:52+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
