@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-022"
   ],
@@ -17,7 +17,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 668,
-  "evidencias": [],
+  "evidencias": [
+    "servidor 1737, 7 verificacoes verdes, sha 8e9751fe"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -44,6 +46,11 @@
       "quando": "2026-12-23T07:57:25+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_revisao: revisao separada pedida, sha 8e9751fe"
+    },
+    {
+      "quando": "2026-12-23T07:58:01+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "concluida: integrada pelo PR 668, aprovada na 1a revisao; so o servidor mudou"
     }
   ]
 }
