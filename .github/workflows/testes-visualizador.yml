@@ -27,7 +27,7 @@ jobs:
   bancada-ohif:
     name: Bancada do visualizador (OHIF de verdade)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40 # a bancada da Estação cresceu, e o servidor do GitHub varia muito de velocidade
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

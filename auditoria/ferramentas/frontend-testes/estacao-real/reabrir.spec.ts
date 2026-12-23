@@ -26,6 +26,7 @@ const anotarAreas = (page: Page) =>
 const areasVivas = (page: Page) => page.evaluate(() => (window as unknown as { areas: WebGL2RenderingContext[] }).areas.filter((c) => !c.isContextLost()).length)
 
 test('sair e reabrir 20 vezes sem recarregar a página: nenhum quadro preto', async ({ page }) => {
+  test.setTimeout(900_000) // sao 21 aberturas; no GitHub levou ate 3,5 min
   const avisos: string[] = []
   page.on('console', (m) => { if (/context lost|Too many active WebGL|INVALID_OPERATION/i.test(m.text())) avisos.push(m.text()) })
   await anotarAreas(page)
