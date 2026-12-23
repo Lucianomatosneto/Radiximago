@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-023"
   ],
@@ -69,6 +69,11 @@
       "quando": "2026-12-23T17:48:22+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_testes: corrigido apos a revisao: a limpeza de panoramicas repetidas nao apaga a escolhida; desfazer nao apaga a escolha de outro curador; nova revisao pedida, sha d6fa387f"
+    },
+    {
+      "quando": "2026-12-23T17:48:24+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_revisao: corrigido apos a revisao: a limpeza de panoramicas repetidas nao apaga a escolhida; desfazer nao apaga a escolha de outro curador; nova revisao pedida, sha d6fa387f"
     }
   ]
 }
