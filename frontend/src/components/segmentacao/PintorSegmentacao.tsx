@@ -20,7 +20,7 @@ import {
   type TipoEstrutura,
 } from '../../lib/segmentacoes'
 import {
-  conferirPendentes, contadorDeSalvas, descartarGuardada, descartarPintura, estadoDaPintura, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo,
+  conferirPendentes, contadorDeSalvas, descartarGuardada, descartarPintura, estadoDaPintura, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, ultimaConfirmada,
   type DonoPintura, type PinturaGuardada,
 } from '../../lib/pinturaPendente'
 import { obterSessaoAtual } from '../../lib/sessao'
@@ -270,6 +270,7 @@ function PintorSegmentacaoImpl({
   const dono = useRef<DonoPintura>({ usuario: 0, ficha: curationId, camada: pessoal ? 'pessoal' : 'ficha' })
   const confirmadas = useRef(new Map<number, string>())
   const versoes = useRef(new Map<number, string | null>())
+  const contadorNaCarga = useRef(0)
   const [, redesenhar] = useReducer((n: number) => n + 1, 0)
   useEffect(() => ouvirPintura(redesenhar), [])
   useEffect(() => ouvirMudouNoServidor(recarregar), [])
@@ -464,7 +465,7 @@ function PintorSegmentacaoImpl({
     async function carregar() {
       // sem saber de quem e a pintura nao da para guarda-la: nao abre para pintar
       const sessao = await obterSessaoAtual()
-      if (sessao.estado !== 'valida') throw Object.assign(new Error(t('pendente.semSessao')), { status: sessao.estado === 'invalida' ? 401 : 503 })
+      if (sessao.estado !== 'valida') throw Object.assign(new Error(t('pendente.semSessao')), { status: 503 })
       const d: DonoPintura = { usuario: sessao.sessao.id, ficha: curationId, camada: pessoal ? 'pessoal' : 'ficha' }
       for (;;) {
         const antes = contadorDeSalvas()
@@ -482,6 +483,7 @@ function PintorSegmentacaoImpl({
         // um traco foi confirmado enquanto a lista vinha: ela pode ser de antes dele
         if (contadorDeSalvas() !== antes) continue
         dono.current = d
+        contadorNaCarga.current = antes
         doServidor.forEach((mascara, id) => confirmadas.current.set(id, mascara))
         todas.forEach((s) => versoes.current.set(s.id, s.atualizado_em))
         // nada do que foi feito sobre a versao anterior vale para a nova
@@ -548,10 +550,7 @@ function PintorSegmentacaoImpl({
 
   async function acompanhar(envio: Promise<Segmentacao>) {
     try {
-      const gravada = await envio
-      // o proximo traco parte desta versao, e nao da que veio ao abrir
-      if (gravada.mascara) confirmadas.current.set(gravada.id, gravada.mascara)
-      anotarVersao(gravada)
+      await envio
       // atualiza o reslice nas outras vistas (modo paint da Estação)
       if (mostrarReslice) setVersaoReslice((v) => v + 1)
     } catch (e) {
@@ -564,6 +563,12 @@ function PintorSegmentacaoImpl({
     const m = mascaras.current.get(id)
     if (!m) return
     const estrutura = { ...dono.current, id }
+    // o que foi confirmado depois da carga vale mais que a lista
+    const ultima = ultimaConfirmada(estrutura)
+    if (ultima && ultima.ordem > contadorNaCarga.current) {
+      confirmadas.current.set(id, ultima.mascara)
+      if ((ultima.versao ?? '') > (versoes.current.get(id) ?? '')) versoes.current.set(id, ultima.versao)
+    }
     const confirmada = confirmadas.current.get(id) ?? null
     // o traco comecou antes de a tela ser trocada pela versao do servidor
     if (travado.current && pinturaNaFila(estrutura) === null) guardarPintura(estrutura, pngDaMascara(m), confirmada)

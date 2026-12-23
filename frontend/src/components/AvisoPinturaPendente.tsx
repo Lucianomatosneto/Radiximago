@@ -7,7 +7,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { desistirDaPintura, ouvirPintura, pinturasComFalha, tentarDeNovo } from '../lib/pinturaPendente'
+import { desistirDaPintura, limparVencidas, ouvirPintura, pinturasComFalha, tentarDeNovo } from '../lib/pinturaPendente'
 import { obterSessaoAtual } from '../lib/sessao'
 
 const NENHUMA: ReturnType<typeof pinturasComFalha> = []
@@ -18,6 +18,7 @@ export default function AvisoPinturaPendente() {
   const todas = useSyncExternalStore(ouvirPintura, pinturasComFalha, () => NENHUMA)
   const [usuario, setUsuario] = useState(0)
   const [confirmar, setConfirmar] = useState(false)
+  useEffect(limparVencidas, [])
   useEffect(() => {
     if (todas.length === 0) return
     let vivo = true

@@ -728,7 +728,11 @@ describe('no corte da tomografia', () => {
     // entra em Sementes e propaga ±2
     await usuario.click(ferramenta('Sementes'))
     const antes = s.alteracoes().length
-    await usuario.click(screen.getByRole('button', { name: /Propagar/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Propagar/ }))
+    // no meio da propagação, sair pede confirmação (RDX-059)
+    const sair = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(sair)
+    expect(sair.defaultPrevented).toBe(true)
     // espera a propagação TERMINAR (mensagem final) — evita async pendente
     await screen.findByText(/propagada para/i, {}, { timeout: 4000 })
     const criados = s
@@ -823,6 +827,7 @@ describe('no corte da tomografia', () => {
     // no corte atual e sobrepõe por baixo da pintura — assim pintar num plano
     // aparece nos outros.
     servidorFalso({
+      'GET /auth/me': { corpo: { id: 3, nome: 'Teste', email: 't@teste.example', perfil: 'curador', foto_perfil_url: null } },
       'GET /reconstrucao/55/plano.png?*': { corpo: {} },
       'GET /segmentacoes-pessoais/ficha/1': { corpo: { itens: [{ ...SEG, pessoal: true }] } },
       'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {} },

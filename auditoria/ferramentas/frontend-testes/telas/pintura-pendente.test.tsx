@@ -583,6 +583,8 @@ describe('a versão da tela deixou de valer no meio do trabalho', () => {
     falhar = 401
     pincelada(camada, 5, 5)
     await agir()
+    expect(screen.getByText('!')).toBeTruthy() // nao fica com o sinal de salvo
+    expect(avisaAoSair()).toBe(true)
     cleanup() // vai ao login sem recarregar a pagina
     falhar = 0
     const s = ligarServidor({}, { ...SESSAO, id: 4 }, caminho)
@@ -648,6 +650,52 @@ describe('a versão da tela deixou de valer no meio do trabalho', () => {
     expect(pintou(35, 15)).toBe(true)
   })
 
+  it('sessão vencida depois de um traço salvo: o sinal deixa de ser ✓ e o navegador avisa ao sair', async () => {
+    ligarServidor()
+    const camada = await abrir()
+    pincelada(camada, 5, 5)
+    await screen.findByText('✓')
+    falhar = 401
+    pincelada(camada, 20, 5)
+    expect(await screen.findByText('!')).toBeTruthy()
+    expect(screen.queryByText('✓')).toBeNull()
+    expect(avisaAoSair()).toBe(true)
+  })
+
+  it('o servidor gravou, a resposta se perdeu e a pessoa pintou de novo: sem pergunta falsa', async () => {
+    ligarServidor()
+    const camada = await abrir()
+    lenta = true
+    pincelada(camada, 5, 5)
+    noServidor = { mascara: guardados()[0], versao: 2 } // chegou...
+    await soltarEnvios('cai') // ...mas a resposta nao voltou
+    lenta = false
+    pincelada(camada, 20, 5)
+    await waitFor(() => expect([pintou(5, 5), pintou(20, 5)]).toEqual([true, true]))
+    await agir()
+    expect(screen.queryByText(/mudou depois/)).toBeNull()
+    expect(localStorage.length).toBe(0)
+  })
+
+  it('depois de "Tentar de novo" no aviso geral, o traço seguinte é recuperado sem pergunta', async () => {
+    ligarServidor()
+    const camada = await abrir()
+    falhar = 500
+    pincelada(camada, 5, 5)
+    await agir()
+    falhar = 0
+    await act(async () => tentarDeNovo())
+    await screen.findByText('✓')
+    lenta = true
+    pincelada(camada, 20, 5)
+    await fecharPagina()
+    lenta = false
+    ligarServidor()
+    await abrir()
+    await waitFor(() => expect(pintou(20, 5)).toBe(true))
+    expect(screen.queryByText(/mudou depois/)).toBeNull()
+  })
+
   it('tentar de novo não passa por cima do que outra pessoa gravou nesse meio tempo', async () => {
     ligarServidor()
     const camada = await abrir()
@@ -694,6 +742,26 @@ describe('regras da fila', () => {
     expect(localStorage.length).toBe(1)
     await conferirPendentes(D, [], mesma, Date.now() + 1000)
     expect(localStorage.length).toBe(0)
+  })
+
+  it('vai para o navegador só o que foi autorizado, mesmo que o rascunho traga mais campos', async () => {
+    void salvarPintura({ ...D, nome: 'texto digitado' } as never, 'A', NADA, presa)
+    const campos = ['camada', 'confirmada', 'enviada', 'ficha', 'id', 'mascara', 'quando', 'usuario']
+    expect(Object.keys(JSON.parse(localStorage.getItem(localStorage.key(0)!)!)).sort()).toEqual(campos)
+    esquecerPendentesDaMemoria()
+    const { recuperar } = await conferirPendentes(D, noExame(VAZIA), mesma, Date.now())
+    reenviarGuardada({ ...recuperar[0], nome: 'texto digitado' } as never, presa)
+    void salvarPintura(D, 'B', NADA, presa)
+    for (const v of Object.values({ ...localStorage })) expect(Object.keys(JSON.parse(v as string)).sort()).toEqual(campos)
+  })
+
+  it('abrir qualquer tela tira os rascunhos com mais de 30 dias, de qualquer pessoa', () => {
+    const guardado = (dias: number) => JSON.stringify({ ...D, usuario: 99, mascara: 'A', enviada: null, confirmada: null, quando: Date.now() - dias * 24 * 3600 * 1000 })
+    localStorage.setItem('radix-pintura-pendente:99:ficha:1:7:x', guardado(40))
+    localStorage.setItem('radix-pintura-pendente:99:ficha:1:8:x', guardado(29))
+    localStorage.setItem('tema', 'dark')
+    montarTela(<AvisoPinturaPendente />)
+    expect(Object.keys({ ...localStorage }).sort()).toEqual(['radix-pintura-pendente:99:ficha:1:8:x', 'tema'])
   })
 
   it('segurar a saída (criar, propagar, traço em andamento) vale até soltar', () => {

@@ -335,7 +335,9 @@ def test_14_3_3_navegador_guarda_so_preferencias():
     # pessoal nem a imagem) e o prazo decidido. Campo novo exige nova decisao.
     pintura = (FRONTEND / "lib" / "pinturaPendente.ts").read_text(encoding="utf-8")
     assert pintura.count("Storage.setItem(") == 1
-    assert "localStorage.setItem(chave, JSON.stringify(d))" in pintura
+    # o que vai para o navegador e montado campo a campo
+    assert "localStorage.setItem(chave, texto)" in pintura
+    assert "const texto = JSON.stringify({ usuario, ficha, camada, id, mascara, enviada, confirmada, quando })" in pintura
     assert "function guardar(d: Rascunho)" in pintura
     campos = set()
     for nome in ("export interface DonoPintura", "interface Rascunho extends Estrutura"):

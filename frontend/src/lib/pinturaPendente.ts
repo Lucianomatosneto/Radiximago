@@ -15,11 +15,11 @@
  *  - todo REENVIO (de outra vez, ou depois de uma falha) leva a versao
  *    esperada: se algo mudou no servidor, ele recusa (409) e o exame e
  *    conferido de novo, em vez de sobrescrever;
- *  - so o dono reenvia: com a sessao recusada (401) a pintura sai da memoria e
- *    espera, no navegador, o dono abrir o exame de novo.
+ *  - so o dono reenvia: `tentarDeNovo` confere quem esta com a sessao aberta.
  *
  * O que fica guardado: o desenho da mascara (sem a imagem do exame) e os
- * numeros do usuario, da ficha e da estrutura, por ate 30 dias.
+ * numeros do usuario, da ficha e da estrutura, por ate 30 dias. E uma excecao
+ * autorizada (docs/SEGURANCA.md, ASVS 14.3.3): campo novo exige nova decisao.
  */
 import { obterSessaoAtual } from './sessao'
 import type { Segmentacao } from './segmentacoes'
@@ -59,7 +59,8 @@ interface NaFila {
 }
 
 const fila = new Map<string, NaFila>()
-const confirmadas = new Set<string>()
+/** o que o servidor confirmou nesta pagina; `ordem` e o contador de confirmacoes */
+const confirmadas = new Map<string, { mascara: string; versao: string | null; ordem: number }>()
 let salvas = 0
 let seguradas = 0
 let aba = novaAba()
@@ -84,11 +85,14 @@ function guardar(d: Rascunho) {
   // sem dono conhecido nao guarda: outra pessoa poderia reenviar no lugar dele
   if (!d.usuario) return
   const chave = `${chaveDe(d)}:${aba}`
+  // campo a campo: quem chama pode trazer mais coisa (ex.: o nome da estrutura)
+  const { usuario, ficha, camada, id, mascara, enviada, confirmada, quando } = d
+  const texto = JSON.stringify({ usuario, ficha, camada, id, mascara, enviada, confirmada, quando })
   semEspaco.delete(chave)
   try {
-    window.localStorage.setItem(chave, JSON.stringify(d))
+    window.localStorage.setItem(chave, texto)
   } catch {
-    semEspaco.set(chave, JSON.stringify(d)) // cheio ou bloqueado: resta o aviso antes de sair
+    semEspaco.set(chave, texto) // cheio ou bloqueado: resta o aviso antes de sair
   }
 }
 function remover(chave: string) {
@@ -160,6 +164,9 @@ export function estadoDaPintura(d: Estrutura): 'salvando' | 'salvo' | 'erro' | n
   return confirmadas.has(chaveDe(d)) ? 'salvo' : null
 }
 
+/** a ultima confirmacao desta estrutura, venha de onde vier (ex.: "Tentar de novo" do aviso geral) */
+export const ultimaConfirmada = (d: Estrutura) => confirmadas.get(chaveDe(d)) ?? null
+
 // ------------------------------------------------------------------ envio
 /** Guarda e envia. A promessa termina quando a versao MAIS NOVA foi confirmada. */
 export function salvarPintura(d: Estrutura, mascara: string, antes: { confirmada: string | null; versao: string | null }, alterar: Alterar): Promise<Segmentacao> {
@@ -208,9 +215,11 @@ function enviar(chave: string, item: NaFila): Promise<Segmentacao> {
 
 async function enviarAteAMaisNova(chave: string, item: NaFila): Promise<Segmentacao> {
   const { dados } = item
+  let enviadaAntes: string | null = null
   try {
     for (;;) {
       const mascara = dados.mascara
+      enviadaAntes = dados.enviada
       dados.enviada = mascara
       // reenvio puro: a chave de origem ja tem o rascunho
       if (!item.origens.some((g) => g.mascara === mascara)) guardar(dados)
@@ -219,10 +228,10 @@ async function enviarAteAMaisNova(chave: string, item: NaFila): Promise<Segmenta
       item.versao = resposta.atualizado_em ?? item.versao
       dados.confirmada = mascara
       salvas += 1
+      confirmadas.set(chave, { mascara, versao: item.versao, ordem: salvas })
       if (fila.get(chave) !== item) return resposta // apagada ou descartada no meio
       if (dados.mascara !== mascara) continue
       fila.delete(chave)
-      confirmadas.add(chave)
       remover(`${chave}:${aba}`)
       item.origens.forEach(removerOrigem)
       return resposta
@@ -231,11 +240,12 @@ async function enviarAteAMaisNova(chave: string, item: NaFila): Promise<Segmenta
     const status = (e as { status?: number }).status
     item.exigirVersao = true // a proxima tentativa ja e um reenvio
     // 409: mudou no servidor; sai da fila (continua no navegador) e quem abriu o exame confere de novo
-    // 401: sessao recusada; idem, e outra pessoa que entrar nao herda a pintura
-    if ((status === 409 || status === 401) && fila.get(chave) === item) {
+    if (status === 409 && fila.get(chave) === item) {
+      // esta nao entrou; a de antes pode ter entrado sem a resposta voltar
+      dados.enviada = enviadaAntes
       if (item.origens.length === 0 || dados.mascara !== item.origens[0].mascara) guardar(dados)
       fila.delete(chave)
-      if (status === 409) ouvintesMudouNoServidor.forEach((f) => f())
+      ouvintesMudouNoServidor.forEach((f) => f())
     }
     // 404: a estrutura foi apagada; nao ha mais onde gravar
     if (status === 404 && fila.get(chave) === item) descartarPintura(dados)
@@ -269,6 +279,14 @@ export function desistirDaPintura(d: Estrutura) {
 export const descartarGuardada = removerOrigem
 
 // ------------------------------------------------------------------ ao abrir o exame
+/** Tira o que passou de 30 dias, de qualquer pessoa. Roda ao abrir qualquer tela do Radix. */
+export function limparVencidas() {
+  for (const chave of chavesGuardadas(`${PREFIXO}:`)) {
+    const d = ler(chave)
+    if (!d || !(Date.now() - d.quando < VALIDADE_MS)) remover(chave)
+  }
+}
+
 /**
  * O que fazer com cada rascunho deste exame:
  *  - `recuperar`: o servidor ainda tem a pintura de antes do traco: reenviar;
@@ -281,10 +299,7 @@ export async function conferirPendentes(
   iguais: (a: string, b: string, s: Segmentacao) => Promise<boolean>,
   pedidaEm: number,
 ): Promise<{ recuperar: PinturaGuardada[]; conflito: PinturaGuardada[] }> {
-  for (const chave of chavesGuardadas(`${PREFIXO}:`)) {
-    const d = ler(chave)
-    if (!d || !(Date.now() - d.quando < VALIDADE_MS)) remover(chave)
-  }
+  limparVencidas()
   const recuperar: PinturaGuardada[] = []
   const conflito: PinturaGuardada[] = []
   const achadas = chavesGuardadas(`${PREFIXO}:${dono.usuario}:${dono.camada}:${dono.ficha}:`)
