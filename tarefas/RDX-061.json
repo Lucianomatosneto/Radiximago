@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "com a criacao atrasada em 10 s, nenhum traco some nem vai para a estrutura errada; teste automatico"
@@ -82,6 +82,11 @@
       "quando": "2026-12-23T02:55:19+00:00",
       "quem": "Rodada Workstation 2026-12-22 20h",
       "o_que": "em_testes: corrigido; telas 2418, bancada 6/6"
+    },
+    {
+      "quando": "2026-12-23T02:55:22+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "em_revisao: quarta revisao separada pedida, sha 672706c0"
     }
   ]
 }
