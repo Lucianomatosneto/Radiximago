@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "a tela responde durante a conta; resultado igual ao atual"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 679,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-23T14:37:39+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_testes: telas 2540 passaram; tsc limpo; bancada sementes.spec.ts 1 de 1"
+    },
+    {
+      "quando": "2026-12-23T14:37:41+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_revisao: revisao separada pedida, sha 2feb1343"
     }
   ]
 }
