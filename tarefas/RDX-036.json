@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-030"
   ],
@@ -13,12 +13,12 @@
     "reabrir o exame mostra as mesmas medidas"
   ],
   "responsavel": "Rodada Radix 2026-12-23 17h",
-  "reservada_em": "2026-12-23T20:40:58+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "bancada medidas-guardadas.spec.ts, suites completas, PR",
   "historico": [
     {
       "quando": "2026-12-22T20:02:11+00:00",
@@ -34,6 +34,11 @@
       "quando": "2026-12-23T20:40:58+00:00",
       "quem": "Rodada Radix 2026-12-23 17h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-23T20:53:38+00:00",
+      "quem": "Rodada Radix 2026-12-23 17h",
+      "o_que": "em_testes: Servidor (tabela, rotas, versoes) e telas escritos no ramo workstation/rdx-036-medidas-guardadas; testes de servidor e de tela passam"
     }
   ]
 }
