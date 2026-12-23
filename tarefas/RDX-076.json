@@ -1,0 +1,27 @@
+{
+  "id": "RDX-076",
+  "titulo": "Vigia: perceber banco ou imagens parados",
+  "descricao": "O vigia (RDX-010) so ve se a tela e o servidor respondem. A saude detalhada e interna. Achado da revisao do PR 678.",
+  "prioridade": "P2",
+  "categoria": "observacao",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "banco parado gera aviso, sem expor detalhe a visitante"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T14:13:45+00:00",
+      "quem": "Coordenadora 23/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
