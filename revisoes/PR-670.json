@@ -23,5 +23,27 @@
       "Menor: pela leitura, depois de recortar a imagem o total de pixels mostrado em cada versão fica o de antes."
     ],
     "quando": "2026-12-23T08:36:53+00:00"
+  },
+  {
+    "pr": 670,
+    "sha": "681dc68b07108435bc29ae719bbc06736a54fe87",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 670)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os três primeiros achados da revisão anterior foram refeitos e estão corrigidos: o alerta some quando salva sozinho, a troca por outro desenho guarda o anterior e a imagem que não abre avisa sem gravar. Mas surgiu um caso em que o traço é perdido sem explicação na tela (ver achado que bloqueia).",
+      "arquitetura": "Lido: a conta dos pixels que somem fica em segmentacoes_versoes.py e o alerta e os outros planos passam a seguir as confirmações da fila, sem peça nova nem duplicação.",
+      "seguranca": "Testes de acesso às versões repetidos (404 para colega nas pessoais, estudante não vê as da ficha, 401 sem sessão). Com outra pessoa na sessão nada foi enviado; seguiu quando o dono voltou.",
+      "desempenho": "Medido com máscara de 2048x2048 guardando versão a cada envio: 0,13 s por salvamento, igual à versão anterior. 48 envios simultâneos terminaram com 15 versões.",
+      "qualidade": "A limpeza do alerta não separa uma falha resolvida de uma pintura descartada pelo sistema porque a estrutura foi apagada.",
+      "testes": "78 testes de servidor e 76 de tela passaram e o tsc não apontou erro. Seis alterações propositais nas correções derrubaram os testes novos. O teste de estrutura apagada em outro lugar passa porque só confere o alerta no primeiro instante, não se ele permanece.",
+      "regressoes": "Estrutura apagada em outro lugar: o alerta ficava na tela na versão f51c137f e agora some (comparado nas duas). Recusa 403 e nova falha de rede mantêm o alerta. Giro e recorte das versões conferidos por teste; migração de ida, volta e ida sem erro em banco sem dados."
+    },
+    "achados": [
+      "BLOQUEIA (criado nesta versão): PintorSegmentacao.tsx, efeito que limpa o alerta quando o salvamento deixa de ser 'erro' ou 'salvando'. Se a estrutura foi apagada em outro lugar (404), a pintura sai da fila e o alerta é limpo quase na hora: em 50 ms já não havia alerta. O traço se perde sem explicação e, se algo já tinha sido salvo, a tela mostra 'Salvo às'. Limpar só quando houver confirmação ou desistência da pessoa, e o teste deve conferir que o alerta permanece.",
+      "Menor: resposta perdida com o botão do mouse apertado na hora da tentativa automática: a tela pergunta qual versão vale, embora as duas sejam da mesma pessoa. Nada se perde. O autor deixou como está; não foi refeito nesta versão.",
+      "Menor, pela leitura: se outro alerta aparecer enquanto um envio está em falha, ele também some quando o envio for salvo."
+    ],
+    "quando": "2026-12-23T08:47:17+00:00"
   }
 ]
