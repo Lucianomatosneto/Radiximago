@@ -90,6 +90,17 @@ def limiter_limpo():
     yield
 
 
+@pytest.fixture(autouse=True)
+def tomografia_fora_da_memoria():
+    """O servidor guarda o ultimo exame lido, pelos IDs dos cortes. Os testes
+    repetem IDs com exames diferentes, entao cada um comeca sem nada guardado."""
+    from app.modules.reconstrucao import fonte
+
+    fonte.limpar_volume()
+    yield
+    fonte.limpar_volume()
+
+
 @pytest.fixture()
 def criar_usuario(db):
     """

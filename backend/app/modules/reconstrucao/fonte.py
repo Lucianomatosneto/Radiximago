@@ -148,16 +148,26 @@ def corte_axial_mip(g: Geometria, altura_mm: float, espessura_mm: float) -> np.n
 
 def carregar_volume(g: Geometria, recorte: tuple[int, int, int, int]) -> Volume:
     """
-    Le os cortes UM A UM e guarda so a janela `recorte` (linha0, linha1,
-    col0, col1) de cada um - a memoria fica no tamanho da regiao da arcada,
-    nao da tomografia inteira. Confere orientacao axial, tamanho e
-    espacamento regular de cada corte.
+    A janela `recorte` (linha0, linha1, col0, col1) de todos os cortes. Sai do
+    ultimo exame lido, quando cabe na memoria; senao le os cortes UM A UM e
+    guarda so a janela. Confere orientacao axial, tamanho e espacamento regular
+    de cada corte.
     """
     l0, l1, c0, c1 = max(0, recorte[0]), min(g.linhas, recorte[1]), max(0, recorte[2]), min(g.colunas, recorte[3])
     if (l1 - l0) < 2 or (c1 - c0) < 2:
         raise ValueError("A curva ficou fora da tomografia.")
     if len(g.ids) * (l1 - l0) * (c1 - c0) > LIMITE_VOXELS:
         raise ValueError("A região da arcada é grande demais para reconstruir de uma vez (limite de memória do servidor).")
+    inteiro = _ULTIMO_EXAME.ler(g)
+    dados = inteiro[:, l0:l1, c0:c1] if inteiro is not None else _ler_cortes(g, l0, l1, c0, c1)
+    return Volume(dados=dados, espacamento=g.espacamento)
+
+
+class _NaoCabe(Exception):
+    """A densidade tem casas decimais e, assim, o exame passa do limite da memoria."""
+
+
+def _ler_cortes(g: Geometria, l0: int, l1: int, c0: int, c1: int, limite_bytes: int | None = None) -> np.ndarray:
     dz = g.espacamento[0]
     dados = np.empty((len(g.ids), l1 - l0, c1 - c0), dtype=np.int16)
     for k, oid in enumerate(g.ids):
@@ -174,9 +184,74 @@ def carregar_volume(g: Geometria, recorte: tuple[int, int, int, int]) -> Volume:
         fatia = ds.pixel_array[l0:l1, c0:c1].astype(np.float32) * slope + intercept
         if dados.dtype == np.int16 and (not (slope.is_integer() and intercept.is_integer())
                                          or fatia.min() < -32768 or fatia.max() > 32767):
+            if limite_bytes is not None and dados.nbytes * 2 > limite_bytes:
+                raise _NaoCabe
             dados = dados.astype(np.float32)
         dados[k] = fatia
-    return Volume(dados=dados, espacamento=g.espacamento)
+    return dados
+
+
+# O ULTIMO EXAME, JA LIDO (N2-09 / RDX-026, 23/12/2026): o volume com filtro de
+# densidade lia a serie inteira a cada chamada (9 a 16 s). Fica um exame so, ate
+# LIMITE_EXAME_BYTES, e sai sozinho depois de EXAME_VALE_S sem uso. Nenhum caminho do
+# Radix regrava um corte de tomografia com os mesmos identificadores, entao a copia
+# nao envelhece. Exame maior que o limite continua sendo lido a cada chamada.
+LIMITE_EXAME_BYTES = 400 * 1024 * 1024
+EXAME_VALE_S = 600
+
+
+class _UltimoExame:
+    def __init__(self) -> None:
+        self.trava = threading.Lock()
+        self.chave: tuple[str, ...] = ()
+        self.dados: np.ndarray | None = None  # None com chave: este exame nao cabe
+        self.relogio: threading.Timer | None = None
+
+    def esquecer(self) -> None:
+        with self.trava:
+            self._soltar()
+
+    def _soltar(self) -> None:
+        if self.relogio is not None:
+            self.relogio.cancel()
+        self.chave, self.dados, self.relogio = (), None, None
+
+    def _marcar_validade(self) -> None:
+        def vencer() -> None:
+            with self.trava:
+                if self.relogio is relogio:  # nao foi usado de novo nesse meio tempo
+                    self._soltar()
+
+        if self.relogio is not None:
+            self.relogio.cancel()
+        relogio = threading.Timer(EXAME_VALE_S, vencer)
+        relogio.daemon = True
+        self.relogio = relogio
+        relogio.start()
+
+    def ler(self, g: Geometria, *, so_se_ja_lido: bool = False) -> np.ndarray | None:
+        """O exame inteiro, so para leitura; None quando nao cabe na memoria."""
+        if len(g.ids) * g.linhas * g.colunas * np.dtype(np.int16).itemsize > LIMITE_EXAME_BYTES:
+            return None
+        chave = tuple(g.ids)
+        with self.trava:  # dois pedidos do mesmo exame: o segundo espera, em vez de ler de novo
+            if self.chave != chave:
+                if so_se_ja_lido:
+                    return None
+                self._soltar()
+                try:
+                    dados = _ler_cortes(g, 0, g.linhas, 0, g.colunas, LIMITE_EXAME_BYTES)
+                    dados.setflags(write=False)
+                    self.dados = dados
+                except _NaoCabe:
+                    pass
+                self.chave = chave
+            if self.dados is not None:
+                self._marcar_validade()
+            return self.dados
+
+
+_ULTIMO_EXAME = _UltimoExame()
 
 
 # --------------------------------------------------------------------- planos
@@ -253,7 +328,10 @@ def escala_do_exame(g: Geometria) -> tuple[float, float, bool]:
     """A escala (a, b, em_hu) do exame, amostrando cortes ao longo do volume —
     como `volume_cinza`. Converte limiares em HU para a escala do exame com
     b + a*HU. Ergue ValueError se o exame não puder ser lido."""
-    amostra = np.concatenate([_hu(ler_corte(oid)).ravel() for oid in g.ids[:: max(1, len(g.ids) // 12)]])
+    passo = max(1, len(g.ids) // 12)
+    lido = _ULTIMO_EXAME.ler(g, so_se_ja_lido=True)
+    # float32 como na leitura direta: com inteiros o arredondamento muda a escala
+    amostra = lido[::passo].astype(np.float32).ravel() if lido is not None else np.concatenate([_hu(ler_corte(oid)).ravel() for oid in g.ids[::passo]])
     return escala_de_amostra(amostra)
 
 
@@ -315,6 +393,7 @@ def limpar_volume() -> None:
     aguardar_preparo()
     with _VOLUME_LOCK:
         _VOLUME_CACHE.clear()
+    _ULTIMO_EXAME.esquecer()
 
 
 def axial_da_memoria(g: Geometria, altura_mm: float, espessura_mm: float) -> np.ndarray | None:
