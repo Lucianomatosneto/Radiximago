@@ -61,6 +61,8 @@ interface NaFila {
 const fila = new Map<string, NaFila>()
 /** o que o servidor confirmou nesta pagina; `ordem` e o contador de confirmacoes */
 const confirmadas = new Map<string, { mascara: string; versao: string | null; ordem: number }>()
+/** estruturas sendo criadas agora: o pintor e remontado a cada corte, e a criacao continua */
+const criacoes = new Set<string>()
 let salvas = 0
 let seguradas = 0
 let aba = novaAba()
@@ -152,6 +154,32 @@ export function segurarSaida(): () => void {
     solta = true
     seguradas -= 1
     mudou()
+  }
+}
+
+export type LugarDaPintura = Pick<DonoPintura, 'ficha' | 'camada'> & { corte?: string }
+const lugar = (l: LugarDaPintura) => `${l.camada}:${l.ficha}:${l.corte ?? ''}`
+export const criandoEstrutura = (l: LugarDaPintura) => criacoes.has(lugar(l))
+const ouvintesCriada = new Set<(l: string, id: number | null) => void>()
+/** avisa quando termina uma criacao neste lugar, com o id da estrutura (null = falhou) */
+export function ouvirCriacao(l: LugarDaPintura, f: (id: number | null) => void): () => void {
+  const ouvinte = (onde: string, id: number | null) => { if (onde === lugar(l)) f(id) }
+  ouvintesCriada.add(ouvinte)
+  return () => { ouvintesCriada.delete(ouvinte) }
+}
+export async function criarComAviso(l: LugarDaPintura, criar: () => Promise<Segmentacao>): Promise<Segmentacao> {
+  const onde = lugar(l)
+  criacoes.add(onde)
+  const soltar = segurarSaida()
+  let id: number | null = null
+  try {
+    const nova = await criar()
+    id = nova.id
+    return nova
+  } finally {
+    criacoes.delete(onde)
+    soltar()
+    ouvintesCriada.forEach((f) => f(onde, id))
   }
 }
 
@@ -323,6 +351,7 @@ export async function conferirPendentes(
 export function esquecerPendentesDaMemoria() {
   fila.clear()
   confirmadas.clear()
+  criacoes.clear()
   semEspaco.clear()
   seguradas = 0
   aba = novaAba()

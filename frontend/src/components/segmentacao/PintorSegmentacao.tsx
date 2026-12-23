@@ -20,8 +20,8 @@ import {
   type TipoEstrutura,
 } from '../../lib/segmentacoes'
 import {
-  conferirPendentes, contadorDeSalvas, descartarGuardada, descartarPintura, estadoDaPintura, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, ultimaConfirmada,
-  type DonoPintura, type PinturaGuardada,
+  conferirPendentes, contadorDeSalvas, criandoEstrutura, criarComAviso, descartarGuardada, descartarPintura, estadoDaPintura, ouvirCriacao, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, ultimaConfirmada,
+  type DonoPintura, type LugarDaPintura, type PinturaGuardada,
 } from '../../lib/pinturaPendente'
 import { obterSessaoAtual } from '../../lib/sessao'
 import { agruparPorEstrutura, chaveDaEstrutura, buscarVolumeEstrutura, type VolumeEstrutura } from '../../lib/segmentacao3d'
@@ -238,7 +238,10 @@ function PintorSegmentacaoImpl({
   const [preenchido, setPreenchido] = useState(false)
   const [tipoNovo, setTipoNovo] = useState<TipoEstrutura>('dente')
   const [denteNovo, setDenteNovo] = useState<number | ''>(dentesFicha[0] ?? '')
-  const [criando, setCriando] = useState(false)
+  // fora do componente (RDX-061): trocar de corte e voltar nao libera a pintura
+  const aqui: LugarDaPintura = { ficha: curationId, camada: pessoal ? 'pessoal' : 'ficha', corte: corteTc && `${corteTc.plano}:${corteTc.corte}` }
+  const criando = criandoEstrutura(aqui)
+  const criadaPorMim = useRef(false)
   // PRECISÃO POR DENSIDADE (HU) — 21/12/2026, opção A: a faixa refina o VOLUME
   // no cálculo (a pintura não muda). Grava limiar_min/limiar_max na estrutura.
   const [limMin, setLimMin] = useState('')
@@ -280,6 +283,13 @@ function PintorSegmentacaoImpl({
   const [, redesenhar] = useReducer((n: number) => n + 1, 0)
   useEffect(() => ouvirPintura(redesenhar), [])
   useEffect(() => ouvirMudouNoServidor(recarregar), [])
+  // terminou uma criacao comecada antes de o pintor ser remontado: mostra e seleciona a nova
+  useEffect(() => ouvirCriacao(aqui, (id) => {
+    if (criadaPorMim.current || id === null) return
+    setAtivoId(id)
+    recarregar()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [aqui.ficha, aqui.camada, aqui.corte])
   const [conflitos, setConflitos] = useState<(PinturaGuardada & { nome: string })[]>([])
   // recarregando depois de uma escolha: pintar agora seria sobre a versao velha
   const travado = useRef(false)
@@ -505,6 +515,7 @@ function PintorSegmentacaoImpl({
         // trocou de corte: a MESMA estrutura (pelo nome), se ela existir aqui. Se
         // nao existir, nenhuma: escolher outra faria pintar na estrutura errada
         setAtivoId((atual) => {
+          if (itens.some((s) => s.id === atual)) return atual // ha nomes repetidos: a selecionada vale
           const antes = todas.find((s) => s.id === atual)
           if (!antes) return itens[itens.length - 1]?.id ?? null
           return itens.find((s) => chaveDaEstrutura(s.nome) === chaveDaEstrutura(antes.nome))?.id ?? atual
@@ -1099,20 +1110,20 @@ function PintorSegmentacaoImpl({
 
   async function criar(continuarDe?: { nome: string; dente: number | null; cor: string }) {
     if (!w) return
-    setCriando(true)
+    criadaPorMim.current = true
     setErro('')
     try {
       const m = new Uint8Array(w * h)
       const nome = continuarDe?.nome ?? nomeSugerido(tipoNovo, denteNovo)
       // tomografia: a mesma estrutura em outro corte fica com a mesma cor
       const mesma = corteTc ? gruposTc.find((g) => g.chave === chaveDaEstrutura(nome)) : undefined
-      const nova = await apiSeg.criar(curationId, {
+      const nova = await criarComAviso(aqui, () => apiSeg.criar(curationId, {
         nome,
         dente: continuarDe ? continuarDe.dente : denteNovo === '' ? null : denteNovo,
         cor: continuarDe?.cor ?? mesma?.cor ?? proximaCor(segs.map((s) => s.cor)),
         mascara: pngDaMascara(m),
         ...(corteTc ? { plano: corteTc.plano, corte: corteTc.corte } : {}),
-      })
+      }))
       mascaras.current.set(nova.id, m)
       confirmadas.current.set(nova.id, nova.mascara)
       anotarVersao(nova)
@@ -1123,7 +1134,7 @@ function PintorSegmentacaoImpl({
     } catch (e) {
       setErro((e as Error).message)
     } finally {
-      setCriando(false)
+      criadaPorMim.current = false
     }
   }
 
@@ -1390,7 +1401,7 @@ function PintorSegmentacaoImpl({
           </div>
         )}
         {criando && (
-          <p role="status" className="pointer-events-none absolute inset-x-0 top-3 z-10 mx-auto w-fit rounded-full bg-sky-600 px-3 py-1 text-xs font-semibold text-white">
+          <p role="status" className="pointer-events-none absolute inset-x-0 top-3 z-10 mx-auto w-fit rounded-full bg-sky-700 px-3 py-1 text-xs font-semibold text-white">
             {t('criandoEstrutura')}
           </p>
         )}
@@ -1401,7 +1412,7 @@ function PintorSegmentacaoImpl({
           </div>
         )}
         {!ativo && !carregando && !criando && src && (
-          <p className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full bg-black/70 px-3 py-1 text-xs text-slate-200">
+          <p className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full bg-black/70 px-3 py-1 text-xs text-white">
             {t(segs.length > 0 ? 'escolhaParaPintar' : 'crieParaPintar')}
           </p>
         )}
