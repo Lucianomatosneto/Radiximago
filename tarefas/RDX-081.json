@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "5 reaberturas seguidas passando pelo Inicio, sem recarregar, mostram os 3 planos e o 3D",
@@ -16,7 +16,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 683,
-  "evidencias": [],
+  "evidencias": [
+    "PR 683; 7 verificacoes verdes; revisao separada aprovada no sha d6b45aac; telas 2551; bancada com e sem a correcao"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -43,6 +45,11 @@
       "quando": "2026-12-23T18:10:39+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_revisao: revisao separada pedida, sha d6b45aac"
+    },
+    {
+      "quando": "2026-12-23T18:47:49+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "concluida: Integrada. Nao publicada"
     }
   ]
 }
