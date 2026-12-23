@@ -7,7 +7,6 @@ import {
   TODOS_OS_DENTES,
   alterarSegmentacao,
   apagarSegmentacao,
-  contarAreasDePintura,
   criarSegmentacao,
   listarSegmentacoes,
   alterarSegmentacaoPessoal,
@@ -25,6 +24,7 @@ import {
   type DonoPintura, type LugarDaPintura, type PinturaGuardada,
 } from '../../lib/pinturaPendente'
 import { obterSessaoAtual } from '../../lib/sessao'
+import { useAreasDePintura } from '../../lib/useAreasDePintura'
 import { agruparPorEstrutura, chaveDaEstrutura, buscarVolumeEstrutura, type VolumeEstrutura } from '../../lib/segmentacao3d'
 import Estrutura3d from './Estrutura3d'
 import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
@@ -114,8 +114,6 @@ export interface PintorHandle {
   menos(): void
   ajustarZoom(): void
 }
-
-let ultimasAreas: { ficha: number; totais: { pessoal: number; ficha: number } } | null = null
 
 function PintorSegmentacaoImpl({
   curationId,
@@ -217,18 +215,8 @@ function PintorSegmentacaoImpl({
   const [carregando, setCarregando] = useState(true)
   const [recarga, setRecarga] = useState(0)
   const [ativoId, setAtivoId] = useState<number | null>(sessaoVista?.ativoId ?? null)
-  // RDX-060: quantas estruturas ha na OUTRA area (o pintor e remontado a cada corte: comeca pelo ultimo total)
-  const [areas, setAreas] = useState(() => ultimasAreas?.ficha === curationId ? ultimasAreas.totais : null)
+  const areas = useAreasDePintura(curationId) // RDX-060
   const naOutraArea = areas ? (pessoal ? areas.ficha : areas.pessoal) : 0
-  useEffect(() => {
-    let cancelado = false
-    void contarAreasDePintura(curationId).then((totais) => {
-      if (cancelado) return
-      ultimasAreas = totais && { ficha: curationId, totais }
-      setAreas(totais)
-    })
-    return () => { cancelado = true }
-  }, [curationId])
   const [ferramenta, setFerramenta] = useState<Ferramenta>(sessaoVista?.ferramenta ?? 'pontos')
   const [apagar, setApagar] = useState(false)
   const [tamanho, setTamanho] = useState(22)
@@ -1462,11 +1450,13 @@ function PintorSegmentacaoImpl({
             <strong className="font-semibold text-ink">{t('area.fichaNumero', { numero: String(curationId) })}</strong>{' '}
             {t(pessoal ? 'area.naPessoal' : 'area.naFicha')}
           </p>
-          {naOutraArea > 0 && (
-            <p role="note" className="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-sky-800 dark:text-sky-200">
-              {t(pessoal ? 'area.temNaFicha' : 'area.temNaPessoal', { n: naOutraArea })}
-            </p>
-          )}
+          <div aria-live="polite">
+            {naOutraArea > 0 && (
+              <p role="note" className="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-sky-800 dark:text-sky-200">
+                {t(pessoal ? 'area.temNaFicha' : 'area.temNaPessoal', { n: naOutraArea })}
+              </p>
+            )}
+          </div>
         </section>
 
         <section className="space-y-1.5">

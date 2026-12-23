@@ -74,11 +74,19 @@ export async function listarSegmentacoes(curationId: number): Promise<Segmentaca
   return (await r.json()).itens as Segmentacao[]
 }
 
+export type TotaisDasAreas = { pessoal: number; ficha: number }
 /** Quantas estruturas ha em cada area de pintura do exame (RDX-060). Falhou: null, e a tela nao afirma nada. */
-export async function contarAreasDePintura(curationId: number): Promise<{ pessoal: number; ficha: number } | null> {
+export async function contarAreasDePintura(curationId: number): Promise<TotaisDasAreas | null> {
   const r = await fetchOuNulo(`${API}/segmentacoes/areas/${curationId}`, { credentials: 'include', cache: 'no-store' })
   return r?.ok ? r.json().catch(() => null) : null
 }
+const ouvintes = new Set<(ficha: number | null) => void>()
+/** avisa quando uma estrutura foi criada, renomeada, apagada ou publicada nesta pagina (null = ficha nao informada) */
+export function ouvirEstruturas(f: (ficha: number | null) => void): () => void {
+  ouvintes.add(f)
+  return () => { ouvintes.delete(f) }
+}
+const estruturasMudaram = (ficha: number | null) => ouvintes.forEach((f) => f(ficha))
 
 export async function criarSegmentacao(
   curationId: number,
@@ -92,6 +100,7 @@ export async function criarSegmentacao(
   })
   if (!r) throw new Error(SEM_CONEXAO)
   if (!r.ok) throw await erroDaResposta(r, 'Não foi possível criar a estrutura.')
+  estruturasMudaram(curationId)
   return r.json()
 }
 
@@ -107,6 +116,7 @@ export async function alterarSegmentacao(
   })
   if (!r) throw new Error(SEM_CONEXAO)
   if (!r.ok) throw await erroDaResposta(r, 'Não foi possível salvar a pintura.')
+  if (dados.nome !== undefined) estruturasMudaram(null)
   return r.json()
 }
 
@@ -114,6 +124,7 @@ export async function apagarSegmentacao(id: number): Promise<void> {
   const r = await fetchOuNulo(`${API}/segmentacoes/${id}`, { method: 'DELETE', credentials: 'include' })
   if (!r) throw new Error(SEM_CONEXAO)
   if (!r.ok) throw await erroDaResposta(r, 'Não foi possível apagar a estrutura.')
+  estruturasMudaram(null)
 }
 
 // ------------------------------------------------------------------ camada PESSOAL
@@ -138,6 +149,7 @@ export async function criarSegmentacaoPessoal(
   })
   if (!r) throw new Error(SEM_CONEXAO)
   if (!r.ok) throw await erroDaResposta(r, 'Não foi possível criar a estrutura.')
+  estruturasMudaram(curationId)
   return r.json()
 }
 
@@ -150,6 +162,7 @@ export async function alterarSegmentacaoPessoal(
   })
   if (!r) throw new Error(SEM_CONEXAO)
   if (!r.ok) throw await erroDaResposta(r, 'Não foi possível salvar a pintura.')
+  if (dados.nome !== undefined) estruturasMudaram(null)
   return r.json()
 }
 
@@ -157,6 +170,7 @@ export async function apagarSegmentacaoPessoal(id: number): Promise<void> {
   const r = await fetchOuNulo(`${API_PESSOAL}/${id}`, { method: 'DELETE', credentials: 'include' })
   if (!r) throw new Error(SEM_CONEXAO)
   if (!r.ok) throw await erroDaResposta(r, 'Não foi possível apagar a estrutura.')
+  estruturasMudaram(null)
 }
 
 /** 20/12/2026 (PR 3): o CURADOR publica a PRÓPRIA pintura pessoal no acervo
@@ -167,6 +181,7 @@ export async function publicarSegmentacaoPessoal(curationId: number, nome: strin
   })
   if (!r) throw new Error(SEM_CONEXAO)
   if (!r.ok) throw await erroDaResposta(r, 'Não foi possível publicar no acervo.')
+  estruturasMudaram(curationId)
   return r.json()
 }
 

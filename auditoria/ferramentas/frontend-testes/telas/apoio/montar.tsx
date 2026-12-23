@@ -14,8 +14,9 @@ import { esquecerSessao } from '../../../../../frontend/src/lib/sessao'
 
 export const API = 'http://api.teste' // o mesmo do vitest.config.ts (env)
 
-export function montarTela(tela: ReactElement) {
-  return render(
+/** as traducoes reais em volta da tela (tambem serve para o rerender) */
+export function comIdioma(tela: ReactElement) {
+  return (
     <NextIntlClientProvider
       locale="pt"
       messages={mensagens}
@@ -29,6 +30,7 @@ export function montarTela(tela: ReactElement) {
     </NextIntlClientProvider>
   )
 }
+export const montarTela = (tela: ReactElement) => render(comIdioma(tela))
 
 /** Resposta inventada: corpo (JSON) e codigo HTTP (200 se nao disser). */
 export interface RespostaFalsa {
