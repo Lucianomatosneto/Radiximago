@@ -1,0 +1,27 @@
+{
+  "id": "RDX-065",
+  "titulo": "Pintura: medir por que o salvamento chega a demorar 16 s",
+  "descricao": "Separado da RDX-062. Suspeita: a carga dos cortes disputa a rede com o salvamento. Medir antes de mudar.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "causa medida; se for a rede, o envio da pintura passa na frente"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T01:22:07+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
