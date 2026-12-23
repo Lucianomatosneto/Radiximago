@@ -3048,11 +3048,13 @@
     "propagar": {
       "botao": "Spread ±2 slices",
       "propagando": "Spreading…",
-      "dica": "Takes this structure to the 2 neighboring slices on each side (re-grown with GrowCut on each slice's image). Review each slice afterwards.",
+      "dica": "Takes this structure to the 2 neighboring slices on each side, following the edge on each slice's image. Review each slice afterwards.",
       "faltaEstrutura": "Select the structure you want to propagate (click its name in the list) before propagating.",
       "faltaMascara": "Paint the structure on this slice before spreading.",
       "feito": "Structure spread to {n} neighboring slice(s). Review each one.",
-      "nada": "Nothing to spread (neighbors already have the structure or came out empty)."
+      "nada": "Nothing to spread (neighbors already have the structure or came out empty).",
+      "feitoAteOFim": "Structure spread to {n} neighboring slice(s), up to where it ends. Review each one.",
+      "acabou": "The structure does not appear on the neighboring slices. Nothing was spread."
     },
     "versoes": {
       "abrir": "Previous versions",

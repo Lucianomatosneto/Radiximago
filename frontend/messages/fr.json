@@ -3048,11 +3048,13 @@
     "propagar": {
       "botao": "Propager ±2 coupes",
       "propagando": "Propagation…",
-      "dica": "Porte cette structure sur les 2 coupes voisines de chaque côté (recréée avec GrowCut sur l’image de chaque coupe). Revoyez chaque coupe ensuite.",
+      "dica": "Porte cette structure sur les 2 coupes voisines de chaque côté, en suivant le bord sur l’image de chacune. Revoyez chaque coupe ensuite.",
       "faltaEstrutura": "Sélectionnez la structure à propager (cliquez sur son nom dans la liste) avant de propager.",
       "faltaMascara": "Peignez la structure sur cette coupe avant de propager.",
       "feito": "Structure propagée sur {n} coupe(s) voisine(s). Revoyez chacune.",
-      "nada": "Rien à propager (les voisines ont déjà la structure ou sont vides)."
+      "nada": "Rien à propager (les voisines ont déjà la structure ou sont vides).",
+      "feitoAteOFim": "Structure propagée sur {n} coupe(s) voisine(s), jusqu’à sa fin. Revoyez chacune.",
+      "acabou": "La structure n’apparaît pas sur les coupes voisines. Rien n’a été propagé."
     },
     "versoes": {
       "abrir": "Versions précédentes",

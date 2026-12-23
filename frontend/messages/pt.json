@@ -3048,11 +3048,13 @@
     "propagar": {
       "botao": "Propagar ±2 cortes",
       "propagando": "Propagando…",
-      "dica": "Leva esta estrutura para os 2 cortes vizinhos de cada lado (recria com GrowCut na imagem de cada corte). Revise cada corte depois.",
+      "dica": "Leva esta estrutura para os 2 cortes vizinhos de cada lado, acompanhando a borda na imagem de cada um. Revise cada corte depois.",
       "faltaEstrutura": "Selecione a estrutura que você quer propagar (clique no nome dela na lista) antes de propagar.",
       "faltaMascara": "Pinte a estrutura neste corte antes de propagar.",
       "feito": "Estrutura propagada para {n} corte(s) vizinho(s). Revise cada um.",
-      "nada": "Nada a propagar (vizinhos já têm a estrutura ou ficaram vazios)."
+      "nada": "Nada a propagar (vizinhos já têm a estrutura ou ficaram vazios).",
+      "feitoAteOFim": "Estrutura propagada para {n} corte(s) vizinho(s), até onde ela termina. Revise cada um.",
+      "acabou": "A estrutura não aparece nos cortes vizinhos. Nada foi propagado."
     },
     "versoes": {
       "abrir": "Versões anteriores",
