@@ -617,7 +617,9 @@ function PintorSegmentacaoImpl({
     const c = document.createElement('canvas')
     c.width = w
     c.height = h
-    const ctx = c.getContext('2d')!
+    // na memoria comum: na da placa de video, ler de volta para gravar espera a
+    // vez dela, e a tela para a cada traco salvo (RDX-031)
+    const ctx = c.getContext('2d', { willReadFrequently: true })!
     const img = ctx.createImageData(w, h)
     for (let i = 0; i < m.length; i++) {
       if (!m[i]) continue

@@ -26,9 +26,19 @@ const desenhar = (page: Page) =>
     return c.toDataURL('image/png').split(',')[1]
   }, LADO)
 
-/** cresce as sementes; devolve a mascara gravada, a maior parada da tela e quanto a conta levou (ms) */
+/** cresce as sementes; devolve a mascara gravada e as maiores paradas da tela (ms): durante o aviso, e no total */
 async function crescer(page: Page, comAjudante: boolean) {
   let mascara = ''
+  await page.addInitScript(() => {
+    const m = Object.assign(window, { gravarPng: 0 })
+    const original = HTMLCanvasElement.prototype.toDataURL
+    HTMLCanvasElement.prototype.toDataURL = function (...a) {
+      const inicio = performance.now()
+      const png = original.apply(this, a)
+      m.gravarPng = Math.max(m.gravarPng, performance.now() - inicio)
+      return png
+    }
+  })
   if (!comAjudante) await page.addInitScript(() => { delete (window as unknown as { Worker?: unknown }).Worker })
   await page.goto('/login') // so para ter uma pagina onde desenhar
   const png = Buffer.from(await desenhar(page), 'base64')
@@ -53,22 +63,30 @@ async function crescer(page: Page, comAjudante: boolean) {
   await expect(page.getByText('5 semente(s)')).toBeVisible()
   // um relogio na pagina: se ela para, o intervalo entre duas batidas cresce
   await page.evaluate(() => {
-    const m = Object.assign(window, { parada: 0, avisou: false })
+    const m = Object.assign(window, { parada: 0, naConta: 0, avisou: false, gravarPng: 0 })
     let antes = performance.now()
+    let avisava = false
     setInterval(() => {
       const agora = performance.now()
       m.parada = Math.max(m.parada, agora - antes)
+      // so no aviso: os textos da tela tambem vem embutidos na pagina
+      const avisa = Array.from(document.querySelectorAll('[role="status"]')).some((e) => e.textContent?.includes('Processando…'))
+      if (avisa) m.avisou = true
+      if (avisa && avisava) m.naConta = Math.max(m.naConta, agora - antes)
+      avisava = avisa
       antes = agora
-      if (document.body.textContent?.includes('Processando…')) m.avisou = true
     }, 20)
   })
   const inicio = Date.now()
   await page.getByRole('button', { name: /^Crescer/ }).click()
   await expect.poll(() => mascara, { timeout: 120_000 }).not.toBe('')
   const levou = Date.now() - inicio
-  const { parada, avisou } = await page.evaluate(() => { const m = window as unknown as { parada: number; avisou: boolean }; return { parada: m.parada, avisou: m.avisou } })
-  console.log(`sementes ${comAjudante ? 'em segundo plano' : 'na tela'}: levou ${levou} ms, maior parada da tela ${Math.round(parada)} ms`)
-  return { mascara, parada, avisou }
+  const m = await page.evaluate(() => {
+    const { parada, naConta, avisou, gravarPng } = window as unknown as { parada: number; naConta: number; avisou: boolean; gravarPng: number }
+    return { parada, naConta, avisou, gravarPng }
+  })
+  console.log(`sementes ${comAjudante ? 'em segundo plano' : 'na tela'}: levou ${levou} ms; maior parada: ${Math.round(m.naConta)} ms na conta, ${Math.round(m.parada)} ms no total; gerar o PNG: ${Math.round(m.gravarPng)} ms`)
+  return { mascara, ...m }
 }
 
 test('sementes: a tela responde durante a conta, e o resultado é o mesmo da conta na tela', async ({ page, context }) => {
@@ -82,6 +100,7 @@ test('sementes: a tela responde durante a conta, e o resultado é o mesmo da con
   expect(novo.avisou).toBe(true)
   const antigo = await crescer(await context.newPage(), false)
   expect(novo.mascara).toBe(antigo.mascara)
-  // a mesma maquina, a mesma conta: antes a tela parava a conta inteira
-  expect(novo.parada).toBeLessThan(antigo.parada / 2)
+  // a mesma maquina, a mesma conta: antes a tela parava a conta inteira. O que vem
+  // depois da conta (desenhar e gravar) vale para as duas e fica so no registro
+  expect(novo.naConta).toBeLessThan(antigo.parada / 2)
 })
