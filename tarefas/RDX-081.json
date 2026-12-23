@@ -5,15 +5,15 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "5 reaberturas seguidas passando pelo Inicio, sem recarregar, mostram os 3 planos e o 3D",
     "teste que falha sem a correcao"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Workstation 2026-12-23 04h",
+  "reservada_em": "2026-12-23T17:49:32+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -28,6 +28,11 @@
       "quando": "2026-12-23T15:28:04+00:00",
       "quem": "Acompanhamento com o Luciano 23/12",
       "o_que": "planejada: relatorio de teste enviado pelo Luciano; causa conferida no codigo onde indicado"
+    },
+    {
+      "quando": "2026-12-23T17:49:32+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
