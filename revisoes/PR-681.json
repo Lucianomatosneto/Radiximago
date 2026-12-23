@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 681,
+    "sha": "9713e771202edbb3444d3cfcf5b7500e4c85d38c",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 681)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Na bancada com o motor real, 'Apagar todas' zerou as medidas (distância nos 3 quadros e uma área) e os 40 desenhos de linhas e escala do axial continuaram; na base caem para 0. Filtrar por exame é um acréscimo pequeno e coerente com a lista da tela.",
+      "arquitetura": "Lido cena.ts: medidasDoExame() reúne o filtro que já existia em avisarMedidas(), então a lista mostrada e o que é apagado são sempre o mesmo conjunto; sem dependência nova.",
+      "seguranca": "Lido o diff: só memória do navegador, sem rede, permissão, dado pessoal ou arquivo DICOM; pinturas não são tocadas.",
+      "desempenho": "Por leitura, não medido: percorre a lista de anotações uma vez e remove uma a uma, custo irrelevante para a quantidade de medidas.",
+      "qualidade": "Código curto e claro; npx tsc --noEmit sem erros; README da Workstation atualizado de acordo com o comportamento.",
+      "testes": "estacao-cena.test.ts 55 de 55; com o cena.ts da base falha 1 (a linha de referência some). apagar-todas.spec.ts passa no PR e falha na base (esperado 40, recebido 0). A suíte completa não foi rodada nesta revisão.",
+      "regressoes": "Na bancada: desfazer devolve todas de uma vez, refazer apaga de novo; arrastar, clicar e girar as linhas depois de apagar leva aos mesmos cortes que sem apagar; régua e seta pela metade saem e medir de novo funciona, igual à base."
+    },
+    "achados": [
+      "Menor, já existia na base: apagar todas com uma medida pela metade a põe no histórico; o 1º desfazer não muda nada na tela e o 2º traz também a medida incompleta. Sugestão: chamar cancelarMedidaPendente() no início de apagarMedidas(), em tarefa própria.",
+      "Menor, por leitura: em exame sem FrameOfReferenceUID o filtro por exame não atua, e a lista e o 'Apagar todas' abrangem as medidas de todos os exames da página, como antes. Não ensaiado com exame real desse tipo."
+    ],
+    "quando": "2026-12-23T16:25:16+00:00"
+  }
+]
