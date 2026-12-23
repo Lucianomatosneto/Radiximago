@@ -1,0 +1,29 @@
+[
+  {
+    "pr": 687,
+    "sha": "fb71916d0af8129a3a913c2f2e69dd4d81c3358e",
+    "autor": "Rodada Radix 2026-12-23 17h",
+    "revisor": "Agente revisor separado do PR 687 (1a revisao)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Reabrir traz as mesmas medidas com nome e autor (motor real), mas falha na medida feita durante o carregamento e no numero do corte em serie inclinada.",
+      "arquitetura": "Segue a organizacao atual; reaproveita a portaria de calibracao.py e abrir_vaga; falta coordenar a troca de medidas com o historico de desfazer do motor.",
+      "seguranca": "No servidor cada um le e grava so as suas (401, 403 e 404 conferidos); no navegador ha mistura entre pessoas que usam a mesma pagina sem recarregar.",
+      "desempenho": "150 medidas: um arraste gerou 1 gravacao; abrir e olhar nao grava; repeticao de 409 tem limite.",
+      "qualidade": "Codigo claro; faltam limite de tempo no pedido e mensagem correta quando a sessao cai sem nada pendente.",
+      "testes": "De 7 partes retiradas, 3 nao fazem teste falhar: troca de pessoa, esvaziar o historico e fechar o caderno.",
+      "regressoes": "Servidor 1817, telas 2591, tsc e 15 testes de motor real passam; a medida feita durante o carregamento antes ficava na memoria e agora se perde ao reabrir."
+    },
+    "achados": [
+      "GRAVE: medidas de uma pessoa aparecem e podem ser gravadas na conta de outra na mesma pagina",
+      "GRAVE: apagar, usar versao anterior e Ctrl+Z duplica a medida e trava a gravacao",
+      "GRAVE: medida feita com o volume carregando nao e gravada e a tela diz salvas",
+      "MEDIO: serie inclinada nao mostra o numero do corte",
+      "MEDIO: teste da troca de pessoa passa sem a protecao",
+      "MENOR: pedido sem limite de tempo",
+      "MENOR: mensagem errada com sessao caida",
+      "MENOR: keepalive conta caracteres; lista que chega no meio do desenho; Sair nao espera a gravacao"
+    ],
+    "quando": "2026-12-23T22:17:08+00:00"
+  }
+]
