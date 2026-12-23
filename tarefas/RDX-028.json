@@ -5,13 +5,13 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "desenhar a borda preenche o miolo; volume confere no exame sintetico em ate 2%"
   ],
   "responsavel": "Rodada Workstation 2026-12-23 04h",
-  "reservada_em": "2026-12-23T13:59:49+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 676,
@@ -47,6 +47,11 @@
       "quando": "2026-12-23T13:59:49+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_desenvolvimento: corrigido apos a revisao: bancada espera ate 60 s a Estacao sair da tela e anota quanto levou; README diz que 2% e a precisao da ferramenta; nova revisao pedida, sha 7fe5915d"
+    },
+    {
+      "quando": "2026-12-23T13:59:51+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_testes: corrigido apos a revisao: bancada espera ate 60 s a Estacao sair da tela e anota quanto levou; README diz que 2% e a precisao da ferramenta; nova revisao pedida, sha 7fe5915d"
     }
   ]
 }
