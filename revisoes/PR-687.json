@@ -48,5 +48,28 @@
       "MENORES por leitura: caderno sem dono se tudo falhar na 1a abertura; Sair espera sem mostrar; arraste no instante da troca"
     ],
     "quando": "2026-12-23T23:03:02+00:00"
+  },
+  {
+    "pr": 687,
+    "sha": "41b4a9025f9f7aabab297babf388126113c97195",
+    "autor": "Rodada Radix 2026-12-23 17h",
+    "revisor": "Agente revisor separado do PR 687 (3a revisao)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Reabrir traz as mesmas medidas, com nome, corte e autor; voltam tambem o texto da seta e o corte certo na serie inclinada (motor real).",
+      "arquitetura": "A troca da lista passa por um so lugar (trocarMedidas) e o corte usa a mesma conta do motor.",
+      "seguranca": "backend sem mudanca desde a 1a revisao, que conferiu 401, 403 e 404; troca de pessoa passa no motor real e a resposta atrasada tem teste.",
+      "desempenho": "A nova tentativa de 300 ms so existe com lista esperando e para ao fechar; reabrir nao gravou em tres inclinacoes.",
+      "qualidade": "A seta a espera do texto e tratada como desenho em andamento; historico nao e esvaziado com grupo aberto.",
+      "testes": "Retirar a guarda da resposta atrasada ou a espera do texto derruba 1 teste cada; ha testes de motor real para os casos corrigidos.",
+      "regressoes": "Telas 2603 em 160 arquivos, tsc e 15 testes existentes de motor real passaram."
+    },
+    "achados": [
+      "Observacao: Ctrl+Z nao desfaz a edicao do texto da seta (ja era assim)",
+      "Observacao: Sem texto ao editar uma seta apaga o texto dela (ja era assim)",
+      "Observacao: caderno sem dono se /medidas e /auth/me falham na primeira abertura; tarefa propria",
+      "Observacao: Sair espera ate 4 s sem mostrar nada"
+    ],
+    "quando": "2026-12-23T23:46:22+00:00"
   }
 ]
