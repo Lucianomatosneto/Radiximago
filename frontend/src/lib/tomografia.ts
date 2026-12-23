@@ -211,6 +211,7 @@ export function exportarMarcacoesTc(
       colunas: g.colunas,
       espacamento_mm: g.espacamento_mm,
       medida_duvidosa: campoDuvidosoCm(g) > 0,
+      escala_calibrada: g.calibrado ?? null, // null = nao se sabe
     },
     marcacoes: saida,
     medidas: medidas.map((m) => {

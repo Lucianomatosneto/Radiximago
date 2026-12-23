@@ -60,7 +60,9 @@ describe('exportar as marcacoes da tomografia', () => {
     expect(doc.versao).toBe(1)
     expect(doc.finalidade).toMatch(/ensino e pesquisa/)
     expect(doc.finalidade).toMatch(/não é laudo/)
-    expect(doc.exame).toEqual({ referencia: 55, cortes: 200, linhas: 400, colunas: 500, espacamento_mm: [0.5, 0.3, 0.25], medida_duvidosa: false })
+    expect(doc.exame).toEqual({ referencia: 55, cortes: 200, linhas: 400, colunas: 500, espacamento_mm: [0.5, 0.3, 0.25], medida_duvidosa: false, escala_calibrada: null })
+    // N1-04: quem usa os mm na pesquisa precisa saber se a escala foi confirmada
+    expect([true, false].map((calibrado) => exportarMarcacoesTc(55, { ...GEO, calibrado }, []).exame.escala_calibrada)).toEqual([true, false])
     expect(doc.marcacoes.map((m) => m.id)).toEqual(['m1', 'm2'])
   })
 

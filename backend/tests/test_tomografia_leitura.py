@@ -19,8 +19,9 @@ import pytest
 from PIL import Image
 
 from app.modules.curations import StatusCuradoria
+from app.modules.reconstrucao import fonte
 from app.modules.users import UserRole
-from tests.test_reconstrucao_api import _cab
+from tests.test_reconstrucao_api import SERIE, _cab
 from tests.test_reconstrucao_api import orthanc_falso  # noqa: F401 - fixture
 
 MARCA = {"id": "m1", "tipo": "oval", "x": 0.4, "y": 0.2, "largura": 0.2, "altura": 0.2, "plano": "axial", "corte": 20}
@@ -57,6 +58,18 @@ def test_quem_estuda_ve_a_geometria_e_o_corte(client, criar_usuario, ficha_tc, o
     img = np.array(Image.open(io.BytesIO(r.content)))
     assert img.shape == (60, 70)
     assert img[20, 35] > 200
+
+
+def test_a_leitura_sabe_se_a_escala_foi_confirmada(client, criar_usuario, ficha_tc, orthanc_falso, monkeypatch):  # noqa: F811
+    # N1-04: a regua da leitura marca "nao calibrado" por esta resposta
+    cab = _cab(client, criar_usuario, UserRole.estudante)
+    calibradas = {}
+    monkeypatch.setattr(fonte, "buscar_calibracao", calibradas.get)
+    assert _geo(client, cab, ficha_tc).json()["calibrado"] is False
+    calibradas[SERIE] = 0.8
+    assert _geo(client, cab, ficha_tc).json()["calibrado"] is True
+    calibradas.clear()
+    assert _geo(client, cab, ficha_tc).json()["calibrado"] is False
 
 
 def test_ficha_nao_aprovada_404(client, criar_usuario, ficha_tc, orthanc_falso, db):  # noqa: F811
