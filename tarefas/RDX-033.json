@@ -5,16 +5,16 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [
     "RDX-023"
   ],
   "criterios": [
     "o usuario define qual reconstrucao abre; sem escolha, nao abre a de curva errada"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Workstation 2026-12-23 04h",
+  "reservada_em": "2026-12-23T17:06:16+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -29,6 +29,11 @@
       "quando": "2026-12-22T20:02:00+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "planejada: arquivo WORKSTATION-2.md enviado pelo Luciano em 22/12"
+    },
+    {
+      "quando": "2026-12-23T17:06:16+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
