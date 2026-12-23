@@ -19,5 +19,27 @@
       "Nao verificado: suite completa e cookie em navegador real."
     ],
     "quando": "2026-12-23T13:19:01+00:00"
+  },
+  {
+    "pr": 677,
+    "sha": "eac55186ad8e75582f98e9ef8fdd618e0e8826d7",
+    "autor": "Coordenadora 23/12",
+    "revisor": "Agente revisor separado (PR 677)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Teste de foco igual a revisao anterior (30 de 30); os dois limites de tempo estao fora do texto da tarefa, mas declarados e destravam a integracao.",
+      "arquitetura": "Leu o diff contra a base (4 arquivos); uma funcao evita repetir o limite.",
+      "seguranca": "So testes e um comentario.",
+      "desempenho": "O sistema nao muda; o teste so demora mais se a saida demorar.",
+      "qualidade": "Claro, mas os comentarios afirmam mais do que esta provado sobre a causa.",
+      "testes": "Com a correcao do RDX-025 desfeita o teste das 20 reaberturas falha; com a navegacao presa de proposito o limite de 30 s reprova; propagar 17 de 17.",
+      "regressoes": "Nenhum codigo executavel do sistema mudou; 7 verificacoes verdes."
+    },
+    "achados": [
+      "Causa da saida acima de 5 s nao provada: 59 saidas medidas aqui, a maior 0,93 s; investigar em tarefa propria.",
+      "5 de 11 execucoes no GitHub tiveram essa falha, todas em maquinas lentas.",
+      "Propagar estrutura grande ja mediu 4,5 s no GitHub: a folga ate 8 s e menor do que o comentario sugere."
+    ],
+    "quando": "2026-12-23T14:21:42+00:00"
   }
 ]
