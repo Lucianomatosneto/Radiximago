@@ -21,5 +21,28 @@
       "As telas que usam toLocaleString direto seguem o fuso do navegador; conferido por leitura, não tela a tela."
     ],
     "quando": "2026-12-23T18:37:16+00:00"
+  },
+  {
+    "pr": 684,
+    "sha": "6f3fe1e12638ef7d1bc215a5158ed0170901ae37",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 684)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atende: na bancada, telas em UTC e navegador em São Paulo e em Tóquio, o 'Salvo às' saiu na hora do navegador (2 de 2); sem fuso reconhecido, o Chrome real mostrou 'Salvo às 18:47', a hora UTC do servidor, e não mais a chave do texto.",
+      "arquitetura": "FusoDoNavegador é um provedor do next-intl dentro do que já existia em app/layout.tsx; li o IntlProvider instalado e ele herda mensagens, formatos e cache do provedor de fora; nada repetido.",
+      "seguranca": "Li o diff inteiro: só telas, testes e texto; não há acesso novo nem dado enviado, e o fuso fica no navegador.",
+      "desempenho": "Lido no código, sem medição: uma atualização a mais logo após a montagem e a criação de dois formatadores para conferir o fuso, sem consulta nova.",
+      "qualidade": "fusoDaqui agora confere se o fuso é aceito e devolve null se for recusado ou vazio, ficando o do servidor; curto e comentado; tsc sem erros.",
+      "testes": "Vitest 5 de 5; com o componente da versão anterior o caso Etc/Unknown falha, e com o componente anulado, na revisão de 669d7c4b, falharam 2 de 3 no Vitest e 2 de 2 na bancada; o caso vazio já passava antes e só protege o comportamento.",
+      "regressoes": "A regressão apontada em 669d7c4b foi corrigida; a troca entre os 4 idiomas sem recarregar e sem remontar foi testada em 669d7c4b e não repetida, pois o provedor recebe os mesmos parâmetros."
+    },
+    "achados": [
+      "Limite aceito: em computador sem fuso reconhecido, a hora aparece em UTC, sem aviso, como era antes do PR.",
+      "Menor, anterior ao PR: DadosPaciente.tsx calcula 'hoje' em UTC (toISOString) para o limite da data de nascimento; no Brasil, depois das 21h, aceita o dia seguinte.",
+      "Menor, anterior ao PR: prancha.py, prancha_cortes.py e segunda_opiniao.py escrevem a data pelo relógio do servidor; com ele em UTC, depois das 21h no Brasil sai o dia seguinte. Lido no código, não executado.",
+      "As telas que usam toLocaleString direto seguem o fuso do navegador; conferido por leitura, não tela a tela."
+    ],
+    "quando": "2026-12-23T18:47:41+00:00"
   }
 ]
