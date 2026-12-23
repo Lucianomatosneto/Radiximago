@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "qualidade",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "passa em 30 repeticoes seguidas"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Coordenadora 23/12",
+  "reservada_em": "2026-12-23T13:12:30+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-23T13:12:28+00:00",
       "quem": "Coordenadora 23/12",
       "o_que": "planejada: trabalho aqui em paralelo a rodada da Workstation"
+    },
+    {
+      "quando": "2026-12-23T13:12:30+00:00",
+      "quem": "Coordenadora 23/12",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
