@@ -1,0 +1,28 @@
+{
+  "id": "RDX-086",
+  "titulo": "Pintura: dar nome livre a estrutura",
+  "descricao": "Teste do Luciano na tela (Chrome, 23/12, 12h02 a 12h17). Ao criar so ha tipos prontos e o numero do dente; nao foi possivel criar 'Teste 194'. O banco e a API ja guardam nome (60 letras) e a API da area pessoal ja aceita alterar: falta o campo na tela. Avisar para nao escrever dado de paciente.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "criar e renomear estrutura com nome livre, na area pessoal e na ficha",
+    "textos nos 4 idiomas"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T15:28:25+00:00",
+      "quem": "Acompanhamento com o Luciano 23/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
