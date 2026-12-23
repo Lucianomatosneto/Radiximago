@@ -9,7 +9,7 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PintorSegmentacao from '../../../../frontend/src/components/segmentacao/PintorSegmentacao'
-import { conferirPendentes, esquecerPendentesDaMemoria, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo } from '../../../../frontend/src/lib/pinturaPendente'
+import { conferirPendentes, desistirDaPintura, esquecerPendentesDaMemoria, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo } from '../../../../frontend/src/lib/pinturaPendente'
 import AvisoPinturaPendente from '../../../../frontend/src/components/AvisoPinturaPendente'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
@@ -938,27 +938,62 @@ describe('estrutura sendo criada e estado do salvamento', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Quebrou.')
   })
 
-  it('lista pedida antes da criação chega depois dela: a nova continua na tela e selecionada', async () => {
+  it('com a lista de estruturas ainda carregando, não cria nem pinta', async () => {
+    const g: number[] = []
+    ligarServidor({ 'GET /segmentacoes/ficha/1': { corpo: { itens: [estrutura(1, 'Osso')] } }, ...gravacoes([1], g) })
+    listas = []
+    montar()
+    await waitFor(() => expect(listas).toHaveLength(1))
+    await screen.findByRole('img', { name: 'Radiografia para pintar estruturas' })
+    expect((screen.getByRole('button', { name: /^\+ Criar/ }) as HTMLButtonElement).disabled).toBe(true)
+    const presas = listas
+    listas = null
+    await act(async () => presas.forEach((f) => f()))
+    const camada = await pronto()
+    expect((screen.getByRole('button', { name: /^\+ Criar/ }) as HTMLButtonElement).disabled).toBe(false)
+    // recarrega (outra pessoa mudou) com a lista presa: o traco de agora sumiria quando ela chegasse
+    listas = []
+    await act(async () => desistirDaPintura({ usuario: 3, ficha: 1, camada: 'ficha', id: 99 }))
+    await waitFor(() => expect(listas).toHaveLength(1))
+    pincelada(camada, 5, 5)
+    await agir()
+    expect(g).toEqual([])
+    const outras = listas
+    listas = null
+    await act(async () => outras.forEach((f) => f()))
+    await agir(100)
+    pincelada(camada, 5, 5)
+    await waitFor(() => expect(g).toEqual([1]))
+  })
+
+  it.each(['antes', 'depois'])('a lista recarrega durante a criação e chega %s da resposta: a nova aparece uma vez e fica selecionada', async (quando) => {
     const g: number[] = []
     let criada = false
+    let responder = () => {}
     ligarServidor({
       'GET /segmentacoes/ficha/1': () => ({ corpo: { itens: [...(criada ? [estrutura(8, 'Dente')] : []), estrutura(1, 'Osso')] } }),
       'POST /segmentacoes/ficha/1': () => { criada = true; return { corpo: estrutura(8, 'Dente') } },
       ...gravacoes([1, 8], g),
     })
-    const presas: (() => void)[] = []
     const direto = globalThis.fetch
     vi.stubGlobal('fetch', async (u: string, i?: RequestInit) => {
-      const r = await direto(u, i)
-      if (!criada && String(u).includes('/segmentacoes/ficha/1')) await new Promise<void>((ok) => presas.push(ok))
-      return r
+      if (i?.method !== 'POST') return direto(u, i)
+      const r = quando === 'antes' ? await direto(u, i) : null // o servidor criou, a resposta demora
+      await new Promise<void>((ok) => { responder = ok })
+      return r ?? direto(u, i)
     })
-    montar()
-    await waitFor(() => expect(presas).toHaveLength(1))
-    await clicarCriar()
-    await act(async () => presas.splice(0).forEach((f) => f()))
-    const camada = await pronto()
+    const camada = await abrir()
+    fireEvent.click(screen.getByRole('button', { name: /^\+ Criar/ }))
+    await agir()
+    if (quando === 'depois') listas = []
+    await act(async () => desistirDaPintura({ usuario: 3, ficha: 1, camada: 'ficha', id: 99 }))
     await agir(100)
+    await act(async () => responder())
+    await agir(100)
+    const presas = listas ?? []
+    listas = null
+    await act(async () => presas.forEach((f) => f()))
+    await agir(150)
     expect(screen.getAllByTitle('Pintar esta estrutura')).toHaveLength(2)
     pincelada(camada, 5, 5)
     await waitFor(() => expect(g).toEqual([8]))
@@ -975,6 +1010,9 @@ describe('estrutura sendo criada e estado do salvamento', () => {
     const camada = await abrir()
     pincelada(camada, 5, 5)
     await screen.findByText(/Escolha ao lado/)
+    // outra recarga antes da escolha tambem nao escolhe por ela
+    await act(async () => desistirDaPintura({ usuario: 3, ficha: 1, camada: 'ficha', id: 99 }))
+    await agir(150)
     pincelada(camada, 20, 5)
     await agir(150)
     expect(g).toEqual([])

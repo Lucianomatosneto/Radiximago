@@ -280,6 +280,9 @@ function PintorSegmentacaoImpl({
   const confirmadas = useRef(new Map<number, string>())
   const versoes = useRef(new Map<number, string | null>())
   const contadorNaCarga = useRef(0)
+  // o painel rola: sem isto, a falha podia ficar abaixo da parte visivel
+  const erroRef = useRef<HTMLParagraphElement>(null)
+  useEffect(() => { if (erro) erroRef.current?.scrollIntoView?.({ block: 'nearest' }) }, [erro])
   const [, redesenhar] = useReducer((n: number) => n + 1, 0)
   useEffect(() => ouvirPintura(redesenhar), [])
   useEffect(() => ouvirMudouNoServidor(recarregar), [])
@@ -294,6 +297,7 @@ function PintorSegmentacaoImpl({
   const [conflitos, setConflitos] = useState<(PinturaGuardada & { nome: string })[]>([])
   // recarregando depois de uma escolha: pintar agora seria sobre a versao velha
   const travado = useRef(false)
+  const jaAbriu = useRef(false)
   const recarregarAoSoltar = useRef(false)
   const soltarSaida = useRef<(() => void) | null>(null)
   useEffect(() => () => soltarSaida.current?.(), [])
@@ -516,10 +520,12 @@ function PintorSegmentacaoImpl({
         itens.forEach((s) => desenhar(s.id)) // recarga: as folhas ja existem
         // trocou de corte: a MESMA estrutura (pelo nome), se ela existir aqui. Se
         // nao existir, nenhuma: escolher outra faria pintar na estrutura errada
+        const primeira = !jaAbriu.current
+        jaAbriu.current = true
         setAtivoId((atual) => {
           if (itens.some((s) => s.id === atual)) return atual // ha nomes repetidos: a selecionada vale
           const antes = todas.find((s) => s.id === atual)
-          if (atual === null) return itens[itens.length - 1]?.id ?? null // acabou de abrir
+          if (atual === null) return primeira ? itens[itens.length - 1]?.id ?? null : null
           if (!antes) return null // foi apagada em outro lugar
           return itens.find((s) => chaveDaEstrutura(s.nome) === chaveDaEstrutura(antes.nome))?.id ?? atual
         })
@@ -622,9 +628,9 @@ function PintorSegmentacaoImpl({
     recarregar()
   }
 
-  /** com pergunta aberta (ou recarregando), pintar perderia uma das versoes */
+  /** com pergunta aberta ou a lista a caminho, pintar perderia uma das versoes */
   function podePintar(id: number | null): id is number {
-    if (id === null || travado.current || criando) return false
+    if (id === null || travado.current || criando || carregando) return false
     if (!conflitos.some((g) => g.id === id)) return true
     setAviso(t('pendente.escolha'))
     return false
@@ -1405,6 +1411,11 @@ function PintorSegmentacaoImpl({
             </button>
           </div>
         )}
+        {carregando && !criando && src && (
+          <p className="pointer-events-none absolute inset-x-0 top-3 z-10 mx-auto w-fit rounded-full bg-black/70 px-3 py-1 text-xs text-white">
+            {t('carregando')}
+          </p>
+        )}
         {criando && (
           <p role="status" className="pointer-events-none absolute inset-x-0 top-3 z-10 mx-auto w-fit rounded-full bg-sky-700 px-3 py-1 text-xs font-semibold text-white">
             {t('criandoEstrutura')}
@@ -1462,7 +1473,7 @@ function PintorSegmentacaoImpl({
           <button
             type="button"
             onClick={() => criar()}
-            disabled={criando || !tam}
+            disabled={criando || carregando || !tam}
             className="w-full rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
           >
             + {t('criar', { nome: nomeSugerido(tipoNovo, denteNovo) })}
@@ -1659,7 +1670,7 @@ function PintorSegmentacaoImpl({
                       <button
                         type="button"
                         onClick={() => criar({ nome: g.nome, dente: g.dente, cor: g.cor })}
-                        disabled={criando || !tam}
+                        disabled={criando || carregando || !tam}
                         className={`${chip(false)} !px-1.5 !py-0.5 disabled:opacity-40`}
                         title={t('tres.continuarDica', { nome: g.nome })}
                         aria-label={t('tres.continuarDica', { nome: g.nome })}
@@ -1825,7 +1836,7 @@ function PintorSegmentacaoImpl({
           </div>
         ))}
         {erro && (
-          <p role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-2 py-1 text-red-700 dark:text-red-200">
+          <p ref={erroRef} role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-2 py-1 text-red-700 dark:text-red-200">
             {erro}
           </p>
         )}
