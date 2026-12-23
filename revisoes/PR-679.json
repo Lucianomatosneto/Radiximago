@@ -1,0 +1,22 @@
+[
+  {
+    "pr": 679,
+    "sha": "52e06ab16d73bf031871927984ce7d79ecd8d6f5",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 679)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Desde 2a9184f4 só entraram a junção com redesign-ui e um teste; o código do produto deste PR é o mesmo. Lá a bancada passou 10 de 10, com parada máxima da tela de 71 a 150 ms contra 3,7 a 5,3 s e máscara igual; não a repeti neste sha.",
+      "arquitetura": "Junção conferida com git show --remerge-diff e git diff: contém a redesign-ui atual (218ef1a2), não há conflito restante, e pintura-propagar.test.ts ficou idêntico ao de lá.",
+      "seguranca": "Nenhum arquivo do produto deste PR mudou desde 2a9184f4; a leitura do ajudante e da CSP, e o carregamento sem erro na bancada, são das revisões anteriores.",
+      "desempenho": "growCut e o ajudante não mudaram desde 2feb1343, onde medi 34 a 669 ms contra 1119 a 5916 ms da versão de redesign-ui em 400x400.",
+      "qualidade": "Lido o commit da junção: além do conflito resolvido, só acrescenta o teste do desfazer; tsc --noEmit passou neste sha.",
+      "testes": "4 arquivos pertinentes: 152 testes passam. O teste novo do desfazer falha quando tiro a trava (o ponto some durante a conta) e passa com ela; também confere que o desfazer volta depois.",
+      "regressoes": "PintorSegmentacao.tsx e pinturaAlgoritmos.ts não mudaram com a junção. A comparação de growCut (2500 casos e 3 imagens, sem diferença) e meus testes de troca, apagar, desfazer e releitura são de 2feb1343 e não foram repetidos."
+    },
+    "achados": [
+      "Menor, só por leitura: durante a conta, escolher uma versão anterior da pintura é ignorado sem outro aviso além do 'Processando'."
+    ],
+    "quando": "2026-12-23T15:10:36+00:00"
+  }
+]
