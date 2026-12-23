@@ -1,0 +1,28 @@
+{
+  "id": "RDX-084",
+  "titulo": "Volume com filtro: segunda conta ainda passa de 2 s na producao",
+  "descricao": "Teste do Luciano na tela (Chrome, 23/12, 12h02 a 12h17). 1a conta 21,1 s; 2a 4,4 s; 3a 3,8 s; 4a 2,6 s, do clique em Aplicar ao volume ate o resultado. No ensaio da RDX-026 a repeticao levou 0,3 s. Segundo o relatorio, cerca de metade do tempo passou antes de aparecer 'calculando'. Medir cada etapa (salvar antes, rede, servidor, tela) antes de mudar.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "segunda conta em ate 2 s, medida na tela",
+    "tempo de cada etapa registrado"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T15:28:15+00:00",
+      "quem": "Acompanhamento com o Luciano 23/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
