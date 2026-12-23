@@ -3046,7 +3046,9 @@
       "crescer": "Crecer",
       "limpar": "Limpiar",
       "faltaDentro": "Marca al menos un punto DENTRO (verde) antes de crecer.",
-      "faltaFora": "Marca al menos un punto FUERA (rojo) para limitar el crecimiento, o la semilla se vuelve un cuadrado."
+      "faltaFora": "Marca al menos un punto FUERA (rojo) para limitar el crecimiento, o la semilla se vuelve un cuadrado.",
+      "processando": "Procesando… La pintura espera a que termine.",
+      "cancelar": "Cancelar"
     },
     "propagar": {
       "botao": "Propagar ±2 cortes",

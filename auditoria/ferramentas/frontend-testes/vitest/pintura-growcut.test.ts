@@ -3,6 +3,7 @@
 // barreira (semente de fora) que impede o vazamento, e sem semente de dentro.
 import { describe, expect, it } from 'vitest'
 import { growCut, type SementeGrowCut } from '../../../../frontend/src/lib/pinturaAlgoritmos'
+import { growCutReferencia } from './apoio-growcut-referencia'
 
 function soma(m: Uint8Array): number {
   let s = 0
@@ -64,5 +65,28 @@ describe('growCut: segmentação assistida por sementes', () => {
     const r0 = growCut(cinza, w, h, [{ x: 10, y: 10, dentro: true }], { raio: 0, iteracoes: 1 })
     const r3 = growCut(cinza, w, h, [{ x: 10, y: 10, dentro: true }], { raio: 3, iteracoes: 1 })
     expect(soma(r3)).toBeGreaterThan(soma(r0))
+  })
+})
+
+describe('growCut rapido (RDX-029)', () => {
+  it('da o mesmo resultado, ponto a ponto, da conta que olhava a caixa inteira', () => {
+    let s = 7
+    const sorteio = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648 // sempre os mesmos numeros
+    let comEstrutura = 0
+    for (let caso = 0; caso < 60; caso++) {
+      const w = 20 + Math.floor(sorteio() * 70)
+      const h = 20 + Math.floor(sorteio() * 70)
+      const ruido = [0, 8, 60, 255][caso % 4] // de imagem lisa (cheia de empates) a so ruido
+      const cinza = Uint8Array.from({ length: w * h }, (_, i) => {
+        const dentro = Math.hypot((i % w) - w / 2, Math.floor(i / w) - h / 2) < Math.min(w, h) / 3
+        return Math.min(255, (dentro ? 70 : 170) * (ruido === 255 ? 0 : 1) + Math.floor(sorteio() * (ruido + 1)))
+      })
+      const sementes = Array.from({ length: 2 + Math.floor(sorteio() * 6) }, (_, i) => ({ x: Math.floor(sorteio() * w), y: Math.floor(sorteio() * h), dentro: i % 2 === 0 }))
+      const opc = caso % 3 === 0 ? { iteracoes: 1 + Math.floor(sorteio() * 20), raio: caso % 5 } : {}
+      const nova = growCut(cinza, w, h, sementes, opc)
+      expect(Buffer.from(nova).equals(Buffer.from(growCutReferencia(cinza, w, h, sementes, opc))), `caso ${caso}`).toBe(true)
+      if (nova.includes(1) && nova.includes(0)) comEstrutura++
+    }
+    expect(comEstrutura).toBeGreaterThan(40) // os casos nao sao triviais
   })
 })

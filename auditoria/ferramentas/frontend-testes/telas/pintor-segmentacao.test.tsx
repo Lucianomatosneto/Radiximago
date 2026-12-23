@@ -19,10 +19,11 @@
 // - os algoritmos de pintura (lib/pinturaAlgoritmos.ts) sao os REAIS.
 // FICA DE FORA (Playwright/a mao): a aparencia da pintura na tela, o PNG
 // real e o desempenho com radiografias grandes.
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PintorSegmentacao from '../../../../frontend/src/components/segmentacao/PintorSegmentacao'
+import { growCut, type SementeGrowCut } from '../../../../frontend/src/lib/pinturaAlgoritmos'
 import { esquecerPendentesDaMemoria } from '../../../../frontend/src/lib/pinturaPendente'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
@@ -329,6 +330,127 @@ describe('ferramentas de pintura', () => {
     expect(screen.getByText('1 semente(s)')).toBeTruthy()
     await usuario.click(screen.getByRole('button', { name: 'Limpar' }))
     expect(screen.getByText('0 semente(s)')).toBeTruthy()
+  })
+
+  // RDX-029 (23/12/2026): a conta das sementes sai da tela (Web Worker). Aqui o
+  // ajudante e falso e so responde quando o teste manda.
+  describe('sementes em segundo plano', () => {
+    interface Pedido { cinza: Uint8Array; w: number; h: number; sementes: SementeGrowCut[] }
+    const ajudantes: AjudanteFalso[] = []
+    class AjudanteFalso {
+      onmessage: ((ev: { data: Uint8Array }) => void) | null = null
+      onerror: ((ev: { preventDefault: () => void }) => void) | null = null
+      pedido!: Pedido
+      parado = false
+      constructor() { ajudantes.push(this) }
+      postMessage(p: Pedido) { this.pedido = p }
+      terminate() { this.parado = true }
+      responder() { this.onmessage?.({ data: growCut(this.pedido.cinza, this.pedido.w, this.pedido.h, this.pedido.sementes) }) }
+    }
+    const AVISO = 'Processando… A pintura espera terminar.'
+    const gravadas = (s: ReturnType<typeof servidor>) => s.alteracoes().filter((p) => p.metodo === 'PATCH').length
+    async function mandarCrescer() {
+      ajudantes.length = 0
+      const usuario = userEvent.setup()
+      const m = await montar([SEG])
+      tecla('g')
+      clicar(m.camada, 30, 20)
+      await usuario.click(screen.getByRole('button', { name: /Fora/ }))
+      clicar(m.camada, 5, 5)
+      await usuario.click(screen.getByRole('button', { name: /Crescer/ }))
+      return { ...m, usuario }
+    }
+    beforeEach(() => vi.stubGlobal('Worker', AjudanteFalso))
+
+    it('avisa enquanto processa, nao pinta no meio, e grava o mesmo resultado da conta na tela', async () => {
+      const { s, camada } = await mandarCrescer()
+      expect(screen.getByText(AVISO)).toBeTruthy()
+      clicar(camada, 50, 40) // marcar outra semente no meio da conta nao vale
+      expect(screen.getByText('2 semente(s)')).toBeTruthy()
+      expect(gravadas(s)).toBe(0)
+      await act(async () => ajudantes[0].responder())
+      await waitFor(() => expect(gravadas(s)).toBe(1))
+      const comAjudante = ultimaMascara(s)
+      expect(screen.queryByText(AVISO)).toBeNull()
+      expect(ajudantes[0].parado).toBe(true)
+      cleanup()
+      vi.stubGlobal('Worker', undefined) // navegador sem o recurso: faz a conta na tela
+      const outra = await mandarCrescer()
+      await waitFor(() => expect(gravadas(outra.s)).toBe(1))
+      expect(ultimaMascara(outra.s)).toBe(comAjudante)
+    })
+
+    it('durante a conta, na tomografia, "Propagar" fica desligado (usaria a pintura de antes)', async () => {
+      ajudantes.length = 0
+      const usuario = userEvent.setup()
+      servidor([{ ...SEG, plano: 'axial', corte: 10 }])
+      montarTela(<PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[36]} corteTc={{ plano: 'axial', corte: 10 }} podeVolumetria />)
+      await screen.findByRole('img', { name: 'Radiografia para pintar estruturas' })
+      await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+      const camada = document.querySelector('[data-pintura]') as HTMLElement
+      fireEvent.pointerEnter(camada)
+      tecla('g')
+      const propagar = () => (screen.getByRole('button', { name: /Propagar/ }) as HTMLButtonElement).disabled
+      clicar(camada, 30, 20)
+      await usuario.click(screen.getByRole('button', { name: /Fora/ }))
+      clicar(camada, 5, 5)
+      expect(propagar()).toBe(false)
+      await usuario.click(screen.getByRole('button', { name: /Crescer/ }))
+      expect(propagar()).toBe(true)
+      await act(async () => ajudantes[0].responder())
+      await waitFor(() => expect(propagar()).toBe(false))
+    })
+
+    it('desfazer espera a conta: nao tira o ponto da ferramenta Pontos no meio', async () => {
+      ajudantes.length = 0
+      const usuario = userEvent.setup()
+      const { camada } = await montar([SEG])
+      tecla('p')
+      clicar(camada, 25, 15)
+      tecla('g')
+      clicar(camada, 30, 20)
+      await usuario.click(screen.getByRole('button', { name: /Fora/ }))
+      clicar(camada, 5, 5)
+      await usuario.click(screen.getByRole('button', { name: /Crescer/ }))
+      fireEvent.pointerEnter(camada)
+      tecla('p')
+      expect(screen.getByText(AVISO)).toBeTruthy()
+      const marcados = () => document.querySelectorAll('circle').length
+      const durante = marcados()
+      tecla('z', { ctrlKey: true })
+      expect(marcados()).toBe(durante)
+      await act(async () => ajudantes[0].responder())
+      await waitFor(() => expect(screen.queryByText(AVISO)).toBeNull())
+      const depois = marcados()
+      tecla('z', { ctrlKey: true }) // terminada a conta, volta a desfazer
+      expect(marcados()).toBe(depois - 1)
+    })
+
+    it('Cancelar para a conta, nao grava e mantem as sementes; da para crescer de novo', async () => {
+      const { s, usuario } = await mandarCrescer()
+      await usuario.click(screen.getByRole('button', { name: 'Cancelar' }))
+      await waitFor(() => expect(screen.queryByText(AVISO)).toBeNull())
+      expect(ajudantes[0].parado).toBe(true)
+      expect(gravadas(s)).toBe(0)
+      expect(screen.getByText('2 semente(s)')).toBeTruthy()
+      await usuario.click(screen.getByRole('button', { name: /Crescer/ }))
+      await act(async () => ajudantes[1].responder())
+      await waitFor(() => expect(gravadas(s)).toBe(1))
+    })
+
+    it('o ajudante nao carregou: a conta e feita na tela e grava', async () => {
+      const { s } = await mandarCrescer()
+      await act(async () => ajudantes[0].onerror?.({ preventDefault: () => undefined }))
+      await waitFor(() => expect(gravadas(s)).toBe(1))
+      expect(screen.queryByText(AVISO)).toBeNull()
+    })
+
+    it('fechar a pintura no meio: para o ajudante e nao grava', async () => {
+      const { s } = await mandarCrescer()
+      cleanup()
+      await waitFor(() => expect(ajudantes[0].parado).toBe(true))
+      expect(gravadas(s)).toBe(0)
+    })
   })
 
   // P2-05 (22/12/2026): só com sementes DENTRO (sem FORA) o GrowCut não tem

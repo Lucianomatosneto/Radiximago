@@ -512,8 +512,8 @@ export function growCut(
   if (bw < 1 || bh < 1) return saida
 
   // rotulo (0 = indefinido, 1 = dentro, 2 = fora) e forca (0..1), em coords locais
-  let rotulo = new Uint8Array(bw * bh)
-  let forca = new Float32Array(bw * bh)
+  const rotulo = new Uint8Array(bw * bh)
+  const forca = new Float32Array(bw * bh)
   const carimbarSemente = (s: SementeGrowCut) => {
     const r = s.dentro ? _DENTRO : _FORA
     const cxx = Math.round(s.x) - cx0
@@ -529,50 +529,59 @@ export function growCut(
   for (const s of sementes) carimbarSemente(s)
 
   const iteracoes = Math.max(1, Math.min(opc.iteracoes ?? Math.round(Math.hypot(bw, bh)), 600))
-  let proxRotulo = new Uint8Array(bw * bh)
-  let proxForca = new Float32Array(bw * bh)
   const viz = [-1, 1, -bw, bw, -bw - 1, -bw + 1, bw - 1, bw + 1]
+  /** o vizinho n do ponto k, ou -1 fora da caixa */
+  const vizinho = (k: number, x: number, n: number) => {
+    // evita atravessar a borda da caixa na horizontal
+    if ((x === 0 && (n === 0 || n === 4 || n === 6)) || (x === bw - 1 && (n === 1 || n === 5 || n === 7))) return -1
+    const kv = k + viz[n]
+    return kv < 0 || kv >= bw * bh ? -1 : kv
+  }
+  const tom = new Uint8Array(bw * bh)
+  for (let y = 0; y < bh; y++) tom.set(cinza.subarray((y + cy0) * w + cx0, (y + cy0) * w + cx0 + bw), y * bw)
 
-  for (let it = 0; it < iteracoes; it++) {
-    proxRotulo.set(rotulo)
-    proxForca.set(forca)
-    let mudou = false
-    for (let y = 0; y < bh; y++) {
-      for (let x = 0; x < bw; x++) {
-        const k = y * bw + x
-        const tomK = cinza[(y + cy0) * w + (x + cx0)]
+  // SO A FRENTE (RDX-029): um ponto so pode mudar se um vizinho mudou na passada
+  // anterior, entao basta olhar em volta dos que mudaram. O resultado e igual ao
+  // de olhar a caixa inteira a cada passada, e muito mais rapido.
+  let mudaram: number[] = []
+  for (let k = 0; k < rotulo.length; k++) if (rotulo[k]) mudaram.push(k)
+  const visto = new Uint16Array(bw * bh) // em qual passada o ponto ja foi olhado
+  for (let it = 1; it <= iteracoes && mudaram.length; it++) {
+    const pontos: number[] = []
+    const rotulos: number[] = []
+    const forcas: number[] = []
+    for (const m of mudaram) {
+      const xm = m % bw
+      for (let q = 0; q < 8; q++) {
+        const k = vizinho(m, xm, q)
+        if (k < 0 || visto[k] === it) continue
+        visto[k] = it
+        const x = k % bw
         let melhorR = rotulo[k]
         let melhorF = forca[k]
         for (let n = 0; n < 8; n++) {
-          // evita atravessar a borda da caixa na horizontal
-          if ((x === 0 && (n === 0 || n === 4 || n === 6)) || (x === bw - 1 && (n === 1 || n === 5 || n === 7))) continue
-          const kv = k + viz[n]
-          if (kv < 0 || kv >= bw * bh) continue
-          if (rotulo[kv] === 0) continue
-          const xv = kv % bw
-          const yv = (kv / bw) | 0
-          const tomV = cinza[(yv + cy0) * w + (xv + cx0)]
-          const g = 1 - Math.abs(tomK - tomV) / 255
-          const ataque = forca[kv] * g
+          const kv = vizinho(k, x, n)
+          if (kv < 0 || rotulo[kv] === 0) continue
+          const ataque = forca[kv] * (1 - Math.abs(tom[k] - tom[kv]) / 255)
           if (ataque > melhorF) {
             melhorF = ataque
             melhorR = rotulo[kv]
           }
         }
-        if (melhorR !== rotulo[k] || melhorF !== forca[k]) {
-          proxRotulo[k] = melhorR
-          proxForca[k] = melhorF
-          mudou = true
+        // a forca e guardada com menos casas: comparar ja arredondada
+        if (melhorR !== rotulo[k] || Math.fround(melhorF) !== forca[k]) {
+          pontos.push(k)
+          rotulos.push(melhorR)
+          forcas.push(melhorF)
         }
       }
     }
-    const tr = rotulo
-    rotulo = proxRotulo
-    proxRotulo = tr
-    const tf = forca
-    forca = proxForca
-    proxForca = tf
-    if (!mudou) break
+    // todos mudam juntos, no fim da passada
+    for (let i = 0; i < pontos.length; i++) {
+      rotulo[pontos[i]] = rotulos[i]
+      forca[pontos[i]] = forcas[i]
+    }
+    mudaram = pontos
   }
 
   for (let y = 0; y < bh; y++) {
