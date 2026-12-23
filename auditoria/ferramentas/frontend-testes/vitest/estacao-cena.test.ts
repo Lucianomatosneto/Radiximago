@@ -220,6 +220,7 @@ const falso = vi.hoisted(() => {
       state: {
         getAllAnnotations: () => estado.anotacoes,
         removeAnnotation: (uid: string) => { estado.anotacoes = estado.anotacoes.filter((a) => (a as { annotationUID: string }).annotationUID !== uid) },
+        addAnnotation: (a: unknown) => { estado.anotacoes = [...estado.anotacoes, a] },
         removeAllAnnotations: () => { estado.anotacoes = [] },
         getAnnotation: (uid: string) => estado.anotacoes.find((a) => (a as { annotationUID: string }).annotationUID === uid),
       },
@@ -253,6 +254,7 @@ import { carregarSerie } from '../../../../frontend/src/lib/estacao/dados'
 import { buscarEscala } from '../../../../frontend/src/lib/estacao/calibracao'
 
 const { estado, B, E, EA, BM } = falso
+const RenderingEngineDosTestes = falso.core.RenderingEngine
 const grupo = (fim: string) => Object.values(estado.grupos).find((g) => g.id.endsWith(fim))
 
 // volume "do aparelho" (0..4095): ar, partes moles ~1000, osso ~2600
@@ -1237,12 +1239,116 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     expect(aoPerderImagem).toHaveBeenCalledTimes(1)
   })
 
-  it('a lista traz as medidas deste exame ao abrir, e nao as de outro aberto antes', async () => {
-    estado.anotacoes = ['este', 'outro'].map((f) => ({ annotationUID: f, metadata: { toolName: 'Length', viewportId: 'axial', FrameOfReferenceUID: f }, data: {} }))
-    const { ouvintes } = await abrirCena()
-    ;(estado.viewports.axial as unknown as { getFrameOfReferenceUID: () => string }).getFrameOfReferenceUID = () => 'este'
-    await volumeCompleto()
-    expect(ouvintes.aoMedidas.mock.calls.at(-1)![0].map((m: { uid: string }) => m.uid)).toEqual(['este'])
+  it('ao abrir, as medidas deixadas na memoria do motor saem (quem manda e o caderno); as de outro exame ficam', async () => {
+    const deste = () => (estado.anotacoes as { annotationUID: string }[]).map((a) => a.annotationUID)
+    const { cena } = await abrirCena()
+    const criar = RenderingEngineDosTestes.prototype.setViewports
+    RenderingEngineDosTestes.prototype.setViewports = function (l) {
+      criar.call(this, l)
+      ;(estado.viewports.axial as unknown as { getFrameOfReferenceUID: () => string }).getFrameOfReferenceUID = () => 'este'
+    }
+    try {
+      cena.fechar()
+      estado.anotacoes = ['este', 'outro'].map((f) => ({ annotationUID: f, metadata: { toolName: 'Length', viewportId: 'axial', FrameOfReferenceUID: f }, data: {} }))
+      await abrirCena()
+      expect(deste()).toEqual(['outro'])
+    } finally {
+      RenderingEngineDosTestes.prototype.setViewports = criar
+    }
+  })
+
+  describe('RDX-036: medidas guardadas em posicao da imagem', () => {
+    // pixel de 0,5 x 0,5 mm e cortes de 2 mm, com a origem fora do zero
+    const comEscala = (fator: number) => ({
+      ...volumeSintetico(), dimensions: [100, 80, 25],
+      imageData: {
+        worldToIndex: (p: number[]) => [(p[0] / fator - 10) / 0.5, (p[1] / fator + 5) / 0.5, (p[2] / fator - 100) / 2],
+        indexToWorld: (i: number[]) => [(i[0] * 0.5 + 10) * fator, (i[1] * 0.5 - 5) * fator, (i[2] * 2 + 100) * fator],
+      },
+    })
+    const anotar = (uid: string, toolName: string, viewportId: string, normal: number[], points: number[][], data = {}) => ({
+      annotationUID: uid, metadata: { toolName, viewportId, viewPlaneNormal: normal, viewUp: [0, -1, 0] }, data: { handles: { points }, ...data },
+    })
+    const ultima = (o: { aoMedidas: ReturnType<typeof vi.fn> }) => o.aoMedidas.mock.calls.at(-1)![0] as { uid: string; texto: string; corte: number; valorMm?: number }[]
+
+    it('ida: coluna, linha e corte; o que esta sendo desenhado e o que nao e medida ficam de fora', async () => {
+      const { cena } = await abrirCena()
+      expect(cena.medidasParaGuardar()).toBeNull() // o volume falso ainda nao tem geometria
+      estado.volume = comEscala(1) as never
+      await volumeCompleto()
+      const [ponto] = [[20, 15, 120]]
+      estado.anotacoes = [
+        anotar('d', 'Length', 'axial', [0, 0, -1], [ponto, [30, 15, 120]], { handles: { points: [ponto, [30, 15, 120]], textBox: { hasMoved: true, worldPosition: [31, 16, 120] } } }),
+        anotar('s', 'ArrowAnnotate', 'sagital', [1, 0, 0], [ponto, [20, 16, 130]], { text: 'canal' }),
+        anotar('r', 'RectangleROI', 'coronal', [0, 1, 0], [ponto, ponto, ponto, ponto], { cachedStats: { x: { area: 3, mean: 812.456 } } }),
+        anotar('i', 'Length', 'axial', [0, 0.7071, 0.7071], [ponto, [30, 15, 120]]),
+        anotar('meia', 'Angle', 'axial', [0, 0, -1], [ponto, ponto]),
+        anotar('agora', 'Probe', 'axial', [0, 0, -1], [ponto]),
+        anotar('x', 'Crosshairs', 'axial', [0, 0, -1], [ponto]),
+      ]
+      const g = grupo('-planos') as unknown as { getToolInstance: (n: string) => unknown }
+      const original = g.getToolInstance
+      g.getToolInstance = (n: string) => (n === 'Probe' ? { editData: { newAnnotation: true, annotation: { annotationUID: 'agora' } } } : original(n))
+      const itens = cena.medidasParaGuardar()!
+      expect(itens.map((m) => m.uid)).toEqual(['d', 's', 'r', 'i'])
+      expect(itens[0]).toEqual({
+        uid: 'd', tipo: 'distancia', nome: '', plano: 'axial', corte: 11, pontos: [[20, 40, 10], [40, 40, 10]],
+        normal: [0, 0, -1], cima: [0, -1, 0], texto: '', rotulo: [42, 42, 10], media: null,
+      })
+      expect(itens[1]).toMatchObject({ corte: 21, texto: 'canal', rotulo: null })
+      expect(itens[2]).toMatchObject({ corte: 41, media: 812.46 })
+      expect(itens[3].corte).toBeNull() // com as linhas giradas nao ha numero de corte
+    })
+
+    it('volta: o valor sai da escala em uso, e nao do que valia ao medir', async () => {
+      const P = (...pontos: number[][]) => ({ nome: '', plano: 'axial' as const, corte: 11, pontos, normal: [0, 0, -1], cima: [0, -1, 0], texto: '', rotulo: null, media: null })
+      const itens = [
+        { ...P([20, 40, 10], [40, 40, 10]), uid: 'd', tipo: 'distancia' as const },
+        { ...P([20, 40, 10], [20, 20, 10], [40, 20, 10]), uid: 'a', tipo: 'angulo' as const },
+        { ...P([20, 40, 10], [40, 40, 10], [20, 60, 10], [40, 60, 10]), uid: 'r', tipo: 'retangulo' as const, media: 1040 },
+        { ...P([30, 40, 10], [30, 60, 10], [20, 50, 10], [40, 50, 10]), uid: 'e', tipo: 'area' as const, media: 1040 },
+        { ...P([20, 40, 10], [40, 40, 10]), uid: 's', tipo: 'seta' as const, texto: 'canal' },
+        { ...P([20, 40, 10]), uid: 'h', tipo: 'densidade' as const },
+      ]
+      for (const [fator, distancia, area, elipse] of [[1, '10,00', '100,0', '78,5'], [0.4, '4,00', '16,0', '12,6']] as const) {
+        const { cena, ouvintes } = await abrirCena()
+        estado.volume = comEscala(fator) as never
+        cena.porMedidas(itens) // chegou antes do volume: espera, e nada e dado como apagado
+        expect(estado.anotacoes).toEqual([])
+        expect(cena.medidasParaGuardar()).toBeNull()
+        // feita enquanto carregava: continua
+        estado.anotacoes = [anotar('nova', 'Length', 'axial', [0, 0, -1], [[1, 1, 100], [2, 1, 100]])]
+        await volumeCompleto()
+        const lista = Object.fromEntries(ultima(ouvintes).map((m) => [m.uid, m]))
+        expect(Object.keys(lista).sort()).toEqual(['a', 'd', 'e', 'h', 'nova', 'r', 's'])
+        expect(lista.d.texto).toBe(`${distancia} mm`)
+        expect(lista.d.corte).toBe(11)
+        expect(lista.a.texto).toBe('90,0°')
+        expect(lista.r.texto).toMatch(new RegExp(`^${area} mm² · média`))
+        expect(lista.e.texto).toMatch(new RegExp(`^${elipse} mm² · média`))
+        expect(lista.s.texto).toBe('canal')
+        expect(lista.h.texto).toMatch(/^1040/)
+        // ida e volta nao mexe em nada
+        expect(cena.medidasParaGuardar()!.filter((m) => m.uid !== 'nova')).toEqual(itens.map((m) => expect.objectContaining({ uid: m.uid, pontos: m.pontos })))
+        // trocar a lista inteira (outra janela, ou uma versao anterior)
+        cena.porMedidas([itens[0]])
+        expect(ultima(ouvintes).map((m) => m.uid)).toEqual(['d'])
+        cena.fechar()
+        expect(cena.medidasParaGuardar()).toBeNull()
+        estado.anotacoes = []
+      }
+    })
+
+    it('leva os 3 planos ao ponto da medida', async () => {
+      const { cena } = await abrirCena()
+      estado.volume = comEscala(1) as never
+      await volumeCompleto()
+      estado.anotacoes = [anotar('d', 'Length', 'axial', [0, 0, -1], [[20, 15, 120], [30, 25, 120]])]
+      cena.irParaMedida('nao-existe')
+      expect(estado.viewports.axial.camera).toBeNull()
+      cena.irParaMedida('d')
+      for (const p of ['axial', 'sagital', 'coronal']) expect(estado.viewports[p].camera!.focalPoint).toEqual([25, 20, 120])
+    })
   })
 
   it('foto do quadro; falha do canvas devolve null', async () => {

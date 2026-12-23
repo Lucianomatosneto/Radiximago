@@ -5091,7 +5091,31 @@
       "botao": "Reload image"
     },
     "versaoDica": "Published version and whether Painting is available",
-    "versaoDesconhecida": "version not reported"
+    "versaoDesconhecida": "version not reported",
+    "medidasSalvas": {
+      "estado": {
+        "abrindo": "Loading your measurements…",
+        "salvo": "Measurements on this series are kept.",
+        "salvando": "Saving measurements…",
+        "insistindo": "Measurements were not saved. Trying again…",
+        "erro": "Measurements were not saved.",
+        "semLista": "Your saved measurements could not be loaded. Trying again…",
+        "cheio": "Limit of 200 measurements per series: the latest ones were not saved. Delete some.",
+        "soNaPagina": "Measurements on this series are not kept: they disappear when the page is closed."
+      },
+      "salvoAs": "Measurements saved at {hora, time, short}",
+      "autor": "Only you can see these measurements. Author: {nome}.",
+      "tentar": "Try again",
+      "ir": "Go to measurement {n}: {plano}, slice {corte}",
+      "irDica": "Slice of the measurement. Click to go to it.",
+      "abrirVersoes": "Previous versions",
+      "fecharVersoes": "Close previous versions",
+      "versoesErro": "The versions could not be loaded. Try again.",
+      "versoesNenhuma": "There is no previous version yet.",
+      "versao": "{quando, date, short}, {quando, time, short} · {n, plural, one {1 measurement} other {# measurements}}",
+      "usar": "Use this one",
+      "usarDica": "Go back to the measurements of {quando, date, short}, {quando, time, short}"
+    }
   },
   "Enviar": {
     "botao": "Send",

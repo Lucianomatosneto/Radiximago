@@ -32,6 +32,7 @@ import { letraDoVetor } from './orientacao'
 import { cameraDaTomada, tamanhoDaFoto, type Camera3d, type Tomada } from './rotacao'
 import { pixelDoIndice } from './arcada'
 import { Historico } from './historico'
+import { PONTOS_POR_TIPO, type MedidaGuardada, type TipoMedida } from './medidasGuardadas'
 import { aplicarAngulos, capturarAngulos, type FotoAngulos } from './foto-angulos'
 import { MARCA_DO_VIDEO, tamanhoDoVideo, type FormatoVideo } from './video'
 import {
@@ -96,6 +97,8 @@ export interface Medida {
   texto: string
   /** distancia em mm (na escala em uso) - para a calibracao pela linha */
   valorMm?: number
+  /** o numero do corte em que ela esta; null com as linhas giradas */
+  corte?: number | null
 }
 
 export interface EstadoVolume {
@@ -323,6 +326,7 @@ export class Cena {
     })
     this.montarFerramentas()
     this.ouvirQuadros()
+    this.esquecerMedidas()
     this.ouvirMedidas()
     this.vigiarTamanho()
     motor.render()
@@ -1803,9 +1807,10 @@ export class Cena {
     await this.ligar3d()
     if (this.fechada) return
     this.ouvintes.aoVolume?.(this.estadoVolume)
-    // exame reaberto nesta pagina: as medidas dele continuam na memoria
-    this.redesenharMedidas()
-    this.avisarMedidas()
+    const guardadas = this.medidasEmEspera
+    this.medidasEmEspera = null
+    if (guardadas) this.porMedidas(guardadas, true)
+    else this.avisarMedidas()
   }
 
   /** entrega o volume (ja completo) ao quadro 3D e aplica o que a pessoa ja escolheu */
@@ -1899,11 +1904,143 @@ export class Cena {
     })
   }
 
+  // ---------------------------------------------------------------- medidas guardadas (RDX-036)
+  /** medidas que chegaram do servidor antes do volume */
+  private medidasEmEspera: MedidaGuardada[] | null = null
+  private trocandoMedidas = false
+
+  /** ao abrir: o motor ainda lembra as medidas da ultima vez, na escala de entao.
+   *  Quem manda agora e o caderno da serie, e o desfazer comeca do zero. */
+  private esquecerMedidas() {
+    this.medidasDoExame().forEach((a) => tools.annotation.state.removeAnnotation(a.annotationUID))
+    const h = this.historico() as { size?: number } | null
+    if (h?.size) h.size = h.size // trocar o tamanho esvazia o historico
+  }
+
+  /** a medida que esta sendo desenhada agora (ainda nao vale) */
+  private uidEmDesenho(): string | undefined {
+    const grupo = tools.ToolGroupManager.getToolGroup(this.grupoPlanos) as unknown as {
+      getToolInstance?: (nome: string) => { editData?: { annotation?: { annotationUID: string }; newAnnotation?: boolean } | null } | undefined
+    } | undefined
+    for (const nome of MEDIDAS) {
+      const e = grupo?.getToolInstance?.(FERRAMENTAS[nome])?.editData
+      if (e?.newAnnotation) return e.annotation?.annotationUID
+    }
+    return undefined
+  }
+
+  /** o numero do corte (o mostrado no quadro) de um ponto da imagem */
+  private corteDoPonto(plano: Plano2d, indice: number[], normal: number[]): number | null {
+    const v = this.volumeAberto()
+    if (!v || Math.abs(produtoEscalar(normal, this.eixos[plano])) < 0.9999) return null
+    const [i, j, k] = indice.map(Math.round)
+    const n = plano === 'sagital' ? i + 1 : plano === 'coronal' ? j + 1 : this.cortesParaCima() ? k + 1 : v.dimensions[2] - k
+    return Number.isFinite(n) && n >= 1 ? n : null
+  }
+
+  /** as medidas prontas deste exame, em posicao da imagem; null = ainda nao se sabe */
+  medidasParaGuardar(): MedidaGuardada[] | null {
+    const dados = this.volumeAberto()?.imageData
+    if (this.fechada || !dados || this.trocandoMedidas || this.medidasEmEspera) return null
+    const nomes = Object.fromEntries(MEDIDAS.map((m) => [FERRAMENTAS[m], m])) as Record<string, TipoMedida>
+    const emDesenho = this.uidEmDesenho()
+    const arredondar = (v: ArrayLike<number>, casas: number) => Array.from(v, (x) => Math.round(x * 10 ** casas) / 10 ** casas + 0)
+    const naImagem = (p: number[]) => arredondar(dados.worldToIndex(p), 4)
+    return this.medidasDoExame().flatMap((a) => {
+      const tipo = nomes[a.metadata.toolName]
+      const plano = PLANOS_2D.find((p) => p === a.metadata.viewportId)
+      const { points, textBox } = a.data.handles ?? {}
+      const { viewPlaneNormal: normal, viewUp: cima } = a.metadata
+      if (a.annotationUID === emDesenho || !plano || !normal || !cima || !points || points.length !== PONTOS_POR_TIPO[tipo]) return []
+      const pontos = points.map(naImagem)
+      if (!pontos.flat().every(Number.isFinite)) return []
+      const media = Object.values(a.data.cachedStats ?? {})[0]?.mean
+      return [{
+        uid: a.annotationUID, tipo, nome: '', plano, corte: this.corteDoPonto(plano, pontos[0], Array.from(normal)), pontos,
+        normal: arredondar(normal, 6), cima: arredondar(cima, 6), texto: tipo === 'seta' ? (a.data.text ?? '').slice(0, 80) : '',
+        rotulo: textBox?.hasMoved && textBox.worldPosition ? naImagem(textBox.worldPosition) : null,
+        media: (tipo === 'area' || tipo === 'retangulo') && typeof media === 'number' && Number.isFinite(media) ? Math.round(media * 100) / 100 : null,
+      }]
+    })
+  }
+
+  /**
+   * Poe na tela as medidas guardadas. O valor de cada uma e calculado aqui, da
+   * posicao e da escala em uso; o motor confere de novo quando o corte aparece.
+   * `somar`: deixa tambem as que ja estavam (feitas enquanto o exame carregava).
+   */
+  porMedidas(itens: MedidaGuardada[], somar = false) {
+    const dados = this.volumeAberto()?.imageData
+    const el = this.elementos.axial
+    if (!this.estadoVolume.carregado || !dados || !el) {
+      this.medidasEmEspera = itens
+      return
+    }
+    const novas = new Set(itens.map((m) => m.uid))
+    const FrameOfReferenceUID = (this.vp('axial') as unknown as { getFrameOfReferenceUID?: () => string } | null)?.getFrameOfReferenceUID?.()
+    this.trocandoMedidas = true
+    try {
+      this.medidasDoExame().forEach((a) => { if (!somar || novas.has(a.annotationUID)) tools.annotation.state.removeAnnotation(a.annotationUID) })
+      const zero = () => [0, 0, 0]
+      itens.forEach((m) => {
+        const pontos = m.pontos.map((p) => Array.from(dados.indexToWorld(p)))
+        tools.annotation.state.addAnnotation({
+          annotationUID: m.uid, highlighted: false, isLocked: false, isVisible: true,
+          invalidated: true, // o motor recalcula ao desenhar
+          metadata: {
+            toolName: FERRAMENTAS[m.tipo], viewportId: m.plano, FrameOfReferenceUID,
+            viewPlaneNormal: m.normal, viewUp: m.cima, cameraFocalPoint: pontos[0],
+          },
+          data: {
+            text: m.texto, label: '',
+            handles: {
+              points: pontos, activeHandleIndex: null, arrowFirst: true,
+              textBox: {
+                hasMoved: m.rotulo !== null, worldPosition: m.rotulo ? Array.from(dados.indexToWorld(m.rotulo)) : zero(),
+                worldBoundingBox: { topLeft: zero(), topRight: zero(), bottomLeft: zero(), bottomRight: zero() },
+              },
+            },
+            cachedStats: { [`volumeId:${this.volumeId}`]: this.valoresDaMedida(m, pontos) },
+          },
+        } as never, el)
+      })
+    } finally {
+      this.trocandoMedidas = false
+    }
+    this.motor?.render()
+    this.redesenharMedidas()
+    this.avisarMedidas()
+  }
+
+  private valoresDaMedida(m: MedidaGuardada, p: number[][]): Record<string, number | null> {
+    const d = (a: number, b: number) => Math.hypot(...subtrair(p[a], p[b]))
+    if (m.tipo === 'distancia') return { length: d(0, 1) }
+    if (m.tipo === 'angulo') {
+      const cos = produtoEscalar(normalizar(subtrair(p[0], p[1])), normalizar(subtrair(p[2], p[1])))
+      return { angle: (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI }
+    }
+    if (m.tipo === 'area') return { area: (Math.PI / 4) * d(0, 1) * d(2, 3), mean: m.media }
+    if (m.tipo === 'retangulo') return { area: d(0, 1) * d(0, 2), mean: m.media }
+    if (m.tipo === 'densidade') {
+      try { return { value: this.vp(m.plano)?.getIntensityFromWorld(p[0] as [number, number, number]) ?? null } } catch { return { value: null } }
+    }
+    return {}
+  }
+
+  /** leva os 3 planos ao corte da medida */
+  irParaMedida(uid: string) {
+    const p = this.medidasDoExame().find((a) => a.annotationUID === uid)?.data.handles?.points
+    if (p?.length) this.irPara([0, 1, 2].map((i) => p.reduce((s, x) => s + x[i], 0) / p.length))
+  }
+
   private medidasDoExame() {
     const todas = tools.annotation.state.getAllAnnotations() as unknown as {
       annotationUID: string
-      metadata: { toolName: string; viewportId?: string; FrameOfReferenceUID?: string }
-      data: { cachedStats?: Record<string, Record<string, number | string | undefined>>; text?: string }
+      metadata: { toolName: string; viewportId?: string; FrameOfReferenceUID?: string; viewPlaneNormal?: ArrayLike<number>; viewUp?: ArrayLike<number> }
+      data: {
+        cachedStats?: Record<string, Record<string, number | string | undefined>>; text?: string
+        handles?: { points?: number[][]; textBox?: { hasMoved?: boolean; worldPosition?: number[] } }
+      }
     }[]
     const nomes = MEDIDAS.map((m) => FERRAMENTAS[m] as string)
     // a memoria do motor guarda as medidas de todo exame aberto nesta pagina
@@ -1914,6 +2051,8 @@ export class Cena {
   }
 
   private avisarMedidas() {
+    if (this.trocandoMedidas) return
+    const cortes = new Map(this.medidasParaGuardar()?.map((m) => [m.uid, m.corte]))
     const nomes = Object.fromEntries(Object.entries(FERRAMENTAS).map(([k, v]) => [v, k]))
     const medidas: Medida[] = this.medidasDoExame()
       .map((a) => {
@@ -1938,7 +2077,7 @@ export class Cena {
         } else if (tipo === 'seta') texto = a.data.text ?? ''
         const plano = (a.metadata.viewportId as Plano) ?? null
         const valorMm = tipo === 'distancia' && typeof stats.length === 'number' && Number.isFinite(stats.length) ? stats.length : undefined
-        return { uid: a.annotationUID, tipo, plano: PLANOS.includes(plano as Plano) ? plano : null, texto, valorMm }
+        return { uid: a.annotationUID, tipo, plano: PLANOS.includes(plano as Plano) ? plano : null, texto, valorMm, ...(cortes.has(a.annotationUID) && { corte: cortes.get(a.annotationUID) }) }
       })
     this.ouvintes.aoMedidas?.(medidas)
   }
