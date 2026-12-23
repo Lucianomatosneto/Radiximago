@@ -32,6 +32,7 @@ from app.modules.audit_logs import AuditLog
 from app.modules.curations import Curation
 from app.modules.orthanc_references import OrthancReference
 from app.modules.segmentacoes import SegmentacaoCuradoria
+from app.modules.segmentacoes_pessoais import SegmentacaoPessoal, do_exame
 
 logger = logging.getLogger(__name__)
 
@@ -98,6 +99,10 @@ def _ajustar_marcacoes(
         if mascara is not None:
             for seg in db.query(SegmentacaoCuradoria).filter(SegmentacaoCuradoria.curation_id == ficha.id).all():
                 seg.mascara, seg.largura, seg.altura = mascara(seg.mascara)
+    # e tambem as pinturas pessoais, de quem quer que sejam (RDX-072)
+    if mascara is not None:
+        for minha in db.query(SegmentacaoPessoal).filter(do_exame(ref)).all():
+            minha.mascara, minha.largura, minha.altura = mascara(minha.mascara)
     return len(fichas)
 
 

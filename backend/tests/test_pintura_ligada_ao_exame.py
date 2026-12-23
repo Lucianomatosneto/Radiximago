@@ -10,6 +10,7 @@ import sys
 import uuid
 from pathlib import Path
 
+import numpy as np
 import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
@@ -17,11 +18,15 @@ from sqlalchemy.engine import make_url
 from app.core.config import settings
 from app.modules.curations import Curation, CurationHistory, StatusCuradoria
 from app.modules.orthanc_references import OrthancReference
+from app.modules.segmentacoes import recortar_mascara
 from app.modules.segmentacoes_pessoais import SegmentacaoPessoal
 from app.modules.segmentacoes_router import _linhas_pintura
+from app.modules.substituir_instancia import substituir_arquivo
 from app.modules.users import UserRole
 from tests.conftest import cabecalho_auth, obter_token
-from tests.test_segmentacoes import _nova
+from tests.test_geometria_imagem import _dicom, _radiografia
+from tests.test_girar_imagem import OrthancFalso
+from tests.test_segmentacoes import _matriz, _nova
 
 BACKEND = Path(__file__).resolve().parents[1]
 ANTES, DEPOIS = "b2c4d6e8f0a1", "c7d9e1f3a5b8"
@@ -127,6 +132,46 @@ def test_radiografias_da_mesma_serie_nao_se_misturam(client, db, criar_usuario, 
     assert client.post(f"/segmentacoes-pessoais/ficha/{a.id}", json=_nova(), headers=h).status_code == 201
     assert client.get(f"/segmentacoes-pessoais/ficha/{b.id}", headers=h).json()["itens"] == []
     assert client.get(f"/segmentacoes/areas/{b.id}", headers=h).json()["pessoal"] == 0
+
+
+def test_girar_ou_recortar_leva_as_pinturas_pessoais(client, db, criar_usuario, criar_ficha, monkeypatch):
+    """RDX-072: antes so a pintura da ficha acompanhava a imagem."""
+    orthanc = OrthancFalso(monkeypatch)
+    ficha, vizinha = criar_ficha(), criar_ficha()
+    ref = db.get(OrthancReference, ficha.orthanc_reference_id)
+    db.get(OrthancReference, vizinha.orthanc_reference_id).series_instance_uid = ref.series_instance_uid
+    db.commit()
+    orthanc.guardar(ref.orthanc_id, _dicom(_radiografia(120, 200)))
+    h = _entrar(client, criar_usuario(perfil=UserRole.curador))
+    aluno = _entrar(client, criar_usuario(perfil=UserRole.estudante))
+
+    def pintar(ficha_id, quem):
+        return client.post(f"/segmentacoes-pessoais/ficha/{ficha_id}", json=_nova(), headers=quem).json()
+
+    def ver(ficha_id, quem):
+        return client.get(f"/segmentacoes-pessoais/ficha/{ficha_id}", headers=quem).json()["itens"][0]
+
+    original = _matriz(pintar(ficha.id, h)["mascara"])
+    pintar(ficha.id, aluno)
+    da_vizinha = pintar(vizinha.id, h)
+
+    r = client.post(f"/curation/imagem/{ref.id}/girar", json={"graus": 90}, headers=h)
+    assert r.status_code == 200, r.text
+    girada = np.rot90(original, -1)
+    for quem in (h, aluno):
+        pintura = ver(ficha.id, quem)
+        assert (pintura["largura"], pintura["altura"]) == (20, 40)
+        assert np.array_equal(_matriz(pintura["mascara"]), girada)
+    # outra radiografia da mesma serie nao foi girada
+    assert ver(vizinha.id, h) == da_vizinha
+
+    # recorte (roteiro recortar_molduras.py): imagem 120x200, metade de cima
+    db.expire_all()
+    substituir_arquivo(
+        db, db.get(OrthancReference, ref.id), _dicom(_radiografia(100, 120)), acao="moldura_recortada", detalhes="teste.", usuario_id=None,
+        marcacoes=lambda m: m or [], ponto=lambda x, y: (x, y), mascara=lambda png: recortar_mascara(png, (0, 0, 120, 100), 120, 200),
+    )
+    assert np.array_equal(_matriz(ver(ficha.id, aluno)["mascara"]), girada[:20])
 
 
 @pytest.fixture()

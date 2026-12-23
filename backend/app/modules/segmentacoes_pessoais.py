@@ -65,7 +65,7 @@ class SegmentacaoPessoal(Base):
     atualizado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 
-def _do_exame(imagem: OrthancReference) -> ColumnElement[bool]:
+def do_exame(imagem: OrthancReference) -> ColumnElement[bool]:
     if imagem.em_volume and imagem.series_instance_uid:
         return or_(SegmentacaoPessoal.orthanc_reference_id == imagem.id,
                    SegmentacaoPessoal.series_instance_uid == imagem.series_instance_uid)
@@ -76,7 +76,7 @@ def minhas_neste_exame(ficha: Curation, usuario_id: int) -> ColumnElement[bool]:
     """As pinturas desta pessoa no exame da ficha, mesmo as feitas com outra ficha dele."""
     return and_(
         SegmentacaoPessoal.usuario_id == usuario_id,
-        or_(SegmentacaoPessoal.curation_id == ficha.id, _do_exame(ficha.orthanc_reference)),
+        or_(SegmentacaoPessoal.curation_id == ficha.id, do_exame(ficha.orthanc_reference)),
     )
 
 
@@ -85,6 +85,6 @@ def religar_ao_exame(db: Session, ficha: Curation, imagem: OrthancReference) -> 
     sair sem salvar apagaria a ficha e o numero dela mudaria a cada abertura."""
     return (
         db.query(SegmentacaoPessoal)
-        .filter(SegmentacaoPessoal.curation_id.is_(None), _do_exame(imagem))
+        .filter(SegmentacaoPessoal.curation_id.is_(None), do_exame(imagem))
         .update({"curation_id": ficha.id, "atualizado_em": SegmentacaoPessoal.atualizado_em}, synchronize_session=False)
     )
