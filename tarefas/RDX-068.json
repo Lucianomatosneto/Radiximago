@@ -5,16 +5,16 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [
     "RDX-064"
   ],
   "criterios": [
     "todo numero medido em mm ou mm2 leva a marca ate a calibracao ser confirmada, e perde depois; com teste"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Workstation 2026-12-23 00h",
+  "reservada_em": "2026-12-23T05:00:45+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -29,6 +29,11 @@
       "quando": "2026-12-23T04:46:04+00:00",
       "quem": "Rodada Workstation 2026-12-23 00h",
       "o_que": "planejada: incluir tambem a regua de 10 mm da prancha (prancha_cortes.py), a distancia da aula guiada e a serie derivada de outra derivada, que hoje receberia a marca por engano"
+    },
+    {
+      "quando": "2026-12-23T05:00:45+00:00",
+      "quem": "Rodada Workstation 2026-12-23 00h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
