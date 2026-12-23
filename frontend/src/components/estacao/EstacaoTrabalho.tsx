@@ -654,6 +654,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     setPred3d('osso')
     setCinePlano(null) // troca de serie: para o "play" dos cortes
     setImagemPerdida(false)
+    setTextoSeta(null)
     setRecorte(SEM_RECORTE)
     setModoRecorte('manter')
     setFino3d(false)

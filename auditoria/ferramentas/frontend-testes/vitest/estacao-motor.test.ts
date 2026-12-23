@@ -83,7 +83,7 @@ it('fechar o motor solta a imagem 3D guardada e a área de desenho, mesmo se o m
   const loseContext = vi.fn(() => { ordem.push('area') })
   falso.limparTexturas.mockImplementation(() => { ordem.push('textura') })
   const area = { getOpenGLRenderWindow: () => ({ getCanvas: () => ({ getContext: () => ({ getExtension: () => ({ loseContext }) }) }) }) }
-  const motor = { destroy: () => { ordem.push('motor'); throw new Error('ja destruido') }, contextPool: { getAllContexts: () => [area] } }
+  const motor = { destroy: () => { ordem.push('motor'); throw new Error('ja destruido') }, _implementation: { contextPool: { getAllContexts: () => [area] } } }
   destruirMotor(motor, 'aberto')
   expect(ordem).toEqual(['motor', 'textura', 'area']) // a textura sai enquanto a area dela existe
   destruirMotor({ destroy: () => undefined }, 'semImagem')

@@ -110,7 +110,9 @@ type JanelaDesenho = { getOpenGLRenderWindow?: () => { getCanvas?: () => HTMLCan
  *  - a area de desenho so era liberada quando o navegador resolvesse limpar.
  */
 export function destruirMotor(motor: { destroy: () => void }, volumeId?: string) {
-  const janelas = (motor as unknown as { contextPool?: { getAllContexts?: () => JanelaDesenho[] } }).contextPool?.getAllContexts?.() ?? []
+  // a lista das areas fica no motor de dentro (campo interno: a bancada confere que ela existe)
+  const interno = (motor as unknown as { _implementation?: { contextPool?: { getAllContexts?: () => JanelaDesenho[] } } })._implementation
+  const janelas = interno?.contextPool?.getAllContexts?.() ?? []
   const areas = janelas.map((j) => j.getOpenGLRenderWindow?.()?.getCanvas?.()?.getContext('webgl2'))
   try { motor.destroy() } catch { /* ja destruido */ }
   const volume = volumeId ? (core.cache.getVolume(volumeId) as unknown as { textureSets?: unknown[] } | undefined) : undefined

@@ -116,8 +116,6 @@ export default function MarcadorTomografia({
   const pintorRef = useRef<PintorHandle>(null)
   const [zoomPintura, setZoomPintura] = useState(1)
   const guardarSessaoPintura = useCallback((s: SessaoVista) => {
-    // escolheu uma ferramenta de pintar: para de medir, senao o clique nao pintaria
-    if (s.ferramenta !== sessaoPinturaRef.current.ferramenta) setFerramenta(null)
     sessaoPinturaRef.current = s
     setZoomPintura(s.zoom)
   }, [])
@@ -534,6 +532,8 @@ export default function MarcadorTomografia({
               ref={pintorRef}
               zoomNaBarra
               sobreposicao={camadaMedidas}
+              medindo={ferramenta !== null}
+              aoEscolherFerramenta={() => setFerramenta(null)}
               curationId={curationId}
               orthancReferenceId={orthancReferenceId}
               dentesFicha={dentesFicha}

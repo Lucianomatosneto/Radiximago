@@ -157,6 +157,8 @@ function PintorSegmentacaoImpl({
   aoMudarSessao,
   zoomNaBarra = false,
   sobreposicao,
+  medindo = false,
+  aoEscolherFerramenta,
 }: {
   curationId: number
   /** ref. do Orthanc so para a imagem de previa; dispensavel quando `urlImagem`
@@ -203,6 +205,10 @@ function PintorSegmentacaoImpl({
   zoomNaBarra?: boolean
   /** N2-03: o que vai por cima da imagem e acompanha o zoom (as medidas do corte) */
   sobreposicao?: ReactNode
+  /** a regua ou o angulo esta ligado: o clique esquerdo mede, e nao pinta */
+  medindo?: boolean
+  /** a pessoa escolheu uma ferramenta de pintar, mesmo que ja fosse a atual */
+  aoEscolherFerramenta?: () => void
 }, ref: Ref<PintorHandle>) {
   const t = useTranslations('Segmentacao')
   const { recado: recadoPlano, avisar: avisarPlano, limpar: limparRecadoPlano } = useRecadoPlano()
@@ -249,6 +255,14 @@ function PintorSegmentacaoImpl({
   const naOutraArea = areas ? (pessoal ? areas.ficha : areas.pessoal) : 0
   const [ferramenta, setFerramenta] = useState<Ferramenta>(sessaoVista?.ferramenta ?? 'pontos')
   const [apagar, setApagar] = useState(false)
+  function escolher(f: Ferramenta) {
+    setFerramenta(f)
+    aoEscolherFerramenta?.()
+  }
+  function alternarApagar() {
+    setApagar((v) => !v)
+    aoEscolherFerramenta?.()
+  }
   const [tamanho, setTamanho] = useState(22)
   const [tolerancia, setTolerancia] = useState(28)
   const [opacidade, setOpacidade] = useState(0.45)
@@ -746,6 +760,7 @@ function PintorSegmentacaoImpl({
       arrasto.current = { x: ev.clientX, y: ev.clientY, desloc }
       return
     }
+    if (medindo) return // o clique esquerdo e da medida (sobreposicao)
     if (ev.button !== 0 || !cinza.current || !podePintar(ativoId)) return
     const p = naMascara(ev.clientX, ev.clientY)
     const m = mascaras.current.get(ativoId)
@@ -1111,13 +1126,13 @@ function PintorSegmentacaoImpl({
         return
       }
       const acoes: Record<string, () => void> = {
-        p: () => setFerramenta('pontos'),
-        b: () => setFerramenta('pincel'),
-        s: () => setFerramenta('inteligente'),
-        w: () => setFerramenta('varinha'),
-        l: () => setFerramenta('laco'),
-        g: () => { if (podeVolumetria) setFerramenta('sementes') },
-        e: () => setApagar((v) => !v),
+        p: () => escolher('pontos'),
+        b: () => escolher('pincel'),
+        s: () => escolher('inteligente'),
+        w: () => escolher('varinha'),
+        l: () => escolher('laco'),
+        g: () => { if (podeVolumetria) escolher('sementes') },
+        e: alternarApagar,
         c: () => setContorno((v) => !v),
         '[': () => setTamanho((v) => Math.max(2, v - 4)),
         ']': () => setTamanho((v) => Math.min(150, v + 4)),
@@ -1429,18 +1444,21 @@ function PintorSegmentacaoImpl({
               dentro.current = false
               setCursor(null)
             }}
-          />
-        )}
-        {src && tela && sobreposicao && (
-          <div
-            className="pointer-events-none absolute origin-top-left"
-            style={{ left: base.x, top: base.y, width: tela.largura, height: tela.altura, transform: `translate(${desloc.x}px, ${desloc.y}px) scale(${zoom})` }}
+            // arrastar a imagem enquanto mede nao marca ponto
+            onClickCapture={(ev) => { if (espaco.current || moverRef.current) ev.stopPropagation() }}
           >
-            {sobreposicao}
+            {sobreposicao && (
+              <div
+                className="pointer-events-none absolute origin-top-left"
+                style={{ left: base.x, top: base.y, width: tela.largura, height: tela.altura, transform: `translate(${desloc.x}px, ${desloc.y}px) scale(${zoom})` }}
+              >
+                {sobreposicao}
+              </div>
+            )}
           </div>
         )}
         {/* contorno do pincel (tamanho em pixels da tela) */}
-        {ativo && cursor && usaPincel && !arrasto.current && (
+        {ativo && cursor && usaPincel && !medindo && !arrasto.current && (
           <div
             className="pointer-events-none absolute rounded-full"
             style={{
@@ -1563,7 +1581,7 @@ function PintorSegmentacaoImpl({
               <button
                 key={f.id}
                 type="button"
-                onClick={() => setFerramenta(f.id)}
+                onClick={() => escolher(f.id)}
                 className={`${chip(ferramenta === f.id)} flex items-center gap-1.5 text-left`}
                 title={t(`dica.${f.id}`)}
                 aria-pressed={ferramenta === f.id}
@@ -1577,7 +1595,7 @@ function PintorSegmentacaoImpl({
           <div className="flex gap-1.5">
             <button
               type="button"
-              onClick={() => setApagar((v) => !v)}
+              onClick={alternarApagar}
               className={`${chip(apagar)} flex-1 ${apagar ? '!border-red-500 !bg-red-500/15 !text-red-700 dark:!text-red-200' : ''}`}
               aria-pressed={apagar}
               title={t('dica.apagar')}

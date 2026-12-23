@@ -11,10 +11,26 @@ const temImagem = async (page: Page) => {
   await expect.poll(() => pontosClaros(page, 'tresD'), { timeout: 60_000, message: '3D preto' }).toBeGreaterThan(500)
 }
 
+/** guarda as areas de desenho (WebGL) que a pagina abre, para conta-las e derruba-las */
+const anotarAreas = (page: Page) =>
+  page.addInitScript(() => {
+    const areas: WebGL2RenderingContext[] = []
+    Object.assign(window, { areas })
+    const original = HTMLCanvasElement.prototype.getContext as (...a: unknown[]) => unknown
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...a: unknown[]) {
+      const c = original.apply(this, a)
+      if (a[0] === 'webgl2' && c && !areas.includes(c as WebGL2RenderingContext)) areas.push(c as WebGL2RenderingContext)
+      return c
+    } as never
+  })
+const areasVivas = (page: Page) => page.evaluate(() => (window as unknown as { areas: WebGL2RenderingContext[] }).areas.filter((c) => !c.isContextLost()).length)
+
 test('sair e reabrir 20 vezes sem recarregar a página: nenhum quadro preto', async ({ page }) => {
   const avisos: string[] = []
   page.on('console', (m) => { if (/context lost|Too many active WebGL|INVALID_OPERATION/i.test(m.text())) avisos.push(m.text()) })
+  await anotarAreas(page)
   await abrir(page)
+  const aoAbrir = await areasVivas(page)
   await page.evaluate(() => { (window as unknown as { mesmaPagina: boolean }).mesmaPagina = true })
   avisos.length = 0 // o motor testa a placa ao ligar
   for (let vez = 1; vez <= 20; vez++) {
@@ -22,6 +38,7 @@ test('sair e reabrir 20 vezes sem recarregar a página: nenhum quadro preto', as
     await expect(page.locator('[data-estacao]')).toHaveCount(0)
     await irPara(page, `/estacao?estudo=${CALIBRADO}`)
     await temImagem(page)
+    expect(await areasVivas(page), `áreas abertas na vez ${vez}`).toBeLessThanOrEqual(aoAbrir) // fechar solta a area
   }
   expect(await page.evaluate(() => (window as unknown as { mesmaPagina?: boolean }).mesmaPagina)).toBe(true)
   // a area liberada de proposito tambem avisa "context lost": o que nao pode e faltar area nem misturar
@@ -38,16 +55,7 @@ const medidas = (page: Page) => page.getByRole('textbox', { name: /^Nome da medi
 const painelMedidas = (page: Page) => page.getByRole('group', { name: 'Funções do painel' }).getByRole('button', { name: 'Medidas' }).click()
 
 test('a placa de vídeo para: avisa, e "Recarregar imagem" traz a imagem e as medidas', async ({ page }) => {
-  await page.addInitScript(() => {
-    const areas: WebGL2RenderingContext[] = []
-    Object.assign(window, { areas })
-    const original = HTMLCanvasElement.prototype.getContext as (...a: unknown[]) => unknown
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...a: unknown[]) {
-      const c = original.apply(this, a)
-      if (a[0] === 'webgl2' && c) areas.push(c as WebGL2RenderingContext)
-      return c
-    } as never
-  })
+  await anotarAreas(page)
   await abrir(page)
   await painelMedidas(page)
   await page.keyboard.press('d')
@@ -82,4 +90,27 @@ test('desfazer com a seta pela metade tira só a seta, e medir continua funciona
   await page.keyboard.press('Control+z')
   await expect(medidas(page)).toHaveCount(1)
   expect(erros).toEqual([])
+})
+
+test('sair com o campo do texto da seta aberto não estraga o desfazer do exame seguinte', async ({ page }) => {
+  await abrir(page)
+  await painelMedidas(page)
+  await page.getByRole('button', { name: /^Seta/ }).first().click()
+  await clicar(page, 'axial', 0.3, 0.6)
+  await clicar(page, 'axial', 0.5, 0.6)
+  await expect(page.getByRole('dialog', { name: 'Texto da seta' })).toBeVisible()
+  await irPara(page, '/banco-imagens')
+  await expect(page.locator('[data-estacao]')).toHaveCount(0)
+  await irPara(page, `/estacao?estudo=${CALIBRADO}`)
+  await temImagem(page)
+  await painelMedidas(page)
+  await expect(medidas(page)).toHaveCount(0)
+  for (const y of [0.3, 0.7]) {
+    await page.keyboard.press('d')
+    await clicar(page, 'axial', 0.3, y)
+    await clicar(page, 'axial', 0.6, y)
+  }
+  await expect(medidas(page)).toHaveCount(2)
+  await page.keyboard.press('Control+z')
+  await expect(medidas(page)).toHaveCount(1)
 })

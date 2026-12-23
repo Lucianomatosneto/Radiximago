@@ -1318,11 +1318,38 @@ describe('barra de cima da Pintura', () => {
     expect(screen.getAllByText('90,0°').length).toBeGreaterThan(0)
     await agir()
     expect(noServidor.mascara).toBe(VAZIA)
-    fireEvent.click(screen.getByRole('button', { name: /^Varinha/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Pincel\s*B/ })) // ja era a ferramenta de pintar
     expect(screen.queryByTestId('camada-medida')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: /^Pincel\s*B/ }))
     pincelada(camada, 5, 5)
     await waitFor(() => expect(pintou(5, 5)).toBe(true))
+  })
+
+  it('medindo, o botão direito e Espaço continuam arrastando, e os atalhos continuam valendo', async () => {
+    await abrirBarra()
+    clicar('Aproximar')
+    clicar('Régua')
+    const medida = screen.getByTestId('camada-medida')
+    const arrastar = (button: number, x: number) => {
+      fireEvent.pointerDown(medida, { button, clientX: 100, clientY: 100, pointerId: 1 })
+      fireEvent.pointerMove(medida, { clientX: 100 + x, clientY: 100, pointerId: 1 })
+      fireEvent.pointerUp(medida, { button, clientX: 100 + x, clientY: 100, pointerId: 1 })
+      fireEvent.click(medida, { clientX: 100 + x, clientY: 100 })
+    }
+    const x0 = Number(/translate\((-?[\d.]+)px/.exec(imagem())![1])
+    fireEvent.pointerDown(medida, { button: 2, clientX: 100, clientY: 100, pointerId: 1 })
+    fireEvent.pointerMove(medida, { clientX: 130, clientY: 100, pointerId: 1 })
+    fireEvent.pointerUp(medida, { button: 2, clientX: 130, clientY: 100, pointerId: 1 })
+    expect(imagem()).toContain(`translate(${x0 + 30}px`)
+    fireEvent.keyDown(window, { key: ' ' })
+    arrastar(0, 10)
+    arrastar(0, 10)
+    fireEvent.keyUp(window, { key: ' ' })
+    expect(imagem()).toContain(`translate(${x0 + 50}px`)
+    expect(screen.queryByText(/mm$/)).toBeNull() // arrastar com Espaco nao marca ponto
+    fireEvent.keyDown(window, { key: '0' })
+    expect(imagem()).toMatch(/scale\(1\)/)
+    fireEvent.keyDown(window, { key: 'b' })
+    expect(screen.queryByTestId('camada-medida')).toBeNull()
   })
 
   it('a dica diz o que a roda faz na Pintura', async () => {

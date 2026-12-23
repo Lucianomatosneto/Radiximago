@@ -334,7 +334,9 @@ export class Cena {
   }
 
   private desmontar() {
-    this.cancelarMedidaPendente() // o historico e um so para a pagina inteira
+    // o historico e um so para a pagina inteira: nada pode ficar pela metade
+    this.responderSeta?.('')
+    this.cancelarMedidaPendente()
     this.pararAjuste?.()
     this.pararArcada?.()
     this.pararArcada = null
@@ -433,10 +435,16 @@ export class Cena {
       // BUG-14: o texto da seta e pedido num campo DENTRO da Estacao (o motor
       // usava window.prompt, que trava a pagina)
       else if (n === 'seta') planos.addTool(FERRAMENTAS[n], {
-        getTextCallback: (pronto: (texto: string) => void) => this.pedirTextoDaSeta('', (texto) => {
-          pronto(texto)
-          if (!texto) this.esquecerNoHistorico('') // o motor tira a seta, mas deixava o grupo dela aberto
-        }),
+        getTextCallback: (pronto: (texto: string) => void) => {
+          const responder = (texto: string) => {
+            if (this.responderSeta !== responder) return // ja respondido, ou a cena fechou
+            this.responderSeta = null
+            pronto(texto)
+            if (!texto) this.esquecerNoHistorico('') // o motor tira a seta, mas deixava o grupo dela aberto
+          }
+          this.responderSeta = responder
+          this.pedirTextoDaSeta('', responder)
+        },
         changeTextCallback: (dados: { data?: { text?: string } }, _evento: unknown, pronto: (texto: string) => void) =>
           this.pedirTextoDaSeta(dados?.data?.text ?? '', pronto),
       })
@@ -507,6 +515,8 @@ export class Cena {
 
   /** quem mostra o campo do texto da seta (a tela da Estacao); sem ele, seta sem texto */
   aoPedirTexto: ((inicial: string, pronto: (texto: string) => void) => void) | null = null
+  /** o campo do texto da seta esta aberto: responde uma vez so ('' = sem a seta) */
+  private responderSeta: ((texto: string) => void) | null = null
   private pedirTextoDaSeta(inicial: string, pronto: (texto: string) => void) {
     if (this.aoPedirTexto) this.aoPedirTexto(inicial, pronto)
     else pronto(inicial)
