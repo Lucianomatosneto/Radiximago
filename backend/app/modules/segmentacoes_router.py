@@ -47,7 +47,7 @@ from app.modules.segmentacoes import (
     pixels_pintados,
     sanitizar_mascara,
 )
-from app.modules.segmentacoes_pessoais import SegmentacaoPessoal
+from app.modules.segmentacoes_pessoais import SegmentacaoPessoal, minhas_neste_exame
 from app.modules.orthanc_references import OrthancReference
 from app.modules.segmentacao3d import (
     EstruturaGrandeDemais,
@@ -253,9 +253,7 @@ def areas(curation_id: int, usuario: User = Depends(obter_usuario_atual), db: Se
         raise HTTPException(status_code=404, detail="Ficha não encontrada.")
     return {
         "curation_id": ficha.id,
-        "pessoal": _total_de_estruturas(
-            db, SegmentacaoPessoal, SegmentacaoPessoal.curation_id == ficha.id, SegmentacaoPessoal.usuario_id == usuario.id
-        ),
+        "pessoal": _total_de_estruturas(db, SegmentacaoPessoal, minhas_neste_exame(ficha, usuario.id)),
         "ficha": _total_de_estruturas(db, SegmentacaoCuradoria, SegmentacaoCuradoria.curation_id == ficha.id),
     }
 
@@ -367,13 +365,8 @@ def _linhas_pintura(db: Session, ficha: Curation, alvo: str, usuario: User, pess
     - pessoal=True: a camada PESSOAL do próprio usuário (uso próprio).
     Mesma forma de dados (plano/corte/mascara), então a volumetria é idêntica."""
     modelo = SegmentacaoPessoal if pessoal else SegmentacaoCuradoria
-    q = db.query(modelo).filter(
-        modelo.curation_id == ficha.id,
-        modelo.plano.isnot(None),
-        func.lower(func.trim(modelo.nome)) == alvo,
-    )
-    if pessoal:
-        q = q.filter(modelo.usuario_id == usuario.id)
+    da_camada = minhas_neste_exame(ficha, usuario.id) if pessoal else SegmentacaoCuradoria.curation_id == ficha.id
+    q = db.query(modelo).filter(da_camada, modelo.plano.isnot(None), func.lower(func.trim(modelo.nome)) == alvo)
     return q.order_by(modelo.id).all()
 
 

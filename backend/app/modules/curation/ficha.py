@@ -14,6 +14,7 @@ from app.modules.curations import Curation, CurationHistory, StatusCuradoria, Ti
 from app.modules.vocabulario import CurationTermo, TermoVocabulario
 from app.modules.achados import Achado, ErroTecnico, regiao_e_origem
 from app.modules.curations import AlteracaoObservada
+from app.modules.segmentacoes_pessoais import religar_ao_exame
 
 from .common import STATUS_EDITAVEIS, _buscar_ficha, _perfil_de, e_rascunho_do_professor, _registrar_auditoria, _registrar_historico, _valor, reserva_ativa
 from .router import router
@@ -197,6 +198,7 @@ def criar_curadoria(
         None, StatusCuradoria.EM_ANALISE.value,
         f"Ficha de curadoria criada. Tipo de radiografia: {tipo.value} ({motivo_tipo}).",
     )
+    religar_ao_exame(db, ficha, imagem)
     db.commit()
     db.refresh(ficha)
 

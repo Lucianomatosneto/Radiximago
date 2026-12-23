@@ -13,6 +13,8 @@ NAO apaga:
     para a fila da Curadoria, com o giro e o recorte que ja receberam;
   - a AUDITORIA (protegida contra apagamento - ASVS 16.4.2); a propria
     limpeza fica registrada nela (acao "curadorias_zeradas");
+  - as PINTURAS PESSOAIS: ficam guardadas e voltam quando o exame ganhar
+    outra ficha (RDX-030, 23/12/2026);
   - usuarios, macros, frases aprendidas e o vocabulario.
 
 Uso (na pasta do Radix, no computador/servidor que roda o sistema):

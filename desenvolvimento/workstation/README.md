@@ -6,7 +6,7 @@ O que ainda vale dos registros das sessões WORKSTATION-2 (22/12/2026). O andame
 
 | Item | Decisão |
 |---|---|
-| N1-01 | A ficha com trabalho feito não é apagada ao sair sem salvar. Ligar a pintura à série do exame fica como reforço futuro. |
+| N1-01 | A ficha com trabalho feito não é apagada ao sair sem salvar. A pintura pessoal pertence à pessoa e ao exame (RDX-030): na tomografia vale a série; na radiografia, a imagem, porque uma série pode trazer várias. Se a ficha for apagada, a pintura fica sem ficha e a próxima ficha do exame a recebe. |
 | N1-02 | O motor descarta o pedido de redimensionar quando já há um desenho agendado. `redimensionar()` em `cena.ts` espera a vez, e um ResizeObserver vigia os quadros. O zoom é guardado em relação ao quadro: 100% é a imagem inteira. |
 | N1-03 | Ao trocar de plano, a imagem anterior some na hora. Ao passar cortes, só some se a nova demorar mais de 0,3 s. Regra em `useImagemEmDia.ts`. |
 | RDX-059 | O traço é guardado no navegador antes do envio e só sai com a confirmação do servidor (`pinturaPendente.ts`). A fila é uma por estrutura e vale para a página inteira; cada aba guarda na própria chave. O reenvio leva a versão esperada, e o servidor recusa (409) se a pintura mudou. Com a pergunta aberta, aquela estrutura não aceita pintura. Limite conhecido: duas abas pintando a mesma estrutura ao mesmo tempo, vale a última. |
