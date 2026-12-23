@@ -3046,7 +3046,9 @@
       "crescer": "Grow",
       "limpar": "Clear",
       "faltaDentro": "Mark at least one INSIDE (green) point before growing.",
-      "faltaFora": "Mark at least one OUTSIDE (red) point to bound the growth, otherwise the seed becomes a square."
+      "faltaFora": "Mark at least one OUTSIDE (red) point to bound the growth, otherwise the seed becomes a square.",
+      "processando": "Processing… Painting waits until it finishes.",
+      "cancelar": "Cancel"
     },
     "propagar": {
       "botao": "Spread ±2 slices",

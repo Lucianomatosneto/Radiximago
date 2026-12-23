@@ -3046,7 +3046,9 @@
       "crescer": "Faire croître",
       "limpar": "Effacer",
       "faltaDentro": "Marquez au moins un point à l’INTÉRIEUR (vert) avant de faire croître.",
-      "faltaFora": "Marquez au moins un point à l’EXTÉRIEUR (rouge) pour limiter la croissance, sinon la graine devient un carré."
+      "faltaFora": "Marquez au moins un point à l’EXTÉRIEUR (rouge) pour limiter la croissance, sinon la graine devient un carré.",
+      "processando": "Traitement… La peinture attend la fin.",
+      "cancelar": "Annuler"
     },
     "propagar": {
       "botao": "Propager ±2 coupes",

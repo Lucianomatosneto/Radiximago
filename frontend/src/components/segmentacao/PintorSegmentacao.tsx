@@ -33,7 +33,6 @@ import {
   aplicarRegiao,
   contar,
   crescerRegiao,
-  growCut,
   levarAoVizinho,
   type SementeGrowCut,
   curvaSuave,
@@ -48,6 +47,7 @@ import {
   type Caixa,
   type Mascara,
 } from '../../lib/pinturaAlgoritmos'
+import { crescerEmSegundoPlano } from '../../lib/sementesEmSegundoPlano'
 import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 
 /**
@@ -280,6 +280,16 @@ function PintorSegmentacaoImpl({
   // SEMENTES (Fatia 3): pontos dentro (verde) e fora (vermelho) do corte atual
   const [sementes, setSementes] = useState<SementeGrowCut[]>([])
   const [propagando, setPropagando] = useState(false)
+  const [crescendo, setCrescendo] = useState(false)
+  /** a conta das sementes em andamento (null = nenhuma) */
+  const cancelarSementes = useRef<(() => void) | null>(null)
+  function largarSementes() {
+    const cancelar = cancelarSementes.current
+    cancelarSementes.current = null
+    cancelar?.()
+    setCrescendo(false)
+  }
+  useEffect(() => () => { cancelarSementes.current?.(); cancelarSementes.current = null }, [])
   const [semDentro, setSemDentro] = useState(true)
   const [ajustarDensidade, setAjustarDensidade] = useState(true)
   const [preenchido, setPreenchido] = useState(false)
@@ -498,6 +508,8 @@ function PintorSegmentacaoImpl({
     },
     [w, h, contorno]
   )
+  const desenharAgora = useRef(desenhar)
+  desenharAgora.current = desenhar
 
   useEffect(() => {
     segs.forEach((s) => desenhar(s.id))
@@ -550,6 +562,7 @@ function PintorSegmentacaoImpl({
         refazer.current.clear()
         varinha.current = null
         concluirPontos()
+        largarSementes()
         setSementes([])
         prontas.forEach((m, id) => mascaras.current.set(id, m))
         if (planoTc) setTodasTc(todas.filter((s) => !!s.plano))
@@ -667,7 +680,8 @@ function PintorSegmentacaoImpl({
 
   /** com pergunta aberta ou a lista a caminho, pintar perderia uma das versoes */
   function podePintar(id: number | null): id is number {
-    if (id === null || travado.current || criando || carregando) return false
+    // com a conta das sementes em andamento, o traco seria perdido quando ela termina
+    if (id === null || travado.current || criando || carregando || cancelarSementes.current) return false
     if (!conflitos.some((g) => g.id === id)) return true
     setAviso(t('pendente.escolha'))
     return false
@@ -928,10 +942,8 @@ function PintorSegmentacaoImpl({
 
   // SEMENTES (Fatia 3): cresce a estrutura a partir das sementes (GrowCut) e
   // ACRESCENTA o resultado à máscara da estrutura ativa (não apaga o que já há).
-  function crescerSementes() {
+  async function crescerSementes() {
     if (!cinza.current || !podePintar(ativoId)) return
-    const m = mascaras.current.get(ativoId)
-    if (!m) return
     if (!sementes.some((s) => s.dentro)) {
       setAviso(t('sementes.faltaDentro'))
       return
@@ -944,13 +956,22 @@ function PintorSegmentacaoImpl({
       return
     }
     setAviso('')
-    const crescida = growCut(cinza.current, w, h, sementes)
-    guardarHistorico(ativoId)
+    const id = ativoId
+    const conta = crescerEmSegundoPlano({ cinza: cinza.current, w, h, sementes })
+    cancelarSementes.current = conta.cancelar
+    setCrescendo(true)
+    const crescida = await conta.pronto
+    if (cancelarSementes.current !== conta.cancelar) return // trocou de corte, ou o exame foi relido
+    cancelarSementes.current = null
+    setCrescendo(false)
+    const m = mascaras.current.get(id)
+    if (!crescida || !m) return // cancelado (as sementes ficam), ou a estrutura foi apagada
+    guardarHistorico(id)
     const novo = new Uint8Array(m)
     for (let i = 0; i < novo.length; i++) if (crescida[i]) novo[i] = 1
-    mascaras.current.set(ativoId, novo)
-    desenhar(ativoId)
-    salvar(ativoId)
+    mascaras.current.set(id, novo)
+    desenharAgora.current(id) // o modo contorno pode ter mudado durante a conta
+    salvar(id)
     setSementes([])
   }
 
@@ -1508,6 +1529,12 @@ function PintorSegmentacaoImpl({
             {t('criandoEstrutura')}
           </p>
         )}
+        {crescendo && (
+          <div role="status" className="absolute inset-x-0 top-3 z-10 mx-auto flex w-fit items-center gap-2 rounded-full bg-sky-700 px-3 py-1 text-xs font-semibold text-white">
+            {t('sementes.processando')}
+            <button type="button" onClick={() => cancelarSementes.current?.()} className="underline">{t('sementes.cancelar')}</button>
+          </div>
+        )}
         {salvamento && (
           <div role="group" aria-label={t('salvamento.titulo')} aria-live="polite" className={`absolute right-2 top-2 z-10 flex items-center gap-2 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${COR_DO_SALVAMENTO[salvamento]}`}>
             <span>
@@ -1657,11 +1684,11 @@ function PintorSegmentacaoImpl({
               </div>
               <p className="text-ink">{t('sementes.contagem', { total: sementes.length })}</p>
               <div className="flex gap-1.5">
-                <button type="button" onClick={crescerSementes} disabled={!ativo || !sementes.some((s) => s.dentro)}
+                <button type="button" onClick={() => void crescerSementes()} disabled={crescendo || !ativo || !sementes.some((s) => s.dentro)}
                   className="flex-1 rounded-lg bg-brand px-2 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-40">
                   {t('sementes.crescer')} <kbd className="ml-1 text-[9px] opacity-80">G</kbd>
                 </button>
-                <button type="button" onClick={() => setSementes([])} disabled={!sementes.length} className={`${chip(false)} disabled:opacity-40`}>
+                <button type="button" onClick={() => setSementes([])} disabled={crescendo || !sementes.length} className={`${chip(false)} disabled:opacity-40`}>
                   {t('sementes.limpar')}
                 </button>
               </div>
