@@ -5,13 +5,13 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "segunda chamada le a serie zero vezes; memoria maxima medida e registrada"
   ],
   "responsavel": "Rodada Workstation 2026-12-23 04h",
-  "reservada_em": "2026-12-23T11:52:12+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 673,
@@ -62,6 +62,11 @@
       "quando": "2026-12-23T11:52:12+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_desenvolvimento: corrigido apos a revisao: teste do OHIF não deixa relógio ligado depois do fim; nova revisao pedida, sha 0b2c140e"
+    },
+    {
+      "quando": "2026-12-23T11:52:15+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_testes: corrigido apos a revisao: teste do OHIF não deixa relógio ligado depois do fim; nova revisao pedida, sha 0b2c140e"
     }
   ]
 }
