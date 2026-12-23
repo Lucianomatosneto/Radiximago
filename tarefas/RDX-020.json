@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "qualidade",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "passa em 30 repeticoes seguidas"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 677,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-23T13:12:32+00:00",
       "quem": "Coordenadora 23/12",
       "o_que": "em_testes: 30 repeticoes passam; com foco atrasado o teste antigo falha e o novo passa; telas 2517"
+    },
+    {
+      "quando": "2026-12-23T13:12:35+00:00",
+      "quem": "Coordenadora 23/12",
+      "o_que": "em_revisao: revisao separada pedida"
     }
   ]
 }
