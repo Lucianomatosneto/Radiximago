@@ -588,14 +588,60 @@ const PASSO_DA_BORDA = 2
 /** Contraste minimo (tons, de 0 a 255) para dizer que a estrutura acabou. */
 const CONTRASTE_MINIMO = 15
 
-/** contraste entre a pintura e o anel em volta dela (positivo = estrutura mais clara) */
-function contraste(cinza: Uint8Array, m: Mascara, w: number, h: number): number {
+/** tom medio dentro da pintura e no anel em volta dela */
+function tons(cinza: Uint8Array, m: Mascara, w: number, h: number): { dentro: number; fora: number } {
   const anel = dilatar(m, w, h, PASSO_DA_BORDA + 1)
   let [dentro, nd, fora, nf] = [0, 0, 0, 0]
   for (let i = 0; i < m.length; i++) {
     if (m[i]) { dentro += cinza[i]; nd++ } else if (anel[i]) { fora += cinza[i]; nf++ }
   }
-  return nd && nf ? dentro / nd - fora / nf : 0
+  return { dentro: nd ? dentro / nd : 0, fora: nf ? fora / nf : 0 }
+}
+
+/** Encolhe a mascara em `r` pixels (fora da imagem nao conta como fora da pintura). */
+const encolher = (m: Mascara, w: number, h: number, r: number): Mascara =>
+  dilatar(m.map((v) => 1 - v), w, h, r).map((v) => 1 - v)
+
+/**
+ * O que certamente continua dentro no corte vizinho, e as partes finas. Encolher
+ * a pintura toda faria sumir um canal pintado junto com uma parte larga: onde ela
+ * e fina, encolhe menos, ou nada.
+ */
+function miolo(m: Mascara, w: number, h: number): { dentro: Mascara; finas: Mascara } {
+  const dentro = encolher(m, w, h, PASSO_DA_BORDA)
+  const finas = new Uint8Array(m.length)
+  for (let r = PASSO_DA_BORDA; r > 0; r--) {
+    const cobre = dilatar(encolher(m, w, h, r), w, h, r) // o que e largo o bastante para encolher r
+    const sobra = semPontinhos(m.map((v, i) => (v && !cobre[i] ? 1 : 0)), w, h, 4 * r)
+    const menor = r > 1 ? encolher(m, w, h, r - 1) : m
+    for (let i = 0; i < m.length; i++) {
+      if (!sobra[i]) continue
+      finas[i] = 1
+      if (menor[i]) dentro[i] = 1
+    }
+  }
+  return { dentro, finas }
+}
+
+/** Tira os pedacos ligados (8 vizinhos) com menos de `minimo` pixels. */
+function semPontinhos(m: Mascara, w: number, h: number, minimo: number): Mascara {
+  const saida = new Uint8Array(m)
+  const visto = new Uint8Array(m.length)
+  for (let s = 0; s < m.length; s++) {
+    if (!m[s] || visto[s]) continue
+    const pedaco = [s]
+    visto[s] = 1
+    for (let q = 0; q < pedaco.length; q++) {
+      const x = pedaco[q] % w
+      const y = (pedaco[q] - x) / w
+      for (let j = Math.max(0, y - 1); j <= Math.min(h - 1, y + 1); j++) for (let k = Math.max(0, x - 1); k <= Math.min(w - 1, x + 1); k++) {
+        const v = j * w + k
+        if (m[v] && !visto[v]) { visto[v] = 1; pedaco.push(v) }
+      }
+    }
+    if (pedaco.length < minimo) for (const i of pedaco) saida[i] = 0
+  }
+  return saida
 }
 
 /**
@@ -612,19 +658,24 @@ function contraste(cinza: Uint8Array, m: Mascara, w: number, h: number): number 
  * de fora. Funcao pura.
  */
 export function levarAoVizinho(origem: Uint8Array, m: Mascara, vizinho: Uint8Array, w: number, h: number): Mascara | null {
-  const fora = new Uint8Array(m.length)
-  for (let i = 0; i < m.length; i++) fora[i] = m[i] ? 0 : 1
-  // estrutura fina (canal): encolher tudo a faria sumir
-  let passo = PASSO_DA_BORDA
-  let encolhida = dilatar(fora, w, h, passo)
-  while (passo > 0 && encolhida.every((v) => v === 1)) encolhida = dilatar(fora, w, h, --passo)
+  const pronta = ajustarBorda(vizinho, m, w, h)
+  // acabou = o lugar dela tem o tom de fora E nao se destaca mais do que ha em volta
+  const [antes, agora] = [tons(origem, m, w, h), tons(vizinho, pronta, w, h)]
+  const contraste = antes.dentro - antes.fora
+  if (Math.abs(contraste) >= CONTRASTE_MINIMO && (agora.dentro - antes.fora) / contraste < 0.5 && (agora.dentro - agora.fora) / contraste < 0.25) return null
+  return contar(pronta) > 0 ? pronta : null
+}
+
+/** A borda anda ate PASSO_DA_BORDA pixels, para onde o tom muda. */
+function ajustarBorda(vizinho: Uint8Array, m: Mascara, w: number, h: number): Mascara {
+  const { dentro, finas } = miolo(m, w, h)
   const engordada = dilatar(m, w, h, PASSO_DA_BORDA)
 
   const lado = new Uint8Array(m.length) // 0 = a decidir
   const forca = new Float32Array(m.length)
   const faixa: number[] = []
   for (let i = 0; i < m.length; i++) {
-    if (!encolhida[i]) lado[i] = _DENTRO
+    if (dentro[i]) lado[i] = _DENTRO
     else if (!engordada[i]) lado[i] = _FORA
     else { faixa.push(i); continue }
     forca[i] = 1
@@ -650,9 +701,7 @@ export function levarAoVizinho(origem: Uint8Array, m: Mascara, vizinho: Uint8Arr
   }
   const levada = new Uint8Array(m.length)
   for (let i = 0; i < m.length; i++) levada[i] = lado[i] === _DENTRO ? 1 : 0
-  const pronta = passo === PASSO_DA_BORDA ? suavizar(levada, w, h, 1) : levada
-
-  const antes = contraste(origem, m, w, h)
-  if (Math.abs(antes) >= CONTRASTE_MINIMO && contraste(vizinho, pronta, w, h) / antes < 0.25) return null
-  return contar(pronta) > 0 ? pronta : null
+  // alisar tira pontas, mas comeria as partes finas
+  const pertoDasFinas = dilatar(finas, w, h, 1)
+  return suavizar(levada, w, h, 1).map((v, i) => (pertoDasFinas[i] ? levada[i] : v))
 }

@@ -954,39 +954,35 @@ function PintorSegmentacaoImpl({
     setSementes([])
   }
 
-  // carrega a imagem de um corte (url) e devolve o cinza no tamanho da máscara.
-  // Mesma conversão da imagem do corte atual (ver efeito "imagem"). Para a
-  // propagação aos cortes vizinhos (P2-08). Devolve null se falhar.
+  // O cinza de um corte vizinho, no tamanho da máscara (mesma conversão do corte
+  // aberto). null = o exame acabou (422); qualquer outra falha vira erro na tela.
   async function carregarCinza(url: string): Promise<Uint8Array | null> {
+    const falhou = () => new Error(t('propagar.semImagem'))
+    const r = await fetch(url, { credentials: 'include' }).catch(() => null)
+    if (r?.status === 422) return null
+    if (!r?.ok) throw falhou()
+    const obj = URL.createObjectURL(await r.blob())
     try {
-      const r = await fetch(url, { credentials: 'include' })
-      if (!r.ok) return null
-      const obj = URL.createObjectURL(await r.blob())
-      try {
-        const g = await new Promise<Uint8Array | null>((resolve) => {
-          const img = new Image()
-          img.onload = () => {
-            const t2 = tamanhoDaMascara(img.naturalWidth, img.naturalHeight)
-            const c = document.createElement('canvas')
-            c.width = t2.largura
-            c.height = t2.altura
-            const ctx = c.getContext('2d', { willReadFrequently: true })
-            if (!ctx) { resolve(null); return }
-            ctx.drawImage(img, 0, 0, c.width, c.height)
-            const rgba = ctx.getImageData(0, 0, c.width, c.height).data
-            const out = new Uint8Array(c.width * c.height)
-            for (let i = 0; i < out.length; i++) out[i] = Math.round(0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2])
-            resolve(out)
-          }
-          img.onerror = () => resolve(null)
-          img.src = obj
-        })
-        return g
-      } finally {
-        URL.revokeObjectURL(obj)
-      }
-    } catch {
-      return null
+      return await new Promise<Uint8Array>((resolve, reject) => {
+        const img = new Image()
+        img.onload = () => {
+          const t2 = tamanhoDaMascara(img.naturalWidth, img.naturalHeight)
+          const c = document.createElement('canvas')
+          c.width = t2.largura
+          c.height = t2.altura
+          const ctx = c.getContext('2d', { willReadFrequently: true })
+          if (!ctx) { reject(falhou()); return }
+          ctx.drawImage(img, 0, 0, c.width, c.height)
+          const rgba = ctx.getImageData(0, 0, c.width, c.height).data
+          const out = new Uint8Array(c.width * c.height)
+          for (let i = 0; i < out.length; i++) out[i] = Math.round(0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2])
+          resolve(out)
+        }
+        img.onerror = () => reject(falhou())
+        img.src = obj
+      })
+    } finally {
+      URL.revokeObjectURL(obj)
     }
   }
 
@@ -1006,9 +1002,9 @@ function PintorSegmentacaoImpl({
     const chaveAtiva = chaveDaEstrutura(ativo.nome)
     setPropagando(true); setAviso(''); setErro('')
     const soltar = segurarSaida()
+    let feitos = 0
+    let acabou = false
     try {
-      let feitos = 0
-      let acabou = false
       for (const sentido of [-1, 1]) {
         let base: { mascara: Mascara; cinza: Uint8Array } = aqui
         for (let d = 1; d <= n; d++) {
@@ -1018,8 +1014,10 @@ function PintorSegmentacaoImpl({
           const jaTem = todasTc.find((s) => s.plano === planoTc && s.corte === cv && chaveDaEstrutura(s.nome) === chaveAtiva)
           if (jaTem) {
             const pintada = await decodificar(jaTem.mascara, w, h)
-            if (contar(pintada) === 0) break
-            base = { mascara: pintada, cinza: cinzaV }
+            // vazia (criada e nunca pintada): fica como esta, e a base segue por ela
+            const seguinte = contar(pintada) > 0 ? pintada : levarAoVizinho(base.cinza, base.mascara, cinzaV, w, h)
+            if (!seguinte) { acabou = true; break }
+            base = { mascara: seguinte, cinza: cinzaV }
             continue
           }
           const levada = levarAoVizinho(base.cinza, base.mascara, cinzaV, w, h)
@@ -1044,7 +1042,8 @@ function PintorSegmentacaoImpl({
         setAviso(t(acabou ? 'propagar.acabou' : 'propagar.nada'))
       }
     } catch (e) {
-      setErro((e as Error).message)
+      if (feitos > 0) setVersaoReslice((v) => v + 1)
+      setErro(`${(e as Error).message}${feitos > 0 ? ` ${t('propagar.antesDaFalha', { n: feitos })}` : ''}`)
     } finally {
       soltar()
       setPropagando(false)

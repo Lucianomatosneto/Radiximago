@@ -3054,7 +3054,9 @@
       "feito": "Structure spread to {n} neighboring slice(s). Review each one.",
       "nada": "Nothing to spread (neighbors already have the structure or came out empty).",
       "feitoAteOFim": "Structure spread to {n} neighboring slice(s), up to where it ends. Review each one.",
-      "acabou": "The structure does not appear on the neighboring slices. Nothing was spread."
+      "acabou": "The structure does not appear on the neighboring slices. Nothing was spread.",
+      "semImagem": "Could not open the image of a neighboring slice. Try again.",
+      "antesDaFalha": "Before the failure, the structure was taken to {n} slice(s)."
     },
     "versoes": {
       "abrir": "Previous versions",

@@ -78,6 +78,27 @@ describe('levarAoVizinho', () => {
     expect(dice(levarAoVizinho(a.cinza, a.certo, b.cinza, N, N)!, b.certo)).toBeGreaterThanOrEqual(0.9)
   })
 
+  it.each([2, 3, 4])('canal de %i pixels pintado junto com uma parte larga não some, separado ou ligado a ela', (largura) => {
+    semente = 3
+    const separado = () => desenhar((x, y) => (Math.hypot(x - 40, y - 60) <= 10 || (x >= 80 && x < 80 + largura && y > 30 && y < 90) ? [180, true] : [70, false]), 12)
+    const ligado = () => desenhar((x, y) => (Math.hypot(x - 40, y - 60) <= 10 || (y >= 60 && y < 60 + largura && x >= 40 && x < 100) ? [180, true] : [70, false]), 12)
+    for (const corte of [separado, ligado]) {
+      let base = corte()
+      for (let i = 0; i < 2; i++) {
+        const v = corte()
+        const levada = levarAoVizinho(base.cinza, base.certo, v.cinza, N, N)!
+        const soCanal = (m: Mascara) => m.map((p, k) => (k % N >= 54 ? p : 0))
+        expect(dice(soCanal(levada), soCanal(v.certo))).toBeGreaterThanOrEqual(0.9)
+        base = { cinza: v.cinza, certo: levada }
+      }
+    }
+  })
+
+  it('estrutura que cresce depressa continua sendo levada, e não dada como terminada', () => {
+    const disco = (r: number) => desenhar((x, y) => (Math.hypot(x - 60, y - 60) <= r ? [180, true] : [70, false]), 8)
+    expect(levarAoVizinho(disco(20).cinza, disco(20).certo, disco(26).cinza, N, N)).not.toBeNull()
+  })
+
   it('estrutura grande, na borda da imagem, não trava a tela', () => {
     const L = 1024
     const m = new Uint8Array(L * L)

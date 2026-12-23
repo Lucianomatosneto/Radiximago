@@ -3054,7 +3054,9 @@
       "feito": "Structure propagée sur {n} coupe(s) voisine(s). Revoyez chacune.",
       "nada": "Rien à propager (les voisines ont déjà la structure ou sont vides).",
       "feitoAteOFim": "Structure propagée sur {n} coupe(s) voisine(s), jusqu’à sa fin. Revoyez chacune.",
-      "acabou": "La structure n’apparaît pas sur les coupes voisines. Rien n’a été propagé."
+      "acabou": "La structure n’apparaît pas sur les coupes voisines. Rien n’a été propagé.",
+      "semImagem": "Impossible d’ouvrir l’image d’une coupe voisine. Réessayez.",
+      "antesDaFalha": "Avant l’échec, la structure a été portée sur {n} coupe(s)."
     },
     "versoes": {
       "abrir": "Versions précédentes",

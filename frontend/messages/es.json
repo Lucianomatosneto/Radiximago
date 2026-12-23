@@ -3054,7 +3054,9 @@
       "feito": "Estructura propagada a {n} corte(s) vecino(s). Revisa cada uno.",
       "nada": "Nada que propagar (los vecinos ya tienen la estructura o quedaron vacíos).",
       "feitoAteOFim": "Estructura propagada a {n} corte(s) vecino(s), hasta donde termina. Revisa cada uno.",
-      "acabou": "La estructura no aparece en los cortes vecinos. No se propagó nada."
+      "acabou": "La estructura no aparece en los cortes vecinos. No se propagó nada.",
+      "semImagem": "No fue posible abrir la imagen de un corte vecino. Inténtelo de nuevo.",
+      "antesDaFalha": "Antes del fallo, la estructura se llevó a {n} corte(s)."
     },
     "versoes": {
       "abrir": "Versiones anteriores",
