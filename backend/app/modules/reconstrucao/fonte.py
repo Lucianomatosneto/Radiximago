@@ -163,7 +163,11 @@ def carregar_volume(g: Geometria, recorte: tuple[int, int, int, int]) -> Volume:
     return Volume(dados=dados, espacamento=g.espacamento)
 
 
-def _ler_cortes(g: Geometria, l0: int, l1: int, c0: int, c1: int) -> np.ndarray:
+class _NaoCabe(Exception):
+    """A densidade tem casas decimais e, assim, o exame passa do limite da memoria."""
+
+
+def _ler_cortes(g: Geometria, l0: int, l1: int, c0: int, c1: int, limite_bytes: int | None = None) -> np.ndarray:
     dz = g.espacamento[0]
     dados = np.empty((len(g.ids), l1 - l0, c1 - c0), dtype=np.int16)
     for k, oid in enumerate(g.ids):
@@ -180,6 +184,8 @@ def _ler_cortes(g: Geometria, l0: int, l1: int, c0: int, c1: int) -> np.ndarray:
         fatia = ds.pixel_array[l0:l1, c0:c1].astype(np.float32) * slope + intercept
         if dados.dtype == np.int16 and (not (slope.is_integer() and intercept.is_integer())
                                          or fatia.min() < -32768 or fatia.max() > 32767):
+            if limite_bytes is not None and dados.nbytes * 2 > limite_bytes:
+                raise _NaoCabe
             dados = dados.astype(np.float32)
         dados[k] = fatia
     return dados
@@ -187,8 +193,9 @@ def _ler_cortes(g: Geometria, l0: int, l1: int, c0: int, c1: int) -> np.ndarray:
 
 # O ULTIMO EXAME, JA LIDO (N2-09 / RDX-026, 23/12/2026): o volume com filtro de
 # densidade lia a serie inteira a cada chamada (9 a 16 s). Fica um exame so, ate
-# LIMITE_EXAME_BYTES, e sai sozinho depois de EXAME_VALE_S sem uso. Os arquivos no
-# Orthanc nao mudam (um corte trocado recebe outro ID), entao a copia nao envelhece.
+# LIMITE_EXAME_BYTES, e sai sozinho depois de EXAME_VALE_S sem uso. Nenhum caminho do
+# Radix regrava um corte de tomografia com os mesmos identificadores, entao a copia
+# nao envelhece. Exame maior que o limite continua sendo lido a cada chamada.
 LIMITE_EXAME_BYTES = 400 * 1024 * 1024
 EXAME_VALE_S = 600
 
@@ -232,12 +239,13 @@ class _UltimoExame:
                 if so_se_ja_lido:
                     return None
                 self._soltar()
-                dados = _ler_cortes(g, 0, g.linhas, 0, g.colunas)
-                dados.setflags(write=False)
+                try:
+                    dados = _ler_cortes(g, 0, g.linhas, 0, g.colunas, LIMITE_EXAME_BYTES)
+                    dados.setflags(write=False)
+                    self.dados = dados
+                except _NaoCabe:
+                    pass
                 self.chave = chave
-                if dados.nbytes > LIMITE_EXAME_BYTES:  # densidade com casas decimais ocupa o dobro
-                    return dados
-                self.dados = dados
             if self.dados is not None:
                 self._marcar_validade()
             return self.dados
@@ -322,7 +330,8 @@ def escala_do_exame(g: Geometria) -> tuple[float, float, bool]:
     b + a*HU. Ergue ValueError se o exame não puder ser lido."""
     passo = max(1, len(g.ids) // 12)
     lido = _ULTIMO_EXAME.ler(g, so_se_ja_lido=True)
-    amostra = lido[::passo].ravel() if lido is not None else np.concatenate([_hu(ler_corte(oid)).ravel() for oid in g.ids[::passo]])
+    # float32 como na leitura direta: com inteiros o arredondamento muda a escala
+    amostra = lido[::passo].astype(np.float32).ravel() if lido is not None else np.concatenate([_hu(ler_corte(oid)).ravel() for oid in g.ids[::passo]])
     return escala_de_amostra(amostra)
 
 

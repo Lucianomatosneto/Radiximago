@@ -1,15 +1,17 @@
 """N2-09 (RDX-026): o volume com filtro de densidade nao le a tomografia de novo a cada chamada."""
 
+import io
 import threading
 import time
 
 import numpy as np
 import pytest
+from pydicom import dcmread
 
 from app.modules import orthanc_client
 from app.modules.reconstrucao import fonte
 from app.modules.segmentacoes_router import _aplicar_limiar_hu
-from tests.test_reconstrucao_api import COLUNAS, LINHAS, NZ, orthanc_falso  # noqa: F401
+from tests.test_reconstrucao_api import COLUNAS, LINHAS, NZ, _corte, orthanc_falso  # noqa: F401
 
 
 @pytest.fixture()
@@ -47,6 +49,51 @@ def test_igual_a_leitura_direta_e_ninguem_altera_a_copia(leituras, monkeypatch):
     monkeypatch.setattr(fonte, "LIMITE_EXAME_BYTES", 0)
     assert np.array_equal(fonte.carregar_volume(g, janela).dados, da_memoria)
     assert fonte.escala_do_exame(g) == escala
+
+
+def test_exame_fora_de_hu_tem_a_mesma_escala_com_e_sem_a_memoria(monkeypatch):
+    """TCFC na escala do aparelho. Estes valores caem no caso em que contar com
+    inteiros, em vez de decimais, mudava a escala e, com ela, o volume."""
+    sorteio = np.random.default_rng(1133)
+    ar, mole = int(sorteio.integers(0, 200)), int(sorteio.integers(700, 1300))
+    valores = np.concatenate([sorteio.integers(ar, ar + 40, 1500), sorteio.integers(mole - 60, mole + 60, 1500), sorteio.integers(2000, 2600, 200)])
+    arquivos = {}
+    for k, fatia in enumerate(valores.astype(np.uint16).reshape(10, 16, 20)):
+        ds = dcmread(io.BytesIO(_corte(k)))
+        ds.Rows, ds.Columns, ds.RescaleIntercept, ds.PixelData = 16, 20, 0, fatia.tobytes()
+        buf = io.BytesIO()
+        ds.save_as(buf, enforce_file_format=True)
+        arquivos[f"c{k}"] = buf.getvalue()
+    monkeypatch.setattr(orthanc_client, "obter_detalhes_instancia", lambda _: {"ParentSeries": "s"})
+    monkeypatch.setattr(orthanc_client, "listar_cortes_ordenados", lambda _: sorted(arquivos))
+    monkeypatch.setattr(orthanc_client, "obter_arquivo_instancia", arquivos.__getitem__)
+    g = fonte.geometria("c0")
+    direta = fonte.escala_do_exame(g)
+    fonte.carregar_volume(g, (0, 16, 0, 20))
+    assert fonte._ULTIMO_EXAME.dados is not None and not direta[2]
+    assert fonte.escala_do_exame(g) == direta
+
+
+def test_densidade_com_casas_decimais_que_nao_cabe_para_no_comeco(leituras, monkeypatch):
+    """Em decimais o exame ocupa o dobro: nem chega a montar inteiro para jogar fora."""
+    ler = orthanc_client.obter_arquivo_instancia
+
+    def decimais(oid):
+        ds = dcmread(io.BytesIO(ler(oid)))
+        ds.RescaleSlope = 0.5
+        buf = io.BytesIO()
+        ds.save_as(buf, enforce_file_format=True)
+        return buf.getvalue()
+
+    monkeypatch.setattr(orthanc_client, "obter_arquivo_instancia", decimais)
+    monkeypatch.setattr(fonte, "LIMITE_EXAME_BYTES", NZ * LINHAS * COLUNAS * 3)
+    g = fonte.geometria("corte-00")
+    leituras.clear()
+    assert fonte.carregar_volume(g, (0, 10, 0, 10)).dados.dtype == np.float32
+    assert len(leituras) == NZ + 1
+    leituras.clear()
+    fonte.carregar_volume(g, (0, 10, 0, 10))
+    assert len(leituras) == NZ and fonte._ULTIMO_EXAME.dados is None
 
 
 def test_exame_que_nao_cabe_nao_fica_guardado(leituras, monkeypatch):
