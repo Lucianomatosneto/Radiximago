@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "os tres ajustes conferidos em janela de 1278 x 808"
@@ -47,6 +47,11 @@
       "quando": "2026-12-23T04:16:08+00:00",
       "quem": "Rodada Workstation 2026-12-23 00h",
       "o_que": "em_testes: numero da ficha no PR 664; o resto no PR 663"
+    },
+    {
+      "quando": "2026-12-23T04:16:10+00:00",
+      "quem": "Rodada Workstation 2026-12-23 00h",
+      "o_que": "em_revisao: revisada com a RDX-060 no PR 664"
     }
   ]
 }
