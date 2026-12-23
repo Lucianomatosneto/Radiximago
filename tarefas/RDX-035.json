@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [
     "RDX-030"
   ],
@@ -13,7 +13,7 @@
     "cair a rede no meio da pintura nao perde traco; da para voltar a uma versao anterior"
   ],
   "responsavel": "Rodada Workstation 2026-12-23 04h",
-  "reservada_em": null,
+  "reservada_em": "2026-12-23T08:47:59+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 670,
@@ -44,6 +44,11 @@
       "quando": "2026-12-23T08:18:49+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_revisao: revisao separada pedida, sha f51c137f"
+    },
+    {
+      "quando": "2026-12-23T08:47:59+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_desenvolvimento: corrigido apos a revisao: o alerta da falha some só quando aquela pintura é salva; nova revisao pedida, sha da07a4cd"
     }
   ]
 }
