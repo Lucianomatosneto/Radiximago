@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-022"
   ],
@@ -13,7 +13,7 @@
     "pintar, fechar, sair, entrar e reabrir 5 vezes sem mudar pintura nem ficha; nada apagado em cascata"
   ],
   "responsavel": "Rodada Workstation 2026-12-23 04h",
-  "reservada_em": "2026-12-23T07:40:53+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -34,6 +34,11 @@
       "quando": "2026-12-23T07:40:53+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-23T07:49:03+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_testes: servidor 1737 passaram; ramo workstation/rdx-030-pintura-ligada-ao-exame"
     }
   ]
 }
