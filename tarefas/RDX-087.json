@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Propagar visivel com qualquer ferramenta de pintura",
@@ -24,6 +24,11 @@
       "quando": "2026-12-23T15:28:31+00:00",
       "quem": "Acompanhamento com o Luciano 23/12",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-23T15:28:33+00:00",
+      "quem": "Acompanhamento com o Luciano 23/12",
+      "o_que": "planejada: relatorio de teste enviado pelo Luciano; causa conferida no codigo onde indicado"
     }
   ]
 }
