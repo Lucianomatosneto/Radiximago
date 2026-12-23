@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-023"
   ],
@@ -17,7 +17,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 682,
-  "evidencias": [],
+  "evidencias": [
+    "PR 682; 7 verificacoes verdes; revisao separada aprovada no sha d6fa387f; migracao e9f1a3b5c7d0 com volta testada"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -74,6 +76,11 @@
       "quando": "2026-12-23T17:48:24+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_revisao: corrigido apos a revisao: a limpeza de panoramicas repetidas nao apaga a escolhida; desfazer nao apaga a escolha de outro curador; nova revisao pedida, sha d6fa387f"
+    },
+    {
+      "quando": "2026-12-23T18:21:49+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "concluida: Integrada. Nao publicada. Traz 1 migracao. A ordem sem escolha espera a confirmacao do Luciano"
     }
   ]
 }
