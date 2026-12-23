@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-023"
   ],
@@ -54,6 +54,11 @@
       "quando": "2026-12-23T10:47:20+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_testes: corrigido apos a revisao: área de desenho solta de verdade, medir na Pintura sem perder arrasto e atalhos, texto da seta aberto ao sair; nova revisao pedida, sha 078cc391"
+    },
+    {
+      "quando": "2026-12-23T10:47:23+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_revisao: corrigido apos a revisao: área de desenho solta de verdade, medir na Pintura sem perder arrasto e atalhos, texto da seta aberto ao sair; nova revisao pedida, sha 078cc391"
     }
   ]
 }
