@@ -24,6 +24,7 @@ import {
   type DonoPintura, type LugarDaPintura, type PinturaGuardada,
 } from '../../lib/pinturaPendente'
 import { obterSessaoAtual } from '../../lib/sessao'
+import { useAreasDePintura } from '../../lib/useAreasDePintura'
 import { agruparPorEstrutura, chaveDaEstrutura, buscarVolumeEstrutura, type VolumeEstrutura } from '../../lib/segmentacao3d'
 import Estrutura3d from './Estrutura3d'
 import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
@@ -214,6 +215,8 @@ function PintorSegmentacaoImpl({
   const [carregando, setCarregando] = useState(true)
   const [recarga, setRecarga] = useState(0)
   const [ativoId, setAtivoId] = useState<number | null>(sessaoVista?.ativoId ?? null)
+  const areas = useAreasDePintura(curationId) // RDX-060
+  const naOutraArea = areas ? (pessoal ? areas.ficha : areas.pessoal) : 0
   const [ferramenta, setFerramenta] = useState<Ferramenta>(sessaoVista?.ferramenta ?? 'pontos')
   const [apagar, setApagar] = useState(false)
   const [tamanho, setTamanho] = useState(22)
@@ -1441,6 +1444,21 @@ function PintorSegmentacaoImpl({
 
       {/* controles */}
       <div className="flex w-72 shrink-0 flex-col gap-3 overflow-y-auto pr-1 text-xs [&>*]:shrink-0">{/* sem encolher: em janela baixa a ajuda cobria a lista (RDX-063) */}
+        {/* RDX-060: sao duas areas de pintura, e cada tela so mostra a sua */}
+        <section className="space-y-1" aria-label={t('area.titulo')}>
+          <p className="text-slate-500">
+            <strong className="font-semibold text-ink">{t('area.fichaNumero', { numero: String(curationId) })}</strong>{' '}
+            {t(pessoal ? 'area.naPessoal' : 'area.naFicha')}
+          </p>
+          <div aria-live="polite">
+            {naOutraArea > 0 && (
+              <p role="note" className="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-sky-800 dark:text-sky-200">
+                {t(pessoal ? 'area.temNaFicha' : 'area.temNaPessoal', { n: naOutraArea })}
+              </p>
+            )}
+          </div>
+        </section>
+
         <section className="space-y-1.5">
           <h3 className="font-semibold text-ink">{t('novaEstrutura')}</h3>
           <div className="flex gap-1.5">

@@ -147,3 +147,41 @@ def test_reenvio_espera_a_gravacao_que_esta_em_andamento(client, criar_usuario, 
     assert respostas == [409]
     assert client.get(f"/{camada}/ficha/{ficha.id}", headers=h).json()["itens"][0]["cor"] == "#111111"
     client.delete(url, headers=h)
+
+
+def test_areas_conta_as_estruturas_das_duas_sem_misturar(client, criar_usuario, criar_ficha):
+    # RDX-060: quem pinta na Estacao (pessoal) e abre a Curadoria (ficha) precisa
+    # saber que ha pintura do outro lado. A mesma estrutura em 2 cortes conta 1 vez.
+    ficha = criar_ficha(status=StatusCuradoria.APROVADA.value, tipo_radiografia="tomografia")
+    _c, hc = _user(client, criar_usuario, UserRole.curador)
+    _a, ha = _user(client, criar_usuario, UserRole.estudante)
+
+    def pintar(rota, nome, corte):
+        r = client.post(f"/{rota}/ficha/{ficha.id}", json={**_nova(nome), "plano": "axial", "corte": corte}, headers=hc)
+        assert r.status_code == 201, r.text
+
+    for nome, corte in (("Osso", 1), (" osso ", 2), ("Lesão", 1), ("Canal", 1)):
+        pintar("segmentacoes-pessoais", nome, corte)
+    pintar("segmentacoes", "Osso", 1)
+
+    r = client.get(f"/segmentacoes/areas/{ficha.id}", headers=hc)
+    assert r.status_code == 200, r.text
+    assert r.json() == {"curation_id": ficha.id, "pessoal": 3, "ficha": 1}
+    # a area pessoal do curador nao aparece nem como numero para outra pessoa
+    assert client.get(f"/segmentacoes/areas/{ficha.id}", headers=ha).json()["pessoal"] == 0
+
+
+def test_areas_na_radiografia_conta_cada_estrutura(client, criar_usuario, criar_ficha):
+    # na radiografia a lista mostra cada pintura, mesmo com nomes iguais
+    ficha = criar_ficha(status=StatusCuradoria.APROVADA.value, tipo_radiografia="periapical")
+    _c, hc = _user(client, criar_usuario, UserRole.curador)
+    for _ in range(2):
+        assert client.post(f"/segmentacoes-pessoais/ficha/{ficha.id}", json=_nova(), headers=hc).status_code == 201
+    assert client.get(f"/segmentacoes/areas/{ficha.id}", headers=hc).json() == {"curation_id": ficha.id, "pessoal": 2, "ficha": 0}
+
+
+def test_areas_sem_poder_ver_a_ficha_404(client, criar_usuario, criar_ficha):
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="periapical")
+    _a, ha = _user(client, criar_usuario, UserRole.estudante)
+    assert client.get(f"/segmentacoes/areas/{ficha.id}", headers=ha).status_code == 404
+    assert client.get(f"/segmentacoes/areas/{ficha.id}").status_code == 401

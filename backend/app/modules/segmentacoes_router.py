@@ -2,6 +2,8 @@
 Rotas da SEGMENTACAO (pintura de estruturas) - ver segmentacoes.py.
 
   GET    /segmentacoes/ficha/{curation_id}  -> lista as pinturas da ficha
+  GET    /segmentacoes/areas/{curation_id}  -> quantas estruturas ha na ficha e na
+                                               area pessoal de quem pergunta
   POST   /segmentacoes/ficha/{curation_id}  -> nova estrutura (curador)
   PATCH  /segmentacoes/{id}                 -> muda nome/dente/cor/mascara (curador)
   DELETE /segmentacoes/{id}                 -> apaga a estrutura (curador)
@@ -232,6 +234,30 @@ def listar(curation_id: int, usuario: User = Depends(obter_usuario_atual), db: S
         .all()
     )
     return {"curation_id": ficha.id, "itens": [_saida(s) for s in itens]}
+
+
+def _total_de_estruturas(db: Session, modelo, *filtros) -> int:
+    """Conta como a tela: na tomografia, o mesmo nome em varios cortes e UMA
+    estrutura; na radiografia, cada pintura e uma."""
+    nomes_na_tc = func.count(func.distinct(func.lower(func.trim(modelo.nome)))).filter(modelo.plano.isnot(None))
+    na_radiografia = func.count(modelo.id).filter(modelo.plano.is_(None))
+    return db.query(nomes_na_tc + na_radiografia).filter(*filtros).scalar()
+
+
+@router.get("/areas/{curation_id}")
+def areas(curation_id: int, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    """RDX-060: a pintura tem duas areas, a da ficha e a pessoal, e cada tela so
+    mostra uma. So os totais, para uma avisar da outra; nada e copiado."""
+    ficha = _ficha(db, curation_id)
+    if not _pode_ver(db, usuario, ficha):
+        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+    return {
+        "curation_id": ficha.id,
+        "pessoal": _total_de_estruturas(
+            db, SegmentacaoPessoal, SegmentacaoPessoal.curation_id == ficha.id, SegmentacaoPessoal.usuario_id == usuario.id
+        ),
+        "ficha": _total_de_estruturas(db, SegmentacaoCuradoria, SegmentacaoCuradoria.curation_id == ficha.id),
+    }
 
 
 def _origem_paciente(g) -> list[float] | None:

@@ -2850,6 +2850,14 @@
     }
   },
   "Segmentacao": {
+    "area": {
+      "titulo": "Painting area",
+      "fichaNumero": "Record no. {numero}.",
+      "naPessoal": "You are painting in your personal area, which only you can see.",
+      "naFicha": "You are painting in the exam record.",
+      "temNaFicha": "{n, plural, one {This exam’s record also has 1 structure painted in Curation. It is not shown here.} other {This exam’s record also has # structures painted in Curation. They are not shown here.}}",
+      "temNaPessoal": "{n, plural, one {You also have 1 structure in your personal area for this exam. It is not shown here.} other {You also have # structures in your personal area for this exam. They are not shown here.}}"
+    },
     "criandoEstrutura": "Creating the structure… Wait before painting.",
     "escolhaParaPintar": "Choose the structure you want to paint on the side.",
     "salvamento": {"titulo": "Saving status", "salvando": "Saving…", "salvo": "Saved", "erro": "Not saved."},

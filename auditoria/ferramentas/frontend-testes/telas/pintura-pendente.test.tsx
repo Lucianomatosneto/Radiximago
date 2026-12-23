@@ -6,12 +6,13 @@
 // Aqui, com o PintorSegmentacao de verdade: o traco fica guardado no navegador
 // ate o servidor confirmar, o navegador avisa antes de fechar, e ao reabrir o
 // exame o que faltou e reenviado. Imagem e canvas simulados (1 traco = pixels=N).
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PintorSegmentacao from '../../../../frontend/src/components/segmentacao/PintorSegmentacao'
 import { conferirPendentes, desistirDaPintura, esquecerPendentesDaMemoria, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo } from '../../../../frontend/src/lib/pinturaPendente'
+import { apagarSegmentacaoPessoal, publicarSegmentacaoPessoal } from '../../../../frontend/src/lib/segmentacoes'
 import AvisoPinturaPendente from '../../../../frontend/src/components/AvisoPinturaPendente'
-import { montarTela, servidorFalso, type Rota } from './apoio/montar'
+import { comIdioma, montarTela, servidorFalso, type Rota } from './apoio/montar'
 
 const L = 40
 const A = 20
@@ -1040,5 +1041,101 @@ describe('estrutura sendo criada e estado do salvamento', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Quebrou.')
     pincelada(camada, 5, 5)
     await waitFor(() => expect(g).toEqual([7]))
+  })
+})
+
+describe('duas áreas de pintura: a pessoal e a da ficha (RDX-060)', () => {
+  const comAreas = (pessoal: number, ficha: number) => ({
+    'GET /segmentacoes/areas/1': { corpo: { curation_id: 1, pessoal, ficha } },
+    'GET /segmentacoes-pessoais/ficha/1': { corpo: { itens: [] } },
+  })
+  const gravacoes = (s: ReturnType<typeof ligarServidor>) => s.pedidos.filter((p) => p.metodo !== 'GET')
+
+  it('na ficha: diz o número dela, onde grava e quantas há na área pessoal', async () => {
+    const s = ligarServidor(comAreas(3, 1))
+    await abrir()
+    const area = screen.getByRole('region', { name: 'Área de pintura' })
+    expect((await screen.findByRole('note')).textContent).toBe('Você também tem 3 estruturas na sua área pessoal deste exame. Elas não aparecem aqui.')
+    expect(area.textContent).toContain('Ficha nº 1. Você está pintando na ficha do exame.')
+    expect(gravacoes(s)).toEqual([]) // nada copiado nem publicado sozinho
+  })
+
+  it('na área pessoal: avisa das estruturas da ficha', async () => {
+    const s = ligarServidor(comAreas(3, 1))
+    await abrir(true)
+    expect((await screen.findByRole('note')).textContent).toBe('A ficha deste exame também tem 1 estrutura pintada na Curadoria. Ela não aparece aqui.')
+    expect(screen.getByText(/sua área pessoal, que só você vê/)).toBeTruthy()
+    expect(gravacoes(s)).toEqual([])
+  })
+
+  it('sem pintura na outra área, ou sem resposta do servidor: não avisa', async () => {
+    ligarServidor(comAreas(0, 5))
+    await abrir()
+    await agir()
+    expect(screen.queryByRole('note')).toBeNull()
+    cleanup()
+    ligarServidor({ 'GET /segmentacoes/areas/1': { status: 500, corpo: {} } })
+    await abrir()
+    await agir()
+    expect(screen.queryByRole('note')).toBeNull()
+  })
+
+  /** as duas telas montadas juntas, como na Curadoria; o servidor conta o que recebeu */
+  function duasTelas() {
+    const total = { pessoal: 0, ficha: 0 }
+    const nova = (id: number, nome = 'Dente') => ({ id, curation_id: 1, nome, dente: null, cor: '#56b4e9', largura: L, altura: A, plano: null, corte: null, mascara: VAZIA, atualizado_em: 'v1' })
+    const s = ligarServidor({
+      ...comAreas(0, 0),
+      'GET /segmentacoes/areas/1': () => ({ corpo: { curation_id: 1, ...total } }),
+      'GET /segmentacoes/ficha/1': { corpo: { itens: [] } },
+      'POST /segmentacoes-pessoais/ficha/1': () => { total.pessoal += 1; return { status: 201, corpo: nova(8) } },
+      'POST /segmentacoes-pessoais/ficha/1/publicar': () => { total.ficha += 1; return { status: 201, corpo: { nome: 'Dente', publicadas: 1 } } },
+      'DELETE /segmentacoes-pessoais/8': () => { total.pessoal -= 1; return { corpo: { ok: true } } },
+    })
+    montarTela(<>
+      <div data-testid="ficha"><PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[]} /></div>
+      <div data-testid="pessoal"><PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[]} pessoal podePublicar /></div>
+    </>)
+    return { total, s, na: (q: string) => within(screen.getByTestId(q)) }
+  }
+
+  it('telas montadas juntas: criar, apagar e publicar numa atualiza o aviso da outra', async () => {
+    const { na } = duasTelas()
+    const criar = () => na('pessoal').getByRole('button', { name: /^\+ Criar/ }) as HTMLButtonElement
+    await waitFor(() => expect(criar().disabled).toBe(false))
+    expect(na('ficha').queryByRole('note')).toBeNull()
+    fireEvent.click(criar())
+    expect((await na('ficha').findByRole('note')).textContent).toContain('1 estrutura na sua área pessoal')
+    await act(async () => { await publicarSegmentacaoPessoal(1, 'Dente') })
+    expect((await na('pessoal').findByRole('note')).textContent).toContain('1 estrutura pintada na Curadoria')
+    await act(async () => { await apagarSegmentacaoPessoal(8) })
+    await waitFor(() => expect(na('ficha').queryByRole('note')).toBeNull())
+  })
+
+  it('pintou em outra aba: ao voltar para esta, o total é lido de novo', async () => {
+    const { total, na } = duasTelas()
+    await agir(100)
+    total.pessoal = 2
+    fireEvent.focus(window)
+    expect((await na('ficha').findByRole('note')).textContent).toContain('2 estruturas')
+  })
+
+  it('o total guardado entre cortes é só daquele exame, e some quando a pintura fecha', async () => {
+    const presa = () => vi.stubGlobal('fetch', async () => new Promise(() => {}))
+    const pintor = (ficha: number) => <PintorSegmentacao curationId={ficha} orthancReferenceId={55} dentesFicha={[]} />
+    ligarServidor(comAreas(3, 0))
+    const { rerender } = render(comIdioma(<div key="a">{pintor(1)}</div>))
+    await screen.findByRole('note')
+    presa() // daqui em diante o servidor nao responde
+    rerender(comIdioma(<div key="b">{pintor(1)}</div>)) // outro corte: continua na tela
+    expect(screen.getByRole('note')).toBeTruthy()
+    rerender(comIdioma(<div key="c">{pintor(2)}</div>)) // outro exame: nao
+    expect(screen.queryByRole('note')).toBeNull()
+    rerender(comIdioma(<div key="d">{pintor(1)}</div>))
+    expect(screen.getByRole('note')).toBeTruthy()
+    rerender(comIdioma(<p>login</p>))
+    await agir()
+    rerender(comIdioma(<div key="e">{pintor(1)}</div>)) // fechou e reabriu: pode ser outra pessoa
+    expect(screen.queryByRole('note')).toBeNull()
   })
 })

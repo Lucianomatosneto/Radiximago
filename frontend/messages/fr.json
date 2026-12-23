@@ -2850,6 +2850,14 @@
     }
   },
   "Segmentacao": {
+    "area": {
+      "titulo": "Zone de peinture",
+      "fichaNumero": "Fiche nº {numero}.",
+      "naPessoal": "Vous peignez dans votre espace personnel, visible par vous seul.",
+      "naFicha": "Vous peignez dans la fiche de l’examen.",
+      "temNaFicha": "{n, plural, one {La fiche de cet examen contient aussi 1 structure peinte dans la Curation. Elle n’apparaît pas ici.} other {La fiche de cet examen contient aussi # structures peintes dans la Curation. Elles n’apparaissent pas ici.}}",
+      "temNaPessoal": "{n, plural, one {Vous avez aussi 1 structure dans votre espace personnel pour cet examen. Elle n’apparaît pas ici.} other {Vous avez aussi # structures dans votre espace personnel pour cet examen. Elles n’apparaissent pas ici.}}"
+    },
     "criandoEstrutura": "Création de la structure… Patientez avant de peindre.",
     "escolhaParaPintar": "Choisissez à côté la structure à peindre.",
     "salvamento": {"titulo": "État de l’enregistrement", "salvando": "Enregistrement…", "salvo": "Enregistré", "erro": "Non enregistré."},
