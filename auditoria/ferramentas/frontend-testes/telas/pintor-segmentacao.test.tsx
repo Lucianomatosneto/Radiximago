@@ -745,6 +745,22 @@ describe('no corte da tomografia', () => {
     expect(criados).not.toContain(36)
   })
 
+  it('RDX-027: a imagem de um vizinho falha no meio: diz o que falhou e quantos cortes já foram feitos', async () => {
+    const usuario = userEvent.setup()
+    const s = await montarNoCorte()
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+      /indice=3[37]/.test(String(url)) ? new Response('{}', { status: 503 }) : direto(url, init))
+    const camada = document.querySelector('[data-pintura]') as HTMLElement
+    fireEvent.pointerEnter(camada)
+    await usuario.click(ferramenta('Pincel'))
+    arrastar(camada, [[25, 15], [30, 20], [35, 25]])
+    await usuario.click(ferramenta('Sementes'))
+    fireEvent.click(screen.getByRole('button', { name: /Propagar/ }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Não foi possível abrir a imagem de um corte vizinho. Tente de novo. Antes da falha, a estrutura foi levada a 1 corte(s).')
+    expect(s.alteracoes().map((a) => (a.corpo as { corte?: number }).corte).filter(Boolean)).toEqual([34])
+  })
+
   // RECONSTRUCAO 3D (Documento Mestre 5, 05/12/2026): as estruturas de TODOS
   // os cortes, agrupadas pelo nome; continuar a estrutura no corte aberto
   // (mesmo nome e cor) e abrir o 3D

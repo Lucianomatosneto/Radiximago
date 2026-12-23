@@ -583,33 +583,130 @@ export function growCut(
   return saida
 }
 
+/** Quantos pixels a borda pode andar de um corte para o vizinho. */
+const PASSO_DA_BORDA = 2
+/** Contraste minimo (tons, de 0 a 255) para dizer que a estrutura acabou. */
+const CONTRASTE_MINIMO = 15
+
+/** quanto a pintura se destaca do anel em volta dela (positivo = mais clara) */
+function contraste(cinza: Uint8Array, m: Mascara, w: number, h: number): number {
+  const anel = dilatar(m, w, h, PASSO_DA_BORDA + 1)
+  let [dentro, nd, fora, nf] = [0, 0, 0, 0]
+  for (let i = 0; i < m.length; i++) {
+    if (m[i]) { dentro += cinza[i]; nd++ } else if (anel[i]) { fora += cinza[i]; nf++ }
+  }
+  return nd && nf ? dentro / nd - fora / nf : 0
+}
+
+/** Encolhe a mascara em `r` pixels (fora da imagem nao conta como fora da pintura). */
+const encolher = (m: Mascara, w: number, h: number, r: number): Mascara =>
+  dilatar(m.map((v) => 1 - v), w, h, r).map((v) => 1 - v)
+
 /**
- * SEMENTES A PARTIR DE UMA MÁSCARA (P2-08, 22/12/2026).
- * Converte uma máscara já pintada num conjunto de SEMENTES do GrowCut, para
- * "propagar" a estrutura a um corte vizinho: os pontos DENTRO viram sementes
- * verdes e um anel em volta (dilatação − máscara) vira sementes vermelhas
- * (barreira). Assim o GrowCut re-cresce a estrutura no corte vizinho usando a
- * imagem DELE, ficando parecido com o corte de origem sem copiar os pixels.
- * - `passo`: a grade de amostragem (px). Menos pontos = mais rápido.
- * Função PURA (sem efeitos), para ser testável. Devolve [] se a máscara é vazia.
+ * O que certamente continua dentro no corte vizinho, e as partes finas. Encolher
+ * a pintura toda faria sumir um canal pintado junto com uma parte larga: onde ela
+ * e fina, encolhe menos, ou nada.
  */
-export function sementesDaMascara(m: Mascara, w: number, h: number, passo = 8): SementeGrowCut[] {
-  const p = Math.max(1, Math.round(passo))
-  const sementes: SementeGrowCut[] = []
-  // DENTRO: pontos interiores, em grade
-  for (let y = 0; y < h; y += p) {
-    for (let x = 0; x < w; x += p) {
-      if (m[y * w + x] === 1) sementes.push({ x, y, dentro: true })
+function miolo(m: Mascara, w: number, h: number): { dentro: Mascara; finas: Mascara } {
+  const dentro = encolher(m, w, h, PASSO_DA_BORDA)
+  const finas = new Uint8Array(m.length)
+  for (let r = PASSO_DA_BORDA; r > 0; r--) {
+    const cobre = dilatar(encolher(m, w, h, r), w, h, r) // o que e largo o bastante para encolher r
+    const sobra = semPontinhos(m.map((v, i) => (v && !cobre[i] ? 1 : 0)), w, h, 4 * r)
+    const menor = r > 1 ? encolher(m, w, h, r - 1) : m
+    for (let i = 0; i < m.length; i++) {
+      if (!sobra[i]) continue
+      finas[i] = 1
+      if (menor[i]) dentro[i] = 1
     }
   }
-  if (sementes.length === 0) return sementes
-  // FORA: anel em volta da estrutura (dilatação − máscara), em grade
-  const dil = dilatar(m, w, h, Math.max(2, p))
-  for (let y = 0; y < h; y += p) {
-    for (let x = 0; x < w; x += p) {
-      const i = y * w + x
-      if (dil[i] === 1 && m[i] === 0) sementes.push({ x, y, dentro: false })
+  return { dentro, finas }
+}
+
+/** Tira os pedacos ligados (8 vizinhos) com menos de `minimo` pixels. */
+function semPontinhos(m: Mascara, w: number, h: number, minimo: number): Mascara {
+  const saida = new Uint8Array(m)
+  const visto = new Uint8Array(m.length)
+  for (let s = 0; s < m.length; s++) {
+    if (!m[s] || visto[s]) continue
+    const pedaco = [s]
+    visto[s] = 1
+    for (let q = 0; q < pedaco.length; q++) {
+      const x = pedaco[q] % w
+      const y = (pedaco[q] - x) / w
+      for (let j = Math.max(0, y - 1); j <= Math.min(h - 1, y + 1); j++) for (let k = Math.max(0, x - 1); k <= Math.min(w - 1, x + 1); k++) {
+        const v = j * w + k
+        if (m[v] && !visto[v]) { visto[v] = 1; pedaco.push(v) }
+      }
     }
+    if (pedaco.length < minimo) for (const i of pedaco) saida[i] = 0
   }
-  return sementes
+  return saida
+}
+
+/**
+ * LEVAR A PINTURA AO CORTE VIZINHO (N2-04 / RDX-027, 23/12/2026).
+ * De um corte para o outro a estrutura quase nao muda. Entao o miolo da pintura
+ * continua dentro, o que esta longe dela continua fora, e so uma faixa estreita
+ * em volta da borda e decidida pela imagem do vizinho, com a regra do GrowCut:
+ * cada pixel fica com o lado de tom mais parecido. Onde nao ha contraste (dente
+ * encostado no osso ou na gengiva), a borda fica perto de onde estava.
+ * Antes, sementes espalhadas de 8 em 8 pixels deixavam a borda serrilhada e a
+ * pintura invadia a gengiva.
+ *
+ * Devolve null quando a estrutura acabou: no vizinho, o lugar dela ja tem o tom
+ * de fora. Funcao pura.
+ */
+export function levarAoVizinho(origem: Uint8Array, m: Mascara, vizinho: Uint8Array, w: number, h: number): Mascara | null {
+  const pronta = ajustarBorda(vizinho, m, w, h)
+  const antes = contraste(origem, m, w, h)
+  // O contraste e medido dentro de cada corte, nunca de um para o outro: o axial
+  // e clareado corte a corte, e o osso fica mais claro onde o dente acaba.
+  if (Math.abs(antes) >= CONTRASTE_MINIMO && contraste(vizinho, pronta, w, h) / antes < 0.25) {
+    // acabou, ou cresceu mais do que a borda anda? Comecando de fora, so a que
+    // cresceu encontra uma borda com o destaque que tinha
+    const maior = ajustarBorda(vizinho, dilatar(m, w, h, 2 * PASSO_DA_BORDA), w, h)
+    return contraste(vizinho, maior, w, h) / antes >= 0.6 ? maior : null
+  }
+  return contar(pronta) > 0 ? pronta : null
+}
+
+/** A borda anda ate PASSO_DA_BORDA pixels, para onde o tom muda. */
+function ajustarBorda(vizinho: Uint8Array, m: Mascara, w: number, h: number): Mascara {
+  const { dentro, finas } = miolo(m, w, h)
+  const engordada = dilatar(m, w, h, PASSO_DA_BORDA)
+
+  const lado = new Uint8Array(m.length) // 0 = a decidir
+  const forca = new Float32Array(m.length)
+  const faixa: number[] = []
+  for (let i = 0; i < m.length; i++) {
+    if (dentro[i]) lado[i] = _DENTRO
+    else if (!engordada[i]) lado[i] = _FORA
+    else { faixa.push(i); continue }
+    forca[i] = 1
+  }
+  for (let mudou = true, passadas = 0; mudou && passadas < 100; passadas++) {
+    mudou = false
+    const novos: [number, number, number][] = []
+    for (const i of faixa) {
+      const x = i % w
+      const y = (i - x) / w
+      let [melhorLado, melhorForca] = [lado[i], forca[i]]
+      for (let j = Math.max(0, y - 1); j <= Math.min(h - 1, y + 1); j++) {
+        for (let k = Math.max(0, x - 1); k <= Math.min(w - 1, x + 1); k++) {
+          const v = j * w + k
+          const ataque = forca[v] * (1 - Math.abs(vizinho[i] - vizinho[v]) / 255)
+          if (lado[v] && ataque > melhorForca) [melhorLado, melhorForca] = [lado[v], ataque]
+        }
+      }
+      if (melhorForca !== forca[i]) novos.push([i, melhorLado, melhorForca])
+    }
+    // todos mudam juntos: a ordem dos pixels nao puxa a borda para um lado
+    for (const [i, l, f] of novos) { lado[i] = l; forca[i] = f; mudou = true }
+  }
+  const levada = new Uint8Array(m.length)
+  for (let i = 0; i < m.length; i++) levada[i] = lado[i] === _DENTRO ? 1 : 0
+  // alisar tira pontas, mas comeria as partes finas
+  const pertoDasFinas = dilatar(finas, w, h, 1)
+  return suavizar(levada, w, h, 1).map((v, i) => (pertoDasFinas[i] ? levada[i] : v))
 }
