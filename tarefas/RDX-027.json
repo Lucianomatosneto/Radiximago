@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-022"
   ],
@@ -13,7 +13,7 @@
     "Dice de 0,90 ou mais por corte no exame sintetico, ou relato honesto do valor atingido"
   ],
   "responsavel": "Rodada Workstation 2026-12-23 04h",
-  "reservada_em": "2026-12-23T12:39:48+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 674,
@@ -49,6 +49,11 @@
       "quando": "2026-12-23T12:39:48+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_desenvolvimento: corrigido apos a revisao: partes finas preservadas, falha de imagem avisada, limites registrados; nova revisao pedida, sha e3446f44"
+    },
+    {
+      "quando": "2026-12-23T12:39:50+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_testes: corrigido apos a revisao: partes finas preservadas, falha de imagem avisada, limites registrados; nova revisao pedida, sha e3446f44"
     }
   ]
 }
