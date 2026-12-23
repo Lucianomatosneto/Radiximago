@@ -2,8 +2,8 @@
 
 Abre, de fora, a tela de entrada e a resposta de saude do servidor. Se o Radix
 estiver fora do ar em varias tentativas seguidas, abre UM aviso (issue) no
-GitHub, que manda e-mail ao responsavel. Quando volta, escreve no mesmo aviso e
-fecha. Assim chega um e-mail na queda e outro na volta, e nao um a cada
+GitHub, que manda e-mail ao responsavel. Quando volta, fecha o aviso e escreve
+nele. Assim chega um e-mail na queda e outro na volta, e nao um a cada
 conferencia.
 
 So le duas paginas publicas, sem login. Nao mexe na producao.
