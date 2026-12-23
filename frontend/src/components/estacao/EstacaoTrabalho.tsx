@@ -774,6 +774,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
 
   function alternarPintura() {
     if (!modoPintura) {
+      setCinePlano(null) // a passagem automatica levaria a Estacao embora por tras
       const cursor = cena.current?.posicaoNoExame?.()
       posicaoDaPintura.current = null
       setPosicaoAoPintar(cursor && serie ? { serie, cursor } : null)
@@ -1291,8 +1292,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   }, [embutida])
 
   // o que o teclado precisa saber sem recriar o ouvinte a cada mudanca
-  const teclasRef = useRef({ atalhos: false, marcandoCanal: false, ativo: 'axial' as Plano, pararCanal: () => {} })
-  teclasRef.current = { atalhos, marcandoCanal: plan.marcandoCanal, ativo, pararCanal: () => marcarCanal(false) }
+  const teclasRef = useRef({ pintando: false, atalhos: false, marcandoCanal: false, ativo: 'axial' as Plano, pararCanal: () => {} })
+  teclasRef.current = { pintando: modoPintura && temPintura, atalhos, marcandoCanal: plan.marcandoCanal, ativo, pararCanal: () => marcarCanal(false) }
 
   // atalhos de teclado (fora de campos de texto)
   useEffect(() => {
@@ -1300,6 +1301,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       const alvo = ev.target as HTMLElement | null
       if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || alvo.isContentEditable)) return
       if (!focoNaEstacao.current) return
+      // RDX-031: com a Pintura aberta o teclado e dela. Antes as setas passavam
+      // tambem os cortes escondidos, e Ctrl+Z desfazia uma medida sem mostrar
+      if (teclasRef.current.pintando) return
       // Ctrl+Z desfaz; Ctrl+Y ou Ctrl+Shift+Z refaz (medidas)
       if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
         const tecla = ev.key.toLowerCase()

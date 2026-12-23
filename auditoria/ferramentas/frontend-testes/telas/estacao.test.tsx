@@ -603,6 +603,29 @@ it('modo Pintura (21/12): botão na barra abre o pintor pessoal; apagado fora do
   expect(screen.getByRole('alert').textContent).toMatch(/Workstation/)
 })
 
+it('modo Pintura (RDX-031): com ela aberta, o teclado e a passagem automática não mexem na Estação atrás', async () => {
+  await abrir({ curationId: 7, orthancReferenceId: 100, podeWorkstation: true })
+  await volumeChegou()
+  act(() => motor.callbacks!.aoQuadro('axial', { corte: 10, total: 128, zoom: 1, largura: null, nivel: null }))
+  fireEvent.click(document.querySelector('[data-cine="axial"]')!)
+  await waitFor(() => expect(motor.avancarCineCorte).toHaveBeenCalled())
+  fireEvent.click(screen.getByRole('button', { name: /Pintar estruturas/ }))
+  await screen.findByTestId('stub-pintor')
+  motor.avancarCineCorte.mockClear()
+  motor.desfazer.mockClear()
+  motor.passarCorte.mockClear()
+  for (const key of ['ArrowUp', 'PageDown', '[']) fireEvent.keyDown(window, { key })
+  fireEvent.keyDown(window, { key: 'z', ctrlKey: true })
+  await new Promise((r) => setTimeout(r, 320))
+  expect(motor.passarCorte).not.toHaveBeenCalled()
+  expect(motor.girarLinhas).not.toHaveBeenCalled()
+  expect(motor.desfazer).not.toHaveBeenCalled()
+  expect(motor.avancarCineCorte).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Voltar ao 3D' })) // de volta, as teclas valem de novo
+  fireEvent.keyDown(window, { key: 'ArrowUp' })
+  expect(motor.passarCorte).toHaveBeenCalledWith('axial', -1)
+})
+
 it('modo Pintura (21/12): sem orthancReferenceId, resolve o ref pelo curationId (serie-info)', async () => {
   // robustez: a tela que abre a Estação pode não passar o orthancReferenceId;
   // a Estação o busca sozinha pelo curationId e o pincel aparece mesmo assim.

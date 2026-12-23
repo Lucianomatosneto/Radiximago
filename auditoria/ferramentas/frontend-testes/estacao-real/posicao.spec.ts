@@ -67,6 +67,16 @@ test('Estação e Pintura ficam no mesmo ponto do exame, na ida, na troca de pla
   await expect(barra(page, 'axial')).toHaveValue('24')
   await expect(barra(page, 'sagital')).toHaveValue('34')
   await expect(barra(page, 'coronal')).toHaveValue('92')
+  // pelo teclado: as setas passam os cortes da Pintura, e nao os da Estacao atras
+  await abrirPintura(page)
+  await naPintura(page, pedidos, 'axial', 24, 80)
+  await page.getByRole('slider', { name: 'Imagem do corte: as setas mudam o corte' }).focus()
+  for (let i = 0; i < 5; i += 1) await page.keyboard.press('ArrowUp')
+  await naPintura(page, pedidos, 'axial', 29, 80)
+  for (let i = 0; i < 5; i += 1) await page.keyboard.press('ArrowDown')
+  await naPintura(page, pedidos, 'axial', 24, 80)
+  await page.getByRole('button', { name: 'Voltar ao 3D' }).click()
+  await expect(barra(page, 'axial')).toHaveValue('24')
 })
 
 test('com outra série aberta na Estação, cada tela fica no seu lugar', async ({ page }) => {
@@ -76,6 +86,9 @@ test('com outra série aberta na Estação, cada tela fica no seu lugar', async 
   await naPintura(page, pedidos, 'axial', 41, 80) // o meio, como sempre
   await page.getByRole('slider', { name: 'Corte', exact: true }).fill('41')
   await naPintura(page, pedidos, 'axial', 42, 80)
+  await page.getByRole('slider', { name: 'Imagem do corte: as setas mudam o corte' }).focus()
+  await page.keyboard.press('ArrowDown') // so na Pintura
+  await naPintura(page, pedidos, 'axial', 41, 80)
   await page.getByRole('button', { name: 'Voltar ao 3D' }).click()
   await expect(barra(page, 'axial')).toHaveValue('21')
 })
