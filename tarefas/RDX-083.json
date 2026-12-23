@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "a Estacao mostra a versao realmente publicada",
@@ -16,7 +16,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 685,
-  "evidencias": [],
+  "evidencias": [
+    "PR 685; 7 verificacoes verdes; revisao separada aprovada no sha c2b303cf, depois de 1 reprovacao; script rodado em PowerShell 7 com docker falso"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -58,6 +60,11 @@
       "quando": "2026-12-23T19:35:00+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_revisao: corrigido apos a revisao: teste do cabecalho com e sem a versao; nova revisao pedida, sha c2b303cf"
+    },
+    {
+      "quando": "2026-12-23T19:57:48+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "concluida: Integrada. Nao publicada. Conferir a versao na tela na primeira publicacao"
     }
   ]
 }
