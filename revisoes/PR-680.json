@@ -68,5 +68,28 @@
       "Observacao: a bancada simula a resposta de geometria; sem Orthanc real. Troca de serie com a Pintura aberta foi conferida so por leitura."
     ],
     "quando": "2026-12-23T16:54:53+00:00"
+  },
+  {
+    "pr": 680,
+    "sha": "d506be3eae298e3abbccf606d88f5e93e9127622",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 680)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Abrir e fechar a Pintura mantem o ponto, agora tambem com o teclado: na bancada, com setas, PageDown, Home, End e [ na Pintura, a Estacao continuou em 21, 34 e 92, com a mesma serie e com outra serie aberta. Troca de plano e estrutura ativa: conferidas na bancada em 1e601432; esse codigo nao mudou desde entao.",
+      "arquitetura": "Reaproveita a contagem de cortes da RDX-024 e o cruzamento das linhas da aula guiada; Cursor3d passou para lib/tomografia.ts e a funcao repetida de trocar de plano saiu.",
+      "seguranca": "A rota de geometria, ja restrita por perfil e visibilidade do exame, passa a devolver o identificador da serie; lido em router.py, sem acesso novo nem dado de paciente.",
+      "desempenho": "No GitHub, 6 medidas anteriores tiveram parada de 3,4 a 5,7 s; em ee14f301, com willReadFrequently, 121 ms, em uma execucao. A bancada do GitHub deste sha ainda rodava quando o parecer foi escrito.",
+      "qualidade": "O comentario de pngDaMascara() separa o que foi medido (bancada do GitHub) do que nao foi (placa de verdade); tsc sem erros.",
+      "testes": "O teste das sementes voltou a provar que a tela responde: com a conta refeita na tela de proposito, falhou (parada de 4426 ms, limite 2330); sem alteracao, passou (70 ms). Neste sha passaram 247 testes nos 5 arquivos de tela pertinentes e 4 na bancada. Testes do servidor nao repetidos pelo revisor: esse codigo nao mudou desde 1e601432, onde passaram.",
+      "regressoes": "Juncao com redesign-ui (PR 681) sem conflito e sem ajuste manual, conferida pelo git; na bancada, apagar so as medidas e a posicao entre Estacao e Pintura passam juntas. Mascara gravada igual byte a byte em 30 casos, conferida em ee14f301, com o 2D por software; so o comentario mudou nessa funcao desde entao."
+    },
+    "achados": [
+      "RESOLVIDO: o teste das sementes deixava passar uma trava da tela (reprovacao de ee14f301).",
+      "Observacao: a melhora com willReadFrequently tem uma so medida no GitHub; conferir a parada total no registro da bancada deste sha. Nao medido com placa de video real.",
+      "Observacao, nao bloqueia: a passagem automatica continua parada ao voltar da Pintura; a pessoa liga de novo se quiser.",
+      "Observacao: a bancada simula a resposta de geometria; sem Orthanc real. Troca de serie com a Pintura aberta foi conferida so por leitura."
+    ],
+    "quando": "2026-12-23T17:06:13+00:00"
   }
 ]
