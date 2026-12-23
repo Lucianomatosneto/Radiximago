@@ -144,7 +144,7 @@ export interface ExportacaoTomografia {
     colunas: number
     espacamento_mm: [number, number, number]
     /** o exame declara um campo maior que uma cabeca: mm nao confiaveis */
-    medida_duvidosa: boolean
+    medida_duvidosa: boolean; escala_calibrada: boolean | null
   }
   marcacoes: MarcacaoExportada[]
   /** medidas do curador (regua e angulo), com o valor calculado */
