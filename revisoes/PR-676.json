@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 676,
+    "sha": "962daf3f79ac52c3c44c3c59a29535193cf6f187",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 676)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Li o Laço em PintorSegmentacao.tsx (pressionar, mover, soltar) e desenhei círculos abertos na tela simulada: o miolo é pintado e enviado ao servidor; as máscaras geradas pelo mesmo algoritmo, somadas por montar_volume e empacotar do servidor, deram erro de -0,49% a +0,19% na esfera e de -1,15% a +0,47% no cilindro nos três casos do PR.",
+      "arquitetura": "O PR não cria ferramenta: reaproveita preencherPoligono, que o Laço já chama, e acrescenta um arquivo de teste e texto no README da workstation.",
+      "seguranca": "Li o diff inteiro: só teste e documentação, com dados sintéticos; nenhum acesso, segredo ou dado pessoal.",
+      "desempenho": "Nenhum código do sistema muda; o teste novo e os do pintor rodaram juntos em cerca de 6 segundos.",
+      "qualidade": "O teste é curto e usa a mesma posição e o mesmo tamanho da esfera e do cilindro de backend/tests/exame_sintetico.py, conferidos lado a lado; as medidas são copiadas à mão.",
+      "testes": "O teste novo passa (3 casos) e falha nos 3 quando o contorno não é fechado, quando só a borda é pintada e quando a borda direita avança 1 pixel; os 42 testes do pintor e os 6 do exame sintético do servidor também passam.",
+      "regressoes": "Não há mudança em código de produção, então nada que use o Laço muda; não rodei a suíte completa nem a bancada com navegador real."
+    },
+    "achados": [
+      "O teste novo exercita o algoritmo, não a tela nem o servidor: a soma dos voxels é refeita no próprio teste. A tela já tem teste do Laço (retângulo) e o servidor tem o de volume; a ligação entre os três foi conferida só nesta revisão.",
+      "Os 2% valem para contorno sobre a borda verdadeira: desenhar meio pixel para fora ou para dentro em toda a volta muda o volume em cerca de 7% nesses objetos de 8 mm de raio. Convém dizer no README que o número é a precisão da ferramenta, não a da mão de quem desenha.",
+      "O README ganhou também limites da propagação (N2-04), de outra tarefa; o PR declara isso, mas esses números não foram conferidos nesta revisão."
+    ],
+    "quando": "2026-12-23T13:11:57+00:00"
+  }
+]
