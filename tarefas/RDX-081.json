@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "5 reaberturas seguidas passando pelo Inicio, sem recarregar, mostram os 3 planos e o 3D",
@@ -15,7 +15,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 683,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -38,6 +38,11 @@
       "quando": "2026-12-23T18:10:37+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_testes: suite de telas completa; bancada: 2 novos, com e sem a correcao"
+    },
+    {
+      "quando": "2026-12-23T18:10:39+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_revisao: revisao separada pedida, sha d6b45aac"
     }
   ]
 }
