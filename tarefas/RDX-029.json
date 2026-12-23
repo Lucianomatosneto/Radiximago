@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "a tela responde durante a conta; resultado igual ao atual"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 679,
-  "evidencias": [],
+  "evidencias": [
+    "PR 679; 7 verificacoes verdes; revisao separada aprovada no sha 52e06ab1; telas 2541 passaram na penultima versao; bancada 10 de 10"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -72,6 +74,11 @@
       "quando": "2026-12-23T15:09:03+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_revisao: corrigido apos a revisao: junta com redesign-ui atual e testa o desfazer durante a conta; nova revisao pedida, sha 52e06ab1"
+    },
+    {
+      "quando": "2026-12-23T15:31:31+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "concluida: Integrada. Nao publicada"
     }
   ]
 }
