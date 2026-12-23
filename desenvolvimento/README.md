@@ -11,6 +11,7 @@ Como as tarefas do Radix são distribuídas, revisadas e integradas. Nada desta 
 | Revisões registradas | Mesmo ramo, um arquivo por PR |
 | Ferramenta | `desenvolvimento/fila.py` |
 | Critérios da revisão | [`REVISAO.md`](REVISAO.md) |
+| Vigia do site (avisa por e-mail quando cai) | `.github/workflows/vigia.yml` e `auditoria/scripts/vigiar_site.py` |
 | Workstation: decisões e diagnósticos | [`workstation/README.md`](workstation/README.md) |
 
 ## Uma rodada
