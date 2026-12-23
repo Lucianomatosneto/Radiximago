@@ -31,5 +31,41 @@
       "14. Não verificado: servidor e banco reais, testes do backend, telas completas da Curadoria e da Estação (o pintor foi montado sozinho), sessão expirada, 403, resposta sem atualizado_em, máscaras de tamanhos diferentes, recuperação em outro corte da tomografia, laço, pontos e sementes em execução, desempenho medido, Firefox e Safari. Os textos nos 4 idiomas foram só lidos: as chaves existem em todos."
     ],
     "quando": "2026-12-22T23:20:26+00:00"
+  },
+  {
+    "pr": 662,
+    "sha": "f9fcacc215607b7631ed18f5efc96f86398cee4e",
+    "autor": "Rodada Workstation 2026-12-22 20h",
+    "revisor": "Revisor separado PR 662",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "As perdas graves da primeira revisão que dava para repetir foram resolvidas, e o caso principal passou de novo no Chromium: 20 saídas, 20 avisos, 20 traços recuperados. Falha após sair por link interno agora avisa em qualquer tela. Ainda há perda de traço já salvo, sem aviso, com uma pessoa e uma aba (bloqueio 1).",
+      "arquitetura": "O desenho melhorou: uma chave por aba, versão esperada só no reenvio, comparação por desenho. O ponto fraco é que a fila em memória depende do número do usuário lido a cada montagem e não é limpa nem filtrada quando a sessão muda.",
+      "seguranca": "A versão esperada não abre acesso: as permissões são conferidas antes, nos dois routers. Mas o aviso geral deixa outra pessoa, que entre na mesma página após a sessão vencer, enviar ou apagar a pintura pendente da anterior (bloqueio 2). Isso contradiz o documento de privacidade: 'só é reenviada pelo próprio usuário'. O prazo de 30 dias está correto no texto.",
+      "desempenho": "Não medido. Lido: cada troca de corte espera /auth/me antes de pedir a lista (resposta válida por 2 s), e a varinha gera e guarda a máscara a cada passo da tolerância. Se o servidor recusar sempre com 409, o exame é pedido de novo sem pausa nem limite.",
+      "qualidade": "Código claro e comentado. Faltam a trava ao soltar o botão, a limpeza das bases antigas das ferramentas na recarga e uma saída quando a recarga falha.",
+      "testes": "Desfiz 18 partes nas telas e 2 no servidor. 14 das telas e a recusa por versão no servidor são percebidas pelos testes. Passam sem: chave separada por aba, trava durante a recarga, conferência antes de remover rascunho de outra aba, aviso de saída ao propagar e trava da linha no servidor.",
+      "regressoes": "Telas: 2384 testes em 154 arquivos passaram; tsc sem erros. Servidor: suíte completa, 1704 passaram e 2 foram pulados. A troca para pagehide na Curadoria agora tem teste que falha sem ela. O salvamento normal, sem versão, continua igual."
+    },
+    "achados": [
+      "BLOQUEIA 1. Traço já salvo é apagado, com uma pessoa e uma aba (Chromium). Repetir: pintar com o envio falhando; sair por link interno; voltar ao exame com /auth/me fora do ar e o resto funcionando; pintar outro traço, que é salvo; clicar em 'Tentar de novo'. O antigo substitui o novo. Causa: sem sessão confirmada o usuário vira 0, a fila usa outra chave, a tela não mostra o traço pendente e há duas filas para a mesma estrutura. No sentido inverso (primeiro sem sessão, depois com) o primeiro traço também se perde.",
+      "BLOQUEIA 2. Outra pessoa age sobre a pintura pendente (Chromium). Repetir: envio falha com 401; a sessão vencida leva ao login sem recarregar a página; outra pessoa entra; o aviso geral aparece para ela. 'Tentar de novo' na camada da ficha grava com a conta dela. Na camada pessoal o servidor responde 404 e o rascunho do dono é apagado do navegador.",
+      "BLOQUEIA 3. 'Descartar' do aviso geral com o pintor aberto não atualiza a tela (Chromium). A pintura descartada continua desenhada, sem marca de erro nem aviso ao sair, e não está no servidor. O próximo traço grava a descartada de novo. 'Tentar de novo' está correto.",
+      "BLOQUEIA 4. Traço começado antes do 409 passa por cima da versão de outro lugar. Repetir: reenvio no ar; apertar o botão; outra gravação muda o servidor; chega o 409; soltar enquanto a lista ainda vem. Ao soltar, grava sem conferir a trava nem a versão, e a outra versão some sem aviso. Soltando depois que a lista chegou, não houve perda.",
+      "BLOQUEIA 5. Ferramenta pontos usa base velha após a recarga. Repetir: reenvio no ar; preencher com 3 pontos; o servidor muda; responder 'Descartar' às perguntas; clicar um quarto ponto. O preenchimento refaz a partir da máscara antiga: apaga a versão do servidor e traz de volta a descartada. A varinha e o desfazer guardam bases do mesmo jeito (só leitura): limpar tudo na recarga.",
+      "MENOR 1. Se a lista falha depois do 409, a pintura fica travada até recarregar a página. O erro da lista aparece, mas nada explica a trava. Não perde traço.",
+      "MENOR 2. 'Tentar de novo' de um traço comum não leva a versão: se outra pessoa gravou nesse meio tempo, é sobrescrita sem pergunta.",
+      "MENOR 3. Dois rascunhos da mesma estrutura geram duas perguntas com o mesmo texto, sem hora nem corte. Não dá para saber qual é o mais novo.",
+      "MENOR 4. Reabrir o exame sem fechar a página não reenvia sozinho o que falhou: só pelo aviso geral.",
+      "MENOR 5. 'Descartar' do aviso geral apaga de uma vez todas as pinturas com falha, sem confirmar, ao lado de 'Tentar de novo'.",
+      "MENOR 6. Se a lista não traz a estrutura, o rascunho é apagado. Uma lista pedida antes de outra aba criar a estrutura pode apagar o rascunho dessa aba. Conferi que a ausência na lista apaga; a corrida entre abas foi só deduzida.",
+      "MENOR 7. Se o servidor recusar sempre com 409, as consultas se repetem sem pausa (30 em 30 passos do teste). Com o servidor atual não achei como isso aconteceria.",
+      "MENOR 8. Faltam testes para as cinco partes citadas em 'testes'. A trava da linha funciona: em Postgres, o reenvio esperou a outra gravação e recebeu 409, e de dois reenvios simultâneos só um entrou, 8 vezes em cada camada.",
+      "LIMITE DO AUTOR. Concordo com 'duas abas pintando ao mesmo tempo, vale a última': já era assim e pode virar outra tarefa. Não estendo isso ao 'Tentar de novo' (MENOR 2) nem aos bloqueios 4 e 5, em que se perde a versão que o reenvio prometia proteger.",
+      "SITUAÇÃO DOS 12 ACHADOS ANTERIORES. Resolvidos em execução: 1, 2, 3, 4, 5, 7, 8, 9 e 11 e, no 6, a estrutura recém-criada. Parte da cor no 6: só leitura. 10 (documento) e 12 (propagar): conferidos na leitura; o 12 não tem teste.",
+      "Executado: suítes completas de telas e servidor, tsc, 20 alterações propositais, 19 testes próprios de telas (8 falharam e geraram os bloqueios 1 a 5 e o menor 1), 2 de corrida no servidor e roteiro no Chromium com servidor falso e dados inventados. Banco descartável próprio, já apagado.",
+      "Não verificado: telas completas da Curadoria e da Estação ligadas ao servidor real, login real entre duas pessoas (a troca foi simulada na resposta de /auth/me), erro 403, máscaras de tamanhos diferentes, varinha e sementes com sucesso, desempenho medido, Firefox e Safari. Textos nos 4 idiomas: chaves iguais e conteúdo lido, sem ver cada idioma na tela."
+    ],
+    "quando": "2026-12-23T00:07:38+00:00"
   }
 ]
