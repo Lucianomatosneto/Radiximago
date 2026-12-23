@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "medida na copia igual a da serie calibrada; teste automatico"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 667,
-  "evidencias": [],
+  "evidencias": [
+    "servidor 150 pertinentes, 7 verificacoes verdes, sha 2e8b67c9"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-23T06:14:40+00:00",
       "quem": "Rodada Workstation 2026-12-23 00h",
       "o_que": "em_revisao: revisao separada pedida, sha 2e8b67c9"
+    },
+    {
+      "quando": "2026-12-23T06:22:38+00:00",
+      "quem": "Rodada Workstation 2026-12-23 00h",
+      "o_que": "concluida: integrada pelo PR 667, aprovada na 1a revisao"
     }
   ]
 }
