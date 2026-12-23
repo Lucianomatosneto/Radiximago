@@ -79,6 +79,9 @@ export default function Topbar({
     const html = document.documentElement
     if (casaRota(rota, ROTAS_LARGURA_LIMITADA)) html.dataset.largura = 'limitada'
     else delete html.dataset.largura
+    // a Estacao nao tem esta barra: sem limpar ao sair, a marca ficava e encolhia
+    // os quadros para 2 px (RDX-081)
+    return () => { delete html.dataset.largura }
   }, [rota])
   const [nome, setNome] = useState('')
   const [perfil, setPerfil] = useState('')

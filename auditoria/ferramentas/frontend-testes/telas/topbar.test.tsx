@@ -360,3 +360,12 @@ describe('central de ajuda', () => {
     expect(screen.queryByRole('dialog', { name: 'Central de ajuda' })).toBeNull()
   })
 })
+
+// RDX-081: a tela seguinte pode nao ter a barra (a Estacao) e herdava a marca
+it('largura de leitura: marca a página só enquanto a barra está na tela', () => {
+  nav.caminho = '/dashboard'
+  abrir('administrador')
+  expect(document.documentElement.dataset.largura).toBe('limitada')
+  cleanup()
+  expect(document.documentElement.dataset.largura).toBeUndefined()
+})
