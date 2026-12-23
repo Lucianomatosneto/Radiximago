@@ -6,6 +6,17 @@ import { CALIBRADO, abrir, pontosClaros } from './apoio'
 
 const irPara = (page: Page, endereco: string) =>
   page.evaluate((e) => (window as unknown as { next: { router: { push: (e: string) => void } } }).next.router.push(e), endereco)
+/**
+ * Sai da Estacao e devolve quanto a tela levou para sair (ms). Aqui leva menos de
+ * 1 s; no GitHub passou varias vezes dos 5 s que o Playwright espera por padrao.
+ * Tela presa de verdade continua reprovando, aos 60 s.
+ */
+const sair = async (page: Page) => {
+  const inicio = Date.now()
+  await irPara(page, '/banco-imagens')
+  await expect(page.locator('[data-estacao]'), 'a Estação não saiu da tela').toHaveCount(0, { timeout: 60_000 })
+  return Date.now() - inicio
+}
 const temImagem = async (page: Page) => {
   await expect.poll(() => pontosClaros(page, 'axial'), { timeout: 60_000, message: 'axial preto' }).toBeGreaterThan(500)
   await expect.poll(() => pontosClaros(page, 'tresD'), { timeout: 60_000, message: '3D preto' }).toBeGreaterThan(500)
@@ -34,13 +45,14 @@ test('sair e reabrir 20 vezes sem recarregar a página: nenhum quadro preto', as
   const aoAbrir = await areasVivas(page)
   await page.evaluate(() => { (window as unknown as { mesmaPagina: boolean }).mesmaPagina = true })
   avisos.length = 0 // o motor testa a placa ao ligar
+  const saidas: number[] = []
   for (let vez = 1; vez <= 20; vez++) {
-    await irPara(page, '/banco-imagens')
-    await expect(page.locator('[data-estacao]')).toHaveCount(0)
+    saidas.push(await sair(page))
     await irPara(page, `/estacao?estudo=${CALIBRADO}`)
     await temImagem(page)
     expect(await areasVivas(page), `áreas abertas na vez ${vez}`).toBeLessThanOrEqual(aoAbrir) // fechar solta a area
   }
+  console.log(`tempo para sair da Estação (ms): ${saidas.join(' ')}`)
   expect(await page.evaluate(() => (window as unknown as { mesmaPagina?: boolean }).mesmaPagina)).toBe(true)
   // a area liberada de proposito tambem avisa "context lost": o que nao pode e faltar area nem misturar
   expect(avisos.filter((a) => !/context lost/i.test(a))).toEqual([])
@@ -100,8 +112,7 @@ test('sair com o campo do texto da seta aberto não estraga o desfazer do exame 
   await clicar(page, 'axial', 0.3, 0.6)
   await clicar(page, 'axial', 0.5, 0.6)
   await expect(page.getByRole('dialog', { name: 'Texto da seta' })).toBeVisible()
-  await irPara(page, '/banco-imagens')
-  await expect(page.locator('[data-estacao]')).toHaveCount(0)
+  await sair(page)
   await irPara(page, `/estacao?estudo=${CALIBRADO}`)
   await temImagem(page)
   await painelMedidas(page)
