@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "desenhar a borda preenche o miolo; volume confere no exame sintetico em ate 2%"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 676,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-23T13:10:06+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_testes: volume com erro de ate 2%; a ferramenta ja existia"
+    },
+    {
+      "quando": "2026-12-23T13:10:09+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_revisao: revisao separada pedida, sha 962daf3f"
     }
   ]
 }
