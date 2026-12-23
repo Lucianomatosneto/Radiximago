@@ -97,5 +97,32 @@
       "Não verificado: telas completas ligadas ao servidor real, login real entre duas pessoas (troca simulada na resposta de /auth/me), 403, máscaras de tamanhos diferentes, varinha e sementes com preenchimento bem-sucedido em meus testes, desempenho medido, Firefox e Safari. Nos idiomas en, es e fr, conferi só as chaves."
     ],
     "quando": "2026-12-23T00:43:26+00:00"
+  },
+  {
+    "pr": 662,
+    "sha": "9d49e1bf7f861661b16fce7e154966177699bef8",
+    "autor": "Rodada Workstation 2026-12-22 20h",
+    "revisor": "Revisor separado PR 662",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atende ao pedido. No Chromium: 20 saídas (10 na camada da Curadoria e 10 na da Estação), 20 avisos e 20 traços recuperados. Falha após sair por link interno avisa em outra tela. Sessão recusada agora mostra '!' e avisa ao fechar. Os dois bloqueios da terceira revisão foram resolvidos.",
+      "arquitetura": "A mudança simplificou a fila: o 401 deixou de ser caso especial, e a última confirmação fica num lugar só, em pinturaPendente.ts, em vez de repetida no pintor.",
+      "seguranca": "Manter o traço na fila com 401 não reabriu o acesso de outra pessoa: nas duas camadas ela não vê o aviso, não envia, não apaga e não vê o desenho do dono. O navegador recebe só os 8 campos previstos, conferido no conteúdo gravado. Os vencidos saem ao abrir qualquer tela, e os dois documentos dizem o limite disso.",
+      "desempenho": "Não medido. A limpeza dos vencidos roda uma vez por carga de página e só lê as chaves da pintura. Com sessão inválida, a pintura aberta consulta /auth/me a cada 3 s; pela leitura, 401 não entra no registro de acesso negado.",
+      "qualidade": "Código claro, com o motivo de cada regra comentado. As falhas de rede, sessão, recusa e falta de espaço têm tratamento próprio.",
+      "testes": "Desfiz 10 partes do que mudou ou toca a mudança: 8 fazem testes falhar. Passam sem: comparar a confirmação da página com a carga da lista, e insistir quando a sessão é inválida. No servidor, gravar o objeto inteiro faz o test_14_3_3 falhar.",
+      "regressoes": "Telas: 2403 testes em 154 arquivos passaram; tsc sem erros. Servidor: test_nivel2_verificacoes e os 5 arquivos de segmentação, 111 passaram. A suíte completa do servidor não foi repetida neste sha: em e0cc2f67 passaram 1706, com 2 pulados, e desde então, no servidor, só mudou um arquivo de teste."
+    },
+    "achados": [
+      "MENOR 1. Ainda há uma pergunta falsa rara. Repetir: o servidor grava o traço 1 e a resposta se perde; o traço 2 nem chega ao servidor; pintar o traço 3. Aparece 'a estrutura mudou depois', mas os três traços ficam guardados.",
+      "MENOR 2. Se outra pessoa entra na mesma página com pintura do dono pendente, o navegador pede confirmação ao fechar, sem explicar o motivo a ela. Não mostra nem envia nada.",
+      "MENOR 3. Sem teste que falhe: a comparação da última confirmação com a carga da lista e a nova tentativa com sessão inválida. O primeiro caso eu testei com outra pessoa gravando no meio: não houve perda nem pergunta falsa.",
+      "LIMITES CONHECIDOS. Concordo com os três. O 409 permanente repete consultas sem pausa (30 em 30 passos no meu teste), mas não achei como ocorreria com o servidor atual; uma pausa curta é boa tarefa futura. A limpeza da varinha e a trava durante a recarga existem no código e só faltam testes próprios; não vi perda.",
+      "SITUAÇÃO DA TERCEIRA REVISÃO. Os casos O1 a O6 passaram, e o passo 9 no Chromium mostra '!', avisa ao fechar, avisa na outra tela e recupera ao reabrir.",
+      "AUTORIZAÇÃO. A decisão do Luciano sobre guardar a pintura no navegador me chegou por mensagem da coordenadora; não tenho como confirmá-la aqui. A aprovação vale para o texto recebido: só o desenho e números internos, por até 30 dias.",
+      "Executado: vitest completo, tsc, testes de segmentação e test_nivel2_verificacoes em banco descartável próprio (já apagado), 11 alterações propositais, 33 testes próprios de telas (31 passaram; 2 pulados porque pintavam sem sessão, o que não é mais possível, caso coberto no passo 8 do Chromium) e o roteiro completo no Chromium, com servidor falso e dados inventados.",
+      "Não verificado: telas completas ligadas ao servidor real, login real entre duas pessoas (troca simulada em /auth/me), 403, máscaras de tamanhos diferentes, varinha e sementes com preenchimento bem-sucedido nos meus testes, desempenho medido, Firefox e Safari."
+    ],
+    "quando": "2026-12-23T01:07:10+00:00"
   }
 ]
