@@ -7,15 +7,19 @@ uma série nova no estudo privado do dono, copiada fiel (sem recalcular pixels).
 Depois, a prancha em PDF sai pelo fluxo que já existe (GET /pasta/{id}/prancha).
 """
 
+import io
+
 import pytest
+from pydicom import dcmread
 
 from app.modules import orthanc_client
 from app.modules.audit_logs import AuditLog
 from app.modules.pasta import PastaItem
+from app.modules.reconstrucao import fonte
 from app.modules.users import UserRole
 from tests.conftest import cabecalho_auth, obter_token
 from tests.test_pasta import tc_aprovada  # noqa: F401 - fixture reaproveitada
-from tests.test_reconstrucao_api import SERIE, orthanc_falso  # noqa: F401
+from tests.test_reconstrucao_api import ESP_XY, SERIE, orthanc_falso  # noqa: F401
 
 
 def _cab(client, criar_usuario, perfil=UserRole.estudante):
@@ -89,3 +93,20 @@ def test_falha_no_meio_nao_deixa_nada(client, criar_usuario, tc_aprovada, orthan
     assert r.status_code >= 500 or r.status_code == 502
     assert apagadas == ["parcial-1", "parcial-2"]        # limpou o que subiu
     assert db.query(PastaItem).filter(PastaItem.tipo == "recorte").count() == 0
+
+
+@pytest.mark.parametrize("calibrado, fator", [(None, 1), (0.8, 2)])  # arquivo: 0,4 mm
+def test_recorte_leva_a_calibracao_da_serie(client, criar_usuario, tc_aprovada, orthanc_falso, monkeypatch, calibrado, fator):
+    # RDX-069: a copia nascia na escala do arquivo, e as medidas voltavam a errar
+    gravados = []
+    enviar = orthanc_client.enviar_instancia
+    monkeypatch.setattr(orthanc_client, "enviar_instancia", lambda c: gravados.append(dcmread(io.BytesIO(c))) or enviar(c))
+    monkeypatch.setattr(fonte, "buscar_calibracao", {SERIE: calibrado}.get)
+    r = client.post("/pasta/recorte-cortes", headers=_cab(client, criar_usuario), json=_pedido(5, 7))
+    assert r.status_code == 201, r.text
+    originais = [dcmread(io.BytesIO(orthanc_client.obter_arquivo_instancia(f"corte-{k:02d}"))) for k in (4, 5, 6)]
+    for novo, velho in zip(gravados, originais, strict=True):
+        assert list(novo.PixelSpacing) == pytest.approx([ESP_XY * fator] * 2)
+        assert list(novo.ImagePositionPatient) == pytest.approx([v * fator for v in velho.ImagePositionPatient])
+        assert novo.PixelData == velho.PixelData  # so a escala muda
+        assert ("calibrada" in novo.DerivationDescription) is (fator != 1)

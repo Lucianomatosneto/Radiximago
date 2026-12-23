@@ -292,7 +292,8 @@ def recortar_cortes(orthanc_id_exame: str, serie_uid: str, primeiro: int, ultimo
     Diferente da reformatação/panorâmica, NÃO recalcula pixels: clona o DICOM
     original de cada corte e só troca os identificadores (novo SOP/Série,
     estudo privado) e a descrição, preservando pixels, espaçamento e janela -
-    o recorte é fiel ao exame. A imagem já está anonimizada (curadoria), então
+    o recorte é fiel ao exame. Se o curador calibrou a série, a cópia leva a
+    escala calibrada (RDX-069), senão as medidas nela voltariam a errar. A imagem já está anonimizada (curadoria), então
     copiar os cortes para o estudo privado do dono é seguro.
 
     `orthanc_id_exame`: a instância representativa do exame (ref.orthanc_id);
@@ -317,11 +318,14 @@ def recortar_cortes(orthanc_id_exame: str, serie_uid: str, primeiro: int, ultimo
     nova_uid = generate_uid()
     descricao = (f"RADIX - Minha recorte {nome}".strip())[:64]
     derivacao = f"Recorte dos cortes {primeiro} a {ultimo} da série {serie_uid} (Radix Imago)."
+    fator: float | None = None  # um so para a serie inteira
     enviados: list[str] = []
     total_bytes = 0
     try:
         for i, oid in enumerate(selecionados, start=1):
             ds = dcmread(io.BytesIO(orthanc_client.obter_arquivo_instancia(oid)))
+            if fator is None:
+                fator = fonte.fator_da_calibracao(ds)
             _estudo_da_pasta(ds, estudo_destino)
             novo_sop = generate_uid()
             if ds.file_meta is not None:
@@ -336,6 +340,7 @@ def recortar_cortes(orthanc_id_exame: str, serie_uid: str, primeiro: int, ultimo
             tipos_extra = list(getattr(ds, "ImageType", []))[2:]
             ds.ImageType = ["DERIVED", "SECONDARY", *tipos_extra]
             ds.DerivationDescription = derivacao[:1024]
+            fonte.gravar_na_escala(ds, fator)
             ref_orig = Dataset()
             ref_orig.SeriesInstanceUID = serie_uid
             ds.ReferencedSeriesSequence = Sequence([ref_orig])
@@ -395,7 +400,8 @@ def _gerar_serie_estrutura(g: fonte.Geometria, mascara: np.ndarray, numero_serie
     - manter_dentro=True  (EXTRAÇÃO): vira para ar tudo FORA da estrutura,
       mantendo as HU reais dentro; todo corte é reescrito (os sem estrutura
       ficam só de ar).
-    A tomografia original não muda.
+    A tomografia original não muda. Série calibrada: a cópia leva a escala
+    calibrada (g.fator, RDX-069).
     """
     from pydicom import dcmread
     from pydicom.dataset import Dataset
@@ -441,6 +447,7 @@ def _gerar_serie_estrutura(g: fonte.Geometria, mascara: np.ndarray, numero_serie
             tipos_extra = list(getattr(ds, "ImageType", []))[2:]
             ds.ImageType = ["DERIVED", "SECONDARY", *tipos_extra]
             ds.DerivationDescription = derivacao
+            fonte.gravar_na_escala(ds, g.fator)
             ref_orig = Dataset()
             ref_orig.SeriesInstanceUID = serie_origem_uid
             ds.ReferencedSeriesSequence = Sequence([ref_orig])
