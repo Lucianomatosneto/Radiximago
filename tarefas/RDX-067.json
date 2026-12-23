@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "a tela explica e oferece tentar de novo; teste automatico"
@@ -22,6 +22,11 @@
       "quando": "2026-12-23T03:07:52+00:00",
       "quem": "Rodada Workstation 2026-12-22 20h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-23T03:13:12+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "planejada: Luciano pediu em 23/12 todas as tarefas da Workstation"
     }
   ]
 }
