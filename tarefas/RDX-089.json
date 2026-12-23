@@ -1,0 +1,27 @@
+{
+  "id": "RDX-089",
+  "titulo": "Estacao por cima de outra tela: barra do topo empurra os quadros",
+  "descricao": "Achado da revisao do PR 683. Com a Estacao aberta pelo VisualizadorSequencial, a Topbar continua montada e a regra html[data-topbar] main empurra os quadros: na simulacao desceram 85 px e perderam 43 px de altura cada. Conferir pelo fluxo real antes de corrigir.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "quadros com o mesmo tamanho aberta por endereco e por cima de outra tela, com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T18:21:16+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
