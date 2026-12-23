@@ -5,14 +5,14 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "a hora mostrada e igual a do computador do usuario",
     "teste com servidor em UTC e navegador em outro fuso"
   ],
   "responsavel": "Rodada Workstation 2026-12-23 04h",
-  "reservada_em": "2026-12-23T18:44:45+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 684,
@@ -48,6 +48,11 @@
       "quando": "2026-12-23T18:44:45+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_desenvolvimento: corrigido apos a revisao: computador sem fuso reconhecido fica com o do servidor; nova revisao pedida, sha 6f3fe1e1"
+    },
+    {
+      "quando": "2026-12-23T18:44:47+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_testes: corrigido apos a revisao: computador sem fuso reconhecido fica com o do servidor; nova revisao pedida, sha 6f3fe1e1"
     }
   ]
 }
