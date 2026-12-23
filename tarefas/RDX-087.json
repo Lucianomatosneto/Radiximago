@@ -1,0 +1,29 @@
+{
+  "id": "RDX-087",
+  "titulo": "Pintura: tres ajustes do teste de 23/12",
+  "descricao": "Teste do Luciano na tela (Chrome, 23/12, 12h02 a 12h17). (1) Propagar 2 cortes so aparece com a ferramenta Sementes. (2) Com zoom alto o texto da regua cresce e cobre a imagem. (3) Contorno volta a Preenchido ao trocar de corte.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Propagar visivel com qualquer ferramenta de pintura",
+    "texto da medida com tamanho constante na tela",
+    "Contorno mantido entre cortes"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T15:28:31+00:00",
+      "quem": "Acompanhamento com o Luciano 23/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
