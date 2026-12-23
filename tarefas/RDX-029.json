@@ -5,13 +5,13 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "a tela responde durante a conta; resultado igual ao atual"
   ],
   "responsavel": "Rodada Workstation 2026-12-23 04h",
-  "reservada_em": null,
+  "reservada_em": "2026-12-23T15:08:58+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 679,
@@ -57,6 +57,11 @@
       "quando": "2026-12-23T14:55:09+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_revisao: corrigido apos a revisao: Propagar e desfazer esperam a conta; teste das sementes marca pelo teclado; limite de tempo do teste de propagar cabe no servidor de testes; nova revisao pedida, sha 2a9184f4"
+    },
+    {
+      "quando": "2026-12-23T15:08:58+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_desenvolvimento: corrigido apos a revisao: junta com redesign-ui atual e testa o desfazer durante a conta; nova revisao pedida, sha 52e06ab1"
     }
   ]
 }
