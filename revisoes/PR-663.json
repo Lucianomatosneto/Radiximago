@@ -54,5 +54,31 @@
       "Executado: npm ci, tsc, suíte completa; meus casos A, A2, B, C, D (passaram) e E, F, G (falharam), também contra redesign-ui; retirada de 5 partes; Chromium nos temas claro e escuro em 1278 x 808 com servidor simulado; bancada da Estação completa (6 testes passaram) e medição do tempo deformado. Só lido: pinturaPendente.ts inteiro, redimensionar() e os registros das execuções no GitHub. Não verificado: servidor real, telas completas da Curadoria e da Estação com pintura, leitor de tela, celular e servidor lento de verdade."
     ],
     "quando": "2026-12-23T02:20:35+00:00"
+  },
+  {
+    "pr": 663,
+    "sha": "d991cf842fdd774e84f654920962955c09462184",
+    "autor": "Rodada Workstation 2026-12-22 20h",
+    "revisor": "Revisor separado PR 663",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "RDX-062 continua atendida. RDX-061: os caminhos E, F e G foram corrigidos e nenhum traço foi para a estrutura errada nos casos repetidos. Mas um traço ainda some quando se cria e pinta antes de a lista de estruturas terminar de carregar (achado 1), e o pedido diz 'nenhum traço some'.",
+      "arquitetura": "O contador de criadas segue o mesmo desenho do contador de salvas, e o mapa 'terminadas' fica junto da fila. Sem dependência nova.",
+      "seguranca": "Lido o diff: não muda acesso, servidor, anonimização nem o que fica guardado no navegador. O mapa 'terminadas' fica só na memória da página. O risco é de integridade: perda de pintura já salva (achado 1).",
+      "desempenho": "Se uma estrutura é criada durante a carga, a lista é pedida mais uma vez. Lido no código; com lista lenta, isso dobra o tempo em que o achado 1 pode acontecer.",
+      "qualidade": "Código claro, e a falha da criação agora é informada ao voltar ao corte. Falta proteger a pintura feita durante a carga: carregar() troca a máscara sem olhar traço em andamento, e o dono da pintura só é conhecido ao fim da carga.",
+      "testes": "Retirei 7 partes do código novo: 5 fazem teste falhar; incluir a nova sem duplicar e limpar 'terminadas' depois do aviso não têm teste. Falta teste de pintura durante a carga. Suíte completa: 2416 passaram; tsc sem erros.",
+      "regressoes": "Pintar na estrutura nova com a lista ainda carregando perde o traço; em redesign-ui os mesmos testes gravam tudo (achado 1). O mapa 'terminadas' não repetiu erro nem seleção na segunda visita ao corte."
+    },
+    "achados": [
+      "IMPEDE 1 (regressão desta versão): pintar na estrutura nova enquanto a lista é pedida de novo apaga o traço. Repetir: lista lenta (3 s) e envio lento (5 s); abrir o corte; Criar 'Dente' com resposta rápida; fazer um traço, que vai para o servidor; a segunda lista chega e o traço some da tela; fazer outro traço. O segundo envio substitui o primeiro no servidor, que fica só com o último traço. No Chromium, 326 pixels sumiram da tela e os dois envios saíram. Se a lista chega no meio de um traço, a parte já pintada some (Vitest e Chromium). Em redesign-ui os dois testes gravam tudo. Causa: a lista nova já traz 'Dente' vazia e troca a máscara; pinturaNaFila não acha o envio porque dono.current ainda tem usuário 0 na primeira carga. Conserto sugerido: não liberar Criar nem pintura enquanto 'carregando'. Testei essa troca só na suíte do pintor: 97 passaram e falhou 1, o teste novo de lista atrasada, que clica em Criar durante a carga e precisaria mudar. Incluir teste.",
+      "Menor: a mensagem de falha da criação fica no fim do painel. Em 1278 x 808, na página de teste, ela ficou abaixo da parte visível (755, com o painel acabando em 700). A pessoa vê 'Criando a estrutura…' sumir e pode não ver o erro. Já era assim para os outros erros; vale mostrá-la junto da imagem.",
+      "Menor: depois de a selecionada ser apagada em outro lugar, a tela pede para escolher; se houver outra recarga antes da escolha, a última da lista é selecionada sozinha. Repetido no Vitest.",
+      "Menor: se a criação termina com a pessoa no corte 11 e ela escolhe 'Lesão' ali, ao voltar ao 10 a selecionada é 'Dente', e não 'Lesão'. Acontece uma vez só, e a tela mostra qual está selecionada. Vale respeitar uma escolha feita depois da criação.",
+      "Menor: continuam da 1ª revisão: o indicador recebe o clique, pode cobrir mensagens em janela de 800 e não foi testado com leitor de tela.",
+      "Conferido e corrigido: E (falha antes ou depois de voltar ao corte), F (lista atrasada) e G (criação termina em outro corte). A, A2, B, C e D continuam passando. O erro antigo não reaparece na segunda visita, nem a seleção.",
+      "Executado: npm ci, tsc, suíte completa; 14 casos próprios nesta versão, em 38f6fc1e e com o componente de redesign-ui; retirada de 7 partes; Chromium no tema claro, 1278 x 808, com servidor simulado (F, os dois casos do achado 1 e a posição do erro). Só lido: o diff e o restante de pinturaPendente.ts. As 7 verificações do GitHub estão verdes. Não verificado: tema escuro nesta rodada, bancada nesta máquina, servidor real, telas completas da Curadoria e da Estação, leitor de tela e celular."
+    ],
+    "quando": "2026-12-23T02:44:19+00:00"
   }
 ]
