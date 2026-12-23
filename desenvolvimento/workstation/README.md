@@ -23,7 +23,7 @@ O que ainda vale dos registros das sessões WORKSTATION-2 (22/12/2026). O andame
 | N2-08 | A geometria da tomografia é pedida até 3 vezes. Falha de rede ou erro 5xx mostra aviso com "Tentar de novo"; 422 quer dizer "não é tomografia" e não mostra nada. |
 | N2-08 | Erros 500, 502 e 503 levam o cabeçalho CORS, só para as origens permitidas. Sem ele o navegador esconde o erro real. |
 | N2-09 | O servidor guarda na memória o último exame lido, um só, até 400 MB, por 10 minutos sem uso (`_UltimoExame` em `reconstrucao/fonte.py`). Medido com 400 cortes de 512 × 512: a 2ª chamada caiu de 4,9 s para 0,3 s, com 210 MB a mais. O máximo medido foi 409 MB a mais, com 780 cortes. Exame que passa do limite continua sendo lido a cada chamada: mais de 800 cortes de 512 × 512, ou mais de 400 se a densidade tiver casas decimais. |
-| N2-10 | "Apagar todas" tira medidas e linhas de referência. Pinturas são guardadas no servidor e não são afetadas. |
+| N2-10 | "Apagar todas" tira só as medidas do exame aberto. As linhas de referência e a barra de escala ficam na mesma memória do motor e continuam. Pinturas são guardadas no servidor e não são afetadas. |
 | N2-11 | Esc fecha a apresentação da aula e não chega ao atalho da Estação. Num campo de texto, ou com outra janela por cima, o Esc é dela. |
 
 ## Exame sintético

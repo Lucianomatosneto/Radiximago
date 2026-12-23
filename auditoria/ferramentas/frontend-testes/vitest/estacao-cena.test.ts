@@ -1140,10 +1140,17 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     expect(ouvintes.aoMedidas.mock.calls.at(-1)![0]).toHaveLength(5)
     cena.apagarMedidas()
     expect(ouvintes.aoMedidas.mock.calls.at(-1)![0]).toEqual([])
-    // apagar todas e UM passo no historico; as linhas (Crosshairs) nao voltam por ele
+    // N2-10 (RDX-032): as linhas de referencia (Crosshairs) ficam
+    const uids = () => estado.anotacoes.map((a) => (a as { annotationUID: string }).annotationUID)
+    expect(uids()).toEqual(['x'])
+    // apagar todas e UM passo no historico
     cena.desfazer()
     expect(ouvintes.aoMedidas.mock.calls.at(-1)![0]).toHaveLength(5)
-    expect(estado.anotacoes.some((a) => (a as { annotationUID: string }).annotationUID === 'x')).toBe(false)
+    // a medida de outro exame aberto na mesma pagina tambem fica
+    ;(estado.viewports.axial as unknown as Record<string, unknown>).getFrameOfReferenceUID = () => 'este'
+    estado.anotacoes = [...estado.anotacoes, { annotationUID: 'outro', metadata: { toolName: 'Length', viewportId: 'axial', FrameOfReferenceUID: 'outro' }, data: {} }]
+    cena.apagarMedidas()
+    expect(uids().sort()).toEqual(['outro', 'x'])
   })
 
   it('medidas num exame ja em HU e sem escala', async () => {
