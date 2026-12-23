@@ -1,0 +1,28 @@
+[
+  {
+    "pr": 672,
+    "sha": "f73eed5d7b8e3c02e963b1e5fa10af0ccdc0605f",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 672)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Na bancada, as 20 reaberturas, o aviso com 'Recarregar imagem', a seta pela metade e a barra da Pintura funcionam; mas a area de desenho nao e liberada ao fechar, ao contrario do que o PR e o README da workstation afirmam, e um quadro 2D deixado aberto ainda fica preto.",
+      "arquitetura": "destruirMotor() centraliza o fechamento da Estacao e do visor 2D, o que e bom, mas procura contextPool no objeto errado: no motor 5.28 ele fica em _implementation (RenderingEngine.js), entao a lista de areas vem sempre vazia.",
+      "seguranca": "Li o diff das telas: nao muda acesso, dados enviados, anonimizacao nem segredos; nao ha mudanca no servidor.",
+      "desempenho": "Uma area por motor em vez de 7 e ganho real (mosaico de 12 quadros abre inteiro; na base ficou preto), mas rastreando as areas criadas nenhuma foi solta ao fechar, nem no visor 2D nem na Estacao, e elas se acumulam ate o navegador derrubar a mais antiga.",
+      "qualidade": "Codigo claro e comentado, porem o acesso opcional (?.) esconde que a liberacao nunca acontece; tsc --noEmit sem erros.",
+      "testes": "Bancada do PR 13 de 13 e 270 testes de tela em 7 arquivos passaram; com o codigo da base falham os 3 novos da bancada e 10 dos testes de tela; mas o teste de destruirMotor usa um motor falso com contextPool na raiz, formato que o motor real nao tem, e por isso nao prova a liberacao.",
+      "regressoes": "Conferi na bancada mosaico, troca rapida de estudo, previa 2D, duas cenas com o mesmo volume, desfazer/refazer e pintar sem medida ligada, sem piora frente a base; com a regua ligada na Pintura, porem, param o arrasto da imagem (direito, meio e Espaco) e os atalhos do pintor (+, 0 e B testados), que funcionavam na base."
+    },
+    "achados": [
+      "BLOQUEIA: frontend/src/lib/estacao/motor.ts, destruirMotor(): motor.contextPool e undefined no motor real (o certo e motor._implementation.contextPool), entao loseContext() nunca e chamado. Medido: um quadro 2D aberto enquanto outro abre e fecha ficou preto na 14a vez. Trocando so esse acesso, as areas foram soltas e o quadro seguiu visivel nas 20 vezes.",
+      "BLOQUEIA: vitest/estacao-motor.test.ts imita o motor com contextPool na raiz. Trocar por um teste na bancada que conte as areas vivas depois de fechar; o teste das 20 reaberturas passa mesmo sem a liberacao.",
+      "CORRIGIR JUNTO: com a regua ligada na Pintura, a camada de medidas cobre a do pintor: botao direito, botao do meio e Espaco nao arrastam, e os atalhos + 0 e B nao respondem com o mouse na imagem. A roda e os botoes da barra funcionam.",
+      "CORRIGIR JUNTO: clicar no pincel que JA estava escolhido nao desliga a regua (a ferramenta nao mudou), e o clique seguinte mede em vez de pintar. O README diz que escolher um pincel desliga a regua; o teste passa porque troca para a Varinha antes.",
+      "CORRIGIR JUNTO: sair da Estacao com o campo do texto da seta aberto deixa o grupo do historico aberto. Ao voltar, um so desfazer tirou a seta e as 2 medidas novas, e depois as medidas seguintes deram o erro 'grouped memos'. cancelarMedidaPendente() nao cobre esse momento. Na base nao foi possivel comparar, porque a reabertura fica preta.",
+      "Ja existia: na troca rapida de estudo o motor registra o erro 'viewportsInfo' (45 vezes no PR e 45 na base); a imagem final aparece.",
+      "Limites: placa de video por software; pintura testada com respostas de API simuladas; telas de ensaio criadas so na copia do revisor."
+    ],
+    "quando": "2026-12-23T10:31:59+00:00"
+  }
+]
