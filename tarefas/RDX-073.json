@@ -1,0 +1,27 @@
+{
+  "id": "RDX-073",
+  "titulo": "Tomografia: abrir por outro corte nao pode criar segunda ficha",
+  "descricao": "Achado da revisao do PR 668 (regra anterior ao PR). Criar ficha por outro corte da mesma tomografia cria uma segunda ficha. A fila mostra so o primeiro corte, entao e raro. A pintura pessoal nao se perde.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "abrir qualquer corte da serie devolve a ficha que ja existe; teste automatico"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T07:58:04+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
