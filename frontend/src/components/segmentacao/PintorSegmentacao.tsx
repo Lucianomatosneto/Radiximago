@@ -1,6 +1,6 @@
 'use client'
 
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useReducer, useRef, useState, type Ref } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useReducer, useRef, useState, type ReactNode, type Ref } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   TIPOS_ESTRUTURA,
@@ -155,6 +155,8 @@ function PintorSegmentacaoImpl({
   aoMudarFundo,
   sessaoVista,
   aoMudarSessao,
+  zoomNaBarra = false,
+  sobreposicao,
 }: {
   curationId: number
   /** ref. do Orthanc so para a imagem de previa; dispensavel quando `urlImagem`
@@ -197,6 +199,10 @@ function PintorSegmentacaoImpl({
   sessaoVista?: SessaoVista
   /** avisa o pai sempre que a vista muda, para ele guardar e repassar. */
   aoMudarSessao?: (s: SessaoVista) => void
+  /** N2-03: a barra de cima ja mostra e comanda o zoom (pelo `ref`); aqui nao repete */
+  zoomNaBarra?: boolean
+  /** N2-03: o que vai por cima da imagem e acompanha o zoom (as medidas do corte) */
+  sobreposicao?: ReactNode
 }, ref: Ref<PintorHandle>) {
   const t = useTranslations('Segmentacao')
   const { recado: recadoPlano, avisar: avisarPlano, limpar: limparRecadoPlano } = useRecadoPlano()
@@ -1425,6 +1431,14 @@ function PintorSegmentacaoImpl({
             }}
           />
         )}
+        {src && tela && sobreposicao && (
+          <div
+            className="pointer-events-none absolute origin-top-left"
+            style={{ left: base.x, top: base.y, width: tela.largura, height: tela.altura, transform: `translate(${desloc.x}px, ${desloc.y}px) scale(${zoom})` }}
+          >
+            {sobreposicao}
+          </div>
+        )}
         {/* contorno do pincel (tamanho em pixels da tela) */}
         {ativo && cursor && usaPincel && !arrasto.current && (
           <div
@@ -1442,7 +1456,7 @@ function PintorSegmentacaoImpl({
           </div>
         )}
         {/* barra do zoom */}
-        {src && tela && (
+        {src && tela && !zoomNaBarra && (
           <div className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full border border-white/15 bg-black/60 px-1.5 py-0.5 text-[11px] text-white backdrop-blur">
             <button type="button" onClick={() => aplicarZoom(zoom / 1.25)} className="px-1 hover:text-brand-hover" aria-label={t('zoomMenos')}>
               −

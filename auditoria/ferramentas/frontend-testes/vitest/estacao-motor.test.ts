@@ -16,6 +16,8 @@ const falso = vi.hoisted(() => {
     registerUnknown: vi.fn(),
     registerLoader: vi.fn(),
     limite: vi.fn(),
+    limparTexturas: vi.fn(),
+    volumes: { aberto: { textureSets: [{}] }, semImagem: { textureSets: [] } } as Record<string, unknown>,
     ferramenta,
   }
 })
@@ -25,6 +27,8 @@ vi.mock('@cornerstonejs/core', () => ({
   volumeLoader: { registerUnknownVolumeLoader: falso.registerUnknown, registerVolumeLoader: falso.registerLoader },
   cornerstoneStreamingImageVolumeLoader: () => undefined,
   Enums: { RequestType: { Interaction: 'interaction', Thumbnail: 'thumbnail', Prefetch: 'prefetch' } },
+  cache: { getVolume: (id: string) => falso.volumes[id] },
+  ImageVolume: { clearTextureSets: falso.limparTexturas },
   imageLoadPoolManager: { setMaxSimultaneousRequests: falso.limite },
 }))
 vi.mock('@cornerstonejs/tools', () => {
@@ -42,7 +46,7 @@ vi.mock('@cornerstonejs/tools', () => {
 vi.mock('@cornerstonejs/dicom-image-loader', () => ({ default: { init: falso.initLoader } }))
 vi.mock('@cornerstonejs/metadata', () => ({ registerDefaultProviders: falso.providers }))
 
-import { FERRAMENTAS, PEDIDOS_SIMULTANEOS, iniciarMotor } from '../../../../frontend/src/lib/estacao/motor'
+import { FERRAMENTAS, PEDIDOS_SIMULTANEOS, destruirMotor, iniciarMotor } from '../../../../frontend/src/lib/estacao/motor'
 
 it('liga o motor uma vez, sem reduzir o volume, e registra as ferramentas', async () => {
   const a = iniciarMotor()
@@ -53,6 +57,7 @@ it('liga o motor uma vez, sem reduzir o volume, e registra as ferramentas', asyn
   expect(falso.initCore).toHaveBeenCalledWith({
     rendering: {
       preferSizeOverAccuracy: false,
+      webGlContextCount: 1, // N2-01: o navegador so aceita 16 na pagina toda
       lossyDownsampling: { final: false, interactive: false, interleavedLoading: false },
     },
   })
@@ -70,4 +75,18 @@ it('liga o motor uma vez, sem reduzir o volume, e registra as ferramentas', asyn
   // cada ferramenta tentada uma vez; a ja registrada nao derruba as outras
   expect(falso.addTool).toHaveBeenCalledTimes(Object.keys(FERRAMENTAS).length)
   expect(FERRAMENTAS.linhas).toBe('Crosshairs')
+})
+
+// N2-01 (com a placa de verdade: estacao-real/reabrir.spec.ts)
+it('fechar o motor solta a imagem 3D guardada e a área de desenho, mesmo se o motor já tiver caído', () => {
+  const ordem: string[] = []
+  const loseContext = vi.fn(() => { ordem.push('area') })
+  falso.limparTexturas.mockImplementation(() => { ordem.push('textura') })
+  const area = { getOpenGLRenderWindow: () => ({ getCanvas: () => ({ getContext: () => ({ getExtension: () => ({ loseContext }) }) }) }) }
+  const motor = { destroy: () => { ordem.push('motor'); throw new Error('ja destruido') }, contextPool: { getAllContexts: () => [area] } }
+  destruirMotor(motor, 'aberto')
+  expect(ordem).toEqual(['motor', 'textura', 'area']) // a textura sai enquanto a area dela existe
+  destruirMotor({ destroy: () => undefined }, 'semImagem')
+  destruirMotor({ destroy: () => undefined })
+  expect(falso.limparTexturas).toHaveBeenCalledTimes(1)
 })

@@ -1516,7 +1516,8 @@
       "abaFormas": "Formes",
       "abaPintura": "Peinture",
       "erroExportar": "Impossible d’enregistrer l’export ; le fichier n’a pas été téléchargé. Réessayez.",
-      "areaImagem": "Image de la coupe : les flèches changent la coupe"
+      "areaImagem": "Image de la coupe : les flèches changent la coupe",
+      "dicaPintura": "Les flèches ↑ ↓ passent 1 coupe ; PageUp/PageDown, 10 ; Home/End, première et dernière. La molette zoome ; le bouton droit, ou Espace, déplace l’image."
     },
     "localizador": {
       "alt": "Localisateur : {miniatura} avec la position de la coupe {plano}",
@@ -5070,7 +5071,11 @@
     "infoSerie": "Infos de la série (afficher/masquer)",
     "pintura": "Peinture",
     "pinturaDica": "Peindre des structures sur la tomographie (usage personnel)",
-    "pinturaVoltar3d": "Retour à la 3D"
+    "pinturaVoltar3d": "Retour à la 3D",
+    "imagemPerdida": {
+      "texto": "La carte graphique a cessé de dessiner et l’image a disparu. Les mesures sont conservées ; le canal, l’implant et la courbe de l’arcade sont à refaire.",
+      "botao": "Recharger l’image"
+    }
   },
   "Enviar": {
     "botao": "Envoyer",

@@ -62,6 +62,10 @@ export function iniciarMotor(): Promise<void> {
     await core.init({
       rendering: {
         preferSizeOverAccuracy: false,
+        // o padrao abre 7 areas de desenho na placa de video por motor, e o
+        // navegador so aceita 16 na pagina toda. Aqui uma basta: os planos e o 3D
+        // dividem a primeira, e cada quadro 2D tem o proprio motor (N2-01)
+        webGlContextCount: 1,
         // qualidade total: nunca reduzir o volume (nem no fim, nem enquanto carrega)
         lossyDownsampling: { final: false, interactive: false, interleavedLoading: false },
       },
@@ -93,6 +97,25 @@ export function iniciarMotor(): Promise<void> {
     })
   })()
   return pronto
+}
+
+type JanelaDesenho = { getOpenGLRenderWindow?: () => { getCanvas?: () => HTMLCanvasElement | undefined } | undefined }
+
+/**
+ * Fecha um motor e devolve a placa de video de verdade (N2-01, 23/12/2026).
+ * So destruir o motor deixava duas sobras, e a tomografia reaberta ficava preta:
+ *  - a imagem 3D do exame continuava guardada, presa ao motor destruido, e o
+ *    motor novo tentava usa-la (`volumeId`: ela e montada de novo ao reabrir; os
+ *    cortes ja baixados continuam na memoria);
+ *  - a area de desenho so era liberada quando o navegador resolvesse limpar.
+ */
+export function destruirMotor(motor: { destroy: () => void }, volumeId?: string) {
+  const janelas = (motor as unknown as { contextPool?: { getAllContexts?: () => JanelaDesenho[] } }).contextPool?.getAllContexts?.() ?? []
+  const areas = janelas.map((j) => j.getOpenGLRenderWindow?.()?.getCanvas?.()?.getContext('webgl2'))
+  try { motor.destroy() } catch { /* ja destruido */ }
+  const volume = volumeId ? (core.cache.getVolume(volumeId) as unknown as { textureSets?: unknown[] } | undefined) : undefined
+  if (volume?.textureSets?.length) core.ImageVolume.clearTextureSets()
+  areas.forEach((gl) => gl?.getExtension('WEBGL_lose_context')?.loseContext())
 }
 
 export { core, tools, dicomImageLoader }

@@ -470,6 +470,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [series, setSeries] = useState<SerieResumo[]>([])
   const [serie, setSerie] = useState<string | null>(serieInicial ?? null)
   const [erro, setErro] = useState('')
+  // N2-01: a placa de video parou; "Recarregar imagem" abre o exame de novo
+  const [imagemPerdida, setImagemPerdida] = useState(false)
+  const [vezQueAbriu, setVezQueAbriu] = useState(0)
   const [layout, setLayout] = useState<Layout>('quatro')
   // 21/12/2026: modo PINTURA dentro da Estação (plano Workstation). Cobre a área
   // com o pintor de tomografia na camada pessoal (com reslice nas outras vistas).
@@ -650,6 +653,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     setErro('')
     setPred3d('osso')
     setCinePlano(null) // troca de serie: para o "play" dos cortes
+    setImagemPerdida(false)
     setRecorte(SEM_RECORTE)
     setModoRecorte('manter')
     setFino3d(false)
@@ -675,6 +679,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             setHistorico(c.estadoHistorico?.() ?? { desfazer: false, refazer: false })
           },
           aoCursor: (texto) => vivo && setCursor(texto),
+          aoPerderImagem: () => vivo && setImagemPerdida(true),
         })
         minha = c
         cena.current?.fechar()
@@ -701,7 +706,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [estudo, serie])
+  }, [estudo, serie, vezQueAbriu])
 
   // series ja geradas pela angulacao a partir desta serie (so curadoria)
   useEffect(() => {
@@ -1723,6 +1728,12 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
         {erro && (
           <div role="alert" className={`absolute inset-x-0 top-6 mx-auto w-fit max-w-md rounded-xl px-4 py-3 text-sm text-red-200 ${vidro}`}>
             {erro}
+          </div>
+        )}
+        {imagemPerdida && (
+          <div role="alert" className={`absolute inset-x-0 top-6 z-30 mx-auto w-fit max-w-md space-y-2 rounded-xl bg-slate-950/80 px-4 py-3 text-sm text-amber-100 ${vidro}`}>
+            <p>{t('imagemPerdida.texto')}</p>
+            <button type="button" onClick={() => setVezQueAbriu((n) => n + 1)} className={BOTAO_PRINCIPAL}>{t('imagemPerdida.botao')}</button>
           </div>
         )}
         {atalhos && (

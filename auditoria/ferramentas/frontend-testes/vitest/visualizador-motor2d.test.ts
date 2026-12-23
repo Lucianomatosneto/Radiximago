@@ -69,6 +69,7 @@ const h = vi.hoisted(() => {
 
 vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
   iniciarMotor: async () => {},
+  destruirMotor: (m: { destroy: () => void }) => m.destroy(),
   core: {
     RenderingEngine: h.RenderingEngineFake,
     Enums: { ViewportType: { STACK: 'stack' }, Events: { CAMERA_MODIFIED: 'cam', IMAGE_RENDERED: 'rend' } },

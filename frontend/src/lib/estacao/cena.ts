@@ -16,7 +16,7 @@
  *  - RODA: passa os cortes; Ctrl + roda: zoom.
  * No 3D: esquerdo gira, meio move, direito e roda dao zoom.
  */
-import { core, tools, iniciarMotor, FERRAMENTAS, type NomeFerramenta } from './motor'
+import { core, tools, destruirMotor, iniciarMotor, FERRAMENTAS, type NomeFerramenta } from './motor'
 import { carregarSerie } from './dados'
 import { buscarEscala, type Calibracao } from './calibracao'
 import vtkPlane from '@kitware/vtk.js/Common/DataModel/Plane'
@@ -127,6 +127,8 @@ interface Ouvintes {
   aoVolume?: (estado: EstadoVolume) => void
   aoMedidas?: (medidas: Medida[]) => void
   aoCursor?: (texto: string) => void
+  /** a imagem sumiu dos quadros: so abrindo o exame de novo ela volta (N2-01) */
+  aoPerderImagem?: () => void
 }
 
 type VolumeVp = {
@@ -299,6 +301,7 @@ export class Cena {
       },
     ] as never)
     this.ouvirVolume()
+    this.ouvirPlacaDeVideo()
     // 05/12/2026 (item 4, abrir mais rapido): o volume vai para os 3 planos ja
     // (os cortes aparecem enquanto chegam), mas o 3D SO RECEBE O VOLUME QUANDO
     // ELE TERMINA DE CHEGAR (volumePronto). Antes o 3D era redesenhado a cada
@@ -331,6 +334,7 @@ export class Cena {
   }
 
   private desmontar() {
+    this.cancelarMedidaPendente() // o historico e um so para a pagina inteira
     this.pararAjuste?.()
     this.pararArcada?.()
     this.pararArcada = null
@@ -343,7 +347,7 @@ export class Cena {
     try { tools.ToolGroupManager.destroyToolGroup(this.grupoPlanos) } catch { /* nao havia */ }
     try { tools.ToolGroupManager.destroyToolGroup(this.grupo3d) } catch { /* nao havia */ }
     if (this.motor) {
-      try { this.motor.destroy() } catch { /* ja destruido */ }
+      destruirMotor(this.motor, this.volumeId)
       this.motor = null
     }
   }
@@ -429,7 +433,10 @@ export class Cena {
       // BUG-14: o texto da seta e pedido num campo DENTRO da Estacao (o motor
       // usava window.prompt, que trava a pagina)
       else if (n === 'seta') planos.addTool(FERRAMENTAS[n], {
-        getTextCallback: (pronto: (texto: string) => void) => this.pedirTextoDaSeta('', pronto),
+        getTextCallback: (pronto: (texto: string) => void) => this.pedirTextoDaSeta('', (texto) => {
+          pronto(texto)
+          if (!texto) this.esquecerNoHistorico('') // o motor tira a seta, mas deixava o grupo dela aberto
+        }),
         changeTextCallback: (dados: { data?: { text?: string } }, _evento: unknown, pronto: (texto: string) => void) =>
           this.pedirTextoDaSeta(dados?.data?.text ?? '', pronto),
       })
@@ -1498,12 +1505,58 @@ export class Cena {
   private historico() {
     const u = (core.utilities ?? {}) as unknown as { HistoryMemo?: { DefaultHistoryMemo?: {
       canUndo: boolean; canRedo: boolean; undo: () => void; redo: () => void
-      startGroupRecording: () => void; endGroupRecording: () => void
+      startGroupRecording: () => void; endGroupRecording: () => void; rollbackUnusedGroupItem: () => void
+      isRecordingGrouped?: boolean; ring?: unknown[]; position?: number
     } } }
     return u.HistoryMemo?.DefaultHistoryMemo ?? null
   }
 
+  /**
+   * MEDIDA PELA METADE (N2-02, 23/12/2026): a seta abre um grupo no historico no
+   * 1o clique e so o fecha depois do texto. Desfazer nesse meio tempo apagava
+   * OUTRA medida e deixava o grupo quebrado: nenhuma medida nova funcionava. Aqui
+   * a que esta sendo desenhada (qualquer tipo) e tirada, sem tocar nas prontas.
+   */
+  private cancelarMedidaPendente(): boolean {
+    const grupo = tools.ToolGroupManager.getToolGroup(this.grupoPlanos) as unknown as {
+      getToolInstance?: (nome: string) => { isDrawing?: boolean; editData?: { annotation?: { annotationUID: string; metadata?: { viewportId?: string } }; newAnnotation?: boolean } | null
+        cancel?: (el: HTMLDivElement) => unknown; doneEditMemo?: () => void } | undefined
+    } | undefined
+    for (const nome of MEDIDAS) {
+      const f = grupo?.getToolInstance?.(FERRAMENTAS[nome])
+      const emAndamento = f?.editData
+      const uid = emAndamento?.annotation?.annotationUID
+      if (!f?.isDrawing || !uid || !emAndamento?.newAnnotation) continue
+      const plano = PLANOS_2D.find((p) => p === emAndamento.annotation?.metadata?.viewportId) ?? 'axial'
+      const el = this.elementos[plano]
+      try { if (el) f.cancel?.(el) } catch { /* o quadro ja fechou */ }
+      f.doneEditMemo?.() // senao a proxima medida herda o registro desta
+      this.esquecerNoHistorico(uid)
+      tools.annotation.state.removeAnnotation(uid)
+      this.redesenharMedidas()
+      return true
+    }
+    return false
+  }
+
+  /** tira do historico o registro de uma medida que nao chegou a ficar pronta */
+  private esquecerNoHistorico(uid: string) {
+    const h = this.historico()
+    if (!h) return
+    const ultimo = h.ring?.[h.position ?? -1]
+    const daMedida = (Array.isArray(ultimo) ? ultimo : [ultimo]) as ({ id?: string } | undefined)[]
+    if (h.isRecordingGrouped) {
+      if (Array.isArray(ultimo)) ultimo.length = 0
+      h.endGroupRecording() // grupo vazio: ele mesmo se retira
+    } else if (daMedida[0]?.id === uid) h.rollbackUnusedGroupItem()
+  }
+
   private andarNoHistorico(sentido: 'desfazer' | 'refazer') {
+    if (this.cancelarMedidaPendente() && sentido === 'desfazer') {
+      this.motor?.render()
+      this.avisarMedidas()
+      return this.estadoHistorico()
+    }
     const h = this.historico()
     try {
       if (sentido === 'desfazer' && h?.canUndo) h.undo()
@@ -1651,6 +1704,17 @@ export class Cena {
     })
   }
 
+  /** a placa de video parou (acabou a memoria, o computador hibernou, muitas
+   *  abas): o navegador nao devolve a imagem sozinho, e o quadro ficaria preto */
+  private ouvirPlacaDeVideo() {
+    const nome = core.Enums.Events.WEBGL_CONTEXT_LOST as unknown as string
+    const aoPerder = (ev: Event) => {
+      if ((ev as CustomEvent<{ renderingEngineId?: string }>).detail?.renderingEngineId === this.motorId && !this.fechada) this.ouvintes.aoPerderImagem?.()
+    }
+    core.eventTarget.addEventListener(nome, aoPerder)
+    this.desligar.push(() => core.eventTarget.removeEventListener(nome, aoPerder))
+  }
+
   private async volumePronto() {
     if (this.estadoVolume.carregado || this.fechada) return
     const volume = core.cache.getVolume(this.volumeId) as unknown as {
@@ -1686,6 +1750,9 @@ export class Cena {
     await this.ligar3d()
     if (this.fechada) return
     this.ouvintes.aoVolume?.(this.estadoVolume)
+    // exame reaberto nesta pagina: as medidas dele continuam na memoria
+    this.redesenharMedidas()
+    this.avisarMedidas()
   }
 
   /** entrega o volume (ja completo) ao quadro 3D e aplica o que a pessoa ja escolheu */
@@ -1782,11 +1849,14 @@ export class Cena {
   private avisarMedidas() {
     const todas = tools.annotation.state.getAllAnnotations() as unknown as {
       annotationUID: string
-      metadata: { toolName: string; viewportId?: string }
+      metadata: { toolName: string; viewportId?: string; FrameOfReferenceUID?: string }
       data: { cachedStats?: Record<string, Record<string, number | string | undefined>>; text?: string }
     }[]
     const nomes = Object.fromEntries(Object.entries(FERRAMENTAS).map(([k, v]) => [v, k]))
+    // a memoria do motor guarda as medidas de todo exame aberto nesta pagina
+    const esteExame = (this.vp('axial') as unknown as { getFrameOfReferenceUID?: () => string } | null)?.getFrameOfReferenceUID?.()
     const medidas: Medida[] = todas
+      .filter((a) => !esteExame || !a.metadata.FrameOfReferenceUID || a.metadata.FrameOfReferenceUID === esteExame)
       .filter((a) => MEDIDAS.includes(nomes[a.metadata.toolName] as NomeFerramenta))
       .map((a) => {
         const stats = Object.values(a.data.cachedStats ?? {})[0] ?? {}

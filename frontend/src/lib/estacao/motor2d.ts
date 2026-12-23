@@ -12,7 +12,7 @@
  * "ao lado do OHIF": este motor nao substitui nada por si so - quem o usa e o
  * componente VisualizadorNativo2D, que so entra quando a tela pedir.
  */
-import { iniciarMotor, core, tools, FERRAMENTAS } from './motor'
+import { destruirMotor, iniciarMotor, core, tools, FERRAMENTAS } from './motor'
 import { comMarca } from './escala_texto'
 
 /** ferramentas do visor 2D (subconjunto das da Estacao) */
@@ -430,7 +430,7 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
   const destruir = () => {
     try { roTamanho?.disconnect() } catch { /* ja desconectado */ }
     try { tools.ToolGroupManager.destroyToolGroup(grupoId) } catch { /* ja destruido */ }
-    try { (motor as unknown as { destroy: () => void }).destroy() } catch { /* ja destruido */ }
+    destruirMotor(motor)
   }
 
   return { aplicarFerramenta, girar, inverter, restaurar, vista, assinarVista, medidas, totalCortes, corteAtual, irParaCorte, assinarCorte, destruir }
