@@ -1,0 +1,28 @@
+[
+  {
+    "pr": 664,
+    "sha": "80f21c36cb84d2dc35a13c238d89c0f64700fb55",
+    "autor": "Rodada Workstation 2026-12-23 00h",
+    "revisor": "Revisor separado PR 664",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Não atendido por completo. Na primeira abertura de cada tela o aviso sai certo, cada tela diz onde grava, o número da ficha aparece e nada é copiado. Mas na página /curadoria, com tomografia, a pintura da ficha e a da Estação ficam montadas ao mesmo tempo (page.tsx 1849-1950: uma só fica invisível). O total é lido apenas ao montar o pintor (PintorSegmentacao.tsx, useEffect com [curationId]). Quem já abriu as duas, pinta em uma e volta à outra não vê o aviso, ou vê a quantidade antiga. Reproduzido nos dois sentidos com a página da Curadoria.",
+      "arquitetura": "Segue a organização atual: rota no roteador de segmentações, reaproveita _ficha e _pode_ver, função de leitura em lib/segmentacoes.ts. A variável de módulo ultimasAreas evita o aviso piscar a cada corte, mas não avisa o outro pintor aberto quando o total muda.",
+      "seguranca": "Conferido por execução: o total pessoal é filtrado por usuario_id, e o administrador recebe 0 para a pintura do curador; ficha inexistente ou fora do alcance dá 404 e sem login dá 401; administrador, curador, professor, estudante e pesquisador recebem o mesmo código da listagem /segmentacoes/ficha/{id} numa ficha em análise. Só totais saem na resposta. A consulta não grava nada.",
+      "desempenho": "Duas contagens por montagem, filtradas por curation_id, que tem índice nas duas tabelas. Há um pedido a mais a cada troca de corte, pequeno perto da listagem com máscaras já feita ali. Lido, não medido.",
+      "qualidade": "Código curto e claro; falha do servidor vira null e a tela não afirma nada. As chaves existem nos 4 idiomas, com singular e plural, e os textos lidos estão corretos. O aviso tem role=note dentro de região com nome, mas não é anunciado ao surgir.",
+      "testes": "Os testes novos provam o que cobrem: sem o código de tela, 2 dos 3 falham (o terceiro só confere ausência de aviso); trocar as áreas derruba os 3; no servidor, tirar o filtro de dono, o distinct ou a checagem de acesso derruba um teste cada. Faltam a volta a uma tela já aberta, o aviso depois de publicar e a memória entre cortes: retirar a conferência da ficha em ultimasAreas não derruba nenhum dos 62 testes do arquivo.",
+      "regressoes": "PintorSegmentacao é usado na Curadoria (radiografia), no MarcadorTomografia (Curadoria e Estação) e na Visualização. Suíte de telas completa, tsc e os testes de segmentação do servidor (70) passaram. A suíte completa do servidor não foi executada nesta revisão."
+    },
+    "achados": [
+      "IMPEDE: em /curadoria com tomografia, abrir a pintura da ficha, voltar à Estação, pintar 3 estruturas e reabrir a marcação (tecla M) não mostra aviso nenhum; esperado: 'Você também tem 3 estruturas...'. No sentido inverso, pintar 1 na ficha e voltar à pintura da Estação também não avisa. Corrige-se só ao trocar de corte ou reabrir. Sugestão: reler o total quando a tela volta a ficar visível, ou avisar os pintores abertos após criar, apagar ou publicar; e criar teste com as duas telas montadas.",
+      "Mesma causa: depois de 'Publicar' na Estação, o aviso da própria tela continua com o total antigo da ficha (reproduzido: servidor com 1, tela sem aviso) até trocar de corte. Convém corrigir junto.",
+      "Menor: a memória entre cortes (ultimasAreas) não tem teste. A conferência da ficha está certa no código lido.",
+      "Menor: ultimasAreas não guarda de quem é o total. 'Sair' recarrega a página e limpa, mas sessão expirada vai ao login sem recarregar; outra pessoa na mesma aba e na mesma ficha poderia ver por um instante o total da anterior. Só lido, não reproduzido.",
+      "Menor: o aviso surge depois da carga e não é anunciado por leitor de tela (role=note não é região viva); role=status resolveria, com cuidado para não repetir a cada corte.",
+      "Observação: estrutura criada e ainda sem nenhum pixel entra na contagem, igual à lista da tela.",
+      "Observação: os três ajustes da RDX-063 em janela de 1278 x 808 não foram conferidos em navegador nesta revisão."
+    ],
+    "quando": "2026-12-23T03:52:18+00:00"
+  }
+]
