@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "acesso",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "a tela de login avisa e leva ao endereco publicado; se a sessao nao for guardada apos o login, a mensagem diz isso"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 675,
-  "evidencias": [],
+  "evidencias": [
+    "PR 675, telas 2517, 7 verificacoes verdes, revisao separada aprovada"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-23T12:39:59+00:00",
       "quem": "Coordenadora 23/12",
       "o_que": "em_revisao: revisao separada pedida, sha 265a20de"
+    },
+    {
+      "quando": "2026-12-23T13:01:03+00:00",
+      "quem": "Coordenadora 23/12",
+      "o_que": "concluida: integrada em redesign-ui; falta publicar"
     }
   ]
 }
