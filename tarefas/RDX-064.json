@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-012"
   ],
@@ -39,6 +39,11 @@
       "quando": "2026-12-23T04:26:54+00:00",
       "quem": "Rodada Workstation 2026-12-23 00h",
       "o_que": "em_testes: telas 2436; servidor 59 nos arquivos pertinentes"
+    },
+    {
+      "quando": "2026-12-23T04:26:56+00:00",
+      "quem": "Rodada Workstation 2026-12-23 00h",
+      "o_que": "em_revisao: revisao separada pedida, sha 1b7a8ba7"
     }
   ]
 }
