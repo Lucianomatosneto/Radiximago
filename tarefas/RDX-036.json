@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-030"
   ],
@@ -13,12 +13,12 @@
     "reabrir o exame mostra as mesmas medidas"
   ],
   "responsavel": "Rodada Radix 2026-12-23 17h",
-  "reservada_em": "2026-12-23T23:03:05+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 687,
   "evidencias": [],
-  "proxima_acao": "corrigir os dois com teste no motor real e pedir a 3a revisao",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-22T20:02:11+00:00",
@@ -64,6 +64,11 @@
       "quando": "2026-12-23T23:03:05+00:00",
       "quem": "Rodada Radix 2026-12-23 17h",
       "o_que": "em_desenvolvimento: 2a revisao reprovou: seta com o campo de texto aberto trava; corte por um no coronal inclinado"
+    },
+    {
+      "quando": "2026-12-23T23:21:11+00:00",
+      "quem": "Rodada Radix 2026-12-23 17h",
+      "o_que": "em_testes: Achados da 2a revisao corrigidos; motor real 23 de 23"
     }
   ]
 }
