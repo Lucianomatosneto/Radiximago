@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-022"
   ],
@@ -16,7 +16,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 668,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -39,6 +39,11 @@
       "quando": "2026-12-23T07:49:03+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_testes: servidor 1737 passaram; ramo workstation/rdx-030-pintura-ligada-ao-exame"
+    },
+    {
+      "quando": "2026-12-23T07:57:25+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_revisao: revisao separada pedida, sha 8e9751fe"
     }
   ]
 }
