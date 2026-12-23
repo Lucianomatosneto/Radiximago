@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-030"
   ],
@@ -16,7 +16,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 670,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -39,6 +39,11 @@
       "quando": "2026-12-23T08:18:47+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_testes: servidor 135 pertinentes; telas 2482"
+    },
+    {
+      "quando": "2026-12-23T08:18:49+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_revisao: revisao separada pedida, sha f51c137f"
     }
   ]
 }
