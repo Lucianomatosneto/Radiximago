@@ -59,6 +59,7 @@ services:
       args:
         NEXT_PUBLIC_API_URL: https://api.radiximago.com.br
         NEXT_PUBLIC_OHIF_URL: https://viewer.radiximago.com.br
+        NEXT_PUBLIC_RADIX_VERSAO: ${RADIX_VERSAO:-}
     ports: !reset []
     # as telas NAO precisam de nenhuma senha do .env
     env_file: !reset []

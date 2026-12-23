@@ -5089,7 +5089,9 @@
     "imagemPerdida": {
       "texto": "La carte graphique a cessé de dessiner et l’image a disparu. Les mesures sont conservées ; le canal, l’implant et la courbe de l’arcade sont à refaire.",
       "botao": "Recharger l’image"
-    }
+    },
+    "versaoDica": "Version publiée et disponibilité de la Peinture",
+    "versaoDesconhecida": "version non indiquée"
   },
   "Enviar": {
     "botao": "Envoyer",

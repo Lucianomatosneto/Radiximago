@@ -31,6 +31,7 @@ import MelhoresMomentos from './MelhoresMomentos'
 import EstruturasNo3d from './EstruturasNo3d'
 import MarcadorTomografia from '../curadoria/MarcadorTomografia'
 import type { PosicaoNoExame } from '../../lib/tomografia'
+import { VERSAO_PUBLICADA } from '../../lib/versao'
 import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
 import PreviaCorte2d from './PreviaCorte2d'
 import PastaPessoal, { type ItemPasta } from './PastaPessoal'
@@ -446,11 +447,6 @@ export function contarCortes(de: number, ate: number, intervalo: number): number
 
 const CHAVE_GUIA = 'radix-estacao-guia-visto'
 const PASSOS_GUIA = ['quadros', 'linhas', 'mouse', 'ferramentas', 'painel'] as const
-
-// MARCADOR DE VERSÃO DAS TELAS (21/12/2026): aparece no cabeçalho da Estação.
-// Serve para confirmar, a olho nu, que o frontend foi reconstruído no deploy.
-// Bump a cada produção que mexe nas telas.
-const VERSAO_TELAS = 'p186'
 
 export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false, podeVolumetria = true, barraAcoes, painelFicha, navegacao, rotuloVoltar, curationId, orthancReferenceId, podeWorkstation = true, podePublicar = false, embutida = false }: PropsEstacao) {
   const t = useTranslations('Estacao')
@@ -1379,8 +1375,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           <h1 className="truncate text-sm font-semibold tracking-tight text-white">
             {t('titulo')}
             {/* marcador de diagnóstico: versão das telas + se o pincel está disponível */}
-            <span aria-hidden="true" className="ml-2 font-mono text-[10px] font-normal text-slate-500" title="Versão das telas / disponibilidade do pincel">
-              {VERSAO_TELAS} · {temPintura ? 'pincel:sim' : 'pincel:não'}
+            <span aria-hidden="true" className="ml-2 font-mono text-[10px] font-normal text-slate-500" title={t('versaoDica')}>
+              {VERSAO_PUBLICADA ?? t('versaoDesconhecida')} · {temPintura ? 'pincel:sim' : 'pincel:não'}
             </span>
           </h1>
           <p className="truncate text-[11px] text-slate-400">

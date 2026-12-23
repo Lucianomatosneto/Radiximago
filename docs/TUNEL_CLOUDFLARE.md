@@ -143,6 +143,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\tunel-ligar.ps1
 
 Desde 04/12/2026 os scripts `tunel-ligar.ps1` e `tunel-desligar.ps1` **param e avisam em vermelho** quando algo dá errado (antes o `tunel-ligar.ps1` escrevia "Pronto" mesmo com erro). O `tunel-ligar.ps1` confere a chave do túnel antes de ligar, sem mostrá-la na tela.
 
+**Conferir a versão no ar:** abra uma tomografia na Estação de trabalho. Ao lado do título aparece, por exemplo, `v194 · 096e7a78`: o número da versão e o código dela no GitHub. Um `+` no fim quer dizer que havia código alterado à mão no computador. "versão não informada" quer dizer que as telas foram montadas por outro caminho, sem o `tunel-ligar.ps1`, ou que o git não respondeu na hora. Recarregue com Ctrl+Shift+R antes de conferir.
+
 ```powershell
 docker compose -f docker-compose.yml -f docker-compose.tunel.yml logs --tail 30 radix-cloudflared
 docker compose -f docker-compose.yml -f docker-compose.tunel.yml logs --tail 30 radix-api
