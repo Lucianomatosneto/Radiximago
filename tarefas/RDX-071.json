@@ -1,0 +1,28 @@
+{
+  "id": "RDX-071",
+  "titulo": "Calibracao: pixel nao quadrado e copia quando a calibracao muda",
+  "descricao": "Achados da revisao do PR 667. (1) Com pixel nao quadrado, a tela divide por PixelSpacing[0] (frontend/src/lib/estacao/calibracao.ts) e o servidor por PixelSpacing[1] (reconstrucao/fonte.py): 25% de diferenca com 0,5 x 0,4 mm. O revisor indica que o servidor esta certo; confirmar no motor. (2) Se o curador desfaz ou troca a calibracao da original, a copia calibrada fica com a escala antiga e a marca pode sair errada. (3) SliceLocation fica na escala antiga na copia. (4) Copias de antes do PR 667 seguem na escala do arquivo, sem aviso.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "mesma medida na tela e no servidor com pixel nao quadrado, com teste",
+    "situacao da copia correta depois de calibrar, trocar e desfazer"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T06:22:41+00:00",
+      "quem": "Rodada Workstation 2026-12-23 00h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
