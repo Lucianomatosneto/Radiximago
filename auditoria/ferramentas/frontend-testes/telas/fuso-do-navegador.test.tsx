@@ -26,7 +26,7 @@ const pagina = () => (
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 afterEach(() => vi.restoreAllMocks())
 
-it.each([['America/Sao_Paulo', '12:11'], ['Asia/Tokyo', '00:11'], ['UTC', '15:11']])('navegador em %s: %s, sem erro de montagem', async (fuso, hora) => {
+it.each([['America/Sao_Paulo', '12:11'], ['Asia/Tokyo', '00:11'], ['UTC', '15:11'], ['Etc/Unknown', '15:11'], ['', '15:11']])('navegador em %s: %s, sem erro de montagem', async (fuso, hora) => {
   const original = Intl.DateTimeFormat.prototype.resolvedOptions
   vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (this: Intl.DateTimeFormat) {
     return { ...original.call(this), timeZone: fuso }
