@@ -22,7 +22,19 @@ if (-not $temChave) {
     exit 1
 }
 
-# 2. Liga tudo em modo tunel.
+# 2. Diz as telas qual versao esta sendo publicada (aparece na Estacao):
+#    "producao195@1a2b3c4", com "+" se houver codigo alterado a mao. Vem do
+#    proprio git, para ninguem precisar lembrar de trocar o numero (RDX-083).
+#    Se o git nao responder, publica do mesmo jeito e a tela diz que nao sabe.
+$env:RADIX_VERSAO = ""
+$ramo = git rev-parse --abbrev-ref HEAD
+$codigo = git rev-parse --short=8 HEAD
+if ($ramo -and $codigo) {
+    $env:RADIX_VERSAO = "$ramo@$codigo"
+    if (git status --porcelain --untracked-files=no) { $env:RADIX_VERSAO += "+" }
+}
+
+# 3. Liga tudo em modo tunel.
 docker compose -f docker-compose.yml -f docker-compose.tunel.yml up -d --build
 if ($LASTEXITCODE -ne 0) {
     Write-Host ""

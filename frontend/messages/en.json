@@ -5089,7 +5089,9 @@
     "imagemPerdida": {
       "texto": "The graphics card stopped drawing and the image disappeared. Measurements are kept; the canal, implant and arch curve must be redone.",
       "botao": "Reload image"
-    }
+    },
+    "versaoDica": "Published version and whether Painting is available",
+    "versaoDesconhecida": "version not reported"
   },
   "Enviar": {
     "botao": "Send",

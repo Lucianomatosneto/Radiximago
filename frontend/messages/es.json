@@ -5089,7 +5089,9 @@
     "imagemPerdida": {
       "texto": "La tarjeta de video dejó de dibujar y la imagen desapareció. Las medidas se conservan; el canal, el implante y la curva de la arcada deben rehacerse.",
       "botao": "Recargar imagen"
-    }
+    },
+    "versaoDica": "Versión publicada y si la Pintura está disponible",
+    "versaoDesconhecida": "versión no informada"
   },
   "Enviar": {
     "botao": "Enviar",

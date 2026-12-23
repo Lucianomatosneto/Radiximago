@@ -78,6 +78,7 @@ services:
       args:
         NEXT_PUBLIC_API_URL: https://api.radiximago.com.br
         NEXT_PUBLIC_OHIF_URL: https://viewer.radiximago.com.br
+        NEXT_PUBLIC_RADIX_VERSAO: ${RADIX_VERSAO:-}
     env_file: !reset []
     environment: !override
       - NEXT_PUBLIC_API_URL=https://api.radiximago.com.br
