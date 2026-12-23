@@ -24,5 +24,29 @@
       "Observação: os três ajustes da RDX-063 em janela de 1278 x 808 não foram conferidos em navegador nesta revisão."
     ],
     "quando": "2026-12-23T03:52:18+00:00"
+  },
+  {
+    "pr": 664,
+    "sha": "e9868a5efafdb5974a43ac49eaff88c229015140",
+    "autor": "Rodada Workstation 2026-12-23 00h",
+    "revisor": "Revisor separado PR 664",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atendido. O defeito da primeira revisão foi corrigido: na página da Curadoria, com tomografia e as duas pinturas montadas, criar 3 estruturas pela Estação, apagar 1, criar na ficha e publicar, tudo pelos botões, deixou o aviso certo nos dois sentidos. A mesma estrutura em outro corte não soma. Cada tela diz onde grava, o número da ficha aparece e nada é copiado sozinho.",
+      "arquitetura": "A leitura do total saiu do pintor para o hook lib/useAreasDePintura.ts. O aviso de mudança fica nas funções de gravação de lib/segmentacoes.ts, por onde passam todas as gravações de pintura das telas (busca feita em frontend/src), no mesmo estilo de ouvintes de pinturaPendente.ts.",
+      "seguranca": "Servidor sem mudança desde 80f21c36: total pessoal filtrado por dono, acesso igual ao da listagem, 404 e 401 conferidos na primeira revisão; os 3 testes da consulta foram repetidos e passaram. O total guardado na tela agora some quando nenhum pintor está aberto, o que resolve a troca de pessoa na mesma aba.",
+      "desempenho": "Um pedido pequeno a mais por criação, exclusão, publicação e volta do foco, por pintor aberto; a pintura do traço não dispara leitura. Lido, não medido.",
+      "qualidade": "Hook curto; respostas atrasadas são descartadas pela ordem dos pedidos e os ouvintes são retirados ao fechar. O aviso fica em região aria-live. Se a leitura falha, a tela mantém o último total conhecido.",
+      "testes": "Provam a correção: retirar o ouvinte, a releitura no foco, a conferência da ficha ou o esquecimento derruba um teste cada. Sem teste: descarte de resposta atrasada e aviso ao renomear, cujas retiradas não derrubam nenhum.",
+      "regressoes": "Suíte de telas completa (2424 testes) e tsc sem erro. montarTela mantém o mesmo uso com comIdioma. A suíte completa do servidor não foi executada nesta revisão."
+    },
+    "achados": [
+      "Menor: se a gravação dá certo e a leitura do total falha em seguida, o aviso fica com o número anterior até a próxima mudança, troca de corte ou volta do foco. Lido no código, não reproduzido. O comentário de contarAreasDePintura ('Falhou: null, e a tela nao afirma nada') não descreve mais esse caso.",
+      "Menor: a ordem das respostas (pedido mais novo vence) e o aviso ao renomear não têm teste. Hoje o pintor não oferece renomear, então esse caminho não é usado.",
+      "Menor: mudança feita em outro computador só aparece ao voltar o foco, trocar de corte ou reabrir.",
+      "Observação: estrutura criada e ainda sem nenhum pixel entra na contagem, igual à lista da tela.",
+      "RDX-063: nas 3 fotos do autor em 1278 x 808, com servidor simulado, o número da ficha aparece e a ajuda fica abaixo da lista, sem cobri-la. As fotos não mostram troca de corte em tomografia, então não comprovam o ajuste do aviso 'Crie uma estrutura'. O revisor não abriu navegador."
+    ],
+    "quando": "2026-12-23T04:15:22+00:00"
   }
 ]
