@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-030"
   ],
@@ -13,12 +13,12 @@
     "reabrir o exame mostra as mesmas medidas"
   ],
   "responsavel": "Rodada Radix 2026-12-23 17h",
-  "reservada_em": "2026-12-23T22:17:10+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 687,
   "evidencias": [],
-  "proxima_acao": "corrigir com teste para cada achado e pedir nova revisao",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-22T20:02:11+00:00",
@@ -49,6 +49,11 @@
       "quando": "2026-12-23T22:17:10+00:00",
       "quem": "Rodada Radix 2026-12-23 17h",
       "o_que": "em_desenvolvimento: 1a revisao reprovou: 3 falhas graves, 2 medias e menores, no registro do PR 687"
+    },
+    {
+      "quando": "2026-12-23T22:40:50+00:00",
+      "quem": "Rodada Radix 2026-12-23 17h",
+      "o_que": "em_testes: Achados da 1a revisao corrigidos, cada um com teste; telas 2601 passaram; bancada das medidas com 8 casos"
     }
   ]
 }
