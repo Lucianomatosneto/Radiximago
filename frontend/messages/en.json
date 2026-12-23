@@ -1636,7 +1636,12 @@
       "corteTransversal": "Cross-section",
       "corteDe": "Cross-section {n} of {total} · {mm} mm along the arch",
       "altCorte": "Cross-section {n}",
-      "areaImagem": "Cross-section: arrow keys change the slice"
+      "areaImagem": "Cross-section: arrow keys change the slice",
+      "opcaoPadrao": "Reconstruction {n} ({cortes} slices) · default",
+      "padraoDefinir": "Open this one first",
+      "padraoTirar": "Opens first (remove)",
+      "padraoDica": "The reconstruction shown first to anyone who opens this exam",
+      "erroPadrao": "Could not save the choice. Try again."
     }
   },
   "NavegacaoCasos": {

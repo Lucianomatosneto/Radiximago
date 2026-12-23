@@ -180,6 +180,7 @@ As telas contam coisas diferentes, de propósito, e cada uma explica o seu núme
   - o volume é lido corte a corte, guardando só a região da arcada;
   - limite de 250 milhões de voxels.
 - A tomografia original **não muda**. Cada reconstrução fica na auditoria (`reconstrucao_panoramica`).
+- Com mais de uma reconstrução, abre primeiro a que o curador escolheu. Sem escolha: a que tem o canal marcado, depois a de curva em formato de arco, depois a mais recente. É só a ordem de abrir, não uma avaliação clínica.
 - **Canal mandibular (23/11/2026, decisões do Luciano):**
   - o curador marca o trajeto do canal **na panorâmica reconstruída**: de 1 a 2 traçados (os dois lados), cada um com 2 a 60 pontos dentro da imagem;
   - o canal aparece **desenhado em séries novas**, em cor (RGB), no mesmo estudo: "Panorâmica com canal" (traço amarelo no 1º traçado, ciano no 2º) e "Cortes com canal" (marca na **altura** do canal em cada corte, sobre a faixa da panorâmica);

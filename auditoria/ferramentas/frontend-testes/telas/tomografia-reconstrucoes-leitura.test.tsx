@@ -96,3 +96,42 @@ describe('navegar', () => {
     expect(screen.queryByRole('checkbox', { name: 'Mostrar canal mandibular' })).toBeNull()
   })
 })
+
+// N2-13 (RDX-033): o servidor diz qual abre primeiro, e o curador escolhe
+describe('qual reconstrução abre primeiro', () => {
+  const LISTA = [{ ...REC, abre_primeiro: false, padrao: false, pode_escolher: true }, { ...REC_ANTIGA, abre_primeiro: true, padrao: false, pode_escolher: true }]
+  const seletor = () => screen.getByRole('combobox', { name: 'Reconstrução' }) as HTMLSelectElement
+
+  it('abre a indicada pelo servidor, e não a mais recente', async () => {
+    await abrir(LISTA)
+    expect(seletor().value).toBe('2')
+    expect(corte()).toContain('/reconstrucoes/2/imagem.png?tipo=corte&n=6')
+  })
+
+  it('o curador define e tira a padrão; a lista mostra qual é', async () => {
+    const s = servidorFalso({ 'GET /search/7/tomografia/reconstrucoes': { corpo: LISTA }, 'PUT /search/7/tomografia/reconstrucoes/2/padrao?padrao=true': { corpo: {} }, 'PUT /search/7/tomografia/reconstrucoes/2/padrao?padrao=false': { corpo: {} } })
+    montarTela(<ReconstrucoesTomografia curationId={7} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir esta primeiro', pressed: false }))
+    await screen.findByRole('button', { name: 'Abre primeiro (tirar)', pressed: true })
+    expect(Array.from(seletor().options).map((o) => o.textContent)).toEqual(['Reconstrução 2 (41 cortes)', 'Reconstrução 1 (11 cortes) · padrão'])
+    fireEvent.click(screen.getByRole('button', { name: 'Abre primeiro (tirar)' }))
+    await screen.findByRole('button', { name: 'Abrir esta primeiro' })
+    expect(s.alteracoes().map((p) => p.metodo)).toEqual(['PUT', 'PUT'])
+  })
+
+  it('falha ao gravar: avisa e nada muda', async () => {
+    servidorFalso({ 'GET /search/7/tomografia/reconstrucoes': { corpo: LISTA }, 'PUT /search/7/tomografia/reconstrucoes/2/padrao?padrao=true': { status: 500 } })
+    montarTela(<ReconstrucoesTomografia curationId={7} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir esta primeiro' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Não foi possível gravar a escolha. Tente de novo.')
+    expect(screen.getByRole('button', { name: 'Abrir esta primeiro' })).toBeTruthy()
+  })
+
+  it('quem estuda não vê o botão; com uma só, também não há o que escolher', async () => {
+    await abrir(LISTA.map((r) => ({ ...r, pode_escolher: false })))
+    expect(screen.queryByRole('button', { name: /primeiro/ })).toBeNull()
+    cleanup()
+    await abrir([LISTA[0]])
+    expect(screen.queryByRole('button', { name: /primeiro/ })).toBeNull()
+  })
+})

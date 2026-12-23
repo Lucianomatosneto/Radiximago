@@ -11,7 +11,8 @@
 // - "Mostrar canal mandibular" (quando o curador marcou) troca as imagens
 //   pelas versoes com o canal desenhado. A panoramica so mostra a ALTURA do
 //   canal (nao a posicao vestibulolingual) - aviso na tela;
-// - mais de uma reconstrucao: escolhe qual.
+// - mais de uma reconstrucao: escolhe qual; o curador define a que abre
+//   primeiro (RDX-033; sem escolha, a regra e de reconstrucao/padrao.py).
 // Imagens de GET /search/{ficha}/tomografia/reconstrucoes/{rec}/imagem.png
 // (ficha aprovada, imagem ativa).
 
@@ -31,6 +32,9 @@ interface Reconstrucao {
   largura_mm: number
   tem_canal: boolean
   calibrado?: boolean | null
+  padrao?: boolean
+  abre_primeiro?: boolean
+  pode_escolher?: boolean
 }
 
 const meio = (r: Reconstrucao) => Math.floor(r.total_cortes / 2) + 1
@@ -45,6 +49,8 @@ export default function ReconstrucoesTomografia({ curationId }: { curationId: nu
   const [n, setN] = useState(1)
   const [canal, setCanal] = useState(true)
   const [larguraPano, setLarguraPano] = useState(0)
+  const [gravando, setGravando] = useState(false)
+  const [erroPadrao, setErroPadrao] = useState('')
   const passarRef = useRef<(sentido: number) => void>(() => {})
 
   useEffect(() => {
@@ -55,8 +61,9 @@ export default function ReconstrucoesTomografia({ curationId }: { curationId: nu
       const dados = (await r.json().catch(() => null)) as Reconstrucao[] | null
       if (!vivo || !Array.isArray(dados) || dados.length === 0) return
       setLista(dados)
-      setRecId(dados[0].id)
-      setN(meio(dados[0]))
+      const primeira = dados.find((r) => r.abre_primeiro) ?? dados[0]
+      setRecId(primeira.id)
+      setN(meio(primeira))
     })()
     return () => {
       vivo = false
@@ -95,6 +102,19 @@ export default function ReconstrucoesTomografia({ curationId }: { curationId: nu
     setRecId(id)
     setN(meio(nova))
     setLarguraPano(0)
+    setErroPadrao('')
+  }
+
+  async function alternarPadrao(r: Reconstrucao) {
+    setGravando(true)
+    setErroPadrao('')
+    const resp = await fetchOuNulo(`${API}/search/${curationId}/tomografia/reconstrucoes/${r.id}/padrao?padrao=${!r.padrao}`, { method: 'PUT', credentials: 'include' })
+    setGravando(false)
+    if (!resp?.ok) {
+      setErroPadrao(t('erroPadrao'))
+      return
+    }
+    setLista((l) => l.map((x) => ({ ...x, padrao: x.id === r.id && !r.padrao })))
   }
 
   function irParaPonto(e: MouseEvent<HTMLImageElement>) {
@@ -124,12 +144,25 @@ export default function ReconstrucoesTomografia({ curationId }: { curationId: nu
             >
               {lista.map((r, i) => (
                 <option key={r.id} value={r.id}>
-                  {t('opcao', { n: lista.length - i, cortes: r.total_cortes })}
+                  {t(r.padrao ? 'opcaoPadrao' : 'opcao', { n: lista.length - i, cortes: r.total_cortes })}
                 </option>
               ))}
             </select>
           </label>
         )}
+        {lista.length > 1 && rec.pode_escolher && (
+          <button
+            type="button"
+            aria-pressed={!!rec.padrao}
+            disabled={gravando}
+            title={t('padraoDica')}
+            onClick={() => void alternarPadrao(rec)}
+            className="rounded border border-base-border px-2 py-0.5 text-xs font-semibold text-ink-2 hover:border-brand-hover aria-pressed:border-brand aria-pressed:text-ink disabled:opacity-50"
+          >
+            {t(rec.padrao ? 'padraoTirar' : 'padraoDefinir')}
+          </button>
+        )}
+        {erroPadrao && <span role="alert" className="text-xs text-red-700 dark:text-red-300">{erroPadrao}</span>}
         {rec.tem_canal && (
           <label className="flex items-center gap-1 text-xs text-ink-2">
             <input type="checkbox" checked={canal} onChange={(e) => setCanal(e.target.checked)} />
