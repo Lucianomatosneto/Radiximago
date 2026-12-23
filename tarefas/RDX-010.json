@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "observacao",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "queda simulada gera aviso"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 678,
-  "evidencias": [],
+  "evidencias": [
+    "PR 678, 14 testes com queda simulada, conferencia real verde no GitHub, revisao aprovada"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-23T13:21:38+00:00",
       "quem": "Coordenadora 23/12",
       "o_que": "em_revisao: revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-23T14:43:17+00:00",
+      "quem": "Coordenadora 23/12",
+      "o_que": "concluida: integrada; o agendamento comeca sozinho, nao precisa publicar"
     }
   ]
 }
