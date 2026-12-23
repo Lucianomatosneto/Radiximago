@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "gravacao simultanea ao giro nao se perde; teste automatico"
@@ -22,6 +22,11 @@
       "quando": "2026-12-23T08:02:31+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-23T08:02:33+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "planejada: pronta"
     }
   ]
 }
