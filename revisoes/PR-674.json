@@ -23,5 +23,30 @@
       "Se gravar um corte falha no meio, os já gravados ficam e a tela mostra só o erro, sem dizer quantos foram feitos. Já existia antes."
     ],
     "quando": "2026-12-23T12:23:59+00:00"
+  },
+  {
+    "pr": 674,
+    "sha": "e3446f441b68b456c748bb7d444c0697ad77da19",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 674)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O canal pintado junto com uma parte larga agora é preservado (de 2 a 4 pixels, com ruído 5, Dice de 0,90 ou mais) e corte já pintado não é alterado; mas a propagação deixou de parar quando a estrutura acaba: em 9 de 9 exames artificiais em que dente, esmalte ou implante termina dentro de osso ou gengiva, passando pela normalização axial do servidor, ela pintou 2 cortes onde não há nada; a versão anterior parava nos 9.",
+      "arquitetura": "Li a diferença para 5ba02e0e: miolo, semPontinhos, tons e ajustarBorda ficam como funções puras em pinturaAlgoritmos.ts, e a tela só as chama por levarAoVizinho.",
+      "seguranca": "Li a diferença: só telas, textos nos 4 idiomas, testes e README; nenhuma rota, permissão ou dado novo.",
+      "desempenho": "Medi em 1024 x 1024: 0,26 a 0,31 s por corte com raios de 100 a 480, e 0,5 s com a imagem toda em listras de 3 pixels; mais lento que a versão anterior (0,1 a 0,2 s), ainda aceitável.",
+      "qualidade": "Simulei 8 situações na tela: erro 500, 503 e falta de conexão agora avisam, com o número de cortes já feitos; 422 é tratado como fim do exame; vizinho com pintura vazia não interrompe mais e não é alterado.",
+      "testes": "Rodei 142 testes dos 4 arquivos de pintura e passam; os 5 novos desta versão falham com o código anterior; falta teste de estrutura que acaba quando o tom do vizinho muda, que é o defeito encontrado.",
+      "regressoes": "Comparei as duas versões nas mesmas imagens: além do fim da estrutura, piorou o anel de esmalte de 3 pixels andando 1 por corte (de 0,93 a 0,96 para 0,89 a 0,91) e linhas de 1 pixel; o resto ficou igual ou melhor; tsc sem erros."
+    },
+    "achados": [
+      "IMPEDE (novo nesta versão): 'acabou' passou a exigir também que o lugar tenha o tom de fora do corte anterior. O axial é normalizado corte a corte: quando a parte clara termina, o osso ou a gengiva ficam mais claros no corte seguinte, o tom absoluto não serve de comparação, e a pintura inteira é copiada para onde não há estrutura, com a mensagem de que foi propagada. Também ocorre com brilho do vizinho 60 tons maior e quando o fundo sobe a 145 ou mais. Comparar só dentro do próprio vizinho; para não confundir com crescimento rápido, avaliar um anel mais afastado da borda (sugestão não testada). Criar teste.",
+      "Corrigidos e conferidos: canal junto com parte larga, falha da imagem do vizinho, falha ao gravar no meio, vizinho com pintura vazia, estrutura que cresce 4 pixels por corte dada como terminada.",
+      "Piora a registrar ou corrigir: esmalte pintado sozinho, em anel de 3 pixels andando 1 por corte, cai de 0,93 a 0,96 para 0,89 a 0,91, abaixo da meta em 2 dos 4 cortes.",
+      "Se uma parte fina separada termina e a larga continua, a fina continua pintada nos vizinhos (Dice 0,67 e 0,61). É a contrapartida da proteção; registrar como limite.",
+      "O README diz 0,90 ou mais em cada corte do exame sintético. Vale nas posições comuns (0,997 ou mais), mas partindo do corte da ponta do cilindro no sagital e no coronal, que cresce depressa, deu 0,43 e 0,42. Está no limite de 2 a 3 pixels, mas a frase precisa da ressalva.",
+      "Mensagem de falha ao gravar junta duas frases sem ponto quando o texto do servidor não termina com ponto."
+    ],
+    "quando": "2026-12-23T12:43:02+00:00"
   }
 ]
