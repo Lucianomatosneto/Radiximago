@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-064"
   ],
@@ -17,7 +17,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 666,
-  "evidencias": [],
+  "evidencias": [
+    "telas 2475, bancada 8/8, 7 verificacoes verdes, sha 0fc048c9"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -74,6 +76,11 @@
       "quando": "2026-12-23T06:01:09+00:00",
       "quem": "Rodada Workstation 2026-12-23 00h",
       "o_que": "em_revisao: terceira revisao pedida, sha c3a055fe"
+    },
+    {
+      "quando": "2026-12-23T06:12:40+00:00",
+      "quem": "Rodada Workstation 2026-12-23 00h",
+      "o_que": "concluida: integrada pelo PR 666, aprovada na 3a revisao"
     }
   ]
 }
