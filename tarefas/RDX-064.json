@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [
     "RDX-012"
   ],
@@ -13,7 +13,7 @@
     "a marca aparece em todas as telas e no nome do STL ate a calibracao ser confirmada, e some depois; com teste"
   ],
   "responsavel": "Rodada Workstation 2026-12-23 00h",
-  "reservada_em": null,
+  "reservada_em": "2026-12-23T04:40:18+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 665,
@@ -44,6 +44,11 @@
       "quando": "2026-12-23T04:26:56+00:00",
       "quem": "Rodada Workstation 2026-12-23 00h",
       "o_que": "em_revisao: revisao separada pedida, sha 1b7a8ba7"
+    },
+    {
+      "quando": "2026-12-23T04:40:18+00:00",
+      "quem": "Rodada Workstation 2026-12-23 00h",
+      "o_que": "em_desenvolvimento: revisao reprovou: faltava teste da rota da leitura"
     }
   ]
 }
