@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [
     "RDX-023"
   ],
@@ -13,7 +13,7 @@
     "cada item reproduzido na bancada antes da correcao"
   ],
   "responsavel": "Rodada Workstation 2026-12-23 04h",
-  "reservada_em": null,
+  "reservada_em": "2026-12-23T11:08:51+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 672,
@@ -59,6 +59,11 @@
       "quando": "2026-12-23T10:47:23+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_revisao: corrigido apos a revisao: área de desenho solta de verdade, medir na Pintura sem perder arrasto e atalhos, texto da seta aberto ao sair; nova revisao pedida, sha 078cc391"
+    },
+    {
+      "quando": "2026-12-23T11:08:51+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_desenvolvimento: corrigido apos a revisao: Esc sai da régua na Pintura sem apagar os pontos; nova revisao pedida, sha c9bfc55b"
     }
   ]
 }
