@@ -2331,6 +2331,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               serie={serie}
               podeCalibrar={podeGerarSerie}
               calibracao={volume?.calibracao}
+              confirmada={volume?.escalaConfirmada}
               pixelArquivoMm={volume?.pixelArquivoMm}
               mmEmUso={volume?.espacamento?.[0] ?? null}
               semEscalaFisica={volume?.semEscalaFisica}

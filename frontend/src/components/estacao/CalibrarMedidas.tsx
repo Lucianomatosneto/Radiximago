@@ -27,6 +27,7 @@ export default function CalibrarMedidas({
   serie,
   podeCalibrar,
   calibracao,
+  confirmada,
   pixelArquivoMm,
   mmEmUso,
   semEscalaFisica,
@@ -38,6 +39,8 @@ export default function CalibrarMedidas({
   serie: string | null
   podeCalibrar: boolean
   calibracao: Calibracao | null | undefined
+  /** N1-04: o curador confirmou a escala? null = nao se sabe */
+  confirmada: boolean | null | undefined
   pixelArquivoMm: number | null | undefined
   /** tamanho do pixel (mm) que as medidas usam agora */
   mmEmUso: number | null
@@ -141,7 +144,7 @@ export default function CalibrarMedidas({
           {modo === 'linha' ? (
             distancia ? (
               <>
-                <p className="text-[11px] text-slate-400">{t('ultimaDistancia', { valor: numero(distancia.valorMm ?? 0, 2), unidade: calibracao || unidade !== 'mm' ? unidade : comEscala(unidade, false) })}</p>
+                <p className="text-[11px] text-slate-400">{t('ultimaDistancia', { valor: numero(distancia.valorMm ?? 0, 2), unidade: unidade === 'mm' ? comEscala(unidade, confirmada) : unidade })}</p>
                 <label className="block">
                   {t('tamanhoReal')}
                   <input inputMode="decimal" value={real} onChange={(e) => setReal(e.target.value)} className={CAMPO} placeholder="8,5" aria-describedby="calib-exemplo" />

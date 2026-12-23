@@ -263,6 +263,15 @@ it.each([[false, ' (não calibrado)'], [true, ''], [null, '']])('N1-04: voxel so
   expect((motor.callbacks as unknown as { textoNaoCalibrado: string }).textoNaoCalibrado).toBe('não calibrado')
 })
 
+it.each([[false, true], [null, false]])('N1-04: a última distância do painel de calibração, com a escala confirmada=%s', async (escalaConfirmada, marcada) => {
+  await abrir({ podeGerarSerie: true })
+  await volumeChegou({ escalaConfirmada, calibracao: null })
+  painel('Medidas')
+  act(() => motor.callbacks!.aoMedidas([{ uid: 'm1', tipo: 'distancia', texto: '12,34 mm', plano: 'axial', valorMm: 12.34 }]))
+  fireEvent.click(screen.getByRole('button', { name: /Calibrar medidas/ }))
+  expect(screen.getByText(/^Última distância medida/).textContent!.includes('não calibrado')).toBe(marcada)
+})
+
 it('A3 (13/12/2026): série/volume sobre a imagem (matriz·voxel·escala) e botão de ocultar', async () => {
   await abrir()
   await volumeChegou({ nativo: true })
