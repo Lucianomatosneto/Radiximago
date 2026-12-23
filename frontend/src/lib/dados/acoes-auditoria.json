@@ -554,6 +554,11 @@
           "en": "Panoramic reconstruction from CT"
         },
         {
+          "valor": "reconstrucao_padrao",
+          "pt": "Escolheu a reconstrução que abre primeiro",
+          "en": "Chose the reconstruction that opens first"
+        },
+        {
           "valor": "consentimento_pesquisa_aceito",
           "pt": "Aceitou o TCLE da pesquisa (modo desafio)",
           "en": "Accepted the research consent form (challenge mode)"
@@ -1263,6 +1268,7 @@
       "imagem_girada": "Imagen girada",
       "triagem_modalidade": "Clasificación de la modalidad",
       "reconstrucao_panoramica": "Reconstrucción panorámica de la tomografía",
+      "reconstrucao_padrao": "Eligió la reconstrucción que se abre primero",
       "consentimento_pesquisa_aceito": "Aceptó el consentimiento de la investigación (modo desafío)",
       "consentimento_pesquisa_revogado": "Revocó el consentimiento de la investigación",
       "cadastro_instituicao_registrado": "Registro de institución registrado (espera el correo)",
@@ -1509,6 +1515,7 @@
       "imagem_girada": "Image pivotée",
       "triagem_modalidade": "Tri de la modalité",
       "reconstrucao_panoramica": "Reconstruction panoramique de la tomodensitométrie",
+      "reconstrucao_padrao": "A choisi la reconstruction affichée en premier",
       "consentimento_pesquisa_aceito": "Consentement à la recherche accepté (mode défi)",
       "consentimento_pesquisa_revogado": "Consentement à la recherche retiré",
       "cadastro_instituicao_registrado": "Inscription d’institution enregistrée (attend l’e-mail)",
