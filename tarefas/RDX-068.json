@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-064"
   ],
@@ -13,10 +13,10 @@
     "todo numero medido em mm ou mm2 leva a marca ate a calibracao ser confirmada, e perde depois; com teste"
   ],
   "responsavel": "Rodada Workstation 2026-12-23 00h",
-  "reservada_em": "2026-12-23T05:00:45+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 666,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -34,6 +34,11 @@
       "quando": "2026-12-23T05:00:45+00:00",
       "quem": "Rodada Workstation 2026-12-23 00h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-23T05:27:39+00:00",
+      "quem": "Rodada Workstation 2026-12-23 00h",
+      "o_que": "em_testes: telas 2468, servidor 174 pertinentes, bancada 8/8"
     }
   ]
 }
