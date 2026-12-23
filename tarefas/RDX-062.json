@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Salvando, Salvo ou Nao foi salvo aparece sem rolar o painel; falha simulada mostra a mensagem de erro"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 663,
-  "evidencias": [],
+  "evidencias": [
+    "aprovada na 4a revisao, telas 2418, sha 672706c0"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-23T03:08:11+00:00",
       "quem": "Rodada Workstation 2026-12-22 20h",
       "o_que": "em_revisao: revisada junto com a RDX-061 no PR 663"
+    },
+    {
+      "quando": "2026-12-23T03:08:13+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "concluida: integrada pelo PR 663"
     }
   ]
 }
