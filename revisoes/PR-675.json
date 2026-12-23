@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 675,
+    "sha": "265a20de4b816b7b24fba42dcde5a3a1d72a6cc4",
+    "autor": "Coordenadora 23/12",
+    "revisor": "Agente revisor separado (PR 675)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Reproduziu o caso em Chromium com API falsa em HTTPS: por localhost o aviso aparece antes de digitar e, depois do login aceito, a mensagem explica que a sessao nao foi guardada; pelo endereco publicado nao ha aviso e a tela segue.",
+      "arquitetura": "Leu o diff inteiro: reaproveita lib/sessao.ts e poe a regra do endereco em funcao pura; api./app. conferem com os arquivos de publicacao; servidor nao muda.",
+      "seguranca": "Destino do link vem da compilacao, so caminho e busca vem da pagina; dominio parecido nao engana a regra; cookie e filtro do volta nao mudam.",
+      "desempenho": "O login ganha a espera de um GET /auth/me; tempo nao medido.",
+      "qualidade": "tsc sem erros; 4 idiomas com as mesmas 4652 chaves; sem rolagem lateral em 1280 e 360 px.",
+      "testes": "Rodou 6 arquivos, 275 passaram (48 do login); com a tela antiga 4 falham e com alteracoes propositais outros falham.",
+      "regressoes": "Os tres caminhos de entrada passam pela conferencia; termo pendente nao causa mensagem errada; em desenvolvimento nao ha aviso."
+    },
+    "achados": [
+      "Menor: o comentario de enderecoPublicado.ts atribui a recusa ao COOKIE_DOMAIN; a causa e o SameSite=Lax entre sites diferentes.",
+      "Menor: um 429 em /auth/me logo apos o login mostraria a mensagem de sessao nao guardada; antes tambem voltava ao login, sem explicacao.",
+      "Menor: o aviso previo depende dos nomes api. e app.; se o padrao mudar, ele some e fica so a mensagem depois do login.",
+      "Nao verificado: ambiente publicado, FastAPI rodando, duas etapas em navegador real, Firefox e Safari."
+    ],
+    "quando": "2026-12-23T12:46:32+00:00"
+  }
+]
