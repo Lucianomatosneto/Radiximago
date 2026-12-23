@@ -24,5 +24,28 @@
       "Menor: com o Orthanc sem responder à busca do ID interno, o GET pode dar 404 para série calibrada: a tela não aplica a calibração nem marca. Só lido."
     ],
     "quando": "2026-12-23T05:38:06+00:00"
+  },
+  {
+    "pr": 666,
+    "sha": "02153e39ddc69fe37d281b30079b7c1862f16d64",
+    "autor": "Rodada Workstation 2026-12-23 00h",
+    "revisor": "Revisor separado PR 666",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os três impedimentos da 1ª revisão foram tratados: escala_da_origem, prancha dos melhores momentos e testes das ligações. Porém a mudança nova em CalibrarMedidas marca como 'não calibrado' também quando não se sabe (confirmada=null, série gerada de exame calibrado), o que o requisito proíbe.",
+      "arquitetura": "escalaNoRodape junta foto e vídeo num só lugar; a prancha reaproveita escala_da_origem. CalibrarMedidas fixa comEscala(unidade, false) e deduz a situação por 'calibracao' vazia, em vez de receber escalaConfirmada como os outros painéis.",
+      "seguranca": "A rota GET não mudou desde a 1ª revisão, que não achou vazamento. Agora há teste de permissão e de exame inativo, e ele falha quando a checagem é retirada. A prancha lê só a calibração do exame dos momentos da própria pessoa.",
+      "desempenho": "Acrescenta uma consulta ao banco por melhor momento impresso e, quando o banco guarda o ID interno, uma ida ao Orthanc. Lido, não medido.",
+      "qualidade": "escala_da_origem só responde False quando conhece o UID DICOM e não há calibração; sem UID responde None. Claro e com o caso de falha coberto.",
+      "testes": "66 do servidor em 7 arquivos, 157 de tela em 6 arquivos, tsc e a bancada 'escala' passaram. Todas as retiradas da 1ª revisão que passavam despercebidas agora fazem um teste falhar, exceto a barra de escala, coberta só pela bancada. Continuam sem teste que falhe: a marca de 'Última distância medida' e a ligação de escala_da_origem em _montar, na prancha dos momentos.",
+      "regressoes": "Diferença entre os dois commits limitada a 8 arquivos, 4 de código. Regressão nova: em série gerada de exame calibrado, o painel de calibração passa a escrever 'mm (não calibrado)', enquanto a lista de medidas sai sem marca. A suíte completa não foi rodada nesta revisão."
+    },
+    "achados": [
+      "IMPEDE: frontend/src/components/estacao/CalibrarMedidas.tsx, 'Última distância medida': com escalaConfirmada=null e calibracao=null o texto sai com '(não calibrado)'. Reproduzido na EstacaoTrabalho. Passar a situação da escala (volume.escalaConfirmada e infoCalib.confirmada) e marcar só quando for False, com teste para False e null.",
+      "Menor: retirar escala_da_origem de _montar (prancha_router.py) não faz nenhum dos testes rodados falhar; só linhas_do_momento está coberta. Convém incluir na mesma correção.",
+      "Aceito: buscarEscala marcar em falha de rede. Na série original está certo; em série gerada de exame calibrado marcaria por engano, só enquanto a falha durar. Convém registrar na fila.",
+      "Aceito: cortes transversais da pasta e séries com canal desenhado seguem com 404 e sem marca. É o lado menos grave do requisito e não achei tela que abra essas séries diretamente. Convém registrar na fila."
+    ],
+    "quando": "2026-12-23T05:54:56+00:00"
   }
 ]
