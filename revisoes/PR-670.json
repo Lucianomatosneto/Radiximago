@@ -45,5 +45,27 @@
       "Menor, pela leitura: se outro alerta aparecer enquanto um envio está em falha, ele também some quando o envio for salvo."
     ],
     "quando": "2026-12-23T08:47:17+00:00"
+  },
+  {
+    "pr": 670,
+    "sha": "da07a4cd75233a274eae7680ca71b1c6892bc7d0",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 670)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Nos testes, o traço que falha por rede é salvo sozinho, inclusive com resposta perdida, e dá para voltar a uma versão anterior nas duas áreas. A tela mostra salvando, salvo às e tentando de novo. Medidas ficaram para a RDX-036, como combinado.",
+      "arquitetura": "Lido: a mudança desde 681dc68b fica em PintorSegmentacao.tsx e no teste de tela; usa a confirmação por pintura que a fila já tinha (ultimaConfirmada), sem peça nova.",
+      "seguranca": "Nesta versão, com outra pessoa na sessão nada foi enviado, e o envio seguiu quando o dono voltou. O acesso às versões (404 para colega, estudante barrado, 401 sem sessão) foi testado em 681dc68b; o servidor não mudou desde então.",
+      "desempenho": "Medido em 681dc68b, com o mesmo servidor: 0,13 s por salvamento com máscara de 2048x2048, contra 0,11 s sem guardar versão (medido em f51c137f). A mudança desta versão não acrescenta pedidos ao servidor (leitura).",
+      "qualidade": "O alerta guarda qual pintura falhou e a mensagem, e só tira a própria mensagem: outro alerta posto por cima permaneceu depois do salvamento.",
+      "testes": "77 testes de tela passaram e o tsc não apontou erro. O teste da estrutura apagada falha com o código de 681dc68b, e duas alterações propositais derrubaram os testes do alerta. Os 78 testes de servidor passaram em 681dc68b e não foram repetidos, porque o servidor é igual.",
+      "regressoes": "Estrutura apagada em outro lugar (404): o alerta permanece, com ou sem salvamento anterior, e também depois de outra estrutura ser salva. Recusa 403 e nova falha de rede mantêm o alerta. Migração (ida, volta e ida, em banco sem dados) e giro/recorte conferidos em 681dc68b."
+    },
+    "achados": [
+      "Menor: falha de rede seguida, na tentativa automática, de 'estrutura apagada' (404): o alerta fica com a mensagem antiga, da rede, e não diz que a estrutura foi apagada. O mesmo caminho já existia no botão manual (leitura).",
+      "Menor: com duas pinturas em falha, só a última tem alerta. Quando ela é salva o alerta some, mas o indicador perto da imagem continua dizendo 'Não foi salvo' pela outra.",
+      "Menor: resposta perdida com o botão do mouse apertado na hora da tentativa automática: a tela pergunta qual versão vale, embora as duas sejam da mesma pessoa. Nada se perde. Visto em f51c137f; o autor deixou como está."
+    ],
+    "quando": "2026-12-23T08:51:46+00:00"
   }
 ]
