@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 680,
+    "sha": "1e601432e47074b775eaa0d86020fb081b8cc9a2",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 680)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Trocar de plano no mesmo ponto e manter a estrutura ativa: conferidos na bancada com o motor real. Abrir e fechar a Pintura NAO mantem o ponto quando se usam as setas do teclado: partindo do corte 21, cinco setas para cima e a barra de volta ao 21, a Pintura fecha no 21 e a Estacao aparece no 26.",
+      "arquitetura": "Reaproveita a contagem de cortes da RDX-024 e o cruzamento das linhas da aula guiada; Cursor3d passou para lib/tomografia.ts e a funcao repetida de trocar de plano saiu.",
+      "seguranca": "A rota de geometria, ja restrita por perfil e visibilidade do exame, passa a devolver o identificador da serie; lido em router.py, sem acesso novo nem dado de paciente.",
+      "desempenho": "Por leitura: le o cabecalho ja carregado e faz contas pequenas ao abrir e fechar; nenhuma chamada nova ao servidor.",
+      "qualidade": "Codigo claro, com limites para ponto fora do exame e para exame nao carregado; tsc sem erros. O atalho 'nao mudou, nao mexe' supoe que a Estacao ficou parada atras da Pintura, o que nao e verdade com o teclado.",
+      "testes": "Com o codigo da base, falham 6 testes novos das telas e 1 do servidor; com a mudanca passam (63 nos dois arquivos de tela, 18 do servidor, 296 nas telas relacionadas, bancada 22 de 22 com os casos do revisor). Nenhum teste do PR passa cortes pelo teclado dentro da Pintura.",
+      "regressoes": "Marcacao e regua da Curadoria foram para o plano e o corte da tela depois de trocar de plano (teste do revisor, 3 planos). Linhas retas e giradas conferidas em exame normal, com linhas invertidas e com linhas e colunas invertidas."
+    },
+    "achados": [
+      "BLOQUEIA: as teclas da Pintura (setas, PageUp e PageDown) tambem passam os cortes da Estacao que esta atras, em EstacaoTrabalho.tsx (ouvinte de teclado da janela). Na mesma serie, se a Pintura termina no ponto de partida, alternarPintura entende que nada mudou e a Estacao fica em outro corte (21 virou 26). O vazamento ja existia antes do PR, mas impede o criterio.",
+      "BLOQUEIA, mesma causa: com OUTRA serie aberta na Estacao, cinco setas na Pintura levaram a Estacao do corte 21 ao 26, sem aviso.",
+      "Correcao sugerida: a Estacao ignorar os atalhos dela enquanto a Pintura estiver aberta, com teste de teclado nos dois casos. Por leitura, isso tambem evita que [ e ] girem as linhas por tras quando o mouse esta fora da pintura.",
+      "Observacao: os testes da bancada simulam a resposta de geometria; a ligacao com o servidor foi conferida por leitura de fonte.py e pelos testes do servidor, sem Orthanc real.",
+      "Observacao: troca de serie com a Pintura aberta foi conferida so por leitura (a posicao so volta se a serie for a mesma). Com o exame ainda carregando, a Pintura abriu no meio e a Estacao foi ao ponto dela na volta."
+    ],
+    "quando": "2026-12-23T15:54:05+00:00"
+  }
+]
