@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-030"
   ],
@@ -16,9 +16,9 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 687,
   "evidencias": [],
-  "proxima_acao": "bancada medidas-guardadas.spec.ts, suites completas, PR",
+  "proxima_acao": "revisao separada e 7 verificacoes; depois integrar",
   "historico": [
     {
       "quando": "2026-12-22T20:02:11+00:00",
@@ -39,6 +39,11 @@
       "quando": "2026-12-23T20:53:38+00:00",
       "quem": "Rodada Radix 2026-12-23 17h",
       "o_que": "em_testes: Servidor (tabela, rotas, versoes) e telas escritos no ramo workstation/rdx-036-medidas-guardadas; testes de servidor e de tela passam"
+    },
+    {
+      "quando": "2026-12-23T21:24:56+00:00",
+      "quem": "Rodada Radix 2026-12-23 17h",
+      "o_que": "em_revisao: PR 687 aberto. Telas 2591 passaram; servidor 1816 passaram e 1 falhou (inventario da auditoria), corrigido e repetido; bancada real 4 de 4"
     }
   ]
 }
