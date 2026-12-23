@@ -61,6 +61,33 @@ def _origem_calibrada(ds: Dataset) -> bool:
     return any(buscar_calibracao(str(getattr(o, "SeriesInstanceUID", ""))) for o in origens)
 
 
+def fator_da_calibracao(ds: Dataset) -> float:
+    """mm calibrados / mm do arquivo da serie deste corte (1.0 = sem calibracao).
+    Sem PixelSpacing no arquivo, o motor usa 1 mm: a mesma regra da Estacao
+    (frontend/src/lib/estacao/calibracao.ts)."""
+    mm = buscar_calibracao(str(getattr(ds, "SeriesInstanceUID", ""))) if buscar_calibracao is not None else None
+    dx = float(ds.PixelSpacing[1]) if getattr(ds, "PixelSpacing", None) else 1.0
+    return mm / dx if mm and dx > 0 else 1.0
+
+
+def gravar_na_escala(ds: Dataset, fator: float) -> None:
+    """Para COPIAS de um corte (RDX-069): a serie nova nao tem registro de
+    calibracao, entao a escala calibrada vai no proprio arquivo dela. Os pixels
+    e a serie original nao mudam."""
+    if fator == 1.0:
+        return
+    if not getattr(ds, "PixelSpacing", None):
+        ds.PixelSpacing = [1.0, 1.0]
+    for campo in ("PixelSpacing", "ImagePositionPatient"):
+        if getattr(ds, campo, None):
+            setattr(ds, campo, [round(float(v) * fator, 6) for v in getattr(ds, campo)])
+    for campo in ("SliceThickness", "SpacingBetweenSlices"):
+        if getattr(ds, campo, None):
+            setattr(ds, campo, round(float(getattr(ds, campo)) * fator, 6))
+    nota = f"Escala calibrada pelo curador: pixel de {float(ds.PixelSpacing[1]):g} mm."
+    ds.DerivationDescription = f"{str(getattr(ds, 'DerivationDescription', '') or '')[:1023 - len(nota)]} {nota}".strip()
+
+
 def geometria(orthanc_id_do_exame: str) -> Geometria:
     """Descobre a serie do exame, a ordem dos cortes e as medidas."""
     serie = orthanc_client.obter_detalhes_instancia(orthanc_id_do_exame)["ParentSeries"]

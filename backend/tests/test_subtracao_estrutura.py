@@ -83,10 +83,11 @@ class _FakeOrthanc:
 
 
 class _G:
-    def __init__(self, ids, linhas=8, colunas=12, serie="1.2.serie.orig"):
+    def __init__(self, ids, linhas=8, colunas=12, serie="1.2.serie.orig", fator=1.0):
         self.ids = ids
         self.linhas, self.colunas = linhas, colunas
         self.espacamento = (2.0, 0.5, 0.5)
+        self.fator = fator
         self.primeiro = type("Cab", (), {"SeriesInstanceUID": serie})()
 
 
@@ -252,3 +253,35 @@ def test_endpoint_extrai_so_a_estrutura_na_pasta(client, db, criar_usuario, cria
     assert reg is not None
     db.query(PastaItem).filter(PastaItem.id == item.id).delete()
     db.commit()
+
+
+@pytest.mark.parametrize("gerar", [recon.gerar_serie_subtraida, recon.gerar_serie_extraida])
+@pytest.mark.parametrize("fator, pixel, posicao, espessura", [(1.0, 0.5, 6.0, 2.0), (2.0, 1.0, 12.0, 4.0)])
+def test_copia_leva_a_calibracao_da_serie(monkeypatch, gerar, fator, pixel, posicao, espessura):
+    # RDX-069: sem isto a serie nova voltava para a escala do arquivo
+    ds = dcmread(io.BytesIO(_corte_dicom(8, 12, "1.2.serie.orig")))
+    ds.PixelSpacing, ds.ImagePositionPatient, ds.SliceThickness = [0.5, 0.5], [-3.0, 4.0, 6.0], 2.0
+    buf = io.BytesIO()
+    ds.save_as(buf, enforce_file_format=True)
+    fake = _FakeOrthanc({"c0": buf.getvalue()})
+    _ligar_orthanc(monkeypatch, fake)
+    mascara = np.zeros((1, 8, 12), dtype=bool)
+    mascara[0, 2:5, 3:7] = True
+
+    gerar(_G(["c0"], fator=fator), mascara, "Dente 36", 9901, "1.2.estudo.privado", "1.2.serie.orig")
+
+    novo = dcmread(io.BytesIO(fake.enviados[0]))
+    assert list(novo.PixelSpacing) == [pixel, pixel]
+    assert float(novo.ImagePositionPatient[2]) == posicao and float(novo.SliceThickness) == espessura
+    assert ("Escala calibrada pelo curador: pixel de 1 mm." in novo.DerivationDescription) is (fator != 1)
+    assert len(novo.DerivationDescription) <= 1024
+
+
+def test_escala_sem_tamanho_do_pixel_no_arquivo(monkeypatch):
+    # o motor usa 1 mm por pixel quando o arquivo nao diz: a copia passa a dizer
+    monkeypatch.setattr(fonte, "buscar_calibracao", {"1.2.s": 0.25}.get)
+    ds = Dataset()
+    ds.SeriesInstanceUID = "1.2.s"
+    fator = fonte.fator_da_calibracao(ds)
+    fonte.gravar_na_escala(ds, fator)
+    assert fator == 0.25 and list(ds.PixelSpacing) == [0.25, 0.25] and "ImagePositionPatient" not in ds
