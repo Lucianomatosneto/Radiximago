@@ -2850,6 +2850,14 @@
     }
   },
   "Segmentacao": {
+    "area": {
+      "titulo": "Área de pintura",
+      "fichaNumero": "Ficha n.º {numero}.",
+      "naPessoal": "Está pintando en su área personal, que solo usted ve.",
+      "naFicha": "Está pintando en la ficha del examen.",
+      "temNaFicha": "{n, plural, one {La ficha de este examen también tiene 1 estructura pintada en la Curaduría. No aparece aquí.} other {La ficha de este examen también tiene # estructuras pintadas en la Curaduría. No aparecen aquí.}}",
+      "temNaPessoal": "{n, plural, one {Usted también tiene 1 estructura en su área personal de este examen. No aparece aquí.} other {Usted también tiene # estructuras en su área personal de este examen. No aparecen aquí.}}"
+    },
     "criandoEstrutura": "Creando la estructura… Espere para pintar.",
     "escolhaParaPintar": "Elija al lado la estructura que quiere pintar.",
     "salvamento": {"titulo": "Estado del guardado", "salvando": "Guardando…", "salvo": "Guardado", "erro": "No se guardó."},

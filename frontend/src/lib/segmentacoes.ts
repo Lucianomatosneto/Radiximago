@@ -74,6 +74,12 @@ export async function listarSegmentacoes(curationId: number): Promise<Segmentaca
   return (await r.json()).itens as Segmentacao[]
 }
 
+/** Quantas estruturas ha em cada area de pintura do exame (RDX-060). Falhou: null, e a tela nao afirma nada. */
+export async function contarAreasDePintura(curationId: number): Promise<{ pessoal: number; ficha: number } | null> {
+  const r = await fetchOuNulo(`${API}/segmentacoes/areas/${curationId}`, { credentials: 'include', cache: 'no-store' })
+  return r?.ok ? r.json().catch(() => null) : null
+}
+
 export async function criarSegmentacao(
   curationId: number,
   dados: { nome: string; dente: number | null; cor: string; mascara: string; plano?: 'axial' | 'sagital' | 'coronal'; corte?: number }

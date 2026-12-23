@@ -1042,3 +1042,40 @@ describe('estrutura sendo criada e estado do salvamento', () => {
     await waitFor(() => expect(g).toEqual([7]))
   })
 })
+
+describe('duas áreas de pintura: a pessoal e a da ficha (RDX-060)', () => {
+  const comAreas = (pessoal: number, ficha: number) => ({
+    'GET /segmentacoes/areas/1': { corpo: { curation_id: 1, pessoal, ficha } },
+    'GET /segmentacoes-pessoais/ficha/1': { corpo: { itens: [] } },
+  })
+  const gravacoes = (s: ReturnType<typeof ligarServidor>) => s.pedidos.filter((p) => p.metodo !== 'GET')
+
+  it('na ficha: diz o número dela, onde grava e quantas há na área pessoal', async () => {
+    const s = ligarServidor(comAreas(3, 1))
+    await abrir()
+    const area = screen.getByRole('region', { name: 'Área de pintura' })
+    expect((await screen.findByRole('note')).textContent).toBe('Você também tem 3 estruturas na sua área pessoal deste exame. Elas não aparecem aqui.')
+    expect(area.textContent).toContain('Ficha nº 1. Você está pintando na ficha do exame.')
+    expect(gravacoes(s)).toEqual([]) // nada copiado nem publicado sozinho
+  })
+
+  it('na área pessoal: avisa das estruturas da ficha', async () => {
+    const s = ligarServidor(comAreas(3, 1))
+    await abrir(true)
+    expect((await screen.findByRole('note')).textContent).toBe('A ficha deste exame também tem 1 estrutura pintada na Curadoria. Ela não aparece aqui.')
+    expect(screen.getByText(/sua área pessoal, que só você vê/)).toBeTruthy()
+    expect(gravacoes(s)).toEqual([])
+  })
+
+  it('sem pintura na outra área, ou sem resposta do servidor: não avisa', async () => {
+    ligarServidor(comAreas(0, 5))
+    await abrir()
+    await agir()
+    expect(screen.queryByRole('note')).toBeNull()
+    cleanup()
+    ligarServidor({ 'GET /segmentacoes/areas/1': { status: 500, corpo: {} } })
+    await abrir()
+    await agir()
+    expect(screen.queryByRole('note')).toBeNull()
+  })
+})
