@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-022"
   ],
@@ -16,7 +16,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 674,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -39,6 +39,11 @@
       "quando": "2026-12-23T12:16:21+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_testes: Dice de 0,90 ou mais em cada corte; telas 2509"
+    },
+    {
+      "quando": "2026-12-23T12:16:23+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_revisao: revisao separada pedida, sha 5ba02e0e"
     }
   ]
 }
