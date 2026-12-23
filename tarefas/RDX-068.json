@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [
     "RDX-064"
   ],
@@ -24,6 +24,11 @@
       "quando": "2026-12-23T04:16:52+00:00",
       "quem": "Rodada Workstation 2026-12-23 00h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-23T04:46:04+00:00",
+      "quem": "Rodada Workstation 2026-12-23 00h",
+      "o_que": "planejada: incluir tambem a regua de 10 mm da prancha (prancha_cortes.py), a distancia da aula guiada e a serie derivada de outra derivada, que hoje receberia a marca por engano"
     }
   ]
 }
