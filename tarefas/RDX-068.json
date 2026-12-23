@@ -1,0 +1,29 @@
+{
+  "id": "RDX-068",
+  "titulo": "Marca 'nao calibrado' na Estacao, no visualizador nativo e nas reconstrucoes (N1-04, segunda parte)",
+  "descricao": "Separado da RDX-064, que faz o servidor dizer se a serie esta calibrada e marca volumes, STL, leitura e marcacao. Aqui: medidas sobre a imagem e na lista, posicao, panoramica, perfil, folga do implante, distancia inicio-fim, foto e video, regua do visualizador nativo e cortes transversais. Serie derivada de serie calibrada nao pode ser marcada.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-064"
+  ],
+  "criterios": [
+    "todo numero medido em mm ou mm2 leva a marca ate a calibracao ser confirmada, e perde depois; com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T04:16:52+00:00",
+      "quem": "Rodada Workstation 2026-12-23 00h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
