@@ -2863,7 +2863,14 @@
     },
     "criandoEstrutura": "Creating the structure… Wait before painting.",
     "escolhaParaPintar": "Choose the structure you want to paint on the side.",
-    "salvamento": {"titulo": "Saving status", "salvando": "Saving…", "salvo": "Saved", "erro": "Not saved."},
+    "salvamento": {
+      "titulo": "Saving status",
+      "salvando": "Saving…",
+      "salvo": "Saved",
+      "erro": "Not saved.",
+      "salvoAs": "Saved at {hora, time, short}",
+      "insistindo": "Not saved. Trying again…"
+    },
     "pendente": {
       "titulo": "Unsaved painting",
       "recuperada": "{n, plural, one {One unsaved painting was recovered.} other {# unsaved paintings were recovered.}}",
@@ -3045,6 +3052,18 @@
       "faltaMascara": "Paint the structure on this slice before spreading.",
       "feito": "Structure spread to {n} neighboring slice(s). Review each one.",
       "nada": "Nothing to spread (neighbors already have the structure or came out empty)."
+    },
+    "versoes": {
+      "abrir": "Previous versions",
+      "fechar": "Close previous versions",
+      "carregando": "Loading…",
+      "nenhuma": "There is no previous version of this painting on this slice yet.",
+      "quando": "{quando, date, short}, {quando, time, short}",
+      "pixels": "{total} pixels",
+      "usar": "Use this",
+      "usarDica": "Go back to the version from {quando, date, short}, {quando, time, short}",
+      "voltou": "The painting is back to the chosen version. Ctrl+Z undoes it.",
+      "naoAbriu": "This version could not be opened. The painting stays as it was."
     }
   },
   "BuscaTermos": {

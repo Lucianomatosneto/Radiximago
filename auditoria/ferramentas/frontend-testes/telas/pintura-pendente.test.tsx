@@ -48,7 +48,7 @@ class ImagemFalsa {
   onerror: (() => void) | null = null
   #src = ''
   get src() { return this.#src }
-  set src(v: string) { this.#src = v; setTimeout(() => this.onload?.()) }
+  set src(v: string) { this.#src = v; setTimeout(() => (v === 'quebrada' ? this.onerror?.() : this.onload?.())) }
 }
 
 const SESSAO = { id: 3, nome: 'Teste', email: 't@teste.example', perfil: 'curador', plano: 'workstation', foto_perfil_url: null }
@@ -418,9 +418,13 @@ describe('traço guardado até o servidor confirmar', () => {
   it('estrutura apagada em outro lugar: explica e para de avisar ao sair', async () => {
     ligarServidor()
     const camada = await abrir()
+    pincelada(camada, 2, 5)
+    await waitFor(() => expect(pintou(2, 5)).toBe(true)) // ja houve um salvamento antes
     falhar = 404
     pincelada(camada, 5, 5)
-    expect((await screen.findByRole('alert')).textContent).toBe('Falha.')
+    await screen.findByRole('alert')
+    await agir(150)
+    expect(screen.getByRole('alert').textContent).toBe('Falha.') // o traco se perdeu: a explicacao fica
     expect(avisaAoSair()).toBe(false)
     expect(localStorage.length).toBe(0)
   })
@@ -820,13 +824,13 @@ describe('estrutura sendo criada e estado do salvamento', () => {
     expect(screen.getByRole('group', { name: 'Estado do salvamento' }).parentElement).toBe(camada.parentElement)
     lenta = false
     await soltarEnvios()
-    expect(estado()).toBe('Salvo')
+    expect(estado()).toMatch(/^Salvo às \d{2}:\d{2}$/)
     falhar = 500
     pincelada(camada, 20, 5)
-    await waitFor(() => expect(estado()).toBe('Não foi salvo.Tentar de novo'))
+    await waitFor(() => expect(estado()).toBe('Não foi salvo. Tentando de novo…Tentar de novo'))
     falhar = 0
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
-    await waitFor(() => expect(estado()).toBe('Salvo'))
+    await waitFor(() => expect(estado()).toMatch(/^Salvo às/))
     expect(pintou(20, 5)).toBe(true)
   })
 
@@ -1137,5 +1141,134 @@ describe('duas áreas de pintura: a pessoal e a da ficha (RDX-060)', () => {
     await agir()
     rerender(comIdioma(<div key="e">{pintor(1)}</div>)) // fechou e reabriu: pode ser outra pessoa
     expect(screen.queryByRole('note')).toBeNull()
+  })
+})
+
+// RDX-035 (R-01, 23/12/2026)
+describe('tentar de novo sozinho', () => {
+  const D = { usuario: 3, ficha: 1, camada: 'ficha' as const, id: 7 }
+  const resposta = (mascara: string) => ({ mascara, atualizado_em: 'v2' }) as never
+  beforeEach(() => { vi.useFakeTimers(); ligarServidor() })
+  afterEach(() => vi.useRealTimers())
+  const falha = (status?: number) => Object.assign(new Error('caiu'), { status })
+
+  it('salvou sozinho: o alerta vermelho da falha some', async () => {
+    vi.useRealTimers()
+    const camada = await abrir()
+    falhar = 503
+    pincelada(camada, 5, 5)
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    falhar = 0
+    window.dispatchEvent(new Event('online'))
+    await waitFor(() => expect(pintou(5, 5)).toBe(true))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  })
+
+  it('salvou sozinho na Estação: a pintura nos outros planos também se atualiza', async () => {
+    vi.useRealTimers()
+    const estrutura = () => ({ id: 7, curation_id: 1, nome: 'Osso', dente: null, cor: '#56b4e9', largura: L, altura: A, plano: 'axial', corte: 3, mascara: noServidor.mascara, atualizado_em: `v${noServidor.versao}` })
+    ligarServidor({ 'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens: [estrutura()] } }), 'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {} } }, SESSAO, 'segmentacoes-pessoais')
+    const direto = globalThis.fetch
+    let buscas = 0
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => { if (String(url).includes('estrutura-reslice')) buscas += 1; return direto(url, init) })
+    montarTela(<PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[]} pessoal mostrarReslice corteTc={{ plano: 'axial', corte: 3 }} />)
+    const camada = await pronto()
+    await agir()
+    falhar = 503
+    pincelada(camada, 5, 5)
+    await screen.findByRole('alert')
+    await agir()
+    const antes = buscas
+    falhar = 0
+    window.dispatchEvent(new Event('online'))
+    await waitFor(() => expect(pintou(5, 5)).toBe(true))
+    await waitFor(() => expect(buscas).toBe(antes + 1))
+  })
+
+  it('a rede cai no meio da pintura: insiste cada vez mais devagar até salvar, e para', async () => {
+    const alterar = vi.fn().mockRejectedValue(falha())
+    void salvarPintura(D, 'a', { confirmada: null, versao: 'v1' }, alterar).catch(() => undefined)
+    await vi.advanceTimersByTimeAsync(4900)
+    expect(alterar).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(alterar).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(9000)
+    expect(alterar).toHaveBeenCalledTimes(2)
+    alterar.mockImplementation(async (_id, dados) => resposta(dados.mascara))
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(alterar).toHaveBeenCalledTimes(3)
+    expect(alterar.mock.calls[2][1]).toEqual({ mascara: 'a', versao_esperada: 'v1' }) // reenvio nunca passa por cima
+    expect(localStorage.length).toBe(0)
+    await vi.advanceTimersByTimeAsync(600_000)
+    expect(alterar).toHaveBeenCalledTimes(3)
+  })
+
+  it('a internet volta: tenta na hora', async () => {
+    const alterar = vi.fn().mockRejectedValueOnce(falha()).mockImplementation(async (_id, dados) => resposta(dados.mascara))
+    void salvarPintura(D, 'a', { confirmada: null, versao: 'v1' }, alterar).catch(() => undefined)
+    await vi.advanceTimersByTimeAsync(100)
+    window.dispatchEvent(new Event('online'))
+    await vi.advanceTimersByTimeAsync(100)
+    expect(alterar).toHaveBeenCalledTimes(2)
+  })
+
+  it('recusa do servidor não é falha da rede: não insiste sozinho', async () => {
+    const alterar = vi.fn().mockRejectedValue(falha(403))
+    void salvarPintura(D, 'a', { confirmada: null, versao: 'v1' }, alterar).catch(() => undefined)
+    await vi.advanceTimersByTimeAsync(600_000)
+    expect(alterar).toHaveBeenCalledTimes(1)
+  })
+})
+
+it('desistir do que falhou, no aviso geral, tira o alerta da falha', async () => {
+  ligarServidor()
+  const camada = await abrir()
+  falhar = 403
+  pincelada(camada, 5, 5)
+  await screen.findByRole('alert')
+  act(() => desistirDaPintura({ usuario: 3, ficha: 1, camada: 'ficha', id: 7 }))
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+})
+
+describe.each([['Curadoria', false, 'segmentacoes'], ['Estação', true, 'segmentacoes-pessoais']] as const)('versões anteriores: %s', (_tela, pessoal, caminho) => {
+  const versao = { id: 1, salva_em: '2026-12-22T13:42:00Z', pixels: 3, mascara: `data:image/png;${[5 * L + 30, 5 * L + 31, 5 * L + 32].join('.')}` }
+
+  it('escolher uma versão troca o desenho e salva; Ctrl+Z desfaz a troca', async () => {
+    ligarServidor({ [`GET /${caminho}/7/versoes`]: { corpo: { itens: [versao] } } }, SESSAO, caminho)
+    const camada = await abrir(pessoal)
+    pincelada(camada, 5, 5)
+    await waitFor(() => expect(pintou(5, 5)).toBe(true))
+    fireEvent.click(screen.getByRole('button', { name: 'Versões anteriores' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Voltar à versão de 22\/12/ }))
+    await waitFor(() => expect(pintou(31, 5)).toBe(true))
+    expect(pintou(5, 5)).toBe(false)
+    expect(screen.getByText('A pintura voltou à versão escolhida. Ctrl+Z desfaz.')).toBeTruthy()
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true })
+    await waitFor(() => expect(pintou(5, 5)).toBe(true))
+    expect(pintou(31, 5)).toBe(false)
+  })
+
+  it('a imagem da versão não abre: avisa e não apaga a pintura', async () => {
+    ligarServidor({ [`GET /${caminho}/7/versoes`]: { corpo: { itens: [{ ...versao, mascara: 'quebrada' }] } } }, SESSAO, caminho)
+    const camada = await abrir(pessoal)
+    pincelada(camada, 5, 5)
+    await waitFor(() => expect(pintou(5, 5)).toBe(true))
+    fireEvent.click(screen.getByRole('button', { name: 'Versões anteriores' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Voltar à versão/ }))
+    expect(await screen.findByText(/Não foi possível abrir esta versão/)).toBeTruthy()
+    await agir()
+    expect(pintou(5, 5)).toBe(true)
+  })
+
+  it('sem versão, e com falha ao buscar: diz o que houve', async () => {
+    let status = 500
+    ligarServidor({ [`GET /${caminho}/7/versoes`]: () => (status === 500 ? { status, corpo: {} } : { corpo: { itens: [] } }) }, SESSAO, caminho)
+    await abrir(pessoal)
+    fireEvent.click(screen.getByRole('button', { name: 'Versões anteriores' }))
+    expect(await screen.findByText('Não foi possível carregar as versões anteriores.')).toBeTruthy()
+    status = 200
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar versões anteriores' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Versões anteriores' }))
+    expect(await screen.findByText(/Ainda não há versão anterior/)).toBeTruthy()
   })
 })

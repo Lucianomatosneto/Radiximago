@@ -20,13 +20,14 @@ import {
   type TipoEstrutura,
 } from '../../lib/segmentacoes'
 import {
-  conferirPendentes, contadorDeCriadas, contadorDeSalvas, criandoEstrutura, criarComAviso, descartarGuardada, descartarPintura, estadoDaPintura, ouvirCriacao, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, ultimaConfirmada,
+  conferirPendentes, contadorDeCriadas, contadorDeSalvas, criandoEstrutura, criarComAviso, descartarGuardada, descartarPintura, estadoDaPintura, ouvirCriacao, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, ultimaConfirmada, ultimoSalvamento, vaiTentarSozinho,
   type DonoPintura, type LugarDaPintura, type PinturaGuardada,
 } from '../../lib/pinturaPendente'
 import { obterSessaoAtual } from '../../lib/sessao'
 import { useAreasDePintura } from '../../lib/useAreasDePintura'
 import { agruparPorEstrutura, chaveDaEstrutura, buscarVolumeEstrutura, type VolumeEstrutura } from '../../lib/segmentacao3d'
 import Estrutura3d from './Estrutura3d'
+import VersoesDaPintura from './VersoesDaPintura'
 import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
 import {
   aplicarRegiao,
@@ -108,6 +109,27 @@ function hexParaRgb(cor: string): [number, number, number] {
   const n = Number.parseInt(cor.slice(1), 16)
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
 }
+
+/** PNG da mascara -> um valor (0/1) por pixel, no tamanho pedido; null se a imagem nao abrir */
+const decodificarOuNulo = (mascara: string, largura: number, altura: number) =>
+  new Promise<Mascara | null>((ok) => {
+    const m = new Uint8Array(largura * altura)
+    const img = new Image()
+    img.onload = () => {
+      const c = document.createElement('canvas')
+      c.width = largura
+      c.height = altura
+      const ctx = c.getContext('2d', { willReadFrequently: true })!
+      ctx.drawImage(img, 0, 0, largura, altura)
+      const d = ctx.getImageData(0, 0, largura, altura).data
+      for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 127 ? 1 : 0
+      ok(m)
+    }
+    img.onerror = () => ok(null)
+    img.src = mascara
+  })
+const decodificar = async (mascara: string, largura: number, altura: number) =>
+  (await decodificarOuNulo(mascara, largura, altura)) ?? new Uint8Array(largura * altura)
 
 /** Controle externo do zoom do pintor (barra do Image Studio) */
 export interface PintorHandle {
@@ -287,10 +309,17 @@ function PintorSegmentacaoImpl({
   const contadorNaCarga = useRef(0)
   // o painel rola: sem isto, a falha podia ficar abaixo da parte visivel
   const erroRef = useRef<HTMLParagraphElement>(null)
+  /** o alerta que veio de um envio: some quando AQUELA pintura for salva, e so ele */
+  const erroDoEnvio = useRef<{ id: number; mensagem: string; depoisDe: number } | null>(null)
+  function tirarErroDoEnvio() {
+    const mensagem = erroDoEnvio.current?.mensagem
+    erroDoEnvio.current = null
+    if (mensagem !== undefined) setErro((atual) => (atual === mensagem ? '' : atual))
+  }
   useEffect(() => { if (erro) erroRef.current?.scrollIntoView?.({ block: 'nearest' }) }, [erro])
   const [, redesenhar] = useReducer((n: number) => n + 1, 0)
   useEffect(() => ouvirPintura(redesenhar), [])
-  useEffect(() => ouvirMudouNoServidor(recarregar), [])
+  useEffect(() => ouvirMudouNoServidor(() => { tirarErroDoEnvio(); recarregar() }), [])
   // terminou uma criacao comecada antes de o pintor ser remontado: seleciona a nova, ou diz que falhou
   useEffect(() => ouvirCriacao(aqui, (fim) => {
     if (criadaPorMim.current) return
@@ -466,23 +495,6 @@ function PintorSegmentacaoImpl({
     if (!w) return
     let cancelado = false
     setCarregando(true)
-    const decodificar = (mascara: string, largura: number, altura: number) =>
-      new Promise<Mascara>((ok) => {
-        const m = new Uint8Array(largura * altura)
-        const img = new Image()
-        img.onload = () => {
-          const c = document.createElement('canvas')
-          c.width = largura
-          c.height = altura
-          const ctx = c.getContext('2d', { willReadFrequently: true })!
-          ctx.drawImage(img, 0, 0, largura, altura)
-          const d = ctx.getImageData(0, 0, largura, altura).data
-          for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 127 ? 1 : 0
-          ok(m)
-        }
-        img.onerror = () => ok(m)
-        img.src = mascara
-      })
     const iguais = async (a: string, b: string, s: Segmentacao) => {
       if (a === b) return true
       const [x, y] = await Promise.all([decodificar(a, s.largura, s.altura), decodificar(b, s.largura, s.altura)])
@@ -585,14 +597,14 @@ function PintorSegmentacaoImpl({
     return c.toDataURL('image/png')
   }
 
-  async function acompanhar(envio: Promise<Segmentacao>) {
+  async function acompanhar(id: number, envio: Promise<Segmentacao>) {
     try {
       await envio
-      // atualiza o reslice nas outras vistas (modo paint da Estação)
-      if (mostrarReslice) setVersaoReslice((v) => v + 1)
     } catch (e) {
       // 409 = mudou no servidor: o exame e conferido de novo (ouvirMudouNoServidor)
-      if ((e as { status?: number }).status !== 409) setErro((e as Error).message)
+      if ((e as { status?: number }).status === 409) return
+      erroDoEnvio.current = { id, mensagem: (e as Error).message, depoisDe: contadorDeSalvas() }
+      setErro((e as Error).message)
     }
   }
 
@@ -609,14 +621,14 @@ function PintorSegmentacaoImpl({
     const confirmada = confirmadas.current.get(id) ?? null
     // o traco comecou antes de a tela ser trocada pela versao do servidor
     if (travado.current && pinturaNaFila(estrutura) === null) guardarPintura(estrutura, pngDaMascara(m), confirmada)
-    else void acompanhar(salvarPintura(estrutura, pngDaMascara(m), { confirmada, versao: versoes.current.get(id) ?? null }, apiSeg.alterar))
+    else void acompanhar(id, salvarPintura(estrutura, pngDaMascara(m), { confirmada, versao: versoes.current.get(id) ?? null }, apiSeg.alterar))
   }
   function anotarVersao(s: Segmentacao) {
     if (s.id && s.atualizado_em) versoes.current.set(s.id, s.atualizado_em)
   }
 
   // rascunho de outra vez (RDX-059)
-  const reenviar = (g: PinturaGuardada) => acompanhar(reenviarGuardada(g, apiSeg.alterar))
+  const reenviar = (g: PinturaGuardada) => acompanhar(g.id, reenviarGuardada(g, apiSeg.alterar))
 
   function recarregar() {
     travado.current = true
@@ -642,8 +654,20 @@ function PintorSegmentacaoImpl({
   }
 
   // o pior estado entre as estruturas do exame: uma falha noutro corte tambem conta
-  const estados = [...segs, ...todasTc].map((s) => estadoDaPintura({ ...dono.current, id: s.id }))
+  const doExame = [...segs, ...todasTc].map((s) => ({ ...dono.current, id: s.id }))
+  const estados = doExame.map(estadoDaPintura)
   const salvamento = (['erro', 'salvando', 'salvo'] as const).find((e) => estados.includes(e))
+
+  // a confirmacao pode vir de uma tentativa automatica, sem ninguem esperando por ela
+  const confirmacoes = contadorDeSalvas()
+  const confirmacoesVistas = useRef(confirmacoes)
+  useEffect(() => {
+    if (confirmacoesVistas.current === confirmacoes) return
+    confirmacoesVistas.current = confirmacoes
+    const falha = erroDoEnvio.current
+    if (falha && (ultimaConfirmada({ ...dono.current, id: falha.id })?.ordem ?? 0) > falha.depoisDe) tirarErroDoEnvio()
+    if (mostrarReslice) setVersaoReslice((v) => v + 1) // a pintura nas outras vistas (modo paint da Estação)
+  }, [confirmacoes, mostrarReslice])
 
   // ---------------------------------------------------------------- historico
   function guardarHistorico(id: number) {
@@ -668,6 +692,21 @@ function PintorSegmentacaoImpl({
     varinha.current = null
     desenhar(id)
     salvar(id)
+  }
+
+  /** RDX-035: troca o desenho pelo de uma versao anterior. E um traco como os
+   *  outros: da para desfazer, e o servidor guarda o que ele apagar. */
+  async function usarVersao(id: number, mascara: string) {
+    const versao = await decodificarOuNulo(mascara, w, h)
+    if (!versao) { setErro(t('versoes.naoAbriu')); return } // gravar assim apagaria a pintura
+    if (id !== ativoId || !podePintar(id)) return
+    guardarHistorico(id)
+    varinha.current = null
+    concluirPontos()
+    mascaras.current.set(id, versao)
+    desenhar(id)
+    salvar(id)
+    setAviso(t('versoes.voltou'))
   }
 
   // "Voltar" (Ctrl+Z e botão de desfazer): 22/12/2026. Na ferramenta PONTOS cada
@@ -1428,7 +1467,10 @@ function PintorSegmentacaoImpl({
         )}
         {salvamento && (
           <div role="group" aria-label={t('salvamento.titulo')} aria-live="polite" className={`absolute right-2 top-2 z-10 flex items-center gap-2 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${COR_DO_SALVAMENTO[salvamento]}`}>
-            <span>{t(`salvamento.${salvamento}`)}</span>
+            <span>
+              {salvamento === 'salvo' ? t('salvamento.salvoAs', { hora: ultimoSalvamento(doExame) ?? new Date() })
+                : t(salvamento === 'erro' && vaiTentarSozinho(doExame) ? 'salvamento.insistindo' : `salvamento.${salvamento}`)}
+            </span>
             {salvamento === 'erro' && <button type="button" onClick={() => void tentarDeNovo()} className="underline">{t('pendente.tentar')}</button>}
           </div>
         )}
@@ -1844,6 +1886,7 @@ function PintorSegmentacaoImpl({
             </ul>
           )}
           {ativo && <p className="text-[11px] text-slate-500">{t('pixelsPintados', { nome: ativo.nome, total: pixels.toLocaleString('pt-BR') })}</p>}
+          {ativo && <VersoesDaPintura key={ativo.id} id={ativo.id} pessoal={pessoal} aoEscolher={(m) => void usarVersao(ativo.id, m)} />}
         </section>
 
         {conflitos.map((g) => (

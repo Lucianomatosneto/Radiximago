@@ -48,6 +48,7 @@ from app.modules.segmentacoes import (
     sanitizar_mascara,
 )
 from app.modules.segmentacoes_pessoais import SegmentacaoPessoal, minhas_neste_exame
+from app.modules.segmentacoes_versoes import guardar_versao, listar_versoes
 from app.modules.orthanc_references import OrthancReference
 from app.modules.segmentacao3d import (
     EstruturaGrandeDemais,
@@ -738,6 +739,7 @@ def alterar(
         mudou.append("cor")
     if dados.mascara is not None:
         png, largura, altura = _sanitizar(dados.mascara)
+        guardar_versao(db, s, png)
         s.mascara, s.largura, s.altura = png, largura, altura
         mudou.append(f"pintura ({pixels_pintados(png)} pixels)")
     if dados.sem_limiar:
@@ -759,6 +761,14 @@ def alterar(
         db.commit()
         db.refresh(s)
     return _saida(s)
+
+
+@router.get("/{segmentacao_id}/versoes")
+def versoes(segmentacao_id: int, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    """RDX-035: como esta pintura estava antes. Para voltar, a tela grava o desenho escolhido (PATCH)."""
+    s = _segmentacao(db, segmentacao_id)
+    _exigir_pintor(usuario, _ficha(db, s.curation_id))
+    return {"itens": listar_versoes(db, s)}
 
 
 @router.delete("/{segmentacao_id}")
