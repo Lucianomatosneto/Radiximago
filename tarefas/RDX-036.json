@@ -5,16 +5,16 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [
     "RDX-030"
   ],
   "criterios": [
     "reabrir o exame mostra as mesmas medidas"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-23 17h",
+  "reservada_em": "2026-12-23T20:40:58+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -29,6 +29,11 @@
       "quando": "2026-12-22T20:02:14+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "planejada: arquivo WORKSTATION-2.md enviado pelo Luciano em 22/12"
+    },
+    {
+      "quando": "2026-12-23T20:40:58+00:00",
+      "quem": "Rodada Radix 2026-12-23 17h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
