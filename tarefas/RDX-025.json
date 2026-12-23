@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-023"
   ],
@@ -17,7 +17,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 672,
-  "evidencias": [],
+  "evidencias": [
+    "bancada 14/14, 7 verificacoes verdes, sha c9bfc55b"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -74,6 +76,11 @@
       "quando": "2026-12-23T11:08:56+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_revisao: corrigido apos a revisao: Esc sai da régua na Pintura sem apagar os pontos; nova revisao pedida, sha c9bfc55b"
+    },
+    {
+      "quando": "2026-12-23T11:23:47+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "concluida: integrada pelo PR 672, aprovada na 3a revisao"
     }
   ]
 }
