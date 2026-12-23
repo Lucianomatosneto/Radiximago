@@ -45,9 +45,13 @@ function carregarScript() {
   new Function(SCRIPT)()
 }
 
-afterEach(() => {
-  vi.useRealTimers()
+afterEach(async () => {
+  // o script vigia a pagina: esvazia-la marca um tempo. Com o relogio de verdade
+  // ja de volta, ele batia depois do fim do teste ("document is not defined")
   document.body.innerHTML = ''
+  await Promise.resolve()
+  vi.clearAllTimers()
+  vi.useRealTimers()
   localStorage.clear()
   delete (window as unknown as Janela).cornerstone
 })
