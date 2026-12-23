@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "a Estacao mostra a versao realmente publicada",
@@ -15,7 +15,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 685,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -38,6 +38,11 @@
       "quando": "2026-12-23T18:57:03+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_testes: telas 2564; script rodado em PowerShell 7 com docker falso, 5 casos"
+    },
+    {
+      "quando": "2026-12-23T18:57:05+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_revisao: revisao separada pedida, sha 05a5075b"
     }
   ]
 }
