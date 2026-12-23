@@ -1,0 +1,27 @@
+{
+  "id": "RDX-075",
+  "titulo": "Recorte de cortes: axial girado e exame inclinado ou adquirido em outro plano",
+  "descricao": "Achados da revisao do PR 671, anteriores a ele. (1) Com o axial girado, Salvar recorte manda numeros do plano girado e copia cortes retos diferentes dos vistos. (2) Serie adquirida em coronal ou sagital: o z nao decide a ordem, na Estacao (eixos.axial em cena.ts) e no servidor (de_baixo_para_cima); usar o eixo dos cortes do volume, com a mesma regra nos dois. (3) Exame inclinado 2 graus: Estacao conta 84 cortes e o servidor 80. (4) Corrigir no README da workstation a frase em todas as telas.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "o recorte salva os cortes vistos ou avisa e recusa; teste com serie coronal, axial girado e exame inclinado"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T09:34:12+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
