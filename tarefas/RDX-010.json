@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "observacao",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "queda simulada gera aviso"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 678,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-23T13:21:35+00:00",
       "quem": "Coordenadora 23/12",
       "o_que": "em_testes: 10 testes com queda simulada passam"
+    },
+    {
+      "quando": "2026-12-23T13:21:38+00:00",
+      "quem": "Coordenadora 23/12",
+      "o_que": "em_revisao: revisao separada pedida"
     }
   ]
 }
