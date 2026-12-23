@@ -5,14 +5,14 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "a hora mostrada e igual a do computador do usuario",
     "teste com servidor em UTC e navegador em outro fuso"
   ],
   "responsavel": "Rodada Workstation 2026-12-23 04h",
-  "reservada_em": "2026-12-23T18:21:52+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -33,6 +33,11 @@
       "quando": "2026-12-23T18:21:52+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-23T18:30:29+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_testes: suite de telas completa; bancada hora.spec.ts 2 de 2, falha sem a correcao"
     }
   ]
 }
