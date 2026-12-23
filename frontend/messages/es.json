@@ -2850,6 +2850,19 @@
     }
   },
   "Segmentacao": {
+    "pendente": {
+      "titulo": "Pintura no guardada",
+      "recuperada": "{n, plural, one {Se recuperó una pintura que no se había guardado.} other {Se recuperaron # pinturas que no se habían guardado.}}",
+      "conflito": "La pintura de “{nome}” conservada en este navegador el {quando, date, short} a las {quando, time, short} no se aplicó, porque la estructura cambió después. ¿Qué versión vale?",
+      "confirmarDescarte": "{n, plural, one {¿Descartar la pintura que no se guardó?} other {¿Descartar las # pinturas que no se guardaron?}}",
+      "manter": "Mantener",
+      "semSessao": "No fue posible confirmar su acceso. Verifique la conexión; la pintura se abre sola cuando vuelva.",
+      "escolha": "Primero elija qué versión de la pintura vale.",
+      "falhou": "{n, plural, one {Una pintura no se guardó.} other {# pinturas no se guardaron.}}",
+      "tentar": "Intentar de nuevo",
+      "usar": "Usar la pintura conservada",
+      "descartar": "Descartar"
+    },
     "abaFormas": "Formas (círculo, flecha)",
     "abaPintura": "Pintura de estructuras",
     "altImagem": "Radiografía para pintar estructuras",

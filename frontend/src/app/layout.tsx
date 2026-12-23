@@ -5,6 +5,7 @@ import PularParaConteudo from '../components/PularParaConteudo'
 import TituloDaPagina from '../components/TituloDaPagina'
 import TermoCiencia from '../components/TermoCiencia'
 import AvisoSessao from '../components/AvisoSessao'
+import AvisoPinturaPendente from '../components/AvisoPinturaPendente'
 import ConvitePendente from '../components/convites/ConvitePendente'
 import { SCRIPT_TEMA_INICIAL } from '../lib/tema'
 import { SCRIPT_VISUAL_INICIAL } from '../lib/visual'
@@ -92,6 +93,8 @@ export default async function RootLayout({
           <ConvitePendente />
           {/* aviso 5 min antes de a sessao vencer (BUG-34, 06/12/2026) */}
           <AvisoSessao />
+          {/* pintura que falhou ao salvar, mesmo depois de sair da tela (22/12/2026) */}
+          <AvisoPinturaPendente />
         </NextIntlClientProvider>
       </body>
     </html>

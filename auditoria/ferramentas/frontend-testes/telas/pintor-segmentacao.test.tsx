@@ -23,6 +23,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PintorSegmentacao from '../../../../frontend/src/components/segmentacao/PintorSegmentacao'
+import { esquecerPendentesDaMemoria } from '../../../../frontend/src/lib/pinturaPendente'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
 // a janela 3D (vtk.js/WebGL) tem teste proprio (estrutura-3d.test.tsx)
@@ -111,6 +112,7 @@ class ImagemFalsa {
 const SEG = { id: 7, curation_id: 1, nome: 'Dente 36', dente: 36, cor: '#56b4e9', largura: L, altura: A, mascara: 'data:mascara;bloco', atualizado_em: null }
 function servidor(itens: unknown[] = [], extras: Record<string, Rota> = {}) {
   return servidorFalso({
+    'GET /auth/me': { corpo: { id: 3, nome: 'Teste', email: 't@teste.example', perfil: 'curador', foto_perfil_url: null } },
     'GET /curation/55/preview': { corpo: {} },
     'GET /segmentacoes/ficha/1': { corpo: { itens } },
     'POST /segmentacoes/ficha/1': (p) => ({ corpo: { ...SEG, id: 8, ...(p.corpo as object), mascara: 'data:vazia' } }),
@@ -149,6 +151,9 @@ const gravou = () =>
   })
 
 beforeEach(() => {
+  // cada teste e uma pagina nova: sem pintura pendente do anterior
+  esquecerPendentesDaMemoria()
+  localStorage.clear()
   vi.stubGlobal('Image', ImagemFalsa)
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(contexto as never)
   vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(function (this: HTMLCanvasElement) {
@@ -401,6 +406,8 @@ describe('ferramentas de pintura', () => {
     const tolerancia = () => screen.getByText(/Tolerância de densidade/).querySelector('input') as HTMLInputElement
     fireEvent.change(tolerancia(), { target: { value: '70' } }) // 60 -> 120 cabe: entra a aureola
     expect(screen.getByText('Tolerância de densidade: 70')).toBeTruthy()
+    // guardado na hora, sem espera em que sair perderia a mudanca (RDX-059)
+    expect(screen.getByText('…')).toBeTruthy()
     await waitFor(() => expect(ultimaMascara(s)).toBe('data:image/png;pixels=1000'), { timeout: 2000 }) // 100 + 30 x 30
     expect(contagem()).toBe('Dente 36: 1.000 pixels pintados') // numero no formato brasileiro
     fireEvent.change(tolerancia(), { target: { value: '20' } }) // volta a so o dente
@@ -721,7 +728,11 @@ describe('no corte da tomografia', () => {
     // entra em Sementes e propaga ±2
     await usuario.click(ferramenta('Sementes'))
     const antes = s.alteracoes().length
-    await usuario.click(screen.getByRole('button', { name: /Propagar/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Propagar/ }))
+    // no meio da propagação, sair pede confirmação (RDX-059)
+    const sair = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(sair)
+    expect(sair.defaultPrevented).toBe(true)
     // espera a propagação TERMINAR (mensagem final) — evita async pendente
     await screen.findByText(/propagada para/i, {}, { timeout: 4000 })
     const criados = s
@@ -816,6 +827,7 @@ describe('no corte da tomografia', () => {
     // no corte atual e sobrepõe por baixo da pintura — assim pintar num plano
     // aparece nos outros.
     servidorFalso({
+      'GET /auth/me': { corpo: { id: 3, nome: 'Teste', email: 't@teste.example', perfil: 'curador', foto_perfil_url: null } },
       'GET /reconstrucao/55/plano.png?*': { corpo: {} },
       'GET /segmentacoes-pessoais/ficha/1': { corpo: { itens: [{ ...SEG, pessoal: true }] } },
       'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {} },

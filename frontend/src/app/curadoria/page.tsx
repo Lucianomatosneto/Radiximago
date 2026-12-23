@@ -205,7 +205,8 @@ export default function CuradoriaPage() {
   useEffect(() => { fichaAtivaRef.current = fichaAtiva }, [fichaAtiva])
   useEffect(() => { fichaSalvaRef.current = fichaSalva }, [fichaSalva])
   // item 5: soltar a ficha nao salva quando o curador fecha a aba/recarrega
-  // (beforeunload -> sendBeacon) ou sai da tela de curadoria (desmontagem ->
+  // (pagehide -> sendBeacon; nao no beforeunload, porque o aviso de pintura
+  // pendente deixa a pessoa desistir de sair - RDX-059) ou sai da tela de curadoria (desmontagem ->
   // fetch keepalive). Best-effort: se nao chegar, a ficha vazia so fica e e
   // reaproveitada na proxima abertura - sem regressao em relacao a hoje.
   useEffect(() => {
@@ -215,9 +216,9 @@ export default function CuradoriaPage() {
         navigator.sendBeacon?.(`${process.env.NEXT_PUBLIC_API_URL}/curation/${atual.curationId}/soltar`)
       }
     }
-    window.addEventListener('beforeunload', aoFechar)
+    window.addEventListener('pagehide', aoFechar)
     return () => {
-      window.removeEventListener('beforeunload', aoFechar)
+      window.removeEventListener('pagehide', aoFechar)
       const atual = fichaAtivaRef.current
       if (atual && !fichaSalvaRef.current) {
         fetch(`${process.env.NEXT_PUBLIC_API_URL}/curation/${atual.curationId}/soltar`, {

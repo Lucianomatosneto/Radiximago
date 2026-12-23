@@ -794,3 +794,15 @@ describe('Lote 3a: indicador de progresso das secoes', () => {
     await waitFor(() => expect(ind()?.textContent).toMatch(/[1-9]\d* de \d+/)) // subiu
   })
 })
+
+// RDX-059 (22/12/2026): com pintura pendente, o navegador pergunta antes de sair e a
+// pessoa pode desistir. A ficha nao salva so e solta quando a pagina sai de fato.
+it('a ficha não salva é solta ao sair da página, e não quando o aviso aparece', async () => {
+  const enviar = vi.fn(() => true)
+  Object.defineProperty(navigator, 'sendBeacon', { value: enviar, configurable: true })
+  await abrirComFicha(rotasPadrao())
+  window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+  expect(enviar).not.toHaveBeenCalled()
+  window.dispatchEvent(new Event('pagehide'))
+  expect(enviar).toHaveBeenCalledWith('http://api.teste/curation/501/soltar')
+})

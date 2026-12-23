@@ -44,6 +44,7 @@ from app.modules.segmentacoes_router import (
     _exigir_pintor,
     _ficha,
     _pode_ver,
+    conferir_versao,
 )
 from app.modules.users import User
 
@@ -153,6 +154,7 @@ def alterar(
 ):
     exigir_plano_minimo(usuario, PLANO_PAGO, "pintura")
     s = _minha(db, segmentacao_id, usuario)
+    conferir_versao(db, s, dados.versao_esperada)
     mudou = []
     if dados.nome is not None and dados.nome.strip() != s.nome:
         s.nome = dados.nome.strip()
