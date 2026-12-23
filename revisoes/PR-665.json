@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 665,
+    "sha": "1b7a8ba7d308ca1b7d4dece8f59a0ce6a910464c",
+    "autor": "Rodada Workstation 2026-12-23 00h",
+    "revisor": "Revisor separado PR 665",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Volumes (Estação, Pintura e 3D), nome do STL e régua da leitura e da marcação mostram a marca só quando o servidor responde False; conferido no código e nos testes de tela com False, True e null. A divisão com a RDX-068 é clara, mas faltam na lista dela a exportação JSON da marcação, a régua de 10 mm da prancha impressa e a distância da aula guiada.",
+      "arquitetura": "A resposta nasce num lugar só (Geometria.calibrado, em reconstrucao/fonte.py) e a marca de tela num só hook (useMarcaDeEscala.ts). Todas as rotas que devolvem esses volumes ou a geometria repassam o campo; não há lógica repetida.",
+      "seguranca": "As rotas ganham apenas um campo verdadeiro/falso/nulo, com as mesmas permissões de antes; lido em reconstrucao/router.py, search_router.py e segmentacoes_router.py. Não expõe quem calibrou nem identificador, e não toca na anonimização.",
+      "desempenho": "Medido: uma consulta de calibração por chamada na série original, na geometria e no corte plano.png, igual a antes. A consulta a mais só ocorre em série não calibrada que aponta outra de origem. Nenhuma memória do servidor guarda a situação de calibração.",
+      "qualidade": "Código curto e claro, com os três estados explicados. Valor e marca vêm da mesma resposta, e calibrar ou desfazer na Estação recarrega a página (CalibrarMedidas.tsx), então a marca não fica velha nessa tela. Textos presentes nos 4 idiomas.",
+      "testes": "Falha que motiva a reprovação: retirei \"calibrado\" da rota GET /search/{id}/tomografia/geometria, que alimenta a tela de leitura, e 434 testes do servidor passaram. As demais partes estão provadas: três alterações no servidor derrubaram testes, e com as telas da base 5 testes de tela falham.",
+      "regressoes": "Passaram 354 testes do servidor ligados a geometria, reconstrução, calibração e volume, os 2436 testes de tela e o tsc. A suíte completa do servidor não foi executada nesta revisão. O volume da Estação passou a usar o separador decimal do idioma, mudança correta e coberta por teste."
+    },
+    "achados": [
+      "IMPEDE: falta teste do servidor para \"calibrado\" em GET /search/{id}/tomografia/geometria (search_router.py, obter_geometria_tomografia). Sem o campo, a marca some da leitura e nenhum teste acusa. Basta conferir False, True e False de novo em tests/test_tomografia_leitura.py. O código em si funciona: reproduzi essa sequência.",
+      "MENOR: o arquivo de \"Exportar marcações (JSON)\" (exportarMarcacoesTc, frontend/src/lib/tomografia.ts) leva medidas em mm para pesquisa sem dizer se a escala foi confirmada, embora g.calibrado já esteja disponível ali. Incluir aqui ou escrever na RDX-068.",
+      "MENOR: acrescentar à lista da RDX-068 a régua de 10 mm da prancha (backend/app/modules/prancha_cortes.py) e a distância da aula guiada (AulaGuiada.tsx, \"A {mm} mm do ponto certo\"). O critério da RDX-068 já as abrange, mas a descrição não as cita.",
+      "MENOR: a regra olha só a origem direta. Reproduzi com dados sintéticos: série derivada de uma derivada de calibrada recebe False e seria marcada. Pelo código, séries geradas pelo Radix não viram exame da fila e as rotas usam a série original, então não achei caminho normal até esse caso. Vale tratar na RDX-068, que vai lidar com séries derivadas.",
+      "MENOR: se uma série derivada for baixada e reenviada, a anonimização troca identificadores e o vínculo com a origem pode se perder, o que daria False. Não verificado: exige um Orthanc real."
+    ],
+    "quando": "2026-12-23T04:40:16+00:00"
+  }
+]
