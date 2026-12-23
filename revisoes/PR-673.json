@@ -23,5 +23,28 @@
       "Não executado: bancada do visualizador, suíte completa, série oblíqua de ponta a ponta e medição no computador da produção."
     ],
     "quando": "2026-12-23T11:37:13+00:00"
+  },
+  {
+    "pr": 673,
+    "sha": "b035cb15536646f6572a2da18d67c05d7f506c86",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 673)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Na segunda chamada seguida do volume, exame que cabe na memória não lê nenhum corte (contado com 400 e 780 cortes de 512 x 512), e a memória máxima está no README (409 MB a mais); medi 398 MB no mesmo tamanho. O tempo de 0,3 s é medição do autor, não repetida por mim.",
+      "arquitetura": "Li a diferença para 29a4f270: a mudança continua concentrada em fonte.py, com um limite opcional em _ler_cortes e uma exceção interna tratada dentro de _UltimoExame.",
+      "seguranca": "As rotas não mudaram desde 29a4f270, versão em que testei a panorâmica com o exame na memória (estudante e professor: 403; exame desativado: 404) e li a conferência de permissão nas demais; não repeti esse teste nesta versão.",
+      "desempenho": "Alternando dois exames não houve acúmulo: 208 MB a mais com 400 cortes, 398 MB com 780, e 39 MB com 780 cortes em decimais, que antes chegava a 787 MB de pico; exames diferentes ainda esperam um pelo outro, decisão registrada pelo autor.",
+      "qualidade": "O exame que não cabe para no primeiro corte em decimais, sem ser montado inteiro, e segue pela leitura só da janela; os comentários e o README descrevem os limites corretamente.",
+      "testes": "Rodei os testes do PR e os de reconstrução, segmentação 3D e calibração: 144 passaram; com o fonte.py de 29a4f270 os 2 testes novos falham, e tirando só a conversão para float32 falha o da escala.",
+      "regressoes": "Comparei com o código de redesign-ui: volume, panorâmica, cortes transversais e escala idênticos em 3 tipos de exame e 3 limites de memória; dos 3000 exames artificiais fora de HU, os 17 sensíveis ao arredondamento deram o mesmo filtro de antes."
+    },
+    "achados": [
+      "Resolvidos: escala diferente com e sem a memória, exame em decimais montado inteiro e descartado, memória máxima sem registro e comentário impreciso.",
+      "Menor: se só os últimos cortes tiverem decimais (situação incomum), o pico passa do registrado (607 MB a mais com 400 cortes) ou a primeira chamada lê a série duas vezes (780 cortes).",
+      "Menor, decisão do autor: um exame espera a leitura do outro, para não haver duas leituras grandes ao mesmo tempo; se o Orthanc ficar lento, os pedidos se acumulam.",
+      "Não executado: bancada do visualizador, suíte completa, série oblíqua de ponta a ponta e medição no computador da produção."
+    ],
+    "quando": "2026-12-23T11:50:34+00:00"
   }
 ]
