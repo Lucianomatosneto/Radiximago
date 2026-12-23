@@ -65,6 +65,14 @@ def _versoes(db: Session, pintura: Pintura):
     return db.query(SegmentacaoVersao).filter(_coluna(pintura) == pintura.id).order_by(SegmentacaoVersao.salva_em.desc(), SegmentacaoVersao.id.desc())
 
 
+def abrir_vaga(db: Session, guardadas: list, maximo: int) -> None:
+    """Deixa lugar para mais uma versao. `guardadas` vem da mais nova para a mais antiga."""
+    while len(guardadas) >= maximo:
+        # a do meio de duas vizinhas mais proximas; a mais nova e a mais antiga ficam
+        meio = range(1, len(guardadas) - 1)
+        db.delete(guardadas.pop(min(meio, key=lambda i: guardadas[i - 1].salva_em - guardadas[i + 1].salva_em)))
+
+
 def guardar_versao(db: Session, pintura: Pintura, nova_mascara: bytes) -> None:
     """Chamar ANTES de trocar a mascara da pintura. Quem chama faz o commit."""
     if pintura.mascara == nova_mascara:
@@ -81,10 +89,7 @@ def guardar_versao(db: Session, pintura: Pintura, nova_mascara: bytes) -> None:
         **{_coluna(pintura).key: pintura.id}, mascara=pintura.mascara, largura=pintura.largura, altura=pintura.altura,
         pixels=tinha, salva_em=pintura.atualizado_em or agora, guardada_em=agora,
     ))
-    while len(guardadas) >= MAX_VERSOES:
-        # a do meio de duas vizinhas mais proximas; a mais nova e a mais antiga ficam
-        meio = range(1, len(guardadas) - 1)
-        db.delete(guardadas.pop(min(meio, key=lambda i: guardadas[i - 1].salva_em - guardadas[i + 1].salva_em)))
+    abrir_vaga(db, guardadas, MAX_VERSOES)
 
 
 def listar_versoes(db: Session, pintura: Pintura) -> list[dict]:

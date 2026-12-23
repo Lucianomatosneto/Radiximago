@@ -53,6 +53,7 @@ from app.modules.momentos_router import router as momentos_router
 from app.modules.aulas_router import router as aulas_router
 from app.modules.calibracao import mm_por_pixel_da_serie
 from app.modules.calibracao import router as calibracao_router
+from app.modules.medidas_guardadas import router as medidas_guardadas_router
 from app.modules.reconstrucao import fonte as fonte_tomografia
 from app.modules.desafio import router as desafio_router
 from app.modules.instituicoes_router import router as instituicoes_router
@@ -176,6 +177,7 @@ app.include_router(convites_router)  # 05/12/2026: convite com prazo para quem n
 app.include_router(momentos_router)  # 05/12/2026: melhores momentos da Estacao
 app.include_router(aulas_router)  # 05/12/2026: aula guiada e exercicio da tomografia
 app.include_router(calibracao_router)  # 06/12/2026: calibracao das medidas pelo curador (BUG-02/16)
+app.include_router(medidas_guardadas_router)  # 23/12/2026: medidas da Estacao, por pessoa e serie (RDX-036)
 # o servidor usa a calibracao do curador nas contas da tomografia
 fonte_tomografia.buscar_calibracao = mm_por_pixel_da_serie
 
