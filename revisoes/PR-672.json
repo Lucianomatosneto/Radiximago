@@ -51,5 +51,29 @@
       "Limites: placa de video por software; pintura com respostas de API simuladas; tela de ensaio so na copia do revisor."
     ],
     "quando": "2026-12-23T10:57:59+00:00"
+  },
+  {
+    "pr": 672,
+    "sha": "c9bfc55b64b9be1570123361668fd220f3718836",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 672)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "N2-01, N2-02 e N2-03 conferidos na bancada ao longo das 3 versoes: 20 reaberturas sem quadro preto e 'Recarregar imagem', seta pela metade desfeita sem travar as medidas, e barra da Pintura agindo na imagem visivel com um so indicador de zoom; nesta versao, Esc sai da regua como a dica diz.",
+      "arquitetura": "A diferenca para 078cc391 e um desvio em aoTeclar (PintorSegmentacao.tsx) que reaproveita aoEscolherFerramenta; o fechamento dos motores continua num lugar so, destruirMotor(), que le um campo interno do Cornerstone vigiado pela bancada.",
+      "seguranca": "Li o diff das telas nas 3 versoes: nao muda acesso, dados enviados, anonimizacao nem segredos, e nao ha mudanca no servidor.",
+      "desempenho": "Esta versao nao mexe em desenho nem memoria; em 078cc391 medi que todas as areas de desenho sao soltas ao fechar e que o mosaico de 12 quadros fica em 12 areas depois de remontado 6 vezes.",
+      "qualidade": "Mudanca curta e comentada; tsc --noEmit sem erros nesta versao.",
+      "testes": "Nesta versao, 311 testes de tela em 6 arquivos passaram, e o teste novo do Esc falha com o PintorSegmentacao.tsx de 078cc391; em 078cc391, os 4 testes de reabrir.spec.ts passaram e o das 20 reaberturas falhou sem a liberacao da area. Nao repeti a bancada completa nesta versao.",
+      "regressoes": "No navegador, na Estacao e na Curadoria: medindo com 3 pontos marcados, Backspace e Enter nao mexem neles nem pintam, Esc no meio da medida tira so a medida, e sem a regua Enter e Esc voltam a ser dos Pontos; arrasto, zoom, atalhos, troca de corte e pintar sem medida ligada seguem funcionando."
+    },
+    "achados": [
+      "Corrigido: Esc sai da regua com Pontos escolhido e preserva os pontos ainda nao preenchidos, com o foco no botao, com o mouse fora da imagem e no meio de uma medida.",
+      "Os 5 achados da primeira revisao foram refeitos em 078cc391 e estavam corrigidos; esta versao nao mexe no codigo da Estacao, e os 2 da Pintura foram refeitos aqui.",
+      "Observacao, sem bloquear: lendo o codigo, Ctrl+Z com a regua ligada continua sendo do pintor (tira o ultimo ponto ou desfaz a pintura), e nao da medida, como ja era na base.",
+      "Ja existia na base: erro 'viewportsInfo' no registro durante a troca rapida de estudo; a imagem final aparece.",
+      "Limites: placa de video por software; pintura com respostas de API simuladas; tela de ensaio so na copia do revisor."
+    ],
+    "quando": "2026-12-23T11:12:57+00:00"
   }
 ]
