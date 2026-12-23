@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-022"
   ],
@@ -17,7 +17,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 681,
-  "evidencias": [],
+  "evidencias": [
+    "PR 681; 7 verificacoes verdes; revisao separada aprovada no sha 9713e771; telas 2542"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -44,6 +46,11 @@
       "quando": "2026-12-23T16:17:29+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_revisao: revisao separada pedida, sha 9713e771"
+    },
+    {
+      "quando": "2026-12-23T16:55:01+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "concluida: Integrada. Nao publicada"
     }
   ]
 }
