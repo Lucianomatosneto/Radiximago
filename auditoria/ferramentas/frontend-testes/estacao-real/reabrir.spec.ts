@@ -3,6 +3,7 @@
 // desenho que nao existia mais). N2-02: desfazer com a seta pela metade.
 import { expect, test, type Page } from '@playwright/test'
 import { CALIBRADO, abrir, pontosClaros } from './apoio'
+import { responder } from './simular'
 
 const irPara = (page: Page, endereco: string) =>
   page.evaluate((e) => (window as unknown as { next: { router: { push: (e: string) => void } } }).next.router.push(e), endereco)
@@ -57,6 +58,34 @@ test('sair e reabrir 20 vezes sem recarregar a página: nenhum quadro preto', as
   // a area liberada de proposito tambem avisa "context lost": o que nao pode e faltar area nem misturar
   expect(avisos.filter((a) => !/context lost/i.test(a))).toEqual([])
 })
+
+// RDX-081: o Inicio e uma tela "de leitura" (conteudo com no maximo 1200 px). A
+// marca dela ficava na pagina e encolhia a area dos quadros para 2 px. O teste
+// acima nao pegava: o Banco de imagens usa a largura toda, e o Inicio manda o
+// curador (o usuario da bancada) para ele. Quem fica no Inicio e o administrador.
+for (const tela of ['/dashboard', '/sugestoes'])
+  test(`voltar por ${tela} e reabrir 5 vezes: os quadros têm tamanho e imagem`, async ({ page }) => {
+    await page.route('**/auth/me', async (r) => {
+      const resposta = await r.fetch()
+      return r.fulfill({ response: resposta, json: { ...(await resposta.json()), perfil: 'administrador' } })
+    })
+    await page.route('**/admin/stats', (r) => responder(r, {
+      total_imagens_orthanc: 0, total_fichas_curadoria: 0, usuarios_ativos: 1, usuarios_bloqueados: 0, alunos_ativos: 0, aguardando_laudo: 0,
+      divergencias_abertas: 0, atividade_recente: [], por_status: {}, imagens: { total: 0, aguardando_curadoria: 0, por_situacao: {}, desativadas: 0 },
+    }))
+    await abrir(page)
+    const quadros = () => page.locator('[data-plano]').evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)] }))
+    const aoAbrir = await quadros()
+    expect(aoAbrir).toHaveLength(4)
+    for (let vez = 1; vez <= 5; vez++) {
+      await irPara(page, tela)
+      await expect(page.locator('html[data-topbar][data-largura="limitada"] main')).toBeVisible({ timeout: 60_000 })
+      expect(new URL(page.url()).pathname).toBe(tela)
+      await irPara(page, `/estacao?estudo=${CALIBRADO}`)
+      await temImagem(page)
+      expect(await quadros(), `vez ${vez}`).toEqual(aoAbrir)
+    }
+  })
 
 const clicar = async (page: Page, plano: string, x: number, y: number) => {
   const r = (await page.locator(`[data-plano="${plano}"]`).boundingBox())!
