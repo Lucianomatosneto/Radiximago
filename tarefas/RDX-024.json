@@ -5,16 +5,16 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [
     "RDX-023"
   ],
   "criterios": [
     "mesmo corte com o mesmo numero nas duas telas, provado com o exame sintetico"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Workstation 2026-12-23 04h",
+  "reservada_em": "2026-12-23T08:59:09+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -29,6 +29,11 @@
       "quando": "2026-12-22T19:55:53+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "planejada: pedido do Luciano em 22/12: desenvolver a Workstation sem parar"
+    },
+    {
+      "quando": "2026-12-23T08:59:09+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
