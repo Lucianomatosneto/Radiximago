@@ -1459,13 +1459,15 @@ export class Cena {
     return null
   }
 
+  /** "Apagar todas": so as medidas deste exame. As linhas de referencia e a barra
+   *  de escala moram na mesma memoria do motor e continuam (N2-10 / RDX-032). */
   apagarMedidas() {
     const h = this.historico()
-    const todas = tools.annotation.state.getAllAnnotations() as unknown as { annotationUID: string }[]
+    const uids = this.medidasDoExame().map((a) => a.annotationUID)
     h?.startGroupRecording()
-    todas.forEach((a) => this.memoDeApagar(a.annotationUID))
+    uids.forEach((uid) => this.memoDeApagar(uid))
     h?.endGroupRecording()
-    tools.annotation.state.removeAllAnnotations()
+    uids.forEach((uid) => tools.annotation.state.removeAnnotation(uid))
     this.motor?.render()
     this.redesenharMedidas()
     this.avisarMedidas()
@@ -1856,18 +1858,23 @@ export class Cena {
     })
   }
 
-  private avisarMedidas() {
+  private medidasDoExame() {
     const todas = tools.annotation.state.getAllAnnotations() as unknown as {
       annotationUID: string
       metadata: { toolName: string; viewportId?: string; FrameOfReferenceUID?: string }
       data: { cachedStats?: Record<string, Record<string, number | string | undefined>>; text?: string }
     }[]
-    const nomes = Object.fromEntries(Object.entries(FERRAMENTAS).map(([k, v]) => [v, k]))
+    const nomes = MEDIDAS.map((m) => FERRAMENTAS[m] as string)
     // a memoria do motor guarda as medidas de todo exame aberto nesta pagina
     const esteExame = (this.vp('axial') as unknown as { getFrameOfReferenceUID?: () => string } | null)?.getFrameOfReferenceUID?.()
-    const medidas: Medida[] = todas
+    return todas
       .filter((a) => !esteExame || !a.metadata.FrameOfReferenceUID || a.metadata.FrameOfReferenceUID === esteExame)
-      .filter((a) => MEDIDAS.includes(nomes[a.metadata.toolName] as NomeFerramenta))
+      .filter((a) => nomes.includes(a.metadata.toolName))
+  }
+
+  private avisarMedidas() {
+    const nomes = Object.fromEntries(Object.entries(FERRAMENTAS).map(([k, v]) => [v, k]))
+    const medidas: Medida[] = this.medidasDoExame()
       .map((a) => {
         const stats = Object.values(a.data.cachedStats ?? {})[0] ?? {}
         const tipo = nomes[a.metadata.toolName] as string
