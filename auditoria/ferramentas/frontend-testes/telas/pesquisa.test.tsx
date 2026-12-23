@@ -200,7 +200,9 @@ describe('filtros e pesquisa', () => {
 
   it('15/12 (Etapa 3): o campo "Buscar por termos" ja vem focado ao abrir a tela', async () => {
     await abrir(rotasPadrao())
-    expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Buscar por termos' }))
+    // o foco vem num efeito que roda logo DEPOIS de o titulo aparecer; com o
+    // computador ocupado, conferir sem esperar falhava de vez em quando (RDX-020)
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Buscar por termos' })))
   })
 
   it('23/11: denticao, situacao do dente e estrutura fora dos dentes viram filtros da pesquisa', async () => {

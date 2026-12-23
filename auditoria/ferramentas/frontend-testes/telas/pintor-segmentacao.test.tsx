@@ -401,6 +401,31 @@ describe('ferramentas de pintura', () => {
       await waitFor(() => expect(propagar()).toBe(false))
     })
 
+    it('desfazer espera a conta: nao tira o ponto da ferramenta Pontos no meio', async () => {
+      ajudantes.length = 0
+      const usuario = userEvent.setup()
+      const { camada } = await montar([SEG])
+      tecla('p')
+      clicar(camada, 25, 15)
+      tecla('g')
+      clicar(camada, 30, 20)
+      await usuario.click(screen.getByRole('button', { name: /Fora/ }))
+      clicar(camada, 5, 5)
+      await usuario.click(screen.getByRole('button', { name: /Crescer/ }))
+      fireEvent.pointerEnter(camada)
+      tecla('p')
+      expect(screen.getByText(AVISO)).toBeTruthy()
+      const marcados = () => document.querySelectorAll('circle').length
+      const durante = marcados()
+      tecla('z', { ctrlKey: true })
+      expect(marcados()).toBe(durante)
+      await act(async () => ajudantes[0].responder())
+      await waitFor(() => expect(screen.queryByText(AVISO)).toBeNull())
+      const depois = marcados()
+      tecla('z', { ctrlKey: true }) // terminada a conta, volta a desfazer
+      expect(marcados()).toBe(depois - 1)
+    })
+
     it('Cancelar para a conta, nao grava e mantem as sementes; da para crescer de novo', async () => {
       const { s, usuario } = await mandarCrescer()
       await usuario.click(screen.getByRole('button', { name: 'Cancelar' }))
