@@ -47,6 +47,7 @@ from app.modules.segmentacoes_router import (
     _pode_ver,
     conferir_versao,
 )
+from app.modules.segmentacoes_versoes import guardar_versao, listar_versoes
 from app.modules.users import User
 
 router = APIRouter(prefix="/segmentacoes-pessoais", tags=["Pintura pessoal de estruturas"])
@@ -172,6 +173,7 @@ def alterar(
         mudou.append("cor")
     if dados.mascara is not None:
         png, largura, altura = _sanitizar(dados.mascara)
+        guardar_versao(db, s, png)
         s.mascara, s.largura, s.altura = png, largura, altura
         mudou.append(f"pintura ({pixels_pintados(png)} pixels)")
     if dados.sem_limiar:
@@ -193,6 +195,12 @@ def alterar(
         db.commit()
         db.refresh(s)
     return _saida(s)
+
+
+@router.get("/{segmentacao_id}/versoes")
+def versoes(segmentacao_id: int, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    """RDX-035: como esta pintura estava antes. So o dono ve."""
+    return {"itens": listar_versoes(db, _minha(db, segmentacao_id, usuario))}
 
 
 @router.delete("/{segmentacao_id}")

@@ -2863,7 +2863,14 @@
     },
     "criandoEstrutura": "Création de la structure… Patientez avant de peindre.",
     "escolhaParaPintar": "Choisissez à côté la structure à peindre.",
-    "salvamento": {"titulo": "État de l’enregistrement", "salvando": "Enregistrement…", "salvo": "Enregistré", "erro": "Non enregistré."},
+    "salvamento": {
+      "titulo": "État de l’enregistrement",
+      "salvando": "Enregistrement…",
+      "salvo": "Enregistré",
+      "erro": "Non enregistré.",
+      "salvoAs": "Enregistré à {hora, time, short}",
+      "insistindo": "Non enregistré. Nouvelle tentative…"
+    },
     "pendente": {
       "titulo": "Peinture non enregistrée",
       "recuperada": "{n, plural, one {Une peinture non enregistrée a été récupérée.} other {# peintures non enregistrées ont été récupérées.}}",
@@ -3045,6 +3052,17 @@
       "faltaMascara": "Peignez la structure sur cette coupe avant de propager.",
       "feito": "Structure propagée sur {n} coupe(s) voisine(s). Revoyez chacune.",
       "nada": "Rien à propager (les voisines ont déjà la structure ou sont vides)."
+    },
+    "versoes": {
+      "abrir": "Versions précédentes",
+      "fechar": "Fermer les versions précédentes",
+      "carregando": "Chargement…",
+      "nenhuma": "Il n’y a pas encore de version précédente de cette peinture sur cette coupe.",
+      "quando": "{quando, date, short}, {quando, time, short}",
+      "pixels": "{total} pixels",
+      "usar": "Utiliser celle-ci",
+      "usarDica": "Revenir à la version du {quando, date, short}, {quando, time, short}",
+      "voltou": "La peinture est revenue à la version choisie. Ctrl+Z annule."
     }
   },
   "BuscaTermos": {

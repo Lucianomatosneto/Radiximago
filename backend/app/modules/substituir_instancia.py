@@ -22,6 +22,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -33,6 +34,7 @@ from app.modules.curations import Curation
 from app.modules.orthanc_references import OrthancReference
 from app.modules.segmentacoes import SegmentacaoCuradoria
 from app.modules.segmentacoes_pessoais import SegmentacaoPessoal, do_exame
+from app.modules.segmentacoes_versoes import SegmentacaoVersao
 
 logger = logging.getLogger(__name__)
 
@@ -95,14 +97,16 @@ def _ajustar_marcacoes(
                 nota.pos_x, nota.pos_y = ponto(nota.pos_x, nota.pos_y)
             if nota.alvo_x is not None and nota.alvo_y is not None:
                 nota.alvo_x, nota.alvo_y = ponto(nota.alvo_x, nota.alvo_y)
-        # a pintura das estruturas gira/recorta junto com a imagem
-        if mascara is not None:
-            for seg in db.query(SegmentacaoCuradoria).filter(SegmentacaoCuradoria.curation_id == ficha.id).all():
-                seg.mascara, seg.largura, seg.altura = mascara(seg.mascara)
-    # e tambem as pinturas pessoais, de quem quer que sejam (RDX-072)
+    # a pintura gira/recorta junto com a imagem: a das fichas, as pessoais de
+    # quem quer que sejam (RDX-072) e as versoes anteriores de todas (RDX-035)
     if mascara is not None:
-        for minha in db.query(SegmentacaoPessoal).filter(do_exame(ref)).all():
-            minha.mascara, minha.largura, minha.altura = mascara(minha.mascara)
+        da_ficha = db.query(SegmentacaoCuradoria).filter(SegmentacaoCuradoria.curation_id.in_([f.id for f in fichas])).all()
+        pessoais = db.query(SegmentacaoPessoal).filter(do_exame(ref)).all()
+        versoes = db.query(SegmentacaoVersao).filter(or_(
+            SegmentacaoVersao.curadoria_id.in_([s.id for s in da_ficha]), SegmentacaoVersao.pessoal_id.in_([s.id for s in pessoais])
+        )).all()
+        for pintura in (*da_ficha, *pessoais, *versoes):
+            pintura.mascara, pintura.largura, pintura.altura = mascara(pintura.mascara)
     return len(fichas)
 
 

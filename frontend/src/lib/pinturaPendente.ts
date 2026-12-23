@@ -6,7 +6,8 @@
  *  1. e guardado neste navegador ANTES de ser enviado;
  *  2. so sai daqui quando o servidor confirma;
  *  3. enquanto estiver pendente, fechar ou trocar de pagina pede confirmacao;
- *  4. ao reabrir o exame, o que faltou e reenviado (ver `conferirPendentes`).
+ *  4. ao reabrir o exame, o que faltou e reenviado (ver `conferirPendentes`);
+ *  5. se a rede ou o servidor falhar, tenta de novo sozinho (RDX-035).
  *
  * Regras que evitam trocar uma perda por outra:
  *  - a fila e UMA por estrutura e vale para a pagina inteira: trocar de corte
@@ -54,13 +55,15 @@ interface NaFila {
   versao: string | null
   /** exigir essa versao: em todo reenvio, ate a primeira confirmacao */
   exigirVersao: boolean
+  /** a falha foi da rede ou do servidor (5xx): vale tentar de novo sozinho */
+  passageira?: boolean
   /** rascunhos de outra vez que este envio substitui ao ser confirmado */
   origens: PinturaGuardada[]
 }
 
 const fila = new Map<string, NaFila>()
 /** o que o servidor confirmou nesta pagina; `ordem` e o contador de confirmacoes */
-const confirmadas = new Map<string, { mascara: string; versao: string | null; ordem: number }>()
+const confirmadas = new Map<string, { mascara: string; versao: string | null; ordem: number; em: number }>()
 /** estruturas sendo criadas agora: o pintor e remontado a cada corte, e a criacao continua */
 const criacoes = new Set<string>()
 let salvas = 0
@@ -212,6 +215,14 @@ export function estadoDaPintura(d: Estrutura): 'salvando' | 'salvo' | 'erro' | n
   return confirmadas.has(chaveDe(d)) ? 'salvo' : null
 }
 
+/** alguma falha desta lista esta sendo tentada de novo sozinha */
+export const vaiTentarSozinho = (ds: Estrutura[]) => ds.some((d) => fila.get(chaveDe(d))?.passageira)
+/** a hora do ultimo salvamento confirmado entre estas estruturas, nesta pagina */
+export function ultimoSalvamento(ds: Estrutura[]): Date | null {
+  const horas = ds.flatMap((d) => confirmadas.get(chaveDe(d))?.em ?? [])
+  return horas.length > 0 ? new Date(Math.max(...horas)) : null
+}
+
 /** a ultima confirmacao desta estrutura, venha de onde vier (ex.: "Tentar de novo" do aviso geral) */
 export const ultimaConfirmada = (d: Estrutura) => confirmadas.get(chaveDe(d)) ?? null
 
@@ -246,8 +257,24 @@ export function reenviarGuardada(g: PinturaGuardada, alterar: Alterar): Promise<
   return enviar(chave, item)
 }
 
+const PRIMEIRA_ESPERA_MS = 5000
+const MAIOR_ESPERA_MS = 60_000
+let espera = PRIMEIRA_ESPERA_MS
+let marcada: ReturnType<typeof setTimeout> | null = null
+const paradaPorFalhaPassageira = () => [...fila.values()].some((i) => i.passageira && !i.envio)
+/** 5 s, 10 s, 20 s... ate 1 min entre uma tentativa e outra; volta a 5 s quando salvar */
+function marcarNovaTentativa() {
+  if (marcada !== null || !paradaPorFalhaPassageira()) return
+  marcada = setTimeout(() => void tentarDeNovo().finally(marcarNovaTentativa), espera)
+  espera = Math.min(espera * 2, MAIOR_ESPERA_MS)
+}
+/** a internet voltou: nao espera a hora marcada */
+const aoVoltarARede = () => { if (paradaPorFalhaPassageira()) void tentarDeNovo().finally(marcarNovaTentativa) }
+
 /** Tenta de novo o que falhou, se for da pessoa que esta com a sessao aberta. */
 export async function tentarDeNovo() {
+  if (marcada !== null) clearTimeout(marcada)
+  marcada = null
   const s = await obterSessaoAtual()
   if (s.estado !== 'valida') return
   for (const [chave, item] of [...fila]) {
@@ -256,6 +283,8 @@ export async function tentarDeNovo() {
 }
 
 function enviar(chave: string, item: NaFila): Promise<Segmentacao> {
+  window.addEventListener('online', aoVoltarARede) // repetir nao duplica
+  item.passageira = false
   item.envio ??= enviarAteAMaisNova(chave, item)
   mudou()
   return item.envio
@@ -276,7 +305,8 @@ async function enviarAteAMaisNova(chave: string, item: NaFila): Promise<Segmenta
       item.versao = resposta.atualizado_em ?? item.versao
       dados.confirmada = mascara
       salvas += 1
-      confirmadas.set(chave, { mascara, versao: item.versao, ordem: salvas })
+      confirmadas.set(chave, { mascara, versao: item.versao, ordem: salvas, em: Date.now() })
+      espera = PRIMEIRA_ESPERA_MS
       if (fila.get(chave) !== item) return resposta // apagada ou descartada no meio
       if (dados.mascara !== mascara) continue
       fila.delete(chave)
@@ -287,6 +317,7 @@ async function enviarAteAMaisNova(chave: string, item: NaFila): Promise<Segmenta
   } catch (e) {
     const status = (e as { status?: number }).status
     item.exigirVersao = true // a proxima tentativa ja e um reenvio
+    item.passageira = status === undefined || status >= 500
     // 409: mudou no servidor; sai da fila (continua no navegador) e quem abriu o exame confere de novo
     if (status === 409 && fila.get(chave) === item) {
       // esta nao entrou; a de antes pode ter entrado sem a resposta voltar
@@ -301,6 +332,7 @@ async function enviarAteAMaisNova(chave: string, item: NaFila): Promise<Segmenta
   } finally {
     item.envio = null
     mudou()
+    marcarNovaTentativa()
   }
 }
 
@@ -375,6 +407,9 @@ export function esquecerPendentesDaMemoria() {
   terminadas.clear()
   semEspaco.clear()
   seguradas = 0
+  if (marcada !== null) clearTimeout(marcada)
+  marcada = null
+  espera = PRIMEIRA_ESPERA_MS
   aba = novaAba()
   mudou()
 }

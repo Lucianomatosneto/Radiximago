@@ -2863,7 +2863,14 @@
     },
     "criandoEstrutura": "Creando la estructura… Espere para pintar.",
     "escolhaParaPintar": "Elija al lado la estructura que quiere pintar.",
-    "salvamento": {"titulo": "Estado del guardado", "salvando": "Guardando…", "salvo": "Guardado", "erro": "No se guardó."},
+    "salvamento": {
+      "titulo": "Estado del guardado",
+      "salvando": "Guardando…",
+      "salvo": "Guardado",
+      "erro": "No se guardó.",
+      "salvoAs": "Guardado a las {hora, time, short}",
+      "insistindo": "No se guardó. Intentando de nuevo…"
+    },
     "pendente": {
       "titulo": "Pintura no guardada",
       "recuperada": "{n, plural, one {Se recuperó una pintura que no se había guardado.} other {Se recuperaron # pinturas que no se habían guardado.}}",
@@ -3045,6 +3052,17 @@
       "faltaMascara": "Pinta la estructura en este corte antes de propagar.",
       "feito": "Estructura propagada a {n} corte(s) vecino(s). Revisa cada uno.",
       "nada": "Nada que propagar (los vecinos ya tienen la estructura o quedaron vacíos)."
+    },
+    "versoes": {
+      "abrir": "Versiones anteriores",
+      "fechar": "Cerrar versiones anteriores",
+      "carregando": "Cargando…",
+      "nenhuma": "Todavía no hay una versión anterior de esta pintura en este corte.",
+      "quando": "{quando, date, short}, {quando, time, short}",
+      "pixels": "{total} píxeles",
+      "usar": "Usar esta",
+      "usarDica": "Volver a la versión del {quando, date, short}, {quando, time, short}",
+      "voltou": "La pintura volvió a la versión elegida. Ctrl+Z lo deshace."
     }
   },
   "BuscaTermos": {

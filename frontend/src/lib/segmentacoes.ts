@@ -120,6 +120,15 @@ export async function alterarSegmentacao(
   return r.json()
 }
 
+/** Como esta pintura estava antes (RDX-035), da mais nova para a mais antiga. */
+export interface VersaoDaPintura { id: number; salva_em: string; pixels: number; mascara: string }
+export async function listarVersoesDaPintura(id: number, pessoal: boolean): Promise<VersaoDaPintura[]> {
+  const r = await fetchOuNulo(`${API}/${pessoal ? 'segmentacoes-pessoais' : 'segmentacoes'}/${id}/versoes`, { credentials: 'include', cache: 'no-store' })
+  if (!r) throw new Error(SEM_CONEXAO)
+  if (!r.ok) throw await erroDaResposta(r, 'Não foi possível carregar as versões anteriores.')
+  return (await r.json()).itens as VersaoDaPintura[]
+}
+
 export async function apagarSegmentacao(id: number): Promise<void> {
   const r = await fetchOuNulo(`${API}/segmentacoes/${id}`, { method: 'DELETE', credentials: 'include' })
   if (!r) throw new Error(SEM_CONEXAO)
