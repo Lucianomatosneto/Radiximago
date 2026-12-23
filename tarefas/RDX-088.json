@@ -1,0 +1,27 @@
+{
+  "id": "RDX-088",
+  "titulo": "Apagar todas com uma medida pela metade",
+  "descricao": "Achado da revisao do PR 681: apagar todas com uma medida pela metade a poe no historico. O 1o desfazer nao muda nada e o 2o traz tambem a medida incompleta. Sugestao: cancelarMedidaPendente() no inicio de apagarMedidas().",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "um desfazer traz so as medidas prontas, com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T16:55:03+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
