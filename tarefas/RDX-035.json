@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-030"
   ],
@@ -17,7 +17,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 670,
-  "evidencias": [],
+  "evidencias": [
+    "7 verificacoes verdes, sha da07a4cd"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -59,6 +61,11 @@
       "quando": "2026-12-23T08:48:04+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_revisao: corrigido apos a revisao: o alerta da falha some só quando aquela pintura é salva; nova revisao pedida, sha da07a4cd"
+    },
+    {
+      "quando": "2026-12-23T08:58:43+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "concluida: integrada pelo PR 670"
     }
   ]
 }
