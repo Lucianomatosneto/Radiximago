@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-024"
   ],
@@ -13,7 +13,7 @@
     "abrir e fechar a Pintura mantem o ponto anatomico; trocar de plano nao volta ao corte 201; estrutura ativa mantida entre cortes"
   ],
   "responsavel": "Rodada Workstation 2026-12-23 04h",
-  "reservada_em": "2026-12-23T16:31:13+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 680,
@@ -64,6 +64,11 @@
       "quando": "2026-12-23T16:31:13+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_desenvolvimento: corrigido apos a revisao: a imagem da pintura e gerada fora da placa de video; o teste das sementes mede a parada durante a conta, procura o aviso certo e registra os tempos; nova revisao pedida, sha ee14f301"
+    },
+    {
+      "quando": "2026-12-23T16:31:16+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_testes: corrigido apos a revisao: a imagem da pintura e gerada fora da placa de video; o teste das sementes mede a parada durante a conta, procura o aviso certo e registra os tempos; nova revisao pedida, sha ee14f301"
     }
   ]
 }
