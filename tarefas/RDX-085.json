@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "no exame sintetico com dentes vizinhos, a pintura nao passa para o dente ao lado",
@@ -23,6 +23,11 @@
       "quando": "2026-12-23T15:28:21+00:00",
       "quem": "Acompanhamento com o Luciano 23/12",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-23T15:28:23+00:00",
+      "quem": "Acompanhamento com o Luciano 23/12",
+      "o_que": "planejada: relatorio de teste enviado pelo Luciano; causa conferida no codigo onde indicado"
     }
   ]
 }
