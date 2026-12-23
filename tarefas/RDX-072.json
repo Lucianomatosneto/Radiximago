@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "girar e recortar levam a pintura pessoal junto; teste automatico"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 669,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-23T07:59:21+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_testes: teste novo falha sem a correcao; 47 pertinentes passaram"
+    },
+    {
+      "quando": "2026-12-23T07:59:24+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_revisao: revisao separada pedida, sha 46a3dcb5"
     }
   ]
 }
