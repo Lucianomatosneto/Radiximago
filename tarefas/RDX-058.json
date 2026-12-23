@@ -5,13 +5,13 @@
   "prioridade": "P1",
   "categoria": "acesso",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "a tela de login avisa e leva ao endereco publicado; se a sessao nao for guardada apos o login, a mensagem diz isso"
   ],
   "responsavel": "Coordenadora 23/12",
-  "reservada_em": "2026-12-23T12:39:55+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -32,6 +32,11 @@
       "quando": "2026-12-23T12:39:55+00:00",
       "quem": "Coordenadora 23/12",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-23T12:39:57+00:00",
+      "quem": "Coordenadora 23/12",
+      "o_que": "em_testes: feita na conversa coordenadora, a pedido do Luciano, em paralelo a rodada da Workstation (arquivos diferentes); reserva registrada so agora para nao travar a rodada. Telas 2517 passam"
     }
   ]
 }
