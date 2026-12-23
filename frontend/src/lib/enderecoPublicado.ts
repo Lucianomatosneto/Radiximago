@@ -1,7 +1,8 @@
 // ENDERECO QUE NAO GUARDA O LOGIN (RDX-058, 23/12/2026).
 //
-// Com o Radix publicado, o cookie da sessao vale so para o dominio publicado
-// (backend: COOKIE_DOMAIN). Quem abre a tela por outro endereco - por exemplo
+// O cookie da sessao e SameSite=Lax (backend: core/sessao.py): o navegador so o
+// guarda quando a pagina e a API sao do mesmo site. Com o Radix publicado, a API
+// fica no dominio publicado. Quem abre a tela por outro endereco - por exemplo
 // localhost:3000, no proprio computador do servidor - digita a senha e o codigo
 // certos, o servidor aceita, mas o navegador nao guarda a sessao e a tela
 // pede tudo de novo. Aqui a tela descobre isso ANTES de a pessoa digitar.
