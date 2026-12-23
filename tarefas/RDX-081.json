@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "5 reaberturas seguidas passando pelo Inicio, sem recarregar, mostram os 3 planos e o 3D",
@@ -23,6 +23,11 @@
       "quando": "2026-12-23T15:28:01+00:00",
       "quem": "Acompanhamento com o Luciano 23/12",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-23T15:28:04+00:00",
+      "quem": "Acompanhamento com o Luciano 23/12",
+      "o_que": "planejada: relatorio de teste enviado pelo Luciano; causa conferida no codigo onde indicado"
     }
   ]
 }
