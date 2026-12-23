@@ -37,6 +37,7 @@ from app.modules.segmentacoes_pessoais import (
     MAX_CORTES_PESSOAIS_POR_FICHA,
     MAX_SEGMENTACOES_PESSOAIS_POR_FICHA,
     SegmentacaoPessoal,
+    minhas_neste_exame,
 )
 from app.modules.segmentacoes_router import (
     SegmentacaoAlteracao,
@@ -58,10 +59,10 @@ def _sanitizar(texto: str) -> tuple[bytes, int, int]:
         raise HTTPException(status_code=422, detail=str(erro)) from erro
 
 
-def _saida(s: SegmentacaoPessoal) -> dict:
+def _saida(s: SegmentacaoPessoal, ficha_id: int | None = None) -> dict:
     return {
         "id": s.id,
-        "curation_id": s.curation_id,
+        "curation_id": ficha_id or s.curation_id,
         "nome": s.nome,
         "dente": s.dente,
         "cor": s.cor,
@@ -84,11 +85,11 @@ def listar(curation_id: int, usuario: User = Depends(obter_usuario_atual), db: S
         raise HTTPException(status_code=404, detail="Ficha não encontrada.")
     itens = (
         db.query(SegmentacaoPessoal)
-        .filter(SegmentacaoPessoal.usuario_id == usuario.id, SegmentacaoPessoal.curation_id == ficha.id)
+        .filter(minhas_neste_exame(ficha, usuario.id))
         .order_by(SegmentacaoPessoal.id)
         .all()
     )
-    return {"curation_id": ficha.id, "itens": [_saida(s) for s in itens]}
+    return {"curation_id": ficha.id, "itens": [_saida(s, ficha.id) for s in itens]}
 
 
 @router.post("/ficha/{curation_id}", status_code=201)
@@ -107,8 +108,7 @@ def criar(
     total = (
         db.query(SegmentacaoPessoal)
         .filter(
-            SegmentacaoPessoal.usuario_id == usuario.id,
-            SegmentacaoPessoal.curation_id == ficha.id,
+            minhas_neste_exame(ficha, usuario.id),
             SegmentacaoPessoal.plano.isnot(None) if na_tc else SegmentacaoPessoal.plano.is_(None),
         )
         .count()
@@ -121,7 +121,9 @@ def criar(
         )
     png, largura, altura = _sanitizar(dados.mascara)
     nova = SegmentacaoPessoal(
-        usuario_id=usuario.id, curation_id=ficha.id, nome=dados.nome.strip(), dente=dados.dente, cor=dados.cor,
+        usuario_id=usuario.id, curation_id=ficha.id, orthanc_reference_id=ficha.orthanc_reference_id,
+        series_instance_uid=ficha.orthanc_reference.series_instance_uid,
+        nome=dados.nome.strip(), dente=dados.dente, cor=dados.cor,
         mascara=png, largura=largura, altura=altura, plano=dados.plano, corte=dados.corte,
         limiar_min=dados.limiar_min, limiar_max=dados.limiar_max,
     )
@@ -229,8 +231,7 @@ def publicar(
     minhas = (
         db.query(SegmentacaoPessoal)
         .filter(
-            SegmentacaoPessoal.usuario_id == usuario.id,
-            SegmentacaoPessoal.curation_id == ficha.id,
+            minhas_neste_exame(ficha, usuario.id),
             func.lower(func.trim(SegmentacaoPessoal.nome)) == alvo,
         )
         .order_by(SegmentacaoPessoal.id)
