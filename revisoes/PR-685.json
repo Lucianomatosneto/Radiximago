@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 685,
+    "sha": "05a5075bec9e3e81a423e888a3929367e8072436",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 685)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O comportamento atende aos dois criterios: num teste temporario meu, o cabecalho da Estacao mostrou 'v195 · 05a5075b' com a variavel e 'versão não informada' sem ela.",
+      "arquitetura": "Segue o caminho ja usado pelos enderecos publicos (argumento do compose, Dockerfile.prod, NEXT_PUBLIC_*); a leitura fica isolada em lib/versao.ts e nada e repetido.",
+      "seguranca": "A tela passa a mostrar so o nome do ramo e o codigo do commit, de um repositorio que conferi ser publico; nenhuma senha ou dado pessoal entra no valor.",
+      "desempenho": "Sem consulta nova nem custo na tela; pela leitura do Dockerfile.prod, um commit novo passa a recompilar as telas mesmo quando so o servidor mudou.",
+      "qualidade": "tunel-ligar.ps1 e so ASCII, sem sintaxe exclusiva do PowerShell 7, sem redirecionar a saida de erro do git e sem ErrorActionPreference Stop; sem git ou fora de um repositorio, a publicacao simulada seguiu com a versao vazia.",
+      "testes": "versao.test.ts falha sem o script, sem o compose do tunel e sem o Dockerfile, mas NAO prova o defeito: com o EstacaoTrabalho.tsx antigo de volta (texto fixo p186), versao.test.ts e estacao.test.tsx passam inteiros (76 de 76).",
+      "regressoes": "Simulei atualizar.ps1 da base (producao194) para o PR (producao195) no PowerShell 7 com docker falso: o script novo ja vale na primeira publicacao e a migracao roda em seguida; compose config aceita a variavel ausente (tunel e prod), next build e tsc passam. Windows PowerShell 5.1 e imagem Docker real nao foram executados."
+    },
+    "achados": [
+      "BLOQUEIA: nenhum teste confere o que a tela mostra. Acrescentar em telas/estacao.test.tsx um caso que falhe com o texto fixo: sem a variavel, o cabecalho mostra 'versão não informada'; de preferencia, outro com a variavel preenchida, mostrando a versao.",
+      "Menor: docs/TUNEL_CLOUDFLARE.md diz que 'versão não informada' significa montagem por outro caminho; tambem acontece quando o git falha dentro do proprio tunel-ligar.ps1.",
+      "Menor, ja existia: 'pincel:sim/não' ao lado da versao segue fixo em portugues."
+    ],
+    "quando": "2026-12-23T19:13:17+00:00"
+  }
+]
