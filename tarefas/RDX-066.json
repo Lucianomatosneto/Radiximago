@@ -1,0 +1,28 @@
+{
+  "id": "RDX-066",
+  "titulo": "Estacao: imagem esticada por instantes ao mudar o tamanho dos quadros",
+  "descricao": "Achado da revisao do PR 663. Ao mudar janela ou layout, a imagem fica esticada (ate 22% medidos na janela) por 1 a 2 s, e mais em maquina lenta, e depois se corrige. Alem disso, redimensionar() em lib/estacao/cena.ts desiste de esperar apos 120 quadros e nao confere se o motor aceitou o ajuste; nao se conseguiu repetir deformacao permanente. Opcoes: esconder a imagem durante o ajuste e conferir o tamanho depois de pedir.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "durante a troca de tamanho a imagem nunca e mostrada esticada; teste na bancada",
+    "se o motor descartar o pedido, o ajuste e refeito"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T02:31:52+00:00",
+      "quem": "Rodada Workstation 2026-12-22 20h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
