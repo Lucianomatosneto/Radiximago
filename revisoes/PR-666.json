@@ -1,0 +1,28 @@
+[
+  {
+    "pr": 666,
+    "sha": "1f61e38e097950c6278f4c6f657433872739c5e9",
+    "autor": "Rodada Workstation 2026-12-23 00h",
+    "revisor": "Revisor separado PR 666",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Atendido em quase tudo: régua, área, cursor, voxel, barra de escala, panorâmica, perfil, folga, início-fim, foto, vídeo, visualizador nativo e cortes transversais. Falta a prancha dos melhores momentos: linhas_do_momento (prancha_router.py:110) imprime 'Posição (mm)' sem marca, embora a mesma posição saia marcada na tela. Conferido por busca de mm no código e executando a função.",
+      "arquitetura": "Reaproveita useMarcaDeEscala, a regra False/None da RDX-064 e _uids_permitidos. A troca dos dois métodos privados da barra de escala (cena.ts, marcarBarraDeEscala) confere com o ScaleOverlayTool 5.28.0 instalado, versão fixada sem intervalo no package.json; se os nomes sumirem a tela segue sem a marca, e a bancada acusa.",
+      "seguranca": "Executado com dono, outro curador e estudante: item da pasta pessoal de outra pessoa dá o mesmo 404 e o mesmo texto de série inexistente; série gerada de exame sem permissão dá 404; exame inativo dá 404 para MPR, panorâmica e cortes; sem login dá 401. PUT e DELETE não foram afrouxados. Sem vazamento encontrado.",
+      "desempenho": "Uma chamada de calibração por série aberta, como antes; série gerada faz poucas consultas a mais. escala_da_origem faz uma ida ao Orthanc por item no filme e uma por lista de reconstruções. Lido, não medido.",
+      "qualidade": "escala_da_origem trata falha do Orthanc como 'nunca calibrado': series_instance_uid_dicom devolve None no erro e a função responde False. Reproduzido: mesmo exame calibrado, None com o Orthanc respondendo e False com tempo esgotado. É o erro que o requisito chama de pior.",
+      "testes": "197 testes de tela nos 8 arquivos alterados, 27 do servidor em 3 arquivos, tsc e 2 da bancada passaram. Mas nenhum desses testes falha ao retirar: a marca nas duas rotas de PDF; 'calibrado' passado pela Estação a folga, panorâmica e perfil; a marca de início-fim; a de foto e vídeo; a busca e a permissão das séries geradas publicadas. Retirar comMarca, o campo da lista ou o filtro de dono faz falhar, como deve.",
+      "regressoes": "buscarCalibracao foi trocada por buscarEscala nos dois usos (cena.ts, pilha2d.ts) e a prévia 2D não mede. A régua do visualizador nativo passa a usar vírgula decimal. Unidade px não recebe marca. A suíte completa não foi rodada nesta revisão."
+    },
+    "achados": [
+      "IMPEDE: backend/app/modules/calibracao.py, escala_da_origem: com falha do Orthanc, exame calibrado sai como False e recebe 'não calibrado' por engano. Sem conseguir o UID DICOM, deve responder None; falta teste.",
+      "IMPEDE: backend/app/modules/prancha_router.py:110: 'Posição (mm)' do melhor momento é impressa sem a marca.",
+      "IMPEDE: faltam testes que falhem sem as ligações: filme e prancha da pasta (pasta_router.py), folga/panorâmica/perfil/início-fim na EstacaoTrabalho, foto e vídeo na Cena, e série MPR/panorâmica/cortes no GET, incluindo permissão e exame inativo.",
+      "Menor: CalibrarMedidas mostra a última distância medida em mm sem a marca; o painel já avisa que a escala não foi conferida.",
+      "Menor: os cortes transversais da panorâmica da pasta (parametros.serie_cortes_uid) e as séries com o canal desenhado (canal.serie_cortes_uid) dão 404 no GET; se abertas num visualizador, saem sem marca.",
+      "Menor: buscarEscala devolve False em falha de rede ou 5xx. Para a série original está certo, pois os mm saem na escala do arquivo; para série gerada de exame calibrado, marcaria por engano.",
+      "Menor: com o Orthanc sem responder à busca do ID interno, o GET pode dar 404 para série calibrada: a tela não aplica a calibração nem marca. Só lido."
+    ],
+    "quando": "2026-12-23T05:38:06+00:00"
+  }
+]
