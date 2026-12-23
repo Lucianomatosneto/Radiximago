@@ -5,13 +5,13 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "a tela responde durante a conta; resultado igual ao atual"
   ],
   "responsavel": "Rodada Workstation 2026-12-23 04h",
-  "reservada_em": "2026-12-23T15:08:58+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 679,
@@ -62,6 +62,11 @@
       "quando": "2026-12-23T15:08:58+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_desenvolvimento: corrigido apos a revisao: junta com redesign-ui atual e testa o desfazer durante a conta; nova revisao pedida, sha 52e06ab1"
+    },
+    {
+      "quando": "2026-12-23T15:09:00+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_testes: corrigido apos a revisao: junta com redesign-ui atual e testa o desfazer durante a conta; nova revisao pedida, sha 52e06ab1"
     }
   ]
 }
