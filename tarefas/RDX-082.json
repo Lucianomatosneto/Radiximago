@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "a hora mostrada e igual a do computador do usuario",
@@ -68,6 +68,11 @@
       "quando": "2026-12-23T19:35:24+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "em_testes: corrigido apos a revisao: junta com redesign-ui (conflito so no README); nova revisao pedida, sha 26a6f003"
+    },
+    {
+      "quando": "2026-12-23T19:35:27+00:00",
+      "quem": "Rodada Workstation 2026-12-23 04h",
+      "o_que": "em_revisao: corrigido apos a revisao: junta com redesign-ui (conflito so no README); nova revisao pedida, sha 26a6f003"
     }
   ]
 }
