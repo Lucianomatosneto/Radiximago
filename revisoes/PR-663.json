@@ -80,5 +80,32 @@
       "Executado: npm ci, tsc, suíte completa; 14 casos próprios nesta versão, em 38f6fc1e e com o componente de redesign-ui; retirada de 7 partes; Chromium no tema claro, 1278 x 808, com servidor simulado (F, os dois casos do achado 1 e a posição do erro). Só lido: o diff e o restante de pinturaPendente.ts. As 7 verificações do GitHub estão verdes. Não verificado: tema escuro nesta rodada, bancada nesta máquina, servidor real, telas completas da Curadoria e da Estação, leitor de tela e celular."
     ],
     "quando": "2026-12-23T02:44:19+00:00"
+  },
+  {
+    "pr": 663,
+    "sha": "672706c0c26af1445edc35973bdbdd06d9864584",
+    "autor": "Rodada Workstation 2026-12-22 20h",
+    "revisor": "Revisor separado PR 663",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "RDX-061: durante a criação e durante a carga da lista a tela avisa e não aceita traço; nos casos repetidos, nenhum traço sumiu nem foi para a estrutura errada. RDX-062: o estado do salvamento aparece no alto da imagem, com 'Tentar de novo' na falha (conferido nas revisões anteriores; o código não mudou). Os dois ajustes da RDX-063 continuam no código.",
+      "arquitetura": "Usa o estado 'carregando' que já existia, em vez de criar outro mecanismo. Sem dependência nova.",
+      "seguranca": "Lido o diff inteiro do PR: não muda servidor, acesso, anonimização nem o que fica guardado no navegador. A perda de pintura já enviada, achada na 3ª revisão, não se repetiu.",
+      "desempenho": "Nenhum pedido a mais ao servidor nesta versão. Com lista lenta, a pessoa espera mais para começar a pintar, e a tela diz 'Carregando…'. Lido no código; não foi medido.",
+      "qualidade": "Código claro. Falha passageira da lista (500) se recupera sozinha e libera a pintura. Recusa da lista (403, 429) durante uma recarga mostra o erro, mas deixa a pintura bloqueada até reabrir (achado menor 1, anterior ao PR).",
+      "testes": "Retirar o bloqueio dos botões ou a regra 'jaAbriu' faz teste falhar. Retirar 'carregando' só de podePintar não faz, porque 'travado' cobre o mesmo caso; retirar os dois faz. Suíte completa: 2418 passaram; tsc sem erros.",
+      "regressoes": "Repetidos os casos A, A2, B, C, D, E, F, G, H, J e J2, com F, J e J2 adaptados ao botão desligado, e um novo com a carga do corte presa: todos passaram. Não achei regressão em relação a redesign-ui."
+    },
+    "achados": [
+      "Nada impede integrar.",
+      "Menor 1 (já existia em redesign-ui, conferido): se a lista é recusada com 403 ou 429 durante uma recarga, o código não tenta de novo e a pintura fica bloqueada até trocar de corte ou reabrir. A mensagem de erro aparece, mas não diz isso, e o botão Criar continua ligado. Não achei limite de pedidos nas rotas de pintura, então o 429 é improvável. Vale uma tarefa: oferecer 'Tentar de novo'.",
+      "Menor 2: sem prazo máximo nos pedidos, uma lista ou criação que nunca responda mantém o bloqueio enquanto o navegador esperar. A tela mostra 'Carregando…' ou 'Criando a estrutura…'. Só lido no código.",
+      "Menor 3: o bloqueio de 'carregando' em podePintar é redundante hoje: na primeira carga não há máscara para pintar e nas recargas 'travado' já bloqueia. Não importa para a integração; vale manter como segunda proteção.",
+      "Menor 4: se a criação termina com a pessoa no corte 11 e ela escolhe 'Lesão' ali, ao voltar ao 10 a selecionada é 'Dente'. Acontece uma vez, e a tela mostra qual está selecionada.",
+      "Menor 5: continuam da 1ª revisão: o indicador de salvamento recebe o clique, pode cobrir mensagens em janela de 800 e não foi testado com leitor de tela.",
+      "Conferido e corrigido desde a 3ª revisão: no Chromium, dois traços com envio de 5 s ficaram inteiros (649 pixels, os dois na estrutura nova); a falha da criação aparece dentro da parte visível do painel; a tela não escolhe sozinha depois que a selecionada é apagada em outro lugar.",
+      "Executado: npm ci, tsc, suíte completa; 18 casos próprios (16 passaram; os 2 que falharam são o menor 1, também conferidos em redesign-ui); retirada de 4 partes; Chromium nos temas claro e escuro, em 1278 x 808, com página temporária e servidor simulado. As 7 verificações do GitHub estão verdes neste commit. Só lido: o restante do código de carga e de pinturaPendente.ts. Não verificado: servidor real, telas completas da Curadoria e da Estação, bancada nesta máquina nesta rodada, leitor de tela e celular."
+    ],
+    "quando": "2026-12-23T03:07:42+00:00"
   }
 ]
