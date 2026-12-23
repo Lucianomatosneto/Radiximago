@@ -1,0 +1,28 @@
+{
+  "id": "RDX-083",
+  "titulo": "Versao mostrada na Estacao parada em p186",
+  "descricao": "Teste do Luciano na tela (Chrome, 23/12, 12h02 a 12h17). VERSAO_TELAS em EstacaoTrabalho.tsx e um texto fixo que devia mudar a cada publicacao e parou em p186; a 194 mostra p186 e fez o teste duvidar da publicacao. Fazer o numero vir da propria publicacao, sem depender de alguem lembrar.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "a Estacao mostra a versao realmente publicada",
+    "sem a informacao, diz que nao sabe, em vez de mostrar numero velho"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-23T15:28:11+00:00",
+      "quem": "Acompanhamento com o Luciano 23/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
