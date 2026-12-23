@@ -44,5 +44,28 @@
       "As telas que usam toLocaleString direto seguem o fuso do navegador; conferido por leitura, não tela a tela."
     ],
     "quando": "2026-12-23T18:47:41+00:00"
+  },
+  {
+    "pr": 684,
+    "sha": "26a6f003475c89bca18239b948c4f7fce3b82bf1",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 684)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atende: nesta junção, telas em UTC e navegador em São Paulo e em Tóquio, o 'Salvo às' saiu na hora do navegador (2 de 2); o caso sem fuso reconhecido foi visto no Chrome real em 6f3fe1e1 e, aqui, no Vitest.",
+      "arquitetura": "FusoDoNavegador é um provedor do next-intl dentro do que já existia em app/layout.tsx; li o IntlProvider instalado e ele herda mensagens, formatos e cache do provedor de fora; nada repetido.",
+      "seguranca": "Li o diff inteiro: só telas, testes e texto; não há acesso novo nem dado enviado, e o fuso fica no navegador.",
+      "desempenho": "Lido no código, sem medição: uma atualização a mais logo após a montagem e a criação de dois formatadores para conferir o fuso, sem consulta nova.",
+      "qualidade": "fusoDaqui confere se o fuso é aceito e devolve null se for recusado ou vazio, ficando o do servidor; a junção resolveu o conflito só no README, com as duas linhas mantidas e sem marca de conflito; tsc sem erros.",
+      "testes": "Nesta junção: Vitest 43 de 43 (fuso e Topbar) e bancada 8 de 8 (hora e reabrir); que os testes falham sem a mudança foi provado em 669d7c4b e 6f3fe1e1 e não repetido, pois o código do PR é idêntico.",
+      "regressoes": "Fora do README, a diferença do PR contra a base é idêntica à de 6f3fe1e1 (mesmo patch-id); a base trouxe só a RDX-081 (Topbar), e os testes dela passam junto com este PR; a troca de idioma foi testada em 669d7c4b e não repetida."
+    },
+    "achados": [
+      "Limite aceito: em computador sem fuso reconhecido, a hora aparece em UTC, sem aviso, como era antes do PR.",
+      "Menor, anterior ao PR: DadosPaciente.tsx calcula 'hoje' em UTC (toISOString) para o limite da data de nascimento; no Brasil, depois das 21h, aceita o dia seguinte.",
+      "Menor, anterior ao PR: prancha.py, prancha_cortes.py e segunda_opiniao.py escrevem a data pelo relógio do servidor; com ele em UTC, depois das 21h no Brasil sai o dia seguinte. Lido no código, não executado.",
+      "As telas que usam toLocaleString direto seguem o fuso do navegador; conferido por leitura, não tela a tela."
+    ],
+    "quando": "2026-12-23T19:42:23+00:00"
   }
 ]
