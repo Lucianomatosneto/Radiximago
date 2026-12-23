@@ -2850,6 +2850,9 @@
     }
   },
   "Segmentacao": {
+    "criandoEstrutura": "Creando la estructura… Espere para pintar.",
+    "escolhaParaPintar": "Elija al lado la estructura que quiere pintar.",
+    "salvamento": {"titulo": "Estado del guardado", "salvando": "Guardando…", "salvo": "Guardado", "erro": "No se guardó."},
     "pendente": {
       "titulo": "Pintura no guardada",
       "recuperada": "{n, plural, one {Se recuperó una pintura que no se había guardado.} other {Se recuperaron # pinturas que no se habían guardado.}}",

@@ -2850,6 +2850,9 @@
     }
   },
   "Segmentacao": {
+    "criandoEstrutura": "Création de la structure… Patientez avant de peindre.",
+    "escolhaParaPintar": "Choisissez à côté la structure à peindre.",
+    "salvamento": {"titulo": "État de l’enregistrement", "salvando": "Enregistrement…", "salvo": "Enregistré", "erro": "Non enregistré."},
     "pendente": {
       "titulo": "Peinture non enregistrée",
       "recuperada": "{n, plural, one {Une peinture non enregistrée a été récupérée.} other {# peintures non enregistrées ont été récupérées.}}",

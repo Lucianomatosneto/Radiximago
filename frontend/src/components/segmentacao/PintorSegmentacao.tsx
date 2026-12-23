@@ -20,8 +20,8 @@ import {
   type TipoEstrutura,
 } from '../../lib/segmentacoes'
 import {
-  conferirPendentes, contadorDeSalvas, descartarGuardada, descartarPintura, estadoDaPintura, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, ultimaConfirmada,
-  type DonoPintura, type PinturaGuardada,
+  conferirPendentes, contadorDeCriadas, contadorDeSalvas, criandoEstrutura, criarComAviso, descartarGuardada, descartarPintura, estadoDaPintura, ouvirCriacao, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, ultimaConfirmada,
+  type DonoPintura, type LugarDaPintura, type PinturaGuardada,
 } from '../../lib/pinturaPendente'
 import { obterSessaoAtual } from '../../lib/sessao'
 import { agruparPorEstrutura, chaveDaEstrutura, buscarVolumeEstrutura, type VolumeEstrutura } from '../../lib/segmentacao3d'
@@ -93,6 +93,12 @@ export interface SessaoVista {
 
 const MAX_HISTORICO = 20
 const ESPERA_PARA_INSISTIR_MS = 3000
+const COR_DO_SALVAMENTO = {
+  // sobre a imagem (fundo sempre escuro): text-white, que o tema claro nao troca
+  salvando: 'border-white/40 bg-sky-700 text-white',
+  salvo: 'border-white/40 bg-emerald-700 text-white',
+  erro: 'border-amber-400 bg-amber-100 text-amber-950',
+} as const
 const SINAL_DO_ESTADO = { salvando: '…', erro: '!', salvo: '✓', nenhum: '' } as const
 const ZOOM_MAX = 8
 
@@ -232,7 +238,10 @@ function PintorSegmentacaoImpl({
   const [preenchido, setPreenchido] = useState(false)
   const [tipoNovo, setTipoNovo] = useState<TipoEstrutura>('dente')
   const [denteNovo, setDenteNovo] = useState<number | ''>(dentesFicha[0] ?? '')
-  const [criando, setCriando] = useState(false)
+  // fora do componente (RDX-061): trocar de corte e voltar nao libera a pintura
+  const aqui: LugarDaPintura = { ficha: curationId, camada: pessoal ? 'pessoal' : 'ficha', corte: corteTc && `${corteTc.plano}:${corteTc.corte}` }
+  const criando = criandoEstrutura(aqui)
+  const criadaPorMim = useRef(false)
   // PRECISÃO POR DENSIDADE (HU) — 21/12/2026, opção A: a faixa refina o VOLUME
   // no cálculo (a pintura não muda). Grava limiar_min/limiar_max na estrutura.
   const [limMin, setLimMin] = useState('')
@@ -271,12 +280,24 @@ function PintorSegmentacaoImpl({
   const confirmadas = useRef(new Map<number, string>())
   const versoes = useRef(new Map<number, string | null>())
   const contadorNaCarga = useRef(0)
+  // o painel rola: sem isto, a falha podia ficar abaixo da parte visivel
+  const erroRef = useRef<HTMLParagraphElement>(null)
+  useEffect(() => { if (erro) erroRef.current?.scrollIntoView?.({ block: 'nearest' }) }, [erro])
   const [, redesenhar] = useReducer((n: number) => n + 1, 0)
   useEffect(() => ouvirPintura(redesenhar), [])
   useEffect(() => ouvirMudouNoServidor(recarregar), [])
+  // terminou uma criacao comecada antes de o pintor ser remontado: seleciona a nova, ou diz que falhou
+  useEffect(() => ouvirCriacao(aqui, (fim) => {
+    if (criadaPorMim.current) return
+    if ('erro' in fim) { setErro(fim.erro); return }
+    setAtivoId(fim.id)
+    recarregar()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [aqui.ficha, aqui.camada, aqui.corte])
   const [conflitos, setConflitos] = useState<(PinturaGuardada & { nome: string })[]>([])
   // recarregando depois de uma escolha: pintar agora seria sobre a versao velha
   const travado = useRef(false)
+  const jaAbriu = useRef(false)
   const recarregarAoSoltar = useRef(false)
   const soltarSaida = useRef<(() => void) | null>(null)
   useEffect(() => () => soltarSaida.current?.(), [])
@@ -469,6 +490,7 @@ function PintorSegmentacaoImpl({
       const d: DonoPintura = { usuario: sessao.sessao.id, ficha: curationId, camada: pessoal ? 'pessoal' : 'ficha' }
       for (;;) {
         const antes = contadorDeSalvas()
+        const criadasAntes = contadorDeCriadas()
         const pedidaEm = Date.now()
         const todas = await apiSeg.listar(curationId)
         // o que ficou sem confirmacao da ultima vez (RDX-059)
@@ -480,8 +502,8 @@ function PintorSegmentacaoImpl({
         for (const s of todas) s.mascara = recuperar.find((r) => r.id === s.id)?.mascara ?? pinturaNaFila({ ...d, id: s.id }) ?? s.mascara
         for (const s of itens) prontas.set(s.id, await decodificar(s.mascara, w, h))
         if (cancelado) return
-        // um traco foi confirmado enquanto a lista vinha: ela pode ser de antes dele
-        if (contadorDeSalvas() !== antes) continue
+        // um traco foi confirmado, ou uma estrutura criada, enquanto a lista vinha: ela pode ser de antes disso
+        if (contadorDeSalvas() !== antes || contadorDeCriadas() !== criadasAntes) continue
         dono.current = d
         contadorNaCarga.current = antes
         doServidor.forEach((mascara, id) => confirmadas.current.set(id, mascara))
@@ -496,7 +518,17 @@ function PintorSegmentacaoImpl({
         if (planoTc) setTodasTc(todas.filter((s) => !!s.plano))
         setSegs(itens)
         itens.forEach((s) => desenhar(s.id)) // recarga: as folhas ja existem
-        setAtivoId((atual) => atual ?? itens[itens.length - 1]?.id ?? null)
+        // trocou de corte: a MESMA estrutura (pelo nome), se ela existir aqui. Se
+        // nao existir, nenhuma: escolher outra faria pintar na estrutura errada
+        const primeira = !jaAbriu.current
+        jaAbriu.current = true
+        setAtivoId((atual) => {
+          if (itens.some((s) => s.id === atual)) return atual // ha nomes repetidos: a selecionada vale
+          const antes = todas.find((s) => s.id === atual)
+          if (atual === null) return primeira ? itens[itens.length - 1]?.id ?? null : null
+          if (!antes) return null // foi apagada em outro lugar
+          return itens.find((s) => chaveDaEstrutura(s.nome) === chaveDaEstrutura(antes.nome))?.id ?? atual
+        })
         setConflitos(conflito.map((g) => ({ ...g, nome: todas.find((s) => s.id === g.id)?.nome ?? '' })))
         if (recuperar.length > 0) setAviso(t('pendente.recuperada', { n: recuperar.length }))
         recuperar.forEach((g) => void reenviar(g))
@@ -596,13 +628,17 @@ function PintorSegmentacaoImpl({
     recarregar()
   }
 
-  /** com pergunta aberta (ou recarregando), pintar perderia uma das versoes */
+  /** com pergunta aberta ou a lista a caminho, pintar perderia uma das versoes */
   function podePintar(id: number | null): id is number {
-    if (id === null || travado.current) return false
+    if (id === null || travado.current || criando || carregando) return false
     if (!conflitos.some((g) => g.id === id)) return true
     setAviso(t('pendente.escolha'))
     return false
   }
+
+  // o pior estado entre as estruturas do exame: uma falha noutro corte tambem conta
+  const estados = [...segs, ...todasTc].map((s) => estadoDaPintura({ ...dono.current, id: s.id }))
+  const salvamento = (['erro', 'salvando', 'salvo'] as const).find((e) => estados.includes(e))
 
   // ---------------------------------------------------------------- historico
   function guardarHistorico(id: number) {
@@ -1083,31 +1119,33 @@ function PintorSegmentacaoImpl({
 
   async function criar(continuarDe?: { nome: string; dente: number | null; cor: string }) {
     if (!w) return
-    setCriando(true)
+    criadaPorMim.current = true
     setErro('')
     try {
       const m = new Uint8Array(w * h)
       const nome = continuarDe?.nome ?? nomeSugerido(tipoNovo, denteNovo)
       // tomografia: a mesma estrutura em outro corte fica com a mesma cor
       const mesma = corteTc ? gruposTc.find((g) => g.chave === chaveDaEstrutura(nome)) : undefined
-      const nova = await apiSeg.criar(curationId, {
+      const nova = await criarComAviso(aqui, () => apiSeg.criar(curationId, {
         nome,
         dente: continuarDe ? continuarDe.dente : denteNovo === '' ? null : denteNovo,
         cor: continuarDe?.cor ?? mesma?.cor ?? proximaCor(segs.map((s) => s.cor)),
         mascara: pngDaMascara(m),
         ...(corteTc ? { plano: corteTc.plano, corte: corteTc.corte } : {}),
-      })
+      }))
       mascaras.current.set(nova.id, m)
       confirmadas.current.set(nova.id, nova.mascara)
       anotarVersao(nova)
-      if (corteTc) setTodasTc((lista) => [...lista, nova])
-      setSegs((lista) => [...lista, nova])
+      // a lista do servidor pode ter chegado antes, ja com ela
+      const comNova = (lista: Segmentacao[]) => [...lista.filter((s) => s.id !== nova.id), nova]
+      if (corteTc) setTodasTc(comNova)
+      setSegs(comNova)
       setAtivoId(nova.id)
       setApagar(false)
     } catch (e) {
       setErro((e as Error).message)
     } finally {
-      setCriando(false)
+      criadaPorMim.current = false
     }
   }
 
@@ -1361,7 +1399,7 @@ function PintorSegmentacaoImpl({
         )}
         {/* barra do zoom */}
         {src && tela && (
-          <div className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full border border-white/15 bg-black/60 px-1.5 py-0.5 text-[11px] text-slate-100 backdrop-blur">
+          <div className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full border border-white/15 bg-black/60 px-1.5 py-0.5 text-[11px] text-white backdrop-blur">
             <button type="button" onClick={() => aplicarZoom(zoom / 1.25)} className="px-1 hover:text-brand-hover" aria-label={t('zoomMenos')}>
               −
             </button>
@@ -1373,9 +1411,25 @@ function PintorSegmentacaoImpl({
             </button>
           </div>
         )}
-        {!ativo && !carregando && src && (
-          <p className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full bg-black/70 px-3 py-1 text-xs text-slate-200">
-            {t('crieParaPintar')}
+        {carregando && !criando && src && (
+          <p className="pointer-events-none absolute inset-x-0 top-3 z-10 mx-auto w-fit rounded-full bg-black/70 px-3 py-1 text-xs text-white">
+            {t('carregando')}
+          </p>
+        )}
+        {criando && (
+          <p role="status" className="pointer-events-none absolute inset-x-0 top-3 z-10 mx-auto w-fit rounded-full bg-sky-700 px-3 py-1 text-xs font-semibold text-white">
+            {t('criandoEstrutura')}
+          </p>
+        )}
+        {salvamento && (
+          <div role="group" aria-label={t('salvamento.titulo')} aria-live="polite" className={`absolute right-2 top-2 z-10 flex items-center gap-2 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${COR_DO_SALVAMENTO[salvamento]}`}>
+            <span>{t(`salvamento.${salvamento}`)}</span>
+            {salvamento === 'erro' && <button type="button" onClick={() => void tentarDeNovo()} className="underline">{t('pendente.tentar')}</button>}
+          </div>
+        )}
+        {!ativo && !carregando && !criando && src && (
+          <p className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full bg-black/70 px-3 py-1 text-xs text-white">
+            {t(segs.length > 0 ? 'escolhaParaPintar' : 'crieParaPintar')}
           </p>
         )}
         {aviso && (
@@ -1386,7 +1440,7 @@ function PintorSegmentacaoImpl({
       </div>
 
       {/* controles */}
-      <div className="flex w-72 shrink-0 flex-col gap-3 overflow-y-auto pr-1 text-xs">
+      <div className="flex w-72 shrink-0 flex-col gap-3 overflow-y-auto pr-1 text-xs [&>*]:shrink-0">{/* sem encolher: em janela baixa a ajuda cobria a lista (RDX-063) */}
         <section className="space-y-1.5">
           <h3 className="font-semibold text-ink">{t('novaEstrutura')}</h3>
           <div className="flex gap-1.5">
@@ -1419,7 +1473,7 @@ function PintorSegmentacaoImpl({
           <button
             type="button"
             onClick={() => criar()}
-            disabled={criando || !tam}
+            disabled={criando || carregando || !tam}
             className="w-full rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
           >
             + {t('criar', { nome: nomeSugerido(tipoNovo, denteNovo) })}
@@ -1616,7 +1670,7 @@ function PintorSegmentacaoImpl({
                       <button
                         type="button"
                         onClick={() => criar({ nome: g.nome, dente: g.dente, cor: g.cor })}
-                        disabled={criando || !tam}
+                        disabled={criando || carregando || !tam}
                         className={`${chip(false)} !px-1.5 !py-0.5 disabled:opacity-40`}
                         title={t('tres.continuarDica', { nome: g.nome })}
                         aria-label={t('tres.continuarDica', { nome: g.nome })}
@@ -1782,7 +1836,7 @@ function PintorSegmentacaoImpl({
           </div>
         ))}
         {erro && (
-          <p role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-2 py-1 text-red-700 dark:text-red-200">
+          <p ref={erroRef} role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-2 py-1 text-red-700 dark:text-red-200">
             {erro}
           </p>
         )}

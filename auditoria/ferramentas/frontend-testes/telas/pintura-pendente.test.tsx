@@ -9,7 +9,7 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PintorSegmentacao from '../../../../frontend/src/components/segmentacao/PintorSegmentacao'
-import { conferirPendentes, esquecerPendentesDaMemoria, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo } from '../../../../frontend/src/lib/pinturaPendente'
+import { conferirPendentes, desistirDaPintura, esquecerPendentesDaMemoria, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo } from '../../../../frontend/src/lib/pinturaPendente'
 import AvisoPinturaPendente from '../../../../frontend/src/components/AvisoPinturaPendente'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
@@ -770,5 +770,275 @@ describe('regras da fila', () => {
     soltar()
     soltar()
     expect(avisaAoSair()).toBe(false)
+  })
+})
+
+// RDX-061 e RDX-062 (22/12/2026), itens 3 e 4 do teste pelo navegador.
+describe('estrutura sendo criada e estado do salvamento', () => {
+  const estrutura = (id: number, nome: string, mascara = VAZIA, extra: object = {}) => ({ id, curation_id: 1, nome, dente: null, cor: '#56b4e9', largura: L, altura: A, plano: null, corte: null, mascara, atualizado_em: 'v1', ...extra })
+
+  it.each([['sem nenhuma estrutura', false], ['com outra estrutura selecionada', true]])('criação lenta, %s: avisa, não aceita traço, e depois pinta na nova', async (_caso, jaTem) => {
+    let criar = () => {}
+    const gravadas: Record<number, string> = {}
+    ligarServidor({
+      'GET /segmentacoes/ficha/1': { corpo: { itens: jaTem ? [estrutura(7, 'Osso')] : [] } },
+      'POST /segmentacoes/ficha/1': { corpo: estrutura(8, 'Dente') },
+      ...Object.fromEntries([7, 8].map((id) => [`PATCH /segmentacoes/${id}`, (p: { corpo: unknown }) => { gravadas[id] = (p.corpo as { mascara: string }).mascara; return { corpo: estrutura(id, 'x', gravadas[id]) } }])),
+    })
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') await new Promise<void>((r) => { criar = r })
+      return direto(url, init)
+    })
+    const camada = await abrir()
+    fireEvent.click(screen.getByRole('button', { name: /^\+ Criar/ }))
+    expect(screen.getByText('Criando a estrutura… Aguarde para pintar.')).toBeTruthy()
+    pincelada(camada, 5, 5)
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true })
+    await agir()
+    expect(gravadas).toEqual({})
+    await act(async () => criar())
+    await agir()
+    expect(screen.queryByText(/Criando a estrutura/)).toBeNull()
+    pincelada(camada, 20, 5)
+    await waitFor(() => expect(gravadas[8]).toBeTruthy())
+    expect(pintou(20, 5, gravadas[8])).toBe(true)
+    expect(pintou(5, 5, gravadas[8])).toBe(false)
+    expect(gravadas[7]).toBeUndefined()
+  })
+
+  it('perto da imagem: Salvando…, Salvo, e na falha o botão que tenta de novo', async () => {
+    ligarServidor()
+    const camada = await abrir()
+    const estado = () => screen.queryByRole('group', { name: 'Estado do salvamento' })?.textContent ?? null
+    expect(estado()).toBeNull()
+    lenta = true
+    pincelada(camada, 5, 5)
+    expect(estado()).toBe('Salvando…')
+    // fica na area da imagem, e nao no painel que rola
+    expect(screen.getByRole('group', { name: 'Estado do salvamento' }).parentElement).toBe(camada.parentElement)
+    lenta = false
+    await soltarEnvios()
+    expect(estado()).toBe('Salvo')
+    falhar = 500
+    pincelada(camada, 20, 5)
+    await waitFor(() => expect(estado()).toBe('Não foi salvo.Tentar de novo'))
+    falhar = 0
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+    await waitFor(() => expect(estado()).toBe('Salvo'))
+    expect(pintou(20, 5)).toBe(true)
+  })
+
+  it('troca de corte: continua na mesma estrutura; sem ela no corte, pede para escolher em vez de mandar criar', async () => {
+    const tc = (id: number, nome: string, corte: number) => estrutura(id, nome, VAZIA, { plano: 'axial', corte })
+    ligarServidor({
+      'GET /corte': { corpo: {} },
+      'GET /segmentacoes/ficha/1': { corpo: { itens: [tc(1, 'Osso', 10), tc(2, 'Dente', 10), tc(3, 'Osso', 11), tc(4, 'Dente', 11), tc(5, 'Dente', 12)] } },
+    })
+    const noCorte = async (corte: number, ativoId: number) => {
+      cleanup()
+      montarTela(<PintorSegmentacao curationId={1} dentesFicha={[]} urlImagem="http://api.teste/corte" corteTc={{ plano: 'axial', corte }} sessaoVista={{ zoom: 1, desloc: { x: 0, y: 0 }, ferramenta: 'pincel', ativoId }} />)
+      await pronto()
+    }
+    const contagem = () => screen.queryByText(/pixels pintados/)?.textContent ?? null
+    await noCorte(11, 1) // vinha do "Osso" do corte 10
+    await waitFor(() => expect(contagem()).toMatch(/^Osso/))
+    await noCorte(12, 1) // no corte 12 nao ha "Osso"
+    await waitFor(() => expect(screen.getByText('Escolha ao lado a estrutura que você quer pintar.')).toBeTruthy())
+    expect(contagem()).toBeNull()
+    expect(screen.queryByText(/Crie uma estrutura/)).toBeNull()
+  })
+
+  const gravacoes = (ids: number[], g: number[]) => Object.fromEntries(ids.map((id) => [`PATCH /segmentacoes/${id}`, (p: { corpo: unknown }) => { g.push(id); return { corpo: estrutura(id, 'x', (p.corpo as { mascara: string }).mascara) } }]))
+
+  it('nomes repetidos: recarregar o exame mantém a estrutura selecionada', async () => {
+    const g: number[] = []
+    let cai = true
+    ligarServidor({
+      'GET /segmentacoes/ficha/1': () => ({ corpo: { itens: [estrutura(1, 'Lesão'), estrutura(2, 'Lesão')] } }),
+      ...gravacoes([1], g),
+      'PATCH /segmentacoes/2': (p) => { if (cai) return { status: 500, corpo: {} }; g.push(2); return { corpo: estrutura(2, 'x', (p.corpo as { mascara: string }).mascara) } },
+    })
+    montarTela(<AvisoPinturaPendente />)
+    const camada = await abrir()
+    pincelada(camada, 5, 5)
+    fireEvent.click(await screen.findByRole('button', { name: 'Descartar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }))
+    await agir(150)
+    cai = false
+    pincelada(camada, 20, 5)
+    await waitFor(() => expect(g).toEqual([2]))
+  })
+
+  /** tomografia com "Osso" nos cortes 10 e 11; o POST fica preso ate responder() */
+  function tomografia(g: number[], falha = false) {
+    const tc = (id: number, nome: string, corte: number) => estrutura(id, nome, VAZIA, { plano: 'axial', corte })
+    let criada = false
+    let liberar = () => {}
+    ligarServidor({
+      'GET /corte': { corpo: {} },
+      'GET /segmentacoes/ficha/1': () => ({ corpo: { itens: [...(criada ? [tc(8, 'Dente', 10)] : []), tc(1, 'Osso', 10), tc(3, 'Osso', 11)] } }),
+      'POST /segmentacoes/ficha/1': () => { if (falha) return { status: 500, corpo: { detail: 'Quebrou.' } }; criada = true; return { corpo: tc(8, 'Dente', 10) } },
+      ...gravacoes([1, 3, 8], g),
+    })
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', async (u: string, i?: RequestInit) => {
+      if (i?.method === 'POST') await new Promise<void>((r) => { liberar = r })
+      return direto(u, i)
+    })
+    let sessao = { zoom: 1, desloc: { x: 0, y: 0 }, ferramenta: 'pincel' as const, ativoId: 1 as number | null }
+    return {
+      ir: async (corte: number) => {
+        cleanup()
+        montarTela(<PintorSegmentacao curationId={1} dentesFicha={[]} urlImagem="http://api.teste/corte" corteTc={{ plano: 'axial', corte }} sessaoVista={sessao} aoMudarSessao={(s) => { sessao = s as typeof sessao }} />)
+        return pronto()
+      },
+      responder: async () => { await act(async () => liberar()); await agir(100) },
+    }
+  }
+  const clicarCriar = async () => { fireEvent.click(screen.getByRole('button', { name: /^\+ Criar/ })); await agir() }
+
+  it('trocar de corte e voltar durante a criação: continua esperando, e depois pinta na nova', async () => {
+    const g: number[] = []
+    const { ir, responder } = tomografia(g)
+    await ir(10)
+    await clicarCriar()
+    await ir(11)
+    expect(screen.queryByText(/Criando a estrutura/)).toBeNull() // no corte 11 pode pintar
+    const camada = await ir(10)
+    expect(screen.getByText(/Criando a estrutura/)).toBeTruthy()
+    pincelada(camada, 5, 5)
+    await agir()
+    expect(g).toEqual([])
+    await responder()
+    expect(screen.queryByText(/Criando a estrutura/)).toBeNull()
+    pincelada(camada, 20, 5)
+    await waitFor(() => expect(g).toEqual([8]))
+  })
+
+  it('a criação termina com a pessoa em outro corte: ao voltar, a nova está selecionada', async () => {
+    const g: number[] = []
+    const { ir, responder } = tomografia(g)
+    await ir(10)
+    await clicarCriar()
+    await ir(11)
+    await responder()
+    pincelada(await ir(10), 5, 5)
+    await waitFor(() => expect(g).toEqual([8]))
+  })
+
+  it.each(['depois', 'antes'])('a criação falha %s de voltar ao corte: a tela diz que não criou', async (quando) => {
+    const { ir, responder } = tomografia([], true)
+    await ir(10)
+    await clicarCriar()
+    await ir(11)
+    if (quando === 'antes') await responder()
+    await ir(10)
+    if (quando === 'depois') await responder()
+    expect((await screen.findByRole('alert')).textContent).toBe('Quebrou.')
+  })
+
+  it('com a lista de estruturas ainda carregando, não cria nem pinta', async () => {
+    const g: number[] = []
+    ligarServidor({ 'GET /segmentacoes/ficha/1': { corpo: { itens: [estrutura(1, 'Osso')] } }, ...gravacoes([1], g) })
+    listas = []
+    montar()
+    await waitFor(() => expect(listas).toHaveLength(1))
+    await screen.findByRole('img', { name: 'Radiografia para pintar estruturas' })
+    expect((screen.getByRole('button', { name: /^\+ Criar/ }) as HTMLButtonElement).disabled).toBe(true)
+    const presas = listas
+    listas = null
+    await act(async () => presas.forEach((f) => f()))
+    const camada = await pronto()
+    expect((screen.getByRole('button', { name: /^\+ Criar/ }) as HTMLButtonElement).disabled).toBe(false)
+    // recarrega (outra pessoa mudou) com a lista presa: o traco de agora sumiria quando ela chegasse
+    listas = []
+    await act(async () => desistirDaPintura({ usuario: 3, ficha: 1, camada: 'ficha', id: 99 }))
+    await waitFor(() => expect(listas).toHaveLength(1))
+    pincelada(camada, 5, 5)
+    await agir()
+    expect(g).toEqual([])
+    const outras = listas
+    listas = null
+    await act(async () => outras.forEach((f) => f()))
+    await agir(100)
+    pincelada(camada, 5, 5)
+    await waitFor(() => expect(g).toEqual([1]))
+  })
+
+  it.each(['antes', 'depois'])('a lista recarrega durante a criação e chega %s da resposta: a nova aparece uma vez e fica selecionada', async (quando) => {
+    const g: number[] = []
+    let criada = false
+    let responder = () => {}
+    ligarServidor({
+      'GET /segmentacoes/ficha/1': () => ({ corpo: { itens: [...(criada ? [estrutura(8, 'Dente')] : []), estrutura(1, 'Osso')] } }),
+      'POST /segmentacoes/ficha/1': () => { criada = true; return { corpo: estrutura(8, 'Dente') } },
+      ...gravacoes([1, 8], g),
+    })
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', async (u: string, i?: RequestInit) => {
+      if (i?.method !== 'POST') return direto(u, i)
+      const r = quando === 'antes' ? await direto(u, i) : null // o servidor criou, a resposta demora
+      await new Promise<void>((ok) => { responder = ok })
+      return r ?? direto(u, i)
+    })
+    const camada = await abrir()
+    fireEvent.click(screen.getByRole('button', { name: /^\+ Criar/ }))
+    await agir()
+    if (quando === 'depois') listas = []
+    await act(async () => desistirDaPintura({ usuario: 3, ficha: 1, camada: 'ficha', id: 99 }))
+    await agir(100)
+    await act(async () => responder())
+    await agir(100)
+    const presas = listas ?? []
+    listas = null
+    await act(async () => presas.forEach((f) => f()))
+    await agir(150)
+    expect(screen.getAllByTitle('Pintar esta estrutura')).toHaveLength(2)
+    pincelada(camada, 5, 5)
+    await waitFor(() => expect(g).toEqual([8]))
+  })
+
+  it('a estrutura selecionada foi apagada em outro lugar: não passa a pintar em outra', async () => {
+    const g: number[] = []
+    let apagada = false
+    ligarServidor({
+      'GET /segmentacoes/ficha/1': () => ({ corpo: { itens: [estrutura(1, 'Osso'), ...(apagada ? [] : [estrutura(2, 'Lesão')])] } }),
+      ...gravacoes([1], g),
+      'PATCH /segmentacoes/2': () => { apagada = true; return { status: 409, corpo: { detail: 'Mudou.' } } },
+    })
+    const camada = await abrir()
+    pincelada(camada, 5, 5)
+    await screen.findByText(/Escolha ao lado/)
+    // outra recarga antes da escolha tambem nao escolhe por ela
+    await act(async () => desistirDaPintura({ usuario: 3, ficha: 1, camada: 'ficha', id: 99 }))
+    await agir(150)
+    pincelada(camada, 20, 5)
+    await agir(150)
+    expect(g).toEqual([])
+  })
+
+  it('fechar a página durante a criação pede confirmação', async () => {
+    const { ir, responder } = tomografia([])
+    await ir(10)
+    expect(avisaAoSair()).toBe(false)
+    await clicarCriar()
+    expect(avisaAoSair()).toBe(true)
+    await responder()
+    expect(avisaAoSair()).toBe(false)
+  })
+
+  it('a criação falha: explica e volta a aceitar pintura na estrutura selecionada', async () => {
+    const g: number[] = []
+    ligarServidor({
+      'GET /segmentacoes/ficha/1': { corpo: { itens: [estrutura(7, 'Osso')] } },
+      'POST /segmentacoes/ficha/1': { status: 500, corpo: { detail: 'Quebrou.' } },
+      ...gravacoes([7], g),
+    })
+    const camada = await abrir()
+    fireEvent.click(screen.getByRole('button', { name: /^\+ Criar/ }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Quebrou.')
+    pincelada(camada, 5, 5)
+    await waitFor(() => expect(g).toEqual([7]))
   })
 })

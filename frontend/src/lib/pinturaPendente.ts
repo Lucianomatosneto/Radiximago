@@ -61,6 +61,8 @@ interface NaFila {
 const fila = new Map<string, NaFila>()
 /** o que o servidor confirmou nesta pagina; `ordem` e o contador de confirmacoes */
 const confirmadas = new Map<string, { mascara: string; versao: string | null; ordem: number }>()
+/** estruturas sendo criadas agora: o pintor e remontado a cada corte, e a criacao continua */
+const criacoes = new Set<string>()
 let salvas = 0
 let seguradas = 0
 let aba = novaAba()
@@ -155,8 +157,54 @@ export function segurarSaida(): () => void {
   }
 }
 
+export type LugarDaPintura = Pick<DonoPintura, 'ficha' | 'camada'> & { corte?: string }
+const lugar = (l: LugarDaPintura) => `${l.camada}:${l.ficha}:${l.corte ?? ''}`
+export const criandoEstrutura = (l: LugarDaPintura) => criacoes.has(lugar(l))
+type FimDaCriacao = { id: number } | { erro: string }
+const ouvintesCriada = new Map<string, Set<(fim: FimDaCriacao) => void>>()
+/** terminaram sem ninguem naquele lugar para saber: avisa quem abrir */
+const terminadas = new Map<string, FimDaCriacao>()
+let criadas = 0
+/** avisa quando termina uma criacao neste lugar, mesmo que ja tenha terminado enquanto ele estava fechado */
+export function ouvirCriacao(l: LugarDaPintura, f: (fim: FimDaCriacao) => void): () => void {
+  const onde = lugar(l)
+  const aqui = ouvintesCriada.get(onde) ?? new Set()
+  ouvintesCriada.set(onde, aqui.add(f))
+  const fim = terminadas.get(onde)
+  terminadas.delete(onde)
+  if (fim) f(fim)
+  return () => {
+    aqui.delete(f)
+    if (aqui.size === 0 && ouvintesCriada.get(onde) === aqui) ouvintesCriada.delete(onde)
+  }
+}
+export async function criarComAviso(l: LugarDaPintura, criar: () => Promise<Segmentacao>): Promise<Segmentacao> {
+  const onde = lugar(l)
+  criacoes.add(onde)
+  terminadas.delete(onde)
+  const soltar = segurarSaida()
+  let fim: FimDaCriacao | undefined
+  try {
+    const nova = await criar()
+    criadas += 1
+    fim = { id: nova.id }
+    return nova
+  } catch (e) {
+    fim = { erro: (e as Error).message }
+    throw e
+  } finally {
+    criacoes.delete(onde)
+    soltar()
+    const quem = ouvintesCriada.get(onde)
+    if (fim && quem) for (const f of [...quem]) f(fim)
+    else if (fim) terminadas.set(onde, fim)
+  }
+}
+
 /** muda a cada confirmacao: uma lista pedida antes disso pode estar velha */
 export const contadorDeSalvas = () => salvas
+/** o mesmo, para estrutura criada */
+export const contadorDeCriadas = () => criadas
 
 export function estadoDaPintura(d: Estrutura): 'salvando' | 'salvo' | 'erro' | null {
   const item = fila.get(chaveDe(d))
@@ -323,6 +371,8 @@ export async function conferirPendentes(
 export function esquecerPendentesDaMemoria() {
   fila.clear()
   confirmadas.clear()
+  criacoes.clear()
+  terminadas.clear()
   semEspaco.clear()
   seguradas = 0
   aba = novaAba()

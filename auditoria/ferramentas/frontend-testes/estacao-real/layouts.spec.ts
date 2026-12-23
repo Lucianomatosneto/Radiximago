@@ -45,8 +45,11 @@ async function deformados(page: Page): Promise<string[]> {
   return problemas
 }
 
+// Sem placa de video, um servidor lento pode ficar segundos so desenhando: ai a
+// propria medicao espera. O prazo e folgado; a exigencia continua a mesma.
+const PRAZO = { timeout: 40_000 }
 const conferir = (page: Page, momento: string) =>
-  expect.poll(() => deformados(page), { message: momento, timeout: 8_000 }).toEqual([])
+  expect.poll(() => deformados(page), { message: momento, ...PRAZO }).toEqual([])
 
 test.beforeEach(async ({ page }) => {
   await abrir(page)
@@ -69,7 +72,7 @@ test('N1-02: Panorâmica e volta ao 2 × 2 não deformam o sagital e o coronal',
 })
 
 test('N1-02: nenhuma troca de layout ou de painel deforma a imagem', async ({ page }) => {
-  test.setTimeout(240_000)
+  test.setTimeout(480_000)
   for (const de of LAYOUTS) {
     for (const para of LAYOUTS) {
       if (de === para) continue
@@ -92,14 +95,14 @@ test('N1-02: o zoom escolhido vale em relação ao quadro e volta igual depois d
   // aproxima o axial 1 passo pelo botao do quadro
   await page.locator('[data-plano="axial"]').hover()
   await page.locator('[data-plano="axial"]').getByRole('button', { name: 'Aproximar (zoom +)' }).click()
-  await expect.poll(largura).toBeGreaterThan(original + 5)
+  await expect.poll(largura, PRAZO).toBeGreaterThan(original + 5)
   const [ampliada, escolhido] = [await largura(), await zoom()]
   expect(Number(escolhido)).toBeGreaterThan(100)
   await layout(page, LAYOUTS[2])
   await conferir(page, 'com zoom, em tres colunas')
   expect(await zoom()).toBe(escolhido)
   await layout(page, DOIS_POR_DOIS)
-  await expect.poll(async () => Math.abs((await largura()) - ampliada)).toBeLessThan(3)
+  await expect.poll(async () => Math.abs((await largura()) - ampliada), PRAZO).toBeLessThan(3)
   expect(await zoom()).toBe(escolhido)
 })
 
