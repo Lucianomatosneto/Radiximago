@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 682,
+    "sha": "d6fa387fde7cd87731a9df78271129200dd31c5a",
+    "autor": "Rodada Workstation 2026-12-23 04h",
+    "revisor": "Agente revisor separado (PR 682)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "O curador escolhe, troca e desfaz a reconstrução que abre (rota PUT e botão). Sem escolha, uma curva errada mais nova perde para uma em arco (teste do servidor). O critério está em padrao.py e em REGRAS_DE_NEGOCIO.md, como ordem de abrir e não avaliação clínica. Exceções nos achados 1 e 2.",
+      "arquitetura": "Regra isolada em reconstrucao/padrao.py, usada só pelo servidor; a tela obedece a abre_primeiro. Migração só acrescenta coluna e índice; ida, volta e ida executadas com 6 linhas em 2 exames: demais colunas conferidas idênticas, e a volta perde só a escolha. Executado na ponta 9ec77a65; a migração não mudou desde então. Na ponta nova rodei só a ida.",
+      "seguranca": "Permissão conferida no servidor: estudante 403, sem login 401, reconstrução de outro exame 404, ficha não aprovada 404 (testes executados de novo na ponta nova). A escolha fica na auditoria, só com o número. A lista não expõe os pontos nem quem gerou.",
+      "desempenho": "Lido no código: nenhuma consulta a mais na lista e conta sobre no máximo 60 pontos por reconstrução. Não foi medido tempo.",
+      "qualidade": "Na ponta nova: 30 rodadas de 3 escolhas simultâneas, sempre uma só padrão, sem erro. Com duas sessões reais, quem desfaz com leitura velha espera a trava e não apaga a escolha nova do outro curador. O que não muda nada não gera registro na auditoria. Falha ao gravar avisa na tela; textos lidos nos 4 idiomas.",
+      "testes": "Na ponta nova, 46 testes pertinentes do servidor passaram, e minhas 3 provas (limpeza, desfazer com leitura velha, corrida) também. Sem a conferência depois da trava, 2 testes falham; sem a proteção na limpeza, 1 falha. Os 227 testes de tela e o tsc passaram na ponta 9ec77a65 e não foram repetidos: nada em frontend/ mudou. Suíte completa e bancada do visualizador não executadas por este revisor; no GitHub ainda estavam em andamento na consulta.",
+      "regressoes": "A lista segue da mais nova para a mais antiga e a numeração da tela não muda (teste). O estudante recebe a mesma abre_primeiro do curador (teste). A limpeza mantém a escolhida e continua apagando as outras repetidas (reproduzido). Junta sem conflito com redesign-ui."
+    },
+    "achados": [
+      "1. Canal marcado vence a forma da curva: sem escolha, uma curva errada com canal abre antes de uma certa sem canal. É proposital, testado e documentado, mas é exceção ao critério da tarefa; a confirmação do Luciano está pendente no README da workstation.",
+      "2. parece_arcada recusa meia arcada (linha média ao ramo), trecho posterior e ferradura com pontas que fecham cerca de 30 graus ou mais de cada lado. Aceita completa, inclinada, assimétrica, anterior, 60 pontos com ruído e os dois sentidos. O efeito é só na ordem: se nenhuma for aceita, abre a mais recente, mesmo errada. Também aceita arco bem formado no lugar errado, pois só olha a forma. A escolha do curador resolve.",
+      "Resolvidos nesta ponta: a limpeza de panorâmicas repetidas apagava a escolhida; desfazer podia apagar a escolha nova de outro curador."
+    ],
+    "quando": "2026-12-23T17:49:44+00:00"
+  }
+]
