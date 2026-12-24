@@ -22,5 +22,27 @@
       "Medio: Espaco, Enter e setas com foco no corpo deixam de chegar a voz e a barra da Curadoria."
     ],
     "quando": "2026-12-24T18:04:04+00:00"
+  },
+  {
+    "pr": 709,
+    "sha": "9b675a4d0b30d7660ae7231ece867d468f8441e2",
+    "autor": "Rodada Radix 2026-12-24 06h",
+    "revisor": "Agente revisor do PR 709 (nao escreveu o codigo)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Apos fechar o 3D no X, setas e Ctrl+Z param ate novo clique.",
+      "arquitetura": "Escopo coerente.",
+      "seguranca": "Sem achado; so telas.",
+      "desempenho": "Sem achado.",
+      "qualidade": "Achados 1, 2, 3 e 5 corrigidos; um defeito novo em mexeuAqui.",
+      "testes": "2694 de tela e 15 da bancada passaram; faltava fechar a janela com o mouse.",
+      "regressoes": "O teclado funcionava nesse caso no 46740c71."
+    },
+    "achados": [
+      "REPROVA: clicar no X do 3D deixa a Pintura sem teclado.",
+      "Ja existia: janela 3D invisivel com a Estacao em tela cheia (RDX-127).",
+      "Menor: janela nao modal (aula guiada) tambem cala os atalhos."
+    ],
+    "quando": "2026-12-24T18:23:54+00:00"
   }
 ]
