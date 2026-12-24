@@ -22,5 +22,28 @@
       "Menor, pela leitura: a area so e conferida no fim de abrir()."
     ],
     "quando": "2026-12-24T13:20:10+00:00"
+  },
+  {
+    "pr": 696,
+    "sha": "ef0b688c779cfbce9f84eca25eb56824e36cb5fe",
+    "autor": "Rodada Radix 2026-12-24 06h",
+    "revisor": "Agente revisor do PR 696 (nao escreveu o codigo)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Caminho do relatorio com teste, e ha aviso na Estacao e no 2D; mas a placa que para durante a carga faz a Estacao reabrir sozinha.",
+      "arquitetura": "O motivo sai da cena e a tela decide.",
+      "seguranca": "Nenhum dado, permissao ou segredo.",
+      "desempenho": "Nenhuma area presa; no maximo 1 por vez.",
+      "qualidade": "Falta conferirArea respeitar o motivo ja informado; o erro do 2D aparece sobre a imagem congelada.",
+      "testes": "378 de tela e motor, tipos e 9 da bancada. Nenhum cobre a placa que para no meio da carga.",
+      "regressoes": "Sem erro falso: grade com 3 imagens, 6 trocas seguidas e Estacao para o visualizador 3 vezes."
+    },
+    "achados": [
+      "REPROVA 1: 'parou' vira 'recusou' no fim da carga, e a Estacao reabre sozinha.",
+      "Medio: erro do 2D sem fundo, com a barra de cortes ativa e a imagem errada visivel.",
+      "Menor, pela leitura: queda enquanto a primeira imagem do 2D baixa nao gera aviso.",
+      "Menor: o teste de 20 voltas nao confere o console."
+    ],
+    "quando": "2026-12-24T13:46:30+00:00"
   }
 ]
