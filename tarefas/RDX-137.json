@@ -1,0 +1,27 @@
+{
+  "id": "RDX-137",
+  "titulo": "Selo 'Salvo as' nao atualiza depois de aceitar a semente em 3D",
+  "descricao": "Relatorio do Luciano de 24/12 (19h53 a 20h03), v199 (6fcab422), conta de teste de curador, exame 2411 (400 cortes), Intel Iris Xe. Nova tela, modo Segmentar. Depois de Aceitar a semente em 3D, as 20:00, o selo continuou em 'Salvo as 19:55' (hora do ultimo traco de pincel). O dente estava gravado e continuou depois do F5: o erro e so do selo.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "depois de Aceitar e de Desfazer a semente em 3D, o selo mostra a hora dessa gravacao; se a gravacao falhar, mostra a falha"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T23:12:20+00:00",
+      "quem": "Acompanhamento com o Luciano 24/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
