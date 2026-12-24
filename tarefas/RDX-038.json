@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-012",
     "RDX-023"
@@ -14,7 +14,7 @@
     "desligada por padrao; ligada, os 6 modos existem e a imagem ocupa 65% ou mais em 1278x987"
   ],
   "responsavel": "Rodada Radix 2026-12-23 23h",
-  "reservada_em": "2026-12-24T02:40:59+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -35,6 +35,11 @@
       "quando": "2026-12-24T02:40:59+00:00",
       "quem": "Rodada Radix 2026-12-23 23h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-24T02:55:30+00:00",
+      "quem": "Rodada Radix 2026-12-23 23h",
+      "o_que": "em_testes: telas 2612 passaram; bancada: nova-tela e layouts 5 de 5; proximo: PR e revisao"
     }
   ]
 }
