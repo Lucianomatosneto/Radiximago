@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "10 reaberturas seguidas, sem recarregar, mostram os 3 planos e o 3D na bancada, com o numero de areas WebGL criadas e perdidas medido e sem crescer",
@@ -13,7 +13,7 @@
     "so declarar resolvido depois do teste no computador do Luciano"
   ],
   "responsavel": "Rodada Radix 2026-12-24 21h",
-  "reservada_em": "2026-12-24T22:53:43+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -34,6 +34,11 @@
       "quando": "2026-12-24T22:53:43+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-24T23:29:00+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "em_testes: Motores reaproveitados: em 10 voltas, areas pedidas de 20 para 0 e derrubadas de 20 para 0. Proxima acao: resto da bancada, revisao separada"
     }
   ]
 }
