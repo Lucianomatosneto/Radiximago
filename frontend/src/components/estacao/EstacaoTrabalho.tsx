@@ -1681,13 +1681,14 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                   aria-label={t('quadro.barraCortes', { plano: t(`plano.${p}`) })}
                   title={t('quadro.barraCortes', { plano: t(`plano.${p}`) })}
                   data-barra-cortes={p}
-                  className="absolute right-1 top-8 bottom-8 z-20 w-3 cursor-pointer accent-sky-400"
+                  className="absolute right-1 top-16 bottom-8 z-20 w-3 cursor-pointer accent-sky-400"
                   style={{ writingMode: 'vertical-lr', direction: 'rtl' }}
                 />
               )}
               {/* CINE (16/12/2026): "play" que passa os cortes deste plano
-                  automaticamente (loop). Um plano por vez. Fica no canto superior
-                  direito, acima da barra de rolagem. */}
+                  automaticamente (loop). Um plano por vez. Fica entre os
+                  controles do quadro e a barra de rolagem: no canto, cobria o de
+                  ampliar (RDX-098). */}
               {!ehMini && p !== 'tresD' && i && i.total > 1 && (
                 <button
                   type="button"
@@ -1696,7 +1697,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                   title={cinePlano === p ? t('quadro.cinePausar') : t('quadro.cinePassar', { plano: t(`plano.${p}`) })}
                   aria-label={cinePlano === p ? t('quadro.cinePausar') : t('quadro.cinePassar', { plano: t(`plano.${p}`) })}
                   data-cine={p}
-                  className={`absolute right-1 top-1 z-20 rounded p-1 ${cinePlano === p ? 'bg-sky-500 text-white' : 'bg-black/60 text-sky-200 hover:bg-black/80'}`}
+                  className={`absolute right-1 top-9 z-20 rounded p-1 ${cinePlano === p ? 'bg-sky-500 text-white' : 'bg-black/60 text-sky-200 hover:bg-black/80'}`}
                 >
                   {cinePlano === p ? <Pause aria-hidden="true" className="h-3.5 w-3.5" /> : <Play aria-hidden="true" className="h-3.5 w-3.5" />}
                 </button>
@@ -1777,8 +1778,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               <div
                 role="toolbar"
                 aria-label={t('controlesQuadro', { plano: t(`plano.${p}`) })}
-                // RDX-098: o botao de passar os cortes ocupa o canto; cobria o de ampliar
-                className={`absolute top-2 z-10 flex items-center gap-0.5 rounded-lg bg-black/55 p-0.5 text-slate-300 opacity-70 backdrop-blur-sm transition hover:opacity-100 focus-within:opacity-100 ${p !== 'tresD' && i && i.total > 1 ? 'right-8' : 'right-2'}`}
+                className="absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-lg bg-black/55 p-0.5 text-slate-300 opacity-70 backdrop-blur-sm transition hover:opacity-100 focus-within:opacity-100"
               >
                 <BotaoQuadro rotulo={t('quadro.aproximar')} onClick={() => cena.current?.zoomPasso(p, 1.25)}><ZoomIn aria-hidden="true" className="h-3.5 w-3.5" /></BotaoQuadro>
                 <BotaoQuadro rotulo={t('quadro.afastar')} onClick={() => cena.current?.zoomPasso(p, 0.8)}><ZoomOut aria-hidden="true" className="h-3.5 w-3.5" /></BotaoQuadro>

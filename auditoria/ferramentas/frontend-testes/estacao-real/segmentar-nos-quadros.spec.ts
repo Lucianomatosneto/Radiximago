@@ -3,7 +3,7 @@
 // ao servidor no lugar da esfera, nos tres planos, em qualquer zoom e tamanho.
 import { deflateSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
-import { CALIBRADO, foto, irParaCorte, medir, pontosClaros, type Plano } from './apoio'
+import { abrir, CALIBRADO, foto, irParaCorte, medir, pontosClaros, type Plano } from './apoio'
 import { abrirImagemSalva, responder } from './simular'
 
 test.use({ actionTimeout: 60_000, viewport: { width: 1278, height: 987 } })
@@ -143,6 +143,23 @@ test('RDX-089 e RDX-098: por cima de outra tela, os quadros usam a altura toda; 
     await expect(cine).toHaveAttribute('aria-pressed', 'true')
     await cine.click()
   }
+})
+
+test('RDX-098: em quadro estreito, os controles não cobrem a letra de orientação, o nome do plano nem um ao outro', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await abrir(page)
+  await page.keyboard.press('3') // tres colunas: quadros de uns 290 pontos
+  await expect.poll(async () => (await quadro(page, 'axial').boundingBox())!.width).toBeLessThan(320)
+  for (const p of ['axial', 'sagital', 'coronal'] as const) {
+    const cruzam = await quadro(page, p).evaluate((q) => {
+      const caixas = Object.entries({
+        controles: '[role="toolbar"]', letra: 'span.left-1\\/2[class*="top-1.5"]', nome: 'div[class*="left-2"][class*="top-2"]', passar: '[data-cine]', barra: '[data-barra-cortes]',
+      }).map(([nome, onde]) => ({ nome, r: q.querySelector(onde)!.getBoundingClientRect() }))
+      return caixas.flatMap((a, i) => caixas.slice(i + 1).filter((b) => a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom && b.r.top < a.r.bottom).map((b) => `${a.nome} x ${b.nome}`))
+    })
+    expect(cruzam, p).toEqual([])
+  }
+  await foto(page, 'rdx-098-estreito')
 })
 
 test('RDX-040: pintar nos três planos, sem sair dos quadros, com o mesmo corte, zoom e janela', async ({ page }) => {
