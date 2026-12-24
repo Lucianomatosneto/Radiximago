@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "10 reaberturas seguidas com os 3 planos e o 3D, sem 'context lost' no console; se o Chrome bloquear, o aviso continua e diz o que fazer"
@@ -37,6 +37,11 @@
       "quando": "2026-12-24T17:26:09+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "em_testes: PR 708 aberto; telas 2692; bancada local passou; 1a revisao (sem commit) reprovou, corrigido"
+    },
+    {
+      "quando": "2026-12-24T17:26:11+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "em_revisao: PR 708 com o revisor"
     }
   ]
 }
