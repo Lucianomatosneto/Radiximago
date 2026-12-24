@@ -5,13 +5,13 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "clique manual abre a tela cheia; se o navegador recusar, ha aviso"
   ],
   "responsavel": "Rodada Radix 2026-12-24 06h",
-  "reservada_em": "2026-12-24T20:28:00+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -32,6 +32,11 @@
       "quando": "2026-12-24T20:28:00+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-24T20:28:02+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "em_testes: PR 710, sha d7e13b21"
     }
   ]
 }
