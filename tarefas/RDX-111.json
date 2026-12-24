@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "10 reaberturas seguidas com os 3 planos e o 3D, sem 'context lost' no console; se o Chrome bloquear, o aviso continua e diz o que fazer"
@@ -14,8 +14,10 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
-  "evidencias": [],
+  "pr": 708,
+  "evidencias": [
+    "PR 708 integrado, sha 613fefa6, revisao separada aprovada, 7 verificacoes verdes (bancada 51 de 51)"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-24T17:26:11+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "em_revisao: PR 708 com o revisor"
+    },
+    {
+      "quando": "2026-12-24T18:24:06+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "concluida: integrado, nao publicado; falta repetir no computador do Luciano"
     }
   ]
 }
