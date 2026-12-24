@@ -48,5 +48,31 @@
       "Nao executado: Estacao embutida na Curadoria e no visualizador com motor real; leitor de tela; suite completa neste commit (roda no GitHub)."
     ],
     "quando": "2026-12-24T03:23:22+00:00"
+  },
+  {
+    "pr": 689,
+    "sha": "4192b2a65ab9e44b6221523b5f08e76e5e298bf4",
+    "autor": "Rodada Radix 2026-12-23 23h",
+    "revisor": "Revisor separado (agente) 2026-12-24",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Ja valia em 39d6a848 e nenhum codigo de tela mudou. Desligada por padrao, 6 modos e imagem em 65,2% da janela em 1278x987 no motor real. Ligar e desligar mantem corte, zoom e medida, sem baixar o exame de novo. Recolher o painel nao apaga mais a aula.",
+      "arquitetura": "A correcao troca a desmontagem do painel por hidden no mesmo aside, recurso que as secoes ja usavam. Sem dependencia nova nem uso novo do OHIF.",
+      "seguranca": "Incluir workstation_v2 na lista ASVS 14.3.3 e legitimo: a unica gravacao e a marca '1', sem dado de pessoa, exame ou sessao. A excecao da pintura pendente nao foi tocada.",
+      "desempenho": "Recolher, reabrir e trocar de tela geraram 0 pedidos ao servidor; areas de desenho ficaram em 5.",
+      "qualidade": "Mudanca pequena e comentada. Escondido, o painel sai da grade e do teclado: 70 toques em Tab nao entraram nele.",
+      "testes": "O teste antigo falha com o codigo do PR e o novo passa. Continua falhando ao gravar outro valor, mudar o nome, acrescentar segunda gravacao ou criar chave nova.",
+      "regressoes": "37 testes de test_nivel2_verificacoes.py passaram em banco descartavel; desde 39d6a848 so mudou esse arquivo, entao valem os resultados anteriores de telas e bancada."
+    },
+    "achados": [
+      "Menor: docs/SEGURANCA.md linha 209 nao cita a nova tela entre as preferencias.",
+      "Menor, ja existia: o teste compara nomes de constantes; a mesma constante gravada em outro arquivo passa.",
+      "Menor: abaixo de 65% em telas menores (63,9% em 1366x768).",
+      "Menor: em 390 px os quadros viram tiras com o painel aberto.",
+      "Menor: voltar a Reconstruir com a Panoramica nao reabre o axial sozinho.",
+      "Menor: falta teste permanente da apresentacao e do exercicio ao recolher o painel.",
+      "Nao executado: Estacao embutida na Curadoria e no visualizador com motor real; leitor de tela; suite completa neste commit (roda no GitHub)."
+    ],
+    "quando": "2026-12-24T03:36:56+00:00"
   }
 ]
