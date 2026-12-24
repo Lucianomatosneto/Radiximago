@@ -193,10 +193,10 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
         <div role="group" aria-label={t('sementes3d.previa')} className="space-y-1.5 rounded-lg border border-amber-500/50 bg-amber-500/10 p-2 text-ink">
           <p aria-live="polite">{corrigindo ? t('sementes3d.corrigindo') : t('sementes3d.resumo', { nome: previa.estrutura.nome, n: previa.cortes })}</p>
           {previa.regiao.noLimite && <p role="note" className="text-amber-800 dark:text-amber-200">{t('sementes3d.noLimite')}</p>}
-          <div className="flex gap-1.5">
-            <button type="button" onClick={() => void aceitar()} disabled={parado || corrigindo} className={principal}>{t(fase === 'gravando' ? 'salvamento.salvando' : 'sementes3d.aceitar')}</button>
-            <button type="button" onClick={() => setCorrigindo(true)} disabled={parado || corrigindo} className={botao}>{t('sementes3d.corrigir')}</button>
-            <button type="button" onClick={() => { setPrevia(null); setCorrigindo(false); setRecado(null) }} disabled={parado} className={botao}>{t('sementes.cancelar')}</button>
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" onClick={() => void aceitar()} disabled={parado || corrigindo} className={`${principal} basis-full`}>{t(fase === 'gravando' ? 'salvamento.salvando' : 'sementes3d.aceitar')}</button>
+            <button type="button" onClick={() => setCorrigindo(true)} disabled={parado || corrigindo} className={`${botao} flex-1`}>{t('sementes3d.corrigir')}</button>
+            <button type="button" onClick={() => { setPrevia(null); setCorrigindo(false); setRecado(null) }} disabled={parado} className={`${botao} flex-1`}>{t('sementes.cancelar')}</button>
           </div>
         </div>
       )}
@@ -233,8 +233,8 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
                 if (longe > CORTES_PERTO) return null
                 const [colunas, linhas] = [plano === 'sagital' ? p.exame.linhas : p.exame.colunas, plano === 'axial' ? p.exame.linhas : p.exame.cortes]
                 return (
-                  <circle key={i} data-ponto-3d={p.dentro ? 'dentro' : 'fora'} cx={((lugar.u + 0.5) * largura) / colunas} cy={((lugar.v + 0.5) * altura) / linhas} r={5 / porPonto}
-                    fill={p.dentro ? '#22c55e' : '#ef4444'} fillOpacity={longe ? 0.35 : 1} stroke="#0b1220" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+                  <circle key={i} data-ponto-3d={p.dentro ? 'dentro' : 'fora'} cx={((lugar.u + 0.5) * largura) / colunas} cy={((lugar.v + 0.5) * altura) / linhas} r={6 / porPonto}
+                    fill={p.dentro ? '#22c55e' : '#ef4444'} fillOpacity={longe ? 0.35 : 1} stroke="#ffffff" strokeWidth={1.5 / porPonto} />
                 )
               })}
             </svg>
