@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "o texto aparece inteiro nos 4 layouts em 1278 x 808"
@@ -37,6 +37,11 @@
       "quando": "2026-12-24T20:27:31+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "em_testes: PR 710, sha d7e13b21"
+    },
+    {
+      "quando": "2026-12-24T20:27:34+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "em_revisao: PR 710 aprovado na revisao; falta a bancada do GitHub"
     }
   ]
 }
