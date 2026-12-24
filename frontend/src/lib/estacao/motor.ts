@@ -19,6 +19,7 @@ import * as core from '@cornerstonejs/core'
 import * as tools from '@cornerstonejs/tools'
 import { criarLinhasRadix } from './linhas'
 import { cabecalhosCorte } from './cabecalhos'
+import { ouvirPintura, usoDaPintura } from '../pinturaPendente'
 import dicomImageLoader from '@cornerstonejs/dicom-image-loader'
 import { registerDefaultProviders } from '@cornerstonejs/metadata'
 
@@ -47,6 +48,32 @@ export type NomeFerramenta = keyof typeof FERRAMENTAS
 
 /** cortes pedidos ao servidor ao mesmo tempo (fila do carregamento) */
 export const PEDIDOS_SIMULTANEOS = 16
+/**
+ * A PINTURA PASSA NA FRENTE (RDX-065, 24/12/2026). A resposta do salvamento sai
+ * pela mesma internet dos cortes, atras dos que ja foram pedidos: com 16 por vez,
+ * cada ida e volta levava uns 6 s na bancada. Com a pintura aberta sao menos cortes por
+ * vez; com um salvamento a caminho, um so. Nunca zero: se o salvamento travar, a
+ * carga continua.
+ */
+export const PEDIDOS_COM_PINTURA = { aberta: 4, salvando: 1 } as const
+/** trocar de corte remonta o pintor, e um traco vem logo atras do outro: so volta a pedir mais depois disto */
+const ESPERA_PARA_SOLTAR_MS = 500
+let limiteAtual = PEDIDOS_SIMULTANEOS
+let soltar: ReturnType<typeof setTimeout> | undefined
+function limitarPedidos(n: number) {
+  limiteAtual = n
+  const R = core.Enums.RequestType as unknown as Record<string, string>
+  core.imageLoadPoolManager.setMaxSimultaneousRequests(R.Thumbnail as never, n)
+  core.imageLoadPoolManager.setMaxSimultaneousRequests(R.Prefetch as never, n)
+}
+function darAVezAPintura() {
+  clearTimeout(soltar)
+  const uso = usoDaPintura()
+  const n = uso ? PEDIDOS_COM_PINTURA[uso] : PEDIDOS_SIMULTANEOS
+  if (n < limiteAtual) limitarPedidos(n)
+  // ha sempre um corte a caminho: ao chegar, ele puxa os outros
+  else if (n > limiteAtual) soltar = setTimeout(() => limitarPedidos(n), ESPERA_PARA_SOLTAR_MS)
+}
 
 export function iniciarMotor(): Promise<void> {
   if (pronto) return pronto
@@ -76,9 +103,9 @@ export function iniciarMotor(): Promise<void> {
     // com 150 ms por corte, a tomografia de teste levava ~100 s; em fila,
     // ~15 s. Na rede local, o mesmo tempo de antes (8, 16 ou 32 por vez deram
     // o mesmo resultado).
-    const R = core.Enums.RequestType as unknown as Record<string, string>
-    core.imageLoadPoolManager.setMaxSimultaneousRequests(R.Thumbnail as never, PEDIDOS_SIMULTANEOS)
-    core.imageLoadPoolManager.setMaxSimultaneousRequests(R.Prefetch as never, PEDIDOS_SIMULTANEOS)
+    limitarPedidos(PEDIDOS_SIMULTANEOS)
+    ouvirPintura(darAVezAPintura)
+    darAVezAPintura()
     await tools.init()
     // as Linhas do Radix (bolinhas sempre visiveis e alvo maior, linhas.ts)
     // entram no lugar das do motor, com o mesmo nome

@@ -48,6 +48,7 @@ vi.mock('@cornerstonejs/tools', () => {
 vi.mock('@cornerstonejs/dicom-image-loader', () => ({ default: { init: falso.initLoader } }))
 vi.mock('@cornerstonejs/metadata', () => ({ registerDefaultProviders: falso.providers }))
 
+import { criarComAviso, pintorAberto, salvarPintura } from '../../../../frontend/src/lib/pinturaPendente'
 import { FERRAMENTAS, PEDIDOS_SIMULTANEOS, destruirMotor, navegadorDesenha, semAreaDeDesenho, iniciarMotor } from '../../../../frontend/src/lib/estacao/motor'
 
 it('liga o motor uma vez, sem reduzir o volume, e registra as ferramentas', async () => {
@@ -119,5 +120,49 @@ it('conferir se o navegador voltou a desenhar não deixa área presa', () => {
     expect(navegadorDesenha()).toBe(false)
   } finally {
     vi.unstubAllGlobals()
+  }
+})
+
+it('RDX-065: com a pintura aberta os cortes cedem a internet, e mais ainda durante o salvamento', async () => {
+  await iniciarMotor()
+  vi.useFakeTimers()
+  vi.stubGlobal('window', { addEventListener: () => undefined, removeEventListener: () => undefined })
+  try {
+    const limite = () => falso.limite.mock.calls.filter(([tipo]) => tipo === 'prefetch').at(-1)![1]
+    const antes = falso.limite.mock.calls.length
+    const fechar = pintorAberto()
+    expect(limite()).toBe(4)
+    // trocar de corte remonta o pintor: nao pode soltar 12 pedidos no meio
+    fechar()
+    const fecharDois = pintorAberto()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(limite()).toBe(4)
+    expect(falso.limite.mock.calls.slice(antes)).not.toContainEqual(['prefetch', 16])
+
+    // o salvamento: menos na hora, e so volta depois da resposta
+    let responder!: (s: never) => void
+    const d = { usuario: 1, ficha: 2, camada: 'pessoal' as const, id: 3 }
+    const salvo = salvarPintura(d, 'm', { confirmada: null, versao: null }, () => new Promise((ok) => { responder = ok }))
+    expect(limite()).toBe(1)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(limite()).toBe(1) // nunca zero: a carga nao para
+    responder({ id: 3 } as never)
+    await salvo
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(limite()).toBe(4)
+
+    // criar a estrutura tambem passa na frente, e a falha devolve a vez
+    let falhar!: (e: Error) => void
+    const criada = criarComAviso({ ficha: 2, camada: 'pessoal' }, () => new Promise((_, nao) => { falhar = nao })).catch(() => 'falhou')
+    expect(limite()).toBe(1)
+    falhar(new Error('rede'))
+    expect(await criada).toBe('falhou')
+    fecharDois()
+    fecharDois() // repetir nao conta duas vezes
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(limite()).toBe(16)
+  } finally {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
   }
 })
