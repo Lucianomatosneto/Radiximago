@@ -475,6 +475,60 @@ def volume_da_estrutura(
     }
 
 
+class FaixaDaEstrutura(BaseModel):
+    nome: Nome
+    pessoal: bool = False
+    limiar_min: Optional[Limiar] = None
+    limiar_max: Optional[Limiar] = None
+    sem_limiar: bool = False
+
+    @model_validator(mode="after")
+    def _faixa(self):
+        if self.sem_limiar == (self.limiar_min is not None or self.limiar_max is not None):
+            raise ValueError("Informe a faixa de densidade ou sem_limiar.")
+        _validar_faixa_limiar(self.limiar_min, self.limiar_max)
+        return self
+
+
+@router.put("/ficha/{curation_id}/estrutura-limiar")
+def faixa_da_estrutura(
+    curation_id: int,
+    pedido: FaixaDaEstrutura,
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """RDX-084: grava a faixa de densidade em TODOS os cortes da estrutura e ja
+    devolve o volume. Antes a tela fazia um pedido por corte pintado e mais um para o
+    volume, e cada um esperava a internet. Ou muda em todos os cortes, ou em nenhum.
+    `volume` vem vazio quando a conta nao e possivel: a faixa fica gravada."""
+    exigir_plano_minimo(usuario, PLANO_WORKSTATION, "volumetria")
+    ficha = _ficha(db, curation_id)
+    if not _pode_ver(db, usuario, ficha):
+        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+    if not pedido.pessoal:
+        _exigir_pintor(usuario, ficha)
+    linhas = _linhas_pintura(db, ficha, pedido.nome.strip().lower(), usuario, pedido.pessoal)
+    if not linhas:
+        raise HTTPException(status_code=404, detail="Estrutura não encontrada nesta tomografia.")
+    faixa = (pedido.limiar_min, pedido.limiar_max)
+    mudaram = [s for s in linhas if (s.limiar_min, s.limiar_max) != faixa]
+    if mudaram:
+        for s in mudaram:
+            s.limiar_min, s.limiar_max = faixa
+        _registrar_auditoria(
+            db, usuario.id, "segmentacao_pessoal_alterada" if pedido.pessoal else "segmentacao_alterada", ficha.id, "sucesso",
+            f"Estrutura '{linhas[0].nome}': faixa de densidade "
+            f"{'removida' if pedido.sem_limiar else f'de {faixa[0]} a {faixa[1]}'} em {len(mudaram)} corte(s).",
+        )
+        db.commit()
+    itens = [{"id": s.id, "atualizado_em": s.atualizado_em.isoformat() if s.atualizado_em else None} for s in linhas]
+    try:
+        volume = volume_da_estrutura(curation_id, pedido.nome, True, pedido.pessoal, usuario, db)
+    except HTTPException:
+        volume = None
+    return {"itens": itens, "volume": volume}
+
+
 _PLANOS_RESLICE = ("axial", "sagital", "coronal")
 
 
