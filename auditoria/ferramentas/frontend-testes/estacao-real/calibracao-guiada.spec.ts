@@ -9,12 +9,13 @@ const cab = { 'access-control-allow-origin': 'http://127.0.0.1:3790', 'access-co
 /** mede o diametro horizontal de um objeto com a ferramenta Distancia */
 async function medirObjeto(page: Page, plano: Plano, objeto: keyof typeof TOM) {
   const c = (await medir(page, plano, objeto))!
+  const raio = c.largura / 2 + 2.5 // medir() descarta a borda suavizada do objeto
   const q = (await page.locator(`[data-plano="${plano}"] canvas`).first().boundingBox())!
   const botao = page.getByRole('navigation', { name: 'Ferramentas' }).getByRole('button', { name: /^Distância/ })
   if ((await botao.getAttribute('aria-pressed')) !== 'true') await botao.click()
-  await page.mouse.move(q.x + c.x - c.largura / 2, q.y + c.y)
+  await page.mouse.move(q.x + c.x - raio, q.y + c.y)
   await page.mouse.down()
-  await page.mouse.move(q.x + c.x + c.largura / 2, q.y + c.y, { steps: 8 })
+  await page.mouse.move(q.x + c.x + raio, q.y + c.y, { steps: 8 })
   await page.mouse.up()
   await page.waitForTimeout(600)
 }
