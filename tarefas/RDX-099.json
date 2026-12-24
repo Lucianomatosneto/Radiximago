@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "cada uma das 4 correcoes tem teste que falha sem ela",
@@ -16,8 +16,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 694,
-  "evidencias": [],
-  "proxima_acao": "registrar parecer, esperar as 7 verificacoes, integrar; depois RDX-043",
+  "evidencias": [
+    "PR 694 integrado; 7 verificacoes verdes; revisao aprovada em 4518db13; telas 2674. Fica sem teste proprio so a linha de desfezSemResposta em recusa que nao seja 409"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-24T10:43:16+00:00",
@@ -43,6 +45,11 @@
       "quando": "2026-12-24T11:04:14+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "em_revisao: PR 694 aberto, revisao pedida"
+    },
+    {
+      "quando": "2026-12-24T11:59:47+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "concluida: Integrado, nao publicado"
     }
   ]
 }
