@@ -1,0 +1,27 @@
+{
+  "id": "RDX-121",
+  "titulo": "Restaurar angulos leva o corte de volta ao centro",
+  "descricao": "Lista do Luciano de 24/12 (2a), v196, exame de 400 cortes, 1278 x 808. Item 16. Causa vista no codigo: restaurarAngulos usa resetToCenter, que recentraliza os 3 planos.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "os angulos voltam e o corte atual continua nos 3 planos"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T15:08:33+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
