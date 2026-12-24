@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 710,
+    "sha": "fe847cbab8342ef4e2c2749b69d571abb76c095a",
+    "autor": "Rodada Radix 2026-12-24 06h",
+    "revisor": "Agente revisor do PR 710 (nao escreveu o codigo)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "RDX-127 falha ao sair da tela cheia; os outros itens atendidos.",
+      "arquitetura": "Coerente com o que existe.",
+      "seguranca": "Sem achado; o campo novo segue as permissoes da mesma resposta.",
+      "desempenho": "A lista de pinturas ficou 44% a 54% mais cara para montar, com 300 mascaras.",
+      "qualidade": "Escala confere com a ferramenta Distancia (diferenca de ate 0,2%).",
+      "testes": "870 de tela, 54 de servidor e 4 da bancada passaram; faltam sair da tela cheia, falha com o menu fechado e restaurar com planos girados.",
+      "regressoes": "A falha do ZIP antes ficava visivel na barra."
+    },
+    "achados": [
+      "REPROVA 1: 3D da estrutura fica vazio ao sair da tela cheia.",
+      "REPROVA 2: falha do ZIP invisivel com o menu fechado.",
+      "Menor: o primeiro Esc fecha o menu de tras, e nao a prancha.",
+      "Menor: teste de Restaurar angulos nao gira os planos.",
+      "Menor: custo do campo pixels."
+    ],
+    "quando": "2026-12-24T19:38:19+00:00"
+  }
+]
