@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "cada uma das 4 correcoes tem teste que falha sem ela",
     "Desfazer continua disponivel quando a gravacao e confirmada num segundo clique"
   ],
   "responsavel": "Rodada Radix 2026-12-24 06h",
-  "reservada_em": "2026-12-24T11:03:56+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -33,6 +33,11 @@
       "quando": "2026-12-24T11:03:56+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-24T11:04:12+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "em_testes: ramo workstation/rdx-099-semente-3d-ajustes; telas 2671 e bancada passaram"
     }
   ]
 }
