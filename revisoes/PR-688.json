@@ -22,5 +22,27 @@
       "Observacao: nome do primeiro objeto pode ficar vazio"
     ],
     "quando": "2026-12-24T00:23:46+00:00"
+  },
+  {
+    "pr": 688,
+    "sha": "ad15d9d91b6ac869273a600de3714169c73728d5",
+    "autor": "Rodada Radix 2026-12-23 17h",
+    "revisor": "Agente revisor separado do PR 688 (2a revisao)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Reguas da radiografia sao recalculadas e a marca so sai depois da conferencia; a Estacao continua certa (motor real).",
+      "arquitetura": "acertarReguas fica onde o visor e montado e so mexe nas imagens cuja escala mudou; iniciarMotor antes dos metadados repete a ordem da Estacao.",
+      "seguranca": "Permissoes, auditoria e DICOM sem mudanca; o servidor ganhou trava no PUT e objeto medido obrigatorio.",
+      "desempenho": "Uma passada pelos cortes ao montar e pelas anotacoes so quando a escala muda.",
+      "qualidade": "O valor antigo e apagado ate o motor recalcular.",
+      "testes": "O da gravacao simultanea falha sem a trava; o da radiografia no motor real cobre o caso reprovado.",
+      "regressoes": "41 de test_calibracao e 385 de tela passaram; angulo, giro e troca de corte seguem funcionando."
+    },
+    "achados": [
+      "Observacao: Salvar calibracao fica apagado sem dizer que falta o nome do objeto",
+      "Observacao: painel mostra a ultima distancia de outro corte, na escala certa",
+      "Observacao: recusas do servidor so em portugues, ja existia"
+    ],
+    "quando": "2026-12-24T00:42:37+00:00"
   }
 ]
