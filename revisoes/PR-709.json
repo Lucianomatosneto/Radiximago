@@ -44,5 +44,25 @@
       "Menor: janela nao modal (aula guiada) tambem cala os atalhos."
     ],
     "quando": "2026-12-24T18:23:54+00:00"
+  },
+  {
+    "pr": 709,
+    "sha": "94eb40e390479c81132cbe5fe9280e1e1cc9d7f5",
+    "autor": "Rodada Radix 2026-12-24 06h",
+    "revisor": "Agente revisor do PR 709 (nao escreveu o codigo)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "O teclado vale na Pintura tambem depois de fechar o 3D no X; os outros criterios ja conferidos.",
+      "arquitetura": "Merge limpo; escopo coerente; RDX-127 separada.",
+      "seguranca": "Sem achado; so telas.",
+      "desempenho": "Sem achado.",
+      "qualidade": "Defeito da revisao anterior corrigido na causa; sem perda nem gravacao escondida nos casos testados.",
+      "testes": "2696 de tela e 12 da bancada passaram na copia do revisor; o teste do X falha sem a correcao.",
+      "regressoes": "Nenhuma encontrada que impeca."
+    },
+    "achados": [
+      "Menor: a excecao para janela nao modal nao tem teste."
+    ],
+    "quando": "2026-12-24T18:36:56+00:00"
   }
 ]
