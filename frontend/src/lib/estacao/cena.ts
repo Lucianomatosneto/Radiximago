@@ -1654,7 +1654,9 @@ export class Cena {
   private volumeAberto() {
     return core.cache.getVolume(this.volumeId) as unknown as {
       dimensions: number[]
+      spacing: number[]
       imageData?: { worldToIndex: (p: number[]) => number[]; indexToWorld: (i: number[]) => number[] }
+      voxelManager?: { getAtIndex: (i: number) => number }
     } | undefined
   }
 
@@ -1683,6 +1685,31 @@ export class Cena {
     const v = this.volumeAberto()
     if (!v?.imageData) return
     this.irPara(Array.from(v.imageData.indexToWorld([c.coluna, c.linha, this.cortesParaCima() ? c.corte : v.dimensions[2] - 1 - c.corte])))
+  }
+
+  /** SEMENTE EM 3D (RDX-042): o tamanho do exame e o espacamento em mm, na contagem do servidor */
+  tamanhoDoExame(): { exame: Tamanho3d; espacamento: [number, number, number] } | null {
+    const v = this.volumeAberto()
+    if (!v || !this.estadoVolume.carregado) return null
+    const [colunas, linhas, cortes] = v.dimensions
+    return { exame: { colunas, linhas, cortes }, espacamento: [v.spacing[0], v.spacing[1], v.spacing[2]] }
+  }
+
+  /** a densidade de cada voxel de um pedaco do exame, com os cortes de baixo para cima */
+  lerCaixa(c: Caixa3d): Float32Array | null {
+    const v = this.volumeAberto()
+    if (!v?.voxelManager) return null
+    const [colunas, linhas, cortes] = v.dimensions
+    const sobe = this.cortesParaCima()
+    const valores = new Float32Array(c.colunas * c.linhas * c.cortes)
+    let i = 0
+    for (let k = c.corte; k < c.corte + c.cortes; k++) {
+      for (let j = c.linha; j < c.linha + c.linhas; j++) {
+        const inicio = colunas * (j + linhas * (sobe ? k : cortes - 1 - k)) + c.coluna
+        for (let x = 0; x < c.colunas; x++) valores[i++] = v.voxelManager.getAtIndex(inicio + x)
+      }
+    }
+    return valores
   }
 
   /** o ultimo corte guardado no volume e o mais alto do paciente? */

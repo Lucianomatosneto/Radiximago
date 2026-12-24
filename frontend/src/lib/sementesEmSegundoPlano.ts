@@ -1,24 +1,30 @@
 import { growCut, type Mascara } from './pinturaAlgoritmos'
+import { crescer3d, type Pedido3d, type Regiao3d } from './sementes3d'
 import type { PedidoSementes } from './sementes.worker'
+
+export interface Conta<R> { pronto: Promise<R | null>; cancelar: () => void }
 
 /**
  * SEMENTES SEM TRAVAR A TELA (RDX-029, 23/12/2026). Em estrutura grande a conta
  * leva varios segundos, e a tela ficava parada. Aqui ela roda em segundo plano;
  * o resultado e o mesmo. `cancelar` interrompe na hora: a promessa devolve null.
  */
-export function crescerEmSegundoPlano(p: PedidoSementes): { pronto: Promise<Mascara | null>; cancelar: () => void } {
-  const aqui = () => growCut(p.cinza, p.w, p.h, p.sementes)
+function emSegundoPlano<P, R>(pedido: P, aqui: () => R): Conta<R> {
   let trabalhador: Worker
   try {
     trabalhador = new Worker(new URL('./sementes.worker.ts', import.meta.url))
   } catch {
     return { pronto: Promise.resolve(aqui()), cancelar: () => undefined } // navegador sem segundo plano
   }
-  let terminar: (m: Mascara | null) => void = () => undefined
-  const pronto = new Promise<Mascara | null>((ok) => { terminar = ok })
-  trabalhador.onmessage = (ev: MessageEvent<Mascara>) => terminar(ev.data)
+  let terminar: (r: R | null) => void = () => undefined
+  const pronto = new Promise<R | null>((ok) => { terminar = ok })
+  trabalhador.onmessage = (ev: MessageEvent<R>) => terminar(ev.data)
   // nao carregou (rede, bloqueio): faz aqui mesmo, como antes
   trabalhador.onerror = (ev) => { ev.preventDefault(); terminar(aqui()) }
-  trabalhador.postMessage(p)
+  trabalhador.postMessage(pedido)
   return { pronto: pronto.finally(() => trabalhador.terminate()), cancelar: () => terminar(null) }
 }
+
+export const crescerEmSegundoPlano = (p: PedidoSementes): Conta<Mascara> => emSegundoPlano(p, () => growCut(p.cinza, p.w, p.h, p.sementes))
+/** a semente em 3D (RDX-042) */
+export const crescer3dEmSegundoPlano = (p: Pedido3d): Conta<Regiao3d> => emSegundoPlano(p, () => crescer3d(p))

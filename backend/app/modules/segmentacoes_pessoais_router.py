@@ -7,6 +7,8 @@ oficial que todos veem). Reaproveita os schemas e a sanitização da curadoria.
 
 - GET    /segmentacoes-pessoais/ficha/{id}  -> as MINHAS pinturas desta imagem
 - POST   /segmentacoes-pessoais/ficha/{id}  -> cria uma pintura minha
+- POST   /segmentacoes-pessoais/ficha/{id}/lote -> a mesma estrutura em varios cortes, de uma vez
+- POST   /segmentacoes-pessoais/ficha/{id}/lote/desfazer -> volta os cortes de um lote ao que eram
 - PATCH  /segmentacoes-pessoais/{id}        -> altera uma pintura MINHA
 - DELETE /segmentacoes-pessoais/{id}        -> apaga uma pintura MINHA
 
@@ -15,8 +17,11 @@ existe). A imagem precisa estar visível para quem pinta (_pode_ver). Cada açã
 é auditada. A imagem original nunca é alterada (máscara = papel vegetal).
 """
 
+from datetime import datetime
+from typing import Annotated, Literal, Optional
+
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -32,6 +37,7 @@ from app.modules.segmentacoes import (
     mascara_para_exibir,
     pixels_pintados,
     sanitizar_mascara,
+    somar_mascaras,
 )
 from app.modules.segmentacoes_pessoais import (
     MAX_CORTES_PESSOAIS_POR_FICHA,
@@ -40,11 +46,15 @@ from app.modules.segmentacoes_pessoais import (
     minhas_neste_exame,
 )
 from app.modules.segmentacoes_router import (
+    Cor,
+    Nome,
     SegmentacaoAlteracao,
     SegmentacaoEntrada,
     _exigir_pintor,
     _ficha,
     _pode_ver,
+    _validar_cor,
+    _validar_dente,
     conferir_versao,
 )
 from app.modules.segmentacoes_versoes import guardar_versao, listar_versoes
@@ -138,6 +148,163 @@ def criar(
     db.commit()
     db.refresh(nova)
     return _saida(nova)
+
+
+# ---------------------------------------------------------------- varios cortes de uma vez
+# RDX-042 (24/12/2026): a semente em 3D pinta uma centena de cortes. Um pedido por
+# corte deixaria a estrutura pela metade se a rede caisse. Aqui ou entra tudo, ou nada.
+MascaraDoLote = Annotated[str, Field(min_length=1, max_length=400_000)]
+MAX_CARACTERES_DO_LOTE = 20_000_000
+
+
+def _limitar_total(mascaras: list[str]) -> None:
+    if sum(map(len, mascaras)) > MAX_CARACTERES_DO_LOTE:
+        raise ValueError("Pintura grande demais para gravar de uma vez.")
+
+
+class CorteDoLote(BaseModel):
+    plano: Literal["axial", "sagital", "coronal"]
+    corte: int = Field(ge=0, le=100000)
+    mascara: MascaraDoLote
+
+
+class LoteEntrada(BaseModel):
+    nome: Nome
+    dente: Optional[int] = None
+    cor: Cor
+    cortes: Annotated[list[CorteDoLote], Field(min_length=1, max_length=MAX_CORTES_PESSOAIS_POR_FICHA)]
+
+    _cor = field_validator("cor")(_validar_cor)
+    _dente = field_validator("dente")(_validar_dente)
+
+    @model_validator(mode="after")
+    def _conferir(self):
+        if len({(c.plano, c.corte) for c in self.cortes}) != len(self.cortes):
+            raise ValueError("Corte repetido.")
+        _limitar_total([c.mascara for c in self.cortes])
+        return self
+
+
+@router.post("/ficha/{curation_id}/lote", status_code=201)
+def pintar_varios_cortes(
+    curation_id: int,
+    dados: LoteEntrada,
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """SOMA a pintura a cada corte: nada do que ja estava pintado sai. Por isso
+    repetir o pedido, quando a resposta se perdeu no caminho, nao estraga nada.
+    Devolve so os cortes que mudaram, com o que havia neles, para desfazer."""
+    exigir_plano_minimo(usuario, PLANO_PAGO, "pintura")
+    ficha = _ficha(db, curation_id)
+    if not _pode_ver(db, usuario, ficha):
+        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+    nome = dados.nome.strip()
+    minhas = (
+        db.query(SegmentacaoPessoal)
+        .filter(minhas_neste_exame(ficha, usuario.id), SegmentacaoPessoal.plano.isnot(None))
+        .order_by(SegmentacaoPessoal.id)
+        .with_for_update()
+        .populate_existing()
+        .all()
+    )
+    # ha nomes repetidos em exames antigos: vale a primeira, como na tela
+    existentes: dict[tuple[str | None, int | None], SegmentacaoPessoal] = {}
+    for s in minhas:
+        if s.nome.strip().lower() == nome.lower():
+            existentes.setdefault((s.plano, s.corte), s)
+    novas = sum((c.plano, c.corte) not in existentes for c in dados.cortes)
+    if len(minhas) + novas > MAX_CORTES_PESSOAIS_POR_FICHA:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Não coube: esta pintura precisa de {novas} cortes novos, e só há lugar para "
+            f"{max(0, MAX_CORTES_PESSOAIS_POR_FICHA - len(minhas))}. O limite é de {MAX_CORTES_PESSOAIS_POR_FICHA} cortes pintados por tomografia.",
+        )
+    mudaram: list[tuple[SegmentacaoPessoal, str | None]] = []
+    for c in dados.cortes:
+        png, largura, altura = _sanitizar(c.mascara)
+        s = existentes.get((c.plano, c.corte))
+        if s is None:
+            s = SegmentacaoPessoal(
+                usuario_id=usuario.id, curation_id=ficha.id, orthanc_reference_id=ficha.orthanc_reference_id,
+                series_instance_uid=ficha.orthanc_reference.series_instance_uid,
+                nome=nome, dente=dados.dente, cor=dados.cor,
+                mascara=png, largura=largura, altura=altura, plano=c.plano, corte=c.corte,
+            )
+            db.add(s)
+            mudaram.append((s, None))
+            continue
+        try:
+            soma = somar_mascaras(s.mascara, png)
+        except MascaraInvalida as erro:
+            raise HTTPException(status_code=422, detail=f"Corte {c.corte + 1}: {erro}") from erro
+        if soma == s.mascara:
+            continue
+        mudaram.append((s, mascara_para_exibir(s.mascara)))
+        guardar_versao(db, s, soma)
+        s.mascara = soma
+    if mudaram:
+        _registrar_auditoria(
+            db, usuario.id, "segmentacao_pessoal_em_lote", ficha.id, "sucesso",
+            f"Pintura pessoal '{nome}': {len(mudaram)} cortes gravados de uma vez "
+            f"({sum(antes is None for _, antes in mudaram)} novos).",
+        )
+        db.commit()
+    return {"itens": [{"id": s.id, "versao": s.atualizado_em.isoformat(), "anterior": antes} for s, antes in mudaram]}
+
+
+class CorteADesfazer(BaseModel):
+    id: int
+    versao: datetime
+    # como o corte estava antes do lote; None = ele nasceu no lote
+    anterior: Optional[MascaraDoLote] = None
+
+
+class DesfazerLote(BaseModel):
+    itens: Annotated[list[CorteADesfazer], Field(min_length=1, max_length=MAX_CORTES_PESSOAIS_POR_FICHA)]
+
+    @model_validator(mode="after")
+    def _conferir(self):
+        _limitar_total([i.anterior or "" for i in self.itens])
+        return self
+
+
+@router.post("/ficha/{curation_id}/lote/desfazer")
+def desfazer_lote(
+    curation_id: int,
+    dados: DesfazerLote,
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """Se um dos cortes mudou depois do lote, nada e desfeito: apagaria o traco novo."""
+    exigir_plano_minimo(usuario, PLANO_PAGO, "pintura")
+    ficha = _ficha(db, curation_id)
+    if not _pode_ver(db, usuario, ficha):
+        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+    pedidos = {i.id: i for i in dados.itens}
+    linhas = (
+        db.query(SegmentacaoPessoal)
+        .filter(minhas_neste_exame(ficha, usuario.id), SegmentacaoPessoal.id.in_(pedidos))
+        .with_for_update()
+        .populate_existing()
+        .all()
+    )
+    if len(linhas) != len(pedidos) or any(s.atualizado_em != pedidos[s.id].versao for s in linhas):
+        raise HTTPException(status_code=409, detail="A pintura mudou depois. Nada foi desfeito.")
+    for s in linhas:
+        anterior = pedidos[s.id].anterior
+        if anterior is None:
+            db.delete(s)
+            continue
+        png, largura, altura = _sanitizar(anterior)
+        guardar_versao(db, s, png)
+        s.mascara, s.largura, s.altura = png, largura, altura
+    _registrar_auditoria(
+        db, usuario.id, "segmentacao_pessoal_lote_desfeito", ficha.id, "sucesso",
+        f"Pintura pessoal: {len(linhas)} cortes voltaram ao que eram antes de um lote.",
+    )
+    db.commit()
+    return {"desfeitos": len(linhas)}
 
 
 def _minha(db: Session, segmentacao_id: int, usuario: User) -> SegmentacaoPessoal:

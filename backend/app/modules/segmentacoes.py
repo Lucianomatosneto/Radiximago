@@ -21,7 +21,7 @@ import base64
 import binascii
 import io
 
-from PIL import Image
+from PIL import Image, ImageChops
 from sqlalchemy import DateTime, Float, ForeignKey, Integer, LargeBinary, String, func as sa_func
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import func
@@ -155,6 +155,14 @@ def mascara_para_exibir(png_1bit: bytes) -> str:
 def pixels_pintados(png_1bit: bytes) -> int:
     with Image.open(io.BytesIO(png_1bit)) as img:
         return img.convert("L").histogram()[255]
+
+
+def somar_mascaras(a: bytes, b: bytes) -> bytes:
+    """O que esta pintado em uma ou na outra (PNG de 1 bit, do mesmo tamanho)."""
+    with Image.open(io.BytesIO(a)) as x, Image.open(io.BytesIO(b)) as y:
+        if x.size != y.size:
+            raise MascaraInvalida("A pintura deste corte tem outro tamanho.")
+        return _png_1bit(ImageChops.lighter(x.convert("L"), y.convert("L")))
 
 
 def girar_mascara(png_1bit: bytes, graus: int) -> tuple[bytes, int, int]:
