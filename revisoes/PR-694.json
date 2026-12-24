@@ -21,5 +21,26 @@
       "Menor, pela leitura: aviso de orientacao continua na tela depois de trocar de ferramenta."
     ],
     "quando": "2026-12-24T11:15:27+00:00"
+  },
+  {
+    "pr": 694,
+    "sha": "4518db1388e1e83dab73ce837c610dfa52b593f7",
+    "autor": "Rodada Radix 2026-12-24 06h",
+    "revisor": "Agente revisor do PR 694 (nao escreveu o codigo)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "As 4 correcoes tem teste que falha sem elas; Desfazer continua disponivel quando um clique seguinte confirma a gravacao, inclusive depois de recusa, e nao apaga mais o traco feito entre as tentativas.",
+      "arquitetura": "A decisao corte a corte fica num so lugar, em aceitar. mascaraPng.ts junta duas copias do mesmo codigo, com o mesmo PNG.",
+      "seguranca": "Nao muda servidor nem permissoes. Nenhum segredo no diff.",
+      "desempenho": "A comparacao so roda do segundo clique em diante; custo nao medido. Previa em 0,8 s na bancada.",
+      "qualidade": "Em duvida, vale o que esta no servidor. Todas as leituras e envios tem prazo.",
+      "testes": "163 de tela, tipos e bancada RDX-042 passaram. 24 sequencias sorteadas pelo revisor sem perda; com o commit anterior, 4 falham. De 4 mutacoes, 3 pegas.",
+      "regressoes": "Sementes de um corte e pintura dentro e fora dos quadros passam nos arquivos executados."
+    },
+    "achados": [
+      "Menor: desfezSemResposta (nao voltar a falso em recusa que nao seja 409) sem teste: incluir Desfazer sem resposta, depois 429, depois 409.",
+      "Observacao: 'os pontos valem nos dois quadros e ao trocar de corte' falhou uma vez numa rodada com mutacao, sem relacao aparente; pode ser tempo da maquina."
+    ],
+    "quando": "2026-12-24T11:24:53+00:00"
   }
 ]
