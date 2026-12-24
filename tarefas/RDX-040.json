@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-039",
     "RDX-031"
@@ -18,8 +18,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 692,
-  "evidencias": [],
-  "proxima_acao": "registrar parecer da revisao do PR 692; corrigir e integrar",
+  "evidencias": [
+    "PR 692: 7 verificacoes verdes, revisao aprovada em 24e73bc7 (reprovada 2 vezes antes); bancada com motor real confere a posicao da pintura nos 3 planos, com folga de meio ponto nos cantos; telas 2641"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-22T20:02:36+00:00",
@@ -45,6 +47,11 @@
       "quando": "2026-12-24T06:08:05+00:00",
       "quem": "Rodada Radix 2026-12-24 02h",
       "o_que": "em_revisao: PR 692 aberto; revisao separada em andamento"
+    },
+    {
+      "quando": "2026-12-24T09:09:36+00:00",
+      "quem": "Rodada Radix 2026-12-24 02h",
+      "o_que": "concluida: integrado em redesign-ui; ajustes menores na RDX-097; botao coberto na RDX-098"
     }
   ]
 }
