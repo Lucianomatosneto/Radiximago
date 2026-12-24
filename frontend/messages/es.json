@@ -3072,7 +3072,7 @@
       "faltaFora": "Marque al menos un punto FUERA (rojo). Sin él, la estructura no tiene dónde parar.",
       "espalhados": "Los puntos cubren un área demasiado grande para el cálculo. Marque solo alrededor de la estructura.",
       "semExame": "No se pudo leer el volumen del examen. Espere a que cargue e inténtelo de nuevo.",
-      "tracoACaminho": "Hay pintura de este examen que aún no se guardó. Espere a que se guarde, o resuelva el aviso, y haga clic de nuevo.",
+      "tracoACaminho": "Hay pintura que aún no se guardó. Espere a que se guarde, o resuelva el aviso, y haga clic de nuevo.",
       "gravada": "“{nome}” guardada en {n, plural, one {# corte} other {# cortes}}. Revise los cortes y retoque con el pincel.",
       "jaEstava": "“{nome}” ya estaba pintada así. Nada cambió.",
       "desfazer": "Deshacer “{nome}” ({n, plural, one {# corte} other {# cortes}})",

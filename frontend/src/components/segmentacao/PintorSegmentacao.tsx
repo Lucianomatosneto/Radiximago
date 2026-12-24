@@ -49,6 +49,7 @@ import {
   type Mascara,
 } from '../../lib/pinturaAlgoritmos'
 import { crescerEmSegundoPlano } from '../../lib/sementesEmSegundoPlano'
+import { codificar, decodificarOuNulo } from '../../lib/mascaraPng'
 import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 import { noCorte, useComum, type EstruturaEscolhida, type PintorNoQuadro } from '../../lib/pinturaNoQuadro'
 
@@ -116,24 +117,6 @@ function hexParaRgb(cor: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
 }
 
-/** PNG da mascara -> um valor (0/1) por pixel, no tamanho pedido; null se a imagem nao abrir */
-const decodificarOuNulo = (mascara: string, largura: number, altura: number) =>
-  new Promise<Mascara | null>((ok) => {
-    const m = new Uint8Array(largura * altura)
-    const img = new Image()
-    img.onload = () => {
-      const c = document.createElement('canvas')
-      c.width = largura
-      c.height = altura
-      const ctx = c.getContext('2d', { willReadFrequently: true })!
-      ctx.drawImage(img, 0, 0, largura, altura)
-      const d = ctx.getImageData(0, 0, largura, altura).data
-      for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 127 ? 1 : 0
-      ok(m)
-    }
-    img.onerror = () => ok(null)
-    img.src = mascara
-  })
 const decodificar = async (mascara: string, largura: number, altura: number) =>
   (await decodificarOuNulo(mascara, largura, altura)) ?? new Uint8Array(largura * altura)
 
@@ -782,25 +765,7 @@ function PintorSegmentacaoImpl({
   }
 
   // ---------------------------------------------------------------- salvar
-  function pngDaMascara(m: Mascara): string {
-    const c = document.createElement('canvas')
-    c.width = w
-    c.height = h
-    // na memoria comum: na da placa de video, ler de volta para gravar pode ter de
-    // esperar por ela. Na bancada do GitHub a tela parava de 3 a 6 s aqui; com
-    // isto, 0,1 s (RDX-031; nao medido em placa de verdade)
-    const ctx = c.getContext('2d', { willReadFrequently: true })!
-    const img = ctx.createImageData(w, h)
-    for (let i = 0; i < m.length; i++) {
-      if (!m[i]) continue
-      img.data[i * 4] = 255
-      img.data[i * 4 + 1] = 255
-      img.data[i * 4 + 2] = 255
-      img.data[i * 4 + 3] = 255
-    }
-    ctx.putImageData(img, 0, 0)
-    return c.toDataURL('image/png')
-  }
+  const pngDaMascara = (m: Mascara) => codificar(m, w, h)
 
   async function acompanhar(id: number, envio: Promise<Segmentacao>) {
     try {
@@ -1951,6 +1916,7 @@ function PintorSegmentacaoImpl({
               {(em3d || quadro.sementes3d.temPrevia) && quadro.sementes3d.controles}
             </div>
           )}
+          {quadro?.sementes3d?.resultado}
           {ferramenta === 'sementes' && !no3d && (
             <div className="space-y-1.5 rounded-lg border border-brand/40 bg-brand/5 p-2">
               <div className="flex gap-1.5">

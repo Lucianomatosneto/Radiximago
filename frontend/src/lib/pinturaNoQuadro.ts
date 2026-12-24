@@ -52,6 +52,8 @@ export interface Sementes3d {
   /** a previa e os pontos num corte, do tamanho da mascara */
   camada: (v: { plano: Plano2d; corte: number; largura: number; altura: number; porPonto: number; comPontos: boolean }) => ReactNode
   controles: ReactNode
+  /** o resultado da ultima gravacao, com "Desfazer": vale com qualquer ferramenta */
+  resultado: ReactNode
 }
 
 export interface PintorNoQuadro {

@@ -145,21 +145,27 @@ test('RDX-089 e RDX-098: por cima de outra tela, os quadros usam a altura toda; 
   }
 })
 
-test('RDX-098: em quadro estreito, os controles não cobrem a letra de orientação, o nome do plano nem um ao outro', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 })
+test('RDX-098 e RDX-102: nada cobre as letras de orientação, em nenhum layout; e os controles não se cobrem', async ({ page }) => {
   await abrir(page)
-  await page.keyboard.press('3') // tres colunas: quadros de uns 290 pontos
-  await expect.poll(async () => (await quadro(page, 'axial').boundingBox())!.width).toBeLessThan(320)
-  for (const p of ['axial', 'sagital', 'coronal'] as const) {
-    const cruzam = await quadro(page, p).evaluate((q) => {
-      const caixas = Object.entries({
-        controles: '[role="toolbar"]', letra: 'span.left-1\\/2[class*="top-1.5"]', nome: 'div[class*="left-2"][class*="top-2"]', passar: '[data-cine]', barra: '[data-barra-cortes]',
-      }).map(([nome, onde]) => ({ nome, r: q.querySelector(onde)!.getBoundingClientRect() }))
-      return caixas.flatMap((a, i) => caixas.slice(i + 1).filter((b) => a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom && b.r.top < a.r.bottom).map((b) => `${a.nome} x ${b.nome}`))
-    })
-    expect(cruzam, p).toEqual([])
+  for (const [width, height] of [[1280, 720], [1278, 987]]) {
+    await page.setViewportSize({ width, height })
+    for (const nova of [false, true]) {
+      if (nova) await page.getByRole('button', { name: 'Nova tela' }).click()
+      for (const layout of ['1', '2', '3', '4']) {
+        await page.keyboard.press(layout)
+        await page.waitForTimeout(500)
+        const cruzam = await page.evaluate(() => Array.from(document.querySelectorAll('[data-plano]')).flatMap((q) => {
+          const caixas = Array.from(q.querySelectorAll('[role="toolbar"], [data-letra], [data-cine], [data-barra-cortes]')).map((e) => ({ e, r: e.getBoundingClientRect() })).filter((c) => c.r.width > 0)
+          const nome = (e: Element) => e.getAttribute('data-letra') ?? e.getAttribute('role') ?? e.tagName
+          return caixas.flatMap((a, i) => caixas.slice(i + 1).filter((b) => a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom && b.r.top < a.r.bottom)
+            .map((b) => `${q.getAttribute('data-plano')}: ${nome(a.e)} x ${nome(b.e)}`))
+        }))
+        expect(cruzam, `${width} x ${height}, layout ${layout}, nova tela ${nova}`).toEqual([])
+      }
+      if (width === 1280 && !nova) { await page.keyboard.press('2'); await page.waitForTimeout(500); await foto(page, 'rdx-102-letras') }
+      if (nova) await page.getByRole('button', { name: 'Nova tela' }).click()
+    }
   }
-  await foto(page, 'rdx-098-estreito')
 })
 
 test('RDX-040: pintar nos três planos, sem sair dos quadros, com o mesmo corte, zoom e janela', async ({ page }) => {

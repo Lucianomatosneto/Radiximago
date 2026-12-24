@@ -1656,7 +1656,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               onPointerDown={() => setAtivo(p)}
               onPointerMove={(ev) => { if (!comPincel) procurarMedida(p, ev) }}
               onDoubleClick={() => alternarAmpliar(p)}
-              className={`group relative min-h-0 min-w-0 overflow-hidden rounded-xl border bg-black ${area ? '' : 'hidden'} ${
+              className={`quadro-estacao group relative min-h-0 min-w-0 overflow-hidden rounded-xl border bg-black ${area ? '' : 'hidden'} ${
                 ativo === p ? 'border-white/30 shadow-[0_0_0_1px_rgba(255,255,255,.08)]' : 'border-white/[0.08]'
               }`}
               style={{ gridArea: area }}
@@ -1800,10 +1800,10 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               )}
               {!ehMini && l && (
                 <>
-                  <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1.5 -translate-x-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.cima}</span>
-                  <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.baixo}</span>
-                  <span aria-hidden="true" className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.esquerda}</span>
-                  <span aria-hidden="true" className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.direita}</span>
+                  <span aria-hidden="true" data-letra="cima" className="pointer-events-none absolute left-1/2 top-1.5 -translate-x-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.cima}</span>
+                  <span aria-hidden="true" data-letra="baixo" className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.baixo}</span>
+                  <span aria-hidden="true" data-letra="esquerda" className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.esquerda}</span>
+                  <span aria-hidden="true" data-letra="direita" className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.direita}</span>
                 </>
               )}
               {/* 05/12/2026 (item 4): o 3D so e montado quando o volume termina de chegar */}
