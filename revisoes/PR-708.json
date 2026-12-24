@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 708,
+    "sha": "613fefa6e0415a0369511a158d038042179b40d0",
+    "autor": "Rodada Radix 2026-12-24 06h",
+    "revisor": "Agente revisor do PR 708 (nao escreveu o codigo)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Reabrir 10 vezes com os 3 planos e o 3D, sem 'context lost' no console: passou na bancada. Se o navegador bloquear, o aviso continua e a imagem volta. O 3D simplificado avisa em portugues e Ampliar 3D recebe o clique.",
+      "arquitetura": "Medicao em motor.ts, decisao em cena.ts e aviso na tela; vezRefino invalida o refino antigo.",
+      "seguranca": "Nenhum dado, permissao ou segredo envolvido.",
+      "desempenho": "10 redimensionamentos seguidos terminam na qualidade total em uns 4 s, sem erro. Sair com o refino em andamento levou ate 2,9 s em 1 de 10 voltas, com desenho por software.",
+      "qualidade": "Medida nula para no 3D leve e avisa. Textos nos 4 idiomas. README declara os limites.",
+      "testes": "360 testes de tela e motor, os tipos e 4 da bancada de reabertura passaram na copia do revisor. A bancada completa do GitHub estava em andamento.",
+      "regressoes": "Queda durante a carga, recusa do navegador e volta sozinha continuam funcionando."
+    },
+    "achados": [
+      "Menor: ao voltar do 3D ampliado, o detalhe nao e recuperado sozinho.",
+      "Menor: com o 3D escondido, Foto do 3D espera 15 s sem sinal.",
+      "Menor: a foto pode sair leve se o quadro crescer durante a espera.",
+      "Menor: trocar de serie durante a espera da foto.",
+      "Menor: Melhores momentos desligado sem dizer o motivo com o 3D escondido."
+    ],
+    "quando": "2026-12-24T17:35:08+00:00"
+  }
+]
