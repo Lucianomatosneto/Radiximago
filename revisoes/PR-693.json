@@ -1,0 +1,30 @@
+[
+  {
+    "pr": 693,
+    "sha": "454f2d7188be07487495524a610656597a1295d5",
+    "autor": "Rodada Radix 2026-12-24 06h",
+    "revisor": "Agente revisor do PR 693 (nao escreveu o codigo)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "A meta foi atingida no sintetico (Dice de 0,93 nos 4 dentes; esfera 1,000 na bancada real), mas nao atende 'nada se perde em silencio' quando a resposta do lote se perde.",
+      "arquitetura": "Reaproveita sanitizacao, versoes, auditoria, segundo plano e o pintor existentes; conta em funcoes puras. Sem dependencia nova, sem IA e sem OHIF.",
+      "seguranca": "As duas rotas novas conferem sessao, plano pago, _pode_ver e dono no servidor; testes de outro usuario e de ficha sem acesso passaram. A trava de plano nas rotas novas nao tem teste.",
+      "desempenho": "Conta: 3,3 s com 3,7 milhoes de voxels e 19,7 s com 12 milhoes, fora da tela. Servidor: 110 cortes de 600x600 em 0,5 s; 400 de 1024x1024 em 4,4 s; lista de 400 cortes em 0,07 s com o cache.",
+      "qualidade": "Codigo claro, mas a releitura do exame so ocorre no sucesso, e repetir o pedido estraga quando os dois se cruzam.",
+      "testes": "67 de servidor, 149 de tela, tipos e bancada RDX-042 passaram. De 11 mutacoes, 9 foram pegas; sobreviveram a retirada de avisarLoteGravado() e a da trava de plano no lote.",
+      "regressoes": "Sementes de um corte, Pintura fora dos quadros, versoes e gating passaram nos arquivos executados. Suites completas nao rodadas por este revisor."
+    },
+    "achados": [
+      "REPROVA 1: dois pedidos /lote ao mesmo tempo duplicam a estrutura (100 linhas em vez de 50).",
+      "REPROVA 2: se o lote grava e a resposta se perde, a tela nao rele o exame; o traco seguinte duplica ou apaga o que o lote pos, e o Desfazer some.",
+      "REPROVA 3: nenhum teste protege a releitura depois do lote.",
+      "Menor: trava de plano pago nas rotas do lote sem teste.",
+      "Menor: traco com o botao ainda apertado, ou conta de um corte em andamento, nao e esperado por Aceitar.",
+      "Menor: com voxel de 0,1 mm ou menos a conta e sempre recusada, com mensagem que nao diz a causa.",
+      "Menor: repetir Desfazer depois de resposta perdida devolve 409, embora ja desfeito.",
+      "Menor, so pela leitura: secao antiga da estrutura desfeita pode ficar na tela.",
+      "Menor, so pela leitura: o envio do lote nao tem prazo."
+    ],
+    "quando": "2026-12-24T10:22:58+00:00"
+  }
+]
