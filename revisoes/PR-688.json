@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 688,
+    "sha": "f73fd5bd086e023cdd47a8a36af3db2cf1451804",
+    "autor": "Rodada Radix 2026-12-23 17h",
+    "revisor": "Agente revisor separado do PR 688 (1a revisao)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Na Estacao o fluxo funciona; na radiografia a regua antiga sobrevive a troca de escala e pode confirmar uma escala errada.",
+      "arquitetura": "Segue o existente: colunas novas, mesma injecao em fonte.py e regra em _conferida; nenhuma tela decide sozinha.",
+      "seguranca": "403 para estudante, professor e pesquisador, 401 sem login; auditoria sem dado de paciente.",
+      "desempenho": "Uma consulta curta a mais por geometria.",
+      "qualidade": "Recusas com motivo; falta tratar as medidas que sobrevivem no visor 2D e a gravacao simultanea.",
+      "testes": "Os do servidor provam a mudanca; nenhum cobre a radiografia com o motor real.",
+      "regressoes": "148 do servidor e 721 de tela passaram; migracao sobe, desce e sobe sem perder a calibracao antiga."
+    },
+    "achados": [
+      "GRAVE: radiografia, regua na escala antiga confirma escala errada",
+      "MEDIO a BAIXO: PUT sem trava pode manter conferencia de outra escala",
+      "Observacao: primeira imagem 2D preta na bancada, ja existia",
+      "Observacao: textos doArquivo e semEscala desatualizados",
+      "Observacao: nome do primeiro objeto pode ficar vazio"
+    ],
+    "quando": "2026-12-24T00:23:46+00:00"
+  }
+]
