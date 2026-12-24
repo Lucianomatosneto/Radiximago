@@ -51,7 +51,9 @@ import {
 import { crescerEmSegundoPlano } from '../../lib/sementesEmSegundoPlano'
 import { codificar, decodificarOuNulo } from '../../lib/mascaraPng'
 import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
-import { noCorte, useComum, type EstruturaEscolhida, type PintorNoQuadro } from '../../lib/pinturaNoQuadro'
+import { digitando, devolverSetas } from '../../lib/digitando'
+import SecaoPintada from './SecaoPintada'
+import { noCorte, useComum, type Comum, type EstruturaEscolhida, type PintorNoQuadro } from '../../lib/pinturaNoQuadro'
 
 /**
  * PINTURA DE ESTRUTURAS na Curadoria (22/10/2026) - versao 2, com as
@@ -149,6 +151,8 @@ function PintorSegmentacaoImpl({
   medindo = false,
   aoEscolherFerramenta,
   quadro,
+  comumDoExame,
+  temTeclado,
 }: {
   curationId: number
   /** ref. do Orthanc so para a imagem de previa; dispensavel quando `urlImagem`
@@ -202,6 +206,11 @@ function PintorSegmentacaoImpl({
   /** RDX-040: pinta por cima da imagem que a Estacao ja mostra no quadro. O corte,
    *  o zoom e a janela sao os do quadro; os controles vao para o painel dela */
   quadro?: PintorNoQuadro
+  /** TOMOGRAFIA fora dos quadros (RDX-114 e RDX-115): os ajustes e a estrutura escolhida
+   *  ficam com o pai, e valem ao trocar de corte e de plano */
+  comumDoExame?: Comum
+  /** RDX-113: a tecla veio da tela da Pintura? Sem isto, so com o mouse sobre a imagem */
+  temTeclado?: (alvo: EventTarget | null) => boolean
 }, ref: Ref<PintorHandle>) {
   const t = useTranslations('Segmentacao')
   const { recado: recadoPlano, avisar: avisarPlano, limpar: limparRecadoPlano } = useRecadoPlano()
@@ -212,7 +221,9 @@ function PintorSegmentacaoImpl({
       : { listar: listarSegmentacoes, criar: criarSegmentacao, alterar: alterarSegmentacao, apagar: apagarSegmentacao }),
     [pessoal],
   )
-  const comum = quadro?.comum
+  const comum = quadro?.comum ?? comumDoExame
+  /** a estrutura escolhida vale no exame todo, e nasce em cada corte com o 1o traco */
+  const nasceNoTraco = !!quadro || !!(comumDoExame && corteTc)
   /** os tres quadros tem pintor; so um atende o painel e o teclado */
   const noComando = !quadro || quadro.painel !== null
   const planoTc = corteTc?.plano
@@ -356,7 +367,7 @@ function PintorSegmentacaoImpl({
   // terminou uma criacao comecada antes de o pintor ser remontado: seleciona a nova, ou diz que falhou
   useEffect(() => ouvirCriacao(aqui, (fim) => {
     if (criadaPorMim.current) return
-    if (quadro) { // a escolhida continua a mesma; a recusa esta no aviso geral
+    if (nasceNoTraco) { // a escolhida continua a mesma; a recusa esta no aviso geral
       if ('id' in fim) recarregar()
       return
     }
@@ -626,7 +637,13 @@ function PintorSegmentacaoImpl({
         // nao existir, nenhuma: escolher outra faria pintar na estrutura errada
         const primeira = !jaAbriu.current
         jaAbriu.current = true
-        if (!quadro) setAtivoId((atual) => {
+        const ultima = itens[itens.length - 1]
+        if (nasceNoTraco) {
+          if (!quadro && !escolhidaRef.current && primeira && ultima) {
+            setEscolhida({ nome: ultima.nome, dente: ultima.dente, cor: ultima.cor })
+            setAtivoId(ultima.id)
+          }
+        } else setAtivoId((atual) => {
           if (itens.some((s) => s.id === atual)) return atual // ha nomes repetidos: a selecionada vale
           const antes = todas.find((s) => s.id === atual)
           if (atual === null) return primeira ? itens[itens.length - 1]?.id ?? null : null
@@ -670,7 +687,7 @@ function PintorSegmentacaoImpl({
   // ainda nao nasceram: nada que estava em andamento na anterior pode valer para esta
   const chaveEscolhida = escolhida ? chaveDaEstrutura(escolhida.nome) : null
   useEffect(() => {
-    if (!quadro) return
+    if (!nasceNoTraco) return
     varinha.current = null
     concluirPontos()
     largarSementes() // a conta para; os pontos continuam na tela
@@ -680,7 +697,7 @@ function PintorSegmentacaoImpl({
   // RDX-040: a estrutura escolhida vale nos tres planos. Onde ela ainda nao tem
   // pintura, entra uma vazia, so na tela: o servidor a recebe com o 1o traco.
   useEffect(() => {
-    if (!quadro || carregando || criando || !w) return
+    if (!nasceNoTraco || carregando || criando || !w) return
     const chave = escolhida && chaveDaEstrutura(escolhida.nome)
     const daqui = segs.filter((s) => s.id !== POR_CRIAR && chaveDaEstrutura(s.nome) === chave)
     const vazia = segs.find((s) => s.id === POR_CRIAR)
@@ -709,7 +726,7 @@ function PintorSegmentacaoImpl({
     }
     setAtivoId(POR_CRIAR)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [temQuadro, escolhida, segs, carregando, criando, w, h])
+  }, [nasceNoTraco, escolhida, segs, carregando, criando, w, h])
 
   /** o numero que a estrutura recebeu do servidor depois do 1o traco neste corte */
   const nasceu = useRef<number | null>(null)
@@ -821,13 +838,13 @@ function PintorSegmentacaoImpl({
   /** com pergunta aberta ou a lista a caminho, pintar perderia uma das versoes */
   function podePintar(id: number | null): id is number {
     // com a conta das sementes em andamento, o traco seria perdido quando ela termina
-    if (quadro) {
+    if (nasceNoTraco) {
       // a escolhida pode ter mudado, no painel de outro quadro, com a anterior ainda nascendo aqui
       const minha = segsRef.current.find((s) => s.id === id)
       const outra = minha && escolhida && chaveDaEstrutura(minha.nome) !== chaveDaEstrutura(escolhida.nome)
-      if (outra || quadro.sementes3d?.gravando || restaurando.current || (criando && !criadaPorMim.current)) { setAviso(t('quadros.aguarde')); return false }
+      if (outra || quadro?.sementes3d?.gravando || restaurando.current || (criando && !criadaPorMim.current)) { setAviso(t('quadros.aguarde')); return false }
     }
-    if (id === null || travado.current || (criando && !quadro) || carregando || cancelarSementes.current) return false
+    if (id === null || travado.current || (criando && !nasceNoTraco) || carregando || cancelarSementes.current) return false
     if (!conflitos.some((g) => g.id === id)) return true
     setAviso(t('pendente.escolha'))
     return false
@@ -836,11 +853,11 @@ function PintorSegmentacaoImpl({
   // o pior estado entre as estruturas do exame: uma falha noutro corte tambem conta
   const doExame = [...segs, ...todasTc].map((s) => ({ ...dono.current, id: s.id }))
   const estados = doExame.map(estadoDaPintura)
-  const criacaoFalhou = quadro ? criacaoFalhando(aqui) : null
-  const salvamento = criacaoFalhou ? 'erro' : quadro && criando ? 'salvando' : (['erro', 'salvando', 'salvo'] as const).find((e) => estados.includes(e))
+  const criacaoFalhou = nasceNoTraco ? criacaoFalhando(aqui) : null
+  const salvamento = criacaoFalhou ? 'erro' : nasceNoTraco && criando ? 'salvando' : (['erro', 'salvando', 'salvo'] as const).find((e) => estados.includes(e))
 
   // a confirmacao pode vir de uma tentativa automatica, sem ninguem esperando por ela
-  const confirmacoes = contadorDeSalvas() + (quadro ? contadorDeCriadas() : 0) // no quadro, a criacao ja leva pintura
+  const confirmacoes = contadorDeSalvas() + (nasceNoTraco ? contadorDeCriadas() : 0) // nascendo no traco, a criacao ja leva pintura
   const confirmacoesVistas = useRef(confirmacoes)
   useEffect(() => {
     if (confirmacoesVistas.current === confirmacoes) return
@@ -1313,8 +1330,8 @@ function PintorSegmentacaoImpl({
   useEffect(() => {
     function aoTeclar(ev: KeyboardEvent) {
       const alvo = ev.target as HTMLElement | null
-      if (quadro ? !noComando || medindo || !quadro.temTeclado() || !!alvo?.closest?.('[role="dialog"]') : !dentro.current) return
-      if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || alvo.isContentEditable)) return
+      if (quadro ? !noComando || medindo || !quadro.temTeclado() || !!alvo?.closest?.('[role="dialog"]') : !dentro.current && !temTeclado?.(alvo)) return
+      if (digitando(alvo)) return
       const tecla = ev.key.toLowerCase()
       const ctrl = ev.ctrlKey || ev.metaKey
       if (quadro?.ocupado.current) { // no meio do traco nada muda: nem corte, nem ferramenta
@@ -1323,7 +1340,7 @@ function PintorSegmentacaoImpl({
         return
       }
       // Enter e Espaco num botao do painel sao do botao
-      if (quadro && (ev.key === 'Enter' || ev.key === ' ') && !dentro.current && alvo?.closest?.('button, a, summary')) return
+      if ((ev.key === 'Enter' || ev.key === ' ') && !dentro.current && alvo?.closest?.('button, a, summary, input')) return
       if (ctrl && (tecla === 'y' || (tecla === 'z' && ev.shiftKey))) {
         ev.preventDefault()
         if (quadro) ev.stopPropagation() // senao a Estacao desfaz tambem uma medida
@@ -1409,9 +1426,13 @@ function PintorSegmentacaoImpl({
     return dente ? `${nome} ${dente}` : nome
   }
 
+  /** RDX-116: as cores ja usadas no exame inteiro, e nao so no corte aberto */
+  const coresDoExame = () => [...new Set([...todasTc, ...segs].map((s) => s.cor.toLowerCase()))]
+
   function selecionar(s: Segmentacao) {
     setAtivoId(s.id)
     if (quadro) escolherEstrutura({ nome: s.nome, dente: s.dente, cor: s.cor })
+    else if (nasceNoTraco) setEscolhida({ nome: s.nome, dente: s.dente, cor: s.cor })
   }
   function escolherEstrutura(e: EstruturaEscolhida) {
     setEscolhida(e)
@@ -1424,10 +1445,11 @@ function PintorSegmentacaoImpl({
       // nada vai para o servidor ainda: a estrutura nasce com o 1o traco, no plano em que ele for feito
       const nome = continuarDe?.nome ?? nomeSugerido(tipoNovo, denteNovo)
       const igual = gruposTc.find((g) => g.chave === chaveDaEstrutura(nome))
-      escolherEstrutura({ nome: igual?.nome ?? nome, dente: igual?.dente ?? (continuarDe ? continuarDe.dente : denteNovo === '' ? null : denteNovo), cor: igual?.cor ?? proximaCor(gruposTc.map((g) => g.cor)) })
+      escolherEstrutura({ nome: igual?.nome ?? nome, dente: igual?.dente ?? (continuarDe ? continuarDe.dente : denteNovo === '' ? null : denteNovo), cor: igual?.cor ?? proximaCor(coresDoExame()) })
       setApagar(false)
       return
     }
+    if (nasceNoTraco && continuarDe) { setEscolhida(continuarDe); return } // nasce neste corte com o 1o traco
     criadaPorMim.current = true
     setErro('')
     try {
@@ -1438,7 +1460,7 @@ function PintorSegmentacaoImpl({
       const nova = await criarComAviso(aqui, () => apiSeg.criar(curationId, {
         nome,
         dente: continuarDe ? continuarDe.dente : denteNovo === '' ? null : denteNovo,
-        cor: continuarDe?.cor ?? mesma?.cor ?? proximaCor(segs.map((s) => s.cor)),
+        cor: continuarDe?.cor ?? mesma?.cor ?? proximaCor(coresDoExame()),
         mascara: pngDaMascara(m),
         ...(corteTc ? { plano: corteTc.plano, corte: corteTc.corte } : {}),
       }))
@@ -1449,6 +1471,7 @@ function PintorSegmentacaoImpl({
       const comNova = (lista: Segmentacao[]) => [...lista.filter((s) => s.id !== nova.id), nova]
       if (corteTc) setTodasTc(comNova)
       setSegs(comNova)
+      if (nasceNoTraco) setEscolhida({ nome: nova.nome, dente: nova.dente, cor: nova.cor })
       setAtivoId(nova.id)
       setApagar(false)
     } catch (e) {
@@ -1462,7 +1485,7 @@ function PintorSegmentacaoImpl({
     setErro('')
     try {
       anotarVersao(await apiSeg.alterar(id, { cor }))
-      if (quadro) {
+      if (nasceNoTraco) {
         const s = segsRef.current.find((x) => x.id === id)
         setTodasTc((lista) => lista.map((x) => (x.id === id ? { ...x, cor } : x)))
         if (s && escolhida && chaveDaEstrutura(s.nome) === chaveDaEstrutura(escolhida.nome)) setEscolhida({ ...escolhida, cor })
@@ -1480,6 +1503,7 @@ function PintorSegmentacaoImpl({
       mascaras.current.delete(id)
       const tirada = segsRef.current.find((s) => s.id === id)
       if (tirada) setApagada({ chave: chaveDaEstrutura(tirada.nome) }) // a secao dela muda nos outros quadros
+      if (!quadro && id === ativoId) setEscolhida(null) // senao o proximo traco a criaria de novo
       setTodasTc((lista) => lista.filter((s) => s.id !== id))
       folhasCor.current.delete(id)
       desfazer.current.delete(id)
@@ -1607,13 +1631,9 @@ function PintorSegmentacaoImpl({
               />
             )}
             {/* RESLICE: a estrutura reprojetada das outras vistas, por baixo da pintura */}
-            {mostrarReslice && resliceUrls.map((u) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={u} src={u} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full select-none" draggable={false} />
-            ))}
+            {mostrarReslice && resliceUrls.map((u) => <SecaoPintada key={u} url={u} contorno={contorno} nitida={zoom >= 3} />)}
             {Object.entries(secoes).map(([chave, u]) => !ocultas.includes(chave) && gruposTc.some((g) => g.chave === chave) && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={chave} src={u} alt="" aria-hidden="true" data-secao={chave} className="pointer-events-none absolute inset-0 h-full w-full select-none" draggable={false} />
+              <SecaoPintada key={chave} chave={chave} url={u} contorno={contorno} nitida={porPonto >= 3} />
             ))}
             {segs.map((s) => (
               <canvas
@@ -1783,7 +1803,7 @@ function PintorSegmentacaoImpl({
       </div>
   )
   const controles = (
-      <div className={`${quadro ? 'w-full' : 'w-72'} flex shrink-0 flex-col gap-3 overflow-y-auto pr-1 text-xs [&>*]:shrink-0`}>{/* sem encolher: em janela baixa a ajuda cobria a lista (RDX-063) */}
+      <div className={`${quadro ? 'w-full' : 'w-72'} flex shrink-0 flex-col gap-3 overflow-y-auto pr-1 text-xs [&>*]:shrink-0`} onPointerUp={(ev) => devolverSetas(ev.target)}>{/* sem encolher: em janela baixa a ajuda cobria a lista (RDX-063) */}
         {/* RDX-060: sao duas areas de pintura, e cada tela so mostra a sua */}
         <section className="space-y-1" aria-label={t('area.titulo')}>
           <p className="text-slate-500">
@@ -1799,7 +1819,7 @@ function PintorSegmentacaoImpl({
           </div>
         </section>
 
-        {quadro && (
+        {nasceNoTraco && (
           <p aria-live="polite" className="flex items-center gap-1.5 font-semibold text-ink" data-estrutura-ativa>
             {escolhida && <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full" style={{ background: escolhida.cor }} />}
             {escolhida ? t('quadros.pintando', { nome: escolhida.nome }) : t(gruposTc.length > 0 ? 'escolhaParaPintar' : 'crieParaPintar')}
@@ -2039,7 +2059,7 @@ function PintorSegmentacaoImpl({
             <ul className="space-y-1">
               {gruposTc.map((g) => {
                 // nos quadros, escolher aqui vale para os tres planos
-                const nesteCorte = quadro ? !!escolhida && chaveDaEstrutura(escolhida.nome) === g.chave : segs.some((s) => chaveDaEstrutura(s.nome) === g.chave)
+                const nesteCorte = quadro ? !!escolhida && chaveDaEstrutura(escolhida.nome) === g.chave : (nasceNoTraco && !!escolhida && chaveDaEstrutura(escolhida.nome) === g.chave) || segs.some((s) => chaveDaEstrutura(s.nome) === g.chave)
                 return (
                   <li key={g.chave} className="flex items-center gap-1.5 rounded-lg border border-base-border px-1.5 py-1">
                     <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: g.cor }} aria-hidden="true" />
