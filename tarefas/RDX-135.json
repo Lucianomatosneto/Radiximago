@@ -1,0 +1,30 @@
+{
+  "id": "RDX-135",
+  "titulo": "Reabertura falha tambem na v199 (3D leve): achar a causa no computador real e dar saida segura",
+  "descricao": "Complemento da RDX-131, que estava reservada quando o relatorio chegou (a fila nao aceita nota em tarefa reservada). Relatorio do Luciano de 24/12 (19h53 a 20h03), v199 (6fcab422), conta de teste de curador, exame 2411 (400 cortes), Intel Iris Xe. Chrome recem-reiniciado e WebGL funcionando antes do teste. Tela preta com aviso ja na 1a reabertura sem recarregar, as 20:02:31. Caminho: abrir a tomografia na Estacao e esperar os 3 planos e o 3D; clicar em Visualizador e fechar; fechar a janela Imagens selecionadas; ir ao inicio pelo logotipo; abrir Tomografias (TCFC), selecionar o exame, Ver 1 selecionada, Estacao de trabalho. Console: 20:02:28, aviso do VolumeCropping para radix-estacao-2-3d (a 2a Estacao acabava de ser criada); 20:02:31, 'Error compiling shader (vtkVolumeVS.glsl)' sem mensagem do compilador, 'Error compiling volume mapper shader program' 4 vezes e 'CornerstoneRender: WebGL context lost (renderingEngine=radix-estacao-2, context=0)'. As 20:03:05, pedir WebGL na pagina respondeu 'Web page caused context loss and was blocked'. Memoria JavaScript: 256 MB de 4396 MB. 5 canvases na pagina. O quadro 3D mostrava '3D com menos detalhe'. A imagem nao voltou sozinha em 30 s; Recarregar imagem nao foi testado na v199. Abrir a Estacao logo depois de um F5 funcionou 2 de 2 (19:53 e 20:01). O que muda: o 3D leve (RDX-111, PR 708) nao evitou a queda, que vem uns 3 s depois de criar a 2a Estacao, na 1a compilacao do volume. RDX-081, RDX-103 e RDX-111 passaram na bancada e falharam neste computador: a bancada nao reproduz a falha. Hipotese do relatorio, nao confirmada: a 1a Estacao nao libera os recursos da placa ao fechar, e a 2a nao consegue criar os seus. Falta o registro do chrome://gpu logo depois da queda (pedido ao Luciano).",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "a correcao da RDX-131 foi conferida contra este caminho exato (Visualizador, Imagens selecionadas, inicio e lista no meio), e a tarefa diz o que ela cobre",
+    "na queda, o aviso deixa copiar um diagnostico sem dado pessoal (placa e driver vistos pelo navegador, areas de desenho abertas, ultimo passo e horario), ou equivalente, para o proximo teste trazer a causa",
+    "saida segura decidida e justificada enquanto a causa nao for provada neste computador: por exemplo, recarregar a pagina ao reabrir a Estacao (depois de F5 funcionou 2 de 2)",
+    "so declarar resolvido depois do teste do Luciano: 5 reaberturas seguidas por este caminho, com os 3 planos e o 3D, sem aviso"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T23:12:10+00:00",
+      "quem": "Acompanhamento com o Luciano 24/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
