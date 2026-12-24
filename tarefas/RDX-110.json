@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "tempo do 1o desenho do 3D medido antes e depois com exame de 400 cortes, e qualidade final igual"
@@ -22,6 +22,11 @@
       "quando": "2026-12-24T13:20:12+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-24T17:26:14+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "planejada: juntada a RDX-111 (PR 708); encerrar junto"
     }
   ]
 }
