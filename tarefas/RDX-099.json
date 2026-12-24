@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "cada uma das 4 correcoes tem teste que falha sem ela",
@@ -23,6 +23,11 @@
       "quando": "2026-12-24T10:43:16+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-24T11:03:53+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "planejada: clara e com criterio"
     }
   ]
 }
