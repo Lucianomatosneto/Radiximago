@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "setas, PageUp, PageDown, Ctrl+Z e Ctrl+Shift+Z funcionam em toda a Pintura, menos ao digitar num campo"
@@ -37,6 +37,11 @@
       "quando": "2026-12-24T19:38:31+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "em_testes: PR 709"
+    },
+    {
+      "quando": "2026-12-24T19:38:35+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "em_revisao: PR 709"
     }
   ]
 }
