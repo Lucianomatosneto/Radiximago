@@ -681,12 +681,19 @@ real).
   - *Pela distância*: meça algo de tamanho conhecido com a ferramenta
     Distância (ex.: coroa do 11, cerca de 8,5 mm) e digite o tamanho real;
   - *Digitar o pixel*: quando se sabe o voxel do aparelho.
+- **Dois passos (RDX-037, 23/12/2026):** calibrar troca a escala na hora, mas
+  a marca "não calibrado" só sai depois de **conferir em um segundo objeto** de
+  tamanho conhecido, diferente do primeiro. O servidor aceita até 5% ou 1 pixel
+  de diferença, o que for maior, e pede objeto com 10 pixels ou mais. Fica
+  registrado quem conferiu, quando, o objeto, o medido e o real. Calibrar de
+  novo pede nova conferência. Calibração anterior a 23/12/2026 conta como ainda
+  não conferida.
 - **Como vale:** uma calibração por série (UID DICOM), para todos que a abrem.
   O arquivo no acervo não muda. A Estação multiplica tamanho do pixel,
   posição dos cortes e espessura pelo fator antes de montar o volume; o
   servidor faz a mesma conta nas reconstruções (panorâmica, série por ângulo,
   3D das estruturas). Gravar e desfazer vão para a auditoria
-  (`calibracao_medidas`, `calibracao_medidas_desfeita`).
+  (`calibracao_medidas`, `calibracao_conferida`, `calibracao_medidas_desfeita`).
 - **Código:** `backend/app/modules/calibracao.py` (tabela `calibracoes_serie`,
   rotas `/calibracao/serie/{uid}`), `reconstrucao/fonte.py` (`fator`),
   `frontend/src/lib/estacao/calibracao.ts`, `components/estacao/CalibrarMedidas.tsx`.

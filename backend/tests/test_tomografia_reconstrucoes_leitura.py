@@ -109,14 +109,18 @@ def test_sem_login_401(client, ficha):
 
 
 def test_a_lista_diz_se_a_escala_da_origem_foi_confirmada(client, criar_usuario, ficha, reconstrucao, db):  # noqa: F811
-    # N1-04: False = marcar "nao calibrado"; None = a origem foi calibrada, mas
+    # N1-04: False = marcar "nao calibrado"; None = a origem foi conferida, mas
     # esta reconstrucao pode ser de antes disso
     cab = _cab(client, criar_usuario, UserRole.estudante)
     assert _lista(client, cab, ficha).json()[0]["calibrado"] is False
     ref = db.get(OrthancReference, reconstrucao["ref"].id)
     antes = ref.series_instance_uid
     ref.series_instance_uid = SERIE
-    db.add(CalibracaoSerie(serie_uid=SERIE, mm_por_pixel=0.8, metodo="valor"))
+    c = CalibracaoSerie(serie_uid=SERIE, mm_por_pixel=0.8, metodo="valor")
+    db.add(c)
+    db.commit()
+    assert _lista(client, cab, ficha).json()[0]["calibrado"] is False  # RDX-037: calibrada, sem conferir
+    c.conferido_em = c.calibrado_em
     db.commit()
     assert _lista(client, cab, ficha).json()[0]["calibrado"] is None
     ref.series_instance_uid = antes

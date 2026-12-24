@@ -12,6 +12,7 @@
  * pelo estudo). Entao, se a serie nao for informada, descobrimos pelo QIDO
  * (listarSeries) e abrimos a primeira serie que tem cortes - igual ao OHIF.
  */
+import { iniciarMotor } from './motor'
 import { listarSeries, carregarSerie } from './dados'
 import { buscarEscala, type Calibracao } from './calibracao'
 
@@ -55,6 +56,9 @@ export async function carregarPilha2d(
   serie?: string | null,
   aoInfo?: (info: InfoCalibracao2d) => void,
 ): Promise<string[]> {
+  // o motor precisa estar ligado ANTES de receber os metadados (como na Estacao):
+  // senao a primeira imagem aberta na pagina saia preta e a regua, sem valor
+  await iniciarMotor()
   const uid = await resolverSerie(estudo, serie)
   const { calibracao, confirmada } = await buscarEscala(uid)
   let pixelArquivoMm: number | null = null

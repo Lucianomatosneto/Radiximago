@@ -11,6 +11,7 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: './estacao-real',
   timeout: 240_000, // desenho por software em servidor lento
+  expect: { timeout: process.env.CI ? 20_000 : 5_000 }, // o GitHub desenha umas 3 vezes mais devagar
   retries: process.env.CI ? 1 : 0,
   workers: 1, // o desenho por software e pesado: um navegador por vez
   reporter: [['list']],

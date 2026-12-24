@@ -13,6 +13,10 @@ Regras:
 - ler: qualquer pessoa que pode abrir a serie (a mesma regra do visualizador);
 - dois metodos: "valor" (digitou o tamanho do pixel) ou "linha" (mediu algo
   de tamanho conhecido; guarda a referencia em mm e a estrutura);
+- CALIBRACAO GUIADA (RDX-037 / R-03, 23/12/2026): calibrar ja muda a escala,
+  mas a marca "nao calibrado" so sai depois de CONFERIR em um segundo objeto de
+  tamanho conhecido. Fica registrado quem conferiu, quando, o que e a diferenca.
+  Calibrar de novo pede nova conferencia;
 - o servidor aplica nas contas da tomografia (reconstrucao/fonte.py) e a
   Estacao aplica nos metadados antes de montar o volume.
 
@@ -20,6 +24,7 @@ Rotas:
 - GET    /calibracao/serie/{uid}  -> a calibracao (ou {"calibracao": null}) e
   "confirmada": a escala foi conferida pelo curador? (null = nao se sabe)
 - PUT    /calibracao/serie/{uid}  -> grava ou troca (curador/admin)
+- POST   /calibracao/serie/{uid}/conferencia -> confere no 2o objeto (curador/admin)
 - DELETE /calibracao/serie/{uid}  -> desfaz (curador/admin)
 """
 from __future__ import annotations
@@ -39,6 +44,10 @@ from app.modules.auth import PERFIS_CURADORIA_ESCRITA, exigir_perfis, obter_usua
 from app.modules.users import User
 
 MM_MIN, MM_MAX = 0.02, 4.0  # faixa aceita para o tamanho do pixel (mm)
+# CONFERENCIA: diferenca aceita entre o medido e o real, ou 1 pixel (o erro de quem
+# clica), o que for maior. O objeto precisa ter MIN_PIXELS para 1 pixel pesar pouco.
+TOLERANCIA = 0.05
+MIN_PIXELS = 10
 
 
 class CalibracaoSerie(Base):
@@ -57,6 +66,14 @@ class CalibracaoSerie(Base):
     estrutura: Mapped[str] = mapped_column(String(120), nullable=False, server_default="")
     calibrado_por_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     calibrado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    # a medida usada para calibrar (identificador na Estacao): a conferencia pede outra
+    referencia_uid: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # RDX-037: a conferencia no 2o objeto. Nulo = calibrada, mas ainda nao conferida
+    conferencia_medido_mm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    conferencia_real_mm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    conferencia_estrutura: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    conferido_por_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id", ondelete="SET NULL", name="fk_calibracoes_serie_conferido_por"), nullable=True)
+    conferido_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 def mm_por_pixel_da_serie(serie_uid: str) -> float | None:
@@ -70,15 +87,35 @@ def mm_por_pixel_da_serie(serie_uid: str) -> float | None:
         db.close()
 
 
+def escala_conferida(serie_uid: str) -> bool:
+    """Para o servidor (reconstrucao/fonte.py): a calibracao desta serie ja foi
+    conferida em um segundo objeto?"""
+    db = SessionLocal()
+    try:
+        return _conferida(db, serie_uid)
+    finally:
+        db.close()
+
+
+def _conferida(db: Session, serie_uid: str) -> bool:
+    return db.query(CalibracaoSerie.id).filter(CalibracaoSerie.serie_uid == serie_uid, CalibracaoSerie.conferido_em.isnot(None)).first() is not None
+
+
 def _saida(c: CalibracaoSerie | None, db: Session) -> dict:
     if not c:
         return {"calibracao": None, "confirmada": False}
     autor = db.get(User, c.calibrado_por_id) if c.calibrado_por_id else None
-    return {"confirmada": True, "calibracao": {
+    conferente = db.get(User, c.conferido_por_id) if c.conferido_por_id else None
+    conferencia = {
+        "medido_mm": c.conferencia_medido_mm, "real_mm": c.conferencia_real_mm, "estrutura": c.conferencia_estrutura,
+        "conferido_por": conferente.nome if conferente else None, "conferido_em": c.conferido_em.isoformat(),
+    } if c.conferido_em else None
+    return {"confirmada": conferencia is not None, "calibracao": {
         "mm_por_pixel": c.mm_por_pixel, "pixel_arquivo_mm": c.pixel_arquivo_mm, "metodo": c.metodo,
         "referencia_mm": c.referencia_mm, "estrutura": c.estrutura,
         "calibrado_por": autor.nome if autor else None,
         "calibrado_em": c.calibrado_em.isoformat() if c.calibrado_em else None,
+        "referencia_uid": c.referencia_uid, "conferencia": conferencia,
     }}
 
 
@@ -88,12 +125,24 @@ class PedidoCalibracao(BaseModel):
     metodo: Literal["linha", "valor"]
     referencia_mm: float | None = Field(default=None, gt=0, le=500)
     estrutura: str = Field(default="", max_length=120)
+    referencia_uid: str | None = Field(default=None, max_length=64, pattern=r"^[0-9a-zA-Z.\-]+$")
 
     @model_validator(mode="after")
     def _linha_tem_referencia(self):
         if self.metodo == "linha" and not self.referencia_mm:
             raise ValueError("Na calibração pela linha, informe o tamanho real (mm).")
+        if self.metodo == "linha" and not self.estrutura.strip():
+            raise ValueError("Na calibração pela linha, informe o que foi medido.")
         return self
+
+
+class PedidoConferencia(BaseModel):
+    # a escala que a tela usava ao medir: se mudou, a medida nao vale
+    mm_por_pixel: float = Field(..., ge=MM_MIN, le=MM_MAX)
+    medido_mm: float = Field(..., gt=0, le=2000, allow_inf_nan=False)
+    real_mm: float = Field(..., gt=0, le=500, allow_inf_nan=False)
+    estrutura: str = Field(..., min_length=1, max_length=120, pattern=r"\S")
+    medida_uid: str | None = Field(default=None, max_length=64, pattern=r"^[0-9a-zA-Z.\-]+$")
 
 
 router = APIRouter(prefix="/calibracao", tags=["Calibração das medidas"])
@@ -107,15 +156,15 @@ def _serie_permitida(db: Session, serie_uid: str, usuario: User) -> None:
 
 
 def escala_da_origem(db: Session, ref) -> bool | None:
-    """Para o que o Radix GEROU a partir do exame `ref` (N1-04): False se o exame
-    nunca foi calibrado; None se foi, porque a serie pode ser de antes disso, ou
-    se o Orthanc nao disser qual e o exame."""
+    """Para o que o Radix GEROU a partir do exame `ref` (N1-04): False se a escala do
+    exame nunca foi conferida; None se foi, porque a serie pode ser de antes disso,
+    ou se o Orthanc nao disser qual e o exame."""
     from app.modules import orthanc_client
 
     uid = ref.series_instance_uid or ""
     if "." not in uid:  # o banco guarda o ID interno do Orthanc
         uid = orthanc_client.series_instance_uid_dicom(uid) if uid else None
-    if not uid or db.query(CalibracaoSerie.id).filter(CalibracaoSerie.serie_uid == uid).first():
+    if not uid or _conferida(db, uid):
         return None
     return False
 
@@ -160,7 +209,8 @@ def gravar_calibracao(
     db: Session = Depends(get_db),
 ):
     _serie_permitida(db, serie_uid, usuario)
-    c = db.query(CalibracaoSerie).filter(CalibracaoSerie.serie_uid == serie_uid).first()
+    # a trava evita que uma conferencia da escala antiga, feita no mesmo instante, valha para a nova
+    c = db.query(CalibracaoSerie).filter(CalibracaoSerie.serie_uid == serie_uid).with_for_update().first()
     antes = f"{c.mm_por_pixel:g} mm" if c else "sem calibração"
     if not c:
         c = CalibracaoSerie(serie_uid=serie_uid)
@@ -172,9 +222,49 @@ def gravar_calibracao(
     c.estrutura = pedido.estrutura.strip()
     c.calibrado_por_id = usuario.id
     c.calibrado_em = func.now()
+    c.referencia_uid = pedido.referencia_uid if pedido.metodo == "linha" else None
+    # escala nova: a conferencia da anterior nao vale
+    c.conferencia_medido_mm = c.conferencia_real_mm = c.conferencia_estrutura = c.conferido_por_id = c.conferido_em = None
     detalhe = f" (linha de {pedido.referencia_mm:g} mm em {c.estrutura or 'estrutura não informada'})" if pedido.metodo == "linha" else ""
     db.add(AuditLog(usuario_id=usuario.id, acao="calibracao_medidas", entidade="serie", resultado="sucesso",
                     detalhes=f"Série {serie_uid}: pixel {antes} -> {c.mm_por_pixel:g} mm, método {pedido.metodo}{detalhe}."[:1000]))
+    db.commit()
+    db.refresh(c)
+    return _saida(c, db)
+
+
+def _igual(a: str | None, b: str | None) -> bool:
+    return bool(a and b) and " ".join(a.lower().split()) == " ".join(b.lower().split())
+
+
+@router.post("/serie/{serie_uid}/conferencia")
+def conferir_calibracao(
+    pedido: PedidoConferencia,
+    serie_uid: str = UID,
+    usuario: User = Depends(exigir_perfis(*PERFIS_CURADORIA_ESCRITA)),
+    db: Session = Depends(get_db),
+):
+    """RDX-037: mede um SEGUNDO objeto conhecido. Se bater, a escala fica confirmada."""
+    _serie_permitida(db, serie_uid, usuario)
+    c = db.query(CalibracaoSerie).filter(CalibracaoSerie.serie_uid == serie_uid).with_for_update().first()
+    if not c:
+        raise HTTPException(status_code=409, detail="Calibre a série antes de conferir.")
+    if abs(c.mm_por_pixel - pedido.mm_por_pixel) > 0.00002:
+        raise HTTPException(status_code=409, detail="A calibração mudou. Recarregue a página e meça de novo.")
+    if _igual(c.estrutura, pedido.estrutura) or (c.referencia_uid and c.referencia_uid == pedido.medida_uid):
+        raise HTTPException(status_code=422, detail="A conferência precisa de outro objeto, diferente do usado para calibrar.")
+    if pedido.real_mm < MIN_PIXELS * c.mm_por_pixel:
+        raise HTTPException(status_code=422, detail=f"Objeto pequeno demais para conferir: use um com pelo menos {MIN_PIXELS * c.mm_por_pixel:.1f} mm.".replace(".", ",", 1))
+    diferenca = pedido.medido_mm - pedido.real_mm
+    if abs(diferenca) > max(TOLERANCIA * pedido.real_mm, c.mm_por_pixel) + 1e-6:
+        pct = f"{abs(diferenca) / pedido.real_mm * 100:.1f}".replace(".", ",")
+        raise HTTPException(status_code=422, detail=f"A medida ficou {pct}% diferente do tamanho real. A escala continua sem confirmação: meça de novo ou refaça a calibração.")
+    c.conferencia_medido_mm, c.conferencia_real_mm = round(pedido.medido_mm, 3), pedido.real_mm
+    c.conferencia_estrutura = pedido.estrutura.strip()
+    c.conferido_por_id = usuario.id
+    c.conferido_em = func.now()
+    db.add(AuditLog(usuario_id=usuario.id, acao="calibracao_conferida", entidade="serie", resultado="sucesso",
+                    detalhes=f"Série {serie_uid}: pixel de {c.mm_por_pixel:g} mm conferido em {c.conferencia_estrutura}: medido {c.conferencia_medido_mm:g} mm, real {c.conferencia_real_mm:g} mm."[:1000]))
     db.commit()
     db.refresh(c)
     return _saida(c, db)

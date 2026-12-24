@@ -33,6 +33,11 @@ def serie(tomografia, db):  # noqa: F811
     db.commit()
 
 
+def _conferir(client, cab, **outros):
+    corpo = {"mm_por_pixel": 0.8, "medido_mm": 20.4, "real_mm": 20, "estrutura": "régua de acrílico", "medida_uid": "m-2", **outros}
+    return client.post(f"{_url()}/conferencia", headers=cab, json=corpo)
+
+
 def _url():
     return f"/calibracao/serie/{SERIE}"
 
@@ -44,7 +49,7 @@ def test_curador_calibra_e_o_servidor_usa_nas_contas(client, criar_usuario, seri
     r = client.put(_url(), headers=cab, json={"mm_por_pixel": 0.8, "pixel_arquivo_mm": ESP_XY, "metodo": "linha",
                                                "referencia_mm": 8.5, "estrutura": "coroa do 11"})
     assert r.status_code == 200, r.text
-    assert r.json()["confirmada"] is True
+    assert r.json()["confirmada"] is False  # RDX-037: falta conferir em um segundo objeto
     c = r.json()["calibracao"]
     assert c["mm_por_pixel"] == 0.8 and c["metodo"] == "linha" and c["referencia_mm"] == 8.5 and c["calibrado_por"]
 
@@ -78,7 +83,8 @@ def test_quem_nao_e_curador_nao_calibra(client, criar_usuario, serie, orthanc_fa
 @pytest.mark.parametrize("corpo", [
     {"mm_por_pixel": 0.001, "metodo": "valor"},
     {"mm_por_pixel": 9, "metodo": "valor"},
-    {"mm_por_pixel": 0.3, "metodo": "linha"},  # linha sem o tamanho real
+    {"mm_por_pixel": 0.3, "metodo": "linha", "estrutura": "régua"},  # linha sem o tamanho real
+    {"mm_por_pixel": 0.3, "metodo": "linha", "referencia_mm": 8.5, "estrutura": " "},  # e sem dizer o que mediu
     {"mm_por_pixel": 0.3, "metodo": "outro"},
 ])
 def test_valores_invalidos(client, criar_usuario, serie, orthanc_falso, corpo):  # noqa: F811
@@ -96,13 +102,18 @@ def test_geometria_diz_se_a_escala_foi_confirmada(client, criar_usuario, serie, 
     geo = lambda: client.get(f"/reconstrucao/{serie.id}/geometria", headers=cab).json()["calibrado"]  # noqa: E731
     assert geo() is False
     client.put(_url(), headers=cab, json={"mm_por_pixel": 0.8, "metodo": "valor"})
+    assert geo() is False  # calibrada, mas ainda nao conferida (RDX-037)
+    assert _conferir(client, cab).status_code == 200
     assert geo() is True
     client.delete(_url(), headers=cab)
     assert geo() is False
 
 
-@pytest.mark.parametrize("calibradas, esperado", [({}, False), ({"1.origem": 0.3}, None), ({"1.derivada": 0.3}, True)])
-def test_serie_derivada_de_calibrada_nao_e_dada_como_nao_calibrada(serie, orthanc_falso, monkeypatch, calibradas, esperado):  # noqa: F811
+@pytest.mark.parametrize("calibradas, conferidas, esperado", [
+    ({}, [], False), ({"1.origem": 0.3}, ["1.origem"], None), ({"1.derivada": 0.3}, ["1.derivada"], True),
+    ({"1.origem": 0.3}, [], False), ({"1.derivada": 0.3}, [], False),  # RDX-037: calibrada e nao conferida
+])
+def test_serie_derivada_de_calibrada_nao_e_dada_como_nao_calibrada(serie, orthanc_falso, monkeypatch, calibradas, conferidas, esperado):  # noqa: F811
     # marcar errado uma medida calibrada e pior que nao marcar
     ler = fonte.ler_corte
 
@@ -116,6 +127,7 @@ def test_serie_derivada_de_calibrada_nao_e_dada_como_nao_calibrada(serie, orthan
 
     monkeypatch.setattr(fonte, "ler_corte", derivado)
     monkeypatch.setattr(fonte, "buscar_calibracao", calibradas.get)
+    monkeypatch.setattr(fonte, "escala_conferida", conferidas.__contains__)
     assert fonte.geometria("corte-00").calibrado is esperado
 
 
@@ -131,6 +143,8 @@ def test_serie_gerada_herda_a_duvida_da_origem(client, criar_usuario, serie, ort
     assert client.get(url, headers=cab).json() == {"calibracao": None, "confirmada": False}
     assert client.get(url, headers=cab_outro).status_code == 404  # e so do dono
     client.put(_url(), headers=cab, json={"mm_por_pixel": 0.8, "metodo": "valor"})
+    assert client.get(url, headers=cab).json() == {"calibracao": None, "confirmada": False}
+    _conferir(client, cab)
     assert client.get(url, headers=cab).json() == {"calibracao": None, "confirmada": None}
     assert client.put(url, headers=cab, json={"mm_por_pixel": 0.8, "metodo": "valor"}).status_code == 404  # calibra-se a original
     db.query(PastaItem).filter(PastaItem.serie_uid == "1.2.gerada").delete()
@@ -138,14 +152,14 @@ def test_serie_gerada_herda_a_duvida_da_origem(client, criar_usuario, serie, ort
 
 
 class _Banco:
-    """so o que escala_da_origem pergunta: ha calibracao para este uid?"""
+    """so o que escala_da_origem pergunta: ha calibracao conferida para este uid?"""
     def __init__(self, calibradas):
         self.calibradas = calibradas
 
     def query(self, *_):
         return self
 
-    def filter(self, condicao):
+    def filter(self, condicao, *_outras):
         self.pedido = condicao.right.value
         return self
 
@@ -185,3 +199,75 @@ def test_serie_publicada_segue_a_permissao_do_exame(client, criar_usuario, serie
         for modelo in (ReconstrucaoMPR, ReconstrucaoTomografia):
             db.query(modelo).filter(modelo.orthanc_reference_id == serie.id).delete()
         db.commit()
+
+
+# ------------------------------------------------------------ RDX-037: conferencia no 2o objeto
+LINHA = {"mm_por_pixel": 0.8, "pixel_arquivo_mm": ESP_XY, "metodo": "linha", "referencia_mm": 8.5, "estrutura": "coroa do 11", "referencia_uid": "m-1"}
+
+
+def test_conferencia_confirma_e_registra_quem_quando_e_o_que(client, criar_usuario, serie, orthanc_falso, db):  # noqa: F811
+    cab = _cab(client, criar_usuario)
+    outro = criar_usuario(perfil=UserRole.curador)
+    assert _conferir(client, cab).status_code == 409  # ainda nao calibrou
+    client.put(_url(), headers=cab, json=LINHA)
+    r = _conferir(client, cabecalho_auth(obter_token(client, outro.email)))
+    assert r.status_code == 200, r.text
+    lido = client.get(_url(), headers=cab).json()
+    assert lido == r.json() and lido["confirmada"] is True
+    c = lido["calibracao"]["conferencia"]
+    assert c.pop("conferido_em")
+    assert c == {"medido_mm": 20.4, "real_mm": 20, "estrutura": "régua de acrílico", "conferido_por": outro.nome}
+    log = db.query(AuditLog).filter(AuditLog.acao == "calibracao_conferida", AuditLog.usuario_id == outro.id).one()
+    assert SERIE in log.detalhes and "medido 20.4 mm, real 20 mm" in log.detalhes
+    # calibrar de novo: a escala muda e a conferencia antiga nao vale
+    r = client.put(_url(), headers=cab, json={**LINHA, "mm_por_pixel": 0.7}).json()
+    assert r["confirmada"] is False and r["calibracao"]["conferencia"] is None and r["calibracao"]["referencia_uid"] == "m-1"
+
+
+@pytest.mark.parametrize("outros, status, motivo", [
+    ({"medido_mm": 21.0}, 200, ""),
+    ({"medido_mm": 19.0}, 200, ""),
+    ({"medido_mm": 21.1}, 422, "5,5%"),
+    ({"medido_mm": 18.9}, 422, "5,5%"),
+    ({"medido_mm": 8.8, "real_mm": 8}, 200, ""),  # 10%, mas dentro de 1 pixel (0,8 mm)
+    ({"medido_mm": 8.9, "real_mm": 8}, 422, "11,3%"),
+    ({"medido_mm": 7.9, "real_mm": 7.9}, 422, "pequeno demais"),
+    ({"estrutura": " Coroa  do 11 "}, 422, "outro objeto"),
+    ({"medida_uid": "m-1"}, 422, "outro objeto"),
+    ({"mm_por_pixel": 0.4}, 409, "mudou"),
+    ({"estrutura": "   "}, 422, ""),
+    ({"real_mm": 0}, 422, ""),
+])
+def test_conferencia_so_aceita_outro_objeto_que_bate(client, criar_usuario, serie, orthanc_falso, outros, status, motivo):  # noqa: F811
+    cab = _cab(client, criar_usuario)
+    client.put(_url(), headers=cab, json=LINHA)
+    r = _conferir(client, cab, **outros)
+    assert r.status_code == status, r.text
+    assert motivo in str(r.json().get("detail", ""))
+    assert client.get(_url(), headers=cab).json()["confirmada"] is (status == 200)
+
+
+@pytest.mark.parametrize("perfil", [UserRole.estudante, UserRole.professor, UserRole.pesquisador])
+def test_quem_nao_e_curador_nao_confere(client, criar_usuario, serie, orthanc_falso, perfil):  # noqa: F811
+    client.put(_url(), headers=_cab(client, criar_usuario), json=LINHA)
+    assert _conferir(client, _cab(client, criar_usuario, perfil)).status_code == 403
+    assert client.post(f"{_url()}/conferencia", json={}).status_code == 401
+
+
+def test_calibrar_e_conferir_ao_mesmo_tempo_nao_confirma_a_escala_nova(client, criar_usuario, serie, orthanc_falso, db):  # noqa: F811
+    # a conferencia comecou antes e ainda nao terminou: calibrar espera por ela e a descarta
+    from threading import Thread
+
+    cab = _cab(client, criar_usuario)
+    client.put(_url(), headers=cab, json=LINHA)
+    c = db.query(CalibracaoSerie).filter(CalibracaoSerie.serie_uid == SERIE).with_for_update().one()
+    respostas = []
+    outra = Thread(target=lambda: respostas.append(client.put(_url(), headers=cab, json={**LINHA, "mm_por_pixel": 0.3})))
+    outra.start()
+    outra.join(1.5)
+    assert outra.is_alive()  # esta esperando a trava
+    c.conferido_em = c.calibrado_em
+    db.commit()
+    outra.join(10)
+    assert respostas[0].status_code == 200
+    assert client.get(_url(), headers=cab).json()["confirmada"] is False

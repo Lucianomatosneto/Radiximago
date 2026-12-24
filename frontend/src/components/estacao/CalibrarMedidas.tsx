@@ -6,12 +6,15 @@
 //  - "pela distancia": mede algo de tamanho conhecido com a ferramenta
 //    Distancia, digita o tamanho real e o Radix calcula o pixel;
 //  - "digitar o pixel": quando ele sabe o tamanho do voxel do aparelho.
+// CALIBRACAO GUIADA (RDX-037, 23/12/2026): calibrar e o passo 1. O passo 2 e
+// medir um SEGUNDO objeto conhecido; so entao a marca "nao calibrado" sai.
 // A calibracao vale para todos que abrem a serie e vai para a auditoria;
 // a tela recarrega para o motor montar o volume na escala nova.
 import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Ruler } from 'lucide-react'
 import {
+  conferirCalibracao,
   desfazerCalibracao,
   gravarCalibracao,
   mmPorPixelPelaLinha,
@@ -60,6 +63,7 @@ export default function CalibrarMedidas({
   const [valor, setValor] = useState('')
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
+  const [refazer, setRefazer] = useState(false)
 
   const distancia = useMemo(() => [...medidas].reverse().find((m) => m.tipo === 'distancia' && m.valorMm), [medidas])
   const proposto = useMemo(() => {
@@ -69,6 +73,41 @@ export default function CalibrarMedidas({
     }
     return mmEmUso && distancia?.valorMm ? mmPorPixelPelaLinha(mmEmUso, distancia.valorMm, Number(real.replace(',', '.'))) : null
   }, [modo, valor, real, mmEmUso, distancia])
+
+  // passo 2: a escala ja foi trocada e falta conferir em outro objeto
+  const conferindo = !!calibracao && !calibracao.conferencia && !refazer
+  const mesmaMedida = !!distancia && distancia.uid === calibracao?.referencia_uid
+  const realNumero = Number(real.replace(',', '.'))
+  const diferenca = conferindo && distancia?.valorMm && realNumero > 0 ? (distancia.valorMm - realNumero) / realNumero * 100 : null
+
+  function limpar() {
+    setReal('')
+    setEstrutura('')
+    setValor('')
+  }
+  function fechar() {
+    setAberta(false)
+    setRefazer(false)
+    setErro('')
+  }
+
+  async function conferir() {
+    if (!serie || !calibracao || !distancia?.valorMm) return
+    setErro('')
+    setSalvando(true)
+    try {
+      await conferirCalibracao(serie, {
+        mm_por_pixel: calibracao.mm_por_pixel, medido_mm: distancia.valorMm, real_mm: realNumero, estrutura: estrutura.trim(), medida_uid: distancia.uid,
+      })
+      fechar()
+      limpar()
+      aoMudar()
+    } catch (e) {
+      setErro(e instanceof Error && e.message !== 'falha' ? e.message : t('erro'))
+    } finally {
+      setSalvando(false)
+    }
+  }
 
   async function salvar() {
     if (!serie || !proposto) return
@@ -81,7 +120,11 @@ export default function CalibrarMedidas({
         metodo: modo,
         referencia_mm: modo === 'linha' ? Number(real.replace(',', '.')) : null,
         estrutura: modo === 'linha' ? estrutura.trim() : '',
+        referencia_uid: modo === 'linha' ? distancia?.uid ?? null : null,
       })
+      // sem recarregar a pagina (radiografia), o formulario segue para o passo 2
+      setRefazer(false)
+      limpar()
       aoMudar()
     } catch (e) {
       setErro(e instanceof Error && e.message !== 'falha' ? e.message : t('erro'))
@@ -106,12 +149,22 @@ export default function CalibrarMedidas({
   return (
     <div className="space-y-1.5" data-testid="calibracao">
       {calibracao ? (
-        <p className="rounded-lg border border-brand-300/30 bg-brand-300/[0.07] px-2 py-1.5 text-[11px] leading-snug text-brand-50">
+        <div role="note" className={`space-y-1 rounded-lg border px-2 py-1.5 text-[11px] leading-snug ${calibracao.conferencia ? 'border-brand-300/30 bg-brand-300/[0.07] text-brand-50' : 'border-amber-400/30 bg-amber-400/[0.07] text-amber-100'}`}>
+          <p>
           {t('calibrada', { mm: numero(calibracao.mm_por_pixel, 3), quem: calibracao.calibrado_por ?? '—' })}
           {calibracao.metodo === 'linha' && calibracao.referencia_mm
             ? ` ${t('calibradaLinha', { ref: numero(calibracao.referencia_mm, 1), estrutura: calibracao.estrutura || t('estruturaNaoInformada') })}`
             : ''}
-        </p>
+          </p>
+          <p>
+            {calibracao.conferencia
+              ? t('conferida', {
+                quem: calibracao.conferencia.conferido_por ?? '—', quando: new Date(calibracao.conferencia.conferido_em), estrutura: calibracao.conferencia.estrutura,
+                medido: numero(calibracao.conferencia.medido_mm), real: numero(calibracao.conferencia.real_mm),
+              })
+              : t('faltaConferir')}
+          </p>
+        </div>
       ) : semEscalaFisica ? (
         <p role="alert" className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-2 py-1.5 text-[11px] leading-snug text-amber-100">{t('semEscala')}</p>
       ) : (
@@ -126,12 +179,43 @@ export default function CalibrarMedidas({
 
       {podeCalibrar && serie && !aberta && (
         <button type="button" onClick={() => setAberta(true)} className={BOTAO_SECUNDARIO}>
-          <Ruler aria-hidden="true" className="h-3.5 w-3.5" />{t('abrir')}
+          <Ruler aria-hidden="true" className="h-3.5 w-3.5" />{t(conferindo ? 'abrirConferencia' : 'abrir')}
         </button>
       )}
 
-      {podeCalibrar && aberta && (
+      {podeCalibrar && aberta && conferindo && (
         <div className="space-y-2 rounded-lg border border-white/10 bg-black/30 p-2 text-xs text-slate-200">
+          <p className="font-semibold">{t('passo2')}</p>
+          <p className="text-[11px] leading-snug text-slate-400">{t('explicacaoConferencia')}</p>
+          {!distancia || mesmaMedida ? (
+            <p className="text-[11px] text-amber-100">{t(mesmaMedida ? 'mecaOutro' : 'semDistancia')}</p>
+          ) : (
+            <>
+              <p className="text-[11px] text-slate-400">{t('ultimaDistancia', { valor: numero(distancia.valorMm ?? 0, 2), unidade: comEscala('mm', confirmada) })}</p>
+              <label className="block">
+                {t('tamanhoReal')}
+                <input inputMode="decimal" value={real} onChange={(e) => setReal(e.target.value)} className={CAMPO} />
+              </label>
+              <label className="block">
+                {t('estrutura')}
+                <input value={estrutura} maxLength={120} onChange={(e) => setEstrutura(e.target.value)} className={CAMPO} placeholder={t('estruturaExemplo2')} />
+              </label>
+              {diferenca !== null && <p role="status" className="text-[11px] text-slate-300">{t('diferenca', { pct: numero(Math.abs(diferenca), 1) })}</p>}
+            </>
+          )}
+          {erro && <p role="alert" className="text-[11px] text-rose-200">{erro}</p>}
+          <div className="grid grid-cols-2 gap-1.5">
+            <button type="button" onClick={fechar} className={BOTAO_SECUNDARIO}>{t('cancelar')}</button>
+            <button type="button" onClick={conferir} disabled={diferenca === null || mesmaMedida || !estrutura.trim() || salvando} className={BOTAO_PRINCIPAL}>{t('confirmar')}</button>
+          </div>
+          <button type="button" onClick={() => { setRefazer(true); setErro('') }} className={BOTAO_SECUNDARIO}>{t('refazer')}</button>
+          <p className="text-[11px] leading-snug text-slate-500">{t('aviso')}</p>
+        </div>
+      )}
+
+      {podeCalibrar && aberta && !conferindo && (
+        <div className="space-y-2 rounded-lg border border-white/10 bg-black/30 p-2 text-xs text-slate-200">
+          <p className="font-semibold">{t('passo1')}</p>
           <p className="text-[11px] leading-snug text-slate-400">{t('explicacao')}</p>
           <div role="radiogroup" aria-label={t('modo')} className="grid grid-cols-2 gap-1">
             {(['linha', 'valor'] as const).map((m) => (
@@ -169,8 +253,8 @@ export default function CalibrarMedidas({
           )}
           {erro && <p role="alert" className="text-[11px] text-rose-200">{erro}</p>}
           <div className="grid grid-cols-2 gap-1.5">
-            <button type="button" onClick={() => { setAberta(false); setErro('') }} className={BOTAO_SECUNDARIO}>{t('cancelar')}</button>
-            <button type="button" onClick={salvar} disabled={!proposto || salvando} className={BOTAO_PRINCIPAL}>{t('salvar')}</button>
+            <button type="button" onClick={fechar} className={BOTAO_SECUNDARIO}>{t('cancelar')}</button>
+            <button type="button" onClick={salvar} disabled={!proposto || (modo === 'linha' && !estrutura.trim()) || salvando} className={BOTAO_PRINCIPAL}>{t('salvar')}</button>
           </div>
           {calibracao && (
             <button type="button" onClick={desfazer} disabled={salvando} className={BOTAO_SECUNDARIO}>{t('desfazer')}</button>

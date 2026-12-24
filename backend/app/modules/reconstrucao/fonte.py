@@ -42,23 +42,26 @@ class Geometria:
     # calibrados) - igual a Estacao faz no navegador.
     fator: float = 1.0
     # N1-04 (RDX-064): o curador confirmou a escala desta serie? None = nao se
-    # sabe (serie derivada de uma calibrada): a tela so marca quando e False.
+    # sabe (serie derivada de uma conferida): a tela so marca quando e False.
+    # RDX-037: calibrada e ainda nao conferida no 2o objeto = False.
     calibrado: bool | None = None
 
 
 # quem informa a calibracao do curador (app/modules/calibracao.py liga ao
 # iniciar): UID DICOM da serie -> tamanho do pixel em mm, ou None
 buscar_calibracao: Callable[[str], float | None] | None = None
+# RDX-037: a calibracao desta serie foi conferida em um segundo objeto?
+escala_conferida: Callable[[str], bool] = lambda _uid: False
 
 
 def ler_corte(orthanc_id: str, so_cabecalho: bool = False) -> Dataset:
     return dcmread(io.BytesIO(orthanc_client.obter_arquivo_instancia(orthanc_id)), stop_before_pixels=so_cabecalho)
 
 
-def _origem_calibrada(ds: Dataset) -> bool:
-    """A serie derivada aponta a de origem (dicom_derivado.py): ela foi calibrada?"""
+def _origem_conferida(ds: Dataset) -> bool:
+    """A serie derivada aponta a de origem (dicom_derivado.py): a escala dela foi conferida?"""
     origens = getattr(ds, "ReferencedSeriesSequence", None) or []
-    return any(buscar_calibracao(str(getattr(o, "SeriesInstanceUID", ""))) for o in origens)
+    return any(escala_conferida(str(getattr(o, "SeriesInstanceUID", ""))) for o in origens)
 
 
 def fator_da_calibracao(ds: Dataset) -> float:
@@ -115,10 +118,11 @@ def geometria(orthanc_id_do_exame: str) -> Geometria:
     fator = 1.0
     calibrado: bool | None = None
     if buscar_calibracao is not None:
-        mm_calibrado = buscar_calibracao(str(getattr(primeiro, "SeriesInstanceUID", "")))
+        uid = str(getattr(primeiro, "SeriesInstanceUID", ""))
+        mm_calibrado = buscar_calibracao(uid)
         if mm_calibrado and dx > 0:
             fator = mm_calibrado / dx
-        calibrado = True if mm_calibrado else None if _origem_calibrada(primeiro) else False
+        calibrado = escala_conferida(uid) if mm_calibrado else None if _origem_conferida(primeiro) else False
     return Geometria(ids=ids, linhas=int(primeiro.Rows), colunas=int(primeiro.Columns),
                      espacamento=(dz * fator, dy * fator, dx * fator), z_inicial=z0 * fator, primeiro=primeiro,
                      fator=fator, calibrado=calibrado)
