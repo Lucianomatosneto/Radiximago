@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "setas, PageUp, PageDown, Ctrl+Z e Ctrl+Shift+Z funcionam em toda a Pintura, menos ao digitar num campo"
@@ -22,6 +22,11 @@
       "quando": "2026-12-24T15:07:51+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-24T15:07:53+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "planejada: pedido do Luciano, clara e com criterio"
     }
   ]
 }
