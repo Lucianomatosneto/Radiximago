@@ -1,0 +1,27 @@
+{
+  "id": "RDX-113",
+  "titulo": "Pintura: atalhos param depois de usar o painel",
+  "descricao": "Lista do Luciano de 24/12 (2a), v196, exame de 400 cortes, 1278 x 808. Item 3. Causa vista no codigo: fora dos quadros, o teclado do pintor so vale com o mouse sobre a imagem (dentro.current); setas do corte param quando o foco fica num controle do painel (a confirmar).",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "setas, PageUp, PageDown, Ctrl+Z e Ctrl+Shift+Z funcionam em toda a Pintura, menos ao digitar num campo"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T15:07:51+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
