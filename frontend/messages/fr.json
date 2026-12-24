@@ -4459,11 +4459,13 @@
       },
       "ferramentas": {
         "titulo": "Mesurer, c’est juste choisir et cliquer",
-        "texto": "Dans la barre de gauche : distance, angle, densité (UH), aire, rectangle et flèche. L’astuce sous l’écran explique chacun. Les mesures apparaissent dans la liste du panneau et peuvent être effacées."
+        "texto": "Dans la barre de gauche : distance, angle, densité (UH), aire, rectangle et flèche. L’astuce sous l’écran explique chacun. Les mesures apparaissent dans la liste du panneau et peuvent être effacées.",
+        "textoNovaTela": "Choisissez le mode Mesurer, en haut. La barre de gauche affiche alors distance, angle, densité (HU), surface, rectangle et flèche. L'aide en bas de l'écran explique chaque outil, et la liste des mesures se trouve dans le panneau."
       },
       "painel": {
         "titulo": "Le panneau de droite ajuste l’image",
-        "texto": "Fenêtres prêtes (os, dents, implant), épaisseur de coupe, plans obliques et la 3D (os, dents, peau, voies aériennes, découpage et vues). Rien de cela ne modifie la tomodensitométrie d’origine. La touche ? affiche tous les raccourcis."
+        "texto": "Fenêtres prêtes (os, dents, implant), épaisseur de coupe, plans obliques et la 3D (os, dents, peau, voies aériennes, découpage et vues). Rien de cela ne modifie la tomodensitométrie d’origine. La touche ? affiche tous les raccourcis.",
+        "textoNovaTela": "Les modes sont en haut, dans l'ordre du travail : Voir, Mesurer, Reconstruire, Segmenter, Planifier et Enseigner. Le panneau de droite n'affiche que ce qui relève du mode choisi. Rien de tout cela ne modifie l'examen d'origine. La touche ? affiche tous les raccourcis."
       }
     },
     "controlesQuadro": "Commandes du cadre {plano}",

@@ -2007,3 +2007,70 @@ it.each([['a nova tela, pelo botão Ficha', true], ['a tela anterior, recolhendo
     window.localStorage.removeItem(NOVA)
   }
 })
+
+// ------------------------------------------------------------------ RDX-039: cada ferramenta no modo certo
+const barra = () => within(screen.getByRole('navigation', { name: 'Ferramentas' })).getAllByRole('button').map((b) => b.getAttribute('aria-label'))
+
+it('RDX-039: toda seção e toda ferramenta da tela anterior é alcançável na nova, no modo certo', async () => {
+  window.localStorage.removeItem(NOVA)
+  try {
+    await abrir({ curationId: 7, painelFicha: <p>ficha aqui</p> })
+    await volumeChegou()
+    const secoes = within(screen.getByRole('group', { name: 'Funções do painel' })).getAllByRole('button').map((b) => b.textContent!.replace(/\d+$/, ''))
+    const ferramentas = barra()
+    fireEvent.click(screen.getByRole('button', { name: 'Nova tela' }))
+    const onde: Record<string, string[]> = {}
+    for (const nome of ['Ver', 'Medir', 'Reconstruir', 'Segmentar', 'Planejar', 'Ensinar']) {
+      fireEvent.click(modo(nome))
+      const grupo = screen.queryByRole('group', { name: 'Funções do painel' })
+      onde[nome] = grupo ? within(grupo).getAllByRole('button').map((b) => b.textContent!) : []
+    }
+    expect(onde).toEqual({
+      Ver: ['Protocolos', 'Série', 'Janela', 'Espessura', 'Ângulo', '3D'], Medir: [], Reconstruir: ['Reformatar', 'Panorâmica', 'Pasta do exame'],
+      Segmentar: [], Planejar: [], Ensinar: ['Aula', 'Momentos', 'Vídeo'],
+    })
+    // o que sobra: os tres modos de uma secao so e o botao da ficha
+    expect(secoes.filter((x) => !Object.values(onde).flat().includes(x)).sort()).toEqual(['Achados', 'Estruturas', 'Implante', 'Medidas'])
+    fireEvent.click(modo('Medir'))
+    expect(barra()).toEqual(ferramentas)
+    fireEvent.click(modo('Ver'))
+    expect(barra()).toEqual(ferramentas.filter((x) => !/^(Distância|Ângulo|Densidade|Área|Seta)/.test(x!)))
+    expect(ferramentas.length - barra().length).toBe(6)
+  } finally {
+    window.localStorage.removeItem(NOVA)
+  }
+})
+
+it('RDX-039: a ferramenta de medir ativa fica à vista, e sair de Medir a desliga', async () => {
+  window.localStorage.setItem(NOVA, '1')
+  const regua = () => screen.queryByRole('button', { name: /^Distância.*\(D\)$/ })
+  try {
+    await abrir()
+    await volumeChegou()
+    expect(regua()).toBeNull()
+    // o protocolo liga a regua sem sair de Ver: ela tem de aparecer
+    fireEvent.click(screen.getByRole('button', { name: 'Implante' }))
+    expect(regua()!.getAttribute('aria-pressed')).toBe('true')
+    expect(modo('Ver').getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(modo('Planejar'))
+    expect(motor.escolherFerramenta).toHaveBeenLastCalledWith('linhas')
+    expect(regua()).toBeNull()
+    // o atalho leva ao modo Medir
+    fireEvent.keyDown(window, { key: 'd' })
+    expect(modo('Medir').getAttribute('aria-pressed')).toBe('true')
+    expect(regua()!.getAttribute('aria-pressed')).toBe('true')
+    // zoom nao e de medir: continua ligado ao trocar de modo
+    fireEvent.keyDown(window, { key: 'z' })
+    fireEvent.click(modo('Ver'))
+    expect(motor.escolherFerramenta).toHaveBeenLastCalledWith('zoom')
+  } finally {
+    window.localStorage.removeItem(NOVA)
+  }
+})
+
+it('RDX-039: com a tela anterior, o atalho da régua não muda a seção do painel', async () => {
+  await abrir()
+  await volumeChegou()
+  fireEvent.keyDown(window, { key: 'd' })
+  expect(secaoVisivel()).toEqual(['protocolos'])
+})

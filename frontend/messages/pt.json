@@ -4459,11 +4459,13 @@
       },
       "ferramentas": {
         "titulo": "Medir é só escolher e clicar",
-        "texto": "Na barra da esquerda: distância, ângulo, densidade (HU), área, retângulo e seta. A dica embaixo da tela explica cada uma. As medidas aparecem na lista do painel e podem ser apagadas."
+        "texto": "Na barra da esquerda: distância, ângulo, densidade (HU), área, retângulo e seta. A dica embaixo da tela explica cada uma. As medidas aparecem na lista do painel e podem ser apagadas.",
+        "textoNovaTela": "Escolha o modo Medir, no alto. Na barra da esquerda aparecem distância, ângulo, densidade (HU), área, retângulo e seta. A dica embaixo da tela explica cada uma, e a lista das medidas fica no painel."
       },
       "painel": {
         "titulo": "O painel da direita ajusta a imagem",
-        "texto": "Janelas prontas (osso, dentes, implante), espessura do corte, planos oblíquos e o 3D (osso, dentes, pele, vias aéreas, recorte e vistas). Nada disso muda a tomografia original. A tecla ? mostra todos os atalhos."
+        "texto": "Janelas prontas (osso, dentes, implante), espessura do corte, planos oblíquos e o 3D (osso, dentes, pele, vias aéreas, recorte e vistas). Nada disso muda a tomografia original. A tecla ? mostra todos os atalhos.",
+        "textoNovaTela": "Os modos ficam no alto, na ordem do trabalho: Ver, Medir, Reconstruir, Segmentar, Planejar e Ensinar. O painel da direita mostra só o que é do modo escolhido. Nada disso muda a tomografia original. A tecla ? mostra todos os atalhos."
       }
     },
     "controlesQuadro": "Controles do quadro {plano}",
