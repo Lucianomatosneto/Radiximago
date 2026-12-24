@@ -1,0 +1,28 @@
+[
+  {
+    "pr": 692,
+    "sha": "34b3c0daa37e34983e8513021f2e9fbba1abed71",
+    "autor": "Rodada Radix 2026-12-24 02h",
+    "revisor": "Revisor separado (agente), PR 692",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Na bancada com motor real, a pintura acontece nos três quadros e mantém corte, zoom e janela; mas o requisito de não perder trabalho em silêncio falha em três cenários reproduzidos em PintorSegmentacao.tsx (estrutura trocada durante a criação, conflito respondido em outro quadro, criação recusada).",
+      "arquitetura": "Reaproveita o PintorSegmentacao e o pinturaPendente com a propriedade opcional quadro, o que segue a organização atual; o problema é que a estrutura escolhida e os conflitos passaram a ser comuns aos três quadros, enquanto a máscara, o erro e a trava continuam por quadro.",
+      "seguranca": "Lido o diff inteiro: não há mudança no servidor, rota nova, segredo ou dado novo no navegador; a nova tentativa de criar confere se a sessão é da mesma pessoa (criarComTraco), e o arquivo original do exame não é alterado.",
+      "desempenho": "Por leitura: há pausa de 200 ms ao passar cortes e de 300 ms nas seções, cancelamento de pedidos e liberação dos endereços de imagem; sem medição de tempo ou memória nesta revisão.",
+      "qualidade": "O código é claro e os textos novos existem nos 4 idiomas, mas a recusa do servidor ao criar só aparece no painel do próprio quadro.",
+      "testes": "225 testes de tela e 3 da bancada passam, e tirar a parada do clique faz a bancada falhar; porém, trocar o sentido da altura e tirar o meio voxel em encaixeDoCorte deixa os 3 da bancada passando.",
+      "regressoes": "Conferidos por leitura os usos do PintorSegmentacao na Curadoria, no MarcadorTomografia e em VisualizacaoSelecionadas: os desvios novos dependem da propriedade quadro; a suíte completa não foi executada."
+    },
+    "achados": [
+      "BLOQUEIA: escolher outra estrutura enquanto a primeira nasce grava o traço na primeira.",
+      "BLOQUEIA: conflito respondido no painel de outro quadro não atualiza o quadro da estrutura, e o traço seguinte apaga a pintura recuperada.",
+      "BLOQUEIA: primeiro traço recusado pelo servidor sem aviso quando outro quadro está no comando ou o corte mudou.",
+      "BLOQUEIA: o teste da bancada não prova a geometria (altura invertida e meio voxel passam).",
+      "Menor: apagar a estrutura deixa a seção dela desenhada até trocar de corte.",
+      "Menor: a criação que continua falhando não entra no aviso geral de pintura pendente.",
+      "Não verificado: exame gravado de cima para baixo e voxel não cúbico foram conferidos só por leitura."
+    ],
+    "quando": "2026-12-24T06:30:45+00:00"
+  }
+]
