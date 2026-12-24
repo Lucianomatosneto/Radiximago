@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "as 4 letras visiveis nos 4 layouts em 1280 x 720 e 1278 x 987, medido na bancada"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 695,
-  "evidencias": [],
+  "evidencias": [
+    "PR 695 integrado; 7 verificacoes verdes; revisao aprovada em 3b92bc90; telas 2674; bancada real mede e falha sem a mudanca"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-24T12:09:38+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "em_revisao: junto no PR 695; bancada passou, e o teste falha sem cada mudanca"
+    },
+    {
+      "quando": "2026-12-24T12:39:24+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "concluida: Integrado, nao publicado"
     }
   ]
 }
