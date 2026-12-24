@@ -4347,6 +4347,7 @@
     "apagarTodas": "Tout effacer",
     "cursorDica": "Passez la souris sur un plan pour voir la position (mm) et la densité.",
     "qualidadeTotal": "Résolution totale · sans réduction",
+    "qualidade3dSimples": "3D moins détaillée",
     "qualidadeReduzida": "Volume réduit par la carte graphique (mémoire insuffisante)",
     "voxelCurto": "voxel {mm} mm",
     "voltarLinhas": "Revenir aux lignes",
@@ -4433,6 +4434,9 @@
       "semRecorte": "Sans découpage",
       "fino": "3D fine",
       "finoDica": "Plus d’échantillons par rayon : plus net, un peu plus lent",
+      "simples": "3D moins détaillée, aussi dans les photos et vidéos, pour ne pas bloquer la carte graphique.",
+      "simplesBotao": "Utiliser la qualité totale",
+      "simplesDica": "Peut bloquer la carte graphique sur les ordinateurs plus simples",
       "foto": "Photo de la 3D (PNG)",
       "modoRecorte": "Que faire de la boîte",
       "modoRecorteNome": {

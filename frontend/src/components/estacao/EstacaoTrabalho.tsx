@@ -61,7 +61,7 @@ import { PROTOCOLOS, type Protocolo } from '../../lib/estacao/protocolos'
 import { letrasDasBordas } from '../../lib/estacao/orientacao'
 import type { NomeFerramenta } from '../../lib/estacao/motor'
 import { useMedidasGuardadas } from '../../lib/estacao/useMedidasGuardadas'
-import type { Cena, EstadoVolume, InfoQuadro, Medida, ModoEspessura, Plano, Plano2d } from '../../lib/estacao/cena'
+import type { Cena, Detalhe3d, EstadoVolume, InfoQuadro, Medida, ModoEspessura, Plano, Plano2d } from '../../lib/estacao/cena'
 import type { SerieResumo } from '../../lib/estacao/dados'
 import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 import { ALTERNAR_DESLIGADO, ALTERNAR_LIGADO, BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, CAMPO, DESLIZANTE, FOCO, FUNDO, SUCESSO, VIDRO } from './estilo'
@@ -620,6 +620,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [desenhandoCaixa, setDesenhandoCaixa] = useState(false)
   const [caixaArrasto, setCaixaArrasto] = useState<{ plano: Plano; x0: number; y0: number; x1: number; y1: number } | null>(null)
   const [fino3d, setFino3d] = useState(false)
+  const [detalhe3d, setDetalhe3d] = useState<Detalhe3d>('total')
   // etapa 1b: serie por angulacao
   const [gerDe, setGerDe] = useState(-10)
   const [gerAte, setGerAte] = useState(10)
@@ -708,6 +709,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     setRecorte(SEM_RECORTE)
     setModoRecorte('manter')
     setFino3d(false)
+    setDetalhe3d('total')
     setLimiar(null)
     // void: o try/catch abaixo cobre a funcao inteira e mostra o erro na tela
     // (setErro); nada fica sem tratamento (Sonar S9383, 07/12/2026)
@@ -732,6 +734,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           },
           aoCursor: (texto) => vivo && setCursor(texto),
           aoPerderImagem: (motivo) => vivo && setImagemPerdida(motivo),
+          ao3dDetalhe: (d) => vivo && setDetalhe3d(d),
         })
         minha = c
         cena.current?.fechar()
@@ -1034,7 +1037,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     }
   }
 
-  function baixarFoto(plano: Plano = ativo) {
+  async function baixarFoto(plano: Plano = ativo) {
+    if (plano === 'tresD') await cena.current?.detalheDo3dPronto() // RDX-111
     const url = cena.current?.foto(plano)
     if (!url) return
     const a = document.createElement('a')
@@ -1837,6 +1841,13 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                   {t('tresDAguarda', { pct: volume.progresso })}
                 </p>
               )}
+              {/* RDX-111: menos detalhe nunca fica escondido, e a pessoa pode pedir a qualidade total */}
+              {p === 'tresD' && detalhe3d === 'simples' && !ehMini && (
+                <p role="status" data-3d-simples className="absolute inset-x-2 bottom-7 z-10 flex flex-wrap items-center justify-center gap-x-2 rounded-lg bg-black/75 px-2 py-1 text-center text-[11px] text-slate-200">
+                  {t('tres.simples')}
+                  <button type="button" onClick={() => cena.current?.qualidade3d(fino3d)} title={t('tres.simplesDica')} className="font-medium text-white underline">{t('tres.simplesBotao')}</button>
+                </p>
+              )}
               {/* corte e janela no alto (embaixo fica a regua de escala, em mm) — A3: ocultavel */}
               {infoVisivel && i && p !== 'tresD' && (
                 <span className="pointer-events-none absolute left-2 top-8 rounded bg-black/45 px-1.5 py-0.5 font-mono text-[10px] leading-tight text-slate-300">
@@ -2451,7 +2462,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           <Secao titulo={t('secao.momentos')}>
             <MelhoresMomentos
               serie={serie}
-              pronto={Boolean(volume?.carregado)}
+              pronto={Boolean(volume?.carregado) && !(ativo === 'tresD' && detalhe3d === 'melhorando')}
               aoSalvarNaPasta={() => setVersaoPasta((n) => n + 1)}
               capturar={() => {
                 const c = cena.current
@@ -2594,8 +2605,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
         <span className={`ml-auto flex items-center gap-3 ${novaTela ? 'shrink-0 whitespace-nowrap' : ''}`}>
           {volume && !volume.carregado && <span role="status">{t('carregandoVolume', { pct: volume.progresso })}</span>}
           {volume?.carregado && (
-            <span className={volume.reduzido ? 'text-amber-300' : 'text-brand-300'} data-qualidade={volume.reduzido ? 'reduzida' : 'total'}>
-              {volume.reduzido ? t('qualidadeReduzida') : t('qualidadeTotal')}
+            <span className={volume.reduzido || detalhe3d === 'simples' ? 'text-amber-300' : 'text-brand-300'} data-qualidade={volume.reduzido ? 'reduzida' : 'total'}>
+              {volume.reduzido ? t('qualidadeReduzida') : t(detalhe3d === 'simples' ? 'qualidade3dSimples' : 'qualidadeTotal')}
             </span>
           )}
           {volume?.espacamento && <span>{comEscala(t('voxelCurto', { mm: numero(Math.min(...volume.espacamento), 2) }), volume.escalaConfirmada)}</span>}

@@ -623,6 +623,12 @@ html[data-topbar] .tela-estacao main {
   margin-top: 0;
 }
 
+/* RDX-111: a biblioteca de imagens poe um selo em ingles ("Low Fidelity") por cima dos
+   botoes do 3D e bloqueia o clique. O Radix avisa com texto proprio, no quadro e no rodape. */
+.tela-estacao [data-plano='tresD'] .fi-root {
+  display: none;
+}
+
 /* 19/12/2026 (pedido do Luciano): a barra do topo fica bem mais escura, num tom
    proximo ao do fundo da tela - o degrade colorido vira so um brilho sutil que
    se move por baixo. O veu escuro vai POR BAIXO do conteudo (inset box-shadow),
