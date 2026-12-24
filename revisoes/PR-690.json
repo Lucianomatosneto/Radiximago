@@ -1,0 +1,28 @@
+[
+  {
+    "pr": 690,
+    "sha": "6116cfff967bce4788132591678936ae071bd969",
+    "autor": "Rodada Radix 2026-12-23 23h",
+    "revisor": "Revisor separado (agente) 2026-12-24 B",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "As 15 secoes de trabalho tem modo, a ficha tem botao proprio, a Pintura fica em Segmentar, as 6 ferramentas de medir em Medir; o resto da barra em todos os modos. Nada de RDX-040 ou 041.",
+      "arquitetura": "Reaproveita FERRAMENTAS_BARRA, MEDIDAS_BARRA, escolher() e modos.ts, sem componente, estado guardado ou dependencia nova.",
+      "seguranca": "So tela, textos, testes e documentacao: sem rota, permissao, dado enviado nem segredo.",
+      "desempenho": "Uma busca numa lista de 6 itens por desenho; o ouvinte de teclado nao e recriado; no motor real, trocar de tela nao baixa o exame de novo.",
+      "qualidade": "Codigo curto; largar a regua usa a mesma escolher() do Esc; com angulo pela metade no motor real, sem erro.",
+      "testes": "Seis quebras de proposito, cinco pegas pelos testes; so o texto novo do guia nao tem teste.",
+      "regressoes": "Chave desligada cai nos ramos antigos; suite de telas inteira passou (2617); nova-tela no motor real passou."
+    },
+    "achados": [
+      "Menor: atalho de medir durante a marcacao do canal leva a Medir com a marcacao ainda ligada e o botao de parar escondido (Esc encerra).",
+      "Menor: o mesmo atalho durante aula tira o passo da vista; nada se perde.",
+      "Menor: sair de Medir com angulo pela metade nao cancela o desenho; igual a tela anterior.",
+      "Menor: abrir a Ficha a partir de Medir nao larga a regua.",
+      "Menor: com o painel fechado, o atalho nao abre o painel.",
+      "Menor: frances usa HU e surface; o guia antigo, UH e aire.",
+      "Menor: texto novo do guia sem teste; comentario de PASSOS_GUIA impreciso."
+    ],
+    "quando": "2026-12-24T04:25:59+00:00"
+  }
+]
