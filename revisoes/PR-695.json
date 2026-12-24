@@ -43,5 +43,27 @@
       "Ja existia: em quadros com menos de uns 280 px a barra do quadro cobre a letra do alto."
     ],
     "quando": "2026-12-24T11:59:10+00:00"
+  },
+  {
+    "pr": 695,
+    "sha": "3b92bc903e6f7816f9f2030cf5c4c27a7ba85852",
+    "autor": "Rodada Radix 2026-12-24 06h",
+    "revisor": "Agente revisor do PR 695 (nao escreveu o codigo)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "RDX-102: em 1280 x 720 e 1278 x 987, nas duas telas e nos 4 layouts, nenhuma das 4 letras e coberta. RDX-089 e RDX-098 continuam atendidas.",
+      "arquitetura": "So posicao e estilo, mais marcas data-letra. Primeiro uso de container query, restrito a .quadro-estacao.",
+      "seguranca": "So estilo, teste e documentacao.",
+      "desempenho": "Ajuste da imagem apos mudar a janela: 3,0 a 3,7 s com container-type e 3,1 a 3,7 s sem.",
+      "qualidade": "Regra curta e comentada. O limite de 285 px cobre as duas janelas pedidas.",
+      "testes": "O teste da RDX-102 falha se a letra volta ao meio; o caso 429 falha sem a correcao de desfezSemResposta. 22 da bancada, 407 de tela e tipos passaram.",
+      "regressoes": "So 5 arquivos contra redesign-ui; nenhum codigo do PR 694 mudou; README so ganhou as linhas novas."
+    },
+    "achados": [
+      "Fora do criterio: em 1024 x 768 a letra do alto continua coberta em quadros de 194 a 232 px; ja era assim.",
+      "Menor: o teste nao mede nome do plano nem texto do canto contra as letras.",
+      "Ja existia: a letra de baixo I se confunde com a linha de referencia vertical."
+    ],
+    "quando": "2026-12-24T12:27:57+00:00"
   }
 ]
