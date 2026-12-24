@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [
     "RDX-027",
     "RDX-029"
@@ -13,9 +13,9 @@
   "criterios": [
     "um dente em ate 60 s e Dice de 0,90 ou mais no exame sintetico"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-24 06h",
+  "reservada_em": "2026-12-24T09:41:32+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -40,6 +40,11 @@
       "quando": "2026-12-24T09:11:19+00:00",
       "quem": "Rodada Radix 2026-12-24 02h",
       "o_que": "planejada: liberada; e a proxima pela regra de escolha"
+    },
+    {
+      "quando": "2026-12-24T09:41:32+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
