@@ -35,7 +35,12 @@ const anotarAreas = (page: Page) =>
       return c
     } as never
   })
-const areasVivas = (page: Page) => page.evaluate(() => (window as unknown as { areas: WebGL2RenderingContext[] }).areas.filter((c) => !c.isContextLost()).length)
+/**
+ * Quantas estao abertas. Fora a de 4 x 4 pontos que a biblioteca (vtk.js, supportsNorm16Linear) abre
+ * uma unica vez por pagina, para testar a placa, e nao solta se faltar o recurso (caso do GitHub).
+ */
+const areasVivas = (page: Page) => page.evaluate(() =>
+  (window as unknown as { areas: WebGL2RenderingContext[] }).areas.filter((c) => !c.isContextLost() && !(c.canvas.width === 4 && c.canvas.height === 4)).length)
 
 test('sair e reabrir 5 vezes sem recarregar a página: nenhum quadro preto', async ({ page }) => {
   const avisos: string[] = []
