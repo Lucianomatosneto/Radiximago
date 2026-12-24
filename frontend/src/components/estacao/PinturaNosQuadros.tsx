@@ -36,6 +36,7 @@ interface DoQuadro {
   /** o botao esquerdo pinta? senao, e da ferramenta da Estacao */
   pincel: boolean
   aoPegarPincel: () => void
+  aoAtivar: (p: Plano2d) => void
   painel: HTMLElement | null
   comum: Comum
   temTeclado: () => boolean
@@ -45,7 +46,7 @@ interface DoQuadro {
   podeVolumetria: boolean
 }
 
-function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, painel, comum, temTeclado, curationId, refId, podePublicar, podeVolumetria }: DoQuadro) {
+function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, aoAtivar, painel, comum, temTeclado, curationId, refId, podePublicar, podeVolumetria }: DoQuadro) {
   const t = useTranslations('Segmentacao')
   const camada = useRef<HTMLDivElement>(null)
   const ocupado = useRef(false)
@@ -98,7 +99,8 @@ function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, p
   const zoom = useCallback((fator: number | null) => { if (fator === null) cena()?.restaurarZoom(); else cena()?.zoomPasso(plano, fator) }, [cena, plano])
   const noCorte = corte === corteParado
   return createPortal(
-    <div ref={camada} data-quadro-pintura={plano} data-corte={noCorte ? corteParado : undefined} className={`absolute inset-0 z-[2] ${pincel ? '' : 'pointer-events-none'}`}>
+    // o clique nesta camada nao chega ao quadro pelo React (ela e um portal): avisa daqui
+    <div ref={camada} onPointerDown={() => aoAtivar(plano)} data-quadro-pintura={plano} data-corte={noCorte ? corteParado : undefined} className={`absolute inset-0 z-[2] ${pincel ? '' : 'pointer-events-none'}`}>
       {corteParado !== undefined && (
         <PintorSegmentacao
           key={`${plano}:${corteParado}`}
@@ -124,7 +126,7 @@ function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, p
   )
 }
 
-export default function PinturaNosQuadros({ ligada, serie, refId, curationId, elementos, visiveis, cortes, ativo, cena, espesso, pincel, aoPegarPincel, temTeclado, podePublicar, podeVolumetria, telaSeparada }: {
+export default function PinturaNosQuadros({ ligada, serie, refId, curationId, elementos, visiveis, cortes, ativo, cena, espesso, pincel, aoPegarPincel, aoAtivar, temTeclado, podePublicar, podeVolumetria, telaSeparada }: {
   /** false guarda a ferramenta e a estrutura escolhida, sem desenhar nada */
   ligada: boolean
   serie: string | null
@@ -139,6 +141,8 @@ export default function PinturaNosQuadros({ ligada, serie, refId, curationId, el
   espesso: boolean
   pincel: boolean
   aoPegarPincel: () => void
+  /** a pessoa clicou neste quadro: ele passa a ser o quadro em uso */
+  aoAtivar: (p: Plano2d) => void
   temTeclado: () => boolean
   podePublicar: boolean
   podeVolumetria: boolean
@@ -176,15 +180,16 @@ export default function PinturaNosQuadros({ ligada, serie, refId, curationId, el
       </div>
     )
   }
+  // `dark`: a Estacao e sempre escura, mesmo com o Radix no tema claro
   return (
-    <div className="p-3">
+    <div className="dark p-3">
       {visiveis.length === 0 && <p role="status" className="text-xs text-slate-300">{t('quadros.semPlano')}</p>}
       {espesso && <p role="note" className="mb-2 rounded-lg border border-amber-300/40 bg-amber-300/10 px-2 py-1 text-[11px] text-amber-100">{t('quadros.espesso')}</p>}
       <div ref={setPainel} data-painel-pintura />
       {PLANOS_DE_PINTAR.filter((p) => visiveis.includes(p)).map((p) => {
         const elemento = elementos[p].current
         return elemento && (
-          <CamadaDoQuadro key={p} plano={p} elemento={elemento} cena={cena} corte={cortes[p]} pincel={pincel} aoPegarPincel={aoPegarPincel}
+          <CamadaDoQuadro key={p} plano={p} elemento={elemento} cena={cena} corte={cortes[p]} pincel={pincel} aoPegarPincel={aoPegarPincel} aoAtivar={aoAtivar}
             painel={p === noComando ? painel : null} comum={comum} temTeclado={temTeclado}
             curationId={curationId} refId={refId} podePublicar={podePublicar} podeVolumetria={podeVolumetria} />
         )

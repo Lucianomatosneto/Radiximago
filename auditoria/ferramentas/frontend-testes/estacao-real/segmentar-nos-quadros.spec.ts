@@ -1,0 +1,223 @@
+// RDX-040: no modo Segmentar da nova tela, pinta-se nos proprios quadros. Com o
+// motor real e o exame sintetico: o que a pessoa pinta sobre a esfera tem de chegar
+// ao servidor no lugar da esfera, nos tres planos, em qualquer zoom e tamanho.
+import { deflateSync } from 'node:zlib'
+import { expect, test, type Page } from '@playwright/test'
+import { CALIBRADO, foto, irParaCorte, medir, pontosClaros, type Plano } from './apoio'
+import { abrirImagemSalva, responder } from './simular'
+
+test.use({ actionTimeout: 60_000, viewport: { width: 1278, height: 987 } })
+type P2d = Exclude<Plano, 'tresD'>
+
+// exame sintetico: 80 cortes, 120 linhas, 120 colunas, voxel de 0,5 mm; a esfera
+// (raio 8 mm) tem o centro em 20 mm nos tres eixos (backend/tests/exame_sintetico.py)
+const [CORTES, LADO, CENTRO] = [80, 120, 20 / 0.5]
+/** a imagem de cada plano, como o servidor a monta: o alto do paciente em cima no sagital e no coronal */
+const TAMANHO: Record<P2d, [number, number]> = { axial: [LADO, LADO], sagital: [LADO, CORTES], coronal: [LADO, CORTES] }
+const ESFERA_NA_IMAGEM: Record<P2d, [number, number]> = { axial: [CENTRO, CENTRO], sagital: [CENTRO, CORTES - CENTRO], coronal: [CENTRO, CORTES - CENTRO] }
+const CORTE_DA_ESFERA = 41
+
+/** PNG cinza liso, no tamanho pedido */
+function png(l: number, a: number) {
+  const crc = (b: Buffer) => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k += 1) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)) } return ~c >>> 0 }
+  const parte = (tipo: string, dados: Buffer) => {
+    const corpo = Buffer.concat([Buffer.from(tipo), dados])
+    const [n, fim] = [Buffer.alloc(4), Buffer.alloc(4)]
+    n.writeUInt32BE(dados.length)
+    fim.writeUInt32BE(crc(corpo))
+    return Buffer.concat([n, corpo, fim])
+  }
+  const cab = Buffer.alloc(13)
+  cab.writeUInt32BE(l, 0)
+  cab.writeUInt32BE(a, 4)
+  cab[8] = 8
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), parte('IHDR', cab), parte('IDAT', deflateSync(Buffer.alloc((l + 1) * a, 128))), parte('IEND', Buffer.alloc(0))])
+}
+
+interface Guardada { id: number; nome: string; cor: string; dente: number | null; plano: P2d; corte: number; mascara: string; [k: string]: unknown }
+
+async function abrirEstacao(page: Page, serie = `${CALIBRADO}.1`) {
+  await page.addInitScript(() => {
+    window.localStorage.setItem('radix-estacao-guia-visto', '1')
+    window.localStorage.setItem('workstation_v2', '1')
+  })
+  const guardadas: Guardada[] = []
+  await page.route('**/reconstrucao/55/geometria', (r) => responder(r, {
+    cortes: CORTES, linhas: LADO, colunas: LADO, espacamento_mm: [0.5, 0.5, 0.5], altura_mm: 39.5, calibrado: true, serie_uid: serie,
+    limites: { espessura_mm: [0.5, 40], intervalo_mm: [0.2, 10], largura_mm: [5, 80] },
+  }))
+  await page.route('**/reconstrucao/55/plano.png**', (r) => responder(r, png(...TAMANHO[new URL(r.request().url()).searchParams.get('plano') as P2d])))
+  await page.route('**/segmentacoes/ficha/101/estrutura-reslice**', (r) => responder(r, png(LADO, CORTES)))
+  await page.route('**/segmentacoes-pessoais/**', async (r) => {
+    const [pedido, id] = [r.request(), Number(new URL(r.request().url()).pathname.split('/').pop())]
+    if (pedido.method() === 'OPTIONS') return responder(r, {})
+    if (pedido.method() === 'GET') return responder(r, { itens: guardadas })
+    if (pedido.method() === 'POST') {
+      const dados = pedido.postDataJSON() as Guardada
+      const [largura, altura] = TAMANHO[dados.plano]
+      guardadas.push({ ...dados, id: guardadas.length + 1, curation_id: 101, largura, altura, atualizado_em: new Date().toISOString() })
+      return responder(r, guardadas.at(-1))
+    }
+    const s = guardadas.find((x) => x.id === id)!
+    Object.assign(s, pedido.postDataJSON(), { atualizado_em: new Date().toISOString() })
+    return responder(r, s)
+  })
+  await page.route('**/search/101/series', (r) => responder(r, { series: [{ series_instance_uid: `${CALIBRADO}.1`, modalidade: 'CT', total_instancias: CORTES, descricao: 'Exame sintetico' }] }))
+  await page.route('**/search/101/serie-info', (r) => responder(r, { eh_serie: true, total_cortes: CORTES, orthanc_reference_id: 55 }))
+  await abrirImagemSalva(page, CALIBRADO, { tipo_radiografia: 'tomografia', orthanc_reference_id: 55, cortes: CORTES })
+  await page.locator('[data-celula="0"]').dblclick()
+  await page.locator('[data-abrir-estacao]').click()
+  await expect.poll(() => pontosClaros(page, 'tresD'), { timeout: 90_000 }).toBeGreaterThan(500)
+  return guardadas
+}
+
+/** a caixa em volta do que foi pintado, em pontos da mascara */
+const pintado = (page: Page, mascara: string) => page.evaluate(async (src) => {
+  const img = new Image()
+  img.src = src
+  await img.decode()
+  const c = document.createElement('canvas')
+  c.width = img.width
+  c.height = img.height
+  const x = c.getContext('2d')!
+  x.drawImage(img, 0, 0)
+  const { data } = x.getImageData(0, 0, c.width, c.height)
+  let [n, sx, sy] = [0, 0, 0]
+  for (let i = 0; i < c.width * c.height; i += 1) if (data[i * 4 + 3] > 127) { n += 1; sx += (i % c.width) + 0.5; sy += Math.floor(i / c.width) + 0.5 }
+  return { largura: c.width, altura: c.height, n, x: sx / n, y: sy / n }
+}, mascara)
+
+const quadro = (page: Page, p: Plano) => page.locator(`[data-plano="${p}"]`)
+const pronto = (page: Page, p: P2d, corte: number) => expect(page.locator(`[data-quadro-pintura="${p}"][data-corte="${corte}"] [data-pintura]`)).toBeVisible()
+const situacao = async (page: Page, p: P2d) => (await quadro(page, p).innerText()).match(/(\d+)\/\d+ · (\d+)%[\s\S]*?Larg\. (\d+)/)?.slice(1)
+
+/** pinta um ponto no meio da esfera, onde ela aparece na tela */
+async function pintarNaEsfera(page: Page, p: P2d) {
+  await expect.poll(() => medir(page, p, 'esfera')).not.toBeNull()
+  const e = (await medir(page, p, 'esfera'))!
+  const q = (await page.locator(`[data-plano="${p}"] canvas`).first().boundingBox())!
+  await page.mouse.move(q.x + e.x, q.y + e.y)
+  await page.mouse.down()
+  await page.mouse.up()
+}
+async function conferir(page: Page, guardadas: Guardada[], p: P2d, corte = CORTE_DA_ESFERA) {
+  await expect.poll(() => guardadas.filter((s) => s.plano === p && s.corte === corte - 1).length, { message: `${p} chegou ao servidor` }).toBe(1)
+  const s = guardadas.find((x) => x.plano === p && x.corte === corte - 1)!
+  const m = await pintado(page, s.mascara)
+  expect([m.largura, m.altura]).toEqual(TAMANHO[p])
+  // a esfera e simetrica: o centro medido na tela tem erro de ate 1 ponto
+  expect(Math.abs(m.x - ESFERA_NA_IMAGEM[p][0]), `${p}: coluna ${m.x}`).toBeLessThanOrEqual(1.5)
+  expect(Math.abs(m.y - ESFERA_NA_IMAGEM[p][1]), `${p}: linha ${m.y}`).toBeLessThanOrEqual(1.5)
+  return { s, m }
+}
+
+test('RDX-040: pintar nos três planos, sem sair dos quadros, com o mesmo corte, zoom e janela', async ({ page }) => {
+  const guardadas = await abrirEstacao(page)
+  for (const p of ['axial', 'sagital', 'coronal'] as const) await irParaCorte(page, p, CORTE_DA_ESFERA)
+  await quadro(page, 'sagital').getByRole('button', { name: 'Aproximar (zoom +)' }).click()
+  const antes = await Promise.all((['axial', 'sagital', 'coronal'] as const).map((p) => situacao(page, p)))
+  expect(antes.every(Boolean)).toBe(true)
+
+  await page.locator('[data-modo="segmentar"]').click()
+  for (const p of ['axial', 'sagital', 'coronal'] as const) await pronto(page, p, CORTE_DA_ESFERA)
+  await expect(page.getByRole('button', { name: 'Voltar ao 3D' })).toHaveCount(0) // nao e outra tela
+  await page.getByRole('button', { name: /^\+ Criar/ }).click()
+  await page.getByRole('slider', { name: /Tamanho do pincel/ }).fill('14')
+  expect(guardadas).toHaveLength(0) // nenhuma estrutura vazia vai para o servidor
+
+  for (const p of ['axial', 'sagital', 'coronal'] as const) {
+    await pintarNaEsfera(page, p)
+    await conferir(page, guardadas, p)
+    // o quadro clicado passa a ser o do painel e o do teclado
+    await expect(page.locator('[data-situacao-quadro]')).toContainText({ axial: 'Axial', sagital: 'Sagital', coronal: 'Coronal' }[p])
+  }
+  expect(new Set(guardadas.map((s) => `${s.nome} ${s.cor}`)).size).toBe(1) // a mesma estrutura nos tres
+  expect(await Promise.all((['axial', 'sagital', 'coronal'] as const).map((p) => situacao(page, p)))).toEqual(antes)
+  await foto(page, 'rdx-040-segmentar')
+
+  // a roda passa os cortes; voltar ao corte traz a pintura, no mesmo lugar
+  const q = (await quadro(page, 'axial').boundingBox())!
+  await page.mouse.move(q.x + q.width / 2, q.y + q.height / 2)
+  await page.mouse.wheel(0, 100)
+  await expect(page.locator('[data-barra-cortes="axial"]')).not.toHaveValue(String(CORTE_DA_ESFERA))
+  await irParaCorte(page, 'axial', CORTE_DA_ESFERA)
+  await pronto(page, 'axial', CORTE_DA_ESFERA)
+
+  // outro zoom e outro tamanho de quadro: o novo traco cai no mesmo ponto da imagem
+  await quadro(page, 'axial').getByRole('button', { name: 'Aproximar (zoom +)' }).click()
+  await page.setViewportSize({ width: 1500, height: 900 })
+  await expect.poll(async () => { const e = await medir(page, 'axial', 'esfera'); return e ? Math.abs(e.largura - e.altura) : 99 }, { timeout: 40_000 }).toBeLessThan(2.1)
+  await page.waitForTimeout(1500) // o ajuste do tamanho termina
+  const n = guardadas.find((s) => s.plano === 'axial')!.mascara
+  await page.getByRole('slider', { name: /Tamanho do pincel/ }).fill('40')
+  await pintarNaEsfera(page, 'axial')
+  await expect.poll(() => guardadas.find((s) => s.plano === 'axial')!.mascara === n).toBe(false)
+  await conferir(page, guardadas, 'axial')
+  await foto(page, 'rdx-040-outro-tamanho')
+
+  // Ctrl+Z desfaz o traco, e nao uma medida
+  const comTraco = guardadas.find((s) => s.plano === 'axial')!.mascara
+  await page.keyboard.press('Control+z')
+  await expect.poll(() => guardadas.find((s) => s.plano === 'axial')!.mascara === comTraco).toBe(false)
+  expect(guardadas).toHaveLength(3)
+})
+
+test('RDX-040: o clique esquerdo é do pincel; botão direito, linhas e quadro inclinado', async ({ page }) => {
+  const guardadas = await abrirEstacao(page)
+  await irParaCorte(page, 'axial', CORTE_DA_ESFERA)
+  await page.locator('[data-modo="segmentar"]').click()
+  await pronto(page, 'axial', CORTE_DA_ESFERA)
+  await page.getByRole('button', { name: /^\+ Criar/ }).click()
+  const cortes = () => Promise.all(['axial', 'sagital', 'coronal'].map((p) => page.locator(`[data-barra-cortes="${p}"]`).inputValue()))
+  const antes = await cortes()
+  const q = (await quadro(page, 'axial').boundingBox())!
+  const ponto = (x: number, y: number) => [q.x + q.width * x, q.y + q.height * y] as const
+  // pintar por cima das linhas nao as arrasta, e o duplo clique nao amplia o quadro
+  await page.mouse.move(...ponto(0.5, 0.5))
+  await page.mouse.down()
+  await page.mouse.move(...ponto(0.6, 0.6), { steps: 6 })
+  await page.mouse.up()
+  await page.mouse.dblclick(...ponto(0.4, 0.4))
+  await expect.poll(() => guardadas.length).toBe(1)
+  expect(await cortes()).toEqual(antes)
+  await expect(quadro(page, 'coronal')).toBeVisible()
+  // com o botao apertado, a roda nao troca o corte
+  await page.mouse.move(...ponto(0.45, 0.6))
+  await page.mouse.down()
+  await page.mouse.wheel(0, 300)
+  await page.mouse.move(...ponto(0.5, 0.65), { steps: 3 })
+  await page.mouse.up()
+  expect(await cortes()).toEqual(antes)
+  // o botao direito muda o brilho, como sempre
+  const janela = (await situacao(page, 'axial'))![2]
+  await page.mouse.move(...ponto(0.3, 0.3))
+  await page.mouse.down({ button: 'right' })
+  await page.mouse.move(...ponto(0.5, 0.3), { steps: 5 })
+  await page.mouse.up({ button: 'right' })
+  await expect.poll(async () => (await situacao(page, 'axial'))?.[2]).not.toBe(janela)
+  // uma ferramenta da Estacao larga o pincel: agora o clique move as linhas
+  const pintura = guardadas[0].mascara
+  await page.getByRole('navigation', { name: 'Ferramentas' }).getByRole('button', { name: /^Linhas/ }).click()
+  await page.mouse.click(...ponto(0.35, 0.35))
+  await expect.poll(cortes).not.toEqual(antes)
+  expect(guardadas[0].mascara).toBe(pintura)
+  // linhas giradas: o quadro inclinado avisa e nao aceita pintura
+  await page.keyboard.press('{') // gira 5 graus em volta do axial: o sagital e o coronal inclinam
+  await page.locator('[data-painel-pintura]').getByRole('button', { name: /^Pincel B/ }).click()
+  const s = (await quadro(page, 'sagital').boundingBox())!
+  await page.mouse.click(s.x + s.width / 2, s.y + s.height / 2)
+  await expect(quadro(page, 'sagital').getByText(/Este quadro está inclinado/)).toBeVisible()
+  await foto(page, 'rdx-040-inclinado')
+  await page.getByRole('button', { name: 'Restaurar ângulos' }).first().click()
+  await expect(quadro(page, 'sagital').getByText(/Este quadro está inclinado/)).toHaveCount(0)
+  expect(guardadas).toHaveLength(1)
+})
+
+test('RDX-040: com outra série aberta, oferece a tela da Pintura', async ({ page }) => {
+  await abrirEstacao(page, '1.2.3.outra')
+  await page.locator('[data-modo="segmentar"]').click()
+  await expect(page.getByText(/A pintura deste exame fica em outra série/)).toBeVisible()
+  await expect(page.locator('[data-quadro-pintura]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Pintar estruturas na tomografia (seu uso)' }).click()
+  await expect(page.getByRole('button', { name: 'Voltar ao 3D' })).toBeVisible()
+})

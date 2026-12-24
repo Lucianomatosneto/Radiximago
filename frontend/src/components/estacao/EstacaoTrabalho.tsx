@@ -2411,7 +2411,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           {temPintura && podeWorkstation && (
             <PinturaNosQuadros key={serie} ligada={segmentando && Boolean(volume?.carregado)} serie={serie} refId={refEfetivo as number} curationId={curationId as number}
               elementos={elementos} visiveis={quadrosDePintar} cortes={cortesNaTela} ativo={ativo} cena={cenaAtual} espesso={espessura > 0}
-              pincel={pincel} aoPegarPincel={pegarPincel} temTeclado={temTeclado} podePublicar={podePublicar} podeVolumetria={podeVolumetria} telaSeparada={botaoPintura} />
+              pincel={pincel} aoPegarPincel={pegarPincel} aoAtivar={setAtivo} temTeclado={temTeclado} podePublicar={podePublicar} podeVolumetria={podeVolumetria} telaSeparada={botaoPintura} />
           )}
           {novaTela && curationId === undefined && <p className="px-4 pb-3 pt-1 text-xs leading-relaxed text-slate-300">{t('modos.semFicha')}</p>}
           {curationId !== undefined && (
