@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "a panoramica mostra D e E do lado certo, com teste de orientacao"
@@ -37,6 +37,11 @@
       "quando": "2026-12-24T19:03:53+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "em_testes: PR 711"
+    },
+    {
+      "quando": "2026-12-24T19:03:55+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "em_revisao: PR 711 com o revisor"
     }
   ]
 }
