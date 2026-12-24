@@ -1313,8 +1313,8 @@ describe('nos quadros da Estação', () => {
     const clicarEm = (nome: string | RegExp) => fireEvent.click(screen.getByRole('button', { name: nome }))
     /** o servidor de verdade tem teste proprio (test_pintura_em_lote.py) */
     const aceita: Rota = (p) => ({ corpo: { itens: (p.corpo as { cortes: unknown[] }).cortes.map((_, i) => ({ id: 100 + i, versao: 'v1', anterior: null })) } })
-    async function marcarESementes(extras: Record<string, Rota> = {}) {
-      const { s } = await montarQuadros([], { 'POST /segmentacoes-pessoais/ficha/1/lote': aceita, ...extras }, { volume: true })
+    async function marcarESementes(extras: Record<string, Rota> = {}, props = {}) {
+      const { s } = await montarQuadros([], { 'POST /segmentacoes-pessoais/ficha/1/lote': aceita, ...extras }, { volume: true, ...props })
       criar()
       clicarEm(/^Sementes/)
       tracar('axial', [[30, 20]]) // dentro
@@ -1367,7 +1367,7 @@ describe('nos quadros da Estação', () => {
     })
 
     /** servidor que guarda o que recebe, como o de verdade */
-    function banco(falhas: ('antes' | 'depois')[]) {
+    function banco(falhas: ('antes' | 'depois' | 'recusa')[]) {
       const linhas: (typeof SEG & { plano?: string; corte?: number })[] = []
       const uniao = (a: string, b: string) => {
         const [x, y] = [desenhos.get(a), desenhos.get(b)!]
@@ -1381,6 +1381,7 @@ describe('nos quadros da Estação', () => {
         'POST /segmentacoes-pessoais/ficha/1/lote': (p) => {
           const falha = falhas.shift()
           if (falha === 'antes') return 'SEM_CONEXAO'
+          if (falha === 'recusa') return { status: 429, corpo: { detail: 'Espere um pouco.' } }
           const { cortes, ...e } = p.corpo as { cortes: { plano: string; corte: number; mascara: string }[]; nome: string }
           const itens = cortes.flatMap((c) => {
             const ja = linhas.find((l) => l.plano === c.plano && l.corte === c.corte && l.nome === e.nome)
@@ -1446,6 +1447,167 @@ describe('nos quadros da Estação', () => {
       expect(s.alteracoes()).toHaveLength(3)
       expect(previa('axial')).not.toBeNull()
       await waitFor(() => expect(screen.getByText('Pintadas neste corte (1)')).toBeTruthy()) // o que entrou aparece
+    })
+
+    /** as 3 tentativas falham; a primeira tinha gravado */
+    async function aceitarSemResposta(falhas: ('antes' | 'depois' | 'recusa')[] = ['depois', 'antes', 'antes']) {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const { linhas, rotas } = banco(falhas)
+      const s = await marcarESementes({ ...rotas, 'POST /segmentacoes-pessoais/ficha/1': (p) => {
+        const nova = { ...SEG, ...(p.corpo as object), id: 900, atualizado_em: 'v1' as never } as (typeof linhas)[number]
+        linhas.push(nova)
+        return { corpo: nova }
+      }, 'POST /segmentacoes-pessoais/ficha/1/lote/desfazer': { corpo: { desfeitos: 1 } }, 'PATCH /segmentacoes-pessoais/*': (p) => {
+        const l = linhas.find((x) => p.caminho.endsWith(`/${x.id}`))!
+        return { corpo: Object.assign(l, p.corpo, { atualizado_em: 'v9' }) }
+      } })
+      clicarEm('Crescer em 3D')
+      await screen.findByText(/^Prévia de/)
+      clicarEm('Aceitar')
+      await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+      await act(async () => { await vi.advanceTimersByTimeAsync(1500) })
+      await act(async () => { await vi.advanceTimersByTimeAsync(4500) })
+      await screen.findByText(/Não deu para confirmar/)
+      if (linhas.length > 0) await waitFor(() => expect(screen.getByText('Pintadas neste corte (1)')).toBeTruthy())
+      await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+      return { s, linhas }
+    }
+
+    it('sem resposta nas 3 tentativas: Aceitar de novo confirma e ainda oferece Desfazer', async () => {
+      const { linhas } = await aceitarSemResposta()
+      clicarEm('Aceitar')
+      expect(await screen.findByRole('button', { name: 'Desfazer “Dente” (10 cortes)' })).toBeTruthy()
+      expect(linhas).toHaveLength(10)
+    })
+
+    it('se a pessoa pintou num corte entre as duas vezes, Desfazer deixa esse corte em paz', async () => {
+      const { s } = await aceitarSemResposta()
+      clicarEm(/^Pincel\s*B$/)
+      tracar('axial', [[80, 40], [85, 40]])
+      await waitFor(() => expect(s.alteracoes().some((a) => a.metodo === 'PATCH')).toBe(true))
+      clicarEm('Aceitar')
+      expect(await screen.findByRole('button', { name: 'Desfazer “Dente” (9 cortes)' })).toBeTruthy()
+    })
+
+    it('traço feito dentro da prévia, quando o primeiro lote não tinha entrado: Desfazer volta a ele, e não o apaga', async () => {
+      const { s, linhas } = await aceitarSemResposta(['antes', 'antes', 'antes'])
+      expect(linhas).toHaveLength(0)
+      clicarEm(/^Pincel\s*B$/)
+      fireEvent.change(screen.getByRole('slider', { name: /Tamanho do pincel/ }), { target: { value: '4' } })
+      tracar('axial', [[28, 18], [32, 20]])
+      await waitFor(() => expect(linhas).toHaveLength(1))
+      const doTraco = linhas[0].mascara
+      clicarEm('Aceitar')
+      fireEvent.click(await screen.findByRole('button', { name: 'Desfazer “Dente” (10 cortes)' }))
+      await waitFor(() => expect(s.alteracoes().at(-1)?.caminho).toMatch(/desfazer$/))
+      const { itens } = s.alteracoes().at(-1)!.corpo as { itens: { id: number; anterior: string | null }[] }
+      expect(itens.find((i) => i.id === 900)?.anterior).toBe(doTraco)
+    })
+
+    it('recusa no segundo clique não faz esquecer o que havia antes do primeiro', async () => {
+      const { linhas } = await aceitarSemResposta(['depois', 'antes', 'antes', 'recusa'])
+      clicarEm('Aceitar')
+      expect(await screen.findByText('Espere um pouco.')).toBeTruthy()
+      clicarEm('Aceitar')
+      expect(await screen.findByRole('button', { name: 'Desfazer “Dente” (10 cortes)' })).toBeTruthy()
+      expect(linhas).toHaveLength(10)
+    })
+
+    it('a dica de marcar pontos some com outra ferramenta', async () => {
+      await montarQuadros([], {}, { volume: true })
+      criar()
+      clicarEm(/^Sementes/)
+      tracar('axial', [[30, 20]])
+      clicarEm('Crescer em 3D')
+      expect(screen.getByText(/^Marque ao menos um ponto FORA/)).toBeTruthy()
+      clicarEm(/^Pincel\s*B$/)
+      expect(screen.queryByText(/^Marque ao menos um ponto FORA/)).toBeNull()
+    })
+
+    it('Desfazer valeu e a resposta se perdeu: não diz que nada foi desfeito', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const { linhas, rotas } = banco([])
+      let vezes = 0
+      const s = await marcarESementes({ ...rotas, 'POST /segmentacoes-pessoais/ficha/1/lote/desfazer': () => {
+        linhas.length = 0
+        // as 3 primeiras sem resposta; da 4a em diante o servidor recusa, porque ja desfez
+        return ++vezes <= 3 ? 'SEM_CONEXAO' : { status: 409, corpo: { detail: 'A pintura mudou depois. Nada foi desfeito.' } }
+      } })
+      clicarEm('Crescer em 3D')
+      await screen.findByText(/^Prévia de/)
+      clicarEm('Aceitar')
+      fireEvent.click(await screen.findByRole('button', { name: /^Desfazer “Dente”/ }))
+      await waitFor(() => expect(vezes).toBe(1))
+      await act(async () => { await vi.advanceTimersByTimeAsync(1500) })
+      await act(async () => { await vi.advanceTimersByTimeAsync(4500) })
+      await screen.findByText(/Não deu para confirmar/)
+      fireEvent.click(screen.getByRole('button', { name: /^Desfazer “Dente”/ }))
+      expect(await screen.findByText('“Dente” voltou ao que era antes.')).toBeTruthy()
+      expect(screen.queryByText(/Nada foi desfeito/)).toBeNull()
+      expect(s.alteracoes()).toHaveLength(5)
+    })
+
+    it('gravar e desfazer têm prazo: a rede travada não prende os quadros para sempre', async () => {
+      const prazo = vi.spyOn(AbortSignal, 'timeout')
+      await marcarESementes()
+      clicarEm('Crescer em 3D')
+      await screen.findByText(/^Prévia de/)
+      const direto = globalThis.fetch
+      const semPrazo: string[] = []
+      vi.stubGlobal('fetch', vi.fn((url: RequestInfo | URL, init?: RequestInit) => {
+        if (/\/lote/.test(String(url)) && !init?.signal) semPrazo.push(String(url))
+        return direto(url, init)
+      }))
+      clicarEm('Aceitar')
+      await screen.findByText(/^“Dente” gravada/)
+      expect(semPrazo).toEqual([])
+      expect(prazo.mock.calls.length).toBeGreaterThanOrEqual(2) // a lista de antes e o lote
+    })
+
+    it('desfazer com outra estrutura escolhida pede de novo a seção da que foi desfeita', async () => {
+      const { linhas, rotas } = banco([])
+      const pedidas: string[] = []
+      await marcarESementes({ ...rotas,
+        'GET /segmentacoes/ficha/1/estrutura-reslice?*': (p) => { pedidas.push(new URL(p.caminho, 'http://x').searchParams.get('nome') ?? ''); return { corpo: {} } },
+        'POST /segmentacoes-pessoais/ficha/1/lote/desfazer': () => { linhas.splice(1); return { corpo: { desfeitos: 9 } } },
+      }, { reslice: true })
+      clicarEm('Crescer em 3D')
+      await screen.findByText(/^Prévia de/)
+      clicarEm('Aceitar')
+      const desfazer = await screen.findByRole('button', { name: /^Desfazer “Dente”/ })
+      await waitFor(() => expect(document.querySelectorAll('[data-secao="dente"]')).toHaveLength(2))
+      fireEvent.change(screen.getByRole('combobox', { name: 'Tipo de estrutura' }), { target: { value: 'lesao' } })
+      criar()
+      await act(async () => { await new Promise((ok) => setTimeout(ok, 500)) })
+      pedidas.length = 0
+      fireEvent.click(desfazer)
+      await waitFor(() => expect(pedidas.filter((n) => n === 'Dente').length).toBeGreaterThanOrEqual(2))
+    })
+
+    it('com a conta de "Só neste corte" em andamento, ela conta como pintura a caminho', async () => {
+      let responder: ((m: Uint8Array) => void) | null = null
+      const s = await marcarESementes()
+      clicarEm('Crescer em 3D')
+      await screen.findByText(/^Prévia de/)
+      // so a partir daqui ha segundo plano: a conta do corte fica parada ate o teste responder
+      vi.stubGlobal('Worker', class {
+        onmessage: ((ev: { data: Uint8Array }) => void) | null = null
+        postMessage() { responder = (data) => this.onmessage?.({ data }) }
+        terminate() {}
+      })
+      clicarEm('Cancelar')
+      clicarEm('Só neste corte')
+      clicarEm(/^● Dentro/)
+      tracar('axial', [[30, 20]])
+      clicarEm(/^● Fora/)
+      tracar('axial', [[5, 5]])
+      clicarEm(/^Crescer\s*G$/)
+      await waitFor(() => expect(responder).not.toBeNull())
+      const { temPinturaACaminho } = await import('../../../../frontend/src/lib/pinturaPendente')
+      expect(temPinturaACaminho({ ficha: 1, camada: 'pessoal' })).toBe(true)
+      await act(async () => { responder!(new Uint8Array(L * A).fill(1, 0, 50)) })
+      await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+      await waitFor(() => expect(temPinturaACaminho({ ficha: 1, camada: 'pessoal' })).toBe(false))
     })
 
     it('recusa do servidor (limite de cortes): mostra o motivo, sem insistir', async () => {
