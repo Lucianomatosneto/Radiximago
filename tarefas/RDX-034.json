@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-023"
   ],
@@ -39,6 +39,11 @@
       "quando": "2026-12-24T20:26:56+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "em_testes: PR 710, sha d7e13b21"
+    },
+    {
+      "quando": "2026-12-24T20:26:59+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "em_revisao: PR 710 aprovado na revisao; falta a bancada do GitHub"
     }
   ]
 }
