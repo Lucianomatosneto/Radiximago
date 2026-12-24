@@ -1,0 +1,28 @@
+[
+  {
+    "pr": 689,
+    "sha": "64556e2c7a3d61dd2051833e8a05715adbb1fba6",
+    "autor": "Rodada Radix 2026-12-23 23h",
+    "revisor": "Revisor separado (agente) 2026-12-24",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Criterio escrito atendido: desligada por padrao, 6 modos e imagem em 65,2% a 65,5% da janela em 1278x987 no motor real, nos 4 layouts. Trocar pelo botao manteve corte, zoom, medida, nome digitado e rascunho de aula.",
+      "arquitetura": "Reaproveita os mesmos quadros, painel e estados de EstacaoTrabalho.tsx; so acrescenta NovaTela.tsx e modos.ts. Sem dependencia nova e sem uso novo do OHIF.",
+      "seguranca": "Lido o diff inteiro: nenhuma rota, permissao, dado pessoal ou segredo; so grava '1' em localStorage. Travas podeWorkstation e podeVolumetria mantidas.",
+      "desempenho": "Trocar de tela duas vezes gerou 0 pedidos de cortes e nao reabriu o motor.",
+      "qualidade": "Defeito em alternarFicha: o segundo clique em Ficha desmonta o painel e apaga em silencio o rascunho de aula.",
+      "testes": "Cinco quebras de proposito fizeram falhar os testes esperados. Falta teste de que abrir e fechar a Ficha preserva as outras secoes.",
+      "regressoes": "2612 testes de telas, tsc, layouts.spec e nova-tela.spec aprovados. Curadoria e visualizador conferidos por leitura e testes simulados, nao no motor real."
+    },
+    "achados": [
+      "BLOQUEIA: Ensinar, Nova aula, titulo, Ficha duas vezes, Ensinar: o rascunho sumiu sem aviso.",
+      "Ja existia: recolher o painel na tela anterior apaga o mesmo rascunho.",
+      "Menor: avisos do alto somem abaixo de 1024 px.",
+      "Menor: 63,9% em 1366x768 e 61,8% em 1280x720.",
+      "Menor: em 390 px os quadros ficam muito estreitos com o painel aberto.",
+      "Menor: descricao de Segmentar e Medir incompletas.",
+      "Menor: voltar a Reconstruir com a Panoramica nao reabre o axial sozinho."
+    ],
+    "quando": "2026-12-24T03:18:10+00:00"
+  }
+]
