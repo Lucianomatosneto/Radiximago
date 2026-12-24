@@ -192,6 +192,38 @@ def test_gera_panoramica_e_cortes_no_mesmo_estudo(client, criar_usuario, tomogra
     assert lista[0]["serie_cortes_uid"] == dados["serie_cortes_uid"]
 
 
+def test_panoramica_diz_o_lado_do_paciente(client, criar_usuario, tomografia, orthanc_falso):
+    """RDX-117: as colunas do axial crescem para a esquerda do paciente; a letra segue a ponta
+    da curva, e nao a ordem dos cliques. O "dente" (coluna 45 de 70) fica do lado esquerdo (E)."""
+    cab = _cab(client, criar_usuario)
+    curva = [[10, 45], [18, 28], [27, 21], [35, 20], [60, 45]]
+    imagens = []
+    for pontos in (curva, curva[::-1]):
+        orthanc_falso.clear()
+        assert _gerar(client, cab, tomografia, pontos_px=pontos).status_code == 201
+        imagens.append(dcmread(io.BytesIO(orthanc_falso[0])))
+    direita_primeiro, esquerda_primeiro = imagens
+    assert list(direita_primeiro.PatientOrientation) == ["L", "F"]
+    assert list(esquerda_primeiro.PatientOrientation) == ["R", "F"]
+    # cada canto de cima tem a sua letra, e as duas trocam de lugar junto com a curva
+    a, b = direita_primeiro.pixel_array, esquerda_primeiro.pixel_array
+    assert a.shape == b.shape
+
+    def cantos(img):
+        h, w = img.shape
+        claro = img[: h // 5] > np.percentile(img, 95)
+        return claro[:, : w // 4], claro[:, -(w // 4):]
+
+    for img in (a, b):
+        assert all(c.any() for c in cantos(img))
+    # o D tem barriga a direita e o E e aberto: os desenhos sao diferentes entre si
+    letra = lambda c: c[np.ix_(c.any(axis=1), c.any(axis=0))]  # noqa: E731
+    d1, e1 = (letra(c) for c in cantos(a))
+    e2, d2 = (letra(c) for c in cantos(b))
+    assert np.array_equal(d1, d2) and np.array_equal(e1, e2) and not np.array_equal(d1, e1)
+    assert e1[0].all() and not d1[0].all()  # o alto do E e uma reta inteira; o do D e arredondado
+
+
 @pytest.mark.parametrize("perfil", [UserRole.estudante, UserRole.professor, UserRole.suporte, UserRole.pesquisador])
 def test_so_curador_e_administrador_geram(client, criar_usuario, tomografia, orthanc_falso, perfil):
     assert _gerar(client, _cab(client, criar_usuario, perfil), tomografia).status_code == 403

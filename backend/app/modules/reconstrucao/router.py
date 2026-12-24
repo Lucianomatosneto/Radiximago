@@ -56,6 +56,7 @@ from app.modules.orthanc_references import OrthancReference, visivel_para
 from app.modules.reconstrucao import canal as desenho_canal
 from app.modules.reconstrucao import fonte
 from app.modules.reconstrucao.dicom_derivado import _estudo_da_pasta, gerar_instancia, gerar_instancia_reformatada, janela_da_serie
+from app.modules.reconstrucao.lados import com_letras, lados_da_curva
 from app.modules.reconstrucao.modelo import ReconstrucaoMPR, ReconstrucaoTomografia
 from app.modules.reconstrucao.motor import (
     ESPESSURA_MAX,
@@ -203,6 +204,8 @@ class ImagensPanoramica(NamedTuple):
     panoramica: np.ndarray
     cortes: list
     passo: float
+    #: letras das pontas (esquerda e direita da imagem); None = nao da para dizer
+    lados: tuple[str, str] | None = None
 
 
 def calcular_panoramica(g: fonte.Geometria, pedido: PedidoReconstrucao) -> ImagensPanoramica:
@@ -229,7 +232,8 @@ def calcular_panoramica(g: fonte.Geometria, pedido: PedidoReconstrucao) -> Image
                                         largura_mm=pedido.largura_mm, passo_mm=passo)
     except ValueError as erro:
         raise HTTPException(status_code=422, detail=str(erro)) from erro
-    return ImagensPanoramica(pano, cortes, passo)
+    lados = lados_da_curva(pontos)
+    return ImagensPanoramica(com_letras(pano, lados), cortes, passo, lados)
 
 
 class PanoramicaGravada(NamedTuple):
@@ -252,7 +256,8 @@ def gravar_panoramica(g: fonte.Geometria, imagens: ImagensPanoramica, pedido: Pe
     total = 0
     try:
         conteudo = gerar_instancia(g.primeiro, imagens.panoramica, imagens.passo, uid_pano, numero_pano,
-                                   f"{prefixo} - Panorâmica reconstruída (TC)", 1, derivacao, estudo_uid=estudo_destino)
+                                   f"{prefixo} - Panorâmica reconstruída (TC)", 1, derivacao, estudo_uid=estudo_destino,
+                                   lados=imagens.lados)
         enviados.append(orthanc_client.enviar_instancia(conteudo)["ID"])
         total += len(conteudo)
         for i, corte in enumerate(imagens.cortes, start=1):
