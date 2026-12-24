@@ -17,6 +17,7 @@ const falso = vi.hoisted(() => {
     registerLoader: vi.fn(),
     limite: vi.fn(),
     limparTexturas: vi.fn(),
+    bloqueado: false,
     volumes: { aberto: { textureSets: [{}] }, semImagem: { textureSets: [] } } as Record<string, unknown>,
     ferramenta,
   }
@@ -29,6 +30,7 @@ vi.mock('@cornerstonejs/core', () => ({
   Enums: { RequestType: { Interaction: 'interaction', Thumbnail: 'thumbnail', Prefetch: 'prefetch' } },
   cache: { getVolume: (id: string) => falso.volumes[id] },
   ImageVolume: { clearTextureSets: falso.limparTexturas },
+  isWebGLBlocked: () => falso.bloqueado,
   imageLoadPoolManager: { setMaxSimultaneousRequests: falso.limite },
 }))
 vi.mock('@cornerstonejs/tools', () => {
@@ -46,7 +48,7 @@ vi.mock('@cornerstonejs/tools', () => {
 vi.mock('@cornerstonejs/dicom-image-loader', () => ({ default: { init: falso.initLoader } }))
 vi.mock('@cornerstonejs/metadata', () => ({ registerDefaultProviders: falso.providers }))
 
-import { FERRAMENTAS, PEDIDOS_SIMULTANEOS, destruirMotor, iniciarMotor } from '../../../../frontend/src/lib/estacao/motor'
+import { FERRAMENTAS, PEDIDOS_SIMULTANEOS, destruirMotor, navegadorDesenha, semAreaDeDesenho, iniciarMotor } from '../../../../frontend/src/lib/estacao/motor'
 
 it('liga o motor uma vez, sem reduzir o volume, e registra as ferramentas', async () => {
   const a = iniciarMotor()
@@ -89,4 +91,33 @@ it('fechar o motor solta a imagem 3D guardada e a área de desenho, mesmo se o m
   destruirMotor({ destroy: () => undefined }, 'semImagem')
   destruirMotor({ destroy: () => undefined })
   expect(falso.limparTexturas).toHaveBeenCalledTimes(1)
+})
+
+// RDX-103 (com o motor de verdade: estacao-real/reabrir.spec.ts)
+it('sem área de desenho: recusada pelo navegador, tomada de volta ou no prazo da biblioteca', () => {
+  const motor = (gl: unknown) => ({ _implementation: { contextPool: { getAllContexts: () => [{ getOpenGLRenderWindow: () => ({ getCanvas: () => ({ getContext: () => gl }) }) }] } } })
+  const boa = { isContextLost: () => false }
+  expect(semAreaDeDesenho(motor(boa))).toBe(false)
+  expect(semAreaDeDesenho(motor(null))).toBe(true)
+  expect(semAreaDeDesenho(motor({ isContextLost: () => true }))).toBe(true)
+  falso.bloqueado = true
+  expect(semAreaDeDesenho(motor(boa))).toBe(true)
+  falso.bloqueado = false
+})
+
+it('conferir se o navegador voltou a desenhar não deixa área presa', () => {
+  const loseContext = vi.fn()
+  let gl: unknown = { isContextLost: () => false, getExtension: () => ({ loseContext }) }
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => gl }) })
+  try {
+    expect(navegadorDesenha()).toBe(true)
+    expect(loseContext).toHaveBeenCalledTimes(1)
+    falso.bloqueado = true
+    expect(navegadorDesenha()).toBe(false) // no prazo, nem pede
+    falso.bloqueado = false
+    gl = null
+    expect(navegadorDesenha()).toBe(false)
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })

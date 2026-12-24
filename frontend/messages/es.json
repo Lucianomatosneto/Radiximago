@@ -960,6 +960,7 @@
       "beta": "beta",
       "carregando": "Cargando imagen…",
       "erro": "No se pudo cargar la imagen.",
+      "erroPlaca": "La tarjeta de video dejó de dibujar. Si no vuelve al intentarlo, espere unos 2 minutos e inténtelo de nuevo.",
       "tentar": "Intentar de nuevo",
       "janela": "Brillo/contraste",
       "mover": "Mover",
@@ -5138,7 +5139,8 @@
     "pinturaVoltar3d": "Volver al 3D",
     "imagemPerdida": {
       "texto": "La tarjeta de video dejó de dibujar y la imagen desapareció. Las medidas se conservan; el canal, el implante y la curva de la arcada deben rehacerse.",
-      "botao": "Recargar imagen"
+      "botao": "Recargar imagen",
+      "voltaSozinha": "La tarjeta de video dejó de dibujar y la imagen desapareció. Vuelve sola cuando el navegador lo permita, en unos 2 minutos como máximo. Las medidas siguen guardadas."
     },
     "modos": {
       "rotulo": "Modos de trabajo",

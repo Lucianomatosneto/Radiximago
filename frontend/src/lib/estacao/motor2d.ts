@@ -12,7 +12,7 @@
  * "ao lado do OHIF": este motor nao substitui nada por si so - quem o usa e o
  * componente VisualizadorNativo2D, que so entra quando a tela pedir.
  */
-import { destruirMotor, iniciarMotor, core, tools, FERRAMENTAS } from './motor'
+import { destruirMotor, iniciarMotor, semAreaDeDesenho, core, tools, FERRAMENTAS } from './motor'
 import { comMarca } from './escala_texto'
 
 /** ferramentas do visor 2D (subconjunto das da Estacao) */
@@ -220,12 +220,17 @@ function esperarTamanho(elemento: HTMLElement): Promise<void> {
 /**
  * Liga o motor, cria a pilha com os cortes `imageIds` dentro de `elemento` e
  * devolve um controle para trocar a ferramenta e destruir depois.
+ * RDX-103: `sinal`, para a tela que fecha antes de a primeira imagem chegar soltar a area
+ * de desenho na hora. Sem isso a area esperava a imagem, que num exame grande fica na
+ * fila atras do volume por minutos; `aoPerderImagem`, porque com a placa parada a
+ * ultima imagem fica congelada enquanto o numero do corte continua mudando.
  */
-export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[], indiceInicial = 0, naoCalibrado = ''): Promise<Visor2d> {
+export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[], indiceInicial = 0, naoCalibrado = '', { sinal, aoPerderImagem }: { sinal?: AbortSignal; aoPerderImagem?: () => void } = {}): Promise<Visor2d> {
   await iniciarMotor()
   // so liga o Cornerstone depois que o quadro tem tamanho (ver esperarTamanho):
   // ligar num quadro 0x0 abre a imagem PRETA ate um remonte (erro #2).
   await esperarTamanho(elemento)
+  sinal?.throwIfAborted()
   contador += 1
   const motorId = `radix-visor2d-${contador}`
   const viewportId = `${motorId}-vp`
@@ -257,7 +262,15 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
   // corte inicial: limitado ao intervalo valido (padrao 0 = primeiro)
   const corte0 = Math.min(Math.max(0, Math.floor(indiceInicial)), Math.max(0, imageIds.length - 1))
   acertarReguas(imageIds)
-  await vp.setStack(imageIds, corte0)
+  try {
+    if (semAreaDeDesenho(motor)) throw new Error('o navegador nao deixou desenhar')
+    const fechou = new Promise<never>((_, desistir) => sinal?.addEventListener('abort', () => desistir(sinal.reason), { once: true }))
+    await Promise.race([vp.setStack(imageIds, corte0), fechou])
+    if (semAreaDeDesenho(motor)) throw new Error('a placa parou durante a carga')
+  } catch (e) {
+    destruirMotor(motor) // senao a area de desenho ficaria presa
+    throw e
+  }
   // JANELA DE SEGURANCA: se a imagem abriria preta (janela ausente/ruim),
   // calcula uma janela a partir dos proprios tons e aplica. So age quando a
   // janela atual nao mostra a imagem; caso contrario mantem a que veio do DICOM.
@@ -466,7 +479,14 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
     return () => elemento.removeEventListener(nome, handler)
   }
 
+  const perdeu = core.Enums.Events.WEBGL_CONTEXT_LOST as unknown as string
+  const aoPerder = (ev: Event) => {
+    if ((ev as CustomEvent<{ renderingEngineId?: string }>).detail?.renderingEngineId === motorId) aoPerderImagem?.()
+  }
+  core.eventTarget.addEventListener(perdeu, aoPerder)
+
   const destruir = () => {
+    core.eventTarget.removeEventListener(perdeu, aoPerder) // fechar tambem solta a area: nao e queda
     try { roTamanho?.disconnect() } catch { /* ja desconectado */ }
     try { tools.ToolGroupManager.destroyToolGroup(grupoId) } catch { /* ja destruido */ }
     destruirMotor(motor)

@@ -16,7 +16,7 @@
  *  - RODA: passa os cortes; Ctrl + roda: zoom.
  * No 3D: esquerdo gira, meio move, direito e roda dao zoom.
  */
-import { core, tools, destruirMotor, iniciarMotor, FERRAMENTAS, type NomeFerramenta } from './motor'
+import { core, tools, destruirMotor, iniciarMotor, semAreaDeDesenho, FERRAMENTAS, type NomeFerramenta } from './motor'
 import { carregarSerie } from './dados'
 import { buscarEscala, type Calibracao } from './calibracao'
 import type { Cursor3d } from '../tomografia'
@@ -133,7 +133,7 @@ interface Ouvintes {
   aoMedidas?: (medidas: Medida[]) => void
   aoCursor?: (texto: string) => void
   /** a imagem sumiu dos quadros: so abrindo o exame de novo ela volta (N2-01) */
-  aoPerderImagem?: () => void
+  aoPerderImagem?: (motivo: 'parou' | 'recusou') => void
 }
 
 type VolumeVp = {
@@ -258,6 +258,7 @@ export class Cena {
   /** para onde o numero do corte cresce em cada plano (ver quadroDosCortes) */
   private eixos: Record<Plano2d, number[]> = { axial: [0, 0, 1], sagital: [1, 0, 0], coronal: [0, 1, 0] }
   private readonly motorId: string
+  private placaParou = false
   private readonly grupoPlanos: string
   private readonly grupo3d: string
 
@@ -337,6 +338,7 @@ export class Cena {
     this.ouvirMedidas()
     this.vigiarTamanho()
     motor.render()
+    this.conferirArea()
   }
 
   /** fecha de vez: o que ainda estiver carregando para no meio */
@@ -1844,10 +1846,16 @@ export class Cena {
   private ouvirPlacaDeVideo() {
     const nome = core.Enums.Events.WEBGL_CONTEXT_LOST as unknown as string
     const aoPerder = (ev: Event) => {
-      if ((ev as CustomEvent<{ renderingEngineId?: string }>).detail?.renderingEngineId === this.motorId && !this.fechada) this.ouvintes.aoPerderImagem?.()
+      if ((ev as CustomEvent<{ renderingEngineId?: string }>).detail?.renderingEngineId === this.motorId && !this.fechada) { this.placaParou = true; this.ouvintes.aoPerderImagem?.('parou') }
     }
     core.eventTarget.addEventListener(nome, aoPerder)
     this.desligar.push(() => core.eventTarget.removeEventListener(nome, aoPerder))
+  }
+
+  /** RDX-103: o navegador nao esta deixando desenhar, e ninguem avisa: os quadros ficariam pretos */
+  private conferirArea() {
+    // a placa parou durante a carga: ja foi avisado, e nao e o caso de reabrir sozinha
+    if (this.motor && !this.fechada && !this.placaParou && semAreaDeDesenho(this.motor)) this.ouvintes.aoPerderImagem?.('recusou')
   }
 
   private async volumePronto() {
@@ -1884,6 +1892,7 @@ export class Cena {
     }
     await this.ligar3d()
     if (this.fechada) return
+    this.conferirArea() // o bloqueio pode ter comecado durante a carga, ate por outra aba
     this.ouvintes.aoVolume?.(this.estadoVolume)
     if (!this.trocarMedidas()) this.avisarMedidas()
   }

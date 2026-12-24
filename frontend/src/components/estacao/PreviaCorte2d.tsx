@@ -19,6 +19,8 @@ import { useTranslations } from 'next-intl'
 import { carregarPilha2d } from '../../lib/estacao/pilha2d'
 import { montarVisor2d, type Visor2d } from '../../lib/estacao/motor2d'
 
+const ESPERA_MS = 300
+
 export default function PreviaCorte2d({ estudo, serie, className }: { estudo: string; serie?: string | null; className?: string }) {
   const t = useTranslations('Estacao')
   const areaRef = useRef<HTMLDivElement | null>(null)
@@ -27,14 +29,19 @@ export default function PreviaCorte2d({ estudo, serie, className }: { estudo: st
 
   useEffect(() => {
     let cancelado = false
+    const saida = new AbortController()
+    let hora: ReturnType<typeof setTimeout> | undefined
     const area = areaRef.current
     if (!area) return
     ;(async () => {
       try {
+        // exame que ja esta na memoria abre em instantes: nem pede a area de desenho da previa
+        await new Promise((ok) => { hora = setTimeout(ok, ESPERA_MS) })
+        if (cancelado) return
         const ids = await carregarPilha2d(estudo, serie)
         if (cancelado || ids.length === 0) return
         const meio = Math.floor(ids.length / 2)
-        const visor = await montarVisor2d(area, ids, meio)
+        const visor = await montarVisor2d(area, ids, meio, '', { sinal: saida.signal, aoPerderImagem: () => { if (!cancelado) setErro(true) } })
         if (cancelado) { visor.destruir(); return }
         visorRef.current = visor
       } catch {
@@ -43,6 +50,8 @@ export default function PreviaCorte2d({ estudo, serie, className }: { estudo: st
     })()
     return () => {
       cancelado = true
+      saida.abort()
+      clearTimeout(hora)
       visorRef.current?.destruir()
       visorRef.current = null
     }

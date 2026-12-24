@@ -119,7 +119,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
   aoInfoRef.current = aoInfoCalibracao
   const [visorAtivo, setVisorAtivo] = useState<Visor2d | null>(null)
   const [carregando, setCarregando] = useState(true)
-  const [erro, setErro] = useState(false)
+  const [erro, setErro] = useState<false | 'erro' | 'erroPlaca'>(false)
   // null = nenhuma ferramenta ativa (liga/desliga: clicar na ativa desliga)
   const [ferramenta, setFerramenta] = useState<NomeFerramenta2d | null>('janela')
   // bump para "tentar de novo" recomecar o efeito
@@ -138,6 +138,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
 
   useEffect(() => {
     let cancelado = false
+    const saida = new AbortController()
     setCarregando(true)
     setErro(false)
     const area = areaRef.current
@@ -150,7 +151,10 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
           if (!cancelado) aoInfoRef.current?.(info)
         })
         if (cancelado) return
-        const visor = await montarVisor2d(area, ids, 0, confirmada === false ? naoCalibradoRef.current : '')
+        const visor = await montarVisor2d(area, ids, 0, confirmada === false ? naoCalibradoRef.current : '', {
+          sinal: saida.signal,
+          aoPerderImagem: () => { if (!cancelado) setErro('erroPlaca') },
+        })
         if (cancelado) {
           visor.destruir()
           return
@@ -167,13 +171,14 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
         setCarregando(false)
       } catch {
         if (!cancelado) {
-          setErro(true)
+          setErro('erro')
           setCarregando(false)
         }
       }
     })()
     return () => {
       cancelado = true
+      saida.abort()
       cancelarCorte.current?.()
       cancelarCorte.current = null
       visorRef.current?.destruir()
@@ -375,7 +380,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
           borda direita, centralizado, abaixo da barra de ferramentas. So aparece
           quando ha mais de um corte. A roda do mouse continua passando os cortes
           e a barra acompanha (assinarCorte). */}
-      {totalCortes > 1 && (
+      {totalCortes > 1 && !erro && (
         <div className="pointer-events-none absolute right-2 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-1">
           <span className="rounded bg-black/70 px-1 py-0.5 text-[10px] tabular-nums text-white/85">{corteAtual + 1}/{totalCortes}</span>
           <input
@@ -411,7 +416,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
       )}
 
       {/* modo desenho: criar uma marcacao sobre a imagem */}
-      {desenhoAtivo && visorAtivo && (
+      {desenhoAtivo && visorAtivo && !erro && (
         <CamadaDesenhoNativo visor={visorAtivo} forma={desenhoAtivo} onCriar={(m) => onCriarMarcacao?.(m)} />
       )}
 
@@ -426,8 +431,10 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
         </div>
       )}
       {erro && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-sm text-white/80">
-          <span>{t('erro')}</span>
+        // fundo fechado: a imagem que ficou embaixo pode nao ser a do corte (RDX-103).
+        // Sem z-index: cobriria os botoes da tela em volta (proxima imagem, minimizar)
+        <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black px-4 text-center text-sm text-white/80">
+          <span>{t(erro)}</span>
           <div className="flex items-center gap-2">
             <button
               type="button"

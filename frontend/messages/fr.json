@@ -960,6 +960,7 @@
       "beta": "beta",
       "carregando": "Chargement de l'image…",
       "erro": "Impossible de charger l'image.",
+      "erroPlaca": "La carte graphique a cessé de dessiner. Si un nouvel essai ne suffit pas, attendez environ 2 minutes et réessayez.",
       "tentar": "Réessayer",
       "janela": "Luminosité/contraste",
       "mover": "Déplacer",
@@ -5138,7 +5139,8 @@
     "pinturaVoltar3d": "Retour à la 3D",
     "imagemPerdida": {
       "texto": "La carte graphique a cessé de dessiner et l’image a disparu. Les mesures sont conservées ; le canal, l’implant et la courbe de l’arcade sont à refaire.",
-      "botao": "Recharger l’image"
+      "botao": "Recharger l’image",
+      "voltaSozinha": "La carte graphique a cessé de dessiner et l’image a disparu. Elle revient toute seule quand le navigateur le permet, en 2 minutes environ au plus. Les mesures restent enregistrées."
     },
     "modos": {
       "rotulo": "Modes de travail",

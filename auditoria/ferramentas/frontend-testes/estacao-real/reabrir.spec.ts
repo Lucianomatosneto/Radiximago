@@ -2,8 +2,8 @@
 // os quadros pretos ja na 2a vez (a imagem 3D guardada era de uma area de
 // desenho que nao existia mais). N2-02: desfazer com a seta pela metade.
 import { expect, test, type Page } from '@playwright/test'
-import { CALIBRADO, abrir, pontosClaros } from './apoio'
-import { responder } from './simular'
+import { CALIBRADO, abrir, foto, pontosClaros } from './apoio'
+import { abrirImagemSalva, responder } from './simular'
 
 const irPara = (page: Page, endereco: string) =>
   page.evaluate((e) => (window as unknown as { next: { router: { push: (e: string) => void } } }).next.router.push(e), endereco)
@@ -35,10 +35,14 @@ const anotarAreas = (page: Page) =>
       return c
     } as never
   })
-const areasVivas = (page: Page) => page.evaluate(() => (window as unknown as { areas: WebGL2RenderingContext[] }).areas.filter((c) => !c.isContextLost()).length)
+/**
+ * Quantas estao abertas. Fora a de 4 x 4 pontos que a biblioteca (vtk.js, supportsNorm16Linear) abre
+ * uma unica vez por pagina, para testar a placa, e nao solta se faltar o recurso (caso do GitHub).
+ */
+const areasVivas = (page: Page) => page.evaluate(() =>
+  (window as unknown as { areas: WebGL2RenderingContext[] }).areas.filter((c) => !c.isContextLost() && !(c.canvas.width === 4 && c.canvas.height === 4)).length)
 
-test('sair e reabrir 20 vezes sem recarregar a página: nenhum quadro preto', async ({ page }) => {
-  test.setTimeout(900_000) // sao 21 aberturas; no GitHub levou ate 3,5 min
+test('sair e reabrir 5 vezes sem recarregar a página: nenhum quadro preto', async ({ page }) => {
   const avisos: string[] = []
   page.on('console', (m) => { if (/context lost|Too many active WebGL|INVALID_OPERATION/i.test(m.text())) avisos.push(m.text()) })
   await anotarAreas(page)
@@ -47,7 +51,7 @@ test('sair e reabrir 20 vezes sem recarregar a página: nenhum quadro preto', as
   await page.evaluate(() => { (window as unknown as { mesmaPagina: boolean }).mesmaPagina = true })
   avisos.length = 0 // o motor testa a placa ao ligar
   const saidas: number[] = []
-  for (let vez = 1; vez <= 20; vez++) {
+  for (let vez = 1; vez <= 5; vez++) { // as 20 vezes sao no teste seguinte, pelo caminho completo
     saidas.push(await sair(page))
     await irPara(page, `/estacao?estudo=${CALIBRADO}`)
     await temImagem(page)
@@ -57,6 +61,123 @@ test('sair e reabrir 20 vezes sem recarregar a página: nenhum quadro preto', as
   expect(await page.evaluate(() => (window as unknown as { mesmaPagina?: boolean }).mesmaPagina)).toBe(true)
   // a area liberada de proposito tambem avisa "context lost": o que nao pode e faltar area nem misturar
   expect(avisos.filter((a) => !/context lost/i.test(a))).toEqual([])
+})
+
+// RDX-103: o caminho do teste do Luciano na 196. O visualizador fica no meio (ele tem os
+// proprios motores), e a pessoa sai antes de a carga terminar.
+const naoRecarregou = (page: Page) => page.evaluate(() => (window as unknown as { mesmaPagina?: boolean }).mesmaPagina)
+async function abrirVisualizador(page: Page) {
+  await page.getByRole('checkbox', { name: 'Selecionar imagem #1' }).press('Space')
+  await page.getByRole('button', { name: /▶/ }).click()
+  await page.locator('[data-celula="0"]').dblclick()
+}
+async function comTomografiaSalva(page: Page) {
+  await anotarAreas(page)
+  await page.addInitScript(() => window.localStorage.setItem('radix-estacao-guia-visto', '1'))
+  await page.route('**/search/101/series', (r) => responder(r, { series: [{ series_instance_uid: `${CALIBRADO}.1`, modalidade: 'CT', total_instancias: 80, descricao: 'Exame sintetico' }] }))
+  await page.route('**/search/101/serie-info', (r) => responder(r, { eh_serie: true, total_cortes: 80, orthanc_reference_id: 55 }))
+  await abrirImagemSalva(page, CALIBRADO, { tipo_radiografia: 'tomografia', orthanc_reference_id: 55, cortes: 80 })
+  await page.locator('[data-celula="0"]').dblclick()
+}
+
+test('visualizador, Estação, visualizador e sair, 20 vezes, metade antes do fim da carga: sem quadro preto e sem área presa', async ({ page }) => {
+  test.setTimeout(900_000)
+  await page.setViewportSize({ width: 1278, height: 808 })
+  const avisos: string[] = []
+  page.on('console', (m) => { if (/Too many active WebGL|INVALID_OPERATION|shader program/i.test(m.text())) avisos.push(m.text()) })
+  let atraso = 500 // cortes lentos nas primeiras voltas: depois eles ja estao na memoria
+  await page.route('**/frames/**', async (r) => { await new Promise((ok) => setTimeout(ok, atraso)); await r.continue().catch(() => undefined) })
+  await comTomografiaSalva(page)
+  await page.evaluate(() => { (window as unknown as { mesmaPagina: boolean }).mesmaPagina = true })
+  for (let vez = 1; vez <= 20; vez++) {
+    if (vez > 1) await abrirVisualizador(page)
+    if (vez > 6) atraso = 0
+    await page.locator('[data-abrir-estacao]').click()
+    await expect(page.locator('[data-estacao]')).toBeVisible()
+    if (vez % 2) await page.waitForTimeout(100 * (vez % 8)) // sai cedo, cada vez num momento
+    else await temImagem(page)
+    await expect(page.getByRole('button', { name: 'Recarregar imagem' }), `aviso na vez ${vez}`).toHaveCount(0)
+    await page.getByRole('button', { name: 'Visualizador' }).first().click()
+    await expect(page.locator('[data-abrir-estacao]')).toBeVisible()
+    await irPara(page, '/sugestoes')
+    await expect(page.locator('html[data-topbar][data-largura="limitada"] main')).toBeVisible({ timeout: 60_000 })
+    await expect.poll(() => areasVivas(page), { message: `áreas presas na vez ${vez}`, timeout: 20_000 }).toBe(0)
+    await irPara(page, '/minhas-imagens')
+  }
+  expect(await naoRecarregou(page)).toBe(true)
+  expect(avisos).toEqual([])
+})
+
+test('sair com a primeira imagem ainda na fila solta a área de desenho na hora', async ({ page }) => {
+  // nenhum corte chega: num exame grande, a imagem do visualizador espera minutos atras do volume
+  await page.route('**/frames/**', () => undefined)
+  await comTomografiaSalva(page)
+  await expect.poll(() => areasVivas(page)).toBeGreaterThan(0)
+  await page.locator('[data-abrir-estacao]').click()
+  await expect(page.locator('[data-estacao]')).toBeVisible()
+  await page.waitForTimeout(3000) // a previa do corte tambem pede a area dela
+  await irPara(page, '/sugestoes')
+  await expect(page.locator('html[data-topbar][data-largura="limitada"] main')).toBeVisible({ timeout: 60_000 })
+  await expect.poll(() => areasVivas(page), { timeout: 10_000 }).toBe(0)
+})
+
+test('a placa para com o visualizador 2D aberto: mostra o erro, em vez de congelar com o número do corte mudando', async ({ page }) => {
+  await comTomografiaSalva(page)
+  const erro = page.getByRole('button', { name: 'Tentar de novo' })
+  await expect.poll(() => areasVivas(page)).toBeGreaterThan(0)
+  await expect(page.locator('[data-abrir-estacao]')).toBeVisible()
+  await page.waitForTimeout(1500)
+  await expect(erro).toHaveCount(0)
+  await page.evaluate(() => (window as unknown as { areas: WebGL2RenderingContext[] }).areas.forEach((c) => c.getExtension('WEBGL_lose_context')?.loseContext()))
+  await expect(page.getByText(/A placa de vídeo parou de desenhar/).first()).toBeVisible()
+  await foto(page, 'rdx-103-2d')
+  await erro.first().click()
+  await expect(erro).toHaveCount(0)
+  await expect.poll(() => areasVivas(page)).toBeGreaterThan(0)
+})
+
+test('com o erro na tela, os botões em volta da imagem continuam recebendo o clique', async ({ page }) => {
+  await anotarAreas(page)
+  const item = (id: number) => ({
+    curation_id: id, tipo_radiografia: 'periapical', achado_principal: 'carie', descricao_didatica: 'Imagem sintética.', salvo_em: '2026-11-01T10:00:00Z',
+    viewer_url: `http://127.0.0.1:3790/viewer?StudyInstanceUIDs=${CALIBRADO}`, marcacoes: [], dentes: [36],
+  })
+  await page.route('**/saved-images/', (r) => responder(r, { itens: [item(101), item(102)] }))
+  await page.goto('/minhas-imagens')
+  for (const n of [1, 2]) await page.getByRole('checkbox', { name: `Selecionar imagem #${n}` }).press('Space')
+  await page.getByRole('button', { name: /▶/ }).click()
+  /** derruba a placa e devolve os botoes que ficaram embaixo do quadro de erro */
+  const cobertos = async () => {
+    await page.waitForTimeout(1500)
+    const livres = () => page.evaluate(() => Array.from(document.querySelectorAll('button')).filter((b) => {
+      const r = b.getBoundingClientRect()
+      return r.width > 0 && b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+    }).map((b) => b.getAttribute('aria-label') ?? b.title ?? b.textContent ?? ''))
+    const antes = await livres()
+    await page.evaluate(() => (window as unknown as { areas: WebGL2RenderingContext[] }).areas.forEach((c) => c.getExtension('WEBGL_lose_context')?.loseContext()))
+    await expect(page.getByRole('button', { name: 'Tentar de novo' }).first()).toBeVisible()
+    const depois = await livres()
+    return antes.filter((b) => !depois.includes(b))
+  }
+  expect(await cobertos(), 'no mosaico').toEqual([])
+  await page.getByRole('button', { name: 'Tentar de novo' }).first().click()
+  await page.locator('[data-celula="0"]').dblclick()
+  expect(await cobertos(), 'no visualizador de uma imagem').toEqual([])
+})
+
+test('a placa para durante a carga: avisa, e a Estação não reabre sozinha', async ({ page }) => {
+  await anotarAreas(page)
+  await page.addInitScript(() => window.localStorage.setItem('radix-estacao-guia-visto', '1'))
+  await page.route('**/frames/**', async (r) => { await new Promise((ok) => setTimeout(ok, 700)); await r.continue().catch(() => undefined) })
+  await page.goto(`/estacao?estudo=${CALIBRADO}`)
+  await expect.poll(() => areasVivas(page), { timeout: 60_000 }).toBeGreaterThan(0)
+  await page.waitForTimeout(1500)
+  await page.evaluate(() => (window as unknown as { areas: WebGL2RenderingContext[] }).areas.forEach((c) => c.getExtension('WEBGL_lose_context')?.loseContext()))
+  const botao = page.getByRole('button', { name: 'Recarregar imagem' })
+  await expect(botao).toBeVisible({ timeout: 30_000 })
+  await page.waitForTimeout(16_000) // a carga termina, e passam 2 conferencias da volta automatica
+  await expect(botao).toBeVisible()
+  await expect(page.getByText(/volta sozinha/)).toHaveCount(0)
 })
 
 // RDX-081: o Inicio e uma tela "de leitura" (conteudo com no maximo 1200 px). A
@@ -109,6 +230,38 @@ test('a placa de vídeo para: avisa, e "Recarregar imagem" traz a imagem e as me
   await temImagem(page)
   await expect(page.getByRole('button', { name: 'Recarregar imagem' })).toHaveCount(0)
   await expect(medidas(page)).toHaveCount(1)
+})
+
+// RDX-103: depois de a placa parar de verdade, o Chrome recusa novas areas de desenho
+// por uns 2 minutos ("Web page caused context loss and was blocked"). Os quadros
+// ficavam pretos, sem aviso nenhum.
+test('o navegador recusa desenhar: avisa, e a imagem volta sozinha quando ele libera', async ({ page }) => {
+  await page.addInitScript(() => {
+    const m = Object.assign(window, { bloqueado: false })
+    for (const tela of [HTMLCanvasElement, window.OffscreenCanvas]) {
+      const original = tela.prototype.getContext as (...a: unknown[]) => unknown
+      tela.prototype.getContext = function (this: unknown, ...a: unknown[]) {
+        return m.bloqueado && /webgl/.test(String(a[0])) ? null : original.apply(this, a)
+      } as never
+    }
+  })
+  await abrir(page)
+  await sair(page)
+  await page.evaluate(() => { (window as unknown as { bloqueado: boolean }).bloqueado = true })
+  await irPara(page, `/estacao?estudo=${CALIBRADO}`)
+  await expect(page.getByRole('button', { name: 'Recarregar imagem' })).toBeVisible({ timeout: 30_000 })
+  await page.waitForTimeout(12_000) // continua bloqueado: o aviso fica
+  await expect(page.getByRole('button', { name: 'Recarregar imagem' })).toBeVisible()
+  await page.evaluate(() => {
+    (window as unknown as { bloqueado: boolean }).bloqueado = false
+    // o prazo de 2 min da biblioteca de imagens acaba: aqui, como se outra aba avisasse
+    const key = 'cornerstone3D.webglBlockedUntil'
+    const oldValue = localStorage.getItem(key)
+    localStorage.removeItem(key)
+    window.dispatchEvent(new StorageEvent('storage', { key, oldValue, newValue: null }))
+  })
+  await temImagem(page) // sem clicar em nada
+  await expect(page.getByRole('button', { name: 'Recarregar imagem' })).toHaveCount(0)
 })
 
 test('desfazer com a seta pela metade tira só a seta, e medir continua funcionando', async ({ page }) => {

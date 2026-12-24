@@ -960,6 +960,7 @@
       "beta": "beta",
       "carregando": "Carregando imagem…",
       "erro": "Não foi possível carregar a imagem.",
+      "erroPlaca": "A placa de vídeo parou de desenhar. Se não voltar ao tentar, espere uns 2 minutos e tente de novo.",
       "tentar": "Tentar de novo",
       "janela": "Brilho/contraste",
       "mover": "Mover",
@@ -5138,7 +5139,8 @@
     "pinturaVoltar3d": "Voltar ao 3D",
     "imagemPerdida": {
       "texto": "A placa de vídeo parou de desenhar e a imagem sumiu. As medidas continuam guardadas; canal, implante e curva da arcada precisam ser refeitos.",
-      "botao": "Recarregar imagem"
+      "botao": "Recarregar imagem",
+      "voltaSozinha": "A placa de vídeo parou de desenhar e a imagem sumiu. Ela volta sozinha quando o navegador liberar, em até uns 2 minutos. As medidas continuam guardadas."
     },
     "modos": {
       "rotulo": "Modos de trabalho",

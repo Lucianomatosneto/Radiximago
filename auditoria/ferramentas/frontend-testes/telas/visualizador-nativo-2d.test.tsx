@@ -5,7 +5,7 @@
 // Mostra uma serie 2D com o Cornerstone no lugar do iframe do OHIF. Aqui a
 // camada de dados (pilha2d) e o motor (motor2d) sao SIMULADOS: confere-se o
 // carregando -> imagem, a troca de ferramenta e o erro + "tentar de novo".
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { createRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -65,7 +65,18 @@ describe('VisualizadorNativo2D', () => {
   it.each([[false, 'não calibrado'], [true, ''], [null, '']])('N1-04: escala confirmada=%s: a régua recebe a marca', async (confirmada, marca) => {
     mPilha.mockImplementation(async (_e: string, _s: string | null, aoInfo?: (i: object) => void) => { aoInfo?.({ serie: 's', calibracao: null, pixelArquivoMm: 1, confirmada }); return ['a'] })
     montarTela(<VisualizadorNativo2D estudo="1.2.est" serie={null} />)
-    await waitFor(() => expect(mMontar).toHaveBeenCalledWith(expect.anything(), ['a'], 0, marca))
+    await waitFor(() => expect(mMontar).toHaveBeenCalledWith(expect.anything(), ['a'], 0, marca, expect.anything()))
+  })
+
+  it('RDX-103: a placa de vídeo para com a imagem aberta: mostra o erro, e "Tentar de novo" monta outra vez', async () => {
+    mPilha.mockResolvedValue(['a', 'b'])
+    montarTela(<VisualizadorNativo2D estudo="1.2.est" serie={null} />)
+    await waitFor(() => expect(mMontar).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole('button', { name: /Tentar de novo/ })).toBeNull()
+    act(() => (mMontar.mock.calls[0][4] as { aoPerderImagem: () => void }).aoPerderImagem())
+    expect((await screen.findByRole('alert')).textContent).toMatch(/A placa de vídeo parou/)
+    fireEvent.click(screen.getByRole('button', { name: /Tentar de novo/ }))
+    await waitFor(() => expect(mMontar).toHaveBeenCalledTimes(2))
   })
 
   it('trocar para Zoom aplica a ferramenta no visor', async () => {

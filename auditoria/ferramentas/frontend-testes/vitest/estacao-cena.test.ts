@@ -241,9 +241,11 @@ const falso = vi.hoisted(() => {
   return { estado, core, tools, FERRAMENTAS, B, E, EA, BM, iniciarMotor: vi.fn(async () => undefined) }
 })
 
+const semArea = vi.hoisted(() => ({ agora: false }))
 vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
   core: falso.core, tools: falso.tools, FERRAMENTAS: falso.FERRAMENTAS, iniciarMotor: falso.iniciarMotor,
   destruirMotor: (m: { destroy: () => void }) => m.destroy(),
+  semAreaDeDesenho: () => semArea.agora,
 }))
 vi.mock('../../../../frontend/src/lib/estacao/dados', () => ({
   carregarSerie: vi.fn(async () => ['wadors:a', 'wadors:b']),
@@ -281,7 +283,7 @@ function elementos(): Record<Plano, HTMLDivElement> {
 }
 
 async function abrirCena() {
-  const ouvintes = { aoQuadro: vi.fn(), aoVolume: vi.fn(), aoMedidas: vi.fn(), aoCursor: vi.fn() }
+  const ouvintes = { aoQuadro: vi.fn(), aoVolume: vi.fn(), aoMedidas: vi.fn(), aoCursor: vi.fn(), aoPerderImagem: vi.fn() }
   const cena = new Cena(ouvintes)
   const els = elementos()
   await cena.abrir('1.2.3', '1.2.3.1', els)
@@ -1292,6 +1294,42 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     cena.fechar()
     perder(meu)
     expect(aoPerderImagem).toHaveBeenCalledTimes(1)
+  })
+
+  it('RDX-103: o navegador nao deu area de desenho: avisa ao abrir, em vez de deixar os quadros pretos', async () => {
+    const aoPerderImagem = vi.fn()
+    semArea.agora = true
+    try {
+      await new Cena({ aoPerderImagem }).abrir('1.2.3', '1.2.3.1', elementos())
+      expect(aoPerderImagem).toHaveBeenCalledTimes(1)
+    } finally {
+      semArea.agora = false
+    }
+  })
+
+  it('RDX-103: o bloqueio comecou durante a carga (ate por outra aba): avisa quando ela termina', async () => {
+    const { ouvintes } = await abrirCena()
+    expect(ouvintes.aoPerderImagem).not.toHaveBeenCalled()
+    semArea.agora = true
+    try {
+      await volumeCompleto()
+      expect(ouvintes.aoPerderImagem).toHaveBeenCalledWith('recusou')
+    } finally {
+      semArea.agora = false
+    }
+  })
+
+  it('RDX-103: a placa parou durante a carga: no fim dela o motivo continua "parou" (a tela nao reabre sozinha)', async () => {
+    const { cena, ouvintes } = await abrirCena()
+    const meu = (cena as unknown as { motorId: string }).motorId
+    estado.eventTarget.dispatchEvent(new CustomEvent(E.WEBGL_CONTEXT_LOST, { detail: { renderingEngineId: meu } }))
+    semArea.agora = true
+    try {
+      await volumeCompleto()
+      expect(ouvintes.aoPerderImagem.mock.calls).toEqual([['parou']])
+    } finally {
+      semArea.agora = false
+    }
   })
 
   it('ao abrir, as medidas deixadas na memoria do motor saem (quem manda e o caderno); as de outro exame ficam', async () => {
