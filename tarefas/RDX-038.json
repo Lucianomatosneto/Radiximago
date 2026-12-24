@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-012",
     "RDX-023"
@@ -17,7 +17,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 689,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -40,6 +40,11 @@
       "quando": "2026-12-24T02:55:30+00:00",
       "quem": "Rodada Radix 2026-12-23 23h",
       "o_que": "em_testes: telas 2612 passaram; bancada: nova-tela e layouts 5 de 5; proximo: PR e revisao"
+    },
+    {
+      "quando": "2026-12-24T02:55:41+00:00",
+      "quem": "Rodada Radix 2026-12-23 23h",
+      "o_que": "em_revisao: PR aberto; revisao separada em andamento"
     }
   ]
 }
