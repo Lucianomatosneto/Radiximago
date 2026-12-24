@@ -178,6 +178,15 @@ test('com o 3D da estrutura aberto por cima, ou com a pintura escondida, o tecla
   await expect(janela).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(janela).toHaveCount(0)
+  // fechada no X, com o mouse: o teclado volta para a pintura
+  await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : undefined)) // RDX-127: em tela cheia a janela fica atras
+  await page.getByRole('button', { name: `Ver ${g[0].nome} em 3D` }).click()
+  await janela.getByRole('button', { name: /Fechar/i }).first().click()
+  await expect(janela).toHaveCount(0)
+  await page.keyboard.press('ArrowUp')
+  await naTela(page, g[0].corte + 2)
+  await page.keyboard.press('ArrowDown')
+  await naTela(page, g[0].corte + 1)
   // escondida, mas ainda montada (a marcacao recolhida da Curadoria)
   await camada(page).evaluate((c) => {
     let e = c as HTMLElement

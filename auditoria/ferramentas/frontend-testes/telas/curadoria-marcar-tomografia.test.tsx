@@ -266,7 +266,11 @@ describe('pintura no corte', () => {
     janela.setAttribute('role', 'dialog')
     seta(aba)
     expect(corte()).toBe('axial:91') // janela aberta por cima
+    fireEvent.pointerDown(janela) // fecha no X, com o mouse
     janela.remove()
+    seta(document.body)
+    expect(corte()).toBe('axial:92')
+    seta(document.body, 'ArrowDown')
     fireEvent.pointerDown(fora)
     seta(document.body)
     seta(fora)

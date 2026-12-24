@@ -137,7 +137,13 @@ export default function MarcadorTomografia({
   /** a ultima coisa em que a pessoa mexeu foi a Pintura? (na Estacao ela cobre a tela, e ja comeca assim) */
   const mexeuAqui = useRef(pessoal)
   useEffect(() => {
-    const anotar = (e: Event) => { mexeuAqui.current = !!raizRef.current?.contains(e.target as Node) }
+    const anotar = (e: Event) => {
+      const alvo = e.target as Element
+      const raiz = raizRef.current
+      const janela = alvo.closest?.('[role="dialog"], [role="alertdialog"]')
+      if (janela && !janela.contains(raiz)) return // o 3D aberto por cima: ao fechar, a pessoa volta para onde estava
+      mexeuAqui.current = !!raiz?.contains(alvo)
+    }
     document.addEventListener('pointerdown', anotar, true)
     document.addEventListener('focusin', anotar, true)
     return () => { document.removeEventListener('pointerdown', anotar, true); document.removeEventListener('focusin', anotar, true) }
