@@ -1,0 +1,27 @@
+{
+  "id": "RDX-117",
+  "titulo": "Panoramica gerada: marca de lado D/E",
+  "descricao": "Lista do Luciano de 24/12 (2a), v196, exame de 400 cortes, 1278 x 808. Item 8. Causa a confirmar: nao achei letra de lado na geracao da panoramica. Conferir a orientacao antes de escrever a letra.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "a panoramica mostra D e E do lado certo, com teste de orientacao"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T15:08:12+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
