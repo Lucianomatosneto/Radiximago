@@ -5,13 +5,13 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "cada estrutura nova do exame recebe cor diferente, ate acabar a paleta"
   ],
   "responsavel": "Rodada Radix 2026-12-24 06h",
-  "reservada_em": "2026-12-24T19:38:53+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -32,6 +32,11 @@
       "quando": "2026-12-24T19:38:53+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-24T19:38:55+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "em_testes: PR 709"
     }
   ]
 }
