@@ -1,0 +1,27 @@
+{
+  "id": "RDX-116",
+  "titulo": "Pintura: estruturas diferentes com a mesma cor",
+  "descricao": "Lista do Luciano de 24/12 (2a), v196, exame de 400 cortes, 1278 x 808. Item 6. Causa vista no codigo: na tela antiga a cor nova e escolhida olhando so as estruturas do corte aberto, e nao as do exame.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "cada estrutura nova do exame recebe cor diferente, ate acabar a paleta"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T15:08:07+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
