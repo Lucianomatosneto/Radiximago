@@ -1,0 +1,30 @@
+{
+  "id": "RDX-136",
+  "titulo": "Semente em 3D vaza da raiz para o osso em exame real, e o aviso fala em estrutura cortada",
+  "descricao": "Relatorio do Luciano de 24/12 (19h53 a 20h03), v199 (6fcab422), conta de teste de curador, exame 2411 (400 cortes), Intel Iris Xe. Exame nao calibrado. Primeiro resultado da semente em 3D em exame real (a RDX-042 mediu so em exame sintetico, com a conta ajustada nele). Pre-molar inferior direito, estrutura Dente 45, raiz unica visivel do corte 40 ao 110. Sementes no axial: 3 Dentro (ponta da raiz no corte 40, meio da raiz no 75, coroa no 110) e 6 Fora (um em cada dente vizinho e dois no fundo ao lado do dente, no corte 110; dois no osso, no corte 40). Previa em 0,94 s, em 87 cortes, nos tres planos; gravou e continuou depois do F5. Onde errou: corte 40, quase toda a pintura no osso da mandibula e a raiz quase sem tinta; corte 60, mancha no osso em volta de varias raizes; corte 75, vazou para o osso em volta da raiz; corte 95, o melhor, com sobra na frente; corte 110, coroa falhada em forma de cruz, encostando nos dois vizinhos; corte 28, sem pintura (certo). No sagital (corte 195) e no coronal (230), coluna larga da coroa ate a base da mandibula. Aviso mostrado: 'A estrutura chegou ao limite da area calculada e pode estar cortada. Marque um ponto dentro perto da ponta e cresca de novo', mas o erro era pintura a mais; nao ha aviso de vazamento. Neste exame, raiz e osso tem tons de cinza parecidos; os 2 pontos Fora no osso nao contiveram. Sem IA (decisao em vigor). Os testes nao usam imagem de producao: reproduzir em exame sintetico.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "exame sintetico novo, com raiz e osso de tons de cinza parecidos, reproduz o vazamento antes da correcao; depois, a pintura fica no dente, com a coincidencia com o gabarito (Dice) medida e registrada",
+    "os testes da RDX-042 (arcada sintetica de 4 dentes) continuam passando, com o tempo da previa medido antes e depois",
+    "o aviso diferencia estrutura cortada de vazamento, ou nao aparece quando nao ha corte, nos 4 idiomas",
+    "so declarar resolvido depois do teste do Luciano: 3 pontos Dentro e 6 Fora no dente 45, com a pintura na raiz nos cortes 40, 60 e 75"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T23:12:15+00:00",
+      "quem": "Acompanhamento com o Luciano 24/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
