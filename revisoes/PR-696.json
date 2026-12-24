@@ -89,5 +89,29 @@
       "Ja existia: em Imagem unica, a barra de cortes passa por cima do botao de proxima imagem."
     ],
     "quando": "2026-12-24T14:20:31+00:00"
+  },
+  {
+    "pr": 696,
+    "sha": "69972e3bf481d4f112ba073b136ae64fab553a6d",
+    "autor": "Rodada Radix 2026-12-24 06h",
+    "revisor": "Agente revisor do PR 696 (nao escreveu o codigo)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Aviso na Estacao e no 2D, saida antes do fim da carga solta a area, 20 voltas pelo caminho do relatorio. A causa no computador do Luciano segue sem prova.",
+      "arquitetura": "O cancelamento (AbortSignal) solta a area na hora, sem esperar a primeira imagem.",
+      "seguranca": "Nenhum dado, permissao ou segredo envolvido.",
+      "desempenho": "Antes, 3 areas presas por volta; agora, 0. Estavel com CPU 4 vezes mais lenta e rede lenta.",
+      "qualidade": "Codigo claro; o README deve dizer 'pode ter contribuido', e nao causa provavel.",
+      "testes": "Os testes novos falham sem a correcao e passam com ela.",
+      "regressoes": "Nenhuma encontrada que impeca a integracao."
+    },
+    "achados": [
+      "Menor: sair nao cancela a carga do volume (RDX-104).",
+      "Menor: barra do visor continua clicavel com erro.",
+      "Menor: texto comum quando a placa para antes de montar.",
+      "Menor: em Imagem unica, a barra de cortes passa por cima do botao de proxima imagem.",
+      "Menor: texto do README sobre a causa."
+    ],
+    "quando": "2026-12-24T15:14:43+00:00"
   }
 ]
