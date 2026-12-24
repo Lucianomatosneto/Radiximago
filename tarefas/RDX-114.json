@@ -1,0 +1,27 @@
+{
+  "id": "RDX-114",
+  "titulo": "Pintura (tela antiga): manter a estrutura ativa ao mudar de corte",
+  "descricao": "Lista do Luciano de 24/12 (2a), v196, exame de 400 cortes, 1278 x 808. Item 4. Causa vista no codigo: fora dos quadros, o corte sem a estrutura fica sem estrutura ativa, para nao pintar na errada; nos quadros ela nasce com o 1o traco (RDX-040). Levar esse comportamento.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "na tela antiga, o pincel pinta em corte novo com a mesma estrutura, sem 'Continuar aqui'"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T15:07:56+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
