@@ -1,0 +1,27 @@
+{
+  "id": "RDX-111",
+  "titulo": "Reabrir a Estacao 10 vezes sem 'context lost' e com o 3D mais leve",
+  "descricao": "Lista do Luciano de 24/12 (2a), v196, exame de 400 cortes, 1278 x 808. Item 1. Segunda parte da RDX-103 (PR 696 trata o aviso e as areas presas); junta a RDX-110. Caminho: Estacao, Visualizador, Estacao; caiu na 1a reabertura. Confirmado: parte das linhas 'context lost' e a liberacao proposital (destruirMotor). Hipoteses: peso do 3D em qualidade total logo no fim da carga; soltar e criar a area seguidas. Faltam GL_RENDERER e driver do computador (chrome://gpu).",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "10 reaberturas seguidas com os 3 planos e o 3D, sem 'context lost' no console; se o Chrome bloquear, o aviso continua e diz o que fazer"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T15:07:40+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
