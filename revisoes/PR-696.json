@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 696,
+    "sha": "3c121c2b7e266f75a0ebf2d1b7c9b730d1343e37",
+    "autor": "Rodada Radix 2026-12-24 06h",
+    "revisor": "Agente revisor do PR 696 (nao escreveu o codigo)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Na Estacao o aviso aparece e a imagem volta. No visualizador 2D, que esta no caminho do relatorio, a placa que para nao gera aviso; e o criterio das 20 reaberturas nao tem teste.",
+      "arquitetura": "semAreaDeDesenho e navegadorDesenha servem a Estacao e ao visor 2D.",
+      "seguranca": "Nenhum dado, permissao ou segredo envolvido.",
+      "desempenho": "20 voltas pelo caminho do relatorio, com exame sintetico: 0 areas ao sair e no maximo 1 por vez.",
+      "qualidade": "Codigo claro; o README diz que a causa nao foi achada. O limite da tentativa automatica zera ao sair e voltar.",
+      "testes": "374 de tela e motor, tipos e 7 da bancada passaram. Nenhum cobre a placa que para com o visor 2D aberto.",
+      "regressoes": "Reabrir, desfazer e medidas continuam passando com o motor real."
+    },
+    "achados": [
+      "REPROVA 1: com a placa parada, o visualizador 2D congela na ultima imagem e o numero do corte continua mudando, sem aviso (ja era assim).",
+      "REPROVA 2: falta o teste do caminho do relatorio, 20 vezes, com saida antes do fim da carga.",
+      "Medio: a tentativa automatica repete a carga pesada depois de uma queda em uso.",
+      "Medio, pela leitura: a volta automatica apaga recorte do 3D, limiar, angulos, corte e pontos nao aplicados.",
+      "Menor, pela leitura: a area so e conferida no fim de abrir()."
+    ],
+    "quando": "2026-12-24T13:20:10+00:00"
+  }
+]
