@@ -1,0 +1,27 @@
+{
+  "id": "RDX-098",
+  "titulo": "Estacao: botao de passar cortes cobre o de ampliar o quadro",
+  "descricao": "Achado na bancada da RDX-040, e ja existia antes. No axial, sagital e coronal, o botao de passar os cortes (play, right-1 top-1 z-20) fica por cima do botao Ampliar da barra do quadro (right-2 top-2 z-10): o clique do mouse no centro do Ampliar cai no play. O duplo clique no quadro amplia, mas nao com o pincel ligado.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "na bancada, clicar com o mouse em Ampliar amplia o quadro nos tres planos, e o play continua clicavel"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T08:24:19+00:00",
+      "quem": "Rodada Radix 2026-12-24 02h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
