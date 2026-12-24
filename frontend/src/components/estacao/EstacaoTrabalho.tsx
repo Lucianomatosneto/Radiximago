@@ -1777,7 +1777,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               <div
                 role="toolbar"
                 aria-label={t('controlesQuadro', { plano: t(`plano.${p}`) })}
-                className="absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-lg bg-black/55 p-0.5 text-slate-300 opacity-70 backdrop-blur-sm transition hover:opacity-100 focus-within:opacity-100"
+                // RDX-098: o botao de passar os cortes ocupa o canto; cobria o de ampliar
+                className={`absolute top-2 z-10 flex items-center gap-0.5 rounded-lg bg-black/55 p-0.5 text-slate-300 opacity-70 backdrop-blur-sm transition hover:opacity-100 focus-within:opacity-100 ${p !== 'tresD' && i && i.total > 1 ? 'right-8' : 'right-2'}`}
               >
                 <BotaoQuadro rotulo={t('quadro.aproximar')} onClick={() => cena.current?.zoomPasso(p, 1.25)}><ZoomIn aria-hidden="true" className="h-3.5 w-3.5" /></BotaoQuadro>
                 <BotaoQuadro rotulo={t('quadro.afastar')} onClick={() => cena.current?.zoomPasso(p, 0.8)}><ZoomOut aria-hidden="true" className="h-3.5 w-3.5" /></BotaoQuadro>

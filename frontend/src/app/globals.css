@@ -607,6 +607,11 @@ html[data-topbar] main {
     margin-top: 5rem;
   }
 }
+/* RDX-089: a Estacao aberta por cima de uma tela com a barra do topo tem um main
+   proprio, que nao fica embaixo dela: descer tirava altura dos quadros */
+html[data-topbar] .tela-estacao main {
+  margin-top: 0;
+}
 
 /* 19/12/2026 (pedido do Luciano): a barra do topo fica bem mais escura, num tom
    proximo ao do fundo da tela - o degrade colorido vira so um brilho sutil que

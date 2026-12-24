@@ -120,6 +120,31 @@ async function conferir(page: Page, guardadas: Guardada[], p: P2d, corte = CORTE
   return { s, m }
 }
 
+test('RDX-089 e RDX-098: por cima de outra tela, os quadros usam a altura toda; Ampliar recebe o clique do mouse', async ({ page }) => {
+  await abrirEstacao(page)
+  expect(await page.evaluate(() => 'topbar' in document.documentElement.dataset)).toBe(true) // a tela de baixo continua montada
+  const parteDaImagem = () => page.evaluate(() => Array.from(document.querySelectorAll('[data-plano]')).reduce((s, q) => s + q.getBoundingClientRect().width * q.getBoundingClientRect().height, 0) / (window.innerWidth * window.innerHeight))
+  expect(await parteDaImagem()).toBeGreaterThanOrEqual(0.65) // o mesmo que aberta por endereco (nova-tela.spec.ts)
+  await foto(page, 'rdx-089-por-cima')
+  for (const p of ['axial', 'sagital', 'coronal'] as const) {
+    const [ampliar, antes] = [quadro(page, p).getByRole('button', { name: /^Ampliar/ }), (await quadro(page, p).boundingBox())!]
+    const b = (await ampliar.boundingBox())!
+    // cada ponto do botao e dele: antes, o meio caia no botao de passar os cortes
+    for (const x of [0.15, 0.5, 0.85]) {
+      expect(await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest('button')?.getAttribute('aria-label') ?? '', [b.x + b.width * x, b.y + b.height / 2]), `${p} ${x}`).toMatch(/^Ampliar/)
+    }
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+    await expect.poll(async () => (await quadro(page, p).boundingBox())!.height).toBeGreaterThan(antes.height * 1.8)
+    await quadro(page, p).getByRole('button', { name: 'Voltar ao layout' }).click()
+    await expect.poll(async () => (await quadro(page, p).boundingBox())!.height).toBeLessThan(antes.height * 1.2)
+    // e o de passar os cortes continua clicavel
+    const cine = page.locator(`[data-cine="${p}"]`)
+    await cine.click()
+    await expect(cine).toHaveAttribute('aria-pressed', 'true')
+    await cine.click()
+  }
+})
+
 test('RDX-040: pintar nos três planos, sem sair dos quadros, com o mesmo corte, zoom e janela', async ({ page }) => {
   const guardadas = await abrirEstacao(page)
   for (const p of ['axial', 'sagital', 'coronal'] as const) await irParaCorte(page, p, CORTE_DA_ESFERA)
@@ -156,7 +181,7 @@ test('RDX-040: pintar nos três planos, sem sair dos quadros, com o mesmo corte,
   await quadro(page, 'axial').getByRole('button', { name: 'Aproximar (zoom +)' }).click()
   // pelo layout, e nao pela janela: o visualizador abre em tela cheia, e ai o Chrome do GitHub nao a redimensiona
   const antesDoLayout = (await quadro(page, 'axial').boundingBox())!
-  await quadro(page, 'axial').getByRole('button', { name: /^Ampliar/ }).press('Enter') // com o mouse, o botao de passar cortes esta por cima (na fila)
+  await quadro(page, 'axial').getByRole('button', { name: /^Ampliar/ }).click()
   await expect.poll(async () => (await quadro(page, 'axial').boundingBox())!.height).toBeGreaterThan(antesDoLayout.height * 1.8)
   await expect.poll(async () => { const e = await medir(page, 'axial', 'esfera'); return e ? Math.abs(e.largura - e.altura) : 99 }, { timeout: 40_000 }).toBeLessThan(2.1)
   await page.waitForTimeout(1500) // o ajuste do tamanho termina
