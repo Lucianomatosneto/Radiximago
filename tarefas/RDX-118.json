@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "valor acima do limite avisa; espessura e modo (MIP, Media, MinIP) aparecem sobre a imagem"
@@ -37,6 +37,11 @@
       "quando": "2026-12-24T19:02:14+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "em_testes: PR 710, com 034, 101, 106, 119 a 124 e 127"
+    },
+    {
+      "quando": "2026-12-24T19:02:16+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "em_revisao: PR 710 com o revisor"
     }
   ]
 }
