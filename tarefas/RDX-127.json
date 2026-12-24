@@ -5,14 +5,14 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "em tela cheia, todas as janelas da Estacao e da Pintura aparecem e recebem o clique"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-24 06h",
+  "reservada_em": "2026-12-24T20:28:10+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-24T20:28:08+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "planejada: entra no PR 710"
+    },
+    {
+      "quando": "2026-12-24T20:28:10+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
