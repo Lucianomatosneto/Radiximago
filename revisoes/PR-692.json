@@ -48,5 +48,30 @@
       "Menor: descartar com o pedido em andamento pode criar a estrutura."
     ],
     "quando": "2026-12-24T06:55:17+00:00"
+  },
+  {
+    "pr": 692,
+    "sha": "c7fd3e7a9dfbf2945a12d9c627f129569e6421e6",
+    "autor": "Rodada Radix 2026-12-24 02h",
+    "revisor": "Revisor separado (agente), PR 692",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Na bancada com motor real, a pintura nos três planos mantém corte, zoom e janela; nos testes de tela, o desenho recusado volta inteiro na nova tentativa e nenhum traço foi para outra estrutura, quadro ou corte nos cenários reproduzidos.",
+      "arquitetura": "A nova tentativa passou a usar o desenho guardado em pinturaPendente.ts, e a troca de estrutura limpa num só efeito do PintorSegmentacao o que estava em andamento; segue a organização já existente, sem peça repetida.",
+      "seguranca": "Lida a diferença desde a revisão anterior: sem mudança no servidor, rota, segredo ou dado novo no navegador; com outra pessoa na sessão, o desenho não é enviado e o aviso só aparece para a dona dele.",
+      "desempenho": "A correção acrescenta apenas um efeito que roda ao trocar de estrutura, sem pedido novo ao servidor; por leitura, não há laço de desenho, e não foi medido tempo nem memória.",
+      "qualidade": "Os estados de recusa, insistência, descarte e outra pessoa estão claros e comentados; sobram casos raros no 'Tentar de novo' com mais de um desenho recusado, listados nos achados.",
+      "testes": "Passam 300 testes dos quatro arquivos ligados à mudança e os 4 da bancada; os testes novos cobrem a nova tentativa com outra estrutura escolhida, o desfazer do recusado e a troca durante as sementes, situações que falhavam nos meus cenários da versão anterior.",
+      "regressoes": "O efeito novo só age com a propriedade quadro, e as funções novas só são chamadas nesse caminho, então Curadoria, Pintura separada e radiografia seguem iguais; os testes desses usos no pintor e na pintura pendente passam, e a suíte completa não foi repetida nesta versão."
+    },
+    "achados": [
+      "Menor: com dois desenhos recusados, descartar enquanto 'Tentar de novo' ainda envia o primeiro faz o segundo ser criado mesmo assim.",
+      "Menor: pontos marcados e ainda não preenchidos numa estrutura já existente somem quando termina a criação de outra no mesmo quadro.",
+      "Menor: desfazer tudo durante uma criação que depois é recusada deixa o aviso com um desenho vazio.",
+      "Menor: com dois desenhos recusados, se a rede cair na nova tentativa do primeiro, o segundo só é tentado com outro clique (só por leitura).",
+      "Menor: descartar com o pedido já em andamento pode criar a estrutura mesmo assim (só por leitura).",
+      "Não repetido nesta versão: a suíte completa de telas e as mutações de geometria, porque cena.ts e o cálculo do encaixe não mudaram."
+    ],
+    "quando": "2026-12-24T07:10:19+00:00"
   }
 ]
