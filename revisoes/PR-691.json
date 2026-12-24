@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 691,
+    "sha": "256c87e1af38f03089148c7e24b5a42fa2f31b55",
+    "autor": "Rodada Radix 2026-12-23 23h",
+    "revisor": "Revisor separado (agente) 2026-12-24 C",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "30 execucoes seguidas sem falha e, com o atraso forcado, 10 de 10 com a correcao e 0 de 3 com o codigo antigo.",
+      "arquitetura": "So useVerificarSessao.ts e dois arquivos de teste; mesma assinatura para as telas; useSessaoComEstado intocado.",
+      "seguranca": "aoValida so e chamada apos resposta valida e sem termo pendente (D11); 401 leva ao login uma vez; nada guardado no navegador.",
+      "desempenho": "Sem laco nem perguntas simultaneas; 3 avisos seguidos com a rede caida geraram 1 repeticao; dois ouvintes por tela, removidos na desmontagem.",
+      "qualidade": "Codigo legivel, motivo nos comentarios; tsc sem erros.",
+      "testes": "Com o hook antigo os 3 testes novos falham em 5 de 5; com a correcao, 177 de 177 e 2617 de 2617 na suite completa.",
+      "regressoes": "StrictMode, desmontagem e semConexao() depois de a sessao valer conferidos; uma borda rara piorou, nos achados."
+    },
+    "achados": [
+      "Menor, borda nova: termo pendente seguido de semConexao() atrasada de uma carga antiga faz o aviso de aceite ser ignorado; Tentar de novo resolve.",
+      "Menor, ja existia: internet que volta durante a conferencia feita apos o aceite nao gera outra."
+    ],
+    "quando": "2026-12-24T04:51:36+00:00"
+  }
+]
