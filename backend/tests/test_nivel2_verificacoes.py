@@ -319,7 +319,8 @@ def test_14_3_3_navegador_guarda_so_preferencias():
     # 05/12/2026: "menu recolhido ou aberto" (so "1" ou "0")
     # 05/12/2026: a tela de Reconstrucao antiga (pontos da curva em
     # sessionStorage, "CHAVE_TRABALHO + ref") foi removida
-    permitidas = {"CHAVE", "CHAVE_VISTO", "CHAVE_GUIA", "CHAVE_RECOLHIDO"}
+    # 24/12/2026 (RDX-038): "nova tela da Estacao ligada" (so a marca "1")
+    permitidas = {"CHAVE", "CHAVE_VISTO", "CHAVE_GUIA", "CHAVE_RECOLHIDO", "CHAVE_NOVA_TELA"}
     assert chaves <= permitidas, chaves
     tema = (FRONTEND / "lib" / "tema.ts").read_text(encoding="utf-8")
     guia = (FRONTEND / "components" / "curadoria" / "GuiaLaudo.tsx").read_text(encoding="utf-8")
@@ -331,6 +332,9 @@ def test_14_3_3_navegador_guarda_so_preferencias():
     menu = (FRONTEND / "components" / "Sidebar.tsx").read_text(encoding="utf-8")
     assert "const CHAVE_RECOLHIDO = 'radix-menu-recolhido'" in menu
     assert re.search(r"localStorage\.setItem\(CHAVE_RECOLHIDO, \w+ \? '[01]' : '[01]'\)", menu)
+    modos = (FRONTEND / "lib" / "estacao" / "modos.ts").read_text(encoding="utf-8")
+    assert "export const CHAVE_NOVA_TELA = 'workstation_v2'" in modos
+    assert re.findall(r"Storage\.setItem\([^)]*\)", modos) == ["Storage.setItem(CHAVE_NOVA_TELA, '1')"]
     # a pintura pendente: um ponto so de gravacao, so estes campos (nenhum dado
     # pessoal nem a imagem) e o prazo decidido. Campo novo exige nova decisao.
     pintura = (FRONTEND / "lib" / "pinturaPendente.ts").read_text(encoding="utf-8")
