@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "causa medida; se for a rede, o envio da pintura passa na frente"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-24 21h",
+  "reservada_em": "2026-12-24T21:40:57+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-23T01:22:09+00:00",
       "quem": "Rodada Workstation 2026-12-22 20h",
       "o_que": "planejada: item 4 do teste de 22/12"
+    },
+    {
+      "quando": "2026-12-24T21:40:57+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
