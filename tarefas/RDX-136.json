@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "exame sintetico novo, com raiz e osso de tons de cinza parecidos, reproduz o vazamento antes da correcao; depois, a pintura fica no dente, com a coincidencia com o gabarito (Dice) medida e registrada",
@@ -25,6 +25,11 @@
       "quando": "2026-12-24T23:12:15+00:00",
       "quem": "Acompanhamento com o Luciano 24/12",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-24T23:12:18+00:00",
+      "quem": "Acompanhamento com o Luciano 24/12",
+      "o_que": "planejada: relatorio de teste do Luciano na v199, clara e com criterio"
     }
   ]
 }
