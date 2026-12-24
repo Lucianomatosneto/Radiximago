@@ -1,0 +1,27 @@
+{
+  "id": "RDX-105",
+  "titulo": "Calibracao: salvar, conferir ou desfazer tira a pessoa da Estacao",
+  "descricao": "Relatorio do Luciano de 24/12, versao 196. A pagina recarrega e volta para a lista de resultados.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "a pessoa continua na Estacao, no mesmo corte, com os valores recalculados"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T12:40:12+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
