@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-027",
     "RDX-029"
@@ -18,8 +18,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 693,
-  "evidencias": [],
-  "proxima_acao": "registrar o parecer, corrigir se preciso, esperar as 7 verificacoes e integrar",
+  "evidencias": [
+    "PR 693 integrado; 7 verificacoes verdes; revisao aprovada em 3797ae57; servidor 1847, telas 2665, bancada real com Dice 1,000 na esfera; arcada sintetica com Dice de 0,93 ou mais nos 4 dentes"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-22T20:02:46+00:00",
@@ -55,6 +57,11 @@
       "quando": "2026-12-24T10:10:27+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "em_revisao: PR 693 aberto; revisao separada pedida. Telas 2660 passaram; bancada real da semente passou; suite do servidor rodando"
+    },
+    {
+      "quando": "2026-12-24T11:03:51+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "concluida: Integrado, nao publicado. Nao testado em exame real"
     }
   ]
 }
