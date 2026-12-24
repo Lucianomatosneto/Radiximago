@@ -67,5 +67,27 @@
       "Menor, pela leitura: queda antes de o visor terminar de montar mostra o texto comum de erro."
     ],
     "quando": "2026-12-24T14:07:49+00:00"
+  },
+  {
+    "pr": 696,
+    "sha": "613bf5b5585b78d59838dca8a0675b86158e0385",
+    "autor": "Rodada Radix 2026-12-24 06h",
+    "revisor": "Agente revisor do PR 696 (nao escreveu o codigo)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Caminho do relatorio 20 vezes, metade saindo antes do fim da carga, sem quadro preto nem area presa na bancada; ha aviso na Estacao e no 2D se a placa para. A causa no computador do Luciano segue sem prova.",
+      "arquitetura": "O quadro de erro cobre a imagem pela ordem no documento, sem camada propria.",
+      "seguranca": "Nenhum dado, permissao ou segredo.",
+      "desempenho": "Sem efeito na abertura; nenhuma area sobra ao sair.",
+      "qualidade": "Erro com fundo e texto proprio, esconde a barra de cortes e o modo desenho.",
+      "testes": "426 de tela e motor, tipos e 11 da bancada de reabertura.",
+      "regressoes": "Nenhum botao coberto com o erro na tela; Minimizar e proxima imagem funcionam; volta automatica, medidas e desfazer passam."
+    },
+    "achados": [
+      "Menor: a barra de ferramentas do visor continua clicavel com o erro, sem efeito.",
+      "Menor, pela leitura: queda antes de o visor terminar de montar mostra o texto comum de erro.",
+      "Ja existia: em Imagem unica, a barra de cortes passa por cima do botao de proxima imagem."
+    ],
+    "quando": "2026-12-24T14:20:31+00:00"
   }
 ]
