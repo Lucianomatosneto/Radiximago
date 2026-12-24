@@ -171,6 +171,42 @@ describe('useVerificarSessao (telas)', () => {
     expect(pedidosDeSessao(servidor)).toBe(2)
   }, 15000)
 
+  it('RDX-080: a internet volta enquanto a primeira pergunta ainda esta no ar: o aviso nao se perde', async () => {
+    let falhar: (e: Error) => void = () => {}
+    let vezes = 0
+    vi.stubGlobal('fetch', vi.fn(() => {
+      vezes += 1
+      return vezes === 1 ? new Promise<Response>((_ok, erro) => { falhar = erro }) : Promise.resolve(Response.json(SESSAO))
+    }))
+    try {
+      montarTela(<TelaProtegida />)
+      await waitFor(() => expect(vezes).toBe(1))
+      ficarOnline()
+      expect(vezes).toBe(1) // nao pergunta duas vezes ao mesmo tempo
+      falhar(new TypeError('Failed to fetch'))
+      expect(await screen.findByRole('heading', { name: 'conteúdo restrito de Pessoa Teste' })).toBeTruthy()
+      expect(vezes).toBe(2)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('RDX-080: aviso no instante em que o "sem conexao" aparece, antes de a tela se arrumar', async () => {
+    let rota: Rota = 'SEM_CONEXAO'
+    const servidor = servidorFalso({ 'GET /auth/me': () => rota })
+    // o aviso sai junto com o texto na tela, sem esperar os efeitos do React
+    const vigia = new MutationObserver(() => {
+      if (!document.querySelector('[role="alert"]')) return
+      vigia.disconnect()
+      rota = { corpo: SESSAO }
+      window.dispatchEvent(new Event('online'))
+    })
+    vigia.observe(document.body, { childList: true, subtree: true })
+    montarTela(<TelaProtegida />)
+    expect(await screen.findByRole('heading', { name: 'conteúdo restrito de Pessoa Teste' })).toBeTruthy()
+    expect(pedidosDeSessao(servidor)).toBe(2)
+  })
+
   it('com a sessao confirmada, o "online" nao refaz nada (nao recarrega a tela a toa)', async () => {
     const servidor = servidorFalso({ 'GET /auth/me': { corpo: SESSAO } })
     montarTela(<TelaProtegida />)

@@ -40,7 +40,6 @@ export function useVerificarSessao(
   const router = useRouter()
   const [semConexao, setSemConexao] = useState(false)
   const [verificando, setVerificando] = useState(false)
-  const [aguardandoTermo, setAguardandoTermo] = useState(false)
   // sempre a versao mais recente do que a tela passou (sem refazer a verificacao a cada desenho)
   const aoValidaRef = useRef(aoValida)
   const aoInvalidaRef = useRef(opcoes?.aoInvalida)
@@ -48,8 +47,19 @@ export function useVerificarSessao(
   aoInvalidaRef.current = opcoes?.aoInvalida
   const ativo = useRef(true)
   const emAndamento = useRef(false)
-  // o aceite do termo chegou no meio de uma conferencia: confere outra vez no fim dela
+  // o que falta para a tela valer. Fica numa ref, e nao so no estado, porque os
+  // avisos abaixo podem chegar antes de o React redesenhar a tela: antes se
+  // perdiam, e a tela ficava em "Sem conexao" com a internet ja de volta (RDX-080)
+  const falta = useRef<'resposta' | 'conexao' | 'termo' | 'nada'>('resposta')
+  // aviso que chegou no meio de uma conferencia: confere outra vez no fim dela,
+  // se a tela ainda nao puder abrir
   const repetirDepois = useRef(false)
+
+  const ficarSemConexao = useCallback(() => {
+    if (!ativo.current) return
+    falta.current = 'conexao'
+    setSemConexao(true)
+  }, [])
 
   const verificar = useCallback(async () => {
     if (emAndamento.current) return // ja esta conferindo: nao pergunta duas vezes
@@ -60,27 +70,25 @@ export function useVerificarSessao(
       if (!ativo.current) return // a tela ja foi fechada
       if (resultado.estado === 'valida') {
         setSemConexao(false)
-        const faltaTermo = faltaAceitarTermo(resultado.sessao)
-        setAguardandoTermo(faltaTermo)
         // falta aceitar um termo: a tela ainda nao recebe a sessao (D11)
-        if (!faltaTermo) aoValidaRef.current(resultado.sessao, { semConexao: () => ativo.current && setSemConexao(true) })
+        falta.current = faltaAceitarTermo(resultado.sessao) ? 'termo' : 'nada'
+        if (falta.current === 'nada') aoValidaRef.current(resultado.sessao, { semConexao: ficarSemConexao })
       } else if (resultado.estado === 'invalida') {
-        setAguardandoTermo(false)
+        falta.current = 'nada'
         if (aoInvalidaRef.current) aoInvalidaRef.current()
         else router.push('/login')
       } else {
-        setSemConexao(true)
+        ficarSemConexao()
       }
     } finally {
       emAndamento.current = false
       if (ativo.current) setVerificando(false)
-      if (repetirDepois.current) {
-        // a resposta acima pode ser de antes do aceite
-        repetirDepois.current = false
-        if (ativo.current) void verificar()
-      }
+      // a resposta acima pode ser de antes do aviso
+      const repetir = repetirDepois.current && falta.current !== 'nada'
+      repetirDepois.current = false
+      if (repetir && ativo.current) void verificar()
     }
-  }, [router])
+  }, [router, ficarSemConexao])
 
   useEffect(() => {
     ativo.current = true
@@ -90,24 +98,25 @@ export function useVerificarSessao(
     }
   }, [verificar])
 
-  // a internet voltou: confere de novo sozinha (so enquanto o aviso esta na tela)
+  // a internet voltou, ou o termo foi aceito: confere de novo sozinha, se era isso que faltava
   useEffect(() => {
-    if (!semConexao) return
-    const aoVoltar = () => void verificar()
-    window.addEventListener('online', aoVoltar)
-    return () => window.removeEventListener('online', aoVoltar)
-  }, [semConexao, verificar])
-
-  // o termo foi aceito: confere de novo (so enquanto esta esperando por ele)
-  useEffect(() => {
-    if (!aguardandoTermo) return
-    const aoAceitar = () => {
-      if (emAndamento.current) repetirDepois.current = true
-      else void verificar()
+    const aoAvisar = (motivo: 'conexao' | 'termo') => () => {
+      if (!emAndamento.current) {
+        if (falta.current === motivo) void verificar()
+      } else if (motivo === 'termo' || falta.current === 'resposta') {
+        // com "Sem conexao" na tela, a conferencia no ar ja e a da volta: uma pergunta basta
+        repetirDepois.current = true
+      }
     }
+    const aoVoltar = aoAvisar('conexao')
+    const aoAceitar = aoAvisar('termo')
+    window.addEventListener('online', aoVoltar)
     window.addEventListener(EVENTO_TERMOS_ACEITOS, aoAceitar)
-    return () => window.removeEventListener(EVENTO_TERMOS_ACEITOS, aoAceitar)
-  }, [aguardandoTermo, verificar])
+    return () => {
+      window.removeEventListener('online', aoVoltar)
+      window.removeEventListener(EVENTO_TERMOS_ACEITOS, aoAceitar)
+    }
+  }, [verificar])
 
   return { semConexao, verificando, tentarDeNovo: () => void verificar() }
 }
