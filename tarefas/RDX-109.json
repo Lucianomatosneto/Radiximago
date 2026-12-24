@@ -1,0 +1,27 @@
+{
+  "id": "RDX-109",
+  "titulo": "Estacao: carga do volume leva de 2 a 4 min depois de recarregar",
+  "descricao": "Relatorio do Luciano de 24/12, versao 196. Exame de 400 cortes, na producao. Medir onde esta o tempo antes de mudar.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "medicao por etapa registrada e carga menor, com antes e depois"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T12:40:21+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
