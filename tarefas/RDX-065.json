@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "causa medida; se for a rede, o envio da pintura passa na frente"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 713,
-  "evidencias": [],
+  "evidencias": [
+    "PR 713: na bancada, salvar no meio da carga de 6,1 s para 0,05 a 1,5 s; 2704 testes de telas; 7 verificacoes verdes; revisao separada aprovada"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-24T22:02:49+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "em_revisao: PR 713 aberto; revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-24T22:53:14+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "concluida: Integrado em redesign-ui, nao publicado. Falta conferir na internet de verdade"
     }
   ]
 }
