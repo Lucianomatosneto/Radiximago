@@ -142,8 +142,8 @@ export async function apagarSegmentacao(id: number): Promise<void> {
 // forma de dados; só muda o caminho (/segmentacoes-pessoais).
 const API_PESSOAL = `${API}/segmentacoes-pessoais`
 
-export async function listarSegmentacoesPessoais(curationId: number): Promise<Segmentacao[]> {
-  const r = await fetchOuNulo(`${API_PESSOAL}/ficha/${curationId}`, { credentials: 'include', cache: 'no-store' })
+export async function listarSegmentacoesPessoais(curationId: number, prazoMs?: number): Promise<Segmentacao[]> {
+  const r = await fetchOuNulo(`${API_PESSOAL}/ficha/${curationId}`, { credentials: 'include', cache: 'no-store', ...(prazoMs ? { signal: AbortSignal.timeout(prazoMs) } : {}) })
   if (!r) throw new Error(SEM_CONEXAO)
   if (!r.ok) throw await erroDaResposta(r, 'Não foi possível carregar a pintura.')
   return (await r.json()).itens as Segmentacao[]
@@ -185,7 +185,7 @@ export async function apagarSegmentacaoPessoal(id: number): Promise<void> {
 /** RDX-042: um corte que o lote mudou, e como ele estava (null = nasceu no lote) */
 export interface CorteDoLote { id: number; versao: string; anterior: string | null }
 
-const PRAZO_DO_LOTE_MS = 90_000
+export const PRAZO_DO_LOTE_MS = 90_000
 async function enviarLote<T>(caminho: string, corpo: object, padrao: string): Promise<T> {
   const r = await fetchOuNulo(`${API_PESSOAL}/ficha/${caminho}`, {
     method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo),
