@@ -24,5 +24,29 @@
       "Menor: voltar a Reconstruir com a Panoramica nao reabre o axial sozinho."
     ],
     "quando": "2026-12-24T03:18:10+00:00"
+  },
+  {
+    "pr": 689,
+    "sha": "39d6a848ad4837a2db8f45752425bc1afba3f6c5",
+    "autor": "Rodada Radix 2026-12-23 23h",
+    "revisor": "Revisor separado (agente) 2026-12-24",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Desligada por padrao, 6 modos e imagem em 65,2% da janela em 1278x987 no motor real. Ligar e desligar mantem corte, zoom e medida, sem baixar o exame de novo. Recolher o painel nao apaga mais a aula.",
+      "arquitetura": "A correcao troca a desmontagem do painel por hidden no mesmo aside, recurso que as secoes ja usavam. Sem dependencia nova nem uso novo do OHIF.",
+      "seguranca": "Diff lido: nao toca rota, permissao, dado pessoal nem segredo. A perda silenciosa apontada antes foi eliminada.",
+      "desempenho": "Recolher, reabrir e trocar de tela geraram 0 pedidos ao servidor; areas de desenho ficaram em 5.",
+      "qualidade": "Mudanca pequena e comentada. Escondido, o painel sai da grade e do teclado: 70 toques em Tab nao entraram nele.",
+      "testes": "Correcao desfeita de proposito: os 2 testes novos falharam; com ela, passam.",
+      "regressoes": "Grade medida no motor real nas duas telas; layouts.spec sem deformacao; 562 testes de telas pertinentes aprovados; tsc sem erros."
+    },
+    "achados": [
+      "Menor: abaixo de 65% em telas menores (63,9% em 1366x768).",
+      "Menor: em 390 px os quadros viram tiras com o painel aberto.",
+      "Menor: voltar a Reconstruir com a Panoramica nao reabre o axial sozinho.",
+      "Menor: falta teste permanente da apresentacao e do exercicio ao recolher o painel.",
+      "Nao executado: Estacao embutida na Curadoria e no visualizador com motor real; leitor de tela; suite completa neste commit (roda no GitHub)."
+    ],
+    "quando": "2026-12-24T03:23:22+00:00"
   }
 ]
