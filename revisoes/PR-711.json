@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 711,
+    "sha": "0277875f0218c7a15906471f587f18e49bc54d96",
+    "autor": "Rodada Radix 2026-12-24 06h",
+    "revisor": "Agente revisor do PR 711 (nao escreveu o codigo)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Lado certo nos 4 casos conferidos do DICOM ate a imagem; orientacao diferente e recusada.",
+      "arquitetura": "Modulo proprio, sem banco.",
+      "seguranca": "Sem achado; permissoes iguais.",
+      "desempenho": "Sem achado.",
+      "qualidade": "Original nao muda; so a imagem derivada recebe letras.",
+      "testes": "79 de reconstrucao e 5 do revisor passaram.",
+      "regressoes": "Nenhuma encontrada."
+    },
+    "achados": [
+      "Menor: Panoramica com canal sai sem PatientOrientation.",
+      "Menor: o teste novo nao prova o lado com uma marca anatomica fora do centro."
+    ],
+    "quando": "2026-12-24T19:38:21+00:00"
+  }
+]
