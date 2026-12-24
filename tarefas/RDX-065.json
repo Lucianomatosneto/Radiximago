@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "causa medida; se for a rede, o envio da pintura passa na frente"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 713,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-24T22:02:36+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "em_testes: Causa: a resposta do salvamento espera atras dos cortes ja pedidos (6 s na bancada); servidor no maximo 0,5 s. Correcao: cortes cedem a vez. 2704 testes de telas passaram"
+    },
+    {
+      "quando": "2026-12-24T22:02:49+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "em_revisao: PR 713 aberto; revisao separada pedida"
     }
   ]
 }
