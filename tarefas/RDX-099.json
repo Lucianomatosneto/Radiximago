@@ -1,0 +1,28 @@
+{
+  "id": "RDX-099",
+  "titulo": "Semente em 3D: testes que faltam e ajustes menores da revisao",
+  "descricao": "Da 2a revisao do PR 693. (1) testes para 4 correcoes que entraram sem: Desfazer repetido apos resposta perdida, releitura da secao nos outros planos (setApagada), espera da conta de sementes de um corte, prazo do envio. (2) Desfazer perdido quando as 3 tentativas falham e a primeira gravou; 409 enganoso ao desfazer de novo. (3) prazo na lista pedida antes e depois do lote. (4) temPinturaACaminho olha a pagina inteira. (5) README: a folga cai de 8 para 4 ou 2 mm. (6) POST de um corte so nao usa a trava do lote.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "cada uma das 4 correcoes tem teste que falha sem ela",
+    "Desfazer continua disponivel quando a gravacao e confirmada num segundo clique"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T10:43:16+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
