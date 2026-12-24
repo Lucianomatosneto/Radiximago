@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "qualidade",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "passa em 30 repeticoes e com o atraso forcado"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 691,
-  "evidencias": [],
+  "evidencias": [
+    "PR 691: 7 verificacoes verdes, revisao aprovada em 256c87e1; 30 repeticoes e atraso forcado sem falha"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-24T04:51:34+00:00",
       "quem": "Rodada Radix 2026-12-23 23h",
       "o_que": "em_revisao: revisao separada"
+    },
+    {
+      "quando": "2026-12-24T05:09:13+00:00",
+      "quem": "Rodada Radix 2026-12-23 23h",
+      "o_que": "concluida: integrado em redesign-ui; bordas raras na RDX-096"
     }
   ]
 }
