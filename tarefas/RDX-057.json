@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "backlog",
   "depende_de": [],
   "criterios": [
     "a tomografia sem escala abre e as medidas aparecem como nao calibradas, com teste"
@@ -27,6 +27,11 @@
       "quando": "2026-12-22T20:58:55+00:00",
       "quem": "Rodada Workstation 2026-12-22 20h",
       "o_que": "planejada: visto na bancada: alem do erro 500 do servidor, a Estacao nao abre este exame (Nao foi possivel carregar as imagens)"
+    },
+    {
+      "quando": "2026-12-24T04:59:28+00:00",
+      "quem": "Rodada Radix 2026-12-23 23h",
+      "o_que": "backlog: estudo da rodada 23/12 23h: (1) servidor: geometria() em reconstrucao/fonte.py e montar volume em motor.py leem PixelSpacing direto, e por isso o 500; usar 1 mm quando faltar, como fator_da_calibracao ja diz. (2) tela: o motor nao monta o volume sem 00280030; preencher em carregarSerie (dados.ts), mas semEscalaFisica precisa sair de pixelDoArquivo, nao de temPixelSpacing. (3) cuidado: hoje, sem PixelSpacing, calibrar multiplica tambem a distancia entre cortes pelo fator (aplicarCalibracao, fator_da_calibracao, gravar_na_escala), que ja esta em mm no arquivo: a altura sairia errada. Ajustar tela e servidor juntos. (4) sem escala, a regua diz px: no sagital e no coronal a vertical esta em mm, nao em px. Teste com SEM_ESCALA na bancada"
     }
   ]
 }
