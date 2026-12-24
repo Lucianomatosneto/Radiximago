@@ -1,0 +1,27 @@
+{
+  "id": "RDX-106",
+  "titulo": "Estacao: versao escondida pelo titulo cortado",
+  "descricao": "Relatorio do Luciano de 24/12, versao 196. O texto v196 existe, mas some quando o titulo e cortado, em 1278 x 808, nas duas telas. Ver tambem RDX-101 (botoes do topo cortados: Imagens ZIP, DICOM ZIP, Minhas imagens).",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "versao visivel em 1278 de largura, nas duas telas"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T12:40:14+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
