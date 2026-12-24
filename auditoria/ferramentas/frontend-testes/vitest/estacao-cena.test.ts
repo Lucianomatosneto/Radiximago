@@ -1319,6 +1319,19 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     }
   })
 
+  it('RDX-103: a placa parou durante a carga: no fim dela o motivo continua "parou" (a tela nao reabre sozinha)', async () => {
+    const { cena, ouvintes } = await abrirCena()
+    const meu = (cena as unknown as { motorId: string }).motorId
+    estado.eventTarget.dispatchEvent(new CustomEvent(E.WEBGL_CONTEXT_LOST, { detail: { renderingEngineId: meu } }))
+    semArea.agora = true
+    try {
+      await volumeCompleto()
+      expect(ouvintes.aoPerderImagem.mock.calls).toEqual([['parou']])
+    } finally {
+      semArea.agora = false
+    }
+  })
+
   it('ao abrir, as medidas deixadas na memoria do motor saem (quem manda e o caderno); as de outro exame ficam', async () => {
     const deste = () => (estado.anotacoes as { annotationUID: string }[]).map((a) => a.annotationUID)
     const { cena } = await abrirCena()

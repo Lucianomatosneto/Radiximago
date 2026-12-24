@@ -2,7 +2,7 @@
 // os quadros pretos ja na 2a vez (a imagem 3D guardada era de uma area de
 // desenho que nao existia mais). N2-02: desfazer com a seta pela metade.
 import { expect, test, type Page } from '@playwright/test'
-import { CALIBRADO, abrir, pontosClaros } from './apoio'
+import { CALIBRADO, abrir, foto, pontosClaros } from './apoio'
 import { abrirImagemSalva, responder } from './simular'
 
 const irPara = (page: Page, endereco: string) =>
@@ -78,6 +78,8 @@ async function comTomografiaSalva(page: Page) {
 test('visualizador, Estação, visualizador e sair, 20 vezes, metade antes do fim da carga: sem quadro preto e sem área presa', async ({ page }) => {
   test.setTimeout(900_000)
   await page.setViewportSize({ width: 1278, height: 808 })
+  const avisos: string[] = []
+  page.on('console', (m) => { if (/Too many active WebGL|INVALID_OPERATION|shader program/i.test(m.text())) avisos.push(m.text()) })
   let atraso = 500 // cortes lentos nas primeiras voltas: depois eles ja estao na memoria
   await page.route('**/frames/**', async (r) => { await new Promise((ok) => setTimeout(ok, atraso)); await r.continue().catch(() => undefined) })
   await comTomografiaSalva(page)
@@ -98,6 +100,7 @@ test('visualizador, Estação, visualizador e sair, 20 vezes, metade antes do fi
     await irPara(page, '/minhas-imagens')
   }
   expect(await naoRecarregou(page)).toBe(true)
+  expect(avisos).toEqual([])
 })
 
 test('a placa para com o visualizador 2D aberto: mostra o erro, em vez de congelar com o número do corte mudando', async ({ page }) => {
@@ -108,9 +111,26 @@ test('a placa para com o visualizador 2D aberto: mostra o erro, em vez de congel
   await page.waitForTimeout(1500)
   await expect(erro).toHaveCount(0)
   await page.evaluate(() => (window as unknown as { areas: WebGL2RenderingContext[] }).areas.forEach((c) => c.getExtension('WEBGL_lose_context')?.loseContext()))
+  await expect(page.getByText(/A placa de vídeo parou de desenhar/).first()).toBeVisible()
+  await foto(page, 'rdx-103-2d')
   await erro.first().click()
   await expect(erro).toHaveCount(0)
   await expect.poll(() => areasVivas(page)).toBeGreaterThan(0)
+})
+
+test('a placa para durante a carga: avisa, e a Estação não reabre sozinha', async ({ page }) => {
+  await anotarAreas(page)
+  await page.addInitScript(() => window.localStorage.setItem('radix-estacao-guia-visto', '1'))
+  await page.route('**/frames/**', async (r) => { await new Promise((ok) => setTimeout(ok, 700)); await r.continue().catch(() => undefined) })
+  await page.goto(`/estacao?estudo=${CALIBRADO}`)
+  await expect.poll(() => areasVivas(page), { timeout: 60_000 }).toBeGreaterThan(0)
+  await page.waitForTimeout(1500)
+  await page.evaluate(() => (window as unknown as { areas: WebGL2RenderingContext[] }).areas.forEach((c) => c.getExtension('WEBGL_lose_context')?.loseContext()))
+  const botao = page.getByRole('button', { name: 'Recarregar imagem' })
+  await expect(botao).toBeVisible({ timeout: 30_000 })
+  await page.waitForTimeout(16_000) // a carga termina, e passam 2 conferencias da volta automatica
+  await expect(botao).toBeVisible()
+  await expect(page.getByText(/volta sozinha/)).toHaveCount(0)
 })
 
 // RDX-081: o Inicio e uma tela "de leitura" (conteudo com no maximo 1200 px). A

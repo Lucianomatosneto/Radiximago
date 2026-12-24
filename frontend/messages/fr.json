@@ -960,6 +960,7 @@
       "beta": "beta",
       "carregando": "Chargement de l'image…",
       "erro": "Impossible de charger l'image.",
+      "erroPlaca": "La carte graphique a cessé de dessiner. Si un nouvel essai ne suffit pas, attendez environ 2 minutes et réessayez.",
       "tentar": "Réessayer",
       "janela": "Luminosité/contraste",
       "mover": "Déplacer",

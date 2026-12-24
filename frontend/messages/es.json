@@ -960,6 +960,7 @@
       "beta": "beta",
       "carregando": "Cargando imagen…",
       "erro": "No se pudo cargar la imagen.",
+      "erroPlaca": "La tarjeta de video dejó de dibujar. Si no vuelve al intentarlo, espere unos 2 minutos e inténtelo de nuevo.",
       "tentar": "Intentar de nuevo",
       "janela": "Brillo/contraste",
       "mover": "Mover",

@@ -74,7 +74,8 @@ describe('VisualizadorNativo2D', () => {
     await waitFor(() => expect(mMontar).toHaveBeenCalledTimes(1))
     expect(screen.queryByRole('button', { name: /Tentar de novo/ })).toBeNull()
     act(() => (mMontar.mock.calls[0][4] as { aoPerderImagem: () => void }).aoPerderImagem())
-    fireEvent.click(await screen.findByRole('button', { name: /Tentar de novo/ }))
+    expect((await screen.findByRole('alert')).textContent).toMatch(/A placa de vídeo parou/)
+    fireEvent.click(screen.getByRole('button', { name: /Tentar de novo/ }))
     await waitFor(() => expect(mMontar).toHaveBeenCalledTimes(2))
   })
 

@@ -264,6 +264,7 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
   try {
     if (semAreaDeDesenho(motor)) throw new Error('o navegador nao deixou desenhar')
     await vp.setStack(imageIds, corte0)
+    if (semAreaDeDesenho(motor)) throw new Error('a placa parou durante a carga')
   } catch (e) {
     destruirMotor(motor) // senao a area de desenho ficaria presa
     throw e

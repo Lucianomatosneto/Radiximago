@@ -960,6 +960,7 @@
       "beta": "beta",
       "carregando": "Loading image…",
       "erro": "Could not load the image.",
+      "erroPlaca": "The graphics card stopped drawing. If trying again does not work, wait about 2 minutes and retry.",
       "tentar": "Try again",
       "janela": "Brightness/contrast",
       "mover": "Pan",

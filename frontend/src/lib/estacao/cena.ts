@@ -258,6 +258,7 @@ export class Cena {
   /** para onde o numero do corte cresce em cada plano (ver quadroDosCortes) */
   private eixos: Record<Plano2d, number[]> = { axial: [0, 0, 1], sagital: [1, 0, 0], coronal: [0, 1, 0] }
   private readonly motorId: string
+  private placaParou = false
   private readonly grupoPlanos: string
   private readonly grupo3d: string
 
@@ -1845,7 +1846,7 @@ export class Cena {
   private ouvirPlacaDeVideo() {
     const nome = core.Enums.Events.WEBGL_CONTEXT_LOST as unknown as string
     const aoPerder = (ev: Event) => {
-      if ((ev as CustomEvent<{ renderingEngineId?: string }>).detail?.renderingEngineId === this.motorId && !this.fechada) this.ouvintes.aoPerderImagem?.('parou')
+      if ((ev as CustomEvent<{ renderingEngineId?: string }>).detail?.renderingEngineId === this.motorId && !this.fechada) { this.placaParou = true; this.ouvintes.aoPerderImagem?.('parou') }
     }
     core.eventTarget.addEventListener(nome, aoPerder)
     this.desligar.push(() => core.eventTarget.removeEventListener(nome, aoPerder))
@@ -1853,7 +1854,8 @@ export class Cena {
 
   /** RDX-103: o navegador nao esta deixando desenhar, e ninguem avisa: os quadros ficariam pretos */
   private conferirArea() {
-    if (this.motor && !this.fechada && semAreaDeDesenho(this.motor)) this.ouvintes.aoPerderImagem?.('recusou')
+    // a placa parou durante a carga: ja foi avisado, e nao e o caso de reabrir sozinha
+    if (this.motor && !this.fechada && !this.placaParou && semAreaDeDesenho(this.motor)) this.ouvintes.aoPerderImagem?.('recusou')
   }
 
   private async volumePronto() {

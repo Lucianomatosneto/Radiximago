@@ -17,6 +17,7 @@ const h = vi.hoisted(() => {
     grupoDestruido: [] as string[],
     motorDestruido: 0,
     semArea: false,
+    paraNaCarga: false,
     grupoViewport: [] as string[],
     pilhaFalha: false,
     rot: 0,
@@ -42,7 +43,7 @@ const h = vi.hoisted(() => {
     todas: [] as unknown[],
   }
   const vpFake = {
-    setStack: async (ids: string[], i?: number) => { if (chamadas.pilhaFalha) throw new Error('rede'); chamadas.setStack.push({ ids, i }) },
+    setStack: async (ids: string[], i?: number) => { if (chamadas.pilhaFalha) throw new Error('rede'); chamadas.setStack.push({ ids, i }); if (chamadas.paraNaCarga) chamadas.semArea = true },
     render: () => {},
     getRotation: () => chamadas.rot,
     setRotation: (g: number) => { chamadas.rot = g; chamadas.rotacoes.push(g) },
@@ -141,6 +142,15 @@ describe('montarVisor2d', () => {
     visor.destruir()
     perder(meu)
     expect(aoPerderImagem).toHaveBeenCalledTimes(1)
+  })
+  it('a placa parou enquanto a primeira imagem baixava: solta o motor e avisa quem chamou', async () => {
+    c.paraNaCarga = true
+    try {
+      await expect(montarVisor2d(elemento, ['a'])).rejects.toThrow('a placa parou')
+      expect(c.motorDestruido).toBe(1)
+    } finally {
+      c.paraNaCarga = c.semArea = false
+    }
   })
   it.each(['semArea', 'pilhaFalha'] as const)('não deu para desenhar (%s): solta o motor e avisa quem chamou', async (motivo) => {
     c[motivo] = true
