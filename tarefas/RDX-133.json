@@ -1,0 +1,27 @@
+{
+  "id": "RDX-133",
+  "titulo": "Letra I do sagital e do coronal some atras da linha de referencia",
+  "descricao": "Relatorio do Luciano de 24/12 (16h10 a 19h39), v198 (2a7b14c3), curador, Intel Iris Xe. Item 5. Visto no layout de 4 quadros; os outros 3 nao foram conferidos.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "as quatro letras sao lidas nos tres planos e nos 4 layouts, com as linhas de referencia ligadas"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T22:42:49+00:00",
+      "quem": "Acompanhamento com o Luciano 24/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
