@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "qualidade",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "passa em 30 repeticoes e com o atraso forcado"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 691,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-24T04:51:31+00:00",
       "quem": "Rodada Radix 2026-12-23 23h",
       "o_que": "em_testes: causa: o aviso chegava antes de a tela escutar; corrigido em useVerificarSessao.ts; 30 repeticoes sem falha"
+    },
+    {
+      "quando": "2026-12-24T04:51:34+00:00",
+      "quem": "Rodada Radix 2026-12-23 23h",
+      "o_que": "em_revisao: revisao separada"
     }
   ]
 }
