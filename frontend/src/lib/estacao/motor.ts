@@ -126,12 +126,23 @@ export function iniciarMotor(): Promise<void> {
   return pronto
 }
 
-type JanelaDesenho = { getOpenGLRenderWindow?: () => { getCanvas?: () => HTMLCanvasElement | undefined } | undefined }
+// o que a biblioteca guarda na placa para um objeto (cores, transparencia), e quem o usa
+type RecursoDaPlaca = { users: Set<unknown> }
+type JanelaDaPlaca = {
+  getCanvas?: () => HTMLCanvasElement | undefined
+  getViewNodeFor?: (objeto: unknown) => unknown
+  removeNode?: (no: unknown) => void
+  getGraphicsResourceForObject?: (objeto: unknown) => RecursoDaPlaca | undefined
+  unregisterGraphicsResourceUser?: (objeto: unknown, usuario: unknown) => void
+}
+type JanelaDesenho = { getOpenGLRenderWindow?: () => JanelaDaPlaca | undefined }
 
+// as mesmas opcoes da biblioteca (vtk.js): se o motor ainda nao desenhou, este pedido cria a area dele
+const OPCOES_DA_AREA: WebGLContextAttributes = { preserveDrawingBuffer: false, depth: true, alpha: true, powerPreference: 'high-performance' }
 // a lista das areas fica no motor de dentro (campo interno: a bancada confere que ela existe)
 function areasDoMotor(motor: object): (WebGL2RenderingContext | null | undefined)[] {
   const interno = (motor as { _implementation?: { contextPool?: { getAllContexts?: () => JanelaDesenho[] } } })._implementation
-  return (interno?.contextPool?.getAllContexts?.() ?? []).map((j) => j.getOpenGLRenderWindow?.()?.getCanvas?.()?.getContext('webgl2'))
+  return (interno?.contextPool?.getAllContexts?.() ?? []).map((j) => j.getOpenGLRenderWindow?.()?.getCanvas?.()?.getContext('webgl2', OPCOES_DA_AREA) as WebGL2RenderingContext | null | undefined)
 }
 
 /**
@@ -188,19 +199,91 @@ export function navegadorDesenha(): boolean {
   return true
 }
 
+type Motor = InstanceType<typeof core.RenderingEngine>
+/** cada uso reaproveita o proprio motor: os programas que a placa compilou para ele continuam valendo */
+export type UsoDoMotor = 'estacao' | 'visor2d'
 /**
- * Fecha um motor e devolve a placa de video de verdade (N2-01, 23/12/2026).
- * So destruir o motor deixava duas sobras, e a tomografia reaberta ficava preta:
- *  - a imagem 3D do exame continuava guardada, presa ao motor destruido, e o
- *    motor novo tentava usa-la (`volumeId`: ela e montada de novo ao reabrir; os
- *    cortes ja baixados continuam na memoria);
- *  - a area de desenho so era liberada quando o navegador resolvesse limpar.
+ * MOTORES GUARDADOS (RDX-131, 24/12/2026). Fechar uma tela destruia o motor e derrubava a
+ * area de desenho dele, e abrir a seguinte pedia outra ao navegador: medido na bancada, a
+ * cada volta entre a Estacao e o Visualizador eram 2 areas novas, 2 derrubadas e 3
+ * programas compilados de novo na placa. Agora o motor sai vazio e espera a proxima tela.
+ * Um motor atende uma tela de cada vez.
+ */
+const guardados: { motor: Motor; uso: UsoDoMotor }[] = []
+/** uma grade com muitas imagens abre muitos motores, e o navegador so aceita 16 areas na pagina */
+export const MAXIMO_DE_GUARDADOS = 4
+let motoresCriados = 0
+
+export function pedirMotor(uso: UsoDoMotor): Motor {
+  for (let i = guardados.length - 1; i >= 0; i -= 1) {
+    if (guardados[i].uso !== uso) continue
+    const [{ motor }] = guardados.splice(i, 1)
+    if (!semAreaDeDesenho(motor)) return motor
+    destruirMotor(motor) // a placa parou enquanto ele esperava
+  }
+  motoresCriados += 1
+  return new core.RenderingEngine(`radix-${uso}-${motoresCriados}`)
+}
+
+/**
+ * Esvazia o motor e o guarda. A imagem 3D do exame (`volumeId`) sai da placa: ela e
+ * montada de novo ao reabrir; os cortes ja baixados continuam na memoria.
+ * Motor cuja placa parou nao serve mais: e destruido. `terminar`: o que ainda esta mexendo
+ * nos quadros dele. Eles tem o mesmo nome em toda Cena, e um volume que chegasse tarde
+ * entraria nos quadros da proxima; por isso o motor so fica disponivel depois.
+ */
+export function devolverMotor(motor: Motor, uso: UsoDoMotor, { volumeId, terminar }: { volumeId?: string; terminar?: Promise<unknown> | null } = {}) {
+  let vazio = false
+  try {
+    if (!semAreaDeDesenho(motor)) {
+      motor.getViewports().forEach((v) => { soltarQuadro(motor, v.id); motor.disableElement(v.id) })
+      vazio = motor.getViewports().length === 0
+    }
+  } catch { /* nao deu para esvaziar: nao guarda */ }
+  if (!vazio) { destruirMotor(motor, volumeId); return }
+  soltarImagem3d(volumeId)
+  const guardar = () => {
+    guardados.push({ motor, uso })
+    if (guardados.length > MAXIMO_DE_GUARDADOS) destruirMotor(guardados.shift()!.motor)
+  }
+  if (terminar) void terminar.then(guardar, guardar)
+  else guardar()
+}
+
+/**
+ * Solta da placa o que era de um quadro: as tabelas de cor e de transparencia. A
+ * biblioteca nao as solta ao fechar o quadro (eram 12 por volta na Estacao), e antes elas
+ * so sumiam porque a area inteira era derrubada. Fica, por quadro, uma textura de
+ * 32 x 32 pontos que ela nao deixa alcancar (uns 4 KB).
+ */
+function soltarQuadro(motor: Motor, id: string) {
+  try {
+    const janela = (motor.getOffscreenMultiRenderWindow(id) as unknown as JanelaDesenho).getOpenGLRenderWindow?.()
+    const atores = (motor.getViewport(id) as unknown as { getActors?: () => { actor: { getProperty?: () => Record<string, ((n?: number) => unknown) | undefined> } }[] }).getActors?.() ?? []
+    const tabelas = atores.flatMap(({ actor }) => {
+      const p = actor.getProperty?.()
+      return [p?.getScalarOpacity?.(0), p?.getRGBTransferFunction?.(0), p?.getLabelOutlineThicknessByReference?.()]
+    })
+    const no = janela?.getViewNodeFor?.(motor.getRenderer(id))
+    if (no) janela?.removeNode?.(no)
+    for (const t of tabelas) for (const quem of [...(janela?.getGraphicsResourceForObject?.(t)?.users ?? [])]) janela?.unregisterGraphicsResourceUser?.(t, quem)
+  } catch { /* quadro sem imagem ainda */ }
+}
+
+/** a imagem 3D guardada e presa ao motor que a desenhou: outro motor mostraria preto (N2-01) */
+export function soltarImagem3d(volumeId?: string) {
+  const volume = volumeId ? (core.cache.getVolume(volumeId) as unknown as { textureSets?: unknown[] } | undefined) : undefined
+  if (volume?.textureSets?.length) core.ImageVolume.clearTextureSets()
+}
+
+/**
+ * Fecha um motor de vez e devolve a placa de video (N2-01, 23/12/2026). So para o motor
+ * que nao da para guardar: o navegador so soltaria a area dele quando resolvesse limpar.
  */
 export function destruirMotor(motor: { destroy: () => void }, volumeId?: string) {
   const areas = areasDoMotor(motor)
   try { motor.destroy() } catch { /* ja destruido */ }
-  const volume = volumeId ? (core.cache.getVolume(volumeId) as unknown as { textureSets?: unknown[] } | undefined) : undefined
-  if (volume?.textureSets?.length) core.ImageVolume.clearTextureSets()
+  soltarImagem3d(volumeId)
   areas.forEach(soltarArea)
 }
 

@@ -12,7 +12,7 @@
  * "ao lado do OHIF": este motor nao substitui nada por si so - quem o usa e o
  * componente VisualizadorNativo2D, que so entra quando a tela pedir.
  */
-import { destruirMotor, iniciarMotor, semAreaDeDesenho, core, tools, FERRAMENTAS } from './motor'
+import { devolverMotor, iniciarMotor, pedirMotor, semAreaDeDesenho, core, tools, FERRAMENTAS } from './motor'
 import { comMarca } from './escala_texto'
 
 /** ferramentas do visor 2D (subconjunto das da Estacao) */
@@ -232,11 +232,12 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
   await esperarTamanho(elemento)
   sinal?.throwIfAborted()
   contador += 1
-  const motorId = `radix-visor2d-${contador}`
-  const viewportId = `${motorId}-vp`
-  const grupoId = `${motorId}-grupo`
+  // o motor e reaproveitado (RDX-131); o quadro e as ferramentas sao so deste visor
+  const viewportId = `radix-visor2d-${contador}-vp`
+  const grupoId = `radix-visor2d-${contador}-grupo`
 
-  const motor = new core.RenderingEngine(motorId)
+  const motor = pedirMotor('visor2d')
+  const motorId = motor.id
   motor.enableElement({
     viewportId,
     type: core.Enums.ViewportType.STACK,
@@ -268,7 +269,7 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
     await Promise.race([vp.setStack(imageIds, corte0), fechou])
     if (semAreaDeDesenho(motor)) throw new Error('a placa parou durante a carga')
   } catch (e) {
-    destruirMotor(motor) // senao a area de desenho ficaria presa
+    devolverMotor(motor, 'visor2d') // senao a area de desenho ficaria presa
     throw e
   }
   // JANELA DE SEGURANCA: se a imagem abriria preta (janela ausente/ruim),
@@ -489,7 +490,7 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
     core.eventTarget.removeEventListener(perdeu, aoPerder) // fechar tambem solta a area: nao e queda
     try { roTamanho?.disconnect() } catch { /* ja desconectado */ }
     try { tools.ToolGroupManager.destroyToolGroup(grupoId) } catch { /* ja destruido */ }
-    destruirMotor(motor)
+    devolverMotor(motor, 'visor2d')
   }
 
   return { aplicarFerramenta, girar, inverter, restaurar, vista, assinarVista, medidas, totalCortes, corteAtual, irParaCorte, assinarCorte, destruir }
