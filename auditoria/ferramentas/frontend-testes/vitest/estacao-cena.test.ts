@@ -283,7 +283,7 @@ function elementos(): Record<Plano, HTMLDivElement> {
 }
 
 async function abrirCena() {
-  const ouvintes = { aoQuadro: vi.fn(), aoVolume: vi.fn(), aoMedidas: vi.fn(), aoCursor: vi.fn() }
+  const ouvintes = { aoQuadro: vi.fn(), aoVolume: vi.fn(), aoMedidas: vi.fn(), aoCursor: vi.fn(), aoPerderImagem: vi.fn() }
   const cena = new Cena(ouvintes)
   const els = elementos()
   await cena.abrir('1.2.3', '1.2.3.1', els)
@@ -1302,6 +1302,18 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     try {
       await new Cena({ aoPerderImagem }).abrir('1.2.3', '1.2.3.1', elementos())
       expect(aoPerderImagem).toHaveBeenCalledTimes(1)
+    } finally {
+      semArea.agora = false
+    }
+  })
+
+  it('RDX-103: o bloqueio comecou durante a carga (ate por outra aba): avisa quando ela termina', async () => {
+    const { ouvintes } = await abrirCena()
+    expect(ouvintes.aoPerderImagem).not.toHaveBeenCalled()
+    semArea.agora = true
+    try {
+      await volumeCompleto()
+      expect(ouvintes.aoPerderImagem).toHaveBeenCalledWith('recusou')
     } finally {
       semArea.agora = false
     }

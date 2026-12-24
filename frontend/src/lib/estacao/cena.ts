@@ -133,7 +133,7 @@ interface Ouvintes {
   aoMedidas?: (medidas: Medida[]) => void
   aoCursor?: (texto: string) => void
   /** a imagem sumiu dos quadros: so abrindo o exame de novo ela volta (N2-01) */
-  aoPerderImagem?: () => void
+  aoPerderImagem?: (motivo: 'parou' | 'recusou') => void
 }
 
 type VolumeVp = {
@@ -337,7 +337,7 @@ export class Cena {
     this.ouvirMedidas()
     this.vigiarTamanho()
     motor.render()
-    if (semAreaDeDesenho(motor)) this.ouvintes.aoPerderImagem?.()
+    this.conferirArea()
   }
 
   /** fecha de vez: o que ainda estiver carregando para no meio */
@@ -1845,10 +1845,15 @@ export class Cena {
   private ouvirPlacaDeVideo() {
     const nome = core.Enums.Events.WEBGL_CONTEXT_LOST as unknown as string
     const aoPerder = (ev: Event) => {
-      if ((ev as CustomEvent<{ renderingEngineId?: string }>).detail?.renderingEngineId === this.motorId && !this.fechada) this.ouvintes.aoPerderImagem?.()
+      if ((ev as CustomEvent<{ renderingEngineId?: string }>).detail?.renderingEngineId === this.motorId && !this.fechada) this.ouvintes.aoPerderImagem?.('parou')
     }
     core.eventTarget.addEventListener(nome, aoPerder)
     this.desligar.push(() => core.eventTarget.removeEventListener(nome, aoPerder))
+  }
+
+  /** RDX-103: o navegador nao esta deixando desenhar, e ninguem avisa: os quadros ficariam pretos */
+  private conferirArea() {
+    if (this.motor && !this.fechada && semAreaDeDesenho(this.motor)) this.ouvintes.aoPerderImagem?.('recusou')
   }
 
   private async volumePronto() {
@@ -1885,6 +1890,7 @@ export class Cena {
     }
     await this.ligar3d()
     if (this.fechada) return
+    this.conferirArea() // o bloqueio pode ter comecado durante a carga, ate por outra aba
     this.ouvintes.aoVolume?.(this.estadoVolume)
     if (!this.trocarMedidas()) this.avisarMedidas()
   }

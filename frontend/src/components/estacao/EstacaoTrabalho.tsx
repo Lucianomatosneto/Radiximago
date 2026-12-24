@@ -476,7 +476,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [serie, setSerie] = useState<string | null>(serieInicial ?? null)
   const [erro, setErro] = useState('')
   // N2-01: a placa de video parou; "Recarregar imagem" abre o exame de novo
-  const [imagemPerdida, setImagemPerdida] = useState(false)
+  const [imagemPerdida, setImagemPerdida] = useState<'parou' | 'recusou' | null>(null)
   const [vezQueAbriu, setVezQueAbriu] = useState(0)
   /** quantas vezes a imagem ja voltou sozinha nesta serie: se a placa cair sempre, para de insistir */
   const voltasSozinhas = useRef({ serie: '', vezes: 0 })
@@ -703,7 +703,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     setErro('')
     setPred3d('osso')
     setCinePlano(null) // troca de serie: para o "play" dos cortes
-    setImagemPerdida(false)
+    setImagemPerdida(null)
     setTextoSeta(null)
     setRecorte(SEM_RECORTE)
     setModoRecorte('manter')
@@ -731,7 +731,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             setHistorico(c.estadoHistorico?.() ?? { desfazer: false, refazer: false })
           },
           aoCursor: (texto) => vivo && setCursor(texto),
-          aoPerderImagem: () => vivo && setImagemPerdida(true),
+          aoPerderImagem: (motivo) => vivo && setImagemPerdida(motivo),
         })
         minha = c
         cena.current?.fechar()
@@ -763,10 +763,11 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [estudo, serie, vezQueAbriu])
 
-  // RDX-103: a placa parou, ou o navegador nao deixa desenhar (o Chrome libera em uns 2
-  // minutos). Reabre sozinha quando der, se a pessoa nao tiver nada a refazer.
+  // RDX-103: o navegador nao deixou abrir a imagem (o Chrome libera em uns 2 minutos):
+  // reabre sozinha quando der. Se a placa parou com o exame em uso, nao: reabrir repete a
+  // carga que pode te-la derrubado, e apagaria o corte, os angulos e o recorte da pessoa.
   const nadaARefazer = arcada.length === 0 && plan.canal.length === 0 && !plan.implante
-  const voltaSozinha = imagemPerdida && nadaARefazer && (voltasSozinhas.current.serie !== serie || voltasSozinhas.current.vezes < VOLTAS_SOZINHAS)
+  const voltaSozinha = imagemPerdida === 'recusou' && nadaARefazer && (voltasSozinhas.current.serie !== serie || voltasSozinhas.current.vezes < VOLTAS_SOZINHAS)
   useEffect(() => {
     if (!voltaSozinha || !serie) return
     let vivo = true

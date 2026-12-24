@@ -150,7 +150,10 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
           if (!cancelado) aoInfoRef.current?.(info)
         })
         if (cancelado) return
-        const visor = await montarVisor2d(area, ids, 0, confirmada === false ? naoCalibradoRef.current : '', () => !cancelado)
+        const visor = await montarVisor2d(area, ids, 0, confirmada === false ? naoCalibradoRef.current : '', {
+          aindaPrecisa: () => !cancelado,
+          aoPerderImagem: () => { if (!cancelado) setErro(true) },
+        })
         if (cancelado) {
           visor.destruir()
           return

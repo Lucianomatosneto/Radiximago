@@ -17,6 +17,7 @@ const h = vi.hoisted(() => {
     grupoDestruido: [] as string[],
     motorDestruido: 0,
     semArea: false,
+    grupoViewport: [] as string[],
     pilhaFalha: false,
     rot: 0,
     rotacoes: [] as number[],
@@ -58,7 +59,7 @@ const h = vi.hoisted(() => {
     canvasToWorld: (c: number[]) => [c[0], c[1], 0],
   }
   const grupoFake = {
-    addViewport: () => {},
+    addViewport: (_vp: string, motor: string) => { chamadas.grupoViewport.push(motor) },
     addTool: (nome: string, config?: unknown) => { chamadas.configs[nome] = config },
     setToolActive: (nome: string, opc: { bindings: unknown[] }) => chamadas.ativadas.push({ nome, bind: opc.bindings }),
     setToolPassive: (nome: string) => chamadas.passivas.push(nome),
@@ -69,7 +70,7 @@ const h = vi.hoisted(() => {
     resize() { chamadas.resizes += 1 }
     destroy() { chamadas.motorDestruido += 1 }
   }
-  return { chamadas, grupoFake, RenderingEngineFake }
+  return { chamadas, grupoFake, RenderingEngineFake, eventTarget: new EventTarget() }
 })
 
 vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
@@ -77,9 +78,10 @@ vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
   destruirMotor: (m: { destroy: () => void }) => m.destroy(),
   semAreaDeDesenho: () => h.chamadas.semArea,
   core: {
+    eventTarget: h.eventTarget,
     RenderingEngine: h.RenderingEngineFake,
     metaData: { get: (_m: string, id: string) => ({ columnPixelSpacing: h.chamadas.pixel[id] }) },
-    Enums: { ViewportType: { STACK: 'stack' }, Events: { CAMERA_MODIFIED: 'cam', IMAGE_RENDERED: 'rend' } },
+    Enums: { ViewportType: { STACK: 'stack' }, Events: { CAMERA_MODIFIED: 'cam', IMAGE_RENDERED: 'rend', WEBGL_CONTEXT_LOST: 'perdeu' } },
     utilities: {
       imageToWorldCoords: (_id: string, coord: number[]) => [coord[0], coord[1], 0],
       worldToImageCoords: (_id: string, world: number[]) => [world[0], world[1]],
@@ -124,8 +126,21 @@ class ResizeObserverStub {
 describe('montarVisor2d', () => {
   // RDX-103: cada motor pede uma area de desenho da placa; nenhuma pode ficar presa
   it('a tela fechou enquanto o motor ligava: nem pede a área de desenho', async () => {
-    await expect(montarVisor2d(elemento, ['a'], 0, '', () => false)).rejects.toThrow()
+    await expect(montarVisor2d(elemento, ['a'], 0, '', { aindaPrecisa: () => false })).rejects.toThrow()
     expect(c.enableElement).toHaveLength(0)
+  })
+  it('a placa parou com a imagem aberta: avisa, só pela própria imagem e nunca depois de fechar', async () => {
+    const aoPerderImagem = vi.fn()
+    const visor = await montarVisor2d(elemento, ['a'], 0, '', { aoPerderImagem })
+    const meu = c.grupoViewport.at(-1)
+    const perder = (id?: string) => h.eventTarget.dispatchEvent(new CustomEvent('perdeu', { detail: { renderingEngineId: id } }))
+    perder('radix-estacao-1')
+    expect(aoPerderImagem).not.toHaveBeenCalled()
+    perder(meu)
+    expect(aoPerderImagem).toHaveBeenCalledTimes(1)
+    visor.destruir()
+    perder(meu)
+    expect(aoPerderImagem).toHaveBeenCalledTimes(1)
   })
   it.each(['semArea', 'pilhaFalha'] as const)('não deu para desenhar (%s): solta o motor e avisa quem chamou', async (motivo) => {
     c[motivo] = true

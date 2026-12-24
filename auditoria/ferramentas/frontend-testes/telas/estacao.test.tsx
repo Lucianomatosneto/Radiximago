@@ -1504,7 +1504,7 @@ it('placa de vídeo parou: avisa e o botão abre o exame de novo (N2-01)', async
   await abrir()
   volumeChegou()
   const vezes = motor.abrir.mock.calls.length
-  act(() => (motor.callbacks as unknown as { aoPerderImagem: () => void }).aoPerderImagem())
+  act(() => (motor.callbacks as unknown as { aoPerderImagem: (m: string) => void }).aoPerderImagem('parou'))
   expect(screen.getByRole('alert').textContent).toMatch(/a imagem sumiu/)
   fireEvent.click(screen.getByRole('button', { name: 'Recarregar imagem' }))
   await waitFor(() => expect(motor.abrir).toHaveBeenCalledTimes(vezes + 1))
@@ -1514,7 +1514,7 @@ it('placa de vídeo parou: avisa e o botão abre o exame de novo (N2-01)', async
 it('RDX-103: a imagem volta sozinha quando o navegador libera, no máximo 2 vezes', async () => {
   await abrir()
   volumeChegou()
-  const perder = () => act(() => (motor.callbacks as unknown as { aoPerderImagem: () => void }).aoPerderImagem())
+  const perder = () => act(() => (motor.callbacks as unknown as { aoPerderImagem: (m: string) => void }).aoPerderImagem('recusou'))
   const vezes = () => motor.abrir.mock.calls.length
   const inicio = vezes()
   vi.useFakeTimers({ shouldAdvanceTime: true })
@@ -1541,6 +1541,23 @@ it('RDX-103: a imagem volta sozinha quando o navegador libera, no máximo 2 veze
   }
 })
 
+it('RDX-103: a placa parou com o exame em uso: não reabre sozinha', async () => {
+  await abrir()
+  volumeChegou()
+  const inicio = motor.abrir.mock.calls.length
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    placa.desenha = true
+    act(() => (motor.callbacks as unknown as { aoPerderImagem: (m: string) => void }).aoPerderImagem('parou'))
+    await act(async () => { await vi.advanceTimersByTimeAsync(11_000) })
+    expect(motor.abrir).toHaveBeenCalledTimes(inicio)
+    expect(screen.getByRole('button', { name: 'Recarregar imagem' })).toBeTruthy()
+  } finally {
+    placa.desenha = false
+    vi.useRealTimers()
+  }
+})
+
 it('RDX-103: com a curva da arcada traçada, reabrir a apagaria: espera a pessoa clicar', async () => {
   await abrir()
   await volumeChegou()
@@ -1552,7 +1569,7 @@ it('RDX-103: com a curva da arcada traçada, reabrir a apagaria: espera a pessoa
   vi.useFakeTimers({ shouldAdvanceTime: true })
   try {
     placa.desenha = true
-    act(() => (motor.callbacks as unknown as { aoPerderImagem: () => void }).aoPerderImagem())
+    act(() => (motor.callbacks as unknown as { aoPerderImagem: (m: string) => void }).aoPerderImagem('recusou'))
     await act(async () => { await vi.advanceTimersByTimeAsync(11_000) })
     expect(motor.abrir).toHaveBeenCalledTimes(inicio)
     expect(screen.getByRole('alert').textContent).toMatch(/precisam ser refeitos/)

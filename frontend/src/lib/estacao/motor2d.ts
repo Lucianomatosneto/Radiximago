@@ -220,10 +220,11 @@ function esperarTamanho(elemento: HTMLElement): Promise<void> {
 /**
  * Liga o motor, cria a pilha com os cortes `imageIds` dentro de `elemento` e
  * devolve um controle para trocar a ferramenta e destruir depois.
- * `aindaPrecisa`: a tela pode ter fechado enquanto o motor ligava; ai nao pede uma
- * area de desenho a toa (RDX-103).
+ * RDX-103: `aindaPrecisa`, porque a tela pode ter fechado enquanto o motor ligava, e ai
+ * nao pede uma area de desenho a toa; `aoPerderImagem`, porque com a placa parada a
+ * ultima imagem fica congelada enquanto o numero do corte continua mudando.
  */
-export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[], indiceInicial = 0, naoCalibrado = '', aindaPrecisa: () => boolean = () => true): Promise<Visor2d> {
+export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[], indiceInicial = 0, naoCalibrado = '', { aindaPrecisa = () => true, aoPerderImagem }: { aindaPrecisa?: () => boolean; aoPerderImagem?: () => void } = {}): Promise<Visor2d> {
   await iniciarMotor()
   // so liga o Cornerstone depois que o quadro tem tamanho (ver esperarTamanho):
   // ligar num quadro 0x0 abre a imagem PRETA ate um remonte (erro #2).
@@ -475,7 +476,14 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
     return () => elemento.removeEventListener(nome, handler)
   }
 
+  const perdeu = core.Enums.Events.WEBGL_CONTEXT_LOST as unknown as string
+  const aoPerder = (ev: Event) => {
+    if ((ev as CustomEvent<{ renderingEngineId?: string }>).detail?.renderingEngineId === motorId) aoPerderImagem?.()
+  }
+  core.eventTarget.addEventListener(perdeu, aoPerder)
+
   const destruir = () => {
+    core.eventTarget.removeEventListener(perdeu, aoPerder) // fechar tambem solta a area: nao e queda
     try { roTamanho?.disconnect() } catch { /* ja desconectado */ }
     try { tools.ToolGroupManager.destroyToolGroup(grupoId) } catch { /* ja destruido */ }
     destruirMotor(motor)

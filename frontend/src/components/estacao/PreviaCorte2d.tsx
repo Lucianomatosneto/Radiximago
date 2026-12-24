@@ -40,7 +40,7 @@ export default function PreviaCorte2d({ estudo, serie, className }: { estudo: st
         const ids = await carregarPilha2d(estudo, serie)
         if (cancelado || ids.length === 0) return
         const meio = Math.floor(ids.length / 2)
-        const visor = await montarVisor2d(area, ids, meio, '', () => !cancelado)
+        const visor = await montarVisor2d(area, ids, meio, '', { aindaPrecisa: () => !cancelado, aoPerderImagem: () => { if (!cancelado) setErro(true) } })
         if (cancelado) { visor.destruir(); return }
         visorRef.current = visor
       } catch {
