@@ -1,0 +1,27 @@
+{
+  "id": "RDX-139",
+  "titulo": "Janela 3D da estrutura e globo da entrada deixam a area de desenho para o navegador limpar",
+  "descricao": "Achado da RDX-131. cena3dEstrutura.ts cria uma area WebGL a cada abertura e so chama delete(), sem reaproveitar nem soltar; o globo da tela de entrada (three.js) so chama dispose(). O navegador aceita 16 por pagina e, ao passar, derruba a mais antiga, que pode ser a da Estacao. Nao medido.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "abrir e fechar a janela 3D 20 vezes nao aumenta o numero de areas vivas nem derruba a da Estacao, na bancada"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T23:29:03+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
