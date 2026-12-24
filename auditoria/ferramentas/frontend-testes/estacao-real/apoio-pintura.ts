@@ -33,7 +33,8 @@ export function png(l: number, a: number) {
 
 export interface Guardada { id: number; nome: string; cor: string; dente: number | null; plano: P2d; corte: number; mascara: string; [k: string]: unknown }
 
-export async function abrirEstacao(page: Page, serie = `${CALIBRADO}.1`, novaTela = true) {
+/** `esperarCarga` = false: segue com os cortes ainda chegando */
+export async function abrirEstacao(page: Page, serie = `${CALIBRADO}.1`, novaTela = true, esperarCarga = true) {
   await page.addInitScript((nova) => {
     window.localStorage.setItem('radix-estacao-guia-visto', '1')
     if (nova) window.localStorage.setItem('workstation_v2', '1')
@@ -73,6 +74,6 @@ export async function abrirEstacao(page: Page, serie = `${CALIBRADO}.1`, novaTel
   await abrirImagemSalva(page, CALIBRADO, { tipo_radiografia: 'tomografia', orthanc_reference_id: 55, cortes: CORTES })
   await page.locator('[data-celula="0"]').dblclick()
   await page.locator('[data-abrir-estacao]').click()
-  await expect.poll(() => pontosClaros(page, 'tresD'), { timeout: 90_000 }).toBeGreaterThan(500)
+  if (esperarCarga) await expect.poll(() => pontosClaros(page, 'tresD'), { timeout: 90_000 }).toBeGreaterThan(500)
   return guardadas
 }

@@ -313,6 +313,25 @@ export function estadoDaPintura(d: Estrutura): 'salvando' | 'salvo' | 'erro' | n
 
 /** alguma falha desta lista esta sendo tentada de novo sozinha */
 export const vaiTentarSozinho = (ds: Estrutura[]) => ds.some((d) => fila.get(chaveDe(d))?.passageira)
+/** RDX-065: quantos pintores ha na tela */
+let pintores = 0
+/** avisa que ha um pintor na tela, ate a funcao devolvida ser chamada */
+export function pintorAberto(): () => void {
+  let fechado = false
+  pintores += 1
+  mudou()
+  return () => {
+    if (fechado) return
+    fechado = true
+    pintores -= 1
+    mudou()
+  }
+}
+/** RDX-065: quem baixa imagens cede a internet conforme isto (`motor.ts`) */
+export function usoDaPintura(): 'salvando' | 'aberta' | null {
+  if (criacoes.size > 0 || [...fila.values()].some((i) => i.envio)) return 'salvando'
+  return pintores > 0 ? 'aberta' : null
+}
 /** a hora do ultimo salvamento confirmado entre estas estruturas, nesta pagina */
 export function ultimoSalvamento(ds: Estrutura[]): Date | null {
   const horas = ds.flatMap((d) => confirmadas.get(chaveDe(d))?.em ?? [])
