@@ -1,0 +1,27 @@
+{
+  "id": "RDX-094",
+  "titulo": "Bancada da Estacao no GitHub: reduzir o tempo",
+  "descricao": "A verificacao da bancada passou de 40 min no PR 688 e o limite subiu para 60. O teste de 20 reaberturas sozinho leva 7 min. Dividir em dois trabalhos paralelos ou reaproveitar o exame aberto entre testes, sem tirar verificacao nem mudar o nome das 7 exigidas pela protecao do ramo.",
+  "prioridade": "P2",
+  "categoria": "qualidade",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "a bancada termina em ate 25 min no GitHub com os mesmos testes"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T01:56:50+00:00",
+      "quem": "Rodada Radix 2026-12-23 17h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
