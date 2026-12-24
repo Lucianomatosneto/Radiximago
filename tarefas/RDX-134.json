@@ -1,0 +1,27 @@
+{
+  "id": "RDX-134",
+  "titulo": "Pesquisa: o link Inicio fica escondido atras do titulo",
+  "descricao": "Relatorio do Luciano de 24/12 (16h10 a 19h39), v198 (2a7b14c3), curador, Intel Iris Xe. Item 6.",
+  "prioridade": "P3",
+  "categoria": "interface",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Inicio aparece e pode ser clicado com o mouse nas larguras de computador, tablet e celular"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T22:42:52+00:00",
+      "quem": "Acompanhamento com o Luciano 24/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
