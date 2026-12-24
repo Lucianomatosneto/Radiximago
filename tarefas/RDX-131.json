@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "10 reaberturas seguidas, sem recarregar, mostram os 3 planos e o 3D na bancada, com o numero de areas WebGL criadas e perdidas medido e sem crescer",
@@ -16,7 +16,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 714,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -39,6 +39,11 @@
       "quando": "2026-12-24T23:29:00+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "em_testes: Motores reaproveitados: em 10 voltas, areas pedidas de 20 para 0 e derrubadas de 20 para 0. Proxima acao: resto da bancada, revisao separada"
+    },
+    {
+      "quando": "2026-12-24T23:55:17+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "em_revisao: PR 714. Bancada inteira passou aqui (63 testes de motor real). Relatorio da v199 (RDX-135) aponta a queda ao criar a 2a Estacao e compilar de novo: e o que esta correcao elimina, mas so o teste no computador dele confirma"
     }
   ]
 }
