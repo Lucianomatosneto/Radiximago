@@ -5138,7 +5138,8 @@
     "pinturaVoltar3d": "Voltar ao 3D",
     "imagemPerdida": {
       "texto": "A placa de vídeo parou de desenhar e a imagem sumiu. As medidas continuam guardadas; canal, implante e curva da arcada precisam ser refeitos.",
-      "botao": "Recarregar imagem"
+      "botao": "Recarregar imagem",
+      "voltaSozinha": "A placa de vídeo parou de desenhar e a imagem sumiu. Ela volta sozinha quando o navegador liberar, em até uns 2 minutos. As medidas continuam guardadas."
     },
     "modos": {
       "rotulo": "Modos de trabalho",

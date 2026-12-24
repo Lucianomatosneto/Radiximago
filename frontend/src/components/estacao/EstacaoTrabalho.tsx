@@ -441,6 +441,9 @@ interface SerieGerada {
   parametros: { nome?: string; intervalo_mm?: number; espessura_mm?: number; modo?: string }
 }
 
+/** RDX-103: de quanto em quanto tempo confere se o navegador voltou a desenhar */
+const ESPERA_DA_PLACA_MS = 5000
+const VOLTAS_SOZINHAS = 2
 const API = process.env.NEXT_PUBLIC_API_URL
 
 /** cortes que o trecho vai gerar (a mesma conta do servidor) */
@@ -475,6 +478,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   // N2-01: a placa de video parou; "Recarregar imagem" abre o exame de novo
   const [imagemPerdida, setImagemPerdida] = useState(false)
   const [vezQueAbriu, setVezQueAbriu] = useState(0)
+  /** quantas vezes a imagem ja voltou sozinha nesta serie: se a placa cair sempre, para de insistir */
+  const voltasSozinhas = useRef({ serie: '', vezes: 0 })
   const [layout, setLayout] = useState<Layout>('quatro')
   // 21/12/2026: modo PINTURA dentro da Estação (plano Workstation). Cobre a área
   // com o pintor de tomografia na camada pessoal (com reslice nas outras vistas).
@@ -757,6 +762,25 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [estudo, serie, vezQueAbriu])
+
+  // RDX-103: a placa parou, ou o navegador nao deixa desenhar (o Chrome libera em uns 2
+  // minutos). Reabre sozinha quando der, se a pessoa nao tiver nada a refazer.
+  const nadaARefazer = arcada.length === 0 && plan.canal.length === 0 && !plan.implante
+  const voltaSozinha = imagemPerdida && nadaARefazer && (voltasSozinhas.current.serie !== serie || voltasSozinhas.current.vezes < VOLTAS_SOZINHAS)
+  useEffect(() => {
+    if (!voltaSozinha || !serie) return
+    let vivo = true
+    const relogio = setInterval(() => {
+      void import('../../lib/estacao/motor').then(({ navegadorDesenha }) => {
+        if (!vivo || document.hidden || !navegadorDesenha()) return
+        vivo = false
+        const v = voltasSozinhas.current
+        voltasSozinhas.current = { serie, vezes: v.serie === serie ? v.vezes + 1 : 1 }
+        setVezQueAbriu((n) => n + 1)
+      })
+    }, ESPERA_DA_PLACA_MS)
+    return () => { vivo = false; clearInterval(relogio) }
+  }, [voltaSozinha, serie])
 
   // series ja geradas pela angulacao a partir desta serie (so curadoria)
   useEffect(() => {
@@ -1835,7 +1859,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
         <AvisoDasMedidas situacao={guardadas.situacao} aoTentar={() => void guardadas.caderno()?.gravarJa()} />
         {imagemPerdida && (
           <div role="alert" className={`absolute inset-x-0 top-6 z-30 mx-auto w-fit max-w-md space-y-2 rounded-xl bg-slate-950/80 px-4 py-3 text-sm text-amber-100 ${vidro}`}>
-            <p>{t('imagemPerdida.texto')}</p>
+            <p>{t(voltaSozinha ? 'imagemPerdida.voltaSozinha' : 'imagemPerdida.texto')}</p>
             <button type="button" onClick={() => setVezQueAbriu((n) => n + 1)} className={BOTAO_PRINCIPAL}>{t('imagemPerdida.botao')}</button>
           </div>
         )}

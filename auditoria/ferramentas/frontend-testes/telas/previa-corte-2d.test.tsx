@@ -47,6 +47,15 @@ describe('PreviaCorte2d', () => {
     await waitFor(() => expect(visorFake.destruir).toHaveBeenCalled())
   })
 
+  it('exame que abre em instantes (já na memória): a prévia nem pede a área de desenho (RDX-103)', async () => {
+    mPilha.mockResolvedValue(['a', 'b'])
+    const { unmount } = montarTela(<PreviaCorte2d estudo="1.2.est" serie="1.2.serie" />)
+    await new Promise((ok) => setTimeout(ok, 100))
+    unmount()
+    await new Promise((ok) => setTimeout(ok, 350))
+    expect(mMontar).not.toHaveBeenCalled()
+  })
+
   it('se a serie falha ao carregar, nao mostra a previa (o MPR aparece normalmente)', async () => {
     mPilha.mockRejectedValue(new Error('rede'))
     montarTela(<PreviaCorte2d estudo="1.2.est" serie="1.2.serie" />)

@@ -16,7 +16,7 @@
  *  - RODA: passa os cortes; Ctrl + roda: zoom.
  * No 3D: esquerdo gira, meio move, direito e roda dao zoom.
  */
-import { core, tools, destruirMotor, iniciarMotor, FERRAMENTAS, type NomeFerramenta } from './motor'
+import { core, tools, destruirMotor, iniciarMotor, semAreaDeDesenho, FERRAMENTAS, type NomeFerramenta } from './motor'
 import { carregarSerie } from './dados'
 import { buscarEscala, type Calibracao } from './calibracao'
 import type { Cursor3d } from '../tomografia'
@@ -337,6 +337,7 @@ export class Cena {
     this.ouvirMedidas()
     this.vigiarTamanho()
     motor.render()
+    if (semAreaDeDesenho(motor)) this.ouvintes.aoPerderImagem?.()
   }
 
   /** fecha de vez: o que ainda estiver carregando para no meio */

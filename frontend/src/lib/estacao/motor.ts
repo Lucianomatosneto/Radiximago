@@ -101,6 +101,29 @@ export function iniciarMotor(): Promise<void> {
 
 type JanelaDesenho = { getOpenGLRenderWindow?: () => { getCanvas?: () => HTMLCanvasElement | undefined } | undefined }
 
+// a lista das areas fica no motor de dentro (campo interno: a bancada confere que ela existe)
+function areasDoMotor(motor: object): (WebGL2RenderingContext | null | undefined)[] {
+  const interno = (motor as { _implementation?: { contextPool?: { getAllContexts?: () => JanelaDesenho[] } } })._implementation
+  return (interno?.contextPool?.getAllContexts?.() ?? []).map((j) => j.getOpenGLRenderWindow?.()?.getCanvas?.()?.getContext('webgl2'))
+}
+
+/**
+ * O navegador nao deu area de desenho a este motor, ou ja a tomou de volta? (RDX-103)
+ * Depois de a placa de video parar, o Chrome recusa areas novas por uns 2 minutos, e a
+ * biblioteca de imagens guarda o proprio prazo, que vale tambem para as outras abas
+ * (`isWebGLBlocked`). Nenhum dos dois acusa nada: os quadros ficam pretos.
+ */
+export const semAreaDeDesenho = (motor: object) => core.isWebGLBlocked() || areasDoMotor(motor).some((gl) => !gl || gl.isContextLost?.())
+
+/** ja da para desenhar de novo? Pede uma area pequena ao navegador e a devolve */
+export function navegadorDesenha(): boolean {
+  if (core.isWebGLBlocked()) return false
+  const gl = document.createElement('canvas').getContext('webgl2')
+  if (!gl || gl.isContextLost()) return false
+  gl.getExtension('WEBGL_lose_context')?.loseContext()
+  return true
+}
+
 /**
  * Fecha um motor e devolve a placa de video de verdade (N2-01, 23/12/2026).
  * So destruir o motor deixava duas sobras, e a tomografia reaberta ficava preta:
@@ -110,10 +133,7 @@ type JanelaDesenho = { getOpenGLRenderWindow?: () => { getCanvas?: () => HTMLCan
  *  - a area de desenho so era liberada quando o navegador resolvesse limpar.
  */
 export function destruirMotor(motor: { destroy: () => void }, volumeId?: string) {
-  // a lista das areas fica no motor de dentro (campo interno: a bancada confere que ela existe)
-  const interno = (motor as unknown as { _implementation?: { contextPool?: { getAllContexts?: () => JanelaDesenho[] } } })._implementation
-  const janelas = interno?.contextPool?.getAllContexts?.() ?? []
-  const areas = janelas.map((j) => j.getOpenGLRenderWindow?.()?.getCanvas?.()?.getContext('webgl2'))
+  const areas = areasDoMotor(motor)
   try { motor.destroy() } catch { /* ja destruido */ }
   const volume = volumeId ? (core.cache.getVolume(volumeId) as unknown as { textureSets?: unknown[] } | undefined) : undefined
   if (volume?.textureSets?.length) core.ImageVolume.clearTextureSets()

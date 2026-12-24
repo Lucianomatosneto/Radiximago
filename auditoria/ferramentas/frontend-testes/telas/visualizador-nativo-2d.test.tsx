@@ -65,7 +65,7 @@ describe('VisualizadorNativo2D', () => {
   it.each([[false, 'não calibrado'], [true, ''], [null, '']])('N1-04: escala confirmada=%s: a régua recebe a marca', async (confirmada, marca) => {
     mPilha.mockImplementation(async (_e: string, _s: string | null, aoInfo?: (i: object) => void) => { aoInfo?.({ serie: 's', calibracao: null, pixelArquivoMm: 1, confirmada }); return ['a'] })
     montarTela(<VisualizadorNativo2D estudo="1.2.est" serie={null} />)
-    await waitFor(() => expect(mMontar).toHaveBeenCalledWith(expect.anything(), ['a'], 0, marca))
+    await waitFor(() => expect(mMontar).toHaveBeenCalledWith(expect.anything(), ['a'], 0, marca, expect.any(Function)))
   })
 
   it('trocar para Zoom aplica a ferramenta no visor', async () => {

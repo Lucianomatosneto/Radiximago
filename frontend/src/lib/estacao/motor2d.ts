@@ -12,7 +12,7 @@
  * "ao lado do OHIF": este motor nao substitui nada por si so - quem o usa e o
  * componente VisualizadorNativo2D, que so entra quando a tela pedir.
  */
-import { destruirMotor, iniciarMotor, core, tools, FERRAMENTAS } from './motor'
+import { destruirMotor, iniciarMotor, semAreaDeDesenho, core, tools, FERRAMENTAS } from './motor'
 import { comMarca } from './escala_texto'
 
 /** ferramentas do visor 2D (subconjunto das da Estacao) */
@@ -220,12 +220,15 @@ function esperarTamanho(elemento: HTMLElement): Promise<void> {
 /**
  * Liga o motor, cria a pilha com os cortes `imageIds` dentro de `elemento` e
  * devolve um controle para trocar a ferramenta e destruir depois.
+ * `aindaPrecisa`: a tela pode ter fechado enquanto o motor ligava; ai nao pede uma
+ * area de desenho a toa (RDX-103).
  */
-export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[], indiceInicial = 0, naoCalibrado = ''): Promise<Visor2d> {
+export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[], indiceInicial = 0, naoCalibrado = '', aindaPrecisa: () => boolean = () => true): Promise<Visor2d> {
   await iniciarMotor()
   // so liga o Cornerstone depois que o quadro tem tamanho (ver esperarTamanho):
   // ligar num quadro 0x0 abre a imagem PRETA ate um remonte (erro #2).
   await esperarTamanho(elemento)
+  if (!aindaPrecisa()) throw new Error('a tela fechou')
   contador += 1
   const motorId = `radix-visor2d-${contador}`
   const viewportId = `${motorId}-vp`
@@ -257,7 +260,13 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
   // corte inicial: limitado ao intervalo valido (padrao 0 = primeiro)
   const corte0 = Math.min(Math.max(0, Math.floor(indiceInicial)), Math.max(0, imageIds.length - 1))
   acertarReguas(imageIds)
-  await vp.setStack(imageIds, corte0)
+  try {
+    if (semAreaDeDesenho(motor)) throw new Error('o navegador nao deixou desenhar')
+    await vp.setStack(imageIds, corte0)
+  } catch (e) {
+    destruirMotor(motor) // senao a area de desenho ficaria presa
+    throw e
+  }
   // JANELA DE SEGURANCA: se a imagem abriria preta (janela ausente/ruim),
   // calcula uma janela a partir dos proprios tons e aplica. So age quando a
   // janela atual nao mostra a imagem; caso contrario mantem a que veio do DICOM.

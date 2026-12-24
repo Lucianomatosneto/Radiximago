@@ -169,6 +169,8 @@ vi.mock('../../../../frontend/src/components/curadoria/MarcadorTomografia', () =
 
 const publicada = vi.hoisted(() => ({ versao: null as string | null }))
 import { esquecerCadernos } from '../../../../frontend/src/lib/estacao/medidasGuardadas'
+const placa = vi.hoisted(() => ({ desenha: false }))
+vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({ navegadorDesenha: () => placa.desenha }))
 vi.mock('../../../../frontend/src/lib/versao', () => ({ get VERSAO_PUBLICADA() { return publicada.versao } }))
 
 const SERIES = [
@@ -1507,6 +1509,57 @@ it('placa de vídeo parou: avisa e o botão abre o exame de novo (N2-01)', async
   fireEvent.click(screen.getByRole('button', { name: 'Recarregar imagem' }))
   await waitFor(() => expect(motor.abrir).toHaveBeenCalledTimes(vezes + 1))
   expect(screen.queryByRole('button', { name: 'Recarregar imagem' })).toBeNull()
+})
+
+it('RDX-103: a imagem volta sozinha quando o navegador libera, no máximo 2 vezes', async () => {
+  await abrir()
+  volumeChegou()
+  const perder = () => act(() => (motor.callbacks as unknown as { aoPerderImagem: () => void }).aoPerderImagem())
+  const vezes = () => motor.abrir.mock.calls.length
+  const inicio = vezes()
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    perder()
+    expect(screen.getByRole('alert').textContent).toMatch(/volta sozinha/)
+    await act(async () => { await vi.advanceTimersByTimeAsync(11_000) })
+    expect(vezes()).toBe(inicio) // ainda bloqueado
+    placa.desenha = true
+    for (const vez of [1, 2]) {
+      await act(async () => { await vi.advanceTimersByTimeAsync(5_500) })
+      await waitFor(() => expect(vezes()).toBe(inicio + vez))
+      expect(screen.queryByRole('button', { name: 'Recarregar imagem' })).toBeNull()
+      perder()
+    }
+    // caiu de novo depois de 2 voltas: para de insistir e deixa o botao
+    expect(screen.getByRole('alert').textContent).not.toMatch(/volta sozinha/)
+    await act(async () => { await vi.advanceTimersByTimeAsync(20_000) })
+    expect(vezes()).toBe(inicio + 2)
+    expect(screen.getByRole('button', { name: 'Recarregar imagem' })).toBeTruthy()
+  } finally {
+    placa.desenha = false
+    vi.useRealTimers()
+  }
+})
+
+it('RDX-103: com a curva da arcada traçada, reabrir a apagaria: espera a pessoa clicar', async () => {
+  await abrir()
+  await volumeChegou()
+  painel('Panorâmica')
+  fireEvent.click(screen.getByRole('button', { name: 'Traçar arcada no axial' }))
+  await waitFor(() => expect(motor.aoPonto).toBeTypeOf('function'))
+  act(() => { [1, 2, 3].forEach((i) => motor.aoPonto!([i, i, 0], [i, i])) })
+  const inicio = motor.abrir.mock.calls.length
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    placa.desenha = true
+    act(() => (motor.callbacks as unknown as { aoPerderImagem: () => void }).aoPerderImagem())
+    await act(async () => { await vi.advanceTimersByTimeAsync(11_000) })
+    expect(motor.abrir).toHaveBeenCalledTimes(inicio)
+    expect(screen.getByRole('alert').textContent).toMatch(/precisam ser refeitos/)
+  } finally {
+    placa.desenha = false
+    vi.useRealTimers()
+  }
 })
 
 it('melhor momento: o corte registrado é o mesmo que o quadro mostra (N2-06)', async () => {

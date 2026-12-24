@@ -5138,7 +5138,8 @@
     "pinturaVoltar3d": "Back to 3D",
     "imagemPerdida": {
       "texto": "The graphics card stopped drawing and the image disappeared. Measurements are kept; the canal, implant and arch curve must be redone.",
-      "botao": "Reload image"
+      "botao": "Reload image",
+      "voltaSozinha": "The graphics card stopped drawing and the image disappeared. It comes back on its own when the browser allows it, within about 2 minutes. Your measurements are still saved."
     },
     "modos": {
       "rotulo": "Work modes",

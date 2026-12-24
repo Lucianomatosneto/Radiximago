@@ -111,6 +111,38 @@ test('a placa de vídeo para: avisa, e "Recarregar imagem" traz a imagem e as me
   await expect(medidas(page)).toHaveCount(1)
 })
 
+// RDX-103: depois de a placa parar de verdade, o Chrome recusa novas areas de desenho
+// por uns 2 minutos ("Web page caused context loss and was blocked"). Os quadros
+// ficavam pretos, sem aviso nenhum.
+test('o navegador recusa desenhar: avisa, e a imagem volta sozinha quando ele libera', async ({ page }) => {
+  await page.addInitScript(() => {
+    const m = Object.assign(window, { bloqueado: false })
+    for (const tela of [HTMLCanvasElement, window.OffscreenCanvas]) {
+      const original = tela.prototype.getContext as (...a: unknown[]) => unknown
+      tela.prototype.getContext = function (this: unknown, ...a: unknown[]) {
+        return m.bloqueado && /webgl/.test(String(a[0])) ? null : original.apply(this, a)
+      } as never
+    }
+  })
+  await abrir(page)
+  await sair(page)
+  await page.evaluate(() => { (window as unknown as { bloqueado: boolean }).bloqueado = true })
+  await irPara(page, `/estacao?estudo=${CALIBRADO}`)
+  await expect(page.getByRole('button', { name: 'Recarregar imagem' })).toBeVisible({ timeout: 30_000 })
+  await page.waitForTimeout(12_000) // continua bloqueado: o aviso fica
+  await expect(page.getByRole('button', { name: 'Recarregar imagem' })).toBeVisible()
+  await page.evaluate(() => {
+    (window as unknown as { bloqueado: boolean }).bloqueado = false
+    // o prazo de 2 min da biblioteca de imagens acaba: aqui, como se outra aba avisasse
+    const key = 'cornerstone3D.webglBlockedUntil'
+    const oldValue = localStorage.getItem(key)
+    localStorage.removeItem(key)
+    window.dispatchEvent(new StorageEvent('storage', { key, oldValue, newValue: null }))
+  })
+  await temImagem(page) // sem clicar em nada
+  await expect(page.getByRole('button', { name: 'Recarregar imagem' })).toHaveCount(0)
+})
+
 test('desfazer com a seta pela metade tira só a seta, e medir continua funcionando', async ({ page }) => {
   const erros: string[] = []
   page.on('pageerror', (e) => erros.push(e.message))

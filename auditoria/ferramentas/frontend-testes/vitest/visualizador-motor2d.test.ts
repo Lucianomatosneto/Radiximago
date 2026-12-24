@@ -16,6 +16,8 @@ const h = vi.hoisted(() => {
     passivas: [] as string[],
     grupoDestruido: [] as string[],
     motorDestruido: 0,
+    semArea: false,
+    pilhaFalha: false,
     rot: 0,
     rotacoes: [] as number[],
     eventos: [] as string[],
@@ -39,7 +41,7 @@ const h = vi.hoisted(() => {
     todas: [] as unknown[],
   }
   const vpFake = {
-    setStack: async (ids: string[], i?: number) => { chamadas.setStack.push({ ids, i }) },
+    setStack: async (ids: string[], i?: number) => { if (chamadas.pilhaFalha) throw new Error('rede'); chamadas.setStack.push({ ids, i }) },
     render: () => {},
     getRotation: () => chamadas.rot,
     setRotation: (g: number) => { chamadas.rot = g; chamadas.rotacoes.push(g) },
@@ -73,6 +75,7 @@ const h = vi.hoisted(() => {
 vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
   iniciarMotor: async () => {},
   destruirMotor: (m: { destroy: () => void }) => m.destroy(),
+  semAreaDeDesenho: () => h.chamadas.semArea,
   core: {
     RenderingEngine: h.RenderingEngineFake,
     metaData: { get: (_m: string, id: string) => ({ columnPixelSpacing: h.chamadas.pixel[id] }) },
@@ -119,6 +122,21 @@ class ResizeObserverStub {
 ;(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = ResizeObserverStub
 
 describe('montarVisor2d', () => {
+  // RDX-103: cada motor pede uma area de desenho da placa; nenhuma pode ficar presa
+  it('a tela fechou enquanto o motor ligava: nem pede a área de desenho', async () => {
+    await expect(montarVisor2d(elemento, ['a'], 0, '', () => false)).rejects.toThrow()
+    expect(c.enableElement).toHaveLength(0)
+  })
+  it.each(['semArea', 'pilhaFalha'] as const)('não deu para desenhar (%s): solta o motor e avisa quem chamou', async (motivo) => {
+    c[motivo] = true
+    try {
+      await expect(montarVisor2d(elemento, ['a'])).rejects.toThrow()
+      expect(c.motorDestruido).toBe(1)
+    } finally {
+      c[motivo] = false
+    }
+  })
+
   beforeEach(() => {
     c.enableElement.length = 0
     c.setStack.length = 0
