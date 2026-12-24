@@ -1,0 +1,27 @@
+{
+  "id": "RDX-125",
+  "titulo": "3D leve: ajustes menores da revisao do PR 708",
+  "descricao": "Medir de novo tambem quando o quadro 3D encolhe; botao Foto do 3D desligado durante a espera e aviso com o quadro escondido; esperar de novo se o refino mudar; guardar a cena antes de esperar; dizer por que Melhores momentos esta desligado.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "os 5 pontos com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T17:35:11+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
