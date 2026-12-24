@@ -1,0 +1,27 @@
+{
+  "id": "RDX-124",
+  "titulo": "Tela cheia: conferir com clique manual",
+  "descricao": "Lista do Luciano de 24/12 (2a), v196, exame de 400 cortes, 1278 x 808. Item 20. O codigo pede tela cheia no clique e ignora a recusa em silencio. Pode ser so limite do clique automatico.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "clique manual abre a tela cheia; se o navegador recusar, ha aviso"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T15:08:48+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
