@@ -21,5 +21,27 @@
       "Menor: o teste nao cobre quadro estreito."
     ],
     "quando": "2026-12-24T11:45:04+00:00"
+  },
+  {
+    "pr": 695,
+    "sha": "dffbf0c191a45c65f43c76d2b31ab4d98adfde17",
+    "autor": "Rodada Radix 2026-12-24 06h",
+    "revisor": "Agente revisor do PR 695 (nao escreveu o codigo)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "RDX-089: por cima de outra tela a imagem ocupa 65% ou mais. RDX-098: Ampliar recebe o clique nos tres planos e o botao de passar os cortes continua clicavel.",
+      "arquitetura": "So muda a posicao de elementos que ja existiam e uma regra restrita a .tela-estacao.",
+      "seguranca": "So estilo e teste.",
+      "desempenho": "Sem efeito.",
+      "qualidade": "Simples, sem condicao por tamanho. A barra de rolagem perdeu 32 px, o que so pesa em quadro muito baixo.",
+      "testes": "O teste novo confere em 1280 x 720, tres colunas, que nada se cruza. 17 da bancada, 312 de tela e tipos passaram. O novo nao passou por mutacao.",
+      "regressoes": "32 arranjos medidos: tudo clicavel e nenhuma letra do alto coberta que ja nao fosse antes."
+    },
+    "achados": [
+      "Menor: em 1024 x 768, layout principal, o botao de passar os cortes encosta no texto de corte e janela.",
+      "Ja existia: a barra de rolagem cobre a letra de orientacao da direita em todos os layouts.",
+      "Ja existia: em quadros com menos de uns 280 px a barra do quadro cobre a letra do alto."
+    ],
+    "quando": "2026-12-24T11:59:10+00:00"
   }
 ]
