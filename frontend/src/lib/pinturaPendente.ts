@@ -204,6 +204,47 @@ export async function criarComAviso(l: LugarDaPintura, criar: () => Promise<Segm
   }
 }
 
+/** criacoes com pintura que falharam e estao sendo tentadas de novo */
+const insistindo = new Set<string>()
+export const criacaoFalhando = (d: Pick<DonoPintura, 'ficha' | 'camada'>) => [...insistindo].some((c) => c.startsWith(`${d.camada}:${d.ficha}:`))
+/**
+ * A estrutura nasce com o primeiro traco (RDX-040): se a criacao falhar por rede,
+ * servidor ou sessao vencida, insiste ate conseguir, mesmo que a pessoa troque de
+ * corte. So com a mesma pessoa. `procurar`: a resposta pode ter se perdido no
+ * caminho, e criar de novo deixaria duas. O desenho fica so na memoria da pagina:
+ * sair antes pede confirmacao.
+ */
+export function criarComTraco(l: LugarDaPintura, usuario: number, criar: () => Promise<Segmentacao>, procurar: () => Promise<Segmentacao | undefined>): Promise<Segmentacao> {
+  const onde = lugar(l)
+  return criarComAviso(l, async () => {
+    try {
+      for (let esperar = PRIMEIRA_ESPERA_MS, falhou = false; ; esperar = Math.min(esperar * 2, MAIOR_ESPERA_MS)) {
+        try {
+          if (falhou) {
+            const s = await obterSessaoAtual()
+            if (s.estado !== 'valida') throw Object.assign(new Error('sessao'), { status: 503 })
+            if (s.sessao.id !== usuario) throw Object.assign(new Error('outra pessoa'), { status: 403 })
+          }
+          return (falhou ? await procurar() : undefined) ?? (await criar())
+        } catch (e) {
+          const status = (e as { status?: number }).status
+          if (status !== undefined && status < 500 && status !== 401) throw e
+          falhou = true
+          insistindo.add(onde)
+          mudou()
+          await new Promise<void>((ok) => {
+            const seguir = () => { clearTimeout(hora); window.removeEventListener('online', seguir); ok() }
+            const hora = setTimeout(seguir, esperar)
+            window.addEventListener('online', seguir)
+          })
+        }
+      }
+    } finally {
+      insistindo.delete(onde)
+    }
+  })
+}
+
 /** muda a cada confirmacao: uma lista pedida antes disso pode estar velha */
 export const contadorDeSalvas = () => salvas
 /** o mesmo, para estrutura criada */
@@ -404,6 +445,7 @@ export function esquecerPendentesDaMemoria() {
   fila.clear()
   confirmadas.clear()
   criacoes.clear()
+  insistindo.clear()
   terminadas.clear()
   semEspaco.clear()
   seguradas = 0

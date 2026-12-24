@@ -29,6 +29,7 @@ import { useConfirmacao } from '../useConfirmacao'
 import { Pilula, Secao } from './partes'
 import MelhoresMomentos from './MelhoresMomentos'
 import EstruturasNo3d from './EstruturasNo3d'
+import PinturaNosQuadros from './PinturaNosQuadros'
 import MarcadorTomografia from '../curadoria/MarcadorTomografia'
 import type { PosicaoNoExame } from '../../lib/tomografia'
 import { VERSAO_PUBLICADA } from '../../lib/versao'
@@ -60,7 +61,7 @@ import { PROTOCOLOS, type Protocolo } from '../../lib/estacao/protocolos'
 import { letrasDasBordas } from '../../lib/estacao/orientacao'
 import type { NomeFerramenta } from '../../lib/estacao/motor'
 import { useMedidasGuardadas } from '../../lib/estacao/useMedidasGuardadas'
-import type { Cena, EstadoVolume, InfoQuadro, Medida, ModoEspessura, Plano } from '../../lib/estacao/cena'
+import type { Cena, EstadoVolume, InfoQuadro, Medida, ModoEspessura, Plano, Plano2d } from '../../lib/estacao/cena'
 import type { SerieResumo } from '../../lib/estacao/dados'
 import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 import { ALTERNAR_DESLIGADO, ALTERNAR_LIGADO, BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, CAMPO, DESLIZANTE, FOCO, FUNDO, SUCESSO, VIDRO } from './estilo'
@@ -567,6 +568,19 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     // sair de Medir larga a regua: um clique na imagem criaria medida sem querer
     if (m !== 'medir' && medindo) escolher('linhas')
   }
+  // RDX-040: no modo Segmentar pinta-se nos proprios quadros. Escolher uma ferramenta
+  // da barra larga o pincel; escolher uma de pintar o pega de volta
+  const segmentando = novaTela && modoAtual === 'segmentar' && temPintura && podeWorkstation && !modoPintura
+  const [pincel, setPincel] = useState(true)
+  const pegarPincel = useCallback(() => setPincel(true), [])
+  const comPincel = segmentando && pincel
+  const cenaAtual = useCallback(() => cena.current, [])
+  const temTeclado = useCallback(() => focoNaEstacao.current, [])
+  useEffect(() => {
+    if (!segmentando) return
+    setPincel(true)
+    setCinePlano(null) // com os cortes passando sozinhos nao da para pintar
+  }, [segmentando])
   function trocarDeTela() {
     gravarNovaTela(!novaTela)
     setNovaTela(!novaTela)
@@ -781,6 +795,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const escolher = useCallback((nome: NomeFerramenta) => {
     cena.current?.escolherFerramenta(nome)
     setFerramenta(nome)
+    setPincel(false)
   }, [])
   // nova tela (RDX-039): as ferramentas de medir ficam no modo Medir. Com uma
   // delas ativa (atalho ou protocolo), elas aparecem em qualquer modo
@@ -790,8 +805,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   // A6 (13/12/2026): clicar de novo na ferramenta JÁ ativa a desliga, voltando
   // à navegação por linhas ('linhas' é o estado neutro; o Esc já fazia isso).
   const alternarFerramenta = useCallback((nome: NomeFerramenta) => {
-    escolher(ferramenta === nome && nome !== 'linhas' ? 'linhas' : nome)
-  }, [escolher, ferramenta])
+    escolher(ferramenta === nome && nome !== 'linhas' && !comPincel ? 'linhas' : nome)
+  }, [escolher, ferramenta, comPincel])
 
   // 20/12/2026 (frente A, pedido do Luciano): ao abrir a PANORÂMICA, a Estação
   // fica só no quadro axial (layout 'um'), num corte CENTRAL do bloco de imagens
@@ -1380,6 +1395,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   }, [escolher])
 
   const grade = useMemo(() => areas(layout, ativo), [layout, ativo])
+  // onde da para pintar: os planos a vista, menos as miniaturas do quadro unico
+  const quadrosDePintar = useMemo(() => (['axial', 'sagital', 'coronal'] as Plano2d[]).filter((p) => grade.area[p] && (layout !== 'um' || p === ativo)), [grade, layout, ativo])
+  const cortesNaTela = { axial: info.axial?.corte, sagital: info.sagital?.corte, coronal: info.coronal?.corte }
   const serieAtual = series.find((s) => s.uid === serie)
   const quadroAtivo = info[ativo]
 
@@ -1552,15 +1570,15 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 key={nome}
                 type="button"
                 onClick={() => alternarFerramenta(nome)}
-                aria-pressed={ferramenta === nome}
+                aria-pressed={ferramenta === nome && !comPincel}
                 aria-label={`${t(`ferramenta.${nome}`)} (${tecla})`}
                 title={`${t(`ferramenta.${nome}`)} (${tecla})`}
                 className={`relative flex h-10 w-10 items-center justify-center rounded-xl transition ${FOCO} ${
-                  ferramenta === nome ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO
+                  ferramenta === nome && !comPincel ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO
                 }`}
               >
                 {/* o detalhe verde-agua: a barrinha da ferramenta ativa */}
-                {ferramenta === nome && <span aria-hidden="true" className="absolute -left-1 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-brand-300" />}
+                {ferramenta === nome && !comPincel && <span aria-hidden="true" className="absolute -left-1 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-brand-300" />}
                 <Icone aria-hidden="true" className="h-[18px] w-[18px]" />
               </button>
             ))}
@@ -1636,7 +1654,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               aria-label={t(`plano.${p}`)}
               data-plano={p}
               onPointerDown={() => setAtivo(p)}
-              onPointerMove={(ev) => procurarMedida(p, ev)}
+              onPointerMove={(ev) => { if (!comPincel) procurarMedida(p, ev) }}
               onDoubleClick={() => alternarAmpliar(p)}
               className={`group relative min-h-0 min-w-0 overflow-hidden rounded-xl border bg-black ${area ? '' : 'hidden'} ${
                 ativo === p ? 'border-white/30 shadow-[0_0_0_1px_rgba(255,255,255,.08)]' : 'border-white/[0.08]'
@@ -1733,7 +1751,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                   )}
                 </div>
               )}
-              {apagavel?.plano === p && (
+              {apagavel?.plano === p && !comPincel && (
                 <button
                   type="button"
                   onClick={() => apagarDoMouse(apagavel.uid)}
@@ -2389,7 +2407,12 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           <Grupo chave="estruturas" atual={grupoPainel}>
           {/* 05/12/2026 (Documento Mestre 5.3): estruturas pintadas pelo curador
               dentro do 3D, no lugar certo do volume */}
-          {novaTela && <div className="p-3 empty:hidden">{botaoPintura}</div>}
+          {novaTela && !(temPintura && podeWorkstation) && <div className="p-3 empty:hidden">{botaoPintura}</div>}
+          {temPintura && podeWorkstation && (
+            <PinturaNosQuadros key={serie} ligada={segmentando && Boolean(volume?.carregado)} serie={serie} refId={refEfetivo as number} curationId={curationId as number}
+              elementos={elementos} visiveis={quadrosDePintar} cortes={cortesNaTela} ativo={ativo} cena={cenaAtual} espesso={espessura > 0}
+              pincel={pincel} aoPegarPincel={pegarPincel} temTeclado={temTeclado} podePublicar={podePublicar} podeVolumetria={podeVolumetria} telaSeparada={botaoPintura} />
+          )}
           {novaTela && curationId === undefined && <p className="px-4 pb-3 pt-1 text-xs leading-relaxed text-slate-300">{t('modos.semFicha')}</p>}
           {curationId !== undefined && (
             <EstruturasNo3d curationId={curationId} palco={() => cena.current} volumePronto={volume?.carregado ? volume : null} podeVolumetria={podeVolumetria} />
@@ -2540,7 +2563,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
         )}
         <span className="truncate" aria-live="off">{cursor || t('cursorDica')}</span>
         <span className="hidden truncate font-sans text-[11px] text-slate-400 lg:inline" data-dica-ferramenta>
-          {t(`dicaFerramenta.${ferramenta}`)}
+          {comPincel ? t('modos.segmentar.pincel') : t(`dicaFerramenta.${ferramenta}`)}
         </span>
         <span className={`ml-auto flex items-center gap-3 ${novaTela ? 'shrink-0 whitespace-nowrap' : ''}`}>
           {volume && !volume.carregado && <span role="status">{t('carregandoVolume', { pct: volume.progresso })}</span>}

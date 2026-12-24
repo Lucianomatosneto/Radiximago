@@ -3079,6 +3079,19 @@
       "usarDica": "Go back to the version from {quando, date, short}, {quando, time, short}",
       "voltou": "The painting is back to the chosen version. Ctrl+Z undoes it.",
       "naoAbriu": "This version could not be opened. The painting stays as it was."
+    },
+    "quadros": {
+      "pintando": "Painting: {nome}",
+      "escolher": "Paint",
+      "escolherDica": "Paint {nome}",
+      "nesteCorte": "Painted on this slice ({total})",
+      "aguarde": "Loading this slice. Wait a moment before painting.",
+      "inclinado": "This view is tilted. To paint on it, click \"Reset angles\" on the left bar.",
+      "espesso": "The slice is thick: the view adds several slices together, but the painting applies only to the slice number shown.",
+      "semPlano": "To paint, show an axial, sagittal or coronal view.",
+      "outraSerie": "The painting of this exam belongs to a series other than the one open. To see it and paint, open the Painting screen.",
+      "falhou": "Could not load the slices for painting on the views.",
+      "ajuda": "Left button: paints. Mouse wheel: moves through slices. Ctrl + wheel: zoom. Right button: brightness and contrast. Space + drag: moves the image. Ctrl+Z undoes and Ctrl+Shift+Z redoes. Every stroke saves on its own; the original CT is not changed."
     }
   },
   "BuscaTermos": {
@@ -5126,7 +5139,8 @@
       },
       "segmentar": {
         "nome": "Segment",
-        "dica": "Paint structures, see the volume and export STL"
+        "dica": "Paint structures, see the volume and export STL",
+        "pincel": "Brush: left button paints on the three planes; the wheel moves through slices"
       },
       "planejar": {
         "nome": "Plan",
