@@ -21,7 +21,7 @@ import {
   type TipoEstrutura,
 } from '../../lib/segmentacoes'
 import {
-  conferirPendentes, contadorDeCriadas, criacaoFalhando, criarComTraco, contadorDeSalvas, criandoEstrutura, criarComAviso, descartarGuardada, descartarPintura, estadoDaPintura, ouvirCriacao, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, ultimaConfirmada, ultimoSalvamento, vaiTentarSozinho,
+  conferirExameDeNovo, conferirPendentes, contadorDeCriadas, criacaoFalhando, criarComTraco, desenhoRecusado, contadorDeSalvas, criandoEstrutura, criarComAviso, descartarGuardada, descartarPintura, estadoDaPintura, ouvirCriacao, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, ultimaConfirmada, ultimoSalvamento, vaiTentarSozinho,
   type DonoPintura, type LugarDaPintura, type PinturaGuardada,
 } from '../../lib/pinturaPendente'
 import { obterSessaoAtual } from '../../lib/sessao'
@@ -370,7 +370,10 @@ function PintorSegmentacaoImpl({
   // terminou uma criacao comecada antes de o pintor ser remontado: seleciona a nova, ou diz que falhou
   useEffect(() => ouvirCriacao(aqui, (fim) => {
     if (criadaPorMim.current) return
-    if (quadro && 'id' in fim) { recarregar(); return } // a escolhida continua a mesma
+    if (quadro) { // a escolhida continua a mesma; a recusa esta no aviso geral
+      if ('id' in fim) recarregar()
+      return
+    }
     if ('erro' in fim) { setErro(fim.erro); return }
     setAtivoId(fim.id)
     recarregar()
@@ -500,6 +503,7 @@ function PintorSegmentacaoImpl({
   secoesRef.current = secoes
   useEffect(() => () => Object.values(secoesRef.current).forEach((u) => URL.revokeObjectURL(u)), [])
   const nomesNoExame = quadro ? gruposTc.map((g) => g.nome).join('\n') : ''
+  const [apagada, setApagada] = useComum(comum, 'apagada', null)
   const escolhidaRef = useRef<EstruturaEscolhida | null>(null)
   escolhidaRef.current = escolhida
   const temQuadro = !!quadro
@@ -510,7 +514,7 @@ function PintorSegmentacaoImpl({
       const ativa = escolhidaRef.current && chaveDaEstrutura(escolhidaRef.current.nome)
       for (const nome of nomesNoExame.split('\n').filter(Boolean)) {
         const chave = chaveDaEstrutura(nome)
-        if (chave in secoesRef.current && chave !== ativa) continue
+        if (chave in secoesRef.current && chave !== ativa && chave !== apagada?.chave) continue
         try {
           const r = await fetch(
             `${process.env.NEXT_PUBLIC_API_URL}/segmentacoes/ficha/${curationId}/estrutura-reslice?nome=${encodeURIComponent(nome)}&plano=${planoTc}&corte=${corteNum}&pessoal=true&_v=${versaoReslice}`,
@@ -528,7 +532,7 @@ function PintorSegmentacaoImpl({
       }
     }, ESPERA_DA_SECAO_MS)
     return () => { clearTimeout(hora); parar.abort() }
-  }, [temQuadro, mostrarReslice, curationId, planoTc, corteNum, versaoReslice, nomesNoExame])
+  }, [temQuadro, mostrarReslice, curationId, planoTc, corteNum, versaoReslice, nomesNoExame, apagada])
 
   useEffect(() => {
     const el = areaRef.current
@@ -696,6 +700,15 @@ function PintorSegmentacaoImpl({
       refazer.current.delete(POR_CRIAR)
       const nova: Segmentacao = { ...escolhida, id: POR_CRIAR, curation_id: curationId, largura: w, altura: h, mascara: '', atualizado_em: null, plano: planoTc, corte: corteNum }
       setSegs((lista) => [...lista.filter((s) => s.id !== POR_CRIAR), nova])
+      // o que o servidor recusou aqui continua a vista, para tentar de novo
+      const recusado = desenhoRecusado(aqui, escolhida.nome)
+      restaurando.current = recusado
+      if (recusado) void decodificar(recusado, w, h).then((m) => {
+        if (restaurando.current !== recusado) return // escolheu outra, ou o corte fechou
+        restaurando.current = null
+        mascaras.current.set(POR_CRIAR, m)
+        desenharAgora.current(POR_CRIAR)
+      })
     }
     setAtivoId(POR_CRIAR)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -706,6 +719,7 @@ function PintorSegmentacaoImpl({
   const numeroDe = (id: number) => (id === POR_CRIAR ? nasceu.current ?? id : id)
   const trocouDeNumero = useRef(false)
   const pintouDurante = useRef(false)
+  const restaurando = useRef<string | null>(null)
   /** o 1o traco da estrutura neste corte: cria com ele, e insiste se a rede falhar.
    *  Da para continuar pintando enquanto isso: o que vier vai logo depois. */
   async function criarDoTraco() {
@@ -713,22 +727,24 @@ function PintorSegmentacaoImpl({
     const mascara = mascaras.current.get(POR_CRIAR)
     const vazia = segsRef.current.find((s) => s.id === POR_CRIAR)
     if (!mascara || !vazia || !corteTc || contar(mascara) === 0) return // so apagou: nada a guardar
-    const enviada = new Uint8Array(mascara)
-    const png = pngDaMascara(enviada)
     const { nome, dente, cor } = vazia
     criadaPorMim.current = true
     pintouDurante.current = false
-    setErro('')
     try {
-      const nova = await criarComTraco(aqui, dono.current.usuario,
-        () => apiSeg.criar(curationId, { nome, dente, cor, mascara: png, plano: corteTc.plano, corte: corteTc.corte }),
-        async () => {
+      const nova = await criarComTraco(aqui, {
+        usuario: dono.current.usuario,
+        nome,
+        mascara: () => pngDaMascara(mascaras.current.get(POR_CRIAR) ?? mascara),
+        criar: (png) => apiSeg.criar(curationId, { nome, dente, cor, mascara: png, plano: corteTc.plano, corte: corteTc.corte }),
+        procurar: async (png) => {
+          const enviada = await decodificar(png, w, h)
           for (const s of await apiSeg.listar(curationId)) {
             if (s.plano !== corteTc.plano || s.corte !== corteTc.corte || chaveDaEstrutura(s.nome) !== chaveDaEstrutura(nome)) continue
             if ((await decodificar(s.mascara, w, h)).every((v, i) => v === enviada[i])) return s
           }
-        })
-      mascaras.current.set(nova.id, mascaras.current.get(POR_CRIAR) ?? enviada)
+        },
+      })
+      mascaras.current.set(nova.id, mascaras.current.get(POR_CRIAR) ?? mascara)
       for (const pilha of [desfazer, refazer]) {
         pilha.current.set(nova.id, pilha.current.get(POR_CRIAR) ?? [])
         pilha.current.delete(POR_CRIAR)
@@ -743,8 +759,8 @@ function PintorSegmentacaoImpl({
       setSegs((lista) => [...lista.filter((s) => s.id !== nova.id && s.id !== POR_CRIAR), nova])
       setAtivoId(nova.id)
       if (pintouDurante.current) salvar(nova.id)
-    } catch (e) {
-      setErro((e as Error).message) // recusada: o traco continua na tela, e o proximo tenta de novo
+    } catch {
+      // recusada: o traco continua na tela, e o aviso geral mostra o motivo (pinturaPendente)
     } finally {
       criadaPorMim.current = false
     }
@@ -818,13 +834,19 @@ function PintorSegmentacaoImpl({
     setErro('')
     if (usar) await reenviar(g)
     else descartarGuardada(g)
-    recarregar()
+    if (quadro) conferirExameDeNovo() // a estrutura pode estar em outro quadro
+    else recarregar()
   }
 
   /** com pergunta aberta ou a lista a caminho, pintar perderia uma das versoes */
   function podePintar(id: number | null): id is number {
     // com a conta das sementes em andamento, o traco seria perdido quando ela termina
-    if (quadro && criando && !criadaPorMim.current) { setAviso(t('quadros.aguarde')); return false }
+    if (quadro) {
+      // a escolhida pode ter mudado, no painel de outro quadro, com a anterior ainda nascendo aqui
+      const minha = segsRef.current.find((s) => s.id === id)
+      const outra = minha && escolhida && chaveDaEstrutura(minha.nome) !== chaveDaEstrutura(escolhida.nome)
+      if (outra || restaurando.current || (criando && !criadaPorMim.current)) { setAviso(t('quadros.aguarde')); return false }
+    }
     if (id === null || travado.current || (criando && !quadro) || carregando || cancelarSementes.current) return false
     if (!conflitos.some((g) => g.id === id)) return true
     setAviso(t('pendente.escolha'))
@@ -834,7 +856,7 @@ function PintorSegmentacaoImpl({
   // o pior estado entre as estruturas do exame: uma falha noutro corte tambem conta
   const doExame = [...segs, ...todasTc].map((s) => ({ ...dono.current, id: s.id }))
   const estados = doExame.map(estadoDaPintura)
-  const criacaoFalhou = !!quadro && criacaoFalhando(aqui)
+  const criacaoFalhou = quadro ? criacaoFalhando(aqui) : null
   const salvamento = criacaoFalhou ? 'erro' : quadro && criando ? 'salvando' : (['erro', 'salvando', 'salvo'] as const).find((e) => estados.includes(e))
 
   // a confirmacao pode vir de uma tentativa automatica, sem ninguem esperando por ela
@@ -1365,10 +1387,11 @@ function PintorSegmentacaoImpl({
         return
       }
       const n = Number.parseInt(ev.key, 10)
-      if (n >= 1 && n <= 9 && listadas[n - 1]) {
+      const daTecla = segsRef.current.filter((s) => s.id !== POR_CRIAR)[n - 1]
+      if (n >= 1 && n <= 9 && daTecla) {
         ev.preventDefault()
         ev.stopPropagation()
-        selecionar(listadas[n - 1])
+        selecionar(daTecla)
         return
       }
       const acao = acoes[tecla] ?? acoes[ev.key]
@@ -1467,6 +1490,8 @@ function PintorSegmentacaoImpl({
       await apiSeg.apagar(id)
       descartarPintura({ ...dono.current, id })
       mascaras.current.delete(id)
+      const tirada = segsRef.current.find((s) => s.id === id)
+      if (tirada) setApagada({ chave: chaveDaEstrutura(tirada.nome) }) // a secao dela muda nos outros quadros
       setTodasTc((lista) => lista.filter((s) => s.id !== id))
       folhasCor.current.delete(id)
       desfazer.current.delete(id)
@@ -1598,7 +1623,7 @@ function PintorSegmentacaoImpl({
               // eslint-disable-next-line @next/next/no-img-element
               <img key={u} src={u} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full select-none" draggable={false} />
             ))}
-            {Object.entries(secoes).map(([chave, u]) => !ocultas.includes(chave) && (
+            {Object.entries(secoes).map(([chave, u]) => !ocultas.includes(chave) && gruposTc.some((g) => g.chave === chave) && (
               // eslint-disable-next-line @next/next/no-img-element
               <img key={chave} src={u} alt="" aria-hidden="true" data-secao={chave} className="pointer-events-none absolute inset-0 h-full w-full select-none" draggable={false} />
             ))}
@@ -1751,9 +1776,9 @@ function PintorSegmentacaoImpl({
           <div role="group" aria-label={t('salvamento.titulo')} aria-live="polite" className={`absolute ${quadro ? 'bottom-2 left-2' : 'right-2 top-2'} z-10 flex items-center gap-2 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${COR_DO_SALVAMENTO[salvamento]}`}>
             <span>
               {salvamento === 'salvo' ? t('salvamento.salvoAs', { hora: ultimoSalvamento(doExame) ?? new Date() })
-                : t(salvamento === 'erro' && (criacaoFalhou || vaiTentarSozinho(doExame)) ? 'salvamento.insistindo' : `salvamento.${salvamento}`)}
+                : t(salvamento === 'erro' && (criacaoFalhou ? criacaoFalhou === 'insistindo' : vaiTentarSozinho(doExame)) ? 'salvamento.insistindo' : `salvamento.${salvamento}`)}
             </span>
-            {salvamento === 'erro' && !criacaoFalhou && <button type="button" onClick={() => void tentarDeNovo()} className="underline">{t('pendente.tentar')}</button>}
+            {salvamento === 'erro' && <button type="button" onClick={() => void tentarDeNovo(true)} className="underline">{t('pendente.tentar')}</button>}
           </div>
         )}
         {!ativo && !carregando && !criando && src && noComando && !medindo && (

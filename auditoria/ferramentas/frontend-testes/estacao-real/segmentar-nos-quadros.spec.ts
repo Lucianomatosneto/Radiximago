@@ -162,6 +162,34 @@ test('RDX-040: pintar nos três planos, sem sair dos quadros, com o mesmo corte,
   expect(guardadas).toHaveLength(3)
 })
 
+test('RDX-040: nos cantos do exame, a pintura cai exatamente na marca pintada', async ({ page }) => {
+  // as duas marcas ficam em cantos opostos: imagem espelhada ou de cabeca para baixo nao passa
+  const guardadas = await abrirEstacao(page)
+  await page.locator('[data-modo="segmentar"]').click()
+  await page.getByRole('button', { name: /^\+ Criar/ }).click()
+  await page.getByRole('slider', { name: /Tamanho do pincel/ }).fill('14')
+  for (const [p, corte, x, y] of [
+    ['sagital', 25, 24.5, 75.5], ['sagital', 97, 96.5, 3.5],
+    ['coronal', 25, 24.5, 75.5], ['coronal', 97, 96.5, 3.5],
+    ['axial', 5, 24.5, 24.5], ['axial', 77, 96.5, 96.5],
+  ] as const) {
+    await irParaCorte(page, p, corte)
+    await pronto(page, p, corte)
+    await expect.poll(() => medir(page, p, 'marca')).not.toBeNull()
+    await expect(page.getByText('Carregando este corte')).toHaveCount(0)
+    const [e, q] = [(await medir(page, p, 'marca'))!, (await page.locator(`[data-plano="${p}"] canvas`).first().boundingBox())!]
+    const daqui = () => guardadas.find((s) => s.plano === p && s.corte === corte - 1)
+    // o corte pode ainda estar chegando: o clique antes da hora so avisa
+    await expect.poll(async () => {
+      if (!daqui()) await page.mouse.click(q.x + e.x, q.y + e.y)
+      return Boolean(daqui())
+    }, { message: `${p} ${corte} chegou ao servidor`, intervals: [500] }).toBe(true)
+    const m = await pintado(page, daqui()!.mascara)
+    expect(Math.abs(m.x - x), `${p} ${corte}: coluna ${m.x}`).toBeLessThanOrEqual(0.5)
+    expect(Math.abs(m.y - y), `${p} ${corte}: linha ${m.y}`).toBeLessThanOrEqual(0.5)
+  }
+})
+
 test('RDX-040: o clique esquerdo é do pincel; botão direito, linhas e quadro inclinado', async ({ page }) => {
   const guardadas = await abrirEstacao(page)
   await irParaCorte(page, 'axial', CORTE_DA_ESFERA)

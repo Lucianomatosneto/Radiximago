@@ -1386,9 +1386,9 @@ describe('criar já com a pintura', () => {
   it('a resposta se perdeu no caminho: acha a que já foi criada, e não cria outra', async () => {
     sessao(3)
     const criar = vi.fn().mockRejectedValue(falha())
-    const fim = criarComTraco(lugar, 3, criar, async () => nova)
+    const fim = criarComTraco(lugar, { usuario: 3, nome: 'Dente', mascara: () => VAZIA, criar: criar, procurar: async () => nova })
     await vi.advanceTimersByTimeAsync(0)
-    expect(criacaoFalhando(lugar)).toBe(true)
+    expect(criacaoFalhando(lugar)).toBe('insistindo')
     expect(criandoEstrutura(lugar)).toBe(true) // continua, mesmo que o corte seja fechado
     const saida = new Event('beforeunload', { cancelable: true })
     window.dispatchEvent(saida)
@@ -1396,17 +1396,17 @@ describe('criar já com a pintura', () => {
     await vi.advanceTimersByTimeAsync(5000)
     await expect(fim).resolves.toBe(nova)
     expect(criar).toHaveBeenCalledTimes(1)
-    expect(criacaoFalhando(lugar)).toBe(false)
+    expect(criacaoFalhando(lugar)).toBeNull()
   })
 
   it('sessão vencida: espera a mesma pessoa voltar; com outra pessoa, não grava', async () => {
     sessao(3)
     const criar = vi.fn().mockRejectedValueOnce(falha(401)).mockResolvedValue(nova)
-    const fim = criarComTraco(lugar, 3, criar, async () => undefined)
+    const fim = criarComTraco(lugar, { usuario: 3, nome: 'Dente', mascara: () => VAZIA, criar: criar, procurar: async () => undefined })
     await vi.advanceTimersByTimeAsync(5000)
     await expect(fim).resolves.toBe(nova)
     const deOutra = vi.fn().mockRejectedValue(falha(503))
-    const outra = expect(criarComTraco(lugar, 3, deOutra, async () => undefined)).rejects.toThrow('outra pessoa')
+    const outra = expect(criarComTraco(lugar, { usuario: 3, nome: 'Dente', mascara: () => VAZIA, criar: deOutra, procurar: async () => undefined })).rejects.toThrow('desistiu')
     await vi.advanceTimersByTimeAsync(0)
     sessao(4)
     await vi.advanceTimersByTimeAsync(5000)
@@ -1416,7 +1416,7 @@ describe('criar já com a pintura', () => {
 
   it('recusa do servidor não é repetida', async () => {
     const criar = vi.fn().mockRejectedValue(falha(422))
-    await expect(criarComTraco(lugar, 3, criar, async () => undefined)).rejects.toThrow('falhou')
+    await expect(criarComTraco(lugar, { usuario: 3, nome: 'Dente', mascara: () => VAZIA, criar: criar, procurar: async () => undefined })).rejects.toThrow('falhou')
     expect(criar).toHaveBeenCalledTimes(1)
   })
 })

@@ -27,6 +27,8 @@ export interface ValoresComuns {
   todasTc: Segmentacao[]
   conflitos: (PinturaGuardada & { nome: string })[]
   estrutura: EstruturaEscolhida | null
+  /** a ultima estrutura que perdeu um corte: a secao dela e pedida de novo */
+  apagada: { chave: string } | null
 }
 type Novo<V> = V | ((atual: V) => V)
 export interface Comum {

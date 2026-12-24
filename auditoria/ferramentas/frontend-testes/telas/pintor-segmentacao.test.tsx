@@ -28,6 +28,7 @@ import { esquecerPendentesDaMemoria } from '../../../../frontend/src/lib/pintura
 import { useComumDaPintura } from '../../../../frontend/src/lib/pinturaNoQuadro'
 import type { Encaixe } from '../../../../frontend/src/lib/estacao/cena'
 import { useState } from 'react'
+import AvisoPinturaPendente from '../../../../frontend/src/components/AvisoPinturaPendente'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
 // a janela 3D (vtk.js/WebGL) tem teste proprio (estrutura-3d.test.tsx)
@@ -57,6 +58,8 @@ function folha(c: HTMLCanvasElement): Folha {
   }
   return f
 }
+/** o ultimo desenho com cada endereco (pixels=N), para abri-lo de novo */
+const desenhos = new Map<string, Uint8ClampedArray>()
 const pintados = (c: HTMLCanvasElement) => {
   const p = folha(c).pixels
   let n = 0
@@ -81,7 +84,7 @@ function contexto(this: HTMLCanvasElement) {
             d[o + 3] = 255
           } else if (fonte === 'data:mascara;bloco' && x < 10 && y < 10) {
             d[o + 3] = 255 // estrutura salva: um quadrado de 10 x 10 no canto
-          }
+          } else if (desenhos.get(fonte)?.[o + 3]) d[o + 3] = 255
         }
       return { data: d, width: w, height: h }
     },
@@ -161,7 +164,9 @@ beforeEach(() => {
   vi.stubGlobal('Image', ImagemFalsa)
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(contexto as never)
   vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(function (this: HTMLCanvasElement) {
-    return `data:image/png;pixels=${pintados(this)}`
+    const endereco = `data:image/png;pixels=${pintados(this)}`
+    desenhos.set(endereco, new Uint8ClampedArray(folha(this).pixels))
+    return endereco
   })
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400)
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200)
@@ -1043,16 +1048,19 @@ describe('nos quadros da Estação', () => {
   const ocupado = { current: false }
   const pegarPincel = vi.fn()
 
-  function DoisQuadros({ encaixe = ESPELHADA, pincel = true }: { encaixe?: Encaixe | null; pincel?: boolean }) {
+  function DoisQuadros({ encaixe = ESPELHADA, pincel = true, reslice = false }: { encaixe?: Encaixe | null; pincel?: boolean; reslice?: boolean }) {
     const comum = useComumDaPintura()
     const [painel, setPainel] = useState<HTMLElement | null>(null)
     const [noComando, setNoComando] = useState<'axial' | 'sagital'>('axial')
+    const [corte, setCorte] = useState(35)
     return (
       <>
         <div data-testid="painel" ref={setPainel} />
+        <AvisoPinturaPendente />
         <button type="button" onClick={() => setNoComando('sagital')}>usar o sagital</button>
+        <button type="button" onClick={() => setCorte((c) => (c === 35 ? 36 : 35))}>outro corte</button>
         {(['axial', 'sagital'] as const).map((plano) => (
-          <PintorSegmentacao key={plano} pessoal curationId={1} dentesFicha={[]} urlImagem={`http://api.teste/reconstrucao/55/plano.png?plano=${plano}&indice=35`} corteTc={{ plano, corte: 35 }}
+          <PintorSegmentacao key={`${plano}:${corte}`} mostrarReslice={reslice} pessoal curationId={1} dentesFicha={[]} urlImagem={`http://api.teste/reconstrucao/55/plano.png?plano=${plano}&indice=${corte}`} corteTc={{ plano, corte }}
             medindo={!pincel} aoEscolherFerramenta={pegarPincel}
             quadro={{ encaixe, painel: noComando === plano ? painel : null, comum, temTeclado: () => true, ocupado, mover, zoom }} />
         ))}
@@ -1201,5 +1209,99 @@ describe('nos quadros da Estação', () => {
     cleanup()
     await montarQuadros([], {}, { pincel: false })
     expect((camadaDo('axial').parentElement as HTMLElement).className).toContain('pointer-events-none')
+  })
+
+  /** a resposta da criacao so chega quando `soltar` for chamada */
+  function segurarCriacao() {
+    let soltar = () => {}
+    const espera = new Promise<void>((ok) => { soltar = ok })
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      const r = await direto(url, init)
+      if (init?.method === 'POST') await espera
+      return r
+    }))
+    return () => act(async () => { soltar(); await new Promise((ok) => setTimeout(ok, 50)) })
+  }
+  const avisaAoSair = () => { const ev = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(ev); return ev.defaultPrevented }
+
+  it('outra estrutura escolhida enquanto a primeira nasce: o traço não vai para a primeira', async () => {
+    const { s } = await montarQuadros()
+    const soltar = segurarCriacao()
+    criar() // Dente
+    tracar('axial', [[50, 20], [55, 20]])
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+    fireEvent.click(screen.getByText('usar o sagital'))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Tipo de estrutura' }), { target: { value: 'lesao' } })
+    criar()
+    expect(screen.getByText('Pintando: Lesão')).toBeTruthy()
+    tracar('axial', [[80, 40], [90, 40]])
+    expect(screen.getByText(/Aguarde um instante para pintar/)).toBeTruthy()
+    await soltar()
+    expect(s.alteracoes()).toHaveLength(1)
+    await waitFor(() => { tracar('axial', [[80, 40], [90, 40]]); expect(s.alteracoes()).toHaveLength(2) })
+    expect(s.alteracoes()[1]).toMatchObject({ metodo: 'POST', corpo: { nome: 'Lesão', plano: 'axial' } })
+  })
+
+  it('conflito respondido no painel de outro quadro: a pintura recuperada aparece e não é apagada', async () => {
+    let atual = { ...SEG, plano: 'axial', corte: 35, mascara: 'data:outra', atualizado_em: '2026-12-24T01:00:00' }
+    localStorage.setItem('radix-pintura-pendente:3:pessoal:1:7:abc', JSON.stringify({ usuario: 3, ficha: 1, camada: 'pessoal', id: 7, mascara: 'data:mascara;bloco', enviada: null, confirmada: 'data:mascara;bloco', quando: Date.now() - 1000 }))
+    const { s } = await montarQuadros([], {
+      'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens: [atual] } }),
+      'PATCH /segmentacoes-pessoais/*': (p) => { atual = { ...atual, ...(p.corpo as object), atualizado_em: '2026-12-24T02:00:00' }; return { corpo: atual } },
+    })
+    fireEvent.click(screen.getByText('usar o sagital'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Usar a pintura guardada' }))
+    await waitFor(() => expect(pintados(document.querySelector('[data-camada-pintura="axial"] canvas') as HTMLCanvasElement)).toBe(100))
+    fireEvent.click(await screen.findByRole('button', { name: 'Pintar Dente 36' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Varinha/ }))
+    await waitFor(() => { tracar('axial', [[25, 15]]); expect(s.alteracoes().length).toBeGreaterThan(1) })
+    expect((s.alteracoes().at(-1)!.corpo as { mascara: string }).mascara).toBe('data:image/png;pixels=500') // 100 recuperados + 400 do dente
+  })
+
+  it('1º traço recusado pelo servidor: avisa em qualquer quadro ou corte, guarda o desenho e dá para tentar de novo', async () => {
+    let recusar = true
+    const { s } = await montarQuadros([], { 'POST /segmentacoes-pessoais/ficha/1': (p) => (recusar ? { status: 422, corpo: { detail: 'Limite de 400 cortes.' } } : { corpo: { ...SEG, id: 95, ...(p.corpo as object) } }) })
+    const soltar = segurarCriacao()
+    criar()
+    fireEvent.click(screen.getByText('usar o sagital'))
+    tracar('axial', [[50, 20], [55, 20]])
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+    fireEvent.click(screen.getByText('outro corte')) // a recusa chega com o corte fechado
+    await soltar()
+    expect((await screen.findByRole('alert', { name: 'Pintura não salva' })).textContent).toContain('Limite de 400 cortes.')
+    expect(avisaAoSair()).toBe(true)
+    // de volta ao corte, o desenho esta la
+    fireEvent.click(screen.getByText('outro corte'))
+    const enviados = Number((s.alteracoes()[0].corpo as { mascara: string }).mascara.split('pixels=')[1])
+    await waitFor(() => expect(pintados(document.querySelector('[data-camada-pintura="axial"] canvas') as HTMLCanvasElement)).toBe(enviados))
+    recusar = false
+    fireEvent.click(within(screen.getByRole('alert', { name: 'Pintura não salva' })).getByRole('button', { name: 'Tentar de novo' }))
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(2))
+    expect(s.alteracoes()[1].corpo).toEqual(s.alteracoes()[0].corpo)
+    await waitFor(() => expect(screen.queryByRole('alert', { name: 'Pintura não salva' })).toBeNull())
+    expect(avisaAoSair()).toBe(false)
+  })
+
+  it('recusado e a pessoa desiste: o aviso sai e o desenho também', async () => {
+    const { s } = await montarQuadros([], { 'POST /segmentacoes-pessoais/ficha/1': { status: 422, corpo: { detail: 'Limite.' } } })
+    criar()
+    tracar('axial', [[50, 20], [55, 20]])
+    const aviso = await screen.findByRole('alert', { name: 'Pintura não salva' })
+    expect(s.alteracoes()).toHaveLength(1)
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Descartar' }))
+    fireEvent.click(within(aviso).getAllByRole('button', { name: 'Descartar' })[0])
+    await waitFor(() => expect(screen.queryByRole('alert', { name: 'Pintura não salva' })).toBeNull())
+    await waitFor(() => expect(pintados(document.querySelector('[data-camada-pintura="axial"] canvas') as HTMLCanvasElement)).toBe(0))
+    expect(avisaAoSair()).toBe(false)
+  })
+
+  it('apagar a estrutura tira a seção dela dos dois quadros', async () => {
+    let itens: unknown[] = [{ ...SEG, plano: 'axial', corte: 35 }]
+    await montarQuadros([], { 'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens } }), 'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {} }, 'DELETE /segmentacoes-pessoais/*': () => { itens = []; return { status: 204 } } }, { reslice: true })
+    await waitFor(() => expect(document.querySelectorAll('[data-secao]')).toHaveLength(2), { timeout: 4000 })
+    fireEvent.click(screen.getByRole('button', { name: 'Apagar estrutura' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Apagar\?|Confirmar/ }))
+    await waitFor(() => expect(document.querySelectorAll('[data-secao]')).toHaveLength(0))
   })
 })
