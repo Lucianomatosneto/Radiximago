@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-027",
     "RDX-029"
@@ -14,12 +14,12 @@
     "um dente em ate 60 s e Dice de 0,90 ou mais no exame sintetico"
   ],
   "responsavel": "Rodada Radix 2026-12-24 06h",
-  "reservada_em": "2026-12-24T09:41:32+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "avaliar dividir antes de comecar. Partida: growCut em pinturaAlgoritmos.ts, sementesEmSegundoPlano.ts, PinturaNosQuadros.tsx, pinturaNoQuadro.ts. Bancada local: PLAYWRIGHT_CHROME_DO_SISTEMA com o Chromium de /opt/pw-browsers, e pip install pydicom numpy Pillow; no GitHub leva 30 a 45 min (RDX-094). O visualizador abre em tela cheia: nao usar setViewportSize nesse caminho",
+  "proxima_acao": "rodar suites completas, abrir o PR e pedir revisao",
   "historico": [
     {
       "quando": "2026-12-22T20:02:46+00:00",
@@ -45,6 +45,11 @@
       "quando": "2026-12-24T09:41:32+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-24T09:59:46+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "em_testes: Servidor, conta e telas prontos no ramo workstation/rdx-042-semente-3d; bancada real passou (Dice 1,000 na esfera)"
     }
   ]
 }
