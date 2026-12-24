@@ -60,7 +60,7 @@ services:
   radix-orthanc:
     # Versao fixada pelo resumo (digest) da imagem em uso em 12/11/2026 (auditoria M-03).
     # Para atualizar de proposito: docker pull orthancteam/orthanc:latest, testar e trocar o digest.
-    image: orthancteam/orthanc@sha256:25738bcd515926ac8d33cacf09729a410a32c0a65d6cb8e61bd86fce81a4cd30
+    image: orthancteam/orthanc@sha256:50c85939a9b4f5755d09f298e54cba420ec208cd21a5d95e1cb8adc76f181d86
     container_name: radix-orthanc
     logging: *registros
     restart: unless-stopped
