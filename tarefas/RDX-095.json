@@ -1,0 +1,29 @@
+{
+  "id": "RDX-095",
+  "titulo": "Nova tela: ajustes menores das revisoes",
+  "descricao": "Achados dos PRs 689 e 690. Atalho de medir com canal ou panoramica sendo marcados deixa a marcacao ligada com o botao de parar escondido; abrir a Ficha nao larga a regua; atalho com o painel fechado nao abre o painel; frances: UH e aire; teste do guia, da apresentacao e do exercicio com painel recolhido; quadros muito estreitos em 390 px.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-039"
+  ],
+  "criterios": [
+    "cada item corrigido com teste ou justificado"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T04:26:01+00:00",
+      "quem": "Rodada Radix 2026-12-23 23h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
