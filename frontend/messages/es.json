@@ -5101,6 +5101,40 @@
       "texto": "La tarjeta de video dejó de dibujar y la imagen desapareció. Las medidas se conservan; el canal, el implante y la curva de la arcada deben rehacerse.",
       "botao": "Recargar imagen"
     },
+    "modos": {
+      "rotulo": "Modos de trabajo",
+      "trocar": "Nueva pantalla",
+      "trocarDica": "Probar la nueva pantalla, con la imagen más grande y seis modos. No se pierde nada de lo que está abierto.",
+      "voltarDica": "Volver a la pantalla anterior. No se pierde nada de lo que está abierto.",
+      "ficha": "Ficha",
+      "semFicha": "Este examen se abrió sin ficha. Para pintar y ver estructuras, abra el examen desde la búsqueda o la curaduría.",
+      "naoCalibradoDica": "La escala de este examen aún no fue verificada. Los valores en milímetros son aproximados.",
+      "situacao": "{plano} · corte {n}/{total} · zoom {zoom}%",
+      "ver": {
+        "nome": "Ver",
+        "dica": "Elegir la serie y ajustar brillo, espesor, ángulo y 3D"
+      },
+      "medir": {
+        "nome": "Medir",
+        "dica": "Medidas, calibración, densidad, áreas y perfil"
+      },
+      "reconstruir": {
+        "nome": "Reconstruir",
+        "dica": "Generar series, panorámica y la carpeta del examen"
+      },
+      "segmentar": {
+        "nome": "Segmentar",
+        "dica": "Pintar estructuras, ver el volumen y exportar STL"
+      },
+      "planejar": {
+        "nome": "Planificar",
+        "dica": "Implante, canal mandibular y holguras (uso educativo)"
+      },
+      "ensinar": {
+        "nome": "Enseñar",
+        "dica": "Clase, desafío, mejores momentos y video"
+      }
+    },
     "versaoDica": "Versión publicada y si la Pintura está disponible",
     "versaoDesconhecida": "versión no informada",
     "medidasSalvas": {

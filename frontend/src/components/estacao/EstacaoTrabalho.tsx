@@ -23,7 +23,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Clapperboard,
   ArrowLeft, ArrowUpRight, Camera, LogOut, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, Columns3, Contrast, Crosshair, Expand, Keyboard, LayoutGrid,
   LayoutPanelLeft, Maximize2, Minimize2, Move, PanelRightClose, PanelRightOpen, RotateCcw, Ruler, Scan, Shrink, Square,
-  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, Undo2, Redo2, Wand2, Activity, SquareStack, Rotate3d, Scissors, Spline, FolderOpen, Star, GraduationCap, Bone, Shapes, FileText, Download, X, PanelTopOpen, Eye, EyeOff, Play, Pause, Paintbrush, type LucideIcon,
+  SquareDashed, Target, Trash, TriangleRight, ZoomIn, ZoomOut, Layers, FolderPlus, HelpCircle, RotateCw, SunMedium, Box, Undo2, Redo2, Wand2, Activity, LayoutDashboard, SquareStack, Rotate3d, Scissors, Spline, FolderOpen, Star, GraduationCap, Bone, Shapes, FileText, Download, X, PanelTopOpen, Eye, EyeOff, Play, Pause, Paintbrush, type LucideIcon,
 } from 'lucide-react'
 import { useConfirmacao } from '../useConfirmacao'
 import { Pilula, Secao } from './partes'
@@ -50,6 +50,8 @@ import {
 } from '../../lib/estacao/inicioFim'
 import PainelPanoramica from './PainelPanoramica'
 import CalibrarMedidas from './CalibrarMedidas'
+import { AvisosDoAlto, BarraDosModos, SecoesDoModo } from './NovaTela'
+import { GRUPOS_DO_MODO, gravarNovaTela, lerNovaTela, modoDoGrupo, type ChaveGrupo, type Modo } from '../../lib/estacao/modos'
 import MedidasSalvas, { AvisoDasMedidas } from './MedidasSalvas'
 import { LIMITES, MAX_PONTOS, caminhoSuave, escalaTelaPorMm, faixasLaterais, larguraArrastada, limitar, meioDaCurva, type Parametro, type PontoArcada } from '../../lib/estacao/arcada'
 import { PREDEFINICOES_3D, SEM_RECORTE, VISTAS_3D, type ModoRecorte, type Predefinicao3d, type Recorte } from '../../lib/estacao/transferencia'
@@ -306,7 +308,7 @@ function CamadaMarcacao({ marcacao, centro, naTela, rotulo }: { marcacao: Marcac
  *  da direita vira um icone com o nome embaixo e a descricao ao passar o
  *  mouse; so a secao escolhida aparece. As outras continuam montadas
  *  (escondidas): uma aula em apresentacao ou uma marcacao nao se perde. */
-const GRUPOS_PAINEL = [
+const GRUPOS_PAINEL: readonly { chave: ChaveGrupo; icone: LucideIcon }[] = [
   { chave: 'protocolos', icone: Wand2 },
   { chave: 'serie', icone: Layers },
   { chave: 'janela', icone: Contrast },
@@ -323,8 +325,7 @@ const GRUPOS_PAINEL = [
   { chave: 'planejamento', icone: Bone },
   { chave: 'estruturas', icone: Shapes },
   { chave: 'ficha', icone: FileText },
-] as const
-type ChaveGrupo = (typeof GRUPOS_PAINEL)[number]['chave']
+]
 
 // A2 (11/12/2026, pedido do Luciano): cores LEVES por ícone, agrupadas por
 // função (visualização = azul/ciano, medidas = âmbar, saída = rosa, pastas =
@@ -510,6 +511,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [ferramenta, setFerramenta] = useState<NomeFerramenta>('linhas')
   const [painel, setPainel] = useState(true)
   const [telaCheia, setTelaCheia] = useState(false)
+  // RDX-038: a arrumacao nova usa os MESMOS quadros, painel e estados desta tela;
+  // por isso ligar ou desligar com o exame aberto nao perde nada
+  const [novaTela, setNovaTela] = useState(lerNovaTela)
   const [info, setInfo] = useState<Partial<Record<Plano, InfoQuadro>>>({})
   // MODO CINE (16/12/2026): passa os cortes de um plano automaticamente ("play").
   // Um plano por vez; null = parado. O timer chama avancarCineCorte (com loop).
@@ -552,6 +556,24 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [salvarComoAberto, setSalvarComoAberto] = useState(false)
   const [salvandoComo, setSalvandoComo] = useState(false)
   const gruposVisiveis = GRUPOS_PAINEL.filter((g) => (g.chave !== 'ficha' || Boolean(painelFicha)) && (g.chave !== 'estruturas' || curationId !== undefined))
+  // nova tela: cada modo volta na secao em que a pessoa o deixou
+  const modoAtual = modoDoGrupo(grupoPainel)
+  const secaoDoModo = useRef<Partial<Record<Modo, ChaveGrupo>>>({})
+  if (modoAtual) secaoDoModo.current[modoAtual] = grupoPainel
+  function escolherModo(m: Modo) {
+    setGrupoPainel(secaoDoModo.current[m] ?? GRUPOS_DO_MODO[m][0])
+    setPainel(true)
+  }
+  function trocarDeTela() {
+    gravarNovaTela(!novaTela)
+    setNovaTela(!novaTela)
+    // sem ficha, a tela anterior nao tem o icone Estruturas
+    if (novaTela && !gruposVisiveis.some((g) => g.chave === grupoPainel)) setGrupoPainel('protocolos')
+  }
+  function alternarFicha() {
+    setPainel(!(painel && grupoPainel === 'ficha'))
+    setGrupoPainel('ficha')
+  }
   // planejamento educacional (Onda 3, itens 5 e 7): canal e implante virtual
   const [plan, setPlan] = useState<Omit<EstadoPlanejamento, 'folga'>>({
     canal: [], marcandoCanal: false, implante: null, diametroMm: 4.1, comprimentoMm: 10, margemMm: MARGEM_PADRAO_MM,
@@ -743,7 +765,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   useEffect(() => {
     const id = requestAnimationFrame(() => cena.current?.redimensionar())
     return () => cancelAnimationFrame(id)
-  }, [layout, ativo, painel, telaCheia])
+  }, [layout, ativo, painel, telaCheia, novaTela])
 
   useEffect(() => {
     // so conta a tela cheia DA ESTACAO (a tela de fora pode ter a dela - BUG-08)
@@ -1347,6 +1369,41 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
 
   const grade = useMemo(() => areas(layout, ativo), [layout, ativo])
   const serieAtual = series.find((s) => s.uid === serie)
+  const quadroAtivo = info[ativo]
+
+  const botoesDeLayout = (
+    <div role="group" aria-label={t('layouts')} className={`flex shrink-0 items-center gap-1 ${novaTela ? '' : 'mx-auto rounded-xl border border-white/10 bg-black/20 p-1'}`}>
+      {LAYOUTS.map(({ chave, icone: Icone, tecla }) => (
+        <button
+          key={chave}
+          type="button"
+          onClick={() => setLayout(chave)}
+          aria-pressed={layout === chave}
+          aria-label={`${t(`layout.${chave}`)} (${tecla})`}
+          title={`${t(`layout.${chave}`)} (${tecla})`}
+          className={`flex ${novaTela ? 'h-7' : 'h-8'} w-9 items-center justify-center rounded-lg transition ${layout === chave ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}
+        >
+          <Icone aria-hidden="true" className="h-4 w-4" />
+        </button>
+      ))}
+    </div>
+  )
+  // apagado fora do plano Workstation
+  const botaoPintura = temPintura && (
+    <button
+      type="button"
+      aria-pressed={modoPintura}
+      onClick={() => (podeWorkstation ? alternarPintura() : avisarPlano('Workstation'))}
+      aria-label={t('pinturaDica')}
+      title={t('pinturaDica')}
+      className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${FOCO} ${
+        modoPintura ? 'border-brand bg-brand text-white shadow-sm' : 'border-brand/60 text-brand-100 hover:bg-brand/15'
+      } ${podeWorkstation ? '' : BOTAO_APAGADO}`}
+    >
+      <Paintbrush aria-hidden="true" className="h-4 w-4" />
+      <span className="hidden sm:inline">{t('pintura')}</span>
+    </button>
+  )
   const numero = (v: number, casas = 2) => v.toFixed(casas).replace('.', locale === 'en' ? '.' : ',')
 
   return (
@@ -1354,7 +1411,10 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       ref={raiz}
       data-estacao
       data-embutida={embutida ? '' : undefined}
-      className={`tela-estacao ${embutida ? 'relative isolate z-0 h-full w-full rounded-2xl' : 'fixed inset-0 z-50'} grid select-none grid-cols-[60px_minmax(0,1fr)_auto] grid-rows-[52px_minmax(0,1fr)_30px] gap-2 p-2 text-slate-200`}
+      data-nova-tela={novaTela ? '' : undefined}
+      className={`tela-estacao ${embutida ? 'relative isolate z-0 h-full w-full rounded-2xl' : 'fixed inset-0 z-50'} grid select-none text-slate-200 ${
+        novaTela ? 'grid-cols-[44px_minmax(0,1fr)_auto] grid-rows-[40px_34px_minmax(0,1fr)_24px] gap-1 p-1' : 'grid-cols-[60px_minmax(0,1fr)_auto] grid-rows-[52px_minmax(0,1fr)_30px] gap-2 p-2'
+      }`}
       style={{
         colorScheme: 'dark',
         background: FUNDO,
@@ -1394,21 +1454,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             {serieAtual ? t('resumoSerie', { numero: serieAtual.numero ?? '—', cortes: serieAtual.cortes, modalidade: serieAtual.modalidade }) : t('carregando')}
           </p>
         </div>
-        <div role="group" aria-label={t('layouts')} className="mx-auto flex shrink-0 items-center gap-1 rounded-xl border border-white/10 bg-black/20 p-1">
-          {LAYOUTS.map(({ chave, icone: Icone, tecla }) => (
-            <button
-              key={chave}
-              type="button"
-              onClick={() => setLayout(chave)}
-              aria-pressed={layout === chave}
-              aria-label={`${t(`layout.${chave}`)} (${tecla})`}
-              title={`${t(`layout.${chave}`)} (${tecla})`}
-              className={`flex h-8 w-9 items-center justify-center rounded-lg transition ${layout === chave ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}
-            >
-              <Icone aria-hidden="true" className="h-4 w-4" />
-            </button>
-          ))}
-        </div>
+        {novaTela ? <AvisosDoAlto semCalibrar={volume?.escalaConfirmada === false} medidas={guardadas.situacao} /> : botoesDeLayout}
+        {novaTela && <span className="ml-auto" />}
         <button
           type="button"
           onClick={() => { const v = !linhasVisiveis; setLinhasVisiveis(v); cena.current?.mostrarLinhas(v) }}
@@ -1438,23 +1485,13 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             {barraAcoes}
           </div>
         )}
-        {/* 22/12/2026 (pedido do Luciano): botão PINTURA/Workstation em destaque,
-            no topo à direita, junto dos outros ícones. Apagado fora do plano. */}
-        {temPintura && (
-          <button
-            type="button"
-            aria-pressed={modoPintura}
-            onClick={() => (podeWorkstation ? alternarPintura() : avisarPlano('Workstation'))}
-            aria-label={t('pinturaDica')}
-            title={t('pinturaDica')}
-            className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${FOCO} ${
-              modoPintura ? 'border-brand bg-brand text-white shadow-sm' : 'border-brand/60 text-brand-100 hover:bg-brand/15'
-            } ${podeWorkstation ? '' : BOTAO_APAGADO}`}
-          >
-            <Paintbrush aria-hidden="true" className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('pintura')}</span>
-          </button>
-        )}
+        {/* 22/12/2026 (pedido do Luciano): PINTURA em destaque, no topo à direita.
+            Na nova tela ela fica no modo Segmentar. */}
+        {!novaTela && botaoPintura}
+        <button type="button" onClick={trocarDeTela} aria-pressed={novaTela} aria-label={t('modos.trocar')} title={t(novaTela ? 'modos.voltarDica' : 'modos.trocarDica')}
+          className={`flex h-8 w-9 shrink-0 items-center justify-center rounded-lg transition ${novaTela ? ALTERNAR_LIGADO : ALTERNAR_DESLIGADO} ${FOCO}`}>
+          <LayoutDashboard aria-hidden="true" className="h-4 w-4" />
+        </button>
         <button type="button" onClick={() => setGuia(0)} aria-label={t('guia.abrir')} title={t('guia.abrir')} className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
           <HelpCircle aria-hidden="true" className="h-4 w-4" />
         </button>
@@ -1477,9 +1514,13 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           </>
         )}
       </header>
+      {novaTela && (
+        <BarraDosModos modo={painel ? modoAtual : null} aoEscolher={escolherModo} medidas={medidas.length} layouts={botoesDeLayout}
+          ficha={painelFicha ? { aberta: painel && grupoPainel === 'ficha', alternar: alternarFicha } : null} />
+      )}
 
       {/* ------------------------------------------------ ferramentas */}
-      <nav aria-label={t('ferramentas')} className={`flex flex-col items-center gap-1 overflow-y-auto rounded-2xl py-2 ${vidro}`}>
+      <nav aria-label={t('ferramentas')} className={`flex flex-col items-center overflow-y-auto ${novaTela ? 'gap-0 rounded-xl py-1 [&_button]:h-8 [&_button]:w-9 [&_[role=group]]:gap-0' : 'gap-1 rounded-2xl py-2'} ${vidro}`}>
         {/* 22/12/2026: o botão PINTURA passou para o topo à direita (pedido do Luciano). */}
         {/* 05/12/2026: desfazer e refazer sempre a vista (antes so no painel de medidas e no Ctrl+Z) */}
         <button type="button" onClick={desfazer} disabled={!historico.desfazer} aria-label={t('desfazerDica')} title={t('desfazerDica')}
@@ -1556,7 +1597,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
 
       {/* ------------------------------------------------ quadros */}
       <main
-        className="relative grid min-h-0 min-w-0 gap-2"
+        className={`relative grid min-h-0 min-w-0 ${novaTela ? 'gap-1' : 'gap-2'}`}
         style={{ gridTemplateColumns: grade.colunas, gridTemplateRows: grade.linhas }}
         aria-label={t('quadros')}
         onDragOver={(e) => { if (e.dataTransfer.types.includes('application/x-radix-pasta')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy' } }}
@@ -1784,9 +1825,12 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       </main>
 
       {/* ------------------------------------------------ painel */}
-      {painel ? (
-        <aside aria-label={t('painel')} className={`w-[300px] min-h-0 overflow-y-auto rounded-2xl ${vidro}`}>
-          {gradeRecolhida ? (
+      {/* recolhido, fica escondido e nao desmontado: uma aula em rascunho ou em
+          apresentacao se perdia ao recolher (revisao do PR 689) */}
+      <aside hidden={!painel} aria-label={t('painel')} className={`${novaTela ? 'w-[260px] rounded-xl' : 'w-[300px] rounded-2xl'} min-h-0 overflow-y-auto ${vidro}`}>
+          {novaTela ? (
+            <SecoesDoModo grupos={modoAtual ? GRUPOS_DO_MODO[modoAtual] : []} atual={grupoPainel} aoEscolher={escolherGrupo} />
+          ) : gradeRecolhida ? (
             <button
               type="button"
               onClick={() => setGradeRecolhida(false)}
@@ -2333,6 +2377,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           <Grupo chave="estruturas" atual={grupoPainel}>
           {/* 05/12/2026 (Documento Mestre 5.3): estruturas pintadas pelo curador
               dentro do 3D, no lugar certo do volume */}
+          {novaTela && <div className="p-3 empty:hidden">{botaoPintura}</div>}
+          {novaTela && curationId === undefined && <p className="px-4 pb-3 pt-1 text-xs leading-relaxed text-slate-300">{t('modos.semFicha')}</p>}
           {curationId !== undefined && (
             <EstruturasNo3d curationId={curationId} palco={() => cena.current} volumePronto={volume?.carregado ? volume : null} podeVolumetria={podeVolumetria} />
           )}
@@ -2448,10 +2494,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           </Secao>
           </Grupo>
 
-        </aside>
-      ) : (
-        <div />
-      )}
+      </aside>
 
       {quadroConfirmacao}
 
@@ -2480,11 +2523,14 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
 
       {/* ------------------------------------------------ status */}
       <footer className={`col-span-3 flex items-center gap-4 rounded-xl px-3 font-mono text-[11px] text-slate-400 ${vidro}`}>
+        {novaTela && quadroAtivo && ativo !== 'tresD' && (
+          <span className="shrink-0 text-slate-200" data-situacao-quadro>{t('modos.situacao', { plano: t(`plano.${ativo}`), n: quadroAtivo.corte, total: quadroAtivo.total, zoom: Math.round(quadroAtivo.zoom * 100) })}</span>
+        )}
         <span className="truncate" aria-live="off">{cursor || t('cursorDica')}</span>
         <span className="hidden truncate font-sans text-[11px] text-slate-400 lg:inline" data-dica-ferramenta>
           {t(`dicaFerramenta.${ferramenta}`)}
         </span>
-        <span className="ml-auto flex items-center gap-3">
+        <span className={`ml-auto flex items-center gap-3 ${novaTela ? 'shrink-0 whitespace-nowrap' : ''}`}>
           {volume && !volume.carregado && <span role="status">{t('carregandoVolume', { pct: volume.progresso })}</span>}
           {volume?.carregado && (
             <span className={volume.reduzido ? 'text-amber-300' : 'text-brand-300'} data-qualidade={volume.reduzido ? 'reduzida' : 'total'}>
