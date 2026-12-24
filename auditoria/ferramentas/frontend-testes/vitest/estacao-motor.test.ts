@@ -20,10 +20,23 @@ const falso = vi.hoisted(() => {
     bloqueado: false,
     volumes: { aberto: { textureSets: [{}] }, semImagem: { textureSets: [] } } as Record<string, unknown>,
     ferramenta,
+    Motor: class {
+      quadros = ['axial', 'tresD']
+      perdida = false
+      destruido = false
+      derrubada = 0
+      constructor(public id: string) {}
+      gl = { canvas: new EventTarget(), isContextLost: () => this.perdida, getExtension: () => ({ loseContext: () => { this.derrubada += 1 } }) }
+      _implementation = { contextPool: { getAllContexts: () => [{ getOpenGLRenderWindow: () => ({ getCanvas: () => ({ getContext: () => this.gl }) }) }] } }
+      getViewports() { return this.quadros.map((id) => ({ id })) }
+      disableElement(id: string) { this.quadros = this.quadros.filter((q) => q !== id) }
+      destroy() { this.destruido = true }
+    },
   }
 })
 
 vi.mock('@cornerstonejs/core', () => ({
+  RenderingEngine: falso.Motor,
   init: falso.initCore,
   volumeLoader: { registerUnknownVolumeLoader: falso.registerUnknown, registerVolumeLoader: falso.registerLoader },
   cornerstoneStreamingImageVolumeLoader: () => undefined,
@@ -49,7 +62,7 @@ vi.mock('@cornerstonejs/dicom-image-loader', () => ({ default: { init: falso.ini
 vi.mock('@cornerstonejs/metadata', () => ({ registerDefaultProviders: falso.providers }))
 
 import { criarComAviso, pintorAberto, salvarPintura } from '../../../../frontend/src/lib/pinturaPendente'
-import { FERRAMENTAS, PEDIDOS_SIMULTANEOS, destruirMotor, navegadorDesenha, semAreaDeDesenho, iniciarMotor } from '../../../../frontend/src/lib/estacao/motor'
+import { FERRAMENTAS, PEDIDOS_SIMULTANEOS, MAXIMO_DE_GUARDADOS, destruirMotor, devolverMotor, navegadorDesenha, pedirMotor, semAreaDeDesenho, iniciarMotor } from '../../../../frontend/src/lib/estacao/motor'
 
 it('liga o motor uma vez, sem reduzir o volume, e registra as ferramentas', async () => {
   const a = iniciarMotor()
@@ -92,6 +105,54 @@ it('fechar o motor solta a imagem 3D guardada e a área de desenho, mesmo se o m
   destruirMotor({ destroy: () => undefined }, 'semImagem')
   destruirMotor({ destroy: () => undefined })
   expect(falso.limparTexturas).toHaveBeenCalledTimes(1)
+})
+
+// RDX-131 (com o motor de verdade: estacao-real/motor-reaproveitado.spec.ts)
+type Falso = InstanceType<typeof falso.Motor>
+const pedir = (uso: 'estacao' | 'visor2d' = 'estacao') => pedirMotor(uso) as unknown as Falso
+const devolver = (m: Falso, o?: Parameters<typeof devolverMotor>[2], uso: 'estacao' | 'visor2d' = 'estacao') => devolverMotor(m as never, uso, o)
+it('RDX-131: o motor devolvido sai vazio, não derruba a área e serve à próxima tela do mesmo uso', () => {
+  falso.limparTexturas.mockClear()
+  const a = pedir()
+  devolver(a, { volumeId: 'aberto' })
+  expect([a.quadros, a.destruido, a.derrubada]).toEqual([[], false, 0])
+  expect(falso.limparTexturas).toHaveBeenCalledTimes(1) // a imagem 3D sai da placa
+  const visor = pedir('visor2d')
+  expect(visor).not.toBe(a) // cada uso com o seu
+  expect(pedir()).toBe(a)
+  expect(pedir()).not.toBe(a) // um motor, uma tela de cada vez
+  devolver(visor, undefined, 'visor2d')
+  expect(pedir('visor2d')).toBe(visor)
+})
+it('RDX-131: motor cuja placa parou não volta: nem devolvido, nem esperando', () => {
+  const [a, b] = [pedir(), pedir()]
+  a.perdida = true
+  devolver(a)
+  expect(a.destruido).toBe(true)
+  devolver(b)
+  b.perdida = true
+  const novo = pedir()
+  expect(novo).not.toBe(b)
+  expect(b.destruido).toBe(true)
+  expect(a.derrubada + b.derrubada).toBe(0) // ja estavam perdidas
+})
+it('RDX-131: com um volume ainda sendo posto nos quadros, o motor só volta a ser usado depois', async () => {
+  const a = pedir()
+  let terminou!: () => void
+  devolver(a, { terminar: new Promise<void>((ok) => { terminou = ok }) })
+  expect(a.quadros).toEqual([]) // esvaziado na hora: os elementos da tela ja sao de outra cena
+  const b = pedir()
+  expect(b).not.toBe(a)
+  terminou()
+  await Promise.resolve()
+  await Promise.resolve()
+  expect(pedir()).toBe(a)
+})
+it('RDX-131: guarda poucos: depois de uma grade com muitas imagens, os que sobram são fechados de vez', () => {
+  const todos = Array.from({ length: MAXIMO_DE_GUARDADOS + 3 }, () => pedir('visor2d'))
+  todos.forEach((m) => devolver(m, undefined, 'visor2d'))
+  expect(todos.map((m) => m.destruido)).toEqual(todos.map((_, i) => i < 3))
+  expect(todos.map((m) => m.derrubada)).toEqual(todos.map((_, i) => (i < 3 ? 1 : 0)))
 })
 
 // RDX-103 (com o motor de verdade: estacao-real/reabrir.spec.ts)

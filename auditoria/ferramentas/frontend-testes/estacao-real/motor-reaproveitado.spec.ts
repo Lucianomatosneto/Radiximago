@@ -84,12 +84,15 @@ test('10 reaberturas entre a Estação e o Visualizador: as mesmas áreas de des
   }
   console.table(naEstacao)
   console.table(fora)
-  const [segunda, ultima] = [naEstacao[1], naEstacao[10]]
-  expect(ultima.derrubadas, 'áreas derrubadas de propósito').toBe(0)
-  expect(ultima.criadas, 'áreas pedidas ao navegador').toBe(segunda.criadas)
-  expect(ultima.vivas).toBe(segunda.vivas)
-  expect(ultima.volumesMB).toBeLessThanOrEqual(segunda.volumesMB)
-  expect(ultima.texturas).toBeLessThanOrEqual(segunda.texturas + 2)
-  expect(fora[10].volumesMB, 'o volume continuou na placa fora da Estação').toBeLessThan(1)
-  expect(ultima.programas - segunda.programas, 'programas compilados de novo').toBeLessThanOrEqual(2)
+  // a biblioteca testa a placa uma vez ao ligar, com a propria area: por isso conta-se a diferenca
+  const [primeira, ultima] = [naEstacao[0], naEstacao[10]]
+  expect(ultima.derrubadas - primeira.derrubadas, 'áreas derrubadas nas 10 voltas').toBe(0)
+  expect(ultima.criadas - primeira.criadas, 'áreas pedidas ao navegador nas 10 voltas').toBe(0)
+  expect(ultima.vivas).toBe(primeira.vivas)
+  // eram 32; sobra um ou outro, quando o 3D muda de detalhe num momento diferente
+  expect(ultima.programas - primeira.programas, 'programas compilados de novo').toBeLessThanOrEqual(4)
+  expect(ultima.volumesMB).toBeLessThanOrEqual(primeira.volumesMB)
+  expect(fora[10].volumesMB, 'o volume continuou na placa fora da Estação').toBeLessThan(0.1)
+  // ficam 2 por quadro da Estacao, de ate 4 KB, que a biblioteca nao deixa soltar; as tabelas de cor saem
+  expect((ultima.texturas - primeira.texturas) / 10, 'texturas que sobram por volta').toBeLessThan(10)
 })
