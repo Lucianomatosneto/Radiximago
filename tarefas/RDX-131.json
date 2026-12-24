@@ -1,0 +1,29 @@
+{
+  "id": "RDX-131",
+  "titulo": "Reabrir a tomografia ainda derruba o WebGL na v198: um motor unico, sem perda forcada",
+  "descricao": "Relatorio do Luciano de 24/12 (16h10 a 19h39), v198 (2a7b14c3), curador, Intel Iris Xe. 5 de 5 reaberturas pretas, sem recarregar. Quedas reais: reaberturas 1 (16:10:36, erro ao compilar o shader do volume e context lost) e 2 (16:15:01); 3 a 5 ja com o Chrome bloqueando; as 16:20 WebGL desligado (GL_RENDERER = Disabled), e assim seguia as 19:39. RDX-103 (PR 696) nao resolveu. Conferido no codigo: destruirMotor e navegadorDesenha (motor.ts) forcam a perda com WEBGL_lose_context a cada fechamento. O PR 708 (na 199, nao publicada) deixa o 3D leve, mas MANTEM a perda forcada e so tira a mensagem do console: ausencia de 'context lost' no console deixou de ser prova. Hipoteses separadas, nenhuma confirmada: peso do 3D/compilacao do shader; perdas forcadas; soltar e criar areas em seguida. Investigar reaproveitar um unico motor entre Estacao, Visualizador e Pintura. Contar criacoes e perdas de contexto no teste, inclusive as propositais. Ver o resultado do teste da 199 no computador dele, se ja houver.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "10 reaberturas seguidas, sem recarregar, mostram os 3 planos e o 3D na bancada, com o numero de areas WebGL criadas e perdidas medido e sem crescer",
+    "nenhuma perda forcada de area no caminho Estacao, Visualizador, Estacao, ou justificativa medida para mante-la",
+    "so declarar resolvido depois do teste no computador do Luciano"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T22:42:44+00:00",
+      "quem": "Acompanhamento com o Luciano 24/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
