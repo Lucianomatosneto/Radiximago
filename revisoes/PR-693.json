@@ -26,5 +26,31 @@
       "Menor, so pela leitura: o envio do lote nao tem prazo."
     ],
     "quando": "2026-12-24T10:22:58+00:00"
+  },
+  {
+    "pr": 693,
+    "sha": "3797ae57f118da8ff9058a5ba8f0a6b8b013e4c8",
+    "autor": "Rodada Radix 2026-12-24 06h",
+    "revisor": "Agente revisor do PR 693 (nao escreveu o codigo)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Pontos nos tres planos, previa, Aceitar, Corrigir e Cancelar funcionam. Dice de 0,93 exigido nos 4 dentes sinteticos; esfera 1,000 na bancada real, previa em 0,9 s. Resposta perdida e repetida sozinha; se a rede nao volta, avisa e rele o exame.",
+      "arquitetura": "A trava usa o mesmo recurso do PostgreSQL do login, com outro numero. A repeticao reaproveita segurarSaida, a lista de pinturas e o aviso 'apagada'. Sem dependencia nova, IA ou OHIF.",
+      "seguranca": "Sessao, plano, acesso a ficha e dono conferidos no servidor, com teste do plano nas duas rotas. CorteADesfazer.id em PERMITIDOS e justificada: filtra por pessoa e exame, 409 se faltar linha. O lru_cache saiu, e test_14_2_2 passa.",
+      "desempenho": "Sem cache: 110 cortes de 600x600 gravam em 0,5 s e sao listados em 0,3 s; 400 de 1024x1024 em 5,4 s e 2,8 s. A trava so faz esperar lotes da mesma pessoa.",
+      "qualidade": "Releitura no sucesso e na falha; 4xx nao e repetido; prazo de 90 s por tentativa, no maximo 3.",
+      "testes": "159 de servidor, 154 de tela, tipos e 5 da bancada. De 8 mutacoes, 4 pegas (trava, releitura, Desfazer preservado, botao apertado); 4 sobreviveram, em itens menores.",
+      "regressoes": "RDX-040 inteira na bancada real; versoes, gating, segmentacoes, pintura ligada ao exame e seguranca nivel 2 passam. Suites completas nao rodadas por este revisor."
+    },
+    "achados": [
+      "Menor, a cobrir logo: sem teste proprio: Desfazer repetido, releitura da secao (setApagada), espera da conta de um corte, prazo do envio.",
+      "Menor: se as 3 tentativas falham e a primeira gravou, novo Aceitar nao oferece Desfazer.",
+      "Menor: o mesmo para Desfazer clicado de novo (409 enganoso).",
+      "Menor: a lista antes e depois do lote nao tem prazo.",
+      "Menor: seguradas > 0 vale para a pagina inteira.",
+      "Menor: a criacao de um corte so nao usa a trava (outra aba).",
+      "Limite: a folga cai de 8 para 4 ou 2 mm sem dizer; o README ainda fala so em 8 mm."
+    ],
+    "quando": "2026-12-24T10:43:13+00:00"
   }
 ]
