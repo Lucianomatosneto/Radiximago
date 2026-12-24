@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-038"
   ],
@@ -16,7 +16,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 690,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -39,6 +39,11 @@
       "quando": "2026-12-24T04:12:45+00:00",
       "quem": "Rodada Radix 2026-12-23 23h",
       "o_que": "em_testes: telas 85 de 85 e bancada nova-tela"
+    },
+    {
+      "quando": "2026-12-24T04:12:47+00:00",
+      "quem": "Rodada Radix 2026-12-23 23h",
+      "o_que": "em_revisao: revisao separada em andamento"
     }
   ]
 }
