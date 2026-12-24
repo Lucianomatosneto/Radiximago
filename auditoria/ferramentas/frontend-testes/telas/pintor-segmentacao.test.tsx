@@ -25,6 +25,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PintorSegmentacao from '../../../../frontend/src/components/segmentacao/PintorSegmentacao'
 import { growCut, type SementeGrowCut } from '../../../../frontend/src/lib/pinturaAlgoritmos'
 import { esquecerPendentesDaMemoria } from '../../../../frontend/src/lib/pinturaPendente'
+import { useComumDaPintura } from '../../../../frontend/src/lib/pinturaNoQuadro'
+import type { Encaixe } from '../../../../frontend/src/lib/estacao/cena'
+import { useState } from 'react'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
 
 // a janela 3D (vtk.js/WebGL) tem teste proprio (estrutura-3d.test.tsx)
@@ -1026,5 +1029,177 @@ describe('P2-07: vista sobrevive à troca de corte', () => {
     await usuario.click(ferramenta('Varinha'))
     // o pai recebeu a vista com a ferramenta nova
     await waitFor(() => expect(avisos.some((a) => a.ferramenta === 'varinha')).toBe(true))
+  })
+})
+
+// RDX-040: o pintor por cima dos quadros da Estacao. A imagem e a do motor; aqui
+// ela esta espelhada na horizontal e com o dobro do tamanho em cada ponto.
+describe('nos quadros da Estação', () => {
+  /** ponto (x, y) da mascara -> tela: x anda para a esquerda a partir de 300; y desce a partir de 20 */
+  const ESPELHADA: Encaixe = { origem: [300, 20], x: [-L * 2, 0], y: [0, A * 2] }
+  const nela = (x: number, y: number) => ({ clientX: 300 - x * 2, clientY: 20 + y * 2 })
+  const zoom = vi.fn()
+  const mover = vi.fn()
+  const ocupado = { current: false }
+  const pegarPincel = vi.fn()
+
+  function DoisQuadros({ encaixe = ESPELHADA, pincel = true }: { encaixe?: Encaixe | null; pincel?: boolean }) {
+    const comum = useComumDaPintura()
+    const [painel, setPainel] = useState<HTMLElement | null>(null)
+    const [noComando, setNoComando] = useState<'axial' | 'sagital'>('axial')
+    return (
+      <>
+        <div data-testid="painel" ref={setPainel} />
+        <button type="button" onClick={() => setNoComando('sagital')}>usar o sagital</button>
+        {(['axial', 'sagital'] as const).map((plano) => (
+          <PintorSegmentacao key={plano} pessoal curationId={1} dentesFicha={[]} urlImagem={`http://api.teste/reconstrucao/55/plano.png?plano=${plano}&indice=35`} corteTc={{ plano, corte: 35 }}
+            medindo={!pincel} aoEscolherFerramenta={pegarPincel}
+            quadro={{ encaixe, painel: noComando === plano ? painel : null, comum, temTeclado: () => true, ocupado, mover, zoom }} />
+        ))}
+      </>
+    )
+  }
+  const camadaDo = (plano: string) => document.querySelector(`[data-pintura="${plano}"]`) as HTMLElement
+  let proximo = 20
+  async function montarQuadros(itens: unknown[] = [], extras: Record<string, Rota> = {}, props = {}) {
+    const s = servidor([], {
+      'GET /reconstrucao/55/plano.png?*': { corpo: {} },
+      'GET /segmentacoes-pessoais/ficha/1': { corpo: { itens } },
+      'POST /segmentacoes-pessoais/ficha/1': (p) => ({ corpo: { ...SEG, id: proximo++, ...(p.corpo as object) } }),
+      'PATCH /segmentacoes-pessoais/*': { corpo: {} },
+      ...extras,
+    })
+    const montada = montarTela(<DoisQuadros {...props} />)
+    await waitFor(() => { expect(camadaDo('axial')).toBeTruthy(); expect(camadaDo('sagital')).toBeTruthy() })
+    await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    return { s, montada }
+  }
+  const criar = () => fireEvent.click(screen.getByRole('button', { name: /^\+ Criar/ }))
+  function tracar(plano: string, pontos: [number, number][]) {
+    const c = camadaDo(plano)
+    fireEvent.pointerDown(c, { button: 0, pointerId: 1, ...nela(...pontos[0]) })
+    for (const p of pontos.slice(1)) fireEvent.pointerMove(c, { pointerId: 1, ...nela(...p) })
+    fireEvent.pointerUp(c, { pointerId: 1 })
+  }
+
+  it('escolher a estrutura não cria nada; o 1º traço de cada plano cria, já com a pintura, no lugar certo da imagem', async () => {
+    const { s } = await montarQuadros()
+    criar()
+    expect(screen.getByText('Pintando: Dente')).toBeTruthy()
+    // varinha no dente (x 20..39, y 10..29): so acerta se a tela espelhada for desfeita
+    fireEvent.click(screen.getByRole('button', { name: /^Varinha/ }))
+    expect(s.alteracoes()).toHaveLength(0)
+    tracar('axial', [[25, 15]])
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+    expect(s.alteracoes()[0]).toMatchObject({ metodo: 'POST', corpo: { nome: 'Dente', plano: 'axial', corte: 35, mascara: 'data:image/png;pixels=400' } })
+    tracar('sagital', [[25, 15]])
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(2))
+    expect(s.alteracoes()[1]).toMatchObject({ metodo: 'POST', corpo: { nome: 'Dente', plano: 'sagital', cor: (s.alteracoes()[0].corpo as { cor: string }).cor, mascara: 'data:image/png;pixels=400' } })
+  })
+
+  it('o que é pintado enquanto a estrutura nasce não se perde', async () => {
+    let soltar = () => {}
+    const espera = new Promise<void>((ok) => { soltar = ok })
+    const { s } = await montarQuadros([], { 'POST /segmentacoes-pessoais/ficha/1': (p) => ({ corpo: { ...SEG, id: 90, ...(p.corpo as object) } }) })
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      const r = await direto(url, init)
+      if (init?.method === 'POST') await espera
+      return r
+    }))
+    criar()
+    tracar('axial', [[50, 20], [55, 20]])
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+    tracar('axial', [[80, 40], [90, 40]])
+    expect(s.alteracoes()).toHaveLength(1)
+    await act(async () => { soltar() })
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(2))
+    const pixels = (i: number) => Number((s.alteracoes()[i].corpo as { mascara: string }).mascara.split('pixels=')[1])
+    expect(s.alteracoes()[1]).toMatchObject({ metodo: 'PATCH', caminho: '/segmentacoes-pessoais/90' })
+    expect(pixels(1)).toBeGreaterThan(pixels(0) * 1.5)
+  })
+
+  it('falha do servidor ao criar: avisa e tenta de novo até conseguir, sem duplicar', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      let vezes = 0
+      const { s } = await montarQuadros([], { 'POST /segmentacoes-pessoais/ficha/1': (p) => (++vezes === 1 ? { status: 503, corpo: {} } : { corpo: { ...SEG, id: 91, ...(p.corpo as object) } }) })
+      criar()
+      tracar('axial', [[50, 20], [55, 20]])
+      expect(await screen.findByText('Não foi salvo. Tentando de novo…')).toBeTruthy()
+      expect(vezes).toBe(1)
+      await act(async () => { await vi.advanceTimersByTimeAsync(5100) })
+      await waitFor(() => expect(vezes).toBe(2))
+      await waitFor(() => expect(screen.queryByText('Não foi salvo. Tentando de novo…')).toBeNull())
+      expect(new Set(s.alteracoes().map((a) => (a.corpo as { mascara: string }).mascara)).size).toBe(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('Ctrl+Z é do quadro em uso e não chega à Estação; zoom e Espaço + arrastar vão para ela', async () => {
+    const naEstacao = vi.fn()
+    window.addEventListener('keydown', naEstacao)
+    try {
+      const { s } = await montarQuadros()
+      criar()
+      tracar('axial', [[50, 20], [55, 20]])
+      await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+      await waitFor(() => expect(screen.getByText('Pintadas neste corte (1)')).toBeTruthy())
+      fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true })
+      await waitFor(() => expect(s.alteracoes()).toHaveLength(2))
+      expect((s.alteracoes()[1].corpo as { mascara: string }).mascara).toBe('data:image/png;pixels=0')
+      expect(naEstacao).not.toHaveBeenCalled()
+      fireEvent.keyDown(document.body, { key: 'ArrowUp' }) // os cortes sao da Estacao
+      expect(naEstacao).toHaveBeenCalledTimes(1)
+      fireEvent.keyDown(document.body, { key: '+' })
+      expect(zoom).toHaveBeenCalledWith(1.25)
+      fireEvent.pointerEnter(camadaDo('axial'))
+      fireEvent.keyDown(document.body, { key: ' ' })
+      fireEvent.pointerDown(camadaDo('axial'), { button: 0, pointerId: 1, clientX: 10, clientY: 10 })
+      fireEvent.pointerMove(camadaDo('axial'), { pointerId: 1, clientX: 17, clientY: 12 })
+      fireEvent.pointerUp(camadaDo('axial'), { pointerId: 1 })
+      expect(mover).toHaveBeenCalledWith(7, 2)
+      expect(s.alteracoes()).toHaveLength(2)
+    } finally {
+      window.removeEventListener('keydown', naEstacao)
+    }
+  })
+
+  it('no meio do traço o corte fica preso, e as teclas não fazem nada', async () => {
+    await montarQuadros()
+    criar()
+    fireEvent.pointerDown(camadaDo('axial'), { button: 0, pointerId: 1, ...nela(50, 20) })
+    expect(ocupado.current).toBe(true)
+    const tecla = new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true })
+    document.body.dispatchEvent(tecla)
+    expect(tecla.defaultPrevented).toBe(true)
+    fireEvent.pointerUp(camadaDo('axial'), { pointerId: 1 })
+    expect(ocupado.current).toBe(false)
+  })
+
+  it('estrutura já pintada em outro corte: "Pintar" a escolhe nos dois planos; esconder vale para os dois', async () => {
+    const { s } = await montarQuadros([{ ...SEG, plano: 'axial', corte: 35 }, { ...SEG, id: 8, plano: 'sagital', corte: 35 }])
+    fireEvent.click(await screen.findByRole('button', { name: 'Pintar Dente 36' }))
+    expect(pegarPincel).toHaveBeenCalled()
+    expect(screen.getByText('Pintando: Dente 36')).toBeTruthy()
+    tracar('sagital', [[50, 20], [55, 20]])
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+    expect(s.alteracoes()[0]).toMatchObject({ metodo: 'PATCH', caminho: '/segmentacoes-pessoais/8' })
+    fireEvent.click(screen.getByRole('button', { name: 'Esconder' }))
+    const opacidades = ['axial', 'sagital'].map((p) => (document.querySelector(`[data-camada-pintura="${p}"] canvas`) as HTMLElement).style.opacity)
+    expect(opacidades).toEqual(['0', '0'])
+  })
+
+  it('quadro inclinado (sem encaixe) não aceita pintura; sem o pincel, o clique passa direto', async () => {
+    const { s, montada } = await montarQuadros([], {}, { encaixe: null })
+    criar()
+    tracar('axial', [[50, 20], [55, 20]])
+    expect(s.alteracoes()).toHaveLength(0)
+    expect(document.querySelector('[data-camada-pintura]')).toBeNull()
+    montada.unmount()
+    cleanup()
+    await montarQuadros([], {}, { pincel: false })
+    expect((camadaDo('axial').parentElement as HTMLElement).className).toContain('pointer-events-none')
   })
 })

@@ -9,7 +9,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PintorSegmentacao from '../../../../frontend/src/components/segmentacao/PintorSegmentacao'
-import { conferirPendentes, desistirDaPintura, esquecerPendentesDaMemoria, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo } from '../../../../frontend/src/lib/pinturaPendente'
+import { conferirPendentes, criacaoFalhando, criandoEstrutura, criarComTraco, desistirDaPintura, esquecerPendentesDaMemoria, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo } from '../../../../frontend/src/lib/pinturaPendente'
 import { apagarSegmentacaoPessoal, publicarSegmentacaoPessoal } from '../../../../frontend/src/lib/segmentacoes'
 import MarcadorTomografia from '../../../../frontend/src/components/curadoria/MarcadorTomografia'
 import AvisoPinturaPendente from '../../../../frontend/src/components/AvisoPinturaPendente'
@@ -1371,5 +1371,52 @@ describe('barra de cima da Pintura', () => {
     await abrirBarra()
     expect(screen.getByText(/A roda do mouse aproxima/)).toBeTruthy()
     expect(screen.queryByText(/Roda do mouse ou setas/)).toBeNull()
+  })
+})
+
+// RDX-040: nos quadros da Estacao a estrutura nasce com o 1o traco
+describe('criar já com a pintura', () => {
+  const lugar = { ficha: 1, camada: 'pessoal' as const, corte: 'axial:5' }
+  const nova = { id: 9, nome: 'Dente' } as never
+  const falha = (status?: number) => Object.assign(new Error('falhou'), status ? { status } : {})
+  const sessao = (id: number) => servidorFalso({ 'GET /auth/me': { corpo: { ...SESSAO, id } } })
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers() })
+
+  it('a resposta se perdeu no caminho: acha a que já foi criada, e não cria outra', async () => {
+    sessao(3)
+    const criar = vi.fn().mockRejectedValue(falha())
+    const fim = criarComTraco(lugar, 3, criar, async () => nova)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(criacaoFalhando(lugar)).toBe(true)
+    expect(criandoEstrutura(lugar)).toBe(true) // continua, mesmo que o corte seja fechado
+    const saida = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(saida)
+    expect(saida.defaultPrevented).toBe(true) // fechar a pagina pede confirmacao
+    await vi.advanceTimersByTimeAsync(5000)
+    await expect(fim).resolves.toBe(nova)
+    expect(criar).toHaveBeenCalledTimes(1)
+    expect(criacaoFalhando(lugar)).toBe(false)
+  })
+
+  it('sessão vencida: espera a mesma pessoa voltar; com outra pessoa, não grava', async () => {
+    sessao(3)
+    const criar = vi.fn().mockRejectedValueOnce(falha(401)).mockResolvedValue(nova)
+    const fim = criarComTraco(lugar, 3, criar, async () => undefined)
+    await vi.advanceTimersByTimeAsync(5000)
+    await expect(fim).resolves.toBe(nova)
+    const deOutra = vi.fn().mockRejectedValue(falha(503))
+    const outra = expect(criarComTraco(lugar, 3, deOutra, async () => undefined)).rejects.toThrow('outra pessoa')
+    await vi.advanceTimersByTimeAsync(0)
+    sessao(4)
+    await vi.advanceTimersByTimeAsync(5000)
+    await outra
+    expect(deOutra).toHaveBeenCalledTimes(1)
+  })
+
+  it('recusa do servidor não é repetida', async () => {
+    const criar = vi.fn().mockRejectedValue(falha(422))
+    await expect(criarComTraco(lugar, 3, criar, async () => undefined)).rejects.toThrow('falhou')
+    expect(criar).toHaveBeenCalledTimes(1)
   })
 })
