@@ -5101,6 +5101,40 @@
       "texto": "The graphics card stopped drawing and the image disappeared. Measurements are kept; the canal, implant and arch curve must be redone.",
       "botao": "Reload image"
     },
+    "modos": {
+      "rotulo": "Work modes",
+      "trocar": "New layout",
+      "trocarDica": "Try the new layout, with a larger image and six modes. Nothing you have open is lost.",
+      "voltarDica": "Go back to the previous layout. Nothing you have open is lost.",
+      "ficha": "Record",
+      "semFicha": "This exam was opened without a record. To paint and view structures, open the exam from search or curation.",
+      "naoCalibradoDica": "The scale of this exam has not been checked yet. Values in millimeters are approximate.",
+      "situacao": "{plano} · slice {n}/{total} · zoom {zoom}%",
+      "ver": {
+        "nome": "View",
+        "dica": "Choose the series and adjust brightness, thickness, angle and 3D"
+      },
+      "medir": {
+        "nome": "Measure",
+        "dica": "Measurements, calibration, density, areas and profile"
+      },
+      "reconstruir": {
+        "nome": "Reconstruct",
+        "dica": "Generate series, panoramic view and the exam folder"
+      },
+      "segmentar": {
+        "nome": "Segment",
+        "dica": "Paint structures, see the volume and export STL"
+      },
+      "planejar": {
+        "nome": "Plan",
+        "dica": "Implant, mandibular canal and clearances (educational use)"
+      },
+      "ensinar": {
+        "nome": "Teach",
+        "dica": "Lesson, challenge, best moments and video"
+      }
+    },
     "versaoDica": "Published version and whether Painting is available",
     "versaoDesconhecida": "version not reported",
     "medidasSalvas": {

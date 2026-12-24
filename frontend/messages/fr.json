@@ -5101,6 +5101,40 @@
       "texto": "La carte graphique a cessé de dessiner et l’image a disparu. Les mesures sont conservées ; le canal, l’implant et la courbe de l’arcade sont à refaire.",
       "botao": "Recharger l’image"
     },
+    "modos": {
+      "rotulo": "Modes de travail",
+      "trocar": "Nouvel écran",
+      "trocarDica": "Essayer le nouvel écran, avec une image plus grande et six modes. Rien de ce qui est ouvert n'est perdu.",
+      "voltarDica": "Revenir à l'écran précédent. Rien de ce qui est ouvert n'est perdu.",
+      "ficha": "Fiche",
+      "semFicha": "Cet examen a été ouvert sans fiche. Pour peindre et voir des structures, ouvrez l'examen depuis la recherche ou la curation.",
+      "naoCalibradoDica": "L'échelle de cet examen n'a pas encore été vérifiée. Les valeurs en millimètres sont approximatives.",
+      "situacao": "{plano} · coupe {n}/{total} · zoom {zoom} %",
+      "ver": {
+        "nome": "Voir",
+        "dica": "Choisir la série et régler la luminosité, l'épaisseur, l'angle et la 3D"
+      },
+      "medir": {
+        "nome": "Mesurer",
+        "dica": "Mesures, étalonnage, densité, surfaces et profil"
+      },
+      "reconstruir": {
+        "nome": "Reconstruire",
+        "dica": "Générer des séries, la panoramique et le dossier de l'examen"
+      },
+      "segmentar": {
+        "nome": "Segmenter",
+        "dica": "Peindre des structures, voir le volume et exporter en STL"
+      },
+      "planejar": {
+        "nome": "Planifier",
+        "dica": "Implant, canal mandibulaire et marges (usage pédagogique)"
+      },
+      "ensinar": {
+        "nome": "Enseigner",
+        "dica": "Leçon, défi, meilleurs moments et vidéo"
+      }
+    },
     "versaoDica": "Version publiée et disponibilité de la Peinture",
     "versaoDesconhecida": "version non indiquée",
     "medidasSalvas": {

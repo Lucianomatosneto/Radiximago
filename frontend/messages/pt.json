@@ -5101,6 +5101,40 @@
       "texto": "A placa de vídeo parou de desenhar e a imagem sumiu. As medidas continuam guardadas; canal, implante e curva da arcada precisam ser refeitos.",
       "botao": "Recarregar imagem"
     },
+    "modos": {
+      "rotulo": "Modos de trabalho",
+      "trocar": "Nova tela",
+      "trocarDica": "Experimentar a nova tela, com a imagem maior e seis modos. Nada do que está aberto se perde.",
+      "voltarDica": "Voltar à tela anterior. Nada do que está aberto se perde.",
+      "ficha": "Ficha",
+      "semFicha": "Este exame foi aberto sem ficha. Para pintar e ver estruturas, abra o exame pela pesquisa ou pela curadoria.",
+      "naoCalibradoDica": "A escala deste exame ainda não foi conferida. Os valores em milímetros são aproximados.",
+      "situacao": "{plano} · corte {n}/{total} · zoom {zoom}%",
+      "ver": {
+        "nome": "Ver",
+        "dica": "Escolher a série e ajustar brilho, espessura, ângulo e 3D"
+      },
+      "medir": {
+        "nome": "Medir",
+        "dica": "Medidas, calibração, densidade, áreas e perfil"
+      },
+      "reconstruir": {
+        "nome": "Reconstruir",
+        "dica": "Gerar séries, panorâmica e a pasta do exame"
+      },
+      "segmentar": {
+        "nome": "Segmentar",
+        "dica": "Pintar estruturas, ver o volume e exportar STL"
+      },
+      "planejar": {
+        "nome": "Planejar",
+        "dica": "Implante, canal mandibular e folgas (uso educacional)"
+      },
+      "ensinar": {
+        "nome": "Ensinar",
+        "dica": "Aula, desafio, melhores momentos e vídeo"
+      }
+    },
     "versaoDica": "Versão publicada e se a Pintura está disponível",
     "versaoDesconhecida": "versão não informada",
     "medidasSalvas": {
