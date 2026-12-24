@@ -5,14 +5,14 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "10 reaberturas seguidas com os 3 planos e o 3D, sem 'context lost' no console; se o Chrome bloquear, o aviso continua e diz o que fazer"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-24 06h",
+  "reservada_em": "2026-12-24T15:15:01+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-24T15:07:42+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "planejada: pedido do Luciano, clara e com criterio"
+    },
+    {
+      "quando": "2026-12-24T15:15:01+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
