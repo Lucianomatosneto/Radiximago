@@ -45,5 +45,25 @@
       "Menor: a falha cobre botoes e nao tem como fechar."
     ],
     "quando": "2026-12-24T20:17:18+00:00"
+  },
+  {
+    "pr": 710,
+    "sha": "d7e13b2190e6e629333a48c645f0f09dc62611a1",
+    "autor": "Rodada Radix 2026-12-24 06h",
+    "revisor": "Agente revisor do PR 710 (nao escreveu o codigo)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Andamento e falha a vista com o menu aberto e fechado; os outros itens ja conferidos.",
+      "arquitetura": "Merge limpo, com as duas partes do README.",
+      "seguranca": "Sem achado; so telas no delta.",
+      "desempenho": "Contagem de pixels dentro da variacao da medida.",
+      "qualidade": "Os 4 achados da revisao anterior foram corrigidos.",
+      "testes": "889 de tela e 6 da bancada passaram na copia do revisor.",
+      "regressoes": "Grade, foco, Esc, angulos e RDX-104 conferidos depois do merge."
+    },
+    "achados": [
+      "Menor: mensagem antiga de sucesso pode reaparecer depois de um download."
+    ],
+    "quando": "2026-12-24T20:26:50+00:00"
   }
 ]
