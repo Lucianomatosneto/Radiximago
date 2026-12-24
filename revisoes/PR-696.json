@@ -45,5 +45,27 @@
       "Menor: o teste de 20 voltas nao confere o console."
     ],
     "quando": "2026-12-24T13:46:30+00:00"
+  },
+  {
+    "pr": 696,
+    "sha": "7cc4fd648a1230ddd19e465c8d57faa84056959b",
+    "autor": "Rodada Radix 2026-12-24 06h",
+    "revisor": "Agente revisor do PR 696 (nao escreveu o codigo)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Criterios da tarefa atendidos; reprova um defeito novo na tela de erro do 2D.",
+      "arquitetura": "O visor 2D nao isola as camadas, e o z-20 disputa com os botoes de quem o usa.",
+      "seguranca": "Nenhum dado, permissao ou segredo.",
+      "desempenho": "Sem efeito na abertura.",
+      "qualidade": "Erro com texto proprio e legivel, nos 4 idiomas.",
+      "testes": "426 de tela e motor, tipos e 10 da bancada. Nenhum confere os botoes em volta com o erro na tela.",
+      "regressoes": "O fundo do erro cobre controles em pelo menos 2 telas."
+    },
+    "achados": [
+      "REPROVA 1: com o erro na tela, o fundo do visor 2D cobre os botoes em volta (proxima imagem, minimizar, controles do quadro).",
+      "Menor, pela leitura: a caixa de dados da Curadoria pode sumir do mesmo jeito.",
+      "Menor, pela leitura: queda antes de o visor terminar de montar mostra o texto comum de erro."
+    ],
+    "quando": "2026-12-24T14:07:49+00:00"
   }
 ]
