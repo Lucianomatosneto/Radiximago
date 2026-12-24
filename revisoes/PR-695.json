@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 695,
+    "sha": "734e2d08f95b7b5d46566fec247f7e27499667f5",
+    "autor": "Rodada Radix 2026-12-24 06h",
+    "revisor": "Agente revisor do PR 695 (nao escreveu o codigo)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "RDX-089 e RDX-098 atendidos na bancada; o efeito colateral do achado 1 impede a aprovacao.",
+      "arquitetura": "Mudanca minima: uma regra em globals.css e a posicao da barra.",
+      "seguranca": "So estilo e teste.",
+      "desempenho": "Sem efeito.",
+      "qualidade": "A posicao fixa da barra nao considera a largura do quadro e alcanca o meio de quadros com menos de uns 320 px.",
+      "testes": "O teste novo falha sem cada correcao; so cobre 4 quadros em 1278 x 987. 11 da bancada, 312 de tela e tipos passaram.",
+      "regressoes": "24 arranjos medidos: nos quadros de 290 a 317 px a letra do alto, antes livre, ficou coberta."
+    },
+    "achados": [
+      "REPROVA 1: a barra do quadro cobre a letra de orientacao do alto em quadros estreitos (tres colunas em 1280 x 720 e outros).",
+      "Menor: em 1024 x 768 a barra encosta no nome do plano.",
+      "Ja existia: letra coberta em quadros de 274 px.",
+      "Menor: o teste nao cobre quadro estreito."
+    ],
+    "quando": "2026-12-24T11:45:04+00:00"
+  }
+]
