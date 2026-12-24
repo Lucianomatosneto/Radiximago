@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "valor acima do limite avisa; espessura e modo (MIP, Media, MinIP) aparecem sobre a imagem"
@@ -22,6 +22,11 @@
       "quando": "2026-12-24T15:08:18+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-24T15:08:20+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "planejada: pedido do Luciano, clara e com criterio"
     }
   ]
 }
