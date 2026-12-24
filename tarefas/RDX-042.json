@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "backlog",
   "depende_de": [
     "RDX-027",
     "RDX-029"
@@ -30,6 +30,11 @@
       "quando": "2026-12-22T20:02:49+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "planejada: arquivo WORKSTATION-2.md enviado pelo Luciano em 22/12"
+    },
+    {
+      "quando": "2026-12-24T09:11:17+00:00",
+      "quem": "Rodada Radix 2026-12-24 02h",
+      "o_que": "backlog: so para anotar os pontos de partida"
     }
   ]
 }
