@@ -1,0 +1,27 @@
+{
+  "id": "RDX-130",
+  "titulo": "Cortes cedem a vez: ajustes menores da revisao do PR 713",
+  "descricao": "(1) Subir o limite de pedidos nao acorda a fila: se o unico corte em curso durante um salvamento travar, a carga espera o navegador desistir dele. (2) criarComTraco conta como 'salvando' tambem nas esperas de 5 a 60 s entre tentativas. (3) Salvar e criar sem prazo: envio sem resposta mantem 1 corte por vez. (4) No teste salvar-durante-carga, conferir os tempos antes da conta de cortes. (5) README: salvar chegou a 1,5 s.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "a carga volta a 16 pedidos mesmo com um corte travado, com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T22:37:13+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
