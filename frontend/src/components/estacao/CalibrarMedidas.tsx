@@ -254,7 +254,7 @@ export default function CalibrarMedidas({
           {erro && <p role="alert" className="text-[11px] text-rose-200">{erro}</p>}
           <div className="grid grid-cols-2 gap-1.5">
             <button type="button" onClick={fechar} className={BOTAO_SECUNDARIO}>{t('cancelar')}</button>
-            <button type="button" onClick={salvar} disabled={!proposto || salvando} className={BOTAO_PRINCIPAL}>{t('salvar')}</button>
+            <button type="button" onClick={salvar} disabled={!proposto || (modo === 'linha' && !estrutura.trim()) || salvando} className={BOTAO_PRINCIPAL}>{t('salvar')}</button>
           </div>
           {calibracao && (
             <button type="button" onClick={desfazer} disabled={salvando} className={BOTAO_SECUNDARIO}>{t('desfazer')}</button>

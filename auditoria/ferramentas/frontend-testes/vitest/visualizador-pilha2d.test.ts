@@ -9,6 +9,8 @@ vi.mock('../../../../frontend/src/lib/estacao/dados', () => ({
   listarSeries: vi.fn(),
   carregarSerie: vi.fn(),
 }))
+const ordem = vi.hoisted(() => [] as string[])
+vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({ iniciarMotor: vi.fn(async () => { ordem.push('motor') }) }))
 vi.mock('../../../../frontend/src/lib/estacao/calibracao', () => ({
   buscarEscala: vi.fn(),
 }))
@@ -93,4 +95,12 @@ describe('carregarPilha2d', () => {
     mCarregar.mockResolvedValue([])
     await expect(carregarPilha2d('1.2.est', '1.2.serie')).rejects.toThrow('sem-imagens')
   })
+})
+
+it('liga o motor antes de registrar os cortes: senao a 1a imagem da pagina sai preta', async () => {
+  ordem.length = 0
+  mCalibrar.mockResolvedValue({ calibracao: null, confirmada: false })
+  mCarregar.mockImplementation(async () => { ordem.push('cortes'); return ['a'] })
+  await carregarPilha2d('1.2.est', '1.2.serie')
+  expect(ordem).toEqual(['motor', 'cortes'])
 })

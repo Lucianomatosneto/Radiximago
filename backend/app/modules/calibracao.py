@@ -131,6 +131,8 @@ class PedidoCalibracao(BaseModel):
     def _linha_tem_referencia(self):
         if self.metodo == "linha" and not self.referencia_mm:
             raise ValueError("Na calibração pela linha, informe o tamanho real (mm).")
+        if self.metodo == "linha" and not self.estrutura.strip():
+            raise ValueError("Na calibração pela linha, informe o que foi medido.")
         return self
 
 
@@ -207,7 +209,8 @@ def gravar_calibracao(
     db: Session = Depends(get_db),
 ):
     _serie_permitida(db, serie_uid, usuario)
-    c = db.query(CalibracaoSerie).filter(CalibracaoSerie.serie_uid == serie_uid).first()
+    # a trava evita que uma conferencia da escala antiga, feita no mesmo instante, valha para a nova
+    c = db.query(CalibracaoSerie).filter(CalibracaoSerie.serie_uid == serie_uid).with_for_update().first()
     antes = f"{c.mm_por_pixel:g} mm" if c else "sem calibração"
     if not c:
         c = CalibracaoSerie(serie_uid=serie_uid)

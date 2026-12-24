@@ -34,6 +34,9 @@ const h = vi.hoisted(() => {
     // anotacoes (regua/angulo) por nome de ferramenta, para medidas()
     anotacoes: {} as Record<string, unknown[]>,
     configs: {} as Record<string, unknown>,
+    // tamanho do pixel de cada imagem e todas as anotacoes da pagina
+    pixel: {} as Record<string, number | undefined>,
+    todas: [] as unknown[],
   }
   const vpFake = {
     setStack: async (ids: string[], i?: number) => { chamadas.setStack.push({ ids, i }) },
@@ -72,6 +75,7 @@ vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
   destruirMotor: (m: { destroy: () => void }) => m.destroy(),
   core: {
     RenderingEngine: h.RenderingEngineFake,
+    metaData: { get: (_m: string, id: string) => ({ columnPixelSpacing: h.chamadas.pixel[id] }) },
     Enums: { ViewportType: { STACK: 'stack' }, Events: { CAMERA_MODIFIED: 'cam', IMAGE_RENDERED: 'rend' } },
     utilities: {
       imageToWorldCoords: (_id: string, coord: number[]) => [coord[0], coord[1], 0],
@@ -87,6 +91,7 @@ vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
     annotation: {
       state: {
         getAnnotations: (nome: string) => h.chamadas.anotacoes[nome] ?? [],
+        getAllAnnotations: () => h.chamadas.todas,
       },
     },
   },
@@ -138,6 +143,26 @@ describe('montarVisor2d', () => {
     const { getTextLines } = c.configs.Length as { getTextLines: (d: unknown, alvo: string) => string[] | undefined }
     expect(getTextLines({ cachedStats: { x: { length: 138.2, unit } } }, 'x')).toEqual([texto])
     expect(getTextLines({ cachedStats: {} }, 'x')).toBeUndefined() // ainda desenhando
+  })
+
+  it('RDX-037: escala trocada sem recarregar: a regua volta ao mesmo ponto da imagem e perde o valor antigo', async () => {
+    const regua = (toolName: string, referencedImageId: string) => ({
+      metadata: { toolName, referencedImageId }, invalidated: false,
+      data: { cachedStats: { x: { length: 17 } }, handles: { points: [[10, 20, 0], [27, 20, 0]], textBox: { worldPosition: [30, 20, 0] } } },
+    })
+    const [minha, outraImagem, outraFerramenta] = [regua('Length', 'foto'), regua('Length', 'outra'), regua('EllipticalROI', 'foto')]
+    c.pixel = { foto: undefined, outra: 0.5 }
+    c.todas = [minha, outraImagem, outraFerramenta]
+    await montarVisor2d(elemento, ['foto']) // o arquivo nao informa: 1 por pixel
+    expect(minha.data.cachedStats).toEqual({ x: { length: 17 } }) // mesma escala: nada muda
+    c.pixel.foto = 0.3
+    await montarVisor2d(elemento, ['foto'])
+    expect(minha.data.handles.points).toEqual([[3, 6, 0], [expect.closeTo(8.1, 6), 6, 0]])
+    expect(minha.data.handles.textBox.worldPosition).toEqual([9, 6, 0])
+    expect([minha.data.cachedStats, minha.invalidated]).toEqual([{}, true])
+    for (const a of [outraImagem, outraFerramenta]) expect(a.data.cachedStats).toEqual({ x: { length: 17 } })
+    await montarVisor2d(elemento, ['foto']) // de novo, na mesma escala: nao aplica duas vezes
+    expect(minha.data.handles.points[0]).toEqual([3, 6, 0])
   })
 
   it('monta a pilha e deixa a janela (brilho/contraste) no botao esquerdo', async () => {

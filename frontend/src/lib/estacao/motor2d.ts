@@ -82,6 +82,44 @@ export interface Visor2d {
 
 let contador = 0
 
+/** tamanho do pixel com que cada imagem foi desenhada da ultima vez, nesta pagina */
+const escalaDesenhada = new Map<string, number>()
+
+/**
+ * ESCALA TROCADA SEM RECARREGAR A PAGINA (RDX-037, 23/12/2026). O motor guarda as
+ * reguas em mm, com o comprimento ja calculado, e o visor remontado as reaproveita.
+ * Calibrar mudava a imagem e nao as reguas: elas saiam do lugar, com o valor da
+ * escala antiga, e podiam "confirmar" uma escala errada. Aqui cada regua volta ao
+ * mesmo ponto da imagem e o motor calcula o valor de novo.
+ */
+function acertarReguas(imageIds: string[]) {
+  const fatores = new Map<string, number>()
+  imageIds.forEach((id) => {
+    const plano = core.metaData?.get?.('imagePlaneModule', id) as { columnPixelSpacing?: number; pixelSpacing?: number[] } | undefined
+    const pixel = plano?.columnPixelSpacing || plano?.pixelSpacing?.[1] || 1 // sem escala, o motor usa 1
+    const antes = escalaDesenhada.get(id)
+    escalaDesenhada.set(id, pixel)
+    if (antes && antes !== pixel) fatores.set(id, pixel / antes)
+  })
+  if (fatores.size === 0) return
+  const nomes = [nomeMotor('regua'), nomeMotor('angulo')]
+  const todas = (tools.annotation?.state?.getAllAnnotations?.() ?? []) as unknown as {
+    invalidated?: boolean
+    metadata?: { toolName?: string; referencedImageId?: string }
+    data?: { cachedStats?: object; handles?: { points?: number[][]; textBox?: { worldPosition?: number[] } } }
+  }[]
+  todas.forEach((a) => {
+    const fator = fatores.get(a.metadata?.referencedImageId ?? '')
+    const alcas = a.data?.handles
+    if (!fator || !a.data || !alcas?.points || !nomes.includes(a.metadata?.toolName ?? '')) return
+    const mudar = (p: number[]) => p.map((v) => v * fator)
+    alcas.points = alcas.points.map(mudar)
+    if (alcas.textBox?.worldPosition) alcas.textBox.worldPosition = mudar(alcas.textBox.worldPosition)
+    a.data.cachedStats = {} // sem valor ate o motor desenhar: nunca o da escala antiga
+    a.invalidated = true
+  })
+}
+
 /** uma faixa de janela/nivel: tudo abaixo de `lower` fica preto, acima de `upper` fica branco */
 export interface FaixaJanela { lower: number; upper: number }
 
@@ -218,6 +256,7 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
   }
   // corte inicial: limitado ao intervalo valido (padrao 0 = primeiro)
   const corte0 = Math.min(Math.max(0, Math.floor(indiceInicial)), Math.max(0, imageIds.length - 1))
+  acertarReguas(imageIds)
   await vp.setStack(imageIds, corte0)
   // JANELA DE SEGURANCA: se a imagem abriria preta (janela ausente/ruim),
   // calcula uma janela a partir dos proprios tons e aplica. So age quando a

@@ -693,7 +693,7 @@ real).
   posição dos cortes e espessura pelo fator antes de montar o volume; o
   servidor faz a mesma conta nas reconstruções (panorâmica, série por ângulo,
   3D das estruturas). Gravar e desfazer vão para a auditoria
-  (`calibracao_medidas`, `calibracao_medidas_desfeita`).
+  (`calibracao_medidas`, `calibracao_conferida`, `calibracao_medidas_desfeita`).
 - **Código:** `backend/app/modules/calibracao.py` (tabela `calibracoes_serie`,
   rotas `/calibracao/serie/{uid}`), `reconstrucao/fonte.py` (`fator`),
   `frontend/src/lib/estacao/calibracao.ts`, `components/estacao/CalibrarMedidas.tsx`.

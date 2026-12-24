@@ -83,7 +83,8 @@ def test_quem_nao_e_curador_nao_calibra(client, criar_usuario, serie, orthanc_fa
 @pytest.mark.parametrize("corpo", [
     {"mm_por_pixel": 0.001, "metodo": "valor"},
     {"mm_por_pixel": 9, "metodo": "valor"},
-    {"mm_por_pixel": 0.3, "metodo": "linha"},  # linha sem o tamanho real
+    {"mm_por_pixel": 0.3, "metodo": "linha", "estrutura": "régua"},  # linha sem o tamanho real
+    {"mm_por_pixel": 0.3, "metodo": "linha", "referencia_mm": 8.5, "estrutura": " "},  # e sem dizer o que mediu
     {"mm_por_pixel": 0.3, "metodo": "outro"},
 ])
 def test_valores_invalidos(client, criar_usuario, serie, orthanc_falso, corpo):  # noqa: F811
@@ -251,3 +252,22 @@ def test_quem_nao_e_curador_nao_confere(client, criar_usuario, serie, orthanc_fa
     client.put(_url(), headers=_cab(client, criar_usuario), json=LINHA)
     assert _conferir(client, _cab(client, criar_usuario, perfil)).status_code == 403
     assert client.post(f"{_url()}/conferencia", json={}).status_code == 401
+
+
+def test_calibrar_e_conferir_ao_mesmo_tempo_nao_confirma_a_escala_nova(client, criar_usuario, serie, orthanc_falso, db):  # noqa: F811
+    # a conferencia comecou antes e ainda nao terminou: calibrar espera por ela e a descarta
+    from threading import Thread
+
+    cab = _cab(client, criar_usuario)
+    client.put(_url(), headers=cab, json=LINHA)
+    c = db.query(CalibracaoSerie).filter(CalibracaoSerie.serie_uid == SERIE).with_for_update().one()
+    respostas = []
+    outra = Thread(target=lambda: respostas.append(client.put(_url(), headers=cab, json={**LINHA, "mm_por_pixel": 0.3})))
+    outra.start()
+    outra.join(1.5)
+    assert outra.is_alive()  # esta esperando a trava
+    c.conferido_em = c.calibrado_em
+    db.commit()
+    outra.join(10)
+    assert respostas[0].status_code == 200
+    assert client.get(_url(), headers=cab).json()["confirmada"] is False
