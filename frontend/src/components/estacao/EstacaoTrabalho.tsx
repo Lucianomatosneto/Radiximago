@@ -449,6 +449,7 @@ export function contarCortes(de: number, ate: number, intervalo: number): number
 }
 
 const CHAVE_GUIA = 'radix-estacao-guia-visto'
+/** `textoNovaTela`: onde a nova tela muda o lugar das coisas */
 const PASSOS_GUIA = ['quadros', 'linhas', 'mouse', 'ferramentas', 'painel'] as const
 
 export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false, podeVolumetria = true, barraAcoes, painelFicha, navegacao, rotuloVoltar, curationId, orthancReferenceId, podeWorkstation = true, podePublicar = false, embutida = false }: PropsEstacao) {
@@ -563,6 +564,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   function escolherModo(m: Modo) {
     setGrupoPainel(secaoDoModo.current[m] ?? GRUPOS_DO_MODO[m][0])
     setPainel(true)
+    // sair de Medir larga a regua: um clique na imagem criaria medida sem querer
+    if (m !== 'medir' && medindo) escolher('linhas')
   }
   function trocarDeTela() {
     gravarNovaTela(!novaTela)
@@ -779,6 +782,10 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     cena.current?.escolherFerramenta(nome)
     setFerramenta(nome)
   }, [])
+  // nova tela (RDX-039): as ferramentas de medir ficam no modo Medir. Com uma
+  // delas ativa (atalho ou protocolo), elas aparecem em qualquer modo
+  const medindo = MEDIDAS_BARRA.some((f) => f.nome === ferramenta)
+  const barras = !novaTela || modoAtual === 'medir' || medindo ? [FERRAMENTAS_BARRA, MEDIDAS_BARRA] : [FERRAMENTAS_BARRA]
 
   // A6 (13/12/2026): clicar de novo na ferramenta JÁ ativa a desliga, voltando
   // à navegação por linhas ('linhas' é o estado neutro; o Esc já fazia isso).
@@ -1321,8 +1328,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   }, [embutida])
 
   // o que o teclado precisa saber sem recriar o ouvinte a cada mudanca
-  const teclasRef = useRef({ pintando: false, atalhos: false, marcandoCanal: false, ativo: 'axial' as Plano, pararCanal: () => {} })
-  teclasRef.current = { pintando: modoPintura && temPintura, atalhos, marcandoCanal: plan.marcandoCanal, ativo, pararCanal: () => marcarCanal(false) }
+  const teclasRef = useRef({ novaTela: false, pintando: false, atalhos: false, marcandoCanal: false, ativo: 'axial' as Plano, pararCanal: () => {} })
+  teclasRef.current = { novaTela, pintando: modoPintura && temPintura, atalhos, marcandoCanal: plan.marcandoCanal, ativo, pararCanal: () => marcarCanal(false) }
 
   // atalhos de teclado (fora de campos de texto)
   useEffect(() => {
@@ -1351,7 +1358,12 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       if (passo && teclasRef.current.ativo !== 'tresD') { cena.current?.passarCorte(teclasRef.current.ativo, passo); ev.preventDefault(); return }
       const k = ev.key.toUpperCase()
       const f = [...FERRAMENTAS_BARRA, ...MEDIDAS_BARRA].find((x) => x.tecla === k)
-      if (f) { escolher(f.nome); ev.preventDefault(); return }
+      if (f) {
+        escolher(f.nome)
+        if (teclasRef.current.novaTela && MEDIDAS_BARRA.includes(f)) setGrupoPainel('medidas')
+        ev.preventDefault()
+        return
+      }
       const l = LAYOUTS.find((x) => x.tecla === k)
       if (l) { setLayout(l.chave); ev.preventDefault(); return }
       if (k === 'F') { void alternarTelaCheia(); ev.preventDefault() }
@@ -1532,7 +1544,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           <Redo2 aria-hidden="true" className="h-[18px] w-[18px]" />
         </button>
         <div className="my-1 h-px w-8 bg-white/10" />
-        {[FERRAMENTAS_BARRA, MEDIDAS_BARRA].map((grupo, i) => (
+        {barras.map((grupo, i) => (
           <div key={i} role="group" aria-label={i === 0 ? t('navegacao') : t('medidas')} className="flex flex-col items-center gap-1">
             {i === 1 && <div className="my-1 h-px w-8 bg-white/10" />}
             {grupo.map(({ nome, icone: Icone, tecla }) => (
@@ -2504,7 +2516,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           <div role="dialog" aria-modal="true" aria-labelledby="estacao-guia-titulo" className={`w-full max-w-md rounded-2xl p-6 ${vidro} bg-slate-950/85`}>
             <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-300/90">{t('guia.passo', { n: guia + 1, total: PASSOS_GUIA.length })}</p>
             <h2 id="estacao-guia-titulo" className="mt-1 text-lg font-semibold text-white">{t(`guia.${PASSOS_GUIA[guia]}.titulo`)}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-300">{t(`guia.${PASSOS_GUIA[guia]}.texto`)}</p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-300">{t(novaTela && (PASSOS_GUIA[guia] === 'ferramentas' || PASSOS_GUIA[guia] === 'painel') ? `guia.${PASSOS_GUIA[guia]}.textoNovaTela` : `guia.${PASSOS_GUIA[guia]}.texto`)}</p>
             <div className="mt-5 flex items-center gap-2">
               <button type="button" onClick={fecharGuia} className="text-xs text-slate-400 hover:text-white">{t('guia.pular')}</button>
               <span className="ml-auto" />

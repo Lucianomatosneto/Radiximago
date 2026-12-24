@@ -4459,11 +4459,13 @@
       },
       "ferramentas": {
         "titulo": "Medir es solo elegir y hacer clic",
-        "texto": "En la barra de la izquierda: distancia, ángulo, densidad (HU), área, rectángulo y flecha. La sugerencia debajo de la pantalla explica cada una. Las medidas aparecen en la lista del panel y se pueden borrar."
+        "texto": "En la barra de la izquierda: distancia, ángulo, densidad (HU), área, rectángulo y flecha. La sugerencia debajo de la pantalla explica cada una. Las medidas aparecen en la lista del panel y se pueden borrar.",
+        "textoNovaTela": "Elija el modo Medir, arriba. En la barra de la izquierda aparecen distancia, ángulo, densidad (HU), área, rectángulo y flecha. La ayuda en la parte inferior explica cada una, y la lista de medidas está en el panel."
       },
       "painel": {
         "titulo": "El panel de la derecha ajusta la imagen",
-        "texto": "Ventanas listas (hueso, dientes, implante), espesor del corte, planos oblicuos y el 3D (hueso, dientes, piel, vías aéreas, recorte y vistas). Nada de esto cambia la tomografía original. La tecla ? muestra todos los atajos."
+        "texto": "Ventanas listas (hueso, dientes, implante), espesor del corte, planos oblicuos y el 3D (hueso, dientes, piel, vías aéreas, recorte y vistas). Nada de esto cambia la tomografía original. La tecla ? muestra todos los atajos.",
+        "textoNovaTela": "Los modos están arriba, en el orden del trabajo: Ver, Medir, Reconstruir, Segmentar, Planificar y Enseñar. El panel de la derecha muestra solo lo del modo elegido. Nada de esto cambia la tomografía original. La tecla ? muestra todos los atajos."
       }
     },
     "controlesQuadro": "Controles del cuadro {plano}",

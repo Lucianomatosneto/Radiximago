@@ -4459,11 +4459,13 @@
       },
       "ferramentas": {
         "titulo": "Measuring is just choose and click",
-        "texto": "In the left bar: distance, angle, density (HU), area, rectangle and arrow. The tip at the bottom of the screen explains each one. Measurements show in the panel list and can be deleted."
+        "texto": "In the left bar: distance, angle, density (HU), area, rectangle and arrow. The tip at the bottom of the screen explains each one. Measurements show in the panel list and can be deleted.",
+        "textoNovaTela": "Choose the Measure mode at the top. The left bar then shows distance, angle, density (HU), area, rectangle and arrow. The hint at the bottom of the screen explains each one, and the list of measurements is in the panel."
       },
       "painel": {
         "titulo": "The right panel adjusts the image",
-        "texto": "Ready windows (bone, teeth, implant), slice thickness, oblique planes and 3D (bone, teeth, skin, airway, crop and views). None of this changes the original CT. The ? key shows all shortcuts."
+        "texto": "Ready windows (bone, teeth, implant), slice thickness, oblique planes and 3D (bone, teeth, skin, airway, crop and views). None of this changes the original CT. The ? key shows all shortcuts.",
+        "textoNovaTela": "The modes are at the top, in working order: View, Measure, Reconstruct, Segment, Plan and Teach. The right panel shows only what belongs to the chosen mode. None of this changes the original scan. The ? key shows all shortcuts."
       }
     },
     "controlesQuadro": "Pane controls {plano}",
