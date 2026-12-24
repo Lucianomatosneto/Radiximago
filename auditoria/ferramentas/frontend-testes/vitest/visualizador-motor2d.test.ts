@@ -18,6 +18,7 @@ const h = vi.hoisted(() => {
     motorDestruido: 0,
     semArea: false,
     paraNaCarga: false,
+    nuncaChega: false,
     grupoViewport: [] as string[],
     pilhaFalha: false,
     rot: 0,
@@ -43,7 +44,7 @@ const h = vi.hoisted(() => {
     todas: [] as unknown[],
   }
   const vpFake = {
-    setStack: async (ids: string[], i?: number) => { if (chamadas.pilhaFalha) throw new Error('rede'); chamadas.setStack.push({ ids, i }); if (chamadas.paraNaCarga) chamadas.semArea = true },
+    setStack: async (ids: string[], i?: number) => { if (chamadas.pilhaFalha) throw new Error('rede'); chamadas.setStack.push({ ids, i }); if (chamadas.paraNaCarga) chamadas.semArea = true; if (chamadas.nuncaChega) await new Promise(() => undefined) },
     render: () => {},
     getRotation: () => chamadas.rot,
     setRotation: (g: number) => { chamadas.rot = g; chamadas.rotacoes.push(g) },
@@ -127,7 +128,7 @@ class ResizeObserverStub {
 describe('montarVisor2d', () => {
   // RDX-103: cada motor pede uma area de desenho da placa; nenhuma pode ficar presa
   it('a tela fechou enquanto o motor ligava: nem pede a área de desenho', async () => {
-    await expect(montarVisor2d(elemento, ['a'], 0, '', { aindaPrecisa: () => false })).rejects.toThrow()
+    await expect(montarVisor2d(elemento, ['a'], 0, '', { sinal: AbortSignal.abort() })).rejects.toThrow()
     expect(c.enableElement).toHaveLength(0)
   })
   it('a placa parou com a imagem aberta: avisa, só pela própria imagem e nunca depois de fechar', async () => {
@@ -142,6 +143,21 @@ describe('montarVisor2d', () => {
     visor.destruir()
     perder(meu)
     expect(aoPerderImagem).toHaveBeenCalledTimes(1)
+  })
+  it('a tela fechou com a primeira imagem ainda na fila: solta a área na hora, sem esperar por ela', async () => {
+    c.nuncaChega = true
+    const saida = new AbortController()
+    try {
+      const montando = montarVisor2d(elemento, ['a'], 0, '', { sinal: saida.signal })
+      const fim = expect(montando).rejects.toThrow()
+      await vi.waitFor(() => expect(c.setStack).toHaveLength(1))
+      expect(c.motorDestruido).toBe(0)
+      saida.abort()
+      await fim
+      expect(c.motorDestruido).toBe(1)
+    } finally {
+      c.nuncaChega = false
+    }
   })
   it('a placa parou enquanto a primeira imagem baixava: solta o motor e avisa quem chamou', async () => {
     c.paraNaCarga = true

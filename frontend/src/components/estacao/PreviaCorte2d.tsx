@@ -29,6 +29,7 @@ export default function PreviaCorte2d({ estudo, serie, className }: { estudo: st
 
   useEffect(() => {
     let cancelado = false
+    const saida = new AbortController()
     let hora: ReturnType<typeof setTimeout> | undefined
     const area = areaRef.current
     if (!area) return
@@ -40,7 +41,7 @@ export default function PreviaCorte2d({ estudo, serie, className }: { estudo: st
         const ids = await carregarPilha2d(estudo, serie)
         if (cancelado || ids.length === 0) return
         const meio = Math.floor(ids.length / 2)
-        const visor = await montarVisor2d(area, ids, meio, '', { aindaPrecisa: () => !cancelado, aoPerderImagem: () => { if (!cancelado) setErro(true) } })
+        const visor = await montarVisor2d(area, ids, meio, '', { sinal: saida.signal, aoPerderImagem: () => { if (!cancelado) setErro(true) } })
         if (cancelado) { visor.destruir(); return }
         visorRef.current = visor
       } catch {
@@ -49,6 +50,7 @@ export default function PreviaCorte2d({ estudo, serie, className }: { estudo: st
     })()
     return () => {
       cancelado = true
+      saida.abort()
       clearTimeout(hora)
       visorRef.current?.destruir()
       visorRef.current = null

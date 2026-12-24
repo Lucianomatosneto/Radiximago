@@ -220,16 +220,17 @@ function esperarTamanho(elemento: HTMLElement): Promise<void> {
 /**
  * Liga o motor, cria a pilha com os cortes `imageIds` dentro de `elemento` e
  * devolve um controle para trocar a ferramenta e destruir depois.
- * RDX-103: `aindaPrecisa`, porque a tela pode ter fechado enquanto o motor ligava, e ai
- * nao pede uma area de desenho a toa; `aoPerderImagem`, porque com a placa parada a
+ * RDX-103: `sinal`, para a tela que fecha antes de a primeira imagem chegar soltar a area
+ * de desenho na hora. Sem isso a area esperava a imagem, que num exame grande fica na
+ * fila atras do volume por minutos; `aoPerderImagem`, porque com a placa parada a
  * ultima imagem fica congelada enquanto o numero do corte continua mudando.
  */
-export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[], indiceInicial = 0, naoCalibrado = '', { aindaPrecisa = () => true, aoPerderImagem }: { aindaPrecisa?: () => boolean; aoPerderImagem?: () => void } = {}): Promise<Visor2d> {
+export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[], indiceInicial = 0, naoCalibrado = '', { sinal, aoPerderImagem }: { sinal?: AbortSignal; aoPerderImagem?: () => void } = {}): Promise<Visor2d> {
   await iniciarMotor()
   // so liga o Cornerstone depois que o quadro tem tamanho (ver esperarTamanho):
   // ligar num quadro 0x0 abre a imagem PRETA ate um remonte (erro #2).
   await esperarTamanho(elemento)
-  if (!aindaPrecisa()) throw new Error('a tela fechou')
+  sinal?.throwIfAborted()
   contador += 1
   const motorId = `radix-visor2d-${contador}`
   const viewportId = `${motorId}-vp`
@@ -263,7 +264,8 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
   acertarReguas(imageIds)
   try {
     if (semAreaDeDesenho(motor)) throw new Error('o navegador nao deixou desenhar')
-    await vp.setStack(imageIds, corte0)
+    const fechou = new Promise<never>((_, desistir) => sinal?.addEventListener('abort', () => desistir(sinal.reason), { once: true }))
+    await Promise.race([vp.setStack(imageIds, corte0), fechou])
     if (semAreaDeDesenho(motor)) throw new Error('a placa parou durante a carga')
   } catch (e) {
     destruirMotor(motor) // senao a area de desenho ficaria presa

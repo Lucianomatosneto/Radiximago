@@ -138,6 +138,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
 
   useEffect(() => {
     let cancelado = false
+    const saida = new AbortController()
     setCarregando(true)
     setErro(false)
     const area = areaRef.current
@@ -151,7 +152,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
         })
         if (cancelado) return
         const visor = await montarVisor2d(area, ids, 0, confirmada === false ? naoCalibradoRef.current : '', {
-          aindaPrecisa: () => !cancelado,
+          sinal: saida.signal,
           aoPerderImagem: () => { if (!cancelado) setErro('erroPlaca') },
         })
         if (cancelado) {
@@ -177,6 +178,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
     })()
     return () => {
       cancelado = true
+      saida.abort()
       cancelarCorte.current?.()
       cancelarCorte.current = null
       visorRef.current?.destruir()

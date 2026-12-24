@@ -103,6 +103,19 @@ test('visualizador, Estação, visualizador e sair, 20 vezes, metade antes do fi
   expect(avisos).toEqual([])
 })
 
+test('sair com a primeira imagem ainda na fila solta a área de desenho na hora', async ({ page }) => {
+  // nenhum corte chega: num exame grande, a imagem do visualizador espera minutos atras do volume
+  await page.route('**/frames/**', () => undefined)
+  await comTomografiaSalva(page)
+  await expect.poll(() => areasVivas(page)).toBeGreaterThan(0)
+  await page.locator('[data-abrir-estacao]').click()
+  await expect(page.locator('[data-estacao]')).toBeVisible()
+  await page.waitForTimeout(3000) // a previa do corte tambem pede a area dela
+  await irPara(page, '/sugestoes')
+  await expect(page.locator('html[data-topbar][data-largura="limitada"] main')).toBeVisible({ timeout: 60_000 })
+  await expect.poll(() => areasVivas(page), { timeout: 10_000 }).toBe(0)
+})
+
 test('a placa para com o visualizador 2D aberto: mostra o erro, em vez de congelar com o número do corte mudando', async ({ page }) => {
   await comTomografiaSalva(page)
   const erro = page.getByRole('button', { name: 'Tentar de novo' })
