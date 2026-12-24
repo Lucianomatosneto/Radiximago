@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-012",
     "RDX-023"
@@ -18,7 +18,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 689,
-  "evidencias": [],
+  "evidencias": [
+    "PR 689: 7 verificacoes verdes, revisao aprovada em 4192b2a6; imagem em 65,2% a 65,5% da janela em 1278x987 no motor real"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -45,6 +47,11 @@
       "quando": "2026-12-24T02:55:41+00:00",
       "quem": "Rodada Radix 2026-12-23 23h",
       "o_que": "em_revisao: PR aberto; revisao separada em andamento"
+    },
+    {
+      "quando": "2026-12-24T04:12:35+00:00",
+      "quem": "Rodada Radix 2026-12-23 23h",
+      "o_que": "concluida: integrado em redesign-ui; o teste sessao.test.tsx falhou 1 vez no GitHub, foi repetido, e a causa esta na RDX-080"
     }
   ]
 }
