@@ -1,0 +1,27 @@
+{
+  "id": "RDX-102",
+  "titulo": "Estacao: barra de cortes esconde a letra de orientacao da direita",
+  "descricao": "Achado da revisao do PR 695; ja existia. A barra de rolagem dos cortes fica por cima da letra da direita (E, P) em todos os layouts, e ela nao aparece. Em quadros com menos de 280 px, a barra do quadro cobre tambem a letra do alto.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "as 4 letras visiveis nos 4 layouts em 1280 x 720 e 1278 x 987, medido na bancada"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T11:59:13+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
