@@ -1,0 +1,20 @@
+[
+  {
+    "pr": 712,
+    "sha": "8bade771c6454b6f241c3f8ee19e7993dfaaf695",
+    "autor": "Rodada Radix 2026-12-24 06h",
+    "revisor": "Agente revisor do PR 712 (nao escreveu o codigo)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Sair cancela os cortes que faltam.",
+      "arquitetura": "Mudanca pequena, no lugar onde a cena ja se desmonta.",
+      "seguranca": "Sem achado.",
+      "desempenho": "63 cortes pedidos depois de sair sem a correcao; no maximo 1 com ela.",
+      "qualidade": "Reabrir termina a carga, mesmo com pedidos no ar e um corte com falha.",
+      "testes": "reabrir.spec.ts 14 de 14; o teste falha sem a correcao.",
+      "regressoes": "Nenhuma encontrada."
+    },
+    "achados": [],
+    "quando": "2026-12-24T19:38:24+00:00"
+  }
+]
