@@ -1,0 +1,27 @@
+{
+  "id": "RDX-100",
+  "titulo": "Limite de 400 cortes pintados por exame fica curto com a semente em 3D",
+  "descricao": "Um dente de 22 mm ocupa de 75 a 110 cortes: cabem uns 4 dentes por pessoa e exame. Antes de subir o limite, medir: a tela pede a lista inteira, com todos os desenhos, a cada corte aberto e em cada quadro (400 cortes de 1024 levam 2,8 s no servidor). Avaliar lista sem desenhos, com o desenho so do corte aberto.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "16 dentes cabem num exame, e abrir um corte nao fica mais lento que hoje, com medicao antes e depois"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T10:43:18+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
