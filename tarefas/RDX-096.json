@@ -1,0 +1,29 @@
+{
+  "id": "RDX-096",
+  "titulo": "Sessao: duas bordas raras do aviso de volta",
+  "descricao": "Achados do PR 691, em useVerificarSessao.ts. 1) Termo pendente seguido de semConexao() atrasada (dashboard, minha-instituicao) faz o aviso de aceite ser ignorado. 2) Internet que volta durante a conferencia feita apos o aceite nao gera outra. Nos dois, Tentar de novo resolve.",
+  "prioridade": "P3",
+  "categoria": "qualidade",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-080"
+  ],
+  "criterios": [
+    "as duas bordas com teste que falha sem a correcao"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T04:51:39+00:00",
+      "quem": "Rodada Radix 2026-12-23 23h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
