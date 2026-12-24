@@ -10,12 +10,19 @@ export function useLugarDaJanela(): HTMLElement | null {
   const [lugar] = useState(() => {
     if (typeof document === 'undefined') return null
     const el = document.createElement('div')
+    el.style.position = 'absolute' // vazia, nao pode virar mais uma linha da grade da Estacao
     ondePendurar().append(el) // ja na pagina: o foco automatico da janela precisa disso
     return el
   })
   useEffect(() => {
     if (!lugar) return
-    const mudar = () => { if (lugar.parentElement !== ondePendurar()) ondePendurar().append(lugar) }
+    const mudar = () => {
+      if (lugar.parentElement === ondePendurar()) return
+      const foco = document.activeElement as HTMLElement | null
+      const era = lugar.contains(foco)
+      ondePendurar().append(lugar) // mudar de lugar tira o foco, e as setas e o Esc parariam
+      if (era) foco?.focus({ preventScroll: true })
+    }
     mudar()
     document.addEventListener('fullscreenchange', mudar)
     return () => { document.removeEventListener('fullscreenchange', mudar); lugar.remove() }

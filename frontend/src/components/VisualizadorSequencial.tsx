@@ -1008,9 +1008,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
   // barra de acoes da tomografia DENTRO da Estacao: as mesmas acoes (e as
   // mesmas regras) da barra do visualizador
   const ocupado = baixandoImagens || baixandoDicom ? t('baixando') : salvando ? t('salvando') : enviando ? t('enviando') : ''
-  const avisoTomografia = (erro || mensagem || ocupado) && (
-    <span role={erro ? 'alert' : 'status'} className={erro ? 'text-amber-100' : 'text-white'}>{erro || ocupado || mensagem}</span>
-  )
+  const avisoTomografia = { texto: erro || ocupado || mensagem || '', falha: !!erro }
   const acoesTomografia = (
     <>
       {/* 05/12/2026 (Documento Mestre 7.1): sem icone de impressao separado -

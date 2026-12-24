@@ -81,7 +81,7 @@ vi.mock('../../../../frontend/src/components/estacao/EstacaoTrabalho', () => ({
     rotuloVoltar?: string
     navegacao?: { posicao: string; anterior?: () => void; proxima?: () => void }
     barraAcoes?: React.ReactNode
-    avisoAcoes?: React.ReactNode
+    avisoAcoes?: { texto: string; falha: boolean } | null
     painelFicha?: React.ReactNode
   }) => (
     <section aria-label="Estação falsa" data-estudo={p.estudo} data-serie={p.serieInicial ?? ''} data-gera={String(!!p.podeGerarSerie)}>
@@ -93,7 +93,7 @@ vi.mock('../../../../frontend/src/components/estacao/EstacaoTrabalho', () => ({
           <button type="button" disabled={!p.navegacao.proxima} onClick={p.navegacao.proxima}>estação próxima</button>
         </>
       )}
-      <div role="group" aria-label="barra da estação">{p.barraAcoes}{p.avisoAcoes}</div>
+      <div role="group" aria-label="barra da estação">{p.barraAcoes}{p.avisoAcoes?.texto && <span role="status">{p.avisoAcoes.texto}</span>}</div>
       <div role="group" aria-label="ficha na estação">{p.painelFicha}</div>
     </section>
   ),

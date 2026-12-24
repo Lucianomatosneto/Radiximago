@@ -4631,6 +4631,7 @@
     "imagemAnterior": "Imagen anterior de la secuencia",
     "imagemProxima": "Imagen siguiente de la secuencia",
     "acoes": "Acciones de la imagen",
+    "fecharAviso": "Cerrar el aviso",
     "acoesCurto": "Guardar",
     "baixarImagensCurto": "⬇ Imágenes (ZIP)",
     "baixarDicomCurto": "⬇ DICOM (ZIP)",

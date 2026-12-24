@@ -4631,6 +4631,7 @@
     "imagemAnterior": "Previous image in the sequence",
     "imagemProxima": "Next image in the sequence",
     "acoes": "Image actions",
+    "fecharAviso": "Close the message",
     "acoesCurto": "Save",
     "baixarImagensCurto": "⬇ Images (ZIP)",
     "baixarDicomCurto": "⬇ DICOM (ZIP)",

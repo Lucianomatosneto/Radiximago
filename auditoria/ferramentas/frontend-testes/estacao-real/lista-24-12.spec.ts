@@ -91,9 +91,11 @@ test('RDX-127: com a Estação em tela cheia, o 3D da estrutura aparece e recebe
   const janela = page.getByRole('dialog', { name: new RegExp(g[0].nome) })
   await expect(janela.locator('canvas')).not.toHaveCount(0)
   await janela.locator('canvas').first().evaluate((c) => { (window as unknown as { telaDo3d: Element }).telaDo3d = c })
+  await janela.getByRole('button', { name: /Fechar/i }).first().focus()
   await page.evaluate(() => document.exitFullscreen()) // o 1o Esc do navegador
   await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false)
-  // a janela continua, com o mesmo desenho
+  // a janela continua, com o mesmo desenho e o foco nela
+  expect(await janela.evaluate((j) => j.contains(document.activeElement))).toBe(true)
   await expect(janela).toBeVisible()
   expect(await page.evaluate(() => { const c = (window as unknown as { telaDo3d: Element }).telaDo3d; return c.isConnected && c.getBoundingClientRect().width > 0 })).toBe(true)
   await page.evaluate(() => document.querySelector('[data-estacao]')!.requestFullscreen())
@@ -106,9 +108,14 @@ test('a falha do ZIP aparece com o menu Salvar fechado', async ({ page }) => {
   await page.route(/zip/i, async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.fulfill({ status: 500, headers: { 'Access-Control-Allow-Origin': new URL(page.url()).origin, 'Access-Control-Allow-Credentials': 'true' }, json: { detail: 'falhou' } }) })
   await page.locator('[data-menu-acoes]').click()
   await page.getByRole('button', { name: /Imagens \(ZIP\)/ }).click()
-  await page.keyboard.press('Escape')
   const aviso = page.locator('[data-aviso-acoes]')
+  // com o menu aberto e fechado: dentro da janela, e nao so "visivel"
   await expect(aviso).toHaveText(/Baixando/)
-  await expect(aviso.getByRole('alert')).toBeVisible()
+  await expect(aviso).toBeInViewport({ ratio: 1 })
+  await expect(aviso.getByRole('alert')).toBeInViewport({ ratio: 1 })
+  await page.keyboard.press('Escape')
+  await expect(aviso.getByRole('alert')).toBeInViewport({ ratio: 1 })
   await foto(page, 'rdx-101-aviso')
+  await page.getByRole('button', { name: 'Fechar o aviso' }).click()
+  await expect(aviso).toHaveCount(0)
 })

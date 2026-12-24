@@ -411,7 +411,7 @@ export interface PropsEstacao {
    *  recebe a barra de acoes (Imprimir, Baixar, Minhas imagens, Enviar)... */
   barraAcoes?: ReactNode
   /** o andamento e o resultado das acoes: fica a vista com o menu fechado */
-  avisoAcoes?: ReactNode
+  avisoAcoes?: { texto: string; falha: boolean } | null
   /** ...a ficha da curadoria com as "Minhas anotacoes"... */
   painelFicha?: ReactNode
   /** ...e a navegacao pela sequencia de imagens ("2 de 5") */
@@ -1032,6 +1032,11 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [semTelaCheia, setSemTelaCheia] = useState(false)
   const [acoesAbertas, setAcoesAbertas] = useState(false)
   const acoesRef = useRef<HTMLDivElement>(null)
+  // dentro do menu aberto, ou embaixo dele fechado (com X, porque cobre um pedaco do quadro)
+  const textoDaAcao = avisoAcoes?.texto ?? ''
+  const [avisoFechado, setAvisoFechado] = useState(false)
+  useEffect(() => setAvisoFechado(false), [textoDaAcao])
+  const avisoDaAcao = <span role={avisoAcoes?.falha ? 'alert' : 'status'} className={avisoAcoes?.falha ? 'text-amber-100' : 'text-white'}>{textoDaAcao}</span>
   useEffect(() => {
     if (!acoesAbertas) return
     const fora = (e: Event) => {
@@ -1579,9 +1584,15 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             </button>
             <div role="group" aria-label={t('acoes')}
               className={`${acoesAbertas ? 'flex' : 'hidden'} absolute right-0 top-full z-40 mt-2 w-max flex-col items-stretch gap-1.5 rounded-xl border border-white/10 bg-slate-950 p-2 shadow-2xl min-[1700px]:static min-[1700px]:mt-0 min-[1700px]:flex min-[1700px]:flex-row min-[1700px]:items-center min-[1700px]:border-0 min-[1700px]:bg-transparent min-[1700px]:p-0 min-[1700px]:shadow-none [&_button]:whitespace-nowrap`}>
+              {acoesAbertas && textoDaAcao && <div data-aviso-acoes className="max-w-[260px] px-1 text-xs">{avisoDaAcao}</div>}
               {barraAcoes}
             </div>
-            {avisoAcoes && <div data-aviso-acoes className={`pointer-events-none absolute right-0 z-30 mt-2 w-max max-w-[320px] rounded-lg border border-white/10 bg-slate-950 px-3 py-1.5 text-xs shadow-xl ${acoesAbertas ? 'bottom-full mb-2' : 'top-full'}`}>{avisoAcoes}</div>}
+            {textoDaAcao && !acoesAbertas && !avisoFechado && (
+              <div data-aviso-acoes className="absolute right-0 top-full z-30 mt-2 flex w-max max-w-[320px] items-start gap-2 rounded-lg border border-white/10 bg-slate-950 px-3 py-1.5 text-xs shadow-xl">
+                {avisoDaAcao}
+                <button type="button" onClick={() => setAvisoFechado(true)} aria-label={t('fecharAviso')} className={`shrink-0 rounded p-0.5 text-slate-300 hover:bg-white/10 hover:text-white ${FOCO}`}><X aria-hidden="true" className="h-3.5 w-3.5" /></button>
+              </div>
+            )}
           </div>
         )}
         {/* 22/12/2026 (pedido do Luciano): PINTURA em destaque, no topo à direita.
