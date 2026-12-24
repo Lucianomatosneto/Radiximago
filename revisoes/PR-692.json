@@ -98,5 +98,31 @@
       "Menor (da revisão anterior): descartar com o pedido já em andamento pode criar a estrutura mesmo assim (só por leitura)."
     ],
     "quando": "2026-12-24T07:55:13+00:00"
+  },
+  {
+    "pr": 692,
+    "sha": "24e73bc71150561da5c52832c5738bb5ae1f170a",
+    "autor": "Rodada Radix 2026-12-24 02h",
+    "revisor": "Revisor separado (agente), PR 692",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Conferido agora na bancada com motor real: a pintura chega ao lugar certo nos três planos, com o mesmo corte, zoom e janela, e também com o quadro ampliado e outro zoom; os cenários de perda de trabalho vêm da revisão do commit c7fd3e7a, e o código das telas não mudou desde então.",
+      "arquitetura": "Conferido agora que, desde c7fd3e7a, só segmentar-nos-quadros.spec.ts mudou, e que o teste usa o botão Ampliar da própria Estação em vez de redimensionar a janela; a avaliação da organização do código vem das revisões anteriores.",
+      "seguranca": "Conferido agora que a diferença não toca em servidor, telas, dados ou segredo; a leitura do restante do PR vem das revisões anteriores.",
+      "desempenho": "Nada muda para quem usa, porque só o teste foi alterado; a avaliação por leitura vem das revisões anteriores, sem medição de tempo ou memória.",
+      "qualidade": "Conferido agora: a mudança é pequena, e o motivo de não redimensionar a janela e de usar o teclado está comentado no teste; as observações menores sobre o código vêm da revisão do commit c7fd3e7a e continuam abertas.",
+      "testes": "Conferido agora: os 4 testes da bancada passam; o primeiro exige que a altura do quadro cresça mais de 1,8 vez e falha quando a camada de pintura deixa de acompanhar a imagem (coluna 62,4 em vez de 40); os 300 testes de tela e as mutações de geometria vêm das revisões anteriores.",
+      "regressoes": "Conferido agora que nenhum arquivo das telas mudou desde c7fd3e7a, então Curadoria, Pintura separada e radiografia seguem como na revisão anterior; a suíte completa de telas passou no commit a1712276 e não foi repetida."
+    },
+    "achados": [
+      "Não verificado: a falha do GitHub ao mudar o tamanho da janela não ocorre neste ambiente; só a execução lá confirma a correção.",
+      "Menor: o teste aciona Ampliar pelo teclado; o clique do mouse nesse botão não é provado aqui, porque outro botão o cobre (RDX-098).",
+      "Menor (da revisão anterior): com dois desenhos recusados, descartar enquanto 'Tentar de novo' ainda envia o primeiro faz o segundo ser criado mesmo assim.",
+      "Menor (da revisão anterior): pontos marcados e ainda não preenchidos numa estrutura já existente somem quando termina a criação de outra no mesmo quadro.",
+      "Menor (da revisão anterior): desfazer tudo durante uma criação que depois é recusada deixa o aviso com um desenho vazio.",
+      "Menor (da revisão anterior): com dois desenhos recusados, se a rede cair na nova tentativa do primeiro, o segundo só é tentado com outro clique (só por leitura).",
+      "Menor (da revisão anterior): descartar com o pedido já em andamento pode criar a estrutura mesmo assim (só por leitura)."
+    ],
+    "quando": "2026-12-24T08:29:22+00:00"
   }
 ]
