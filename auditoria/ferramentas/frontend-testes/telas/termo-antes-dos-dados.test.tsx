@@ -268,6 +268,22 @@ describe('useVerificarSessao e useSessaoAtual', () => {
     expect(pedidosDeSessao(servidor)).toBe(2)
   })
 
+  it('RDX-080: aviso repetido no instante em que a sessao e entregue nao confere de novo', async () => {
+    let sessao = FALTA_CIENCIA
+    // avisa DENTRO da entrega: a tela ainda nao se redesenhou
+    const aoValida = vi.fn(() => {
+      if (aoValida.mock.calls.length === 1) queueMicrotask(() => window.dispatchEvent(new Event(EVENTO_TERMOS_ACEITOS)))
+    })
+    const servidor = servidorFalso({ 'GET /auth/me': () => ({ corpo: sessao }) })
+    montarTela(<TelaProtegida aoValida={aoValida} />)
+    await esperar(20)
+    sessao = EM_DIA
+    aceitar()
+    await esperar(60)
+    expect(aoValida).toHaveBeenCalledTimes(1)
+    expect(pedidosDeSessao(servidor)).toBe(2)
+  })
+
   it('aviso de aceite e o servidor recusa a sessao (401): vai ao login, como sempre', async () => {
     let rota: Rota = { corpo: FALTA_CIENCIA }
     servidorFalso({ 'GET /auth/me': () => rota as Exclude<Rota, (...a: never[]) => unknown> })
