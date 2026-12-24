@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "cada uma das 4 correcoes tem teste que falha sem ela",
@@ -15,9 +15,9 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 694,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "registrar parecer, esperar as 7 verificacoes, integrar; depois RDX-043",
   "historico": [
     {
       "quando": "2026-12-24T10:43:16+00:00",
@@ -38,6 +38,11 @@
       "quando": "2026-12-24T11:04:12+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "em_testes: ramo workstation/rdx-099-semente-3d-ajustes; telas 2671 e bancada passaram"
+    },
+    {
+      "quando": "2026-12-24T11:04:14+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "em_revisao: PR 694 aberto, revisao pedida"
     }
   ]
 }
