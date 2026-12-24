@@ -3070,13 +3070,14 @@
       "aceitar": "Accepter",
       "corrigir": "Corriger",
       "faltaFora": "Marquez au moins un point DEHORS (rouge). Sans lui, la structure n’a pas de limite.",
-      "espalhados": "Les points sont trop éloignés les uns des autres. Marquez seulement autour de la structure.",
+      "espalhados": "Les points couvrent une zone trop grande pour le calcul. Marquez seulement autour de la structure.",
       "semExame": "Impossible de lire le volume de l’examen. Attendez son chargement et réessayez.",
       "tracoACaminho": "Une peinture de cet examen n’est pas encore enregistrée. Attendez, ou répondez à l’avis, puis cliquez à nouveau.",
       "gravada": "« {nome} » enregistrée sur {n, plural, one {# coupe} other {# coupes}}. Vérifiez les coupes et retouchez au pinceau.",
       "jaEstava": "« {nome} » était déjà peinte ainsi. Rien n’a changé.",
       "desfazer": "Annuler « {nome} » ({n, plural, one {# coupe} other {# coupes}})",
-      "desfeita": "« {nome} » est revenue à son état précédent."
+      "desfeita": "« {nome} » est revenue à son état précédent.",
+      "duvida": "Impossible de confirmer si la peinture a été enregistrée. Vérifiez les coupes et, si elle manque, réessayez : répéter ne crée pas de doublon."
     },
     "propagar": {
       "botao": "Propager ±2 coupes",

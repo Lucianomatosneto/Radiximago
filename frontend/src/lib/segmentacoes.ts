@@ -185,9 +185,11 @@ export async function apagarSegmentacaoPessoal(id: number): Promise<void> {
 /** RDX-042: um corte que o lote mudou, e como ele estava (null = nasceu no lote) */
 export interface CorteDoLote { id: number; versao: string; anterior: string | null }
 
+const PRAZO_DO_LOTE_MS = 90_000
 async function enviarLote<T>(caminho: string, corpo: object, padrao: string): Promise<T> {
   const r = await fetchOuNulo(`${API_PESSOAL}/ficha/${caminho}`, {
     method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo),
+    signal: AbortSignal.timeout(PRAZO_DO_LOTE_MS), // os quadros ficam sem pintar enquanto isso: nao pode ser para sempre
   })
   if (!r) throw new Error(SEM_CONEXAO)
   if (!r.ok) throw await erroDaResposta(r, padrao)

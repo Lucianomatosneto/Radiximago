@@ -1176,7 +1176,8 @@ function PintorSegmentacaoImpl({
     const conta = crescerEmSegundoPlano({ cinza: cinza.current, w, h, sementes })
     cancelarSementes.current = conta.cancelar
     setCrescendo(true)
-    const crescida = await conta.pronto
+    const soltar = segurarSaida() // gravar varios cortes agora (semente em 3D) espera esta conta
+    const crescida = await conta.pronto.finally(soltar)
     if (cancelarSementes.current !== conta.cancelar) return // trocou de corte, ou o exame foi relido
     cancelarSementes.current = null
     setCrescendo(false)

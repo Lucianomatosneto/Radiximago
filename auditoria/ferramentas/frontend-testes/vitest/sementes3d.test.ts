@@ -57,6 +57,14 @@ describe('semente em 3D na arcada sintética', () => {
     expect(crescer3d({ valores, caixa, exame: { colunas: 10, linhas: 10, cortes: 11 }, espacamento: [1, 1, 1], pontos }).noLimite).toBe(true)
   })
 
+  it('voxel muito pequeno: a folga diminui, e um dente de 22 mm ainda cabe', () => {
+    const exame = { colunas: 800, linhas: 800, cortes: 800 }
+    const pontos = [{ coluna: 300, linha: 300, corte: 100, dentro: true }, { coluna: 480, linha: 420, corte: 320, dentro: false }]
+    const c = caixaDosPontos(pontos, exame, [0.1, 0.1, 0.1])!
+    expect(c.colunas * c.linhas * c.cortes).toBeLessThanOrEqual(12_000_000)
+    expect([c.coluna, c.corte]).toEqual([280, 80]) // 2 mm de folga, e nao 8
+  })
+
   it('pontos espalhados demais: recusa em vez de travar', () => {
     const exame = { colunas: 600, linhas: 600, cortes: 600 }
     expect(caixaDosPontos([{ coluna: 0, linha: 0, corte: 0, dentro: true }, { coluna: 599, linha: 599, corte: 599, dentro: false }], exame, [0.2, 0.2, 0.2])).toBeNull()

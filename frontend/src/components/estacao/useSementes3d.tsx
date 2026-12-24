@@ -16,14 +16,29 @@ import { ehBorda } from '../../lib/pinturaAlgoritmos'
 import { useComum, type Comum, type EstruturaEscolhida, type Sementes3d } from '../../lib/pinturaNoQuadro'
 import { avisarLoteGravado, segurarSaida, temPinturaACaminho } from '../../lib/pinturaPendente'
 import { chaveDaEstrutura } from '../../lib/segmentacao3d'
-import { desfazerVariosCortes, pintarVariosCortes, tamanhoDaMascara, type CorteDoLote } from '../../lib/segmentacoes'
+import { desfazerVariosCortes, listarSegmentacoesPessoais, pintarVariosCortes, tamanhoDaMascara, type CorteDoLote, type Segmentacao } from '../../lib/segmentacoes'
 import { caixaDosPontos, lugarNoPlano, noPlano, voxelDoPlano, type Ponto3d, type Regiao3d, type Tamanho3d } from '../../lib/sementes3d'
 import { crescer3dEmSegundoPlano } from '../../lib/sementesEmSegundoPlano'
 
 /** um ponto marcado a ate tantos cortes daqui aparece apagado, para dar nocao de onde esta */
 const CORTES_PERTO = 3
 const ESPERA_DO_TRACO_MS = 20_000
+/** a rede caiu ou o servidor falhou: tenta de novo sozinho, com os quadros parados */
+const ESPERAS_MS = [1000, 4000]
 const pausa = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
+
+/** sem resposta, ou falha do servidor: o pedido pode ter sido gravado assim mesmo */
+const semCerteza = (e: unknown) => { const { status } = e as { status?: number }; return status === undefined || status >= 500 }
+async function insistir<T>(pedir: (tentativa: number) => Promise<T>): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await pedir(i)
+    } catch (e) {
+      if (!semCerteza(e) || i >= ESPERAS_MS.length) throw e
+      await pausa(ESPERAS_MS[i])
+    }
+  }
+}
 
 interface Previa { regiao: Regiao3d; exame: Tamanho3d; estrutura: EstruturaEscolhida; cortes: number }
 
@@ -68,6 +83,7 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
   const [semDentro, setSemDentro] = useComum(comum, 'semDentro', true)
   const [escolhida] = useComum(comum, 'estrutura', null)
   const [conflitos] = useComum(comum, 'conflitos', [])
+  const [, setApagada] = useComum(comum, 'apagada', null)
   const conta = useRef<(() => void) | null>(null)
 
   function largarConta() {
@@ -115,26 +131,35 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
   }
 
   /** o traco que ainda esta a caminho do servidor chega antes; depois, `gravar` */
-  async function comATelaParada(gravar: () => Promise<void>) {
+  async function comATelaParada(nome: string, gravar: (enviando: () => void) => Promise<void>) {
     if (conflitos.length > 0) { setRecado({ texto: t('pendente.escolha') }); return }
     setRecado(null)
     setFase('gravando')
-    const soltar = segurarSaida()
+    let soltar: (() => void) | undefined
+    let enviou = false
     try {
       for (const ate = Date.now() + ESPERA_DO_TRACO_MS; temPinturaACaminho({ ficha: curationId, camada: 'pessoal' }); await pausa(200)) {
         if (Date.now() > ate) throw new Error(t('sementes3d.tracoACaminho'))
       }
-      await gravar()
-      avisarLoteGravado()
+      soltar = segurarSaida()
+      await gravar(() => { enviou = true })
     } catch (e) {
-      setRecado({ texto: (e as Error).message, falha: true })
+      const duvida = enviou && semCerteza(e)
+      setRecado({ texto: duvida ? `${(e as Error).message} ${t('sementes3d.duvida')}` : (e as Error).message, falha: true })
     } finally {
-      soltar()
+      // Tambem na falha: a resposta pode ter se perdido depois de gravar, e pintar sobre
+      // o desenho velho apagaria o que entrou. Os quadros so voltam a aceitar traco
+      // quando a lista nova chegar.
+      if (enviou) {
+        setApagada({ chave: chaveDaEstrutura(nome) }) // a secao dela nos outros planos tambem mudou
+        avisarLoteGravado()
+      }
+      soltar?.()
       setFase('livre')
     }
   }
 
-  const aceitar = () => previa && comATelaParada(async () => {
+  const aceitar = () => previa && comATelaParada(previa.estrutura.nome, async (enviando) => {
     const { regiao, exame, estrutura: { nome, dente, cor } } = previa
     const { largura, altura } = tamanhoDaMascara(exame.colunas, exame.linhas)
     const cortes: { plano: 'axial'; corte: number; mascara: string }[] = []
@@ -144,16 +169,45 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
       if (m) cortes.push({ plano: 'axial', corte, mascara: png(m, largura, altura) })
       if (k % 8 === 7) await pausa(0) // a tela continua respondendo
     }
-    const itens = await pintarVariosCortes(curationId, { nome, dente, cor, cortes })
+    /** a pintura desta estrutura em cada corte do lote; ha nomes repetidos: vale a primeira, como no servidor */
+    const pinturas = async () => {
+      const achadas = new Map<number, Segmentacao>()
+      for (const s of await listarSegmentacoesPessoais(curationId)) {
+        if (s.plano === 'axial' && typeof s.corte === 'number' && chaveDaEstrutura(s.nome) === chaveDaEstrutura(nome) && !achadas.has(s.corte)) achadas.set(s.corte, s)
+      }
+      return achadas
+    }
+    const antes = await insistir(pinturas)
+    let repetiu = false
+    enviando()
+    let itens = await insistir((tentativa) => { repetiu = tentativa > 0; return pintarVariosCortes(curationId, { nome, dente, cor, cortes }) })
+    // A resposta que se perdeu dizia o que havia antes. Sem ela, compara: senao, "Desfazer" sumiria
+    if (repetiu) {
+      const depois = await insistir(pinturas)
+      itens = cortes.flatMap(({ corte }) => {
+        const [era, ficou] = [antes.get(corte), depois.get(corte)]
+        return ficou && ficou.mascara !== era?.mascara ? [{ id: ficou.id, versao: ficou.atualizado_em ?? '', anterior: era?.mascara ?? null }] : []
+      })
+    }
     setPrevia(null)
     setCorrigindo(false)
     setPontos([])
     setFeito(itens.length > 0 ? { nome, itens } : null)
     setRecado({ texto: itens.length > 0 ? t('sementes3d.gravada', { nome, n: itens.length }) : t('sementes3d.jaEstava', { nome }) })
   })
-  const desfazer = () => feito && comATelaParada(async () => {
+  const desfazer = () => feito && comATelaParada(feito.nome, async (enviando) => {
+    enviando()
     try {
-      await desfazerVariosCortes(curationId, feito.itens)
+      await insistir(async (tentativa) => {
+        try {
+          await desfazerVariosCortes(curationId, feito.itens)
+        } catch (e) {
+          if (tentativa === 0 || (e as { status?: number }).status !== 409) throw e
+          // recusou a repeticao: a primeira pode ter valido, e so a resposta se perdeu
+          const agora = new Map((await listarSegmentacoesPessoais(curationId)).map((s) => [s.id, s.mascara]))
+          if (!feito.itens.every((i) => (agora.get(i.id) ?? null) === i.anterior)) throw e
+        }
+      })
     } catch (e) {
       if ((e as { status?: number }).status === 409) setFeito(null) // mudou depois: insistir nao adianta
       throw e

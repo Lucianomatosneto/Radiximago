@@ -3070,13 +3070,14 @@
       "aceitar": "Aceitar",
       "corrigir": "Corrigir",
       "faltaFora": "Marque ao menos um ponto FORA (vermelho). Sem ele, a estrutura não tem onde parar.",
-      "espalhados": "Os pontos estão longe demais uns dos outros. Marque só em volta da estrutura.",
+      "espalhados": "Os pontos cobrem uma área grande demais para a conta. Marque só em volta da estrutura.",
       "semExame": "Não foi possível ler o volume do exame. Espere ele carregar e tente de novo.",
       "tracoACaminho": "Há pintura deste exame que ainda não foi salva. Espere salvar, ou resolva o aviso, e clique de novo.",
       "gravada": "“{nome}” gravada em {n, plural, one {# corte} other {# cortes}}. Revise os cortes e acerte com o pincel.",
       "jaEstava": "“{nome}” já estava pintada assim. Nada mudou.",
       "desfazer": "Desfazer “{nome}” ({n, plural, one {# corte} other {# cortes}})",
-      "desfeita": "“{nome}” voltou ao que era antes."
+      "desfeita": "“{nome}” voltou ao que era antes.",
+      "duvida": "Não deu para confirmar se a pintura entrou. Confira os cortes e, se faltar, tente de novo: repetir não duplica nada."
     },
     "propagar": {
       "botao": "Propagar ±2 cortes",

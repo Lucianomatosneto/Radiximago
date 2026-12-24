@@ -3,6 +3,8 @@ A MESMA ESTRUTURA EM VARIOS CORTES, DE UMA VEZ (RDX-042, 24/12/2026).
 A semente em 3D pinta uma centena de cortes: ou entra tudo, ou nada.
 """
 
+import threading
+
 import pytest
 
 from app.modules import segmentacoes_pessoais_router as rota
@@ -10,6 +12,7 @@ from app.modules.audit_logs import AuditLog
 from app.modules.curations import StatusCuradoria
 from app.modules.segmentacoes_pessoais import SegmentacaoPessoal
 from app.modules.users import UserRole
+from tests.test_gating_plano import _user as _user_do_plano
 from tests.test_segmentacoes import _matriz, _png
 from tests.test_segmentacoes_pessoais import _user
 
@@ -119,3 +122,29 @@ def test_so_o_dono_e_quem_pode_ver_o_exame(client, criar_usuario, criar_ficha, e
     assert client.post(f"/segmentacoes-pessoais/ficha/{fechada.id}/lote", json=_lote([6]), headers=outro).status_code == 404
     assert client.post(f"/segmentacoes-pessoais/ficha/{fechada.id}/lote/desfazer", json={"itens": itens}, headers=outro).status_code == 404
     assert client.post(url, json=_lote([6])).status_code in (401, 403)
+
+
+def test_pedido_repetido_enquanto_o_primeiro_grava_nao_duplica(client, exame):
+    ficha, _, h = exame
+    juntos, status = threading.Barrier(2), []
+
+    def pedir():
+        juntos.wait()
+        status.append(client.post(f"/segmentacoes-pessoais/ficha/{ficha.id}/lote", json=_lote(range(10, 60)), headers=h).status_code)
+
+    pedidos = [threading.Thread(target=pedir) for _ in range(2)]
+    for p in pedidos:
+        p.start()
+    for p in pedidos:
+        p.join()
+    assert status == [201, 201]
+    assert sorted(i["corte"] for i in _itens(client, ficha, h)) == list(range(10, 60))
+
+
+def test_plano_free_nao_pinta_em_lote(client, db, criar_usuario, exame):
+    ficha, _, _ = exame
+    _free, h = _user_do_plano(client, db, criar_usuario, UserRole.estudante, "free")
+    url = f"/segmentacoes-pessoais/ficha/{ficha.id}/lote"
+    assert client.post(url, json=_lote([6]), headers=h).status_code == 403
+    pedido = {"itens": [{"id": 1, "versao": "2026-12-24T00:00:00Z", "anterior": None}]}
+    assert client.post(f"{url}/desfazer", json=pedido, headers=h).status_code == 403

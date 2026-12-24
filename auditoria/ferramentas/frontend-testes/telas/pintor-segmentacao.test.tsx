@@ -1366,17 +1366,110 @@ describe('nos quadros da Estação', () => {
       expect(screen.queryByRole('button', { name: /^Desfazer “Dente”/ })).toBeNull()
     })
 
-    it('falha ao gravar: a prévia continua, e dá para tentar de novo', async () => {
-      let vezes = 0
-      const s = await marcarESementes({ 'POST /segmentacoes-pessoais/ficha/1/lote': (p) => (++vezes === 1 ? { status: 500, corpo: {} } : (aceita as (p: unknown) => { corpo: unknown })(p)) })
+    /** servidor que guarda o que recebe, como o de verdade */
+    function banco(falhas: ('antes' | 'depois')[]) {
+      const linhas: (typeof SEG & { plano?: string; corte?: number })[] = []
+      const uniao = (a: string, b: string) => {
+        const [x, y] = [desenhos.get(a), desenhos.get(b)!]
+        const soma = y.map((v, i) => Math.max(v, x?.[i] ?? 0))
+        const endereco = `data:image/png;pixels=${soma.filter((v, i) => i % 4 === 3 && v > 0).length};soma`
+        desenhos.set(endereco, soma)
+        return endereco
+      }
+      const rotas: Record<string, Rota> = {
+        'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens: linhas.map((l) => ({ ...l })) } }),
+        'POST /segmentacoes-pessoais/ficha/1/lote': (p) => {
+          const falha = falhas.shift()
+          if (falha === 'antes') return 'SEM_CONEXAO'
+          const { cortes, ...e } = p.corpo as { cortes: { plano: string; corte: number; mascara: string }[]; nome: string }
+          const itens = cortes.flatMap((c) => {
+            const ja = linhas.find((l) => l.plano === c.plano && l.corte === c.corte && l.nome === e.nome)
+            if (ja) {
+              const soma = uniao(ja.mascara, c.mascara)
+              if (soma === ja.mascara || soma === `${ja.mascara};soma`) return []
+              const anterior = ja.mascara
+              Object.assign(ja, { mascara: soma })
+              return [{ id: ja.id, versao: 'v2', anterior }]
+            }
+            linhas.push({ ...SEG, ...e, ...c, id: 100 + linhas.length, atualizado_em: 'v1' as never })
+            return [{ id: 99 + linhas.length, versao: 'v1', anterior: null }]
+          })
+          return falha === 'depois' ? 'SEM_CONEXAO' : { corpo: { itens } }
+        },
+      }
+      return { linhas, rotas }
+    }
+    const pixelsDe = (m: string) => Number(m.split('pixels=')[1].split(';')[0])
+
+    it('depois de gravar, os quadros releem: o traço seguinte soma ao que entrou, sem criar outra estrutura', async () => {
+      const { linhas, rotas } = banco([])
+      const s = await marcarESementes(rotas)
       clicarEm('Crescer em 3D')
       await screen.findByText(/^Prévia de/)
       clicarEm('Aceitar')
-      expect(await screen.findByText('Não foi possível salvar a pintura.')).toBeTruthy()
-      expect(previa('axial')).not.toBeNull()
+      await screen.findByText(/^“Dente” gravada em 10 cortes/)
+      await waitFor(() => expect(screen.getByText('Pintadas neste corte (1)')).toBeTruthy())
+      await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+      clicarEm(/^Pincel\s*B$/)
+      tracar('axial', [[80, 40], [85, 40]])
+      await waitFor(() => expect(s.alteracoes()).toHaveLength(2))
+      const doCorte = linhas.find((l) => l.corte === 11)!
+      expect(s.alteracoes()[1]).toMatchObject({ metodo: 'PATCH', caminho: `/segmentacoes-pessoais/${doCorte.id}` })
+      expect(pixelsDe((s.alteracoes()[1].corpo as { mascara: string }).mascara)).toBeGreaterThan(pixelsDe(doCorte.mascara))
+    })
+
+    it('a resposta se perdeu depois de gravar: repete sozinho, não duplica, e "Desfazer" continua', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const { linhas, rotas } = banco(['depois'])
+      const s = await marcarESementes(rotas)
+      clicarEm('Crescer em 3D')
+      await screen.findByText(/^Prévia de/)
       clicarEm('Aceitar')
-      expect(await screen.findByText(/^“Dente” gravada em 10 cortes/)).toBeTruthy()
+      await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+      await act(async () => { await vi.advanceTimersByTimeAsync(1500) })
+      expect(await screen.findByRole('button', { name: 'Desfazer “Dente” (10 cortes)' })).toBeTruthy()
+      expect(linhas).toHaveLength(10)
       expect(s.alteracoes()).toHaveLength(2)
+    })
+
+    it('a rede não volta: diz que não deu para confirmar, mantém a prévia e relê o exame', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const { rotas } = banco(['depois', 'antes', 'antes'])
+      const s = await marcarESementes(rotas)
+      clicarEm('Crescer em 3D')
+      await screen.findByText(/^Prévia de/)
+      clicarEm('Aceitar')
+      await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+      await act(async () => { await vi.advanceTimersByTimeAsync(1500) })
+      await act(async () => { await vi.advanceTimersByTimeAsync(4500) })
+      expect(await screen.findByText(/Não deu para confirmar se a pintura entrou/)).toBeTruthy()
+      expect(s.alteracoes()).toHaveLength(3)
+      expect(previa('axial')).not.toBeNull()
+      await waitFor(() => expect(screen.getByText('Pintadas neste corte (1)')).toBeTruthy()) // o que entrou aparece
+    })
+
+    it('recusa do servidor (limite de cortes): mostra o motivo, sem insistir', async () => {
+      const s = await marcarESementes({ 'POST /segmentacoes-pessoais/ficha/1/lote': { status: 422, corpo: { detail: 'Não coube: esta pintura precisa de 10 cortes novos.' } } })
+      clicarEm('Crescer em 3D')
+      await screen.findByText(/^Prévia de/)
+      clicarEm('Aceitar')
+      expect(await screen.findByText('Não coube: esta pintura precisa de 10 cortes novos.')).toBeTruthy()
+      expect(previa('axial')).not.toBeNull()
+      expect(s.alteracoes()).toHaveLength(1)
+    })
+
+    it('com o botão ainda apertado num quadro, Aceitar espera o traço terminar e chegar', async () => {
+      const s = await marcarESementes()
+      clicarEm('Crescer em 3D')
+      await screen.findByText(/^Prévia de/)
+      clicarEm(/^Pincel\s*B$/)
+      fireEvent.pointerDown(camadaDo('axial'), { button: 0, pointerId: 1, ...nela(80, 40) })
+      clicarEm('Aceitar')
+      await act(async () => { await new Promise((ok) => setTimeout(ok, 500)) })
+      expect(s.alteracoes()).toHaveLength(0)
+      fireEvent.pointerUp(camadaDo('axial'), { pointerId: 1 })
+      await waitFor(() => expect(s.alteracoes()).toHaveLength(2))
+      expect(s.alteracoes().map((a) => a.caminho)).toEqual(['/segmentacoes-pessoais/ficha/1', '/segmentacoes-pessoais/ficha/1/lote'])
     })
 
     it('Corrigir: ponto novo pede outra conta antes de aceitar; Cancelar tira só a prévia', async () => {

@@ -22,7 +22,7 @@ from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator, model_validator
-from sqlalchemy import func
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -157,6 +157,16 @@ MascaraDoLote = Annotated[str, Field(min_length=1, max_length=400_000)]
 MAX_CARACTERES_DO_LOTE = 20_000_000
 
 
+# separa esta fila das outras do PostgreSQL (a do login e 8301)
+_FILA_DO_LOTE = 8302
+
+
+def _esperar_a_vez(db: Session, usuario_id: int) -> None:
+    """Um lote por pessoa de cada vez, ate o commit. Sem isto, o pedido repetido
+    enquanto o primeiro ainda grava criaria cada corte duas vezes."""
+    db.execute(text("SELECT pg_advisory_xact_lock(:fila, :pessoa)"), {"fila": _FILA_DO_LOTE, "pessoa": usuario_id})
+
+
 def _limitar_total(mascaras: list[str]) -> None:
     if sum(map(len, mascaras)) > MAX_CARACTERES_DO_LOTE:
         raise ValueError("Pintura grande demais para gravar de uma vez.")
@@ -200,6 +210,7 @@ def pintar_varios_cortes(
     if not _pode_ver(db, usuario, ficha):
         raise HTTPException(status_code=404, detail="Ficha não encontrada.")
     nome = dados.nome.strip()
+    _esperar_a_vez(db, usuario.id)
     minhas = (
         db.query(SegmentacaoPessoal)
         .filter(minhas_neste_exame(ficha, usuario.id), SegmentacaoPessoal.plano.isnot(None))
@@ -281,6 +292,7 @@ def desfazer_lote(
     ficha = _ficha(db, curation_id)
     if not _pode_ver(db, usuario, ficha):
         raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+    _esperar_a_vez(db, usuario.id)
     pedidos = {i.id: i for i in dados.itens}
     linhas = (
         db.query(SegmentacaoPessoal)

@@ -33,22 +33,30 @@ export interface Regiao3d {
   noLimite: boolean
 }
 
-/** folga em volta dos pontos: o quanto a estrutura pode passar deles */
-const FOLGA_MM = 8
+/** folga em volta dos pontos: o quanto a estrutura pode passar deles. Com voxel muito
+ *  pequeno a conta nao caberia na memoria, e a folga diminui */
+const FOLGAS_MM = [8, 4, 2]
 /** acima disto a conta passaria de alguns segundos e pesaria na memoria */
 export const MAX_VOXELS = 12_000_000
 
 /** O pedaco do exame em que a conta e feita. null = pontos espalhados demais. */
 export function caixaDosPontos(pontos: Ponto3d[], exame: Tamanho3d, espacamento: [number, number, number]): Caixa3d | null {
+  for (const folgaMm of FOLGAS_MM) {
+    const c = caixaComFolga(folgaMm, pontos, exame, espacamento)
+    if (c.colunas * c.linhas * c.cortes <= MAX_VOXELS) return c
+  }
+  return null
+}
+function caixaComFolga(folgaMm: number, pontos: Ponto3d[], exame: Tamanho3d, espacamento: [number, number, number]): Caixa3d {
   const faixa = (v: number[], total: number, mm: number) => {
-    const folga = Math.ceil(FOLGA_MM / mm)
+    const folga = Math.ceil(folgaMm / mm)
     const de = Math.max(0, Math.min(...v) - folga)
     return [de, Math.min(total, Math.max(...v) + folga + 1) - de]
   }
   const [coluna, colunas] = faixa(pontos.map((p) => p.coluna), exame.colunas, espacamento[0])
   const [linha, linhas] = faixa(pontos.map((p) => p.linha), exame.linhas, espacamento[1])
   const [corte, cortes] = faixa(pontos.map((p) => p.corte), exame.cortes, espacamento[2])
-  return colunas * linhas * cortes > MAX_VOXELS ? null : { coluna, linha, corte, colunas, linhas, cortes }
+  return { coluna, linha, corte, colunas, linhas, cortes }
 }
 
 /** 0 a 254 entre o tom mais escuro e o mais claro do pedaco, sem os extremos: um

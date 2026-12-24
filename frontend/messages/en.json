@@ -3070,13 +3070,14 @@
       "aceitar": "Accept",
       "corrigir": "Correct",
       "faltaFora": "Mark at least one OUTSIDE (red) point. Without it, the structure has nowhere to stop.",
-      "espalhados": "The points are too far apart. Mark only around the structure.",
+      "espalhados": "The points cover too large an area to compute. Mark only around the structure.",
       "semExame": "The exam volume could not be read. Wait for it to load and try again.",
       "tracoACaminho": "Some painting on this exam has not been saved yet. Wait for it to save, or resolve the notice, and click again.",
       "gravada": "“{nome}” saved on {n, plural, one {# slice} other {# slices}}. Review the slices and touch up with the brush.",
       "jaEstava": "“{nome}” was already painted this way. Nothing changed.",
       "desfazer": "Undo “{nome}” ({n, plural, one {# slice} other {# slices}})",
-      "desfeita": "“{nome}” is back to how it was."
+      "desfeita": "“{nome}” is back to how it was.",
+      "duvida": "It was not possible to confirm whether the painting was saved. Check the slices and, if it is missing, try again: repeating does not duplicate anything."
     },
     "propagar": {
       "botao": "Spread ±2 slices",
