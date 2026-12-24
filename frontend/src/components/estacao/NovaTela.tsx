@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Bone, Eye, FileText, GraduationCap, Paintbrush, Ruler, Scissors, type LucideIcon } from 'lucide-react'
-import { MODOS, type ChaveGrupo, type Modo } from '../../lib/estacao/modos'
+import { MODOS, modoDoGrupo, type ChaveGrupo, type Modo } from '../../lib/estacao/modos'
 import type { SituacaoDoCaderno } from '../../lib/estacao/useMedidasGuardadas'
 import { ALTERNAR_DESLIGADO, ALTERNAR_LIGADO, FOCO, VIDRO } from './estilo'
 import { MEDIDAS_NAO_SALVAS } from './MedidasSalvas'
@@ -52,6 +52,8 @@ export function BarraDosModos({ modo, aoEscolher, medidas, ficha, layouts }: {
 /** As secoes do modo escolhido, no alto do painel. Com uma so, mostra apenas a descricao. */
 export function SecoesDoModo({ grupos, atual, aoEscolher }: { grupos: readonly ChaveGrupo[]; atual: ChaveGrupo; aoEscolher: (c: ChaveGrupo) => void }) {
   const t = useTranslations('Estacao.grupos')
+  const doModo = useTranslations('Estacao.modos')
+  const modo = grupos.length === 1 ? modoDoGrupo(atual) : null
   return (
     <>
       {grupos.length > 1 && (
@@ -64,12 +66,12 @@ export function SecoesDoModo({ grupos, atual, aoEscolher }: { grupos: readonly C
           ))}
         </div>
       )}
-      <p data-testid="descricao-grupo" className="mx-2 mt-2 rounded-lg bg-white/[0.04] px-2 py-1.5 text-[11px] leading-snug text-slate-300">{t(`${atual}.dica`)}</p>
+      <p data-testid="descricao-grupo" className="mx-2 mt-2 rounded-lg bg-white/[0.04] px-2 py-1.5 text-[11px] leading-snug text-slate-300">{modo ? doModo(`${modo}.dica`) : t(`${atual}.dica`)}</p>
     </>
   )
 }
 
-/** "Nao calibrado" e o estado das medidas, sempre a vista no alto. */
+/** "Nao calibrado", sempre a vista no alto, e o estado das medidas, se couber (a falha tem aviso sobre a imagem). */
 export function AvisosDoAlto({ semCalibrar, medidas }: { semCalibrar: boolean; medidas: SituacaoDoCaderno | null }) {
   const t = useTranslations('Estacao')
   const escala = useTranslations('Escala')
@@ -77,13 +79,13 @@ export function AvisosDoAlto({ semCalibrar, medidas }: { semCalibrar: boolean; m
   const situacao = !medidas ? '' : medidas.estado !== 'salvo' ? t(`medidasSalvas.estado.${medidas.estado}`)
     : medidas.salvaEm ? t('medidasSalvas.salvoAs', { hora: medidas.salvaEm }) : ''
   return (
-    <div className="hidden min-w-0 items-center gap-2 text-[11px] lg:flex">
+    <div className="flex min-w-0 items-center gap-2 text-[11px]">
       {semCalibrar && (
         <span title={t('modos.naoCalibradoDica')} className="shrink-0 rounded-md border border-amber-300/40 bg-amber-300/10 px-1.5 py-0.5 font-semibold uppercase tracking-wide text-amber-200">
           {escala('naoCalibrado')}
         </span>
       )}
-      {situacao && <span title={situacao} className={`truncate ${falhou ? 'text-amber-200' : 'text-slate-300'}`} data-estado-medidas={medidas?.estado}>{situacao}</span>}
+      {situacao && <span title={situacao} className={`hidden truncate lg:inline ${falhou ? 'text-amber-200' : 'text-slate-300'}`} data-estado-medidas={medidas?.estado}>{situacao}</span>}
     </div>
   )
 }

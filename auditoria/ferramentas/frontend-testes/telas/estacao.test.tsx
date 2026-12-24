@@ -1979,3 +1979,31 @@ it('RDX-038: Segmentar sem ficha explica o que falta, e voltar à tela anterior 
     window.localStorage.removeItem(NOVA)
   }
 })
+
+it.each([['a nova tela, pelo botão Ficha', true], ['a tela anterior, recolhendo o painel', false]])('RDX-038: fechar e reabrir o painel não apaga a aula em rascunho (%s)', async (_n, nova) => {
+  if (nova) window.localStorage.setItem(NOVA, '1')
+  servidorFalso({
+    'GET /auth/me': { corpo: { id: 7, nome: 'Ana Souza', perfil: 'curador' } },
+    'GET /pasta?estudo=1.2.3': { corpo: { itens: [], bytes_usados: 0, limite_bytes: 1024 ** 3 } },
+    'GET /aulas?serie=1.2.3.1': { corpo: { minhas: [], compartilhadas: [] } },
+    'GET /grupos': { corpo: { grupos: [] } },
+  })
+  try {
+    await abrir({ curationId: 7, painelFicha: <p>ficha aqui</p> })
+    await volumeChegou()
+    if (nova) fireEvent.click(modo('Ensinar'))
+    else painel('Aula')
+    const aula = document.querySelector('[data-grupo="aula"]') as HTMLElement
+    fireEvent.click(await within(aula).findByRole('button', { name: 'Nova aula' }))
+    const titulo = aula.querySelector('input[type="text"], input:not([type])') as HTMLInputElement
+    fireEvent.change(titulo, { target: { value: 'Seio maxilar' } })
+    for (let i = 0; i < 2; i += 1) fireEvent.click(screen.getByRole('button', { name: nova ? 'Ficha' : /Recolher o painel|Abrir o painel/ }))
+    if (nova) {
+      expect(screen.queryByRole('complementary', { name: 'Painel de ajustes' })).toBeNull()
+      fireEvent.click(modo('Ensinar'))
+    }
+    expect(within(screen.getByRole('complementary', { name: 'Painel de ajustes' })).getByDisplayValue('Seio maxilar')).toBeTruthy()
+  } finally {
+    window.localStorage.removeItem(NOVA)
+  }
+})

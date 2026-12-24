@@ -1825,8 +1825,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       </main>
 
       {/* ------------------------------------------------ painel */}
-      {painel ? (
-        <aside aria-label={t('painel')} className={`${novaTela ? 'w-[260px] rounded-xl' : 'w-[300px] rounded-2xl'} min-h-0 overflow-y-auto ${vidro}`}>
+      {/* recolhido, fica escondido e nao desmontado: uma aula em rascunho ou em
+          apresentacao se perdia ao recolher (revisao do PR 689) */}
+      <aside hidden={!painel} aria-label={t('painel')} className={`${novaTela ? 'w-[260px] rounded-xl' : 'w-[300px] rounded-2xl'} min-h-0 overflow-y-auto ${vidro}`}>
           {novaTela ? (
             <SecoesDoModo grupos={modoAtual ? GRUPOS_DO_MODO[modoAtual] : []} atual={grupoPainel} aoEscolher={escolherGrupo} />
           ) : gradeRecolhida ? (
@@ -2493,10 +2494,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           </Secao>
           </Grupo>
 
-        </aside>
-      ) : (
-        <div />
-      )}
+      </aside>
 
       {quadroConfirmacao}
 
