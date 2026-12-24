@@ -951,6 +951,16 @@
           "en": "Personal painting deleted"
         },
         {
+          "valor": "segmentacao_pessoal_em_lote",
+          "pt": "Pintura pessoal gravada em vários cortes de uma vez",
+          "en": "Personal painting saved to several slices at once"
+        },
+        {
+          "valor": "segmentacao_pessoal_lote_desfeito",
+          "pt": "Pintura pessoal em vários cortes desfeita",
+          "en": "Personal painting on several slices undone"
+        },
+        {
           "valor": "segmentacao_pessoal_publicada",
           "pt": "Pintura pessoal publicada no acervo (curador)",
           "en": "Personal painting published to the collection (curator)"
@@ -1355,6 +1365,8 @@
       "segmentacao_pessoal_criada": "Pintura personal creada (uso propio)",
       "segmentacao_pessoal_alterada": "Pintura personal modificada",
       "segmentacao_pessoal_apagada": "Pintura personal borrada",
+      "segmentacao_pessoal_em_lote": "Pintura personal guardada en varios cortes a la vez",
+      "segmentacao_pessoal_lote_desfeito": "Pintura personal en varios cortes deshecha",
       "segmentacao_pessoal_publicada": "Pintura personal publicada en el acervo (curador)",
       "transcricao_voz": "Habla transcrita (voz)",
       "voz_frase_aprendida": "Frase de voz aprendida",
@@ -1604,6 +1616,8 @@
       "segmentacao_pessoal_criada": "Peinture personnelle créée (usage propre)",
       "segmentacao_pessoal_alterada": "Peinture personnelle modifiée",
       "segmentacao_pessoal_apagada": "Peinture personnelle supprimée",
+      "segmentacao_pessoal_em_lote": "Peinture personnelle enregistrée sur plusieurs coupes à la fois",
+      "segmentacao_pessoal_lote_desfeito": "Peinture personnelle sur plusieurs coupes annulée",
       "segmentacao_pessoal_publicada": "Peinture personnelle publiée dans le fonds (curateur)",
       "transcricao_voz": "Parole transcrite (voix)",
       "voz_frase_aprendida": "Phrase vocale apprise",

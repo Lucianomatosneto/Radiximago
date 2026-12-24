@@ -308,6 +308,9 @@ function PintorSegmentacaoImpl({
   }
   useEffect(() => () => { cancelarSementes.current?.(); cancelarSementes.current = null }, [])
   const [semDentro, setSemDentro] = useComum(comum, 'semDentro', true)
+  // RDX-042: nos quadros da Estacao, as sementes crescem no volume inteiro
+  const [em3d, setEm3d] = useComum(comum, 'em3d', true)
+  const no3d = em3d ? quadro?.sementes3d : undefined
   const [ajustarDensidade, setAjustarDensidade] = useComum(comum, 'ajustarDensidade', true)
   const [preenchido, setPreenchido] = useState(false)
   const [tipoNovo, setTipoNovo] = useComum(comum, 'tipoNovo', 'dente')
@@ -857,7 +860,7 @@ function PintorSegmentacaoImpl({
       // a escolhida pode ter mudado, no painel de outro quadro, com a anterior ainda nascendo aqui
       const minha = segsRef.current.find((s) => s.id === id)
       const outra = minha && escolhida && chaveDaEstrutura(minha.nome) !== chaveDaEstrutura(escolhida.nome)
-      if (outra || restaurando.current || (criando && !criadaPorMim.current)) { setAviso(t('quadros.aguarde')); return false }
+      if (outra || quadro.sementes3d?.gravando || restaurando.current || (criando && !criadaPorMim.current)) { setAviso(t('quadros.aguarde')); return false }
     }
     if (id === null || travado.current || (criando && !quadro) || carregando || cancelarSementes.current) return false
     if (!conflitos.some((g) => g.id === id)) return true
@@ -930,6 +933,7 @@ function PintorSegmentacaoImpl({
   // laço/preenchimento concluído).
   function desfazerAcao() {
     if (cancelarSementes.current) return // espera a conta das sementes
+    if (ferramenta === 'sementes' && no3d?.tirarUltimo()) return
     if (ferramenta === 'pontos' && pontos.length > 0) {
       setPontos((lista) => lista.slice(0, -1))
       return
@@ -961,6 +965,12 @@ function PintorSegmentacaoImpl({
       if (espaco.current) {
         ev.currentTarget.setPointerCapture(ev.pointerId)
         arrasto.current = { x: ev.clientX, y: ev.clientY, desloc }
+        return
+      }
+      if (no3d && corteTc && ferramenta === 'sementes' && !medindo && escolhida) {
+        // o ponto e do volume: nao precisa esperar a pintura deste corte carregar
+        const p = naMascara(ev.clientX, ev.clientY)
+        if (p) no3d.marcar(corteTc.plano, corteTc.corte, p.x / w, p.y / h, semDentro)
         return
       }
       if (carregando || !cinza.current) { setAviso(t('quadros.aguarde')); return }
@@ -1166,7 +1176,8 @@ function PintorSegmentacaoImpl({
     const conta = crescerEmSegundoPlano({ cinza: cinza.current, w, h, sementes })
     cancelarSementes.current = conta.cancelar
     setCrescendo(true)
-    const crescida = await conta.pronto
+    const soltar = segurarSaida() // gravar varios cortes agora (semente em 3D) espera esta conta
+    const crescida = await conta.pronto.finally(soltar)
     if (cancelarSementes.current !== conta.cancelar) return // trocou de corte, ou o exame foi relido
     cancelarSementes.current = null
     setCrescendo(false)
@@ -1652,6 +1663,7 @@ function PintorSegmentacaoImpl({
                 }}
               />
             ))}
+            {corteTc && quadro?.sementes3d?.camada({ plano: corteTc.plano, corte: corteTc.corte, largura: w, altura: h, porPonto, comPontos: em3d && ferramenta === 'sementes' })}
             {ferramenta === 'pontos' && pontos.length > 0 && tela && (
               <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
                 {pontos.length >= 3 && (
@@ -1690,7 +1702,7 @@ function PintorSegmentacaoImpl({
                 />
               </svg>
             )}
-            {ferramenta === 'sementes' && sementes.length > 0 && tela && (
+            {ferramenta === 'sementes' && !no3d && sementes.length > 0 && tela && (
               <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
                 {sementes.map((s, i) => (
                   <circle
@@ -1925,7 +1937,21 @@ function PintorSegmentacaoImpl({
               </label>
             </div>
           )}
-          {ferramenta === 'sementes' && (
+          {quadro?.sementes3d && (ferramenta === 'sementes' || quadro.sementes3d.temPrevia) && (
+            <div className="space-y-1.5 rounded-lg border border-brand/40 bg-brand/5 p-2">
+              {!quadro.sementes3d.temPrevia && (
+                <div role="group" aria-label={t('sementes3d.onde')} className="flex gap-1.5">
+                  {[true, false].map((volume) => (
+                    <button key={String(volume)} type="button" aria-pressed={em3d === volume} onClick={() => setEm3d(volume)} className={`${chip(em3d === volume)} flex-1`}>
+                      {t(volume ? 'sementes3d.noVolume' : 'sementes3d.noCorte')}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {(em3d || quadro.sementes3d.temPrevia) && quadro.sementes3d.controles}
+            </div>
+          )}
+          {ferramenta === 'sementes' && !no3d && (
             <div className="space-y-1.5 rounded-lg border border-brand/40 bg-brand/5 p-2">
               <div className="flex gap-1.5">
                 <button type="button" aria-pressed={semDentro} onClick={() => setSemDentro(true)}

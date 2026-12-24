@@ -1092,6 +1092,25 @@ describe('posição no exame', () => {
     expect(cena.encaixeDoCorte('axial')).not.toBeNull()
   })
 
+  // RDX-042: a semente em 3D conta os cortes de baixo para cima, como o servidor
+  it.each([1, -1] as const)('lerCaixa: cada voxel sai no lugar dele, com o exame gravado nos dois sentidos (%i)', async (sobe) => {
+    const { cena } = await abrirCena()
+    await volumeCompleto()
+    const [colunas, linhas, cortes] = [10, 8, 6]
+    // o valor guardado diz de onde o voxel veio: corte (de baixo para cima), linha e coluna
+    const guardado = (i: number) => {
+      const k = Math.floor(i / 80)
+      return (sobe === 1 ? k : cortes - 1 - k) * 10000 + (Math.floor(i / 10) % 8) * 100 + (i % 10)
+    }
+    estado.volume = {
+      dimensions: [colunas, linhas, cortes], spacing: [0.2, 0.3, 0.4], voxelManager: { getAtIndex: guardado },
+      imageData: { worldToIndex: (p: number[]) => p, indexToWorld: (i: number[]) => [i[0], i[1], i[2] * sobe] },
+    } as never
+    expect(cena.tamanhoDoExame()).toEqual({ exame: { colunas, linhas, cortes }, espacamento: [0.2, 0.3, 0.4] })
+    const v = cena.lerCaixa({ coluna: 7, linha: 2, corte: 4, colunas: 2, linhas: 1, cortes: 2 })
+    expect(Array.from(v!)).toEqual([40207, 40208, 50207, 50208])
+  })
+
   it('sem o exame carregado, não há posição', async () => {
     const { cena } = await abrirCena()
     estado.volume = undefined as never

@@ -182,6 +182,27 @@ export async function apagarSegmentacaoPessoal(id: number): Promise<void> {
   estruturasMudaram(null)
 }
 
+/** RDX-042: um corte que o lote mudou, e como ele estava (null = nasceu no lote) */
+export interface CorteDoLote { id: number; versao: string; anterior: string | null }
+
+const PRAZO_DO_LOTE_MS = 90_000
+async function enviarLote<T>(caminho: string, corpo: object, padrao: string): Promise<T> {
+  const r = await fetchOuNulo(`${API_PESSOAL}/ficha/${caminho}`, {
+    method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo),
+    signal: AbortSignal.timeout(PRAZO_DO_LOTE_MS), // os quadros ficam sem pintar enquanto isso: nao pode ser para sempre
+  })
+  if (!r) throw new Error(SEM_CONEXAO)
+  if (!r.ok) throw await erroDaResposta(r, padrao)
+  estruturasMudaram(null)
+  return r.json()
+}
+/** Soma a pintura a varios cortes: ou entra tudo, ou nada. Repetir nao muda nada. */
+export const pintarVariosCortes = async (curationId: number, dados: { nome: string; dente: number | null; cor: string; cortes: { plano: 'axial'; corte: number; mascara: string }[] }) =>
+  (await enviarLote<{ itens: CorteDoLote[] }>(`${curationId}/lote`, dados, 'Não foi possível salvar a pintura.')).itens
+/** Volta os cortes do lote ao que eram; recusa (409) se algum mudou depois. */
+export const desfazerVariosCortes = (curationId: number, itens: CorteDoLote[]) =>
+  enviarLote<{ desfeitos: number }>(`${curationId}/lote/desfazer`, { itens }, 'Não foi possível desfazer.')
+
 /** 20/12/2026 (PR 3): o CURADOR publica a PRÓPRIA pintura pessoal no acervo
  *  oficial (camada de ensino). Copia (mantém a pessoal). Devolve quantas foram. */
 export async function publicarSegmentacaoPessoal(curationId: number, nome: string): Promise<{ nome: string; publicadas: number }> {
