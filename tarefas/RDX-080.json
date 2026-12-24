@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "qualidade",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "passa em 30 repeticoes e com o atraso forcado"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-23 23h",
+  "reservada_em": "2026-12-24T04:51:29+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-24T04:51:26+00:00",
       "quem": "Rodada Radix 2026-12-23 23h",
       "o_que": "planejada: clara e com criterio; o mesmo defeito fez sessao.test.tsx falhar no PR 689"
+    },
+    {
+      "quando": "2026-12-24T04:51:29+00:00",
+      "quem": "Rodada Radix 2026-12-23 23h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
