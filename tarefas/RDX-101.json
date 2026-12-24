@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "em 1278 e 1280 de largura nenhum botao do topo fica cortado, nos 4 idiomas"
@@ -37,6 +37,11 @@
       "quando": "2026-12-24T20:27:08+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "em_testes: PR 710, sha d7e13b21"
+    },
+    {
+      "quando": "2026-12-24T20:27:10+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "em_revisao: PR 710 aprovado na revisao; falta a bancada do GitHub"
     }
   ]
 }
