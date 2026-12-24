@@ -1,0 +1,27 @@
+{
+  "id": "RDX-129",
+  "titulo": "Teste das versoes das medidas falha em maquina lenta",
+  "descricao": "medidas-guardadas.spec.ts:191 falhou nas 2 tentativas no GitHub (PR 710, sha fe847cba) e passou nos commits seguintes. Aparecem 2 versoes no mesmo minuto. Provavel: a medida e gravada duas vezes, antes e depois de o desenho acabar. Conferir se isso tambem enche a lista de 15 versoes para quem usa.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "causa provada; teste estavel com a maquina lenta"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T20:29:35+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
