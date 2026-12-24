@@ -1,0 +1,29 @@
+{
+  "id": "RDX-138",
+  "titulo": "Quadros da Estacao: laterais ilegiveis no layout de um quadro ampliado e aviso do Segmentar sobre a letra",
+  "descricao": "Relatorio do Luciano de 24/12 (19h53 a 20h03), v199 (6fcab422), conta de teste de curador, exame 2411 (400 cortes), Intel Iris Xe. (1) No layout 4 (um quadro ampliado), os quadros laterais ficam estreitos, com o texto de informacoes sobre a imagem e sem letras de orientacao legiveis. Visto pelo botao de ampliar; nao foi visto com o sagital ou o coronal como quadro principal. (2) Na Nova tela, em Segmentar, o aviso 'Escolha ao lado a estrutura que voce quer pintar' aparece sobre o quadro e cobre a letra de cima e os botoes de zoom. (3) O console registra 'VolumeCropping is not registered with this toolGroup' (radix-estacao-N-3d) a cada abertura da Estacao. A letra I atras da linha de referencia, vista de novo na v199 no layout de 4 quadros, esta na RDX-133. Nao quebrar o que passou neste teste: ampliar e voltar nos tres planos, sem os cortes comecarem a passar.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "no layout de um quadro ampliado, com axial, sagital e coronal como principal, os quadros laterais mostram a imagem inteira e as letras, ou o texto de informacoes fica oculto neles",
+    "o aviso do Segmentar aparece sem cobrir letras nem botoes do quadro",
+    "abrir a Estacao nao escreve o aviso do VolumeCropping no console"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T23:12:25+00:00",
+      "quem": "Acompanhamento com o Luciano 24/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
