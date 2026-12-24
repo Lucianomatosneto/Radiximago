@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 694,
+    "sha": "c969a0bffb8d8da9e2018a6ad009608a2f83cbd8",
+    "autor": "Rodada Radix 2026-12-24 06h",
+    "revisor": "Agente revisor do PR 694 (nao escreveu o codigo)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "As 4 correcoes tem teste e Desfazer continua disponivel no segundo clique, mas esse Desfazer pode levar junto um traco da pessoa.",
+      "arquitetura": "mascaraPng.ts junta duas copias do mesmo codigo; o estado da tentativa fica na previa e some com ela.",
+      "seguranca": "Nao muda servidor nem permissoes. Nenhum segredo no diff.",
+      "desempenho": "ehSoma so roda no segundo clique depois de falha; custo nao medido. Previa em 0,5 s na bancada.",
+      "qualidade": "Codigo claro, mas a regra do Desfazer compara so o resultado final e nao percebe traco dentro da area da previa.",
+      "testes": "92 de tela, tipos e 5 da bancada passaram. De 9 mutacoes, 8 pegas.",
+      "regressoes": "PNG gravado igual ao de antes; RDX-040 passa na bancada. O achado 1 e regressao."
+    },
+    "achados": [
+      "REPROVA 1: Desfazer apaga traco feito entre as duas tentativas, dentro da area da previa, quando o primeiro lote nao entrou.",
+      "Menor: recusa 4xx no segundo clique limpa o 'antes' mesmo que o primeiro lote tenha entrado.",
+      "Menor, pela leitura: recusa 4xx que nao seja 409 volta desfezSemResposta para falso.",
+      "Menor, pela leitura: aviso de orientacao continua na tela depois de trocar de ferramenta."
+    ],
+    "quando": "2026-12-24T11:15:27+00:00"
+  }
+]
