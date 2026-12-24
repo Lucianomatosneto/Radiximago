@@ -73,5 +73,30 @@
       "Não repetido nesta versão: a suíte completa de telas e as mutações de geometria, porque cena.ts e o cálculo do encaixe não mudaram."
     ],
     "quando": "2026-12-24T07:10:19+00:00"
+  },
+  {
+    "pr": 692,
+    "sha": "3d30b1770caddaf440113a374f331324ce3d1b85",
+    "autor": "Rodada Radix 2026-12-24 02h",
+    "revisor": "Revisor separado (agente), PR 692",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Conferido agora na bancada com motor real: a pintura chega ao lugar certo nos três planos, com o mesmo corte, zoom e janela, e também depois de mudar o zoom e o tamanho do quadro; os cenários de perda de trabalho vêm da revisão do commit c7fd3e7a, e o código das telas não mudou desde então.",
+      "arquitetura": "Conferido agora que o commit novo só muda segmentar-nos-quadros.spec.ts, passando o tamanho da janela para abrirEstacao; a avaliação da organização do código vem da revisão anterior.",
+      "seguranca": "Conferido agora que a diferença não toca em servidor, telas, dados ou segredo; a leitura do restante do PR vem das revisões anteriores.",
+      "desempenho": "Nada muda para quem usa, porque só o teste foi alterado; a avaliação por leitura vem das revisões anteriores, sem medição de tempo ou memória.",
+      "qualidade": "Conferido agora: a mudança é pequena e o motivo está comentado no próprio teste; as observações menores sobre o código vêm da revisão anterior e continuam abertas.",
+      "testes": "Conferido agora: os 4 testes da bancada passam; a altura do quadro axial cai de 387 para 254 pontos e, com a camada de pintura deixando de acompanhar a imagem (mutação), o primeiro teste falha; os 300 testes de tela e as mutações de geometria vêm das revisões anteriores.",
+      "regressoes": "Conferido agora que nenhum arquivo das telas mudou desde c7fd3e7a, então Curadoria, Pintura separada e radiografia seguem como na revisão anterior; a suíte completa de telas passou no commit a1712276 e não foi repetida."
+    },
+    "achados": [
+      "Não verificado: a falha do GitHub ao mudar o tamanho da janela não ocorre neste ambiente; só a execução lá confirma a correção.",
+      "Menor (da revisão anterior): com dois desenhos recusados, descartar enquanto 'Tentar de novo' ainda envia o primeiro faz o segundo ser criado mesmo assim.",
+      "Menor (da revisão anterior): pontos marcados e ainda não preenchidos numa estrutura já existente somem quando termina a criação de outra no mesmo quadro.",
+      "Menor (da revisão anterior): desfazer tudo durante uma criação que depois é recusada deixa o aviso com um desenho vazio.",
+      "Menor (da revisão anterior): com dois desenhos recusados, se a rede cair na nova tentativa do primeiro, o segundo só é tentado com outro clique (só por leitura).",
+      "Menor (da revisão anterior): descartar com o pedido já em andamento pode criar a estrutura mesmo assim (só por leitura)."
+    ],
+    "quando": "2026-12-24T07:55:13+00:00"
   }
 ]
