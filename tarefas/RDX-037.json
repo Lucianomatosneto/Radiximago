@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-012"
   ],
@@ -17,8 +17,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 688,
-  "evidencias": [],
-  "proxima_acao": "registrar a revisao curta; 7 verificacoes verdes; integrar",
+  "evidencias": [
+    "PR 688 integrado em redesign-ui no sha c51fdbe4. 7 verificacoes verdes; revisao separada aprovou. Servidor 1836 na suite completa e 41 em test_calibracao depois dos ajustes; telas 2608; motor real com a tomografia e a radiografia. Migracao a2c4e6f8b0d3, ida e volta testadas"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-22T20:02:16+00:00",
@@ -74,6 +76,11 @@
       "quando": "2026-12-24T01:17:32+00:00",
       "quem": "Rodada Radix 2026-12-23 17h",
       "o_que": "em_revisao: revisao curta de c51fdbe4 pedida"
+    },
+    {
+      "quando": "2026-12-24T01:56:48+00:00",
+      "quem": "Rodada Radix 2026-12-23 17h",
+      "o_que": "concluida: Calibrar em dois passos; a marca so sai com o segundo objeto"
     }
   ]
 }
