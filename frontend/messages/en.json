@@ -4347,6 +4347,7 @@
     "apagarTodas": "Delete all",
     "cursorDica": "Hover a plane to see the position (mm) and density.",
     "qualidadeTotal": "Full resolution · no reduction",
+    "qualidade3dSimples": "3D with less detail",
     "qualidadeReduzida": "Volume reduced by the graphics card (not enough memory)",
     "voxelCurto": "voxel {mm} mm",
     "voltarLinhas": "Back to lines",
@@ -4433,6 +4434,9 @@
       "semRecorte": "No crop",
       "fino": "Fine 3D",
       "finoDica": "More samples per ray: sharper, slightly slower",
+      "simples": "3D shown with less detail, also in photos and videos, to avoid freezing the graphics card.",
+      "simplesBotao": "Use full quality",
+      "simplesDica": "May freeze the graphics card on simpler computers",
       "foto": "3D snapshot (PNG)",
       "modoRecorte": "What to do with the box",
       "modoRecorteNome": {

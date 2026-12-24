@@ -16,7 +16,7 @@
  *  - RODA: passa os cortes; Ctrl + roda: zoom.
  * No 3D: esquerdo gira, meio move, direito e roda dao zoom.
  */
-import { core, tools, destruirMotor, iniciarMotor, semAreaDeDesenho, FERRAMENTAS, type NomeFerramenta } from './motor'
+import { core, tools, destruirMotor, iniciarMotor, semAreaDeDesenho, tempoDoDesenho, FERRAMENTAS, type NomeFerramenta } from './motor'
 import { carregarSerie } from './dados'
 import { buscarEscala, type Calibracao } from './calibracao'
 import type { Cursor3d } from '../tomografia'
@@ -134,7 +134,20 @@ interface Ouvintes {
   aoCursor?: (texto: string) => void
   /** a imagem sumiu dos quadros: so abrindo o exame de novo ela volta (N2-01) */
   aoPerderImagem?: (motivo: 'parou' | 'recusou') => void
+  /** RDX-111: o 3D esta ganhando detalhe, parou antes para poupar a placa, ou esta completo */
+  ao3dDetalhe?: (detalhe: Detalhe3d) => void
 }
+
+export type Detalhe3d = 'melhorando' | 'simples' | 'total'
+
+/** RDX-111: o 3D comeca leve (4 vezes menos amostras por raio) e vai ficando fino */
+export const AMOSTRAS_INICIAIS = 4
+/** o Windows reinicia a placa de video que passa de 2 s num desenho so; ficamos abaixo */
+export const TETO_DESENHO_MS = 1500
+/** quadro 3D este tanto maior que o ja medido: mede de novo */
+const CRESCEU = 1.25
+/** foto e video do 3D esperam o detalhe chegar, mas nao para sempre (quadro escondido nao desenha) */
+const ESPERA_DETALHE_MS = 15_000
 
 type VolumeVp = {
   id: string
@@ -241,6 +254,10 @@ export class Cena {
   /** o quadro 3D ja recebeu o volume (so depois do volume inteiro chegar) */
   private tresDPronto = false
   private amostras3d = 1
+  private vezRefino = 0
+  private refino: Promise<void> = Promise.resolve()
+  /** pontos do quadro 3D quando foi medido; null = a pessoa escolheu a qualidade, nao mexer */
+  private areaMedida: number | null = 0
   private ferramenta: NomeFerramenta = 'linhas'
   private ouvintes: Ouvintes = {}
   private desligar: (() => void)[] = []
@@ -410,6 +427,7 @@ export class Cena {
           v.setZoom?.(antes)
           v.render()
         })
+        if (this.tresDPronto && this.areaMedida !== null && this.pontosDo3d() > this.areaMedida * CRESCEU) this.refinar3d()
       } catch { /* quadro escondido */ }
     }
     tentar()
@@ -1178,9 +1196,60 @@ export class Cena {
   qualidade3d(fina: boolean) {
     this.amostras3d = fina ? 0.5 : 1
     if (!this.tresDPronto) return
+    this.vezRefino++ // a escolha da pessoa vale na hora, sem os passos do inicio
+    this.areaMedida = null
+    this.amostrar3d(this.amostras3d)
+    this.ouvintes.ao3dDetalhe?.('total')
+  }
+
+  private amostrar3d(multiplicador: number) {
     const v = this.vp('tresD') as unknown as { setSampleDistanceMultiplier?: (m: number) => void } | null
-    v?.setSampleDistanceMultiplier?.(this.amostras3d)
+    v?.setSampleDistanceMultiplier?.(multiplicador)
     this.aplicarRecorte()
+  }
+
+  private pontosDo3d() {
+    const tela = (this.vp('tresD') as unknown as { canvas?: HTMLCanvasElement } | null)?.canvas
+    return (tela?.width ?? 0) * (tela?.height ?? 0)
+  }
+
+  /** RDX-111: recomeca do 3D leve (ao abrir, e quando o quadro cresce: mais pontos pesam mais) */
+  private refinar3d() {
+    this.areaMedida = this.pontosDo3d()
+    this.ouvintes.ao3dDetalhe?.('melhorando')
+    this.amostrar3d(Math.max(this.amostras3d, AMOSTRAS_INICIAIS))
+    this.refino = this.subirDetalhe(++this.vezRefino)
+  }
+
+  /**
+   * Do 3D leve ate a qualidade total, medindo a placa a cada passo. Se o passo seguinte
+   * for passar do teto, ou se nao der para medir, para ali e avisa.
+   */
+  private async subirDetalhe(vez: number) {
+    const quadro = this.vp('tresD')
+    const parou = () => !this.motor || this.fechada || this.placaParou || vez !== this.vezRefino
+    if (!quadro || parou()) return
+    const medir = async () => (parou() ? Infinity : (await tempoDoDesenho(this.motor!, quadro)) ?? Infinity)
+    let atual = Math.max(this.amostras3d, AMOSTRAS_INICIAIS)
+    let anterior: number | null = null
+    await medir() // o 1o desenho inclui preparar a placa: nao serve de medida
+    while (!parou() && atual > this.amostras3d) {
+      let ms = await medir()
+      // o dobro de amostras custa no maximo o dobro; com 2 medidas, sabe-se quanto cresce
+      const previsto = () => (anterior === null || ms === Infinity ? ms * 2 : ms + 2 * Math.max(0, ms - anterior))
+      if (previsto() > TETO_DESENHO_MS) ms = Math.min(ms, await medir()) // confere antes de desistir
+      if (parou()) return
+      if (previsto() > TETO_DESENHO_MS) { this.ouvintes.ao3dDetalhe?.('simples'); return }
+      anterior = ms
+      atual = Math.max(this.amostras3d, atual / 2)
+      this.amostrar3d(atual)
+    }
+    if (!parou()) this.ouvintes.ao3dDetalhe?.('total')
+  }
+
+  /** para a foto e o video do 3D nao sairem com o detalhe pela metade */
+  detalheDo3dPronto(): Promise<void> {
+    return Promise.race([this.refino, new Promise<void>((ok) => { setTimeout(ok, ESPERA_DETALHE_MS) })])
   }
 
   /**
@@ -1196,6 +1265,7 @@ export class Cena {
       canvas: HTMLCanvasElement
     } | null
     if (!v || !this.tresDPronto) throw new Error('3D ainda não está pronto')
+    await this.detalheDo3dPronto()
     const original = v.getCamera()
     const frente: Camera3d = { focalPoint: [...original.focalPoint], position: [...original.position], viewUp: [...original.viewUp] }
     const fotos: Blob[] = []
@@ -1246,6 +1316,7 @@ export class Cena {
     const passos = rotacao ? pedido.angulos ?? [] : pedido.cortes ?? []
     if (!passos.length) throw new Error('nada para gravar')
     if (typeof MediaRecorder === 'undefined') throw new Error('gravador indisponivel')
+    if (rotacao) await this.detalheDo3dPronto()
 
     const [largura, altura] = tamanhoDoVideo(v.canvas.width, v.canvas.height)
     const tela = document.createElement('canvas')
@@ -1907,11 +1978,9 @@ export class Cena {
     }
     if (this.fechada) return
     this.tresDPronto = true
-    const v = this.vp('tresD') as unknown as { setSampleDistanceMultiplier?: (m: number) => void } | null
     this.vp('tresD')?.setProperties({ preset: 'CT-Bone' })
-    v?.setSampleDistanceMultiplier?.(this.amostras3d)
     this.aplicar3d()
-    this.aplicarRecorte()
+    this.refinar3d()
     this.vp('tresD')?.render()
   }
 

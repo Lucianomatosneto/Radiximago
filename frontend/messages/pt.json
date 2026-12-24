@@ -4347,6 +4347,7 @@
     "apagarTodas": "Apagar todas",
     "cursorDica": "Passe o mouse sobre um plano para ver a posição (mm) e a densidade.",
     "qualidadeTotal": "Resolução total · sem redução",
+    "qualidade3dSimples": "3D com menos detalhe",
     "qualidadeReduzida": "Volume reduzido pela placa de vídeo (memória insuficiente)",
     "voxelCurto": "voxel {mm} mm",
     "voltarLinhas": "Voltar às linhas",
@@ -4433,6 +4434,9 @@
       "semRecorte": "Sem recorte",
       "fino": "3D fino",
       "finoDica": "Mais amostras por raio: mais nítido, um pouco mais lento",
+      "simples": "3D com menos detalhe, também nas fotos e nos vídeos, para não travar a placa de vídeo.",
+      "simplesBotao": "Usar qualidade total",
+      "simplesDica": "Pode travar a placa de vídeo em computadores mais simples",
       "foto": "Foto do 3D (PNG)",
       "modoRecorte": "O que fazer com a caixa",
       "modoRecorteNome": {

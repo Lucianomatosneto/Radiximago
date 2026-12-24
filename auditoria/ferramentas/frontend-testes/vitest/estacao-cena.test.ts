@@ -242,10 +242,13 @@ const falso = vi.hoisted(() => {
 })
 
 const semArea = vi.hoisted(() => ({ agora: false }))
+/** quanto a placa leva por desenho, conforme as amostras por raio do momento */
+const placa = vi.hoisted(() => ({ ms: (_amostragem: number): number | null => 0 }))
 vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
   core: falso.core, tools: falso.tools, FERRAMENTAS: falso.FERRAMENTAS, iniciarMotor: falso.iniciarMotor,
   destruirMotor: (m: { destroy: () => void }) => m.destroy(),
   semAreaDeDesenho: () => semArea.agora,
+  tempoDoDesenho: async (_m: object, q: { amostragem: number }) => placa.ms(q.amostragem),
 }))
 vi.mock('../../../../frontend/src/lib/estacao/dados', () => ({
   carregarSerie: vi.fn(async () => ['wadors:a', 'wadors:b']),
@@ -283,7 +286,7 @@ function elementos(): Record<Plano, HTMLDivElement> {
 }
 
 async function abrirCena() {
-  const ouvintes = { aoQuadro: vi.fn(), aoVolume: vi.fn(), aoMedidas: vi.fn(), aoCursor: vi.fn(), aoPerderImagem: vi.fn() }
+  const ouvintes = { aoQuadro: vi.fn(), aoVolume: vi.fn(), aoMedidas: vi.fn(), aoCursor: vi.fn(), aoPerderImagem: vi.fn(), ao3dDetalhe: vi.fn() }
   const cena = new Cena(ouvintes)
   const els = elementos()
   await cena.abrir('1.2.3', '1.2.3.1', els)
@@ -293,7 +296,7 @@ async function abrirCena() {
 // 05/12/2026 (item 4): o volume pronto agora espera o 3D receber o volume (assincrono)
 async function volumeCompleto(id = 'cornerstoneStreamingImageVolume:radix-1.2.3.1') {
   estado.eventTarget.dispatchEvent(new CustomEvent(E.IMAGE_VOLUME_LOADING_COMPLETED, { detail: { volumeId: id } }))
-  for (let i = 0; i < 5; i++) await Promise.resolve()
+  for (let i = 0; i < 40; i++) await Promise.resolve() // e o 3D vai do leve ao fino (RDX-111)
 }
 
 beforeEach(() => {
@@ -773,6 +776,54 @@ describe('3D avancado (etapa 1c)', () => {
     expect(tres.mapper.planos).toHaveLength(6)
     cena.recorte3d({ x: [0, 1], y: [0, 1], z: [0, 1] }, 'remover')
     expect(tres.extras).toHaveLength(0) // sem caixa: nada a remover
+  })
+
+  it('o 3D comeca leve e so fica fino ate onde a placa aguenta (RDX-111)', async () => {
+    const usadas: number[] = []
+    const comPlaca = async (msNaTotal: number) => {
+      usadas.length = 0
+      placa.ms = (a) => { usadas.push(a); return msNaTotal / a }
+      const r = await abrirCena()
+      await volumeCompleto()
+      return r
+    }
+    try {
+      const boa = await comPlaca(200)
+      expect(usadas[0]).toBe(4) // o primeiro desenho nunca e o pesado
+      expect(estado.viewports.tresD.amostragem).toBe(1)
+      expect(boa.ouvintes.ao3dDetalhe.mock.calls.flat()).toEqual(['melhorando', 'total'])
+      boa.cena.fechar()
+      // a qualidade total levaria 4 s; o passo seguinte, 2 s: nem tenta
+      const fraca = await comPlaca(4000)
+      expect(estado.viewports.tresD.amostragem).toBe(4)
+      expect(fraca.ouvintes.ao3dDetalhe).toHaveBeenLastCalledWith('simples')
+      await fraca.cena.detalheDo3dPronto() // parar antes tambem libera a foto
+      fraca.cena.qualidade3d(false) // a pessoa pediu a qualidade total
+      expect(estado.viewports.tresD.amostragem).toBe(1)
+      expect(fraca.ouvintes.ao3dDetalhe).toHaveBeenLastCalledWith('total')
+      fraca.cena.fechar()
+      // sem conseguir medir, fica leve e avisa
+      placa.ms = () => null
+      const cega = await abrirCena()
+      await volumeCompleto()
+      expect(estado.viewports.tresD.amostragem).toBe(4)
+      expect(cega.ouvintes.ao3dDetalhe).toHaveBeenLastCalledWith('simples')
+      // quadro bem maior: mede de novo; do mesmo tamanho, nao
+      placa.ms = () => 0
+      const resize = vi.spyOn(RenderingEngineDosTestes.prototype as unknown as { resize: () => void }, 'resize').mockImplementation(() => undefined)
+      cega.cena.redimensionar()
+      vi.runAllTimers()
+      expect(estado.viewports.tresD.amostragem).toBe(4)
+      estado.viewports.tresD.canvas.width *= 2
+      cega.cena.redimensionar()
+      vi.runAllTimers()
+      await volumeCompleto()
+      expect(estado.viewports.tresD.amostragem).toBe(1)
+      resize.mockRestore()
+      cega.cena.fechar()
+    } finally {
+      placa.ms = () => 0
+    }
   })
 
   it('vistas rapidas, 3D fino e sem 3D (cena fechada) nao quebra', async () => {

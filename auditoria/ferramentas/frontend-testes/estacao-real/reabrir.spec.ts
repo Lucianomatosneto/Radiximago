@@ -40,9 +40,9 @@ const anotarAreas = (page: Page) =>
  * uma unica vez por pagina, para testar a placa, e nao solta se faltar o recurso (caso do GitHub).
  */
 const areasVivas = (page: Page) => page.evaluate(() =>
-  (window as unknown as { areas: WebGL2RenderingContext[] }).areas.filter((c) => !c.isContextLost() && !(c.canvas.width === 4 && c.canvas.height === 4)).length)
+  (window as unknown as { areas: WebGL2RenderingContext[] }).areas.filter((c) => !c.isContextLost()).filter((c, i, l) => c.canvas.width !== 4 || c.canvas.height !== 4 || l.findIndex((o) => o.canvas.width === 4 && o.canvas.height === 4) !== i).length)
 
-test('sair e reabrir 5 vezes sem recarregar a página: nenhum quadro preto', async ({ page }) => {
+test('sair e reabrir 10 vezes sem recarregar a página: nenhum quadro preto', async ({ page }) => {
   const avisos: string[] = []
   page.on('console', (m) => { if (/context lost|Too many active WebGL|INVALID_OPERATION/i.test(m.text())) avisos.push(m.text()) })
   await anotarAreas(page)
@@ -51,7 +51,7 @@ test('sair e reabrir 5 vezes sem recarregar a página: nenhum quadro preto', asy
   await page.evaluate(() => { (window as unknown as { mesmaPagina: boolean }).mesmaPagina = true })
   avisos.length = 0 // o motor testa a placa ao ligar
   const saidas: number[] = []
-  for (let vez = 1; vez <= 5; vez++) { // as 20 vezes sao no teste seguinte, pelo caminho completo
+  for (let vez = 1; vez <= 10; vez++) { // as 20 vezes sao no teste seguinte, pelo caminho completo
     saidas.push(await sair(page))
     await irPara(page, `/estacao?estudo=${CALIBRADO}`)
     await temImagem(page)
@@ -59,8 +59,7 @@ test('sair e reabrir 5 vezes sem recarregar a página: nenhum quadro preto', asy
   }
   console.log(`tempo para sair da Estação (ms): ${saidas.join(' ')}`)
   expect(await page.evaluate(() => (window as unknown as { mesmaPagina?: boolean }).mesmaPagina)).toBe(true)
-  // a area liberada de proposito tambem avisa "context lost": o que nao pode e faltar area nem misturar
-  expect(avisos.filter((a) => !/context lost/i.test(a))).toEqual([])
+  expect(avisos).toEqual([]) // RDX-111: nem a liberacao de proposito escreve "context lost"
 })
 
 // RDX-103: o caminho do teste do Luciano na 196. O visualizador fica no meio (ele tem os
@@ -84,7 +83,7 @@ test('visualizador, Estação, visualizador e sair, 20 vezes, metade antes do fi
   test.setTimeout(900_000)
   await page.setViewportSize({ width: 1278, height: 808 })
   const avisos: string[] = []
-  page.on('console', (m) => { if (/Too many active WebGL|INVALID_OPERATION|shader program/i.test(m.text())) avisos.push(m.text()) })
+  page.on('console', (m) => { if (/context lost|Too many active WebGL|INVALID_OPERATION|shader program/i.test(m.text())) avisos.push(m.text()) })
   let atraso = 500 // cortes lentos nas primeiras voltas: depois eles ja estao na memoria
   await page.route('**/frames/**', async (r) => { await new Promise((ok) => setTimeout(ok, atraso)); await r.continue().catch(() => undefined) })
   await comTomografiaSalva(page)
@@ -307,4 +306,25 @@ test('sair com o campo do texto da seta aberto não estraga o desfazer do exame 
   await expect(medidas(page)).toHaveCount(2)
   await page.keyboard.press('Control+z')
   await expect(medidas(page)).toHaveCount(1)
+})
+
+// RDX-111: placa lenta simulada (a "bandeira" de fim de desenho demora a responder)
+test('placa lenta: o 3D fica leve, avisa em português e não cobre os botões; Usar qualidade total resolve', async ({ page }) => {
+  await page.addInitScript(() => {
+    const G = WebGL2RenderingContext.prototype
+    const criar = G.fenceSync
+    const ler = G.getSyncParameter
+    const nascidas = new WeakMap<WebGLSync, number>()
+    G.fenceSync = function (this: WebGL2RenderingContext, ...a) { const b = criar.apply(this, a); if (b) nascidas.set(b, performance.now()); return b }
+    G.getSyncParameter = function (this: WebGL2RenderingContext, b, n) { return performance.now() - (nascidas.get(b) ?? 0) < 1000 ? this.UNSIGNALED : ler.call(this, b, n) }
+  })
+  await abrir(page)
+  await expect(page.locator('[data-3d-simples]')).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText('Low Fidelity')).toBeHidden()
+  await foto(page, 'rdx-111-3d-simples')
+  await page.locator('[data-plano="tresD"]').getByRole('button', { name: /Ampliar/ }).click()
+  await expect(page.locator('[data-3d-simples]')).toBeVisible({ timeout: 60_000 }) // mediu de novo no quadro maior
+  await page.getByRole('button', { name: 'Usar qualidade total' }).click()
+  await expect(page.locator('[data-3d-simples]')).toHaveCount(0)
+  await expect(page.locator('[data-qualidade]')).toHaveText(/Resolução total/)
 })

@@ -131,6 +131,7 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     recorteDaCaixa(p: string, x0: number, y0: number, x1: number, y1: number) { return motor.recorteDaCaixa(p, x0, y0, x1, y1) }
     faixa3d(planos: unknown[]) { return motor.faixa3d(planos) }
     vista3d(v: string) { motor.vista3d(v) }
+    detalheDo3dPronto = async () => undefined
     qualidade3d(f: boolean) { motor.qualidade3d(f) }
     eixos3d() { return motor.semEixos ? null : { x: ['D', 'E'], y: ['A', 'P'], z: ['I', 'S'] } }
     restaurarAngulos() { motor.restaurarAngulos() }
@@ -863,7 +864,7 @@ it('3D avancado: predefinicoes, vistas, recorte, 3D fino e foto do 3D', async ()
   const clique = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
   fireEvent.pointerDown(screen.getByRole('region', { name: 'Axial' }))
   fireEvent.click(screen.getByRole('button', { name: 'Foto do 3D (PNG)' }))
-  expect(motor.foto).toHaveBeenLastCalledWith('tresD')
+  await waitFor(() => expect(motor.foto).toHaveBeenLastCalledWith('tresD'))
   clique.mockRestore()
 })
 
@@ -1509,6 +1510,23 @@ it('placa de vídeo parou: avisa e o botão abre o exame de novo (N2-01)', async
   fireEvent.click(screen.getByRole('button', { name: 'Recarregar imagem' }))
   await waitFor(() => expect(motor.abrir).toHaveBeenCalledTimes(vezes + 1))
   expect(screen.queryByRole('button', { name: 'Recarregar imagem' })).toBeNull()
+})
+
+it('RDX-111: 3D com menos detalhe avisa, e o botão pede a qualidade total', async () => {
+  await abrir()
+  volumeChegou()
+  const detalhe = (d: string) => act(() => (motor.callbacks as unknown as { ao3dDetalhe: (d: string) => void }).ao3dDetalhe(d))
+  const botao = () => screen.queryByRole('button', { name: 'Usar qualidade total' })
+  expect(botao()).toBeNull()
+  detalhe('melhorando')
+  expect(botao()).toBeNull()
+  detalhe('simples')
+  expect(screen.getByText('3D com menos detalhe')).toBeTruthy()
+  expect(screen.getByText(/^3D com menos detalhe,/)).toBeTruthy()
+  fireEvent.click(botao()!)
+  expect(motor.qualidade3d).toHaveBeenLastCalledWith(false) // sem o "3D fino", a total e a normal
+  detalhe('total')
+  expect(botao()).toBeNull()
 })
 
 it('RDX-103: a imagem volta sozinha quando o navegador libera, no máximo 2 vezes', async () => {
