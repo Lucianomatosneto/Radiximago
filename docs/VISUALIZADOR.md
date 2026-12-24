@@ -134,6 +134,8 @@ de mostrar uma imagem pior sem dizer. Código: `frontend/src/lib/estacao/motor.t
 | Painel da direita | Série (se houver mais de uma), matriz, voxel e escala; **janelas** Osso 3000/900, Partes moles 1000/150, Dentes 3000/1000, Implante 4000/1500, Original, Inverter e Nitidez (só na tela); **espessura** fino/1/2/5/10 mm em **MIP, Média ou MinIP** (o "fino" é a resolução original); planos oblíquos; **3D** com predefinições, limiar, vistas, recorte e foto (etapa 1c, abaixo); **lista de medidas** com apagar uma ou todas |
 | Barra de baixo | Posição (mm) e densidade sob o cursor, carga do volume e o selo de qualidade |
 
+**Nova tela (RDX-038, desligada por padrão).** O botão "Nova tela", no alto, põe a imagem em 65% ou mais da janela e junta o painel em seis modos: Ver, Medir, Reconstruir, Segmentar, Planejar e Ensinar. O mesmo botão volta à tela anterior. A escolha fica no navegador, e o exame aberto não muda.
+
 Mouse nos planos: esquerdo = ferramenta escolhida; direito = janela; meio =
 mover; roda = cortes; Ctrl + roda = zoom. No 3D: esquerdo gira, meio move,
 direito e roda dão zoom. Teclado: L W M Z (navegação), D A H R Q T (medidas),

@@ -1876,3 +1876,106 @@ it.each(['fechar a tela', 'Sair'])('RDX-036: %s logo depois de medir grava antes
   if (como === 'Sair') expect(ordem[1]).toBe('POST auth/logout')
   expect(s.itens).toMatchObject([{ uid: 'm1' }])
 })
+
+// ------------------------------------------------------------------ RDX-038: nova tela (chave workstation_v2)
+const NOVA = 'workstation_v2'
+const modo = (nome: string) => within(screen.getByRole('group', { name: 'Modos de trabalho' })).getByRole('button', { name: new RegExp(`^${nome}`) })
+const secaoVisivel = () => [...document.querySelectorAll('[data-grupo]')].filter((e) => !(e as HTMLElement).hidden).map((e) => e.getAttribute('data-grupo'))
+
+it('RDX-038: a nova tela nasce desligada, e sem armazenamento a Estação abre igual', async () => {
+  const ler = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('bloqueado') })
+  try {
+    await abrir()
+    expect(screen.queryByRole('group', { name: 'Modos de trabalho' })).toBeNull()
+    expect(screen.getByRole('group', { name: 'Funções do painel' }).querySelectorAll('button').length).toBeGreaterThan(10)
+    expect(screen.getByRole('button', { name: 'Nova tela' }).getAttribute('aria-pressed')).toBe('false')
+  } finally {
+    ler.mockRestore()
+  }
+})
+
+it('RDX-038: ligar e desligar com o exame aberto não reabre nada nem perde o que estava feito', async () => {
+  window.localStorage.removeItem(NOVA)
+  try {
+    await abrir()
+    await volumeChegou({ escalaConfirmada: false })
+    act(() => motor.callbacks!.aoQuadro('axial', { corte: 64, total: 128, zoom: 1.5, largura: 3000, nivel: 900 }))
+    act(() => motor.callbacks!.aoMedidas([{ uid: 'm1', tipo: 'distancia', texto: '12,34 mm', plano: 'axial', valorMm: 12.34 }]))
+    painel('Reformatar')
+    const nome = document.querySelector('[data-grupo="gerar"] input[maxlength="40"]') as HTMLInputElement
+    fireEvent.change(nome, { target: { value: 'dente 23' } })
+    const quadro = screen.getByRole('region', { name: 'Axial' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nova tela' }))
+    expect(window.localStorage.getItem(NOVA)).toBe('1')
+    expect(modo('Reconstruir').getAttribute('aria-pressed')).toBe('true')
+    expect(nome.isConnected && nome.value).toBe('dente 23')
+    expect(quadro.isConnected).toBe(true) // o mesmo quadro: o motor continua desenhando nele
+    expect(document.querySelector('[data-situacao-quadro]')?.textContent).toBe('Axial · corte 64/128 · zoom 150%')
+    expect(within(screen.getByRole('banner')).getByText('não calibrado')).toBeTruthy()
+    fireEvent.click(modo('Medir'))
+    expect(screen.getByText('12,34 mm')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nova tela' }))
+    expect(window.localStorage.getItem(NOVA)).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Modos de trabalho' })).toBeNull()
+    expect(screen.getByText('12,34 mm')).toBeTruthy()
+    expect(nome.isConnected && nome.value).toBe('dente 23')
+    expect(quadro.isConnected).toBe(true)
+    expect(motor.abrir).toHaveBeenCalledTimes(1)
+    expect(motor.fechar).not.toHaveBeenCalled()
+  } finally {
+    window.localStorage.removeItem(NOVA)
+  }
+})
+
+it('RDX-038: seis modos na ordem do trabalho; cada um volta na seção em que ficou', async () => {
+  window.localStorage.setItem(NOVA, '1')
+  try {
+    await abrir({ curationId: 7, orthancReferenceId: 100, painelFicha: <p>ficha aqui</p> })
+    await volumeChegou()
+    const nomes = within(screen.getByRole('group', { name: 'Modos de trabalho' })).getAllByRole('button').map((b) => b.textContent)
+    expect(nomes).toEqual(['Ver', 'Medir', 'Reconstruir', 'Segmentar', 'Planejar', 'Ensinar'])
+    const primeira = { Ver: 'protocolos', Medir: 'medidas', Reconstruir: 'gerar', Segmentar: 'estruturas', Planejar: 'planejamento', Ensinar: 'aula' }
+    for (const [nome, grupo] of Object.entries(primeira)) {
+      fireEvent.click(modo(nome))
+      expect(secaoVisivel()).toEqual([grupo])
+      expect(modo(nome).getAttribute('aria-pressed')).toBe('true')
+    }
+    fireEvent.click(modo('Ver'))
+    painel('Janela')
+    fireEvent.click(modo('Medir'))
+    fireEvent.click(modo('Ver'))
+    expect(secaoVisivel()).toEqual(['janela'])
+    // a ficha abre e fecha pelo botão dela; escolher um modo reabre o painel
+    const ficha = screen.getByRole('button', { name: 'Ficha' })
+    fireEvent.click(ficha)
+    expect(secaoVisivel()).toEqual(['ficha'])
+    fireEvent.click(ficha)
+    expect(screen.queryByRole('complementary', { name: 'Painel de ajustes' })).toBeNull()
+    fireEvent.click(modo('Planejar'))
+    expect(secaoVisivel()).toEqual(['planejamento'])
+    // a Pintura fica dentro de Segmentar
+    expect(screen.queryByRole('button', { name: /Pintar estruturas/ })).toBeNull()
+    fireEvent.click(modo('Segmentar'))
+    fireEvent.click(screen.getByRole('button', { name: /Pintar estruturas/ }))
+    expect(screen.getByTestId('stub-pintor')).toBeTruthy()
+  } finally {
+    window.localStorage.removeItem(NOVA)
+  }
+})
+
+it('RDX-038: Segmentar sem ficha explica o que falta, e voltar à tela anterior não deixa o painel vazio', async () => {
+  window.localStorage.setItem(NOVA, '1')
+  try {
+    await abrir()
+    await volumeChegou()
+    expect(screen.queryByRole('button', { name: 'Ficha' })).toBeNull()
+    fireEvent.click(modo('Segmentar'))
+    expect(screen.getByText(/aberto sem ficha/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Nova tela' }))
+    expect(secaoVisivel()).toEqual(['protocolos'])
+  } finally {
+    window.localStorage.removeItem(NOVA)
+  }
+})

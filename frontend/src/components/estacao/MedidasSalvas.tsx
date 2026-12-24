@@ -7,12 +7,12 @@ import { useTranslations } from 'next-intl'
 import type { CadernoDeMedidas, EstadoDasMedidas, VersaoDasMedidas } from '../../lib/estacao/medidasGuardadas'
 import type { SituacaoDoCaderno } from '../../lib/estacao/useMedidasGuardadas'
 
-const FALHAS: EstadoDasMedidas[] = ['insistindo', 'erro', 'semLista', 'cheio']
+export const MEDIDAS_NAO_SALVAS: EstadoDasMedidas[] = ['insistindo', 'erro', 'semLista', 'cheio']
 const BOTAO = 'rounded-lg border border-white/15 px-1.5 py-0.5 font-semibold text-slate-100 hover:border-white/40'
 
 export function AvisoDasMedidas({ situacao, aoTentar }: { situacao: SituacaoDoCaderno | null; aoTentar: () => void }) {
   const t = useTranslations('Estacao.medidasSalvas')
-  if (!situacao || !FALHAS.includes(situacao.estado)) return null
+  if (!situacao || !MEDIDAS_NAO_SALVAS.includes(situacao.estado)) return null
   return (
     <div role="alert" className="absolute inset-x-0 bottom-10 z-20 mx-auto flex w-fit max-w-md items-center gap-3 rounded-xl border border-amber-300/40 bg-slate-950 px-4 py-2 text-xs text-amber-100">
       <p>{t(`estado.${situacao.estado}`)}</p>
@@ -41,7 +41,7 @@ export default function MedidasSalvas({ situacao, caderno }: { situacao: Situaca
   const { estado, salvaEm, autor } = situacao
   return (
     <div className="space-y-1 text-[11px] leading-snug text-slate-400">
-      <p aria-live="polite" className={FALHAS.includes(estado) ? 'text-amber-100' : ''}>
+      <p aria-live="polite" className={MEDIDAS_NAO_SALVAS.includes(estado) ? 'text-amber-100' : ''}>
         {estado === 'salvo' && salvaEm ? t('salvoAs', { hora: salvaEm }) : t(`estado.${estado}`)}
       </p>
       {autor && <p>{t('autor', { nome: autor })}</p>}
