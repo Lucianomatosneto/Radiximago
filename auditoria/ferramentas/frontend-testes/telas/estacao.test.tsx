@@ -1466,6 +1466,12 @@ it('planejamento educacional: marca o canal, coloca o implante e avisa abaixo da
   // comprimento 15: apice em y = 27,5 -> 0,5 mm, abaixo da margem de 2 mm
   fireEvent.click(screen.getByRole('button', { name: 'Comprimento 15 mm' }))
   expect(screen.getByRole('alert').textContent).toBe('Atenção: folga de 0,5 mm, abaixo da margem de 2 mm (não calibrado)')
+  // RDX-119: acima do limite, avisa e usa o limite
+  const margem = screen.getByLabelText('Margem de segurança (mm)') as HTMLInputElement
+  expect(screen.getByText('Até 5 mm')).toBeTruthy()
+  fireEvent.change(margem, { target: { value: '8' } })
+  expect(screen.getByText('O limite é 5 mm: foi usado esse valor.')).toBeTruthy()
+  expect(margem.value).toBe('5')
   // margem menor: some o alerta
   fireEvent.change(screen.getByLabelText('Margem de segurança (mm)'), { target: { value: '0.5' } })
   expect(screen.getByText('Folga até o canal: 0,5 mm (não calibrado)')).toBeTruthy()
@@ -1756,6 +1762,13 @@ it('tela cheia dentro de outra tela cheia: o botao poe a PROPRIA Estacao em tela
   } finally {
     delete (document as unknown as Record<string, unknown>).fullscreenElement
   }
+})
+
+it('RDX-124: o navegador recusa a tela cheia, e a Estação avisa', async () => {
+  await abrir()
+  expect(screen.queryByText(/não abriu a tela cheia/)).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Tela cheia' })) // no navegador simulado, sempre recusa
+  expect(await screen.findByText('O navegador não abriu a tela cheia. Clique de novo ou use F11.')).toBeTruthy()
 })
 
 it('linhas de referência: botão mostra/oculta (pedido do Luciano, 08/12)', async () => {

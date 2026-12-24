@@ -43,7 +43,7 @@ from app.modules.segmentacoes import (
     MAX_SEGMENTACOES_POR_FICHA,
     MascaraInvalida,
     SegmentacaoCuradoria,
-    mascara_para_exibir,
+    mascara_e_pixels,
     pixels_pintados,
     sanitizar_mascara,
 )
@@ -198,6 +198,7 @@ def _exigir_pintor(usuario: User, ficha: Curation) -> None:
 
 
 def _saida(s: SegmentacaoCuradoria) -> dict:
+    mascara, pixels = mascara_e_pixels(s.mascara)
     return {
         "id": s.id,
         "curation_id": s.curation_id,
@@ -206,7 +207,8 @@ def _saida(s: SegmentacaoCuradoria) -> dict:
         "cor": s.cor,
         "largura": s.largura,
         "altura": s.altura,
-        "mascara": mascara_para_exibir(s.mascara),
+        "mascara": mascara,
+        "pixels": pixels,  # 0 = criada e nunca pintada, ou toda apagada
         "plano": s.plano,
         "corte": s.corte,
         "limiar_min": s.limiar_min,

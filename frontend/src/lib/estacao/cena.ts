@@ -34,6 +34,7 @@ import { cameraDaTomada, tamanhoDaFoto, type Camera3d, type Tomada } from './rot
 import { pixelDoIndice } from './arcada'
 import { Historico } from './historico'
 import { PONTOS_POR_TIPO, juntar, type MedidaGuardada, type TipoMedida } from './medidasGuardadas'
+import { apoioDoTexto, encostarBarra, tamanhoDaBarra } from './textoSobreImagem'
 import { aplicarAngulos, capturarAngulos, type FotoAngulos } from './foto-angulos'
 import { MARCA_DO_VIDEO, tamanhoDoVideo, type FormatoVideo } from './video'
 import {
@@ -498,6 +499,7 @@ export class Cena {
     planos.setToolActive(FERRAMENTAS.cortes, { bindings: [{ mouseButton: B.Wheel }] })
     planos.setToolActive(FERRAMENTAS.zoom, { bindings: [{ mouseButton: B.Wheel, modifierKey: T.Enums.KeyboardBindings.Ctrl }] })
     this.marcarBarraDeEscala()
+    this.afastarTextos()
     planos.setToolEnabled(FERRAMENTAS.escala)
     MEDIDAS.forEach((n) => planos.setToolPassive(FERRAMENTAS[n]))
     planos.setToolActive(FERRAMENTAS.linhas, { bindings: [{ mouseButton: B.Primary }] })
@@ -545,15 +547,47 @@ export class Cena {
    */
   private marcarBarraDeEscala() {
     type Ponto = [number, number]
-    const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos) as unknown as {
-      getToolInstance?: (nome: string) => { _getTextLines?: (mm: number) => string[]; computeCanvasScaleCoordinates?: (...a: unknown[]) => Ponto[] } | undefined
-    } | undefined
+    type Barra = {
+      _getTextLines?: (mm: number) => string[]
+      computeScaleSize?: (largura: number, altura: number, lugar: string) => number
+      computeCanvasScaleCoordinates?: (tela: { width: number }, ...a: unknown[]) => Ponto[]
+      renderAnnotation?: (quadro: { viewport: { element: HTMLElement; canvasToWorld: (p: Ponto) => number[] } }, ...a: unknown[]) => unknown
+    }
+    const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos) as unknown as { getToolInstance?: (nome: string) => Barra | undefined } | undefined
     const barra = g?.getToolInstance?.(FERRAMENTAS.escala)
-    const [texto, lugar] = [barra?._getTextLines, barra?.computeCanvasScaleCoordinates]
+    const [texto, lugar, tamanho, desenhar] = [barra?._getTextLines, barra?.computeCanvasScaleCoordinates, barra?.computeScaleSize, barra?.renderAnnotation]
     if (!barra || typeof texto !== 'function' || typeof lugar !== 'function') return
-    barra._getTextLines = (mm) => [...texto.call(barra, mm), ...(this.marca() ? [this.marca()] : [])]
-    // sobe a barra o bastante para a segunda linha caber
-    barra.computeCanvasScaleCoordinates = (...a) => lugar.apply(barra, a).map(([x, y]) => [x, this.marca() ? y - 14 : y] as Ponto)
+    const comMarca = () => !!this.marca()
+    barra._getTextLines = (mm) => [...texto.call(barra, mm), ...(comMarca() ? [this.marca()] : [])]
+    // sobe a barra o bastante para a segunda linha caber, e da lugar ao texto na largura (RDX-120)
+    barra.computeCanvasScaleCoordinates = (tela, ...a) =>
+      encostarBarra(lugar.call(barra, tela, ...a), tela?.width ?? Infinity, comMarca()).map(([x, y]) => [x, comMarca() ? y - 14 : y] as Ponto)
+    if (typeof tamanho !== 'function' || typeof desenhar !== 'function') return
+    let [larguraPx, mm] = [0, 0]
+    barra.renderAnnotation = (quadro, ...a) => {
+      const { element, canvasToWorld } = quadro.viewport
+      larguraPx = element.clientWidth
+      const [p, q] = [canvasToWorld([0, 0]), canvasToWorld([larguraPx, 0])]
+      mm = Math.hypot(...p.map((x, i) => x - q[i]))
+      return desenhar.call(barra, quadro, ...a)
+    }
+    barra.computeScaleSize = (...a) => tamanhoDaBarra(tamanho.apply(barra, a), mm, larguraPx, comMarca())
+  }
+
+  /** RDX-034: o texto da medida nao fica por cima do desenho quando falta lugar dos lados */
+  private afastarTextos() {
+    type Pedido = { enabledElement: { viewport: { element: HTMLElement } }; textLines?: string[]; canvasCoordinates: [number, number][]; placementPoints?: [number, number][] }
+    const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos) as unknown as { getToolInstance?: (nome: string) => { renderLinkedTextBoxAnnotation?: (p: Pedido) => boolean } | undefined } | undefined
+    for (const nome of ['area', 'retangulo', 'distancia', 'angulo'] as const) {
+      const medida = g?.getToolInstance?.(FERRAMENTAS[nome])
+      const desenhar = medida?.renderLinkedTextBoxAnnotation
+      if (!medida || typeof desenhar !== 'function') continue
+      medida.renderLinkedTextBoxAnnotation = (p) => {
+        const { clientWidth: largura, clientHeight: altura } = p.enabledElement.viewport.element
+        const apoio = apoioDoTexto(p.placementPoints ?? p.canvasCoordinates, { largura, altura }, p.textLines ?? [])
+        return desenhar.call(medida, apoio ? { ...p, placementPoints: apoio } : p)
+      }
+    }
   }
 
   /** quem mostra o campo do texto da seta (a tela da Estacao); sem ele, seta sem texto */
@@ -719,15 +753,31 @@ export class Cena {
     } catch { /* grupo ainda nao montado */ }
   }
 
-  /** "Restaurar ângulos": planos retos de novo, centro no meio do volume */
+  /** "Restaurar ângulos": planos retos de novo, cada um no corte em que estava (RDX-121) */
   restaurarAngulos() {
     this.antesDeAngular()
+    const antes = this.centroDasLinhas()
     const g = tools.ToolGroupManager.getToolGroup(this.grupoPlanos)
     const inst = g?.getToolInstance(FERRAMENTAS.linhas) as { resetCrosshairs?: () => void } | undefined
     try { inst?.resetCrosshairs?.() } catch { /* segue */ }
     ;(['axial', 'sagital', 'coronal'] as const).forEach((p) => this.vp(p)?.resetCamera({ resetPan: true, resetZoom: true, resetToCenter: true, resetRotation: true }))
+    this.voltarAosCortes(antes)
     this.motor?.render()
     this.depoisDeAngular()
+  }
+
+  /** com os planos ja retos: cada um anda so na propria direcao ate passar pelo ponto */
+  private voltarAosCortes(ponto: number[] | null) {
+    if (!ponto) return
+    PLANOS_2D.forEach((p) => {
+      const v = this.vp(p)
+      const cam = v?.getCamera()
+      if (!v?.setCamera || !cam?.focalPoint || !cam.position || !cam.viewPlaneNormal) return
+      const n = cam.viewPlaneNormal
+      const falta = n.reduce((s, x, i) => s + x * (ponto[i] - cam.focalPoint[i]), 0)
+      const somar = (q: number[]) => q.map((x, i) => x + n[i] * falta)
+      v.setCamera({ focalPoint: somar(cam.focalPoint), position: somar(cam.position) })
+    })
   }
 
   // --------------------------------------------------- desfazer/refazer ANGULO

@@ -376,6 +376,23 @@ it('montador de filme (Grupo E, 13/12/2026): escolhe imagens + layout e baixa o 
   clique.mockRestore()
 })
 
+it('RDX-122: o filme fecha com Esc, com o foco em qualquer lugar; com outra janela por cima, não', async () => {
+  servidorFalso({ 'GET /pasta?estudo=1.2.3': lista([REF, POUCOS]) })
+  abrir()
+  const montar = await screen.findByRole('button', { name: 'Montar filme (impressão)' })
+  fireEvent.click(montar)
+  const nome = { name: 'Montar filme de impressão' }
+  await screen.findByRole('dialog', nome)
+  const outra = document.body.appendChild(document.createElement('div'))
+  outra.setAttribute('role', 'dialog')
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  expect(screen.getByRole('dialog', nome)).toBeTruthy()
+  outra.remove()
+  montar.focus() // o foco ficou atras da janela
+  fireEvent.keyDown(montar, { key: 'Escape' })
+  expect(screen.queryByRole('dialog', nome)).toBeNull()
+})
+
 it('montador de filme (Fase 3): salva como imagem em Minhas imagens', async () => {
   const s = servidorFalso({
     'GET /pasta?estudo=1.2.3': lista([REF, POUCOS]),

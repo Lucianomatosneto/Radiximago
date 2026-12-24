@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // RDX-112 e RDX-113: quando os atalhos calam, e o contorno de uma imagem colorida.
 import { expect, it } from 'vitest'
-import { devolverSetas, digitando } from '../../../../frontend/src/lib/digitando'
+import { devolverSetas, digitando, janelaPorCima } from '../../../../frontend/src/lib/digitando'
 import { soABorda } from '../../../../frontend/src/lib/pinturaAlgoritmos'
 
 const campo = (tipo: string) => Object.assign(document.createElement('input'), { type: tipo })
@@ -35,4 +35,17 @@ it('só a borda: o miolo some e a borda fica opaca, com a cor', () => {
   const alfa = (x: number, y: number) => p[(y * w + x) * 4 + 3]
   expect([alfa(1, 1), alfa(4, 2), alfa(2, 2), alfa(3, 3), alfa(0, 0)]).toEqual([255, 255, 0, 0, 0])
   expect(p[(1 * w + 1) * 4]).toBe(200)
+})
+
+it('janela por cima: a não modal (aula guiada) e a que contém a tela não contam', () => {
+  const tela = document.createElement('div')
+  const janela = document.body.appendChild(document.createElement('div'))
+  janela.setAttribute('role', 'dialog')
+  expect(janelaPorCima(tela)).toBe(true)
+  janela.setAttribute('aria-modal', 'false')
+  expect(janelaPorCima(tela)).toBe(false)
+  janela.setAttribute('aria-modal', 'true')
+  janela.append(tela)
+  expect(janelaPorCima(tela)).toBe(false)
+  janela.remove()
 })

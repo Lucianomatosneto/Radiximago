@@ -61,6 +61,7 @@ import { PROTOCOLOS, type Protocolo } from '../../lib/estacao/protocolos'
 import { letrasDasBordas } from '../../lib/estacao/orientacao'
 import type { NomeFerramenta } from '../../lib/estacao/motor'
 import { useMedidasGuardadas } from '../../lib/estacao/useMedidasGuardadas'
+import { janelaPorCima } from '../../lib/digitando'
 import type { Cena, Detalhe3d, EstadoVolume, InfoQuadro, Medida, ModoEspessura, Plano, Plano2d } from '../../lib/estacao/cena'
 import type { SerieResumo } from '../../lib/estacao/dados'
 import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
@@ -364,7 +365,7 @@ function GradeDoPainel({ atual, aoEscolher, grupos, t, medidas }: {
 }) {
   return (
     <>
-    <div role="group" aria-label={t('grupos.rotulo')} className="sticky top-0 z-10 grid grid-cols-4 gap-1 border-b border-white/[0.08] bg-slate-950/80 p-2 backdrop-blur">
+    <div role="group" aria-label={t('grupos.rotulo')} className="sticky top-0 z-10 grid grid-cols-4 gap-1 border-b border-white/[0.08] bg-slate-950 p-2">
       {grupos.map(({ chave, icone: Icone }) => (
         <button
           key={chave}
@@ -409,6 +410,8 @@ export interface PropsEstacao {
   /** 04/12/2026 (Estacao como tela da tomografia): aberta pelo visualizador,
    *  recebe a barra de acoes (Imprimir, Baixar, Minhas imagens, Enviar)... */
   barraAcoes?: ReactNode
+  /** o andamento e o resultado das acoes: fica a vista com o menu fechado */
+  avisoAcoes?: { texto: string; falha: boolean } | null
   /** ...a ficha da curadoria com as "Minhas anotacoes"... */
   painelFicha?: ReactNode
   /** ...e a navegacao pela sequencia de imagens ("2 de 5") */
@@ -456,7 +459,7 @@ const CHAVE_GUIA = 'radix-estacao-guia-visto'
 /** `textoNovaTela`: onde a nova tela muda o lugar das coisas */
 const PASSOS_GUIA = ['quadros', 'linhas', 'mouse', 'ferramentas', 'painel'] as const
 
-export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false, podeVolumetria = true, barraAcoes, painelFicha, navegacao, rotuloVoltar, curationId, orthancReferenceId, podeWorkstation = true, podePublicar = false, embutida = false }: PropsEstacao) {
+export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false, podeVolumetria = true, barraAcoes, avisoAcoes, painelFicha, navegacao, rotuloVoltar, curationId, orthancReferenceId, podeWorkstation = true, podePublicar = false, embutida = false }: PropsEstacao) {
   const t = useTranslations('Estacao')
   const naoCalibrado = useTranslations('Escala')('naoCalibrado')
   const comEscala = useMarcaDeEscala()
@@ -872,6 +875,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   // 05/12/2026 (Documento Mestre 4.5: "MIP, MinIP e Average nao funcionam"):
   // a projecao so existe com o corte ESPESSO - com "fino" o botao do modo nao
   // mudava nada na tela. Escolher o modo com "fino" passa a usar 10 mm.
+  const [espPassou, setEspPassou] = useState(false)
   const espessuraRef = useRef({ mm: 0, modo: 'mip' as ModoEspessura })
   function mudarEspessura(mm: number, novoModo = modo, escolheuModo = false) {
     const final = escolheuModo && !mm ? ESPESSURA_PADRAO_PROJECAO : mm
@@ -1025,6 +1029,36 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     cena.current?.limiar3d(hu)
   }
 
+  const [semTelaCheia, setSemTelaCheia] = useState(false)
+  const [acoesAbertas, setAcoesAbertas] = useState(false)
+  const acoesRef = useRef<HTMLDivElement>(null)
+  // dentro do menu aberto, ou embaixo dele fechado (com X, porque cobre um pedaco do quadro)
+  const textoDaAcao = avisoAcoes?.texto ?? ''
+  const [avisoFechado, setAvisoFechado] = useState(false)
+  useEffect(() => setAvisoFechado(false), [textoDaAcao])
+  const avisoDaAcao = <span role={avisoAcoes?.falha ? 'alert' : 'status'} className={avisoAcoes?.falha ? 'text-amber-100' : 'text-white'}>{textoDaAcao}</span>
+  useEffect(() => {
+    if (!acoesAbertas) return
+    const fora = (e: Event) => {
+      const alvo = e.target as Element
+      // as opcoes de Imprimir e de Enviar abrem fora daqui (portal)
+      if (!acoesRef.current?.contains(alvo) && !alvo.closest?.('[role="menu"], [role="dialog"]')) setAcoesAbertas(false)
+    }
+    const esc = (e: KeyboardEvent) => { 
+      // Imprimir e Enviar, abertos daqui, ficam por cima: o Esc e deles primeiro
+      if (e.key !== 'Escape' || janelaPorCima(acoesRef.current) || [...document.querySelectorAll('[role="menu"]')].some((m) => !m.contains(acoesRef.current))) return
+      e.stopPropagation()
+      setAcoesAbertas(false)
+    }
+    document.addEventListener('pointerdown', fora, true)
+    window.addEventListener('keydown', esc, true)
+    return () => { document.removeEventListener('pointerdown', fora, true); window.removeEventListener('keydown', esc, true) }
+  }, [acoesAbertas])
+  useEffect(() => {
+    if (!semTelaCheia) return
+    const hora = setTimeout(() => setSemTelaCheia(false), 6000)
+    return () => clearTimeout(hora)
+  }, [semTelaCheia])
   async function alternarTelaCheia() {
     try {
       // BUG-08 (relatorio de 06/12/2026): a Estacao fica dentro de outra area
@@ -1032,8 +1066,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       // "ja existe tela cheia" fazia SAIR em vez de por a Estacao em tela cheia.
       if (document.fullscreenElement === raiz.current) await document.exitFullscreen()
       else await raiz.current?.requestFullscreen()
+      setSemTelaCheia(false)
     } catch {
-      // navegador recusou: segue como esta
+      setSemTelaCheia(true) // o navegador so aceita com um clique de verdade, e alguns nao aceitam nunca
     }
   }
 
@@ -1502,10 +1537,10 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
         )}
         <div className="h-6 w-px bg-white/10" />
         <div className="min-w-0">
-          <h1 className="truncate text-sm font-semibold tracking-tight text-white">
-            {t('titulo')}
+          <h1 className="flex items-baseline text-sm font-semibold tracking-tight text-white">
+            <span className="truncate">{t('titulo')}</span>
             {/* marcador de diagnóstico: versão das telas + se o pincel está disponível */}
-            <span aria-hidden="true" className="ml-2 font-mono text-[10px] font-normal text-slate-500" title={t('versaoDica')}>
+            <span aria-hidden="true" className="ml-2 shrink-0 font-mono text-[10px] font-normal text-slate-400" title={t('versaoDica')}>
               {VERSAO_PUBLICADA ?? t('versaoDesconhecida')} · {temPintura ? 'pincel:sim' : 'pincel:não'}
             </span>
           </h1>
@@ -1538,10 +1573,26 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           {infoVisivel ? <Eye aria-hidden="true" className="h-4 w-4" /> : <EyeOff aria-hidden="true" className="h-4 w-4" />}
         </button>
         {barraAcoes && (
-          // BUG-14: em tela estreita (ex.: 1150 px) as acoes rolam de lado em vez
-          // de empurrar para fora os botoes do canto (painel, tela cheia, ajuda)
-          <div role="group" aria-label={t('acoes')} className="flex min-w-0 shrink items-center gap-1.5 overflow-x-auto [scrollbar-width:thin]">
-            {barraAcoes}
+          // RDX-101: em tela larga, lado a lado; nas outras, num menu. Antes elas quebravam em
+          // 3 linhas e saiam da barra (BUG-14: nao podem empurrar para fora os botoes do canto)
+          <div ref={acoesRef} className="relative shrink-0">
+            <button type="button" onClick={() => setAcoesAbertas((v) => !v)} aria-expanded={acoesAbertas} data-menu-acoes title={t('acoes')}
+              className={`flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-xs text-slate-300 hover:bg-white/10 hover:text-white min-[1700px]:hidden ${FOCO}`}>
+              <Download aria-hidden="true" className="h-4 w-4" />
+              {t('acoesCurto')}
+              <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
+            </button>
+            <div role="group" aria-label={t('acoes')}
+              className={`${acoesAbertas ? 'flex' : 'hidden'} absolute right-0 top-full z-40 mt-2 w-max flex-col items-stretch gap-1.5 rounded-xl border border-white/10 bg-slate-950 p-2 shadow-2xl min-[1700px]:static min-[1700px]:mt-0 min-[1700px]:flex min-[1700px]:flex-row min-[1700px]:items-center min-[1700px]:border-0 min-[1700px]:bg-transparent min-[1700px]:p-0 min-[1700px]:shadow-none [&_button]:whitespace-nowrap`}>
+              {acoesAbertas && textoDaAcao && <div data-aviso-acoes className="max-w-[260px] px-1 text-xs">{avisoDaAcao}</div>}
+              {barraAcoes}
+            </div>
+            {textoDaAcao && !acoesAbertas && !avisoFechado && (
+              <div data-aviso-acoes className="absolute right-0 top-full z-30 mt-2 flex w-max max-w-[320px] items-start gap-2 rounded-lg border border-white/10 bg-slate-950 px-3 py-1.5 text-xs shadow-xl">
+                {avisoDaAcao}
+                <button type="button" onClick={() => setAvisoFechado(true)} aria-label={t('fecharAviso')} className={`shrink-0 rounded p-0.5 text-slate-300 hover:bg-white/10 hover:text-white ${FOCO}`}><X aria-hidden="true" className="h-3.5 w-3.5" /></button>
+              </div>
+            )}
           </div>
         )}
         {/* 22/12/2026 (pedido do Luciano): PINTURA em destaque, no topo à direita.
@@ -1853,6 +1904,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
                 <span className="pointer-events-none absolute left-2 top-8 rounded bg-black/45 px-1.5 py-0.5 font-mono text-[10px] leading-tight text-slate-300">
                   {t('corteDe', { n: i.corte, total: i.total })} · {Math.round(i.zoom * 100)}%
                   {i.largura !== null && <><br />{t('larguraNivel', { l: i.largura, n: i.nivel ?? '' })}</>}
+                  {espessura > 0 && <><br /><span data-espessura>{t('espessuraMm', { mm: espessura })} · {t(`modo.${modo}`)}</span></>}
                   {i.inclinacao !== null && i.inclinacao !== undefined && i.inclinacao !== 0 && <><br />∠ {numero(i.inclinacao, 1)}°</>}
                   {/* A3 (13/12/2026): série e volume (matriz · voxel · escala) sobre a imagem */}
                   {volume?.dimensoes && volume.espacamento && (
@@ -1863,6 +1915,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             </section>
           )
         })}
+        {semTelaCheia && (
+          <div role="status" className={`absolute inset-x-0 top-6 z-30 mx-auto w-fit max-w-md rounded-xl bg-slate-950/80 px-4 py-3 text-sm text-amber-100 ${vidro}`}>{t('telaCheiaRecusada')}</div>
+        )}
         {erro && (
           <div role="alert" className={`absolute inset-x-0 top-6 mx-auto w-fit max-w-md rounded-xl px-4 py-3 text-sm text-red-200 ${vidro}`}>
             {erro}
@@ -1901,7 +1956,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
             <button
               type="button"
               onClick={() => setGradeRecolhida(false)}
-              className="sticky top-0 z-10 flex w-full items-center justify-end gap-1.5 border-b border-white/[0.08] bg-slate-950/80 px-3 py-2 text-[11px] text-slate-300 backdrop-blur hover:text-white"
+              className="sticky top-0 z-10 flex w-full items-center justify-end gap-1.5 border-b border-white/[0.08] bg-slate-950 px-3 py-2 text-[11px] text-slate-300 hover:text-white"
             >
               <PanelTopOpen aria-hidden="true" className="h-3.5 w-3.5" />
               {t('acessarRecursos')}
@@ -2047,7 +2102,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           <Secao titulo={t('secao.corte')}>
             <div role="group" aria-label={t('espessura')} className="grid grid-cols-5 gap-1.5">
               {ESPESSURAS.map((mm) => (
-                <Pilula key={mm} ativo={espessura === mm} onClick={() => mudarEspessura(mm)} rotulo={mm ? t('espessuraMm', { mm }) : t('corteFino')}>
+                <Pilula key={mm} ativo={espessura === mm} onClick={() => { setEspPassou(false); mudarEspessura(mm) }} rotulo={mm ? t('espessuraMm', { mm }) : t('corteFino')}>
                   {mm ? t('espessuraMm', { mm }) : t('fino')}
                 </Pilula>
               ))}
@@ -2056,9 +2111,10 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               {t('espessuraManual')}
               <input type="number" min={0} max={LIMITES_FAIXA.espessuraMax} step={0.5} value={espessura}
                 aria-label={t('espessuraManual')}
-                onChange={(e) => mudarEspessura(limitarEspessuraManual(Number(e.target.value)))}
+                onChange={(e) => { setEspPassou(Number(e.target.value) > LIMITES_FAIXA.espessuraMax); mudarEspessura(limitarEspessuraManual(Number(e.target.value))) }}
                 className="mt-0.5 w-full rounded-lg border border-white/10 bg-black/35 px-2 py-1 font-mono text-slate-100" />
             </label>
+            <p role="status" className={`text-[11px] ${espPassou ? 'text-amber-200' : 'text-slate-400'}`}>{t(espPassou ? 'espessuraPassou' : 'espessuraLimite', { max: LIMITES_FAIXA.espessuraMax })}</p>
             <div role="group" aria-label={t('modoProjecao')} className="grid grid-cols-3 gap-1.5">
               {(['mip', 'media', 'minip'] as const).map((m) => (
                 <Pilula key={m} ativo={espessura > 0 && modo === m} onClick={() => mudarEspessura(espessura, m, true)} titulo={t(`modoDica.${m}`)}>

@@ -19,6 +19,8 @@ export interface Segmentacao {
   altura: number
   /** data URL PNG: branco opaco onde foi pintado */
   mascara: string
+  /** quantos pontos estao pintados; 0 = vazia (RDX-123) */
+  pixels?: number
   atualizado_em: string | null
   /** tomografia (24/11/2026): o corte pintado; null = radiografia */
   plano?: 'axial' | 'sagital' | 'coronal' | null

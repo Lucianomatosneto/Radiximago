@@ -16,6 +16,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useLugarDaJanela } from '../useLugarDaJanela'
 import { useFormatter, useTranslations } from 'next-intl'
 import { Box, Camera, Download, RefreshCw, X } from 'lucide-react'
 import { buscarEstrutura3d, nomeArquivo3d, type Estrutura3d as Dados3d } from '../../lib/segmentacao3d'
@@ -36,6 +37,7 @@ function baixar(url: string, nome: string) {
 
 export default function Estrutura3d({ curationId, nome, onFechar, pessoal = false }: { curationId: number; nome: string; onFechar: () => void; pessoal?: boolean }) {
   const t = useTranslations('Segmentacao.tres')
+  const lugar = useLugarDaJanela()
   const formato = useFormatter()
   const comEscala = useMarcaDeEscala()
   const areaRef = useRef<HTMLDivElement>(null)
@@ -118,6 +120,7 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
 
   const planos = dados ? Object.entries(dados.cortes_pintados) : []
 
+  if (!lugar) return null
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={t('titulo', { nome })} className="fixed inset-0 z-[70] flex flex-col text-slate-100" style={{ background: FUNDO }}>
       <header className={`m-2 flex items-center gap-3 rounded-xl px-4 py-2 ${VIDRO}`}>
@@ -200,6 +203,6 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
         </aside>
       </div>
     </div>,
-    document.body
+    lugar
   )
 }

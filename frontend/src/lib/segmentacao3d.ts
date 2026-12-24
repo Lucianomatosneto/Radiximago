@@ -107,7 +107,7 @@ export interface GrupoEstrutura {
   nome: string
   dente: number | null
   cor: string
-  /** cortes pintados (todos os planos) */
+  /** cortes com pintura (todos os planos); 0 = a estrutura esta vazia */
   cortes: number
   planos: string[]
 }
@@ -115,19 +115,20 @@ export interface GrupoEstrutura {
 export const chaveDaEstrutura = (nome: string) => nome.trim().toLowerCase()
 
 /** Agrupa as pinturas da TOMOGRAFIA (com plano) pelo nome da estrutura. */
-export function agruparPorEstrutura(segs: Pick<Segmentacao, 'nome' | 'dente' | 'cor' | 'plano'>[]): GrupoEstrutura[] {
+export function agruparPorEstrutura(segs: Pick<Segmentacao, 'nome' | 'dente' | 'cor' | 'plano' | 'pixels'>[]): GrupoEstrutura[] {
   const grupos = new Map<string, GrupoEstrutura>()
   for (const s of segs) {
     if (!s.plano) continue
     const chave = chaveDaEstrutura(s.nome)
+    const pintado = s.pixels === 0 ? 0 : 1
     const g = grupos.get(chave)
     if (g) {
-      g.cortes += 1
+      g.cortes += pintado
       if (!g.planos.includes(s.plano)) g.planos.push(s.plano)
       if (!g.dente && s.dente) g.dente = s.dente
       g.cor = s.cor
     } else {
-      grupos.set(chave, { chave, nome: s.nome.trim(), dente: s.dente, cor: s.cor, cortes: 1, planos: [s.plano] })
+      grupos.set(chave, { chave, nome: s.nome.trim(), dente: s.dente, cor: s.cor, cortes: pintado, planos: [s.plano] })
     }
   }
   return [...grupos.values()].sort((a, b) => a.nome.localeCompare(b.nome))

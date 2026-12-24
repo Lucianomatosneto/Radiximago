@@ -139,10 +139,15 @@ def _png_1bit(img: Image.Image) -> bytes:
 
 
 def mascara_para_exibir(png_1bit: bytes) -> str:
+    return mascara_e_pixels(png_1bit)[0]
+
+
+def mascara_e_pixels(png_1bit: bytes) -> tuple[str, int]:
     """
     PNG para o navegador desenhar: pintado = branco opaco, resto =
     transparente (a tela aplica a cor e a transparencia por cima, via CSS
-    mask-image). Devolve como data URL.
+    mask-image). Devolve como data URL, e quantos pontos estao pintados
+    (contados na mesma leitura: a lista tem centenas de mascaras).
     """
     with Image.open(io.BytesIO(png_1bit)) as img:
         alfa = img.convert("L")
@@ -151,7 +156,7 @@ def mascara_para_exibir(png_1bit: bytes) -> str:
     # compressao rapida: a tela pede a lista inteira a cada corte aberto, e a semente
     # em 3D grava uma centena deles. 3 vezes mais rapido e so um pouco maior (RDX-042)
     Image.merge("LA", (branco, alfa)).save(saida, format="PNG", compress_level=1)
-    return PREFIXO_DATA_URL + base64.b64encode(saida.getvalue()).decode("ascii")
+    return PREFIXO_DATA_URL + base64.b64encode(saida.getvalue()).decode("ascii"), alfa.histogram()[255]
 
 
 def pixels_pintados(png_1bit: bytes) -> int:
