@@ -1,0 +1,199 @@
+'use client'
+
+/**
+ * SEGMENTAR NOS MESMOS QUADROS (RDX-040): no modo Segmentar da nova tela, a pintura
+ * e feita por cima dos quadros axial, sagital e coronal da Estacao, sem abrir outra
+ * tela. A imagem de baixo e a do proprio motor: o corte, o zoom e o brilho sao os
+ * que a pessoa ja estava vendo. Cada quadro recebe um pintor (o mesmo da Curadoria),
+ * e os controles do quadro em uso ficam no painel da direita.
+ *
+ * O botao esquerdo pinta. A roda, o botao direito, o do meio e os controles do
+ * quadro continuam da Estacao.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
+import { useTranslations } from 'next-intl'
+import type { Cena, Encaixe, Plano, Plano2d } from '../../lib/estacao/cena'
+import type { GeometriaTomografia } from '../../lib/tomografia'
+import { fetchOuNulo } from '../../lib/fetchSeguro'
+import { useComumDaPintura, type Comum } from '../../lib/pinturaNoQuadro'
+import PintorSegmentacao from '../segmentacao/PintorSegmentacao'
+
+const API = process.env.NEXT_PUBLIC_API_URL
+/** passando os cortes depressa, so o corte em que a pessoa para e carregado */
+const PAUSA_NO_CORTE_MS = 200
+const PLANOS_DE_PINTAR: Plano2d[] = ['axial', 'sagital', 'coronal']
+const SEM_DENTES: number[] = []
+
+const igual = (a: Encaixe | null, b: Encaixe | null) => a === b || (!!a && !!b && (['origem', 'x', 'y'] as const).every((k) => a[k].every((v, i) => Math.abs(v - b[k][i]) < 0.01)))
+
+interface DoQuadro {
+  plano: Plano2d
+  elemento: HTMLDivElement
+  cena: () => Cena | null
+  /** o corte na tela, contado a partir de 1 */
+  corte: number | undefined
+  /** o botao esquerdo pinta? senao, e da ferramenta da Estacao */
+  pincel: boolean
+  aoPegarPincel: () => void
+  aoAtivar: (p: Plano2d) => void
+  painel: HTMLElement | null
+  comum: Comum
+  temTeclado: () => boolean
+  curationId: number
+  refId: number
+  podePublicar: boolean
+  podeVolumetria: boolean
+}
+
+function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, aoAtivar, painel, comum, temTeclado, curationId, refId, podePublicar, podeVolumetria }: DoQuadro) {
+  const t = useTranslations('Segmentacao')
+  const camada = useRef<HTMLDivElement>(null)
+  const ocupado = useRef(false)
+  const [encaixe, setEncaixe] = useState<Encaixe | null>(() => cena()?.encaixeDoCorte?.(plano) ?? null)
+  const [corteParado, setCorteParado] = useState(corte)
+
+  // a camada acompanha a imagem: cada vez que o motor desenha, confere onde ela ficou
+  useEffect(() => {
+    const conferir = () => {
+      const novo = cena()?.encaixeDoCorte?.(plano) ?? null
+      setEncaixe((atual) => (igual(atual, novo) ? atual : novo))
+    }
+    conferir()
+    elemento.addEventListener('CORNERSTONE_IMAGE_RENDERED', conferir)
+    return () => elemento.removeEventListener('CORNERSTONE_IMAGE_RENDERED', conferir)
+  }, [elemento, plano, cena])
+
+  useEffect(() => {
+    if (corte === corteParado) return
+    const hora = setTimeout(() => setCorteParado(corte), PAUSA_NO_CORTE_MS)
+    return () => clearTimeout(hora)
+  }, [corte, corteParado])
+
+  // O motor ouve o mouse no elemento do quadro, que esta em volta desta camada.
+  // Com o pincel, o clique esquerdo e o duplo clique param aqui.
+  useEffect(() => {
+    const el = camada.current
+    if (!el || !pincel) return
+    const parar = (ev: Event) => ev.stopPropagation()
+    const pararEsquerdo = (ev: MouseEvent) => { if (ev.button === 0) ev.stopPropagation() }
+    const naRoda = (ev: WheelEvent) => {
+      if (!ocupado.current) return
+      ev.preventDefault() // no meio do traco, o corte e o zoom nao mudam
+      ev.stopPropagation()
+    }
+    el.addEventListener('mousedown', pararEsquerdo)
+    el.addEventListener('dblclick', parar)
+    el.addEventListener('touchstart', parar, { passive: true })
+    el.addEventListener('wheel', naRoda, { passive: false })
+    return () => {
+      ocupado.current = false
+      el.removeEventListener('mousedown', pararEsquerdo)
+      el.removeEventListener('dblclick', parar)
+      el.removeEventListener('touchstart', parar)
+      el.removeEventListener('wheel', naRoda)
+    }
+  }, [pincel])
+
+  const mover = useCallback((dx: number, dy: number) => cena()?.moverArrastando(plano, dx, dy), [cena, plano])
+  const zoom = useCallback((fator: number | null) => { if (fator === null) cena()?.restaurarZoom(); else cena()?.zoomPasso(plano, fator) }, [cena, plano])
+  const noCorte = corte === corteParado
+  return createPortal(
+    // o clique nesta camada nao chega ao quadro pelo React (ela e um portal): avisa daqui
+    <div ref={camada} onPointerDown={() => aoAtivar(plano)} data-quadro-pintura={plano} data-corte={noCorte ? corteParado : undefined} className={`absolute inset-0 z-[2] ${pincel ? '' : 'pointer-events-none'}`}>
+      {corteParado !== undefined && (
+        <PintorSegmentacao
+          key={`${plano}:${corteParado}`}
+          curationId={curationId}
+          orthancReferenceId={refId}
+          dentesFicha={SEM_DENTES}
+          urlImagem={`${API}/reconstrucao/${refId}/plano.png?plano=${plano}&indice=${corteParado - 1}`}
+          corteTc={{ plano, corte: corteParado - 1 }}
+          pessoal
+          podePublicar={podePublicar}
+          podeVolumetria={podeVolumetria}
+          mostrarReslice={podeVolumetria}
+          medindo={!pincel}
+          aoEscolherFerramenta={aoPegarPincel}
+          quadro={{ encaixe: noCorte ? encaixe : null, painel, comum, temTeclado, ocupado, mover, zoom }}
+        />
+      )}
+      {!encaixe && painel && (
+        <p role="status" className="pointer-events-none absolute inset-x-0 top-3 z-10 mx-auto w-fit max-w-[80%] rounded-lg bg-black/75 px-3 py-1 text-center text-xs text-white">{t('quadros.inclinado')}</p>
+      )}
+    </div>,
+    elemento,
+  )
+}
+
+export default function PinturaNosQuadros({ ligada, serie, refId, curationId, elementos, visiveis, cortes, ativo, cena, espesso, pincel, aoPegarPincel, aoAtivar, temTeclado, podePublicar, podeVolumetria, telaSeparada }: {
+  /** false guarda a ferramenta e a estrutura escolhida, sem desenhar nada */
+  ligada: boolean
+  serie: string | null
+  refId: number
+  curationId: number
+  elementos: Record<Plano, RefObject<HTMLDivElement | null>>
+  visiveis: Plano2d[]
+  cortes: Partial<Record<Plano, number>>
+  ativo: Plano
+  cena: () => Cena | null
+  /** o quadro mostra varios cortes somados */
+  espesso: boolean
+  pincel: boolean
+  aoPegarPincel: () => void
+  /** a pessoa clicou neste quadro: ele passa a ser o quadro em uso */
+  aoAtivar: (p: Plano2d) => void
+  temTeclado: () => boolean
+  podePublicar: boolean
+  podeVolumetria: boolean
+  /** a tela propria da Pintura, para quando nao da para pintar nos quadros */
+  telaSeparada: ReactNode
+}) {
+  const t = useTranslations('Segmentacao')
+  const comum = useComumDaPintura()
+  const [painel, setPainel] = useState<HTMLElement | null>(null)
+  const [geo, setGeo] = useState<Pick<GeometriaTomografia, 'serie_uid'> | 'falhou' | null>(null)
+  const ultimo = useRef<Plano2d>('axial')
+  if (ativo !== 'tresD') ultimo.current = ativo
+  const [vez, setVez] = useState(0)
+
+  // a pintura vale para a serie que o servidor le; na de outra, o corte seria outro
+  useEffect(() => {
+    if (!ligada) return
+    let vivo = true
+    setGeo(null)
+    fetchOuNulo(`${API}/reconstrucao/${refId}/geometria`, { credentials: 'include' })
+      .then(async (r) => vivo && setGeo(r?.ok ? await r.json() : 'falhou'))
+      .catch(() => vivo && setGeo('falhou'))
+    return () => { vivo = false }
+  }, [refId, ligada, vez])
+
+  const noComando = useMemo(() => (visiveis.includes(ultimo.current) ? ultimo.current : visiveis[0]), [visiveis, ativo]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!ligada) return null
+  if (geo === null) return <p className="p-3 text-xs text-slate-300">{t('carregando')}</p>
+  if (geo === 'falhou' || geo.serie_uid !== serie) {
+    return (
+      <div className="space-y-2 p-3 text-xs text-slate-300">
+        <p role="status">{t(geo === 'falhou' ? 'quadros.falhou' : 'quadros.outraSerie')}</p>
+        {geo === 'falhou' && <button type="button" onClick={() => setVez((v) => v + 1)} className="mr-2 underline">{t('pendente.tentar')}</button>}
+        {telaSeparada}
+      </div>
+    )
+  }
+  // `dark`: a Estacao e sempre escura, mesmo com o Radix no tema claro
+  return (
+    <div className="dark p-3">
+      {visiveis.length === 0 && <p role="status" className="text-xs text-slate-300">{t('quadros.semPlano')}</p>}
+      {espesso && <p role="note" className="mb-2 rounded-lg border border-amber-300/40 bg-amber-300/10 px-2 py-1 text-[11px] text-amber-100">{t('quadros.espesso')}</p>}
+      <div ref={setPainel} data-painel-pintura />
+      {PLANOS_DE_PINTAR.filter((p) => visiveis.includes(p)).map((p) => {
+        const elemento = elementos[p].current
+        return elemento && (
+          <CamadaDoQuadro key={p} plano={p} elemento={elemento} cena={cena} corte={cortes[p]} pincel={pincel} aoPegarPincel={aoPegarPincel} aoAtivar={aoAtivar}
+            painel={p === noComando ? painel : null} comum={comum} temTeclado={temTeclado}
+            curationId={curationId} refId={refId} podePublicar={podePublicar} podeVolumetria={podeVolumetria} />
+        )
+      })}
+    </div>
+  )
+}

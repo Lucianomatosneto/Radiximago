@@ -1958,7 +1958,8 @@ it('RDX-038: seis modos na ordem do trabalho; cada um volta na seção em que fi
     // a Pintura fica dentro de Segmentar
     expect(screen.queryByRole('button', { name: /Pintar estruturas/ })).toBeNull()
     fireEvent.click(modo('Segmentar'))
-    fireEvent.click(screen.getByRole('button', { name: /Pintar estruturas/ }))
+    // sem a geometria do exame nao da para pintar nos quadros: oferece a tela da Pintura
+    fireEvent.click(await screen.findByRole('button', { name: /Pintar estruturas/ }))
     expect(screen.getByTestId('stub-pintor')).toBeTruthy()
   } finally {
     window.localStorage.removeItem(NOVA)

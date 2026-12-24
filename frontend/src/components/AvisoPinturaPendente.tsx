@@ -27,13 +27,14 @@ export default function AvisoPinturaPendente() {
   }, [todas, caminho])
   const minhas = todas.filter((p) => p.usuario === usuario)
   if (minhas.length === 0) return null
+  const motivos = [...new Set(minhas.flatMap((p) => p.motivo ?? []))]
   return (
     <div role="alert" aria-label={t('titulo')} className="fixed bottom-4 left-1/2 z-[380] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-3 rounded-xl border border-amber-500 bg-amber-100 px-4 py-2 text-sm text-amber-950 shadow-2xl">
-      <span>{t(confirmar ? 'confirmarDescarte' : 'falhou', { n: minhas.length })}</span>
+      <span>{t(confirmar ? 'confirmarDescarte' : 'falhou', { n: minhas.length })}{!confirmar && motivos.length > 0 && ` ${motivos.join(' ')}`}</span>
       {confirmar ? (
         <button type="button" onClick={() => { setConfirmar(false); minhas.forEach(desistirDaPintura) }} className="rounded-md bg-red-700 px-3 py-1 font-semibold text-white hover:bg-red-600">{t('descartar')}</button>
       ) : (
-        <button type="button" onClick={() => void tentarDeNovo()} className="rounded-md bg-amber-900 px-3 py-1 font-semibold text-white hover:bg-amber-800">{t('tentar')}</button>
+        <button type="button" onClick={() => void tentarDeNovo(true)} className="rounded-md bg-amber-900 px-3 py-1 font-semibold text-white hover:bg-amber-800">{t('tentar')}</button>
       )}
       <button type="button" onClick={() => setConfirmar((v) => !v)} className="underline">{t(confirmar ? 'manter' : 'descartar')}</button>
     </div>

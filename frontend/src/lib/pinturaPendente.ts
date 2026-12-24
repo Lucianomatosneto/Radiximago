@@ -137,15 +137,21 @@ export function ouvirMudouNoServidor(f: () => void): () => void {
 function avisarAntesDeSair(ev: BeforeUnloadEvent) {
   ev.preventDefault()
 }
-let falhas: Estrutura[] = []
+/** `porCriar`: a estrutura ainda nao existe no servidor (RDX-040) */
+export type PinturaComFalha = Estrutura & { porCriar?: string; motivo?: string }
+let falhas: PinturaComFalha[] = []
 function mudou() {
-  if (fila.size > 0 || seguradas > 0) window.addEventListener('beforeunload', avisarAntesDeSair)
+  const semLugar = [...porCriar].filter(([, p]) => p.situacao !== 'enviando')
+  if (fila.size > 0 || seguradas > 0 || semLugar.length > 0) window.addEventListener('beforeunload', avisarAntesDeSair)
   else window.removeEventListener('beforeunload', avisarAntesDeSair)
-  falhas = [...fila.values()].filter((i) => !i.envio).map((i) => i.dados)
+  falhas = [
+    ...[...fila.values()].filter((i) => !i.envio).map((i) => i.dados),
+    ...semLugar.map(([chave, p]) => ({ usuario: p.usuario, ficha: p.lugar.ficha, camada: p.lugar.camada, id: 0, porCriar: chave, motivo: p.motivo })),
+  ]
   ouvintes.forEach((f) => f())
 }
 /** pinturas cujo envio falhou e que continuam guardadas */
-export const pinturasComFalha = (): Estrutura[] => falhas
+export const pinturasComFalha = (): PinturaComFalha[] => falhas
 
 /** Pede confirmacao antes de sair ate a funcao devolvida ser chamada (traco em andamento, estrutura sendo criada). */
 export function segurarSaida(): () => void {
@@ -202,6 +208,96 @@ export async function criarComAviso(l: LugarDaPintura, criar: () => Promise<Segm
     if (fim && quem) for (const f of [...quem]) f(fim)
     else if (fim) terminadas.set(onde, fim)
   }
+}
+
+// ------------------------------------------------------------------ estrutura que nasce com o 1o traco (RDX-040)
+interface ComTraco {
+  usuario: number
+  nome: string
+  /** o desenho deste momento: a pessoa pode continuar pintando enquanto a estrutura nasce */
+  mascara: () => string
+  criar: (mascara: string) => Promise<Segmentacao>
+  /** a resposta pode ter se perdido no caminho, e criar de novo deixaria duas */
+  procurar: (mascara: string) => Promise<Segmentacao | undefined>
+}
+interface PorCriar {
+  lugar: LugarDaPintura
+  usuario: number
+  nome: string
+  situacao: 'enviando' | 'insistindo' | 'recusada'
+  /** recusada: por que, e o desenho que nao entrou */
+  motivo?: string
+  mascara?: string
+  tentar: () => Promise<Segmentacao>
+  acordar?: () => void
+  desistiu?: boolean
+}
+/** O desenho fica so na memoria da pagina ate a estrutura existir: sair antes pede confirmacao. */
+const porCriar = new Map<string, PorCriar>()
+const chaveDoNascimento = (l: LugarDaPintura, nome: string) => `${lugar(l)}|${nome.trim().toLowerCase()}`
+/** o pior estado das estruturas por criar nesta ficha */
+export function criacaoFalhando(d: Pick<DonoPintura, 'ficha' | 'camada'>): 'recusada' | 'insistindo' | null {
+  const daqui = [...porCriar.values()].filter((p) => p.lugar.ficha === d.ficha && p.lugar.camada === d.camada).map((p) => p.situacao)
+  return daqui.includes('recusada') ? 'recusada' : daqui.includes('insistindo') ? 'insistindo' : null
+}
+/** o desenho que o servidor recusou neste lugar, para voltar a tela */
+export const desenhoRecusado = (l: LugarDaPintura, nome: string) => porCriar.get(chaveDoNascimento(l, nome))?.mascara ?? null
+
+/** a pessoa desfez ou apagou o que tinha sido recusado: nao ha mais o que salvar */
+export function esquecerRecusado(l: LugarDaPintura, nome: string) {
+  const chave = chaveDoNascimento(l, nome)
+  if (porCriar.get(chave)?.situacao === 'recusada' && porCriar.delete(chave)) mudou()
+}
+
+/**
+ * Cria a estrutura ja com a pintura. Falha de rede, do servidor ou sessao vencida:
+ * insiste ate conseguir, mesmo que a pessoa troque de corte, e so com a mesma
+ * pessoa. Recusa: o desenho fica guardado, com aviso em qualquer tela, ate ela
+ * tentar de novo ou desistir.
+ */
+export function criarComTraco(l: LugarDaPintura, t: ComTraco): Promise<Segmentacao> {
+  const chave = chaveDoNascimento(l, t.nome)
+  const este: PorCriar = {
+    lugar: l, usuario: t.usuario, nome: t.nome, situacao: 'enviando',
+    // de novo, sempre com o desenho guardado: o quadro ja pode estar com outra estrutura
+    tentar: () => { const guardado = este.mascara ?? mascara; return criarComTraco(l, { ...t, mascara: () => guardado }) },
+  }
+  const mascara = t.mascara()
+  porCriar.set(chave, este)
+  return criarComAviso(l, async () => {
+    try {
+      for (let esperar = PRIMEIRA_ESPERA_MS, falhou = false; ; esperar = Math.min(esperar * 2, MAIOR_ESPERA_MS)) {
+        try {
+          if (falhou) {
+            const s = await obterSessaoAtual()
+            if (s.estado !== 'valida') throw Object.assign(new Error('sessao'), { status: 503 })
+            // o aviso so aparece para a dona do desenho, se ela voltar a entrar nesta pagina
+            if (s.sessao.id !== t.usuario) throw Object.assign(new Error('outra pessoa'), { status: 403, outraPessoa: true })
+          }
+          if (este.desistiu) throw Object.assign(new Error('desistiu'), { status: 400 })
+          const nova = (falhou ? await t.procurar(mascara) : undefined) ?? (await t.criar(mascara))
+          if (porCriar.get(chave) === este) porCriar.delete(chave)
+          return nova
+        } catch (e) {
+          const status = (e as { status?: number }).status
+          if (status !== undefined && status < 500 && status !== 401) throw e
+          falhou = true
+          este.situacao = 'insistindo'
+          mudou()
+          await new Promise<void>((ok) => {
+            const seguir = () => { clearTimeout(hora); window.removeEventListener('online', seguir); ok() }
+            const hora = setTimeout(seguir, esperar)
+            este.acordar = seguir
+            window.addEventListener('online', seguir)
+          })
+        }
+      }
+    } catch (e) {
+      if (este.desistiu) { if (porCriar.get(chave) === este) porCriar.delete(chave) }
+      else Object.assign(este, { situacao: 'recusada', motivo: (e as { outraPessoa?: boolean }).outraPessoa ? undefined : (e as Error).message, mascara: t.mascara() })
+      throw e
+    }
+  })
 }
 
 /** muda a cada confirmacao: uma lista pedida antes disso pode estar velha */
@@ -271,14 +367,21 @@ function marcarNovaTentativa() {
 /** a internet voltou: nao espera a hora marcada */
 const aoVoltarARede = () => { if (paradaPorFalhaPassageira()) void tentarDeNovo().finally(marcarNovaTentativa) }
 
-/** Tenta de novo o que falhou, se for da pessoa que esta com a sessao aberta. */
-export async function tentarDeNovo() {
+/** Tenta de novo o que falhou, se for da pessoa que esta com a sessao aberta.
+ *  `aPedido`: a pessoa clicou; so entao vale repetir o que o servidor recusou ao criar. */
+export async function tentarDeNovo(aPedido = false) {
   if (marcada !== null) clearTimeout(marcada)
   marcada = null
   const s = await obterSessaoAtual()
   if (s.estado !== 'valida') return
   for (const [chave, item] of [...fila]) {
     if (!item.envio && item.dados.usuario === s.sessao.id) enviar(chave, item).catch(() => undefined)
+  }
+  if (!aPedido) return
+  for (const p of [...porCriar.values()]) {
+    if (p.usuario !== s.sessao.id) continue
+    if (p.situacao === 'insistindo') p.acordar?.()
+    else if (p.situacao === 'recusada') await p.tentar().catch(() => undefined)
   }
 }
 
@@ -351,10 +454,18 @@ export function descartarPintura(d: Estrutura) {
   mudou()
 }
 /** A pessoa desistiu, no aviso geral: a tela aberta volta ao que esta no servidor. */
-export function desistirDaPintura(d: Estrutura) {
-  descartarPintura(d)
+export function desistirDaPintura(d: PinturaComFalha) {
+  const p = d.porCriar ? porCriar.get(d.porCriar) : undefined
+  if (p) {
+    p.desistiu = true
+    porCriar.delete(d.porCriar!)
+    p.acordar?.()
+    mudou()
+  } else descartarPintura(d)
   ouvintesMudouNoServidor.forEach((f) => f())
 }
+/** Os quadros da Estacao dividem as perguntas: a resposta dada num vale para os outros (RDX-040). */
+export const conferirExameDeNovo = () => ouvintesMudouNoServidor.forEach((f) => f())
 /** A pessoa respondeu que nao quer o rascunho. */
 export const descartarGuardada = removerOrigem
 
@@ -404,6 +515,7 @@ export function esquecerPendentesDaMemoria() {
   fila.clear()
   confirmadas.clear()
   criacoes.clear()
+  porCriar.clear()
   terminadas.clear()
   semEspaco.clear()
   seguradas = 0

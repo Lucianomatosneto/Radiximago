@@ -3079,6 +3079,19 @@
       "usarDica": "Voltar à versão de {quando, date, short}, {quando, time, short}",
       "voltou": "A pintura voltou à versão escolhida. Ctrl+Z desfaz.",
       "naoAbriu": "Não foi possível abrir esta versão. A pintura continua como estava."
+    },
+    "quadros": {
+      "pintando": "Pintando: {nome}",
+      "escolher": "Pintar",
+      "escolherDica": "Pintar {nome}",
+      "nesteCorte": "Pintadas neste corte ({total})",
+      "aguarde": "Carregando este corte. Aguarde um instante para pintar.",
+      "inclinado": "Este quadro está inclinado. Para pintar nele, clique em \"Restaurar ângulos\", na barra da esquerda.",
+      "espesso": "O corte está espesso: o quadro soma vários cortes, mas a pintura vale só para o corte do número mostrado.",
+      "semPlano": "Para pintar, mostre um quadro axial, sagital ou coronal.",
+      "outraSerie": "A pintura deste exame fica em outra série, diferente da que está aberta. Para ver e pintar, abra a tela da Pintura.",
+      "falhou": "Não foi possível carregar os cortes para pintar nos quadros.",
+      "ajuda": "Botão esquerdo: pinta. Roda do mouse: passa os cortes. Ctrl + roda: zoom. Botão direito: brilho e contraste. Espaço + arrastar: move a imagem. Ctrl+Z desfaz e Ctrl+Shift+Z refaz. Cada traço é salvo sozinho; a tomografia original não é alterada."
     }
   },
   "BuscaTermos": {
@@ -5126,7 +5139,8 @@
       },
       "segmentar": {
         "nome": "Segmentar",
-        "dica": "Pintar estruturas, ver o volume e exportar STL"
+        "dica": "Pintar estruturas, ver o volume e exportar STL",
+        "pincel": "Pincel: botão esquerdo pinta nos três planos; a roda passa os cortes"
       },
       "planejar": {
         "nome": "Planejar",

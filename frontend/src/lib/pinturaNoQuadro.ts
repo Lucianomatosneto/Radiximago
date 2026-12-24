@@ -1,0 +1,92 @@
+/**
+ * PINTAR NOS QUADROS DA ESTACAO (RDX-040): o que os tres quadros (axial, sagital e
+ * coronal) dividem. Cada quadro tem o seu pintor, com a mascara do corte dele; a
+ * ferramenta, o pincel, a cor e a estrutura escolhida sao os mesmos nos tres.
+ */
+import { useCallback, useMemo, useRef, useState, type RefObject } from 'react'
+import type { Ferramenta } from '../components/segmentacao/PintorSegmentacao'
+import type { Segmentacao, TipoEstrutura } from './segmentacoes'
+import type { PinturaGuardada } from './pinturaPendente'
+import type { Encaixe } from './estacao/cena'
+
+export interface EstruturaEscolhida { nome: string; dente: number | null; cor: string }
+
+export interface ValoresComuns {
+  ferramenta: Ferramenta
+  apagar: boolean
+  tamanho: number
+  tolerancia: number
+  opacidade: number
+  contorno: boolean
+  /** a estrutura (ver `chaveDeOcultar` no pintor) */
+  ocultas: string[]
+  semDentro: boolean
+  ajustarDensidade: boolean
+  tipoNovo: TipoEstrutura
+  denteNovo: number | ''
+  todasTc: Segmentacao[]
+  conflitos: (PinturaGuardada & { nome: string })[]
+  estrutura: EstruturaEscolhida | null
+  /** a ultima estrutura que perdeu um corte: a secao dela e pedida de novo */
+  apagada: { chave: string } | null
+}
+type Novo<V> = V | ((atual: V) => V)
+export interface Comum {
+  valores: Partial<ValoresComuns>
+  mudar: <K extends keyof ValoresComuns>(chave: K, novo: Novo<ValoresComuns[K]>, inicial: ValoresComuns[K]) => void
+  /** uma carga do exame por vez: duas ao mesmo tempo reenviariam o mesmo traco guardado */
+  emFila: <T>(f: () => Promise<T>) => Promise<T>
+}
+
+export interface PintorNoQuadro {
+  /** onde a imagem do corte esta no quadro; null = escondida (corte trocando, linhas giradas) */
+  encaixe: Encaixe | null
+  /** onde ficam os controles; null = outro quadro esta no comando */
+  painel: HTMLElement | null
+  comum: Comum
+  /** a Estacao pode estar dentro de outra tela, que tem os atalhos dela */
+  temTeclado: () => boolean
+  /** traco em andamento: o corte nao pode mudar */
+  ocupado: RefObject<boolean>
+  mover: (dx: number, dy: number) => void
+  /** null = ajustar ao quadro */
+  zoom: (fator: number | null) => void
+}
+
+export function useComumDaPintura(): Comum {
+  const [valores, setValores] = useState<Partial<ValoresComuns>>({})
+  const vez = useRef<Promise<unknown>>(Promise.resolve())
+  const mudar = useCallback<Comum['mudar']>((chave, novo, inicial) => {
+    setValores((v) => {
+      const atual = chave in v ? (v[chave] as typeof inicial) : inicial
+      const valor = typeof novo === 'function' ? (novo as (a: typeof inicial) => typeof inicial)(atual) : novo
+      return Object.is(valor, atual) && chave in v ? v : { ...v, [chave]: valor }
+    })
+  }, [])
+  const emFila = useCallback(<T,>(f: () => Promise<T>) => {
+    const minha = vez.current.then(f, f)
+    vez.current = minha.catch(() => undefined)
+    return minha
+  }, [])
+  return useMemo(() => ({ valores, mudar, emFila }), [valores, mudar, emFila])
+}
+
+/** `useState` que, na Estacao, vale para os tres quadros. */
+export function useComum<K extends keyof ValoresComuns>(comum: Comum | undefined, chave: K, inicial: ValoresComuns[K]): [ValoresComuns[K], (novo: Novo<ValoresComuns[K]>) => void] {
+  const [meu, setMeu] = useState<ValoresComuns[K]>(inicial)
+  const primeiro = useRef(inicial)
+  const mudarComum = comum?.mudar
+  const mudar = useCallback((novo: Novo<ValoresComuns[K]>) => {
+    if (mudarComum) mudarComum(chave, novo, primeiro.current)
+    else setMeu(novo)
+  }, [mudarComum, chave])
+  return [comum && chave in comum.valores ? (comum.valores[chave] as ValoresComuns[K]) : meu, mudar]
+}
+
+/** o quadro -> a imagem do corte, em fracao (0 a 1) da largura e da altura */
+export function noCorte(e: Encaixe, x: number, y: number): { x: number; y: number } | null {
+  const det = e.x[0] * e.y[1] - e.x[1] * e.y[0]
+  if (Math.abs(det) < 1e-9) return null
+  const [dx, dy] = [x - e.origem[0], y - e.origem[1]]
+  return { x: (dx * e.y[1] - dy * e.y[0]) / det, y: (dy * e.x[0] - dx * e.x[1]) / det }
+}

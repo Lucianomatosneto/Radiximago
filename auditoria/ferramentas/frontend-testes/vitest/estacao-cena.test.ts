@@ -8,6 +8,7 @@
 // modo do corte espesso (sem reduzir nada no fino), 3D so osso (limiar
 // automatico e manual), medidas em texto, cursor, foto e fechamento.
 // O desenho de verdade foi conferido num Chrome com volume sintetico.
+import { noCorte } from '../../../../frontend/src/lib/pinturaNoQuadro'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // ------------------------------------------------------------ motor falso
@@ -1056,6 +1057,39 @@ describe('posição no exame', () => {
     cena.irParaPosicao({ coluna: 1, linha: 2, corte: 3 })
     cena.irParaPosicao(esperado)
     for (const p of ['axial', 'sagital', 'coronal']) expect(foco(p)).toEqual(ponto)
+  })
+
+  // RDX-040: a imagem do corte no quadro. Voxel nao cubico (0,5 x 0,4 x 1,25 mm) e
+  // imagem do servidor: colunas x linhas, com o alto do paciente em cima
+  it.each([1, -1] as const)('encaixe do corte: cada voxel cai no lugar dele na imagem do servidor (sentido %i)', async (sobe) => {
+    const { cena } = await abrirCena()
+    vi.runAllTimers()
+    const mundo = (i: number[]) => [i[0] * 0.5 - 7, i[1] * 0.4 + 3, i[2] * 1.25 * sobe + 11]
+    estado.volume = { dimensions: [100, 90, 80], imageData: { worldToIndex: (p: number[]) => p, indexToWorld: mundo } } as never
+    const planos = {
+      axial: { normal: [0, 0, -1], tela: (m: number[]) => [m[0] * 3 + 40, m[1] * 3 - 5] },
+      sagital: { normal: [1, 0, 0], tela: (m: number[]) => [m[1] * 2 + 9, 300 - m[2] * 2] },
+      coronal: { normal: [0, 1, 0], tela: (m: number[]) => [-m[0] * 2 + 400, 300 - m[2] * 2] }, // espelhado
+    }
+    const [coluna, linha, guardado] = [12, 70, 9]
+    const corte = sobe === 1 ? guardado : 79 - guardado // de baixo para cima
+    const naImagem = {
+      axial: [(coluna + 0.5) / 100, (linha + 0.5) / 90],
+      sagital: [(linha + 0.5) / 90, 1 - (corte + 0.5) / 80],
+      coronal: [(coluna + 0.5) / 100, 1 - (corte + 0.5) / 80],
+    }
+    for (const p of ['axial', 'sagital', 'coronal'] as const) {
+      camera(p, planos[p].normal, [0, 0, 0])
+      ;(estado.viewports[p] as unknown as { worldToCanvas: unknown }).worldToCanvas = planos[p].tela
+      const [x, y] = planos[p].tela(mundo([coluna, linha, guardado]))
+      const ponto = noCorte(cena.encaixeDoCorte(p)!, x, y)!
+      expect(ponto.x, p).toBeCloseTo(naImagem[p][0], 9)
+      expect(ponto.y, p).toBeCloseTo(naImagem[p][1], 9)
+    }
+    // linhas giradas 2 graus: o quadro nao mostra mais um corte gravado
+    camera('sagital', [Math.cos(0.035), Math.sin(0.035), 0], [0, 0, 0])
+    expect(cena.encaixeDoCorte('sagital')).toBeNull()
+    expect(cena.encaixeDoCorte('axial')).not.toBeNull()
   })
 
   it('sem o exame carregado, não há posição', async () => {

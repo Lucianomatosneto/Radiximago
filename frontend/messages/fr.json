@@ -3079,6 +3079,19 @@
       "usarDica": "Revenir à la version du {quando, date, short}, {quando, time, short}",
       "voltou": "La peinture est revenue à la version choisie. Ctrl+Z annule.",
       "naoAbriu": "Impossible d’ouvrir cette version. La peinture reste telle quelle."
+    },
+    "quadros": {
+      "pintando": "Peinture en cours : {nome}",
+      "escolher": "Peindre",
+      "escolherDica": "Peindre {nome}",
+      "nesteCorte": "Peintes sur cette coupe ({total})",
+      "aguarde": "Chargement de cette coupe. Patientez un instant avant de peindre.",
+      "inclinado": "Cette vue est inclinée. Pour y peindre, cliquez sur « Restaurer les angles », dans la barre de gauche.",
+      "espesso": "La coupe est épaisse : la vue additionne plusieurs coupes, mais la peinture ne vaut que pour la coupe dont le numéro est affiché.",
+      "semPlano": "Pour peindre, affichez une vue axiale, sagittale ou coronale.",
+      "outraSerie": "La peinture de cet examen se trouve dans une autre série que celle qui est ouverte. Pour la voir et peindre, ouvrez l’écran Peinture.",
+      "falhou": "Impossible de charger les coupes pour peindre sur les vues.",
+      "ajuda": "Bouton gauche : peint. Molette : fait défiler les coupes. Ctrl + molette : zoom. Bouton droit : luminosité et contraste. Espace + glisser : déplace l’image. Ctrl+Z annule et Ctrl+Maj+Z rétablit. Chaque trait est enregistré seul ; la tomodensitométrie originale n’est pas modifiée."
     }
   },
   "BuscaTermos": {
@@ -5126,7 +5139,8 @@
       },
       "segmentar": {
         "nome": "Segmenter",
-        "dica": "Peindre des structures, voir le volume et exporter en STL"
+        "dica": "Peindre des structures, voir le volume et exporter en STL",
+        "pincel": "Pinceau : le bouton gauche peint sur les trois plans ; la molette fait défiler les coupes"
       },
       "planejar": {
         "nome": "Planifier",

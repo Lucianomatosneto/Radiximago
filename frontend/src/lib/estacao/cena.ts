@@ -178,7 +178,9 @@ export function cortesInclinados(imageId: string | undefined): boolean {
   return longe(linha, [1, 0, 0]) || longe(coluna, [0, 1, 0])
 }
 
-type Plano2d = 'axial' | 'sagital' | 'coronal'
+export type Plano2d = 'axial' | 'sagital' | 'coronal'
+/** a imagem inteira de um corte, em pontos do quadro: o canto e os dois lados */
+export interface Encaixe { origem: [number, number]; x: [number, number]; y: [number, number] }
 /** foto das câmeras dos 3 planos (para desfazer/refazer a angulação) */
 const PLANOS_2D: Plano2d[] = ['axial', 'sagital', 'coronal']
 /** quanto o redimensionar espera o motor terminar o desenho agendado (cerca de 2 s) */
@@ -1687,6 +1689,39 @@ export class Cena {
   private cortesParaCima() {
     const dados = this.volumeAberto()?.imageData
     return !dados || dados.indexToWorld([0, 0, 1])[2] >= dados.indexToWorld([0, 0, 0])[2]
+  }
+
+  /**
+   * PINTAR NO QUADRO (RDX-040): onde a imagem inteira do corte cai no quadro, com
+   * o zoom, a posicao e o tamanho deste momento. E a imagem que o servidor monta
+   * para a pintura: axial = colunas x linhas; sagital = linhas x cortes; coronal =
+   * colunas x cortes, com o alto do paciente em cima. A borda fica meio ponto
+   * antes do centro do primeiro voxel. null = o quadro nao mostra os cortes do
+   * exame como foram gravados (linhas giradas, serie inclinada): pintar ali
+   * poria a marca no lugar errado.
+   */
+  encaixeDoCorte(plano: Plano2d): Encaixe | null {
+    const v = this.volumeAberto()
+    const normal = this.vp(plano)?.getCamera()?.viewPlaneNormal
+    if (!v?.imageData || !normal) return null
+    const mundo = (i: number[]) => Array.from(v.imageData!.indexToWorld(i))
+    const zero = mundo([0, 0, 0])
+    const eixo = (i: number[]) => normalizar(subtrair(mundo(i), zero))
+    // a ordem dos cortes do servidor e de baixo para cima: a pilha tem de subir
+    if (Math.abs(eixo([0, 0, 1])[2]) < 0.7) return null
+    const atravessa = eixo(plano === 'axial' ? [0, 0, 1] : plano === 'sagital' ? [1, 0, 0] : [0, 1, 0])
+    if (Math.abs(produtoEscalar(normal, atravessa)) < 0.9999) return null
+    const [colunas, linhas, cortes] = v.dimensions
+    const sobe = this.cortesParaCima()
+    const canto = (x: number, y: number) => {
+      const altura = sobe ? (1 - y) * cortes - 0.5 : y * cortes - 0.5
+      if (plano === 'axial') return this.naTela(plano, mundo([x * colunas - 0.5, y * linhas - 0.5, 0]))
+      if (plano === 'sagital') return this.naTela(plano, mundo([0, x * linhas - 0.5, altura]))
+      return this.naTela(plano, mundo([x * colunas - 0.5, 0, altura]))
+    }
+    const [origem, direita, baixo] = [canto(0, 0), canto(1, 0), canto(0, 1)]
+    if (!origem || !direita || !baixo) return null
+    return { origem, x: [direita[0] - origem[0], direita[1] - origem[1]], y: [baixo[0] - origem[0], baixo[1] - origem[1]] }
   }
 
   /** um clique num quadro de plano vira um ponto em mm (para responder a
