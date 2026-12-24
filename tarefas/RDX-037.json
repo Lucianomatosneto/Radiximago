@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-012"
   ],
@@ -16,9 +16,9 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 688,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "registrar a revisao; se aprovada e verde, integrar",
   "historico": [
     {
       "quando": "2026-12-22T20:02:16+00:00",
@@ -39,6 +39,11 @@
       "quando": "2026-12-24T00:10:30+00:00",
       "quem": "Rodada Radix 2026-12-23 17h",
       "o_que": "em_testes: Servidor 1836, telas 2606, motor real passam"
+    },
+    {
+      "quando": "2026-12-24T00:10:33+00:00",
+      "quem": "Rodada Radix 2026-12-23 17h",
+      "o_que": "em_revisao: PR 688 aberto; revisao separada pedida"
     }
   ]
 }
