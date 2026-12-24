@@ -248,6 +248,40 @@ describe('pintura no corte', () => {
     expect(screen.getByTestId('marcador')).toBeTruthy()
   })
 
+  it('RDX-113: na ficha, as setas valem depois de mexer na pintura, e só nela', async () => {
+    await abrirComFicha()
+    const fora = document.body.appendChild(document.createElement('button'))
+    const corte = () => screen.getByTestId('pintor').getAttribute('data-corte')
+    const seta = (alvo: Element, key = 'ArrowUp') => fireEvent.keyDown(alvo, { key })
+    const aba = screen.getByRole('tab', { name: 'Pintura' })
+    fireEvent.click(aba)
+    seta(document.body)
+    expect(corte()).toBe('axial:100') // ninguem mexeu na pintura: a seta e da pagina
+    fireEvent.pointerDown(aba)
+    seta(document.body)
+    expect(corte()).toBe('axial:101')
+    seta(aba, 'PageDown') // o foco num botao do painel
+    expect(corte()).toBe('axial:91')
+    const janela = document.body.appendChild(Object.assign(document.createElement('div'), { role: 'dialog' }))
+    janela.setAttribute('role', 'dialog')
+    seta(aba)
+    expect(corte()).toBe('axial:91') // janela aberta por cima
+    fireEvent.pointerDown(janela) // fecha no X, com o mouse
+    janela.remove()
+    seta(document.body)
+    expect(corte()).toBe('axial:92')
+    seta(document.body, 'ArrowDown')
+    fireEvent.pointerDown(fora)
+    seta(document.body)
+    seta(fora)
+    expect(corte()).toBe('axial:91') // a pessoa ja esta em outra parte da tela
+    fireEvent.pointerDown(aba)
+    aba.closest('div.h-full')!.setAttribute('hidden', '')
+    seta(document.body)
+    expect(corte()).toBe('axial:91') // marcacao recolhida
+    fora.remove()
+  })
+
   it('na pintura, a roda do mouse fica com o pincel (zoom), sem passar o corte', async () => {
     await abrirComFicha()
     fireEvent.click(screen.getByRole('tab', { name: 'Pintura' }))

@@ -31,6 +31,8 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react
 import { useFormatter, useTranslations } from 'next-intl'
 import MarcadorAchado from './MarcadorAchado'
 import LocalizadorTomografia from './LocalizadorTomografia'
+import { digitando, devolverSetas, janelaPorCima, telaAVista } from '../../lib/digitando'
+import { useComumDaPintura } from '../../lib/pinturaNoQuadro'
 import PintorSegmentacao, { type PintorHandle, type SessaoVista } from '../segmentacao/PintorSegmentacao'
 import TresPlanosTomografia from './TresPlanosTomografia'
 import MedidasTomografia, { type FerramentaMedida, type Medida } from './MedidasTomografia'
@@ -48,6 +50,7 @@ const PLANOS: Plano[] = ['axial', 'sagital', 'coronal']
 const totalNoPlano = (g: GeometriaTomografia, p: Plano) => (p === 'axial' ? g.cortes : p === 'sagital' ? g.colunas : g.linhas)
 
 const ZOOM_MAX = 8
+const PASSOS_DO_TECLADO: Record<string, number> = { ArrowUp: 1, ArrowDown: -1, PageUp: 10, PageDown: -10 }
 const limitar = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
 
 export default function MarcadorTomografia({
@@ -120,10 +123,35 @@ export default function MarcadorTomografia({
   // então não dispara re-render nem laço.
   const sessaoPinturaRef = useRef<SessaoVista>({ zoom: 1, desloc: { x: 0, y: 0 }, ferramenta: 'pontos', ativoId: null })
   const pintorRef = useRef<PintorHandle>(null)
+  // RDX-114 e RDX-115: a estrutura e os ajustes do pincel, do exame inteiro
+  const comumDaPintura = useComumDaPintura()
   const [zoomPintura, setZoomPintura] = useState(1)
   const guardarSessaoPintura = useCallback((s: SessaoVista) => {
     sessaoPinturaRef.current = s
     setZoomPintura(s.zoom)
+  }, [])
+
+  // RDX-113: o teclado vale em toda a Pintura. Trocar de corte remonta o pintor: o botao que
+  // tinha o foco some, e o navegador o entrega ao corpo da pagina
+  const raizRef = useRef<HTMLDivElement>(null)
+  /** a ultima coisa em que a pessoa mexeu foi a Pintura? (na Estacao ela cobre a tela, e ja comeca assim) */
+  const mexeuAqui = useRef(pessoal)
+  useEffect(() => {
+    const anotar = (e: Event) => {
+      const alvo = e.target as Element
+      const raiz = raizRef.current
+      const janela = alvo.closest?.('[role="dialog"], [role="alertdialog"]')
+      if (janela && !janela.contains(raiz)) return // o 3D aberto por cima: ao fechar, a pessoa volta para onde estava
+      mexeuAqui.current = !!raiz?.contains(alvo)
+    }
+    document.addEventListener('pointerdown', anotar, true)
+    document.addEventListener('focusin', anotar, true)
+    return () => { document.removeEventListener('pointerdown', anotar, true); document.removeEventListener('focusin', anotar, true) }
+  }, [])
+  const teclaDaqui = useCallback((alvo: EventTarget | null) => {
+    const raiz = raizRef.current
+    if (!telaAVista(raiz) || janelaPorCima(raiz)) return false
+    return !!raiz?.contains(alvo as Node) || (alvo === document.body && !!mexeuAqui.current)
   }, [])
 
   // medidas da tela, por plano e corte
@@ -162,6 +190,21 @@ export default function MarcadorTomografia({
   )
 
   passarRef.current = passar
+
+  const pintando = aba === 'pintura' && curationId !== undefined
+  useEffect(() => {
+    if (!pintando) return
+    const aoTeclar = (e: KeyboardEvent) => {
+      const passo = PASSOS_DO_TECLADO[e.key]
+      const alvo = e.target as HTMLElement | null
+      // na imagem, a tecla ja foi tratada; no controle deslizante, a seta e dele
+      if (!passo || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !teclaDaqui(alvo) || digitando(alvo) || (alvo as HTMLInputElement | null)?.type === 'range') return
+      e.preventDefault()
+      passarRef.current(passo)
+    }
+    window.addEventListener('keydown', aoTeclar)
+    return () => window.removeEventListener('keydown', aoTeclar)
+  }, [pintando, teclaDaqui])
 
   // zoom em volta de um ponto da area (o ponto embaixo do mouse fica parado)
   const aplicarZoom = useCallback((fator: number, cx = 0, cy = 0) => {
@@ -334,7 +377,6 @@ export default function MarcadorTomografia({
 
   // N2-03: na aba Pintura a imagem e do pintor, com o zoom dele: a barra de cima
   // comanda a imagem que esta na tela, e nao a que esta escondida
-  const pintando = aba === 'pintura' && curationId !== undefined
   const botaoZoom = (acao: 'mais' | 'menos' | 'ajustarZoom') => {
     if (pintando) pintorRef.current?.[acao]()
     else if (acao === 'ajustarZoom') { setZoom(1); setDesloc({ x: 0, y: 0 }) }
@@ -369,7 +411,7 @@ export default function MarcadorTomografia({
   const filtro = `brightness(${Number(brilho.toFixed(3))}) contrast(${Number(contraste.toFixed(3))})${invertido ? ' invert(1)' : ''}`
 
   return (
-    <div className="flex h-full min-h-0 gap-3">
+    <div ref={raizRef} onPointerUp={(e) => devolverSetas(e.target)} className="flex h-full min-h-0 gap-3">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
         {curationId !== undefined && !pessoal && (
           <div role="tablist" aria-label={t('modo')} className="flex gap-1.5">
@@ -505,10 +547,10 @@ export default function MarcadorTomografia({
           onMouseLeave={aoSoltar}
           onContextMenu={(e) => e.preventDefault()}
           onKeyDown={(e) => {
-            const passos: Record<string, number> = { ArrowUp: 1, ArrowDown: -1, PageUp: 10, PageDown: -10 }
-            if (e.key in passos) {
+            if (digitando(e.target) || (e.target as HTMLInputElement).type === 'range' || janelaPorCima(raizRef.current)) return // a tecla e do campo do painel, ou da janela aberta
+            if (e.key in PASSOS_DO_TECLADO) {
               e.preventDefault()
-              passar(passos[e.key])
+              passar(PASSOS_DO_TECLADO[e.key])
             } else if (e.key === 'Home') {
               e.preventDefault()
               irAoCorte(0)
@@ -541,6 +583,8 @@ export default function MarcadorTomografia({
             <PintorSegmentacao
               key={chaveCorte}
               ref={pintorRef}
+              comumDoExame={comumDaPintura}
+              temTeclado={teclaDaqui}
               zoomNaBarra
               sobreposicao={camadaMedidas}
               medindo={ferramenta !== null}

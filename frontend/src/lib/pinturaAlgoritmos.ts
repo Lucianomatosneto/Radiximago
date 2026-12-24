@@ -242,6 +242,13 @@ export function ehBorda(m: Mascara, w: number, h: number, i: number): boolean {
   return x === 0 || y === 0 || x === w - 1 || y === h - 1 || !m[i - 1] || !m[i + 1] || !m[i - w] || !m[i + w]
 }
 
+/** deixa so a borda de uma imagem colorida com fundo transparente (RGBA, muda no lugar) */
+export function soABorda(rgba: Uint8ClampedArray, w: number, h: number): void {
+  const m = new Uint8Array(w * h)
+  for (let i = 0; i < m.length; i++) m[i] = rgba[i * 4 + 3] > 0 ? 1 : 0
+  for (let i = 0; i < m.length; i++) rgba[i * 4 + 3] = ehBorda(m, w, h, i) ? 255 : 0
+}
+
 export function contar(m: Mascara): number {
   let n = 0
   for (let i = 0; i < m.length; i++) n += m[i]
