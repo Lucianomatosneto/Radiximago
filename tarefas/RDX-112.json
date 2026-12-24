@@ -1,0 +1,27 @@
+{
+  "id": "RDX-112",
+  "titulo": "Pintura: Contorno nao tira o preenchimento",
+  "descricao": "Lista do Luciano de 24/12 (2a), v196, exame de 400 cortes, 1278 x 808. Item 2. Causa vista no codigo: a secao da estrutura vinda do servidor (estrutura-reslice) e uma imagem sempre preenchida, desenhada por baixo; o modo contorno so muda a folha do corte. Vale nas duas telas.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Contorno mostra so a borda, nos 3 planos, nas duas telas"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T15:07:45+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
