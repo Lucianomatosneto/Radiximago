@@ -124,9 +124,9 @@ test('arrastar a ponta de uma medida que voltou muda o valor no quadro e na list
   await expect(lista(page)).toHaveCount(1)
   await expect.poll(() => s.itens[0].pontos[1][0]).toBeGreaterThan(antes.pontos[1][0] + 5)
   expect(s.itens[0].pontos[0]).toEqual(antes.pontos[0])
-  const depois = numero(await lista(page).innerText())
-  expect(depois).toBeGreaterThan(comprimento * 1.2)
-  expect(numero((await noTraco.textContent())!)).toBe(depois)
+  // o motor calcula o valor ao desenhar: espera a lista e o quadro chegarem ao mesmo
+  await expect.poll(async () => numero(await lista(page).innerText())).toBeGreaterThan(comprimento * 1.2)
+  await expect.poll(async () => numero((await noTraco.textContent())!) - numero(await lista(page).innerText())).toBe(0)
 })
 
 test('escala calibrada depois: a medida continua no mesmo lugar e o valor acompanha', async ({ page }) => {
@@ -159,8 +159,12 @@ test('sem rede: avisa, não perde ao fechar e reabrir o exame, e grava quando vo
   await arrastar(page, /^Distância/, 'axial', [0.3, 0.3], [0.6, 0.3])
   await expect(page.getByRole('alert').filter({ hasText: 'As medidas não foram salvas' })).toBeVisible()
   await foto(page, 'rdx-036-sem-rede')
+  const tentar = page.getByRole('button', { name: 'Tentar de novo' })
+  await expect(tentar).toBeVisible()
   s.foraDoAr = false
-  await page.getByRole('button', { name: 'Tentar de novo' }).click()
+  // em maquina lenta a nova tentativa automatica (5 s) pode gravar antes do clique,
+  // e o botao some: tambem vale (o clique sozinho e conferido em telas/estacao.test.tsx)
+  await tentar.click({ timeout: 3000 }).catch(() => undefined)
   await expect.poll(() => s.itens.length).toBe(1)
   await expect(page.getByRole('alert').filter({ hasText: 'As medidas não foram salvas' })).toHaveCount(0)
 })
