@@ -113,5 +113,25 @@
       "Menor: texto do README sobre a causa."
     ],
     "quando": "2026-12-24T15:14:43+00:00"
+  },
+  {
+    "pr": 696,
+    "sha": "fa66cf03d0421c0a6891852b4bd4dd40d96d3784",
+    "autor": "Rodada Radix 2026-12-24 06h",
+    "revisor": "Agente revisor do PR 696 (nao escreveu o codigo)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "O codigo do sistema e o mesmo ja aprovado em 69972e3b. Mudaram o teste de reabertura e o README, que deixou de afirmar a causa das paradas.",
+      "arquitetura": "A excecao fica numa funcao so do teste (areasVivas), com o motivo escrito.",
+      "seguranca": "Nao ha dado pessoal, senha nem servico externo.",
+      "desempenho": "Sem efeito no sistema: nenhum codigo de tela mudou.",
+      "qualidade": "A explicacao do autor confere com o codigo da vtk.js (supportsNorm16Linear).",
+      "testes": "8 testes da bancada de reabertura passaram na copia do revisor, inclusive o de 20 voltas; a bancada do GitHub esta verde neste commit.",
+      "regressoes": "Em 5 voltas sem a extensao, sobrou sempre a mesma area de 4 x 4 e nenhuma do Radix."
+    },
+    "achados": [
+      "Menor: aceitar no maximo 1 area de 4 x 4 fecharia a brecha do filtro."
+    ],
+    "quando": "2026-12-24T17:02:37+00:00"
   }
 ]
