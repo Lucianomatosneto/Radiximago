@@ -21,7 +21,7 @@ import {
   type TipoEstrutura,
 } from '../../lib/segmentacoes'
 import {
-  conferirExameDeNovo, conferirPendentes, contadorDeCriadas, criacaoFalhando, criarComTraco, desenhoRecusado, contadorDeSalvas, criandoEstrutura, criarComAviso, descartarGuardada, descartarPintura, estadoDaPintura, ouvirCriacao, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, ultimaConfirmada, ultimoSalvamento, vaiTentarSozinho,
+  conferirExameDeNovo, conferirPendentes, contadorDeCriadas, criacaoFalhando, criarComTraco, desenhoRecusado, esquecerRecusado, contadorDeSalvas, criandoEstrutura, criarComAviso, descartarGuardada, descartarPintura, estadoDaPintura, ouvirCriacao, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, ultimaConfirmada, ultimoSalvamento, vaiTentarSozinho,
   type DonoPintura, type LugarDaPintura, type PinturaGuardada,
 } from '../../lib/pinturaPendente'
 import { obterSessaoAtual } from '../../lib/sessao'
@@ -680,6 +680,17 @@ function PintorSegmentacaoImpl({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [curationId, w, h, planoTc, corteNum, apiSeg, recarga])
 
+  // RDX-040: trocou de estrutura. O numero provisorio e o mesmo para todas as que
+  // ainda nao nasceram: nada que estava em andamento na anterior pode valer para esta
+  const chaveEscolhida = escolhida ? chaveDaEstrutura(escolhida.nome) : null
+  useEffect(() => {
+    if (!quadro) return
+    varinha.current = null
+    concluirPontos()
+    largarSementes() // a conta para; os pontos continuam na tela
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chaveEscolhida])
+
   // RDX-040: a estrutura escolhida vale nos tres planos. Onde ela ainda nao tem
   // pintura, entra uma vazia, so na tela: o servidor a recebe com o 1o traco.
   useEffect(() => {
@@ -726,7 +737,8 @@ function PintorSegmentacaoImpl({
     if (criadaPorMim.current) { pintouDurante.current = true; return }
     const mascara = mascaras.current.get(POR_CRIAR)
     const vazia = segsRef.current.find((s) => s.id === POR_CRIAR)
-    if (!mascara || !vazia || !corteTc || contar(mascara) === 0) return // so apagou: nada a guardar
+    if (!mascara || !vazia || !corteTc) return
+    if (contar(mascara) === 0) { esquecerRecusado(aqui, vazia.nome); return } // so apagou, ou desfez: nada a guardar
     const { nome, dente, cor } = vazia
     criadaPorMim.current = true
     pintouDurante.current = false

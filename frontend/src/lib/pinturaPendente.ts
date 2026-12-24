@@ -243,6 +243,12 @@ export function criacaoFalhando(d: Pick<DonoPintura, 'ficha' | 'camada'>): 'recu
 /** o desenho que o servidor recusou neste lugar, para voltar a tela */
 export const desenhoRecusado = (l: LugarDaPintura, nome: string) => porCriar.get(chaveDoNascimento(l, nome))?.mascara ?? null
 
+/** a pessoa desfez ou apagou o que tinha sido recusado: nao ha mais o que salvar */
+export function esquecerRecusado(l: LugarDaPintura, nome: string) {
+  const chave = chaveDoNascimento(l, nome)
+  if (porCriar.get(chave)?.situacao === 'recusada' && porCriar.delete(chave)) mudou()
+}
+
 /**
  * Cria a estrutura ja com a pintura. Falha de rede, do servidor ou sessao vencida:
  * insiste ate conseguir, mesmo que a pessoa troque de corte, e so com a mesma
@@ -251,7 +257,11 @@ export const desenhoRecusado = (l: LugarDaPintura, nome: string) => porCriar.get
  */
 export function criarComTraco(l: LugarDaPintura, t: ComTraco): Promise<Segmentacao> {
   const chave = chaveDoNascimento(l, t.nome)
-  const este: PorCriar = { lugar: l, usuario: t.usuario, nome: t.nome, situacao: 'enviando', tentar: () => criarComTraco(l, t) }
+  const este: PorCriar = {
+    lugar: l, usuario: t.usuario, nome: t.nome, situacao: 'enviando',
+    // de novo, sempre com o desenho guardado: o quadro ja pode estar com outra estrutura
+    tentar: () => { const guardado = este.mascara ?? mascara; return criarComTraco(l, { ...t, mascara: () => guardado }) },
+  }
   const mascara = t.mascara()
   porCriar.set(chave, este)
   return criarComAviso(l, async () => {
@@ -261,7 +271,8 @@ export function criarComTraco(l: LugarDaPintura, t: ComTraco): Promise<Segmentac
           if (falhou) {
             const s = await obterSessaoAtual()
             if (s.estado !== 'valida') throw Object.assign(new Error('sessao'), { status: 503 })
-            if (s.sessao.id !== t.usuario) este.desistiu = true
+            // o aviso so aparece para a dona do desenho, se ela voltar a entrar nesta pagina
+            if (s.sessao.id !== t.usuario) throw Object.assign(new Error('outra pessoa'), { status: 403, outraPessoa: true })
           }
           if (este.desistiu) throw Object.assign(new Error('desistiu'), { status: 400 })
           const nova = (falhou ? await t.procurar(mascara) : undefined) ?? (await t.criar(mascara))
@@ -283,7 +294,7 @@ export function criarComTraco(l: LugarDaPintura, t: ComTraco): Promise<Segmentac
       }
     } catch (e) {
       if (este.desistiu) { if (porCriar.get(chave) === este) porCriar.delete(chave) }
-      else Object.assign(este, { situacao: 'recusada', motivo: (e as Error).message, mascara: t.mascara() })
+      else Object.assign(este, { situacao: 'recusada', motivo: (e as { outraPessoa?: boolean }).outraPessoa ? undefined : (e as Error).message, mascara: t.mascara() })
       throw e
     }
   })

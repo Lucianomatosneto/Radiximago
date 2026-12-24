@@ -1406,7 +1406,7 @@ describe('criar já com a pintura', () => {
     await vi.advanceTimersByTimeAsync(5000)
     await expect(fim).resolves.toBe(nova)
     const deOutra = vi.fn().mockRejectedValue(falha(503))
-    const outra = expect(criarComTraco(lugar, { usuario: 3, nome: 'Dente', mascara: () => VAZIA, criar: deOutra, procurar: async () => undefined })).rejects.toThrow('desistiu')
+    const outra = expect(criarComTraco(lugar, { usuario: 3, nome: 'Dente', mascara: () => VAZIA, criar: deOutra, procurar: async () => undefined })).rejects.toThrow('outra pessoa')
     await vi.advanceTimersByTimeAsync(0)
     sessao(4)
     await vi.advanceTimersByTimeAsync(5000)
