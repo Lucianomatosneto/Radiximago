@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-039",
     "RDX-031"
@@ -14,12 +14,12 @@
     "pintar nos tres planos com o mesmo corte, zoom e janela"
   ],
   "responsavel": "Rodada Radix 2026-12-24 02h",
-  "reservada_em": "2026-12-24T05:40:56+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "abrir PR do ramo workstation/rdx-040-segmentar-nos-quadros e pedir revisao",
   "historico": [
     {
       "quando": "2026-12-22T20:02:36+00:00",
@@ -35,6 +35,11 @@
       "quando": "2026-12-24T05:40:56+00:00",
       "quem": "Rodada Radix 2026-12-24 02h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-24T06:07:44+00:00",
+      "quem": "Rodada Radix 2026-12-24 02h",
+      "o_que": "em_testes: telas 2630 passaram; bancada segmentar-nos-quadros 3 de 3"
     }
   ]
 }
