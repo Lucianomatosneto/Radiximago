@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-039",
     "RDX-031"
@@ -17,9 +17,9 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 692,
   "evidencias": [],
-  "proxima_acao": "abrir PR do ramo workstation/rdx-040-segmentar-nos-quadros e pedir revisao",
+  "proxima_acao": "registrar parecer da revisao do PR 692; corrigir e integrar",
   "historico": [
     {
       "quando": "2026-12-22T20:02:36+00:00",
@@ -40,6 +40,11 @@
       "quando": "2026-12-24T06:07:44+00:00",
       "quem": "Rodada Radix 2026-12-24 02h",
       "o_que": "em_testes: telas 2630 passaram; bancada segmentar-nos-quadros 3 de 3"
+    },
+    {
+      "quando": "2026-12-24T06:08:05+00:00",
+      "quem": "Rodada Radix 2026-12-24 02h",
+      "o_que": "em_revisao: PR 692 aberto; revisao separada em andamento"
     }
   ]
 }
