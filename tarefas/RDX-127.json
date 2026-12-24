@@ -1,0 +1,27 @@
+{
+  "id": "RDX-127",
+  "titulo": "Janela 3D da estrutura fica invisivel com a Estacao em tela cheia",
+  "descricao": "Achado da revisao do PR 709, ja existia. Estrutura3d abre em document.body, fora do elemento em tela cheia: a pessoa clica em 3D e nao ve nada. Conferir as outras janelas da Estacao que usam o mesmo destino (passador, filme de impressao, versoes).",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "em tela cheia, todas as janelas da Estacao e da Pintura aparecem e recebem o clique"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T18:21:32+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
