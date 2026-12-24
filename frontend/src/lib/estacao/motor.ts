@@ -115,12 +115,49 @@ function areasDoMotor(motor: object): (WebGL2RenderingContext | null | undefined
  */
 export const semAreaDeDesenho = (motor: object) => core.isWebGLBlocked() || areasDoMotor(motor).some((gl) => !gl || gl.isContextLost?.())
 
+/**
+ * Pede um desenho do quadro e diz quanto a placa de video levou, em ms (RDX-111).
+ * O navegador entrega o desenho a placa e segue em frente: so a "bandeira" (fenceSync)
+ * conta quando ela terminou. Quadro escondido so responde quando voltar a aparecer.
+ * null = nao da para medir (sem area de desenho, ou a placa parou no meio).
+ */
+export async function tempoDoDesenho(motor: object, quadro: { element: HTMLElement; render: () => void }): Promise<number | null> {
+  const gl = areasDoMotor(motor)[0]
+  if (!gl || gl.isContextLost()) return null
+  let inicio = performance.now()
+  requestAnimationFrame(() => { inicio = performance.now() }) // o motor desenha neste mesmo quadro da tela
+  await new Promise((ok) => {
+    quadro.element.addEventListener(core.Enums.Events.IMAGE_RENDERED, ok, { once: true })
+    quadro.render()
+  })
+  const bandeira = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+  gl.flush()
+  while (bandeira && !gl.isContextLost()) {
+    if (gl.getSyncParameter(bandeira, gl.SYNC_STATUS) === gl.SIGNALED) {
+      gl.deleteSync(bandeira)
+      return performance.now() - inicio
+    }
+    await new Promise((ok) => setTimeout(ok, 8))
+  }
+  return null
+}
+
+/**
+ * Solta a area de desenho de proposito. O navegador avisa "perdida" tambem neste caso, e a
+ * biblioteca escrevia "WebGL context lost" no console, igual a uma queda de verdade (RDX-111).
+ */
+function soltarArea(gl: WebGL2RenderingContext | null | undefined) {
+  if (!gl || gl.isContextLost()) return
+  gl.canvas.addEventListener('webglcontextlost', (ev) => ev.stopImmediatePropagation(), { capture: true, once: true })
+  gl.getExtension('WEBGL_lose_context')?.loseContext()
+}
+
 /** ja da para desenhar de novo? Pede uma area pequena ao navegador e a devolve */
 export function navegadorDesenha(): boolean {
   if (core.isWebGLBlocked()) return false
   const gl = document.createElement('canvas').getContext('webgl2')
   if (!gl || gl.isContextLost()) return false
-  gl.getExtension('WEBGL_lose_context')?.loseContext()
+  soltarArea(gl)
   return true
 }
 
@@ -137,7 +174,7 @@ export function destruirMotor(motor: { destroy: () => void }, volumeId?: string)
   try { motor.destroy() } catch { /* ja destruido */ }
   const volume = volumeId ? (core.cache.getVolume(volumeId) as unknown as { textureSets?: unknown[] } | undefined) : undefined
   if (volume?.textureSets?.length) core.ImageVolume.clearTextureSets()
-  areas.forEach((gl) => gl?.getExtension('WEBGL_lose_context')?.loseContext())
+  areas.forEach(soltarArea)
 }
 
 export { core, tools, dicomImageLoader }

@@ -84,7 +84,7 @@ it('fechar o motor solta a imagem 3D guardada e a área de desenho, mesmo se o m
   const ordem: string[] = []
   const loseContext = vi.fn(() => { ordem.push('area') })
   falso.limparTexturas.mockImplementation(() => { ordem.push('textura') })
-  const area = { getOpenGLRenderWindow: () => ({ getCanvas: () => ({ getContext: () => ({ getExtension: () => ({ loseContext }) }) }) }) }
+  const area = { getOpenGLRenderWindow: () => ({ getCanvas: () => ({ getContext: () => ({ canvas: new EventTarget(), isContextLost: () => false, getExtension: () => ({ loseContext }) }) }) }) }
   const motor = { destroy: () => { ordem.push('motor'); throw new Error('ja destruido') }, _implementation: { contextPool: { getAllContexts: () => [area] } } }
   destruirMotor(motor, 'aberto')
   expect(ordem).toEqual(['motor', 'textura', 'area']) // a textura sai enquanto a area dela existe
@@ -107,7 +107,7 @@ it('sem área de desenho: recusada pelo navegador, tomada de volta ou no prazo d
 
 it('conferir se o navegador voltou a desenhar não deixa área presa', () => {
   const loseContext = vi.fn()
-  let gl: unknown = { isContextLost: () => false, getExtension: () => ({ loseContext }) }
+  let gl: unknown = { canvas: new EventTarget(), isContextLost: () => false, getExtension: () => ({ loseContext }) }
   vi.stubGlobal('document', { createElement: () => ({ getContext: () => gl }) })
   try {
     expect(navegadorDesenha()).toBe(true)
