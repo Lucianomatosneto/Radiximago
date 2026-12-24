@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 713,
+    "sha": "7a68e89cac2cd0dd9ceb196f259e0001205d9f54",
+    "autor": "Rodada Radix 2026-12-24 21h",
+    "revisor": "Agente revisor separado (PR 713)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Criterio atendido na bancada: com o motor real e a conexao imitada como uma fila so, sem a ligacao em motor.ts mediu criar 6.145 ms e salvar 6.313 e 6.041 ms; com a correcao, em duas execucoes, criar 1.342 e 1.395 ms e salvar de 56 a 1.523 ms. A medicao do servidor so esta na descricao do PR e nao foi refeita. Os 16 s originais nao foram reproduzidos na internet real, limite declarado.",
+      "arquitetura": "motor.ts ouve pinturaPendente.ts pelo ouvirPintura que ja existia, sem importacao circular; 'salvando' sai da fila e das criacoes existentes. Sem dependencia nova nem uso novo do OHIF.",
+      "seguranca": "Diff inteiro lido: nao muda rota, permissao, anonimizacao, migracao nem o que e guardado no navegador. Nenhum segredo ou dado pessoal nos 7 arquivos.",
+      "desempenho": "Com a conexao cheia, 80 cortes em 34,4 e 35,0 s, contra 32 s teoricos. Em rede rapida e distante (ensaio do revisor, 600 ms por corte): 5,7 s sem pintura, 12,2 s com a pintura aberta e 41,4 s com uma criacao que nunca respondia; terminou nos tres casos.",
+      "qualidade": "Lidos motor.ts, pinturaPendente.ts e o requestPoolManager: o limite nunca chega a zero, a falha do envio devolve a vez e fechar duas vezes nao conta em dobro. tsc --noEmit sem erro.",
+      "testes": "Sem a ligacao em motor.ts falharam o teste novo de estacao-motor.test.ts e o salvar-durante-carga; sem o pintorAberto() no pintor, o salvar-durante-carga tambem falhou (6.248 ms). Com o codigo entregue, 34 de 34 no Vitest pertinente. Suite inteira e servidor nao rodados pelo revisor.",
+      "regressoes": "A mesma fila atende o volume da Estacao (Prefetch, limitado) e a pilha 2D (Interaction, nao limitada). Na bancada real, pintura-continua, reabrir e salvar-durante-carga passaram 19 de 19."
+    },
+    "achados": [
+      "Menor: subir o limite nao acorda a fila; se o unico corte em curso durante um salvamento travar, a carga espera o navegador desistir dele",
+      "Menor: criarComTraco mantem a criacao marcada nas esperas entre tentativas; a carga fica em 1 corte por vez sem envio em curso",
+      "Menor: envio sem resposta mantem 1 corte por vez ate o navegador desistir",
+      "Texto: salvar chegou a 1,5 s numa execucao; o README diz 0,2 s",
+      "Texto: sem a correcao o teste para primeiro em 'a carga precisa estar no meio'",
+      "Falta conferir na internet de verdade; a bancada supoe a fila unica"
+    ],
+    "quando": "2026-12-24T22:37:03+00:00"
+  }
+]
