@@ -22,5 +22,28 @@
       "Menor: custo do campo pixels."
     ],
     "quando": "2026-12-24T19:38:19+00:00"
+  },
+  {
+    "pr": 710,
+    "sha": "b2c8e777730e38144609eb0ae3e25c7c2675be15",
+    "autor": "Rodada Radix 2026-12-24 06h",
+    "revisor": "Agente revisor do PR 710 (nao escreveu o codigo)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O aviso das acoes nao aparece com o menu aberto.",
+      "arquitetura": "Merge sem mudanca manual; elemento fixo para as janelas.",
+      "seguranca": "Sem achado no delta.",
+      "desempenho": "A contagem de pixels ficou dentro da variacao da medida.",
+      "qualidade": "3D em tela cheia e Esc corrigidos.",
+      "testes": "889 de tela, 133 de servidor e 9 da bancada passaram; toBeVisible nao acusa elemento fora da janela.",
+      "regressoes": "No fe847cba a falha aparecia com o menu aberto."
+    },
+    "achados": [
+      "REPROVA: aviso acima do topo da tela com o menu Salvar aberto.",
+      "Menor: div vazia encolhe os quadros em tela cheia.",
+      "Menor: Passador perde o foco ao sair da tela cheia.",
+      "Menor: a falha cobre botoes e nao tem como fechar."
+    ],
+    "quando": "2026-12-24T20:17:18+00:00"
   }
 ]
