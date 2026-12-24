@@ -53,6 +53,7 @@ def gerar_instancia(
     descricao_derivacao: str,
     comentario: str = "",
     estudo_uid: str | None = None,
+    lados: tuple[str, str] | None = None,
 ) -> bytes:
     """Um arquivo DICOM (bytes) com a imagem 2D derivada. Com `estudo_uid`,
     vai para o estudo PRIVADO da pasta pessoal (01/12/2026)."""
@@ -81,7 +82,9 @@ def gerar_instancia(
         ds.ImageComments = comentario[:10240]
     ds.SeriesDate = ds.ContentDate = agora.strftime("%Y%m%d")
     ds.SeriesTime = ds.ContentTime = agora.strftime("%H%M%S")
-    ds.BurnedInAnnotation = "NO"
+    ds.BurnedInAnnotation = "NO"  # letra de lado nao identifica o paciente
+    if lados:  # para onde crescem as colunas e as linhas (L = esquerda, R = direita, F = pes)
+        ds.PatientOrientation = ["L" if lados[1] == "E" else "R", "F"]
     ref = Dataset()
     ref.SeriesInstanceUID = origem.SeriesInstanceUID
     ds.ReferencedSeriesSequence = Sequence([ref])
