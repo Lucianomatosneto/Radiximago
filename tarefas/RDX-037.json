@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [
     "RDX-012"
   ],
@@ -13,12 +13,12 @@
     "aviso so some apos confirmacao em um segundo objeto; valores em mm e STL recalculados"
   ],
   "responsavel": "Rodada Radix 2026-12-23 17h",
-  "reservada_em": "2026-12-24T00:23:48+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 688,
   "evidencias": [],
-  "proxima_acao": "recalcular as reguas 2D na troca de escala, travar o PUT, teste no motor real; nova revisao",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-22T20:02:16+00:00",
@@ -49,6 +49,11 @@
       "quando": "2026-12-24T00:23:48+00:00",
       "quem": "Rodada Radix 2026-12-23 17h",
       "o_que": "em_desenvolvimento: 1a revisao reprovou: na radiografia a regua antiga confirmaria escala errada"
+    },
+    {
+      "quando": "2026-12-24T00:34:41+00:00",
+      "quem": "Rodada Radix 2026-12-23 17h",
+      "o_que": "em_testes: Achados da 1a revisao corrigidos, com teste no motor real da radiografia"
     }
   ]
 }
