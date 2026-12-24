@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 709,
+    "sha": "46740c71876dda2c1e9bb930f2226f8bccaf5df4",
+    "autor": "Rodada Radix 2026-12-24 06h",
+    "revisor": "Agente revisor do PR 709 (nao escreveu o codigo)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Caminho principal atendido na camada pessoal; atalhos agem fora da Pintura visivel.",
+      "arquitetura": "Escopo coerente, reusa o mecanismo dos quadros.",
+      "seguranca": "Sem achado; servidor nao alterado.",
+      "desempenho": "Sem achado.",
+      "qualidade": "Traco perdido ou gravado na estrutura anterior durante + Criar.",
+      "testes": "356 de tela e 2 da bancada passaram; faltavam criacao lenta, janela aberta, pintura escondida e camada da ficha.",
+      "regressoes": "Esc nao fechava o 3D com Pontos; risco para a voz e a barra da Curadoria."
+    },
+    "achados": [
+      "REPROVA 1: pintar durante + Criar perde o traco ou grava na estrutura anterior.",
+      "REPROVA 2: atalhos agem por baixo da janela 3D.",
+      "REPROVA 3: pintura escondida continua ouvindo o teclado.",
+      "REPROVA 4: faltam testes desses casos.",
+      "Medio: Espaco, Enter e setas com foco no corpo deixam de chegar a voz e a barra da Curadoria."
+    ],
+    "quando": "2026-12-24T18:04:04+00:00"
+  }
+]
