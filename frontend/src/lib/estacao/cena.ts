@@ -380,10 +380,17 @@ export class Cena {
     this.desligar = []
     try { tools.ToolGroupManager.destroyToolGroup(this.grupoPlanos) } catch { /* nao havia */ }
     try { tools.ToolGroupManager.destroyToolGroup(this.grupo3d) } catch { /* nao havia */ }
+    const volume = core.cache.getVolume(this.volumeId) as unknown as { cancelLoading?: () => void; loadStatus?: { loading?: boolean } } | undefined
+    const pelaMetade = !!volume?.loadStatus?.loading
+    // RDX-104: sair no meio da carga tira da fila os cortes que faltam
+    if (pelaMetade) volume?.cancelLoading?.()
     if (this.motor) {
       destruirMotor(this.motor, this.volumeId)
       this.motor = null
     }
+    // o motor nao retoma uma carga cancelada: o volume sai, e reabrir monta outro com os
+    // cortes que ja chegaram, que continuam na memoria
+    if (pelaMetade) try { core.cache.removeVolumeLoadObject(this.volumeId) } catch { /* ja saiu */ }
   }
 
   vp(plano: Plano): VolumeVp | null {

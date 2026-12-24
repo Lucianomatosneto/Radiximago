@@ -328,3 +328,25 @@ test('placa lenta: o 3D fica leve, avisa em português e não cobre os botões; 
   await expect(page.locator('[data-3d-simples]')).toHaveCount(0)
   await expect(page.locator('[data-qualidade]')).toHaveText(/Resolução total/)
 })
+
+test('RDX-104: sair no meio da carga para os downloads, e reabrir termina de carregar', async ({ page }) => {
+  let pedidos = 0
+  let atraso = 700
+  await page.route('**/frames/**', async (r) => { pedidos++; await new Promise((ok) => setTimeout(ok, atraso)); await r.continue().catch(() => undefined) })
+  await page.addInitScript(() => window.localStorage.setItem('radix-estacao-guia-visto', '1'))
+  await page.goto('/banco-imagens')
+  await irPara(page, `/estacao?estudo=${CALIBRADO}`)
+  await expect(page.locator('[data-estacao]')).toBeVisible({ timeout: 60_000 })
+  await expect.poll(() => pedidos, { timeout: 60_000 }).toBeGreaterThan(16)
+  await sair(page)
+  const aoSair = pedidos
+  expect(aoSair).toBeLessThan(80)
+  await page.waitForTimeout(4000) // sem a correcao, sao mais de 60 cortes neste tempo
+  expect(pedidos - aoSair, 'cortes pedidos depois de sair').toBeLessThanOrEqual(1)
+  atraso = 0
+  await irPara(page, `/estacao?estudo=${CALIBRADO}`)
+  await temImagem(page)
+  await expect(page.locator('[data-qualidade]')).toBeVisible()
+  expect(pedidos).toBeGreaterThanOrEqual(80) // os que faltavam vieram
+  expect(pedidos).toBeLessThan(80 + 20) // e os que ja tinham chegado nao vieram de novo
+})
