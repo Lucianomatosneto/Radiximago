@@ -1,0 +1,27 @@
+{
+  "id": "RDX-101",
+  "titulo": "Estacao: botoes Imagens (ZIP) e DICOM (ZIP) cortados na barra do topo",
+  "descricao": "Em 1278 x 987, aberta pelo visualizador, os dois botoes quebram em 3 linhas e saem da barra do topo, e ha um terceiro cortado. Visto na foto rdx-089-por-cima da bancada.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "em 1278 e 1280 de largura nenhum botao do topo fica cortado, nos 4 idiomas"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T11:34:09+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
