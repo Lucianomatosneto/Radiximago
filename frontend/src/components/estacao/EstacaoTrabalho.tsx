@@ -61,6 +61,7 @@ import { PROTOCOLOS, type Protocolo } from '../../lib/estacao/protocolos'
 import { letrasDasBordas } from '../../lib/estacao/orientacao'
 import type { NomeFerramenta } from '../../lib/estacao/motor'
 import { useMedidasGuardadas } from '../../lib/estacao/useMedidasGuardadas'
+import { janelaPorCima } from '../../lib/digitando'
 import type { Cena, Detalhe3d, EstadoVolume, InfoQuadro, Medida, ModoEspessura, Plano, Plano2d } from '../../lib/estacao/cena'
 import type { SerieResumo } from '../../lib/estacao/dados'
 import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
@@ -409,6 +410,8 @@ export interface PropsEstacao {
   /** 04/12/2026 (Estacao como tela da tomografia): aberta pelo visualizador,
    *  recebe a barra de acoes (Imprimir, Baixar, Minhas imagens, Enviar)... */
   barraAcoes?: ReactNode
+  /** o andamento e o resultado das acoes: fica a vista com o menu fechado */
+  avisoAcoes?: ReactNode
   /** ...a ficha da curadoria com as "Minhas anotacoes"... */
   painelFicha?: ReactNode
   /** ...e a navegacao pela sequencia de imagens ("2 de 5") */
@@ -456,7 +459,7 @@ const CHAVE_GUIA = 'radix-estacao-guia-visto'
 /** `textoNovaTela`: onde a nova tela muda o lugar das coisas */
 const PASSOS_GUIA = ['quadros', 'linhas', 'mouse', 'ferramentas', 'painel'] as const
 
-export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false, podeVolumetria = true, barraAcoes, painelFicha, navegacao, rotuloVoltar, curationId, orthancReferenceId, podeWorkstation = true, podePublicar = false, embutida = false }: PropsEstacao) {
+export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false, podeVolumetria = true, barraAcoes, avisoAcoes, painelFicha, navegacao, rotuloVoltar, curationId, orthancReferenceId, podeWorkstation = true, podePublicar = false, embutida = false }: PropsEstacao) {
   const t = useTranslations('Estacao')
   const naoCalibrado = useTranslations('Escala')('naoCalibrado')
   const comEscala = useMarcaDeEscala()
@@ -1036,7 +1039,12 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
       // as opcoes de Imprimir e de Enviar abrem fora daqui (portal)
       if (!acoesRef.current?.contains(alvo) && !alvo.closest?.('[role="menu"], [role="dialog"]')) setAcoesAbertas(false)
     }
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setAcoesAbertas(false) } }
+    const esc = (e: KeyboardEvent) => { 
+      // Imprimir e Enviar, abertos daqui, ficam por cima: o Esc e deles primeiro
+      if (e.key !== 'Escape' || janelaPorCima(acoesRef.current) || [...document.querySelectorAll('[role="menu"]')].some((m) => !m.contains(acoesRef.current))) return
+      e.stopPropagation()
+      setAcoesAbertas(false)
+    }
     document.addEventListener('pointerdown', fora, true)
     window.addEventListener('keydown', esc, true)
     return () => { document.removeEventListener('pointerdown', fora, true); window.removeEventListener('keydown', esc, true) }
@@ -1573,6 +1581,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               className={`${acoesAbertas ? 'flex' : 'hidden'} absolute right-0 top-full z-40 mt-2 w-max flex-col items-stretch gap-1.5 rounded-xl border border-white/10 bg-slate-950 p-2 shadow-2xl min-[1700px]:static min-[1700px]:mt-0 min-[1700px]:flex min-[1700px]:flex-row min-[1700px]:items-center min-[1700px]:border-0 min-[1700px]:bg-transparent min-[1700px]:p-0 min-[1700px]:shadow-none [&_button]:whitespace-nowrap`}>
               {barraAcoes}
             </div>
+            {avisoAcoes && <div data-aviso-acoes className={`pointer-events-none absolute right-0 z-30 mt-2 w-max max-w-[320px] rounded-lg border border-white/10 bg-slate-950 px-3 py-1.5 text-xs shadow-xl ${acoesAbertas ? 'bottom-full mb-2' : 'top-full'}`}>{avisoAcoes}</div>}
           </div>
         )}
         {/* 22/12/2026 (pedido do Luciano): PINTURA em destaque, no topo à direita.

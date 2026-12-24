@@ -1007,14 +1007,12 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
 
   // barra de acoes da tomografia DENTRO da Estacao: as mesmas acoes (e as
   // mesmas regras) da barra do visualizador
+  const ocupado = baixandoImagens || baixandoDicom ? t('baixando') : salvando ? t('salvando') : enviando ? t('enviando') : ''
+  const avisoTomografia = (erro || mensagem || ocupado) && (
+    <span role={erro ? 'alert' : 'status'} className={erro ? 'text-amber-100' : 'text-white'}>{erro || ocupado || mensagem}</span>
+  )
   const acoesTomografia = (
     <>
-      {(mensagem || erro) && (
-        <span role={erro ? 'alert' : 'status'} title={erro || mensagem}
-          className={`max-w-[220px] truncate text-xs ${erro ? 'text-red-300' : 'text-emerald-300'}`}>
-          {erro || mensagem}
-        </span>
-      )}
       {/* 05/12/2026 (Documento Mestre 7.1): sem icone de impressao separado -
           imprimir fica na prancha do "Salvar como" */}
       <BotaoSalvar grupos={gruposPrancha} enxuto />
@@ -1062,6 +1060,7 @@ export default function VisualizadorSequencial({ itens: itensRecebidos, indiceIn
             proxima: indice < itens.length - 1 ? irParaProxima : undefined,
           } : undefined}
           barraAcoes={acoesTomografia}
+          avisoAcoes={avisoTomografia}
           painelFicha={
             <EtiquetaMarcacoes item={atual} painel curationId={atual.curation_id} compartilhamento={atual.compartilhamento} semCompartilhar />
           }

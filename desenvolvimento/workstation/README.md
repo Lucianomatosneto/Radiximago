@@ -29,7 +29,7 @@ O que ainda vale dos registros das sessões WORKSTATION-2 (22/12/2026). O andame
 | RDX-101 e RDX-106 | Abaixo de 1700 px, as ações do alto (imprimir, ZIP, enviar) ficam no menu "Salvar". O título encolhe, e a versão, não. |
 | RDX-121 | Restaurar ângulos endireita os planos e deixa cada um no corte em que estava (`voltarAosCortes`). |
 | RDX-123 | O servidor manda `pixels` em cada pintura. Estrutura sem pintura aparece como "vazia" na Pintura e não entra na lista do 3D. |
-| RDX-127 | Janela da Estação aberta por portal usa `ondePendurar()`: em tela cheia, o que fica fora do elemento em tela cheia não aparece. |
+| RDX-127 | Janela da Estação aberta por portal usa `useLugarDaJanela()`: um elemento só, que muda de casa ao entrar na tela cheia ou sair dela. Trocar o destino do portal recriaria a janela e esvaziaria o 3D. |
 | RDX-082 | Data e hora saem no fuso do navegador (`FusoDoNavegador`, em volta de todas as telas). Sem ele, os textos usam o fuso do servidor, que é UTC. A bancada roda as telas em UTC para acusar a volta do defeito. |
 | RDX-081 | Marca posta na página inteira (`html[data-...]`) precisa ser tirada quando a tela sai. A de largura de leitura, da `Topbar`, ficava depois do Início e encolhia os quadros da Estação para 2 px. |
 | N2-02 | Desfazer com uma medida pela metade tira só ela. O histórico do motor é um só para a página inteira. |

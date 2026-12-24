@@ -19,7 +19,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { ChevronLeft, ChevronRight, Download, Eye, FileText, FolderOpen, Play, Pause, RotateCw, Trash, X } from 'lucide-react'
-import { ondePendurar, useConfirmacao } from '../useConfirmacao'
+import { useConfirmacao } from '../useConfirmacao'
+import { useLugarDaJanela } from '../useLugarDaJanela'
 import { janelaPorCima } from '../../lib/digitando'
 import { comporFilmePng } from '../../lib/estacao/filme'
 import { Secao } from './partes'
@@ -258,6 +259,7 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
     setFilmeLayout([c, l])
   }
 
+  const lugar = useLugarDaJanela()
   const filmeRef = useRef<HTMLDivElement>(null)
   const fecharFilmeRef = useRef(() => {})
   fecharFilmeRef.current = fecharFilme
@@ -533,7 +535,7 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
         )}
       </Secao>
       {vendo && <Passador item={vendo} onFechar={() => setVendo(null)} />}
-      {filmeAberto && uso && createPortal(
+      {filmeAberto && uso && lugar && createPortal(
         <div ref={filmeRef} className="tela-estacao fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={t('filme.titulo')}>
           <div className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-white/10 bg-slate-950 text-slate-100 shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
@@ -603,7 +605,7 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
             </div>
           </div>
         </div>,
-        ondePendurar(),
+        lugar,
       )}
       {quadroConfirmacao}
     </>
@@ -617,6 +619,7 @@ export default function PastaPessoal({ estudo, serie, pronto, capturar, versao, 
  */
 export function Passador({ item, onFechar, inicial = 1 }: { item: ItemPasta; onFechar: () => void; inicial?: number }) {
   const t = useTranslations('Estacao.pasta')
+  const lugar = useLugarDaJanela()
   const [n, setN] = useState(Math.min(Math.max(1, inicial), Math.max(1, item.total_imagens)))
   const [tocando, setTocando] = useState(false)
   const [url, setUrl] = useState<string | null>(null)
@@ -660,6 +663,7 @@ export function Passador({ item, onFechar, inicial = 1 }: { item: ItemPasta; onF
   const rotulo = item.parametros?.rotulos?.[n - 1]
   const ir = (d: number) => setN((x) => Math.min(item.total_imagens, Math.max(1, x + d)))
   // portal: fora do painel (o efeito vidro do painel prenderia a janela dentro dele)
+  if (!lugar) return null
   return createPortal(
     <div
       role="dialog"
@@ -701,6 +705,6 @@ export function Passador({ item, onFechar, inicial = 1 }: { item: ItemPasta; onF
         </div>
       </div>
     </div>,
-    ondePendurar(),
+    lugar,
   )
 }

@@ -34,6 +34,7 @@ from app.modules.segmentacoes import (
     MAX_SEGMENTACOES_POR_FICHA,
     MascaraInvalida,
     SegmentacaoCuradoria,
+    mascara_e_pixels,
     mascara_para_exibir,
     pixels_pintados,
     sanitizar_mascara,
@@ -71,6 +72,7 @@ def _sanitizar(texto: str) -> tuple[bytes, int, int]:
 
 
 def _saida(s: SegmentacaoPessoal, ficha_id: int | None = None) -> dict:
+    mascara, pixels = mascara_e_pixels(s.mascara)
     return {
         "id": s.id,
         "curation_id": ficha_id or s.curation_id,
@@ -79,8 +81,8 @@ def _saida(s: SegmentacaoPessoal, ficha_id: int | None = None) -> dict:
         "cor": s.cor,
         "largura": s.largura,
         "altura": s.altura,
-        "mascara": mascara_para_exibir(s.mascara),
-        "pixels": pixels_pintados(s.mascara),  # 0 = criada e nunca pintada, ou toda apagada
+        "mascara": mascara,
+        "pixels": pixels,  # 0 = criada e nunca pintada, ou toda apagada
         "plano": s.plano,
         "corte": s.corte,
         "limiar_min": s.limiar_min,
