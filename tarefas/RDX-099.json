@@ -5,15 +5,15 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "cada uma das 4 correcoes tem teste que falha sem ela",
     "Desfazer continua disponivel quando a gravacao e confirmada num segundo clique"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-24 06h",
+  "reservada_em": "2026-12-24T11:03:56+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -28,6 +28,11 @@
       "quando": "2026-12-24T11:03:53+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "planejada: clara e com criterio"
+    },
+    {
+      "quando": "2026-12-24T11:03:56+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
