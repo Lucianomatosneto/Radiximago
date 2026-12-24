@@ -119,3 +119,74 @@ test('contorno mostra só a borda, também da parte que vem do servidor; estrutu
   await expect.poll(() => g.length).toBe(2)
   expect(g[1].cor).not.toBe(g[0].cor)
 })
+
+const alteracoes = (page: Page) => {
+  const lista: string[] = []
+  page.on('request', (r) => { if (/segmentacoes-pessoais/.test(r.url()) && ['POST', 'PATCH', 'DELETE'].includes(r.method())) lista.push(`${r.method()} ${new URL(r.url()).pathname.split('segmentacoes-pessoais')[1]}`) })
+  return lista
+}
+
+test('pintar enquanto o "+ Criar" espera o servidor: avisa, e o traço não vai para outra estrutura nem se perde', async ({ page }) => {
+  const g = await abrirPintura(page)
+  await botao(page, /^\+ Criar/).click()
+  await expect.poll(() => g.length).toBe(1)
+  await botao(page, /^Pincel\s*B$/).click()
+  await pintar(page, -60)
+  await expect(page.getByText(/^Salvo às/)).toBeVisible()
+  const dente = g[0].mascara
+  await page.route('**/segmentacoes-pessoais/ficha/101', async (r) => {
+    if (r.request().method() === 'POST') await new Promise((ok) => setTimeout(ok, 2500))
+    await r.fallback()
+  })
+  const pedidos = alteracoes(page)
+  const criar = async (tipo: string) => {
+    const antes = g.length
+    await page.getByRole('combobox', { name: 'Tipo' }).selectOption(tipo)
+    await botao(page, /^\+ Criar/).click()
+    await pintar(page, 60)
+    await expect(page.getByText(/Aguarde/i).first()).toBeVisible()
+    await expect.poll(() => g.length).toBe(antes + 1)
+  }
+  await criar('canal')
+  expect(g[0].mascara).toBe(dente)
+  // agora com a estrutura ativa ainda por nascer neste corte
+  await page.keyboard.press('PageUp')
+  await expect(page.locator('[data-estrutura-ativa]')).toContainText(g[1].nome)
+  await criar('lesao')
+  expect(pedidos).toEqual(['POST /ficha/101', 'POST /ficha/101']) // so as duas criacoes
+  // depois da espera, pinta na nova
+  const vazia = g[2].mascara
+  await pintar(page, 60)
+  await expect.poll(() => g[2].mascara).not.toBe(vazia)
+})
+
+test('com o 3D da estrutura aberto por cima, ou com a pintura escondida, o teclado não mexe nela', async ({ page }) => {
+  const g = await abrirPintura(page)
+  await botao(page, /^\+ Criar/).click()
+  await expect.poll(() => g.length).toBe(1)
+  await botao(page, /^Pincel\s*B$/).click()
+  await pintar(page)
+  await expect(page.getByText(/^Salvo às/)).toBeVisible()
+  const pedidos = alteracoes(page)
+  await botao(page, /^Pontos/).first().click()
+  await page.getByRole('button', { name: `Ver ${g[0].nome} em 3D` }).click()
+  const janela = page.getByRole('dialog', { name: new RegExp(g[0].nome) })
+  await expect(janela).toBeVisible()
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('ArrowUp')
+  await naTela(page, g[0].corte + 1)
+  await expect(janela).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(janela).toHaveCount(0)
+  // escondida, mas ainda montada (a marcacao recolhida da Curadoria)
+  await camada(page).evaluate((c) => {
+    let e = c as HTMLElement
+    while (e.parentElement && !e.querySelector('aside')) e = e.parentElement
+    e.style.display = 'none'
+    ;(document.activeElement as HTMLElement | null)?.blur()
+  })
+  await page.mouse.move(2, 2)
+  await page.keyboard.press('Control+z')
+  await page.waitForTimeout(600)
+  expect(pedidos).toEqual([])
+})

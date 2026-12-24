@@ -31,7 +31,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react
 import { useFormatter, useTranslations } from 'next-intl'
 import MarcadorAchado from './MarcadorAchado'
 import LocalizadorTomografia from './LocalizadorTomografia'
-import { digitando, devolverSetas } from '../../lib/digitando'
+import { digitando, devolverSetas, janelaPorCima, telaAVista } from '../../lib/digitando'
 import { useComumDaPintura } from '../../lib/pinturaNoQuadro'
 import PintorSegmentacao, { type PintorHandle, type SessaoVista } from '../segmentacao/PintorSegmentacao'
 import TresPlanosTomografia from './TresPlanosTomografia'
@@ -134,7 +134,19 @@ export default function MarcadorTomografia({
   // RDX-113: o teclado vale em toda a Pintura. Trocar de corte remonta o pintor: o botao que
   // tinha o foco some, e o navegador o entrega ao corpo da pagina
   const raizRef = useRef<HTMLDivElement>(null)
-  const teclaDaqui = useCallback((alvo: EventTarget | null) => alvo === document.body || !!raizRef.current?.contains(alvo as Node), [])
+  /** a ultima coisa em que a pessoa mexeu foi a Pintura? (na Estacao ela cobre a tela, e ja comeca assim) */
+  const mexeuAqui = useRef(pessoal)
+  useEffect(() => {
+    const anotar = (e: Event) => { mexeuAqui.current = !!raizRef.current?.contains(e.target as Node) }
+    document.addEventListener('pointerdown', anotar, true)
+    document.addEventListener('focusin', anotar, true)
+    return () => { document.removeEventListener('pointerdown', anotar, true); document.removeEventListener('focusin', anotar, true) }
+  }, [])
+  const teclaDaqui = useCallback((alvo: EventTarget | null) => {
+    const raiz = raizRef.current
+    if (!telaAVista(raiz) || janelaPorCima(raiz)) return false
+    return !!raiz?.contains(alvo as Node) || (alvo === document.body && !!mexeuAqui.current)
+  }, [])
 
   // medidas da tela, por plano e corte
   const [ferramenta, setFerramenta] = useState<FerramentaMedida | null>(null)
@@ -529,7 +541,7 @@ export default function MarcadorTomografia({
           onMouseLeave={aoSoltar}
           onContextMenu={(e) => e.preventDefault()}
           onKeyDown={(e) => {
-            if (digitando(e.target) || (e.target as HTMLInputElement).type === 'range') return // a tecla e do campo do painel
+            if (digitando(e.target) || (e.target as HTMLInputElement).type === 'range' || janelaPorCima(raizRef.current)) return // a tecla e do campo do painel, ou da janela aberta
             if (e.key in PASSOS_DO_TECLADO) {
               e.preventDefault()
               passar(PASSOS_DO_TECLADO[e.key])

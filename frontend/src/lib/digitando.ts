@@ -17,3 +17,13 @@ export function devolverSetas(alvo: EventTarget | null) {
   const el = alvo as HTMLInputElement | null
   if (el?.tagName === 'INPUT' && el.type === 'range') el.blur()
 }
+
+const aVista = (el: Element) => !el.closest('[hidden]') && (el.checkVisibility?.() ?? true)
+
+/** ha uma janela aberta por cima desta tela? As teclas sao dela, mesmo com o foco ainda atras */
+export function janelaPorCima(tela: Element | null): boolean {
+  return [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].some((j) => !j.contains(tela) && aVista(j))
+}
+
+/** a tela pode continuar montada e escondida (a marcacao recolhida da Curadoria) */
+export const telaAVista = (tela: Element | null) => !!tela && aVista(tela)

@@ -51,7 +51,7 @@ import {
 import { crescerEmSegundoPlano } from '../../lib/sementesEmSegundoPlano'
 import { codificar, decodificarOuNulo } from '../../lib/mascaraPng'
 import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
-import { digitando, devolverSetas } from '../../lib/digitando'
+import { digitando, devolverSetas, janelaPorCima } from '../../lib/digitando'
 import SecaoPintada from './SecaoPintada'
 import { noCorte, useComum, type Comum, type EstruturaEscolhida, type PintorNoQuadro } from '../../lib/pinturaNoQuadro'
 
@@ -313,6 +313,8 @@ function PintorSegmentacaoImpl({
   const aqui: LugarDaPintura = { ficha: curationId, camada: pessoal ? 'pessoal' : 'ficha', corte: corteTc && `${corteTc.plano}:${corteTc.corte}` }
   const criando = criandoEstrutura(aqui)
   const criadaPorMim = useRef(false)
+  /** o "+ Criar" espera o servidor: um traco agora iria para a estrutura anterior, ou se perderia */
+  const criandoPeloBotao = useRef(false)
   // PRECISÃO POR DENSIDADE (HU) — 21/12/2026, opção A: a faixa refina o VOLUME
   // no cálculo (a pintura não muda). Grava limiar_min/limiar_max na estrutura.
   const [limMin, setLimMin] = useState('')
@@ -842,7 +844,7 @@ function PintorSegmentacaoImpl({
       // a escolhida pode ter mudado, no painel de outro quadro, com a anterior ainda nascendo aqui
       const minha = segsRef.current.find((s) => s.id === id)
       const outra = minha && escolhida && chaveDaEstrutura(minha.nome) !== chaveDaEstrutura(escolhida.nome)
-      if (outra || quadro?.sementes3d?.gravando || restaurando.current || (criando && !criadaPorMim.current)) { setAviso(t('quadros.aguarde')); return false }
+      if (outra || quadro?.sementes3d?.gravando || restaurando.current || criandoPeloBotao.current || (criando && !criadaPorMim.current)) { setAviso(t('quadros.aguarde')); return false }
     }
     if (id === null || travado.current || (criando && !nasceNoTraco) || carregando || cancelarSementes.current) return false
     if (!conflitos.some((g) => g.id === id)) return true
@@ -1332,6 +1334,10 @@ function PintorSegmentacaoImpl({
       const alvo = ev.target as HTMLElement | null
       if (quadro ? !noComando || medindo || !quadro.temTeclado() || !!alvo?.closest?.('[role="dialog"]') : !dentro.current && !temTeclado?.(alvo)) return
       if (digitando(alvo)) return
+      if (!quadro && janelaPorCima(areaRef.current)) return
+      // com o mouse fora da imagem: na ficha, so desfazer e refazer; as outras teclas podem ser da
+      // voz e da barra de salvar. Espaco (arrastar) so faz sentido sobre a imagem
+      if (!quadro && !dentro.current && (ev.key === ' ' || !(pessoal || ((ev.ctrlKey || ev.metaKey) && /^[zy]$/i.test(ev.key))))) return
       const tecla = ev.key.toLowerCase()
       const ctrl = ev.ctrlKey || ev.metaKey
       if (quadro?.ocupado.current) { // no meio do traco nada muda: nem corte, nem ferramenta
@@ -1451,6 +1457,7 @@ function PintorSegmentacaoImpl({
     }
     if (nasceNoTraco && continuarDe) { setEscolhida(continuarDe); return } // nasce neste corte com o 1o traco
     criadaPorMim.current = true
+    criandoPeloBotao.current = true
     setErro('')
     try {
       const m = new Uint8Array(w * h)
@@ -1478,6 +1485,7 @@ function PintorSegmentacaoImpl({
       setErro((e as Error).message)
     } finally {
       criadaPorMim.current = false
+      criandoPeloBotao.current = false
     }
   }
 
