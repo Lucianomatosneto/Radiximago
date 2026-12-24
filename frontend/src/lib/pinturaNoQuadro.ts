@@ -3,11 +3,11 @@
  * coronal) dividem. Cada quadro tem o seu pintor, com a mascara do corte dele; a
  * ferramenta, o pincel, a cor e a estrutura escolhida sao os mesmos nos tres.
  */
-import { useCallback, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import type { Ferramenta } from '../components/segmentacao/PintorSegmentacao'
 import type { Segmentacao, TipoEstrutura } from './segmentacoes'
 import type { PinturaGuardada } from './pinturaPendente'
-import type { Encaixe } from './estacao/cena'
+import type { Encaixe, Plano2d } from './estacao/cena'
 
 export interface EstruturaEscolhida { nome: string; dente: number | null; cor: string }
 
@@ -27,6 +27,8 @@ export interface ValoresComuns {
   todasTc: Segmentacao[]
   conflitos: (PinturaGuardada & { nome: string })[]
   estrutura: EstruturaEscolhida | null
+  /** RDX-042: as sementes crescem no volume inteiro, e nao so no corte */
+  em3d: boolean
   /** a ultima estrutura que perdeu um corte: a secao dela e pedida de novo */
   apagada: { chave: string } | null
 }
@@ -38,12 +40,27 @@ export interface Comum {
   emFila: <T>(f: () => Promise<T>) => Promise<T>
 }
 
+/** SEMENTE EM 3D (RDX-042): pontos e previa do volume, os mesmos nos tres quadros */
+export interface Sementes3d {
+  /** (x, y) em fracao (0 a 1) da imagem do corte */
+  marcar: (plano: Plano2d, corte: number, x: number, y: number, dentro: boolean) => void
+  /** tira o ultimo ponto; false = nao havia o que tirar */
+  tirarUltimo: () => boolean
+  /** a gravacao de varios cortes esta em andamento: pintar agora se perderia */
+  gravando: boolean
+  temPrevia: boolean
+  /** a previa e os pontos num corte, do tamanho da mascara */
+  camada: (v: { plano: Plano2d; corte: number; largura: number; altura: number; porPonto: number; comPontos: boolean }) => ReactNode
+  controles: ReactNode
+}
+
 export interface PintorNoQuadro {
   /** onde a imagem do corte esta no quadro; null = escondida (corte trocando, linhas giradas) */
   encaixe: Encaixe | null
   /** onde ficam os controles; null = outro quadro esta no comando */
   painel: HTMLElement | null
   comum: Comum
+  sementes3d?: Sementes3d
   /** a Estacao pode estar dentro de outra tela, que tem os atalhos dela */
   temTeclado: () => boolean
   /** traco em andamento: o corte nao pode mudar */

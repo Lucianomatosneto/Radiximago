@@ -25,8 +25,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PintorSegmentacao from '../../../../frontend/src/components/segmentacao/PintorSegmentacao'
 import { growCut, type SementeGrowCut } from '../../../../frontend/src/lib/pinturaAlgoritmos'
 import { esquecerPendentesDaMemoria } from '../../../../frontend/src/lib/pinturaPendente'
+import { useSementes3d } from '../../../../frontend/src/components/estacao/useSementes3d'
 import { useComumDaPintura } from '../../../../frontend/src/lib/pinturaNoQuadro'
-import type { Encaixe } from '../../../../frontend/src/lib/estacao/cena'
+import type { Caixa3d } from '../../../../frontend/src/lib/sementes3d'
+import type { Cena, Encaixe } from '../../../../frontend/src/lib/estacao/cena'
 import { useState } from 'react'
 import AvisoPinturaPendente from '../../../../frontend/src/components/AvisoPinturaPendente'
 import { montarTela, servidorFalso, type Rota } from './apoio/montar'
@@ -1048,21 +1050,31 @@ describe('nos quadros da Estação', () => {
   const ocupado = { current: false }
   const pegarPincel = vi.fn()
 
-  function DoisQuadros({ encaixe = ESPELHADA, pincel = true, reslice = false }: { encaixe?: Encaixe | null; pincel?: boolean; reslice?: boolean }) {
+  // RDX-042: o volume tem 20 cortes; o "dente" vai do corte 6 ao 15 (a partir de 0: 5 a 14)
+  const cenaFalsa = {
+    tamanhoDoExame: () => ({ exame: { colunas: L, linhas: A, cortes: 20 }, espacamento: [1, 1, 1] }),
+    lerCaixa: (c: Caixa3d) => Float32Array.from({ length: c.colunas * c.linhas * c.cortes }, (_, i) => {
+      const [x, y, z] = [c.coluna + (i % c.colunas), c.linha + (Math.floor(i / c.colunas) % c.linhas), c.corte + Math.floor(i / (c.colunas * c.linhas))]
+      return noDente(x, y) && z >= 5 && z < 15 ? 60 : 230
+    }),
+  } as unknown as Cena
+
+  function DoisQuadros({ encaixe = ESPELHADA, pincel = true, reslice = false, volume = false }: { encaixe?: Encaixe | null; pincel?: boolean; reslice?: boolean; volume?: boolean }) {
     const comum = useComumDaPintura()
+    const sementes3d = useSementes3d({ cena: () => cenaFalsa, curationId: 1, comum })
     const [painel, setPainel] = useState<HTMLElement | null>(null)
     const [noComando, setNoComando] = useState<'axial' | 'sagital'>('axial')
-    const [corte, setCorte] = useState(35)
+    const [corte, setCorte] = useState(volume ? 10 : 35)
     return (
       <>
         <div data-testid="painel" ref={setPainel} />
         <AvisoPinturaPendente />
         <button type="button" onClick={() => setNoComando('sagital')}>usar o sagital</button>
-        <button type="button" onClick={() => setCorte((c) => (c === 35 ? 36 : 35))}>outro corte</button>
+        <button type="button" onClick={() => setCorte((c) => (c % 5 === 0 ? c + 1 : c - 1))}>outro corte</button>
         {(['axial', 'sagital'] as const).map((plano) => (
           <PintorSegmentacao key={`${plano}:${corte}`} mostrarReslice={reslice} pessoal curationId={1} dentesFicha={[]} urlImagem={`http://api.teste/reconstrucao/55/plano.png?plano=${plano}&indice=${corte}`} corteTc={{ plano, corte }}
             medindo={!pincel} aoEscolherFerramenta={pegarPincel}
-            quadro={{ encaixe, painel: noComando === plano ? painel : null, comum, temTeclado: () => true, ocupado, mover, zoom }} />
+            quadro={{ encaixe, painel: noComando === plano ? painel : null, comum, sementes3d: volume ? sementes3d : undefined, temTeclado: () => true, ocupado, mover, zoom }} />
         ))}
       </>
     )
@@ -1294,6 +1306,147 @@ describe('nos quadros da Estação', () => {
     await waitFor(() => expect(screen.queryByRole('alert', { name: 'Pintura não salva' })).toBeNull())
     await waitFor(() => expect(pintados(document.querySelector('[data-camada-pintura="axial"] canvas') as HTMLCanvasElement)).toBe(0))
     expect(avisaAoSair()).toBe(false)
+  })
+
+  describe('semente em 3D (RDX-042)', () => {
+    const previa = (plano: string) => document.querySelector(`[data-previa-3d="${plano}"]`) as HTMLCanvasElement | null
+    const clicarEm = (nome: string | RegExp) => fireEvent.click(screen.getByRole('button', { name: nome }))
+    /** o servidor de verdade tem teste proprio (test_pintura_em_lote.py) */
+    const aceita: Rota = (p) => ({ corpo: { itens: (p.corpo as { cortes: unknown[] }).cortes.map((_, i) => ({ id: 100 + i, versao: 'v1', anterior: null })) } })
+    async function marcarESementes(extras: Record<string, Rota> = {}) {
+      const { s } = await montarQuadros([], { 'POST /segmentacoes-pessoais/ficha/1/lote': aceita, ...extras }, { volume: true })
+      criar()
+      clicarEm(/^Sementes/)
+      tracar('axial', [[30, 20]]) // dentro
+      clicarEm(/Fora \(0\)/)
+      tracar('axial', [[5, 5]])
+      clicarEm('outro corte') // os pontos nao dependem do corte aberto
+      await waitFor(() => expect(camadaDo('axial')).toBeTruthy())
+      await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+      tracar('axial', [[70, 40]])
+      return s
+    }
+
+    it('os pontos valem nos dois quadros e ao trocar de corte; a prévia não grava nada; Aceitar grava todos os cortes de uma vez', async () => {
+      const s = await marcarESementes()
+      expect(screen.getByRole('button', { name: /Dentro \(1\)/ })).toBeTruthy()
+      expect(screen.getByRole('button', { name: /Fora \(2\)/ })).toBeTruthy()
+      // os 3 pontos estao a ate 1 corte do corte aberto
+      expect(document.querySelectorAll('[data-ponto-3d]').length).toBeGreaterThanOrEqual(3)
+      clicarEm('Crescer em 3D')
+      expect(await screen.findByText(/^Prévia de “Dente” em 10 cortes/)).toBeTruthy()
+      const naTela = pintados(previa('axial')!)
+      expect(naTela).toBeGreaterThan(395) // o dente tem 400 pontos; a conta arredonda os cantos
+      expect(naTela).toBeLessThanOrEqual(400)
+      expect(s.alteracoes()).toHaveLength(0)
+
+      clicarEm('Aceitar')
+      await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+      const { caminho, corpo } = s.alteracoes()[0]
+      expect(caminho).toBe('/segmentacoes-pessoais/ficha/1/lote')
+      expect(corpo).toMatchObject({ nome: 'Dente', dente: null })
+      const { cortes } = corpo as { cortes: { plano: string; corte: number; mascara: string }[] }
+      expect(cortes.map((c) => [c.plano, c.corte])).toEqual(Array.from({ length: 10 }, (_, i) => ['axial', 5 + i]))
+      expect(cortes[6].mascara).toBe(`data:image/png;pixels=${naTela}`) // o corte 12 (11 a partir de 0) e o que esta na tela
+      expect(await screen.findByText(/^“Dente” gravada em 10 cortes/)).toBeTruthy()
+      expect(previa('axial')).toBeNull()
+      expect(screen.getByRole('button', { name: /Dentro \(0\)/ })).toBeTruthy()
+    })
+
+    it('desfazer devolve ao servidor o que ele disse que havia; se mudou depois, avisa e não insiste', async () => {
+      let vezes = 0
+      const s = await marcarESementes({ 'POST /segmentacoes-pessoais/ficha/1/lote/desfazer': () => (++vezes ? { status: 409, corpo: { detail: 'A pintura mudou depois. Nada foi desfeito.' } } : { corpo: {} }) })
+      clicarEm('Crescer em 3D')
+      await screen.findByText(/^Prévia de/)
+      clicarEm('Aceitar')
+      fireEvent.click(await screen.findByRole('button', { name: 'Desfazer “Dente” (10 cortes)' }))
+      expect(await screen.findByText('A pintura mudou depois. Nada foi desfeito.')).toBeTruthy()
+      expect((s.alteracoes().at(-1)!.corpo as { itens: unknown[] }).itens).toHaveLength(10)
+      expect((s.alteracoes().at(-1)!.corpo as { itens: unknown[] }).itens[0]).toEqual({ id: 100, versao: 'v1', anterior: null })
+      expect(screen.queryByRole('button', { name: /^Desfazer “Dente”/ })).toBeNull()
+    })
+
+    it('falha ao gravar: a prévia continua, e dá para tentar de novo', async () => {
+      let vezes = 0
+      const s = await marcarESementes({ 'POST /segmentacoes-pessoais/ficha/1/lote': (p) => (++vezes === 1 ? { status: 500, corpo: {} } : (aceita as (p: unknown) => { corpo: unknown })(p)) })
+      clicarEm('Crescer em 3D')
+      await screen.findByText(/^Prévia de/)
+      clicarEm('Aceitar')
+      expect(await screen.findByText('Não foi possível salvar a pintura.')).toBeTruthy()
+      expect(previa('axial')).not.toBeNull()
+      clicarEm('Aceitar')
+      expect(await screen.findByText(/^“Dente” gravada em 10 cortes/)).toBeTruthy()
+      expect(s.alteracoes()).toHaveLength(2)
+    })
+
+    it('Corrigir: ponto novo pede outra conta antes de aceitar; Cancelar tira só a prévia', async () => {
+      const s = await marcarESementes()
+      clicarEm('Crescer em 3D')
+      await screen.findByText(/^Prévia de/)
+      clicarEm('Corrigir')
+      expect(screen.getByText(/^Marque pontos onde a prévia errou/)).toBeTruthy()
+      expect((screen.getByRole('button', { name: 'Aceitar' }) as HTMLButtonElement).disabled).toBe(true)
+      // um ponto fora, no meio do dente: a estrutura encolhe
+      tracar('axial', [[24, 14]])
+      clicarEm('Crescer de novo')
+      await screen.findByText(/^Prévia de/)
+      expect(pintados(previa('axial')!)).toBeLessThan(400)
+      clicarEm('Cancelar')
+      expect(previa('axial')).toBeNull()
+      expect(screen.getByRole('button', { name: /Fora \(3\)/ })).toBeTruthy()
+      tecla('z', { ctrlKey: true }) // desfaz o ultimo ponto, e nao uma pintura
+      expect(screen.getByRole('button', { name: /Fora \(2\)/ })).toBeTruthy()
+      expect(s.alteracoes()).toHaveLength(0)
+    })
+
+    it('trocar de estrutura tira a prévia: ela não pode ir para a outra', async () => {
+      const s = await marcarESementes()
+      clicarEm('Crescer em 3D')
+      await screen.findByText(/^Prévia de/)
+      fireEvent.change(screen.getByRole('combobox', { name: 'Dente (FDI)' }), { target: { value: '36' } })
+      criar()
+      expect(screen.getByText('Pintando: Dente 36')).toBeTruthy()
+      expect(previa('axial')).toBeNull()
+      expect(s.alteracoes()).toHaveLength(0)
+    })
+
+    it('com um traço a caminho, Aceitar espera ele chegar; durante a gravação não se pinta', async () => {
+      let soltar = () => {}
+      const espera = new Promise<void>((ok) => { soltar = ok })
+      const s = await marcarESementes()
+      clicarEm('Crescer em 3D')
+      await screen.findByText(/^Prévia de/)
+      const direto = globalThis.fetch
+      vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+        const r = await direto(url, init)
+        if (init?.method === 'POST' && String(url).endsWith('/ficha/1')) await espera
+        return r
+      }))
+      clicarEm(/^Pincel\s*B$/)
+      tracar('axial', [[80, 40], [85, 40]])
+      await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+      clicarEm('Aceitar') // a previa continua no painel, com qualquer ferramenta
+      await act(async () => { await new Promise((ok) => setTimeout(ok, 300)) })
+      expect(s.alteracoes()).toHaveLength(1)
+      tracar('axial', [[60, 40], [65, 40]])
+      expect(screen.getAllByText('Carregando este corte. Aguarde um instante para pintar.').length).toBeGreaterThan(0)
+      await act(async () => { soltar() })
+      await waitFor(() => expect(s.alteracoes().at(-1)?.caminho).toBe('/segmentacoes-pessoais/ficha/1/lote'))
+      expect(s.alteracoes()).toHaveLength(2)
+    })
+
+    it('sem ponto fora, explica; "Só neste corte" volta às sementes de um corte', async () => {
+      const { s } = await montarQuadros([], {}, { volume: true })
+      criar()
+      clicarEm(/^Sementes/)
+      tracar('axial', [[30, 20]])
+      clicarEm('Crescer em 3D')
+      expect(screen.getByText(/^Marque ao menos um ponto FORA/)).toBeTruthy()
+      clicarEm('Só neste corte')
+      expect(screen.getByText('0 semente(s)')).toBeTruthy()
+      expect(document.querySelector('[data-ponto-3d]')).toBeNull()
+      expect(s.alteracoes()).toHaveLength(0)
+    })
   })
 
   it('apagar a estrutura tira a seção dela dos dois quadros', async () => {

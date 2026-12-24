@@ -20,6 +20,7 @@ import { core, tools, destruirMotor, iniciarMotor, FERRAMENTAS, type NomeFerrame
 import { carregarSerie } from './dados'
 import { buscarEscala, type Calibracao } from './calibracao'
 import type { Cursor3d } from '../tomografia'
+import type { Caixa3d, Tamanho3d } from '../sementes3d'
 import vtkPlane from '@kitware/vtk.js/Common/DataModel/Plane'
 import vtkVolume from '@kitware/vtk.js/Rendering/Core/Volume'
 import vtkVolumeMapper from '@kitware/vtk.js/Rendering/Core/VolumeMapper'

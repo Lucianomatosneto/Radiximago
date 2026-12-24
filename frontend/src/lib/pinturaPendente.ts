@@ -466,6 +466,16 @@ export function desistirDaPintura(d: PinturaComFalha) {
 }
 /** Os quadros da Estacao dividem as perguntas: a resposta dada num vale para os outros (RDX-040). */
 export const conferirExameDeNovo = () => ouvintesMudouNoServidor.forEach((f) => f())
+/** RDX-042: ha traco desta ficha que o servidor ainda nao confirmou? Gravar varios cortes
+ *  agora o perderia: o envio dele levaria o corte de antes. */
+export const temPinturaACaminho = (d: Pick<DonoPintura, 'ficha' | 'camada'>) =>
+  [...[...fila.values()].map((i) => i.dados), ...[...porCriar.values()].map((p) => p.lugar)].some((l) => l.ficha === d.ficha && l.camada === d.camada)
+/** RDX-042: varios cortes mudaram no servidor de uma vez: os quadros releem o exame */
+export function avisarLoteGravado() {
+  criadas += 1
+  mudou()
+  conferirExameDeNovo()
+}
 /** A pessoa respondeu que nao quer o rascunho. */
 export const descartarGuardada = removerOrigem
 

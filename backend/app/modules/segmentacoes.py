@@ -20,6 +20,7 @@ Como fica guardado:
 import base64
 import binascii
 import io
+from functools import lru_cache
 
 from PIL import Image, ImageChops
 from sqlalchemy import DateTime, Float, ForeignKey, Integer, LargeBinary, String, func as sa_func
@@ -138,6 +139,9 @@ def _png_1bit(img: Image.Image) -> bytes:
     return saida.getvalue()
 
 
+# a tela pede a lista inteira a cada corte aberto, e a semente em 3D grava uma
+# centena de cortes: refazer todos os desenhos a cada pedido demoraria (RDX-042)
+@lru_cache(maxsize=1024)
 def mascara_para_exibir(png_1bit: bytes) -> str:
     """
     PNG para o navegador desenhar: pintado = branco opaco, resto =

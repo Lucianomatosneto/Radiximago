@@ -52,6 +52,15 @@ async function abrirEstacao(page: Page, serie = `${CALIBRADO}.1`) {
     const [pedido, id] = [r.request(), Number(new URL(r.request().url()).pathname.split('/').pop())]
     if (pedido.method() === 'OPTIONS') return responder(r, {})
     if (pedido.method() === 'GET') return responder(r, { itens: guardadas })
+    if (pedido.method() === 'POST' && pedido.url().endsWith('/lote')) {
+      const { cortes, ...estrutura } = pedido.postDataJSON() as Omit<Guardada, 'plano' | 'corte' | 'mascara'> & { cortes: Pick<Guardada, 'plano' | 'corte' | 'mascara'>[] }
+      const itens = cortes.map((c) => {
+        const s = { ...estrutura, ...c, id: guardadas.length + 1, curation_id: 101, largura: LADO, altura: LADO, atualizado_em: new Date().toISOString() } as Guardada
+        guardadas.push(s)
+        return { id: s.id, versao: s.atualizado_em, anterior: null }
+      })
+      return responder(r, { itens })
+    }
     if (pedido.method() === 'POST') {
       const dados = pedido.postDataJSON() as Guardada
       const [largura, altura] = TAMANHO[dados.plano]
@@ -251,4 +260,77 @@ test('RDX-040: com outra série aberta, oferece a tela da Pintura', async ({ pag
   await expect(page.locator('[data-quadro-pintura]')).toHaveCount(0)
   await page.getByRole('button', { name: 'Pintar estruturas na tomografia (seu uso)' }).click()
   await expect(page.getByRole('button', { name: 'Voltar ao 3D' })).toBeVisible()
+})
+
+test('RDX-042: semente em 3D — pontos em planos diferentes, prévia nos três e a esfera inteira gravada no lugar certo', async ({ page }) => {
+  const guardadas = await abrirEstacao(page)
+  for (const p of ['axial', 'sagital', 'coronal'] as const) await irParaCorte(page, p, CORTE_DA_ESFERA)
+  await page.locator('[data-modo="segmentar"]').click()
+  for (const p of ['axial', 'sagital', 'coronal'] as const) await pronto(page, p, CORTE_DA_ESFERA)
+  await page.getByRole('button', { name: /^\+ Criar/ }).click()
+  await page.locator('[data-painel-pintura]').getByRole('button', { name: /^Sementes/ }).click()
+  /** um ponto a (dx, dy) raios do meio da esfera */
+  const marcar = async (p: P2d, dx: number, dy: number) => {
+    const [e, q] = [(await medir(page, p, 'esfera'))!, (await page.locator(`[data-plano="${p}"] canvas`).first().boundingBox())!]
+    await page.mouse.click(q.x + e.x + (dx * e.largura) / 2, q.y + e.y + (dy * e.altura) / 2)
+  }
+  await marcar('axial', 0.3, 0.2)
+  await page.getByRole('button', { name: /Fora \(0\)/ }).click()
+  await marcar('axial', 1.4, 0)
+  await marcar('sagital', 0, -1.3)
+  await marcar('coronal', 0, 1.3)
+  await expect(page.getByRole('button', { name: /Fora \(3\)/ })).toBeVisible()
+  const inicio = Date.now()
+  await page.getByRole('button', { name: 'Crescer em 3D' }).click()
+  await expect(page.getByText(/^Prévia de/)).toBeVisible({ timeout: 60_000 })
+  console.log(`semente em 3D: ${Date.now() - inicio} ms ate a previa`)
+  // a previa aparece sobre a esfera, nos tres quadros, e nada foi gravado
+  for (const p of ['axial', 'sagital', 'coronal'] as const) {
+    const m = await pintado(page, await page.locator(`[data-previa-3d="${p}"]`).evaluate((c) => {
+      // a cor da previa e translucida: aqui so interessa onde ha tinta
+      const tela = c as HTMLCanvasElement
+      const x = tela.getContext('2d')!
+      const img = x.getImageData(0, 0, tela.width, tela.height)
+      for (let i = 3; i < img.data.length; i += 4) img.data[i] = img.data[i] ? 255 : 0
+      const nova = Object.assign(document.createElement('canvas'), { width: tela.width, height: tela.height })
+      nova.getContext('2d')!.putImageData(img, 0, 0)
+      return nova.toDataURL()
+    }))
+    expect([m.largura, m.altura]).toEqual(TAMANHO[p])
+    expect(m.n, `${p}: pontos na prévia`).toBeGreaterThan(700) // o meio da esfera tem uns 800
+    expect(Math.abs(m.x - ESFERA_NA_IMAGEM[p][0]), `${p}: coluna ${m.x}`).toBeLessThanOrEqual(1)
+    expect(Math.abs(m.y - ESFERA_NA_IMAGEM[p][1]), `${p}: linha ${m.y}`).toBeLessThanOrEqual(1)
+  }
+  expect(guardadas).toHaveLength(0)
+  await foto(page, 'rdx-042-previa')
+
+  await page.getByRole('button', { name: 'Aceitar' }).click()
+  await expect(page.getByText(/gravada em \d+ cortes/)).toBeVisible()
+  // confere voxel a voxel com a esfera do exame (raio 8 mm; voxel de 0,5 mm)
+  let [comum, minha, dela] = [0, 0, 0]
+  const porCorte = await page.evaluate(async (lista) => Promise.all(lista.map(async (src) => {
+    const img = new Image()
+    img.src = src
+    await img.decode()
+    const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height })
+    const x = c.getContext('2d')!
+    x.drawImage(img, 0, 0)
+    const { data } = x.getImageData(0, 0, c.width, c.height)
+    return Array.from({ length: c.width * c.height }, (_, i) => (data[i * 4 + 3] > 127 ? 1 : 0))
+  })), guardadas.map((s) => s.mascara))
+  for (let k = 0; k < CORTES; k += 1) {
+    const i = guardadas.findIndex((s) => s.corte === k)
+    for (let j = 0; j < LADO * LADO; j += 1) {
+      const naEsfera = Math.hypot((j % LADO) - CENTRO, Math.floor(j / LADO) - CENTRO, k - CENTRO) <= 16
+      const pintou = i >= 0 && porCorte[i][j] === 1
+      dela += naEsfera ? 1 : 0
+      minha += pintou ? 1 : 0
+      comum += naEsfera && pintou ? 1 : 0
+    }
+  }
+  const dice = (2 * comum) / (dela + minha)
+  console.log(`semente em 3D: Dice ${dice.toFixed(3)} em ${guardadas.length} cortes`)
+  expect(dice).toBeGreaterThanOrEqual(0.9)
+  expect(guardadas.every((s) => s.plano === 'axial')).toBe(true)
+  await foto(page, 'rdx-042-aceita')
 })
