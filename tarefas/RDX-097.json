@@ -1,0 +1,29 @@
+{
+  "id": "RDX-097",
+  "titulo": "Pintura nos quadros: ajustes menores das revisoes",
+  "descricao": "Achados do PR 692. Com dois desenhos recusados pelo servidor: descartar durante o Tentar de novo ainda cria o segundo, e se a rede cair no primeiro o segundo espera outro clique; conferir em tentarDeNovo se o item ainda esta em porCriar. Pontos marcados e nao preenchidos somem quando outra estrutura termina de nascer no mesmo quadro. Desfazer tudo durante uma criacao recusada deixa aviso com desenho vazio. Descartar com o pedido em andamento pode criar a estrutura.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-040"
+  ],
+  "criterios": [
+    "cada item corrigido com teste ou justificado"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T07:10:29+00:00",
+      "quem": "Rodada Radix 2026-12-24 02h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
