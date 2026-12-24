@@ -1,0 +1,27 @@
+{
+  "id": "RDX-103",
+  "titulo": "Estacao: imagens somem ao reabrir o exame pelo Inicio",
+  "descricao": "Relatorio do Luciano de 24/12, versao 196. Imagens em 1 de 5 reaberturas sem recarregar: aviso da placa em 2, quadros pretos sem aviso em 2. Console: WebGL context lost (radix-visor2d e radix-estacao), Error compiling volume mapper shader program, e Web page caused context loss and was blocked, por 2 min. Caminho: Estacao, Visualizador, fechar, Inicio, abrir de novo. Hipotese nao confirmada: contextos WebGL que nao sao soltos. Cliques automaticos rapidos. A RDX-081 nao cobriu este caso. Exame de 400 cortes, janela 1278 x 808.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "reabrir 20 vezes pelo caminho do relatorio, com o visualizador no meio e exame saindo antes do fim da carga, sem quadro preto e sem crescer o numero de contextos WebGL; se a placa parar, ha sempre aviso"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T12:40:01+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
