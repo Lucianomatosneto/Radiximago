@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { CALIBRADO, foto, irParaCorte, medir, pontosClaros, type Plano } from './apoio'
 import { abrirImagemSalva, responder } from './simular'
 
-test.use({ actionTimeout: 60_000, viewport: { width: 1278, height: 987 } })
+test.use({ actionTimeout: 60_000 })
 type P2d = Exclude<Plano, 'tresD'>
 
 // exame sintetico: 80 cortes, 120 linhas, 120 colunas, voxel de 0,5 mm; a esfera
@@ -37,6 +37,8 @@ function png(l: number, a: number) {
 interface Guardada { id: number; nome: string; cor: string; dente: number | null; plano: P2d; corte: number; mascara: string; [k: string]: unknown }
 
 async function abrirEstacao(page: Page, serie = `${CALIBRADO}.1`) {
+  // e nao em test.use: no GitHub, a janela que ja nasce deste tamanho recusa mudar depois
+  await page.setViewportSize({ width: 1278, height: 987 })
   await page.addInitScript(() => {
     window.localStorage.setItem('radix-estacao-guia-visto', '1')
     window.localStorage.setItem('workstation_v2', '1')
@@ -145,7 +147,7 @@ test('RDX-040: pintar nos três planos, sem sair dos quadros, com o mesmo corte,
 
   // outro zoom e outro tamanho de quadro: o novo traco cai no mesmo ponto da imagem
   await quadro(page, 'axial').getByRole('button', { name: 'Aproximar (zoom +)' }).click()
-  await page.setViewportSize({ width: 1500, height: 900 })
+  await page.setViewportSize({ width: 1280, height: 720 })
   await expect.poll(async () => { const e = await medir(page, 'axial', 'esfera'); return e ? Math.abs(e.largura - e.altura) : 99 }, { timeout: 40_000 }).toBeLessThan(2.1)
   await page.waitForTimeout(1500) // o ajuste do tamanho termina
   const n = guardadas.find((s) => s.plano === 'axial')!.mascara
