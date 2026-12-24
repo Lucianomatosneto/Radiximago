@@ -1530,8 +1530,8 @@ describe('nos quadros da Estação', () => {
       let vezes = 0
       const s = await marcarESementes({ ...rotas, 'POST /segmentacoes-pessoais/ficha/1/lote/desfazer': () => {
         linhas.length = 0
-        // as 3 primeiras sem resposta; da 4a em diante o servidor recusa, porque ja desfez
-        return ++vezes <= 3 ? 'SEM_CONEXAO' : { status: 409, corpo: { detail: 'A pintura mudou depois. Nada foi desfeito.' } }
+        // as 3 primeiras sem resposta; a 4a e recusada por outro motivo; depois, porque ja desfez
+        return ++vezes <= 3 ? 'SEM_CONEXAO' : vezes === 4 ? { status: 429, corpo: { detail: 'Espere um pouco.' } } : { status: 409, corpo: { detail: 'A pintura mudou depois. Nada foi desfeito.' } }
       } })
       clicarEm('Crescer em 3D')
       await screen.findByText(/^Prévia de/)
@@ -1542,9 +1542,11 @@ describe('nos quadros da Estação', () => {
       await act(async () => { await vi.advanceTimersByTimeAsync(4500) })
       await screen.findByText(/Não deu para confirmar/)
       fireEvent.click(screen.getByRole('button', { name: /^Desfazer “Dente”/ }))
+      expect(await screen.findByText('Espere um pouco.')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: /^Desfazer “Dente”/ }))
       expect(await screen.findByText('“Dente” voltou ao que era antes.')).toBeTruthy()
       expect(screen.queryByText(/Nada foi desfeito/)).toBeNull()
-      expect(s.alteracoes()).toHaveLength(5)
+      expect(s.alteracoes()).toHaveLength(6)
     })
 
     it('gravar e desfazer têm prazo: a rede travada não prende os quadros para sempre', async () => {
