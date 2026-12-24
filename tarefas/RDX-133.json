@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "as quatro letras sao lidas nos tres planos e nos 4 layouts, com as linhas de referencia ligadas"
@@ -22,6 +22,11 @@
       "quando": "2026-12-24T22:42:49+00:00",
       "quem": "Acompanhamento com o Luciano 24/12",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-24T22:43:07+00:00",
+      "quem": "Acompanhamento com o Luciano 24/12",
+      "o_que": "planejada: planejada: relatorio de teste do Luciano na v198, clara e com criterio"
     }
   ]
 }
