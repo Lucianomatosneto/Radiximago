@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [
     "RDX-012"
   ],
@@ -13,12 +13,12 @@
     "aviso so some apos confirmacao em um segundo objeto; valores em mm e STL recalculados"
   ],
   "responsavel": "Rodada Radix 2026-12-23 17h",
-  "reservada_em": null,
+  "reservada_em": "2026-12-24T01:17:27+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 688,
   "evidencias": [],
-  "proxima_acao": "registrar a 2a revisao; se aprovada e verde, integrar",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-22T20:02:16+00:00",
@@ -59,6 +59,11 @@
       "quando": "2026-12-24T00:34:43+00:00",
       "quem": "Rodada Radix 2026-12-23 17h",
       "o_que": "em_revisao: 2a revisao pedida para ad15d9d91b6ac869273a600de3714169c73728d5"
+    },
+    {
+      "quando": "2026-12-24T01:17:27+00:00",
+      "quem": "Rodada Radix 2026-12-23 17h",
+      "o_que": "em_desenvolvimento: 2a revisao aprovou ad15d9d9; a bancada do GitHub estourou 40 min por uma corrida no teste sem rede. Corrigido so em testes e limite de tempo"
     }
   ]
 }
