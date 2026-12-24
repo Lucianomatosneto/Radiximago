@@ -52,7 +52,7 @@ interface Previa {
   exame: Tamanho3d
   estrutura: EstruturaEscolhida
   cortes: number
-  /** gravacao sem resposta: o que havia em cada corte antes dela, para "Desfazer" */
+  /** ja tentou gravar: o que havia em cada corte antes, para "Desfazer" */
   antes?: Map<number, Segmentacao>
 }
 
@@ -81,11 +81,12 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
   /** ha pontos novos: a previa na tela e a da conta anterior */
   const [corrigindo, setCorrigindo] = useState(false)
   const [fase, setFase] = useState<'livre' | 'calculando' | 'gravando'>('livre')
-  const [recado, setRecado] = useState<{ texto: string; falha?: boolean } | null>(null)
+  const [recado, setRecado] = useState<{ texto: string; falha?: boolean; dica?: boolean } | null>(null)
   const [feito, setFeito] = useState<{ nome: string; itens: CorteDoLote[] } | null>(null)
   const [semDentro, setSemDentro] = useComum(comum, 'semDentro', true)
   const [escolhida] = useComum(comum, 'estrutura', null)
   const [conflitos] = useComum(comum, 'conflitos', [])
+  const [ferramenta] = useComum(comum, 'ferramenta', 'pincel')
   const [, setApagada] = useComum(comum, 'apagada', null)
   /** "Desfazer" ficou sem resposta: pode ja ter valido */
   const desfezSemResposta = useRef(false)
@@ -110,11 +111,11 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
 
   async function crescer() {
     if (!escolhida) return
-    if (!pontos.some((p) => p.dentro)) { setRecado({ texto: t('sementes.faltaDentro') }); return }
-    if (!pontos.some((p) => !p.dentro)) { setRecado({ texto: t('sementes3d.faltaFora') }); return }
+    if (!pontos.some((p) => p.dentro)) { setRecado({ texto: t('sementes.faltaDentro'), dica: true }); return }
+    if (!pontos.some((p) => !p.dentro)) { setRecado({ texto: t('sementes3d.faltaFora'), dica: true }); return }
     const lido = cena()?.tamanhoDoExame()
     const caixa = lido && caixaDosPontos(pontos, lido.exame, lido.espacamento)
-    if (lido && !caixa) { setRecado({ texto: t('sementes3d.espalhados') }); return }
+    if (lido && !caixa) { setRecado({ texto: t('sementes3d.espalhados'), dica: true }); return }
     const valores = caixa && cena()?.lerCaixa(caixa)
     if (!lido || !caixa || !valores) { setRecado({ texto: t('sementes3d.semExame'), falha: true }); return }
     setRecado(null)
@@ -182,24 +183,27 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
       }
       return achadas
     }
-    const deOutraVez = previa.antes // a gravacao anterior ficou sem resposta
-    const antes = deOutraVez ?? await insistir(pinturas)
+    const deOutraVez = previa.antes // ja tentou gravar esta previa, e nao deu certo
+    const antes = await insistir(pinturas)
+    // A tentativa anterior pode ter entrado sem resposta: ai, "antes" e o de antes DELA. Se o
+    // corte esta de outro jeito, a pessoa pintou nele: vale como esta, com o traco dela
+    for (const { corte, mascara } of deOutraVez ? cortes : []) {
+      const [era, esta] = [deOutraVez?.get(corte), antes.get(corte)]
+      if (!esta || esta.mascara === era?.mascara || !(await ehSoma(esta.mascara, era?.mascara, mascara, largura, altura))) continue
+      if (era) antes.set(corte, era)
+      else antes.delete(corte)
+    }
     previa.antes = antes
     let repetiu = false
     enviando()
-    let itens = await insistir((tentativa) => { repetiu = tentativa > 0; return pintarVariosCortes(curationId, { nome, dente, cor, cortes }) }).catch((e: unknown) => {
-      if (!semCerteza(e)) previa.antes = undefined // recusado: nada entrou
-      throw e
-    })
+    let itens = await insistir((tentativa) => { repetiu = tentativa > 0; return pintarVariosCortes(curationId, { nome, dente, cor, cortes }) })
     // A resposta que se perdeu dizia o que havia antes. Sem ela, compara: senao, "Desfazer" sumiria
     if (repetiu || deOutraVez) {
       const depois = await insistir(pinturas)
       itens = []
-      for (const { corte, mascara } of cortes) {
+      for (const { corte } of cortes) {
         const [era, ficou] = [antes.get(corte), depois.get(corte)]
         if (!ficou || ficou.mascara === era?.mascara) continue
-        // entre uma vez e outra a pessoa pode ter pintado aqui: "Desfazer" apagaria o traco dela
-        if (deOutraVez && !(await ehSoma(ficou.mascara, era?.mascara, mascara, largura, altura))) continue
         itens.push({ id: ficou.id, versao: ficou.atualizado_em ?? '', anterior: era?.mascara ?? null })
       }
     }
@@ -225,7 +229,7 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
       })
     } catch (e) {
       if ((e as { status?: number }).status === 409) setFeito(null) // mudou depois: insistir nao adianta
-      desfezSemResposta.current = semCerteza(e)
+      if (semCerteza(e)) desfezSemResposta.current = true
       throw e
     }
     desfezSemResposta.current = false
@@ -275,7 +279,7 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
   )
   const resultado = (recado || feito) && (
     <div className="space-y-1.5">
-      {recado && <p role={recado.falha ? 'alert' : 'status'} className={`rounded-lg border px-2 py-1 ${recado.falha ? 'border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-200' : 'border-base-border text-ink'}`}>{recado.texto}</p>}
+      {recado && !(recado.dica && ferramenta !== 'sementes') && <p role={recado.falha ? 'alert' : 'status'} className={`rounded-lg border px-2 py-1 ${recado.falha ? 'border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-200' : 'border-base-border text-ink'}`}>{recado.texto}</p>}
       {feito && <button type="button" onClick={() => void desfazer()} disabled={parado} className={`${botao} w-full`}>{t('sementes3d.desfazer', { nome: feito.nome, n: feito.itens.length })}</button>}
     </div>
   )
