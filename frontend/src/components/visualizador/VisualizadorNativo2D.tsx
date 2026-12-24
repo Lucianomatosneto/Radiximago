@@ -414,7 +414,7 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
       )}
 
       {/* modo desenho: criar uma marcacao sobre a imagem */}
-      {desenhoAtivo && visorAtivo && (
+      {desenhoAtivo && visorAtivo && !erro && (
         <CamadaDesenhoNativo visor={visorAtivo} forma={desenhoAtivo} onCriar={(m) => onCriarMarcacao?.(m)} />
       )}
 
@@ -429,8 +429,9 @@ const VisualizadorNativo2D = forwardRef<VisorNativoHandle, {
         </div>
       )}
       {erro && (
-        // fundo fechado: a imagem que ficou embaixo pode nao ser a do corte (RDX-103)
-        <div role="alert" className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black px-4 text-center text-sm text-white/80">
+        // fundo fechado: a imagem que ficou embaixo pode nao ser a do corte (RDX-103).
+        // Sem z-index: cobriria os botoes da tela em volta (proxima imagem, minimizar)
+        <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black px-4 text-center text-sm text-white/80">
           <span>{t(erro)}</span>
           <div className="flex items-center gap-2">
             <button

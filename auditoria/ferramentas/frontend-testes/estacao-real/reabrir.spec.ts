@@ -118,6 +118,35 @@ test('a placa para com o visualizador 2D aberto: mostra o erro, em vez de congel
   await expect.poll(() => areasVivas(page)).toBeGreaterThan(0)
 })
 
+test('com o erro na tela, os botões em volta da imagem continuam recebendo o clique', async ({ page }) => {
+  await anotarAreas(page)
+  const item = (id: number) => ({
+    curation_id: id, tipo_radiografia: 'periapical', achado_principal: 'carie', descricao_didatica: 'Imagem sintética.', salvo_em: '2026-11-01T10:00:00Z',
+    viewer_url: `http://127.0.0.1:3790/viewer?StudyInstanceUIDs=${CALIBRADO}`, marcacoes: [], dentes: [36],
+  })
+  await page.route('**/saved-images/', (r) => responder(r, { itens: [item(101), item(102)] }))
+  await page.goto('/minhas-imagens')
+  for (const n of [1, 2]) await page.getByRole('checkbox', { name: `Selecionar imagem #${n}` }).press('Space')
+  await page.getByRole('button', { name: /▶/ }).click()
+  /** derruba a placa e devolve os botoes que ficaram embaixo do quadro de erro */
+  const cobertos = async () => {
+    await page.waitForTimeout(1500)
+    const livres = () => page.evaluate(() => Array.from(document.querySelectorAll('button')).filter((b) => {
+      const r = b.getBoundingClientRect()
+      return r.width > 0 && b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+    }).map((b) => b.getAttribute('aria-label') ?? b.title ?? b.textContent ?? ''))
+    const antes = await livres()
+    await page.evaluate(() => (window as unknown as { areas: WebGL2RenderingContext[] }).areas.forEach((c) => c.getExtension('WEBGL_lose_context')?.loseContext()))
+    await expect(page.getByRole('button', { name: 'Tentar de novo' }).first()).toBeVisible()
+    const depois = await livres()
+    return antes.filter((b) => !depois.includes(b))
+  }
+  expect(await cobertos(), 'no mosaico').toEqual([])
+  await page.getByRole('button', { name: 'Tentar de novo' }).first().click()
+  await page.locator('[data-celula="0"]').dblclick()
+  expect(await cobertos(), 'no visualizador de uma imagem').toEqual([])
+})
+
 test('a placa para durante a carga: avisa, e a Estação não reabre sozinha', async ({ page }) => {
   await anotarAreas(page)
   await page.addInitScript(() => window.localStorage.setItem('radix-estacao-guia-visto', '1'))
