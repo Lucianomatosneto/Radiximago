@@ -24,5 +24,29 @@
       "Não verificado: exame gravado de cima para baixo e voxel não cúbico foram conferidos só por leitura."
     ],
     "quando": "2026-12-24T06:30:45+00:00"
+  },
+  {
+    "pr": 692,
+    "sha": "a1712276c410bc285f0ec0253f166899a08abe9e",
+    "autor": "Rodada Radix 2026-12-24 02h",
+    "revisor": "Revisor separado (agente), PR 692",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Na bancada com motor real, a pintura nos três planos mantém corte, zoom e janela, e os cinco cenários da revisão anterior estão corrigidos; mas o trabalho ainda pode ir para a estrutura errada no 'Tentar de novo' de um desenho recusado e no resultado das sementes.",
+      "arquitetura": "A recusa passou a usar o aviso geral que já existia, o que é a escolha certa; o ponto fraco é a nova tentativa ler o desenho da memória viva do quadro em vez do desenho guardado.",
+      "seguranca": "Lido o diff inteiro: sem mudança no servidor, rota, segredo ou dado novo no navegador; a nova tentativa e o aviso só valem para a pessoa dona do desenho.",
+      "desempenho": "Por leitura: responder a um conflito faz os três quadros relerem o exame, um por vez, e apagar pede de novo só a seção da estrutura afetada; não foi medido tempo nem memória.",
+      "qualidade": "Recusa, insistência e desistência têm estados claros; falta tratar a troca de estrutura depois da recusa e durante a conta das sementes.",
+      "testes": "2637 testes de tela e 4 da bancada passam; inverter a altura e tirar o meio voxel, em mutações separadas, fazem falhar o teste novo da bancada e os de estacao-cena.",
+      "regressoes": "A suíte completa de telas passa, incluindo Curadoria, Pintura separada e radiografia; os desvios novos dependem da propriedade quadro."
+    },
+    "achados": [
+      "BLOQUEIA: depois de uma recusa, escolher outra estrutura e clicar em 'Tentar de novo' envia o desenho errado.",
+      "BLOQUEIA: sementes em andamento numa estrutura ainda não criada vão para a outra escolhida.",
+      "Menor: desfazer o traço recusado não retira o aviso.",
+      "Menor: outra pessoa na sessão durante a insistência descarta o desenho sem aviso.",
+      "Menor: descartar com o pedido em andamento pode criar a estrutura."
+    ],
+    "quando": "2026-12-24T06:55:17+00:00"
   }
 ]
