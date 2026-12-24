@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "reabrir 20 vezes pelo caminho do relatorio, com o visualizador no meio e exame saindo antes do fim da carga, sem quadro preto e sem crescer o numero de contextos WebGL; se a placa parar, ha sempre aviso"
@@ -15,8 +15,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 696,
-  "evidencias": [],
-  "proxima_acao": "registrar parecer, 7 verificacoes, integrar; abrir tarefa para a causa quando houver os dados da placa",
+  "evidencias": [
+    "PR 696 integrado, sha fa66cf03, revisao separada aprovada, 7 verificacoes verdes"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-24T12:40:01+00:00",
@@ -42,6 +44,11 @@
       "quando": "2026-12-24T13:02:20+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "em_revisao: PR 696. Causa da parada da placa no computador do Luciano nao achada: falta GL_RENDERER e driver (chrome://gpu)"
+    },
+    {
+      "quando": "2026-12-24T17:03:04+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "concluida: integrado, nao publicado; falta repetir no computador do Luciano"
     }
   ]
 }
