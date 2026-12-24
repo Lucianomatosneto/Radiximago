@@ -16,6 +16,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { ondePendurar } from '../useConfirmacao'
 import { useFormatter, useTranslations } from 'next-intl'
 import { Box, Camera, Download, RefreshCw, X } from 'lucide-react'
 import { buscarEstrutura3d, nomeArquivo3d, type Estrutura3d as Dados3d } from '../../lib/segmentacao3d'
@@ -200,6 +201,6 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
         </aside>
       </div>
     </div>,
-    document.body
+    ondePendurar() // em tela cheia, o que fica fora dela nao aparece (RDX-127)
   )
 }

@@ -6,6 +6,7 @@
  * quadro de plano. Contas em lib/estacao/implante.ts.
  * USO EDUCACIONAL, NAO VALIDADO PARA PLANEJAMENTO CLINICO.
  */
+import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   COMPRIMENTOS_MM, DIAMETROS_MM, distanciaAoPlano, formaNoPlano, type Implante, type Vetor,
@@ -13,6 +14,7 @@ import {
 import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 import { Pilula } from './partes'
 
+const MARGEM_MAXIMA_MM = 5
 const COR_CANAL = '#fb923c'
 const COR_OK = '#2dd4bf'
 const COR_ALERTA = '#f87171'
@@ -91,6 +93,7 @@ export default function PlanejamentoImplante({ estado, mudar, colocarImplante, a
   aoMarcar: (ligar: boolean) => void
 }) {
   const t = useTranslations('Estacao.planejamento')
+  const [passou, setPassou] = useState(false)
   const comEscala = useMarcaDeEscala()
   const num = (v: number) => String(v).replace('.', ',')
   const alerta = estado.folga !== null && estado.folga.folgaMm < estado.margemMm
@@ -127,9 +130,14 @@ export default function PlanejamentoImplante({ estado, mudar, colocarImplante, a
       </div>
       <label className="flex items-center gap-2 text-slate-400">
         {t('margem')}
-        <input type="number" min={0.5} max={5} step={0.5} value={estado.margemMm} onChange={(e) => mudar({ margemMm: Math.min(5, Math.max(0.5, Number(e.target.value) || 0.5)) })}
+        <input type="number" min={0.5} max={MARGEM_MAXIMA_MM} step={0.5} value={estado.margemMm} onChange={(e) => {
+            const mm = Number(e.target.value)
+            setPassou(mm > MARGEM_MAXIMA_MM)
+            mudar({ margemMm: Math.min(MARGEM_MAXIMA_MM, Math.max(0.5, mm || 0.5)) })
+          }}
           className="w-16 rounded-lg border border-white/10 bg-black/35 px-2 py-1 font-mono text-slate-100" />
       </label>
+      <p role="status" className={`text-[11px] ${passou ? 'text-amber-200' : 'text-slate-400'}`}>{t(passou ? 'margemPassou' : 'margemLimite', { max: num(MARGEM_MAXIMA_MM) })}</p>
       {estado.implante && (
         <p role={alerta ? 'alert' : 'status'} className={`rounded-lg px-2 py-1.5 font-mono text-[11px] ${alerta ? 'border border-red-400/50 bg-red-500/15 text-red-200' : 'text-brand-300'}`}>
           {estado.folga === null

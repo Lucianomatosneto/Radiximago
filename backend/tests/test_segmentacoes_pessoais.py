@@ -18,6 +18,7 @@ from sqlalchemy import text
 from app.core.database import SessionLocal
 from app.modules.audit_logs import AuditLog
 from app.modules.curations import StatusCuradoria
+from app.modules.segmentacoes import pixels_pintados
 from app.modules.segmentacoes_pessoais import SegmentacaoPessoal
 from app.modules.users import UserRole
 from tests.conftest import cabecalho_auth, obter_token
@@ -43,6 +44,8 @@ def test_qualquer_perfil_pinta_para_si(client, db, criar_usuario, criar_ficha):
     # listar devolve a minha; a camada OFICIAL (curadoria) segue vazia
     lst = client.get(f"/segmentacoes-pessoais/ficha/{ficha.id}", headers=h).json()
     assert len(lst["itens"]) == 1 and lst["itens"][0]["pessoal"] is True
+    # RDX-123: a tela distingue a estrutura vazia da pintada
+    assert lst["itens"][0]["pixels"] == pixels_pintados(s.mascara) > 0
     oficial = client.get(f"/segmentacoes/ficha/{ficha.id}", headers=h).json()
     assert oficial["itens"] == []
     db.query(SegmentacaoPessoal).filter(SegmentacaoPessoal.id == j["id"]).delete()

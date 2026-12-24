@@ -86,7 +86,7 @@ export default function EstruturasNo3d({
   useEffect(() => {
     let vivo = true
     listarSegmentacoes(curationId)
-      .then((segs) => vivo && setGrupos(agruparPorEstrutura(segs)))
+      .then((segs) => vivo && setGrupos(agruparPorEstrutura(segs).filter((g) => g.cortes > 0))) // vazia nao tem 3D (RDX-123)
       .catch(() => vivo && setGrupos([]))
     return () => {
       vivo = false

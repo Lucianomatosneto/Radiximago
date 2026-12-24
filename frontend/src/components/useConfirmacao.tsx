@@ -43,7 +43,7 @@ export interface OpcoesConfirmacao {
 }
 
 /** Dentro do elemento em tela cheia; sem tela cheia - ou com a PAGINA INTEIRA em tela cheia (Curadoria) - no fim da pagina. */
-function ondePendurar(): HTMLElement {
+export function ondePendurar(): HTMLElement {
   const cheia = document.fullscreenElement as HTMLElement | null
   return cheia && cheia !== document.documentElement ? cheia : document.body
 }

@@ -80,6 +80,7 @@ def _saida(s: SegmentacaoPessoal, ficha_id: int | None = None) -> dict:
         "largura": s.largura,
         "altura": s.altura,
         "mascara": mascara_para_exibir(s.mascara),
+        "pixels": pixels_pintados(s.mascara),  # 0 = criada e nunca pintada, ou toda apagada
         "plano": s.plano,
         "corte": s.corte,
         "limiar_min": s.limiar_min,

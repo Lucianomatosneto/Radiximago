@@ -788,7 +788,8 @@ function PintorSegmentacaoImpl({
 
   async function acompanhar(id: number, envio: Promise<Segmentacao>) {
     try {
-      await envio
+      const { pixels } = await envio
+      if (pixels !== undefined) setTodasTc((lista) => (lista.some((s) => s.id === id && s.pixels !== pixels) ? lista.map((s) => (s.id === id ? { ...s, pixels } : s)) : lista))
     } catch (e) {
       // 409 = mudou no servidor: o exame e conferido de novo (ouvirMudouNoServidor)
       if ((e as { status?: number }).status === 409) return
@@ -2072,7 +2073,7 @@ function PintorSegmentacaoImpl({
                   <li key={g.chave} className="flex items-center gap-1.5 rounded-lg border border-base-border px-1.5 py-1">
                     <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: g.cor }} aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate text-ink" title={g.nome}>
-                      {g.nome} <span className="text-slate-500">· {t('tres.nCortes', { total: g.cortes })}</span>
+                      {g.nome} <span className="text-slate-500">· {g.cortes ? t('tres.nCortes', { total: g.cortes }) : t('tres.vazia')}</span>
                     </span>
                     {!nesteCorte && (
                       <button

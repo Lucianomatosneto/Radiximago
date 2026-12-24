@@ -105,6 +105,12 @@ describe('lib/segmentacao3d', () => {
     expect(chaveDaEstrutura('  Dente 36 ')).toBe('dente 36')
   })
 
+  it('RDX-123: conta so os cortes com pintura; estrutura vazia fica com zero', () => {
+    const base = { dente: null, cor: '#111111', plano: 'axial' as const }
+    const g = agruparPorEstrutura([{ ...base, nome: 'Canal', pixels: 0 }, { ...base, nome: 'Dente', pixels: 0 }, { ...base, nome: 'Dente', pixels: 12 }, { ...base, nome: 'Dente' }])
+    expect(g.map((x) => [x.nome, x.cortes])).toEqual([['Canal', 0], ['Dente', 2]]) // sem a contagem (servidor antigo), vale como pintada
+  })
+
   it('nome de arquivo sem acento nem simbolo', () => {
     expect(nomeArquivo3d('Lesão periapical #2', 7, 'stl')).toBe('radix-imago-ficha-7-lesao-periapical-2-3d.stl')
     expect(nomeArquivo3d('***', 7, 'png')).toBe('radix-imago-ficha-7-estrutura-3d.png')
