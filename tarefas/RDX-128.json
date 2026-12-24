@@ -1,0 +1,27 @@
+{
+  "id": "RDX-128",
+  "titulo": "Panoramica com canal: orientacao no arquivo, e teste com marca fora do centro",
+  "descricao": "Achados menores da revisao do PR 711.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "serie com canal leva PatientOrientation; teste com marca so de um lado, nos dois sentidos da curva"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-24T19:39:18+00:00",
+      "quem": "Rodada Radix 2026-12-24 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
