@@ -5,18 +5,18 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "o aviso tem como fechar e some sozinho, sem cobrir a imagem"
   ],
   "responsavel": "Rodada Radix 2026-12-24 21h",
-  "reservada_em": "2026-12-25T06:01:30+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 720,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "revisao separada e integracao",
   "historico": [
     {
       "quando": "2026-12-24T12:40:19+00:00",
@@ -32,6 +32,11 @@
       "quando": "2026-12-25T06:01:30+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-25T06:12:33+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "em_testes: PR aberto; tela e motor real testados"
     }
   ]
 }
