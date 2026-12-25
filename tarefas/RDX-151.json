@@ -1,0 +1,27 @@
+{
+  "id": "RDX-151",
+  "titulo": "Melhores momentos e duas series geradas: mm sem a marca 'nao calibrado'",
+  "descricao": "Achados da revisao do PR 730, ja existentes. (1) O momento guarda posicao_mm na escala da hora e nao registra qual era; trocada a calibracao, sai na prancha sem marca. (2) GET /calibracao/serie/{uid} responde 404 para os cortes transversais da panoramica da pasta e para as series do canal mandibular; se abertas, os mm saem sem marca. Ver tambem RDX-070 e RDX-148.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Momento feito em outra escala sai marcado; as series geradas citadas respondem a situacao da escala; testes que falham sem a correcao"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-25T18:03:51+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
