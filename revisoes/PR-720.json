@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 720,
+    "sha": "99db4e4f91d6cadbd7a8ffde33e48bc6693f1054",
+    "autor": "Rodada Radix 2026-12-24 21h",
+    "revisor": "Agente revisor separado (PR 720)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Tem botao e nao cobre os quadros, mas nao some sozinho quando nasce embaixo do mouse parado.",
+      "arquitetura": "Adequada; reaproveita ondePendurar.",
+      "seguranca": "Sem efeito.",
+      "desempenho": "Sem impacto relevante.",
+      "qualidade": "Clara; a pausa mistura mouse e foco.",
+      "testes": "Falham sem a correcao; nao cobrem o aviso sob o mouse.",
+      "regressoes": "249 testes passaram; na Curadoria, fechar tira o foco dos atalhos ate o proximo clique."
+    },
+    "achados": [
+      "ALTO: em 1278 e 1024 o aviso nasce sobre o botao clicado e fica na tela sem prazo",
+      "MENOR: mouse e foco dividem o mesmo estado",
+      "MENOR: Estacao embutida na Curadoria: atalhos param ate o proximo clique",
+      "MENOR: leitor de tela nas imagens selecionadas"
+    ],
+    "quando": "2026-12-25T06:45:07+00:00"
+  }
+]
