@@ -1,0 +1,27 @@
+{
+  "id": "RDX-150",
+  "titulo": "Imagem 2D sem tamanho de pixel: regua feita antes de calibrar sai do lugar (regressao do PR 727)",
+  "descricao": "acertarReguas (lib/estacao/motor2d.ts) multiplica o ponto inteiro pelo fator, mas desde o PR 727 a posicao do corte nao e multiplicada quando o arquivo nao traz PixelSpacing. So com ImagePositionPatient diferente de zero. O comprimento continua certo. Achado da revisao do PR 729.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Regua e angulo continuam no mesmo ponto da imagem depois de calibrar, com e sem PixelSpacing e origem diferente de zero; teste que falha sem a correcao"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-25T17:50:19+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
