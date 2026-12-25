@@ -5152,7 +5152,14 @@
     "imagemPerdida": {
       "texto": "La tarjeta de video dejó de dibujar y la imagen desapareció. Las medidas se conservan; el canal, el implante y la curva de la arcada deben rehacerse.",
       "botao": "Recargar imagen",
-      "voltaSozinha": "La tarjeta de video dejó de dibujar y la imagen desapareció. Vuelve sola cuando el navegador lo permita, en unos 2 minutos como máximo. Las medidas siguen guardadas."
+      "voltaSozinha": "La tarjeta de video dejó de dibujar y la imagen desapareció. Vuelve sola si el navegador lo permite. Las medidas siguen guardadas.",
+      "demorou": "El navegador sigue sin dibujar imágenes. Recargue la página. Si no se resuelve, cierre todas las ventanas del navegador y ábralo de nuevo. Las medidas se conservan; el canal, el implante y la curva de la arcada deben rehacerse.",
+      "semWebgl": "El navegador apagó la parte que dibuja las imágenes (WebGL). Cierre todas las ventanas del navegador, ábralo de nuevo y vuelva al examen. Si continúa, reinicie la computadora.",
+      "recarregarPagina": "Recargar la página",
+      "copiar": "Copiar diagnóstico",
+      "copiado": "Copiado. Péguelo en su mensaje al soporte.",
+      "semDadoPessoal": "No incluye nombre, cuenta ni número de examen.",
+      "copiarAMao": "No se pudo copiar automáticamente. Seleccione el texto y cópielo."
     },
     "modos": {
       "rotulo": "Modos de trabajo",

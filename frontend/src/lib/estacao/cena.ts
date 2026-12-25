@@ -16,7 +16,8 @@
  *  - RODA: passa os cortes; Ctrl + roda: zoom.
  * No 3D: esquerdo gira, meio move, direito e roda dao zoom.
  */
-import { core, tools, devolverMotor, iniciarMotor, pedirMotor, semAreaDeDesenho, soltarImagem3d, tempoDoDesenho, FERRAMENTAS, type NomeFerramenta } from './motor'
+import { anotarPasso } from './diagnosticoPlaca'
+import { core, tools, conhecerPlaca, devolverMotor, iniciarMotor, pedirMotor, semAreaDeDesenho, soltarImagem3d, tempoDoDesenho, FERRAMENTAS, type NomeFerramenta } from './motor'
 import { carregarSerie } from './dados'
 import { buscarEscala, type Calibracao } from './calibracao'
 import type { Cursor3d } from '../tomografia'
@@ -305,6 +306,7 @@ export class Cena {
     // o 1o quadro mostra os cortes como foram gravados ("plano da serie")
     const nativo = cortesInclinados(ids[0])
     this.estadoVolume = { ...this.estadoVolume, nativo, semEscalaFisica: !temPixelSpacing(ids[0]), calibracao, escalaConfirmada: confirmada, pixelArquivoMm }
+    anotarPasso(`Estacao aberta, ${ids.length} cortes`)
     this.volumeId = `cornerstoneStreamingImageVolume:radix-${serie}`
     const volume = await core.volumeLoader.createAndCacheVolume(this.volumeId, { imageIds: ids })
     if (this.fechada) return
@@ -372,6 +374,7 @@ export class Cena {
 
   /** fecha de vez: o que ainda estiver carregando para no meio */
   fechar() {
+    if (this.motor) anotarPasso('Estacao fechada')
     this.fechada = true
     this.desmontar()
   }
@@ -389,6 +392,11 @@ export class Cena {
     this.pararMarcar = null
     this.desligar.forEach((f) => f())
     this.desligar = []
+    // RDX-132: destruir o grupo nao desliga as ferramentas. A Linhas continuava escutando os
+    // quadros, e o volume posto neles ao reabrir dava erro (viewportsInfo)
+    for (const [grupo, ferramenta] of [[this.grupoPlanos, 'linhas'], [this.grupo3d, 'girar3d']] as const) {
+      try { tools.ToolGroupManager.getToolGroup(grupo)?.setToolDisabled(FERRAMENTAS[ferramenta]) } catch { /* ja desligada */ }
+    }
     try { tools.ToolGroupManager.destroyToolGroup(this.grupoPlanos) } catch { /* nao havia */ }
     try { tools.ToolGroupManager.destroyToolGroup(this.grupo3d) } catch { /* nao havia */ }
     const volume = core.cache.getVolume(this.volumeId) as unknown as { cancelLoading?: () => void; loadStatus?: { loading?: boolean } } | undefined
@@ -1994,7 +2002,9 @@ export class Cena {
   /** RDX-103: o navegador nao esta deixando desenhar, e ninguem avisa: os quadros ficariam pretos */
   private conferirArea() {
     // a placa parou durante a carga: ja foi avisado, e nao e o caso de reabrir sozinha
-    if (this.motor && !this.fechada && !this.placaParou && semAreaDeDesenho(this.motor)) this.ouvintes.aoPerderImagem?.('recusou')
+    if (!this.motor || this.fechada || this.placaParou) return
+    if (semAreaDeDesenho(this.motor)) { anotarPasso('o navegador recusou a area de desenho'); this.ouvintes.aoPerderImagem?.('recusou') }
+    else conhecerPlaca(this.motor)
   }
 
   private async volumePronto() {
@@ -2046,6 +2056,7 @@ export class Cena {
     }
     if (this.fechada) return
     this.tresDPronto = true
+    anotarPasso('volume completo, 3D montado')
     this.vp('tresD')?.setProperties({ preset: 'CT-Bone' })
     this.aplicar3d()
     this.refinar3d()

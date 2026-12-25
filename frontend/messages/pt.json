@@ -5152,7 +5152,14 @@
     "imagemPerdida": {
       "texto": "A placa de vídeo parou de desenhar e a imagem sumiu. As medidas continuam guardadas; canal, implante e curva da arcada precisam ser refeitos.",
       "botao": "Recarregar imagem",
-      "voltaSozinha": "A placa de vídeo parou de desenhar e a imagem sumiu. Ela volta sozinha quando o navegador liberar, em até uns 2 minutos. As medidas continuam guardadas."
+      "voltaSozinha": "A placa de vídeo parou de desenhar e a imagem sumiu. Ela volta sozinha se o navegador liberar. As medidas continuam guardadas.",
+      "demorou": "O navegador continua sem desenhar imagens. Recarregue a página. Se não resolver, feche todas as janelas do navegador e abra de novo. As medidas continuam guardadas; canal, implante e curva da arcada precisam ser refeitos.",
+      "semWebgl": "O navegador desligou a parte que desenha as imagens (WebGL). Feche todas as janelas do navegador, abra de novo e volte ao exame. Se continuar, reinicie o computador.",
+      "recarregarPagina": "Recarregar a página",
+      "copiar": "Copiar diagnóstico",
+      "copiado": "Copiado. Cole na conversa com o suporte.",
+      "semDadoPessoal": "Não leva nome, conta nem número de exame.",
+      "copiarAMao": "Não foi possível copiar sozinho. Selecione o texto e copie."
     },
     "modos": {
       "rotulo": "Modos de trabalho",

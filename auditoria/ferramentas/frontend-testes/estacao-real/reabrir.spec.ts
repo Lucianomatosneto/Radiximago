@@ -232,7 +232,10 @@ const clicar = async (page: Page, plano: string, x: number, y: number) => {
 const medidas = (page: Page) => page.getByRole('textbox', { name: /^Nome da medida/ })
 const painelMedidas = (page: Page) => page.getByRole('group', { name: 'Funções do painel' }).getByRole('button', { name: 'Medidas' }).click()
 
-test('a placa de vídeo para: avisa, e "Recarregar imagem" traz a imagem e as medidas', async ({ page }) => {
+test('a placa de vídeo para: avisa, e "Recarregar imagem" traz a imagem e as medidas', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const erros: string[] = []
+  page.on('pageerror', (e) => erros.push(e.message))
   await anotarAreas(page)
   await abrir(page)
   await painelMedidas(page)
@@ -241,10 +244,17 @@ test('a placa de vídeo para: avisa, e "Recarregar imagem" traz a imagem e as me
   await clicar(page, 'axial', 0.6, 0.3)
   await expect(medidas(page)).toHaveCount(1)
   await page.evaluate(() => (window as unknown as { areas: WebGL2RenderingContext[] }).areas.forEach((c) => c.getExtension('WEBGL_lose_context')?.loseContext()))
+  await page.getByRole('button', { name: 'Copiar diagnóstico' }).click()
+  const diagnostico = await page.evaluate(() => navigator.clipboard.readText())
+  expect(diagnostico).toMatch(/Placa: (ANGLE|.*SwiftShader|.*llvmpipe)/)
+  expect(diagnostico).toMatch(/a placa parou \(motor radix-estacao-1\)/)
+  expect(diagnostico).not.toContain(CALIBRADO)
+  await foto(page, 'rdx-135-aviso')
   await page.getByRole('button', { name: 'Recarregar imagem' }).click()
   await temImagem(page)
   await expect(page.getByRole('button', { name: 'Recarregar imagem' })).toHaveCount(0)
   await expect(medidas(page)).toHaveCount(1)
+  expect(erros, 'a ferramenta Linhas ficou escutando os quadros da cena fechada').toEqual([])
 })
 
 // RDX-103: depois de a placa parar de verdade, o Chrome recusa novas areas de desenho
@@ -277,6 +287,21 @@ test('o navegador recusa desenhar: avisa, e a imagem volta sozinha quando ele li
   })
   await temImagem(page) // sem clicar em nada
   await expect(page.getByRole('button', { name: 'Recarregar imagem' })).toHaveCount(0)
+})
+
+test('RDX-132: desenho desligado no navegador: a Estação explica o que fazer', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem('radix-estacao-guia-visto', '1')
+    for (const tela of [HTMLCanvasElement, window.OffscreenCanvas]) {
+      const original = tela.prototype.getContext as (...a: unknown[]) => unknown
+      tela.prototype.getContext = function (this: unknown, ...a: unknown[]) { return /webgl/.test(String(a[0])) ? null : original.apply(this, a) } as never
+    }
+  })
+  await page.goto(`/estacao?estudo=${CALIBRADO}`)
+  await expect(page.locator('[data-queda="demorou"]')).toBeVisible({ timeout: 60_000 })
+  await expect(page.locator('[data-queda]')).toContainText('feche todas as janelas do navegador')
+  await foto(page, 'rdx-132-sem-webgl')
+  await expect(page.getByRole('button', { name: 'Recarregar a página' })).toBeVisible()
 })
 
 test('desfazer com a seta pela metade tira só a seta, e medir continua funcionando', async ({ page }) => {
