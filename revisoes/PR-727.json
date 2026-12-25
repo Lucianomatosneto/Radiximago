@@ -27,5 +27,29 @@
       "NÃO VERIFICADO: suíte inteira do servidor, exame real, Orthanc real, planos oblíquos no motor real, e as cópias (recorte, subtração, extração) de ponta a ponta sem PixelSpacing; destas só gravar_na_escala foi testada."
     ],
     "quando": "2026-12-25T15:16:21+00:00"
+  },
+  {
+    "pr": 727,
+    "sha": "aeb5e4cc355f0958eb68a826022bb1d31357960e",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 727)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atendido: no motor real, o exame sem PixelSpacing abre, mede distância e área em px e px² na mesma altura (806,6 px², contra 201,7 mm² no mesmo desenho com 0,5 mm), e diz 'sem escala: calibre o exame' quando a medida muda de altura. O que resta em mm leva 'não calibrado', mesmo com confirmada=null.",
+      "arquitetura": "Escala.calibrada em fonte.py separa 'existe calibração' de 'qual é o fator'; semComoMedir reaproveita volumeAberto() e a direção de empilhamento do volume. O servidor e a Estação seguem a mesma regra: sem pixel no arquivo, a calibração não multiplica a distância entre cortes.",
+      "seguranca": "O diff contra redesign-ui não toca rotas, permissões, segredos nem anonimização; o original não é regravado, e só as cópias recebem PixelSpacing.",
+      "desempenho": "Nenhuma consulta ou leitura de corte a mais por geometria; semComoMedir sai na primeira linha quando o exame tem escala e, sem escala, só percorre os pontos da medida.",
+      "qualidade": "Os dois erros do parecer anterior foram corrigidos na causa, e README, LEIA-ME e texto do PR agora dizem o que ainda aparece em mm. Resta o perfil de densidade de linha plana em mm, descrito nos achados.",
+      "testes": "Executados: vitest inteiro com 2803 testes, tsc sem erro, 728 testes de servidor dos arquivos ligados ao tema (1 pulado), e no motor real escala, calibracao-guiada e medidas-guardadas (17) mais 7 ensaios do revisor. Das 14 mutações, 13 derrubam teste, inclusive a volta dos dois defeitos; sobrevive no vitest só retirar emVolume=true da cena, caminho que a bancada RDX-057 percorre.",
+      "regressoes": "Arquivo calibrado com o próprio valor e conferido volta a calibrado=True, com teste. Exame com PixelSpacing mantém mm e marca no motor real, o ângulo voltou a '90.0 °' (visto no teste de tela), e pilha2d.ts e motor2d.ts não mudaram; a bancada da radiografia passou."
+    },
+    "achados": [
+      "MÉDIO, não impede - perfil de densidade de linha plana sem escala: a mesma linha aparece como '33,24 px' na medida e 'Densidade ao longo de 33,2 mm (não calibrado)' e 'Acima de 700 HU: 20,7 mm' no gráfico. O valor real do exame sintético é 16,6 mm. A marca cumpre o critério da tarefa, mas a tela se contradiz e a regra 8.1 do projeto pede não apresentar medida física sem calibração. Recomendo mostrar px em PerfilDensidade.tsx quando semEscalaFisica, neste PR ou em tarefa própria.",
+      "MENOR - barra de escala ('5 cm'), voxel ('0,50 mm', que é só a distância entre cortes) e cursor também seguem em mm provisório, com marca. Está documentado; o ideal é tratá-los junto com o perfil.",
+      "MENOR, por leitura - reconstrução gerada antes de calibrar grava 1 mm por pixel no arquivo. Se a origem for depois calibrada e conferida, a série antiga passa a 'não se sabe' (confirmada=null) e perde a marca, com mm errado. A regra já existia para exames com escala errada, mas o README diz que ela sai sempre marcada.",
+      "MENOR - o vitest não prova que a cena pede emVolume=true; quem percorre esse caminho é a bancada escala.spec.",
+      "NÃO VERIFICADO: exame real, Orthanc real, plano oblíquo girado à mão sem escala, e série sem escala adquirida em outra direção no motor real (só no teste simulado). A suíte inteira do servidor não foi rodada pelo revisor; no GitHub, a verificação pytest deste SHA passou."
+    ],
+    "quando": "2026-12-25T15:51:29+00:00"
   }
 ]
