@@ -1294,6 +1294,56 @@ describe('nos quadros da Estação', () => {
     expect(s.alteracoes().find((a) => a.metodo === 'POST')).toMatchObject({ corpo: { nome: 'Teste 194', plano: 'sagital' } })
   })
 
+  /** "Dente 36" vira "Teste 194", e a resposta so chega com `soltar` */
+  async function trocaLenta(resposta?: Rota) {
+    let itens = [{ ...SEG, plano: 'axial', corte: 35 }, { ...SEG, id: 9, nome: 'Osso', plano: 'axial', corte: 35 }]
+    let soltar = () => {}
+    const espera = new Promise<void>((ok) => { soltar = ok })
+    const { s } = await montarQuadros([], {
+      'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens } }),
+      'PUT /segmentacoes/ficha/1/estrutura-nome': resposta ?? (() => { itens = itens.map((i) => (i.id === 7 ? { ...i, nome: 'Teste 194' } : i)); return { corpo: { nome: 'Teste 194', ids: [7] } } }),
+    })
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      const r = await direto(url, init)
+      if (init?.method === 'PUT') await espera
+      return r
+    }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Pintar Dente 36' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar o nome de Dente 36' }))
+    const campo = screen.getByRole('textbox', { name: 'Novo nome de Dente 36' })
+    fireEvent.change(campo, { target: { value: 'Teste 194' } })
+    fireEvent.submit(campo)
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+    return { s, soltar: () => act(async () => { soltar(); await new Promise((ok) => setTimeout(ok, 100)) }) }
+  }
+
+  // achado da revisao do PR 718: a tela voltava sozinha para a estrutura renomeada
+  it.each([['aceita', undefined], ['recusa', { status: 409, corpo: { detail: 'Já existe.' } }]] as [string, Rota | undefined][])('outra estrutura escolhida durante a troca (%s): ela continua escolhida, e o traço em andamento vai para ela', async (_caso, resposta) => {
+    const { s, soltar } = await trocaLenta(resposta)
+    fireEvent.click(screen.getByRole('button', { name: 'Pintar Osso' }))
+    fireEvent.pointerDown(camadaDo('axial'), { button: 0, pointerId: 1, ...nela(50, 20) })
+    fireEvent.pointerMove(camadaDo('axial'), { pointerId: 1, ...nela(55, 20) })
+    await soltar()
+    expect(screen.getByText('Pintando: Osso')).toBeTruthy()
+    fireEvent.pointerMove(camadaDo('axial'), { pointerId: 1, ...nela(60, 20) })
+    fireEvent.pointerUp(camadaDo('axial'), { pointerId: 1 })
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(2))
+    expect(s.alteracoes()[1]).toMatchObject({ metodo: 'PATCH', caminho: '/segmentacoes-pessoais/9' })
+  })
+
+  it('usar outro quadro durante a troca: o campo, o texto e a recusa continuam à vista', async () => {
+    const { soltar } = await trocaLenta({ status: 409, corpo: { detail: 'Já existe.' } })
+    fireEvent.click(screen.getByText('usar o sagital'))
+    const campo = () => screen.getByRole('textbox', { name: 'Novo nome de Dente 36' }) as HTMLInputElement
+    expect(campo().value).toBe('Teste 194')
+    expect(campo().readOnly).toBe(true)
+    await soltar()
+    expect(screen.getByText('Já existe.')).toBeTruthy()
+    expect(campo().readOnly).toBe(false)
+    expect(screen.getByText('Pintando: Dente 36')).toBeTruthy()
+  })
+
   it('nome de outra estrutura: o servidor recusa, a tela explica e a escolhida continua a mesma', async () => {
     await montarQuadros([{ ...SEG, plano: 'axial', corte: 35 }], { 'PUT /segmentacoes/ficha/1/estrutura-nome': { status: 409, corpo: { detail: 'Já existe uma estrutura com esse nome neste exame. Escolha outro.' } } })
     fireEvent.click(await screen.findByRole('button', { name: 'Pintar Dente 36' }))

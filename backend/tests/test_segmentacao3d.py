@@ -16,6 +16,9 @@ Conferido:
 Dados inventados (grid pequeno, Orthanc simulado).
 """
 
+import threading
+import time
+
 import numpy as np
 import pytest
 
@@ -494,6 +497,39 @@ def test_trocar_o_nome_vale_em_todos_os_cortes_e_nao_junta_estruturas(client, db
     assert client.put(url, json={"nome": "Nao ha", "novo_nome": "X", "pessoal": pessoal}, headers=h).status_code == 404
     for ruim in ("", "   ", "x" * 61):
         assert client.put(url, json={"nome": "Outro", "novo_nome": ruim, "pessoal": pessoal}, headers=h).status_code == 422
+
+
+@pytest.mark.parametrize("pessoal", [False, True])
+def test_duas_trocas_ao_mesmo_tempo_para_o_mesmo_nome_nao_juntam_estruturas(client, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch, pessoal):
+    from app.modules import segmentacoes_router
+
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    for nome, corte in (("A", 2), ("B", 3)):
+        if pessoal:
+            _pintar_pessoal(client, h, ficha.id, nome, corte, (4, 2, 8, 6))
+        else:
+            _pintar_limiar(client, h, ficha.id, nome, "axial", corte, (4, 2, 8, 6), None, None)
+    registrar = segmentacoes_router._registrar_auditoria
+
+    def devagar(*a, **k):  # da tempo de a outra chegar a conferencia antes do commit
+        time.sleep(0.5)
+        return registrar(*a, **k)
+
+    monkeypatch.setattr(segmentacoes_router, "_registrar_auditoria", devagar)
+    juntas, status = threading.Barrier(2), []
+
+    def trocar(nome):
+        juntas.wait()
+        r = client.put(f"/segmentacoes/ficha/{ficha.id}/estrutura-nome", json={"nome": nome, "novo_nome": "C", "pessoal": pessoal}, headers=h)
+        status.append(r.status_code)
+
+    pedidos = [threading.Thread(target=trocar, args=(n,)) for n in "AB"]
+    for p in pedidos:
+        p.start()
+    for p in pedidos:
+        p.join()
+    assert sorted(status) == [200, 409]
 
 
 def test_trocar_o_nome_respeita_quem_pode_pintar(client, db, criar_usuario, criar_ficha, tomografia_simulada):

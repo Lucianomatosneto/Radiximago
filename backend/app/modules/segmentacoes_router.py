@@ -366,7 +366,7 @@ def _aviso_lacunas(fatias, grade, interpolar: bool) -> str | None:
     )
 
 
-def _linhas_pintura(db: Session, ficha: Curation, alvo: str, usuario: User, pessoal: bool):
+def _linhas_pintura(db: Session, ficha: Curation, alvo: str, usuario: User, pessoal: bool, travar: bool = False):
     """As pinturas (cortes) da estrutura `alvo` na camada escolhida:
     - pessoal=False: camada OFICIAL (curadoria), o que todos veem;
     - pessoal=True: a camada PESSOAL do próprio usuário (uso próprio).
@@ -374,7 +374,8 @@ def _linhas_pintura(db: Session, ficha: Curation, alvo: str, usuario: User, pess
     modelo = SegmentacaoPessoal if pessoal else SegmentacaoCuradoria
     da_camada = minhas_neste_exame(ficha, usuario.id) if pessoal else SegmentacaoCuradoria.curation_id == ficha.id
     q = db.query(modelo).filter(da_camada, modelo.plano.isnot(None), func.lower(func.trim(modelo.nome)) == alvo)
-    return q.order_by(modelo.id).all()
+    q = q.order_by(modelo.id)
+    return (q.with_for_update().populate_existing() if travar else q).all()
 
 
 @router.get("/ficha/{curation_id}/estrutura3d")
@@ -552,8 +553,9 @@ class NomeDaEstrutura(BaseModel):
         return v.strip()
 
 
-# separa esta fila das outras do PostgreSQL (a do lote e 8302)
-_FILA_DO_NOME = 8303
+# filas do PostgreSQL (a do login e 8301): na area pessoal, a mesma do lote de varios
+# cortes, que e por pessoa; na ficha, uma por ficha
+_FILA_DA_PESSOA, _FILA_DO_NOME = 8302, 8303
 
 
 @router.put("/ficha/{curation_id}/estrutura-nome")
@@ -574,9 +576,10 @@ def nome_da_estrutura(
     elif not _pode_ver(db, usuario, ficha):
         raise HTTPException(status_code=404, detail="Ficha não encontrada.")
     # duas trocas ao mesmo tempo para o mesmo nome passariam as duas pela conferencia
-    db.execute(text("SELECT pg_advisory_xact_lock(:fila, :ficha)"), {"fila": _FILA_DO_NOME, "ficha": ficha.id})
+    fila, dono = (_FILA_DA_PESSOA, usuario.id) if pedido.pessoal else (_FILA_DO_NOME, ficha.id)
+    db.execute(text("SELECT pg_advisory_xact_lock(:fila, :dono)"), {"fila": fila, "dono": dono})
     alvo, novo = pedido.nome.strip().lower(), pedido.novo_nome
-    linhas = _linhas_pintura(db, ficha, alvo, usuario, pedido.pessoal)
+    linhas = _linhas_pintura(db, ficha, alvo, usuario, pedido.pessoal, travar=True)
     if not linhas:
         raise HTTPException(status_code=404, detail="Estrutura não encontrada nesta tomografia.")
     if novo.lower() != alvo and _linhas_pintura(db, ficha, novo.lower(), usuario, pedido.pessoal):

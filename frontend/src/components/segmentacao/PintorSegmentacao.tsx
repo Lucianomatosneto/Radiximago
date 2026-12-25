@@ -315,8 +315,7 @@ function PintorSegmentacaoImpl({
   const [tipoNovo, setTipoNovo] = useComum(comum, 'tipoNovo', 'dente')
   const [denteNovo, setDenteNovo] = useComum(comum, 'denteNovo', dentesFicha[0] ?? '')
   const [nomeNovo, setNomeNovo] = useComum(comum, 'nomeNovo', '')
-  /** a linha com o campo de trocar o nome aberto: a chave da estrutura (tomografia) ou o id (radiografia) */
-  const [renomeando, setRenomeando] = useState<string | number | null>(null)
+  const [renomeando, setRenomeando] = useComum(comum, 'renomeando', null)
   // fora do componente (RDX-061): trocar de corte e voltar nao libera a pintura
   const aqui: LugarDaPintura = { ficha: curationId, camada: pessoal ? 'pessoal' : 'ficha', corte: corteTc && `${corteTc.plano}:${corteTc.corte}` }
   const criando = criandoEstrutura(aqui)
@@ -1520,13 +1519,13 @@ function PintorSegmentacaoImpl({
 
   /** RDX-086, radiografia: cada estrutura e uma linha so */
   async function renomearUma(s: Segmentacao, novo: string) {
-    setErro('')
+    setRenomeando({ qual: s.id, texto: novo, salvando: true })
     try {
       if (novo !== s.nome) anotarVersao(await apiSeg.alterar(s.id, { nome: novo }))
       setSegs((lista) => lista.map((x) => (x.id === s.id ? { ...x, nome: novo } : x)))
       setRenomeando(null)
     } catch (e) {
-      setErro((e as Error).message)
+      setRenomeando({ qual: s.id, texto: novo, erro: (e as Error).message })
     }
   }
 
@@ -1534,11 +1533,14 @@ function PintorSegmentacaoImpl({
    *  Enquanto isso, nenhuma estrutura fica escolhida: um traco novo nasceria com o nome antigo. */
   async function renomearNoExame(nome: string, novo: string) {
     if (novo === nome) { setRenomeando(null); return }
-    if (conflitos.length > 0) { setErro(t('pendente.escolha')); return }
-    setErro('')
+    const qual = chaveDaEstrutura(nome)
+    if (conflitos.length > 0) { setRenomeando({ qual, texto: novo, erro: t('pendente.escolha') }); return }
+    setRenomeando({ qual, texto: novo, salvando: true })
     const antes = escolhida
     const eraEla = !!antes && chaveDaEstrutura(antes.nome) === chaveDaEstrutura(nome)
     setEscolhida(null)
+    // a pessoa pode ter escolhido outra durante a espera: vale a escolha dela
+    const voltarA = (e: EstruturaEscolhida | null) => setEscolhida((atual) => (atual && chaveDaEstrutura(atual.nome) !== chaveDaEstrutura(nome) ? atual : e))
     let enviou = false
     try {
       for (const ate = Date.now() + ESPERA_DO_TRACO_MS; temPinturaACaminho(aqui); await new Promise((ok) => setTimeout(ok, 200))) {
@@ -1550,13 +1552,13 @@ function PintorSegmentacaoImpl({
       setTodasTc(comNovo)
       setSegs(comNovo)
       if (quadro) setOcultas((o) => o.map((x) => (x === chaveDaEstrutura(nome) ? chaveDaEstrutura(novo) : x)))
-      setEscolhida(eraEla ? { ...antes, nome: novo } : antes)
+      voltarA(eraEla ? { ...antes, nome: novo } : antes)
       setRenomeando(null)
     } catch (e) {
-      setErro((e as Error).message)
+      setRenomeando({ qual, texto: novo, erro: (e as Error).message })
       // sem resposta, o nome pode ter mudado no servidor: a pessoa escolhe de novo, pela lista que vem
       const recusou = ((e as { status?: number }).status ?? 500) < 500
-      if (recusou || !eraEla) setEscolhida(antes)
+      if (recusou || !eraEla) voltarA(antes)
       if (recusou) enviou = false
     } finally {
       if (enviou) conferirExameDeNovo() // os outros quadros tambem
@@ -2132,9 +2134,9 @@ function PintorSegmentacaoImpl({
               {gruposTc.map((g) => {
                 // nos quadros, escolher aqui vale para os tres planos
                 const nesteCorte = quadro ? !!escolhida && chaveDaEstrutura(escolhida.nome) === g.chave : (nasceNoTraco && !!escolhida && chaveDaEstrutura(escolhida.nome) === g.chave) || segs.some((s) => chaveDaEstrutura(s.nome) === g.chave)
-                if (renomeando === g.chave) return (
+                if (renomeando?.qual === g.chave) return (
                   <li key={g.chave} className="rounded-lg border border-brand px-1.5 py-1">
-                    <TrocarNome nome={g.nome} aoSalvar={(novo) => renomearNoExame(g.nome, novo)} aoCancelar={() => setRenomeando(null)} />
+                    <TrocarNome nome={g.nome} troca={renomeando} aoMudar={setRenomeando} aoSalvar={(novo) => renomearNoExame(g.nome, novo)} />
                   </li>
                 )
                 return (
@@ -2145,7 +2147,7 @@ function PintorSegmentacaoImpl({
                     </span>
                     <button
                       type="button"
-                      onClick={() => setRenomeando(g.chave)}
+                      onClick={() => setRenomeando({ qual: g.chave, texto: g.nome })}
                       title={t('nome.trocar', { nome: g.nome })}
                       aria-label={t('nome.trocar', { nome: g.nome })}
                       className="text-slate-500 hover:text-ink"
@@ -2259,9 +2261,9 @@ function PintorSegmentacaoImpl({
             <p className="text-slate-500">{t('nenhuma')}</p>
           ) : (
             <ul className="space-y-1">
-              {listadas.map((s, i) => renomeando === s.id ? (
+              {listadas.map((s, i) => renomeando?.qual === s.id ? (
                 <li key={s.id} className="rounded-lg border border-brand px-1.5 py-1">
-                  <TrocarNome nome={s.nome} aoSalvar={(novo) => renomearUma(s, novo)} aoCancelar={() => setRenomeando(null)} />
+                  <TrocarNome nome={s.nome} troca={renomeando} aoMudar={setRenomeando} aoSalvar={(novo) => renomearUma(s, novo)} />
                 </li>
               ) : (
                 <li
@@ -2285,7 +2287,7 @@ function PintorSegmentacaoImpl({
                   {!planoTc && (
                     <button
                       type="button"
-                      onClick={() => setRenomeando(s.id)}
+                      onClick={() => setRenomeando({ qual: s.id, texto: s.nome })}
                       title={t('nome.trocar', { nome: s.nome })}
                       aria-label={t('nome.trocar', { nome: s.nome })}
                       className="text-slate-500 hover:text-ink"
