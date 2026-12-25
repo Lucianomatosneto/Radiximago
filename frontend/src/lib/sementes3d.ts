@@ -169,7 +169,9 @@ const PASSO = 4
  * QUANDO A CONTA VAZA PARA O OSSO (RDX-136). Osso de tom parecido com a raiz quase nao tem
  * borda, e quem chega primeiro leva: poucos pontos de fora perdiam para os de dentro. Num
  * dente de uma raiz, se a conta foi longe demais, ela e refeita com pontos de fora postos
- * no osso alem do alcance. Se nao foi, nada muda.
+ * no osso alem do alcance. Se ainda assim foi longe demais, o vazamento segue por uma lamina
+ * fina e clara como a raiz (a casca do osso, a cortical, no exame de 25/12): ai o que passou
+ * da raiz tambem vira fora. Se nao foi longe, nada muda.
  */
 const PARTE_LONGE = 0.05
 /** so vale como fora o tom parecido com o dos pontos de dentro, longe de qualquer borda:
@@ -178,41 +180,90 @@ const TOM_PARECIDO = 30
 const LONGE_DA_BORDA = 3
 /** a coroa e mais larga que a raiz: dali em diante, medindo da ponta da raiz, a regra nao age */
 const ATE_A_COROA = 0.65
-const TOM_DO_ESMALTE = 40
+/** o esmalte e mais claro que a raiz e que a casca do osso: a ponta mais clara e a coroa.
+ *  Compara o tom que so os 5% mais claros em volta de cada ponta passam */
+const MAIS_CLAROS = 0.05
+const TOM_DO_ESMALTE = 20
+/** no segundo refazer: metade da largura da raiz, com folga, em partes do comprimento marcado */
+const ALCANCE_DA_RAIZ = 0.4
+/** passou pouco: pode nem ser vazamento, e sim uma coroa larga com o ponto marcado no canto.
+ *  Se refazer custa mais que PERDA_NA_COROA da coroa, vale a conta de antes */
+const POUCO_LONGE = 0.12
+const PERDA_NA_COROA = 0.15
+/** dali em diante so ha coroa: antes, o que se perde pode ser o proprio vazamento */
+const ACIMA_DO_OSSO = 0.9
 
-/** Os voxels de osso em que por "fora"; vazio = nao vazou, ou nao da para saber. */
-function osso(tons: Uint8Array, mascara: Uint8Array, voxels: number, { caixa: c, espacamento, pontos }: Pedido3d): number[] {
+interface Regra {
+  /** voxels a por como "fora" (vazio = nao foi longe demais, ou nao da para saber) e quanto da estrutura passou */
+  fora: (r: Regiao3d, vez: number) => { fora: number[]; parte: number }
+  /** quantos voxels pintados estao na parte da coroa, sem o que foi longe demais */
+  naCoroa: (r: Regiao3d) => number
+}
+
+function regraDaRaiz(tons: Uint8Array, { caixa: c, espacamento, pontos }: Pedido3d): Regra | null {
   const alcance = alcanceDoDente(pontos, espacamento)
-  if (!alcance) return []
+  if (!alcance) return null
   const saltos = [1, c.colunas, c.colunas * c.linhas]
+  const total = [c.colunas, c.linhas, c.cortes]
   const lugar = (i: number) => ({ coluna: c.coluna + (i % c.colunas), linha: c.linha + (Math.floor(i / c.colunas) % c.linhas), corte: c.corte + Math.floor(i / saltos[2]) })
-  // longe e o que passa do alcance nas duas contas, em mm e em voxels
-  const medidas = ([[espacamento, alcance], [[1, 1, 1], alcanceEmVoxels(pontos)]] as [Mm, number][])
-    .map(([e, limite]) => ({ e, limite2: limite ** 2, trechos: ligarPontos(pontos, e) }))
-  const longe = (i: number) => { const p = lugar(i); return medidas.every(({ e, limite2, trechos }) => longeDaLinha(emMm(p, e), trechos).mm2 > limite2) }
-  let passou = 0
-  for (let i = 0; i < mascara.length; i++) if (mascara[i] && longe(i)) passou++
-  if (passou < voxels * PARTE_LONGE) return []
-
-  // de que lado esta a coroa: na ponta com mais esmalte em volta
-  let { a: raiz, b: coroa, comprimento } = maiorLinha(deDentro(pontos, espacamento))
-  const tomDentro = pontos.filter((p) => p.dentro).map((p) => tons[p.coluna - c.coluna + saltos[1] * (p.linha - c.linha) + saltos[2] * (p.corte - c.corte)])
-  const claro = Math.min(...tomDentro) + TOM_DO_ESMALTE
-  let [naRaiz, naCoroa] = [0, 0]
-  for (let i = 0; i < tons.length; i++) {
-    if (tons[i] < claro) continue
-    const p = emMm(lugar(i), espacamento)
-    const [r, k] = [distancia(p, raiz), distancia(p, coroa)]
-    if (r < alcance && r < k) naRaiz++
-    else if (k < alcance) naCoroa++
+  // longe e o que passa do alcance nas duas contas, em mm e em voxels. Roda milhoes de
+  // vezes: sem criar listas a cada voxel
+  const alem = (limites: [Mm, number][]) => {
+    const medidas = limites.map(([e, limite]) => ({
+      e,
+      limite2: limite ** 2,
+      trechos: ligarPontos(pontos, e).map(([a, b]) => { const v = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; return { a, v, vv: v[0] ** 2 + v[1] ** 2 + v[2] ** 2 } }),
+    }))
+    return (i: number) => {
+      const [x, y, z] = [c.coluna + (i % c.colunas), c.linha + (Math.floor(i / c.colunas) % c.linhas), c.corte + Math.floor(i / saltos[2])]
+      for (const { e, limite2, trechos } of medidas) for (const { a, v, vv } of trechos) {
+        const [wx, wy, wz] = [x * e[0] - a[0], y * e[1] - a[1], z * e[2] - a[2]]
+        const f = vv > 0 ? Math.max(0, Math.min(1, (v[0] * wx + v[1] * wy + v[2] * wz) / vv)) : 0
+        if ((wx - f * v[0]) ** 2 + (wy - f * v[1]) ** 2 + (wz - f * v[2]) ** 2 <= limite2) return false
+      }
+      return true
+    }
   }
-  if (Math.max(naRaiz, naCoroa) < 2 * Math.min(naRaiz, naCoroa)) return []
-  if (naRaiz > naCoroa) [raiz, coroa] = [coroa, raiz]
-  const antesDaCoroa = (i: number) => emMm(lugar(i), espacamento).reduce((s, v, eixo) => s + (v - raiz[eixo]) * (coroa[eixo] - raiz[eixo]), 0) < ATE_A_COROA * comprimento ** 2
+  const longe = alem([[espacamento, alcance], [[1, 1, 1], alcanceEmVoxels(pontos)]])
+  const linha = maiorLinha(deDentro(pontos, espacamento))
+  const foraDaRaiz = alem([[espacamento, ALCANCE_DA_RAIZ * linha.comprimento], [[1, 1, 1], (ALCANCE_DA_RAIZ / ALCANCE_DO_COMPRIMENTO) * alcanceEmVoxels(pontos)]])
+
+  /** de que lado esta a coroa: na ponta com o tom mais claro em volta */
+  const daRaizParaACoroa = (): [Mm, Mm] | null => {
+    const raio = alcance / 2
+    const maisClaro = [linha.a, linha.b].map((ponta) => {
+      const quantos = new Uint32Array(256)
+      let todos = 0
+      const [x, y, z] = [0, 1, 2].map((eixo) => {
+        const inicio = [c.coluna, c.linha, c.corte][eixo]
+        return [Math.max(0, Math.ceil((ponta[eixo] - raio) / espacamento[eixo]) - inicio), Math.min(total[eixo] - 1, Math.floor((ponta[eixo] + raio) / espacamento[eixo]) - inicio)]
+      })
+      for (let k = z[0]; k <= z[1]; k++) for (let j = y[0]; j <= y[1]; j++) for (let i = x[0]; i <= x[1]; i++) {
+        const v = i + saltos[1] * j + saltos[2] * k
+        if (distancia(emMm(lugar(v), espacamento), ponta) < raio) { quantos[tons[v]]++; todos++ }
+      }
+      let [tom, sobram] = [255, todos * MAIS_CLAROS]
+      while (tom > 0 && (sobram -= quantos[tom]) > 0) tom--
+      return tom
+    })
+    if (Math.abs(maisClaro[0] - maisClaro[1]) < TOM_DO_ESMALTE) return null
+    return maisClaro[1] > maisClaro[0] ? [linha.a, linha.b] : [linha.b, linha.a]
+  }
+  let pontas: [Mm, Mm] | null | undefined
+  /** o lugar ao longo do dente e antes desta parte do comprimento? 0 = ponta da raiz, 1 = coroa */
+  const antesDe = (parte: number, i: number) => {
+    const [raiz, coroa] = pontas!
+    const [x, y, z] = [c.coluna + (i % c.colunas), c.linha + (Math.floor(i / c.colunas) % c.linhas), c.corte + Math.floor(i / saltos[2])]
+    return (x * espacamento[0] - raiz[0]) * (coroa[0] - raiz[0]) + (y * espacamento[1] - raiz[1]) * (coroa[1] - raiz[1]) + (z * espacamento[2] - raiz[2]) * (coroa[2] - raiz[2])
+      < parte * linha.comprimento ** 2
+  }
 
   const parecido = new Uint8Array(256)
-  for (const tom of tomDentro) parecido.fill(1, Math.max(0, tom - TOM_PARECIDO), Math.min(256, tom + TOM_PARECIDO + 1))
-  const total = [c.colunas, c.linhas, c.cortes]
+  for (const p of pontos) {
+    if (!p.dentro) continue
+    const tom = tons[p.coluna - c.coluna + saltos[1] * (p.linha - c.linha) + saltos[2] * (p.corte - c.corte)]
+    parecido.fill(1, Math.max(0, tom - TOM_PARECIDO), Math.min(256, tom + TOM_PARECIDO + 1))
+  }
   const semBorda = (i: number) => {
     for (let eixo = 0; eixo < 3; eixo++) {
       const onde = Math.floor(i / saltos[eixo]) % total[eixo]
@@ -223,17 +274,44 @@ function osso(tons: Uint8Array, mascara: Uint8Array, voxels: number, { caixa: c,
     }
     return true
   }
-  const fora: number[] = []
-  for (let i = 0; i < tons.length; i++) if (parecido[tons[i]] && semBorda(i) && antesDaCoroa(i) && longe(i)) fora.push(i)
-  return fora
+
+  return {
+    fora: ({ mascara, voxels }, vez) => {
+      let passou = 0
+      for (let i = 0; i < mascara.length; i++) if (mascara[i] && longe(i)) passou++
+      const parte = passou / voxels
+      const fora: number[] = []
+      if (parte < PARTE_LONGE) return { fora, parte }
+      if (pontas === undefined) pontas = daRaizParaACoroa()
+      if (!pontas) return { fora, parte }
+      for (let i = 0; i < tons.length; i++) {
+        if (!antesDe(ATE_A_COROA, i)) continue
+        if ((parecido[tons[i]] && semBorda(i) && longe(i)) || (vez > 1 && mascara[i] && foraDaRaiz(i))) fora.push(i)
+      }
+      return { fora, parte }
+    },
+    naCoroa: ({ mascara }) => {
+      let quantos = 0
+      for (let i = 0; i < mascara.length; i++) if (mascara[i] && !antesDe(ACIMA_DO_OSSO, i) && !longe(i)) quantos++
+      return quantos
+    },
+  }
 }
 
 /** Cresce a estrutura entre os pontos de dentro e os de fora. */
 export function crescer3d(pedido: Pedido3d): Regiao3d {
   const tons = paraTons(alisar(pedido.valores, pedido.caixa))
-  const regiao = crescer(tons, pedido)
-  const fora = pedido.umaRaiz ? osso(tons, regiao.mascara, regiao.voxels, pedido) : []
-  return fora.length > 0 ? crescer(tons, pedido, fora) : regiao
+  let regiao = crescer(tons, pedido)
+  const regra = pedido.umaRaiz ? regraDaRaiz(tons, pedido) : null
+  for (const vez of [1, 2]) {
+    if (!regra) break
+    const { fora, parte } = regra.fora(regiao, vez)
+    if (fora.length === 0) break
+    const nova = crescer(tons, pedido, fora)
+    if (parte < POUCO_LONGE && regra.naCoroa(nova) < (1 - PERDA_NA_COROA) * regra.naCoroa(regiao)) break
+    regiao = nova
+  }
+  return regiao
 }
 
 function crescer(tons: Uint8Array, { caixa, exame, espacamento, pontos }: Pedido3d, foraDoDente: number[] = []): Regiao3d {

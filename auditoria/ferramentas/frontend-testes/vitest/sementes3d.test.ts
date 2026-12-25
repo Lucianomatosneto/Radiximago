@@ -98,6 +98,24 @@ describe('raiz e osso de tons parecidos', () => {
     }
   }, 120_000)
 
+  // Teste do Luciano de 25/12: a tinta seguiu a casca do osso (cortical), fina e clara como a
+  // raiz. A regra nao reconhecia de que lado estava a coroa, porque a casca tambem e clara, e
+  // nao contava como osso o que e fino
+  it('raiz encostada na casca do osso, clara como ela: a pintura não segue a casca', () => {
+    for (const grao of [100, 200]) {
+      const casca = arcada(grao, { casca: true })
+      const semRegra = dice(casca, 1, pontosDoRelatorio(1), { umaRaiz: false })
+      expect(semRegra.dice, 'o exame precisa mostrar o vazamento').toBeLessThan(0.7)
+      for (const mm of [MM, 1]) for (const d of [0, 1, 2, 3]) {
+        const { dice: valor, coroa, r } = dice(casca, d, pontosDoRelatorio(d), { mm: [mm, mm, mm] })
+        expect(valor, `grão ${grao}, voxel de ${mm} mm, dente ${d + 1}`).toBeGreaterThanOrEqual(0.88) // era de 0,62 a 0,94
+        expect(coroa, `coroa do dente ${d + 1}`).toBeGreaterThanOrEqual(0.945)
+        // com o mm errado, um pouco de tinta ainda encosta no limite num dos casos: o aviso pede para conferir
+        if (mm === MM) expect(r.aviso).toBeNull()
+      }
+    }
+  }, 120_000)
+
   it('onde a conta não vaza, a regra não muda nem um ponto', () => {
     const comum = arcada(100)
     const [com, sem] = [true, false].map((umaRaiz) => {
