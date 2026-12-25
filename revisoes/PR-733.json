@@ -1,0 +1,29 @@
+[
+  {
+    "pr": 733,
+    "sha": "bbb17d4e28de6c4b2f595a55cf334693bce829d0",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 733)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Atende o caso pedido: com a raiz encostada na casca clara, o vazamento diminui (premolar com 3 pontos no eixo, Dice de 0,36 para 0,89, repetido por mim). Mas desfaz o que o PR 724 ja resolvia em dente sem esmalte e com osso denso em volta da ponta da raiz (ver achados). O exame real continua sem medida, e o PR diz isso.",
+      "arquitetura": "A mudanca fica em sementes3d.ts, em funcoes puras, e chega a tela pelo mesmo caminho (useSementes3d, trabalhador em segundo plano). Sem dependencia nova.",
+      "seguranca": "Conta feita no navegador, sem rede, dado pessoal ou permissao envolvidos. O exame e os textos sao sinteticos.",
+      "desempenho": "Medido com a maquina livre. Caixa de 1,3 milhao de voxels: de 0,9-1,2 s para 2,5-2,9 s quando ha tres contas. Caixa de 11,7 milhoes: de 12-13 s para 31-32 s, memoria de 510 para 574 MB. Roda em segundo plano e com Cancelar. O README ainda informa 9 para 16 s.",
+      "qualidade": "Codigo legivel e comentado. Quando as duas pontas tem tom parecido, a regra desiste calada (return null), mesmo onde a contagem anterior decidia certo.",
+      "testes": "27 testes de sementes3d passam; com o codigo anterior, o teste novo falha (0,616, minimo 0,88) e os outros 26 passam. tsc sem erro. Nenhum teste cobre dente sem esmalte nem ponta da raiz clara. Bancada real: os 8 testes de layouts e trilha passam; com o defeito recolocado, o da RDX-066 falha (4 momentos expostos) e os 3 da trilha falham.",
+      "regressoes": "Onde a conta nao passou do alcance, o resultado e igual ponto a ponto (10 de 10 conferidos). Regressao: nos meus casos com o dente marcado sem esmalte, casca clara e vizinhos normais, o Dice medio cai de 0,88 para 0,68, com casos de 0,91 para 0,38."
+    },
+    "achados": [
+      "ALTA, impede a integracao: dente sem esmalte (gasto, preparado) com vizinhos normais e raiz junto da casca clara. A diferenca entre as pontas fica abaixo de TOM_DO_ESMALTE (20) e a regra deixa de agir; a contagem antiga acertava o lado. Media de 18 casos: 0,878 para 0,682; com coroa de 5 mm de altura, 0,850 para 0,563; pior, 0,894 para 0,218. A tela avisa 'vazou' na maior parte dos piores casos.",
+      "ALTA, mesma causa: ponta da raiz clara. Osso denso em volta dela (tom 2400): 0,756 para 0,353 em 18 casos. Material metalico na ponta: 0,801 para 0,415 em 18 casos.",
+      "Correcao sugerida, ensaiada em copia: sem diferenca clara de tom, usar a contagem antiga. Em 12 casos por situacao, sem esmalte volta a 0,896, osso denso a 0,789 e metal na ponta a 0,804, com o mesmo ganho na casca clara. Falta incluir teste desses casos.",
+      "MEDIA: a coroa pode sumir sem aviso. Se a coroa nao tem esmalte e o osso da ponta e denso, o lado e trocado: num premolar, a parte pintada da coroa cai de 96% para 7% e o aviso 'vazou' desaparece. Com o lado certo, canino com casca de tom 1900 a 2100 perde ate 40% da coroa sem aviso, embora o Dice total melhore.",
+      "MEDIA: o texto do PR diz que so 4 ensaios pioraram. E verdade nos 240 dele, que nao tem dente sem esmalte nem ponta clara. Registrar esse limite.",
+      "BAIXA: README com tempo antigo (9 para 16 s) no trecho da caixa maxima; medi 12-13 para 31-32 s com tres contas.",
+      "BAIXA: a terceira conta muitas vezes nao muda o resultado final: 7 dos 12 casos de referencia gastam o tempo dela e terminam iguais a versao anterior.",
+      "Nao verificado: exame real, tela com a semente em 3D na bancada, computador do Luciano, suite completa."
+    ],
+    "quando": "2026-12-25T22:55:19+00:00"
+  }
+]
