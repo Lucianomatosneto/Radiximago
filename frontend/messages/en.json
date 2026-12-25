@@ -262,6 +262,7 @@
     "semConexao": "No connection to the server. Please try again.",
     "tentarDeNovo": "Try again",
     "areaImagemAltura": "CT image: arrow keys change the axial slice height",
+    "fecharAviso": "Close the notice",
     "recursoDoPlano": "This feature is part of the {plano} plan. Subscribe to the {plano} plan to use it."
   },
   "Sidebar": {
