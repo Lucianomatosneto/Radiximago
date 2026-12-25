@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "depois de Sair, os cortes nao ficam guardados no navegador; medido no Chromium, com teste"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 723,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-25T10:03:46+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_testes: PR 723; testes de tela e medida no Chromium passaram"
+    },
+    {
+      "quando": "2026-12-25T10:03:48+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_revisao: revisao separada pedida"
     }
   ]
 }
