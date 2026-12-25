@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "10 reaberturas seguidas, sem recarregar, mostram os 3 planos e o 3D na bancada, com o numero de areas WebGL criadas e perdidas medido e sem crescer",
@@ -17,7 +17,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 714,
-  "evidencias": [],
+  "evidencias": [
+    "PR 714: em 10 voltas na bancada, areas WebGL pedidas e derrubadas de 20 para 0, programas compilados de novo de cerca de 30 para 0 a 4; 65 testes de motor real; revisao reprovou a 1a versao e aprovou a final; 7 verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -44,6 +46,11 @@
       "quando": "2026-12-24T23:55:17+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "em_revisao: PR 714. Bancada inteira passou aqui (63 testes de motor real). Relatorio da v199 (RDX-135) aponta a queda ao criar a 2a Estacao e compilar de novo: e o que esta correcao elimina, mas so o teste no computador dele confirma"
+    },
+    {
+      "quando": "2026-12-25T02:14:30+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "concluida: Integrado em redesign-ui, nao publicado. NAO declarar resolvido: falta o teste do Luciano (RDX-135)"
     }
   ]
 }
