@@ -1,0 +1,28 @@
+[
+  {
+    "pr": 725,
+    "sha": "f6325c95f4d35faaacdeced53634d4e9da48c25f",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 725)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "RDX-133, RDX-138 e RDX-087 aparecem atendidas nas fotos do motor real e no codigo. RDX-137 atende em parte: com o lote gravado, desfeito ou recusado, o selo muda certo; mas, se a semente falha ja na leitura feita antes do envio (useSementes3d.tsx, enviou=false), o selo nao mostra a falha, e um erro antigo fica preso (ver achados 1 e 2).",
+      "arquitetura": "Segue o que existe: o registro do lote fica em pinturaPendente.ts, ao lado das confirmacoes, e o zoom entra como propriedade opcional de MedidasTomografia; nenhuma dependencia nova, nenhuma do OHIF.",
+      "seguranca": "So telas: nenhuma rota, permissao, dado ou segredo novo no diff. A chave do lote (ficha e camada) nao leva o usuario, ao contrario da dos tracos; sairDoSistema recarrega a pagina e limpa a memoria, entao nao achei vazamento por esse caminho.",
+      "desempenho": "Um Map com uma entrada por ficha e uma comparacao por desenho do painel; sem pedido novo ao servidor. Nada foi cronometrado.",
+      "qualidade": "Codigo curto e comentado, tsc sem erros. O comentario 'vale o que aconteceu por ultimo, o lote ou um traco' (PintorSegmentacao.tsx) e o README nao sao verdade para o 1o traco de cada corte, que e criado por POST e nao entra em ultimoSalvamento.",
+      "testes": "Executei vitest (3 arquivos, 133 testes, verdes) e 7 testes do motor real (verdes). Por mutacao, provam: lote, Desfazer recusado, texto da regua, Propagar, aviso do Segmentar, letras nas miniaturas e console. Nao provam: letras na frente das linhas (o teste passa com o codigo de antes do PR) e texto de informacoes fora das miniaturas (passa com o texto na tela).",
+      "regressoes": "LeituraTomografia usa MedidasTomografia sem zoom e fica igual (zoom=1). Na Pintura separada os avisos seguem em top-3. As letras nao recebem clique (pointer-events-none) e agora aparecem sobre a previa do corte: conferi com exame normal e de brucos, e estao certas. A regressao achada e o selo vermelho que persiste depois de um traco salvo."
+    },
+    "achados": [
+      "1 (reprova) Erro de lote preso no selo. Reproduzido: semente recusada (422), Cancelar, 1o traco novo salvo por POST: o selo continua 'Nao foi salvo.' So sai quando um traco seguinte vai por PATCH. Nos quadros, o 1o traco de cada corte e sempre POST. Pelo mesmo motivo, lote as 20:00 e 1o traco salvo as 20:30 deixam 'Salvo as 20:00'. Causa: criarComTraco nao registra a hora em confirmadas, e so ela e comparada com a do lote. Cancelar a previa tambem nao tira a falha.",
+      "2 (reprova) Falha antes do envio nao chega ao selo. Reproduzido: com a leitura das pinturas falhando ao clicar em Aceitar, o painel mostra o erro e o selo nao muda. Pelo codigo, e o caminho de quem esta sem internet, porque a leitura vem antes do envio; avisarLoteGravado so e chamado se enviou=true. O criterio da RDX-137 pede que o selo mostre a falha.",
+      "3 (reprova) segmentar-nos-quadros.spec.ts, teste RDX-138: getByText(/^Corte \\d+/) nunca encontra o texto, que na Estacao e '41/80 · 100%' (Estacao.corteDe = '{n}/{total}'). Sem o !ehMini, o texto cobre as miniaturas e o teste passa.",
+      "4 (reprova) Mesmo arquivo, conferencia da RDX-133: o teste passa inteiro com frontend/src de origin/redesign-ui, onde a letra I aparece atras da linha. Causa provavel: elementFromPoint nao devolve o desenho das linhas, que nao recebe o mouse. Conferir de outro modo, por exemplo pelos pontos da foto.",
+      "5 (menor) Sem teste: a ordem lote e traco (trocar a comparacao de horas por 'o lote sempre ganha' passa nos 133), Propagar escondido na semente em 3D, e o zoom da Pintura dentro do MarcadorTomografia (zoomPintura).",
+      "6 (menor) O aviso de quadro inclinado (PinturaNosQuadros.tsx, quadros.inclinado) continua em top-3; agora a letra do alto e os botoes ficam por cima dele.",
+      "7 (menor) Em quadro baixo, a letra de baixo cai sobre o meio da barra de escala; ja era assim, mas o fundo escuro agora tapa um pedaco dela. Os numeros e as pontas da barra continuam visiveis."
+    ],
+    "quando": "2026-12-25T13:38:03+00:00"
+  }
+]
