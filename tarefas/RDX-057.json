@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "a tomografia sem escala abre e as medidas aparecem como nao calibradas, com teste"
@@ -62,6 +62,11 @@
       "quando": "2026-12-25T15:25:28+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_testes: corrigido em aeb5e4cc; falta suite completa e nova revisao do PR 727"
+    },
+    {
+      "quando": "2026-12-25T15:25:31+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_revisao: nova revisao pedida em aeb5e4cc"
     }
   ]
 }
