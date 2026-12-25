@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "o traco desfeito some em ate 1 s"
@@ -37,6 +37,11 @@
       "quando": "2026-12-25T07:07:37+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "em_testes: PR aberto"
+    },
+    {
+      "quando": "2026-12-25T07:07:40+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "em_revisao: PR aberto"
     }
   ]
 }
