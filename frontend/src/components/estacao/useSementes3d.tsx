@@ -15,7 +15,7 @@ import type { Cena, Plano2d } from '../../lib/estacao/cena'
 import { codificar, decodificarOuNulo } from '../../lib/mascaraPng'
 import { ehBorda } from '../../lib/pinturaAlgoritmos'
 import { useComum, type Comum, type EstruturaEscolhida, type Sementes3d } from '../../lib/pinturaNoQuadro'
-import { avisarLoteGravado, segurarSaida, temPinturaACaminho } from '../../lib/pinturaPendente'
+import { avisarLoteGravado, avisarLoteNaoEnviado, segurarSaida, temPinturaACaminho } from '../../lib/pinturaPendente'
 import { chaveDaEstrutura } from '../../lib/segmentacao3d'
 import { desfazerVariosCortes, listarSegmentacoesPessoais, pintarVariosCortes, PRAZO_DO_LOTE_MS, tamanhoDaMascara, type CorteDoLote, type Segmentacao } from '../../lib/segmentacoes'
 import { caixaDosPontos, lugarNoPlano, noPlano, voxelDoPlano, type Ponto3d, type Regiao3d, type Tamanho3d } from '../../lib/sementes3d'
@@ -163,7 +163,7 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
       if (enviou) {
         setApagada({ chave: chaveDaEstrutura(nome) }) // a secao dela nos outros planos tambem mudou
         avisarLoteGravado({ ficha: curationId, camada: 'pessoal' }, certo)
-      }
+      } else avisarLoteNaoEnviado({ ficha: curationId, camada: 'pessoal' }) // falhou antes: sem rede, por exemplo
       soltar?.()
       setFase('livre')
     }

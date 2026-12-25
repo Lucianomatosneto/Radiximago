@@ -22,7 +22,7 @@ import {
   type TipoEstrutura,
 } from '../../lib/segmentacoes'
 import {
-  conferirExameDeNovo, conferirPendentes, contadorDeCriadas, criacaoFalhando, criarComTraco, desenhoRecusado, esquecerRecusado, contadorDeSalvas, criandoEstrutura, criarComAviso, descartarGuardada, descartarPintura, estadoDaPintura, ouvirCriacao, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, pintorAberto, gravacaoDoLote, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, ultimaConfirmada, ultimoSalvamento, vaiTentarSozinho,
+  conferirExameDeNovo, conferirPendentes, contadorDeCriadas, criacaoFalhando, criarComTraco, desenhoRecusado, esquecerRecusado, contadorDeSalvas, criandoEstrutura, criarComAviso, descartarGuardada, descartarPintura, estadoDaPintura, ouvirCriacao, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, pintorAberto, gravadaPorFora, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, ultimaConfirmada, ultimoSalvamento, vaiTentarSozinho,
   type DonoPintura, type LugarDaPintura, type PinturaGuardada,
 } from '../../lib/pinturaPendente'
 import { obterSessaoAtual } from '../../lib/sessao'
@@ -901,9 +901,10 @@ function PintorSegmentacaoImpl({
   const doExame = [...segs, ...todasTc].map((s) => ({ ...dono.current, id: s.id }))
   const estados = doExame.map(estadoDaPintura)
   const criacaoFalhou = nasceNoTraco ? criacaoFalhando(aqui) : null
-  // a semente em 3D grava muitos cortes de uma vez (RDX-137): vale o que aconteceu por ultimo, o lote ou um traco
+  // Nem tudo passa pela fila dos tracos: a semente em 3D grava muitos cortes de uma vez, e o 1o
+  // traco de um corte ja nasce gravado. Vale o que aconteceu por ultimo (RDX-137)
   const salvoEm = ultimoSalvamento(doExame)
-  const lote = [gravacaoDoLote(dono.current)].find((l) => l && l.em > (salvoEm?.getTime() ?? 0))
+  const lote = [gravadaPorFora(dono.current)].find((l) => l && l.em > (salvoEm?.getTime() ?? 0))
   const estadoDosTracos = criacaoFalhou ? 'erro' : nasceNoTraco && criando ? 'salvando' : (['erro', 'salvando'] as const).find((e) => estados.includes(e))
   const salvamento = estadoDosTracos ?? (lote ? (lote.certo ? 'salvo' : 'erro') : estados.includes('salvo') ? 'salvo' : undefined)
   // nos quadros da Estacao, o alto e da letra de orientacao e dos botoes (RDX-138)

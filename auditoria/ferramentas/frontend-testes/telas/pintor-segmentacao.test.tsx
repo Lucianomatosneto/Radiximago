@@ -1400,6 +1400,11 @@ describe('nos quadros da Estação', () => {
       expect(screen.getByRole('button', { name: /Fora \(2\)/ })).toBeTruthy()
       // os 3 pontos estao a ate 1 corte do corte aberto
       expect(document.querySelectorAll('[data-ponto-3d]').length).toBeGreaterThanOrEqual(3)
+      // RDX-087: propagar e de um corte so; com a semente no volume, nao se mistura
+      expect(screen.queryByRole('button', { name: /Propagar/ })).toBeNull()
+      clicarEm('Só neste corte')
+      expect(screen.getAllByRole('button', { name: /Propagar/ })).toHaveLength(1)
+      clicarEm('No volume (3D)')
       clicarEm('Crescer em 3D')
       expect(await screen.findByText(/^Prévia de “Dente” em 10 cortes/)).toBeTruthy()
       const naTela = pintados(previa('axial')!)
@@ -1442,6 +1447,33 @@ describe('nos quadros da Estação', () => {
         await waitFor(() => expect((screen.getByRole('button', { name: 'Aceitar' }) as HTMLButtonElement).disabled).toBe(false))
         clicarEm('Aceitar')
         await waitFor(() => expect(selo()).toMatch(/20:05$/))
+      } finally {
+        agora.mockRestore()
+      }
+    })
+
+    it('a semente falha antes de enviar (sem internet) e, depois, um traço grava: o selo mostra a falha e, então, a hora do traço', async () => {
+      await marcarESementes()
+      const original = globalThis.fetch
+      let semRede = true
+      vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => (semRede && (init?.method ?? 'GET') === 'GET' && /segmentacoes-pessoais/.test(url)
+        ? Promise.resolve(new Response(JSON.stringify({ detail: 'Sem acesso.' }), { status: 403 })) : original(url, init))))
+      const selo = () => screen.queryByRole('group', { name: 'Estado do salvamento' })?.textContent ?? ''
+      clicarEm('Crescer em 3D')
+      await screen.findByText(/^Prévia de/)
+      clicarEm('Aceitar')
+      await waitFor(() => expect(selo()).toBe('Não foi salvo.'))
+      semRede = false
+      const agora = vi.spyOn(Date, 'now').mockReturnValue(new Date(2040, 0, 1, 20, 30).getTime())
+      try {
+        fireEvent.click(within(screen.getByRole('group', { name: 'Prévia da estrutura em 3D' })).getByRole('button', { name: 'Cancelar' }))
+        clicarEm(/^Pincel/)
+        tracar('axial', [[50, 20], [55, 20]]) // o 1o traco do corte cria a estrutura ja com a pintura
+        await waitFor(() => expect(selo()).toMatch(/20:30$/))
+        // e o traco seguinte, que passa pela fila, leva o selo a hora dele
+        agora.mockReturnValue(new Date(2040, 0, 1, 20, 45).getTime())
+        tracar('axial', [[50, 24], [55, 24]])
+        await waitFor(() => expect(selo()).toMatch(/20:45$/))
       } finally {
         agora.mockRestore()
       }
