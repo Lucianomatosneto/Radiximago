@@ -23,5 +23,29 @@
       "MENOR: letras especiais (I com ponto, sigma final) respondem 404"
     ],
     "quando": "2026-12-25T04:26:31+00:00"
+  },
+  {
+    "pr": 718,
+    "sha": "0759691114429e9c13e6dcbd54ea7410a7bdbf3f",
+    "autor": "Rodada Radix 2026-12-24 21h",
+    "revisor": "Agente revisor separado (PR 718)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Criar e trocar funciona; ainda era possivel partir a estrutura em duas durante a troca.",
+      "arquitetura": "Segue o padrao existente.",
+      "seguranca": "Permissoes sem mudanca desde a versao anterior.",
+      "desempenho": "Um pedido so; a trava das linhas mudou quem falha nos pedidos simultaneos.",
+      "qualidade": "Falta impedir a escolha da estrutura em troca.",
+      "testes": "Os novos provam a correcao anterior; nenhum reescolhe a propria estrutura.",
+      "regressoes": "1866 testes do servidor e 93 da tela passaram."
+    },
+    "achados": [
+      "ALTO: a estrutura em troca ainda podia ser escolhida na lista do corte: estrutura partida em duas ou traco perdido",
+      "MEDIO: uma troca fechava o campo da outra",
+      "MEDIO: for update nao eliminou o erro 500 em pedidos simultaneos (31 em 120 com, 25 sem)",
+      "MENOR: campo antigo podia reaparecer",
+      "MENOR: foco voltava ao campo ao passar o corte"
+    ],
+    "quando": "2026-12-25T04:57:18+00:00"
   }
 ]
