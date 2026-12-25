@@ -116,12 +116,22 @@ def gravar_na_escala(ds: Dataset, escala: Escala) -> None:
     ds.DerivationDescription = f"{str(getattr(ds, 'DerivationDescription', '') or '')[:1023 - len(nota)]} {nota}".strip()
 
 
+def _conta_para_frente(passo: np.ndarray, orientacao) -> bool:
+    if abs(passo[2]) > 0.05 * float(np.linalg.norm(passo)) or not orientacao:
+        return bool(passo[2] >= 0)
+    linha, coluna = np.array(orientacao, float).reshape(2, 3)
+    return bool(np.dot(np.cross(linha, coluna), passo) >= 0)
+
+
 def de_baixo_para_cima(ids: list[str]) -> tuple[list[str], Dataset, Dataset]:
-    """Os cortes na ordem em que as telas os numeram (corte 1 = z mais baixo) e
-    os cabecalhos do primeiro e do ultimo. O Orthanc pode devolver ao contrario."""
+    """Os cortes na ordem em que as telas os numeram e os cabecalhos do primeiro e
+    do ultimo. Corte 1 = z mais baixo; na serie adquirida em coronal ou sagital, em
+    que a altura quase nao muda, vale a direcao linha x coluna da imagem (RDX-075).
+    A mesma regra da Estacao (contaParaFrente, em cena.ts). O Orthanc pode devolver
+    ao contrario."""
     primeiro, ultimo = ler_corte(ids[0], so_cabecalho=True), ler_corte(ids[-1], so_cabecalho=True)
     z0, z1 = (getattr(c, "ImagePositionPatient", None) for c in (primeiro, ultimo))
-    if z0 and z1 and float(z1[2]) < float(z0[2]):
+    if z0 and z1 and not _conta_para_frente(np.array(z1, float) - np.array(z0, float), getattr(primeiro, "ImageOrientationPatient", None)):
         return ids[::-1], ultimo, primeiro
     return ids, primeiro, ultimo
 

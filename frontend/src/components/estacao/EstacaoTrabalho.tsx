@@ -1255,7 +1255,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
       setGerErro(t('gerar.escolhaPlano'))
       return
     }
-    const marca: MarcaCorte = { plano: ativo, ...plano, corte: i?.corte ?? 0, total: i?.total ?? 0 }
+    const marca: MarcaCorte = { plano: ativo, ...plano, corte: i?.corte ?? 0, total: i?.total ?? 0, gravado: cena.current?.corteGravado(ativo) ?? null }
     const outra = tipo === 'inicio' ? marcaFim : marcaInicio
     if (outra && !mesmoPlano(marca, outra)) {
       setGerErro(t('inicioFim.planoDiferente'))
@@ -1364,8 +1364,13 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
       setGerErro(t('recorte.precisaAxial'))
       return
     }
-    const primeiro = Math.min(marcaInicio.corte, marcaFim.corte)
-    const ultimo = Math.max(marcaInicio.corte, marcaFim.corte)
+    // RDX-075: plano girado ou exame inclinado: copiar pelo numero mostrado salvava cortes que ninguem viu
+    if (marcaInicio.gravado === null || marcaFim.gravado === null) {
+      setGerErro(t('recorte.outroPlano'))
+      return
+    }
+    const primeiro = Math.min(marcaInicio.gravado, marcaFim.gravado)
+    const ultimo = Math.max(marcaInicio.gravado, marcaFim.gravado)
     const ok = await pedirConfirmacao({
       titulo: t('recorte.titulo'),
       texto: t('recorte.texto', { primeiro, ultimo, cortes: ultimo - primeiro + 1 }),

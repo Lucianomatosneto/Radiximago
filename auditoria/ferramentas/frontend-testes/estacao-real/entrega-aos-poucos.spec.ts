@@ -2,7 +2,7 @@
 // poucos, e o 3D so entra depois. Antes iam todos os cortes num desenho so. Aqui se conta
 // quantos cortes a pagina entrega em cada quadro da tela.
 import { expect, test, type Page } from '@playwright/test'
-import { CALIBRADO, foto, irParaCorte, medir, pontosClaros } from './apoio'
+import { CALIBRADO, GRANDE, foto, irParaCorte, medir, pontosClaros } from './apoio'
 
 interface Entrega { quadros: number[] }
 const contarEntregas = (page: Page) => page.addInitScript(() => {
@@ -45,4 +45,45 @@ test('RDX-135: reabrir entrega os cortes à placa em lotes, todos, e sem repetir
     expect(lotes.reduce((s, n) => s + n, 0), `lotes: ${lotes}`).toBe(80)
   }
   await foto(page, 'rdx-135-reaberta')
+})
+
+/** 3D parado: duas leituras iguais, com 1,5 s entre elas */
+const pontosDo3d = async (page: Page) => {
+  let antes = -1
+  await expect(async () => {
+    const agora = await pontosClaros(page, 'tresD')
+    const igual = agora === antes && agora > 300
+    antes = agora
+    expect(igual).toBe(true)
+  }).toPass({ timeout: 120_000, intervals: [1500] })
+  return antes
+}
+
+test('RDX-135: trocar de aba no meio da entrega não deixa o 3D com pedaços faltando', async ({ page }) => {
+  test.setTimeout(300_000)
+  await contarEntregas(page)
+  // aba escondida: o navegador nao desenha, e a pagina sabe disso
+  await page.addInitScript(() => {
+    const w = Object.assign(window, { escondida: false, mostrar: () => undefined as void })
+    const fila: FrameRequestCallback[] = []
+    const pedir = window.requestAnimationFrame.bind(window)
+    window.requestAnimationFrame = (f) => { if (!w.escondida) return pedir(f); fila.push(f); return -1 }
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => w.escondida })
+    w.mostrar = () => { w.escondida = false; fila.splice(0).forEach((f) => pedir(f)) }
+  })
+  await page.goto(`/estacao?estudo=${GRANDE}`)
+  const inteiro = await pontosDo3d(page)
+  await irPara(page, '/sugestoes')
+  await expect(page.locator('html[data-topbar][data-largura="limitada"] main')).toBeVisible({ timeout: 60_000 })
+  await page.evaluate(() => { (window as unknown as Entrega).quadros = [] })
+  await irPara(page, `/estacao?estudo=${GRANDE}`)
+  await page.waitForFunction(() => (window as unknown as Entrega).quadros.length >= 1, undefined, { polling: 5, timeout: 60_000 })
+  await page.evaluate(() => { (window as unknown as { escondida: boolean }).escondida = true })
+  await page.waitForTimeout(25_000)
+  const entregues = () => page.evaluate(() => (window as unknown as Entrega).quadros.reduce((s, n) => s + n, 0))
+  expect(await entregues(), 'a entrega terminou antes de a aba ser escondida').toBeLessThan(400)
+  await page.evaluate(() => (window as unknown as { mostrar: () => void }).mostrar())
+  await expect.poll(entregues, { timeout: 60_000 }).toBe(400)
+  expect(Math.abs((await pontosDo3d(page)) / inteiro - 1)).toBeLessThan(0.05)
+  await foto(page, 'rdx-135-aba-escondida')
 })
