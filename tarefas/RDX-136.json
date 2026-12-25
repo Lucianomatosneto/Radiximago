@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "bloqueada",
   "depende_de": [],
   "criterios": [
     "exame sintetico novo, com raiz e osso de tons de cinza parecidos, reproduz o vazamento antes da correcao; depois, a pintura fica no dente, com a coincidencia com o gabarito (Dice) medida e registrada",
@@ -18,8 +18,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 724,
-  "evidencias": [],
-  "proxima_acao": "",
+  "evidencias": [
+    "PR 724 integrado: revisao aprovada em 9eeef7ec na 3a versao, 7 verificacoes verdes; raiz e osso parecidos, em exame sintetico: Dice de 0,54-0,58 para 0,90-0,91"
+  ],
+  "proxima_acao": "depois da publicacao, Luciano repete a semente no dente 45 e informa a distancia entre cortes do exame",
   "historico": [
     {
       "quando": "2026-12-24T23:12:15+00:00",
@@ -60,6 +62,11 @@
       "quando": "2026-12-25T12:11:05+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_revisao: 2a revisao pedida"
+    },
+    {
+      "quando": "2026-12-25T13:38:45+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "bloqueada: Integrado, nao publicado. O criterio de resolvido depende do teste do Luciano no dente 45 (3 dentro e 6 fora, cortes 40, 60 e 75)"
     }
   ]
 }
