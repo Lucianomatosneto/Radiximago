@@ -433,6 +433,34 @@ def test_faixa_fica_gravada_mesmo_sem_dar_para_calcular_o_volume(client, criar_u
     assert client.get(f"/segmentacoes/ficha/{ficha.id}", headers=h).json()["itens"][0]["limiar_max"] == 2.0
 
 
+@pytest.mark.parametrize("falha", ["conexao", "resposta", "memoria"])
+def test_faixa_gravada_com_o_servidor_de_imagens_fora_nao_responde_erro(
+    client, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch, falha
+):
+    # a pessoa leria que falhou, com a faixa ja valendo para todos
+    import httpx
+
+    from app.modules.reconstrucao import fonte
+
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar_limiar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6), None, None)
+    pedido = httpx.Request("GET", "http://imagens")
+    erro = {
+        "conexao": httpx.ConnectError("fora", request=pedido),
+        "resposta": httpx.HTTPStatusError("500", request=pedido, response=httpx.Response(500, request=pedido)),
+        "memoria": MemoryError(),
+    }[falha]
+
+    def _cair(*_a, **_k):
+        raise erro
+
+    monkeypatch.setattr(fonte, "geometria", _cair)
+    r = client.put(f"/segmentacoes/ficha/{ficha.id}/estrutura-limiar", json={"nome": "Dente 36", "limiar_min": 1, "limiar_max": 2}, headers=h)
+    assert r.status_code == 200 and r.json()["volume"] is None and len(r.json()["itens"]) == 1
+    assert client.get(f"/segmentacoes/ficha/{ficha.id}", headers=h).json()["itens"][0]["limiar_max"] == 2.0
+
+
 def test_volume_tcfc_converte_limiar_de_hu_para_a_escala_do_exame(
     client, db, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch
 ):

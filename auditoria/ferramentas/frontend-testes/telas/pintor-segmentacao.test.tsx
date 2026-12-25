@@ -965,6 +965,26 @@ describe('no corte da tomografia', () => {
     expect(s.alteracoes()[1].corpo).toEqual({ nome: 'Lesão', pessoal: false, sem_limiar: true })
   })
 
+  it.each([
+    ['volume que não deu para calcular', { corpo: { itens: [{ id: 11, atualizado_em: 'v2' }], volume: null } }, null],
+    ['faixa recusada', { status: 403, corpo: { detail: 'Seu plano não inclui este recurso.' } }, 'Seu plano não inclui este recurso.'],
+  ])('densidade (HU): %s', async (_nome, resposta, erro) => {
+    const usuario = userEvent.setup()
+    servidor([NO_CORTE, OUTRO_CORTE, RX], { 'GET /reconstrucao/55/plano.png?*': { corpo: {} }, 'PUT /segmentacoes/ficha/1/estrutura-limiar': resposta })
+    montarTela(
+      <PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[]}
+        urlImagem="http://api.teste/reconstrucao/55/plano.png?plano=sagital&indice=35"
+        corteTc={{ plano: 'sagital', corte: 35 }} podeVolumetria />,
+    )
+    await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    const painel = screen.getByRole('region', { name: 'Densidade (HU)' })
+    await usuario.click(within(painel).getByRole('button', { name: 'Osso' }))
+    await usuario.click(within(painel).getByRole('button', { name: 'Aplicar ao volume' }))
+    if (erro) expect(await screen.findByText(erro)).toBeTruthy()
+    await waitFor(() => expect(within(painel).getByText('—')).toBeTruthy())
+    expect((within(painel).getByRole('button', { name: 'Aplicar ao volume' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
   it('modo paint da Estação: desenha a estrutura reprojetada (reslice) por baixo da pintura', async () => {
     // 21/12/2026: com mostrarReslice (camada pessoal), busca a secção da estrutura
     // no corte atual e sobrepõe por baixo da pintura — assim pintar num plano

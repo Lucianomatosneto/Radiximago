@@ -1567,8 +1567,10 @@ function PintorSegmentacaoImpl({
     try {
       const { itens, volume } = await aplicarFaixaNaEstrutura(curationId, nome, semFiltro ? null : { min: lmin as number, max: lmax as number }, pessoal)
       itens.forEach(anotarVersao)
+      // o servidor junta nomes que so mudam em maiusculas: vale a lista dele
+      const mudaram = new Set(itens.map((i) => i.id))
       const patch = (lista: Segmentacao[]) =>
-        lista.map((s) => (s.nome === nome ? { ...s, limiar_min: semFiltro ? null : lmin, limiar_max: semFiltro ? null : lmax } : s))
+        lista.map((s) => (mudaram.has(s.id) ? { ...s, limiar_min: semFiltro ? null : lmin, limiar_max: semFiltro ? null : lmax } : s))
       setTodasTc(patch)
       setSegs(patch)
       if (semFiltro) {

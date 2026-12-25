@@ -20,6 +20,7 @@ regra das imagens - visualizador_router.py). Toda gravacao fica na
 auditoria (acoes segmentacao_criada / _alterada / _apagada).
 """
 
+import logging
 import re
 from datetime import datetime
 from typing import Annotated, Literal, Optional
@@ -65,6 +66,7 @@ from app.modules.segmentacao3d import (
 )
 from app.modules.users import User, perfil_texto
 
+_log = logging.getLogger(__name__)
 router = APIRouter(prefix="/segmentacoes", tags=["Segmentacao (pintura de estruturas)"])
 
 COR_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -510,6 +512,7 @@ def faixa_da_estrutura(
     linhas = _linhas_pintura(db, ficha, pedido.nome.strip().lower(), usuario, pedido.pessoal)
     if not linhas:
         raise HTTPException(status_code=404, detail="Estrutura não encontrada nesta tomografia.")
+    ids = [s.id for s in linhas]
     faixa = (pedido.limiar_min, pedido.limiar_max)
     mudaram = [s for s in linhas if (s.limiar_min, s.limiar_max) != faixa]
     if mudaram:
@@ -521,10 +524,15 @@ def faixa_da_estrutura(
             f"{'removida' if pedido.sem_limiar else f'de {faixa[0]} a {faixa[1]}'} em {len(mudaram)} corte(s).",
         )
         db.commit()
-    itens = [{"id": s.id, "atualizado_em": s.atualizado_em.isoformat() if s.atualizado_em else None} for s in linhas]
+    modelo = SegmentacaoPessoal if pedido.pessoal else SegmentacaoCuradoria
+    itens = [
+        {"id": ident, "atualizado_em": quando.isoformat() if quando else None}
+        for ident, quando in db.query(modelo.id, modelo.atualizado_em).filter(modelo.id.in_(ids)).order_by(modelo.id)
+    ]
     try:
         volume = volume_da_estrutura(curation_id, pedido.nome, True, pedido.pessoal, usuario, db)
-    except HTTPException:
+    except Exception:  # a faixa ja esta gravada: responder erro diria o contrario (ex.: servidor de imagens fora)
+        _log.warning("Faixa gravada, mas o volume da estrutura nao foi calculado", exc_info=True)
         volume = None
     return {"itens": itens, "volume": volume}
 
