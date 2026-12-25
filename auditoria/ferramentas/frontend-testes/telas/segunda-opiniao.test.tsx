@@ -211,6 +211,21 @@ describe('permissao por perfil', () => {
   })
 })
 
+it('"Sair" encerra a sessao, limpa o navegador e vai ao login (RDX-143)', async () => {
+  const servidor = await abrir(rotasPadrao({ 'POST /auth/logout': { status: 200 } }))
+  await esperarFicha()
+  const original = window.location
+  const irPara = vi.fn()
+  Object.defineProperty(window, 'location', { configurable: true, value: { ...original, replace: irPara } })
+  try {
+    fireEvent.click(screen.getByRole('button', { name: 'Sair' }))
+    await waitFor(() => expect(irPara).toHaveBeenCalledWith('/login'))
+    expect(servidor.pedidos.some((p) => p.metodo === 'POST' && p.caminho === '/auth/logout')).toBe(true)
+  } finally {
+    Object.defineProperty(window, 'location', { configurable: true, value: original })
+  }
+})
+
 describe('filas', () => {
   it('filas vazias: avisos de "nada aguardando" e contadores zerados', async () => {
     await abrir(rotasPadrao({ [PENDENTES]: { corpo: { itens: [] } }, [RESPONDIDAS]: { corpo: { itens: [] } } }))

@@ -10,6 +10,7 @@
 import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ExternalLink, FileText } from 'lucide-react'
+import { limparNavegador } from '../../lib/sair'
 import TextoTermos from './TextoTermos'
 
 const API = process.env.NEXT_PUBLIC_API_URL
@@ -71,6 +72,7 @@ export default function AceiteTermosUso({ termos, onAceito }: { termos: MeusTerm
       // sem conexao: a recusa nao chega ao servidor, mas a pessoa sai do mesmo
       // jeito (os termos continuam pendentes e voltam no proximo login)
     } finally {
+      await limparNavegador() // recusar tambem encerra a sessao (RDX-143)
       window.location.href = '/login?termos=recusados'
     }
   }

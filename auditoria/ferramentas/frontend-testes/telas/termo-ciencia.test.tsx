@@ -144,6 +144,7 @@ describe('"Não aceito"', () => {
       const servidor = await abrirComTermo({ 'POST /auth/termo-ciencia/recusar': 'SEM_CONEXAO' })
       await usuario.click(screen.getByRole('button', { name: 'Não aceito' }))
       await waitFor(() => expect(servidor.pedidos.map((p) => p.caminho)).toContain('/auth/termo-ciencia/recusar'))
+      await waitFor(() => expect(servidor.pedidos.map((p) => p.caminho)).toContain('/limpar-cache.txt')) // RDX-143
       await new Promise((r) => setTimeout(r, 30))
       expect(soltos).toEqual([])
     } finally {

@@ -184,7 +184,6 @@ export default function SegundaOpiniaoPage() {
     return () => document.removeEventListener('fullscreenchange', aoMudar)
   }, [])
 
-  // "Sair": o mesmo da Topbar (esta tela ocupa a tela inteira, sem a Topbar)
   async function alternarTelaCheia() {
     try {
       if (document.fullscreenElement) await document.exitFullscreen()

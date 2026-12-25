@@ -9,14 +9,19 @@ export const LIMPAR_CACHE = '/limpar-cache.txt'
 /** limpar pode demorar com muita coisa guardada: quem sai nao fica preso por isso */
 const ESPERA_MS = 4000
 
+/** apaga o que o navegador guardou das telas. Nunca falha nem prende: ha um limite de espera */
+export async function limparNavegador(): Promise<void> {
+  const limpar = fetch(LIMPAR_CACHE, { cache: 'no-store' }).catch(() => undefined)
+  await Promise.race([limpar, new Promise((ok) => setTimeout(ok, ESPERA_MS))])
+}
+
 export async function sairDoSistema(): Promise<void> {
   try {
     await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/logout`, { method: 'POST', credentials: 'include' })
   } catch {
     // mesmo sem resposta (rede fora), volta ao login: o cookie vale so ate expirar
   }
-  const limpar = fetch(LIMPAR_CACHE, { cache: 'no-store' }).catch(() => undefined)
-  await Promise.race([limpar, new Promise((ok) => setTimeout(ok, ESPERA_MS))])
+  await limparNavegador()
   // recarrega a pagina inteira (nao so troca de tela): descarta da memoria do
   // navegador tudo o que foi carregado com o login (ASVS 14.3.1)
   window.location.replace('/login')

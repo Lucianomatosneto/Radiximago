@@ -19,6 +19,7 @@ import { useTranslations } from 'next-intl'
 import { ShieldCheck } from 'lucide-react'
 import AceiteTermosUso, { type MeusTermos } from './termos/AceiteTermosUso'
 import { avisarTermosAceitos } from '../lib/sessao'
+import { limparNavegador } from '../lib/sair'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 // telas sem login: nao ha o que perguntar
@@ -129,6 +130,7 @@ export default function TermoCiencia() {
       // sem conexao: a recusa nao chega ao servidor, mas a pessoa sai do mesmo
       // jeito (o termo continua pendente e volta no proximo login)
     } finally {
+      await limparNavegador() // recusar tambem encerra a sessao (RDX-143)
       window.location.href = '/login?termo=recusado'
     }
   }
