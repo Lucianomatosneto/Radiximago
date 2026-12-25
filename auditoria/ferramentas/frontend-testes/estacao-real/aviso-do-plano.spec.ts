@@ -21,5 +21,9 @@ for (const [width, height] of [[1278, 808], [1024, 768]]) {
     }
     await page.getByRole('button', { name: 'Fechar o aviso' }).click()
     await expect(aviso).toHaveCount(0)
+    // o aviso nasce embaixo do mouse: sem mexer nele, some sozinho
+    await page.locator('button', { hasText: 'Pintura' }).click()
+    await expect(aviso).toBeVisible()
+    await expect(aviso).toHaveCount(0, { timeout: 12_000 })
   })
 }

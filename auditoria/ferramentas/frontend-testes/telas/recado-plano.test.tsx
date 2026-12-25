@@ -33,7 +33,10 @@ it('fecha no botão, e volta ao clicar de novo no recurso', () => {
 it('some sozinho; com o mouse em cima, espera', async () => {
   fireEvent.click(screen.getByText('3D'))
   await passar(DURACAO_DO_RECADO_MS - 100)
-  fireEvent.pointerEnter(aviso()!)
+  // jsdom nao tem PointerEvent com posicao: o de mouse leva clientX
+  const mexer = (x: number) => act(() => { aviso()!.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: x, clientY: 5 })) })
+  mexer(400)
+  mexer(410)
   await passar(DURACAO_DO_RECADO_MS * 2)
   expect(aviso()).toBeTruthy()
   fireEvent.pointerLeave(aviso()!)
@@ -48,4 +51,20 @@ it('fica no alto da janela, e não dentro do painel que o abriu', () => {
   expect(screen.getByTestId('painel').contains(aviso())).toBe(false)
   expect(aviso()!.className).toMatch(/\btop-2\b/)
   expect(aviso()!.className).not.toMatch(/\bbottom-/)
+})
+
+it('nasce embaixo do mouse parado: some sozinho assim mesmo', async () => {
+  fireEvent.click(screen.getByText('3D'))
+  fireEvent.pointerEnter(aviso()!)
+  for (let i = 0; i < 2; i++) act(() => { aviso()!.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 900, clientY: 35 })) })
+  await passar(DURACAO_DO_RECADO_MS + 100)
+  expect(aviso()).toBeNull()
+})
+
+it('com o foco no botão de fechar, espera, mesmo que o mouse passe por cima', async () => {
+  fireEvent.click(screen.getByText('3D'))
+  act(() => screen.getByRole('button', { name: 'Fechar o aviso' }).focus())
+  fireEvent.pointerLeave(aviso()!)
+  await passar(DURACAO_DO_RECADO_MS * 2)
+  expect(aviso()).toBeTruthy()
 })

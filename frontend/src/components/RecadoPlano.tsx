@@ -4,7 +4,7 @@
 // Quando um recurso é de um plano que o usuário não tem, o botão aparece
 // APAGADO (sem cor) e, ao clicar, mostra uma mensagem convidando a assinar.
 // A segurança de verdade é o 403 do servidor; isto é só a experiência.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
@@ -36,21 +36,30 @@ export const DURACAO_DO_RECADO_MS = 8000
  */
 export function BannerRecadoPlano({ recado, aoFechar }: { recado: string; aoFechar: () => void }) {
   const t = useTranslations('Comum')
-  const [parado, setParado] = useState(false) // com o mouse ou o foco nele, da tempo de ler
+  // com o mouse ou o foco nele, da tempo de ler. O aviso pode nascer embaixo do mouse (o
+  // botao que o abre fica no alto): so conta o mouse que se MEXE em cima dele
+  const [comMouse, setComMouse] = useState(false)
+  const [comFoco, setComFoco] = useState(false)
+  const parado = comMouse || comFoco
+  const ondeEstava = useRef<string | null>(null)
   useEffect(() => {
     if (!recado || parado) return
     const relogio = setTimeout(aoFechar, DURACAO_DO_RECADO_MS)
     return () => clearTimeout(relogio)
   }, [recado, parado, aoFechar])
-  useEffect(() => { if (!recado) setParado(false) }, [recado])
+  useEffect(() => { if (!recado) { setComMouse(false); setComFoco(false); ondeEstava.current = null } }, [recado])
   if (!recado) return null
   return createPortal(
     <div
       role="alert"
-      onPointerEnter={() => setParado(true)}
-      onPointerLeave={() => setParado(false)}
-      onFocus={() => setParado(true)}
-      onBlur={() => setParado(false)}
+      onPointerMove={(e) => {
+        const aqui = `${e.clientX},${e.clientY}`
+        if (ondeEstava.current !== null && ondeEstava.current !== aqui) setComMouse(true)
+        ondeEstava.current = aqui
+      }}
+      onPointerLeave={() => { setComMouse(false); ondeEstava.current = null }}
+      onFocus={() => setComFoco(true)}
+      onBlur={() => setComFoco(false)}
       className="pointer-events-auto fixed inset-x-0 top-2 z-[270] mx-auto flex w-[min(36rem,calc(100vw-1rem))] items-start gap-2 rounded-lg border border-amber-400/50 bg-black/90 px-3 py-2 text-xs leading-snug text-amber-100 shadow-lg"
     >
       <p className="min-w-0 flex-1">{recado}</p>
