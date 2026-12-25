@@ -72,6 +72,7 @@ import { ALTERNAR_DESLIGADO, ALTERNAR_LIGADO, BOTAO_PRINCIPAL, BOTAO_SECUNDARIO,
 
 export type Layout = 'quatro' | 'principal' | 'tres' | 'um'
 
+const LETRA = 'pointer-events-none absolute z-10 rounded bg-black/75 px-0.5 text-[11px] font-semibold leading-tight text-slate-100'
 const PLANOS: Plano[] = ['axial', 'sagital', 'coronal', 'tresD']
 const COR: Record<Plano, string> = { axial: '#f87171', sagital: '#facc15', coronal: '#4ade80', tresD: '#38bdf8' }
 
@@ -1779,7 +1780,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
           const i = info[p]
           const l = letras[p]
           // miniatura do minimapa (A4): plano ortogonal pequeno no layout "um";
-          // some a tralha (barra de cortes, ferramentas, letras) para ficar limpa
+          // some a tralha (barra de cortes, ferramentas, informacoes) para ficar limpa
           const ehMini = layout === 'um' && !!area && p !== ativo
           return (
             <section
@@ -1901,7 +1902,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
               )}
               {/* rotulo do plano, com a cor das linhas dele (A3: ocultavel) */}
               {infoVisivel && (
-                <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5 rounded-md bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+                <div data-nome-do-plano className={`pointer-events-none absolute flex items-center rounded-md bg-black/55 font-semibold text-white backdrop-blur-sm ${ehMini ? 'left-1 top-6 gap-1 px-1 text-[9px]' : 'left-2 top-2 gap-1.5 px-2 py-0.5 text-[11px]'}`}>
                   <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: COR[p] }} />
                   {p === 'axial' && volume?.nativo ? t('planoDaSerie') : t(`plano.${p}`)}
                 </div>
@@ -1931,12 +1932,14 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                 </BotaoQuadro>
               </div>
               )}
-              {!ehMini && l && (
+              {/* na frente das linhas de referencia, com fundo: a de baixo sumia atras
+                  da linha (RDX-133). Na miniatura tambem (RDX-138) */}
+              {l && (
                 <>
-                  <span aria-hidden="true" data-letra="cima" className="pointer-events-none absolute left-1/2 top-1.5 -translate-x-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.cima}</span>
-                  <span aria-hidden="true" data-letra="baixo" className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.baixo}</span>
-                  <span aria-hidden="true" data-letra="esquerda" className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.esquerda}</span>
-                  <span aria-hidden="true" data-letra="direita" className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.direita}</span>
+                  <span aria-hidden="true" data-letra="cima" className={`left-1/2 top-1.5 -translate-x-1/2 ${LETRA}`}>{l.cima}</span>
+                  <span aria-hidden="true" data-letra="baixo" className={`bottom-1.5 left-1/2 -translate-x-1/2 ${LETRA}`}>{l.baixo}</span>
+                  <span aria-hidden="true" data-letra="esquerda" className={`left-1.5 top-1/2 -translate-y-1/2 ${LETRA}`}>{l.esquerda}</span>
+                  <span aria-hidden="true" data-letra="direita" className={`${ehMini ? 'right-1.5' : 'right-5'} top-1/2 -translate-y-1/2 ${LETRA}`}>{l.direita}</span>
                 </>
               )}
               {/* 05/12/2026 (item 4): o 3D so e montado quando o volume termina de chegar */}
@@ -1953,7 +1956,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                 </p>
               )}
               {/* corte e janela no alto (embaixo fica a regua de escala, em mm) — A3: ocultavel */}
-              {infoVisivel && i && p !== 'tresD' && (
+              {infoVisivel && !ehMini && i && p !== 'tresD' && (
                 <span className="pointer-events-none absolute left-2 top-8 rounded bg-black/45 px-1.5 py-0.5 font-mono text-[10px] leading-tight text-slate-300">
                   {t('corteDe', { n: i.corte, total: i.total })} · {Math.round(i.zoom * 100)}%
                   {i.largura !== null && <><br />{t('larguraNivel', { l: i.largura, n: i.nivel ?? '' })}</>}

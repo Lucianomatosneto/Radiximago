@@ -398,6 +398,7 @@ export default function MarcadorTomografia({
       modo={ferramenta}
       tamanho={tamanhoDoPlanoMm(geo, plano)}
       medidas={medidasDoCorte}
+      zoom={pintando ? zoomPintura : zoom}
       rotulo={rotuloMedida}
       onNova={novaMedida}
     />

@@ -555,18 +555,17 @@ export class Cena {
     const g = tools.ToolGroupManager.getToolGroup(this.grupo3d) as unknown as {
       getToolInstance?: (nome: string) => { preMouseDownCallback?: (evt: { detail: { element: HTMLDivElement } }) => unknown } | undefined
     } | undefined
-    for (const nome of [FERRAMENTAS.girar3d, FERRAMENTAS.recorte3d]) {
-      const inst = g?.getToolInstance?.(nome)
-      const original = inst?.preMouseDownCallback
-      if (!inst || typeof original !== 'function') continue
-      inst.preMouseDownCallback = (evt) => {
-        try {
-          const vp = core.getEnabledElement(evt.detail.element)?.viewport as unknown as { getDefaultActor?: () => { actor?: unknown } | undefined } | undefined
-          if (!vp?.getDefaultActor?.()?.actor) return true
-          return original.call(inst, evt)
-        } catch {
-          return true
-        }
+    // so girar entra neste grupo: perguntar pela de recorte escrevia um aviso no console (RDX-138)
+    const inst = g?.getToolInstance?.(FERRAMENTAS.girar3d)
+    const original = inst?.preMouseDownCallback
+    if (!inst || typeof original !== 'function') return
+    inst.preMouseDownCallback = (evt) => {
+      try {
+        const vp = core.getEnabledElement(evt.detail.element)?.viewport as unknown as { getDefaultActor?: () => { actor?: unknown } | undefined } | undefined
+        if (!vp?.getDefaultActor?.()?.actor) return true
+        return original.call(inst, evt)
+      } catch {
+        return true
       }
     }
   }

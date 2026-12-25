@@ -15,7 +15,7 @@ import type { Cena, Plano2d } from '../../lib/estacao/cena'
 import { codificar, decodificarOuNulo } from '../../lib/mascaraPng'
 import { ehBorda } from '../../lib/pinturaAlgoritmos'
 import { useComum, type Comum, type EstruturaEscolhida, type Sementes3d } from '../../lib/pinturaNoQuadro'
-import { avisarLoteGravado, segurarSaida, temPinturaACaminho } from '../../lib/pinturaPendente'
+import { avisarLoteGravado, avisarLoteNaoEnviado, segurarSaida, temPinturaACaminho } from '../../lib/pinturaPendente'
 import { chaveDaEstrutura } from '../../lib/segmentacao3d'
 import { desfazerVariosCortes, listarSegmentacoesPessoais, pintarVariosCortes, PRAZO_DO_LOTE_MS, tamanhoDaMascara, type CorteDoLote, type Segmentacao } from '../../lib/segmentacoes'
 import { caixaDosPontos, denteDeUmaRaiz, lugarNoPlano, noPlano, voxelDoPlano, type Ponto3d, type Regiao3d, type Tamanho3d } from '../../lib/sementes3d'
@@ -137,20 +137,24 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
   }
 
   /** o traco que ainda esta a caminho do servidor chega antes; depois, `gravar` */
-  async function comATelaParada(nome: string, gravar: (enviando: () => void) => Promise<void>) {
+  async function comATelaParada(nome: string, gravar: (enviando: () => void) => Promise<void>, desfazendo = false) {
     if (conflitos.length > 0) { setRecado({ texto: t('pendente.escolha') }); return }
     setRecado(null)
     setFase('gravando')
     let soltar: (() => void) | undefined
     let enviou = false
+    /** null = o servidor recusou, e tudo ficou como estava */
+    let certo: boolean | null = false
     try {
       for (const ate = Date.now() + ESPERA_DO_TRACO_MS; temPinturaACaminho({ ficha: curationId, camada: 'pessoal' }); await pausa(200)) {
         if (Date.now() > ate) throw new Error(t('sementes3d.tracoACaminho'))
       }
       soltar = segurarSaida()
       await gravar(() => { enviou = true })
+      certo = true
     } catch (e) {
       const duvida = enviou && semCerteza(e)
+      if (desfazendo && !duvida) certo = null // a pintura gravada continua la: o selo nao muda
       setRecado({ texto: duvida ? `${(e as Error).message} ${t('sementes3d.duvida')}` : (e as Error).message, falha: true })
     } finally {
       // Tambem na falha: a resposta pode ter se perdido depois de gravar, e pintar sobre
@@ -158,8 +162,8 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
       // quando a lista nova chegar.
       if (enviou) {
         setApagada({ chave: chaveDaEstrutura(nome) }) // a secao dela nos outros planos tambem mudou
-        avisarLoteGravado()
-      }
+        avisarLoteGravado({ ficha: curationId, camada: 'pessoal' }, certo)
+      } else if (!desfazendo) avisarLoteNaoEnviado({ ficha: curationId, camada: 'pessoal' }) // falhou antes: sem rede, por exemplo
       soltar?.()
       setFase('livre')
     }
@@ -235,7 +239,7 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
     desfezSemResposta.current = false
     setFeito(null)
     setRecado({ texto: t('sementes3d.desfeita', { nome: feito.nome }) })
-  })
+  }, true)
 
   const parado = fase !== 'livre'
   const botao = 'rounded-lg border border-base-border px-2 py-1.5 font-semibold text-ink hover:border-brand-hover disabled:opacity-40'

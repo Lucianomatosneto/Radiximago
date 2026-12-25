@@ -612,9 +612,9 @@ html[data-topbar] main {
 .quadro-estacao {
   container-type: inline-size;
 }
-@container (max-width: 285px) {
+@container (max-width: 300px) {
   .quadro-estacao [data-letra='cima'] {
-    left: 43%;
+    left: 41%;
   }
 }
 /* RDX-089: a Estacao aberta por cima de uma tela com a barra do topo tem um main

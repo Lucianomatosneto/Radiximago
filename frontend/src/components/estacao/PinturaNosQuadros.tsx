@@ -121,7 +121,7 @@ function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, a
         />
       )}
       {!encaixe && painel && (
-        <p role="status" className="pointer-events-none absolute inset-x-0 top-3 z-10 mx-auto w-fit max-w-[80%] rounded-lg bg-black/75 px-3 py-1 text-center text-xs text-white">{t('quadros.inclinado')}</p>
+        <p role="status" className="pointer-events-none absolute inset-x-0 bottom-9 z-10 mx-auto w-fit max-w-[80%] rounded-lg bg-black/75 px-3 py-1 text-center text-xs text-white">{t('quadros.inclinado')}</p>
       )}
     </div>,
     elemento,

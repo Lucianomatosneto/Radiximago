@@ -31,6 +31,7 @@ export default function MedidasTomografia({
   medidas,
   onNova,
   rotulo,
+  zoom = 1,
 }: {
   modo: FerramentaMedida | null
   tamanho: TamanhoMm
@@ -38,6 +39,8 @@ export default function MedidasTomografia({
   onNova: (m: Medida) => void
   /** texto da medida ja formatado ("75,0 mm", "90,0°") */
   rotulo: (m: Medida) => string
+  /** quanto a imagem embaixo esta ampliada: a camada cresce junto, e o texto nao pode */
+  zoom?: number
 }) {
   const [pendentes, setPendentes] = useState<Ponto[]>([])
 
@@ -96,7 +99,7 @@ export default function MedidasTomografia({
         {medidas.map((m) => linha(m.pontos, m.id))}
         {pendentes.length > 0 && linha(pendentes, 'pendente', true)}
         {[...medidas.flatMap((m) => m.pontos), ...pendentes].map((p, i) => (
-          <circle key={i} cx={p.x} cy={p.y} r={0.004} fill="#facc15" />
+          <circle key={i} cx={p.x} cy={p.y} r={0.004 / zoom} fill="#facc15" />
         ))}
       </svg>
       {medidas.map((m) => {
@@ -104,8 +107,9 @@ export default function MedidasTomografia({
         return (
           <span
             key={`r-${m.id}`}
-            className="pointer-events-none absolute -translate-y-full rounded bg-black/75 px-1 text-[11px] font-semibold text-yellow-300"
-            style={{ left: pct(ancora.x), top: pct(ancora.y) }}
+            className="pointer-events-none absolute rounded bg-black/75 px-1 text-[11px] font-semibold text-yellow-300"
+            // do mesmo tamanho na tela em qualquer zoom (RDX-087): com zoom alto, o texto cobria a imagem
+            style={{ left: pct(ancora.x), top: pct(ancora.y), transform: `translateY(-100%) scale(${1 / zoom})`, transformOrigin: 'left bottom' }}
           >
             {rotulo(m)}
           </span>
