@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "no exame sintetico com dentes vizinhos, a pintura nao passa para o dente ao lado",
@@ -15,9 +15,9 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 717,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "nova revisao e integracao do PR 717",
   "historico": [
     {
       "quando": "2026-12-23T15:28:21+00:00",
@@ -38,6 +38,11 @@
       "quando": "2026-12-25T03:17:53+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "em_testes: revisao reprovou 791490b8; corrigido com janela de 1 pixel e teste novo"
+    },
+    {
+      "quando": "2026-12-25T03:17:56+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "em_revisao: versao corrigida enviada"
     }
   ]
 }
