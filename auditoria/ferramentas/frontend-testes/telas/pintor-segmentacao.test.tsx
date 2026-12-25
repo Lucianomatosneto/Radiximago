@@ -940,7 +940,7 @@ describe('no corte da tomografia', () => {
     const usuario = userEvent.setup()
     const s = servidor([NO_CORTE, OUTRO_CORTE, RX], {
       'GET /reconstrucao/55/plano.png?*': { corpo: {} },
-      'GET /segmentacoes/ficha/1/estrutura-volume?*': { corpo: { volume_mm3: 1234.5, volume_cm3: 1.234, uso: 'ensino_pesquisa', calibrado: false } },
+      'PUT /segmentacoes/ficha/1/estrutura-limiar': { corpo: { itens: [{ id: 11, atualizado_em: 'v2' }, { id: 12, atualizado_em: 'v2' }], volume: { volume_mm3: 1234.5, volume_cm3: 1.234, uso: 'ensino_pesquisa', calibrado: false } } },
     })
     montarTela(
       <PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[]}
@@ -952,22 +952,37 @@ describe('no corte da tomografia', () => {
     // preset "Osso" preenche 300..3071
     await usuario.click(within(painel).getByRole('button', { name: 'Osso' }))
     await usuario.click(within(painel).getByRole('button', { name: 'Aplicar ao volume' }))
-    // PATCH nas DUAS linhas da estrutura "Lesão" (cortes 35 e 36)
-    await waitFor(() => {
-      const limiares = s.alteracoes().filter((p) => p.metodo === 'PATCH' && (p.corpo as { limiar_min?: number }).limiar_min !== undefined)
-      expect(limiares.map((p) => p.caminho).sort()).toEqual(['/segmentacoes/11', '/segmentacoes/12'])
-      expect(limiares[0].corpo).toMatchObject({ limiar_min: 300, limiar_max: 3071 })
-    })
+    // RDX-084: um pedido so, com a estrutura inteira; era um por corte, e cada um esperava a internet
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+    expect(s.alteracoes()[0]).toMatchObject({ metodo: 'PUT', corpo: { nome: 'Lesão', pessoal: false, limiar_min: 300, limiar_max: 3071 } })
     // o volume recalculado aparece
     // P3-01 (22/12/2026): o volume no painel é formatado pelo idioma (pt usa
     // vírgula decimal): 1,234 cm³ — não o número cru "1.234" (que em pt lê 1234).
     await waitFor(() => expect(within(painel).getByText('1,234 cm³ (não calibrado)')).toBeTruthy())
-    // "Sem filtro" grava sem_limiar nas duas linhas
+    // "Sem filtro" limpa a estrutura inteira, tambem num pedido so
     await usuario.click(within(painel).getByRole('button', { name: 'Sem filtro' }))
-    await waitFor(() => {
-      const limpos = s.alteracoes().filter((p) => p.metodo === 'PATCH' && (p.corpo as { sem_limiar?: boolean }).sem_limiar)
-      expect(limpos.map((p) => p.caminho).sort()).toEqual(['/segmentacoes/11', '/segmentacoes/12'])
-    })
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(2))
+    expect(s.alteracoes()[1].corpo).toEqual({ nome: 'Lesão', pessoal: false, sem_limiar: true })
+  })
+
+  it.each([
+    ['volume que não deu para calcular', { corpo: { itens: [{ id: 11, atualizado_em: 'v2' }], volume: null } }, null],
+    ['faixa recusada', { status: 403, corpo: { detail: 'Seu plano não inclui este recurso.' } }, 'Seu plano não inclui este recurso.'],
+  ])('densidade (HU): %s', async (_nome, resposta, erro) => {
+    const usuario = userEvent.setup()
+    servidor([NO_CORTE, OUTRO_CORTE, RX], { 'GET /reconstrucao/55/plano.png?*': { corpo: {} }, 'PUT /segmentacoes/ficha/1/estrutura-limiar': resposta })
+    montarTela(
+      <PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[]}
+        urlImagem="http://api.teste/reconstrucao/55/plano.png?plano=sagital&indice=35"
+        corteTc={{ plano: 'sagital', corte: 35 }} podeVolumetria />,
+    )
+    await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    const painel = screen.getByRole('region', { name: 'Densidade (HU)' })
+    await usuario.click(within(painel).getByRole('button', { name: 'Osso' }))
+    await usuario.click(within(painel).getByRole('button', { name: 'Aplicar ao volume' }))
+    if (erro) expect(await screen.findByText(erro)).toBeTruthy()
+    await waitFor(() => expect(within(painel).getByText('—')).toBeTruthy())
+    expect((within(painel).getByRole('button', { name: 'Aplicar ao volume' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
   it('modo paint da Estação: desenha a estrutura reprojetada (reslice) por baixo da pintura', async () => {

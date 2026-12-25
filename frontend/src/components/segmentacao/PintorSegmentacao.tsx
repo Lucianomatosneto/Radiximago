@@ -11,6 +11,7 @@ import {
   criarSegmentacao,
   listarSegmentacoes,
   alterarSegmentacaoPessoal,
+  aplicarFaixaNaEstrutura,
   apagarSegmentacaoPessoal,
   criarSegmentacaoPessoal,
   listarSegmentacoesPessoais,
@@ -26,7 +27,7 @@ import {
 } from '../../lib/pinturaPendente'
 import { obterSessaoAtual } from '../../lib/sessao'
 import { useAreasDePintura } from '../../lib/useAreasDePintura'
-import { agruparPorEstrutura, chaveDaEstrutura, buscarVolumeEstrutura, type VolumeEstrutura } from '../../lib/segmentacao3d'
+import { agruparPorEstrutura, chaveDaEstrutura, type VolumeEstrutura } from '../../lib/segmentacao3d'
 import Estrutura3d from './Estrutura3d'
 import VersoesDaPintura from './VersoesDaPintura'
 import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
@@ -816,7 +817,7 @@ function PintorSegmentacaoImpl({
     if (travado.current && pinturaNaFila(estrutura) === null) guardarPintura(estrutura, pngDaMascara(m), confirmada)
     else void acompanhar(id, salvarPintura(estrutura, pngDaMascara(m), { confirmada, versao: versoes.current.get(id) ?? null }, apiSeg.alterar))
   }
-  function anotarVersao(s: Segmentacao) {
+  function anotarVersao(s: { id: number; atualizado_em?: string | null }) {
     if (s.id && s.atualizado_em) versoes.current.set(s.id, s.atualizado_em)
   }
 
@@ -1544,13 +1545,6 @@ function PintorSegmentacaoImpl({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ativo?.nome, mostraLimiar])
 
-  async function atualizarVolume(nome: string) {
-    setVolCarregando(true)
-    const v = await buscarVolumeEstrutura(curationId, nome, pessoal).catch(() => null)
-    setVolInfo(v)
-    setVolCarregando(false)
-  }
-
   async function aplicarLimiar(semFiltro: boolean) {
     if (!ativo) return
     const nome = ativo.nome
@@ -1566,27 +1560,29 @@ function PintorSegmentacaoImpl({
         return
       }
     }
-    const alvos = todasTc.filter((s) => s.nome === nome)
     setAplicandoLimiar(true)
+    setVolCarregando(true)
     setAviso('')
     setErro('')
     try {
-      for (const s of alvos) {
-        anotarVersao(await apiSeg.alterar(s.id, semFiltro ? { sem_limiar: true } : { limiar_min: lmin as number, limiar_max: lmax as number }))
-      }
+      const { itens, volume } = await aplicarFaixaNaEstrutura(curationId, nome, semFiltro ? null : { min: lmin as number, max: lmax as number }, pessoal)
+      itens.forEach(anotarVersao)
+      // o servidor junta nomes que so mudam em maiusculas: vale a lista dele
+      const mudaram = new Set(itens.map((i) => i.id))
       const patch = (lista: Segmentacao[]) =>
-        lista.map((s) => (s.nome === nome ? { ...s, limiar_min: semFiltro ? null : lmin, limiar_max: semFiltro ? null : lmax } : s))
+        lista.map((s) => (mudaram.has(s.id) ? { ...s, limiar_min: semFiltro ? null : lmin, limiar_max: semFiltro ? null : lmax } : s))
       setTodasTc(patch)
       setSegs(patch)
       if (semFiltro) {
         setLimMin('')
         setLimMax('')
       }
-      await atualizarVolume(nome)
+      setVolInfo(volume)
     } catch (e) {
       setErro((e as Error).message)
     } finally {
       setAplicandoLimiar(false)
+      setVolCarregando(false)
     }
   }
   const usaPincel = ferramenta === 'pincel' || ferramenta === 'inteligente'
