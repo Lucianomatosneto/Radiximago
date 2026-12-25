@@ -46,5 +46,28 @@
       "Nao verificado: placa real e exame de 400 cortes"
     ],
     "quando": "2026-12-25T01:14:41+00:00"
+  },
+  {
+    "pr": 714,
+    "sha": "2f62a3e63839f97f5a25339c627a9b0ef8e7eda5",
+    "autor": "Rodada Radix 2026-12-24 21h",
+    "revisor": "Agente revisor separado (PR 714)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "A diferenca para a versao aprovada (2d98b955) sao 2 linhas de tipo em motor.ts; vale a conclusao dela: 0 areas pedidas e 0 derrubadas em 10 voltas. O teste no computador do Luciano continua pendente.",
+      "arquitetura": "Sem mudanca de estrutura: so saiu a anotacao de tipo dos dois registros.",
+      "seguranca": "Procurada em todo o frontend/src a expressao do test_3_7_1: nada; na versao anterior ela acusava as 2 linhas trocadas.",
+      "desempenho": "JavaScript de motor.ts identico nas duas versoes (mesmo SHA-256); valem as medidas anteriores.",
+      "qualidade": "tsc sem erro; a troca resolve o falso alarme sem enfraquecer a checagem.",
+      "testes": "122 de 122 testes rapidos. Bancada nao repetida, porque o codigo gerado e o mesmo. O test_3_7_1 nao foi rodado pelo pytest: a expressao dele foi aplicada direto.",
+      "regressoes": "Codigo gerado identico e nenhum outro arquivo mudou; ramo em dia com redesign-ui."
+    },
+    "achados": [
+      "MENOR: o caminho exato da RDX-135 nao e exercitado por nenhum ensaio do PR",
+      "MENOR, ja existia: erro de pagina viewportsInfo ao recarregar a imagem (RDX-132)",
+      "LIMITE, ja existia: na 2a queda seguida o Chrome nao devolveu a area",
+      "Nao verificado: placa real e exame de 400 cortes"
+    ],
+    "quando": "2026-12-25T01:16:38+00:00"
   }
 ]
