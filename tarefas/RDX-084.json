@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "segunda conta em ate 2 s, medida na tela",
@@ -16,7 +16,9 @@
   "tentativas": 2,
   "autorizacao": null,
   "pr": 716,
-  "evidencias": [],
+  "evidencias": [
+    "Com 250 ms simulados e 12 cortes, 4,0 s para 0,65 s; 57 testes do servidor e 86 da tela; revisao aprovada em 37131aad; 7 verificacoes verdes. Producao nao medida"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -53,6 +55,11 @@
       "quando": "2026-12-25T02:24:42+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "em_revisao: Revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-25T03:44:24+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "concluida: PR 716 integrado (cf163e5d)"
     }
   ]
 }
