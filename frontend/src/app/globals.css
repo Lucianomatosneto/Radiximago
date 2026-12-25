@@ -599,13 +599,20 @@ html:not(.light) .coluna-nav {
    largura total (encostada no canto superior esquerdo). O conteudo das telas
    (main) desce abaixo dela. Vale so nas telas que montam a Topbar - ela marca
    html[data-topbar] enquanto esta na tela. */
-html[data-topbar] main {
+html[data-topbar] main,
+html[data-topbar] .trilha-navegacao {
   margin-top: 4rem;
 }
 @media (min-width: 640px) {
-  html[data-topbar] main {
+  html[data-topbar] main,
+  html[data-topbar] .trilha-navegacao {
     margin-top: 5rem;
   }
+}
+/* RDX-134: a trilha ("Voltar", "Inicio") vem antes do conteudo e ficava embaixo da barra,
+   sem poder ser clicada. Quem desce e ela; o conteudo so a segue, na mesma altura de antes */
+html[data-topbar] .trilha-navegacao ~ main {
+  margin-top: 0;
 }
 /* RDX-102: em quadro estreito os controles chegam ao meio do alto, e cobriam a letra
    de orientacao: ela anda um pouco para a esquerda, ainda no alto */
