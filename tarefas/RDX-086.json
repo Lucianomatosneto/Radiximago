@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "bloqueada",
   "depende_de": [],
   "criterios": [
     "criar e renomear estrutura com nome livre, na area pessoal e na ficha",
@@ -17,7 +17,7 @@
   "autorizacao": null,
   "pr": 718,
   "evidencias": [],
-  "proxima_acao": "revisao separada e integracao",
+  "proxima_acao": "No PR 718: (1) em podePintar, recusar enquanto renomeando.salvando, testado pelo revisor; (2) em carregar, nao escolher sozinho durante a troca; (3) em criar, comparar com continuarDe?.nome ?? nomeParaCriar(); (4) mudarCor com setEscolhida((atual) => ...); (5) prazo no pedido de renomearEstrutura; (6) limpar o aviso nos tres quadros; (7) testes com comumDoExame: passar o corte e trocar de plano no meio da troca. Depois, nova revisao",
   "historico": [
     {
       "quando": "2026-12-23T15:28:25+00:00",
@@ -43,6 +43,11 @@
       "quando": "2026-12-25T03:58:25+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "em_revisao: PR aberto; servidor, tela e motor real testados"
+    },
+    {
+      "quando": "2026-12-25T05:05:47+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "bloqueada: 3 versoes reprovadas na revisao: a troca de nome no meio de um traco. Nos quadros da Estacao esta resolvido; falta a tela antiga da tomografia (comumDoExame), em que passar o corte durante a troca escolhe uma estrutura sozinha em carregar() e libera o pincel. Nada integrado"
     }
   ]
 }
