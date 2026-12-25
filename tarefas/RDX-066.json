@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "durante a troca de tamanho a imagem nunca e mostrada esticada; teste na bancada",
@@ -15,7 +15,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 728,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -38,6 +38,11 @@
       "quando": "2026-12-25T15:59:03+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_testes: PR aberto"
+    },
+    {
+      "quando": "2026-12-25T15:59:19+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_revisao: revisao separada pedida em e07f5633"
     }
   ]
 }
