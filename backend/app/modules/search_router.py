@@ -1024,7 +1024,7 @@ def listar_reconstrucoes_tomografia(
     from app.modules.reconstrucao.modelo import ReconstrucaoTomografia
     from app.modules.reconstrucao.padrao import primeira_a_abrir
 
-    from app.modules.calibracao import escala_da_origem
+    from app.modules.calibracao import escala_da_gerada, uid_da_origem
 
     ficha = _buscar_ficha_aprovada(db, curation_id)
     linhas = (
@@ -1033,7 +1033,8 @@ def listar_reconstrucoes_tomografia(
         .order_by(ReconstrucaoTomografia.id.desc())
         .all()
     )
-    calibrados = {r.id: escala_da_origem(db, ficha.orthanc_reference, r) for r in linhas}
+    origem = uid_da_origem(ficha.orthanc_reference) if linhas else None
+    calibrados = {r.id: escala_da_gerada(db, origem, r) for r in linhas}
     primeira = primeira_a_abrir(linhas)
     pode_escolher = perfil_texto(usuario) in PERFIS_CURADORIA_ESCRITA
     return [

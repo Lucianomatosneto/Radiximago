@@ -14,7 +14,7 @@ from pydicom.sequence import Sequence
 
 from app.modules.audit_logs import AuditLog
 from app.modules import orthanc_client
-from app.modules.calibracao import CalibracaoSerie, escala_da_origem, gerada_na_escala_atual
+from app.modules.calibracao import CalibracaoSerie, escala_da_gerada, escala_da_origem, gerada_na_escala_atual, uid_da_origem
 from app.modules.pasta import PastaItem
 from app.modules.reconstrucao import fonte
 from app.modules.reconstrucao.modelo import ReconstrucaoMPR, ReconstrucaoTomografia
@@ -243,6 +243,14 @@ class _Banco:
 def test_escala_da_origem_so_nega_quando_tem_certeza(monkeypatch, guardado, dicom, calibradas, esperado):
     monkeypatch.setattr(orthanc_client, "series_instance_uid_dicom", lambda _uid: dicom)
     assert escala_da_origem(_Banco(calibradas), SimpleNamespace(series_instance_uid=guardado)) is esperado
+
+
+def test_lista_pergunta_ao_orthanc_uma_vez_so(monkeypatch):
+    perguntas = []
+    monkeypatch.setattr(orthanc_client, "series_instance_uid_dicom", lambda uid: perguntas.append(uid) or "1.2.3")
+    origem = uid_da_origem(SimpleNamespace(series_instance_uid="id-do-orthanc"))
+    assert [escala_da_gerada(_Banco([]), origem) for _ in range(5)] == [False] * 5
+    assert perguntas == ["id-do-orthanc"]
 
 
 def test_serie_publicada_segue_a_permissao_do_exame(client, criar_usuario, serie, orthanc_falso, db):  # noqa: F811

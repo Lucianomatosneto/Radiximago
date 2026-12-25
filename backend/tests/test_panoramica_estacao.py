@@ -24,7 +24,7 @@ from app.modules.users import User, UserRole
 from app.modules.visualizador_router import _uids_permitidos
 from tests.test_pasta import _reformatacao
 from tests.test_reconstrucao_api import (  # noqa: F401 - fixtures reaproveitadas
-    ESTUDO, PONTOS, SERIE, _cab, orthanc_falso,
+    ESP_XY, ESTUDO, PONTOS, SERIE, _cab, orthanc_falso,
 )
 
 
@@ -55,6 +55,7 @@ def test_estudante_gera_panoramica_na_propria_pasta(client, criar_usuario, tc_ap
     assert r.status_code == 201, r.text
     item = r.json()
     p = item["parametros"]
+    assert p["pixel_origem_mm"] == pytest.approx(ESP_XY)  # RDX-071: a escala da hora
     assert item["tipo"] == "panoramica" and item["nome"] == "Arcada"
     assert item["total_imagens"] == 1 + p["total_cortes"] and p["total_cortes"] >= 10
     assert p["rotulos"][:2] == ["Panorâmica", "Corte 1"] and len(p["rotulos"]) == item["total_imagens"]

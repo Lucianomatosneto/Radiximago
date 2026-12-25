@@ -189,16 +189,26 @@ def _serie_permitida(db: Session, serie_uid: str, usuario: User) -> None:
     _exame_da_serie(db, serie_uid, usuario)
 
 
-def escala_da_origem(db: Session, ref, gerada=None) -> bool | None:
-    """Para o que o Radix GEROU a partir do exame `ref` (N1-04): False se a escala do
-    exame nunca foi conferida, ou se `gerada` (o registro da serie, com `parametros`)
-    foi feita em outra escala (RDX-071); None se foi conferida, porque a serie pode ser
-    de antes disso, ou se o Orthanc nao disser qual e o exame."""
+def uid_da_origem(ref) -> str | None:
+    """O UID DICOM da serie do exame; None se o Orthanc nao disser."""
     from app.modules import orthanc_client
 
     uid = ref.series_instance_uid or ""
     if "." not in uid:  # o banco guarda o ID interno do Orthanc
         uid = orthanc_client.series_instance_uid_dicom(uid) if uid else None
+    return uid or None
+
+
+def escala_da_origem(db: Session, ref, gerada=None) -> bool | None:
+    """Para o que o Radix GEROU a partir do exame `ref` (N1-04): False se a escala do
+    exame nunca foi conferida, ou se `gerada` (o registro da serie, com `parametros`)
+    foi feita em outra escala (RDX-071); None se foi conferida, porque a serie pode ser
+    de antes disso, ou se o Orthanc nao disser qual e o exame."""
+    return escala_da_gerada(db, uid_da_origem(ref), gerada)
+
+
+def escala_da_gerada(db: Session, uid: str | None, gerada=None) -> bool | None:
+    """A mesma resposta, para quem ja tem o UID da origem (uma lista pergunta ao Orthanc uma vez so)."""
     if gerada is not None and uid and _de_outra_escala(db, uid, gerada.parametros):
         return False
     if not uid or _conferida(db, uid):

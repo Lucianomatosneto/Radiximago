@@ -227,6 +227,7 @@ def test_endpoint_salva_serie_sem_estrutura_na_pasta(client, db, criar_usuario, 
     assert j["total_cortes"] == 10 and j["cortes_alterados"] >= 2 and j["uso"] == "ensino_pesquisa"
     item = db.get(PastaItem, j["item_id"])
     assert item is not None and item.tipo == "subtracao" and item.usuario_id == usuario.id
+    assert item.parametros["pixel_origem_mm"] == 0.5  # RDX-071
     assert item.serie_uid == j["serie_uid"] and item.total_imagens == 10
     assert tomografia_fake.enviados and not tomografia_fake.excluidos
     reg = (db.query(AuditLog).filter(AuditLog.usuario_id == usuario.id, AuditLog.acao == "pasta_subtracao_estrutura")
@@ -248,6 +249,7 @@ def test_endpoint_extrai_so_a_estrutura_na_pasta(client, db, criar_usuario, cria
     assert j["total_cortes"] == 10 and j["uso"] == "ensino_pesquisa"
     item = db.get(PastaItem, j["item_id"])
     assert item is not None and item.tipo == "extracao" and item.total_imagens == 10
+    assert item.parametros["pixel_origem_mm"] == 0.5  # RDX-071
     reg = (db.query(AuditLog).filter(AuditLog.usuario_id == usuario.id, AuditLog.acao == "pasta_extracao_estrutura")
            .order_by(AuditLog.id.desc()).first())
     assert reg is not None

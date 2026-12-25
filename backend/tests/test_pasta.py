@@ -92,6 +92,7 @@ def test_estudante_gera_reformatacao_na_propria_pasta(client, criar_usuario, tc_
     r = client.post("/pasta/reformatacao", headers=cab, json=_reformatacao())
     assert r.status_code == 201, r.text
     item = r.json()
+    assert item["parametros"]["pixel_origem_mm"] == pytest.approx(ESP_XY)  # RDX-071: a escala da hora
     assert item["tipo"] == "reformatacao" and item["total_imagens"] == 3 and item["numero_serie"] == 9901
     assert item["estudo_origem_uid"] == ESTUDO and item["estudo_uid"] != ESTUDO
     ds = dcmread(io.BytesIO(enviados[0]))
