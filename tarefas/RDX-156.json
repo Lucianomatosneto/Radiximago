@@ -1,0 +1,29 @@
+{
+  "id": "RDX-156",
+  "titulo": "Segmentar: '+ Criar' pinta em estrutura que ja existe sem avisar, e 'Apagar estrutura' apaga so o corte aberto",
+  "descricao": "Relatorio do Luciano de 25/12 (16h19 a 16h51, Claude in Chrome), v205 (4701550f), conta de teste de curador, exame 2411, Nova tela, modo Segmentar. (1) A lista de estruturas demora a carregar: ao abrir Segmentar ela ainda nao mostrava o 'Dente 45' antigo (87 cortes pintados), e '+ Criar' com Dente e 45 passou a pintar nele, sem avisar que ja existia. (2) 'Apagar estrutura' (lixeira na lista) apaga so a pintura do corte aberto, embora o nome fale da estrutura inteira: para apagar o Dente 45 foram 87 cortes, um por vez, com confirmacao em cada um (16:39:43 a 16:46:17). Lido no codigo da 205, sem teste: apagarEstrutura(id) chama apiSeg.apagar de um registro, e na tomografia cada corte tem o seu (PintorSegmentacao.tsx). O servidor estava lento nesse teste (ver a tarefa da carga com cortes faltando, criada junto).",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "enquanto a lista de estruturas nao chegou, '+ Criar' espera ou avisa; ao criar com um nome que ja existe no exame, a tela diz que a estrutura ja existe e em quantos cortes esta pintada, antes do primeiro traco",
+    "da para apagar a estrutura inteira, em todos os cortes, com uma confirmacao que diz quantos cortes serao apagados e como recuperar (regra 8.3); o botao que apaga so o corte diz isso no nome, nos 4 idiomas",
+    "teste que falha sem a correcao para os dois casos"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-25T19:56:36+00:00",
+      "quem": "Acompanhamento com o Luciano 25/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
