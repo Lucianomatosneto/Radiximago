@@ -57,11 +57,15 @@ function numeros(inst: InstanciaDicom, tag: string): number[] | null {
   return n.every((x) => Number.isFinite(x)) ? n : null
 }
 
-/** tamanho do pixel (mm) que o ARQUIVO informa, ou null se nao informa */
+/**
+ * tamanho do pixel (mm) que o ARQUIVO informa, ou null se nao informa. Com pixel nao
+ * quadrado, e a largura (PixelSpacing[1], entre colunas): a mesma que o motor chama de
+ * columnPixelSpacing, a tela usa na conta da calibracao e o servidor usa (RDX-071).
+ */
 export function pixelDoArquivo(inst: InstanciaDicom | undefined): number | null {
   if (!inst) return null
   const ps = numeros(inst, TAG.espacamento)
-  return ps && ps[0] > 0 ? ps[0] : null
+  return ps && ps.length === 2 && ps[0] > 0 && ps[1] > 0 ? ps[1] : null
 }
 
 /** Sem tamanho de pixel o motor nao monta o volume (RDX-057): 1 mm por pixel, e as telas dizem "px" */

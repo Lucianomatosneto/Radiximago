@@ -23,6 +23,7 @@ from PIL import Image
 from app.modules.calibracao import CalibracaoSerie
 from app.modules.curations import StatusCuradoria
 from app.modules.orthanc_references import OrthancReference
+from app.modules.reconstrucao.modelo import ReconstrucaoTomografia
 from app.modules.users import UserRole
 from tests.test_reconstrucao_api import SERIE, _cab
 from tests.test_reconstrucao_canal import orthanc_com_derivadas, reconstrucao  # noqa: F401 - fixtures
@@ -122,7 +123,15 @@ def test_a_lista_diz_se_a_escala_da_origem_foi_confirmada(client, criar_usuario,
     assert _lista(client, cab, ficha).json()[0]["calibrado"] is False  # RDX-037: calibrada, sem conferir
     c.conferido_em = c.calibrado_em
     db.commit()
-    assert _lista(client, cab, ficha).json()[0]["calibrado"] is None
+    # RDX-071: feita na escala do arquivo, e conferida em outra: os mm dela nao valem
+    assert _lista(client, cab, ficha).json()[0]["calibrado"] is False
+    rec = db.get(ReconstrucaoTomografia, reconstrucao["rec"]["id"])
+    guardados = rec.parametros
+    for parametros in ({**guardados, "pixel_origem_mm": 0.8}, {k: v for k, v in guardados.items() if k != "pixel_origem_mm"}):
+        rec.parametros = parametros  # feita ja calibrada; ou de antes de guardar a escala
+        db.commit()
+        assert _lista(client, cab, ficha).json()[0]["calibrado"] is None
+    rec.parametros = guardados
     ref.series_instance_uid = antes
     db.query(CalibracaoSerie).filter(CalibracaoSerie.serie_uid == SERIE).delete()
     db.commit()

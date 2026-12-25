@@ -288,6 +288,7 @@ class RecorteGravado(NamedTuple):
     primeiro: int           # 1-based, inclusivo
     ultimo: int
     total_origem: int       # quantos cortes a série original tinha
+    pixel_origem_mm: float  # RDX-071: tamanho do pixel com que a cópia foi gravada
 
 
 def recortar_cortes(orthanc_id_exame: str, serie_uid: str, primeiro: int, ultimo: int,
@@ -366,7 +367,8 @@ def recortar_cortes(orthanc_id_exame: str, serie_uid: str, primeiro: int, ultimo
             except Exception:  # noqa: BLE001, S110 - limpeza é melhor esforço
                 pass
         raise
-    return RecorteGravado(nova_uid, enviados, total_bytes, primeiro, ultimo, total)
+    pixel = fonte.pixel_do_arquivo(ds)
+    return RecorteGravado(nova_uid, enviados, total_bytes, primeiro, ultimo, total, pixel[1] if pixel else 1.0)
 
 
 # --------------------------------------------------------------------- subtração de estrutura (ensino/pesquisa)
@@ -515,6 +517,7 @@ def _publicar_panoramica(db: Session, ref: OrthancReference, pedido: PedidoRecon
             "intervalo_mm": pedido.intervalo_mm,
             "largura_mm": pedido.largura_mm,
             "tamanho_pixel_mm": imagens.passo,
+            "pixel_origem_mm": g.espacamento[2],
         }
         rec = ReconstrucaoTomografia(
             orthanc_reference_id=ref.id, criado_por_id=usuario.id, parametros=parametros,
@@ -838,6 +841,7 @@ class ResultadoObliqua(NamedTuple):
     faixa: str
     estudo_uid: str
     bytes_gravados: int
+    pixel_origem_mm: float  # RDX-071: tamanho do pixel da tomografia na hora de gerar
 
 
 def calcular_obliqua(ref: OrthancReference, pedido: PedidoObliquo, numero: int,
@@ -888,7 +892,8 @@ def calcular_obliqua(ref: OrthancReference, pedido: PedidoObliquo, numero: int,
     except ValueError as erro:
         raise HTTPException(status_code=422, detail=str(erro)) from erro
     del volume  # libera a memoria do volume
-    return ResultadoObliqua(plano, uid, enviados, faixa, estudo_destino or str(g.primeiro.StudyInstanceUID), total_bytes)
+    return ResultadoObliqua(plano, uid, enviados, faixa, estudo_destino or str(g.primeiro.StudyInstanceUID), total_bytes,
+                            g.espacamento[2])
 
 
 @router.post("/serie/{serie_uid}/obliqua", status_code=201)
@@ -916,7 +921,7 @@ def gerar_serie_obliqua(
                 "inicio_mm": plano.posicoes_mm[0], "fim_mm": plano.posicoes_mm[-1],
                 "intervalo_mm": pedido.intervalo_mm, "espessura_mm": pedido.espessura_mm, "modo": pedido.modo,
                 "nome": pedido.nome.strip(), "linhas": plano.linhas, "colunas": plano.colunas,
-                "posicoes_mm": [round(p, 4) for p in plano.posicoes_mm],
+                "posicoes_mm": [round(p, 4) for p in plano.posicoes_mm], "pixel_origem_mm": r.pixel_origem_mm,
             },
             serie_uid=uid, numero_serie=numero, total_cortes=len(enviados), tamanho_pixel_mm=plano.pixel_mm,
             instancias_orthanc=enviados,

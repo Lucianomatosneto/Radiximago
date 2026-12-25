@@ -41,6 +41,7 @@ const h = vi.hoisted(() => {
     configs: {} as Record<string, unknown>,
     // tamanho do pixel de cada imagem e todas as anotacoes da pagina
     pixel: {} as Record<string, number | undefined>,
+    canto: {} as Record<string, readonly number[] | undefined>,
     todas: [] as unknown[],
   }
   const vpFake = {
@@ -85,7 +86,7 @@ vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
   core: {
     eventTarget: h.eventTarget,
     RenderingEngine: h.RenderingEngineFake,
-    metaData: { get: (_m: string, id: string) => ({ columnPixelSpacing: h.chamadas.pixel[id] }) },
+    metaData: { get: (_m: string, id: string) => ({ columnPixelSpacing: h.chamadas.pixel[id], imagePositionPatient: h.chamadas.canto[id] }) },
     Enums: { ViewportType: { STACK: 'stack' }, Events: { CAMERA_MODIFIED: 'cam', IMAGE_RENDERED: 'rend', WEBGL_CONTEXT_LOST: 'perdeu' } },
     utilities: {
       imageToWorldCoords: (_id: string, coord: number[]) => [coord[0], coord[1], 0],
@@ -226,6 +227,23 @@ describe('montarVisor2d', () => {
     await montarVisor2d(elemento, ['foto']) // de novo, na mesma escala: nao aplica duas vezes
     expect(minha.data.handles.points[0]).toEqual([3, 6, 0])
   })
+
+  // RDX-150: com o tamanho do pixel no arquivo, o canto da imagem muda junto; sem ele, fica
+  it.each([['com', 0.5, 1, [-6, 8, 0], [-12, 16, 0]], ['sem', undefined, 0.3, [-6, 8, 0], [-6, 8, 0]]] as const)(
+    'escala trocada em imagem que nao comeca no zero, %s tamanho de pixel no arquivo: a regua fica no mesmo pixel', async (nome, antes, depois, canto, cantoNovo) => {
+      const id = `canto-${nome}`
+      const naImagem = (p: number[], c0: readonly number[], pixel: number) => [(p[0] - c0[0]) / pixel, (p[1] - c0[1]) / pixel]
+      const regua = { metadata: { toolName: 'Length', referencedImageId: id }, invalidated: false, data: { cachedStats: {}, handles: { points: [[canto[0] + 30 * (antes ?? 1), canto[1] + 20 * (antes ?? 1), 0]] } } }
+      c.pixel = { [id]: antes }
+      c.canto = { [id]: canto }
+      c.todas = [regua]
+      await montarVisor2d(elemento, [id])
+      c.pixel[id] = depois
+      c.canto = { [id]: cantoNovo }
+      await montarVisor2d(elemento, [id])
+      const [coluna, linha] = naImagem(regua.data.handles.points[0], cantoNovo, depois)
+      expect([coluna, linha]).toEqual([expect.closeTo(30, 6), expect.closeTo(20, 6)])
+    })
 
   it('monta a pilha e deixa a janela (brilho/contraste) no botao esquerdo', async () => {
     const visor = await montarVisor2d(elemento, ['a', 'b'])

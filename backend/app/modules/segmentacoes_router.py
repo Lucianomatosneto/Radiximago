@@ -672,6 +672,7 @@ def _derivar_serie_estrutura(db: Session, usuario: User, curation_id: int,
             parametros={
                 "estrutura": nome, "cortes_alterados": r.cortes_alterados,
                 "total_cortes": r.total_cortes, "interpolado": pedido.interpolar, "uso": "ensino_pesquisa",
+                "pixel_origem_mm": g.espacamento[2],
             },
             total_imagens=len(r.instancias), bytes=r.bytes_gravados, instancias_orthanc=r.instancias,
         )
