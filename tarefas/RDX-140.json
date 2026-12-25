@@ -1,0 +1,27 @@
+{
+  "id": "RDX-140",
+  "titulo": "Aviso da queda da placa: ajustes menores da revisao do PR 715",
+  "descricao": "(1) Com o servidor das medidas falhando, elas ficam fora da tela, mas o aviso diz para anotar os valores antes. (2) O aviso continua depois de a gravacao terminar. (3) Sem recarregar a pagina, outra pessoa pode ver o aviso de medidas da anterior, sem nome nem conteudo. (4) Se a placa cair na primeira carga, o diagnostico sai sem o nome dela.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "os quatro casos tratados, com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-25T02:23:41+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
