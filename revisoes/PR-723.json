@@ -76,5 +76,31 @@
       "Não verificado: a captura da falha guardada no GitHub, porque a rede desta sessão não permite baixá-la. A bancada deste commit ainda rodava na última consulta; mesmo verde, não responde qual foi a segunda gravação. O ensaio do Clear-Site-Data no Chrome é do commit 50f2dd5c."
     ],
     "quando": "2026-12-25T11:55:05+00:00"
+  },
+  {
+    "pr": 723,
+    "sha": "56c0404cacbd12a58d8addc26bde544eae0d7c20",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PRs 722 e 723)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Sair limpa o cache do endereço das telas na barra do topo, na Estação e na Segunda opinião, e agora também ao recusar os dois termos. No Chrome, na versão anterior deste PR (50f2dd5c), o corte guardado sumiu em 3 de 3 vezes; next.config.mjs e o arquivo pedido não mudaram desde então, por isso não repeti esse ensaio. Desde 504374c1 só entraram duas linhas no teste estacao-real/medidas-guardadas.spec.ts; o produto é o mesmo.",
+      "arquitetura": "frontend/src/lib/sair.ts reúne o que estava copiado em três telas; limparNavegador foi separada de sairDoSistema e é usada por TermoCiencia.tsx e AceiteTermosUso.tsx, sem código repetido.",
+      "seguranca": "A sessão é encerrada antes da limpeza em todos os caminhos; o pedido vai para o próprio endereço das telas, permitido pela política de conteúdo; /limpar-cache.txt não tem dado algum. Nenhuma permissão muda.",
+      "desempenho": "A espera pela limpeza tem limite de 4 s em limparNavegador, coberto por teste; no Chrome local, na versão anterior, levou de 17 a 40 ms com 3 MB guardados. Não medi com cache grande.",
+      "qualidade": "Falta de rede e demora são tratadas dentro de limparNavegador, então o finally dos termos sempre chega ao login; o comentário solto da Segunda opinião saiu. O comentário novo da bancada já não afirma causa: diz só o que se espera e o que a mensagem de falha mostra.",
+      "testes": "Do commit 504374c1, ainda válidos porque só a bancada mudou: 602 testes de telas, 37 de test_nivel2_verificacoes.py, tsc sem erro e 8 alterações propositais, todas acusadas. Neste commit rodei o teste alterado na Estação de verdade: passou, e quando forcei uma segunda gravação (dando nome à medida) falhou e mostrou as duas versões, com o campo que mudou. No GitHub, a execução de diagnóstico 51781101868, com o mesmo arquivo de teste, passou 3 de 3. A suíte inteira do servidor não foi rodada aqui; no GitHub terminou verde.",
+      "regressoes": "Li o diff inteiro contra redesign-ui: a Estação ainda grava e fecha o motor antes de sair, e os destinos de login não mudaram. O teste 7.4.4, que falhava, passa e ainda acusa botão desligado nas três telas. No teste do marcador só mudou a espera pelo aviso; a posição exigida é a mesma. As falhas anteriores da bancada não vêm deste PR: também ocorreram no PR 722, que não mexe nas telas. A conferência nova não as esconde: duas versões continuam reprovando o teste."
+    },
+    "achados": [
+      "Condição para integrar: a 'Bancada do visualizador (OHIF de verdade)' deste commit ainda rodava na última consulta e precisa terminar verde; as outras 6 verificações estão verdes. Se falhar com duas versões, guardar a mensagem na RDX-145 antes de repetir a rodada.",
+      "A causa da segunda gravação nas rodadas anteriores continua desconhecida e está na fila como RDX-145. Sugestão: rever a prioridade P3 se a mensagem mostrar medida gravada pela metade, porque aí é defeito de integridade.",
+      "Menor: docs/SEGURANCA.md diz que recusar um termo também limpa, na linha que fala dos dois endereços; a recusa limpa só o das telas, porque /termos/recusar não manda Clear-Site-Data (conferido em termos_uso.py).",
+      "Menor: o teste novo da Segunda opinião se chama 'limpa o navegador', mas não confere o pedido a /limpar-cache.txt; quem cobre isso é sair.test.ts.",
+      "Menor: os testes dos termos conferem que a limpeza foi pedida, não que ela vem antes da ida ao login.",
+      "Menor: um corte ainda sendo lido na hora de sair pode escapar da limpeza (visto uma vez no Chrome, na versão anterior).",
+      "Não refeito: o ensaio do Clear-Site-Data no Chrome é do commit 50f2dd5c; next.config.mjs e o arquivo pedido não mudaram desde então."
+    ],
+    "quando": "2026-12-25T13:03:02+00:00"
   }
 ]
