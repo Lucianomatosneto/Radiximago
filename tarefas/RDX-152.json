@@ -1,0 +1,27 @@
+{
+  "id": "RDX-152",
+  "titulo": "Recorte de cortes: ajustes menores da revisao do PR 731",
+  "descricao": "(1) Exame inclinado menos de 0,8 grau: no primeiro ou no ultimo corte mostrado, o centro pode cair fora do exame e a tela avisa, mas Restaurar angulos nao resolve; aceitar o corte mais proximo ou dizer para marcar mais para dentro. (2) Aviso em espanhol usa tratamento formal; as frases vizinhas, informal. (3) Melhores momentos antigos de serie coronal ou sagital guardam o numero na contagem velha.",
+  "prioridade": "P4",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Pontas aceitas ou aviso que ajuda; espanhol com o mesmo tratamento"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-25T18:46:25+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
