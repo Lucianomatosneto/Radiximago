@@ -21,5 +21,27 @@
       "MENOR: leitor de tela nas imagens selecionadas"
     ],
     "quando": "2026-12-25T06:45:07+00:00"
+  },
+  {
+    "pr": 720,
+    "sha": "0192b2b1fdae6a128ddfa5a66b28aa2abb304039",
+    "autor": "Rodada Radix 2026-12-24 21h",
+    "revisor": "Agente revisor separado (PR 720)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Fecha no botao, some sozinho em 8 s e nao cobre nenhum quadro em 1278 e 1024.",
+      "arquitetura": "Um so componente para as 4 telas; reaproveita ondePendurar.",
+      "seguranca": "So muda a tela.",
+      "desempenho": "Sem impacto relevante.",
+      "qualidade": "Mouse e foco com estados separados.",
+      "testes": "Os novos falham com a versao reprovada; bancada cobre o mouse parado.",
+      "regressoes": "8 arquivos e 251 testes de tela passaram."
+    },
+    "achados": [
+      "MENOR: Estacao embutida na Curadoria: fechar com o mouse para os atalhos ate o proximo clique",
+      "MENOR: leitor de tela nas imagens selecionadas",
+      "MENOR: avisos de telas diferentes se sobrepoem"
+    ],
+    "quando": "2026-12-25T06:57:42+00:00"
   }
 ]
