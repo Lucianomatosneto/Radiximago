@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "bloqueada",
   "depende_de": [],
   "criterios": [
     "a correcao da RDX-131 foi conferida contra este caminho exato (Visualizador, Imagens selecionadas, inicio e lista no meio), e a tarefa diz o que ela cobre",
@@ -18,8 +18,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 715,
-  "evidencias": [],
-  "proxima_acao": "",
+  "evidencias": [
+    "PR 715 integrado (a994ab99): aviso claro quando a placa de video cai, botao Copiar diagnostico, saida segura. Revisao aprovada em 460d500a, 7 verificacoes verdes"
+  ],
+  "proxima_acao": "depois da publicacao, Luciano reabre a tomografia 5 vezes; se cair, colar o diagnostico",
   "historico": [
     {
       "quando": "2026-12-24T23:12:10+00:00",
@@ -45,6 +47,11 @@
       "quando": "2026-12-25T01:45:36+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "em_revisao: Revisao separada pedida. O PR parte do 714, que entra antes"
+    },
+    {
+      "quando": "2026-12-25T03:43:51+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "bloqueada: Integrado, nao publicado. O criterio de resolvido depende do teste do Luciano: 5 reaberturas seguidas na proxima versao"
     }
   ]
 }
