@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "durante a troca de tamanho a imagem nunca e mostrada esticada; teste na bancada",
     "se o motor descartar o pedido, o ajuste e refeito"
   ],
   "responsavel": "Rodada Radix 2026-12-25 06h",
-  "reservada_em": null,
+  "reservada_em": "2026-12-25T16:42:57+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 728,
@@ -43,6 +43,11 @@
       "quando": "2026-12-25T15:59:19+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_revisao: revisao separada pedida em e07f5633"
+    },
+    {
+      "quando": "2026-12-25T16:42:57+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_desenvolvimento: 728 reprovado: marcas visiveis fora do lugar nos layouts 3 e 4"
     }
   ]
 }
