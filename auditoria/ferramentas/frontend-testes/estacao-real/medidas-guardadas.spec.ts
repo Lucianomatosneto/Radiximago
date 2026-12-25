@@ -196,6 +196,8 @@ test('apagar, voltar à versão anterior e Ctrl+Z: nada em dobro, e continua gra
   await expect.poll(() => s.itens.length).toBe(1)
   await page.getByRole('button', { name: 'Apagar Distância' }).click()
   await expect.poll(() => s.itens.length).toBe(0)
+  // uma medida, uma gravacao: se houver duas, a mensagem mostra o que mudou entre elas
+  expect(s.antigas.map((v) => v.medidas), JSON.stringify(s.antigas)).toHaveLength(1)
   await page.getByRole('button', { name: 'Versões anteriores' }).click()
   await page.getByRole('button', { name: /^Voltar às medidas de/ }).click()
   await expect(lista(page)).toHaveCount(1)

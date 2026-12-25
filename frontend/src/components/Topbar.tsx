@@ -9,6 +9,7 @@ import Image from 'next/image'
 import { BookOpen, ChevronDown, CircleHelp, GraduationCap, Microscope, Settings, ShieldCheck, UserRound, Wrench, type LucideIcon } from 'lucide-react'
 import TrilhaNavegacao from './TrilhaNavegacao'
 import { ROTAS_LARGURA_LIMITADA, casaRota, paginaInicial } from '../lib/navegacao'
+import { sairDoSistema } from '../lib/sair'
 import ThemeToggle from './ThemeToggle'
 import VisualToggle from './VisualToggle'
 import { useSessaoComEstado } from '../lib/useVerificarSessao'
@@ -126,21 +127,6 @@ export default function Topbar({
     document.addEventListener('mousedown', aoClicarFora)
     return () => document.removeEventListener('mousedown', aoClicarFora)
   }, [])
-
-  async function handleSair() {
-    try {
-      await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/logout`, {
-        method: 'POST',
-        credentials: 'include',
-      })
-    } catch {
-      // mesmo se a chamada falhar (rede fora, etc.), ainda manda pro login -
-      // o cookie so continua valido ate expirar, mas a UI nao deve travar
-    }
-    // recarrega a pagina inteira (nao so troca de tela): descarta da memoria
-    // do navegador tudo o que foi carregado com o login (OWASP ASVS 14.3.1)
-    window.location.replace('/login')
-  }
 
   function abrirModalPerfil() {
     setMenuAberto(false)
@@ -336,7 +322,7 @@ export default function Topbar({
               <button
                 type="button"
                 role="menuitem"
-                onClick={handleSair}
+                onClick={sairDoSistema}
                 className="w-full rounded-xl px-3 py-2.5 text-left text-sm text-status-danger hover:bg-red-500/10"
               >
                 {t('sair')}

@@ -89,7 +89,8 @@ it('abre no ponto da outra tela e avisa onde parou; ponto fora do exame para no 
   const avisar = vi.fn()
   montarTela(<MarcadorTomografia orthancReferenceId={55} posicaoInicial={{ serie: '1.2.3.1', cursor: { coluna: 5, linha: 999, corte: 2 } }} aoMudarPosicao={avisar} />)
   await corteAberto(3, 20)
-  expect(avisar).toHaveBeenLastCalledWith({ serie: '1.2.3.1', cursor: { coluna: 5, linha: 39, corte: 2 } })
+  // o aviso sai logo depois do desenho: em maquina lenta, o texto aparece antes dele
+  await waitFor(() => expect(avisar).toHaveBeenLastCalledWith({ serie: '1.2.3.1', cursor: { coluna: 5, linha: 39, corte: 2 } }))
   fireEvent.click(screen.getByRole('button', { name: 'Coronal' }))
   await corteAberto(40, 40)
   fireEvent.change(screen.getByRole('slider', { name: 'Corte' }), { target: { value: '10' } })
