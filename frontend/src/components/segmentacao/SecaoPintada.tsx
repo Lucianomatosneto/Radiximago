@@ -25,10 +25,10 @@ export default function SecaoPintada({ url, contorno, nitida, chave, tirados }: 
       c.height = img.naturalHeight
       ctx.drawImage(img, 0, 0)
       const pontos = ctx.getImageData(0, 0, c.width, c.height)
-      if (tirados) for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+      if (tirados) for (let y = 0; y < c.height; y++) {
         // a imagem pode ter outro tamanho que a mascara
-        const [mx, my] = [Math.floor((x * tirados.largura) / c.width), Math.floor((y * tirados.altura) / c.height)]
-        if (tirados.mascara[my * tirados.largura + mx]) pontos.data[(y * c.width + x) * 4 + 3] = 0
+        const linha = Math.floor((y * tirados.altura) / c.height) * tirados.largura
+        for (let x = 0; x < c.width; x++) if (tirados.mascara[linha + Math.floor((x * tirados.largura) / c.width)]) pontos.data[(y * c.width + x) * 4 + 3] = 0
       }
       if (contorno) soABorda(pontos.data, c.width, c.height)
       ctx.putImageData(pontos, 0, 0)

@@ -461,9 +461,14 @@ function PintorSegmentacaoImpl({
   // secção (PNG transparente) de cada estrutura no corte atual, com credenciais
   // (como a imagem do corte). `versaoReslice` sobe a cada pincelada salva.
   const [resliceUrls, setResliceUrls] = useState<{ chave: string; url: string }[]>([])
+  const resliceUrlsRef = useRef(resliceUrls)
+  resliceUrlsRef.current = resliceUrls
+  useEffect(() => () => resliceUrlsRef.current.forEach((c) => URL.revokeObjectURL(c.url)), [])
   // RDX-107: o que ja pode estar na secao de cada estrutura, e o que saiu do desenho desde entao
   const naSecao = useRef(new Map<string, Mascara>())
   const [tirados, setTirados] = useState<Record<string, Tirados>>({})
+  const tiradosRef = useRef(tirados)
+  tiradosRef.current = tirados
   const mudarTirados = (chave: string, novo: Tirados | null) => setTirados((atual) => {
     if (!novo && !(chave in atual)) return atual
     const { [chave]: _antes, ...resto } = atual
@@ -475,16 +480,19 @@ function PintorSegmentacaoImpl({
     if (!nome) return
     const chave = chaveDaEstrutura(nome)
     const vista = naSecao.current.get(chave)
-    const junto = m.map((v, i) => (v || vista?.[i] ? 1 : 0))
+    const junto = new Uint8Array(m)
+    const sairam = new Uint8Array(m.length)
+    let saiu = false
+    if (vista) for (let i = 0; i < m.length; i++) if (vista[i] && !m[i]) { junto[i] = sairam[i] = 1; saiu = true }
     naSecao.current.set(chave, junto)
-    const sairam = junto.map((v, i) => (v && !m[i] ? 1 : 0))
-    mudarTirados(chave, sairam.includes(1) ? { mascara: sairam, largura: w, altura: h } : null)
+    mudarTirados(chave, saiu ? { mascara: sairam, largura: w, altura: h } : null)
   }
   /** a secao nova chegou e ja tem tudo, menos se outro traco ainda esta a caminho */
   function secaoEmDia(chave: string) {
     const seg = segsRef.current.find((s) => chaveDaEstrutura(s.nome) === chave)
     const estado = seg && seg.id !== POR_CRIAR ? estadoDaPintura({ ...dono.current, id: seg.id }) : 'salvando'
-    if (seg && (estado === 'salvando' || estado === 'erro')) return
+    // no meio do traco, a copia sairia pela metade: ao soltar, vem outra secao
+    if (traco.current || (seg && (estado === 'salvando' || estado === 'erro'))) return
     const m = seg && mascaras.current.get(seg.id)
     if (m) naSecao.current.set(chave, new Uint8Array(m))
     else naSecao.current.delete(chave)
@@ -516,12 +524,14 @@ function PintorSegmentacaoImpl({
         criadas.forEach((c) => URL.revokeObjectURL(c.url))
         return
       }
+      const velhas = resliceUrlsRef.current
       setResliceUrls(criadas)
       criadas.forEach((c) => secaoEmDia(c.chave))
+      // so depois de as novas aparecerem: a imagem ainda pode ser aberta para tirar um traco
+      setTimeout(() => velhas.forEach((c) => URL.revokeObjectURL(c.url)), 1000)
     })()
     return () => {
       cancelado = true
-      criadas.forEach((c) => URL.revokeObjectURL(c.url))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mostrarReslice, curationId, planoTc, corteNum, versaoReslice])
@@ -545,7 +555,7 @@ function PintorSegmentacaoImpl({
       const ativa = escolhidaRef.current && chaveDaEstrutura(escolhidaRef.current.nome)
       for (const nome of nomesNoExame.split('\n').filter(Boolean)) {
         const chave = chaveDaEstrutura(nome)
-        if (chave in secoesRef.current && chave !== ativa && chave !== apagada?.chave) continue
+        if (chave in secoesRef.current && chave !== ativa && chave !== apagada?.chave && !(chave in tiradosRef.current)) continue
         try {
           const r = await fetch(
             `${process.env.NEXT_PUBLIC_API_URL}/segmentacoes/ficha/${curationId}/estrutura-reslice?nome=${encodeURIComponent(nome)}&plano=${planoTc}&corte=${corteNum}&pessoal=true&_v=${versaoReslice}`,

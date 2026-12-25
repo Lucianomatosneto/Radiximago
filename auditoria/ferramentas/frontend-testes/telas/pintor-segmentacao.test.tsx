@@ -1004,6 +1004,54 @@ describe('no corte da tomografia', () => {
     // o overlay do reslice (img aria-hidden) aparece por baixo da pintura
     await waitFor(() => expect(document.querySelectorAll('img[aria-hidden="true"]').length).toBeGreaterThan(0))
   })
+
+  // achado da revisao do PR 721: o endereco da imagem era descartado antes de a nova chegar.
+  // Para tirar o traco e preciso abri-la de novo: ela sumia inteira, com a pintura dos outros planos
+  it('fora dos quadros: Ctrl+Z tira só o traço da seção, e a imagem antiga vale até a nova chegar', async () => {
+    let n = 0
+    const descartadas = new Set<string>()
+    URL.createObjectURL = vi.fn(() => `blob:secao-${++n}`)
+    URL.revokeObjectURL = vi.fn((u: string) => { descartadas.add(u) })
+    const s = servidorFalso({
+      'GET /auth/me': { corpo: { id: 3, nome: 'Teste', email: 't@teste.example', perfil: 'curador', foto_perfil_url: null } },
+      'GET /reconstrucao/55/plano.png?*': { corpo: {} },
+      'GET /segmentacoes-pessoais/ficha/1': { corpo: { itens: [{ ...SEG, pessoal: true, plano: 'axial', corte: 3 }] } },
+      'PATCH /segmentacoes-pessoais/*': { corpo: {} },
+      'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {} },
+    })
+    montarTela(
+      <PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[36]} pessoal mostrarReslice
+        urlImagem="http://api.teste/reconstrucao/55/plano.png?plano=axial&indice=3" corteTc={{ plano: 'axial', corte: 3 }} />,
+    )
+    await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    const secao = () => document.querySelector('[data-secao]') as HTMLElement
+    await waitFor(() => expect(secao()).toBeTruthy())
+    const direto = globalThis.fetch
+    let soltar = () => {}
+    const espera = new Promise<void>((ok) => { soltar = ok })
+    fireEvent.pointerEnter(document.querySelector('[data-pintura]')!)
+    fireEvent.click(ferramenta('Varinha'))
+    const no = { button: 0, pointerId: 1, clientX: 100, clientY: 60 } // x 25, y 15: o dente
+    fireEvent.pointerDown(document.querySelector('[data-pintura]')!, no)
+    fireEvent.pointerUp(document.querySelector('[data-pintura]')!, no)
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (String(url).includes('estrutura-reslice')) await espera
+      return direto(url, init)
+    }))
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 100)) })
+    const endereco = secao().getAttribute('src')!
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true })
+    await waitFor(() => expect(secao().tagName).toBe('CANVAS'))
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 100)) })
+    expect(descartadas.has(endereco)).toBe(false)
+    const pixels = folha(secao() as HTMLCanvasElement).pixels
+    expect(pixels[(15 * L + 25) * 4 + 3]).toBe(0)
+    expect(pixels[(45 * L + 90) * 4 + 3]).toBe(255)
+    await act(async () => { soltar() })
+    await waitFor(() => expect(secao().tagName).toBe('IMG'))
+    await waitFor(() => expect(descartadas.has(endereco)).toBe(true), { timeout: 2000 })
+  })
 })
 
 // P2-07 (22/12/2026): ao trocar de corte o pintor é remontado (key={chaveCorte}),
@@ -1750,6 +1798,24 @@ describe('nos quadros da Estação', () => {
     await act(async () => { soltar() })
     await waitFor(() => expect(document.querySelector('[data-secao-tirados]')).toBeNull(), { timeout: 3000 })
     expect(noAxial().tagName).toBe('IMG')
+  })
+
+  // achado da revisao do PR 721: so a escolhida era pedida de novo, e o buraco da outra ficava
+  it('Ctrl+Z e outra estrutura escolhida logo depois: a seção da primeira é pedida de novo, e volta inteira', async () => {
+    const pedidas: string[] = []
+    const { s } = await montarQuadros([{ ...SEG, id: 9, nome: 'Osso', plano: 'axial', corte: 35 }], { 'GET /segmentacoes/ficha/1/estrutura-reslice?*': (p) => { pedidas.push(new URL(p.caminho, 'http://x').searchParams.get('nome') ?? ''); return { corpo: {} } } }, { reslice: true })
+    criar()
+    fireEvent.click(screen.getByRole('button', { name: /^Varinha/ }))
+    tracar('axial', [[25, 15]])
+    await waitFor(() => expect(document.querySelectorAll('[data-secao="dente"]')).toHaveLength(2), { timeout: 3000 })
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 400)) })
+    pedidas.length = 0
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true })
+    await waitFor(() => expect(document.querySelector('[data-secao-tirados]')).toBeTruthy(), { timeout: 500 })
+    fireEvent.click(screen.getByRole('button', { name: 'Pintar Osso' }))
+    await waitFor(() => expect(pedidas).toContain('Dente'), { timeout: 3000 })
+    await waitFor(() => expect(document.querySelector('[data-secao-tirados]')).toBeNull(), { timeout: 3000 })
+    expect(s.alteracoes().at(-1)).toMatchObject({ metodo: 'PATCH' })
   })
 
   it('apagar a estrutura tira a seção dela dos dois quadros', async () => {
