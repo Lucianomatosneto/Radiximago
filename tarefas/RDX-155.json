@@ -1,0 +1,30 @@
+{
+  "id": "RDX-155",
+  "titulo": "Carga com cortes faltando: volume com faixas pretas, selo 'Low Fidelity' em ingles e rodape dizendo 'Resolucao total'",
+  "descricao": "Relatorio do Luciano de 25/12 (16h19 a 16h51, Claude in Chrome), v205 (4701550f), conta de teste de curador, exame 2411 (400 cortes), logo depois de reiniciar o Chrome. Na 1a carga (16:20:13 a 16:24:40), pelo menos 9 cortes voltaram com erro 502 entre 16:20:50 e 16:21:08; o console trouxe 26 avisos 'Couldn't process because XMLHttpRequest' (10 as 16:21:15, 9 as 16:23:48 e 7 as 16:23:49). A Estacao ficou com faixas pretas no volume; os quadros mostraram 'Low Fidelity' em vermelho e, em varios momentos, 'Nao foi possivel carregar a imagem.'; o rodape dizia 'Resolucao total · sem reducao'. Foi preciso recarregar a pagina; a 2a carga trouxe os 400 cortes em cerca de 4 min (as 15h53 tinha levado 83 s). No mesmo teste: uma imagem de corte levou 30,7 s e a tela desistiu antes; 'Failed to fetch' as 16:36:27; 'Nao foi possivel confirmar o seu acesso' as 16:50:40 e 16:50:44. Lido no codigo da 205, sem teste: o rodape escolhe 'Resolucao total' so por volume.reduzido e pelo detalhe do 3D, sem olhar se faltam cortes (EstacaoTrabalho.tsx); o selo 'Low Fidelity' da biblioteca so e escondido no quadro 3D (globals.css, RDX-111). Nao verificado: a causa dos erros 502 e da lentidao (computador de producao ocupado, tunel ou servidor); a rodada nao acessa a producao.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "com cortes que falharam depois das tentativas, a Estacao diz quantos cortes faltam e oferece Tentar de novo sem recarregar a pagina; o rodape nao diz 'Resolucao total' enquanto faltar corte",
+    "medida, pintura e 3D sobre volume incompleto ficam avisados ou bloqueados (decidir e registrar), para ninguem trabalhar sobre faixa preta sem saber",
+    "o selo em ingles da biblioteca nao aparece nos quadros; o aviso e do Radix, nos 4 idiomas",
+    "teste com cortes que respondem 502, que falha sem a correcao"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-25T19:56:32+00:00",
+      "quem": "Acompanhamento com o Luciano 25/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
