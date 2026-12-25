@@ -262,6 +262,7 @@
     "semConexao": "Sin conexión con el servidor. Intente de nuevo.",
     "tentarDeNovo": "Intentar de nuevo",
     "areaImagemAltura": "Imagen de la tomografía: las flechas cambian la altura del corte axial",
+    "fecharAviso": "Cerrar el aviso",
     "recursoDoPlano": "Esta función forma parte del plan {plano}. Suscríbete al plan {plano} para utilizarla."
   },
   "Sidebar": {

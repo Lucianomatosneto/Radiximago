@@ -1818,6 +1818,36 @@ describe('nos quadros da Estação', () => {
     expect(s.alteracoes().at(-1)).toMatchObject({ metodo: 'PATCH' })
   })
 
+  it('a seção chega no meio da borrachada: ao soltar, some o traço inteiro, e não só o fim dele', async () => {
+    let segurar = false
+    let soltar: (() => void)[] = []
+    const { s } = await montarQuadros([], { 'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {} } }, { reslice: true })
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (segurar && String(url).includes('estrutura-reslice')) await new Promise<void>((ok) => soltar.push(ok))
+      return direto(url, init)
+    }))
+    criar()
+    fireEvent.click(screen.getByRole('button', { name: /^Varinha/ }))
+    segurar = true
+    tracar('axial', [[25, 15]])
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+    await waitFor(() => expect(soltar.length).toBeGreaterThan(0), { timeout: 2000 })
+    fireEvent.click(screen.getByRole('button', { name: /^Pincel/ }))
+    fireEvent.keyDown(document.body, { key: 'e' })
+    const c = camadaDo('axial')
+    fireEvent.pointerDown(c, { button: 0, pointerId: 1, ...nela(21, 20) })
+    fireEvent.pointerMove(c, { pointerId: 1, ...nela(23, 20) })
+    await act(async () => { soltar.forEach((f) => f()); soltar = []; await new Promise((ok) => setTimeout(ok, 50)) })
+    fireEvent.pointerMove(c, { pointerId: 1, ...nela(38, 20) })
+    fireEvent.pointerUp(c, { pointerId: 1 })
+    const secao = () => document.querySelector('[data-camada-pintura="axial"] [data-secao]') as HTMLCanvasElement
+    await waitFor(() => expect(secao().tagName).toBe('CANVAS'))
+    const alfa = (x: number) => folha(secao()).pixels[(20 * L + x) * 4 + 3]
+    await waitFor(() => expect(alfa(37)).toBe(0))
+    expect(alfa(21)).toBe(0)
+  })
+
   it('apagar a estrutura tira a seção dela dos dois quadros', async () => {
     let itens: unknown[] = [{ ...SEG, plano: 'axial', corte: 35 }]
     await montarQuadros([], { 'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens } }), 'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {} }, 'DELETE /segmentacoes-pessoais/*': () => { itens = []; return { status: 204 } } }, { reslice: true })
