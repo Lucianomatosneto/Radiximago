@@ -114,3 +114,35 @@ test('N1-02: mudar o tamanho da janela ou recolher o painel não deforma a image
   await page.getByRole('button', { name: 'Recolher o painel' }).click()
   await conferir(page, 'painel recolhido')
 })
+
+// RDX-066: entre o quadro mudar e o motor redesenhar, as medidas e linhas ficariam fora do
+// lugar sobre a imagem antiga. Nos layouts 3 e 4 o motor esta livre quando a janela muda.
+test('RDX-066: nenhum momento com as linhas à mostra sobre a imagem do tamanho antigo', async ({ page }) => {
+  for (const [nome, [width, height]] of [[LAYOUTS[0], [1100, 700]], [LAYOUTS[2], [1400, 850]], [LAYOUTS[3], [1150, 720]]] as const) {
+    await layout(page, nome)
+    await conferir(page, nome)
+    await page.evaluate(() => {
+      const w = window as unknown as { vistos: { antigas: number; expostas: number }; parar: boolean }
+      w.vistos = { antigas: 0, expostas: 0 }
+      w.parar = false
+      // o relogio dispara depois da pintura: e o que a pessoa ve
+      const olhar = () => requestAnimationFrame(() => setTimeout(() => {
+        for (const q of document.querySelectorAll('[data-plano]')) {
+          const tela = q.querySelector<HTMLCanvasElement>('canvas.cornerstone-canvas')!
+          const linhas = q.querySelector('.svg-layer')
+          if (!tela.clientWidth || !linhas) continue
+          if (Math.abs(tela.width - tela.clientWidth) <= 1 && Math.abs(tela.height - tela.clientHeight) <= 1) continue
+          w.vistos.antigas += 1
+          if (getComputedStyle(linhas).opacity !== '0') w.vistos.expostas += 1
+        }
+        if (!w.parar) olhar()
+      }))
+      olhar()
+    })
+    await page.setViewportSize({ width, height })
+    await conferir(page, `${nome}: janela de ${width} x ${height}`)
+    const vistos = await page.evaluate(() => { const w = window as unknown as { vistos: object; parar: boolean }; w.parar = true; return w.vistos })
+    expect(vistos, nome).toMatchObject({ expostas: 0 })
+    await expect(page.locator('[data-ajustando]')).toHaveCount(0)
+  }
+})

@@ -196,6 +196,7 @@ const falso = vi.hoisted(() => {
       ViewportType: { ORTHOGRAPHIC: 'orto', VOLUME_3D: '3d' },
       Events: E,
       BlendModes: BM,
+      ViewportStatus: { NEEDS_RENDER: 'needsRender' },
     },
     volumeLoader: {
       createAndCacheVolume: async (id: string, o: unknown) => { estado.criarVolume(id, o); return { load: estado.carregar, direction: estado.direcao } },
@@ -521,6 +522,67 @@ describe('ferramentas', () => {
     expect(estado.viewports.tresD.resets.at(-1)).toEqual({ resetPan: true, resetZoom: true })
     // redimensionar com quadro escondido nao quebra
     expect(() => cena.redimensionar()).not.toThrow()
+  })
+
+  // RDX-066: com um desenho agendado o motor descarta o pedido, e os seguintes nao fazem mais nada
+  it('redimensionar espera o motor sem limite de tempo, com as marcas escondidas, e pede uma vez so', async () => {
+    vi.useFakeTimers()
+    try {
+      const { cena, els } = await abrirCena()
+      const vp = estado.viewports.sagital as unknown as { viewportStatus?: string }
+      const pedidos = () => estado.resize
+      const tela = Object.assign(document.createElement('canvas'), { className: 'cornerstone-canvas', width: 100, height: 100 })
+      let largura = 200 // o quadro cresceu; a imagem ainda tem 100
+      Object.defineProperties(tela, { clientWidth: { get: () => largura }, clientHeight: { get: () => 100 } })
+      els.axial.append(tela)
+      vp.viewportStatus = 'needsRender'
+      const antes = pedidos()
+      cena.redimensionar()
+      vi.advanceTimersByTime(20_000) // maquina lenta: bem mais que os 2 s de antes
+      expect(pedidos()).toBe(antes)
+      expect(els.axial.hasAttribute('data-ajustando')).toBe(true)
+      expect(els.coronal.hasAttribute('data-ajustando')).toBe(false) // este nao mudou de tamanho
+      vp.viewportStatus = 'rendered'
+      vi.advanceTimersByTime(300)
+      expect(pedidos()).toBe(antes + 1)
+      expect(els.axial.hasAttribute('data-ajustando')).toBe(false)
+      vi.advanceTimersByTime(5_000)
+      expect(pedidos()).toBe(antes + 1)
+      // motor livre: some do mesmo jeito, so ate o desenho
+      cena.redimensionar()
+      expect(els.axial.hasAttribute('data-ajustando')).toBe(true)
+      vi.advanceTimersByTime(50)
+      expect(els.axial.hasAttribute('data-ajustando')).toBe(false)
+      // nada mudou de tamanho: nada pisca
+      largura = 100
+      cena.redimensionar()
+      expect(els.axial.hasAttribute('data-ajustando')).toBe(false)
+      vi.advanceTimersByTime(50)
+      largura = 200
+      const total = pedidos()
+      // a placa de video parou no meio da espera: nao ha desenho a esperar, nada fica escondido
+      const parada = await abrirCena()
+      parada.els.axial.append(tela)
+      const vpParada = estado.viewports.sagital as unknown as { viewportStatus?: string }
+      vpParada.viewportStatus = 'needsRender'
+      parada.cena.redimensionar()
+      expect(parada.els.axial.hasAttribute('data-ajustando')).toBe(true)
+      estado.eventTarget.dispatchEvent(new CustomEvent(E.WEBGL_CONTEXT_LOST, { detail: { renderingEngineId: (parada.cena as unknown as { motorId: string }).motorId } }))
+      expect(parada.els.axial.hasAttribute('data-ajustando')).toBe(false)
+      vi.advanceTimersByTime(3_000)
+      expect(parada.els.axial.hasAttribute('data-ajustando')).toBe(false)
+      parada.cena.fechar()
+      els.axial.append(tela)
+      // fechar no meio da espera: nada fica escondido, e nada e pedido depois
+      vp.viewportStatus = 'needsRender'
+      cena.redimensionar()
+      cena.fechar()
+      expect(els.axial.hasAttribute('data-ajustando')).toBe(false)
+      vi.advanceTimersByTime(5_000)
+      expect(pedidos()).toBe(total)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 
