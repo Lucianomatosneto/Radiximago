@@ -275,7 +275,7 @@ def _origem_paciente(g) -> list[float] | None:
         return None
     if orient != [1.0, 0.0, 0.0, 0.0, 1.0, 0.0]:
         return None
-    fator = float(getattr(g, "fator", 1.0))
+    fator = g.escala.fator
     return [ipp[0] * fator, ipp[1] * fator, float(g.z_inicial)]  # z_inicial ja calibrado (BUG-02)
 
 
