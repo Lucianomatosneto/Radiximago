@@ -97,7 +97,7 @@ describe('diagnóstico', () => {
     window.history.replaceState(null, '', '/estacao?estudo=1.2.826.0.1.999')
     anotarPlaca(boa('ANGLE (Placa de Teste)'))
     contarMotores({ criados: 2, reaproveitados: 5, caidos: 1, guardados: 1 })
-    for (let i = 1; i <= 30; i++) anotarPasso(`passo ${i}`)
+    for (let i = 1; i <= 60; i++) anotarPasso(`passo ${i}`)
     const writeText = vi.fn(async (_t: string) => undefined)
     colar(writeText)
     montar('parou')
@@ -105,8 +105,9 @@ describe('diagnóstico', () => {
     const texto = writeText.mock.calls[0][0]
     expect(texto).toContain('Placa: ANGLE (Placa de Teste)')
     expect(texto).toContain('2 criados, 5 reaproveitados, 1 guardados, 1 caídos')
-    expect(texto).toMatch(/\d\d:\d\d:\d\d passo 30/)
-    expect(texto).not.toMatch(/passo 10$/m) // so os ultimos 20
+    expect(texto).toMatch(/\d\d:\d\d:\d\d passo 60/)
+    expect(texto).not.toMatch(/passo 20$/m) // so os ultimos 40
+    expect(texto).toMatch(/passo 21$/m)
     expect(texto).not.toMatch(/1\.2\.826|estudo|https?:/)
     expect(screen.getByRole('status').textContent).toMatch(/Copiado/)
   })

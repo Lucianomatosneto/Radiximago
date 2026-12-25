@@ -5153,6 +5153,8 @@
     "pinturaDica": "Paint structures on the tomography (your own use)",
     "pinturaVoltar3d": "Back to 3D",
     "imagemPerdida": {
+      "voltou": "The graphics card stopped drawing and the image is already back. The measurements are still saved. If this happens again, copy the diagnostics and send them to support.",
+      "fechar": "Close",
       "texto": "The graphics card stopped drawing and the image disappeared. Measurements are kept; the canal, implant and arch curve must be redone.",
       "botao": "Reload image",
       "voltaSozinha": "The graphics card stopped drawing and the image disappeared. It comes back on its own if the browser allows it. Your measurements are still saved.",

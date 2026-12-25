@@ -54,6 +54,7 @@ import PainelPanoramica from './PainelPanoramica'
 import CalibrarMedidas from './CalibrarMedidas'
 import { AvisosDoAlto, BarraDosModos, SecoesDoModo } from './NovaTela'
 import { GRUPOS_DO_MODO, gravarNovaTela, lerNovaTela, modoDoGrupo, type ChaveGrupo, type Modo } from '../../lib/estacao/modos'
+import { anotarPasso } from '../../lib/estacao/diagnosticoPlaca'
 import QuedaDaPlaca, { type MotivoDaQueda } from './QuedaDaPlaca'
 import MedidasSalvas, { AvisoDasMedidas } from './MedidasSalvas'
 import { LIMITES, MAX_PONTOS, caminhoSuave, escalaTelaPorMm, faixasLaterais, larguraArrastada, limitar, meioDaCurva, type Parametro, type PontoArcada } from '../../lib/estacao/arcada'
@@ -517,6 +518,9 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   const [vezQueAbriu, setVezQueAbriu] = useState(0)
   /** quantas vezes a imagem ja voltou sozinha nesta serie: se a placa cair sempre, para de insistir */
   const voltasSozinhas = useRef({ serie: '', vezes: 0 })
+  /** RDX-135: a placa parou com o exame aberto e a imagem ja voltou sozinha: uma vez por exame */
+  const voltouDaQueda = useRef(new Set<string>())
+  const [avisoDeVolta, setAvisoDeVolta] = useState(false)
   const [layout, setLayout] = useState<Layout>(continuar?.layout ?? 'quatro')
   // 21/12/2026: modo PINTURA dentro da Estação (plano Workstation). Cobre a área
   // com o pintor de tomografia na camada pessoal (com reslice nas outras vistas).
@@ -774,7 +778,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
             setHistorico(c.estadoHistorico?.() ?? { desfazer: false, refazer: false })
           },
           aoCursor: (texto) => vivo && setCursor(texto),
-          aoPerderImagem: (motivo) => vivo && setImagemPerdida(motivo),
+          aoPerderImagem: (motivo) => { if (vivo) { setAvisoDeVolta(false); setImagemPerdida(motivo) } },
           ao3dDetalhe: (d) => vivo && setDetalhe3d(d),
         })
         minha = c
@@ -824,16 +828,24 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
 
   // ref: o servidor demora a responder, e vale a tela de quando ele responde
   const reabrirNaEscalaNova = useRef(() => {})
-  reabrirNaEscalaNova.current = () => aoMudarEscala({
+  const comoEsta = (): Continuar => ({
     serie, posicao: cena.current?.posicaoNoExame() ?? null, grupoPainel, layout, ativo, painel, ferramenta: ferramentaRef.current,
     linhasVisiveis, infoVisivel, janela, invertido, nitidez, suavizacao, espessura: espessuraRef.current.mm, modo: espessuraRef.current.modo,
   })
+  reabrirNaEscalaNova.current = () => aoMudarEscala(comoEsta())
 
   // RDX-103: o navegador nao deixou abrir a imagem (o Chrome libera em uns 2 minutos):
-  // reabre sozinha quando der. Se a placa parou com o exame em uso, nao: reabrir repete a
-  // carga que pode te-la derrubado, e apagaria o corte, os angulos e o recorte da pessoa.
+  // reabre sozinha quando der. RDX-135: tambem quando a placa parou com o exame aberto
+  // (no notebook do Luciano, reabrir funcionou), mas uma vez por exame, para nao repetir sem
+  // fim uma carga que a derruba, e so se nada se perde: com linhas giradas, recorte 3D,
+  // arcada, canal ou implante, a pessoa decide a hora.
   const nadaARefazer = arcada.length === 0 && plan.canal.length === 0 && !plan.implante
-  const voltaSozinha = imagemPerdida === 'recusou' && nadaARefazer && (voltasSozinhas.current.serie !== serie || voltasSozinhas.current.vezes < VOLTAS_SOZINHAS)
+  const semAjustes = () => recorte === SEM_RECORTE && (['axial', 'sagital', 'coronal'] as const).every((p) => Math.abs(cena.current?.inclinacao(p) ?? 0) < 0.1)
+  const podeVoltarDaQueda = imagemPerdida === 'parou' && !!serie && !voltouDaQueda.current.has(serie) && semAjustes()
+  const reabrirComoEsta = () => { devolver.current = comoEsta(); setVezQueAbriu((n) => n + 1) }
+  const reabrirRef = useRef(reabrirComoEsta)
+  reabrirRef.current = reabrirComoEsta
+  const voltaSozinha = nadaARefazer && (podeVoltarDaQueda || imagemPerdida === 'recusou') && (voltasSozinhas.current.serie !== serie || voltasSozinhas.current.vezes < VOLTAS_SOZINHAS)
   useEffect(() => {
     if (!voltaSozinha || !serie) return
     let vivo = true
@@ -843,10 +855,16 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
         vivo = false
         const v = voltasSozinhas.current
         voltasSozinhas.current = { serie, vezes: v.serie === serie ? v.vezes + 1 : 1 }
-        setVezQueAbriu((n) => n + 1)
+        if (podeVoltarDaQueda) {
+          voltouDaQueda.current.add(serie)
+          anotarPasso('reabrindo a imagem sozinho')
+          setAvisoDeVolta(true)
+          reabrirRef.current()
+        } else setVezQueAbriu((n) => n + 1)
       })
     }, ESPERA_DA_PLACA_MS)
     return () => { vivo = false; clearInterval(relogio) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- podeVoltarDaQueda muda junto com voltaSozinha
   }, [voltaSozinha, serie])
 
   // series ja geradas pela angulacao a partir desta serie (so curadoria)
@@ -1980,7 +1998,8 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
           </div>
         )}
         <AvisoDasMedidas situacao={guardadas.situacao} aoTentar={() => void guardadas.caderno()?.gravarJa()} />
-        {imagemPerdida && <QuedaDaPlaca motivo={imagemPerdida} voltaSozinha={voltaSozinha} aoRecarregarImagem={() => setVezQueAbriu((n) => n + 1)} className={vidro} />}
+        {imagemPerdida && <QuedaDaPlaca motivo={imagemPerdida} voltaSozinha={voltaSozinha} aoRecarregarImagem={reabrirComoEsta} className={vidro} />}
+        {!imagemPerdida && avisoDeVolta && volume?.carregado && <QuedaDaPlaca motivo="voltou" voltaSozinha={false} aoFechar={() => setAvisoDeVolta(false)} className={vidro} />}
         {atalhos && (
           <div role="dialog" aria-label={t('atalhos')} className={`absolute left-1/2 top-1/2 z-20 w-[440px] -translate-x-1/2 -translate-y-1/2 rounded-2xl p-5 ${vidro} bg-slate-950/70`}>
             <h2 className="mb-3 text-sm font-semibold text-white">{t('atalhos')}</h2>

@@ -8,8 +8,8 @@ import { anotarPasso, placaJaFuncionou, textoDoDiagnostico } from '../../lib/est
 import { haMedidasSoNestaPagina } from '../../lib/estacao/medidasGuardadas'
 import { BOTAO_PRINCIPAL } from './estilo'
 
-/** `parou`: com o exame aberto; `recusou`: o navegador nao deu area de desenho; `semWebgl`: ele desligou o desenho de vez */
-export type MotivoDaQueda = 'parou' | 'recusou' | 'semWebgl'
+/** `parou`: com o exame aberto; `recusou`: o navegador nao deu area de desenho; `semWebgl`: ele desligou o desenho de vez; `voltou`: parou, e a Estacao ja reabriu a imagem */
+export type MotivoDaQueda = 'parou' | 'recusou' | 'semWebgl' | 'voltou'
 /** o Chrome costuma liberar em 2 minutos; passou disso, esperar nao e mais um bom conselho */
 export const ESPERA_RAZOAVEL_MS = 120_000
 
@@ -17,7 +17,7 @@ const TEMPO_PARA_LER_MS = 1000
 
 const BOTAO = 'rounded-lg border border-white/20 px-2.5 py-1 font-semibold text-slate-100 hover:border-white/50'
 
-export default function QuedaDaPlaca({ motivo, voltaSozinha, aoRecarregarImagem, className = '' }: { motivo: MotivoDaQueda; voltaSozinha: boolean; aoRecarregarImagem: () => void; className?: string }) {
+export default function QuedaDaPlaca({ motivo, voltaSozinha, aoRecarregarImagem, aoFechar, className = '' }: { motivo: MotivoDaQueda; voltaSozinha: boolean; aoRecarregarImagem?: () => void; aoFechar?: () => void; className?: string }) {
   const t = useTranslations('Estacao.imagemPerdida')
   const [demorou, setDemorou] = useState(false)
   /** quando pediu o segundo clique */
@@ -52,19 +52,21 @@ export default function QuedaDaPlaca({ motivo, voltaSozinha, aoRecarregarImagem,
     }
     window.location.reload()
   }
-  const recado = motivo === 'semWebgl' ? 'semWebgl' : demorou ? 'demorou' : voltaSozinha ? 'voltaSozinha' : 'texto'
+  const voltou = motivo === 'voltou'
+  const recado = voltou ? 'voltou' : motivo === 'semWebgl' ? 'semWebgl' : demorou ? 'demorou' : voltaSozinha ? 'voltaSozinha' : 'texto'
   return (
-    <div role="alert" data-queda={recado} className={`absolute inset-x-0 top-6 z-30 mx-auto w-fit max-w-md space-y-2 rounded-xl bg-slate-950/90 [text-shadow:none] px-4 py-3 text-sm text-amber-100 ${className}`}>
+    <div role={voltou ? 'status' : 'alert'} data-queda={recado} className={`absolute inset-x-0 top-6 z-30 mx-auto w-fit max-w-md space-y-2 rounded-xl bg-slate-950/90 [text-shadow:none] px-4 py-3 text-sm text-amber-100 ${className}`}>
       <p>{t(recado)}</p>
       {pedeRecarregar && <p className={soAqui || confirmar ? 'font-semibold' : ''}>{t(soAqui || confirmar ? 'medidasSoAqui' : 'medidasGuardadas')}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        {motivo !== 'semWebgl' && (
-          <button type="button" onClick={() => { anotarPasso('clicou em Recarregar imagem'); aoRecarregarImagem() }} className={BOTAO_PRINCIPAL}>{t('botao')}</button>
+        {!voltou && motivo !== 'semWebgl' && (
+          <button type="button" onClick={() => { anotarPasso('clicou em Recarregar imagem'); aoRecarregarImagem?.() }} className={BOTAO_PRINCIPAL}>{t('botao')}</button>
         )}
         {pedeRecarregar && (
           <button type="button" onClick={recarregarPagina} className={BOTAO}>{t(confirmar ? 'recarregarMesmoAssim' : 'recarregarPagina')}</button>
         )}
         <button type="button" onClick={() => void copiar()} title={t('semDadoPessoal')} className={BOTAO}>{t('copiar')}</button>
+        {aoFechar && <button type="button" onClick={aoFechar} className={BOTAO}>{t('fechar')}</button>}
       </div>
       {copia === 'copiado' && <p role="status" className="text-xs text-slate-200">{t('copiado')}</p>}
       {copia && copia !== 'copiado' && (

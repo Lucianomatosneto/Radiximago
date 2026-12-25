@@ -17,7 +17,7 @@
  * No 3D: esquerdo gira, meio move, direito e roda dao zoom.
  */
 import { anotarPasso } from './diagnosticoPlaca'
-import { core, tools, conhecerPlaca, devolverMotor, iniciarMotor, pedirMotor, semAreaDeDesenho, soltarImagem3d, tempoDoDesenho, FERRAMENTAS, type NomeFerramenta } from './motor'
+import { core, tools, aosPoucos, conhecerPlaca, devolverMotor, iniciarMotor, pedirMotor, semAreaDeDesenho, soltarImagem3d, tempoDoDesenho, FERRAMENTAS, type NomeFerramenta } from './motor'
 import { carregarSerie } from './dados'
 import { buscarEscala, type Calibracao } from './calibracao'
 import type { Cursor3d } from '../tomografia'
@@ -141,6 +141,8 @@ export const AMOSTRAS_INICIAIS = 4
 export const TETO_DESENHO_MS = 1500
 /** quadro 3D este tanto maior que o ja medido: mede de novo */
 const CRESCEU = 1.25
+/** o 3D espera os cortes chegarem a placa, mas nao para sempre */
+const ESPERA_DA_ENTREGA_MS = 20_000
 /** foto e video do 3D esperam o detalhe chegar, mas nao para sempre (quadro escondido nao desenha) */
 const ESPERA_DETALHE_MS = 15_000
 
@@ -268,6 +270,8 @@ export class Cena {
   private ferramenta: NomeFerramenta = 'linhas'
   private ouvintes: Ouvintes = {}
   private desligar: (() => void)[] = []
+  /** a entrega dos cortes a placa de video (RDX-135) */
+  private entrega: ReturnType<typeof aosPoucos> | null = null
   private elementos: Partial<Record<Plano, HTMLDivElement>> = {}
   private pararArcada: (() => void) | null = null
   private pararClique: (() => void) | null = null
@@ -349,6 +353,7 @@ export class Cena {
     // corte que chegava, e isso deixava a abertura ate 9x mais lenta (medido:
     // 92 s -> 10 s na tomografia de teste). O "load" com aviso tambem cobre o
     // volume que ja estava na memoria (reabrir o mesmo exame): ai ele avisa na hora.
+    this.entrega = aosPoucos(motor, this.volumeId, PLANOS_2D, () => this.fechada || this.motor !== motor)
     ;(volume as unknown as { load: (aoTerminar?: () => void) => void }).load(() => { void this.volumePronto() })
     await this.porVolume(['axial', 'sagital', 'coronal'])
     if (this.fechada) return
@@ -2095,6 +2100,10 @@ export class Cena {
       limiarAuto: this.limiarAuto,
       faixa: this.faixa,
     }
+    // RDX-135: o 3D so entra depois de a placa receber todos os cortes. O limite de tempo
+    // e para quadro escondido, que nao desenha
+    await Promise.race([this.entrega?.pronta(), new Promise((ok) => setTimeout(ok, ESPERA_DA_ENTREGA_MS))])
+    if (this.fechada) return
     await this.ligar3d()
     if (this.fechada) return
     this.conferirArea() // o bloqueio pode ter comecado durante a carga, ate por outra aba
@@ -2116,6 +2125,7 @@ export class Cena {
     this.vp('tresD')?.setProperties({ preset: 'CT-Bone' })
     this.aplicar3d()
     this.refinar3d()
+    this.elementos.tresD?.addEventListener(core.Enums.Events.IMAGE_RENDERED, () => anotarPasso('1º desenho do 3D pedido à placa'), { once: true })
     this.vp('tresD')?.render()
   }
 

@@ -253,6 +253,7 @@ vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
   soltarImagem3d: () => undefined,
   conhecerPlaca: () => undefined,
   semAreaDeDesenho: () => semArea.agora,
+  aosPoucos: () => ({ pronta: async () => undefined }),
   tempoDoDesenho: async (_m: object, q: { amostragem: number }) => placa.ms(q.amostragem),
 }))
 vi.mock('../../../../frontend/src/lib/estacao/dados', () => ({

@@ -5153,6 +5153,8 @@
     "pinturaDica": "Peindre des structures sur la tomographie (usage personnel)",
     "pinturaVoltar3d": "Retour à la 3D",
     "imagemPerdida": {
+      "voltou": "La carte graphique a cessé de dessiner et l'image est déjà revenue. Les mesures restent enregistrées. Si cela se reproduit, copiez le diagnostic et envoyez-le au support.",
+      "fechar": "Fermer",
       "texto": "La carte graphique a cessé de dessiner et l’image a disparu. Les mesures sont conservées ; le canal, l’implant et la courbe de l’arcade sont à refaire.",
       "botao": "Recharger l’image",
       "voltaSozinha": "La carte graphique a cessé de dessiner et l’image a disparu. Elle revient toute seule si le navigateur le permet. Les mesures restent enregistrées.",

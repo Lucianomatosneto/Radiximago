@@ -164,6 +164,94 @@ export const semAreaDeDesenho = (motor: object) => core.isWebGLBlocked() || caid
 /** guarda o nome da placa para o diagnostico, enquanto ela funciona */
 export const conhecerPlaca = (motor: object) => anotarPlaca(areasDoMotor(motor)[0])
 
+/** cortes e bytes entregues a placa de cada vez (aosPoucos): o que chegar primeiro */
+const CORTES_POR_VEZ = 16
+const BYTES_POR_VEZ = 8 * 1024 * 1024
+/** a placa nao respondeu neste tempo: segue, para nao prender a imagem */
+const ESPERA_DA_ENTREGA_MS = 2000
+
+const pausa = (ms: number) => new Promise<void>((ok) => { setTimeout(ok, ms) })
+
+/** espera a placa terminar o que ja foi pedido, sem travar a tela */
+async function placaTerminou(gl: WebGL2RenderingContext | null | undefined) {
+  if (!gl || gl.isContextLost()) return
+  const bandeira = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+  gl.flush()
+  const limite = performance.now() + ESPERA_DA_ENTREGA_MS
+  while (bandeira && !gl.isContextLost() && performance.now() < limite && gl.getSyncParameter(bandeira, gl.SYNC_STATUS) !== gl.SIGNALED) await pausa(4)
+  if (bandeira && !gl.isContextLost()) gl.deleteSync(bandeira)
+}
+
+/**
+ * A TOMOGRAFIA VAI PARA A PLACA AOS POUCOS (RDX-135, 25/12/2026). Na 1a abertura os cortes
+ * chegam pela internet, alguns de cada vez. Ao reabrir, com todos na memoria, a biblioteca
+ * entregava os 400 (uns 200 MB) num desenho so, junto com o 3D. No notebook do Luciano
+ * (Intel Iris Xe) o driver de video dava erro nesse momento e derrubava tudo; na 1a
+ * abertura, nao. Nao esta provado que a entrega de uma vez e a causa: aqui a reabertura
+ * passa a ser parecida com a abertura que funciona.
+ *
+ * Cada desenho leva no maximo um lote, e o seguinte so e pedido depois de a placa terminar.
+ * A biblioteca nao tem ajuste para isso: ela percorre a lista de cortes por entregar
+ * (`getUpdatedFrames`) a cada desenho, e aqui essa lista so mostra os do lote. Conferir ao
+ * trocar a versao do Cornerstone (o teste entrega-aos-poucos, na bancada, acusa).
+ *
+ * Chamar ANTES do 1o desenho do volume. `pronta`: a placa recebeu todos os que ja chegaram.
+ */
+export function aosPoucos(motor: Motor, volumeId: string, quadros: string[], fechou: () => boolean): { pronta: () => Promise<void> } {
+  const volume = core.cache.getVolume(volumeId) as unknown as
+    { imageIds?: string[]; dimensions: number[]; getFullResolutionTexture?: () => { getUpdatedFrames?: () => unknown[]; modified: () => void } | undefined } | undefined
+  const imagem = volume?.getFullResolutionTexture?.()
+  const lista = imagem?.getUpdatedFrames?.()
+  if (!volume?.imageIds || !imagem || !lista) return { pronta: async () => undefined }
+  const { imageIds } = volume
+  const porVez = Math.max(1, Math.min(CORTES_POR_VEZ, Math.floor(BYTES_POR_VEZ / (volume.dimensions[0] * volume.dimensions[1] * 2))))
+  const fila = new Set<number>()
+  let restam = porVez
+  let entregues = 0
+  let esperandoPlaca = false
+  let avisar: (() => void)[] = []
+  let vigia: ReturnType<typeof setTimeout> | undefined
+  const chegou = (i: number) => !!core.cache.getImage(imageIds[i])
+  const conferir = () => {
+    const acabou = fechou() || semAreaDeDesenho(motor)
+    const falta = [...fila].some(chegou)
+    if (!acabou && (falta || esperandoPlaca || entregues === 0)) return falta
+    avisar.forEach((ok) => ok())
+    avisar = []
+    return false
+  }
+  const pedirLote = (cortes: number) => {
+    restam = cortes
+    if (!conferir()) return
+    imagem.modified() // sem isto, cada quadro so procura cortes novos uma vez
+    motor.renderViewports(quadros)
+    // um pedaco da tomografia faltando pareceria anatomia: se o lote nao andar, vai tudo
+    const antes = entregues
+    clearTimeout(vigia)
+    vigia = setTimeout(() => { if (entregues === antes && !document.hidden) { anotarPasso('entrega dos cortes parada: foi o resto de uma vez'); pedirLote(Infinity) } }, ESPERA_DA_ENTREGA_MS)
+  }
+  const depoisDoLote = async () => {
+    await placaTerminou(areasDoMotor(motor)[0])
+    esperandoPlaca = false
+    pedirLote(porVez)
+  }
+  imageIds.forEach((_, i) => Object.defineProperty(lista, i, {
+    configurable: true,
+    enumerable: true,
+    get: () => (restam > 0 && fila.has(i) && chegou(i)) || null,
+    set: (entregar: unknown) => {
+      if (entregar) { fila.add(i); return }
+      if (!fila.delete(i)) return
+      entregues += 1
+      restam -= 1
+      if (esperandoPlaca) return
+      esperandoPlaca = true
+      setTimeout(() => void depoisDoLote()) // fora do desenho em andamento
+    },
+  }))
+  return { pronta: () => new Promise<void>((ok) => { avisar.push(ok); conferir() }).then(() => { if (entregues > porVez) anotarPasso(`${entregues} cortes entregues à placa, até ${porVez} por vez`) }) }
+}
+
 /**
  * Pede um desenho do quadro e diz quanto a placa de video levou, em ms (RDX-111).
  * O navegador entrega o desenho a placa e segue em frente: so a "bandeira" (fenceSync)

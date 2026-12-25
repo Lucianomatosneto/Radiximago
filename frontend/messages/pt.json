@@ -5153,6 +5153,8 @@
     "pinturaDica": "Pintar estruturas na tomografia (seu uso)",
     "pinturaVoltar3d": "Voltar ao 3D",
     "imagemPerdida": {
+      "voltou": "A placa de vídeo parou de desenhar e a imagem já voltou. As medidas continuam guardadas. Se isso se repetir, copie o diagnóstico e envie ao suporte.",
+      "fechar": "Fechar",
       "texto": "A placa de vídeo parou de desenhar e a imagem sumiu. As medidas continuam guardadas; canal, implante e curva da arcada precisam ser refeitos.",
       "botao": "Recarregar imagem",
       "voltaSozinha": "A placa de vídeo parou de desenhar e a imagem sumiu. Ela volta sozinha se o navegador liberar. As medidas continuam guardadas.",

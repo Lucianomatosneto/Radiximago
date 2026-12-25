@@ -1623,18 +1623,60 @@ it('RDX-103: a imagem volta sozinha quando o navegador libera, no máximo 2 veze
   }
 })
 
-it('RDX-103: a placa parou com o exame em uso: não reabre sozinha', async () => {
+// RDX-135: no notebook do Luciano, "Recarregar imagem" trouxe tudo de volta (25/12/2026)
+it('a placa parou com o exame aberto: volta sozinha uma vez, no mesmo lugar, e avisa; na segunda, espera a pessoa', async () => {
   await abrir()
-  volumeChegou()
+  await volumeChegou()
   const inicio = motor.abrir.mock.calls.length
+  const parar = () => act(() => (motor.callbacks as unknown as { aoPerderImagem: (m: string) => void }).aoPerderImagem('parou'))
+  motor.posicao = { coluna: 3, linha: 4, corte: 5 }
+  motor.irParaPosicao.mockClear()
+  const inclinacao = motor.inclinacaoAtual
+  motor.inclinacaoAtual = 0
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    parar()
+    expect(screen.getByRole('alert').textContent).toMatch(/volta sozinha/)
+    await act(async () => { await vi.advanceTimersByTimeAsync(6_000) })
+    expect(motor.abrir).toHaveBeenCalledTimes(inicio) // o navegador ainda nao liberou
+    placa.desenha = true
+    await act(async () => { await vi.advanceTimersByTimeAsync(5_500) })
+    await waitFor(() => expect(motor.abrir).toHaveBeenCalledTimes(inicio + 1))
+    await waitFor(() => expect(motor.irParaPosicao).toHaveBeenCalledWith({ coluna: 3, linha: 4, corte: 5 }))
+    await volumeChegou()
+    expect(screen.getByText(/a imagem já voltou/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Copiar diagnóstico' })).toBeTruthy()
+    fireEvent.click(within(document.querySelector('[data-queda="voltou"]') as HTMLElement).getByRole('button', { name: 'Fechar' }))
+    expect(document.querySelector('[data-queda]')).toBeNull()
+    parar()
+    expect(screen.getByRole('alert').textContent).not.toMatch(/volta sozinha/)
+    await act(async () => { await vi.advanceTimersByTimeAsync(20_000) })
+    expect(motor.abrir).toHaveBeenCalledTimes(inicio + 1)
+    fireEvent.click(screen.getByRole('button', { name: 'Recarregar imagem' }))
+    await waitFor(() => expect(motor.abrir).toHaveBeenCalledTimes(inicio + 2))
+  } finally {
+    placa.desenha = false
+    motor.posicao = null
+    motor.inclinacaoAtual = inclinacao
+    vi.useRealTimers()
+  }
+})
+
+it('a placa parou com as linhas giradas: não reabre sozinha, porque o ângulo se perderia', async () => {
+  await abrir()
+  await volumeChegou()
+  const inicio = motor.abrir.mock.calls.length
+  const antes = motor.inclinacaoAtual
   vi.useFakeTimers({ shouldAdvanceTime: true })
   try {
     placa.desenha = true
+    motor.inclinacaoAtual = 12
     act(() => (motor.callbacks as unknown as { aoPerderImagem: (m: string) => void }).aoPerderImagem('parou'))
     await act(async () => { await vi.advanceTimersByTimeAsync(11_000) })
     expect(motor.abrir).toHaveBeenCalledTimes(inicio)
     expect(screen.getByRole('button', { name: 'Recarregar imagem' })).toBeTruthy()
   } finally {
+    motor.inclinacaoAtual = antes
     placa.desenha = false
     vi.useRealTimers()
   }

@@ -9,7 +9,7 @@
  */
 import { VERSAO_PUBLICADA } from '../versao'
 
-const MAXIMO_DE_PASSOS = 20
+const MAXIMO_DE_PASSOS = 40 // a volta sozinha acrescenta passos: os de antes da queda nao podem sair
 const passos: { quando: number; passo: string }[] = []
 let placa = ''
 const contas = { criados: 0, reaproveitados: 0, caidos: 0, guardados: 0 }

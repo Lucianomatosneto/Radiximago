@@ -5153,6 +5153,8 @@
     "pinturaDica": "Pintar estructuras en la tomografía (uso propio)",
     "pinturaVoltar3d": "Volver al 3D",
     "imagemPerdida": {
+      "voltou": "La tarjeta de vídeo dejó de dibujar y la imagen ya volvió. Las medidas siguen guardadas. Si se repite, copia el diagnóstico y envíalo al soporte.",
+      "fechar": "Cerrar",
       "texto": "La tarjeta de video dejó de dibujar y la imagen desapareció. Las medidas se conservan; el canal, el implante y la curva de la arcada deben rehacerse.",
       "botao": "Recargar imagen",
       "voltaSozinha": "La tarjeta de video dejó de dibujar y la imagen desapareció. Vuelve sola si el navegador lo permite. Las medidas siguen guardadas.",
