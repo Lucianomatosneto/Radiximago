@@ -42,5 +42,25 @@
       "MENOR: durante a borrachada, a imagem so perde os pontos ao soltar"
     ],
     "quando": "2026-12-25T07:46:24+00:00"
+  },
+  {
+    "pr": 721,
+    "sha": "2441ef2d49aaa0ccc412fa0a1a76357d7cb308d9",
+    "autor": "Rodada Radix 2026-12-24 21h",
+    "revisor": "Agente revisor separado (PR 721)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Comportamento ja aprovado em eccfb085; README diz que o apagado some ao soltar o botao.",
+      "arquitetura": "Nenhuma mudanca de estrutura na juncao.",
+      "seguranca": "A juncao nao traz permissao, dado, segredo nem dependencia.",
+      "desempenho": "Mesmo codigo da versao aprovada.",
+      "qualidade": "Conflito do README resolvido sem perder texto.",
+      "testes": "O teste novo falha sem a protecao do traco em andamento e passa com ela.",
+      "regressoes": "95 testes de tela passaram; bancada 11 de 11 em eccfb085, com o mesmo codigo da pintura."
+    },
+    "achados": [
+      "MENOR: estrutura recusada e depois desfeita pode manter um buraco ate trocar de corte"
+    ],
+    "quando": "2026-12-25T07:50:25+00:00"
   }
 ]
