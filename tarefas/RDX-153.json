@@ -1,0 +1,30 @@
+{
+  "id": "RDX-153",
+  "titulo": "Tela preta: diagnostico da queda de 25/12 na v205 e botao Recarregar imagem que nao recupera (complemento da RDX-135)",
+  "descricao": "Complemento da RDX-135, que estava reservada quando o material chegou (a fila nao aceita nota em tarefa reservada). Teste do Luciano de 25/12, 15h52 a 15h58 (Claude in Chrome), versao lida na tela: v205 (4701550f). Conta de teste de curador, exame 2411 (400 cortes), pagina 1278 x 808. O Chrome NAO foi reiniciado depois da queda das 15h17: a pagina foi carregada de novo pelo proprio site as 15:52:34 e passou da v203 a v205. 1a abertura: 4 imagens em 83 s. Reabertura pelo caminho do criterio 1 da RDX-135, sem recarregar: inicio 15:57:11, Estacao aberta 15:57:33, aviso e 4 quadros pretos 15:57:39 (6 s depois). Console: 'WebGL context lost' para radix-visor2d-1 e radix-estacao-2 no mesmo segundo. Foi a 2a queda do processo da placa na mesma sessao do Chrome (a 1a foi as 15:17:26, com DXGI_ERROR_DRIVER_INTERNAL_ERROR no chrome://gpu). Depois, o Luciano clicou 3 vezes em Recarregar imagem (15:59:33 a 15:59:38) e a imagem nao voltou. TEXTO DO COPIAR DIAGNOSTICO, copiado as 15:59:40: Versao: v205 4701550f. Placa: ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11). Navegador: Chrome/159.0.0.0. Janela: 1278 x 870, densidade 1.125. Motores de imagem: 5 criados, 5 reaproveitados, 1 guardados, 2 caidos. Pagina aberta ha 426 s. Ultimos passos: 15:59:34 Estacao fechada; 15:59:34 Estacao aberta, 400 cortes; 15:59:34 motor radix-estacao-3 criado; 15:59:34 volume completo, 3D montado; 15:59:34 o navegador recusou a area de desenho (2 vezes); 15:59:36 clicou em Recarregar imagem; 15:59:36 Estacao fechada; 15:59:37 Estacao aberta, 400 cortes; 15:59:37 motor radix-estacao-4 criado; 15:59:37 volume completo, 3D montado; 15:59:37 o navegador recusou a area de desenho (2 vezes); 15:59:38 clicou em Recarregar imagem; 15:59:38 Estacao fechada; 15:59:38 Estacao aberta, 400 cortes; 15:59:38 motor radix-estacao-5 criado; 15:59:38 volume completo, 3D montado; 15:59:38 o navegador recusou a area de desenho (2 vezes). O QUE ISSO MOSTRA. Confirmado: (a) o reaproveitamento do PR 714 funcionou (ate a queda so existiam os motores 1 e 2, com 5 reaproveitamentos) e nao evita a queda; (b) na 2a queda da sessao, Recarregar imagem nao recupera: 3 tentativas em 5 s, cada uma cria um motor novo e o navegador recusa a area de desenho, cerca de 2 min depois da queda (as 15h18, na 1a queda da sessao, o mesmo botao funcionou em ate 17 s); (c) os 20 passos guardados foram todos ocupados pelas 3 tentativas, e os passos da queda (15:57:33 a 15:57:39) se perderam. Nao verificado: se a imagem voltou depois, com F5 ou reinicio do Chrome, e qual aviso estava na tela nas tentativas. Hipotese: o Chrome bloqueou o WebGL para o site depois da 2a queda.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "a correcao da RDX-135 cobre a 2a queda na mesma sessao do navegador: quando o navegador recusa a area de desenho, a recuperacao (sozinha ou pelo botao) nao cria um motor novo a cada clique; espera, tenta de novo com limite e, se nao der, orienta a recarregar a pagina ou reiniciar o navegador, com as medidas protegidas",
+    "o diagnostico preserva os passos da 1a queda mesmo que a pessoa clique varias vezes em Recarregar imagem, e anota o que houve entre a abertura da Estacao e a queda (volume montado, 1o desenho do 3D)",
+    "teste que falha sem a correcao para os dois casos: recusa repetida e passos preservados",
+    "so declarar resolvido junto com a RDX-135: 5 reaberturas seguidas no notebook do Luciano"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-25T19:03:06+00:00",
+      "quem": "Acompanhamento com o Luciano 25/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
