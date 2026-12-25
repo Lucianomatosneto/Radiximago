@@ -47,5 +47,34 @@
       "Menor: um corte ainda sendo lido na hora de sair pode escapar da limpeza (visto uma vez no Chrome, na versão anterior)."
     ],
     "quando": "2026-12-25T10:42:39+00:00"
+  },
+  {
+    "pr": 723,
+    "sha": "7112a243ed8a078b3055756ba41a79f9068d3128",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PRs 722 e 723)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Sair limpa o cache do endereço das telas na barra do topo, na Estação e na Segunda opinião, e agora também ao recusar os dois termos. No Chrome, na versão anterior deste PR (50f2dd5c), o corte guardado sumiu em 3 de 3 vezes; next.config.mjs e o arquivo pedido não mudaram desde então, por isso não repeti esse ensaio. O commit novo não muda o produto: só o teste estacao-real/medidas-guardadas.spec.ts.",
+      "arquitetura": "frontend/src/lib/sair.ts reúne o que estava copiado em três telas; limparNavegador foi separada de sairDoSistema e é usada por TermoCiencia.tsx e AceiteTermosUso.tsx, sem código repetido.",
+      "seguranca": "A sessão é encerrada antes da limpeza em todos os caminhos; o pedido vai para o próprio endereço das telas, permitido pela política de conteúdo; /limpar-cache.txt não tem dado algum. Nenhuma permissão muda.",
+      "desempenho": "A espera pela limpeza tem limite de 4 s em limparNavegador, coberto por teste; no Chrome local, na versão anterior, levou de 17 a 40 ms com 3 MB guardados. Não medi com cache grande.",
+      "qualidade": "Falta de rede e demora são tratadas dentro de limparNavegador, então o finally dos termos sempre chega ao login; o comentário solto da Segunda opinião saiu. O comentário novo do teste afirma uma causa (medida gravada no meio do arrasto) que o código de cena.ts foi feito para impedir e que não consegui reproduzir.",
+      "testes": "Os 602 testes de telas, os 37 de test_nivel2_verificacoes.py e as 8 alterações propositais são do commit 504374c1; continuam válidos porque só a bancada mudou. No commit novo, o teste alterado passou aqui em todas as execuções, mas em nenhuma apareceram as duas versões: o .first() não foi exercitado. No GitHub, a falha ocorreu nas 6 tentativas de 3 rodadas de hoje. Depois do .first(), o teste só confere que voltou 1 medida, não qual versão voltou.",
+      "regressoes": "Li o diff inteiro contra redesign-ui: a Estação ainda grava e fecha o motor antes de sair, e os destinos de login não mudaram. O teste 7.4.4, que falhava, passa e ainda acusa botão desligado nas três telas. No teste do marcador só mudou a espera pelo aviso; a posição exigida é a mesma. A falha da bancada não vem do PR 723: também ocorreu no PR 722, que não mexe nas telas, e a base comum tem o mesmo conteúdo de 2441ef2d, que passou às 07:48 UTC."
+    },
+    "achados": [
+      "REPROVA. O .first() faz passar um teste que falhou nas 6 tentativas de 3 rodadas do GitHub, sem a causa estar provada, e pode esconder um defeito das medidas. O comentário diz que a medida é gravada no meio do arrasto, mas medidasNaTela, em cena.ts, exclui a medida em desenho. Com pausa de 1,5 s no meio do arrasto, e com o processador limitado (até 30 vezes no navegador, ou tudo em 1 núcleo), houve sempre uma só gravação por medida. Se no GitHub ela é mesmo gravada pela metade, essa proteção está falhando e isso é defeito do produto.",
+      "A explicação de que o servidor de verdade não guardaria as duas versões não procede. Com a API real, gravar uma medida, gravá-la mudada e depois apagar deixou 2 versões, da mais nova para a mais antiga: a primeira troca sempre guarda versão, porque ainda não há nenhuma, e apagar também guarda. O intervalo de 2 minutos só vale depois da primeira.",
+      "Para aprovar: registrar no teste o conteúdo e a hora de cada gravação, rodar no GitHub e explicar a segunda. Se for medida incompleta, corrigir o produto ou abrir tarefa própria; se for inofensiva, corrigir o comentário. Nos dois casos, manter .first() só com uma conferência de que voltou a versão mais nova (mesmos pontos da última gravação antes de apagar).",
+      "O que procede: a lista vem da mais nova para a mais antiga, no servidor simulado e no de verdade, então .first() escolhe a mais nova. As rodadas que falharam estavam mais lentas que as que passaram, o que é compatível com máquina lenta, mas não diz qual foi a segunda gravação.",
+      "Menor, anterior ao PR: duas versões no mesmo minuto têm botões com o mesmo nome acessível ('Voltar às medidas de' com data e hora sem segundos, em MedidasSalvas.tsx), e a pessoa não consegue distingui-las.",
+      "Menor: docs/SEGURANCA.md diz que recusar um termo também limpa, na linha que fala dos dois endereços; a recusa limpa só o das telas, porque /termos/recusar não manda Clear-Site-Data (conferido em termos_uso.py).",
+      "Menor: o teste novo da Segunda opinião se chama 'limpa o navegador', mas não confere o pedido a /limpar-cache.txt; quem cobre isso é sair.test.ts.",
+      "Menor: os testes dos termos conferem que a limpeza foi pedida, não que ela vem antes da ida ao login.",
+      "Menor: um corte ainda sendo lido na hora de sair pode escapar da limpeza (visto uma vez no Chrome, na versão anterior).",
+      "Não verificado: a captura da falha guardada no GitHub, porque a rede desta sessão não permite baixá-la. A bancada deste commit ainda rodava na última consulta; mesmo verde, não responde qual foi a segunda gravação. O ensaio do Clear-Site-Data no Chrome é do commit 50f2dd5c."
+    ],
+    "quando": "2026-12-25T11:55:05+00:00"
   }
 ]
