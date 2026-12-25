@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "criar e renomear estrutura com nome livre, na area pessoal e na ficha",
@@ -38,6 +38,11 @@
       "quando": "2026-12-25T03:58:23+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "em_testes: PR aberto; servidor, tela e motor real testados"
+    },
+    {
+      "quando": "2026-12-25T03:58:25+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "em_revisao: PR aberto; servidor, tela e motor real testados"
     }
   ]
 }
