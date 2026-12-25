@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "bloqueada",
   "depende_de": [],
   "criterios": [
     "medicao por etapa registrada e carga menor, com antes e depois"
@@ -16,7 +16,7 @@
   "autorizacao": "Luciano, 25/12/2026, 15h07 (Brasilia), na conversa de acompanhamento, respondeu 'pode' a pergunta 'O navegador pode reaproveitar as imagens que ja guarda, para a tomografia recarregar em cerca de 14 segundos em vez de 102?'. Vale com as duas condicoes explicadas a ele no mesmo dia, as 7h25: (1) Sair apaga as imagens guardadas (RDX-143, PR 723, ja integrado); (2) imagem corrigida ou tarjada nunca reaparece na versao antiga (achado da revisao do PR 722: corrigir antes de integrar, com nova revisao). O risco do computador compartilhado fica registrado como risco aceito, com o ganho medido.",
   "pr": 722,
   "evidencias": [],
-  "proxima_acao": "Retomar o PR 722 com o plano anotado em 25/12 (10h28 UTC): por na etiqueta a ultima mudanca do estudo no Orthanc, corrigir comentario e docs (em docs/DESEMPENHO.md a decisao deixa de estar reservada: registrar a autorizacao de 25/12), testar quadro, Vary e metodo, e pedir nova revisao. So integrar com as duas condicoes da autorizacao atendidas. O PR mexe em docker-compose.yml e na configuracao da portaria: a versao de producao que o levar espera o 'pode criar' do Luciano, pedido pelo acompanhamento.",
+  "proxima_acao": "Parada por decisao do Luciano (25/12). So retomar quando nao houver nenhuma outra tarefa aberta que nao dependa dele; ate la, nao passar a planejada. Ao retomar: o PR 722 ainda precisa da correcao que a revisao pediu (etiqueta com a ultima mudanca do estudo no Orthanc) e de nova revisao; a versao que o levar mexe no Docker e pede o 'pode criar' do Luciano.",
   "historico": [
     {
       "quando": "2026-12-24T12:40:21+00:00",
@@ -57,6 +57,11 @@
       "quando": "2026-12-25T18:09:07+00:00",
       "quem": "Acompanhamento com o Luciano 25/12",
       "o_que": "planejada: Luciano autorizou em 25/12, 15h07 (palavras dele no campo autorizacao). Liberada para a rodada retomar o PR 722; esta conversa nao mexe no codigo."
+    },
+    {
+      "quando": "2026-12-25T20:14:03+00:00",
+      "quem": "Acompanhamento com o Luciano 25/12",
+      "o_que": "bloqueada: Decisao do Luciano em 25/12/2026, por volta das 17h12, na conversa de acompanhamento, nas palavras dele: 'cortes flaatando e carga lenta ao carregar vamso deixar para o final tbem.' Vem depois da decisao das 17h07 de deixar a tela preta por ultimo e fazer antes todos os outros itens da fila. Esta e a tarefa da carga lenta ao recarregar. A autorizacao dele de 25/12, 15h07, para o navegador reaproveitar os cortes guardados continua valendo (campo autorizacao); mudou so a ordem. O PR 722 fica aberto como esta."
     }
   ]
 }
