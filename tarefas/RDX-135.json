@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "a correcao da RDX-131 foi conferida contra este caminho exato (Visualizador, Imagens selecionadas, inicio e lista no meio), e a tarefa diz o que ela cobre",
@@ -14,7 +14,7 @@
     "so declarar resolvido depois do teste do Luciano: 5 reaberturas seguidas por este caminho, com os 3 planos e o 3D, sem aviso"
   ],
   "responsavel": "Rodada Radix 2026-12-25 06h",
-  "reservada_em": null,
+  "reservada_em": "2026-12-25T19:48:02+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 732,
@@ -82,6 +82,11 @@
       "quando": "2026-12-25T19:05:46+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_revisao: revisao separada pedida em 98728a9d"
+    },
+    {
+      "quando": "2026-12-25T19:48:02+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_desenvolvimento: 732 reprovado: 3D incompleto se a espera de 20 s vence (aba escondida); diagnostico anota o que nao houve; volta sozinha perde seta em digitacao e ajuste do 3D"
     }
   ]
 }
