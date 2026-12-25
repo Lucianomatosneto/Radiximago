@@ -67,6 +67,7 @@ const h = vi.hoisted(() => {
     setToolPassive: (nome: string) => chamadas.passivas.push(nome),
   }
   class RenderingEngineFake {
+    id = 'motor-do-visor'
     enableElement(opc: { type: string }) { chamadas.enableElement.push(opc) }
     getViewport() { return vpFake }
     resize() { chamadas.resizes += 1 }
@@ -77,7 +78,8 @@ const h = vi.hoisted(() => {
 
 vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
   iniciarMotor: async () => {},
-  destruirMotor: (m: { destroy: () => void }) => m.destroy(),
+  pedirMotor: () => new h.RenderingEngineFake(),
+  devolverMotor: (m: { destroy: () => void }) => m.destroy(),
   semAreaDeDesenho: () => h.chamadas.semArea,
   core: {
     eventTarget: h.eventTarget,
