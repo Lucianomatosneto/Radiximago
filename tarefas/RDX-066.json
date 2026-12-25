@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "durante a troca de tamanho a imagem nunca e mostrada esticada; teste na bancada",
     "se o motor descartar o pedido, o ajuste e refeito"
   ],
   "responsavel": "Rodada Radix 2026-12-25 06h",
-  "reservada_em": "2026-12-25T15:51:41+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -33,6 +33,11 @@
       "quando": "2026-12-25T15:51:41+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-25T15:59:03+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_testes: PR aberto"
     }
   ]
 }
