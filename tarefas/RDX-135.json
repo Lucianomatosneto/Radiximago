@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "a correcao da RDX-131 foi conferida contra este caminho exato (Visualizador, Imagens selecionadas, inicio e lista no meio), e a tarefa diz o que ela cobre",
@@ -14,14 +14,14 @@
     "so declarar resolvido depois do teste do Luciano: 5 reaberturas seguidas por este caminho, com os 3 planos e o 3D, sem aviso"
   ],
   "responsavel": "Rodada Radix 2026-12-25 06h",
-  "reservada_em": "2026-12-25T18:46:55+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 715,
   "evidencias": [
     "PR 715 integrado (a994ab99): aviso claro quando a placa de video cai, botao Copiar diagnostico, saida segura. Revisao aprovada em 460d500a, 7 verificacoes verdes"
   ],
-  "proxima_acao": "Retomar com o teste e o registro do chrome://gpu de 25/12 (notas acima e documento do Projeto claude/workstation/DIAGNOSTICO_tela_preta_chrome_gpu_2026-12-25.md). A bancada nao reproduz; o caminho e defensivo: (1) recuperacao sozinha quando a placa cai, uma vez e com limite (o clique em Recarregar imagem funcionou em ate 17 s); (2) avaliar nao desmontar o volume da placa ao sair da Estacao, ou monta-lo aos poucos, e anotar no diagnostico o passo anterior a queda (montagem do volume, 1o desenho do 3D); (3) o texto do Copiar diagnostico desta queda nao chegou: pedir o da proxima. So declarar resolvido depois de 5 reaberturas seguidas no notebook do Luciano.",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-24T23:12:10+00:00",
@@ -72,6 +72,11 @@
       "quando": "2026-12-25T18:46:55+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-25T19:05:29+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_testes: PR aberto: entrega dos cortes a placa em lotes, 3D no fim, volta sozinha uma vez"
     }
   ]
 }
