@@ -24,5 +24,28 @@
       "Menor 7: com WebGL desligado aparece demorou, e nao semWebgl"
     ],
     "quando": "2026-12-25T01:59:06+00:00"
+  },
+  {
+    "pr": 715,
+    "sha": "b9d2e01ffad09cb2361fb808e246ca9ee11d3287",
+    "autor": "Rodada Radix 2026-12-24 21h",
+    "revisor": "Agente revisor separado (PR 715)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "RDX-132 atendida na bancada. RDX-135: falta um caso, em que o aviso ainda diz que as medidas estao guardadas e as apaga com um clique (reproduzido).",
+      "arquitetura": "A pergunta 'ha medidas so nesta pagina' ficou no modulo das medidas e o aviso so a consulta. A falha esta na regra, que nao considera o caderno reaberto e ainda nao conferido.",
+      "seguranca": "Lidas todas as chamadas que alimentam o diagnostico: so textos fixos, contagens, placa, versao, navegador e tamanho da janela. O UID do estudo nao aparece no texto copiado.",
+      "desempenho": "Lido, nao medido: 20 passos em memoria e um relogio de 2 minutos so com o aviso na tela.",
+      "qualidade": "tsc sem erro; textos iguais nos 4 idiomas; o segundo clique usa o mesmo botao.",
+      "testes": "324 testes rapidos e 4 ensaios de motor real passaram; com o QuedaDaPlaca anterior, os 4 testes novos falham. Nao cobrem serie so na pagina reaberta com o servidor falhando.",
+      "regressoes": "Desligar Linhas so remove as anotacoes dela; medidas continuam. Risco novo: Recarregar a pagina apaga sem perguntar as medidas que so valem na pagina."
+    },
+    "achados": [
+      "ERRO 1: serie so na pagina, reaberta com a busca das medidas falhando (502, 401 ou rede), ainda some com um clique e o aviso diz que esta guardada",
+      "Menor 2: clique duplo confirma a perda sem a pessoa ler",
+      "GitHub: 1 falha em telas/marcador-imagem-em-dia.test.tsx, que o PR nao altera; passou 4 de 4 no ambiente do revisor",
+      "Menor: se a placa cair na primeira carga, o diagnostico sai sem o nome da placa"
+    ],
+    "quando": "2026-12-25T02:14:33+00:00"
   }
 ]
