@@ -5,16 +5,16 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "no layout de um quadro ampliado, com axial, sagital e coronal como principal, os quadros laterais mostram a imagem inteira e as letras, ou o texto de informacoes fica oculto neles",
     "o aviso do Segmentar aparece sem cobrir letras nem botoes do quadro",
     "abrir a Estacao nao escreve o aviso do VolumeCropping no console"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-25 06h",
+  "reservada_em": "2026-12-25T15:16:49+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -29,6 +29,11 @@
       "quando": "2026-12-24T23:12:27+00:00",
       "quem": "Acompanhamento com o Luciano 24/12",
       "o_que": "planejada: relatorio de teste do Luciano na v199, clara e com criterio"
+    },
+    {
+      "quando": "2026-12-25T15:16:49+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
