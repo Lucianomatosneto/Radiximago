@@ -5,18 +5,18 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "aguardando_autorizacao",
   "depende_de": [],
   "criterios": [
     "medicao por etapa registrada e carga menor, com antes e depois"
   ],
   "responsavel": "Rodada Radix 2026-12-25 06h",
-  "reservada_em": "2026-12-25T09:41:01+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 722,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Luciano responde: pode ou nao pode reaproveitar os cortes guardados no navegador",
   "historico": [
     {
       "quando": "2026-12-24T12:40:21+00:00",
@@ -32,6 +32,11 @@
       "quando": "2026-12-25T09:41:01+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-25T10:03:38+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "aguardando_autorizacao: PR 722 pronto. Medido: o tempo e a internet baixando 98 MB outra vez a cada F5; com o PR, F5 de 102 s para 14 s (400 cortes, 8 Mbps imitados). A 1a abertura nao muda. Reaproveitar os cortes guardados no disco do navegador depende do Luciano (reservado em docs/DESEMPENHO.md desde 05/12)"
     }
   ]
 }
