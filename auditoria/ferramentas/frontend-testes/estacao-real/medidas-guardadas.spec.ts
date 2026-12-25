@@ -196,10 +196,10 @@ test('apagar, voltar à versão anterior e Ctrl+Z: nada em dobro, e continua gra
   await expect.poll(() => s.itens.length).toBe(1)
   await page.getByRole('button', { name: 'Apagar Distância' }).click()
   await expect.poll(() => s.itens.length).toBe(0)
+  // uma medida, uma gravacao: se houver duas, a mensagem mostra o que mudou entre elas
+  expect(s.antigas.map((v) => v.medidas), JSON.stringify(s.antigas)).toHaveLength(1)
   await page.getByRole('button', { name: 'Versões anteriores' }).click()
-  // em maquina lenta a medida pode ser gravada no meio do arrasto e de novo no fim, e o servidor
-  // simulado guarda uma versao a cada gravacao: a primeira da lista e a mais nova
-  await page.getByRole('button', { name: /^Voltar às medidas de/ }).first().click()
+  await page.getByRole('button', { name: /^Voltar às medidas de/ }).click()
   await expect(lista(page)).toHaveCount(1)
   await page.locator('[data-plano="axial"]').hover()
   await page.keyboard.press('Control+z')
