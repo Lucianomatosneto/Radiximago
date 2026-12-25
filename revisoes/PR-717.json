@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 717,
+    "sha": "791490b8a1aa8fc40fa1ba31555b9d5e38320324",
+    "autor": "Rodada Radix 2026-12-24 21h",
+    "revisor": "Agente revisor separado (PR 717)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Criterios atendidos nos testes do PR; exame real nao verificado.",
+      "arquitetura": "Funcoes puras no arquivo certo, sem dependencia nova.",
+      "seguranca": "Calculo local; DICOM original nao muda.",
+      "desempenho": "Sem piora relevante: 1024 de 1133 para 1229 ms.",
+      "qualidade": "Claro; a janela de comparacao e o defeito.",
+      "testes": "8 falham sem a correcao; falta estrutura parada com vizinho que anda.",
+      "regressoes": "Estrutura parada pode ser levada pelo osso ao lado que anda, ou dada como terminada."
+    },
+    "achados": [
+      "MEDIO: a janela de 3 pixels em volta deixa o osso que anda arrastar a estrutura parada; sugerida janela de 1 pixel",
+      "MENOR: a varredura das 720 combinacoes nao esta no repositorio"
+    ],
+    "quando": "2026-12-25T03:17:51+00:00"
+  }
+]
