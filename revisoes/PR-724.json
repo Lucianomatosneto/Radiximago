@@ -24,5 +24,31 @@
       "As frases novas estao nos 4 idiomas e com o sentido certo; em espanhol e frances o fim ('haga crecer de nuevo', 'relancez la croissance') nao repete o nome do botao."
     ],
     "quando": "2026-12-25T11:14:38+00:00"
+  },
+  {
+    "pr": 724,
+    "sha": "264a836e9ab78326fb2343920a3ef902980b1398",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 724)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O vazamento do dente de uma raiz com osso parecido foi reproduzido e melhora com clareza: nos 160 ensaios do autor, refeitos com o codigo desta versao, a media do Dice vai de 0,455 para 0,698 (osso parecido) e de 0,829 para 0,852 (osso comum). Com escala 1 x 1 x 0,3 e os pontos do relatorio, so 2 de 8 dentes da arcada melhoram. Falta o teste do Luciano.",
+      "arquitetura": "A regra continua em funcao pura em sementes3d.ts: faz a conta de antes e so a refaz se passou do alcance. Nao ha dependencia nova. O dente de uma raiz vem do numero FDI no nome sugerido, com teste nos 4 idiomas.",
+      "seguranca": "Lido o diff de origin/redesign-ui ate 264a836e em codigo, textos, testes e README: conta no navegador, sem acesso, gravacao, segredo nem dado de paciente.",
+      "desempenho": "Caixa de 12,0 milhoes de voxels, nesta maquina: sem refazer, 14,3 s antes e 14,7 s agora; refazendo, 10,9 s e 19,7 s, com memoria maxima de 346 MB para 465 MB. O README declara 9 para 16 s, mesma proporcao, mas nao cita a memoria.",
+      "qualidade": "As causas da primeira reprovacao foram tratadas: molar volta a conta de antes e a regra nao age na coroa. O limiar de 5% deixa vazamentos de 1,2% a 4,6% sem correcao quando so o plano tem escala errada.",
+      "testes": "REPROVA: vitest/sementes3d.test.ts falha nesta versao, aqui em 3 execucoes de 3 e no CI: 'escala do arquivo 1 mm so no plano, pontos do relatorio', dente 3, 0,707 contra o minimo de 0,75. No CI outros 4 testes da escala tambem falham, com registro de limite de 20 s estourado (levaram de 24 a 53 s). tsc limpo e RDX-042 no motor de imagem real passou (Dice 1,000 em 31 cortes).",
+      "regressoes": "Em 36 ensaios meus com osso comum, nenhum piorou mais de 0,02. Em 36 com osso parecido, 2 pioraram. Nos 160 do autor, 11 pioras, iguais as declaradas. Molar e outras estruturas nao entram na regra nova."
+    },
+    "achados": [
+      "IMPEDE. Teste vermelho, sempre igual: dente 3 com grao 200, pontos do relatorio, escala 1 x 1 x 0,3, Dice 0,707 (minimo pedido 0,75). Causa medida: 4,63% da estrutura passou do alcance, abaixo do limiar de 5%, e a conta nao e refeita. Com limiar de 1%, o menor valor desse grupo sobe a 0,867, mas isso nao foi medido nos outros formatos.",
+      "IMPEDE. No CI, 4 testes novos estouram o limite de 20 s. E preciso dividi-los, diminuir o exame ou dar prazo proprio.",
+      "Caso do relatorio (pontos do relatorio, osso parecido, arquivo 1 mm por pixel), media de 8 dentes da arcada conforme a distancia entre cortes: 1 mm, 0,62 -> 0,91; 0,5, 0,72 -> 0,90; 0,4, 0,74 -> 0,87; 0,3, 0,75 -> 0,79; 0,25, 0,74 -> 0,78; 0,2, 0,73 -> 0,75. Com cortes finos quase nao muda. Nunca ficou pior. O README deve dizer isso, porque a distancia do exame 2411 e desconhecida.",
+      "Piora nao declarada, com escala certa e osso parecido: 2 pontos de dentro, um 7 mm abaixo do colo e outro na coroa. Dente 45 de 7,3 mm, 0,767 -> 0,709; dente 45 fino, 0,772 -> 0,664. Nao e escala errada nem canto da coroa.",
+      "README confere: 160 ensaios, 11 pioras (a pior, incisivo inferior, 0,807 -> 0,674) e as medias. Falta citar a memoria ao refazer e o ganho pequeno com cortes finos.",
+      "Mutacoes: tirar a regra, a medida em voxels, o limiar de 5% ou o lado da coroa derruba testes que hoje passam. Tirar o limite na coroa (ATE_A_COROA) ou a distancia da borda (LONGE_DA_BORDA) so derruba o teste que ja falha: essas duas protecoes estao sem prova.",
+      "Continuam da primeira revisao: com um so ponto de dentro o aviso e sempre 'cortada'; em espanhol e frances, o fim da frase de vazamento nao repete o nome do botao."
+    ],
+    "quando": "2026-12-25T12:28:52+00:00"
   }
 ]
