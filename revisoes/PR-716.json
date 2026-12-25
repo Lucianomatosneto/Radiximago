@@ -23,5 +23,29 @@
       "MENOR: uma consulta por corte depois do commit"
     ],
     "quando": "2026-12-25T02:32:55+00:00"
+  },
+  {
+    "pr": 716,
+    "sha": "37131aad50388f27f63e7744d45ad41bf3391731",
+    "autor": "Rodada Radix 2026-12-24 21h",
+    "revisor": "Agente revisor separado (PR 716)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Um PUT substitui um PATCH por corte e o GET do volume. Com o volume impossivel de calcular, responde 200, volume nulo e faixa gravada. Tempos do autor nao repetidos; meta na producao sem verificacao, como o PR diz.",
+      "arquitetura": "Reaproveita consultas, permissoes e conta de volume existentes. O travamento mutuo antigo esta na RDX-141.",
+      "seguranca": "168 combinacoes de perfil, plano, estado e area repetidas: 0 diferencas. Auditoria com usuario, ficha, nome, faixa e numero de cortes.",
+      "desempenho": "15 consultas com 10 ou com 400 cortes (antes 24 e 414). Orthanc real nao medido.",
+      "qualidade": "O except amplo cobre so a conta do volume, depois da gravacao, e registra a causa; erro forcado na gravacao responde 500 e nada muda.",
+      "testes": "57 do servidor e 86 da tela passaram; com o router anterior, os 3 novos falham. Os 2 novos da tela cobrem comportamento que ja existia. Suites inteiras nao rodadas.",
+      "regressoes": "14 falhas simuladas nas 2 areas: todas 200 com a faixa gravada. 96 tracos e 30 faixas ao mesmo tempo, sem perda."
+    },
+    "achados": [
+      "MENOR: a atualizacao da tela pela lista do servidor (nomes que so mudam em maiusculas) nao ganhou teste",
+      "MENOR: o teste de volume nulo na tela e fraco",
+      "MENOR: com o servidor de imagens fora, fica so o aviso no log",
+      "MENOR: conexao que cai na 1a conta demorada mostra sem conexao com a faixa gravada; repetir e seguro",
+      "MENOR: o cabecalho do router nao cita a rota nova"
+    ],
+    "quando": "2026-12-25T02:37:53+00:00"
   }
 ]
