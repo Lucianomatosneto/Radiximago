@@ -47,5 +47,28 @@
       "Menor: se a placa cair na primeira carga, o diagnostico sai sem o nome da placa"
     ],
     "quando": "2026-12-25T02:14:33+00:00"
+  },
+  {
+    "pr": 715,
+    "sha": "460d500a302d128c705cadb91b4a3c9a34252582",
+    "autor": "Rodada Radix 2026-12-24 21h",
+    "revisor": "Agente revisor separado (PR 715)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "RDX-132: os tres criterios passaram na bancada. RDX-135: diagnostico e saida segura prontos; erro 1 corrigido tambem com a rota das medidas falhando. Falta o teste do Luciano: pode integrar, mas nao declarar resolvida.",
+      "arquitetura": "Correcao de uma linha no caderno de medidas mais o intervalo de 1 s no botao; a juncao com redesign-ui so trouxe o PR 714.",
+      "seguranca": "Troca de pessoa sem recarregar: a medida da primeira nao apareceu nem foi gravada na conta da segunda. O UID do estudo nao aparece no texto copiado.",
+      "desempenho": "Lido, nao medido: nenhum pedido novo ao servidor nem relogio novo.",
+      "qualidade": "tsc sem erro; codigo pequeno e comentado. Leitor de tela nao usado.",
+      "testes": "332 testes rapidos passaram; com os 2 arquivos anteriores, 5 falham. Motor real: 4 de 4 e o ensaio do erro 1. As 20 voltas e a suite inteira nao rodadas pelo revisor.",
+      "regressoes": "A pergunta do navegador ao sair agora aparece para serie so na pagina enquanto o servidor nao responde; medidas ja gravadas nao geram aviso falso."
+    },
+    "achados": [
+      "Menor: com o servidor das medidas falhando, elas ficam fora da tela, mas o aviso diz para anotar os valores",
+      "Menor: o aviso continua mesmo se a gravacao terminar em seguida",
+      "Menor: a segunda pessoa pode ver o aviso de medidas da primeira, sem nome nem conteudo",
+      "Menor: se a placa cair na primeira carga, o diagnostico sai sem o nome dela"
+    ],
+    "quando": "2026-12-25T02:23:32+00:00"
   }
 ]
