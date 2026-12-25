@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "durante a troca de tamanho a imagem nunca e mostrada esticada; teste na bancada",
@@ -16,7 +16,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 728,
-  "evidencias": [],
+  "evidencias": [
+    "PR 728 integrado; 7 verificacoes verdes; revisao aprovada em ce1ec1d8 na 2a rodada; vitest 2804 e bancada 22/22 pelo revisor"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -58,6 +60,11 @@
       "quando": "2026-12-25T16:53:00+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_revisao: corrigido em ce1ec1d8; nova revisao pedida"
+    },
+    {
+      "quando": "2026-12-25T17:37:06+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "concluida: integrado, falta publicar. Limite: descarte pelo motor real so lido no codigo"
     }
   ]
 }
