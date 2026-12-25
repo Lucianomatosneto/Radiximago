@@ -4245,6 +4245,7 @@
     "erroCarregar": "Não foi possível carregar os dados da instituição."
   },
   "Estacao": {
+    "medidaSemEscala": "sem escala: calibre o exame",
     "titulo": "Estação de trabalho · Tomografia",
     "voltar": "Voltar",
     "carregando": "Carregando…",

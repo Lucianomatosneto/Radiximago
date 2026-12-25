@@ -87,7 +87,7 @@ class _G:
         self.ids = ids
         self.linhas, self.colunas = linhas, colunas
         self.espacamento = (2.0, 0.5, 0.5)
-        self.fator = fator
+        self.escala = fonte.Escala(fator=fator)
         self.primeiro = type("Cab", (), {"SeriesInstanceUID": serie})()
 
 
@@ -278,10 +278,14 @@ def test_copia_leva_a_calibracao_da_serie(monkeypatch, gerar, fator, pixel, posi
 
 
 def test_escala_sem_tamanho_do_pixel_no_arquivo(monkeypatch):
-    # o motor usa 1 mm por pixel quando o arquivo nao diz: a copia passa a dizer
+    # RDX-057: a calibracao diz o tamanho do pixel que falta. A posicao e a espessura dos
+    # cortes ja estao em mm no arquivo: multiplica-las mudava a altura do exame
     monkeypatch.setattr(fonte, "buscar_calibracao", {"1.2.s": 0.25}.get)
     ds = Dataset()
-    ds.SeriesInstanceUID = "1.2.s"
-    fator = fonte.fator_da_calibracao(ds)
-    fonte.gravar_na_escala(ds, fator)
-    assert fator == 0.25 and list(ds.PixelSpacing) == [0.25, 0.25] and "ImagePositionPatient" not in ds
+    ds.SeriesInstanceUID, ds.ImagePositionPatient, ds.SliceThickness = "1.2.s", [-3.0, 4.0, 6.0], 2.0
+    escala = fonte.escala_da_serie(ds)
+    fonte.gravar_na_escala(ds, escala)
+    assert escala == fonte.Escala(pixel_mm=0.25)
+    assert list(ds.PixelSpacing) == [0.25, 0.25]
+    assert list(ds.ImagePositionPatient) == [-3.0, 4.0, 6.0] and ds.SliceThickness == 2.0
+    assert "pixel de 0.25 mm" in ds.DerivationDescription

@@ -69,17 +69,8 @@ function copiarAjustesDoMapper(de: unknown, para: unknown) {
   })
 }
 
-/** o 1o corte traz Pixel Spacing (0028,0030)? sem ele o motor usa 1 mm por pixel */
-export function temPixelSpacing(imageId: string | undefined): boolean {
-  if (!imageId) return false
-  try {
-    const plano = core.metaData.get('imagePlaneModule', imageId) as { pixelSpacing?: number[] | null; rowPixelSpacing?: number | null } | undefined
-    const ps = plano?.pixelSpacing
-    return Boolean((Array.isArray(ps) && ps.length >= 2 && ps.every((v) => Number.isFinite(v) && v > 0)) || (plano?.rowPixelSpacing && plano.rowPixelSpacing > 0))
-  } catch {
-    return false
-  }
-}
+/** o que o motor guarda de uma medida: os pontos (no espaco do exame, em mm) e os valores calculados */
+type DadosDaMedida = { cachedStats?: Record<string, Record<string, unknown>>; handles?: { points?: ArrayLike<number>[] } }
 
 export type ModoEspessura = 'mip' | 'media' | 'minip'
 
@@ -130,6 +121,8 @@ export interface EstadoVolume {
 interface Ouvintes {
   /** N1-04: "não calibrado", no idioma da tela */
   textoNaoCalibrado?: string
+  /** RDX-057: no lugar do valor de uma medida que nao da para fazer sem o tamanho do pixel */
+  textoSemEscala?: string
   aoQuadro?: (plano: Plano, info: InfoQuadro) => void
   aoVolume?: (estado: EstadoVolume) => void
   aoMedidas?: (medidas: Medida[]) => void
@@ -311,12 +304,12 @@ export class Cena {
     const { calibracao, confirmada } = await buscarEscala(serie)
     if (this.fechada) return
     let pixelArquivoMm: number | null = null
-    const ids = await carregarSerie(estudo, serie, calibracao?.mm_por_pixel ?? null, (mm) => { pixelArquivoMm = mm })
+    const ids = await carregarSerie(estudo, serie, calibracao?.mm_por_pixel ?? null, (mm) => { pixelArquivoMm = mm }, true)
     if (this.fechada) return
     // serie com cortes inclinados (gerada por angulacao, ou adquirida assim):
     // o 1o quadro mostra os cortes como foram gravados ("plano da serie")
     const nativo = cortesInclinados(ids[0])
-    this.estadoVolume = { ...this.estadoVolume, nativo, semEscalaFisica: !temPixelSpacing(ids[0]), calibracao, escalaConfirmada: confirmada, pixelArquivoMm }
+    this.estadoVolume = { ...this.estadoVolume, nativo, semEscalaFisica: pixelArquivoMm === null && !calibracao, calibracao, escalaConfirmada: confirmada, pixelArquivoMm }
     anotarPasso(`Estacao aberta, ${ids.length} cortes`)
     this.volumeId = `cornerstoneStreamingImageVolume:radix-${serie}`
     esquecerSeMudouDeEscala(this.volumeId, ids[0])
@@ -497,11 +490,17 @@ export class Cena {
     // portugues e com a MESMA conversao do painel - o motor escrevia o valor
     // cru do aparelho com a etiqueta "HU" (ex.: "Mean: 1373 HU") enquanto o
     // painel mostrava a estimativa em HU ("≈ 357 HU")
-    const textoArea = (data: { cachedStats?: Record<string, Record<string, unknown>> }, alvo: string) => this.rotulosDaArea(data, alvo)
-    const textoPonto = (data: { cachedStats?: Record<string, Record<string, unknown>> }, alvo: string) => this.rotulosDoPonto(data, alvo)
+    const textoArea = (data: DadosDaMedida, alvo: string) => this.rotulosDaArea(data, alvo)
+    const textoPonto = (data: DadosDaMedida, alvo: string) => this.rotulosDoPonto(data, alvo)
     ;(['janela', 'mover', 'zoom', 'cortes', 'escala', ...MEDIDAS] as NomeFerramenta[]).forEach((n) => {
       if (n === 'area' || n === 'retangulo') planos.addTool(FERRAMENTAS[n], { getTextLines: textoArea })
-      else if (n === 'distancia') planos.addTool(FERRAMENTAS[n], { getTextLines: (d: { cachedStats?: Record<string, Record<string, unknown>> }, alvo: string) => this.rotulosDaDistancia(d, alvo) })
+      else if (n === 'distancia') planos.addTool(FERRAMENTAS[n], { getTextLines: (d: DadosDaMedida, alvo: string) => this.rotulosDaDistancia(d, alvo) })
+      else if (n === 'angulo') planos.addTool(FERRAMENTAS[n], {
+        getTextLines: (d: DadosDaMedida, alvo: string) => {
+          const v = d.cachedStats?.[alvo]?.angle
+          return this.semComoMedir(d) ? [this.textoSemComoMedir] : typeof v === 'number' && Number.isFinite(v) ? [`${Number(core.utilities.roundNumber(v))} °`] : undefined
+        },
+      })
       else if (n === 'densidade') planos.addTool(FERRAMENTAS[n], { getTextLines: textoPonto })
       // BUG-14: o texto da seta e pedido num campo DENTRO da Estacao (o motor
       // usava window.prompt, que trava a pagina)
@@ -654,17 +653,30 @@ export class Cena {
     return textoDeEscalaExport(this.estadoVolume.espacamento, this.estadoVolume.semEscalaFisica, this.marca())
   }
 
-  private rotulosDaDistancia(data: { cachedStats?: Record<string, Record<string, unknown>> }, alvo: string): string[] | undefined {
+  /**
+   * RDX-057: sem o tamanho do pixel, a distancia entre os cortes continua em mm. Uma
+   * medida que sobe ou desce de corte mistura as duas coisas: nao e nem px, nem mm, e o
+   * angulo sai torto. So o que fica na mesma altura pode ser contado em px.
+   */
+  private semComoMedir(data: DadosDaMedida | undefined): boolean {
+    const alturas = (data?.handles?.points ?? []).map((p) => p[2])
+    return !!this.estadoVolume.semEscalaFisica && alturas.length > 0 && Math.max(...alturas) - Math.min(...alturas) > 0.01
+  }
+  private get textoSemComoMedir() { return this.ouvintes.textoSemEscala ?? '—' }
+
+  private rotulosDaDistancia(data: DadosDaMedida, alvo: string): string[] | undefined {
+    if (this.semComoMedir(data)) return [this.textoSemComoMedir]
     const v = data.cachedStats?.[alvo]?.length
     return typeof v === 'number' && Number.isFinite(v) ? [textoDistancia(v, this.estadoVolume.semEscalaFisica, this.marca())] : undefined
   }
 
-  private rotulosDaArea(data: { cachedStats?: Record<string, Record<string, unknown>> }, alvo: string): string[] {
+  private rotulosDaArea(data: DadosDaMedida, alvo: string): string[] {
     const st = data.cachedStats?.[alvo] ?? {}
     const linhas: string[] = []
     const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : null)
     const area = n(st.area)
-    if (area !== null) {
+    if (this.semComoMedir(data)) linhas.push(this.textoSemComoMedir)
+    else if (area !== null) {
       linhas.push(st.isEmptyArea ? 'Área: não disponível em plano oblíquo' : comMarca(`Área: ${area.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${String(st.areaUnit ?? 'mm²')}`, this.estadoVolume.semEscalaFisica ? '' : this.marca()))
     }
     const media = this.textoHu(st.mean)
@@ -677,7 +689,7 @@ export class Cena {
     return linhas
   }
 
-  private rotulosDoPonto(data: { cachedStats?: Record<string, Record<string, unknown>> }, alvo: string): string[] | undefined {
+  private rotulosDoPonto(data: DadosDaMedida, alvo: string): string[] | undefined {
     const st = data.cachedStats?.[alvo] ?? {}
     const valor = Array.isArray(st.value) ? st.value[0] : st.value
     const texto = this.textoHu(valor)
@@ -2372,8 +2384,10 @@ export class Cena {
         // sem Pixel Spacing, o motor usa 1 mm/pixel: a medida NAO esta em mm de
         // verdade (metrologia M2) - mostramos "px", nunca "mm" inventado.
         const sem = this.estadoVolume.semEscalaFisica
+        const torta = this.semComoMedir(a.data)
         const num = (v: unknown, casas = 1) => (typeof v === 'number' && Number.isFinite(v) ? v.toFixed(casas).replace('.', ',') : '—')
-        if (tipo === 'distancia') texto = textoDistancia(stats.length as number | undefined, sem, this.marca())
+        if (torta && (tipo === 'distancia' || tipo === 'angulo')) texto = this.textoSemComoMedir
+        else if (tipo === 'distancia') texto = textoDistancia(stats.length as number | undefined, sem, this.marca())
         else if (tipo === 'angulo') texto = `${num(stats.angle, 1)}°`
         else if (tipo === 'densidade') {
           const v = stats.value as number
@@ -2383,9 +2397,9 @@ export class Cena {
           const mediaTexto = this.escala && typeof media === 'number'
             ? (this.escala.emHu ? `${Math.round(media)} HU` : `≈ ${Math.round(paraHu(this.escala, media))} HU`)
             : '—'
-          texto = textoArea(stats.area as number | undefined, mediaTexto, sem, this.marca())
+          texto = torta ? `${this.textoSemComoMedir} · média ${mediaTexto}` : textoArea(stats.area as number | undefined, mediaTexto, sem, this.marca())
         } else if (tipo === 'seta') texto = textoDaSeta(a.data)
-        const valorMm = tipo === 'distancia' && typeof stats.length === 'number' && Number.isFinite(stats.length) ? stats.length : undefined
+        const valorMm = !torta && tipo === 'distancia' && typeof stats.length === 'number' && Number.isFinite(stats.length) ? stats.length : undefined
         return { uid: a.annotationUID, tipo, plano: this.planoDaMedida(a.metadata), texto, valorMm, ...(cortes.has(a.annotationUID) && { corte: cortes.get(a.annotationUID) }) }
       })
     this.ouvintes.aoMedidas?.(medidas)

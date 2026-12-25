@@ -758,6 +758,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
         if (!vivo) return
         const c = new Cena({
           textoNaoCalibrado: naoCalibrado,
+          textoSemEscala: t('medidaSemEscala'),
           aoQuadro: (p, i) => {
             if (!vivo) return
             setInfo((atual) => ({ ...atual, [p]: i }))

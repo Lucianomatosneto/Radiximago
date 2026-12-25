@@ -10,11 +10,12 @@
 import { describe, it, expect, vi } from 'vitest'
 
 const ordem: string[] = []
+const registrados: Record<string, { Value?: unknown[] }>[] = []
 let falhar = false
 
 vi.mock('@cornerstonejs/core', () => ({ metaData: { get: () => undefined } }))
 vi.mock('@cornerstonejs/dicom-image-loader', () => ({
-  default: { wadors: { metaDataManager: { add: () => undefined } } },
+  default: { wadors: { metaDataManager: { add: (_id: string, inst: never) => registrados.push(inst) } } },
 }))
 vi.mock('@cornerstonejs/metadata', () => ({
   utilities: {
@@ -35,6 +36,19 @@ import { carregarSerie, ordenarInstancias } from '../../../../frontend/src/lib/e
 function instancia(sop: string) {
   return { '00080018': { vr: 'UI', Value: [sop] }, '00280030': { vr: 'DS', Value: [0.3, 0.3] } }
 }
+
+// RDX-057: sem tamanho de pixel, o motor nao montava o volume e a tomografia nao abria
+describe('arquivo sem tamanho de pixel', () => {
+  it.each([[true, [1, 1]], [false, undefined]])('emVolume=%s: pixel entregue ao motor %o; e a tela sabe que o arquivo não informou', async (emVolume, pixel) => {
+    registrados.length = 0
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => [{ '00080018': { vr: 'UI', Value: ['a'] } }] }) as Response))
+    const doArquivo = vi.fn()
+    await carregarSerie('1.2.estudo', '1.2.serie', null, doArquivo, emVolume)
+    vi.unstubAllGlobals()
+    expect(registrados[0]['00280030']?.Value).toEqual(pixel)
+    expect(doArquivo).toHaveBeenCalledWith(null)
+  })
+})
 
 describe('carregarSerie espera o registro dos metadados', () => {
   it('só devolve os cortes depois de TODOS os metadados registrados', async () => {

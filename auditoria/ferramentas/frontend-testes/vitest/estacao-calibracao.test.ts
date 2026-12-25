@@ -1,7 +1,7 @@
 // CALIBRACAO DAS MEDIDAS (06/12/2026, BUG-02): a escala corrigida nos
 // metadados antes do motor; as proporcoes nao mudam, so a escala.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { aplicarCalibracao, buscarEscala, mmPorPixelPelaLinha, pixelDoArquivo } from '../../../../frontend/src/lib/estacao/calibracao'
+import { aplicarCalibracao, buscarEscala, comPixelProvisorio, mmPorPixelPelaLinha, pixelDoArquivo } from '../../../../frontend/src/lib/estacao/calibracao'
 
 const corte = {
   '00280030': { vr: 'DS', Value: [1, 1] },
@@ -20,10 +20,14 @@ describe('calibracao', () => {
     expect(corte['00280030'].Value).toEqual([1, 1]) // o original nao e alterado
   })
 
-  it('arquivo sem tamanho do pixel: passa a ter o valor calibrado', () => {
-    const c = aplicarCalibracao({ '00200032': { vr: 'DS', Value: [0, 0, 2] } }, 0.25)
+  it('arquivo sem tamanho do pixel: passa a ter o valor calibrado, e a distância entre cortes continua a do arquivo (RDX-057)', () => {
+    const c = aplicarCalibracao({ '00200032': { vr: 'DS', Value: [0, 0, 2] }, '00180050': { vr: 'DS', Value: [0.5] } }, 0.25)
     expect(c['00280030'].Value).toEqual([0.25, 0.25])
-    expect(c['00200032'].Value).toEqual([0, 0, 0.5])
+    expect(c['00200032'].Value).toEqual([0, 0, 2])
+    expect(c['00180050'].Value).toEqual([0.5])
+    // sem calibracao: 1 mm por pixel, so para o motor montar o volume
+    expect(comPixelProvisorio({})['00280030'].Value).toEqual([1, 1])
+    expect(comPixelProvisorio(corte)).toBe(corte)
   })
 
   it('pixel do arquivo e a conta pela linha', () => {

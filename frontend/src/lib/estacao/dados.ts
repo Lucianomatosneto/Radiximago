@@ -11,7 +11,7 @@
 import { metaData } from '@cornerstonejs/core'
 import dicomImageLoader from '@cornerstonejs/dicom-image-loader'
 import { utilities as utilsMetadata, Enums as EnumsMetadata } from '@cornerstonejs/metadata'
-import { aplicarCalibracao, pixelDoArquivo } from './calibracao'
+import { aplicarCalibracao, comPixelProvisorio, pixelDoArquivo } from './calibracao'
 
 export const RAIZ_DICOMWEB = '/dicom-web'
 
@@ -117,18 +117,20 @@ export function eVolume(serie: SerieResumo): boolean {
  * cortes ("imageIds"), na ordem da posicao (ImagePositionPatient).
  * Com `mmPorPixel` (calibracao do curador, 06/12/2026 - BUG-02), a escala
  * dos metadados e corrigida antes de o motor ler (ver calibracao.ts);
- * `aoArquivo` recebe o tamanho do pixel que o ARQUIVO informa.
+ * `aoArquivo` recebe o tamanho do pixel que o ARQUIVO informa. `emVolume`: o motor
+ * precisa de um tamanho de pixel, mesmo provisorio, para montar o volume.
  */
 export async function carregarSerie(
   estudo: string,
   serie: string,
   mmPorPixel?: number | null,
   aoArquivo?: (pixelArquivoMm: number | null) => void,
+  emVolume = false,
 ): Promise<string[]> {
   const caminho = `${RAIZ_DICOMWEB}/studies/${encodeURIComponent(estudo)}/series/${encodeURIComponent(serie)}`
   const lidas = ordenarInstancias((await lerJson(`${caminho}/metadata`)) as InstanciaDicom[])
   aoArquivo?.(pixelDoArquivo(lidas[0]))
-  const instancias = mmPorPixel ? lidas.map((inst) => aplicarCalibracao(inst, mmPorPixel)) : lidas
+  const instancias = mmPorPixel ? lidas.map((inst) => aplicarCalibracao(inst, mmPorPixel)) : emVolume ? lidas.map(comPixelProvisorio) : lidas
   const NATURALIZADO = EnumsMetadata.MetadataModules.NATURALIZED
   const ids: string[] = []
   for (const inst of instancias) {

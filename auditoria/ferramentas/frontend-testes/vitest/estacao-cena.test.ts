@@ -255,7 +255,10 @@ vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
   tempoDoDesenho: async (_m: object, q: { amostragem: number }) => placa.ms(q.amostragem),
 }))
 vi.mock('../../../../frontend/src/lib/estacao/dados', () => ({
-  carregarSerie: vi.fn(async () => ['wadors:a', 'wadors:b']),
+  carregarSerie: vi.fn(async (_e: string, _s: string, _mm: number | null, aoArquivo?: (mm: number | null) => void) => {
+    aoArquivo?.(falso.estado.escalaFisica ? 0.3 : null) // o tamanho do pixel que o arquivo informa
+    return ['wadors:a', 'wadors:b']
+  }),
 }))
 vi.mock('../../../../frontend/src/lib/estacao/calibracao', () => ({
   buscarEscala: vi.fn(async () => ({ calibracao: null, confirmada: null })),
@@ -289,8 +292,8 @@ function elementos(): Record<Plano, HTMLDivElement> {
   }
 }
 
-async function abrirCena() {
-  const ouvintes = { aoQuadro: vi.fn(), aoVolume: vi.fn(), aoMedidas: vi.fn(), aoCursor: vi.fn(), aoPerderImagem: vi.fn(), ao3dDetalhe: vi.fn() }
+async function abrirCena(textos: { textoSemEscala?: string } = {}) {
+  const ouvintes = { ...textos, aoQuadro: vi.fn(), aoVolume: vi.fn(), aoMedidas: vi.fn(), aoCursor: vi.fn(), aoPerderImagem: vi.fn(), ao3dDetalhe: vi.fn() }
   const cena = new Cena(ouvintes)
   const els = elementos()
   await cena.abrir('1.2.3', '1.2.3.1', els)
@@ -1285,6 +1288,27 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     const lista = ouvintes.aoMedidas.mock.calls.at(-1)![0]
     expect(lista[0].texto).toBe('333 HU')
     expect(lista[1].texto).toBe('4,0 mm² · média 700 HU')
+  })
+
+  // RDX-057: a distancia entre cortes vem em mm; a do pixel, nao. Juntas, nao dao medida nenhuma
+  it.each([[false, 5, '50,00 px'], [false, 9, 'sem escala'], [true, 9, '50,00 mm']])('com o tamanho do pixel no arquivo=%s, do corte a 5 mm até o de %d mm: %s', async (escalaFisica, ate, texto) => {
+    estado.escalaFisica = escalaFisica
+    try {
+      const { ouvintes } = await abrirCena({ textoSemEscala: 'sem escala' })
+      await volumeCompleto()
+      const handles = { points: [[0, 0, 5], [10, 0, ate]] }
+      estado.anotacoes = [
+        { annotationUID: 'd', metadata: { toolName: 'Length', viewportId: 'coronal' }, data: { handles, cachedStats: { x: { length: 50 } } } },
+        { annotationUID: 'g', metadata: { toolName: 'Angle', viewportId: 'coronal' }, data: { handles, cachedStats: { x: { angle: 45 } } } },
+      ]
+      estado.eventTarget.dispatchEvent(new Event(EA.ANNOTATION_COMPLETED))
+      const [distancia, angulo] = ouvintes.aoMedidas.mock.calls.at(-1)![0]
+      expect(distancia.texto).toBe(texto)
+      expect(distancia.valorMm).toBe(texto === 'sem escala' ? undefined : 50) // so uma medida boa serve para calibrar
+      expect(angulo.texto).toBe(texto === 'sem escala' ? texto : '45,0°')
+    } finally {
+      estado.escalaFisica = true
+    }
   })
 
   it('metrologia M2: exame SEM Pixel Spacing mede em px, nunca mostra mm', async () => {
