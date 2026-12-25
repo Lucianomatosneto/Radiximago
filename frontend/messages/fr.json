@@ -262,6 +262,7 @@
     "semConexao": "Pas de connexion au serveur. Réessayez.",
     "tentarDeNovo": "Réessayer",
     "areaImagemAltura": "Image de tomodensitométrie : les flèches changent la hauteur de la coupe axiale",
+    "fecharAviso": "Fermer l'avis",
     "recursoDoPlano": "Cette fonctionnalité fait partie de l'offre {plano}. Abonnez-vous à l'offre {plano} pour l'utiliser."
   },
   "Sidebar": {

@@ -262,6 +262,7 @@
     "semConexao": "Sem conexão com o servidor. Tente de novo.",
     "tentarDeNovo": "Tentar de novo",
     "areaImagemAltura": "Imagem da tomografia: as setas mudam a altura do corte axial",
+    "fecharAviso": "Fechar o aviso",
     "recursoDoPlano": "Este recurso faz parte do plano {plano}. Assine o plano {plano} para utilizá-lo."
   },
   "Sidebar": {
