@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 722,
+    "sha": "7ee28996a438e6c07e3393cdf855a260aeb3ee72",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PRs 722 e 723)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Recarregar deixa de baixar os cortes: com o Nginx de verdade, o pedido da Estação com a etiqueta certa recebeu 304 sem ir ao servidor de imagens. Não atende a condição que o próprio PR declara, a de que imagem alterada sempre muda de etiqueta. Continua dependendo da decisão do Luciano sobre reaproveitar o disco do navegador.",
+      "arquitetura": "Fica toda em orthanc/cors-proxy.conf.template, com mapas do Nginx e um servidor interno em 127.0.0.1:8099, sem peça nova no backend; RADIX_PORTARIA no docker-compose.yml muda a definição do serviço (docker compose config --hash deu valores diferentes para dois valores da variável, com o arquivo do túnel usado por scripts/tunel-ligar.ps1).",
+      "seguranca": "Não consegui 304 nem imagem sem permissão: sem login 401; outro estudo, '..', '%2e%2e' e '//' 403; HEAD, POST, DELETE, lista de etiquetas, '*' e outro Accept nunca receberam 304. O problema é outro: a etiqueta não muda quando a tarja automática muda os pixels, então uma cópia sem tarja pode continuar valendo no navegador (primeiro achado).",
+      "desempenho": "O 304 saiu sem corpo e sem pedido ao servidor de imagens (contador e registro do servidor falso). Não repeti a medição de 102 s para 14 s da descrição.",
+      "qualidade": "O arquivo é claro, mas o comentário 'imagem girada, recortada ou tarjada ganha outro numero' e a frase igual em docs/DESEMPENHO.md não valem para o recorte e a tarja feitos na entrada (orthanc_client.anonimizar_instancia com uids_anonimizados.py).",
+      "testes": "testar_portaria.sh passou (também como usuário comum), test_portaria_nao_altera_metadados.py deu 3 aprovados e cabecalhos-corte 4 aprovados. De 11 alterações propositais válidas no modelo, 8 foram acusadas e 3 passaram: tirar o número do quadro da etiqueta, tirar o Vary e aceitar outros métodos. Nenhum teste cobre pixels novos com o mesmo número.",
+      "regressoes": "Comparei o modelo antigo e o novo lado a lado em 9 endereços (com %2F, %25, espaço, '//', ';', acento e parâmetros), 4 métodos, com e sem If-None-Match e gzip: o servidor de imagens recebeu exatamente o mesmo pedido. A única diferença foi em resposta de erro, que perde ETag e Cache-Control."
+    },
+    "achados": [
+      "REPROVA. Corte corrigido pode continuar aparecendo na versão antiga. Os números das imagens anonimizadas são calculados a partir do original (backend/app/modules/uids_anonimizados.py), e recorte e tarja da entrada não os trocam. Reproduzi com o Orthanc 1.12.2 local, o código real de anonimização e o Nginx com o arquivo do PR, simulando só o resultado do leitor de texto: a mesma tomografia sintética entrou sem tarja, foi apagada do Orthanc e reenviada com tarja. O número ficou igual, os pixels mudaram, e o pedido com a etiqueta antiga recebeu 304. Antes do PR não havia etiqueta, e recarregar baixava a versão nova. Hoje exige apagar direto no Orthanc e reenviar o mesmo arquivo, porque não achei na API rota que apague imagem do acervo; é o que pode acontecer na limpeza geral prevista ou ao corrigir um texto que escapou.",
+      "Sugestão para o achado acima: a etiqueta precisa depender também do conteúdo ou da gravação do arquivo, ou de uma versão trocada em toda limpeza; corrigir o comentário e docs/DESEMPENHO.md e incluir teste do caso.",
+      "Menor: três alterações propositais não foram acusadas (quadro na etiqueta, Vary e método). Não vi dano prático no quadro, porque cada quadro tem endereço próprio.",
+      "Menor: o comentário 'os mapas devolvem o que o Orthanc mandou' não vale para respostas de erro, que perdem ETag e Cache-Control (add_header sem 'always').",
+      "Menor: docs/DESEMPENHO.md diz que as imagens só ficam no computador se a pessoa não clicar em Sair; isso só é verdade depois do PR 723.",
+      "Não verificado: a versão do Orthanc e a do Nginx da produção (usei Orthanc 1.12.2 e Nginx 1.24 do Ubuntu), nem o religar do contêiner de verdade. No GitHub, a verificação do servidor, que inclui o passo novo do Nginx, terminou verde; a bancada do visualizador ainda rodava na última consulta."
+    ],
+    "quando": "2026-12-25T10:17:02+00:00"
+  }
+]
