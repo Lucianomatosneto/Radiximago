@@ -1,0 +1,27 @@
+{
+  "id": "RDX-149",
+  "titulo": "Exame calibrado: serie por angulacao e 3D da estrutura ignoram a calibracao (regressao do PR 727)",
+  "descricao": "O PR 727 trocou Geometria.fator por Geometria.escala. Dois lugares liam o campo antigo com getattr e valor padrao 1: calcular_obliqua (reconstrucao/router.py) e _origem_paciente (segmentacoes_router.py). Em exame calibrado com origem diferente de zero, a serie por angulacao sai de outro lugar e o 3D da estrutura aparece deslocado. Integrado em 82f36783 e presente na versao 204, preparada. Sem calibracao, nada muda.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Em exame calibrado com origem diferente de zero, os dois usam a origem calibrada; teste que falha sem a correcao"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-25T17:38:36+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
