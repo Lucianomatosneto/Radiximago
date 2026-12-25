@@ -53,7 +53,7 @@ import { crescerEmSegundoPlano } from '../../lib/sementesEmSegundoPlano'
 import { codificar, decodificarOuNulo } from '../../lib/mascaraPng'
 import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 import { digitando, devolverSetas, janelaPorCima } from '../../lib/digitando'
-import SecaoPintada from './SecaoPintada'
+import SecaoPintada, { type Tirados } from './SecaoPintada'
 import { noCorte, useComum, type Comum, type EstruturaEscolhida, type PintorNoQuadro } from '../../lib/pinturaNoQuadro'
 
 /**
@@ -460,7 +460,36 @@ function PintorSegmentacaoImpl({
   // baixo da pintura. Assim, pintar num plano aparece nos outros. Busca a
   // secção (PNG transparente) de cada estrutura no corte atual, com credenciais
   // (como a imagem do corte). `versaoReslice` sobe a cada pincelada salva.
-  const [resliceUrls, setResliceUrls] = useState<string[]>([])
+  const [resliceUrls, setResliceUrls] = useState<{ chave: string; url: string }[]>([])
+  // RDX-107: o que ja pode estar na secao de cada estrutura, e o que saiu do desenho desde entao
+  const naSecao = useRef(new Map<string, Mascara>())
+  const [tirados, setTirados] = useState<Record<string, Tirados>>({})
+  const mudarTirados = (chave: string, novo: Tirados | null) => setTirados((atual) => {
+    if (!novo && !(chave in atual)) return atual
+    const { [chave]: _antes, ...resto } = atual
+    return novo ? { ...resto, [chave]: novo } : resto
+  })
+  /** chamada com o desenho de antes e com o de depois de cada mudanca */
+  function anotarNaSecao(id: number, m: Mascara) {
+    const nome = mostrarReslice && segsRef.current.find((s) => s.id === id)?.nome
+    if (!nome) return
+    const chave = chaveDaEstrutura(nome)
+    const vista = naSecao.current.get(chave)
+    const junto = m.map((v, i) => (v || vista?.[i] ? 1 : 0))
+    naSecao.current.set(chave, junto)
+    const sairam = junto.map((v, i) => (v && !m[i] ? 1 : 0))
+    mudarTirados(chave, sairam.includes(1) ? { mascara: sairam, largura: w, altura: h } : null)
+  }
+  /** a secao nova chegou e ja tem tudo, menos se outro traco ainda esta a caminho */
+  function secaoEmDia(chave: string) {
+    const seg = segsRef.current.find((s) => chaveDaEstrutura(s.nome) === chave)
+    const estado = seg && seg.id !== POR_CRIAR ? estadoDaPintura({ ...dono.current, id: seg.id }) : 'salvando'
+    if (seg && (estado === 'salvando' || estado === 'erro')) return
+    const m = seg && mascaras.current.get(seg.id)
+    if (m) naSecao.current.set(chave, new Uint8Array(m))
+    else naSecao.current.delete(chave)
+    mudarTirados(chave, null)
+  }
   const [versaoReslice, setVersaoReslice] = useState(0)
   useEffect(() => {
     if (quadro || !mostrarReslice || !planoTc || corteNum === undefined || curationId === undefined) {
@@ -468,7 +497,7 @@ function PintorSegmentacaoImpl({
       return
     }
     let cancelado = false
-    const criadas: string[] = []
+    const criadas: { chave: string; url: string }[] = []
     void (async () => {
       const lista = await listarSegmentacoesPessoais(curationId).catch(() => [])
       const nomes = Array.from(new Set(lista.map((s) => s.nome)))
@@ -480,18 +509,19 @@ function PintorSegmentacaoImpl({
             { credentials: 'include' },
           )
           if (!r.ok) continue
-          criadas.push(URL.createObjectURL(await r.blob()))
+          criadas.push({ chave: chaveDaEstrutura(nome), url: URL.createObjectURL(await r.blob()) })
         } catch { /* ignora uma estrutura que falhou */ }
       }
       if (cancelado) {
-        criadas.forEach(URL.revokeObjectURL)
+        criadas.forEach((c) => URL.revokeObjectURL(c.url))
         return
       }
       setResliceUrls(criadas)
+      criadas.forEach((c) => secaoEmDia(c.chave))
     })()
     return () => {
       cancelado = true
-      criadas.forEach(URL.revokeObjectURL)
+      criadas.forEach((c) => URL.revokeObjectURL(c.url))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mostrarReslice, curationId, planoTc, corteNum, versaoReslice])
@@ -526,6 +556,7 @@ function PintorSegmentacaoImpl({
           if (parar.signal.aborted) { URL.revokeObjectURL(url); return }
           const velha = secoesRef.current[chave]
           setSecoes((todas) => ({ ...todas, [chave]: url }))
+          secaoEmDia(chave)
           if (velha) setTimeout(() => URL.revokeObjectURL(velha), 1000) // depois de a nova aparecer
         } catch {
           if (parar.signal.aborted) return // saiu do corte, ou ha pintura mais nova
@@ -802,8 +833,9 @@ function PintorSegmentacaoImpl({
 
   function salvar(id: number) {
     id = numeroDe(id)
-    if (id === POR_CRIAR) { void criarDoTraco(); return }
     const m = mascaras.current.get(id)
+    if (m) anotarNaSecao(id, m)
+    if (id === POR_CRIAR) { void criarDoTraco(); return }
     if (!m) return
     const estrutura = { ...dono.current, id }
     // o que foi confirmado depois da carga vale mais que a lista
@@ -876,6 +908,7 @@ function PintorSegmentacaoImpl({
   function guardarHistorico(id: number) {
     const m = mascaras.current.get(id)
     if (!m) return
+    anotarNaSecao(id, m)
     const pilha = desfazer.current.get(id) ?? []
     pilha.push(new Uint8Array(m))
     if (pilha.length > MAX_HISTORICO) pilha.shift()
@@ -890,6 +923,7 @@ function PintorSegmentacaoImpl({
     const m = mascaras.current.get(id)
     const anterior = origem?.pop()
     if (!m || !anterior) return
+    anotarNaSecao(id, m)
     destino.current.set(id, [...(destino.current.get(id) ?? []), new Uint8Array(m)])
     mascaras.current.set(id, anterior)
     varinha.current = null
@@ -1637,9 +1671,9 @@ function PintorSegmentacaoImpl({
               />
             )}
             {/* RESLICE: a estrutura reprojetada das outras vistas, por baixo da pintura */}
-            {mostrarReslice && resliceUrls.map((u) => <SecaoPintada key={u} url={u} contorno={contorno} nitida={zoom >= 3} />)}
+            {mostrarReslice && resliceUrls.map(({ chave, url }) => <SecaoPintada key={url} chave={chave} url={url} tirados={tirados[chave]} contorno={contorno} nitida={zoom >= 3} />)}
             {Object.entries(secoes).map(([chave, u]) => !ocultas.includes(chave) && gruposTc.some((g) => g.chave === chave) && (
-              <SecaoPintada key={chave} chave={chave} url={u} contorno={contorno} nitida={porPonto >= 3} />
+              <SecaoPintada key={chave} chave={chave} url={u} tirados={tirados[chave]} contorno={contorno} nitida={porPonto >= 3} />
             ))}
             {segs.map((s) => (
               <canvas

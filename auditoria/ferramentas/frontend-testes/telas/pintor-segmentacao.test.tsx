@@ -1721,6 +1721,37 @@ describe('nos quadros da Estação', () => {
     })
   })
 
+  // RDX-107: a secao do servidor fica por baixo da pintura, com o traco dentro. Ctrl+Z tirava
+  // o traco da pintura, e ele continuava na tela ate a secao nova chegar
+  it('Ctrl+Z tira o traço também da seção que veio do servidor, na hora; a seção nova volta inteira', async () => {
+    let segurar = false
+    let soltar = () => {}
+    const espera = new Promise<void>((ok) => { soltar = ok })
+    const { s } = await montarQuadros([], { 'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {} } }, { reslice: true })
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (segurar && String(url).includes('estrutura-reslice')) await espera
+      return direto(url, init)
+    }))
+    criar()
+    fireEvent.click(screen.getByRole('button', { name: /^Varinha/ }))
+    tracar('axial', [[25, 15]]) // o dente: x 20..39, y 10..29
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+    const noAxial = () => document.querySelector('[data-camada-pintura="axial"] [data-secao]') as HTMLElement
+    await waitFor(() => expect(noAxial()).toBeTruthy(), { timeout: 3000 })
+    await waitFor(() => expect(document.querySelector('[data-secao-tirados]')).toBeNull())
+    segurar = true
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true })
+    await waitFor(() => expect(noAxial().tagName).toBe('CANVAS'), { timeout: 500 })
+    const alfa = (x: number, y: number) => folha(noAxial() as HTMLCanvasElement).pixels[(y * L + x) * 4 + 3]
+    await waitFor(() => expect(alfa(25, 15)).toBe(0), { timeout: 500 })
+    expect(alfa(39, 29)).toBe(0)
+    expect(alfa(41, 15)).toBe(255) // o que nao era do traco fica
+    await act(async () => { soltar() })
+    await waitFor(() => expect(document.querySelector('[data-secao-tirados]')).toBeNull(), { timeout: 3000 })
+    expect(noAxial().tagName).toBe('IMG')
+  })
+
   it('apagar a estrutura tira a seção dela dos dois quadros', async () => {
     let itens: unknown[] = [{ ...SEG, plano: 'axial', corte: 35 }]
     await montarQuadros([], { 'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens } }), 'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {} }, 'DELETE /segmentacoes-pessoais/*': () => { itens = []; return { status: 204 } } }, { reslice: true })
