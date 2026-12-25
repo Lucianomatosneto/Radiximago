@@ -1,0 +1,27 @@
+{
+  "id": "RDX-143",
+  "titulo": "Sair limpa tambem o que o navegador guardou das telas",
+  "descricao": "Achado da medicao da RDX-109: ao sair, a ordem de limpar o navegador so valia para o endereco da API. Os cortes anonimizados ficavam no disco. Detalhe no PR.",
+  "prioridade": "P2",
+  "categoria": "seguranca",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "depois de Sair, os cortes nao ficam guardados no navegador; medido no Chromium, com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-25T10:03:19+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
