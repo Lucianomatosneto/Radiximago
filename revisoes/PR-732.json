@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 732,
+    "sha": "98728a9de949d15248e882616c39f94cf4b0e883",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 732)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "A entrega em lotes e a volta sozinha existem e funcionam no caminho comum: na bancada, reabrir 80 e 400 cortes entregou lotes de ate 16, todos os cortes, sem repetir. Mas o 3D pode ficar com pedacos faltando, sem aviso, que e o risco que a tarefa nao pode criar (achado 1).",
+      "arquitetura": "Segue a divisao atual: aosPoucos em motor.ts, espera em cena.ts, aviso em QuedaDaPlaca. Conferido em vtkStreamingOpenGLTexture.js: a biblioteca so le a lista, marca true e grava null por posicao; nao troca nem redimensiona a lista. Textura recriada marca todos os cortes de novo pelo set. A Cena solta a imagem antes de chamar aosPoucos, entao nenhum corte pendente antigo se perde. O 'remover a caixa' usa copia propria dos dados, e so a Cena monta volume.",
+      "seguranca": "Nao muda acesso, permissao, rota nem dado enviado. O diagnostico novo leva so contagens e passos, sem nome nem numero de exame (conferido no texto copiado na bancada).",
+      "desempenho": "Medido com placa por software, 2 rodadas: 400 cortes de 480x480, exame pronto na 1a abertura 13,6 e 16,7 s antes, 14,7 e 15,6 s depois; reabertura 3,2 a 6,1 s antes, 5,0 a 6,0 s depois; 3D na reabertura 7,6 a 9,2 s antes, 5,1 a 6,1 s depois. Sem piora clara. Placa real nao medida.",
+      "qualidade": "Codigo claro e comentado, mas o limite de 20 s libera o 3D com a entrega incompleta e nada o redesenha no fim (achado 1), e o diagnostico registra passos que nao aconteceram depois de uma queda (achado 2).",
+      "testes": "Com o codigo anterior, 9 testes novos ou alterados de Vitest falham, e no codigo do PR os 207 dos 4 arquivos passam; tsc limpo. A contagem por lote da bancada tambem distingue: antes [80], depois [16 x 5]. Falta o caso em que os 20 s vencem com cortes por entregar: o teste de aba escondida confere so a lista simulada, nao o 3D.",
+      "regressoes": "Passaram na bancada: entrega-aos-poucos, reabrir, calibracao-guiada, motor-reaproveitado, salvar-durante-carga e layouts; tambem sair no meio da entrega 4 vezes e reabrir. Regressao comprovada: na reabertura com a aba escondida, o codigo anterior mostra o 3D inteiro e este mostra cortado."
+    },
+    "achados": [
+      "IMPEDE - O 3D fica cortado de vez e sem aviso quando os 20 s de espera vencem antes do fim da entrega (cena.ts, volumePronto; motor.ts, pedirLote). O 3D entra incompleto e os lotes seguintes so redesenham os 3 planos (PLANOS_2D). Prova, 400 cortes: (a) reabrir com a aba escondida 35 s (emulada: sem quadros de tela e document.hidden) e voltar: os 400 chegaram a placa, mas o 3D ficou com 631 pontos claros nas 10 leituras de 30 s, contra 1302 inteiro; so voltou a 1298 ao redimensionar a janela. No codigo anterior, mesmo roteiro: 1284 desde a 1a leitura. (b) 1a abertura com a aba escondida: a esfera inteira sumiu do 3D. (c) cada lote com 1,5 s de demora simulada, sem esconder a aba: 674 contra 1361. O unico aviso na tela fala de menos detalhe, nao de pedaco faltando. Correcao sugerida (nao testada): redesenhar tambem o 3D ao fim da entrega, ou so liga-lo com ela completa, com teste na bancada do 3D depois da aba escondida.",
+      "IMPORTANTE - Depois de uma queda no meio da entrega, o diagnostico afirma o que nao aconteceu. Bancada: placa derrubada com 80 de 400 cortes entregues; o texto copiado diz 'entrega dos cortes parada: foi o resto de uma vez' e 'volume completo, 3D montado', 2 s depois da queda. O vigia (motor.ts) anota antes de conferir se a placa caiu ou a tela fechou, e o 3D e montado mesmo com a placa parada. E a prova que se espera do teste no notebook, e levaria a conclusao errada.",
+      "MEDIO - A volta sozinha apaga trabalho, ao contrario do comentario 'so se nada se perde'. Provado: o texto da seta sendo digitado some e a janela dele fecha sozinha; a predefinicao do 3D (Dentes) volta para Osso; o aviso diz so que as medidas continuam guardadas. Pela leitura, tambem se perdem limiar e qualidade do 3D, giro, zoom e medida pela metade. Esperar a pessoa quando ha texto aberto ou 3D ajustado, ou devolver esses ajustes.",
+      "MENOR - 'Cada lote depois de a placa terminar o anterior' nao vale sempre: placaTerminou desiste em 2 s, e o vigia manda tudo de uma vez se nenhum corte for entregue em 2 s. Numa placa ou pagina muito lenta, volta a entrega que se quer evitar (leitura do codigo).",
+      "MENOR - Se o navegador recusar a area logo na volta sozinha, a tentativa seguinte nao guarda o corte: devolver.current ja foi usado (leitura do codigo). Sem laco: uma volta por exame, inclusive ao trocar de exame e voltar; o limite recomeca quando a Estacao renasce, por exemplo ao calibrar.",
+      "NAO VERIFICADO - placa real, notebook do Luciano, aba escondida de verdade (foi emulada), exame acima de 256 MB, suite inteira de telas. No GitHub, na hora da revisao, uma verificacao estava em andamento e 'Testes do projeto, Vitest e build de producao' constava cancelada."
+    ],
+    "quando": "2026-12-25T19:47:59+00:00"
+  }
+]
