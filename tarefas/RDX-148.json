@@ -1,0 +1,27 @@
+{
+  "id": "RDX-148",
+  "titulo": "Exame sem tamanho de pixel: perfil de densidade, voxel e cursor ainda em mm",
+  "descricao": "Revisao do PR 727. Sem calibracao, a mesma linha aparece como 33,24 px na medida e 33,2 mm (nao calibrado) no perfil. A marca esta la, mas a tela se contradiz e a regra 8.1 pede nao apresentar medida fisica sem calibracao. Junto: reconstrucao gerada antes de calibrar grava 1 mm por pixel e perde a marca se a origem for conferida depois (visto por leitura; ver RDX-070).",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Sem escala, perfil, voxel e cursor no plano do corte saem em px, ou nao aparecem; teste que falha sem a correcao"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-25T15:51:31+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
