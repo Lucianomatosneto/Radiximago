@@ -1,10 +1,11 @@
 // SEMENTE EM 3D (R-04 / RDX-042). Meta do Luciano: um dente com Dice de 0,90 ou mais
 // no exame sintetico, com pontos dentro e fora.
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { caixaDosPontos, crescer3d, lugarNoPlano, noPlano, voxelDoPlano, type Ponto3d, type Regiao3d, type Tamanho3d } from '../../../../frontend/src/lib/sementes3d'
-import { arcada, DENTES, EXAME, MM, pontosDoDente } from './apoio-arcada-sintetica'
+import { caixaDosPontos, crescer3d, ehDente, lugarNoPlano, noPlano, voxelDoPlano, type Ponto3d, type Regiao3d, type Tamanho3d } from '../../../../frontend/src/lib/sementes3d'
+import { arcada, DENTES, EXAME, MM, pontosDoDente, pontosDoRelatorio } from './apoio-arcada-sintetica'
 
-const ESPACAMENTO: [number, number, number] = [MM, MM, MM]
 const recortar = <T extends Float32Array | Uint8Array>(de: T, para: T, c: { coluna: number; linha: number; corte: number } & Tamanho3d): T => {
   let i = 0
   for (let z = 0; z < c.cortes; z++) for (let y = 0; y < c.linhas; y++) for (let x = 0; x < c.colunas; x++) {
@@ -12,10 +13,11 @@ const recortar = <T extends Float32Array | Uint8Array>(de: T, para: T, c: { colu
   }
   return para
 }
-function dice(exame: ReturnType<typeof arcada>, dente: number, pontos: Ponto3d[]) {
-  const caixa = caixaDosPontos(pontos, EXAME, ESPACAMENTO)!
+function dice(exame: ReturnType<typeof arcada>, dente: number, pontos: Ponto3d[], { eDente = true, mm = MM } = {}) {
+  const espacamento: [number, number, number] = [mm, mm, mm]
+  const caixa = caixaDosPontos(pontos, EXAME, espacamento, eDente)!
   const n = caixa.colunas * caixa.linhas * caixa.cortes
-  const r = crescer3d({ valores: recortar(exame.valores, new Float32Array(n), caixa), caixa, exame: EXAME, espacamento: ESPACAMENTO, pontos })
+  const r = crescer3d({ valores: recortar(exame.valores, new Float32Array(n), caixa), caixa, exame: EXAME, espacamento, pontos, dente: eDente })
   const certo = recortar(exame.dente, new Uint8Array(n), caixa)
   // o dente inteiro, e nao so o que coube na caixa
   const total = exame.dente.reduce((s, v) => s + (v === dente + 1 ? 1 : 0), 0)
@@ -24,12 +26,12 @@ function dice(exame: ReturnType<typeof arcada>, dente: number, pontos: Ponto3d[]
 }
 
 describe('semente em 3D na arcada sintética', () => {
-  it.each([100, 200])('cada um dos 4 dentes, encostados nos vizinhos, com grão de %i: Dice de 0,90 ou mais', (grao) => {
+  it.each([[100, true], [200, true], [100, false], [200, false]])('cada um dos 4 dentes, encostados nos vizinhos, com grão de %i (estrutura é dente: %s): Dice de 0,90 ou mais', (grao, eDente) => {
     const exame = arcada(grao)
     for (let d = 0; d < DENTES.length; d++) {
-      const { dice: valor, r } = dice(exame, d, pontosDoDente(d))
+      const { dice: valor, r } = dice(exame, d, pontosDoDente(d), { eDente })
       expect(valor, `dente ${d + 1}`).toBeGreaterThanOrEqual(0.93)
-      expect(r.noLimite, `dente ${d + 1}`).toBe(false)
+      expect(r.aviso, `dente ${d + 1}`).toBeNull()
     }
   })
 
@@ -53,8 +55,8 @@ describe('semente em 3D na arcada sintética', () => {
   it('avisa quando a estrutura chega ao limite da caixa, mas não na beira do exame', () => {
     const valores = new Float32Array(1000)
     const [caixa, pontos] = [{ coluna: 0, linha: 0, corte: 0, colunas: 10, linhas: 10, cortes: 10 }, [{ coluna: 5, linha: 5, corte: 5, dentro: true }]]
-    expect(crescer3d({ valores, caixa, exame: { colunas: 10, linhas: 10, cortes: 10 }, espacamento: [1, 1, 1], pontos }).noLimite).toBe(false)
-    expect(crescer3d({ valores, caixa, exame: { colunas: 10, linhas: 10, cortes: 11 }, espacamento: [1, 1, 1], pontos }).noLimite).toBe(true)
+    expect(crescer3d({ valores, caixa, exame: { colunas: 10, linhas: 10, cortes: 10 }, espacamento: [1, 1, 1], pontos }).aviso).toBeNull()
+    expect(crescer3d({ valores, caixa, exame: { colunas: 10, linhas: 10, cortes: 11 }, espacamento: [1, 1, 1], pontos }).aviso).toBe('cortada')
   })
 
   it('voxel muito pequeno: a folga diminui, e um dente de 22 mm ainda cabe', () => {
@@ -71,11 +73,61 @@ describe('semente em 3D na arcada sintética', () => {
   })
 })
 
+// RDX-136: no exame real, a semente vazou da raiz para o osso, de tom parecido
+describe('raiz e osso de tons parecidos', () => {
+  const [exame, comGrao] = [arcada(100, { ossoParecido: true }), arcada(200, { ossoParecido: true })]
+
+  // o arquivo do exame em que vazou dizia pixel de 1 mm: a conta nao pode depender dele
+  it.each([[MM, pontosDoDente], [MM, pontosDoRelatorio], [1, pontosDoDente], [1, pontosDoRelatorio]])('pixel de %d mm no arquivo: a pintura fica no dente, sem aviso', (mm, marcar) => {
+    for (const e of [exame, comGrao]) for (let d = 0; d < DENTES.length; d++) {
+      const { dice: valor, r } = dice(e, d, marcar(d), { mm })
+      expect(valor, `dente ${d + 1}`).toBeGreaterThanOrEqual(0.86) // era de 0,44 a 0,85
+      expect(r.aviso).toBeNull()
+    }
+  })
+
+  it('estrutura que não é dente, sem tamanho conhecido, ainda vaza: o aviso fala em vazamento, e não em corte', () => {
+    const { dice: valor, r } = dice(exame, 1, pontosDoRelatorio(1), { eDente: false })
+    expect(valor).toBeLessThan(0.7)
+    expect(r.aviso).toBe('vazou')
+  })
+
+  it('pontos só na raiz: a coroa fica de fora pela ponta, e o aviso fala em corte', () => {
+    const { r } = dice(arcada(100), 1, pontosDoDente(1).filter((p) => !p.dentro || p.corte < 45).filter((p) => p.dentro || p.corte < 40), { eDente: false })
+    expect(r.aviso).toBe('cortada')
+  })
+
+  it('um ponto só no dente não diz o tamanho dele: a regra não corta nada', () => {
+    const caixa = { coluna: 0, linha: 0, corte: 0, colunas: 41, linhas: 41, cortes: 41 }
+    const pontos: Ponto3d[] = [{ coluna: 20, linha: 20, corte: 20, dentro: true }, { coluna: 0, linha: 20, corte: 20, dentro: false }]
+    const pedido = { valores: new Float32Array(41 ** 3), caixa, exame: caixa, espacamento: [1, 1, 1] as [number, number, number], pontos }
+    expect(crescer3d({ ...pedido, dente: true }).voxels).toBe(crescer3d(pedido).voxels)
+  })
+
+  it('a regra do tamanho vale só para dente, pelo nome sugerido em cada idioma', () => {
+    expect(['Dente', 'Dente 45', 'Tooth 45', 'Diente 11', 'Dent 36'].every(ehDente)).toBe(true)
+    expect(['Lesão 45', 'Canal radicular 45', 'Osso', 'Dentes inferiores', 'Dentina'].some(ehDente)).toBe(false)
+    // o nome sugerido e o do arquivo de textos: se mudar la, muda aqui
+    for (const idioma of ['pt', 'en', 'es', 'fr']) {
+      const { dente, ...outros } = JSON.parse(readFileSync(path.resolve(__dirname, `../../../../frontend/messages/${idioma}.json`), 'utf8')).Segmentacao.tipos as Record<string, string>
+      expect(ehDente(`${dente} 45`), idioma).toBe(true)
+      expect(Object.values(outros).some((n) => ehDente(`${n} 45`)), idioma).toBe(false)
+    }
+  })
+
+  it('voxel muito pequeno, num dente: a folga diminui em vez de recusar', () => {
+    const grande = { colunas: 900, linhas: 900, cortes: 900 }
+    const pontos = [{ coluna: 400, linha: 400, corte: 300, dentro: true }, { coluna: 400, linha: 400, corte: 600, dentro: true }, { coluna: 480, linha: 420, corte: 500, dentro: false }]
+    const c = caixaDosPontos(pontos, grande, [0.08, 0.08, 0.08], true)!
+    expect(c.colunas * c.linhas * c.cortes).toBeLessThanOrEqual(12_000_000)
+  })
+})
+
 describe('o mesmo voxel nos três planos', () => {
   const exame = { colunas: 6, linhas: 5, cortes: 4 }
   // um unico voxel pintado, na coluna 4, linha 1, corte 3 (o mais alto)
   const alvo = { coluna: 4, linha: 1, corte: 3 }
-  const r: Regiao3d = { caixa: { coluna: 3, linha: 1, corte: 2, colunas: 2, linhas: 2, cortes: 2 }, mascara: Uint8Array.from([0, 0, 0, 0, 0, 1, 0, 0]), voxels: 1, noLimite: false }
+  const r: Regiao3d = { caixa: { coluna: 3, linha: 1, corte: 2, colunas: 2, linhas: 2, cortes: 2 }, mascara: Uint8Array.from([0, 0, 0, 0, 0, 1, 0, 0]), voxels: 1, aviso: null }
   const pintados = (m: Uint8Array | null) => Array.from(m ?? []).flatMap((v, i) => (v ? [i] : []))
 
   it.each([['axial', 3, 6, 5, 1 * 6 + 4], ['sagital', 4, 5, 4, 0 * 5 + 1], ['coronal', 1, 6, 4, 0 * 6 + 4]] as const)('%s: aparece no corte %i, com o alto do paciente em cima', (plano, corte, largura, altura, i) => {
@@ -87,7 +139,7 @@ describe('o mesmo voxel nos três planos', () => {
   })
 
   it('máscara menor que o corte (imagem acima de 1024): no mesmo lugar', () => {
-    const grande: Regiao3d = { caixa: { coluna: 0, linha: 0, corte: 0, colunas: 3, linhas: 5, cortes: 1 }, mascara: new Uint8Array(15).fill(1), voxels: 15, noLimite: false }
+    const grande: Regiao3d = { caixa: { coluna: 0, linha: 0, corte: 0, colunas: 3, linhas: 5, cortes: 1 }, mascara: new Uint8Array(15).fill(1), voxels: 15, aviso: null }
     expect(pintados(noPlano(grande, exame, 'axial', 0, 2, 1))).toEqual([0]) // a metade esquerda
   })
 })

@@ -27,7 +27,7 @@ import { growCut, type SementeGrowCut } from '../../../../frontend/src/lib/pintu
 import { esquecerPendentesDaMemoria } from '../../../../frontend/src/lib/pinturaPendente'
 import { useSementes3d } from '../../../../frontend/src/components/estacao/useSementes3d'
 import { useComumDaPintura } from '../../../../frontend/src/lib/pinturaNoQuadro'
-import type { Caixa3d } from '../../../../frontend/src/lib/sementes3d'
+import type { Caixa3d, Pedido3d } from '../../../../frontend/src/lib/sementes3d'
 import type { Cena, Encaixe } from '../../../../frontend/src/lib/estacao/cena'
 import { useState } from 'react'
 import AvisoPinturaPendente from '../../../../frontend/src/components/AvisoPinturaPendente'
@@ -1414,6 +1414,27 @@ describe('nos quadros da Estação', () => {
       expect(await screen.findByText(/^“Dente” gravada em 10 cortes/)).toBeTruthy()
       expect(previa('axial')).toBeNull()
       expect(screen.getByRole('button', { name: /Dentro \(0\)/ })).toBeTruthy()
+    })
+
+    // RDX-136: a conta fica em segundo plano; aqui ela devolve o aviso que se quer ver
+    it.each([['dente', true, 'vazou', /^A prévia se espalhou para os lados/], ['lesao', false, 'cortada', /pode estar cortada/], ['osso', false, null, null]] as const)('estrutura do tipo %s: a conta sabe se é dente (%s), e o aviso certo aparece (%s)', async (tipo, dente, aviso, texto) => {
+      await montarQuadros([], {}, { volume: true })
+      fireEvent.change(screen.getByRole('combobox', { name: 'Tipo de estrutura' }), { target: { value: tipo } })
+      criar()
+      clicarEm(/^Sementes/)
+      tracar('axial', [[30, 20]])
+      clicarEm(/Fora \(0\)/)
+      tracar('axial', [[5, 5]])
+      let pedido: Pedido3d | undefined
+      vi.stubGlobal('Worker', class {
+        onmessage?: (ev: { data: unknown }) => void
+        postMessage(p: Pedido3d) { pedido = p; this.onmessage?.({ data: { caixa: p.caixa, mascara: new Uint8Array(p.valores.length), voxels: 0, aviso } }) }
+        terminate() { /* nada a encerrar */ }
+      })
+      clicarEm('Crescer em 3D')
+      const previaAberta = await screen.findByRole('group', { name: 'Prévia da estrutura em 3D' })
+      expect(pedido!.dente).toBe(dente)
+      expect(within(previaAberta).queryByRole('note')?.textContent ?? '').toMatch(texto ?? /^$/)
     })
 
     it('desfazer devolve ao servidor o que ele disse que havia; se mudou depois, avisa e não insiste', async () => {
