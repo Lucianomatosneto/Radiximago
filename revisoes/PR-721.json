@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 721,
+    "sha": "d4cbe86288f26e9f2fbf6c1ac3331528c6209b77",
+    "autor": "Rodada Radix 2026-12-24 21h",
+    "revisor": "Agente revisor separado (PR 721)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Nos quadros o traco some na hora; na tela antiga o Ctrl+Z esconde pintura correta.",
+      "arquitetura": "Reaproveita o que existe; a tela antiga nao cuida do endereco da imagem.",
+      "seguranca": "So exibicao.",
+      "desempenho": "Cerca de 50 ms a mais por traco em 1024 x 1024.",
+      "qualidade": "Curto e comentado; faltou tratar endereco descartado e troca de estrutura.",
+      "testes": "O novo falha sem a correcao; nao cobre tela antiga nem troca de estrutura.",
+      "regressoes": "Uma, na tela antiga; 172 testes e 11 da bancada passaram."
+    },
+    "achados": [
+      "ALTO: tela antiga: Ctrl+Z logo apos o traco some com a imagem inteira da estrutura ate a nova chegar",
+      "MEDIO: nos quadros, trocar de estrutura logo depois deixa um buraco na anterior",
+      "MENOR: borracha com a imagem chegando no meio do traco"
+    ],
+    "quando": "2026-12-25T07:36:06+00:00"
+  }
+]
