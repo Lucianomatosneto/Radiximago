@@ -1,0 +1,27 @@
+{
+  "id": "RDX-144",
+  "titulo": "Tomografia: 1a abertura mais rapida com compressao sem perda",
+  "descricao": "Achado da RDX-109. O pedido de cada corte traz duas opcoes (JPEG-LS e sem compressao), e o Orthanc 1.12.2 atende a ultima: a compressao pedida em 14/12 nunca valeu ali. Pedindo so JPEG-LS, o corte artificial cai de 249 KB (gzip) para 185 KB. Mas um corte com sinal e 13 bits derrubou o Orthanc 1.12.2 (DCMTK 3.6.7, pacote do Ubuntu). Ensaiar na versao exata da producao, com DICOM com e sem sinal, 12, 13 e 16 bits, antes de ligar. Nao mudar o Accept sem isso.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "ensaio na versao exata do Orthanc da producao, sem queda e com pixels identicos; tempo antes e depois"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-25T10:03:21+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
