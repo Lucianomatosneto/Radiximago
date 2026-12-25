@@ -1,0 +1,28 @@
+{
+  "id": "RDX-142",
+  "titulo": "Calibrar: sobras da reabertura quando a rede cai ou se troca de serie",
+  "descricao": "Achados menores da revisao do PR 719. (a) Se a reabertura falha e a pessoa escolhe outra serie, a posicao da anterior vale nela (axial preto se o corte nao existe): devolver so se for a mesma serie. (b) Filtros trocados durante a reabertura voltam ao que eram na imagem, e nao no botao. (c) Trocar de serie durante a gravacao reabre a nova sem necessidade. (d) A falha ao reabrir diz Tente de novo, sem botao.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "com a rede caindo ao reabrir, escolher outra serie abre no centro dela",
+    "a falha ao reabrir tem botao para tentar de novo"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-25T06:57:40+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
