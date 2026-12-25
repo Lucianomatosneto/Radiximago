@@ -21,5 +21,26 @@
       "FORA DO PR: segmentar-nos-quadros.spec.ts:155 falha as vezes tambem na base (closest('main') nulo)."
     ],
     "quando": "2026-12-25T16:42:55+00:00"
+  },
+  {
+    "pr": 728,
+    "sha": "ce1ec1d884fb98d68742671b6a06159fe3e0caa4",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 728)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Imagem nunca esticada (foto na bancada) e marcas ocultas enquanto a imagem e antiga: 0 ms expostas nos 4 layouts ao mudar layout e janela, no axial sozinho e com escala 0,9, 1,1, 1,25 e 1,5. O descarte pelo motor e evitado pela espera; o PR declara que isso nao foi visto no motor real.",
+      "arquitetura": "esconderMarcas fica em Cena, ao lado de redimensionar, e usa a mesma conta de tamanho do motor (Math.round de clientWidth x dpr, em _getDisplayedSize). Sem dependencia nova.",
+      "seguranca": "So tela, testes e README: nenhuma rota, permissao, dado ou segredo no diff. Testes com exame sintetico.",
+      "desempenho": "Um calculo de tamanho por quadro so durante o ajuste. O tempo ate o desenho novo ficou igual ao da base na bancada (cerca de 3 s no layout 1, 0,1 a 0,2 s nos layouts 3 e 4).",
+      "qualidade": "Marca posta tambem com o motor livre, so no quadro que mudou; sai ao fechar, em novo ajuste e na queda da placa. Limpeza e desenho do motor sao pedidos para o mesmo quadro do navegador, por isso ela nao sai antes da imagem.",
+      "testes": "Sem a linha do motor livre, o teste novo de layouts.spec falha no layout 3 (3 quadros expostos) e o de estacao-cena tambem. Sem a limpeza na queda da placa, estacao-cena falha. Os dois passam com a correcao.",
+      "regressoes": "tsc sem erro; Vitest 2804 de 2804; bancada local: estacao, layouts, nova-tela, segmentar-nos-quadros e pintura-continua, 22 de 22; 7 verificacoes do GitHub verdes, com a bancada inteira. Passar cortes com escala fracionada nao mexeu no atributo nenhuma vez."
+    },
+    "achados": [
+      "MENOR (ja existe na base): depois que a imagem nova aparece, as linhas ainda ficam na posicao antiga por mais um quadro do navegador, 22 a 86 ms medidos (base: 19 a 78 ms). A ferramenta redesenha as linhas so depois do aviso do motor. Nao e piora do PR.",
+      "MENOR (declarado no PR): nao ha conferencia depois do pedido; o descarte pelo motor real foi so lido no codigo."
+    ],
+    "quando": "2026-12-25T17:37:00+00:00"
   }
 ]
