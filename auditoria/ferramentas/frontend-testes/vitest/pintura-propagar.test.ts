@@ -44,7 +44,63 @@ const dente = (desvio: number, inclinacao: number) => (z: number) =>
     return [y > cy + 2 ? 130 : 70, false]
   }, desvio, 1 + 0.02 * z)
 
+/** Dois dentes (esmalte, dentina, polpa) quase encostados; `anda` = pixels por corte, os dois juntos. */
+function vizinhos(z: number, folga: number, anda: number, desvio: number) {
+  const distancia = (x: number, y: number, cx: number) => Math.hypot(x - cx, y - 60) - 16 * (1 + 0.08 * Math.cos(4 * Math.atan2(y - 60, x - cx)))
+  const [a, b] = [42 + anda * z, 42 + anda * z + 32 + folga]
+  const aoLado = new Uint8Array(N * N)
+  const corte = desenhar((x, y) => {
+    let tom = 0
+    // meio ponto para cada lado: a borda fica com tom intermediario, como na tomografia
+    for (const [i, j] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) {
+      const d = Math.min(distancia(x + i, y + j, a), distancia(x + i, y + j, b))
+      tom += d > 0 ? 70 : d > -4 ? 230 : d < -12 ? 100 : 175
+    }
+    const [da, db] = [distancia(x, y, a), distancia(x, y, b)]
+    aoLado[y * N + x] = db <= 0 && db < da ? 1 : 0
+    return [tom / 4, da <= 0 && da <= db]
+  }, desvio)
+  return { ...corte, aoLado }
+}
+
 describe('levarAoVizinho', () => {
+  // RDX-085: no teste do Luciano, uma ponta avancou para o dente ao lado. Antes da
+  // correcao, a pintura entrava no vizinho um pouco mais a cada corte
+  it.each([1, 2, 3].flatMap((folga) => [-1.5, -1, 0, 1, 1.5].map((anda) => [folga, anda])))('dente quase encostado em outro (folga %f, anda %f por corte): não passa para o vizinho', (folga, anda) => {
+    for (const desvio of [4, 10, 18]) {
+      semente = 5
+      let base: Corte = vizinhos(0, folga, anda, desvio)
+      for (let z = 1; z <= 4; z++) {
+        const v = vizinhos(z, folga, anda, desvio)
+        const levada = levarAoVizinho(base.cinza, base.certo, v.cinza, N, N)!
+        const invadiu = levada.reduce((n, p, i) => n + (p & v.aoLado[i]), 0)
+        expect(invadiu, `corte ${z}, ruído ${desvio}: pixels no dente ao lado`).toBeLessThanOrEqual(0.02 * contar(v.certo))
+        expect(dice(levada, v.certo), `corte ${z}, ruído ${desvio}`).toBeGreaterThanOrEqual(0.9)
+        base = { cinza: v.cinza, certo: levada }
+      }
+    }
+  })
+
+  // achado da revisao do PR 717: comparando 3 pixels em volta, o osso que se afastava
+  // levava a pintura com ele, ou a estrutura era dada como terminada
+  it.each([8, 11].flatMap((raio) => [0.5, 1, 2].map((anda) => [raio, anda])))('estrutura parada (raio %i) e osso ao lado que se afasta %f por corte: a pintura não vai atrás do osso', (raio, anda) => {
+    const corte = (z: number) => desenhar((x, y) => {
+      const doOsso = x - (60 + raio + 2 + anda * z)
+      if (Math.hypot(x - 60, y - 60) <= raio) return [105, true]
+      return [doOsso >= 0 && doOsso < 6 ? 235 : 80, false]
+    }, 10)
+    for (let s = 1; s <= 8; s++) {
+      semente = s
+      let base = corte(0)
+      for (let z = 1; z <= 2; z++) {
+        const v = corte(z)
+        const levada = levarAoVizinho(base.cinza, base.certo, v.cinza, N, N)
+        expect(levada && dice(levada, v.certo), `corte ${z}, semente ${s}`).toBeGreaterThanOrEqual(0.9)
+        base = { cinza: v.cinza, certo: levada! }
+      }
+    }
+  })
+
   it('esfera e cilindro do exame sintético: 0,90 ou mais em cada corte, inclusive perto do fim da esfera', () => {
     for (let z0 = -13; z0 <= 13; z0++) for (const sentido of [-1, 1]) {
       const n = Math.abs(z0 + 2 * sentido) <= 14 ? 2 : 1
