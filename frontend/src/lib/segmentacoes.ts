@@ -4,6 +4,7 @@
 // cobrindo a radiografia INTEIRA (pintado = opaco, resto = transparente).
 // Backend: app/modules/segmentacoes.py e segmentacoes_router.py.
 
+import type { VolumeEstrutura } from './segmentacao3d'
 import { dentesDoQuadrante } from './dentesFdi'
 import { fetchOuNulo } from './fetchSeguro'
 
@@ -120,6 +121,23 @@ export async function alterarSegmentacao(
   if (!r.ok) throw await erroDaResposta(r, 'Não foi possível salvar a pintura.')
   if (dados.nome !== undefined) estruturasMudaram(null)
   return r.json()
+}
+
+/**
+ * Grava a faixa de densidade em todos os cortes da estrutura e devolve o volume, num pedido
+ * so (RDX-084): era um por corte pintado, cada um esperando a internet, e mais o do volume.
+ * `faixa` null = sem filtro.
+ */
+export async function aplicarFaixaNaEstrutura(curationId: number, nome: string, faixa: { min: number; max: number } | null, pessoal: boolean) {
+  const r = await fetchOuNulo(`${API}/segmentacoes/ficha/${curationId}/estrutura-limiar`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nome, pessoal, ...(faixa ? { limiar_min: faixa.min, limiar_max: faixa.max } : { sem_limiar: true }) }),
+  })
+  if (!r) throw new Error(SEM_CONEXAO)
+  if (!r.ok) throw await erroDaResposta(r, 'Não foi possível salvar a pintura.')
+  return (await r.json()) as { itens: { id: number; atualizado_em: string | null }[]; volume: VolumeEstrutura | null }
 }
 
 /** Como esta pintura estava antes (RDX-035), da mais nova para a mais antiga. */

@@ -358,6 +358,81 @@ def test_volume_aplica_limiar_hu(client, db, criar_usuario, criar_ficha, tomogra
     assert db.query(SegmentacaoCuradoria).count() == 1
 
 
+@pytest.mark.parametrize("pessoal", [False, True])
+def test_faixa_num_pedido_so_vale_em_todos_os_cortes_e_ja_devolve_o_volume(
+    client, db, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch, pessoal
+):
+    # RDX-084: antes a tela gravava corte por corte, um pedido para cada
+    from app.modules.audit_logs import AuditLog
+
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    base = "/segmentacoes-pessoais" if pessoal else "/segmentacoes"
+    ids = {}
+    for nome, corte in (("Dente 36", 2), (" dente 36", 3), ("Outro", 2)):
+        corpo = {"nome": nome, "dente": 36, "cor": "#56b4e9", "mascara": _png(largura=12, altura=8, caixa=(4, 2, 8, 6)), "plano": "axial", "corte": corte}
+        r = client.post(f"{base}/ficha/{ficha.id}", json=corpo, headers=h)
+        assert r.status_code == 201, r.text
+        ids[(nome.strip().lower(), corte)] = r.json()["id"]
+    url, volume = f"/segmentacoes/ficha/{ficha.id}/estrutura-limiar", f"/segmentacoes/ficha/{ficha.id}/estrutura-volume"
+    q = {"nome": "Dente 36", "pessoal": str(pessoal).lower()}
+    faixas = lambda: {s["id"]: (s["limiar_min"], s["limiar_max"]) for s in client.get(f"{base}/ficha/{ficha.id}", headers=h).json()["itens"]}  # noqa: E731
+
+    _mock_hu(monkeypatch, 1000)
+    antes = db.query(AuditLog).count()
+    r = client.put(url, json={"nome": "Dente 36", "pessoal": pessoal, "limiar_min": 500, "limiar_max": 1500}, headers=h)
+    assert r.status_code == 200, r.text
+    do_dente = {i for (nome, _), i in ids.items() if nome == "dente 36"}
+    assert faixas() == {i: (500.0, 1500.0) if i in do_dente else (None, None) for i in ids.values()}
+    assert r.json()["volume"] == client.get(volume, params=q, headers=h).json()
+    assert r.json()["volume"]["volume_mm3"] > 0
+    assert db.query(AuditLog).count() == antes + 1
+    # a versao devolvida e a que o reenvio da pintura exige (RDX-059)
+    versoes = {s["id"]: s["atualizado_em"] for s in client.get(f"{base}/ficha/{ficha.id}", headers=h).json()["itens"]}
+    assert {i["id"]: i["atualizado_em"] for i in r.json()["itens"]} == {i: versoes[i] for i in do_dente}
+
+    # fora da faixa: zero; sem filtro: limpa
+    r = client.put(url, json={"nome": "Dente 36", "pessoal": pessoal, "limiar_min": 1500, "limiar_max": 2000}, headers=h)
+    assert r.json()["volume"]["volume_mm3"] == 0.0
+    r = client.put(url, json={"nome": "Dente 36", "pessoal": pessoal, "sem_limiar": True}, headers=h)
+    assert set(faixas().values()) == {(None, None)} and r.json()["volume"]["volume_mm3"] > 0
+
+
+def test_faixa_num_pedido_so_recusas(client, db, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch):
+    ficha = criar_ficha(status=StatusCuradoria.APROVADA.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _mock_hu(monkeypatch, 1000)
+    _pintar_limiar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6), None, None)
+    url = f"/segmentacoes/ficha/{ficha.id}/estrutura-limiar"
+    faixa = {"nome": "Dente 36", "limiar_min": 1, "limiar_max": 2}
+    assert client.put(url, json={**faixa, "limiar_min": 3}, headers=h).status_code == 422
+    assert client.put(url, json={"nome": "Dente 36"}, headers=h).status_code == 422
+    assert client.put(url, json={**faixa, "sem_limiar": True}, headers=h).status_code == 422
+    assert client.put(url, json={**faixa, "nome": "Nao ha"}, headers=h).status_code == 404
+    # a pintura da ficha e da curadoria, mesmo para quem tem o plano da volumetria
+    professor = _auth_plano(client, db, criar_usuario, UserRole.professor, "workstation")
+    assert client.put(url, json=faixa, headers=professor).status_code == 403
+    # a area pessoal e de cada um: a do curador nao existe para o professor
+    _pintar_pessoal(client, h, ficha.id, "Dente 36", 2, (4, 2, 8, 6))
+    assert client.put(url, json={**faixa, "pessoal": True}, headers=professor).status_code == 404
+    pago = _auth_plano(client, db, criar_usuario, UserRole.professor, "pago")
+    assert client.put(url, json={**faixa, "pessoal": True}, headers=pago).status_code == 403
+    linhas = client.get(f"/segmentacoes/ficha/{ficha.id}", headers=h).json()["itens"]
+    assert [(s["limiar_min"], s["limiar_max"]) for s in linhas] == [(None, None)]
+
+
+def test_faixa_fica_gravada_mesmo_sem_dar_para_calcular_o_volume(client, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch):
+    from app.core.config import settings
+
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar_limiar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6), None, None)
+    monkeypatch.setattr(settings, "RECURSO_VOLUMETRIA_ESTRUTURA", False)
+    r = client.put(f"/segmentacoes/ficha/{ficha.id}/estrutura-limiar", json={"nome": "Dente 36", "limiar_min": 1, "limiar_max": 2}, headers=h)
+    assert r.status_code == 200 and r.json()["volume"] is None
+    assert client.get(f"/segmentacoes/ficha/{ficha.id}", headers=h).json()["itens"][0]["limiar_max"] == 2.0
+
+
 def test_volume_tcfc_converte_limiar_de_hu_para_a_escala_do_exame(
     client, db, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch
 ):
