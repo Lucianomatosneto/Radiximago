@@ -5,15 +5,15 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "segunda conta em ate 2 s, medida na tela",
     "tempo de cada etapa registrado"
   ],
   "responsavel": "Rodada Radix 2026-12-24 21h",
-  "reservada_em": null,
-  "tentativas": 1,
+  "reservada_em": "2026-12-25T02:24:09+00:00",
+  "tentativas": 2,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -38,6 +38,11 @@
       "quando": "2026-12-24T22:53:31+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "planejada: Devolvida para dar lugar a P1 RDX-131. Medido: no servidor, volume com filtro 0,42 s da 2a vez em diante (400 cortes de 512); o resto e a tela gravando a faixa corte por corte, um pedido por corte antes do volume. Rota nova pronta no ramo tarefa/rdx-084-faixa-num-pedido (PUT estrutura-limiar). Proxima acao: testes do servidor, aplicarLimiar com a rota nova, PR"
+    },
+    {
+      "quando": "2026-12-25T02:24:09+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
