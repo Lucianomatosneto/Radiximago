@@ -4758,6 +4758,7 @@
       "texto": "Les coupes {primeiro} à {ultimo} ({cortes} au total) seront enregistrées dans Dossier de l’examen. Vous pourrez ensuite générer la planche en PDF là-bas.",
       "botao": "Enregistrer dans Dossier de l’examen",
       "precisaAxial": "Marquez le Début et la Fin sur le cadre Axial pour découper les coupes d'origine.",
+      "outroPlano": "Le recadrage copie les coupes d'origine de l'examen, et cette vue en montre d'autres : le plan est incliné, ou l'examen a été acquis dans une autre direction. Cliquez sur \"Restaurer les angles\" et marquez de nouveau. Si le message revient, générez une série.",
       "salvo": "{cortes, plural, one {1 coupe enregistrée} other {# coupes enregistrées}} dans Dossier de l’examen. Générez la planche en PDF là-bas.",
       "erro": "Impossible d'enregistrer la découpe."
     },
@@ -5153,6 +5154,8 @@
     "pinturaDica": "Peindre des structures sur la tomographie (usage personnel)",
     "pinturaVoltar3d": "Retour à la 3D",
     "imagemPerdida": {
+      "voltou": "La carte graphique a cessé de dessiner et l'image est déjà revenue. Les mesures restent enregistrées. Si cela se reproduit, copiez le diagnostic et envoyez-le au support.",
+      "fechar": "Fermer",
       "texto": "La carte graphique a cessé de dessiner et l’image a disparu. Les mesures sont conservées ; le canal, l’implant et la courbe de l’arcade sont à refaire.",
       "botao": "Recharger l’image",
       "voltaSozinha": "La carte graphique a cessé de dessiner et l’image a disparu. Elle revient toute seule si le navigateur le permet. Les mesures restent enregistrées.",

@@ -3,7 +3,7 @@
 // MPR"): o motor e ligado com a reducao do volume (lossy downsampling)
 // DESLIGADA em todas as fases. Tambem: liga uma vez so por pagina e registra
 // as ferramentas. O cornerstone3D e trocado por um falso.
-import { expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const falso = vi.hoisted(() => {
   const ferramenta = (nome: string) => Object.assign(function Ferramenta() {}, { toolName: nome })
@@ -18,6 +18,7 @@ const falso = vi.hoisted(() => {
     limite: vi.fn(),
     limparTexturas: vi.fn(),
     bloqueado: false,
+    naMemoria: new Set<string>(),
     volumes: { aberto: { textureSets: [{}] }, semImagem: { textureSets: [] } } as Record<string, unknown>,
     ferramenta,
     Motor: class {
@@ -44,7 +45,7 @@ vi.mock('@cornerstonejs/core', () => ({
   volumeLoader: { registerUnknownVolumeLoader: falso.registerUnknown, registerVolumeLoader: falso.registerLoader },
   cornerstoneStreamingImageVolumeLoader: () => undefined,
   Enums: { RequestType: { Interaction: 'interaction', Thumbnail: 'thumbnail', Prefetch: 'prefetch' } },
-  cache: { getVolume: (id: string) => falso.volumes[id] },
+  cache: { getVolume: (id: string) => falso.volumes[id], getImage: (id: string) => falso.naMemoria.has(id) || undefined },
   ImageVolume: { clearTextureSets: falso.limparTexturas },
   isWebGLBlocked: () => falso.bloqueado,
   imageLoadPoolManager: { setMaxSimultaneousRequests: falso.limite },
@@ -64,8 +65,14 @@ vi.mock('@cornerstonejs/tools', () => {
 vi.mock('@cornerstonejs/dicom-image-loader', () => ({ default: { init: falso.initLoader } }))
 vi.mock('@cornerstonejs/metadata', () => ({ registerDefaultProviders: falso.providers }))
 
+const anotados = vi.hoisted(() => [] as string[])
+vi.mock('../../../../frontend/src/lib/estacao/diagnosticoPlaca', async (original) => {
+  const real = await original<typeof import('../../../../frontend/src/lib/estacao/diagnosticoPlaca')>()
+  return { ...real, anotarPasso: (p: string) => { anotados.push(p); real.anotarPasso(p) } }
+})
+
 import { criarComAviso, pintorAberto, salvarPintura } from '../../../../frontend/src/lib/pinturaPendente'
-import { FERRAMENTAS, PEDIDOS_SIMULTANEOS, MAXIMO_DE_GUARDADOS, destruirMotor, devolverMotor, navegadorDesenha, pedirMotor, porQueNaoDesenha, semAreaDeDesenho, iniciarMotor } from '../../../../frontend/src/lib/estacao/motor'
+import { aosPoucos, FERRAMENTAS, PEDIDOS_SIMULTANEOS, MAXIMO_DE_GUARDADOS, destruirMotor, devolverMotor, navegadorDesenha, pedirMotor, porQueNaoDesenha, semAreaDeDesenho, iniciarMotor } from '../../../../frontend/src/lib/estacao/motor'
 
 it('liga o motor uma vez, sem reduzir o volume, e registra as ferramentas', async () => {
   const a = iniciarMotor()
@@ -253,4 +260,143 @@ it('RDX-065: com a pintura aberta os cortes cedem a internet, e mais ainda duran
     vi.unstubAllGlobals()
     vi.useRealTimers()
   }
+})
+
+// RDX-135: imita a imagem 3D da biblioteca (vtkStreamingOpenGLTexture): a cada desenho ela
+// entrega TODOS os cortes marcados na lista, e so olha a lista de novo se a imagem mudou
+describe('tomografia para a placa aos poucos (RDX-135)', () => {
+  const N = 100
+  let lista: unknown[]
+  let desenhos: number[][]
+  let mudou: boolean
+  let visivel: boolean
+  let ignorar: boolean
+  let motor: { renderViewports: (q: string[]) => void; render: () => void } & InstanceType<typeof falso.Motor>
+  const ids = Array.from({ length: N }, (_, i) => `corte-${i}`)
+  const desenhar = () => {
+    if (!mudou || !visivel || ignorar) return
+    mudou = false
+    const agora: number[] = []
+    for (let i = 0; i < lista.length; i++) if (lista[i] && falso.naMemoria.has(ids[i])) { agora.push(i); lista[i] = null }
+    if (agora.length) desenhos.push(agora)
+  }
+  const marcarTodos = () => { for (let i = 0; i < N; i++) lista[i] = true; mudou = true }
+  const chegar = (i: number) => { falso.naMemoria.add(ids[i]); lista[i] = true; mudou = true }
+  const comecar = (dimensions = [120, 120, N]) => {
+    falso.volumes.tc = { imageIds: ids, dimensions, getFullResolutionTexture: () => ({ getUpdatedFrames: () => lista, modified: () => { mudou = true } }) }
+    return aosPoucos(motor as never, 'tc', ['axial'], () => false)
+  }
+  const resolvida = async (p: Promise<void>) => { let ok = false; void p.then(() => { ok = true }); await vi.advanceTimersByTimeAsync(0); return ok }
+  const pagina = { hidden: false }
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.stubGlobal('document', pagina)
+    lista = []; desenhos = []; mudou = false; visivel = true; ignorar = false
+    falso.naMemoria.clear()
+    motor = new falso.Motor('radix-teste') as never
+    Object.assign(motor.gl, { SIGNALED: 1, fenceSync: () => ({}), flush: () => undefined, getSyncParameter: () => 1, deleteSync: () => undefined })
+    motor.renderViewports = vi.fn(() => { setTimeout(desenhar, 16) })
+    motor.render = vi.fn()
+    anotados.length = 0
+  })
+  afterEach(() => { delete falso.volumes.tc; vi.useRealTimers(); vi.unstubAllGlobals() })
+
+  it('todos na memória: lotes de até 16, cada corte uma vez, e só então fica pronta', async () => {
+    ids.forEach((id) => falso.naMemoria.add(id))
+    const { pronta } = comecar()
+    const fim = pronta()
+    marcarTodos()
+    desenhar()
+    expect(desenhos[0]).toHaveLength(16)
+    expect(await resolvida(fim)).toBe(false)
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(await resolvida(fim)).toBe(true)
+    expect(Math.max(...desenhos.map((d) => d.length))).toBe(16)
+    expect(desenhos.flat()).toEqual(ids.map((_, i) => i))
+    expect(motor.render).toHaveBeenCalledTimes(1) // todos os quadros, inclusive o 3D, com a tomografia inteira
+  })
+
+  it('corte grande: o lote é limitado também pelo tamanho', async () => {
+    ids.forEach((id) => falso.naMemoria.add(id))
+    comecar([1024, 1024, N]) // 2 MB por corte
+    marcarTodos()
+    desenhar()
+    expect(desenhos[0]).toHaveLength(4)
+  })
+
+  it('espera a placa terminar um lote antes de pedir o outro', async () => {
+    ids.forEach((id) => falso.naMemoria.add(id))
+    let terminou = 0
+    Object.assign(motor.gl, { getSyncParameter: () => terminou })
+    comecar()
+    marcarTodos()
+    desenhar()
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(desenhos).toHaveLength(1)
+    terminou = 1
+    await vi.advanceTimersByTimeAsync(50)
+    expect(desenhos.length).toBeGreaterThan(1)
+  })
+
+  it('chegando pela internet: não pede desenho a mais, e o que chega tarde também vai', async () => {
+    const { pronta } = comecar()
+    marcarTodos() // a imagem nasce na placa antes de os cortes chegarem
+    desenhar()
+    for (let i = 0; i < 90; i++) { chegar(i); if (i % 8 === 7) { desenhar(); await vi.advanceTimersByTimeAsync(20) } }
+    desenhar()
+    await vi.advanceTimersByTimeAsync(100)
+    expect(motor.renderViewports).not.toHaveBeenCalled()
+    expect(motor.render).not.toHaveBeenCalled()
+    for (let i = 90; i < N; i++) chegar(i)
+    const fim = pronta()
+    expect(await resolvida(fim)).toBe(false)
+    desenhar()
+    await vi.advanceTimersByTimeAsync(100)
+    expect(await resolvida(fim)).toBe(true)
+    expect(desenhos.flat().sort((a, b) => a - b)).toEqual(ids.map((_, i) => i))
+  })
+
+  it('aba escondida: não junta os lotes, e continua quando voltar', async () => {
+    ids.forEach((id) => falso.naMemoria.add(id))
+    comecar()
+    marcarTodos()
+    desenhar()
+    visivel = false
+    pagina.hidden = true
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(desenhos).toHaveLength(1)
+    visivel = true
+    pagina.hidden = false
+    desenhar() // o desenho que o navegador tinha segurado
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(Math.max(...desenhos.map((d) => d.length))).toBe(16)
+    expect(desenhos.flat()).toHaveLength(N)
+  })
+
+  it('se um lote não andar, vai o resto de uma vez: pedaço faltando pareceria anatomia', async () => {
+    ids.forEach((id) => falso.naMemoria.add(id))
+    const { pronta } = comecar()
+    marcarTodos()
+    desenhar()
+    ignorar = true
+    await vi.advanceTimersByTimeAsync(1_500)
+    ignorar = false
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(desenhos.flat()).toHaveLength(N)
+    expect(await resolvida(pronta())).toBe(true)
+  })
+
+  it('a placa parou no meio: não prende quem espera; biblioteca sem a lista: segue como antes', async () => {
+    ids.forEach((id) => falso.naMemoria.add(id))
+    const fim = comecar().pronta()
+    marcarTodos()
+    desenhar()
+    motor.perdida = true
+    await vi.advanceTimersByTimeAsync(200)
+    expect(await resolvida(fim)).toBe(true)
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(anotados.join()).not.toMatch(/parada/) // o diagnostico nao pode contar o que nao houve
+    falso.volumes.tc = { imageIds: ids, dimensions: [1, 1, N] }
+    await aosPoucos(motor as never, 'tc', [], () => false).pronta()
+  })
 })

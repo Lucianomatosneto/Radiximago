@@ -22,6 +22,7 @@ HU (Hounsfield): ar ≈ -1000, água = 0, osso denso acima de ~1000.
 from __future__ import annotations
 
 import math
+from copy import deepcopy
 from dataclasses import dataclass
 
 import numpy as np
@@ -203,6 +204,34 @@ def cortes_dicom(*, com_escala: bool = True) -> list[Dataset]:
         _corte_dicom(z, vol[z], serie_uid, estudo_uid, frame_uid, com_escala=com_escala)
         for z in range(NZ)
     ]
+
+
+def cortes_coronais() -> list[Dataset]:
+    """O mesmo exame, adquirido em CORONAL (RDX-075): um corte por linha do volume, com
+    o alto do paciente em cima. A altura e a mesma em todos: z nao diz a ordem deles."""
+    vol = volume_hu()
+    cortes = cortes_dicom()[:1] * NY
+    saida = []
+    for y, base in enumerate(cortes):
+        ds = deepcopy(base)
+        ds.SOPInstanceUID = ds.file_meta.MediaStorageSOPInstanceUID = generate_uid()
+        ds.InstanceNumber = y + 1
+        ds.ImageOrientationPatient = [1, 0, 0, 0, 0, -1]
+        ds.ImagePositionPatient = [0.0, y * ESP, (NZ - 1) * ESP]
+        ds.Rows, ds.Columns = NZ, NX
+        ds.PixelData = np.round((vol[::-1, y, :] - INTERCEPT) / SLOPE).astype(np.uint16).tobytes()
+        saida.append(ds)
+    return saida
+
+
+def cortes_inclinados(graus: float = 2.0) -> list[Dataset]:
+    """O mesmo exame com a cabeca inclinada: os cortes seguem empilhados, fora do eixo z."""
+    c, s = math.cos(math.radians(graus)), math.sin(math.radians(graus))
+    cortes = cortes_dicom()
+    for k, ds in enumerate(cortes):
+        ds.ImageOrientationPatient = [1, 0, 0, 0, round(c, 9), round(s, 9)]
+        ds.ImagePositionPatient = [0.0, round(-s * k * ESP, 9), round(c * k * ESP, 9)]
+    return cortes
 
 
 def salvar_dicom(pasta: str, *, com_escala: bool = True) -> list[str]:

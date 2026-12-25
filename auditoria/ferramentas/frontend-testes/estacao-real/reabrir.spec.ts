@@ -2,7 +2,7 @@
 // os quadros pretos ja na 2a vez (a imagem 3D guardada era de uma area de
 // desenho que nao existia mais). N2-02: desfazer com a seta pela metade.
 import { expect, test, type Page } from '@playwright/test'
-import { CALIBRADO, abrir, foto, pontosClaros } from './apoio'
+import { CALIBRADO, abrir, foto, irParaCorte, pontosClaros } from './apoio'
 import { abrirImagemSalva, responder } from './simular'
 
 const irPara = (page: Page, endereco: string) =>
@@ -180,17 +180,22 @@ test('com o erro na tela, os botões em volta da imagem continuam recebendo o cl
   expect(await cobertos(), 'no visualizador de uma imagem').toEqual([])
 })
 
-test('a placa para durante a carga: avisa, e a Estação não reabre sozinha', async ({ page }) => {
+test('a placa para durante a carga: avisa, volta sozinha uma vez e termina de carregar; na segunda queda, espera a pessoa', async ({ page }) => {
   await anotarAreas(page)
   await page.addInitScript(() => window.localStorage.setItem('radix-estacao-guia-visto', '1'))
   await page.route('**/frames/**', async (r) => { await new Promise((ok) => setTimeout(ok, 700)); await r.continue().catch(() => undefined) })
   await page.goto(`/estacao?estudo=${CALIBRADO}`)
   await expect.poll(() => areasVivas(page), { timeout: 60_000 }).toBeGreaterThan(0)
   await page.waitForTimeout(1500)
-  await page.evaluate(() => (window as unknown as { areas: WebGL2RenderingContext[] }).areas.forEach((c) => c.getExtension('WEBGL_lose_context')?.loseContext()))
+  const derrubar = () => page.evaluate(() => (window as unknown as { areas: WebGL2RenderingContext[] }).areas.forEach((c) => c.getExtension('WEBGL_lose_context')?.loseContext()))
+  await derrubar()
   const botao = page.getByRole('button', { name: 'Recarregar imagem' })
   await expect(botao).toBeVisible({ timeout: 30_000 })
-  await page.waitForTimeout(16_000) // a carga termina, e passam 2 conferencias da volta automatica
+  await temImagem(page)
+  await expect(page.locator('[data-queda="voltou"]')).toBeVisible({ timeout: 30_000 })
+  await derrubar()
+  await expect(botao).toBeVisible()
+  await page.waitForTimeout(12_000) // passam 2 conferencias da volta automatica
   await expect(botao).toBeVisible()
   await expect(page.getByText(/volta sozinha/)).toHaveCount(0)
 })
@@ -255,6 +260,30 @@ test('a placa de vídeo para: avisa, e "Recarregar imagem" traz a imagem e as me
   await expect(page.getByRole('button', { name: 'Recarregar imagem' })).toHaveCount(0)
   await expect(medidas(page)).toHaveCount(1)
   expect(erros, 'a ferramenta Linhas ficou escutando os quadros da cena fechada').toEqual([])
+})
+
+// RDX-135: foi o que aconteceu no notebook do Luciano em 25/12: o driver deu erro, o Chrome
+// reiniciou a parte grafica em 2 s, e "Recarregar imagem" trouxe tudo de volta
+test('RDX-135: a placa para com o exame aberto: a imagem volta sozinha, no mesmo corte, e deixa copiar o diagnóstico', async ({ page }) => {
+  await anotarAreas(page)
+  await abrir(page)
+  await irParaCorte(page, 'sagital', 41)
+  await irParaCorte(page, 'coronal', 41)
+  await irParaCorte(page, 'axial', 33)
+  await page.waitForTimeout(500)
+  await page.evaluate(() => (window as unknown as { areas: WebGL2RenderingContext[] }).areas.forEach((c) => c.getExtension('WEBGL_lose_context')?.loseContext()))
+  await expect(page.locator('[data-queda="voltaSozinha"]')).toBeVisible()
+  await expect(page.locator('[data-queda="voltou"]')).toBeVisible({ timeout: 60_000 }) // sem clicar em nada
+  await temImagem(page)
+  await expect(page.locator('[data-barra-cortes="axial"]')).toHaveValue('33')
+  await foto(page, 'rdx-135-voltou')
+  await page.locator('[data-queda="voltou"]').getByRole('button', { name: 'Fechar' }).click()
+  await expect(page.locator('[data-queda]')).toHaveCount(0)
+  // caiu de novo: nao insiste
+  await page.evaluate(() => (window as unknown as { areas: WebGL2RenderingContext[] }).areas.forEach((c) => c.getExtension('WEBGL_lose_context')?.loseContext()))
+  await expect(page.locator('[data-queda="texto"]')).toBeVisible()
+  await page.waitForTimeout(12_000)
+  await expect(page.locator('[data-queda="texto"]')).toBeVisible()
 })
 
 // RDX-103: depois de a placa parar de verdade, o Chrome recusa novas areas de desenho

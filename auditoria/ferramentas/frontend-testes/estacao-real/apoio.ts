@@ -5,6 +5,9 @@ import { expect, type Page } from '@playwright/test'
 // os mesmos numeros de auditoria/ferramentas/estacao/servidor_bancada.py
 export const CALIBRADO = '1.2.826.0.1.3680043.10.1338.1'
 export const SEM_ESCALA = '1.2.826.0.1.3680043.10.1338.2'
+export const CORONAL = '1.2.826.0.1.3680043.10.1338.3'
+export const INCLINADO = '1.2.826.0.1.3680043.10.1338.4'
+export const GRANDE = '1.2.826.0.1.3680043.10.1338.5' // 400 cortes de 240 x 240
 
 export type Plano = 'axial' | 'sagital' | 'coronal' | 'tresD'
 

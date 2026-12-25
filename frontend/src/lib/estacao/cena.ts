@@ -17,7 +17,7 @@
  * No 3D: esquerdo gira, meio move, direito e roda dao zoom.
  */
 import { anotarPasso } from './diagnosticoPlaca'
-import { core, tools, conhecerPlaca, devolverMotor, iniciarMotor, pedirMotor, semAreaDeDesenho, soltarImagem3d, tempoDoDesenho, FERRAMENTAS, type NomeFerramenta } from './motor'
+import { core, tools, aosPoucos, conhecerPlaca, devolverMotor, iniciarMotor, pedirMotor, semAreaDeDesenho, soltarImagem3d, tempoDoDesenho, FERRAMENTAS, type NomeFerramenta } from './motor'
 import { carregarSerie } from './dados'
 import { buscarEscala, type Calibracao } from './calibracao'
 import type { Cursor3d } from '../tomografia'
@@ -187,6 +187,19 @@ export function cortesInclinados(imageId: string | undefined): boolean {
   return longe(linha, [1, 0, 0]) || longe(coluna, [0, 1, 0])
 }
 
+/**
+ * PARA QUE LADO OS CORTES SAO CONTADOS (RDX-075): de baixo para cima (z). Em serie
+ * adquirida em coronal ou sagital a altura quase nao muda de um corte para o outro:
+ * ai vale a direcao linha x coluna da propria imagem. `linha`, `coluna` e `passo`
+ * apontam para a coluna, a linha e o corte seguintes. A mesma regra do servidor
+ * (de_baixo_para_cima, em reconstrucao/fonte.py). true = na ordem em que estao guardados.
+ */
+export function contaParaFrente(linha: number[], coluna: number[], passo: number[]): boolean {
+  if (Math.abs(passo[2]) > 0.05 * Math.hypot(...passo)) return passo[2] > 0
+  const n = [linha[1] * coluna[2] - linha[2] * coluna[1], linha[2] * coluna[0] - linha[0] * coluna[2], linha[0] * coluna[1] - linha[1] * coluna[0]]
+  return n[0] * passo[0] + n[1] * passo[1] + n[2] * passo[2] >= 0
+}
+
 export type Plano2d = 'axial' | 'sagital' | 'coronal'
 /** a imagem inteira de um corte, em pontos do quadro: o canto e os dois lados */
 export interface Encaixe { origem: [number, number]; x: [number, number]; y: [number, number] }
@@ -268,6 +281,8 @@ export class Cena {
   private ferramenta: NomeFerramenta = 'linhas'
   private ouvintes: Ouvintes = {}
   private desligar: (() => void)[] = []
+  /** a entrega dos cortes a placa de video (RDX-135) */
+  private entrega: ReturnType<typeof aosPoucos> | null = null
   private elementos: Partial<Record<Plano, HTMLDivElement>> = {}
   private pararArcada: (() => void) | null = null
   private pararClique: (() => void) | null = null
@@ -320,7 +335,12 @@ export class Cena {
     if (this.fechada) return
     // as linhas e as colunas da imagem, no espaco do exame (ver quadroDosCortes)
     const d = Array.from((volume as unknown as { direction?: ArrayLike<number> }).direction ?? [])
-    if (d.length === 9) this.eixos = { ...this.eixos, sagital: d.slice(0, 3), coronal: d.slice(3, 6) }
+    if (d.length === 9) {
+      const [linha, coluna, passo] = [d.slice(0, 3), d.slice(3, 6), d.slice(6, 9)]
+      this.eixos = { ...this.eixos, sagital: linha, coronal: coluna }
+      // o 1o quadro mostra os cortes como foram gravados: conta na direcao deles (RDX-075)
+      if (nativo) this.eixos.axial = contaParaFrente(linha, coluna, passo) ? passo : passo.map((x) => -x)
+    }
     soltarImagem3d(this.volumeId)
     const motor = pedirMotor('estacao')
     this.motor = motor
@@ -349,6 +369,7 @@ export class Cena {
     // corte que chegava, e isso deixava a abertura ate 9x mais lenta (medido:
     // 92 s -> 10 s na tomografia de teste). O "load" com aviso tambem cobre o
     // volume que ja estava na memoria (reabrir o mesmo exame): ai ele avisa na hora.
+    this.entrega = aosPoucos(motor, this.volumeId, PLANOS_2D, () => this.fechada || this.motor !== motor)
     ;(volume as unknown as { load: (aoTerminar?: () => void) => void }).load(() => { void this.volumePronto() })
     await this.porVolume(['axial', 'sagital', 'coronal'])
     if (this.fechada) return
@@ -1921,7 +1942,26 @@ export class Cena {
   /** o ultimo corte guardado no volume e o mais alto do paciente? */
   private cortesParaCima() {
     const dados = this.volumeAberto()?.imageData
-    return !dados || dados.indexToWorld([0, 0, 1])[2] >= dados.indexToWorld([0, 0, 0])[2]
+    if (!dados) return true
+    const o = dados.indexToWorld([0, 0, 0])
+    const [linha, coluna, passo] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((i) => dados.indexToWorld(i).map((x, e) => x - o[e]))
+    return contaParaFrente(linha, coluna, passo)
+  }
+
+  /**
+   * O corte ORIGINAL que esta no quadro, na contagem do servidor (RDX-075). null se o
+   * quadro mostra um plano calculado: linhas giradas, ou exame inclinado ou adquirido em
+   * outra direcao. Ai o numero mostrado nao e o de nenhum arquivo do exame.
+   */
+  corteGravado(plano: Plano): number | null {
+    const v = this.volumeAberto()
+    const cam = this.vp(plano)?.getCamera()
+    if (!v?.imageData || !v.direction || !cam?.viewPlaneNormal || !cam.focalPoint) return null
+    if (Math.abs(produtoEscalar(cam.viewPlaneNormal, Array.from(v.direction).slice(6, 9))) < 0.9999) return null
+    const n = v.dimensions[2]
+    const k = Math.round(v.imageData.worldToIndex([...cam.focalPoint])[2])
+    if (!Number.isFinite(k) || k < 0 || k >= n) return null
+    return this.cortesParaCima() ? k + 1 : n - k
   }
 
   /**
@@ -2095,6 +2135,11 @@ export class Cena {
       limiarAuto: this.limiarAuto,
       faixa: this.faixa,
     }
+    // RDX-135: o 3D so entra depois de a placa receber todos os cortes, sem limite de tempo:
+    // com um pedaco faltando, ele mostraria uma anatomia que nao existe. Aba escondida nao
+    // desenha: a entrega continua quando a pessoa voltar
+    await this.entrega?.pronta()
+    if (this.fechada || this.placaParou) return
     await this.ligar3d()
     if (this.fechada) return
     this.conferirArea() // o bloqueio pode ter comecado durante a carga, ate por outra aba
@@ -2116,6 +2161,7 @@ export class Cena {
     this.vp('tresD')?.setProperties({ preset: 'CT-Bone' })
     this.aplicar3d()
     this.refinar3d()
+    this.elementos.tresD?.addEventListener(core.Enums.Events.IMAGE_RENDERED, () => anotarPasso('1º desenho do 3D pedido à placa'), { once: true })
     this.vp('tresD')?.render()
   }
 
@@ -2211,6 +2257,9 @@ export class Cena {
     const h = this.historico() as { size?: number } | null
     if (h?.size) h.size = h.size // trocar o tamanho esvazia
   }
+
+  /** a pessoa esta no meio de uma medida (ou digitando o texto da seta): reabrir a perderia */
+  temMedidaPelaMetade() { return !!this.textoAberto || !!this.emUso(false) }
 
   /** a medida que esta sendo desenhada agora (ainda nao vale) */
   private uidEmDesenho(): string | undefined {

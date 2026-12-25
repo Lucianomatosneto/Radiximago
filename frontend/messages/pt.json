@@ -4758,6 +4758,7 @@
       "texto": "Vai salvar na Pasta do exame os cortes {primeiro} a {ultimo} ({cortes} no total). Depois você gera a prancha em PDF por lá.",
       "botao": "Salvar na Pasta do exame",
       "precisaAxial": "Marque o Início e o Fim no quadro Axial para recortar os cortes originais.",
+      "outroPlano": "O recorte copia os cortes originais do exame, e este quadro mostra outros: o plano está girado, ou o exame foi adquirido em outra direção. Clique em \"Restaurar ângulos\" e marque de novo. Se o aviso voltar, gere uma série.",
       "salvo": "{cortes, plural, one {1 corte salvo} other {# cortes salvos}} na Pasta do exame. Gere a prancha em PDF por lá.",
       "erro": "Não foi possível salvar o recorte."
     },
@@ -5153,6 +5154,8 @@
     "pinturaDica": "Pintar estruturas na tomografia (seu uso)",
     "pinturaVoltar3d": "Voltar ao 3D",
     "imagemPerdida": {
+      "voltou": "A placa de vídeo parou de desenhar e a imagem já voltou. As medidas continuam guardadas. Se isso se repetir, copie o diagnóstico e envie ao suporte.",
+      "fechar": "Fechar",
       "texto": "A placa de vídeo parou de desenhar e a imagem sumiu. As medidas continuam guardadas; canal, implante e curva da arcada precisam ser refeitos.",
       "botao": "Recarregar imagem",
       "voltaSozinha": "A placa de vídeo parou de desenhar e a imagem sumiu. Ela volta sozinha se o navegador liberar. As medidas continuam guardadas.",

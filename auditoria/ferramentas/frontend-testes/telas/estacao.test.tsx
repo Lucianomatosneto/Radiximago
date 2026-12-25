@@ -49,6 +49,7 @@ const motor = vi.hoisted(() => ({
   moverArrastando: vi.fn(),
   janelaArrastando: vi.fn(),
   inclinacaoAtual: 12.5 as number | null,
+  pelaMetade: false,
   predefinicao3d: vi.fn(),
   recorte3d: vi.fn((r: unknown, _modo?: string) => r),
   recorteDaCaixa: vi.fn((_p: string, _x0: number, _y0: number, _x1: number, _y1: number) => ({ x: [0, 1], y: [0.2, 0.6], z: [0, 1] })),
@@ -88,6 +89,7 @@ const motor = vi.hoisted(() => ({
   irParaMedida: vi.fn(),
   // Inicio/Fim (05/12): posicao do corte que a cena devolve em planoAtual
   plano: null as null | { normal: number[]; cima: number[]; centro: number[] },
+  gravado: null as null | number,
 }))
 
 vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
@@ -110,6 +112,8 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     avancarCineCorte(p: string) { motor.avancarCineCorte(p) }
     vp() { return { getCamera: () => ({ viewUp: [0, -1, 0], viewPlaneNormal: [0, 0, -1] }) } }
     planoAtual(p: string) { return p === 'tresD' ? null : motor.plano ?? { normal: [0, 0.5, 0.866], cima: [0, -0.866, 0.5], centro: [10, 20, 30] } }
+    temMedidaPelaMetade() { return motor.pelaMetade }
+    corteGravado() { return motor.gravado }
     escolherFerramenta(n: string) { motor.escolherFerramenta(n) }
     janela(l: number | null, n: number | null) { motor.janela(l, n) }
     espessura(mm: number, modo: string) { motor.espessura(mm, modo) }
@@ -1355,6 +1359,36 @@ it('Inicio e Fim: a serie vai do corte marcado no Inicio ao do Fim; miniaturas e
   motor.plano = null
 })
 
+// RDX-075: o numero mostrado nem sempre e o de um arquivo do exame
+it.each([['o corte original de cada marca', 41, 'salva'], ['plano girado ou de outra direcao', null, 'avisa']] as const)('salvar recorte: %s', async (_nome, gravado, resultado) => {
+  const s = servidorFalso({
+    'GET /pasta?estudo=1.2.3': { corpo: { itens: [], bytes_usados: 0, limite_bytes: 1024 ** 3 } },
+    'POST /pasta/recorte-cortes': { status: 201, corpo: { id: 8, tipo: 'recorte', nome: '', estudo_uid: '9.9', serie_uid: '9.9.2', numero_serie: 9902, total_imagens: 5, bytes: 1, criado_em: null, parametros: {} } },
+  })
+  await abrir()
+  await volumeChegou()
+  painel('Reformatar')
+  act(() => motor.callbacks!.aoQuadro('axial', { corte: 43, total: 84, zoom: 1, largura: null, nivel: null }))
+  motor.gravado = gravado
+  fireEvent.click(screen.getByRole('button', { name: 'Início' }))
+  motor.gravado = 37 // so uma marca boa nao basta
+  fireEvent.click(screen.getByRole('button', { name: 'Fim' }))
+  motor.gravado = null
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar recorte na Pasta do exame' }))
+  const pedidos = () => s.pedidos.filter((p) => p.caminho.endsWith('/pasta/recorte-cortes'))
+  if (resultado === 'avisa') {
+    expect(await screen.findByText(/O recorte copia os cortes originais do exame, e este quadro mostra outros/)).toBeTruthy()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(pedidos()).toHaveLength(0)
+    return
+  }
+  const confirmar = await screen.findByRole('alertdialog')
+  expect(confirmar.textContent).toContain('os cortes 37 a 41 (5 no total)')
+  fireEvent.click(within(confirmar).getByRole('button', { name: 'Salvar na Pasta do exame' }))
+  await waitFor(() => expect(pedidos()).toHaveLength(1))
+  expect(pedidos()[0].corpo).toMatchObject({ primeiro: 37, ultimo: 41 })
+})
+
 it('Inicio e Fim em quadros diferentes: avisa e nao marca; 3D nao marca; limpar', async () => {
   await abrir()
   await volumeChegou()
@@ -1623,18 +1657,68 @@ it('RDX-103: a imagem volta sozinha quando o navegador libera, no máximo 2 veze
   }
 })
 
-it('RDX-103: a placa parou com o exame em uso: não reabre sozinha', async () => {
+// RDX-135: no notebook do Luciano, "Recarregar imagem" trouxe tudo de volta (25/12/2026)
+it('a placa parou com o exame aberto: volta sozinha uma vez, no mesmo lugar, e avisa; na segunda, espera a pessoa', async () => {
   await abrir()
-  volumeChegou()
+  await volumeChegou()
+  const inicio = motor.abrir.mock.calls.length
+  const parar = () => act(() => (motor.callbacks as unknown as { aoPerderImagem: (m: string) => void }).aoPerderImagem('parou'))
+  motor.posicao = { coluna: 3, linha: 4, corte: 5 }
+  motor.irParaPosicao.mockClear()
+  const inclinacao = motor.inclinacaoAtual
+  motor.inclinacaoAtual = 0
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    parar()
+    expect(screen.getByRole('alert').textContent).toMatch(/volta sozinha/)
+    await act(async () => { await vi.advanceTimersByTimeAsync(6_000) })
+    expect(motor.abrir).toHaveBeenCalledTimes(inicio) // o navegador ainda nao liberou
+    placa.desenha = true
+    await act(async () => { await vi.advanceTimersByTimeAsync(5_500) })
+    await waitFor(() => expect(motor.abrir).toHaveBeenCalledTimes(inicio + 1))
+    await waitFor(() => expect(motor.irParaPosicao).toHaveBeenCalledWith({ coluna: 3, linha: 4, corte: 5 }))
+    await volumeChegou()
+    expect(screen.getByText(/a imagem já voltou/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Copiar diagnóstico' })).toBeTruthy()
+    fireEvent.click(within(document.querySelector('[data-queda="voltou"]') as HTMLElement).getByRole('button', { name: 'Fechar' }))
+    expect(document.querySelector('[data-queda]')).toBeNull()
+    parar()
+    expect(screen.getByRole('alert').textContent).not.toMatch(/volta sozinha/)
+    await act(async () => { await vi.advanceTimersByTimeAsync(20_000) })
+    expect(motor.abrir).toHaveBeenCalledTimes(inicio + 1)
+    fireEvent.click(screen.getByRole('button', { name: 'Recarregar imagem' }))
+    await waitFor(() => expect(motor.abrir).toHaveBeenCalledTimes(inicio + 2))
+  } finally {
+    placa.desenha = false
+    motor.posicao = null
+    motor.inclinacaoAtual = inclinacao
+    vi.useRealTimers()
+  }
+})
+
+it.each([
+  ['com as linhas giradas', () => { motor.inclinacaoAtual = 12 }],
+  ['com uma medida pela metade', () => { motor.pelaMetade = true }],
+  ['com o texto da seta sendo digitado', () => { act(() => (motor.instancia as unknown as { aoPedirTexto: (i: string, p: () => void) => void }).aoPedirTexto('meu texto', () => undefined)) }],
+  ['com o 3D ajustado', () => { painel('3D'); fireEvent.click(screen.getByRole('button', { name: 'Dentes' })) }],
+] as const)('a placa parou %s: não reabre sozinha, porque isso se perderia', async (_nome, preparar) => {
+  await abrir()
+  await volumeChegou()
+  const antes = motor.inclinacaoAtual
+  motor.inclinacaoAtual = 0
   const inicio = motor.abrir.mock.calls.length
   vi.useFakeTimers({ shouldAdvanceTime: true })
   try {
     placa.desenha = true
+    preparar()
     act(() => (motor.callbacks as unknown as { aoPerderImagem: (m: string) => void }).aoPerderImagem('parou'))
     await act(async () => { await vi.advanceTimersByTimeAsync(11_000) })
     expect(motor.abrir).toHaveBeenCalledTimes(inicio)
     expect(screen.getByRole('button', { name: 'Recarregar imagem' })).toBeTruthy()
+    if (_nome.includes('seta')) expect(screen.getByDisplayValue('meu texto')).toBeTruthy()
   } finally {
+    motor.inclinacaoAtual = antes
+    motor.pelaMetade = false
     placa.desenha = false
     vi.useRealTimers()
   }
