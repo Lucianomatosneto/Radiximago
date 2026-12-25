@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "o recorte salva os cortes vistos ou avisa e recusa; teste com serie coronal, axial girado e exame inclinado"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 731,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-25T18:24:05+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_testes: PR aberto"
+    },
+    {
+      "quando": "2026-12-25T18:24:07+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_revisao: revisao separada pedida"
     }
   ]
 }
