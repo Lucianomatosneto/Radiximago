@@ -1380,6 +1380,8 @@ describe('nos quadros da Estação', () => {
     const clicarEm = (nome: string | RegExp) => fireEvent.click(screen.getByRole('button', { name: nome }))
     /** o servidor de verdade tem teste proprio (test_pintura_em_lote.py) */
     const aceita: Rota = (p) => ({ corpo: { itens: (p.corpo as { cortes: unknown[] }).cortes.map((_, i) => ({ id: 100 + i, versao: 'v1', anterior: null })) } })
+    /** a tela mostra as horas no fuso de Brasilia nos testes; o computador que os roda pode estar em outro */
+    const asHoras = (h: number, m: number, ano = 2030) => Date.UTC(ano, 0, 1, h + 3, m)
     async function marcarESementes(extras: Record<string, Rota> = {}, props = {}) {
       const { s } = await montarQuadros([], { 'POST /segmentacoes-pessoais/ficha/1/lote': aceita, ...extras }, { volume: true, ...props })
       criar()
@@ -1435,7 +1437,7 @@ describe('nos quadros da Estação', () => {
       })
       const selo = () => screen.queryByRole('group', { name: 'Estado do salvamento' })?.textContent ?? ''
       const agora = vi.spyOn(Date, 'now')
-      const as = (h: number, m: number) => agora.mockReturnValue(new Date(2030, 0, 1, h, m).getTime())
+      const as = (h: number, m: number) => agora.mockReturnValue(asHoras(h, m, 2030))
       try {
         expect(selo()).toBe('')
         as(20, 0)
@@ -1455,7 +1457,7 @@ describe('nos quadros da Estação', () => {
     })
 
     it('traço às 19:55 e semente às 20:00: vale a semente (o caso do relatório de 24/12)', async () => {
-      const agora = vi.spyOn(Date, 'now').mockReturnValue(new Date(2030, 0, 1, 19, 55).getTime())
+      const agora = vi.spyOn(Date, 'now').mockReturnValue(asHoras(19, 55, 2030))
       const selo = () => screen.queryByRole('group', { name: 'Estado do salvamento' })?.textContent ?? ''
       try {
         const gravadas: object[] = [] // a lista relida depois do lote ainda traz a estrutura do traco
@@ -1474,7 +1476,7 @@ describe('nos quadros da Estação', () => {
         tracar('axial', [[30, 20]])
         clicarEm(/Fora \(0\)/)
         tracar('axial', [[5, 5]])
-        agora.mockReturnValue(new Date(2030, 0, 1, 20, 0).getTime())
+        agora.mockReturnValue(asHoras(20, 0, 2030))
         clicarEm('Crescer em 3D')
         await screen.findByText(/^Prévia de/)
         clicarEm('Aceitar')
@@ -1496,14 +1498,14 @@ describe('nos quadros da Estação', () => {
       clicarEm('Aceitar')
       await waitFor(() => expect(selo()).toBe('Não foi salvo.'))
       semRede = false
-      const agora = vi.spyOn(Date, 'now').mockReturnValue(new Date(2040, 0, 1, 20, 30).getTime())
+      const agora = vi.spyOn(Date, 'now').mockReturnValue(asHoras(20, 30, 2040))
       try {
         fireEvent.click(within(screen.getByRole('group', { name: 'Prévia da estrutura em 3D' })).getByRole('button', { name: 'Cancelar' }))
         clicarEm(/^Pincel/)
         tracar('axial', [[50, 20], [55, 20]]) // o 1o traco do corte cria a estrutura ja com a pintura
         await waitFor(() => expect(selo()).toMatch(/20:30$/))
         // e o traco seguinte, que passa pela fila, leva o selo a hora dele
-        agora.mockReturnValue(new Date(2040, 0, 1, 20, 45).getTime())
+        agora.mockReturnValue(asHoras(20, 45, 2040))
         tracar('axial', [[50, 24], [55, 24]])
         await waitFor(() => expect(selo()).toMatch(/20:45$/))
       } finally {
@@ -1517,7 +1519,7 @@ describe('nos quadros da Estação', () => {
       await screen.findByText(/^Prévia de/)
       clicarEm('Aceitar')
       const desfazer = await screen.findByRole('button', { name: /^Desfazer “Dente”/ })
-      const agora = vi.spyOn(Date, 'now').mockReturnValue(new Date(2040, 0, 1, 21, 30).getTime())
+      const agora = vi.spyOn(Date, 'now').mockReturnValue(asHoras(21, 30, 2040))
       try {
         fireEvent.click(desfazer)
         await waitFor(() => expect(screen.queryByRole('button', { name: /^Desfazer “Dente”/ })).toBeNull())
