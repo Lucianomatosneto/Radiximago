@@ -3,7 +3,7 @@
 // servidor aqui e de mentira, com a mesma regra do de verdade (409 se a versao mudou).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { esquecerSessao } from '../../../../frontend/src/lib/sessao'
-import { cadernoDaSerie, esquecerCadernos, juntar, mesmaMedida, type MedidaGuardada } from '../../../../frontend/src/lib/estacao/medidasGuardadas'
+import { cadernoDaSerie, esquecerCadernos, haMedidasSoNestaPagina, juntar, mesmaMedida, type MedidaGuardada } from '../../../../frontend/src/lib/estacao/medidasGuardadas'
 
 const m = (uid: string, x = 1, nome = ''): MedidaGuardada => ({
   uid, tipo: 'distancia', nome, plano: 'axial', corte: 5, pontos: [[x, 2, 4], [x + 3, 2, 4]], normal: [0, 0, -1], cima: [0, -1, 0], texto: '', rotulo: null, media: null,
@@ -154,6 +154,35 @@ describe('caderno', () => {
     await passar()
     expect(aoTrocarDePessoa.mock.calls.flatMap((x) => x[0])).toEqual([])
     expect(c.estado).toBe('soNaPagina')
+  })
+
+  it.each([500, 401, 'rede'] as const)('RDX-135: serie so na pagina, reaberta com o servidor falhando (%s): as medidas sumiriam, e isso e dito', async (falha) => {
+    servidor.falha = 404
+    const c = cadernoDaSerie('9.9')
+    c.abrir(vi.fn())
+    await passar()
+    expect(haMedidasSoNestaPagina()).toBe(false) // nenhuma medida ainda
+    c.mudar([m('a')])
+    expect(haMedidasSoNestaPagina()).toBe(true)
+    servidor.falha = falha
+    c.abrir(vi.fn())
+    expect(haMedidasSoNestaPagina()).toBe(true) // ainda perguntando
+    await passar(1000)
+    expect(haMedidasSoNestaPagina()).toBe(true)
+    expect(saindo()).toBe(true)
+  })
+  it('RDX-135: gravadas no servidor: nada sumiria, nem reabrindo com o servidor falhando', async () => {
+    const c = cadernoDaSerie('1.2')
+    c.abrir(vi.fn())
+    await passar()
+    c.mudar([m('a')])
+    expect(haMedidasSoNestaPagina()).toBe(true)
+    await passar(1000)
+    expect(haMedidasSoNestaPagina()).toBe(false)
+    servidor.falha = 500
+    c.abrir(vi.fn())
+    await passar(1000)
+    expect(haMedidasSoNestaPagina()).toBe(false)
   })
 
   it('recusa que nao e da rede espera a pessoa; "Tentar de novo" grava', async () => {

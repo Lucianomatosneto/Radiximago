@@ -137,11 +137,16 @@ export class CadernoDeMedidas {
     return this.base ? !mesmaLista(this.atual, this.base.itens) : this.atual.length > 0
   }
 
+  /** RDX-135: ha medidas que somem se a pagina for recarregada agora */
+  get sumiria(): boolean {
+    return this.pendente || (this.estado === 'soNaPagina' && this.atual.length + this.aConferir.length > 0)
+  }
+
   private haviaPendente = false
 
   /** A tela abriu a serie: busca a lista e avisa, agora e sempre que ela mudar por fora. */
   abrir(aoTrocar: (itens: MedidaGuardada[]) => void): () => void {
-    this.haviaPendente = this.pendente
+    this.haviaPendente = this.sumiria // serie so na pagina: ate o servidor responder, vale a duvida
     this.aConferir = [...this.aConferir, ...this.atual]
     this.atual = []
     this.aoTrocar = aoTrocar
@@ -300,6 +305,8 @@ export function cadernoDaSerie(serie: string): CadernoDeMedidas {
   if (!c) cadernos.set(serie, (c = new CadernoDeMedidas(serie)))
   return c
 }
+/** alguma serie aberta nesta pagina tem medida que so existe aqui (o navegador nem sempre pergunta antes) */
+export const haMedidasSoNestaPagina = () => [...cadernos.values()].some((c) => c.sumiria)
 const perguntar = (ev: BeforeUnloadEvent) => ev.preventDefault()
 const gravarTudo = () => cadernos.forEach((c) => void c.gravarJa())
 function avisarAoSair() {

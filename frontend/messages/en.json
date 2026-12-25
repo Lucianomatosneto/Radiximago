@@ -5152,7 +5152,17 @@
     "imagemPerdida": {
       "texto": "The graphics card stopped drawing and the image disappeared. Measurements are kept; the canal, implant and arch curve must be redone.",
       "botao": "Reload image",
-      "voltaSozinha": "The graphics card stopped drawing and the image disappeared. It comes back on its own when the browser allows it, within about 2 minutes. Your measurements are still saved."
+      "voltaSozinha": "The graphics card stopped drawing and the image disappeared. It comes back on its own if the browser allows it. Your measurements are still saved.",
+      "demorou": "The browser is still not drawing images. Reload the page. If that does not help, close all browser windows and open it again.",
+      "medidasGuardadas": "Your measurements are saved; the canal, implant and arch curve must be redone.",
+      "medidasSoAqui": "Warning: some measurements exist only on this page. They will be lost if the page is reloaded or closed. Write down the values first.",
+      "recarregarMesmoAssim": "Reload and lose the measurements",
+      "semWebgl": "The browser turned off the part that draws images (WebGL). Close all browser windows, open it again and return to the exam. If it continues, restart the computer.",
+      "recarregarPagina": "Reload the page",
+      "copiar": "Copy diagnostics",
+      "copiado": "Copied. Paste it in your message to support.",
+      "semDadoPessoal": "It does not include names, accounts or exam numbers.",
+      "copiarAMao": "Could not copy automatically. Select the text and copy it."
     },
     "modos": {
       "rotulo": "Work modes",
