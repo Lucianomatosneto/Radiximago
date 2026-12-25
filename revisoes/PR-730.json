@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 730,
+    "sha": "93db177b6c67141cf73e8bc764950a819a593964",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 730)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "RDX-071: com pixel 0,5 x 0,4 e calibracao 0,8, tela e servidor chegam a 1 x 0,8 e a mesma posicao; a situacao da copia ficou certa ao calibrar, trocar e desfazer. RDX-150: a regua 2D continua no mesmo pixel, com e sem tamanho de pixel no arquivo e origem diferente de zero.",
+      "arquitetura": "Usa o campo parametros que ja existe, sem migracao. A regra fica num lugar so (_de_outra_escala, em calibracao.py) e chega a fonte.py pela mesma ligacao de escala_conferida em main.py.",
+      "seguranca": "_origem_da_serie_gerada mantem os mesmos filtros de dono e de permissao; a consulta sem dono (gerada_na_escala_atual) devolve so verdadeiro ou falso ao servidor. O campo novo em parametros e so um tamanho de pixel.",
+      "desempenho": "A lista de reconstrucoes passou a calcular a escala por linha: 5 linhas, 5 pedidos ao Orthanc quando o banco guarda o ID interno da serie (antes, 1). Aceitavel, registrado em achados.",
+      "qualidade": "Registro antigo sem o campo e tratado como nao se sabe, e isso esta documentado. A tolerancia de 0,00002 e a mesma da conferencia.",
+      "testes": "Sem a mudanca falham os 2 testes novos de tela; sem fonte.py falham 3 de servidor; com a regra desligada falham 2. Falta cobertura do campo em 3 caminhos (ver achados).",
+      "regressoes": "Ensaio proprio pelas rotas, com pixel 0,4, 0,13 x 0,1234567, 0,3 x 0,7 e ausente: recorte, reformatacao, panoramica da pasta e publicada, MPR, subtracao e extracao ficaram sem marca na escala certa e com marca ao trocar, inclusive com diferenca de 0,00003 mm; nenhuma copia certa foi marcada. As telas leem de parametros so campos especificos. 121 testes de servidor e 175 de tela passaram; tsc limpo."
+    },
+    "achados": [
+      "MEDIA, deste PR: retirar pixel_origem_mm da reformatacao, da panoramica da pasta, da subtracao e da extracao nao derruba nenhum teste dos 5 arquivos do tema. O codigo esta certo hoje (conferido por ensaio), mas o campo pode sumir sem aviso. Acrescentar a conferencia nos testes que ja geram essas series.",
+      "MEDIA, ja existia: melhor momento guarda posicao_mm na escala da hora e prancha_router.py chama escala_da_origem sem a escala com que ele foi feito. Trocada e conferida a calibracao, a posicao antiga sai na prancha sem a marca. Criar tarefa.",
+      "BAIXA, ja existia: GET /calibracao/serie responde 404 para os cortes transversais da panoramica da pasta e para as series do canal mandibular, porque a busca nao olha serie_cortes_uid em parametros nem o campo canal. Se abertas, os mm saem sem marca.",
+      "BAIXA, deste PR: a lista de reconstrucoes faz um pedido ao Orthanc por linha, em vez de um so.",
+      "BAIXA, efeito esperado: serie de pixel nao quadrado ja calibrada muda de escala na Estacao com este PR, e a conferencia antiga continua valendo. Se houver alguma, conferir de novo."
+    ],
+    "quando": "2026-12-25T18:01:00+00:00"
+  }
+]
