@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "exame sintetico novo, com raiz e osso de tons de cinza parecidos, reproduz o vazamento antes da correcao; depois, a pintura fica no dente, com a coincidencia com o gabarito (Dice) medida e registrada",
@@ -55,6 +55,11 @@
       "quando": "2026-12-25T12:11:02+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_testes: refeito: gatilho de vazamento, so dente de uma raiz, medidas em mm e em voxels"
+    },
+    {
+      "quando": "2026-12-25T12:11:05+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_revisao: 2a revisao pedida"
     }
   ]
 }
