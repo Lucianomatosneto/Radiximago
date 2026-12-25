@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "a correcao da RDX-131 foi conferida contra este caminho exato (Visualizador, Imagens selecionadas, inicio e lista no meio), e a tarefa diz o que ela cobre",
@@ -13,9 +13,9 @@
     "saida segura decidida e justificada enquanto a causa nao for provada neste computador: por exemplo, recarregar a pagina ao reabrir a Estacao (depois de F5 funcionou 2 de 2)",
     "so declarar resolvido depois do teste do Luciano: 5 reaberturas seguidas por este caminho, com os 3 planos e o 3D, sem aviso"
   ],
-  "responsavel": "Rodada Radix 2026-12-24 21h",
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-25 06h",
+  "reservada_em": "2026-12-25T18:46:55+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": 715,
   "evidencias": [
@@ -67,6 +67,11 @@
       "quando": "2026-12-25T18:30:26+00:00",
       "quem": "Acompanhamento com o Luciano 25/12",
       "o_que": "planejada: Registro do chrome://gpu enviado pelo Luciano (exportado em 25/12 as 15:18:28, Chrome 159, aberto com --restart): a causa imediata da queda esta no driver de video. As 15:17:26.946, no processo da placa: 'Renderer11.cpp:2259 (rx::Renderer11::testDeviceLost): The D3D11 device was removed, HRESULT: 0x887A0020'; depois 'SharedContextState context lost via EXT_robustness. Reset status = GL_UNKNOWN_CONTEXT_RESET_KHR' e 'GpuProcessHost: The GPU process crashed! Exit code: RESULT_CODE_GPU_EXIT_ON_CONTEXT_LOST'. 0x887A0020 e DXGI_ERROR_DRIVER_INTERNAL_ERROR (Microsoft: 'The driver encountered a problem and was put into the device removed state'). Neste computador o Chrome aplica o contorno exit_on_context_lost: quando o dispositivo D3D cai, ele encerra o processo da placa inteiro. Por isso as duas areas (visor2d-1 e estacao-2) cairam no mesmo segundo; nao e area a mais na pagina. Novo processo da placa as 15:17:29; depois do Recarregar imagem, compilacoes de 15:18:17 a 15:18:27 e a imagem de volta. GPU process crash count: 1. Placa: Intel Iris Xe (0xA7A1), ANGLE sobre D3D11, driver 32.0.101.7076, o mesmo de 24/12: nao foi atualizado. No site da Intel esse driver e de 19/09/2025 e ha 7 versoes mais novas para a 11a a 14a geracao; a ultima e a 32.0.101.7095, de 04/12/2026 (nao se sabe se corrige). O Chrome lista para Intel D3D11 o contorno dont_use_d3d11_initial_data ('Creating a texture with initial data is unreliable on Intel D3D11 drivers'). Linha do tempo: a 1a carga levou 2 min, com os cortes chegando pela internet, e nao caiu (compilacoes as 15:14:10 e de 15:16:08 a 15:16:11); a queda veio 4 a 5 s depois da reabertura das 15:17:22, quando o volume e montado de novo na placa com os cortes ja na memoria. Trecho do registro e analise: documento do Projeto claude/workstation/DIAGNOSTICO_tela_preta_chrome_gpu_2026-12-25.md. NAO PROVADO: qual pedido da pagina dispara o erro do driver (montar o volume de uma vez, o desenho do 3D, ou memoria da placa ainda presa da 1a montagem); a bancada nao tem esse driver. Recomendado ao Luciano atualizar o driver; a decisao e dele."
+    },
+    {
+      "quando": "2026-12-25T18:46:55+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
