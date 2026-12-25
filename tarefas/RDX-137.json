@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "depois de Aceitar e de Desfazer a semente em 3D, o selo mostra a hora dessa gravacao; se a gravacao falhar, mostra a falha"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 725,
-  "evidencias": [],
+  "evidencias": [
+    "PR 725 integrado: revisao aprovada em 1446f776, 7 verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-25T13:19:30+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_revisao: revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-25T15:16:27+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "concluida: integrado; falta publicar"
     }
   ]
 }
