@@ -150,7 +150,7 @@ const areasDoMotor = (motor: object) => telasDoMotor(motor).map((t) => t?.getCon
  * cerca de 1 s depois, e ela volta a parecer boa, mas vazia: os programas e as imagens que
  * o motor pos nela nao existem mais, e tudo o que ele desenhar sai preto.
  */
-const caidos = new WeakSet<object>()
+const caidos = new WeakSet()
 
 /**
  * O navegador nao deu area de desenho a este motor, ou ja a tomou de volta? (RDX-103)
@@ -220,7 +220,7 @@ const guardados: { motor: Motor; uso: UsoDoMotor }[] = []
 /** uma grade com muitas imagens abre muitos motores, e o navegador so aceita 16 areas na pagina */
 export const MAXIMO_DE_GUARDADOS = 4
 let motoresCriados = 0
-const emUso = new WeakSet<object>()
+const emUso = new WeakSet()
 
 export function pedirMotor(uso: UsoDoMotor): Motor {
   for (let i = guardados.length - 1; i >= 0; i -= 1) {
