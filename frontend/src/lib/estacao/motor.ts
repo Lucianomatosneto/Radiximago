@@ -209,26 +209,41 @@ export function aosPoucos(motor: Motor, volumeId: string, quadros: string[], fec
   let restam = porVez
   let entregues = 0
   let esperandoPlaca = false
+  let emLotes = false
+  const acabou = () => fechou() || semAreaDeDesenho(motor)
   let avisar: (() => void)[] = []
   let vigia: ReturnType<typeof setTimeout> | undefined
   const chegou = (i: number) => !!core.cache.getImage(imageIds[i])
   const conferir = () => {
-    const acabou = fechou() || semAreaDeDesenho(motor)
+    const parou = acabou()
     const falta = [...fila].some(chegou)
-    if (!acabou && (falta || esperandoPlaca || entregues === 0)) return falta
+    if (!parou && (falta || esperandoPlaca || entregues === 0)) return falta
     avisar.forEach((ok) => ok())
     avisar = []
     return false
   }
   const pedirLote = (cortes: number) => {
     restam = cortes
-    if (!conferir()) return
+    if (!conferir()) {
+      // o ultimo lote so redesenhou os planos: o 3D que ja estivesse na tela ficaria sem ele
+      if (emLotes && !acabou() && fila.size === 0) motor.render()
+      emLotes = false
+      return
+    }
+    emLotes = true
     imagem.modified() // sem isto, cada quadro so procura cortes novos uma vez
     motor.renderViewports(quadros)
-    // um pedaco da tomografia faltando pareceria anatomia: se o lote nao andar, vai tudo
-    const antes = entregues
+    vigiar(entregues)
+  }
+  // um pedaco da tomografia faltando pareceria anatomia: se o lote nao andar, vai tudo
+  const vigiar = (antes: number) => {
     clearTimeout(vigia)
-    vigia = setTimeout(() => { if (entregues === antes && !document.hidden) { anotarPasso('entrega dos cortes parada: foi o resto de uma vez'); pedirLote(Infinity) } }, ESPERA_DA_ENTREGA_MS)
+    vigia = setTimeout(() => {
+      if (entregues !== antes || acabou() || esperandoPlaca) return
+      if (document.hidden) { vigiar(antes); return } // aba escondida nao desenha: nao e trava
+      anotarPasso('entrega dos cortes parada: vai o resto de uma vez')
+      pedirLote(Infinity)
+    }, ESPERA_DA_ENTREGA_MS)
   }
   const depoisDoLote = async () => {
     await placaTerminou(areasDoMotor(motor)[0])

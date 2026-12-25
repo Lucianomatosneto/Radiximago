@@ -141,8 +141,6 @@ export const AMOSTRAS_INICIAIS = 4
 export const TETO_DESENHO_MS = 1500
 /** quadro 3D este tanto maior que o ja medido: mede de novo */
 const CRESCEU = 1.25
-/** o 3D espera os cortes chegarem a placa, mas nao para sempre */
-const ESPERA_DA_ENTREGA_MS = 20_000
 /** foto e video do 3D esperam o detalhe chegar, mas nao para sempre (quadro escondido nao desenha) */
 const ESPERA_DETALHE_MS = 15_000
 
@@ -2100,10 +2098,11 @@ export class Cena {
       limiarAuto: this.limiarAuto,
       faixa: this.faixa,
     }
-    // RDX-135: o 3D so entra depois de a placa receber todos os cortes. O limite de tempo
-    // e para quadro escondido, que nao desenha
-    await Promise.race([this.entrega?.pronta(), new Promise((ok) => setTimeout(ok, ESPERA_DA_ENTREGA_MS))])
-    if (this.fechada) return
+    // RDX-135: o 3D so entra depois de a placa receber todos os cortes, sem limite de tempo:
+    // com um pedaco faltando, ele mostraria uma anatomia que nao existe. Aba escondida nao
+    // desenha: a entrega continua quando a pessoa voltar
+    await this.entrega?.pronta()
+    if (this.fechada || this.placaParou) return
     await this.ligar3d()
     if (this.fechada) return
     this.conferirArea() // o bloqueio pode ter comecado durante a carga, ate por outra aba
@@ -2221,6 +2220,9 @@ export class Cena {
     const h = this.historico() as { size?: number } | null
     if (h?.size) h.size = h.size // trocar o tamanho esvazia
   }
+
+  /** a pessoa esta no meio de uma medida (ou digitando o texto da seta): reabrir a perderia */
+  temMedidaPelaMetade() { return !!this.textoAberto || !!this.emUso(false) }
 
   /** a medida que esta sendo desenhada agora (ainda nao vale) */
   private uidEmDesenho(): string | undefined {

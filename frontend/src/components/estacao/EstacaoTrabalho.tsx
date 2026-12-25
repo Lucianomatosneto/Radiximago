@@ -482,6 +482,8 @@ interface Continuar {
   suavizacao: number
   espessura: number
   modo: ModoEspessura
+  /** so quando a imagem volta depois de uma queda, com o mesmo exame e a mesma escala */
+  zoom?: Partial<Record<Plano2d, number>>
 }
 
 /**
@@ -521,6 +523,8 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   /** RDX-135: a placa parou com o exame aberto e a imagem ja voltou sozinha: uma vez por exame */
   const voltouDaQueda = useRef(new Set<string>())
   const [avisoDeVolta, setAvisoDeVolta] = useState(false)
+  // BUG-14: o texto da seta e digitado aqui dentro
+  const [textoSeta, setTextoSeta] = useState<{ valor: string; pronto: (texto: string) => void } | null>(null)
   const [layout, setLayout] = useState<Layout>(continuar?.layout ?? 'quatro')
   // 21/12/2026: modo PINTURA dentro da Estação (plano Workstation). Cobre a área
   // com o pintor de tomografia na camada pessoal (com reslice nas outras vistas).
@@ -800,6 +804,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
         devolver.current = null
         if (antes) {
           if (antes.posicao) c.irParaPosicao(antes.posicao)
+          for (const [p, z] of Object.entries(antes.zoom ?? {})) if (z && Math.abs(z - 1) > 0.01) c.zoomPasso(p as Plano2d, z)
           c.escolherFerramenta(ferramentaRef.current)
           if (!antes.linhasVisiveis) c.mostrarLinhas(false)
           if (antes.invertido) c.inverter(true)
@@ -838,11 +843,15 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
   // reabre sozinha quando der. RDX-135: tambem quando a placa parou com o exame aberto
   // (no notebook do Luciano, reabrir funcionou), mas uma vez por exame, para nao repetir sem
   // fim uma carga que a derruba, e so se nada se perde: com linhas giradas, recorte 3D,
-  // arcada, canal ou implante, a pessoa decide a hora.
+  // arcada, canal, implante, 3D ajustado, medida pela metade ou pintando, a pessoa decide a hora.
   const nadaARefazer = arcada.length === 0 && plan.canal.length === 0 && !plan.implante
-  const semAjustes = () => recorte === SEM_RECORTE && (['axial', 'sagital', 'coronal'] as const).every((p) => Math.abs(cena.current?.inclinacao(p) ?? 0) < 0.1)
+  const semAjustes = () => recorte === SEM_RECORTE && pred3d === 'osso' && limiar === null && !fino3d && !textoSeta && !segmentando && !modoPintura
+    && !cena.current?.temMedidaPelaMetade() && (['axial', 'sagital', 'coronal'] as const).every((p) => Math.abs(cena.current?.inclinacao(p) ?? 0) < 0.1)
   const podeVoltarDaQueda = imagemPerdida === 'parou' && !!serie && !voltouDaQueda.current.has(serie) && semAjustes()
-  const reabrirComoEsta = () => { devolver.current = comoEsta(); setVezQueAbriu((n) => n + 1) }
+  const reabrirComoEsta = () => {
+    devolver.current = { ...comoEsta(), zoom: { axial: info.axial?.zoom, sagital: info.sagital?.zoom, coronal: info.coronal?.zoom } }
+    setVezQueAbriu((n) => n + 1)
+  }
   const reabrirRef = useRef(reabrirComoEsta)
   reabrirRef.current = reabrirComoEsta
   const voltaSozinha = nadaARefazer && (podeVoltarDaQueda || imagemPerdida === 'recusou') && (voltasSozinhas.current.serie !== serie || voltasSozinhas.current.vezes < VOLTAS_SOZINHAS)
@@ -859,8 +868,8 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
           voltouDaQueda.current.add(serie)
           anotarPasso('reabrindo a imagem sozinho')
           setAvisoDeVolta(true)
-          reabrirRef.current()
-        } else setVezQueAbriu((n) => n + 1)
+        }
+        reabrirRef.current()
       })
     }, ESPERA_DA_PLACA_MS)
     return () => { vivo = false; clearInterval(relogio) }
@@ -995,7 +1004,6 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
 
   const [confirmarApagarTodas, setConfirmarApagarTodas] = useState(false)
   // BUG-14: texto da "Seta com texto" num campo dentro da Estacao
-  const [textoSeta, setTextoSeta] = useState<{ valor: string; pronto: (texto: string) => void } | null>(null)
   function terminarTextoSeta(confirmar: boolean) {
     if (!textoSeta) return
     textoSeta.pronto(confirmar ? textoSeta.valor.trim().slice(0, 80) : '')

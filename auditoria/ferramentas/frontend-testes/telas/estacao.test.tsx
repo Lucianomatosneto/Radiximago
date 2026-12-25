@@ -49,6 +49,7 @@ const motor = vi.hoisted(() => ({
   moverArrastando: vi.fn(),
   janelaArrastando: vi.fn(),
   inclinacaoAtual: 12.5 as number | null,
+  pelaMetade: false,
   predefinicao3d: vi.fn(),
   recorte3d: vi.fn((r: unknown, _modo?: string) => r),
   recorteDaCaixa: vi.fn((_p: string, _x0: number, _y0: number, _x1: number, _y1: number) => ({ x: [0, 1], y: [0.2, 0.6], z: [0, 1] })),
@@ -110,6 +111,7 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     avancarCineCorte(p: string) { motor.avancarCineCorte(p) }
     vp() { return { getCamera: () => ({ viewUp: [0, -1, 0], viewPlaneNormal: [0, 0, -1] }) } }
     planoAtual(p: string) { return p === 'tresD' ? null : motor.plano ?? { normal: [0, 0.5, 0.866], cima: [0, -0.866, 0.5], centro: [10, 20, 30] } }
+    temMedidaPelaMetade() { return motor.pelaMetade }
     escolherFerramenta(n: string) { motor.escolherFerramenta(n) }
     janela(l: number | null, n: number | null) { motor.janela(l, n) }
     espessura(mm: number, modo: string) { motor.espessura(mm, modo) }
@@ -1662,21 +1664,29 @@ it('a placa parou com o exame aberto: volta sozinha uma vez, no mesmo lugar, e a
   }
 })
 
-it('a placa parou com as linhas giradas: não reabre sozinha, porque o ângulo se perderia', async () => {
+it.each([
+  ['com as linhas giradas', () => { motor.inclinacaoAtual = 12 }],
+  ['com uma medida pela metade', () => { motor.pelaMetade = true }],
+  ['com o texto da seta sendo digitado', () => { act(() => (motor.instancia as unknown as { aoPedirTexto: (i: string, p: () => void) => void }).aoPedirTexto('meu texto', () => undefined)) }],
+  ['com o 3D ajustado', () => { painel('3D'); fireEvent.click(screen.getByRole('button', { name: 'Dentes' })) }],
+] as const)('a placa parou %s: não reabre sozinha, porque isso se perderia', async (_nome, preparar) => {
   await abrir()
   await volumeChegou()
-  const inicio = motor.abrir.mock.calls.length
   const antes = motor.inclinacaoAtual
+  motor.inclinacaoAtual = 0
+  const inicio = motor.abrir.mock.calls.length
   vi.useFakeTimers({ shouldAdvanceTime: true })
   try {
     placa.desenha = true
-    motor.inclinacaoAtual = 12
+    preparar()
     act(() => (motor.callbacks as unknown as { aoPerderImagem: (m: string) => void }).aoPerderImagem('parou'))
     await act(async () => { await vi.advanceTimersByTimeAsync(11_000) })
     expect(motor.abrir).toHaveBeenCalledTimes(inicio)
     expect(screen.getByRole('button', { name: 'Recarregar imagem' })).toBeTruthy()
+    if (_nome.includes('seta')) expect(screen.getByDisplayValue('meu texto')).toBeTruthy()
   } finally {
     motor.inclinacaoAtual = antes
+    motor.pelaMetade = false
     placa.desenha = false
     vi.useRealTimers()
   }

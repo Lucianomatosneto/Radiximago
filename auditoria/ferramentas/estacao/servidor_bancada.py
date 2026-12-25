@@ -19,12 +19,14 @@ import argparse
 import json
 import re
 import sys
+from copy import deepcopy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "backend"))
 
+import numpy as np  # noqa: E402
 from pydicom.uid import ExplicitVRLittleEndian  # noqa: E402
 
 from tests.exame_sintetico import cortes_dicom  # noqa: E402
@@ -33,6 +35,7 @@ from tests.exame_sintetico import cortes_dicom  # noqa: E402
 RAIZ_UID = "1.2.826.0.1.3680043.10.1338"
 ESTUDO_CALIBRADO = f"{RAIZ_UID}.1"
 ESTUDO_SEM_ESCALA = f"{RAIZ_UID}.2"
+ESTUDO_GRANDE = f"{RAIZ_UID}.5"
 
 SESSAO = {
     "id": 1, "nome": "Ensaio da Bancada", "email": "ensaio@bancada.example", "perfil": "curador",
@@ -46,6 +49,21 @@ RESPOSTAS = {
     "/grupos": [],
 }
 FRONTEIRA = "radixbancada"
+
+
+def cortes_do_exame_grande() -> list:
+    """O mesmo exame com 400 cortes de 240 x 240 (RDX-135): com 80 cortes, a entrega a
+    placa de video em lotes acaba depressa demais para mostrar um defeito."""
+    base, saida = cortes_dicom(), []
+    for k in range(400):
+        ds = deepcopy(base[k * len(base) // 400])
+        img = np.frombuffer(ds.PixelData, dtype=np.uint16).reshape(ds.Rows, ds.Columns)
+        ds.PixelData = np.kron(img, np.ones((2, 2), dtype=np.uint16)).tobytes()
+        ds.Rows, ds.Columns = ds.Rows * 2, ds.Columns * 2
+        ds.PixelSpacing, ds.SliceThickness = [0.25, 0.25], 0.1
+        ds.ImagePositionPatient, ds.InstanceNumber = [0.0, 0.0, round(k * 0.1, 3)], k + 1
+        saida.append(ds)
+    return saida
 
 
 class Exame:

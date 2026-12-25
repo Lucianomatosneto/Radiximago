@@ -65,6 +65,12 @@ vi.mock('@cornerstonejs/tools', () => {
 vi.mock('@cornerstonejs/dicom-image-loader', () => ({ default: { init: falso.initLoader } }))
 vi.mock('@cornerstonejs/metadata', () => ({ registerDefaultProviders: falso.providers }))
 
+const anotados = vi.hoisted(() => [] as string[])
+vi.mock('../../../../frontend/src/lib/estacao/diagnosticoPlaca', async (original) => {
+  const real = await original<typeof import('../../../../frontend/src/lib/estacao/diagnosticoPlaca')>()
+  return { ...real, anotarPasso: (p: string) => { anotados.push(p); real.anotarPasso(p) } }
+})
+
 import { criarComAviso, pintorAberto, salvarPintura } from '../../../../frontend/src/lib/pinturaPendente'
 import { aosPoucos, FERRAMENTAS, PEDIDOS_SIMULTANEOS, MAXIMO_DE_GUARDADOS, destruirMotor, devolverMotor, navegadorDesenha, pedirMotor, porQueNaoDesenha, semAreaDeDesenho, iniciarMotor } from '../../../../frontend/src/lib/estacao/motor'
 
@@ -265,7 +271,7 @@ describe('tomografia para a placa aos poucos (RDX-135)', () => {
   let mudou: boolean
   let visivel: boolean
   let ignorar: boolean
-  let motor: { renderViewports: (q: string[]) => void } & InstanceType<typeof falso.Motor>
+  let motor: { renderViewports: (q: string[]) => void; render: () => void } & InstanceType<typeof falso.Motor>
   const ids = Array.from({ length: N }, (_, i) => `corte-${i}`)
   const desenhar = () => {
     if (!mudou || !visivel || ignorar) return
@@ -290,6 +296,8 @@ describe('tomografia para a placa aos poucos (RDX-135)', () => {
     motor = new falso.Motor('radix-teste') as never
     Object.assign(motor.gl, { SIGNALED: 1, fenceSync: () => ({}), flush: () => undefined, getSyncParameter: () => 1, deleteSync: () => undefined })
     motor.renderViewports = vi.fn(() => { setTimeout(desenhar, 16) })
+    motor.render = vi.fn()
+    anotados.length = 0
   })
   afterEach(() => { delete falso.volumes.tc; vi.useRealTimers(); vi.unstubAllGlobals() })
 
@@ -305,6 +313,7 @@ describe('tomografia para a placa aos poucos (RDX-135)', () => {
     expect(await resolvida(fim)).toBe(true)
     expect(Math.max(...desenhos.map((d) => d.length))).toBe(16)
     expect(desenhos.flat()).toEqual(ids.map((_, i) => i))
+    expect(motor.render).toHaveBeenCalledTimes(1) // todos os quadros, inclusive o 3D, com a tomografia inteira
   })
 
   it('corte grande: o lote é limitado também pelo tamanho', async () => {
@@ -337,6 +346,7 @@ describe('tomografia para a placa aos poucos (RDX-135)', () => {
     desenhar()
     await vi.advanceTimersByTimeAsync(100)
     expect(motor.renderViewports).not.toHaveBeenCalled()
+    expect(motor.render).not.toHaveBeenCalled()
     for (let i = 90; i < N; i++) chegar(i)
     const fim = pronta()
     expect(await resolvida(fim)).toBe(false)
@@ -384,6 +394,8 @@ describe('tomografia para a placa aos poucos (RDX-135)', () => {
     motor.perdida = true
     await vi.advanceTimersByTimeAsync(200)
     expect(await resolvida(fim)).toBe(true)
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(anotados.join()).not.toMatch(/parada/) // o diagnostico nao pode contar o que nao houve
     falso.volumes.tc = { imageIds: ids, dimensions: [1, 1, N] }
     await aosPoucos(motor as never, 'tc', [], () => false).pronta()
   })
