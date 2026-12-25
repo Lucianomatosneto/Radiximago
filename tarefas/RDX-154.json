@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "medido no motor de imagem real por que a troca pela tecla 2 leva cerca de 2 s e as outras 0,3 s; reduzida, ou explicada na tarefa",
@@ -25,6 +25,11 @@
       "quando": "2026-12-25T19:04:37+00:00",
       "quem": "Acompanhamento com o Luciano 25/12",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-25T19:04:39+00:00",
+      "quem": "Acompanhamento com o Luciano 25/12",
+      "o_que": "planejada: relatorio de teste do Luciano na v205, de 25/12; clara e com criterio"
     }
   ]
 }
