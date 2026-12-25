@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "bloqueada",
   "depende_de": [],
   "criterios": [
     "a correcao da RDX-131 foi conferida contra este caminho exato (Visualizador, Imagens selecionadas, inicio e lista no meio), e a tarefa diz o que ela cobre",
@@ -21,7 +21,7 @@
   "evidencias": [
     "PR 715 integrado (a994ab99): aviso claro quando a placa de video cai, botao Copiar diagnostico, saida segura. Revisao aprovada em 460d500a, 7 verificacoes verdes"
   ],
-  "proxima_acao": "",
+  "proxima_acao": "Parada por decisao do Luciano (25/12). So retomar quando nao houver nenhuma outra tarefa aberta que nao dependa dele; ate la, nao passar a planejada. Nao citar a tela preta nos avisos e relatorios para ele, a menos que ele pergunte. Ao retomar: tirar o PR 732 do rascunho, pedir a revisao separada da versao exata e seguir o fluxo; a RDX-153 traz o que o segundo teste acrescentou. Criterio de resolvido nao muda: 5 reaberturas seguidas no notebook do Luciano.",
   "historico": [
     {
       "quando": "2026-12-24T23:12:10+00:00",
@@ -97,6 +97,11 @@
       "quando": "2026-12-25T20:02:08+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_revisao: corrigido em 7ae30612; nova revisao"
+    },
+    {
+      "quando": "2026-12-25T20:10:01+00:00",
+      "quem": "Acompanhamento com o Luciano 25/12",
+      "o_que": "bloqueada: Decisao do Luciano em 25/12/2026, por volta das 17h07, na conversa de acompanhamento, nas palavras dele: 'vamos deixar a correçoa da tela preta por ultimo, vamos fazer todos os itns qe estao na fila antes e depois deles fazeemos o da tela preta, so no final de todas as pendcias, pis acredito que seja do meu notebook, nao quero mais falar dessa tela preta'. A tarefa estava em revisao, com a 2a versao do PR 732 (7ae30612) esperando nova revisao. O PR fica aberto como esta e foi posto como rascunho pelo acompanhamento as 17h10, so para nao ser integrado antes da hora; nada no codigo foi mexido."
     }
   ]
 }
