@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "aguardando_autorizacao",
+  "estado": "bloqueada",
   "depende_de": [],
   "criterios": [
     "medicao por etapa registrada e carga menor, com antes e depois"
@@ -16,7 +16,7 @@
   "autorizacao": null,
   "pr": 722,
   "evidencias": [],
-  "proxima_acao": "Luciano responde: pode ou nao pode reaproveitar os cortes guardados no navegador",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-24T12:40:21+00:00",
@@ -37,6 +37,11 @@
       "quando": "2026-12-25T10:03:38+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "aguardando_autorizacao: PR 722 pronto. Medido: o tempo e a internet baixando 98 MB outra vez a cada F5; com o PR, F5 de 102 s para 14 s (400 cortes, 8 Mbps imitados). A 1a abertura nao muda. Reaproveitar os cortes guardados no disco do navegador depende do Luciano (reservado em docs/DESEMPENHO.md desde 05/12)"
+    },
+    {
+      "quando": "2026-12-25T10:28:16+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "bloqueada: revisao separada do PR 722: controle de acesso resistiu; reprovado porque a etiqueta usa so o numero do corte, e um arquivo reenviado com outra tarja repete o numero"
     }
   ]
 }
