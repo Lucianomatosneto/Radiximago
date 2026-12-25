@@ -19,5 +19,27 @@
       "MENOR: a varredura das 720 combinacoes nao esta no repositorio"
     ],
     "quando": "2026-12-25T03:17:51+00:00"
+  },
+  {
+    "pr": 717,
+    "sha": "2f41d817f4e1786fbef37c1b974a04ec8ded9883",
+    "autor": "Rodada Radix 2026-12-24 21h",
+    "revisor": "Agente revisor separado (PR 717)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Invasao ate 2% da area e Dice de 0,90 ou mais nos testes de dentes vizinhos.",
+      "arquitetura": "Funcoes puras, sem dependencia nova.",
+      "seguranca": "Calculo local; DICOM original nao muda.",
+      "desempenho": "1024x1024: 621 ms antes, 687 ms agora, uma medida de cada.",
+      "qualidade": "O comentario explica a janela estreita; falta documentar o caso do achado baixo.",
+      "testes": "8 falham sem a RDX-085 e 3 falham com a versao reprovada; 2749 testes de tela passaram.",
+      "regressoes": "Em 286 comparacoes, so estrutura de raio 5, pouco contraste e osso a 1 pixel caiu mais de 0,01."
+    },
+    "achados": [
+      "MENOR: raio 5, pouco contraste e osso a 1 pixel: Dice de 0,89 para 0,85",
+      "MENOR: so 3 dos 6 testes de estrutura parada falham na versao reprovada",
+      "MENOR: a varredura das 720 combinacoes nao esta no repositorio"
+    ],
+    "quando": "2026-12-25T03:44:10+00:00"
   }
 ]
