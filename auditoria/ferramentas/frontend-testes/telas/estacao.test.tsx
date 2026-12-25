@@ -34,6 +34,8 @@ const motor = vi.hoisted(() => ({
   centro: [10, 20, 30] as number[] | null,
   irPara: vi.fn(),
   irParaCorteCentral: vi.fn(),
+  posicao: null as null | { coluna: number; linha: number; corte: number },
+  irParaPosicao: vi.fn(),
   clique: null as null | ((mundo: number[]) => void),
   capturarClique: vi.fn((cb: null | ((mundo: number[]) => void)) => { motor.clique = cb }),
   perfilDaMedida: vi.fn((uid: string) => (uid === 'm1' ? { comprimentoMm: 3, pontos: [{ mm: 0, hu: 100 }, { mm: 1, hu: 900 }, { mm: 2, hu: 1100 }, { mm: 3, hu: 200 }] } : null)),
@@ -102,6 +104,8 @@ vi.mock('../../../../frontend/src/lib/estacao/cena', () => ({
     aoPedirTexto: ((inicial: string, pronto: (t: string) => void) => void) | null = null
     passarCorte(p: string, d: number) { motor.passarCorte(p, d) }
     irParaCorte(p: string, a: number) { motor.irParaCorte(p, a) }
+    posicaoNoExame() { return motor.posicao }
+    irParaPosicao(c: unknown) { motor.irParaPosicao(c) }
     irParaCorteCentral(p: string) { motor.irParaCorteCentral(p) }
     avancarCineCorte(p: string) { motor.avancarCineCorte(p) }
     vp() { return { getCamera: () => ({ viewUp: [0, -1, 0], viewPlaneNormal: [0, 0, -1] }) } }
@@ -293,6 +297,34 @@ it.each([[false, true], [null, false]])('N1-04: a última distância do painel d
   act(() => motor.callbacks!.aoMedidas([{ uid: 'm1', tipo: 'distancia', texto: '12,34 mm', plano: 'axial', valorMm: 12.34 }]))
   fireEvent.click(screen.getByRole('button', { name: /Calibrar medidas/ }))
   expect(screen.getByText(/^Última distância medida/).textContent!.includes('não calibrado')).toBe(marcada)
+})
+
+it('RDX-105: calibrar monta o volume de novo sem sair da Estação, no mesmo corte e com a mesma ferramenta', async () => {
+  motor.posicao = { coluna: 3, linha: 4, corte: 5 }
+  const gravadas: unknown[] = []
+  const direto = globalThis.fetch
+  vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+    if (!String(url).includes('/calibracao/serie/')) return direto(url, init)
+    gravadas.push(init?.method)
+    return new Response(JSON.stringify({ calibracao: null }), { status: 200 })
+  }))
+  const { voltar } = await abrir({ podeGerarSerie: true })
+  await volumeChegou({ escalaConfirmada: false, calibracao: null })
+  painel('Medidas')
+  fireEvent.keyDown(window, { key: 'd' })
+  act(() => motor.callbacks!.aoMedidas([{ uid: 'm1', tipo: 'distancia', texto: '12,00 mm', plano: 'axial', valorMm: 12 }]))
+  fireEvent.click(screen.getByRole('button', { name: /Calibrar medidas/ }))
+  fireEvent.change(screen.getByLabelText(/Tamanho real/), { target: { value: '24' } })
+  fireEvent.change(screen.getByLabelText(/O que foi medido/), { target: { value: 'coroa' } })
+  const vezes = motor.abrir.mock.calls.length
+  motor.escolherFerramenta.mockClear()
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar calibração' }))
+  await waitFor(() => expect(motor.abrir).toHaveBeenCalledTimes(vezes + 1))
+  await waitFor(() => expect(motor.irParaPosicao).toHaveBeenCalledWith({ coluna: 3, linha: 4, corte: 5 }))
+  expect(motor.escolherFerramenta).toHaveBeenCalledWith('distancia')
+  expect(gravadas).toEqual(['PUT'])
+  expect(voltar).not.toHaveBeenCalled()
+  motor.posicao = null
 })
 
 it('A3 (13/12/2026): série/volume sobre a imagem (matriz·voxel·escala) e botão de ocultar', async () => {

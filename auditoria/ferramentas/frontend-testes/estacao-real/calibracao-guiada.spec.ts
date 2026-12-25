@@ -2,10 +2,10 @@
 // segundo objeto e ver a marca "não calibrado" sair da imagem. O exame tem objetos
 // de tamanho conhecido: a esfera e o cilindro, com 16 mm de diametro.
 import { expect, test, type Page } from '@playwright/test'
-import { CALIBRADO, abrir, foto, medir, type Plano, type TOM } from './apoio'
+import { CALIBRADO, abrir, foto, irParaCorte, medir, type Plano, type TOM } from './apoio'
 import { abrirImagemSalva } from './simular'
 
-const cab = { 'access-control-allow-origin': 'http://127.0.0.1:3790', 'access-control-allow-credentials': 'true', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET, PUT, POST, OPTIONS' }
+const cab = { 'access-control-allow-origin': 'http://127.0.0.1:3790', 'access-control-allow-credentials': 'true', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET, PUT, POST, DELETE, OPTIONS' }
 
 /** mede o diametro horizontal de um objeto com a ferramenta Distancia */
 async function medirObjeto(page: Page, plano: Plano, objeto: keyof typeof TOM) {
@@ -28,6 +28,7 @@ test('calibrar, conferir em outro objeto e ver a marca sair', async ({ page }) =
   await page.route('**/calibracao/serie/**', async (r) => {
     const corpo = r.request().postDataJSON()
     if (r.request().method() === 'PUT') calibracao = { ...corpo, calibrado_por: 'Ensaio', calibrado_em: null, conferencia: null }
+    if (r.request().method() === 'DELETE') calibracao = null
     if (r.request().method() === 'POST') calibracao = { ...calibracao, conferencia: { ...corpo, conferido_por: 'Ensaio', conferido_em: new Date().toISOString() } }
     return r.fulfill({ headers: cab, json: { calibracao, confirmada: Boolean(calibracao?.conferencia) } })
   })
@@ -40,6 +41,16 @@ test('calibrar, conferir em outro objeto e ver a marca sair', async ({ page }) =
   const valor = async (i: number) => Number((await noQuadro.nth(i).textContent())!.match(/^([\d,]+)/)![1].replace(',', '.'))
 
   await abrir(page)
+  // RDX-105: a pagina nao recarrega. Para quem abriu pela pesquisa, recarregar era sair da Estacao
+  await page.evaluate(() => { (window as unknown as { mesmaPagina?: boolean }).mesmaPagina = true })
+  const cortes = () => Promise.all(['axial', 'sagital', 'coronal'].map((p) => page.locator(`[data-barra-cortes="${p}"]`).inputValue()))
+  const continua = async (antes: string[]) => {
+    await expect.poll(cortes, { timeout: 90_000 }).toEqual(antes)
+    expect(await page.evaluate(() => (window as unknown as { mesmaPagina?: boolean }).mesmaPagina)).toBe(true)
+  }
+  await irParaCorte(page, 'axial', 45)
+  await irParaCorte(page, 'sagital', 33)
+  const lugar = await cortes()
   await painel()
   await medirObjeto(page, 'axial', 'esfera')
   await expect(noQuadro).toHaveText(/mm \(não calibrado\)$/)
@@ -52,11 +63,11 @@ test('calibrar, conferir em outro objeto e ver a marca sair', async ({ page }) =
 
   // passo 2: a escala ja mudou, mas a marca continua; a mesma medida nao serve
   await expect(page.getByRole('button', { name: 'Calibrar medidas' })).toHaveCount(0)
-  await painel()
+  await continua(lugar)
   await expect(noQuadro).toHaveCount(1, { timeout: 90_000 })
   expect(Math.abs((await valor(0)) - antes * 2)).toBeLessThan(0.05)
   await expect(noQuadro).toHaveText(/mm \(não calibrado\)$/)
-  await page.getByRole('button', { name: 'Conferir em um segundo objeto' }).click()
+  await foto(page, 'rdx-105-depois-de-salvar')
   await expect(page.getByText(/A última distância é a que foi usada/)).toBeVisible()
   await medirObjeto(page, 'axial', 'cilindro')
   await page.getByLabel(/Tamanho real/).fill('32')
@@ -66,12 +77,21 @@ test('calibrar, conferir em outro objeto e ver a marca sair', async ({ page }) =
   await page.getByRole('button', { name: 'Confirmar escala' }).click()
 
   await expect(page.getByRole('button', { name: 'Confirmar escala' })).toHaveCount(0)
-  await painel()
+  await continua(lugar)
   await expect(noQuadro).toHaveCount(2, { timeout: 90_000 })
   for (const i of [0, 1]) await expect(noQuadro.nth(i)).toHaveText(/^\d+,\d\d mm$/)
   await expect(page.getByText(/^Conferida por Ensaio/)).toBeVisible()
   await expect(page.getByText('não calibrado')).toHaveCount(0)
   await foto(page, 'rdx-037-confirmada')
+
+  // desfazer: volta a escala do arquivo, no mesmo lugar
+  await page.getByRole('button', { name: 'Calibrar medidas' }).click()
+  await page.getByRole('button', { name: 'Desfazer calibração' }).click()
+  await expect(page.getByText(/^Conferida por/)).toHaveCount(0)
+  await continua(lugar)
+  await expect(noQuadro).toHaveCount(2, { timeout: 90_000 })
+  expect(Math.abs((await valor(0)) - antes)).toBeLessThan(0.05)
+  await expect(noQuadro.first()).toHaveText(/mm \(não calibrado\)$/)
 })
 
 // Na radiografia a tela nao recarrega: as reguas ja desenhadas precisam mudar de

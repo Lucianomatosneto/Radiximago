@@ -9,7 +9,7 @@
 // CALIBRACAO GUIADA (RDX-037, 23/12/2026): calibrar e o passo 1. O passo 2 e
 // medir um SEGUNDO objeto conhecido; so entao a marca "nao calibrado" sai.
 // A calibracao vale para todos que abrem a serie e vai para a auditoria;
-// a tela recarrega para o motor montar o volume na escala nova.
+// quem usa o painel monta a imagem de novo na escala nova (`aoMudar`).
 import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Ruler } from 'lucide-react'
@@ -37,7 +37,7 @@ export default function CalibrarMedidas({
   medidas,
   unidade = 'mm',
   abertaInicial = false,
-  aoMudar = () => window.location.reload(),
+  aoMudar,
 }: {
   serie: string | null
   podeCalibrar: boolean
@@ -52,7 +52,8 @@ export default function CalibrarMedidas({
   /** unidade da distancia medida ("px" na radiografia ainda nao calibrada) */
   unidade?: string
   abertaInicial?: boolean
-  aoMudar?: () => void
+  /** monta a imagem de novo na escala nova, sem sair da tela (RDX-105) */
+  aoMudar: () => void
 }) {
   const t = useTranslations('Estacao.calibracao')
   const comEscala = useMarcaDeEscala()

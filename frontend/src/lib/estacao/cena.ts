@@ -217,6 +217,17 @@ export function girar(v: number[], eixo: number[], rad: number): number[] {
   return somar(somar(escalar(v, c), escalar(vetorial(eixo, v), sn)), escalar(eixo, produtoEscalar(eixo, v) * (1 - c)))
 }
 
+/** RDX-105: o volume que ficou na memoria foi montado com a escala de antes de calibrar (ou
+ *  de desfazer)? Entao sai, e monta-se outro com os mesmos cortes, sem baixar de novo. */
+function esquecerSeMudouDeEscala(volumeId: string, corte: string) {
+  const guardado = (core.cache.getVolume(volumeId) as unknown as { spacing?: number[] } | undefined)?.spacing?.[0]
+  const plano = core.metaData.get('imagePlaneModule', corte) as { columnPixelSpacing?: number | null } | undefined
+  const agora = plano?.columnPixelSpacing || 1 // sem escala, o motor usa 1
+  if (guardado === undefined || Math.abs(guardado - agora) < 1e-6) return
+  soltarImagem3d(volumeId)
+  try { core.cache.removeVolumeLoadObject(volumeId) } catch { /* ja saiu */ }
+}
+
 /** espera o navegador desenhar (o cornerstone desenha no proximo quadro) */
 function doisQuadros(): Promise<void> {
   return new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok())))
@@ -308,6 +319,7 @@ export class Cena {
     this.estadoVolume = { ...this.estadoVolume, nativo, semEscalaFisica: !temPixelSpacing(ids[0]), calibracao, escalaConfirmada: confirmada, pixelArquivoMm }
     anotarPasso(`Estacao aberta, ${ids.length} cortes`)
     this.volumeId = `cornerstoneStreamingImageVolume:radix-${serie}`
+    esquecerSeMudouDeEscala(this.volumeId, ids[0])
     const volume = await core.volumeLoader.createAndCacheVolume(this.volumeId, { imageIds: ids })
     if (this.fechada) return
     // as linhas e as colunas da imagem, no espaco do exame (ver quadroDosCortes)

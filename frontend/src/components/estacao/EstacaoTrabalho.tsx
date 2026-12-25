@@ -691,6 +691,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   }, [estudo, recarregarSeries])
 
   // ---------------------------------------------------------------- motor
+  /** RDX-105: o que devolver a tela quando a cena nova abrir (ver reabrirNaEscalaNova) */
+  const aoReabrir = useRef<((c: Cena) => void) | null>(null)
   useEffect(() => {
     if (!serie) return
     let vivo = true
@@ -698,6 +700,9 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     // ou o React montar a tela duas vezes, nao mistura duas cenas)
     let minha: Cena | null = null
     let desligarMedidas = () => {}
+    const retomar = aoReabrir.current
+    aoReabrir.current = null
+    setCursor('') // o ponto sob o mouse era na escala de antes
     setVolume(null)
     setMedidas([])
     guardadas.trocarNomes({})
@@ -755,6 +760,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
         // troca de serie: a cena nova nasce com o corte fino; reaplica a
         // espessura e o modo que a tela mostra (antes ficavam so no botao)
         if (espessuraRef.current.mm) c.espessura(espessuraRef.current.mm, espessuraRef.current.modo)
+        retomar?.(c)
       } catch (e) {
         const semPermissao = (e as Error).message === 'sem-permissao'
         // RDX-132: com o desenho desligado no navegador, "tente de novo" nao ajudava ninguem
@@ -774,6 +780,21 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [estudo, serie, vezQueAbriu])
+
+  // RDX-105: a escala mudou. O volume e montado de novo aqui mesmo: recarregar a pagina
+  // tirava a pessoa da Estacao, porque quem a abriu pela pesquisa voltava para a lista
+  function reabrirNaEscalaNova() {
+    const cursor = cena.current?.posicaoNoExame()
+    aoReabrir.current = (c) => {
+      if (cursor) c.irParaPosicao(cursor)
+      c.escolherFerramenta(ferramenta)
+      if (!linhasVisiveis) c.mostrarLinhas(false)
+      if (invertido) c.inverter(true)
+      if (nitidez) c.nitidez(nitidez)
+      if (suavizacao !== 1) c.suavizar(suavizacao)
+    }
+    setVezQueAbriu((n) => n + 1)
+  }
 
   // RDX-103: o navegador nao deixou abrir a imagem (o Chrome libera em uns 2 minutos):
   // reabre sozinha quando der. Se a placa parou com o exame em uso, nao: reabrir repete a
@@ -2554,6 +2575,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               mmEmUso={volume?.espacamento?.[0] ?? null}
               semEscalaFisica={volume?.semEscalaFisica}
               medidas={medidas}
+              aoMudar={reabrirNaEscalaNova}
             />
             <p className="text-[11px] leading-snug text-slate-500">{t('medidasEducacional')}</p>
             <div className="grid grid-cols-2 gap-1.5">
