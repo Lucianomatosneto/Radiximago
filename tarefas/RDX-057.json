@@ -5,13 +5,13 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "a tomografia sem escala abre e as medidas aparecem como nao calibradas, com teste"
   ],
   "responsavel": "Rodada Radix 2026-12-25 06h",
-  "reservada_em": "2026-12-25T15:17:07+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 727,
@@ -57,6 +57,11 @@
       "quando": "2026-12-25T15:17:07+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_desenvolvimento: PR 727 reprovado: area em mm2 sem marca e escala conferida com fator 1"
+    },
+    {
+      "quando": "2026-12-25T15:25:28+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_testes: corrigido em aeb5e4cc; falta suite completa e nova revisao do PR 727"
     }
   ]
 }
