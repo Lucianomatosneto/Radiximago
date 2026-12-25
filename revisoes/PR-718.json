@@ -47,5 +47,28 @@
       "MENOR: foco voltava ao campo ao passar o corte"
     ],
     "quando": "2026-12-25T04:57:18+00:00"
+  },
+  {
+    "pr": 718,
+    "sha": "10bf991ee466a2d18e077395595287eb6235c1fa",
+    "autor": "Rodada Radix 2026-12-24 21h",
+    "revisor": "Agente revisor separado (PR 718)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Atendidos nos quadros e na radiografia; na tela antiga da tomografia ainda da para pintar no meio da troca.",
+      "arquitetura": "A trava esta em quem escolhe, e nao em quem pinta.",
+      "seguranca": "Permissoes sem mudanca.",
+      "desempenho": "Um pedido so.",
+      "qualidade": "Bloqueio claro nos 4 idiomas; engano pequeno em criar.",
+      "testes": "Cobrem os quadros; nenhum cobre a tela antiga.",
+      "regressoes": "93 testes da tela e 82 do servidor passaram; risco na tela antiga e na curadoria."
+    },
+    "achados": [
+      "ALTO: na tela antiga, passar o corte durante a troca escolhe uma estrutura sozinho e libera a pintura: traco na estrutura errada, ou estrutura partida em duas. Correcao indicada: recusar em podePintar",
+      "MENOR: escolher outra estrutura pode fechar o campo e apagar o texto",
+      "MENOR: janelas estreitas com cor, semente em 3D e criar a caminho",
+      "MENOR: pedido sem prazo trava a pintura se a internet ficar muda"
+    ],
+    "quando": "2026-12-25T05:05:44+00:00"
   }
 ]
