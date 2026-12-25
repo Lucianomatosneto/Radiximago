@@ -1,0 +1,27 @@
+{
+  "id": "RDX-146",
+  "titulo": "Selo do salvamento e letras: ajustes menores da revisao do PR 725",
+  "descricao": "(1) Cancelar a previa da semente em 3D depois de uma falha deixa 'Nao foi salvo' ate a proxima gravacao. (2) Propagar grava fora da fila e nao conta para o selo. (3) Sem teste: 'Desfazer' que desiste antes de enviar, avisos no alto na Pintura separada e zoomPintura. (4) Em quadro baixo, o fundo da letra de baixo tapa parte da barra de escala. (5) Semente em 3D com um so ponto dentro sempre avisa 'cortada', mesmo que tenha vazado.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "os cinco casos corrigidos ou justificados, com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-25T14:22:19+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
