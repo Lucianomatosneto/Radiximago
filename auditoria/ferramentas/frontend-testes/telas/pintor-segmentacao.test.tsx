@@ -497,7 +497,11 @@ describe('ferramentas de pintura', () => {
     await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
     const camada = document.querySelector('[data-pintura]') as HTMLElement
     fireEvent.pointerEnter(camada)
-    tecla('g') // ferramenta de sementes (onde fica o botão Propagar)
+    // RDX-087: o botao aparecia so com a ferramenta Sementes
+    for (const f of ['Pontos', 'Inteligente', 'Pincel', 'Varinha', 'Laço', 'Sementes']) {
+      await usuario.click(ferramenta(f))
+      expect(screen.getAllByRole('button', { name: /Propagar/ }), f).toHaveLength(1)
+    }
     await usuario.click(screen.getByRole('button', { name: /Propagar/ }))
     expect(screen.getByText(/Selecione a estrutura que você quer propagar/)).toBeTruthy()
   })
@@ -1414,6 +1418,49 @@ describe('nos quadros da Estação', () => {
       expect(await screen.findByText(/^“Dente” gravada em 10 cortes/)).toBeTruthy()
       expect(previa('axial')).toBeNull()
       expect(screen.getByRole('button', { name: /Dentro \(0\)/ })).toBeTruthy()
+    })
+
+    // RDX-137: o selo ficava na hora do ultimo traco de pincel
+    it('o selo mostra a falha da semente e, depois, a hora em que ela gravou', async () => {
+      const respostas = { lote: 200 }
+      await marcarESementes({
+        'POST /segmentacoes-pessoais/ficha/1/lote': (p) => (respostas.lote === 200 ? (aceita as (q: typeof p) => object)(p) : { status: respostas.lote, corpo: { detail: 'Limite.' } }) as never,
+      })
+      const selo = () => screen.queryByRole('group', { name: 'Estado do salvamento' })?.textContent ?? ''
+      const agora = vi.spyOn(Date, 'now')
+      const as = (h: number, m: number) => agora.mockReturnValue(new Date(2030, 0, 1, h, m).getTime())
+      try {
+        expect(selo()).toBe('')
+        as(20, 0)
+        clicarEm('Crescer em 3D')
+        await screen.findByText(/^Prévia de/)
+        respostas.lote = 422
+        clicarEm('Aceitar')
+        await waitFor(() => expect(selo()).toBe('Não foi salvo.')) // sem "Tentar de novo": a semente tem os proprios botoes
+        respostas.lote = 200
+        as(20, 5)
+        await waitFor(() => expect((screen.getByRole('button', { name: 'Aceitar' }) as HTMLButtonElement).disabled).toBe(false))
+        clicarEm('Aceitar')
+        await waitFor(() => expect(selo()).toMatch(/20:05$/))
+      } finally {
+        agora.mockRestore()
+      }
+    })
+
+    it.each([['dá certo: o selo vai para a hora dele', { corpo: {} }, /21:30$/], ['é recusado: a pintura continua lá, e o selo não muda', { status: 409, corpo: { detail: 'Mudou.' } }, /^Salvo às (?!21:30)/]] as [string, Rota, RegExp][])('"Desfazer" %s', async (_o, resposta, esperado) => {
+      await marcarESementes({ 'POST /segmentacoes-pessoais/ficha/1/lote/desfazer': resposta })
+      clicarEm('Crescer em 3D')
+      await screen.findByText(/^Prévia de/)
+      clicarEm('Aceitar')
+      const desfazer = await screen.findByRole('button', { name: /^Desfazer “Dente”/ })
+      const agora = vi.spyOn(Date, 'now').mockReturnValue(new Date(2040, 0, 1, 21, 30).getTime())
+      try {
+        fireEvent.click(desfazer)
+        await waitFor(() => expect(screen.queryByRole('button', { name: /^Desfazer “Dente”/ })).toBeNull())
+        await waitFor(() => expect(screen.getByRole('group', { name: 'Estado do salvamento' }).textContent).toMatch(esperado))
+      } finally {
+        agora.mockRestore()
+      }
     })
 
     it('desfazer devolve ao servidor o que ele disse que havia; se mudou depois, avisa e não insiste', async () => {

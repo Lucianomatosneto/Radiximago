@@ -490,8 +490,15 @@ export const conferirExameDeNovo = () => ouvintesMudouNoServidor.forEach((f) => 
  *  o envio dele levaria o corte de antes. */
 export const temPinturaACaminho = (d: Pick<DonoPintura, 'ficha' | 'camada'>) =>
   seguradas > 0 || [...[...fila.values()].map((i) => i.dados), ...[...porCriar.values()].map((p) => p.lugar)].some((l) => l.ficha === d.ficha && l.camada === d.camada)
-/** RDX-042: varios cortes mudaram no servidor de uma vez: os quadros releem o exame */
-export function avisarLoteGravado() {
+type Ficha = Pick<DonoPintura, 'ficha' | 'camada'>
+const chaveDoLote = (d: Ficha) => `${d.ficha}|${d.camada}`
+/** a ultima gravacao de varios cortes de cada ficha, nesta pagina: a hora do selo "Salvo as" (RDX-137) */
+const lotes = new Map<string, { em: number; certo: boolean }>()
+export const gravacaoDoLote = (d: Ficha) => lotes.get(chaveDoLote(d)) ?? null
+/** RDX-042: varios cortes mudaram no servidor de uma vez: os quadros releem o exame.
+ *  `certo` = false: falhou, ou a resposta se perdeu (e pode ter entrado); null: nada mudou */
+export function avisarLoteGravado(d: Ficha, certo: boolean | null) {
+  if (certo !== null) lotes.set(chaveDoLote(d), { em: Date.now(), certo })
   criadas += 1
   mudou()
   conferirExameDeNovo()
@@ -548,6 +555,7 @@ export function esquecerPendentesDaMemoria() {
   porCriar.clear()
   terminadas.clear()
   semEspaco.clear()
+  lotes.clear()
   seguradas = 0
   if (marcada !== null) clearTimeout(marcada)
   marcada = null

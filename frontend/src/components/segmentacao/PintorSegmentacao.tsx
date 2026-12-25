@@ -22,7 +22,7 @@ import {
   type TipoEstrutura,
 } from '../../lib/segmentacoes'
 import {
-  conferirExameDeNovo, conferirPendentes, contadorDeCriadas, criacaoFalhando, criarComTraco, desenhoRecusado, esquecerRecusado, contadorDeSalvas, criandoEstrutura, criarComAviso, descartarGuardada, descartarPintura, estadoDaPintura, ouvirCriacao, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, pintorAberto, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, ultimaConfirmada, ultimoSalvamento, vaiTentarSozinho,
+  conferirExameDeNovo, conferirPendentes, contadorDeCriadas, criacaoFalhando, criarComTraco, desenhoRecusado, esquecerRecusado, contadorDeSalvas, criandoEstrutura, criarComAviso, descartarGuardada, descartarPintura, estadoDaPintura, ouvirCriacao, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, pintorAberto, gravacaoDoLote, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, ultimaConfirmada, ultimoSalvamento, vaiTentarSozinho,
   type DonoPintura, type LugarDaPintura, type PinturaGuardada,
 } from '../../lib/pinturaPendente'
 import { obterSessaoAtual } from '../../lib/sessao'
@@ -901,7 +901,13 @@ function PintorSegmentacaoImpl({
   const doExame = [...segs, ...todasTc].map((s) => ({ ...dono.current, id: s.id }))
   const estados = doExame.map(estadoDaPintura)
   const criacaoFalhou = nasceNoTraco ? criacaoFalhando(aqui) : null
-  const salvamento = criacaoFalhou ? 'erro' : nasceNoTraco && criando ? 'salvando' : (['erro', 'salvando', 'salvo'] as const).find((e) => estados.includes(e))
+  // a semente em 3D grava muitos cortes de uma vez (RDX-137): vale o que aconteceu por ultimo, o lote ou um traco
+  const salvoEm = ultimoSalvamento(doExame)
+  const lote = [gravacaoDoLote(dono.current)].find((l) => l && l.em > (salvoEm?.getTime() ?? 0))
+  const estadoDosTracos = criacaoFalhou ? 'erro' : nasceNoTraco && criando ? 'salvando' : (['erro', 'salvando'] as const).find((e) => estados.includes(e))
+  const salvamento = estadoDosTracos ?? (lote ? (lote.certo ? 'salvo' : 'erro') : estados.includes('salvo') ? 'salvo' : undefined)
+  // nos quadros da Estacao, o alto e da letra de orientacao e dos botoes (RDX-138)
+  const lugarDoAviso = quadro ? 'bottom-9' : 'top-3'
 
   // a confirmacao pode vir de uma tentativa automatica, sem ninguem esperando por ela
   const confirmacoes = contadorDeSalvas() + (nasceNoTraco ? contadorDeCriadas() : 0) // nascendo no traco, a criacao ja leva pintura
@@ -1816,17 +1822,17 @@ function PintorSegmentacaoImpl({
           </div>
         )}
         {carregando && !criando && src && !quadro && (
-          <p className="pointer-events-none absolute inset-x-0 top-3 z-10 mx-auto w-fit rounded-full bg-black/70 px-3 py-1 text-xs text-white">
+          <p className={`pointer-events-none absolute inset-x-0 ${lugarDoAviso} z-10 mx-auto w-fit rounded-full bg-black/70 px-3 py-1 text-xs text-white`}>
             {t('carregando')}
           </p>
         )}
         {criando && !quadro && (
-          <p role="status" className="pointer-events-none absolute inset-x-0 top-3 z-10 mx-auto w-fit rounded-full bg-sky-700 px-3 py-1 text-xs font-semibold text-white">
+          <p role="status" className={`pointer-events-none absolute inset-x-0 ${lugarDoAviso} z-10 mx-auto w-fit rounded-full bg-sky-700 px-3 py-1 text-xs font-semibold text-white`}>
             {t('criandoEstrutura')}
           </p>
         )}
         {crescendo && (
-          <div role="status" className="absolute inset-x-0 top-3 z-10 mx-auto flex w-fit items-center gap-2 rounded-full bg-sky-700 px-3 py-1 text-xs font-semibold text-white">
+          <div role="status" className={`absolute inset-x-0 ${lugarDoAviso} z-10 mx-auto flex w-fit items-center gap-2 rounded-full bg-sky-700 px-3 py-1 text-xs font-semibold text-white`}>
             {t('sementes.processando')}
             <button type="button" onClick={() => cancelarSementes.current?.()} className="underline">{t('sementes.cancelar')}</button>
           </div>
@@ -1834,19 +1840,20 @@ function PintorSegmentacaoImpl({
         {salvamento && noComando && (
           <div role="group" aria-label={t('salvamento.titulo')} aria-live="polite" className={`absolute ${quadro ? 'bottom-2 left-2' : 'right-2 top-2'} z-10 flex items-center gap-2 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${COR_DO_SALVAMENTO[salvamento]}`}>
             <span>
-              {salvamento === 'salvo' ? t('salvamento.salvoAs', { hora: ultimoSalvamento(doExame) ?? new Date() })
+              {salvamento === 'salvo' ? t('salvamento.salvoAs', { hora: (lote ? new Date(lote.em) : salvoEm) ?? new Date() })
                 : t(salvamento === 'erro' && (criacaoFalhou ? criacaoFalhou === 'insistindo' : vaiTentarSozinho(doExame)) ? 'salvamento.insistindo' : `salvamento.${salvamento}`)}
             </span>
-            {salvamento === 'erro' && <button type="button" onClick={() => void tentarDeNovo(true)} className="underline">{t('pendente.tentar')}</button>}
+            {/* a falha do lote tem os proprios botoes, no painel */}
+            {estadoDosTracos === 'erro' && <button type="button" onClick={() => void tentarDeNovo(true)} className="underline">{t('pendente.tentar')}</button>}
           </div>
         )}
         {!ativo && !carregando && !criando && src && noComando && !medindo && (
-          <p className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full bg-black/70 px-3 py-1 text-xs text-white">
+          <p className={`pointer-events-none absolute inset-x-0 ${lugarDoAviso} mx-auto w-fit rounded-full bg-black/70 px-3 py-1 text-xs text-white`}>
             {t((quadro ? gruposTc : segs).length > 0 ? 'escolhaParaPintar' : 'crieParaPintar')}
           </p>
         )}
         {aviso && (
-          <p role="status" className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit max-w-[80%] rounded-full bg-amber-500/90 px-3 py-1 text-xs font-semibold text-black">
+          <p role="status" className={`pointer-events-none absolute inset-x-0 ${lugarDoAviso} mx-auto w-fit max-w-[80%] rounded-full bg-amber-500/90 px-3 py-1 text-xs font-semibold text-black`}>
             {aviso}
           </p>
         )}
@@ -2009,21 +2016,22 @@ function PintorSegmentacaoImpl({
                   {t('sementes.limpar')}
                 </button>
               </div>
-              {/* P2-08 (22/12/2026): leva a estrutura ativa aos cortes vizinhos */}
-              {planoTc && (
-                <button
-                  type="button"
-                  onClick={() => void propagarVizinhos(2)}
-                  // N2-05: clicável mesmo sem estrutura ativa, para o clique
-                  // poder explicar (propagarVizinhos avisa 'faltaEstrutura').
-                  disabled={propagando || crescendo}
-                  title={t('propagar.dica')}
-                  className={`${chip(false)} w-full disabled:opacity-40`}
-                >
-                  {propagando ? t('propagar.propagando') : t('propagar.botao')}
-                </button>
-              )}
             </div>
+          )}
+          {/* P2-08 (22/12/2026): leva a estrutura ativa aos cortes vizinhos, com
+              qualquer ferramenta de pintura (RDX-087) */}
+          {planoTc && !no3d && (
+            <button
+              type="button"
+              onClick={() => void propagarVizinhos(2)}
+              // N2-05: clicável mesmo sem estrutura ativa, para o clique
+              // poder explicar (propagarVizinhos avisa 'faltaEstrutura').
+              disabled={propagando || crescendo || quadro?.sementes3d?.gravando}
+              title={t('propagar.dica')}
+              className={`${chip(false)} w-full disabled:opacity-40`}
+            >
+              {propagando ? t('propagar.propagando') : t('propagar.botao')}
+            </button>
           )}
           {usaPincel && (
             <label className="block text-slate-500">

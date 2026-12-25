@@ -48,4 +48,16 @@ describe('MedidasTomografia: trocar de ferramenta limpa os pontos pendentes (P2-
     expect(pontosPendentes()).toBe(0) // sem pendência
     cleanup()
   })
+
+  it('RDX-087: com a imagem ampliada, o texto e as pontas ficam do mesmo tamanho na tela, presos ao mesmo ponto', () => {
+    const medidas = [{ id: 'a', tipo: 'regua' as const, pontos: [{ x: 0.2, y: 0.4 }, { x: 0.6, y: 0.4 }], valor: 12 }]
+    const { container, getByText, rerender } = render(<MedidasTomografia modo={null} tamanho={tamanho} medidas={medidas} onNova={vi.fn()} rotulo={rotulo} />)
+    const estilo = () => getByText(rotulo(medidas[0])).style
+    const raio = () => Number(container.querySelector('circle')!.getAttribute('r'))
+    const antes = raio()
+    expect(estilo().transform).toBe('translateY(-100%) scale(1)')
+    rerender(<MedidasTomografia modo={null} tamanho={tamanho} medidas={medidas} onNova={vi.fn()} rotulo={rotulo} zoom={4} />)
+    expect(estilo()).toMatchObject({ transform: 'translateY(-100%) scale(0.25)', transformOrigin: 'left bottom', left: '40%', top: '40%' })
+    expect(raio()).toBeCloseTo(antes / 4)
+  })
 })

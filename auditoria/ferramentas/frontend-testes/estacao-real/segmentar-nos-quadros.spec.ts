@@ -82,17 +82,43 @@ test('RDX-098 e RDX-102: nada cobre as letras de orientação, em nenhum layout;
         await page.keyboard.press(layout)
         await page.waitForTimeout(500)
         const cruzam = await page.evaluate(() => Array.from(document.querySelectorAll('[data-plano]')).flatMap((q) => {
-          const caixas = Array.from(q.querySelectorAll('[role="toolbar"], [data-letra], [data-cine], [data-barra-cortes]')).map((e) => ({ e, r: e.getBoundingClientRect() })).filter((c) => c.r.width > 0)
+          const caixas = Array.from(q.querySelectorAll('[role="toolbar"], [data-letra], [data-nome-do-plano], [data-cine], [data-barra-cortes]')).map((e) => ({ e, r: e.getBoundingClientRect() })).filter((c) => c.r.width > 0)
           const nome = (e: Element) => e.getAttribute('data-letra') ?? e.getAttribute('role') ?? e.tagName
           return caixas.flatMap((a, i) => caixas.slice(i + 1).filter((b) => a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom && b.r.top < a.r.bottom)
             .map((b) => `${q.getAttribute('data-plano')}: ${nome(a.e)} x ${nome(b.e)}`))
         }))
         expect(cruzam, `${width} x ${height}, layout ${layout}, nova tela ${nova}`).toEqual([])
+        // RDX-133 e RDX-138: nos quadros a vista, as 4 letras estao na frente de tudo, inclusive das linhas
+        const atras = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>('[data-plano]:not([data-plano="tresD"]) [data-letra]')).filter((e) => e.getBoundingClientRect().width > 0).filter((e) => {
+          const r = e.getBoundingClientRect()
+          e.style.pointerEvents = 'auto'
+          const naFrente = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+          e.style.pointerEvents = ''
+          return naFrente !== e
+        }).map((e) => `${e.closest('[data-plano]')!.getAttribute('data-plano')} ${e.dataset.letra}`))
+        expect(atras, `${width} x ${height}, layout ${layout}, nova tela ${nova}`).toEqual([])
       }
       if (width === 1280 && !nova) { await page.keyboard.press('2'); await page.waitForTimeout(500); await foto(page, 'rdx-102-letras') }
       if (nova) await page.getByRole('button', { name: 'Nova tela' }).click()
     }
   }
+})
+
+test('RDX-138: um quadro ampliado, com cada plano no lugar: os outros mostram as letras, sem o texto de informações; e abrir não avisa nada no console', async ({ page }) => {
+  const avisos: string[] = []
+  page.on('console', (m) => { if (/not registered with this toolGroup/.test(m.text())) avisos.push(m.text()) })
+  await abrir(page)
+  for (const p of ['axial', 'sagital', 'coronal'] as const) {
+    await quadro(page, p).getByRole('button', { name: /^Ampliar/ }).click()
+    await page.waitForTimeout(800)
+    for (const outro of (['axial', 'sagital', 'coronal'] as const).filter((q) => q !== p)) {
+      await expect(quadro(page, outro).locator('[data-letra]')).toHaveCount(4)
+      await expect(quadro(page, outro).getByText(/^Corte \d+/)).toHaveCount(0)
+    }
+    await foto(page, `rdx-138-${p}`)
+    await quadro(page, p).getByRole('button', { name: 'Voltar ao layout' }).click()
+  }
+  expect(avisos).toEqual([])
 })
 
 test('RDX-040: pintar nos três planos, sem sair dos quadros, com o mesmo corte, zoom e janela', async ({ page }) => {
@@ -105,6 +131,14 @@ test('RDX-040: pintar nos três planos, sem sair dos quadros, com o mesmo corte,
   await page.locator('[data-modo="segmentar"]').click()
   for (const p of ['axial', 'sagital', 'coronal'] as const) await pronto(page, p, CORTE_DA_ESFERA)
   await expect(page.getByRole('button', { name: 'Voltar ao 3D' })).toHaveCount(0) // nao e outra tela
+  // RDX-138: o convite para escolher a estrutura nao cobre letra nem botao
+  const convite = page.getByText(/^(Crie|Escolha) .*estrutura/).first()
+  await expect(convite).toBeVisible()
+  expect(await convite.evaluate((c) => {
+    const a = c.getBoundingClientRect()
+    return Array.from(c.closest('main')!.querySelectorAll('[role="toolbar"], [data-letra], [data-cine], [data-barra-cortes]')).filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom }).length
+  })).toBe(0)
+  await foto(page, 'rdx-138-convite')
   await page.getByRole('button', { name: /^\+ Criar/ }).click()
   await page.getByRole('slider', { name: /Tamanho do pincel/ }).fill('14')
   expect(guardadas).toHaveLength(0) // nenhuma estrutura vazia vai para o servidor
