@@ -1,0 +1,27 @@
+{
+  "id": "RDX-141",
+  "titulo": "Pintura: travamento mutuo no banco entre gravacoes ao mesmo tempo",
+  "descricao": "Achado da revisao do PR 716, anterior a ele. O lote de sementes e o reenvio de traco (versao_esperada) travam as linhas e depois a auditoria; o PATCH comum trava a auditoria e depois as linhas. Em ensaio forcado, 5 de 30 faixas e 8 de 300 PATCH contra o lote deram erro 500. O banco desfaz o pedido inteiro e a tela tenta o traco de novo sozinha: nao ha perda, mas aparece erro. Corrigir todas as rotas de pintura na mesma ordem (linhas, depois auditoria); mudar so uma piora.",
+  "prioridade": "P2",
+  "categoria": "backend",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "ensaio com tracos, lote, reenvio e faixa ao mesmo tempo, sem erro 500 e sem perda"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-25T02:32:57+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
