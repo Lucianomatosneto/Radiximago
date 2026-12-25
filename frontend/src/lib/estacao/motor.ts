@@ -140,10 +140,17 @@ type JanelaDesenho = { getOpenGLRenderWindow?: () => JanelaDaPlaca | undefined }
 // as mesmas opcoes da biblioteca (vtk.js): se o motor ainda nao desenhou, este pedido cria a area dele
 const OPCOES_DA_AREA: WebGLContextAttributes = { preserveDrawingBuffer: false, depth: true, alpha: true, powerPreference: 'high-performance' }
 // a lista das areas fica no motor de dentro (campo interno: a bancada confere que ela existe)
-function areasDoMotor(motor: object): (WebGL2RenderingContext | null | undefined)[] {
+function telasDoMotor(motor: object): (HTMLCanvasElement | undefined)[] {
   const interno = (motor as { _implementation?: { contextPool?: { getAllContexts?: () => JanelaDesenho[] } } })._implementation
-  return (interno?.contextPool?.getAllContexts?.() ?? []).map((j) => j.getOpenGLRenderWindow?.()?.getCanvas?.()?.getContext('webgl2', OPCOES_DA_AREA) as WebGL2RenderingContext | null | undefined)
+  return (interno?.contextPool?.getAllContexts?.() ?? []).map((j) => j.getOpenGLRenderWindow?.()?.getCanvas?.())
 }
+const areasDoMotor = (motor: object) => telasDoMotor(motor).map((t) => t?.getContext('webgl2', OPCOES_DA_AREA) as WebGL2RenderingContext | null | undefined)
+/**
+ * Motores cuja placa ja parou alguma vez (RDX-131). O navegador costuma devolver a area
+ * cerca de 1 s depois, e ela volta a parecer boa, mas vazia: os programas e as imagens que
+ * o motor pos nela nao existem mais, e tudo o que ele desenhar sai preto.
+ */
+const caidos = new WeakSet<object>()
 
 /**
  * O navegador nao deu area de desenho a este motor, ou ja a tomou de volta? (RDX-103)
@@ -151,7 +158,7 @@ function areasDoMotor(motor: object): (WebGL2RenderingContext | null | undefined
  * biblioteca de imagens guarda o proprio prazo, que vale tambem para as outras abas
  * (`isWebGLBlocked`). Nenhum dos dois acusa nada: os quadros ficam pretos.
  */
-export const semAreaDeDesenho = (motor: object) => core.isWebGLBlocked() || areasDoMotor(motor).some((gl) => !gl || gl.isContextLost?.())
+export const semAreaDeDesenho = (motor: object) => core.isWebGLBlocked() || caidos.has(motor) || areasDoMotor(motor).some((gl) => !gl || gl.isContextLost?.())
 
 /**
  * Pede um desenho do quadro e diz quanto a placa de video levou, em ms (RDX-111).
@@ -213,26 +220,31 @@ const guardados: { motor: Motor; uso: UsoDoMotor }[] = []
 /** uma grade com muitas imagens abre muitos motores, e o navegador so aceita 16 areas na pagina */
 export const MAXIMO_DE_GUARDADOS = 4
 let motoresCriados = 0
+const emUso = new WeakSet<object>()
 
 export function pedirMotor(uso: UsoDoMotor): Motor {
   for (let i = guardados.length - 1; i >= 0; i -= 1) {
     if (guardados[i].uso !== uso) continue
     const [{ motor }] = guardados.splice(i, 1)
-    if (!semAreaDeDesenho(motor)) return motor
+    if (!semAreaDeDesenho(motor)) { emUso.add(motor); return motor }
     destruirMotor(motor) // a placa parou enquanto ele esperava
   }
   motoresCriados += 1
-  return new core.RenderingEngine(`radix-${uso}-${motoresCriados}`)
+  const novo = new core.RenderingEngine(`radix-${uso}-${motoresCriados}`)
+  telasDoMotor(novo).forEach((t) => t?.addEventListener('webglcontextlost', () => caidos.add(novo)))
+  emUso.add(novo)
+  return novo
 }
 
 /**
  * Esvazia o motor e o guarda. A imagem 3D do exame (`volumeId`) sai da placa: ela e
  * montada de novo ao reabrir; os cortes ja baixados continuam na memoria.
- * Motor cuja placa parou nao serve mais: e destruido. `terminar`: o que ainda esta mexendo
+ * Motor cuja placa parou, mesmo que ela ja tenha voltado, nao serve mais: e destruido. `terminar`: o que ainda esta mexendo
  * nos quadros dele. Eles tem o mesmo nome em toda Cena, e um volume que chegasse tarde
  * entraria nos quadros da proxima; por isso o motor so fica disponivel depois.
  */
 export function devolverMotor(motor: Motor, uso: UsoDoMotor, { volumeId, terminar }: { volumeId?: string; terminar?: Promise<unknown> | null } = {}) {
+  if (!emUso.delete(motor)) return // ja devolvido
   let vazio = false
   try {
     if (!semAreaDeDesenho(motor)) {
@@ -253,8 +265,8 @@ export function devolverMotor(motor: Motor, uso: UsoDoMotor, { volumeId, termina
 /**
  * Solta da placa o que era de um quadro: as tabelas de cor e de transparencia. A
  * biblioteca nao as solta ao fechar o quadro (eram 12 por volta na Estacao), e antes elas
- * so sumiam porque a area inteira era derrubada. Fica, por quadro, uma textura de
- * 32 x 32 pontos que ela nao deixa alcancar (uns 4 KB).
+ * so sumiam porque a area inteira era derrubada. Fica, por quadro, o
+ * que ela nao deixa alcancar: duas texturas de ate 4 KB, um buffer e um VAO.
  */
 function soltarQuadro(motor: Motor, id: string) {
   try {

@@ -26,8 +26,11 @@ const falso = vi.hoisted(() => {
       destruido = false
       derrubada = 0
       constructor(public id: string) {}
-      gl = { canvas: new EventTarget(), isContextLost: () => this.perdida, getExtension: () => ({ loseContext: () => { this.derrubada += 1 } }) }
-      _implementation = { contextPool: { getAllContexts: () => [{ getOpenGLRenderWindow: () => ({ getCanvas: () => ({ getContext: () => this.gl }) }) }] } }
+      tela = new EventTarget()
+      /** a placa cai e, 1 s depois, o navegador devolve a area: isContextLost() volta a dizer que esta tudo bem */
+      cairEVoltar() { this.perdida = true; this.tela.dispatchEvent(new Event('webglcontextlost')); this.perdida = false }
+      gl = { canvas: this.tela, isContextLost: () => this.perdida, getExtension: () => ({ loseContext: () => { this.derrubada += 1 } }) }
+      _implementation = { contextPool: { getAllContexts: () => [{ getOpenGLRenderWindow: () => ({ getCanvas: () => Object.assign(this.tela, { getContext: () => this.gl }) }) }] } }
       getViewports() { return this.quadros.map((id) => ({ id })) }
       disableElement(id: string) { this.quadros = this.quadros.filter((q) => q !== id) }
       destroy() { this.destruido = true }
@@ -135,6 +138,26 @@ it('RDX-131: motor cuja placa parou não volta: nem devolvido, nem esperando', (
   expect(novo).not.toBe(b)
   expect(b.destruido).toBe(true)
   expect(a.derrubada + b.derrubada).toBe(0) // ja estavam perdidas
+})
+it('RDX-131: a placa caiu e o navegador devolveu a área: o motor não serve mais, esteja em uso ou guardado', () => {
+  const [a, b] = [pedir(), pedir()]
+  a.cairEVoltar()
+  expect(semAreaDeDesenho(a)).toBe(true)
+  devolver(a)
+  expect(a.destruido).toBe(true)
+  devolver(b)
+  b.cairEVoltar()
+  const novo = pedir()
+  expect(novo).not.toBe(b)
+  expect(b.destruido).toBe(true)
+  expect([a.derrubada, b.derrubada]).toEqual([1, 1]) // a area devolvida nao fica presa
+})
+it('RDX-131: devolver duas vezes não entrega o mesmo motor a duas telas', () => {
+  const a = pedir()
+  devolver(a)
+  devolver(a)
+  expect(pedir()).toBe(a)
+  expect(pedir()).not.toBe(a)
 })
 it('RDX-131: com um volume ainda sendo posto nos quadros, o motor só volta a ser usado depois', async () => {
   const a = pedir()

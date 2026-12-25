@@ -45,7 +45,7 @@ const contarPlaca = (page: Page) =>
     }
     trocar('texStorage3D', (gl, [, , , l, a, p]) => volume(gl, l, a, p))
     trocar('texImage3D', (gl, [, , , l, a, p]) => volume(gl, l, a, p))
-    Object.assign(window, { contaDaPlaca: () => {
+    Object.assign(window, { areasDaPlaca: areas, contaDaPlaca: () => {
       const vivas = [...texturas.values()].filter((t) => !t.gl.isContextLost())
       return {
         ...conta, criadas: areas.filter(deVerdade).length, vivas: areas.filter((gl) => deVerdade(gl) && !gl.isContextLost()).length,
@@ -62,14 +62,18 @@ const temImagem = async (page: Page, vez: number) => {
     await expect.poll(() => pontosClaros(page, p), { timeout: 60_000, message: `${p} preto na vez ${vez}` }).toBeGreaterThan(300)
 }
 
-test('10 reaberturas entre a Estação e o Visualizador: as mesmas áreas de desenho, nenhuma derrubada, sem acumular memória', async ({ page }) => {
-  test.setTimeout(600_000)
-  await contarPlaca(page)
+async function abrirVisualizador(page: Page) {
   await page.addInitScript(() => window.localStorage.setItem('radix-estacao-guia-visto', '1'))
   await page.route('**/search/101/series', (r) => responder(r, { series: [{ series_instance_uid: `${CALIBRADO}.1`, modalidade: 'CT', total_instancias: 80, descricao: 'Exame sintetico' }] }))
   await page.route('**/search/101/serie-info', (r) => responder(r, { eh_serie: true, total_cortes: 80, orthanc_reference_id: 55 }))
   await abrirImagemSalva(page, CALIBRADO, { tipo_radiografia: 'tomografia', orthanc_reference_id: 55, cortes: 80 })
   await page.locator('[data-celula="0"]').dblclick()
+}
+
+test('10 reaberturas entre a Estação e o Visualizador: as mesmas áreas de desenho, nenhuma derrubada, sem acumular memória', async ({ page }) => {
+  test.setTimeout(600_000)
+  await contarPlaca(page)
+  await abrirVisualizador(page)
   const naEstacao: Conta[] = []
   const fora: Conta[] = []
   for (let vez = 1; vez <= 11; vez++) { // a 1a abre; as outras 10 reabrem
@@ -89,10 +93,58 @@ test('10 reaberturas entre a Estação e o Visualizador: as mesmas áreas de des
   expect(ultima.derrubadas - primeira.derrubadas, 'áreas derrubadas nas 10 voltas').toBe(0)
   expect(ultima.criadas - primeira.criadas, 'áreas pedidas ao navegador nas 10 voltas').toBe(0)
   expect(ultima.vivas).toBe(primeira.vivas)
-  // eram 32; sobra um ou outro, quando o 3D muda de detalhe num momento diferente
+  // eram uns 30; sobra um ou outro, quando o 3D muda de detalhe num momento diferente
   expect(ultima.programas - primeira.programas, 'programas compilados de novo').toBeLessThanOrEqual(4)
   expect(ultima.volumesMB).toBeLessThanOrEqual(primeira.volumesMB)
   expect(fora[10].volumesMB, 'o volume continuou na placa fora da Estação').toBeLessThan(0.1)
   // ficam 2 por quadro da Estacao, de ate 4 KB, que a biblioteca nao deixa soltar; as tabelas de cor saem
   expect((ultima.texturas - primeira.texturas) / 10, 'texturas que sobram por volta').toBeLessThan(10)
+})
+
+/** a placa cai e o navegador devolve a area cerca de 1 s depois, como faz quando so o processo da placa cai */
+const cairEVoltar = (page: Page) => page.evaluate(async () => {
+  const vivas = (window as unknown as { areasDaPlaca: WebGL2RenderingContext[] }).areasDaPlaca.filter((gl) => !gl.isContextLost())
+  const chaves = vivas.map((gl) => gl.getExtension('WEBGL_lose_context')!)
+  chaves.forEach((c) => c.loseContext())
+  await new Promise((ok) => setTimeout(ok, 1000))
+  chaves.forEach((c) => c.restoreContext())
+  await new Promise((ok) => setTimeout(ok, 500))
+  return vivas.length
+})
+/** pontos claros na imagem do visualizador 2D */
+const claros2d = (page: Page) => page.evaluate(() => Math.max(0, ...[...document.querySelectorAll<HTMLCanvasElement>('canvas.cornerstone-canvas')].filter((t) => t.width && t.height && t.offsetParent).map((t) => {
+  const { data } = t.getContext('2d')!.getImageData(0, 0, t.width, t.height)
+  let n = 0
+  for (let i = 0; i < data.length; i += 4) if (data[i] > 90) n += 1
+  return n
+})))
+
+test('a placa cai e a área volta: "Recarregar imagem", "Tentar de novo" e reabrir mostram a imagem', async ({ page }) => {
+  await contarPlaca(page)
+  await abrirVisualizador(page)
+  const barra = page.getByRole('slider', { name: /corte/i }).first()
+  // o corte 1 e quase vazio: vai ao da esfera (de novo, se o visualizador ainda estava montando)
+  const temEsfera = (quando: string) => expect(async () => { await barra.fill('0'); await barra.fill('40'); await page.waitForTimeout(400); expect(await claros2d(page), quando).toBeGreaterThan(300) }).toPass({ timeout: 20_000 })
+  await temEsfera('2D preto ao abrir')
+
+  // visualizador 2D aberto
+  expect(await cairEVoltar(page)).toBeGreaterThan(0)
+  await page.getByRole('button', { name: 'Tentar de novo' }).first().click()
+  await expect(page.getByRole('button', { name: 'Tentar de novo' })).toHaveCount(0)
+  await temEsfera('2D preto depois de Tentar de novo')
+
+  // Estacao aberta (o motor do visualizador esta guardado ou por baixo)
+  await page.locator('[data-abrir-estacao]').click()
+  await temImagem(page, 1)
+  await cairEVoltar(page)
+  await page.getByRole('button', { name: 'Recarregar imagem' }).click()
+  await temImagem(page, 2)
+
+  // Estacao fechada, com os motores guardados
+  await page.evaluate(() => (window as unknown as { next: { router: { push: (e: string) => void } } }).next.router.push('/sugestoes'))
+  await expect(page.locator('html[data-topbar][data-largura="limitada"] main')).toBeVisible({ timeout: 60_000 })
+  expect(await cairEVoltar(page), 'havia motor guardado').toBeGreaterThan(0)
+  await page.evaluate((e) => (window as unknown as { next: { router: { push: (e: string) => void } } }).next.router.push(e), `/estacao?estudo=${CALIBRADO}`)
+  await temImagem(page, 3)
+  await expect(page.getByRole('button', { name: 'Recarregar imagem' })).toHaveCount(0)
 })
