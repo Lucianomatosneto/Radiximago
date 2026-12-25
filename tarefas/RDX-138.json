@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "no layout de um quadro ampliado, com axial, sagital e coronal como principal, os quadros laterais mostram a imagem inteira e as letras, ou o texto de informacoes fica oculto neles",
@@ -16,7 +16,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 725,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -39,6 +39,11 @@
       "quando": "2026-12-25T15:16:51+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_testes: feito_junto_no_PR_725"
+    },
+    {
+      "quando": "2026-12-25T15:16:53+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_revisao: revisao_aprovada_em_1446f776"
     }
   ]
 }
