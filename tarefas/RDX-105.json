@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "a pessoa continua na Estacao, no mesmo corte, com os valores recalculados"
@@ -15,8 +15,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 719,
-  "evidencias": [],
-  "proxima_acao": "revisao separada e integracao",
+  "evidencias": [
+    "Motor real: salvar, conferir e desfazer na mesma pagina e nos mesmos cortes, com os valores na escala nova; 311 testes de tela (revisor); revisao aprovada em df1648d3; 7 verificacoes verdes. Nao verificado: exame de 400 cortes e servidor real"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-24T12:40:12+00:00",
@@ -42,6 +44,11 @@
       "quando": "2026-12-25T05:18:39+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "em_revisao: PR aberto; motor real e tela testados"
+    },
+    {
+      "quando": "2026-12-25T06:57:37+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "concluida: PR 719 integrado"
     }
   ]
 }
