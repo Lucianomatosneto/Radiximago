@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "bloqueada",
   "depende_de": [],
   "criterios": [
     "a correcao da RDX-135 cobre a 2a queda na mesma sessao do navegador: quando o navegador recusa a area de desenho, a recuperacao (sozinha ou pelo botao) nao cria um motor novo a cada clique; espera, tenta de novo com limite e, se nao der, orienta a recarregar a pagina ou reiniciar o navegador, com as medidas protegidas",
@@ -19,7 +19,7 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Parada por decisao do Luciano (25/12). So retomar quando nao houver nenhuma outra tarefa aberta que nao dependa dele; ate la, nao passar a planejada. Nao citar a tela preta nos avisos e relatorios para ele, a menos que ele pergunte. Tratar junto com a RDX-135.",
   "historico": [
     {
       "quando": "2026-12-25T19:03:06+00:00",
@@ -30,6 +30,11 @@
       "quando": "2026-12-25T19:03:08+00:00",
       "quem": "Acompanhamento com o Luciano 25/12",
       "o_que": "planejada: relatorio de teste do Luciano na v205 e texto do Copiar diagnostico, de 25/12; clara e com criterio. Tratar junto com a RDX-135, em desenvolvimento"
+    },
+    {
+      "quando": "2026-12-25T20:10:04+00:00",
+      "quem": "Acompanhamento com o Luciano 25/12",
+      "o_que": "bloqueada: Decisao do Luciano em 25/12/2026, por volta das 17h07, na conversa de acompanhamento, nas palavras dele: 'vamos deixar a correçoa da tela preta por ultimo, vamos fazer todos os itns qe estao na fila antes e depois deles fazeemos o da tela preta, so no final de todas as pendcias, pis acredito que seja do meu notebook, nao quero mais falar dessa tela preta'. Mesmo assunto da RDX-135: fica para o fim junto com ela."
     }
   ]
 }
