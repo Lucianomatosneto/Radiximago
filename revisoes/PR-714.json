@@ -23,5 +23,28 @@
       "MENOR: caminho exato da RDX-135 nao exercitado"
     ],
     "quando": "2026-12-25T00:34:42+00:00"
+  },
+  {
+    "pr": 714,
+    "sha": "2d98b95570f84134da9a1c82032a12b0e8285ca4",
+    "autor": "Rodada Radix 2026-12-24 21h",
+    "revisor": "Agente revisor separado (PR 714)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Em 10 voltas entre Estacao e Visualizador, 0 areas pedidas e 0 derrubadas (20 e 20 antes), sempre 2 vivas e com imagem nos 4 quadros. O teste no computador do Luciano continua pendente, e o README diz isso.",
+      "arquitetura": "Motores num lugar so (pedirMotor e devolverMotor); a correcao acrescenta dois registros fracos, 'caidos' e 'emUso'. Sem dependencia nova.",
+      "seguranca": "So telas, testes e README. Na 1a revisao, dois exames sinteticos alternados no mesmo motor deram planos identicos aos de uma pagina nova; ensaio nao repetido.",
+      "desempenho": "2 programas compilados de novo em 10 voltas (30 antes), volume fora da placa ao sair, 9 texturas de ate 4 KB sobrando por volta.",
+      "qualidade": "Erro 1 corrigido na causa: a primeira perda marca o motor, que passa a ser recusado mesmo com a area devolvida. Devolucao repetida ignorada.",
+      "testes": "122 de 122 testes rapidos, tsc sem erro e 8 ensaios de motor real. Com o motor.ts anterior falham os 2 testes rapidos novos e o ensaio real novo. Suite inteira nao rodada pelo revisor.",
+      "regressoes": "Ensaios A, B e C com queda real do processo da placa: a imagem voltou nos tres. Segunda queda seguida deixa a tela preta com o aviso visivel, igual ao codigo anterior."
+    },
+    "achados": [
+      "MENOR: o caminho exato da RDX-135 nao e exercitado por nenhum ensaio do PR",
+      "MENOR, ja existia: erro de pagina viewportsInfo ao recarregar a imagem (RDX-132)",
+      "LIMITE, ja existia: na 2a queda seguida o Chrome nao devolveu a area",
+      "Nao verificado: placa real e exame de 400 cortes"
+    ],
+    "quando": "2026-12-25T01:14:41+00:00"
   }
 ]
