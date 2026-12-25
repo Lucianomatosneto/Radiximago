@@ -50,5 +50,30 @@
       "7 Nao conferi as 7 verificacoes do GitHub: esta revisao nao as substitui."
     ],
     "quando": "2026-12-25T14:02:12+00:00"
+  },
+  {
+    "pr": 725,
+    "sha": "f4f9f785605e7773232caf225e597b0b0873cafc",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 725)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "RDX-137, 133, 138 e 087 atendidas. O caso do relatorio (traco pela fila as 19:55, semente as 20:00) agora tem teste e mostra 20:00; falha antes ou depois do envio aparece no selo. O contorno mantido entre cortes ja vinha da RDX-115: vi no codigo, nao testei.",
+      "arquitetura": "Mesclagem conferida: o ramo contem toda a redesign-ui atual, sem marca de conflito, e o que o PR acrescenta sobre ela e igual ao que acrescentava em 594757ae, salvo as tres mudancas anunciadas. O registro do selo segue em pinturaPendente.ts; nenhuma dependencia nova, nenhuma do OHIF.",
+      "seguranca": "So telas, testes e README: nenhuma rota, permissao ou segredo novo no diff contra redesign-ui. O registro do selo guarda so hora e resultado, e sairDoSistema recarrega a pagina.",
+      "desempenho": "Uma entrada por ficha num Map e uma comparacao por desenho do painel; nenhum pedido novo ao servidor. Nada foi cronometrado.",
+      "qualidade": "tsc sem erros. Em useSementes3d.tsx convivem os dois lados: denteDeUmaRaiz na caixa e umaRaiz na conta (RDX-136), e o aviso do selo com 'if (!desfazendo)' (RDX-137). Restam casos raros em achados.",
+      "testes": "Executei 861 testes de tela e de calculo em 15 arquivos e 3 do motor real (RDX-133, 138 e 042), todos verdes; pintor-segmentacao repetido 3 vezes. De 6 mutacoes, 5 foram pegas, entre elas 'o traco sempre ganha', que antes passava, e a retirada de umaRaiz, pega pelos testes da RDX-136.",
+      "regressoes": "Os testes da RDX-136 continuam presentes e passando ao lado dos do selo, e a semente em 3D grava a esfera inteira no motor real (Dice 1,000 no exame sintetico). Na revisao de 594757ae conferi a Pintura separada: ali o 1o traco passa a mostrar 'Salvo as' na hora, o que e certo; esse codigo nao mudou."
+    },
+    "achados": [
+      "1 (menor) O 'Desfazer' que desiste antes de enviar nao muda mais o selo, mas isso ficou sem teste: tirar o 'if (!desfazendo)' passa nos 98 testes. Pelo codigo, esta certo.",
+      "2 (menor) Depois de uma semente que falhou, Cancelar a previa deixa 'Nao foi salvo.' no selo ate a proxima gravacao.",
+      "3 (menor, pelo codigo) 'Propagar' grava por fora da fila e nao conta para o selo: depois de uma semente que falhou, ele continuaria vermelho apesar de a propagacao ter gravado.",
+      "4 (menor) Sem teste: os avisos continuarem no alto na Pintura separada e zoomPintura no MarcadorTomografia.",
+      "5 (menor, ja informado pelo autor) Em quadro baixo, o fundo da letra de baixo tapa um pedaco do meio da barra de escala; numeros e pontas continuam visiveis.",
+      "6 Nao conferi as 7 verificacoes do GitHub: esta revisao nao as substitui."
+    ],
+    "quando": "2026-12-25T14:22:15+00:00"
   }
 ]
