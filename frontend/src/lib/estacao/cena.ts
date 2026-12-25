@@ -309,7 +309,9 @@ export class Cena {
     // serie com cortes inclinados (gerada por angulacao, ou adquirida assim):
     // o 1o quadro mostra os cortes como foram gravados ("plano da serie")
     const nativo = cortesInclinados(ids[0])
-    this.estadoVolume = { ...this.estadoVolume, nativo, semEscalaFisica: pixelArquivoMm === null && !calibracao, calibracao, escalaConfirmada: confirmada, pixelArquivoMm }
+    // RDX-057: sem o tamanho do pixel, o que a tela ainda disser em mm leva a marca "nao calibrado"
+    const semEscalaFisica = pixelArquivoMm === null && !calibracao
+    this.estadoVolume = { ...this.estadoVolume, nativo, semEscalaFisica, calibracao, escalaConfirmada: semEscalaFisica ? false : confirmada, pixelArquivoMm }
     anotarPasso(`Estacao aberta, ${ids.length} cortes`)
     this.volumeId = `cornerstoneStreamingImageVolume:radix-${serie}`
     esquecerSeMudouDeEscala(this.volumeId, ids[0])
@@ -498,7 +500,7 @@ export class Cena {
       else if (n === 'angulo') planos.addTool(FERRAMENTAS[n], {
         getTextLines: (d: DadosDaMedida, alvo: string) => {
           const v = d.cachedStats?.[alvo]?.angle
-          return this.semComoMedir(d) ? [this.textoSemComoMedir] : typeof v === 'number' && Number.isFinite(v) ? [`${Number(core.utilities.roundNumber(v))} °`] : undefined
+          return this.semComoMedir(d) ? [this.textoSemComoMedir] : typeof v === 'number' && Number.isFinite(v) ? [`${core.utilities.roundNumber(v)} °`] : undefined
         },
       })
       else if (n === 'densidade') planos.addTool(FERRAMENTAS[n], { getTextLines: textoPonto })
@@ -658,8 +660,12 @@ export class Cena {
    * angulo sai torto. So o que fica na mesma altura pode ser contado em px.
    */
   private semComoMedir(data: DadosDaMedida | undefined): boolean {
-    const alturas = (data?.handles?.points ?? []).map((p) => p[2])
-    return !!this.estadoVolume.semEscalaFisica && alturas.length > 0 && Math.max(...alturas) - Math.min(...alturas) > 0.01
+    if (!this.estadoVolume.semEscalaFisica) return false
+    // a altura e contada na direcao em que os cortes se empilham, que pode estar inclinada
+    const d = this.volumeAberto()?.direction
+    const eixo = d && d.length >= 9 ? [d[6], d[7], d[8]] : [0, 0, 1]
+    const alturas = (data?.handles?.points ?? []).map((p) => p[0] * eixo[0] + p[1] * eixo[1] + p[2] * eixo[2])
+    return alturas.length > 0 && Math.max(...alturas) - Math.min(...alturas) > 0.01
   }
   private get textoSemComoMedir() { return this.ouvintes.textoSemEscala ?? '—' }
 
@@ -676,7 +682,7 @@ export class Cena {
     const area = n(st.area)
     if (this.semComoMedir(data)) linhas.push(this.textoSemComoMedir)
     else if (area !== null) {
-      linhas.push(st.isEmptyArea ? 'Área: não disponível em plano oblíquo' : comMarca(`Área: ${area.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${String(st.areaUnit ?? 'mm²')}`, this.estadoVolume.semEscalaFisica ? '' : this.marca()))
+      linhas.push(st.isEmptyArea ? 'Área: não disponível em plano oblíquo' : comMarca(`Área: ${area.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${this.estadoVolume.semEscalaFisica ? 'px²' : String(st.areaUnit ?? 'mm²')}`, this.estadoVolume.semEscalaFisica ? '' : this.marca()))
     }
     const media = this.textoHu(st.mean)
     if (media) linhas.push(`Média: ${media}`)
@@ -1679,6 +1685,7 @@ export class Cena {
     } | undefined
     const pts = a?.data?.handles?.points
     if (!a || a.metadata?.toolName !== FERRAMENTAS.distancia || !pts || pts.length < 2) return null
+    if (this.semComoMedir(a.data)) return null // RDX-057: o eixo do grafico e em mm, e aqui nao ha mm
     const plano = (PLANOS_2D as string[]).includes(a.metadata?.viewportId ?? '') ? a.metadata!.viewportId as Plano2d : 'axial'
     const v = this.vp(plano)
     if (!v) return null
@@ -1828,6 +1835,7 @@ export class Cena {
     return core.cache.getVolume(this.volumeId) as unknown as {
       dimensions: number[]
       spacing: number[]
+      direction?: ArrayLike<number>
       imageData?: { worldToIndex: (p: number[]) => number[]; indexToWorld: (i: number[]) => number[] }
       voxelManager?: { getAtIndex: (i: number) => number }
     } | undefined

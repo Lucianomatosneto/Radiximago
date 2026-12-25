@@ -277,6 +277,30 @@ def test_copia_leva_a_calibracao_da_serie(monkeypatch, gerar, fator, pixel, posi
     assert len(novo.DerivationDescription) <= 1024
 
 
+@pytest.mark.parametrize("gerar", [recon.gerar_serie_subtraida, recon.gerar_serie_extraida])
+@pytest.mark.parametrize("escala, pixel", [(fonte.Escala(pixel_mm=0.25, calibrada=True), [0.25, 0.25]), (fonte.Escala(), None)])
+def test_copia_de_arquivo_sem_tamanho_de_pixel(monkeypatch, gerar, escala, pixel):
+    # RDX-057: calibrada, a copia passa a dizer o pixel; sem calibracao, continua sem dizer
+    ds = dcmread(io.BytesIO(_corte_dicom(8, 12, "1.2.serie.orig")))
+    if "PixelSpacing" in ds:
+        del ds.PixelSpacing
+    ds.ImagePositionPatient, ds.SliceThickness = [-3.0, 4.0, 6.0], 2.0
+    buf = io.BytesIO()
+    ds.save_as(buf, enforce_file_format=True)
+    fake = _FakeOrthanc({"c0": buf.getvalue()})
+    _ligar_orthanc(monkeypatch, fake)
+    mascara = np.zeros((1, 8, 12), dtype=bool)
+    mascara[0, 2:5, 3:7] = True
+    g = _G(["c0"])
+    g.escala = escala
+
+    gerar(g, mascara, "Dente 36", 9901, "1.2.estudo.privado", "1.2.serie.orig")
+
+    novo = dcmread(io.BytesIO(fake.enviados[0]))
+    assert (list(novo.PixelSpacing) if "PixelSpacing" in novo else None) == pixel
+    assert float(novo.ImagePositionPatient[2]) == 6.0 and float(novo.SliceThickness) == 2.0
+
+
 def test_escala_sem_tamanho_do_pixel_no_arquivo(monkeypatch):
     # RDX-057: a calibracao diz o tamanho do pixel que falta. A posicao e a espessura dos
     # cortes ja estao em mm no arquivo: multiplica-las mudava a altura do exame
@@ -285,7 +309,7 @@ def test_escala_sem_tamanho_do_pixel_no_arquivo(monkeypatch):
     ds.SeriesInstanceUID, ds.ImagePositionPatient, ds.SliceThickness = "1.2.s", [-3.0, 4.0, 6.0], 2.0
     escala = fonte.escala_da_serie(ds)
     fonte.gravar_na_escala(ds, escala)
-    assert escala == fonte.Escala(pixel_mm=0.25)
+    assert escala == fonte.Escala(pixel_mm=0.25, calibrada=True)
     assert list(ds.PixelSpacing) == [0.25, 0.25]
     assert list(ds.ImagePositionPatient) == [-3.0, 4.0, 6.0] and ds.SliceThickness == 2.0
     assert "pixel de 0.25 mm" in ds.DerivationDescription

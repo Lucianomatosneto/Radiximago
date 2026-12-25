@@ -37,6 +37,8 @@ class Escala:
     # RDX-057: o arquivo nao diz o tamanho do pixel. A calibracao informa so ele; a
     # posicao dos cortes ja esta em mm no arquivo e NAO e multiplicada
     pixel_mm: float | None = None
+    # o curador calibrou, mesmo que com o valor que o arquivo ja trazia (fator 1)
+    calibrada: bool = False
 
 
 @dataclass
@@ -88,7 +90,7 @@ def escala_da_serie(ds: Dataset) -> Escala:
     if not mm:
         return Escala()
     pixel = pixel_do_arquivo(ds)
-    return Escala(fator=mm / pixel[1]) if pixel else Escala(pixel_mm=mm)
+    return Escala(fator=mm / pixel[1], calibrada=True) if pixel else Escala(pixel_mm=mm, calibrada=True)
 
 
 def gravar_na_escala(ds: Dataset, escala: Escala) -> None:
@@ -139,7 +141,7 @@ def geometria(orthanc_id_do_exame: str) -> Geometria:
     calibrado: bool | None = None
     if buscar_calibracao is not None:
         uid = str(getattr(primeiro, "SeriesInstanceUID", ""))
-        calibrado = escala_conferida(uid) if escala != Escala() else None if _origem_conferida(primeiro) else False
+        calibrado = escala_conferida(uid) if escala.calibrada else None if _origem_conferida(primeiro) else False
     return Geometria(ids=ids, linhas=int(primeiro.Rows), colunas=int(primeiro.Columns),
                      espacamento=(dz * fator, dy * fator, dx * fator), z_inicial=z0 * fator, primeiro=primeiro,
                      escala=escala, calibrado=calibrado)

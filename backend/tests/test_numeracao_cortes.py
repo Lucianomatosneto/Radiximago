@@ -27,6 +27,7 @@ import pytest
 
 from app.modules import orthanc_client
 from app.modules.reconstrucao import fonte
+from app.modules.reconstrucao.motor import montar_volume
 from tests.exame_sintetico import (
     NX,
     NY,
@@ -116,3 +117,8 @@ def test_sem_tamanho_de_pixel_calibrar_nao_muda_a_distancia_entre_cortes(monkeyp
     assert g.espacamento == pytest.approx((ESP, ESP, ESP))
     assert g.z_inicial == pytest.approx(0.0)
     assert g.calibrado is False  # falta conferir no segundo objeto
+
+
+def test_sem_tamanho_de_pixel_o_motor_de_calculo_tambem_monta_o_volume():
+    volume = montar_volume(cortes_dicom(com_escala=False))
+    assert volume.dados.shape == (NZ, NY, NX) and volume.espacamento == pytest.approx((ESP, 1.0, 1.0))

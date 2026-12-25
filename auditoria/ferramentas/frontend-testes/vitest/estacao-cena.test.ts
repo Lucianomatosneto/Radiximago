@@ -188,7 +188,7 @@ const falso = vi.hoisted(() => {
     endGroupRecording() { const g = historia.grupo; historia.grupo = null; if (g?.length) empilhar({ restoreMemo: (u) => [...g].reverse().forEach((x) => x.restoreMemo(u)) }) },
   }
   const core = {
-    utilities: { HistoryMemo: { DefaultHistoryMemo }, scroll: (v: { corte: number }, o: { delta: number }) => { v.corte += o.delta } },
+    utilities: { HistoryMemo: { DefaultHistoryMemo }, /** a conta do motor para 10 <= v < 100: devolve TEXTO, com uma casa */ roundNumber: (v: number) => v.toFixed(1), scroll: (v: { corte: number }, o: { delta: number }) => { v.corte += o.delta } },
     eventTarget: estado.eventTarget,
     RenderingEngine,
     Enums: {
@@ -1309,6 +1309,59 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     } finally {
       estado.escalaFisica = true
     }
+  })
+
+  // RDX-057: o texto SOBRE A IMAGEM. O motor entrega areaUnit "mm²" porque recebeu 1 mm por pixel provisorio
+  describe('RDX-057: rotulos sobre a imagem, com e sem o tamanho do pixel', () => {
+    const rotulo = (nome: string, pontos: number[][], valores: object) =>
+      (grupo('-planos')!.ferramentas.find((f) => f.nome === nome)?.config as unknown as { getTextLines: (d: unknown, a: string) => string[] | undefined })
+        .getTextLines({ handles: { points: pontos }, cachedStats: { x: valores } }, 'x')
+    const plana = [[0, 0, 5], [10, 0, 5]]
+    const subindo = [[0, 0, 5], [10, 0, 9]]
+    const deUmaAltura = (p: number[][]) => [rotulo('Length', p, { length: 50 })?.[0], rotulo('EllipticalROI', p, { area: 12.3, areaUnit: 'mm²' })?.[0], rotulo('Angle', p, { angle: 90 })?.[0]]
+    afterEach(() => { estado.escalaFisica = true; delete (estado.volume as { direction?: number[] }).direction })
+
+    it.each([
+      ['com o tamanho do pixel, na mesma altura', true, plana, ['50,00 mm', 'Área: 12,3 mm²', '90.0 °']],
+      ['com o tamanho do pixel, subindo', true, subindo, ['50,00 mm', 'Área: 12,3 mm²', '90.0 °']],
+      ['sem o tamanho, na mesma altura', false, plana, ['50,00 px', 'Área: 12,3 px²', '90.0 °']],
+      ['sem o tamanho, subindo', false, subindo, ['sem escala', 'sem escala', 'sem escala']],
+    ])('%s', async (_nome, escalaFisica, pontos, textos) => {
+      estado.escalaFisica = escalaFisica
+      const { ouvintes } = await abrirCena({ textoSemEscala: 'sem escala' })
+      await volumeCompleto()
+      expect(deUmaAltura(pontos)).toEqual(textos)
+      // o que a tela ainda disser em mm leva a marca "nao calibrado"
+      expect(ouvintes.aoVolume.mock.calls.at(-1)![0].escalaConfirmada).toBe(escalaFisica ? null : false)
+    })
+
+    it('calibrado pelo curador: volta a medir em mm, em qualquer direcao', async () => {
+      estado.escalaFisica = false
+      vi.mocked(buscarEscala).mockResolvedValueOnce({ calibracao: { mm_por_pixel: 0.25 } as never, confirmada: true })
+      await abrirCena({ textoSemEscala: 'sem escala' })
+      await volumeCompleto()
+      expect(deUmaAltura(subindo)).toEqual(['50,00 mm', 'Área: 12,3 mm²', '90.0 °'])
+    })
+
+    it('cortes empilhados em outra direcao: a altura e contada nela', async () => {
+      estado.escalaFisica = false
+      Object.assign(estado.volume, { direction: [0, 1, 0, 0, 0, 1, 1, 0, 0] }) // empilhados no eixo x
+      await abrirCena({ textoSemEscala: 'sem escala' })
+      await volumeCompleto()
+      expect(rotulo('Length', [[3, 0, 5], [3, 0, 9]], { length: 50 })).toEqual(['50,00 px'])
+      expect(rotulo('Length', plana, { length: 50 })).toEqual(['sem escala'])
+    })
+
+    it('perfil de densidade de uma linha que sobe de corte: indisponivel, porque o eixo dele e em mm', async () => {
+      estado.escalaFisica = false
+      const { cena } = await abrirCena()
+      await volumeCompleto()
+      ;(estado.viewports.sagital as unknown as Record<string, unknown>).getIntensityFromWorld = () => 1000
+      const linha = (uid: string, points: number[][]) => ({ annotationUID: uid, metadata: { toolName: 'Length', viewportId: 'sagital' }, data: { handles: { points } } })
+      estado.anotacoes = [linha('s', subindo), linha('p', plana)]
+      expect(cena.perfilDaMedida('s')).toBeNull()
+      expect(cena.perfilDaMedida('p')).not.toBeNull()
+    })
   })
 
   it('metrologia M2: exame SEM Pixel Spacing mede em px, nunca mostra mm', async () => {
