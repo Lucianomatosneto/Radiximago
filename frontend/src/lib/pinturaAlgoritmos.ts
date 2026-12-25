@@ -660,6 +660,58 @@ function semPontinhos(m: Mascara, w: number, h: number, minimo: number): Mascara
   return saida
 }
 
+/** Quantos pixels a estrutura inteira pode andar de um corte para o vizinho. */
+const ANDAR_MAXIMO = 3
+/** Pontos comparados em cada posicao: o bastante para decidir, sem pesar na estrutura grande. */
+const PONTOS_COMPARADOS = 20_000
+
+/**
+ * Para que lado a estrutura andou de um corte para o vizinho (RDX-085). Compara o
+ * desenho dos dois cortes (correlacao, que nao muda com o brilho nem com o
+ * contraste) em volta da pintura, em cada posicao possivel. Sem desenho parecido,
+ * ou sem ganho claro sobre ficar parado, responde [0, 0].
+ */
+function andou(origem: Uint8Array, m: Mascara, vizinho: Uint8Array, w: number, h: number): [number, number] {
+  const perto = dilatar(m, w, h, ANDAR_MAXIMO)
+  const pontos: number[] = []
+  for (let i = 0; i < perto.length; i++) {
+    const x = i % w
+    const y = (i - x) / w
+    // so os que continuam na imagem em todas as posicoes: a conta e sempre sobre os mesmos
+    if (perto[i] && x >= ANDAR_MAXIMO && y >= ANDAR_MAXIMO && x < w - ANDAR_MAXIMO && y < h - ANDAR_MAXIMO) pontos.push(i)
+  }
+  const salto = Math.max(1, Math.ceil(pontos.length / PONTOS_COMPARADOS))
+  const parecido = (dx: number, dy: number): number => {
+    let [n, a, b, aa, bb, ab] = [0, 0, 0, 0, 0, 0]
+    for (let p = 0; p < pontos.length; p += salto) {
+      const u = origem[pontos[p]]
+      const v = vizinho[pontos[p] + dy * w + dx]
+      n++; a += u; b += v; aa += u * u; bb += v * v; ab += u * v
+    }
+    const variacao = (n * aa - a * a) * (n * bb - b * b)
+    return variacao > 0 ? (n * ab - a * b) / Math.sqrt(variacao) : 0
+  }
+  const parada = parecido(0, 0)
+  let [melhor, onde]: [number, [number, number]] = [Math.max(0.7, parada + 0.01), [0, 0]]
+  for (let dy = -ANDAR_MAXIMO; dy <= ANDAR_MAXIMO; dy++) {
+    for (let dx = -ANDAR_MAXIMO; dx <= ANDAR_MAXIMO; dx++) {
+      const r = parecido(dx, dy)
+      if (r > melhor) [melhor, onde] = [r, [dx, dy]]
+    }
+  }
+  return onde
+}
+
+/** A mesma pintura, `dx` e `dy` pixels adiante. O que sai da imagem se perde. */
+function deslocar(m: Mascara, w: number, h: number, dx: number, dy: number): Mascara {
+  if (!dx && !dy) return m
+  const saida = new Uint8Array(m.length)
+  for (let y = Math.max(0, -dy); y < Math.min(h, h - dy); y++) {
+    for (let x = Math.max(0, -dx); x < Math.min(w, w - dx); x++) saida[(y + dy) * w + x + dx] = m[y * w + x]
+  }
+  return saida
+}
+
 /**
  * LEVAR A PINTURA AO CORTE VIZINHO (N2-04 / RDX-027, 23/12/2026).
  * De um corte para o outro a estrutura quase nao muda. Entao o miolo da pintura
@@ -670,18 +722,23 @@ function semPontinhos(m: Mascara, w: number, h: number, minimo: number): Mascara
  * Antes, sementes espalhadas de 8 em 8 pixels deixavam a borda serrilhada e a
  * pintura invadia a gengiva.
  *
+ * Primeiro a pintura acompanha a estrutura inteira, se ela andou (dente inclinado).
+ * Sem isso, a borda tinha de percorrer a distancia toda, e no dente encostado em
+ * outro a diferenca ficava dentro do vizinho, um pouco mais a cada corte (RDX-085).
+ *
  * Devolve null quando a estrutura acabou: no vizinho, o lugar dela ja tem o tom
  * de fora. Funcao pura.
  */
 export function levarAoVizinho(origem: Uint8Array, m: Mascara, vizinho: Uint8Array, w: number, h: number): Mascara | null {
-  const pronta = ajustarBorda(vizinho, m, w, h)
+  const partida = deslocar(m, w, h, ...andou(origem, m, vizinho, w, h))
+  const pronta = ajustarBorda(vizinho, partida, w, h)
   const antes = contraste(origem, m, w, h)
   // O contraste e medido dentro de cada corte, nunca de um para o outro: o axial
   // e clareado corte a corte, e o osso fica mais claro onde o dente acaba.
   if (Math.abs(antes) >= CONTRASTE_MINIMO && contraste(vizinho, pronta, w, h) / antes < 0.25) {
     // acabou, ou cresceu mais do que a borda anda? Comecando de fora, so a que
     // cresceu encontra uma borda com o destaque que tinha
-    const maior = ajustarBorda(vizinho, dilatar(m, w, h, 2 * PASSO_DA_BORDA), w, h)
+    const maior = ajustarBorda(vizinho, dilatar(partida, w, h, 2 * PASSO_DA_BORDA), w, h)
     return contraste(vizinho, maior, w, h) / antes >= 0.6 ? maior : null
   }
   return contar(pronta) > 0 ? pronta : null
