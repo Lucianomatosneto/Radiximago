@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "a pessoa continua na Estacao, no mesmo corte, com os valores recalculados"
@@ -37,6 +37,11 @@
       "quando": "2026-12-25T05:18:36+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "em_testes: PR aberto; motor real e tela testados"
+    },
+    {
+      "quando": "2026-12-25T05:18:39+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "em_revisao: PR aberto; motor real e tela testados"
     }
   ]
 }
