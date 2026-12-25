@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "depois de uma queda provocada, a imagem volta no prazo escrito sem clique, ou o texto deixa de prometer",
@@ -13,10 +13,10 @@
     "com o WebGL desligado, o aviso orienta a fechar e abrir o navegador e tem botao para tentar de novo, nos 4 idiomas"
   ],
   "responsavel": "Rodada Radix 2026-12-24 21h",
-  "reservada_em": "2026-12-25T03:43:53+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 715,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -34,6 +34,11 @@
       "quando": "2026-12-25T03:43:53+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-25T03:43:55+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "em_testes: atendida no PR 715, junto com a RDX-135"
     }
   ]
 }
