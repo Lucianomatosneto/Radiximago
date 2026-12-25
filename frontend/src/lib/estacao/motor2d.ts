@@ -12,7 +12,7 @@
  * "ao lado do OHIF": este motor nao substitui nada por si so - quem o usa e o
  * componente VisualizadorNativo2D, que so entra quando a tela pedir.
  */
-import { devolverMotor, iniciarMotor, pedirMotor, semAreaDeDesenho, core, tools, FERRAMENTAS } from './motor'
+import { conhecerPlaca, devolverMotor, iniciarMotor, pedirMotor, semAreaDeDesenho, core, tools, FERRAMENTAS } from './motor'
 import { comMarca } from './escala_texto'
 
 /** ferramentas do visor 2D (subconjunto das da Estacao) */
@@ -268,6 +268,7 @@ export async function montarVisor2d(elemento: HTMLDivElement, imageIds: string[]
     const fechou = new Promise<never>((_, desistir) => sinal?.addEventListener('abort', () => desistir(sinal.reason), { once: true }))
     await Promise.race([vp.setStack(imageIds, corte0), fechou])
     if (semAreaDeDesenho(motor)) throw new Error('a placa parou durante a carga')
+    conhecerPlaca(motor)
   } catch (e) {
     devolverMotor(motor, 'visor2d') // senao a area de desenho ficaria presa
     throw e

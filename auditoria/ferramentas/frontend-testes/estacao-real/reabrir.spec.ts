@@ -304,6 +304,33 @@ test('RDX-132: desenho desligado no navegador: a Estação explica o que fazer',
   await expect(page.getByRole('button', { name: 'Recarregar a página' })).toBeVisible()
 })
 
+// a bancada nao conhece as medidas de serie nenhuma: elas valem so na pagina
+test('RDX-135: medidas que só existem na página: o aviso diz, e recarregar pede o segundo clique', async ({ page }) => {
+  await page.addInitScript(() => {
+    const m = Object.assign(window, { bloqueado: false })
+    for (const tela of [HTMLCanvasElement, window.OffscreenCanvas]) {
+      const original = tela.prototype.getContext as (...a: unknown[]) => unknown
+      tela.prototype.getContext = function (this: unknown, ...a: unknown[]) { return m.bloqueado && /webgl/.test(String(a[0])) ? null : original.apply(this, a) } as never
+    }
+  })
+  await abrir(page)
+  await painelMedidas(page)
+  await page.keyboard.press('d')
+  await clicar(page, 'axial', 0.3, 0.3)
+  await clicar(page, 'axial', 0.6, 0.3)
+  await expect(medidas(page)).toHaveCount(1)
+  await page.clock.install()
+  await sair(page)
+  await page.evaluate(() => { (window as unknown as { bloqueado: boolean }).bloqueado = true })
+  await irPara(page, `/estacao?estudo=${CALIBRADO}`)
+  await expect(page.locator('[data-queda="voltaSozinha"]')).toBeVisible({ timeout: 30_000 })
+  await page.clock.fastForward(121_000)
+  await expect(page.locator('[data-queda]')).toContainText('há medidas que só existem nesta página')
+  await page.getByRole('button', { name: 'Recarregar a página' }).click()
+  await expect(page.getByRole('button', { name: 'Recarregar e perder as medidas' })).toBeVisible()
+  await foto(page, 'rdx-135-medidas')
+})
+
 test('desfazer com a seta pela metade tira só a seta, e medir continua funcionando', async ({ page }) => {
   const erros: string[] = []
   page.on('pageerror', (e) => erros.push(e.message))

@@ -6,6 +6,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import QuedaDaPlaca, { ESPERA_RAZOAVEL_MS, type MotivoDaQueda } from '../../../../frontend/src/components/estacao/QuedaDaPlaca'
 import { anotarPasso, anotarPlaca, contarMotores, textoDoDiagnostico } from '../../../../frontend/src/lib/estacao/diagnosticoPlaca'
+import * as medidas from '../../../../frontend/src/lib/estacao/medidasGuardadas'
 import { montarTela } from './apoio/montar'
 
 const aoRecarregarImagem = vi.fn()
@@ -14,7 +15,7 @@ const montar = (motivo: MotivoDaQueda, voltaSozinha = false) =>
 const colar = (writeText: (t: string) => Promise<undefined>) => Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
 const botao = (nome: string) => screen.queryByRole('button', { name: nome })
 beforeEach(() => { vi.useFakeTimers(); aoRecarregarImagem.mockClear() })
-afterEach(() => { cleanup(); vi.useRealTimers(); })
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); })
 
 const boa = (nome: string) => ({ isContextLost: () => false, getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 7 }), getParameter: (n: number) => (n === 7 ? nome : '') }) as never
 
@@ -48,6 +49,44 @@ describe('aviso', () => {
     expect(screen.getByRole('alert').textContent).toMatch(/Feche todas as janelas do navegador, abra de novo/)
     expect(botao('Recarregar a página')).toBeTruthy()
     expect(botao('Recarregar imagem')).toBeNull() // nao adiantaria
+  })
+})
+
+describe('medidas que só existem nesta página', () => {
+  const caderno = medidas.cadernoDaSerie('serie-do-teste')
+  const m1 = { uid: 'm1', tipo: 'distancia', nome: '', plano: 'axial', corte: 3, pontos: [[1, 1, 2], [5, 1, 2]], normal: [0, 0, 1], cima: [0, -1, 0], texto: '', rotulo: null, media: null }
+  const comMedida = (estado: 'soNaPagina' | 'salvo') => Object.assign(caderno, { estado, atual: [m1], base: { itens: estado === 'salvo' ? [m1] : [], versao: 1 }, aConferir: [] })
+  const recarregar = vi.fn()
+  beforeEach(() => {
+    recarregar.mockClear()
+    vi.stubGlobal('location', { ...window.location, reload: recarregar })
+  })
+  afterEach(() => { Object.assign(caderno, { atual: [], estado: 'salvo', base: { itens: [], versao: 1 } }); vi.unstubAllGlobals() })
+
+  it.each(['semWebgl', 'recusou'] as const)('%s: avisa que somem e pede o segundo clique', (motivo) => {
+    comMedida('soNaPagina')
+    montar(motivo)
+    act(() => { vi.advanceTimersByTime(ESPERA_RAZOAVEL_MS + 1) })
+    expect(screen.getByRole('alert').textContent).toMatch(/há medidas que só existem nesta página/)
+    expect(screen.getByRole('alert').textContent).not.toMatch(/medidas estão guardadas/)
+    fireEvent.click(botao('Recarregar a página')!)
+    expect(recarregar).not.toHaveBeenCalled()
+    fireEvent.click(botao('Recarregar e perder as medidas')!)
+    expect(recarregar).toHaveBeenCalledTimes(1)
+  })
+  it('todas gravadas no servidor: diz isso, e um clique basta', () => {
+    comMedida('salvo')
+    montar('semWebgl')
+    expect(screen.getByRole('alert').textContent).toMatch(/As medidas estão guardadas/)
+    fireEvent.click(botao('Recarregar a página')!)
+    expect(recarregar).toHaveBeenCalledTimes(1)
+  })
+  it('a medida deixou de estar gravada com o aviso aberto: o clique confere de novo', () => {
+    montar('semWebgl')
+    comMedida('soNaPagina')
+    fireEvent.click(botao('Recarregar a página')!)
+    expect(recarregar).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert').textContent).toMatch(/só existem nesta página/)
   })
 })
 

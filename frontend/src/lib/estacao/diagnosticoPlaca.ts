@@ -40,7 +40,7 @@ export function textoDoDiagnostico(agora = Date.now()): string {
   return [
     `Radix Imago: diagnóstico da placa de vídeo, ${new Date(agora).toLocaleDateString('pt-BR')} ${hora(agora)}`,
     `Versão: ${VERSAO_PUBLICADA ?? 'não informada'}`,
-    `Placa: ${placa || 'não informada (a página ainda não desenhou nada)'}`,
+    `Placa: ${placa || 'não informada'}`,
     `Navegador: ${navigator.userAgent}`,
     `Janela: ${window.innerWidth} x ${window.innerHeight}, densidade ${window.devicePixelRatio}`,
     `Motores de imagem: ${contas.criados} criados, ${contas.reaproveitados} reaproveitados, ${contas.guardados} guardados, ${contas.caidos} caídos`,

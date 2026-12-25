@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { anotarPasso, placaJaFuncionou, textoDoDiagnostico } from '../../lib/estacao/diagnosticoPlaca'
+import { haMedidasSoNestaPagina } from '../../lib/estacao/medidasGuardadas'
 import { BOTAO_PRINCIPAL } from './estilo'
 
 /** `parou`: com o exame aberto; `recusou`: o navegador nao deu area de desenho; `semWebgl`: ele desligou o desenho de vez */
@@ -17,6 +18,7 @@ const BOTAO = 'rounded-lg border border-white/20 px-2.5 py-1 font-semibold text-
 export default function QuedaDaPlaca({ motivo, voltaSozinha, aoRecarregarImagem, className = '' }: { motivo: MotivoDaQueda; voltaSozinha: boolean; aoRecarregarImagem: () => void; className?: string }) {
   const t = useTranslations('Estacao.imagemPerdida')
   const [demorou, setDemorou] = useState(false)
+  const [confirmar, setConfirmar] = useState(false)
   const [copia, setCopia] = useState<'copiado' | { texto: string } | null>(null)
   useEffect(() => {
     // logo depois de recarregar, a biblioteca trata "desligado" como uma espera de 2 minutos:
@@ -36,16 +38,25 @@ export default function QuedaDaPlaca({ motivo, voltaSozinha, aoRecarregarImagem,
       setCopia({ texto }) // o navegador nao deixou: a pessoa copia a mao
     }
   }
+  // recarregar a imagem mantem as medidas na memoria; recarregar a pagina, nem sempre
+  const pedeRecarregar = motivo === 'semWebgl' || demorou
+  const soAqui = pedeRecarregar && haMedidasSoNestaPagina()
+  function recarregarPagina() {
+    // pode ter mudado com o aviso aberto: confere no clique, e pede o segundo clique
+    if (haMedidasSoNestaPagina() && !confirmar) { setConfirmar(true); return }
+    window.location.reload()
+  }
   const recado = motivo === 'semWebgl' ? 'semWebgl' : demorou ? 'demorou' : voltaSozinha ? 'voltaSozinha' : 'texto'
   return (
     <div role="alert" data-queda={recado} className={`absolute inset-x-0 top-6 z-30 mx-auto w-fit max-w-md space-y-2 rounded-xl bg-slate-950/90 [text-shadow:none] px-4 py-3 text-sm text-amber-100 ${className}`}>
       <p>{t(recado)}</p>
+      {pedeRecarregar && <p className={soAqui || confirmar ? 'font-semibold' : ''}>{t(soAqui || confirmar ? 'medidasSoAqui' : 'medidasGuardadas')}</p>}
       <div className="flex flex-wrap items-center gap-2">
         {motivo !== 'semWebgl' && (
           <button type="button" onClick={() => { anotarPasso('clicou em Recarregar imagem'); aoRecarregarImagem() }} className={BOTAO_PRINCIPAL}>{t('botao')}</button>
         )}
-        {(motivo === 'semWebgl' || demorou) && (
-          <button type="button" onClick={() => window.location.reload()} className={BOTAO}>{t('recarregarPagina')}</button>
+        {pedeRecarregar && (
+          <button type="button" onClick={recarregarPagina} className={BOTAO}>{t(confirmar ? 'recarregarMesmoAssim' : 'recarregarPagina')}</button>
         )}
         <button type="button" onClick={() => void copiar()} title={t('semDadoPessoal')} className={BOTAO}>{t('copiar')}</button>
       </div>

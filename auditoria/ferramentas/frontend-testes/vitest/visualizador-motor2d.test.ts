@@ -80,6 +80,7 @@ vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
   iniciarMotor: async () => {},
   pedirMotor: () => new h.RenderingEngineFake(),
   devolverMotor: (m: { destroy: () => void }) => m.destroy(),
+  conhecerPlaca: () => undefined,
   semAreaDeDesenho: () => h.chamadas.semArea,
   core: {
     eventTarget: h.eventTarget,
