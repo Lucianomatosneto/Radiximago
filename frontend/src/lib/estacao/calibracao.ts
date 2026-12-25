@@ -64,20 +64,28 @@ export function pixelDoArquivo(inst: InstanciaDicom | undefined): number | null 
   return ps && ps[0] > 0 ? ps[0] : null
 }
 
+/** Sem tamanho de pixel o motor nao monta o volume (RDX-057): 1 mm por pixel, e as telas dizem "px" */
+export const comPixelProvisorio = (inst: InstanciaDicom): InstanciaDicom =>
+  pixelDoArquivo(inst) === null ? { ...inst, [TAG.espacamento]: { vr: 'DS', Value: [1, 1] } } : inst
+
 /**
- * Copia da instancia com a escala calibrada. Sem Pixel Spacing no arquivo,
- * o motor usa 1 mm por pixel: o fator e o proprio valor calibrado.
+ * Copia da instancia com a escala calibrada. Sem tamanho de pixel no arquivo, a
+ * calibracao informa so ele: a posicao e a espessura dos cortes ja estao em mm (RDX-057).
  */
 export function aplicarCalibracao(inst: InstanciaDicom, mmPorPixel: number): InstanciaDicom {
   if (!(mmPorPixel > 0)) return inst
   const copia: InstanciaDicom = { ...inst }
-  const arquivo = numeros(inst, TAG.espacamento)
-  const fator = mmPorPixel / (arquivo && arquivo[0] > 0 ? arquivo[0] : 1)
-  const escalar = (tag: string, vr: string, padrao?: number[]) => {
-    const v = numeros(inst, tag) ?? padrao
+  const arquivo = pixelDoArquivo(inst)
+  if (arquivo === null) {
+    copia[TAG.espacamento] = { vr: 'DS', Value: [mmPorPixel, mmPorPixel] }
+    return copia
+  }
+  const fator = mmPorPixel / arquivo
+  const escalar = (tag: string, vr: string) => {
+    const v = numeros(inst, tag)
     if (v) copia[tag] = { vr, Value: v.map((x) => Number((x * fator).toFixed(6))) }
   }
-  escalar(TAG.espacamento, 'DS', [1, 1])
+  escalar(TAG.espacamento, 'DS')
   escalar(TAG.posicao, 'DS')
   escalar(TAG.espessura, 'DS')
   escalar(TAG.entreCortes, 'DS')

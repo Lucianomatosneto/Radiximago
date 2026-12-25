@@ -4245,6 +4245,7 @@
     "erroCarregar": "Could not load the institution's details."
   },
   "Estacao": {
+    "medidaSemEscala": "no scale: calibrate the exam",
     "titulo": "Workstation · CT",
     "voltar": "Back",
     "carregando": "Loading…",

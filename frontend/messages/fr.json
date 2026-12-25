@@ -4245,6 +4245,7 @@
     "erroCarregar": "Impossible de charger les données de l’institution."
   },
   "Estacao": {
+    "medidaSemEscala": "sans échelle : calibrez l’examen",
     "titulo": "Station de travail · Tomodensitométrie",
     "voltar": "Retour",
     "carregando": "Chargement…",

@@ -131,6 +131,19 @@ def test_serie_derivada_de_calibrada_nao_e_dada_como_nao_calibrada(serie, orthan
     assert fonte.geometria("corte-00").calibrado is esperado
 
 
+@pytest.mark.parametrize("conferidas", [[], ["1.x"]])
+def test_calibrar_com_o_mesmo_valor_do_arquivo_conta_como_calibrada(serie, orthanc_falso, monkeypatch, conferidas):  # noqa: F811
+    # RDX-057: fator 1 nao e "sem calibracao": o curador mediu e o arquivo estava certo
+    ds = fonte.ler_corte("corte-00", so_cabecalho=True)
+    pixel = float(ds.PixelSpacing[1])
+    uid = str(ds.SeriesInstanceUID)
+    monkeypatch.setattr(fonte, "buscar_calibracao", {uid: pixel}.get)
+    monkeypatch.setattr(fonte, "escala_conferida", lambda u: u == uid and bool(conferidas))
+    g = fonte.geometria("corte-00")
+    assert g.escala.fator == 1.0
+    assert g.calibrado is bool(conferidas)
+
+
 def test_serie_gerada_herda_a_duvida_da_origem(client, criar_usuario, serie, orthanc_falso, db):  # noqa: F811
     # N1-04: a serie da pasta pessoal nao tem calibracao propria. Origem nunca
     # calibrada: a tela marca. Calibrada: nao se sabe se a serie e de antes.

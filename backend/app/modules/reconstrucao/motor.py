@@ -90,7 +90,8 @@ def montar_volume(cortes, recorte: tuple[int, int, int, int] | None = None) -> V
         raise ValueError("O recorte do volume ficou vazio.")
     if len(ordenados) * (l1 - l0) * (c1 - c0) > LIMITE_VOXELS:
         raise ValueError("A tomografia é grande demais para reconstruir de uma vez (limite de memória do servidor).")
-    dy, dx = (float(v) for v in ordenados[0].PixelSpacing)
+    # sem tamanho de pixel no arquivo, 1 mm: a escala fica desconhecida, e nao errada (RDX-057)
+    dy, dx = (float(v) for v in getattr(ordenados[0], "PixelSpacing", None) or (1.0, 1.0))
     def escala(ds) -> tuple[float, float]:
         return float(getattr(ds, "RescaleSlope", 1) or 1), float(getattr(ds, "RescaleIntercept", 0) or 0)
 

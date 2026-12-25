@@ -23,10 +23,14 @@ Nenhuma imagem de paciente.
 import io
 
 import numpy as np
+import pytest
 
 from app.modules import orthanc_client
 from app.modules.reconstrucao import fonte
+from app.modules.reconstrucao.motor import montar_volume
 from tests.exame_sintetico import (
+    NX,
+    NY,
     ESP,
     MARCA_BASE,
     MARCA_TOPO,
@@ -41,11 +45,11 @@ I_BASE = sum(MARCA_BASE.indices_z()) // 2   # índice no meio da marca da base
 I_TOPO = sum(MARCA_TOPO.indices_z()) // 2   # índice no meio da marca do topo
 
 
-def _servir_sintetico(monkeypatch, *, ordem="asc"):
+def _servir_sintetico(monkeypatch, *, ordem="asc", com_escala=True):
     """Faz o orthanc_client servir o exame sintético. 'desc' devolve as
     instâncias na ordem inversa, para provar que a geometria normaliza."""
     mapa, ids = {}, []
-    for i, ds in enumerate(cortes_dicom(com_escala=True)):
+    for i, ds in enumerate(cortes_dicom(com_escala=com_escala)):
         buf = io.BytesIO()
         ds.save_as(buf, write_like_original=False)
         oid = f"id-{i:03d}"
@@ -93,3 +97,28 @@ def test_marcas_estao_em_extremos_opostos():
     t0, t1 = MARCA_TOPO.indices_z()
     assert b1 < t0, (b1, t0)       # base toda abaixo do topo
     assert PX_BASE != PX_TOPO      # cantos diferentes do corte
+
+
+# ---------------------------------------------------------------- RDX-057: arquivo sem tamanho de pixel
+def test_sem_tamanho_de_pixel_a_tomografia_abre_com_1_mm_por_pixel(monkeypatch):
+    # respondia erro 500: a geometria lia o PixelSpacing direto
+    _servir_sintetico(monkeypatch, com_escala=False)
+    g = fonte.geometria("exame-sint")
+    assert g.espacamento == pytest.approx((ESP, 1.0, 1.0))  # entre cortes, vale o arquivo
+    assert _claro(fonte.imagem_do_plano(g, "axial", I_BASE), PX_BASE)
+    volume = fonte.carregar_volume(g, (0, NY, 0, NX))
+    assert volume.dados.shape == (NZ, NY, NX) and volume.espacamento == pytest.approx((ESP, 1.0, 1.0))
+
+
+def test_sem_tamanho_de_pixel_calibrar_nao_muda_a_distancia_entre_cortes(monkeypatch):
+    _servir_sintetico(monkeypatch, com_escala=False)
+    monkeypatch.setattr(fonte, "buscar_calibracao", lambda _uid: ESP)
+    g = fonte.geometria("exame-sint")
+    assert g.espacamento == pytest.approx((ESP, ESP, ESP))
+    assert g.z_inicial == pytest.approx(0.0)
+    assert g.calibrado is False  # falta conferir no segundo objeto
+
+
+def test_sem_tamanho_de_pixel_o_motor_de_calculo_tambem_monta_o_volume():
+    volume = montar_volume(cortes_dicom(com_escala=False))
+    assert volume.dados.shape == (NZ, NY, NX) and volume.espacamento == pytest.approx((ESP, 1.0, 1.0))
