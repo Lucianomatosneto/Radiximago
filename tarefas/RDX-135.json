@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "bloqueada",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "a correcao da RDX-131 foi conferida contra este caminho exato (Visualizador, Imagens selecionadas, inicio e lista no meio), e a tarefa diz o que ela cobre",
@@ -15,13 +15,13 @@
   ],
   "responsavel": "Rodada Radix 2026-12-24 21h",
   "reservada_em": null,
-  "tentativas": 1,
+  "tentativas": 0,
   "autorizacao": null,
   "pr": 715,
   "evidencias": [
     "PR 715 integrado (a994ab99): aviso claro quando a placa de video cai, botao Copiar diagnostico, saida segura. Revisao aprovada em 460d500a, 7 verificacoes verdes"
   ],
-  "proxima_acao": "depois da publicacao, Luciano reabre a tomografia 5 vezes; se cair, colar o diagnostico",
+  "proxima_acao": "Retomar com o teste de 25/12 (nota acima). O que ele pede: (1) achar o que acontece nos cerca de 6 s depois de a Estacao reabrir (remontagem do volume na placa, refinamento do 3D) e por que as duas areas caem juntas; (2) como Recarregar imagem funcionou em ate 17 s, avaliar a recuperacao sozinha, uma vez e com limite, enquanto a causa nao for provada; (3) se o diagnostico e o chrome://gpu chegarem, o acompanhamento registra em tarefa de complemento. So declarar resolvido depois de 5 reaberturas seguidas no notebook do Luciano.",
   "historico": [
     {
       "quando": "2026-12-24T23:12:10+00:00",
@@ -52,6 +52,11 @@
       "quando": "2026-12-25T03:43:51+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "bloqueada: Integrado, nao publicado. O criterio de resolvido depende do teste do Luciano: 5 reaberturas seguidas na proxima versao"
+    },
+    {
+      "quando": "2026-12-25T18:26:32+00:00",
+      "quem": "Acompanhamento com o Luciano 25/12",
+      "o_que": "planejada: Teste do Luciano de 25/12, 15h13 a 15h19 (Claude in Chrome): a reabertura FALHOU de novo, ja na 1a, com os PRs 714 e 715 no ar. Versao lida na tela: v203 (ebeb57e4); a producao esta na 203, e nao na 200. Conta de teste de curador, exame 2411 (400 cortes), pagina 1278 x 808. 1a abertura: 4 imagens em cerca de 2 min (15:14:08 a 15:16:08). Reabertura pelo caminho do criterio 1 (Visualizador, fechar, fechar Imagens selecionadas, inicio pelo logotipo, Tomografias (TCFC), selecionar, Ver 1 selecionada, Estacao de trabalho), sem recarregar: inicio 15:16:43, Estacao aberta 15:17:22, aviso e 4 quadros pretos 15:17:28 (uns 6 s depois). Console, 15:17:28, 2 avisos no mesmo segundo: 'CornerstoneRender: WebGL context lost (renderingEngine=radix-visor2d-1, context=0)' e '(renderingEngine=radix-estacao-2, context=0)'. O relatorio nao traz 'Error compiling shader' (o da v199 trazia); a ferramenta dele so le mensagens da pagina. Aviso mostrado: 'A placa de video parou de desenhar e a imagem sumiu. As medidas continuam guardadas; canal, implante e curva da arcada precisam ser refeitos.', com Recarregar imagem e Copiar diagnostico. NOVO: Recarregar imagem (1 clique, 15:18:10) trouxe as 4 imagens em ate 17 s, e elas seguiam na tela as 15:18:50; o quadro 3D mostrava '3D com menos detalhe'. Copiar diagnostico respondeu 'Copiado' (15:18:02), mas o texto ainda nao chegou: pedido ao Luciano por volta das 15h23, junto com o chrome://gpu. Nao testado: reaberturas 2 a 5, salvar durante a carga e volume com filtro. Nada foi criado no exame. Leitura do codigo da 203, sem prova: o nome do motor usa um contador geral (radix-<uso>-<n>) e so aparecem os motores 1 e 2, sem sinal de um terceiro; isso combina com o reaproveitamento do PR 714 (a contagem do diagnostico confirmaria). As duas areas cairam no mesmo segundo, o que parece queda da placa ou do driver inteiro, e nao uma area a mais na pagina."
     }
   ]
 }
