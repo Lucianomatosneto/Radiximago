@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 726,
+    "sha": "386ac42ca427050d2763ffb3d163766a73310371",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PRs 725 e 726)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Atende a RDX-134: em 1278, 820 e 390 de largura, 'Voltar' e 'Inicio' aparecem abaixo da barra e recebem o clique; conferi tambem nas fotos de 1278 e 390. A correcao vale para todas as telas com trilha, porque a causa era a mesma.",
+      "arquitetura": "Usa a regra que ja existia em globals.css (html[data-topbar]) e uma classe na trilha. Todas as telas com Topbar tem o main como irmao dela, no mesmo contentor flex-col; nao achei nenhuma em que nao seja.",
+      "seguranca": "So posicao na tela: 1 classe, CSS e um teste. Nenhuma rota, permissao, dado ou segredo.",
+      "desempenho": "Duas regras de CSS, sem calculo em JavaScript nem pedido ao servidor. Nada foi cronometrado.",
+      "qualidade": "Mudanca pequena e com o motivo escrito; tsc sem erros. O seletor '~ main' so atinge o main irmao da trilha, e o da Estacao continua com a regra propria (.tela-estacao main).",
+      "testes": "trilha.spec: 3 de 3 com a mudanca e 3 de 3 falhando com as telas de redesign-ui, porque a barra do topo recebia o clique. Tambem verdes: RDX-089 no motor real (Estacao por cima de outra tela) e 908 testes em 32 arquivos que usam a barra do topo.",
+      "regressoes": "Medi 16 enderecos em 1278 e 390, antes e depois: o conteudo comeca na mesma altura e a pagina tem a mesma altura total em todos; so a trilha desce. Telas sem trilha (banco de imagens, aulas, triagem da curadoria, acesso negado) nao mudam. Em /minhas-imagens, com 40 imagens, a barra que gruda fica no mesmo lugar ao rolar."
+    },
+    "achados": [
+      "1 (muda na impressao, para melhor) Nas telas com trilha, some o vao em branco do alto da folha (85 pontos em 1278; 68 em 390), porque a barra e a trilha nao sao impressas. Nas telas sem trilha o vao continua, como antes.",
+      "2 (ja existia, fora do escopo; sugiro tarefa) Em 'Minhas imagens', ao rolar, a barra de ferramentas gruda no alto da janela e cobre parte da barra do topo, inclusive Ajuda e o menu do usuario. Medida igual antes e depois deste PR. Pelo codigo, Pesquisa com resultados e Compartilhadas comigo usam a mesma regra (sticky top-0 z-40).",
+      "3 Nao medi a Pesquisa com resultados na tela: a bancada nao os tem. Como o main dela nao muda de lugar, a barra que gruda nao deve mudar.",
+      "4 Na bancada, /grupos, /curadoria e /segunda-opiniao nao chegaram a mostrar a barra do topo, e /dashboard e /usuarios desviaram para outra tela; /grupos, /dashboard e /usuarios conferi pelo codigo, e as outras duas nao usam a Topbar.",
+      "5 Nao conferi as 7 verificacoes do GitHub: esta revisao nao as substitui."
+    ],
+    "quando": "2026-12-25T14:41:28+00:00"
+  }
+]
