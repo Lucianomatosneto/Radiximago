@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 714,
+    "sha": "4b78ddfcee51aba7e82cd656e4c239ec88a242f2",
+    "autor": "Rodada Radix 2026-12-24 21h",
+    "revisor": "Agente revisor separado (PR 714)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Numeros da RDX-131 atingidos (0 areas pedidas e 0 derrubadas em 10 voltas, contra 20 e 20), mas quando a placa cai de verdade a mudanca deixa a tela preta sem aviso onde antes a imagem voltava.",
+      "arquitetura": "Guardar os motores em motor.ts segue a organizacao atual; o ponto fraco e decidir pelo estado de agora da area, que nao diz se ela ja caiu e voltou.",
+      "seguranca": "Diff inteiro lido: nao toca servidor, permissao nem dados. Alternando dois exames sinteticos no mesmo motor, os 3 planos sairam identicos aos de uma pagina nova.",
+      "desempenho": "Programas compilados de novo cairam de 30 para 2 em 10 voltas; volume sai da placa ao fechar; memoria JavaScript parecida com a anterior.",
+      "qualidade": "A espera pelo volume em curso funciona em 24 saidas rapidas. Falta tratar a area que caiu e foi devolvida pelo navegador.",
+      "testes": "Sem a mudanca, 41 de 120 testes rapidos e o ensaio real falham; com ela, passam. Nenhum teste cobre a area que cai e volta. reabrir.spec.ts e suite inteira nao rodados pelo revisor.",
+      "regressoes": "Comprovada: depois de queda real do processo da placa, 'Recarregar imagem' e 'Tentar de novo' mostram imagem preta; no codigo anterior a imagem volta."
+    },
+    "achados": [
+      "ERRO 1: motor cuja placa caiu e voltou e reaproveitado estragado (3 ensaios: Estacao aberta, 2D aberto e motores guardados)",
+      "ERRO 2: README e comentario dizem que motor cuja placa parou e destruido; so vale enquanto a area continua perdida",
+      "MENOR: sobra por quadro descrita pela metade (2 texturas, 1 buffer e 1 VAO)",
+      "MENOR: eram 30 programas, nao 32, na medicao do revisor",
+      "MENOR: devolverMotor sem protecao contra devolucao dupla",
+      "MENOR: caminho exato da RDX-135 nao exercitado"
+    ],
+    "quando": "2026-12-25T00:34:42+00:00"
+  }
+]
