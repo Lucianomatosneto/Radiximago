@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Regua e angulo continuam no mesmo ponto da imagem depois de calibrar, com e sem PixelSpacing e origem diferente de zero; teste que falha sem a correcao"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 730,
-  "evidencias": [],
+  "evidencias": [
+    "PR_730_integrado_com_7_verificacoes_verdes_e_revisao_aprovada"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-25T20:44:42+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_revisao: revisao_aprovada_em_941379cf"
+    },
+    {
+      "quando": "2026-12-25T20:44:44+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "concluida: integrado,_falta_publicar"
     }
   ]
 }
