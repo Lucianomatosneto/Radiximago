@@ -23,7 +23,9 @@ import pytest
 from pydicom import dcmread
 from pydicom.uid import CTImageStorage
 
+from app.modules import orthanc_client
 from app.modules.audit_logs import AuditLog
+from app.modules.reconstrucao import fonte
 from app.modules.reconstrucao.modelo import ReconstrucaoMPR
 from app.modules.reconstrucao.motor import Volume, corte_obliquo, plano_obliquo
 from app.modules.reconstrucao.router import instancias_derivadas
@@ -136,6 +138,46 @@ def _pedido(**extra):
     centro = [(COLUNAS - 1) * ESP_XY / 2, (LINHAS - 1) * ESP_XY / 2, (NZ - 1) * ESP_Z / 2]
     return {"normal": [0, 0.5, 0.866], "cima": [0, -0.866, 0.5], "centro": centro,
             "inicio_mm": -2, "fim_mm": 2, "intervalo_mm": 1, "espessura_mm": 0, "modo": "media", "nome": "Longo eixo 36", **extra}
+
+
+@pytest.fixture()
+def calibrado_fora_da_origem(orthanc_falso, monkeypatch):  # noqa: F811
+    """O exame comeca em (-12, 7) mm no arquivo, e o curador dobrou a escala.
+    Com a origem em (0, 0, 0), esquecer a calibracao da origem nao aparece."""
+    ler = orthanc_client.obter_arquivo_instancia
+
+    def deslocado(oid):
+        ds = dcmread(io.BytesIO(ler(oid)))
+        ds.ImagePositionPatient = [-12.0, 7.0, float(ds.ImagePositionPatient[2])]
+        buf = io.BytesIO()
+        ds.save_as(buf, enforce_file_format=True)
+        return buf.getvalue()
+
+    monkeypatch.setattr(orthanc_client, "obter_arquivo_instancia", deslocado)
+    monkeypatch.setattr(fonte, "buscar_calibracao", {SERIE: ESP_XY * 2}.get)
+    return orthanc_falso
+
+
+def test_serie_obliqua_em_exame_calibrado_sai_do_lugar_pedido(client, criar_usuario, serie_tc, calibrado_fora_da_origem):
+    # RDX-149: o PR 727 renomeou o campo da calibracao, e aqui ela passou a ser ignorada
+    dente = [(-12 + 35 * ESP_XY) * 2, (7 + 20 * ESP_XY) * 2, 20 * ESP_Z * 2]  # mm calibrados
+    r = client.post(f"/reconstrucao/serie/{SERIE}/obliqua", headers=_cab(client, criar_usuario),
+                    json=_pedido(normal=[0, 0, 1], cima=[0, -1, 0], centro=dente, inicio_mm=0, fim_mm=0))
+    assert r.status_code == 201, r.text
+    ds = dcmread(io.BytesIO(calibrado_fora_da_origem[0]))
+    img = ds.pixel_array.astype(float)
+    ys, xs = np.nonzero(img > (img.min() + img.max()) / 2)
+    iop = np.array([float(v) for v in ds.ImageOrientationPatient])
+    achado = (np.array([float(v) for v in ds.ImagePositionPatient])
+              + iop[:3] * xs.mean() * float(ds.PixelSpacing[1]) + iop[3:] * ys.mean() * float(ds.PixelSpacing[0]))
+    assert np.allclose(achado, dente, atol=0.5), (achado, dente)
+
+
+def test_origem_da_estrutura_no_3d_leva_a_calibracao(calibrado_fora_da_origem):
+    # RDX-149: sem isto o 3D da estrutura pintada aparece deslocado sobre o volume da Estacao
+    from app.modules.segmentacoes_router import _origem_paciente
+
+    assert _origem_paciente(fonte.geometria("corte-00")) == pytest.approx([-24.0, 14.0, 0.0])
 
 
 def test_gera_serie_obliqua_no_mesmo_estudo(client, criar_usuario, serie_tc, orthanc_falso, db):  # noqa: F811

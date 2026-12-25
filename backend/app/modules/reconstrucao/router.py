@@ -850,7 +850,7 @@ def calcular_obliqua(ref: OrthancReference, pedido: PedidoObliquo, numero: int,
     segura a TRAVA (uma reconstrucao por vez no servidor).
     """
     g = _geometria(ref)
-    fator = float(getattr(g, "fator", 1.0))
+    fator = g.escala.fator
     origem = [float(v) * fator for v in g.primeiro.ImagePositionPatient]  # calibrada (BUG-02)
     try:
         volume = fonte.carregar_volume(g, (0, g.linhas, 0, g.colunas))

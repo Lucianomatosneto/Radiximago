@@ -141,6 +141,7 @@ def tomografia_simulada(monkeypatch):
         primeiro = Cab()
         z_inicial = 12.5
         calibrado = False
+        escala = fonte.Escala()
 
     monkeypatch.setattr(fonte, "geometria", lambda orthanc_id: G())
 
@@ -273,10 +274,12 @@ def test_filtrar_por_hu_recusa_formas_diferentes():
 
 
 def test_origem_paciente_so_com_cortes_axiais_retos():
+    from app.modules.reconstrucao.fonte import Escala
     from app.modules.segmentacoes_router import _origem_paciente
 
     class G:
         z_inicial = 5.0
+        escala = Escala()
 
         class primeiro:
             ImageOrientationPatient = [1, 0, 0, 0, 1, 0]
