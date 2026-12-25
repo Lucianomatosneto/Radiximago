@@ -23,5 +23,30 @@
       "NAO VERIFICADO - placa real, notebook do Luciano, aba escondida de verdade (foi emulada), exame acima de 256 MB, suite inteira de telas. No GitHub, na hora da revisao, uma verificacao estava em andamento e 'Testes do projeto, Vitest e build de producao' constava cancelada."
     ],
     "quando": "2026-12-25T19:47:59+00:00"
+  },
+  {
+    "pr": 732,
+    "sha": "7ae306126777f2c7734ef1eaa5d4dd71f6105a35",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 732)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Revisado o que e deste PR (39b3578f a 7ae30612). Entrega em lotes, 3D so com a tomografia inteira, volta sozinha uma vez e diagnostico atendem ao que a tarefa pede nesta etapa. A tarefa so se resolve com as 5 reaberturas no notebook, e o PR diz isso.",
+      "arquitetura": "Mantem a divisao anterior (motor.ts, cena.ts, QuedaDaPlaca). Conferido na biblioteca: com a reducao de volume desligada, a Estacao usa sempre a imagem inteira, a mesma que aosPoucos controla; nao ha outra copia que deixasse a espera presa.",
+      "seguranca": "Nao muda acesso nem envia dado. O diagnostico copiado na bancada continua sem nome, conta ou numero de exame. So dados sinteticos na bancada.",
+      "desempenho": "Placa por software, 400 cortes de 480x480, exame pronto: 1a abertura 13,4 e 15,3 s (antes do PR, 13,6 e 16,7 s); reabertura 5,0 a 5,9 s (antes, 3,2 a 6,1 s), com o 3D em 5,1 a 6,0 s (antes, 7,6 a 9,2 s). Placa real nao medida.",
+      "qualidade": "Os achados 1 e 3 da revisao anterior foram corrigidos e reproduzidos como corrigidos. O 2 foi corrigido nas quedas do processo da placa; resta um passo errado so na queda simulada (achado menor).",
+      "testes": "O teste novo da aba escondida falha quando a espera de 20 s volta e o redesenho sai (conferido recompilando). 220 testes de tela dos 4 arquivos passam; tsc limpo. Os ajustes nos testes de layouts e trilha foram lidos: o de layouts compara com o tamanho pintado e passou a exigir que a troca de tamanho seja vista; o da trilha so aumentou o prazo do mesmo clique. Com o esconder das linhas desligado de proposito, o teste de layouts acusou 8 exposicoes: a exigencia nao afrouxou.",
+      "regressoes": "Passaram na bancada: entrega-aos-poucos, reabrir, calibracao-guiada, motor-reaproveitado, trilha e o caso RDX-066 de layouts. Tambem 10 reaberturas mudando layout e tamanho no meio da carga: os 400 cortes entregues e o 3D desenhado em todas."
+    },
+    "achados": [
+      "CORRIGIDO - 3D cortado. 400 cortes de 480x480, pontos claros no 3D: aba escondida desde o inicio, na 1a abertura e na reabertura, sem mudanca depois de redesenhar (1308 e 1308; 1313 e 1313); lote com 1,5 s de atraso: 1350 contra 1348 da referencia (antes, 674).",
+      "CORRIGIDO - volta sozinha: com o texto da seta aberto, ou a predefinicao Dentes, esperou a pessoa e nada se perdeu; confirmado o texto, a imagem voltou com a seta. Corte 33/80 e zoom 125% devolvidos.",
+      "MENOR - na queda simulada pela extensao do navegador, 5 de 6 diagnosticos ainda trazem 'volume completo, 3D montado' depois de 'a placa parou': a entrega percebe a perda antes do aviso que liga placaParou, e o 3D e montado mesmo assim. Derrubando o processo da placa de verdade (3 vezes), o texto saiu certo. Sugestao: conferir semAreaDeDesenho em volumePronto, antes de ligar o 3D.",
+      "SEM TRAVA ENCONTRADA - sem limite de tempo, o exame abriu com um corte que nao chega (404), com um corte de outro tamanho, com a placa lenta e com layouts mudando na carga. Com todos os cortes falhando, a tela mostra o erro. Limite, pela leitura do codigo: se um corte que ja chegou nunca puder ser entregue, a espera nao termina e o vigia anota um passo a cada 2 s; nao consegui produzir esse caso.",
+      "JA EXISTIA - um corte que nao chega (404) some do exame sem aviso. Nao e deste PR; vale uma tarefa propria.",
+      "NAO VERIFICADO - placa real, notebook do Luciano, aba escondida de verdade (foi emulada), exame acima de 256 MB, suites inteiras de telas e da bancada. Medida pela metade, limiar, 3D fino e pintura em uso foram conferidos so por leitura. No GitHub, a 'Bancada do visualizador' ainda estava em andamento; as outras 6 verificacoes estavam verdes."
+    ],
+    "quando": "2026-12-25T20:44:00+00:00"
   }
 ]
