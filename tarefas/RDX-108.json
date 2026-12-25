@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "o aviso tem como fechar e some sozinho, sem cobrir a imagem"
@@ -15,8 +15,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 720,
-  "evidencias": [],
-  "proxima_acao": "revisao separada e integracao",
+  "evidencias": [
+    "Bancada real em 1278 e 1024, normal e tela cheia: nao cobre os quadros e some em 8 s, mesmo nascendo sob o mouse; 251 testes de tela; revisao aprovada em 0192b2b1; 7 verificacoes verdes"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-24T12:40:19+00:00",
@@ -42,6 +44,11 @@
       "quando": "2026-12-25T06:12:35+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "em_revisao: PR aberto; tela e motor real testados"
+    },
+    {
+      "quando": "2026-12-25T07:31:21+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "concluida: PR 720 integrado"
     }
   ]
 }
