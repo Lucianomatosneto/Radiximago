@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "backlog",
+  "estado": "bloqueada",
   "depende_de": [],
   "criterios": [
     "ensaio na versao exata do Orthanc da producao, sem queda e com pixels identicos; tempo antes e depois"
@@ -16,12 +16,17 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Parada por decisao do Luciano (25/12). So retomar quando nao houver nenhuma outra tarefa aberta que nao dependa dele; ate la, nao passar a planejada.",
   "historico": [
     {
       "quando": "2026-12-25T10:03:21+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-25T20:14:05+00:00",
+      "quem": "Acompanhamento com o Luciano 25/12",
+      "o_que": "bloqueada: Decisao do Luciano em 25/12/2026, por volta das 17h12, na conversa de acompanhamento, nas palavras dele: 'cortes flaatando e carga lenta ao carregar vamso deixar para o final tbem.' Vem depois da decisao das 17h07 de deixar a tela preta por ultimo e fazer antes todos os outros itens da fila. Esta tarefa e do mesmo assunto (tempo de carga da tomografia, na 1a abertura): fica para o fim junto com a RDX-109."
     }
   ]
 }
