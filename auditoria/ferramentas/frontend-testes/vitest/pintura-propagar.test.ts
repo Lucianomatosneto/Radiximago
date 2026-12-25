@@ -81,6 +81,26 @@ describe('levarAoVizinho', () => {
     }
   })
 
+  // achado da revisao do PR 717: comparando 3 pixels em volta, o osso que se afastava
+  // levava a pintura com ele, ou a estrutura era dada como terminada
+  it.each([8, 11].flatMap((raio) => [0.5, 1, 2].map((anda) => [raio, anda])))('estrutura parada (raio %i) e osso ao lado que se afasta %f por corte: a pintura não vai atrás do osso', (raio, anda) => {
+    const corte = (z: number) => desenhar((x, y) => {
+      const doOsso = x - (60 + raio + 2 + anda * z)
+      if (Math.hypot(x - 60, y - 60) <= raio) return [105, true]
+      return [doOsso >= 0 && doOsso < 6 ? 235 : 80, false]
+    }, 10)
+    for (let s = 1; s <= 8; s++) {
+      semente = s
+      let base = corte(0)
+      for (let z = 1; z <= 2; z++) {
+        const v = corte(z)
+        const levada = levarAoVizinho(base.cinza, base.certo, v.cinza, N, N)
+        expect(levada && dice(levada, v.certo), `corte ${z}, semente ${s}`).toBeGreaterThanOrEqual(0.9)
+        base = { cinza: v.cinza, certo: levada! }
+      }
+    }
+  })
+
   it('esfera e cilindro do exame sintético: 0,90 ou mais em cada corte, inclusive perto do fim da esfera', () => {
     for (let z0 = -13; z0 <= 13; z0++) for (const sentido of [-1, 1]) {
       const n = Math.abs(z0 + 2 * sentido) <= 14 ? 2 : 1

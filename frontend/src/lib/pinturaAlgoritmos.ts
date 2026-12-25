@@ -668,11 +668,12 @@ const PONTOS_COMPARADOS = 20_000
 /**
  * Para que lado a estrutura andou de um corte para o vizinho (RDX-085). Compara o
  * desenho dos dois cortes (correlacao, que nao muda com o brilho nem com o
- * contraste) em volta da pintura, em cada posicao possivel. Sem desenho parecido,
+ * contraste) na pintura e na borda dela, em cada posicao possivel. Mais longe, um
+ * osso que anda ao lado levaria junto a estrutura parada. Sem desenho parecido,
  * ou sem ganho claro sobre ficar parado, responde [0, 0].
  */
 function andou(origem: Uint8Array, m: Mascara, vizinho: Uint8Array, w: number, h: number): [number, number] {
-  const perto = dilatar(m, w, h, ANDAR_MAXIMO)
+  const perto = dilatar(m, w, h, 1)
   const pontos: number[] = []
   for (let i = 0; i < perto.length; i++) {
     const x = i % w
@@ -692,7 +693,7 @@ function andou(origem: Uint8Array, m: Mascara, vizinho: Uint8Array, w: number, h
     return variacao > 0 ? (n * ab - a * b) / Math.sqrt(variacao) : 0
   }
   const parada = parecido(0, 0)
-  let [melhor, onde]: [number, [number, number]] = [Math.max(0.7, parada + 0.01), [0, 0]]
+  let [melhor, onde]: [number, [number, number]] = [Math.max(0.6, parada + 0.01), [0, 0]]
   for (let dy = -ANDAR_MAXIMO; dy <= ANDAR_MAXIMO; dy++) {
     for (let dx = -ANDAR_MAXIMO; dx <= ANDAR_MAXIMO; dx++) {
       const r = parecido(dx, dy)
