@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 723,
+    "sha": "50f2dd5c71509f23f7ddb4b46d55437d061123e1",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PRs 722 e 723)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "No Chrome, com as telas compiladas, um corte de 3 MB seguia guardado depois da ordem da API e sumiu depois da ordem das telas, em 3 de 3 repetições; sem o cabeçalho novo, continuou guardado.",
+      "arquitetura": "frontend/src/lib/sair.ts junta as três cópias do mesmo código (Topbar, Estação e Segunda opinião); a ordem fica em next.config.mjs, só no endereço /limpar-cache.txt.",
+      "seguranca": "A sessão continua sendo encerrada antes da limpeza, a política de conteúdo permite o pedido ('self') sem aviso no Chrome, e Clear-Site-Data não aparece na tela de login. O arquivo público não tem dado algum.",
+      "desempenho": "No Chrome local a limpeza levou de 17 a 40 ms com 3 MB guardados; o limite de 4 s aparece no código e no teste. Não repeti a medição com 97 MB.",
+      "qualidade": "Trata falta de rede e demora na limpeza. Sobrou em segunda-opiniao/page.tsx o comentário sobre o Sair em cima de alternarTelaCheia, que é outra função.",
+      "testes": "Localmente, 418 testes de telas (sair, topbar, estação e segunda opinião) passaram e tsc --noEmit não apontou erro; tirar a limpeza, o limite, o tratamento de erro ou o cabeçalho faz sair.test.ts falhar. Mas test_7_4_4_botao_sair_em_todas_as_telas_logadas, em backend/tests/test_nivel2_verificacoes.py, falha com este PR, aqui e no GitHub.",
+      "regressoes": "O PR quebra a verificação do servidor: o teste 7.4.4 procura '/auth/logout' dentro de Topbar.tsx, e o texto mudou para lib/sair.ts. Nas telas, a ordem anterior foi mantida: a Estação grava e fecha o motor antes de sair, e as três vão a /login."
+    },
+    "achados": [
+      "REPROVA. A verificação 'pytest (suíte do projeto) + auditoria da API' está vermelha por causa deste PR (1 falha, 1862 aprovados): test_7_4_4_botao_sair_em_todas_as_telas_logadas ainda procura '/auth/logout' em Topbar.tsx. O sistema continua saindo; é o teste que precisa seguir o código para lib/sair.ts e conferir que as três telas chamam sairDoSistema.",
+      "A verificação 'Testes do projeto, Vitest e build de produção' também está vermelha, em telas/marcador-imagem-em-dia.test.tsx, tela que o PR não toca. Localmente ele passou 3 de 3 vezes, o que sugere falha intermitente, sem causa confirmada. Precisa ficar verde antes de integrar.",
+      "Menor: comentário do Sair ficou solto sobre alternarTelaCheia em frontend/src/app/segunda-opiniao/page.tsx.",
+      "Menor: nenhum teste acusa se o botão Sair da Segunda opinião for desligado (desliguei e os testes de tela passaram); Topbar e Estação são cobertas.",
+      "Menor: recusar o termo de uso ou o termo de ciência também encerra a sessão e vai ao login, mas sem limpar (AceiteTermosUso.tsx e TermoCiencia.tsx); docs/SEGURANCA.md não cita esse limite.",
+      "Menor: um corte ainda sendo lido na hora de sair pode escapar da limpeza; vi isso uma vez no Chrome, com a resposta anterior ainda aberta. A Estação reduz esse risco porque fecha o motor antes."
+    ],
+    "quando": "2026-12-25T10:17:05+00:00"
+  }
+]
