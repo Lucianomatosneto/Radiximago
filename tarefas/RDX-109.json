@@ -13,7 +13,7 @@
   "responsavel": "Rodada Radix 2026-12-25 06h",
   "reservada_em": null,
   "tentativas": 1,
-  "autorizacao": null,
+  "autorizacao": "Luciano, 25/12/2026, 15h07 (Brasilia), na conversa de acompanhamento, respondeu 'pode' a pergunta 'O navegador pode reaproveitar as imagens que ja guarda, para a tomografia recarregar em cerca de 14 segundos em vez de 102?'. Vale com as duas condicoes explicadas a ele no mesmo dia, as 7h25: (1) Sair apaga as imagens guardadas (RDX-143, PR 723, ja integrado); (2) imagem corrigida ou tarjada nunca reaparece na versao antiga (achado da revisao do PR 722: corrigir antes de integrar, com nova revisao). O risco do computador compartilhado fica registrado como risco aceito, com o ganho medido.",
   "pr": 722,
   "evidencias": [],
   "proxima_acao": "Luciano responde: pode ou nao pode reaproveitar os cortes guardados no navegador",
@@ -47,6 +47,11 @@
       "quando": "2026-12-25T10:28:18+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "aguardando_autorizacao: se o Luciano autorizar, antes de integrar: por na etiqueta a ultima mudanca do estudo no Orthanc (a API devolve num cabecalho da portaria, lido com auth_request_set; o destino vem de um map, porque o if roda antes da portaria); corrigir comentario e docs; testar quadro, Vary e metodo; nova revisao"
+    },
+    {
+      "quando": "2026-12-25T18:08:54+00:00",
+      "quem": "Acompanhamento com o Luciano 25/12",
+      "o_que": "registrou a autorizacao: Luciano, 25/12/2026, 15h07 (Brasilia), na conversa de acompanhamento, respondeu 'pode' a pergunta 'O navegador pode reaproveitar as imagens que ja guarda, para a tomografia recarregar em cerca de 14 segundos em vez de 102?'. Vale com as duas condicoes explicadas a ele no mesmo dia, as 7h25: (1) Sair apaga as imagens guardadas (RDX-143, PR 723, ja integrado); (2) imagem corrigida ou tarjada nunca reaparece na versao antiga (achado da revisao do PR 722: corrigir antes de integrar, com nova revisao). O risco do computador compartilhado fica registrado como risco aceito, com o ganho medido."
     }
   ]
 }
