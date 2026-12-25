@@ -22,5 +22,28 @@
       "MENOR: o teste da posicao podia passar antes de reabrir"
     ],
     "quando": "2026-12-25T05:50:25+00:00"
+  },
+  {
+    "pr": 719,
+    "sha": "df1648d324e90def0d46f31f026b4ce2e279de7f",
+    "autor": "Rodada Radix 2026-12-24 21h",
+    "revisor": "Agente revisor separado (PR 719)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Salvar, conferir e desfazer mantem a pessoa na Estacao, no mesmo corte, painel e ferramenta, sem sobra da escala antiga.",
+      "arquitetura": "A key com a lista curta Continuar resolve a causa.",
+      "seguranca": "Nao muda servidor, acesso, dados pessoais nem anonimizacao.",
+      "desempenho": "10 recalibracoes: 2 areas WebGL, memoria estavel.",
+      "qualidade": "Claro, com README atualizado.",
+      "testes": "O de tela falha com a versao reprovada; volume e malha 3D so nos ensaios do revisor.",
+      "regressoes": "Nenhuma que afete a pessoa ou a medida; 311 testes de tela e a bancada passaram."
+    },
+    "achados": [
+      "MENOR: posicao de uma serie aplicada em outra se a reabertura falhar e a pessoa trocar de serie",
+      "MENOR: filtros trocados durante a reabertura",
+      "MENOR: troca de serie durante a gravacao",
+      "MENOR: falha de rede ao reabrir sem botao de repetir"
+    ],
+    "quando": "2026-12-25T06:01:26+00:00"
   }
 ]
