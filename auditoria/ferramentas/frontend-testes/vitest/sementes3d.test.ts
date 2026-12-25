@@ -116,6 +116,25 @@ describe('raiz e osso de tons parecidos', () => {
     }
   }, 120_000)
 
+  // Revisao do PR 733: sem o esmalte, as duas pontas do dente tem tom parecido. A regra deixava
+  // de agir, e o vazamento voltava
+  it('dente gasto, sem esmalte: a pintura ainda é contida, e a tela pede para conferir a coroa', () => {
+    const casos = [
+      { arco: arcada(100, { ossoParecido: true, gasto: 1 }), dente: 1 }, // era 0,58
+      { arco: arcada(100, { ossoParecido: true, gasto: 3 }), dente: 3 }, // era 0,56
+      { arco: arcada(100, { casca: true, gasto: 3 }), dente: 3 }, // era 0,62
+      { arco: arcada(100, { casca: true, gasto: 0, pontaClara: true }), dente: 0 },
+    ]
+    for (const { arco, dente } of casos) {
+      const semRegra = dice(arco, dente, pontosDoRelatorio(dente), { umaRaiz: false })
+      expect(semRegra.dice, 'o exame precisa mostrar o vazamento').toBeLessThan(0.7)
+      const { dice: valor, coroa, r } = dice(arco, dente, pontosDoRelatorio(dente))
+      expect(valor, `dente ${dente + 1}`).toBeGreaterThanOrEqual(0.88)
+      expect(coroa, `coroa do dente ${dente + 1}`).toBeGreaterThanOrEqual(0.9)
+      expect(r.aviso).toBe('tirou')
+    }
+  }, 120_000)
+
   it('onde a conta não vaza, a regra não muda nem um ponto', () => {
     const comum = arcada(100)
     const [com, sem] = [true, false].map((umaRaiz) => {

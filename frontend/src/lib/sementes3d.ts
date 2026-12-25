@@ -38,8 +38,9 @@ export interface Regiao3d {
   /** 1 = dentro da estrutura */
   mascara: Uint8Array
   voxels: number
-  /** chegou longe demais: pela ponta, pode estar cortada; pelos lados, deve ter vazado */
-  aviso: 'cortada' | 'vazou' | null
+  /** chegou longe demais: pela ponta, pode estar cortada; pelos lados, deve ter vazado.
+   *  `tirou`: conteve um vazamento sem ter certeza de que lado esta a coroa (RDX-136) */
+  aviso: 'cortada' | 'vazou' | 'tirou' | null
 }
 
 /** folga em volta dos pontos: o quanto a estrutura pode passar deles. Com voxel muito
@@ -184,6 +185,7 @@ const ATE_A_COROA = 0.65
  *  Compara o tom que so os 5% mais claros em volta de cada ponta passam */
 const MAIS_CLAROS = 0.05
 const TOM_DO_ESMALTE = 20
+const MAIS_CLARO_QUE_OS_PONTOS = 40
 /** no segundo refazer: metade da largura da raiz, com folga, em partes do comprimento marcado */
 const ALCANCE_DA_RAIZ = 0.4
 /** passou pouco: pode nem ser vazamento, e sim uma coroa larga com o ponto marcado no canto.
@@ -198,6 +200,8 @@ interface Regra {
   fora: (r: Regiao3d, vez: number) => { fora: number[]; parte: number }
   /** quantos voxels pintados estao na parte da coroa, sem o que foi longe demais */
   naCoroa: (r: Regiao3d) => number
+  /** as duas pontas tem tom parecido: o lado da coroa pode estar trocado, e ela, cortada */
+  ladoIncerto: () => boolean
 }
 
 function regraDaRaiz(tons: Uint8Array, { caixa: c, espacamento, pontos }: Pedido3d): Regra | null {
@@ -227,7 +231,24 @@ function regraDaRaiz(tons: Uint8Array, { caixa: c, espacamento, pontos }: Pedido
   const longe = alem([[espacamento, alcance], [[1, 1, 1], alcanceEmVoxels(pontos)]])
   const linha = maiorLinha(deDentro(pontos, espacamento))
   const foraDaRaiz = alem([[espacamento, ALCANCE_DA_RAIZ * linha.comprimento], [[1, 1, 1], (ALCANCE_DA_RAIZ / ALCANCE_DO_COMPRIMENTO) * alcanceEmVoxels(pontos)]])
+  let incerto = false
 
+  const tomDosPontos = pontos.filter((p) => p.dentro).map((p) => tons[p.coluna - c.coluna + saltos[1] * (p.linha - c.linha) + saltos[2] * (p.corte - c.corte)])
+  /** pontas de tom parecido (dente sem esmalte, osso denso ou metal na ponta da raiz): a coroa
+   *  e o lado com mais voxels mais claros que os pontos de dentro */
+  const porQuantidade = (): [Mm, Mm] | null => {
+    const claro = Math.min(...tomDosPontos) + MAIS_CLARO_QUE_OS_PONTOS
+    let [emA, emB] = [0, 0]
+    for (let i = 0; i < tons.length; i++) {
+      if (tons[i] < claro) continue
+      const p = emMm(lugar(i), espacamento)
+      const [a, b] = [distancia(p, linha.a), distancia(p, linha.b)]
+      if (a < alcance && a < b) emA++
+      else if (b < alcance) emB++
+    }
+    if (emA + emB === 0 || Math.max(emA, emB) < 2 * Math.min(emA, emB)) return null
+    return emB > emA ? [linha.a, linha.b] : [linha.b, linha.a]
+  }
   /** de que lado esta a coroa: na ponta com o tom mais claro em volta */
   const daRaizParaACoroa = (): [Mm, Mm] | null => {
     const raio = alcance / 2
@@ -246,7 +267,8 @@ function regraDaRaiz(tons: Uint8Array, { caixa: c, espacamento, pontos }: Pedido
       while (tom > 0 && (sobram -= quantos[tom]) > 0) tom--
       return tom
     })
-    if (Math.abs(maisClaro[0] - maisClaro[1]) < TOM_DO_ESMALTE) return null
+    incerto = Math.abs(maisClaro[0] - maisClaro[1]) < 2 * TOM_DO_ESMALTE
+    if (Math.abs(maisClaro[0] - maisClaro[1]) < TOM_DO_ESMALTE) return porQuantidade()
     return maisClaro[1] > maisClaro[0] ? [linha.a, linha.b] : [linha.b, linha.a]
   }
   let pontas: [Mm, Mm] | null | undefined
@@ -259,11 +281,7 @@ function regraDaRaiz(tons: Uint8Array, { caixa: c, espacamento, pontos }: Pedido
   }
 
   const parecido = new Uint8Array(256)
-  for (const p of pontos) {
-    if (!p.dentro) continue
-    const tom = tons[p.coluna - c.coluna + saltos[1] * (p.linha - c.linha) + saltos[2] * (p.corte - c.corte)]
-    parecido.fill(1, Math.max(0, tom - TOM_PARECIDO), Math.min(256, tom + TOM_PARECIDO + 1))
-  }
+  for (const tom of tomDosPontos) parecido.fill(1, Math.max(0, tom - TOM_PARECIDO), Math.min(256, tom + TOM_PARECIDO + 1))
   const semBorda = (i: number) => {
     for (let eixo = 0; eixo < 3; eixo++) {
       const onde = Math.floor(i / saltos[eixo]) % total[eixo]
@@ -295,13 +313,15 @@ function regraDaRaiz(tons: Uint8Array, { caixa: c, espacamento, pontos }: Pedido
       for (let i = 0; i < mascara.length; i++) if (mascara[i] && !antesDe(ACIMA_DO_OSSO, i) && !longe(i)) quantos++
       return quantos
     },
+    ladoIncerto: () => incerto,
   }
 }
 
 /** Cresce a estrutura entre os pontos de dentro e os de fora. */
 export function crescer3d(pedido: Pedido3d): Regiao3d {
   const tons = paraTons(alisar(pedido.valores, pedido.caixa))
-  let regiao = crescer(tons, pedido)
+  const primeira = crescer(tons, pedido)
+  let regiao = primeira
   const regra = pedido.umaRaiz ? regraDaRaiz(tons, pedido) : null
   for (const vez of [1, 2]) {
     if (!regra) break
@@ -311,7 +331,7 @@ export function crescer3d(pedido: Pedido3d): Regiao3d {
     if (parte < POUCO_LONGE && regra.naCoroa(nova) < (1 - PERDA_NA_COROA) * regra.naCoroa(regiao)) break
     regiao = nova
   }
-  return regiao
+  return regiao !== primeira && !regiao.aviso && regra!.ladoIncerto() ? { ...regiao, aviso: 'tirou' } : regiao
 }
 
 function crescer(tons: Uint8Array, { caixa, exame, espacamento, pontos }: Pedido3d, foraDoDente: number[] = []): Regiao3d {

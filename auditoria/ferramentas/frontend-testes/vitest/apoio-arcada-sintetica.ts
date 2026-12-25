@@ -43,7 +43,8 @@ function sorteio(semente: number) {
   return () => Math.sqrt(-2 * Math.log(um())) * Math.cos(2 * Math.PI * um())
 }
 
-export function arcada(grao = 100, { ossoParecido = false, casca = false } = {}) {
+/** `gasto`: este dente (0 a 3) sem esmalte. `pontaClara`: osso denso em volta da ponta das raizes */
+export function arcada(grao = 100, { ossoParecido = false, casca = false, gasto = -1, pontaClara = false } = {}) {
   const TOM = casca ? CASCA : ossoParecido ? PARECIDO : COMUM
   const { colunas: nx, linhas: ny, cortes: nz } = EXAME
   const v = new Float32Array(nx * ny * nz)
@@ -65,8 +66,9 @@ export function arcada(grao = 100, { ossoParecido = false, casca = false } = {})
       dente[p] = qual
       const doEixo = Math.hypot(x - DENTES[qual - 1], y - MEIO_Y)
       const polpa = z > APICE + 1 && z < COLO + 2 && doEixo < (z > COLO - 1 ? 0.9 : 0.4)
-      tom = polpa ? TOM.polpa : z > COLO && (melhor > -1.2 || z > TOPO - 1.5) ? TOM.esmalte : TOM.dentina
+      tom = polpa ? TOM.polpa : z > COLO && qual !== gasto + 1 && (melhor > -1.2 || z > TOPO - 1.5) ? TOM.esmalte : TOM.dentina
     } else if (melhor <= MM && z <= CRISTA) tom = TOM.ligamento
+    if (pontaClara && melhor > 0 && z <= CRISTA && DENTES.some((d) => Math.hypot(x - d, y - MEIO_Y, z - APICE) < 3)) tom = 2400
     if ((ossoParecido || casca) && (tom === TOM.osso || tom === TOM.ligamento)) tom += 250 * Math.sin(x * 2.1 + z * 0.7) * Math.sin(y * 2.3 - x * 0.5) * Math.sin(z * 1.9 + y * 0.6)
     v[p] = tom
   }
