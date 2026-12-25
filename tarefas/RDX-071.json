@@ -5,15 +5,15 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "mesma medida na tela e no servidor com pixel nao quadrado, com teste",
     "situacao da copia correta depois de calibrar, trocar e desfazer"
   ],
   "responsavel": "Rodada Radix 2026-12-25 06h",
-  "reservada_em": null,
-  "tentativas": 1,
+  "reservada_em": "2026-12-25T17:50:36+00:00",
+  "tentativas": 2,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -38,6 +38,11 @@
       "quando": "2026-12-25T17:38:38+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "planejada: pausada por P1 (regressao do PR 727). Decidido: usar PixelSpacing[1] na tela (o motor usa columnPixelSpacing); guardar em parametros o pixel_origem_mm de cada serie gerada e comparar com a calibracao atual; escalar SliceLocation em gravar_na_escala"
+    },
+    {
+      "quando": "2026-12-25T17:50:36+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
