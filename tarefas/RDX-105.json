@@ -5,18 +5,18 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "a pessoa continua na Estacao, no mesmo corte, com os valores recalculados"
   ],
   "responsavel": "Rodada Radix 2026-12-24 21h",
-  "reservada_em": "2026-12-25T05:05:50+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 719,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "revisao separada e integracao",
   "historico": [
     {
       "quando": "2026-12-24T12:40:12+00:00",
@@ -32,6 +32,11 @@
       "quando": "2026-12-25T05:05:50+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-25T05:18:36+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "em_testes: PR aberto; motor real e tela testados"
     }
   ]
 }
