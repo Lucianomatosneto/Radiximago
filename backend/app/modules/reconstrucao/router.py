@@ -327,14 +327,14 @@ def recortar_cortes(orthanc_id_exame: str, serie_uid: str, primeiro: int, ultimo
     nova_uid = generate_uid()
     descricao = (f"RADIX - Minha recorte {nome}".strip())[:64]
     derivacao = f"Recorte dos cortes {primeiro} a {ultimo} da série {serie_uid} (Radix Imago)."
-    fator: float | None = None  # um so para a serie inteira
+    escala: fonte.Escala | None = None  # uma so para a serie inteira
     enviados: list[str] = []
     total_bytes = 0
     try:
         for i, oid in enumerate(selecionados, start=1):
             ds = dcmread(io.BytesIO(orthanc_client.obter_arquivo_instancia(oid)))
-            if fator is None:
-                fator = fonte.fator_da_calibracao(ds)
+            if escala is None:
+                escala = fonte.escala_da_serie(ds)
             _estudo_da_pasta(ds, estudo_destino)
             novo_sop = generate_uid()
             if ds.file_meta is not None:
@@ -349,7 +349,7 @@ def recortar_cortes(orthanc_id_exame: str, serie_uid: str, primeiro: int, ultimo
             tipos_extra = list(getattr(ds, "ImageType", []))[2:]
             ds.ImageType = ["DERIVED", "SECONDARY", *tipos_extra]
             ds.DerivationDescription = derivacao[:1024]
-            fonte.gravar_na_escala(ds, fator)
+            fonte.gravar_na_escala(ds, escala)
             ref_orig = Dataset()
             ref_orig.SeriesInstanceUID = serie_uid
             ds.ReferencedSeriesSequence = Sequence([ref_orig])
@@ -410,7 +410,7 @@ def _gerar_serie_estrutura(g: fonte.Geometria, mascara: np.ndarray, numero_serie
       mantendo as HU reais dentro; todo corte é reescrito (os sem estrutura
       ficam só de ar).
     A tomografia original não muda. Série calibrada: a cópia leva a escala
-    calibrada (g.fator, RDX-069).
+    calibrada (g.escala, RDX-069).
     """
     from pydicom import dcmread
     from pydicom.dataset import Dataset
@@ -456,7 +456,7 @@ def _gerar_serie_estrutura(g: fonte.Geometria, mascara: np.ndarray, numero_serie
             tipos_extra = list(getattr(ds, "ImageType", []))[2:]
             ds.ImageType = ["DERIVED", "SECONDARY", *tipos_extra]
             ds.DerivationDescription = derivacao
-            fonte.gravar_na_escala(ds, g.fator)
+            fonte.gravar_na_escala(ds, g.escala)
             ref_orig = Dataset()
             ref_orig.SeriesInstanceUID = serie_origem_uid
             ds.ReferencedSeriesSequence = Sequence([ref_orig])

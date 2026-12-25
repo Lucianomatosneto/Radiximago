@@ -41,4 +41,4 @@ Para olhar a Estação sem os testes: `bash auditoria/ferramentas/estacao/servir
 
 - As imagens não vêm do Orthanc, e a API é de ensaio. Login, permissões e gravação não são testados aqui.
 - O desenho é por software: serve para conferir a imagem, não a velocidade.
-- O exame sem tamanho de pixel (`1.2.826.0.1.3680043.10.1338.2`) ainda não abre na Estação. É um defeito conhecido, na fila como RDX-057.
+- O exame sem tamanho de pixel (`1.2.826.0.1.3680043.10.1338.2`) abre com 1 mm por pixel provisório: as medidas saem em px, e o que ainda aparece em mm leva a marca "não calibrado" (RDX-057).
