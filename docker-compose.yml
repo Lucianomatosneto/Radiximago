@@ -102,6 +102,11 @@ services:
       - '8042:80'
     environment:
       - ORTHANC_PASSWORD=${ORTHANC_PASSWORD}
+      # O Nginx so le a portaria ao LIGAR, e o Docker so religa o servico se algo
+      # mudar AQUI. Sem esta linha, atualizar o site deixava a portaria antiga no
+      # ar (RDX-109). Mudou o arquivo? O teste diz o valor novo
+      # (backend/tests/test_portaria_nao_altera_metadados.py).
+      - RADIX_PORTARIA=941a0e687762
     # radix-api: a portaria das imagens (auth_request) consulta o backend
     depends_on:
       - radix-orthanc
