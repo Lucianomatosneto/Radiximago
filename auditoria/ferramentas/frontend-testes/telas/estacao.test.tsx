@@ -310,7 +310,14 @@ it('RDX-105: calibrar monta o volume de novo sem sair da Estação, no mesmo cor
   }))
   const { voltar } = await abrir({ podeGerarSerie: true })
   await volumeChegou({ escalaConfirmada: false, calibracao: null })
+  // Inicio e Fim ficam em mm da escala antiga: se sobrassem, a serie sairia de outros cortes
+  motor.plano = { normal: [0, 0, -1], cima: [0, -1, 0], centro: [5, 5, 12] }
+  act(() => motor.callbacks!.aoQuadro('axial', { corte: 40, total: 128, zoom: 1, largura: null, nivel: null }))
+  painel('Reformatar')
+  fireEvent.click(screen.getByRole('button', { name: 'Início' }))
+  expect(screen.getByText('Início: Axial, corte 40 de 128')).toBeTruthy()
   painel('Medidas')
+  act(() => motor.callbacks!.aoCursor('10.0 · 20.0 · 30.0 mm'))
   fireEvent.keyDown(window, { key: 'd' })
   act(() => motor.callbacks!.aoMedidas([{ uid: 'm1', tipo: 'distancia', texto: '12,00 mm', plano: 'axial', valorMm: 12 }]))
   fireEvent.click(screen.getByRole('button', { name: /Calibrar medidas/ }))
@@ -324,7 +331,12 @@ it('RDX-105: calibrar monta o volume de novo sem sair da Estação, no mesmo cor
   expect(motor.escolherFerramenta).toHaveBeenCalledWith('distancia')
   expect(gravadas).toEqual(['PUT'])
   expect(voltar).not.toHaveBeenCalled()
+  expect(screen.queryByText(/10\.0 · 20\.0/)).toBeNull()
+  expect(screen.getByTestId('calibracao')).toBeTruthy() // o painel continua em Medidas
+  painel('Reformatar')
+  expect(screen.queryByText(/^Início: Axial, corte 40/)).toBeNull()
   motor.posicao = null
+  motor.plano = null
 })
 
 it('A3 (13/12/2026): série/volume sobre a imagem (matriz·voxel·escala) e botão de ocultar', async () => {

@@ -64,6 +64,7 @@ import type { NomeFerramenta } from '../../lib/estacao/motor'
 import { useMedidasGuardadas } from '../../lib/estacao/useMedidasGuardadas'
 import { janelaPorCima } from '../../lib/digitando'
 import type { Cena, Detalhe3d, EstadoVolume, InfoQuadro, Medida, ModoEspessura, Plano, Plano2d } from '../../lib/estacao/cena'
+import type { Cursor3d } from '../../lib/tomografia'
 import type { SerieResumo } from '../../lib/estacao/dados'
 import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 import { ALTERNAR_DESLIGADO, ALTERNAR_LIGADO, BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, CAMPO, DESLIZANTE, FOCO, FUNDO, SUCESSO, VIDRO } from './estilo'
@@ -460,7 +461,37 @@ const CHAVE_GUIA = 'radix-estacao-guia-visto'
 /** `textoNovaTela`: onde a nova tela muda o lugar das coisas */
 const PASSOS_GUIA = ['quadros', 'linhas', 'mouse', 'ferramentas', 'painel'] as const
 
-export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGerarSerie = false, podeVolumetria = true, barraAcoes, avisoAcoes, painelFicha, navegacao, rotuloVoltar, curationId, orthancReferenceId, podeWorkstation = true, podePublicar = false, embutida = false }: PropsEstacao) {
+/** RDX-105: o que continua igual quando a escala muda. So entra aqui o que NAO esta em mm
+ *  do exame (a espessura e a que a pessoa pediu, e vale igual na escala nova). */
+interface Continuar {
+  serie: string | null
+  posicao: Cursor3d | null
+  grupoPainel: ChaveGrupo
+  layout: Layout
+  ativo: Plano
+  painel: boolean
+  ferramenta: NomeFerramenta
+  linhasVisiveis: boolean
+  infoVisivel: boolean
+  janela: ChaveJanela
+  invertido: boolean
+  nitidez: number
+  suavizacao: number
+  espessura: number
+  modo: ModoEspessura
+}
+
+/**
+ * RDX-105: calibrar, conferir ou desfazer muda todos os milimetros da tela. Recarregar a
+ * pagina tirava a pessoa da Estacao. Aqui a Estacao inteira nasce de novo, no mesmo lugar:
+ * marcas, trechos, volumes e estruturas em mm da escala antiga nao podem sobrar.
+ */
+export default function EstacaoTrabalho(props: PropsEstacao) {
+  const [vez, setVez] = useState<{ n: number; continuar: Continuar | null }>({ n: 0, continuar: null })
+  return <Estacao key={vez.n} {...props} continuar={vez.continuar} aoMudarEscala={(continuar) => setVez((v) => ({ n: v.n + 1, continuar }))} />
+}
+
+function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, podeGerarSerie = false, podeVolumetria = true, barraAcoes, avisoAcoes, painelFicha, navegacao, rotuloVoltar, curationId, orthancReferenceId, podeWorkstation = true, podePublicar = false, embutida = false }: PropsEstacao & { continuar: Continuar | null; aoMudarEscala: (c: Continuar) => void }) {
   const t = useTranslations('Estacao')
   const naoCalibrado = useTranslations('Escala')('naoCalibrado')
   const comEscala = useMarcaDeEscala()
@@ -477,14 +508,14 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const cena = useRef<Cena | null>(null)
 
   const [series, setSeries] = useState<SerieResumo[]>([])
-  const [serie, setSerie] = useState<string | null>(serieInicial ?? null)
+  const [serie, setSerie] = useState<string | null>(continuar?.serie ?? serieInicial ?? null)
   const [erro, setErro] = useState('')
   // N2-01: a placa de video parou; "Recarregar imagem" abre o exame de novo
   const [imagemPerdida, setImagemPerdida] = useState<MotivoDaQueda | null>(null)
   const [vezQueAbriu, setVezQueAbriu] = useState(0)
   /** quantas vezes a imagem ja voltou sozinha nesta serie: se a placa cair sempre, para de insistir */
   const voltasSozinhas = useRef({ serie: '', vezes: 0 })
-  const [layout, setLayout] = useState<Layout>('quatro')
+  const [layout, setLayout] = useState<Layout>(continuar?.layout ?? 'quatro')
   // 21/12/2026: modo PINTURA dentro da Estação (plano Workstation). Cobre a área
   // com o pintor de tomografia na camada pessoal (com reslice nas outras vistas).
   const [modoPintura, setModoPintura] = useState(false)
@@ -514,13 +545,15 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const refEfetivo = orthancReferenceId ?? refBuscado
   const temPintura = refEfetivo !== undefined && curationId !== undefined
   // linhas de referencia (crosshair) visiveis? (pedido do Luciano, 08/12/2026)
-  const [linhasVisiveis, setLinhasVisiveis] = useState(true)
+  const [linhasVisiveis, setLinhasVisiveis] = useState(continuar?.linhasVisiveis ?? true)
   // A3 (13/12/2026): mostrar sobre a imagem as informacoes de serie/volume
   // (nome do plano + corte/janela)? A pessoa pode OCULTAR para ver a imagem limpa.
-  const [infoVisivel, setInfoVisivel] = useState(true)
-  const [ativo, setAtivo] = useState<Plano>('axial')
-  const [ferramenta, setFerramenta] = useState<NomeFerramenta>('linhas')
-  const [painel, setPainel] = useState(true)
+  const [infoVisivel, setInfoVisivel] = useState(continuar?.infoVisivel ?? true)
+  const [ativo, setAtivo] = useState<Plano>(continuar?.ativo ?? 'axial')
+  const [ferramenta, setFerramenta] = useState<NomeFerramenta>(continuar?.ferramenta ?? 'linhas')
+  const ferramentaRef = useRef(ferramenta) // a pessoa pode trocar enquanto o exame reabre
+  ferramentaRef.current = ferramenta
+  const [painel, setPainel] = useState(continuar?.painel ?? true)
   const [telaCheia, setTelaCheia] = useState(false)
   // RDX-038: a arrumacao nova usa os MESMOS quadros, painel e estados desta tela;
   // por isso ligar ou desligar com o exame aberto nao perde nada
@@ -540,12 +573,12 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     const id = window.setInterval(() => cena.current?.avancarCineCorte(cinePlano), 140)
     return () => window.clearInterval(id)
   }, [cinePlano])
-  const [janela, setJanela] = useState<ChaveJanela>('osso')
-  const [invertido, setInvertido] = useState(false)
-  const [nitidez, setNitidez] = useState(0)
+  const [janela, setJanela] = useState<ChaveJanela>(continuar?.janela ?? 'osso')
+  const [invertido, setInvertido] = useState(continuar?.invertido ?? false)
+  const [nitidez, setNitidez] = useState(continuar?.nitidez ?? 0)
   // 05/12/2026 (Onda 1): suavizar ruido, desfazer/refazer, nomes das medidas, protocolo
   // padrão "suave" (1 = interpolação linear), igual ao load do volume (13/12/2026)
-  const [suavizacao, setSuavizacao] = useState(1)
+  const [suavizacao, setSuavizacao] = useState(continuar?.suavizacao ?? 1)
   const [historico, setHistorico] = useState({ desfazer: false, refazer: false })
   // RDX-036: as medidas ficam guardadas, por pessoa e serie
   const guardadas = useMedidasGuardadas()
@@ -554,7 +587,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   // perfil de densidade aberto (uid da medida de distancia)
   const [perfilAberto, setPerfilAberto] = useState<string | null>(null)
   // 05/12/2026: o painel da direita virou uma grade de icones; so a secao escolhida aparece
-  const [grupoPainel, setGrupoPainel] = useState<ChaveGrupo>('protocolos')
+  const [grupoPainel, setGrupoPainel] = useState<ChaveGrupo>(continuar?.grupoPainel ?? 'protocolos')
   // 11/12/2026 (pedido do Luciano): ao entrar no Reformatar (obliquo), a grade
   // de icones recolhe e vira uma barrinha "Acesse os recursos aqui" no topo,
   // liberando a largura do painel para os recursos do Reformatar. A barrinha
@@ -604,8 +637,8 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [plan, setPlan] = useState<Omit<EstadoPlanejamento, 'folga'>>({
     canal: [], marcandoCanal: false, implante: null, diametroMm: 4.1, comprimentoMm: 10, margemMm: MARGEM_PADRAO_MM,
   })
-  const [espessura, setEspessura] = useState(0)
-  const [modo, setModo] = useState<ModoEspessura>('mip')
+  const [espessura, setEspessura] = useState(continuar?.espessura ?? 0)
+  const [modo, setModo] = useState<ModoEspessura>(continuar?.modo ?? 'mip')
   const [limiar, setLimiar] = useState<number | null>(null)
   const [atalhos, setAtalhos] = useState(false)
   // 01/12/2026: girar as linhas sem arrastar + guia do primeiro acesso
@@ -691,8 +724,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   }, [estudo, recarregarSeries])
 
   // ---------------------------------------------------------------- motor
-  /** RDX-105: o que devolver a tela quando a cena nova abrir (ver reabrirNaEscalaNova) */
-  const aoReabrir = useRef<((c: Cena) => void) | null>(null)
+  const devolver = useRef(continuar) // vale para a 1a abertura
   useEffect(() => {
     if (!serie) return
     let vivo = true
@@ -700,9 +732,6 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     // ou o React montar a tela duas vezes, nao mistura duas cenas)
     let minha: Cena | null = null
     let desligarMedidas = () => {}
-    const retomar = aoReabrir.current
-    aoReabrir.current = null
-    setCursor('') // o ponto sob o mouse era na escala de antes
     setVolume(null)
     setMedidas([])
     guardadas.trocarNomes({})
@@ -760,7 +789,16 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
         // troca de serie: a cena nova nasce com o corte fino; reaplica a
         // espessura e o modo que a tela mostra (antes ficavam so no botao)
         if (espessuraRef.current.mm) c.espessura(espessuraRef.current.mm, espessuraRef.current.modo)
-        retomar?.(c)
+        const antes = devolver.current
+        devolver.current = null
+        if (antes) {
+          if (antes.posicao) c.irParaPosicao(antes.posicao)
+          c.escolherFerramenta(ferramentaRef.current)
+          if (!antes.linhasVisiveis) c.mostrarLinhas(false)
+          if (antes.invertido) c.inverter(true)
+          if (antes.nitidez) c.nitidez(antes.nitidez)
+          if (antes.suavizacao !== 1) c.suavizar(antes.suavizacao)
+        }
       } catch (e) {
         const semPermissao = (e as Error).message === 'sem-permissao'
         // RDX-132: com o desenho desligado no navegador, "tente de novo" nao ajudava ninguem
@@ -781,20 +819,12 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [estudo, serie, vezQueAbriu])
 
-  // RDX-105: a escala mudou. O volume e montado de novo aqui mesmo: recarregar a pagina
-  // tirava a pessoa da Estacao, porque quem a abriu pela pesquisa voltava para a lista
-  function reabrirNaEscalaNova() {
-    const cursor = cena.current?.posicaoNoExame()
-    aoReabrir.current = (c) => {
-      if (cursor) c.irParaPosicao(cursor)
-      c.escolherFerramenta(ferramenta)
-      if (!linhasVisiveis) c.mostrarLinhas(false)
-      if (invertido) c.inverter(true)
-      if (nitidez) c.nitidez(nitidez)
-      if (suavizacao !== 1) c.suavizar(suavizacao)
-    }
-    setVezQueAbriu((n) => n + 1)
-  }
+  // ref: o servidor demora a responder, e vale a tela de quando ele responde
+  const reabrirNaEscalaNova = useRef(() => {})
+  reabrirNaEscalaNova.current = () => aoMudarEscala({
+    serie, posicao: cena.current?.posicaoNoExame() ?? null, grupoPainel, layout, ativo, painel, ferramenta: ferramentaRef.current,
+    linhasVisiveis, infoVisivel, janela, invertido, nitidez, suavizacao, espessura: espessuraRef.current.mm, modo: espessuraRef.current.modo,
+  })
 
   // RDX-103: o navegador nao deixou abrir a imagem (o Chrome libera em uns 2 minutos):
   // reabre sozinha quando der. Se a placa parou com o exame em uso, nao: reabrir repete a
@@ -903,7 +933,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   // a projecao so existe com o corte ESPESSO - com "fino" o botao do modo nao
   // mudava nada na tela. Escolher o modo com "fino" passa a usar 10 mm.
   const [espPassou, setEspPassou] = useState(false)
-  const espessuraRef = useRef({ mm: 0, modo: 'mip' as ModoEspessura })
+  const espessuraRef = useRef({ mm: continuar?.espessura ?? 0, modo: continuar?.modo ?? ('mip' as ModoEspessura) })
   function mudarEspessura(mm: number, novoModo = modo, escolheuModo = false) {
     const final = escolheuModo && !mm ? ESPESSURA_PADRAO_PROJECAO : mm
     setEspessura(final)
@@ -2575,7 +2605,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
               mmEmUso={volume?.espacamento?.[0] ?? null}
               semEscalaFisica={volume?.semEscalaFisica}
               medidas={medidas}
-              aoMudar={reabrirNaEscalaNova}
+              aoMudar={() => reabrirNaEscalaNova.current()}
             />
             <p className="text-[11px] leading-snug text-slate-500">{t('medidasEducacional')}</p>
             <div className="grid grid-cols-2 gap-1.5">

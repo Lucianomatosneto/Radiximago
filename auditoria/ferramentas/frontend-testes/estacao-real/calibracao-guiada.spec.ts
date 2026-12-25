@@ -44,6 +44,7 @@ test('calibrar, conferir em outro objeto e ver a marca sair', async ({ page }) =
   // RDX-105: a pagina nao recarrega. Para quem abriu pela pesquisa, recarregar era sair da Estacao
   await page.evaluate(() => { (window as unknown as { mesmaPagina?: boolean }).mesmaPagina = true })
   const cortes = () => Promise.all(['axial', 'sagital', 'coronal'].map((p) => page.locator(`[data-barra-cortes="${p}"]`).inputValue()))
+  const voxel = async (mm: string) => expect(page.getByText(new RegExp(`^voxel ${mm} mm`))).toBeVisible({ timeout: 90_000 })
   const continua = async (antes: string[]) => {
     await expect.poll(cortes, { timeout: 90_000 }).toEqual(antes)
     expect(await page.evaluate(() => (window as unknown as { mesmaPagina?: boolean }).mesmaPagina)).toBe(true)
@@ -51,6 +52,10 @@ test('calibrar, conferir em outro objeto e ver a marca sair', async ({ page }) =
   await irParaCorte(page, 'axial', 45)
   await irParaCorte(page, 'sagital', 33)
   const lugar = await cortes()
+  // marca de Reformatar em mm da escala antiga: nao pode sobrar
+  await page.getByRole('group', { name: 'Funções do painel' }).getByRole('button', { name: 'Reformatar' }).click()
+  await page.getByRole('button', { name: 'Início', exact: true }).click()
+  await expect(page.getByText(/^Início: /)).toBeVisible()
   await painel()
   await medirObjeto(page, 'axial', 'esfera')
   await expect(noQuadro).toHaveText(/mm \(não calibrado\)$/)
@@ -63,11 +68,13 @@ test('calibrar, conferir em outro objeto e ver a marca sair', async ({ page }) =
 
   // passo 2: a escala ja mudou, mas a marca continua; a mesma medida nao serve
   await expect(page.getByRole('button', { name: 'Calibrar medidas' })).toHaveCount(0)
+  await voxel('1,00')
   await continua(lugar)
   await expect(noQuadro).toHaveCount(1, { timeout: 90_000 })
   expect(Math.abs((await valor(0)) - antes * 2)).toBeLessThan(0.05)
   await expect(noQuadro).toHaveText(/mm \(não calibrado\)$/)
   await foto(page, 'rdx-105-depois-de-salvar')
+  await page.getByRole('button', { name: 'Conferir em um segundo objeto' }).click()
   await expect(page.getByText(/A última distância é a que foi usada/)).toBeVisible()
   await medirObjeto(page, 'axial', 'cilindro')
   await page.getByLabel(/Tamanho real/).fill('32')
@@ -84,10 +91,16 @@ test('calibrar, conferir em outro objeto e ver a marca sair', async ({ page }) =
   await expect(page.getByText('não calibrado')).toHaveCount(0)
   await foto(page, 'rdx-037-confirmada')
 
+  await page.getByRole('group', { name: 'Funções do painel' }).getByRole('button', { name: 'Reformatar' }).click()
+  await expect(page.getByRole('button', { name: 'Início', exact: true })).toBeVisible()
+  await expect(page.getByText(/^Início: .*corte/)).toHaveCount(0)
+  await painel()
+
   // desfazer: volta a escala do arquivo, no mesmo lugar
   await page.getByRole('button', { name: 'Calibrar medidas' }).click()
   await page.getByRole('button', { name: 'Desfazer calibração' }).click()
   await expect(page.getByText(/^Conferida por/)).toHaveCount(0)
+  await voxel('0,50')
   await continua(lugar)
   await expect(noQuadro).toHaveCount(2, { timeout: 90_000 })
   expect(Math.abs((await valor(0)) - antes)).toBeLessThan(0.05)
