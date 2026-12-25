@@ -369,6 +369,21 @@ describe('medidas em mm', () => {
     expect(screen.getByRole('button', { name: 'Régua' }).getAttribute('aria-pressed')).toBe('false')
   })
 
+  it('RDX-087: aproximar a imagem não aumenta o texto da medida', async () => {
+    await abrir()
+    fireEvent.click(screen.getByRole('button', { name: 'Régua' }))
+    const camada = screen.getByTestId('camada-medida')
+    caixa100(camada)
+    fireEvent.click(camada, { clientX: 0, clientY: 50 })
+    fireEvent.click(camada, { clientX: 50, clientY: 50 })
+    const escala = () => Number(/scale\(([\d.]+)\)/.exec(within(camada).getByText('75,0 mm').style.transform)![1])
+    expect(escala()).toBe(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Aproximar' }))
+    const zoom = Number(screen.getByText(/^\d+%$/).textContent!.replace('%', '')) / 100
+    expect(zoom).toBeGreaterThan(1)
+    expect(escala()).toBeCloseTo(1 / zoom, 2)
+  })
+
   it('angulo: tres cliques (o do meio e o vertice)', async () => {
     await abrir()
     fireEvent.click(screen.getByRole('button', { name: 'Ângulo' }))
