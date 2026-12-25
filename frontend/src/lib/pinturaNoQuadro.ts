@@ -24,6 +24,8 @@ export interface ValoresComuns {
   ajustarDensidade: boolean
   tipoNovo: TipoEstrutura
   denteNovo: number | ''
+  /** RDX-086: vazio = o nome sugerido (tipo e dente) */
+  nomeNovo: string
   todasTc: Segmentacao[]
   conflitos: (PinturaGuardada & { nome: string })[]
   estrutura: EstruturaEscolhida | null

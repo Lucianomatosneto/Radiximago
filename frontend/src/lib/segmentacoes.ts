@@ -140,6 +140,19 @@ export async function aplicarFaixaNaEstrutura(curationId: number, nome: string, 
   return (await r.json()) as { itens: { id: number; atualizado_em: string | null }[]; volume: VolumeEstrutura | null }
 }
 
+/** RDX-086: troca o nome da estrutura em todos os cortes da tomografia, ou em nenhum. */
+export async function renomearEstrutura(curationId: number, nome: string, novoNome: string, pessoal: boolean): Promise<void> {
+  const r = await fetchOuNulo(`${API}/segmentacoes/ficha/${curationId}/estrutura-nome`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nome, novo_nome: novoNome, pessoal }),
+  })
+  if (!r) throw new Error(SEM_CONEXAO)
+  if (!r.ok) throw await erroDaResposta(r, 'Não foi possível trocar o nome da estrutura.')
+  estruturasMudaram(curationId)
+}
+
 /** Como esta pintura estava antes (RDX-035), da mais nova para a mais antiga. */
 export interface VersaoDaPintura { id: number; salva_em: string; pixels: number; mascara: string }
 export async function listarVersoesDaPintura(id: number, pessoal: boolean): Promise<VersaoDaPintura[]> {

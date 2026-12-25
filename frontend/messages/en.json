@@ -3118,6 +3118,16 @@
       "outraSerie": "The painting of this exam belongs to a series other than the one open. To see it and paint, open the Painting screen.",
       "falhou": "Could not load the slices for painting on the views.",
       "ajuda": "Left button: paints. Mouse wheel: moves through slices. Ctrl + wheel: zoom. Right button: brightness and contrast. Space + drag: moves the image. Ctrl+Z undoes and Ctrl+Shift+Z redoes. Every stroke saves on its own; the original CT is not changed."
+    },
+    "nome": {
+      "opcional": "Name (optional)",
+      "semPaciente": "Do not enter a patient name or any other patient data.",
+      "trocar": "Rename {nome}",
+      "novoNomeDe": "New name for {nome}",
+      "salvar": "Save name",
+      "salvando": "Saving…",
+      "cancelar": "Cancel",
+      "tracoACaminho": "A stroke is still being saved. Wait a moment and rename again."
     }
   },
   "BuscaTermos": {

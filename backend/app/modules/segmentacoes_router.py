@@ -7,6 +7,8 @@ Rotas da SEGMENTACAO (pintura de estruturas) - ver segmentacoes.py.
   POST   /segmentacoes/ficha/{curation_id}  -> nova estrutura (curador)
   PATCH  /segmentacoes/{id}                 -> muda nome/dente/cor/mascara (curador)
   DELETE /segmentacoes/{id}                 -> apaga a estrutura (curador)
+  PUT    /segmentacoes/ficha/{curation_id}/estrutura-nome    -> troca o nome em todos os cortes
+  PUT    /segmentacoes/ficha/{curation_id}/estrutura-limiar  -> faixa de densidade em todos os cortes
   GET    /segmentacoes/ficha/{curation_id}/estrutura3d?nome=...
                                             -> volume da estrutura pintada nos
                                                cortes da tomografia, para o 3D
@@ -28,7 +30,7 @@ from typing import Annotated, Literal, Optional
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field, field_validator, model_validator
-from sqlalchemy import func
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -37,7 +39,7 @@ from app.modules.auth import PERFIS_CURADORIA, PERFIS_CURADORIA_ESCRITA, obter_u
 from app.modules.compartilhamentos import CompartilhamentoImagem
 from app.modules.curation.common import _registrar_auditoria
 from app.modules.curations import Curation, DENTES_PERMANENTES, StatusCuradoria
-from app.modules.planos import PLANO_WORKSTATION, exigir_plano_minimo
+from app.modules.planos import PLANO_PAGO, PLANO_WORKSTATION, exigir_plano_minimo
 from app.modules.segmentacoes import (
     MAX_CARACTERES_MASCARA,
     MAX_CORTES_PINTADOS_POR_FICHA,
@@ -535,6 +537,62 @@ def faixa_da_estrutura(
         _log.warning("Faixa gravada, mas o volume da estrutura nao foi calculado", exc_info=True)
         volume = None
     return {"itens": itens, "volume": volume}
+
+
+class NomeDaEstrutura(BaseModel):
+    nome: Nome
+    novo_nome: Nome
+    pessoal: bool = False
+
+    @field_validator("novo_nome")
+    @classmethod
+    def _novo_nome(cls, v):
+        if not v.strip():
+            raise ValueError("Escreva um nome.")
+        return v.strip()
+
+
+# separa esta fila das outras do PostgreSQL (a do lote e 8302)
+_FILA_DO_NOME = 8303
+
+
+@router.put("/ficha/{curation_id}/estrutura-nome")
+def nome_da_estrutura(
+    curation_id: int,
+    pedido: NomeDaEstrutura,
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """RDX-086: troca o nome da estrutura em TODOS os cortes da tomografia, ou em nenhum.
+    E o nome que junta os cortes: mudar um so partiria a estrutura em duas. Pelo mesmo
+    motivo, o nome de outra estrutura e recusado: as duas virariam uma, sem volta."""
+    if pedido.pessoal:
+        exigir_plano_minimo(usuario, PLANO_PAGO, "pintura")
+    ficha = _ficha(db, curation_id)
+    if not pedido.pessoal:
+        _exigir_pintor(usuario, ficha)
+    elif not _pode_ver(db, usuario, ficha):
+        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+    # duas trocas ao mesmo tempo para o mesmo nome passariam as duas pela conferencia
+    db.execute(text("SELECT pg_advisory_xact_lock(:fila, :ficha)"), {"fila": _FILA_DO_NOME, "ficha": ficha.id})
+    alvo, novo = pedido.nome.strip().lower(), pedido.novo_nome
+    linhas = _linhas_pintura(db, ficha, alvo, usuario, pedido.pessoal)
+    if not linhas:
+        raise HTTPException(status_code=404, detail="Estrutura não encontrada nesta tomografia.")
+    if novo.lower() != alvo and _linhas_pintura(db, ficha, novo.lower(), usuario, pedido.pessoal):
+        raise HTTPException(status_code=409, detail="Já existe uma estrutura com esse nome neste exame. Escolha outro.")
+    antigo, ids = linhas[0].nome, [s.id for s in linhas]
+    mudaram = [s for s in linhas if s.nome != novo]
+    if mudaram:
+        for s in mudaram:
+            s.nome = novo
+        db.flush()  # as linhas antes da auditoria (RDX-141)
+        _registrar_auditoria(
+            db, usuario.id, "segmentacao_pessoal_alterada" if pedido.pessoal else "segmentacao_alterada", ficha.id, "sucesso",
+            f"Estrutura '{antigo}' passou a se chamar '{novo}' em {len(mudaram)} corte(s).",
+        )
+        db.commit()
+    return {"nome": novo, "ids": ids}
 
 
 _PLANOS_RESLICE = ("axial", "sagital", "coronal")

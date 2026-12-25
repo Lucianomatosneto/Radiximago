@@ -261,6 +261,41 @@ describe('criar, trocar a cor e apagar estruturas', () => {
     expect(s.alteracoes()[1].corpo).toMatchObject({ nome: 'Lesão', dente: null })
   })
 
+  // RDX-086: so havia tipos prontos e o numero do dente
+  it('nome livre: cria com o que a pessoa escreveu, avisa sobre dado de paciente e esvazia o campo', async () => {
+    const usuario = userEvent.setup()
+    const { s } = await montar([])
+    const campo = screen.getByRole('textbox', { name: 'Nome (opcional)' })
+    await usuario.type(campo, '  Teste 194 ')
+    expect(screen.getByText('Não escreva nome nem outro dado de paciente.')).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: '+ Criar "Teste 194"' }))
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+    expect(s.alteracoes()[0].corpo).toMatchObject({ nome: 'Teste 194' })
+    await waitFor(() => expect((campo as HTMLInputElement).value).toBe(''))
+    expect((campo as HTMLInputElement).maxLength).toBe(60)
+  })
+
+  it('trocar o nome na radiografia: grava, mostra o novo; Esc desiste; a recusa aparece e o campo continua', async () => {
+    const usuario = userEvent.setup()
+    let recusar = true
+    const { s } = await montar([SEG], { 'PATCH /segmentacoes/*': () => (recusar ? { status: 403, corpo: { detail: 'Sem permissão.' } } : { corpo: {} }) })
+    const abrir = () => usuario.click(screen.getByRole('button', { name: 'Trocar o nome de Dente 36' }))
+    await abrir()
+    await usuario.type(screen.getByRole('textbox', { name: 'Novo nome de Dente 36' }), ' x{Escape}')
+    expect(screen.queryByRole('textbox', { name: 'Novo nome de Dente 36' })).toBeNull()
+    expect(s.alteracoes()).toHaveLength(0)
+    await abrir()
+    const campo = screen.getByRole('textbox', { name: 'Novo nome de Dente 36' })
+    await usuario.clear(campo)
+    await usuario.type(campo, 'Raiz mesial{Enter}')
+    expect(await screen.findByText('Sem permissão.')).toBeTruthy()
+    expect((campo as HTMLInputElement).value).toBe('Raiz mesial')
+    recusar = false
+    await usuario.click(screen.getByRole('button', { name: 'Salvar nome' }))
+    expect(await screen.findByRole('button', { name: 'Trocar o nome de Raiz mesial' })).toBeTruthy()
+    expect(s.alteracoes().at(-1)).toMatchObject({ metodo: 'PATCH', caminho: '/segmentacoes/7', corpo: { nome: 'Raiz mesial' } })
+  })
+
   it('criar falha: explica; servidor fora do ar: "Sem conexão"', async () => {
     const usuario = userEvent.setup()
     await montar([], { 'POST /segmentacoes/ficha/1': { status: 403, corpo: { detail: 'Só o curador pinta.' } } }, [])
@@ -1224,6 +1259,51 @@ describe('nos quadros da Estação', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Esconder' }))
     const opacidades = ['axial', 'sagital'].map((p) => (document.querySelector(`[data-camada-pintura="${p}"] canvas`) as HTMLElement).style.opacity)
     expect(opacidades).toEqual(['0', '0'])
+  })
+
+  // RDX-086: o nome junta os cortes. Se um traco nascesse com o nome antigo, a estrutura viraria duas
+  it('trocar o nome vale nos dois quadros: a pintura continua na mesma estrutura, e a nova nasce com o nome novo', async () => {
+    let itens = [{ ...SEG, plano: 'axial', corte: 35 }]
+    let soltar = () => {}
+    const espera = new Promise<void>((ok) => { soltar = ok })
+    const { s } = await montarQuadros([], {
+      'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens } }),
+      'PUT /segmentacoes/ficha/1/estrutura-nome': (p) => { itens = itens.map((i) => ({ ...i, nome: (p.corpo as { novo_nome: string }).novo_nome })); return { corpo: { nome: itens[0].nome, ids: [7] } } },
+    })
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      const r = await direto(url, init)
+      if (init?.method === 'PUT') await espera
+      return r
+    }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Pintar Dente 36' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar o nome de Dente 36' }))
+    const campo = screen.getByRole('textbox', { name: 'Novo nome de Dente 36' })
+    fireEvent.change(campo, { target: { value: 'Teste 194' } })
+    fireEvent.submit(campo)
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+    expect(s.alteracoes()[0]).toMatchObject({ metodo: 'PUT', corpo: { nome: 'Dente 36', novo_nome: 'Teste 194', pessoal: true } })
+    tracar('sagital', [[50, 20], [55, 20]]) // no meio da troca: nao pode criar "Dente 36" de novo
+    expect(s.alteracoes()).toHaveLength(1)
+    await act(async () => { soltar() })
+    expect(await screen.findByText('Pintando: Teste 194')).toBeTruthy()
+    await waitFor(() => { tracar('axial', [[50, 20], [55, 20]]); expect(s.alteracoes().length).toBeGreaterThan(1) })
+    expect(s.alteracoes()[1]).toMatchObject({ metodo: 'PATCH', caminho: '/segmentacoes-pessoais/7' })
+    const antes = s.alteracoes().length
+    await waitFor(() => { tracar('sagital', [[50, 20], [55, 20]]); expect(s.alteracoes().length).toBeGreaterThan(antes) })
+    expect(s.alteracoes().find((a) => a.metodo === 'POST')).toMatchObject({ corpo: { nome: 'Teste 194', plano: 'sagital' } })
+  })
+
+  it('nome de outra estrutura: o servidor recusa, a tela explica e a escolhida continua a mesma', async () => {
+    await montarQuadros([{ ...SEG, plano: 'axial', corte: 35 }], { 'PUT /segmentacoes/ficha/1/estrutura-nome': { status: 409, corpo: { detail: 'Já existe uma estrutura com esse nome neste exame. Escolha outro.' } } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Pintar Dente 36' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar o nome de Dente 36' }))
+    const campo = screen.getByRole('textbox', { name: 'Novo nome de Dente 36' })
+    fireEvent.change(campo, { target: { value: 'Osso' } })
+    fireEvent.submit(campo)
+    expect(await screen.findByText(/Já existe uma estrutura com esse nome/)).toBeTruthy()
+    expect(screen.getByText('Pintando: Dente 36')).toBeTruthy()
+    expect((campo as HTMLInputElement).value).toBe('Osso')
   })
 
   it('quadro inclinado (sem encaixe) não aceita pintura; sem o pincel, o clique passa direto', async () => {

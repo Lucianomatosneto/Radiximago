@@ -1,0 +1,47 @@
+'use client'
+/** RDX-086: o campo para dar outro nome a uma estrutura, no lugar da linha dela. */
+import { useTranslations } from 'next-intl'
+import { useState } from 'react'
+
+export const TAMANHO_DO_NOME = 60
+
+export default function TrocarNome({ nome, aoSalvar, aoCancelar }: { nome: string; aoSalvar: (novo: string) => Promise<void>; aoCancelar: () => void }) {
+  const t = useTranslations('Segmentacao.nome')
+  const [texto, setTexto] = useState(nome)
+  const [salvando, setSalvando] = useState(false)
+  return (
+    <form
+      className="w-full space-y-1"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        if (salvando || !texto.trim()) return
+        setSalvando(true)
+        await aoSalvar(texto.trim())
+        setSalvando(false)
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return
+        e.stopPropagation() // senao fecha tambem a tela da Pintura
+        aoCancelar()
+      }}
+    >
+      <input
+        autoFocus
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        maxLength={TAMANHO_DO_NOME}
+        aria-label={t('novoNomeDe', { nome })}
+        className="w-full rounded-md border border-base-border bg-base-surface px-1.5 py-1 text-ink"
+      />
+      <p className="text-[11px] leading-snug text-slate-500">{t('semPaciente')}</p>
+      <div className="flex gap-1.5">
+        <button type="submit" disabled={salvando || !texto.trim()} className="rounded-lg bg-brand px-2 py-0.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-50">
+          {salvando ? t('salvando') : t('salvar')}
+        </button>
+        <button type="button" onClick={aoCancelar} disabled={salvando} className="rounded-lg border border-base-border px-2 py-0.5 text-ink disabled:opacity-50">
+          {t('cancelar')}
+        </button>
+      </div>
+    </form>
+  )
+}
