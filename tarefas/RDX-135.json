@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "a correcao da RDX-131 foi conferida contra este caminho exato (Visualizador, Imagens selecionadas, inicio e lista no meio), e a tarefa diz o que ela cobre",
@@ -17,7 +17,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": 715,
+  "pr": 732,
   "evidencias": [
     "PR 715 integrado (a994ab99): aviso claro quando a placa de video cai, botao Copiar diagnostico, saida segura. Revisao aprovada em 460d500a, 7 verificacoes verdes"
   ],
@@ -77,6 +77,11 @@
       "quando": "2026-12-25T19:05:29+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_testes: PR aberto: entrega dos cortes a placa em lotes, 3D no fim, volta sozinha uma vez"
+    },
+    {
+      "quando": "2026-12-25T19:05:46+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_revisao: revisao separada pedida em 98728a9d"
     }
   ]
 }
