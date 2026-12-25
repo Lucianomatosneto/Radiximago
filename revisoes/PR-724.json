@@ -1,0 +1,28 @@
+[
+  {
+    "pr": 724,
+    "sha": "b002fa4d8966a2a36600738d06a00e965a81b1da",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 724)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O caso da tarefa (dente de raiz unica, 7 mm, osso parecido) foi reproduzido e melhora: Dice medio de 0,54-0,58 para 0,89-0,90 na arcada do autor. Mas a regra vale para todo dente e corta molares e exames com mm errado so no plano, o que a tarefa nao pede. O teste do Luciano continua pendente.",
+      "arquitetura": "A regra fica em sementes3d.ts, funcao pura, sem dependencia nova, e reaproveita a conta em segundo plano. Reconhecer dente pelo nome sugerido e fragil, mas esta explicado no codigo e coberto nos 4 idiomas.",
+      "seguranca": "Lido o diff inteiro: so conta no navegador, textos, testes e documentacao. Nao muda acesso, gravacao, anonimizacao nem dado; o exame de teste e sintetico.",
+      "desempenho": "Caixa de 12,0 milhoes de voxels nesta maquina: 3 pontos de dentro, 20,6 s antes e 23,4 s agora; 40 pontos, 17,4 s e 17,6 s; memoria maxima 342-345 MB antes e 347-350 MB agora. Sem piora relevante. Na arcada com pixel de 1 mm, o maior tempo foi de 0,17 s para 0,41 s, porque a caixa cresce.",
+      "qualidade": "foraDoAlcance (sementes3d.ts) planta 'fora' com custo zero dentro do proprio dente quando ele passa do alcance: num molar de 11 mm, 1.447 dessas sementes cairam na dentina do alvo e tomaram a coroa e a outra raiz. O corte sai sem aviso nenhum (aviso null).",
+      "testes": "Rodados: 115 de 115 no vitest, tsc sem erro, e o teste RDX-042 com motor de imagem real passou (Dice 1,000 em 31 cortes, previa em 460 ms). As mutacoes na regra, nos 35%, na borda, no tom, no aviso e no campo dente derrubam testes. Falta cobrir molar, raizes separadas e espacamento diferente entre eixos, que sao os casos que pioram.",
+      "regressoes": "Estrutura que nao e dente ficou identica a de antes em 48 comparacoes de caixa, mascara e limite. Dente piora muito: molar com osso comum, coroa e uma raiz marcadas, Dice de 0,947 para 0,703; so de um lado, 0,932 para 0,480; arcada do autor com mm 1 x 1 x 0,3, de 0,95-0,97 para 0,29-0,37."
+    },
+    "achados": [
+      "IMPEDE. Molar de 11 x 10,5 mm, 2 raizes, voxel 0,3, osso comum (exame sintetico do revisor), antes -> agora: coroa e uma raiz 0,947 -> 0,703; pontos so de um lado 0,932 -> 0,480; ponto no canto da coroa 0,931 -> 0,300; ponto no esmalte 0,914 -> 0,319; so 2 pontos 0,940 -> 0,564; molar de 12,5 mm 0,947 -> 0,476; raizes muito abertas 0,883 -> 0,606; inclinado 30 graus 0,935 -> 0,813. Com pontos nas duas raizes, 0,957 -> 0,912. Precisao perto de 1 e sensibilidade de 0,18 a 0,69: a pintura foi cortada, sem aviso.",
+      "IMPEDE. mm do arquivo errado so no plano (1 x 1 x 0,3: pixel sem valor vira 1 mm e o espaco entre cortes vem certo), na propria arcada do autor: osso comum 0,95-0,97 -> 0,29-0,37; osso parecido 0,75-0,79 -> 0,26-0,30. Com 1 x 1 x 0,5, osso parecido: 0,71-0,75 -> 0,36-0,64. O teste do PR so usa os tres eixos errados por igual. Nao foi verificado qual e o espaco entre cortes do exame 2411; se for real, o caso do Luciano pode piorar.",
+      "Com osso parecido, o ganho aparece em raiz unica (premolar 0,538 -> 0,830; canino longo 0,469 -> 0,869), molar com as 2 raizes marcadas (0,603 -> 0,857) e molar inclinado 45 graus (0,364 -> 0,792); molar marcado so de um lado piora (0,685 -> 0,464).",
+      "README: conferem 0,54-0,58 -> 0,89-0,90 e 0,97 -> 0,96. Osso igual a dentina: medi 0,46-0,52 -> 0,85-0,86, e o texto diz 0,38-0,48 -> 0,82-0,83; mesma direcao, montagem do autor desconhecida. 'Nao depende do mm do arquivo' e falso quando os eixos erram de forma diferente. 'Tempo igual' nao vale com pixel de 1 mm. Os 0,41 da ponta da raiz nao foram reproduzidos (menor valor meu, 0,57, com zona de 4 a 9 mm). Os limites nao citam molar.",
+      "Trocar a chamada de caixaDosPontos em useSementes3d.tsx para nao informar que e dente nao derruba nenhum teste de tela (93 passam).",
+      "Com um unico ponto de dentro, o aviso e sempre 'cortada', mesmo que tenha vazado para os lados (naPonta com trecho de tamanho zero).",
+      "As frases novas estao nos 4 idiomas e com o sentido certo; em espanhol e frances o fim ('haga crecer de nuevo', 'relancez la croissance') nao repete o nome do botao."
+    ],
+    "quando": "2026-12-25T11:14:38+00:00"
+  }
+]
