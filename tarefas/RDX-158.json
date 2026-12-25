@@ -1,0 +1,27 @@
+{
+  "id": "RDX-158",
+  "titulo": "Estacao: corte que nao baixa some do exame sem aviso",
+  "descricao": "Achado da revisao do PR 732, anterior a ele. Se um corte da tomografia nao chega (404, ou falha que persiste), a Estacao abre assim mesmo, com uma falha no lugar dele, e nada avisa. Pode parecer anatomia, e entra nas medidas, no 3D e na semente.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Com cortes que falham, a tela diz quantos faltam e quais, com Tentar de novo; o aviso fica enquanto faltar; teste na bancada com o motor real"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-25T20:44:02+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
