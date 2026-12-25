@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 731,
+    "sha": "39b3578f83911da9fd85aaa9ff8f800c71ac8a80",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 731)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "No motor real, a tela salvou os cortes vistos em exame reto e coronal, e avisou sem salvar no axial girado e no exame inclinado 2 graus, como pede o criterio da RDX-075. A frase do README da workstation foi corrigida. O item 3 (84 cortes na Estacao, 80 no servidor) ficou como limite escrito: o total continua diferente, mas o recorte recusa.",
+      "arquitetura": "contaParaFrente (cena.ts) e _conta_para_frente (fonte.py) seguem a mesma regra e ficam nos pontos que ja decidiam a ordem (cortesParaCima, eixos.axial e de_baixo_para_cima); sem dependencia nova. Em 200 mil orientacoes sorteadas, metade perto do limite de 0,05, as regras discordaram em 1, por arredondamento das posicoes.",
+      "seguranca": "Nao muda rota, permissao nem anonimizacao; o servidor continua validando o intervalo do recorte. Os exames novos da bancada sao sinteticos, sem dado pessoal.",
+      "desempenho": "Acrescenta so contas com vetores ao abrir a serie e ao marcar Inicio ou Fim; o servidor le os mesmos dois cabecalhos de antes. Tempo nao medido.",
+      "qualidade": "O codigo e curto e trata camera ausente e ponto fora do exame (null, aviso). O aviso existe nos 4 idiomas e cita o botao Restaurar angulos com o nome que ele tem em cada um; nas pontas de exame pouco inclinado, a orientacao dele nao e a mais util (ver achados).",
+      "testes": "Com o codigo anterior falharam 2 testes do servidor, 10 de telas e 2 dos 3 da bancada; o terceiro (axial reto) passa antes e depois, como controle. Com a mudanca passaram 498 do servidor (arquivos escolhidos), 195 de telas, 19 da bancada e o tsc.",
+      "regressoes": "Comparei com a base, no motor real, 10 orientacoes: axial reto, espelhado e inclinado 0,5 grau, obliquas de 20 e 45 graus, coronais e sagitais. Numero e imagem nao mudaram nas axiais e obliquas; em coronal e sagital a contagem mudou onde discordava do servidor. Passaram os testes da bancada de medidas guardadas (inclusive series de 20 e -35 graus), numeracao e posicao na Pintura. Semente em 3D e momentos: so leitura do codigo."
+    },
+    "achados": [
+      "Baixa: exame inclinado menos de 0,8 grau pode receber o aviso no primeiro ou no ultimo corte mostrado, porque o centro do quadro ja caiu fora do exame (corteGravado devolve null). Visto com 0,5 grau, no corte 81 de 81 e, em parte das vezes, no corte 1; nao ocorreu com 0,2 grau ou menos. A recusa evita copiar corte errado, mas Restaurar angulos nao resolve; marcar um corte mais para dentro, sim. Na base, a tela enviava 81 num exame de 80 cortes, que o servidor recusa.",
+      "Baixa: em serie coronal ou sagital cuja contagem mudou, o numero de corte gravado antes nos Melhores momentos fica na contagem antiga. Pela leitura, e so texto junto da imagem.",
+      "Baixa: em espanhol, o aviso usa tratamento formal (Haga, marque, genere) e as frases vizinhas usam o informal (Marca, puedes).",
+      "Observacao: em exame pouco inclinado, o numero da confirmacao pode diferir do mostrado no quadro (por exemplo, 42 no quadro e 41 na confirmacao, com 0,5 grau). E o corte original mais proximo do centro, como o README descreve."
+    ],
+    "quando": "2026-12-25T18:46:23+00:00"
+  }
+]
