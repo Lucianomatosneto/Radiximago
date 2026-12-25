@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "a correcao da RDX-135 cobre a 2a queda na mesma sessao do navegador: quando o navegador recusa a area de desenho, a recuperacao (sozinha ou pelo botao) nao cria um motor novo a cada clique; espera, tenta de novo com limite e, se nao der, orienta a recarregar a pagina ou reiniciar o navegador, com as medidas protegidas",
@@ -25,6 +25,11 @@
       "quando": "2026-12-25T19:03:06+00:00",
       "quem": "Acompanhamento com o Luciano 25/12",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-25T19:03:08+00:00",
+      "quem": "Acompanhamento com o Luciano 25/12",
+      "o_que": "planejada: relatorio de teste do Luciano na v205 e texto do Copiar diagnostico, de 25/12; clara e com criterio. Tratar junto com a RDX-135, em desenvolvimento"
     }
   ]
 }
