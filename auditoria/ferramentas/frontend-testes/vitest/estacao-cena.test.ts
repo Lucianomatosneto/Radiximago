@@ -265,7 +265,7 @@ vi.mock('../../../../frontend/src/lib/estacao/calibracao', () => ({
   buscarEscala: vi.fn(async () => ({ calibracao: null, confirmada: null })),
 }))
 
-import { Cena, cortesInclinados, girar, type Plano } from '../../../../frontend/src/lib/estacao/cena'
+import { Cena, contaParaFrente, cortesInclinados, girar, type Plano } from '../../../../frontend/src/lib/estacao/cena'
 import { carregarSerie } from '../../../../frontend/src/lib/estacao/dados'
 import { buscarEscala } from '../../../../frontend/src/lib/estacao/calibracao'
 
@@ -1162,6 +1162,34 @@ describe('posição no exame', () => {
     cena.irParaCorte('sagital', 34)
     cena.irParaCorte('coronal', 92)
     expect(cena.posicaoNoExame()).toEqual({ coluna: 33, linha: 91, corte: 20 })
+  })
+
+  // RDX-075: a mesma regra de _conta_para_frente, no servidor (reconstrucao/fonte.py)
+  it.each([
+    ['axial', [1, 0, 0], [0, 1, 0], [0, 0, 0.5], true],
+    ['axial guardado de cima para baixo', [1, 0, 0], [0, 1, 0], [0, 0, -0.5], false],
+    ['inclinado 2 graus', [1, 0, 0], [0, 0.9994, 0.0349], [0, -0.0175, 0.4997], true],
+    ['coronal, alto em cima', [1, 0, 0], [0, 0, -1], [0, 0.5, 0], true],
+    ['coronal, alto em cima, de tras para a frente', [1, 0, 0], [0, 0, -1], [0, -0.5, 0], false],
+    ['coronal, um fio de altura', [1, 0, 0], [0, 0, -1], [0, 0.5, -0.001], true],
+  ])('para que lado contar: %s', (_n, linha, coluna, passo, esperado) => {
+    expect(contaParaFrente(linha as number[], coluna as number[], passo as number[])).toBe(esperado)
+  })
+
+  it.each([[1, 61], [-1, 20]] as const)('corte gravado: o do arquivo quando o quadro segue o exame; nenhum quando o plano e calculado (sentido %i)', async (sobe, esperado) => {
+    const { cena } = await abrirCena()
+    vi.runAllTimers()
+    estado.volume = { ...volume(sobe), direction: [1, 0, 0, 0, 1, 0, 0, 0, sobe] } as never
+    const ponto = [10, 15, 60 * 0.5 * sobe]
+    camera('axial', [0, 0, -1], ponto)
+    expect(cena.corteGravado('axial')).toBe(esperado)
+    const g = (2 * Math.PI) / 180 // exame ou linhas inclinados 2 graus
+    camera('axial', [0, Math.sin(g), -Math.cos(g)], ponto)
+    expect(cena.corteGravado('axial')).toBeNull()
+    camera('sagital', [1, 0, 0], ponto)
+    expect(cena.corteGravado('sagital')).toBeNull()
+    camera('axial', [0, 0, -1], [10, 15, 999]) // fora do exame
+    expect(cena.corteGravado('axial')).toBeNull()
   })
 
   it.each([[1, 60], [-1, 20]] as const)('linhas giradas: o cruzamento vira corte; ida e volta batem (sentido %i)', async (sobe, k) => {

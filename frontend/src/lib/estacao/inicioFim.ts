@@ -19,6 +19,8 @@ export interface MarcaCorte {
   /** numero do corte mostrado no quadro (1 = primeiro), so para a tela */
   corte: number
   total: number
+  /** o corte ORIGINAL do exame que esta no quadro (Cena.corteGravado); null = plano girado ou de outra direcao */
+  gravado: number | null
 }
 
 const produto = (a: number[], b: number[]) => a.reduce((s, v, i) => s + v * (b[i] ?? 0), 0)
