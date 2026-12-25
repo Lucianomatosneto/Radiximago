@@ -1,0 +1,28 @@
+[
+  {
+    "pr": 715,
+    "sha": "f4d1613f6a45593036e72fcd3250731c41bc2c2f",
+    "autor": "Rodada Radix 2026-12-24 21h",
+    "revisor": "Agente revisor separado (PR 715)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "RDX-132 e RDX-135 atendidas na bancada, menos num ponto: o aviso manda recarregar a pagina dizendo que as medidas continuam guardadas, e em serie que o servidor nao conhece isso e falso (reproduzido).",
+      "arquitetura": "Aviso em componente proprio, diagnostico sem dependencia do Cornerstone, desligamento das ferramentas em desmontar(). Faltou ligar o aviso ao estado das medidas que ja existe.",
+      "seguranca": "Lidas todas as chamadas que alimentam o diagnostico: so textos fixos, contagens, placa, versao, navegador e tamanho da janela. O UID do estudo nao aparece no texto copiado.",
+      "desempenho": "Lido, nao medido: 20 passos em memoria e um relogio de 2 minutos so com o aviso na tela.",
+      "qualidade": "tsc sem erro; falha de copia tratada; botoes nativos e role=alert, sem leitor de tela testado. Os 4 idiomas dizem a mesma coisa.",
+      "testes": "250 testes rapidos e 5 ensaios de motor real passaram; desfeitas as correcoes, falham 2 de unidade e 2 reais. Falta teste com medidas que so valem na pagina.",
+      "regressoes": "Desligar Linhas so remove as anotacoes dela; medidas continuam. Risco novo: Recarregar a pagina apaga sem perguntar as medidas que so valem na pagina."
+    },
+    "achados": [
+      "ERRO 1: Recarregar a pagina apaga sem perguntar as medidas que so valem na pagina, e o aviso diz que elas estao guardadas",
+      "Menor 2: semWebgl nao fala das medidas",
+      "Menor 3: nome da placa so e guardado pela Estacao",
+      "Menor 4: 2 a 4 minutos sem fonte no README",
+      "Menor 5: falta a ressalva de que a causa nao esta provada",
+      "Menor 6: README nao distingue recusa de queda com exame aberto",
+      "Menor 7: com WebGL desligado aparece demorou, e nao semWebgl"
+    ],
+    "quando": "2026-12-25T01:59:06+00:00"
+  }
+]
