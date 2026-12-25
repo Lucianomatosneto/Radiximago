@@ -20,6 +20,7 @@ import * as tools from '@cornerstonejs/tools'
 import { criarLinhasRadix } from './linhas'
 import { cabecalhosCorte } from './cabecalhos'
 import { ouvirPintura, usoDaPintura } from '../pinturaPendente'
+import { anotarPasso, anotarPlaca, contarMotores, contasDosMotores } from './diagnosticoPlaca'
 import dicomImageLoader from '@cornerstonejs/dicom-image-loader'
 import { registerDefaultProviders } from '@cornerstonejs/metadata'
 
@@ -160,6 +161,9 @@ const caidos = new WeakSet()
  */
 export const semAreaDeDesenho = (motor: object) => core.isWebGLBlocked() || caidos.has(motor) || areasDoMotor(motor).some((gl) => !gl || gl.isContextLost?.())
 
+/** guarda o nome da placa para o diagnostico, enquanto ela funciona */
+export const conhecerPlaca = (motor: object) => anotarPlaca(areasDoMotor(motor)[0])
+
 /**
  * Pede um desenho do quadro e diz quanto a placa de video levou, em ms (RDX-111).
  * O navegador entrega o desenho a placa e segue em frente: so a "bandeira" (fenceSync)
@@ -206,6 +210,12 @@ export function navegadorDesenha(): boolean {
   return true
 }
 
+/** o exame nao abriu: foi porque o navegador nao desenha? `recusou` tem prazo; `semWebgl`, nao */
+export function porQueNaoDesenha(): 'recusou' | 'semWebgl' | null {
+  if (core.isWebGLBlocked()) return 'recusou'
+  return navegadorDesenha() ? null : 'semWebgl'
+}
+
 type Motor = InstanceType<typeof core.RenderingEngine>
 /** cada uso reaproveita o proprio motor: os programas que a placa compilou para ele continuam valendo */
 export type UsoDoMotor = 'estacao' | 'visor2d'
@@ -226,12 +236,23 @@ export function pedirMotor(uso: UsoDoMotor): Motor {
   for (let i = guardados.length - 1; i >= 0; i -= 1) {
     if (guardados[i].uso !== uso) continue
     const [{ motor }] = guardados.splice(i, 1)
-    if (!semAreaDeDesenho(motor)) { emUso.add(motor); return motor }
+    if (!semAreaDeDesenho(motor)) {
+      emUso.add(motor)
+      contarMotores({ guardados: guardados.length, reaproveitados: contasDosMotores().reaproveitados + 1 })
+      anotarPasso(`motor ${motor.id} reaproveitado`)
+      return motor
+    }
     destruirMotor(motor) // a placa parou enquanto ele esperava
   }
   motoresCriados += 1
   const novo = new core.RenderingEngine(`radix-${uso}-${motoresCriados}`)
-  telasDoMotor(novo).forEach((t) => t?.addEventListener('webglcontextlost', () => caidos.add(novo)))
+  telasDoMotor(novo).forEach((t) => t?.addEventListener('webglcontextlost', () => {
+    caidos.add(novo)
+    contarMotores({ caidos: contasDosMotores().caidos + 1 })
+    anotarPasso(`a placa parou (motor ${novo.id})`)
+  }))
+  contarMotores({ criados: motoresCriados, guardados: guardados.length })
+  anotarPasso(`motor ${novo.id} criado`)
   emUso.add(novo)
   return novo
 }
@@ -257,6 +278,7 @@ export function devolverMotor(motor: Motor, uso: UsoDoMotor, { volumeId, termina
   const guardar = () => {
     guardados.push({ motor, uso })
     if (guardados.length > MAXIMO_DE_GUARDADOS) destruirMotor(guardados.shift()!.motor)
+    contarMotores({ guardados: guardados.length })
   }
   if (terminar) void terminar.then(guardar, guardar)
   else guardar()

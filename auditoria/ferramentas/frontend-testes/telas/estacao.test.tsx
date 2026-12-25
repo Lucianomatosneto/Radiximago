@@ -11,6 +11,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import EstacaoTrabalho from '../../../../frontend/src/components/estacao/EstacaoTrabalho'
+import { anotarPlaca } from '../../../../frontend/src/lib/estacao/diagnosticoPlaca'
 import { montarTela, servidorFalso } from './apoio/montar'
 
 type Callbacks = {
@@ -170,8 +171,8 @@ vi.mock('../../../../frontend/src/components/curadoria/MarcadorTomografia', () =
 
 const publicada = vi.hoisted(() => ({ versao: null as string | null }))
 import { esquecerCadernos } from '../../../../frontend/src/lib/estacao/medidasGuardadas'
-const placa = vi.hoisted(() => ({ desenha: false }))
-vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({ navegadorDesenha: () => placa.desenha }))
+const placa = vi.hoisted(() => ({ desenha: false, motivo: null as null | 'recusou' | 'semWebgl' }))
+vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({ navegadorDesenha: () => placa.desenha, porQueNaoDesenha: () => placa.motivo }))
 vi.mock('../../../../frontend/src/lib/versao', () => ({ get VERSAO_PUBLICADA() { return publicada.versao } }))
 
 const SERIES = [
@@ -1518,6 +1519,18 @@ it('placa de vídeo parou: avisa e o botão abre o exame de novo (N2-01)', async
   expect(screen.queryByRole('button', { name: 'Recarregar imagem' })).toBeNull()
 })
 
+it('RDX-132: o exame não abre porque o navegador desligou o desenho: orienta, em vez de só "tente de novo"', async () => {
+  placa.motivo = 'semWebgl'
+  motor.abrir.mockRejectedValueOnce(new Error('sem motor'))
+  try {
+    await abrir()
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/Feche todas as janelas do navegador/))
+    expect(screen.getByRole('button', { name: 'Recarregar a página' })).toBeTruthy()
+  } finally {
+    placa.motivo = null
+  }
+})
+
 it('RDX-111: 3D com menos detalhe avisa, e o botão pede a qualidade total', async () => {
   await abrir()
   volumeChegou()
@@ -1536,6 +1549,7 @@ it('RDX-111: 3D com menos detalhe avisa, e o botão pede a qualidade total', asy
 })
 
 it('RDX-103: a imagem volta sozinha quando o navegador libera, no máximo 2 vezes', async () => {
+  anotarPlaca({ isContextLost: () => false, getExtension: () => null, getParameter: () => 'placa' } as never) // a pagina ja desenhou
   await abrir()
   volumeChegou()
   const perder = () => act(() => (motor.callbacks as unknown as { aoPerderImagem: (m: string) => void }).aoPerderImagem('recusou'))
@@ -1583,6 +1597,7 @@ it('RDX-103: a placa parou com o exame em uso: não reabre sozinha', async () =>
 })
 
 it('RDX-103: com a curva da arcada traçada, reabrir a apagaria: espera a pessoa clicar', async () => {
+  anotarPlaca({ isContextLost: () => false, getExtension: () => null, getParameter: () => 'placa' } as never) // a pagina ja desenhou
   await abrir()
   await volumeChegou()
   painel('Panorâmica')

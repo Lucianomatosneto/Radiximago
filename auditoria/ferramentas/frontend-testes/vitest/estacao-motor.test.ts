@@ -65,7 +65,7 @@ vi.mock('@cornerstonejs/dicom-image-loader', () => ({ default: { init: falso.ini
 vi.mock('@cornerstonejs/metadata', () => ({ registerDefaultProviders: falso.providers }))
 
 import { criarComAviso, pintorAberto, salvarPintura } from '../../../../frontend/src/lib/pinturaPendente'
-import { FERRAMENTAS, PEDIDOS_SIMULTANEOS, MAXIMO_DE_GUARDADOS, destruirMotor, devolverMotor, navegadorDesenha, pedirMotor, semAreaDeDesenho, iniciarMotor } from '../../../../frontend/src/lib/estacao/motor'
+import { FERRAMENTAS, PEDIDOS_SIMULTANEOS, MAXIMO_DE_GUARDADOS, destruirMotor, devolverMotor, navegadorDesenha, pedirMotor, porQueNaoDesenha, semAreaDeDesenho, iniciarMotor } from '../../../../frontend/src/lib/estacao/motor'
 
 it('liga o motor uma vez, sem reduzir o volume, e registra as ferramentas', async () => {
   const a = iniciarMotor()
@@ -196,12 +196,16 @@ it('conferir se o navegador voltou a desenhar não deixa área presa', () => {
   vi.stubGlobal('document', { createElement: () => ({ getContext: () => gl }) })
   try {
     expect(navegadorDesenha()).toBe(true)
+    loseContext.mockClear()
+    expect(porQueNaoDesenha()).toBeNull()
     expect(loseContext).toHaveBeenCalledTimes(1)
     falso.bloqueado = true
     expect(navegadorDesenha()).toBe(false) // no prazo, nem pede
+    expect(porQueNaoDesenha()).toBe('recusou') // tem prazo para voltar
     falso.bloqueado = false
     gl = null
     expect(navegadorDesenha()).toBe(false)
+    expect(porQueNaoDesenha()).toBe('semWebgl')
   } finally {
     vi.unstubAllGlobals()
   }

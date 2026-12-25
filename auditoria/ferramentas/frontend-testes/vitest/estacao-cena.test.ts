@@ -143,6 +143,7 @@ const falso = vi.hoisted(() => {
         g.estado[nome] = resto.length ? { modo: 'ativa', bindings: resto } : { modo: 'passiva', bindings: [] }
       },
       getToolOptions: (nome: string) => g.estado[nome],
+      setToolDisabled: (nome: string) => { g.estado[nome] = { modo: 'desligada' } },
       setToolEnabled: (nome: string) => { g.estado[nome] = { modo: 'ligada' } },
       getToolInstance: () => ({ resetCrosshairs: estado.resetCrosshairs, toolCenter: estado.centroLinhas }),
     }
@@ -249,6 +250,7 @@ vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
   pedirMotor: () => { estado.motores += 1; return new falso.core.RenderingEngine(`motor-${estado.motores}`) },
   devolverMotor: (_m: object, _uso: string, o: { volumeId?: string; terminar?: Promise<unknown> | null }) => { estado.motoresDestruidos += 1; estado.devolvidos.push(o) },
   soltarImagem3d: () => undefined,
+  conhecerPlaca: () => undefined,
   semAreaDeDesenho: () => semArea.agora,
   tempoDoDesenho: async (_m: object, q: { amostragem: number }) => placa.ms(q.amostragem),
 }))
@@ -1372,6 +1374,15 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     await respirar()
     outra.fechar()
     expect(estado.devolvidos.at(-1)!.terminar).toBeNull()
+  })
+
+  it('RDX-132: ao fechar, Linhas e girar o 3D sao desligadas antes de o grupo sumir (senao continuam escutando os quadros)', async () => {
+    const { cena } = await abrirCena()
+    const [planos, tres] = [grupo('-planos')!, grupo('-3d')!]
+    cena.fechar()
+    expect(planos.estado.Crosshairs).toEqual({ modo: 'desligada' })
+    expect(tres.estado.TrackballRotate).toEqual({ modo: 'desligada' })
+    expect(estado.grupos).toEqual({})
   })
 
   it('RDX-103: o navegador nao deu area de desenho: avisa ao abrir, em vez de deixar os quadros pretos', async () => {

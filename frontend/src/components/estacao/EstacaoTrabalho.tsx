@@ -53,6 +53,7 @@ import PainelPanoramica from './PainelPanoramica'
 import CalibrarMedidas from './CalibrarMedidas'
 import { AvisosDoAlto, BarraDosModos, SecoesDoModo } from './NovaTela'
 import { GRUPOS_DO_MODO, gravarNovaTela, lerNovaTela, modoDoGrupo, type ChaveGrupo, type Modo } from '../../lib/estacao/modos'
+import QuedaDaPlaca, { type MotivoDaQueda } from './QuedaDaPlaca'
 import MedidasSalvas, { AvisoDasMedidas } from './MedidasSalvas'
 import { LIMITES, MAX_PONTOS, caminhoSuave, escalaTelaPorMm, faixasLaterais, larguraArrastada, limitar, meioDaCurva, type Parametro, type PontoArcada } from '../../lib/estacao/arcada'
 import { PREDEFINICOES_3D, SEM_RECORTE, VISTAS_3D, type ModoRecorte, type Predefinicao3d, type Recorte } from '../../lib/estacao/transferencia'
@@ -479,7 +480,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
   const [serie, setSerie] = useState<string | null>(serieInicial ?? null)
   const [erro, setErro] = useState('')
   // N2-01: a placa de video parou; "Recarregar imagem" abre o exame de novo
-  const [imagemPerdida, setImagemPerdida] = useState<'parou' | 'recusou' | null>(null)
+  const [imagemPerdida, setImagemPerdida] = useState<MotivoDaQueda | null>(null)
   const [vezQueAbriu, setVezQueAbriu] = useState(0)
   /** quantas vezes a imagem ja voltou sozinha nesta serie: se a placa cair sempre, para de insistir */
   const voltasSozinhas = useRef({ serie: '', vezes: 0 })
@@ -755,7 +756,12 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
         // espessura e o modo que a tela mostra (antes ficavam so no botao)
         if (espessuraRef.current.mm) c.espessura(espessuraRef.current.mm, espessuraRef.current.modo)
       } catch (e) {
-        if (vivo) setErro((e as Error).message === 'sem-permissao' ? t('erroPermissao') : t('erroCarregar'))
+        const semPermissao = (e as Error).message === 'sem-permissao'
+        // RDX-132: com o desenho desligado no navegador, "tente de novo" nao ajudava ninguem
+        const motivo = semPermissao ? null : await import('../../lib/estacao/motor').then((m) => m.porQueNaoDesenha()).catch(() => null)
+        if (!vivo) return
+        if (motivo) setImagemPerdida(motivo)
+        else setErro(semPermissao ? t('erroPermissao') : t('erroCarregar'))
       }
     })()
     return () => {
@@ -1924,12 +1930,7 @@ export default function EstacaoTrabalho({ estudo, serieInicial, onVoltar, podeGe
           </div>
         )}
         <AvisoDasMedidas situacao={guardadas.situacao} aoTentar={() => void guardadas.caderno()?.gravarJa()} />
-        {imagemPerdida && (
-          <div role="alert" className={`absolute inset-x-0 top-6 z-30 mx-auto w-fit max-w-md space-y-2 rounded-xl bg-slate-950/80 px-4 py-3 text-sm text-amber-100 ${vidro}`}>
-            <p>{t(voltaSozinha ? 'imagemPerdida.voltaSozinha' : 'imagemPerdida.texto')}</p>
-            <button type="button" onClick={() => setVezQueAbriu((n) => n + 1)} className={BOTAO_PRINCIPAL}>{t('imagemPerdida.botao')}</button>
-          </div>
-        )}
+        {imagemPerdida && <QuedaDaPlaca motivo={imagemPerdida} voltaSozinha={voltaSozinha} aoRecarregarImagem={() => setVezQueAbriu((n) => n + 1)} className={vidro} />}
         {atalhos && (
           <div role="dialog" aria-label={t('atalhos')} className={`absolute left-1/2 top-1/2 z-20 w-[440px] -translate-x-1/2 -translate-y-1/2 rounded-2xl p-5 ${vidro} bg-slate-950/70`}>
             <h2 className="mb-3 text-sm font-semibold text-white">{t('atalhos')}</h2>
