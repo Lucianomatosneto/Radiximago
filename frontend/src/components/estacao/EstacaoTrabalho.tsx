@@ -33,6 +33,7 @@ import PinturaNosQuadros from './PinturaNosQuadros'
 import MarcadorTomografia from '../curadoria/MarcadorTomografia'
 import type { PosicaoNoExame } from '../../lib/tomografia'
 import { VERSAO_PUBLICADA } from '../../lib/versao'
+import { sairDoSistema } from '../../lib/sair'
 import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
 import PreviaCorte2d from './PreviaCorte2d'
 import PastaPessoal, { type ItemPasta } from './PastaPessoal'
@@ -1208,13 +1209,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
     // depois de sair nao da mais para gravar (RDX-036): espera o que falta, por pouco tempo
     await Promise.race([guardadas.caderno()?.gravarJa(), new Promise((ok) => setTimeout(ok, 4000))])
     cena.current?.fechar()
-    try {
-      await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/logout`, { method: 'POST', credentials: 'include' })
-    } catch {
-      // mesmo sem resposta, volta ao login
-    }
-    // recarrega a pagina inteira: descarta da memoria o que foi carregado com o login (ASVS 14.3.1)
-    window.location.replace('/login')
+    await sairDoSistema()
   }
 
   // ETAPA 1b + PASTA PESSOAL (01/12/2026): gera os cortes paralelos ao plano

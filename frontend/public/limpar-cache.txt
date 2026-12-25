@@ -1,0 +1,1 @@
+Pedido ao sair do sistema (frontend/src/lib/sair.ts).
