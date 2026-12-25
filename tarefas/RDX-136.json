@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "exame sintetico novo, com raiz e osso de tons de cinza parecidos, reproduz o vazamento antes da correcao; depois, a pintura fica no dente, com a coincidencia com o gabarito (Dice) medida e registrada",
@@ -13,9 +13,9 @@
     "o aviso diferencia estrutura cortada de vazamento, ou nao aparece quando nao ha corte, nos 4 idiomas",
     "so declarar resolvido depois do teste do Luciano: 3 pontos Dentro e 6 Fora no dente 45, com a pintura na raiz nos cortes 40, 60 e 75"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-25 06h",
+  "reservada_em": "2026-12-25T10:42:51+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -30,6 +30,11 @@
       "quando": "2026-12-24T23:12:18+00:00",
       "quem": "Acompanhamento com o Luciano 24/12",
       "o_que": "planejada: relatorio de teste do Luciano na v199, clara e com criterio"
+    },
+    {
+      "quando": "2026-12-25T10:42:51+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
