@@ -1,0 +1,32 @@
+{
+  "id": "RDX-157",
+  "titulo": "Linha escudo: limite desenhado pela pessoa que nenhuma ferramenta de pintura ultrapassa",
+  "descricao": "Pedido do Luciano em 25/12/2026, por volta das 16h55, nas palavras dele: 'pensei em criar uma linha escudo que impede que seja pintado fora desssa linha, independete de qualquer cpoisa. pro exemplo a pessoa faz um ciruclo no entorno de um dente entao se usdarmos o preenchimento automatico, pincel ou outro recurso ele de jeito nenum pintarra fora daquela linha.' Contexto: no teste dele do mesmo dia, na v205, a semente em 3D voltou a vazar da raiz para o osso cortical no dente 45, mesmo com a correcao do PR 724 (RDX-136). A linha escudo e a contencao pratica desse vazamento, sem IA: a pessoa diz ate onde a pintura pode ir. Proposta inicial do acompanhamento, a confirmar com ele: uma linha fechada desenhada no axial em volta da estrutura, valendo do corte inicial ao corte final escolhidos (um tubo em volta do dente); depois, se fizer falta, uma segunda linha no sagital ou no coronal para apertar o limite. DECISAO PENDENTE DO LUCIANO (perguntada em 25/12): como a linha vale entre os cortes. Por isso a tarefa fica no backlog ate ele responder. Prioridade P2 porque contem um defeito P2; e funcao nova, e o Luciano pode mudar a ordem.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "a pessoa desenha uma linha fechada em volta da estrutura (por exemplo, um circulo no axial); a linha vale entre os cortes do jeito que o Luciano decidir e aparece como limite nos tres planos",
+    "com a linha ativa, nenhuma ferramenta grava pintura fora dela: pincel, laco, sementes no corte, semente em 3D, propagar e filtro de densidade; a regra e conferida no servidor, e nao so na tela",
+    "a linha fica guardada com a estrutura, separada do arquivo original; da para editar, desligar e apagar; pintura que ja estava fora nao some sozinha: a tela oferece apagar o que esta fora, com confirmacao (regra 8.3)",
+    "coordenadas da linha no sistema da imagem, sem deslocar com zoom, layout ou tamanho da janela (regra 8.2); teste no motor de imagem real nos tres planos",
+    "em exame sintetico com cortical clara como a raiz (o da RDX-136), a semente em 3D com a linha em volta do dente nao pinta fora dela; coincidencia com o gabarito (Dice) medida com e sem a linha",
+    "textos nos 4 idiomas, uso por teclado e leitor de tela, sem IA; se precisar de migracao do banco, ela so acrescenta e tem volta testada"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-25T19:59:01+00:00",
+      "quem": "Acompanhamento com o Luciano 25/12",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
