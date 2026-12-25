@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "aguardando_autorizacao",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "medicao por etapa registrada e carga menor, com antes e depois"
@@ -16,7 +16,7 @@
   "autorizacao": "Luciano, 25/12/2026, 15h07 (Brasilia), na conversa de acompanhamento, respondeu 'pode' a pergunta 'O navegador pode reaproveitar as imagens que ja guarda, para a tomografia recarregar em cerca de 14 segundos em vez de 102?'. Vale com as duas condicoes explicadas a ele no mesmo dia, as 7h25: (1) Sair apaga as imagens guardadas (RDX-143, PR 723, ja integrado); (2) imagem corrigida ou tarjada nunca reaparece na versao antiga (achado da revisao do PR 722: corrigir antes de integrar, com nova revisao). O risco do computador compartilhado fica registrado como risco aceito, com o ganho medido.",
   "pr": 722,
   "evidencias": [],
-  "proxima_acao": "Luciano responde: pode ou nao pode reaproveitar os cortes guardados no navegador",
+  "proxima_acao": "Retomar o PR 722 com o plano anotado em 25/12 (10h28 UTC): por na etiqueta a ultima mudanca do estudo no Orthanc, corrigir comentario e docs (em docs/DESEMPENHO.md a decisao deixa de estar reservada: registrar a autorizacao de 25/12), testar quadro, Vary e metodo, e pedir nova revisao. So integrar com as duas condicoes da autorizacao atendidas. O PR mexe em docker-compose.yml e na configuracao da portaria: a versao de producao que o levar espera o 'pode criar' do Luciano, pedido pelo acompanhamento.",
   "historico": [
     {
       "quando": "2026-12-24T12:40:21+00:00",
@@ -52,6 +52,11 @@
       "quando": "2026-12-25T18:08:54+00:00",
       "quem": "Acompanhamento com o Luciano 25/12",
       "o_que": "registrou a autorizacao: Luciano, 25/12/2026, 15h07 (Brasilia), na conversa de acompanhamento, respondeu 'pode' a pergunta 'O navegador pode reaproveitar as imagens que ja guarda, para a tomografia recarregar em cerca de 14 segundos em vez de 102?'. Vale com as duas condicoes explicadas a ele no mesmo dia, as 7h25: (1) Sair apaga as imagens guardadas (RDX-143, PR 723, ja integrado); (2) imagem corrigida ou tarjada nunca reaparece na versao antiga (achado da revisao do PR 722: corrigir antes de integrar, com nova revisao). O risco do computador compartilhado fica registrado como risco aceito, com o ganho medido."
+    },
+    {
+      "quando": "2026-12-25T18:09:07+00:00",
+      "quem": "Acompanhamento com o Luciano 25/12",
+      "o_que": "planejada: Luciano autorizou em 25/12, 15h07 (palavras dele no campo autorizacao). Liberada para a rodada retomar o PR 722; esta conversa nao mexe no codigo."
     }
   ]
 }
