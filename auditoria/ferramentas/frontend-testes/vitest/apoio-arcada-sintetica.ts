@@ -7,7 +7,10 @@ import type { Tamanho3d } from '../../../../frontend/src/lib/sementes3d'
 
 export const MM = 0.3
 export const EXAME: Tamanho3d = { colunas: 120, linhas: 60, cortes: 90 }
-const TOM = { ar: -1000, mole: 50, osso: 550, cortical: 1200, ligamento: 150, dentina: 1600, esmalte: 2600, polpa: 100 }
+const COMUM = { ar: -1000, mole: 50, osso: 550, cortical: 1200, ligamento: 150, dentina: 1600, esmalte: 2600, polpa: 100 }
+/** RDX-136: raiz e osso de tons parecidos, como no exame em que a semente vazou. Osso
+ *  esponjoso com manchas (trabeculas) e ligamento quase apagado, que some em trechos. */
+const PARECIDO = { ...COMUM, osso: 1350, cortical: 1700, ligamento: 1000 }
 /** o meio de cada dente, em mm; coroas de 7 mm de largura, encostadas */
 export const DENTES = [7.5, 14.5, 21.5, 28.5]
 const MEIO_Y = 9
@@ -35,7 +38,8 @@ function sorteio(semente: number) {
   return () => Math.sqrt(-2 * Math.log(um())) * Math.cos(2 * Math.PI * um())
 }
 
-export function arcada(grao = 100) {
+export function arcada(grao = 100, { ossoParecido = false } = {}) {
+  const TOM = ossoParecido ? PARECIDO : COMUM
   const { colunas: nx, linhas: ny, cortes: nz } = EXAME
   const v = new Float32Array(nx * ny * nz)
   const dente = new Uint8Array(v.length) // 0 = nenhum; 1 a 4
@@ -55,6 +59,7 @@ export function arcada(grao = 100) {
       const polpa = z > APICE + 1 && z < COLO + 2 && doEixo < (z > COLO - 1 ? 0.9 : 0.4)
       tom = polpa ? TOM.polpa : z > COLO && (melhor > -1.2 || z > TOPO - 1.5) ? TOM.esmalte : TOM.dentina
     } else if (melhor <= MM && z <= CRISTA) tom = TOM.ligamento
+    if (ossoParecido && (tom === TOM.osso || tom === TOM.ligamento)) tom += 250 * Math.sin(x * 2.1 + z * 0.7) * Math.sin(y * 2.3 - x * 0.5) * Math.sin(z * 1.9 + y * 0.6)
     v[p] = tom
   }
   // o tomografo borra a borda (1-2-1 em cada direcao) e poe grao
@@ -81,5 +86,16 @@ export const pontosDoDente = (d: number) => {
     ...[d - 1, d + 1].filter((q) => q in DENTES).map((q) => ({ ...voxel(DENTES[q], MEIO_Y + 1.5, 19), dentro: false })),
     { ...voxel(x, MEIO_Y + 4, 8), dentro: false }, { ...voxel(x, MEIO_Y - 4, 8), dentro: false }, // osso
     { ...voxel(x, MEIO_Y + 5, 20), dentro: false }, { ...voxel(x, MEIO_Y - 5, 20), dentro: false }, // ar
+  ]
+}
+/** RDX-136: como no exame em que vazou. 3 no dente (ponta da raiz, meio e coroa) e, fora,
+ *  so 1 em cada vizinho e 2 no fundo, na altura da coroa, e 2 no osso, na ponta da raiz */
+export const pontosDoRelatorio = (d: number) => {
+  const x = DENTES[d]
+  return [
+    { ...voxel(x + 0.3, MEIO_Y, 5), dentro: true }, { ...voxel(x + 1, MEIO_Y, 11), dentro: true }, { ...voxel(x + 1.3, MEIO_Y, 20), dentro: true },
+    ...[d - 1, d + 1].filter((q) => q in DENTES).map((q) => ({ ...voxel(DENTES[q], MEIO_Y + 1.5, 19), dentro: false })),
+    { ...voxel(x, MEIO_Y + 5, 20), dentro: false }, { ...voxel(x, MEIO_Y - 5, 20), dentro: false },
+    { ...voxel(x, MEIO_Y + 4, 5), dentro: false }, { ...voxel(x + 1.5, MEIO_Y - 3.5, 5), dentro: false },
   ]
 }
