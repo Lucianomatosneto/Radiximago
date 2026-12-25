@@ -20,5 +20,27 @@
       "MENOR: borracha com a imagem chegando no meio do traco"
     ],
     "quando": "2026-12-25T07:36:06+00:00"
+  },
+  {
+    "pr": 721,
+    "sha": "eccfb085c43275db6230c3713d7c287e707c86d2",
+    "autor": "Rodada Radix 2026-12-24 21h",
+    "revisor": "Agente revisor separado (PR 721)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "O traco desfeito ou apagado some ao terminar a acao, e a pintura dos outros planos continua a vista, nas duas telas.",
+      "arquitetura": "A tela antiga descarta enderecos como os quadros ja faziam.",
+      "seguranca": "So exibicao no navegador.",
+      "desempenho": "Lacos mais simples; tempo nao medido de novo.",
+      "qualidade": "Os tres achados tratados na causa.",
+      "testes": "Os 2 novos falham na versao reprovada; o achado 3 nao tem teste.",
+      "regressoes": "174 testes de tela e 11 da bancada passaram."
+    },
+    "achados": [
+      "MENOR: falta teste da imagem que chega no meio da borrachada",
+      "MENOR: estrutura recusada e depois desfeita pode manter um buraco ate trocar de corte",
+      "MENOR: durante a borrachada, a imagem so perde os pontos ao soltar"
+    ],
+    "quando": "2026-12-25T07:46:24+00:00"
   }
 ]
