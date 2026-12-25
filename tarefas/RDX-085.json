@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "no exame sintetico com dentes vizinhos, a pintura nao passa para o dente ao lado",
@@ -16,8 +16,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 717,
-  "evidencias": [],
-  "proxima_acao": "nova revisao e integracao do PR 717",
+  "evidencias": [
+    "Dois dentes sinteticos quase encostados: invasao ate 2% da area e Dice de 0,90 ou mais nos testes; 720 combinacoes: pior caso de 59 para 27 pixels; 2749 testes de tela; revisao aprovada em 2f41d817; 7 verificacoes verdes. Exame real nao verificado"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-23T15:28:21+00:00",
@@ -43,6 +45,11 @@
       "quando": "2026-12-25T03:17:56+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "em_revisao: versao corrigida enviada"
+    },
+    {
+      "quando": "2026-12-25T04:23:53+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "concluida: PR 717 integrado"
     }
   ]
 }
