@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "o recorte salva os cortes vistos ou avisa e recusa; teste com serie coronal, axial girado e exame inclinado"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 731,
-  "evidencias": [],
+  "evidencias": [
+    "PR 731 integrado; 7 verificacoes verdes; revisao aprovada em 39b3578f"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-25T18:24:07+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_revisao: revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-25T20:44:36+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "concluida: integrado, falta publicar. Ajustes menores na RDX-152"
     }
   ]
 }
