@@ -1,0 +1,27 @@
+{
+  "id": "RDX-159",
+  "titulo": "Diagnostico da queda: '3D montado' depois de 'a placa parou', e espera sem fim em caso raro",
+  "descricao": "Achados menores da revisao do PR 732. (1) Na queda simulada, volumePronto chama ligar3d antes de placaParou ligar: conferir semAreaDeDesenho. (2) Se um corte ja recebido nunca puder ser entregue a placa, a espera nao termina e o vigia anota um passo a cada 2 s; nao reproduzido.",
+  "prioridade": "P4",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "diagnostico sem '3D montado' depois da queda; vigia anota uma vez so"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-25T20:44:04+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
