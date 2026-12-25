@@ -3070,7 +3070,7 @@
       "resumo": "Vista previa de “{nome}” en {n, plural, one {# corte} other {# cortes}}. Compruébela en los tres planos. Aún no se guardó nada.",
       "corrigindo": "Marque puntos donde la vista previa falló (dentro o fuera) y haga clic en Crecer de nuevo.",
       "cortada": "La estructura llegó al límite del área calculada y puede estar cortada. Marque un punto dentro cerca de la punta y crezca de nuevo.",
-      "vazou": "La vista previa se extendió hacia los lados hasta el límite del área calculada. Revise los tres planos: si entró en el hueso o en un vecino, marque puntos fuera allí; si está bien, marque un punto dentro cerca del borde. Después, haga crecer de nuevo.",
+      "vazou": "La vista previa se extendió hacia los lados hasta el límite del área calculada. Revise los tres planos: si entró en el hueso o en un vecino, marque puntos fuera allí; si está bien, marque un punto dentro cerca del borde. Después, pulse «Crecer de nuevo».",
       "aceitar": "Aceptar",
       "corrigir": "Corregir",
       "faltaFora": "Marque al menos un punto FUERA (rojo). Sin él, la estructura no tiene dónde parar.",

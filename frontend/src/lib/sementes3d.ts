@@ -66,6 +66,9 @@ function maiorLinha(pontos: Mm[]): { a: Mm; b: Mm; comprimento: number } {
   for (const a of pontos) for (const b of pontos) if (distancia(a, b) > r.comprimento) r = { a, b, comprimento: distancia(a, b) }
   return r
 }
+/** O mesmo alcance, em voxels. O mm do arquivo pode estar errado, ate num eixo so (sem tamanho
+ *  de pixel, vale 1 mm); na tomografia de feixe conico, o voxel e igual nos tres eixos */
+const alcanceEmVoxels = (pontos: Ponto3d[]) => ALCANCE_DO_COMPRIMENTO * maiorLinha(deDentro(pontos, [1, 1, 1])).comprimento
 /** null = os pontos nao dizem o tamanho do dente */
 function alcanceDoDente(pontos: Ponto3d[], espacamento: Mm): number | null {
   const { comprimento } = maiorLinha(deDentro(pontos, espacamento))
@@ -106,15 +109,16 @@ function longeDaLinha(p: Mm, trechos: Trecho[]): { mm2: number; naPonta: boolean
 export function caixaDosPontos(pontos: Ponto3d[], exame: Tamanho3d, espacamento: Mm, umaRaiz = false): Caixa3d | null {
   const alcance = umaRaiz ? alcanceDoDente(pontos, espacamento) : null
   const doDente = alcance ? [Math.max(FOLGAS_MM[0], alcance + Math.max(...espacamento))] : []
-  for (const folgaMm of [...doDente, ...FOLGAS_MM]) {
-    const c = caixaComFolga(folgaMm, pontos, exame, espacamento)
+  for (const [i, folgaMm] of [...doDente, ...FOLGAS_MM].entries()) {
+    // a primeira tentativa, de um dente, tem de caber o alcance: senao, a caixa esconde o vazamento
+    const c = caixaComFolga(folgaMm, pontos, exame, espacamento, i < doDente.length ? alcanceEmVoxels(pontos) + 1 : 0)
     if (c.colunas * c.linhas * c.cortes <= MAX_VOXELS) return c
   }
   return null
 }
-function caixaComFolga(folgaMm: number, pontos: Ponto3d[], exame: Tamanho3d, espacamento: [number, number, number]): Caixa3d {
+function caixaComFolga(folgaMm: number, pontos: Ponto3d[], exame: Tamanho3d, espacamento: Mm, minimo: number): Caixa3d {
   const faixa = (v: number[], total: number, mm: number) => {
-    const folga = Math.ceil(folgaMm / mm)
+    const folga = Math.ceil(Math.max(folgaMm / mm, minimo))
     const de = Math.max(0, Math.min(...v) - folga)
     return [de, Math.min(total, Math.max(...v) + folga + 1) - de]
   }
@@ -182,9 +186,8 @@ function osso(tons: Uint8Array, mascara: Uint8Array, voxels: number, { caixa: c,
   if (!alcance) return []
   const saltos = [1, c.colunas, c.colunas * c.linhas]
   const lugar = (i: number) => ({ coluna: c.coluna + (i % c.colunas), linha: c.linha + (Math.floor(i / c.colunas) % c.linhas), corte: c.corte + Math.floor(i / saltos[2]) })
-  // O mm do arquivo pode estar errado, ate num eixo so (sem tamanho de pixel, vale 1 mm). Na
-  // tomografia de feixe conico o voxel e igual nos tres: longe e o que passa nas duas contas
-  const medidas = ([[espacamento, alcance], [[1, 1, 1], ALCANCE_DO_COMPRIMENTO * maiorLinha(deDentro(pontos, [1, 1, 1])).comprimento]] as [Mm, number][])
+  // longe e o que passa do alcance nas duas contas, em mm e em voxels
+  const medidas = ([[espacamento, alcance], [[1, 1, 1], alcanceEmVoxels(pontos)]] as [Mm, number][])
     .map(([e, limite]) => ({ e, limite2: limite ** 2, trechos: ligarPontos(pontos, e) }))
   const longe = (i: number) => { const p = lugar(i); return medidas.every(({ e, limite2, trechos }) => longeDaLinha(emMm(p, e), trechos).mm2 > limite2) }
   let passou = 0

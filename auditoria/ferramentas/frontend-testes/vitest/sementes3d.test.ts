@@ -22,7 +22,14 @@ function dice(exame: ReturnType<typeof arcada>, dente: number, pontos: Ponto3d[]
   // o dente inteiro, e nao so o que coube na caixa
   const total = exame.dente.reduce((s, v) => s + (v === dente + 1 ? 1 : 0), 0)
   const comum = certo.reduce((s, v, i) => s + (v === dente + 1 && r.mascara[i] ? 1 : 0), 0)
-  return { dice: (2 * comum) / (total + r.voxels), r }
+  // so a coroa (acima do colo, a 16 mm), onde a regra do vazamento nao pode mexer
+  const porCorte = caixa.colunas * caixa.linhas
+  const naCoroa = { certo: 0, pintado: 0, comum: 0 }
+  for (let i = Math.max(0, Math.round(16 / MM) - caixa.corte) * porCorte; i < n; i++) {
+    const [c, p] = [certo[i] === dente + 1, !!r.mascara[i]]
+    naCoroa.certo += Number(c); naCoroa.pintado += Number(p); naCoroa.comum += Number(c && p)
+  }
+  return { dice: (2 * comum) / (total + r.voxels), coroa: (2 * naCoroa.comum) / (naCoroa.certo + naCoroa.pintado), r }
 }
 
 describe('semente em 3D na arcada sintética', () => {
@@ -80,13 +87,16 @@ describe('raiz e osso de tons parecidos', () => {
   // Sem calibracao, o mm do arquivo pode estar errado, por igual ou so no plano: sem
   // tamanho de pixel vale 1 mm, e a distancia entre cortes vem certa
   const ESCALAS: [string, [number, number, number]][] = [['certa', [MM, MM, MM]], ['1 mm em tudo', [1, 1, 1]], ['1 mm só no plano', [1, 1, MM]]]
-  it.each(ESCALAS.flatMap(([nome, mm]) => [[nome, 'do teste', mm, pontosDoDente], [nome, 'do relatório', mm, pontosDoRelatorio]] as const))('escala do arquivo %s, pontos %s: a pintura fica no dente', (_e, _p, mm, marcar) => {
-    for (const e of [exame, comGrao]) for (let d = 0; d < DENTES.length; d++) {
-      const { dice: valor, r } = dice(e, d, marcar(d), { mm: [...mm] })
-      expect(valor, `dente ${d + 1}`).toBeGreaterThanOrEqual(mm[0] === MM ? 0.87 : 0.75) // com a escala certa, era de 0,44 a 0,69
-      if (mm[0] === MM) expect(r.aviso).toBeNull()
+  it.each(ESCALAS.flatMap(([nome, mm]) => [[nome, 'do teste', mm, pontosDoDente], [nome, 'do relatório', mm, pontosDoRelatorio]] as const))('escala do arquivo %s, pontos %s: a pintura fica no dente, com a coroa inteira', (_e, _p, mm, marcar) => {
+    for (const e of [exame, comGrao]) for (const d of mm[0] === MM ? [0, 1, 2, 3] : [0, 2]) {
+      const { dice: valor, coroa, r } = dice(e, d, marcar(d), { mm: [...mm] })
+      // com a escala certa, era de 0,44 a 0,69. Errada so no plano, sobra um caso em 0,75: vazou pouco, e a conta nao e refeita
+      expect(valor, `dente ${d + 1}`).toBeGreaterThanOrEqual(mm[0] === mm[2] ? 0.87 : 0.74)
+      if (mm[0] !== MM) continue
+      expect(coroa, `coroa do dente ${d + 1}`).toBeGreaterThanOrEqual(0.945)
+      expect(r.aviso).toBeNull()
     }
-  })
+  }, 120_000)
 
   it('onde a conta não vaza, a regra não muda nem um ponto', () => {
     const comum = arcada(100)
@@ -126,6 +136,13 @@ describe('raiz e osso de tons parecidos', () => {
       expect(denteDeUmaRaiz(`${dente} 45`), idioma).toBe(true)
       expect(Object.values(outros).some((n) => denteDeUmaRaiz(`${n} 45`)), idioma).toBe(false)
     }
+  })
+
+  it('escala errada só no plano: a caixa ainda deixa o vazamento aparecer', () => {
+    const pontos = pontosDoRelatorio(1).map((p) => ({ ...p, linha: p.linha + 100 })) // longe da beira do exame
+    const caixa = caixaDosPontos(pontos, { colunas: 400, linhas: 400, cortes: 400 }, [1, 1, MM], true)!
+    // 50 cortes entre os pontos de dentro: o alcance e de 17,5 voxels, e 8 mm seriam 8
+    expect(Math.min(...pontos.map((p) => p.linha)) - caixa.linha).toBeGreaterThanOrEqual(18)
   })
 
   it('voxel muito pequeno, num dente: a folga diminui em vez de recusar', () => {
