@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 716,
+    "sha": "47d55897c30f1c38c8ccdc0adfed4431f166636f",
+    "autor": "Rodada Radix 2026-12-24 21h",
+    "revisor": "Agente revisor separado (PR 716)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Faz o que a RDX-084 pede, mas com o servidor de imagens fora a rota grava a faixa e responde 502, contra a propria regra de devolver volume vazio (3 de 3 simulacoes).",
+      "arquitetura": "Segue o router atual e reaproveita as conferencias existentes; o cabecalho do router nao cita a rota nova.",
+      "seguranca": "168 combinacoes de perfil, plano, estado da ficha e area: 0 diferencas em relacao as rotas antigas. Auditoria com 1 registro por mudanca, suficiente.",
+      "desempenho": "Um pedido so na rede; no servidor, uma consulta por corte depois do commit (414 com 400 cortes).",
+      "qualidade": "Codigo curto, mas o tratamento de erro nao cobre falha do servidor de imagens depois do commit.",
+      "testes": "54 do servidor e 84 da tela passaram; sem a mudanca, os novos falham. Faltam o caso do servidor de imagens fora e a tela com erro ou volume vazio.",
+      "regressoes": "96 tracos e 30 faixas ao mesmo tempo sem perda. Regressao: com o volume em 502, a versao anterior mostrava '-' com a faixa aplicada, e a nova mostra erro."
+    },
+    "achados": [
+      "ERRO: falha do servidor de imagens depois do commit responde 502 com a faixa ja gravada",
+      "MENOR: faltam testes da tela com erro e volume vazio",
+      "MENOR: se a conexao cair durante a conta, a tela diz sem conexao com a faixa gravada; repetir e seguro",
+      "MENOR: a faixa vale para nomes iguais sem diferenca de maiusculas, e a tela so atualiza os identicos",
+      "MENOR, ja existia: travamento mutuo no banco entre lote ou reenvio e outras gravacoes",
+      "MENOR: uma consulta por corte depois do commit"
+    ],
+    "quando": "2026-12-25T02:32:55+00:00"
+  }
+]
