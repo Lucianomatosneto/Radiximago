@@ -13,12 +13,15 @@ export type MotivoDaQueda = 'parou' | 'recusou' | 'semWebgl'
 /** o Chrome costuma liberar em 2 minutos; passou disso, esperar nao e mais um bom conselho */
 export const ESPERA_RAZOAVEL_MS = 120_000
 
+const TEMPO_PARA_LER_MS = 1000
+
 const BOTAO = 'rounded-lg border border-white/20 px-2.5 py-1 font-semibold text-slate-100 hover:border-white/50'
 
 export default function QuedaDaPlaca({ motivo, voltaSozinha, aoRecarregarImagem, className = '' }: { motivo: MotivoDaQueda; voltaSozinha: boolean; aoRecarregarImagem: () => void; className?: string }) {
   const t = useTranslations('Estacao.imagemPerdida')
   const [demorou, setDemorou] = useState(false)
-  const [confirmar, setConfirmar] = useState(false)
+  /** quando pediu o segundo clique */
+  const [confirmar, setConfirmar] = useState(0)
   const [copia, setCopia] = useState<'copiado' | { texto: string } | null>(null)
   useEffect(() => {
     // logo depois de recarregar, a biblioteca trata "desligado" como uma espera de 2 minutos:
@@ -43,7 +46,10 @@ export default function QuedaDaPlaca({ motivo, voltaSozinha, aoRecarregarImagem,
   const soAqui = pedeRecarregar && haMedidasSoNestaPagina()
   function recarregarPagina() {
     // pode ter mudado com o aviso aberto: confere no clique, e pede o segundo clique
-    if (haMedidasSoNestaPagina() && !confirmar) { setConfirmar(true); return }
+    if (haMedidasSoNestaPagina()) {
+      if (!confirmar) { setConfirmar(Date.now()); return }
+      if (Date.now() - confirmar < TEMPO_PARA_LER_MS) return // clique duplo: ninguem leu
+    }
     window.location.reload()
   }
   const recado = motivo === 'semWebgl' ? 'semWebgl' : demorou ? 'demorou' : voltaSozinha ? 'voltaSozinha' : 'texto'

@@ -146,7 +146,7 @@ export class CadernoDeMedidas {
 
   /** A tela abriu a serie: busca a lista e avisa, agora e sempre que ela mudar por fora. */
   abrir(aoTrocar: (itens: MedidaGuardada[]) => void): () => void {
-    this.haviaPendente = this.pendente
+    this.haviaPendente = this.sumiria // serie so na pagina: ate o servidor responder, vale a duvida
     this.aConferir = [...this.aConferir, ...this.atual]
     this.atual = []
     this.aoTrocar = aoTrocar

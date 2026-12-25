@@ -70,7 +70,9 @@ describe('medidas que só existem nesta página', () => {
     expect(screen.getByRole('alert').textContent).toMatch(/há medidas que só existem nesta página/)
     expect(screen.getByRole('alert').textContent).not.toMatch(/medidas estão guardadas/)
     fireEvent.click(botao('Recarregar a página')!)
+    fireEvent.click(botao('Recarregar e perder as medidas')!) // clique duplo: nao vale
     expect(recarregar).not.toHaveBeenCalled()
+    act(() => { vi.advanceTimersByTime(1001) })
     fireEvent.click(botao('Recarregar e perder as medidas')!)
     expect(recarregar).toHaveBeenCalledTimes(1)
   })
