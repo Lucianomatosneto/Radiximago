@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Regua e angulo continuam no mesmo ponto da imagem depois de calibrar, com e sem PixelSpacing e origem diferente de zero; teste que falha sem a correcao"
@@ -22,6 +22,11 @@
       "quando": "2026-12-25T17:50:19+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-25T17:50:21+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "planejada: clara"
     }
   ]
 }
