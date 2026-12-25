@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "depois de uma queda provocada, a imagem volta no prazo escrito sem clique, ou o texto deixa de prometer",
@@ -17,7 +17,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 715,
-  "evidencias": [],
+  "evidencias": [
+    "332 testes rapidos do revisor, 5 ensaios da queda na bancada, revisao aprovada em 460d500a, 7 verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -44,6 +46,11 @@
       "quando": "2026-12-25T03:43:58+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "em_revisao: atendida no PR 715, junto com a RDX-135"
+    },
+    {
+      "quando": "2026-12-25T03:44:00+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "concluida: integrada no PR 715 (a994ab99)"
     }
   ]
 }
