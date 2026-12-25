@@ -1,0 +1,31 @@
+[
+  {
+    "pr": 727,
+    "sha": "277445afec684768593d7d57319eec8c68fd9283",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 727)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Não atendido por inteiro: o exame sem PixelSpacing abre no servidor e na Estação, mas a ferramenta Área escreve sobre a imagem 'Área: 806,6 mm²', sem marca e sem 'px²' (visto no motor real com SEM_ESCALA e confirmada=false). O critério da tarefa pede medidas marcadas como não calibradas.",
+      "arquitetura": "A classe Escala em fonte.py separa bem o fator (arquivo com mm) do pixel_mm (arquivo sem mm), e comPixelProvisorio só entra em carregarSerie com emVolume=true; o erro é usar 'escala != Escala()' como sinal de 'tem calibração', porque fator 1,0 é igual ao valor padrão.",
+      "seguranca": "O diff não toca rotas, permissões, segredos nem anonimização; o arquivo DICOM original não é regravado, só as cópias recebem PixelSpacing em gravar_na_escala.",
+      "desempenho": "Sem consulta ou leitura de corte a mais: escala_da_serie consulta a calibração uma vez por geometria, como antes, e semComoMedir só percorre os pontos de cada medida.",
+      "qualidade": "Comentários e nomes claros, mas o texto do ângulo foi reescrito com Number(roundNumber(v)), que corta os zeros finais e muda também os exames normais (90.0 ° passou a 90 °).",
+      "testes": "Executados: 241 testes de servidor (cópias, calibração, numeração) e depois 518 (metrologia, reconstrução e geometria), 142 vitest, tsc sem erro, e os 5 de escala.spec e calibracao-guiada.spec no motor real, todos verdes. Mutação: voltar a multiplicar o dz derruba 2 testes, mas sobrevivem no vitest/pytest retirar a regra do rótulo da área e do ângulo na imagem, trocar semEscalaFisica para ignorar a calibração, e voltar motor.montar_volume ao código antigo. Nenhum teste pega os dois erros abaixo.",
+      "regressoes": "Regressão em exame normal: arquivo de 0,5 mm calibrado em 0,5 mm e conferido devolvia calibrado=True na base e devolve False neste PR (reproduzido com o mesmo teste nas duas versões de fonte.py). Os números de espaçamento e z_inicial com PixelSpacing são idênticos nos casos sem calibração, 0,3, 0,5 e 1,0. pilha2d.ts e motor2d.ts não mudaram."
+    },
+    "achados": [
+      "IMPEDE - frontend/src/lib/estacao/cena.ts, rotulosDaArea: sem escala, a unidade vem de st.areaUnit, que o motor de volume sempre dá como 'mm²', e a marca é retirada quando semEscalaFisica. Resultado sobre a imagem: 'Área: 806,6 mm²' sem ressalva; a lista ao lado usa textoArea, que diz px². Corrigir para px² na imagem quando semEscalaFisica e testar com areaUnit 'mm²' e no motor real.",
+      "IMPEDE - backend/app/modules/reconstrucao/fonte.py, geometria(): 'escala != Escala()' trata a calibração igual ao valor do arquivo (fator 1,0) como inexistente. O exame conferido volta a 'não calibrado' em /geometria, volumes e nomes de STL, em desacordo com a Estação, que usa /calibracao/serie. Guardar se existe calibração (não comparar com o padrão) e testar fator 1,0 conferido.",
+      "MENOR - cena.ts, rótulo do ângulo: 'Number(roundNumber(v))' tira os zeros finais; o motor escrevia '90.0 °' e '5.50 °', agora '90 °' e '5.5 °', em todos os exames. Visto no motor real ('90 °'). Usar roundNumber(v) sem Number.",
+      "MENOR - sem escala, a barra de escala ('5 cm / não calibrado'), o voxel ('0,50 mm (não calibrado)') e a posição do cursor continuam em mm, com marca, e não em px como dizem o PR e o README; o voxel mostra só o menor valor, que é a distância entre cortes.",
+      "MENOR - com confirmada=null e sem tamanho de pixel (por exemplo, cópia feita antes de calibrar uma origem depois conferida), barra, voxel e cursor saem em mm sem marca. semEscalaFisica deveria bastar para marcar. Visto no motor real com a resposta simulada; o caso da cópia foi deduzido do código.",
+      "MENOR - o perfil de densidade de uma linha que muda de altura ainda mostra comprimento em mm (com marca), embora a própria medida diga 'sem escala' (perfilDaMedida, por leitura).",
+      "MENOR - semComoMedir olha só o eixo z. Em série adquirida no plano sagital, coronal ou inclinado a distância entre cortes está em outro eixo, e a regra bloqueia ou libera a medida errada. Conferido por leitura, não reproduzido.",
+      "MENOR - faltam testes para: semEscalaFisica falso depois de calibrar, rótulos de área e ângulo na imagem, e montar_volume sem PixelSpacing (essa função só é usada nos testes de metrologia).",
+      "CONFERIDO no motor real, exame sem escala: 30,91 px calibrados como 15,455 mm deram pixel de 0,49993 mm, a linha vertical no sagital passou de \"sem escala\" a 14,00 mm, e as medidas ficaram com '(não calibrado)' até conferir e sem a marca depois.",
+      "NÃO VERIFICADO: suíte inteira do servidor, exame real, Orthanc real, planos oblíquos no motor real, e as cópias (recorte, subtração, extração) de ponta a ponta sem PixelSpacing; destas só gravar_na_escala foi testada."
+    ],
+    "quando": "2026-12-25T15:16:21+00:00"
+  }
+]
