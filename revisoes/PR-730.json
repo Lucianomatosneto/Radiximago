@@ -22,5 +22,28 @@
       "BAIXA, efeito esperado: serie de pixel nao quadrado ja calibrada muda de escala na Estacao com este PR, e a conferencia antiga continua valendo. Se houver alguma, conferir de novo."
     ],
     "quando": "2026-12-25T18:01:00+00:00"
+  },
+  {
+    "pr": 730,
+    "sha": "941379cfffc5cc81bc2a955c6f4f7fec31307e4d",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 730)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "RDX-071: com pixel 0,5 x 0,4 e calibracao 0,8, tela e servidor chegam a 1 x 0,8 e a mesma posicao; a situacao da copia ficou certa ao calibrar, trocar e desfazer. RDX-150: a regua 2D continua no mesmo pixel, com e sem tamanho de pixel no arquivo e origem diferente de zero.",
+      "arquitetura": "Usa o campo parametros que ja existe, sem migracao. A regra fica num lugar so (_de_outra_escala, em calibracao.py) e chega a fonte.py pela mesma ligacao de escala_conferida em main.py. Nesta versao, uid_da_origem e escala_da_gerada foram separadas de escala_da_origem, que passou a so chamar as duas.",
+      "seguranca": "_origem_da_serie_gerada mantem os mesmos filtros de dono e de permissao; a consulta sem dono (gerada_na_escala_atual) devolve so verdadeiro ou falso ao servidor. O campo novo em parametros e so um tamanho de pixel.",
+      "desempenho": "A lista de reconstrucoes faz uma pergunta so ao Orthanc: conferido pela rota, com 4 reconstrucoes e o ID interno no banco.",
+      "qualidade": "Registro antigo sem o campo e tratado como nao se sabe, e isso esta documentado. A tolerancia de 0,00002 e a mesma da conferencia.",
+      "testes": "Retirado pixel_origem_mm, agora falha o teste de cada caminho: reformatacao (1), panoramica da pasta (1), subtracao e extracao (2). Na versao 93db177b ja tinham falhado sem a mudanca 2 testes de tela e 3 de servidor, e 2 com a regra desligada; esse codigo nao mudou desde entao.",
+      "regressoes": "Funcao antiga e nova comparadas em 150 combinacoes de identificador, resposta do Orthanc, calibracao e registro: mesma resposta e mesmo numero de perguntas em todas. 102 testes de servidor do tema passaram nesta versao. Na versao 93db177b, ensaio proprio pelas rotas, com pixel 0,4, 0,13 x 0,1234567, 0,3 x 0,7 e ausente: recorte, reformatacao, panoramica da pasta e publicada, MPR, subtracao e extracao ficaram sem marca na escala certa e com marca ao trocar, inclusive com diferenca de 0,00003 mm; nenhuma copia certa foi marcada. As telas leem de parametros so campos especificos. 121 testes de servidor e 175 de tela passaram; tsc limpo."
+    },
+    "achados": [
+      "MEDIA, ja existia, registrado na RDX-151: melhor momento guarda posicao_mm sem a escala com que foi feito; trocada e conferida a calibracao, sai na prancha sem a marca.",
+      "BAIXA, ja existia, registrado na RDX-151: GET /calibracao/serie responde 404 para os cortes transversais da panoramica da pasta e para as series do canal mandibular.",
+      "BAIXA: nenhum teste do PR conta as perguntas ao Orthanc pela rota da lista; o teste novo cobre so as duas funcoes. A rota esta certa hoje (conferido por ensaio).",
+      "BAIXA, efeito esperado: serie de pixel nao quadrado ja calibrada muda de escala na Estacao com este PR, e a conferencia antiga continua valendo. Se houver alguma, conferir de novo."
+    ],
+    "quando": "2026-12-25T18:15:44+00:00"
   }
 ]
