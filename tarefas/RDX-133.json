@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "as quatro letras sao lidas nos tres planos e nos 4 layouts, com as linhas de referencia ligadas"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 725,
-  "evidencias": [],
+  "evidencias": [
+    "PR_725_integrado_com_7_verificacoes_verdes_e_revisao_aprovada"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-25T15:16:44+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_revisao: revisao_aprovada_em_1446f776"
+    },
+    {
+      "quando": "2026-12-25T15:16:46+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "concluida: integrado,_falta_publicar"
     }
   ]
 }
