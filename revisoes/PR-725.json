@@ -24,5 +24,31 @@
       "7 (menor) Em quadro baixo, a letra de baixo cai sobre o meio da barra de escala; ja era assim, mas o fundo escuro agora tapa um pedaco dela. Os numeros e as pontas da barra continuam visiveis."
     ],
     "quando": "2026-12-25T13:38:03+00:00"
+  },
+  {
+    "pr": 725,
+    "sha": "594757ae96c6b26ac057f2402b6d30619cdfe365",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 725)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "RDX-137, 133, 138 e 087 atendidas. Reproduzi o caso do relatorio: traco as 19:55, semente aceita as 20:00, selo 'Salvo as 20:00' (na base o selo nao mostrava a gravacao). Falha da semente, antes ou depois do envio, aparece no selo. Letras, miniaturas e avisos conferidos nas fotos do motor real. O contorno mantido entre cortes ja vinha da RDX-115: vi no codigo, nao testei.",
+      "arquitetura": "gravadasPorFora fica em pinturaPendente.ts, ao lado das confirmacoes da fila, e o selo compara as duas horas num lugar so (PintorSegmentacao.tsx); nenhuma dependencia nova, nenhuma do OHIF.",
+      "seguranca": "So telas, testes e README: nenhuma rota, permissao ou segredo novo no diff. A chave do registro nao leva o usuario, mas so guarda hora e resultado, e sairDoSistema recarrega a pagina.",
+      "desempenho": "Uma entrada por ficha num Map e uma comparacao por desenho do painel; nenhum pedido novo ao servidor. Nada foi cronometrado.",
+      "qualidade": "tsc sem erros; codigo curto, e o comentario sobre 'o que aconteceu por ultimo' agora vale para o 1o traco de um corte. Restam casos raros em achados.",
+      "testes": "Executei: 134 testes nos 3 arquivos alterados, 403 em 6 arquivos relacionados e 8 do motor real, todos verdes. Com as telas de antes do PR, os testes RDX-133 e RDX-138 falham; tirando z-10, fundo e !ehMini, cada um falha na sua parte. De 10 mutacoes no vitest, 8 foram pegas; as 2 que passaram estao em achados.",
+      "regressoes": "Pintura separada: ao continuar uma estrutura noutro corte, o 1o traco agora mostra 'Salvo as' na hora; antes o selo so aparecia no 2o. E o certo, porque ja estava gravado. Criar pelo botao e os avisos em top-3 continuam iguais. Pintura nos cantos, quadro inclinado e semente em 3D passam no motor real."
+    },
+    "achados": [
+      "1 (menor) Falta teste para o caso exato do relatorio: traco que passou pela fila e, depois, lote. Trocar a comparacao por 'o traco sempre ganha' (l && !salvoEm) passa nos 134 testes. Conferi a mao, e o codigo esta certo.",
+      "2 (menor) Depois de uma semente que falhou, Cancelar a previa deixa 'Nao foi salvo.' no selo ate a proxima gravacao, embora nao haja mais nada a salvar.",
+      "3 (menor, pelo codigo) 'Propagar' grava por fora da fila e nao conta para o selo: depois de uma semente que falhou, o selo continuaria vermelho apesar de a propagacao ter gravado.",
+      "4 (menor, pelo codigo) Se 'Desfazer' desistir por esperar um traco a caminho, nada e enviado e o selo passa a 'Nao foi salvo.', ao contrario do Desfazer recusado pelo servidor, que nao muda o selo.",
+      "5 (menor) Sem teste: os avisos continuarem no alto na Pintura separada (por embaixo nas duas telas passa) e zoomPintura no MarcadorTomografia.",
+      "6 (menor, ja informado pelo autor) Em quadro baixo, o fundo da letra de baixo tapa um pedaco do meio da barra de escala; numeros e pontas continuam visiveis.",
+      "7 Nao conferi as 7 verificacoes do GitHub: esta revisao nao as substitui."
+    ],
+    "quando": "2026-12-25T14:02:12+00:00"
   }
 ]
