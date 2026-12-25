@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 718,
+    "sha": "fd5f0f3e314ab21c08c93c04e1757aa59ade1127",
+    "autor": "Rodada Radix 2026-12-24 21h",
+    "revisor": "Agente revisor separado (PR 718)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Criar e trocar funciona nas duas areas e nos 4 idiomas; a troca desfaz a escolha feita durante a espera.",
+      "arquitetura": "Segue o padrao de estrutura-limiar; sem migracao nem dependencia nova.",
+      "seguranca": "7 perfis x 3 planos nas duas areas: mesma resposta do PATCH; sem vazamento entre pessoas.",
+      "desempenho": "Um pedido para todos os cortes; tempo nao medido.",
+      "qualidade": "Claro, mas grava por cima do estado atual com valor antigo.",
+      "testes": "O teste dos dois quadros prova a protecao; faltam escolha durante a espera e trocas simultaneas.",
+      "regressoes": "1864 testes do servidor e 90 da tela passaram."
+    },
+    "achados": [
+      "ALTO: outra estrutura escolhida durante a troca e trocada de volta; o traco em andamento se perde ou vai para a errada",
+      "MEDIO: o campo e o texto somem ao usar outro quadro",
+      "MENOR: erro 500 raro contra apagar ou traco em outra aba",
+      "MENOR: lote em outra aba nasce com o nome antigo",
+      "MENOR: trava por ficha e area pessoal por exame",
+      "MENOR: letras especiais (I com ponto, sigma final) respondem 404"
+    ],
+    "quando": "2026-12-25T04:26:31+00:00"
+  }
+]
