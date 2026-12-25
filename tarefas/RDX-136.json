@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "exame sintetico novo, com raiz e osso de tons de cinza parecidos, reproduz o vazamento antes da correcao; depois, a pintura fica no dente, com a coincidencia com o gabarito (Dice) medida e registrada",
@@ -17,7 +17,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": 724,
+  "pr": 733,
   "evidencias": [
     "PR 724 integrado: revisao aprovada em 9eeef7ec na 3a versao, 7 verificacoes verdes; raiz e osso parecidos, em exame sintetico: Dice de 0,54-0,58 para 0,90-0,91"
   ],
@@ -82,6 +82,11 @@
       "quando": "2026-12-25T21:21:29+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_testes: sinal de vida: casca do osso clara reproduzida em exame sintetico (0,36 no pre-molar); causa: o lado da coroa nao era reconhecido e a casca fina nao contava como osso. Nova regra em ensaio: 0,89 no mesmo caso"
+    },
+    {
+      "quando": "2026-12-25T21:59:07+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_revisao: revisao separada pedida em bbb17d4e"
     }
   ]
 }
