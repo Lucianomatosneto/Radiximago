@@ -16,7 +16,7 @@
  *  - RODA: passa os cortes; Ctrl + roda: zoom.
  * No 3D: esquerdo gira, meio move, direito e roda dao zoom.
  */
-import { core, tools, destruirMotor, iniciarMotor, semAreaDeDesenho, tempoDoDesenho, FERRAMENTAS, type NomeFerramenta } from './motor'
+import { core, tools, devolverMotor, iniciarMotor, pedirMotor, semAreaDeDesenho, soltarImagem3d, tempoDoDesenho, FERRAMENTAS, type NomeFerramenta } from './motor'
 import { carregarSerie } from './dados'
 import { buscarEscala, type Calibracao } from './calibracao'
 import type { Cursor3d } from '../tomografia'
@@ -173,9 +173,9 @@ type VolumeVp = {
   canvas: HTMLCanvasElement
 }
 
-// cada Cena tem os SEUS nomes de motor e de grupos de ferramentas: trocar de
-// serie (ou o React montar a tela duas vezes em desenvolvimento) nao deixa uma
-// cena fechada apagar o motor ou as ferramentas da cena nova
+// cada Cena tem o SEU motor enquanto esta aberta (pedirMotor) e os seus grupos de
+// ferramentas: trocar de serie (ou o React montar a tela duas vezes em
+// desenvolvimento) nao deixa uma cena fechada apagar as ferramentas da cena nova
 let contadorCenas = 0
 const ORIENTACAO: Record<Exclude<Plano, 'tresD'>, string> = { axial: 'axial', sagital: 'sagittal', coronal: 'coronal' }
 
@@ -275,17 +275,17 @@ export class Cena {
   private normaisIniciais: Partial<Record<Plano2d, number[]>> = {}
   /** para onde o numero do corte cresce em cada plano (ver quadroDosCortes) */
   private eixos: Record<Plano2d, number[]> = { axial: [0, 0, 1], sagital: [1, 0, 0], coronal: [0, 1, 0] }
-  private readonly motorId: string
+  private motorId = ''
   private placaParou = false
+  private pondoVolume: Promise<unknown> | null = null
   private readonly grupoPlanos: string
   private readonly grupo3d: string
 
   constructor(ouvintes: Ouvintes = {}) {
     this.ouvintes = ouvintes
     contadorCenas += 1
-    this.motorId = `radix-estacao-${contadorCenas}`
-    this.grupoPlanos = `${this.motorId}-planos`
-    this.grupo3d = `${this.motorId}-3d`
+    this.grupoPlanos = `radix-cena-${contadorCenas}-planos`
+    this.grupo3d = `radix-cena-${contadorCenas}-3d`
   }
 
   /** liga o motor, cria os quadros e comeca a carregar o volume da serie */
@@ -311,8 +311,10 @@ export class Cena {
     // as linhas e as colunas da imagem, no espaco do exame (ver quadroDosCortes)
     const d = Array.from((volume as unknown as { direction?: ArrayLike<number> }).direction ?? [])
     if (d.length === 9) this.eixos = { ...this.eixos, sagital: d.slice(0, 3), coronal: d.slice(3, 6) }
-    const motor = new core.RenderingEngine(this.motorId)
+    soltarImagem3d(this.volumeId)
+    const motor = pedirMotor('estacao')
     this.motor = motor
+    this.motorId = motor.id
     const O = core.Enums.OrientationAxis as unknown as Record<string, string>
     const preto: [number, number, number] = [0, 0, 0]
     motor.setViewports([
@@ -338,7 +340,7 @@ export class Cena {
     // 92 s -> 10 s na tomografia de teste). O "load" com aviso tambem cobre o
     // volume que ja estava na memoria (reabrir o mesmo exame): ai ele avisa na hora.
     ;(volume as unknown as { load: (aoTerminar?: () => void) => void }).load(() => { void this.volumePronto() })
-    await core.setVolumesForViewports(motor, [{ volumeId: this.volumeId }], ['axial', 'sagital', 'coronal'])
+    await this.porVolume(['axial', 'sagital', 'coronal'])
     if (this.fechada) return
     ;(['axial', 'sagital', 'coronal'] as const).forEach((p) => {
       // qualidade: interpolacao linear entre os voxels (sem "escadinha")
@@ -357,6 +359,15 @@ export class Cena {
     this.vigiarTamanho()
     motor.render()
     this.conferirArea()
+  }
+
+  private async porVolume(quadros: Plano[]) {
+    const pondo = core.setVolumesForViewports(this.motor!, [{ volumeId: this.volumeId }], quadros)
+    const anterior = this.pondoVolume
+    const fim = Promise.allSettled([anterior, pondo])
+    this.pondoVolume = fim
+    void fim.then(() => { if (this.pondoVolume === fim) this.pondoVolume = null })
+    await pondo
   }
 
   /** fecha de vez: o que ainda estiver carregando para no meio */
@@ -385,7 +396,7 @@ export class Cena {
     // RDX-104: sair no meio da carga tira da fila os cortes que faltam
     if (pelaMetade) volume?.cancelLoading?.()
     if (this.motor) {
-      destruirMotor(this.motor, this.volumeId)
+      devolverMotor(this.motor, 'estacao', { volumeId: this.volumeId, terminar: this.pondoVolume })
       this.motor = null
     }
     // o motor nao retoma uma carga cancelada: o volume sai, e reabrir monta outro com os
@@ -2029,7 +2040,7 @@ export class Cena {
   private async ligar3d() {
     if (!this.motor || this.tresDPronto) return
     try {
-      await core.setVolumesForViewports(this.motor, [{ volumeId: this.volumeId }], ['tresD'])
+      await this.porVolume(['tresD'])
     } catch {
       return
     }

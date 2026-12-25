@@ -42,6 +42,9 @@ const anotarAreas = (page: Page) =>
 const areasVivas = (page: Page) => page.evaluate(() =>
   (window as unknown as { areas: WebGL2RenderingContext[] }).areas.filter((c) => !c.isContextLost()).filter((c, i, l) => c.canvas.width !== 4 || c.canvas.height !== 4 || l.findIndex((o) => o.canvas.width === 4 && o.canvas.height === 4) !== i).length)
 
+/** todas as que a pagina ja pediu, contando as perdidas */
+const areasPedidas = (page: Page) => page.evaluate(() => (window as unknown as { areas: WebGL2RenderingContext[] }).areas.length)
+
 test('sair e reabrir 10 vezes sem recarregar a página: nenhum quadro preto', async ({ page }) => {
   const avisos: string[] = []
   page.on('console', (m) => { if (/context lost|Too many active WebGL|INVALID_OPERATION/i.test(m.text())) avisos.push(m.text()) })
@@ -55,7 +58,7 @@ test('sair e reabrir 10 vezes sem recarregar a página: nenhum quadro preto', as
     saidas.push(await sair(page))
     await irPara(page, `/estacao?estudo=${CALIBRADO}`)
     await temImagem(page)
-    expect(await areasVivas(page), `áreas abertas na vez ${vez}`).toBeLessThanOrEqual(aoAbrir) // fechar solta a area
+    expect(await areasVivas(page), `áreas abertas na vez ${vez}`).toBeLessThanOrEqual(aoAbrir) // RDX-131: a mesma area e usada de novo
   }
   console.log(`tempo para sair da Estação (ms): ${saidas.join(' ')}`)
   expect(await page.evaluate(() => (window as unknown as { mesmaPagina?: boolean }).mesmaPagina)).toBe(true)
@@ -84,6 +87,7 @@ test('visualizador, Estação, visualizador e sair, 20 vezes, metade antes do fi
   await page.setViewportSize({ width: 1278, height: 808 })
   const avisos: string[] = []
   page.on('console', (m) => { if (/context lost|Too many active WebGL|INVALID_OPERATION|shader program/i.test(m.text())) avisos.push(m.text()) })
+  let areasNaMetade = 0
   let atraso = 500 // cortes lentos nas primeiras voltas: depois eles ja estao na memoria
   await page.route('**/frames/**', async (r) => { await new Promise((ok) => setTimeout(ok, atraso)); await r.continue().catch(() => undefined) })
   await comTomografiaSalva(page)
@@ -100,14 +104,17 @@ test('visualizador, Estação, visualizador e sair, 20 vezes, metade antes do fi
     await expect(page.locator('[data-abrir-estacao]')).toBeVisible()
     await irPara(page, '/sugestoes')
     await expect(page.locator('html[data-topbar][data-largura="limitada"] main')).toBeVisible({ timeout: 60_000 })
-    await expect.poll(() => areasVivas(page), { message: `áreas presas na vez ${vez}`, timeout: 20_000 }).toBe(0)
+    // RDX-131: as areas esperam a proxima tela, e o numero delas nao cresce
+    expect(await areasVivas(page), `áreas na vez ${vez}`).toBeLessThanOrEqual(4)
+    if (vez === 10) areasNaMetade = await areasPedidas(page)
     await irPara(page, '/minhas-imagens')
   }
+  expect(await areasPedidas(page), 'áreas novas pedidas da 11ª à 20ª volta').toBe(areasNaMetade)
   expect(await naoRecarregou(page)).toBe(true)
   expect(avisos).toEqual([])
 })
 
-test('sair com a primeira imagem ainda na fila solta a área de desenho na hora', async ({ page }) => {
+test('sair com a primeira imagem ainda na fila deixa a área livre na hora para a próxima tela', async ({ page }) => {
   // nenhum corte chega: num exame grande, a imagem do visualizador espera minutos atras do volume
   await page.route('**/frames/**', () => undefined)
   await comTomografiaSalva(page)
@@ -117,7 +124,16 @@ test('sair com a primeira imagem ainda na fila solta a área de desenho na hora'
   await page.waitForTimeout(3000) // a previa do corte tambem pede a area dela
   await irPara(page, '/sugestoes')
   await expect(page.locator('html[data-topbar][data-largura="limitada"] main')).toBeVisible({ timeout: 60_000 })
-  await expect.poll(() => areasVivas(page), { timeout: 10_000 }).toBe(0)
+  const pedidas = await areasPedidas(page)
+  for (let vez = 1; vez <= 3; vez++) {
+    await irPara(page, '/minhas-imagens')
+    await abrirVisualizador(page)
+    await expect(page.locator('[data-abrir-estacao]')).toBeVisible()
+    await page.waitForTimeout(1500)
+    await irPara(page, '/sugestoes')
+    await expect(page.locator('html[data-topbar][data-largura="limitada"] main')).toBeVisible({ timeout: 60_000 })
+  }
+  expect(await areasPedidas(page), 'a área continuou presa à imagem que não chegou').toBe(pedidas)
 })
 
 test('a placa para com o visualizador 2D aberto: mostra o erro, em vez de congelar com o número do corte mudando', async ({ page }) => {

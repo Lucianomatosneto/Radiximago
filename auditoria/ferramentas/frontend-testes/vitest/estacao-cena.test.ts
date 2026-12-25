@@ -26,7 +26,7 @@ const falso = vi.hoisted(() => {
     grupos: {} as Record<string, ReturnType<typeof criarGrupo>>,
     anotacoes: [] as unknown[],
     volume: null as null | { dimensions: number[]; spacing: number[]; voxelManager: { getAtIndex: (i: number) => number }; isReduced?: () => boolean },
-    motoresDestruidos: 0,
+    motoresDestruidos: 0, motores: 0, devolvidos: [] as { volumeId?: string; terminar?: Promise<unknown> | null }[],
     renders: 0,
     resize: 0,
     criarVolume: vi.fn(),
@@ -246,7 +246,9 @@ const semArea = vi.hoisted(() => ({ agora: false }))
 const placa = vi.hoisted(() => ({ ms: (_amostragem: number): number | null => 0 }))
 vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
   core: falso.core, tools: falso.tools, FERRAMENTAS: falso.FERRAMENTAS, iniciarMotor: falso.iniciarMotor,
-  destruirMotor: (m: { destroy: () => void }) => m.destroy(),
+  pedirMotor: () => { estado.motores += 1; return new falso.core.RenderingEngine(`motor-${estado.motores}`) },
+  devolverMotor: (_m: object, _uso: string, o: { volumeId?: string; terminar?: Promise<unknown> | null }) => { estado.motoresDestruidos += 1; estado.devolvidos.push(o) },
+  soltarImagem3d: () => undefined,
   semAreaDeDesenho: () => semArea.agora,
   tempoDoDesenho: async (_m: object, q: { amostragem: number }) => placa.ms(q.amostragem),
 }))
@@ -1345,6 +1347,31 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     cena.fechar()
     perder(meu)
     expect(aoPerderImagem).toHaveBeenCalledTimes(1)
+  })
+
+  it('RDX-131: fechar com o volume ainda sendo posto nos quadros avisa o motor para esperar; depois, nao', async () => {
+    let pronto!: () => void
+    const pondo = vi.spyOn(falso.core, 'setVolumesForViewports').mockImplementationOnce(() => new Promise<undefined>((ok) => { pronto = () => ok(undefined) }))
+    const respirar = async () => { for (let i = 0; i < 40; i++) await Promise.resolve() }
+    const cena = new Cena()
+    const abrindo = cena.abrir('1.2.3', '1.2.3.1', elementos())
+    await respirar()
+    expect(pondo).toHaveBeenCalled()
+    cena.fechar()
+    let livre = false
+    void estado.devolvidos.at(-1)!.terminar!.then(() => { livre = true })
+    await respirar()
+    expect(livre).toBe(false)
+    pronto()
+    await abrindo
+    await respirar()
+    expect(livre).toBe(true)
+    pondo.mockRestore()
+
+    const { cena: outra } = await abrirCena()
+    await respirar()
+    outra.fechar()
+    expect(estado.devolvidos.at(-1)!.terminar).toBeNull()
   })
 
   it('RDX-103: o navegador nao deu area de desenho: avisa ao abrir, em vez de deixar os quadros pretos', async () => {
