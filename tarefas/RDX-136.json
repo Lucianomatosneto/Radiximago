@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "exame sintetico novo, com raiz e osso de tons de cinza parecidos, reproduz o vazamento antes da correcao; depois, a pintura fica no dente, com a coincidencia com o gabarito (Dice) medida e registrada",
@@ -17,7 +17,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 724,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -40,6 +40,11 @@
       "quando": "2026-12-25T10:59:25+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_testes: exame sintetico com raiz e osso parecidos reproduziu o vazamento; 115 testes de tela e a bancada da semente passaram"
+    },
+    {
+      "quando": "2026-12-25T10:59:27+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_revisao: revisao separada pedida"
     }
   ]
 }
