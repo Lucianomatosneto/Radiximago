@@ -30,6 +30,13 @@ describe('calibracao', () => {
     expect(comPixelProvisorio(corte)).toBe(corte)
   })
 
+  // RDX-071: o servidor divide pela largura do pixel (PixelSpacing[1]); aqui era pela altura
+  it('pixel não quadrado: a calibração vale para a largura, e a proporção continua', () => {
+    const c = aplicarCalibracao({ '00280030': { vr: 'DS', Value: [0.5, 0.4] }, '00200032': { vr: 'DS', Value: [-3, 4, 6] } }, 0.8)
+    expect(c['00280030'].Value).toEqual([1, 0.8])
+    expect(c['00200032'].Value).toEqual([-6, 8, 12])
+  })
+
   it('pixel do arquivo e a conta pela linha', () => {
     expect(pixelDoArquivo(corte)).toBe(1)
     expect(pixelDoArquivo({})).toBeNull()

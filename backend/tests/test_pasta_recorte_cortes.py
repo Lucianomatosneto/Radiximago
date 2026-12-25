@@ -40,7 +40,7 @@ def test_estudante_salva_recorte_na_pasta(client, criar_usuario, tc_aprovada, or
     assert item["tipo"] == "recorte"
     assert item["total_imagens"] == 8          # 12 - 5 + 1
     guardado = db.get(PastaItem, item["id"])
-    assert guardado.parametros == {"primeiro": 5, "ultimo": 12, "total_origem": 40}
+    assert guardado.parametros == {"primeiro": 5, "ultimo": 12, "total_origem": 40, "pixel_origem_mm": ESP_XY}
     assert len(guardado.instancias_orthanc) == 8
     # auditoria só com contagens (sem nome do item nem dado de paciente)
     log = db.query(AuditLog).filter(AuditLog.acao == "pasta_recorte_cortes").order_by(AuditLog.id.desc()).first()

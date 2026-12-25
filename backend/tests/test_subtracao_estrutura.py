@@ -260,7 +260,7 @@ def test_endpoint_extrai_so_a_estrutura_na_pasta(client, db, criar_usuario, cria
 def test_copia_leva_a_calibracao_da_serie(monkeypatch, gerar, fator, pixel, posicao, espessura):
     # RDX-069: sem isto a serie nova voltava para a escala do arquivo
     ds = dcmread(io.BytesIO(_corte_dicom(8, 12, "1.2.serie.orig")))
-    ds.PixelSpacing, ds.ImagePositionPatient, ds.SliceThickness = [0.5, 0.5], [-3.0, 4.0, 6.0], 2.0
+    ds.PixelSpacing, ds.ImagePositionPatient, ds.SliceThickness, ds.SliceLocation = [0.5, 0.5], [-3.0, 4.0, 6.0], 2.0, 6.0
     buf = io.BytesIO()
     ds.save_as(buf, enforce_file_format=True)
     fake = _FakeOrthanc({"c0": buf.getvalue()})
@@ -273,6 +273,7 @@ def test_copia_leva_a_calibracao_da_serie(monkeypatch, gerar, fator, pixel, posi
     novo = dcmread(io.BytesIO(fake.enviados[0]))
     assert list(novo.PixelSpacing) == [pixel, pixel]
     assert float(novo.ImagePositionPatient[2]) == posicao and float(novo.SliceThickness) == espessura
+    assert float(novo.SliceLocation) == posicao  # RDX-071
     assert ("Escala calibrada pelo curador: pixel de 1 mm." in novo.DerivationDescription) is (fator != 1)
     assert len(novo.DerivationDescription) <= 1024
 
@@ -313,3 +314,12 @@ def test_escala_sem_tamanho_do_pixel_no_arquivo(monkeypatch):
     assert list(ds.PixelSpacing) == [0.25, 0.25]
     assert list(ds.ImagePositionPatient) == [-3.0, 4.0, 6.0] and ds.SliceThickness == 2.0
     assert "pixel de 0.25 mm" in ds.DerivationDescription
+
+
+def test_pixel_nao_quadrado_calibra_pela_largura(monkeypatch):
+    # RDX-071: a mesma conta da Estacao (frontend/src/lib/estacao/calibracao.ts)
+    monkeypatch.setattr(fonte, "buscar_calibracao", {"1.2.s": 0.8}.get)
+    ds = Dataset()
+    ds.SeriesInstanceUID, ds.PixelSpacing, ds.ImagePositionPatient = "1.2.s", [0.5, 0.4], [-3.0, 4.0, 6.0]
+    fonte.gravar_na_escala(ds, fonte.escala_da_serie(ds))
+    assert list(ds.PixelSpacing) == [1.0, 0.8] and list(ds.ImagePositionPatient) == [-6.0, 8.0, 12.0]

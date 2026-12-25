@@ -66,6 +66,8 @@ class Geometria:
 buscar_calibracao: Callable[[str], float | None] | None = None
 # RDX-037: a calibracao desta serie foi conferida em um segundo objeto?
 escala_conferida: Callable[[str], bool] = lambda _uid: False
+# RDX-071: (serie gerada, serie de origem) -> a gerada foi feita na escala que vale agora?
+gerada_na_escala_atual: Callable[[str, str], bool] = lambda _gerada, _origem: True
 
 
 def ler_corte(orthanc_id: str, so_cabecalho: bool = False) -> Dataset:
@@ -73,9 +75,11 @@ def ler_corte(orthanc_id: str, so_cabecalho: bool = False) -> Dataset:
 
 
 def _origem_conferida(ds: Dataset) -> bool:
-    """A serie derivada aponta a de origem (dicom_derivado.py): a escala dela foi conferida?"""
-    origens = getattr(ds, "ReferencedSeriesSequence", None) or []
-    return any(escala_conferida(str(getattr(o, "SeriesInstanceUID", ""))) for o in origens)
+    """A serie derivada aponta a de origem (dicom_derivado.py): a escala dela foi
+    conferida, e e a mesma com que a derivada foi gerada?"""
+    propria = str(getattr(ds, "SeriesInstanceUID", ""))
+    origens = [str(getattr(o, "SeriesInstanceUID", "")) for o in getattr(ds, "ReferencedSeriesSequence", None) or []]
+    return any(escala_conferida(o) and gerada_na_escala_atual(propria, o) for o in origens)
 
 
 def pixel_do_arquivo(ds: Dataset) -> tuple[float, float] | None:
@@ -105,7 +109,7 @@ def gravar_na_escala(ds: Dataset, escala: Escala) -> None:
         for campo in ("PixelSpacing", "ImagePositionPatient"):
             if getattr(ds, campo, None):
                 setattr(ds, campo, [round(float(v) * escala.fator, 6) for v in getattr(ds, campo)])
-        for campo in ("SliceThickness", "SpacingBetweenSlices"):
+        for campo in ("SliceThickness", "SpacingBetweenSlices", "SliceLocation"):
             if getattr(ds, campo, None):
                 setattr(ds, campo, round(float(getattr(ds, campo)) * escala.fator, 6))
     nota = f"Escala calibrada pelo curador: pixel de {float(ds.PixelSpacing[1]):g} mm."

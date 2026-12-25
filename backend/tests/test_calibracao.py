@@ -14,7 +14,7 @@ from pydicom.sequence import Sequence
 
 from app.modules.audit_logs import AuditLog
 from app.modules import orthanc_client
-from app.modules.calibracao import CalibracaoSerie, escala_da_origem
+from app.modules.calibracao import CalibracaoSerie, escala_da_origem, gerada_na_escala_atual
 from app.modules.pasta import PastaItem
 from app.modules.reconstrucao import fonte
 from app.modules.reconstrucao.modelo import ReconstrucaoMPR, ReconstrucaoTomografia
@@ -162,6 +162,58 @@ def test_serie_gerada_herda_a_duvida_da_origem(client, criar_usuario, serie, ort
     assert client.put(url, headers=cab, json={"mm_por_pixel": 0.8, "metodo": "valor"}).status_code == 404  # calibra-se a original
     db.query(PastaItem).filter(PastaItem.serie_uid == "1.2.gerada").delete()
     db.commit()
+
+
+def test_serie_gerada_quando_a_calibracao_muda_depois(client, criar_usuario, serie, orthanc_falso, db, monkeypatch):  # noqa: F811
+    # RDX-071: a copia leva a escala da hora em que foi feita. Trocada a calibracao,
+    # os mm dela nao valem mais, mesmo que a nova escala esteja conferida
+    monkeypatch.setattr(fonte, "gerada_na_escala_atual", gerada_na_escala_atual)
+    cab = cabecalho_auth(obter_token(client, criar_usuario(perfil=UserRole.curador).email))
+    criadas = []
+
+    def recortar():
+        r = client.post("/pasta/recorte-cortes", headers=cab, json={"serie_uid": SERIE, "primeiro": 5, "ultimo": 7})
+        assert r.status_code == 201, r.text
+        criadas.append(r.json()["id"])
+        return r.json()["serie_uid"]
+
+    ler = fonte.ler_corte
+
+    def situacao(uid):
+        """(o que a Estacao le, o que o servidor diz da geometria): os dois concordam"""
+        def copia(oid, so_cabecalho=False):
+            ds = ler(oid, so_cabecalho)
+            origem = Dataset()
+            origem.SeriesInstanceUID, ds.SeriesInstanceUID, ds.ReferencedSeriesSequence = SERIE, uid, Sequence([origem])
+            return ds
+        with monkeypatch.context() as m:
+            m.setattr(fonte, "ler_corte", copia)
+            servidor = fonte.geometria("corte-00").calibrado
+        tela = client.get(f"/calibracao/serie/{uid}", headers=cab).json()["confirmada"]
+        assert tela is servidor
+        return tela
+
+    def calibrar(mm):
+        assert client.put(_url(), headers=cab, json={"mm_por_pixel": mm, "metodo": "valor"}).status_code == 200
+        r = _conferir(client, cab, mm_por_pixel=mm)
+        assert r.status_code == 200, r.text
+
+    try:
+        antes = recortar()  # na escala do arquivo (0,4 mm)
+        assert situacao(antes) is False
+        calibrar(0.8)
+        com_08 = recortar()
+        assert (situacao(antes), situacao(com_08)) == (False, None)
+        calibrar(0.6)  # trocou
+        com_06 = recortar()
+        assert (situacao(antes), situacao(com_08), situacao(com_06)) == (False, False, None)
+        calibrar(0.8)  # voltou ao valor de antes: a copia de 0,8 esta certa de novo
+        assert (situacao(com_08), situacao(com_06)) == (None, False)
+        client.delete(_url(), headers=cab)  # desfez
+        assert {situacao(s) for s in (antes, com_08, com_06)} == {False}
+    finally:
+        db.query(PastaItem).filter(PastaItem.id.in_(criadas)).delete()
+        db.commit()
 
 
 class _Banco:

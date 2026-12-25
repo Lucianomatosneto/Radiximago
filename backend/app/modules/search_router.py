@@ -1033,7 +1033,7 @@ def listar_reconstrucoes_tomografia(
         .order_by(ReconstrucaoTomografia.id.desc())
         .all()
     )
-    calibrado = escala_da_origem(db, ficha.orthanc_reference) if linhas else None
+    calibrados = {r.id: escala_da_origem(db, ficha.orthanc_reference, r) for r in linhas}
     primeira = primeira_a_abrir(linhas)
     pode_escolher = perfil_texto(usuario) in PERFIS_CURADORIA_ESCRITA
     return [
@@ -1043,7 +1043,7 @@ def listar_reconstrucoes_tomografia(
             "padrao": r.padrao,
             "abre_primeiro": r.id == primeira,
             "pode_escolher": pode_escolher,
-            "calibrado": calibrado,
+            "calibrado": calibrados[r.id],
             "criado_em": r.criado_em.isoformat() if r.criado_em else None,
             "total_cortes": r.total_cortes,
             "tamanho_pixel_mm": r.tamanho_pixel_mm,

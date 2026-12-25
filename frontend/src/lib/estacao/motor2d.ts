@@ -82,8 +82,8 @@ export interface Visor2d {
 
 let contador = 0
 
-/** tamanho do pixel com que cada imagem foi desenhada da ultima vez, nesta pagina */
-const escalaDesenhada = new Map<string, number>()
+/** tamanho do pixel e canto com que cada imagem foi desenhada da ultima vez, nesta pagina */
+const escalaDesenhada = new Map<string, { pixel: number; canto: number[] }>()
 
 /**
  * ESCALA TROCADA SEM RECARREGAR A PAGINA (RDX-037, 23/12/2026). O motor guarda as
@@ -93,15 +93,17 @@ const escalaDesenhada = new Map<string, number>()
  * mesmo ponto da imagem e o motor calcula o valor de novo.
  */
 function acertarReguas(imageIds: string[]) {
-  const fatores = new Map<string, number>()
+  const mudancas = new Map<string, (p: number[]) => number[]>()
   imageIds.forEach((id) => {
-    const plano = core.metaData?.get?.('imagePlaneModule', id) as { columnPixelSpacing?: number; pixelSpacing?: number[] } | undefined
+    const plano = core.metaData?.get?.('imagePlaneModule', id) as { columnPixelSpacing?: number; pixelSpacing?: number[]; imagePositionPatient?: ArrayLike<number> } | undefined
     const pixel = plano?.columnPixelSpacing || plano?.pixelSpacing?.[1] || 1 // sem escala, o motor usa 1
+    const canto = Array.from(plano?.imagePositionPatient ?? [0, 0, 0])
     const antes = escalaDesenhada.get(id)
-    escalaDesenhada.set(id, pixel)
-    if (antes && antes !== pixel) fatores.set(id, pixel / antes)
+    escalaDesenhada.set(id, { pixel, canto })
+    // o canto da imagem pode mudar com a escala, ou nao (arquivo sem tamanho de pixel, RDX-150)
+    if (antes && antes.pixel !== pixel) mudancas.set(id, (p) => p.map((v, i) => canto[i] + (v - antes.canto[i]) * (pixel / antes.pixel)))
   })
-  if (fatores.size === 0) return
+  if (mudancas.size === 0) return
   const nomes = [nomeMotor('regua'), nomeMotor('angulo')]
   const todas = (tools.annotation?.state?.getAllAnnotations?.() ?? []) as unknown as {
     invalidated?: boolean
@@ -109,10 +111,9 @@ function acertarReguas(imageIds: string[]) {
     data?: { cachedStats?: object; handles?: { points?: number[][]; textBox?: { worldPosition?: number[] } } }
   }[]
   todas.forEach((a) => {
-    const fator = fatores.get(a.metadata?.referencedImageId ?? '')
+    const mudar = mudancas.get(a.metadata?.referencedImageId ?? '')
     const alcas = a.data?.handles
-    if (!fator || !a.data || !alcas?.points || !nomes.includes(a.metadata?.toolName ?? '')) return
-    const mudar = (p: number[]) => p.map((v) => v * fator)
+    if (!mudar || !a.data || !alcas?.points || !nomes.includes(a.metadata?.toolName ?? '')) return
     alcas.points = alcas.points.map(mudar)
     if (alcas.textBox?.worldPosition) alcas.textBox.worldPosition = mudar(alcas.textBox.worldPosition)
     a.data.cachedStats = {} // sem valor ate o motor desenhar: nunca o da escala antiga

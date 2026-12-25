@@ -210,6 +210,7 @@ def test_gera_serie_obliqua_no_mesmo_estudo(client, criar_usuario, serie_tc, ort
     assert len({(float(c.WindowCenter), float(c.WindowWidth)) for c in cortes}) == 1  # mesma janela na serie
     # registro, auditoria e a sincronizacao ignora os cortes gerados
     rec = db.query(ReconstrucaoMPR).filter(ReconstrucaoMPR.id == dados["id"]).one()
+    assert rec.parametros["pixel_origem_mm"] == pytest.approx(ESP_XY)  # RDX-071: a escala da hora
     assert rec.instancias_orthanc == [f"derivada-{i}" for i in range(1, 6)]
     assert set(rec.instancias_orthanc) <= instancias_derivadas(db)
     log = db.query(AuditLog).filter(AuditLog.acao == "reconstrucao_obliqua", AuditLog.entidade_id == serie_tc.id).first()

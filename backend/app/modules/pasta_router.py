@@ -200,6 +200,7 @@ def gerar_reformatacao(pedido: PedidoReformatacao, usuario: User = Depends(obter
                 "inicio_mm": r.plano.posicoes_mm[0], "fim_mm": r.plano.posicoes_mm[-1],
                 "intervalo_mm": pedido.intervalo_mm, "espessura_mm": pedido.espessura_mm, "modo": pedido.modo,
                 "pixel_mm": r.plano.pixel_mm, "linhas": r.plano.linhas, "colunas": r.plano.colunas,
+                "pixel_origem_mm": r.pixel_origem_mm,
             },
             total_imagens=len(r.instancias), bytes=r.bytes_gravados, instancias_orthanc=r.instancias,
         )
@@ -246,7 +247,7 @@ def gerar_recorte_cortes(pedido: PedidoRecorteCortes, usuario: User = Depends(ob
             usuario_id=usuario.id, orthanc_reference_id=ref.id, estudo_origem_uid=ref.study_instance_uid,
             estudo_uid=estudo_uid, serie_uid=r.serie_uid, numero_serie=numero, tipo="recorte",
             nome=pedido.nome.strip(),
-            parametros={"primeiro": r.primeiro, "ultimo": r.ultimo, "total_origem": r.total_origem},
+            parametros={"primeiro": r.primeiro, "ultimo": r.ultimo, "total_origem": r.total_origem, "pixel_origem_mm": r.pixel_origem_mm},
             total_imagens=len(r.instancias), bytes=r.bytes_gravados, instancias_orthanc=r.instancias,
         )
         db.add(item)
@@ -286,7 +287,7 @@ def gerar_panoramica(pedido: PedidoPanoramicaPasta, usuario: User = Depends(obte
             parametros={
                 "pontos_px": [[round(float(c), 2), round(float(r), 2)] for c, r in pedido.pontos_px],
                 "espessura_mm": pedido.espessura_mm, "intervalo_mm": pedido.intervalo_mm,
-                "largura_mm": pedido.largura_mm, "modo": pedido.modo, "tamanho_pixel_mm": imagens.passo,
+                "largura_mm": pedido.largura_mm, "modo": pedido.modo, "tamanho_pixel_mm": imagens.passo, "pixel_origem_mm": g.espacamento[2],
                 "serie_cortes_uid": gravada.serie_cortes_uid, "total_cortes": len(imagens.cortes),
                 "rotulos": ["Panorâmica"] + [f"Corte {i}" for i in range(1, len(imagens.cortes) + 1)],
             },
@@ -483,7 +484,7 @@ def filme_da_pasta(
     cortes = []
     for item_id in item:
         it = _item_do_dono(db, item_id, usuario)  # 404 se não for do dono
-        calibrado = escala_da_origem(db, db.get(OrthancReference, it.orthanc_reference_id))
+        calibrado = escala_da_origem(db, db.get(OrthancReference, it.orthanc_reference_id), it)
         for ident in list(it.instancias_orthanc):
             if len(cortes) >= MAX_CORTES_PRANCHA:
                 break
@@ -615,7 +616,7 @@ def prancha_do_item(item_id: int, por_folha: int = Query(12, ge=6, le=20), usuar
         raise HTTPException(status_code=422, detail="Escolha 6, 12 ou 20 cortes por folha.")
     item = _item_do_dono(db, item_id, usuario)
     ids = list(item.instancias_orthanc)[:MAX_CORTES_PRANCHA]
-    calibrado = escala_da_origem(db, db.get(OrthancReference, item.orthanc_reference_id))
+    calibrado = escala_da_origem(db, db.get(OrthancReference, item.orthanc_reference_id), item)
     cortes = []
     for ident in ids:
         try:

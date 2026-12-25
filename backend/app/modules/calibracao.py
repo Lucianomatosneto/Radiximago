@@ -17,6 +17,8 @@ Regras:
   mas a marca "nao calibrado" so sai depois de CONFERIR em um segundo objeto de
   tamanho conhecido. Fica registrado quem conferiu, quando, o que e a diferenca.
   Calibrar de novo pede nova conferencia;
+- SERIE GERADA (RDX-071): leva no arquivo a escala da hora em que foi feita. Se a
+  calibracao da origem mudar depois, os mm dela ficam com "nao calibrado";
 - o servidor aplica nas contas da tomografia (reconstrucao/fonte.py) e a
   Estacao aplica nos metadados antes de montar o volume.
 
@@ -97,6 +99,38 @@ def escala_conferida(serie_uid: str) -> bool:
         db.close()
 
 
+def gerada_na_escala_atual(serie_gerada: str, serie_origem: str) -> bool:
+    """Para o servidor (reconstrucao/fonte.py): a serie que o Radix gerou foi feita
+    com a escala que vale agora na de origem? Sem registro, nao da para negar."""
+    db = SessionLocal()
+    try:
+        gerada = _registro_da_gerada(db, serie_gerada)
+        return gerada is None or not _de_outra_escala(db, serie_origem, gerada.parametros)
+    finally:
+        db.close()
+
+
+def _registro_da_gerada(db: Session, serie_uid: str):
+    from app.modules.pasta import PastaItem
+    from app.modules.reconstrucao.modelo import ReconstrucaoMPR, ReconstrucaoTomografia
+
+    R, M = ReconstrucaoTomografia, ReconstrucaoMPR
+    return (db.query(PastaItem).filter(PastaItem.serie_uid == serie_uid).first()
+            or db.query(M).filter(M.serie_uid == serie_uid).first()
+            or db.query(R).filter((R.serie_cortes_uid == serie_uid) | (R.serie_panoramica_uid == serie_uid)).first())
+
+
+def _de_outra_escala(db: Session, serie_origem: str, parametros: dict | None) -> bool:
+    """RDX-071: a serie gerada leva no arquivo a escala da hora em que foi feita. Se o
+    curador calibrou, trocou ou desfez depois, os mm dela nao valem mais. As geradas
+    antes de 25/12/2026 nao guardaram a escala: nao se sabe."""
+    feita = (parametros or {}).get("pixel_origem_mm")
+    if feita is None:
+        return False
+    agora = db.query(CalibracaoSerie.mm_por_pixel).filter(CalibracaoSerie.serie_uid == serie_origem).first()
+    return agora is not None and abs(float(feita) - float(agora[0])) > 0.00002
+
+
 def _conferida(db: Session, serie_uid: str) -> bool:
     return db.query(CalibracaoSerie.id).filter(CalibracaoSerie.serie_uid == serie_uid, CalibracaoSerie.conferido_em.isnot(None)).first() is not None
 
@@ -155,22 +189,25 @@ def _serie_permitida(db: Session, serie_uid: str, usuario: User) -> None:
     _exame_da_serie(db, serie_uid, usuario)
 
 
-def escala_da_origem(db: Session, ref) -> bool | None:
+def escala_da_origem(db: Session, ref, gerada=None) -> bool | None:
     """Para o que o Radix GEROU a partir do exame `ref` (N1-04): False se a escala do
-    exame nunca foi conferida; None se foi, porque a serie pode ser de antes disso,
-    ou se o Orthanc nao disser qual e o exame."""
+    exame nunca foi conferida, ou se `gerada` (o registro da serie, com `parametros`)
+    foi feita em outra escala (RDX-071); None se foi conferida, porque a serie pode ser
+    de antes disso, ou se o Orthanc nao disser qual e o exame."""
     from app.modules import orthanc_client
 
     uid = ref.series_instance_uid or ""
     if "." not in uid:  # o banco guarda o ID interno do Orthanc
         uid = orthanc_client.series_instance_uid_dicom(uid) if uid else None
+    if gerada is not None and uid and _de_outra_escala(db, uid, gerada.parametros):
+        return False
     if not uid or _conferida(db, uid):
         return None
     return False
 
 
 def _origem_da_serie_gerada(db: Session, serie_uid: str, usuario: User):
-    """o exame de onde saiu a serie gerada (pasta pessoal do proprio usuario,
+    """(exame, registro) da serie gerada (pasta pessoal do proprio usuario,
     panoramica, cortes transversais ou MPR de um exame que ele pode abrir)"""
     from app.modules.orthanc_references import OrthancReference
     from app.modules.pasta import PastaItem
@@ -179,13 +216,13 @@ def _origem_da_serie_gerada(db: Session, serie_uid: str, usuario: User):
 
     item = db.query(PastaItem).filter(PastaItem.serie_uid == serie_uid, PastaItem.usuario_id == usuario.id).first()
     if item:
-        return db.get(OrthancReference, item.orthanc_reference_id)
+        return db.get(OrthancReference, item.orthanc_reference_id), item
     R, M = ReconstrucaoTomografia, ReconstrucaoMPR
-    feita = (db.query(M.orthanc_reference_id).filter(M.serie_uid == serie_uid).first()
-             or db.query(R.orthanc_reference_id).filter((R.serie_cortes_uid == serie_uid) | (R.serie_panoramica_uid == serie_uid)).first())
-    ref = db.get(OrthancReference, feita[0]) if feita else None
+    feita = (db.query(M).filter(M.serie_uid == serie_uid).first()
+             or db.query(R).filter((R.serie_cortes_uid == serie_uid) | (R.serie_panoramica_uid == serie_uid)).first())
+    ref = db.get(OrthancReference, feita.orthanc_reference_id) if feita else None
     if ref and ref.ativo and ref.study_instance_uid and _uids_permitidos(db, usuario, frozenset({ref.study_instance_uid})):
-        return ref
+        return ref, feita
     return None
 
 
@@ -197,7 +234,7 @@ def ler_calibracao(serie_uid: str = UID, usuario: User = Depends(obter_usuario_a
         origem = _origem_da_serie_gerada(db, serie_uid, usuario)
         if origem is None:
             raise
-        return {"calibracao": None, "confirmada": escala_da_origem(db, origem)}
+        return {"calibracao": None, "confirmada": escala_da_origem(db, *origem)}
     return _saida(db.query(CalibracaoSerie).filter(CalibracaoSerie.serie_uid == serie_uid).first(), db)
 
 
