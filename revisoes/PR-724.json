@@ -50,5 +50,30 @@
       "Continuam da primeira revisao: com um so ponto de dentro o aviso e sempre 'cortada'; em espanhol e frances, o fim da frase de vazamento nao repete o nome do botao."
     ],
     "quando": "2026-12-25T12:28:52+00:00"
+  },
+  {
+    "pr": 724,
+    "sha": "9eeef7ecb51ff842042cd254f1d39dcf102457e1",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 724)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "O exame sintetico com osso parecido reproduz o vazamento e a pintura passa a ficar no dente de uma raiz: Dice medio na arcada de 0,54-0,58 para 0,90-0,91. Aviso separa corte de vazamento nos 4 idiomas. O 4o criterio, o teste do Luciano no dente 45, continua pendente: a tarefa nao pode ser dada como resolvida so com a integracao.",
+      "arquitetura": "A mudanca desde 264a836e e pequena: alcanceEmVoxels em sementes3d.ts, usado na caixa e na conta, sem repetir a formula. Continua funcao pura e sem dependencia nova.",
+      "seguranca": "Lido o diff desde 264a836e, alem do diff inteiro da revisao anterior: so conta no navegador, textos, testes e README. Sem acesso, gravacao, segredo ou dado de paciente.",
+      "desempenho": "Com escala certa a caixa nao muda. Com 1 mm so no plano ela cresce de 2 a 3 vezes; tempo da conta em redesign-ui, 264a836e e agora: voxel 0,2, 0,97, 1,85 e 4,72 s; voxel 0,15, 2,45, 2,67 e 8,20 s. Roda em segundo plano e com Cancelar. Em 20.000 sorteios de pontos e exames, nenhum que cabia passou a ser recusado e nenhum passou de 12 milhoes de voxels.",
+      "qualidade": "Se a caixa maior nao cabe, a conta volta as folgas de antes, sem recusar. O codigo explica por que o alcance e medido em mm e em voxels. As frases em espanhol e frances repetem o nome do botao.",
+      "testes": "119 de 119 no vitest dos dois arquivos, tsc limpo e RDX-042 no motor de imagem real (Dice 1,000 em 31 cortes). No CI, o job do Vitest passou. As 7 mutacoes derrubam testes: ATE_A_COROA, LONGE_DA_BORDA, TOM_PARECIDO, limiar de 5%, medida em voxels, caixa em voxels e a regra inteira.",
+      "regressoes": "160 ensaios do autor refeitos com este codigo: osso comum 0,829 para 0,852, osso parecido 0,455 para 0,698, 11 pioras, como declarado. Nos meus 72, so as 2 pioras com 2 pontos de dentro, agora escritas no README. Molar e outras estruturas nao entram na regra."
+    },
+    "achados": [
+      "Menor: com 1 x 1 x 0,3 mm e os pontos do relatorio, o README fala em 'um caso em 0,75'. Nos 8 casos da arcada sao 3 que quase nao mudam (0,75, 0,76 e 0,79); o teste usa so os dentes 1 e 3 e por isso ve um. Media dos 8: 0,75 para 0,84.",
+      "Menor: com cortes de 0,2 mm, 4 dos 8 casos quase nao mudam (0,69 a 0,74). O README avisa isso sem numero. A distancia entre cortes do exame 2411 continua sem conferir.",
+      "Menor: com voxel de 0,15 mm e 1 mm so no plano, a conta ficou 3 vezes mais longa (2,45 para 8,20 s) sem ganho no meu dente 45 (0,611 para 0,612). O README nao cita o tempo maior nesse caso.",
+      "Menor: quando sobra vazamento abaixo do limiar de 5%, a caixa maior faz a pintura nao encostar no limite, e nenhum aviso aparece. A pessoa depende de conferir a previa nos tres planos.",
+      "Menor, pela leitura do codigo: com um so ponto de dentro, o aviso e sempre 'cortada'.",
+      "Na hora do parecer, a bancada do visualizador (OHIF) ainda rodava no CI; as outras 6 verificacoes estavam verdes. Integrar so com as 7."
+    ],
+    "quando": "2026-12-25T13:03:00+00:00"
   }
 ]
