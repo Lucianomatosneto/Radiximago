@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "seguranca",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "depois de Sair, os cortes nao ficam guardados no navegador; medido no Chromium, com teste"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 723,
-  "evidencias": [],
+  "evidencias": [
+    "PR 723 integrado. Chromium: depois da ordem das telas, a pasta do navegador caiu de 5,3 MB para 72 KB; 7 verificacoes verdes e revisao aprovada em 56c0404c"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-25T10:03:48+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_revisao: revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-25T13:03:28+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "concluida: integrado; falta publicar"
     }
   ]
 }
