@@ -4758,6 +4758,7 @@
       "texto": "Vai salvar na Pasta do exame os cortes {primeiro} a {ultimo} ({cortes} no total). Depois você gera a prancha em PDF por lá.",
       "botao": "Salvar na Pasta do exame",
       "precisaAxial": "Marque o Início e o Fim no quadro Axial para recortar os cortes originais.",
+      "outroPlano": "O recorte copia os cortes originais do exame, e este quadro mostra outros: o plano está girado, ou o exame foi adquirido em outra direção. Clique em \"Restaurar ângulos\" e marque de novo. Se o aviso voltar, gere uma série.",
       "salvo": "{cortes, plural, one {1 corte salvo} other {# cortes salvos}} na Pasta do exame. Gere a prancha em PDF por lá.",
       "erro": "Não foi possível salvar o recorte."
     },

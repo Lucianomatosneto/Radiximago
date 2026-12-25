@@ -4758,6 +4758,7 @@
       "texto": "Slices {primeiro} to {ultimo} ({cortes} in total) will be saved to Exam folder. You can then generate the PDF sheet there.",
       "botao": "Save to Exam folder",
       "precisaAxial": "Mark Start and End on the Axial frame to crop the original slices.",
+      "outroPlano": "The crop copies the original slices of the exam, and this view shows different ones: the plane is rotated, or the exam was acquired in another direction. Click \"Reset angles\" and mark again. If this message returns, generate a series.",
       "salvo": "{cortes, plural, one {1 slice saved} other {# slices saved}} to Exam folder. Generate the PDF sheet there.",
       "erro": "Could not save the slice range."
     },
