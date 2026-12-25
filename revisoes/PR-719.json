@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 719,
+    "sha": "79785a828abdf62aca75086da98037b67d3f61d9",
+    "autor": "Rodada Radix 2026-12-24 21h",
+    "revisor": "Agente revisor separado (PR 719)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Nao tira mais a pessoa da Estacao, mas parte da tela fica na escala antiga.",
+      "arquitetura": "Falta um ponto unico que descarte o que esta em mm.",
+      "seguranca": "Nao muda acesso, dados pessoais, anonimizacao nem servidor.",
+      "desempenho": "10 recalibracoes: 2 areas WebGL, memoria estavel.",
+      "qualidade": "Codigo pequeno e claro.",
+      "testes": "Falham sem a correcao, mas nao cobrem marcas, estruturas nem volume.",
+      "regressoes": "Tres: Inicio/Fim, volume da estrutura e malha 3D na escala antiga."
+    },
+    "achados": [
+      "ALTO: Inicio e Fim da Reformatacao ficam em mm da escala antiga: a serie sairia de outros cortes",
+      "ALTO: volume da estrutura continua com o valor antigo",
+      "ALTO: estrutura pintada fora do lugar no 3D",
+      "MENOR: rascunhos de aula e de momento",
+      "MENOR: o teste da posicao podia passar antes de reabrir"
+    ],
+    "quando": "2026-12-25T05:50:25+00:00"
+  }
+]
