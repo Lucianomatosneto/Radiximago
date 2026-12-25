@@ -199,8 +199,9 @@ export type Plano2d = 'axial' | 'sagital' | 'coronal'
 export interface Encaixe { origem: [number, number]; x: [number, number]; y: [number, number] }
 /** foto das câmeras dos 3 planos (para desfazer/refazer a angulação) */
 const PLANOS_2D: Plano2d[] = ['axial', 'sagital', 'coronal']
-/** quanto o redimensionar espera o motor terminar o desenho agendado (cerca de 2 s) */
-const ESPERA_MAXIMA_EM_QUADROS = 120
+/** o redimensionar pergunta ao motor a cada quadro por cerca de 2 s; depois, de tempos em tempos */
+const ESPERA_A_CADA_QUADRO = 120
+const ESPERA_LENTA_MS = 250
 /** em cada plano, a linha usada para medir a inclinacao */
 const REFERENCIA_DA_INCLINACAO: Record<Plano2d, Plano2d> = { axial: 'sagital', sagital: 'coronal', coronal: 'sagital' }
 
@@ -438,7 +439,11 @@ export class Cena {
    * O motor DESCARTA em silencio o pedido de redimensionar quando ja ha um
    * desenho agendado (resize em ContextPoolRenderingEngine). Era o que
    * acontecia ao abrir a Panoramica: o navegador esticava a imagem antiga no
-   * quadro novo, com aparencia normal. Por isso o pedido espera a vez.
+   * quadro novo, com aparencia normal. Por isso o pedido espera a vez, sem
+   * limite (RDX-066): pedir assim mesmo faz o motor anotar o tamanho novo sem
+   * ajustar a camera, e os pedidos seguintes nao fazem mais nada. Enquanto espera,
+   * a imagem antiga fica inteira e sem esticar, e as marcas por cima dela, que
+   * estariam fora do lugar, somem ([data-ajustando], em globals.css).
    *
    * O zoom e guardado em relacao ao quadro: 100% continua sendo "a imagem
    * inteira no quadro" em qualquer layout.
@@ -446,16 +451,22 @@ export class Cena {
   redimensionar() {
     this.pararAjuste?.()
     let quadro = 0
-    let restam = ESPERA_MAXIMA_EM_QUADROS
-    this.pararAjuste = () => { cancelAnimationFrame(quadro); this.pararAjuste = null }
+    let relogio: ReturnType<typeof setTimeout> | undefined
+    let restam = ESPERA_A_CADA_QUADRO
+    const quadros = Object.values(this.elementos)
+    const marcar = (ajustando: boolean) => quadros.forEach((el) => el.toggleAttribute('data-ajustando', ajustando))
+    this.pararAjuste = () => { cancelAnimationFrame(quadro); clearTimeout(relogio); marcar(false); this.pararAjuste = null }
     const tentar = () => {
       const motor = this.motor
       if (!motor) return
-      if (restam > 0 && PLANOS.some((p) => this.vp(p)?.viewportStatus === core.Enums.ViewportStatus?.NEEDS_RENDER)) {
+      if (PLANOS.some((p) => this.vp(p)?.viewportStatus === core.Enums.ViewportStatus?.NEEDS_RENDER)) {
+        marcar(true)
+        if (restam > 0) quadro = requestAnimationFrame(tentar)
+        else relogio = setTimeout(tentar, ESPERA_LENTA_MS)
         restam -= 1
-        quadro = requestAnimationFrame(tentar)
         return
       }
+      quadro = requestAnimationFrame(() => marcar(false)) // depois do desenho que o ajuste pede agora
       try {
         const zooms = PLANOS_2D.map((p) => this.vp(p)?.getZoom())
         motor.resize(true, true)

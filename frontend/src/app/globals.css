@@ -630,6 +630,19 @@ html[data-topbar] .tela-estacao main {
   margin-top: 0;
 }
 
+/* RDX-066: enquanto o quadro muda de tamanho e o motor nao redesenha, a imagem antiga
+   aparece inteira, com tarja preta, e nunca esticada. O que e desenhado por cima dela
+   (medidas, linhas, pintura, planejamento) estaria fora do lugar: some ate o desenho novo,
+   sem interromper um traco em andamento. */
+.tela-estacao [data-plano] canvas.cornerstone-canvas {
+  object-fit: contain;
+}
+.tela-estacao [data-ajustando] .svg-layer,
+.tela-estacao [data-ajustando] ~ svg[role='img'],
+.tela-estacao [data-plano]:has(> [data-ajustando]) [data-quadro-pintura] {
+  opacity: 0;
+}
+
 /* RDX-111: a biblioteca de imagens poe um selo em ingles ("Low Fidelity") por cima dos
    botoes do 3D e bloqueia o clique. O Radix avisa com texto proprio, no quadro e no rodape. */
 .tela-estacao [data-plano='tresD'] .fi-root {

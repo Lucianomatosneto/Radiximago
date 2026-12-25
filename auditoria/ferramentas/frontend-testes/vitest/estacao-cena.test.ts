@@ -196,6 +196,7 @@ const falso = vi.hoisted(() => {
       ViewportType: { ORTHOGRAPHIC: 'orto', VOLUME_3D: '3d' },
       Events: E,
       BlendModes: BM,
+      ViewportStatus: { NEEDS_RENDER: 'needsRender' },
     },
     volumeLoader: {
       createAndCacheVolume: async (id: string, o: unknown) => { estado.criarVolume(id, o); return { load: estado.carregar, direction: estado.direcao } },
@@ -518,6 +519,37 @@ describe('ferramentas', () => {
     expect(estado.viewports.tresD.resets.at(-1)).toEqual({ resetPan: true, resetZoom: true })
     // redimensionar com quadro escondido nao quebra
     expect(() => cena.redimensionar()).not.toThrow()
+  })
+
+  // RDX-066: com um desenho agendado o motor descarta o pedido, e os seguintes nao fazem mais nada
+  it('redimensionar espera o motor sem limite de tempo, com as marcas escondidas, e pede uma vez so', async () => {
+    vi.useFakeTimers()
+    try {
+      const { cena, els } = await abrirCena()
+      const vp = estado.viewports.sagital as unknown as { viewportStatus?: string }
+      const pedidos = () => estado.resize
+      vp.viewportStatus = 'needsRender'
+      const antes = pedidos()
+      cena.redimensionar()
+      vi.advanceTimersByTime(20_000) // maquina lenta: bem mais que os 2 s de antes
+      expect(pedidos()).toBe(antes)
+      expect(els.axial.hasAttribute('data-ajustando')).toBe(true)
+      vp.viewportStatus = 'rendered'
+      vi.advanceTimersByTime(300)
+      expect(pedidos()).toBe(antes + 1)
+      expect(els.axial.hasAttribute('data-ajustando')).toBe(false)
+      vi.advanceTimersByTime(5_000)
+      expect(pedidos()).toBe(antes + 1)
+      // fechar no meio da espera: nada fica escondido, e nada e pedido depois
+      vp.viewportStatus = 'needsRender'
+      cena.redimensionar()
+      cena.fechar()
+      expect(els.axial.hasAttribute('data-ajustando')).toBe(false)
+      vi.advanceTimersByTime(5_000)
+      expect(pedidos()).toBe(antes + 1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 
