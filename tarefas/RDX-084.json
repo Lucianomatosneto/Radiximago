@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "segunda conta em ate 2 s, medida na tela",
     "tempo de cada etapa registrado"
   ],
   "responsavel": "Rodada Radix 2026-12-24 21h",
-  "reservada_em": "2026-12-25T02:24:09+00:00",
+  "reservada_em": null,
   "tentativas": 2,
   "autorizacao": null,
   "pr": null,
@@ -43,6 +43,11 @@
       "quando": "2026-12-25T02:24:09+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-25T02:24:40+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "em_testes: PR 716 aberto. De 4,0 s para 0,65 s com 250 ms simulados por ida e volta"
     }
   ]
 }
