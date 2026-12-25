@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "a correcao da RDX-131 foi conferida contra este caminho exato (Visualizador, Imagens selecionadas, inicio e lista no meio), e a tarefa diz o que ela cobre",
@@ -17,7 +17,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 715,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -40,6 +40,11 @@
       "quando": "2026-12-25T01:45:34+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "em_testes: PR 715, com a RDX-132 junto. 165 testes de tela pertinentes e bancada da queda passaram aqui"
+    },
+    {
+      "quando": "2026-12-25T01:45:36+00:00",
+      "quem": "Rodada Radix 2026-12-24 21h",
+      "o_que": "em_revisao: Revisao separada pedida. O PR parte do 714, que entra antes"
     }
   ]
 }
