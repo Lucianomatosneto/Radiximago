@@ -28,7 +28,8 @@ export default function TrocarNome({ nome, troca, aoMudar, aoSalvar }: {
       }}
     >
       <input
-        autoFocus={texto === nome} // ao abrir, e nao quando a linha muda de quadro
+        autoFocus={troca.focar} // so ao abrir: ao trocar de quadro ou de corte, as teclas sao da imagem
+        onFocus={() => troca.focar && aoMudar({ ...troca, focar: false })}
         value={texto}
         onChange={(e) => aoMudar({ ...troca, texto: e.target.value, erro: undefined })}
         readOnly={salvando}

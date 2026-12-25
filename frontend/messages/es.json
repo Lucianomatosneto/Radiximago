@@ -3127,7 +3127,8 @@
       "salvar": "Guardar nombre",
       "salvando": "Guardando…",
       "cancelar": "Cancelar",
-      "tracoACaminho": "Un trazo todavía se está guardando. Espere un momento y cambie el nombre de nuevo."
+      "tracoACaminho": "Un trazo todavía se está guardando. Espere un momento y cambie el nombre de nuevo.",
+      "aguarde": "Cambiando el nombre de la estructura. Espere un momento."
     }
   },
   "BuscaTermos": {

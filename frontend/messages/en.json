@@ -3127,7 +3127,8 @@
       "salvar": "Save name",
       "salvando": "Saving…",
       "cancelar": "Cancel",
-      "tracoACaminho": "A stroke is still being saved. Wait a moment and rename again."
+      "tracoACaminho": "A stroke is still being saved. Wait a moment and rename again.",
+      "aguarde": "Renaming the structure. Please wait a moment."
     }
   },
   "BuscaTermos": {

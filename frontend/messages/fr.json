@@ -3127,7 +3127,8 @@
       "salvar": "Enregistrer le nom",
       "salvando": "Enregistrement…",
       "cancelar": "Annuler",
-      "tracoACaminho": "Un trait est encore en cours d'enregistrement. Attendez un instant et renommez à nouveau."
+      "tracoACaminho": "Un trait est encore en cours d'enregistrement. Attendez un instant et renommez à nouveau.",
+      "aguarde": "Changement du nom de la structure en cours. Attendez un instant."
     }
   },
   "BuscaTermos": {

@@ -1318,17 +1318,31 @@ describe('nos quadros da Estação', () => {
     return { s, soltar: () => act(async () => { soltar(); await new Promise((ok) => setTimeout(ok, 100)) }) }
   }
 
-  // achado da revisao do PR 718: a tela voltava sozinha para a estrutura renomeada
-  it.each([['aceita', undefined], ['recusa', { status: 409, corpo: { detail: 'Já existe.' } }]] as [string, Rota | undefined][])('outra estrutura escolhida durante a troca (%s): ela continua escolhida, e o traço em andamento vai para ela', async (_caso, resposta) => {
+  // achados da revisao do PR 718: um traco no meio da troca nascia com o nome antigo (a
+  // estrutura virava duas), ou se perdia quando a resposta trocava a estrutura escolhida
+  it.each([['aceita', undefined, 'Teste 194'], ['recusa', { status: 409, corpo: { detail: 'Já existe.' } }, 'Dente 36']] as [string, Rota | undefined, string][])('durante a troca (%s) não dá para escolher, criar nem pintar; depois, volta ao normal', async (_caso, resposta, nome) => {
     const { s, soltar } = await trocaLenta(resposta)
-    fireEvent.click(screen.getByRole('button', { name: 'Pintar Osso' }))
-    fireEvent.pointerDown(camadaDo('axial'), { button: 0, pointerId: 1, ...nela(50, 20) })
-    fireEvent.pointerMove(camadaDo('axial'), { pointerId: 1, ...nela(55, 20) })
+    const antiga = screen.getAllByTitle('Pintar esta estrutura').find((b) => b.textContent!.includes('Dente 36'))!
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nome (opcional)' }), { target: { value: 'Dente 36' } })
+    for (const escolher of [() => fireEvent.click(antiga), criar, () => fireEvent.click(screen.getByRole('button', { name: 'Pintar Osso' })), () => fireEvent.keyDown(document.body, { key: '1' })]) {
+      escolher()
+      expect(screen.getByText('Trocando o nome da estrutura. Aguarde um instante.')).toBeTruthy()
+      expect(screen.queryByText(/^Pintando:/)).toBeNull()
+      tracar('axial', [[50, 20], [55, 20]])
+      tracar('sagital', [[50, 20], [55, 20]])
+    }
+    expect((screen.getByRole('button', { name: 'Trocar o nome de Osso' }) as HTMLButtonElement).disabled).toBe(true)
     await soltar()
-    expect(screen.getByText('Pintando: Osso')).toBeTruthy()
-    fireEvent.pointerMove(camadaDo('axial'), { pointerId: 1, ...nela(60, 20) })
-    fireEvent.pointerUp(camadaDo('axial'), { pointerId: 1 })
-    await waitFor(() => expect(s.alteracoes()).toHaveLength(2))
+    expect(s.alteracoes()).toHaveLength(1)
+    expect(screen.getByText(`Pintando: ${nome}`)).toBeTruthy()
+    const osso = screen.getByRole('button', { name: 'Pintar Osso' }) as HTMLButtonElement
+    await waitFor(() => expect(osso.disabled).toBe(false)) // o exame esta recarregando
+    fireEvent.click(osso)
+    // com pausa: um traco por mudanca na tela nao deixaria o exame terminar de recarregar
+    for (let i = 0; i < 40 && s.alteracoes().length < 2; i++) {
+      tracar('axial', [[50, 20], [55, 20]])
+      await act(async () => { await new Promise((ok) => setTimeout(ok, 50)) })
+    }
     expect(s.alteracoes()[1]).toMatchObject({ metodo: 'PATCH', caminho: '/segmentacoes-pessoais/9' })
   })
 

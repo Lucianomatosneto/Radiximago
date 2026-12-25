@@ -12,7 +12,7 @@ import type { Encaixe, Plano2d } from './estacao/cena'
 export interface EstruturaEscolhida { nome: string; dente: number | null; cor: string }
 
 /** RDX-086. `qual`: a chave da estrutura (tomografia) ou o id (radiografia) */
-export interface TrocaDeNome { qual: string | number; texto: string; salvando?: boolean; erro?: string }
+export interface TrocaDeNome { qual: string | number; texto: string; salvando?: boolean; erro?: string; focar?: boolean }
 
 export interface ValoresComuns {
   ferramenta: Ferramenta

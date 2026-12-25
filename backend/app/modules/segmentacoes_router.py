@@ -366,7 +366,7 @@ def _aviso_lacunas(fatias, grade, interpolar: bool) -> str | None:
     )
 
 
-def _linhas_pintura(db: Session, ficha: Curation, alvo: str, usuario: User, pessoal: bool, travar: bool = False):
+def _linhas_pintura(db: Session, ficha: Curation, alvo: str, usuario: User, pessoal: bool):
     """As pinturas (cortes) da estrutura `alvo` na camada escolhida:
     - pessoal=False: camada OFICIAL (curadoria), o que todos veem;
     - pessoal=True: a camada PESSOAL do próprio usuário (uso próprio).
@@ -374,8 +374,7 @@ def _linhas_pintura(db: Session, ficha: Curation, alvo: str, usuario: User, pess
     modelo = SegmentacaoPessoal if pessoal else SegmentacaoCuradoria
     da_camada = minhas_neste_exame(ficha, usuario.id) if pessoal else SegmentacaoCuradoria.curation_id == ficha.id
     q = db.query(modelo).filter(da_camada, modelo.plano.isnot(None), func.lower(func.trim(modelo.nome)) == alvo)
-    q = q.order_by(modelo.id)
-    return (q.with_for_update().populate_existing() if travar else q).all()
+    return q.order_by(modelo.id).all()
 
 
 @router.get("/ficha/{curation_id}/estrutura3d")
@@ -579,7 +578,7 @@ def nome_da_estrutura(
     fila, dono = (_FILA_DA_PESSOA, usuario.id) if pedido.pessoal else (_FILA_DO_NOME, ficha.id)
     db.execute(text("SELECT pg_advisory_xact_lock(:fila, :dono)"), {"fila": fila, "dono": dono})
     alvo, novo = pedido.nome.strip().lower(), pedido.novo_nome
-    linhas = _linhas_pintura(db, ficha, alvo, usuario, pedido.pessoal, travar=True)
+    linhas = _linhas_pintura(db, ficha, alvo, usuario, pedido.pessoal)
     if not linhas:
         raise HTTPException(status_code=404, detail="Estrutura não encontrada nesta tomografia.")
     if novo.lower() != alvo and _linhas_pintura(db, ficha, novo.lower(), usuario, pedido.pessoal):

@@ -1447,7 +1447,16 @@ function PintorSegmentacaoImpl({
   /** RDX-116: as cores ja usadas no exame inteiro, e nao so no corte aberto */
   const coresDoExame = () => [...new Set([...todasTc, ...segs].map((s) => s.cor.toLowerCase()))]
 
+  /** RDX-086: no meio da troca de nome nao se escolhe, cria nem apaga: um traco nasceria
+   *  com o nome antigo, ou se perderia quando a resposta chegasse */
+  function trocandoNome() {
+    if (!renomeando?.salvando) return false
+    setAviso(t('nome.aguarde'))
+    return true
+  }
+
   function selecionar(s: Segmentacao) {
+    if (trocandoNome()) return
     setAtivoId(s.id)
     if (quadro) escolherEstrutura({ nome: s.nome, dente: s.dente, cor: s.cor })
     else if (nasceNoTraco) setEscolhida({ nome: s.nome, dente: s.dente, cor: s.cor })
@@ -1458,7 +1467,8 @@ function PintorSegmentacaoImpl({
   }
 
   async function criar(continuarDe?: { nome: string; dente: number | null; cor: string }) {
-    if (!w) return
+    if (!w || trocandoNome()) return
+    if (renomeando?.qual === chaveDaEstrutura(nomeParaCriar())) setRenomeando(null) // sobra de uma troca que falhou
     if (quadro) {
       // nada vai para o servidor ainda: a estrutura nasce com o 1o traco, no plano em que ele for feito
       const nome = continuarDe?.nome ?? nomeParaCriar()
@@ -1539,8 +1549,6 @@ function PintorSegmentacaoImpl({
     const antes = escolhida
     const eraEla = !!antes && chaveDaEstrutura(antes.nome) === chaveDaEstrutura(nome)
     setEscolhida(null)
-    // a pessoa pode ter escolhido outra durante a espera: vale a escolha dela
-    const voltarA = (e: EstruturaEscolhida | null) => setEscolhida((atual) => (atual && chaveDaEstrutura(atual.nome) !== chaveDaEstrutura(nome) ? atual : e))
     let enviou = false
     try {
       for (const ate = Date.now() + ESPERA_DO_TRACO_MS; temPinturaACaminho(aqui); await new Promise((ok) => setTimeout(ok, 200))) {
@@ -1552,20 +1560,22 @@ function PintorSegmentacaoImpl({
       setTodasTc(comNovo)
       setSegs(comNovo)
       if (quadro) setOcultas((o) => o.map((x) => (x === chaveDaEstrutura(nome) ? chaveDaEstrutura(novo) : x)))
-      voltarA(eraEla ? { ...antes, nome: novo } : antes)
+      setEscolhida(eraEla ? { ...antes, nome: novo } : antes)
       setRenomeando(null)
     } catch (e) {
       setRenomeando({ qual, texto: novo, erro: (e as Error).message })
       // sem resposta, o nome pode ter mudado no servidor: a pessoa escolhe de novo, pela lista que vem
       const recusou = ((e as { status?: number }).status ?? 500) < 500
-      if (recusou || !eraEla) voltarA(antes)
+      if (recusou || !eraEla) setEscolhida(antes)
       if (recusou) enviou = false
     } finally {
       if (enviou) conferirExameDeNovo() // os outros quadros tambem
+      setAviso((atual) => (atual === t('nome.aguarde') ? '' : atual))
     }
   }
 
   async function apagarEstrutura(id: number) {
+    if (trocandoNome()) return
     setErro('')
     try {
       await apiSeg.apagar(id)
@@ -2147,10 +2157,11 @@ function PintorSegmentacaoImpl({
                     </span>
                     <button
                       type="button"
-                      onClick={() => setRenomeando({ qual: g.chave, texto: g.nome })}
+                      onClick={() => setRenomeando({ qual: g.chave, texto: g.nome, focar: true })}
+                      disabled={!!renomeando?.salvando}
                       title={t('nome.trocar', { nome: g.nome })}
                       aria-label={t('nome.trocar', { nome: g.nome })}
-                      className="text-slate-500 hover:text-ink"
+                      className="text-slate-500 hover:text-ink disabled:opacity-40"
                     >
                       ✎
                     </button>
@@ -2287,10 +2298,11 @@ function PintorSegmentacaoImpl({
                   {!planoTc && (
                     <button
                       type="button"
-                      onClick={() => setRenomeando({ qual: s.id, texto: s.nome })}
+                      onClick={() => setRenomeando({ qual: s.id, texto: s.nome, focar: true })}
+                      disabled={!!renomeando?.salvando}
                       title={t('nome.trocar', { nome: s.nome })}
                       aria-label={t('nome.trocar', { nome: s.nome })}
-                      className="text-slate-500 hover:text-ink"
+                      className="text-slate-500 hover:text-ink disabled:opacity-40"
                     >
                       ✎
                     </button>
