@@ -18,7 +18,7 @@ import { useComum, type Comum, type EstruturaEscolhida, type Sementes3d } from '
 import { avisarLoteGravado, segurarSaida, temPinturaACaminho } from '../../lib/pinturaPendente'
 import { chaveDaEstrutura } from '../../lib/segmentacao3d'
 import { desfazerVariosCortes, listarSegmentacoesPessoais, pintarVariosCortes, PRAZO_DO_LOTE_MS, tamanhoDaMascara, type CorteDoLote, type Segmentacao } from '../../lib/segmentacoes'
-import { caixaDosPontos, ehDente, lugarNoPlano, noPlano, voxelDoPlano, type Ponto3d, type Regiao3d, type Tamanho3d } from '../../lib/sementes3d'
+import { caixaDosPontos, denteDeUmaRaiz, lugarNoPlano, noPlano, voxelDoPlano, type Ponto3d, type Regiao3d, type Tamanho3d } from '../../lib/sementes3d'
 import { crescer3dEmSegundoPlano } from '../../lib/sementesEmSegundoPlano'
 
 /** um ponto marcado a ate tantos cortes daqui aparece apagado, para dar nocao de onde esta */
@@ -114,14 +114,14 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
     if (!pontos.some((p) => p.dentro)) { setRecado({ texto: t('sementes.faltaDentro'), dica: true }); return }
     if (!pontos.some((p) => !p.dentro)) { setRecado({ texto: t('sementes3d.faltaFora'), dica: true }); return }
     const lido = cena()?.tamanhoDoExame()
-    const caixa = lido && caixaDosPontos(pontos, lido.exame, lido.espacamento, ehDente(escolhida.nome))
+    const caixa = lido && caixaDosPontos(pontos, lido.exame, lido.espacamento, denteDeUmaRaiz(escolhida.nome))
     if (lido && !caixa) { setRecado({ texto: t('sementes3d.espalhados'), dica: true }); return }
     const valores = caixa && cena()?.lerCaixa(caixa)
     if (!lido || !caixa || !valores) { setRecado({ texto: t('sementes3d.semExame'), falha: true }); return }
     setRecado(null)
     setFase('calculando')
     const estrutura = escolhida
-    const esta = crescer3dEmSegundoPlano({ valores, caixa, exame: lido.exame, espacamento: lido.espacamento, pontos: pontos.map(({ coluna, linha, corte, dentro }) => ({ coluna, linha, corte, dentro })), dente: ehDente(escolhida.nome) })
+    const esta = crescer3dEmSegundoPlano({ valores, caixa, exame: lido.exame, espacamento: lido.espacamento, pontos: pontos.map(({ coluna, linha, corte, dentro }) => ({ coluna, linha, corte, dentro })), umaRaiz: denteDeUmaRaiz(escolhida.nome) })
     conta.current = esta.cancelar
     const regiao = await esta.pronto
     if (conta.current !== esta.cancelar) return

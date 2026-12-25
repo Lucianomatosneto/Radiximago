@@ -23,12 +23,16 @@ export interface Pedido3d {
   /** mm entre colunas, linhas e cortes */
   espacamento: [number, number, number]
   pontos: Ponto3d[]
-  /** a estrutura e um dente: ele tem um tamanho, e longe dos pontos de dentro ja e outra coisa */
-  dente?: boolean
+  /** a estrutura e um dente de uma raiz: longe demais dos pontos de dentro ja e outra coisa */
+  umaRaiz?: boolean
 }
-/** O tipo nao fica guardado: vale o nome que o sistema sugere, nos 4 idiomas, com ou sem o
- *  numero. O campo `dente` nao serve, porque lesao e canal tambem o trazem. */
-export const ehDente = (nome: string) => /^(dente|tooth|diente|dent)(\s+\d+)?$/i.test(nome.trim())
+/** Dente de uma raiz: incisivos, caninos e pre-molares (nos de leite, ate o canino). O tipo da
+ *  estrutura nao fica guardado, e lesao e canal tambem trazem o numero do dente: vale o nome
+ *  que o sistema sugere, nos 4 idiomas. Molar fica de fora: e largo, e a regra o cortava. */
+export function denteDeUmaRaiz(nome: string): boolean {
+  const [, quadrante, dente] = /^(?:dente|tooth|diente|dent)\s+([1-8])([1-8])$/i.exec(nome.trim()) ?? []
+  return !!dente && Number(dente) <= (Number(quadrante) > 4 ? 3 : 5)
+}
 export interface Regiao3d {
   caixa: Caixa3d
   /** 1 = dentro da estrutura */
@@ -45,29 +49,34 @@ const FOLGAS_MM = [8, 4, 2]
 export const MAX_VOXELS = 12_000_000
 
 type Mm = [number, number, number]
+type Trecho = [Mm, Mm]
 const emMm = (p: Omit<Ponto3d, 'dentro'>, e: Mm): Mm => [p.coluna * e[0], p.linha * e[1], p.corte * e[2]]
 const distancia = (a: Mm, b: Mm) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 const deDentro = (pontos: Ponto3d[], e: Mm) => pontos.filter((p) => p.dentro).map((p) => emMm(p, e))
 
-/** Ate onde um dente vai, a partir da linha que liga os pontos de dentro (RDX-136). A
- *  segunda conta usa a distancia entre os pontos, e nao o mm do arquivo: no exame em que
- *  a semente vazou, o arquivo dizia pixel de 1 mm, e 7 mm seriam so 7 pixels. */
+/** Ate onde um dente de uma raiz vai, a partir da linha que liga os pontos de dentro (RDX-136) */
 const ALCANCE_MM = 7
 const ALCANCE_DO_COMPRIMENTO = 0.35
-/** pontos de dentro mais juntos que isto nao dizem o tamanho do dente: fica a conta sem a regra */
+/** pontos de dentro mais juntos que isto nao dizem o tamanho do dente: a regra nao vale */
 const COMPRIMENTO_MINIMO_MM = 10
-/** null = a regra do tamanho nao vale para estes pontos */
+
+/** a linha entre os dois pontos de dentro mais distantes */
+function maiorLinha(pontos: Mm[]): { a: Mm; b: Mm; comprimento: number } {
+  let r = { a: pontos[0], b: pontos[0], comprimento: 0 }
+  for (const a of pontos) for (const b of pontos) if (distancia(a, b) > r.comprimento) r = { a, b, comprimento: distancia(a, b) }
+  return r
+}
+/** null = os pontos nao dizem o tamanho do dente */
 function alcanceDoDente(pontos: Ponto3d[], espacamento: Mm): number | null {
-  const d = deDentro(pontos, espacamento)
-  const comprimento = Math.max(0, ...d.flatMap((a) => d.map((b) => distancia(a, b))))
+  const { comprimento } = maiorLinha(deDentro(pontos, espacamento))
   return comprimento < COMPRIMENTO_MINIMO_MM ? null : Math.max(ALCANCE_MM, ALCANCE_DO_COMPRIMENTO * comprimento)
 }
 
-/** Os trechos retos que ligam os pontos de dentro, cada um ao mais perto (raizes separadas viram ramos). */
-function ligarPontos(pontos: Ponto3d[], espacamento: Mm): [Mm, Mm][] {
+/** Os trechos retos que ligam os pontos de dentro, cada um ao mais perto. */
+function ligarPontos(pontos: Ponto3d[], espacamento: Mm): Trecho[] {
   const [primeiro, ...faltam] = deDentro(pontos, espacamento)
   const ligados = [primeiro]
-  const trechos: [Mm, Mm][] = []
+  const trechos: Trecho[] = []
   while (faltam.length > 0) {
     let melhor = { mm: Infinity, de: primeiro, i: 0 }
     for (const de of ligados) faltam.forEach((p, i) => { const mm = distancia(de, p); if (mm < melhor.mm) melhor = { mm, de, i } })
@@ -79,7 +88,7 @@ function ligarPontos(pontos: Ponto3d[], espacamento: Mm): [Mm, Mm][] {
 }
 
 /** Quao longe o ponto esta da linha, e se e alem da ponta dela (e nao ao lado). */
-function longeDaLinha(p: Mm, trechos: [Mm, Mm][]): { mm2: number; naPonta: boolean } {
+function longeDaLinha(p: Mm, trechos: Trecho[]): { mm2: number; naPonta: boolean } {
   let r = { mm2: Infinity, naPonta: false }
   for (const [a, b] of trechos) {
     const [vx, vy, vz, wx, wy, wz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2], p[0] - a[0], p[1] - a[1], p[2] - a[2]]
@@ -94,8 +103,8 @@ function longeDaLinha(p: Mm, trechos: [Mm, Mm][]): { mm2: number; naPonta: boole
 }
 
 /** O pedaco do exame em que a conta e feita. null = pontos espalhados demais. */
-export function caixaDosPontos(pontos: Ponto3d[], exame: Tamanho3d, espacamento: Mm, dente = false): Caixa3d | null {
-  const alcance = dente ? alcanceDoDente(pontos, espacamento) : null
+export function caixaDosPontos(pontos: Ponto3d[], exame: Tamanho3d, espacamento: Mm, umaRaiz = false): Caixa3d | null {
+  const alcance = umaRaiz ? alcanceDoDente(pontos, espacamento) : null
   const doDente = alcance ? [Math.max(FOLGAS_MM[0], alcance + Math.max(...espacamento))] : []
   for (const folgaMm of [...doDente, ...FOLGAS_MM]) {
     const c = caixaComFolga(folgaMm, pontos, exame, espacamento)
@@ -152,46 +161,82 @@ const CUSTO_MAXIMO = 2000
 /** a distancia entre dois voxels vizinhos, na menor direcao */
 const PASSO = 4
 
-/** Osso de tom parecido com a raiz quase nao tem borda, e quem chega primeiro leva: poucos
- *  pontos de fora perdiam para os de dentro (RDX-136). Num dente, o que esta fora do
- *  alcance ja comeca como "fora", quando o tom e parecido com o dos pontos de dentro.
- *  Borda e esmalte ficam de fora desta regra: por eles o "fora" entrava na coroa. */
+/**
+ * QUANDO A CONTA VAZA PARA O OSSO (RDX-136). Osso de tom parecido com a raiz quase nao tem
+ * borda, e quem chega primeiro leva: poucos pontos de fora perdiam para os de dentro. Num
+ * dente de uma raiz, se a conta foi longe demais, ela e refeita com pontos de fora postos
+ * no osso alem do alcance. Se nao foi, nada muda.
+ */
+const PARTE_LONGE = 0.05
+/** so vale como fora o tom parecido com o dos pontos de dentro, longe de qualquer borda:
+ *  pela borda e pelo esmalte, o "fora" entrava na coroa */
 const TOM_PARECIDO = 30
 const LONGE_DA_BORDA = 3
+/** a coroa e mais larga que a raiz: dali em diante, medindo da ponta da raiz, a regra nao age */
+const ATE_A_COROA = 0.65
+const TOM_DO_ESMALTE = 40
 
-function foraDoAlcance(tons: Uint8Array, { caixa: c, espacamento: e, pontos }: Pedido3d, trechos: [Mm, Mm][]): number[] {
-  const alcance = alcanceDoDente(pontos, e)
+/** Os voxels de osso em que por "fora"; vazio = nao vazou, ou nao da para saber. */
+function osso(tons: Uint8Array, mascara: Uint8Array, voxels: number, { caixa: c, espacamento, pontos }: Pedido3d): number[] {
+  const alcance = alcanceDoDente(pontos, espacamento)
   if (!alcance) return []
-  const parecido = new Uint8Array(256)
   const saltos = [1, c.colunas, c.colunas * c.linhas]
-  for (const p of pontos) {
-    if (!p.dentro) continue
-    const tom = tons[p.coluna - c.coluna + saltos[1] * (p.linha - c.linha) + saltos[2] * (p.corte - c.corte)]
-    parecido.fill(1, Math.max(0, tom - TOM_PARECIDO), Math.min(256, tom + TOM_PARECIDO + 1))
+  const lugar = (i: number) => ({ coluna: c.coluna + (i % c.colunas), linha: c.linha + (Math.floor(i / c.colunas) % c.linhas), corte: c.corte + Math.floor(i / saltos[2]) })
+  // O mm do arquivo pode estar errado, ate num eixo so (sem tamanho de pixel, vale 1 mm). Na
+  // tomografia de feixe conico o voxel e igual nos tres: longe e o que passa nas duas contas
+  const medidas = ([[espacamento, alcance], [[1, 1, 1], ALCANCE_DO_COMPRIMENTO * maiorLinha(deDentro(pontos, [1, 1, 1])).comprimento]] as [Mm, number][])
+    .map(([e, limite]) => ({ e, limite2: limite ** 2, trechos: ligarPontos(pontos, e) }))
+  const longe = (i: number) => { const p = lugar(i); return medidas.every(({ e, limite2, trechos }) => longeDaLinha(emMm(p, e), trechos).mm2 > limite2) }
+  let passou = 0
+  for (let i = 0; i < mascara.length; i++) if (mascara[i] && longe(i)) passou++
+  if (passou < voxels * PARTE_LONGE) return []
+
+  // de que lado esta a coroa: na ponta com mais esmalte em volta
+  let { a: raiz, b: coroa, comprimento } = maiorLinha(deDentro(pontos, espacamento))
+  const tomDentro = pontos.filter((p) => p.dentro).map((p) => tons[p.coluna - c.coluna + saltos[1] * (p.linha - c.linha) + saltos[2] * (p.corte - c.corte)])
+  const claro = Math.min(...tomDentro) + TOM_DO_ESMALTE
+  let [naRaiz, naCoroa] = [0, 0]
+  for (let i = 0; i < tons.length; i++) {
+    if (tons[i] < claro) continue
+    const p = emMm(lugar(i), espacamento)
+    const [r, k] = [distancia(p, raiz), distancia(p, coroa)]
+    if (r < alcance && r < k) naRaiz++
+    else if (k < alcance) naCoroa++
   }
+  if (Math.max(naRaiz, naCoroa) < 2 * Math.min(naRaiz, naCoroa)) return []
+  if (naRaiz > naCoroa) [raiz, coroa] = [coroa, raiz]
+  const antesDaCoroa = (i: number) => emMm(lugar(i), espacamento).reduce((s, v, eixo) => s + (v - raiz[eixo]) * (coroa[eixo] - raiz[eixo]), 0) < ATE_A_COROA * comprimento ** 2
+
+  const parecido = new Uint8Array(256)
+  for (const tom of tomDentro) parecido.fill(1, Math.max(0, tom - TOM_PARECIDO), Math.min(256, tom + TOM_PARECIDO + 1))
   const total = [c.colunas, c.linhas, c.cortes]
-  const semBorda = (i: number, lugar: number[]) => {
-    for (let k = 1; k <= LONGE_DA_BORDA; k++) for (let eixo = 0; eixo < 3; eixo++) {
-      if (lugar[eixo] >= k && !parecido[tons[i - k * saltos[eixo]]]) return false
-      if (lugar[eixo] + k < total[eixo] && !parecido[tons[i + k * saltos[eixo]]]) return false
+  const semBorda = (i: number) => {
+    for (let eixo = 0; eixo < 3; eixo++) {
+      const onde = Math.floor(i / saltos[eixo]) % total[eixo]
+      for (let k = 1; k <= LONGE_DA_BORDA; k++) {
+        if (onde >= k && !parecido[tons[i - k * saltos[eixo]]]) return false
+        if (onde + k < total[eixo] && !parecido[tons[i + k * saltos[eixo]]]) return false
+      }
     }
     return true
   }
-  const longe: number[] = []
-  for (let i = 0, z = 0; z < c.cortes; z++) for (let y = 0; y < c.linhas; y++) for (let x = 0; x < c.colunas; x++, i++) {
-    if (!parecido[tons[i]] || !semBorda(i, [x, y, z])) continue
-    if (longeDaLinha([(x + c.coluna) * e[0], (y + c.linha) * e[1], (z + c.corte) * e[2]], trechos).mm2 > alcance ** 2) longe.push(i)
-  }
-  return longe
+  const fora: number[] = []
+  for (let i = 0; i < tons.length; i++) if (parecido[tons[i]] && semBorda(i) && antesDaCoroa(i) && longe(i)) fora.push(i)
+  return fora
 }
 
 /** Cresce a estrutura entre os pontos de dentro e os de fora. */
 export function crescer3d(pedido: Pedido3d): Regiao3d {
-  const { valores, caixa, exame, espacamento, pontos } = pedido
+  const tons = paraTons(alisar(pedido.valores, pedido.caixa))
+  const regiao = crescer(tons, pedido)
+  const fora = pedido.umaRaiz ? osso(tons, regiao.mascara, regiao.voxels, pedido) : []
+  return fora.length > 0 ? crescer(tons, pedido, fora) : regiao
+}
+
+function crescer(tons: Uint8Array, { caixa, exame, espacamento, pontos }: Pedido3d, foraDoDente: number[] = []): Regiao3d {
   const trechos = ligarPontos(pontos, espacamento)
   const { colunas: nx, linhas: ny, cortes: nz } = caixa
   const n = nx * ny * nz
-  const tons = paraTons(alisar(valores, caixa))
   const custo = Int32Array.from({ length: 256 }, (_, d) => Math.min(CUSTO_MAXIMO, Math.round(d ** PESO)))
 
   // vizinhos: os 26 em volta
@@ -231,7 +276,7 @@ export function crescer3d(pedido: Pedido3d): Regiao3d {
     naFila--
   }
 
-  for (const i of pedido.dente ? foraDoAlcance(tons, pedido, trechos) : []) {
+  for (const i of foraDoDente) {
     total[i] = 0
     lado[i] = FORA
     por(i)

@@ -1417,9 +1417,10 @@ describe('nos quadros da Estação', () => {
     })
 
     // RDX-136: a conta fica em segundo plano; aqui ela devolve o aviso que se quer ver
-    it.each([['dente', true, 'vazou', /^A prévia se espalhou para os lados/], ['lesao', false, 'cortada', /pode estar cortada/], ['osso', false, null, null]] as const)('estrutura do tipo %s: a conta sabe se é dente (%s), e o aviso certo aparece (%s)', async (tipo, dente, aviso, texto) => {
+    it.each([['dente', '45', true, 'vazou', /^A prévia se espalhou para os lados/], ['dente', '46', false, null, null], ['lesao', '45', false, 'cortada', /pode estar cortada/]] as const)('%s %s: a conta sabe se é dente de uma raiz (%s), e o aviso certo aparece (%s)', async (tipo, numero, umaRaiz, aviso, texto) => {
       await montarQuadros([], {}, { volume: true })
       fireEvent.change(screen.getByRole('combobox', { name: 'Tipo de estrutura' }), { target: { value: tipo } })
+      fireEvent.change(screen.getByRole('combobox', { name: 'Dente (FDI)' }), { target: { value: numero } })
       criar()
       clicarEm(/^Sementes/)
       tracar('axial', [[30, 20]])
@@ -1433,7 +1434,7 @@ describe('nos quadros da Estação', () => {
       })
       clicarEm('Crescer em 3D')
       const previaAberta = await screen.findByRole('group', { name: 'Prévia da estrutura em 3D' })
-      expect(pedido!.dente).toBe(dente)
+      expect(pedido!.umaRaiz).toBe(umaRaiz)
       expect(within(previaAberta).queryByRole('note')?.textContent ?? '').toMatch(texto ?? /^$/)
     })
 

@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { caixaDosPontos, crescer3d, ehDente, lugarNoPlano, noPlano, voxelDoPlano, type Ponto3d, type Regiao3d, type Tamanho3d } from '../../../../frontend/src/lib/sementes3d'
+import { caixaDosPontos, crescer3d, denteDeUmaRaiz, lugarNoPlano, noPlano, voxelDoPlano, type Ponto3d, type Regiao3d, type Tamanho3d } from '../../../../frontend/src/lib/sementes3d'
 import { arcada, DENTES, EXAME, MM, pontosDoDente, pontosDoRelatorio } from './apoio-arcada-sintetica'
 
 const recortar = <T extends Float32Array | Uint8Array>(de: T, para: T, c: { coluna: number; linha: number; corte: number } & Tamanho3d): T => {
@@ -13,11 +13,11 @@ const recortar = <T extends Float32Array | Uint8Array>(de: T, para: T, c: { colu
   }
   return para
 }
-function dice(exame: ReturnType<typeof arcada>, dente: number, pontos: Ponto3d[], { eDente = true, mm = MM } = {}) {
-  const espacamento: [number, number, number] = [mm, mm, mm]
-  const caixa = caixaDosPontos(pontos, EXAME, espacamento, eDente)!
+function dice(exame: ReturnType<typeof arcada>, dente: number, pontos: Ponto3d[], { umaRaiz = true, mm = [MM, MM, MM] }: { umaRaiz?: boolean; mm?: [number, number, number] } = {}) {
+  const espacamento = mm
+  const caixa = caixaDosPontos(pontos, EXAME, espacamento, umaRaiz)!
   const n = caixa.colunas * caixa.linhas * caixa.cortes
-  const r = crescer3d({ valores: recortar(exame.valores, new Float32Array(n), caixa), caixa, exame: EXAME, espacamento, pontos, dente: eDente })
+  const r = crescer3d({ valores: recortar(exame.valores, new Float32Array(n), caixa), caixa, exame: EXAME, espacamento, pontos, umaRaiz })
   const certo = recortar(exame.dente, new Uint8Array(n), caixa)
   // o dente inteiro, e nao so o que coube na caixa
   const total = exame.dente.reduce((s, v) => s + (v === dente + 1 ? 1 : 0), 0)
@@ -26,11 +26,11 @@ function dice(exame: ReturnType<typeof arcada>, dente: number, pontos: Ponto3d[]
 }
 
 describe('semente em 3D na arcada sintética', () => {
-  it.each([[100, true], [200, true], [100, false], [200, false]])('cada um dos 4 dentes, encostados nos vizinhos, com grão de %i (estrutura é dente: %s): Dice de 0,90 ou mais', (grao, eDente) => {
+  it.each([[100, true], [200, true], [100, false], [200, false]])('cada um dos 4 dentes, encostados nos vizinhos, com grão de %i (dente de uma raiz: %s): Dice de 0,90 ou mais', (grao, umaRaiz) => {
     const exame = arcada(grao)
     for (let d = 0; d < DENTES.length; d++) {
-      const { dice: valor, r } = dice(exame, d, pontosDoDente(d), { eDente })
-      expect(valor, `dente ${d + 1}`).toBeGreaterThanOrEqual(0.93)
+      const { dice: valor, r } = dice(exame, d, pontosDoDente(d), { umaRaiz })
+      expect(valor, `dente ${d + 1}`).toBeGreaterThanOrEqual(0.96)
       expect(r.aviso, `dente ${d + 1}`).toBeNull()
     }
   })
@@ -77,23 +77,35 @@ describe('semente em 3D na arcada sintética', () => {
 describe('raiz e osso de tons parecidos', () => {
   const [exame, comGrao] = [arcada(100, { ossoParecido: true }), arcada(200, { ossoParecido: true })]
 
-  // o arquivo do exame em que vazou dizia pixel de 1 mm: a conta nao pode depender dele
-  it.each([[MM, pontosDoDente], [MM, pontosDoRelatorio], [1, pontosDoDente], [1, pontosDoRelatorio]])('pixel de %d mm no arquivo: a pintura fica no dente, sem aviso', (mm, marcar) => {
+  // Sem calibracao, o mm do arquivo pode estar errado, por igual ou so no plano: sem
+  // tamanho de pixel vale 1 mm, e a distancia entre cortes vem certa
+  const ESCALAS: [string, [number, number, number]][] = [['certa', [MM, MM, MM]], ['1 mm em tudo', [1, 1, 1]], ['1 mm só no plano', [1, 1, MM]]]
+  it.each(ESCALAS.flatMap(([nome, mm]) => [[nome, 'do teste', mm, pontosDoDente], [nome, 'do relatório', mm, pontosDoRelatorio]] as const))('escala do arquivo %s, pontos %s: a pintura fica no dente', (_e, _p, mm, marcar) => {
     for (const e of [exame, comGrao]) for (let d = 0; d < DENTES.length; d++) {
-      const { dice: valor, r } = dice(e, d, marcar(d), { mm })
-      expect(valor, `dente ${d + 1}`).toBeGreaterThanOrEqual(0.86) // era de 0,44 a 0,85
-      expect(r.aviso).toBeNull()
+      const { dice: valor, r } = dice(e, d, marcar(d), { mm: [...mm] })
+      expect(valor, `dente ${d + 1}`).toBeGreaterThanOrEqual(mm[0] === MM ? 0.87 : 0.75) // com a escala certa, era de 0,44 a 0,69
+      if (mm[0] === MM) expect(r.aviso).toBeNull()
     }
   })
 
-  it('estrutura que não é dente, sem tamanho conhecido, ainda vaza: o aviso fala em vazamento, e não em corte', () => {
-    const { dice: valor, r } = dice(exame, 1, pontosDoRelatorio(1), { eDente: false })
+  it('onde a conta não vaza, a regra não muda nem um ponto', () => {
+    const comum = arcada(100)
+    const [com, sem] = [true, false].map((umaRaiz) => {
+      const caixa = caixaDosPontos(pontosDoRelatorio(1), EXAME, [MM, MM, MM])!
+      return crescer3d({ valores: recortar(comum.valores, new Float32Array(caixa.colunas * caixa.linhas * caixa.cortes), caixa), caixa, exame: EXAME, espacamento: [MM, MM, MM], pontos: pontosDoRelatorio(1), umaRaiz })
+    })
+    expect(com.voxels).toBe(sem.voxels)
+    expect(com.mascara.every((v, i) => v === sem.mascara[i])).toBe(true)
+  })
+
+  it('molar ou outra estrutura, sem a regra, ainda vaza: o aviso fala em vazamento, e não em corte', () => {
+    const { dice: valor, r } = dice(exame, 1, pontosDoRelatorio(1), { umaRaiz: false })
     expect(valor).toBeLessThan(0.7)
     expect(r.aviso).toBe('vazou')
   })
 
   it('pontos só na raiz: a coroa fica de fora pela ponta, e o aviso fala em corte', () => {
-    const { r } = dice(arcada(100), 1, pontosDoDente(1).filter((p) => !p.dentro || p.corte < 45).filter((p) => p.dentro || p.corte < 40), { eDente: false })
+    const { r } = dice(arcada(100), 1, pontosDoDente(1).filter((p) => !p.dentro || p.corte < 45).filter((p) => p.dentro || p.corte < 40), { umaRaiz: false })
     expect(r.aviso).toBe('cortada')
   })
 
@@ -101,17 +113,18 @@ describe('raiz e osso de tons parecidos', () => {
     const caixa = { coluna: 0, linha: 0, corte: 0, colunas: 41, linhas: 41, cortes: 41 }
     const pontos: Ponto3d[] = [{ coluna: 20, linha: 20, corte: 20, dentro: true }, { coluna: 0, linha: 20, corte: 20, dentro: false }]
     const pedido = { valores: new Float32Array(41 ** 3), caixa, exame: caixa, espacamento: [1, 1, 1] as [number, number, number], pontos }
-    expect(crescer3d({ ...pedido, dente: true }).voxels).toBe(crescer3d(pedido).voxels)
+    expect(crescer3d({ ...pedido, umaRaiz: true }).voxels).toBe(crescer3d(pedido).voxels)
   })
 
-  it('a regra do tamanho vale só para dente, pelo nome sugerido em cada idioma', () => {
-    expect(['Dente', 'Dente 45', 'Tooth 45', 'Diente 11', 'Dent 36'].every(ehDente)).toBe(true)
-    expect(['Lesão 45', 'Canal radicular 45', 'Osso', 'Dentes inferiores', 'Dentina'].some(ehDente)).toBe(false)
+  it('a regra vale só para dente de uma raiz, pelo nome sugerido em cada idioma', () => {
+    // molar e largo: um ponto num lado so fazia a regra cortar o outro (revisao do PR 724)
+    expect(['Dente 45', 'Dente 11', 'dente 53', 'Tooth 33', 'Diente 25', 'Dent 84'].map(denteDeUmaRaiz)).toEqual([true, true, true, true, true, false])
+    expect(['Dente', 'Dente 46', 'Dente 18', 'Lesão 45', 'Canal radicular 45', 'Osso', 'Dentina 45', 'Dente 451'].some(denteDeUmaRaiz)).toBe(false)
     // o nome sugerido e o do arquivo de textos: se mudar la, muda aqui
     for (const idioma of ['pt', 'en', 'es', 'fr']) {
       const { dente, ...outros } = JSON.parse(readFileSync(path.resolve(__dirname, `../../../../frontend/messages/${idioma}.json`), 'utf8')).Segmentacao.tipos as Record<string, string>
-      expect(ehDente(`${dente} 45`), idioma).toBe(true)
-      expect(Object.values(outros).some((n) => ehDente(`${n} 45`)), idioma).toBe(false)
+      expect(denteDeUmaRaiz(`${dente} 45`), idioma).toBe(true)
+      expect(Object.values(outros).some((n) => denteDeUmaRaiz(`${n} 45`)), idioma).toBe(false)
     }
   })
 
