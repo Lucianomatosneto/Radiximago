@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 728,
+    "sha": "e07f5633376d706592b15dbf9ac4d4c93a2cc950",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 728)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "A imagem antiga nao estica: provado por foto na bancada (com object-fit: fill a esfera mede 63 x 46). Mas o que o PR e o README de workstation afirmam, que as marcas somem ate o desenho novo, nao acontece ao mudar a janela nos layouts 3 (tres planos) e 4 (um quadro).",
+      "arquitetura": "Muda so Cena.redimensionar(), globals.css, testes e README, sem dependencia nova. A leitura de _resizeVTKViewports esta certa: com desenho agendado, o motor anota sWidth/sHeight e sai sem _resize nem camera.",
+      "seguranca": "So tela: nenhuma rota, permissao, dado ou segredo no diff. Testes com exame sintetico.",
+      "desempenho": "A espera pergunta por quadro 120 vezes e depois a cada 250 ms; com o cine tocando terminou em 2,7 s. Com a placa perdida a consulta segue a cada 250 ms ate recarregar ou fechar, custo pequeno.",
+      "qualidade": "pararAjuste limpa relogio, quadro e atributo, inclusive ao fechar (lido em desmontar e coberto no Vitest). Falha: o caminho sem espera, em cena.ts, pede motor.resize sem marcar data-ajustando.",
+      "testes": "O da espera falha com o cena.ts da base; o da foto falha sem o CSS e tambem so sem o object-fit. Nenhum cobre a marcacao com o motor real: o da bancada poe data-ajustando a mao, por isso nao pega a falha encontrada.",
+      "regressoes": "tsc sem erro; Vitest 2792 de 2792; bancada de estacao, layouts, nova-tela, segmentar-nos-quadros e pintura-continua: 20 de 21. A falha (segmentar-nos-quadros.spec.ts:155) e intermitente e ja existe na base (1 em 8). Com redimensionar() desligado, os 4 testes de layouts.spec falham: a mudanca em medir() nao esconde quadro sem ajuste."
+    },
+    "achados": [
+      "IMPORTANTE (motivo da reprovacao): cena.ts, redimensionar(). Com o motor parado, o ajuste e pedido sem marcar(true). Medido na bancada, mudando a janela nos layouts 3 e 4: imagem antiga no quadro novo com as linhas visiveis (opacity 1) por 63 a 124 ms. Mudando so o quadro axial por CSS, com o 3D visivel: 1,0 a 1,7 s. Nos layouts 1 e 2 funciona porque o quadro 3D ja tem desenho agendado quando o ajuste roda. Correcao experimentada: marcar(true) antes do requestAnimationFrame que desmarca; o tempo visivel caiu a 0 ms nos layouts 3 e 4 e os 75 testes de estacao-cena passaram. Falta um teste que mude o tamanho com o motor real e confira data-ajustando.",
+      "MENOR: com a placa de video perdida, os quadros ficam em needsRender, data-ajustando nao sai e as marcas somem ate Recarregar imagem, mesmo se o contexto voltar. O aviso com o botao aparece, e recarregar normaliza (testado). Sugestao: parar o ajuste em aoPerder.",
+      "MENOR: nao ha conferencia depois do pedido. Se um quadro perder o estado needsRender com o desenho ainda agendado (setVolumes grava PRE_RENDER), o motor ainda pode descartar. So lido no codigo, nao reproduzido.",
+      "FORA DO PR: segmentar-nos-quadros.spec.ts:155 falha as vezes tambem na base (closest('main') nulo)."
+    ],
+    "quando": "2026-12-25T16:42:55+00:00"
+  }
+]
