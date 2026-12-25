@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 729,
+    "sha": "782540f9d8cd02e4f8c3f9ef0f03dc8da8858a5c",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 729)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "calcular_obliqua (reconstrucao/router.py:853) e _origem_paciente (segmentacoes_router.py:278) voltam a ler g.escala.fator. Em exame sintetico com origem (-12, 7, -31,5) mm, calibrado para o dobro e para a metade, a serie por angulacao e a origem do 3D sairam iguais as de um arquivo ja gravado na escala final. So isso mudou.",
+      "arquitetura": "Usa o campo Escala que o PR 727 criou e tira o getattr com valor padrao, que escondia o erro. Busca em backend/ por fator, getattr(g e hasattr(g: nenhum outro leitor do campo antigo.",
+      "seguranca": "Duas leituras de um numero ja calculado; nenhuma rota, permissao, dado pessoal ou etapa de anonimizacao mudou.",
+      "desempenho": "Nenhuma consulta, leitura de corte ou copia de memoria a mais.",
+      "qualidade": "Acesso direto ao campo: se ele mudar de nome de novo, da erro em vez de ignorar a calibracao em silencio.",
+      "testes": "Com o codigo da base, os 2 testes novos falham (achado em [16, 23, 20], esperado [4, 30, 20]; origem [-12, 7, 0], esperada [-24, 14, 0]). Desfazendo uma correcao por vez, falha so o teste dela.",
+      "regressoes": "Ensaio proprio comparou exame calibrado com arquivo ja na escala final: geometria, volume, planos, serie angulada reta e a 45 graus, panoramica, recorte, subtracao, extracao e 3D, com pixel, sem pixel calibrado e sem pixel sem calibrar: iguais. A conta da Estacao (aplicarCalibracao) deu a mesma origem do servidor nos mesmos casos. Medidas guardadas ficam em posicao da imagem, por leitura do codigo. Na tela sobrou uma regressao do PR 727, no visualizador 2D (ver achados)."
+    },
+    "achados": [
+      "MEDIA, regressao do PR 727, fora deste PR: acertarReguas (frontend/src/lib/estacao/motor2d.ts:95) ainda multiplica o ponto inteiro da regua pela razao dos pixels, mas aplicarCalibracao deixou de multiplicar a posicao quando o arquivo nao traz tamanho de pixel. No visualizador 2D, em imagem sem tamanho de pixel e com posicao diferente de zero, a regua feita antes de calibrar sai do lugar ao calibrar na mesma pagina (ensaio simulado: do pixel 30,20 para 78,-8; antes do 727 ficava em 30,20). O comprimento nao muda. Criar tarefa.",
+      "ATENCAO: o ramo producao204 contem o PR 727 e nao esta correcao. Nao publicar a 204 como esta.",
+      "BAIXA, ja existia: com pixel nao quadrado, a Estacao calcula o fator pelo 1o valor de PixelSpacing (entre linhas) e o servidor pelo 2o (entre colunas). Com 0,3 / 0,4 e calibracao 0,4, a Estacao usa 1,333 e o servidor 1.",
+      "BAIXA, limite do 727 ja documentado: sem tamanho de pixel e sem calibrar, a serie angulada e gravada com o pixel provisorio no arquivo e aparece em mm, com a marca nao calibrado."
+    ],
+    "quando": "2026-12-25T17:50:17+00:00"
+  }
+]
