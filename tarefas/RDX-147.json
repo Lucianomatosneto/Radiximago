@@ -1,0 +1,27 @@
+{
+  "id": "RDX-147",
+  "titulo": "Ao rolar, a barra de ferramentas cobre a barra do topo",
+  "descricao": "Achado da revisao do PR 726, anterior a ele. Em Minhas imagens, ao rolar a pagina, a barra de ferramentas presa (sticky top-0 z-40) cobre parte da barra do topo, inclusive Ajuda e o menu do usuario. Pelo codigo, Compartilhadas comigo e a Pesquisa com resultados usam a mesma regra.",
+  "prioridade": "P3",
+  "categoria": "interface",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "ao rolar, a barra de ferramentas para embaixo da barra do topo nas tres telas, em computador, tablet e celular; teste em navegador de verdade"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-25T14:41:33+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
