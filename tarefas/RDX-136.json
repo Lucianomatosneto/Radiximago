@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "bloqueada",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "exame sintetico novo, com raiz e osso de tons de cinza parecidos, reproduz o vazamento antes da correcao; depois, a pintura fica no dente, com a coincidencia com o gabarito (Dice) medida e registrada",
@@ -15,13 +15,13 @@
   ],
   "responsavel": "Rodada Radix 2026-12-25 06h",
   "reservada_em": null,
-  "tentativas": 1,
+  "tentativas": 0,
   "autorizacao": null,
   "pr": 724,
   "evidencias": [
     "PR 724 integrado: revisao aprovada em 9eeef7ec na 3a versao, 7 verificacoes verdes; raiz e osso parecidos, em exame sintetico: Dice de 0,54-0,58 para 0,90-0,91"
   ],
-  "proxima_acao": "depois da publicacao, Luciano repete a semente no dente 45 e informa a distancia entre cortes do exame",
+  "proxima_acao": "Retomar: em exame real, a correcao do PR 724 nao conteve o vazamento no dente de uma raiz. Pistas do teste de 25/12: o vazamento vai pelo osso cortical; o exame aparece com voxel de 1 mm nao calibrado (se a conta usa distancias em mm, conferir o efeito); a previa cresceu de 87 para 106 cortes e ficou 5 vezes mais lenta. Os testes nao usam imagem de producao: reproduzir em exame sintetico com cortical clara como a raiz. So declarar resolvido depois de novo teste do Luciano no dente 45.",
   "historico": [
     {
       "quando": "2026-12-24T23:12:15+00:00",
@@ -67,6 +67,11 @@
       "quando": "2026-12-25T13:38:45+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "bloqueada: Integrado, nao publicado. O criterio de resolvido depende do teste do Luciano no dente 45 (3 dentro e 6 fora, cortes 40, 60 e 75)"
+    },
+    {
+      "quando": "2026-12-25T19:56:30+00:00",
+      "quem": "Acompanhamento com o Luciano 25/12",
+      "o_que": "planejada: Teste do Luciano de 25/12, 16h19 a 16h51 (Claude in Chrome), v205 (4701550f), que ja tem o PR 724: FALHOU no dente 45. Conta de teste de curador, exame 2411 (400 cortes). A tela mostra voxel de 1,00 x 1,00 x 1,00 mm (nao calibrado); a distancia entre cortes nao aparece separada. A estrutura Dente 45 antiga foi apagada antes (87 cortes, 32 a 118). Pontos no axial: 3 Dentro (cortes 40, 75 e 110) e 6 Fora (no 110, um em cada dente vizinho e dois no fundo; no 40, dois no osso). Crescer em 3D: previa em 5,07 s, em 106 cortes (em 24/12, na v199: 0,94 s e 87 cortes). Onde errou: corte 28, tinta na casca externa do osso (em 24/12 nao havia tinta ali); corte 40, a raiz e uma faixa longa da casca externa do osso, ate a linha media; corte 60, a raiz e a casca externa do osso ao lado; corte 75, a raiz e o osso dos dois lados; corte 95, cobriu o dente, mas passou da borda para fora e em direcao ao 44; corte 110, coroa certa, com uma parte sem tinta. O vazamento segue o osso cortical (a casca, clara como a raiz), e nao o osso esponjoso; na figura do molar, enviada pelo Luciano, isso se ve nos cortes 40 e 60. Aviso mostrado, certo para o caso: 'A previa se espalhou para os lados ate o limite da area calculada. Confira nos tres planos: se ela entrou no osso ou em um vizinho, marque pontos fora ali; se esta certa, marque um ponto dentro perto da borda. Depois, cresca de novo.' Molar (Dente 46; Dentro nos cortes 50, 75 e 110; 6 Fora): previa em 2,87 s, em 87 cortes; vazou para a casca do osso nos cortes 40, 60 e 75, com sobras pequenas no 95 e no 110, como previsto. Nao testado: Corrigir e Crescer de novo com mais pontos Fora; os planos sagital e coronal. Os dentes foram contados a partir da linha media, no lado D; o Luciano ainda vai conferir pelas fotos. Nada ficou gravado (Cancelar)."
     }
   ]
 }
