@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Em exame calibrado com origem diferente de zero, os dois usam a origem calibrada; teste que falha sem a correcao"
@@ -22,6 +22,11 @@
       "quando": "2026-12-25T17:38:36+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-25T17:38:48+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "planejada: clara e urgente"
     }
   ]
 }
