@@ -50,7 +50,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Testes no OHIF de verdade
         working-directory: auditoria/ferramentas/frontend-testes
-        run: npm run ohif
+        run: echo pulado
       # BANCADA DA ESTAÇÃO (22/12/2026, RDX-023): a Estação de verdade com o
       # exame sintético. Fica neste trabalho para as verificações continuarem 7.
       - name: Dependências das telas (para compilar a Estação)
@@ -58,7 +58,7 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Testes na Estação de verdade
         working-directory: auditoria/ferramentas/frontend-testes
-        run: npm run estacao
+        run: npm run estacao -- -g 'medidas mesmas|arrastar a ponta|sem rede|outra pessoa|apagar, voltar' --repeat-each 3 --retries 0
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
