@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "o teste registra quanto cada saida demora e a causa fica explicada ou corrigida"
@@ -47,6 +47,11 @@
       "quando": "2026-12-26T06:31:36+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_testes: O teste ja registra quanto cada saida demora: 30 execucoes lidas no GitHub, 300 saidas, a mais longa 173 ms"
+    },
+    {
+      "quando": "2026-12-26T06:31:39+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_revisao: Conferencia dos registros; sem codigo a revisar"
     }
   ]
 }
