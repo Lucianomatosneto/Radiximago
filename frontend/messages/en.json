@@ -3070,6 +3070,7 @@
       "resumo": "Preview of “{nome}” on {n, plural, one {# slice} other {# slices}}. Check it in all three planes. Nothing has been saved yet.",
       "corrigindo": "Mark points where the preview is wrong (inside or outside) and click Grow again.",
       "cortada": "The structure reached the edge of the computed area and may be cut off. Mark an inside point near its tip and grow again.",
+      "tirou": "To avoid painting bone, part of the preview was removed, and some of the tooth may be missing. Check the crown and the root in the three planes: where something is missing, mark an inside point and grow again.",
       "vazou": "The preview spread sideways up to the edge of the calculated area. Check the three planes: if it entered the bone or a neighbour, mark outside points there; if it is right, mark an inside point near the border. Then grow again.",
       "aceitar": "Accept",
       "corrigir": "Correct",

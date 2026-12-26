@@ -98,6 +98,55 @@ describe('raiz e osso de tons parecidos', () => {
     }
   }, 120_000)
 
+  // Teste do Luciano de 25/12: a tinta seguiu a casca do osso (cortical), fina e clara como a
+  // raiz. A regra nao reconhecia de que lado estava a coroa, porque a casca tambem e clara, e
+  // nao contava como osso o que e fino
+  it('raiz encostada na casca do osso, clara como ela: a pintura não segue a casca', () => {
+    for (const grao of [100, 200]) {
+      const casca = arcada(grao, { casca: true })
+      const semRegra = dice(casca, 1, pontosDoRelatorio(1), { umaRaiz: false })
+      expect(semRegra.dice, 'o exame precisa mostrar o vazamento').toBeLessThan(0.7)
+      for (const mm of [MM, 1]) for (const d of [0, 1, 2, 3]) {
+        const { dice: valor, coroa, r } = dice(casca, d, pontosDoRelatorio(d), { mm: [mm, mm, mm] })
+        expect(valor, `grão ${grao}, voxel de ${mm} mm, dente ${d + 1}`).toBeGreaterThanOrEqual(0.88) // era de 0,62 a 0,94
+        expect(coroa, `coroa do dente ${d + 1}`).toBeGreaterThanOrEqual(0.945)
+        // com o mm errado, um pouco de tinta ainda encosta no limite num dos casos: o aviso pede para conferir
+        if (mm === MM) expect(r.aviso).toBeNull()
+      }
+    }
+  }, 120_000)
+
+  // Revisao do PR 733: sem o esmalte, as duas pontas do dente tem tom parecido. A regra deixava
+  // de agir, e o vazamento voltava
+  it('dente gasto, sem esmalte: a pintura ainda é contida, e a tela pede para conferir a coroa', () => {
+    const casos = [
+      { arco: arcada(100, { ossoParecido: true, gasto: 1 }), dente: 1 }, // era 0,58
+      { arco: arcada(100, { ossoParecido: true, gasto: 3 }), dente: 3 }, // era 0,56
+      { arco: arcada(100, { casca: true, gasto: 3 }), dente: 3 }, // era 0,62
+      { arco: arcada(100, { casca: true, gasto: 0, pontaClara: true }), dente: 0 },
+    ]
+    for (const { arco, dente } of casos) {
+      const semRegra = dice(arco, dente, pontosDoRelatorio(dente), { umaRaiz: false })
+      expect(semRegra.dice, 'o exame precisa mostrar o vazamento').toBeLessThan(0.7)
+      const { dice: valor, coroa, r } = dice(arco, dente, pontosDoRelatorio(dente))
+      expect(valor, `dente ${dente + 1}`).toBeGreaterThanOrEqual(0.88)
+      expect(coroa, `coroa do dente ${dente + 1}`).toBeGreaterThanOrEqual(0.9)
+      expect(r.aviso).toBe('tirou')
+    }
+  }, 120_000)
+
+  // Nada claro em nenhuma das pontas: a contagem dava 0 a 0, e a regra parava de agir
+  it('nenhum dente com esmalte: a pintura ainda é contida, marque-se da raiz para a coroa ou ao contrário', () => {
+    const arco = arcada(100, { casca: true, gasto: 'todos' })
+    for (const dente of [0, 1, 2, 3]) for (const ordem of ['coroa primeiro', 'raiz primeiro']) {
+      const pontos = ordem === 'raiz primeiro' ? pontosDoDente(dente).reverse() : pontosDoDente(dente)
+      const { dice: valor, coroa, r } = dice(arco, dente, pontos)
+      expect(valor, `dente ${dente + 1}, ${ordem}`).toBeGreaterThanOrEqual(0.78) // era de 0,60 a 0,67
+      expect(coroa, `coroa do dente ${dente + 1}, ${ordem}`).toBeGreaterThanOrEqual(0.9)
+      expect(r.aviso).toBe('tirou')
+    }
+  }, 120_000)
+
   it('onde a conta não vaza, a regra não muda nem um ponto', () => {
     const comum = arcada(100)
     const [com, sem] = [true, false].map((umaRaiz) => {

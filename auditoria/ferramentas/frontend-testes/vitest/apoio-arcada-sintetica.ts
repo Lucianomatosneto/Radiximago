@@ -11,6 +11,11 @@ const COMUM = { ar: -1000, mole: 50, osso: 550, cortical: 1200, ligamento: 150, 
 /** RDX-136: raiz e osso de tons parecidos, como no exame em que a semente vazou. Osso
  *  esponjoso com manchas (trabeculas) e ligamento quase apagado, que some em trechos. */
 const PARECIDO = { ...COMUM, osso: 1350, cortical: 1700, ligamento: 1000 }
+/** RDX-136, teste de 25/12: a raiz encostada na casca externa do osso (cortical), clara como
+ *  ela, com o ligamento quase apagado entre as duas. O osso de dentro e bem mais escuro. */
+const CASCA = { ...COMUM, osso: 600, cortical: 1650, ligamento: 1150 }
+/** de onde ate onde vai a casca da frente, em mm a partir do meio do dente */
+const [CASCA_DE, CASCA_ATE] = [2.4, 4.8]
 /** o meio de cada dente, em mm; coroas de 7 mm de largura, encostadas */
 export const DENTES = [7.5, 14.5, 21.5, 28.5]
 const MEIO_Y = 9
@@ -38,8 +43,9 @@ function sorteio(semente: number) {
   return () => Math.sqrt(-2 * Math.log(um())) * Math.cos(2 * Math.PI * um())
 }
 
-export function arcada(grao = 100, { ossoParecido = false } = {}) {
-  const TOM = ossoParecido ? PARECIDO : COMUM
+/** `gasto`: este dente (0 a 3), ou todos, sem esmalte. `pontaClara`: osso denso em volta da ponta das raizes */
+export function arcada(grao = 100, { ossoParecido = false, casca = false, gasto = -1, pontaClara = false }: { ossoParecido?: boolean; casca?: boolean; gasto?: number | 'todos'; pontaClara?: boolean } = {}) {
+  const TOM = casca ? CASCA : ossoParecido ? PARECIDO : COMUM
   const { colunas: nx, linhas: ny, cortes: nz } = EXAME
   const v = new Float32Array(nx * ny * nz)
   const dente = new Uint8Array(v.length) // 0 = nenhum; 1 a 4
@@ -48,6 +54,9 @@ export function arcada(grao = 100, { ossoParecido = false } = {}) {
     const longe = Math.abs(y - MEIO_Y)
     let tom = z > CRISTA + 1 || longe > 7.5 ? TOM.ar : longe > 6 ? TOM.mole : z > CRISTA ? TOM.mole : longe > 5 ? TOM.cortical : TOM.osso
     if (z <= CRISTA && z > CRISTA - 0.6 && longe <= 6) tom = TOM.cortical
+    // a casca e grossa na frente, segue por todos os dentes e fecha embaixo
+    if (casca && z <= CRISTA && ((MEIO_Y - y > CASCA_DE && MEIO_Y - y <= CASCA_ATE) || (z < 1.8 && longe <= 5))) tom = TOM.cortical
+    else if (casca && MEIO_Y - y > CASCA_ATE && z <= CRISTA && longe <= 6) tom = TOM.mole
     let [melhor, qual] = [Infinity, 0]
     for (let d = 0; d < 4; d++) {
       const e = noDente(d, x, y, z)
@@ -57,9 +66,10 @@ export function arcada(grao = 100, { ossoParecido = false } = {}) {
       dente[p] = qual
       const doEixo = Math.hypot(x - DENTES[qual - 1], y - MEIO_Y)
       const polpa = z > APICE + 1 && z < COLO + 2 && doEixo < (z > COLO - 1 ? 0.9 : 0.4)
-      tom = polpa ? TOM.polpa : z > COLO && (melhor > -1.2 || z > TOPO - 1.5) ? TOM.esmalte : TOM.dentina
+      tom = polpa ? TOM.polpa : z > COLO && gasto !== 'todos' && qual !== gasto + 1 && (melhor > -1.2 || z > TOPO - 1.5) ? TOM.esmalte : TOM.dentina
     } else if (melhor <= MM && z <= CRISTA) tom = TOM.ligamento
-    if (ossoParecido && (tom === TOM.osso || tom === TOM.ligamento)) tom += 250 * Math.sin(x * 2.1 + z * 0.7) * Math.sin(y * 2.3 - x * 0.5) * Math.sin(z * 1.9 + y * 0.6)
+    if (pontaClara && melhor > 0 && z <= CRISTA && DENTES.some((d) => Math.hypot(x - d, y - MEIO_Y, z - APICE) < 3)) tom = 2400
+    if ((ossoParecido || casca) && (tom === TOM.osso || tom === TOM.ligamento)) tom += 250 * Math.sin(x * 2.1 + z * 0.7) * Math.sin(y * 2.3 - x * 0.5) * Math.sin(z * 1.9 + y * 0.6)
     v[p] = tom
   }
   // o tomografo borra a borda (1-2-1 em cada direcao) e poe grao

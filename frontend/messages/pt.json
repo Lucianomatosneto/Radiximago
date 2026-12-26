@@ -3070,6 +3070,7 @@
       "resumo": "Prévia de “{nome}” em {n, plural, one {# corte} other {# cortes}}. Confira nos três planos. Nada foi gravado ainda.",
       "corrigindo": "Marque pontos onde a prévia errou (dentro ou fora) e clique em Crescer de novo.",
       "cortada": "A estrutura chegou ao limite da área calculada e pode estar cortada. Marque um ponto dentro perto da ponta e cresça de novo.",
+      "tirou": "Para não pintar o osso, parte da prévia foi retirada, e pode faltar dente. Confira a coroa e a raiz nos três planos: onde faltar, marque um ponto dentro e cresça de novo.",
       "vazou": "A prévia se espalhou para os lados até o limite da área calculada. Confira nos três planos: se ela entrou no osso ou em um vizinho, marque pontos fora ali; se está certa, marque um ponto dentro perto da borda. Depois, cresça de novo.",
       "aceitar": "Aceitar",
       "corrigir": "Corrigir",
