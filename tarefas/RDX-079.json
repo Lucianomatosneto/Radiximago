@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "contraste minimo WCAG AA nos dois temas, com teste"
@@ -22,6 +22,11 @@
       "quando": "2026-12-23T14:37:44+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-26T04:30:04+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "planejada: Clara, nivel 1, com criterio; mesmo assunto da 126"
     }
   ]
 }
