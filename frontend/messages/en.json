@@ -3069,7 +3069,9 @@
       "previa": "Preview of the 3D structure",
       "resumo": "Preview of “{nome}” on {n, plural, one {# slice} other {# slices}}. Check it in all three planes. Nothing has been saved yet.",
       "corrigindo": "Mark points where the preview is wrong (inside or outside) and click Grow again.",
-      "noLimite": "The structure reached the edge of the computed area and may be cut off. Mark an inside point near its tip and grow again.",
+      "cortada": "The structure reached the edge of the computed area and may be cut off. Mark an inside point near its tip and grow again.",
+      "tirou": "To avoid painting bone, part of the preview was removed, and some of the tooth may be missing. Check the crown and the root in the three planes: where something is missing, mark an inside point and grow again.",
+      "vazou": "The preview spread sideways up to the edge of the calculated area. Check the three planes: if it entered the bone or a neighbour, mark outside points there; if it is right, mark an inside point near the border. Then grow again.",
       "aceitar": "Accept",
       "corrigir": "Correct",
       "faltaFora": "Mark at least one OUTSIDE (red) point. Without it, the structure has nowhere to stop.",
@@ -3130,6 +3132,31 @@
       "cancelar": "Cancel",
       "tracoACaminho": "A stroke is still being saved. Wait a moment and rename again.",
       "aguarde": "Renaming the structure. Please wait a moment."
+    },
+    "carregandoLista": "Loading this exam’s structures…",
+    "continuar": "Continue \"{nome}\"",
+    "jaExiste": "\"{nome}\" already exists in this exam{total, plural, =0 {, not painted yet} one {, painted in 1 slice} other {, painted in # slices}}. What you paint is added to it.",
+    "naoCarregou": "This exam’s structures did not load. Close painting and open it again before creating one.",
+    "apagarCorte": "Delete from this slice only",
+    "confirmarApagarCorte": "Delete from slice?",
+    "inteira": {
+      "apagar": "Delete {nome} from all slices",
+      "pergunta": "Delete \"{nome}\" from the exam? {total, plural, =0 {It has no painting yet.} one {The painting is removed from the only slice it is in.} other {The painting is removed from # slices, in all three planes.}}{total, plural, =0 {} other { You can recover it for up to 30 days, in \"Deleted structures\".}}",
+      "confirmar": "{total, plural, =0 {Delete} one {Delete 1 slice} other {Delete # slices}}",
+      "cancelar": "Cancel",
+      "apagou": "{total, plural, =0 {\"{nome}\" deleted.} one {\"{nome}\" deleted from 1 slice.} other {\"{nome}\" deleted from # slices.}}",
+      "recuperou": "\"{nome}\" recovered in {total, plural, one {1 slice} other {# slices}}.",
+      "aguarde": "Please wait: the structure is being deleted or recovered in all slices."
+    },
+    "apagadas": {
+      "abrir": "Deleted structures",
+      "fechar": "Close deleted structures",
+      "carregando": "Loading…",
+      "nenhuma": "No deleted structure to recover.",
+      "detalhe": "{total, plural, one {1 slice} other {# slices}}, kept until {ate, date, short}",
+      "recuperar": "Recover",
+      "recuperarDica": "Recover {nome}: {total, plural, one {1 slice} other {# slices}}",
+      "limite": "The last 10 deleted in this exam stay here, for up to 30 days."
     }
   },
   "BuscaTermos": {
@@ -4255,6 +4282,7 @@
     "erroCarregar": "Could not load the institution's details."
   },
   "Estacao": {
+    "medidaSemEscala": "no scale: calibrate the exam",
     "titulo": "Workstation · CT",
     "voltar": "Back",
     "carregando": "Loading…",
@@ -4767,6 +4795,7 @@
       "texto": "Slices {primeiro} to {ultimo} ({cortes} in total) will be saved to Exam folder. You can then generate the PDF sheet there.",
       "botao": "Save to Exam folder",
       "precisaAxial": "Mark Start and End on the Axial frame to crop the original slices.",
+      "outroPlano": "The crop copies the original slices of the exam, and this view shows different ones: the plane is rotated, or the exam was acquired in another direction. Click \"Reset angles\" and mark again. If this message returns, generate a series.",
       "salvo": "{cortes, plural, one {1 slice saved} other {# slices saved}} to Exam folder. Generate the PDF sheet there.",
       "erro": "Could not save the slice range."
     },
@@ -5233,9 +5262,9 @@
       "fecharVersoes": "Close previous versions",
       "versoesErro": "The versions could not be loaded. Try again.",
       "versoesNenhuma": "There is no previous version yet.",
-      "versao": "{quando, date, short}, {quando, time, short} · {n, plural, one {1 measurement} other {# measurements}}",
+      "versao": "{quando, date, short}, {quando, time, medium} · {n, plural, one {1 measurement} other {# measurements}}",
       "usar": "Use this one",
-      "usarDica": "Go back to the measurements of {quando, date, short}, {quando, time, short}"
+      "usarDica": "Go back to the measurements of {quando, date, short}, {quando, time, medium}"
     }
   },
   "Enviar": {

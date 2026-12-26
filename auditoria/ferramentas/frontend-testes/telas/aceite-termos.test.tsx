@@ -35,6 +35,7 @@ describe('PR 3a: "Não aceito" sem conexão', () => {
       montarTela(<AceiteTermosUso termos={TERMOS} onAceito={vi.fn()} />)
       await usuario.click(screen.getByRole('button', { name: /Não aceito/ }))
       await waitFor(() => expect(servidor.pedidos.map((p) => p.caminho)).toContain('/termos/recusar'))
+      await waitFor(() => expect(servidor.pedidos.map((p) => p.caminho)).toContain('/limpar-cache.txt')) // RDX-143
       await new Promise((r) => setTimeout(r, 30))
       expect(soltos).toEqual([])
     } finally {

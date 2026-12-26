@@ -195,16 +195,17 @@ html[data-fundo] [class*="rounded"][class*="border"][class*=" bg-"][class*="/30"
 /* 5. Tema claro: varios textos coloridos foram desenhados so para o tema
       escuro (ex.: "text-amber-200" num aviso) e ficavam apagados sobre
       fundo claro. Aqui eles ganham o tom escuro equivalente (contraste
-      adequado para leitura). Nao vale nas telas sempre escuras. */
-html.light[data-fundo]:not([data-fundo-escuro]) :is(.text-red-200,.text-red-300,.text-red-400){color:#b91c1c}
-html.light[data-fundo]:not([data-fundo-escuro]) :is(.text-emerald-300,.text-emerald-400){color:#047857}
-html.light[data-fundo]:not([data-fundo-escuro]) :is(.text-amber-200,.text-amber-300,.text-amber-400){color:#92400e}
-html.light[data-fundo]:not([data-fundo-escuro]) :is(.text-purple-200,.text-purple-300){color:#7e22ce}
-html.light[data-fundo]:not([data-fundo-escuro]) :is(.text-teal-100,.text-teal-200,.text-teal-300){color:#0f766e}
-html.light[data-fundo]:not([data-fundo-escuro]) :is(.text-sky-200,.text-sky-300){color:#0369a1}
-html.light[data-fundo]:not([data-fundo-escuro]) [class*="text-teal-100/"]{color:rgb(15 118 110 / .85)}
-html.light[data-fundo]:not([data-fundo-escuro]) .text-orange-300{color:#c2410c}
-html.light[data-fundo]:not([data-fundo-escuro]) :is(.text-blue-300,.text-blue-400){color:#1d4ed8}
+      adequado para leitura). Nao vale nas telas sempre escuras, nem na Estacao, na
+      Pintura e em Imagens selecionadas (RDX-079). */
+html.light[data-fundo]:not([data-fundo-escuro]) :is(.text-red-200,.text-red-300,.text-red-400):not(.tela-estacao *){color:#b91c1c}
+html.light[data-fundo]:not([data-fundo-escuro]) :is(.text-emerald-300,.text-emerald-400):not(.tela-estacao *){color:#047857}
+html.light[data-fundo]:not([data-fundo-escuro]) :is(.text-amber-200,.text-amber-300,.text-amber-400):not(.tela-estacao *){color:#92400e}
+html.light[data-fundo]:not([data-fundo-escuro]) :is(.text-purple-200,.text-purple-300):not(.tela-estacao *){color:#7e22ce}
+html.light[data-fundo]:not([data-fundo-escuro]) :is(.text-teal-100,.text-teal-200,.text-teal-300):not(.tela-estacao *){color:#0f766e}
+html.light[data-fundo]:not([data-fundo-escuro]) :is(.text-sky-200,.text-sky-300):not(.tela-estacao *){color:#0369a1}
+html.light[data-fundo]:not([data-fundo-escuro]) [class*="text-teal-100/"]:not(.tela-estacao *){color:rgb(15 118 110 / .85)}
+html.light[data-fundo]:not([data-fundo-escuro]) .text-orange-300:not(.tela-estacao *){color:#c2410c}
+html.light[data-fundo]:not([data-fundo-escuro]) :is(.text-blue-300,.text-blue-400):not(.tela-estacao *){color:#1d4ed8}
 
 /* 6. MODO ESCURO CONFORTAVEL (pedido de 2026-10: "ajustar o brilho para
       cansar menos a vista"). No escuro, o que cansa nao e o fundo, e sim o

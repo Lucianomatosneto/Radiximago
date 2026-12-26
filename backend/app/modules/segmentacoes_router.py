@@ -28,9 +28,9 @@ from datetime import datetime
 from typing import Annotated, Literal, Optional
 
 import numpy as np
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from pydantic import BaseModel, Field, field_validator, model_validator
-from sqlalchemy import func, text
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -39,7 +39,7 @@ from app.modules.auth import PERFIS_CURADORIA, PERFIS_CURADORIA_ESCRITA, obter_u
 from app.modules.compartilhamentos import CompartilhamentoImagem
 from app.modules.curation.common import _registrar_auditoria
 from app.modules.curations import Curation, DENTES_PERMANENTES, StatusCuradoria
-from app.modules.planos import PLANO_PAGO, PLANO_WORKSTATION, exigir_plano_minimo
+from app.modules.planos import PLANO_WORKSTATION, exigir_plano_minimo
 from app.modules.segmentacoes import (
     MAX_CARACTERES_MASCARA,
     MAX_CORTES_PINTADOS_POR_FICHA,
@@ -51,6 +51,7 @@ from app.modules.segmentacoes import (
     sanitizar_mascara,
 )
 from app.modules.segmentacoes_pessoais import SegmentacaoPessoal, minhas_neste_exame
+from app.modules.segmentacoes_apagadas import NaoCabe, NomeEmUso, apagar_estrutura, listar_apagadas, recuperar_estrutura, renomear_estrutura
 from app.modules.segmentacoes_versoes import guardar_versao, listar_versoes
 from app.modules.orthanc_references import OrthancReference
 from app.modules.segmentacao3d import (
@@ -277,7 +278,7 @@ def _origem_paciente(g) -> list[float] | None:
         return None
     if orient != [1.0, 0.0, 0.0, 0.0, 1.0, 0.0]:
         return None
-    fator = float(getattr(g, "fator", 1.0))
+    fator = g.escala.fator
     return [ipp[0] * fator, ipp[1] * fator, float(g.z_inicial)]  # z_inicial ja calibrado (BUG-02)
 
 
@@ -366,7 +367,7 @@ def _aviso_lacunas(fatias, grade, interpolar: bool) -> str | None:
     )
 
 
-def _linhas_pintura(db: Session, ficha: Curation, alvo: str, usuario: User, pessoal: bool):
+def _linhas_pintura(db: Session, ficha: Curation, alvo: str, usuario: User, pessoal: bool, travar: bool = False):
     """As pinturas (cortes) da estrutura `alvo` na camada escolhida:
     - pessoal=False: camada OFICIAL (curadoria), o que todos veem;
     - pessoal=True: a camada PESSOAL do próprio usuário (uso próprio).
@@ -374,7 +375,8 @@ def _linhas_pintura(db: Session, ficha: Curation, alvo: str, usuario: User, pess
     modelo = SegmentacaoPessoal if pessoal else SegmentacaoCuradoria
     da_camada = minhas_neste_exame(ficha, usuario.id) if pessoal else SegmentacaoCuradoria.curation_id == ficha.id
     q = db.query(modelo).filter(da_camada, modelo.plano.isnot(None), func.lower(func.trim(modelo.nome)) == alvo)
-    return q.order_by(modelo.id).all()
+    q = q.order_by(modelo.id)
+    return (q.with_for_update() if travar else q).all()  # travar: ver _segmentacao
 
 
 @router.get("/ficha/{curation_id}/estrutura3d")
@@ -511,7 +513,7 @@ def faixa_da_estrutura(
         raise HTTPException(status_code=404, detail="Ficha não encontrada.")
     if not pedido.pessoal:
         _exigir_pintor(usuario, ficha)
-    linhas = _linhas_pintura(db, ficha, pedido.nome.strip().lower(), usuario, pedido.pessoal)
+    linhas = _linhas_pintura(db, ficha, pedido.nome.strip().lower(), usuario, pedido.pessoal, travar=True)
     if not linhas:
         raise HTTPException(status_code=404, detail="Estrutura não encontrada nesta tomografia.")
     ids = [s.id for s in linhas]
@@ -525,7 +527,7 @@ def faixa_da_estrutura(
             f"Estrutura '{linhas[0].nome}': faixa de densidade "
             f"{'removida' if pedido.sem_limiar else f'de {faixa[0]} a {faixa[1]}'} em {len(mudaram)} corte(s).",
         )
-        db.commit()
+    db.commit()  # tambem sem mudanca: solta os cortes antes da conta do volume, que demora
     modelo = SegmentacaoPessoal if pedido.pessoal else SegmentacaoCuradoria
     itens = [
         {"id": ident, "atualizado_em": quando.isoformat() if quando else None}
@@ -542,7 +544,6 @@ def faixa_da_estrutura(
 class NomeDaEstrutura(BaseModel):
     nome: Nome
     novo_nome: Nome
-    pessoal: bool = False
 
     @field_validator("novo_nome")
     @classmethod
@@ -552,49 +553,31 @@ class NomeDaEstrutura(BaseModel):
         return v.strip()
 
 
-# filas do PostgreSQL (a do login e 8301): na area pessoal, a mesma do lote de varios
-# cortes, que e por pessoa; na ficha, uma por ficha
-_FILA_DA_PESSOA, _FILA_DO_NOME = 8302, 8303
+def trocar_nome(db: Session, usuario: User, ficha: Curation, pedido: NomeDaEstrutura, pessoal: bool) -> dict:
+    """A parte comum das duas areas: a rota ja conferiu quem pode."""
+    try:
+        feito = renomear_estrutura(db, ficha, usuario.id if pessoal else None, pedido.nome, pedido.novo_nome)
+    except NomeEmUso as erro:
+        raise HTTPException(status_code=409, detail="Já existe uma estrutura com esse nome neste exame. Escolha outro.") from erro
+    if feito is None:
+        raise HTTPException(status_code=404, detail="Esta estrutura não existe mais neste exame.")
+    antigo, cortes = feito
+    _registrar_auditoria(
+        db, usuario.id, "segmentacao_pessoal_alterada" if pessoal else "segmentacao_alterada", ficha.id, "sucesso",
+        f"Estrutura '{antigo}' passou a se chamar '{pedido.novo_nome}' em {cortes} corte(s).",
+    )
+    db.commit()
+    return {"nome": pedido.novo_nome, "cortes": cortes}
 
 
 @router.put("/ficha/{curation_id}/estrutura-nome")
 def nome_da_estrutura(
-    curation_id: int,
-    pedido: NomeDaEstrutura,
-    usuario: User = Depends(obter_usuario_atual),
-    db: Session = Depends(get_db),
+    curation_id: int, pedido: NomeDaEstrutura, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db),
 ):
-    """RDX-086: troca o nome da estrutura em TODOS os cortes da tomografia, ou em nenhum.
-    E o nome que junta os cortes: mudar um so partiria a estrutura em duas. Pelo mesmo
-    motivo, o nome de outra estrutura e recusado: as duas virariam uma, sem volta."""
-    if pedido.pessoal:
-        exigir_plano_minimo(usuario, PLANO_PAGO, "pintura")
+    """RDX-086: troca o nome da estrutura em todos os cortes da tomografia, ou em nenhum."""
     ficha = _ficha(db, curation_id)
-    if not pedido.pessoal:
-        _exigir_pintor(usuario, ficha)
-    elif not _pode_ver(db, usuario, ficha):
-        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
-    # duas trocas ao mesmo tempo para o mesmo nome passariam as duas pela conferencia
-    fila, dono = (_FILA_DA_PESSOA, usuario.id) if pedido.pessoal else (_FILA_DO_NOME, ficha.id)
-    db.execute(text("SELECT pg_advisory_xact_lock(:fila, :dono)"), {"fila": fila, "dono": dono})
-    alvo, novo = pedido.nome.strip().lower(), pedido.novo_nome
-    linhas = _linhas_pintura(db, ficha, alvo, usuario, pedido.pessoal)
-    if not linhas:
-        raise HTTPException(status_code=404, detail="Estrutura não encontrada nesta tomografia.")
-    if novo.lower() != alvo and _linhas_pintura(db, ficha, novo.lower(), usuario, pedido.pessoal):
-        raise HTTPException(status_code=409, detail="Já existe uma estrutura com esse nome neste exame. Escolha outro.")
-    antigo, ids = linhas[0].nome, [s.id for s in linhas]
-    mudaram = [s for s in linhas if s.nome != novo]
-    if mudaram:
-        for s in mudaram:
-            s.nome = novo
-        db.flush()  # as linhas antes da auditoria (RDX-141)
-        _registrar_auditoria(
-            db, usuario.id, "segmentacao_pessoal_alterada" if pedido.pessoal else "segmentacao_alterada", ficha.id, "sucesso",
-            f"Estrutura '{antigo}' passou a se chamar '{novo}' em {len(mudaram)} corte(s).",
-        )
-        db.commit()
-    return {"nome": novo, "ids": ids}
+    _exigir_pintor(usuario, ficha)
+    return trocar_nome(db, usuario, ficha, pedido, pessoal=False)
 
 
 _PLANOS_RESLICE = ("axial", "sagital", "coronal")
@@ -732,6 +715,7 @@ def _derivar_serie_estrutura(db: Session, usuario: User, curation_id: int,
             parametros={
                 "estrutura": nome, "cortes_alterados": r.cortes_alterados,
                 "total_cortes": r.total_cortes, "interpolado": pedido.interpolar, "uso": "ensino_pesquisa",
+                "pixel_origem_mm": g.espacamento[2],
             },
             total_imagens=len(r.instancias), bytes=r.bytes_gravados, instancias_orthanc=r.instancias,
         )
@@ -830,8 +814,11 @@ def conferir_versao(db: Session, s, esperada: Optional[datetime]) -> None:
         raise HTTPException(status_code=409, detail="A pintura mudou desde que esta versão foi guardada.")
 
 
-def _segmentacao(db: Session, segmentacao_id: int) -> SegmentacaoCuradoria:
-    s = db.query(SegmentacaoCuradoria).filter(SegmentacaoCuradoria.id == segmentacao_id).first()
+def _segmentacao(db: Session, segmentacao_id: int, travar: bool = False) -> SegmentacaoCuradoria:
+    """`travar`: quem vai gravar prende a pintura ANTES de escrever na auditoria, que e uma fila so.
+    Na ordem contraria, duas gravacoes ao mesmo tempo esperavam uma pela outra (RDX-141)."""
+    busca = db.query(SegmentacaoCuradoria).filter(SegmentacaoCuradoria.id == segmentacao_id)
+    s = (busca.with_for_update() if travar else busca).first()
     if not s:
         raise HTTPException(status_code=404, detail="Estrutura não encontrada.")
     return s
@@ -844,7 +831,7 @@ def alterar(
     usuario: User = Depends(obter_usuario_atual),
     db: Session = Depends(get_db),
 ):
-    s = _segmentacao(db, segmentacao_id)
+    s = _segmentacao(db, segmentacao_id, travar=True)
     ficha = _ficha(db, s.curation_id)
     _exigir_pintor(usuario, ficha)
     conferir_versao(db, s, dados.versao_esperada)
@@ -887,6 +874,54 @@ def alterar(
     return _saida(s)
 
 
+@router.delete("/ficha/{curation_id}/estrutura")
+def apagar_estrutura_inteira(
+    curation_id: int,
+    nome: str = Query(min_length=1, max_length=60),
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """RDX-156: a estrutura em todos os cortes da tomografia, de uma vez. Fica guardada por 30 dias."""
+    ficha = _ficha(db, curation_id)
+    _exigir_pintor(usuario, ficha)
+    cortes = apagar_estrutura(db, ficha, None, nome)
+    if cortes is None:
+        raise HTTPException(status_code=404, detail="Esta estrutura não existe mais neste exame.")
+    _registrar_auditoria(
+        db, usuario.id, "segmentacao_estrutura_apagada", ficha.id, "sucesso",
+        f"Estrutura '{nome.strip()}' apagada em todos os cortes ({cortes} pintados); da para recuperar por 30 dias.",
+    )
+    db.commit()
+    return {"nome": nome.strip(), "cortes": cortes}
+
+
+@router.get("/ficha/{curation_id}/apagadas")
+def apagadas(curation_id: int, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    ficha = _ficha(db, curation_id)
+    _exigir_pintor(usuario, ficha)
+    return {"itens": listar_apagadas(db, ficha, None)}
+
+
+@router.post("/ficha/{curation_id}/apagadas/{lote}/recuperar")
+def recuperar_apagada(curation_id: int, lote: str = Path(max_length=32), usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    ficha = _ficha(db, curation_id)
+    _exigir_pintor(usuario, ficha)
+    try:
+        feito = recuperar_estrutura(db, ficha, None, lote, MAX_CORTES_PINTADOS_POR_FICHA)
+    except NaoCabe as erro:
+        raise HTTPException(status_code=422, detail=f"Não coube: o limite é de {MAX_CORTES_PINTADOS_POR_FICHA} cortes pintados por tomografia.") from erro
+    except MascaraInvalida as erro:
+        raise HTTPException(status_code=422, detail=str(erro)) from erro
+    if feito is None:
+        raise HTTPException(status_code=404, detail="Esta estrutura não está mais guardada.")
+    nome, cortes = feito
+    _registrar_auditoria(
+        db, usuario.id, "segmentacao_estrutura_recuperada", ficha.id, "sucesso", f"Estrutura '{nome}' recuperada em {cortes} cortes.",
+    )
+    db.commit()
+    return {"nome": nome, "cortes": cortes}
+
+
 @router.get("/{segmentacao_id}/versoes")
 def versoes(segmentacao_id: int, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
     """RDX-035: como esta pintura estava antes. Para voltar, a tela grava o desenho escolhido (PATCH)."""
@@ -897,7 +932,7 @@ def versoes(segmentacao_id: int, usuario: User = Depends(obter_usuario_atual), d
 
 @router.delete("/{segmentacao_id}")
 def apagar(segmentacao_id: int, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
-    s = _segmentacao(db, segmentacao_id)
+    s = _segmentacao(db, segmentacao_id, travar=True)
     ficha = _ficha(db, s.curation_id)
     _exigir_pintor(usuario, ficha)
     _registrar_auditoria(

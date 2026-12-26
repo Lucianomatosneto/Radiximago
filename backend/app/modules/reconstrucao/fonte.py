@@ -9,7 +9,7 @@ import io
 import logging
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 from PIL import Image
@@ -28,6 +28,19 @@ class NaoETomografia(ValueError):
     pass
 
 
+@dataclass(frozen=True)
+class Escala:
+    """A calibracao do curador aplicada a uma serie."""
+
+    # mm calibrados / mm do arquivo: vale para tudo o que o arquivo traz em mm
+    fator: float = 1.0
+    # RDX-057: o arquivo nao diz o tamanho do pixel. A calibracao informa so ele; a
+    # posicao dos cortes ja esta em mm no arquivo e NAO e multiplicada
+    pixel_mm: float | None = None
+    # o curador calibrou, mesmo que com o valor que o arquivo ja trazia (fator 1)
+    calibrada: bool = False
+
+
 @dataclass
 class Geometria:
     ids: list[str]           # instancias, em ordem espacial
@@ -39,8 +52,9 @@ class Geometria:
     # CALIBRACAO (06/12/2026, BUG-02): mm calibrados / mm do arquivo. As
     # posicoes do DICOM (ImagePositionPatient) multiplicadas por este fator
     # ficam na mesma escala de `espacamento` e `z_inicial` (que ja vem
-    # calibrados) - igual a Estacao faz no navegador.
-    fator: float = 1.0
+    # calibrados) - igual a Estacao faz no navegador. Sem tamanho de pixel no arquivo
+    # nem calibracao, `espacamento` usa 1 mm por pixel, e as telas dizem "px" (RDX-057).
+    escala: Escala = field(default_factory=Escala)
     # N1-04 (RDX-064): o curador confirmou a escala desta serie? None = nao se
     # sabe (serie derivada de uma conferida): a tela so marca quando e False.
     # RDX-037: calibrada e ainda nao conferida no 2o objeto = False.
@@ -52,6 +66,8 @@ class Geometria:
 buscar_calibracao: Callable[[str], float | None] | None = None
 # RDX-037: a calibracao desta serie foi conferida em um segundo objeto?
 escala_conferida: Callable[[str], bool] = lambda _uid: False
+# RDX-071: (serie gerada, serie de origem) -> a gerada foi feita na escala que vale agora?
+gerada_na_escala_atual: Callable[[str, str], bool] = lambda _gerada, _origem: True
 
 
 def ler_corte(orthanc_id: str, so_cabecalho: bool = False) -> Dataset:
@@ -59,44 +75,63 @@ def ler_corte(orthanc_id: str, so_cabecalho: bool = False) -> Dataset:
 
 
 def _origem_conferida(ds: Dataset) -> bool:
-    """A serie derivada aponta a de origem (dicom_derivado.py): a escala dela foi conferida?"""
-    origens = getattr(ds, "ReferencedSeriesSequence", None) or []
-    return any(escala_conferida(str(getattr(o, "SeriesInstanceUID", ""))) for o in origens)
+    """A serie derivada aponta a de origem (dicom_derivado.py): a escala dela foi
+    conferida, e e a mesma com que a derivada foi gerada?"""
+    propria = str(getattr(ds, "SeriesInstanceUID", ""))
+    origens = [str(getattr(o, "SeriesInstanceUID", "")) for o in getattr(ds, "ReferencedSeriesSequence", None) or []]
+    return any(escala_conferida(o) and gerada_na_escala_atual(propria, o) for o in origens)
 
 
-def fator_da_calibracao(ds: Dataset) -> float:
-    """mm calibrados / mm do arquivo da serie deste corte (1.0 = sem calibracao).
-    Sem PixelSpacing no arquivo, o motor usa 1 mm: a mesma regra da Estacao
-    (frontend/src/lib/estacao/calibracao.ts)."""
+def pixel_do_arquivo(ds: Dataset) -> tuple[float, float] | None:
+    """(entre linhas, entre colunas) em mm, ou None se o arquivo nao informa."""
+    valores = [float(v) for v in getattr(ds, "PixelSpacing", None) or []]
+    return (valores[0], valores[1]) if len(valores) == 2 and min(valores) > 0 else None
+
+
+def escala_da_serie(ds: Dataset) -> Escala:
+    """A mesma regra da Estacao (frontend/src/lib/estacao/calibracao.ts)."""
     mm = buscar_calibracao(str(getattr(ds, "SeriesInstanceUID", ""))) if buscar_calibracao is not None else None
-    dx = float(ds.PixelSpacing[1]) if getattr(ds, "PixelSpacing", None) else 1.0
-    return mm / dx if mm and dx > 0 else 1.0
+    if not mm:
+        return Escala()
+    pixel = pixel_do_arquivo(ds)
+    return Escala(fator=mm / pixel[1], calibrada=True) if pixel else Escala(pixel_mm=mm, calibrada=True)
 
 
-def gravar_na_escala(ds: Dataset, fator: float) -> None:
+def gravar_na_escala(ds: Dataset, escala: Escala) -> None:
     """Para COPIAS de um corte (RDX-069): a serie nova nao tem registro de
     calibracao, entao a escala calibrada vai no proprio arquivo dela. Os pixels
     e a serie original nao mudam."""
-    if fator == 1.0:
+    if escala.pixel_mm:
+        ds.PixelSpacing = [round(escala.pixel_mm, 6)] * 2
+    elif escala.fator == 1.0:
         return
-    if not getattr(ds, "PixelSpacing", None):
-        ds.PixelSpacing = [1.0, 1.0]
-    for campo in ("PixelSpacing", "ImagePositionPatient"):
-        if getattr(ds, campo, None):
-            setattr(ds, campo, [round(float(v) * fator, 6) for v in getattr(ds, campo)])
-    for campo in ("SliceThickness", "SpacingBetweenSlices"):
-        if getattr(ds, campo, None):
-            setattr(ds, campo, round(float(getattr(ds, campo)) * fator, 6))
+    else:
+        for campo in ("PixelSpacing", "ImagePositionPatient"):
+            if getattr(ds, campo, None):
+                setattr(ds, campo, [round(float(v) * escala.fator, 6) for v in getattr(ds, campo)])
+        for campo in ("SliceThickness", "SpacingBetweenSlices", "SliceLocation"):
+            if getattr(ds, campo, None):
+                setattr(ds, campo, round(float(getattr(ds, campo)) * escala.fator, 6))
     nota = f"Escala calibrada pelo curador: pixel de {float(ds.PixelSpacing[1]):g} mm."
     ds.DerivationDescription = f"{str(getattr(ds, 'DerivationDescription', '') or '')[:1023 - len(nota)]} {nota}".strip()
 
 
+def _conta_para_frente(passo: np.ndarray, orientacao) -> bool:
+    if abs(passo[2]) > 0.05 * float(np.linalg.norm(passo)) or not orientacao:
+        return bool(passo[2] >= 0)
+    linha, coluna = np.array(orientacao, float).reshape(2, 3)
+    return bool(np.dot(np.cross(linha, coluna), passo) >= 0)
+
+
 def de_baixo_para_cima(ids: list[str]) -> tuple[list[str], Dataset, Dataset]:
-    """Os cortes na ordem em que as telas os numeram (corte 1 = z mais baixo) e
-    os cabecalhos do primeiro e do ultimo. O Orthanc pode devolver ao contrario."""
+    """Os cortes na ordem em que as telas os numeram e os cabecalhos do primeiro e
+    do ultimo. Corte 1 = z mais baixo; na serie adquirida em coronal ou sagital, em
+    que a altura quase nao muda, vale a direcao linha x coluna da imagem (RDX-075).
+    A mesma regra da Estacao (contaParaFrente, em cena.ts). O Orthanc pode devolver
+    ao contrario."""
     primeiro, ultimo = ler_corte(ids[0], so_cabecalho=True), ler_corte(ids[-1], so_cabecalho=True)
     z0, z1 = (getattr(c, "ImagePositionPatient", None) for c in (primeiro, ultimo))
-    if z0 and z1 and float(z1[2]) < float(z0[2]):
+    if z0 and z1 and not _conta_para_frente(np.array(z1, float) - np.array(z0, float), getattr(primeiro, "ImageOrientationPatient", None)):
         return ids[::-1], ultimo, primeiro
     return ids, primeiro, ultimo
 
@@ -114,18 +149,16 @@ def geometria(orthanc_id_do_exame: str) -> Geometria:
     dz = (z1 - z0) / (len(ids) - 1)
     if dz <= 0:
         raise NaoETomografia("Os cortes desta tomografia não têm posições diferentes.")
-    dy, dx = (float(v) for v in primeiro.PixelSpacing)
-    fator = 1.0
+    escala = escala_da_serie(primeiro)
+    fator = escala.fator
+    dy, dx = pixel_do_arquivo(primeiro) or (escala.pixel_mm or 1.0,) * 2
     calibrado: bool | None = None
     if buscar_calibracao is not None:
         uid = str(getattr(primeiro, "SeriesInstanceUID", ""))
-        mm_calibrado = buscar_calibracao(uid)
-        if mm_calibrado and dx > 0:
-            fator = mm_calibrado / dx
-        calibrado = escala_conferida(uid) if mm_calibrado else None if _origem_conferida(primeiro) else False
+        calibrado = escala_conferida(uid) if escala.calibrada else None if _origem_conferida(primeiro) else False
     return Geometria(ids=ids, linhas=int(primeiro.Rows), colunas=int(primeiro.Columns),
                      espacamento=(dz * fator, dy * fator, dx * fator), z_inicial=z0 * fator, primeiro=primeiro,
-                     fator=fator, calibrado=calibrado)
+                     escala=escala, calibrado=calibrado)
 
 
 def corte_axial_mip(g: Geometria, altura_mm: float, espessura_mm: float) -> np.ndarray:
@@ -181,7 +214,7 @@ def _ler_cortes(g: Geometria, l0: int, l1: int, c0: int, c1: int, limite_bytes: 
             raise ValueError("Só tomografias com cortes axiais são aceitas (orientação diferente nesta série).")
         if int(ds.Rows) != g.linhas or int(ds.Columns) != g.colunas:
             raise ValueError("Os cortes têm tamanhos diferentes.")
-        if abs(float(ds.ImagePositionPatient[2]) * g.fator - (g.z_inicial + k * dz)) > 0.1 * dz + 1e-6:
+        if abs(float(ds.ImagePositionPatient[2]) * g.escala.fator - (g.z_inicial + k * dz)) > 0.1 * dz + 1e-6:
             raise ValueError("Os cortes têm espaçamento irregular; a reconstrução precisa de cortes igualmente espaçados.")
         slope = float(getattr(ds, "RescaleSlope", 1) or 1)
         intercept = float(getattr(ds, "RescaleIntercept", 0) or 0)

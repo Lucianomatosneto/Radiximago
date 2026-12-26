@@ -15,10 +15,10 @@ import type { Cena, Plano2d } from '../../lib/estacao/cena'
 import { codificar, decodificarOuNulo } from '../../lib/mascaraPng'
 import { ehBorda } from '../../lib/pinturaAlgoritmos'
 import { useComum, type Comum, type EstruturaEscolhida, type Sementes3d } from '../../lib/pinturaNoQuadro'
-import { avisarLoteGravado, segurarSaida, temPinturaACaminho } from '../../lib/pinturaPendente'
+import { avisarLoteGravado, avisarLoteNaoEnviado, segurarSaida, temPinturaACaminho } from '../../lib/pinturaPendente'
 import { chaveDaEstrutura } from '../../lib/segmentacao3d'
 import { desfazerVariosCortes, listarSegmentacoesPessoais, pintarVariosCortes, PRAZO_DO_LOTE_MS, tamanhoDaMascara, type CorteDoLote, type Segmentacao } from '../../lib/segmentacoes'
-import { caixaDosPontos, lugarNoPlano, noPlano, voxelDoPlano, type Ponto3d, type Regiao3d, type Tamanho3d } from '../../lib/sementes3d'
+import { caixaDosPontos, denteDeUmaRaiz, lugarNoPlano, noPlano, voxelDoPlano, type Ponto3d, type Regiao3d, type Tamanho3d } from '../../lib/sementes3d'
 import { crescer3dEmSegundoPlano } from '../../lib/sementesEmSegundoPlano'
 
 /** um ponto marcado a ate tantos cortes daqui aparece apagado, para dar nocao de onde esta */
@@ -86,6 +86,8 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
   const [semDentro, setSemDentro] = useComum(comum, 'semDentro', true)
   const [escolhida] = useComum(comum, 'estrutura', null)
   const [conflitos] = useComum(comum, 'conflitos', [])
+  const [mudandoInteira] = useComum(comum, 'mudandoInteira', false)
+  const [renomeando] = useComum(comum, 'renomeando', null)
   const [ferramenta] = useComum(comum, 'ferramenta', 'pincel')
   const [, setApagada] = useComum(comum, 'apagada', null)
   /** "Desfazer" ficou sem resposta: pode ja ter valido */
@@ -114,14 +116,14 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
     if (!pontos.some((p) => p.dentro)) { setRecado({ texto: t('sementes.faltaDentro'), dica: true }); return }
     if (!pontos.some((p) => !p.dentro)) { setRecado({ texto: t('sementes3d.faltaFora'), dica: true }); return }
     const lido = cena()?.tamanhoDoExame()
-    const caixa = lido && caixaDosPontos(pontos, lido.exame, lido.espacamento)
+    const caixa = lido && caixaDosPontos(pontos, lido.exame, lido.espacamento, denteDeUmaRaiz(escolhida.nome))
     if (lido && !caixa) { setRecado({ texto: t('sementes3d.espalhados'), dica: true }); return }
     const valores = caixa && cena()?.lerCaixa(caixa)
     if (!lido || !caixa || !valores) { setRecado({ texto: t('sementes3d.semExame'), falha: true }); return }
     setRecado(null)
     setFase('calculando')
     const estrutura = escolhida
-    const esta = crescer3dEmSegundoPlano({ valores, caixa, exame: lido.exame, espacamento: lido.espacamento, pontos: pontos.map(({ coluna, linha, corte, dentro }) => ({ coluna, linha, corte, dentro })) })
+    const esta = crescer3dEmSegundoPlano({ valores, caixa, exame: lido.exame, espacamento: lido.espacamento, pontos: pontos.map(({ coluna, linha, corte, dentro }) => ({ coluna, linha, corte, dentro })), umaRaiz: denteDeUmaRaiz(escolhida.nome) })
     conta.current = esta.cancelar
     const regiao = await esta.pronto
     if (conta.current !== esta.cancelar) return
@@ -137,20 +139,26 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
   }
 
   /** o traco que ainda esta a caminho do servidor chega antes; depois, `gravar` */
-  async function comATelaParada(nome: string, gravar: (enviando: () => void) => Promise<void>) {
+  async function comATelaParada(nome: string, gravar: (enviando: () => void) => Promise<void>, desfazendo = false) {
     if (conflitos.length > 0) { setRecado({ texto: t('pendente.escolha') }); return }
+    // gravar agora criaria de novo a estrutura que esta sendo apagada, ou mudando de nome (RDX-086)
+    if (mudandoInteira) { setRecado({ texto: t(renomeando?.salvando ? 'nome.aguarde' : 'inteira.aguarde') }); return }
     setRecado(null)
     setFase('gravando')
     let soltar: (() => void) | undefined
     let enviou = false
+    /** null = o servidor recusou, e tudo ficou como estava */
+    let certo: boolean | null = false
     try {
       for (const ate = Date.now() + ESPERA_DO_TRACO_MS; temPinturaACaminho({ ficha: curationId, camada: 'pessoal' }); await pausa(200)) {
         if (Date.now() > ate) throw new Error(t('sementes3d.tracoACaminho'))
       }
       soltar = segurarSaida()
       await gravar(() => { enviou = true })
+      certo = true
     } catch (e) {
       const duvida = enviou && semCerteza(e)
+      if (desfazendo && !duvida) certo = null // a pintura gravada continua la: o selo nao muda
       setRecado({ texto: duvida ? `${(e as Error).message} ${t('sementes3d.duvida')}` : (e as Error).message, falha: true })
     } finally {
       // Tambem na falha: a resposta pode ter se perdido depois de gravar, e pintar sobre
@@ -158,8 +166,8 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
       // quando a lista nova chegar.
       if (enviou) {
         setApagada({ chave: chaveDaEstrutura(nome) }) // a secao dela nos outros planos tambem mudou
-        avisarLoteGravado()
-      }
+        avisarLoteGravado({ ficha: curationId, camada: 'pessoal' }, certo)
+      } else if (!desfazendo) avisarLoteNaoEnviado({ ficha: curationId, camada: 'pessoal' }) // falhou antes: sem rede, por exemplo
       soltar?.()
       setFase('livre')
     }
@@ -235,7 +243,7 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
     desfezSemResposta.current = false
     setFeito(null)
     setRecado({ texto: t('sementes3d.desfeita', { nome: feito.nome }) })
-  })
+  }, true)
 
   const parado = fase !== 'livre'
   const botao = 'rounded-lg border border-base-border px-2 py-1.5 font-semibold text-ink hover:border-brand-hover disabled:opacity-40'
@@ -267,7 +275,7 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
       {previa && fase !== 'calculando' && (
         <div role="group" aria-label={t('sementes3d.previa')} className="space-y-1.5 rounded-lg border border-amber-500/50 bg-amber-500/10 p-2 text-ink">
           <p aria-live="polite">{corrigindo ? t('sementes3d.corrigindo') : t('sementes3d.resumo', { nome: previa.estrutura.nome, n: previa.cortes })}</p>
-          {previa.regiao.noLimite && <p role="note" className="text-amber-800 dark:text-amber-200">{t('sementes3d.noLimite')}</p>}
+          {previa.regiao.aviso && <p role="note" className="text-amber-800 dark:text-amber-200">{t(`sementes3d.${previa.regiao.aviso}`)}</p>}
           <div className="flex flex-wrap gap-1.5">
             <button type="button" onClick={() => void aceitar()} disabled={parado || corrigindo} className={`${principal} basis-full`}>{t(fase === 'gravando' ? 'salvamento.salvando' : 'sementes3d.aceitar')}</button>
             <button type="button" onClick={() => setCorrigindo(true)} disabled={parado || corrigindo} className={`${botao} flex-1`}>{t('sementes3d.corrigir')}</button>

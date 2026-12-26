@@ -32,6 +32,10 @@ export interface ValoresComuns {
   /** o campo de trocar o nome: usar outro quadro ou passar o corte nao apaga o que foi escrito */
   renomeando: TrocaDeNome | null
   todasTc: Segmentacao[]
+  /** a lista do exame ja chegou uma vez */
+  conhecido: boolean
+  /** a estrutura inteira esta sendo apagada ou recuperada (RDX-156), ou mudando de nome (RDX-086) */
+  mudandoInteira: boolean
   conflitos: (PinturaGuardada & { nome: string })[]
   estrutura: EstruturaEscolhida | null
   /** RDX-042: as sementes crescem no volume inteiro, e nao so no corte */

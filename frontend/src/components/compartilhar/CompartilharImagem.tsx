@@ -207,7 +207,7 @@ export default function CompartilharImagem({
             }}
             title={t('abrir')}
             aria-label={t('abrir')}
-            className="flex h-6 w-6 items-center justify-center rounded-full border border-brand-300/50 text-brand-50 hover:border-brand-hover hover:bg-brand-hover/10"
+            className="flex h-6 w-6 items-center justify-center rounded-full border border-brand-300/50 text-brand-texto hover:border-brand-hover hover:bg-brand-hover/10"
           >
             {/* icone de compartilhar (tres pontos ligados) */}
             <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
@@ -333,7 +333,7 @@ export default function CompartilharImagem({
                   // sem acesso a area de transferencia: o link continua visivel para copiar
                 }
               }}
-              className="shrink-0 rounded-sm border border-brand-300/40 px-1.5 py-0.5 text-[10px] text-brand-50 hover:bg-brand-hover/10"
+              className="shrink-0 rounded-sm border border-brand-300/40 px-1.5 py-0.5 text-[10px] text-brand-texto hover:bg-brand-hover/10"
             >
               {copiado ? t('linkCopiado') : t('copiarLink')}
             </button>

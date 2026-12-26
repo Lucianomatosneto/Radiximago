@@ -82,7 +82,7 @@ test('RDX-098 e RDX-102: nada cobre as letras de orientação, em nenhum layout;
         await page.keyboard.press(layout)
         await page.waitForTimeout(500)
         const cruzam = await page.evaluate(() => Array.from(document.querySelectorAll('[data-plano]')).flatMap((q) => {
-          const caixas = Array.from(q.querySelectorAll('[role="toolbar"], [data-letra], [data-cine], [data-barra-cortes]')).map((e) => ({ e, r: e.getBoundingClientRect() })).filter((c) => c.r.width > 0)
+          const caixas = Array.from(q.querySelectorAll('[role="toolbar"], [data-letra], [data-nome-do-plano], [data-cine], [data-barra-cortes]')).map((e) => ({ e, r: e.getBoundingClientRect() })).filter((c) => c.r.width > 0)
           const nome = (e: Element) => e.getAttribute('data-letra') ?? e.getAttribute('role') ?? e.tagName
           return caixas.flatMap((a, i) => caixas.slice(i + 1).filter((b) => a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom && b.r.top < a.r.bottom)
             .map((b) => `${q.getAttribute('data-plano')}: ${nome(a.e)} x ${nome(b.e)}`))
@@ -95,6 +95,50 @@ test('RDX-098 e RDX-102: nada cobre as letras de orientação, em nenhum layout;
   }
 })
 
+test('RDX-133: a linha de referência não aparece na frente de nenhuma letra', async ({ page }) => {
+  await abrir(page)
+  for (const layout of ['1', '2', '3', '4']) {
+    await page.keyboard.press(layout)
+    await page.waitForTimeout(700)
+    const letras = page.locator('[data-plano]:not([data-plano="tresD"]) [data-letra]:visible')
+    for (let i = 0; i < await letras.count(); i += 1) {
+      const letra = letras.nth(i)
+      const png = (await page.screenshot({ clip: (await letra.boundingBox())! })).toString('base64')
+      // letra branca em fundo escuro: ponto de cor viva e a linha (ou a bolinha dela) passando na frente
+      const coloridos = await page.evaluate(async (b64) => {
+        const img = new Image()
+        img.src = `data:image/png;base64,${b64}`
+        await img.decode()
+        const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d')!
+        c.drawImage(img, 0, 0)
+        const { data } = c.getImageData(0, 0, img.width, img.height)
+        let n = 0
+        for (let k = 0; k < data.length; k += 4) if (Math.max(data[k], data[k + 1], data[k + 2]) - Math.min(data[k], data[k + 1], data[k + 2]) > 110) n += 1
+        return n
+      }, png)
+      expect(coloridos, `layout ${layout}: ${await letra.evaluate((e) => `${e.closest('[data-plano]')!.getAttribute('data-plano')} ${(e as HTMLElement).dataset.letra}`)}`).toBeLessThanOrEqual(2)
+    }
+  }
+})
+
+test('RDX-138: um quadro ampliado, com cada plano no lugar: os outros mostram as letras, sem o texto de informações; e abrir não avisa nada no console', async ({ page }) => {
+  const avisos: string[] = []
+  page.on('console', (m) => { if (/not registered with this toolGroup/.test(m.text())) avisos.push(m.text()) })
+  await abrir(page)
+  for (const p of ['axial', 'sagital', 'coronal'] as const) {
+    await quadro(page, p).getByRole('button', { name: /^Ampliar/ }).click()
+    await page.waitForTimeout(800)
+    await expect(quadro(page, p).getByText(/^\d+\/\d+ · \d+%/)).toHaveCount(1) // no quadro grande, continua
+    for (const outro of (['axial', 'sagital', 'coronal'] as const).filter((q) => q !== p)) {
+      await expect(quadro(page, outro).locator('[data-letra]')).toHaveCount(4)
+      await expect(quadro(page, outro).getByText(/^\d+\/\d+ · \d+%/)).toHaveCount(0)
+    }
+    await foto(page, `rdx-138-${p}`)
+    await quadro(page, p).getByRole('button', { name: 'Voltar ao layout' }).click()
+  }
+  expect(avisos).toEqual([])
+})
+
 test('RDX-040: pintar nos três planos, sem sair dos quadros, com o mesmo corte, zoom e janela', async ({ page }) => {
   const guardadas = await abrirEstacao(page)
   for (const p of ['axial', 'sagital', 'coronal'] as const) await irParaCorte(page, p, CORTE_DA_ESFERA)
@@ -105,6 +149,14 @@ test('RDX-040: pintar nos três planos, sem sair dos quadros, com o mesmo corte,
   await page.locator('[data-modo="segmentar"]').click()
   for (const p of ['axial', 'sagital', 'coronal'] as const) await pronto(page, p, CORTE_DA_ESFERA)
   await expect(page.getByRole('button', { name: 'Voltar ao 3D' })).toHaveCount(0) // nao e outra tela
+  // RDX-138: o convite para escolher a estrutura nao cobre letra nem botao
+  const convite = page.getByText(/^(Crie|Escolha) .*estrutura/).first()
+  await expect(convite).toBeVisible()
+  expect(await convite.evaluate((c) => {
+    const a = c.getBoundingClientRect()
+    return Array.from(c.closest('main')!.querySelectorAll('[role="toolbar"], [data-letra], [data-cine], [data-barra-cortes]')).filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom }).length
+  })).toBe(0)
+  await foto(page, 'rdx-138-convite')
   await page.getByRole('button', { name: /^\+ Criar/ }).click()
   await page.getByRole('slider', { name: /Tamanho do pincel/ }).fill('14')
   expect(guardadas).toHaveLength(0) // nenhuma estrutura vazia vai para o servidor
@@ -308,4 +360,34 @@ test('RDX-042: semente em 3D — pontos em planos diferentes, prévia nos três 
   expect(dice).toBeGreaterThanOrEqual(0.9)
   expect(guardadas.every((s) => s.plano === 'axial')).toBe(true)
   await foto(page, 'rdx-042-aceita')
+})
+
+test('RDX-156: a estrutura que já existe é anunciada; apagar de todos os cortes tira dos três planos, e recuperar traz de volta', async ({ page }) => {
+  const guardadas = await abrirEstacao(page)
+  for (const p of ['axial', 'sagital', 'coronal'] as const) await irParaCorte(page, p, CORTE_DA_ESFERA)
+  await page.locator('[data-modo="segmentar"]').click()
+  for (const p of ['axial', 'sagital', 'coronal'] as const) await pronto(page, p, CORTE_DA_ESFERA)
+  await page.getByRole('button', { name: /^\+ Criar/ }).click()
+  for (const p of ['axial', 'sagital', 'coronal'] as const) await pintarNaEsfera(page, p)
+  await expect.poll(() => guardadas.length).toBe(3)
+  const nome = guardadas[0].nome
+  await expect(page.getByText(`"${nome}" já existe neste exame, pintada em 3 cortes`, { exact: false })).toBeVisible()
+  await expect(page.getByRole('button', { name: `Continuar "${nome}"` })).toBeVisible()
+
+  const folhas = page.locator('[data-camada-pintura] canvas')
+  await expect(folhas.first()).toBeAttached()
+  await page.getByRole('button', { name: `Apagar ${nome} de todos os cortes` }).click()
+  const confirmar = page.getByRole('button', { name: 'Apagar 3 cortes' })
+  await confirmar.scrollIntoViewIfNeeded()
+  await foto(page, 'rdx-156-confirmar')
+  await confirmar.click()
+  await expect(page.getByText(`"${nome}" apagada de 3 cortes.`)).toBeVisible()
+  expect(guardadas).toHaveLength(0)
+  await expect(folhas).toHaveCount(0)
+  const recuperar = page.getByRole('button', { name: `Recuperar ${nome}: 3 cortes` })
+  await recuperar.scrollIntoViewIfNeeded()
+  await foto(page, 'rdx-156-apagada')
+  await recuperar.click()
+  await expect.poll(() => guardadas.length).toBe(3)
+  await expect(folhas).toHaveCount(3)
 })

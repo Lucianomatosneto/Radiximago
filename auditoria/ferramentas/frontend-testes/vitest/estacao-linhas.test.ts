@@ -57,6 +57,16 @@ it('desenha as bolinhas sempre, na cor da linha, so as deste quadro', () => {
   expect(drawPath.mock.calls[0].slice(0, 3)).toEqual(['svg', 'a1', 'radix-giro-0'])
 })
 
+it('RDX-154: na miniatura do quadro ampliado, sem as bolinhas, que cobriam a letra do lado', () => {
+  const { Classe, drawHandles, drawPath } = montar([{ annotationUID: 'a1', data: { viewportId: 'axial', handles: { rotationPoints: [[[1, 2, 0], { id: 'sagital' }]] } } }])
+  const com = (clientWidth: number) => ({ viewport: { ...elemento.viewport, element: { clientWidth } as HTMLDivElement } })
+  expect(new Classe().renderAnnotation(com(114) as never, 'svg')).toBe('desenhado')
+  expect(drawHandles).not.toHaveBeenCalled()
+  expect(drawPath).not.toHaveBeenCalled()
+  new Classe().renderAnnotation(com(280) as never, 'svg')
+  expect(drawHandles).toHaveBeenCalledTimes(1)
+})
+
 it('simbolo de girar: arco em volta do centro e ponta de seta no fim', () => {
   const [arco, ponta] = simboloGiro(100, 50, 4)
   expect(arco).toHaveLength(15)

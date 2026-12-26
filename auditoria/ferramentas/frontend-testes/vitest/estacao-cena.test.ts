@@ -18,7 +18,7 @@ const falso = vi.hoisted(() => {
     IMAGE_VOLUME_MODIFIED: 'IMAGE_VOLUME_MODIFIED', IMAGE_VOLUME_LOADING_COMPLETED: 'IMAGE_VOLUME_LOADING_COMPLETED',
     CAMERA_MODIFIED: 'CAMERA_MODIFIED', VOI_MODIFIED: 'VOI_MODIFIED', VOLUME_NEW_IMAGE: 'VOLUME_NEW_IMAGE', WEBGL_CONTEXT_LOST: 'WEBGL_CONTEXT_LOST',
   }
-  const EA = { ANNOTATION_COMPLETED: 'AC', ANNOTATION_MODIFIED: 'AM', ANNOTATION_REMOVED: 'AR' }
+  const EA = { ANNOTATION_COMPLETED: 'AC', ANNOTATION_MODIFIED: 'AM', ANNOTATION_REMOVED: 'AR', ANNOTATION_ADDED: 'AA' }
   const BM = { COMPOSITE: 'composite', MAXIMUM_INTENSITY_BLEND: 'mip', MINIMUM_INTENSITY_BLEND: 'minip', AVERAGE_INTENSITY_BLEND: 'media' }
   const estado = {
     eventTarget: new EventTarget(),
@@ -160,6 +160,7 @@ const falso = vi.hoisted(() => {
     }
     getViewport(id: string) { return estado.viewports[id] }
     render() { estado.renders += 1 }
+    renderViewports() { estado.renders += 1 }
     resize() { estado.resize += 1; throw new Error('quadro escondido') }
     destroy() { estado.motoresDestruidos += 1 }
   }
@@ -188,7 +189,7 @@ const falso = vi.hoisted(() => {
     endGroupRecording() { const g = historia.grupo; historia.grupo = null; if (g?.length) empilhar({ restoreMemo: (u) => [...g].reverse().forEach((x) => x.restoreMemo(u)) }) },
   }
   const core = {
-    utilities: { HistoryMemo: { DefaultHistoryMemo }, scroll: (v: { corte: number }, o: { delta: number }) => { v.corte += o.delta } },
+    utilities: { HistoryMemo: { DefaultHistoryMemo }, /** a conta do motor para 10 <= v < 100: devolve TEXTO, com uma casa */ roundNumber: (v: number) => v.toFixed(1), scroll: (v: { corte: number }, o: { delta: number }) => { v.corte += o.delta } },
     eventTarget: estado.eventTarget,
     RenderingEngine,
     Enums: {
@@ -196,6 +197,7 @@ const falso = vi.hoisted(() => {
       ViewportType: { ORTHOGRAPHIC: 'orto', VOLUME_3D: '3d' },
       Events: E,
       BlendModes: BM,
+      ViewportStatus: { NEEDS_RENDER: 'needsRender' },
     },
     volumeLoader: {
       createAndCacheVolume: async (id: string, o: unknown) => { estado.criarVolume(id, o); return { load: estado.carregar, direction: estado.direcao } },
@@ -255,13 +257,16 @@ vi.mock('../../../../frontend/src/lib/estacao/motor', () => ({
   tempoDoDesenho: async (_m: object, q: { amostragem: number }) => placa.ms(q.amostragem),
 }))
 vi.mock('../../../../frontend/src/lib/estacao/dados', () => ({
-  carregarSerie: vi.fn(async () => ['wadors:a', 'wadors:b']),
+  carregarSerie: vi.fn(async (_e: string, _s: string, _mm: number | null, aoArquivo?: (mm: number | null) => void) => {
+    aoArquivo?.(falso.estado.escalaFisica ? 0.3 : null) // o tamanho do pixel que o arquivo informa
+    return ['wadors:a', 'wadors:b']
+  }),
 }))
 vi.mock('../../../../frontend/src/lib/estacao/calibracao', () => ({
   buscarEscala: vi.fn(async () => ({ calibracao: null, confirmada: null })),
 }))
 
-import { Cena, cortesInclinados, girar, type Plano } from '../../../../frontend/src/lib/estacao/cena'
+import { Cena, contaParaFrente, cortesInclinados, girar, type Plano } from '../../../../frontend/src/lib/estacao/cena'
 import { carregarSerie } from '../../../../frontend/src/lib/estacao/dados'
 import { buscarEscala } from '../../../../frontend/src/lib/estacao/calibracao'
 
@@ -289,8 +294,8 @@ function elementos(): Record<Plano, HTMLDivElement> {
   }
 }
 
-async function abrirCena() {
-  const ouvintes = { aoQuadro: vi.fn(), aoVolume: vi.fn(), aoMedidas: vi.fn(), aoCursor: vi.fn(), aoPerderImagem: vi.fn(), ao3dDetalhe: vi.fn() }
+async function abrirCena(textos: { textoSemEscala?: string } = {}) {
+  const ouvintes = { ...textos, aoQuadro: vi.fn(), aoVolume: vi.fn(), aoMedidas: vi.fn(), aoCursor: vi.fn(), aoPerderImagem: vi.fn(), ao3dDetalhe: vi.fn() }
   const cena = new Cena(ouvintes)
   const els = elementos()
   await cena.abrir('1.2.3', '1.2.3.1', els)
@@ -518,6 +523,152 @@ describe('ferramentas', () => {
     expect(estado.viewports.tresD.resets.at(-1)).toEqual({ resetPan: true, resetZoom: true })
     // redimensionar com quadro escondido nao quebra
     expect(() => cena.redimensionar()).not.toThrow()
+  })
+
+  // RDX-154: com o 3D junto, os cortes so apareciam no tamanho novo quando ele terminava
+  it('redimensionar: os planos sao desenhados primeiro, e o 3D no quadro seguinte, com as marcas dele escondidas', async () => {
+    vi.useFakeTimers()
+    const Motor = RenderingEngineDosTestes.prototype as unknown as { resize: () => void; renderViewports: (ids: string[]) => void }
+    const resize = vi.spyOn(Motor, 'resize').mockImplementation(() => undefined)
+    const desenhar = vi.spyOn(Motor, 'renderViewports').mockImplementation(() => undefined)
+    try {
+      const { cena, els } = await abrirCena()
+      const telas = (['axial', 'coronal', 'tresD'] as const).map((p) => {
+        const tela = Object.assign(document.createElement('canvas'), { className: 'cornerstone-canvas', width: 100, height: 100 })
+        // o coronal esta escondido neste layout: tamanho zero
+        Object.defineProperties(tela, { clientWidth: { get: () => (p === 'coronal' ? 0 : 200) }, clientHeight: { get: () => (p === 'coronal' ? 0 : 100) } })
+        els[p].append(tela)
+        return tela
+      })
+      // como no motor de verdade: mudar de tamanho mexe na camera do 3D, e ela pede o desenho
+      const tresD = estado.viewports.tresD as unknown as { render: () => void }
+      const no3d = vi.fn()
+      tresD.render = no3d
+      resize.mockImplementation(() => tresD.render())
+      desenhar.mockClear()
+      cena.redimensionar()
+      expect(desenhar.mock.calls).toEqual([[['axial']]])
+      telas[0].width = 200 // o motor desenhou o axial
+      vi.advanceTimersByTime(17)
+      expect(no3d).not.toHaveBeenCalled()
+      expect(els.axial.hasAttribute('data-ajustando')).toBe(false)
+      expect(els.tresD.hasAttribute('data-ajustando')).toBe(true)
+      vi.advanceTimersByTime(17)
+      expect(no3d).toHaveBeenCalledTimes(1)
+      telas[2].width = 200
+      vi.advanceTimersByTime(17)
+      expect(els.tresD.hasAttribute('data-ajustando')).toBe(false)
+      tresD.render()
+      expect(no3d).toHaveBeenCalledTimes(2) // solto de novo
+      cena.fechar()
+    } finally {
+      resize.mockRestore()
+      desenhar.mockRestore()
+      vi.useRealTimers()
+    }
+  })
+
+  // revisao do PR 736: o 3D seguro nao pode sair no tamanho errado, nem escapar da medicao da placa
+  it('redimensionar: 3D desenhado no tamanho do meio pede outro ajuste (3 vezes, no maximo); 3D que cresceu e medido de novo', async () => {
+    const Motor = RenderingEngineDosTestes.prototype as unknown as { resize: () => void }
+    const resize = vi.spyOn(Motor, 'resize').mockImplementation(() => undefined)
+    placa.ms = () => null // sem medida: o 3D fica leve
+    try {
+      const { cena, els } = await abrirCena()
+      await volumeCompleto()
+      expect(estado.viewports.tresD.amostragem).toBe(4)
+      const tela = (p: 'axial' | 'tresD') => {
+        const c = Object.assign(document.createElement('canvas'), { className: 'cornerstone-canvas', width: 100, height: 100 })
+        Object.defineProperties(c, { clientWidth: { get: () => 200 }, clientHeight: { get: () => 100 } })
+        els[p].append(c)
+        return c
+      }
+      const [axial, tresD] = [tela('axial'), tela('tresD')]
+      resize.mockClear()
+      cena.redimensionar()
+      axial.width = 200
+      vi.runAllTimers() // o 3D nunca acerta: para de insistir
+      expect(resize).toHaveBeenCalledTimes(4)
+      expect(els.tresD.hasAttribute('data-ajustando')).toBe(false)
+      // agora ele so ganha o tamanho novo quando e solto e desenhado
+      placa.ms = () => 0
+      axial.width = 100
+      const vp = estado.viewports.tresD as unknown as { render: () => void; canvas: { width: number } }
+      vp.render = () => { tresD.width = 200; vp.canvas.width = 4096 }
+      resize.mockImplementation(() => vp.render())
+      cena.redimensionar()
+      expect(tresD.width).toBe(100)
+      axial.width = 200
+      vi.runAllTimers()
+      expect(tresD.width).toBe(200)
+      await volumeCompleto()
+      expect(estado.viewports.tresD.amostragem).toBe(1)
+      cena.fechar()
+    } finally {
+      resize.mockRestore()
+      placa.ms = () => 0
+    }
+  })
+
+  // RDX-066: com um desenho agendado o motor descarta o pedido, e os seguintes nao fazem mais nada
+  it('redimensionar espera o motor sem limite de tempo, com as marcas escondidas, e pede uma vez so', async () => {
+    vi.useFakeTimers()
+    try {
+      const { cena, els } = await abrirCena()
+      const vp = estado.viewports.sagital as unknown as { viewportStatus?: string }
+      const pedidos = () => estado.resize
+      const tela = Object.assign(document.createElement('canvas'), { className: 'cornerstone-canvas', width: 100, height: 100 })
+      let largura = 200 // o quadro cresceu; a imagem ainda tem 100
+      Object.defineProperties(tela, { clientWidth: { get: () => largura }, clientHeight: { get: () => 100 } })
+      els.axial.append(tela)
+      vp.viewportStatus = 'needsRender'
+      const antes = pedidos()
+      cena.redimensionar()
+      vi.advanceTimersByTime(20_000) // maquina lenta: bem mais que os 2 s de antes
+      expect(pedidos()).toBe(antes)
+      expect(els.axial.hasAttribute('data-ajustando')).toBe(true)
+      expect(els.coronal.hasAttribute('data-ajustando')).toBe(false) // este nao mudou de tamanho
+      vp.viewportStatus = 'rendered'
+      vi.advanceTimersByTime(300)
+      expect(pedidos()).toBe(antes + 1)
+      expect(els.axial.hasAttribute('data-ajustando')).toBe(false)
+      vi.advanceTimersByTime(5_000)
+      expect(pedidos()).toBe(antes + 1)
+      // motor livre: some do mesmo jeito, so ate o desenho
+      cena.redimensionar()
+      expect(els.axial.hasAttribute('data-ajustando')).toBe(true)
+      vi.advanceTimersByTime(50)
+      expect(els.axial.hasAttribute('data-ajustando')).toBe(false)
+      // nada mudou de tamanho: nada pisca
+      largura = 100
+      cena.redimensionar()
+      expect(els.axial.hasAttribute('data-ajustando')).toBe(false)
+      vi.advanceTimersByTime(50)
+      largura = 200
+      const total = pedidos()
+      // a placa de video parou no meio da espera: nao ha desenho a esperar, nada fica escondido
+      const parada = await abrirCena()
+      parada.els.axial.append(tela)
+      const vpParada = estado.viewports.sagital as unknown as { viewportStatus?: string }
+      vpParada.viewportStatus = 'needsRender'
+      parada.cena.redimensionar()
+      expect(parada.els.axial.hasAttribute('data-ajustando')).toBe(true)
+      estado.eventTarget.dispatchEvent(new CustomEvent(E.WEBGL_CONTEXT_LOST, { detail: { renderingEngineId: (parada.cena as unknown as { motorId: string }).motorId } }))
+      expect(parada.els.axial.hasAttribute('data-ajustando')).toBe(false)
+      vi.advanceTimersByTime(3_000)
+      expect(parada.els.axial.hasAttribute('data-ajustando')).toBe(false)
+      parada.cena.fechar()
+      els.axial.append(tela)
+      // fechar no meio da espera: nada fica escondido, e nada e pedido depois
+      vp.viewportStatus = 'needsRender'
+      cena.redimensionar()
+      cena.fechar()
+      expect(els.axial.hasAttribute('data-ajustando')).toBe(false)
+      vi.advanceTimersByTime(5_000)
+      expect(pedidos()).toBe(total)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 
@@ -1099,6 +1250,34 @@ describe('posição no exame', () => {
     expect(cena.posicaoNoExame()).toEqual({ coluna: 33, linha: 91, corte: 20 })
   })
 
+  // RDX-075: a mesma regra de _conta_para_frente, no servidor (reconstrucao/fonte.py)
+  it.each([
+    ['axial', [1, 0, 0], [0, 1, 0], [0, 0, 0.5], true],
+    ['axial guardado de cima para baixo', [1, 0, 0], [0, 1, 0], [0, 0, -0.5], false],
+    ['inclinado 2 graus', [1, 0, 0], [0, 0.9994, 0.0349], [0, -0.0175, 0.4997], true],
+    ['coronal, alto em cima', [1, 0, 0], [0, 0, -1], [0, 0.5, 0], true],
+    ['coronal, alto em cima, de tras para a frente', [1, 0, 0], [0, 0, -1], [0, -0.5, 0], false],
+    ['coronal, um fio de altura', [1, 0, 0], [0, 0, -1], [0, 0.5, -0.001], true],
+  ])('para que lado contar: %s', (_n, linha, coluna, passo, esperado) => {
+    expect(contaParaFrente(linha as number[], coluna as number[], passo as number[])).toBe(esperado)
+  })
+
+  it.each([[1, 61], [-1, 20]] as const)('corte gravado: o do arquivo quando o quadro segue o exame; nenhum quando o plano e calculado (sentido %i)', async (sobe, esperado) => {
+    const { cena } = await abrirCena()
+    vi.runAllTimers()
+    estado.volume = { ...volume(sobe), direction: [1, 0, 0, 0, 1, 0, 0, 0, sobe] } as never
+    const ponto = [10, 15, 60 * 0.5 * sobe]
+    camera('axial', [0, 0, -1], ponto)
+    expect(cena.corteGravado('axial')).toBe(esperado)
+    const g = (2 * Math.PI) / 180 // exame ou linhas inclinados 2 graus
+    camera('axial', [0, Math.sin(g), -Math.cos(g)], ponto)
+    expect(cena.corteGravado('axial')).toBeNull()
+    camera('sagital', [1, 0, 0], ponto)
+    expect(cena.corteGravado('sagital')).toBeNull()
+    camera('axial', [0, 0, -1], [10, 15, 999]) // fora do exame
+    expect(cena.corteGravado('axial')).toBeNull()
+  })
+
   it.each([[1, 60], [-1, 20]] as const)('linhas giradas: o cruzamento vira corte; ida e volta batem (sentido %i)', async (sobe, k) => {
     const { cena } = await abrirCena()
     vi.runAllTimers()
@@ -1285,6 +1464,80 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
     const lista = ouvintes.aoMedidas.mock.calls.at(-1)![0]
     expect(lista[0].texto).toBe('333 HU')
     expect(lista[1].texto).toBe('4,0 mm² · média 700 HU')
+  })
+
+  // RDX-057: a distancia entre cortes vem em mm; a do pixel, nao. Juntas, nao dao medida nenhuma
+  it.each([[false, 5, '50,00 px'], [false, 9, 'sem escala'], [true, 9, '50,00 mm']])('com o tamanho do pixel no arquivo=%s, do corte a 5 mm até o de %d mm: %s', async (escalaFisica, ate, texto) => {
+    estado.escalaFisica = escalaFisica
+    try {
+      const { ouvintes } = await abrirCena({ textoSemEscala: 'sem escala' })
+      await volumeCompleto()
+      const handles = { points: [[0, 0, 5], [10, 0, ate]] }
+      estado.anotacoes = [
+        { annotationUID: 'd', metadata: { toolName: 'Length', viewportId: 'coronal' }, data: { handles, cachedStats: { x: { length: 50 } } } },
+        { annotationUID: 'g', metadata: { toolName: 'Angle', viewportId: 'coronal' }, data: { handles, cachedStats: { x: { angle: 45 } } } },
+      ]
+      estado.eventTarget.dispatchEvent(new Event(EA.ANNOTATION_COMPLETED))
+      const [distancia, angulo] = ouvintes.aoMedidas.mock.calls.at(-1)![0]
+      expect(distancia.texto).toBe(texto)
+      expect(distancia.valorMm).toBe(texto === 'sem escala' ? undefined : 50) // so uma medida boa serve para calibrar
+      expect(angulo.texto).toBe(texto === 'sem escala' ? texto : '45,0°')
+    } finally {
+      estado.escalaFisica = true
+    }
+  })
+
+  // RDX-057: o texto SOBRE A IMAGEM. O motor entrega areaUnit "mm²" porque recebeu 1 mm por pixel provisorio
+  describe('RDX-057: rotulos sobre a imagem, com e sem o tamanho do pixel', () => {
+    const rotulo = (nome: string, pontos: number[][], valores: object) =>
+      (grupo('-planos')!.ferramentas.find((f) => f.nome === nome)?.config as unknown as { getTextLines: (d: unknown, a: string) => string[] | undefined })
+        .getTextLines({ handles: { points: pontos }, cachedStats: { x: valores } }, 'x')
+    const plana = [[0, 0, 5], [10, 0, 5]]
+    const subindo = [[0, 0, 5], [10, 0, 9]]
+    const deUmaAltura = (p: number[][]) => [rotulo('Length', p, { length: 50 })?.[0], rotulo('EllipticalROI', p, { area: 12.3, areaUnit: 'mm²' })?.[0], rotulo('Angle', p, { angle: 90 })?.[0]]
+    afterEach(() => { estado.escalaFisica = true; delete (estado.volume as { direction?: number[] }).direction })
+
+    it.each([
+      ['com o tamanho do pixel, na mesma altura', true, plana, ['50,00 mm', 'Área: 12,3 mm²', '90.0 °']],
+      ['com o tamanho do pixel, subindo', true, subindo, ['50,00 mm', 'Área: 12,3 mm²', '90.0 °']],
+      ['sem o tamanho, na mesma altura', false, plana, ['50,00 px', 'Área: 12,3 px²', '90.0 °']],
+      ['sem o tamanho, subindo', false, subindo, ['sem escala', 'sem escala', 'sem escala']],
+    ])('%s', async (_nome, escalaFisica, pontos, textos) => {
+      estado.escalaFisica = escalaFisica
+      const { ouvintes } = await abrirCena({ textoSemEscala: 'sem escala' })
+      await volumeCompleto()
+      expect(deUmaAltura(pontos)).toEqual(textos)
+      // o que a tela ainda disser em mm leva a marca "nao calibrado"
+      expect(ouvintes.aoVolume.mock.calls.at(-1)![0].escalaConfirmada).toBe(escalaFisica ? null : false)
+    })
+
+    it('calibrado pelo curador: volta a medir em mm, em qualquer direcao', async () => {
+      estado.escalaFisica = false
+      vi.mocked(buscarEscala).mockResolvedValueOnce({ calibracao: { mm_por_pixel: 0.25 } as never, confirmada: true })
+      await abrirCena({ textoSemEscala: 'sem escala' })
+      await volumeCompleto()
+      expect(deUmaAltura(subindo)).toEqual(['50,00 mm', 'Área: 12,3 mm²', '90.0 °'])
+    })
+
+    it('cortes empilhados em outra direcao: a altura e contada nela', async () => {
+      estado.escalaFisica = false
+      Object.assign(estado.volume, { direction: [0, 1, 0, 0, 0, 1, 1, 0, 0] }) // empilhados no eixo x
+      await abrirCena({ textoSemEscala: 'sem escala' })
+      await volumeCompleto()
+      expect(rotulo('Length', [[3, 0, 5], [3, 0, 9]], { length: 50 })).toEqual(['50,00 px'])
+      expect(rotulo('Length', plana, { length: 50 })).toEqual(['sem escala'])
+    })
+
+    it('perfil de densidade de uma linha que sobe de corte: indisponivel, porque o eixo dele e em mm', async () => {
+      estado.escalaFisica = false
+      const { cena } = await abrirCena()
+      await volumeCompleto()
+      ;(estado.viewports.sagital as unknown as Record<string, unknown>).getIntensityFromWorld = () => 1000
+      const linha = (uid: string, points: number[][]) => ({ annotationUID: uid, metadata: { toolName: 'Length', viewportId: 'sagital' }, data: { handles: { points } } })
+      estado.anotacoes = [linha('s', subindo), linha('p', plana)]
+      expect(cena.perfilDaMedida('s')).toBeNull()
+      expect(cena.perfilDaMedida('p')).not.toBeNull()
+    })
   })
 
   it('metrologia M2: exame SEM Pixel Spacing mede em px, nunca mostra mm', async () => {
@@ -1532,6 +1785,28 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
         expect(cena.medidasParaGuardar()).toBeNull()
         estado.anotacoes = []
       }
+    })
+
+    // RDX-145: o motor avisa "medida nova" antes de anotar que ela esta em desenho
+    it('medida que acabou de comecar nao aparece como pronta', async () => {
+      const { cena, ouvintes } = await abrirCena()
+      estado.volume = comEscala(1) as never
+      await volumeCompleto()
+      const prontas: string[][] = []
+      ouvintes.aoMedidas.mockImplementation(() => { prontas.push(cena.medidasParaGuardar()?.map((m) => m.uid) ?? []) })
+      const g = grupo('-planos') as unknown as { getToolInstance: (n: string) => unknown }
+      const original = g.getToolInstance
+      let desenhando = false
+      g.getToolInstance = (n: string) => (n === 'Length' && desenhando ? { editData: { newAnnotation: true, annotation: { annotationUID: 'meia' } } } : original(n))
+      estado.anotacoes = [anotar('meia', 'Length', 'axial', [0, 0, -1], [[20, 15, 120], [20, 15, 120]])]
+      estado.eventTarget.dispatchEvent(new Event(EA.ANNOTATION_ADDED))
+      desenhando = true
+      await Promise.resolve()
+      expect(prontas).toEqual([[]])
+      desenhando = false
+      estado.eventTarget.dispatchEvent(new Event(EA.ANNOTATION_COMPLETED))
+      await Promise.resolve()
+      expect(prontas.at(-1)).toEqual(['meia'])
     })
 
     it('lista nova no meio de um desenho espera o desenho terminar, e o desfazer nao traz medida em dobro', async () => {

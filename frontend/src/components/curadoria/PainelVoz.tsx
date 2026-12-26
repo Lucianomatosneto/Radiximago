@@ -563,7 +563,7 @@ export default function PainelVoz({
             : 'border-slate-400 bg-slate-500/20 text-slate-300'
           : gravando
             ? 'animate-pulse border-red-400 bg-red-500/80 text-white'
-            : 'border-brand-300 bg-brand/20 text-brand-50 hover:bg-brand-hover/30'
+            : 'border-brand-300 bg-brand/20 text-brand-texto hover:bg-brand-hover/30'
       }`}
     >
       {!continuo && gravando ? <span className="h-3 w-3 rounded-xs bg-white" /> : <IconeMicrofone className={grande ? 'h-5 w-5' : 'h-4 w-4'} />}
@@ -641,7 +641,7 @@ export default function PainelVoz({
                     type="button"
                     onClick={() => aceitarSugestao(n, s)}
                     className={`rounded border px-1.5 py-0.5 text-[11px] ${
-                      i === 0 ? 'border-brand-300 bg-brand/15 font-semibold text-brand-50' : 'border-brand-300/40 text-brand-50'
+                      i === 0 ? 'border-brand-300 bg-brand/15 font-semibold text-brand-texto' : 'border-brand-300/40 text-brand-texto'
                     } hover:bg-brand-hover/20`}
                   >
                     {i === 0 && n.parecido ? `${t('voceQuisDizer')} ${s.rotulo}?` : s.rotulo}
@@ -777,7 +777,7 @@ export default function PainelVoz({
           type="button"
           onClick={() => setAberto(true)}
           title={t('abrirPainel')}
-          className="flex items-center gap-2 rounded-full border border-brand-300/60 bg-base-surface/95 px-4 py-2.5 text-sm font-semibold text-brand-50 shadow-2xl backdrop-blur-sm hover:border-brand-hover"
+          className="flex items-center gap-2 rounded-full border border-brand-300/60 bg-base-surface/95 px-4 py-2.5 text-sm font-semibold text-brand-texto shadow-2xl backdrop-blur-sm hover:border-brand-hover"
         >
           <IconeMicrofone className="h-4 w-4" />
           {t('titulo')}

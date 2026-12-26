@@ -33,6 +33,7 @@ import PinturaNosQuadros from './PinturaNosQuadros'
 import MarcadorTomografia from '../curadoria/MarcadorTomografia'
 import type { PosicaoNoExame } from '../../lib/tomografia'
 import { VERSAO_PUBLICADA } from '../../lib/versao'
+import { sairDoSistema } from '../../lib/sair'
 import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
 import PreviaCorte2d from './PreviaCorte2d'
 import PastaPessoal, { type ItemPasta } from './PastaPessoal'
@@ -71,6 +72,7 @@ import { ALTERNAR_DESLIGADO, ALTERNAR_LIGADO, BOTAO_PRINCIPAL, BOTAO_SECUNDARIO,
 
 export type Layout = 'quatro' | 'principal' | 'tres' | 'um'
 
+const LETRA = 'pointer-events-none absolute z-10 rounded bg-black/75 px-0.5 text-[11px] font-semibold leading-tight text-slate-100'
 const PLANOS: Plano[] = ['axial', 'sagital', 'coronal', 'tresD']
 const COR: Record<Plano, string> = { axial: '#f87171', sagital: '#facc15', coronal: '#4ade80', tresD: '#38bdf8' }
 
@@ -757,6 +759,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
         if (!vivo) return
         const c = new Cena({
           textoNaoCalibrado: naoCalibrado,
+          textoSemEscala: t('medidaSemEscala'),
           aoQuadro: (p, i) => {
             if (!vivo) return
             setInfo((atual) => ({ ...atual, [p]: i }))
@@ -1208,13 +1211,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
     // depois de sair nao da mais para gravar (RDX-036): espera o que falta, por pouco tempo
     await Promise.race([guardadas.caderno()?.gravarJa(), new Promise((ok) => setTimeout(ok, 4000))])
     cena.current?.fechar()
-    try {
-      await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/logout`, { method: 'POST', credentials: 'include' })
-    } catch {
-      // mesmo sem resposta, volta ao login
-    }
-    // recarrega a pagina inteira: descarta da memoria o que foi carregado com o login (ASVS 14.3.1)
-    window.location.replace('/login')
+    await sairDoSistema()
   }
 
   // ETAPA 1b + PASTA PESSOAL (01/12/2026): gera os cortes paralelos ao plano
@@ -1232,7 +1229,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
       setGerErro(t('gerar.escolhaPlano'))
       return
     }
-    const marca: MarcaCorte = { plano: ativo, ...plano, corte: i?.corte ?? 0, total: i?.total ?? 0 }
+    const marca: MarcaCorte = { plano: ativo, ...plano, corte: i?.corte ?? 0, total: i?.total ?? 0, gravado: cena.current?.corteGravado(ativo) ?? null }
     const outra = tipo === 'inicio' ? marcaFim : marcaInicio
     if (outra && !mesmoPlano(marca, outra)) {
       setGerErro(t('inicioFim.planoDiferente'))
@@ -1341,8 +1338,13 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
       setGerErro(t('recorte.precisaAxial'))
       return
     }
-    const primeiro = Math.min(marcaInicio.corte, marcaFim.corte)
-    const ultimo = Math.max(marcaInicio.corte, marcaFim.corte)
+    // RDX-075: plano girado ou exame inclinado: copiar pelo numero mostrado salvava cortes que ninguem viu
+    if (marcaInicio.gravado === null || marcaFim.gravado === null) {
+      setGerErro(t('recorte.outroPlano'))
+      return
+    }
+    const primeiro = Math.min(marcaInicio.gravado, marcaFim.gravado)
+    const ultimo = Math.max(marcaInicio.gravado, marcaFim.gravado)
     const ok = await pedirConfirmacao({
       titulo: t('recorte.titulo'),
       texto: t('recorte.texto', { primeiro, ultimo, cortes: ultimo - primeiro + 1 }),
@@ -1548,7 +1550,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
       aria-label={t('pinturaDica')}
       title={t('pinturaDica')}
       className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${FOCO} ${
-        modoPintura ? 'border-brand bg-brand text-white shadow-sm' : 'border-brand/60 text-brand-100 hover:bg-brand/15'
+        modoPintura ? 'border-brand bg-brand text-white shadow-sm' : 'border-brand/60 text-brand-50 hover:bg-brand/15'
       } ${podeWorkstation ? '' : BOTAO_APAGADO}`}
     >
       <Paintbrush aria-hidden="true" className="h-4 w-4" />
@@ -1783,7 +1785,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
           const i = info[p]
           const l = letras[p]
           // miniatura do minimapa (A4): plano ortogonal pequeno no layout "um";
-          // some a tralha (barra de cortes, ferramentas, letras) para ficar limpa
+          // some a tralha (barra de cortes, ferramentas, informacoes) para ficar limpa
           const ehMini = layout === 'um' && !!area && p !== ativo
           return (
             <section
@@ -1905,7 +1907,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
               )}
               {/* rotulo do plano, com a cor das linhas dele (A3: ocultavel) */}
               {infoVisivel && (
-                <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5 rounded-md bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+                <div data-nome-do-plano className={`pointer-events-none absolute flex items-center rounded-md bg-black/55 font-semibold text-white backdrop-blur-sm ${ehMini ? 'left-1 top-6 gap-1 px-1 text-[9px]' : 'left-2 top-2 gap-1.5 px-2 py-0.5 text-[11px]'}`}>
                   <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: COR[p] }} />
                   {p === 'axial' && volume?.nativo ? t('planoDaSerie') : t(`plano.${p}`)}
                 </div>
@@ -1935,12 +1937,14 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                 </BotaoQuadro>
               </div>
               )}
-              {!ehMini && l && (
+              {/* na frente das linhas de referencia, com fundo: a de baixo sumia atras
+                  da linha (RDX-133). Na miniatura tambem (RDX-138) */}
+              {l && (
                 <>
-                  <span aria-hidden="true" data-letra="cima" className="pointer-events-none absolute left-1/2 top-1.5 -translate-x-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.cima}</span>
-                  <span aria-hidden="true" data-letra="baixo" className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.baixo}</span>
-                  <span aria-hidden="true" data-letra="esquerda" className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.esquerda}</span>
-                  <span aria-hidden="true" data-letra="direita" className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-200 [text-shadow:0_0_3px_#000,0_0_1px_#000]">{l.direita}</span>
+                  <span aria-hidden="true" data-letra="cima" className={`left-1/2 top-1.5 -translate-x-1/2 ${LETRA}`}>{l.cima}</span>
+                  <span aria-hidden="true" data-letra="baixo" className={`bottom-1.5 left-1/2 -translate-x-1/2 ${LETRA}`}>{l.baixo}</span>
+                  <span aria-hidden="true" data-letra="esquerda" className={`left-1.5 top-1/2 -translate-y-1/2 ${LETRA}`}>{l.esquerda}</span>
+                  <span aria-hidden="true" data-letra="direita" className={`${ehMini ? 'right-1.5' : 'right-5'} top-1/2 -translate-y-1/2 ${LETRA}`}>{l.direita}</span>
                 </>
               )}
               {/* 05/12/2026 (item 4): o 3D so e montado quando o volume termina de chegar */}
@@ -1957,7 +1961,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                 </p>
               )}
               {/* corte e janela no alto (embaixo fica a regua de escala, em mm) — A3: ocultavel */}
-              {infoVisivel && i && p !== 'tresD' && (
+              {infoVisivel && !ehMini && i && p !== 'tresD' && (
                 <span className="pointer-events-none absolute left-2 top-8 rounded bg-black/45 px-1.5 py-0.5 font-mono text-[10px] leading-tight text-slate-300">
                   {t('corteDe', { n: i.corte, total: i.total })} · {Math.round(i.zoom * 100)}%
                   {i.largura !== null && <><br />{t('larguraNivel', { l: i.largura, n: i.nivel ?? '' })}</>}

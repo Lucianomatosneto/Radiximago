@@ -188,6 +188,31 @@ test('outra pessoa entra sem recarregar a página: não vê nem recebe as medida
   expect(s.itens[0].nome).toBe('')
 })
 
+// RDX-145: numa maquina lenta, a medida ia para o servidor pela metade, antes do 1o desenho dela
+test('máquina lenta, com o botão do mouse apertado: nada é gravado até a medida terminar', async ({ page }) => {
+  const s = await guardar(page)
+  await abrir(page)
+  await painelMedidas(page)
+  await expect(page.getByText('As medidas desta série ficam guardadas.')).toBeVisible()
+  await page.getByRole('button', { name: /^Distância/ }).first().click()
+  const [de, ate] = [await ponto(page, 'axial', 0.3, 0.3), await ponto(page, 'axial', 0.6, 0.3)]
+  await page.mouse.move(...de)
+  // cada desenho da tela demora 1,5 s: mais que a espera para gravar (0,6 s)
+  await page.evaluate(() => {
+    const w = window as unknown as { rapido: typeof requestAnimationFrame }
+    w.rapido = window.requestAnimationFrame.bind(window)
+    window.requestAnimationFrame = (f) => window.setTimeout(() => w.rapido(f), 1500)
+  })
+  await page.mouse.down()
+  await page.waitForTimeout(3500)
+  expect(s.puts).toBe(0)
+  await page.evaluate(() => { window.requestAnimationFrame = (window as unknown as { rapido: typeof requestAnimationFrame }).rapido })
+  await page.mouse.move(...ate, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(() => s.itens.length).toBe(1)
+  expect(s.antigas).toEqual([])
+})
+
 test('apagar, voltar à versão anterior e Ctrl+Z: nada em dobro, e continua gravando', async ({ page }) => {
   const s = await guardar(page)
   await abrir(page)
@@ -196,6 +221,8 @@ test('apagar, voltar à versão anterior e Ctrl+Z: nada em dobro, e continua gra
   await expect.poll(() => s.itens.length).toBe(1)
   await page.getByRole('button', { name: 'Apagar Distância' }).click()
   await expect.poll(() => s.itens.length).toBe(0)
+  // uma medida, uma gravacao: se houver duas, a mensagem mostra o que mudou entre elas
+  expect(s.antigas.map((v) => v.medidas), JSON.stringify(s.antigas)).toHaveLength(1)
   await page.getByRole('button', { name: 'Versões anteriores' }).click()
   await page.getByRole('button', { name: /^Voltar às medidas de/ }).click()
   await expect(lista(page)).toHaveCount(1)

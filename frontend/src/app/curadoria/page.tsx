@@ -1508,7 +1508,7 @@ export default function CuradoriaPage() {
               {/* parecer completo, item por item, com "Acrescentar a curadoria" */}
               <Link
                 href={`/segunda-opiniao?aba=devolvidas&review=${item.id}`}
-                className="mt-2 flex items-center justify-center gap-1.5 rounded-lg border border-brand/50 bg-brand/10 px-3 py-1.5 text-xs font-semibold text-brand-50 hover:bg-brand/20"
+                className="mt-2 flex items-center justify-center gap-1.5 rounded-lg border border-brand/50 bg-brand/10 px-3 py-1.5 text-xs font-semibold text-brand-texto hover:bg-brand/20"
               >
                 {t('reviewsRespondidas.abrirParecerCompleto')} →
               </Link>
@@ -2027,7 +2027,7 @@ export default function CuradoriaPage() {
                       type="button"
                       onClick={() => void trocarModo(m)}
                       aria-pressed={modo === m}
-                      className={`flex-1 rounded-lg px-2 py-1 transition ${modo === m ? 'bg-brand/15 text-brand-50' : 'text-slate-300 hover:bg-white/5'}`}
+                      className={`flex-1 rounded-lg px-2 py-1 transition ${modo === m ? 'bg-brand/15 text-brand-texto' : 'text-slate-300 hover:bg-white/5'}`}
                     >
                       {t(`ficha.modo.${m}`)}
                     </button>

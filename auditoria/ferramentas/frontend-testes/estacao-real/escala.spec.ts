@@ -1,7 +1,7 @@
 // N1-04 no motor de verdade: a regua desenhada sobre a imagem leva a marca
 // enquanto o curador nao confirmar a escala, e sai limpa depois.
 import { expect, test } from '@playwright/test'
-import { abrir, foto } from './apoio'
+import { SEM_ESCALA, abrir, foto, irParaCorte, medir } from './apoio'
 
 for (const [confirmada, marca] of [[false, ' (não calibrado)'], [true, '']] as const) {
   test(`N1-04: régua sobre a imagem com a escala confirmada=${confirmada}`, async ({ page }) => {
@@ -31,3 +31,25 @@ for (const [confirmada, marca] of [[false, ' (não calibrado)'], [true, '']] as 
     await foto(page, `n1-04-${confirmada ? 'calibrado' : 'nao-calibrado'}`)
   })
 }
+
+test('RDX-057: exame sem tamanho de pixel abre; na mesma altura mede em px, e de um corte a outro diz que falta a escala', async ({ page }) => {
+  await abrir(page, SEM_ESCALA)
+  for (const plano of ['axial', 'sagital', 'coronal'] as const) {
+    await irParaCorte(page, plano, 41) // passa pela esfera nos tres planos
+    await expect.poll(async () => !!(await medir(page, plano, 'esfera')), { message: plano }).toBe(true)
+  }
+  await page.getByRole('button', { name: /^Distância/ }).first().click()
+  const tracar = async (plano: string, de: [number, number], ate: [number, number]) => {
+    const c = (await page.locator(`[data-plano="${plano}"]`).boundingBox())!
+    await page.mouse.move(c.x + c.width * de[0], c.y + c.height * de[1])
+    await page.mouse.down()
+    await page.mouse.move(c.x + c.width * ate[0], c.y + c.height * ate[1], { steps: 6 })
+    await page.mouse.up()
+  }
+  const textos = (plano: string) => page.locator(`[data-plano="${plano}"] svg.svg-layer text`)
+  await tracar('axial', [0.15, 0.62], [0.4, 0.62])
+  await expect(textos('axial').filter({ hasText: /^[\d.]+,\d\d px$/ })).toHaveCount(1)
+  await tracar('sagital', [0.4, 0.4], [0.4, 0.6])
+  await expect(textos('sagital').filter({ hasText: 'sem escala: calibre o exame' })).toHaveCount(1)
+  await foto(page, 'rdx-057-sem-escala')
+})

@@ -195,7 +195,9 @@ def test_6_2_10_senha_antiga_continua_valendo_sem_troca_obrigatoria(client, cria
 def test_7_4_4_botao_sair_em_todas_as_telas_logadas():
     """O botao Sair fica na barra superior e no menu lateral, presentes no layout das telas logadas."""
     topbar = (FRONTEND / "components" / "Topbar.tsx").read_text(encoding="utf-8")
-    assert "/auth/logout" in topbar
+    # 25/12/2026 (RDX-143): um caminho so para sair, usado por todas as telas
+    assert "/auth/logout" in (FRONTEND / "lib" / "sair.ts").read_text(encoding="utf-8")
+    assert "onClick={sairDoSistema}" in topbar
     paginas = [p for p in (FRONTEND / "app").rglob("page.tsx")]
     # telas sem login; "erro-tecnico" e uma pagina isolada sem dados (so o botao "voltar ao painel");
     # "termos" (10/11/2026) e publica: Termos de Uso e Privacidade, abertos tambem sem login
@@ -206,11 +208,13 @@ def test_7_4_4_botao_sair_em_todas_as_telas_logadas():
                 "pranchas-recebidas"}
     def tem_sair_proprio(pagina):
         # 30/11/2026 (Estacao de trabalho): tela cheia sem a Topbar, com o proprio
-        # botao Sair num componente importado pela pagina (POST /auth/logout)
+        # botao Sair num componente importado pela pagina (lib/sair.ts)
+        if "onClick={sairDoSistema}" in pagina.read_text(encoding="utf-8"):
+            return True
         for caminho in re.findall(r"(?:from |import\()'(\.[^']+)'", pagina.read_text(encoding="utf-8")):
             for ext in (".tsx", ".ts"):
                 alvo = (pagina.parent / (caminho + ext)).resolve()
-                if alvo.is_file() and "/auth/logout" in alvo.read_text(encoding="utf-8"):
+                if alvo.is_file() and "await sairDoSistema()" in alvo.read_text(encoding="utf-8"):
                     return True
         return False
 

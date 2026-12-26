@@ -1,6 +1,6 @@
 // RDX-034 e RDX-120: onde os textos do motor cabem no quadro.
 import { expect, it } from 'vitest'
-import { apoioDoTexto, encostarBarra, larguraDoTextoDaEscala, tamanhoDaBarra } from '../../../../frontend/src/lib/estacao/textoSobreImagem'
+import { apoioDoTexto, encostarBarra, escalaCabe, larguraDoTextoDaEscala, tamanhoDaBarra } from '../../../../frontend/src/lib/estacao/textoSobreImagem'
 
 const LINHAS = ['Área: 120,3 mm² (não calibrado)', 'Média: 1500 HU', 'Mín.: 1500 HU · Máx.: 1500 HU', 'Desvio-padrão: 0'] // ~300 x 118
 const desenho = (x0: number, y0: number, x1: number, y1: number) => [[x0, y0], [x1, y0], [x0, y1], [x1, y1]] as [number, number][]
@@ -28,4 +28,12 @@ it('barra de escala: diminui e encosta até o texto caber', () => {
     expect(barra).toBeLessThanOrEqual(mm * 0.6)
   }
   expect(tamanhoDaBarra(25, 77, 0, true)).toBe(25) // sem saber a largura, nao mexe
+})
+
+it('RDX-154: na miniatura (114 px) a escala some inteira; nos quadros comuns, continua', () => {
+  for (const comMarca of [true, false]) {
+    expect(escalaCabe(114, comMarca)).toBe(false)
+    expect(escalaCabe(274, comMarca)).toBe(true)
+  }
+  expect(escalaCabe(0, true)).toBe(true) // sem saber a largura, nao mexe
 })

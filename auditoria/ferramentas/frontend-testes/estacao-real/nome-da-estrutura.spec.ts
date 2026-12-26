@@ -9,12 +9,12 @@ test.use({ actionTimeout: 60_000, viewport: { width: 1278, height: 987 } })
 
 test('criar com nome livre, trocar o nome e continuar pintando em outro plano', async ({ page }) => {
   const guardadas = await abrirEstacao(page)
-  await page.route('**/segmentacoes/ficha/101/estrutura-nome', (r) => {
+  await page.route('**/segmentacoes-pessoais/ficha/101/estrutura-nome', (r) => {
     if (r.request().method() === 'OPTIONS') return responder(r, {})
     const { nome, novo_nome: novo } = r.request().postDataJSON() as { nome: string; novo_nome: string }
     const linhas = guardadas.filter((s) => s.nome === nome)
     linhas.forEach((s) => { s.nome = novo })
-    return responder(r, { nome: novo, ids: linhas.map((s) => s.id) })
+    return responder(r, { nome: novo, cortes: linhas.length })
   })
   await page.getByRole('button', { name: 'Segmentar' }).first().click()
   for (const p of ['axial', 'sagital'] as const) await irParaCorte(page, p, CORTE_DA_ESFERA)

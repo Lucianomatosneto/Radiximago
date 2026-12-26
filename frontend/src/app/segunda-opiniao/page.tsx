@@ -37,6 +37,7 @@ import {
   type ViewerInfo,
 } from '../../components/segundaOpiniao/tipos'
 import { useVerificarSessao } from '../../lib/useVerificarSessao'
+import { sairDoSistema } from '../../lib/sair'
 import type { Marcacao } from '../../lib/marcacoes'
 import AvisoSemConexao from '../../components/AvisoSemConexao'
 
@@ -182,17 +183,6 @@ export default function SegundaOpiniaoPage() {
     document.addEventListener('fullscreenchange', aoMudar)
     return () => document.removeEventListener('fullscreenchange', aoMudar)
   }, [])
-
-  // "Sair": o mesmo da Topbar (esta tela ocupa a tela inteira, sem a Topbar)
-  async function sair() {
-    try {
-      await fetch(`${API}/auth/logout`, { method: 'POST', credentials: 'include' })
-    } catch {
-      // mesmo sem resposta, volta ao login
-    }
-    // recarrega a pagina inteira: descarta da memoria o que foi carregado com o login (ASVS 14.3.1)
-    window.location.replace('/login')
-  }
 
   async function alternarTelaCheia() {
     try {
@@ -419,7 +409,7 @@ export default function SegundaOpiniaoPage() {
             <ThemeToggle />
             <button
               type="button"
-              onClick={sair}
+              onClick={sairDoSistema}
               className="rounded-full border border-base-border bg-base-surface px-3 py-1.5 text-xs text-slate-300 hover:border-rose-400 hover:text-rose-600 dark:hover:text-rose-300"
             >
               {t('sair')}

@@ -86,7 +86,11 @@ const CABECALHOS_DE_PROTECAO = [
 const nextConfig = {
   poweredByHeader: false, // nao anunciar 'X-Powered-By: Next.js'
   async headers() {
-    return [{ source: '/:path*', headers: CABECALHOS_DE_PROTECAO }]
+    return [
+      { source: '/:path*', headers: CABECALHOS_DE_PROTECAO },
+      // pedido ao sair: apaga do navegador os cortes guardados (src/lib/sair.ts)
+      { source: '/limpar-cache.txt', headers: [{ key: 'Clear-Site-Data', value: '"cache"' }] },
+    ]
   },
   // 22/11/2026: "Meus grupos" virou a aba "Grupos de que participo" da tela
   // Grupos; o endereco antigo (links, e-mails) continua levando a ela

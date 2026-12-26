@@ -27,12 +27,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "backend"))
 
 from pydicom.uid import ExplicitVRLittleEndian  # noqa: E402
 
-from tests.exame_sintetico import cortes_dicom  # noqa: E402
+from tests.exame_sintetico import cortes_coronais, cortes_dicom, cortes_inclinados  # noqa: E402
 
 # os mesmos numeros estao em frontend-testes/estacao-real/apoio.ts
 RAIZ_UID = "1.2.826.0.1.3680043.10.1338"
 ESTUDO_CALIBRADO = f"{RAIZ_UID}.1"
 ESTUDO_SEM_ESCALA = f"{RAIZ_UID}.2"
+ESTUDO_CORONAL = f"{RAIZ_UID}.3"
+ESTUDO_INCLINADO = f"{RAIZ_UID}.4"
 
 SESSAO = {
     "id": 1, "nome": "Ensaio da Bancada", "email": "ensaio@bancada.example", "perfil": "curador",
@@ -51,11 +53,11 @@ FRONTEIRA = "radixbancada"
 class Exame:
     """Um estudo com uma serie, pronto para responder o DICOMweb."""
 
-    def __init__(self, estudo: str, *, com_escala: bool):
+    def __init__(self, estudo: str, cortes: list):
         self.estudo, self.serie = estudo, f"{estudo}.1"
         self.pixels: dict[str, bytes] = {}
         metadados = []
-        for k, ds in enumerate(cortes_dicom(com_escala=com_escala)):
+        for k, ds in enumerate(cortes):
             sop = f"{self.serie}.{k + 1}"
             ds.StudyInstanceUID, ds.SeriesInstanceUID, ds.SOPInstanceUID = self.estudo, self.serie, sop
             self.pixels[sop] = ds.PixelData
@@ -133,7 +135,10 @@ def principal() -> None:
     p.add_argument("--porta", type=int, default=8790)
     p.add_argument("--telas", default="http://127.0.0.1:3790", help="endereco das telas (para o CORS)")
     a = p.parse_args()
-    exames = {e.estudo: e for e in (Exame(ESTUDO_CALIBRADO, com_escala=True), Exame(ESTUDO_SEM_ESCALA, com_escala=False))}
+    exames = {e.estudo: e for e in (
+        Exame(ESTUDO_CALIBRADO, cortes_dicom()), Exame(ESTUDO_SEM_ESCALA, cortes_dicom(com_escala=False)),
+        Exame(ESTUDO_CORONAL, cortes_coronais()), Exame(ESTUDO_INCLINADO, cortes_inclinados()),
+    )}
     print(f"Servidor da bancada em http://127.0.0.1:{a.porta}", flush=True)
     ThreadingHTTPServer(("127.0.0.1", a.porta), criar_tratador(exames, a.telas)).serve_forever()
 

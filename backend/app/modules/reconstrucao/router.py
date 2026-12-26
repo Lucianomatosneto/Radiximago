@@ -288,6 +288,7 @@ class RecorteGravado(NamedTuple):
     primeiro: int           # 1-based, inclusivo
     ultimo: int
     total_origem: int       # quantos cortes a série original tinha
+    pixel_origem_mm: float  # RDX-071: tamanho do pixel com que a cópia foi gravada
 
 
 def recortar_cortes(orthanc_id_exame: str, serie_uid: str, primeiro: int, ultimo: int,
@@ -327,14 +328,14 @@ def recortar_cortes(orthanc_id_exame: str, serie_uid: str, primeiro: int, ultimo
     nova_uid = generate_uid()
     descricao = (f"RADIX - Minha recorte {nome}".strip())[:64]
     derivacao = f"Recorte dos cortes {primeiro} a {ultimo} da série {serie_uid} (Radix Imago)."
-    fator: float | None = None  # um so para a serie inteira
+    escala: fonte.Escala | None = None  # uma so para a serie inteira
     enviados: list[str] = []
     total_bytes = 0
     try:
         for i, oid in enumerate(selecionados, start=1):
             ds = dcmread(io.BytesIO(orthanc_client.obter_arquivo_instancia(oid)))
-            if fator is None:
-                fator = fonte.fator_da_calibracao(ds)
+            if escala is None:
+                escala = fonte.escala_da_serie(ds)
             _estudo_da_pasta(ds, estudo_destino)
             novo_sop = generate_uid()
             if ds.file_meta is not None:
@@ -349,7 +350,7 @@ def recortar_cortes(orthanc_id_exame: str, serie_uid: str, primeiro: int, ultimo
             tipos_extra = list(getattr(ds, "ImageType", []))[2:]
             ds.ImageType = ["DERIVED", "SECONDARY", *tipos_extra]
             ds.DerivationDescription = derivacao[:1024]
-            fonte.gravar_na_escala(ds, fator)
+            fonte.gravar_na_escala(ds, escala)
             ref_orig = Dataset()
             ref_orig.SeriesInstanceUID = serie_uid
             ds.ReferencedSeriesSequence = Sequence([ref_orig])
@@ -366,7 +367,8 @@ def recortar_cortes(orthanc_id_exame: str, serie_uid: str, primeiro: int, ultimo
             except Exception:  # noqa: BLE001, S110 - limpeza é melhor esforço
                 pass
         raise
-    return RecorteGravado(nova_uid, enviados, total_bytes, primeiro, ultimo, total)
+    pixel = fonte.pixel_do_arquivo(ds)
+    return RecorteGravado(nova_uid, enviados, total_bytes, primeiro, ultimo, total, pixel[1] if pixel else 1.0)
 
 
 # --------------------------------------------------------------------- subtração de estrutura (ensino/pesquisa)
@@ -410,7 +412,7 @@ def _gerar_serie_estrutura(g: fonte.Geometria, mascara: np.ndarray, numero_serie
       mantendo as HU reais dentro; todo corte é reescrito (os sem estrutura
       ficam só de ar).
     A tomografia original não muda. Série calibrada: a cópia leva a escala
-    calibrada (g.fator, RDX-069).
+    calibrada (g.escala, RDX-069).
     """
     from pydicom import dcmread
     from pydicom.dataset import Dataset
@@ -456,7 +458,7 @@ def _gerar_serie_estrutura(g: fonte.Geometria, mascara: np.ndarray, numero_serie
             tipos_extra = list(getattr(ds, "ImageType", []))[2:]
             ds.ImageType = ["DERIVED", "SECONDARY", *tipos_extra]
             ds.DerivationDescription = derivacao
-            fonte.gravar_na_escala(ds, g.fator)
+            fonte.gravar_na_escala(ds, g.escala)
             ref_orig = Dataset()
             ref_orig.SeriesInstanceUID = serie_origem_uid
             ds.ReferencedSeriesSequence = Sequence([ref_orig])
@@ -515,6 +517,7 @@ def _publicar_panoramica(db: Session, ref: OrthancReference, pedido: PedidoRecon
             "intervalo_mm": pedido.intervalo_mm,
             "largura_mm": pedido.largura_mm,
             "tamanho_pixel_mm": imagens.passo,
+            "pixel_origem_mm": g.espacamento[2],
         }
         rec = ReconstrucaoTomografia(
             orthanc_reference_id=ref.id, criado_por_id=usuario.id, parametros=parametros,
@@ -838,6 +841,7 @@ class ResultadoObliqua(NamedTuple):
     faixa: str
     estudo_uid: str
     bytes_gravados: int
+    pixel_origem_mm: float  # RDX-071: tamanho do pixel da tomografia na hora de gerar
 
 
 def calcular_obliqua(ref: OrthancReference, pedido: PedidoObliquo, numero: int,
@@ -850,7 +854,7 @@ def calcular_obliqua(ref: OrthancReference, pedido: PedidoObliquo, numero: int,
     segura a TRAVA (uma reconstrucao por vez no servidor).
     """
     g = _geometria(ref)
-    fator = float(getattr(g, "fator", 1.0))
+    fator = g.escala.fator
     origem = [float(v) * fator for v in g.primeiro.ImagePositionPatient]  # calibrada (BUG-02)
     try:
         volume = fonte.carregar_volume(g, (0, g.linhas, 0, g.colunas))
@@ -888,7 +892,8 @@ def calcular_obliqua(ref: OrthancReference, pedido: PedidoObliquo, numero: int,
     except ValueError as erro:
         raise HTTPException(status_code=422, detail=str(erro)) from erro
     del volume  # libera a memoria do volume
-    return ResultadoObliqua(plano, uid, enviados, faixa, estudo_destino or str(g.primeiro.StudyInstanceUID), total_bytes)
+    return ResultadoObliqua(plano, uid, enviados, faixa, estudo_destino or str(g.primeiro.StudyInstanceUID), total_bytes,
+                            g.espacamento[2])
 
 
 @router.post("/serie/{serie_uid}/obliqua", status_code=201)
@@ -916,7 +921,7 @@ def gerar_serie_obliqua(
                 "inicio_mm": plano.posicoes_mm[0], "fim_mm": plano.posicoes_mm[-1],
                 "intervalo_mm": pedido.intervalo_mm, "espessura_mm": pedido.espessura_mm, "modo": pedido.modo,
                 "nome": pedido.nome.strip(), "linhas": plano.linhas, "colunas": plano.colunas,
-                "posicoes_mm": [round(p, 4) for p in plano.posicoes_mm],
+                "posicoes_mm": [round(p, 4) for p in plano.posicoes_mm], "pixel_origem_mm": r.pixel_origem_mm,
             },
             serie_uid=uid, numero_serie=numero, total_cortes=len(enviados), tamanho_pixel_mm=plano.pixel_mm,
             instancias_orthanc=enviados,

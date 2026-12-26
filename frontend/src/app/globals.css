@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 
-@custom-variant dark (&:is(.dark *));
+/* .tela-estacao (Estacao, Pintura e Imagens selecionadas) e escura nos dois temas (RDX-126) */
+@custom-variant dark (&:is(.dark *, .tela-estacao *));
 
 @theme {
   --color-base: rgb(var(--rgb-base));
@@ -9,6 +10,9 @@
   --color-base-border: rgb(var(--rgb-base-border));
 
   --color-brand-50: rgb(var(--rgb-brand-50));
+  /* brand-texto (RDX-161): texto na cor da marca, legivel nos dois temas. O brand-50 e quase
+     branco sempre: so serve sobre fundo escuro fixo */
+  --color-brand-texto: rgb(var(--rgb-brand-texto));
   --color-brand-300: rgb(var(--rgb-brand-300));
   --color-brand-700: rgb(var(--rgb-brand-700));
   --color-brand: rgb(var(--rgb-brand));
@@ -96,7 +100,8 @@
    Valores em "R G B" pra funcionar com o modificador de opacidade do
    Tailwind (rgb(var(..) / <alpha-value>)). */
   :root,
-  .dark {
+  .dark,
+  .light .tela-estacao {
     --rgb-base: 10 12 16;
     --rgb-base-surface: 20 23 28;
     --rgb-base-surface2: 28 32 40;
@@ -105,6 +110,7 @@
     --rgb-brand-hover: 59 130 246;
     --rgb-brand-active: 29 58 102;
     --rgb-brand-50: 219 234 254;
+    --rgb-brand-texto: 219 234 254;
     --rgb-brand-300: 96 165 250;
     --rgb-brand-700: 19 41 75;
     --rgb-status-success: 34 197 94;
@@ -126,6 +132,7 @@
     --rgb-brand-hover: 29 78 216;
     --rgb-brand-active: 219 234 254;
     --rgb-brand-50: 239 246 255;
+    --rgb-brand-texto: 30 64 175;
     --rgb-brand-300: 29 78 216;
     --rgb-brand-700: 30 64 175;
     --rgb-status-success: 21 128 61;
@@ -432,6 +439,29 @@ html[data-largura="limitada"] .trilha-lista {
   --color-slate-700: rgb(38 43 53);
   --color-base-border: rgb(38 43 53);
 }
+/* RDX-126: so aqui, e nao no login, que tem campos de outra cor */
+.tela-estacao {
+  color-scheme: dark;
+  /* no tema claro, as cores calculadas no :root sao as de la: aqui, de novo com as escuras */
+  --color-base: rgb(var(--rgb-base));
+  --color-base-surface2: rgb(var(--rgb-base-surface2));
+  --color-brand-50: rgb(var(--rgb-brand-50));
+  --color-brand-texto: rgb(var(--rgb-brand-texto));
+  --color-brand-300: rgb(var(--rgb-brand-300));
+  --color-brand-700: rgb(var(--rgb-brand-700));
+  --color-brand: rgb(var(--rgb-brand));
+  --color-brand-hover: rgb(var(--rgb-brand-hover));
+  --color-brand-active: rgb(var(--rgb-brand-active));
+  --color-status-success: rgb(var(--rgb-status-success));
+  --color-status-warning: rgb(var(--rgb-status-warning));
+  --color-status-danger: rgb(var(--rgb-status-danger));
+  --color-status-info: rgb(var(--rgb-status-info));
+  /* o cinza mais apagado, mais claro que no resto do Radix: 4,5 de contraste tambem dentro dos paineis */
+  --rgb-ink-4: 136 150 170;
+  --color-ink-4: rgb(136 150 170);
+  --color-slate-500: rgb(136 150 170);
+  --color-slate-600: rgb(136 150 170);
+}
 /* a Estacao tem dialogos (confirmar "gerar serie"): o fundo deles tambem escuro */
 .tela-estacao {
   --rgb-base-surface: 20 23 28;
@@ -456,7 +486,8 @@ html[data-largura="limitada"] .trilha-lista {
    ===================================================================== */
 
 :root,
-.dark {
+.dark,
+.light .tela-estacao {
   --vidro-fundo: rgb(var(--rgb-base-surface) / 0.62);
   --vidro-fundo-forte: rgb(var(--rgb-base-surface) / 0.8);
   --vidro-borda: rgb(255 255 255 / 0.08);
@@ -510,7 +541,8 @@ html[data-visual='novo'] {
    tema na Etapa 3. Contraste branco-sobre-marca conferido para WCAG AA. */
 
 /* novo + escuro */
-html[data-visual='novo'].dark {
+html[data-visual='novo'].dark,
+html[data-visual='novo'].light .tela-estacao {
   --rgb-base: 12 11 18;
   --rgb-base-surface: 22 20 32;
   --rgb-base-surface2: 31 28 44;
@@ -519,6 +551,7 @@ html[data-visual='novo'].dark {
   --rgb-brand-hover: 139 92 246;
   --rgb-brand-active: 46 16 101;
   --rgb-brand-50: 221 214 254;
+  --rgb-brand-texto: 221 214 254;
   --rgb-brand-300: 167 139 250;
   --rgb-brand-700: 49 25 95;
   /* acentos do vidro liquido no tom do novo (violeta/indigo) */
@@ -550,6 +583,7 @@ html[data-visual='novo'].light {
   --rgb-brand-hover: 91 33 182;
   --rgb-brand-active: 237 233 254;
   --rgb-brand-50: 245 243 255;
+  --rgb-brand-texto: 76 29 149;
   --rgb-brand-300: 109 40 217;
   --rgb-brand-700: 76 29 149;
   --rgb-vidro-secundario: 124 58 237;
@@ -599,28 +633,48 @@ html:not(.light) .coluna-nav {
    largura total (encostada no canto superior esquerdo). O conteudo das telas
    (main) desce abaixo dela. Vale so nas telas que montam a Topbar - ela marca
    html[data-topbar] enquanto esta na tela. */
-html[data-topbar] main {
+html[data-topbar] main,
+html[data-topbar] .trilha-navegacao {
   margin-top: 4rem;
 }
 @media (min-width: 640px) {
-  html[data-topbar] main {
+  html[data-topbar] main,
+  html[data-topbar] .trilha-navegacao {
     margin-top: 5rem;
   }
+}
+/* RDX-134: a trilha ("Voltar", "Inicio") vem antes do conteudo e ficava embaixo da barra,
+   sem poder ser clicada. Quem desce e ela; o conteudo so a segue, na mesma altura de antes */
+html[data-topbar] .trilha-navegacao ~ main {
+  margin-top: 0;
 }
 /* RDX-102: em quadro estreito os controles chegam ao meio do alto, e cobriam a letra
    de orientacao: ela anda um pouco para a esquerda, ainda no alto */
 .quadro-estacao {
   container-type: inline-size;
 }
-@container (max-width: 285px) {
+@container (max-width: 300px) {
   .quadro-estacao [data-letra='cima'] {
-    left: 43%;
+    left: 41%;
   }
 }
 /* RDX-089: a Estacao aberta por cima de uma tela com a barra do topo tem um main
    proprio, que nao fica embaixo dela: descer tirava altura dos quadros */
 html[data-topbar] .tela-estacao main {
   margin-top: 0;
+}
+
+/* RDX-066: enquanto o quadro muda de tamanho e o motor nao redesenha, a imagem antiga
+   aparece inteira, com tarja preta, e nunca esticada. O que e desenhado por cima dela
+   (medidas, linhas, pintura, planejamento) estaria fora do lugar: some ate o desenho novo,
+   sem interromper um traco em andamento. */
+.tela-estacao [data-plano] canvas.cornerstone-canvas {
+  object-fit: contain;
+}
+.tela-estacao [data-ajustando] .svg-layer,
+.tela-estacao [data-ajustando] ~ svg[role='img'],
+.tela-estacao [data-plano]:has(> [data-ajustando]) [data-quadro-pintura] {
+  opacity: 0;
 }
 
 /* RDX-111: a biblioteca de imagens poe um selo em ingles ("Low Fidelity") por cima dos
@@ -890,7 +944,8 @@ a.bg-brand:not(.sem-vidro):not(.sr-only)::before,
   border-color: rgb(16 185 129 / 0.25);
   color: rgb(4 120 87);
 }
-.dark .aviso-ok {
+.dark .aviso-ok,
+.tela-estacao .aviso-ok {
   color: rgb(110 231 183);
 }
 .aviso-erro {
@@ -898,7 +953,8 @@ a.bg-brand:not(.sem-vidro):not(.sr-only)::before,
   border-color: rgb(239 68 68 / 0.25);
   color: rgb(185 28 28);
 }
-.dark .aviso-erro {
+.dark .aviso-erro,
+.tela-estacao .aviso-erro {
   color: rgb(252 165 165);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -1060,6 +1116,7 @@ html.light[data-fundo][data-fundo-escuro] {
   --rgb-brand-hover: 59 130 246;
   --rgb-brand-active: 29 58 102;
   --rgb-brand-50: 219 234 254;
+  --rgb-brand-texto: 219 234 254;
   --rgb-brand-300: 96 165 250;
   --rgb-brand-700: 19 41 75;
   --rgb-status-success: 34 197 94;
@@ -1090,5 +1147,8 @@ html.light[data-fundo][data-fundo-escuro] {
   }
   html.light :focus-visible {
     outline-color: #0f766e;
+  }
+  html.light .tela-estacao :focus-visible {
+    outline-color: #5eead4;
   }
 }

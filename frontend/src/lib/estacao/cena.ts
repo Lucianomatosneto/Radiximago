@@ -35,7 +35,7 @@ import { cameraDaTomada, tamanhoDaFoto, type Camera3d, type Tomada } from './rot
 import { pixelDoIndice } from './arcada'
 import { Historico } from './historico'
 import { PONTOS_POR_TIPO, juntar, type MedidaGuardada, type TipoMedida } from './medidasGuardadas'
-import { apoioDoTexto, encostarBarra, tamanhoDaBarra } from './textoSobreImagem'
+import { apoioDoTexto, encostarBarra, escalaCabe, tamanhoDaBarra } from './textoSobreImagem'
 import { aplicarAngulos, capturarAngulos, type FotoAngulos } from './foto-angulos'
 import { MARCA_DO_VIDEO, tamanhoDoVideo, type FormatoVideo } from './video'
 import {
@@ -69,17 +69,8 @@ function copiarAjustesDoMapper(de: unknown, para: unknown) {
   })
 }
 
-/** o 1o corte traz Pixel Spacing (0028,0030)? sem ele o motor usa 1 mm por pixel */
-export function temPixelSpacing(imageId: string | undefined): boolean {
-  if (!imageId) return false
-  try {
-    const plano = core.metaData.get('imagePlaneModule', imageId) as { pixelSpacing?: number[] | null; rowPixelSpacing?: number | null } | undefined
-    const ps = plano?.pixelSpacing
-    return Boolean((Array.isArray(ps) && ps.length >= 2 && ps.every((v) => Number.isFinite(v) && v > 0)) || (plano?.rowPixelSpacing && plano.rowPixelSpacing > 0))
-  } catch {
-    return false
-  }
-}
+/** o que o motor guarda de uma medida: os pontos (no espaco do exame, em mm) e os valores calculados */
+type DadosDaMedida = { cachedStats?: Record<string, Record<string, unknown>>; handles?: { points?: ArrayLike<number>[] } }
 
 export type ModoEspessura = 'mip' | 'media' | 'minip'
 
@@ -130,6 +121,8 @@ export interface EstadoVolume {
 interface Ouvintes {
   /** N1-04: "não calibrado", no idioma da tela */
   textoNaoCalibrado?: string
+  /** RDX-057: no lugar do valor de uma medida que nao da para fazer sem o tamanho do pixel */
+  textoSemEscala?: string
   aoQuadro?: (plano: Plano, info: InfoQuadro) => void
   aoVolume?: (estado: EstadoVolume) => void
   aoMedidas?: (medidas: Medida[]) => void
@@ -194,13 +187,27 @@ export function cortesInclinados(imageId: string | undefined): boolean {
   return longe(linha, [1, 0, 0]) || longe(coluna, [0, 1, 0])
 }
 
+/**
+ * PARA QUE LADO OS CORTES SAO CONTADOS (RDX-075): de baixo para cima (z). Em serie
+ * adquirida em coronal ou sagital a altura quase nao muda de um corte para o outro:
+ * ai vale a direcao linha x coluna da propria imagem. `linha`, `coluna` e `passo`
+ * apontam para a coluna, a linha e o corte seguintes. A mesma regra do servidor
+ * (de_baixo_para_cima, em reconstrucao/fonte.py). true = na ordem em que estao guardados.
+ */
+export function contaParaFrente(linha: number[], coluna: number[], passo: number[]): boolean {
+  if (Math.abs(passo[2]) > 0.05 * Math.hypot(...passo)) return passo[2] > 0
+  const n = [linha[1] * coluna[2] - linha[2] * coluna[1], linha[2] * coluna[0] - linha[0] * coluna[2], linha[0] * coluna[1] - linha[1] * coluna[0]]
+  return n[0] * passo[0] + n[1] * passo[1] + n[2] * passo[2] >= 0
+}
+
 export type Plano2d = 'axial' | 'sagital' | 'coronal'
 /** a imagem inteira de um corte, em pontos do quadro: o canto e os dois lados */
 export interface Encaixe { origem: [number, number]; x: [number, number]; y: [number, number] }
 /** foto das câmeras dos 3 planos (para desfazer/refazer a angulação) */
 const PLANOS_2D: Plano2d[] = ['axial', 'sagital', 'coronal']
-/** quanto o redimensionar espera o motor terminar o desenho agendado (cerca de 2 s) */
-const ESPERA_MAXIMA_EM_QUADROS = 120
+/** o redimensionar pergunta ao motor a cada quadro por cerca de 2 s; depois, de tempos em tempos */
+const ESPERA_A_CADA_QUADRO = 120
+const ESPERA_LENTA_MS = 250
 /** em cada plano, a linha usada para medir a inclinacao */
 const REFERENCIA_DA_INCLINACAO: Record<Plano2d, Plano2d> = { axial: 'sagital', sagital: 'coronal', coronal: 'sagital' }
 
@@ -311,12 +318,14 @@ export class Cena {
     const { calibracao, confirmada } = await buscarEscala(serie)
     if (this.fechada) return
     let pixelArquivoMm: number | null = null
-    const ids = await carregarSerie(estudo, serie, calibracao?.mm_por_pixel ?? null, (mm) => { pixelArquivoMm = mm })
+    const ids = await carregarSerie(estudo, serie, calibracao?.mm_por_pixel ?? null, (mm) => { pixelArquivoMm = mm }, true)
     if (this.fechada) return
     // serie com cortes inclinados (gerada por angulacao, ou adquirida assim):
     // o 1o quadro mostra os cortes como foram gravados ("plano da serie")
     const nativo = cortesInclinados(ids[0])
-    this.estadoVolume = { ...this.estadoVolume, nativo, semEscalaFisica: !temPixelSpacing(ids[0]), calibracao, escalaConfirmada: confirmada, pixelArquivoMm }
+    // RDX-057: sem o tamanho do pixel, o que a tela ainda disser em mm leva a marca "nao calibrado"
+    const semEscalaFisica = pixelArquivoMm === null && !calibracao
+    this.estadoVolume = { ...this.estadoVolume, nativo, semEscalaFisica, calibracao, escalaConfirmada: semEscalaFisica ? false : confirmada, pixelArquivoMm }
     anotarPasso(`Estacao aberta, ${ids.length} cortes`)
     this.volumeId = `cornerstoneStreamingImageVolume:radix-${serie}`
     esquecerSeMudouDeEscala(this.volumeId, ids[0])
@@ -324,7 +333,12 @@ export class Cena {
     if (this.fechada) return
     // as linhas e as colunas da imagem, no espaco do exame (ver quadroDosCortes)
     const d = Array.from((volume as unknown as { direction?: ArrayLike<number> }).direction ?? [])
-    if (d.length === 9) this.eixos = { ...this.eixos, sagital: d.slice(0, 3), coronal: d.slice(3, 6) }
+    if (d.length === 9) {
+      const [linha, coluna, passo] = [d.slice(0, 3), d.slice(3, 6), d.slice(6, 9)]
+      this.eixos = { ...this.eixos, sagital: linha, coronal: coluna }
+      // o 1o quadro mostra os cortes como foram gravados: conta na direcao deles (RDX-075)
+      if (nativo) this.eixos.axial = contaParaFrente(linha, coluna, passo) ? passo : passo.map((x) => -x)
+    }
     soltarImagem3d(this.volumeId)
     const motor = pedirMotor('estacao')
     this.motor = motor
@@ -438,7 +452,11 @@ export class Cena {
    * O motor DESCARTA em silencio o pedido de redimensionar quando ja ha um
    * desenho agendado (resize em ContextPoolRenderingEngine). Era o que
    * acontecia ao abrir a Panoramica: o navegador esticava a imagem antiga no
-   * quadro novo, com aparencia normal. Por isso o pedido espera a vez.
+   * quadro novo, com aparencia normal. Por isso o pedido espera a vez, sem
+   * limite (RDX-066): pedir assim mesmo faz o motor anotar o tamanho novo sem
+   * ajustar a camera, e os pedidos seguintes nao fazem mais nada. Enquanto espera,
+   * a imagem antiga fica inteira e sem esticar, e as marcas por cima dela, que
+   * estariam fora do lugar, somem ([data-ajustando], em globals.css).
    *
    * O zoom e guardado em relacao ao quadro: 100% continua sendo "a imagem
    * inteira no quadro" em qualquer layout.
@@ -446,19 +464,48 @@ export class Cena {
   redimensionar() {
     this.pararAjuste?.()
     let quadro = 0
-    let restam = ESPERA_MAXIMA_EM_QUADROS
-    this.pararAjuste = () => { cancelAnimationFrame(quadro); this.pararAjuste = null }
+    let relogio: ReturnType<typeof setTimeout> | undefined
+    let restam = ESPERA_A_CADA_QUADRO
+    this.pararAjuste = () => { cancelAnimationFrame(quadro); clearTimeout(relogio); this.esconderMarcas(false); this.pararAjuste = null }
     const tentar = () => {
       const motor = this.motor
       if (!motor) return
-      if (restam > 0 && PLANOS.some((p) => this.vp(p)?.viewportStatus === core.Enums.ViewportStatus?.NEEDS_RENDER)) {
+      if (PLANOS.some((p) => this.vp(p)?.viewportStatus === core.Enums.ViewportStatus?.NEEDS_RENDER)) {
+        this.esconderMarcas(true)
+        if (restam > 0) quadro = requestAnimationFrame(tentar)
+        else relogio = setTimeout(tentar, ESPERA_LENTA_MS)
         restam -= 1
-        quadro = requestAnimationFrame(tentar)
         return
       }
+      // mesmo com o motor livre, o desenho novo so sai no proximo quadro (e pode demorar)
+      this.esconderMarcas(true)
       try {
+        const mudaram = PLANOS.filter((p) => this.tamanhoAntigo(this.elementos[p]))
         const zooms = PLANOS_2D.map((p) => this.vp(p)?.getZoom())
-        motor.resize(true, true)
+        // Os planos primeiro, e o 3D no quadro seguinte (RDX-154): juntos, os cortes so
+        // apareciam no tamanho novo quando o 3D, bem mais demorado, terminava
+        const planos = mudaram.filter((p) => p !== 'tresD')
+        if (mudaram.length > 0) this.segurar3d()
+        motor.resize(false, true)
+        if (planos.length > 0) motor.renderViewports(planos)
+        quadro = requestAnimationFrame(() => {
+          this.esconderMarcas(!!this.soltar3d) // os planos ja estao desenhados
+          if (!this.soltar3d) return
+          quadro = requestAnimationFrame(() => {
+            this.soltar3d?.()
+            quadro = requestAnimationFrame(() => {
+              this.esconderMarcas(false)
+              // o quadro mudou e voltou com o 3D seguro: o motor guardou o tamanho do meio, e o desenhou nele
+              if (!this.placaParou && this.voltas3d < 3 && this.tamanhoAntigo(this.elementos.tresD)) {
+                this.voltas3d += 1 // no maximo 3 seguidas: se nao acertou, insistir so gastaria a placa
+                this.redimensionar()
+                return
+              }
+              this.voltas3d = 0
+              this.medirSeCresceu() // so agora ele tem o tamanho novo
+            })
+          })
+        })
         PLANOS_2D.forEach((p, i) => {
           const v = this.vp(p)
           const antes = zooms[i]
@@ -466,10 +513,55 @@ export class Cena {
           v.setZoom?.(antes)
           v.render()
         })
-        if (this.tresDPronto && this.areaMedida !== null && this.pontosDo3d() > this.areaMedida * CRESCEU) this.refinar3d()
-      } catch { /* quadro escondido */ }
+        if (!this.soltar3d) this.medirSeCresceu()
+      } catch { // quadro escondido
+        this.soltar3d?.()
+        quadro = requestAnimationFrame(() => this.esconderMarcas(false))
+      }
     }
     tentar()
+  }
+
+  /** RDX-111: 3D bem maior pesa mais: mede a placa de novo antes de dar o detalhe todo */
+  private medirSeCresceu() {
+    if (this.tresDPronto && this.areaMedida !== null && this.pontosDo3d() > this.areaMedida * CRESCEU) this.refinar3d()
+  }
+
+  /**
+   * O motor e o cubo de orientacao pedem o desenho do 3D assim que ele muda de tamanho.
+   * Seguro, o pedido espera os planos; `soltar3d` o faz, se houve algum. Um ajuste novo no meio do
+   * anterior continua segurando: quem solta e o que chegar ao fim.
+   */
+  private soltar3d: (() => void) | null = null
+  private voltas3d = 0
+  private segurar3d() {
+    const v = this.vp('tresD')
+    if (!v || this.soltar3d) return
+    const desenhar = v.render
+    let pedido = false
+    v.render = () => { pedido = true }
+    this.soltar3d = () => {
+      this.soltar3d = null
+      v.render = desenhar
+      if (pedido) v.render()
+    }
+  }
+
+  /**
+   * Some com o que e desenhado por cima da imagem, so nos quadros cuja imagem ainda
+   * tem o tamanho antigo: sem mudanca de tamanho, nada pisca. Com a placa de video
+   * parada nao ha desenho novo a esperar, e nada fica escondido.
+   */
+  private esconderMarcas(ajustando: boolean) {
+    Object.values(this.elementos).forEach((el) => {
+      el.toggleAttribute('data-ajustando', ajustando && this.tamanhoAntigo(el) && !this.placaParou)
+    })
+  }
+  /** a imagem do quadro ainda e a de antes de ele mudar de tamanho */
+  private tamanhoAntigo(el: HTMLElement | undefined) {
+    const dpr = window.devicePixelRatio || 1
+    const tela = el?.querySelector<HTMLCanvasElement>('canvas.cornerstone-canvas')
+    return !!tela && tela.clientWidth > 0 && (tela.width !== Math.round(tela.clientWidth * dpr) || tela.height !== Math.round(tela.clientHeight * dpr))
   }
 
   /** qualquer mudanca de tamanho dos quadros (layout, painel, janela, tela cheia) */
@@ -497,11 +589,17 @@ export class Cena {
     // portugues e com a MESMA conversao do painel - o motor escrevia o valor
     // cru do aparelho com a etiqueta "HU" (ex.: "Mean: 1373 HU") enquanto o
     // painel mostrava a estimativa em HU ("≈ 357 HU")
-    const textoArea = (data: { cachedStats?: Record<string, Record<string, unknown>> }, alvo: string) => this.rotulosDaArea(data, alvo)
-    const textoPonto = (data: { cachedStats?: Record<string, Record<string, unknown>> }, alvo: string) => this.rotulosDoPonto(data, alvo)
+    const textoArea = (data: DadosDaMedida, alvo: string) => this.rotulosDaArea(data, alvo)
+    const textoPonto = (data: DadosDaMedida, alvo: string) => this.rotulosDoPonto(data, alvo)
     ;(['janela', 'mover', 'zoom', 'cortes', 'escala', ...MEDIDAS] as NomeFerramenta[]).forEach((n) => {
       if (n === 'area' || n === 'retangulo') planos.addTool(FERRAMENTAS[n], { getTextLines: textoArea })
-      else if (n === 'distancia') planos.addTool(FERRAMENTAS[n], { getTextLines: (d: { cachedStats?: Record<string, Record<string, unknown>> }, alvo: string) => this.rotulosDaDistancia(d, alvo) })
+      else if (n === 'distancia') planos.addTool(FERRAMENTAS[n], { getTextLines: (d: DadosDaMedida, alvo: string) => this.rotulosDaDistancia(d, alvo) })
+      else if (n === 'angulo') planos.addTool(FERRAMENTAS[n], {
+        getTextLines: (d: DadosDaMedida, alvo: string) => {
+          const v = d.cachedStats?.[alvo]?.angle
+          return this.semComoMedir(d) ? [this.textoSemComoMedir] : typeof v === 'number' && Number.isFinite(v) ? [`${core.utilities.roundNumber(v)} °`] : undefined
+        },
+      })
       else if (n === 'densidade') planos.addTool(FERRAMENTAS[n], { getTextLines: textoPonto })
       // BUG-14: o texto da seta e pedido num campo DENTRO da Estacao (o motor
       // usava window.prompt, que trava a pagina)
@@ -556,18 +654,17 @@ export class Cena {
     const g = tools.ToolGroupManager.getToolGroup(this.grupo3d) as unknown as {
       getToolInstance?: (nome: string) => { preMouseDownCallback?: (evt: { detail: { element: HTMLDivElement } }) => unknown } | undefined
     } | undefined
-    for (const nome of [FERRAMENTAS.girar3d, FERRAMENTAS.recorte3d]) {
-      const inst = g?.getToolInstance?.(nome)
-      const original = inst?.preMouseDownCallback
-      if (!inst || typeof original !== 'function') continue
-      inst.preMouseDownCallback = (evt) => {
-        try {
-          const vp = core.getEnabledElement(evt.detail.element)?.viewport as unknown as { getDefaultActor?: () => { actor?: unknown } | undefined } | undefined
-          if (!vp?.getDefaultActor?.()?.actor) return true
-          return original.call(inst, evt)
-        } catch {
-          return true
-        }
+    // so girar entra neste grupo: perguntar pela de recorte escrevia um aviso no console (RDX-138)
+    const inst = g?.getToolInstance?.(FERRAMENTAS.girar3d)
+    const original = inst?.preMouseDownCallback
+    if (!inst || typeof original !== 'function') return
+    inst.preMouseDownCallback = (evt) => {
+      try {
+        const vp = core.getEnabledElement(evt.detail.element)?.viewport as unknown as { getDefaultActor?: () => { actor?: unknown } | undefined } | undefined
+        if (!vp?.getDefaultActor?.()?.actor) return true
+        return original.call(inst, evt)
+      } catch {
+        return true
       }
     }
   }
@@ -598,6 +695,7 @@ export class Cena {
     barra.renderAnnotation = (quadro, ...a) => {
       const { element, canvasToWorld } = quadro.viewport
       larguraPx = element.clientWidth
+      if (!escalaCabe(larguraPx, comMarca())) return false
       const [p, q] = [canvasToWorld([0, 0]), canvasToWorld([larguraPx, 0])]
       mm = Math.hypot(...p.map((x, i) => x - q[i]))
       return desenhar.call(barra, quadro, ...a)
@@ -654,18 +752,35 @@ export class Cena {
     return textoDeEscalaExport(this.estadoVolume.espacamento, this.estadoVolume.semEscalaFisica, this.marca())
   }
 
-  private rotulosDaDistancia(data: { cachedStats?: Record<string, Record<string, unknown>> }, alvo: string): string[] | undefined {
+  /**
+   * RDX-057: sem o tamanho do pixel, a distancia entre os cortes continua em mm. Uma
+   * medida que sobe ou desce de corte mistura as duas coisas: nao e nem px, nem mm, e o
+   * angulo sai torto. So o que fica na mesma altura pode ser contado em px.
+   */
+  private semComoMedir(data: DadosDaMedida | undefined): boolean {
+    if (!this.estadoVolume.semEscalaFisica) return false
+    // a altura e contada na direcao em que os cortes se empilham, que pode estar inclinada
+    const d = this.volumeAberto()?.direction
+    const eixo = d && d.length >= 9 ? [d[6], d[7], d[8]] : [0, 0, 1]
+    const alturas = (data?.handles?.points ?? []).map((p) => p[0] * eixo[0] + p[1] * eixo[1] + p[2] * eixo[2])
+    return alturas.length > 0 && Math.max(...alturas) - Math.min(...alturas) > 0.01
+  }
+  private get textoSemComoMedir() { return this.ouvintes.textoSemEscala ?? '—' }
+
+  private rotulosDaDistancia(data: DadosDaMedida, alvo: string): string[] | undefined {
+    if (this.semComoMedir(data)) return [this.textoSemComoMedir]
     const v = data.cachedStats?.[alvo]?.length
     return typeof v === 'number' && Number.isFinite(v) ? [textoDistancia(v, this.estadoVolume.semEscalaFisica, this.marca())] : undefined
   }
 
-  private rotulosDaArea(data: { cachedStats?: Record<string, Record<string, unknown>> }, alvo: string): string[] {
+  private rotulosDaArea(data: DadosDaMedida, alvo: string): string[] {
     const st = data.cachedStats?.[alvo] ?? {}
     const linhas: string[] = []
     const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : null)
     const area = n(st.area)
-    if (area !== null) {
-      linhas.push(st.isEmptyArea ? 'Área: não disponível em plano oblíquo' : comMarca(`Área: ${area.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${String(st.areaUnit ?? 'mm²')}`, this.estadoVolume.semEscalaFisica ? '' : this.marca()))
+    if (this.semComoMedir(data)) linhas.push(this.textoSemComoMedir)
+    else if (area !== null) {
+      linhas.push(st.isEmptyArea ? 'Área: não disponível em plano oblíquo' : comMarca(`Área: ${area.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${this.estadoVolume.semEscalaFisica ? 'px²' : String(st.areaUnit ?? 'mm²')}`, this.estadoVolume.semEscalaFisica ? '' : this.marca()))
     }
     const media = this.textoHu(st.mean)
     if (media) linhas.push(`Média: ${media}`)
@@ -677,7 +792,7 @@ export class Cena {
     return linhas
   }
 
-  private rotulosDoPonto(data: { cachedStats?: Record<string, Record<string, unknown>> }, alvo: string): string[] | undefined {
+  private rotulosDoPonto(data: DadosDaMedida, alvo: string): string[] | undefined {
     const st = data.cachedStats?.[alvo] ?? {}
     const valor = Array.isArray(st.value) ? st.value[0] : st.value
     const texto = this.textoHu(valor)
@@ -1668,6 +1783,7 @@ export class Cena {
     } | undefined
     const pts = a?.data?.handles?.points
     if (!a || a.metadata?.toolName !== FERRAMENTAS.distancia || !pts || pts.length < 2) return null
+    if (this.semComoMedir(a.data)) return null // RDX-057: o eixo do grafico e em mm, e aqui nao ha mm
     const plano = (PLANOS_2D as string[]).includes(a.metadata?.viewportId ?? '') ? a.metadata!.viewportId as Plano2d : 'axial'
     const v = this.vp(plano)
     if (!v) return null
@@ -1817,6 +1933,7 @@ export class Cena {
     return core.cache.getVolume(this.volumeId) as unknown as {
       dimensions: number[]
       spacing: number[]
+      direction?: ArrayLike<number>
       imageData?: { worldToIndex: (p: number[]) => number[]; indexToWorld: (i: number[]) => number[] }
       voxelManager?: { getAtIndex: (i: number) => number }
     } | undefined
@@ -1877,7 +1994,26 @@ export class Cena {
   /** o ultimo corte guardado no volume e o mais alto do paciente? */
   private cortesParaCima() {
     const dados = this.volumeAberto()?.imageData
-    return !dados || dados.indexToWorld([0, 0, 1])[2] >= dados.indexToWorld([0, 0, 0])[2]
+    if (!dados) return true
+    const o = dados.indexToWorld([0, 0, 0])
+    const [linha, coluna, passo] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((i) => dados.indexToWorld(i).map((x, e) => x - o[e]))
+    return contaParaFrente(linha, coluna, passo)
+  }
+
+  /**
+   * O corte ORIGINAL que esta no quadro, na contagem do servidor (RDX-075). null se o
+   * quadro mostra um plano calculado: linhas giradas, ou exame inclinado ou adquirido em
+   * outra direcao. Ai o numero mostrado nao e o de nenhum arquivo do exame.
+   */
+  corteGravado(plano: Plano): number | null {
+    const v = this.volumeAberto()
+    const cam = this.vp(plano)?.getCamera()
+    if (!v?.imageData || !v.direction || !cam?.viewPlaneNormal || !cam.focalPoint) return null
+    if (Math.abs(produtoEscalar(cam.viewPlaneNormal, Array.from(v.direction).slice(6, 9))) < 0.9999) return null
+    const n = v.dimensions[2]
+    const k = Math.round(v.imageData.worldToIndex([...cam.focalPoint])[2])
+    if (!Number.isFinite(k) || k < 0 || k >= n) return null
+    return this.cortesParaCima() ? k + 1 : n - k
   }
 
   /**
@@ -2005,7 +2141,7 @@ export class Cena {
   private ouvirPlacaDeVideo() {
     const nome = core.Enums.Events.WEBGL_CONTEXT_LOST as unknown as string
     const aoPerder = (ev: Event) => {
-      if ((ev as CustomEvent<{ renderingEngineId?: string }>).detail?.renderingEngineId === this.motorId && !this.fechada) { this.placaParou = true; this.ouvintes.aoPerderImagem?.('parou') }
+      if ((ev as CustomEvent<{ renderingEngineId?: string }>).detail?.renderingEngineId === this.motorId && !this.fechada) { this.placaParou = true; this.esconderMarcas(false); this.ouvintes.aoPerderImagem?.('parou') }
     }
     core.eventTarget.addEventListener(nome, aoPerder)
     this.desligar.push(() => core.eventTarget.removeEventListener(nome, aoPerder))
@@ -2372,8 +2508,10 @@ export class Cena {
         // sem Pixel Spacing, o motor usa 1 mm/pixel: a medida NAO esta em mm de
         // verdade (metrologia M2) - mostramos "px", nunca "mm" inventado.
         const sem = this.estadoVolume.semEscalaFisica
+        const torta = this.semComoMedir(a.data)
         const num = (v: unknown, casas = 1) => (typeof v === 'number' && Number.isFinite(v) ? v.toFixed(casas).replace('.', ',') : '—')
-        if (tipo === 'distancia') texto = textoDistancia(stats.length as number | undefined, sem, this.marca())
+        if (torta && (tipo === 'distancia' || tipo === 'angulo')) texto = this.textoSemComoMedir
+        else if (tipo === 'distancia') texto = textoDistancia(stats.length as number | undefined, sem, this.marca())
         else if (tipo === 'angulo') texto = `${num(stats.angle, 1)}°`
         else if (tipo === 'densidade') {
           const v = stats.value as number
@@ -2383,9 +2521,9 @@ export class Cena {
           const mediaTexto = this.escala && typeof media === 'number'
             ? (this.escala.emHu ? `${Math.round(media)} HU` : `≈ ${Math.round(paraHu(this.escala, media))} HU`)
             : '—'
-          texto = textoArea(stats.area as number | undefined, mediaTexto, sem, this.marca())
+          texto = torta ? `${this.textoSemComoMedir} · média ${mediaTexto}` : textoArea(stats.area as number | undefined, mediaTexto, sem, this.marca())
         } else if (tipo === 'seta') texto = textoDaSeta(a.data)
-        const valorMm = tipo === 'distancia' && typeof stats.length === 'number' && Number.isFinite(stats.length) ? stats.length : undefined
+        const valorMm = !torta && tipo === 'distancia' && typeof stats.length === 'number' && Number.isFinite(stats.length) ? stats.length : undefined
         return { uid: a.annotationUID, tipo, plano: this.planoDaMedida(a.metadata), texto, valorMm, ...(cortes.has(a.annotationUID) && { corte: cortes.get(a.annotationUID) }) }
       })
     this.ouvintes.aoMedidas?.(medidas)
@@ -2402,8 +2540,15 @@ export class Cena {
       queueMicrotask(() => { if (!this.fechada && !this.trocarMedidas()) this.avisarMedidas() })
     }
     // ADDED: o "desfazer" de um apagar devolve a medida sem COMPLETED
-    const nomes = [E.ANNOTATION_COMPLETED, E.ANNOTATION_MODIFIED, E.ANNOTATION_REMOVED, E.ANNOTATION_ADDED]
+    // Ele tambem avisa ANTES de anotar que a medida nova esta sendo desenhada: na hora, ela
+    // parecia pronta, com os dois pontos no mesmo lugar, e ia assim para o caderno (RDX-145)
+    const depois = (ev: Event) => queueMicrotask(() => { if (!this.fechada) avisar(ev) })
+    const nomes = [E.ANNOTATION_COMPLETED, E.ANNOTATION_MODIFIED, E.ANNOTATION_REMOVED]
     nomes.forEach((nome) => core.eventTarget.addEventListener(nome, avisar))
-    this.desligar.push(() => nomes.forEach((nome) => core.eventTarget.removeEventListener(nome, avisar)))
+    core.eventTarget.addEventListener(E.ANNOTATION_ADDED, depois)
+    this.desligar.push(() => {
+      nomes.forEach((nome) => core.eventTarget.removeEventListener(nome, avisar))
+      core.eventTarget.removeEventListener(E.ANNOTATION_ADDED, depois)
+    })
   }
 }

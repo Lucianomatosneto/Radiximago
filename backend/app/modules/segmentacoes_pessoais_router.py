@@ -11,6 +11,10 @@ oficial que todos veem). Reaproveita os schemas e a sanitização da curadoria.
 - POST   /segmentacoes-pessoais/ficha/{id}/lote/desfazer -> volta os cortes de um lote ao que eram
 - PATCH  /segmentacoes-pessoais/{id}        -> altera uma pintura MINHA
 - DELETE /segmentacoes-pessoais/{id}        -> apaga uma pintura MINHA
+- DELETE /segmentacoes-pessoais/ficha/{id}/estrutura?nome= -> a estrutura em todos os cortes
+- PUT    /segmentacoes-pessoais/ficha/{id}/estrutura-nome -> troca o nome em todos os cortes
+- GET    /segmentacoes-pessoais/ficha/{id}/apagadas -> as que da para recuperar
+- POST   /segmentacoes-pessoais/ficha/{id}/apagadas/{lote}/recuperar -> traz de volta
 
 Segurança/LGPD: só o DONO vê/edita/apaga (outro recebe 404, sem revelar que
 existe). A imagem precisa estar visível para quem pinta (_pode_ver). Cada ação
@@ -20,7 +24,7 @@ existe). A imagem precisa estar visível para quem pinta (_pode_ver). Cada açã
 from datetime import datetime
 from typing import Annotated, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
@@ -40,6 +44,7 @@ from app.modules.segmentacoes import (
     sanitizar_mascara,
     somar_mascaras,
 )
+from app.modules.segmentacoes_apagadas import NaoCabe, apagar_estrutura, listar_apagadas, recuperar_estrutura
 from app.modules.segmentacoes_pessoais import (
     MAX_CORTES_PESSOAIS_POR_FICHA,
     MAX_SEGMENTACOES_PESSOAIS_POR_FICHA,
@@ -49,6 +54,7 @@ from app.modules.segmentacoes_pessoais import (
 from app.modules.segmentacoes_router import (
     Cor,
     Nome,
+    NomeDaEstrutura,
     SegmentacaoAlteracao,
     SegmentacaoEntrada,
     _exigir_pintor,
@@ -57,6 +63,7 @@ from app.modules.segmentacoes_router import (
     _validar_cor,
     _validar_dente,
     conferir_versao,
+    trocar_nome,
 )
 from app.modules.segmentacoes_versoes import guardar_versao, listar_versoes
 from app.modules.users import User
@@ -300,6 +307,7 @@ def desfazer_lote(
     linhas = (
         db.query(SegmentacaoPessoal)
         .filter(minhas_neste_exame(ficha, usuario.id), SegmentacaoPessoal.id.in_(pedidos))
+        .order_by(SegmentacaoPessoal.id)  # a mesma ordem das outras gravacoes: senao, uma espera pela outra
         .with_for_update()
         .populate_existing()
         .all()
@@ -322,9 +330,78 @@ def desfazer_lote(
     return {"desfeitos": len(linhas)}
 
 
-def _minha(db: Session, segmentacao_id: int, usuario: User) -> SegmentacaoPessoal:
-    s = db.query(SegmentacaoPessoal).filter(SegmentacaoPessoal.id == segmentacao_id).first()
-    if not s or s.usuario_id != usuario.id:
+@router.delete("/ficha/{curation_id}/estrutura")
+def apagar_estrutura_inteira(
+    curation_id: int,
+    nome: str = Query(min_length=1, max_length=60),
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """RDX-156: a estrutura em todos os cortes da tomografia, de uma vez. Fica guardada por 30 dias."""
+    ficha = _ficha(db, curation_id)
+    if not _pode_ver(db, usuario, ficha):
+        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+    _esperar_a_vez(db, usuario.id)
+    cortes = apagar_estrutura(db, ficha, usuario.id, nome)
+    if cortes is None:
+        raise HTTPException(status_code=404, detail="Esta estrutura não existe mais neste exame.")
+    _registrar_auditoria(
+        db, usuario.id, "segmentacao_pessoal_estrutura_apagada", ficha.id, "sucesso",
+        f"Pintura pessoal '{nome.strip()}' apagada em todos os cortes ({cortes} pintados); da para recuperar por 30 dias.",
+    )
+    db.commit()
+    return {"nome": nome.strip(), "cortes": cortes}
+
+
+@router.put("/ficha/{curation_id}/estrutura-nome")
+def nome_da_estrutura(
+    curation_id: int, pedido: NomeDaEstrutura, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db),
+):
+    """RDX-086: troca o nome da estrutura em todos os cortes da tomografia, ou em nenhum."""
+    exigir_plano_minimo(usuario, PLANO_PAGO, "pintura")
+    ficha = _ficha(db, curation_id)
+    if not _pode_ver(db, usuario, ficha):
+        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+    _esperar_a_vez(db, usuario.id)
+    return trocar_nome(db, usuario, ficha, pedido, pessoal=True)
+
+
+@router.get("/ficha/{curation_id}/apagadas")
+def apagadas(curation_id: int, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    ficha = _ficha(db, curation_id)
+    if not _pode_ver(db, usuario, ficha):
+        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+    return {"itens": listar_apagadas(db, ficha, usuario.id)}
+
+
+@router.post("/ficha/{curation_id}/apagadas/{lote}/recuperar")
+def recuperar_apagada(curation_id: int, lote: str = Path(max_length=32), usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    exigir_plano_minimo(usuario, PLANO_PAGO, "pintura")
+    ficha = _ficha(db, curation_id)
+    if not _pode_ver(db, usuario, ficha):
+        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+    _esperar_a_vez(db, usuario.id)
+    try:
+        feito = recuperar_estrutura(db, ficha, usuario.id, lote, MAX_CORTES_PESSOAIS_POR_FICHA)
+    except NaoCabe as erro:
+        raise HTTPException(status_code=422, detail=f"Não coube: o limite é de {MAX_CORTES_PESSOAIS_POR_FICHA} cortes pintados por tomografia.") from erro
+    except MascaraInvalida as erro:
+        raise HTTPException(status_code=422, detail=str(erro)) from erro
+    if feito is None:
+        raise HTTPException(status_code=404, detail="Esta estrutura não está mais guardada.")
+    nome, cortes = feito
+    _registrar_auditoria(
+        db, usuario.id, "segmentacao_pessoal_estrutura_recuperada", ficha.id, "sucesso", f"Pintura pessoal '{nome}' recuperada em {cortes} cortes.",
+    )
+    db.commit()
+    return {"nome": nome, "cortes": cortes}
+
+
+def _minha(db: Session, segmentacao_id: int, usuario: User, travar: bool = False) -> SegmentacaoPessoal:
+    # travar: ver _segmentacao, na area da ficha
+    busca = db.query(SegmentacaoPessoal).filter(SegmentacaoPessoal.id == segmentacao_id, SegmentacaoPessoal.usuario_id == usuario.id)
+    s = (busca.with_for_update() if travar else busca).first()
+    if not s:
         # 404 (nao revela que existe de outra pessoa)
         raise HTTPException(status_code=404, detail="Pintura não encontrada.")
     return s
@@ -338,7 +415,7 @@ def alterar(
     db: Session = Depends(get_db),
 ):
     exigir_plano_minimo(usuario, PLANO_PAGO, "pintura")
-    s = _minha(db, segmentacao_id, usuario)
+    s = _minha(db, segmentacao_id, usuario, travar=True)
     conferir_versao(db, s, dados.versao_esperada)
     mudou = []
     if dados.nome is not None and dados.nome.strip() != s.nome:
@@ -387,7 +464,7 @@ def versoes(segmentacao_id: int, usuario: User = Depends(obter_usuario_atual), d
 
 @router.delete("/{segmentacao_id}")
 def apagar(segmentacao_id: int, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
-    s = _minha(db, segmentacao_id, usuario)
+    s = _minha(db, segmentacao_id, usuario, travar=True)
     curation_id, nome, ident = s.curation_id, s.nome, s.id
     _registrar_auditoria(
         db, usuario.id, "segmentacao_pessoal_apagada", curation_id, "sucesso",
@@ -452,6 +529,7 @@ def publicar(
             mascara=s.mascara, largura=s.largura, altura=s.altura, criado_por_id=usuario.id,
             plano=s.plano, corte=s.corte,
         ))
+    db.flush()  # antes da auditoria (RDX-141)
     _registrar_auditoria(
         db, usuario.id, "segmentacao_pessoal_publicada", ficha.id, "sucesso",
         f"Pintura pessoal '{nome_oficial}' publicada no acervo oficial ({len(minhas)} "

@@ -5,6 +5,8 @@ import { expect, type Page } from '@playwright/test'
 // os mesmos numeros de auditoria/ferramentas/estacao/servidor_bancada.py
 export const CALIBRADO = '1.2.826.0.1.3680043.10.1338.1'
 export const SEM_ESCALA = '1.2.826.0.1.3680043.10.1338.2'
+export const CORONAL = '1.2.826.0.1.3680043.10.1338.3'
+export const INCLINADO = '1.2.826.0.1.3680043.10.1338.4'
 
 export type Plano = 'axial' | 'sagital' | 'coronal' | 'tresD'
 
@@ -44,7 +46,8 @@ export interface Caixa { largura: number; altura: number; x: number; y: number }
 
 /**
  * A caixa em volta de um objeto, em pontos DA TELA (o que a pessoa ve: se o
- * navegador esticar a imagem, a medida estica junto). null = nao esta desenhado.
+ * navegador esticar a imagem, a medida estica junto; se a mostrar inteira com tarja,
+ * a tarja nao conta). null = nao esta desenhado.
  */
 export function medir(page: Page, plano: Plano, objeto: keyof typeof TOM): Promise<Caixa | null> {
   return page.evaluate(
@@ -65,8 +68,10 @@ export function medir(page: Page, plano: Plano, objeto: keyof typeof TOM): Promi
       }
       if (x1 < 0) return null
       const r = tela.getBoundingClientRect()
-      const [ex, ey] = [r.width / tela.width, r.height / tela.height]
-      return { largura: (x1 - x0 + 1) * ex, altura: (y1 - y0 + 1) * ey, x: ((x0 + x1) / 2) * ex, y: ((y0 + y1) / 2) * ey }
+      let [ex, ey] = [r.width / tela.width, r.height / tela.height]
+      if (getComputedStyle(tela).objectFit === 'contain') ex = ey = Math.min(ex, ey)
+      const [sx, sy] = [(r.width - tela.width * ex) / 2, (r.height - tela.height * ey) / 2]
+      return { largura: (x1 - x0 + 1) * ex, altura: (y1 - y0 + 1) * ey, x: sx + ((x0 + x1) / 2) * ex, y: sy + ((y0 + y1) / 2) * ey }
     },
     { p: plano, min: TOM[objeto][0], max: TOM[objeto][1] },
   )

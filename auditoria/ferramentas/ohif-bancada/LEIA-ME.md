@@ -120,6 +120,8 @@ bash auditoria/ferramentas/ohif-bancada/servir.sh
   comportamento e textos, não desempenho.
 - Desde 07/12/2026 (decisão D13 do responsável) a bancada é a **7ª verificação
   automática** dos pedidos de mescla no GitHub
-  (`.github/workflows/testes-visualizador.yml`). Ela depende do registro do npm
+  (`.github/workflows/testes-visualizador.yml`). Desde 26/12/2026 ela roda em 4
+  partes ao mesmo tempo (o OHIF e três pedaços da bancada da Estação), porque
+  numa só passava do limite de 60 minutos; fica verde só se todas passarem. Ela depende do registro do npm
   estar no ar para baixar o pacote do OHIF; se ele falhar, basta rodar a
   verificação de novo.

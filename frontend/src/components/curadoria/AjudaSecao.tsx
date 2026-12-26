@@ -50,7 +50,7 @@ export default function AjudaSecao({ secao }: { secao: SecaoFicha }) {
         aria-label={t('rotulo', { secao: tSecoes(secao) })}
         title={t('rotulo', { secao: tSecoes(secao) })}
         className={`flex h-5 w-5 items-center justify-center rounded-full border text-[11px] font-bold transition-colors ${
-          aberto ? 'border-brand-300 bg-brand text-slate-900' : 'border-slate-500 text-slate-300 hover:border-brand-hover hover:text-brand-hover'
+          aberto ? 'border-brand-300 bg-brand text-white' : 'border-slate-500 text-slate-300 hover:border-brand-hover hover:text-brand-hover'
         }`}
       >
         ?

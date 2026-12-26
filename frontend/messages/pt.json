@@ -3069,7 +3069,9 @@
       "previa": "Prévia da estrutura em 3D",
       "resumo": "Prévia de “{nome}” em {n, plural, one {# corte} other {# cortes}}. Confira nos três planos. Nada foi gravado ainda.",
       "corrigindo": "Marque pontos onde a prévia errou (dentro ou fora) e clique em Crescer de novo.",
-      "noLimite": "A estrutura chegou ao limite da área calculada e pode estar cortada. Marque um ponto dentro perto da ponta e cresça de novo.",
+      "cortada": "A estrutura chegou ao limite da área calculada e pode estar cortada. Marque um ponto dentro perto da ponta e cresça de novo.",
+      "tirou": "Para não pintar o osso, parte da prévia foi retirada, e pode faltar dente. Confira a coroa e a raiz nos três planos: onde faltar, marque um ponto dentro e cresça de novo.",
+      "vazou": "A prévia se espalhou para os lados até o limite da área calculada. Confira nos três planos: se ela entrou no osso ou em um vizinho, marque pontos fora ali; se está certa, marque um ponto dentro perto da borda. Depois, cresça de novo.",
       "aceitar": "Aceitar",
       "corrigir": "Corrigir",
       "faltaFora": "Marque ao menos um ponto FORA (vermelho). Sem ele, a estrutura não tem onde parar.",
@@ -3130,6 +3132,31 @@
       "cancelar": "Cancelar",
       "tracoACaminho": "Um traço ainda está sendo salvo. Espere um instante e troque o nome de novo.",
       "aguarde": "Trocando o nome da estrutura. Aguarde um instante."
+    },
+    "carregandoLista": "Carregando as estruturas deste exame…",
+    "continuar": "Continuar \"{nome}\"",
+    "jaExiste": "\"{nome}\" já existe neste exame{total, plural, =0 {, ainda sem pintura} one {, pintada em 1 corte} other {, pintada em # cortes}}. O que você pintar entra nela.",
+    "naoCarregou": "As estruturas deste exame não carregaram. Feche e abra a pintura de novo antes de criar.",
+    "apagarCorte": "Apagar só deste corte",
+    "confirmarApagarCorte": "Apagar do corte?",
+    "inteira": {
+      "apagar": "Apagar {nome} de todos os cortes",
+      "pergunta": "Apagar \"{nome}\" do exame? {total, plural, =0 {Ela ainda não tem pintura.} one {A pintura sai do único corte em que está.} other {A pintura sai dos # cortes, nos três planos.}}{total, plural, =0 {} other { Dá para recuperar por até 30 dias, em \"Estruturas apagadas\".}}",
+      "confirmar": "{total, plural, =0 {Apagar} one {Apagar 1 corte} other {Apagar # cortes}}",
+      "cancelar": "Cancelar",
+      "apagou": "{total, plural, =0 {\"{nome}\" apagada.} one {\"{nome}\" apagada de 1 corte.} other {\"{nome}\" apagada de # cortes.}}",
+      "recuperou": "\"{nome}\" recuperada em {total, plural, one {1 corte} other {# cortes}}.",
+      "aguarde": "Aguarde: a estrutura está sendo apagada ou recuperada em todos os cortes."
+    },
+    "apagadas": {
+      "abrir": "Estruturas apagadas",
+      "fechar": "Fechar estruturas apagadas",
+      "carregando": "Carregando…",
+      "nenhuma": "Nenhuma estrutura apagada para recuperar.",
+      "detalhe": "{total, plural, one {1 corte} other {# cortes}}, guardada até {ate, date, short}",
+      "recuperar": "Recuperar",
+      "recuperarDica": "Recuperar {nome}: {total, plural, one {1 corte} other {# cortes}}",
+      "limite": "Ficam aqui as 10 últimas apagadas deste exame, por até 30 dias."
     }
   },
   "BuscaTermos": {
@@ -4255,6 +4282,7 @@
     "erroCarregar": "Não foi possível carregar os dados da instituição."
   },
   "Estacao": {
+    "medidaSemEscala": "sem escala: calibre o exame",
     "titulo": "Estação de trabalho · Tomografia",
     "voltar": "Voltar",
     "carregando": "Carregando…",
@@ -4767,6 +4795,7 @@
       "texto": "Vai salvar na Pasta do exame os cortes {primeiro} a {ultimo} ({cortes} no total). Depois você gera a prancha em PDF por lá.",
       "botao": "Salvar na Pasta do exame",
       "precisaAxial": "Marque o Início e o Fim no quadro Axial para recortar os cortes originais.",
+      "outroPlano": "O recorte copia os cortes originais do exame, e este quadro mostra outros: o plano está girado, ou o exame foi adquirido em outra direção. Clique em \"Restaurar ângulos\" e marque de novo. Se o aviso voltar, gere uma série.",
       "salvo": "{cortes, plural, one {1 corte salvo} other {# cortes salvos}} na Pasta do exame. Gere a prancha em PDF por lá.",
       "erro": "Não foi possível salvar o recorte."
     },
@@ -5233,9 +5262,9 @@
       "fecharVersoes": "Fechar versões anteriores",
       "versoesErro": "Não foi possível buscar as versões. Tente de novo.",
       "versoesNenhuma": "Ainda não há versão anterior.",
-      "versao": "{quando, date, short}, {quando, time, short} · {n, plural, one {1 medida} other {# medidas}}",
+      "versao": "{quando, date, short}, {quando, time, medium} · {n, plural, one {1 medida} other {# medidas}}",
       "usar": "Usar esta",
-      "usarDica": "Voltar às medidas de {quando, date, short}, {quando, time, short}"
+      "usarDica": "Voltar às medidas de {quando, date, short}, {quando, time, medium}"
     }
   },
   "Enviar": {

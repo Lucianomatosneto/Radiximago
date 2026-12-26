@@ -520,7 +520,7 @@ export function DialogoPrancha({
 
   const opcao = (ativo: boolean) =>
     `flex flex-1 flex-col items-center gap-1.5 rounded-xl border px-3 py-3 text-sm transition ${
-      ativo ? 'border-brand bg-brand/10 text-brand-50 ring-2 ring-brand/40' : 'border-base-border text-slate-300 hover:border-brand-hover/60'
+      ativo ? 'border-brand bg-brand/10 text-brand-texto ring-2 ring-brand/40' : 'border-base-border text-slate-300 hover:border-brand-hover/60'
     }`
   const botaoAcao =
     'flex items-center justify-center gap-1.5 rounded-lg border border-base-border bg-base-surface px-3 py-2 text-sm text-slate-200 hover:border-brand hover:text-brand-300 disabled:cursor-not-allowed disabled:opacity-50'
@@ -566,7 +566,7 @@ export function DialogoPrancha({
                 <label
                   key={g.chave}
                   className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-sm ${
-                    g.chave === grupo?.chave ? 'border-brand text-brand-50' : 'border-base-border text-slate-300'
+                    g.chave === grupo?.chave ? 'border-brand text-brand-texto' : 'border-base-border text-slate-300'
                   }`}
                 >
                   <input
@@ -616,7 +616,7 @@ export function DialogoPrancha({
             {CAMPOS.map((c) => {
               const ligado = campos.includes(c)
               return (
-                <label key={c} className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${ligado ? 'border-brand bg-brand/10 text-brand-50' : 'border-base-border text-slate-300'}`}>
+                <label key={c} className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${ligado ? 'border-brand bg-brand/10 text-brand-texto' : 'border-base-border text-slate-300'}`}>
                   <input
                     type="checkbox"
                     checked={ligado}

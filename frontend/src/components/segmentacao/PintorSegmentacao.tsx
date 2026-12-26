@@ -12,18 +12,21 @@ import {
   listarSegmentacoes,
   alterarSegmentacaoPessoal,
   aplicarFaixaNaEstrutura,
+  apagarEstruturaInteira,
   apagarSegmentacaoPessoal,
   criarSegmentacaoPessoal,
   listarSegmentacoesPessoais,
   publicarSegmentacaoPessoal,
   proximaCor,
+  recuperarApagada,
+  renomearEstrutura,
   tamanhoDaMascara,
+  type EstruturaApagada,
   type Segmentacao,
   type TipoEstrutura,
-  renomearEstrutura,
 } from '../../lib/segmentacoes'
 import {
-  conferirExameDeNovo, conferirPendentes, contadorDeCriadas, criacaoFalhando, criarComTraco, desenhoRecusado, esquecerRecusado, contadorDeSalvas, criandoEstrutura, criarComAviso, descartarGuardada, descartarPintura, estadoDaPintura, ouvirCriacao, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, pintorAberto, reenviarGuardada, salvarPintura, segurarSaida, temPinturaACaminho, tentarDeNovo, ultimaConfirmada, ultimoSalvamento, vaiTentarSozinho,
+  avisarLoteGravado, conferirExameDeNovo, conferirPendentes, temPinturaACaminho, contadorDeCriadas, criacaoFalhando, criarComTraco, desenhoRecusado, esquecerRecusado, contadorDeSalvas, criandoEstrutura, criarComAviso, descartarGuardada, descartarPintura, estadoDaPintura, ouvirCriacao, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, pintorAberto, gravadaPorFora, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, ultimaConfirmada, ultimoSalvamento, vaiTentarSozinho,
   type DonoPintura, type LugarDaPintura, type PinturaGuardada,
 } from '../../lib/pinturaPendente'
 import { obterSessaoAtual } from '../../lib/sessao'
@@ -32,6 +35,7 @@ import { agruparPorEstrutura, chaveDaEstrutura, type VolumeEstrutura } from '../
 import Estrutura3d from './Estrutura3d'
 import TrocarNome, { TAMANHO_DO_NOME } from './TrocarNome'
 import VersoesDaPintura from './VersoesDaPintura'
+import EstruturasApagadas from './EstruturasApagadas'
 import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
 import {
   aplicarRegiao,
@@ -104,8 +108,7 @@ export interface SessaoVista {
 
 const MAX_HISTORICO = 20
 const ESPERA_PARA_INSISTIR_MS = 3000
-/** RDX-086: quanto a troca de nome espera um traco que ainda esta sendo salvo */
-const ESPERA_DO_TRACO_MS = 10_000
+const ESPERA_DO_TRACO_MS = 20_000
 /** RDX-040: a estrutura escolhida ainda nao existe neste corte; nasce com o 1o traco */
 const POR_CRIAR = -1
 /** RDX-040: espera antes de pedir de novo a secao da estrutura nas outras vistas */
@@ -260,6 +263,8 @@ function PintorSegmentacaoImpl({
   }
   const gruposTc = agruparPorEstrutura(todasTc)
   const [carregando, setCarregando] = useState(true)
+  /** a lista do exame chegou: sem ela, "+ Criar" nao sabe se a estrutura ja existe (RDX-156) */
+  const [conhecido, setConhecido] = useComum(comum, 'conhecido', false)
   const [recarga, setRecarga] = useState(0)
   const [ativoId, setAtivoId] = useState<number | null>(sessaoVista?.ativoId ?? null)
   const comEscala = useMarcaDeEscala()
@@ -287,6 +292,20 @@ function PintorSegmentacaoImpl({
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
   const [confirmarApagar, setConfirmarApagar] = useState<number | null>(null)
+  // RDX-156: a estrutura em todos os cortes. `inteira` = a que espera a confirmacao (chave)
+  const [inteira, setInteira] = useState<string | null>(null)
+  /** nos quadros da Estacao, vale para os tres: pintar agora se perderia */
+  const [mudandoInteira, setMudandoInteira] = useComum(comum, 'mudandoInteira', false)
+  const [recadoInteira, setRecadoInteira] = useState('')
+  /** RDX-086: o campo aberto para dar outro nome */
+  const [renomeando, setRenomeando] = useComum(comum, 'renomeando', null)
+  const esperaInteira = t(renomeando?.salvando ? 'nome.aguarde' : 'inteira.aguarde')
+  // acabou: a espera sai do aviso em todos os quadros
+  useEffect(() => {
+    if (!mudandoInteira) setAviso((atual) => (atual === t('nome.aguarde') || atual === t('inteira.aguarde') ? '' : atual))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mudandoInteira])
+  const [verApagadas, setVerApagadas] = useState({ aberta: false, versao: 0 })
   const [cursor, setCursor] = useState<Ponto | null>(null)
   const [zoom, setZoom] = useState(sessaoVista?.zoom ?? 1)
   const [desloc, setDesloc] = useState<Ponto>(sessaoVista?.desloc ?? { x: 0, y: 0 })
@@ -315,7 +334,6 @@ function PintorSegmentacaoImpl({
   const [tipoNovo, setTipoNovo] = useComum(comum, 'tipoNovo', 'dente')
   const [denteNovo, setDenteNovo] = useComum(comum, 'denteNovo', dentesFicha[0] ?? '')
   const [nomeNovo, setNomeNovo] = useComum(comum, 'nomeNovo', '')
-  const [renomeando, setRenomeando] = useComum(comum, 'renomeando', null)
   // fora do componente (RDX-061): trocar de corte e voltar nao libera a pintura
   const aqui: LugarDaPintura = { ficha: curationId, camada: pessoal ? 'pessoal' : 'ficha', corte: corteTc && `${corteTc.plano}:${corteTc.corte}` }
   const criando = criandoEstrutura(aqui)
@@ -373,7 +391,11 @@ function PintorSegmentacaoImpl({
   useEffect(() => { if (erro) erroRef.current?.scrollIntoView?.({ block: 'nearest' }) }, [erro])
   const [, redesenhar] = useReducer((n: number) => n + 1, 0)
   useEffect(() => ouvirPintura(redesenhar), [])
-  useEffect(() => ouvirMudouNoServidor(() => { tirarErroDoEnvio(); recarregar() }), [])
+  useEffect(() => ouvirMudouNoServidor(() => {
+    tirarErroDoEnvio()
+    recarregar()
+    if (!quadro) setVersaoReslice((v) => v + 1) // quem pediu a mudanca pode ser o pintor de outro corte, ja fechado
+  }), [])
   // terminou uma criacao comecada antes de o pintor ser remontado: seleciona a nova, ou diz que falhou
   useEffect(() => ouvirCriacao(aqui, (fim) => {
     if (criadaPorMim.current) return
@@ -682,6 +704,7 @@ function PintorSegmentacaoImpl({
         setSementes([])
         prontas.forEach((m, id) => mascaras.current.set(id, m))
         if (planoTc) setTodasTc(todas.filter((s) => !!s.plano))
+        setConhecido(true)
         setSegs(itens)
         itens.forEach((s) => desenhar(s.id)) // recarga: as folhas ja existem
         // trocou de corte: a MESMA estrutura (pelo nome), se ela existir aqui. Se
@@ -890,6 +913,7 @@ function PintorSegmentacaoImpl({
 
   /** com pergunta aberta ou a lista a caminho, pintar perderia uma das versoes */
   function podePintar(id: number | null): id is number {
+    if (mudandoInteira) { setAviso(esperaInteira); return false }
     // com a conta das sementes em andamento, o traco seria perdido quando ela termina
     if (nasceNoTraco) {
       // a escolhida pode ter mudado, no painel de outro quadro, com a anterior ainda nascendo aqui
@@ -907,7 +931,14 @@ function PintorSegmentacaoImpl({
   const doExame = [...segs, ...todasTc].map((s) => ({ ...dono.current, id: s.id }))
   const estados = doExame.map(estadoDaPintura)
   const criacaoFalhou = nasceNoTraco ? criacaoFalhando(aqui) : null
-  const salvamento = criacaoFalhou ? 'erro' : nasceNoTraco && criando ? 'salvando' : (['erro', 'salvando', 'salvo'] as const).find((e) => estados.includes(e))
+  // Nem tudo passa pela fila dos tracos: a semente em 3D grava muitos cortes de uma vez, e o 1o
+  // traco de um corte ja nasce gravado. Vale o que aconteceu por ultimo (RDX-137)
+  const salvoEm = ultimoSalvamento(doExame)
+  const lote = [gravadaPorFora(dono.current)].find((l) => l && l.em > (salvoEm?.getTime() ?? 0))
+  const estadoDosTracos = criacaoFalhou ? 'erro' : nasceNoTraco && criando ? 'salvando' : (['erro', 'salvando'] as const).find((e) => estados.includes(e))
+  const salvamento = estadoDosTracos ?? (lote ? (lote.certo ? 'salvo' : 'erro') : estados.includes('salvo') ? 'salvo' : undefined)
+  // nos quadros da Estacao, o alto e da letra de orientacao e dos botoes (RDX-138)
+  const lugarDoAviso = quadro ? 'bottom-9' : 'top-3'
 
   // a confirmacao pode vir de uma tentativa automatica, sem ninguem esperando por ela
   const confirmacoes = contadorDeSalvas() + (nasceNoTraco ? contadorDeCriadas() : 0) // nascendo no traco, a criacao ja leva pintura
@@ -1270,6 +1301,7 @@ function PintorSegmentacaoImpl({
     // N2-05 (22/12/2026): se NENHUMA estrutura está ativa, avisar em vez de
     // sair em silêncio (antes o clique em "Propagar" não dava retorno nenhum).
     if (ativoId === null || !ativo) { setAviso(t('propagar.faltaEstrutura')); return }
+    if (mudandoInteira) { setAviso(esperaInteira); return }
     // guardas de contexto (fora de uma TC): sem aviso, pois o botão nem aparece
     if (corteNum === undefined || !planoTc || !urlImagem || !w || !cinza.current) return
     const m = mascaras.current.get(ativoId)
@@ -1491,16 +1523,7 @@ function PintorSegmentacaoImpl({
   /** RDX-116: as cores ja usadas no exame inteiro, e nao so no corte aberto */
   const coresDoExame = () => [...new Set([...todasTc, ...segs].map((s) => s.cor.toLowerCase()))]
 
-  /** RDX-086: no meio da troca de nome nao se escolhe, cria nem apaga: um traco nasceria
-   *  com o nome antigo, ou se perderia quando a resposta chegasse */
-  function trocandoNome() {
-    if (!renomeando?.salvando) return false
-    setAviso(t('nome.aguarde'))
-    return true
-  }
-
   function selecionar(s: Segmentacao) {
-    if (trocandoNome()) return
     setAtivoId(s.id)
     if (quadro) escolherEstrutura({ nome: s.nome, dente: s.dente, cor: s.cor })
     else if (nasceNoTraco) setEscolhida({ nome: s.nome, dente: s.dente, cor: s.cor })
@@ -1511,11 +1534,11 @@ function PintorSegmentacaoImpl({
   }
 
   async function criar(continuarDe?: { nome: string; dente: number | null; cor: string }) {
-    if (!w || trocandoNome()) return
-    if (renomeando?.qual === chaveDaEstrutura(nomeParaCriar())) setRenomeando(null) // sobra de uma troca que falhou
+    if (!w) return
+    const nome = continuarDe?.nome ?? nomeParaCriar()
+    if (renomeando?.qual === chaveDaEstrutura(nome) && !gruposTc.some((g) => g.chave === renomeando.qual)) setRenomeando(null) // sobra: aquela estrutura nao existe mais
     if (quadro) {
       // nada vai para o servidor ainda: a estrutura nasce com o 1o traco, no plano em que ele for feito
-      const nome = continuarDe?.nome ?? nomeParaCriar()
       const igual = gruposTc.find((g) => g.chave === chaveDaEstrutura(nome))
       escolherEstrutura({ nome: igual?.nome ?? nome, dente: igual?.dente ?? (continuarDe ? continuarDe.dente : denteNovo === '' ? null : denteNovo), cor: igual?.cor ?? proximaCor(coresDoExame()) })
       if (!continuarDe) setNomeNovo('')
@@ -1523,12 +1546,14 @@ function PintorSegmentacaoImpl({
       return
     }
     if (nasceNoTraco && continuarDe) { setEscolhida(continuarDe); return } // nasce neste corte com o 1o traco
+    // ja pintada neste corte: escolhe a que existe, em vez de criar outra com o mesmo nome (RDX-156)
+    const daqui = corteTc && segs.find((s) => s.id !== POR_CRIAR && chaveDaEstrutura(s.nome) === chaveDaEstrutura(nome))
+    if (daqui) { selecionar(daqui); if (!continuarDe) setNomeNovo(''); setApagar(false); return }
     criadaPorMim.current = true
     criandoPeloBotao.current = true
     setErro('')
     try {
       const m = new Uint8Array(w * h)
-      const nome = continuarDe?.nome ?? nomeParaCriar()
       // tomografia: a mesma estrutura em outro corte fica com a mesma cor
       const mesma = corteTc ? gruposTc.find((g) => g.chave === chaveDaEstrutura(nome)) : undefined
       const nova = await criarComAviso(aqui, () => apiSeg.criar(curationId, {
@@ -1564,62 +1589,14 @@ function PintorSegmentacaoImpl({
       if (nasceNoTraco) {
         const s = segsRef.current.find((x) => x.id === id)
         setTodasTc((lista) => lista.map((x) => (x.id === id ? { ...x, cor } : x)))
-        if (s && escolhida && chaveDaEstrutura(s.nome) === chaveDaEstrutura(escolhida.nome)) setEscolhida({ ...escolhida, cor })
+        if (s) setEscolhida((atual) => (atual && chaveDaEstrutura(s.nome) === chaveDaEstrutura(atual.nome) ? { ...atual, cor } : atual))
       }
     } catch (e) {
       setErro((e as Error).message)
     }
   }
 
-  /** RDX-086, radiografia: cada estrutura e uma linha so */
-  async function renomearUma(s: Segmentacao, novo: string) {
-    setRenomeando({ qual: s.id, texto: novo, salvando: true })
-    try {
-      if (novo !== s.nome) anotarVersao(await apiSeg.alterar(s.id, { nome: novo }))
-      setSegs((lista) => lista.map((x) => (x.id === s.id ? { ...x, nome: novo } : x)))
-      setRenomeando(null)
-    } catch (e) {
-      setRenomeando({ qual: s.id, texto: novo, erro: (e as Error).message })
-    }
-  }
-
-  /** RDX-086, tomografia: o nome junta os cortes, entao muda em todos de uma vez.
-   *  Enquanto isso, nenhuma estrutura fica escolhida: um traco novo nasceria com o nome antigo. */
-  async function renomearNoExame(nome: string, novo: string) {
-    if (novo === nome) { setRenomeando(null); return }
-    const qual = chaveDaEstrutura(nome)
-    if (conflitos.length > 0) { setRenomeando({ qual, texto: novo, erro: t('pendente.escolha') }); return }
-    setRenomeando({ qual, texto: novo, salvando: true })
-    const antes = escolhida
-    const eraEla = !!antes && chaveDaEstrutura(antes.nome) === chaveDaEstrutura(nome)
-    setEscolhida(null)
-    let enviou = false
-    try {
-      for (const ate = Date.now() + ESPERA_DO_TRACO_MS; temPinturaACaminho(aqui); await new Promise((ok) => setTimeout(ok, 200))) {
-        if (Date.now() > ate) throw Object.assign(new Error(t('nome.tracoACaminho')), { status: 409 })
-      }
-      enviou = true
-      await renomearEstrutura(curationId, nome, novo, pessoal)
-      const comNovo = (lista: Segmentacao[]) => lista.map((s) => (s.plano && chaveDaEstrutura(s.nome) === chaveDaEstrutura(nome) ? { ...s, nome: novo } : s))
-      setTodasTc(comNovo)
-      setSegs(comNovo)
-      if (quadro) setOcultas((o) => o.map((x) => (x === chaveDaEstrutura(nome) ? chaveDaEstrutura(novo) : x)))
-      setEscolhida(eraEla ? { ...antes, nome: novo } : antes)
-      setRenomeando(null)
-    } catch (e) {
-      setRenomeando({ qual, texto: novo, erro: (e as Error).message })
-      // sem resposta, o nome pode ter mudado no servidor: a pessoa escolhe de novo, pela lista que vem
-      const recusou = ((e as { status?: number }).status ?? 500) < 500
-      if (recusou || !eraEla) setEscolhida(antes)
-      if (recusou) enviou = false
-    } finally {
-      if (enviou) conferirExameDeNovo() // os outros quadros tambem
-      setAviso((atual) => (atual === t('nome.aguarde') ? '' : atual))
-    }
-  }
-
   async function apagarEstrutura(id: number) {
-    if (trocandoNome()) return
     setErro('')
     try {
       await apiSeg.apagar(id)
@@ -1641,10 +1618,99 @@ function PintorSegmentacaoImpl({
     }
   }
 
+  async function esperarTracos(demorou: string) {
+    for (const ate = Date.now() + ESPERA_DO_TRACO_MS; temPinturaACaminho({ ficha: curationId, camada: dono.current.camada }); await new Promise((ok) => setTimeout(ok, 200))) {
+      if (Date.now() > ate) throw new Error(demorou)
+    }
+  }
+
+  /**
+   * RDX-086: troca o nome. Na tomografia e o nome que junta os cortes: muda em todos, num pedido
+   * so (`id` vazio); na radiografia, cada estrutura e uma linha (`id`). Ninguem pinta ate acabar:
+   * um traco no meio nasceria com o nome antigo, e a estrutura viraria duas.
+   */
+  async function renomear(nome: string, novo: string, id?: number) {
+    if (novo === nome) { setRenomeando(null); return }
+    const qual = id ?? chaveDaEstrutura(nome)
+    const impede = conflitos.length > 0 ? t('pendente.escolha') : mudandoInteira ? t('inteira.aguarde') : quadro?.sementes3d?.gravando ? t('nome.tracoACaminho') : ''
+    if (impede) { setRenomeando({ qual, texto: novo, erro: impede }); return }
+    const trocar = <E extends { nome: string }>(e: E): E => (chaveDaEstrutura(e.nome) === qual ? { ...e, nome: novo } : e)
+    setMudandoInteira(true)
+    setRenomeando({ qual, texto: novo, salvando: true })
+    let enviou = false
+    let relerExame = true
+    try {
+      await esperarTracos(t('nome.tracoACaminho'))
+      enviou = true
+      if (id !== undefined) {
+        anotarVersao(await apiSeg.alterar(id, { nome: novo }))
+        setSegs((lista) => lista.map((s) => (s.id === id ? { ...s, nome: novo } : s)))
+        relerExame = false
+      } else {
+        await renomearEstrutura(curationId, nome, novo, pessoal)
+        // a escolhida de agora, e nao a do clique: a pessoa pode ter trocado de estrutura ou de corte
+        setEscolhida((atual) => atual && trocar(atual))
+        setTodasTc((lista) => lista.map(trocar))
+        setSegs((lista) => lista.map((s) => (s.plano ? trocar(s) : s)))
+        if (quadro) setOcultas((o) => o.map((x) => (x === qual ? chaveDaEstrutura(novo) : x)))
+      }
+      setRenomeando(null)
+    } catch (e) {
+      setRenomeando({ qual, texto: novo, erro: (e as Error).message })
+      // sem resposta, o nome pode ter mudado no servidor: a pessoa escolhe de novo, na lista que vem
+      relerExame = enviou && ((e as { status?: number }).status ?? 500) >= 500
+      if (relerExame) setEscolhida((atual) => (atual && chaveDaEstrutura(atual.nome) === qual ? null : atual))
+    } finally {
+      if (relerExame) estruturaMudouInteira(novo) // prende a pintura ate a lista nova chegar
+      setMudandoInteira(false)
+    }
+  }
+
+  /**
+   * RDX-156: muda a estrutura em todos os cortes, num pedido so. O traco a caminho chega antes: ele
+   * leva o desenho de antes, e apagaria o que entrou agora. Ninguem pinta ate o exame ser relido.
+   */
+  async function mudarInteira(nome: string, pedir: () => Promise<string>) {
+    setErro('')
+    setRecadoInteira('')
+    if (conflitos.length > 0) { setErro(t('pendente.escolha')); return }
+    setMudandoInteira(true)
+    try {
+      await esperarTracos(t('sementes3d.tracoACaminho'))
+      setRecadoInteira(await pedir())
+      setInteira(null)
+    } catch (e) {
+      setErro((e as Error).message)
+    } finally {
+      // tambem na falha: a resposta pode ter se perdido depois de valer
+      estruturaMudouInteira(nome)
+      setVerApagadas((v) => ({ ...v, versao: v.versao + 1 }))
+      setMudandoInteira(false)
+    }
+  }
+  const apagarInteira = (g: { chave: string; nome: string }) => mudarInteira(g.nome, async () => {
+    const cortes = await apagarEstruturaInteira(curationId, g.nome, pessoal)
+    if (escolhidaRef.current && chaveDaEstrutura(escolhidaRef.current.nome) === g.chave) setEscolhida(null) // senao o proximo traco a criaria de novo
+    if (cortes > 0) setVerApagadas((v) => ({ ...v, aberta: true }))
+    return t('inteira.apagou', { nome: g.nome, total: cortes })
+  })
+  const recuperarInteira = (g: EstruturaApagada) => mudarInteira(g.nome, async () => {
+    const feito = await recuperarApagada(curationId, g.lote, pessoal)
+    return t('inteira.recuperou', { nome: feito.nome, total: feito.cortes })
+  })
+  /** os tres quadros releem o exame, e a secao dela sai (ou volta) nos outros planos */
+  function estruturaMudouInteira(nome: string) {
+    setApagada({ chave: chaveDaEstrutura(nome) })
+    if (mostrarReslice) setVersaoReslice((v) => v + 1)
+    avisarLoteGravado({ ficha: curationId, camada: dono.current.camada }, null)
+  }
+
   // ---------------------------------------------------------------- tela
   const dentesOrdenados = [...dentesFicha, ...TODOS_OS_DENTES.filter((d) => !dentesFicha.includes(d))]
   const ativo = segs.find((s) => s.id === ativoId) ?? null
   const listadas = segs.filter((s) => s.id !== POR_CRIAR)
+  /** a que "+ Criar" encontraria pronta no exame */
+  const jaExiste = planoTc ? gruposTc.find((g) => g.chave === chaveDaEstrutura(nomeParaCriar())) : undefined
 
   // ----- PRECISÃO POR DENSIDADE (HU) — só na tomografia e no plano Workstation
   const mostraLimiar = !!planoTc && podeVolumetria && !!ativo
@@ -1885,17 +1951,17 @@ function PintorSegmentacaoImpl({
           </div>
         )}
         {carregando && !criando && src && !quadro && (
-          <p className="pointer-events-none absolute inset-x-0 top-3 z-10 mx-auto w-fit rounded-full bg-black/70 px-3 py-1 text-xs text-white">
+          <p className={`pointer-events-none absolute inset-x-0 ${lugarDoAviso} z-10 mx-auto w-fit rounded-full bg-black/70 px-3 py-1 text-xs text-white`}>
             {t('carregando')}
           </p>
         )}
         {criando && !quadro && (
-          <p role="status" className="pointer-events-none absolute inset-x-0 top-3 z-10 mx-auto w-fit rounded-full bg-sky-700 px-3 py-1 text-xs font-semibold text-white">
+          <p role="status" className={`pointer-events-none absolute inset-x-0 ${lugarDoAviso} z-10 mx-auto w-fit rounded-full bg-sky-700 px-3 py-1 text-xs font-semibold text-white`}>
             {t('criandoEstrutura')}
           </p>
         )}
         {crescendo && (
-          <div role="status" className="absolute inset-x-0 top-3 z-10 mx-auto flex w-fit items-center gap-2 rounded-full bg-sky-700 px-3 py-1 text-xs font-semibold text-white">
+          <div role="status" className={`absolute inset-x-0 ${lugarDoAviso} z-10 mx-auto flex w-fit items-center gap-2 rounded-full bg-sky-700 px-3 py-1 text-xs font-semibold text-white`}>
             {t('sementes.processando')}
             <button type="button" onClick={() => cancelarSementes.current?.()} className="underline">{t('sementes.cancelar')}</button>
           </div>
@@ -1903,19 +1969,20 @@ function PintorSegmentacaoImpl({
         {salvamento && noComando && (
           <div role="group" aria-label={t('salvamento.titulo')} aria-live="polite" className={`absolute ${quadro ? 'bottom-2 left-2' : 'right-2 top-2'} z-10 flex items-center gap-2 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${COR_DO_SALVAMENTO[salvamento]}`}>
             <span>
-              {salvamento === 'salvo' ? t('salvamento.salvoAs', { hora: ultimoSalvamento(doExame) ?? new Date() })
+              {salvamento === 'salvo' ? t('salvamento.salvoAs', { hora: (lote ? new Date(lote.em) : salvoEm) ?? new Date() })
                 : t(salvamento === 'erro' && (criacaoFalhou ? criacaoFalhou === 'insistindo' : vaiTentarSozinho(doExame)) ? 'salvamento.insistindo' : `salvamento.${salvamento}`)}
             </span>
-            {salvamento === 'erro' && <button type="button" onClick={() => void tentarDeNovo(true)} className="underline">{t('pendente.tentar')}</button>}
+            {/* a falha do lote tem os proprios botoes, no painel */}
+            {estadoDosTracos === 'erro' && <button type="button" onClick={() => void tentarDeNovo(true)} className="underline">{t('pendente.tentar')}</button>}
           </div>
         )}
         {!ativo && !carregando && !criando && src && noComando && !medindo && (
-          <p className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full bg-black/70 px-3 py-1 text-xs text-white">
+          <p className={`pointer-events-none absolute inset-x-0 ${lugarDoAviso} mx-auto w-fit rounded-full bg-black/70 px-3 py-1 text-xs text-white`}>
             {t((quadro ? gruposTc : segs).length > 0 ? 'escolhaParaPintar' : 'crieParaPintar')}
           </p>
         )}
         {aviso && (
-          <p role="status" className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit max-w-[80%] rounded-full bg-amber-500/90 px-3 py-1 text-xs font-semibold text-black">
+          <p role="status" className={`pointer-events-none absolute inset-x-0 ${lugarDoAviso} mx-auto w-fit max-w-[80%] rounded-full bg-amber-500/90 px-3 py-1 text-xs font-semibold text-black`}>
             {aviso}
           </p>
         )}
@@ -1985,11 +2052,15 @@ function PintorSegmentacaoImpl({
           <button
             type="button"
             onClick={() => criar()}
-            disabled={criando || carregando || !tam}
+            disabled={criando || carregando || !tam || !conhecido || mudandoInteira}
             className="w-full rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
           >
-            + {t('criar', { nome: nomeParaCriar() })}
+            {jaExiste ? t('continuar', { nome: jaExiste.nome }) : `+ ${t('criar', { nome: nomeParaCriar() })}`}
           </button>
+          <div aria-live="polite" className="text-[11px] leading-snug">
+            {!conhecido ? <p className="text-slate-500">{t(carregando ? 'carregandoLista' : 'naoCarregou')}</p>
+              : jaExiste && <p className="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-sky-800 dark:text-sky-200">{t('jaExiste', { nome: jaExiste.nome, total: jaExiste.cortes })}</p>}
+          </div>
         </section>
 
         <section className="space-y-1.5">
@@ -2087,21 +2158,22 @@ function PintorSegmentacaoImpl({
                   {t('sementes.limpar')}
                 </button>
               </div>
-              {/* P2-08 (22/12/2026): leva a estrutura ativa aos cortes vizinhos */}
-              {planoTc && (
-                <button
-                  type="button"
-                  onClick={() => void propagarVizinhos(2)}
-                  // N2-05: clicável mesmo sem estrutura ativa, para o clique
-                  // poder explicar (propagarVizinhos avisa 'faltaEstrutura').
-                  disabled={propagando || crescendo}
-                  title={t('propagar.dica')}
-                  className={`${chip(false)} w-full disabled:opacity-40`}
-                >
-                  {propagando ? t('propagar.propagando') : t('propagar.botao')}
-                </button>
-              )}
             </div>
+          )}
+          {/* P2-08 (22/12/2026): leva a estrutura ativa aos cortes vizinhos, com
+              qualquer ferramenta de pintura (RDX-087) */}
+          {planoTc && !no3d && (
+            <button
+              type="button"
+              onClick={() => void propagarVizinhos(2)}
+              // N2-05: clicável mesmo sem estrutura ativa, para o clique
+              // poder explicar (propagarVizinhos avisa 'faltaEstrutura').
+              disabled={propagando || crescendo || quadro?.sementes3d?.gravando}
+              title={t('propagar.dica')}
+              className={`${chip(false)} w-full disabled:opacity-40`}
+            >
+              {propagando ? t('propagar.propagando') : t('propagar.botao')}
+            </button>
           )}
           {usaPincel && (
             <label className="block text-slate-500">
@@ -2180,29 +2252,30 @@ function PintorSegmentacaoImpl({
           )}
         </section>
 
-        {planoTc && gruposTc.length > 0 && (
+        {planoTc && (gruposTc.length > 0 || conhecido) && (
           <section className="space-y-1" aria-label={t('tres.estruturasTc')}>
             <h3 className="font-semibold text-ink">{t('tres.estruturasTc')}</h3>
-            <p className="text-[11px] leading-snug text-slate-500">{t('tres.estruturasTcDica')}</p>
+            {gruposTc.length > 0 && <p className="text-[11px] leading-snug text-slate-500">{t('tres.estruturasTcDica')}</p>}
             <ul className="space-y-1">
               {gruposTc.map((g) => {
                 // nos quadros, escolher aqui vale para os tres planos
                 const nesteCorte = quadro ? !!escolhida && chaveDaEstrutura(escolhida.nome) === g.chave : (nasceNoTraco && !!escolhida && chaveDaEstrutura(escolhida.nome) === g.chave) || segs.some((s) => chaveDaEstrutura(s.nome) === g.chave)
                 if (renomeando?.qual === g.chave) return (
                   <li key={g.chave} className="rounded-lg border border-brand px-1.5 py-1">
-                    <TrocarNome nome={g.nome} troca={renomeando} aoMudar={setRenomeando} aoSalvar={(novo) => renomearNoExame(g.nome, novo)} />
+                    <TrocarNome nome={g.nome} troca={renomeando} aoMudar={setRenomeando} aoSalvar={(novo) => renomear(g.nome, novo)} />
                   </li>
                 )
                 return (
-                  <li key={g.chave} className="flex items-center gap-1.5 rounded-lg border border-base-border px-1.5 py-1">
+                  <li key={g.chave} className="flex flex-wrap items-center gap-1.5 rounded-lg border border-base-border px-1.5 py-1">
                     <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: g.cor }} aria-hidden="true" />
-                    <span className="min-w-0 flex-1 truncate text-ink" title={g.nome}>
-                      {g.nome} <span className="text-slate-500">· {g.cortes ? t('tres.nCortes', { total: g.cortes }) : t('tres.vazia')}</span>
+                    <span className="min-w-0 flex-1 leading-tight text-ink" title={g.nome}>
+                      <span className="block truncate">{g.nome}</span>
+                      <span className="block text-[11px] text-slate-500">{g.cortes ? t('tres.nCortes', { total: g.cortes }) : t('tres.vazia')}</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => setRenomeando({ qual: g.chave, texto: g.nome, focar: true })}
-                      disabled={!!renomeando?.salvando}
+                      disabled={mudandoInteira}
                       title={t('nome.trocar', { nome: g.nome })}
                       aria-label={t('nome.trocar', { nome: g.nome })}
                       className="text-slate-500 hover:text-ink disabled:opacity-40"
@@ -2213,7 +2286,7 @@ function PintorSegmentacaoImpl({
                       <button
                         type="button"
                         onClick={() => criar({ nome: g.nome, dente: g.dente, cor: g.cor })}
-                        disabled={criando || carregando || !tam}
+                        disabled={criando || carregando || !tam || mudandoInteira}
                         className={`${chip(false)} !px-1.5 !py-0.5 disabled:opacity-40`}
                         title={t(quadro ? 'quadros.escolherDica' : 'tres.continuarDica', { nome: g.nome })}
                         aria-label={t(quadro ? 'quadros.escolherDica' : 'tres.continuarDica', { nome: g.nome })}
@@ -2243,10 +2316,35 @@ function PintorSegmentacaoImpl({
                         {publicando === g.nome ? t('tres.publicando') : t('tres.publicarBotao')}
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => { setInteira(inteira === g.chave ? null : g.chave); setRecadoInteira('') }}
+                      disabled={mudandoInteira}
+                      aria-expanded={inteira === g.chave}
+                      title={t('inteira.apagar', { nome: g.nome })}
+                      aria-label={t('inteira.apagar', { nome: g.nome })}
+                      className="text-red-600 hover:text-red-500 disabled:opacity-50 dark:text-red-300"
+                    >
+                      🗑
+                    </button>
+                    {inteira === g.chave && (
+                      <div role="group" aria-label={t('inteira.apagar', { nome: g.nome })} className="w-full space-y-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-2 py-1.5 text-ink">
+                        <p>{t('inteira.pergunta', { nome: g.nome, total: g.cortes })}</p>
+                        <div className="flex gap-2">
+                          <button type="button" onClick={() => void apagarInteira(g)} disabled={mudandoInteira} className="rounded bg-red-600 px-2 py-0.5 font-semibold text-white disabled:opacity-50">
+                            {t('inteira.confirmar', { total: g.cortes })}
+                          </button>
+                          <button type="button" onClick={() => setInteira(null)} disabled={mudandoInteira} className="rounded px-2 py-0.5 hover:underline">{t('inteira.cancelar')}</button>
+                        </div>
+                      </div>
+                    )}
                   </li>
                 )
               })}
             </ul>
+            <p aria-live="polite" className="text-emerald-700 dark:text-emerald-200">{mudandoInteira ? esperaInteira : recadoInteira}</p>
+            <EstruturasApagadas curationId={curationId} pessoal={pessoal} {...verApagadas} ocupado={mudandoInteira}
+              aoAbrir={(aberta) => setVerApagadas((v) => ({ ...v, aberta }))} aoRecuperar={(g) => void recuperarInteira(g)} />
           </section>
         )}
 
@@ -2318,7 +2416,7 @@ function PintorSegmentacaoImpl({
             <ul className="space-y-1">
               {listadas.map((s, i) => renomeando?.qual === s.id ? (
                 <li key={s.id} className="rounded-lg border border-brand px-1.5 py-1">
-                  <TrocarNome nome={s.nome} troca={renomeando} aoMudar={setRenomeando} aoSalvar={(novo) => renomearUma(s, novo)} />
+                  <TrocarNome nome={s.nome} troca={renomeando} aoMudar={setRenomeando} aoSalvar={(novo) => renomear(s.nome, novo, s.id)} />
                 </li>
               ) : (
                 <li
@@ -2343,7 +2441,7 @@ function PintorSegmentacaoImpl({
                     <button
                       type="button"
                       onClick={() => setRenomeando({ qual: s.id, texto: s.nome, focar: true })}
-                      disabled={!!renomeando?.salvando}
+                      disabled={mudandoInteira}
                       title={t('nome.trocar', { nome: s.nome })}
                       aria-label={t('nome.trocar', { nome: s.nome })}
                       className="text-slate-500 hover:text-ink disabled:opacity-40"
@@ -2364,15 +2462,16 @@ function PintorSegmentacaoImpl({
                     {oculta(s) ? '◌' : '◉'}
                   </button>
                   {confirmarApagar === s.id ? (
-                    <button type="button" onClick={() => apagarEstrutura(s.id)} className="rounded bg-red-600 px-1.5 text-[10px] font-semibold text-white">
-                      {t('confirmarApagar')}
+                    <button type="button" onClick={() => apagarEstrutura(s.id)} disabled={mudandoInteira} className="rounded bg-red-600 px-1.5 text-[10px] font-semibold text-white">
+                      {t(planoTc ? 'confirmarApagarCorte' : 'confirmarApagar')}
                     </button>
                   ) : (
                     <button
                       type="button"
                       onClick={() => setConfirmarApagar(s.id)}
-                      title={t('apagar')}
-                      aria-label={t('apagar')}
+                      disabled={mudandoInteira}
+                      title={t(planoTc ? 'apagarCorte' : 'apagar')}
+                      aria-label={t(planoTc ? 'apagarCorte' : 'apagar')}
                       className="text-red-600 hover:text-red-500 dark:text-red-300"
                     >
                       🗑

@@ -337,7 +337,7 @@ function SecaoDecs({ decs, comDefinicao }: { decs: Decs; comDefinicao: boolean }
     <section className="mt-2 space-y-1.5 border-t border-brand-300/30 pt-1.5" data-teste="termo-decs">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-[12px] font-semibold text-brand-300">{decs.termo}</span>
-        <span className="rounded border border-brand-300/50 px-1 font-mono text-[10px] text-brand-50" title={t('codigo')}>
+        <span className="rounded border border-brand-300/50 px-1 font-mono text-[10px] text-brand-texto" title={t('codigo')}>
           {decs.descritor}
         </span>
         {decs.situacao === 'a_conferir' && (

@@ -961,6 +961,26 @@
           "en": "Personal painting on several slices undone"
         },
         {
+          "valor": "segmentacao_estrutura_apagada",
+          "pt": "Estrutura apagada de todos os cortes",
+          "en": "Structure deleted from all slices"
+        },
+        {
+          "valor": "segmentacao_estrutura_recuperada",
+          "pt": "Estrutura apagada recuperada",
+          "en": "Deleted structure recovered"
+        },
+        {
+          "valor": "segmentacao_pessoal_estrutura_apagada",
+          "pt": "Pintura pessoal apagada de todos os cortes",
+          "en": "Personal painting deleted from all slices"
+        },
+        {
+          "valor": "segmentacao_pessoal_estrutura_recuperada",
+          "pt": "Pintura pessoal apagada recuperada",
+          "en": "Deleted personal painting recovered"
+        },
+        {
           "valor": "segmentacao_pessoal_publicada",
           "pt": "Pintura pessoal publicada no acervo (curador)",
           "en": "Personal painting published to the collection (curator)"
@@ -1367,6 +1387,10 @@
       "segmentacao_pessoal_apagada": "Pintura personal borrada",
       "segmentacao_pessoal_em_lote": "Pintura personal guardada en varios cortes a la vez",
       "segmentacao_pessoal_lote_desfeito": "Pintura personal en varios cortes deshecha",
+      "segmentacao_estrutura_apagada": "Estructura borrada de todos los cortes",
+      "segmentacao_estrutura_recuperada": "Estructura borrada recuperada",
+      "segmentacao_pessoal_estrutura_apagada": "Pintura personal borrada de todos los cortes",
+      "segmentacao_pessoal_estrutura_recuperada": "Pintura personal borrada recuperada",
       "segmentacao_pessoal_publicada": "Pintura personal publicada en el acervo (curador)",
       "transcricao_voz": "Habla transcrita (voz)",
       "voz_frase_aprendida": "Frase de voz aprendida",
@@ -1618,6 +1642,10 @@
       "segmentacao_pessoal_apagada": "Peinture personnelle supprimée",
       "segmentacao_pessoal_em_lote": "Peinture personnelle enregistrée sur plusieurs coupes à la fois",
       "segmentacao_pessoal_lote_desfeito": "Peinture personnelle sur plusieurs coupes annulée",
+      "segmentacao_estrutura_apagada": "Structure supprimée de toutes les coupes",
+      "segmentacao_estrutura_recuperada": "Structure supprimée récupérée",
+      "segmentacao_pessoal_estrutura_apagada": "Peinture personnelle supprimée de toutes les coupes",
+      "segmentacao_pessoal_estrutura_recuperada": "Peinture personnelle supprimée récupérée",
       "segmentacao_pessoal_publicada": "Peinture personnelle publiée dans le fonds (curateur)",
       "transcricao_voz": "Parole transcrite (voix)",
       "voz_frase_aprendida": "Phrase vocale apprise",

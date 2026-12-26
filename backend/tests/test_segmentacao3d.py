@@ -144,6 +144,7 @@ def tomografia_simulada(monkeypatch):
         primeiro = Cab()
         z_inicial = 12.5
         calibrado = False
+        escala = fonte.Escala()
 
     monkeypatch.setattr(fonte, "geometria", lambda orthanc_id: G())
 
@@ -276,10 +277,12 @@ def test_filtrar_por_hu_recusa_formas_diferentes():
 
 
 def test_origem_paciente_so_com_cortes_axiais_retos():
+    from app.modules.reconstrucao.fonte import Escala
     from app.modules.segmentacoes_router import _origem_paciente
 
     class G:
         z_inicial = 5.0
+        escala = Escala()
 
         class primeiro:
             ImageOrientationPatient = [1, 0, 0, 0, 1, 0]
@@ -478,25 +481,25 @@ def test_trocar_o_nome_vale_em_todos_os_cortes_e_nao_junta_estruturas(client, db
         r = client.post(f"{base}/ficha/{ficha.id}", json=corpo, headers=h)
         assert r.status_code == 201, r.text
         ids.append(r.json()["id"])
-    url = f"/segmentacoes/ficha/{ficha.id}/estrutura-nome"
+    url = f"{base}/ficha/{ficha.id}/estrutura-nome"
     itens = lambda: {s["id"]: s for s in client.get(f"{base}/ficha/{ficha.id}", headers=h).json()["itens"]}  # noqa: E731
     nomes = lambda: [itens()[i]["nome"] for i in ids]  # noqa: E731
     antes, registros = itens(), db.query(AuditLog).count()
 
     # o nome de outra estrutura juntaria as duas, sem volta
-    r = client.put(url, json={"nome": "Dente 36", "novo_nome": " OUTRO ", "pessoal": pessoal}, headers=h)
+    r = client.put(url, json={"nome": "Dente 36", "novo_nome": " OUTRO "}, headers=h)
     assert r.status_code == 409 and nomes() == [antes[i]["nome"] for i in ids]
-    r = client.put(url, json={"nome": "Dente 36", "novo_nome": " Teste 194 ", "pessoal": pessoal}, headers=h)
-    assert r.status_code == 200 and r.json() == {"nome": "Teste 194", "ids": ids[:2]}
+    r = client.put(url, json={"nome": "Dente 36", "novo_nome": " Teste 194 "}, headers=h)
+    assert r.status_code == 200 and r.json() == {"nome": "Teste 194", "cortes": 2}
     assert nomes() == ["Teste 194", "Teste 194", "Outro"]
     assert db.query(AuditLog).count() == registros + 1
     assert [itens()[i]["mascara"] for i in ids] == [antes[i]["mascara"] for i in ids]
     # so maiusculas: e a mesma estrutura, nao outra
-    assert client.put(url, json={"nome": "Teste 194", "novo_nome": "TESTE 194", "pessoal": pessoal}, headers=h).status_code == 200
+    assert client.put(url, json={"nome": "Teste 194", "novo_nome": "TESTE 194"}, headers=h).status_code == 200
     assert nomes() == ["TESTE 194", "TESTE 194", "Outro"]
-    assert client.put(url, json={"nome": "Nao ha", "novo_nome": "X", "pessoal": pessoal}, headers=h).status_code == 404
+    assert client.put(url, json={"nome": "Nao ha", "novo_nome": "X"}, headers=h).status_code == 404
     for ruim in ("", "   ", "x" * 61):
-        assert client.put(url, json={"nome": "Outro", "novo_nome": ruim, "pessoal": pessoal}, headers=h).status_code == 422
+        assert client.put(url, json={"nome": "Outro", "novo_nome": ruim}, headers=h).status_code == 422
 
 
 @pytest.mark.parametrize("pessoal", [False, True])
@@ -521,7 +524,7 @@ def test_duas_trocas_ao_mesmo_tempo_para_o_mesmo_nome_nao_juntam_estruturas(clie
 
     def trocar(nome):
         juntas.wait()
-        r = client.put(f"/segmentacoes/ficha/{ficha.id}/estrutura-nome", json={"nome": nome, "novo_nome": "C", "pessoal": pessoal}, headers=h)
+        r = client.put(f"/segmentacoes{'-pessoais' if pessoal else ''}/ficha/{ficha.id}/estrutura-nome", json={"nome": nome, "novo_nome": "C"}, headers=h)
         status.append(r.status_code)
 
     pedidos = [threading.Thread(target=trocar, args=(n,)) for n in "AB"]
@@ -537,12 +540,13 @@ def test_trocar_o_nome_respeita_quem_pode_pintar(client, db, criar_usuario, cria
     h = _auth(client, criar_usuario)
     _pintar_limiar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6), None, None)
     _pintar_pessoal(client, h, ficha.id, "Dente 36", 2, (4, 2, 8, 6))
-    url, pedido = f"/segmentacoes/ficha/{ficha.id}/estrutura-nome", {"nome": "Dente 36", "novo_nome": "Meu"}
+    da_ficha, minha = (f"{base}/ficha/{ficha.id}/estrutura-nome" for base in ("/segmentacoes", "/segmentacoes-pessoais"))
+    pedido = {"nome": "Dente 36", "novo_nome": "Meu"}
     professor = _auth_plano(client, db, criar_usuario, UserRole.professor, "pago")
-    assert client.put(url, json=pedido, headers=professor).status_code == 403
-    assert client.put(url, json={**pedido, "pessoal": True}, headers=professor).status_code == 404  # a do curador nao existe para ele
+    assert client.put(da_ficha, json=pedido, headers=professor).status_code == 403
+    assert client.put(minha, json=pedido, headers=professor).status_code == 404  # a do curador nao existe para ele
     gratis = _auth_plano(client, db, criar_usuario, UserRole.estudante, "free")
-    assert client.put(url, json={**pedido, "pessoal": True}, headers=gratis).status_code == 403
+    assert client.put(minha, json=pedido, headers=gratis).status_code == 403
     for base in ("/segmentacoes", "/segmentacoes-pessoais"):
         assert [s["nome"] for s in client.get(f"{base}/ficha/{ficha.id}", headers=h).json()["itens"]] == ["Dente 36"]
 
