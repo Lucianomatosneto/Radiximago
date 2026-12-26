@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "exame sintetico novo, com raiz e osso de tons de cinza parecidos, reproduz o vazamento antes da correcao; depois, a pintura fica no dente, com a coincidencia com o gabarito (Dice) medida e registrada",
@@ -14,7 +14,7 @@
     "so declarar resolvido depois do teste do Luciano: 3 pontos Dentro e 6 Fora no dente 45, com a pintura na raiz nos cortes 40, 60 e 75"
   ],
   "responsavel": "Rodada Radix 2026-12-25 06h",
-  "reservada_em": "2026-12-26T00:16:15+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 733,
@@ -107,6 +107,11 @@
       "quando": "2026-12-26T00:16:15+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_desenvolvimento: 733 reprovado de novo: com todos os dentes sem esmalte, a contagem da 0 a 0 e a regra parava de agir. Correcao de 2 linhas e teste em andamento"
+    },
+    {
+      "quando": "2026-12-26T00:21:08+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_testes: Corrigido; teste novo falha no codigo anterior (0,60) e passa agora; 29 testes da semente passam; 240 ensaios iguais aos da versao anterior"
     }
   ]
 }
