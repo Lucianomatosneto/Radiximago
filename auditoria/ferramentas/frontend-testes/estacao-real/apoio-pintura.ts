@@ -40,6 +40,7 @@ export async function abrirEstacao(page: Page, serie = `${CALIBRADO}.1`, novaTel
     if (nova) window.localStorage.setItem('workstation_v2', '1')
   }, novaTela)
   const guardadas: Guardada[] = []
+  const tiradas: { lote: string; itens: Guardada[] }[] = [] // RDX-156: a estrutura inteira apagada
   await page.route('**/reconstrucao/55/geometria', (r) => responder(r, {
     cortes: CORTES, linhas: LADO, colunas: LADO, espacamento_mm: [0.5, 0.5, 0.5], altura_mm: 39.5, calibrado: true, serie_uid: serie,
     limites: { espessura_mm: [0.5, 40], intervalo_mm: [0.2, 10], largura_mm: [5, 80] },
@@ -49,7 +50,20 @@ export async function abrirEstacao(page: Page, serie = `${CALIBRADO}.1`, novaTel
   await page.route('**/segmentacoes-pessoais/**', async (r) => {
     const [pedido, id] = [r.request(), Number(new URL(r.request().url()).pathname.split('/').pop())]
     if (pedido.method() === 'OPTIONS') return responder(r, {})
+    if (pedido.url().endsWith('/apagadas')) return responder(r, { itens: tiradas.map(({ lote, itens }) => ({ lote, nome: itens[0].nome, cor: itens[0].cor, cortes: itens.length, apagada_em: '2026-12-25T12:00:00Z', guardada_ate: '2027-01-24T12:00:00Z' })) })
+    if (pedido.url().endsWith('/recuperar')) {
+      const [{ itens }] = tiradas.splice(tiradas.findIndex((x) => pedido.url().includes(`/${x.lote}/`)), 1)
+      guardadas.push(...itens)
+      return responder(r, { nome: itens[0].nome, cortes: itens.length })
+    }
     if (pedido.method() === 'GET') return responder(r, { itens: guardadas })
+    if (pedido.method() === 'DELETE' && pedido.url().includes('/estrutura?')) {
+      const nome = new URL(pedido.url()).searchParams.get('nome')
+      const itens = guardadas.filter((s) => s.nome === nome)
+      guardadas.splice(0, guardadas.length, ...guardadas.filter((s) => s.nome !== nome))
+      tiradas.push({ lote: `lote${tiradas.length}`, itens })
+      return responder(r, { nome, cortes: itens.length })
+    }
     if (pedido.method() === 'POST' && pedido.url().endsWith('/lote')) {
       const { cortes, ...estrutura } = pedido.postDataJSON() as Omit<Guardada, 'plano' | 'corte' | 'mascara'> & { cortes: Pick<Guardada, 'plano' | 'corte' | 'mascara'>[] }
       const itens = cortes.map((c) => {
