@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "backend",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "ensaio com tracos, lote, reenvio e faixa ao mesmo tempo, sem erro 500 e sem perda"
@@ -22,6 +22,11 @@
       "quando": "2026-12-25T02:32:57+00:00",
       "quem": "Rodada Radix 2026-12-24 21h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-26T05:19:00+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "planejada: Clara, nivel 1, com criterio"
     }
   ]
 }
