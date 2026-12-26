@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 
-@custom-variant dark (&:is(.dark *));
+/* .tela-estacao (Estacao, Pintura e Imagens selecionadas) e escura nos dois temas (RDX-126) */
+@custom-variant dark (&:is(.dark *, .tela-estacao *));
 
 @theme {
   --color-base: rgb(var(--rgb-base));
@@ -96,7 +97,8 @@
    Valores em "R G B" pra funcionar com o modificador de opacidade do
    Tailwind (rgb(var(..) / <alpha-value>)). */
   :root,
-  .dark {
+  .dark,
+  .light .tela-estacao {
     --rgb-base: 10 12 16;
     --rgb-base-surface: 20 23 28;
     --rgb-base-surface2: 28 32 40;
@@ -432,6 +434,28 @@ html[data-largura="limitada"] .trilha-lista {
   --color-slate-700: rgb(38 43 53);
   --color-base-border: rgb(38 43 53);
 }
+/* RDX-126: so aqui, e nao no login, que tem campos de outra cor */
+.tela-estacao {
+  color-scheme: dark;
+  /* no tema claro, as cores calculadas no :root sao as de la: aqui, de novo com as escuras */
+  --color-base: rgb(var(--rgb-base));
+  --color-base-surface2: rgb(var(--rgb-base-surface2));
+  --color-brand-50: rgb(var(--rgb-brand-50));
+  --color-brand-300: rgb(var(--rgb-brand-300));
+  --color-brand-700: rgb(var(--rgb-brand-700));
+  --color-brand: rgb(var(--rgb-brand));
+  --color-brand-hover: rgb(var(--rgb-brand-hover));
+  --color-brand-active: rgb(var(--rgb-brand-active));
+  --color-status-success: rgb(var(--rgb-status-success));
+  --color-status-warning: rgb(var(--rgb-status-warning));
+  --color-status-danger: rgb(var(--rgb-status-danger));
+  --color-status-info: rgb(var(--rgb-status-info));
+  /* o cinza mais apagado, mais claro que no resto do Radix: 4,5 de contraste tambem dentro dos paineis */
+  --rgb-ink-4: 136 150 170;
+  --color-ink-4: rgb(136 150 170);
+  --color-slate-500: rgb(136 150 170);
+  --color-slate-600: rgb(136 150 170);
+}
 /* a Estacao tem dialogos (confirmar "gerar serie"): o fundo deles tambem escuro */
 .tela-estacao {
   --rgb-base-surface: 20 23 28;
@@ -456,7 +480,8 @@ html[data-largura="limitada"] .trilha-lista {
    ===================================================================== */
 
 :root,
-.dark {
+.dark,
+.light .tela-estacao {
   --vidro-fundo: rgb(var(--rgb-base-surface) / 0.62);
   --vidro-fundo-forte: rgb(var(--rgb-base-surface) / 0.8);
   --vidro-borda: rgb(255 255 255 / 0.08);
@@ -510,7 +535,8 @@ html[data-visual='novo'] {
    tema na Etapa 3. Contraste branco-sobre-marca conferido para WCAG AA. */
 
 /* novo + escuro */
-html[data-visual='novo'].dark {
+html[data-visual='novo'].dark,
+html[data-visual='novo'].light .tela-estacao {
   --rgb-base: 12 11 18;
   --rgb-base-surface: 22 20 32;
   --rgb-base-surface2: 31 28 44;
@@ -910,7 +936,8 @@ a.bg-brand:not(.sem-vidro):not(.sr-only)::before,
   border-color: rgb(16 185 129 / 0.25);
   color: rgb(4 120 87);
 }
-.dark .aviso-ok {
+.dark .aviso-ok,
+.tela-estacao .aviso-ok {
   color: rgb(110 231 183);
 }
 .aviso-erro {
@@ -918,7 +945,8 @@ a.bg-brand:not(.sem-vidro):not(.sr-only)::before,
   border-color: rgb(239 68 68 / 0.25);
   color: rgb(185 28 28);
 }
-.dark .aviso-erro {
+.dark .aviso-erro,
+.tela-estacao .aviso-erro {
   color: rgb(252 165 165);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -1110,5 +1138,8 @@ html.light[data-fundo][data-fundo-escuro] {
   }
   html.light :focus-visible {
     outline-color: #0f766e;
+  }
+  html.light .tela-estacao :focus-visible {
+    outline-color: #5eead4;
   }
 }
