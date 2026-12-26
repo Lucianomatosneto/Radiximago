@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "visualizador",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "textos com contraste minimo de 4,5 e icones de 3 nessa tela, nos dois temas, com teste"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-25 06h",
+  "reservada_em": "2026-12-26T05:57:36+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-26T05:57:25+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "planejada: clara"
+    },
+    {
+      "quando": "2026-12-26T05:57:36+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
