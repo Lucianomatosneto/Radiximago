@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "planejada",
+  "estado": "backlog",
   "depende_de": [],
   "criterios": [
     "a pessoa desenha uma linha fechada em volta da estrutura (por exemplo, um circulo no axial); a linha vale entre os cortes do jeito que o Luciano decidir e aparece como limite nos tres planos",
@@ -21,7 +21,7 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "Fazer a opcao B, decidida pelo Luciano em 25/12: linha fechada no axial, valendo do corte inicial ao final marcados, respeitada por todas as ferramentas de pintura e conferida no servidor. A opcao C (segunda linha em outro plano) fica para depois, se fizer falta.",
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-25T19:59:01+00:00",
@@ -32,6 +32,11 @@
       "quando": "2026-12-25T20:05:37+00:00",
       "quem": "Acompanhamento com o Luciano 25/12",
       "o_que": "planejada: Decisao do Luciano em 25/12/2026, as 17h05, na conversa de acompanhamento: 'seguir com recomendaçao ssua', em resposta a pergunta 'Qual voce prefere: A, B ou C?'. A recomendacao era a opcao B: a linha escudo vale do corte inicial ao corte final que a pessoa marcar; um circulo desenhado no axial vira um tubo em volta do dente e resolve o 3D com um desenho so. As outras opcoes eram: A, valer so no corte em que foi desenhada; C, ser desenhada em dois planos (axial e sagital ou coronal), que pode vir depois da B. Aviso dado a ele: em dente muito inclinado a linha precisa ser mais folgada, e dentro da linha a semente ainda pode pegar um pouco de osso encostado na raiz."
+    },
+    {
+      "quando": "2026-12-26T09:06:08+00:00",
+      "quem": "Rodada Radix 2026-12-26 04h",
+      "o_que": "backlog: so para anotar o plano; volta a planejada em seguida"
     }
   ]
 }
