@@ -25,5 +25,30 @@
       "Nao verificado: exame real, tela com a semente em 3D na bancada, computador do Luciano, suite completa."
     ],
     "quando": "2026-12-25T22:55:19+00:00"
+  },
+  {
+    "pr": 733,
+    "sha": "ad19b29cd7af913dac5f1259ef0e2b72a625a105",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 733)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "A casca clara segue contida (80 ensaios, Dice de 0,591 para 0,748, nenhum pior), e o dente sem esmalte com vizinhos normais voltou ao nivel do codigo integrado (0,901). Falta o dente sem esmalte quando tambem nao ha esmalte por perto.",
+      "arquitetura": "porQuantidade reaproveita a contagem que ja existia; o aviso novo usa o mesmo caminho de tela dos outros dois.",
+      "seguranca": "Conta local, sem rede, permissao ou dado pessoal; exame sintetico.",
+      "desempenho": "Uma passada a mais sobre os voxels, so com pontas de tom parecido. O README agora informa ate 32 s na caixa maxima, medido na revisao anterior; nao remedi.",
+      "qualidade": "tsc sem erro e textos nos 4 idiomas. Quando a contagem da zero dos dois lados, a regra desiste, diferente do codigo integrado e do que o PR afirma.",
+      "testes": "28 testes de sementes3d passam; com o codigo de bbb17d4e, o teste novo falha (0,585, minimo 0,88). Nenhum cobre dente sem esmalte por perto.",
+      "regressoes": "Pior que redesign-ui em dente sem esmalte isolado ou com vizinhos tambem sem esmalte: 47 de 48 casos pioram mais de 0,02."
+    },
+    "achados": [
+      "ALTA, impede a integracao: sem esmalte por perto, porQuantidade conta 0 e 0 e devolve null; o codigo integrado ainda agia. Dice medio em 12 casos cada, integrado e PR: dente isolado 0,680 para 0,303 (casca) e 0,813 para 0,446 (osso parecido); vizinhos tambem gastos 0,767 para 0,363 e 0,754 para 0,580. Marcando da ponta da raiz para a coroa: 0,948 para 0,461 no isolado com osso parecido. Resto de raiz: 0,434 para 0,266.",
+      "Correcao ensaiada em copia: com empate em zero, agir como o codigo integrado, tomando o primeiro ponto como raiz. Volta a 0,771, 0,813, 0,767, 0,754 e 0,434, e os 48 casos sem esmalte passam a mostrar o aviso 'tirou'. Incluir um teste.",
+      "MEDIA: README e PR dizem que, com pontas de tom parecido, vale o lado com mais pontos claros 'como antes'. Nao e assim no empate em zero, e o limite nao esta descrito.",
+      "BAIXA: o aviso 'tirou' apareceu em 12 de 12 casos com osso denso ou metal na ponta e com esmalte fraco, com resultado igual ao integrado. O README diz que ele aparece sem ter faltado nada.",
+      "BAIXA: com a coroa sem esmalte e osso denso na ponta, a coroa cortada segue sem aviso em alguns casos (pintada de 100% para 47% a 56%). Limite descrito no PR.",
+      "Nao verificado: exame real, bancada com motor real nesta versao, suite completa, tempos."
+    ],
+    "quando": "2026-12-26T00:16:13+00:00"
   }
 ]
