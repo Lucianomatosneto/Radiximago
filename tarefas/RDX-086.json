@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "criar e renomear estrutura com nome livre, na area pessoal e na ficha",
@@ -63,6 +63,11 @@
       "quando": "2026-12-26T07:51:25+00:00",
       "quem": "Rodada Radix 2026-12-26 04h",
       "o_que": "em_testes: dc23fa6e: troca de nome refeita com a trava da estrutura inteira; 116 testes do pintor e 43 do servidor passam. Proxima acao: suites completas, bancada e 4a revisao"
+    },
+    {
+      "quando": "2026-12-26T07:57:19+00:00",
+      "quem": "Rodada Radix 2026-12-26 04h",
+      "o_que": "em_revisao: 4a revisao pedida em dc23fa6e; bancada 11 de 11 aqui"
     }
   ]
 }
