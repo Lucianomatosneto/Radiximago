@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "bloqueada",
   "depende_de": [],
   "criterios": [
     "exame sintetico novo, com raiz e osso de tons de cinza parecidos, reproduz o vazamento antes da correcao; depois, a pintura fica no dente, com a coincidencia com o gabarito (Dice) medida e registrada",
@@ -117,6 +117,11 @@
       "quando": "2026-12-26T00:21:10+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_revisao: Terceira revisao pedida"
+    },
+    {
+      "quando": "2026-12-26T05:09:55+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "bloqueada: PR 733 integrado (casca do osso). So o teste do Luciano no dente 45 do exame 2411 diz se resolveu: 3 pontos dentro e 6 fora. Desbloquear com o resultado"
     }
   ]
 }
