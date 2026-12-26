@@ -5225,9 +5225,9 @@
       "fecharVersoes": "Fermer les versions précédentes",
       "versoesErro": "Impossible de récupérer les versions. Réessayez.",
       "versoesNenhuma": "Il n’y a pas encore de version précédente.",
-      "versao": "{quando, date, short}, {quando, time, short} · {n, plural, one {1 mesure} other {# mesures}}",
+      "versao": "{quando, date, short}, {quando, time, medium} · {n, plural, one {1 mesure} other {# mesures}}",
       "usar": "Utiliser celle-ci",
-      "usarDica": "Revenir aux mesures du {quando, date, short}, {quando, time, short}"
+      "usarDica": "Revenir aux mesures du {quando, date, short}, {quando, time, medium}"
     }
   },
   "Enviar": {
