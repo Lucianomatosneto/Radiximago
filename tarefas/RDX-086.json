@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "criar e renomear estrutura com nome livre, na area pessoal e na ficha",
     "textos nos 4 idiomas"
   ],
   "responsavel": "Rodada Radix 2026-12-26 04h",
-  "reservada_em": null,
+  "reservada_em": "2026-12-26T08:12:21+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 718,
@@ -68,6 +68,11 @@
       "quando": "2026-12-26T07:57:19+00:00",
       "quem": "Rodada Radix 2026-12-26 04h",
       "o_que": "em_revisao: 4a revisao pedida em dc23fa6e; bancada 11 de 11 aqui"
+    },
+    {
+      "quando": "2026-12-26T08:12:21+00:00",
+      "quem": "Rodada Radix 2026-12-26 04h",
+      "o_que": "em_desenvolvimento: 4a revisao reprovou dc23fa6e: tecla 1 a 9 durante a releitura escolhe o nome antigo. Proxima acao: recusar a escolha com releitura pendente, e testes da espera"
     }
   ]
 }
