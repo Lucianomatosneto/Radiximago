@@ -46,5 +46,26 @@
       "Nao verificado: placa de video real, exame de 400 cortes, tablet, aba escondida e placa parando no meio do ajuste (estes dois so lidos no codigo). A integracao depende das 7 verificacoes verdes: na ultima consulta, 6 verdes e a Bancada do visualizador em andamento."
     ],
     "quando": "2026-12-26T03:31:11+00:00"
+  },
+  {
+    "pr": 736,
+    "sha": "ce334a648bdeb87e5bb8082019cbe8f2f2c073c1",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (merge da base)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Sem mudanca: vale o parecer rev736b. A diferenca contra redesign-ui e a ja aprovada, menos o ajuste do teste RDX-066 em layouts.spec.ts, que ja entrou na base pelo PR 735.",
+      "arquitetura": "So o commit de merge; o conflito no README foi resolvido mantendo as linhas RDX-145 e RDX-154, com o mesmo texto e a 154 em outro lugar da tabela.",
+      "seguranca": "Sem mudanca: vale o parecer rev736b; o merge nao traz codigo proprio.",
+      "desempenho": "Sem mudanca: vale o parecer rev736b; nao remedi.",
+      "qualidade": "tsc sem erro; cena.ts juntou sem conflito.",
+      "testes": "234 testes passaram neste sha: estacao-cena (com o teste da RDX-145), estacao-linhas, texto-sobre-imagem e os dois de estacao.",
+      "regressoes": "Em cena.ts, a base mudou ouvirMedidas (medidas) e este PR muda o ajuste de tamanho e a escala: trechos separados, e o da base ficou intacto. Os PRs 733, 734 e 736 se juntam sem conflito, dois a dois e os tres em sequencia; com os tres juntos, tsc sem erro e 366 testes de unidade e de tela passaram."
+    },
+    "achados": [
+      "Continuam valendo os achados BAIXA do parecer rev736b.json (sha 46456590).",
+      "Nao verificado: bancada com motor real nesta versao, pytest e demais testes fora dos ligados. Na ultima consulta, parte das verificacoes do GitHub ainda rodava; a integracao depende de todas verdes."
+    ],
+    "quando": "2026-12-26T04:29:38+00:00"
   }
 ]
