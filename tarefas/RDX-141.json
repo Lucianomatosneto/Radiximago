@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "backend",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "ensaio com tracos, lote, reenvio e faixa ao mesmo tempo, sem erro 500 e sem perda"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 739,
-  "evidencias": [],
+  "evidencias": [
+    "PR 739 integrado; test_pintura_ao_mesmo_tempo.py, 8 casos; 7 verificacoes verdes; revisao aprovada no commit 3e00088f"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -57,6 +59,11 @@
       "quando": "2026-12-26T05:48:54+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_revisao: Segunda revisao"
+    },
+    {
+      "quando": "2026-12-26T06:24:56+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "concluida: Integrado em redesign-ui, falta publicar"
     }
   ]
 }
