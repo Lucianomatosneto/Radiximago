@@ -107,6 +107,9 @@ export async function criarSegmentacao(
   return r.json()
 }
 
+/** ninguem pinta durante a troca de nome (RDX-086): nao pode ser para sempre */
+const prazoDoNome = (dados: { nome?: string }) => (dados.nome === undefined ? {} : { signal: AbortSignal.timeout(PRAZO_DO_LOTE_MS) })
+
 export async function alterarSegmentacao(
   id: number,
   dados: Partial<{ nome: string; dente: number; sem_dente: boolean; cor: string; mascara: string; versao_esperada: string; limiar_min: number | null; limiar_max: number | null; sem_limiar: boolean }>
@@ -116,6 +119,7 @@ export async function alterarSegmentacao(
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(dados),
+    ...prazoDoNome(dados),
   })
   if (!r) throw new Error(SEM_CONEXAO)
   if (!r.ok) throw await erroDaResposta(r, 'Não foi possível salvar a pintura.')
@@ -160,10 +164,11 @@ export async function apagarSegmentacao(id: number): Promise<void> {
 /** Uma estrutura apagada de todos os cortes, que ainda da para recuperar. */
 export interface EstruturaApagada { lote: string; nome: string; cor: string; cortes: number; apagada_em: string; guardada_ate: string }
 
-async function pedirDaEstrutura<T>(pessoal: boolean, caminho: string, method: string, padrao: string): Promise<T> {
+async function pedirDaEstrutura<T>(pessoal: boolean, caminho: string, method: string, padrao: string, corpo?: object): Promise<T> {
   const r = await fetchOuNulo(`${API}/${pessoal ? 'segmentacoes-pessoais' : 'segmentacoes'}/ficha/${caminho}`, {
     method, credentials: 'include', cache: 'no-store',
     signal: AbortSignal.timeout(PRAZO_DO_LOTE_MS), // ninguem pinta enquanto isso: nao pode ser para sempre
+    ...(corpo ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) } : {}),
   })
   if (!r) throw new Error(SEM_CONEXAO)
   if (!r.ok) throw await erroDaResposta(r, padrao)
@@ -174,6 +179,11 @@ export async function apagarEstruturaInteira(curationId: number, nome: string, p
   const { cortes } = await pedirDaEstrutura<{ cortes: number }>(pessoal, `${curationId}/estrutura?nome=${encodeURIComponent(nome)}`, 'DELETE', 'Não foi possível apagar a estrutura.')
   estruturasMudaram(curationId)
   return cortes
+}
+/** RDX-086: troca o nome em todos os cortes da tomografia, ou em nenhum. */
+export async function renomearEstrutura(curationId: number, nome: string, novoNome: string, pessoal: boolean): Promise<void> {
+  await pedirDaEstrutura(pessoal, `${curationId}/estrutura-nome`, 'PUT', 'Não foi possível trocar o nome da estrutura.', { nome, novo_nome: novoNome })
+  estruturasMudaram(curationId)
 }
 export const listarApagadas = async (curationId: number, pessoal: boolean) =>
   (await pedirDaEstrutura<{ itens: EstruturaApagada[] }>(pessoal, `${curationId}/apagadas`, 'GET', 'Não foi possível carregar as estruturas apagadas.')).itens
@@ -214,7 +224,7 @@ export async function alterarSegmentacaoPessoal(
   dados: Partial<{ nome: string; dente: number; sem_dente: boolean; cor: string; mascara: string; versao_esperada: string; limiar_min: number | null; limiar_max: number | null; sem_limiar: boolean }>
 ): Promise<Segmentacao> {
   const r = await fetchOuNulo(`${API_PESSOAL}/${id}`, {
-    method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados),
+    method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados), ...prazoDoNome(dados),
   })
   if (!r) throw new Error(SEM_CONEXAO)
   if (!r.ok) throw await erroDaResposta(r, 'Não foi possível salvar a pintura.')

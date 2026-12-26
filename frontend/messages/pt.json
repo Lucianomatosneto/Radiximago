@@ -3122,6 +3122,17 @@
       "falhou": "Não foi possível carregar os cortes para pintar nos quadros.",
       "ajuda": "Botão esquerdo: pinta. Roda do mouse: passa os cortes. Ctrl + roda: zoom. Botão direito: brilho e contraste. Espaço + arrastar: move a imagem. Ctrl+Z desfaz e Ctrl+Shift+Z refaz. Cada traço é salvo sozinho; a tomografia original não é alterada."
     },
+    "nome": {
+      "opcional": "Nome (opcional)",
+      "semPaciente": "Não escreva nome nem outro dado de paciente.",
+      "trocar": "Trocar o nome de {nome}",
+      "novoNomeDe": "Novo nome de {nome}",
+      "salvar": "Salvar nome",
+      "salvando": "Salvando…",
+      "cancelar": "Cancelar",
+      "tracoACaminho": "Um traço ainda está sendo salvo. Espere um instante e troque o nome de novo.",
+      "aguarde": "Trocando o nome da estrutura. Aguarde um instante."
+    },
     "carregandoLista": "Carregando as estruturas deste exame…",
     "continuar": "Continuar \"{nome}\"",
     "jaExiste": "\"{nome}\" já existe neste exame{total, plural, =0 {, ainda sem pintura} one {, pintada em 1 corte} other {, pintada em # cortes}}. O que você pintar entra nela.",
