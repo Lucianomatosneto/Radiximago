@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 740,
+    "sha": "ff3f52b808eed0492aa24f98d4274e4aae70a0ac",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (RDX-161)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "A ficha do visualizador em sequencia, que e o pedido da tarefa, passa em 4,5 para texto e 3 para icone nos dois temas, com teste. A troca extra em ControleOrientacao.tsx piorou o botao R da Curadoria no tema claro.",
+      "arquitetura": "Cor nova brand-texto definida em todos os blocos de tema que definem brand-50 (claro, escuro, novo, Estacao e telas sempre escuras). Segue o padrao de cores que ja existe.",
+      "seguranca": "So cores, um teste e uma cor nova no CSS: nenhum acesso, dado, segredo ou anonimizacao envolvido.",
+      "desempenho": "Uma variavel de CSS a mais; nenhum codigo novo em execucao. Tempo de tela nao medido.",
+      "qualidade": "A regra do proprio PR (brand-50 sobre fundo escuro fixo) esta certa, mas nao foi seguida em ControleOrientacao.tsx, que tem fundo preto fixo (bg-black/55).",
+      "testes": "contraste.spec.ts: 5 de 5 no PR; na base, o teste da ficha no tema claro falha. Ele mede so a ficha, por isso nao pegou o botao R.",
+      "regressoes": "Visto na tela nos 4 casos: triagem, escolha da modalidade, guia, modo da ficha e prancha ficaram certos, e o escuro manteve as cores. Botao R, no tema claro, contra a base: contraste de 10,5 para 1,7 no classico e para 1,4 no novo."
+    },
+    "achados": [
+      "MEDIA (motivo da reprovacao): ControleOrientacao.tsx, linha 199. O botao R (girar a imagem) fica numa barra preta fixa sobre a radiografia. Com brand-texto, no tema claro a letra passa de quase branca para azul-escura (ou roxa, no visual novo) sobre preto e quase some: contraste de 10,5 para 1,7 e 1,4. Correcao: voltar para text-brand-50 nessa linha.",
+      "BAIXA (ja existia, mesma barra): as setas de girar usam text-slate-100, que no tema claro vira azul quase preto sobre preto; quase nao aparecem. Vale corrigir junto ou virar tarefa.",
+      "BAIXA (ja existia, tema claro na Curadoria): a dica com a lampada no guia Como laudar, o botao Ir para anonimizacao e a dica de voz 'ok / anonimizada' sao amarelo-claros sobre fundo claro (1,1 a 1,2). Pode virar tarefa.",
+      "BAIXA: em globals.css o comentario de brand-texto ficou antes de --color-base, longe da linha que explica.",
+      "Nao verificado na tela: microfone pronto para gravar e sugestoes da voz (na bancada o ditado aparece indisponivel), botao flutuante da voz, compartilhar com o link pronto, codigo DeCS, link da segunda opiniao devolvida, botao '?' aberto e quadros soltos da etiqueta: lidos no codigo, com fundo que segue o tema. Telas sempre escuras e login: so lido no codigo. Celular e tablet nao vistos. vitest e tsc nao rodados pelo revisor."
+    ],
+    "quando": "2026-12-26T06:15:08+00:00"
+  }
+]
