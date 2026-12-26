@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "a pessoa desenha uma linha fechada em volta da estrutura (por exemplo, um circulo no axial); a linha vale entre os cortes do jeito que o Luciano decidir e aparece como limite nos tres planos",
@@ -21,7 +21,7 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "Opcao B, decidida pelo Luciano. Plano sugerido: tabela nova (dono ou ficha, exame, chave do nome, pontos do poligono em fracao da imagem axial, corte inicial e final, ligada). Fora do intervalo de cortes tambem nao pinta (a escolha fica escrita na tela). No servidor, uma funcao em segmentacao3d.py corta a mascara pelo tubo: no axial, o poligono; no sagital e no coronal, a coluna ou linha do poligono, com o z de cima para baixo como em fatia_no_grid. Recusar so ponto NOVO fora da linha: o que ja estava fora nao some sozinho. Rotas a conferir: criar, alterar, lote, desfazer lote, recuperar, nas duas areas. Na tela, uma mascara do tubo por corte, aplicada em todo lugar que grava no PintorSegmentacao, em useSementes3d e em propagar. Dividir: (1) servidor e regra; (2) telas",
   "historico": [
     {
       "quando": "2026-12-25T19:59:01+00:00",
@@ -37,6 +37,11 @@
       "quando": "2026-12-26T09:06:08+00:00",
       "quem": "Rodada Radix 2026-12-26 04h",
       "o_que": "backlog: so para anotar o plano; volta a planejada em seguida"
+    },
+    {
+      "quando": "2026-12-26T09:06:10+00:00",
+      "quem": "Rodada Radix 2026-12-26 04h",
+      "o_que": "planejada: Analise do codigo feita, nada comecado. Pontos a cobrir alem das ferramentas da lista: propagar cria cortes direto pela API; a estrutura pode trocar de nome (RDX-086), ser apagada e recuperada inteira (RDX-156) e ser publicada no acervo, e a linha tem de acompanhar"
     }
   ]
 }
