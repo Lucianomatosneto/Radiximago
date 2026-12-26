@@ -77,7 +77,7 @@ export function PerguntaModalidade({
                     ? 'cursor-not-allowed border-white/5 bg-white/[0.02] text-ink-2/70'
                     : valor
                       ? 'border-white/10 bg-white/[0.04] text-ink hover:-translate-y-0.5 hover:border-brand-hover/70 hover:bg-brand-hover/10 hover:shadow-lg hover:shadow-brand-hover/10'
-                      : 'border-brand/50 bg-gradient-to-b from-brand-300/20 to-brand/10 text-brand-50 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-brand-hover/20'
+                      : 'border-brand/50 bg-gradient-to-b from-brand-300/20 to-brand/10 text-brand-texto hover:-translate-y-0.5 hover:shadow-lg hover:shadow-brand-hover/20'
                 }`}
               >
                 <span className="flex flex-col">

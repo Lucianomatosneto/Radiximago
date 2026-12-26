@@ -10,6 +10,9 @@
   --color-base-border: rgb(var(--rgb-base-border));
 
   --color-brand-50: rgb(var(--rgb-brand-50));
+  /* brand-texto (RDX-161): texto na cor da marca, legivel nos dois temas. O brand-50 e quase
+     branco sempre: so serve sobre fundo escuro fixo */
+  --color-brand-texto: rgb(var(--rgb-brand-texto));
   --color-brand-300: rgb(var(--rgb-brand-300));
   --color-brand-700: rgb(var(--rgb-brand-700));
   --color-brand: rgb(var(--rgb-brand));
@@ -107,6 +110,7 @@
     --rgb-brand-hover: 59 130 246;
     --rgb-brand-active: 29 58 102;
     --rgb-brand-50: 219 234 254;
+    --rgb-brand-texto: 219 234 254;
     --rgb-brand-300: 96 165 250;
     --rgb-brand-700: 19 41 75;
     --rgb-status-success: 34 197 94;
@@ -128,6 +132,7 @@
     --rgb-brand-hover: 29 78 216;
     --rgb-brand-active: 219 234 254;
     --rgb-brand-50: 239 246 255;
+    --rgb-brand-texto: 30 64 175;
     --rgb-brand-300: 29 78 216;
     --rgb-brand-700: 30 64 175;
     --rgb-status-success: 21 128 61;
@@ -441,6 +446,7 @@ html[data-largura="limitada"] .trilha-lista {
   --color-base: rgb(var(--rgb-base));
   --color-base-surface2: rgb(var(--rgb-base-surface2));
   --color-brand-50: rgb(var(--rgb-brand-50));
+  --color-brand-texto: rgb(var(--rgb-brand-texto));
   --color-brand-300: rgb(var(--rgb-brand-300));
   --color-brand-700: rgb(var(--rgb-brand-700));
   --color-brand: rgb(var(--rgb-brand));
@@ -545,6 +551,7 @@ html[data-visual='novo'].light .tela-estacao {
   --rgb-brand-hover: 139 92 246;
   --rgb-brand-active: 46 16 101;
   --rgb-brand-50: 221 214 254;
+  --rgb-brand-texto: 221 214 254;
   --rgb-brand-300: 167 139 250;
   --rgb-brand-700: 49 25 95;
   /* acentos do vidro liquido no tom do novo (violeta/indigo) */
@@ -576,6 +583,7 @@ html[data-visual='novo'].light {
   --rgb-brand-hover: 91 33 182;
   --rgb-brand-active: 237 233 254;
   --rgb-brand-50: 245 243 255;
+  --rgb-brand-texto: 76 29 149;
   --rgb-brand-300: 109 40 217;
   --rgb-brand-700: 76 29 149;
   --rgb-vidro-secundario: 124 58 237;
@@ -1108,6 +1116,7 @@ html.light[data-fundo][data-fundo-escuro] {
   --rgb-brand-hover: 59 130 246;
   --rgb-brand-active: 29 58 102;
   --rgb-brand-50: 219 234 254;
+  --rgb-brand-texto: 219 234 254;
   --rgb-brand-300: 96 165 250;
   --rgb-brand-700: 19 41 75;
   --rgb-status-success: 34 197 94;

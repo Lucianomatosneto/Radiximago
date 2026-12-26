@@ -425,7 +425,7 @@ export default function EtiquetaMarcacoes({
       onClick={alternarMaximizar}
       title={maximizado ? t('restaurarQuadro') : t('ampliarQuadro')}
       aria-label={maximizado ? t('restaurarQuadro') : t('ampliarQuadro')}
-      className="flex shrink-0 items-center border-l border-brand-300/25 px-2 text-brand-50/80 hover:bg-brand-hover/15 hover:text-brand-hover"
+      className="flex shrink-0 items-center border-l border-brand-300/25 px-2 text-brand-texto/80 hover:bg-brand-hover/15 hover:text-brand-hover"
     >
       {maximizado ? (
         <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -494,7 +494,7 @@ export default function EtiquetaMarcacoes({
             className="fixed z-250 flex flex-col overflow-hidden rounded-lg border-2 border-brand-300/70 bg-base-surface/95 text-left shadow-2xl backdrop-blur-md"
           >
             <div className="flex shrink-0 items-stretch border-b border-brand-300/25 bg-brand/10">
-              <div className="flex flex-1 select-none items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-brand-50/80">
+              <div className="flex flex-1 select-none items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-brand-texto/80">
                 <span className="truncate">{item.numero ? t('tituloImagem', { numero: item.numero }) : t('tituloCuradoria')}</span>
               </div>
               {podeAmpliar && botaoAmpliar}
@@ -503,7 +503,7 @@ export default function EtiquetaMarcacoes({
                 onClick={() => setFixada(false)}
                 aria-label={t('fecharDescricao')}
                 title={t('fecharDescricao')}
-                className="flex w-9 items-center justify-center border-l border-brand-300/25 text-brand-50/80 hover:bg-brand-hover/20 hover:text-brand-hover"
+                className="flex w-9 items-center justify-center border-l border-brand-300/25 text-brand-texto/80 hover:bg-brand-hover/20 hover:text-brand-hover"
               >
                 ✕
               </button>
@@ -532,7 +532,7 @@ export default function EtiquetaMarcacoes({
               onDoubleClick={() => setDesloc({ x: 0, y: 0 })}
               title={t('arrastarQuadro')}
               aria-label={t('arrastarQuadro')}
-              className="flex flex-1 cursor-grab touch-none select-none items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-brand-50/80 hover:bg-brand-hover/10 hover:text-brand-hover active:cursor-grabbing"
+              className="flex flex-1 cursor-grab touch-none select-none items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-brand-texto/80 hover:bg-brand-hover/10 hover:text-brand-hover active:cursor-grabbing"
             >
               {/* icone de "mover" (setas nas quatro direcoes) */}
               <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -583,7 +583,7 @@ export default function EtiquetaMarcacoes({
             className="fixed z-250 flex flex-col overflow-hidden rounded-lg border border-brand-300/40 bg-base-surface/95 text-left shadow-2xl backdrop-blur-md"
           >
             <div className="flex shrink-0 items-stretch border-b border-brand-300/25 bg-brand/10">
-              <div className="flex flex-1 select-none items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-brand-50/80">
+              <div className="flex flex-1 select-none items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-brand-texto/80">
                 <span className="truncate">{t('barraAmpliado')}</span>
               </div>
               {botaoAmpliar}
@@ -634,7 +634,7 @@ export default function EtiquetaMarcacoes({
                 onPointerCancel={terminarArraste}
                 title={t('arrastarQuadro')}
                 aria-label={t('arrastarQuadro')}
-                className="flex flex-1 cursor-grab touch-none select-none items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-brand-50/80 hover:bg-brand-hover/10 hover:text-brand-hover active:cursor-grabbing"
+                className="flex flex-1 cursor-grab touch-none select-none items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-brand-texto/80 hover:bg-brand-hover/10 hover:text-brand-hover active:cursor-grabbing"
               >
                 <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" />
@@ -650,7 +650,7 @@ export default function EtiquetaMarcacoes({
                 title={janelaGrande ? t('restaurarQuadro') : t('ampliarQuadro')}
                 aria-label={janelaGrande ? t('restaurarQuadro') : t('ampliarQuadro')}
                 aria-pressed={janelaGrande}
-                className="flex shrink-0 items-center border-l border-brand-300/25 px-2 text-brand-50/80 hover:bg-brand-hover/15 hover:text-brand-hover"
+                className="flex shrink-0 items-center border-l border-brand-300/25 px-2 text-brand-texto/80 hover:bg-brand-hover/15 hover:text-brand-hover"
               >
                 {janelaGrande ? (
                   <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -667,7 +667,7 @@ export default function EtiquetaMarcacoes({
                 onClick={() => setFixada(false)}
                 aria-label={t('fecharDescricao')}
                 title={t('fecharDescricao')}
-                className="flex shrink-0 items-center border-l border-brand-300/25 px-2.5 text-base leading-none text-brand-50/80 hover:bg-brand-hover/15 hover:text-white"
+                className="flex shrink-0 items-center border-l border-brand-300/25 px-2.5 text-base leading-none text-brand-texto/80 hover:bg-brand-hover/15 hover:text-white"
               >
                 ×
               </button>

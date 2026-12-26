@@ -172,7 +172,7 @@ export default function ControleOrientacao({
     'flex h-8 w-8 items-center justify-center rounded-full text-slate-100 transition hover:bg-white/15 hover:text-brand-hover disabled:cursor-wait disabled:opacity-40'
 
   return (
-    <div className="pointer-events-auto flex flex-col items-end gap-1.5">
+    <div className="tela-estacao pointer-events-auto flex flex-col items-end gap-1.5">
       {erro && (
         <p role="alert" className="max-w-60 rounded-lg bg-black/80 px-2.5 py-1 text-[11px] text-red-300 backdrop-blur-sm">
           {erro}
@@ -190,7 +190,7 @@ export default function ControleOrientacao({
           onClick={() => girar(90)}
           title={t('teclaDica')}
           aria-label={t('teclaDica')}
-          className="ml-0.5 flex h-6 min-w-6 items-center justify-center rounded-md border border-brand-300/60 bg-white/10 px-1 font-mono text-[11px] font-bold text-brand-50 shadow-[inset_0_-1px_0_rgba(255,255,255,0.15)] transition hover:bg-brand-hover/25"
+          className="ml-0.5 flex h-6 min-w-6 items-center justify-center rounded-md border border-brand-300/60 bg-white/10 px-1 font-mono text-[11px] font-bold text-brand-texto shadow-[inset_0_-1px_0_rgba(255,255,255,0.15)] transition hover:bg-brand-hover/25"
         >
           R
         </button>
