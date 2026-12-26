@@ -23,5 +23,28 @@
       "Nao verificado: placa de video real, exame de 400 cortes, tablet, aba escondida e placa parando no meio do ajuste (estes dois so lidos no codigo)."
     ],
     "quando": "2026-12-26T02:37:14+00:00"
+  },
+  {
+    "pr": 736,
+    "sha": "46456590bd9b608d74548068cfd2a06483799dea",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 736)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Planos antes do 3D, letras das miniaturas livres e escala que some inteira, conferidos na bancada. Os dois defeitos altos da primeira revisao nao ocorrem mais.",
+      "arquitetura": "Correcao pequena, toda em redimensionar (cena.ts); a comparacao de tamanho do 3D virou uma funcao unica (medirSeCresceu), usada nos dois pontos.",
+      "seguranca": "So telas e testes: nenhum acesso, dado, segredo ou anonimizacao envolvido.",
+      "desempenho": "O 3D que cresce volta a ser medido (4 desenhos e o aviso, como na base). Depois de 16 rajadas de trocas, nenhum desenho a mais com a tela parada.",
+      "qualidade": "O reajuste tem limite de 3 seguidas e nao roda com a placa parada. Todo ajuste que chega ao fim zera o contador ou pede a volta seguinte.",
+      "testes": "Unidade: 199 de 199 nos 4 arquivos; tsc sem erro. Bancada layouts: 6 de 6. Com o cena.ts anterior, falham o teste novo de unidade e o da bancada (2 e 1 com 0 ms). A RDX-066 passou 10 de 10 e ainda falha quando as marcas deixam de ser escondidas.",
+      "regressoes": "2 e 1 com 0 a 500 ms, 212121, 3131, 241 e janela mudando sem parar, com escala de tela 1, 1,25 e 1,5: todos os quadros visiveis no tamanho certo, nenhuma marca presa e nenhum erro de pagina."
+    },
+    "achados": [
+      "BAIXA (lido no codigo, nao reproduzido): voltas3d pode passar de um ajuste para o outro quando o reajuste e interrompido por nova troca, ou quando o motor da erro. Quatro interrupcoes seguidas no momento exato deixariam o 3D no tamanho do meio ate a proxima mudanca. Em 16 rajadas de 4 e 9 idas e voltas nao aconteceu. Melhoria opcional: zerar o contador quando o pedido vem de fora (layout ou janela).",
+      "BAIXA (lido no codigo): se a pessoa muda a janela sem parar enquanto o 3D esta sendo medido, a espera do 3D entra no tempo medido, e ele pode ficar com menos detalhe sem precisar. Nao perde dado, e o aviso aparece.",
+      "BAIXA (limite aceito): nas miniaturas, em tela de toque, as bolinhas nao aparecem; girar continua possivel no quadro grande.",
+      "Nao verificado: placa de video real, exame de 400 cortes, tablet, aba escondida e placa parando no meio do ajuste (estes dois so lidos no codigo). A integracao depende das 7 verificacoes verdes: na ultima consulta, 6 verdes e a Bancada do visualizador em andamento."
+    ],
+    "quando": "2026-12-26T03:31:11+00:00"
   }
 ]
