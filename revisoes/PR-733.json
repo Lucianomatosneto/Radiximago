@@ -73,5 +73,26 @@
       "Nao verificado: exame real, semente na tela, bancada com motor real nesta versao, suite completa, tempos, os 240 ensaios nesta versao. Na ultima consulta, 4 das 7 verificacoes do GitHub ainda rodavam."
     ],
     "quando": "2026-12-26T00:27:50+00:00"
+  },
+  {
+    "pr": 733,
+    "sha": "ad95e8bc29f4bf134f8482317075ce9104ab194c",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (merge da base)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Sem mudanca: vale o parecer rev733c. A diferenca contra redesign-ui e a ja aprovada, menos os ajustes de layouts.spec.ts e trilha.spec.ts, que ja entraram na base pelo PR 735 e estao iguais aos dela.",
+      "arquitetura": "So o commit de merge, sem conflito e sem edicao manual (remerge-diff vazio). O resto vale do rev733c.",
+      "seguranca": "Sem mudanca: vale o parecer rev733c; o merge nao traz codigo proprio.",
+      "desempenho": "sementes3d.ts sem mudanca: vale o parecer rev733c; nao remedi.",
+      "qualidade": "tsc sem erro. Mensagens: as mesmas 4781 chaves nos 4 idiomas, sem chave repetida.",
+      "testes": "29 testes de sementes3d passaram neste sha.",
+      "regressoes": "A base nao mexeu em sementes3d.ts. Nas mensagens, a hora com segundos do PR 737 continua. Os PRs 733, 734 e 736 se juntam sem conflito, dois a dois e os tres em sequencia; com os tres juntos, tsc sem erro e 366 testes de unidade e de tela passaram."
+    },
+    "achados": [
+      "Continuam valendo os achados BAIXA do parecer rev733c.json (sha 14569954).",
+      "Nao verificado: bancada com motor real nesta versao, pytest e demais testes fora dos ligados. Na ultima consulta, parte das verificacoes do GitHub ainda rodava; a integracao depende de todas verdes."
+    ],
+    "quando": "2026-12-26T04:29:33+00:00"
   }
 ]
