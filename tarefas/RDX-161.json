@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "visualizador",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "textos com contraste minimo de 4,5 e icones de 3 nessa tela, nos dois temas, com teste"
@@ -22,6 +22,11 @@
       "quando": "2026-12-26T04:42:08+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-26T05:57:25+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "planejada: clara"
     }
   ]
 }
