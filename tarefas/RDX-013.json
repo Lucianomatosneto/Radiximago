@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "publicacao",
   "nivel": 2,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-001"
   ],
@@ -19,7 +19,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 741,
-  "evidencias": [],
+  "evidencias": [
+    "PR 741 em 0a5c9d1a: 7 verificacoes verdes; 16 ensaios do script de verdade no PowerShell 7; 2a revisao aprovada. Nao verificado: PowerShell 5.1 e Docker real"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -46,6 +48,11 @@
       "quando": "2026-12-26T09:06:04+00:00",
       "quem": "Rodada Radix 2026-12-26 04h",
       "o_que": "em_revisao: revisao do PR 741 cobriu os tres criterios"
+    },
+    {
+      "quando": "2026-12-26T09:06:06+00:00",
+      "quem": "Rodada Radix 2026-12-26 04h",
+      "o_que": "concluida: Integrado no PR 741"
     }
   ]
 }
