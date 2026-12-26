@@ -70,5 +70,26 @@
       "Nao verificado: exame real, navegador de verdade, bancada com motor real, servidor lento de verdade. A integracao depende das 7 verificacoes verdes."
     ],
     "quando": "2026-12-26T01:33:07+00:00"
+  },
+  {
+    "pr": 734,
+    "sha": "ff2ccc795fc219479ab82a49cf70fcd6c847ef15",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (merge da base)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Sem mudanca: vale o parecer rev734c. As linhas mudadas contra redesign-ui sao exatamente as ja aprovadas.",
+      "arquitetura": "So o commit de merge; o conflito no README foi resolvido mantendo as linhas RDX-145 e RDX-156, com o mesmo texto. A migracao c4e6a8f0b2d5 e ponta unica, tambem com os tres PRs juntos.",
+      "seguranca": "Sem mudanca: vale o parecer rev734c; o merge nao traz codigo proprio.",
+      "desempenho": "Sem mudanca: vale o parecer rev734c.",
+      "qualidade": "tsc sem erro. Mensagens: as mesmas 4801 chaves nos 4 idiomas, sem chave repetida.",
+      "testes": "103 testes de pintor-segmentacao passaram neste sha. Nao rodei os do servidor: valem os do rev734c e o pytest do GitHub.",
+      "regressoes": "O que entrou na base so toca, em comum com este PR, o README e as mensagens; a hora com segundos do PR 737 continua. Os PRs 733, 734 e 736 se juntam sem conflito, dois a dois e os tres em sequencia; com os tres juntos, tsc sem erro e 366 testes de unidade e de tela passaram."
+    },
+    "achados": [
+      "Continuam valendo os achados BAIXA do parecer rev734c.json (sha 51cca03c).",
+      "Nao verificado: bancada com motor real nesta versao, pytest e demais testes fora dos ligados. Na ultima consulta, parte das verificacoes do GitHub ainda rodava; a integracao depende de todas verdes."
+    ],
+    "quando": "2026-12-26T04:29:36+00:00"
   }
 ]
