@@ -23,5 +23,29 @@
       "Nao verificado: exame real, bancada com motor real, suites completas, mascara de tamanho real, navegador de verdade. Na consulta, 3 das 7 verificacoes do GitHub ainda rodavam."
     ],
     "quando": "2026-12-26T00:56:55+00:00"
+  },
+  {
+    "pr": 734,
+    "sha": "fe140307dbaeb05480119f23f373779b05477a56",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 734)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O achado ALTO esta resolvido: na minha reproducao, os dois tracos chegam antes do pedido de recuperar, e so se volta a pintar depois da releitura. Falta o nome das 4 acoes novas na tela da Auditoria.",
+      "arquitetura": "Apagar e recuperar usam a mesma funcao (mudarInteira). A trava fica no valor comum dos quadros. A limpeza das vencidas entrou na rotina diaria que ja existia.",
+      "seguranca": "Rotas e permissoes iguais as da primeira revisao. A limpeza diaria apaga so o que passou de 30 dias. Nenhum segredo ou dado pessoal na diferenca.",
+      "desempenho": "Rotas sem mudanca. A tela confere os tracos a cada 200 ms, por ate 20 s, so durante a acao. Nada novo medido.",
+      "qualidade": "tsc sem erro. A trava foi solta em todos os casos ensaiados: sucesso, falha, troca de corte com e sem falha, e troca do quadro em uso.",
+      "testes": "Telas: 2822 passaram. O teste novo falha sem a espera, sem a trava e com a trava so em um quadro; o da limpeza falha sem ela. Servidor: 45 dos arquivos ligados passaram, mas test_auditoria_legivel falha, aqui e no GitHub (1 falhou, 1893 passaram).",
+      "regressoes": "Suite de telas inteira verde. A verificacao pytest do GitHub esta vermelha nesta versao, o que impede integrar."
+    },
+    "achados": [
+      "MEDIA (impede integrar): as 4 acoes novas (segmentacao_estrutura_apagada, segmentacao_estrutura_recuperada, segmentacao_pessoal_estrutura_apagada, segmentacao_pessoal_estrutura_recuperada) nao tem rotulo na tela da Auditoria. test_auditoria_legivel.py::test_toda_acao_documentada_tem_rotulo_na_tela falha. Correcao: criar os rotulos nos 4 idiomas, ao lado de segmentacao_pessoal_lote_desfeito. Ja valia para f8ca76c5, e a primeira revisao nao o apontou.",
+      "BAIXA: trocar de corte durante o pedido faz o resultado sumir. Com falha 500, a tela solta a trava, mas nao mostra o erro. Nenhum dado se perde. Correcao: guardar o recado e o erro no valor comum.",
+      "BAIXA (lido no codigo): 'Propagar', a lixeira do corte e, fora dos quadros, '+ Criar' nao conferem a trava. Durante a recuperacao, poderiam criar corte repetido ou apagar o corte que acabou de voltar.",
+      "BAIXA: com a confirmacao de apagar aberta, recuperar outra estrutura mostra 'Apagando...' nesse botao (lido no codigo).",
+      "Nao verificado: exame real, navegador de verdade, bancada com motor real, servidor que nunca responde, suite completa do servidor nesta maquina. A bancada do OHIF ainda rodava no GitHub na consulta."
+    ],
+    "quando": "2026-12-26T01:22:10+00:00"
   }
 ]
