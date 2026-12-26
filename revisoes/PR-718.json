@@ -70,5 +70,28 @@
       "MENOR: pedido sem prazo trava a pintura se a internet ficar muda"
     ],
     "quando": "2026-12-25T05:05:44+00:00"
+  },
+  {
+    "pr": 718,
+    "sha": "dc23fa6e20d8e27f2799aa34e00929262ed2fa6f",
+    "autor": "Rodada Radix 2026-12-26 04h",
+    "revisor": "Agente revisor do PR 718 (nao escreveu o codigo)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Criar com nome livre e trocar o nome funcionam nas duas areas e na radiografia, e os casos das tres reprovacoes anteriores estao resolvidos; mas a tecla 1 a 9, apertada enquanto o exame e relido depois da troca, ainda escolhe a estrutura pelo nome antigo, e o traco seguinte a parte em duas.",
+      "arquitetura": "Reaproveita a trava, a espera do traco e a releitura da RDX-156, e uma funcao comum as duas areas no servidor; sem migracao nem dependencia nova (diff lido inteiro).",
+      "seguranca": "Executado com 7 perfis x 3 planos x 2 situacoes da ficha, nas duas areas: quem pode criar pintura pode trocar o nome, e os demais recebem a mesma recusa; sem sessao, 401; ninguem mudou a pintura pessoal de outra pessoa.",
+      "desempenho": "Um pedido so para todos os cortes, com prazo no navegador, e uma releitura do exame no fim; tempo nao medido.",
+      "qualidade": "Codigo claro, com recusa, erro 5xx e queda da rede tratados; a escolha pelo teclado nao confere se a lista da tela esta vencida.",
+      "testes": "116 testes da tela, 109 do servidor e o tsc passaram; de 9 mutacoes na tela, 6 foram pegas e 3 nao, entre elas retirar a espera do traco a caminho; as 3 mutacoes do servidor foram pegas; o teste com motor real nao foi executado nesta revisao.",
+      "regressoes": "Apagar e recuperar a estrutura inteira depois de trocar e voltar o nome devolveu os mesmos desenhos nas duas areas; a troca prende a pintura em ordem e antes da auditoria (RDX-141); 6 filas simultaneas de 25 pedidos, em cada area, sem erro 500 nem estrutura partida."
+    },
+    "achados": [
+      "ALTO: depois da troca, enquanto a lista nova nao chega, a tecla 1 a 9 escolhe a estrutura com o nome antigo; o traco seguinte cria outra e a parte em duas",
+      "MEDIO: nenhum teste prova a espera do traco a caminho na troca de nome",
+      "MENOR: sem teste: Propagar iniciado durante a troca, e pedir de novo a secao quando outro corte da tela separada fez a troca",
+      "MENOR: na recusa 404 o exame nao e relido, e a escolhida continua com o nome antigo"
+    ],
+    "quando": "2026-12-26T08:12:19+00:00"
   }
 ]
