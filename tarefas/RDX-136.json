@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "exame sintetico novo, com raiz e osso de tons de cinza parecidos, reproduz o vazamento antes da correcao; depois, a pintura fica no dente, com a coincidencia com o gabarito (Dice) medida e registrada",
@@ -112,6 +112,11 @@
       "quando": "2026-12-26T00:21:08+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_testes: Corrigido; teste novo falha no codigo anterior (0,60) e passa agora; 29 testes da semente passam; 240 ensaios iguais aos da versao anterior"
+    },
+    {
+      "quando": "2026-12-26T00:21:10+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_revisao: Terceira revisao pedida"
     }
   ]
 }
