@@ -1,0 +1,28 @@
+[
+  {
+    "pr": 741,
+    "sha": "a36d785d6f0db5755a987bc919ac27337c19883c",
+    "autor": "Rodada Radix 2026-12-26 04h",
+    "revisor": "Agente revisor do PR 741 (nao escreveu o codigo)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "RDX-091 atendida com git falso. RDX-013: mostra a versao, confirma, copia e ensina a voltar, mas 'sem a copia, nao publica' nao vale quando o comando docker nao e encontrado.",
+      "arquitetura": "Reaproveita tunel-ligar.ps1, o conteiner radix-backup e o padrao de nome de backup.sh; retencao e ensaio de restauracao conferidos por leitura.",
+      "seguranca": "-Versao so e aceita se estiver na lista de ramos; tentativa de injecao recusada. O livro e as copias sao ignorados pelo git. Nenhum segredo no diff.",
+      "desempenho": "So o script de publicacao: uma copia do banco e consultas de DNS. Tempo com o banco real nao medido.",
+      "qualidade": "Claro e em ASCII; sem incompatibilidade com o PowerShell 5.1 achada por leitura. Codigo de saida antigo aceito como sucesso, e decisao de migrar pelo nome do ramo.",
+      "testes": "12 passaram no PowerShell 7.4 e falham com o script antigo; de 12 mutacoes, 9 detectadas.",
+      "regressoes": "A API nao roda alembic ao iniciar. O comando da copia, em dash com PostgreSQL 16 de teste, gerou arquivo legivel e nao deixou sobra ao falhar."
+    },
+    "achados": [
+      "IMPORTANTE: sem o comando docker, a tela diz que copiou e publicou, sem copia",
+      "IMPORTANTE: depois de uma publicacao que parou no meio, escolher uma versao intermediaria nao roda as migracoes dela",
+      "MENOR: ao repetir, a tela diz que o banco nao muda e a instrucao de voltar some",
+      "MENOR: -Versao em maiusculas falha tarde",
+      "MENOR: cada publicacao ocupa uma das 14 vagas das copias",
+      "MENOR: a conferencia de internet so testa DNS",
+      "MENOR: 3 mutacoes sem teste"
+    ],
+    "quando": "2026-12-26T08:43:20+00:00"
+  }
+]
