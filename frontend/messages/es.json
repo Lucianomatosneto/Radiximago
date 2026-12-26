@@ -3132,7 +3132,6 @@
       "pergunta": "¿Borrar \"{nome}\" del examen? {total, plural, =0 {Todavía no tiene pintura.} one {La pintura sale del único corte en que está.} other {La pintura sale de los # cortes, en los tres planos.}}{total, plural, =0 {} other { Se puede recuperar durante un máximo de 30 días, en \"Estructuras borradas\".}}",
       "confirmar": "{total, plural, =0 {Borrar} one {Borrar 1 corte} other {Borrar # cortes}}",
       "cancelar": "Cancelar",
-      "apagando": "Borrando…",
       "apagou": "{total, plural, =0 {\"{nome}\" borrada.} one {\"{nome}\" borrada de 1 corte.} other {\"{nome}\" borrada de # cortes.}}",
       "recuperou": "\"{nome}\" recuperada en {total, plural, one {1 corte} other {# cortes}}.",
       "aguarde": "Espere: la estructura se está borrando o recuperando en todos los cortes."

@@ -3132,7 +3132,6 @@
       "pergunta": "Delete \"{nome}\" from the exam? {total, plural, =0 {It has no painting yet.} one {The painting is removed from the only slice it is in.} other {The painting is removed from # slices, in all three planes.}}{total, plural, =0 {} other { You can recover it for up to 30 days, in \"Deleted structures\".}}",
       "confirmar": "{total, plural, =0 {Delete} one {Delete 1 slice} other {Delete # slices}}",
       "cancelar": "Cancel",
-      "apagando": "Deleting…",
       "apagou": "{total, plural, =0 {\"{nome}\" deleted.} one {\"{nome}\" deleted from 1 slice.} other {\"{nome}\" deleted from # slices.}}",
       "recuperou": "\"{nome}\" recovered in {total, plural, one {1 slice} other {# slices}}.",
       "aguarde": "Please wait: the structure is being deleted or recovered in all slices."

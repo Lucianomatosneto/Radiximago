@@ -3132,7 +3132,6 @@
       "pergunta": "Apagar \"{nome}\" do exame? {total, plural, =0 {Ela ainda não tem pintura.} one {A pintura sai do único corte em que está.} other {A pintura sai dos # cortes, nos três planos.}}{total, plural, =0 {} other { Dá para recuperar por até 30 dias, em \"Estruturas apagadas\".}}",
       "confirmar": "{total, plural, =0 {Apagar} one {Apagar 1 corte} other {Apagar # cortes}}",
       "cancelar": "Cancelar",
-      "apagando": "Apagando…",
       "apagou": "{total, plural, =0 {\"{nome}\" apagada.} one {\"{nome}\" apagada de 1 corte.} other {\"{nome}\" apagada de # cortes.}}",
       "recuperou": "\"{nome}\" recuperada em {total, plural, one {1 corte} other {# cortes}}.",
       "aguarde": "Aguarde: a estrutura está sendo apagada ou recuperada em todos os cortes."

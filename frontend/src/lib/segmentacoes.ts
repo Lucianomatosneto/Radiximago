@@ -161,7 +161,10 @@ export async function apagarSegmentacao(id: number): Promise<void> {
 export interface EstruturaApagada { lote: string; nome: string; cor: string; cortes: number; apagada_em: string; guardada_ate: string }
 
 async function pedirDaEstrutura<T>(pessoal: boolean, caminho: string, method: string, padrao: string): Promise<T> {
-  const r = await fetchOuNulo(`${API}/${pessoal ? 'segmentacoes-pessoais' : 'segmentacoes'}/ficha/${caminho}`, { method, credentials: 'include', cache: 'no-store' })
+  const r = await fetchOuNulo(`${API}/${pessoal ? 'segmentacoes-pessoais' : 'segmentacoes'}/ficha/${caminho}`, {
+    method, credentials: 'include', cache: 'no-store',
+    signal: AbortSignal.timeout(PRAZO_DO_LOTE_MS), // ninguem pinta enquanto isso: nao pode ser para sempre
+  })
   if (!r) throw new Error(SEM_CONEXAO)
   if (!r.ok) throw await erroDaResposta(r, padrao)
   return r.json()

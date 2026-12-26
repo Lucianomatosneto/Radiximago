@@ -1286,6 +1286,7 @@ function PintorSegmentacaoImpl({
     // N2-05 (22/12/2026): se NENHUMA estrutura está ativa, avisar em vez de
     // sair em silêncio (antes o clique em "Propagar" não dava retorno nenhum).
     if (ativoId === null || !ativo) { setAviso(t('propagar.faltaEstrutura')); return }
+    if (mudandoInteira) { setAviso(t('inteira.aguarde')); return }
     // guardas de contexto (fora de uma TC): sem aviso, pois o botão nem aparece
     if (corteNum === undefined || !planoTc || !urlImagem || !w || !cinza.current) return
     const m = mascaras.current.get(ativoId)
@@ -1976,7 +1977,7 @@ function PintorSegmentacaoImpl({
           <button
             type="button"
             onClick={() => criar()}
-            disabled={criando || carregando || !tam || !conhecido}
+            disabled={criando || carregando || !tam || !conhecido || mudandoInteira}
             className="w-full rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
           >
             {jaExiste ? t('continuar', { nome: jaExiste.nome }) : `+ ${t('criar', { nome: nomeSugerido(tipoNovo, denteNovo) })}`}
@@ -2195,7 +2196,7 @@ function PintorSegmentacaoImpl({
                       <button
                         type="button"
                         onClick={() => criar({ nome: g.nome, dente: g.dente, cor: g.cor })}
-                        disabled={criando || carregando || !tam}
+                        disabled={criando || carregando || !tam || mudandoInteira}
                         className={`${chip(false)} !px-1.5 !py-0.5 disabled:opacity-40`}
                         title={t(quadro ? 'quadros.escolherDica' : 'tres.continuarDica', { nome: g.nome })}
                         aria-label={t(quadro ? 'quadros.escolherDica' : 'tres.continuarDica', { nome: g.nome })}
@@ -2241,7 +2242,7 @@ function PintorSegmentacaoImpl({
                         <p>{t('inteira.pergunta', { nome: g.nome, total: g.cortes })}</p>
                         <div className="flex gap-2">
                           <button type="button" onClick={() => void apagarInteira(g)} disabled={mudandoInteira} className="rounded bg-red-600 px-2 py-0.5 font-semibold text-white disabled:opacity-50">
-                            {mudandoInteira ? t('inteira.apagando') : t('inteira.confirmar', { total: g.cortes })}
+                            {t('inteira.confirmar', { total: g.cortes })}
                           </button>
                           <button type="button" onClick={() => setInteira(null)} disabled={mudandoInteira} className="rounded px-2 py-0.5 hover:underline">{t('inteira.cancelar')}</button>
                         </div>
@@ -2251,7 +2252,7 @@ function PintorSegmentacaoImpl({
                 )
               })}
             </ul>
-            <p aria-live="polite" className="text-emerald-700 dark:text-emerald-200">{recadoInteira}</p>
+            <p aria-live="polite" className="text-emerald-700 dark:text-emerald-200">{mudandoInteira ? t('inteira.aguarde') : recadoInteira}</p>
             <EstruturasApagadas curationId={curationId} pessoal={pessoal} {...verApagadas} ocupado={mudandoInteira}
               aoAbrir={(aberta) => setVerApagadas((v) => ({ ...v, aberta }))} aoRecuperar={(g) => void recuperarInteira(g)} />
           </section>
@@ -2355,13 +2356,14 @@ function PintorSegmentacaoImpl({
                     {oculta(s) ? '◌' : '◉'}
                   </button>
                   {confirmarApagar === s.id ? (
-                    <button type="button" onClick={() => apagarEstrutura(s.id)} className="rounded bg-red-600 px-1.5 text-[10px] font-semibold text-white">
+                    <button type="button" onClick={() => apagarEstrutura(s.id)} disabled={mudandoInteira} className="rounded bg-red-600 px-1.5 text-[10px] font-semibold text-white">
                       {t(planoTc ? 'confirmarApagarCorte' : 'confirmarApagar')}
                     </button>
                   ) : (
                     <button
                       type="button"
                       onClick={() => setConfirmarApagar(s.id)}
+                      disabled={mudandoInteira}
                       title={t(planoTc ? 'apagarCorte' : 'apagar')}
                       aria-label={t(planoTc ? 'apagarCorte' : 'apagar')}
                       className="text-red-600 hover:text-red-500 dark:text-red-300"
