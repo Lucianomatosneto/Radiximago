@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "a bancada roda em partes ao mesmo tempo, e cada uma termina com folga",
@@ -16,7 +16,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 735,
-  "evidencias": [],
+  "evidencias": [
+    "7 verificacoes verdes na segunda tentativa da parte estacao-1; partes de 2 a 23 min; revisao aprovada do sha 00678d0c"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -43,6 +45,11 @@
       "quando": "2026-12-26T01:34:42+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_revisao: Revisao pedida"
+    },
+    {
+      "quando": "2026-12-26T03:31:48+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "concluida: Integrado em redesign-ui. A 1a tentativa reprovou pelo defeito da RDX-145, em andamento"
     }
   ]
 }
