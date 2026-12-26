@@ -1,0 +1,27 @@
+{
+  "id": "RDX-162",
+  "titulo": "Login no tema claro: texto de exemplo dos campos e link quase invisiveis",
+  "descricao": "Achado da revisao do PR 738, anterior a ele. Com o aparelho no tema claro, os campos do login sao cinza medio com letra branca, o texto de exemplo tem contraste de 1,55, e o link 'Conheca o Radix Imago' e azul-escuro sobre fundo escuro.",
+  "prioridade": "P3",
+  "categoria": "frontend",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "textos do login com contraste minimo de 4,5 nos dois temas, com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-26T05:13:17+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
