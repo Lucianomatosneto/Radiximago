@@ -22,5 +22,27 @@
       "Nao verificado: tela real, conta de volume com Orthanc (o tempo foi simulado), aprovar e apagar ficha, substituir_instancia. Suite completa nao rodada pelo revisor; no GitHub o pytest passou e 3 partes da bancada ainda rodavam."
     ],
     "quando": "2026-12-26T05:45:55+00:00"
+  },
+  {
+    "pr": 739,
+    "sha": "3e00088f08439cbe249cae50f7a605255e8e7094",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (RDX-141)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Tracos, reenvios, lotes e faixas ao mesmo tempo: sem erro 500 e sem corte perdido em 10 de 10 execucoes. Os quatro achados da revisao anterior (d1d78884) foram corrigidos e conferidos por ensaio.",
+      "arquitetura": "Quatro ajustes pequenos nas rotas que ja existiam, com o mesmo with_for_update. Pintura, depois guardada, depois auditoria em todas as rotas de pintura.",
+      "seguranca": "O segundo commit nao muda acesso nem dado exposto. A conferencia de 404 para quem nao e dono, feita na revisao anterior, segue valendo: _minha nao mudou desde entao.",
+      "desempenho": "A faixa repetida solta os cortes antes da conta do volume: com volume simulado de 4 s, o traco levou 0,03 a 0,04 s (antes, 3,54 s).",
+      "qualidade": "Cada ajuste tem um comentario curto com o motivo. A frase da documentacao sobre a ordem das rotas agora corresponde ao codigo.",
+      "testes": "test_pintura_ao_mesmo_tempo.py: 8 de 8 em 10 de 10 execucoes. Desfeita cada uma das quatro correcoes, uma por vez, pelo menos um teste falhou. Segmentacao e auditoria do servidor: 180 passaram.",
+      "regressoes": "Ordem dos comandos SQL refeita em criar, lote, desfazer, patch, faixa, apagar estrutura, recuperar e publicar. Dois pedidos para recuperar a mesma estrutura ao mesmo tempo: um 200 e um 404, sem corte repetido, 16 de 16."
+    },
+    "achados": [
+      "Nenhum defeito aberto encontrado no escopo.",
+      "Ensaios refeitos, sem erro 500: desfazer contra faixas, 0 falhas em 6 execucoes (antes 1 em 3); recuperar contra apagar, 0 em 16 rodadas (antes 6 a 7 de 8 na area da ficha); publicar e criar contra ficha presa simulada, 0 em 3 (antes 9 a 12 por ensaio).",
+      "Nao verificado: tela real, conta de volume com Orthanc (tempo simulado), aprovar e apagar ficha, substituir_instancia. Suite completa nao rodada pelo revisor. Na hora do parecer, o pytest e 3 partes da bancada (estacao-1, 2 e 3) ainda rodavam no GitHub para este sha."
+    ],
+    "quando": "2026-12-26T05:56:15+00:00"
   }
 ]
