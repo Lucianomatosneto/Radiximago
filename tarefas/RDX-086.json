@@ -5,15 +5,15 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "criar e renomear estrutura com nome livre, na area pessoal e na ficha",
     "textos nos 4 idiomas"
   ],
-  "responsavel": "Rodada Radix 2026-12-24 21h",
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-26 04h",
+  "reservada_em": "2026-12-26T07:41:09+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": 718,
   "evidencias": [],
@@ -53,6 +53,11 @@
       "quando": "2026-12-26T07:41:05+00:00",
       "quem": "Rodada Radix 2026-12-26 04h",
       "o_que": "planejada: Retomada: o que falta esta descrito na proxima acao e nao depende do Luciano"
+    },
+    {
+      "quando": "2026-12-26T07:41:09+00:00",
+      "quem": "Rodada Radix 2026-12-26 04h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
