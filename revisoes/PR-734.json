@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 734,
+    "sha": "f8ca76c58e2ccdf7ed5865ebe564d2a3e9ecb249",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 734)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Espera da lista, aviso de estrutura existente, apagar em todos os cortes e nomes dos botoes: atendidos nos 4 idiomas. A recuperacao nao atende a regra 8.3 com traco a caminho (primeiro achado).",
+      "arquitetura": "Um modulo para as duas areas, reaproveitando _esperar_a_vez, somar_mascaras e guardar_versao. Migracao com uma so ponta; ida, volta e ida executadas; sem diferenca entre modelo e banco nesta tabela.",
+      "seguranca": "Testado: outro curador nao ve nem recupera a area pessoal (404 e lista vazia); professor e estudante recebem 403 na area da ficha; lote de outra area ou de outra ficha da 404. Nenhum segredo ou dado pessoal no PR.",
+      "desempenho": "400 cortes com mascara pequena (40x20): apagar 0,15 s e recuperar 0,12 s, um pedido cada. Nao medido com mascara de tamanho real.",
+      "qualidade": "tsc sem erro; erros do servidor aparecem na tela. Falta em recuperar a protecao que apagar e a semente em 3D ja tem.",
+      "testes": "40 testes do servidor e 102 de pintor-segmentacao passaram. Com as telas de redesign-ui, 7 falham: os 4 novos e 3 que acompanham nomes. Nenhum cobre recuperar com traco a caminho.",
+      "regressoes": "Radiografia: segue 'Apagar estrutura', sem a lixeira nova. Curadoria em tomografia ganha a lixeira e a lista de apagadas. Apagar e recuperar ao mesmo tempo, em 5 rodadas por area: nenhum corte perdido nem duplicado."
+    },
+    "achados": [
+      "ALTA: recuperar com traco a caminho perde pintura em silencio. EstruturasApagadas.recuperar nao espera os tracos nem impede pintar. Com um traco em envio e outro na fila no mesmo corte, a tela mandou PATCH, recuperar, PATCH; o ultimo saiu sem versao_esperada, e a tela disse 'recuperada em 3 cortes'. No servidor, nas duas areas, esse PATCH levou o corte de 84 para 9 pixels, com a copia apagada ja removida. Se some ate 20% do desenho, nem a versao anterior e guardada. Correcao: esperar temPinturaACaminho antes do pedido, como em apagarInteira, impedir pintar ate a releitura do exame, e teste que falhe sem isso.",
+      "BAIXA: a 11a estrutura apagada no exame remove a mais antiga sem aviso, embora a tela diga 'guardada ate' uma data. Correcao: dizer o limite de 10 no texto.",
+      "BAIXA (lido no codigo): se a resposta de recuperar se perde, a tela nao rele o exame, e repetir responde que nao esta mais guardada, embora tenha voltado. Correcao: reler o exame e a lista tambem na falha.",
+      "BAIXA (lido no codigo): na area pessoal, recuperar exige o plano da pintura e apagar nao; quem perdeu o plano apagaria sem poder recuperar.",
+      "BAIXA (lido no codigo): as vencidas so saem do banco quando alguem apaga outra estrutura, e as da ficha ficam sem dono quando a ficha e apagada. Correcao: incluir na limpeza diaria.",
+      "Nao verificado: exame real, bancada com motor real, suites completas, mascara de tamanho real, navegador de verdade. Na consulta, 3 das 7 verificacoes do GitHub ainda rodavam."
+    ],
+    "quando": "2026-12-26T00:56:55+00:00"
+  }
+]
