@@ -172,7 +172,7 @@ export default function ControleOrientacao({
     'flex h-8 w-8 items-center justify-center rounded-full text-slate-100 transition hover:bg-white/15 hover:text-brand-hover disabled:cursor-wait disabled:opacity-40'
 
   return (
-    <div className="pointer-events-auto flex flex-col items-end gap-1.5">
+    <div className="tela-estacao pointer-events-auto flex flex-col items-end gap-1.5">
       {erro && (
         <p role="alert" className="max-w-60 rounded-lg bg-black/80 px-2.5 py-1 text-[11px] text-red-300 backdrop-blur-sm">
           {erro}

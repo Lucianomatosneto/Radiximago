@@ -4,14 +4,14 @@
 @custom-variant dark (&:is(.dark *, .tela-estacao *));
 
 @theme {
-  /* brand-texto (RDX-161): texto na cor da marca, legivel nos dois temas. O brand-50 e quase
-     branco sempre: so serve sobre fundo escuro fixo */
   --color-base: rgb(var(--rgb-base));
   --color-base-surface: rgb(var(--rgb-base-surface));
   --color-base-surface2: rgb(var(--rgb-base-surface2));
   --color-base-border: rgb(var(--rgb-base-border));
 
   --color-brand-50: rgb(var(--rgb-brand-50));
+  /* brand-texto (RDX-161): texto na cor da marca, legivel nos dois temas. O brand-50 e quase
+     branco sempre: so serve sobre fundo escuro fixo */
   --color-brand-texto: rgb(var(--rgb-brand-texto));
   --color-brand-300: rgb(var(--rgb-brand-300));
   --color-brand-700: rgb(var(--rgb-brand-700));
