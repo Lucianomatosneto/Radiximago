@@ -5250,9 +5250,9 @@
       "fecharVersoes": "Close previous versions",
       "versoesErro": "The versions could not be loaded. Try again.",
       "versoesNenhuma": "There is no previous version yet.",
-      "versao": "{quando, date, short}, {quando, time, short} · {n, plural, one {1 measurement} other {# measurements}}",
+      "versao": "{quando, date, short}, {quando, time, medium} · {n, plural, one {1 measurement} other {# measurements}}",
       "usar": "Use this one",
-      "usarDica": "Go back to the measurements of {quando, date, short}, {quando, time, short}"
+      "usarDica": "Go back to the measurements of {quando, date, short}, {quando, time, medium}"
     }
   },
   "Enviar": {

@@ -125,13 +125,20 @@ test('RDX-066: nenhum momento com as linhas à mostra sobre a imagem do tamanho 
       const w = window as unknown as { vistos: { antigas: number; expostas: number }; parar: boolean }
       w.vistos = { antigas: 0, expostas: 0 }
       w.parar = false
+      // O tamanho que foi para a tela: este observador roda depois do da Estacao, no mesmo
+      // quadro. Ler o tamanho na hora daria o da janela nova antes de ela ser pintada, e
+      // numa maquina lenta o teste acusava o que ninguem viu
+      const pintado = new Map<Element, [number, number]>()
+      const anotar = new ResizeObserver((l) => l.forEach((e) => pintado.set(e.target, [(e.target as HTMLElement).clientWidth, (e.target as HTMLElement).clientHeight])))
+      document.querySelectorAll('[data-plano] canvas.cornerstone-canvas').forEach((c) => anotar.observe(c))
       // o relogio dispara depois da pintura: e o que a pessoa ve
       const olhar = () => requestAnimationFrame(() => setTimeout(() => {
         for (const q of document.querySelectorAll('[data-plano]')) {
           const tela = q.querySelector<HTMLCanvasElement>('canvas.cornerstone-canvas')!
           const linhas = q.querySelector('.svg-layer')
-          if (!tela.clientWidth || !linhas) continue
-          if (Math.abs(tela.width - tela.clientWidth) <= 1 && Math.abs(tela.height - tela.clientHeight) <= 1) continue
+          const [largura, altura] = pintado.get(tela) ?? [0, 0]
+          if (!largura || !linhas) continue
+          if (Math.abs(tela.width - largura) <= 1 && Math.abs(tela.height - altura) <= 1) continue
           w.vistos.antigas += 1
           if (getComputedStyle(linhas).opacity !== '0') w.vistos.expostas += 1
         }
@@ -143,6 +150,7 @@ test('RDX-066: nenhum momento com as linhas à mostra sobre a imagem do tamanho 
     await conferir(page, `${nome}: janela de ${width} x ${height}`)
     const vistos = await page.evaluate(() => { const w = window as unknown as { vistos: object; parar: boolean }; w.parar = true; return w.vistos })
     expect(vistos, nome).toMatchObject({ expostas: 0 })
+    expect((vistos as { antigas: number }).antigas, `${nome}: a troca de tamanho nao foi vista`).toBeGreaterThan(0)
     await expect(page.locator('[data-ajustando]')).toHaveCount(0)
   }
 })
