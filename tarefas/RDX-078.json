@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "o teste registra quanto cada saida demora e a causa fica explicada ou corrigida"
@@ -22,6 +22,11 @@
       "quando": "2026-12-23T14:21:48+00:00",
       "quem": "Coordenadora 23/12",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-26T05:57:04+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "planejada: clara"
     }
   ]
 }
