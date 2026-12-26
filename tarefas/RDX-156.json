@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "enquanto a lista de estruturas nao chegou, '+ Criar' espera ou avisa; ao criar com um nome que ja existe no exame, a tela diz que a estrutura ja existe e em quantos cortes esta pintada, antes do primeiro traco",
@@ -13,7 +13,7 @@
     "teste que falha sem a correcao para os dois casos"
   ],
   "responsavel": "Rodada Radix 2026-12-25 06h",
-  "reservada_em": "2026-12-26T00:56:57+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 734,
@@ -49,6 +49,11 @@
       "quando": "2026-12-26T00:56:57+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_desenvolvimento: 734 reprovado: recuperar com traco a caminho perde pintura. Correcao: recuperar espera os tracos e trava os quadros, como apagar; limpeza diaria e texto do limite"
+    },
+    {
+      "quando": "2026-12-26T01:10:19+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_testes: Corrigido o achado do 734 (fe140307): teste novo falha sem a espera e sem a trava. Telas do pintor 103, servidor 21, bancada 2 verdes; suites completas pelo GitHub"
     }
   ]
 }
