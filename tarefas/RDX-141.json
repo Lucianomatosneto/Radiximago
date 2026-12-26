@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "backend",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "ensaio com tracos, lote, reenvio e faixa ao mesmo tempo, sem erro 500 e sem perda"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 739,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-26T05:29:58+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_testes: Teste novo falha no codigo anterior; 6 de 6 com a correcao"
+    },
+    {
+      "quando": "2026-12-26T05:30:00+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_revisao: Revisao pedida"
     }
   ]
 }
