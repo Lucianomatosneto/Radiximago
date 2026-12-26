@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 736,
+    "sha": "7810e46a61ba16df5d73e71b867ed483240e30ae",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 736)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os pedidos da tarefa foram atendidos: os planos saem antes do 3D, as letras das miniaturas ficam livres e a escala some inteira (conferido na foto da bancada). Mas a troca de layout ganhou dois defeitos novos no 3D.",
+      "arquitetura": "Mudanca pequena e no lugar certo (cena.ts, linhas.ts, textoSobreImagem.ts). Segurar o 3D troca o metodo render do quadro, e o resto do ajuste ainda supoe que o 3D e desenhado junto com os planos.",
+      "seguranca": "So telas: nenhum acesso, dado, segredo ou anonimizacao envolvido.",
+      "desempenho": "Os planos nao esperam mais o 3D (o teste novo da bancada passou). Em troca, o 3D que cresce fica na qualidade total sem ser medido: a protecao da placa de video (RDX-111) deixou de agir na hora.",
+      "qualidade": "O erro no ajuste solta o 3D, e nenhuma marca ficou presa com escala de tela 1, 1,25 e 1,5. Falta tratar a troca que volta ao tamanho anterior com o 3D ainda seguro.",
+      "testes": "Unidade: 198 de 198 nos 4 arquivos. Bancada layouts: 5 de 6; a falha foi a RDX-066, que tambem falha na base (1 em 10; nesta versao, 2 em 10). Nenhum teste cobre troca rapida nem a nova medicao do 3D ao crescer.",
+      "regressoes": "Duas, comparadas com a base no motor real: 3D parado no tamanho antigo depois de 2 e 1 em seguida; 3D que cresce sem nova medicao de peso."
+    },
+    "achados": [
+      "ALTA (regressao, reproduzida no motor real; na base nao ocorre): a tecla 2 e, ate 150 ms depois, a tecla 1 deixam o 3D desenhado em 272 x 223 num quadro de 436 x 340, ainda assim 6 s depois. Causa: o motor anota o tamanho pequeno (sWidth) com o 3D seguro; na volta, a tela de desenho do 3D ja tem o tamanho certo, o motor nao corrige o anotado e, ao soltar, desenha no pequeno. Correcao ensaiada: no quadro depois de soltar, se tamanhoAntigo(tresD) e a placa nao parou, chamar redimensionar().",
+      "ALTA (regressao, reproduzida no motor real, 2 de 2): com o 3D ativo, as teclas 2 e 4 aumentam o 3D e a nova medicao (refinar3d, RDX-111) nao acontece: 1 desenho em qualidade total e nenhum aviso; na base, 4 desenhos e o aviso '3D com menos detalhe'. A medicao so vem na troca seguinte, com o quadro ja menor. Causa: a comparacao usa o tamanho da tela de desenho antes de o 3D sair. E a protecao contra a placa parar. Correcao ensaiada: repetir a comparacao depois do desenho do 3D.",
+      "MEDIA (testes): faltam testes que falhem sem as duas correcoes: 2 e 1 em seguida, com o 3D no tamanho do quadro; e o 3D que cresce sendo medido de novo.",
+      "BAIXA (ja existia): o teste RDX-066 da bancada falha de vez em quando no layout 4, tambem na base (1 em 10; nesta versao, 2 em 10 e 1 na rodada unica). Parece ser do proprio teste, que mede depois de a janela mudar e antes de a tela reagir (hipotese).",
+      "BAIXA (lido no codigo): nas miniaturas, em tela de toque, nao ha mouse para mostrar as bolinhas. Girar continua possivel no quadro grande.",
+      "Nao verificado: placa de video real, exame de 400 cortes, tablet, aba escondida e placa parando no meio do ajuste (estes dois so lidos no codigo)."
+    ],
+    "quando": "2026-12-26T02:37:14+00:00"
+  }
+]
