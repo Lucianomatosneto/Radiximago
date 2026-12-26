@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "visualizador",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "textos com contraste minimo de 4,5 e icones de 3 nessa tela, nos dois temas, com teste"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 740,
-  "evidencias": [],
+  "evidencias": [
+    "PR 740 integrado; contraste 5 de 5 e teste da barra de girar, que falha sem a correcao; verificacoes verdes; revisao aprovada no commit 271d16d9"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -57,6 +59,11 @@
       "quando": "2026-12-26T06:25:04+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_revisao: Segunda revisao pedida no commit 271d16d9"
+    },
+    {
+      "quando": "2026-12-26T07:00:37+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "concluida: Integrado em redesign-ui, falta publicar"
     }
   ]
 }
