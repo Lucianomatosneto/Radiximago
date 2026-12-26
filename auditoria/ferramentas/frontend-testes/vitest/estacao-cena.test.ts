@@ -568,6 +568,48 @@ describe('ferramentas', () => {
     }
   })
 
+  // revisao do PR 736: o 3D seguro nao pode sair no tamanho errado, nem escapar da medicao da placa
+  it('redimensionar: 3D desenhado no tamanho do meio pede outro ajuste (3 vezes, no maximo); 3D que cresceu e medido de novo', async () => {
+    const Motor = RenderingEngineDosTestes.prototype as unknown as { resize: () => void }
+    const resize = vi.spyOn(Motor, 'resize').mockImplementation(() => undefined)
+    placa.ms = () => null // sem medida: o 3D fica leve
+    try {
+      const { cena, els } = await abrirCena()
+      await volumeCompleto()
+      expect(estado.viewports.tresD.amostragem).toBe(4)
+      const tela = (p: 'axial' | 'tresD') => {
+        const c = Object.assign(document.createElement('canvas'), { className: 'cornerstone-canvas', width: 100, height: 100 })
+        Object.defineProperties(c, { clientWidth: { get: () => 200 }, clientHeight: { get: () => 100 } })
+        els[p].append(c)
+        return c
+      }
+      const [axial, tresD] = [tela('axial'), tela('tresD')]
+      resize.mockClear()
+      cena.redimensionar()
+      axial.width = 200
+      vi.runAllTimers() // o 3D nunca acerta: para de insistir
+      expect(resize).toHaveBeenCalledTimes(4)
+      expect(els.tresD.hasAttribute('data-ajustando')).toBe(false)
+      // agora ele so ganha o tamanho novo quando e solto e desenhado
+      placa.ms = () => 0
+      axial.width = 100
+      const vp = estado.viewports.tresD as unknown as { render: () => void; canvas: { width: number } }
+      vp.render = () => { tresD.width = 200; vp.canvas.width = 4096 }
+      resize.mockImplementation(() => vp.render())
+      cena.redimensionar()
+      expect(tresD.width).toBe(100)
+      axial.width = 200
+      vi.runAllTimers()
+      expect(tresD.width).toBe(200)
+      await volumeCompleto()
+      expect(estado.viewports.tresD.amostragem).toBe(1)
+      cena.fechar()
+    } finally {
+      resize.mockRestore()
+      placa.ms = () => 0
+    }
+  })
+
   // RDX-066: com um desenho agendado o motor descarta o pedido, e os seguintes nao fazem mais nada
   it('redimensionar espera o motor sem limite de tempo, com as marcas escondidas, e pede uma vez so', async () => {
     vi.useFakeTimers()

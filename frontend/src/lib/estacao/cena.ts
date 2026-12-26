@@ -485,7 +485,7 @@ export class Cena {
         // Os planos primeiro, e o 3D no quadro seguinte (RDX-154): juntos, os cortes so
         // apareciam no tamanho novo quando o 3D, bem mais demorado, terminava
         const planos = mudaram.filter((p) => p !== 'tresD')
-        if (planos.length > 0) this.segurar3d()
+        if (mudaram.length > 0) this.segurar3d()
         motor.resize(false, true)
         if (planos.length > 0) motor.renderViewports(planos)
         quadro = requestAnimationFrame(() => {
@@ -493,7 +493,17 @@ export class Cena {
           if (!this.soltar3d) return
           quadro = requestAnimationFrame(() => {
             this.soltar3d?.()
-            quadro = requestAnimationFrame(() => this.esconderMarcas(false))
+            quadro = requestAnimationFrame(() => {
+              this.esconderMarcas(false)
+              // o quadro mudou e voltou com o 3D seguro: o motor guardou o tamanho do meio, e o desenhou nele
+              if (!this.placaParou && this.voltas3d < 3 && this.tamanhoAntigo(this.elementos.tresD)) {
+                this.voltas3d += 1 // no maximo 3 seguidas: se nao acertou, insistir so gastaria a placa
+                this.redimensionar()
+                return
+              }
+              this.voltas3d = 0
+              this.medirSeCresceu() // so agora ele tem o tamanho novo
+            })
           })
         })
         PLANOS_2D.forEach((p, i) => {
@@ -503,7 +513,7 @@ export class Cena {
           v.setZoom?.(antes)
           v.render()
         })
-        if (this.tresDPronto && this.areaMedida !== null && this.pontosDo3d() > this.areaMedida * CRESCEU) this.refinar3d()
+        if (!this.soltar3d) this.medirSeCresceu()
       } catch { // quadro escondido
         this.soltar3d?.()
         quadro = requestAnimationFrame(() => this.esconderMarcas(false))
@@ -512,12 +522,18 @@ export class Cena {
     tentar()
   }
 
+  /** RDX-111: 3D bem maior pesa mais: mede a placa de novo antes de dar o detalhe todo */
+  private medirSeCresceu() {
+    if (this.tresDPronto && this.areaMedida !== null && this.pontosDo3d() > this.areaMedida * CRESCEU) this.refinar3d()
+  }
+
   /**
    * O motor e o cubo de orientacao pedem o desenho do 3D assim que ele muda de tamanho.
    * Seguro, o pedido espera os planos; `soltar3d` o faz, se houve algum. Um ajuste novo no meio do
    * anterior continua segurando: quem solta e o que chegar ao fim.
    */
   private soltar3d: (() => void) | null = null
+  private voltas3d = 0
   private segurar3d() {
     const v = this.vp('tresD')
     if (!v || this.soltar3d) return
