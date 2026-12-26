@@ -3122,6 +3122,17 @@
       "falhou": "Impossible de charger les coupes pour peindre sur les vues.",
       "ajuda": "Bouton gauche : peint. Molette : fait défiler les coupes. Ctrl + molette : zoom. Bouton droit : luminosité et contraste. Espace + glisser : déplace l’image. Ctrl+Z annule et Ctrl+Maj+Z rétablit. Chaque trait est enregistré seul ; la tomodensitométrie originale n’est pas modifiée."
     },
+    "nome": {
+      "opcional": "Nom (facultatif)",
+      "semPaciente": "N'écrivez ni le nom ni aucune autre donnée du patient.",
+      "trocar": "Renommer {nome}",
+      "novoNomeDe": "Nouveau nom de {nome}",
+      "salvar": "Enregistrer le nom",
+      "salvando": "Enregistrement…",
+      "cancelar": "Annuler",
+      "tracoACaminho": "Un trait est encore en cours d'enregistrement. Attendez un instant et renommez à nouveau.",
+      "aguarde": "Changement du nom de la structure en cours. Attendez un instant."
+    },
     "carregandoLista": "Chargement des structures de cet examen…",
     "continuar": "Continuer « {nome} »",
     "jaExiste": "« {nome} » existe déjà dans cet examen{total, plural, =0 {, pas encore peinte} one {, peinte sur 1 coupe} other {, peinte sur # coupes}}. Ce que vous peignez s’y ajoute.",

@@ -3122,6 +3122,17 @@
       "falhou": "Could not load the slices for painting on the views.",
       "ajuda": "Left button: paints. Mouse wheel: moves through slices. Ctrl + wheel: zoom. Right button: brightness and contrast. Space + drag: moves the image. Ctrl+Z undoes and Ctrl+Shift+Z redoes. Every stroke saves on its own; the original CT is not changed."
     },
+    "nome": {
+      "opcional": "Name (optional)",
+      "semPaciente": "Do not enter a patient name or any other patient data.",
+      "trocar": "Rename {nome}",
+      "novoNomeDe": "New name for {nome}",
+      "salvar": "Save name",
+      "salvando": "Saving…",
+      "cancelar": "Cancel",
+      "tracoACaminho": "A stroke is still being saved. Wait a moment and rename again.",
+      "aguarde": "Renaming the structure. Please wait a moment."
+    },
     "carregandoLista": "Loading this exam’s structures…",
     "continuar": "Continue \"{nome}\"",
     "jaExiste": "\"{nome}\" already exists in this exam{total, plural, =0 {, not painted yet} one {, painted in 1 slice} other {, painted in # slices}}. What you paint is added to it.",

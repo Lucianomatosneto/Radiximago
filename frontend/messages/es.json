@@ -3122,6 +3122,17 @@
       "falhou": "No fue posible cargar los cortes para pintar en los cuadros.",
       "ajuda": "Botón izquierdo: pinta. Rueda del ratón: pasa los cortes. Ctrl + rueda: zoom. Botón derecho: brillo y contraste. Espacio + arrastrar: mueve la imagen. Ctrl+Z deshace y Ctrl+Shift+Z rehace. Cada trazo se guarda solo; la tomografía original no se modifica."
     },
+    "nome": {
+      "opcional": "Nombre (opcional)",
+      "semPaciente": "No escriba el nombre ni otro dato del paciente.",
+      "trocar": "Cambiar el nombre de {nome}",
+      "novoNomeDe": "Nuevo nombre de {nome}",
+      "salvar": "Guardar nombre",
+      "salvando": "Guardando…",
+      "cancelar": "Cancelar",
+      "tracoACaminho": "Un trazo todavía se está guardando. Espere un momento y cambie el nombre de nuevo.",
+      "aguarde": "Cambiando el nombre de la estructura. Espere un momento."
+    },
     "carregandoLista": "Cargando las estructuras de este examen…",
     "continuar": "Continuar \"{nome}\"",
     "jaExiste": "\"{nome}\" ya existe en este examen{total, plural, =0 {, todavía sin pintura} one {, pintada en 1 corte} other {, pintada en # cortes}}. Lo que pinte se suma a ella.",

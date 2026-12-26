@@ -11,6 +11,9 @@ import type { Encaixe, Plano2d } from './estacao/cena'
 
 export interface EstruturaEscolhida { nome: string; dente: number | null; cor: string }
 
+/** RDX-086. `qual`: a chave da estrutura (tomografia) ou o id (radiografia) */
+export interface TrocaDeNome { qual: string | number; texto: string; salvando?: boolean; erro?: string; focar?: boolean }
+
 export interface ValoresComuns {
   ferramenta: Ferramenta
   apagar: boolean
@@ -24,10 +27,14 @@ export interface ValoresComuns {
   ajustarDensidade: boolean
   tipoNovo: TipoEstrutura
   denteNovo: number | ''
+  /** RDX-086: vazio = o nome sugerido (tipo e dente) */
+  nomeNovo: string
+  /** o campo de trocar o nome: usar outro quadro ou passar o corte nao apaga o que foi escrito */
+  renomeando: TrocaDeNome | null
   todasTc: Segmentacao[]
   /** a lista do exame ja chegou uma vez */
   conhecido: boolean
-  /** a estrutura inteira esta sendo apagada ou recuperada (RDX-156) */
+  /** a estrutura inteira esta sendo apagada ou recuperada (RDX-156), ou mudando de nome (RDX-086) */
   mudandoInteira: boolean
   conflitos: (PinturaGuardada & { nome: string })[]
   estrutura: EstruturaEscolhida | null

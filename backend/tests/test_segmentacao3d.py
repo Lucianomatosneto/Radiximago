@@ -16,6 +16,9 @@ Conferido:
 Dados inventados (grid pequeno, Orthanc simulado).
 """
 
+import threading
+import time
+
 import numpy as np
 import pytest
 
@@ -462,6 +465,90 @@ def test_faixa_gravada_com_o_servidor_de_imagens_fora_nao_responde_erro(
     r = client.put(f"/segmentacoes/ficha/{ficha.id}/estrutura-limiar", json={"nome": "Dente 36", "limiar_min": 1, "limiar_max": 2}, headers=h)
     assert r.status_code == 200 and r.json()["volume"] is None and len(r.json()["itens"]) == 1
     assert client.get(f"/segmentacoes/ficha/{ficha.id}", headers=h).json()["itens"][0]["limiar_max"] == 2.0
+
+
+@pytest.mark.parametrize("pessoal", [False, True])
+def test_trocar_o_nome_vale_em_todos_os_cortes_e_nao_junta_estruturas(client, db, criar_usuario, criar_ficha, tomografia_simulada, pessoal):
+    # RDX-086: e o nome que junta os cortes da tomografia numa estrutura so
+    from app.modules.audit_logs import AuditLog
+
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    base = "/segmentacoes-pessoais" if pessoal else "/segmentacoes"
+    ids = []
+    for nome, plano, corte in (("Dente 36", "axial", 2), (" dente 36", "sagital", 3), ("Outro", "axial", 2)):
+        corpo = {"nome": nome, "dente": 36, "cor": "#56b4e9", "mascara": _png(largura=12, altura=8, caixa=(4, 2, 8, 6)), "plano": plano, "corte": corte}
+        r = client.post(f"{base}/ficha/{ficha.id}", json=corpo, headers=h)
+        assert r.status_code == 201, r.text
+        ids.append(r.json()["id"])
+    url = f"{base}/ficha/{ficha.id}/estrutura-nome"
+    itens = lambda: {s["id"]: s for s in client.get(f"{base}/ficha/{ficha.id}", headers=h).json()["itens"]}  # noqa: E731
+    nomes = lambda: [itens()[i]["nome"] for i in ids]  # noqa: E731
+    antes, registros = itens(), db.query(AuditLog).count()
+
+    # o nome de outra estrutura juntaria as duas, sem volta
+    r = client.put(url, json={"nome": "Dente 36", "novo_nome": " OUTRO "}, headers=h)
+    assert r.status_code == 409 and nomes() == [antes[i]["nome"] for i in ids]
+    r = client.put(url, json={"nome": "Dente 36", "novo_nome": " Teste 194 "}, headers=h)
+    assert r.status_code == 200 and r.json() == {"nome": "Teste 194", "cortes": 2}
+    assert nomes() == ["Teste 194", "Teste 194", "Outro"]
+    assert db.query(AuditLog).count() == registros + 1
+    assert [itens()[i]["mascara"] for i in ids] == [antes[i]["mascara"] for i in ids]
+    # so maiusculas: e a mesma estrutura, nao outra
+    assert client.put(url, json={"nome": "Teste 194", "novo_nome": "TESTE 194"}, headers=h).status_code == 200
+    assert nomes() == ["TESTE 194", "TESTE 194", "Outro"]
+    assert client.put(url, json={"nome": "Nao ha", "novo_nome": "X"}, headers=h).status_code == 404
+    for ruim in ("", "   ", "x" * 61):
+        assert client.put(url, json={"nome": "Outro", "novo_nome": ruim}, headers=h).status_code == 422
+
+
+@pytest.mark.parametrize("pessoal", [False, True])
+def test_duas_trocas_ao_mesmo_tempo_para_o_mesmo_nome_nao_juntam_estruturas(client, criar_usuario, criar_ficha, tomografia_simulada, monkeypatch, pessoal):
+    from app.modules import segmentacoes_router
+
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    for nome, corte in (("A", 2), ("B", 3)):
+        if pessoal:
+            _pintar_pessoal(client, h, ficha.id, nome, corte, (4, 2, 8, 6))
+        else:
+            _pintar_limiar(client, h, ficha.id, nome, "axial", corte, (4, 2, 8, 6), None, None)
+    registrar = segmentacoes_router._registrar_auditoria
+
+    def devagar(*a, **k):  # da tempo de a outra chegar a conferencia antes do commit
+        time.sleep(0.5)
+        return registrar(*a, **k)
+
+    monkeypatch.setattr(segmentacoes_router, "_registrar_auditoria", devagar)
+    juntas, status = threading.Barrier(2), []
+
+    def trocar(nome):
+        juntas.wait()
+        r = client.put(f"/segmentacoes{'-pessoais' if pessoal else ''}/ficha/{ficha.id}/estrutura-nome", json={"nome": nome, "novo_nome": "C"}, headers=h)
+        status.append(r.status_code)
+
+    pedidos = [threading.Thread(target=trocar, args=(n,)) for n in "AB"]
+    for p in pedidos:
+        p.start()
+    for p in pedidos:
+        p.join()
+    assert sorted(status) == [200, 409]
+
+
+def test_trocar_o_nome_respeita_quem_pode_pintar(client, db, criar_usuario, criar_ficha, tomografia_simulada):
+    ficha = criar_ficha(status=StatusCuradoria.APROVADA.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar_limiar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6), None, None)
+    _pintar_pessoal(client, h, ficha.id, "Dente 36", 2, (4, 2, 8, 6))
+    da_ficha, minha = (f"{base}/ficha/{ficha.id}/estrutura-nome" for base in ("/segmentacoes", "/segmentacoes-pessoais"))
+    pedido = {"nome": "Dente 36", "novo_nome": "Meu"}
+    professor = _auth_plano(client, db, criar_usuario, UserRole.professor, "pago")
+    assert client.put(da_ficha, json=pedido, headers=professor).status_code == 403
+    assert client.put(minha, json=pedido, headers=professor).status_code == 404  # a do curador nao existe para ele
+    gratis = _auth_plano(client, db, criar_usuario, UserRole.estudante, "free")
+    assert client.put(minha, json=pedido, headers=gratis).status_code == 403
+    for base in ("/segmentacoes", "/segmentacoes-pessoais"):
+        assert [s["nome"] for s in client.get(f"{base}/ficha/{ficha.id}", headers=h).json()["itens"]] == ["Dente 36"]
 
 
 def test_volume_tcfc_converte_limiar_de_hu_para_a_escala_do_exame(

@@ -12,6 +12,7 @@ oficial que todos veem). Reaproveita os schemas e a sanitização da curadoria.
 - PATCH  /segmentacoes-pessoais/{id}        -> altera uma pintura MINHA
 - DELETE /segmentacoes-pessoais/{id}        -> apaga uma pintura MINHA
 - DELETE /segmentacoes-pessoais/ficha/{id}/estrutura?nome= -> a estrutura em todos os cortes
+- PUT    /segmentacoes-pessoais/ficha/{id}/estrutura-nome -> troca o nome em todos os cortes
 - GET    /segmentacoes-pessoais/ficha/{id}/apagadas -> as que da para recuperar
 - POST   /segmentacoes-pessoais/ficha/{id}/apagadas/{lote}/recuperar -> traz de volta
 
@@ -53,6 +54,7 @@ from app.modules.segmentacoes_pessoais import (
 from app.modules.segmentacoes_router import (
     Cor,
     Nome,
+    NomeDaEstrutura,
     SegmentacaoAlteracao,
     SegmentacaoEntrada,
     _exigir_pintor,
@@ -61,6 +63,7 @@ from app.modules.segmentacoes_router import (
     _validar_cor,
     _validar_dente,
     conferir_versao,
+    trocar_nome,
 )
 from app.modules.segmentacoes_versoes import guardar_versao, listar_versoes
 from app.modules.users import User
@@ -348,6 +351,19 @@ def apagar_estrutura_inteira(
     )
     db.commit()
     return {"nome": nome.strip(), "cortes": cortes}
+
+
+@router.put("/ficha/{curation_id}/estrutura-nome")
+def nome_da_estrutura(
+    curation_id: int, pedido: NomeDaEstrutura, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db),
+):
+    """RDX-086: troca o nome da estrutura em todos os cortes da tomografia, ou em nenhum."""
+    exigir_plano_minimo(usuario, PLANO_PAGO, "pintura")
+    ficha = _ficha(db, curation_id)
+    if not _pode_ver(db, usuario, ficha):
+        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+    _esperar_a_vez(db, usuario.id)
+    return trocar_nome(db, usuario, ficha, pedido, pessoal=True)
 
 
 @router.get("/ficha/{curation_id}/apagadas")

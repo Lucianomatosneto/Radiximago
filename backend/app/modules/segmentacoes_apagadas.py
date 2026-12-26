@@ -7,6 +7,8 @@ dar para voltar atras. Vale para as duas areas (pessoal e da ficha).
 
 Volta o desenho, a cor, o dente e a faixa de densidade de cada corte. As versoes
 anteriores de cada corte (segmentacoes_versoes) nao voltam.
+
+Trocar o nome da estrutura inteira (RDX-086) tambem fica aqui: usa as mesmas travas.
 """
 
 import uuid
@@ -127,6 +129,27 @@ def apagar_estrutura(db: Session, ficha: Curation, dono_id: int | None, nome: st
     if demais:
         db.query(SegmentacaoApagada).filter(SegmentacaoApagada.lote.in_(demais)).delete(synchronize_session=False)
     return len(pintadas)
+
+
+class NomeEmUso(Exception):
+    """Ja ha outra estrutura com o nome novo neste exame."""
+
+
+def renomear_estrutura(db: Session, ficha: Curation, dono_id: int | None, nome: str, novo: str) -> tuple[str, int] | None:
+    """Troca o nome em TODOS os cortes: (nome antigo, cortes), ou None se ela nao existe. E o
+    nome que junta os cortes: mudar um so partiria a estrutura em duas. Pelo mesmo motivo, o
+    nome de outra estrutura e recusado: as duas virariam uma, sem volta. Quem chama faz o commit."""
+    todas = _pinturas(db, ficha, dono_id)
+    linhas = [s for s in todas if _chave(s.nome) == _chave(nome)]
+    if not linhas:
+        return None
+    if _chave(novo) != _chave(nome) and any(_chave(s.nome) == _chave(novo) for s in todas):
+        raise NomeEmUso
+    antigo = linhas[0].nome
+    for s in linhas:
+        s.nome = novo
+    db.flush()
+    return antigo, len(linhas)
 
 
 class NaoCabe(Exception):

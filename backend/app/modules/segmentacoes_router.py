@@ -7,6 +7,8 @@ Rotas da SEGMENTACAO (pintura de estruturas) - ver segmentacoes.py.
   POST   /segmentacoes/ficha/{curation_id}  -> nova estrutura (curador)
   PATCH  /segmentacoes/{id}                 -> muda nome/dente/cor/mascara (curador)
   DELETE /segmentacoes/{id}                 -> apaga a estrutura (curador)
+  PUT    /segmentacoes/ficha/{curation_id}/estrutura-nome    -> troca o nome em todos os cortes
+  PUT    /segmentacoes/ficha/{curation_id}/estrutura-limiar  -> faixa de densidade em todos os cortes
   GET    /segmentacoes/ficha/{curation_id}/estrutura3d?nome=...
                                             -> volume da estrutura pintada nos
                                                cortes da tomografia, para o 3D
@@ -49,7 +51,7 @@ from app.modules.segmentacoes import (
     sanitizar_mascara,
 )
 from app.modules.segmentacoes_pessoais import SegmentacaoPessoal, minhas_neste_exame
-from app.modules.segmentacoes_apagadas import NaoCabe, apagar_estrutura, listar_apagadas, recuperar_estrutura
+from app.modules.segmentacoes_apagadas import NaoCabe, NomeEmUso, apagar_estrutura, listar_apagadas, recuperar_estrutura, renomear_estrutura
 from app.modules.segmentacoes_versoes import guardar_versao, listar_versoes
 from app.modules.orthanc_references import OrthancReference
 from app.modules.segmentacao3d import (
@@ -537,6 +539,45 @@ def faixa_da_estrutura(
         _log.warning("Faixa gravada, mas o volume da estrutura nao foi calculado", exc_info=True)
         volume = None
     return {"itens": itens, "volume": volume}
+
+
+class NomeDaEstrutura(BaseModel):
+    nome: Nome
+    novo_nome: Nome
+
+    @field_validator("novo_nome")
+    @classmethod
+    def _novo_nome(cls, v):
+        if not v.strip():
+            raise ValueError("Escreva um nome.")
+        return v.strip()
+
+
+def trocar_nome(db: Session, usuario: User, ficha: Curation, pedido: NomeDaEstrutura, pessoal: bool) -> dict:
+    """A parte comum das duas areas: a rota ja conferiu quem pode."""
+    try:
+        feito = renomear_estrutura(db, ficha, usuario.id if pessoal else None, pedido.nome, pedido.novo_nome)
+    except NomeEmUso as erro:
+        raise HTTPException(status_code=409, detail="Já existe uma estrutura com esse nome neste exame. Escolha outro.") from erro
+    if feito is None:
+        raise HTTPException(status_code=404, detail="Esta estrutura não existe mais neste exame.")
+    antigo, cortes = feito
+    _registrar_auditoria(
+        db, usuario.id, "segmentacao_pessoal_alterada" if pessoal else "segmentacao_alterada", ficha.id, "sucesso",
+        f"Estrutura '{antigo}' passou a se chamar '{pedido.novo_nome}' em {cortes} corte(s).",
+    )
+    db.commit()
+    return {"nome": pedido.novo_nome, "cortes": cortes}
+
+
+@router.put("/ficha/{curation_id}/estrutura-nome")
+def nome_da_estrutura(
+    curation_id: int, pedido: NomeDaEstrutura, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db),
+):
+    """RDX-086: troca o nome da estrutura em todos os cortes da tomografia, ou em nenhum."""
+    ficha = _ficha(db, curation_id)
+    _exigir_pintor(usuario, ficha)
+    return trocar_nome(db, usuario, ficha, pedido, pessoal=False)
 
 
 _PLANOS_RESLICE = ("axial", "sagital", "coronal")

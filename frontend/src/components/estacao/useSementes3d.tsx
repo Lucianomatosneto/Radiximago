@@ -86,6 +86,8 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
   const [semDentro, setSemDentro] = useComum(comum, 'semDentro', true)
   const [escolhida] = useComum(comum, 'estrutura', null)
   const [conflitos] = useComum(comum, 'conflitos', [])
+  const [mudandoInteira] = useComum(comum, 'mudandoInteira', false)
+  const [renomeando] = useComum(comum, 'renomeando', null)
   const [ferramenta] = useComum(comum, 'ferramenta', 'pincel')
   const [, setApagada] = useComum(comum, 'apagada', null)
   /** "Desfazer" ficou sem resposta: pode ja ter valido */
@@ -139,6 +141,8 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
   /** o traco que ainda esta a caminho do servidor chega antes; depois, `gravar` */
   async function comATelaParada(nome: string, gravar: (enviando: () => void) => Promise<void>, desfazendo = false) {
     if (conflitos.length > 0) { setRecado({ texto: t('pendente.escolha') }); return }
+    // gravar agora criaria de novo a estrutura que esta sendo apagada, ou mudando de nome (RDX-086)
+    if (mudandoInteira) { setRecado({ texto: t(renomeando?.salvando ? 'nome.aguarde' : 'inteira.aguarde') }); return }
     setRecado(null)
     setFase('gravando')
     let soltar: (() => void) | undefined
