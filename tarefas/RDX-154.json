@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "medido no motor de imagem real por que a troca pela tecla 2 leva cerca de 2 s e as outras 0,3 s; reduzida, ou explicada na tarefa",
@@ -14,7 +14,7 @@
     "roteiro de teste na tela inclui mudar o tamanho da janela com ela restaurada, nao maximizada"
   ],
   "responsavel": "Rodada Radix 2026-12-25 06h",
-  "reservada_em": "2026-12-26T03:09:55+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 736,
@@ -50,6 +50,11 @@
       "quando": "2026-12-26T03:09:55+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_desenvolvimento: 736 reprovado: 3D no tamanho errado em troca rapida, e sem a medicao da placa ao crescer. Corrigidos"
+    },
+    {
+      "quando": "2026-12-26T03:09:57+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_testes: Bancada layouts 6 de 6; unidade e Estacao 189"
     }
   ]
 }
