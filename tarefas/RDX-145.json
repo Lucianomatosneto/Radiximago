@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "causa da segunda gravacao identificada; corrigida, se for defeito",
@@ -23,6 +23,11 @@
       "quando": "2026-12-25T12:44:38+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-26T03:31:16+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "planejada: Causa vista na mensagem do teste em 26/12 (PR 735): a primeira gravacao tem os dois pontos IGUAIS (medida pela metade, com o botao do mouse ainda apertado). E defeito do produto, e reprova a bancada em maquina lenta: 8 de 12 execucoes na 1a tentativa"
     }
   ]
 }
