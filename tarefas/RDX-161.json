@@ -1,0 +1,27 @@
+{
+  "id": "RDX-161",
+  "titulo": "Visualizador em sequencia: faixa do alto da ficha ilegivel no tema claro",
+  "descricao": "Visto em 26/12 na foto da bancada (rdx-079), no visualizador que passa as imagens selecionadas, tema claro: a faixa azul-clara no alto do quadro da ficha tem texto quase branco, e o botao das anotacoes, icone quase invisivel. Achado ao corrigir a RDX-126.",
+  "prioridade": "P2",
+  "categoria": "visualizador",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "textos com contraste minimo de 4,5 e icones de 3 nessa tela, nos dois temas, com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-26T04:42:08+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
