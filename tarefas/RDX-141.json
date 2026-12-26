@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "backend",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "ensaio com tracos, lote, reenvio e faixa ao mesmo tempo, sem erro 500 e sem perda"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-25 06h",
+  "reservada_em": "2026-12-26T05:19:02+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-26T05:19:00+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "planejada: Clara, nivel 1, com criterio"
+    },
+    {
+      "quando": "2026-12-26T05:19:02+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
