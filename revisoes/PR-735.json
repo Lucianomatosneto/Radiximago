@@ -21,5 +21,27 @@
       "Nao verificado: o tempo real e o resultado das 4 partes e do trabalho final no GitHub; as partes estavam em andamento em 26/12 01h36 UTC. Os testes da bancada nao foram executados nesta revisao, so listados. A integracao depende das 7 verificacoes verdes."
     ],
     "quando": "2026-12-26T01:36:36+00:00"
+  },
+  {
+    "pr": 735,
+    "sha": "00678d0c1cc7f2026095517dfca3c37b66e370ae",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 735)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Bancada em 4 partes com folga: 2, 12, 23 e 23 min na primeira execucao (conferido no GitHub, sha 3892d4d2). Os dois ajustes de teste entram porque sem eles a verificacao reprova em maquina lenta.",
+      "arquitetura": "Workflow igual ao ja revisado em 3892d4d2. O commit novo so altera layouts.spec.ts e trilha.spec.ts, identicos aos da ponta do PR 733.",
+      "seguranca": "Nenhum codigo do sistema, permissao, segredo ou dado pessoal na diferenca nova. A verificacao final reprovou de verdade quando a parte estacao-1 reprovou.",
+      "desempenho": "Sem efeito no sistema. A trilha so espera mais (20 s em vez de 5 s) quando o clique nao esta pronto.",
+      "qualidade": "O teste da RDX-066 passa a comparar com o tamanho do quadro ja pintado, e exige ter visto a troca de tamanho, para nao passar sem observar nada. O comentario do workflow 'sem nenhum teste reprovado' nao e exato (ver achados).",
+      "testes": "Executado na bancada real: com a regra do globals.css, RDX-066 e as 3 da trilha passaram; sem a regra [data-ajustando] .svg-layer, a RDX-066 falhou (8 momentos expostos). Mais 5 repeticoes normais e 4 com o processador ocupado: todas passaram.",
+      "regressoes": "Trilha coberta continua reprovando, so depois de 20 s (lido no codigo, nao ensaiado). As 7 verificacoes deste sha ainda nao tinham terminado na revisao."
+    },
+    "achados": [
+      "MEDIA, corrigir o texto do PR antes de integrar (nao muda o sha): 'canceladas sem teste reprovado' esta errado. Em 3 das 4 execucoes canceladas houve teste reprovado tambem na repeticao: medidas-guardadas.spec.ts:191 na 51854088075; medidas-guardadas.spec.ts:266 na 51840462213 e na 51833756339. So a 51864795423 passou na repeticao. O comentario do workflow e a descricao da RDX-160 repetem o erro; acertar o comentario na proxima mudanca do arquivo.",
+      "MEDIA, fora deste PR: medidas-guardadas.spec.ts:191 (RDX-145) falhou na primeira tentativa em 8 das 12 execucoes lidas, incluida a primeira deste PR, e em 3 delas tambem na repeticao. Pode reprovar a estacao-1 a qualquer momento, e a propria tarefa diz que pode ser defeito do produto. Recomendo subir a prioridade, hoje P3 em backlog.",
+      "Nao verificado: resultado das 7 verificacoes neste sha; RDX-066 ajustada na maquina do GitHub; o restante da bancada; a trilha com a barra cobrindo o link."
+    ],
+    "quando": "2026-12-26T02:51:42+00:00"
   }
 ]
