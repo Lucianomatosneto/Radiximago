@@ -139,7 +139,7 @@ export default function VisualizacaoSelecionadas({
         // forcava position:relative quando SELECIONADO (bg-brand), jogando o
         // checkbox para o meio/topo do quadro em vez do canto (auditoria,
         // 18/12). Com sem-vidro ele fica sempre no canto inferior direito.
-        className={`sem-vidro absolute bottom-2 right-2 z-20 flex h-6 w-6 items-center justify-center rounded-md border transition ${sel ? 'border-brand-300 bg-brand text-slate-900' : 'border-white/60 bg-black/60 text-transparent hover:text-white/50'} ${FOCO}`}
+        className={`sem-vidro absolute bottom-2 right-2 z-20 flex h-6 w-6 items-center justify-center rounded-md border transition ${sel ? 'border-brand-300 bg-brand text-white' : 'border-white/60 bg-black/60 text-transparent hover:text-white/50'} ${FOCO}`}
       >
         <Check aria-hidden="true" className="h-4 w-4" />
       </button>
