@@ -78,11 +78,40 @@ proporção vale: o 3D deixava de ser desenhado uma vez por corte.
    memória do navegador e o motor avisa na hora (`load` com aviso). Antes
    esse caso dependia de um evento que não chegava de novo.
 
-**Ainda não feito (depende de decisão):** guardar os cortes no disco do
-navegador para reabrir o exame instantaneamente em outro dia. Isso entra
-em conflito com a regra adotada de que o navegador guarda só preferências
-(ASVS 14.3.3; teste `test_14_3_3_navegador_guarda_so_preferencias`; a única
-exceção é a pintura ainda não salva, decidida em 22/12/2026). Em
-computador compartilhado de laboratório, outra pessoa no mesmo navegador
-poderia achar as imagens no disco. Por isso essa parte espera a decisão do
-responsável.
+## Recarregar a tomografia sem baixar de novo (RDX-109, 25/12/2026)
+
+**Espera a decisão do Luciano.** Este documento já registrava, em 05/12/2026, que
+reaproveitar os cortes guardados no disco do navegador dependia dele: a regra é guardar
+só preferências (ASVS 14.3.3), e em computador compartilhado outra pessoa poderia achar
+as imagens no disco.
+
+**O que a medição mostrou:** os cortes **já ficavam** no disco do navegador (97 MB depois
+de abrir o exame), só que sem serventia: a cada F5 tudo era baixado outra vez.
+
+**Medição** (Orthanc e Nginx de verdade com o arquivo da portaria, telas compiladas,
+Chrome sem placa de vídeo, 400 cortes de 512 × 512 com ruído artificial, internet imitada
+de 8 Mbps e 60 ms):
+
+| Etapa | 1ª abertura | F5, antes | F5, depois |
+|---|---|---|---|
+| Lista dos cortes chega | 8,5 a 9 s | 6,4 s | 3,3 s |
+| Último corte chega | 102 s | 101 s | 12 s |
+| 3D aparece | 104 s | 102 s | 14 s |
+| Baixado em cortes | 98 MB | 98 MB | 0,1 MB |
+
+Com 250 ms de demora, o F5 leva 22 s. O tempo é quase todo de internet: descomprimir e
+desenhar cabe no que sobra. **A 1ª abertura não muda.** Não medido: a internet, o Orthanc
+da produção e exame real.
+
+**Como funciona:** cada corte sai com uma etiqueta (ETag), e o navegador pergunta sempre
+antes de usar o que guardou (`private, no-cache`). A portaria decide primeiro: sem login
+ou sem permissão, o corte guardado não abre no Rádix. O arquivo é o número do corte, que
+muda quando a imagem é girada, recortada ou tarjada.
+
+**O que continua possível:** quem tem acesso técnico ao computador pode achar as imagens
+anonimizadas na pasta do navegador se a pessoa não clicar em "Sair". Isso já era assim.
+
+**O que foi testado e deixado de fora:** pedir os cortes em JPEG-LS. O pedido de hoje traz
+duas opções, e o Orthanc 1.12.2 atende a última, sem compressão. Pedindo só JPEG-LS, o corte
+cai de 249 para 185 KB, mas um corte com sinal e 13 bits **derrubou o Orthanc**. Só com
+ensaio na versão exata da produção.

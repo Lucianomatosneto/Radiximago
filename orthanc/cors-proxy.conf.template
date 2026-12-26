@@ -88,6 +88,50 @@ map $request_uri $radix_chave_portaria {
     "~^/dicom-web/studies/(?<radix_estudo>[0-9]+(?:\.[0-9]+)*)/(?!.*(?:\.\.|%2[eE]))" "estudo:$radix_estudo";
 }
 
+# RECARREGAR SEM BAIXAR DE NOVO (RDX-109, 25/12/2026): o navegador ja guardava
+# os cortes, mas sem ter como perguntar "mudou?". Cada F5 baixava a tomografia
+# inteira outra vez (400 cortes, uns 100 MB, minutos pela internet de casa).
+# Agora cada corte sai com uma etiqueta (ETag), e o navegador SEMPRE pergunta
+# antes de usar o que guardou ("no-cache" quer dizer isto, e nao "nao guarde").
+# - A portaria decide ANTES: sem login (401) ou sem permissao (403), o corte
+#   guardado nao abre.
+# - A etiqueta e o numero do corte (SOPInstanceUID): o Orthanc nao altera
+#   arquivo guardado, e imagem girada, recortada ou tarjada ganha outro numero.
+# - So vale para o pedido da Estacao e do visualizador nativo (reconhecido pelo
+#   Accept): outro formato do mesmo corte nao pode levar a mesma etiqueta.
+# - "private": so o navegador da pessoa guarda, nunca o tunel.
+map $http_accept $radix_formato {
+    default "";
+    '~^multipart/related; type="image/x-jls"; transfer-syntax=1\.2\.840\.10008\.1\.2\.4\.80, multipart/related; type="application/octet-stream"; transfer-syntax=\*$' "a";
+}
+map "$request_method $radix_formato $request_uri" $radix_etiqueta {
+    default "";
+    "~^GET a /dicom-web/studies/[0-9.]+/series/[0-9.]+/instances/(?<radix_corte>[0-9.]+)/frames/(?<radix_quadro>[0-9]+)$" '"radix-$radix_corte-$radix_quadro"';
+}
+# o navegador ja tem este corte? (o W/ e posto por quem comprime no caminho)
+map "$http_if_none_match|$radix_etiqueta" $radix_ja_tem {
+    default "";
+    '~^(?:W/)?(?<radix_guardada>"[^"]+")\|\k<radix_guardada>$' 1;
+}
+map $radix_etiqueta $radix_etag {
+    default $radix_etiqueta;
+    "" $upstream_http_etag;
+}
+map $radix_etiqueta $radix_guardar {
+    default "private, no-cache";
+    "" $upstream_http_cache_control;
+}
+map $radix_etiqueta $radix_varia {
+    default "Accept";
+    "" "";
+}
+# responde "nao mudou". Fica atras da portaria: so este Nginx alcanca
+server {
+    listen 127.0.0.1:8099;
+    default_type ""; # o tipo do corte e o que o navegador ja guardou
+    return 304;
+}
+
 # COMPRESSAO (05/12/2026): as listas DICOMweb (metadados de series e
 # cortes) sao texto JSON grande e repetitivo; comprimido viaja ~5x menor.
 # 06/12/2026 (relatorio de teste, BUG-10 "carga lenta"): os CORTES tambem
@@ -166,9 +210,21 @@ server {
         # cortes comprimidos (ver COMPRESSAO no alto; BUG-10 de 06/12/2026)
         gzip_types *;
 
+        # cortes que o navegador pode reaproveitar (RDX-109, no alto). Nos outros
+        # enderecos, os mapas devolvem o que o Orthanc mandou
+        proxy_hide_header ETag;
+        proxy_hide_header Cache-Control;
+        add_header ETag $radix_etag;
+        add_header Cache-Control $radix_guardar;
+        add_header Vary $radix_varia;
+
         # com variavel e sem caminho, o endereco pedido segue igual ao original
-        set $radix_orthanc radix-orthanc;
-        proxy_pass http://$radix_orthanc:8042;
+        set $radix_orthanc radix-orthanc:8042;
+        # um "return 304" aqui responderia ANTES da portaria
+        if ($radix_ja_tem) {
+            set $radix_orthanc 127.0.0.1:8099;
+        }
+        proxy_pass http://$radix_orthanc;
         # $host remove a porta da requisicao original - o Orthanc usa esse
         # header pra montar RetrieveURL nas respostas DICOMweb, e sem a porta
         # elas saiam como "http://localhost/..." (porta 80 implicita, errada).
