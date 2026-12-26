@@ -1,0 +1,27 @@
+{
+  "id": "RDX-163",
+  "titulo": "Barra de girar da Curadoria: ajustes menores de leitura da revisao do PR 740",
+  "descricao": "Tema claro: halo claro em volta das letras do aviso de erro e do visto (vem do main, FundoAplicacao.tsx). Sobre radiografia muito branca, contraste de 3,0 a 3,4. Tema escuro, mouse sobre a seta: 2,9. Tambem com contraste de 1,1 a 1,2 no tema claro: a dica, 'Ir para anonimizacao' e a dica da voz, na Curadoria.",
+  "prioridade": "P3",
+  "categoria": "telas",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Texto com 4,5 e icone com 3 nesses pontos, nos temas claro e escuro, medido na tela"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-26T06:31:43+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
