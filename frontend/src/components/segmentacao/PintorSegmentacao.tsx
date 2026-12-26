@@ -1524,6 +1524,8 @@ function PintorSegmentacaoImpl({
   const coresDoExame = () => [...new Set([...todasTc, ...segs].map((s) => s.cor.toLowerCase()))]
 
   function selecionar(s: Segmentacao) {
+    // a lista desta tela esta vencida: a estrutura pode ter mudado de nome (RDX-086) ou sido apagada
+    if (nasceNoTraco && travado.current) return
     setAtivoId(s.id)
     if (quadro) escolherEstrutura({ nome: s.nome, dente: s.dente, cor: s.cor })
     else if (nasceNoTraco) setEscolhida({ nome: s.nome, dente: s.dente, cor: s.cor })
@@ -1658,7 +1660,9 @@ function PintorSegmentacaoImpl({
     } catch (e) {
       setRenomeando({ qual, texto: novo, erro: (e as Error).message })
       // sem resposta, o nome pode ter mudado no servidor: a pessoa escolhe de novo, na lista que vem
-      relerExame = enviou && ((e as { status?: number }).status ?? 500) >= 500
+      // (404: ela ja mudou em outra aba)
+      const status = (e as { status?: number }).status ?? 500
+      relerExame = enviou && (status >= 500 || status === 404)
       if (relerExame) setEscolhida((atual) => (atual && chaveDaEstrutura(atual.nome) === qual ? null : atual))
     } finally {
       if (relerExame) estruturaMudouInteira(novo) // prende a pintura ate a lista nova chegar

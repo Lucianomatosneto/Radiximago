@@ -1376,6 +1376,63 @@ describe('nos quadros da Estação', () => {
     expect(s.alteracoes()[1]).toMatchObject({ metodo: 'PATCH', caminho: '/segmentacoes-pessoais/8' })
   })
 
+  // 4a revisao do PR 718: os botoes somem enquanto o exame e relido, mas a tecla escolhia a do nome antigo
+  it.each([['aceita', undefined], ['sem resposta, mas valeu', { status: 502, corpo: {} }], ['já mudou em outra aba', { status: 404, corpo: {} }]] as [string, Rota | undefined][])('troca %s: a tecla 1 durante a releitura não traz o nome antigo de volta', async (_caso, resposta) => {
+    let itens = [{ ...SEG, plano: 'axial', corte: 35 }, { ...SEG, id: 8, plano: 'sagital', corte: 35 }]
+    const { s } = await montarQuadros([], {
+      'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens } }),
+      'PUT /segmentacoes-pessoais/ficha/1/estrutura-nome': () => { itens = itens.map((i) => ({ ...i, nome: 'Raiz' })); return (resposta as object) ?? { corpo: { nome: 'Raiz', cortes: 2 } } },
+    })
+    let soltarLista = () => {}
+    const espera = new Promise<void>((ok) => { soltarLista = ok })
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (String(url).endsWith('/segmentacoes-pessoais/ficha/1')) await espera
+      return direto(url, init)
+    }))
+    fireEvent.click(screen.getAllByTitle('Pintar esta estrutura')[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar o nome de Dente 36' }))
+    const campo = screen.getByRole('textbox', { name: 'Novo nome de Dente 36' })
+    fireEvent.change(campo, { target: { value: 'Raiz' } })
+    fireEvent.submit(campo)
+    fireEvent.click(screen.getByText('usar o sagital'))
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 100)) })
+    fireEvent.keyDown(document.body, { key: '1' })
+    expect(screen.queryByText('Pintando: Dente 36')).toBeNull()
+    await act(async () => { soltarLista() })
+    await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    for (let i = 0; i < 40 && s.alteracoes().length < 2; i++) {
+      fireEvent.keyDown(document.body, { key: '1' })
+      tracar('sagital', [[50, 20], [55, 20]])
+      await act(async () => { await new Promise((ok) => setTimeout(ok, 50)) })
+    }
+    expect(s.alteracoes()[1]).toMatchObject({ metodo: 'PATCH', caminho: '/segmentacoes-pessoais/8' })
+  })
+
+  it('com um traço a caminho, a troca de nome espera ele chegar', async () => {
+    const { s } = await montarQuadros([], { 'PUT /segmentacoes-pessoais/ficha/1/estrutura-nome': { corpo: { nome: 'Raiz', cortes: 1 } }, 'GET /segmentacoes-pessoais/ficha/1': { corpo: { itens: [{ ...SEG, plano: 'axial', corte: 35 }] } } })
+    let soltar = () => {}
+    const espera = new Promise<void>((ok) => { soltar = ok })
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      const r = direto(url, init)
+      if (init?.method === 'POST') await espera
+      return r
+    }))
+    fireEvent.click(screen.getAllByTitle('Pintar esta estrutura')[0])
+    tracar('sagital', [[50, 20], [55, 20]]) // nasce la com o nome antigo
+    await waitFor(() => expect(s.alteracoes().map((a) => a.metodo)).toEqual(['POST']))
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar o nome de Dente 36' }))
+    const campo = screen.getByRole('textbox', { name: 'Novo nome de Dente 36' })
+    fireEvent.change(campo, { target: { value: 'Raiz' } })
+    fireEvent.submit(campo)
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 500)) })
+    expect(s.alteracoes().map((a) => a.metodo)).toEqual(['POST'])
+    await act(async () => { soltar() })
+    await waitFor(() => expect(s.alteracoes().map((a) => a.metodo)).toEqual(['POST', 'PUT']))
+  })
+
   /** "Dente 36" vira "Teste 194", e a resposta so chega com `soltar` */
   async function trocaLenta(resposta?: Rota) {
     let itens = [{ ...SEG, plano: 'axial', corte: 35 }, { ...SEG, id: 9, nome: 'Osso', plano: 'axial', corte: 35 }]
