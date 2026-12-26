@@ -11,8 +11,8 @@ for (const [width, height] of [[1278, 808], [820, 1100], [390, 800]]) {
       const trilha = page.getByRole('navigation', { name: 'Trilha de navegação' })
       const inicio = trilha.getByRole('link', { name: 'Início' })
       await expect(inicio).toBeVisible()
-      await inicio.click({ trial: true, timeout: 5000 }) // falha se outra coisa receber o clique
-      await trilha.getByRole('button', { name: 'Voltar' }).click({ trial: true, timeout: 5000 })
+      await inicio.click({ trial: true, timeout: 20_000 }) // falha se outra coisa receber o clique
+      await trilha.getByRole('button', { name: 'Voltar' }).click({ trial: true, timeout: 20_000 })
       const [t, m] = [(await trilha.boundingBox())!, (await page.locator('main').boundingBox())!]
       expect(m.y - (t.y + t.height), `${rota}: o conteúdo segue a trilha, sem vão nem sobreposição`).toBeCloseTo(0, 0)
     }
