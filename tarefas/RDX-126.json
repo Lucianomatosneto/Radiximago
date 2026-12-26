@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "textos com contraste minimo 4,5 nos dois temas"
@@ -52,6 +52,11 @@
       "quando": "2026-12-26T05:13:13+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_testes: Contraste 3 de 3 na bancada, ja com 733, 734 e 736"
+    },
+    {
+      "quando": "2026-12-26T05:13:15+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_revisao: Segunda revisao"
     }
   ]
 }
