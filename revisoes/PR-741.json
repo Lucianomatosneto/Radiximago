@@ -24,5 +24,29 @@
       "MENOR: 3 mutacoes sem teste"
     ],
     "quando": "2026-12-26T08:43:20+00:00"
+  },
+  {
+    "pr": 741,
+    "sha": "0a5c9d1a5a4ff59ad635845001a0a28a693674c5",
+    "autor": "Rodada Radix 2026-12-26 04h",
+    "revisor": "Agente revisor do PR 741 (nao escreveu o codigo)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "RDX-091 e RDX-013 atendidas nos ensaios com git e docker falsos: usa a lista que o fetch trouxe, repete e culpa a internet, mostra a versao e pergunta, copia antes da migracao, ensina a voltar. Sem o comando docker, ou sem o arquivo da copia, agora para com 'Nada foi mudado'.",
+      "arquitetura": "Continua em um script, reaproveitando tunel-ligar.ps1 e o conteiner radix-backup. A decisao de migrar passou do numero do ramo para o ponto real do banco (alembic_version). Nome da copia compativel com backup.sh, testar-restauracao.sh e a tela Integracoes (leitura da revisao anterior).",
+      "seguranca": "O nome usado vem da lista de ramos, e nao do texto digitado; o ponto do banco so entra no git grep se for uma palavra. A consulta nova ao banco e so leitura. O diff nao traz segredo.",
+      "desempenho": "Acrescenta uma consulta curta ao banco e dois git grep por publicacao. Sem efeito em telas ou API. Tempo com o banco real nao medido.",
+      "qualidade": "Por leitura, compativel com o PowerShell 5.1; arquivo so em ASCII. Falhas do docker, do banco e do alembic param o script e dizem o que fazer. Restam casos raros nos achados.",
+      "testes": "16 passaram no PowerShell 7.4; com o script da revisao anterior, 6 falham. De 21 mutacoes, 18 foram detectadas; as 3 que sobreviveram sao protecoes redundantes ou que o Linux nao distingue.",
+      "regressoes": "O git grep do script, rodado contra as migracoes reais, acertou as 535 combinacoes (107 pontos x 5 versoes), comparado com o proprio Alembic. Consulta psql e comando real da copia executados num PostgreSQL 16 de teste, com resultado correto."
+    },
+    "achados": [
+      "MENOR: com -SemCopia e o banco sem responder numa volta de versao, chama o alembic do codigo antigo",
+      "MENOR: janela fechada durante a reconstrucao nao deixa registro no livro",
+      "MENOR: erro do git grep e lido como banco mais novo",
+      "MENOR: 3 mutacoes sobreviventes, redundantes",
+      "MENOR: cada publicacao ocupa uma das 14 vagas das copias"
+    ],
+    "quando": "2026-12-26T08:48:27+00:00"
   }
 ]
