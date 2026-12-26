@@ -8,6 +8,7 @@ from app.modules import segmentacoes_apagadas as modulo
 from app.modules import segmentacoes_pessoais_router, segmentacoes_router
 from app.modules.audit_logs import AuditLog
 from app.modules.curations import StatusCuradoria
+from app.modules.retencao import limpar_registros_vencidos
 from app.modules.segmentacoes import SegmentacaoCuradoria
 from app.modules.segmentacoes_apagadas import SegmentacaoApagada
 from app.modules.segmentacoes_pessoais import SegmentacaoPessoal
@@ -110,6 +111,17 @@ def test_guarda_as_ultimas_e_so_por_30_dias(exame, db, monkeypatch):
     exame.apagar()  # a proxima leva embora as vencidas
     db.expire_all()
     assert [s.nome for s in db.query(SegmentacaoApagada).filter(SegmentacaoApagada.curation_id == exame.ficha_id)] == ["Dente 45"]
+
+
+def test_a_limpeza_diaria_leva_as_vencidas(exame, db):
+    exame.pintar(1)
+    exame.apagar()
+    db.query(SegmentacaoApagada).filter(SegmentacaoApagada.curation_id == exame.ficha_id).update(
+        {"apagada_em": SegmentacaoApagada.apagada_em - timedelta(days=31)})
+    db.commit()
+    assert limpar_registros_vencidos()["estruturas_apagadas"] >= 1
+    db.expire_all()
+    assert db.query(SegmentacaoApagada).filter(SegmentacaoApagada.curation_id == exame.ficha_id).count() == 0
 
 
 def test_cada_um_so_mexe_no_que_pode(exame, client, criar_usuario):

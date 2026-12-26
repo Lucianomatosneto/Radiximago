@@ -15,6 +15,8 @@ Uma vez por dia, enquanto o servidor estiver ligado:
 - itens da pasta pessoal da Estacao (app/modules/pasta.py) com mais de
   DIAS_GUARDAR_PASTA (1 ano) sao apagados: imagens no Orthanc e registro
   (04/12/2026); cada limpeza com itens apagados vai para a auditoria.
+- cortes de estruturas pintadas que a pessoa apagou (segmentacoes_apagadas)
+  ha mais de 30 dias saem de vez (25/12/2026).
 Referencia do prazo: 5 anos, o mesmo exigido para a guarda de dados de
 pesquisa (Resolucao CNS 466/2012, item XI.2.f).
 """
@@ -69,9 +71,12 @@ def limpar_registros_vencidos() -> dict:
         convites = apagar_convites_encerrados(db, agora)
         from app.modules.momentos import apagar_momentos_vencidos
         momentos = apagar_momentos_vencidos(db, agora)
+        from app.modules.segmentacoes_apagadas import limpar_vencidas
+        estruturas = limpar_vencidas(db, agora)
         db.commit()
         return {"auditoria": auditoria, "sessoes": sessoes, "janelas_foto": janelas, "dados_paciente": pacientes,
-                "pasta_pessoal": pasta, "convites": convites, "melhores_momentos": momentos}
+                "pasta_pessoal": pasta, "convites": convites, "melhores_momentos": momentos,
+                "estruturas_apagadas": estruturas}
     finally:
         db.close()
 

@@ -3134,7 +3134,8 @@
       "cancelar": "Cancelar",
       "apagando": "Borrando…",
       "apagou": "{total, plural, =0 {\"{nome}\" borrada.} one {\"{nome}\" borrada de 1 corte.} other {\"{nome}\" borrada de # cortes.}}",
-      "recuperou": "\"{nome}\" recuperada en {total, plural, one {1 corte} other {# cortes}}."
+      "recuperou": "\"{nome}\" recuperada en {total, plural, one {1 corte} other {# cortes}}.",
+      "aguarde": "Espere: la estructura se está borrando o recuperando en todos los cortes."
     },
     "apagadas": {
       "abrir": "Estructuras borradas",
@@ -3143,7 +3144,8 @@
       "nenhuma": "No hay estructuras borradas para recuperar.",
       "detalhe": "{total, plural, one {1 corte} other {# cortes}}, guardada hasta el {ate, date, short}",
       "recuperar": "Recuperar",
-      "recuperarDica": "Recuperar {nome}: {total, plural, one {1 corte} other {# cortes}}"
+      "recuperarDica": "Recuperar {nome}: {total, plural, one {1 corte} other {# cortes}}",
+      "limite": "Aquí quedan las 10 últimas borradas de este examen, durante un máximo de 30 días."
     }
   },
   "BuscaTermos": {

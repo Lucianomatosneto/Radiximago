@@ -18,7 +18,9 @@ import {
   listarSegmentacoesPessoais,
   publicarSegmentacaoPessoal,
   proximaCor,
+  recuperarApagada,
   tamanhoDaMascara,
+  type EstruturaApagada,
   type Segmentacao,
   type TipoEstrutura,
 } from '../../lib/segmentacoes'
@@ -290,7 +292,8 @@ function PintorSegmentacaoImpl({
   const [confirmarApagar, setConfirmarApagar] = useState<number | null>(null)
   // RDX-156: a estrutura em todos os cortes. `inteira` = a que espera a confirmacao (chave)
   const [inteira, setInteira] = useState<string | null>(null)
-  const [apagandoInteira, setApagandoInteira] = useState(false)
+  /** nos quadros da Estacao, vale para os tres: pintar agora se perderia */
+  const [mudandoInteira, setMudandoInteira] = useComum(comum, 'mudandoInteira', false)
   const [recadoInteira, setRecadoInteira] = useState('')
   const [verApagadas, setVerApagadas] = useState({ aberta: false, versao: 0 })
   const [cursor, setCursor] = useState<Ponto | null>(null)
@@ -895,6 +898,7 @@ function PintorSegmentacaoImpl({
 
   /** com pergunta aberta ou a lista a caminho, pintar perderia uma das versoes */
   function podePintar(id: number | null): id is number {
+    if (mudandoInteira) { setAviso(t('inteira.aguarde')); return false }
     // com a conta das sementes em andamento, o traco seria perdido quando ela termina
     if (nasceNoTraco) {
       // a escolhida pode ter mudado, no painel de outro quadro, com a anterior ainda nascendo aqui
@@ -1593,29 +1597,40 @@ function PintorSegmentacaoImpl({
     }
   }
 
-  /** RDX-156: tira a estrutura de todos os cortes, num pedido so. Fica guardada no servidor. */
-  async function apagarInteira(g: { chave: string; nome: string }) {
+  /**
+   * RDX-156: muda a estrutura em todos os cortes, num pedido so. O traco a caminho chega antes: ele
+   * leva o desenho de antes, e apagaria o que entrou agora. Ninguem pinta ate o exame ser relido.
+   */
+  async function mudarInteira(nome: string, pedir: () => Promise<string>) {
     setErro('')
     setRecadoInteira('')
     if (conflitos.length > 0) { setErro(t('pendente.escolha')); return }
-    setApagandoInteira(true)
+    setMudandoInteira(true)
     try {
-      // o traco a caminho chega antes: senao ele a criaria de novo, ou ficaria sem dono
       for (const ate = Date.now() + ESPERA_DO_TRACO_MS; temPinturaACaminho({ ficha: curationId, camada: dono.current.camada }); await new Promise((ok) => setTimeout(ok, 200))) {
         if (Date.now() > ate) throw new Error(t('sementes3d.tracoACaminho'))
       }
-      const cortes = await apagarEstruturaInteira(curationId, g.nome, pessoal)
-      if (escolhidaRef.current && chaveDaEstrutura(escolhidaRef.current.nome) === g.chave) setEscolhida(null) // senao o proximo traco a criaria de novo
-      setRecadoInteira(t('inteira.apagou', { nome: g.nome, total: cortes }))
-      setVerApagadas((v) => ({ aberta: v.aberta || cortes > 0, versao: v.versao + 1 }))
+      setRecadoInteira(await pedir())
       setInteira(null)
     } catch (e) {
       setErro((e as Error).message)
     } finally {
-      setApagandoInteira(false)
-      estruturaMudouInteira(g.nome) // tambem na falha: a resposta pode ter se perdido depois de apagar
+      // tambem na falha: a resposta pode ter se perdido depois de valer
+      estruturaMudouInteira(nome)
+      setVerApagadas((v) => ({ ...v, versao: v.versao + 1 }))
+      setMudandoInteira(false)
     }
   }
+  const apagarInteira = (g: { chave: string; nome: string }) => mudarInteira(g.nome, async () => {
+    const cortes = await apagarEstruturaInteira(curationId, g.nome, pessoal)
+    if (escolhidaRef.current && chaveDaEstrutura(escolhidaRef.current.nome) === g.chave) setEscolhida(null) // senao o proximo traco a criaria de novo
+    if (cortes > 0) setVerApagadas((v) => ({ ...v, aberta: true }))
+    return t('inteira.apagou', { nome: g.nome, total: cortes })
+  })
+  const recuperarInteira = (g: EstruturaApagada) => mudarInteira(g.nome, async () => {
+    const feito = await recuperarApagada(curationId, g.lote, pessoal)
+    return t('inteira.recuperou', { nome: feito.nome, total: feito.cortes })
+  })
   /** os tres quadros releem o exame, e a secao dela sai (ou volta) nos outros planos */
   function estruturaMudouInteira(nome: string) {
     setApagada({ chave: chaveDaEstrutura(nome) })
@@ -2213,7 +2228,7 @@ function PintorSegmentacaoImpl({
                     <button
                       type="button"
                       onClick={() => { setInteira(inteira === g.chave ? null : g.chave); setRecadoInteira('') }}
-                      disabled={apagandoInteira}
+                      disabled={mudandoInteira}
                       aria-expanded={inteira === g.chave}
                       title={t('inteira.apagar', { nome: g.nome })}
                       aria-label={t('inteira.apagar', { nome: g.nome })}
@@ -2225,10 +2240,10 @@ function PintorSegmentacaoImpl({
                       <div role="group" aria-label={t('inteira.apagar', { nome: g.nome })} className="w-full space-y-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-2 py-1.5 text-ink">
                         <p>{t('inteira.pergunta', { nome: g.nome, total: g.cortes })}</p>
                         <div className="flex gap-2">
-                          <button type="button" onClick={() => void apagarInteira(g)} disabled={apagandoInteira} className="rounded bg-red-600 px-2 py-0.5 font-semibold text-white disabled:opacity-50">
-                            {apagandoInteira ? t('inteira.apagando') : t('inteira.confirmar', { total: g.cortes })}
+                          <button type="button" onClick={() => void apagarInteira(g)} disabled={mudandoInteira} className="rounded bg-red-600 px-2 py-0.5 font-semibold text-white disabled:opacity-50">
+                            {mudandoInteira ? t('inteira.apagando') : t('inteira.confirmar', { total: g.cortes })}
                           </button>
-                          <button type="button" onClick={() => setInteira(null)} disabled={apagandoInteira} className="rounded px-2 py-0.5 hover:underline">{t('inteira.cancelar')}</button>
+                          <button type="button" onClick={() => setInteira(null)} disabled={mudandoInteira} className="rounded px-2 py-0.5 hover:underline">{t('inteira.cancelar')}</button>
                         </div>
                       </div>
                     )}
@@ -2237,8 +2252,8 @@ function PintorSegmentacaoImpl({
               })}
             </ul>
             <p aria-live="polite" className="text-emerald-700 dark:text-emerald-200">{recadoInteira}</p>
-            <EstruturasApagadas curationId={curationId} pessoal={pessoal} {...verApagadas} aoAbrir={(aberta) => setVerApagadas((v) => ({ ...v, aberta }))}
-              aoRecuperar={(feito) => { setRecadoInteira(t('inteira.recuperou', { nome: feito.nome, total: feito.cortes })); estruturaMudouInteira(feito.nome) }} />
+            <EstruturasApagadas curationId={curationId} pessoal={pessoal} {...verApagadas} ocupado={mudandoInteira}
+              aoAbrir={(aberta) => setVerApagadas((v) => ({ ...v, aberta }))} aoRecuperar={(g) => void recuperarInteira(g)} />
           </section>
         )}
 

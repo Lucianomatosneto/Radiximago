@@ -99,6 +99,11 @@ def listar_apagadas(db: Session, ficha: Curation, dono_id: int | None) -> list[d
     ]
 
 
+def limpar_vencidas(db: Session, agora: datetime) -> int:
+    """As que passaram do prazo, de qualquer exame: ao apagar outra, e uma vez por dia (retencao.py)."""
+    return db.query(SegmentacaoApagada).filter(SegmentacaoApagada.apagada_em <= agora - VALIDADE).delete(synchronize_session=False)
+
+
 def apagar_estrutura(db: Session, ficha: Curation, dono_id: int | None, nome: str) -> int | None:
     """Tira a estrutura de todos os cortes. Devolve em quantos ela estava pintada, ou None
     se nao ha estrutura com esse nome. Quem chama faz o commit."""
@@ -117,7 +122,7 @@ def apagar_estrutura(db: Session, ficha: Curation, dono_id: int | None, nome: st
     for s in linhas:
         db.delete(s)
     db.flush()
-    db.query(SegmentacaoApagada).filter(SegmentacaoApagada.apagada_em <= agora - VALIDADE).delete(synchronize_session=False)
+    limpar_vencidas(db, agora)
     demais = [g["lote"] for g in listar_apagadas(db, ficha, dono_id)[MAX_GUARDADAS:]]
     if demais:
         db.query(SegmentacaoApagada).filter(SegmentacaoApagada.lote.in_(demais)).delete(synchronize_session=False)

@@ -27,6 +27,8 @@ export interface ValoresComuns {
   todasTc: Segmentacao[]
   /** a lista do exame ja chegou uma vez */
   conhecido: boolean
+  /** a estrutura inteira esta sendo apagada ou recuperada (RDX-156) */
+  mudandoInteira: boolean
   conflitos: (PinturaGuardada & { nome: string })[]
   estrutura: EstruturaEscolhida | null
   /** RDX-042: as sementes crescem no volume inteiro, e nao so no corte */

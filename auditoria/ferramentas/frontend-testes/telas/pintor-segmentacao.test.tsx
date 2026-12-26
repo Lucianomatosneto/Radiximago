@@ -2054,6 +2054,42 @@ describe('nos quadros da Estação', () => {
     expect(screen.getByText('Nenhuma estrutura apagada para recuperar.')).toBeTruthy()
   })
 
+  // revisao do PR 734: o traco a caminho leva o desenho de antes, e apagaria o que foi recuperado
+  it('recuperar com um traço a caminho: espera ele chegar, e ninguém pinta até o exame ser relido', async () => {
+    const REFEITA = { ...DO_EXAME[0], id: 80 }
+    const { s } = await montarQuadros([REFEITA], {
+      'GET /segmentacoes-pessoais/ficha/1/apagadas': { corpo: { itens: [{ lote: 'abc', nome: 'Dente', cor: '#56b4e9', cortes: 3, apagada_em: '2026-12-25T12:00:00Z', guardada_ate: '2027-01-24T12:00:00Z' }] } },
+      'PATCH /segmentacoes-pessoais/80': (p) => ({ corpo: { ...REFEITA, ...(p.corpo as object) } }),
+      'POST /segmentacoes-pessoais/ficha/1/apagadas/abc/recuperar': { corpo: { nome: 'Dente', cortes: 3 } },
+    })
+    const presos = { PATCH: () => {}, recuperar: () => {} }
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      const qual = init?.method === 'PATCH' ? 'PATCH' : String(url).endsWith('/recuperar') ? 'recuperar' : null
+      const r = direto(url, init)
+      if (qual) await new Promise<void>((ok) => { presos[qual] = ok })
+      return r
+    }))
+    const feitos = () => s.alteracoes().map((a) => a.metodo)
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar "Dente"' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Estruturas apagadas' }))
+    const recuperar = await screen.findByRole('button', { name: 'Recuperar Dente: 3 cortes' })
+    tracar('axial', [[50, 20], [55, 20]])
+    await waitFor(() => expect(feitos()).toEqual(['PATCH']))
+    fireEvent.click(recuperar)
+    await pausa(400)
+    expect(feitos()).toEqual(['PATCH']) // ainda espera
+    await act(async () => { presos.PATCH() })
+    await waitFor(() => expect(feitos()).toEqual(['PATCH', 'POST']))
+    tracar('axial', [[60, 30], [70, 30]])
+    tracar('sagital', [[60, 30], [70, 30]])
+    expect(screen.getAllByText(/Aguarde: a estrutura está sendo apagada ou recuperada/).length).toBeGreaterThan(0)
+    await act(async () => { presos.recuperar() })
+    expect(await screen.findByText('"Dente" recuperada em 3 cortes.')).toBeTruthy()
+    await pausa(400)
+    expect(feitos()).toEqual(['PATCH', 'POST']) // o traco recusado nao foi depois
+  })
+
   it('apagar a estrutura inteira falhou: diz o motivo, e ela continua', async () => {
     await montarQuadros(DO_EXAME, { 'DELETE /segmentacoes-pessoais/ficha/1/estrutura?*': { status: 500, corpo: { detail: 'Não deu.' } } })
     fireEvent.click(screen.getByRole('button', { name: 'Apagar Dente de todos os cortes' }))

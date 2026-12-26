@@ -3134,7 +3134,8 @@
       "cancelar": "Annuler",
       "apagando": "Effacement…",
       "apagou": "{total, plural, =0 {« {nome} » effacée.} one {« {nome} » effacée de 1 coupe.} other {« {nome} » effacée de # coupes.}}",
-      "recuperou": "« {nome} » récupérée sur {total, plural, one {1 coupe} other {# coupes}}."
+      "recuperou": "« {nome} » récupérée sur {total, plural, one {1 coupe} other {# coupes}}.",
+      "aguarde": "Patientez : la structure est en cours d’effacement ou de récupération sur toutes les coupes."
     },
     "apagadas": {
       "abrir": "Structures effacées",
@@ -3143,7 +3144,8 @@
       "nenhuma": "Aucune structure effacée à récupérer.",
       "detalhe": "{total, plural, one {1 coupe} other {# coupes}}, conservée jusqu’au {ate, date, short}",
       "recuperar": "Récupérer",
-      "recuperarDica": "Récupérer {nome} : {total, plural, one {1 coupe} other {# coupes}}"
+      "recuperarDica": "Récupérer {nome} : {total, plural, one {1 coupe} other {# coupes}}",
+      "limite": "Les 10 dernières effacées de cet examen restent ici, pendant 30 jours au maximum."
     }
   },
   "BuscaTermos": {

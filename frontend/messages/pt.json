@@ -3134,7 +3134,8 @@
       "cancelar": "Cancelar",
       "apagando": "Apagando…",
       "apagou": "{total, plural, =0 {\"{nome}\" apagada.} one {\"{nome}\" apagada de 1 corte.} other {\"{nome}\" apagada de # cortes.}}",
-      "recuperou": "\"{nome}\" recuperada em {total, plural, one {1 corte} other {# cortes}}."
+      "recuperou": "\"{nome}\" recuperada em {total, plural, one {1 corte} other {# cortes}}.",
+      "aguarde": "Aguarde: a estrutura está sendo apagada ou recuperada em todos os cortes."
     },
     "apagadas": {
       "abrir": "Estruturas apagadas",
@@ -3143,7 +3144,8 @@
       "nenhuma": "Nenhuma estrutura apagada para recuperar.",
       "detalhe": "{total, plural, one {1 corte} other {# cortes}}, guardada até {ate, date, short}",
       "recuperar": "Recuperar",
-      "recuperarDica": "Recuperar {nome}: {total, plural, one {1 corte} other {# cortes}}"
+      "recuperarDica": "Recuperar {nome}: {total, plural, one {1 corte} other {# cortes}}",
+      "limite": "Ficam aqui as 10 últimas apagadas deste exame, por até 30 dias."
     }
   },
   "BuscaTermos": {

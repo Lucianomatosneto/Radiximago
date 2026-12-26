@@ -3134,7 +3134,8 @@
       "cancelar": "Cancel",
       "apagando": "Deleting…",
       "apagou": "{total, plural, =0 {\"{nome}\" deleted.} one {\"{nome}\" deleted from 1 slice.} other {\"{nome}\" deleted from # slices.}}",
-      "recuperou": "\"{nome}\" recovered in {total, plural, one {1 slice} other {# slices}}."
+      "recuperou": "\"{nome}\" recovered in {total, plural, one {1 slice} other {# slices}}.",
+      "aguarde": "Please wait: the structure is being deleted or recovered in all slices."
     },
     "apagadas": {
       "abrir": "Deleted structures",
@@ -3143,7 +3144,8 @@
       "nenhuma": "No deleted structure to recover.",
       "detalhe": "{total, plural, one {1 slice} other {# slices}}, kept until {ate, date, short}",
       "recuperar": "Recover",
-      "recuperarDica": "Recover {nome}: {total, plural, one {1 slice} other {# slices}}"
+      "recuperarDica": "Recover {nome}: {total, plural, one {1 slice} other {# slices}}",
+      "limite": "The last 10 deleted in this exam stay here, for up to 30 days."
     }
   },
   "BuscaTermos": {
