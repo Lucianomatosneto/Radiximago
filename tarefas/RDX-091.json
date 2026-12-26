@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "publicacao",
   "nivel": 2,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "com o segundo acesso falhando, encontra a versao ja baixada; sem rede, para antes de mudar algo e diz que e a internet; ensaio em PowerShell com git falso"
@@ -37,6 +37,11 @@
       "quando": "2026-12-26T08:36:40+00:00",
       "quem": "Rodada Radix 2026-12-26 04h",
       "o_que": "em_testes: 12 ensaios do script de verdade no PowerShell 7 passaram; faz junto a RDX-013"
+    },
+    {
+      "quando": "2026-12-26T08:36:42+00:00",
+      "quem": "Rodada Radix 2026-12-26 04h",
+      "o_que": "em_revisao: revisao pedida em a36d785d"
     }
   ]
 }
