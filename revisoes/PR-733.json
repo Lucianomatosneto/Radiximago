@@ -50,5 +50,28 @@
       "Nao verificado: exame real, bancada com motor real nesta versao, suite completa, tempos."
     ],
     "quando": "2026-12-26T00:16:13+00:00"
+  },
+  {
+    "pr": 733,
+    "sha": "1456995496c20352830eb78c342eb280b0e08813",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 733)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Casca clara contida em exame sintetico (casca de tom 1900: 0,360 para 0,827 em 12 casos) e dente sem esmalte de volta ao nivel do codigo integrado ou acima. A tarefa so se resolve com o teste do Luciano no dente 45.",
+      "arquitetura": "Duas linhas em porQuantidade, com o mesmo desempate do codigo integrado; nada novo na estrutura.",
+      "seguranca": "Conta local no navegador, sem rede, permissao ou dado pessoal; exame sintetico.",
+      "desempenho": "A diferenca nao acrescenta passada. Onde a regra voltou a agir, a conta e refeita, como no integrado. O limite de 32 s na caixa maxima e da primeira revisao; nao remedi.",
+      "qualidade": "Desempate comentado no codigo; tsc sem erro; o aviso 'tirou' apareceu nos 48 casos sem esmalte por perto.",
+      "testes": "29 testes de sementes3d passam; com o sementes3d.ts de ad19b29c, so o teste novo falha (0,595, minimo 0,78). Ele cobre as duas ordens dos pontos.",
+      "regressoes": "Nos 48 casos do achado anterior, contra redesign-ui: 37 iguais ponto a ponto e 1 pior em mais de 0,02. Referencia e dente gasto com vizinhos normais: medias iguais."
+    },
+    "achados": [
+      "BAIXA: um caso ainda pior que o integrado: pre-molar isolado, sem esmalte, casca clara, pontos na face da frente e coroa marcada primeiro: 0,695 para 0,585, com a coroa pintada de 99% para 30%. A tela avisa 'tirou'. No conjunto desses 12 casos a media sobe de 0,680 para 0,771.",
+      "BAIXA: as faixas do README e do PR sao de parte dos casos da arcada do teste. Sem esmalte em nenhum dente, medi de 0,64 a 0,93 (texto: 0,79 a 0,93); com um dente gasto, de 0,62 a 0,91 (texto: 0,88 a 0,91). Nenhum desses casos ficou pior que o integrado. Ajustar o texto.",
+      "BAIXA: sem esmalte por perto, a ordem dos pontos muda o resultado, como no integrado: media 0,922 marcando da raiz para a coroa e 0,728 ao contrario. O README diz que o primeiro ponto vale como raiz, mas a tela nao orienta a ordem.",
+      "Nao verificado: exame real, semente na tela, bancada com motor real nesta versao, suite completa, tempos, os 240 ensaios nesta versao. Na ultima consulta, 4 das 7 verificacoes do GitHub ainda rodavam."
+    ],
+    "quando": "2026-12-26T00:27:50+00:00"
   }
 ]
