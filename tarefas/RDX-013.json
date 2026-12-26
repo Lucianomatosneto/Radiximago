@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "publicacao",
   "nivel": 2,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [
     "RDX-001"
   ],
@@ -14,9 +14,9 @@
     "faz copia do banco antes da migracao",
     "ensina a voltar"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-26 04h",
+  "reservada_em": "2026-12-26T09:06:00+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -31,6 +31,11 @@
       "quando": "2026-12-22T16:39:39+00:00",
       "quem": "Coordenadora 22/12",
       "o_que": "planejada: priorizada"
+    },
+    {
+      "quando": "2026-12-26T09:06:00+00:00",
+      "quem": "Rodada Radix 2026-12-26 04h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
