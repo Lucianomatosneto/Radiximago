@@ -246,8 +246,9 @@ function regraDaRaiz(tons: Uint8Array, { caixa: c, espacamento, pontos }: Pedido
       if (a < alcance && a < b) emA++
       else if (b < alcance) emB++
     }
-    if (emA + emB === 0 || Math.max(emA, emB) < 2 * Math.min(emA, emB)) return null
-    return emB > emA ? [linha.a, linha.b] : [linha.b, linha.a]
+    if (Math.max(emA, emB) < 2 * Math.min(emA, emB)) return null
+    // nada claro em nenhuma das duas (todos os dentes sem esmalte): vale o primeiro ponto como raiz
+    return emA > emB ? [linha.b, linha.a] : [linha.a, linha.b]
   }
   /** de que lado esta a coroa: na ponta com o tom mais claro em volta */
   const daRaizParaACoroa = (): [Mm, Mm] | null => {

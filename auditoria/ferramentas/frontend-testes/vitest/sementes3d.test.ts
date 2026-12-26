@@ -135,6 +135,18 @@ describe('raiz e osso de tons parecidos', () => {
     }
   }, 120_000)
 
+  // Nada claro em nenhuma das pontas: a contagem dava 0 a 0, e a regra parava de agir
+  it('nenhum dente com esmalte: a pintura ainda é contida, marque-se da raiz para a coroa ou ao contrário', () => {
+    const arco = arcada(100, { casca: true, gasto: 'todos' })
+    for (const dente of [0, 1, 2, 3]) for (const ordem of ['coroa primeiro', 'raiz primeiro']) {
+      const pontos = ordem === 'raiz primeiro' ? pontosDoDente(dente).reverse() : pontosDoDente(dente)
+      const { dice: valor, coroa, r } = dice(arco, dente, pontos)
+      expect(valor, `dente ${dente + 1}, ${ordem}`).toBeGreaterThanOrEqual(0.78) // era de 0,60 a 0,67
+      expect(coroa, `coroa do dente ${dente + 1}, ${ordem}`).toBeGreaterThanOrEqual(0.9)
+      expect(r.aviso).toBe('tirou')
+    }
+  }, 120_000)
+
   it('onde a conta não vaza, a regra não muda nem um ponto', () => {
     const comum = arcada(100)
     const [com, sem] = [true, false].map((umaRaiz) => {
