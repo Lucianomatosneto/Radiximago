@@ -3120,6 +3120,30 @@
       "outraSerie": "The painting of this exam belongs to a series other than the one open. To see it and paint, open the Painting screen.",
       "falhou": "Could not load the slices for painting on the views.",
       "ajuda": "Left button: paints. Mouse wheel: moves through slices. Ctrl + wheel: zoom. Right button: brightness and contrast. Space + drag: moves the image. Ctrl+Z undoes and Ctrl+Shift+Z redoes. Every stroke saves on its own; the original CT is not changed."
+    },
+    "carregandoLista": "Loading this exam’s structures…",
+    "continuar": "Continue \"{nome}\"",
+    "jaExiste": "\"{nome}\" already exists in this exam{total, plural, =0 {, not painted yet} one {, painted in 1 slice} other {, painted in # slices}}. What you paint is added to it.",
+    "naoCarregou": "This exam’s structures did not load. Close painting and open it again before creating one.",
+    "apagarCorte": "Delete from this slice only",
+    "confirmarApagarCorte": "Delete from slice?",
+    "inteira": {
+      "apagar": "Delete {nome} from all slices",
+      "pergunta": "Delete \"{nome}\" from the exam? {total, plural, =0 {It has no painting yet.} one {The painting is removed from the only slice it is in.} other {The painting is removed from # slices, in all three planes.}}{total, plural, =0 {} other { You can recover it for up to 30 days, in \"Deleted structures\".}}",
+      "confirmar": "{total, plural, =0 {Delete} one {Delete 1 slice} other {Delete # slices}}",
+      "cancelar": "Cancel",
+      "apagando": "Deleting…",
+      "apagou": "{total, plural, =0 {\"{nome}\" deleted.} one {\"{nome}\" deleted from 1 slice.} other {\"{nome}\" deleted from # slices.}}",
+      "recuperou": "\"{nome}\" recovered in {total, plural, one {1 slice} other {# slices}}."
+    },
+    "apagadas": {
+      "abrir": "Deleted structures",
+      "fechar": "Close deleted structures",
+      "carregando": "Loading…",
+      "nenhuma": "No deleted structure to recover.",
+      "detalhe": "{total, plural, one {1 slice} other {# slices}}, kept until {ate, date, short}",
+      "recuperar": "Recover",
+      "recuperarDica": "Recover {nome}: {total, plural, one {1 slice} other {# slices}}"
     }
   },
   "BuscaTermos": {

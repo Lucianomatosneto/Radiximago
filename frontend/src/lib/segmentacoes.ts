@@ -156,6 +156,30 @@ export async function apagarSegmentacao(id: number): Promise<void> {
   estruturasMudaram(null)
 }
 
+// ------------------------------------------------------------------ a estrutura INTEIRA (RDX-156)
+/** Uma estrutura apagada de todos os cortes, que ainda da para recuperar. */
+export interface EstruturaApagada { lote: string; nome: string; cor: string; cortes: number; apagada_em: string; guardada_ate: string }
+
+async function pedirDaEstrutura<T>(pessoal: boolean, caminho: string, method: string, padrao: string): Promise<T> {
+  const r = await fetchOuNulo(`${API}/${pessoal ? 'segmentacoes-pessoais' : 'segmentacoes'}/ficha/${caminho}`, { method, credentials: 'include', cache: 'no-store' })
+  if (!r) throw new Error(SEM_CONEXAO)
+  if (!r.ok) throw await erroDaResposta(r, padrao)
+  return r.json()
+}
+/** Tira a estrutura de todos os cortes; devolve em quantos ela estava pintada. */
+export async function apagarEstruturaInteira(curationId: number, nome: string, pessoal: boolean): Promise<number> {
+  const { cortes } = await pedirDaEstrutura<{ cortes: number }>(pessoal, `${curationId}/estrutura?nome=${encodeURIComponent(nome)}`, 'DELETE', 'Não foi possível apagar a estrutura.')
+  estruturasMudaram(curationId)
+  return cortes
+}
+export const listarApagadas = async (curationId: number, pessoal: boolean) =>
+  (await pedirDaEstrutura<{ itens: EstruturaApagada[] }>(pessoal, `${curationId}/apagadas`, 'GET', 'Não foi possível carregar as estruturas apagadas.')).itens
+export async function recuperarApagada(curationId: number, lote: string, pessoal: boolean): Promise<{ nome: string; cortes: number }> {
+  const feito = await pedirDaEstrutura<{ nome: string; cortes: number }>(pessoal, `${curationId}/apagadas/${lote}/recuperar`, 'POST', 'Não foi possível recuperar a estrutura.')
+  estruturasMudaram(curationId)
+  return feito
+}
+
 // ------------------------------------------------------------------ camada PESSOAL
 // 20/12/2026 (revisão da D16): pintura PESSOAL (uso próprio), de qualquer perfil
 // que pode abrir a imagem — privada do dono, separada da camada oficial. Mesma

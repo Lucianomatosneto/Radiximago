@@ -25,6 +25,8 @@ export interface ValoresComuns {
   tipoNovo: TipoEstrutura
   denteNovo: number | ''
   todasTc: Segmentacao[]
+  /** a lista do exame ja chegou uma vez */
+  conhecido: boolean
   conflitos: (PinturaGuardada & { nome: string })[]
   estrutura: EstruturaEscolhida | null
   /** RDX-042: as sementes crescem no volume inteiro, e nao so no corte */

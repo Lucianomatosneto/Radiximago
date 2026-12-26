@@ -836,10 +836,21 @@ describe('no corte da tomografia', () => {
   it('estrutura nova leva o plano e o corte', async () => {
     const usuario = userEvent.setup()
     const s = await montarNoCorte()
-    await usuario.selectOptions(screen.getByRole('combobox', { name: 'Tipo de estrutura' }), 'lesao')
-    await usuario.click(screen.getByRole('button', { name: '+ Criar "Lesão"' }))
+    await usuario.selectOptions(screen.getByRole('combobox', { name: 'Tipo de estrutura' }), 'osso')
+    await usuario.click(screen.getByRole('button', { name: '+ Criar "Osso"' }))
     await waitFor(() => expect(s.alteracoes().length).toBeGreaterThan(0))
-    expect(s.alteracoes()[0].corpo).toMatchObject({ nome: 'Lesão', plano: 'sagital', corte: 35 })
+    expect(s.alteracoes()[0].corpo).toMatchObject({ nome: 'Osso', plano: 'sagital', corte: 35 })
+  })
+
+  // RDX-156: antes, criava uma segunda "Lesão" no mesmo corte, sem dizer nada
+  it('nome que já existe neste corte: diz em quantos cortes está pintada e continua nela', async () => {
+    const usuario = userEvent.setup()
+    const s = await montarNoCorte()
+    await usuario.selectOptions(screen.getByRole('combobox', { name: 'Tipo de estrutura' }), 'lesao')
+    expect(screen.getByText(/"Lesão" já existe neste exame, pintada em 2 cortes/)).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: 'Continuar "Lesão"' }))
+    expect(contagem()).toMatch(/^Lesão/)
+    expect(s.alteracoes()).toHaveLength(0)
   })
 
   // P2-08 (22/12/2026): propagar a estrutura ativa aos cortes vizinhos. O botão
@@ -910,14 +921,14 @@ describe('no corte da tomografia', () => {
     await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
     const lista = screen.getByRole('region', { name: 'Estruturas desta tomografia' })
     expect(within(lista).getByText('Dente 36')).toBeTruthy()
-    expect(within(lista).getByText('· 2 cortes')).toBeTruthy() // Lesão: 35 e 36
+    expect(within(lista).getByText('2 cortes')).toBeTruthy() // Lesão: 35 e 36
     // a Lesão ja esta neste corte: so o Dente 36 oferece "Continuar aqui"
     expect(within(lista).getAllByRole('button', { name: /^Continuar a estrutura/ })).toHaveLength(1)
     await usuario.click(within(lista).getByRole('button', { name: 'Continuar a estrutura Dente 36 neste corte (mesmo nome e cor)' }))
     await waitFor(() => expect(s.alteracoes().length).toBe(1))
     expect(s.alteracoes()[0].corpo).toMatchObject({ nome: 'Dente 36', dente: 36, cor: '#e69f00', plano: 'sagital', corte: 35 })
     await waitFor(() => expect(within(lista).queryAllByRole('button', { name: /^Continuar a estrutura/ })).toHaveLength(0))
-    expect(within(lista).getAllByText('· 2 cortes')).toHaveLength(2) // agora o Dente 36 tambem
+    expect(within(lista).getAllByText('2 cortes')).toHaveLength(2) // agora o Dente 36 tambem
     await usuario.click(within(lista).getByRole('button', { name: 'Ver Lesão em 3D' }))
     expect(screen.getByRole('dialog', { name: '3D de Lesão' })).toBeTruthy()
     await usuario.click(screen.getByRole('button', { name: 'fechar 3D' }))
@@ -933,7 +944,7 @@ describe('no corte da tomografia', () => {
     )
     await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
     await usuario.selectOptions(screen.getByRole('combobox', { name: 'Dente (FDI)' }), '36')
-    await usuario.click(screen.getByRole('button', { name: '+ Criar "Dente 36"' }))
+    await usuario.click(screen.getByRole('button', { name: 'Continuar "Dente 36"' }))
     await waitFor(() => expect(s.alteracoes().length).toBe(1))
     expect(s.alteracoes()[0].corpo).toMatchObject({ nome: 'Dente 36', cor: '#cc79a7' })
   })
@@ -1987,9 +1998,70 @@ describe('nos quadros da Estação', () => {
     let itens: unknown[] = [{ ...SEG, plano: 'axial', corte: 35 }]
     await montarQuadros([], { 'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens } }), 'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {} }, 'DELETE /segmentacoes-pessoais/*': () => { itens = []; return { status: 204 } } }, { reslice: true })
     await waitFor(() => expect(document.querySelectorAll('[data-secao]')).toHaveLength(2), { timeout: 4000 })
-    fireEvent.click(screen.getByRole('button', { name: 'Apagar estrutura' }))
-    fireEvent.click(await screen.findByRole('button', { name: /^Apagar\?|Confirmar/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Apagar só deste corte' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Apagar do corte?' }))
     await waitFor(() => expect(document.querySelectorAll('[data-secao]')).toHaveLength(0))
+  })
+
+  // RDX-156, teste do Luciano de 25/12: a lista demorou, e "+ Criar" pintou no Dente 45 antigo sem avisar
+  const DO_EXAME = [35, 36, 37].map((corte, i) => ({ ...SEG, id: 60 + i, nome: 'Dente', dente: null, plano: 'axial', corte, pixels: 100 }))
+  it('enquanto a lista não chega, "+ Criar" espera e diz por quê; depois, avisa que a estrutura já existe', async () => {
+    let soltar = () => {}
+    const espera = new Promise<void>((ok) => { soltar = ok })
+    servidor([], { 'GET /reconstrucao/55/plano.png?*': { corpo: {} }, 'GET /segmentacoes-pessoais/ficha/1': { corpo: { itens: DO_EXAME } } })
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (String(url).endsWith('/segmentacoes-pessoais/ficha/1')) await espera
+      return direto(url, init)
+    }))
+    montarTela(<DoisQuadros />)
+    const botao = await screen.findByRole('button', { name: /^\+ Criar/ })
+    expect((botao as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('Carregando as estruturas deste exame…')).toBeTruthy()
+    await act(async () => { soltar() })
+    expect(await screen.findByText(/"Dente" já existe neste exame, pintada em 3 cortes/)).toBeTruthy()
+    const continuar = screen.getByRole('button', { name: 'Continuar "Dente"' }) as HTMLButtonElement
+    await waitFor(() => expect(continuar.disabled).toBe(false))
+    expect(screen.queryByText('Carregando as estruturas deste exame…')).toBeNull()
+  })
+
+  it('apagar a estrutura inteira: um pedido só, dizendo quantos cortes; e dá para recuperar', async () => {
+    let itens: unknown[] = DO_EXAME
+    let apagadas: unknown[] = []
+    const { s } = await montarQuadros([], {
+      'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens } }),
+      'DELETE /segmentacoes-pessoais/ficha/1/estrutura?*': () => {
+        itens = []
+        apagadas = [{ lote: 'abc', nome: 'Dente', cor: '#56b4e9', cortes: 3, apagada_em: '2026-12-25T12:00:00Z', guardada_ate: '2027-01-24T12:00:00Z' }]
+        return { corpo: { nome: 'Dente', cortes: 3 } }
+      },
+      'GET /segmentacoes-pessoais/ficha/1/apagadas': () => ({ corpo: { itens: apagadas } }),
+      'POST /segmentacoes-pessoais/ficha/1/apagadas/abc/recuperar': () => { itens = DO_EXAME; apagadas = []; return { corpo: { nome: 'Dente', cortes: 3 } } },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar "Dente"' }))
+    expect(screen.getByText('Pintando: Dente')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Apagar Dente de todos os cortes' }))
+    expect(screen.getByText(/sai dos 3 cortes, nos três planos\. Dá para recuperar por até 30 dias/)).toBeTruthy()
+    expect(s.alteracoes()).toHaveLength(0) // ainda falta confirmar
+    fireEvent.click(screen.getByRole('button', { name: 'Apagar 3 cortes' }))
+    expect(await screen.findByText('"Dente" apagada de 3 cortes.')).toBeTruthy()
+    expect(s.alteracoes().map((a) => [a.metodo, a.caminho])).toEqual([['DELETE', '/segmentacoes-pessoais/ficha/1/estrutura?nome=Dente']])
+    await waitFor(() => expect(screen.queryByText('3 cortes')).toBeNull())
+    expect(screen.queryByText('Pintando: Dente')).toBeNull() // o proximo traco nao a cria de novo
+    fireEvent.click(await screen.findByRole('button', { name: 'Recuperar Dente: 3 cortes' }))
+    expect(await screen.findByText('"Dente" recuperada em 3 cortes.')).toBeTruthy()
+    expect(await screen.findByText('3 cortes')).toBeTruthy()
+    expect(screen.getByText('Nenhuma estrutura apagada para recuperar.')).toBeTruthy()
+  })
+
+  it('apagar a estrutura inteira falhou: diz o motivo, e ela continua', async () => {
+    await montarQuadros(DO_EXAME, { 'DELETE /segmentacoes-pessoais/ficha/1/estrutura?*': { status: 500, corpo: { detail: 'Não deu.' } } })
+    fireEvent.click(screen.getByRole('button', { name: 'Apagar Dente de todos os cortes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Apagar 3 cortes' }))
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Não deu.')
+    await pausa()
+    expect(screen.getByText('3 cortes')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Apagar 3 cortes' })).toBeTruthy() // da para tentar de novo
   })
 
   const folhaDoAxial = () => document.querySelector('[data-camada-pintura="axial"] canvas') as HTMLCanvasElement

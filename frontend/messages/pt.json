@@ -3120,6 +3120,30 @@
       "outraSerie": "A pintura deste exame fica em outra série, diferente da que está aberta. Para ver e pintar, abra a tela da Pintura.",
       "falhou": "Não foi possível carregar os cortes para pintar nos quadros.",
       "ajuda": "Botão esquerdo: pinta. Roda do mouse: passa os cortes. Ctrl + roda: zoom. Botão direito: brilho e contraste. Espaço + arrastar: move a imagem. Ctrl+Z desfaz e Ctrl+Shift+Z refaz. Cada traço é salvo sozinho; a tomografia original não é alterada."
+    },
+    "carregandoLista": "Carregando as estruturas deste exame…",
+    "continuar": "Continuar \"{nome}\"",
+    "jaExiste": "\"{nome}\" já existe neste exame{total, plural, =0 {, ainda sem pintura} one {, pintada em 1 corte} other {, pintada em # cortes}}. O que você pintar entra nela.",
+    "naoCarregou": "As estruturas deste exame não carregaram. Feche e abra a pintura de novo antes de criar.",
+    "apagarCorte": "Apagar só deste corte",
+    "confirmarApagarCorte": "Apagar do corte?",
+    "inteira": {
+      "apagar": "Apagar {nome} de todos os cortes",
+      "pergunta": "Apagar \"{nome}\" do exame? {total, plural, =0 {Ela ainda não tem pintura.} one {A pintura sai do único corte em que está.} other {A pintura sai dos # cortes, nos três planos.}}{total, plural, =0 {} other { Dá para recuperar por até 30 dias, em \"Estruturas apagadas\".}}",
+      "confirmar": "{total, plural, =0 {Apagar} one {Apagar 1 corte} other {Apagar # cortes}}",
+      "cancelar": "Cancelar",
+      "apagando": "Apagando…",
+      "apagou": "{total, plural, =0 {\"{nome}\" apagada.} one {\"{nome}\" apagada de 1 corte.} other {\"{nome}\" apagada de # cortes.}}",
+      "recuperou": "\"{nome}\" recuperada em {total, plural, one {1 corte} other {# cortes}}."
+    },
+    "apagadas": {
+      "abrir": "Estruturas apagadas",
+      "fechar": "Fechar estruturas apagadas",
+      "carregando": "Carregando…",
+      "nenhuma": "Nenhuma estrutura apagada para recuperar.",
+      "detalhe": "{total, plural, one {1 corte} other {# cortes}}, guardada até {ate, date, short}",
+      "recuperar": "Recuperar",
+      "recuperarDica": "Recuperar {nome}: {total, plural, one {1 corte} other {# cortes}}"
     }
   },
   "BuscaTermos": {

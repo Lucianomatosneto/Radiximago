@@ -3120,6 +3120,30 @@
       "outraSerie": "La peinture de cet examen se trouve dans une autre série que celle qui est ouverte. Pour la voir et peindre, ouvrez l’écran Peinture.",
       "falhou": "Impossible de charger les coupes pour peindre sur les vues.",
       "ajuda": "Bouton gauche : peint. Molette : fait défiler les coupes. Ctrl + molette : zoom. Bouton droit : luminosité et contraste. Espace + glisser : déplace l’image. Ctrl+Z annule et Ctrl+Maj+Z rétablit. Chaque trait est enregistré seul ; la tomodensitométrie originale n’est pas modifiée."
+    },
+    "carregandoLista": "Chargement des structures de cet examen…",
+    "continuar": "Continuer « {nome} »",
+    "jaExiste": "« {nome} » existe déjà dans cet examen{total, plural, =0 {, pas encore peinte} one {, peinte sur 1 coupe} other {, peinte sur # coupes}}. Ce que vous peignez s’y ajoute.",
+    "naoCarregou": "Les structures de cet examen n’ont pas été chargées. Fermez la peinture et rouvrez-la avant d’en créer une.",
+    "apagarCorte": "Effacer de cette coupe seulement",
+    "confirmarApagarCorte": "Effacer de la coupe ?",
+    "inteira": {
+      "apagar": "Effacer {nome} de toutes les coupes",
+      "pergunta": "Effacer « {nome} » de l’examen ? {total, plural, =0 {Elle n’a pas encore de peinture.} one {La peinture est retirée de la seule coupe où elle se trouve.} other {La peinture est retirée des # coupes, dans les trois plans.}}{total, plural, =0 {} other { Récupération possible pendant 30 jours au maximum, dans « Structures effacées ».}}",
+      "confirmar": "{total, plural, =0 {Effacer} one {Effacer 1 coupe} other {Effacer # coupes}}",
+      "cancelar": "Annuler",
+      "apagando": "Effacement…",
+      "apagou": "{total, plural, =0 {« {nome} » effacée.} one {« {nome} » effacée de 1 coupe.} other {« {nome} » effacée de # coupes.}}",
+      "recuperou": "« {nome} » récupérée sur {total, plural, one {1 coupe} other {# coupes}}."
+    },
+    "apagadas": {
+      "abrir": "Structures effacées",
+      "fechar": "Fermer les structures effacées",
+      "carregando": "Chargement…",
+      "nenhuma": "Aucune structure effacée à récupérer.",
+      "detalhe": "{total, plural, one {1 coupe} other {# coupes}}, conservée jusqu’au {ate, date, short}",
+      "recuperar": "Récupérer",
+      "recuperarDica": "Récupérer {nome} : {total, plural, one {1 coupe} other {# coupes}}"
     }
   },
   "BuscaTermos": {
