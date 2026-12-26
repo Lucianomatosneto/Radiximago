@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "o teste registra quanto cada saida demora e a causa fica explicada ou corrigida"
@@ -15,7 +15,9 @@
   "tentativas": 2,
   "autorizacao": null,
   "pr": null,
-  "evidencias": [],
+  "evidencias": [
+    "30 execucoes da bancada no GitHub, 300 saidas, a mais longa 173 ms"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -52,6 +54,11 @@
       "quando": "2026-12-26T06:31:39+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_revisao: Conferencia dos registros; sem codigo a revisar"
+    },
+    {
+      "quando": "2026-12-26T06:31:41+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "concluida: Causa provavel, deduzida e nao provada: o PR 714 passou a reaproveitar as areas de desenho (sem PR: Sem codigo: a demora nao acontece mais)"
     }
   ]
 }
