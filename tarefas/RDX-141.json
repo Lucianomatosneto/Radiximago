@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "backend",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "ensaio com tracos, lote, reenvio e faixa ao mesmo tempo, sem erro 500 e sem perda"
@@ -52,6 +52,11 @@
       "quando": "2026-12-26T05:48:52+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_testes: 8 casos novos, 6 de 6 execucoes; 96 da pintura"
+    },
+    {
+      "quando": "2026-12-26T05:48:54+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_revisao: Segunda revisao"
     }
   ]
 }
