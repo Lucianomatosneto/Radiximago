@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 739,
+    "sha": "d1d78884fe175a9afa33fdbdbe7a8feb5bb7c7be",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (RDX-141)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Traco, lote, reenvio e faixa ao mesmo tempo: sem erro 500 e sem corte perdido, 10 de 10 execucoes. Mas a faixa repetida passou a segurar a pintura durante a conta do volume, e desfazer o lote ainda pode travar com a faixa.",
+      "arquitetura": "Usa o with_for_update ja usado no lote e no reenvio, com o parametro travar nas tres buscas. Consultas de leitura (versoes, volume, 3D, reslice) seguem sem trava.",
+      "seguranca": "_minha filtra o dono na consulta: outra pessoa recebe 404 em PATCH, DELETE e versoes, igual a id inexistente e igual a base. Na area da ficha a permissao continua conferida no servidor, depois da trava, que e solta ao negar.",
+      "desempenho": "Regressao: faixa igual a ja gravada nao faz commit, e as linhas ficam presas durante volume_da_estrutura. Com volume simulado de 4 s, o traco esperou 3,54 s (base: 0,03 s). Quando a faixa muda, a trava e solta antes da conta.",
+      "qualidade": "Mudanca pequena e comentada. A documentacao afirma que TODA rota prende a pintura antes da auditoria; publicar grava a auditoria antes de inserir as copias.",
+      "testes": "Teste novo: 4 de 4 em 10 de 10 execucoes; com o codigo da base falham 3, 3 e 4 dos 4 casos em 3 execucoes. Nao cobre desfazer, publicar, recuperar nem a faixa repetida. Testes de segmentacao e auditoria: 176 passaram.",
+      "regressoes": "Ordem dos comandos SQL conferida em criar, lote, desfazer, patch, faixa, apagar estrutura, recuperar e publicar; apagar corte pelo teste do PR. Regressao achada: a espera do traco na faixa repetida."
+    },
+    "achados": [
+      "MEDIA (criada por este PR; motivo da reprovacao): em faixa_da_estrutura, o db.commit() so roda se algum corte mudou. Aplicar de novo a mesma faixa, como para recalcular o volume depois de pintar mais, deixa todos os cortes presos durante a conta, e o traco espera. Nao ha perda. Correcao testada: tirar o commit de dentro do if.",
+      "MEDIA (ja existia, dentro do objetivo da tarefa; motivo da reprovacao): desfazer_lote trava as linhas sem ORDER BY. Contra duas faixas ao mesmo tempo, 1 erro 500 por travamento mutuo em 3 execucoes (base: 51 a 54 falhas em cada). Correcao testada: .order_by(SegmentacaoPessoal.id); depois dela, 0 em 6 execucoes.",
+      "BAIXA (ja existia): na area da ficha, recuperar prende a guardada e depois a pintura; apagar estrutura faz o contrario ao descartar a 11a guardada. Com 10 guardadas, recuperando a mais antiga enquanto se apaga outra: erro 500 em 6 a 7 de 8 rodadas forcadas, na base e no PR. Vale tarefa.",
+      "BAIXA (ja existia): publicar grava a auditoria e so depois insere as copias, que precisam da ficha. Contra uma transacao simulada que prende a ficha e audita, como soltar a ficha: 9 a 12 falhas por ensaio no PR e 11 na base. Vale tarefa.",
+      "Nao verificado: tela real, conta de volume com Orthanc (o tempo foi simulado), aprovar e apagar ficha, substituir_instancia. Suite completa nao rodada pelo revisor; no GitHub o pytest passou e 3 partes da bancada ainda rodavam."
+    ],
+    "quando": "2026-12-26T05:45:55+00:00"
+  }
+]
