@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "a bancada roda em partes ao mesmo tempo, e cada uma termina com folga",
@@ -23,6 +23,11 @@
       "quando": "2026-12-26T01:33:47+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-26T01:34:03+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "planejada: Correcao da descricao: foram 4 execucoes canceladas, e nao cinco"
     }
   ]
 }
