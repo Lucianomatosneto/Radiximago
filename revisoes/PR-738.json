@@ -22,5 +22,27 @@
       "Nao verificado: 9 das 14 funcoes do painel da Estacao (o clique do ensaio nao as alcancou, nem na base), janelas da Pasta do exame, marcador da curadoria na Estacao, passar o mouse nos botoes, celular e tablet."
     ],
     "quando": "2026-12-26T05:09:57+00:00"
+  },
+  {
+    "pr": 738,
+    "sha": "990d96373bd2f103ae6a9bcbae1a97e04a63a016",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 738)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Estacao, Pintura e Imagens selecionadas legiveis nos dois temas (RDX-126 e RDX-079). O motivo da reprovacao anterior foi resolvido: o login voltou a ser igual ao da base.",
+      "arquitetura": "As cores novas estao num bloco so de .tela-estacao, depois do bloco dividido com .tela-login; com a mesma forca, vale o que vem depois. Continua usando a classe e os tokens que ja existem.",
+      "seguranca": "So CSS, classes de cor, um teste e documentacao: nenhum acesso, dado, segredo ou anonimizacao envolvido.",
+      "desempenho": "Poucas regras de CSS a mais, sem consulta nem codigo novo em execucao. Tempo de tela nao medido.",
+      "qualidade": "Comentario diz por que o login fica de fora. text-brand-100 nao existia no tema e nao tinha efeito; nao sobrou nenhum uso em frontend/src.",
+      "testes": "contraste.spec.ts: 3 de 3 no PR. Na base, os dois testes de contraste falham. O teste do login passa na base e no PR, como deve; ele confere os dois valores que estavam errados em e29dbf6f (cinza e color-scheme).",
+      "regressoes": "Login contra a base, nos 2 temas e 2 visuais: 228 estilos calculados por caso (com texto de exemplo) sem diferenca, e fotos identicas ponto a ponto. Merge de redesign-ui sem edicao manual (remerge-diff vazio); a diferenca para a base sao so os 9 arquivos do PR."
+    },
+    "achados": [
+      "BAIXA (fora do escopo, ja existia): no login com tema claro, o texto de exemplo tem contraste de cerca de 1,5 e o link 'Conheca o Radix Imago' e azul-escuro sobre fundo escuro. Vale uma tarefa.",
+      "BAIXA: o contraste.spec.ts nao mede texto de exemplo nem valor de campo.",
+      "Nao verificado: os links de versoes das medidas e da pintura e a lista de apagadas aberta nao foram vistos na tela (so o link 'Estruturas apagadas' na Pintura); esses links na Curadoria no tema claro (so lido no codigo); parte das funcoes do painel da Estacao, janelas da Pasta do exame, celular e tablet. vitest e tsc nao foram rodados pelo revisor. Na hora do parecer, a bancada da Estacao, o Vitest e o pytest ainda rodavam no GitHub."
+    ],
+    "quando": "2026-12-26T05:18:22+00:00"
   }
 ]
