@@ -35,7 +35,7 @@ import { cameraDaTomada, tamanhoDaFoto, type Camera3d, type Tomada } from './rot
 import { pixelDoIndice } from './arcada'
 import { Historico } from './historico'
 import { PONTOS_POR_TIPO, juntar, type MedidaGuardada, type TipoMedida } from './medidasGuardadas'
-import { apoioDoTexto, encostarBarra, tamanhoDaBarra } from './textoSobreImagem'
+import { apoioDoTexto, encostarBarra, escalaCabe, tamanhoDaBarra } from './textoSobreImagem'
 import { aplicarAngulos, capturarAngulos, type FotoAngulos } from './foto-angulos'
 import { MARCA_DO_VIDEO, tamanhoDoVideo, type FormatoVideo } from './video'
 import {
@@ -479,10 +479,33 @@ export class Cena {
       }
       // mesmo com o motor livre, o desenho novo so sai no proximo quadro (e pode demorar)
       this.esconderMarcas(true)
-      quadro = requestAnimationFrame(() => this.esconderMarcas(false)) // depois do desenho que o ajuste pede agora
       try {
+        const mudaram = PLANOS.filter((p) => this.tamanhoAntigo(this.elementos[p]))
         const zooms = PLANOS_2D.map((p) => this.vp(p)?.getZoom())
-        motor.resize(true, true)
+        // Os planos primeiro, e o 3D no quadro seguinte (RDX-154): juntos, os cortes so
+        // apareciam no tamanho novo quando o 3D, bem mais demorado, terminava
+        const planos = mudaram.filter((p) => p !== 'tresD')
+        if (mudaram.length > 0) this.segurar3d()
+        motor.resize(false, true)
+        if (planos.length > 0) motor.renderViewports(planos)
+        quadro = requestAnimationFrame(() => {
+          this.esconderMarcas(!!this.soltar3d) // os planos ja estao desenhados
+          if (!this.soltar3d) return
+          quadro = requestAnimationFrame(() => {
+            this.soltar3d?.()
+            quadro = requestAnimationFrame(() => {
+              this.esconderMarcas(false)
+              // o quadro mudou e voltou com o 3D seguro: o motor guardou o tamanho do meio, e o desenhou nele
+              if (!this.placaParou && this.voltas3d < 3 && this.tamanhoAntigo(this.elementos.tresD)) {
+                this.voltas3d += 1 // no maximo 3 seguidas: se nao acertou, insistir so gastaria a placa
+                this.redimensionar()
+                return
+              }
+              this.voltas3d = 0
+              this.medirSeCresceu() // so agora ele tem o tamanho novo
+            })
+          })
+        })
         PLANOS_2D.forEach((p, i) => {
           const v = this.vp(p)
           const antes = zooms[i]
@@ -490,10 +513,38 @@ export class Cena {
           v.setZoom?.(antes)
           v.render()
         })
-        if (this.tresDPronto && this.areaMedida !== null && this.pontosDo3d() > this.areaMedida * CRESCEU) this.refinar3d()
-      } catch { /* quadro escondido */ }
+        if (!this.soltar3d) this.medirSeCresceu()
+      } catch { // quadro escondido
+        this.soltar3d?.()
+        quadro = requestAnimationFrame(() => this.esconderMarcas(false))
+      }
     }
     tentar()
+  }
+
+  /** RDX-111: 3D bem maior pesa mais: mede a placa de novo antes de dar o detalhe todo */
+  private medirSeCresceu() {
+    if (this.tresDPronto && this.areaMedida !== null && this.pontosDo3d() > this.areaMedida * CRESCEU) this.refinar3d()
+  }
+
+  /**
+   * O motor e o cubo de orientacao pedem o desenho do 3D assim que ele muda de tamanho.
+   * Seguro, o pedido espera os planos; `soltar3d` o faz, se houve algum. Um ajuste novo no meio do
+   * anterior continua segurando: quem solta e o que chegar ao fim.
+   */
+  private soltar3d: (() => void) | null = null
+  private voltas3d = 0
+  private segurar3d() {
+    const v = this.vp('tresD')
+    if (!v || this.soltar3d) return
+    const desenhar = v.render
+    let pedido = false
+    v.render = () => { pedido = true }
+    this.soltar3d = () => {
+      this.soltar3d = null
+      v.render = desenhar
+      if (pedido) v.render()
+    }
   }
 
   /**
@@ -502,12 +553,15 @@ export class Cena {
    * parada nao ha desenho novo a esperar, e nada fica escondido.
    */
   private esconderMarcas(ajustando: boolean) {
-    const dpr = window.devicePixelRatio || 1
     Object.values(this.elementos).forEach((el) => {
-      const tela = el.querySelector<HTMLCanvasElement>('canvas.cornerstone-canvas')
-      const antiga = !!tela && (tela.width !== Math.round(tela.clientWidth * dpr) || tela.height !== Math.round(tela.clientHeight * dpr))
-      el.toggleAttribute('data-ajustando', ajustando && antiga && !this.placaParou)
+      el.toggleAttribute('data-ajustando', ajustando && this.tamanhoAntigo(el) && !this.placaParou)
     })
+  }
+  /** a imagem do quadro ainda e a de antes de ele mudar de tamanho */
+  private tamanhoAntigo(el: HTMLElement | undefined) {
+    const dpr = window.devicePixelRatio || 1
+    const tela = el?.querySelector<HTMLCanvasElement>('canvas.cornerstone-canvas')
+    return !!tela && tela.clientWidth > 0 && (tela.width !== Math.round(tela.clientWidth * dpr) || tela.height !== Math.round(tela.clientHeight * dpr))
   }
 
   /** qualquer mudanca de tamanho dos quadros (layout, painel, janela, tela cheia) */
@@ -641,6 +695,7 @@ export class Cena {
     barra.renderAnnotation = (quadro, ...a) => {
       const { element, canvasToWorld } = quadro.viewport
       larguraPx = element.clientWidth
+      if (!escalaCabe(larguraPx, comMarca())) return false
       const [p, q] = [canvasToWorld([0, 0]), canvasToWorld([larguraPx, 0])]
       mm = Math.hypot(...p.map((x, i) => x - q[i]))
       return desenhar.call(barra, quadro, ...a)

@@ -154,3 +154,56 @@ test('RDX-066: nenhum momento com as linhas à mostra sobre a imagem do tamanho 
     await expect(page.locator('[data-ajustando]')).toHaveCount(0)
   }
 })
+
+// RDX-154 (teste do Luciano de 25/12, 1278 x 808): a tecla 2 levava 2 s, porque os cortes esperavam
+// o 3D ser desenhado; e, no quadro ampliado, as bolinhas de girar cobriam as letras das miniaturas.
+test('RDX-154: na troca de layout, os planos não esperam o 3D; e nada cobre as letras das miniaturas', async ({ page }) => {
+  await page.setViewportSize({ width: 1278, height: 808 })
+  await conferir(page, 'janela de 1278 x 808')
+  for (const tecla of ['2', '1']) {
+    await page.evaluate(() => {
+      const w = window as unknown as { ordem: string[] }
+      w.ordem = []
+      const contar = () => { w.ordem.push('quadro'); if (w.ordem.length < 400) requestAnimationFrame(contar) }
+      requestAnimationFrame(contar)
+      for (const q of document.querySelectorAll<HTMLElement>('[data-plano]')) {
+        // o motor muda a largura da tela de desenho ao desenhar no tamanho novo
+        const tela = q.querySelector('canvas.cornerstone-canvas')!
+        const vigia = new MutationObserver(() => { w.ordem.push(q.dataset.plano!); vigia.disconnect() })
+        vigia.observe(tela, { attributes: true, attributeFilter: ['width'] })
+      }
+      ;(document.activeElement as HTMLElement | null)?.blur()
+    })
+    await page.keyboard.press(tecla)
+    const ordem = () => page.evaluate(() => (window as unknown as { ordem: string[] }).ordem)
+    await expect.poll(async () => (await ordem()).includes('tresD'), PRAZO).toBe(true)
+    const vista = await ordem()
+    const ultimoPlano = Math.max(...PLANOS.map((p) => vista.indexOf(p)))
+    expect(Math.min(...PLANOS.map((p) => vista.indexOf(p))), `tecla ${tecla}: ${vista}`).toBeGreaterThanOrEqual(0)
+    // pelo menos um quadro da tela entre eles: os cortes novos ja apareceram
+    expect(vista.slice(ultimoPlano, vista.indexOf('tresD')), `tecla ${tecla}`).toContain('quadro')
+    await conferir(page, `tecla ${tecla}`)
+  }
+  // ida e volta rapidas: o 3D termina no tamanho do quadro, e nao no do meio do caminho
+  for (const espera of [0, 60, 120]) {
+    await page.keyboard.press('2')
+    await page.waitForTimeout(espera)
+    await page.keyboard.press('1')
+    await page.waitForTimeout(1500)
+    const tamanhos = () => page.evaluate(() => {
+      const c = document.querySelector<HTMLCanvasElement>('[data-plano="tresD"] canvas.cornerstone-canvas')!
+      return Math.max(Math.abs(c.width - c.clientWidth), Math.abs(c.height - c.clientHeight))
+    })
+    await expect.poll(tamanhos, { message: `2 e 1 com ${espera} ms`, ...PRAZO }).toBeLessThanOrEqual(1)
+  }
+  await page.keyboard.press('4')
+  await conferir(page, 'tecla 4')
+  await expect(page.locator('[data-ajustando]')).toHaveCount(0)
+  for (const [p, bolinhas] of [['axial', 4], ['sagital', 0], ['coronal', 0]] as const) {
+    await expect.poll(() => page.locator(`[data-plano="${p}"] .svg-layer circle`).count(), { message: p }).toBe(bolinhas)
+  }
+  // na miniatura, a escala some inteira: nem a barra, nem o texto
+  await expect(page.locator('[data-plano="axial"] .svg-layer')).toContainText('mm')
+  await expect(page.locator('[data-plano="sagital"] .svg-layer')).not.toContainText('mm')
+  await foto(page, 'rdx-154-miniaturas')
+})

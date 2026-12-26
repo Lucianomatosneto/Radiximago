@@ -26,7 +26,7 @@ from datetime import datetime
 from typing import Annotated, Literal, Optional
 
 import numpy as np
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -49,6 +49,7 @@ from app.modules.segmentacoes import (
     sanitizar_mascara,
 )
 from app.modules.segmentacoes_pessoais import SegmentacaoPessoal, minhas_neste_exame
+from app.modules.segmentacoes_apagadas import NaoCabe, apagar_estrutura, listar_apagadas, recuperar_estrutura
 from app.modules.segmentacoes_versoes import guardar_versao, listar_versoes
 from app.modules.orthanc_references import OrthancReference
 from app.modules.segmentacao3d import (
@@ -826,6 +827,54 @@ def alterar(
         db.commit()
         db.refresh(s)
     return _saida(s)
+
+
+@router.delete("/ficha/{curation_id}/estrutura")
+def apagar_estrutura_inteira(
+    curation_id: int,
+    nome: str = Query(min_length=1, max_length=60),
+    usuario: User = Depends(obter_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    """RDX-156: a estrutura em todos os cortes da tomografia, de uma vez. Fica guardada por 30 dias."""
+    ficha = _ficha(db, curation_id)
+    _exigir_pintor(usuario, ficha)
+    cortes = apagar_estrutura(db, ficha, None, nome)
+    if cortes is None:
+        raise HTTPException(status_code=404, detail="Esta estrutura não existe mais neste exame.")
+    _registrar_auditoria(
+        db, usuario.id, "segmentacao_estrutura_apagada", ficha.id, "sucesso",
+        f"Estrutura '{nome.strip()}' apagada em todos os cortes ({cortes} pintados); da para recuperar por 30 dias.",
+    )
+    db.commit()
+    return {"nome": nome.strip(), "cortes": cortes}
+
+
+@router.get("/ficha/{curation_id}/apagadas")
+def apagadas(curation_id: int, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    ficha = _ficha(db, curation_id)
+    _exigir_pintor(usuario, ficha)
+    return {"itens": listar_apagadas(db, ficha, None)}
+
+
+@router.post("/ficha/{curation_id}/apagadas/{lote}/recuperar")
+def recuperar_apagada(curation_id: int, lote: str = Path(max_length=32), usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    ficha = _ficha(db, curation_id)
+    _exigir_pintor(usuario, ficha)
+    try:
+        feito = recuperar_estrutura(db, ficha, None, lote, MAX_CORTES_PINTADOS_POR_FICHA)
+    except NaoCabe as erro:
+        raise HTTPException(status_code=422, detail=f"Não coube: o limite é de {MAX_CORTES_PINTADOS_POR_FICHA} cortes pintados por tomografia.") from erro
+    except MascaraInvalida as erro:
+        raise HTTPException(status_code=422, detail=str(erro)) from erro
+    if feito is None:
+        raise HTTPException(status_code=404, detail="Esta estrutura não está mais guardada.")
+    nome, cortes = feito
+    _registrar_auditoria(
+        db, usuario.id, "segmentacao_estrutura_recuperada", ficha.id, "sucesso", f"Estrutura '{nome}' recuperada em {cortes} cortes.",
+    )
+    db.commit()
+    return {"nome": nome, "cortes": cortes}
 
 
 @router.get("/{segmentacao_id}/versoes")

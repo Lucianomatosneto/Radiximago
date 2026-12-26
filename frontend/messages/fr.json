@@ -3070,6 +3070,7 @@
       "resumo": "Aperçu de « {nome} » sur {n, plural, one {# coupe} other {# coupes}}. Vérifiez dans les trois plans. Rien n’est encore enregistré.",
       "corrigindo": "Marquez des points là où l’aperçu se trompe (dedans ou dehors) et cliquez sur Étendre à nouveau.",
       "cortada": "La structure a atteint la limite de la zone calculée et peut être coupée. Marquez un point dedans près de la pointe et étendez à nouveau.",
+      "tirou": "Pour ne pas peindre l’os, une partie de l’aperçu a été retirée, et il peut manquer une partie de la dent. Vérifiez la couronne et la racine dans les trois plans : là où il en manque, placez un point dedans, puis cliquez sur « Étendre à nouveau ».",
       "vazou": "L’aperçu s’est étendu sur les côtés jusqu’à la limite de la zone calculée. Vérifiez les trois plans : s’il est entré dans l’os ou dans un voisin, placez-y des points dehors ; s’il est correct, placez un point dedans près du bord. Puis cliquez sur « Étendre à nouveau ».",
       "aceitar": "Accepter",
       "corrigir": "Corriger",
@@ -3120,6 +3121,31 @@
       "outraSerie": "La peinture de cet examen se trouve dans une autre série que celle qui est ouverte. Pour la voir et peindre, ouvrez l’écran Peinture.",
       "falhou": "Impossible de charger les coupes pour peindre sur les vues.",
       "ajuda": "Bouton gauche : peint. Molette : fait défiler les coupes. Ctrl + molette : zoom. Bouton droit : luminosité et contraste. Espace + glisser : déplace l’image. Ctrl+Z annule et Ctrl+Maj+Z rétablit. Chaque trait est enregistré seul ; la tomodensitométrie originale n’est pas modifiée."
+    },
+    "carregandoLista": "Chargement des structures de cet examen…",
+    "continuar": "Continuer « {nome} »",
+    "jaExiste": "« {nome} » existe déjà dans cet examen{total, plural, =0 {, pas encore peinte} one {, peinte sur 1 coupe} other {, peinte sur # coupes}}. Ce que vous peignez s’y ajoute.",
+    "naoCarregou": "Les structures de cet examen n’ont pas été chargées. Fermez la peinture et rouvrez-la avant d’en créer une.",
+    "apagarCorte": "Effacer de cette coupe seulement",
+    "confirmarApagarCorte": "Effacer de la coupe ?",
+    "inteira": {
+      "apagar": "Effacer {nome} de toutes les coupes",
+      "pergunta": "Effacer « {nome} » de l’examen ? {total, plural, =0 {Elle n’a pas encore de peinture.} one {La peinture est retirée de la seule coupe où elle se trouve.} other {La peinture est retirée des # coupes, dans les trois plans.}}{total, plural, =0 {} other { Récupération possible pendant 30 jours au maximum, dans « Structures effacées ».}}",
+      "confirmar": "{total, plural, =0 {Effacer} one {Effacer 1 coupe} other {Effacer # coupes}}",
+      "cancelar": "Annuler",
+      "apagou": "{total, plural, =0 {« {nome} » effacée.} one {« {nome} » effacée de 1 coupe.} other {« {nome} » effacée de # coupes.}}",
+      "recuperou": "« {nome} » récupérée sur {total, plural, one {1 coupe} other {# coupes}}.",
+      "aguarde": "Patientez : la structure est en cours d’effacement ou de récupération sur toutes les coupes."
+    },
+    "apagadas": {
+      "abrir": "Structures effacées",
+      "fechar": "Fermer les structures effacées",
+      "carregando": "Chargement…",
+      "nenhuma": "Aucune structure effacée à récupérer.",
+      "detalhe": "{total, plural, one {1 coupe} other {# coupes}}, conservée jusqu’au {ate, date, short}",
+      "recuperar": "Récupérer",
+      "recuperarDica": "Récupérer {nome} : {total, plural, one {1 coupe} other {# coupes}}",
+      "limite": "Les 10 dernières effacées de cet examen restent ici, pendant 30 jours au maximum."
     }
   },
   "BuscaTermos": {

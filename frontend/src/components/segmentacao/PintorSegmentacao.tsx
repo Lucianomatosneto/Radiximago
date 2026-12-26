@@ -12,17 +12,20 @@ import {
   listarSegmentacoes,
   alterarSegmentacaoPessoal,
   aplicarFaixaNaEstrutura,
+  apagarEstruturaInteira,
   apagarSegmentacaoPessoal,
   criarSegmentacaoPessoal,
   listarSegmentacoesPessoais,
   publicarSegmentacaoPessoal,
   proximaCor,
+  recuperarApagada,
   tamanhoDaMascara,
+  type EstruturaApagada,
   type Segmentacao,
   type TipoEstrutura,
 } from '../../lib/segmentacoes'
 import {
-  conferirExameDeNovo, conferirPendentes, contadorDeCriadas, criacaoFalhando, criarComTraco, desenhoRecusado, esquecerRecusado, contadorDeSalvas, criandoEstrutura, criarComAviso, descartarGuardada, descartarPintura, estadoDaPintura, ouvirCriacao, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, pintorAberto, gravadaPorFora, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, ultimaConfirmada, ultimoSalvamento, vaiTentarSozinho,
+  avisarLoteGravado, conferirExameDeNovo, conferirPendentes, temPinturaACaminho, contadorDeCriadas, criacaoFalhando, criarComTraco, desenhoRecusado, esquecerRecusado, contadorDeSalvas, criandoEstrutura, criarComAviso, descartarGuardada, descartarPintura, estadoDaPintura, ouvirCriacao, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, pintorAberto, gravadaPorFora, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, ultimaConfirmada, ultimoSalvamento, vaiTentarSozinho,
   type DonoPintura, type LugarDaPintura, type PinturaGuardada,
 } from '../../lib/pinturaPendente'
 import { obterSessaoAtual } from '../../lib/sessao'
@@ -30,6 +33,7 @@ import { useAreasDePintura } from '../../lib/useAreasDePintura'
 import { agruparPorEstrutura, chaveDaEstrutura, type VolumeEstrutura } from '../../lib/segmentacao3d'
 import Estrutura3d from './Estrutura3d'
 import VersoesDaPintura from './VersoesDaPintura'
+import EstruturasApagadas from './EstruturasApagadas'
 import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
 import {
   aplicarRegiao,
@@ -102,6 +106,7 @@ export interface SessaoVista {
 
 const MAX_HISTORICO = 20
 const ESPERA_PARA_INSISTIR_MS = 3000
+const ESPERA_DO_TRACO_MS = 20_000
 /** RDX-040: a estrutura escolhida ainda nao existe neste corte; nasce com o 1o traco */
 const POR_CRIAR = -1
 /** RDX-040: espera antes de pedir de novo a secao da estrutura nas outras vistas */
@@ -256,6 +261,8 @@ function PintorSegmentacaoImpl({
   }
   const gruposTc = agruparPorEstrutura(todasTc)
   const [carregando, setCarregando] = useState(true)
+  /** a lista do exame chegou: sem ela, "+ Criar" nao sabe se a estrutura ja existe (RDX-156) */
+  const [conhecido, setConhecido] = useComum(comum, 'conhecido', false)
   const [recarga, setRecarga] = useState(0)
   const [ativoId, setAtivoId] = useState<number | null>(sessaoVista?.ativoId ?? null)
   const comEscala = useMarcaDeEscala()
@@ -283,6 +290,12 @@ function PintorSegmentacaoImpl({
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
   const [confirmarApagar, setConfirmarApagar] = useState<number | null>(null)
+  // RDX-156: a estrutura em todos os cortes. `inteira` = a que espera a confirmacao (chave)
+  const [inteira, setInteira] = useState<string | null>(null)
+  /** nos quadros da Estacao, vale para os tres: pintar agora se perderia */
+  const [mudandoInteira, setMudandoInteira] = useComum(comum, 'mudandoInteira', false)
+  const [recadoInteira, setRecadoInteira] = useState('')
+  const [verApagadas, setVerApagadas] = useState({ aberta: false, versao: 0 })
   const [cursor, setCursor] = useState<Ponto | null>(null)
   const [zoom, setZoom] = useState(sessaoVista?.zoom ?? 1)
   const [desloc, setDesloc] = useState<Ponto>(sessaoVista?.desloc ?? { x: 0, y: 0 })
@@ -676,6 +689,7 @@ function PintorSegmentacaoImpl({
         setSementes([])
         prontas.forEach((m, id) => mascaras.current.set(id, m))
         if (planoTc) setTodasTc(todas.filter((s) => !!s.plano))
+        setConhecido(true)
         setSegs(itens)
         itens.forEach((s) => desenhar(s.id)) // recarga: as folhas ja existem
         // trocou de corte: a MESMA estrutura (pelo nome), se ela existir aqui. Se
@@ -884,6 +898,7 @@ function PintorSegmentacaoImpl({
 
   /** com pergunta aberta ou a lista a caminho, pintar perderia uma das versoes */
   function podePintar(id: number | null): id is number {
+    if (mudandoInteira) { setAviso(t('inteira.aguarde')); return false }
     // com a conta das sementes em andamento, o traco seria perdido quando ela termina
     if (nasceNoTraco) {
       // a escolhida pode ter mudado, no painel de outro quadro, com a anterior ainda nascendo aqui
@@ -1271,6 +1286,7 @@ function PintorSegmentacaoImpl({
     // N2-05 (22/12/2026): se NENHUMA estrutura está ativa, avisar em vez de
     // sair em silêncio (antes o clique em "Propagar" não dava retorno nenhum).
     if (ativoId === null || !ativo) { setAviso(t('propagar.faltaEstrutura')); return }
+    if (mudandoInteira) { setAviso(t('inteira.aguarde')); return }
     // guardas de contexto (fora de uma TC): sem aviso, pois o botão nem aparece
     if (corteNum === undefined || !planoTc || !urlImagem || !w || !cinza.current) return
     const m = mascaras.current.get(ativoId)
@@ -1510,6 +1526,9 @@ function PintorSegmentacaoImpl({
       return
     }
     if (nasceNoTraco && continuarDe) { setEscolhida(continuarDe); return } // nasce neste corte com o 1o traco
+    // ja pintada neste corte: escolhe a que existe, em vez de criar outra com o mesmo nome (RDX-156)
+    const daqui = corteTc && segs.find((s) => s.id !== POR_CRIAR && chaveDaEstrutura(s.nome) === chaveDaEstrutura(continuarDe?.nome ?? nomeSugerido(tipoNovo, denteNovo)))
+    if (daqui) { selecionar(daqui); setApagar(false); return }
     criadaPorMim.current = true
     criandoPeloBotao.current = true
     setErro('')
@@ -1579,10 +1598,53 @@ function PintorSegmentacaoImpl({
     }
   }
 
+  /**
+   * RDX-156: muda a estrutura em todos os cortes, num pedido so. O traco a caminho chega antes: ele
+   * leva o desenho de antes, e apagaria o que entrou agora. Ninguem pinta ate o exame ser relido.
+   */
+  async function mudarInteira(nome: string, pedir: () => Promise<string>) {
+    setErro('')
+    setRecadoInteira('')
+    if (conflitos.length > 0) { setErro(t('pendente.escolha')); return }
+    setMudandoInteira(true)
+    try {
+      for (const ate = Date.now() + ESPERA_DO_TRACO_MS; temPinturaACaminho({ ficha: curationId, camada: dono.current.camada }); await new Promise((ok) => setTimeout(ok, 200))) {
+        if (Date.now() > ate) throw new Error(t('sementes3d.tracoACaminho'))
+      }
+      setRecadoInteira(await pedir())
+      setInteira(null)
+    } catch (e) {
+      setErro((e as Error).message)
+    } finally {
+      // tambem na falha: a resposta pode ter se perdido depois de valer
+      estruturaMudouInteira(nome)
+      setVerApagadas((v) => ({ ...v, versao: v.versao + 1 }))
+      setMudandoInteira(false)
+    }
+  }
+  const apagarInteira = (g: { chave: string; nome: string }) => mudarInteira(g.nome, async () => {
+    const cortes = await apagarEstruturaInteira(curationId, g.nome, pessoal)
+    if (escolhidaRef.current && chaveDaEstrutura(escolhidaRef.current.nome) === g.chave) setEscolhida(null) // senao o proximo traco a criaria de novo
+    if (cortes > 0) setVerApagadas((v) => ({ ...v, aberta: true }))
+    return t('inteira.apagou', { nome: g.nome, total: cortes })
+  })
+  const recuperarInteira = (g: EstruturaApagada) => mudarInteira(g.nome, async () => {
+    const feito = await recuperarApagada(curationId, g.lote, pessoal)
+    return t('inteira.recuperou', { nome: feito.nome, total: feito.cortes })
+  })
+  /** os tres quadros releem o exame, e a secao dela sai (ou volta) nos outros planos */
+  function estruturaMudouInteira(nome: string) {
+    setApagada({ chave: chaveDaEstrutura(nome) })
+    if (mostrarReslice) setVersaoReslice((v) => v + 1)
+    avisarLoteGravado({ ficha: curationId, camada: dono.current.camada }, null)
+  }
+
   // ---------------------------------------------------------------- tela
   const dentesOrdenados = [...dentesFicha, ...TODOS_OS_DENTES.filter((d) => !dentesFicha.includes(d))]
   const ativo = segs.find((s) => s.id === ativoId) ?? null
   const listadas = segs.filter((s) => s.id !== POR_CRIAR)
+  /** a que "+ Criar" encontraria pronta no exame */
+  const jaExiste = planoTc ? gruposTc.find((g) => g.chave === chaveDaEstrutura(nomeSugerido(tipoNovo, denteNovo))) : undefined
 
   // ----- PRECISÃO POR DENSIDADE (HU) — só na tomografia e no plano Workstation
   const mostraLimiar = !!planoTc && podeVolumetria && !!ativo
@@ -1915,11 +1977,15 @@ function PintorSegmentacaoImpl({
           <button
             type="button"
             onClick={() => criar()}
-            disabled={criando || carregando || !tam}
+            disabled={criando || carregando || !tam || !conhecido || mudandoInteira}
             className="w-full rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
           >
-            + {t('criar', { nome: nomeSugerido(tipoNovo, denteNovo) })}
+            {jaExiste ? t('continuar', { nome: jaExiste.nome }) : `+ ${t('criar', { nome: nomeSugerido(tipoNovo, denteNovo) })}`}
           </button>
+          <div aria-live="polite" className="text-[11px] leading-snug">
+            {!conhecido ? <p className="text-slate-500">{t(carregando ? 'carregandoLista' : 'naoCarregou')}</p>
+              : jaExiste && <p className="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-sky-800 dark:text-sky-200">{t('jaExiste', { nome: jaExiste.nome, total: jaExiste.cortes })}</p>}
+          </div>
         </section>
 
         <section className="space-y-1.5">
@@ -2111,25 +2177,26 @@ function PintorSegmentacaoImpl({
           )}
         </section>
 
-        {planoTc && gruposTc.length > 0 && (
+        {planoTc && (gruposTc.length > 0 || conhecido) && (
           <section className="space-y-1" aria-label={t('tres.estruturasTc')}>
             <h3 className="font-semibold text-ink">{t('tres.estruturasTc')}</h3>
-            <p className="text-[11px] leading-snug text-slate-500">{t('tres.estruturasTcDica')}</p>
+            {gruposTc.length > 0 && <p className="text-[11px] leading-snug text-slate-500">{t('tres.estruturasTcDica')}</p>}
             <ul className="space-y-1">
               {gruposTc.map((g) => {
                 // nos quadros, escolher aqui vale para os tres planos
                 const nesteCorte = quadro ? !!escolhida && chaveDaEstrutura(escolhida.nome) === g.chave : (nasceNoTraco && !!escolhida && chaveDaEstrutura(escolhida.nome) === g.chave) || segs.some((s) => chaveDaEstrutura(s.nome) === g.chave)
                 return (
-                  <li key={g.chave} className="flex items-center gap-1.5 rounded-lg border border-base-border px-1.5 py-1">
+                  <li key={g.chave} className="flex flex-wrap items-center gap-1.5 rounded-lg border border-base-border px-1.5 py-1">
                     <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: g.cor }} aria-hidden="true" />
-                    <span className="min-w-0 flex-1 truncate text-ink" title={g.nome}>
-                      {g.nome} <span className="text-slate-500">· {g.cortes ? t('tres.nCortes', { total: g.cortes }) : t('tres.vazia')}</span>
+                    <span className="min-w-0 flex-1 leading-tight text-ink" title={g.nome}>
+                      <span className="block truncate">{g.nome}</span>
+                      <span className="block text-[11px] text-slate-500">{g.cortes ? t('tres.nCortes', { total: g.cortes }) : t('tres.vazia')}</span>
                     </span>
                     {!nesteCorte && (
                       <button
                         type="button"
                         onClick={() => criar({ nome: g.nome, dente: g.dente, cor: g.cor })}
-                        disabled={criando || carregando || !tam}
+                        disabled={criando || carregando || !tam || mudandoInteira}
                         className={`${chip(false)} !px-1.5 !py-0.5 disabled:opacity-40`}
                         title={t(quadro ? 'quadros.escolherDica' : 'tres.continuarDica', { nome: g.nome })}
                         aria-label={t(quadro ? 'quadros.escolherDica' : 'tres.continuarDica', { nome: g.nome })}
@@ -2159,10 +2226,35 @@ function PintorSegmentacaoImpl({
                         {publicando === g.nome ? t('tres.publicando') : t('tres.publicarBotao')}
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => { setInteira(inteira === g.chave ? null : g.chave); setRecadoInteira('') }}
+                      disabled={mudandoInteira}
+                      aria-expanded={inteira === g.chave}
+                      title={t('inteira.apagar', { nome: g.nome })}
+                      aria-label={t('inteira.apagar', { nome: g.nome })}
+                      className="text-red-600 hover:text-red-500 disabled:opacity-50 dark:text-red-300"
+                    >
+                      🗑
+                    </button>
+                    {inteira === g.chave && (
+                      <div role="group" aria-label={t('inteira.apagar', { nome: g.nome })} className="w-full space-y-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-2 py-1.5 text-ink">
+                        <p>{t('inteira.pergunta', { nome: g.nome, total: g.cortes })}</p>
+                        <div className="flex gap-2">
+                          <button type="button" onClick={() => void apagarInteira(g)} disabled={mudandoInteira} className="rounded bg-red-600 px-2 py-0.5 font-semibold text-white disabled:opacity-50">
+                            {t('inteira.confirmar', { total: g.cortes })}
+                          </button>
+                          <button type="button" onClick={() => setInteira(null)} disabled={mudandoInteira} className="rounded px-2 py-0.5 hover:underline">{t('inteira.cancelar')}</button>
+                        </div>
+                      </div>
+                    )}
                   </li>
                 )
               })}
             </ul>
+            <p aria-live="polite" className="text-emerald-700 dark:text-emerald-200">{mudandoInteira ? t('inteira.aguarde') : recadoInteira}</p>
+            <EstruturasApagadas curationId={curationId} pessoal={pessoal} {...verApagadas} ocupado={mudandoInteira}
+              aoAbrir={(aberta) => setVerApagadas((v) => ({ ...v, aberta }))} aoRecuperar={(g) => void recuperarInteira(g)} />
           </section>
         )}
 
@@ -2264,15 +2356,16 @@ function PintorSegmentacaoImpl({
                     {oculta(s) ? '◌' : '◉'}
                   </button>
                   {confirmarApagar === s.id ? (
-                    <button type="button" onClick={() => apagarEstrutura(s.id)} className="rounded bg-red-600 px-1.5 text-[10px] font-semibold text-white">
-                      {t('confirmarApagar')}
+                    <button type="button" onClick={() => apagarEstrutura(s.id)} disabled={mudandoInteira} className="rounded bg-red-600 px-1.5 text-[10px] font-semibold text-white">
+                      {t(planoTc ? 'confirmarApagarCorte' : 'confirmarApagar')}
                     </button>
                   ) : (
                     <button
                       type="button"
                       onClick={() => setConfirmarApagar(s.id)}
-                      title={t('apagar')}
-                      aria-label={t('apagar')}
+                      disabled={mudandoInteira}
+                      title={t(planoTc ? 'apagarCorte' : 'apagar')}
+                      aria-label={t(planoTc ? 'apagarCorte' : 'apagar')}
                       className="text-red-600 hover:text-red-500 dark:text-red-300"
                     >
                       🗑

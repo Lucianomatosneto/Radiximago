@@ -8,6 +8,7 @@
  * Radix, com o mesmo nome (o resto da Estacao nao muda):
  *  - as bolinhas de girar ficam SEMPRE visiveis, maiores e preenchidas com a
  *    cor do plano;
+ *    (menos nos quadros muito estreitos: QUADRO_ESTREITO);
  *  - a area de clique fica maior: 16 px nas bolinhas e 10 px nas linhas;
  *  - cada bolinha tem o SIMBOLO DE GIRAR (seta em arco), para ninguem
  *    precisar adivinhar que ela gira (01/12/2026).
@@ -18,6 +19,8 @@
 export const RAIO_BOLINHA = 9 // px
 export const ALVO_BOLINHA = 16 // px
 export const ALVO_LINHA = 10 // px
+/** nas miniaturas do quadro ampliado, a bolinha cobria a letra do lado (RDX-154): la, so com o mouse na linha */
+export const QUADRO_ESTREITO = 160 // px
 
 type Ponto3 = [number, number, number] | number[]
 type Desenho = (helper: unknown, anotacao: string, grupo: string, pontos: number[][], opcoes: Record<string, unknown>) => void
@@ -102,6 +105,8 @@ export function criarLinhasRadix(t: Ferramentas) {
     /** as bolinhas de girar, sempre a vista, na cor da linha */
     desenharBolinhas(elemento: ElementoAtivo, svg: unknown) {
       const { viewport } = elemento
+      const largura = viewport.element?.clientWidth
+      if (largura > 0 && largura < QUADRO_ESTREITO) return
       const anotacoes = t.annotation.state.getAnnotations(this.getToolName(), viewport.element) ?? []
       for (const a of anotacoes) {
         if (a.data?.viewportId && a.data.viewportId !== viewport.id) continue
