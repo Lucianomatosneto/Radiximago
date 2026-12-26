@@ -1550,7 +1550,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
       aria-label={t('pinturaDica')}
       title={t('pinturaDica')}
       className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${FOCO} ${
-        modoPintura ? 'border-brand bg-brand text-white shadow-sm' : 'border-brand/60 text-brand-100 hover:bg-brand/15'
+        modoPintura ? 'border-brand bg-brand text-white shadow-sm' : 'border-brand/60 text-brand-50 hover:bg-brand/15'
       } ${podeWorkstation ? '' : BOTAO_APAGADO}`}
     >
       <Paintbrush aria-hidden="true" className="h-4 w-4" />

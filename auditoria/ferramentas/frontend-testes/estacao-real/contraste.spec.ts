@@ -78,6 +78,10 @@ for (const tema of ['light', 'dark'] as const) {
 test('o login continua com as cores dele', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/login')
-  const cores = await page.locator('.tela-login').first().evaluate((el) => { const s = getComputedStyle(el); return [s.getPropertyValue('--color-slate-500').trim(), s.colorScheme] })
-  expect(cores).toEqual(['rgb(100 116 139)', 'light'])
+  const cores = await page.locator('.tela-login').first().evaluate((el) => { 
+    const amostra = el.appendChild(document.createElement('i'))
+    amostra.style.color = 'var(--color-slate-500)'
+    return [getComputedStyle(amostra).color, getComputedStyle(el).colorScheme]
+  })
+  expect(cores).toEqual(['rgb(100, 116, 139)', 'light'])
 })

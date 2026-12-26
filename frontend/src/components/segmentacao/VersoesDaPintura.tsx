@@ -26,7 +26,7 @@ export default function VersoesDaPintura({ id, pessoal, aoEscolher }: { id: numb
 
   return (
     <div className="space-y-1">
-      <button type="button" aria-expanded={aberta} onClick={() => (aberta ? setAberta(false) : void abrir())} className="text-[11px] font-semibold text-brand-700 underline dark:text-brand-100">
+      <button type="button" aria-expanded={aberta} onClick={() => (aberta ? setAberta(false) : void abrir())} className="text-[11px] font-semibold text-brand-300 underline">
         {t(aberta ? 'fechar' : 'abrir')}
       </button>
       {aberta && (

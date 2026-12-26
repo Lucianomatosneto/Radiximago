@@ -46,7 +46,7 @@ export default function MedidasSalvas({ situacao, caderno }: { situacao: Situaca
       </p>
       {autor && <p>{t('autor', { nome: autor })}</p>}
       {estado !== 'soNaPagina' && estado !== 'abrindo' && (
-        <button type="button" aria-expanded={aberta} onClick={() => (aberta ? setAberta(false) : void abrir())} className="font-semibold text-brand-100 underline">
+        <button type="button" aria-expanded={aberta} onClick={() => (aberta ? setAberta(false) : void abrir())} className="font-semibold text-brand-300 underline">
           {t(aberta ? 'fecharVersoes' : 'abrirVersoes')}
         </button>
       )}

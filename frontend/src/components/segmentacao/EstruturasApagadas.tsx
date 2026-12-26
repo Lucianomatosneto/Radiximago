@@ -31,7 +31,7 @@ export default function EstruturasApagadas({ curationId, pessoal, aberta, versao
 
   return (
     <div className="space-y-1">
-      <button type="button" aria-expanded={aberta} onClick={() => aoAbrir(!aberta)} className="text-[11px] font-semibold text-brand-700 underline dark:text-brand-100">
+      <button type="button" aria-expanded={aberta} onClick={() => aoAbrir(!aberta)} className="text-[11px] font-semibold text-brand-300 underline">
         {t(aberta ? 'fechar' : 'abrir')}
       </button>
       {aberta && (
