@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 737,
+    "sha": "f8f48ea9ec9153b56ae20abfe7fd8722b83b07e0",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 737)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Causa confirmada no codigo do motor: addAnnotation avisa antes de preencher editData. Corrigida, e a hora das versoes mostra os segundos nos 4 idiomas (textos gerados e conferidos).",
+      "arquitetura": "Mudanca pequena, so em ouvirMedidas (cena.ts), com queueMicrotask, que a mesma funcao ja usava para o aviso de medida pronta. O ouvinte novo e desligado ao fechar.",
+      "seguranca": "So telas, textos e testes: nenhum acesso, dado, segredo ou anonimizacao envolvido.",
+      "desempenho": "Ao trocar a lista, os avisos de medida nova, antes ignorados, passam a ser atendidos um a um. Com 200 medidas (o limite), sem diferenca visivel: maior tarefa 1659 ms agora e 1618 ms antes; soma 4960 e 4989 ms.",
+      "qualidade": "Comentario explica o motivo; nao age com a cena fechada. addNewAnnotation e sincrono nas 6 ferramentas, entao o aviso adiado sempre ve o desenho em andamento.",
+      "testes": "Unidade: 188 de 188; tsc sem erro. Bancada das medidas: 13 de 13. Com o cena.ts da base, falham o teste novo de unidade e o da bancada. Teste proprio do revisor com desenho lento: nas 6 ferramentas, 0 gravacoes com o botao apertado; na base, 5 das 6 gravavam (o angulo nao).",
+      "regressoes": "Desfazer um apagar continua gravando (bancada, e com 200 medidas). Trocar a lista grava o mesmo numero de vezes que a base. Outros testes da Estacao no motor real (escala, layouts, calibracao, apagar todas) passaram; a execucao completa foi interrompida pelo revisor no 37 de 87."
+    },
+    "achados": [
+      "BAIXA (limite aceito): duas versoes gravadas no mesmo segundo ainda teriam o mesmo nome. Pouco provavel: a gravacao espera 0,6 s sem mudancas.",
+      "BAIXA (ja existia, fora do escopo): as versoes da pintura (Segmentacao.versoes) ainda mostram so hora e minuto; duas do mesmo minuto tem o mesmo nome. Pode virar tarefa.",
+      "BAIXA (lido no codigo): a troca de lista gera um aviso extra por medida. Sem efeito medido com 200; se um dia pesar, basta um aviso so por vez.",
+      "Nao verificado: toque em tablet, placa de video real, e se o teste do campo da seta com lista atrasada fica mais estavel no GitHub (passou nas 2 execucoes locais)."
+    ],
+    "quando": "2026-12-26T04:22:04+00:00"
+  }
+]
