@@ -365,7 +365,7 @@ def _aviso_lacunas(fatias, grade, interpolar: bool) -> str | None:
     )
 
 
-def _linhas_pintura(db: Session, ficha: Curation, alvo: str, usuario: User, pessoal: bool):
+def _linhas_pintura(db: Session, ficha: Curation, alvo: str, usuario: User, pessoal: bool, travar: bool = False):
     """As pinturas (cortes) da estrutura `alvo` na camada escolhida:
     - pessoal=False: camada OFICIAL (curadoria), o que todos veem;
     - pessoal=True: a camada PESSOAL do próprio usuário (uso próprio).
@@ -373,7 +373,8 @@ def _linhas_pintura(db: Session, ficha: Curation, alvo: str, usuario: User, pess
     modelo = SegmentacaoPessoal if pessoal else SegmentacaoCuradoria
     da_camada = minhas_neste_exame(ficha, usuario.id) if pessoal else SegmentacaoCuradoria.curation_id == ficha.id
     q = db.query(modelo).filter(da_camada, modelo.plano.isnot(None), func.lower(func.trim(modelo.nome)) == alvo)
-    return q.order_by(modelo.id).all()
+    q = q.order_by(modelo.id)
+    return (q.with_for_update() if travar else q).all()  # travar: ver _segmentacao
 
 
 @router.get("/ficha/{curation_id}/estrutura3d")
@@ -510,7 +511,7 @@ def faixa_da_estrutura(
         raise HTTPException(status_code=404, detail="Ficha não encontrada.")
     if not pedido.pessoal:
         _exigir_pintor(usuario, ficha)
-    linhas = _linhas_pintura(db, ficha, pedido.nome.strip().lower(), usuario, pedido.pessoal)
+    linhas = _linhas_pintura(db, ficha, pedido.nome.strip().lower(), usuario, pedido.pessoal, travar=True)
     if not linhas:
         raise HTTPException(status_code=404, detail="Estrutura não encontrada nesta tomografia.")
     ids = [s.id for s in linhas]
@@ -524,7 +525,7 @@ def faixa_da_estrutura(
             f"Estrutura '{linhas[0].nome}': faixa de densidade "
             f"{'removida' if pedido.sem_limiar else f'de {faixa[0]} a {faixa[1]}'} em {len(mudaram)} corte(s).",
         )
-        db.commit()
+    db.commit()  # tambem sem mudanca: solta os cortes antes da conta do volume, que demora
     modelo = SegmentacaoPessoal if pedido.pessoal else SegmentacaoCuradoria
     itens = [
         {"id": ident, "atualizado_em": quando.isoformat() if quando else None}
@@ -772,8 +773,11 @@ def conferir_versao(db: Session, s, esperada: Optional[datetime]) -> None:
         raise HTTPException(status_code=409, detail="A pintura mudou desde que esta versão foi guardada.")
 
 
-def _segmentacao(db: Session, segmentacao_id: int) -> SegmentacaoCuradoria:
-    s = db.query(SegmentacaoCuradoria).filter(SegmentacaoCuradoria.id == segmentacao_id).first()
+def _segmentacao(db: Session, segmentacao_id: int, travar: bool = False) -> SegmentacaoCuradoria:
+    """`travar`: quem vai gravar prende a pintura ANTES de escrever na auditoria, que e uma fila so.
+    Na ordem contraria, duas gravacoes ao mesmo tempo esperavam uma pela outra (RDX-141)."""
+    busca = db.query(SegmentacaoCuradoria).filter(SegmentacaoCuradoria.id == segmentacao_id)
+    s = (busca.with_for_update() if travar else busca).first()
     if not s:
         raise HTTPException(status_code=404, detail="Estrutura não encontrada.")
     return s
@@ -786,7 +790,7 @@ def alterar(
     usuario: User = Depends(obter_usuario_atual),
     db: Session = Depends(get_db),
 ):
-    s = _segmentacao(db, segmentacao_id)
+    s = _segmentacao(db, segmentacao_id, travar=True)
     ficha = _ficha(db, s.curation_id)
     _exigir_pintor(usuario, ficha)
     conferir_versao(db, s, dados.versao_esperada)
@@ -887,7 +891,7 @@ def versoes(segmentacao_id: int, usuario: User = Depends(obter_usuario_atual), d
 
 @router.delete("/{segmentacao_id}")
 def apagar(segmentacao_id: int, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
-    s = _segmentacao(db, segmentacao_id)
+    s = _segmentacao(db, segmentacao_id, travar=True)
     ficha = _ficha(db, s.curation_id)
     _exigir_pintor(usuario, ficha)
     _registrar_auditoria(

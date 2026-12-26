@@ -304,6 +304,7 @@ def desfazer_lote(
     linhas = (
         db.query(SegmentacaoPessoal)
         .filter(minhas_neste_exame(ficha, usuario.id), SegmentacaoPessoal.id.in_(pedidos))
+        .order_by(SegmentacaoPessoal.id)  # a mesma ordem das outras gravacoes: senao, uma espera pela outra
         .with_for_update()
         .populate_existing()
         .all()
@@ -380,9 +381,11 @@ def recuperar_apagada(curation_id: int, lote: str = Path(max_length=32), usuario
     return {"nome": nome, "cortes": cortes}
 
 
-def _minha(db: Session, segmentacao_id: int, usuario: User) -> SegmentacaoPessoal:
-    s = db.query(SegmentacaoPessoal).filter(SegmentacaoPessoal.id == segmentacao_id).first()
-    if not s or s.usuario_id != usuario.id:
+def _minha(db: Session, segmentacao_id: int, usuario: User, travar: bool = False) -> SegmentacaoPessoal:
+    # travar: ver _segmentacao, na area da ficha
+    busca = db.query(SegmentacaoPessoal).filter(SegmentacaoPessoal.id == segmentacao_id, SegmentacaoPessoal.usuario_id == usuario.id)
+    s = (busca.with_for_update() if travar else busca).first()
+    if not s:
         # 404 (nao revela que existe de outra pessoa)
         raise HTTPException(status_code=404, detail="Pintura não encontrada.")
     return s
@@ -396,7 +399,7 @@ def alterar(
     db: Session = Depends(get_db),
 ):
     exigir_plano_minimo(usuario, PLANO_PAGO, "pintura")
-    s = _minha(db, segmentacao_id, usuario)
+    s = _minha(db, segmentacao_id, usuario, travar=True)
     conferir_versao(db, s, dados.versao_esperada)
     mudou = []
     if dados.nome is not None and dados.nome.strip() != s.nome:
@@ -445,7 +448,7 @@ def versoes(segmentacao_id: int, usuario: User = Depends(obter_usuario_atual), d
 
 @router.delete("/{segmentacao_id}")
 def apagar(segmentacao_id: int, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
-    s = _minha(db, segmentacao_id, usuario)
+    s = _minha(db, segmentacao_id, usuario, travar=True)
     curation_id, nome, ident = s.curation_id, s.nome, s.id
     _registrar_auditoria(
         db, usuario.id, "segmentacao_pessoal_apagada", curation_id, "sucesso",
@@ -510,6 +513,7 @@ def publicar(
             mascara=s.mascara, largura=s.largura, altura=s.altura, criado_por_id=usuario.id,
             plano=s.plano, corte=s.corte,
         ))
+    db.flush()  # antes da auditoria (RDX-141)
     _registrar_auditoria(
         db, usuario.id, "segmentacao_pessoal_publicada", ficha.id, "sucesso",
         f"Pintura pessoal '{nome_oficial}' publicada no acervo oficial ({len(minhas)} "
