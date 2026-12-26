@@ -93,5 +93,28 @@
       "MENOR: na recusa 404 o exame nao e relido, e a escolhida continua com o nome antigo"
     ],
     "quando": "2026-12-26T08:12:19+00:00"
+  },
+  {
+    "pr": 718,
+    "sha": "9f5730c658fa47e83d2522d88c50601615e37900",
+    "autor": "Rodada Radix 2026-12-26 04h",
+    "revisor": "Agente revisor do PR 718 (nao escreveu o codigo)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Criar com nome livre e trocar o nome em todos os cortes estao atendidos; reproduzido agora: a tecla 1 durante a troca e durante a releitura nao parte mais a estrutura, nos quadros e na tela separada, com resposta aceita, 502, 404 e queda da rede (8 combinacoes).",
+      "arquitetura": "A mudanca sao duas regras pequenas no pintor, que reaproveitam a trava de releitura ja existente; o resto e igual a dc23fa6e, conferido pelo diff (so 2 arquivos, um deles de testes).",
+      "seguranca": "Nenhuma mudanca no servidor desde dc23fa6e; vale a conferencia anterior: 7 perfis x 3 planos x 2 situacoes da ficha nas duas areas, 401 sem sessao e nenhuma mudanca na pintura pessoal de outra pessoa.",
+      "desempenho": "So a recusa 404 passou a pedir uma releitura do exame; tempo nao medido.",
+      "qualidade": "Regra simples e comentada; escolher e pintar continuam normais ao abrir, com teclas 1 e 2, pela lista, depois da troca e depois de responder a um conflito, executado agora nos quadros e na tela separada.",
+      "testes": "Executado agora: 120 testes da tela e tsc sem erro; de 7 mutacoes nas linhas novas e vizinhas, 6 foram pegas, inclusive a espera do traco que antes nao era; a que limita a recusa aos quadros nao foi pega; o motor de imagem real nao foi executado nesta revisao.",
+      "regressoes": "Executado agora: cor a caminho, + Criar e Continuar pelo botao a caminho, e conflito aberto durante a troca de nome, sem traco perdido nem desviado; do servidor vale a revisao anterior: 109 testes, apagar e recuperar (RDX-156), ordem das travas (RDX-141) e pedidos simultaneos."
+    },
+    "achados": [
+      "MENOR: nenhum teste cobre a tecla durante a releitura na tela separada (comportamento certo, conferido por ensaio)",
+      "MENOR: quando a troca responde 404, 502 ou a rede cai e o nome ja mudou, o aviso some quando a lista nova chega",
+      "MENOR: com a releitura pendente, a escolha pelo teclado e ignorada sem aviso",
+      "MENOR: faltam testes para Propagar iniciado durante a troca e para pedir de novo a secao quando outro corte da tela separada fez a troca"
+    ],
+    "quando": "2026-12-26T08:31:22+00:00"
   }
 ]
