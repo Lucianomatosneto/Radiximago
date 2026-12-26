@@ -160,6 +160,7 @@ const falso = vi.hoisted(() => {
     }
     getViewport(id: string) { return estado.viewports[id] }
     render() { estado.renders += 1 }
+    renderViewports() { estado.renders += 1 }
     resize() { estado.resize += 1; throw new Error('quadro escondido') }
     destroy() { estado.motoresDestruidos += 1 }
   }
@@ -522,6 +523,91 @@ describe('ferramentas', () => {
     expect(estado.viewports.tresD.resets.at(-1)).toEqual({ resetPan: true, resetZoom: true })
     // redimensionar com quadro escondido nao quebra
     expect(() => cena.redimensionar()).not.toThrow()
+  })
+
+  // RDX-154: com o 3D junto, os cortes so apareciam no tamanho novo quando ele terminava
+  it('redimensionar: os planos sao desenhados primeiro, e o 3D no quadro seguinte, com as marcas dele escondidas', async () => {
+    vi.useFakeTimers()
+    const Motor = RenderingEngineDosTestes.prototype as unknown as { resize: () => void; renderViewports: (ids: string[]) => void }
+    const resize = vi.spyOn(Motor, 'resize').mockImplementation(() => undefined)
+    const desenhar = vi.spyOn(Motor, 'renderViewports').mockImplementation(() => undefined)
+    try {
+      const { cena, els } = await abrirCena()
+      const telas = (['axial', 'coronal', 'tresD'] as const).map((p) => {
+        const tela = Object.assign(document.createElement('canvas'), { className: 'cornerstone-canvas', width: 100, height: 100 })
+        // o coronal esta escondido neste layout: tamanho zero
+        Object.defineProperties(tela, { clientWidth: { get: () => (p === 'coronal' ? 0 : 200) }, clientHeight: { get: () => (p === 'coronal' ? 0 : 100) } })
+        els[p].append(tela)
+        return tela
+      })
+      // como no motor de verdade: mudar de tamanho mexe na camera do 3D, e ela pede o desenho
+      const tresD = estado.viewports.tresD as unknown as { render: () => void }
+      const no3d = vi.fn()
+      tresD.render = no3d
+      resize.mockImplementation(() => tresD.render())
+      desenhar.mockClear()
+      cena.redimensionar()
+      expect(desenhar.mock.calls).toEqual([[['axial']]])
+      telas[0].width = 200 // o motor desenhou o axial
+      vi.advanceTimersByTime(17)
+      expect(no3d).not.toHaveBeenCalled()
+      expect(els.axial.hasAttribute('data-ajustando')).toBe(false)
+      expect(els.tresD.hasAttribute('data-ajustando')).toBe(true)
+      vi.advanceTimersByTime(17)
+      expect(no3d).toHaveBeenCalledTimes(1)
+      telas[2].width = 200
+      vi.advanceTimersByTime(17)
+      expect(els.tresD.hasAttribute('data-ajustando')).toBe(false)
+      tresD.render()
+      expect(no3d).toHaveBeenCalledTimes(2) // solto de novo
+      cena.fechar()
+    } finally {
+      resize.mockRestore()
+      desenhar.mockRestore()
+      vi.useRealTimers()
+    }
+  })
+
+  // revisao do PR 736: o 3D seguro nao pode sair no tamanho errado, nem escapar da medicao da placa
+  it('redimensionar: 3D desenhado no tamanho do meio pede outro ajuste (3 vezes, no maximo); 3D que cresceu e medido de novo', async () => {
+    const Motor = RenderingEngineDosTestes.prototype as unknown as { resize: () => void }
+    const resize = vi.spyOn(Motor, 'resize').mockImplementation(() => undefined)
+    placa.ms = () => null // sem medida: o 3D fica leve
+    try {
+      const { cena, els } = await abrirCena()
+      await volumeCompleto()
+      expect(estado.viewports.tresD.amostragem).toBe(4)
+      const tela = (p: 'axial' | 'tresD') => {
+        const c = Object.assign(document.createElement('canvas'), { className: 'cornerstone-canvas', width: 100, height: 100 })
+        Object.defineProperties(c, { clientWidth: { get: () => 200 }, clientHeight: { get: () => 100 } })
+        els[p].append(c)
+        return c
+      }
+      const [axial, tresD] = [tela('axial'), tela('tresD')]
+      resize.mockClear()
+      cena.redimensionar()
+      axial.width = 200
+      vi.runAllTimers() // o 3D nunca acerta: para de insistir
+      expect(resize).toHaveBeenCalledTimes(4)
+      expect(els.tresD.hasAttribute('data-ajustando')).toBe(false)
+      // agora ele so ganha o tamanho novo quando e solto e desenhado
+      placa.ms = () => 0
+      axial.width = 100
+      const vp = estado.viewports.tresD as unknown as { render: () => void; canvas: { width: number } }
+      vp.render = () => { tresD.width = 200; vp.canvas.width = 4096 }
+      resize.mockImplementation(() => vp.render())
+      cena.redimensionar()
+      expect(tresD.width).toBe(100)
+      axial.width = 200
+      vi.runAllTimers()
+      expect(tresD.width).toBe(200)
+      await volumeCompleto()
+      expect(estado.viewports.tresD.amostragem).toBe(1)
+      cena.fechar()
+    } finally {
+      resize.mockRestore()
+      placa.ms = () => 0
+    }
   })
 
   // RDX-066: com um desenho agendado o motor descarta o pedido, e os seguintes nao fazem mais nada
