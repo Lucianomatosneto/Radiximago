@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 735,
+    "sha": "3892d4d2d02231e0aa98d73935f0e982b4cd7037",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 735)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "A bancada roda em 4 partes simultaneas e a verificacao final mantem o nome exato. Listagem do Playwright: 35 + 27 + 17 = 79, uniao igual a lista completa, sem repeticao. A folga de tempo e estimada, ainda nao medida neste PR.",
+      "arquitetura": "Usa matriz do proprio GitHub e o --shard do Playwright, sem dependencia nova. Diferenca so no workflow, em um teste e no LEIA-ME.",
+      "seguranca": "Permissao continua contents: read; nenhum segredo ou dado pessoal. O nome exigido pela regra do ramo redesign-ui (conferida no GitHub) e o mesmo do trabalho final.",
+      "desempenho": "Pelos tempos da execucao cancelada 51864795423 (PR 733), os testes dariam cerca de 20, 24 e 11 min por pedaco, sem contar 2 arquivos nao alcancados, a preparacao e a compilacao. Gasta mais minutos de maquina, porque cada pedaco compila as telas.",
+      "qualidade": "YAML valido. O trabalho final roda sempre (if: always) e so aceita success; ensaiado no shell com failure, cancelled, skipped e vazio: todos reprovam. npm run estacao -- --shard repassa o argumento (executado com --list).",
+      "testes": "test_fila_desenvolvimento.py: 34 passaram; com o workflow antigo, o teste novo falha. Falha tambem sem o pedaco 3, sem always, sem needs, com final sempre verde e com continue-on-error. Nao percebe um passo de testes com if: false.",
+      "regressoes": "Nenhum outro arquivo do repositorio usa os nomes antigos dos artefatos nem chama este workflow. pode-integrar 735, executado com o trabalho final ainda inexistente, respondeu 'sem resultado' e impediu a integracao."
+    },
+    "achados": [
+      "BAIXA: o teste novo le o workflow como texto e nao percebe se o passo de testes for pulado por um if (ensaiado: if: false passa). O workflow desta versao nao tem esse problema.",
+      "BAIXA: os pedacos sao desiguais (35, 27 e 17 testes), porque o Playwright divide por arquivo. Se a bancada crescer, aumentar o numero de pedacos.",
+      "BAIXA (ja existia, fora deste PR): na execucao cancelada 51864795423, medidas-guardadas.spec.ts:191 ('apagar, voltar a versao anterior e Ctrl+Z') falhou na primeira tentativa e passou na repeticao automatica. Teste instavel; vale investigar em tarefa propria.",
+      "Nao verificado: o tempo real e o resultado das 4 partes e do trabalho final no GitHub; as partes estavam em andamento em 26/12 01h36 UTC. Os testes da bancada nao foram executados nesta revisao, so listados. A integracao depende das 7 verificacoes verdes."
+    ],
+    "quando": "2026-12-26T01:36:36+00:00"
+  }
+]
