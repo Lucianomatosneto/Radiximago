@@ -73,3 +73,11 @@ for (const tema of ['light', 'dark'] as const) {
     expect.soft(await ilegiveis(page, '[data-estacao]'), 'Pintura').toEqual([])
   })
 }
+
+// o login divide parte dessas cores: o cinza mais claro apagava o texto de exemplo dos campos dele
+test('o login continua com as cores dele', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/login')
+  const cores = await page.locator('.tela-login').first().evaluate((el) => { const s = getComputedStyle(el); return [s.getPropertyValue('--color-slate-500').trim(), s.colorScheme] })
+  expect(cores).toEqual(['rgb(100 116 139)', 'light'])
+})

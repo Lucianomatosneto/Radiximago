@@ -415,6 +415,27 @@ html[data-largura="limitada"] .trilha-lista {
    workstations de imagem: tela escura em volta das radiografias) */
 .tela-login,
 .tela-estacao {
+  --rgb-ink: 241 245 249;
+  --rgb-ink-2: 203 213 225;
+  --rgb-ink-3: 148 163 184;
+  --rgb-ink-4: 100 116 139;
+  --rgb-base-border: 38 43 53;
+  /* as cores do Tailwind sao calculadas no :root; por isso repetidas aqui */
+  --color-ink: rgb(241 245 249);
+  --color-ink-2: rgb(203 213 225);
+  --color-ink-3: rgb(148 163 184);
+  --color-ink-4: rgb(100 116 139);
+  --color-slate-100: rgb(241 245 249);
+  --color-slate-200: rgb(203 213 225);
+  --color-slate-300: rgb(203 213 225);
+  --color-slate-400: rgb(148 163 184);
+  --color-slate-500: rgb(100 116 139);
+  --color-slate-600: rgb(100 116 139);
+  --color-slate-700: rgb(38 43 53);
+  --color-base-border: rgb(38 43 53);
+}
+/* RDX-126: so aqui, e nao no login, que tem campos de outra cor */
+.tela-estacao {
   color-scheme: dark;
   /* no tema claro, as cores calculadas no :root sao as de la: aqui, de novo com as escuras */
   --color-base: rgb(var(--rgb-base));
@@ -429,24 +450,11 @@ html[data-largura="limitada"] .trilha-lista {
   --color-status-warning: rgb(var(--rgb-status-warning));
   --color-status-danger: rgb(var(--rgb-status-danger));
   --color-status-info: rgb(var(--rgb-status-info));
-  --rgb-ink: 241 245 249;
-  --rgb-ink-2: 203 213 225;
-  --rgb-ink-3: 148 163 184;
-  --rgb-ink-4: 136 150 170; /* mais claro que no resto do Radix: 4,5 de contraste tambem dentro dos paineis */
-  --rgb-base-border: 38 43 53;
-  /* as cores do Tailwind sao calculadas no :root; por isso repetidas aqui */
-  --color-ink: rgb(241 245 249);
-  --color-ink-2: rgb(203 213 225);
-  --color-ink-3: rgb(148 163 184);
+  /* o cinza mais apagado, mais claro que no resto do Radix: 4,5 de contraste tambem dentro dos paineis */
+  --rgb-ink-4: 136 150 170;
   --color-ink-4: rgb(136 150 170);
-  --color-slate-100: rgb(241 245 249);
-  --color-slate-200: rgb(203 213 225);
-  --color-slate-300: rgb(203 213 225);
-  --color-slate-400: rgb(148 163 184);
   --color-slate-500: rgb(136 150 170);
   --color-slate-600: rgb(136 150 170);
-  --color-slate-700: rgb(38 43 53);
-  --color-base-border: rgb(38 43 53);
 }
 /* a Estacao tem dialogos (confirmar "gerar serie"): o fundo deles tambem escuro */
 .tela-estacao {
