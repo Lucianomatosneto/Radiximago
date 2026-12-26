@@ -18,7 +18,7 @@ const falso = vi.hoisted(() => {
     IMAGE_VOLUME_MODIFIED: 'IMAGE_VOLUME_MODIFIED', IMAGE_VOLUME_LOADING_COMPLETED: 'IMAGE_VOLUME_LOADING_COMPLETED',
     CAMERA_MODIFIED: 'CAMERA_MODIFIED', VOI_MODIFIED: 'VOI_MODIFIED', VOLUME_NEW_IMAGE: 'VOLUME_NEW_IMAGE', WEBGL_CONTEXT_LOST: 'WEBGL_CONTEXT_LOST',
   }
-  const EA = { ANNOTATION_COMPLETED: 'AC', ANNOTATION_MODIFIED: 'AM', ANNOTATION_REMOVED: 'AR' }
+  const EA = { ANNOTATION_COMPLETED: 'AC', ANNOTATION_MODIFIED: 'AM', ANNOTATION_REMOVED: 'AR', ANNOTATION_ADDED: 'AA' }
   const BM = { COMPOSITE: 'composite', MAXIMUM_INTENSITY_BLEND: 'mip', MINIMUM_INTENSITY_BLEND: 'minip', AVERAGE_INTENSITY_BLEND: 'media' }
   const estado = {
     eventTarget: new EventTarget(),
@@ -1785,6 +1785,28 @@ describe('quadros, cursor, medidas, foto e fechar', () => {
         expect(cena.medidasParaGuardar()).toBeNull()
         estado.anotacoes = []
       }
+    })
+
+    // RDX-145: o motor avisa "medida nova" antes de anotar que ela esta em desenho
+    it('medida que acabou de comecar nao aparece como pronta', async () => {
+      const { cena, ouvintes } = await abrirCena()
+      estado.volume = comEscala(1) as never
+      await volumeCompleto()
+      const prontas: string[][] = []
+      ouvintes.aoMedidas.mockImplementation(() => { prontas.push(cena.medidasParaGuardar()?.map((m) => m.uid) ?? []) })
+      const g = grupo('-planos') as unknown as { getToolInstance: (n: string) => unknown }
+      const original = g.getToolInstance
+      let desenhando = false
+      g.getToolInstance = (n: string) => (n === 'Length' && desenhando ? { editData: { newAnnotation: true, annotation: { annotationUID: 'meia' } } } : original(n))
+      estado.anotacoes = [anotar('meia', 'Length', 'axial', [0, 0, -1], [[20, 15, 120], [20, 15, 120]])]
+      estado.eventTarget.dispatchEvent(new Event(EA.ANNOTATION_ADDED))
+      desenhando = true
+      await Promise.resolve()
+      expect(prontas).toEqual([[]])
+      desenhando = false
+      estado.eventTarget.dispatchEvent(new Event(EA.ANNOTATION_COMPLETED))
+      await Promise.resolve()
+      expect(prontas.at(-1)).toEqual(['meia'])
     })
 
     it('lista nova no meio de um desenho espera o desenho terminar, e o desfazer nao traz medida em dobro', async () => {

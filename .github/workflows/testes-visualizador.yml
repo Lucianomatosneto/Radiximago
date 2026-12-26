@@ -24,10 +24,20 @@ permissions:
   contents: read
 
 jobs:
-  bancada-ohif:
-    name: Bancada do visualizador (OHIF de verdade)
+  # Em partes, ao mesmo tempo (RDX-160, 26/12/2026): numa só, a bancada passou dos
+  # 60 minutos e era cancelada, sem nenhum teste reprovado, e nada integrava.
+  partes:
+    name: "Bancada, parte ${{ matrix.parte }}"
     runs-on: ubuntu-latest
-    timeout-minutes: 60 # a bancada da Estação cresceu, e o servidor do GitHub varia muito de velocidade
+    timeout-minutes: 60 # o servidor do GitHub varia muito de velocidade
+    strategy:
+      fail-fast: false # uma parte reprovada não esconde o resultado das outras
+      matrix:
+        include:
+          - { parte: ohif, comando: "npm run ohif" }
+          - { parte: estacao-1, comando: "npm run estacao -- --shard=1/3" }
+          - { parte: estacao-2, comando: "npm run estacao -- --shard=2/3" }
+          - { parte: estacao-3, comando: "npm run estacao -- --shard=3/3" }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -48,26 +58,39 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
-      - name: Testes no OHIF de verdade
-        working-directory: auditoria/ferramentas/frontend-testes
-        run: npm run ohif
-      # BANCADA DA ESTAÇÃO (22/12/2026, RDX-023): a Estação de verdade com o
-      # exame sintético. Fica neste trabalho para as verificações continuarem 7.
+      # BANCADA DA ESTAÇÃO (22/12/2026, RDX-023): a Estação de verdade com o exame sintético
       - name: Dependências das telas (para compilar a Estação)
+        if: matrix.parte != 'ohif'
         working-directory: frontend
         run: npm ci --no-audit --no-fund
-      - name: Testes na Estação de verdade
+      - name: Testes (${{ matrix.parte }})
         working-directory: auditoria/ferramentas/frontend-testes
-        run: npm run estacao
+        run: ${{ matrix.comando }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: bancada-ohif-falhas
+          name: bancada-falhas-${{ matrix.parte }}
           path: auditoria/ferramentas/frontend-testes/test-results/
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && matrix.parte != 'ohif'
         with:
-          name: bancada-estacao-fotos
+          name: bancada-fotos-${{ matrix.parte }}
           path: auditoria/relatorios/estacao/
           if-no-files-found: ignore
+
+  # A 7ª verificação: o nome é conferido por desenvolvimento/fila.py e pela proteção do
+  # ramo. Só fica verde se TODAS as partes passarem; reprovada, cancelada ou pulada reprova.
+  bancada-ohif:
+    name: Bancada do visualizador (OHIF de verdade)
+    needs: partes
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Todas as partes passaram?
+        env:
+          RESULTADO: ${{ needs.partes.result }}
+        run: |
+          echo "Resultado das partes: $RESULTADO"
+          test "$RESULTADO" = "success"

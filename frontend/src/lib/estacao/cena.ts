@@ -2540,8 +2540,15 @@ export class Cena {
       queueMicrotask(() => { if (!this.fechada && !this.trocarMedidas()) this.avisarMedidas() })
     }
     // ADDED: o "desfazer" de um apagar devolve a medida sem COMPLETED
-    const nomes = [E.ANNOTATION_COMPLETED, E.ANNOTATION_MODIFIED, E.ANNOTATION_REMOVED, E.ANNOTATION_ADDED]
+    // Ele tambem avisa ANTES de anotar que a medida nova esta sendo desenhada: na hora, ela
+    // parecia pronta, com os dois pontos no mesmo lugar, e ia assim para o caderno (RDX-145)
+    const depois = (ev: Event) => queueMicrotask(() => { if (!this.fechada) avisar(ev) })
+    const nomes = [E.ANNOTATION_COMPLETED, E.ANNOTATION_MODIFIED, E.ANNOTATION_REMOVED]
     nomes.forEach((nome) => core.eventTarget.addEventListener(nome, avisar))
-    this.desligar.push(() => nomes.forEach((nome) => core.eventTarget.removeEventListener(nome, avisar)))
+    core.eventTarget.addEventListener(E.ANNOTATION_ADDED, depois)
+    this.desligar.push(() => {
+      nomes.forEach((nome) => core.eventTarget.removeEventListener(nome, avisar))
+      core.eventTarget.removeEventListener(E.ANNOTATION_ADDED, depois)
+    })
   }
 }
