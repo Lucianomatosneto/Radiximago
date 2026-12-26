@@ -5,13 +5,13 @@
   "prioridade": "P2",
   "categoria": "backend",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "ensaio com tracos, lote, reenvio e faixa ao mesmo tempo, sem erro 500 e sem perda"
   ],
   "responsavel": "Rodada Radix 2026-12-25 06h",
-  "reservada_em": null,
+  "reservada_em": "2026-12-26T05:45:57+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 739,
@@ -42,6 +42,11 @@
       "quando": "2026-12-26T05:30:00+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_revisao: Revisao pedida"
+    },
+    {
+      "quando": "2026-12-26T05:45:57+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_desenvolvimento: 739 reprovado: faixa repetida segurava a pintura durante a conta, e desfazer o lote prendia fora de ordem. Corrigindo tambem recuperar e publicar"
     }
   ]
 }
