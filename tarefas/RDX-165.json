@@ -1,0 +1,27 @@
+{
+  "id": "RDX-165",
+  "titulo": "atualizar.ps1: ajustes menores da revisao do PR 741",
+  "descricao": "(1) Com -Versao e sem o ponto do banco (-SemCopia), nao migrar. (2) Anotar 'comecou' no livro antes de trocar o codigo. (3) Separar o codigo 1 do git grep dos demais erros. (4) Retencao separada para as copias feitas antes de publicar.",
+  "prioridade": "P3",
+  "categoria": "publicacao",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "os quatro casos com ensaio"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-26T08:48:29+00:00",
+      "quem": "Rodada Radix 2026-12-26 04h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
