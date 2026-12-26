@@ -5,16 +5,16 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "enquanto a lista de estruturas nao chegou, '+ Criar' espera ou avisa; ao criar com um nome que ja existe no exame, a tela diz que a estrutura ja existe e em quantos cortes esta pintada, antes do primeiro traco",
     "da para apagar a estrutura inteira, em todos os cortes, com uma confirmacao que diz quantos cortes serao apagados e como recuperar (regra 8.3); o botao que apaga so o corte diz isso no nome, nos 4 idiomas",
     "teste que falha sem a correcao para os dois casos"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-25 06h",
+  "reservada_em": "2026-12-26T00:46:03+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -29,6 +29,11 @@
       "quando": "2026-12-25T19:56:38+00:00",
       "quem": "Acompanhamento com o Luciano 25/12",
       "o_que": "planejada: relatorio de teste do Luciano na v205, de 25/12; clara e com criterio"
+    },
+    {
+      "quando": "2026-12-26T00:46:03+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
