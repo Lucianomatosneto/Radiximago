@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "criar e renomear estrutura com nome livre, na area pessoal e na ficha",
@@ -16,7 +16,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 718,
-  "evidencias": [],
+  "evidencias": [
+    "PR 718 em 9f5730c6: 7 verificacoes verdes; telas 2848, servidor 1906 em dc23fa6e (sem mudanca de servidor depois), bancada 11 de 11; 5a revisao aprovada"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -83,6 +85,11 @@
       "quando": "2026-12-26T08:13:58+00:00",
       "quem": "Rodada Radix 2026-12-26 04h",
       "o_que": "em_revisao: 5a revisao pedida em 9f5730c6"
+    },
+    {
+      "quando": "2026-12-26T08:36:16+00:00",
+      "quem": "Rodada Radix 2026-12-26 04h",
+      "o_que": "concluida: Integrado; ajustes menores na RDX-164"
     }
   ]
 }
