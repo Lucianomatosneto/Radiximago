@@ -304,6 +304,7 @@ def desfazer_lote(
     linhas = (
         db.query(SegmentacaoPessoal)
         .filter(minhas_neste_exame(ficha, usuario.id), SegmentacaoPessoal.id.in_(pedidos))
+        .order_by(SegmentacaoPessoal.id)  # a mesma ordem das outras gravacoes: senao, uma espera pela outra
         .with_for_update()
         .populate_existing()
         .all()
@@ -512,6 +513,7 @@ def publicar(
             mascara=s.mascara, largura=s.largura, altura=s.altura, criado_por_id=usuario.id,
             plano=s.plano, corte=s.corte,
         ))
+    db.flush()  # antes da auditoria (RDX-141)
     _registrar_auditoria(
         db, usuario.id, "segmentacao_pessoal_publicada", ficha.id, "sucesso",
         f"Pintura pessoal '{nome_oficial}' publicada no acervo oficial ({len(minhas)} "

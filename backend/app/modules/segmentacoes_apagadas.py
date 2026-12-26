@@ -136,6 +136,7 @@ class NaoCabe(Exception):
 def recuperar_estrutura(db: Session, ficha: Curation, dono_id: int | None, lote: str, limite: int) -> tuple[str, int] | None:
     """Devolve a pintura a cada corte: (nome, cortes), ou None se nao esta mais guardada. Se a
     estrutura foi refeita enquanto isso, SOMA: nada do que esta pintado sai."""
+    atuais = _pinturas(db, ficha, dono_id)  # primeiro a pintura, depois a guardada, como ao apagar
     guardadas = (
         db.query(SegmentacaoApagada)
         .filter(_guardadas(ficha, dono_id), SegmentacaoApagada.lote == lote)
@@ -145,7 +146,6 @@ def recuperar_estrutura(db: Session, ficha: Curation, dono_id: int | None, lote:
     )
     if not guardadas:
         return None
-    atuais = _pinturas(db, ficha, dono_id)
     # ha nomes repetidos em exames antigos: vale a primeira, como na tela
     existentes: dict[tuple[str, str, int], Pintura] = {}
     for s in atuais:

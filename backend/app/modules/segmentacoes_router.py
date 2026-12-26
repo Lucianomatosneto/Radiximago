@@ -525,7 +525,7 @@ def faixa_da_estrutura(
             f"Estrutura '{linhas[0].nome}': faixa de densidade "
             f"{'removida' if pedido.sem_limiar else f'de {faixa[0]} a {faixa[1]}'} em {len(mudaram)} corte(s).",
         )
-        db.commit()
+    db.commit()  # tambem sem mudanca: solta os cortes antes da conta do volume, que demora
     modelo = SegmentacaoPessoal if pedido.pessoal else SegmentacaoCuradoria
     itens = [
         {"id": ident, "atualizado_em": quando.isoformat() if quando else None}

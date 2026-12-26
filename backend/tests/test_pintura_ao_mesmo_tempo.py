@@ -10,6 +10,7 @@ import pytest
 from sqlalchemy import event
 
 from app.core.database import engine
+from app.modules import segmentacoes_router
 from app.modules.curations import StatusCuradoria
 from app.modules.segmentacoes import SegmentacaoCuradoria
 from app.modules.segmentacoes_apagadas import SegmentacaoApagada
@@ -49,7 +50,7 @@ def test_prende_a_pintura_antes_da_auditoria(exame, client):
         texto = " ".join(sql.lower().split())
         if texto.startswith("insert into audit_logs"):
             ordem.append("auditoria")
-        elif "for update" in texto or texto.startswith(("update segmentacoes_", "delete from segmentacoes_")):
+        elif "for update" in texto or texto.startswith(("update segmentacoes_", "delete from segmentacoes_", "insert into segmentacoes_")):
             ordem.append("pintura")
 
     pedidos = {
@@ -57,14 +58,76 @@ def test_prende_a_pintura_antes_da_auditoria(exame, client):
         "faixa": lambda: _faixa(client, area, ficha_id, h, 300),
         "apagar o corte": lambda: client.delete(f"/{area}/{s['id']}", headers=h),
     }
+    if area == "segmentacoes-pessoais":
+        _pintar(client, area, ficha_id, h, 2)
+        pedidos["publicar"] = lambda: client.post(f"/{area}/ficha/{ficha_id}/publicar", json={"nome": "Dente 45"}, headers=h)
     event.listen(engine, "before_cursor_execute", anotar)
     try:
         for nome, pedir in pedidos.items():
             ordem.clear()
-            assert pedir().status_code == 200, nome
+            assert pedir().status_code in (200, 201), nome
             assert ordem[0] == "pintura" and "auditoria" in ordem, f"{nome}: {ordem}"
     finally:
         event.remove(engine, "before_cursor_execute", anotar)
+
+
+def test_faixa_repetida_solta_a_pintura_antes_da_conta_do_volume(exame, client, monkeypatch):
+    area, ficha_id, h = exame
+    s = _pintar(client, area, ficha_id, h, 1)
+    assert _faixa(client, area, ficha_id, h, 300).status_code == 200
+    calculando, terminar, resposta = threading.Event(), threading.Event(), []
+
+    def conta_demorada(*_):
+        calculando.set()
+        terminar.wait(20)
+
+    monkeypatch.setattr(segmentacoes_router, "volume_da_estrutura", conta_demorada)
+    faixa = threading.Thread(target=lambda: _faixa(client, area, ficha_id, h, 300))
+    faixa.start()
+    assert calculando.wait(20)
+    traco = threading.Thread(target=lambda: resposta.append(
+        client.patch(f"/{area}/{s['id']}", json={"mascara": _png(caixa=(0, 0, 20, 10))}, headers=h).status_code))
+    traco.start()
+    traco.join(8)
+    gravou_durante_a_conta = list(resposta)
+    terminar.set()
+    faixa.join()
+    traco.join()
+    assert gravou_durante_a_conta == [200]
+
+
+def _presas(pedir) -> list[tuple[str, bool]]:
+    """o que o pedido prendeu, em ordem: (tabela, com os ids em ordem?)"""
+    achadas = []
+
+    def anotar(_conexao, _cursor, sql, *_):
+        texto = " ".join(sql.lower().split())
+        if texto.endswith("for update"):
+            achadas.append((texto.split(" from ")[1].split()[0], " order by " in texto))
+
+    event.listen(engine, "before_cursor_execute", anotar)
+    try:
+        assert pedir().status_code in (200, 201)
+    finally:
+        event.remove(engine, "before_cursor_execute", anotar)
+    return achadas
+
+
+def test_varios_cortes_sempre_na_mesma_ordem(exame, client):
+    area, ficha_id, h = exame
+    url = f"/{area}/ficha/{ficha_id}"
+    tabela = "segmentacoes_curadoria" if area == "segmentacoes" else "segmentacoes_pessoais"
+    for corte in range(3):
+        _pintar(client, area, ficha_id, h, corte)
+    assert _presas(lambda: _faixa(client, area, ficha_id, h, 300)) == [(tabela, True)]
+    if area == "segmentacoes-pessoais":
+        cortes = [{"plano": "axial", "corte": c, "mascara": _png(caixa=(0, 0, 30, 5))} for c in range(3)]
+        itens = client.post(f"{url}/lote", json={"nome": "Dente 45", "dente": 45, "cor": "#56b4e9", "cortes": cortes}, headers=h).json()["itens"]
+        assert _presas(lambda: client.post(f"{url}/lote/desfazer", json={"itens": itens}, headers=h)) == [(tabela, True)]
+    assert _presas(lambda: client.delete(f"{url}/estrutura", params={"nome": "Dente 45"}, headers=h)) == [(tabela, True)]
+    guardada = client.get(f"{url}/apagadas", headers=h).json()["itens"][0]["lote"]
+    # a pintura e so depois a guardada: apagar outra estrutura prende nessa ordem
+    assert _presas(lambda: client.post(f"{url}/apagadas/{guardada}/recuperar", headers=h)) == [(tabela, True), ("segmentacoes_apagadas", True)]
 
 
 def test_tudo_ao_mesmo_tempo_sem_erro(exame, client):
