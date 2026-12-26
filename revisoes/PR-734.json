@@ -47,5 +47,28 @@
       "Nao verificado: exame real, navegador de verdade, bancada com motor real, servidor que nunca responde, suite completa do servidor nesta maquina. A bancada do OHIF ainda rodava no GitHub na consulta."
     ],
     "quando": "2026-12-26T01:22:10+00:00"
+  },
+  {
+    "pr": 734,
+    "sha": "51cca03c5e699fc12ca4cab8dfbe3723c1406ce2",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 734)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os dois pedidos da tarefa atendidos (avisar que a estrutura existe; apagar de todos os cortes com volta). Os achados que reprovaram as duas revisoes anteriores estao resolvidos.",
+      "arquitetura": "Diferenca pequena: a trava existente passou a valer em Propagar, + Criar, Continuar e lixeira do corte; o prazo usa a constante que a semente em 3D ja usava.",
+      "seguranca": "Servidor sem mudanca desde fe140307. As 4 acoes agora tem nome na Auditoria, em pt, en, es e fr. Nenhum segredo ou dado pessoal na diferenca.",
+      "desempenho": "Sem consulta nova. O pedido desiste em 90 s, e a pintura nao fica travada para sempre.",
+      "qualidade": "tsc sem erro; texto sem uso removido dos 4 idiomas. No estouro do prazo, a tela mostra o erro, rele o exame e solta a trava.",
+      "testes": "Telas: 2822 passaram. Servidor: test_auditoria_legivel e test_estrutura_apagada, 14 passaram. Ensaio proprio do prazo, ao apagar e ao recuperar, passou; o PR nao traz teste para o prazo nem para os botoes travados.",
+      "regressoes": "Suite de telas inteira verde. No GitHub, o pytest completo passou nesta versao."
+    },
+    "achados": [
+      "BAIXA (lido no codigo): se o prazo de 90 s estoura e o servidor termina de recuperar so depois da releitura, a tela fica com o desenho antigo, e um traco no mesmo corte pode sobrescrever o que voltou. Exige servidor muito lento. Correcao futura: gravar o traco com versao_esperada depois de um estouro.",
+      "BAIXA: o prazo e os botoes travados nao tem teste no PR.",
+      "BAIXA (limite aceito): trocar de corte durante o pedido faz o recado ou o erro sumir; nenhum dado se perde.",
+      "Nao verificado: exame real, navegador de verdade, bancada com motor real, servidor lento de verdade. A integracao depende das 7 verificacoes verdes."
+    ],
+    "quando": "2026-12-26T01:33:07+00:00"
   }
 ]
