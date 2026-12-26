@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "criar e renomear estrutura com nome livre, na area pessoal e na ficha",
@@ -78,6 +78,11 @@
       "quando": "2026-12-26T08:13:56+00:00",
       "quem": "Rodada Radix 2026-12-26 04h",
       "o_que": "em_testes: Corrigido o achado da 4a revisao, com 4 testes novos. Suite do servidor: 1906 passaram"
+    },
+    {
+      "quando": "2026-12-26T08:13:58+00:00",
+      "quem": "Rodada Radix 2026-12-26 04h",
+      "o_que": "em_revisao: 5a revisao pedida em 9f5730c6"
     }
   ]
 }
