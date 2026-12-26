@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "publicacao",
   "nivel": 2,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [
     "RDX-001"
   ],
@@ -41,6 +41,11 @@
       "quando": "2026-12-26T09:06:02+00:00",
       "quem": "Rodada Radix 2026-12-26 04h",
       "o_que": "em_testes: feita junto com a RDX-091"
+    },
+    {
+      "quando": "2026-12-26T09:06:04+00:00",
+      "quem": "Rodada Radix 2026-12-26 04h",
+      "o_que": "em_revisao: revisao do PR 741 cobriu os tres criterios"
     }
   ]
 }
