@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "enquanto a lista de estruturas nao chegou, '+ Criar' espera ou avisa; ao criar com um nome que ja existe no exame, a tela diz que a estrutura ja existe e em quantos cortes esta pintada, antes do primeiro traco",
@@ -16,7 +16,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 734,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -39,6 +39,11 @@
       "quando": "2026-12-26T00:50:48+00:00",
       "quem": "Rodada Radix 2026-12-25 06h",
       "o_que": "em_testes: Feito no ramo tarefa/rdx-156-apagar-estrutura. Telas 2821 passaram; servidor: 1888 passaram e 3 falharam (1 real, corrigida; 2 por restos no banco de teste), refeitos e verdes; bancada de pintura 15 de 15. Tem migracao que so cria tabela"
+    },
+    {
+      "quando": "2026-12-26T00:50:50+00:00",
+      "quem": "Rodada Radix 2026-12-25 06h",
+      "o_que": "em_revisao: Revisao pedida a agente separado"
     }
   ]
 }
