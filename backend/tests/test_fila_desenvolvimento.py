@@ -279,3 +279,16 @@ def test_gravacao_simultanea_nao_perde_nada(repos):
     s1.alterar(da_s1, "s1")
     assert chamadas == [0, 1]
     assert sorted(s2.ler()[0]) == ["RDX-001", "RDX-002"]
+
+
+def test_a_bancada_em_partes_continua_sendo_uma_verificacao_so():
+    """RDX-160: as partes rodam ao mesmo tempo, e a verificacao que libera o PR depende de todas."""
+    texto = (ARQUIVO.parents[1] / ".github" / "workflows" / "testes-visualizador.yml").read_text(encoding="utf-8")
+    partes, final = texto.split("\n  bancada-ohif:\n")
+    assert "name: Bancada do visualizador (OHIF de verdade)\n" in final and "Bancada do visualizador (OHIF de verdade)" in fila.VERIFICACOES
+    assert "needs: partes\n" in final and "if: always()\n" in final  # sem o always, parte reprovada deixaria a verificacao pulada
+    assert "${{ needs.partes.result }}" in final and 'test "$RESULTADO" = "success"' in final
+    # nenhum pedaco da Estacao fica de fora, e nada e tolerado
+    pedacos = re.findall(r"--shard=(\d+)/(\d+)", partes)
+    assert pedacos and [int(n) for n, _ in pedacos] == list(range(1, len(pedacos) + 1)) and {int(t) for _, t in pedacos} == {len(pedacos)}
+    assert "npm run ohif" in partes and "continue-on-error" not in texto

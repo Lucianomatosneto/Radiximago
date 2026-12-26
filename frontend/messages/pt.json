@@ -5226,9 +5226,9 @@
       "fecharVersoes": "Fechar versões anteriores",
       "versoesErro": "Não foi possível buscar as versões. Tente de novo.",
       "versoesNenhuma": "Ainda não há versão anterior.",
-      "versao": "{quando, date, short}, {quando, time, short} · {n, plural, one {1 medida} other {# medidas}}",
+      "versao": "{quando, date, short}, {quando, time, medium} · {n, plural, one {1 medida} other {# medidas}}",
       "usar": "Usar esta",
-      "usarDica": "Voltar às medidas de {quando, date, short}, {quando, time, short}"
+      "usarDica": "Voltar às medidas de {quando, date, short}, {quando, time, medium}"
     }
   },
   "Enviar": {
