@@ -22,5 +22,29 @@
       "Nao verificado na tela: microfone pronto para gravar e sugestoes da voz (na bancada o ditado aparece indisponivel), botao flutuante da voz, compartilhar com o link pronto, codigo DeCS, link da segunda opiniao devolvida, botao '?' aberto e quadros soltos da etiqueta: lidos no codigo, com fundo que segue o tema. Telas sempre escuras e login: so lido no codigo. Celular e tablet nao vistos. vitest e tsc nao rodados pelo revisor."
     ],
     "quando": "2026-12-26T06:15:08+00:00"
+  },
+  {
+    "pr": 740,
+    "sha": "271d16d96009dd4dfe4e16fc083bf5cf8e5c8145",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (RDX-161)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "A ficha do visualizador passa no minimo de contraste nos dois temas. O defeito da revisao anterior foi resolvido: no tema claro, sobre fundo preto, o R foi de 1,7 para 9,5 (classico) e de 1,4 para 8,4 (novo), e as setas ficaram em 12,0.",
+      "arquitetura": "Usa a classe .tela-estacao, que ja existe para areas sempre escuras. As outras regras dela em globals.css agem sobre main, quadros e avisos da Estacao, que nao existem dentro desta barra.",
+      "seguranca": "So cores, uma classe e testes: nenhum acesso, dado, segredo ou anonimizacao envolvido.",
+      "desempenho": "Uma classe a mais num elemento; nenhum codigo novo em execucao. Tempo de tela nao medido.",
+      "qualidade": "Mudanca de uma linha; o comentario de brand-texto agora fica ao lado da cor.",
+      "testes": "O teste novo passa e falha quando a classe e retirada. contraste.spec.ts: 5 de 5. tsc sem erro. O teste novo confere a classe, nao a cor na tela; a cor foi medida pelo revisor.",
+      "regressoes": "Barra vista na Curadoria nos 4 casos: parada, com o mouse, apos salvar e com erro. Nenhum elemento ficou menos legivel sobre fundo preto. No tema claro o aviso de erro mudou de vermelho-escuro para vermelho-claro e segue legivel, com um halo claro que ja existia."
+    },
+    "achados": [
+      "BAIXA (o halo ja existia): no tema claro, o aviso de erro e o sinal de salvo tem um halo claro em volta das letras, herdado do main (FundoAplicacao.tsx, linha 170). Sobre preto fica borrado, mas se le. Melhoria: text-shadow none em .tela-estacao, com conferencia da Estacao embutida na Curadoria.",
+      "BAIXA: sobre uma area toda branca da radiografia (pior caso simulado), R, setas e 0 grau ficam entre 3,0 e 3,4, iguais nos dois temas. Para letra o minimo e 4,5. Um fundo da barra menos transparente resolveria.",
+      "BAIXA (ja existia, tema escuro): com o mouse em cima, a seta fica azul com 2,9 no classico e 3,1 no novo; no claro, 4,1 e 3,6. No escuro novo, o sinal de salvo mede 4,3.",
+      "BAIXA: o texto do PR diz que so a ficha foi vista na tela; a barra de girar tambem ja foi medida, nesta revisao.",
+      "Nao verificado: contorno do foco pelo teclado (o ensaio nao conseguiu focar os botoes), o circulo de espera, celular e tablet, radiografia real, vitest completo pelo revisor, e os pontos ja listados na revisao anterior (voz, compartilhar, DeCS, segunda opiniao devolvida)."
+    ],
+    "quando": "2026-12-26T06:31:21+00:00"
   }
 ]
