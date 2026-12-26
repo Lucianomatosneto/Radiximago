@@ -85,3 +85,17 @@ test('o login continua com as cores dele', async ({ page }) => {
   })
   expect(cores).toEqual(['rgb(100, 116, 139)', 'light'])
 })
+
+// RDX-161: o visualizador que passa as imagens selecionadas segue o tema; a ficha dele, tambem
+for (const tema of ['light', 'dark'] as const) {
+  test(`tema ${tema}: a ficha ao lado da imagem, no visualizador em sequência, com texto legível`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: tema })
+    await abrirImagemSalva(page, CALIBRADO, { tipo_radiografia: 'tomografia', orthanc_reference_id: 55, cortes: 80 })
+    await page.locator('[data-celula="0"]').dblclick()
+    const ficha = page.getByText(/^Curadoria da imagem #1/i).first()
+    await expect(ficha).toBeVisible()
+    await foto(page, `rdx-161-ficha-${tema}`)
+    await ficha.evaluate((el) => el.closest('.fixed, [role="dialog"], aside')!.setAttribute('data-ficha-ensaio', ''))
+    expect(await ilegiveis(page, '[data-ficha-ensaio]')).toEqual([])
+  })
+}

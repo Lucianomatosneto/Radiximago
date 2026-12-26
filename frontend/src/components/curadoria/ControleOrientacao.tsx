@@ -190,7 +190,7 @@ export default function ControleOrientacao({
           onClick={() => girar(90)}
           title={t('teclaDica')}
           aria-label={t('teclaDica')}
-          className="ml-0.5 flex h-6 min-w-6 items-center justify-center rounded-md border border-brand-300/60 bg-white/10 px-1 font-mono text-[11px] font-bold text-brand-50 shadow-[inset_0_-1px_0_rgba(255,255,255,0.15)] transition hover:bg-brand-hover/25"
+          className="ml-0.5 flex h-6 min-w-6 items-center justify-center rounded-md border border-brand-300/60 bg-white/10 px-1 font-mono text-[11px] font-bold text-brand-texto shadow-[inset_0_-1px_0_rgba(255,255,255,0.15)] transition hover:bg-brand-hover/25"
         >
           R
         </button>

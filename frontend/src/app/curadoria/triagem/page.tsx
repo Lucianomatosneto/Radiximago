@@ -211,7 +211,7 @@ export default function TriagemPage() {
                   type="button"
                   disabled={!selecionadas.length || marcando}
                   onClick={() => void marcar(tipo)}
-                  className="rounded-lg border border-brand/50 bg-brand/10 px-3 py-1.5 text-sm font-medium text-brand-50 hover:bg-brand-hover/20 disabled:opacity-40"
+                  className="rounded-lg border border-brand/50 bg-brand/10 px-3 py-1.5 text-sm font-medium text-brand-texto hover:bg-brand-hover/20 disabled:opacity-40"
                 >
                   {tm(tipo)}
                 </button>

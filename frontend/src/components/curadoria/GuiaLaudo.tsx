@@ -77,7 +77,7 @@ export default function GuiaLaudo({ aberto, onFechar }: { aberto: boolean; onFec
               onClick={() => setPasso(i)}
               aria-current={i === passo ? 'step' : undefined}
               className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                i === passo ? 'bg-brand text-slate-900' : i < passo ? 'bg-brand/20 text-brand-50' : 'bg-white/5 text-slate-400 hover:text-ink'
+                i === passo ? 'bg-brand text-white' : i < passo ? 'bg-brand/20 text-brand-texto' : 'bg-white/5 text-slate-400 hover:text-ink'
               }`}
             >
               {i === 0 ? '★' : i === PASSOS.length - 1 ? '✓' : i}
@@ -90,7 +90,7 @@ export default function GuiaLaudo({ aberto, onFechar }: { aberto: boolean; onFec
             <p className="text-[11px] uppercase tracking-wide text-slate-500">
               {t('passoDe', { atual: passo + 1, total: PASSOS.length })}
             </p>
-            <h3 className="text-lg font-semibold text-brand-50">{t(`passos.${id}.titulo`)}</h3>
+            <h3 className="text-lg font-semibold text-brand-texto">{t(`passos.${id}.titulo`)}</h3>
             <p className="mt-1 text-sm leading-relaxed text-slate-300">{t(`passos.${id}.texto`)}</p>
           </div>
           {fazer.length > 0 && (
