@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 738,
+    "sha": "e29dbf6f2c0203b6de81e88cfac06e05c52566cd",
+    "autor": "Rodada Radix 2026-12-25 06h",
+    "revisor": "Agente revisor separado (PR 738)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Estacao, Pintura e Imagens selecionadas ficam legiveis no claro e no escuro, no visual classico e no novo (medido e visto em fotos). Mas a mudanca saiu do escopo: alterou tambem a tela de login e piorou os campos dela no tema claro.",
+      "arquitetura": "Reaproveita a classe .tela-estacao e os tokens que ja existem; ordem e forca das regras conferidas no navegador. A falha vem de por as cores novas no bloco que .tela-estacao divide com .tela-login (globals.css, linha 415).",
+      "seguranca": "So CSS, uma classe, um teste e documentacao: nenhum acesso, dado, segredo ou anonimizacao envolvido.",
+      "desempenho": "Poucas regras de CSS a mais, sem consulta nem codigo novo em execucao. Tempo de tela nao medido.",
+      "qualidade": "Comentarios explicam o motivo. O PR diz que o resto do Radix nao muda, e isso nao se confirma no login.",
+      "testes": "contraste.spec.ts passa no PR (2 de 2) e falha na base nos dois temas. O medidor le certo os textos e os icones de botao; nao mede texto de exemplo nem valor de campo, e nao olha o login, por isso nao pegou a falha.",
+      "regressoes": "Tema escuro comparado elemento a elemento com a base (classico e novo): nas telas da Estacao so mudaram o cinza ink-4 e o sinal de selecionada. Login no tema claro: o texto de exemplo dos campos cai de contraste 1,5 para 1,0 e some."
+    },
+    "achados": [
+      "MEDIA (motivo da reprovacao): na tela de login, com o tema claro, 'seu.email@exemplo.com' e os pontos da senha somem dentro dos campos (contraste de cerca de 1,5 para 1,0), no classico e no novo. Causa: o bloco '.tela-login, .tela-estacao' de globals.css mudou --color-slate-500 (texto de exemplo do login) de 100 116 139 para 136 150 170, e o campo ali e cinza medio. Correcao sugerida: deixar .tela-login com os valores de antes e por as linhas novas so em .tela-estacao.",
+      "BAIXA: o mesmo bloco passou o login para color-scheme escuro no tema claro. Sai junto com a correcao acima.",
+      "BAIXA: o teste nao mede texto de exemplo (placeholder) nem valor de campo ou lista. Vale um caso do login junto com a correcao.",
+      "BAIXA (ja existia): os campos do login no tema claro sao cinza medio com letra branca, e o link 'Conheca o Radix Imago' e azul-escuro sobre fundo escuro. Pode virar tarefa.",
+      "Nao verificado: 9 das 14 funcoes do painel da Estacao (o clique do ensaio nao as alcancou, nem na base), janelas da Pasta do exame, marcador da curadoria na Estacao, passar o mouse nos botoes, celular e tablet."
+    ],
+    "quando": "2026-12-26T05:09:57+00:00"
+  }
+]
