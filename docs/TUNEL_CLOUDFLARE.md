@@ -147,7 +147,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\tunel-ligar.ps1
 
 1. Traz do GitHub a lista de versões. Se a internet falhar, tenta 4 vezes antes de desistir.
 2. Mostra a versão de agora, a que vai entrar e se ela muda a estrutura do banco, e pergunta. Só `S` publica; qualquer outra resposta cancela.
-3. Confere se a internet alcança os sites de onde a reconstrução baixa programas.
+3. Confere se a internet encontra o endereço dos sites de onde a reconstrução baixa programas.
 4. Copia o banco para `backups\postgres`, com o nome da versão no arquivo. Sem a cópia, não publica. Essa cópia conta entre as 14 mais recentes e sai com o tempo.
 5. Troca o código, reconstrói o site e atualiza o banco.
 6. Anota em `backups\publicacoes.log` a data, a versão de antes, a nova, a cópia e o resultado.
@@ -160,7 +160,7 @@ Se parar até o passo 4, nada mudou: o site continua na versão de antes.
 .\scripts\atualizar.ps1 -Versao producao208
 ```
 
-O código volta; o banco e os dados ficam como estão. As mudanças do banco só acrescentam, por isso a versão de antes funciona com elas. Depois de voltar, rodar o comando sem `-Versao` publica de novo a de número mais alto. Isso também serve para voltar a uma versão anterior a este comando, mas ela traz o `atualizar.ps1` antigo, que publica sem perguntar.
+O código volta; o banco e os dados ficam como estão. As mudanças do banco só acrescentam, por isso a versão de antes deve funcionar com elas. O script pergunta ao próprio banco em que ponto ele está antes de decidir se há o que atualizar. Depois de voltar, rodar o comando sem `-Versao` publica de novo a de número mais alto. Isso também serve para voltar a uma versão anterior a este comando, mas ela traz o `atualizar.ps1` antigo, que publica sem perguntar.
 
 `-SemCopia` publica mesmo que a cópia do banco falhe. Só com orientação: se der errado, não há cópia da hora para restaurar.
 

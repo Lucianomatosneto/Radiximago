@@ -35,9 +35,17 @@ case "$1" in
 esac
 exec "$GIT_DE_VERDADE" "$@"
 """
+# "banco" guarda o ponto do banco; a copia vai para a pasta de copias, como no conteiner
 DOCKER_FALSO = """#!/bin/sh
 echo "docker $*" >> "$ESTADO/chamadas"
-[ "$1" != exec ] || [ ! -e "$ESTADO/copia_falha" ]
+case "$*" in
+  *psql*) [ ! -e "$ESTADO/banco_fora" ] && cat "$ESTADO/banco";;
+  *pg_dump*)
+    [ ! -e "$ESTADO/copia_falha" ] || exit 1
+    [ ! -e "$ESTADO/copia_some" ] || exit 0
+    cd backups/postgres && nome=$(echo "$*" | sed 's/.*--file=\\([^ ]*\\)\\.parcial .*/\\1/') && echo copia > "$nome";;
+  *"alembic upgrade"*) [ ! -e "$ESTADO/alembic_falha" ];;
+esac
 """
 TUNEL_FALSO = """Add-Content "$env:ESTADO/chamadas" "tunel-ligar em $(git rev-parse --abbrev-ref HEAD)"
 if (Test-Path "$env:ESTADO/tunel_falha") { exit 1 }
@@ -66,12 +74,13 @@ class Ensaio:
         shutil.copy(SCRIPT, self.pasta / "scripts")
         (self.pasta / "scripts" / "tunel-ligar.ps1").write_text(TUNEL_FALSO)
         for numero in (99, 100, 101):  # 101 vem depois de 99 pelo numero, e nao pela ordem das letras
-            (self.pasta / "backend" / "alembic" / "versions" / f"m{numero}.py").write_text("")
+            (self.pasta / "backend" / "alembic" / "versions" / f"m{numero}.py").write_text(f'revision = "m{numero}"\ndown_revision = "m{numero - 1}"\n')
             self.git("checkout", "-q", "-b", f"producao{numero}")
             self.git("add", "-A")
             self.git("commit", "-q", "-m", f"versao {numero}")
             self.git("push", "-q", "origin", f"producao{numero}")
         self.git("checkout", "-q", "producao100")
+        (self.estado / "banco").write_text("m100\n")
 
     def git(self, *partes: str, onde: Path | None = None) -> str:
         r = subprocess.run([GIT, *partes], cwd=onde or self.pasta, env=self.ambiente, check=True, capture_output=True, text=True)
@@ -111,10 +120,10 @@ def test_rede_oscilando_publica_a_maior_versao_que_ja_veio(ensaio):
     r = ensaio.rodar()
     assert r.returncode == 0, r.stdout + r.stderr
     assert ensaio.ramo == "producao101"
-    assert "Muda a estrutura do banco: sim (1)" in r.stdout
+    assert "Muda a estrutura do banco: sim" in r.stdout
     assert "atualizar.ps1 -Versao producao100" in r.stdout  # ensina a voltar
     ordem = [c.split(" em ")[0].split(" -f ")[0] for c in ensaio.chamadas if c.startswith("tunel") or "exec" in c]
-    assert [o.split(" sh ")[0] for o in ordem] == ["docker exec radix-backup", "tunel-ligar", "docker compose"]  # copia, site, banco
+    assert [o.split(" radix-backup ")[-1].split(" ")[0] for o in ordem] == ["psql", "sh", "tunel-ligar", "docker"]  # pergunta, copia, site, banco
     copia = next(c for c in ensaio.chamadas if "pg_dump" in c)
     assert "-antes-da-producao101.dump" in copia and "pg_restore --list" in copia
     assert "producao100 -> producao101 | copia: radix-imago-" in ensaio.livro and ensaio.livro.strip().endswith("publicada")
@@ -154,9 +163,52 @@ def test_sem_copia_do_banco_nao_publica(ensaio):
 def test_voltar_para_a_versao_de_antes_nao_mexe_no_banco(ensaio):
     r = ensaio.rodar("-Versao", "producao99")
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "versao ANTERIOR" in r.stdout and ensaio.ramo == "producao99"
+    assert "Muda a estrutura do banco: nao. O banco ja tem mudancas mais novas" in r.stdout and "Ha versao mais nova" in r.stdout
+    assert ensaio.ramo == "producao99"
     assert any("pg_dump" in c for c in ensaio.chamadas) and not any("alembic upgrade" in c for c in ensaio.chamadas)
     assert "producao100 -> producao99" in ensaio.livro
+
+
+def test_docker_ausente_ou_copia_que_nao_apareceu_nao_publica(ensaio, tmp_path):
+    (ensaio.estado / "copia_some").touch()  # o comando diz que deu certo, mas nao ha arquivo
+    r = ensaio.rodar()
+    assert r.returncode == 1 and "Nao consegui copiar o banco" in r.stdout and ensaio.nada_mudou()
+    so_git = tmp_path / "so_git"
+    so_git.mkdir()
+    (so_git / "git").symlink_to(tmp_path / "programas" / "git")
+    for nome in ("sh", "cat"):
+        (so_git / nome).symlink_to(shutil.which(nome))
+    ensaio.ambiente["PATH"] = str(so_git)
+    r = ensaio.rodar()
+    assert r.returncode == 1 and "Nao encontrei o Docker" in r.stdout and ensaio.nada_mudou()
+
+
+def test_banco_fora_para_antes_de_perguntar(ensaio):
+    (ensaio.estado / "banco_fora").touch()
+    r = ensaio.rodar()
+    assert r.returncode == 1 and "Nao consegui falar com o banco" in r.stdout and ensaio.nada_mudou()
+
+
+def test_depois_de_parar_no_meio_vale_o_ponto_do_banco_e_nao_o_numero(ensaio):
+    # a 101 parou na reconstrucao: o git ja esta nela, e o banco ainda na 99
+    (ensaio.estado / "banco").write_text("m99\n")
+    (ensaio.estado / "tunel_falha").touch()
+    assert ensaio.rodar().returncode == 1
+    assert ensaio.ramo == "producao101"
+    (ensaio.estado / "tunel_falha").unlink()
+    r = ensaio.rodar("-Versao", "producao100")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "a ultima tentativa, da producao101, nao terminou" in r.stdout and "Muda a estrutura do banco: sim" in r.stdout
+    assert any("alembic upgrade" in c for c in ensaio.chamadas)
+
+
+def test_repetir_a_mesma_versao_ainda_ensina_a_voltar(ensaio):
+    (ensaio.estado / "alembic_falha").touch()
+    r = ensaio.rodar()
+    assert r.returncode == 1 and "FALHOU ao atualizar o banco" in ensaio.livro and "publicada" not in ensaio.livro
+    (ensaio.estado / "alembic_falha").unlink()
+    r = ensaio.rodar()
+    assert r.returncode == 0 and "Muda a estrutura do banco: sim" in r.stdout and "-Versao producao100" in r.stdout
 
 
 def test_versao_que_nao_existe(ensaio):

@@ -53,8 +53,8 @@ if (-not $ramos) {
     Parar "Falei com o GitHub, mas nao ha nenhuma versao de producao la. Avise para analise.", $nadaMudou
 }
 if ($Versao) {
-    if ($ramos -notcontains $Versao) { Parar "A versao '$Versao' nao existe no GitHub. O nome e como producao208.", $nadaMudou }
-    $maisNova = $Versao
+    $maisNova = $ramos | Where-Object { $_ -eq $Versao } | Select-Object -First 1 # o nome como esta la, e nao como foi digitado
+    if (-not $maisNova) { Parar "A versao '$Versao' nao existe no GitHub. O nome e como producao208.", $nadaMudou }
 } else {
     $maisNova = $ramos | Sort-Object { [int]($_ -replace "producao", "") } | Select-Object -Last 1
 }
@@ -75,19 +75,47 @@ if ($pendencias) {
 }
 
 # 4. Mostra o que vai acontecer e pede confirmacao (RDX-013).
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Parar "Nao encontrei o Docker neste computador.", $nadaMudou }
+$livro = Join-Path "backups" "publicacoes.log"
 $atual = "$(git rev-parse --abbrev-ref HEAD)"
-$numeroAtual = 0
-if ($atual -match "^producao(\d+)$") { $numeroAtual = [int]$Matches[1] }
-$voltando = [int]($maisNova -replace "producao", "") -lt $numeroAtual
-$migracoes = @(git diff --name-only --diff-filter=A HEAD "origin/$maisNova" -- backend/alembic/versions).Count
-Write-Host ""
-Write-Host "Versao de agora:         $atual ($(git log -1 --format=%h HEAD))"
-Write-Host "Versao que vai entrar:   $maisNova ($(git log -1 --format=%h "origin/$maisNova"))" -ForegroundColor Cyan
-if ($voltando) {
-    Write-Host "E uma versao ANTERIOR: o site volta a ser como era nela. O banco e os dados ficam como estao." -ForegroundColor Yellow
-    Write-Host "Depois, para ficar nela, nao rode o atualizar.ps1 sem -Versao: ele publica a de numero mais alto." -ForegroundColor Yellow
+# se a ultima tentativa parou no meio, o git ja esta na versao que NAO terminou de entrar
+$tentativa = ""
+if (Test-Path $livro) {
+    $ultima = "$(Get-Content $livro -Tail 1)"
+    if ($ultima -match "\| (\S+) -> (\S+) \|.*\| FALHOU" -and $Matches[2] -eq $atual) {
+        $tentativa = $atual
+        $atual = $Matches[1]
+    }
 }
-elseif ($migracoes -gt 0) { Write-Host "Muda a estrutura do banco: sim ($migracoes)" }
+
+# Em que ponto esta o banco? Vale o que ele diz, e nao o numero da versao: uma
+# publicacao que parou no meio deixa o codigo novo com o banco antigo.
+#   $conhece: o codigo que vai entrar conhece esse ponto; $falta: tem mudancas depois dele
+$global:LASTEXITCODE = 1 # se o comando nem rodar, nao vale o resultado do anterior
+$ponto = "$(docker exec radix-backup psql -tAc "select version_num from alembic_version")".Trim()
+if ($LASTEXITCODE -ne 0 -or $ponto -notmatch "^\w+$") {
+    if (-not $SemCopia) { Parar "Nao consegui falar com o banco, entao parei.", $nadaMudou, "Confira se o Docker esta aberto e rode de novo. Se repetir, mande um print desta tela." }
+    $ponto = ""
+}
+$conhece = $true
+$falta = $true
+if ($ponto) {
+    git grep -q -E "^revision.*\b$ponto\b" "origin/$maisNova" -- backend/alembic/versions
+    $conhece = $LASTEXITCODE -eq 0
+    git grep -q -E "^down_revision.*\b$ponto\b" "origin/$maisNova" -- backend/alembic/versions
+    $falta = $LASTEXITCODE -eq 0
+}
+
+Write-Host ""
+Write-Host "Versao de agora:         $atual"
+if ($tentativa) { Write-Host "(a ultima tentativa, da $tentativa, nao terminou)" -ForegroundColor Yellow }
+Write-Host "Versao que vai entrar:   $maisNova ($(git log -1 --format=%h "origin/$maisNova"))" -ForegroundColor Cyan
+if ($maisNova -ne ($ramos | Sort-Object { [int]($_ -replace "producao", "") } | Select-Object -Last 1)) {
+    Write-Host "Ha versao mais nova. Para ficar nesta, nao rode depois o atualizar.ps1 sem -Versao." -ForegroundColor Yellow
+}
+if (-not $ponto) { Write-Host "Muda a estrutura do banco: nao consegui conferir" -ForegroundColor Yellow }
+elseif (-not $conhece) { Write-Host "Muda a estrutura do banco: nao. O banco ja tem mudancas mais novas que esta versao, e fica como esta." }
+elseif ($falta) { Write-Host "Muda a estrutura do banco: sim" }
 else { Write-Host "Muda a estrutura do banco: nao" }
 $resposta = Read-Host "Publicar a $maisNova agora? Digite S e Enter (qualquer outra tecla cancela)"
 if ("$resposta".Trim() -notmatch "^(s|sim)$") {
@@ -113,8 +141,10 @@ foreach ($site in $Sites) {
 $copia = "radix-imago-$(Get-Date -Format yyyyMMdd-HHmmss)-antes-da-$maisNova.dump"
 Write-Host ""
 Write-Host "Copiando o banco..." -ForegroundColor Cyan
+$global:LASTEXITCODE = 1
 docker exec radix-backup sh -c "cd /backups/postgres && pg_dump --format=custom --file=$copia.parcial && test -s $copia.parcial && pg_restore --list $copia.parcial > /dev/null && mv $copia.parcial $copia || { rm -f $copia.parcial; exit 1; }"
-if ($LASTEXITCODE -eq 0) {
+$arquivo = Get-Item (Join-Path (Join-Path "backups" "postgres") $copia) -ErrorAction SilentlyContinue
+if ($LASTEXITCODE -eq 0 -and $arquivo -and $arquivo.Length -gt 0) {
     Write-Host "Copia do banco pronta: backups\postgres\$copia" -ForegroundColor Green
 } elseif ($SemCopia) {
     $copia = "SEM COPIA"
@@ -125,10 +155,10 @@ if ($LASTEXITCODE -eq 0) {
 
 # O livro das publicacoes: o que entrou, quando, e com que copia do banco.
 function Anotar([string]$Resultado) {
-    Add-Content -Path (Join-Path "backups" "publicacoes.log") -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') | $atual -> $maisNova | copia: $copia | $Resultado"
+    Add-Content -Path $livro -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') | $atual -> $maisNova | copia: $copia | $Resultado"
 }
 function EnsinarAVoltar {
-    if ($numeroAtual -gt 0 -and $atual -ne $maisNova) {
+    if ($ramos -contains $atual -and $atual -ne $maisNova) {
         Write-Host "Para voltar a versao de antes:  .\scripts\atualizar.ps1 -Versao $atual"
     }
 }
@@ -161,11 +191,12 @@ if ($LASTEXITCODE -ne 0) {
 #    (ex.: login 503 "column users.plano does not exist"). As migracoes do Radix
 #    sao ADITIVAS (so acrescentam) e seguras; roda-se com os MESMOS arquivos
 #    compose do tunel para acertar o conteiner. Se falhar, o script PARA e avisa.
-#    Voltando a uma versao anterior nao roda: ela nao conhece as mudancas mais novas
-#    do banco, e funciona com elas, porque so acrescentam.
-if (-not $voltando) {
+#    Se o banco ja esta mais novo que o codigo (volta a uma versao de antes), nao
+#    roda: a versao nao conhece essas mudancas, e funciona com elas, que so acrescentam.
+if ($conhece) {
     Write-Host ""
     Write-Host "Atualizando a estrutura do banco (migracoes)..." -ForegroundColor Cyan
+    $global:LASTEXITCODE = 1
     docker compose -f docker-compose.yml -f docker-compose.tunel.yml exec -T radix-api alembic upgrade head
     if ($LASTEXITCODE -ne 0) {
         Anotar "FALHOU ao atualizar o banco"
