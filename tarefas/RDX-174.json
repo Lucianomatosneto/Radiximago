@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Em 10% a imagem por baixo continua nitida, com a mesma opacidade durante e depois, nos tres planos; medido no motor real",
@@ -53,6 +53,11 @@
       "quando": "2026-12-27T17:24:23+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "em_testes: corrigido"
+    },
+    {
+      "quando": "2026-12-27T17:24:25+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "em_revisao: nova revisao pedida"
     }
   ]
 }
