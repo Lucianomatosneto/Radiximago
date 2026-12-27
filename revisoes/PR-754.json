@@ -43,5 +43,28 @@
       "H no meio de um traco, fora dos quadros, esconde o traco ate soltar."
     ],
     "quando": "2026-12-27T17:36:12+00:00"
+  },
+  {
+    "pr": 754,
+    "sha": "7169f3a66f0b0941746b78476663225bb1243c3d",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "10% iguais antes e depois da secao nos tres planos, H, 0% e 100%, medidos no motor real em 68ea0731; o commit novo so corrige a corrida do desenho recusado.",
+      "arquitetura": "Um grupo por estrutura, em ordem fixa; a restauracao virou um efeito proprio com as mesmas funcoes.",
+      "seguranca": "A chave nova guarda so um numero de 0 a 100; nada muda em permissao, rota ou dado salvo.",
+      "desempenho": "Sem pedido novo ao servidor; tempo nao medido.",
+      "qualidade": "A explicacao da corrida procede e o trecho e anterior ao PR.",
+      "testes": "30 de 30 sob carga no HEAD e 4 de 30 falhas em 68ea0731; 242 de tela e tsc; bancada e servidor em 68ea0731.",
+      "regressoes": "Sem reenvio duplicado, laco de recusa ou estrutura errada, por leitura; sobrepostas em 45% e 100% repetidas em 68ea0731."
+    },
+    "achados": [
+      "restaurando pode ficar preenchido numa janela minima se a escolha mudar para estrutura ja pintada no corte.",
+      "Onde as estruturas so tem secao, a ordem e pelo nome.",
+      "H no meio de um traco, fora dos quadros, esconde o traco ate soltar.",
+      "Pagina aberta antes de publicar precisa ser recarregada."
+    ],
+    "quando": "2026-12-27T18:13:51+00:00"
   }
 ]
