@@ -1,0 +1,37 @@
+{
+  "id": "RDX-182",
+  "titulo": "Dente rapido: conferencia final do pacote e como reverter",
+  "descricao": "Parte 3 e 'O que entregar no final'. A conferencia no Dente 11 da ficha 2494 depende do teste do Luciano, porque a rodada nao acessa a producao. Pedido do Luciano de 27/12/2026 (teste dele na v209); texto completo no Projeto: claude/pedidos/PEDIDO_dente_3d_rapido_2026-12-27.md. O pacote tem de poder ser revertido por inteiro e nao mexe em pintura ja salva.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-173",
+    "RDX-174",
+    "RDX-175",
+    "RDX-176",
+    "RDX-177",
+    "RDX-178",
+    "RDX-179",
+    "RDX-180",
+    "RDX-181"
+  ],
+  "criterios": [
+    "Resultado de cada item da Parte 3; imagens de antes e depois em exame sintetico; passo a passo; como reverter; o que nao foi possivel"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-27T15:53:12+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
