@@ -1,0 +1,27 @@
+{
+  "id": "RDX-184",
+  "titulo": "Tomografia com cortes enviados por pessoas diferentes: conferir o que cada acao alcanca",
+  "descricao": "Achado da revisao do PR 759, comportamento anterior a ele. As acoes sobre o exame inteiro nas telas de envio usam a serie toda. Rever com a mesma regra adotada no PR 759 (cortes da propria pessoa) e conferir tambem quem assume um rascunho de sugestao. Improvavel enquanto so uma pessoa usa o sistema; resolver antes de entrar outro usuario. Raciocinio no registro de revisao.",
+  "prioridade": "P2",
+  "categoria": "permissoes",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Cada acao sobre o exame alcanca so os cortes que a pessoa pode mudar; testes com serie de donos diferentes"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-27T21:55:58+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
