@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Momento feito em outra escala sai marcado; as series geradas citadas respondem a situacao da escala; testes que falham sem a correcao"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 752,
-  "evidencias": [],
+  "evidencias": [
+    "PR 752: momento de outra escala marcado e series respondendo, com testes que falham sem a correcao"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-27T16:19:40+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "em_revisao: revisao aprovada em 0e30de88"
+    },
+    {
+      "quando": "2026-12-27T16:19:42+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "concluida: integrado; falta publicar"
     }
   ]
 }
