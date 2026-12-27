@@ -270,6 +270,8 @@ function PintorSegmentacaoImpl({
   /** a lista do exame chegou: sem ela, "+ Criar" nao sabe se a estrutura ja existe (RDX-156) */
   const [conhecido, setConhecido] = useComum(comum, 'conhecido', false)
   const [recarga, setRecarga] = useState(0)
+  /** RDX-067: o servidor recusou a lista (403, 429...). Insistir sozinho nao resolve: a pessoa decide quando */
+  const [recusada, setRecusada] = useState<string | null>(null)
   const [ativoId, setAtivoId] = useState<number | null>(sessaoVista?.ativoId ?? null)
   const comEscala = useMarcaDeEscala()
   const areas = useAreasDePintura(curationId) // RDX-060
@@ -396,6 +398,9 @@ function PintorSegmentacaoImpl({
   }
   useEffect(() => pintorAberto(), []) // RDX-065: os cortes da tomografia cedem a internet
   useEffect(() => { if (erro) erroRef.current?.scrollIntoView?.({ block: 'nearest' }) }, [erro])
+  const tirarAvisoDaRecusa = () => setAviso((atual) => (atual === t('pendente.recusada') ? '' : atual))
+  const recusadaRef = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (recusada) recusadaRef.current?.scrollIntoView?.({ block: 'nearest' }) }, [recusada])
   const [, redesenhar] = useReducer((n: number) => n + 1, 0)
   useEffect(() => ouvirPintura(redesenhar), [])
   useEffect(() => ouvirMudouNoServidor(() => {
@@ -810,11 +815,16 @@ function PintorSegmentacaoImpl({
       for (let falhou = false; ; falhou = true) {
         try {
           await (comum ? comum.emFila(() => (cancelado ? Promise.resolve() : carregar())) : carregar())
-          if (falhou && !cancelado) setErro('')
+          if (cancelado) return
+          if (falhou) setErro('')
+          setRecusada(null)
+          tirarAvisoDaRecusa()
           return
         } catch (e) {
           const status = (e as { status?: number }).status
           if (cancelado || (status !== undefined && status < 500)) throw e
+          setRecusada(null) // agora e falha passageira: insiste sozinho
+          tirarAvisoDaRecusa()
           setErro((e as Error).message)
           await new Promise((ok) => setTimeout(ok, ESPERA_PARA_INSISTIR_MS))
           if (cancelado) return
@@ -822,7 +832,11 @@ function PintorSegmentacaoImpl({
       }
     }
     carregarInsistindo()
-      .catch((e: Error) => !cancelado && setErro(e.message))
+      .catch((e: Error) => {
+        if (cancelado) return
+        setErro('') // o aviso de uma tentativa anterior
+        setRecusada(e.message)
+      })
       .finally(() => !cancelado && setCarregando(false))
     return () => {
       cancelado = true
@@ -1002,6 +1016,7 @@ function PintorSegmentacaoImpl({
 
   /** com pergunta aberta ou a lista a caminho, pintar perderia uma das versoes */
   function podePintar(id: number | null): id is number {
+    if (recusada !== null) { setAviso(t('pendente.recusada')); return false }
     if (mudandoInteira) { setAviso(esperaInteira); return false }
     // com a conta das sementes em andamento, o traco seria perdido quando ela termina
     if (nasceNoTraco) {
@@ -1415,6 +1430,7 @@ function PintorSegmentacaoImpl({
     // N2-05 (22/12/2026): se NENHUMA estrutura está ativa, avisar em vez de
     // sair em silêncio (antes o clique em "Propagar" não dava retorno nenhum).
     if (ativoId === null || !ativo) { setAviso(t('propagar.faltaEstrutura')); return }
+    if (recusada !== null) { setAviso(t('pendente.recusada')); return } // a lista antiga pode nao ter os cortes vizinhos
     if (mudandoInteira) { setAviso(esperaInteira); return }
     // guardas de contexto (fora de uma TC): sem aviso, pois o botão nem aparece
     if (corteNum === undefined || !planoTc || !urlImagem || !w || !cinza.current) return
@@ -2109,7 +2125,7 @@ function PintorSegmentacaoImpl({
             {estadoDosTracos === 'erro' && <button type="button" onClick={() => void tentarDeNovo(true)} className="underline">{t('pendente.tentar')}</button>}
           </div>
         )}
-        {!ativo && !carregando && !criando && src && noComando && !medindo && (
+        {!ativo && !carregando && recusada === null && !criando && src && noComando && !medindo && (
           <p className={`pointer-events-none absolute inset-x-0 ${lugarDoAviso} mx-auto w-fit rounded-full bg-black/70 px-3 py-1 text-xs text-white`}>
             {t((quadro ? gruposTc : segs).length > 0 ? 'escolhaParaPintar' : 'crieParaPintar')}
           </p>
@@ -2185,7 +2201,7 @@ function PintorSegmentacaoImpl({
           <button
             type="button"
             onClick={() => criar()}
-            disabled={criando || carregando || !tam || !conhecido || mudandoInteira}
+            disabled={criando || carregando || !tam || !conhecido || recusada !== null || mudandoInteira}
             className="w-full rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
           >
             {jaExiste ? t('continuar', { nome: jaExiste.nome }) : `+ ${t('criar', { nome: nomeParaCriar() })}`}
@@ -2559,7 +2575,7 @@ function PintorSegmentacaoImpl({
           {carregando ? (
             <p className="text-slate-500">{t('carregando')}</p>
           ) : listadas.length === 0 ? (
-            <p className="text-slate-500">{t('nenhuma')}</p>
+            <p className="text-slate-500">{t(recusada === null ? 'nenhuma' : 'naoCarregou')}</p>
           ) : (
             <ul className="space-y-1">
               {listadas.map((s, i) => renomeando?.qual === s.id ? (
@@ -2642,6 +2658,16 @@ function PintorSegmentacaoImpl({
             </div>
           </div>
         ))}
+        {recusada !== null && (
+          <div ref={recusadaRef} role="alert" className="space-y-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-2 py-1.5 text-red-700 dark:text-red-200">
+            <p>{recusada}</p>
+            <p>{t('pendente.recusada')}</p>
+            {/* nos quadros, os outros dois pediram a mesma lista e tambem podem ter sido recusados */}
+            <button type="button" onClick={() => (quadro ? conferirExameDeNovo() : recarregar())} disabled={carregando} className="rounded border border-red-500/60 px-2 py-0.5 font-semibold hover:bg-red-500/20 disabled:opacity-50">
+              {t(carregando ? 'carregando' : 'pendente.tentar')}
+            </button>
+          </div>
+        )}
         {erro && (
           <p ref={erroRef} role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-2 py-1 text-red-700 dark:text-red-200">
             {erro}

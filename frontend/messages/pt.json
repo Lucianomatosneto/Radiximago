@@ -2890,6 +2890,7 @@
       "manter": "Manter",
       "semSessao": "Não foi possível confirmar o seu acesso. Verifique a conexão; a pintura abre sozinha quando ele voltar.",
       "escolha": "Responda primeiro qual versão da pintura vale.",
+      "recusada": "A lista de estruturas não chegou, e por isso a pintura está parada. Use “Tentar de novo”.",
       "falhou": "{n, plural, one {Uma pintura não foi salva.} other {# pinturas não foram salvas.}}",
       "tentar": "Tentar de novo",
       "usar": "Usar a pintura guardada",
@@ -3136,7 +3137,7 @@
     "carregandoLista": "Carregando as estruturas deste exame…",
     "continuar": "Continuar \"{nome}\"",
     "jaExiste": "\"{nome}\" já existe neste exame{total, plural, =0 {, ainda sem pintura} one {, pintada em 1 corte} other {, pintada em # cortes}}. O que você pintar entra nela.",
-    "naoCarregou": "As estruturas deste exame não carregaram. Feche e abra a pintura de novo antes de criar.",
+    "naoCarregou": "As estruturas deste exame não carregaram. Use “Tentar de novo” antes de criar.",
     "apagarCorte": "Apagar só deste corte",
     "confirmarApagarCorte": "Apagar do corte?",
     "inteira": {

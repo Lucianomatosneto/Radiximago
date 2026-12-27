@@ -41,8 +41,11 @@ test('criar com nome livre, trocar o nome e continuar pintando em outro plano', 
   await foto(page, 'rdx-086-trocando')
   await page.keyboard.press('Enter')
   await expect(page.getByText('Pintando: Raiz mesial').first()).toBeVisible()
-  await pintar('sagital')
-  await expect.poll(() => guardadas.map((s) => `${s.plano} ${s.nome}`)).toEqual(['axial Raiz mesial', 'sagital Raiz mesial'])
+  // depois da troca o exame e relido, e ninguem pinta ate a lista chegar: em maquina lenta o 1o clique cai nesse intervalo
+  await expect(async () => {
+    await pintar('sagital')
+    await expect.poll(() => guardadas.map((s) => `${s.plano} ${s.nome}`), { timeout: 5_000 }).toEqual(['axial Raiz mesial', 'sagital Raiz mesial'])
+  }).toPass({ timeout: 60_000 })
   await foto(page, 'rdx-086-depois')
 })
 

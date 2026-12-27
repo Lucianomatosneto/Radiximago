@@ -2890,6 +2890,7 @@
       "manter": "Mantener",
       "semSessao": "No fue posible confirmar su acceso. Verifique la conexión; la pintura se abre sola cuando vuelva.",
       "escolha": "Primero elija qué versión de la pintura vale.",
+      "recusada": "La lista de estructuras no llegó, por eso la pintura está detenida. Use “Intentar de nuevo”.",
       "falhou": "{n, plural, one {Una pintura no se guardó.} other {# pinturas no se guardaron.}}",
       "tentar": "Intentar de nuevo",
       "usar": "Usar la pintura conservada",
@@ -3136,7 +3137,7 @@
     "carregandoLista": "Cargando las estructuras de este examen…",
     "continuar": "Continuar \"{nome}\"",
     "jaExiste": "\"{nome}\" ya existe en este examen{total, plural, =0 {, todavía sin pintura} one {, pintada en 1 corte} other {, pintada en # cortes}}. Lo que pinte se suma a ella.",
-    "naoCarregou": "Las estructuras de este examen no se cargaron. Cierre la pintura y ábrala de nuevo antes de crear.",
+    "naoCarregou": "Las estructuras de este examen no se cargaron. Use “Intentar de nuevo” antes de crear.",
     "apagarCorte": "Borrar solo de este corte",
     "confirmarApagarCorte": "¿Borrar del corte?",
     "inteira": {
