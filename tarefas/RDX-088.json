@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "um desfazer traz so as medidas prontas, com teste"
@@ -22,6 +22,11 @@
       "quando": "2026-12-23T16:55:03+00:00",
       "quem": "Rodada Workstation 2026-12-23 04h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-27T11:43:06+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "planejada: clara e com criterio"
     }
   ]
 }
