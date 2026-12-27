@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 757,
+    "sha": "e6d96bcef0b37d89530eba14ad6c145342d86c5a",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "estrutura_3d conta so fatias com tinta, a mesma regra de agruparPorEstrutura; conferido nas duas areas.",
+      "arquitetura": "Usa as fatias ja lidas; formato de cortes_pintados nao muda.",
+      "seguranca": "Login, plano, _pode_ver e filtro da camada pessoal nao foram tocados.",
+      "desempenho": "Um any() por mascara ja em memoria (por leitura, nao medido).",
+      "qualidade": "Tres linhas claras; estrutura toda vazia responde 422 antes da contagem.",
+      "testes": "O teste novo falha com o arquivo de redesign-ui e passa com a correcao; 45 passaram.",
+      "regressoes": "cortes_pintados so e lido em Estrutura3d.tsx; volume e lacunas usam as mesmas fatias."
+    },
+    "achados": [
+      "Area pessoal sem teste permanente (conferida com teste temporario).",
+      "Hipotese: EstruturasNo3d so rele a lista quando muda a ficha; diferenca passageira ja existente."
+    ],
+    "quando": "2026-12-27T20:30:33+00:00"
+  }
+]
