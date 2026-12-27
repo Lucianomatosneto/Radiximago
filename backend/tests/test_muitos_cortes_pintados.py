@@ -6,6 +6,8 @@ corte aberto: ela nao pode redesenhar cada mascara. Dados inventados.
 
 import base64
 import io
+import json
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -137,3 +139,14 @@ def test_um_pedido_continua_com_o_tamanho_de_antes(client, exame):  # noqa: F811
     r = client.post(f"/segmentacoes-pessoais/ficha/{ficha.id}/lote", json=_lote(range(MAX_CORTES_POR_LOTE + 1)), headers=h)
     assert MAX_CORTES_POR_LOTE == 400 and r.status_code == 422
 
+
+def test_o_exemplo_que_o_navegador_confere_e_o_que_o_servidor_manda():
+    """O mesmo arquivo e aberto pela Estacao em estacao-real/muitos-cortes.spec.ts."""
+    exemplo = json.loads((Path(__file__).parent / "dados" / "mascara_para_exibir.json").read_text(encoding="utf-8"))
+    pontos = np.zeros((120, 120), dtype=bool)
+    pontos[20:60, 30:35] = pontos[55:60, 30:50] = True
+    assert pontos.sum() == exemplo["pontos"]
+    agora = mascara_para_exibir(mascara_de_pontos(pontos))
+    assert (_rgba(agora) == _rgba(exemplo["mascara"])).all()
+    # o cabecalho e a transparencia, byte a byte; a compactacao pode mudar com a versao da zlib
+    assert base64.b64decode(agora.split(",")[1])[:47] == base64.b64decode(exemplo["mascara"].split(",")[1])[:47]
