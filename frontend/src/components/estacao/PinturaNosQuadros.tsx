@@ -46,9 +46,10 @@ interface DoQuadro {
   refId: number
   podePublicar: boolean
   podeVolumetria: boolean
+  aoCalibrar?: () => void
 }
 
-function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, aoAtivar, painel, comum, sementes3d, temTeclado, curationId, refId, podePublicar, podeVolumetria }: DoQuadro) {
+function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, aoAtivar, painel, comum, sementes3d, temTeclado, curationId, refId, podePublicar, podeVolumetria, aoCalibrar }: DoQuadro) {
   const t = useTranslations('Segmentacao')
   const camada = useRef<HTMLDivElement>(null)
   const ocupado = useRef(false)
@@ -114,6 +115,7 @@ function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, a
           pessoal
           podePublicar={podePublicar}
           podeVolumetria={podeVolumetria}
+          aoCalibrar={aoCalibrar}
           mostrarReslice={podeVolumetria}
           medindo={!pincel}
           aoEscolherFerramenta={aoPegarPincel}
@@ -128,7 +130,7 @@ function CamadaDoQuadro({ plano, elemento, cena, corte, pincel, aoPegarPincel, a
   )
 }
 
-export default function PinturaNosQuadros({ ligada, serie, refId, curationId, elementos, visiveis, cortes, ativo, cena, espesso, pincel, aoPegarPincel, aoAtivar, temTeclado, podePublicar, podeVolumetria, telaSeparada }: {
+export default function PinturaNosQuadros({ ligada, serie, refId, curationId, elementos, visiveis, cortes, ativo, cena, espesso, pincel, aoPegarPincel, aoAtivar, temTeclado, podePublicar, podeVolumetria, aoCalibrar, telaSeparada }: {
   /** false guarda a ferramenta e a estrutura escolhida, sem desenhar nada */
   ligada: boolean
   serie: string | null
@@ -148,6 +150,7 @@ export default function PinturaNosQuadros({ ligada, serie, refId, curationId, el
   temTeclado: () => boolean
   podePublicar: boolean
   podeVolumetria: boolean
+  aoCalibrar?: () => void
   /** a tela propria da Pintura, para quando nao da para pintar nos quadros */
   telaSeparada: ReactNode
 }) {
@@ -194,7 +197,7 @@ export default function PinturaNosQuadros({ ligada, serie, refId, curationId, el
         return elemento && (
           <CamadaDoQuadro key={p} plano={p} elemento={elemento} cena={cena} corte={cortes[p]} pincel={pincel} aoPegarPincel={aoPegarPincel} aoAtivar={aoAtivar}
             painel={p === noComando ? painel : null} comum={comum} sementes3d={podeVolumetria ? sementes3d : undefined} temTeclado={temTeclado}
-            curationId={curationId} refId={refId} podePublicar={podePublicar} podeVolumetria={podeVolumetria} />
+            curationId={curationId} refId={refId} podePublicar={podePublicar} podeVolumetria={podeVolumetria} aoCalibrar={aoCalibrar} />
         )
       })}
     </div>

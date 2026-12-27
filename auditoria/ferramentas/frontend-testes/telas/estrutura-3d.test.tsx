@@ -7,14 +7,14 @@
 // conferida num Chrome com um "dente" sintetico). Aqui: o pedido ao servidor
 // (nome e preenchimento), os dados na tela, vistas, suavizar, opacidade,
 // atualizar depois de refinar, baixar STL e foto, erro e fechar (Esc).
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Estrutura3d from '../../../../frontend/src/components/segmentacao/Estrutura3d'
 import { montarTela, servidorFalso } from './apoio/montar'
 
 const cena = vi.hoisted(() => ({
-  mostrar: vi.fn(() => ({ triangulos: 1234 })),
+  mostrar: vi.fn(() => ({ triangulos: 1234, tamanhoMm: [20.04, 24, 79.5] })),
   opacidade: vi.fn(),
   vista: vi.fn(),
   redimensionar: vi.fn(),
@@ -104,13 +104,65 @@ describe('estrutura em 3D', () => {
     await waitFor(() => expect(baixados[1]?.download).toBe('radix-imago-ficha-1-dente-36-3d.png'))
   })
 
-  it.each([[false, ' (não calibrado)', '-nao-calibrado'], [true, '', ''], [null, '', '']])('N1-04: calibrado=%s no volume e no nome do STL', async (calibrado, marca, noArquivo) => {
+  it.each([[true], [null]])('N1-04: calibrado=%s: sem a marca, e o STL baixa direto, dizendo o nome', async (calibrado) => {
     const usuario = userEvent.setup()
     await abrir({ corpo: { ...DADOS, calibrado } })
     await screen.findByText('Superfície com 1234 triângulos')
-    expect(screen.getByText(/mm³/).textContent).toBe(`Volume aproximado: 1.032,9 mm³${marca}`)
+    expect(screen.getByText(/mm³/).textContent).toBe('Volume aproximado: 1.032,9 mm³')
+    expect(screen.getByText('Cabe numa caixa de 20,0 × 24,0 × 79,5 mm')).toBeTruthy()
     await usuario.click(screen.getByRole('button', { name: 'Baixar modelo 3D (STL)' }))
-    expect(baixados[0].download).toBe(`radix-imago-ficha-1-dente-36-3d${noArquivo}.stl`)
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(baixados[0].download).toBe('radix-imago-ficha-1-dente-36-3d.stl')
+    expect(screen.getByRole('status').textContent).toBe('STL baixado: radix-imago-ficha-1-dente-36-3d.stl')
+  })
+
+  describe('exame não calibrado (RDX-173)', () => {
+    async function pedirStl(aoCalibrar?: () => void) {
+      const usuario = userEvent.setup()
+      servidorFalso({ 'GET /segmentacoes/ficha/1/estrutura3d?*': { corpo: { ...DADOS, espacamento_mm: [1, 1, 1], calibrado: false } } })
+      const onFechar = vi.fn()
+      montarTela(<Estrutura3d curationId={1} nome="Dente 36" onFechar={onFechar} aoCalibrar={aoCalibrar} />)
+      await screen.findByText('Superfície com 1234 triângulos')
+      expect(screen.getByText(/mm³/).textContent).toBe('Volume aproximado: 1.032,9 mm³ (não calibrado)')
+      await usuario.click(screen.getByRole('button', { name: 'Baixar modelo 3D (STL)' }))
+      return { usuario, onFechar, aviso: screen.getByRole('alertdialog', { name: 'Exame não calibrado: confira o tamanho' }) }
+    }
+
+    it('avisa o tamanho antes de baixar; "Baixar assim mesmo" baixa com a marca no nome', async () => {
+      const { usuario, aviso } = await pedirStl()
+      expect(baixados).toEqual([])
+      expect(document.activeElement).toBe(aviso)
+      expect(aviso.textContent).toContain('Cabe numa caixa de 20,0 × 24,0 × 79,5 mm (não calibrado)')
+      expect(aviso.textContent).toContain('voxel de 1,00 × 1,00 × 1,00 mm')
+      // quem nao pode calibrar aqui fica sabendo como resolver
+      expect(aviso.textContent).toContain('um curador calibra as medidas na Estação de trabalho')
+      expect(within(aviso).queryByRole('button', { name: 'Calibrar antes' })).toBeNull()
+      await usuario.click(within(aviso).getByRole('button', { name: 'Baixar assim mesmo' }))
+      expect(baixados[0].download).toBe('radix-imago-ficha-1-dente-36-3d-nao-calibrado.stl')
+      expect(screen.queryByRole('alertdialog')).toBeNull()
+      expect(screen.getByRole('status').textContent).toBe('STL baixado: radix-imago-ficha-1-dente-36-3d-nao-calibrado.stl')
+    })
+
+    it('Cancelar e Esc fecham só o aviso, sem baixar', async () => {
+      const { usuario, onFechar, aviso } = await pedirStl()
+      await usuario.click(within(aviso).getByRole('button', { name: 'Cancelar' }))
+      expect(screen.queryByRole('alertdialog')).toBeNull()
+      await usuario.click(screen.getByRole('button', { name: 'Baixar modelo 3D (STL)' }))
+      await usuario.keyboard('{Escape}')
+      expect(screen.queryByRole('alertdialog')).toBeNull()
+      expect(onFechar).not.toHaveBeenCalled()
+      expect(baixados).toEqual([])
+    })
+
+    it('"Calibrar antes" fecha o 3D e leva à calibração', async () => {
+      const aoCalibrar = vi.fn()
+      const { usuario, onFechar, aviso } = await pedirStl(aoCalibrar)
+      expect(aviso.textContent).not.toContain('um curador calibra')
+      await usuario.click(within(aviso).getByRole('button', { name: 'Calibrar antes' }))
+      expect(onFechar).toHaveBeenCalledTimes(1)
+      expect(aoCalibrar).toHaveBeenCalledTimes(1)
+      expect(baixados).toEqual([])
+    })
   })
 
   it('sem STL (nada desenhado) nao baixa nada', async () => {

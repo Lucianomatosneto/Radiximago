@@ -3012,6 +3012,16 @@
       "baixarStl": "Descargar modelo 3D (STL)",
       "foto": "Foto del 3D (PNG)",
       "stlDica": "El STL queda en milímetros, en la misma posición de la tomografía original: se abre en programas de 3D y de impresión 3D.",
+      "tamanho": "Cabe en una caja de {x} × {y} × {z} mm",
+      "stlBaixado": "STL descargado: {arquivo}",
+      "semEscala": {
+        "titulo": "Examen sin calibrar: revise el tamaño",
+        "texto": "La escala de este examen no fue confirmada (vóxel de {voxel} mm). El STL sale con el tamaño de arriba, que puede no ser el real.",
+        "comoCalibrar": "Para corregirlo, un curador calibra las medidas en la Estación de trabajo, en Medidas, Calibrar medidas.",
+        "calibrar": "Calibrar antes",
+        "baixar": "Descargar de todos modos",
+        "cancelar": "Cancelar"
+      },
       "educacional": "Uso educativo: la reconstrucción no está validada para planificación quirúrgica ni decisión clínica.",
       "estruturasTc": "Estructuras de esta tomografía",
       "estruturasTcDica": "Pinte la misma estructura en varios cortes (con el mismo nombre) para verla en 3D. No hace falta pintar todos: los cortes axiales del medio se rellenan en el 3D.",

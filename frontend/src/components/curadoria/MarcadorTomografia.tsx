@@ -65,6 +65,7 @@ export default function MarcadorTomografia({
   pessoal = false,
   podePublicar = false,
   podeVolumetria = true,
+  aoCalibrar,
   posicaoInicial,
   aoMudarPosicao,
 }: {
@@ -85,6 +86,7 @@ export default function MarcadorTomografia({
   podePublicar?: boolean
   /** volumetria/3D (plano Workstation) */
   podeVolumetria?: boolean
+  aoCalibrar?: () => void
   /** RDX-031: onde a outra tela estava. So vale para a mesma serie do exame */
   posicaoInicial?: PosicaoNoExame | null
   aoMudarPosicao?: (p: PosicaoNoExame) => void
@@ -598,6 +600,7 @@ export default function MarcadorTomografia({
               pessoal={pessoal}
               podePublicar={podePublicar}
               podeVolumetria={podeVolumetria}
+              aoCalibrar={aoCalibrar}
               mostrarReslice={pessoal}
               filtroImagem={filtro}
               fundoBrilho={brilho}

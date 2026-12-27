@@ -3012,6 +3012,16 @@
       "baixarStl": "Télécharger le modèle 3D (STL)",
       "foto": "Photo de la 3D (PNG)",
       "stlDica": "Le STL est en millimètres, dans la même position que la tomodensitométrie d’origine : il s’ouvre dans les logiciels de 3D et d’impression 3D.",
+      "tamanho": "Tient dans une boîte de {x} × {y} × {z} mm",
+      "stlBaixado": "STL téléchargé : {arquivo}",
+      "semEscala": {
+        "titulo": "Examen non étalonné : vérifiez la taille",
+        "texto": "L’échelle de cet examen n’a pas été confirmée (voxel de {voxel} mm). Le STL est enregistré avec la taille ci-dessus, qui peut ne pas être la vraie.",
+        "comoCalibrar": "Pour la corriger, un curateur calibre les mesures dans la Station de travail, sous Mesures, Calibrer les mesures.",
+        "calibrar": "Calibrer d’abord",
+        "baixar": "Télécharger quand même",
+        "cancelar": "Annuler"
+      },
       "educacional": "Usage éducatif : la reconstruction n’est pas validée pour la planification chirurgicale ni la décision clinique.",
       "estruturasTc": "Structures de cette tomodensitométrie",
       "estruturasTcDica": "Peignez la même structure sur plusieurs coupes (avec le même nom) pour la voir en 3D. Inutile de tout peindre : les coupes axiales du milieu sont remplies dans la 3D.",
