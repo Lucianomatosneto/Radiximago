@@ -51,6 +51,8 @@ test('RDX-170: na lista, o nome aparece inteiro ao lado dos botões', async ({ p
   const nomes = ['Dente 45', 'Canal mandibular direito', 'Raiz mesiovestibular do primeiro molar superior esquerdo']
   for (const nome of nomes) guardadas.push({ ...ESTRUTURA, id: guardadas.length + 1, nome } as Guardada)
   await page.getByRole('button', { name: 'Segmentar' }).first().click()
+  // em tela cheia, a janela nao aceita mudar de tamanho
+  await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : undefined))
   for (const [width, height] of [[1278, 987], [1278, 808], [1920, 1080]]) {
     await page.setViewportSize({ width, height })
     for (const nome of nomes) {
