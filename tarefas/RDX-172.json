@@ -1,0 +1,27 @@
+{
+  "id": "RDX-172",
+  "titulo": "Pintura: clique durante a releitura do exame e ignorado sem aviso",
+  "descricao": "Achado do PR 751, anterior a ele. Depois de trocar o nome, apagar ou recuperar uma estrutura, o exame e relido e ninguem pinta ate a lista chegar (podePintar, travado ou carregando). Um traco nesse intervalo some sem aviso. Reproduzido na bancada com o processador freado 12 vezes.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "traco tentado durante a releitura mostra o motivo sobre a imagem, e o aviso sai quando a lista chega; teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-27T15:26:25+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
