@@ -142,3 +142,30 @@ def test_aviso_publico_nao_conta_onde_a_producao_roda():
     github = GitHubFalso()
     conferir_e_agir(site(erro_http(530)), github)
     assert not any(p in github.feito[0][2]["body"].lower() for p in ("notebook", "docker", "http"))
+
+
+# --- banco ou imagens parados, com as telas no ar (RDX-076) -------------------
+
+def site_por_endereco(**respostas):
+    def abrir(pedido, timeout):
+        r = respostas["geral" if pedido.full_url.endswith("/health/geral") else "resto"]
+        if r is not None:
+            raise r
+        return Resposta()
+    return abrir
+
+
+def test_banco_parado_com_a_tela_no_ar_gera_aviso_e_a_volta_fecha():
+    github = GitHubFalso()
+    vigiar = lambda geral: vigia.agir(vigia.situacao(vigia.SITIOS, site_por_endereco(geral=geral, resto=None), lambda s: None), github)  # noqa: E731
+    vigiar(erro_http(503))
+    corpo = github.feito[0][2]["body"]
+    assert "banco e imagens: fora do ar" in corpo and "servidor: no ar" in corpo
+    assert "fechado" in vigiar(None)
+
+
+@pytest.mark.parametrize("resto", [None, erro_http(530)])
+def test_versao_publicada_sem_a_saude_geral_nao_gera_aviso_nem_segura_o_que_esta_aberto(resto):
+    resultado = vigia.situacao(vigia.SITIOS, site_por_endereco(geral=erro_http(404), resto=resto), lambda s: None)
+    assert set(resultado) == {"tela de entrada", "servidor"}
+    assert {estado for estado, _ in resultado.values()} == {vigia.NO_AR if resto is None else vigia.FORA}

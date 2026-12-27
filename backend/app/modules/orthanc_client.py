@@ -38,6 +38,11 @@ def listar_instancias() -> list[str]:
     return resposta.json()
 
 
+def conferir_no_ar() -> None:
+    """Leve: so pergunta se o servidor de imagens responde. Erro se nao."""
+    _client.get(f"{settings.ORTHANC_URL}/system", timeout=5.0).raise_for_status()
+
+
 def obter_estatisticas() -> dict:
     """
     Numeros gerais do Orthanc (GET /statistics): tamanho ocupado em disco

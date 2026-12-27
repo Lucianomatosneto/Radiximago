@@ -4,7 +4,7 @@ import logging
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from slowapi.errors import RateLimitExceeded
@@ -229,6 +229,23 @@ def _administracao_logada(request: Request) -> bool:
 def _so_interno(request: Request) -> None:
     if not (_pedido_interno(request) or _administracao_logada(request)):
         raise HTTPException(status_code=404, detail="Not Found")
+
+
+@app.get("/health/geral")
+@limiter.limit("20/minute")
+def health_geral(request: Request, response: Response):
+    """RDX-076: para o vigia de fora (auditoria/scripts/vigiar_site.py). Diz so se o sistema esta
+    inteiro (200) ou nao (503). QUAL parte parou fica no registro do servidor e nos paineis:
+    ao visitante nao se conta (ASVS 13.4.5)."""
+    try:
+        with SessionLocal() as db:
+            db.execute(text("SELECT 1"))
+        orthanc_client.conferir_no_ar()
+    except Exception:
+        logger.exception("Saude geral: o banco ou o servidor de imagens nao respondeu.")
+        response.status_code = 503
+        return {"status": "erro"}
+    return {"status": "ok"}
 
 
 @app.get("/health/database")

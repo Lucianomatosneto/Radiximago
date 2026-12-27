@@ -14,6 +14,8 @@ Dados inventados.
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
 from app.core.config import settings
 from app.modules.users import UserRole
@@ -47,6 +49,48 @@ def test_visitante_da_internet_nao_ve_a_saude_detalhada(producao, rota):
 
 def test_saude_simples_continua_aberta(producao):
     assert _cliente("200.100.50.25").get("/health").json() == {"status": "ok", "service": "radix-api"}
+
+
+# --- saude geral, para o vigia de fora (RDX-076) -----------------------------
+
+def _parado(*_a, **_k):
+    raise RuntimeError("radix-postgres:5432 recusou a conexao")
+
+
+@pytest.mark.parametrize("parado", [None, "banco", "imagens"])
+def test_saude_geral_diz_so_se_esta_inteiro(producao, monkeypatch, parado):
+    import app.main as main
+    monkeypatch.setattr(main.orthanc_client, "conferir_no_ar", _parado if parado == "imagens" else lambda: None)
+    if parado == "banco":
+        # uma sessao de verdade, para um banco que nao existe: ela so se conecta na 1a consulta
+        monkeypatch.setattr(main, "SessionLocal", sessionmaker(bind=create_engine("postgresql+psycopg2://u:x@127.0.0.1:1/radix_test")))
+    r = _cliente("200.100.50.25").get("/health/geral")
+    # o visitante nao fica sabendo qual parte parou, nem onde ela roda
+    assert (r.status_code, r.json()) == ((503, {"status": "erro"}) if parado else (200, {"status": "ok"}))
+
+
+def test_saude_geral_tem_limite_de_pedidos(producao, monkeypatch):
+    import app.main as main
+    monkeypatch.setattr(main.orthanc_client, "conferir_no_ar", lambda: None)
+    monkeypatch.setattr(main.limiter, "enabled", True)
+    main.limiter.reset()
+    try:
+        cliente = _cliente("200.100.50.25")
+        assert [cliente.get("/health/geral").status_code for _ in range(21)] == [200] * 20 + [429]
+    finally:
+        main.limiter.reset()
+
+
+def test_servidor_de_imagens_com_erro_conta_como_parado(monkeypatch):
+    import httpx
+    from app.modules import orthanc_client
+    for codigo, certo in ((200, True), (500, False)):
+        monkeypatch.setattr(orthanc_client._client, "get", lambda url, timeout, c=codigo: httpx.Response(c, request=httpx.Request("GET", url)))
+        if certo:
+            orthanc_client.conferir_no_ar()
+        else:
+            with pytest.raises(httpx.HTTPStatusError):
+                orthanc_client.conferir_no_ar()
 
 
 @pytest.mark.parametrize("endereco", ["127.0.0.1", "172.18.0.1", "10.0.0.5", "::1"])
