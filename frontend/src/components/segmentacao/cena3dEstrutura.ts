@@ -24,7 +24,7 @@ import vtkMapper from '@kitware/vtk.js/Rendering/Core/Mapper'
 import vtkActor from '@kitware/vtk.js/Rendering/Core/Actor'
 import vtkSTLWriter from '@kitware/vtk.js/IO/Geometry/STLWriter'
 import type { Estrutura3d } from '../../lib/segmentacao3d'
-import { formaDaEstrutura } from '../../lib/superficie3d'
+import { acertarVolume, formaDaEstrutura, volumeDosTriangulos } from '../../lib/superficie3d'
 
 // FormatTypes.BINARY do vtkSTLWriter (IO/Geometry/STLWriter/Constants: e um texto)
 const STL_BINARIO = 'binary'
@@ -71,9 +71,16 @@ export function superficieDaEstrutura(e: Estrutura3d, suavizar: boolean, desloc:
   cubos.setInputData(imagem)
   if (!suavizar) return cubos
   const normais = vtkPolyDataNormals.newInstance()
-  if (forma.liso) normais.setInputConnection(cubos.getOutputPort())
-  else {
-    // fina ou grande demais para a conta do volume: suaviza so os triangulos
+  if (forma.liso) {
+    acertarVolume(forma.limite, forma.volume, (limite) => {
+      cubos.setContourValue(limite)
+      cubos.update()
+      const malha = cubos.getOutputData()
+      return volumeDosTriangulos(malha.getPoints().getData(), malha.getPolys().getData())
+    })
+    normais.setInputConnection(cubos.getOutputPort())
+  } else {
+    // grande demais para a conta do volume: suaviza so os triangulos
     const suave = vtkWindowedSincPolyDataFilter.newInstance({ numberOfIterations: 15, passBand: 0.1, normalizeCoordinates: 1 })
     suave.setInputConnection(cubos.getOutputPort())
     normais.setInputConnection(suave.getOutputPort())

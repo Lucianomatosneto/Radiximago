@@ -35,7 +35,8 @@ const vtk = vi.hoisted(() => {
   const prop = falso('prop')
   const renderWindow = falso('janela', { captureImages: async () => ['data:image/png;base64,FOTO'] })
   const renderer = falso('renderer', { getActiveCamera: () => camera })
-  const polydata = { getNumberOfPolys: () => estado.polys, getBounds: () => [1, 21, 2, 26, 3, 82.5] }
+  const semDados = { getData: () => [] }
+  const polydata = { getPoints: () => semDados, getPolys: () => semDados, getNumberOfPolys: () => estado.polys, getBounds: () => [1, 21, 2, 26, 3, 82.5] }
   const fabrica = (tipo: string, extras: () => Record<string, unknown> = () => ({})) => ({
     newInstance: (opcoes?: unknown) => {
       anotar(`${tipo}.newInstance`, [opcoes])
@@ -193,8 +194,8 @@ describe('superficie para a Estacao (atorDaEstrutura)', () => {
   it('na posicao do paciente: grade do exame + caixa; suavizada, com cor e opacidade', () => {
     const ator = atorDaEstrutura({ ...ESTRUTURA, grade_paciente_mm: [-30, -40, 12] }, { opacidade: 0.85 })
     expect(ator).toBeTruthy()
-    // [-29, -38, 15] menos a folga de 4 voxels
-    expect((vtk.anotado['imagem.setOrigin'].at(-1)![0] as number[]).map((v) => Number(v.toFixed(6)))).toEqual([-30.2, -39.2, 13])
+    // [-29, -38, 15] menos a folga de 5 voxels
+    expect((vtk.anotado['imagem.setOrigin'].at(-1)![0] as number[]).map((v) => Number(v.toFixed(6)))).toEqual([-30.5, -39.5, 12.5])
     expect(vtk.anotado['mapper.setInputConnection'].at(-1)).toEqual(['porta-normais'])
     expect(vtk.anotado['prop.setOpacity'].at(-1)).toEqual([0.85])
   })

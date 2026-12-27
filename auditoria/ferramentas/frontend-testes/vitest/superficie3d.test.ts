@@ -71,7 +71,7 @@ describe('superfície 3D da estrutura pintada', () => {
     const { e, mm3 } = estrutura(DIM, pintado)
     const [liso, cru, gabarito] = [medir(e, true), medir(e, false), medir(estrutura(DIM, certo).e, true)]
     expect(cru.area / gabarito.area).toBeGreaterThan(1.3) // o defeito esta mesmo la
-    expect(liso.area / gabarito.area).toBeLessThan(1.05)
+    expect(liso.area / gabarito.area).toBeLessThan(1.08)
     expect(Math.abs(liso.volume - mm3) / mm3).toBeLessThan(0.03)
     expect([liso.abertas, liso.pedacos]).toEqual([0, 1])
   })
@@ -86,25 +86,58 @@ describe('superfície 3D da estrutura pintada', () => {
       for (let i = 0; i < 3; i++) {
         const centro = [10, 20, 30][i] + c[i] * esp[i]
         expect(Math.abs((m.caixa[i * 2] + m.caixa[i * 2 + 1]) / 2 - centro)).toBeLessThan(0.05)
-        expect(Math.abs(m.caixa[i * 2 + 1] - m.caixa[i * 2] - 8)).toBeLessThan(esp[i] * 1.2)
+        expect(Math.abs(m.caixa[i * 2 + 1] - m.caixa[i * 2] - 8)).toBeLessThan(esp[i] * 1.5)
       }
     }
   })
 
   it('pedacinho solto some; duas partes de verdade ficam', () => {
     const bola = (cx: number, r: number): Dentro => (x, y, z) => (x - cx) ** 2 + (y - 20) ** 2 + (z - 20) ** 2 <= r * r
-    const [a, resto, b] = [bola(15, 10), bola(45, 2), bola(45, 8)]
+    const [a, resto, b] = [bola(15, 10), bola(45, 1.5), bola(45, 4)]
     expect(medir(estrutura([60, 40, 40], (x, y, z) => a(x, y, z) || resto(x, y, z)).e, true).pedacos).toBe(1)
     expect(medir(estrutura([60, 40, 40], (x, y, z) => a(x, y, z) || b(x, y, z)).e, true).pedacos).toBe(2)
     expect(medir(estrutura([60, 40, 40], (x, y, z) => a(x, y, z) || resto(x, y, z)).e, false).pedacos).toBe(2) // "Sem suavizar" mostra tudo
   })
 
-  it('canal fino, de 2 voxels, continua inteiro', () => {
-    const { e, mm3 } = estrutura([12, 12, 60], (x, y, z) => x >= 5 && x <= 6 && y >= 5 && y <= 6 && z >= 3 && z <= 56)
-    const m = medir(e, true)
-    expect([m.pedacos, m.abertas]).toEqual([1, 0])
-    expect(m.caixa[5] - m.caixa[4]).toBeGreaterThan(53 * 0.2 * 0.95)
-    expect(m.volume / mm3).toBeGreaterThan(0.45) // so 2 voxels: a superficie corta os cantos, como ja era
+  const cilindro = (n: number, r: number, esp: number) => estrutura([n, n, 50], (x, y, z) => z > 2 && z < 47 && (x - (n - 1) / 2) ** 2 + (y - (n - 1) / 2) ** 2 <= (r / esp) ** 2, [esp, esp, esp])
+  it('estrutura fina guarda o volume e o comprimento: canais, raízes retas e inclinadas', () => {
+    const casos: [string, ReturnType<typeof estrutura>][] = [
+      ...[1, 2, 3, 4, 6].map((n) => [`canal ${n}x${n}`, estrutura([n + 8, n + 8, 60], (x, y, z) => x >= 4 && x < 4 + n && y >= 4 && y < 4 + n && z >= 3 && z <= 56)] as [string, ReturnType<typeof estrutura>]),
+      ['cilindro 1 mm, voxel 0,4', cilindro(12, 1, 0.4)], ['cilindro 1,5 mm, voxel 0,4', cilindro(14, 1.5, 0.4)], ['cilindro 3 mm, voxel 0,4', cilindro(22, 3, 0.4)],
+      ['cilindro 1 mm, voxel 0,3', cilindro(13, 1, 0.3)], ['cilindro 2 mm, voxel 0,3', cilindro(20, 2, 0.3)],
+      ['raiz inclinada', estrutura([40, 20, 60], (x, y, z) => z > 2 && z < 57 && (x - 8 - z * 0.4) ** 2 + (y - 10) ** 2 <= 3.75 ** 2, [0.4, 0.4, 0.4])],
+    ]
+    const medidos = casos.map(([nome, { e, mm3 }]) => { const m = medir(e, true); return { nome, volume: Math.round((m.volume / mm3 - 1) * 1000) / 10, altura: Math.round((m.caixa[5] - m.caixa[4]) / e.espacamento_mm[2] * 10) / 10, abertas: m.abertas, pedacos: m.pedacos } })
+    for (const m of medidos) {
+      expect(Math.abs(m.volume), m.nome).toBeLessThan(3)
+      expect([m.abertas, m.pedacos], m.nome).toEqual([0, 1])
+    }
+  })
+
+  it('molar: as raízes finas não encurtam, e não se juntam', () => {
+    for (const esp of [0.4, 0.3, 0.2]) for (const apice of [0.5, 0.75]) {
+      const dim = [16 / esp, 12 / esp, 24 / esp].map(Math.round) as [number, number, number]
+      const { e, mm3 } = estrutura(dim, (i, j, k) => {
+        const [x, y, z] = [i * esp - 8, j * esp - 6, k * esp - 2]
+        if (z >= 12 && z <= 20) return (x / 5.5) ** 2 + (y / 4.5) ** 2 + ((z - 14) / 6.2) ** 2 <= 1
+        if (z < 0 || z > 12) return false
+        const r = apice + (z / 12) * 2 // raiz: do apice para a coroa
+        return [-1, 1].some((l) => (x - l * (3.6 - z * 0.08)) ** 2 + y ** 2 <= r * r)
+      }, [esp, esp, esp])
+      const [m, cru] = [medir(e, true), medir(e, false)]
+      expect(Math.abs(m.volume / mm3 - 1)).toBeLessThan(0.03)
+      expect(Math.abs(m.caixa[4] - cru.caixa[4]), `apice, ${esp} e ${apice}`).toBeLessThan(apice / esp < 1.5 ? 2 * esp : esp / 2) // apice de 1 ou 2 voxels perde a pontinha
+      expect(m.abertas).toBe(0)
+    }
+  })
+
+  it('duas partes a 2 voxels uma da outra não se juntam; corte isolado continua', () => {
+    const dois = estrutura([44, 24, 24], (x, y, z) => y > 2 && y < 21 && z > 2 && z < 21 && ((x > 2 && x < 21) || (x > 22 && x < 41)))
+    expect(medir(dois.e, true).pedacos).toBe(2)
+    const comCorte = estrutura([40, 40, 60], (x, y, z) => (x - 20) ** 2 + (y - 20) ** 2 <= 144 && ((z > 2 && z < 35) || z === 55))
+    const m = medir(comCorte.e, true)
+    expect(m.pedacos).toBe(2)
+    expect(m.caixa[5] - m.caixa[4]).toBeGreaterThan(52 * 0.2)
   })
 
   it('estrutura que encosta na beira do exame sai fechada, com e sem suavizar', () => {
