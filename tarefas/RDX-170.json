@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Em 1278 x 808 e 1278 x 987, o nome de um dente aparece inteiro na lista, com teste no motor real"
@@ -22,6 +22,11 @@
       "quando": "2026-12-27T12:40:24+00:00",
       "quem": "Rodada Radix 2026-12-27 04h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-27T12:55:53+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "planejada: defeito claro, com criterio"
     }
   ]
 }
