@@ -22,5 +22,27 @@
       "'STL baixado' continua depois de mudar o 3D."
     ],
     "quando": "2026-12-27T16:39:55+00:00"
+  },
+  {
+    "pr": 753,
+    "sha": "f825b0e6dfcaacef94a7ce6a1c9c6021aaf1d3d2",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Aviso com tamanho e voxel antes do download, com 'Calibrar antes' tambem na lista Estruturas pintadas, e 'STL baixado' com o nome; repetido no motor real nas duas telas.",
+      "arquitetura": "irCalibrar e a mesma nos dois caminhos; pixel_provisorio usa a regra de fonte.py.",
+      "seguranca": "No servidor, so um campo verdadeiro/falso depois das mesmas verificacoes.",
+      "desempenho": "Usa cabecalho e superficie ja lidos.",
+      "qualidade": "Esc estavel, foco volta ao botao, 'STL baixado' some quando o 3D muda; 4 idiomas.",
+      "testes": "288 de tela, tsc, 49 do servidor e 3 da bancada passaram; com o codigo anterior 4 de tela e o da lista na bancada falham.",
+      "regressoes": "Pela lista, nas duas telas, Esc, foco e download conferidos; tela cheia, tablet e exame real nao testados."
+    },
+    "achados": [
+      "Texto do pixel provisorio mostra tambem a distancia entre cortes, que vem do arquivo.",
+      "O teste de tela do Esc nao prova a correcao; quem prova e o da bancada.",
+      "Serie gerada de exame sem tamanho de pixel usa o texto geral."
+    ],
+    "quando": "2026-12-27T16:57:34+00:00"
   }
 ]
