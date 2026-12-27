@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "traco tentado durante a releitura mostra o motivo sobre a imagem, e o aviso sai quando a lista chega; teste"
@@ -37,6 +37,11 @@
       "quando": "2026-12-27T15:37:36+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "em_testes: encerramento sem codigo"
+    },
+    {
+      "quando": "2026-12-27T15:37:38+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "em_revisao: encerramento sem codigo"
     }
   ]
 }
