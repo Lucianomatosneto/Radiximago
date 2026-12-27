@@ -883,6 +883,7 @@ function PintorSegmentacaoImpl({
     const daqui = segs.filter((s) => s.id !== POR_CRIAR && chaveDaEstrutura(s.nome) === chave)
     const vazia = segs.find((s) => s.id === POR_CRIAR)
     if (!escolhida || daqui.length > 0) {
+      restaurando.current = null
       if (vazia) setSegs((lista) => lista.filter((s) => s.id !== POR_CRIAR))
       setAtivoId((atual) => (daqui.some((s) => s.id === atual) ? atual : daqui[0]?.id ?? null))
       return
@@ -2443,7 +2444,7 @@ function PintorSegmentacaoImpl({
               />
             </label>
           )}
-          <p className="text-[11px] leading-snug text-slate-500">{t('segurarEsconde')} <kbd className="text-[9px] opacity-70">H</kbd></p>
+          <p className="text-[11px] leading-snug text-slate-500">{t('segurarEsconde')} <kbd className="font-semibold text-ink">H</kbd></p>
           {/* BRILHO/CONTRASTE da imagem de fundo (21/12/2026): só a imagem muda,
               para enxergar melhor a borda; a pintura fica igual. */}
           {aoMudarFundo && (
