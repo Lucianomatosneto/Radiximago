@@ -88,8 +88,10 @@ function ler(chave: string): Rascunho | null {
 }
 function guardar(d: Rascunho) {
   // sem dono conhecido nao guarda: outra pessoa poderia reenviar no lugar dele
-  if (!d.usuario) return
-  const chave = `${chaveDe(d)}:${aba}`
+  if (d.usuario) escrever(`${chaveDe(d)}:${aba}`, d)
+}
+/** o unico lugar que grava a pintura no navegador */
+function escrever(chave: string, d: Rascunho) {
   // campo a campo: quem chama pode trazer mais coisa (ex.: o nome da estrutura)
   const { usuario, ficha, camada, id, mascara, enviada, confirmada, quando } = d
   const texto = JSON.stringify({ usuario, ficha, camada, id, mascara, enviada, confirmada, quando })
@@ -475,15 +477,7 @@ export function trocarNaFila(d: Estrutura, mascara: string) {
 /** o mesmo, para o rascunho de outra vez */
 export function trocarGuardada(g: PinturaGuardada, mascara: string): PinturaGuardada {
   const guardado = ler(g.chave)
-  if (guardado?.mascara === g.mascara) {
-    const texto = JSON.stringify({ ...guardado, mascara })
-    try {
-      window.localStorage.setItem(g.chave, texto)
-      semEspaco.delete(g.chave)
-    } catch {
-      semEspaco.set(g.chave, texto)
-    }
-  }
+  if (guardado?.mascara === g.mascara) escrever(g.chave, { ...guardado, mascara })
   return { ...g, mascara }
 }
 

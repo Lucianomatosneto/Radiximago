@@ -62,6 +62,8 @@ test('a linha desenhada no axial aparece nos três planos, acompanha zoom e jane
   // zoom e tamanho da janela: o limite continua em volta da esfera
   for (const p of PLANOS) await page.locator(`[data-plano="${p}"]`).getByRole('button', { name: /Aproximar|Mais zoom|Aumentar/ }).first().click()
   await limiteEmVoltaDaEsfera(page, 'com zoom')
+  // o visualizador por baixo pediu tela cheia, e nela a janela nao muda de tamanho
+  await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : undefined))
   await page.setViewportSize({ width: 1100, height: 820 })
   await limiteEmVoltaDaEsfera(page, 'com a janela menor')
   await page.setViewportSize({ width: 1278, height: 987 })
