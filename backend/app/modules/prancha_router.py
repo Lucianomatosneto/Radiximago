@@ -59,7 +59,7 @@ from app.modules.marcacoes_imagem import desenhar_marcacoes_na_imagem
 from app.modules.prancha_envios import DESTINATARIOS_MAX, RECADO_MAX, PranchaEnviada
 from app.modules.prancha import ItemPrancha, Linha, descrever_ficha, em_pdf, em_png, montar_paginas
 from app.modules.search_router import _buscar_ficha_aprovada
-from app.modules.calibracao import escala_da_origem
+from app.modules.calibracao import escala_do_momento
 from app.modules.momentos_router import momentos_para_prancha
 from app.modules.orthanc_references import OrthancReference
 from app.modules.users import User, perfil_texto
@@ -162,8 +162,8 @@ def _montar(db: Session, pedido: PedidoPrancha, usuario: User | None = None) -> 
             proximo = max(vistos.values(), default=0) + 1
             for k, momento in enumerate(momentos_para_prancha(db, usuario, pedido.momento_ids)):
                 itens.append(ItemPrancha(numero=proximo + k, curation_id=0, imagem_png=momento.imagem_png,
-                                         linhas=linhas_do_momento(momento, escala_da_origem(
-                                             db, db.get(OrthancReference, momento.orthanc_reference_id)))))
+                                         linhas=linhas_do_momento(momento, escala_do_momento(
+                                             db, db.get(OrthancReference, momento.orthanc_reference_id), momento))))
         com_informacoes = pedido.com_informacoes and pedido.campos != []
         paginas = montar_paginas(itens, pedido.por_folha, com_informacoes, colunas=pedido.colunas)
     return paginas, list(vistos)

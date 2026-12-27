@@ -6,6 +6,7 @@ CALIBRACAO DAS MEDIDAS PELO CURADOR (06/12/2026, BUG-02 e BUG-16).
   posicao do 1o corte e a conferencia de espacamento regular dos cortes);
 - validacoes: faixa do tamanho do pixel e referencia obrigatoria na linha.
 """
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -14,7 +15,7 @@ from pydicom.sequence import Sequence
 
 from app.modules.audit_logs import AuditLog
 from app.modules import orthanc_client
-from app.modules.calibracao import CalibracaoSerie, escala_da_gerada, escala_da_origem, gerada_na_escala_atual, uid_da_origem
+from app.modules.calibracao import CalibracaoSerie, escala_da_gerada, escala_da_origem, escala_do_momento, gerada_na_escala_atual, uid_da_origem
 from app.modules.pasta import PastaItem
 from app.modules.reconstrucao import fonte
 from app.modules.reconstrucao.modelo import ReconstrucaoMPR, ReconstrucaoTomografia
@@ -271,6 +272,79 @@ def test_serie_publicada_segue_a_permissao_do_exame(client, criar_usuario, serie
         serie.ativo = True
         for modelo in (ReconstrucaoMPR, ReconstrucaoTomografia):
             db.query(modelo).filter(modelo.orthanc_reference_id == serie.id).delete()
+        db.commit()
+
+
+def test_cortes_da_pasta_e_series_com_o_canal_dizem_a_situacao_da_escala(client, criar_usuario, serie, orthanc_falso, db):  # noqa: F811
+    # RDX-070/151: respondiam 404, e os mm saiam sem a marca
+    dono, outro = criar_usuario(perfil=UserRole.curador), criar_usuario(perfil=UserRole.curador)
+    cab, cab_outro = (cabecalho_auth(obter_token(client, u.email)) for u in (dono, outro))
+    cab_aluno = _cab(client, criar_usuario, UserRole.estudante)
+    feita_em = {"pixel_origem_mm": 0.4}
+    db.add_all([
+        PastaItem(usuario_id=dono.id, orthanc_reference_id=serie.id, estudo_origem_uid="1.2", estudo_uid="1.3", serie_uid="1.2.minha",
+                  numero_serie=9001, tipo="panoramica", nome="", parametros={**feita_em, "serie_cortes_uid": "1.2.minha.cortes"},
+                  total_imagens=2, bytes=1, instancias_orthanc=[]),
+        ReconstrucaoTomografia(orthanc_reference_id=serie.id, serie_panoramica_uid="1.2.pano", serie_cortes_uid="1.2.cortes",
+                               parametros=feita_em, total_cortes=1, tamanho_pixel_mm=0.4, instancias_orthanc=[],
+                               canal={"serie_panoramica_uid": "1.2.canal", "serie_cortes_uid": "1.2.canal.cortes", "series_anteriores": ["1.2.velha"]}),
+    ])
+    db.commit()
+    ler = lambda uid, c=cab: client.get(f"/calibracao/serie/{uid}", headers=c)  # noqa: E731
+    try:
+        do_exame = ("1.2.canal", "1.2.canal.cortes", "1.2.velha")
+        for uid in ("1.2.minha.cortes", *do_exame):
+            assert ler(uid).json() == {"calibracao": None, "confirmada": False}, uid
+        assert ler("1.2.minha.cortes", cab_outro).status_code == 404  # a pasta e so do dono
+        assert {ler(uid, cab_aluno).status_code for uid in do_exame} == {404}  # exame nao aprovado
+        for mm, esperado in ((0.4, None), (0.8, False)):  # conferida na mesma escala: nao se marca; em outra, marca
+            client.put(_url(), headers=cab, json={"mm_por_pixel": mm, "metodo": "valor"})
+            assert _conferir(client, cab, mm_por_pixel=mm).status_code == 200
+            for uid in ("1.2.minha.cortes", *do_exame):
+                assert ler(uid).json()["confirmada"] is esperado, (uid, mm)
+                assert gerada_na_escala_atual(uid, SERIE) is (esperado is None), (uid, mm)
+    finally:
+        db.query(PastaItem).filter(PastaItem.serie_uid == "1.2.minha").delete()
+        db.query(ReconstrucaoTomografia).filter(ReconstrucaoTomografia.orthanc_reference_id == serie.id).delete()
+        db.commit()
+
+
+def test_melhor_momento_de_outra_escala_leva_a_marca(client, criar_usuario, serie, orthanc_falso, db):  # noqa: F811
+    # RDX-151: a posicao em mm nao acompanha a troca da calibracao
+    cab = _cab(client, criar_usuario)
+
+    def momento(serie_uid=SERIE):
+        return SimpleNamespace(serie_uid=serie_uid, criado_em=datetime.now(timezone.utc))
+
+    def calibrar(mm, **outros):
+        assert client.put(_url(), headers=cab, json={"mm_por_pixel": mm, "metodo": "valor", **outros}).status_code == 200
+
+    def situacao(m):
+        db.expire_all()
+        return escala_do_momento(db, serie, m)
+
+    primeiro = momento()
+    assert situacao(primeiro) is False  # nunca calibrada
+    # calibrar com o valor que o arquivo ja trazia nao muda a posicao
+    calibrar(ESP_XY, pixel_arquivo_mm=ESP_XY)
+    _conferir(client, cab, mm_por_pixel=ESP_XY)
+    assert situacao(primeiro) is None
+    calibrar(0.8, pixel_arquivo_mm=ESP_XY)
+    segundo = momento()
+    assert situacao(segundo) is False  # calibrada, falta conferir
+    assert _conferir(client, cab).status_code == 200
+    assert (situacao(primeiro), situacao(segundo)) == (False, None)
+    calibrar(0.6, pixel_arquivo_mm=ESP_XY)
+    assert _conferir(client, cab, mm_por_pixel=0.6).status_code == 200
+    assert situacao(segundo) is False
+    # momento novo, numa serie gerada na escala antiga
+    db.add(ReconstrucaoMPR(orthanc_reference_id=serie.id, plano="axial", serie_uid="1.2.mpr", numero_serie=9, parametros={"pixel_origem_mm": 0.8},
+                           total_cortes=1, tamanho_pixel_mm=0.8, instancias_orthanc=[]))
+    db.commit()
+    try:
+        assert (situacao(momento()), situacao(momento("1.2.mpr"))) == (None, False)
+    finally:
+        db.query(ReconstrucaoMPR).filter(ReconstrucaoMPR.serie_uid == "1.2.mpr").delete()
         db.commit()
 
 

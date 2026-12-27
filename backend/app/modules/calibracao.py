@@ -18,7 +18,9 @@ Regras:
   tamanho conhecido. Fica registrado quem conferiu, quando, o que e a diferenca.
   Calibrar de novo pede nova conferencia;
 - SERIE GERADA (RDX-071): leva no arquivo a escala da hora em que foi feita. Se a
-  calibracao da origem mudar depois, os mm dela ficam com "nao calibrado";
+  calibracao da origem mudar depois, os mm dela ficam com "nao calibrado". Vale
+  tambem para os cortes da panoramica da pasta e para as series com o canal
+  desenhado (RDX-070), e para a posicao dos melhores momentos (RDX-151);
 - o servidor aplica nas contas da tomografia (reconstrucao/fonte.py) e a
   Estacao aplica nos metadados antes de montar o volume.
 
@@ -36,7 +38,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path
 from pydantic import BaseModel, Field, model_validator
-from sqlalchemy import CheckConstraint, DateTime, Float, ForeignKey, Integer, String
+from sqlalchemy import CheckConstraint, DateTime, Float, ForeignKey, Integer, String, or_
 from sqlalchemy.orm import Mapped, Session, mapped_column
 from sqlalchemy.sql import func
 
@@ -110,14 +112,30 @@ def gerada_na_escala_atual(serie_gerada: str, serie_origem: str) -> bool:
         db.close()
 
 
+def _da_pasta(serie_uid: str):
+    """o item da pasta com esta serie: a principal ou os cortes transversais da panoramica"""
+    from app.modules.pasta import PastaItem
+
+    return or_(PastaItem.serie_uid == serie_uid, PastaItem.parametros.contains({"serie_cortes_uid": serie_uid}))
+
+
+def _da_reconstrucao(serie_uid: str):
+    """a reconstrucao com esta serie: panoramica, cortes, ou as mesmas com o canal desenhado"""
+    from app.modules.reconstrucao.modelo import ReconstrucaoTomografia as R
+
+    return or_(R.serie_cortes_uid == serie_uid, R.serie_panoramica_uid == serie_uid,
+               R.canal.contains({"serie_panoramica_uid": serie_uid}), R.canal.contains({"serie_cortes_uid": serie_uid}),
+               R.canal.contains({"series_anteriores": [serie_uid]}))
+
+
 def _registro_da_gerada(db: Session, serie_uid: str):
     from app.modules.pasta import PastaItem
     from app.modules.reconstrucao.modelo import ReconstrucaoMPR, ReconstrucaoTomografia
 
-    R, M = ReconstrucaoTomografia, ReconstrucaoMPR
-    return (db.query(PastaItem).filter(PastaItem.serie_uid == serie_uid).first()
+    M = ReconstrucaoMPR
+    return (db.query(PastaItem).filter(_da_pasta(serie_uid)).first()
             or db.query(M).filter(M.serie_uid == serie_uid).first()
-            or db.query(R).filter((R.serie_cortes_uid == serie_uid) | (R.serie_panoramica_uid == serie_uid)).first())
+            or db.query(ReconstrucaoTomografia).filter(_da_reconstrucao(serie_uid)).first())
 
 
 def _de_outra_escala(db: Session, serie_origem: str, parametros: dict | None) -> bool:
@@ -216,6 +234,20 @@ def escala_da_gerada(db: Session, uid: str | None, gerada=None) -> bool | None:
     return False
 
 
+def escala_do_momento(db: Session, ref, momento) -> bool | None:
+    """RDX-151: a posicao (mm) do melhor momento vale na escala da hora em que ele foi
+    registrado. Escala trocada depois: False. O momento nao guarda a escala, entao vale a
+    data; a excecao e a calibracao que so confirmou o valor do arquivo."""
+    uid = uid_da_origem(ref)
+    situacao = escala_da_gerada(db, uid, _registro_da_gerada(db, momento.serie_uid))
+    if situacao is False or not uid:
+        return situacao
+    c = db.query(CalibracaoSerie).filter(CalibracaoSerie.serie_uid == uid).first()
+    if c and c.calibrado_em > momento.criado_em and (c.pixel_arquivo_mm is None or abs(c.mm_por_pixel - c.pixel_arquivo_mm) > 0.00002):
+        return False
+    return situacao
+
+
 def _origem_da_serie_gerada(db: Session, serie_uid: str, usuario: User):
     """(exame, registro) da serie gerada (pasta pessoal do proprio usuario,
     panoramica, cortes transversais ou MPR de um exame que ele pode abrir)"""
@@ -224,12 +256,11 @@ def _origem_da_serie_gerada(db: Session, serie_uid: str, usuario: User):
     from app.modules.reconstrucao.modelo import ReconstrucaoMPR, ReconstrucaoTomografia
     from app.modules.visualizador_router import _uids_permitidos
 
-    item = db.query(PastaItem).filter(PastaItem.serie_uid == serie_uid, PastaItem.usuario_id == usuario.id).first()
+    item = db.query(PastaItem).filter(PastaItem.usuario_id == usuario.id, _da_pasta(serie_uid)).first()
     if item:
         return db.get(OrthancReference, item.orthanc_reference_id), item
-    R, M = ReconstrucaoTomografia, ReconstrucaoMPR
-    feita = (db.query(M).filter(M.serie_uid == serie_uid).first()
-             or db.query(R).filter((R.serie_cortes_uid == serie_uid) | (R.serie_panoramica_uid == serie_uid)).first())
+    feita = (db.query(ReconstrucaoMPR).filter(ReconstrucaoMPR.serie_uid == serie_uid).first()
+             or db.query(ReconstrucaoTomografia).filter(_da_reconstrucao(serie_uid)).first())
     ref = db.get(OrthancReference, feita.orthanc_reference_id) if feita else None
     if ref and ref.ativo and ref.study_instance_uid and _uids_permitidos(db, usuario, frozenset({ref.study_instance_uid})):
         return ref, feita

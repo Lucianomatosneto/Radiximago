@@ -59,6 +59,19 @@ describe('N1-04: a escala da série foi confirmada?', () => {
     responder(status, corpo)
     expect((await buscarEscala('1.2')).confirmada).toBe(esperado)
   })
+  it('a rede ou o servidor falha e volta: a calibração vale (RDX-070)', async () => {
+    const respostas = [() => { throw new TypeError('rede') }, () => new Response('{}', { status: 503 }), () => new Response(JSON.stringify({ calibracao: { mm_por_pixel: 0.3 }, confirmada: true }))]
+    vi.stubGlobal('fetch', vi.fn(async () => respostas.shift()!()))
+    expect(await buscarEscala('1.2')).toEqual({ calibracao: { mm_por_pixel: 0.3 }, confirmada: true })
+  })
+  it('recusa do servidor (404, 403) não é repetida', async () => {
+    for (const status of [404, 403]) {
+      const pedir = vi.fn(async () => new Response('{}', { status }))
+      vi.stubGlobal('fetch', pedir)
+      await buscarEscala('1.2')
+      expect(pedir).toHaveBeenCalledTimes(1)
+    }
+  })
   it('sem rede: também sai na escala do arquivo', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('rede') }))
     expect(await buscarEscala('1.2')).toEqual({ calibracao: null, confirmada: false })

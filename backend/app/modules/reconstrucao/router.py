@@ -700,10 +700,14 @@ def marcar_canal(
                 "(a panoramica nao define a posicao vestibulolingual do canal).",
                 comentario=str(getattr(corte, "ImageComments", "")),
             ))["ID"])
+        # marcar de novo cria outras series; as de antes continuam no exame (RDX-070)
+        do_canal = rec.canal or {}
+        anteriores_uid = [*do_canal.get("series_anteriores", []), *(do_canal[k] for k in ("serie_panoramica_uid", "serie_cortes_uid") if k in do_canal)]
         rec.canal = {
             "tracados": [[list(p) for p in t] for t in pedido.tracados],
             "serie_panoramica_uid": uid_pano,
             "serie_cortes_uid": uid_cortes,
+            "series_anteriores": anteriores_uid,
             "numero_serie": numero,
             "criado_por_id": usuario.id,
             "criado_em": datetime.now(timezone.utc).isoformat(),

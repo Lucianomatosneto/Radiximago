@@ -109,16 +109,26 @@ export interface EscalaDaSerie {
   /** o curador confirmou a escala? null = nao se sabe (N1-04): a tela nao marca */
   confirmada: boolean | null
 }
+/** esperas antes de pedir de novo: um soluco da rede marcaria como 'nao calibrado' um exame calibrado (RDX-070) */
+const ESPERAS_MS = [400, 1200]
+
 /**
- * A escala da serie. Se o pedido falhar, as medidas saem na escala do ARQUIVO:
+ * A escala da serie. Se o pedido falhar 3 vezes (rede ou servidor fora do ar), as medidas saem na escala do ARQUIVO:
  * nao estao calibradas, e a tela marca. Serie que o servidor nao conhece (404): nao se sabe.
  */
 export async function buscarEscala(serie: string): Promise<EscalaDaSerie> {
-  try {
-    const r = await ler(`/calibracao/serie/${encodeURIComponent(serie)}`)
-    return { calibracao: r.calibracao ?? null, confirmada: r.confirmada ?? null }
-  } catch (e) {
-    return { calibracao: null, confirmada: (e as { status?: number }).status === 404 ? null : false }
+  for (let tentativa = 0; ; tentativa++) {
+    try {
+      const r = await ler(`/calibracao/serie/${encodeURIComponent(serie)}`)
+      return { calibracao: r.calibracao ?? null, confirmada: r.confirmada ?? null }
+    } catch (e) {
+      const { status } = e as { status?: number }
+      if (tentativa < ESPERAS_MS.length && (status === undefined || status >= 500)) {
+        await new Promise((ok) => setTimeout(ok, ESPERAS_MS[tentativa]))
+        continue
+      }
+      return { calibracao: null, confirmada: status === 404 ? null : false }
+    }
   }
 }
 
