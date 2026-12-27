@@ -64,6 +64,14 @@ describe('N1-04: a escala da série foi confirmada?', () => {
     vi.stubGlobal('fetch', vi.fn(async () => respostas.shift()!()))
     expect(await buscarEscala('1.2')).toEqual({ calibracao: { mm_por_pixel: 0.3 }, confirmada: true })
   })
+  it('resposta cortada no meio: pede de novo; se continuar, marca como não calibrado', async () => {
+    const boa = JSON.stringify({ calibracao: { mm_por_pixel: 0.3 }, confirmada: true })
+    let cortadas = 1
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(cortadas-- > 0 ? boa.slice(0, 20) : boa)))
+    expect((await buscarEscala('1.2')).confirmada).toBe(true)
+    cortadas = 9
+    expect(await buscarEscala('1.2')).toEqual({ calibracao: null, confirmada: false })
+  })
   it('recusa do servidor (404, 403) não é repetida', async () => {
     for (const status of [404, 403]) {
       const pedir = vi.fn(async () => new Response('{}', { status }))

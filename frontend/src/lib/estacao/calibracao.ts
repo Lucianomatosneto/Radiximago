@@ -98,7 +98,8 @@ export function aplicarCalibracao(inst: InstanciaDicom, mmPorPixel: number): Ins
 
 async function ler(caminho: string, init?: RequestInit) {
   const r = await fetch(`${API}${caminho}`, { credentials: 'include', ...init })
-  const corpo = await r.json().catch(() => ({}))
+  // resposta certa cortada no meio e falha de rede, e nao "sem calibracao"
+  const corpo = await (r.ok ? r.json() : r.json().catch(() => ({})))
   if (!r.ok) throw Object.assign(new Error(typeof corpo?.detail === 'string' ? corpo.detail : 'falha'), { status: r.status })
   return corpo as { calibracao?: Calibracao | null; confirmada?: boolean | null }
 }
