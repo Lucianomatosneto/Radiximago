@@ -20,6 +20,8 @@ Como fica guardado:
 import base64
 import binascii
 import io
+import struct
+import zlib
 
 import numpy as np
 from PIL import Image, ImageChops
@@ -33,8 +35,9 @@ from app.core.database import Base
 
 # limites (OWASP ASVS: limitar tamanho de entrada)
 MAX_SEGMENTACOES_POR_FICHA = 30
-# tomografia (24/11/2026): cada corte pintado e uma linha; limite proprio
-MAX_CORTES_PINTADOS_POR_FICHA = 400
+# tomografia (24/11/2026): cada corte pintado e uma linha; limite proprio.
+# 1800 = 16 dentes de uns 110 cortes, o que a semente em 3D pinta (RDX-100)
+MAX_CORTES_PINTADOS_POR_FICHA = 1800
 MAX_LADO_MASCARA = 2048
 MIN_LADO_MASCARA = 8
 MAX_BYTES_MASCARA = 2 * 1024 * 1024  # PNG recebido (ja decodificado do base64)
@@ -135,7 +138,9 @@ def sanitizar_mascara(texto: str) -> tuple[bytes, int, int]:
 
 def _png_1bit(img: Image.Image) -> bytes:
     saida = io.BytesIO()
-    img.convert("1").save(saida, format="PNG", optimize=True)
+    limpa = img.convert("1")
+    limpa.info.clear()  # sem a transparencia que mascara_para_exibir acrescenta
+    limpa.save(saida, format="PNG", optimize=True)
     return saida.getvalue()
 
 
@@ -144,30 +149,28 @@ def mascara_de_pontos(pintado: np.ndarray) -> bytes:
     return _png_1bit(Image.fromarray(pintado.astype(np.uint8) * 255))
 
 
+# no PNG de 1 bit em tons de cinza, este bloco diz "o preto e transparente"
+_PRETO_TRANSPARENTE = struct.pack(">I", 2) + b"tRNS\0\0" + struct.pack(">I", zlib.crc32(b"tRNS\0\0"))
+_FIM_DO_CABECALHO = 33  # assinatura (8) + bloco IHDR (25), sempre o primeiro
+
+
 def mascara_para_exibir(png_1bit: bytes) -> str:
-    return mascara_e_pixels(png_1bit)[0]
-
-
-def mascara_e_pixels(png_1bit: bytes) -> tuple[str, int]:
     """
-    PNG para o navegador desenhar: pintado = branco opaco, resto =
-    transparente (a tela aplica a cor e a transparencia por cima, via CSS
-    mask-image). Devolve como data URL, e quantos pontos estao pintados
-    (contados na mesma leitura: a lista tem centenas de mascaras).
+    PNG para o navegador desenhar, como data URL: pintado = branco opaco, resto =
+    transparente (a tela aplica a cor por cima, via CSS mask-image). Os pontos sao os
+    guardados: so entra o aviso de transparencia, sem abrir a imagem. A lista tem ate
+    1800 mascaras, e redesenhar cada uma levava 8 ms em 1024 x 1024 (RDX-100).
     """
-    with Image.open(io.BytesIO(png_1bit)) as img:
-        alfa = img.convert("L")
-    branco = Image.new("L", alfa.size, 255)
-    saida = io.BytesIO()
-    # compressao rapida: a tela pede a lista inteira a cada corte aberto, e a semente
-    # em 3D grava uma centena deles. 3 vezes mais rapido e so um pouco maior (RDX-042)
-    Image.merge("LA", (branco, alfa)).save(saida, format="PNG", compress_level=1)
-    return PREFIXO_DATA_URL + base64.b64encode(saida.getvalue()).decode("ascii"), alfa.histogram()[255]
+    if png_1bit[24:26] != b"\x01\x00":  # nao e 1 bit em cinza: nunca foi gravado por aqui
+        with Image.open(io.BytesIO(png_1bit)) as img:
+            png_1bit = _png_1bit(img)
+    png = png_1bit[:_FIM_DO_CABECALHO] + _PRETO_TRANSPARENTE + png_1bit[_FIM_DO_CABECALHO:]
+    return PREFIXO_DATA_URL + base64.b64encode(png).decode("ascii")
 
 
 def pixels_pintados(png_1bit: bytes) -> int:
     with Image.open(io.BytesIO(png_1bit)) as img:
-        return img.convert("L").histogram()[255]
+        return int.from_bytes(img.convert("1").tobytes(), "big").bit_count()
 
 
 def somar_mascaras(a: bytes, b: bytes) -> bytes:
