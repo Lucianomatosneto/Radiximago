@@ -324,7 +324,8 @@ def test_14_3_3_navegador_guarda_so_preferencias():
     # 05/12/2026: a tela de Reconstrucao antiga (pontos da curva em
     # sessionStorage, "CHAVE_TRABALHO + ref") foi removida
     # 24/12/2026 (RDX-038): "nova tela da Estacao ligada" (so a marca "1")
-    permitidas = {"CHAVE", "CHAVE_VISTO", "CHAVE_GUIA", "CHAVE_RECOLHIDO", "CHAVE_NOVA_TELA"}
+    # 27/12/2026 (RDX-174): opacidade da pintura (so um numero de 0 a 100)
+    permitidas = {"CHAVE", "CHAVE_VISTO", "CHAVE_GUIA", "CHAVE_RECOLHIDO", "CHAVE_NOVA_TELA", "CHAVE_OPACIDADE"}
     assert chaves <= permitidas, chaves
     tema = (FRONTEND / "lib" / "tema.ts").read_text(encoding="utf-8")
     guia = (FRONTEND / "components" / "curadoria" / "GuiaLaudo.tsx").read_text(encoding="utf-8")
@@ -339,6 +340,9 @@ def test_14_3_3_navegador_guarda_so_preferencias():
     modos = (FRONTEND / "lib" / "estacao" / "modos.ts").read_text(encoding="utf-8")
     assert "export const CHAVE_NOVA_TELA = 'workstation_v2'" in modos
     assert re.findall(r"Storage\.setItem\([^)]*\)", modos) == ["Storage.setItem(CHAVE_NOVA_TELA, '1')"]
+    pintor = (FRONTEND / "components" / "segmentacao" / "PintorSegmentacao.tsx").read_text(encoding="utf-8")
+    assert "const CHAVE_OPACIDADE = 'radix-pintura-opacidade'" in pintor
+    assert re.findall(r"Storage\.setItem\(.*?\)\)", pintor) == ["Storage.setItem(CHAVE_OPACIDADE, String(pct))"]
     # a pintura pendente: um ponto so de gravacao, so estes campos (nenhum dado
     # pessoal nem a imagem) e o prazo decidido. Campo novo exige nova decisao.
     pintura = (FRONTEND / "lib" / "pinturaPendente.ts").read_text(encoding="utf-8")

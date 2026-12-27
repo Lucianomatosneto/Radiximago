@@ -1973,7 +1973,13 @@ function PintorSegmentacaoImpl({
   }
   if (quadro) for (const [chave, u] of Object.entries(secoes)) if (!ocultas.includes(chave) && gruposTc.some((g) => g.chave === chave)) tintaDe(chave).url = u
   if (!quadro && mostrarReslice) for (const { chave, url } of resliceUrls) if (!segs.some((s) => oculta(s) && chaveDaEstrutura(s.nome) === chave)) tintaDe(chave).url = url
-  for (const s of segs) tintaDe(planoTc ? chaveDaEstrutura(s.nome) : String(s.id)).folhas.push(s) // na radiografia ha nomes repetidos
+  // a ordem nao pode depender de quando cada secao chega: embaixo, as que so tem secao; por cima, as deste corte
+  tintas.sort((a, b) => a.chave.localeCompare(b.chave))
+  for (const s of segs) {
+    const g = tintaDe(planoTc ? chaveDaEstrutura(s.nome) : String(s.id)) // na radiografia ha nomes repetidos
+    if (g.folhas.length === 0) tintas.push(...tintas.splice(tintas.indexOf(g), 1))
+    g.folhas.push(s)
+  }
   const imagem = (
       <div
         ref={areaRef}
