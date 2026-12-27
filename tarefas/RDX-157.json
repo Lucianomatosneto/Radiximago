@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "a pessoa desenha uma linha fechada em volta da estrutura (por exemplo, um circulo no axial); a linha vale entre os cortes do jeito que o Luciano decidir e aparece como limite nos tres planos",
@@ -19,9 +19,9 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 744,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "revisao separada e integracao",
   "historico": [
     {
       "quando": "2026-12-25T19:59:01+00:00",
@@ -52,6 +52,11 @@
       "quando": "2026-12-27T09:50:33+00:00",
       "quem": "Rodada Radix 2026-12-27 04h",
       "o_que": "em_testes: telas prontas"
+    },
+    {
+      "quando": "2026-12-27T09:50:35+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "em_revisao: PR 744 aberto"
     }
   ]
 }
