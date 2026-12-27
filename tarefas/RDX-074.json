@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "gravacao simultanea ao giro nao se perde; teste automatico"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 760,
-  "evidencias": [],
+  "evidencias": [
+    "PR 760, merge ac5f9ec4; verificacoes verdes; revisao aprovada de 2957d8ca"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-27T22:02:09+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "em_revisao: PR 760 enviado; revisao pedida"
+    },
+    {
+      "quando": "2026-12-27T22:32:27+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "concluida: integrada em redesign-ui"
     }
   ]
 }
