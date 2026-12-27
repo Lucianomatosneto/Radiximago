@@ -25,5 +25,30 @@
       "Se a máscara vier em outro tamanho, a borracha é recusada enquanto houver pintura antiga fora da linha."
     ],
     "quando": "2026-12-27T08:31:02+00:00"
+  },
+  {
+    "pr": 743,
+    "sha": "6c7ed8343e6fb55821439b8573c4fe7cec3277c0",
+    "autor": "Rodada Radix 2026-12-27 04h",
+    "revisor": "Agente revisor separado (PR 743)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os quatro critérios da tarefa foram atendidos: refiz por pedidos reais a recusa de ponto novo e a versão guardada ao apagar pouco (120 e 110 pontos), e os testes de trocar nome, apagar, recuperar e publicar passam.",
+      "arquitetura": "A conta nova continua num lugar só no servidor e num só na tela, mas a memória entre pedidos (lru_cache em segmentacoes_escudo.py) contraria a regra do projeto de não guardar dados de uso na memória do servidor.",
+      "seguranca": "Reprovado aqui: test_14_2_2_sem_cache_de_dados_no_servidor falha, porque o contorno desenhado pela pessoa passa a ficar na memória entre pedidos; as permissões estão certas.",
+      "desempenho": "Medido com linha de 400 pontos em máscara de 1024: o lote de 400 cortes levou 4,2 s (3,7 s sem linha; antes 8,6 s), contar o que está fora 0,5 s (antes 5,2 s) e o traço 63 ms (54 ms sem linha).",
+      "qualidade": "A resposta do PUT agora é montada antes do commit: em 322 gravações da linha, misturadas a outros pedidos simultâneos, não houve erro 500.",
+      "testes": "Das 18 mutações, 17 foram pegas, inclusive as três que antes escapavam; a que passou foi retirar a memória do contorno, o que não muda o resultado da conta.",
+      "regressoes": "Suíte inteira do servidor: 1 falhou, 1963 passaram e 21 foram pulados; a conta nova deu o mesmo que a antiga em 12000 comparações e o mesmo que a tela em 900 casos; vitest e tsc sem erro."
+    },
+    "achados": [
+      "IMPEDE: test_14_2_2_sem_cache_de_dados_no_servidor falha por causa do lru_cache.",
+      "Falta um teste que perceba se o contorno voltar a ser refeito em cada corte.",
+      "O teste das 6 gravações juntas depende do acaso.",
+      "Mantido de propósito: PATCH de nome de um corte só não leva a linha.",
+      "Mantido de propósito: máscara de outro tamanho.",
+      "Para a tela (RDX-157): apagar uma estrutura ainda sem pintura apaga a linha sem volta."
+    ],
+    "quando": "2026-12-27T08:58:53+00:00"
   }
 ]
