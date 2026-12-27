@@ -1,0 +1,28 @@
+{
+  "id": "RDX-174",
+  "titulo": "Pintura: opacidade de 0 a 100% igual ao que se ve, durante e depois de pintar",
+  "descricao": "Parte 1, item 4. Em 10% a pintura ainda esconde a borda e a polpa, e fica mais forte depois de concluir. Hipotese: a camada pintada e a que vem do servidor sao desenhadas uma sobre a outra. Pedido do Luciano de 27/12/2026 (teste dele na v209); texto completo no Projeto: claude/pedidos/PEDIDO_dente_3d_rapido_2026-12-27.md. O pacote tem de poder ser revertido por inteiro e nao mexe em pintura ja salva.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Em 10% a imagem por baixo continua nitida, com a mesma opacidade durante e depois, nos tres planos; medido no motor real",
+    "Contorno visivel com 0%; tecla que esconde a pintura enquanto apertada; o ultimo valor e lembrado"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-27T15:52:39+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
