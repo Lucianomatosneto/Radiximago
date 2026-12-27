@@ -1,0 +1,27 @@
+{
+  "id": "RDX-183",
+  "titulo": "Opacidade da pintura: ajustes menores das revisoes do PR 754",
+  "descricao": "(1) Em criarDoTraco: se a escolha mudar para uma estrutura ja pintada no corte logo depois de uma recusa, 'restaurando' pode ficar preenchido e o quadro pede para aguardar ate trocar de corte; zerar no ramo em que ja ha pintura. (2) Onde duas estruturas so tem secao, a de cima e pela ordem do nome. (3) H no meio de um traco, fora dos quadros, esconde o traco ate soltar o botao.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "os tres pontos corrigidos com teste ou justificados"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-27T18:13:53+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
