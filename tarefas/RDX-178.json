@@ -1,0 +1,31 @@
+{
+  "id": "RDX-178",
+  "titulo": "Dente rapido, parte 2: as telas, um ponto de cada vez",
+  "descricao": "Parte 1, item 1. Pede um ponto por vez, com o nome certo pelo numero do dente e o melhor plano; os pontos aparecem nos tres planos; no ultimo, calcula e abre o 3D; arrastar ou acrescentar um ponto refaz. Pedido do Luciano de 27/12/2026 (teste dele na v209); texto completo no Projeto: claude/pedidos/PEDIDO_dente_3d_rapido_2026-12-27.md. O pacote tem de poder ser revertido por inteiro e nao mexe em pintura ja salva.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [
+    "RDX-177"
+  ],
+  "criterios": [
+    "6 pontos e a linha escudo geram o dente e abrem o 3D, sem contorno corte a corte; teste no motor real",
+    "Um Ctrl+Z desfaz tudo; o resultado e pintura normal, editavel",
+    "Textos nos 4 idiomas"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-27T15:52:56+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
