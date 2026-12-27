@@ -20,5 +20,26 @@
       "O comentario do caddy/Caddyfile ainda diz que na internet so responde o simples /health."
     ],
     "quando": "2026-12-27T11:40:57+00:00"
+  },
+  {
+    "pr": 747,
+    "sha": "b4d1c83c16672a9eede719ffecf5f9ef2e176fbc",
+    "autor": "Rodada Radix 2026-12-27 04h",
+    "revisor": "Agente revisor separado (PRs 746 e 747)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Banco parado gera aviso sem dizer ao visitante qual parte parou. Versao anterior (783644d6), codigo identico: servidor real respondeu 200 com tudo no ar e 503 com banco ou imagens fechados. Nesta versao: os testes da rota e do vigia passam.",
+      "arquitetura": "Desta versao: so mudaram um arquivo de teste e uma linha de comentario do Caddyfile. Da anterior: a rota, o cliente do Orthanc, o limite e o vigia seguem a organizacao existente.",
+      "seguranca": "Desta versao: nenhuma regra do Caddyfile mudou, e as duas rotas detalhadas continuam bloqueadas nele. Da anterior: corpo igual e mesmos nomes de cabecalhos com banco ou imagens parados, e limite de 20 pedidos por minuto por endereco conferido.",
+      "desempenho": "Sem mudanca nesta versao. Da anterior: com 60 pedidos juntos e o banco ou as imagens travados, /health respondeu em 0,01 s.",
+      "qualidade": "Desta versao: o teste explica por que usa uma sessao de verdade, e o comentario do Caddyfile agora cita /health/geral. Da anterior: erro tratado e registrado no servidor.",
+      "testes": "Desta versao: sem o SELECT 1, o caso 'banco' reprova (200 em vez de 503), o que nao acontecia antes. Da anterior: outras 8 mutacoes foram pegas; nao foram repetidas.",
+      "regressoes": "Desta versao: 71 testes dos tres arquivos pedidos passam, e auditoria/testes_api tem 11 aprovados e 2 xpassed. Da anterior: a versao publicada ainda em 404 nao gera alarme falso."
+    },
+    "achados": [
+      "Com um aviso ja aberto por banco ou imagens, uma queda total posterior nao gera novo e-mail (RDX-169).",
+      "Se o vigia receber 429 ou for barrado pela Cloudflare, um aviso aberto espera a proxima conferencia. Comportamento anterior ao PR."
+    ],
+    "quando": "2026-12-27T11:42:39+00:00"
   }
 ]
