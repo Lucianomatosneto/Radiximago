@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "a tela explica e oferece tentar de novo; teste automatico"
@@ -14,9 +14,9 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 751,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "registrar a revisao e integrar se pode-integrar 751 deixar",
   "historico": [
     {
       "quando": "2026-12-23T03:07:52+00:00",
@@ -37,6 +37,11 @@
       "quando": "2026-12-27T14:48:59+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "em_testes: PR 751 aberto; 3 testes novos falham sem a correcao; 2898 testes de telas passaram"
+    },
+    {
+      "quando": "2026-12-27T14:49:01+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "em_revisao: revisao separada pedida em 0dc7fb1d"
     }
   ]
 }
