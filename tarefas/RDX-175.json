@@ -5,13 +5,13 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "O contorno passa por todos os pontos marcados, tambem com concavidade, ao pintar e ao apagar; teste que falha sem a correcao"
   ],
   "responsavel": "Rodada Radix 2026-12-27 11h",
-  "reservada_em": "2026-12-27T18:37:19+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -32,6 +32,11 @@
       "quando": "2026-12-27T18:37:19+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-27T18:41:49+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "em_testes: PR 755 aberto"
     }
   ]
 }
