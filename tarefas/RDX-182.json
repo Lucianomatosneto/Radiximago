@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [
     "RDX-173",
     "RDX-174",
@@ -32,6 +32,11 @@
       "quando": "2026-12-27T15:53:12+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-27T15:53:14+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "planejada: pedido do Luciano em 27/12, nas palavras dele: 'colocar na fila para desenvolvimento tbem'; clara e com criterio"
     }
   ]
 }
