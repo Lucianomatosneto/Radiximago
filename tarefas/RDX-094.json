@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "qualidade",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "a bancada termina em ate 25 min no GitHub com os mesmos testes"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 746,
-  "evidencias": [],
+  "evidencias": [
+    "PR 746: 15 min 25 s no GitHub, 88 testes nas 5 partes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-27T11:26:09+00:00",
       "quem": "Rodada Radix 2026-12-27 04h",
       "o_que": "em_revisao: PR 746"
+    },
+    {
+      "quando": "2026-12-27T11:42:00+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "concluida: integrado"
     }
   ]
 }
