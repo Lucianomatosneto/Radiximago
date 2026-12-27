@@ -35,7 +35,7 @@ function baixar(url: string, nome: string) {
   a.remove()
 }
 
-export default function Estrutura3d({ curationId, nome, onFechar, pessoal = false }: { curationId: number; nome: string; onFechar: () => void; pessoal?: boolean }) {
+export default function Estrutura3d({ curationId, nome, onFechar, pessoal = false, aoCalibrar }: { curationId: number; nome: string; onFechar: () => void; pessoal?: boolean; aoCalibrar?: () => void }) {
   const t = useTranslations('Segmentacao.tres')
   const lugar = useLugarDaJanela()
   const formato = useFormatter()
@@ -50,7 +50,17 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
   const [suavizar, setSuavizar] = useState(true)
   const [opacidade, setOpacidade] = useState(1)
   const [triangulos, setTriangulos] = useState(0)
+  const [tamanhoMm, setTamanhoMm] = useState<[number, number, number] | null>(null)
   const [versao, setVersao] = useState(0)
+  /** RDX-173: STL de exame nao calibrado so sai depois de a pessoa ver o tamanho */
+  const [avisando, setAvisando] = useState(false)
+  const avisoRef = useRef<HTMLDivElement>(null)
+  const botaoStl = useRef<HTMLButtonElement>(null)
+  const avisava = useRef(false)
+  // a Estacao tambem ouve o Esc e redesenha: trocar o ouvinte no meio da tecla perdia o Esc
+  const aoEsc = useRef(() => {})
+  aoEsc.current = () => (avisando ? setAvisando(false) : onFechar())
+  const [baixado, setBaixado] = useState('')
 
   // cena: carregada so no navegador (vtk.js usa WebGL)
   useEffect(() => {
@@ -88,8 +98,10 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
 
   useEffect(() => {
     if (!pronta || !dados || !cenaRef.current) return
-    const { triangulos: n } = cenaRef.current.mostrar(dados, { suavizar })
+    const { triangulos: n, tamanhoMm: tamanho } = cenaRef.current.mostrar(dados, { suavizar })
     setTriangulos(n)
+    setTamanhoMm(tamanho)
+    setBaixado('') // o arquivo que saiu ja nao e o que esta na tela
   }, [pronta, dados, suavizar])
 
   useEffect(() => {
@@ -98,18 +110,28 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
 
   useEffect(() => {
     function tecla(e: KeyboardEvent) {
-      if (e.key === 'Escape') onFechar()
+      if (e.key === 'Escape') aoEsc.current()
     }
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)
-  }, [onFechar])
+  }, [])
+
+  // o aviso fica no fim do painel, que rola; ao sair dele, o foco volta ao botao
+  useEffect(() => {
+    if (avisando) avisoRef.current?.focus()
+    else if (avisava.current) botaoStl.current?.focus()
+    avisava.current = avisando
+  }, [avisando])
 
   const calibrado = dados?.calibrado
   const salvarStl = useCallback(() => {
+    setAvisando(false)
     const blob = cenaRef.current?.stl()
     if (!blob) return
     const url = URL.createObjectURL(blob)
-    baixar(url, nomeArquivo3d(nome, curationId, 'stl', calibrado))
+    const arquivo = nomeArquivo3d(nome, curationId, 'stl', calibrado)
+    baixar(url, arquivo)
+    setBaixado(arquivo)
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }, [nome, curationId, calibrado])
 
@@ -118,11 +140,13 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
     if (png) baixar(png, nomeArquivo3d(nome, curationId, 'png'))
   }, [nome, curationId])
 
+  const mm = (n: number) => formato.number(n, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+  const tamanho = tamanhoMm && t('tamanho', { x: mm(tamanhoMm[0]), y: mm(tamanhoMm[1]), z: mm(tamanhoMm[2]) })
   const planos = dados ? Object.entries(dados.cortes_pintados) : []
 
   if (!lugar) return null
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={t('titulo', { nome })} className="fixed inset-0 z-[70] flex flex-col text-slate-100" style={{ background: FUNDO }}>
+    <div role="dialog" aria-modal="true" aria-label={t('titulo', { nome })} className="tela-estacao fixed inset-0 z-[70] flex flex-col text-slate-100" style={{ background: FUNDO }}>
       <header className={`m-2 flex items-center gap-3 rounded-xl px-4 py-2 ${VIDRO}`}>
         <Box className="h-5 w-5 text-brand-300" aria-hidden="true" />
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{t('titulo', { nome })}</h2>
@@ -153,6 +177,7 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
                 {t('cortes', { total: planos.reduce((s, [, n]) => s + n, 0) })}: {planos.map(([p, n]) => `${t(`plano.${p}`)} ${n}`).join(' · ')}
               </p>
               <p className="text-slate-300">{comEscala(t('volume', { mm3: formato.number(dados.volume_mm3, { maximumFractionDigits: 1 }) }), dados.calibrado)}</p>
+              {tamanho && <p className="text-slate-300">{comEscala(tamanho, dados.calibrado)}</p>}
               <p className="text-slate-400">{t('triangulos', { total: triangulos })}</p>
             </section>
           )}
@@ -191,9 +216,25 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
           </section>
           <section className="space-y-1.5">
             <h3 className="font-semibold text-white">{t('salvar')}</h3>
-            <button type="button" onClick={salvarStl} disabled={!dados || carregando} className={BOTAO_PRINCIPAL}>
+            <button ref={botaoStl} type="button" onClick={() => { setBaixado(''); if (calibrado === false) setAvisando(true); else salvarStl() }} disabled={!dados || carregando || avisando} className={BOTAO_PRINCIPAL}>
               <Download className="h-3.5 w-3.5" aria-hidden="true" /> {t('baixarStl')}
             </button>
+            {avisando && dados && (
+              <div ref={avisoRef} tabIndex={-1} role="alertdialog" aria-label={t('semEscala.titulo')} aria-describedby="aviso-stl" className={`space-y-1.5 rounded-lg border border-amber-300/50 bg-amber-400/10 px-2 py-1.5 text-amber-100 ${FOCO}`}>
+                <p className="font-semibold">{t('semEscala.titulo')}</p>
+                <div id="aviso-stl" className="space-y-1">
+                  {tamanho && <p>{comEscala(tamanho, calibrado)}</p>}
+                  <p>{t(dados.pixel_provisorio ? 'semEscala.semPixel' : 'semEscala.texto', { voxel: dados.espacamento_mm.map((v) => formato.number(v, { minimumFractionDigits: 2, maximumFractionDigits: 3 })).join(' × ') })}</p>
+                  {!aoCalibrar && <p>{t('semEscala.comoCalibrar')}</p>}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {aoCalibrar && <button type="button" onClick={() => { onFechar(); aoCalibrar() }} className={BOTAO_PRINCIPAL}>{t('semEscala.calibrar')}</button>}
+                  <button type="button" onClick={salvarStl} disabled={carregando} className={BOTAO_SECUNDARIO}>{t('semEscala.baixar')}</button>
+                  <button type="button" onClick={() => setAvisando(false)} className={BOTAO_SECUNDARIO}>{t('semEscala.cancelar')}</button>
+                </div>
+              </div>
+            )}
+            <p role="status" className="break-all text-emerald-200 empty:hidden">{baixado && t('stlBaixado', { arquivo: baixado })}</p>
             <button type="button" onClick={salvarFoto} disabled={!dados || carregando} className={BOTAO_SECUNDARIO}>
               <Camera className="h-3.5 w-3.5" aria-hidden="true" /> {t('foto')}
             </button>

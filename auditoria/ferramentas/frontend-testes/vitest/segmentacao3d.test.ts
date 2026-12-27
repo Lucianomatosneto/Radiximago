@@ -35,7 +35,7 @@ const vtk = vi.hoisted(() => {
   const prop = falso('prop')
   const renderWindow = falso('janela', { captureImages: async () => ['data:image/png;base64,FOTO'] })
   const renderer = falso('renderer', { getActiveCamera: () => camera })
-  const polydata = { getNumberOfPolys: () => estado.polys }
+  const polydata = { getNumberOfPolys: () => estado.polys, getBounds: () => [1, 21, 2, 26, 3, 82.5] }
   const fabrica = (tipo: string, extras: () => Record<string, unknown> = () => ({})) => ({
     newInstance: (opcoes?: unknown) => {
       anotar(`${tipo}.newInstance`, [opcoes])
@@ -121,7 +121,7 @@ describe('cena 3D da estrutura (vtk.js falso)', () => {
   it('monta o volume no grid e em mm da tomografia e acha a superficie no limiar 0,5', () => {
     const cena = criarCena3dEstrutura(document.createElement('div'))
     const r = cena.mostrar(ESTRUTURA, { suavizar: false })
-    expect(r.triangulos).toBe(42)
+    expect(r).toEqual({ triangulos: 42, tamanhoMm: [20, 24, 79.5] })
     expect(vtk.anotado['imagem.setDimensions']).toEqual([[2, 2, 2]])
     expect(vtk.anotado['imagem.setSpacing']).toEqual([[[0.3, 0.3, 0.5]]])
     expect(vtk.anotado['imagem.setOrigin']).toEqual([[[1, 2, 3]]])
@@ -182,7 +182,7 @@ describe('cena 3D da estrutura (vtk.js falso)', () => {
     expect(vtk.anotado['stl.writeSTL'][0][1]).toBe('binary')
     vtk.estado.saidaVazia = true
     expect(cena.stl()).toBeNull()
-    expect(cena.mostrar(ESTRUTURA, { suavizar: false }).triangulos).toBe(0)
+    expect(cena.mostrar(ESTRUTURA, { suavizar: false })).toEqual({ triangulos: 0, tamanhoMm: null })
     cena.destruir()
     expect(vtk.anotado['generic.delete']).toHaveLength(1)
     expect(area.childNodes).toHaveLength(0)

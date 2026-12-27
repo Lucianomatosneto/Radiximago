@@ -43,13 +43,13 @@ const VISTAS: Record<Vista3d, { de: [number, number, number]; cima: [number, num
 }
 
 export interface Cena3dEstrutura {
-  mostrar(e: Estrutura3d, opcoes: { suavizar: boolean }): { triangulos: number }
+  mostrar(e: Estrutura3d, opcoes: { suavizar: boolean }): { triangulos: number; tamanhoMm: [number, number, number] | null }
   opacidade(valor: number): void
   vista(v: Vista3d): void
   redimensionar(): void
   /** PNG da tela (data URL) */
   foto(): Promise<string>
-  /** STL binario da superficie, em mm */
+  /** STL binario da superficie, em mm (`tamanhoMm` de `mostrar`) */
   stl(): Blob | null
   destruir(): void
 }
@@ -147,7 +147,10 @@ export function criarCena3dEstrutura(container: HTMLElement): Cena3dEstrutura {
         renderWindow.render()
       }
       const saida = superficie.getOutputData()
-      return { triangulos: saida?.getNumberOfPolys?.() ?? 0 }
+      const triangulos = saida?.getNumberOfPolys?.() ?? 0
+      // do proprio desenho, que e o que vai para o STL: x, y, z
+      const [x0, x1, y0, y1, z0, z1] = triangulos ? saida.getBounds() : []
+      return { triangulos, tamanhoMm: triangulos ? [x1 - x0, y1 - y0, z1 - z0] : null }
     },
     opacidade(valor) {
       ator.getProperty().setOpacity(Math.min(1, Math.max(0.1, valor)))

@@ -30,6 +30,8 @@ export interface Estrutura3d {
   voxels_pintados: number
   volume_mm3: number
   calibrado?: boolean | null
+  /** o arquivo nao informa o tamanho do pixel, e ninguem calibrou: vale 1 mm so para montar */
+  pixel_provisorio?: boolean
   /** base64, 1 bit por voxel, x mais rapido */
   dados: string
   /** onde o grid da tomografia comeca no sistema do paciente (mm); null se

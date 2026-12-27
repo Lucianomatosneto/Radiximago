@@ -169,9 +169,11 @@ vi.mock('../../../../frontend/src/lib/estacao/dados', () => ({
 
 // o pintor de tomografia tem teste próprio; aqui vira um stub que registra os props
 vi.mock('../../../../frontend/src/components/curadoria/MarcadorTomografia', () => ({
-  default: (p: { orthancReferenceId: number; curationId?: number; pessoal?: boolean; podePublicar?: boolean }) => (
+  default: (p: { orthancReferenceId: number; curationId?: number; pessoal?: boolean; podePublicar?: boolean; aoCalibrar?: () => void }) => (
     <div data-testid="stub-pintor" data-ref={p.orthancReferenceId} data-curation={p.curationId}
-         data-pessoal={String(!!p.pessoal)} data-publicar={String(!!p.podePublicar)} />
+         data-pessoal={String(!!p.pessoal)} data-publicar={String(!!p.podePublicar)}>
+      {p.aoCalibrar && <button type="button" onClick={p.aoCalibrar}>calibrar antes</button>}
+    </div>
   ),
 }))
 
@@ -693,6 +695,18 @@ it('modo Pintura (RDX-031): com ela aberta, o teclado e a passagem automática n
   fireEvent.click(screen.getByRole('button', { name: 'Voltar ao 3D' })) // de volta, as teclas valem de novo
   fireEvent.keyDown(window, { key: 'ArrowUp' })
   expect(motor.passarCorte).toHaveBeenCalledWith('axial', -1)
+})
+
+it.each([[true], [false]])('RDX-173: "Calibrar antes", no 3D da Pintura, leva ao painel Medidas; pode calibrar = %s', async (podeGerarSerie) => {
+  await abrir({ curationId: 7, orthancReferenceId: 100, podeWorkstation: true, podeGerarSerie })
+  await volumeChegou()
+  fireEvent.click(screen.getByRole('button', { name: /Pintar estruturas/ }))
+  await screen.findByTestId('stub-pintor')
+  const botao = screen.queryByRole('button', { name: 'calibrar antes' })
+  if (!podeGerarSerie) return expect(botao).toBeNull()
+  fireEvent.click(botao!)
+  expect(screen.queryByTestId('stub-pintor')).toBeNull()
+  expect(await screen.findByRole('button', { name: 'Calibrar medidas' })).toBeTruthy()
 })
 
 it('modo Pintura (21/12): sem orthancReferenceId, resolve o ref pelo curationId (serie-info)', async () => {

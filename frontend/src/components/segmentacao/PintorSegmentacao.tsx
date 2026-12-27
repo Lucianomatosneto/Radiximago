@@ -152,6 +152,7 @@ function PintorSegmentacaoImpl({
   pessoal = false,
   podePublicar = false,
   podeVolumetria = true,
+  aoCalibrar,
   mostrarReslice = false,
   fundoBrilho,
   fundoContraste,
@@ -192,6 +193,8 @@ function PintorSegmentacaoImpl({
   /** VOLUMETRIA (21/12/2026): mostra o "3D" (reconstrução/volume). É recurso do
    *  plano Workstation; false esconde o botão. O servidor também barra (403). */
   podeVolumetria?: boolean
+  /** RDX-173: leva a calibracao das medidas (so na Estacao, para quem pode calibrar) */
+  aoCalibrar?: () => void
   /** MODO PAINT DA ESTAÇÃO (21/12/2026): mostra, por baixo da pintura, a
    *  estrutura REPROJETADA (reslice) das outras vistas — assim pintar num plano
    *  aparece nos outros. Só faz sentido com `corteTc` (tomografia). */
@@ -2679,7 +2682,7 @@ function PintorSegmentacaoImpl({
   const avisosDaTela = (
     <>
       {recadoPublicar && <p role="status" className="px-2 py-1 text-[11px] text-emerald-200">{recadoPublicar}</p>}
-      {ver3d && <Estrutura3d curationId={curationId} nome={ver3d} onFechar={() => setVer3d(null)} pessoal={pessoal} />}
+      {ver3d && <Estrutura3d curationId={curationId} nome={ver3d} onFechar={() => setVer3d(null)} pessoal={pessoal} aoCalibrar={aoCalibrar} />}
       <BannerRecadoPlano recado={recadoPlano} aoFechar={limparRecadoPlano} />
     </>
   )

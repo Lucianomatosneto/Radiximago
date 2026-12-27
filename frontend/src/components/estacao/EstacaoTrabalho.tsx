@@ -926,6 +926,13 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
     setModoPintura(!modoPintura)
   }
 
+  // RDX-173: do aviso do STL para o painel Medidas, onde fica "Calibrar medidas"
+  const irCalibrar = podeGerarSerie ? () => {
+    if (modoPintura) alternarPintura()
+    setPainel(true)
+    setGrupoPainel('medidas')
+  } : undefined
+
   function aplicarJanela(chave: ChaveJanela) {
     setJanela(chave)
     const j = JANELAS.find((x) => x.chave === chave)
@@ -2560,11 +2567,11 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
           {temPintura && podeWorkstation && (
             <PinturaNosQuadros key={serie} ligada={segmentando && Boolean(volume?.carregado)} serie={serie} refId={refEfetivo as number} curationId={curationId as number}
               elementos={elementos} visiveis={quadrosDePintar} cortes={cortesNaTela} ativo={ativo} cena={cenaAtual} espesso={espessura > 0}
-              pincel={pincel} aoPegarPincel={pegarPincel} aoAtivar={setAtivo} temTeclado={temTeclado} podePublicar={podePublicar} podeVolumetria={podeVolumetria} telaSeparada={botaoPintura} />
+              pincel={pincel} aoPegarPincel={pegarPincel} aoAtivar={setAtivo} temTeclado={temTeclado} podePublicar={podePublicar} podeVolumetria={podeVolumetria} aoCalibrar={irCalibrar} telaSeparada={botaoPintura} />
           )}
           {novaTela && curationId === undefined && <p className="px-4 pb-3 pt-1 text-xs leading-relaxed text-slate-300">{t('modos.semFicha')}</p>}
           {curationId !== undefined && (
-            <EstruturasNo3d curationId={curationId} palco={() => cena.current} volumePronto={volume?.carregado ? volume : null} podeVolumetria={podeVolumetria} />
+            <EstruturasNo3d curationId={curationId} palco={() => cena.current} volumePronto={volume?.carregado ? volume : null} podeVolumetria={podeVolumetria} aoCalibrar={irCalibrar} />
           )}
           </Grupo>
 
@@ -2743,6 +2750,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
               pessoal
               podePublicar={podePublicar}
               podeVolumetria={podeVolumetria}
+              aoCalibrar={irCalibrar}
               posicaoInicial={posicaoAoPintar}
               aoMudarPosicao={guardarPosicao}
             />

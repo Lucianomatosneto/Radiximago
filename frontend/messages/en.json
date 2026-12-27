@@ -3012,6 +3012,17 @@
       "baixarStl": "Download 3D model (STL)",
       "foto": "3D snapshot (PNG)",
       "stlDica": "The STL is in millimetres, in the same position as the original CT: it opens in 3D and 3D-printing software.",
+      "tamanho": "Fits in a box of {x} × {y} × {z} mm",
+      "stlBaixado": "STL downloaded: {arquivo}",
+      "semEscala": {
+        "titulo": "Exam not calibrated: check the size",
+        "texto": "This exam’s scale has not been confirmed (voxel of {voxel} mm). The STL is saved with the size above, which may not be the real one.",
+        "semPixel": "This exam’s file does not state the pixel size: the system used {voxel} mm only to build the image. The STL is saved with the size above, which is not a real measurement.",
+        "comoCalibrar": "To correct it, a curator calibrates the measurements in the Workstation, under Measurements, Calibrate measurements.",
+        "calibrar": "Calibrate first",
+        "baixar": "Download anyway",
+        "cancelar": "Cancel"
+      },
       "educacional": "Educational use: the reconstruction is not validated for surgical planning or clinical decisions.",
       "estruturasTc": "Structures in this CT",
       "estruturasTcDica": "Paint the same structure on several slices (same name) to see it in 3D. No need to paint every slice: the axial slices in between are filled in the 3D.",
