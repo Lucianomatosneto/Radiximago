@@ -1,0 +1,27 @@
+{
+  "id": "RDX-167",
+  "titulo": "Linha escudo: ajustes menores das revisoes dos PRs 743 e 744",
+  "descricao": "(1) Trocar de corte enquanto um rascunho e cortado pela linha: o aviso pode nao aparecer. (2) Se gravar o corte inicial ou final falhar, o campo continua com o numero nao salvo. (3) Se gravar a linha falhar, o desenho a mao se perde: guardar e oferecer Tentar de novo. (4) Envio em andamento recusado depois da troca na fila espera outro gatilho. (5) Testes: segundo corte da semente em 3D no tamanho da mascara e releitura apos falha. (6) No 3D, os cortes preenchidos entre dois pintados podem passar da linha em 1 ou 2 pontos.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "cada item corrigido com teste ou justificado"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-27T10:46:27+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
