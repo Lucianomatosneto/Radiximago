@@ -25,5 +25,29 @@
       "Menor: se o pedido de gravar a linha falhar, o desenho feito à mão se perde."
     ],
     "quando": "2026-12-27T10:14:33+00:00"
+  },
+  {
+    "pr": 744,
+    "sha": "62cd86b21379d631b690ab78dd41f8848e4f19e9",
+    "autor": "Rodada Radix 2026-12-27 04h",
+    "revisor": "Agente revisor separado (PR 744)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "A linha é desenhada no axial, aparece nos três planos e segura as ferramentas de pintura; os três defeitos da revisão anterior não se repetem. Esc e toque interrompido agora mantêm a linha de antes.",
+      "arquitetura": "A lista de linhas ganhou um contador igual ao que a carga da pintura já usava, e o corte do que está pendente reaproveita a mesma conta da linha. A fila de gravação recebeu só duas funções pequenas, trocarNaFila e trocarGuardada.",
+      "seguranca": "Nenhum acesso novo; o servidor não mudou desde a versão revisada antes e continua recusando ponto novo fora da linha. O rascunho no navegador guarda os mesmos campos de antes.",
+      "desempenho": "A conta por passo do pincel não mudou (0,12 ms medidos na versão anterior). Cada carga abre a máscara do corte uma vez a mais, custo não medido. Uma recusa 422 por outro motivo fez um pedido leve a mais e nenhuma releitura do exame.",
+      "qualidade": "A recusa por linha desconhecida agora se resolve sozinha: a tela relê, corta só o que passou, avisa e reenvia. Textos novos presentes nos 4 idiomas.",
+      "testes": "Passaram 2895 testes de tela, tsc e o ensaio no motor real. De 21 mutações nesta rodada, 15 foram pegas e 6 sobreviveram; das 11 que antes sobreviviam, 7 agora são pegas, inclusive a linha de outra estrutura, suavizar, buracos, versões e tolerância.",
+      "regressoes": "Conferidos envio em andamento, rascunho de outra aba, conflito, primeiro traço recusado, uso fora dos quadros e recusas seguidas: nenhum laço sem fim e nenhum rascunho mais novo de outra aba apagado."
+    },
+    "achados": [
+      "Menor: ao trocar de corte enquanto um rascunho é cortado pela linha, o aviso pode não aparecer.",
+      "Menor: se a gravação do corte inicial ou final falhar, o campo continua mostrando o número que não foi salvo.",
+      "Menor: envio em andamento recusado depois de a tela trocar o desenho na fila espera o próximo traço, a próxima carga ou Tentar de novo.",
+      "Menor, testes: sobreviveram 6 mutações (segundo corte da semente em 3D no tamanho da máscara, releitura após falha ao gravar a linha, e outras).",
+      "Mantido de propósito: se o pedido de gravar a linha falhar, o desenho precisa ser refeito."
+    ],
+    "quando": "2026-12-27T10:46:25+00:00"
   }
 ]
