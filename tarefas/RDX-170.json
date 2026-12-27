@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Em 1278 x 808 e 1278 x 987, o nome de um dente aparece inteiro na lista, com teste no motor real"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-27 04h",
+  "reservada_em": "2026-12-27T12:55:56+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-27T12:55:53+00:00",
       "quem": "Rodada Radix 2026-12-27 04h",
       "o_que": "planejada: defeito claro, com criterio"
+    },
+    {
+      "quando": "2026-12-27T12:55:56+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
