@@ -23,5 +23,29 @@
       "Menor: acima de 12 milhoes de voxels volta a suavizacao antiga."
     ],
     "quando": "2026-12-27T19:25:21+00:00"
+  },
+  {
+    "pr": 756,
+    "sha": "e53438884a2f7abd63d40644d98dee758b46254c",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Volume resolvido (-2,0% a +1,8% em 150 formas), mas molar com um sagital por raiz sai em 3 pedacos.",
+      "arquitetura": "Uma funcao serve a janela, o STL e a Estacao.",
+      "seguranca": "So conta no navegador.",
+      "desempenho": "11,85 milhoes de voxels em 3,7 s; prende a pagina.",
+      "qualidade": "semLaminas julga o pedaco inteiro e apaga raiz fina junto com a lamina.",
+      "testes": "141 do vitest e tsc passaram; a bancada stl-tamanho falhou 2 vezes.",
+      "regressoes": "Raiz fina encurta ou se separa, o que nao acontece hoje; bloco de 8 mm mede 9,05."
+    },
+    "achados": [
+      "Impede: stl-tamanho falha.",
+      "Impede: raiz de molar cortada.",
+      "Impede: apice encurta ate 5,7 voxels.",
+      "Cuspides mais baixas com voxel 0,4.",
+      "Aba fina pintada de proposito some."
+    ],
+    "quando": "2026-12-27T19:39:14+00:00"
   }
 ]
