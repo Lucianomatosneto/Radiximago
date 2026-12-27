@@ -250,6 +250,12 @@ tamanho do último backup do Orthanc. A leitura completa das imagens, que demora
 
 Termina com "ENSAIO APROVADO" ou lista os `[ERRO]`.
 
+Desde 27/12/2026 (RDX-021): rodar o ensaio à mão não dispara mais uma rodada extra de
+cópias; uma tabela que volta vazia reprova sempre que o sistema tem dados nela (se for o
+primeiro registro, feito depois da cópia, o ensaio seguinte passa); e o ensaio morto à
+força, por exemplo com o computador desligado, é registrado como interrompido na rodada
+seguinte e repetido.
+
 ## Cópias de segurança (backup)
 
 - O serviço `radix-backup` grava, uma vez por dia, uma cópia do banco e das
