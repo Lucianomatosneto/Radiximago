@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "backup",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "tres casos com teste"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 745,
-  "evidencias": [],
+  "evidencias": [
+    "PR 745: 25 testes, 6 falham sem a correcao; 11 de 14 mutacoes pegas; 7 verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-27T11:02:19+00:00",
       "quem": "Rodada Radix 2026-12-27 04h",
       "o_que": "em_revisao: PR 745"
+    },
+    {
+      "quando": "2026-12-27T11:25:59+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "concluida: integrado; vale depois de publicar e reiniciar o radix-backup"
     }
   ]
 }
