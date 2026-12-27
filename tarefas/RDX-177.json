@@ -5,15 +5,15 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Em arcadas sinteticas, dente superior, inferior e molar saem inteiros, sem sair da linha escudo nem dos cortes dela; Dice registrado, tambem com raiz e osso de tons iguais",
     "No maximo 10 s em volume de 512 x 512 x 400, com andamento e cancelamento"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-27 20h",
+  "reservada_em": "2026-12-27T23:41:06+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -28,6 +28,11 @@
       "quando": "2026-12-27T15:52:54+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "planejada: pedido do Luciano em 27/12, nas palavras dele: 'colocar na fila para desenvolvimento tbem'; clara e com criterio"
+    },
+    {
+      "quando": "2026-12-27T23:41:06+00:00",
+      "quem": "Rodada Radix 2026-12-27 20h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
