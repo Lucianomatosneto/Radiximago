@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 761,
+    "sha": "1b9f1e52629bee3fa5399ceced0184711f42bd5f",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Sem limite de tempo; a tinta aparece com as respostas presas; passou com e sem carga.",
+      "arquitetura": "Mesmo arquivo e mesmos ajudantes da bancada.",
+      "seguranca": "So um teste, com exame sintetico.",
+      "desempenho": "Nada muda no sistema; o teste leva 24 a 33 s.",
+      "qualidade": "Mais curto; sairam o modo de medida e o console.log.",
+      "testes": "Falha com as telas de 07505e7c e com a mutacao do tamanho do plano.",
+      "regressoes": "Nenhum codigo do sistema nem apoio compartilhado mudou."
+    },
+    "achados": [
+      "Menor: parado() ainda tem uma espera fixa de 1,5 s.",
+      "Menor: o teste nao mede mais a duracao."
+    ],
+    "quando": "2026-12-27T22:48:55+00:00"
+  }
+]
