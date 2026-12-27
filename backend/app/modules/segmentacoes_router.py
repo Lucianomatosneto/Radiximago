@@ -57,6 +57,7 @@ from app.modules.segmentacoes_apagadas import NaoCabe, NomeEmUso, apagar_estrutu
 from app.modules.segmentacoes_escudo import EscudoDaEstrutura, area_da_ficha, area_da_pintura, escudo_da_estrutura, pinta_fora
 from app.modules.segmentacoes_versoes import guardar_versao, listar_versoes
 from app.modules.orthanc_references import OrthancReference
+from app.modules.pintura_e_giro import conferir_imagem, imagem_da_pintura, segurar_imagem
 from app.modules.segmentacao3d import (
     EstruturaGrandeDemais,
     EstruturaVazia,
@@ -809,6 +810,8 @@ def criar(
     # radiografia e tomografia tem limites proprios (cada corte pintado da
     # tomografia e uma linha)
     na_tc = dados.plano is not None
+    if not na_tc:
+        segurar_imagem(db, ficha.orthanc_reference_id)
     total = (
         db.query(SegmentacaoCuradoria)
         .filter(
@@ -872,10 +875,13 @@ def alterar(
     usuario: User = Depends(obter_usuario_atual),
     db: Session = Depends(get_db),
 ):
+    imagem = imagem_da_pintura(db, SegmentacaoCuradoria, segmentacao_id) if dados.mascara is not None else None
     s = _segmentacao(db, segmentacao_id, travar=True)
     ficha = _ficha(db, s.curation_id)
     _exigir_pintor(usuario, ficha)
     conferir_versao(db, s, dados.versao_esperada)
+    if dados.mascara is not None:
+        conferir_imagem(db, SegmentacaoCuradoria, segmentacao_id, imagem)
     mudou = []
     nome_antes = s.nome
     if dados.nome is not None and dados.nome.strip() != s.nome:

@@ -33,7 +33,7 @@ from app.modules.audit_logs import AuditLog
 from app.modules.curations import Curation
 from app.modules.orthanc_references import OrthancReference
 from app.modules.segmentacoes import SegmentacaoCuradoria, pixels_pintados
-from app.modules.segmentacoes_pessoais import SegmentacaoPessoal, do_exame
+from app.modules.segmentacoes_pessoais import SegmentacaoPessoal
 from app.modules.segmentacoes_versoes import SegmentacaoVersao
 
 logger = logging.getLogger(__name__)
@@ -99,9 +99,13 @@ def _ajustar_marcacoes(
                 nota.alvo_x, nota.alvo_y = ponto(nota.alvo_x, nota.alvo_y)
     # a pintura gira/recorta junto com a imagem: a das fichas, as pessoais de
     # quem quer que sejam (RDX-072) e as versoes anteriores de todas (RDX-035)
+    # RDX-074: presas ate o commit e lidas de novo: a gravada no mesmo instante entra no giro
+    def presas(busca, modelo):
+        return busca.order_by(modelo.id).with_for_update().populate_existing().all()
+
     if mascara is not None:
-        da_ficha = db.query(SegmentacaoCuradoria).filter(SegmentacaoCuradoria.curation_id.in_([f.id for f in fichas])).all()
-        pessoais = db.query(SegmentacaoPessoal).filter(do_exame(ref)).all()
+        da_ficha = presas(db.query(SegmentacaoCuradoria).filter(SegmentacaoCuradoria.curation_id.in_([f.id for f in fichas])), SegmentacaoCuradoria)
+        pessoais = presas(db.query(SegmentacaoPessoal).filter(SegmentacaoPessoal.orthanc_reference_id == ref.id), SegmentacaoPessoal)
         versoes = db.query(SegmentacaoVersao).filter(or_(
             SegmentacaoVersao.curadoria_id.in_([s.id for s in da_ficha]), SegmentacaoVersao.pessoal_id.in_([s.id for s in pessoais])
         )).all()
@@ -126,6 +130,10 @@ def substituir_arquivo(
     mascara: TransformarMascara | None = None,
 ) -> OrthancReference:
     antigo = ref.orthanc_id
+    db.refresh(ref, with_for_update=True)  # quem cria pintura espera (pintura_e_giro.py)
+    if ref.orthanc_id != antigo:
+        db.rollback()
+        raise RuntimeError("A imagem mudou enquanto era ajustada. Tente de novo.")
     novo = orthanc_client.enviar_instancia(novo_arquivo).get("ID")
     if not novo or novo == antigo:
         raise RuntimeError("O Orthanc não devolveu um identificador novo para a imagem ajustada.")
