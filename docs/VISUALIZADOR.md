@@ -694,6 +694,9 @@ real).
   registrado quem conferiu, quando, o objeto, o medido e o real. Calibrar de
   novo pede nova conferência. Calibração anterior a 23/12/2026 conta como ainda
   não conferida.
+- **O que foi feito na escala antiga (RDX-070, RDX-071 e RDX-151):** séries
+  geradas pelo Radix e posições dos melhores momentos ganham "não calibrado" se
+  a calibração do exame mudar depois.
 - **Como vale:** uma calibração por série (UID DICOM), para todos que a abrem.
   O arquivo no acervo não muda. A Estação multiplica tamanho do pixel,
   posição dos cortes e espessura pelo fator antes de montar o volume; o

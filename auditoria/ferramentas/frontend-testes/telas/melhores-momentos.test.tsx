@@ -35,7 +35,7 @@ it('registra o quadro com plano, corte, posicao e textos; lista e apaga', async 
       return { corpo: {} }
     },
   })
-  const capturar = vi.fn(() => ({ plano: 'axial', png: PNG, corte: 63, total: 128, posicao: [1, 2, 3] }))
+  const capturar = vi.fn(() => ({ plano: 'axial', png: PNG, corte: 63, total: 128, posicao: [1, 2, 3], pixelMm: 0.25 }))
   montarTela(<MelhoresMomentos serie="1.2.3" pronto capturar={capturar} />)
   await usuario.click(screen.getByRole('button', { name: /Registrar este momento/ }))
   expect(screen.getByRole('group', { name: 'Novo melhor momento' }).textContent).toMatch(/corte 64 de 128/)
@@ -44,7 +44,7 @@ it('registra o quadro com plano, corte, posicao e textos; lista e apaga', async 
   await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
   expect(await screen.findByRole('status')).toBeTruthy()
   const envio = servidor.alteracoes().find((p) => p.caminho === '/momentos')!
-  expect(envio.corpo).toMatchObject({ serie_uid: '1.2.3', plano: 'axial', corte: '63', total_cortes: '128', posicao_mm: '[1,2,3]', estrutura: 'Canal mandibular', descricao: 'Bem visível' })
+  expect(envio.corpo).toMatchObject({ serie_uid: '1.2.3', plano: 'axial', corte: '63', total_cortes: '128', posicao_mm: '[1,2,3]', pixel_mm: '0.25', estrutura: 'Canal mandibular', descricao: 'Bem visível' })
   expect(String((envio.corpo as Record<string, string>).imagem)).toMatch(/^arquivo:momento\.png/)
   expect(await screen.findByText('Canal mandibular')).toBeTruthy()
   // 07/12/2026 (reconferencia de 06/12, achado N-9): apagar um momento salvo

@@ -168,6 +168,13 @@ def test_marca_o_canal_e_gera_series_desenhadas(client, reconstrucao, db):
     assert log.entidade_id == reconstrucao["ref"].id and log.resultado == "sucesso"
     lista = client.get(f"/reconstrucao/{reconstrucao['ref'].id}/lista", headers=reconstrucao["cab"]).json()
     assert lista[0]["canal"]["tracados"] == [tracado]
+    # marcar de novo: as series de antes continuam no exame, e o registro sabe delas (RDX-070)
+    primeira, cortes = r.json()["serie_panoramica_uid"], r.json()["serie_cortes_uid"]
+    for esperadas in (2, 4):
+        assert client.post(_url(reconstrucao, "/canal"), headers=reconstrucao["cab"], json={"tracados": [tracado]}).status_code == 201
+        db.expire_all()
+        velhas = db.get(ReconstrucaoTomografia, reconstrucao["rec"]["id"]).canal["series_anteriores"]
+        assert len(set(velhas)) == esperadas and velhas[:2] == [primeira, cortes]
 
 
 @pytest.mark.parametrize("tracados", [

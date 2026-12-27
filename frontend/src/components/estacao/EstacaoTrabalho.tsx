@@ -2588,6 +2588,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
                   corte: ativo !== 'tresD' && quadro ? quadro.corte - 1 : undefined,
                   total: ativo !== 'tresD' ? quadro?.total : undefined,
                   posicao: foco ? Array.from(foco).slice(0, 3) : null,
+                  pixelMm: volume?.calibracao?.mm_por_pixel ?? volume?.pixelArquivoMm,
                 }
               }}
             />

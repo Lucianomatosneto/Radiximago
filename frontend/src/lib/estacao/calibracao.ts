@@ -98,7 +98,8 @@ export function aplicarCalibracao(inst: InstanciaDicom, mmPorPixel: number): Ins
 
 async function ler(caminho: string, init?: RequestInit) {
   const r = await fetch(`${API}${caminho}`, { credentials: 'include', ...init })
-  const corpo = await r.json().catch(() => ({}))
+  // resposta certa cortada no meio e falha de rede, e nao "sem calibracao"
+  const corpo = await (r.ok ? r.json() : r.json().catch(() => ({})))
   if (!r.ok) throw Object.assign(new Error(typeof corpo?.detail === 'string' ? corpo.detail : 'falha'), { status: r.status })
   return corpo as { calibracao?: Calibracao | null; confirmada?: boolean | null }
 }
@@ -109,16 +110,28 @@ export interface EscalaDaSerie {
   /** o curador confirmou a escala? null = nao se sabe (N1-04): a tela nao marca */
   confirmada: boolean | null
 }
+/** esperas antes de pedir de novo: um soluco da rede marcaria como 'nao calibrado' um exame calibrado (RDX-070) */
+const ESPERAS_MS = [400, 1200]
+/** rede pendurada: a Estacao nao pode esperar para sempre */
+const PRAZO_MS = 10_000
+
 /**
- * A escala da serie. Se o pedido falhar, as medidas saem na escala do ARQUIVO:
+ * A escala da serie. Se o pedido falhar 3 vezes (rede ou servidor fora do ar), as medidas saem na escala do ARQUIVO:
  * nao estao calibradas, e a tela marca. Serie que o servidor nao conhece (404): nao se sabe.
  */
 export async function buscarEscala(serie: string): Promise<EscalaDaSerie> {
-  try {
-    const r = await ler(`/calibracao/serie/${encodeURIComponent(serie)}`)
-    return { calibracao: r.calibracao ?? null, confirmada: r.confirmada ?? null }
-  } catch (e) {
-    return { calibracao: null, confirmada: (e as { status?: number }).status === 404 ? null : false }
+  for (let tentativa = 0; ; tentativa++) {
+    try {
+      const r = await ler(`/calibracao/serie/${encodeURIComponent(serie)}`, { signal: AbortSignal.timeout(PRAZO_MS) })
+      return { calibracao: r.calibracao ?? null, confirmada: r.confirmada ?? null }
+    } catch (e) {
+      const { status } = e as { status?: number }
+      if (tentativa < ESPERAS_MS.length && (status === undefined || status >= 500)) {
+        await new Promise((ok) => setTimeout(ok, ESPERAS_MS[tentativa]))
+        continue
+      }
+      return { calibracao: null, confirmada: status === 404 ? null : false }
+    }
   }
 }
 
