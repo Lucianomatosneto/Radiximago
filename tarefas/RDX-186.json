@@ -1,0 +1,27 @@
+{
+  "id": "RDX-186",
+  "titulo": "Teste da troca de corte falha ao acaso no GitHub",
+  "descricao": "O teste do PR 758 (troca-de-corte.spec.ts) exige menos de 700 ms, e a maquina do GitHub chega a 935 ms. Falhou em 4 de 5 rodadas de PRs que so mexem no servidor (759 e 760) e trava os proximos. O sistema esta certo. Trocar o limite de tempo por prova sem relogio: a tinta aparece com as respostas do servidor seguradas.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "O teste nao depende da velocidade da maquina e falha sem a mudanca do PR 758"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-27T22:33:50+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
