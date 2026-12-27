@@ -28,6 +28,22 @@ ENSAIO_LIMITE="${BACKUP_ENSAIO_LIMITE_S:-1800}"
 
 registrar() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1"; }
 
+# Dorme o tempo TODO pedido. O sleep do ash (imagem alpine) acorda quando termina um
+# processo que o container adotou, e o PostgreSQL temporario de um ensaio rodado a mao
+# e um deles: sem isto, comecava ali uma rodada extra de copias (RDX-021).
+dormir() {
+  ate=$(($(date +%s) + $1))
+  while true; do
+    resta=$((ate - $(date +%s)))
+    [ "$resta" -gt 0 ] || return 0
+    if [ "$resta" -gt "$1" ]; then # atrasaram o relogio: conta de novo a partir de agora
+      resta="$1"
+      ate=$(($(date +%s) + $1))
+    fi
+    sleep "$resta" || true
+  done
+}
+
 manter_recentes() {
   diretorio="$1"
   padrao="$2"
@@ -120,6 +136,11 @@ ensaiar_restauracao() {
     return 0
   fi
   ultimo="$PASTA/ensaio/ultimo.json"
+  # um ensaio que passou do limite sem terminar foi morto a forca (computador desligado, por exemplo)
+  if [ -n "$(find "$PASTA/ensaio/em-andamento" -mmin "+$((ENSAIO_LIMITE / 60 + 1))" 2>/dev/null)" ]; then
+    registrar "ERRO: o ensaio de restauracao anterior foi interrompido" >&2
+    BACKUP_PASTA="$PASTA" sh "$ENSAIO" --interrompido || true
+  fi
   if grep -q '"aprovado": true' "$ultimo" 2>/dev/null && [ -n "$(find "$ultimo" -mmin "-$ENSAIO_MINUTOS")" ]; then
     return 0
   fi
@@ -128,6 +149,8 @@ ensaiar_restauracao() {
     registrar "Ensaio de restauracao APROVADO"
   else
     registrar "ERRO: ensaio de restauracao REPROVADO. Repete na proxima rodada" >&2
+    # morto a forca, ele nao teve como gravar o proprio resultado
+    if [ -f "$PASTA/ensaio/em-andamento" ]; then BACKUP_PASTA="$PASTA" sh "$ENSAIO" --interrompido || true; fi
   fi
 }
 
@@ -147,7 +170,7 @@ while true; do
   # param quando chega a hora da proxima rodada, que copia as imagens tambem.
   while [ "$banco_ok" = 0 ]; do
     registrar "Backup INCOMPLETO: sem copia do banco. Nova tentativa em ${NOVA_TENTATIVA}s" >&2
-    sleep "$NOVA_TENTATIVA"
+    dormir "$NOVA_TENTATIVA"
     [ $(($(date +%s) - inicio)) -lt "$INTERVALO" ] || break
     if copiar_banco; then banco_ok=1; fi
   done
@@ -162,5 +185,5 @@ while true; do
   # a proxima rodada continua contando do inicio desta
   falta=$((INTERVALO - ($(date +%s) - inicio)))
   [ "$falta" -le "$INTERVALO" ] || falta="$INTERVALO" # relogio atrasado no meio da rodada
-  if [ "$falta" -gt 0 ]; then sleep "$falta"; fi
+  if [ "$falta" -gt 0 ]; then dormir "$falta"; fi
 done

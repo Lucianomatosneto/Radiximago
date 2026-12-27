@@ -9,7 +9,9 @@ de onde a copia veio.
 import json
 import os
 import shutil
+import signal
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -136,3 +138,39 @@ def test_sistema_ja_atualizado_so_avisa(ambiente):
     r, resultado = ensaiar(ambiente)
     assert "[AVISO]" in r.stdout
     assert r.returncode == 0 and resultado["aprovado"] is True
+
+
+def test_tabela_vazia_na_copia_reprova_mesmo_com_poucas_linhas_no_sistema(ambiente):
+    """RDX-021: abaixo de 20 linhas no sistema, a copia vazia passava."""
+    copiar(ambiente)
+    sql(ambiente, "SET session_replication_role = replica; INSERT INTO compartilhamentos_imagem (curation_id, remetente_id, destinatario_id) VALUES (1, 1, 1)")
+    r, resultado = ensaiar(ambiente)
+    assert r.returncode == 1 and "compartilhamentos_imagem voltou VAZIA" in r.stdout
+    assert resultado["aprovado"] is False
+
+
+def test_ensaio_morto_a_forca_fica_registrado(ambiente):
+    """Com kill -9 (ou o computador desligado) ele nao grava nada: a marca que sobra conta."""
+    copia = copiar(ambiente)
+    pasta = Path(ambiente["BACKUP_PASTA"]) / "ensaio"
+    pasta.mkdir()
+    (pasta / "ultimo.json").write_text('{"data": "2026-12-01T00:00:00Z", "aprovado": true, "problemas": 0, "arquivo": "antigo.dump"}')
+    processo = subprocess.Popen(["sh", str(SCRIPT)], env=ambiente, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+    try:
+        limite = time.monotonic() + 30
+        while not (pasta / "em-andamento").exists():
+            assert time.monotonic() < limite
+            time.sleep(0.02)
+    finally:
+        os.killpg(processo.pid, signal.SIGKILL)
+        processo.wait()
+    assert json.loads((pasta / "ultimo.json").read_text())["aprovado"] is True  # ainda o de antes
+    r = subprocess.run(["sh", str(SCRIPT), "--interrompido"], env=ambiente, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert json.loads((pasta / "ultimo.json").read_text())["aprovado"] is False
+    assert (pasta / "historico.txt").read_text().strip().endswith("interrompido")
+    assert not (pasta / "em-andamento").exists()
+    # o seguinte vale normalmente, e nao deixa a marca
+    r, resultado = ensaiar(ambiente)
+    assert resultado["aprovado"] is True and resultado["arquivo"] == copia.name, r.stdout
+    assert not (pasta / "em-andamento").exists()

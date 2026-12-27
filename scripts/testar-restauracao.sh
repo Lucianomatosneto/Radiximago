@@ -11,7 +11,8 @@
 # O radix-backup roda este ensaio sozinho uma vez por semana, depois da copia
 # (scripts/backup.sh). Para rodar na hora:
 #   docker compose exec radix-backup sh /testar-restauracao.sh
-# O resultado fica em backups/ensaio e aparece na tela Integracoes.
+# O resultado fica em backups/ensaio e aparece na tela Integracoes. Se o ensaio for morto a
+# forca, a rodada seguinte do radix-backup grava que ele foi interrompido.
 #
 # O que confere:
 #   1. o arquivo existe, nao esta vazio e o pg_restore consegue le-lo;
@@ -32,6 +33,26 @@ ok()    { echo "  [OK]    $1"; }
 aviso() { echo "  [AVISO] $1"; }
 erro()  { echo "  [ERRO]  $1"; FALHAS=$((FALHAS + 1)); }
 FALHAS=0
+EM_ANDAMENTO="$PASTA/ensaio/em-andamento" # existe enquanto o ensaio roda; se sobrou, ele foi morto a forca
+
+# Guarda o resultado para a tela Integracoes e uma linha no historico.
+registrar_resultado() {
+  mkdir -p "$PASTA/ensaio" || return 1
+  quando=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  arquivo=$(basename "${ARQ:-nenhum}")
+  printf '{"data": "%s", "aprovado": %s, "problemas": %s, "arquivo": "%s"}\n' "$quando" "$1" "$2" "$arquivo" >"$PASTA/ensaio/ultimo.json.parcial" \
+    && mv "$PASTA/ensaio/ultimo.json.parcial" "$PASTA/ensaio/ultimo.json"
+  gravou=$?
+  echo "$quando aprovado=$1 problemas=$2 arquivo=$arquivo${3:+ $3}" >>"$PASTA/ensaio/historico.txt"
+  rm -f "$EM_ANDAMENTO"
+  return $gravou
+}
+
+# Chamado pelo backup.sh no lugar do ensaio que nao teve como dizer que falhou.
+if [ "${1:-}" = "--interrompido" ]; then
+  registrar_resultado false 1 interrompido
+  exit $?
+fi
 
 # --- servidor temporario ---
 # sobra de um ensaio morto a forca: tem uma copia do banco, nao pode ficar
@@ -47,18 +68,6 @@ ligar_temporario() {
   como_postgres "initdb -D '$TEMP/dados' -U ensaio -A trust -E UTF8 --locale=C" >"$TEMP/preparo.log" 2>&1 || return 1
   como_postgres "pg_ctl -D '$TEMP/dados' -l '$TEMP/servidor.log' -w -o \"-c listen_addresses='' -c unix_socket_directories='$TEMP' -c port=5432 -c fsync=off\" start" >>"$TEMP/preparo.log" 2>&1 || return 1
   no_temp psql -d postgres -qAt -c "CREATE DATABASE $TEMP_DB" >>"$TEMP/preparo.log" 2>&1
-}
-
-# Guarda o resultado para a tela Integracoes e uma linha no historico.
-registrar_resultado() {
-  mkdir -p "$PASTA/ensaio" || return 1
-  quando=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-  arquivo=$(basename "${ARQ:-nenhum}")
-  printf '{"data": "%s", "aprovado": %s, "problemas": %s, "arquivo": "%s"}\n' "$quando" "$1" "$2" "$arquivo" >"$PASTA/ensaio/ultimo.json.parcial" \
-    && mv "$PASTA/ensaio/ultimo.json.parcial" "$PASTA/ensaio/ultimo.json"
-  gravou=$?
-  echo "$quando aprovado=$1 problemas=$2 arquivo=$arquivo" >>"$PASTA/ensaio/historico.txt"
-  return $gravou
 }
 
 # Sempre roda no fim: sair antes da hora tambem conta como reprovado.
@@ -77,6 +86,8 @@ encerrar() {
 }
 trap encerrar EXIT
 trap 'exit 1' INT TERM
+
+mkdir -p "$PASTA/ensaio" && : >"$EM_ANDAMENTO"
 
 echo "== Ensaio de restauracao do backup do banco =="
 
@@ -124,6 +135,9 @@ for T in users audit_logs curations compartilhamentos_imagem sessoes_usuario; do
   printf "  %-24s %7s   %7s\n" "$T" "${N_REST:-?}" "${N_REAL:-?}"
   if [ -z "$N_REST" ]; then
     erro "tabela $T nao voltou"
+  elif [ "$T" != sessoes_usuario ] && [ "$N_REST" -eq 0 ] && [ "${N_REAL:-0}" -gt 0 ]; then
+    # se for o primeiro registro, feito depois da copia, o ensaio da proxima copia passa
+    erro "tabela $T voltou VAZIA, e o sistema tem dados nela"
   elif [ "$T" != sessoes_usuario ] && [ "${N_REAL:-0}" -ge 20 ] && [ "$N_REST" -lt $((N_REAL / 2)) ]; then
     # a copia tem minutos ou dias: menos da metade das linhas nao e crescimento normal
     # (sessoes ficam de fora, porque variam muito)

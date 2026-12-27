@@ -214,3 +214,69 @@ def test_ensaio_travado_nao_segura_as_copias(tmp_path, interpretador):
         assert ensaio.esperar(lambda: ensaio.texto().count("Backup concluido") >= 2, 12), ensaio.texto()
     assert "Passou do limite" in ensaio.texto() and "REPROVADO" in ensaio.texto()
     assert (ensaio.estado / "limpou").exists()  # o ensaio teve chance de apagar o temporario
+
+
+@pytest.mark.parametrize("interpretador", [("sh",), ("busybox", "sh")], ids=["sh", "busybox"])
+def test_sono_interrompido_nao_comeca_rodada_extra(tmp_path, interpretador):
+    """RDX-021: o fim de um processo adotado (o PostgreSQL de um ensaio rodado a mao) acorda o
+    sleep do container, e uma rodada inteira de copias comecava fora de hora."""
+    if not shutil.which(interpretador[0]):
+        pytest.skip("sem BusyBox neste ambiente")
+    ensaio = Ensaio(tmp_path, interpretador, BACKUP_INTERVALO_S="6")
+    ensaio.ligar_banco()
+    # acorda sempre antes da hora, como o do ash quando recebe o aviso
+    programa(ensaio, "sleep", f"#!/bin/sh\nexec {shutil.which('sleep')} 0.2\n")
+    with ensaio:
+        assert ensaio.esperar(lambda: "Backup concluido" in ensaio.texto()), ensaio.texto()
+        for _ in range(8):  # o do BusyBox e embutido: aqui vai o aviso de verdade
+            os.kill(ensaio.processo.pid, signal.SIGCHLD)
+            time.sleep(0.4)
+        assert ensaio.texto().count("Iniciando backup") == 1, ensaio.texto()
+        assert ensaio.esperar(lambda: ensaio.texto().count("Iniciando backup") == 2, 12), ensaio.texto()  # na hora certa
+
+
+def test_ensaio_morto_a_forca_nao_some(tmp_path):
+    """RDX-021: morto sem poder avisar, o resultado antigo (aprovado) continuava na tela."""
+    script = tmp_path / "ensaio.sh"
+    script.write_text(
+        'mkdir -p "$BACKUP_PASTA/ensaio"\n'
+        'if [ "${1:-}" = "--interrompido" ]; then echo x >> "$ESTADO/interrompidos"; rm -f "$BACKUP_PASTA/ensaio/em-andamento"; exit 0; fi\n'
+        'touch "$BACKUP_PASTA/ensaio/em-andamento"\nkill -KILL $$\n'
+    )
+    ensaio = Ensaio(tmp_path, BACKUP_ENSAIO=str(script))
+    ensaio.ligar_banco()
+    with ensaio:
+        assert ensaio.esperar(lambda: (ensaio.estado / "interrompidos").exists()), ensaio.texto()
+    assert "REPROVADO" in ensaio.texto()
+
+
+def test_marca_de_ensaio_que_parou_com_o_computador_repete_o_ensaio(tmp_path):
+    script = tmp_path / "ensaio.sh"
+    script.write_text(
+        'if [ "${1:-}" = "--interrompido" ]; then echo x >> "$ESTADO/interrompidos"; rm "$BACKUP_PASTA/ensaio/em-andamento"\n'
+        'echo "{\\"aprovado\\": false}" > "$BACKUP_PASTA/ensaio/ultimo.json"; exit 0; fi\necho x >> "$ESTADO/ensaios"\n'
+    )
+    ensaio = Ensaio(tmp_path, BACKUP_ENSAIO=str(script))
+    pasta = ensaio.backups / "ensaio"
+    pasta.mkdir(parents=True)
+    (pasta / "ultimo.json").write_text('{"aprovado": true}')  # recente: sem a marca, nao repetiria
+    (pasta / "em-andamento").touch()
+    os.utime(pasta / "em-andamento", (time.time() - 3 * 3600,) * 2)
+    ensaio.ligar_banco()
+    with ensaio:
+        assert ensaio.esperar(lambda: (ensaio.estado / "ensaios").exists()), ensaio.texto()
+    assert (ensaio.estado / "interrompidos").exists() and "foi interrompido" in ensaio.texto()
+
+
+def test_ensaio_rodando_a_mao_nao_e_dado_como_interrompido(tmp_path):
+    script = tmp_path / "ensaio.sh"
+    script.write_text('echo "$1" >> "$ESTADO/chamadas"\n')
+    ensaio = Ensaio(tmp_path, BACKUP_ENSAIO=str(script), BACKUP_INTERVALO_S="1")
+    pasta = ensaio.backups / "ensaio"
+    pasta.mkdir(parents=True)
+    (pasta / "ultimo.json").write_text('{"aprovado": true}')
+    (pasta / "em-andamento").touch()
+    ensaio.ligar_banco()
+    with ensaio:
+        assert ensaio.esperar(lambda: ensaio.texto().count("Backup concluido") >= 2), ensaio.texto()
+    assert not (ensaio.estado / "chamadas").exists()
