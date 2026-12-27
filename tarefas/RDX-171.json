@@ -1,0 +1,27 @@
+{
+  "id": "RDX-171",
+  "titulo": "Lista das estruturas do corte aberto ainda corta o nome",
+  "descricao": "Achado da revisao do PR 750. Na lista das estruturas do corte aberto, em PintorSegmentacao, o nome longo sai cortado e a dica do mouse nao o mostra. Junto: em outros idiomas, a lixeira da lista da tomografia pode cair sozinha numa terceira fila.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Nome longo aparece inteiro nas duas listas, com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-27T13:33:23+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
