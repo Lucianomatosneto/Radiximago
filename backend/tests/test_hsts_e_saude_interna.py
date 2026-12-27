@@ -14,6 +14,8 @@ Dados inventados.
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
 from app.core.config import settings
 from app.modules.users import UserRole
@@ -60,7 +62,8 @@ def test_saude_geral_diz_so_se_esta_inteiro(producao, monkeypatch, parado):
     import app.main as main
     monkeypatch.setattr(main.orthanc_client, "conferir_no_ar", _parado if parado == "imagens" else lambda: None)
     if parado == "banco":
-        monkeypatch.setattr(main, "SessionLocal", _parado)
+        # uma sessao de verdade, para um banco que nao existe: ela so se conecta na 1a consulta
+        monkeypatch.setattr(main, "SessionLocal", sessionmaker(bind=create_engine("postgresql+psycopg2://u:x@127.0.0.1:1/radix_test")))
     r = _cliente("200.100.50.25").get("/health/geral")
     # o visitante nao fica sabendo qual parte parou, nem onde ela roda
     assert (r.status_code, r.json()) == ((503, {"status": "erro"}) if parado else (200, {"status": "ok"}))
