@@ -5,14 +5,14 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "Em 10% a imagem por baixo continua nitida, com a mesma opacidade durante e depois, nos tres planos; medido no motor real",
     "Contorno visivel com 0%; tecla que esconde a pintura enquanto apertada; o ultimo valor e lembrado"
   ],
   "responsavel": "Rodada Radix 2026-12-27 11h",
-  "reservada_em": "2026-12-27T17:19:02+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 754,
@@ -48,6 +48,11 @@
       "quando": "2026-12-27T17:19:02+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "em_desenvolvimento: reprovado: estruturas sobrepostas; um grupo por estrutura"
+    },
+    {
+      "quando": "2026-12-27T17:24:23+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "em_testes: corrigido"
     }
   ]
 }
