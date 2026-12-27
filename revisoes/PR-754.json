@@ -66,5 +66,27 @@
       "Pagina aberta antes de publicar precisa ser recarregada."
     ],
     "quando": "2026-12-27T18:13:51+00:00"
+  },
+  {
+    "pr": 754,
+    "sha": "3c496862ef25f4aff532954faf6f2328245c17ae",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "O commit so corrige o contraste da letra H e zera restaurando quando ja ha pintura; a opacidade segue como medida em 68ea0731.",
+      "arquitetura": "Um grupo por estrutura, em ordem fixa; a restauracao virou um efeito proprio com as mesmas funcoes.",
+      "seguranca": "A chave nova guarda so um numero de 0 a 100; nada muda em permissao, rota ou dado salvo.",
+      "desempenho": "Sem pedido novo ao servidor; tempo nao medido.",
+      "qualidade": "Zerar ali nao perde o desenho recusado, que fica em porCriar.",
+      "testes": "242 de tela, tsc e 5 da bancada contraste neste sha; a linha do restaurando foi conferida por leitura.",
+      "regressoes": "Nenhuma restauracao legitima e cortada, por leitura."
+    },
+    "achados": [
+      "Onde as estruturas so tem secao, a ordem e pelo nome.",
+      "H no meio de um traco, fora dos quadros, esconde o traco ate soltar.",
+      "Pagina aberta antes de publicar precisa ser recarregada."
+    ],
+    "quando": "2026-12-27T18:30:50+00:00"
   }
 ]
