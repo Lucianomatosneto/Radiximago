@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 760,
+    "sha": "08e895ff4a210dd195e1ef07586ff8c1745c18e6",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Os dois pedidos atendidos; a trava tambem alcanca publicar tomografia, fora do escopo.",
+      "arquitetura": "Modulo pequeno; FOR SHARE e mais forte que o necessario e cria ordem inversa com ficha e triagem.",
+      "seguranca": "Nenhum acesso novo; 403 e 404 iguais.",
+      "desempenho": "Tomografia sem trava ao criar; publicar ganhou uma espera.",
+      "qualidade": "Curto; o comentario de publicar descreve o que nao ocorre.",
+      "testes": "2 falham sem a mudanca; faltam publicar durante o giro e criar junto com ficha ou triagem.",
+      "regressoes": "Criar e publicar junto com salvar origem ou triagem: 201 hoje, 500 no PR."
+    },
+    "achados": [
+      "Impede: travamento mutuo novo entre criar/publicar e quem altera o registro da imagem.",
+      "Menor: publicar durante o giro devolvia 409.",
+      "Menor: giro junto com salvar origem ja dava 500 antes (tarefa propria)."
+    ],
+    "quando": "2026-12-27T22:10:51+00:00"
+  }
+]
