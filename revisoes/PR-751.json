@@ -21,5 +21,29 @@
       "A tela nao rola ate a caixa se o quadro recusado assume o painel depois."
     ],
     "quando": "2026-12-27T14:58:13+00:00"
+  },
+  {
+    "pr": 751,
+    "sha": "e58e1806416df9ce30cc88f23ea5c5b436e21e32",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Com a lista recusada (403, 429) a tela mostra o motivo, explica que a pintura esta parada e oferece Tentar de novo, que refaz a carga e libera a pintura. Achados 1, 2 e 3 da revisao anterior corrigidos.",
+      "arquitetura": "Mudanca pequena no mesmo componente: tirarAvisoDaRecusa usada nos dois ramos; Propagar e Criar consultam o mesmo estado de podePintar.",
+      "seguranca": "So muda a tela: nenhuma rota, permissao ou dado novo; a recusa continua decidida no servidor.",
+      "desempenho": "Comparacoes de estado, sem pedido adicional ao servidor; tempo nao medido.",
+      "qualidade": "Os bloqueios saem sozinhos no sucesso e na falha passageira; tirarAvisoDaRecusa so apaga o proprio aviso; 4 idiomas citam o rotulo exato do botao.",
+      "testes": "Na bancada real, o teste ajustado passou 2 de 2 normal e 2 de 2 com a CPU freada 12 vezes; a forma antiga freada falhou 2 de 2. Com o nome errado o teste falha. vitest (154) e tsc nao repetidos: codigo identico ao de 250d4446.",
+      "regressoes": "A causa da falha da bancada nao esta no PR: com o arquivo de redesign-ui a forma antiga freada tambem falhou 2 de 2. O resto da bancada fica com o GitHub."
+    },
+    "achados": [
+      "Continuar/Escolher da lista do exame nao olha a recusa, mas so escolhe a estrutura.",
+      "Na Estacao, Tentar de novo recarrega tambem os quadros bons e apaga o historico de desfazer.",
+      "Dois botoes Tentar de novo com o mesmo nome se houver tambem traco em falha.",
+      "A tela nao rola ate a caixa se o quadro recusado assume o painel depois.",
+      "O laco novo do teste deixaria passar um primeiro clique perdido por outro motivo."
+    ],
+    "quando": "2026-12-27T15:35:35+00:00"
   }
 ]
