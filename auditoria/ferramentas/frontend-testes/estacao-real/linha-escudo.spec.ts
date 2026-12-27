@@ -23,7 +23,7 @@ async function limiteEmVoltaDaEsfera(page: Page, quando: string) {
   for (const p of PLANOS) {
     await expect(limite(page, p), `${p}, ${quando}`).toBeVisible()
     await expect.poll(async () => {
-      const [e, l] = [await esfera(page, p), (await limite(page, p).boundingBox())!]
+      const [e, l] = [await esfera(page, p), await limite(page, p).evaluate((x) => { const { x: esquerda, width } = x.getBoundingClientRect(); return { x: esquerda, width } })]
       // o meio do limite cai no meio da esfera, e a largura e a do desenho
       return Math.max(Math.abs(l.x + l.width / 2 - e.x) / e.raio, Math.abs(l.width / 2 / e.raio - FOLGA))
     }, { message: `${p}, ${quando}: o limite saiu do lugar` }).toBeLessThan(0.15)

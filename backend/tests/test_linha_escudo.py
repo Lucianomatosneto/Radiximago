@@ -203,6 +203,11 @@ def test_linha_invalida_nao_entra(exame, errado):
     assert exame.escudos() == []
 
 
+def test_sem_corte_final_vale_ate_o_ultimo(exame):
+    assert exame.escudo(corte_inicial=0, corte_final=None).json()["corte_final"] == 29
+    assert exame.escudo(corte_inicial=30, corte_final=None).status_code == 422
+
+
 def test_limite_de_linhas_por_exame(exame, monkeypatch):
     monkeypatch.setattr(segmentacoes_escudo_router, "MAX_ESCUDOS", 2)
     assert [exame.escudo(f"Dente {d}").status_code for d in (11, 12, 13)] == [200, 200, 422]
@@ -302,6 +307,11 @@ def test_mudou_a_linha_refaz_o_contorno():
     antes = tubo_no_corte(e, "axial", 5, 40, 20)
     e.pontos = [[0, 0], [1, 0], [1, 1], [0, 1]]
     assert tubo_no_corte(e, "axial", 5, 40, 20).sum() == 800 > antes.sum()
+
+
+def test_mascaras_de_tamanhos_diferentes_na_mesma_linha():
+    e = _tubo()
+    assert [int(tubo_no_corte(e, "axial", 5, l, a).sum()) for l, a in ((40, 20), (80, 40), (40, 20))] == [100, 400, 100]
 
 
 def test_quem_voltou_ao_plano_gratis_ainda_apaga_a_propria_linha(exame, client, db, criar_usuario):

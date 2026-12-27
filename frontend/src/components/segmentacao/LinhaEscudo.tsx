@@ -9,9 +9,9 @@ import type { Escudo } from '../../lib/segmentacoes'
 import type { LinhaEscudoDaTela } from './useLinhaEscudo'
 
 /** branco sobre preto: aparece no osso claro e no fundo escuro */
-const TRACOS = [{ stroke: '#0b1220', strokeWidth: 3.5 }, { stroke: '#ffffff', strokeWidth: 1.5, strokeDasharray: '7 4' }]
+const TRACOS = [{ cor: '#0b1220', grosso: 3.5, falha: null }, { cor: '#ffffff', grosso: 1.5, falha: [7, 4] }]
 
-export function ContornoDoEscudo({ escudo, desenho, plano, corte, largura, altura }: {
+export function ContornoDoEscudo({ escudo, desenho, plano, corte, largura, altura, porPonto }: {
   escudo: Escudo | undefined
   /** a linha sendo desenhada agora, em pontos da mascara */
   desenho: { x: number; y: number }[] | null
@@ -19,18 +19,20 @@ export function ContornoDoEscudo({ escudo, desenho, plano, corte, largura, altur
   corte: number
   largura: number
   altura: number
+  /** pontos da tela por ponto da mascara: o traco tem a mesma grossura em qualquer zoom */
+  porPonto: number
 }) {
   const valeAqui = !desenho && escudo?.ligada
   return (
     <svg viewBox={`0 0 ${largura} ${altura}`} preserveAspectRatio="none" aria-hidden="true" data-linha-escudo={plano} className="pointer-events-none absolute inset-0 h-full w-full" fill="none">
-      {TRACOS.map((traco) => (
-        <g key={traco.stroke} {...traco}>
-          {desenho && <polyline points={desenho.map((p) => `${p.x},${p.y}`).join(' ')} vectorEffect="non-scaling-stroke" />}
+      {TRACOS.map(({ cor, grosso, falha }) => (
+        <g key={cor} stroke={cor} strokeWidth={grosso / porPonto} strokeDasharray={falha?.map((v) => v / porPonto).join(' ')}>
+          {desenho && <polyline points={desenho.map((p) => `${p.x},${p.y}`).join(' ')} />}
           {valeAqui && plano === 'axial' && corte >= escudo.corte_inicial && corte <= escudo.corte_final && (
-            <polygon points={escudo.pontos.map(([x, y]) => `${x * largura},${y * altura}`).join(' ')} vectorEffect="non-scaling-stroke" />
+            <polygon points={escudo.pontos.map(([x, y]) => `${x * largura},${y * altura}`).join(' ')} />
           )}
           {valeAqui && plano !== 'axial' && faixasNoCorte(escudo, plano, corte, largura, altura).map(([x, y, l, a]) => (
-            <rect key={x} x={x} y={y} width={l} height={a} vectorEffect="non-scaling-stroke" />
+            <rect key={x} x={x} y={y} width={l} height={a} />
           ))}
         </g>
       ))}
