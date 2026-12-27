@@ -27,7 +27,9 @@ from app.modules.orthanc_references import OrthancReference
 # limites por PESSOA e por imagem (OWASP ASVS: limitar entrada); espelham os da
 # curadoria, mas contados por dono
 MAX_SEGMENTACOES_PESSOAIS_POR_FICHA = 30
-MAX_CORTES_PESSOAIS_POR_FICHA = 400
+MAX_CORTES_PESSOAIS_POR_FICHA = 1800
+# num pedido so (a semente em 3D grava uma estrutura por vez)
+MAX_CORTES_POR_LOTE = 400
 
 
 class SegmentacaoPessoal(Base):

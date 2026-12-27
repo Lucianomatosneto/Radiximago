@@ -46,7 +46,7 @@ from app.modules.segmentacoes import (
     MAX_SEGMENTACOES_POR_FICHA,
     MascaraInvalida,
     SegmentacaoCuradoria,
-    mascara_e_pixels,
+    mascara_para_exibir,
     pixels_pintados,
     sanitizar_mascara,
 )
@@ -63,6 +63,7 @@ from app.modules.segmentacao3d import (
     empacotar,
     filtrar_por_hu,
     lacunas_axiais_grandes,
+    cortes_que_tocam,
     ler_mascara_png,
     mascara_para_png_colorida,
     montar_volume,
@@ -204,7 +205,6 @@ def _exigir_pintor(usuario: User, ficha: Curation) -> None:
 
 
 def _saida(s: SegmentacaoCuradoria) -> dict:
-    mascara, pixels = mascara_e_pixels(s.mascara)
     return {
         "id": s.id,
         "curation_id": s.curation_id,
@@ -213,8 +213,8 @@ def _saida(s: SegmentacaoCuradoria) -> dict:
         "cor": s.cor,
         "largura": s.largura,
         "altura": s.altura,
-        "mascara": mascara,
-        "pixels": pixels,  # 0 = criada e nunca pintada, ou toda apagada
+        "mascara": mascara_para_exibir(s.mascara),
+        "pixels": pixels_pintados(s.mascara),  # 0 = criada e nunca pintada, ou toda apagada
         "plano": s.plano,
         "corte": s.corte,
         "limiar_min": s.limiar_min,
@@ -625,6 +625,8 @@ def estrutura_reslice(
     alvo = nome.strip().lower()
     linhas = _linhas_pintura(db, ficha, alvo, usuario, pessoal)
     cor = linhas[-1].cor if linhas else None
+    tocam = cortes_que_tocam([(s.plano or "", int(s.corte or 0)) for s in linhas], plano, corte)
+    linhas = [s for s, toca in zip(linhas, tocam, strict=True) if toca]
     # OPÇÃO A: o reslice AO VIVO mostra a pintura como está (o limiar refina só o
     # volume/3D, não o rabisco na tela). Por isso aqui NÃO aplicamos o filtro HU.
     _g, grade, _ = _grade_da_tomografia(db, ficha)
