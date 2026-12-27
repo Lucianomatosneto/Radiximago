@@ -273,11 +273,49 @@ export interface Pt {
 }
 
 /** Ordena os pontos em volta do centro (o curador pode clicar em qualquer ordem). */
-export function ordenarEmVolta(pontos: Pt[]): Pt[] {
+export function ordenarEmVolta<P extends Pt>(pontos: P[]): P[] {
   if (pontos.length < 3) return [...pontos]
   const cx = pontos.reduce((s, p) => s + p.x, 0) / pontos.length
   const cy = pontos.reduce((s, p) => s + p.y, 0) / pontos.length
   return [...pontos].sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx))
+}
+
+const lado = (a: Pt, b: Pt, c: Pt) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x))
+/** os segmentos ab e cd se cruzam ou se encostam? */
+function seCruzam(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
+  const [l1, l2, l3, l4] = [lado(a, b, c), lado(a, b, d), lado(c, d, a), lado(c, d, b)]
+  if (l1 !== l2 && l3 !== l4) return true
+  const nele = (p: Pt, q: Pt, r: Pt) => Math.min(p.x, q.x) <= r.x && r.x <= Math.max(p.x, q.x) && Math.min(p.y, q.y) <= r.y && r.y <= Math.max(p.y, q.y)
+  return (l1 === 0 && nele(a, b, c)) || (l2 === 0 && nele(a, b, d)) || (l3 === 0 && nele(c, d, a)) || (l4 === 0 && nele(c, d, b))
+}
+
+/** ligar os pontos nesta ordem, e o ultimo no primeiro, da um contorno que nao cruza a si mesmo? */
+function semCruzamento(pontos: Pt[]): boolean {
+  const n = pontos.length
+  for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) {
+    if (i === 0 && j === n - 1) continue // vizinhos: dividem um ponto
+    if (seCruzam(pontos[i], pontos[i + 1], pontos[j], pontos[(j + 1) % n])) return false
+  }
+  return true
+}
+
+/**
+ * O contorno dos pontos marcados (RDX-175). Quem contorna em ordem tem a ordem respeitada, tambem
+ * com curva para dentro. So quando ela se cruza (pontos clicados fora de ordem) vale a volta em
+ * torno do centro, que nao sabe desenhar concavidade.
+ */
+export const emOrdem = <P extends Pt>(pontos: P[]): P[] => (semCruzamento(pontos) ? pontos : ordenarEmVolta(pontos))
+export const contornoDosPontos = (pontos: Pt[]): Pt[] => curvaSuave(emOrdem(pontos))
+
+/** Um ponto a mais num contorno pronto entra no trecho mais perto dele; no fim da fila, cortaria a figura. */
+export function inserirNoContorno<P extends Pt>(pontos: P[], novo: P): P[] {
+  const lista = [...emOrdem(pontos)]
+  const longe = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y)
+  const desvio = (i: number) => { const [a, b] = [lista[i], lista[(i + 1) % lista.length]]; return longe(a, novo) + longe(novo, b) - longe(a, b) }
+  let melhor = 0
+  for (let i = 1; i < lista.length; i++) if (desvio(i) < desvio(melhor)) melhor = i
+  lista.splice(melhor + 1, 0, novo)
+  return lista
 }
 
 /** Curva fechada e suave passando por todos os pontos (Catmull-Rom). */
@@ -359,7 +397,7 @@ export function dilatar(m: Mascara, w: number, h: number, r: number): Mascara {
  * (mais uma folga de ~2% do tamanho da estrutura).
  */
 export function preencherPorPontos(cinza: Uint8Array, w: number, h: number, pontos: Pt[], ajustar: boolean): Mascara {
-  const curva = curvaSuave(ordenarEmVolta(pontos))
+  const curva = contornoDosPontos(pontos)
   const dentro = preencherPoligono(w, h, curva)
   if (!ajustar || contar(dentro) < 20) return dentro
   // ------------------------------------------------------------------

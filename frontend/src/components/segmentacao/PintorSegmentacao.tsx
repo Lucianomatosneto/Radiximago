@@ -46,10 +46,10 @@ import {
   crescerRegiao,
   levarAoVizinho,
   type SementeGrowCut,
-  curvaSuave,
+  contornoDosPontos,
+  inserirNoContorno,
   ehBorda,
   intensidadeEm,
-  ordenarEmVolta,
   preencherPorPontos,
   preencherBuracos,
   preencherPoligono,
@@ -340,7 +340,9 @@ function PintorSegmentacaoImpl({
   const [desloc, setDesloc] = useState<Ponto>(sessaoVista?.desloc ?? { x: 0, y: 0 })
   const [laco, setLaco] = useState<Ponto[] | null>(null)
   // modo "pontos nas extremidades"
-  const [pontos, setPontos] = useState<Ponto[]>([])
+  // `vez`: a ordem dos cliques, para voltar um por um; a ordem da lista e a do contorno (RDX-175)
+  const [pontos, setPontos] = useState<(Ponto & { vez: number })[]>([])
+  const tirarUltimoPonto = () => setPontos((lista) => lista.filter((q) => q.vez !== Math.max(...lista.map((x) => x.vez))))
   // SEMENTES (Fatia 3): pontos dentro (verde) e fora (vermelho) do corte atual
   const [sementes, setSementes] = useState<SementeGrowCut[]>([])
   const [propagando, setPropagando] = useState(false)
@@ -1135,7 +1137,7 @@ function PintorSegmentacaoImpl({
     if (cancelarSementes.current) return // espera a conta das sementes
     if (ferramenta === 'sementes' && no3d?.tirarUltimo()) return
     if (ferramenta === 'pontos' && pontos.length > 0) {
-      setPontos((lista) => lista.slice(0, -1))
+      tirarUltimoPonto()
       return
     }
     voltar(ativoId, 'desfazer')
@@ -1209,8 +1211,11 @@ function PintorSegmentacaoImpl({
       if (perto >= 0) {
         pontoArrastado.current = perto
       } else {
-        setPontos((lista) => [...lista, { x: p.x, y: p.y }])
-        pontoArrastado.current = pontos.length
+        const novo = { x: p.x, y: p.y, vez: Math.max(0, ...pontos.map((q) => q.vez)) + 1 }
+        // contornando, cada ponto vem depois do anterior; com a area ja preenchida, ele corrige o trecho mais perto
+        const lista = preenchido && pontos.length >= 3 ? inserirNoContorno(pontos, novo) : [...pontos, novo]
+        setPontos(lista)
+        pontoArrastado.current = lista.indexOf(novo)
       }
       return
     }
@@ -1278,7 +1283,7 @@ function PintorSegmentacaoImpl({
     }
     if (pontoArrastado.current !== null) {
       const k = pontoArrastado.current
-      setPontos((lista) => lista.map((q, i) => (i === k ? { x: p.x, y: p.y } : q)))
+      setPontos((lista) => lista.map((q, i) => (i === k ? { ...q, x: p.x, y: p.y } : q)))
       return
     }
     if (laco) {
@@ -1368,7 +1373,7 @@ function PintorSegmentacaoImpl({
       porPontos.current = { id: ativoId, base: new Uint8Array(m) }
     }
     const novo = new Uint8Array(porPontos.current.base)
-    aplicarRegiao(novo, preencherPorPontos(cinza.current, w, h, lista, ajustarDensidade), w, apagar ? 0 : 1)
+    aplicarRegiao(novo, preencherPorPontos(cinza.current, w, h, lista, ajustarDensidade && !apagar), w, apagar ? 0 : 1)
     mascaras.current.set(ativoId, novo)
     if (mostrar(ativoId)) setAviso(t('escudo.segurou'))
     setPreenchido(true)
@@ -1380,6 +1385,9 @@ function PintorSegmentacaoImpl({
     setPreenchido(false)
     porPontos.current = null
   }
+  // pintou uma area e passou a apagar (ou o contrario): o contorno seguinte e outro. Os pontos novos
+  // se juntavam aos da area pronta, e ela era refeita, ou apagada inteira (RDX-175)
+  useEffect(() => { if (preenchido) concluirPontos() }, [apagar]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // SEMENTES (Fatia 3): cresce a estrutura a partir das sementes (GrowCut) e
   // ACRESCENTA o resultado à máscara da estrutura ativa (não apaga o que já há).
@@ -1624,7 +1632,7 @@ function PintorSegmentacaoImpl({
         ev.stopPropagation()
         if (ev.key === 'Enter') preencherPontos()
         else if (ev.key === 'Escape') concluirPontos()
-        else setPontos((lista) => lista.slice(0, -1))
+        else tirarUltimoPonto()
         return
       }
       const acoes: Record<string, () => void> = {
@@ -2048,7 +2056,7 @@ function PintorSegmentacaoImpl({
               <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
                 {pontos.length >= 3 && (
                   <polygon
-                    points={curvaSuave(ordenarEmVolta(pontos)).map((q) => `${q.x},${q.y}`).join(' ')}
+                    points={contornoDosPontos(pontos).map((q) => `${q.x},${q.y}`).join(' ')}
                     fill={preenchido ? 'none' : `${ativo?.cor ?? '#ffffff'}26`}
                     stroke={ativo?.cor ?? '#ffffff'}
                     strokeWidth={1.25}
@@ -2325,10 +2333,11 @@ function PintorSegmentacaoImpl({
                   {preenchido ? t('pontosConcluir') : t('pontosLimpar')}
                 </button>
               </div>
-              <label className="flex items-start gap-1.5 text-slate-600 dark:text-slate-300">
+              {/* apagar tira tudo o que esta dentro: o ajuste deixava sobras do que se quis tirar */}
+              {!apagar && <label className="flex items-start gap-1.5 text-slate-600 dark:text-slate-300">
                 <input type="checkbox" checked={ajustarDensidade} onChange={(e) => setAjustarDensidade(e.target.checked)} className="mt-0.5 accent-brand" />
                 <span>{t('pontosAjustar')}</span>
-              </label>
+              </label>}
             </div>
           )}
           {quadro?.sementes3d && (ferramenta === 'sementes' || quadro.sementes3d.temPrevia) && (
