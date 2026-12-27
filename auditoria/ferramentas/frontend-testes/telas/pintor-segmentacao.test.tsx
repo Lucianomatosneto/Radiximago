@@ -236,6 +236,7 @@ describe('carregar a imagem e as estruturas', () => {
     clicar(camada, 25, 15)
     expect(contagem()).toBe('Dente 36: 100 pixels pintados')
     expect(screen.getByRole('status').textContent).toBe(PARADA)
+    expect((screen.getByRole('button', { name: /^\+ Criar/ }) as HTMLButtonElement).disabled).toBe(true)
     // continua recusando: o botao continua la
     const pedidas = () => s.pedidos.filter((p) => p.caminho === '/segmentacoes/ficha/1').length
     const antes = pedidas()
@@ -249,6 +250,23 @@ describe('carregar a imagem e as estruturas', () => {
     expect(screen.queryByText(PARADA)).toBeNull()
     clicar(camada, 25, 15)
     await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+  })
+
+  it('recusada e, na nova tentativa, fora do ar: o aviso não manda usar um botão que já saiu', async () => {
+    let status = 200
+    const { camada } = await montar([SEG], {
+      'GET /segmentacoes/ficha/1': () => (status === 200 ? { corpo: { itens: [SEG] } } : { status, corpo: { detail: `Falha ${status}.` } }),
+    })
+    status = 429
+    await act(async () => { conferirExameDeNovo() })
+    await screen.findByText('Falha 429.')
+    tecla('w')
+    clicar(camada, 25, 15)
+    expect(screen.getByRole('status').textContent).toContain('Tentar de novo')
+    status = 503
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+    expect(await screen.findByText('Falha 503.')).toBeTruthy()
+    expect(screen.queryByText(/Use “Tentar de novo”/)).toBeNull()
   })
 
   it('lista recusada (403) já ao abrir: não diz "Nenhuma", nem deixa criar, até carregar', async () => {
@@ -943,6 +961,24 @@ describe('no corte da tomografia', () => {
     const botao = screen.getByRole('button', { name: /Propagar/ })
     expect(botao).toBeTruthy()
     expect((botao as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('lista recusada: "Propagar" explica e não grava nos vizinhos (RDX-067)', async () => {
+    let recusar = false
+    const s = servidor([], {
+      'GET /reconstrucao/55/plano.png?*': { corpo: {} },
+      'GET /segmentacoes/ficha/1': () => (recusar ? { status: 429, corpo: { detail: 'Muitos pedidos.' } } : { corpo: { itens: [NO_CORTE] } }),
+    })
+    montarTela(<PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[]} urlImagem="http://api.teste/reconstrucao/55/plano.png?plano=sagital&indice=35" corteTc={{ plano: 'sagital', corte: 35 }} />)
+    await screen.findByText('Estruturas pintadas (1)')
+    fireEvent.click(ferramenta('Sementes'))
+    recusar = true
+    await act(async () => { conferirExameDeNovo() })
+    await screen.findByText('Muitos pedidos.')
+    fireEvent.click(screen.getByRole('button', { name: /Propagar/ }))
+    expect(screen.getByRole('status').textContent).toMatch(/a pintura está parada/)
+    await new Promise((ok) => setTimeout(ok, 100))
+    expect(s.alteracoes()).toHaveLength(0)
   })
 
   it('P2-08: propaga a estrutura ativa, cria nos vizinhos e pula o corte que já a tem', async () => {

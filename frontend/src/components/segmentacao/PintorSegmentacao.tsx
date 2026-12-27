@@ -398,6 +398,7 @@ function PintorSegmentacaoImpl({
   }
   useEffect(() => pintorAberto(), []) // RDX-065: os cortes da tomografia cedem a internet
   useEffect(() => { if (erro) erroRef.current?.scrollIntoView?.({ block: 'nearest' }) }, [erro])
+  const tirarAvisoDaRecusa = () => setAviso((atual) => (atual === t('pendente.recusada') ? '' : atual))
   const recusadaRef = useRef<HTMLDivElement>(null)
   useEffect(() => { if (recusada) recusadaRef.current?.scrollIntoView?.({ block: 'nearest' }) }, [recusada])
   const [, redesenhar] = useReducer((n: number) => n + 1, 0)
@@ -817,12 +818,13 @@ function PintorSegmentacaoImpl({
           if (cancelado) return
           if (falhou) setErro('')
           setRecusada(null)
-          setAviso((atual) => (atual === t('pendente.recusada') ? '' : atual))
+          tirarAvisoDaRecusa()
           return
         } catch (e) {
           const status = (e as { status?: number }).status
           if (cancelado || (status !== undefined && status < 500)) throw e
           setRecusada(null) // agora e falha passageira: insiste sozinho
+          tirarAvisoDaRecusa()
           setErro((e as Error).message)
           await new Promise((ok) => setTimeout(ok, ESPERA_PARA_INSISTIR_MS))
           if (cancelado) return
@@ -1428,6 +1430,7 @@ function PintorSegmentacaoImpl({
     // N2-05 (22/12/2026): se NENHUMA estrutura está ativa, avisar em vez de
     // sair em silêncio (antes o clique em "Propagar" não dava retorno nenhum).
     if (ativoId === null || !ativo) { setAviso(t('propagar.faltaEstrutura')); return }
+    if (recusada !== null) { setAviso(t('pendente.recusada')); return } // a lista antiga pode nao ter os cortes vizinhos
     if (mudandoInteira) { setAviso(esperaInteira); return }
     // guardas de contexto (fora de uma TC): sem aviso, pois o botão nem aparece
     if (corteNum === undefined || !planoTc || !urlImagem || !w || !cinza.current) return
@@ -2198,7 +2201,7 @@ function PintorSegmentacaoImpl({
           <button
             type="button"
             onClick={() => criar()}
-            disabled={criando || carregando || !tam || !conhecido || mudandoInteira}
+            disabled={criando || carregando || !tam || !conhecido || recusada !== null || mudandoInteira}
             className="w-full rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
           >
             {jaExiste ? t('continuar', { nome: jaExiste.nome }) : `+ ${t('criar', { nome: nomeParaCriar() })}`}
