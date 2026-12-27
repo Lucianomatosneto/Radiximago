@@ -6,7 +6,8 @@ pedia 87 cliques. Aqui saem todos de uma vez e ficam guardados por VALIDADE, par
 dar para voltar atras. Vale para as duas areas (pessoal e da ficha).
 
 Volta o desenho, a cor, o dente e a faixa de densidade de cada corte. As versoes
-anteriores de cada corte (segmentacoes_versoes) nao voltam.
+anteriores de cada corte (segmentacoes_versoes) nao voltam. A linha escudo da estrutura
+(segmentacoes_escudo) sai e volta junto.
 
 Trocar o nome da estrutura inteira (RDX-086) tambem fica aqui: usa as mesmas travas.
 """
@@ -20,6 +21,15 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 from app.core.database import Base
 from app.modules.curations import Curation
 from app.modules.segmentacoes import SegmentacaoCuradoria, pixels_pintados, somar_mascaras
+from app.modules.segmentacoes_escudo import (
+    EscudoDaEstrutura,
+    area_da_ficha,
+    devolver_com_a_recuperada,
+    escudo_da_estrutura,
+    esperar_a_vez,
+    guardar_com_a_apagada,
+    renomear_escudo,
+)
 from app.modules.segmentacoes_pessoais import SegmentacaoPessoal, minhas_neste_exame
 from app.modules.segmentacoes_versoes import guardar_versao
 
@@ -103,12 +113,20 @@ def listar_apagadas(db: Session, ficha: Curation, dono_id: int | None) -> list[d
 
 def limpar_vencidas(db: Session, agora: datetime) -> int:
     """As que passaram do prazo, de qualquer exame: ao apagar outra, e uma vez por dia (retencao.py)."""
-    return db.query(SegmentacaoApagada).filter(SegmentacaoApagada.apagada_em <= agora - VALIDADE).delete(synchronize_session=False)
+    return _esquecer(db, SegmentacaoApagada.apagada_em <= agora - VALIDADE)
+
+
+def _esquecer(db: Session, quais) -> int:
+    lotes = db.query(SegmentacaoApagada.lote).filter(quais)
+    db.query(EscudoDaEstrutura).filter(EscudoDaEstrutura.apagada_lote.in_(lotes.scalar_subquery())).delete(synchronize_session=False)
+    return db.query(SegmentacaoApagada).filter(quais).delete(synchronize_session=False)
 
 
 def apagar_estrutura(db: Session, ficha: Curation, dono_id: int | None, nome: str) -> int | None:
     """Tira a estrutura de todos os cortes. Devolve em quantos ela estava pintada, ou None
     se nao ha estrutura com esse nome. Quem chama faz o commit."""
+    area = area_da_ficha(ficha, dono_id)
+    esperar_a_vez(db, area)
     linhas = [s for s in _pinturas(db, ficha, dono_id) if _chave(s.nome) == _chave(nome)]
     if not linhas:
         return None
@@ -123,11 +141,12 @@ def apagar_estrutura(db: Session, ficha: Curation, dono_id: int | None, nome: st
         ))
     for s in linhas:
         db.delete(s)
+    guardar_com_a_apagada(db, area, nome, lote if pintadas else None)
     db.flush()
     limpar_vencidas(db, agora)
     demais = [g["lote"] for g in listar_apagadas(db, ficha, dono_id)[MAX_GUARDADAS:]]
     if demais:
-        db.query(SegmentacaoApagada).filter(SegmentacaoApagada.lote.in_(demais)).delete(synchronize_session=False)
+        _esquecer(db, SegmentacaoApagada.lote.in_(demais))
     return len(pintadas)
 
 
@@ -139,15 +158,19 @@ def renomear_estrutura(db: Session, ficha: Curation, dono_id: int | None, nome: 
     """Troca o nome em TODOS os cortes: (nome antigo, cortes), ou None se ela nao existe. E o
     nome que junta os cortes: mudar um so partiria a estrutura em duas. Pelo mesmo motivo, o
     nome de outra estrutura e recusado: as duas virariam uma, sem volta. Quem chama faz o commit."""
+    area = area_da_ficha(ficha, dono_id)
+    esperar_a_vez(db, area)
     todas = _pinturas(db, ficha, dono_id)
     linhas = [s for s in todas if _chave(s.nome) == _chave(nome)]
     if not linhas:
         return None
-    if _chave(novo) != _chave(nome) and any(_chave(s.nome) == _chave(novo) for s in todas):
+    # tambem o nome de uma linha escudo desenhada antes do 1o traco: ela passaria a valer para esta
+    if _chave(novo) != _chave(nome) and (any(_chave(s.nome) == _chave(novo) for s in todas) or escudo_da_estrutura(db, area, novo)):
         raise NomeEmUso
     antigo = linhas[0].nome
     for s in linhas:
         s.nome = novo
+    renomear_escudo(db, area, nome, novo)
     db.flush()
     return antigo, len(linhas)
 
@@ -159,6 +182,8 @@ class NaoCabe(Exception):
 def recuperar_estrutura(db: Session, ficha: Curation, dono_id: int | None, lote: str, limite: int) -> tuple[str, int] | None:
     """Devolve a pintura a cada corte: (nome, cortes), ou None se nao esta mais guardada. Se a
     estrutura foi refeita enquanto isso, SOMA: nada do que esta pintado sai."""
+    area = area_da_ficha(ficha, dono_id)
+    esperar_a_vez(db, area)
     atuais = _pinturas(db, ficha, dono_id)  # primeiro a pintura, depois a guardada, como ao apagar
     guardadas = (
         db.query(SegmentacaoApagada)
@@ -191,4 +216,5 @@ def recuperar_estrutura(db: Session, ficha: Curation, dono_id: int | None, lote:
                     series_instance_uid=ficha.orthanc_reference.series_instance_uid, **dados,
                 ))
         db.delete(g)
+    devolver_com_a_recuperada(db, area, guardadas[0].nome, lote)
     return guardadas[0].nome, len(guardadas)

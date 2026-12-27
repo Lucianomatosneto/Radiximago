@@ -52,6 +52,7 @@ from app.modules.segmentacoes import (
 )
 from app.modules.segmentacoes_pessoais import SegmentacaoPessoal, minhas_neste_exame
 from app.modules.segmentacoes_apagadas import NaoCabe, NomeEmUso, apagar_estrutura, listar_apagadas, recuperar_estrutura, renomear_estrutura
+from app.modules.segmentacoes_escudo import EscudoDaEstrutura, area_da_ficha, area_da_pintura, escudo_da_estrutura, pinta_fora
 from app.modules.segmentacoes_versoes import guardar_versao, listar_versoes
 from app.modules.orthanc_references import OrthancReference
 from app.modules.segmentacao3d import (
@@ -227,6 +228,22 @@ def _sanitizar(texto: str) -> tuple[bytes, int, int]:
         return sanitizar_mascara(texto)
     except MascaraInvalida as erro:
         raise HTTPException(status_code=422, detail=str(erro)) from erro
+
+
+def conferir_escudo(e: Optional[EscudoDaEstrutura], plano: Optional[str], corte: Optional[int], antes: Optional[bytes], depois: bytes) -> None:
+    """RDX-157: com a linha escudo ligada, nenhuma ferramenta grava ponto novo fora dela."""
+    if pinta_fora(e, plano, corte, antes, depois):
+        raise HTTPException(status_code=422, detail="Nada foi gravado: a pintura passa da linha escudo desta estrutura. Recarregue a página para ver a linha.")
+
+
+def conferir_escudo_na_mudanca(db: Session, s, nome_antes: str, png: Optional[bytes]) -> None:
+    """Chamar antes de trocar a mascara. Com outro nome, o corte passa a ser de outra estrutura:
+    vale a linha dela, e tudo o que esta pintado e novo."""
+    mudou_de_estrutura = s.nome.strip().lower() != nome_antes.strip().lower()
+    if s.plano is None or (png is None and not mudou_de_estrutura):
+        return
+    escudo = escudo_da_estrutura(db, area_da_pintura(s), s.nome)
+    conferir_escudo(escudo, s.plano, s.corte, None if mudou_de_estrutura else s.mascara, png if png is not None else s.mascara)
 
 
 @router.get("/ficha/{curation_id}")
@@ -785,6 +802,8 @@ def criar(
             detail=f"Limite de {limite} cortes pintados por tomografia." if na_tc else f"Limite de {limite} estruturas por imagem.",
         )
     png, largura, altura = _sanitizar(dados.mascara)
+    if na_tc:
+        conferir_escudo(escudo_da_estrutura(db, area_da_ficha(ficha, None), dados.nome), dados.plano, dados.corte, None, png)
     nova = SegmentacaoCuradoria(
         curation_id=ficha.id, nome=dados.nome.strip(), dente=dados.dente, cor=dados.cor,
         mascara=png, largura=largura, altura=altura, criado_por_id=usuario.id,
@@ -836,6 +855,7 @@ def alterar(
     _exigir_pintor(usuario, ficha)
     conferir_versao(db, s, dados.versao_esperada)
     mudou = []
+    nome_antes = s.nome
     if dados.nome is not None and dados.nome.strip() != s.nome:
         s.nome = dados.nome.strip()
         mudou.append("nome")
@@ -848,8 +868,9 @@ def alterar(
     if dados.cor is not None and dados.cor != s.cor:
         s.cor = dados.cor
         mudou.append("cor")
-    if dados.mascara is not None:
-        png, largura, altura = _sanitizar(dados.mascara)
+    png, largura, altura = _sanitizar(dados.mascara) if dados.mascara is not None else (None, 0, 0)
+    conferir_escudo_na_mudanca(db, s, nome_antes, png)
+    if png is not None:
         guardar_versao(db, s, png)
         s.mascara, s.largura, s.altura = png, largura, altura
         mudou.append(f"pintura ({pixels_pintados(png)} pixels)")

@@ -73,8 +73,9 @@ def abrir_vaga(db: Session, guardadas: list, maximo: int) -> None:
         db.delete(guardadas.pop(min(meio, key=lambda i: guardadas[i - 1].salva_em - guardadas[i + 1].salva_em)))
 
 
-def guardar_versao(db: Session, pintura: Pintura, nova_mascara: bytes) -> None:
-    """Chamar ANTES de trocar a mascara da pintura. Quem chama faz o commit."""
+def guardar_versao(db: Session, pintura: Pintura, nova_mascara: bytes, sempre: bool = False) -> None:
+    """Chamar ANTES de trocar a mascara da pintura. Quem chama faz o commit. `sempre`: guarda
+    mesmo que a ultima versao seja de agora (a pessoa apagou varios cortes com um clique)."""
     if pintura.mascara == nova_mascara:
         return
     tinha = pixels_pintados(pintura.mascara)
@@ -83,7 +84,7 @@ def guardar_versao(db: Session, pintura: Pintura, nova_mascara: bytes) -> None:
     agora = datetime.now(timezone.utc)
     guardadas = _versoes(db, pintura).options(defer(SegmentacaoVersao.mascara)).all()
     perdeu_muito = _pixels_que_somem(pintura.mascara, nova_mascara) > tinha * PERDA_GRANDE
-    if guardadas and not perdeu_muito and agora - max(v.guardada_em for v in guardadas) < INTERVALO:
+    if guardadas and not sempre and not perdeu_muito and agora - max(v.guardada_em for v in guardadas) < INTERVALO:
         return
     db.add(SegmentacaoVersao(
         **{_coluna(pintura).key: pintura.id}, mascara=pintura.mascara, largura=pintura.largura, altura=pintura.altura,
