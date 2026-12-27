@@ -83,6 +83,18 @@ export async function abrirEstacao(page: Page, serie = `${CALIBRADO}.1`, novaTel
     Object.assign(s, pedido.postDataJSON(), { atualizado_em: new Date().toISOString() })
     return responder(r, s)
   })
+  // RDX-157: a linha escudo de cada estrutura
+  const linhas: { nome: string; [k: string]: unknown }[] = []
+  await page.route('**/segmentacoes/ficha/101/escudo**', (r) => {
+    const [pedido, url] = [r.request(), new URL(r.request().url())]
+    if (pedido.method() === 'OPTIONS') return responder(r, {})
+    if (url.pathname.endsWith('/escudos')) return responder(r, { itens: linhas })
+    if (url.pathname.endsWith('/fora')) return responder(r, { cortes: 0, pixels: 0 })
+    const dados = pedido.postDataJSON() as { nome: string; corte_final: number | null }
+    const nova = { ...dados, corte_final: dados.corte_final ?? CORTES - 1, cortes: CORTES, linhas: LADO, colunas: LADO, atualizado_em: null }
+    linhas.splice(0, linhas.length, ...linhas.filter((l) => l.nome !== nova.nome), nova)
+    return responder(r, nova)
+  })
   await page.route('**/search/101/series', (r) => responder(r, { series: [{ series_instance_uid: `${CALIBRADO}.1`, modalidade: 'CT', total_instancias: CORTES, descricao: 'Exame sintetico' }] }))
   await page.route('**/search/101/serie-info', (r) => responder(r, { eh_serie: true, total_cortes: CORTES, orthanc_reference_id: 55 }))
   await abrirImagemSalva(page, CALIBRADO, { tipo_radiografia: 'tomografia', orthanc_reference_id: 55, cortes: CORTES })

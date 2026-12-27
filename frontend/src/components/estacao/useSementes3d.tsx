@@ -16,7 +16,7 @@ import { codificar, decodificarOuNulo } from '../../lib/mascaraPng'
 import { ehBorda } from '../../lib/pinturaAlgoritmos'
 import { useComum, type Comum, type EstruturaEscolhida, type Sementes3d } from '../../lib/pinturaNoQuadro'
 import { avisarLoteGravado, avisarLoteNaoEnviado, segurarSaida, temPinturaACaminho } from '../../lib/pinturaPendente'
-import { tirarNovosDeFora, tuboNoCorte } from '../../lib/linhaEscudo'
+import { segurarRegiao, tirarNovosDeFora, tuboNoCorte } from '../../lib/linhaEscudo'
 import { chaveDaEstrutura } from '../../lib/segmentacao3d'
 import { desfazerVariosCortes, listarSegmentacoesPessoais, pintarVariosCortes, PRAZO_DO_LOTE_MS, tamanhoDaMascara, type CorteDoLote, type Segmentacao } from '../../lib/segmentacoes'
 import { caixaDosPontos, denteDeUmaRaiz, lugarNoPlano, noPlano, voxelDoPlano, type Ponto3d, type Regiao3d, type Tamanho3d } from '../../lib/sementes3d'
@@ -138,7 +138,7 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
     conta.current = null
     setFase('livre')
     if (!regiao) return
-    const segurou = segurarNaLinha(regiao, lido.exame)
+    const segurou = escudo ? segurarRegiao(regiao, escudo, lido.exame) : 0
     if (segurou > 0 && regiao.voxels === 0) { setRecado({ texto: t('escudo.tudoFora'), dica: true }); return }
     const porCorte = regiao.caixa.colunas * regiao.caixa.linhas
     let cortes = 0
@@ -146,26 +146,6 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
     setPrevia({ regiao, exame: lido.exame, estrutura, cortes, segurou: segurou > 0 })
     setCorrigindo(false)
     setFeito(null)
-  }
-
-  /** tira da conta o que passou da linha escudo; devolve quantos voxels */
-  function segurarNaLinha(r: Regiao3d, exame: Tamanho3d): number {
-    if (!escudo) return 0
-    const { caixa: c, mascara } = r
-    const contorno = tuboNoCorte(escudo, 'axial', escudo.corte_inicial, exame.colunas, exame.linhas)
-    let tirados = 0
-    for (let i = 0; i < mascara.length; i++) {
-      if (!mascara[i]) continue
-      const corte = c.corte + Math.floor(i / (c.colunas * c.linhas))
-      const linha = c.linha + (Math.floor(i / c.colunas) % c.linhas)
-      if (corte >= escudo.corte_inicial && corte <= escudo.corte_final && contorno[linha * exame.colunas + c.coluna + (i % c.colunas)]) continue
-      mascara[i] = 0
-      tirados++
-    }
-    r.voxels -= tirados
-    // o que passou dos lados ficou de fora: os avisos de vazamento ja nao valem
-    if (tirados > 0 && r.aviso !== 'cortada') r.aviso = null
-    return tirados
   }
 
   /** o traco que ainda esta a caminho do servidor chega antes; depois, `gravar` */

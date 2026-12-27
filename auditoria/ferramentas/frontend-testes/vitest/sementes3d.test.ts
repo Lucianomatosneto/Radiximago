@@ -4,15 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { caixaDosPontos, crescer3d, denteDeUmaRaiz, lugarNoPlano, noPlano, voxelDoPlano, type Ponto3d, type Regiao3d, type Tamanho3d } from '../../../../frontend/src/lib/sementes3d'
-import { arcada, DENTES, EXAME, MM, pontosDoDente, pontosDoRelatorio } from './apoio-arcada-sintetica'
-
-const recortar = <T extends Float32Array | Uint8Array>(de: T, para: T, c: { coluna: number; linha: number; corte: number } & Tamanho3d): T => {
-  let i = 0
-  for (let z = 0; z < c.cortes; z++) for (let y = 0; y < c.linhas; y++) for (let x = 0; x < c.colunas; x++) {
-    para[i++] = de[x + c.coluna + EXAME.colunas * (y + c.linha + EXAME.linhas * (z + c.corte))]
-  }
-  return para
-}
+import { arcada, DENTES, EXAME, MM, pontosDoDente, pontosDoRelatorio, recortar } from './apoio-arcada-sintetica'
 function dice(exame: ReturnType<typeof arcada>, dente: number, pontos: Ponto3d[], { umaRaiz = true, mm = [MM, MM, MM] }: { umaRaiz?: boolean; mm?: [number, number, number] } = {}) {
   const espacamento = mm
   const caixa = caixaDosPontos(pontos, EXAME, espacamento, umaRaiz)!

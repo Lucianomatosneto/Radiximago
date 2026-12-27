@@ -8,6 +8,7 @@
  * confere as duas. Funcoes puras: sem tela, sem rede.
  */
 import type { Mascara } from './pinturaAlgoritmos'
+import type { Regiao3d, Tamanho3d } from './sementes3d'
 
 export type PlanoDoCorte = 'axial' | 'sagital' | 'coronal'
 /** x e y em fracao (0 a 1) da imagem axial */
@@ -149,4 +150,23 @@ export function tirarNovosDeFora(m: Mascara, tubo: Mascara, antes: Mascara | und
   if (!caixa) for (let i = 0; i < m.length; i++) conferir(i)
   else for (let y = Math.max(0, caixa.y0); y <= caixa.y1; y++) for (let x = Math.max(0, caixa.x0); x <= Math.min(largura - 1, caixa.x1); x++) conferir(y * largura + x)
   return tirou
+}
+
+/** Tira da semente em 3D o que passou da linha; devolve quantos voxels sairam. */
+export function segurarRegiao(r: Regiao3d, t: Tubo, exame: Tamanho3d): number {
+  const { caixa: c, mascara } = r
+  const contorno = tuboNoCorte(t, 'axial', t.corte_inicial, exame.colunas, exame.linhas)
+  let tirados = 0
+  for (let i = 0; i < mascara.length; i++) {
+    if (!mascara[i]) continue
+    const corte = c.corte + Math.floor(i / (c.colunas * c.linhas))
+    const linha = c.linha + (Math.floor(i / c.colunas) % c.linhas)
+    if (corte >= t.corte_inicial && corte <= t.corte_final && contorno[linha * exame.colunas + c.coluna + (i % c.colunas)]) continue
+    mascara[i] = 0
+    tirados++
+  }
+  r.voxels -= tirados
+  // o que passou dos lados ficou de fora: os avisos de vazamento ja nao valem
+  if (tirados > 0 && r.aviso !== 'cortada') r.aviso = null
+  return tirados
 }
