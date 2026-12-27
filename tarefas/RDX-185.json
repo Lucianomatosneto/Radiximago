@@ -1,0 +1,27 @@
+{
+  "id": "RDX-185",
+  "titulo": "Girar radiografia junto com salvar a origem da imagem pode dar erro",
+  "descricao": "Achado da revisao do PR 760, de antes dele: salvar a origem e a triagem escrevem na auditoria antes de alterar a imagem; o giro faz o contrario, e os dois podem se travar (erro 500 num deles). Nada se perde. Saida provavel: prender a imagem antes da auditoria nas duas rotas, como a RDX-141 fez com a pintura.",
+  "prioridade": "P3",
+  "categoria": "curadoria",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Giro e salvar origem ou triagem ao mesmo tempo terminam os dois sem erro; teste automatico que falha sem a correcao"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-27T22:13:02+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
