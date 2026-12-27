@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "bloqueada",
   "depende_de": [],
   "criterios": [
     "Superficie sem laminas nem pedacos soltos em exame sintetico com pinturas axiais e sagitais",
@@ -89,6 +89,11 @@
       "quando": "2026-12-27T20:18:45+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "em_revisao: 4a versao enviada: ponta solta e vao do sagital ficam; revisao pedida"
+    },
+    {
+      "quando": "2026-12-27T20:26:45+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "bloqueada: 4 versoes reprovadas (PR 756 fica aberto, sem integrar). Laminas e degraus resolvidos; falta: (1) prazo por numero de tentativas e, se o volume ficar fora de 3%, usar a suavizacao de hoje; (2) caixa em mm so pelos pontos usados e poeira medida pelos voxels pintados; (3) teste do vao curto (1 a 4 cortes) perto do apice; (4) registrar a referencia de volume quando ha muitas sobras. Destravar: retomar com contexto novo a partir do ramo tarefa/rdx-176-3d-liso."
     }
   ]
 }
