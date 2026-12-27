@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "os dois casos com teste"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 752,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-27T15:48:27+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "em_testes: PR aberto; 2000 testes do servidor"
+    },
+    {
+      "quando": "2026-12-27T15:48:29+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "em_revisao: revisao separada pedida; o PR resolve tambem a RDX-151"
     }
   ]
 }
