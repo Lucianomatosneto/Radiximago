@@ -5,13 +5,13 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "os dois casos com teste"
   ],
   "responsavel": "Rodada Radix 2026-12-27 11h",
-  "reservada_em": "2026-12-27T15:53:35+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": 752,
@@ -47,6 +47,11 @@
       "quando": "2026-12-27T15:53:35+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "em_desenvolvimento: reprovado: momento passa a guardar a escala usada"
+    },
+    {
+      "quando": "2026-12-27T15:56:25+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "em_testes: corrigido, com 1 migracao que so acrescenta"
     }
   ]
 }
