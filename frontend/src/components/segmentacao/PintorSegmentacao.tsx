@@ -122,7 +122,7 @@ const ESPERA_DA_SECAO_MS = 300
 const CHAVE_OPACIDADE = 'radix-pintura-opacidade'
 function lerOpacidade(): number {
   try {
-    const n = Number(window.localStorage.getItem(CHAVE_OPACIDADE) ?? NaN)
+    const n = Number(window.localStorage.getItem(CHAVE_OPACIDADE) || NaN)
     return n >= 0 && n <= 100 ? n / 100 : 0.45
   } catch { return 0.45 }
 }
@@ -1036,6 +1036,7 @@ function PintorSegmentacaoImpl({
 
   /** com pergunta aberta ou a lista a caminho, pintar perderia uma das versoes */
   function podePintar(id: number | null): id is number {
+    if (escondendo) return false // pintaria sem ver
     if (recusada !== null) { setAviso(t('pendente.recusada')); return false }
     if (mudandoInteira) { setAviso(esperaInteira); return false }
     // com a conta das sementes em andamento, o traco seria perdido quando ela termina
@@ -1628,7 +1629,7 @@ function PintorSegmentacaoImpl({
         g: () => { if (podeVolumetria) escolher('sementes') },
         e: alternarApagar,
         c: () => setContorno((v) => !v),
-        h: () => setEscondendo(true), // ate soltar a tecla
+        h: esconderAteSoltar,
         '[': () => setTamanho((v) => Math.max(2, v - 4)),
         ']': () => setTamanho((v) => Math.min(150, v + 4)),
         '+': () => aplicarZoom(zoom * 1.25),
@@ -1663,19 +1664,28 @@ function PintorSegmentacaoImpl({
         espaco.current = false
         ev.stopPropagation()
       }
-      if (ev.key.toLowerCase() === 'h' && escondendo) setEscondendo(false)
     }
-    // saiu da janela com a tecla apertada: o soltar nao chega
-    const aoSairDaJanela = () => { if (escondendo) setEscondendo(false) }
-    window.addEventListener('blur', aoSairDaJanela)
     window.addEventListener('keydown', aoTeclar, true)
     window.addEventListener('keyup', aoSoltarTecla, true)
     return () => {
       window.removeEventListener('keydown', aoTeclar, true)
       window.removeEventListener('keyup', aoSoltarTecla, true)
-      window.removeEventListener('blur', aoSairDaJanela)
     }
   })
+
+  /** RDX-174. Quem ouve o soltar nao e o pintor: com a tecla apertada ele pode trocar de corte ou fechar */
+  function esconderAteSoltar() {
+    if (escondendo) return // a tecla repete
+    const soltar = (ev: Event) => {
+      if (ev instanceof KeyboardEvent && ev.key.toLowerCase() !== 'h') return
+      window.removeEventListener('keyup', soltar, true)
+      window.removeEventListener('blur', soltar)
+      setEscondendo(false)
+    }
+    window.addEventListener('keyup', soltar, true)
+    window.addEventListener('blur', soltar) // saiu da janela: o soltar nao chega
+    setEscondendo(true)
+  }
 
   // ---------------------------------------------------------------- estruturas
   function nomeSugerido(tipo: TipoEstrutura, dente: number | ''): string {
@@ -1954,6 +1964,16 @@ function PintorSegmentacaoImpl({
     }`
   const pixels = ativo ? contar(mascaras.current.get(ativo.id) ?? new Uint8Array()) : 0
 
+  /** a tinta de cada estrutura neste corte: a secao que veio do servidor e o que foi desenhado aqui */
+  const tintas: { chave: string; url?: string; folhas: Segmentacao[] }[] = []
+  const tintaDe = (chave: string) => {
+    let g = tintas.find((x) => x.chave === chave)
+    if (!g) tintas.push(g = { chave, folhas: [] })
+    return g
+  }
+  if (quadro) for (const [chave, u] of Object.entries(secoes)) if (!ocultas.includes(chave) && gruposTc.some((g) => g.chave === chave)) tintaDe(chave).url = u
+  if (!quadro && mostrarReslice) for (const { chave, url } of resliceUrls) if (!segs.some((s) => oculta(s) && chaveDaEstrutura(s.nome) === chave)) tintaDe(chave).url = url
+  for (const s of segs) tintaDe(planoTc ? chaveDaEstrutura(s.nome) : String(s.id)).folhas.push(s) // na radiografia ha nomes repetidos
   const imagem = (
       <div
         ref={areaRef}
@@ -1987,29 +2007,25 @@ function PintorSegmentacaoImpl({
                 draggable={false}
               />
             )}
-            {/* RDX-174: a secao que vem do servidor e o desenho deste corte se cobrem. As duas sao
-                opacas, e a transparencia e uma so, do conjunto: senao elas se somam, e a pintura escurece */}
-            <div data-tinta="" className="pointer-events-none absolute inset-0" style={{ opacity: soBorda ? 1 : opacidade, visibility: escondendo ? 'hidden' : undefined }}>
-            {/* RESLICE: a estrutura reprojetada das outras vistas, por baixo da pintura */}
-            {mostrarReslice && resliceUrls.map(({ chave, url }) => !segs.some((s) => oculta(s) && chaveDaEstrutura(s.nome) === chave) && (
-              <SecaoPintada key={url} chave={chave} url={url} tirados={tirados[chave]} contorno={soBorda} nitida={zoom >= 3} />
-            ))}
-            {Object.entries(secoes).map(([chave, u]) => !ocultas.includes(chave) && gruposTc.some((g) => g.chave === chave) && (
-              <SecaoPintada key={chave} chave={chave} url={u} tirados={tirados[chave]} contorno={soBorda} nitida={porPonto >= 3} />
-            ))}
-            {segs.map((s) => (
-              <canvas
-                key={s.id}
-                ref={(el) => ligarFolha(s.id, el)}
-                width={w}
-                height={h}
-                className="pointer-events-none absolute inset-0 h-full w-full"
-                style={{
-                  opacity: oculta(s) ? 0 : 1,
-                  imageRendering: (quadro ? porPonto : zoom) >= 3 ? 'pixelated' : 'auto',
-                }}
-              />
-            ))}
+            {/* RDX-174: a secao que vem do servidor e o desenho deste corte se cobrem. As duas sao opacas, e a
+                transparencia e uma so, das duas juntas: senao elas se somam, e a pintura escurece. E uma por
+                estrutura: assim duas sobrepostas continuam a vista */}
+            <div data-tinta="" className="pointer-events-none absolute inset-0" style={{ visibility: escondendo ? 'hidden' : undefined }}>
+              {tintas.map((g) => (
+                <div key={g.chave} data-tinta-de={g.chave} className="absolute inset-0" style={{ opacity: soBorda ? 1 : opacidade }}>
+                  {g.url && <SecaoPintada key={quadro ? 'secao' : g.url} chave={g.chave} url={g.url} tirados={tirados[g.chave]} contorno={soBorda} nitida={(quadro ? porPonto : zoom) >= 3} />}
+                  {g.folhas.map((s) => (
+                    <canvas
+                      key={s.id}
+                      ref={(el) => ligarFolha(s.id, el)}
+                      width={w}
+                      height={h}
+                      className="pointer-events-none absolute inset-0 h-full w-full"
+                      style={{ opacity: oculta(s) ? 0 : 1, imageRendering: (quadro ? porPonto : zoom) >= 3 ? 'pixelated' : 'auto' }}
+                    />
+                  ))}
+                </div>
+              ))}
             </div>
             {corteTc && !escondendo && quadro?.sementes3d?.camada({ plano: corteTc.plano, corte: corteTc.corte, largura: w, altura: h, porPonto, comPontos: em3d && ferramenta === 'sementes' })}
             {corteTc && (linhaNova || escudo.escudo) && (

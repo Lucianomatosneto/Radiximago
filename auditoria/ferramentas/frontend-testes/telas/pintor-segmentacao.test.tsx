@@ -400,7 +400,7 @@ describe('criar, trocar a cor e apagar estruturas', () => {
     const usuario = userEvent.setup()
     await montar()
     const folhaCor = document.querySelector('canvas') as HTMLCanvasElement
-    const tinta = document.querySelector('[data-tinta]') as HTMLElement // a transparencia e do conjunto (RDX-174)
+    const tinta = document.querySelector('[data-tinta-de]') as HTMLElement // a transparencia e do conjunto (RDX-174)
     expect(tinta.style.opacity).toBe('0.45')
     expect(pintados(folhaCor)).toBe(100) // quadrado 10 x 10 cheio
     fireEvent.change(screen.getByRole('slider'), { target: { value: '70' } })
@@ -421,7 +421,7 @@ describe('criar, trocar a cor e apagar estruturas', () => {
   it('RDX-174: a opacidade vai de 0 a 100; com 0% fica só a borda; o último valor é lembrado', async () => {
     await montar()
     const controle = () => screen.getByRole('slider') as HTMLInputElement
-    const [folhaCor, tinta] = [document.querySelector('canvas') as HTMLCanvasElement, document.querySelector('[data-tinta]') as HTMLElement]
+    const [folhaCor, tinta] = [document.querySelector('canvas') as HTMLCanvasElement, document.querySelector('[data-tinta-de]') as HTMLElement]
     expect([controle().min, controle().max]).toEqual(['0', '100'])
     fireEvent.change(controle(), { target: { value: '100' } })
     expect([tinta.style.opacity, pintados(folhaCor)]).toEqual(['1', 100])
@@ -434,11 +434,14 @@ describe('criar, trocar a cor e apagar estruturas', () => {
     cleanup()
     await montar()
     expect(controle().value).toBe('10')
-    expect((document.querySelector('[data-tinta]') as HTMLElement).style.opacity).toBe('0.1')
+    expect((document.querySelector('[data-tinta-de]') as HTMLElement).style.opacity).toBe('0.1')
     cleanup()
-    localStorage.setItem('radix-pintura-opacidade', 'xis') // valor estragado: o padrao
-    await montar()
-    expect(controle().value).toBe('45')
+    for (const estragado of ['xis', '', '900']) {
+      localStorage.setItem('radix-pintura-opacidade', estragado)
+      await montar()
+      expect(controle().value).toBe('45')
+      cleanup()
+    }
   })
 
   it('RDX-174: a pintura some enquanto H está apertado, e volta ao soltar ou ao sair da janela', async () => {
@@ -2446,6 +2449,21 @@ describe('nos quadros da Estação', () => {
 
   // RDX-156, teste do Luciano de 25/12: a lista demorou, e "+ Criar" pintou no Dente 45 antigo sem avisar
   const DO_EXAME = [35, 36, 37].map((corte, i) => ({ ...SEG, id: 60 + i, nome: 'Dente', dente: null, plano: 'axial', corte, pixels: 100 }))
+  it('RDX-174: H esconde nos dois quadros, sem deixar pintar, e volta mesmo se o corte mudar com a tecla apertada', async () => {
+    const { s } = await montarQuadros()
+    criar()
+    const escondidas = () => [...document.querySelectorAll<HTMLElement>('[data-tinta]')].map((e) => e.style.visibility)
+    tecla('h')
+    expect(escondidas()).toEqual(['hidden', 'hidden'])
+    tracar('axial', [[25, 15]])
+    await new Promise((ok) => setTimeout(ok, 50))
+    expect(s.alteracoes()).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
+    await waitFor(() => expect(escondidas()).toEqual(['hidden', 'hidden']))
+    fireEvent.keyUp(window, { key: 'h' })
+    await waitFor(() => expect(escondidas()).toEqual(['', '']))
+  })
+
   it('enquanto a lista não chega, "+ Criar" espera e diz por quê; depois, avisa que a estrutura já existe', async () => {
     let soltar = () => {}
     const espera = new Promise<void>((ok) => { soltar = ok })
