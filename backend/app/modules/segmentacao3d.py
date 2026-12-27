@@ -180,11 +180,12 @@ def _alargar(m: np.ndarray, pontos: int, cortes: int) -> np.ndarray:
 
 
 def sobras_dos_outros_planos(vol: np.ndarray, fatias: list[FatiaPintada], grade: GradeVolume, interpolar: bool = True) -> np.ndarray:
-    """RDX-176: em `vol` (montar_volume das mesmas fatias), o que so o sagital ou o coronal pintou,
-    colado na pintura AXIAL: ate SOBRA_MAX pontos para os lados e SOBRA_CORTES alem do primeiro e do
-    ultimo corte. Dois contornos feitos a mao nunca batem, e no 3D a diferenca vira uma lamina. Nao e
-    sobra o que vai alem disso: e parte que so foi pintada naquele plano. A pintura axial nunca entra
-    aqui: nenhuma raiz pintada no axial e cortada."""
+    """RDX-176: em `vol` (montar_volume das mesmas fatias), o que so o sagital ou o coronal pintou
+    colado na pintura AXIAL do mesmo corte, ate SOBRA_MAX pontos para os lados, ou ate SOBRA_CORTES
+    antes do primeiro e depois do ultimo corte. Dois contornos feitos a mao nunca batem, e no 3D a
+    diferenca vira uma lamina. Nao e sobra o que preenche um corte sem pintura axial ali perto (perto
+    do apice, o vao entre dois cortes nem sempre e preenchido), nem o que vai alem do limite. A
+    pintura axial nunca entra aqui."""
     sobras = np.zeros((grade.cortes, grade.linhas, grade.colunas), dtype=bool)
     if len({f.plano == "axial" for f in fatias}) < 2:
         return sobras
@@ -197,7 +198,13 @@ def sobras_dos_outros_planos(vol: np.ndarray, fatias: list[FatiaPintada], grade:
     dentro = axial[caixa]
     outros = vol[caixa] & ~dentro
     # o que passa do limite puxa de volta o pedaco que o liga ao axial
-    fica = outros & ~_alargar(dentro, SOBRA_MAX, SOBRA_CORTES)
+    perto = _alargar(dentro, SOBRA_MAX, 0)
+    com_axial = np.flatnonzero(dentro.any(axis=(1, 2)))
+    for ponta, passo in ((com_axial[0], -1), (com_axial[-1], 1)):
+        for k in range(1, SOBRA_CORTES + 1):
+            if 0 <= ponta + passo * k < perto.shape[0]:
+                perto[ponta + passo * k] = perto[ponta]
+    fica = outros & ~perto
     for _ in range(2 * SOBRA_MAX):
         fica = _alargar(fica, 1, 1) & outros
     sobras[caixa] = outros & ~fica

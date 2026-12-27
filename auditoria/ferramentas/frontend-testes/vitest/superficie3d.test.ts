@@ -43,6 +43,7 @@ function medir(e: Estrutura3d, suavizar: boolean) {
   const raiz = (i: number): number => { while (pai[i] !== i) i = pai[i] = pai[pai[i]]; return i }
   const arestas = new Map<string, number>()
   let [volume, area] = [0, 0]
+  const usados = new Set<number>()
   for (let t = 0; t < polys.length; t += 4) {
     const [a, b, c] = [polys[t + 1], polys[t + 2], polys[t + 3]]
     const p = (i: number) => [pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]]
@@ -52,6 +53,7 @@ function medir(e: Estrutura3d, suavizar: boolean) {
     area += Math.hypot(...n) / 2
     volume += (A[0] * n[0] + A[1] * n[1] + A[2] * n[2]) / 6
     const v = [id[a], id[b], id[c]]
+    v.forEach((q) => usados.add(q))
     if (new Set(v).size < 3) continue // triangulo sem area
     for (let k = 0; k < 3; k++) {
       const [i, j] = [v[k], v[(k + 1) % 3]]
@@ -60,7 +62,7 @@ function medir(e: Estrutura3d, suavizar: boolean) {
     }
   }
   const abertas = [...arestas].filter(([k, n]) => arestas.get(k.split(',').reverse().join()) !== n).length
-  return { triangulos: polys.length / 4, volume: Math.abs(volume), area, abertas, pedacos: new Set(pai.map((_, i) => raiz(i))).size, caixa: pd.getBounds() as number[] }
+  return { triangulos: polys.length / 4, volume: Math.abs(volume), area, abertas, pedacos: new Set([...usados].map(raiz)).size, caixa: pd.getBounds() as number[] }
 }
 
 const raioDe = (z: number) => (z < 5 || z > 85 ? 0 : 4 + 10 * Math.sqrt((z - 5) / 80))
@@ -98,12 +100,21 @@ describe('superfície 3D da estrutura pintada', () => {
     }
   })
 
-  it('pedacinho solto some; duas partes de verdade ficam', () => {
+  it('pedaço solto pintado fica, por menor que seja a ponta de uma raiz; só um voxel perdido some', () => {
     const bola = (cx: number, r: number): Dentro => (x, y, z) => (x - cx) ** 2 + (y - 20) ** 2 + (z - 20) ** 2 <= r * r
-    const [a, resto, b] = [bola(15, 10), bola(45, 1.5), bola(45, 4)]
-    expect(medir(estrutura([60, 40, 40], (x, y, z) => a(x, y, z) || resto(x, y, z)).e, true).pedacos).toBe(1)
+    const [a, voxel, resto, b] = [bola(15, 10), bola(45, 0.5), bola(45, 1.5), bola(45, 4)]
+    expect(medir(estrutura([60, 40, 40], (x, y, z) => a(x, y, z) || voxel(x, y, z)).e, true).pedacos).toBe(1)
+    expect(medir(estrutura([60, 40, 40], (x, y, z) => a(x, y, z) || resto(x, y, z)).e, true).pedacos).toBe(2)
     expect(medir(estrutura([60, 40, 40], (x, y, z) => a(x, y, z) || b(x, y, z)).e, true).pedacos).toBe(2)
     expect(medir(estrutura([60, 40, 40], (x, y, z) => a(x, y, z) || resto(x, y, z)).e, false).pedacos).toBe(2) // "Sem suavizar" mostra tudo
+  })
+
+  it('o corte da ponta da raiz, solto do resto, continua no 3D', () => {
+    const raiz: Dentro = (x, y, z) => (x - 15) ** 2 + (y - 15) ** 2 <= (z >= 14 ? 49 : z === 5 ? 1 : -1) && z <= 50
+    const { e } = estrutura([30, 30, 55], raiz, [0.2, 0.2, 0.2])
+    const m = medir(e, true)
+    expect(m.pedacos).toBe(2)
+    expect(m.caixa[4]).toBeLessThan(30 + 5 * 0.2)
   })
 
   const cilindro = (n: number, r: number, esp: number) => estrutura([n, n, 50], (x, y, z) => z > 2 && z < 47 && (x - (n - 1) / 2) ** 2 + (y - (n - 1) / 2) ** 2 <= (r / esp) ** 2, [esp, esp, esp])

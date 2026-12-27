@@ -24,7 +24,7 @@ import vtkMapper from '@kitware/vtk.js/Rendering/Core/Mapper'
 import vtkActor from '@kitware/vtk.js/Rendering/Core/Actor'
 import vtkSTLWriter from '@kitware/vtk.js/IO/Geometry/STLWriter'
 import type { Estrutura3d } from '../../lib/segmentacao3d'
-import { acertarVolume, formaDaEstrutura, volumeDosTriangulos } from '../../lib/superficie3d'
+import { acertarVolume, formaDaEstrutura, semPoeira, volumeDosTriangulos } from '../../lib/superficie3d'
 
 // FormatTypes.BINARY do vtkSTLWriter (IO/Geometry/STLWriter/Constants: e um texto)
 const STL_BINARIO = 'binary'
@@ -82,14 +82,22 @@ export function superficieDaEstrutura(e: Estrutura3d, suavizar: boolean, desloc:
     const malha = etapa.getOutputData()
     return volumeDosTriangulos(malha.getPoints().getData(), malha.getPolys().getData())
   })
+  const pronta = (etapa: typeof suave | typeof cubos) => {
+    const malha = etapa.getOutputData()
+    const voxel = e.espacamento_mm[0] * e.espacamento_mm[1] * e.espacamento_mm[2]
+    malha.getPolys().setData(semPoeira(malha.getPoints().getData(), malha.getPolys().getData(), voxel))
+    normais.setInputData(malha)
+    return normais
+  }
   // num fio de 1 ou 2 voxels esta suavizacao murcha o tubo: tenta uma mais fraca, e depois nenhuma
+  const comeco = performance.now()
   for (const passBand of [0.1, 0.4]) {
     suave.setPassBand(passBand)
-    if (acertar(suave)) return normais
+    // estrutura grande nunca e um fio: demorou, fica o melhor que deu
+    if (acertar(suave) || performance.now() - comeco > 1500) return pronta(suave)
   }
   acertar(cubos)
-  normais.setInputConnection(cubos.getOutputPort())
-  return normais
+  return pronta(cubos)
 }
 
 /**

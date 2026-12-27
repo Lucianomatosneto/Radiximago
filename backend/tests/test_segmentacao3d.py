@@ -131,6 +131,19 @@ def test_ponta_da_raiz_pintada_so_no_sagital_fica():
     assert vol[2:8, 15, 15].all() and not s3.sobras_dos_outros_planos(vol, fatias, g)[2:8].any()
 
 
+def test_sagital_que_preenche_o_vao_entre_cortes_nao_e_sobra():
+    # o vao de 14 cortes e grande demais para ser preenchido: ali so ha a pintura do sagital
+    g = s3.GradeVolume(30, 30, 30, (0.3, 0.3, 0.3))
+    disco = np.zeros((30, 30), dtype=bool)
+    disco[13:18, 13:18] = True
+    lado = np.zeros((30, 30), dtype=bool)
+    lado[5:21, 13:18] = True
+    fatias = [s3.FatiaPintada("axial", z, disco) for z in (5, 20)] + [s3.FatiaPintada("sagital", 15, lado[::-1])]
+    vol = s3.montar_volume(fatias, g)
+    assert vol[6:20, 15, 15].all() and not vol[6:20, 15, 14].any()
+    assert not s3.sobras_dos_outros_planos(vol, fatias, g).any()
+
+
 def test_parte_pintada_so_no_sagital_nao_e_sobra():
     # um ramo que sai 8 pontos do axial foi pintado de proposito: fica inteiro, sem se soltar
     g = s3.GradeVolume(cortes=6, linhas=30, colunas=30, espacamento=(1.0, 1.0, 1.0))

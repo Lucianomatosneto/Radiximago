@@ -35,7 +35,7 @@ const vtk = vi.hoisted(() => {
   const prop = falso('prop')
   const renderWindow = falso('janela', { captureImages: async () => ['data:image/png;base64,FOTO'] })
   const renderer = falso('renderer', { getActiveCamera: () => camera })
-  const semDados = { getData: () => [] }
+  const semDados = { getData: () => [], setData: () => {} }
   const polydata = { getPoints: () => semDados, getPolys: () => semDados, getNumberOfPolys: () => estado.polys, getBounds: () => [1, 21, 2, 26, 3, 82.5] }
   const fabrica = (tipo: string, extras: () => Record<string, unknown> = () => ({})) => ({
     newInstance: (opcoes?: unknown) => {
