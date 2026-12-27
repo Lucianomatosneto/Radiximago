@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 758,
+    "sha": "6bd7969344e0edd4d318d777cbfc80478854c08e",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Velocidade atendida (de 1281-1322 para 229-286 ms), mas tinta desfeita volta ao sair do corte e retornar antes do salvamento.",
+      "arquitetura": "Reaproveita a rota estrutura-reslice, o Comum e os contadores; modulo novo pequeno.",
+      "seguranca": "Plano, _pode_ver e filtro por usuario antes dos vizinhos; vizinhos ate 8; no-store.",
+      "desempenho": "400x512x512: sagital com 200 cortes de 17 para 52 ms; axial de 3 para 24 ms; 9 a 20 KB.",
+      "qualidade": "Claro; falta tratar pintura nao confirmada e secao recusada.",
+      "testes": "Falham sem a mudanca, mas nenhum cobre sair e voltar com salvamento pendente.",
+      "regressoes": "60 do servidor e 163 de tela passam; a regressao e a da tinta desfeita."
+    },
+    "achados": [
+      "Impede: tinta desfeita ou apagada volta ao sair do corte e retornar antes da confirmacao; sem rede, fica.",
+      "Menor: com varias estruturas, um traco esvazia a memoria de todas.",
+      "Menor: secao guardada recusada pelo servidor fica na tela."
+    ],
+    "quando": "2026-12-27T21:25:11+00:00"
+  }
+]
