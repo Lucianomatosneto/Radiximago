@@ -20,5 +20,27 @@
       "README sem linha da RDX-170."
     ],
     "quando": "2026-12-27T13:15:48+00:00"
+  },
+  {
+    "pr": 750,
+    "sha": "fe6cf964d626dd85916b1df7fb4ab37c9bbd8d6e",
+    "autor": "Rodada Radix 2026-12-27 04h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "'Dente 45' aparece inteiro e numa linha so em 1278 x 987 e 1278 x 808, repetido neste sha no navegador do GitHub; desde 7dd9d954 mudaram so 2 linhas do teste.",
+      "arquitetura": "Duas classes trocadas em PintorSegmentacao.tsx, com o flex-wrap que a linha ja tinha; sem componente nem texto novo.",
+      "seguranca": "So estilo e testes; nao muda rota, permissao nem dado.",
+      "desempenho": "Sem consulta nem conta nova; a linha tem 70 pontos de altura no painel de 1278.",
+      "qualidade": "Nomes de 60 letras sem espaco quebram dentro da caixa, com a lista de 160 a 480 pontos. A saida da tela cheia so acontece se ela estiver ativa.",
+      "testes": "No chrome-headless-shell passa com a mudanca e falha com o arquivo da base (43 pontos cortados); os tres tamanhos de janela foram mesmo aplicados; o teste de 7dd9d954 reproduziu o erro do GitHub.",
+      "regressoes": "O outro teste do arquivo passou; codigo da tela igual ao da revisao anterior (293 testes de tela e tsc passaram la, nao repetidos)."
+    },
+    "achados": [
+      "A lista das estruturas do corte aberto ainda corta o nome.",
+      "Em outros idiomas a lixeira pode cair numa terceira fila.",
+      "README sem linha da RDX-170."
+    ],
+    "quando": "2026-12-27T13:33:21+00:00"
   }
 ]
