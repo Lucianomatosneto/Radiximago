@@ -14,8 +14,8 @@ export const TAMANHO: Record<P2d, [number, number]> = { axial: [LADO, LADO], sag
 export const ESFERA_NA_IMAGEM: Record<P2d, [number, number]> = { axial: [CENTRO, CENTRO], sagital: [CENTRO, CORTES - CENTRO], coronal: [CENTRO, CORTES - CENTRO] }
 export const CORTE_DA_ESFERA = 41
 
-/** PNG cinza liso, no tamanho pedido */
-export function png(l: number, a: number) {
+/** PNG liso, no tamanho pedido: cinza, ou na cor dada */
+export function png(l: number, a: number, cor?: [number, number, number]) {
   const crc = (b: Buffer) => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k += 1) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)) } return ~c >>> 0 }
   const parte = (tipo: string, dados: Buffer) => {
     const corpo = Buffer.concat([Buffer.from(tipo), dados])
@@ -28,7 +28,9 @@ export function png(l: number, a: number) {
   cab.writeUInt32BE(l, 0)
   cab.writeUInt32BE(a, 4)
   cab[8] = 8
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), parte('IHDR', cab), parte('IDAT', deflateSync(Buffer.alloc((l + 1) * a, 128))), parte('IEND', Buffer.alloc(0))])
+  if (cor) cab[9] = 2 // RGB
+  const pontos = cor ? Buffer.concat(Array.from({ length: a }, () => Buffer.from([0, ...Array.from({ length: l }, () => cor).flat()]))) : Buffer.alloc((l + 1) * a, 128)
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), parte('IHDR', cab), parte('IDAT', deflateSync(pontos)), parte('IEND', Buffer.alloc(0))])
 }
 
 export interface Guardada { id: number; nome: string; cor: string; dente: number | null; plano: P2d; corte: number; mascara: string; [k: string]: unknown }

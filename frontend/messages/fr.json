@@ -2917,6 +2917,7 @@
     "desfazerDica": "Annuler le dernier coup de pinceau (Ctrl+Z)",
     "tamanho": "Taille du pinceau : {px} px  ([ et ])",
     "transparencia": "Opacité de la peinture : {pct} %",
+    "segurarEsconde": "Maintenez la touche pour masquer la peinture :",
     "estruturas": "Structures peintes ({total})",
     "carregando": "Chargement…",
     "nenhuma": "Pas encore de structure.",

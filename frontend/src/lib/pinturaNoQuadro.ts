@@ -20,6 +20,8 @@ export interface ValoresComuns {
   tamanho: number
   tolerancia: number
   opacidade: number
+  /** RDX-174: a tecla de esconder a pintura esta apertada */
+  escondendo: boolean
   contorno: boolean
   /** a estrutura (ver `chaveDeOcultar` no pintor) */
   ocultas: string[]
