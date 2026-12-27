@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "com a linha ligada, criar, alterar, lote e desfazer lote recusam ponto novo fora dela, nos tres planos; o que ja estava fora continua",
@@ -14,7 +14,7 @@
     "permissoes iguais as da pintura, testadas; migracao que so acrescenta, com ida e volta testadas"
   ],
   "responsavel": "Rodada Radix 2026-12-27 04h",
-  "reservada_em": "2026-12-27T07:43:26+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -35,6 +35,11 @@
       "quando": "2026-12-27T07:43:26+00:00",
       "quem": "Rodada Radix 2026-12-27 04h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-27T08:07:04+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "em_testes: servidor pronto; 1954 testes"
     }
   ]
 }
