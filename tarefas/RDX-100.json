@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "16 dentes cabem num exame, e abrir um corte nao fica mais lento que hoje, com medicao antes e depois"
@@ -16,12 +16,17 @@
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "1) medir hoje com 400 e 1600 cortes; 2) coluna pixels nas duas tabelas (migracao que so acrescenta) e lista sem desenhos, com o desenho so do corte pedido; 3) medir tambem estrutura-reslice, que monta o volume por estrutura e por quadro; 4) so entao subir o limite para 16 dentes (uns 1800 cortes)",
   "historico": [
     {
       "quando": "2026-12-24T10:43:18+00:00",
       "quem": "Rodada Radix 2026-12-24 06h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-27T12:07:47+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "planejada: Analise por leitura, nada comecado: a tela pede a lista inteira com os desenhos em carregar() de PintorSegmentacao. Quem usa desenho de outro corte: conferirPendentes (so os ids com rascunho), o ajuste da linha escudo na fila, Propagar (vizinhos) e useSementes3d (axiais da estrutura). A contagem de pixels obriga o servidor a abrir cada mascara: guardar pixels numa coluna nova (nula = calcular)."
     }
   ]
 }
