@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 755,
+    "sha": "9fb247f856c8e7e1ff558ced0194a63beebef8a4",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "500 contornos concavos de 12 pontos e 400 poligonos simples mantiveram a ordem dos cliques; alternar Apagar com a area preenchida comeca outro contorno, e a area pronta ficou com os mesmos 3598 pixels.",
+      "arquitetura": "Regra em pinturaAlgoritmos.ts, usada pela linha tracejada e pelo preenchimento; o efeito reaproveita concluirPontos.",
+      "seguranca": "So calculo e estado no navegador; nada de servidor, permissao, anonimizacao ou DICOM.",
+      "desempenho": "Conferencia de cruzamento pequena para dezenas de pontos, por leitura; sem salvamento a mais.",
+      "qualidade": "Curto e comentado; 3 pontos, colineares, repetidos e lista vazia sem erro; tsc sem erro.",
+      "testes": "167 testes passaram; os 6 novos falham com o codigo anterior.",
+      "regressoes": "Ctrl+Z e refazer conferidos na sequencia preencher, apagar, voltar; dois quadros simulados sem gravacao a mais; em 7200 sorteios so a concavidade forte com ponto extra antes de preencher piorou."
+    },
+    "achados": [
+      "4 extremidades mais um ponto numa reentrancia funda, antes de preencher, podem cortar a figura; a linha tracejada mostra e Backspace desfaz.",
+      "Insercao no trecho mais perto erra quando o ponto fica longe da linha.",
+      "Curva suave pode se cruzar em poligonos muito irregulares; ja existia.",
+      "Depois de alternar Apagar, Ctrl+Z desfaz o preenchimento inteiro, como ja acontecia depois de Concluir."
+    ],
+    "quando": "2026-12-27T19:00:06+00:00"
+  }
+]
