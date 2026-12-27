@@ -179,6 +179,19 @@ def test_rota_devolve_o_volume_da_estrutura(client, db, criar_usuario, criar_fic
     assert [bool(sub2[z].any()) for z in range(sub2.shape[0])] == [False, True, False, False, True, False]
 
 
+def test_corte_que_ficou_sem_tinta_nao_entra_no_total(client, criar_usuario, criar_ficha, tomografia_simulada):
+    # RDX-181: a lista de estruturas conta so os cortes com tinta; a janela 3D contava tambem o que foi apagado
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6))
+    _pintar(client, h, ficha.id, "Dente 36", "axial", 5, (0, 0, 0, 0))
+    _pintar(client, h, ficha.id, "Dente 36", "sagital", 5, (0, 0, 0, 0))
+    lista = client.get(f"/segmentacoes/ficha/{ficha.id}", headers=h).json()
+    com_tinta = [s for s in lista if s["pixels"]]
+    j = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36"}, headers=h).json()
+    assert len(com_tinta) == 1 and j["cortes_pintados"] == {"axial": 1}
+
+
 def test_diz_quando_o_tamanho_do_pixel_e_provisorio(client, criar_usuario, criar_ficha, tomografia_simulada):
     # RDX-173: 1 mm por pixel so para montar o volume nao pode passar por valor do arquivo
     from app.modules.reconstrucao import fonte
