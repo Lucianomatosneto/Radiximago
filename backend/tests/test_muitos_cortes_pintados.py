@@ -22,12 +22,13 @@ from app.modules.segmentacao3d import (
     reslice,
 )
 from app.modules.segmentacoes import (
+    MAX_CORTES_PINTADOS_POR_FICHA,
     mascara_de_pontos,
     mascara_para_exibir,
     pixels_pintados,
     sanitizar_mascara,
 )
-from app.modules.segmentacoes_pessoais import MAX_CORTES_POR_LOTE
+from app.modules.segmentacoes_pessoais import MAX_CORTES_PESSOAIS_POR_FICHA, MAX_CORTES_POR_LOTE
 from tests.test_pintura_em_lote import _itens, _lote, exame  # noqa: F401  (exame e uma fixture)
 from tests.test_segmentacao3d import _auth, _pintar, tomografia_simulada  # noqa: F401  (idem)
 
@@ -132,6 +133,10 @@ def test_cabem_16_dentes(client, exame):  # noqa: F811
         assert r.status_code == 201, r.text
     itens = _itens(client, ficha, h)
     assert len(itens) == 16 * 110 and {i["pixels"] for i in itens} == {80}
+
+
+def test_as_duas_areas_tem_o_mesmo_limite():
+    assert MAX_CORTES_PINTADOS_POR_FICHA == MAX_CORTES_PESSOAIS_POR_FICHA == 1800
 
 
 def test_um_pedido_continua_com_o_tamanho_de_antes(client, exame):  # noqa: F811
