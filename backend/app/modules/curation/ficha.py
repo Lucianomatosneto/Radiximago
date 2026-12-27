@@ -32,6 +32,22 @@ def _regioes_unicas(regioes) -> list[str] | None:
     return list(dict.fromkeys(v for r in regioes if (v := _valor(r)) is not None))
 
 
+def _item_do_exame(db: Session, imagem: OrthancReference, so_de: int | None) -> OrthancReference:
+    """RDX-073: a tomografia tem uma ficha so, seja qual for o corte aberto. Devolve o corte que
+    ja tem a ficha ou, sem ficha, o primeiro, que e o que a fila mostra. `so_de`: so os cortes
+    que esta pessoa enviou. Radiografia: a propria imagem."""
+    if not imagem.em_volume or not imagem.series_instance_uid:
+        return imagem
+    cortes = db.query(OrthancReference).filter(
+        OrthancReference.em_volume.is_(True), OrthancReference.series_instance_uid == imagem.series_instance_uid,
+        OrthancReference.ativo.is_(True), OrthancReference.destino == imagem.destino,
+    )
+    if so_de is not None:
+        cortes = cortes.filter(OrthancReference.enviado_por_id == so_de)
+    com_ficha = cortes.join(Curation, Curation.orthanc_reference_id == OrthancReference.id).order_by(Curation.id).first()
+    return com_ficha or cortes.order_by(OrthancReference.id).first() or imagem
+
+
 # ---------------------------------------------------------------------
 # POST /curation/{orthanc_reference_id}  -> cria a ficha
 # ---------------------------------------------------------------------
@@ -78,6 +94,8 @@ def criar_curadoria(
             detail="Esta imagem nao esta na fila de curadoria (e pessoal ou esta em analise).",
         )
 
+    imagem = _item_do_exame(db, imagem, so_de=usuario.id if professor else None)
+    orthanc_reference_id = imagem.id
     ja_existe = (
         db.query(Curation)
         .filter(Curation.orthanc_reference_id == orthanc_reference_id)

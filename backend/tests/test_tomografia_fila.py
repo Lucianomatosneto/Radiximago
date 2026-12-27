@@ -174,6 +174,47 @@ def test_depois_da_ficha_nenhum_outro_corte_volta_para_a_fila(client, curador, e
     assert _total(client, h) == antes
 
 
+def test_abrir_por_outro_corte_devolve_a_mesma_ficha(client, curador, db, exame):
+    # RDX-073: criava uma segunda ficha para a mesma tomografia
+    abrir = lambda i: client.post(f"/curation/{exame[i].id}", json={"tipo_radiografia": "tomografia"}, headers=curador)  # noqa: E731
+    antes = _total(client, curador)
+    do_meio = abrir(1).json()
+    assert do_meio["orthanc_reference_id"] == exame[0].id  # sem ficha: vale o corte que a fila mostra
+    for i in (2, 0, 1):
+        assert abrir(i).json()["curation_id"] == do_meio["curation_id"]
+    assert db.query(Curation).filter(Curation.orthanc_reference_id.in_([r.id for r in exame])).count() == 1
+    assert _total(client, curador) == antes
+    # a radiografia ao lado continua com a ficha dela
+    assert abrir(3).json()["orthanc_reference_id"] == exame[3].id
+
+
+def test_ficha_antiga_em_corte_do_meio_e_a_que_vale(client, curador, db, exame):
+    antiga = Curation(orthanc_reference_id=exame[1].id, modalidade="RX", tipo_radiografia="tomografia", status="em_analise")
+    db.add(antiga)
+    db.commit()
+    for i in (0, 2):
+        r = client.post(f"/curation/{exame[i].id}", json={}, headers=curador)
+        assert r.status_code in (200, 201) and r.json()["curation_id"] == antiga.id, r.text
+    # aprovada: qualquer corte recebe a mesma recusa de quem abre pelo corte dela
+    antiga.status = "aprovada"
+    db.commit()
+    for i in range(3):
+        r = client.post(f"/curation/{exame[i].id}", json={}, headers=curador)
+        assert r.status_code == 409 and str(antiga.id) in r.json()["detail"]
+
+
+def test_corte_desativado_ou_de_outra_pessoa_nao_conta(client, db, criar_usuario, curador, exame):
+    # o 1o corte saiu do sistema: a ficha nasce no seguinte
+    exame[0].ativo = False
+    professor = criar_usuario(perfil=UserRole.professor)
+    exame[2].enviado_por_id = professor.id
+    db.commit()
+    h = cabecalho_auth(obter_token(client, professor.email))
+    assert client.post(f"/curation/{exame[1].id}", json={}, headers=h).status_code == 404  # nao e dele
+    r = client.post(f"/curation/{exame[2].id}", json={}, headers=h)
+    assert r.status_code in (200, 201) and r.json()["orthanc_reference_id"] == exame[2].id, r.text
+
+
 def test_ficha_do_exame_mostra_cortes_e_aviso_de_todos_os_cortes(client, curador, exame):
     h = curador
     ficha = client.post(f"/curation/{exame[0].id}", json={"tipo_radiografia": "tomografia"}, headers=h).json()
