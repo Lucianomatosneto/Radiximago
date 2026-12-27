@@ -897,19 +897,25 @@ function PintorSegmentacaoImpl({
       const nova: Segmentacao = { ...escolhida, id: POR_CRIAR, curation_id: curationId, largura: w, altura: h, mascara: '', atualizado_em: null, plano: planoTc, corte: corteNum }
       setSegs((lista) => [...lista.filter((s) => s.id !== POR_CRIAR), nova])
       // o que o servidor recusou aqui continua a vista, para tentar de novo
-      const recusado = desenhoRecusado(aqui, escolhida.nome)
-      restaurando.current = recusado
-      if (recusado) void decodificar(recusado, w, h).then((m) => {
-        if (restaurando.current !== recusado) return // escolheu outra, ou o corte fechou
-        restaurando.current = null
-        mascaras.current.set(POR_CRIAR, m)
-        // recusado por uma linha escudo que a tela nao conhecia: tenta de novo sem o que passou dela
-        if (segurarAgora.current(POR_CRIAR)) { setAviso(t('escudo.segurou')); salvar(POR_CRIAR) }
-      })
+      restaurando.current = desenhoRecusado(aqui, escolhida.nome)
     }
     setAtivoId(POR_CRIAR)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nasceNoTraco, escolhida, segs, carregando, criando, w, h])
+  // so com a vazia ja na tela: antes disso o desenho voltava, mas nao era conferido com a linha nem reenviado
+  const vaziaNaTela = segs.some((s) => s.id === POR_CRIAR && chaveDaEstrutura(s.nome) === chaveEscolhida)
+  useEffect(() => {
+    const recusado = restaurando.current
+    if (!vaziaNaTela || !recusado) return
+    void decodificar(recusado, w, h).then((m) => {
+      if (restaurando.current !== recusado) return // escolheu outra, ou o corte fechou
+      restaurando.current = null
+      mascaras.current.set(POR_CRIAR, m)
+      // recusado por uma linha escudo que a tela nao conhecia: tenta de novo sem o que passou dela
+      if (segurarAgora.current(POR_CRIAR)) { setAviso(t('escudo.segurou')); salvar(POR_CRIAR) }
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [segs])
 
   /** o numero que a estrutura recebeu do servidor depois do 1o traco neste corte */
   const nasceu = useRef<number | null>(null)
