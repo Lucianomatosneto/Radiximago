@@ -20,5 +20,26 @@
       "Menor: buscarEscala sem limite de tempo por pedido."
     ],
     "quando": "2026-12-27T15:53:33+00:00"
+  },
+  {
+    "pr": 752,
+    "sha": "0e30de88b4404fb84276a4b875239cf8aaf8a87e",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "RDX-070 e RDX-151 atendidas: 0,8 -> valor do arquivo, desfazer e recalibrar, e sessao que nao leu a calibracao, reproduzidos e corretos.",
+      "arquitetura": "O momento guarda pixel_mm; a comparacao so em calibracao.py; migracao que so acrescenta coluna nula.",
+      "seguranca": "Nenhum acesso novo; pasta so do dono; exame nao aprovado da 404; exclusao de conta apaga a linha inteira.",
+      "desempenho": "Ate 3 tentativas de 10 s com a rede pendurada (calculado); sem custo no caminho normal.",
+      "qualidade": "Resposta certa cortada vira falha de rede; comentarios batem com o codigo.",
+      "testes": "Neste sha, 23 testes de tela e tsc; em 20cdebb1, 100 do servidor, 219 de tela e ida, volta e ida da migracao. Os novos falham sem a mudanca.",
+      "regressoes": "gravar, conferir e desfazer sempre respondem JSON; tela antiga sem pixel_mm continua aceita."
+    },
+    "achados": [
+      "Resposta de gravar, conferir ou desfazer cortada depois de salvar mostra erro, e a mensagem sai em ingles; recarregar resolve.",
+      "Orthanc e exame reais nao verificados."
+    ],
+    "quando": "2026-12-27T16:01:28+00:00"
   }
 ]
