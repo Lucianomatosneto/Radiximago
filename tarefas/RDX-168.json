@@ -1,0 +1,27 @@
+{
+  "id": "RDX-168",
+  "titulo": "Ensaio de restauracao: ajustes menores da revisao do PR 745",
+  "descricao": "(1) Relogio atrasado durante a espera: a proxima copia pode demorar ate 48 h; falta teste desse ajuste em dormir(). (2) Banco do sistema ilegivel na contagem: avisar em vez de aprovar calado. (3) Ensaio manual com mais de 31 min (COMPLETO=1) e dado como interrompido se passar uma rodada; dois ensaios juntos usam a mesma marca. (4) O teste do ensaio morto deixa pasta em /tmp.",
+  "prioridade": "P3",
+  "categoria": "backup",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "os quatro pontos corrigidos com teste ou justificados"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-27T11:23:02+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
