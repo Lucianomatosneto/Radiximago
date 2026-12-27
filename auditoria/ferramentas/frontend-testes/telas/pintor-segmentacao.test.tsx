@@ -2707,9 +2707,218 @@ describe('nos quadros da Estação', () => {
       await waitFor(() => expect(mascaras(s)).toEqual(['data:image/png;pixels=400']))
     })
 
+    // ---- achados da revisao do PR 744
+    const fora = (m: string) => (desenhos.has(m) ? colunas(m).filter((c) => c < 20 || c > 29) : [])
+    /** como o servidor de verdade: recusa ponto novo fora da linha; `havia` = colunas ja pintadas fora */
+    const conferente = (linhas: Linha[], havia: number[] = []): Rota => (p) => {
+      const m = (p.corpo as { mascara?: string }).mascara
+      if (m && linhas.some((l) => l.ligada) && fora(m).some((c) => !havia.includes(c))) return { status: 422, corpo: { detail: 'Nada foi gravado: a pintura passa da linha escudo.' } }
+      return { corpo: { ...SEG, id: p.metodo === 'POST' ? proximo++ : 31, nome: 'Dente', dente: null, plano: 'axial', corte: 35, ...(p.corpo as object) } }
+    }
+    const CANTO = Array.from({ length: 10 }, (_, i) => i) // o que JA_PINTADA ocupa
+    const poligono = () => document.querySelector('[data-linha-escudo="axial"] polygon')
+
+    it('a lista de linhas pedida antes de gravar, e que chega depois, não apaga a linha da tela', async () => {
+      const s = await abrir()
+      const direto = globalThis.fetch
+      const [solta, abertos] = [{ put: () => {}, lista: () => {} }, { listas: 0 }]
+      const put = new Promise<void>((ok) => { solta.put = ok })
+      const lista = new Promise<void>((ok) => { solta.lista = ok })
+      vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method === 'PUT') await put
+        const r = await direto(url, init)
+        // a do 2o quadro, a ultima a terminar, espera: a resposta das linhas (vazia) ja veio
+        if (/segmentacoes-pessoais\/ficha\/1$/.test(String(url)) && (abertos.listas += 1) === 2) await lista
+        return r
+      }))
+      clicarEm('Desenhar a linha')
+      tracar('axial', [[20, 0], [30, 0], [30, 49], [20, 49]])
+      clicarEm('outro corte') // os quadros abrem outro corte enquanto a linha grava
+      await waitFor(() => expect(abertos.listas).toBe(2))
+      await act(async () => solta.put())
+      await waitFor(() => expect(poligono()).toBeTruthy())
+      await act(async () => solta.lista())
+      await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+      await new Promise((ok) => setTimeout(ok, 100))
+      expect(poligono()).toBeTruthy()
+      expect(doMetodo(s, 'PUT')).toHaveLength(1)
+    })
+
+    it('linha desenhada em outra aba: o traço recusado volta sem o que passou dela, e a pintura segue', async () => {
+      const linhas: Linha[] = []
+      const s = await abrir(linhas, [JA_PINTADA], { 'PATCH /segmentacoes-pessoais/*': conferente(linhas, CANTO) })
+      linhas.push(linha()) // a outra aba
+      clicarEm(/^Varinha/)
+      tracar('axial', [[25, 15]])
+      await waitFor(() => expect(mascaras(s).length).toBeGreaterThanOrEqual(2))
+      expect(fora(mascaras(s)[0])).not.toEqual(CANTO) // o 1o passou, e foi recusado
+      expect(fora(mascaras(s)[1])).toEqual(CANTO) // o que ja estava la continua
+      expect(await screen.findByText('A linha escudo segurou o que passou dela.')).toBeTruthy()
+      expect(poligono()).toBeTruthy()
+      await gravou()
+      const n = mascaras(s).length
+      fireEvent.click(ferramenta('Pincel'))
+      tracar('axial', [[25, 40], [26, 40]])
+      await waitFor(() => expect(mascaras(s).length).toBeGreaterThan(n))
+      await gravou()
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('o mesmo com o 1º traço do corte, que ainda ia criar a estrutura', async () => {
+      const linhas: Linha[] = []
+      const s = await abrir(linhas, [], { 'POST /segmentacoes-pessoais/ficha/1': conferente(linhas) })
+      linhas.push(linha())
+      clicarEm(/^Varinha/)
+      tracar('axial', [[25, 15]])
+      await waitFor(() => expect(doMetodo(s, 'POST')).toHaveLength(2))
+      expect([fora(mascaras(s)[0]).length > 0, fora(mascaras(s)[1])]).toEqual([true, []])
+      expect(await screen.findByText('A linha escudo segurou o que passou dela.')).toBeTruthy()
+    })
+
+    it('página recarregada com um traço que a linha não aceita: volta sem o que passou, e não fica preso', async () => {
+      const linhas = [linha()]
+      const extras = { 'PATCH /segmentacoes-pessoais/*': conferente(linhas, CANTO) }
+      const antes = await abrir([], [JA_PINTADA], extras) // sem a lista de linhas
+      clicarEm(/^Varinha/)
+      tracar('axial', [[25, 15]])
+      await waitFor(() => expect(mascaras(antes).length).toBeGreaterThan(0))
+      await new Promise((ok) => setTimeout(ok, 50))
+      expect(Object.keys(localStorage).filter((c) => c.includes('pintura')).length).toBe(1)
+      cleanup()
+      esquecerPendentesDaMemoria()
+      const s = await abrir(linhas, [JA_PINTADA], extras)
+      await waitFor(() => expect(mascaras(s)).toHaveLength(1))
+      expect(fora(mascaras(s)[0])).toEqual(CANTO)
+      await gravou()
+      await waitFor(() => expect(Object.keys(localStorage).filter((c) => c.includes('pintura'))).toEqual([])) // nem pergunta depois
+      fireEvent.click(await screen.findByRole('checkbox', { name: 'Linha ligada' }))
+      await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(1))
+    })
+
+    it.each([['Esc', () => tecla('Escape')], ['toque interrompido', () => fireEvent.pointerCancel(camadaDo('axial'), { pointerId: 1 })]])('%s com o botão apertado: a linha de antes fica', async (_, parar) => {
+      const s = await abrir([linha()])
+      clicarEm('Desenhar de novo')
+      const c = camadaDo('axial')
+      fireEvent.pointerDown(c, { button: 0, pointerId: 1, ...nela(20, 10) })
+      for (const p of [[40, 10], [40, 30]] as [number, number][]) fireEvent.pointerMove(c, { pointerId: 1, ...nela(...p) })
+      expect(document.querySelector('[data-linha-escudo="axial"] polyline')).toBeTruthy()
+      parar()
+      expect(document.querySelector('[data-linha-escudo="axial"] polyline')).toBeNull()
+      fireEvent.pointerUp(c, { pointerId: 1 })
+      await new Promise((ok) => setTimeout(ok, 50))
+      expect(doMetodo(s, 'PUT')).toHaveLength(0)
+      expect(poligono()).toBeTruthy()
+    })
+
+    it('a linha de uma estrutura não vale para outra', async () => {
+      const s = await abrir([linha({ nome: 'Raiz', pontos: [[0.6, 0], [0.7, 0], [0.7, 1], [0.6, 1]] }), linha({ nome: 'Canal' })])
+      expect(poligono()).toBeNull()
+      clicarEm(/^Varinha/)
+      tracar('axial', [[25, 15]])
+      await waitFor(() => expect(mascaras(s)).toEqual(['data:image/png;pixels=400']))
+    })
+
+    it('trocar o nome leva a linha', async () => {
+      const usuario = userEvent.setup()
+      const [linhas, itens] = [[linha()], [{ ...JA_PINTADA }]]
+      const s = await abrir(linhas, itens, { 'PUT /segmentacoes-pessoais/ficha/1/estrutura-nome': () => { linhas[0].nome = itens[0].nome = 'Raiz'; return { corpo: { nome: 'Raiz', cortes: 1 } } } })
+      clicarEm('Trocar o nome de Dente')
+      const campo = screen.getByRole('textbox', { name: 'Novo nome de Dente' })
+      await usuario.clear(campo)
+      await usuario.type(campo, 'Raiz{Enter}')
+      expect(await screen.findByText('Pintando: Raiz')).toBeTruthy()
+      expect(poligono()).toBeTruthy()
+      expect(s.alteracoes().at(-1)?.caminho).toBe('/segmentacoes-pessoais/ficha/1/estrutura-nome')
+    })
+
+    /** pintura que enche as colunas 20 a 29, com um buraco no meio e um dente na borda */
+    function desenhar(endereco: string, dentro: (x: number, y: number) => boolean) {
+      desenhos.set(endereco, Uint8ClampedArray.from({ length: L * A * 4 }, (_, i) => (i % 4 === 3 && dentro(((i - 3) / 4) % L, Math.floor((i - 3) / 4 / L)) ? 255 : 0)))
+      return endereco
+    }
+    it('preencher buracos e suavizar param na linha', async () => {
+      // anel que passa por fora da linha (ja estava la): o miolo de fora nao pode ser preenchido
+      const anel = desenhar('data:anel', (x, y) => x >= 22 && x <= 48 && y >= 10 && y <= 40 && !(x >= 25 && x <= 45 && y >= 13 && y <= 37))
+      // pente fino fora da linha: suavizar ligaria os dentes
+      const pente = desenhar('data:pente', (x, y) => y >= 10 && y <= 40 && x >= 22 && x <= 50 && x % 3 !== 0)
+      for (const [mascara, botao] of [[anel, 'Preencher buracos'], [pente, 'Suavizar bordas']]) {
+        const s = await abrir([linha()], [{ ...JA_PINTADA, mascara }])
+        clicarEm(botao)
+        await waitFor(() => expect(mascaras(s)).toHaveLength(1))
+        const [antes, depois] = [desenhos.get(mascara)!, desenhos.get(mascaras(s)[0])!]
+        let [novosDentro, novosFora] = [0, 0]
+        for (let i = 0; i < L * A; i++) if (depois[i * 4 + 3] && !antes[i * 4 + 3]) { if (i % L >= 20 && i % L <= 29) novosDentro++; else novosFora++ }
+        expect([novosDentro > 0, novosFora], botao).toEqual([true, 0])
+        cleanup()
+        esquecerPendentesDaMemoria()
+        localStorage.clear()
+      }
+    })
+
+    it('voltar a uma versão anterior e mexer na tolerância param na linha', async () => {
+      const versao = desenhar('data:versao', noDente)
+      const s = await abrir([linha()], [JA_PINTADA], { 'GET /segmentacoes-pessoais/31/versoes': { corpo: { itens: [{ id: 1, salva_em: '2026-12-26T12:00:00Z', pixels: 400, mascara: versao }] } } })
+      clicarEm(/^Versões anteriores/)
+      fireEvent.click(await screen.findByRole('button', { name: /^Voltar à versão de/ }))
+      await waitFor(() => expect(mascaras(s)).toHaveLength(1))
+      expect(colunas(mascaras(s)[0])).toEqual(Array.from({ length: 10 }, (_, i) => 20 + i))
+      await gravou()
+      clicarEm(/^Varinha/)
+      tracar('axial', [[25, 15]])
+      await waitFor(() => expect(screen.getByText('✓')).toBeTruthy())
+      fireEvent.change(screen.getByRole('slider', { name: /Tolerância/ }), { target: { value: '70' } }) // agora pega a aureola
+      await waitFor(() => expect(colunas(mascaras(s).at(-1)!).length).toBeGreaterThan(0))
+      await gravou()
+      const ultima = desenhos.get(mascaras(s).at(-1)!)!
+      expect(fora(mascaras(s).at(-1)!)).toEqual([])
+      expect(ultima[(7 * L + 25) * 4 + 3]).toBe(255) // a aureola, dentro da linha, entrou
+    })
+
+    it('gravar a linha espera o traço que está a caminho', async () => {
+      const s = await abrir([linha()], [JA_PINTADA])
+      const direto = globalThis.fetch
+      let soltar = () => {}
+      const espera = new Promise<void>((ok) => { soltar = ok })
+      vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => { if (init?.method === 'PATCH') await espera; return direto(url, init) }))
+      clicarEm(/^Varinha/)
+      tracar('axial', [[25, 15]])
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Linha ligada' }))
+      await new Promise((ok) => setTimeout(ok, 500))
+      expect(doMetodo(s, 'PUT')).toHaveLength(0)
+      await act(async () => soltar())
+      await waitFor(() => expect(doMetodo(s, 'PUT')).toHaveLength(1))
+      expect(s.alteracoes().map((p) => p.metodo)).toEqual(['PATCH', 'PUT'])
+    })
+
+    it('mudou a linha: a prévia da semente em 3D sai', async () => {
+      await abrir([linha({ cortes: 20, corte_final: 19 })], [], {}, { volume: true })
+      clicarEm(/^Sementes/)
+      tracar('axial', [[25, 20]])
+      clicarEm(/Fora \(0\)/)
+      tracar('axial', [[5, 5]])
+      clicarEm('Crescer em 3D')
+      expect(await screen.findByText(/^Prévia de “Dente”/)).toBeTruthy()
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Linha ligada' }))
+      await waitFor(() => expect(screen.queryByText(/^Prévia de “Dente”/)).toBeNull())
+    })
+
+    it('corte além do fim do exame vira o último; e propagar diz quando a linha segurou tudo', async () => {
+      const s = await abrir([linha({ corte_final: 35, corte_inicial: 35 })], [JA_PINTADA])
+      clicarEm(/Propagar/)
+      expect(await screen.findByText(/A linha escudo segurou a propagação/)).toBeTruthy()
+      expect(doMetodo(s, 'POST')).toHaveLength(0)
+      const ate = screen.getByRole('spinbutton', { name: 'Até o corte (de 40)' }) as HTMLInputElement
+      fireEvent.change(ate, { target: { value: '999' } })
+      fireEvent.blur(ate)
+      await waitFor(() => expect(doMetodo(s, 'PUT').at(-1)?.corpo).toMatchObject({ corte_final: 39 }))
+      expect((screen.getByRole('spinbutton', { name: 'Até o corte (de 40)' }) as HTMLInputElement).value).toBe('40')
+    })
+
     it('linha de estrutura ainda sem pintura aparece na lista, para poder ser apagada', async () => {
       const s = await abrir([linha({ nome: 'Raiz' })])
       clicarEm('Apagar a linha escudo de Raiz')
+      expect(doMetodo(s, 'DELETE')).toHaveLength(0)
+      clicarEm('Confirmar: apagar a linha')
       await waitFor(() => expect(doMetodo(s, 'DELETE').map((p) => p.caminho)).toEqual([`${BASE}/escudo?nome=Raiz&pessoal=true`]))
       await waitFor(() => expect(screen.queryByText('Linhas de estruturas ainda sem pintura:')).toBeNull())
     })

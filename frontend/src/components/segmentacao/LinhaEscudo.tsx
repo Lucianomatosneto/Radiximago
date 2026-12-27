@@ -44,17 +44,18 @@ const BOTAO = 'rounded-lg border border-base-border px-2 py-1 font-semibold text
 const CAMPO = 'mt-0.5 w-full rounded-md border border-base-border bg-base-surface px-1.5 py-1 text-ink'
 
 /** o numero na tela comeca em 1, como em todo o resto */
-function CampoDeCorte({ rotulo, valor, aoMudar, parado }: { rotulo: string; valor: number; aoMudar: (corte: number) => void; parado: boolean }) {
+function CampoDeCorte({ rotulo, valor, ultimo, aoMudar, parado }: { rotulo: string; valor: number; ultimo: number; aoMudar: (corte: number) => void; parado: boolean }) {
   const [texto, setTexto] = useState(String(valor + 1))
   const usar = () => {
-    const n = Number(texto)
-    if (Number.isInteger(n) && n >= 1 && n !== valor + 1) aoMudar(n - 1)
-    else setTexto(String(valor + 1))
+    const pedido = Number(texto)
+    const n = Number.isInteger(pedido) && pedido >= 1 ? Math.min(pedido, ultimo + 1) : valor + 1
+    setTexto(String(n))
+    if (n !== valor + 1) aoMudar(n - 1)
   }
   return (
     <label className="flex-1 text-[11px] text-slate-500">
       {rotulo}
-      <input type="number" min={1} value={texto} disabled={parado} onChange={(e) => setTexto(e.target.value)} onBlur={usar} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} className={CAMPO} />
+      <input type="number" min={1} max={ultimo + 1} value={texto} disabled={parado} onChange={(e) => setTexto(e.target.value)} onBlur={usar} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} className={CAMPO} />
     </label>
   )
 }
@@ -73,6 +74,8 @@ export default function PainelDaLinhaEscudo({ linha, nome, corteAxial, parado, s
   const t = useTranslations('Segmentacao')
   const titulo = useId()
   const [confirmar, setConfirmar] = useState(false)
+  /** a outra linha (de estrutura sem pintura) que espera a confirmacao */
+  const [outra, setOutra] = useState<string | null>(null)
   const { escudo, desenhando, recado } = linha
   const mudarCortes = (de: number, ate: number) => void linha.gravar({ corte_inicial: Math.min(de, ate), corte_final: Math.max(de, ate) })
   const ultimo = (escudo?.cortes ?? 1) - 1
@@ -96,8 +99,8 @@ export default function PainelDaLinhaEscudo({ linha, nome, corteAxial, parado, s
             {t('escudo.ligada')}
           </label>
           <div className="flex gap-1.5" key={`${escudo.corte_inicial}:${escudo.corte_final}`}>
-            <CampoDeCorte rotulo={t('escudo.de')} valor={escudo.corte_inicial} parado={parado} aoMudar={(c) => mudarCortes(Math.min(c, ultimo), escudo.corte_final)} />
-            <CampoDeCorte rotulo={t('escudo.ate', { total: escudo.cortes })} valor={escudo.corte_final} parado={parado} aoMudar={(c) => mudarCortes(escudo.corte_inicial, Math.min(c, ultimo))} />
+            <CampoDeCorte rotulo={t('escudo.de')} valor={escudo.corte_inicial} ultimo={ultimo} parado={parado} aoMudar={(c) => mudarCortes(c, escudo.corte_final)} />
+            <CampoDeCorte rotulo={t('escudo.ate', { total: escudo.cortes })} valor={escudo.corte_final} ultimo={ultimo} parado={parado} aoMudar={(c) => mudarCortes(escudo.corte_inicial, c)} />
           </div>
           {corteAxial !== null && (
             <div className="flex gap-1.5">
@@ -135,7 +138,11 @@ export default function PainelDaLinhaEscudo({ linha, nome, corteAxial, parado, s
             {semPintura.map((e) => (
               <li key={chaveDaEstrutura(e.nome)} className="flex items-center gap-1.5">
                 <span className="min-w-0 flex-1 truncate text-ink" title={e.nome}>{e.nome}</span>
-                <button type="button" disabled={parado} onClick={() => void linha.apagar(e.nome)} title={t('escudo.apagarDe', { nome: e.nome })} aria-label={t('escudo.apagarDe', { nome: e.nome })} className="text-red-600 hover:text-red-500 disabled:opacity-50 dark:text-red-300">🗑</button>
+                {outra === e.nome ? (
+                  <button type="button" disabled={parado} onClick={() => { setOutra(null); void linha.apagar(e.nome) }} className="rounded bg-red-600 px-1.5 text-[11px] font-semibold text-white disabled:opacity-50">{t('escudo.confirmarApagar')}</button>
+                ) : (
+                  <button type="button" disabled={parado} onClick={() => setOutra(e.nome)} title={t('escudo.apagarDe', { nome: e.nome })} aria-label={t('escudo.apagarDe', { nome: e.nome })} className="text-red-600 hover:text-red-500 disabled:opacity-50 dark:text-red-300">🗑</button>
+                )}
               </li>
             ))}
           </ul>

@@ -12,6 +12,11 @@ import { contar, type Caixa, type Mascara } from '../../lib/pinturaAlgoritmos'
 import { chaveDaEstrutura } from '../../lib/segmentacao3d'
 import { apagarEscudo, apagarForaDoEscudo, contarForaDoEscudo, gravarEscudo, type Escudo } from '../../lib/segmentacoes'
 
+/** muda a cada linha gravada, apagada ou renomeada nesta pagina: uma lista pedida antes disso esta velha */
+let mudancas = 0
+export const contadorDeLinhas = () => mudancas
+export const linhasMudaram = () => { mudancas += 1 }
+
 export interface PedidoDaLinha { pontos?: PontoDaLinha[]; corte_inicial?: number; corte_final?: number; ligada?: boolean }
 
 export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, largura, altura, comTelaParada }: {
@@ -31,7 +36,7 @@ export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, larg
   const [desenhando, setDesenhando] = useComum(comum, 'desenhandoEscudo', false)
   const [recado, setRecado] = useComum(comum, 'recadoEscudo', null)
   const chave = nome === null ? null : chaveDaEstrutura(nome)
-  const escudoDe = (n: string) => escudos.find((e) => chaveDaEstrutura(e.nome) === chaveDaEstrutura(n))
+  const escudoDe = (n: string, lista = escudos) => lista.find((e) => chaveDaEstrutura(e.nome) === chaveDaEstrutura(n))
   const escudo = nome === null ? undefined : escudoDe(nome)
 
   const prontos = useRef<{ escudos: Escudo[]; tubos: Map<string, Mascara> }>({ escudos, tubos: new Map() })
@@ -54,6 +59,14 @@ export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, larg
     return !!tubo && tirarNovosDeFora(m, tubo, mandadas.current.get(s.id), caixa, largura)
   }
 
+  /** o mesmo, para uma pintura de qualquer corte que ainda nao foi salva: `antes` = a do servidor.
+   *  Com a lista de linhas que acabou de chegar */
+  function segurarGuardada(s: { nome: string; plano?: PlanoDoCorte | null; corte?: number | null }, m: Mascara, antes: Mascara, l: number, a: number, lista: Escudo[]): boolean {
+    const e = escudoDe(s.nome, lista)
+    if (!e?.ligada || !s.plano || typeof s.corte !== 'number') return false
+    return tirarNovosDeFora(m, tuboNoCorte(e, s.plano, s.corte, l, a), antes)
+  }
+
   /** null = da para pintar aqui; senao, por que nao da */
   function porQueNao(n: string, x: number, y: number): string | null {
     const tubo = tuboDe(n)
@@ -61,7 +74,10 @@ export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, larg
     return t(tubo.includes(1) ? 'escudo.pontoFora' : 'escudo.corteFora')
   }
 
-  const trocar = (n: string, novo: Escudo | null) => setEscudos((lista) => [...lista.filter((e) => chaveDaEstrutura(e.nome) !== chaveDaEstrutura(n)), ...(novo ? [novo] : [])])
+  function trocar(n: string, novo: Escudo | null) {
+    linhasMudaram()
+    setEscudos((lista) => [...lista.filter((e) => chaveDaEstrutura(e.nome) !== chaveDaEstrutura(n)), ...(novo ? [novo] : [])])
+  }
   const falar = (n: string, texto: string, fora?: { cortes: number; pixels: number }) => setRecado({ chave: chaveDaEstrutura(n), texto, fora })
 
   async function verFora(n: string, avisarSeNada: boolean) {
@@ -93,7 +109,7 @@ export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, larg
   }
 
   return {
-    escudos, setEscudos, escudo, desenhando, setDesenhando, tuboDe, segurar, porQueNao, mandadas,
+    escudos, setEscudos, escudo, desenhando, setDesenhando, tuboDe, segurar, segurarGuardada, porQueNao, mandadas,
     recado: recado && recado.chave === chave ? recado : null,
     esquecerRecado: () => setRecado(null),
     gravar,

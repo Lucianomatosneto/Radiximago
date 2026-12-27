@@ -3197,7 +3197,8 @@
       "pontoFora": "Ici, c’est hors de la ligne bouclier : impossible de peindre.",
       "corteFora": "La ligne bouclier ne couvre pas cette coupe : impossible de peindre cette structure ici.",
       "saiJunto": "Sa ligne bouclier sera aussi supprimée, définitivement.",
-      "semPinturaLista": "Lignes de structures pas encore peintes :"
+      "semPinturaLista": "Lignes de structures pas encore peintes :",
+      "propagarFora": "La ligne bouclier a arrêté la propagation : sur les coupes voisines, tout serait hors d’elle."
     }
   },
   "BuscaTermos": {

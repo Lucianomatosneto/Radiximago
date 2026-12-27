@@ -3197,7 +3197,8 @@
       "pontoFora": "This is outside the shield line: painting is blocked.",
       "corteFora": "The shield line does not cover this slice: this structure cannot be painted here.",
       "saiJunto": "Its shield line will also be deleted, for good.",
-      "semPinturaLista": "Lines of structures not painted yet:"
+      "semPinturaLista": "Lines of structures not painted yet:",
+      "propagarFora": "The shield line stopped the propagation: on the neighboring slices, everything would be outside it."
     }
   },
   "BuscaTermos": {

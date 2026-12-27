@@ -464,6 +464,29 @@ export function pinturaNaFila(d: Estrutura): string | null {
   return fila.get(chaveDe(d))?.dados.mascara ?? null
 }
 
+/** RDX-157: a linha escudo segura parte do que ainda nao foi salvo: o servidor recusaria sempre.
+ *  Troca o desenho que espera na fila; o envio seguinte ja leva este. */
+export function trocarNaFila(d: Estrutura, mascara: string) {
+  const item = fila.get(chaveDe(d))
+  if (!item) return
+  item.dados.mascara = mascara
+  guardar(item.dados)
+}
+/** o mesmo, para o rascunho de outra vez */
+export function trocarGuardada(g: PinturaGuardada, mascara: string): PinturaGuardada {
+  const guardado = ler(g.chave)
+  if (guardado?.mascara === g.mascara) {
+    const texto = JSON.stringify({ ...guardado, mascara })
+    try {
+      window.localStorage.setItem(g.chave, texto)
+      semEspaco.delete(g.chave)
+    } catch {
+      semEspaco.set(g.chave, texto)
+    }
+  }
+  return { ...g, mascara }
+}
+
 /** A estrutura foi apagada, ou a pessoa desistiu do que falhou. */
 export function descartarPintura(d: Estrutura) {
   const chave = chaveDe(d)
