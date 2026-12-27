@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 754,
+    "sha": "7130e90624cf4971a077e450cab927f999ea133e",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Funciona para uma estrutura nos tres planos; com duas sobrepostas, o traco da de baixo nao aparece (reproduzido no motor real).",
+      "arquitetura": "A transparencia unica junta todas as estruturas, e nao so a secao e o desenho da mesma.",
+      "seguranca": "Sem mudanca de permissao, rota ou dado salvo.",
+      "desempenho": "Nenhum pedido novo; tempo nao medido.",
+      "qualidade": "Curto e comentado; 'escondendo' pode sobrar ligado se fechar com H apertado.",
+      "testes": "278 de tela, tsc, opacidade.spec e 44 do servidor passaram; os novos falham sem a mudanca; faltam sobrepostas, sagital e coronal.",
+      "regressoes": "Estrutura sobreposta some, o que nao acontecia antes."
+    },
+    "achados": [
+      "Impede: estrutura de cima cobre a de baixo em qualquer opacidade.",
+      "H preso ao fechar a pintura.",
+      "Teste so no axial.",
+      "Da para pintar com H apertado.",
+      "Texto vazio no armazenamento vira 0%."
+    ],
+    "quando": "2026-12-27T17:19:00+00:00"
+  }
+]
