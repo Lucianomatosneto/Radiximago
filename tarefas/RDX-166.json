@@ -1,0 +1,30 @@
+{
+  "id": "RDX-166",
+  "titulo": "Linha escudo, parte 1: a regra e a guarda no servidor",
+  "descricao": "Primeira parte da RDX-157 (pedido do Luciano em 25/12, opcao B). Guarda a linha escudo de cada estrutura da tomografia (contorno fechado no axial, corte inicial e final, ligada ou nao), nas duas areas de pintura, e recusa no servidor todo ponto NOVO fora dela, nos tres planos. As telas ficam na RDX-157. Sem as telas, nada muda para quem usa.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 2,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "com a linha ligada, criar, alterar, lote e desfazer lote recusam ponto novo fora dela, nos tres planos; o que ja estava fora continua",
+    "a linha acompanha a estrutura ao trocar o nome, apagar, recuperar e publicar",
+    "apagar o que esta fora guarda sempre a versao anterior",
+    "permissoes iguais as da pintura, testadas; migracao que so acrescenta, com ida e volta testadas"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-27T07:43:15+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
