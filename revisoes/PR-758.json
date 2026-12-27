@@ -20,5 +20,28 @@
       "Menor: secao guardada recusada pelo servidor fica na tela."
     ],
     "quando": "2026-12-27T21:25:11+00:00"
+  },
+  {
+    "pr": 758,
+    "sha": "b449c85c3175e785ae9dfeba8a98f3f0b2a65787",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Tinta do corte ao lado em 234 a 280 ms na bancada, contra 1281 a 1322 ms; o desfeito e nao salvo nao volta.",
+      "arquitetura": "Reaproveita temPinturaACaminho; uma linha em noCorte e uma funcao curta no pintor.",
+      "seguranca": "Servidor igual ao da 1a revisao: plano, acesso e dono antes dos vizinhos; secao recusada sai da tela.",
+      "desempenho": "Ate 52 ms por estrutura no sagital com 200 cortes em 400x512x512 (medido na 1a revisao).",
+      "qualidade": "Recusa e falha de rede tratadas nos dois caminhos; pedido abortado nao tira secao.",
+      "testes": "Os dois testes de tela novos falham em 6bd79693 e passam agora.",
+      "regressoes": "Igual a base nas reproducoes, salvo salvamento 404 e o instante ate a recusa; 165 de tela e 60 do servidor passam."
+    },
+    "achados": [
+      "Menor: salvamento que volta 404 nao esvazia a memoria; dura um pedido.",
+      "Menor: com varias estruturas, as nao pintadas esperam o servidor na 1a troca.",
+      "Menor: sem teste de tela para cor, nome, apagar, recuperar e propagar.",
+      "Menor: com traco recusado na fila, a memoria fica desligada."
+    ],
+    "quando": "2026-12-27T21:32:10+00:00"
   }
 ]
