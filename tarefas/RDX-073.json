@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "abrir qualquer corte da serie devolve a ficha que ja existe; teste automatico"
@@ -37,6 +37,11 @@
       "quando": "2026-12-27T21:45:25+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "em_testes: PR enviado; revisao pedida"
+    },
+    {
+      "quando": "2026-12-27T21:45:28+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "em_revisao: PR enviado; revisao pedida"
     }
   ]
 }
