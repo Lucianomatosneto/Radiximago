@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "bloqueada",
   "depende_de": [],
   "criterios": [
     "abrir qualquer corte da serie devolve a ficha que ja existe; teste automatico"
@@ -42,6 +42,11 @@
       "quando": "2026-12-27T21:45:28+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "em_revisao: PR enviado; revisao pedida"
+    },
+    {
+      "quando": "2026-12-27T21:59:05+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "bloqueada: 3 versoes reprovadas (PR 759 em rascunho, sem integrar). Tudo resolvido menos um ponto: em _mudar_destino (sugestao_professor.py), pular o corte que ja tem outra ficha, exceto o da ficha em uso; teste com a outra ficha em analise e aprovada. Destravar: o Luciano liberar mais uma tentativa, a partir do ramo tarefa/rdx-073-uma-ficha-por-tomografia."
     }
   ]
 }
