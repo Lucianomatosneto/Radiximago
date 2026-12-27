@@ -16,6 +16,7 @@ import { codificar, decodificarOuNulo } from '../../lib/mascaraPng'
 import { ehBorda } from '../../lib/pinturaAlgoritmos'
 import { useComum, type Comum, type EstruturaEscolhida, type Sementes3d } from '../../lib/pinturaNoQuadro'
 import { avisarLoteGravado, avisarLoteNaoEnviado, segurarSaida, temPinturaACaminho } from '../../lib/pinturaPendente'
+import { tirarNovosDeFora, tuboNoCorte } from '../../lib/linhaEscudo'
 import { chaveDaEstrutura } from '../../lib/segmentacao3d'
 import { desfazerVariosCortes, listarSegmentacoesPessoais, pintarVariosCortes, PRAZO_DO_LOTE_MS, tamanhoDaMascara, type CorteDoLote, type Segmentacao } from '../../lib/segmentacoes'
 import { caixaDosPontos, denteDeUmaRaiz, lugarNoPlano, noPlano, voxelDoPlano, type Ponto3d, type Regiao3d, type Tamanho3d } from '../../lib/sementes3d'
@@ -52,6 +53,8 @@ interface Previa {
   exame: Tamanho3d
   estrutura: EstruturaEscolhida
   cortes: number
+  /** a linha escudo tirou parte da conta */
+  segurou: boolean
   /** ja tentou gravar: o que havia em cada corte antes, para "Desfazer" */
   antes?: Map<number, Segmentacao>
 }
@@ -85,6 +88,8 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
   const [feito, setFeito] = useState<{ nome: string; itens: CorteDoLote[] } | null>(null)
   const [semDentro, setSemDentro] = useComum(comum, 'semDentro', true)
   const [escolhida] = useComum(comum, 'estrutura', null)
+  const [escudos] = useComum(comum, 'escudos', [])
+  const [gravandoEscudo] = useComum(comum, 'gravandoEscudo', false)
   const [conflitos] = useComum(comum, 'conflitos', [])
   const [mudandoInteira] = useComum(comum, 'mudandoInteira', false)
   const [renomeando] = useComum(comum, 'renomeando', null)
@@ -103,7 +108,10 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
   useEffect(() => () => { conta.current?.(); conta.current = null }, [])
   // trocou de estrutura: a previa era da outra. Os pontos ficam
   const chave = escolhida && chaveDaEstrutura(escolhida.nome)
-  useEffect(() => { largarConta(); setPrevia(null); setCorrigindo(false) }, [chave])
+  // RDX-157: a linha escudo dela. Mudou a linha, a previa era da anterior
+  const escudo = escudos.find((e) => e.ligada && chaveDaEstrutura(e.nome) === chave)
+  const qualEscudo = escudo && JSON.stringify([escudo.pontos, escudo.corte_inicial, escudo.corte_final])
+  useEffect(() => { largarConta(); setPrevia(null); setCorrigindo(false) }, [chave, qualEscudo])
 
   function mudarPontos(novos: typeof pontos) {
     setPontos(novos)
@@ -130,19 +138,41 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
     conta.current = null
     setFase('livre')
     if (!regiao) return
+    const segurou = segurarNaLinha(regiao, lido.exame)
+    if (segurou > 0 && regiao.voxels === 0) { setRecado({ texto: t('escudo.tudoFora'), dica: true }); return }
     const porCorte = regiao.caixa.colunas * regiao.caixa.linhas
     let cortes = 0
     for (let k = 0; k < regiao.caixa.cortes; k++) if (regiao.mascara.subarray(k * porCorte, (k + 1) * porCorte).includes(1)) cortes++
-    setPrevia({ regiao, exame: lido.exame, estrutura, cortes })
+    setPrevia({ regiao, exame: lido.exame, estrutura, cortes, segurou: segurou > 0 })
     setCorrigindo(false)
     setFeito(null)
+  }
+
+  /** tira da conta o que passou da linha escudo; devolve quantos voxels */
+  function segurarNaLinha(r: Regiao3d, exame: Tamanho3d): number {
+    if (!escudo) return 0
+    const { caixa: c, mascara } = r
+    const contorno = tuboNoCorte(escudo, 'axial', escudo.corte_inicial, exame.colunas, exame.linhas)
+    let tirados = 0
+    for (let i = 0; i < mascara.length; i++) {
+      if (!mascara[i]) continue
+      const corte = c.corte + Math.floor(i / (c.colunas * c.linhas))
+      const linha = c.linha + (Math.floor(i / c.colunas) % c.linhas)
+      if (corte >= escudo.corte_inicial && corte <= escudo.corte_final && contorno[linha * exame.colunas + c.coluna + (i % c.colunas)]) continue
+      mascara[i] = 0
+      tirados++
+    }
+    r.voxels -= tirados
+    // o que passou dos lados ficou de fora: os avisos de vazamento ja nao valem
+    if (tirados > 0 && r.aviso !== 'cortada') r.aviso = null
+    return tirados
   }
 
   /** o traco que ainda esta a caminho do servidor chega antes; depois, `gravar` */
   async function comATelaParada(nome: string, gravar: (enviando: () => void) => Promise<void>, desfazendo = false) {
     if (conflitos.length > 0) { setRecado({ texto: t('pendente.escolha') }); return }
     // gravar agora criaria de novo a estrutura que esta sendo apagada, ou mudando de nome (RDX-086)
-    if (mudandoInteira) { setRecado({ texto: t(renomeando?.salvando ? 'nome.aguarde' : 'inteira.aguarde') }); return }
+    if (mudandoInteira) { setRecado({ texto: t(renomeando?.salvando ? 'nome.aguarde' : gravandoEscudo ? 'escudo.aguarde' : 'inteira.aguarde') }); return }
     setRecado(null)
     setFase('gravando')
     let soltar: (() => void) | undefined
@@ -180,7 +210,9 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
     for (let k = 0; k < regiao.caixa.cortes; k++) {
       const corte = regiao.caixa.corte + k
       const m = noPlano(regiao, exame, 'axial', corte, largura, altura)
-      if (m) cortes.push({ plano: 'axial', corte, mascara: codificar(m, largura, altura) })
+      // de novo, no tamanho da mascara: em exame maior que ela, a borda e outra
+      if (m && escudo) tirarNovosDeFora(m, tuboNoCorte(escudo, 'axial', corte, largura, altura), undefined)
+      if (m?.includes(1)) cortes.push({ plano: 'axial', corte, mascara: codificar(m, largura, altura) })
       if (k % 8 === 7) await pausa(0) // a tela continua respondendo
     }
     /** a pintura desta estrutura em cada corte do lote; ha nomes repetidos: vale a primeira, como no servidor */
@@ -275,6 +307,7 @@ export function useSementes3d({ cena, curationId, comum }: { cena: () => Cena | 
       {previa && fase !== 'calculando' && (
         <div role="group" aria-label={t('sementes3d.previa')} className="space-y-1.5 rounded-lg border border-amber-500/50 bg-amber-500/10 p-2 text-ink">
           <p aria-live="polite">{corrigindo ? t('sementes3d.corrigindo') : t('sementes3d.resumo', { nome: previa.estrutura.nome, n: previa.cortes })}</p>
+          {previa.segurou && <p role="note">{t('escudo.segurouNo3d')}</p>}
           {previa.regiao.aviso && <p role="note" className="text-amber-800 dark:text-amber-200">{t(`sementes3d.${previa.regiao.aviso}`)}</p>}
           <div className="flex flex-wrap gap-1.5">
             <button type="button" onClick={() => void aceitar()} disabled={parado || corrigindo} className={`${principal} basis-full`}>{t(fase === 'gravando' ? 'salvamento.salvando' : 'sementes3d.aceitar')}</button>

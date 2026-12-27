@@ -56,14 +56,14 @@ class PedidoDaEstrutura(BaseModel):
 class LinhaEscudo(PedidoDaEstrutura):
     pontos: Annotated[list[tuple[Fracao, Fracao]], Field(min_length=3, max_length=MAX_PONTOS)]
     corte_inicial: Corte
-    corte_final: Corte
+    corte_final: Corte | None = None  # nulo = ate o ultimo corte do exame
     ligada: bool = True
 
     @model_validator(mode="after")
     def _conferir(self):
         if not self.nome.strip():
             raise ValueError("Informe a estrutura.")
-        if self.corte_inicial > self.corte_final:
+        if self.corte_final is not None and self.corte_inicial > self.corte_final:
             raise ValueError("O corte inicial não pode ser maior que o final.")
         return self
 
@@ -109,7 +109,8 @@ def gravar(curation_id: int, pedido: LinhaEscudo, usuario: User = Depends(obter_
     """Uma linha por estrutura: desenhar de novo troca a anterior. A pintura nao muda."""
     ficha, area = _abrir(db, usuario, curation_id, pedido.pessoal, mudar=True)
     _g, grade, _origem = _grade_da_tomografia(db, ficha)  # antes da vez: pode demorar
-    if pedido.corte_final >= grade.cortes:
+    corte_final = grade.cortes - 1 if pedido.corte_final is None else pedido.corte_final
+    if max(pedido.corte_inicial, corte_final) >= grade.cortes:
         raise HTTPException(status_code=422, detail=f"A tomografia tem {grade.cortes} cortes.")
     esperar_a_vez(db, area)
     todas = escudos(db, area)
@@ -119,7 +120,7 @@ def gravar(curation_id: int, pedido: LinhaEscudo, usuario: User = Depends(obter_
             raise HTTPException(status_code=422, detail=f"Limite de {MAX_ESCUDOS} linhas escudo por tomografia.")
         e = EscudoDaEstrutura(**area._asdict(), nome=pedido.nome.strip())
     e.pontos = [list(p) for p in pedido.pontos]
-    e.corte_inicial, e.corte_final, e.ligada = pedido.corte_inicial, pedido.corte_final, pedido.ligada
+    e.corte_inicial, e.corte_final, e.ligada = pedido.corte_inicial, corte_final, pedido.ligada
     e.cortes, e.linhas, e.colunas = grade.cortes, grade.linhas, grade.colunas
     if not tubo_no_corte(e, "axial", e.corte_inicial, grade.colunas, grade.linhas).any():
         raise HTTPException(status_code=422, detail="A linha não fecha nenhuma área. Desenhe em volta da estrutura.")

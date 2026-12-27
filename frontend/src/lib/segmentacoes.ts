@@ -7,6 +7,7 @@
 import type { VolumeEstrutura } from './segmentacao3d'
 import { dentesDoQuadrante } from './dentesFdi'
 import { fetchOuNulo } from './fetchSeguro'
+import type { Tubo } from './linhaEscudo'
 
 const SEM_CONEXAO = 'Sem conexão com o servidor. Tente de novo.'
 
@@ -192,6 +193,22 @@ export async function recuperarApagada(curationId: number, lote: string, pessoal
   estruturasMudaram(curationId)
   return feito
 }
+
+// ------------------------------------------------------------------ a LINHA ESCUDO (RDX-157)
+/** O limite de uma estrutura: nenhuma ferramenta pinta fora dele. Vale nas duas areas. */
+export interface Escudo extends Tubo { nome: string; ligada: boolean; atualizado_em: string | null }
+const qualEscudo = (nome: string, pessoal: boolean) => new URLSearchParams({ nome, pessoal: String(pessoal) })
+export const listarEscudos = async (curationId: number, pessoal: boolean) =>
+  (await pedirDaEstrutura<{ itens: Escudo[] }>(false, `${curationId}/escudos?pessoal=${pessoal}`, 'GET', 'Não foi possível carregar a linha escudo.')).itens
+export const gravarEscudo = (curationId: number, dados: Pick<Escudo, 'nome' | 'pontos' | 'corte_inicial' | 'ligada'> & { corte_final: number | null; pessoal: boolean }) =>
+  pedirDaEstrutura<Escudo>(false, `${curationId}/escudo`, 'PUT', 'Não foi possível salvar a linha escudo.', dados)
+export const apagarEscudo = (curationId: number, nome: string, pessoal: boolean) =>
+  pedirDaEstrutura<{ nome: string }>(false, `${curationId}/escudo?${qualEscudo(nome, pessoal)}`, 'DELETE', 'Não foi possível apagar a linha escudo.')
+export const contarForaDoEscudo = (curationId: number, nome: string, pessoal: boolean) =>
+  pedirDaEstrutura<{ cortes: number; pixels: number }>(false, `${curationId}/escudo/fora?${qualEscudo(nome, pessoal)}`, 'GET', 'Não foi possível conferir a pintura.')
+/** cada corte guarda como estava, em "Versões anteriores" */
+export const apagarForaDoEscudo = (curationId: number, nome: string, pessoal: boolean) =>
+  pedirDaEstrutura<{ cortes: number; pixels: number }>(false, `${curationId}/escudo/apagar-fora`, 'POST', 'Não foi possível apagar o que está fora da linha.', { nome, pessoal })
 
 // ------------------------------------------------------------------ camada PESSOAL
 // 20/12/2026 (revisão da D16): pintura PESSOAL (uso próprio), de qualquer perfil
