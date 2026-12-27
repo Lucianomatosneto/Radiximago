@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 752,
+    "sha": "6f3216c070178b07abd55afc32e04e828956103b",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "RDX-070 atendida; RDX-151 em parte: momento feito em 0,8 mm fica sem a marca quando a calibracao volta ao valor do arquivo e e conferida (reproduzido).",
+      "arquitetura": "Regras em calibracao.py, sem repeticao; usar a data no lugar de guardar a escala permite o defeito achado.",
+      "seguranca": "Sem vazamento: pasta filtrada pelo dono, exame por _uids_permitidos; 404 conferido.",
+      "desempenho": "No maximo 1,6 s a mais em falha rapida; sem limite de tempo por pedido (lido).",
+      "qualidade": "JSONB aguentou valores nulos e de outro tipo; o comentario da excecao nao era verdadeiro.",
+      "testes": "97 do servidor e 211 de tela passaram; os novos falham sem a mudanca. Falta o caso 0,8 -> valor do arquivo.",
+      "regressoes": "rec.canal e buscarEscala conferidos nos outros usos; medidas pessoais passam a ser aceitas nas series do canal e nos cortes da pasta."
+    },
+    "achados": [
+      "Impede: excecao do valor do arquivo em escala_do_momento.",
+      "Menor: sem as 3 respostas, momento salvo na escala do arquivo sai sem marca.",
+      "Menor: buscarEscala sem limite de tempo por pedido."
+    ],
+    "quando": "2026-12-27T15:53:33+00:00"
+  }
+]
