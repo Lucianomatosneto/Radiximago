@@ -24,21 +24,34 @@ export interface Tubo {
 }
 
 /** [ys, xs]: conta as voltas da linha em torno de cada ponto. Se as pontas do desenho se
- *  cruzam, a sobra tambem e dentro, e nao vira um furo. */
+ *  cruzam, a sobra tambem e dentro, e nao vira um furo. Em cada fileira, um trecho conta
+ *  para os pontos a esquerda dele; onde essa parte acaba e achado por busca. `xs` em ordem. */
 function dentroDoContorno(pontos: PontoDaLinha[], xs: number[], ys: number[]): Uint8Array {
-  const voltas = new Int16Array(xs.length * ys.length)
+  const passo = xs.length + 1
+  const voltas = new Int32Array(passo * ys.length)
   pontos.forEach(([x1, y1], i) => {
     const [x2, y2] = pontos[(i + 1) % pontos.length]
     ys.forEach((y, j) => {
       const sinal = y1 <= y && y2 > y ? 1 : y1 > y && y2 <= y ? -1 : 0
       if (sinal === 0) return
-      for (let k = 0; k < xs.length; k++) {
-        const lado = (x2 - x1) * (y - y1) - (xs[k] - x1) * (y2 - y1)
-        if (lado * sinal > 0) voltas[j * xs.length + k] += sinal
+      let [de, ate] = [0, xs.length]
+      while (de < ate) {
+        const meio = (de + ate) >> 1
+        if (((x2 - x1) * (y - y1) - (xs[meio] - x1) * (y2 - y1)) * sinal > 0) de = meio + 1
+        else ate = meio
       }
+      voltas[j * passo] += sinal
+      voltas[j * passo + de] -= sinal
     })
   })
-  return Uint8Array.from(voltas, (v) => (v === 0 ? 0 : 1))
+  const m = new Uint8Array(xs.length * ys.length)
+  for (let j = 0; j < ys.length; j++) {
+    for (let k = 0, soma = 0; k < xs.length; k++) {
+      soma += voltas[j * passo + k]
+      if (soma !== 0) m[j * xs.length + k] = 1
+    }
+  }
+  return m
 }
 
 /** o meio de cada ponto da imagem, em fracao */

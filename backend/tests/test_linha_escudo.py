@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import threading
+import time
 from pathlib import Path
 
 import numpy as np
@@ -9,13 +11,14 @@ import pytest
 
 from app.modules import segmentacoes_escudo_router
 from app.modules.audit_logs import AuditLog
-from app.modules.curations import StatusCuradoria
+from app.modules.curations import Curation, StatusCuradoria
 from app.modules.segmentacao3d import FatiaPintada, GradeVolume, montar_volume
 from app.modules.segmentacoes import SegmentacaoCuradoria, mascara_de_pontos
 from app.modules.segmentacoes_apagadas import SegmentacaoApagada
-from app.modules.segmentacoes_escudo import EscudoDaEstrutura, dentro_do_contorno, tubo_no_corte
+from app.modules.segmentacoes_escudo import Area, EscudoDaEstrutura, _da_area, dentro_do_contorno, tubo_no_corte
 from app.modules.segmentacoes_pessoais import SegmentacaoPessoal
 from app.modules.users import UserRole
+from tests.test_pintura_ao_mesmo_tempo import _presas
 from tests.test_segmentacoes import _matriz, _png
 from tests.test_segmentacoes_pessoais import _user
 
@@ -234,6 +237,64 @@ def test_apagar_o_que_esta_fora_guarda_a_versao_de_antes(exame, client):
     versoes = client.get(f"/{exame.area}/{a['id']}/versoes", headers=exame.cabecalho).json()["itens"]
     assert _matriz(versoes[0]["mascara"]).sum() == 19 * 6  # como estava antes de apagar
     assert fora().json() == limpar().json() == {"cortes": 0, "pixels": 0}
+
+
+def test_apagar_pouco_logo_depois_de_outra_versao_tambem_guarda(exame, client):
+    a = exame.pintar(5, (10, 5, 21, 15)).json()
+    exame.mudar(a["id"], (10, 5, 22, 15))
+    exame.escudo()
+    assert client.post(f"{exame.base}/escudo/apagar-fora", json={"nome": "Dente 45", "pessoal": exame.pessoal}, headers=exame.cabecalho).json() == {"cortes": 1, "pixels": 20}
+    versoes = client.get(f"/{exame.area}/{a['id']}/versoes", headers=exame.cabecalho).json()["itens"]
+    assert [v["pixels"] for v in versoes] == [120, 110]
+
+
+def test_apagar_fora_prende_a_pintura(exame, client):
+    exame.pintar(5, METADE)
+    exame.escudo()
+    tabela = "segmentacoes_pessoais" if exame.pessoal else "segmentacoes_curadoria"
+    pedir = lambda: client.post(f"{exame.base}/escudo/apagar-fora", json={"nome": "Dente 45", "pessoal": exame.pessoal}, headers=exame.cabecalho)  # noqa: E731
+    assert _presas(pedir) == [(tabela, True)]
+
+
+def test_gravar_a_linha_varias_vezes_ao_mesmo_tempo_deixa_uma_so(exame):
+    largada, respostas = threading.Barrier(6), []
+
+    def gravar():
+        largada.wait(20)
+        respostas.append(exame.escudo().status_code)
+
+    pedidos = [threading.Thread(target=gravar) for _ in range(6)]
+    for p in pedidos:
+        p.start()
+    for p in pedidos:
+        p.join()
+    assert respostas == [200] * 6 and len(exame.escudos()) == 1
+
+
+def test_linha_de_muitos_pontos_nao_pesa():
+    """400 pontos em vaivem, de cima a baixo: antes, 1,7 s por corte de 1024 x 1024."""
+    e = _tubo(pontos=[[i / 399, i % 2] for i in range(400)], corte_final=29)
+    inicio = time.perf_counter()
+    for corte in range(3, 30):
+        assert tubo_no_corte(e, "axial", corte, 1024, 1024).any()
+    assert time.perf_counter() - inicio < 5
+
+
+def test_quem_voltou_ao_plano_gratis_ainda_apaga_a_propria_linha(exame, client, db, criar_usuario):
+    if not exame.pessoal:
+        pytest.skip("so na area pessoal")
+    db.query(Curation).filter(Curation.id == exame.ficha_id).update({"status": StatusCuradoria.APROVADA.value})
+    aluno, h = _user(client, criar_usuario, UserRole.estudante)
+    db.add(EscudoDaEstrutura(dono_id=aluno.id, orthanc_reference_id=db.get(Curation, exame.ficha_id).orthanc_reference_id, **{k: getattr(_tubo(), k) for k in ("pontos", "corte_inicial", "corte_final", "ligada", "cortes", "linhas", "colunas")}, nome="Dente 45"))
+    aluno.plano = "free"
+    db.commit()
+    corpo = {"nome": "Dente 45", "pessoal": True}
+    assert client.post(f"{exame.base}/escudo/apagar-fora", json=corpo, headers=h).status_code == 403
+    assert client.delete(f"{exame.base}/escudo", params=corpo, headers=h).status_code == 200
+
+
+def test_sem_imagem_no_sistema_nao_vale_a_linha_de_outro_exame(db):
+    assert "false" in str(_da_area(Area(None, 1))).lower()
 
 
 # --------------------------------------------------- acompanha a estrutura inteira

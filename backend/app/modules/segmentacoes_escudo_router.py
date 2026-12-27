@@ -127,14 +127,16 @@ def gravar(curation_id: int, pedido: LinhaEscudo, usuario: User = Depends(obter_
     db.flush()  # antes da auditoria (RDX-141)
     _auditar(db, usuario, ficha, pedido.pessoal, "gravada",
              f"Linha escudo de '{e.nome}' {'ligada' if e.ligada else 'desligada'}, do corte {e.corte_inicial + 1} ao {e.corte_final + 1}.")
-    db.commit()
     db.refresh(e)
-    return _saida(e)
+    saida = _saida(e)  # antes do commit: depois dele, outro pedido ja pode ter apagado a linha
+    db.commit()
+    return saida
 
 
 @router.delete("/escudo")
 def apagar(curation_id: int, nome: NomeNaBusca, pessoal: bool = False, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
-    ficha, area = _abrir(db, usuario, curation_id, pessoal, mudar=True)
+    # como a pintura pessoal: quem voltou ao plano gratis ainda apaga o que e seu
+    ficha, area = _abrir(db, usuario, curation_id, pessoal, mudar=not pessoal)
     esperar_a_vez(db, area)
     e = _achar(db, area, nome)
     db.delete(e)

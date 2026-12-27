@@ -15,11 +15,13 @@ ferramenta pinta fora do tubo, em nenhum dos tres planos.
   outra. Mudou aqui, muda la: tests/dados/linha_escudo.json confere as duas.
 """
 
+from collections.abc import Sequence
 from datetime import datetime
+from functools import lru_cache
 from typing import NamedTuple
 
 import numpy as np
-from sqlalchemy import JSON, Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, and_, func, or_, text
+from sqlalchemy import JSON, Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, and_, false, func, or_, text
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from app.core.database import Base
@@ -84,7 +86,7 @@ def _da_area(area: Area):
     if area.dono_id is None:
         return E.ficha_id == area.ficha_id
     # a linha so existe em tomografia, e la vale a serie
-    mesmo_exame = [E.orthanc_reference_id == area.orthanc_reference_id]
+    mesmo_exame = [false() if area.orthanc_reference_id is None else E.orthanc_reference_id == area.orthanc_reference_id]
     if area.series_instance_uid:
         mesmo_exame.append(E.series_instance_uid == area.series_instance_uid)
     return and_(E.dono_id == area.dono_id, or_(*mesmo_exame))
@@ -119,25 +121,43 @@ def escudo_da_estrutura(db: Session, area: Area, nome: str) -> EscudoDaEstrutura
 
 
 # ---------------------------------------------------------------- a conta
-def dentro_do_contorno(pontos: list, xs: np.ndarray, ys: np.ndarray) -> np.ndarray:
+def dentro_do_contorno(pontos: Sequence, xs: np.ndarray, ys: np.ndarray) -> np.ndarray:
     """[ys, xs]: cada ponto esta dentro da linha? Conta as voltas da linha em torno dele: se
-    as pontas do desenho se cruzam, a sobra tambem e dentro, e nao vira um furo."""
-    voltas = np.zeros((ys.size, xs.size), dtype=np.int16)
+    as pontas do desenho se cruzam, a sobra tambem e dentro, e nao vira um furo.
+
+    Em cada fileira, um trecho da linha conta para os pontos a esquerda dele. Onde essa
+    parte acaba e achado por busca, e nao ponto a ponto: linha comprida nao pesa. `xs` em ordem."""
+    voltas = np.zeros((ys.size, xs.size + 1), dtype=np.int32)
     for i, (x1, y1) in enumerate(pontos):
         x2, y2 = pontos[(i + 1) % len(pontos)]
-        sobe = (y1 <= ys) & (y2 > ys)
-        desce = (y1 > ys) & (y2 <= ys)
-        for quais, sinal in ((sobe, 1), (desce, -1)):
-            linhas = np.flatnonzero(quais)
-            if linhas.size:
-                lado = (x2 - x1) * (ys[linhas][:, None] - y1) - (xs[None, :] - x1) * (y2 - y1)
-                voltas[linhas] += sinal * (lado * sinal > 0)
-    return voltas != 0
+        for quais, sinal in (((y1 <= ys) & (y2 > ys), 1), ((y1 > ys) & (y2 <= ys), -1)):
+            fileiras = np.flatnonzero(quais)
+            if not fileiras.size:
+                continue
+            de, ate = np.zeros(fileiras.size, dtype=int), np.full(fileiras.size, xs.size)
+            altura = (x2 - x1) * (ys[fileiras] - y1)
+            for _ in range(xs.size.bit_length()):
+                meio = np.minimum((de + ate) // 2, xs.size - 1)
+                a_esquerda = (altura - (xs[meio] - x1) * (y2 - y1)) * sinal > 0
+                aberta = de < ate
+                de = np.where(aberta & a_esquerda, meio + 1, de)
+                ate = np.where(aberta & ~a_esquerda, meio, ate)
+            voltas[fileiras, 0] += sinal
+            voltas[fileiras, de] -= sinal
+    return voltas.cumsum(axis=1)[:, :-1] != 0
 
 
 def _meios(total: int) -> np.ndarray:
     """o meio de cada ponto da imagem, em fracao"""
     return (np.arange(total) + 0.5) / total
+
+
+@lru_cache(maxsize=8)
+def _no_axial(pontos: tuple, largura: int, altura: int) -> np.ndarray:
+    """O contorno e o mesmo em todo corte axial: a semente em 3D grava uma centena de uma vez."""
+    m = dentro_do_contorno(pontos, _meios(largura), _meios(altura))
+    m.flags.writeable = False
+    return m
 
 
 def tubo_no_corte(e: EscudoDaEstrutura, plano: str, corte: int, largura: int, altura: int) -> np.ndarray:
@@ -146,7 +166,7 @@ def tubo_no_corte(e: EscudoDaEstrutura, plano: str, corte: int, largura: int, al
     if plano == "axial":
         if not e.corte_inicial <= corte <= e.corte_final:
             return np.zeros((altura, largura), dtype=bool)
-        return dentro_do_contorno(e.pontos, _meios(largura), _meios(altura))
+        return _no_axial(tuple(map(tuple, e.pontos)), largura, altura)
     z = e.cortes - 1 - np.floor((np.arange(altura) + 0.5) * e.cortes / altura).astype(int)
     if plano == "sagital":
         fila = dentro_do_contorno(e.pontos, np.array([(corte + 0.5) / e.colunas]), _meios(largura))[:, 0]
