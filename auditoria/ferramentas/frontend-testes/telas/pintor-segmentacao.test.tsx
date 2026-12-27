@@ -1216,7 +1216,7 @@ describe('no corte da tomografia', () => {
       'GET /auth/me': { corpo: { id: 3, nome: 'Teste', email: 't@teste.example', perfil: 'curador', foto_perfil_url: null } },
       'GET /reconstrucao/55/plano.png?*': { corpo: {} },
       'GET /segmentacoes-pessoais/ficha/1': { corpo: { itens: [{ ...SEG, pessoal: true }] } },
-      'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {} },
+      'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {}, cabecalhos: { 'Content-Type': 'image/png' } },
     })
     montarTela(
       <PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[36]}
@@ -1240,7 +1240,7 @@ describe('no corte da tomografia', () => {
       'GET /reconstrucao/55/plano.png?*': { corpo: {} },
       'GET /segmentacoes-pessoais/ficha/1': { corpo: { itens: [{ ...SEG, pessoal: true, plano: 'axial', corte: 3 }] } },
       'PATCH /segmentacoes-pessoais/*': { corpo: {} },
-      'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {} },
+      'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {}, cabecalhos: { 'Content-Type': 'image/png' } },
     })
     montarTela(
       <PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[36]} pessoal mostrarReslice
@@ -1387,6 +1387,71 @@ describe('nos quadros da Estação', () => {
     for (const p of pontos.slice(1)) fireEvent.pointerMove(c, { pointerId: 1, ...nela(...p) })
     fireEvent.pointerUp(c, { pointerId: 1 })
   }
+
+  it('RDX-180: desfeito e ainda não salvo, o traço não volta ao sair do corte e retornar; seção que o servidor não confirma sai', async () => {
+    const daTela = () => [...document.querySelectorAll('[data-camada-pintura="axial"] [data-secao]')].map((e) => e.getAttribute('src'))
+    const { s } = await montarQuadros([{ ...SEG, id: 9, nome: 'Dente', plano: 'axial', corte: 35 }], { 'GET /segmentacoes/ficha/1/estrutura-reslice?*': (p) => {
+      const [c, n] = ['corte', 'vizinhos'].map((x) => Number(new URL(p.caminho, 'http://x').searchParams.get(x)))
+      return { corpo: { cortes: Array.from({ length: 2 * n + 1 }, (_, i) => ({ corte: c - n + i, png: `c${c - n + i}` })) } }
+    } }, { reslice: true })
+    const pausa = (ms: number) => act(async () => { await new Promise((ok) => setTimeout(ok, ms)) })
+    const outroCorte = () => fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Continuar/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Varinha/ }))
+    tracar('axial', [[25, 15]])
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+    await pausa(900)
+    expect(daTela()).toEqual(['data:image/png;base64,c35'])
+    const comRede = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (String(url).includes('estrutura-reslice') || init?.method === 'PATCH') throw new TypeError('sem rede')
+      return comRede(url, init)
+    }))
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true })
+    await pausa(200)
+    outroCorte()
+    expect(daTela()).toEqual([])
+    await pausa(200)
+    outroCorte()
+    expect(daTela()).toEqual([]) // a guardada ainda tem o traço
+    await pausa(600)
+    expect(daTela()).toEqual([])
+  })
+
+  it('RDX-180: a seção guardada que o servidor não confirma sai da tela', async () => {
+    let recusar = false
+    const daTela = () => [...document.querySelectorAll('[data-camada-pintura="axial"] [data-secao]')].length
+    await montarQuadros([{ ...SEG, id: 9, nome: 'Dente', plano: 'axial', corte: 35 }], { 'GET /segmentacoes/ficha/1/estrutura-reslice?*': (p) => {
+      const corte = Number(new URL(p.caminho, 'http://x').searchParams.get('corte'))
+      return recusar ? { status: 404, corpo: {} } : { corpo: { cortes: [corte, corte + 1].map((c) => ({ corte: c, png: `c${c}` })) } }
+    } }, { reslice: true })
+    await waitFor(() => expect(daTela()).toBe(1))
+    recusar = true
+    fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
+    expect(daTela()).toBe(1)
+    await waitFor(() => expect(daTela()).toBe(0))
+  })
+
+  it('RDX-180: o corte ao lado já abre com a seção; depois de um traço novo, a de antes não volta', async () => {
+    const vizinhos = (p: { caminho: string }) => {
+      const [c, n] = ['corte', 'vizinhos'].map((x) => Number(new URL(p.caminho, 'http://x').searchParams.get(x)))
+      return { corpo: { cortes: Array.from({ length: 2 * n + 1 }, (_, i) => ({ corte: c - n + i, png: `c${c - n + i}` })) } }
+    }
+    const daTela = () => [...document.querySelectorAll('[data-camada-pintura="axial"] [data-secao]')].map((e) => e.getAttribute('src'))
+    const { s } = await montarQuadros([{ ...SEG, id: 9, nome: 'Dente', plano: 'axial', corte: 35 }], { 'GET /segmentacoes/ficha/1/estrutura-reslice?*': vizinhos }, { reslice: true })
+    await waitFor(() => expect(daTela()).toEqual(['data:image/png;base64,c35']))
+    const antes = s.pedidos.length
+    fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
+    expect(daTela()).toEqual(['data:image/png;base64,c36']) // na hora: nem a imagem do corte chegou
+    await waitFor(() => expect(s.pedidos.slice(antes).filter((p) => p.caminho.includes('plano=axial&corte=36'))).toHaveLength(1)) // e pedida de todo jeito
+    await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
+    fireEvent.click(screen.getByRole('button', { name: /^Continuar/ }))
+    tracar('axial', [[25, 15], [30, 15]])
+    await waitFor(() => expect(s.alteracoes().length).toBeGreaterThan(0))
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 50)) })
+    fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
+    expect(daTela()).toEqual([])
+  })
 
   it('escolher a estrutura não cria nada; o 1º traço de cada plano cria, já com a pintura, no lugar certo da imagem', async () => {
     const { s } = await montarQuadros()
@@ -2249,7 +2314,7 @@ describe('nos quadros da Estação', () => {
       const { linhas, rotas } = banco([])
       const pedidas: string[] = []
       await marcarESementes({ ...rotas,
-        'GET /segmentacoes/ficha/1/estrutura-reslice?*': (p) => { pedidas.push(new URL(p.caminho, 'http://x').searchParams.get('nome') ?? ''); return { corpo: {} } },
+        'GET /segmentacoes/ficha/1/estrutura-reslice?*': (p) => { pedidas.push(new URL(p.caminho, 'http://x').searchParams.get('nome') ?? ''); return { corpo: {}, cabecalhos: { 'Content-Type': 'image/png' } } },
         'POST /segmentacoes-pessoais/ficha/1/lote/desfazer': () => { linhas.splice(1); return { corpo: { desfeitos: 9 } } },
       }, { reslice: true })
       clicarEm('Crescer em 3D')
@@ -2415,7 +2480,7 @@ describe('nos quadros da Estação', () => {
     let segurar = false
     let soltar = () => {}
     const espera = new Promise<void>((ok) => { soltar = ok })
-    const { s } = await montarQuadros([], { 'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {} } }, { reslice: true })
+    const { s } = await montarQuadros([], { 'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {}, cabecalhos: { 'Content-Type': 'image/png' } } }, { reslice: true })
     const direto = globalThis.fetch
     vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
       if (segurar && String(url).includes('estrutura-reslice')) await espera
@@ -2443,7 +2508,7 @@ describe('nos quadros da Estação', () => {
   // achado da revisao do PR 721: so a escolhida era pedida de novo, e o buraco da outra ficava
   it('Ctrl+Z e outra estrutura escolhida logo depois: a seção da primeira é pedida de novo, e volta inteira', async () => {
     const pedidas: string[] = []
-    const { s } = await montarQuadros([{ ...SEG, id: 9, nome: 'Osso', plano: 'axial', corte: 35 }], { 'GET /segmentacoes/ficha/1/estrutura-reslice?*': (p) => { pedidas.push(new URL(p.caminho, 'http://x').searchParams.get('nome') ?? ''); return { corpo: {} } } }, { reslice: true })
+    const { s } = await montarQuadros([{ ...SEG, id: 9, nome: 'Osso', plano: 'axial', corte: 35 }], { 'GET /segmentacoes/ficha/1/estrutura-reslice?*': (p) => { pedidas.push(new URL(p.caminho, 'http://x').searchParams.get('nome') ?? ''); return { corpo: {}, cabecalhos: { 'Content-Type': 'image/png' } } } }, { reslice: true })
     criar()
     fireEvent.click(screen.getByRole('button', { name: /^Varinha/ }))
     tracar('axial', [[25, 15]])
@@ -2461,7 +2526,7 @@ describe('nos quadros da Estação', () => {
   it('a seção chega no meio da borrachada: ao soltar, some o traço inteiro, e não só o fim dele', async () => {
     let segurar = false
     let soltar: (() => void)[] = []
-    const { s } = await montarQuadros([], { 'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {} } }, { reslice: true })
+    const { s } = await montarQuadros([], { 'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {}, cabecalhos: { 'Content-Type': 'image/png' } } }, { reslice: true })
     const direto = globalThis.fetch
     vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
       if (segurar && String(url).includes('estrutura-reslice')) await new Promise<void>((ok) => soltar.push(ok))
@@ -2490,7 +2555,7 @@ describe('nos quadros da Estação', () => {
 
   it('apagar a estrutura tira a seção dela dos dois quadros', async () => {
     let itens: unknown[] = [{ ...SEG, plano: 'axial', corte: 35 }]
-    await montarQuadros([], { 'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens } }), 'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {} }, 'DELETE /segmentacoes-pessoais/*': () => { itens = []; return { status: 204 } } }, { reslice: true })
+    await montarQuadros([], { 'GET /segmentacoes-pessoais/ficha/1': () => ({ corpo: { itens } }), 'GET /segmentacoes/ficha/1/estrutura-reslice?*': { corpo: {}, cabecalhos: { 'Content-Type': 'image/png' } }, 'DELETE /segmentacoes-pessoais/*': () => { itens = []; return { status: 204 } } }, { reslice: true })
     await waitFor(() => expect(document.querySelectorAll('[data-secao]')).toHaveLength(2), { timeout: 4000 })
     fireEvent.click(screen.getByRole('button', { name: 'Apagar só deste corte' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Apagar do corte?' }))

@@ -692,6 +692,35 @@ def test_endpoint_reslice_mostra_a_estrutura_nos_tres_planos(client, db, criar_u
                       params={"nome": "Dente 36", "plano": "obliquo", "corte": 0}, headers=h).status_code == 422
 
 
+def test_reslice_com_vizinhos_da_as_mesmas_secoes_de_um_pedido_por_corte(client, criar_usuario, criar_ficha, tomografia_simulada):
+    # RDX-180: um pedido so traz os cortes ao lado, iguais aos pedidos um a um
+    import base64
+    import io
+    from PIL import Image
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6))
+    _pintar(client, h, ficha.id, "Dente 36", "axial", 6, (2, 2, 6, 6))
+    _pintar(client, h, ficha.id, "Dente 36", "sagital", 9, (1, 1, 5, 5))
+    url = f"/segmentacoes/ficha/{ficha.id}/estrutura-reslice"
+    pedir = lambda **q: client.get(url, params={"nome": "Dente 36", **q}, headers=h)  # noqa: E731
+    pintados = 0
+    for plano, corte in (("axial", 0), ("axial", 2), ("axial", 4), ("sagital", 5), ("coronal", 3)):
+        r = pedir(plano=plano, corte=corte, vizinhos=2)
+        assert r.status_code == 200 and r.headers["cache-control"] == "no-store", r.text
+        cortes = r.json()["cortes"]
+        assert [c["corte"] for c in cortes] == list(range(max(0, corte - 2), corte + 3))
+        for c in cortes:
+            sozinha = pedir(plano=plano, corte=c["corte"]).content
+            assert base64.b64decode(c["png"]) == sozinha, (plano, corte, c["corte"])
+            pintados += Image.open(io.BytesIO(sozinha)).convert("RGBA").getextrema()[3][1] > 0
+    assert pintados > 10
+    # na beira do exame, so os cortes que existem; fora dele, recusa
+    ultimo = pedir(plano="axial", corte=0, vizinhos=8).json()["cortes"][-1]["corte"]
+    assert pedir(plano="axial", corte=ultimo + 50, vizinhos=2).status_code == 422
+    assert pedir(plano="axial", corte=2, vizinhos=9).status_code == 422
+
+
 def test_endpoint_reslice_exige_workstation(client, db, criar_usuario, criar_ficha, tomografia_simulada):
     ficha = criar_ficha(status=StatusCuradoria.APROVADA.value, tipo_radiografia="tomografia")
     hp = _auth_plano(client, db, criar_usuario, UserRole.professor, "pago")

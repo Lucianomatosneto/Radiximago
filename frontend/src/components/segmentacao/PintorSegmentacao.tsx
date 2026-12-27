@@ -39,6 +39,7 @@ import VersoesDaPintura from './VersoesDaPintura'
 import EstruturasApagadas from './EstruturasApagadas'
 import PainelDaLinhaEscudo, { ContornoDoEscudo } from './LinhaEscudo'
 import { contadorDeLinhas, linhasMudaram, useLinhaEscudo } from './useLinhaEscudo'
+import { criarSecoesGuardadas } from '../../lib/secoesDaPintura'
 import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
 import {
   aplicarRegiao,
@@ -256,7 +257,8 @@ function PintorSegmentacaoImpl({
   const planoTc = corteTc?.plano
   const corteNum = corteTc?.corte
   const [src, setSrc] = useState('')
-  const [natural, setNatural] = useState<{ largura: number; altura: number } | null>(null)
+  // RDX-180: nos quadros a imagem ja esta na tela; o tamanho dela, visto noutro corte, basta para mostrar a tinta
+  const [natural, setNatural] = useState<{ largura: number; altura: number } | null>(() => (quadro && planoTc && comum?.tamanhos.get(planoTc)) || null)
   const [erroImagem, setErroImagem] = useState(false)
   const [area, setArea] = useState<{ largura: number; altura: number } | null>(null)
   const [segs, setSegs] = useState<Segmentacao[]>([])
@@ -426,9 +428,10 @@ function PintorSegmentacaoImpl({
   const [, redesenhar] = useReducer((n: number) => n + 1, 0)
   useEffect(() => ouvirPintura(redesenhar), [])
   useEffect(() => ouvirMudouNoServidor(() => {
+    pedidosRef.current.esquecer()
     tirarErroDoEnvio()
     recarregar()
-    if (!quadro) setVersaoReslice((v) => v + 1) // quem pediu a mudanca pode ser o pintor de outro corte, ja fechado
+    if (!quadro) pedirSecoesDeNovo() // quem pediu a mudanca pode ser o pintor de outro corte, ja fechado
   }), [])
   // terminou uma criacao comecada antes de o pintor ser remontado: seleciona a nova, ou diz que falhou
   useEffect(() => ouvirCriacao(aqui, (fim) => {
@@ -541,7 +544,9 @@ function PintorSegmentacaoImpl({
           const g = new Uint8Array(c.width * c.height)
           for (let i = 0; i < g.length; i++) g[i] = Math.round(0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2])
           cinza.current = g
-          setNatural({ largura: img.naturalWidth, altura: img.naturalHeight })
+          const tamanho = { largura: img.naturalWidth, altura: img.naturalHeight }
+          if (planoTc) comum?.tamanhos.set(planoTc, tamanho)
+          setNatural(tamanho)
           setSrc(url)
         }
         img.onerror = () => !cancelado && setErroImagem(true)
@@ -560,7 +565,13 @@ function PintorSegmentacaoImpl({
   // baixo da pintura. Assim, pintar num plano aparece nos outros. Busca a
   // secção (PNG transparente) de cada estrutura no corte atual, com credenciais
   // (como a imagem do corte). `versaoReslice` sobe a cada pincelada salva.
-  const [resliceUrls, setResliceUrls] = useState<{ chave: string; url: string }[]>([])
+  // RDX-180: as que vieram com o corte anterior aparecem ja; as deste corte sao pedidas de todo jeito
+  const [jaVieram] = useState(() => (mostrarReslice && planoTc && corteNum !== undefined && curationId !== undefined && comum?.secoes.noCorte(curationId, planoTc, corteNum)) || {})
+  const [secoesSos] = useState(criarSecoesGuardadas) // sem a memoria do exame (radiografia), so serve para pedir
+  const pedidos = comum?.secoes ?? secoesSos
+  const pedidosRef = useRef(pedidos)
+  pedidosRef.current = pedidos
+  const [resliceUrls, setResliceUrls] = useState<{ chave: string; url: string }[]>(() => (quadro ? [] : Object.entries(jaVieram).map(([chave, url]) => ({ chave, url }))))
   const resliceUrlsRef = useRef(resliceUrls)
   resliceUrlsRef.current = resliceUrls
   useEffect(() => () => resliceUrlsRef.current.forEach((c) => URL.revokeObjectURL(c.url)), [])
@@ -599,6 +610,11 @@ function PintorSegmentacaoImpl({
     mudarTirados(chave, null)
   }
   const [versaoReslice, setVersaoReslice] = useState(0)
+  /** a pintura mudou: as secoes guardadas dos outros cortes nao valem mais */
+  function pedirSecoesDeNovo() {
+    pedidosRef.current.esquecer()
+    setVersaoReslice((v) => v + 1)
+  }
   useEffect(() => {
     if (quadro || !mostrarReslice || !planoTc || corteNum === undefined || curationId === undefined) {
       setResliceUrls([])
@@ -609,15 +625,10 @@ function PintorSegmentacaoImpl({
     void (async () => {
       const lista = await listarSegmentacoesPessoais(curationId).catch(() => [])
       const nomes = Array.from(new Set(lista.map((s) => s.nome)))
-      const API = process.env.NEXT_PUBLIC_API_URL
       for (const nome of nomes) {
         try {
-          const r = await fetch(
-            `${API}/segmentacoes/ficha/${curationId}/estrutura-reslice?nome=${encodeURIComponent(nome)}&plano=${planoTc}&corte=${corteNum}&pessoal=true&_v=${versaoReslice}`,
-            { credentials: 'include' },
-          )
-          if (!r.ok) continue
-          criadas.push({ chave: chaveDaEstrutura(nome), url: URL.createObjectURL(await r.blob()) })
+          const url = await pedidosRef.current.pedir({ ficha: curationId, nome, plano: planoTc, corte: corteNum, versao: versaoReslice })
+          if (url) criadas.push({ chave: chaveDaEstrutura(nome), url })
         } catch { /* ignora uma estrutura que falhou */ }
       }
       if (cancelado) {
@@ -639,7 +650,12 @@ function PintorSegmentacaoImpl({
   // O mesmo nos quadros da Estacao (RDX-040). La sao tres pintores a cada traco, e o
   // servidor monta o volume da estrutura em cada pedido: ao abrir o corte vem todas;
   // depois, so a que esta sendo pintada, com uma pausa para juntar tracos seguidos.
-  const [secoes, setSecoes] = useState<Record<string, string>>({})
+  const [secoes, setSecoes] = useState<Record<string, string>>(quadro ? jaVieram : {})
+  const porConfirmar = useRef(new Set(Object.keys(secoes)))
+  /** o servidor nao confirmou a que veio com o corte anterior: sai da tela */
+  const largarNaoConfirmada = (chave: string) => {
+    if (porConfirmar.current.delete(chave)) setSecoes(({ [chave]: _saiu, ...resto }) => resto)
+  }
   const secoesRef = useRef(secoes)
   secoesRef.current = secoes
   useEffect(() => () => Object.values(secoesRef.current).forEach((u) => URL.revokeObjectURL(u)), [])
@@ -655,21 +671,19 @@ function PintorSegmentacaoImpl({
       const ativa = escolhidaRef.current && chaveDaEstrutura(escolhidaRef.current.nome)
       for (const nome of nomesNoExame.split('\n').filter(Boolean)) {
         const chave = chaveDaEstrutura(nome)
-        if (chave in secoesRef.current && chave !== ativa && chave !== apagada?.chave && !(chave in tiradosRef.current)) continue
+        if (chave in secoesRef.current && !porConfirmar.current.has(chave) && chave !== ativa && chave !== apagada?.chave && !(chave in tiradosRef.current)) continue
         try {
-          const r = await fetch(
-            `${process.env.NEXT_PUBLIC_API_URL}/segmentacoes/ficha/${curationId}/estrutura-reslice?nome=${encodeURIComponent(nome)}&plano=${planoTc}&corte=${corteNum}&pessoal=true&_v=${versaoReslice}`,
-            { credentials: 'include', signal: parar.signal },
-          )
-          if (!r.ok) continue
-          const url = URL.createObjectURL(await r.blob())
+          const url = await pedidosRef.current.pedir({ ficha: curationId, nome, plano: planoTc, corte: corteNum, versao: versaoReslice, signal: parar.signal })
+          if (!url) { largarNaoConfirmada(chave); continue }
           if (parar.signal.aborted) { URL.revokeObjectURL(url); return }
+          porConfirmar.current.delete(chave)
           const velha = secoesRef.current[chave]
           setSecoes((todas) => ({ ...todas, [chave]: url }))
           secaoEmDia(chave)
           if (velha) setTimeout(() => URL.revokeObjectURL(velha), 1000) // depois de a nova aparecer
         } catch {
           if (parar.signal.aborted) return // saiu do corte, ou ha pintura mais nova
+          largarNaoConfirmada(chave)
         }
       }
     }, ESPERA_DA_SECAO_MS)
@@ -1082,7 +1096,7 @@ function PintorSegmentacaoImpl({
     confirmacoesVistas.current = confirmacoes
     const falha = erroDoEnvio.current
     if (falha && (ultimaConfirmada({ ...dono.current, id: falha.id })?.ordem ?? 0) > falha.depoisDe) tirarErroDoEnvio()
-    if (mostrarReslice) setVersaoReslice((v) => v + 1) // a pintura nas outras vistas (modo paint da Estação)
+    if (mostrarReslice) pedirSecoesDeNovo() // a pintura nas outras vistas (modo paint da Estação)
   }, [confirmacoes, mostrarReslice])
 
   // ---------------------------------------------------------------- historico
@@ -1513,13 +1527,13 @@ function PintorSegmentacaoImpl({
         }
       }
       if (feitos > 0) {
-        setVersaoReslice((v) => v + 1)
+        pedirSecoesDeNovo()
         setAviso(t(acabou ? 'propagar.feitoAteOFim' : 'propagar.feito', { n: feitos }))
       } else {
         setAviso(t(tudoFora ? 'escudo.propagarFora' : acabou ? 'propagar.acabou' : 'propagar.nada'))
       }
     } catch (e) {
-      if (feitos > 0) setVersaoReslice((v) => v + 1)
+      if (feitos > 0) pedirSecoesDeNovo()
       const falha = (e as Error).message
       setErro(feitos > 0 ? `${falha.replace(/\.$/, '')}. ${t('propagar.antesDaFalha', { n: feitos })}` : falha)
     } finally {
@@ -1779,6 +1793,7 @@ function PintorSegmentacaoImpl({
     setErro('')
     try {
       anotarVersao(await apiSeg.alterar(id, { cor }))
+      pedidosRef.current.esquecer()
       if (nasceNoTraco) {
         const s = segsRef.current.find((x) => x.id === id)
         setTodasTc((lista) => lista.map((x) => (x.id === id ? { ...x, cor } : x)))
@@ -1793,6 +1808,7 @@ function PintorSegmentacaoImpl({
     setErro('')
     try {
       await apiSeg.apagar(id)
+      pedidosRef.current.esquecer()
       descartarPintura({ ...dono.current, id })
       mascaras.current.delete(id)
       const tirada = segsRef.current.find((s) => s.id === id)
@@ -1897,8 +1913,9 @@ function PintorSegmentacaoImpl({
   })
   /** os tres quadros releem o exame, e a secao dela sai (ou volta) nos outros planos */
   function estruturaMudouInteira(nome: string) {
+    pedidosRef.current.esquecer()
     setApagada({ chave: chaveDaEstrutura(nome) })
-    if (mostrarReslice) setVersaoReslice((v) => v + 1)
+    if (mostrarReslice) pedirSecoesDeNovo()
     avisarLoteGravado({ ficha: curationId, camada: dono.current.camada }, null)
   }
 
@@ -2003,7 +2020,7 @@ function PintorSegmentacaoImpl({
       >
         {erroImagem ? (
           <p className="p-4 text-xs text-slate-400">{t('semImagem')}</p>
-        ) : quadro && !caixaNoQuadro ? null : !src || !tela || !tam ? (
+        ) : quadro && !caixaNoQuadro ? null : (!src && !quadro) || !tela || !tam ? (
           <div className={quadro ? '' : 'h-full w-full animate-pulse'} />
         ) : (
           <div
