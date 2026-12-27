@@ -187,7 +187,7 @@ def test_corte_que_ficou_sem_tinta_nao_entra_no_total(client, criar_usuario, cri
     _pintar(client, h, ficha.id, "Dente 36", "axial", 5, (0, 0, 0, 0))
     _pintar(client, h, ficha.id, "Dente 36", "sagital", 5, (0, 0, 0, 0))
     lista = client.get(f"/segmentacoes/ficha/{ficha.id}", headers=h).json()
-    com_tinta = [s for s in lista if s["pixels"]]
+    com_tinta = [s for s in lista["itens"] if s["pixels"]]
     j = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36"}, headers=h).json()
     assert len(com_tinta) == 1 and j["cortes_pintados"] == {"axial": 1}
 
