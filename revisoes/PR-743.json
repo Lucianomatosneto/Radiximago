@@ -1,0 +1,29 @@
+[
+  {
+    "pr": 743,
+    "sha": "fded11d35539466f80847ad831036eb90b692bc0",
+    "autor": "Rodada Radix 2026-12-27 04h",
+    "revisor": "Agente revisor separado (PR 743)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Conferi no código e por pedidos reais que criar, alterar, lote, desfazer lote e publicar recusam ponto novo fora da linha, e que a linha acompanha trocar nome, apagar, recuperar e publicar; apagar o que está fora guardou a versão anterior também no caso que o teste do PR não cobre (120 pontos, 20 fora, versão recente).",
+      "arquitetura": "A regra fica em segmentacoes_escudo.py e as rotas em segmentacoes_escudo_router.py, reaproveitando as permissões, as versões e a fila por pessoa (8302) que já existiam; a única conta repetida é a da tela (linhaEscudo.ts), de propósito e conferida pelos mesmos casos.",
+      "seguranca": "Li as cinco rotas e testei sem login, estudante, plano grátis e outro curador: a linha pessoal de outra pessoa não aparece e a da ficha só a curadoria muda; a auditoria registra nome, cortes e pixels, sem o desenho.",
+      "desempenho": "Medido com linha de 400 pontos: o traço em máscara de 1024 foi de 54 para 69 ms (mediana), mas o lote de 400 cortes foi de 3,5 para 8,6 s e contar o que está fora levou 5,2 s, porque a mesma conta do axial é refeita em cada corte.",
+      "qualidade": "Código claro, com erros 404, 409 e 422 explicados; em gravações simultâneas, o PUT da linha respondeu erro 500 em 2 de 172 pedidos na área da ficha, por reler a linha depois do commit quando outro pedido já a tinha apagado.",
+      "testes": "Reprovado aqui: sem o 'sempre=True' de apagar-fora, test_linha_escudo.py continua todo verde, embora a versão anterior deixe de ser guardada; tirar a fila de espera ou a trava dos cortes também não derruba teste. As outras 14 mutações foram pegas.",
+      "regressoes": "Suíte inteira do servidor: 1955 passaram e 20 foram pulados; vitest da linha escudo 14 de 14 e tsc sem erro; migração com dados, ida, volta e ida, com esquema final idêntico."
+    },
+    "achados": [
+      "IMPEDE: o teste de apagar o que está fora não prova o 'sempre' do critério 3.",
+      "Falta teste de pedidos simultâneos para a linha.",
+      "A conta do axial pode ser feita uma vez por pedido.",
+      "O PUT da linha pode responder 500 depois de gravar, se outro pedido apagar a linha no mesmo instante.",
+      "Trocar o nome de um corte só (PATCH) não leva a linha; a tela não oferece isso na tomografia.",
+      "Quem volta ao plano grátis apaga a própria pintura, mas não a própria linha.",
+      "Apagar uma estrutura sem pintura apaga a linha sem volta; a tela (RDX-157) precisa avisar.",
+      "Se a máscara vier em outro tamanho, a borracha é recusada enquanto houver pintura antiga fora da linha."
+    ],
+    "quando": "2026-12-27T08:31:02+00:00"
+  }
+]
