@@ -20,5 +20,27 @@
       "Menor: giro junto com salvar origem ja dava 500 antes (tarefa propria)."
     ],
     "quando": "2026-12-27T22:10:51+00:00"
+  },
+  {
+    "pr": 760,
+    "sha": "2957d8ca5377d62856da56c1571e6eecc1bcac20",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Pintura simultanea ao giro gira junto ou e recusada com 409; pinturas escolhidas so pela imagem.",
+      "arquitetura": "esperar_o_giro unica para criar e publicar; FOR KEY SHARE so conflita com giro e recorte.",
+      "seguranca": "publicar confere _exigir_pintor antes de tudo; nenhum acesso novo.",
+      "desempenho": "Publicar tomografia nao prende a imagem; com origem ou triagem ao mesmo tempo, 0,0 a 0,1 s.",
+      "qualidade": "Curto; comentarios descrevem o que acontece.",
+      "testes": "3 falham em redesign-ui e 5 na versao anterior do PR.",
+      "regressoes": "79 testes passam; 8 combinacoes e estresse sem erro 500 em pintura ou giro."
+    },
+    "achados": [
+      "Menor: salvar origem junto com o giro ainda da 500 as vezes (RDX-185, de antes).",
+      "Menor: a tela nao diz que o motivo da recusa foi o giro.",
+      "Menor: alterar o desenho de um corte faz duas consultas curtas a mais."
+    ],
+    "quando": "2026-12-27T22:17:29+00:00"
   }
 ]
