@@ -6,8 +6,8 @@
  * da Estacao de trabalho:
  *   - "marching cubes" (vtkImageMarchingCubes) acha a borda entre pintado e
  *     nao pintado e a transforma em triangulos;
- *   - opcionalmente suaviza (vtkWindowedSincPolyDataFilter), sem mudar o
- *     tamanho da estrutura (filtro que preserva volume);
+ *   - opcionalmente suaviza o volume antes disso, sem mudar o tamanho da
+ *     estrutura (lib/superficie3d.ts, RDX-176);
  *   - mouse: arrastar gira, roda aproxima/afasta, botao do meio desloca
  *     (o interator padrao do vtk.js).
  * As coordenadas ficam em mm, no sistema do proprio exame (origem da caixa
@@ -24,7 +24,7 @@ import vtkMapper from '@kitware/vtk.js/Rendering/Core/Mapper'
 import vtkActor from '@kitware/vtk.js/Rendering/Core/Actor'
 import vtkSTLWriter from '@kitware/vtk.js/IO/Geometry/STLWriter'
 import type { Estrutura3d } from '../../lib/segmentacao3d'
-import { desempacotarVoxels } from '../../lib/segmentacao3d'
+import { acertarVolume, formaDaEstrutura, semPoeira, volumeDosTriangulos } from '../../lib/superficie3d'
 
 // FormatTypes.BINARY do vtkSTLWriter (IO/Geometry/STLWriter/Constants: e um texto)
 const STL_BINARIO = 'binary'
@@ -59,6 +59,47 @@ function corRgb(hex: string): [number, number, number] {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
 }
 
+/** A superficie da estrutura, fechada. `suavizar` = sem degraus, laminas e pedacos soltos (RDX-176); a mesma vai para o STL. */
+export function superficieDaEstrutura(e: Estrutura3d, suavizar: boolean, desloc: readonly number[] = [0, 0, 0]) {
+  const forma = formaDaEstrutura(e, suavizar)
+  const imagem = vtkImageData.newInstance()
+  imagem.setDimensions(...forma.dimensoes)
+  imagem.setSpacing(e.espacamento_mm)
+  imagem.setOrigin(forma.origem.map((o, i) => o + desloc[i]) as [number, number, number])
+  imagem.getPointData().setScalars(vtkDataArray.newInstance({ name: 'pintado', numberOfComponents: 1, values: forma.valores }))
+  const cubos = vtkImageMarchingCubes.newInstance({ contourValue: forma.limite, computeNormals: !suavizar, mergePoints: true })
+  cubos.setInputData(imagem)
+  if (!suavizar) return cubos
+  // tira o serrilhado do que ficou como foi pintado (as partes finas), sem encolher
+  const suave = vtkWindowedSincPolyDataFilter.newInstance({ numberOfIterations: 15, passBand: 0.1, normalizeCoordinates: 1 })
+  suave.setInputConnection(cubos.getOutputPort())
+  const normais = vtkPolyDataNormals.newInstance()
+  normais.setInputConnection(suave.getOutputPort())
+  if (!forma.liso) return normais
+  const acertar = (etapa: typeof suave | typeof cubos) => acertarVolume(forma.limite, forma.volume, (limite) => {
+    cubos.setContourValue(limite)
+    etapa.update()
+    const malha = etapa.getOutputData()
+    return volumeDosTriangulos(malha.getPoints().getData(), malha.getPolys().getData())
+  })
+  const pronta = (etapa: typeof suave | typeof cubos) => {
+    const malha = etapa.getOutputData()
+    const voxel = e.espacamento_mm[0] * e.espacamento_mm[1] * e.espacamento_mm[2]
+    malha.getPolys().setData(semPoeira(malha.getPoints().getData(), malha.getPolys().getData(), voxel))
+    normais.setInputData(malha)
+    return normais
+  }
+  // num fio de 1 ou 2 voxels esta suavizacao murcha o tubo: tenta uma mais fraca, e depois nenhuma
+  const comeco = performance.now()
+  for (const passBand of [0.1, 0.4]) {
+    suave.setPassBand(passBand)
+    // estrutura grande nunca e um fio: demorou, fica o melhor que deu
+    if (acertar(suave) || performance.now() - comeco > 1500) return pronta(suave)
+  }
+  acertar(cubos)
+  return pronta(cubos)
+}
+
 /**
  * SUPERFICIE PARA A ESTACAO (05/12/2026): um ator vtk.js com a estrutura,
  * ja na posicao do paciente (grade_paciente_mm + origem_mm), para ser posto
@@ -68,20 +109,9 @@ function corRgb(hex: string): [number, number, number] {
  */
 export function atorDaEstrutura(e: Estrutura3d, opcoes: { opacidade?: number } = {}): unknown | null {
   if (!e.grade_paciente_mm) return null
-  const [nx, ny, nz] = e.dimensoes
-  const imagem = vtkImageData.newInstance()
-  imagem.setDimensions(nx, ny, nz)
-  imagem.setSpacing(e.espacamento_mm)
-  imagem.setOrigin([0, 1, 2].map((i) => (e.grade_paciente_mm as number[])[i] + e.origem_mm[i]) as [number, number, number])
-  imagem.getPointData().setScalars(vtkDataArray.newInstance({ name: 'pintado', numberOfComponents: 1, values: desempacotarVoxels(e.dados, nx * ny * nz) }))
-  const cubos = vtkImageMarchingCubes.newInstance({ contourValue: 0.5, computeNormals: false, mergePoints: true })
-  cubos.setInputData(imagem)
-  const suave = vtkWindowedSincPolyDataFilter.newInstance({ numberOfIterations: 15, passBand: 0.1, normalizeCoordinates: 1 })
-  suave.setInputConnection(cubos.getOutputPort())
-  const normais = vtkPolyDataNormals.newInstance()
-  normais.setInputConnection(suave.getOutputPort())
+  const superficie = superficieDaEstrutura(e, true, e.grade_paciente_mm)
   const mapper = vtkMapper.newInstance()
-  mapper.setInputConnection(normais.getOutputPort())
+  mapper.setInputConnection(superficie.getOutputPort())
   const ator = vtkActor.newInstance()
   ator.setMapper(mapper)
   ator.getProperty().setColor(...corRgb(e.cor))
@@ -118,25 +148,7 @@ export function criarCena3dEstrutura(container: HTMLElement): Cena3dEstrutura {
 
   return {
     mostrar(e, { suavizar }) {
-      const [nx, ny, nz] = e.dimensoes
-      const imagem = vtkImageData.newInstance()
-      imagem.setDimensions(nx, ny, nz)
-      imagem.setSpacing(e.espacamento_mm)
-      imagem.setOrigin(e.origem_mm)
-      const voxels = desempacotarVoxels(e.dados, nx * ny * nz)
-      imagem.getPointData().setScalars(vtkDataArray.newInstance({ name: 'pintado', numberOfComponents: 1, values: voxels }))
-      const cubos = vtkImageMarchingCubes.newInstance({ contourValue: 0.5, computeNormals: !suavizar, mergePoints: true })
-      cubos.setInputData(imagem)
-      if (suavizar) {
-        const suave = vtkWindowedSincPolyDataFilter.newInstance({ numberOfIterations: 15, passBand: 0.1, normalizeCoordinates: 1 })
-        suave.setInputConnection(cubos.getOutputPort())
-        // normais de novo depois de suavizar: a luz desenha a forma
-        const normais = vtkPolyDataNormals.newInstance()
-        normais.setInputConnection(suave.getOutputPort())
-        superficie = normais
-      } else {
-        superficie = cubos
-      }
+      superficie = superficieDaEstrutura(e, suavizar)
       mapper.setInputConnection(superficie.getOutputPort())
       ator.getProperty().setColor(...corRgb(e.cor))
       if (!noPalco) {

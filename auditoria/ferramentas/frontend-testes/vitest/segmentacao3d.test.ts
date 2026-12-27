@@ -35,7 +35,8 @@ const vtk = vi.hoisted(() => {
   const prop = falso('prop')
   const renderWindow = falso('janela', { captureImages: async () => ['data:image/png;base64,FOTO'] })
   const renderer = falso('renderer', { getActiveCamera: () => camera })
-  const polydata = { getNumberOfPolys: () => estado.polys, getBounds: () => [1, 21, 2, 26, 3, 82.5] }
+  const semDados = { getData: () => [], setData: () => {} }
+  const polydata = { getPoints: () => semDados, getPolys: () => semDados, getNumberOfPolys: () => estado.polys, getBounds: () => [1, 21, 2, 26, 3, 82.5] }
   const fabrica = (tipo: string, extras: () => Record<string, unknown> = () => ({})) => ({
     newInstance: (opcoes?: unknown) => {
       anotar(`${tipo}.newInstance`, [opcoes])
@@ -122,11 +123,12 @@ describe('cena 3D da estrutura (vtk.js falso)', () => {
     const cena = criarCena3dEstrutura(document.createElement('div'))
     const r = cena.mostrar(ESTRUTURA, { suavizar: false })
     expect(r).toEqual({ triangulos: 42, tamanhoMm: [20, 24, 79.5] })
-    expect(vtk.anotado['imagem.setDimensions']).toEqual([[2, 2, 2]])
+    expect(vtk.anotado['imagem.setDimensions']).toEqual([[4, 4, 4]]) // com 1 voxel vazio em volta, para fechar a superficie
     expect(vtk.anotado['imagem.setSpacing']).toEqual([[[0.3, 0.3, 0.5]]])
-    expect(vtk.anotado['imagem.setOrigin']).toEqual([[[1, 2, 3]]])
+    expect((vtk.anotado['imagem.setOrigin'][0][0] as number[]).map((v) => Number(v.toFixed(6)))).toEqual([0.7, 1.7, 2.5]) // recuada o mesmo tanto
     const valores = (vtk.anotado['dados.newInstance'][0][0] as { values: Uint8Array }).values
-    expect([...valores]).toEqual([1, 1, 1, 0, 0, 0, 0, 0])
+    // os 3 pintados, no mesmo lugar em mm: (1, 1, 1), (2, 1, 1) e (1, 2, 1) da caixa com folga
+    expect([...valores].flatMap((v, i) => (v ? [i] : []))).toEqual([21, 22, 25])
     expect(vtk.anotado['cubos.newInstance'][0][0]).toMatchObject({ contourValue: 0.5, computeNormals: true })
     expect(vtk.anotado['suave.newInstance']).toBeUndefined()
     expect(vtk.anotado['mapper.setInputConnection']).toEqual([['porta-cubos']])
@@ -144,8 +146,7 @@ describe('cena 3D da estrutura (vtk.js falso)', () => {
     cena.mostrar(ESTRUTURA, { suavizar: false })
     cena.mostrar({ ...ESTRUTURA, cor: 'cor-invalida' }, { suavizar: true })
     expect(vtk.anotado['cubos.newInstance'][1][0]).toMatchObject({ computeNormals: false })
-    expect(vtk.anotado['suave.setInputConnection']).toEqual([['porta-cubos']])
-    expect(vtk.anotado['normais.setInputConnection']).toEqual([['porta-suave']])
+    expect(vtk.anotado['normais.setInputConnection'].length).toBeGreaterThan(0) // a forma lisa tem teste proprio: superficie3d.test.ts
     expect(vtk.anotado['mapper.setInputConnection'].at(-1)).toEqual(['porta-normais'])
     expect(vtk.anotado['renderer.addActor']).toHaveLength(1)
     // cor invalida: a cor padrao das estruturas
@@ -193,8 +194,8 @@ describe('superficie para a Estacao (atorDaEstrutura)', () => {
   it('na posicao do paciente: grade do exame + caixa; suavizada, com cor e opacidade', () => {
     const ator = atorDaEstrutura({ ...ESTRUTURA, grade_paciente_mm: [-30, -40, 12] }, { opacidade: 0.85 })
     expect(ator).toBeTruthy()
-    expect(vtk.anotado['imagem.setOrigin'].at(-1)).toEqual([[-29, -38, 15]])
-    expect(vtk.anotado['suave.setInputConnection'].at(-1)).toEqual(['porta-cubos'])
+    // [-29, -38, 15] menos a folga de 5 voxels
+    expect((vtk.anotado['imagem.setOrigin'].at(-1)![0] as number[]).map((v) => Number(v.toFixed(6)))).toEqual([-30.5, -39.5, 12.5])
     expect(vtk.anotado['mapper.setInputConnection'].at(-1)).toEqual(['porta-normais'])
     expect(vtk.anotado['prop.setOpacity'].at(-1)).toEqual([0.85])
   })

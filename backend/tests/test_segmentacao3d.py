@@ -104,6 +104,55 @@ def test_sem_interpolar_so_os_cortes_pintados():
     assert vol2[1].sum() > 0 and vol2[2].sum() > 0
 
 
+def test_sobras_so_o_que_outro_plano_passou_do_axial():
+    # RDX-176: o sagital passa 2 pontos do axial de cada lado: vira lamina no 3D
+    g = s3.GradeVolume(cortes=20, linhas=30, colunas=30, espacamento=(1.0, 1.0, 1.0))
+    axial = [s3.FatiaPintada("axial", z, _m(30, 30, (10, 20, 10, 20))) for z in (4, 9)]
+    sag = np.zeros((20, 30), dtype=bool)
+    sag[2:12, 8:22] = True  # z 2 a 11: 2 pontos e 2 cortes alem do axial
+    fatias = [*axial, s3.FatiaPintada("sagital", 15, sag[::-1])]
+    vol = s3.montar_volume(fatias, g)
+    sobras = s3.sobras_dos_outros_planos(vol, fatias, g)
+    so_axial = s3.montar_volume(axial, g)
+    assert not (sobras & so_axial).any() and not (sobras & ~vol).any()
+    assert np.array_equal(vol & ~sobras, so_axial) and sobras.sum() == 6 * 4 + 4 * 14
+    # um plano so: nada sobra
+    for so in (axial, [fatias[-1]]):
+        assert not s3.sobras_dos_outros_planos(s3.montar_volume(so, g), so, g).any()
+
+
+def test_ponta_da_raiz_pintada_so_no_sagital_fica():
+    # o axial parou 6 cortes antes do apice: a ponta veio do sagital, e continua ligada
+    g = s3.GradeVolume(cortes=20, linhas=30, colunas=30, espacamento=(1.0, 1.0, 1.0))
+    sag = np.zeros((20, 30), dtype=bool)
+    sag[2:16, 11:19] = True
+    fatias = [*(s3.FatiaPintada("axial", z, _m(30, 30, (10, 20, 10, 20))) for z in (8, 14)), s3.FatiaPintada("sagital", 15, sag[::-1])]
+    vol = s3.montar_volume(fatias, g)
+    assert vol[2:8, 15, 15].all() and not s3.sobras_dos_outros_planos(vol, fatias, g)[2:8].any()
+
+
+def test_sagital_que_preenche_o_vao_entre_cortes_nao_e_sobra():
+    # o vao de 14 cortes e grande demais para ser preenchido: ali so ha a pintura do sagital
+    g = s3.GradeVolume(30, 30, 30, (0.3, 0.3, 0.3))
+    disco = np.zeros((30, 30), dtype=bool)
+    disco[13:18, 13:18] = True
+    lado = np.zeros((30, 30), dtype=bool)
+    lado[5:21, 13:18] = True
+    fatias = [s3.FatiaPintada("axial", z, disco) for z in (5, 20)] + [s3.FatiaPintada("sagital", 15, lado[::-1])]
+    vol = s3.montar_volume(fatias, g)
+    assert vol[6:20, 15, 15].all() and not vol[6:20, 15, 14].any()
+    assert not s3.sobras_dos_outros_planos(vol, fatias, g).any()
+
+
+def test_parte_pintada_so_no_sagital_nao_e_sobra():
+    # um ramo que sai 8 pontos do axial foi pintado de proposito: fica inteiro, sem se soltar
+    g = s3.GradeVolume(cortes=6, linhas=30, colunas=30, espacamento=(1.0, 1.0, 1.0))
+    sag = np.zeros((6, 30), dtype=bool)
+    sag[2, 12:28] = True
+    fatias = [s3.FatiaPintada("axial", 2, _m(30, 30, (10, 20, 10, 20))), s3.FatiaPintada("sagital", 15, sag[::-1])]
+    assert not s3.sobras_dos_outros_planos(s3.montar_volume(fatias, g), fatias, g).any()
+
+
 def test_empacotar_caixa_origem_e_mm():
     vol = np.zeros((10, 8, 12), dtype=bool)
     vol[4:6, 2:3, 7:9] = True
@@ -116,6 +165,11 @@ def test_empacotar_caixa_origem_e_mm():
     assert p["volume_mm3"] == 4 * 0.5 * 0.5 * 2.0
     sub = s3.desempacotar(p["dados"], p["dimensoes"])
     assert np.array_equal(sub, vol[3:7, 1:4, 6:10])
+    assert p["sobras"] is None
+    sobras = np.zeros_like(vol)
+    sobras[4, 2, 7] = sobras[0, 0, 0] = True  # a segunda esta fora do que foi pintado
+    s = s3.desempacotar(s3.empacotar(vol, GRADE, sobras)["sobras"], p["dimensoes"])
+    assert np.argwhere(s).tolist() == [[1, 1, 1]]
 
 
 def test_estrutura_vazia_e_grande_demais(monkeypatch):

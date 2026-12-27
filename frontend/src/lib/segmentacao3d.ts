@@ -34,6 +34,8 @@ export interface Estrutura3d {
   pixel_provisorio?: boolean
   /** base64, 1 bit por voxel, x mais rapido */
   dados: string
+  /** na mesma caixa, o que so outro plano pintou alem do contorno axial (RDX-176): a superficie suavizada nao desenha */
+  sobras?: string | null
   /** onde o grid da tomografia comeca no sistema do paciente (mm); null se
    * os cortes forem inclinados (a Estacao nao sobrepoe) */
   grade_paciente_mm?: [number, number, number] | null

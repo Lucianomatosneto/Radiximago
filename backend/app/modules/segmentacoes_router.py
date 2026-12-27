@@ -68,6 +68,7 @@ from app.modules.segmentacao3d import (
     mascara_para_png_colorida,
     montar_volume,
     reslice,
+    sobras_dos_outros_planos,
 )
 from app.modules.users import User, perfil_texto
 
@@ -428,8 +429,9 @@ def estrutura_3d(
     try:
         fatias = [FatiaPintada(plano=s.plano or "", corte=int(s.corte or 0), mascara=ler_mascara_png(s.mascara)) for s in linhas]
         volume = montar_volume(fatias, grade, interpolar=interpolar)
+        sobras = sobras_dos_outros_planos(volume, fatias, grade, interpolar=interpolar)
         volume = _aplicar_limiar_hu(g, volume, *_limiar_efetivo(linhas))
-        pacote = empacotar(volume, grade)
+        pacote = empacotar(volume, grade, sobras)
     except (EstruturaVazia, EstruturaGrandeDemais) as erro:
         raise HTTPException(status_code=422, detail=str(erro)) from erro
     except ValueError as erro:  # corte fora da tomografia (pintura antiga) ou HU não carregável
