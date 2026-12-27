@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "qualidade",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "a bancada termina em ate 25 min no GitHub com os mesmos testes"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 746,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-27T11:23:58+00:00",
       "quem": "Rodada Radix 2026-12-27 04h",
       "o_que": "em_testes: PR 746: medir no GitHub"
+    },
+    {
+      "quando": "2026-12-27T11:26:09+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "em_revisao: PR 746"
     }
   ]
 }
