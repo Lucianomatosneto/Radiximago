@@ -5,13 +5,13 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_desenvolvimento",
+  "estado": "em_testes",
   "depende_de": [],
   "criterios": [
     "a tela explica e oferece tentar de novo; teste automatico"
   ],
   "responsavel": "Rodada Radix 2026-12-27 11h",
-  "reservada_em": "2026-12-27T14:40:51+00:00",
+  "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
   "pr": null,
@@ -32,6 +32,11 @@
       "quando": "2026-12-27T14:40:51+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "pegou a tarefa"
+    },
+    {
+      "quando": "2026-12-27T14:48:59+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "em_testes: PR 751 aberto; 3 testes novos falham sem a correcao; 2898 testes de telas passaram"
     }
   ]
 }
