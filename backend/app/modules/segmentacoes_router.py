@@ -435,8 +435,9 @@ def estrutura_3d(
     except ValueError as erro:  # corte fora da tomografia (pintura antiga) ou HU não carregável
         raise HTTPException(status_code=422, detail=f"Pintura incompatível com esta tomografia: {erro}") from erro
     planos: dict[str, int] = {}
-    for s in linhas:
-        planos[s.plano or ""] = planos.get(s.plano or "", 0) + 1
+    for f in fatias:
+        if f.mascara.any():  # o corte que ficou sem tinta nao conta, como na lista de estruturas (RDX-181)
+            planos[f.plano] = planos.get(f.plano, 0) + 1
     return {
         "curation_id": ficha.id,
         "nome": linhas[0].nome,
