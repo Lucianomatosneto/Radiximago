@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "a tela explica e oferece tentar de novo; teste automatico"
@@ -15,8 +15,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 751,
-  "evidencias": [],
-  "proxima_acao": "registrar a revisao e integrar se pode-integrar 751 deixar",
+  "evidencias": [
+    "PR 751: 5 testes de tela que falham sem a correcao; 7 verificacoes verdes"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-23T03:07:52+00:00",
@@ -42,6 +44,11 @@
       "quando": "2026-12-27T14:49:01+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "em_revisao: revisao separada pedida em 0dc7fb1d"
+    },
+    {
+      "quando": "2026-12-27T15:37:29+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "concluida: integrado; falta publicar; sem migracao"
     }
   ]
 }
