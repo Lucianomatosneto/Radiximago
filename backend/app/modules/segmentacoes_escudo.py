@@ -17,8 +17,7 @@ ferramenta pinta fora do tubo, em nenhum dos tres planos.
 
 from collections.abc import Sequence
 from datetime import datetime
-from functools import lru_cache
-from typing import NamedTuple
+from typing import ClassVar, NamedTuple
 
 import numpy as np
 from sqlalchemy import JSON, Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, and_, false, func, or_, text
@@ -57,6 +56,8 @@ class EscudoDaEstrutura(Base):
     colunas: Mapped[int] = mapped_column(Integer, nullable=False)
     # a estrutura foi apagada inteira (segmentacoes_apagadas): a linha espera com ela
     apagada_lote: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+    # nao vai para o banco (ver _no_axial)
+    contorno_pronto: ClassVar[tuple | None] = None
     criado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
     atualizado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
@@ -152,12 +153,13 @@ def _meios(total: int) -> np.ndarray:
     return (np.arange(total) + 0.5) / total
 
 
-@lru_cache(maxsize=8)
-def _no_axial(pontos: tuple, largura: int, altura: int) -> np.ndarray:
-    """O contorno e o mesmo em todo corte axial: a semente em 3D grava uma centena de uma vez."""
-    m = dentro_do_contorno(pontos, _meios(largura), _meios(altura))
-    m.flags.writeable = False
-    return m
+def _no_axial(e: EscudoDaEstrutura, largura: int, altura: int) -> np.ndarray:
+    """O contorno e o mesmo em todo corte axial, e a semente em 3D grava uma centena de uma vez.
+    Fica na linha carregada, que so vive durante o pedido: nada passa de um pedido a outro."""
+    qual = (e.pontos, largura, altura)
+    if e.contorno_pronto is None or e.contorno_pronto[0] != qual:
+        e.contorno_pronto = (qual, dentro_do_contorno(e.pontos, _meios(largura), _meios(altura)))
+    return e.contorno_pronto[1]
 
 
 def tubo_no_corte(e: EscudoDaEstrutura, plano: str, corte: int, largura: int, altura: int) -> np.ndarray:
@@ -166,7 +168,7 @@ def tubo_no_corte(e: EscudoDaEstrutura, plano: str, corte: int, largura: int, al
     if plano == "axial":
         if not e.corte_inicial <= corte <= e.corte_final:
             return np.zeros((altura, largura), dtype=bool)
-        return _no_axial(tuple(map(tuple, e.pontos)), largura, altura)
+        return _no_axial(e, largura, altura)
     z = e.cortes - 1 - np.floor((np.arange(altura) + 0.5) * e.cortes / altura).astype(int)
     if plano == "sagital":
         fila = dentro_do_contorno(e.pontos, np.array([(corte + 0.5) / e.colunas]), _meios(largura))[:, 0]

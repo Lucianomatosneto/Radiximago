@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from app.modules import segmentacoes_escudo_router
+from app.modules import segmentacoes_escudo, segmentacoes_escudo_router
 from app.modules.audit_logs import AuditLog
 from app.modules.curations import Curation, StatusCuradoria
 from app.modules.segmentacao3d import FatiaPintada, GradeVolume, montar_volume
@@ -278,6 +278,30 @@ def test_linha_de_muitos_pontos_nao_pesa():
     for corte in range(3, 30):
         assert tubo_no_corte(e, "axial", corte, 1024, 1024).any()
     assert time.perf_counter() - inicio < 5
+
+
+def test_o_contorno_e_calculado_uma_vez_por_pedido(exame, client, monkeypatch):
+    contas = []
+    monkeypatch.setattr(segmentacoes_escudo, "dentro_do_contorno", lambda *a: contas.append(1) or dentro_do_contorno(*a))
+    exame.escudo()
+    for corte in range(4, 9):
+        exame.pintar(corte)
+    corpo = {"nome": "Dente 45", "pessoal": exame.pessoal}
+    contas.clear()
+    assert client.get(f"{exame.base}/escudo/fora", params=corpo, headers=exame.cabecalho).status_code == 200
+    assert len(contas) == 1
+    if exame.pessoal:
+        contas.clear()
+        cortes = [{"plano": "axial", "corte": c, "mascara": _png(caixa=DENTRO)} for c in range(3, 12)]
+        assert client.post(f"{exame.url}/lote", headers=exame.cabecalho, json={"nome": "Dente 45", "dente": 45, "cor": "#56b4e9", "cortes": cortes}).status_code == 201
+        assert len(contas) == 1
+
+
+def test_mudou_a_linha_refaz_o_contorno():
+    e = _tubo()
+    antes = tubo_no_corte(e, "axial", 5, 40, 20)
+    e.pontos = [[0, 0], [1, 0], [1, 1], [0, 1]]
+    assert tubo_no_corte(e, "axial", 5, 40, 20).sum() == 800 > antes.sum()
 
 
 def test_quem_voltou_ao_plano_gratis_ainda_apaga_a_propria_linha(exame, client, db, criar_usuario):
