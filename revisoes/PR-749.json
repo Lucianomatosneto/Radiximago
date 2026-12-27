@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 749,
+    "sha": "e9b95b875a1fac1babb1fa007550c56fbbb2d818",
+    "autor": "Rodada Radix 2026-12-27 04h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "16 estruturas de 110 cortes entram num exame pela rota /lote; a lista com 1690 cortes leva o mesmo que 400 na versao antiga (1024: 2,99 s contra 3,04 s; 512: 0,91 s contra 0,86 s).",
+      "arquitetura": "Restrita aos modulos de segmentacao; cortes_que_tocam e funcao pura ao lado de montar_volume; mascara_e_pixels saiu sem deixar uso; sem migracao nem dependencia.",
+      "seguranca": "Nao muda quem ve ou pinta; o PNG recebido continua redesenhado por sanitizar_mascara; sem dado pessoal no diff.",
+      "desempenho": "400 cortes: de 3,04 s para 0,70 s em 1024 e de 0,86 s para 0,23 s em 512. Sagital e coronal nao melhoram, cerca de 0,2 s por estrutura, limite declarado no README.",
+      "qualidade": "tRNS inserido depois do IHDR, com saida para PNG de outro tipo; _png_1bit limpa a transparencia antes de gravar.",
+      "testes": "8 mutacoes, 7 derrubaram teste novo; a do limite da curadoria de volta a 400 passou. Navegador com 1760 cortes passou.",
+      "regressoes": "400 mascaras sorteadas: PNG guardado igual byte a byte ao anterior; 54.000 secoes sorteadas sem ponto diferente; 237 testes ligados passaram, 3 pulados."
+    },
+    "achados": [
+      "Falta teste do limite 1800 na area da curadoria.",
+      "Em 238 de 54.000 casos, secao axial que dava 422 por pintura fora da tomografia agora aparece.",
+      "useSementes3d compara textos das mascaras: com outra versao de compactacao, repetir o Desfazer pode avisar falha depois de ja ter desfeito; por leitura, nao reproduzido.",
+      "Sagital e coronal: 16 secoes em fila, uns 3 s em 1024; a lista nao tem teto de bytes.",
+      "Nome cortado na lista lateral, fora do diff (RDX-170)."
+    ],
+    "quando": "2026-12-27T12:48:30+00:00"
+  }
+]
