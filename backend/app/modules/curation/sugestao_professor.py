@@ -15,18 +15,38 @@ descricao) e escolhe:
 """
 
 from fastapi import Depends, HTTPException
-from sqlalchemy import and_, or_
-from sqlalchemy.orm import Session
+from sqlalchemy import and_, exists, or_
+from sqlalchemy.orm import Session, aliased
 from sqlalchemy.sql import func
 
 from app.core.database import get_db
 from app.modules.auth import exigir_perfis
 from app.modules.curations import Curation, StatusCuradoria
-from app.modules.orthanc_references import DestinoImagem, OrthancReference
+from app.modules.orthanc_references import DestinoImagem, OrthancReference, cortes_da_serie
 from app.modules.users import User, UserRole
 
 from .common import _buscar_ficha, _registrar_auditoria, _registrar_historico
 from .router import router
+
+
+def _outro_corte_representa(usuario: User):
+    """RDX-073: a tomografia aparece uma vez. O corte sem ficha sai da lista se outro corte que
+    esta pessoa enviou ja tem ficha, ou chegou antes. Corte de outra pessoa nao conta."""
+    outro = aliased(OrthancReference)
+    dele = aliased(Curation)
+    return exists().where(and_(
+        OrthancReference.em_volume.is_(True), outro.em_volume.is_(True),
+        outro.series_instance_uid == OrthancReference.series_instance_uid, outro.id != OrthancReference.id,
+        outro.enviado_por_id == usuario.id, outro.ativo.is_(True), outro.destino != DestinoImagem.ANALISE.value,
+        or_(outro.id < OrthancReference.id, exists().where(dele.orthanc_reference_id == outro.id)),
+    ))
+
+
+def _mudar_destino(db: Session, ref: OrthancReference, usuario: User, destino: DestinoImagem) -> None:
+    """O exame inteiro muda de lugar, menos os cortes que outra pessoa enviou ou que estao em analise."""
+    for corte in cortes_da_serie(db, ref):
+        if corte.id == ref.id or (corte.enviado_por_id == usuario.id and corte.destino != DestinoImagem.ANALISE.value):
+            corte.destino = destino.value
 
 
 @router.get("/professor/fila")
@@ -41,7 +61,7 @@ def fila_do_professor(usuario: User = Depends(exigir_perfis(UserRole.professor))
             OrthancReference.ativo.is_(True),
             OrthancReference.destino != DestinoImagem.ANALISE.value,
             or_(
-                Curation.id.is_(None),
+                and_(Curation.id.is_(None), ~_outro_corte_representa(usuario)),
                 and_(Curation.sugerida_por_id == usuario.id, Curation.sugestao_enviada_em.is_(None),
                      Curation.status == StatusCuradoria.EM_ANALISE.value),
             ),
@@ -83,7 +103,7 @@ def enviar_sugestao(curation_id: int, usuario: User = Depends(exigir_perfis(User
                     db: Session = Depends(get_db)):
     ficha, ref = _rascunho(db, curation_id, usuario)
     ficha.sugestao_enviada_em = func.now()
-    ref.destino = DestinoImagem.FILA.value
+    _mudar_destino(db, ref, usuario, DestinoImagem.FILA)
     _registrar_historico(db, ficha.id, usuario.id, "envio_ao_curador", ficha.status, ficha.status,
                          "Professor enviou a ficha preenchida ao curador.")
     _registrar_auditoria(db, usuario.id, "sugestao_professor_enviada", ficha.id, "sucesso",
@@ -96,7 +116,7 @@ def enviar_sugestao(curation_id: int, usuario: User = Depends(exigir_perfis(User
 def guardar_para_mim(curation_id: int, usuario: User = Depends(exigir_perfis(UserRole.professor)),
                      db: Session = Depends(get_db)):
     ficha, ref = _rascunho(db, curation_id, usuario)
-    ref.destino = DestinoImagem.PESSOAL.value
+    _mudar_destino(db, ref, usuario, DestinoImagem.PESSOAL)
     _registrar_auditoria(db, usuario.id, "sugestao_professor_guardada", ficha.id, "sucesso",
                          f"Imagem {ref.id}: guardada em Minhas imagens com as marcacoes.")
     db.commit()

@@ -174,6 +174,134 @@ def test_depois_da_ficha_nenhum_outro_corte_volta_para_a_fila(client, curador, e
     assert _total(client, h) == antes
 
 
+def test_abrir_por_outro_corte_devolve_a_mesma_ficha(client, curador, db, exame):
+    # RDX-073: criava uma segunda ficha para a mesma tomografia
+    abrir = lambda i: client.post(f"/curation/{exame[i].id}", json={"tipo_radiografia": "tomografia"}, headers=curador)  # noqa: E731
+    antes = _total(client, curador)
+    do_meio = abrir(1).json()
+    assert do_meio["orthanc_reference_id"] == exame[0].id  # sem ficha: vale o corte que a fila mostra
+    for i in (2, 0, 1):
+        assert abrir(i).json()["curation_id"] == do_meio["curation_id"]
+    assert db.query(Curation).filter(Curation.orthanc_reference_id.in_([r.id for r in exame])).count() == 1
+    assert _total(client, curador) == antes
+    # a radiografia ao lado continua com a ficha dela
+    assert abrir(3).json()["orthanc_reference_id"] == exame[3].id
+
+
+def test_ficha_antiga_em_corte_do_meio_e_a_que_vale(client, curador, db, exame):
+    antiga = Curation(orthanc_reference_id=exame[1].id, modalidade="RX", tipo_radiografia="tomografia", status="em_analise")
+    db.add(antiga)
+    db.commit()
+    for i in (0, 2):
+        r = client.post(f"/curation/{exame[i].id}", json={}, headers=curador)
+        assert r.status_code in (200, 201) and r.json()["curation_id"] == antiga.id, r.text
+    # aprovada: qualquer corte recebe a mesma recusa de quem abre pelo corte dela
+    antiga.status = "aprovada"
+    db.commit()
+    for i in range(3):
+        r = client.post(f"/curation/{exame[i].id}", json={}, headers=curador)
+        assert r.status_code == 409 and str(antiga.id) in r.json()["detail"]
+
+
+@pytest.mark.parametrize("destino, acao, fica", [("pessoal", "enviar-sugestao", "fila"), ("fila", "guardar-para-mim", "pessoal")])
+def test_professor_envia_ou_guarda_o_exame_inteiro(client, db, criar_usuario, exame, destino, acao, fica):
+    """RDX-073: so o corte da ficha mudava de lugar, e abrir o corte seguinte criava outra ficha."""
+    professor = criar_usuario(perfil=UserRole.professor)
+    cortes = exame[:3]
+    for ref in cortes:
+        ref.enviado_por_id, ref.destino = professor.id, destino
+    db.commit()
+    h = cabecalho_auth(obter_token(client, professor.email))
+    na_fila = lambda: [i["orthanc_reference_id"] for i in client.get("/curation/professor/fila", headers=h).json()["itens"]]  # noqa: E731
+    assert na_fila() == [cortes[0].id]
+    ficha = client.post(f"/curation/{cortes[0].id}", json={}, headers=h).json()["curation_id"]
+    assert client.post(f"/curation/{ficha}/{acao}", headers=h).status_code == 200
+    db.expire_all()
+    assert {r.destino for r in cortes} == {fica}
+    r = client.post(f"/curation/{cortes[1].id}", json={}, headers=h)
+    if fica == "fila":
+        assert r.status_code == 409 and str(ficha) in r.json()["detail"] and na_fila() == []
+    else:
+        assert r.json()["curation_id"] == ficha and na_fila() == [cortes[0].id]
+    assert db.query(Curation).filter(Curation.orthanc_reference_id.in_([c.id for c in cortes])).count() == 1
+
+
+def _do_professor(client, db, criar_usuario, cortes, destino):
+    professor = criar_usuario(perfil=UserRole.professor)
+    for ref in cortes:
+        ref.enviado_por_id, ref.destino = professor.id, destino
+    db.commit()
+    h = cabecalho_auth(obter_token(client, professor.email))
+    return h, lambda: [i["orthanc_reference_id"] for i in client.get("/curation/professor/fila", headers=h).json()["itens"]]
+
+
+def test_enviar_nao_leva_o_corte_que_outra_pessoa_guardou_para_si(client, db, criar_usuario, exame):
+    aluno = criar_usuario(perfil=UserRole.estudante)
+    exame[0].enviado_por_id, exame[0].destino = aluno.id, "pessoal"
+    h, na_fila = _do_professor(client, db, criar_usuario, exame[1:3], "pessoal")
+    assert na_fila() == [exame[1].id]  # o 1o corte e de outra pessoa: a tomografia nao some da lista
+    ficha = client.post(f"/curation/{exame[1].id}", json={}, headers=h).json()["curation_id"]
+    assert client.post(f"/curation/{ficha}/enviar-sugestao", headers=h).status_code == 200
+    db.expire_all()
+    assert [r.destino for r in exame[:3]] == ["pessoal", "fila", "fila"]
+
+
+def test_guardar_nao_tira_da_fila_o_exame_de_um_curador(client, curador, db, criar_usuario, exame):
+    do_curador = client.post(f"/curation/{exame[0].id}", json={}, headers=curador).json()["curation_id"]
+    h, _ = _do_professor(client, db, criar_usuario, [exame[2]], "fila")
+    antes = _total(client, curador)
+    ficha = client.post(f"/curation/{exame[2].id}", json={}, headers=h).json()["curation_id"]
+    assert client.post(f"/curation/{ficha}/guardar-para-mim", headers=h).status_code == 200
+    db.expire_all()
+    assert [r.destino for r in exame[:3]] == ["fila", "fila", "pessoal"]
+    assert _total(client, curador) == antes
+    assert client.post(f"/curation/{exame[0].id}", json={}, headers=curador).json()["curation_id"] == do_curador
+
+
+def test_lista_do_professor_com_corte_inativo_ou_rascunho_repetido(client, db, criar_usuario, exame):
+    h, na_fila = _do_professor(client, db, criar_usuario, exame[:3], "pessoal")
+    exame[0].ativo = False
+    db.commit()
+    assert na_fila() == [exame[1].id]
+    # de antes desta mudanca: um corte ja enviado e outro com rascunho. O rascunho continua a mao
+    exame[0].ativo = True
+    db.commit()
+    ficha = client.post(f"/curation/{exame[0].id}", json={}, headers=h).json()["curation_id"]
+    client.post(f"/curation/{ficha}/enviar-sugestao", headers=h)
+    assert na_fila() == []
+    rascunho = Curation(orthanc_reference_id=exame[1].id, modalidade="RX", tipo_radiografia="tomografia", status="em_analise",
+                        sugerida_por_id=db.get(Curation, ficha).sugerida_por_id)
+    db.add(rascunho)
+    db.commit()
+    assert na_fila() == [exame[1].id]
+
+
+@pytest.mark.parametrize("situacao", ["em_analise", "aprovada", "descartada"])
+def test_fichas_repetidas_de_antes_o_corte_aberto_fica_com_a_dele(client, curador, db, exame, situacao):
+    antiga = Curation(orthanc_reference_id=exame[1].id, modalidade="RX", tipo_radiografia="tomografia", status=situacao)
+    db.add(antiga)
+    db.flush()
+    da_fila = Curation(orthanc_reference_id=exame[0].id, modalidade="RX", tipo_radiografia="tomografia", status="em_analise")
+    db.add(da_fila)
+    db.commit()
+    abrir = lambda i: client.post(f"/curation/{exame[i].id}", json={}, headers=curador)  # noqa: E731
+    assert abrir(0).json()["curation_id"] == da_fila.id
+    # corte sem ficha: a que ainda pode ser editada
+    assert abrir(2).json()["curation_id"] == (antiga.id if situacao == "em_analise" else da_fila.id)
+
+
+def test_corte_desativado_ou_de_outra_pessoa_nao_conta(client, db, criar_usuario, curador, exame):
+    # o 1o corte saiu do sistema: a ficha nasce no seguinte
+    exame[0].ativo = False
+    professor = criar_usuario(perfil=UserRole.professor)
+    exame[2].enviado_por_id = professor.id
+    db.commit()
+    h = cabecalho_auth(obter_token(client, professor.email))
+    assert client.post(f"/curation/{exame[1].id}", json={}, headers=h).status_code == 404  # nao e dele
+    r = client.post(f"/curation/{exame[2].id}", json={}, headers=h)
+    assert r.status_code in (200, 201) and r.json()["orthanc_reference_id"] == exame[2].id, r.text
+
+
 def test_ficha_do_exame_mostra_cortes_e_aviso_de_todos_os_cortes(client, curador, exame):
     h = curador
     ficha = client.post(f"/curation/{exame[0].id}", json={"tipo_radiografia": "tomografia"}, headers=h).json()

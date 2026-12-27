@@ -992,7 +992,7 @@ export default function CuradoriaPage() {
       const indice =
         indiceNavegacao ?? ordemInicialRef.current.findIndex((i) => i.orthanc_reference_id === imagem.orthanc_reference_id)
       setIndiceAtual(indice >= 0 ? indice : null)
-      await carregarFichaCompleta(criada.curation_id, imagem.orthanc_reference_id)
+      await carregarFichaCompleta(criada.curation_id, criada.orthanc_reference_id ?? imagem.orthanc_reference_id) // na tomografia, a ficha pode ser de outro corte (RDX-073)
     } catch {
       setErroFila(t('ficha.erroAbrirImagem'))
     } finally {
