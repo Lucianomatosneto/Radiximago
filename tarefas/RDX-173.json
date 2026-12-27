@@ -1,0 +1,28 @@
+{
+  "id": "RDX-173",
+  "titulo": "STL de exame nao calibrado: avisar o tamanho antes de baixar e oferecer a calibracao",
+  "descricao": "Parte 2, item vermelho. Exame com voxel de 1,00 mm: o dente saiu com cerca de 80 mm e o STL baixou sem aviso sobre o tamanho. Conferir se o tamanho do voxel do arquivo original esta sendo lido. Junto: confirmar na tela 'STL baixado' com o nome do arquivo. Pedido do Luciano de 27/12/2026 (teste dele na v209); texto completo no Projeto: claude/pedidos/PEDIDO_dente_3d_rapido_2026-12-27.md. O pacote tem de poder ser revertido por inteiro e nao mexe em pintura ja salva.",
+  "prioridade": "P1",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Em exame nao calibrado, o aviso aparece antes do download, com a opcao de calibrar; teste",
+    "Depois de baixar, a tela confirma com o nome do arquivo"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-27T15:52:35+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
