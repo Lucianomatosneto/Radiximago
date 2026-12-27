@@ -5,14 +5,14 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Em exame nao calibrado, o aviso aparece antes do download, com a opcao de calibrar; teste",
     "Depois de baixar, a tela confirma com o nome do arquivo"
   ],
   "responsavel": "Rodada Radix 2026-12-27 11h",
-  "reservada_em": null,
+  "reservada_em": "2026-12-27T16:39:57+00:00",
   "tentativas": 1,
   "autorizacao": null,
   "pr": 753,
@@ -43,6 +43,11 @@
       "quando": "2026-12-27T16:25:57+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "em_revisao: revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-27T16:39:57+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "em_desenvolvimento: reprovado: falta o botao de calibrar ao abrir pela lista Estruturas pintadas; corrigindo os 5 achados"
     }
   ]
 }
