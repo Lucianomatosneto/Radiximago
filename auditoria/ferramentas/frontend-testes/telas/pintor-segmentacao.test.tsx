@@ -23,7 +23,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PintorSegmentacao from '../../../../frontend/src/components/segmentacao/PintorSegmentacao'
-import { growCut, type SementeGrowCut } from '../../../../frontend/src/lib/pinturaAlgoritmos'
+import { contar, contornoDosPontos, growCut, preencherPoligono, type SementeGrowCut } from '../../../../frontend/src/lib/pinturaAlgoritmos'
 import { conferirExameDeNovo, esquecerPendentesDaMemoria } from '../../../../frontend/src/lib/pinturaPendente'
 import { useSementes3d } from '../../../../frontend/src/components/estacao/useSementes3d'
 import { useComumDaPintura } from '../../../../frontend/src/lib/pinturaNoQuadro'
@@ -809,6 +809,35 @@ describe('ferramentas de pintura', () => {
     clicar(camada, 20, 10)
     await usuario.click(screen.getByRole('button', { name: 'Limpar' }))
     expect(screen.getByText('Clique na borda da estrutura para marcar os pontos')).toBeTruthy()
+  })
+
+  // RDX-175: contorno com curva para dentro deixava sobras, e o ajuste a densidade tambem
+  it('pontos: apagar com curva para dentro tira só o que está no contorno, de uma vez', async () => {
+    const { s, camada } = await montar([{ ...SEG, mascara: 'data:vazia' }])
+    const quantos = () => Number(contagem()!.match(/: ([\d.]+)/)![1].replace('.', ''))
+    tecla('p')
+    for (const [x, y] of [[4, 4], [70, 4], [70, 45], [4, 45]]) clicar(camada, x, y)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Ajustar à densidade/ }))
+    tecla('Enter')
+    tecla('Escape')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Ajustar à densidade/ })) // ligado de novo, como vem
+    const cheio = quantos()
+    tecla('e')
+    expect(screen.queryByRole('checkbox', { name: /Ajustar à densidade/ })).toBeNull()
+    // um "C" sobre o dente escuro e o fundo claro: sai tudo o que a linha tracejada cerca
+    const C = [[10, 8], [50, 8], [50, 16], [22, 18], [22, 30], [50, 32], [50, 40], [10, 40]]
+    for (const [x, y] of C) clicar(camada, x, y)
+    const cercado = contar(preencherPoligono(L, A, contornoDosPontos(C.map(([x, y]) => ({ x, y })))))
+    tecla('Enter')
+    const tirados = cheio - quantos()
+    expect(Math.abs(tirados - cercado)).toBeLessThan(cercado * 0.02)
+    await waitFor(() => expect(ultimaMascara(s)).toBe(`data:image/png;pixels=${cheio - tirados}`))
+    // ponto a mais corrige um trecho; voltar tira esse ponto, e nao o ultimo do contorno
+    clicar(camada, 30, 5)
+    expect(screen.getByText('9 pontos')).toBeTruthy()
+    tecla('Backspace')
+    expect(screen.getByText('8 pontos')).toBeTruthy()
+    expect(cheio - quantos()).toBe(tirados)
   })
 
   // 22/12/2026: na ferramenta Pontos, "voltar" (Ctrl+Z e o botão de desfazer)
