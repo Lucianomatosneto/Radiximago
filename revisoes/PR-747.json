@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 747,
+    "sha": "783644d64de0150d1033a0aac07d476386c6080d",
+    "autor": "Rodada Radix 2026-12-27 04h",
+    "revisor": "Agente revisor separado (PRs 746 e 747)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Atendido no ensaio: servidor real em modo de producao respondeu 200 com tudo no ar e 503 com o banco fechado ou com as imagens fechadas; no teste do vigia, o 503 abre um aviso e a volta o fecha.",
+      "arquitetura": "Segue o que existe: rota em main.py ao lado das outras de saude, chamada ao Orthanc em orthanc_client, limite pelo limiter comum e endereco novo na lista do vigia.",
+      "seguranca": "Corpo igual e mesmos nomes de cabecalhos com banco ou imagens parados; limite por endereco conferido (20 respostas e depois 429); /health/database e /health/orthanc seguem 404 ao visitante nos testes.",
+      "desempenho": "Consulta minima ao banco e /system do Orthanc com limite de 5 s, fora do laco principal: com 60 pedidos juntos, /health respondeu em 0,01 s.",
+      "qualidade": "Codigo curto e claro, com erro tratado e registrado no servidor; o vigia ignora o endereco novo so quando a resposta e 404.",
+      "testes": "Nao provam o ponto central: sem a consulta SELECT 1 em health_geral, os testes continuam passando. As outras 8 mutacoes foram pegas.",
+      "regressoes": "71 testes dos tres arquivos pedidos passam, e auditoria/testes_api tem 11 aprovados e 2 xpassed; com a versao publicada ainda em 404 nao ha alarme falso."
+    },
+    "achados": [
+      "CORRIGIR: o teste do caso 'banco' troca SessionLocal por algo que falha ao ser criado, mas a sessao real so se conecta na primeira consulta.",
+      "Com um aviso ja aberto por banco ou imagens, uma queda total posterior nao gera novo e-mail. Vale tarefa propria.",
+      "O comentario do caddy/Caddyfile ainda diz que na internet so responde o simples /health."
+    ],
+    "quando": "2026-12-27T11:40:57+00:00"
+  }
+]
