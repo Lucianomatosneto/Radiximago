@@ -1,0 +1,29 @@
+[
+  {
+    "pr": 744,
+    "sha": "e69439d4ae4bc5d294c34908770c318013a6f963",
+    "autor": "Rodada Radix 2026-12-27 04h",
+    "revisor": "Agente revisor separado (PR 744)",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Desenhar, ligar e desligar, mudar cortes, apagar e limpar o que está fora existem, e a linha aparece nos três planos no motor real. Mas a linha pode sumir da tela logo depois de salva, e Esc no meio do desenho grava a linha em vez de cancelar, ao contrário do que o texto da tela promete.",
+      "arquitetura": "Segue a organização atual: conta pura em lib/linhaEscudo.ts, pedidos em useLinhaEscudo.ts e estado comum aos quadros em pinturaNoQuadro.ts. Falta à lista de linhas a proteção contra resposta velha que a carga da pintura já tem.",
+      "seguranca": "As telas não abrem acesso novo: o servidor confere permissão e recusa ponto novo fora da linha. A única mudança no servidor aceita corte final vazio e continua conferindo o limite do exame. Nenhum segredo ou dado pessoal visto no diff.",
+      "desempenho": "Medido com máscara de 1024 x 1024 e linha de 200 pontos: 0,12 ms por passo de pincel de 60 x 60, 4,3 ms na máscara inteira, 4,7 ms para montar o limite (fica guardado) e 1,6 ms por redesenho no sagital.",
+      "qualidade": "Código claro e textos presentes nos 4 idiomas (39 chaves em cada). O caso de o servidor recusar um traço por uma linha que a tela não conhecia não se resolve sozinho: os traços seguintes naquele corte também são recusados.",
+      "testes": "Passaram: 2882 testes de tela, 64 do servidor (3 pulados), tsc e o ensaio no motor real. De 16 mutações, 5 foram pegas e 11 sobreviveram, entre elas usar a linha de outra estrutura e tirar a trava de suavizar, preencher buracos e versões anteriores.",
+      "regressoes": "A suíte inteira passou. Pela leitura, na radiografia não há pedido nem painel de linha escudo. O risco está na tomografia, onde um traço recusado também impede desligar ou mudar a linha."
+    },
+    "achados": [
+      "Bloqueia: a lista de linhas pedida antes de a linha ser salva pode chegar depois e apagá-la da tela.",
+      "Bloqueia: traço recusado por linha que a tela não conhecia volta inteiro ao recarregar, e todo traço seguinte naquele corte é recusado.",
+      "Bloqueia: Esc com o botão do mouse apertado não cancela o desenho; o cancelamento do toque também grava.",
+      "Bloqueia: faltam testes de que a linha de uma estrutura não vale para outra, e de que suavizar, buracos, versões anteriores e tolerância param na linha.",
+      "Menor: corte final além do exame grava o último corte, mas o campo continua mostrando o número digitado.",
+      "Menor: a linha de estrutura sem pintura é apagada com um clique, sem confirmação.",
+      "Menor: quando a linha impede toda a propagação, a tela não cita a linha.",
+      "Menor: se o pedido de gravar a linha falhar, o desenho feito à mão se perde."
+    ],
+    "quando": "2026-12-27T10:14:33+00:00"
+  }
+]
