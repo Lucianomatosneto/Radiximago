@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "os dois casos com teste"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 752,
-  "evidencias": [],
+  "evidencias": [
+    "PR 752: testes nos dois casos; 7 verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -57,6 +59,11 @@
       "quando": "2026-12-27T15:56:27+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "em_revisao: nova revisao pedida"
+    },
+    {
+      "quando": "2026-12-27T16:19:31+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "concluida: integrado; falta publicar; 1 migracao que so acrescenta (a8c0e2f4d6b9)"
     }
   ]
 }
