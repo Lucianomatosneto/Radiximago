@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 756,
+    "sha": "c079598972b5b6dec1600f26014cb76f3c21428c",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Atendido no dente sintetico, mas o volume passa de 3% em estruturas finas: canal de 4x4 voxels -19%, raiz de raio 1,5 mm -7,4%.",
+      "arquitetura": "Uma funcao serve a janela, o STL e a Estacao.",
+      "seguranca": "So conta no navegador.",
+      "desempenho": "11,85 milhoes de voxels em 3,7 s; prende a pagina.",
+      "qualidade": "O recuo para estrutura fina nao acontece como o comentario e o README dizem.",
+      "testes": "139 do vitest, tsc e 4 da bancada passaram; o teste do canal aceita 45% do volume.",
+      "regressoes": "Canais e raizes finas pioram em relacao ao codigo atual, e o apice encurta."
+    },
+    "achados": [
+      "Impede: volume alem de 3% em estruturas finas.",
+      "Impede: afirmacao falsa sobre estrutura fina.",
+      "Impede: apice de molar encurta.",
+      "Menor: pecas pequenas somem.",
+      "Menor: partes a 1 ou 2 voxels se fundem.",
+      "Menor: acima de 12 milhoes de voxels volta a suavizacao antiga."
+    ],
+    "quando": "2026-12-27T19:25:21+00:00"
+  }
+]
