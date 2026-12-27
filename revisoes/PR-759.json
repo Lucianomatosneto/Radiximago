@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 759,
+    "sha": "f3836398b6025f800e9ba902e7b66596e66a7e69",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "O professor que envia ou guarda e abre o corte seguinte ainda cria a segunda ficha (reproduzido).",
+      "arquitetura": "Funcao pequena no lugar certo, mas sem propagar_ao_exame no envio do professor.",
+      "seguranca": "Nenhum acesso novo; ativo, dono e destino do corte pedido vem antes.",
+      "desempenho": "400 cortes: 1 ou 2 consultas a mais, 0,5 a 0,7 ms cada.",
+      "qualidade": "A escolha da ficha mais antiga ignora o estado e a do proprio corte.",
+      "testes": "2 dos 3 falham sem a mudanca; faltam envio do professor e fichas repetidas.",
+      "regressoes": "Exame com fichas repetidas deixa de abrir a que a fila mostra."
+    },
+    "achados": [
+      "Impede: segunda ficha no fluxo do professor.",
+      "Impede: com repetidas, o corte perde a propria ficha.",
+      "Menor: ficha encerrada so num corte do meio deixa o item na fila.",
+      "Menor: tela guarda o corte pedido, e nao o da ficha."
+    ],
+    "quando": "2026-12-27T21:49:05+00:00"
+  }
+]
