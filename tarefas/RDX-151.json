@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Momento feito em outra escala sai marcado; as series geradas citadas respondem a situacao da escala; testes que falham sem a correcao"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 752,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-27T16:19:38+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "em_testes: PR 752"
+    },
+    {
+      "quando": "2026-12-27T16:19:40+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "em_revisao: revisao aprovada em 0e30de88"
     }
   ]
 }
