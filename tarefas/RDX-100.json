@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "16 dentes cabem num exame, e abrir um corte nao fica mais lento que hoje, com medicao antes e depois"
@@ -15,8 +15,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 749,
-  "evidencias": [],
-  "proxima_acao": "integrar com o sha revisado quando as 7 verificacoes ficarem verdes",
+  "evidencias": [
+    "PR 749: 16 estruturas de 110 cortes; lista de 400 cortes de 1024 de 4,1 s para 0,7 s, 1760 em 3,1 s (sintetico); 7 verificacoes verdes"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-24T10:43:18+00:00",
@@ -42,6 +44,11 @@
       "quando": "2026-12-27T12:48:54+00:00",
       "quem": "Rodada Radix 2026-12-27 04h",
       "o_que": "em_revisao: revisao aprovada"
+    },
+    {
+      "quando": "2026-12-27T12:55:51+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "concluida: integrado; falta publicar; sem migracao"
     }
   ]
 }
