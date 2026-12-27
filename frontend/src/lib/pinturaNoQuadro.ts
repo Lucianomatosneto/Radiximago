@@ -5,7 +5,7 @@
  */
 import { useCallback, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import type { Ferramenta } from '../components/segmentacao/PintorSegmentacao'
-import type { Segmentacao, TipoEstrutura } from './segmentacoes'
+import type { Escudo, Segmentacao, TipoEstrutura } from './segmentacoes'
 import type { PinturaGuardada } from './pinturaPendente'
 import type { Encaixe, Plano2d } from './estacao/cena'
 
@@ -40,6 +40,13 @@ export interface ValoresComuns {
   estrutura: EstruturaEscolhida | null
   /** RDX-042: as sementes crescem no volume inteiro, e nao so no corte */
   em3d: boolean
+  /** RDX-157: a linha escudo de cada estrutura do exame */
+  escudos: Escudo[]
+  desenhandoEscudo: boolean
+  /** esta indo para o servidor: ninguem pinta */
+  gravandoEscudo: boolean
+  /** `fora`: ha pintura fora da linha; a tela pergunta se apaga */
+  recadoEscudo: { chave: string; texto: string; fora?: { cortes: number; pixels: number } } | null
   /** a ultima estrutura que perdeu um corte: a secao dela e pedida de novo */
   apagada: { chave: string } | null
 }

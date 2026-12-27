@@ -9,6 +9,7 @@ import {
   alterarSegmentacao,
   apagarSegmentacao,
   criarSegmentacao,
+  listarEscudos,
   listarSegmentacoes,
   alterarSegmentacaoPessoal,
   aplicarFaixaNaEstrutura,
@@ -26,7 +27,7 @@ import {
   type TipoEstrutura,
 } from '../../lib/segmentacoes'
 import {
-  avisarLoteGravado, conferirExameDeNovo, conferirPendentes, temPinturaACaminho, contadorDeCriadas, criacaoFalhando, criarComTraco, desenhoRecusado, esquecerRecusado, contadorDeSalvas, criandoEstrutura, criarComAviso, descartarGuardada, descartarPintura, estadoDaPintura, ouvirCriacao, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, pintorAberto, gravadaPorFora, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, ultimaConfirmada, ultimoSalvamento, vaiTentarSozinho,
+  avisarLoteGravado, conferirExameDeNovo, conferirPendentes, temPinturaACaminho, contadorDeCriadas, criacaoFalhando, criarComTraco, desenhoRecusado, esquecerRecusado, contadorDeSalvas, criandoEstrutura, criarComAviso, descartarGuardada, descartarPintura, estadoDaPintura, ouvirCriacao, ouvirMudouNoServidor, guardarPintura, ouvirPintura, pinturaNaFila, pintorAberto, gravadaPorFora, reenviarGuardada, salvarPintura, segurarSaida, tentarDeNovo, trocarGuardada, trocarNaFila, ultimaConfirmada, ultimoSalvamento, vaiTentarSozinho,
   type DonoPintura, type LugarDaPintura, type PinturaGuardada,
 } from '../../lib/pinturaPendente'
 import { obterSessaoAtual } from '../../lib/sessao'
@@ -36,6 +37,8 @@ import Estrutura3d from './Estrutura3d'
 import TrocarNome, { TAMANHO_DO_NOME } from './TrocarNome'
 import VersoesDaPintura from './VersoesDaPintura'
 import EstruturasApagadas from './EstruturasApagadas'
+import PainelDaLinhaEscudo, { ContornoDoEscudo } from './LinhaEscudo'
+import { contadorDeLinhas, linhasMudaram, useLinhaEscudo } from './useLinhaEscudo'
 import { BannerRecadoPlano, BOTAO_APAGADO, useRecadoPlano } from '../RecadoPlano'
 import {
   aplicarRegiao,
@@ -57,6 +60,7 @@ import {
 } from '../../lib/pinturaAlgoritmos'
 import { crescerEmSegundoPlano } from '../../lib/sementesEmSegundoPlano'
 import { codificar, decodificarOuNulo } from '../../lib/mascaraPng'
+import { tirarNovosDeFora } from '../../lib/linhaEscudo'
 import { useMarcaDeEscala } from '../../lib/useMarcaDeEscala'
 import { digitando, devolverSetas, janelaPorCima } from '../../lib/digitando'
 import SecaoPintada, { type Tirados } from './SecaoPintada'
@@ -274,10 +278,12 @@ function PintorSegmentacaoImpl({
   const [apagar, setApagar] = useComum(comum, 'apagar', false)
   function escolher(f: Ferramenta) {
     setFerramenta(f)
+    escudo.setDesenhando(false)
     aoEscolherFerramenta?.()
   }
   function alternarApagar() {
     setApagar((v) => !v)
+    escudo.setDesenhando(false)
     aoEscolherFerramenta?.()
   }
   const [tamanho, setTamanho] = useComum(comum, 'tamanho', 22)
@@ -299,10 +305,11 @@ function PintorSegmentacaoImpl({
   const [recadoInteira, setRecadoInteira] = useState('')
   /** RDX-086: o campo aberto para dar outro nome */
   const [renomeando, setRenomeando] = useComum(comum, 'renomeando', null)
-  const esperaInteira = t(renomeando?.salvando ? 'nome.aguarde' : 'inteira.aguarde')
+  const [gravandoEscudo, setGravandoEscudo] = useComum(comum, 'gravandoEscudo', false)
+  const esperaInteira = t(renomeando?.salvando ? 'nome.aguarde' : gravandoEscudo ? 'escudo.aguarde' : 'inteira.aguarde')
   // acabou: a espera sai do aviso em todos os quadros
   useEffect(() => {
-    if (!mudandoInteira) setAviso((atual) => (atual === t('nome.aguarde') || atual === t('inteira.aguarde') ? '' : atual))
+    if (!mudandoInteira) setAviso((atual) => (['nome.aguarde', 'inteira.aguarde', 'escudo.aguarde'].some((k) => atual === t(k)) ? '' : atual))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mudandoInteira])
   const [verApagadas, setVerApagadas] = useState({ aberta: false, versao: 0 })
@@ -429,6 +436,39 @@ function PintorSegmentacaoImpl({
   const w = tam?.largura ?? 0
   const h = tam?.altura ?? 0
 
+  // ---- LINHA ESCUDO (RDX-157): o limite da estrutura que esta sendo pintada
+  const [linhaNova, setLinhaNova] = useState<Ponto[] | null>(null)
+  const nomeEmUso = corteTc ? (nasceNoTraco ? escolhida?.nome : segs.find((s) => s.id === ativoId)?.nome) ?? null : null
+  const escudo = useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome: nomeEmUso, largura: w, altura: h, comTelaParada })
+  /** a linha muda com a pintura parada: um traco a caminho poderia ser recusado por ela */
+  async function comTelaParada(pedir: () => Promise<void>, reler: boolean): Promise<boolean> {
+    if (conflitos.length > 0 || mudandoInteira || quadro?.sementes3d?.gravando) { setAviso(conflitos.length > 0 ? t('pendente.escolha') : t('escudo.aguarde')); return false }
+    setErro('')
+    setGravandoEscudo(true)
+    setMudandoInteira(true)
+    let certo = false
+    try {
+      await esperarTracos(t('sementes3d.tracoACaminho'))
+      await pedir()
+      certo = true
+    } catch (e) {
+      setErro((e as Error).message)
+    } finally {
+      // na falha tambem: a resposta pode ter se perdido depois de valer
+      if ((reler || !certo) && nomeEmUso) estruturaMudouInteira(nomeEmUso)
+      setMudandoInteira(false)
+      setGravandoEscudo(false)
+    }
+    return certo
+  }
+  /** depois de mudar a mascara, por qualquer ferramenta: tira o que passou da linha e desenha */
+  function mostrar(id: number, caixa?: Caixa): boolean {
+    const [s, m] = [segsRef.current.find((x) => x.id === id), mascaras.current.get(id)]
+    const segurou = !!s && !!m && escudo.segurar(s, m, caixa)
+    desenharAgora.current(id, caixa)
+    return segurou
+  }
+
   // tamanho da imagem na tela (zoom 1): o maior que cabe, sem deformar
   const tela =
     natural && area
@@ -445,6 +485,11 @@ function PintorSegmentacaoImpl({
   /** pontos da tela por ponto da mascara */
   const porPonto = quadro ? (encaixe && w ? Math.hypot(encaixe.x[0], encaixe.x[1]) / w : 1) : tela && w ? (tela.largura * zoom) / w : 1
   const base = tela && area ? { x: (area.largura - tela.largura) / 2, y: (area.altura - tela.altura) / 2 } : { x: 0, y: 0 }
+
+  const escudosAgora = useRef(escudo.escudos)
+  escudosAgora.current = escudo.escudos
+  const segurarAgora = useRef(mostrar)
+  segurarAgora.current = mostrar
 
   // ---------------------------------------------------------------- imagem
   useEffect(() => {
@@ -678,19 +723,45 @@ function PintorSegmentacaoImpl({
       for (;;) {
         const antes = contadorDeSalvas()
         const criadasAntes = contadorDeCriadas()
+        const linhasAntes = contadorDeLinhas()
         const pedidaEm = Date.now()
-        const todas = await apiSeg.listar(curationId)
+        const [todas, linhas] = await Promise.all([
+          apiSeg.listar(curationId),
+          planoTc ? listarEscudos(curationId, pessoal).catch(() => null) : null, // sem ela, o servidor ainda confere
+        ])
         // o que ficou sem confirmacao da ultima vez (RDX-059)
         const { recuperar, conflito } = await conferirPendentes(d, todas, iguais, pedidaEm)
+        // o que ainda nao foi salvo e passa da linha escudo seria recusado sempre: vai sem isso
+        let segurou = false
+        /** so o que esta parado em erro ou guardado: o desenho sem o que passou da linha, ou null */
+        const semOQuePassou = async (s: Segmentacao, mascara: string) => {
+          if (!linhas?.length) return null
+          const [m, antes] = await Promise.all([decodificarOuNulo(mascara, s.largura, s.altura), decodificar(s.mascara, s.largura, s.altura)])
+          if (!m || !escudo.segurarGuardada(s, m, antes, s.largura, s.altura, linhas)) return null
+          segurou = true
+          return codificar(m, s.largura, s.altura)
+        }
+        for (const [i, g] of recuperar.entries()) {
+          const s = todas.find((x) => x.id === g.id)
+          const nova = s && await semOQuePassou(s, g.mascara)
+          if (nova) recuperar[i] = trocarGuardada(g, nova)
+        }
+        for (const s of planoTc ? todas : []) {
+          const naFila = pinturaNaFila({ ...d, id: s.id })
+          const nova = naFila && await semOQuePassou(s, naFila)
+          if (nova && pinturaNaFila({ ...d, id: s.id }) === naFila) trocarNaFila({ ...d, id: s.id }, nova)
+        }
         const doServidor = new Map(todas.map((s) => [s.id, s.mascara]))
         // tomografia: so as do corte aberto; radiografia: so as sem corte
         const itens = todas.filter((s) => (planoTc ? s.plano === planoTc && s.corte === corteNum : !s.plano))
         const prontas = new Map<number, Mascara>()
+        const noServidor = new Map<number, Mascara>() // o que ja esta fora da linha la continua podendo ficar
+        for (const s of itens) noServidor.set(s.id, await decodificar(s.mascara, w, h))
         for (const s of todas) s.mascara = recuperar.find((r) => r.id === s.id)?.mascara ?? pinturaNaFila({ ...d, id: s.id }) ?? s.mascara
         for (const s of itens) prontas.set(s.id, await decodificar(s.mascara, w, h))
         if (cancelado) return
         // um traco foi confirmado, ou uma estrutura criada, enquanto a lista vinha: ela pode ser de antes disso
-        if (contadorDeSalvas() !== antes || contadorDeCriadas() !== criadasAntes) continue
+        if (contadorDeSalvas() !== antes || contadorDeCriadas() !== criadasAntes || contadorDeLinhas() !== linhasAntes) continue
         dono.current = d
         contadorNaCarga.current = antes
         doServidor.forEach((mascara, id) => confirmadas.current.set(id, mascara))
@@ -702,7 +773,8 @@ function PintorSegmentacaoImpl({
         concluirPontos()
         largarSementes()
         setSementes([])
-        prontas.forEach((m, id) => mascaras.current.set(id, m))
+        prontas.forEach((m, id) => { mascaras.current.set(id, m); escudo.mandadas.current.set(id, noServidor.get(id) ?? new Uint8Array(m)) })
+        if (linhas) escudo.setEscudos(linhas)
         if (planoTc) setTodasTc(todas.filter((s) => !!s.plano))
         setConhecido(true)
         setSegs(itens)
@@ -726,6 +798,7 @@ function PintorSegmentacaoImpl({
         })
         setConflitos(conflito.map((g) => ({ ...g, nome: todas.find((s) => s.id === g.id)?.nome ?? '' })))
         if (recuperar.length > 0) setAviso(t('pendente.recuperada', { n: recuperar.length }))
+        if (segurou) setAviso(t('escudo.segurou'))
         recuperar.forEach((g) => void reenviar(g))
         travado.current = false
         void tentarDeNovo() // o que tinha falhado nesta pagina
@@ -782,6 +855,7 @@ function PintorSegmentacaoImpl({
     }
     if (!vazia || chaveDaEstrutura(vazia.nome) !== chave) {
       mascaras.current.set(POR_CRIAR, new Uint8Array(w * h))
+      escudo.mandadas.current.delete(POR_CRIAR)
       nasceu.current = null
       folhasCor.current.delete(POR_CRIAR)
       desfazer.current.delete(POR_CRIAR)
@@ -795,7 +869,8 @@ function PintorSegmentacaoImpl({
         if (restaurando.current !== recusado) return // escolheu outra, ou o corte fechou
         restaurando.current = null
         mascaras.current.set(POR_CRIAR, m)
-        desenharAgora.current(POR_CRIAR)
+        // recusado por uma linha escudo que a tela nao conhecia: tenta de novo sem o que passou dela
+        if (segurarAgora.current(POR_CRIAR)) { setAviso(t('escudo.segurou')); salvar(POR_CRIAR) }
       })
     }
     setAtivoId(POR_CRIAR)
@@ -840,6 +915,7 @@ function PintorSegmentacaoImpl({
       }
       if (porPontos.current?.id === POR_CRIAR) porPontos.current.id = nova.id
       if (varinha.current?.id === POR_CRIAR) varinha.current.id = nova.id
+      escudo.mandadas.current.set(nova.id, escudo.mandadas.current.get(POR_CRIAR) ?? new Uint8Array(w * h))
       nasceu.current = nova.id
       trocouDeNumero.current = true
       confirmadas.current.set(nova.id, nova.mascara)
@@ -848,8 +924,9 @@ function PintorSegmentacaoImpl({
       setSegs((lista) => [...lista.filter((s) => s.id !== nova.id && s.id !== POR_CRIAR), nova])
       setAtivoId(nova.id)
       if (pintouDurante.current) salvar(nova.id)
-    } catch {
+    } catch (e) {
       // recusada: o traco continua na tela, e o aviso geral mostra o motivo (pinturaPendente)
+      void talvezPelaLinha(e)
     } finally {
       criadaPorMim.current = false
     }
@@ -858,6 +935,14 @@ function PintorSegmentacaoImpl({
   // ---------------------------------------------------------------- salvar
   const pngDaMascara = (m: Mascara) => codificar(m, w, h)
 
+  /** recusado: pode ser por uma linha escudo que esta tela nao conhece (outra aba). So nesse caso o
+   *  exame e relido, com ela: reler apaga o historico do desfazer */
+  async function talvezPelaLinha(e: unknown) {
+    if (!corteTc || (e as { status?: number }).status !== 422) return
+    const linhas = await listarEscudos(curationId, pessoal).catch(() => null)
+    const resumo = (lista: typeof escudo.escudos) => JSON.stringify(lista.map((l) => [l.nome, l.ligada, l.corte_inicial, l.corte_final, l.pontos]).sort())
+    if (linhas && resumo(linhas) !== resumo(escudosAgora.current)) conferirExameDeNovo()
+  }
   async function acompanhar(id: number, envio: Promise<Segmentacao>) {
     try {
       const { pixels } = await envio
@@ -867,13 +952,17 @@ function PintorSegmentacaoImpl({
       if ((e as { status?: number }).status === 409) return
       erroDoEnvio.current = { id, mensagem: (e as Error).message, depoisDe: contadorDeSalvas() }
       setErro((e as Error).message)
+      void talvezPelaLinha(e)
     }
   }
 
   function salvar(id: number) {
     id = numeroDe(id)
     const m = mascaras.current.get(id)
-    if (m) anotarNaSecao(id, m)
+    if (m) {
+      anotarNaSecao(id, m)
+      if (corteTc) escudo.mandadas.current.set(id, new Uint8Array(m))
+    }
     if (id === POR_CRIAR) { void criarDoTraco(); return }
     if (!m) return
     const estrutura = { ...dono.current, id }
@@ -974,7 +1063,7 @@ function PintorSegmentacaoImpl({
     destino.current.set(id, [...(destino.current.get(id) ?? []), new Uint8Array(m)])
     mascaras.current.set(id, anterior)
     varinha.current = null
-    desenhar(id)
+    if (mostrar(id)) setAviso(t('escudo.segurou'))
     salvar(id)
   }
 
@@ -988,9 +1077,9 @@ function PintorSegmentacaoImpl({
     varinha.current = null
     concluirPontos()
     mascaras.current.set(id, versao)
-    desenhar(id)
+    const segurou = mostrar(id)
     salvar(id)
-    setAviso(t('versoes.voltou'))
+    setAviso(t(segurou ? 'escudo.segurou' : 'versoes.voltou'))
   }
 
   // "Voltar" (Ctrl+Z e botão de desfazer): 22/12/2026. Na ferramenta PONTOS cada
@@ -1027,6 +1116,15 @@ function PintorSegmentacaoImpl({
   function prenderCorte() {
     if (quadro) quadro.ocupado.current = true
   }
+  function comecarLinha(ev: React.PointerEvent<HTMLDivElement>) {
+    const p = naMascara(ev.clientX, ev.clientY)
+    if (!p) return
+    if (planoTc !== 'axial') { setAviso(t('escudo.vaAoAxial')); return }
+    setAviso('')
+    ev.currentTarget.setPointerCapture(ev.pointerId)
+    prenderCorte()
+    setLinhaNova([{ x: p.x, y: p.y }])
+  }
   function aoPressionar(ev: React.PointerEvent<HTMLDivElement>) {
     if (quadro) {
       if (ev.button !== 0) return // direito, meio e roda sao da Estacao
@@ -1035,6 +1133,7 @@ function PintorSegmentacaoImpl({
         arrasto.current = { x: ev.clientX, y: ev.clientY, desloc }
         return
       }
+      if (escudo.desenhando && !medindo) { comecarLinha(ev); return }
       if (no3d && corteTc && ferramenta === 'sementes' && !medindo && escolhida) {
         // o ponto e do volume: nao precisa esperar a pintura deste corte carregar
         const p = naMascara(ev.clientX, ev.clientY)
@@ -1050,12 +1149,14 @@ function PintorSegmentacaoImpl({
       arrasto.current = { x: ev.clientX, y: ev.clientY, desloc }
       return
     }
+    if (escudo.desenhando && !medindo && ev.button === 0) { comecarLinha(ev); return }
     if (medindo) return // o clique esquerdo e da medida (sobreposicao)
     if (ev.button !== 0 || !cinza.current || !podePintar(ativoId)) return
     const p = naMascara(ev.clientX, ev.clientY)
     const m = mascaras.current.get(ativoId)
     if (!p || !m) return
-    setAviso('')
+    const naoPode = !apagar && ferramenta !== 'pontos' && nomeEmUso !== null ? escudo.porQueNao(nomeEmUso, p.x, p.y) : null
+    setAviso(naoPode ?? '')
     const valor: 0 | 1 = apagar ? 0 : 1
     if (ferramenta === 'pontos') {
       // perto de um ponto (10 px na tela): arrasta; senao, cria um ponto novo
@@ -1083,7 +1184,8 @@ function PintorSegmentacaoImpl({
         return
       }
       guardarHistorico(ativoId)
-      desenhar(ativoId, aplicarRegiao(m, regiao, w, valor))
+      aplicarRegiao(m, regiao, w, valor)
+      if (mostrar(ativoId) && !naoPode) setAviso(t('escudo.segurou'))
       varinha.current = { id: ativoId, ponto: p, base: antes, valor }
       salvar(ativoId)
       return
@@ -1108,7 +1210,7 @@ function PintorSegmentacaoImpl({
     if (!m) return
     const raio = Math.max(0.5, (tamanho / 2) * escala)
     const limiar = ferramenta === 'inteligente' ? { cinza: cinza.current, ref, tolerancia } : undefined
-    desenhar(ativoId, tracar(m, w, h, de, ate, raio, apagar ? 0 : 1, limiar))
+    mostrar(ativoId, tracar(m, w, h, de, ate, raio, apagar ? 0 : 1, limiar))
   }
 
   function aoMover(ev: React.PointerEvent<HTMLDivElement>) {
@@ -1126,6 +1228,11 @@ function PintorSegmentacaoImpl({
     }
     const p = naMascara(ev.clientX, ev.clientY)
     if (!p) return
+    if (linhaNova) {
+      const ultimo = linhaNova[linhaNova.length - 1]
+      if (Math.hypot(p.x - ultimo.x, p.y - ultimo.y) >= 0.5) setLinhaNova([...linhaNova, { x: p.x, y: p.y }])
+      return
+    }
     if (pontoArrastado.current !== null) {
       const k = pontoArrastado.current
       setPontos((lista) => lista.map((q, i) => (i === k ? { x: p.x, y: p.y } : q)))
@@ -1141,8 +1248,9 @@ function PintorSegmentacaoImpl({
     traco.current.ultimo = p
   }
 
-  function aoSoltar() {
-    soltarTraco()
+  /** `cancelou`: o aparelho interrompeu o toque; a linha pela metade nao vale */
+  function aoSoltar(cancelou = false) {
+    soltarTraco(cancelou)
     if (quadro) quadro.ocupado.current = false
     soltarSaida.current?.()
     soltarSaida.current = null
@@ -1151,9 +1259,14 @@ function PintorSegmentacaoImpl({
       recarregar()
     }
   }
-  function soltarTraco() {
+  function soltarTraco(cancelou: boolean) {
     if (arrasto.current) {
       arrasto.current = null
+      return
+    }
+    if (linhaNova) {
+      if (!cancelou && escudo.desenhando && !escudo.terminarDesenho(linhaNova)) setAviso(t('escudo.pequena'))
+      setLinhaNova(null)
       return
     }
     if (pontoArrastado.current !== null) {
@@ -1165,7 +1278,8 @@ function PintorSegmentacaoImpl({
     if (laco && ativoId !== null) {
       const m = mascaras.current.get(ativoId)
       if (m && laco.length >= 3) {
-        desenhar(ativoId, aplicarRegiao(m, preencherPoligono(w, h, laco), w, apagar ? 0 : 1))
+        aplicarRegiao(m, preencherPoligono(w, h, laco), w, apagar ? 0 : 1)
+        if (mostrar(ativoId)) setAviso(t('escudo.segurou'))
         salvar(ativoId)
       }
       setLaco(null)
@@ -1189,7 +1303,7 @@ function PintorSegmentacaoImpl({
     const m = new Uint8Array(v.base)
     aplicarRegiao(m, regiao, w, v.valor)
     mascaras.current.set(v.id, m)
-    desenhar(v.id)
+    if (mostrar(v.id)) setAviso(t('escudo.segurou'))
     salvar(v.id) // a fila junta os pedidos: sem espera, nao ha janela para perder o traco
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tolerancia])
@@ -1213,7 +1327,7 @@ function PintorSegmentacaoImpl({
     const novo = new Uint8Array(porPontos.current.base)
     aplicarRegiao(novo, preencherPorPontos(cinza.current, w, h, lista, ajustarDensidade), w, apagar ? 0 : 1)
     mascaras.current.set(ativoId, novo)
-    desenhar(ativoId)
+    if (mostrar(ativoId)) setAviso(t('escudo.segurou'))
     setPreenchido(true)
     salvar(ativoId)
   }
@@ -1256,7 +1370,7 @@ function PintorSegmentacaoImpl({
     const novo = new Uint8Array(m)
     for (let i = 0; i < novo.length; i++) if (crescida[i]) novo[i] = 1
     mascaras.current.set(id, novo)
-    desenharAgora.current(id) // o modo contorno pode ter mudado durante a conta
+    if (segurarAgora.current(id)) setAviso(t('escudo.segurou')) // o modo contorno e a linha escudo podem ter mudado durante a conta
     salvar(id)
     setSementes([])
   }
@@ -1312,6 +1426,7 @@ function PintorSegmentacaoImpl({
     const soltar = segurarSaida()
     let feitos = 0
     let acabou = false
+    let tudoFora = false
     try {
       for (const sentido of [-1, 1]) {
         let base: { mascara: Mascara; cinza: Uint8Array } = aqui
@@ -1329,7 +1444,9 @@ function PintorSegmentacaoImpl({
             continue
           }
           const levada = levarAoVizinho(base.cinza, base.mascara, cinzaV, w, h)
-          if (!levada) { acabou = true; break }
+          const tubo = escudo.tuboDe(ativo.nome, cv)
+          if (levada && tubo && tirarNovosDeFora(levada, tubo, undefined) && contar(levada) === 0) tudoFora = true
+          if (!levada || contar(levada) === 0) { acabou = true; break }
           const nova = await apiSeg.criar(curationId, {
             nome: ativo.nome,
             dente: ativo.dente ?? null,
@@ -1347,7 +1464,7 @@ function PintorSegmentacaoImpl({
         setVersaoReslice((v) => v + 1)
         setAviso(t(acabou ? 'propagar.feitoAteOFim' : 'propagar.feito', { n: feitos }))
       } else {
-        setAviso(t(acabou ? 'propagar.acabou' : 'propagar.nada'))
+        setAviso(t(tudoFora ? 'escudo.propagarFora' : acabou ? 'propagar.acabou' : 'propagar.nada'))
       }
     } catch (e) {
       if (feitos > 0) setVersaoReslice((v) => v + 1)
@@ -1379,7 +1496,7 @@ function PintorSegmentacaoImpl({
     guardarHistorico(ativoId)
     varinha.current = null
     mascaras.current.set(ativoId, tipo === 'buracos' ? preencherBuracos(m, w, h) : suavizar(m, w, h))
-    desenhar(ativoId)
+    if (mostrar(ativoId)) setAviso(t('escudo.segurou'))
     salvar(ativoId)
   }
 
@@ -1425,6 +1542,13 @@ function PintorSegmentacaoImpl({
       if (!quadro && !dentro.current && (ev.key === ' ' || !(pessoal || ((ev.ctrlKey || ev.metaKey) && /^[zy]$/i.test(ev.key))))) return
       const tecla = ev.key.toLowerCase()
       const ctrl = ev.ctrlKey || ev.metaKey
+      if (escudo.desenhando && ev.key === 'Escape') { // tambem com o botao apertado
+        ev.preventDefault()
+        ev.stopPropagation()
+        setLinhaNova(null)
+        escudo.setDesenhando(false)
+        return
+      }
       if (quadro?.ocupado.current) { // no meio do traco nada muda: nem corte, nem ferramenta
         ev.preventDefault()
         ev.stopPropagation()
@@ -1654,6 +1778,8 @@ function PintorSegmentacaoImpl({
         setEscolhida((atual) => atual && trocar(atual))
         setTodasTc((lista) => lista.map(trocar))
         setSegs((lista) => lista.map((s) => (s.plano ? trocar(s) : s)))
+        linhasMudaram()
+        escudo.setEscudos((lista) => lista.map(trocar))
         if (quadro) setOcultas((o) => o.map((x) => (x === qual ? chaveDaEstrutura(novo) : x)))
       }
       setRenomeando(null)
@@ -1838,6 +1964,9 @@ function PintorSegmentacaoImpl({
               />
             ))}
             {corteTc && quadro?.sementes3d?.camada({ plano: corteTc.plano, corte: corteTc.corte, largura: w, altura: h, porPonto, comPontos: em3d && ferramenta === 'sementes' })}
+            {corteTc && (linhaNova || escudo.escudo) && (
+              <ContornoDoEscudo escudo={escudo.escudo} desenho={linhaNova} plano={corteTc.plano} corte={corteTc.corte} largura={w} altura={h} porPonto={porPonto} />
+            )}
             {ferramenta === 'pontos' && pontos.length > 0 && tela && (
               <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
                 {pontos.length >= 3 && (
@@ -1900,12 +2029,12 @@ function PintorSegmentacaoImpl({
             data-pintura={planoTc ?? ''}
             className="absolute inset-0 touch-none"
             style={{
-              cursor: medindo && quadro ? undefined : arrasto.current ? 'grabbing' : espaco.current || moverRef.current ? 'grab' : !ativo ? 'not-allowed' : usaPincel ? 'none' : 'crosshair',
+              cursor: medindo && quadro ? undefined : arrasto.current ? 'grabbing' : espaco.current || moverRef.current ? 'grab' : escudo.desenhando ? 'crosshair' : !ativo ? 'not-allowed' : usaPincel ? 'none' : 'crosshair',
             }}
             onPointerDown={aoPressionar}
             onPointerMove={aoMover}
-            onPointerUp={aoSoltar}
-            onPointerCancel={aoSoltar}
+            onPointerUp={() => aoSoltar()}
+            onPointerCancel={() => aoSoltar(true)}
             onPointerEnter={() => (dentro.current = true)}
             onPointerLeave={() => {
               dentro.current = false
@@ -1925,7 +2054,7 @@ function PintorSegmentacaoImpl({
           </div>
         )}
         {/* contorno do pincel (tamanho em pixels da tela) */}
-        {ativo && cursor && usaPincel && !medindo && !arrasto.current && (
+        {ativo && cursor && usaPincel && !medindo && !escudo.desenhando && !arrasto.current && (
           <div
             className="pointer-events-none absolute rounded-full"
             style={{
@@ -2201,6 +2330,19 @@ function PintorSegmentacaoImpl({
           </div>
         </section>
 
+        {planoTc && nomeEmUso !== null && tam && (
+          <PainelDaLinhaEscudo
+            key={chaveDaEstrutura(nomeEmUso)}
+            linha={escudo}
+            nome={nomeEmUso}
+            corteAxial={planoTc === 'axial' ? corteNum ?? null : null}
+            parado={mudandoInteira || carregando || crescendo || propagando || !!quadro?.sementes3d?.gravando}
+            semPintura={escudo.escudos.filter((e) => chaveDaEstrutura(e.nome) !== chaveDaEstrutura(nomeEmUso) && !gruposTc.some((g) => g.chave === chaveDaEstrutura(e.nome)))}
+            aoDesenhar={() => { const ligar = !escudo.desenhando; aoEscolherFerramenta?.(); escudo.setDesenhando(ligar) }}
+            aoContornar={() => escudo.emVoltaDaPintura(ativo ? mascaras.current.get(ativo.id) : undefined)}
+          />
+        )}
+
         <section className="space-y-1.5">
           <h3 className="font-semibold text-ink">{t('visualizacao')}</h3>
           <div className="flex gap-1.5">
@@ -2334,6 +2476,7 @@ function PintorSegmentacaoImpl({
                     {inteira === g.chave && (
                       <div role="group" aria-label={t('inteira.apagar', { nome: g.nome })} className="w-full space-y-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-2 py-1.5 text-ink">
                         <p>{t('inteira.pergunta', { nome: g.nome, total: g.cortes })}</p>
+                        {g.cortes === 0 && escudo.escudos.some((e) => chaveDaEstrutura(e.nome) === g.chave) && <p>{t('escudo.saiJunto')}</p>}
                         <div className="flex gap-2">
                           <button type="button" onClick={() => void apagarInteira(g)} disabled={mudandoInteira} className="rounded bg-red-600 px-2 py-0.5 font-semibold text-white disabled:opacity-50">
                             {t('inteira.confirmar', { total: g.cortes })}

@@ -8,6 +8,7 @@
  * confere as duas. Funcoes puras: sem tela, sem rede.
  */
 import type { Mascara } from './pinturaAlgoritmos'
+import type { Regiao3d, Tamanho3d } from './sementes3d'
 
 export type PlanoDoCorte = 'axial' | 'sagital' | 'coronal'
 /** x e y em fracao (0 a 1) da imagem axial */
@@ -73,4 +74,99 @@ export function tuboNoCorte(t: Tubo, plano: PlanoDoCorte, corte: number, largura
     if (z >= t.corte_inicial && z <= t.corte_final) m.set(fila, j * largura)
   }
   return m
+}
+
+/** Os pedacos do corte em que da para pintar, para desenhar o limite: [x, y, largura, altura],
+ *  em pontos da imagem. No axial o limite e a propria linha. */
+export function faixasNoCorte(t: Tubo, plano: 'sagital' | 'coronal', corte: number, largura: number, altura: number): [number, number, number, number][] {
+  const porCorte = altura / t.cortes
+  const fila = plano === 'sagital'
+    ? dentroDoContorno(t.pontos, [(corte + 0.5) / t.colunas], meios(largura))
+    : dentroDoContorno(t.pontos, meios(largura), [(corte + 0.5) / t.linhas])
+  const faixas: [number, number, number, number][] = []
+  for (let x = 0; x < largura; x++) {
+    if (!fila[x]) continue
+    const de = x
+    while (x < largura && fila[x]) x++
+    faixas.push([de, (t.cortes - 1 - t.corte_final) * porCorte, x - de, (t.corte_final - t.corte_inicial + 1) * porCorte])
+  }
+  return faixas
+}
+
+const MAX_PONTOS = 200
+const PASSO_MINIMO = 0.002
+const LADO_MINIMO = 0.01
+const naImagem = (v: number) => Math.min(1, Math.max(0, Math.round(v * 1e6) / 1e6))
+
+/** O desenho feito a mao, pronto para guardar. null = nao fecha area nenhuma. */
+export function linhaDoDesenho(desenho: PontoDaLinha[]): PontoDaLinha[] | null {
+  const pontos: PontoDaLinha[] = []
+  for (const [x, y] of desenho) {
+    const [p, ultimo] = [[naImagem(x), naImagem(y)] as PontoDaLinha, pontos.at(-1)]
+    if (!ultimo || Math.hypot(p[0] - ultimo[0], p[1] - ultimo[1]) >= PASSO_MINIMO) pontos.push(p)
+  }
+  const lado = (eixo: 0 | 1) => Math.max(...pontos.map((p) => p[eixo])) - Math.min(...pontos.map((p) => p[eixo]))
+  if (pontos.length < 3 || lado(0) < LADO_MINIMO || lado(1) < LADO_MINIMO) return null
+  const passo = Math.max(1, pontos.length / MAX_PONTOS)
+  return Array.from({ length: Math.ceil(pontos.length / passo) }, (_, i) => pontos[Math.floor(i * passo)])
+}
+
+/** Uma linha em volta do que ja esta pintado neste corte axial, com `folga` (em pontos da
+ *  imagem) de sobra: serve a quem nao desenha com o mouse. null = nada pintado. */
+export function linhaEmVolta(m: Mascara, largura: number, altura: number, folga: number): PontoDaLinha[] | null {
+  const cantos: PontoDaLinha[] = []
+  for (let y = 0; y < altura; y++) {
+    const fila = m.subarray(y * largura, (y + 1) * largura)
+    const de = fila.indexOf(1)
+    if (de < 0) continue
+    const ate = fila.lastIndexOf(1) + 1
+    cantos.push([de, y], [de, y + 1], [ate, y], [ate, y + 1])
+  }
+  if (cantos.length === 0) return null
+  cantos.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  const metade = (lista: PontoDaLinha[]) => {
+    const r: PontoDaLinha[] = []
+    for (const p of lista) {
+      for (let [a, b] = [r.at(-2), r.at(-1)]; a && b && (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) <= 0; [a, b] = [r.at(-2), r.at(-1)]) r.pop()
+      r.push(p)
+    }
+    return r.slice(0, -1)
+  }
+  const volta = [...metade(cantos), ...metade([...cantos].reverse())]
+  const meio = [0, 1].map((eixo) => volta.reduce((s, p) => s + p[eixo], 0) / volta.length)
+  const pontos = volta.map(([x, y]): PontoDaLinha => {
+    const longe = Math.hypot(x - meio[0], y - meio[1])
+    const mais = (longe + folga) / longe
+    return [naImagem((meio[0] + (x - meio[0]) * mais) / largura), naImagem((meio[1] + (y - meio[1]) * mais) / altura)]
+  })
+  const passo = Math.max(1, pontos.length / MAX_PONTOS)
+  return Array.from({ length: Math.ceil(pontos.length / passo) }, (_, i) => pontos[Math.floor(i * passo)])
+}
+
+/** Tira da mascara o que esta fora e nao estava em `antes`. Devolve se tirou algo. */
+export function tirarNovosDeFora(m: Mascara, tubo: Mascara, antes: Mascara | undefined, caixa?: { x0: number; y0: number; x1: number; y1: number }, largura = 0): boolean {
+  let tirou = false
+  const conferir = (i: number) => { if (m[i] && !tubo[i] && !antes?.[i]) { m[i] = 0; tirou = true } }
+  if (!caixa) for (let i = 0; i < m.length; i++) conferir(i)
+  else for (let y = Math.max(0, caixa.y0); y <= caixa.y1; y++) for (let x = Math.max(0, caixa.x0); x <= Math.min(largura - 1, caixa.x1); x++) conferir(y * largura + x)
+  return tirou
+}
+
+/** Tira da semente em 3D o que passou da linha; devolve quantos voxels sairam. */
+export function segurarRegiao(r: Regiao3d, t: Tubo, exame: Tamanho3d): number {
+  const { caixa: c, mascara } = r
+  const contorno = tuboNoCorte(t, 'axial', t.corte_inicial, exame.colunas, exame.linhas)
+  let tirados = 0
+  for (let i = 0; i < mascara.length; i++) {
+    if (!mascara[i]) continue
+    const corte = c.corte + Math.floor(i / (c.colunas * c.linhas))
+    const linha = c.linha + (Math.floor(i / c.colunas) % c.linhas)
+    if (corte >= t.corte_inicial && corte <= t.corte_final && contorno[linha * exame.colunas + c.coluna + (i % c.colunas)]) continue
+    mascara[i] = 0
+    tirados++
+  }
+  r.voxels -= tirados
+  // o que passou dos lados ficou de fora: os avisos de vazamento ja nao valem
+  if (tirados > 0 && r.aviso !== 'cortada') r.aviso = null
+  return tirados
 }

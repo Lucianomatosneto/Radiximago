@@ -1,0 +1,140 @@
+/**
+ * LINHA ESCUDO nas telas (RDX-157): a linha fechada que a pessoa desenha no axial em volta
+ * da estrutura, e que nenhuma ferramenta de pintura ultrapassa. A conta esta em
+ * lib/linhaEscudo.ts; o servidor confere tudo de novo. Aqui: a linha da estrutura
+ * escolhida, o que ela deixa pintar em cada corte e os pedidos ao servidor.
+ */
+import { useRef } from 'react'
+import { useTranslations } from 'next-intl'
+import { linhaDoDesenho, linhaEmVolta, tirarNovosDeFora, tuboNoCorte, type PlanoDoCorte, type PontoDaLinha } from '../../lib/linhaEscudo'
+import { useComum, type Comum } from '../../lib/pinturaNoQuadro'
+import { contar, type Caixa, type Mascara } from '../../lib/pinturaAlgoritmos'
+import { chaveDaEstrutura } from '../../lib/segmentacao3d'
+import { apagarEscudo, apagarForaDoEscudo, contarForaDoEscudo, gravarEscudo, type Escudo } from '../../lib/segmentacoes'
+
+/** muda a cada linha gravada, apagada ou renomeada nesta pagina: uma lista pedida antes disso esta velha */
+let mudancas = 0
+export const contadorDeLinhas = () => mudancas
+export const linhasMudaram = () => { mudancas += 1 }
+
+export interface PedidoDaLinha { pontos?: PontoDaLinha[]; corte_inicial?: number; corte_final?: number; ligada?: boolean }
+
+export function useLinhaEscudo({ curationId, pessoal, comum, corteTc, nome, largura, altura, comTelaParada }: {
+  curationId: number
+  pessoal: boolean
+  comum: Comum | undefined
+  corteTc: { plano: PlanoDoCorte; corte: number } | undefined
+  /** a estrutura que esta sendo pintada */
+  nome: string | null
+  largura: number
+  altura: number
+  /** espera os tracos a caminho e para a pintura; `reler`: a pintura mudou no servidor. Falhou = false */
+  comTelaParada: (pedir: () => Promise<void>, reler: boolean) => Promise<boolean>
+}) {
+  const t = useTranslations('Segmentacao')
+  const [escudos, setEscudos] = useComum(comum, 'escudos', [])
+  const [desenhando, setDesenhando] = useComum(comum, 'desenhandoEscudo', false)
+  const [recado, setRecado] = useComum(comum, 'recadoEscudo', null)
+  const chave = nome === null ? null : chaveDaEstrutura(nome)
+  const escudoDe = (n: string, lista = escudos) => lista.find((e) => chaveDaEstrutura(e.nome) === chaveDaEstrutura(n))
+  const escudo = nome === null ? undefined : escudoDe(nome)
+
+  const prontos = useRef<{ escudos: Escudo[]; tubos: Map<string, Mascara> }>({ escudos, tubos: new Map() })
+  /** 1 = da para pintar; null = sem limite */
+  function tuboDe(n: string, corte = corteTc?.corte): Mascara | null {
+    const e = escudoDe(n)
+    if (!e?.ligada || !corteTc || corte === undefined || !largura) return null
+    if (prontos.current.escudos !== escudos) prontos.current = { escudos, tubos: new Map() }
+    const qual = `${chaveDaEstrutura(n)}|${corteTc.plano}|${corte}|${largura}|${altura}`
+    const pronto = prontos.current.tubos.get(qual) ?? tuboNoCorte(e, corteTc.plano, corte, largura, altura)
+    prontos.current.tubos.set(qual, pronto)
+    return pronto
+  }
+
+  /** a pintura de cada numero como foi mandada por ultimo: o que ja estava fora continua podendo ficar */
+  const mandadas = useRef(new Map<number, Mascara>())
+  /** tira da mascara o que e novo e esta fora da linha; devolve se tirou algo */
+  function segurar(s: { id: number; nome: string }, m: Mascara, caixa?: Caixa): boolean {
+    const tubo = tuboDe(s.nome)
+    return !!tubo && tirarNovosDeFora(m, tubo, mandadas.current.get(s.id), caixa, largura)
+  }
+
+  /** o mesmo, para uma pintura de qualquer corte que ainda nao foi salva: `antes` = a do servidor.
+   *  Com a lista de linhas que acabou de chegar */
+  function segurarGuardada(s: { nome: string; plano?: PlanoDoCorte | null; corte?: number | null }, m: Mascara, antes: Mascara, l: number, a: number, lista: Escudo[]): boolean {
+    const e = escudoDe(s.nome, lista)
+    if (!e?.ligada || !s.plano || typeof s.corte !== 'number') return false
+    return tirarNovosDeFora(m, tuboNoCorte(e, s.plano, s.corte, l, a), antes)
+  }
+
+  /** null = da para pintar aqui; senao, por que nao da */
+  function porQueNao(n: string, x: number, y: number): string | null {
+    const tubo = tuboDe(n)
+    if (!tubo || x < 0 || y < 0 || x >= largura || y >= altura || tubo[Math.floor(y) * largura + Math.floor(x)]) return null
+    return t(tubo.includes(1) ? 'escudo.pontoFora' : 'escudo.corteFora')
+  }
+
+  function trocar(n: string, novo: Escudo | null) {
+    linhasMudaram()
+    setEscudos((lista) => [...lista.filter((e) => chaveDaEstrutura(e.nome) !== chaveDaEstrutura(n)), ...(novo ? [novo] : [])])
+  }
+  const falar = (n: string, texto: string, fora?: { cortes: number; pixels: number }) => setRecado({ chave: chaveDaEstrutura(n), texto, fora })
+
+  async function verFora(n: string, avisarSeNada: boolean) {
+    const fora = await contarForaDoEscudo(curationId, n, pessoal).catch(() => null)
+    if (fora === null) { if (avisarSeNada) falar(n, t('escudo.naoContou')) }
+    else if (fora.cortes > 0) falar(n, '', fora)
+    else if (avisarSeNada) falar(n, t('escudo.nadaFora'))
+  }
+
+  async function gravar(mudanca: PedidoDaLinha) {
+    if (nome === null) return
+    const pontos = mudanca.pontos ?? escudo?.pontos
+    if (!pontos) return
+    setRecado(null)
+    let ligada = false
+    const certo = await comTelaParada(async () => {
+      const novo = await gravarEscudo(curationId, {
+        nome, pessoal, pontos,
+        corte_inicial: mudanca.corte_inicial ?? escudo?.corte_inicial ?? 0,
+        corte_final: mudanca.corte_final ?? escudo?.corte_final ?? null, // null = ate o ultimo corte
+        ligada: mudanca.pontos ? true : mudanca.ligada ?? escudo?.ligada ?? true,
+      })
+      ligada = novo.ligada
+      trocar(nome, novo)
+    }, false)
+    if (!certo) return
+    falar(nome, t(ligada ? 'escudo.gravada' : 'escudo.desligou'))
+    if (ligada) await verFora(nome, false)
+  }
+
+  return {
+    escudos, setEscudos, escudo, desenhando, setDesenhando, tuboDe, segurar, segurarGuardada, porQueNao, mandadas,
+    recado: recado && recado.chave === chave ? recado : null,
+    esquecerRecado: () => setRecado(null),
+    gravar,
+    verFora: () => (nome === null ? undefined : verFora(nome, true)),
+    /** o desenho feito a mao, em pontos da mascara; false = nao fecha area */
+    terminarDesenho(desenho: { x: number; y: number }[]): boolean {
+      const pontos = linhaDoDesenho(desenho.map((p) => [p.x / largura, p.y / altura]))
+      if (!pontos) return false
+      setDesenhando(false)
+      void gravar({ pontos })
+      return true
+    },
+    emVoltaDaPintura(m: Mascara | undefined) {
+      const pontos = m && contar(m) > 0 ? linhaEmVolta(m, largura, altura, Math.max(3, Math.round(largura * 0.02))) : null
+      if (pontos) void gravar({ pontos })
+      else if (nome !== null) falar(nome, t('escudo.semPintura'))
+    },
+    async apagar(n: string) {
+      if (await comTelaParada(async () => { await apagarEscudo(curationId, n, pessoal); trocar(n, null) }, false)) falar(n, t('escudo.apagada'))
+    },
+    async apagarFora() {
+      if (nome === null) return
+      let feito = { cortes: 0, pixels: 0 }
+      if (await comTelaParada(async () => { feito = await apagarForaDoEscudo(curationId, nome, pessoal) }, true)) falar(nome, t('escudo.limpou', { total: feito.cortes }))
+    },
+  }
+}
+export type LinhaEscudoDaTela = ReturnType<typeof useLinhaEscudo>

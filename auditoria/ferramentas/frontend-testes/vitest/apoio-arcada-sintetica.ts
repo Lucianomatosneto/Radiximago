@@ -109,3 +109,12 @@ export const pontosDoRelatorio = (d: number) => {
     { ...voxel(x, MEIO_Y + 4, 5), dentro: false }, { ...voxel(x + 1.5, MEIO_Y - 3.5, 5), dentro: false },
   ]
 }
+
+/** copia um pedaco do exame */
+export const recortar = <T extends Float32Array | Uint8Array>(de: T, para: T, c: { coluna: number; linha: number; corte: number } & Tamanho3d): T => {
+  let i = 0
+  for (let z = 0; z < c.cortes; z++) for (let y = 0; y < c.linhas; y++) for (let x = 0; x < c.colunas; x++) {
+    para[i++] = de[x + c.coluna + EXAME.colunas * (y + c.linha + EXAME.linhas * (z + c.corte))]
+  }
+  return para
+}
