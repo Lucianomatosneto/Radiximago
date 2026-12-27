@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Em exame nao calibrado, o aviso aparece antes do download, com a opcao de calibrar; teste",
@@ -53,6 +53,11 @@
       "quando": "2026-12-27T16:43:15+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "em_testes: achados corrigidos"
+    },
+    {
+      "quando": "2026-12-27T16:43:18+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "em_revisao: nova revisao pedida"
     }
   ]
 }
