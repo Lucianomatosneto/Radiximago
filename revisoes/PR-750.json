@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 750,
+    "sha": "7dd9d9549e1c5ebeab6d2637dc28bb0f5213dc70",
+    "autor": "Rodada Radix 2026-12-27 04h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Em 1278 x 987 e 1278 x 808, 'Dente 45' aparece inteiro e numa linha so, no motor real; o diff traz so o estilo, o teste dele e o do limite das duas areas.",
+      "arquitetura": "Duas classes trocadas em PintorSegmentacao.tsx, com o flex-wrap que a linha ja tinha; sem componente nem texto novo.",
+      "seguranca": "So estilo e testes; nao muda rota, permissao nem dado.",
+      "desempenho": "Sem consulta nem conta nova; a linha tem 70 pontos de altura no painel de 1278.",
+      "qualidade": "Nomes de 60 letras sem espaco quebram dentro da caixa, com a lista de 160 a 480 pontos.",
+      "testes": "Com o arquivo da base o teste do navegador falha (43 pontos cortados) e com a mudanca passa; o do limite falha com a curadoria em 400.",
+      "regressoes": "Lista forcada a 284 pontos, como na Pintura e na Curadoria, sem corte; 293 testes de tela e tsc passaram."
+    },
+    "achados": [
+      "A lista das estruturas do corte aberto ainda corta o nome.",
+      "Em outros idiomas a lixeira pode cair numa terceira fila.",
+      "README sem linha da RDX-170."
+    ],
+    "quando": "2026-12-27T13:15:48+00:00"
+  }
+]
