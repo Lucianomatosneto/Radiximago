@@ -1,0 +1,26 @@
+[
+  {
+    "pr": 753,
+    "sha": "958bfd7a02d6c698dad299e83fddc1bc7654d364",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Falta 'Calibrar antes' quando o 3D abre pela lista Estruturas pintadas da propria Estacao (reproduzido no motor real).",
+      "arquitetura": "Reaproveita o que existe; ficou de fora EstruturasNo3d.",
+      "seguranca": "Nada muda no servidor, em permissao ou em dados.",
+      "desempenho": "Tamanho vem da superficie ja calculada.",
+      "qualidade": "Tamanho e aviso usam a mesma superficie do STL; chaves iguais nos 4 idiomas.",
+      "testes": "273 de tela, tsc e 7 da bancada passaram; 8 falham com o codigo antigo; nenhum cobria EstruturasNo3d.",
+      "regressoes": "Curadoria e Imagens selecionadas explicam como calibrar; pintura nao salva e tela cheia nao testadas."
+    },
+    "achados": [
+      "Impede: EstruturasNo3d sem aoCalibrar.",
+      "1o Esc perdido no mesmo caminho.",
+      "Voxel provisorio de 1 mm nao se distingue do valor do arquivo.",
+      "Foco nao volta ao botao.",
+      "'STL baixado' continua depois de mudar o 3D."
+    ],
+    "quando": "2026-12-27T16:39:55+00:00"
+  }
+]
