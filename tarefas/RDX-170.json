@@ -1,0 +1,27 @@
+{
+  "id": "RDX-170",
+  "titulo": "Lista de estruturas da nova tela: nomes cortados na primeira letra",
+  "descricao": "Visto na foto da bancada da RDX-100, em 1278 x 987: no painel da direita, cada estrutura mostra so 'E.' no lugar de 'Estrutura 22', porque o lapis, Pintar, 3D e Publicar tomam a linha. Com varias estruturas nao da para saber qual e qual sem abrir uma por uma.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Em 1278 x 808 e 1278 x 987, o nome de um dente aparece inteiro na lista, com teste no motor real"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-27T12:40:24+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
