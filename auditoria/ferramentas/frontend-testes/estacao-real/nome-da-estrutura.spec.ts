@@ -2,10 +2,13 @@
 // O que se pinta depois da troca tem de nascer com o nome novo, em outro plano.
 import { expect, test } from '@playwright/test'
 import { foto, irParaCorte, medir } from './apoio'
-import { abrirEstacao, CORTE_DA_ESFERA, type P2d } from './apoio-pintura'
+import { abrirEstacao, CORTE_DA_ESFERA, LADO, type Guardada, type P2d } from './apoio-pintura'
 import { responder } from './simular'
 
 test.use({ actionTimeout: 60_000, viewport: { width: 1278, height: 987 } })
+
+const VAZIA = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
+const ESTRUTURA = { curation_id: 101, dente: null, cor: '#e69f00', plano: 'axial', corte: 3, mascara: VAZIA, pixels: 10, largura: LADO, altura: LADO, atualizado_em: '2026-12-27T00:00:00Z' }
 
 test('criar com nome livre, trocar o nome e continuar pintando em outro plano', async ({ page }) => {
   const guardadas = await abrirEstacao(page)
@@ -41,4 +44,30 @@ test('criar com nome livre, trocar o nome e continuar pintando em outro plano', 
   await pintar('sagital')
   await expect.poll(() => guardadas.map((s) => `${s.plano} ${s.nome}`)).toEqual(['axial Raiz mesial', 'sagital Raiz mesial'])
   await foto(page, 'rdx-086-depois')
+})
+
+test('RDX-170: na lista, o nome aparece inteiro ao lado dos botões', async ({ page }) => {
+  const guardadas = await abrirEstacao(page)
+  const nomes = ['Dente 45', 'Canal mandibular direito', 'Raiz mesiovestibular do primeiro molar superior esquerdo']
+  for (const nome of nomes) guardadas.push({ ...ESTRUTURA, id: guardadas.length + 1, nome } as Guardada)
+  await page.getByRole('button', { name: 'Segmentar' }).first().click()
+  for (const [width, height] of [[1278, 987], [1278, 808], [1920, 1080]]) {
+    await page.setViewportSize({ width, height })
+    for (const nome of nomes) {
+      const linha = page.getByRole('listitem').filter({ has: page.getByRole('button', { name: `Pintar ${nome}` }) })
+      const texto = linha.getByText(nome, { exact: true })
+      await texto.scrollIntoViewIfNeeded()
+      const sobra = await texto.evaluate((e) => {
+        const li = e.closest('li')!.getBoundingClientRect()
+        const fora = Array.from(e.closest('li')!.querySelectorAll('button')).filter((b) => b.getBoundingClientRect().right > li.right).length
+        return { corte: e.scrollWidth - e.clientWidth, linhas: Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)), fora }
+      })
+      expect(sobra.corte, `${nome} em ${width} x ${height}`).toBeLessThanOrEqual(0)
+      expect(sobra.fora, `${nome}: botões dentro da linha`).toBe(0)
+      if (nome === 'Dente 45') expect(sobra.linhas).toBe(1)
+    }
+  }
+  await page.setViewportSize({ width: 1278, height: 808 })
+  await page.getByText('Dente 45', { exact: true }).scrollIntoViewIfNeeded()
+  await foto(page, 'rdx-170-lista')
 })
