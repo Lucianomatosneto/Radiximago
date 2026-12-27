@@ -1401,7 +1401,7 @@ describe('nos quadros da Estação', () => {
     expect(daTela()).toEqual(['data:image/png;base64,c36']) // na hora: nem a imagem do corte chegou
     await waitFor(() => expect(s.pedidos.slice(antes).filter((p) => p.caminho.includes('plano=axial&corte=36'))).toHaveLength(1)) // e pedida de todo jeito
     await waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull())
-    criar()
+    fireEvent.click(screen.getByRole('button', { name: /^Continuar/ }))
     tracar('axial', [[25, 15], [30, 15]])
     await waitFor(() => expect(s.alteracoes().length).toBeGreaterThan(0))
     await act(async () => { await new Promise((ok) => setTimeout(ok, 50)) })
