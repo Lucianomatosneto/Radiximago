@@ -44,5 +44,26 @@
       "Menor: curador que chama a API num rascunho nao enviado vira curador dele (tarefa propria)."
     ],
     "quando": "2026-12-27T21:54:28+00:00"
+  },
+  {
+    "pr": 759,
+    "sha": "293d3e13dd744954f71dc71a4517972fdfc36bb0",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Atendido para exames novos; com fichas repetidas de antes, guardar um rascunho muda o corte de outra ficha.",
+      "arquitetura": "Dono, ativo e analise tratados igual na abertura, no envio e na lista.",
+      "seguranca": "Corte alheio nao e mais exposto; resta o corte do proprio professor que ja tem outra ficha.",
+      "desempenho": "Lista com 400 cortes em 12 a 14 ms; enviar 400 cortes em cerca de 60 ms.",
+      "qualidade": "Funcoes curtas; o comentario de _mudar_destino nao preve corte com outra ficha.",
+      "testes": "9 falham contra a base; falta guardar com outra ficha em curadoria ou aprovada.",
+      "regressoes": "284 do servidor passam; resta o caso das fichas repetidas."
+    },
+    "achados": [
+      "Impede: _mudar_destino muda tambem o corte do professor que ja tem outra ficha.",
+      "Menor: serie de donos diferentes pode nao aparecer na fila do curador (RDX-184)."
+    ],
+    "quando": "2026-12-27T21:59:03+00:00"
   }
 ]
