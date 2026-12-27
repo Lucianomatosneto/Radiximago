@@ -2890,6 +2890,7 @@
       "manter": "Keep",
       "semSessao": "Could not confirm your access. Check the connection; painting opens by itself when it is back.",
       "escolha": "First choose which version of the painting counts.",
+      "recusada": "The list of structures did not arrive, so painting is paused. Use “Try again”.",
       "falhou": "{n, plural, one {One painting was not saved.} other {# paintings were not saved.}}",
       "tentar": "Try again",
       "usar": "Use the kept painting",
@@ -3136,7 +3137,7 @@
     "carregandoLista": "Loading this exam’s structures…",
     "continuar": "Continue \"{nome}\"",
     "jaExiste": "\"{nome}\" already exists in this exam{total, plural, =0 {, not painted yet} one {, painted in 1 slice} other {, painted in # slices}}. What you paint is added to it.",
-    "naoCarregou": "This exam’s structures did not load. Close painting and open it again before creating one.",
+    "naoCarregou": "This exam’s structures did not load. Use “Try again” before creating one.",
     "apagarCorte": "Delete from this slice only",
     "confirmarApagarCorte": "Delete from slice?",
     "inteira": {

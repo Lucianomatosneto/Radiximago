@@ -24,7 +24,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PintorSegmentacao from '../../../../frontend/src/components/segmentacao/PintorSegmentacao'
 import { growCut, type SementeGrowCut } from '../../../../frontend/src/lib/pinturaAlgoritmos'
-import { esquecerPendentesDaMemoria } from '../../../../frontend/src/lib/pinturaPendente'
+import { conferirExameDeNovo, esquecerPendentesDaMemoria } from '../../../../frontend/src/lib/pinturaPendente'
 import { useSementes3d } from '../../../../frontend/src/components/estacao/useSementes3d'
 import { useComumDaPintura } from '../../../../frontend/src/lib/pinturaNoQuadro'
 import type { Caixa3d, Pedido3d } from '../../../../frontend/src/lib/sementes3d'
@@ -217,6 +217,52 @@ describe('carregar a imagem e as estruturas', () => {
     servidor([], { 'GET /segmentacoes/ficha/1': { status: 500, corpo: { detail: 'Banco indisponível.' } } })
     montarTela(<PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[]} />)
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Banco indisponível.')
+  })
+
+  // RDX-067: ficava parada ate trocar de corte ou reabrir, sem dizer isso
+  it('lista recusada (429) ao recarregar: explica, segura a pintura e "Tentar de novo" libera', async () => {
+    let recusar = false
+    const { s, camada } = await montar([SEG], {
+      'GET /segmentacoes/ficha/1': () => (recusar ? { status: 429, corpo: { detail: 'Muitos pedidos. Aguarde.' } } : { corpo: { itens: [SEG] } }),
+    })
+    recusar = true
+    await act(async () => { conferirExameDeNovo() })
+    const caixa = await screen.findByRole('alert')
+    expect(caixa.textContent).toContain('Muitos pedidos. Aguarde.')
+    const PARADA = 'A lista de estruturas não chegou, e por isso a pintura está parada. Use “Tentar de novo”.'
+    expect(within(caixa).getByText(PARADA)).toBeTruthy()
+    // tentar pintar diz por que nao pinta
+    tecla('w')
+    clicar(camada, 25, 15)
+    expect(contagem()).toBe('Dente 36: 100 pixels pintados')
+    expect(screen.getByRole('status').textContent).toBe(PARADA)
+    // continua recusando: o botao continua la
+    const pedidas = () => s.pedidos.filter((p) => p.caminho === '/segmentacoes/ficha/1').length
+    const antes = pedidas()
+    const tentar = () => fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+    tentar()
+    await waitFor(() => expect(pedidas()).toBe(antes + 1))
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Tentar de novo' }) as HTMLButtonElement).disabled).toBe(false))
+    recusar = false
+    tentar()
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    expect(screen.queryByText(PARADA)).toBeNull()
+    clicar(camada, 25, 15)
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+  })
+
+  it('lista recusada (403) já ao abrir: não diz "Nenhuma", nem deixa criar, até carregar', async () => {
+    let recusar = true
+    servidor([], { 'GET /segmentacoes/ficha/1': () => (recusar ? { status: 403, corpo: { detail: 'Sem permissão.' } } : { corpo: { itens: [SEG] } }) })
+    montarTela(<PintorSegmentacao curationId={1} orthancReferenceId={55} dentesFicha={[]} />)
+    expect((await screen.findByRole('alert')).textContent).toContain('Sem permissão.')
+    expect((screen.getByRole('button', { name: /^\+ Criar/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByText('Nenhuma estrutura ainda.')).toBeNull()
+    expect(screen.getAllByText('As estruturas deste exame não carregaram. Use “Tentar de novo” antes de criar.').length).toBeGreaterThan(0)
+    recusar = false
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+    expect(await screen.findByText('Estruturas pintadas (1)')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('brilho/contraste do fundo (21/12): sliders chamam aoMudarFundo; "Restaurar" desabilitado no normal', async () => {
@@ -2344,6 +2390,22 @@ describe('nos quadros da Estação', () => {
     const continuar = screen.getByRole('button', { name: 'Continuar "Dente"' }) as HTMLButtonElement
     await waitFor(() => expect(continuar.disabled).toBe(false))
     expect(screen.queryByText('Carregando as estruturas deste exame…')).toBeNull()
+  })
+
+  it('lista recusada nos quadros: "Tentar de novo" pede a dos dois, e o 1º traço volta a valer', async () => {
+    let recusar = true
+    const { s } = await montarQuadros([], { 'GET /segmentacoes-pessoais/ficha/1': () => (recusar ? { status: 429, corpo: { detail: 'Muitos pedidos.' } } : { corpo: { itens: [] } }) })
+    expect((await screen.findByRole('alert')).textContent).toContain('Muitos pedidos.')
+    recusar = false
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    criar()
+    tracar('axial', [[25, 15]])
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+    fireEvent.click(screen.getByRole('button', { name: 'usar o sagital' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+    tracar('sagital', [[25, 15]])
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(2))
   })
 
   it('apagar a estrutura inteira: um pedido só, dizendo quantos cortes; e dá para recuperar', async () => {

@@ -2890,6 +2890,7 @@
       "manter": "Conserver",
       "semSessao": "Impossible de confirmer votre accès. Vérifiez la connexion ; la peinture s’ouvrira d’elle-même à son retour.",
       "escolha": "Choisissez d’abord la version de la peinture à garder.",
+      "recusada": "La liste des structures n’est pas arrivée : la peinture est en pause. Utilisez « Réessayer ».",
       "falhou": "{n, plural, one {Une peinture n’a pas été enregistrée.} other {# peintures n’ont pas été enregistrées.}}",
       "tentar": "Réessayer",
       "usar": "Utiliser la peinture conservée",
@@ -3136,7 +3137,7 @@
     "carregandoLista": "Chargement des structures de cet examen…",
     "continuar": "Continuer « {nome} »",
     "jaExiste": "« {nome} » existe déjà dans cet examen{total, plural, =0 {, pas encore peinte} one {, peinte sur 1 coupe} other {, peinte sur # coupes}}. Ce que vous peignez s’y ajoute.",
-    "naoCarregou": "Les structures de cet examen n’ont pas été chargées. Fermez la peinture et rouvrez-la avant d’en créer une.",
+    "naoCarregou": "Les structures de cet examen n’ont pas été chargées. Utilisez « Réessayer » avant d’en créer une.",
     "apagarCorte": "Effacer de cette coupe seulement",
     "confirmarApagarCorte": "Effacer de la coupe ?",
     "inteira": {
