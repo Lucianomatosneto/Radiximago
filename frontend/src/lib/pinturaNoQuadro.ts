@@ -8,6 +8,7 @@ import type { Ferramenta } from '../components/segmentacao/PintorSegmentacao'
 import type { Escudo, Segmentacao, TipoEstrutura } from './segmentacoes'
 import type { PinturaGuardada } from './pinturaPendente'
 import type { Encaixe, Plano2d } from './estacao/cena'
+import { criarSecoesGuardadas, type SecoesGuardadas, type TamanhoDosPlanos } from './secoesDaPintura'
 
 export interface EstruturaEscolhida { nome: string; dente: number | null; cor: string }
 
@@ -58,6 +59,9 @@ export interface Comum {
   mudar: <K extends keyof ValoresComuns>(chave: K, novo: Novo<ValoresComuns[K]>, inicial: ValoresComuns[K]) => void
   /** uma carga do exame por vez: duas ao mesmo tempo reenviariam o mesmo traco guardado */
   emFila: <T>(f: () => Promise<T>) => Promise<T>
+  /** RDX-180: o que ja se sabe do corte que vai abrir */
+  secoes: SecoesGuardadas
+  tamanhos: TamanhoDosPlanos
 }
 
 /** SEMENTE EM 3D (RDX-042): pontos e previa do volume, os mesmos nos tres quadros */
@@ -107,7 +111,8 @@ export function useComumDaPintura(): Comum {
     vez.current = minha.catch(() => undefined)
     return minha
   }, [])
-  return useMemo(() => ({ valores, mudar, emFila }), [valores, mudar, emFila])
+  const [{ secoes, tamanhos }] = useState(() => ({ secoes: criarSecoesGuardadas(), tamanhos: new Map() as TamanhoDosPlanos }))
+  return useMemo(() => ({ valores, mudar, emFila, secoes, tamanhos }), [valores, mudar, emFila, secoes, tamanhos])
 }
 
 /** `useState` que, na Estacao, vale para os tres quadros. */

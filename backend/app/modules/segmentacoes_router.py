@@ -22,6 +22,7 @@ regra das imagens - visualizador_router.py). Toda gravacao fica na
 auditoria (acoes segmentacao_criada / _alterada / _apagada).
 """
 
+import base64
 import logging
 import re
 from datetime import datetime
@@ -29,6 +30,7 @@ from typing import Annotated, Literal, Optional
 
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -72,6 +74,7 @@ from app.modules.segmentacao3d import (
 from app.modules.users import User, perfil_texto
 
 _log = logging.getLogger(__name__)
+MAX_VIZINHOS = 8  # cortes de cada lado que a secao pode trazer de uma vez (RDX-180)
 router = APIRouter(prefix="/segmentacoes", tags=["Segmentacao (pintura de estruturas)"])
 
 COR_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -613,6 +616,7 @@ def estrutura_reslice(
     corte: Annotated[int, Query(ge=0, le=100000)],
     interpolar: bool = True,
     pessoal: bool = False,
+    vizinhos: Annotated[int, Query(ge=0, le=MAX_VIZINHOS)] = 0,
     usuario: User = Depends(obter_usuario_atual),
     db: Session = Depends(get_db),
 ):
@@ -620,7 +624,9 @@ def estrutura_reslice(
     `nome` no (plano, corte), como PNG RGBA (cor da estrutura, transparente fora),
     para sobrepor na vista daquele plano. É o que faz a pintura "aparecer nos
     outros planos". Só leitura; a tomografia não muda. Recurso do plano
-    Workstation (volumetria). Quem vê: quem vê a pintura (_pode_ver)."""
+    Workstation (volumetria). Quem vê: quem vê a pintura (_pode_ver).
+    `vizinhos` (RDX-180): em vez do PNG, um JSON com esse corte e tantos de cada lado, para a
+    pintura já estar na tela quando a pessoa passa o corte. A conta do volume é uma só."""
     exigir_plano_minimo(usuario, PLANO_WORKSTATION, "volumetria")
     if plano not in _PLANOS_RESLICE:
         raise HTTPException(status_code=422, detail="Plano inválido (use axial, sagital ou coronal).")
@@ -630,7 +636,8 @@ def estrutura_reslice(
     alvo = nome.strip().lower()
     linhas = _linhas_pintura(db, ficha, alvo, usuario, pessoal)
     cor = linhas[-1].cor if linhas else None
-    tocam = cortes_que_tocam([(s.plano or "", int(s.corte or 0)) for s in linhas], plano, corte)
+    primeiro, ultimo = max(0, corte - vizinhos), corte + vizinhos
+    tocam = cortes_que_tocam([(s.plano or "", int(s.corte or 0)) for s in linhas], plano, primeiro, ultimo)
     linhas = [s for s, toca in zip(linhas, tocam, strict=True) if toca]
     # OPÇÃO A: o reslice AO VIVO mostra a pintura como está (o limiar refina só o
     # volume/3D, não o rabisco na tela). Por isso aqui NÃO aplicamos o filtro HU.
@@ -645,6 +652,13 @@ def estrutura_reslice(
     except ValueError as erro:
         raise HTTPException(status_code=422, detail=f"Corte incompatível com esta tomografia: {erro}") from erro
     # opaca: a transparencia e da tela, junto com o desenho do corte (RDX-174)
+    if vizinhos:
+        total = {"axial": grade.cortes, "sagital": grade.colunas, "coronal": grade.linhas}[plano]
+        cortes = [
+            {"corte": c, "png": base64.b64encode(mascara_para_png_colorida(reslice(vol, plano, c), cor)).decode("ascii")}
+            for c in range(primeiro, min(ultimo, total - 1) + 1)
+        ]
+        return JSONResponse({"plano": plano, "cortes": cortes}, headers={"Cache-Control": "no-store"})
     png = mascara_para_png_colorida(secao, cor)
     # sem cache do navegador: a secção muda a cada pincelada
     return Response(

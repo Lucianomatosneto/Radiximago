@@ -165,14 +165,17 @@ def montar_volume(fatias: list[FatiaPintada], grade: GradeVolume, interpolar: bo
     return vol
 
 
-def cortes_que_tocam(cortes: list[tuple[str, int]], plano: str, corte: int) -> list[bool]:
+def cortes_que_tocam(cortes: list[tuple[str, int]], plano: str, corte: int, ate: int | None = None) -> list[bool]:
     """Quais cortes pintados (plano, indice) mudam a secao em (plano, corte); so esses precisam
     ser lidos. No axial: os sagitais e coronais, que cruzam a secao, e o proprio corte; sem ele,
-    os dois axiais vizinhos, porque o vao entre eles e preenchido. Nos outros planos, todos."""
+    os dois axiais vizinhos, porque o vao entre eles e preenchido. Nos outros planos, todos.
+    `ate`: as secoes de `corte` ate esse, inclusive (RDX-180)."""
     if plano != "axial":
         return [True] * len(cortes)
     zs = {i for p, i in cortes if p == "axial"}
-    perto = {corte} & zs or {max((z for z in zs if z < corte), default=None), min((z for z in zs if z > corte), default=None)}
+    perto: set[int | None] = set()
+    for c in range(corte, (corte if ate is None else ate) + 1):
+        perto |= {c} & zs or {max((z for z in zs if z < c), default=None), min((z for z in zs if z > c), default=None)}
     return [p != "axial" or i in perto for p, i in cortes]
 
 
