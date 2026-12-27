@@ -1,0 +1,25 @@
+[
+  {
+    "pr": 751,
+    "sha": "250d444611126c509bfed06cf28cefcade739d8b",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Com a lista recusada (403, 429) a tela mostra o motivo, explica que a pintura esta parada e oferece Tentar de novo, que refaz a carga e libera a pintura. Achados 1, 2 e 3 da revisao anterior corrigidos.",
+      "arquitetura": "Mudanca pequena no mesmo componente: tirarAvisoDaRecusa usada nos dois ramos; Propagar e Criar consultam o mesmo estado de podePintar.",
+      "seguranca": "So muda a tela: nenhuma rota, permissao ou dado novo; a recusa continua decidida no servidor.",
+      "desempenho": "Comparacoes de estado, sem pedido adicional ao servidor; tempo nao medido.",
+      "qualidade": "Os bloqueios saem sozinhos no sucesso e na falha passageira; tirarAvisoDaRecusa so apaga o proprio aviso; 4 idiomas citam o rotulo exato do botao.",
+      "testes": "pintor-segmentacao.test.tsx: 154 passaram; tsc sem erro; os testes novos falham com o arquivo de 0dc7fb1d.",
+      "regressoes": "Mais 336 testes ligados ao pintor passaram; suite completa e motor de imagem real nao executados pelo revisor."
+    },
+    "achados": [
+      "Continuar/Escolher da lista do exame nao olha a recusa, mas so escolhe a estrutura.",
+      "Na Estacao, Tentar de novo recarrega tambem os quadros bons e apaga o historico de desfazer.",
+      "Dois botoes Tentar de novo com o mesmo nome se houver tambem traco em falha.",
+      "A tela nao rola ate a caixa se o quadro recusado assume o painel depois."
+    ],
+    "quando": "2026-12-27T14:58:13+00:00"
+  }
+]
