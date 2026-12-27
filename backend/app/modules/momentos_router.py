@@ -61,6 +61,7 @@ def registrar_momento(
     corte: Optional[int] = Form(default=None, ge=0, le=100000),
     total_cortes: Optional[int] = Form(default=None, ge=0, le=100000),
     posicao_mm: Optional[str] = Form(default=None, max_length=200),
+    pixel_mm: Optional[float] = Form(default=None, gt=0, le=50, allow_inf_nan=False),
     descricao: Optional[str] = Form(default=None, max_length=1000),
     estrutura: Optional[str] = Form(default=None, max_length=200),
     complementares: Optional[str] = Form(default=None, max_length=1000),
@@ -86,7 +87,7 @@ def registrar_momento(
     Image.fromarray(pixels).save(saida, "PNG", optimize=True)  # regrava: so os pixels, sem metadados
     momento = MelhorMomento(
         usuario_id=usuario.id, orthanc_reference_id=ref.id, serie_uid=serie_uid, plano=plano, corte=corte,
-        total_cortes=total_cortes, posicao_mm=posicao, descricao=_texto(descricao, 1000),
+        total_cortes=total_cortes, posicao_mm=posicao, pixel_mm=pixel_mm, descricao=_texto(descricao, 1000),
         estrutura=_texto(estrutura, 200), complementares=_texto(complementares, 1000), imagem_png=saida.getvalue(),
     )
     db.add(momento)

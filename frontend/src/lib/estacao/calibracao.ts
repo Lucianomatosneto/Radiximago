@@ -111,6 +111,8 @@ export interface EscalaDaSerie {
 }
 /** esperas antes de pedir de novo: um soluco da rede marcaria como 'nao calibrado' um exame calibrado (RDX-070) */
 const ESPERAS_MS = [400, 1200]
+/** rede pendurada: a Estacao nao pode esperar para sempre */
+const PRAZO_MS = 10_000
 
 /**
  * A escala da serie. Se o pedido falhar 3 vezes (rede ou servidor fora do ar), as medidas saem na escala do ARQUIVO:
@@ -119,7 +121,7 @@ const ESPERAS_MS = [400, 1200]
 export async function buscarEscala(serie: string): Promise<EscalaDaSerie> {
   for (let tentativa = 0; ; tentativa++) {
     try {
-      const r = await ler(`/calibracao/serie/${encodeURIComponent(serie)}`)
+      const r = await ler(`/calibracao/serie/${encodeURIComponent(serie)}`, { signal: AbortSignal.timeout(PRAZO_MS) })
       return { calibracao: r.calibracao ?? null, confirmada: r.confirmada ?? null }
     } catch (e) {
       const { status } = e as { status?: number }

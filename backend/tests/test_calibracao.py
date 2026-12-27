@@ -313,36 +313,37 @@ def test_melhor_momento_de_outra_escala_leva_a_marca(client, criar_usuario, seri
     # RDX-151: a posicao em mm nao acompanha a troca da calibracao
     cab = _cab(client, criar_usuario)
 
-    def momento(serie_uid=SERIE):
-        return SimpleNamespace(serie_uid=serie_uid, criado_em=datetime.now(timezone.utc))
+    def momento(pixel_mm=None, serie_uid=SERIE):
+        return SimpleNamespace(serie_uid=serie_uid, pixel_mm=pixel_mm, criado_em=datetime.now(timezone.utc))
 
-    def calibrar(mm, **outros):
-        assert client.put(_url(), headers=cab, json={"mm_por_pixel": mm, "metodo": "valor", **outros}).status_code == 200
+    def calibrar(mm):
+        assert client.put(_url(), headers=cab, json={"mm_por_pixel": mm, "pixel_arquivo_mm": ESP_XY, "metodo": "valor"}).status_code == 200
+        assert _conferir(client, cab, mm_por_pixel=mm).status_code == 200
 
-    def situacao(m):
+    def situacao(*momentos):
         db.expire_all()
-        return escala_do_momento(db, serie, m)
+        return [escala_do_momento(db, serie, m) for m in momentos]
 
-    primeiro = momento()
-    assert situacao(primeiro) is False  # nunca calibrada
-    # calibrar com o valor que o arquivo ja trazia nao muda a posicao
-    calibrar(ESP_XY, pixel_arquivo_mm=ESP_XY)
-    _conferir(client, cab, mm_por_pixel=ESP_XY)
-    assert situacao(primeiro) is None
-    calibrar(0.8, pixel_arquivo_mm=ESP_XY)
-    segundo = momento()
-    assert situacao(segundo) is False  # calibrada, falta conferir
-    assert _conferir(client, cab).status_code == 200
-    assert (situacao(primeiro), situacao(segundo)) == (False, None)
-    calibrar(0.6, pixel_arquivo_mm=ESP_XY)
-    assert _conferir(client, cab, mm_por_pixel=0.6).status_code == 200
-    assert situacao(segundo) is False
+    no_arquivo, antigo = momento(ESP_XY), momento()  # `antigo`: de antes de a escala ser guardada
+    assert situacao(no_arquivo, antigo) == [False, False]  # nunca calibrada
+    calibrar(ESP_XY)  # so confirma o valor do arquivo
+    assert situacao(no_arquivo, antigo) == [None, False]
+    calibrar(0.8)
+    com_08, antigo = momento(0.8), momento()
+    assert situacao(no_arquivo, com_08, antigo) == [False, None, None]
+    # a pagina ficou aberta desde antes da troca, ou abriu sem conseguir ler a calibracao
+    assert situacao(momento(ESP_XY)) == [False]
+    calibrar(ESP_XY)  # volta ao valor do arquivo
+    assert situacao(no_arquivo, com_08, antigo) == [None, False, False]
+    calibrar(0.6)
     # momento novo, numa serie gerada na escala antiga
     db.add(ReconstrucaoMPR(orthanc_reference_id=serie.id, plano="axial", serie_uid="1.2.mpr", numero_serie=9, parametros={"pixel_origem_mm": 0.8},
                            total_cortes=1, tamanho_pixel_mm=0.8, instancias_orthanc=[]))
     db.commit()
     try:
-        assert (situacao(momento()), situacao(momento("1.2.mpr"))) == (None, False)
+        assert situacao(momento(0.6), momento(0.8, "1.2.mpr")) == [None, False]
+        calibrar(0.8)  # a serie gerada volta a valer
+        assert situacao(momento(0.8, "1.2.mpr")) == [None]
     finally:
         db.query(ReconstrucaoMPR).filter(ReconstrucaoMPR.serie_uid == "1.2.mpr").delete()
         db.commit()

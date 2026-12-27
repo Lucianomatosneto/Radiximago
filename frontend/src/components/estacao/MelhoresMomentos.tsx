@@ -21,6 +21,8 @@ export interface Captura {
   corte?: number
   total?: number
   posicao?: number[] | null
+  /** a escala da posicao: se a calibracao mudar depois, a prancha avisa (RDX-151) */
+  pixelMm?: number | null
 }
 
 interface Momento {
@@ -114,6 +116,7 @@ export default function MelhoresMomentos({ serie, pronto, capturar, aoSalvarNaPa
       if (typeof rascunho.corte === 'number') corpo.append('corte', String(rascunho.corte))
       if (typeof rascunho.total === 'number') corpo.append('total_cortes', String(rascunho.total))
       if (rascunho.posicao) corpo.append('posicao_mm', JSON.stringify(rascunho.posicao))
+      if (rascunho.pixelMm) corpo.append('pixel_mm', String(rascunho.pixelMm))
       corpo.append('estrutura', estrutura)
       corpo.append('descricao', descricao)
       corpo.append('complementares', complementares)

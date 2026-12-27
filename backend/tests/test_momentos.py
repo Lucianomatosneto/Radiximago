@@ -40,6 +40,11 @@ def test_registra_lista_ve_edita_e_apaga(client, db, criar_usuario, criar_ficha)
     assert r.status_code == 201, r.text
     m = r.json()
     assert m["plano"] == "axial" and m["corte"] == 63 and m["posicao_mm"] == [1.23, 2.0, 3.0]
+    assert db.get(MelhorMomento, m["id"]).pixel_mm is None  # tela de antes: nao informa
+    outro_momento = _registrar(client, t_dono, ficha, pixel_mm="0.25").json()["id"]
+    assert db.get(MelhorMomento, outro_momento).pixel_mm == 0.25
+    client.delete(f"/momentos/{outro_momento}", headers=cabecalho_auth(t_dono))
+    assert {_registrar(client, t_dono, ficha, pixel_mm=v).status_code for v in ("0", "-1", "nan", "inf", "x")} == {422}
     serie = ficha.orthanc_reference.series_instance_uid
     assert len(client.get(f"/momentos?serie={serie}", headers=cabecalho_auth(t_dono)).json()["itens"]) == 1
     assert len(client.get(f"/momentos?curation_ids={ficha.id}", headers=cabecalho_auth(t_dono)).json()["itens"]) == 1

@@ -1903,6 +1903,19 @@ it('Salvar como (tomo/RM): baixa o volume em DICOM e abre os melhores momentos',
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Salvar como' })).toBeNull())
 })
 
+it('o melhor momento leva a escala em uso: a calibrada ou, sem ela, a do arquivo (RDX-151)', async () => {
+  const s = servidorFalso({ 'POST /momentos': { status: 201, corpo: { id: 5 } } })
+  await abrir({ curationId: 5 })
+  fireEvent.click(within(screen.getByRole('group', { name: 'Funções do painel' })).getByRole('button', { name: /[Mm]omentos/ }))
+  for (const [volume, pixel] of [[{ calibracao: null, pixelArquivoMm: 1 }, '1'], [{ calibracao: { mm_por_pixel: 0.3 }, pixelArquivoMm: 1 }, '0.3']] as const) {
+    await volumeChegou(volume)
+    fireEvent.click(screen.getByRole('button', { name: /Registrar este momento/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect((s.alteracoes().at(-1)?.corpo as Record<string, string>)?.pixel_mm).toBe(pixel))
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Novo melhor momento' })).toBeNull())
+  }
+})
+
 // ------------------------------------------------------------------ 22/12/2026: Esc com a aula aberta (N2-11)
 it('com a aula aberta, o Esc vai primeiro para o que esta por cima: atalhos e tracado; so depois fecha a aula', async () => {
   const estado = { layout: 'quatro', quadro: 'axial', janela: 'osso', espessura_mm: 1, modo: 'media' }

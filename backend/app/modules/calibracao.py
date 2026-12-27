@@ -236,16 +236,18 @@ def escala_da_gerada(db: Session, uid: str | None, gerada=None) -> bool | None:
 
 def escala_do_momento(db: Session, ref, momento) -> bool | None:
     """RDX-151: a posicao (mm) do melhor momento vale na escala da hora em que ele foi
-    registrado. Escala trocada depois: False. O momento nao guarda a escala, entao vale a
-    data; a excecao e a calibracao que so confirmou o valor do arquivo."""
+    registrado; trocada a calibracao depois, False. Numa serie gerada, a escala e a do arquivo dela."""
     uid = uid_da_origem(ref)
-    situacao = escala_da_gerada(db, uid, _registro_da_gerada(db, momento.serie_uid))
-    if situacao is False or not uid:
+    gerada = _registro_da_gerada(db, momento.serie_uid)
+    situacao = escala_da_gerada(db, uid, gerada)
+    if situacao is False or not uid or gerada is not None:
         return situacao
     c = db.query(CalibracaoSerie).filter(CalibracaoSerie.serie_uid == uid).first()
-    if c and c.calibrado_em > momento.criado_em and (c.pixel_arquivo_mm is None or abs(c.mm_por_pixel - c.pixel_arquivo_mm) > 0.00002):
-        return False
-    return situacao
+    if c is None:
+        return situacao
+    # os momentos de antes de 27/12/2026 nao guardaram a escala: vale a data da calibracao
+    outra = c.calibrado_em > momento.criado_em if momento.pixel_mm is None else abs(c.mm_por_pixel - momento.pixel_mm) > 0.00002
+    return False if outra else situacao
 
 
 def _origem_da_serie_gerada(db: Session, serie_uid: str, usuario: User):

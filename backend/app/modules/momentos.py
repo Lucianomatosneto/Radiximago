@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from sqlalchemy import DateTime, ForeignKey, Integer, LargeBinary, String, Text
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, Session, mapped_column
 from sqlalchemy.sql import func
@@ -40,6 +40,8 @@ class MelhorMomento(Base):
     corte: Mapped[int | None] = mapped_column(Integer, nullable=True)
     total_cortes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     posicao_mm: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    # RDX-151: tamanho do pixel que a tela usava (a escala de posicao_mm); nulo = nao se sabe
+    pixel_mm: Mapped[float | None] = mapped_column(Float, nullable=True)
     descricao: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
     estrutura: Mapped[str] = mapped_column(String(200), nullable=False, server_default="")
     complementares: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
