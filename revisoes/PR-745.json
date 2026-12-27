@@ -1,0 +1,27 @@
+[
+  {
+    "pr": 745,
+    "sha": "09f25d4e95e2a486894d471b869e9d7cd5629285",
+    "autor": "Rodada Radix 2026-12-27 04h",
+    "revisor": "Agente revisor separado (PR 745)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os três casos da RDX-021 foram atendidos e têm teste: com o backup.sh como PID 1 no BusyBox e processos adotados terminando, a versão anterior começou 4 rodadas em 14 s e a nova só 1; tabela vazia na cópia com 1 linha no sistema reprova; ensaio morto com kill -9 deixa a marca e fica registrado como interrompido.",
+      "arquitetura": "A mudança fica nos dois scripts existentes, reaproveita registrar_resultado para o modo --interrompido e não cria serviço, dependência nem migração.",
+      "seguranca": "O arquivo em-andamento é vazio e o histórico só ganha a palavra 'interrompido'; pela leitura do diff, não há acesso novo, segredo ou dado pessoal, e o banco do sistema continua só sendo lido.",
+      "desempenho": "A espera continua num único sleep longo, refeito só quando é acordado antes da hora; na simulação com relógio estável foi 1 sono de 86400 s, sem laço ocupado.",
+      "qualidade": "Os dois scripts passam em sh -n e busybox sh -n, e rodaram no BusyBox; com o limite de tempo estourado, o ensaio real gravou o próprio resultado e apagou a marca, sem ser trocado por 'interrompido'.",
+      "testes": "Os 38 testes dos três arquivos passaram; de 14 mutações, 11 foram detectadas e 3 sobreviveram (listadas nos achados); os 5 testes novos do backup.sh passaram 3 vezes seguidas com 8 processos ocupando 2 processadores.",
+      "regressoes": "O formato do ultimo.json não mudou, a leitura em integracoes_router.py continua válida e test_integracoes.py passou; as cópias seguem acontecendo com o relógio alterado, com atraso máximo de um intervalo por ajuste na simulação."
+    },
+    "achados": [
+      "Relógio atrasado durante a espera: a próxima cópia pode demorar até 48 h, uma vez por ajuste. Não há laço sem fim.",
+      "Sem teste: a linha de dormir() que refaz o horário quando o relógio é atrasado; o dormir da nova tentativa; a exceção de sessoes_usuario.",
+      "Se o banco do sistema não puder ser lido na contagem, tabela vazia na cópia aparece com '?' e o ensaio aprova; já era assim.",
+      "Ensaio manual com mais de 31 minutos é dado como interrompido se uma rodada diária passar no meio.",
+      "Dois ensaios ao mesmo tempo usam a mesma marca.",
+      "test_ensaio_morto_a_forca_fica_registrado deixa uma pasta temporária a cada execução."
+    ],
+    "quando": "2026-12-27T11:23:00+00:00"
+  }
+]
