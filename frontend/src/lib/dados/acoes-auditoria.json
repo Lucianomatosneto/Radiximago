@@ -981,6 +981,36 @@
           "en": "Deleted personal painting recovered"
         },
         {
+          "valor": "segmentacao_escudo_gravada",
+          "pt": "Linha escudo da estrutura gravada",
+          "en": "Structure shield line saved"
+        },
+        {
+          "valor": "segmentacao_escudo_apagada",
+          "pt": "Linha escudo da estrutura apagada",
+          "en": "Structure shield line deleted"
+        },
+        {
+          "valor": "segmentacao_escudo_limpou_fora",
+          "pt": "Pintura fora da linha escudo apagada",
+          "en": "Painting outside the shield line erased"
+        },
+        {
+          "valor": "segmentacao_pessoal_escudo_gravada",
+          "pt": "Pintura pessoal: linha escudo gravada",
+          "en": "Personal painting: shield line saved"
+        },
+        {
+          "valor": "segmentacao_pessoal_escudo_apagada",
+          "pt": "Pintura pessoal: linha escudo apagada",
+          "en": "Personal painting: shield line deleted"
+        },
+        {
+          "valor": "segmentacao_pessoal_escudo_limpou_fora",
+          "pt": "Pintura pessoal: apagado o que estava fora da linha escudo",
+          "en": "Personal painting: erased outside the shield line"
+        },
+        {
           "valor": "segmentacao_pessoal_publicada",
           "pt": "Pintura pessoal publicada no acervo (curador)",
           "en": "Personal painting published to the collection (curator)"
@@ -1391,6 +1421,12 @@
       "segmentacao_estrutura_recuperada": "Estructura borrada recuperada",
       "segmentacao_pessoal_estrutura_apagada": "Pintura personal borrada de todos los cortes",
       "segmentacao_pessoal_estrutura_recuperada": "Pintura personal borrada recuperada",
+      "segmentacao_escudo_gravada": "Línea escudo de la estructura guardada",
+      "segmentacao_escudo_apagada": "Línea escudo de la estructura borrada",
+      "segmentacao_escudo_limpou_fora": "Pintura fuera de la línea escudo borrada",
+      "segmentacao_pessoal_escudo_gravada": "Pintura personal: línea escudo guardada",
+      "segmentacao_pessoal_escudo_apagada": "Pintura personal: línea escudo borrada",
+      "segmentacao_pessoal_escudo_limpou_fora": "Pintura personal: borrado lo que estaba fuera de la línea escudo",
       "segmentacao_pessoal_publicada": "Pintura personal publicada en el acervo (curador)",
       "transcricao_voz": "Habla transcrita (voz)",
       "voz_frase_aprendida": "Frase de voz aprendida",
@@ -1646,6 +1682,12 @@
       "segmentacao_estrutura_recuperada": "Structure supprimée récupérée",
       "segmentacao_pessoal_estrutura_apagada": "Peinture personnelle supprimée de toutes les coupes",
       "segmentacao_pessoal_estrutura_recuperada": "Peinture personnelle supprimée récupérée",
+      "segmentacao_escudo_gravada": "Ligne bouclier de la structure enregistrée",
+      "segmentacao_escudo_apagada": "Ligne bouclier de la structure supprimée",
+      "segmentacao_escudo_limpou_fora": "Peinture hors de la ligne bouclier effacée",
+      "segmentacao_pessoal_escudo_gravada": "Peinture personnelle : ligne bouclier enregistrée",
+      "segmentacao_pessoal_escudo_apagada": "Peinture personnelle : ligne bouclier supprimée",
+      "segmentacao_pessoal_escudo_limpou_fora": "Peinture personnelle : effacé hors de la ligne bouclier",
       "segmentacao_pessoal_publicada": "Peinture personnelle publiée dans le fonds (curateur)",
       "transcricao_voz": "Parole transcrite (voix)",
       "voz_frase_aprendida": "Phrase vocale apprise",

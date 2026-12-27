@@ -21,6 +21,7 @@ import base64
 import binascii
 import io
 
+import numpy as np
 from PIL import Image, ImageChops
 from sqlalchemy import DateTime, Float, ForeignKey, Integer, LargeBinary, String, func as sa_func
 from sqlalchemy.orm import Session
@@ -136,6 +137,11 @@ def _png_1bit(img: Image.Image) -> bytes:
     saida = io.BytesIO()
     img.convert("1").save(saida, format="PNG", optimize=True)
     return saida.getvalue()
+
+
+def mascara_de_pontos(pintado: np.ndarray) -> bytes:
+    """[linhas, colunas] de verdadeiro/falso -> o PNG de 1 bit que fica guardado."""
+    return _png_1bit(Image.fromarray(pintado.astype(np.uint8) * 255))
 
 
 def mascara_para_exibir(png_1bit: bytes) -> str:

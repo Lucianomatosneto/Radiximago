@@ -45,6 +45,7 @@ from app.modules.segmentacoes import (
     somar_mascaras,
 )
 from app.modules.segmentacoes_apagadas import NaoCabe, apagar_estrutura, listar_apagadas, recuperar_estrutura
+from app.modules.segmentacoes_escudo import EscudoDaEstrutura, area_da_ficha, copiar_escudo, escudo_da_estrutura, esperar_a_vez
 from app.modules.segmentacoes_pessoais import (
     MAX_CORTES_PESSOAIS_POR_FICHA,
     MAX_SEGMENTACOES_PESSOAIS_POR_FICHA,
@@ -62,6 +63,8 @@ from app.modules.segmentacoes_router import (
     _pode_ver,
     _validar_cor,
     _validar_dente,
+    conferir_escudo,
+    conferir_escudo_na_mudanca,
     conferir_versao,
     trocar_nome,
 )
@@ -141,6 +144,8 @@ def criar(
             detail=f"Limite de {limite} cortes pintados por tomografia." if na_tc else f"Limite de {limite} estruturas por imagem.",
         )
     png, largura, altura = _sanitizar(dados.mascara)
+    if na_tc:
+        conferir_escudo(escudo_da_estrutura(db, area_da_ficha(ficha, usuario.id), dados.nome), dados.plano, dados.corte, None, png)
     nova = SegmentacaoPessoal(
         usuario_id=usuario.id, curation_id=ficha.id, orthanc_reference_id=ficha.orthanc_reference_id,
         series_instance_uid=ficha.orthanc_reference.series_instance_uid,
@@ -241,10 +246,12 @@ def pintar_varios_cortes(
             detail=f"Não coube: esta pintura precisa de {novas} cortes novos, e só há lugar para "
             f"{max(0, MAX_CORTES_PESSOAIS_POR_FICHA - len(minhas))}. O limite é de {MAX_CORTES_PESSOAIS_POR_FICHA} cortes pintados por tomografia.",
         )
+    escudo = escudo_da_estrutura(db, area_da_ficha(ficha, usuario.id), nome)
     mudaram: list[tuple[SegmentacaoPessoal, str | None]] = []
     for c in dados.cortes:
         png, largura, altura = _sanitizar(c.mascara)
         s = existentes.get((c.plano, c.corte))
+        conferir_escudo(escudo, c.plano, c.corte, s.mascara if s else None, png)
         if s is None:
             s = SegmentacaoPessoal(
                 usuario_id=usuario.id, curation_id=ficha.id, orthanc_reference_id=ficha.orthanc_reference_id,
@@ -314,12 +321,16 @@ def desfazer_lote(
     )
     if len(linhas) != len(pedidos) or any(s.atualizado_em != pedidos[s.id].versao for s in linhas):
         raise HTTPException(status_code=409, detail="A pintura mudou depois. Nada foi desfeito.")
+    linhas_escudo: dict[str, EscudoDaEstrutura | None] = {}
     for s in linhas:
         anterior = pedidos[s.id].anterior
         if anterior is None:
             db.delete(s)
             continue
         png, largura, altura = _sanitizar(anterior)
+        if s.nome not in linhas_escudo:
+            linhas_escudo[s.nome] = escudo_da_estrutura(db, area_da_ficha(ficha, usuario.id), s.nome)
+        conferir_escudo(linhas_escudo[s.nome], s.plano, s.corte, s.mascara, png)
         guardar_versao(db, s, png)
         s.mascara, s.largura, s.altura = png, largura, altura
     _registrar_auditoria(
@@ -418,6 +429,7 @@ def alterar(
     s = _minha(db, segmentacao_id, usuario, travar=True)
     conferir_versao(db, s, dados.versao_esperada)
     mudou = []
+    nome_antes = s.nome
     if dados.nome is not None and dados.nome.strip() != s.nome:
         s.nome = dados.nome.strip()
         mudou.append("nome")
@@ -430,8 +442,9 @@ def alterar(
     if dados.cor is not None and dados.cor != s.cor:
         s.cor = dados.cor
         mudou.append("cor")
-    if dados.mascara is not None:
-        png, largura, altura = _sanitizar(dados.mascara)
+    png, largura, altura = _sanitizar(dados.mascara) if dados.mascara is not None else (None, 0, 0)
+    conferir_escudo_na_mudanca(db, s, nome_antes, png)
+    if png is not None:
         guardar_versao(db, s, png)
         s.mascara, s.largura, s.altura = png, largura, altura
         mudou.append(f"pintura ({pixels_pintados(png)} pixels)")
@@ -473,6 +486,21 @@ def apagar(segmentacao_id: int, usuario: User = Depends(obter_usuario_atual), db
     db.delete(s)
     db.commit()
     return {"ok": True}
+
+
+def _escudo_ao_publicar(db: Session, ficha, usuario: User, nome: str, minhas: list[SegmentacaoPessoal]) -> None:
+    """Se a ficha ja tem linha para esta estrutura, ela vale. Se a estrutura e nova na ficha, a
+    linha de quem publica vai junto. Se ja existe la sem linha, continua sem."""
+    da_ficha = area_da_ficha(ficha, None)
+    esperar_a_vez(db, da_ficha)
+    escudo = escudo_da_estrutura(db, da_ficha, nome)
+    for s in minhas:
+        conferir_escudo(escudo, s.plano, s.corte, None, s.mascara)
+    meu = escudo_da_estrutura(db, area_da_ficha(ficha, usuario.id), nome)
+    ja_existe = db.query(SegmentacaoCuradoria.id).filter(
+        SegmentacaoCuradoria.curation_id == ficha.id, func.lower(func.trim(SegmentacaoCuradoria.nome)) == nome.strip().lower())
+    if escudo is None and meu is not None and ja_existe.first() is None:
+        copiar_escudo(db, meu, da_ficha)
 
 
 class PedidoPublicar(BaseModel):
@@ -523,6 +551,8 @@ def publicar(
             detail=f"Publicar excede o limite de {limite} cortes pintados por tomografia." if na_tc else f"Publicar excede o limite de {limite} estruturas por imagem.",
         )
     nome_oficial = minhas[0].nome
+    if na_tc:
+        _escudo_ao_publicar(db, ficha, usuario, nome_oficial, minhas)
     for s in minhas:
         db.add(SegmentacaoCuradoria(
             curation_id=ficha.id, nome=s.nome, dente=s.dente, cor=s.cor,

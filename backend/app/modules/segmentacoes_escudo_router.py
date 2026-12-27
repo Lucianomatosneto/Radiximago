@@ -1,0 +1,186 @@
+"""
+LINHA ESCUDO - rotas (RDX-166). A regra e a conta estao em segmentacoes_escudo.py.
+
+  GET    /segmentacoes/ficha/{id}/escudos?pessoal=        -> as linhas do exame
+  PUT    /segmentacoes/ficha/{id}/escudo                  -> desenha, corrige, liga ou desliga
+  DELETE /segmentacoes/ficha/{id}/escudo?nome=&pessoal=   -> apaga a linha (a pintura fica)
+  GET    /segmentacoes/ficha/{id}/escudo/fora?nome=       -> quanto da pintura esta fora dela
+  POST   /segmentacoes/ficha/{id}/escudo/apagar-fora      -> apaga o que esta fora
+
+Quem pode: as mesmas pessoas que pintam em cada area. Na pessoal, quem ve a imagem e tem
+o plano que pinta; na da ficha, a curadoria. Cada mudanca vai para a auditoria.
+"""
+
+from typing import Annotated
+
+import numpy as np
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field, model_validator
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
+from app.modules.auth import obter_usuario_atual
+from app.modules.curation.common import _registrar_auditoria
+from app.modules.curations import Curation
+from app.modules.planos import PLANO_PAGO, exigir_plano_minimo
+from app.modules.segmentacao3d import ler_mascara_png
+from app.modules.segmentacoes import mascara_de_pontos
+from app.modules.segmentacoes_escudo import (
+    MAX_ESCUDOS,
+    MAX_PONTOS,
+    Area,
+    EscudoDaEstrutura,
+    area_da_ficha,
+    escudo_da_estrutura,
+    escudos,
+    esperar_a_vez,
+    pontos_fora,
+    tubo_no_corte,
+)
+from app.modules.segmentacoes_router import Nome, _exigir_pintor, _ficha, _grade_da_tomografia, _linhas_pintura, _pode_ver
+from app.modules.segmentacoes_versoes import guardar_versao
+from app.modules.users import User
+
+router = APIRouter(prefix="/segmentacoes/ficha/{curation_id}", tags=["Linha escudo (limite da pintura)"])
+
+NomeNaBusca = Annotated[str, Query(min_length=1, max_length=60)]
+Fracao = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
+Corte = Annotated[int, Field(ge=0, le=100000)]
+
+
+class PedidoDaEstrutura(BaseModel):
+    nome: Nome
+    pessoal: bool = False
+
+
+class LinhaEscudo(PedidoDaEstrutura):
+    pontos: Annotated[list[tuple[Fracao, Fracao]], Field(min_length=3, max_length=MAX_PONTOS)]
+    corte_inicial: Corte
+    corte_final: Corte
+    ligada: bool = True
+
+    @model_validator(mode="after")
+    def _conferir(self):
+        if not self.nome.strip():
+            raise ValueError("Informe a estrutura.")
+        if self.corte_inicial > self.corte_final:
+            raise ValueError("O corte inicial não pode ser maior que o final.")
+        return self
+
+
+def _abrir(db: Session, usuario: User, curation_id: int, pessoal: bool, mudar: bool) -> tuple[Curation, Area]:
+    ficha = _ficha(db, curation_id)
+    if not _pode_ver(db, usuario, ficha):
+        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+    if mudar and pessoal:
+        exigir_plano_minimo(usuario, PLANO_PAGO, "pintura")
+    elif mudar:
+        _exigir_pintor(usuario, ficha)
+    return ficha, area_da_ficha(ficha, usuario.id if pessoal else None)
+
+
+def _achar(db: Session, area: Area, nome: str) -> EscudoDaEstrutura:
+    e = escudo_da_estrutura(db, area, nome)
+    if e is None:
+        raise HTTPException(status_code=404, detail="Esta estrutura não tem linha escudo.")
+    return e
+
+
+def _saida(e: EscudoDaEstrutura) -> dict:
+    return {
+        "nome": e.nome, "pontos": e.pontos, "corte_inicial": e.corte_inicial, "corte_final": e.corte_final, "ligada": e.ligada,
+        "cortes": e.cortes, "linhas": e.linhas, "colunas": e.colunas,
+        "atualizado_em": e.atualizado_em.isoformat() if e.atualizado_em else None,
+    }
+
+
+def _auditar(db: Session, usuario: User, ficha: Curation, pessoal: bool, acao: str, detalhes: str) -> None:
+    _registrar_auditoria(db, usuario.id, f"segmentacao_{'pessoal_' if pessoal else ''}escudo_{acao}", ficha.id, "sucesso", detalhes)
+
+
+@router.get("/escudos")
+def listar(curation_id: int, pessoal: bool = False, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    _, area = _abrir(db, usuario, curation_id, pessoal, mudar=False)
+    return {"itens": [_saida(e) for e in escudos(db, area)]}
+
+
+@router.put("/escudo")
+def gravar(curation_id: int, pedido: LinhaEscudo, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    """Uma linha por estrutura: desenhar de novo troca a anterior. A pintura nao muda."""
+    ficha, area = _abrir(db, usuario, curation_id, pedido.pessoal, mudar=True)
+    _g, grade, _origem = _grade_da_tomografia(db, ficha)  # antes da vez: pode demorar
+    if pedido.corte_final >= grade.cortes:
+        raise HTTPException(status_code=422, detail=f"A tomografia tem {grade.cortes} cortes.")
+    esperar_a_vez(db, area)
+    todas = escudos(db, area)
+    e = next((x for x in todas if x.nome.strip().lower() == pedido.nome.strip().lower()), None)
+    if e is None:
+        if len(todas) >= MAX_ESCUDOS:
+            raise HTTPException(status_code=422, detail=f"Limite de {MAX_ESCUDOS} linhas escudo por tomografia.")
+        e = EscudoDaEstrutura(**area._asdict(), nome=pedido.nome.strip())
+    e.pontos = [list(p) for p in pedido.pontos]
+    e.corte_inicial, e.corte_final, e.ligada = pedido.corte_inicial, pedido.corte_final, pedido.ligada
+    e.cortes, e.linhas, e.colunas = grade.cortes, grade.linhas, grade.colunas
+    if not tubo_no_corte(e, "axial", e.corte_inicial, grade.colunas, grade.linhas).any():
+        raise HTTPException(status_code=422, detail="A linha não fecha nenhuma área. Desenhe em volta da estrutura.")
+    db.add(e)
+    db.flush()  # antes da auditoria (RDX-141)
+    _auditar(db, usuario, ficha, pedido.pessoal, "gravada",
+             f"Linha escudo de '{e.nome}' {'ligada' if e.ligada else 'desligada'}, do corte {e.corte_inicial + 1} ao {e.corte_final + 1}.")
+    db.commit()
+    db.refresh(e)
+    return _saida(e)
+
+
+@router.delete("/escudo")
+def apagar(curation_id: int, nome: NomeNaBusca, pessoal: bool = False, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    ficha, area = _abrir(db, usuario, curation_id, pessoal, mudar=True)
+    esperar_a_vez(db, area)
+    e = _achar(db, area, nome)
+    db.delete(e)
+    db.flush()
+    _auditar(db, usuario, ficha, pessoal, "apagada", f"Linha escudo de '{e.nome}' apagada. A pintura não mudou.")
+    db.commit()
+    return {"nome": e.nome}
+
+
+def _fora(e: EscudoDaEstrutura, linhas) -> list[tuple]:
+    """(pintura, mascara, o que esta fora) de cada corte que passa da linha"""
+    achadas = []
+    for s in linhas:
+        mascara = ler_mascara_png(s.mascara)
+        fora = pontos_fora(e, s.plano, s.corte, mascara)
+        if fora.any():
+            achadas.append((s, mascara, fora))
+    return achadas
+
+
+def _resumo(achadas: list[tuple]) -> dict:
+    return {"cortes": len(achadas), "pixels": sum(int(np.count_nonzero(fora)) for _, _, fora in achadas)}
+
+
+@router.get("/escudo/fora")
+def contar_fora(curation_id: int, nome: NomeNaBusca, pessoal: bool = False, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    ficha, area = _abrir(db, usuario, curation_id, pessoal, mudar=False)
+    e = _achar(db, area, nome)
+    return _resumo(_fora(e, _linhas_pintura(db, ficha, nome.strip().lower(), usuario, pessoal)))
+
+
+@router.post("/escudo/apagar-fora")
+def apagar_fora(curation_id: int, pedido: PedidoDaEstrutura, usuario: User = Depends(obter_usuario_atual), db: Session = Depends(get_db)):
+    """Em todos os cortes, ou em nenhum. Cada um guarda como estava, em "Versões anteriores"."""
+    ficha, area = _abrir(db, usuario, curation_id, pedido.pessoal, mudar=True)
+    esperar_a_vez(db, area)
+    e = _achar(db, area, pedido.nome)
+    achadas = _fora(e, _linhas_pintura(db, ficha, pedido.nome.strip().lower(), usuario, pedido.pessoal, travar=True))
+    for s, mascara, fora in achadas:
+        png = mascara_de_pontos(mascara & ~fora)
+        guardar_versao(db, s, png, sempre=True)
+        s.mascara = png
+    resumo = _resumo(achadas)
+    if achadas:
+        db.flush()
+        _auditar(db, usuario, ficha, pedido.pessoal, "limpou_fora",
+                 f"Estrutura '{e.nome}': apagado o que estava fora da linha escudo, em {resumo['cortes']} corte(s) ({resumo['pixels']} pixels).")
+    db.commit()
+    return resumo
