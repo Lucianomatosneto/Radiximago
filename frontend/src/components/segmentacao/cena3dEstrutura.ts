@@ -70,21 +70,25 @@ export function superficieDaEstrutura(e: Estrutura3d, suavizar: boolean, desloc:
   const cubos = vtkImageMarchingCubes.newInstance({ contourValue: forma.limite, computeNormals: !suavizar, mergePoints: true })
   cubos.setInputData(imagem)
   if (!suavizar) return cubos
+  // tira o serrilhado do que ficou como foi pintado (as partes finas), sem encolher
+  const suave = vtkWindowedSincPolyDataFilter.newInstance({ numberOfIterations: 15, passBand: 0.1, normalizeCoordinates: 1 })
+  suave.setInputConnection(cubos.getOutputPort())
   const normais = vtkPolyDataNormals.newInstance()
-  if (forma.liso) {
-    acertarVolume(forma.limite, forma.volume, (limite) => {
-      cubos.setContourValue(limite)
-      cubos.update()
-      const malha = cubos.getOutputData()
-      return volumeDosTriangulos(malha.getPoints().getData(), malha.getPolys().getData())
-    })
-    normais.setInputConnection(cubos.getOutputPort())
-  } else {
-    // grande demais para a conta do volume: suaviza so os triangulos
-    const suave = vtkWindowedSincPolyDataFilter.newInstance({ numberOfIterations: 15, passBand: 0.1, normalizeCoordinates: 1 })
-    suave.setInputConnection(cubos.getOutputPort())
-    normais.setInputConnection(suave.getOutputPort())
+  normais.setInputConnection(suave.getOutputPort())
+  if (!forma.liso) return normais
+  const acertar = (etapa: typeof suave | typeof cubos) => acertarVolume(forma.limite, forma.volume, (limite) => {
+    cubos.setContourValue(limite)
+    etapa.update()
+    const malha = etapa.getOutputData()
+    return volumeDosTriangulos(malha.getPoints().getData(), malha.getPolys().getData())
+  })
+  // num fio de 1 ou 2 voxels esta suavizacao murcha o tubo: tenta uma mais fraca, e depois nenhuma
+  for (const passBand of [0.1, 0.4]) {
+    suave.setPassBand(passBand)
+    if (acertar(suave)) return normais
   }
+  acertar(cubos)
+  normais.setInputConnection(cubos.getOutputPort())
   return normais
 }
 

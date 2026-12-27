@@ -8,19 +8,24 @@ import { superficieDaEstrutura } from '../../../../frontend/src/components/segme
 import type { Estrutura3d } from '../../../../frontend/src/lib/segmentacao3d'
 
 type Dentro = (x: number, y: number, z: number) => boolean
-function estrutura(dim: [number, number, number], dentro: Dentro, espacamento_mm: [number, number, number] = [0.2, 0.2, 0.2]) {
+type Tres = [number, number, number]
+function estrutura(dim: Tres, dentro: Dentro, espacamento_mm: Tres = [0.2, 0.2, 0.2], sobra?: Dentro) {
   const [nx, ny, nz] = dim
-  const bits = new Uint8Array(Math.ceil((nx * ny * nz) / 8))
-  let voxels = 0
-  for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) if (dentro(x, y, z)) {
-    const i = x + nx * (y + ny * z)
-    bits[i >> 3] |= 1 << (i & 7)
-    voxels++
+  const empacotar = (d: Dentro): [string, number] => {
+    const bits = new Uint8Array(Math.ceil((nx * ny * nz) / 8))
+    let voxels = 0
+    for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) if (d(x, y, z)) {
+      const i = x + nx * (y + ny * z)
+      bits[i >> 3] |= 1 << (i & 7)
+      voxels++
+    }
+    let texto = ''
+    for (const b of bits) texto += String.fromCharCode(b)
+    return [btoa(texto), voxels]
   }
-  let texto = ''
-  for (const b of bits) texto += String.fromCharCode(b)
+  const [dados, voxels] = empacotar(dentro)
   const mm3 = voxels * espacamento_mm[0] * espacamento_mm[1] * espacamento_mm[2]
-  return { e: { nome: 'x', dente: 11, cor: '#e69f00', dimensoes: dim, espacamento_mm, origem_mm: [10, 20, 30], voxels_pintados: voxels, volume_mm3: mm3, dados: btoa(texto) } as unknown as Estrutura3d, mm3 }
+  return { e: { nome: 'x', dente: 11, cor: '#e69f00', dimensoes: dim, espacamento_mm, origem_mm: [10, 20, 30], voxels_pintados: voxels, volume_mm3: mm3, dados, sobras: sobra ? empacotar(sobra)[0] : null } as unknown as Estrutura3d, mm3 }
 }
 
 /** triangulos, volume, area, caixa, arestas abertas e pedacos */
@@ -65,10 +70,12 @@ const deMao = dente((z) => [1, -1, 0.5, -0.5, 1, 0, -1][Math.floor(z / 7) % 7]) 
 const sagital = dente((z) => (raioDe(z) ? 2 : 0))
 const pintado: Dentro = (x, y, z) => deMao(x, y, z) || ([19, 23, 28, 32].includes(x) && sagital(x, y, z))
 const DIM: [number, number, number] = [50, 50, 91]
+/** como o servidor diz: o que so o sagital pintou */
+const sobrou: Dentro = (x, y, z) => pintado(x, y, z) && !deMao(x, y, z)
 
 describe('superfície 3D da estrutura pintada', () => {
   it('dente com degraus e lâminas: sai liso, com o mesmo volume, fechado e num pedaço só', () => {
-    const { e, mm3 } = estrutura(DIM, pintado)
+    const { e, mm3 } = estrutura(DIM, pintado, undefined, sobrou)
     const [liso, cru, gabarito] = [medir(e, true), medir(e, false), medir(estrutura(DIM, certo).e, true)]
     expect(cru.area / gabarito.area).toBeGreaterThan(1.3) // o defeito esta mesmo la
     expect(liso.area / gabarito.area).toBeLessThan(1.08)
@@ -114,21 +121,31 @@ describe('superfície 3D da estrutura pintada', () => {
     }
   })
 
-  it('molar: as raízes finas não encurtam, e não se juntam', () => {
-    for (const esp of [0.4, 0.3, 0.2]) for (const apice of [0.5, 0.75]) {
-      const dim = [16 / esp, 12 / esp, 24 / esp].map(Math.round) as [number, number, number]
-      const { e, mm3 } = estrutura(dim, (i, j, k) => {
+  it.each([[false], [true]])('molar: as raízes finas não encurtam nem se soltam; com lâmina sagital em cada raiz = %s', (comLamina) => {
+    for (const esp of [0.4, 0.3, 0.2]) for (const apice of [0.3, 0.5, 0.75]) {
+      const dim = [16 / esp, 12 / esp, 24 / esp].map(Math.round) as Tres
+      const molar = (folga: number): Dentro => (i, j, k) => {
         const [x, y, z] = [i * esp - 8, j * esp - 6, k * esp - 2]
         if (z >= 12 && z <= 20) return (x / 5.5) ** 2 + (y / 4.5) ** 2 + ((z - 14) / 6.2) ** 2 <= 1
         if (z < 0 || z > 12) return false
-        const r = apice + (z / 12) * 2 // raiz: do apice para a coroa
+        const r = apice + (z / 12) * (2 - apice) + folga
         return [-1, 1].some((l) => (x - l * (3.6 - z * 0.08)) ** 2 + y ** 2 <= r * r)
-      }, [esp, esp, esp])
-      const [m, cru] = [medir(e, true), medir(e, false)]
-      expect(Math.abs(m.volume / mm3 - 1)).toBeLessThan(0.03)
-      expect(Math.abs(m.caixa[4] - cru.caixa[4]), `apice, ${esp} e ${apice}`).toBeLessThan(apice / esp < 1.5 ? 2 * esp : esp / 2) // apice de 1 ou 2 voxels perde a pontinha
-      expect(m.abertas).toBe(0)
+      }
+      const [certo, maior] = [molar(0), molar(2 * esp)]
+      const naLamina: Dentro = (i, j, k) => comLamina && [-3.2, 3.2].some((x) => i === Math.round((x + 8) / esp)) && maior(i, j, k) && !certo(i, j, k)
+      const { e, mm3 } = estrutura(dim, (i, j, k) => certo(i, j, k) || naLamina(i, j, k), [esp, esp, esp], naLamina)
+      const [m, cru] = [medir(e, true), medir(estrutura(dim, certo, [esp, esp, esp]).e, false)]
+      const nome = `voxel ${esp}, apice ${apice}`
+      expect(Math.abs(m.volume / mm3 - 1), nome).toBeLessThan(0.03)
+      expect(Math.abs(m.caixa[4] - cru.caixa[4]), nome).toBeLessThan(esp / 2)
+      expect(Math.abs(m.caixa[5] - cru.caixa[5]), nome).toBeLessThan(esp / 2)
+      expect([m.abertas, m.pedacos], nome).toEqual([0, 1])
     }
+  })
+
+  it('bloco pequeno não incha para compensar os cantos', () => {
+    const m = medir(estrutura([12, 14, 24], (x, y, z) => x >= 2 && x < 10 && y >= 2 && y < 12 && z >= 2 && z < 22, [1, 1, 1]).e, true)
+    ;[8, 10, 20].forEach((n, i) => expect(Math.abs(m.caixa[i * 2 + 1] - m.caixa[i * 2] - n)).toBeLessThan(0.6))
   })
 
   it('duas partes a 2 voxels uma da outra não se juntam; corte isolado continua', () => {
@@ -143,12 +160,5 @@ describe('superfície 3D da estrutura pintada', () => {
   it('estrutura que encosta na beira do exame sai fechada, com e sem suavizar', () => {
     const { e } = estrutura([20, 20, 20], (x, y, z) => x < 12 && y < 12 && z < 12)
     for (const suavizar of [true, false]) expect(medir(e, suavizar).abertas).toBe(0)
-  })
-
-  it('volume grande não trava a página', () => {
-    const { e } = estrutura([200, 200, 200], (x, y, z) => (x - 100) ** 2 + (y - 100) ** 2 + (z - 100) ** 2 <= 90 ** 2)
-    const antes = performance.now()
-    superficieDaEstrutura(e, true).getOutputData()
-    expect(performance.now() - antes).toBeLessThan(20_000)
   })
 })

@@ -3,10 +3,11 @@
 // O volume pintado e de sim ou nao. Direto dele, o 3D sai com degraus (os contornos de cada
 // corte nao casam) e com nervuras (a pintura de um plano passa 1 ou 2 voxels da de outro, e
 // sobra uma lamina). Aqui, em tres passos:
-//   1. tira as laminas e pontas coladas no corpo da estrutura, e os farelos soltos;
-//   2. borra o volume: bastante onde a estrutura e grossa, quase nada onde ela e fina (raiz,
-//      canal) ou onde ha um vao estreito entre duas partes;
-//   3. escolhe o limite em que a superficie guarda o MESMO volume da pintura.
+//   1. sai o que o servidor diz que sobrou de outro plano (`sobras`), e os farelos soltos. Nada
+//      e adivinhado pela forma: uma raiz fina parece uma lamina;
+//   2. o volume e borrado so onde a estrutura e grossa, e tanto mais quanto mais grossa. Raiz
+//      fina, canal, ponta e vao estreito entre duas partes ficam como foram pintados;
+//   3. quem monta a superficie acerta o limite para ela guardar o volume da pintura.
 // So muda o desenho; a pintura e o volume informado continuam os mesmos.
 import { desempacotarVoxels, type Estrutura3d } from './segmentacao3d'
 
@@ -25,17 +26,14 @@ export interface Forma3d {
 
 type Dim = [number, number, number]
 
-// tamanhos em voxels do lado menor
-const BORRAO_GROSSO = 2
-const BORRAO_FINO = 0.7
-/** corpo com menos que o dobro disto (mais 1) de largura e fino */
-const MEIA_LARGURA_FINA = 3
-/** o mesmo para o vao entre duas partes */
-const MEIO_VAO = 2
-/** lamina: a parte fina que tem pelo menos isto dos voxels encostados no corpo. A ponta de uma raiz so encosta pela base */
-const ENCOSTO_DE_LAMINA = 0.2
+/** em voxels do lado menor: quem tem ao menos `largura` em todas as direcoes recebe `borrao` */
+const NIVEIS = [{ largura: 7, borrao: 1 }, { largura: 13, borrao: 2 }]
+/** entre duas partes, vao mais estreito que isto nao e borrado: elas se juntariam */
+const VAO = 5
 /** farelo solto: menos que 1% do total e que isto */
 const FARELO = 64
+/** ate onde o borrao vale em volta da parte grossa: a pele dela */
+const AO_REDOR = 2
 const FOLGA = 5
 /** acima disto a conta prenderia a pagina por muitos segundos */
 const MAX_VOXELS = 8_000_000
@@ -125,18 +123,11 @@ function porPedaco(v: Uint8Array, [nx, ny, nz]: Dim, f: (indices: Int32Array) =>
   }
 }
 
-/** passo 1. A folga em volta garante que os vizinhos existem */
-function semLaminas(v: Uint8Array, dim: Dim, total: number): Uint8Array {
-  const corpo = ondeCabe(v, dim, [1, 1, 1])
-  const saida = new Uint8Array(v)
-  const vizinhos = [1, -1, dim[0], -dim[0], dim[0] * dim[1], -dim[0] * dim[1]]
-  porPedaco(v.map((x, i) => (x && !corpo[i] ? 1 : 0)), dim, (p) => {
-    let encostados = 0
-    for (const i of p) if (vizinhos.some((d) => corpo[i + d])) encostados++
-    if (encostados >= p.length * ENCOSTO_DE_LAMINA) for (const i of p) saida[i] = 0
-  })
-  let maior = 0
-  porPedaco(saida, dim, (p) => { maior = Math.max(maior, p.length) })
+/** passo 1 */
+function limpar(v: Uint8Array, dim: Dim, sobras: Uint8Array | null): Uint8Array {
+  const saida = sobras ? v.map((x, i) => (x && !sobras[i] ? 1 : 0)) : new Uint8Array(v)
+  let [maior, total] = [0, 0]
+  porPedaco(saida, dim, (p) => { maior = Math.max(maior, p.length); total += p.length })
   porPedaco(new Uint8Array(saida), dim, (p) => { if (p.length < maior && p.length < FARELO && p.length < total * 0.01) for (const i of p) saida[i] = 0 })
   return saida
 }
@@ -169,11 +160,12 @@ function limiteDoVolume(f: Float32Array, dim: Dim, total: number): number {
   return (baixo + alto) / 2
 }
 
-export function formaDaEstrutura(e: Pick<Estrutura3d, 'dados' | 'dimensoes' | 'espacamento_mm' | 'origem_mm'>, suavizar: boolean): Forma3d {
-  const cru = desempacotarVoxels(e.dados, e.dimensoes[0] * e.dimensoes[1] * e.dimensoes[2])
-  const liso = suavizar && cru.length <= MAX_VOXELS
+export function formaDaEstrutura(e: Pick<Estrutura3d, 'dados' | 'sobras' | 'dimensoes' | 'espacamento_mm' | 'origem_mm'>, suavizar: boolean): Forma3d {
+  const quantos = e.dimensoes[0] * e.dimensoes[1] * e.dimensoes[2]
+  const liso = suavizar && quantos <= MAX_VOXELS
   const folga = liso ? FOLGA : 1
-  const { v, dim } = comFolga(cru, e.dimensoes, folga)
+  const abrir = (dados: string) => comFolga(desempacotarVoxels(dados, quantos), e.dimensoes, folga)
+  const { v, dim } = abrir(e.dados)
   const origem = e.origem_mm.map((o, i) => o - folga * e.espacamento_mm[i]) as Dim
   let total = 0
   for (const x of v) total += x
@@ -182,15 +174,19 @@ export function formaDaEstrutura(e: Pick<Estrutura3d, 'dados' | 'dimensoes' | 'e
   // o mesmo tamanho em mm nos tres eixos
   const menor = Math.min(...e.espacamento_mm)
   const emMm = (voxels: number) => e.espacamento_mm.map((x) => (voxels * menor) / x) as Dim
-  const inteiro = (voxels: number) => emMm(voxels).map(Math.round) as Dim
-  const limpo = semLaminas(v, dim, total)
-  const grosso = espalhar(ondeCabe(limpo, dim, inteiro(MEIA_LARGURA_FINA)), dim, inteiro(3), 1)
-  const aberto = espalhar(ondeCabe(limpo.map((x) => 1 - x), dim, inteiro(MEIO_VAO)), dim, inteiro(3), 1)
-  const quanto = borrar(Float32Array.from(grosso, (x, i) => x & (aberto[i] | limpo[i])), dim, emMm(1.5))
+  const meia = (largura: number) => emMm((largura - 1) / 2).map(Math.round) as Dim
+  const limpo = limpar(v, dim, e.sobras ? abrir(e.sobras).v : null)
+  const aberto = espalhar(ondeCabe(limpo.map((x) => 1 - x), dim, meia(VAO)), dim, emMm(1).map(Math.round) as Dim, 1)
   const base = Float32Array.from(limpo)
-  const [forte, leve] = [borrar(base, dim, emMm(BORRAO_GROSSO)), borrar(base, dim, emMm(BORRAO_FINO))]
-  for (let i = 0; i < forte.length; i++) forte[i] = quanto[i] * forte[i] + (1 - quanto[i]) * leve[i]
-  return { valores: forte, dimensoes: dim, origem, limite: limiteDoVolume(forte, dim, total), volume, liso: true }
+  const f = new Float32Array(base)
+  for (const { largura, borrao } of NIVEIS) {
+    const grosso = espalhar(ondeCabe(limpo, dim, meia(largura)), dim, emMm(AO_REDOR).map(Math.round) as Dim, 1)
+    // a passagem de um nivel para o outro e gradual: sem costura
+    const quanto = borrar(Float32Array.from(grosso, (x, i) => x & (aberto[i] | limpo[i])), dim, emMm(1.5))
+    const borrado = borrar(base, dim, emMm(borrao))
+    for (let i = 0; i < f.length; i++) f[i] += quanto[i] * (borrado[i] - f[i])
+  }
+  return { valores: f, dimensoes: dim, origem, limite: limiteDoVolume(f, dim, total), volume, liso: true }
 }
 
 /** o volume cercado pelos triangulos, na unidade dos pontos */
@@ -209,14 +205,16 @@ export function volumeDosTriangulos(pontos: ArrayLike<number>, faces: ArrayLike<
   return Math.abs(soma) / 6
 }
 
-/** acerta o limite ate a superficie ter o volume pedido, com ate 2% de diferenca. `medir` = o volume com um limite */
-export function acertarVolume(limite: number, alvo: number, medir: (limite: number) => number): void {
+/** acerta o limite ate a superficie ter o volume pedido, com ate 2% de diferenca; false = nao deu.
+ *  `medir` = o volume com um limite */
+export function acertarVolume(limite: number, alvo: number, medir: (limite: number) => number): boolean {
   let [baixo, alto, c] = [0.02, 0.98, limite]
   for (let vez = 0; vez < 7; vez++) {
     const volume = medir(c)
-    if (Math.abs(volume - alvo) <= alvo * 0.02) return
+    if (Math.abs(volume - alvo) <= alvo * 0.02) return true
     if (volume > alvo) baixo = c // limite maior = menos volume
     else alto = c
     c = (baixo + alto) / 2
   }
+  return false
 }

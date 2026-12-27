@@ -12,17 +12,20 @@ const raioDe = (z: number) => (z < 5 || z > 85 ? 0 : 4 + 10 * Math.sqrt((z - 5) 
 const noDente = (x: number, y: number, z: number, folga: number) => { const r = raioDe(z) && raioDe(z) + folga; return r > 1 && ((x - 25) / r) ** 2 + ((y - 25) / (r * 0.8)) ** 2 <= 1 }
 function dente() {
   const dim = [50, 50, 91]
-  const bits = Buffer.alloc(Math.ceil((dim[0] * dim[1] * dim[2]) / 8))
+  const [bits, sobras] = [0, 1].map(() => Buffer.alloc(Math.ceil((dim[0] * dim[1] * dim[2]) / 8)))
   let n = 0
   for (let z = 0; z < dim[2]; z += 1) for (let y = 0; y < dim[1]; y += 1) for (let x = 0; x < dim[0]; x += 1) {
-    if (!noDente(x, y, z, [1, -1, 0.5, -0.5, 1, 0, -1][Math.floor(z / 7) % 7]) && !([19, 23, 28, 32].includes(x) && noDente(x, y, z, 2))) continue
+    const axial = noDente(x, y, z, [1, -1, 0.5, -0.5, 1, 0, -1][Math.floor(z / 7) % 7])
+    if (!axial && !([19, 23, 28, 32].includes(x) && noDente(x, y, z, 2))) continue
     const i = x + dim[0] * (y + dim[1] * z)
     bits[i >> 3] |= 1 << (i & 7)
+    if (!axial) sobras[i >> 3] |= 1 << (i & 7) // como o servidor diz: so o sagital pintou
     n += 1
   }
   return {
     curation_id: 101, nome: 'Dente 11', dente: 11, cor: '#e69f00', cortes_pintados: { axial: 13, sagital: 4 }, interpolado: true, dimensoes: dim,
-    espacamento_mm: [0.3, 0.3, 0.3], origem_mm: [0, 0, 0], voxels_pintados: n, volume_mm3: n * 0.027, calibrado: true, dados: bits.toString('base64'), grade_paciente_mm: null,
+    espacamento_mm: [0.3, 0.3, 0.3], origem_mm: [0, 0, 0], voxels_pintados: n, volume_mm3: n * 0.027, calibrado: true, dados: bits.toString('base64'),
+    sobras: sobras.toString('base64'), grade_paciente_mm: null,
   }
 }
 const ESTRUTURA: Guardada = {

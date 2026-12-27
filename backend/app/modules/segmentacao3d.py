@@ -36,6 +36,8 @@ from PIL import Image
 PLANOS = ("axial", "sagital", "coronal")
 MAX_LACUNA = 12          # cortes axiais vazios preenchidos entre duas pinturas
 MAX_VOXELS_SAIDA = 32_000_000  # caixa em volta da estrutura (32 M voxels = 4 MB compactado)
+SOBRA_MAX = 3            # pontos que um plano pode passar do outro e ainda ser so diferenca de mao
+SOBRA_CORTES = 2         # o mesmo, em cortes, nas duas pontas do que foi pintado no axial
 SUAVIZACAO_PX = 2        # raio da media movel antes de misturar dois cortes
 
 
@@ -165,6 +167,43 @@ def montar_volume(fatias: list[FatiaPintada], grade: GradeVolume, interpolar: bo
     return vol
 
 
+def _alargar(m: np.ndarray, pontos: int, cortes: int) -> np.ndarray:
+    """Engorda `pontos` para os lados e `cortes` para cima e para baixo, cantos inclusive."""
+    for eixo, vezes in enumerate((cortes, pontos, pontos)):
+        for _ in range(vezes):
+            v = np.moveaxis(m, eixo, 0)
+            n = v.copy()
+            n[1:] |= v[:-1]
+            n[:-1] |= v[1:]
+            m = np.moveaxis(n, 0, eixo)
+    return m
+
+
+def sobras_dos_outros_planos(vol: np.ndarray, fatias: list[FatiaPintada], grade: GradeVolume, interpolar: bool = True) -> np.ndarray:
+    """RDX-176: em `vol` (montar_volume das mesmas fatias), o que so o sagital ou o coronal pintou,
+    colado na pintura AXIAL: ate SOBRA_MAX pontos para os lados e SOBRA_CORTES alem do primeiro e do
+    ultimo corte. Dois contornos feitos a mao nunca batem, e no 3D a diferenca vira uma lamina. Nao e
+    sobra o que vai alem disso: e parte que so foi pintada naquele plano. A pintura axial nunca entra
+    aqui: nenhuma raiz pintada no axial e cortada."""
+    sobras = np.zeros((grade.cortes, grade.linhas, grade.colunas), dtype=bool)
+    if len({f.plano == "axial" for f in fatias}) < 2:
+        return sobras
+    axial = montar_volume([f for f in fatias if f.plano == "axial"], grade, interpolar)
+    if not axial.any():
+        return sobras
+    folga = 2 * SOBRA_MAX + 2  # longe disso nada muda: a conta fica na caixa do axial
+    faixas = [np.flatnonzero(axial.any(axis=eixos)) for eixos in ((1, 2), (0, 2), (0, 1))]
+    caixa = tuple(slice(max(0, int(v[0]) - folga), int(v[-1]) + folga + 1) for v in faixas)
+    dentro = axial[caixa]
+    outros = vol[caixa] & ~dentro
+    # o que passa do limite puxa de volta o pedaco que o liga ao axial
+    fica = outros & ~_alargar(dentro, SOBRA_MAX, SOBRA_CORTES)
+    for _ in range(2 * SOBRA_MAX):
+        fica = _alargar(fica, 1, 1) & outros
+    sobras[caixa] = outros & ~fica
+    return sobras
+
+
 def cortes_que_tocam(cortes: list[tuple[str, int]], plano: str, corte: int) -> list[bool]:
     """Quais cortes pintados (plano, indice) mudam a secao em (plano, corte); so esses precisam
     ser lidos. No axial: os sagitais e coronais, que cruzam a secao, e o proprio corte; sem ele,
@@ -265,7 +304,11 @@ def caixa_da_estrutura(vol: np.ndarray, margem: int = 1) -> tuple[slice, slice, 
     return faixa(zs, vol.shape[0]), faixa(ys, vol.shape[1]), faixa(xs, vol.shape[2])
 
 
-def empacotar(vol: np.ndarray, grade: GradeVolume) -> dict:
+def _bits(sub: np.ndarray) -> str:
+    return base64.b64encode(np.packbits(sub.reshape(-1), bitorder="little").tobytes()).decode("ascii")
+
+
+def empacotar(vol: np.ndarray, grade: GradeVolume, sobras: np.ndarray | None = None) -> dict:
     """
     Recorta a caixa da estrutura e compacta (1 bit por voxel, base64).
     Ordem dos voxels: x varia mais rapido, depois y, depois z - a ordem do
@@ -283,7 +326,9 @@ def empacotar(vol: np.ndarray, grade: GradeVolume) -> dict:
         "origem_mm": [cx.start * dx, cy.start * dy, cz.start * dz],
         "voxels_pintados": int(sub.sum()),
         "volume_mm3": round(float(sub.sum()) * dx * dy * dz, 1),
-        "dados": base64.b64encode(np.packbits(sub.reshape(-1), bitorder="little").tobytes()).decode("ascii"),
+        "dados": _bits(sub),
+        # na mesma caixa: o que a superficie suavizada nao desenha (sobras_dos_outros_planos)
+        "sobras": _bits(sobras[cz, cy, cx] & sub) if sobras is not None and sobras.any() else None,
     }
 
 
