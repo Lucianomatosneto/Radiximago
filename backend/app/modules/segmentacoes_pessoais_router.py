@@ -45,6 +45,7 @@ from app.modules.segmentacoes import (
 )
 from app.modules.segmentacoes_apagadas import NaoCabe, apagar_estrutura, listar_apagadas, recuperar_estrutura
 from app.modules.segmentacoes_escudo import EscudoDaEstrutura, area_da_ficha, copiar_escudo, escudo_da_estrutura, esperar_a_vez
+from app.modules.pintura_e_giro import conferir_imagem, imagem_da_pintura, segurar_imagem
 from app.modules.segmentacoes_pessoais import (
     MAX_CORTES_PESSOAIS_POR_FICHA,
     MAX_CORTES_POR_LOTE,
@@ -128,6 +129,8 @@ def criar(
     if not _pode_ver(db, usuario, ficha):
         raise HTTPException(status_code=404, detail="Ficha não encontrada.")
     na_tc = dados.plano is not None
+    if not na_tc:
+        segurar_imagem(db, ficha.orthanc_reference_id)
     total = (
         db.query(SegmentacaoPessoal)
         .filter(
@@ -425,8 +428,11 @@ def alterar(
     db: Session = Depends(get_db),
 ):
     exigir_plano_minimo(usuario, PLANO_PAGO, "pintura")
+    imagem = imagem_da_pintura(db, SegmentacaoPessoal, segmentacao_id) if dados.mascara is not None else None
     s = _minha(db, segmentacao_id, usuario, travar=True)
     conferir_versao(db, s, dados.versao_esperada)
+    if dados.mascara is not None:
+        conferir_imagem(db, SegmentacaoPessoal, segmentacao_id, imagem)
     mudou = []
     nome_antes = s.nome
     if dados.nome is not None and dados.nome.strip() != s.nome:
@@ -521,6 +527,7 @@ def publicar(
     """
     ficha = _ficha(db, curation_id)
     _exigir_pintor(usuario, ficha)  # só curador/admin
+    segurar_imagem(db, ficha.orthanc_reference_id)  # a copia sai da pintura ja girada, ou antes do giro (RDX-074)
     alvo = pedido.nome.strip().lower()
     minhas = (
         db.query(SegmentacaoPessoal)
