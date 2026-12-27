@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Em exame nao calibrado, o aviso aparece antes do download, com a opcao de calibrar; teste",
@@ -23,6 +23,11 @@
       "quando": "2026-12-27T15:52:35+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-27T15:52:37+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "planejada: pedido do Luciano em 27/12, nas palavras dele: 'colocar na fila para desenvolvimento tbem'; clara e com criterio"
     }
   ]
 }
