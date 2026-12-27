@@ -840,6 +840,27 @@ describe('ferramentas de pintura', () => {
     expect(cheio - quantos()).toBe(tirados)
   })
 
+  it('pontos: preencher e ligar Apagar sem concluir começa outro contorno; a área pronta fica', async () => {
+    const { camada } = await montar([{ ...SEG, mascara: 'data:vazia' }])
+    const quantos = () => Number(contagem()!.match(/: ([\d.]+)/)![1].replace('.', ''))
+    tecla('p')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Ajustar à densidade/ }))
+    for (const [x, y] of [[4, 4], [70, 4], [70, 45], [4, 45]]) clicar(camada, x, y)
+    tecla('Enter')
+    const cheio = quantos()
+    tecla('e')
+    expect(screen.getByText('Clique na borda da estrutura para marcar os pontos')).toBeTruthy()
+    expect(quantos()).toBe(cheio)
+    for (const [x, y] of [[20, 15], [40, 15], [40, 30], [20, 30]]) clicar(camada, x, y)
+    // marcado, mas ainda nao preenchido: trocar para pintar e voltar nao perde os pontos
+    tecla('e')
+    tecla('e')
+    expect(screen.getByText('4 pontos')).toBeTruthy()
+    tecla('Enter')
+    expect(cheio - quantos()).toBeGreaterThan(280)
+    expect(cheio - quantos()).toBeLessThan(480)
+  })
+
   // 22/12/2026: na ferramenta Pontos, "voltar" (Ctrl+Z e o botão de desfazer)
   // remove o ÚLTIMO ponto, uma ação por vez — antes só o Backspace fazia isso.
   it('pontos: Ctrl+Z e o botão de voltar removem o último ponto (um por vez)', async () => {

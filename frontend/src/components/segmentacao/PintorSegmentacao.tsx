@@ -1385,6 +1385,9 @@ function PintorSegmentacaoImpl({
     setPreenchido(false)
     porPontos.current = null
   }
+  // pintou uma area e passou a apagar (ou o contrario): o contorno seguinte e outro. Os pontos novos
+  // se juntavam aos da area pronta, e ela era refeita, ou apagada inteira (RDX-175)
+  useEffect(() => { if (preenchido) concluirPontos() }, [apagar]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // SEMENTES (Fatia 3): cresce a estrutura a partir das sementes (GrowCut) e
   // ACRESCENTA o resultado à máscara da estrutura ativa (não apaga o que já há).
