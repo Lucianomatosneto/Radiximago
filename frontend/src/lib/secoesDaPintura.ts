@@ -6,7 +6,7 @@
  */
 import type { Plano2d } from './estacao/cena'
 import { chaveDaEstrutura } from './segmentacao3d'
-import { contadorDeCriadas, contadorDeSalvas } from './pinturaPendente'
+import { contadorDeCriadas, contadorDeSalvas, temPinturaACaminho } from './pinturaPendente'
 
 /** cortes de cada lado, em cada pedido */
 export const VIZINHOS = 4
@@ -35,6 +35,8 @@ export function criarSecoesGuardadas(): SecoesGuardadas {
   return {
     noCorte(ficha, plano, corte) {
       conferir()
+      // o que foi pintado, apagado ou desfeito e ainda nao chegou ao servidor nao esta nelas
+      if (temPinturaACaminho({ ficha, camada: 'pessoal' })) return {}
       return { ...guardadas.get(onde(ficha, plano, corte)) }
     },
     async pedir({ ficha, nome, plano, corte, versao, signal }) {

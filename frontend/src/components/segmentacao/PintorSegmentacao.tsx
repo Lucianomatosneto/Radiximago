@@ -652,6 +652,10 @@ function PintorSegmentacaoImpl({
   // depois, so a que esta sendo pintada, com uma pausa para juntar tracos seguidos.
   const [secoes, setSecoes] = useState<Record<string, string>>(quadro ? jaVieram : {})
   const porConfirmar = useRef(new Set(Object.keys(secoes)))
+  /** o servidor nao confirmou a que veio com o corte anterior: sai da tela */
+  const largarNaoConfirmada = (chave: string) => {
+    if (porConfirmar.current.delete(chave)) setSecoes(({ [chave]: _saiu, ...resto }) => resto)
+  }
   const secoesRef = useRef(secoes)
   secoesRef.current = secoes
   useEffect(() => () => Object.values(secoesRef.current).forEach((u) => URL.revokeObjectURL(u)), [])
@@ -670,7 +674,7 @@ function PintorSegmentacaoImpl({
         if (chave in secoesRef.current && !porConfirmar.current.has(chave) && chave !== ativa && chave !== apagada?.chave && !(chave in tiradosRef.current)) continue
         try {
           const url = await pedidosRef.current.pedir({ ficha: curationId, nome, plano: planoTc, corte: corteNum, versao: versaoReslice, signal: parar.signal })
-          if (!url) continue
+          if (!url) { largarNaoConfirmada(chave); continue }
           if (parar.signal.aborted) { URL.revokeObjectURL(url); return }
           porConfirmar.current.delete(chave)
           const velha = secoesRef.current[chave]
@@ -679,6 +683,7 @@ function PintorSegmentacaoImpl({
           if (velha) setTimeout(() => URL.revokeObjectURL(velha), 1000) // depois de a nova aparecer
         } catch {
           if (parar.signal.aborted) return // saiu do corte, ou ha pintura mais nova
+          largarNaoConfirmada(chave)
         }
       }
     }, ESPERA_DA_SECAO_MS)

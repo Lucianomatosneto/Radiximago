@@ -1388,6 +1388,50 @@ describe('nos quadros da Estação', () => {
     fireEvent.pointerUp(c, { pointerId: 1 })
   }
 
+  it('RDX-180: desfeito e ainda não salvo, o traço não volta ao sair do corte e retornar; seção que o servidor não confirma sai', async () => {
+    const daTela = () => [...document.querySelectorAll('[data-camada-pintura="axial"] [data-secao]')].map((e) => e.getAttribute('src'))
+    const { s } = await montarQuadros([{ ...SEG, id: 9, nome: 'Dente', plano: 'axial', corte: 35 }], { 'GET /segmentacoes/ficha/1/estrutura-reslice?*': (p) => {
+      const [c, n] = ['corte', 'vizinhos'].map((x) => Number(new URL(p.caminho, 'http://x').searchParams.get(x)))
+      return { corpo: { cortes: Array.from({ length: 2 * n + 1 }, (_, i) => ({ corte: c - n + i, png: `c${c - n + i}` })) } }
+    } }, { reslice: true })
+    const pausa = (ms: number) => act(async () => { await new Promise((ok) => setTimeout(ok, ms)) })
+    const outroCorte = () => fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Continuar/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Varinha/ }))
+    tracar('axial', [[25, 15]])
+    await waitFor(() => expect(s.alteracoes()).toHaveLength(1))
+    await pausa(900)
+    expect(daTela()).toEqual(['data:image/png;base64,c35'])
+    const comRede = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (String(url).includes('estrutura-reslice') || init?.method === 'PATCH') throw new TypeError('sem rede')
+      return comRede(url, init)
+    }))
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true })
+    await pausa(200)
+    outroCorte()
+    expect(daTela()).toEqual([])
+    await pausa(200)
+    outroCorte()
+    expect(daTela()).toEqual([]) // a guardada ainda tem o traço
+    await pausa(600)
+    expect(daTela()).toEqual([])
+  })
+
+  it('RDX-180: a seção guardada que o servidor não confirma sai da tela', async () => {
+    let recusar = false
+    const daTela = () => [...document.querySelectorAll('[data-camada-pintura="axial"] [data-secao]')].length
+    await montarQuadros([{ ...SEG, id: 9, nome: 'Dente', plano: 'axial', corte: 35 }], { 'GET /segmentacoes/ficha/1/estrutura-reslice?*': (p) => {
+      const corte = Number(new URL(p.caminho, 'http://x').searchParams.get('corte'))
+      return recusar ? { status: 404, corpo: {} } : { corpo: { cortes: [corte, corte + 1].map((c) => ({ corte: c, png: `c${c}` })) } }
+    } }, { reslice: true })
+    await waitFor(() => expect(daTela()).toBe(1))
+    recusar = true
+    fireEvent.click(screen.getByRole('button', { name: 'outro corte' }))
+    expect(daTela()).toBe(1)
+    await waitFor(() => expect(daTela()).toBe(0))
+  })
+
   it('RDX-180: o corte ao lado já abre com a seção; depois de um traço novo, a de antes não volta', async () => {
     const vizinhos = (p: { caminho: string }) => {
       const [c, n] = ['corte', 'vizinhos'].map((x) => Number(new URL(p.caminho, 'http://x').searchParams.get(x)))
