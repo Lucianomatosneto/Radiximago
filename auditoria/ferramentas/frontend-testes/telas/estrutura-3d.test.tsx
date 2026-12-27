@@ -9,6 +9,8 @@
 // atualizar depois de refinar, baixar STL e foto, erro e fechar (Esc).
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Estrutura3d from '../../../../frontend/src/components/segmentacao/Estrutura3d'
 import { montarTela, servidorFalso } from './apoio/montar'
@@ -147,11 +149,50 @@ describe('estrutura em 3D', () => {
       const { usuario, onFechar, aviso } = await pedirStl()
       await usuario.click(within(aviso).getByRole('button', { name: 'Cancelar' }))
       expect(screen.queryByRole('alertdialog')).toBeNull()
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Baixar modelo 3D (STL)' }))
       await usuario.click(screen.getByRole('button', { name: 'Baixar modelo 3D (STL)' }))
       await usuario.keyboard('{Escape}')
       expect(screen.queryByRole('alertdialog')).toBeNull()
       expect(onFechar).not.toHaveBeenCalled()
       expect(baixados).toEqual([])
+    })
+
+    it('o Esc vale mesmo se a tela de trás se redesenhar no meio da tecla', async () => {
+      servidorFalso({ 'GET /segmentacoes/ficha/1/estrutura3d?*': { corpo: { ...DADOS, calibrado: false } } })
+      const fechou = vi.fn()
+      function Atras() {
+        const [, redesenhar] = useState(0)
+        useEffect(() => {
+          const ouvir = () => flushSync(() => redesenhar((n) => n + 1))
+          window.addEventListener('keydown', ouvir, true)
+          return () => window.removeEventListener('keydown', ouvir, true)
+        }, [])
+        return <Estrutura3d curationId={1} nome="Dente 36" onFechar={() => fechou()} />
+      }
+      montarTela(<Atras />)
+      await screen.findByText('Superfície com 1234 triângulos')
+      fireEvent.click(screen.getByRole('button', { name: 'Baixar modelo 3D (STL)' }))
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      expect(screen.queryByRole('alertdialog')).toBeNull()
+      expect(fechou).not.toHaveBeenCalled()
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      expect(fechou).toHaveBeenCalledTimes(1)
+    })
+
+    it('arquivo sem o tamanho do pixel: diz que o 1 mm é provisório', async () => {
+      servidorFalso({ 'GET /segmentacoes/ficha/1/estrutura3d?*': { corpo: { ...DADOS, espacamento_mm: [1, 1, 1], calibrado: false, pixel_provisorio: true } } })
+      montarTela(<Estrutura3d curationId={1} nome="Dente 36" onFechar={vi.fn()} />)
+      await screen.findByText('Superfície com 1234 triângulos')
+      fireEvent.click(screen.getByRole('button', { name: 'Baixar modelo 3D (STL)' }))
+      expect(screen.getByRole('alertdialog').textContent).toContain('não informa o tamanho do pixel')
+    })
+
+    it('mudou o 3D: "STL baixado" sai, porque o arquivo já não é o da tela', async () => {
+      const { usuario, aviso } = await pedirStl()
+      await usuario.click(within(aviso).getByRole('button', { name: 'Baixar assim mesmo' }))
+      expect(screen.getByText(/^STL baixado/)).toBeTruthy()
+      await usuario.click(screen.getByRole('button', { name: 'Sem suavizar' }))
+      expect(screen.queryByText(/^STL baixado/)).toBeNull()
     })
 
     it('"Calibrar antes" fecha o 3D e leva à calibração', async () => {

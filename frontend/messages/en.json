@@ -3017,6 +3017,7 @@
       "semEscala": {
         "titulo": "Exam not calibrated: check the size",
         "texto": "This exam’s scale has not been confirmed (voxel of {voxel} mm). The STL is saved with the size above, which may not be the real one.",
+        "semPixel": "This exam’s file does not state the pixel size: the system used {voxel} mm only to build the image. The STL is saved with the size above, which is not a real measurement.",
         "comoCalibrar": "To correct it, a curator calibrates the measurements in the Workstation, under Measurements, Calibrate measurements.",
         "calibrar": "Calibrate first",
         "baixar": "Download anyway",

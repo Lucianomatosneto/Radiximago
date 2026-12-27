@@ -3,11 +3,16 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { foto } from './apoio'
-import { abrirEstacao } from './apoio-pintura'
+import { abrirEstacao, type Guardada } from './apoio-pintura'
 import { ilegiveis } from './legivel'
 import { responder } from './simular'
 
 test.use({ actionTimeout: 60_000, viewport: { width: 1278, height: 808 }, acceptDownloads: true })
+
+const ESTRUTURA: Guardada = {
+  id: 1, curation_id: 101, nome: 'Dente 11', dente: 11, cor: '#e69f00', plano: 'axial', corte: 3, pixels: 10, largura: 120, altura: 120, atualizado_em: '2026-12-27T00:00:00Z',
+  mascara: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',
+}
 
 /** bloco de 8 x 10 x 20 voxels de 1 mm, com 2 de folga em volta */
 function bloco() {
@@ -38,8 +43,7 @@ function caixaDoStl(b: Buffer) {
 for (const tema of ['light', 'dark'] as const) test(`tema ${tema}: avisa antes de baixar, o tamanho avisado é o do arquivo, e "Calibrar antes" leva às medidas`, async ({ page }) => {
   await page.emulateMedia({ colorScheme: tema })
   const guardadas = await abrirEstacao(page)
-  guardadas.push({ id: 1, curation_id: 101, nome: 'Dente 11', dente: 11, cor: '#e69f00', plano: 'axial', corte: 3, pixels: 10, largura: 120, altura: 120, atualizado_em: '2026-12-27T00:00:00Z',
-    mascara: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==' })
+  guardadas.push(ESTRUTURA)
   await page.route('**/ficha/101/estrutura3d**', (r) => responder(r, bloco()))
   await page.getByRole('button', { name: 'Segmentar' }).first().click()
   await page.getByRole('button', { name: 'Ver Dente 11 em 3D' }).click()
@@ -62,6 +66,29 @@ for (const tema of ['light', 'dark'] as const) test(`tema ${tema}: avisa antes d
   caixaDoStl(await readFile((await arquivo.path())!)).forEach((n, e) => expect(Math.abs(n - avisado[e])).toBeLessThan(0.06))
   await expect(janela.getByText(/^STL baixado: /)).toBeVisible()
   await janela.getByRole('button', { name: 'Baixar modelo 3D (STL)' }).click()
+  await aviso.getByRole('button', { name: 'Calibrar antes' }).click()
+  await expect(janela).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Calibrar medidas' })).toBeVisible()
+})
+
+test('pela lista "Estruturas pintadas", na tela de antes: um Esc fecha o aviso, outro o 3D, e "Calibrar antes" leva às medidas', async ({ page }) => {
+  await page.route('**/segmentacoes/ficha/101', (r) => responder(r, { itens: [ESTRUTURA] }))
+  await abrirEstacao(page, undefined, false)
+  await page.route('**/ficha/101/estrutura3d**', (r) => responder(r, bloco()))
+  await page.getByRole('group', { name: 'Funções do painel' }).getByRole('button', { name: /^Estruturas/ }).click()
+  const abrir = page.getByRole('button', { name: /^Abrir Dente 11 em 3D/ })
+  const janela = page.getByRole('dialog', { name: 'Dente 11 em 3D' })
+  const [stl, aviso] = [janela.getByRole('button', { name: 'Baixar modelo 3D (STL)' }), janela.getByRole('alertdialog')]
+  await abrir.click()
+  await stl.click()
+  await expect(aviso).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(aviso).toHaveCount(0)
+  await expect(stl).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(janela).toHaveCount(0)
+  await abrir.click()
+  await stl.click()
   await aviso.getByRole('button', { name: 'Calibrar antes' }).click()
   await expect(janela).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Calibrar medidas' })).toBeVisible()

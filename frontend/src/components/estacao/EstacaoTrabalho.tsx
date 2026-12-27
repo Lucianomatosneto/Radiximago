@@ -2571,7 +2571,7 @@ function Estacao({ continuar, aoMudarEscala, estudo, serieInicial, onVoltar, pod
           )}
           {novaTela && curationId === undefined && <p className="px-4 pb-3 pt-1 text-xs leading-relaxed text-slate-300">{t('modos.semFicha')}</p>}
           {curationId !== undefined && (
-            <EstruturasNo3d curationId={curationId} palco={() => cena.current} volumePronto={volume?.carregado ? volume : null} podeVolumetria={podeVolumetria} />
+            <EstruturasNo3d curationId={curationId} palco={() => cena.current} volumePronto={volume?.carregado ? volume : null} podeVolumetria={podeVolumetria} aoCalibrar={irCalibrar} />
           )}
           </Grupo>
 

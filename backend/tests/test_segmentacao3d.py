@@ -137,6 +137,7 @@ def tomografia_simulada(monkeypatch):
     class Cab:
         ImageOrientationPatient = [1, 0, 0, 0, 1, 0]
         ImagePositionPatient = [-30.0, -40.5, 99.0]
+        PixelSpacing = [0.5, 0.5]
 
     class G:
         ids = [f"c{i}" for i in range(10)]
@@ -147,6 +148,7 @@ def tomografia_simulada(monkeypatch):
         escala = fonte.Escala()
 
     monkeypatch.setattr(fonte, "geometria", lambda orthanc_id: G())
+    return G
 
 
 def _pintar(client, h, ficha_id, nome, plano, corte, caixa):
@@ -175,6 +177,21 @@ def test_rota_devolve_o_volume_da_estrutura(client, db, criar_usuario, criar_fic
     sem = client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36", "interpolar": "false"}, headers=h).json()
     sub2 = s3.desempacotar(sem["dados"], sem["dimensoes"])
     assert [bool(sub2[z].any()) for z in range(sub2.shape[0])] == [False, True, False, False, True, False]
+
+
+def test_diz_quando_o_tamanho_do_pixel_e_provisorio(client, criar_usuario, criar_ficha, tomografia_simulada):
+    # RDX-173: 1 mm por pixel so para montar o volume nao pode passar por valor do arquivo
+    from app.modules.reconstrucao import fonte
+
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia")
+    h = _auth(client, criar_usuario)
+    _pintar(client, h, ficha.id, "Dente 36", "axial", 2, (4, 2, 8, 6))
+    ler = lambda: client.get(f"/segmentacoes/ficha/{ficha.id}/estrutura3d", params={"nome": "Dente 36"}, headers=h).json()["pixel_provisorio"]  # noqa: E731
+    assert ler() is False
+    tomografia_simulada.primeiro.PixelSpacing = None
+    assert ler() is True
+    tomografia_simulada.escala = fonte.Escala(pixel_mm=0.3, calibrada=True)  # o curador informou o tamanho
+    assert ler() is False
 
 
 def test_rota_estrutura_inexistente_e_acesso(client, db, criar_usuario, criar_ficha, tomografia_simulada):

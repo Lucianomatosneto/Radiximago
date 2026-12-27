@@ -35,6 +35,7 @@ export default function EstruturasNo3d({
   palco,
   volumePronto,
   podeVolumetria = true,
+  aoCalibrar,
 }: {
   curationId: number
   /** a cena da Estacao (null enquanto monta) */
@@ -44,6 +45,8 @@ export default function EstruturasNo3d({
   /** PLANO (21/12/2026): a volumetria/3D é recurso do plano Workstation.
    *  false esconde todo o painel (o servidor também barra com 403). */
   podeVolumetria?: boolean
+  /** RDX-173: leva a calibracao das medidas, para quem pode calibrar */
+  aoCalibrar?: () => void
 }) {
   const t = useTranslations('Estacao.estruturas')
   const { recado: recadoPlano, avisar: avisarPlano, limpar: limparRecadoPlano } = useRecadoPlano()
@@ -209,7 +212,7 @@ export default function EstruturasNo3d({
         ))}
       </ul>
       {aviso && <p role="status" className="text-[11px] text-amber-200">{aviso}</p>}
-      {abrir && <Estrutura3d curationId={curationId} nome={abrir} onFechar={() => setAbrir(null)} />}
+      {abrir && <Estrutura3d curationId={curationId} nome={abrir} onFechar={() => setAbrir(null)} aoCalibrar={aoCalibrar} />}
       <BannerRecadoPlano recado={recadoPlano} aoFechar={limparRecadoPlano} />
     </Secao>
   )

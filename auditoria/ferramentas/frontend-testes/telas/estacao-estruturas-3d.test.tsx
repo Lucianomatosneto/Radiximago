@@ -15,8 +15,8 @@ import { montarTela, servidorFalso } from './apoio/montar'
 const superficie = vi.hoisted(() => ({ atorDaEstrutura: vi.fn((e: { grade_paciente_mm?: unknown }) => (e.grade_paciente_mm ? { ator: 'superficie' } : null)) }))
 vi.mock('../../../../frontend/src/components/segmentacao/cena3dEstrutura', () => superficie)
 vi.mock('../../../../frontend/src/components/segmentacao/Estrutura3d', () => ({
-  default: ({ nome, onFechar }: { nome: string; onFechar: () => void }) => (
-    <div role="dialog" aria-label={`3D de ${nome}`}><button type="button" onClick={onFechar}>fechar 3D</button></div>
+  default: ({ nome, onFechar, aoCalibrar }: { nome: string; onFechar: () => void; aoCalibrar?: () => void }) => (
+    <div role="dialog" aria-label={`3D de ${nome}`}><button type="button" onClick={onFechar}>fechar 3D</button>{aoCalibrar && <button type="button" onClick={aoCalibrar}>calibrar antes</button>}</div>
   ),
 }))
 
@@ -68,6 +68,16 @@ describe('estruturas pintadas no 3D da Estacao', () => {
     expect(s.pedidos.filter((p) => p.caminho.includes('estrutura3d'))).toHaveLength(1)
     await usuario.click(screen.getByRole('button', { name: 'novo volume' }))
     expect(palco.mostrarAtor3d).toHaveBeenCalledTimes(3)
+  })
+
+  it('RDX-173: o 3D aberto por esta lista também leva à calibração', async () => {
+    const u = userEvent.setup()
+    servidorFalso({ 'GET /segmentacoes/ficha/5': { corpo: { itens: [SEG] } } })
+    const aoCalibrar = vi.fn()
+    montarTela(<EstruturasNo3d curationId={5} palco={() => null} volumePronto={{ v: 1 }} aoCalibrar={aoCalibrar} />)
+    await u.click(await screen.findByRole('button', { name: 'Abrir Dente 11 em 3D (girar, STL, foto)' }))
+    await u.click(screen.getByRole('button', { name: 'calibrar antes' }))
+    expect(aoCalibrar).toHaveBeenCalledTimes(1)
   })
 
   it('mede o volume da estrutura sob demanda (C-3, so ensino e pesquisa)', async () => {

@@ -415,6 +415,8 @@ def estrutura_3d(
     """
     # 21/12/2026: a volumetria/3D faz parte da Estação profissional (plano Workstation).
     exigir_plano_minimo(usuario, PLANO_WORKSTATION, "volumetria")
+    from app.modules.reconstrucao.fonte import pixel_do_arquivo
+
     ficha = _ficha(db, curation_id)
     if not _pode_ver(db, usuario, ficha):
         raise HTTPException(status_code=404, detail="Ficha não encontrada.")
@@ -446,6 +448,8 @@ def estrutura_3d(
         # origem_mm a este ponto para por o 3D sobre o volume (None: nao sobrepor)
         "grade_paciente_mm": origem_paciente,
         "calibrado": g.calibrado,
+        # sem o tamanho do pixel no arquivo nem calibracao, os mm usam 1 mm por pixel (RDX-057)
+        "pixel_provisorio": pixel_do_arquivo(g.primeiro) is None and not g.escala.calibrada,
         "aviso": _aviso_lacunas(fatias, grade, interpolar),
         **pacote,
     }

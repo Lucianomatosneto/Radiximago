@@ -3017,6 +3017,7 @@
       "semEscala": {
         "titulo": "Examen non étalonné : vérifiez la taille",
         "texto": "L’échelle de cet examen n’a pas été confirmée (voxel de {voxel} mm). Le STL est enregistré avec la taille ci-dessus, qui peut ne pas être la vraie.",
+        "semPixel": "Le fichier de cet examen n’indique pas la taille du pixel : le système a utilisé {voxel} mm uniquement pour construire l’image. Le STL est enregistré avec la taille ci-dessus, qui n’est pas une mesure réelle.",
         "comoCalibrar": "Pour la corriger, un curateur calibre les mesures dans la Station de travail, sous Mesures, Calibrer les mesures.",
         "calibrar": "Calibrer d’abord",
         "baixar": "Télécharger quand même",

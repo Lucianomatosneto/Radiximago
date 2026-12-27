@@ -55,6 +55,11 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
   /** RDX-173: STL de exame nao calibrado so sai depois de a pessoa ver o tamanho */
   const [avisando, setAvisando] = useState(false)
   const avisoRef = useRef<HTMLDivElement>(null)
+  const botaoStl = useRef<HTMLButtonElement>(null)
+  const avisava = useRef(false)
+  // a Estacao tambem ouve o Esc e redesenha: trocar o ouvinte no meio da tecla perdia o Esc
+  const aoEsc = useRef(() => {})
+  aoEsc.current = () => (avisando ? setAvisando(false) : onFechar())
   const [baixado, setBaixado] = useState('')
 
   // cena: carregada so no navegador (vtk.js usa WebGL)
@@ -96,6 +101,7 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
     const { triangulos: n, tamanhoMm: tamanho } = cenaRef.current.mostrar(dados, { suavizar })
     setTriangulos(n)
     setTamanhoMm(tamanho)
+    setBaixado('') // o arquivo que saiu ja nao e o que esta na tela
   }, [pronta, dados, suavizar])
 
   useEffect(() => {
@@ -104,15 +110,18 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
 
   useEffect(() => {
     function tecla(e: KeyboardEvent) {
-      if (e.key !== 'Escape') return
-      if (avisando) setAvisando(false)
-      else onFechar()
+      if (e.key === 'Escape') aoEsc.current()
     }
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)
-  }, [onFechar, avisando])
+  }, [])
 
-  useEffect(() => { if (avisando) avisoRef.current?.focus() }, [avisando]) // o aviso fica no fim do painel, que rola
+  // o aviso fica no fim do painel, que rola; ao sair dele, o foco volta ao botao
+  useEffect(() => {
+    if (avisando) avisoRef.current?.focus()
+    else if (avisava.current) botaoStl.current?.focus()
+    avisava.current = avisando
+  }, [avisando])
 
   const calibrado = dados?.calibrado
   const salvarStl = useCallback(() => {
@@ -207,7 +216,7 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
           </section>
           <section className="space-y-1.5">
             <h3 className="font-semibold text-white">{t('salvar')}</h3>
-            <button type="button" onClick={() => { setBaixado(''); if (calibrado === false) setAvisando(true); else salvarStl() }} disabled={!dados || carregando || avisando} className={BOTAO_PRINCIPAL}>
+            <button ref={botaoStl} type="button" onClick={() => { setBaixado(''); if (calibrado === false) setAvisando(true); else salvarStl() }} disabled={!dados || carregando || avisando} className={BOTAO_PRINCIPAL}>
               <Download className="h-3.5 w-3.5" aria-hidden="true" /> {t('baixarStl')}
             </button>
             {avisando && dados && (
@@ -215,12 +224,12 @@ export default function Estrutura3d({ curationId, nome, onFechar, pessoal = fals
                 <p className="font-semibold">{t('semEscala.titulo')}</p>
                 <div id="aviso-stl" className="space-y-1">
                   {tamanho && <p>{comEscala(tamanho, calibrado)}</p>}
-                  <p>{t('semEscala.texto', { voxel: dados.espacamento_mm.map((v) => formato.number(v, { minimumFractionDigits: 2, maximumFractionDigits: 3 })).join(' × ') })}</p>
+                  <p>{t(dados.pixel_provisorio ? 'semEscala.semPixel' : 'semEscala.texto', { voxel: dados.espacamento_mm.map((v) => formato.number(v, { minimumFractionDigits: 2, maximumFractionDigits: 3 })).join(' × ') })}</p>
                   {!aoCalibrar && <p>{t('semEscala.comoCalibrar')}</p>}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {aoCalibrar && <button type="button" onClick={() => { onFechar(); aoCalibrar() }} className={BOTAO_PRINCIPAL}>{t('semEscala.calibrar')}</button>}
-                  <button type="button" onClick={salvarStl} className={BOTAO_SECUNDARIO}>{t('semEscala.baixar')}</button>
+                  <button type="button" onClick={salvarStl} disabled={carregando} className={BOTAO_SECUNDARIO}>{t('semEscala.baixar')}</button>
                   <button type="button" onClick={() => setAvisando(false)} className={BOTAO_SECUNDARIO}>{t('semEscala.cancelar')}</button>
                 </div>
               </div>

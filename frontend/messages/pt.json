@@ -3017,6 +3017,7 @@
       "semEscala": {
         "titulo": "Exame não calibrado: confira o tamanho",
         "texto": "A escala deste exame não foi confirmada (voxel de {voxel} mm). O STL sai com o tamanho acima, que pode não ser o real.",
+        "semPixel": "O arquivo deste exame não informa o tamanho do pixel: o sistema usou {voxel} mm só para montar a imagem. O STL sai com o tamanho acima, que não vale como medida real.",
         "comoCalibrar": "Para acertar, um curador calibra as medidas na Estação de trabalho, em Medidas, Calibrar medidas.",
         "calibrar": "Calibrar antes",
         "baixar": "Baixar assim mesmo",
