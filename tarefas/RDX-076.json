@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "observacao",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "banco parado gera aviso, sem expor detalhe a visitante"
@@ -15,7 +15,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 747,
-  "evidencias": [],
+  "evidencias": [
+    "PR 747: banco ou imagens parados respondem 503 e geram aviso; 7 verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -42,6 +44,11 @@
       "quando": "2026-12-27T11:26:07+00:00",
       "quem": "Rodada Radix 2026-12-27 04h",
       "o_que": "em_revisao: PR 747"
+    },
+    {
+      "quando": "2026-12-27T12:17:29+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "concluida: integrado; o vigia so usa a rota depois de publicada"
     }
   ]
 }
