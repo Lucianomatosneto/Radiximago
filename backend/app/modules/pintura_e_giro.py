@@ -19,11 +19,17 @@ def _recusar_se_mudou(antes: str | None, agora: str | None) -> None:
         raise HTTPException(status_code=409, detail="A imagem foi girada ou recortada enquanto a pintura era enviada. Abra a imagem de novo e confira a pintura.")
 
 
+def esperar_o_giro(db: Session, orthanc_reference_id: int) -> str | None:
+    """Espera o giro em andamento e, ate o commit, nenhum outro comeca. Devolve o arquivo da imagem.
+    KEY SHARE: so o giro (FOR UPDATE) espera por isto. Quem muda outro dado da imagem (origem,
+    triagem) escreve na auditoria antes dela, e com uma trava mais forte os dois se travariam."""
+    return db.query(OrthancReference.orthanc_id).filter(OrthancReference.id == orthanc_reference_id).with_for_update(read=True, key_share=True).scalar()
+
+
 def segurar_imagem(db: Session, orthanc_reference_id: int) -> None:
-    """Para criar pintura: espera o giro em andamento e, ate o commit, nenhum outro comeca."""
-    arquivo = db.query(OrthancReference.orthanc_id).filter(OrthancReference.id == orthanc_reference_id)
-    antes = arquivo.scalar()
-    _recusar_se_mudou(antes, arquivo.with_for_update(read=True).scalar())
+    """Para criar pintura: a feita sobre a imagem de antes do giro e recusada."""
+    antes = db.query(OrthancReference.orthanc_id).filter(OrthancReference.id == orthanc_reference_id).scalar()
+    _recusar_se_mudou(antes, esperar_o_giro(db, orthanc_reference_id))
 
 
 def imagem_da_pintura(db: Session, modelo: type[SegmentacaoCuradoria] | type[SegmentacaoPessoal], segmentacao_id: int) -> str | None:

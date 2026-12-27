@@ -45,7 +45,7 @@ from app.modules.segmentacoes import (
 )
 from app.modules.segmentacoes_apagadas import NaoCabe, apagar_estrutura, listar_apagadas, recuperar_estrutura
 from app.modules.segmentacoes_escudo import EscudoDaEstrutura, area_da_ficha, copiar_escudo, escudo_da_estrutura, esperar_a_vez
-from app.modules.pintura_e_giro import conferir_imagem, imagem_da_pintura, segurar_imagem
+from app.modules.pintura_e_giro import conferir_imagem, esperar_o_giro, imagem_da_pintura, segurar_imagem
 from app.modules.segmentacoes_pessoais import (
     MAX_CORTES_PESSOAIS_POR_FICHA,
     MAX_CORTES_POR_LOTE,
@@ -527,17 +527,19 @@ def publicar(
     """
     ficha = _ficha(db, curation_id)
     _exigir_pintor(usuario, ficha)  # só curador/admin
-    segurar_imagem(db, ficha.orthanc_reference_id)  # a copia sai da pintura ja girada, ou antes do giro (RDX-074)
     alvo = pedido.nome.strip().lower()
-    minhas = (
+    busca = (
         db.query(SegmentacaoPessoal)
         .filter(
             minhas_neste_exame(ficha, usuario.id),
             func.lower(func.trim(SegmentacaoPessoal.nome)) == alvo,
         )
         .order_by(SegmentacaoPessoal.id)
-        .all()
     )
+    minhas = busca.all()
+    if minhas and minhas[0].plano is None:  # radiografia: a copia sai da pintura ja girada, ou antes do giro (RDX-074)
+        esperar_o_giro(db, ficha.orthanc_reference_id)
+        minhas = busca.populate_existing().all()
     if not minhas:
         raise HTTPException(status_code=404, detail="Você não tem essa pintura pessoal nesta imagem.")
     # respeita os limites da camada OFICIAL (radiografia x tomografia)

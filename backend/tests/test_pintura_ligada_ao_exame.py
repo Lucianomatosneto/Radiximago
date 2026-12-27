@@ -213,6 +213,54 @@ def test_pintura_gravada_durante_o_giro_nao_se_perde_nem_fica_torta(client, db, 
     assert pedidos["traco"]().status_code == 200 and pedidos["nova"]().status_code == 201
 
 
+def test_publicar_durante_o_giro_copia_a_pintura_ja_girada(client, db, criar_usuario, criar_ficha, monkeypatch):
+    orthanc = OrthancFalso(monkeypatch)
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value)
+    ref = db.get(OrthancReference, ficha.orthanc_reference_id)
+    orthanc.guardar(ref.orthanc_id, _dicom(_radiografia(120, 200)))
+    h = _entrar(client, criar_usuario(perfil=UserRole.curador))
+    original = _matriz(client.post(f"/segmentacoes-pessoais/ficha/{ficha.id}", json=_nova(), headers=h).json()["mascara"])
+    respostas = []
+    publicar = threading.Thread(target=lambda: respostas.append(client.post(f"/segmentacoes-pessoais/ficha/{ficha.id}/publicar", json={"nome": _nova()["nome"]}, headers=h).status_code))
+    girar = orientacao.girar_mascara
+
+    def girar_devagar(png, graus):
+        if not publicar.ident:
+            publicar.start()
+            publicar.join(0.8)
+        return girar(png, graus)
+
+    monkeypatch.setattr(orientacao, "girar_mascara", girar_devagar)
+    assert client.post(f"/curation/imagem/{ref.id}/girar", json={"graus": 90}, headers=h).status_code == 200
+    publicar.join(10)
+    assert respostas == [201]
+    copia = client.get(f"/segmentacoes/ficha/{ficha.id}", headers=h).json()["itens"][0]
+    assert np.array_equal(_matriz(copia["mascara"]), np.rot90(original, -1))
+
+
+@pytest.mark.parametrize("pedido", ["segmentacoes", "segmentacoes-pessoais", "publicar", "publicar tomografia"])
+def test_criar_e_publicar_nao_esperam_quem_muda_outro_dado_da_imagem(client, db, criar_usuario, criar_ficha, pedido):
+    """Salvar a origem e a triagem escrevem na auditoria antes da imagem: esperar por elas travaria os dois."""
+    ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value, tipo_radiografia="tomografia" if "tomografia" in pedido else "periapical")
+    h = _entrar(client, criar_usuario(perfil=UserRole.curador))
+    corte = {"plano": "axial", "corte": 3} if "tomografia" in pedido else {}
+    if "publicar" in pedido:
+        assert client.post(f"/segmentacoes-pessoais/ficha/{ficha.id}", json={**_nova(), **corte}, headers=h).status_code == 201
+    enviar = {
+        "publicar": lambda: client.post(f"/segmentacoes-pessoais/ficha/{ficha.id}/publicar", json={"nome": _nova()["nome"]}, headers=h),
+    }.get(pedido.split()[0], lambda: client.post(f"/{pedido}/ficha/{ficha.id}", json=_nova(), headers=h))
+    respostas = []
+    fio = threading.Thread(target=lambda: respostas.append(enviar().status_code))
+    db.query(OrthancReference).filter(OrthancReference.id == ficha.orthanc_reference_id).update({"tipo_preliminar": "periapical"})
+    try:
+        fio.start()
+        fio.join(5)
+        assert respostas == [201]
+    finally:
+        db.rollback()
+        fio.join(10)
+
+
 def test_o_giro_leva_o_traco_que_entrou_um_instante_antes(client, db, criar_usuario, criar_ficha, monkeypatch):
     orthanc = OrthancFalso(monkeypatch)
     ficha = criar_ficha(status=StatusCuradoria.EM_ANALISE.value)
