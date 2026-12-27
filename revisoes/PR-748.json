@@ -1,0 +1,24 @@
+[
+  {
+    "pr": 748,
+    "sha": "2e9d6be7c3d669a94bd9bf13e0cba40b56dbddb2",
+    "autor": "Rodada Radix 2026-12-27 04h",
+    "revisor": "Agente revisor separado (PR 748)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "No motor real, com 2 medidas prontas e uma pela metade, 'Apagar todas' e um único desfazer trazem só as 2 prontas; conferido com distância, ângulo (1 e 2 cliques), elipse, retângulo e seta antes do texto. O PR muda só isso.",
+      "arquitetura": "Reaproveita cancelarMedidaPendente, já usado ao desfazer, refazer e fechar a cena em frontend/src/lib/estacao/cena.ts; não cria mecanismo novo nem dependência.",
+      "seguranca": "O diff só altera o estado das medidas no navegador e um teste; não toca em acesso, permissão, dado pessoal, segredo ou anonimização.",
+      "desempenho": "Pela leitura do código, acrescenta uma passagem pela lista fixa de tipos de medida a cada 'Apagar todas', sem rede nem consulta; o tempo não foi medido.",
+      "qualidade": "Uma linha, antes de abrir o grupo no histórico, com comentário que explica o motivo; sem medida pendente, a função chamada não altera nada.",
+      "testes": "Sem a linha, com as telas recompiladas, o teste novo falha no primeiro desfazer (esperadas 2 medidas, recebidas 0); com ela, os 2 testes de apagar-todas passam. O teste do PR cobre só a distância; os outros tipos foram conferidos em teste temporário do revisor.",
+      "regressoes": "Passaram 190 testes de estacao-cena e estacao.test, e o tsc não deu erro. No motor real, refazer e desfazer de novo funcionam, as medidas guardadas (servidor simulado) foram de 2 a 0 e voltaram a 2, e com só a incompleta na lista ela some, não volta, e medir continua."
+    },
+    "achados": [
+      "Igual sem esta mudança: com o campo de texto da seta aberto, a seta não conta como pendente; só pelo teclado dá para chegar ao botão.",
+      "O teste do PR cobre só a distância.",
+      "A bancada completa da Estação não foi executada nesta revisão."
+    ],
+    "quando": "2026-12-27T12:07:37+00:00"
+  }
+]
