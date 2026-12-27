@@ -70,5 +70,28 @@
       "Tempo da tela sem limite."
     ],
     "quando": "2026-12-27T20:06:20+00:00"
+  },
+  {
+    "pr": 756,
+    "sha": "ad09594a60cc7fc0df4dbb50d18f3c285d9aaccd",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Raizes que sumiam voltaram e laminas saem; mas o volume passa de 3% com 'Preencher' desligado (+78,9% num molar) e em incisivo com 4 sagitais e voxel 0,4 (ate -9,5%), e a caixa em mm da janela pode nao ser a do STL.",
+      "arquitetura": "Divisao boa; ponto fraco: a forma e decidida pelo relogio, e o mesmo exame pode dar resultados diferentes.",
+      "seguranca": "Mesma rota, depois das mesmas checagens; nada novo gravado.",
+      "desempenho": "Pior caso caiu de 96 s para 17,2 s (hoje 10,7 s); dente comum 0,25 s (hoje 0,05 s).",
+      "qualidade": "semPoeira deixa pontos que contam na caixa mostrada; prazo vencido aceita volume muito errado sem avisar.",
+      "testes": "143 do vitest, tsc, 48 do pytest e 4 da bancada passaram; o teste novo do vao do sagital nao falha sem a correcao.",
+      "regressoes": "Pioram o volume com 'Preencher' desligado e a caixa em mm da RDX-173."
+    },
+    "achados": [
+      "Impede: prazo por relogio; molar 0,2 mm sem preencher sai com +78,9% do volume.",
+      "Impede: janela mostra 19,79 mm e o STL tem 17,84 (pontos sem triangulo contam na caixa; apice de 2 a 4 voxels apagado).",
+      "Impede: teste do vao do sagital nao prova a correcao (falta vao curto).",
+      "Corrigir no texto: volume com muitas sobras passa de 3%."
+    ],
+    "quando": "2026-12-27T20:26:43+00:00"
   }
 ]
