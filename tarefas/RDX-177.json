@@ -1,0 +1,28 @@
+{
+  "id": "RDX-177",
+  "titulo": "Dente rapido, parte 1: a conta do dente inteiro a partir de 6 pontos e da linha escudo",
+  "descricao": "Parte 1, item 1 (prioridade maxima dentro do pedido). Coroa, apice (um por raiz), mesial, distal, vestibular e lingual/palatino. Avaliar o motor da semente em 3D. Sem inteligencia artificial. Interior preenchido, com a polpa; dizer os trechos estimados por falta de contraste. Pedido do Luciano de 27/12/2026 (teste dele na v209); texto completo no Projeto: claude/pedidos/PEDIDO_dente_3d_rapido_2026-12-27.md. O pacote tem de poder ser revertido por inteiro e nao mexe em pintura ja salva.",
+  "prioridade": "P2",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Em arcadas sinteticas, dente superior, inferior e molar saem inteiros, sem sair da linha escudo nem dos cortes dela; Dice registrado, tambem com raiz e osso de tons iguais",
+    "No maximo 10 s em volume de 512 x 512 x 400, com andamento e cancelamento"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-27T15:52:51+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
