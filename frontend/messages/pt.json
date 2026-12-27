@@ -2917,6 +2917,7 @@
     "desfazerDica": "Desfazer a última pincelada (Ctrl+Z)",
     "tamanho": "Tamanho do pincel: {px} px  ([ e ])",
     "transparencia": "Opacidade da pintura: {pct}%",
+    "segurarEsconde": "Segure a tecla para esconder a pintura:",
     "estruturas": "Estruturas pintadas ({total})",
     "carregando": "Carregando…",
     "nenhuma": "Nenhuma estrutura ainda.",

@@ -400,13 +400,15 @@ describe('criar, trocar a cor e apagar estruturas', () => {
     const usuario = userEvent.setup()
     await montar()
     const folhaCor = document.querySelector('canvas') as HTMLCanvasElement
-    expect(folhaCor.style.opacity).toBe('0.45')
+    const tinta = document.querySelector('[data-tinta]') as HTMLElement // a transparencia e do conjunto (RDX-174)
+    expect(tinta.style.opacity).toBe('0.45')
     expect(pintados(folhaCor)).toBe(100) // quadrado 10 x 10 cheio
     fireEvent.change(screen.getByRole('slider'), { target: { value: '70' } })
-    expect(folhaCor.style.opacity).toBe('0.7')
+    expect(tinta.style.opacity).toBe('0.7')
     expect(screen.getByText('Opacidade da pintura: 70%')).toBeTruthy()
     tecla('c') // contorno: so a borda do quadrado
-    await waitFor(() => expect(folhaCor.style.opacity).toBe('1'))
+    await waitFor(() => expect(tinta.style.opacity).toBe('1'))
+    expect(pintados(folhaCor)).toBe(36)
     expect(screen.getByRole('button', { name: /Contorno/ }).className).toContain('border-brand')
     await usuario.click(screen.getByRole('button', { name: 'Preenchido' }))
     await usuario.click(screen.getByRole('button', { name: /^Contorno/ }))
@@ -414,6 +416,42 @@ describe('criar, trocar a cor e apagar estruturas', () => {
     expect(folhaCor.style.opacity).toBe('0')
     await usuario.click(screen.getByRole('button', { name: 'Mostrar' }))
     expect(folhaCor.style.opacity).toBe('1')
+  })
+
+  it('RDX-174: a opacidade vai de 0 a 100; com 0% fica só a borda; o último valor é lembrado', async () => {
+    await montar()
+    const controle = () => screen.getByRole('slider') as HTMLInputElement
+    const [folhaCor, tinta] = [document.querySelector('canvas') as HTMLCanvasElement, document.querySelector('[data-tinta]') as HTMLElement]
+    expect([controle().min, controle().max]).toEqual(['0', '100'])
+    fireEvent.change(controle(), { target: { value: '100' } })
+    expect([tinta.style.opacity, pintados(folhaCor)]).toEqual(['1', 100])
+    fireEvent.change(controle(), { target: { value: '0' } })
+    await waitFor(() => expect(pintados(folhaCor)).toBe(36)) // a borda do quadrado, inteira
+    expect(tinta.style.opacity).toBe('1')
+    fireEvent.change(controle(), { target: { value: '10' } })
+    await waitFor(() => expect(pintados(folhaCor)).toBe(100))
+    expect(tinta.style.opacity).toBe('0.1')
+    cleanup()
+    await montar()
+    expect(controle().value).toBe('10')
+    expect((document.querySelector('[data-tinta]') as HTMLElement).style.opacity).toBe('0.1')
+    cleanup()
+    localStorage.setItem('radix-pintura-opacidade', 'xis') // valor estragado: o padrao
+    await montar()
+    expect(controle().value).toBe('45')
+  })
+
+  it('RDX-174: a pintura some enquanto H está apertado, e volta ao soltar ou ao sair da janela', async () => {
+    await montar()
+    const tinta = document.querySelector('[data-tinta]') as HTMLElement
+    tecla('h')
+    expect(tinta.style.visibility).toBe('hidden')
+    fireEvent.keyUp(window, { key: 'h' })
+    expect(tinta.style.visibility).toBe('')
+    tecla('H')
+    expect(tinta.style.visibility).toBe('hidden')
+    fireEvent.blur(window)
+    expect(tinta.style.visibility).toBe('')
   })
 })
 

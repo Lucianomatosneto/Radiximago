@@ -2917,6 +2917,7 @@
     "desfazerDica": "Undo last stroke (Ctrl+Z)",
     "tamanho": "Brush size: {px} px  ([ and ])",
     "transparencia": "Paint opacity: {pct}%",
+    "segurarEsconde": "Hold the key to hide the painting:",
     "estruturas": "Painted structures ({total})",
     "carregando": "Loading…",
     "nenhuma": "No structures yet.",

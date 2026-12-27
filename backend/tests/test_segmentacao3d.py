@@ -666,6 +666,8 @@ def test_endpoint_reslice_mostra_a_estrutura_nos_tres_planos(client, db, criar_u
         assert r.headers["content-type"] == "image/png"
         return _np.asarray(_Img.open(_io.BytesIO(r.content)).convert("RGBA"))
 
+    # opaca: a transparência é da tela, uma só para a secção e o desenho do corte (RDX-174)
+    assert set(_np.unique(secao("axial", 2)[..., 3])) == {0, 255}
     # no corte axial pintado há pixels; num corte axial vazio, nada
     assert secao("axial", 2)[..., 3].sum() > 0
     assert secao("axial", 0)[..., 3].sum() == 0

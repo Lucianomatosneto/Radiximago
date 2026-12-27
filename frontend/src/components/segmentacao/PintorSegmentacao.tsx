@@ -117,6 +117,18 @@ const ESPERA_DO_TRACO_MS = 20_000
 const POR_CRIAR = -1
 /** RDX-040: espera antes de pedir de novo a secao da estrutura nas outras vistas */
 const ESPERA_DA_SECAO_MS = 300
+
+/** RDX-174: a ultima opacidade usada (0 a 100), neste navegador */
+const CHAVE_OPACIDADE = 'radix-pintura-opacidade'
+function lerOpacidade(): number {
+  try {
+    const n = Number(window.localStorage.getItem(CHAVE_OPACIDADE) ?? NaN)
+    return n >= 0 && n <= 100 ? n / 100 : 0.45
+  } catch { return 0.45 }
+}
+function guardarOpacidade(pct: number) {
+  try { window.localStorage.setItem(CHAVE_OPACIDADE, String(pct)) } catch { /* sem armazenamento: vale so agora */ }
+}
 const COR_DO_SALVAMENTO = {
   // sobre a imagem (fundo sempre escuro): text-white, que o tema claro nao troca
   salvando: 'border-white/40 bg-sky-700 text-white',
@@ -293,8 +305,13 @@ function PintorSegmentacaoImpl({
   }
   const [tamanho, setTamanho] = useComum(comum, 'tamanho', 22)
   const [tolerancia, setTolerancia] = useComum(comum, 'tolerancia', 28)
-  const [opacidade, setOpacidade] = useComum(comum, 'opacidade', 0.45)
+  const [opacidadeDaVez] = useState(lerOpacidade)
+  const [opacidade, setOpacidade] = useComum(comum, 'opacidade', opacidadeDaVez)
+  /** RDX-174: a tecla H, enquanto apertada, mostra a imagem limpa nos tres quadros */
+  const [escondendo, setEscondendo] = useComum(comum, 'escondendo', false)
   const [contorno, setContorno] = useComum(comum, 'contorno', false)
+  /** com 0% o preenchimento some, e a borda continua */
+  const soBorda = contorno || opacidade === 0
   const [ocultas, setOcultas] = useComum(comum, 'ocultas', [])
   // nos quadros, esconder vale para a estrutura inteira; fora deles, ha nomes repetidos
   const chaveDeOcultar = (s: { id: number; nome: string }) => (quadro ? chaveDaEstrutura(s.nome) : String(s.id))
@@ -686,7 +703,7 @@ function PintorSegmentacaoImpl({
       for (let y = y0; y <= y1; y++) {
         for (let x = x0; x <= x1; x++) {
           const i = y * w + x
-          const visivel = contorno ? ehBorda(m, w, h, i) : m[i] === 1
+          const visivel = soBorda ? ehBorda(m, w, h, i) : m[i] === 1
           if (!visivel) continue
           const o = ((y - y0) * (x1 - x0 + 1) + (x - x0)) * 4
           img.data[o] = r
@@ -697,7 +714,7 @@ function PintorSegmentacaoImpl({
       }
       ctx.putImageData(img, x0, y0)
     },
-    [w, h, contorno]
+    [w, h, soBorda]
   )
   const desenharAgora = useRef(desenhar)
   desenharAgora.current = desenhar
@@ -705,7 +722,7 @@ function PintorSegmentacaoImpl({
   useEffect(() => {
     segs.forEach((s) => desenhar(s.id))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [contorno, segs.map((s) => `${s.id}:${s.cor}`).join(','), desenhar])
+  }, [soBorda, segs.map((s) => `${s.id}:${s.cor}`).join(','), desenhar])
 
   function ligarFolha(id: number, el: HTMLCanvasElement | null) {
     if (!el || folhasCor.current.get(id) === el) return
@@ -1611,6 +1628,7 @@ function PintorSegmentacaoImpl({
         g: () => { if (podeVolumetria) escolher('sementes') },
         e: alternarApagar,
         c: () => setContorno((v) => !v),
+        h: () => setEscondendo(true), // ate soltar a tecla
         '[': () => setTamanho((v) => Math.max(2, v - 4)),
         ']': () => setTamanho((v) => Math.min(150, v + 4)),
         '+': () => aplicarZoom(zoom * 1.25),
@@ -1645,12 +1663,17 @@ function PintorSegmentacaoImpl({
         espaco.current = false
         ev.stopPropagation()
       }
+      if (ev.key.toLowerCase() === 'h' && escondendo) setEscondendo(false)
     }
+    // saiu da janela com a tecla apertada: o soltar nao chega
+    const aoSairDaJanela = () => { if (escondendo) setEscondendo(false) }
+    window.addEventListener('blur', aoSairDaJanela)
     window.addEventListener('keydown', aoTeclar, true)
     window.addEventListener('keyup', aoSoltarTecla, true)
     return () => {
       window.removeEventListener('keydown', aoTeclar, true)
       window.removeEventListener('keyup', aoSoltarTecla, true)
+      window.removeEventListener('blur', aoSairDaJanela)
     }
   })
 
@@ -1964,10 +1987,15 @@ function PintorSegmentacaoImpl({
                 draggable={false}
               />
             )}
+            {/* RDX-174: a secao que vem do servidor e o desenho deste corte se cobrem. As duas sao
+                opacas, e a transparencia e uma so, do conjunto: senao elas se somam, e a pintura escurece */}
+            <div data-tinta="" className="pointer-events-none absolute inset-0" style={{ opacity: soBorda ? 1 : opacidade, visibility: escondendo ? 'hidden' : undefined }}>
             {/* RESLICE: a estrutura reprojetada das outras vistas, por baixo da pintura */}
-            {mostrarReslice && resliceUrls.map(({ chave, url }) => <SecaoPintada key={url} chave={chave} url={url} tirados={tirados[chave]} contorno={contorno} nitida={zoom >= 3} />)}
+            {mostrarReslice && resliceUrls.map(({ chave, url }) => !segs.some((s) => oculta(s) && chaveDaEstrutura(s.nome) === chave) && (
+              <SecaoPintada key={url} chave={chave} url={url} tirados={tirados[chave]} contorno={soBorda} nitida={zoom >= 3} />
+            ))}
             {Object.entries(secoes).map(([chave, u]) => !ocultas.includes(chave) && gruposTc.some((g) => g.chave === chave) && (
-              <SecaoPintada key={chave} chave={chave} url={u} tirados={tirados[chave]} contorno={contorno} nitida={porPonto >= 3} />
+              <SecaoPintada key={chave} chave={chave} url={u} tirados={tirados[chave]} contorno={soBorda} nitida={porPonto >= 3} />
             ))}
             {segs.map((s) => (
               <canvas
@@ -1977,12 +2005,13 @@ function PintorSegmentacaoImpl({
                 height={h}
                 className="pointer-events-none absolute inset-0 h-full w-full"
                 style={{
-                  opacity: oculta(s) ? 0 : contorno ? 1 : opacidade,
+                  opacity: oculta(s) ? 0 : 1,
                   imageRendering: (quadro ? porPonto : zoom) >= 3 ? 'pixelated' : 'auto',
                 }}
               />
             ))}
-            {corteTc && quadro?.sementes3d?.camada({ plano: corteTc.plano, corte: corteTc.corte, largura: w, altura: h, porPonto, comPontos: em3d && ferramenta === 'sementes' })}
+            </div>
+            {corteTc && !escondendo && quadro?.sementes3d?.camada({ plano: corteTc.plano, corte: corteTc.corte, largura: w, altura: h, porPonto, comPontos: em3d && ferramenta === 'sementes' })}
             {corteTc && (linhaNova || escudo.escudo) && (
               <ContornoDoEscudo escudo={escudo.escudo} desenho={linhaNova} plano={corteTc.plano} corte={corteTc.corte} largura={w} altura={h} porPonto={porPonto} />
             )}
@@ -2377,14 +2406,16 @@ function PintorSegmentacaoImpl({
               {t('transparencia', { pct: Math.round(opacidade * 100) })}
               <input
                 type="range"
-                min={10}
-                max={90}
+                min={0}
+                max={100}
+                step={5}
                 value={Math.round(opacidade * 100)}
-                onChange={(e) => setOpacidade(Number(e.target.value) / 100)}
+                onChange={(e) => { setOpacidade(Number(e.target.value) / 100); guardarOpacidade(Number(e.target.value)) }}
                 className="w-full accent-brand"
               />
             </label>
           )}
+          <p className="text-[11px] leading-snug text-slate-500">{t('segurarEsconde')} <kbd className="text-[9px] opacity-70">H</kbd></p>
           {/* BRILHO/CONTRASTE da imagem de fundo (21/12/2026): só a imagem muda,
               para enxergar melhor a borda; a pintura fica igual. */}
           {aoMudarFundo && (

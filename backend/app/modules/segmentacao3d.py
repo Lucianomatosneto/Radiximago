@@ -241,8 +241,8 @@ def _hex_para_rgb(cor: str | None) -> tuple[int, int, int]:
     return 86, 180, 233
 
 
-def mascara_para_png_colorida(mascara: np.ndarray, cor: str | None, alfa: int = 150) -> bytes:
-    """Máscara booleana -> PNG RGBA: cor da estrutura (semitransparente) onde é
+def mascara_para_png_colorida(mascara: np.ndarray, cor: str | None, alfa: int = 255) -> bytes:
+    """Máscara booleana -> PNG RGBA: cor da estrutura (opaca) onde é
     True, totalmente transparente no resto. Serve de sobreposição no corte."""
     r, g, b = _hex_para_rgb(cor)
     h, w = mascara.shape
