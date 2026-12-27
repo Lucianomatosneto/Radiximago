@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 746,
+    "sha": "8413abef4cfbfa8fc7ec9ea5819cd4cd76124efd",
+    "autor": "Rodada Radix 2026-12-27 04h",
+    "revisor": "Agente revisor separado (PRs 746 e 747)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Tempo medido nos check-runs deste commit: das 11:24:06 as 11:39:31 UTC, 15 min 25 s ao todo, abaixo dos 25 min; a parte mais lenta (estacao-5) levou 15 min 15 s.",
+      "arquitetura": "So muda a lista de partes do workflow, de 3 para 5, com o mesmo mecanismo da RDX-160; nenhum outro arquivo foi alterado.",
+      "seguranca": "Permissoes (contents: read), acoes usadas e gatilhos do workflow nao mudaram; nenhum segredo envolvido.",
+      "desempenho": "A espera cai: nas 4 execucoes anteriores conferidas, com 3 partes, a mais lenta levou de 21 a 27 min; em troca, sao duas maquinas a mais por execucao.",
+      "qualidade": "O comentario explica o motivo, a data e o limite da divisao, que e por arquivo.",
+      "testes": "A lista sem divisao tem 88 testes em 22 arquivos e a soma das 5 partes e identica, sem falta nem repeticao; no GitHub rodaram 24, 12, 18, 19 e 15, todos aprovados.",
+      "regressoes": "O nome da verificacao, o needs, o if: always() e a exigencia de sucesso de todas as partes nao mudaram; os 34 testes de test_fila_desenvolvimento.py passam."
+    },
+    "achados": [
+      "O tempo vem de uma unica execucao; ha folga de cerca de 10 min, mas nao garantia.",
+      "reabrir.spec.ts fica inteiro numa parte e limita o ganho de novas divisoes."
+    ],
+    "quando": "2026-12-27T11:40:59+00:00"
+  }
+]
