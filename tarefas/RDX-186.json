@@ -5,14 +5,14 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "O teste nao depende da velocidade da maquina e falha sem a mudanca do PR 758"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-27 11h",
+  "reservada_em": "2026-12-27T22:33:54+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-27T22:33:52+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "planejada: clara e com criterio; trava os proximos PRs"
+    },
+    {
+      "quando": "2026-12-27T22:33:54+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
