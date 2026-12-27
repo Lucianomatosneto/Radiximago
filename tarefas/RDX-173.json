@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "Em exame nao calibrado, o aviso aparece antes do download, com a opcao de calibrar; teste",
@@ -15,7 +15,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 753,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -38,6 +38,11 @@
       "quando": "2026-12-27T16:25:55+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "em_testes: PR 753 aberto; motor real nos dois temas"
+    },
+    {
+      "quando": "2026-12-27T16:25:57+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "em_revisao: revisao separada pedida"
     }
   ]
 }
