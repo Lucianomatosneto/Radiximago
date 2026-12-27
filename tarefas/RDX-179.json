@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "Estrutura do tipo Dente abre branca, com sombra, no 3D e na foto; da para trocar a cor do 3D; nos cortes nada muda"
@@ -22,6 +22,11 @@
       "quando": "2026-12-27T15:52:59+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-27T15:53:02+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "planejada: pedido do Luciano em 27/12, nas palavras dele: 'colocar na fila para desenvolvimento tbem'; clara e com criterio"
     }
   ]
 }
