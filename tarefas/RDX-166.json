@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "com a linha ligada, criar, alterar, lote e desfazer lote recusam ponto novo fora dela, nos tres planos; o que ja estava fora continua",
@@ -18,8 +18,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 743,
-  "evidencias": [],
-  "proxima_acao": "revisao separada e integracao; depois, RDX-157 (telas), com PintorSegmentacao, useSementes3d e propagar usando frontend/src/lib/linhaEscudo.ts",
+  "evidencias": [
+    "PR 743: 1967 testes do servidor, 26 mutacoes na revisao, 7 verificacoes verdes"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-27T07:43:15+00:00",
@@ -45,6 +47,11 @@
       "quando": "2026-12-27T08:07:06+00:00",
       "quem": "Rodada Radix 2026-12-27 04h",
       "o_que": "em_revisao: PR 743 aberto"
+    },
+    {
+      "quando": "2026-12-27T09:31:22+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "concluida: integrado; falta publicar; 1 migracao que so cria tabela"
     }
   ]
 }
