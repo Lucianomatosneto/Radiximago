@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "observacao",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "banco parado gera aviso, sem expor detalhe a visitante"
@@ -22,6 +22,11 @@
       "quando": "2026-12-23T14:13:45+00:00",
       "quem": "Coordenadora 23/12",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-27T11:24:44+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "planejada: clara e com criterio"
     }
   ]
 }
