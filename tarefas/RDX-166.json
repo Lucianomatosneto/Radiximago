@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "com a linha ligada, criar, alterar, lote e desfazer lote recusam ponto novo fora dela, nos tres planos; o que ja estava fora continua",
@@ -25,6 +25,11 @@
       "quando": "2026-12-27T07:43:15+00:00",
       "quem": "Rodada Radix 2026-12-27 04h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-27T07:43:23+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "planejada: clara e com criterio"
     }
   ]
 }
