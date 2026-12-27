@@ -203,6 +203,43 @@ def test_ficha_antiga_em_corte_do_meio_e_a_que_vale(client, curador, db, exame):
         assert r.status_code == 409 and str(antiga.id) in r.json()["detail"]
 
 
+@pytest.mark.parametrize("destino, acao, fica", [("pessoal", "enviar-sugestao", "fila"), ("fila", "guardar-para-mim", "pessoal")])
+def test_professor_envia_ou_guarda_o_exame_inteiro(client, db, criar_usuario, exame, destino, acao, fica):
+    """RDX-073: so o corte da ficha mudava de lugar, e abrir o corte seguinte criava outra ficha."""
+    professor = criar_usuario(perfil=UserRole.professor)
+    cortes = exame[:3]
+    for ref in cortes:
+        ref.enviado_por_id, ref.destino = professor.id, destino
+    db.commit()
+    h = cabecalho_auth(obter_token(client, professor.email))
+    na_fila = lambda: [i["orthanc_reference_id"] for i in client.get("/curation/professor/fila", headers=h).json()["itens"]]  # noqa: E731
+    assert na_fila() == [cortes[0].id]
+    ficha = client.post(f"/curation/{cortes[0].id}", json={}, headers=h).json()["curation_id"]
+    assert client.post(f"/curation/{ficha}/{acao}", headers=h).status_code == 200
+    db.expire_all()
+    assert {r.destino for r in cortes} == {fica}
+    r = client.post(f"/curation/{cortes[1].id}", json={}, headers=h)
+    if fica == "fila":
+        assert r.status_code == 409 and str(ficha) in r.json()["detail"] and na_fila() == []
+    else:
+        assert r.json()["curation_id"] == ficha and na_fila() == [cortes[0].id]
+    assert db.query(Curation).filter(Curation.orthanc_reference_id.in_([c.id for c in cortes])).count() == 1
+
+
+@pytest.mark.parametrize("situacao", ["em_analise", "aprovada", "descartada"])
+def test_fichas_repetidas_de_antes_o_corte_aberto_fica_com_a_dele(client, curador, db, exame, situacao):
+    antiga = Curation(orthanc_reference_id=exame[1].id, modalidade="RX", tipo_radiografia="tomografia", status=situacao)
+    db.add(antiga)
+    db.flush()
+    da_fila = Curation(orthanc_reference_id=exame[0].id, modalidade="RX", tipo_radiografia="tomografia", status="em_analise")
+    db.add(da_fila)
+    db.commit()
+    abrir = lambda i: client.post(f"/curation/{exame[i].id}", json={}, headers=curador)  # noqa: E731
+    assert abrir(0).json()["curation_id"] == da_fila.id
+    # corte sem ficha: a que ainda pode ser editada
+    assert abrir(2).json()["curation_id"] == (antiga.id if situacao == "em_analise" else da_fila.id)
+
+
 def test_corte_desativado_ou_de_outra_pessoa_nao_conta(client, db, criar_usuario, curador, exame):
     # o 1o corte saiu do sistema: a ficha nasce no seguinte
     exame[0].ativo = False

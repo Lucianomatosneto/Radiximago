@@ -34,17 +34,22 @@ def _regioes_unicas(regioes) -> list[str] | None:
 
 def _item_do_exame(db: Session, imagem: OrthancReference, so_de: int | None) -> OrthancReference:
     """RDX-073: a tomografia tem uma ficha so, seja qual for o corte aberto. Devolve o corte que
-    ja tem a ficha ou, sem ficha, o primeiro, que e o que a fila mostra. `so_de`: so os cortes
-    que esta pessoa enviou. Radiografia: a propria imagem."""
+    ja tem a ficha ou, sem ficha, o primeiro, que e o que a fila mostra. Se ha fichas repetidas
+    de antes, vale a do corte aberto; senao, a que ainda pode ser editada. `so_de` (professor): so
+    os cortes que ele enviou, na fila ou guardados para ele. Radiografia: a propria imagem."""
     if not imagem.em_volume or not imagem.series_instance_uid:
         return imagem
     cortes = db.query(OrthancReference).filter(
         OrthancReference.em_volume.is_(True), OrthancReference.series_instance_uid == imagem.series_instance_uid,
-        OrthancReference.ativo.is_(True), OrthancReference.destino == imagem.destino,
+        OrthancReference.ativo.is_(True),
     )
     if so_de is not None:
-        cortes = cortes.filter(OrthancReference.enviado_por_id == so_de)
-    com_ficha = cortes.join(Curation, Curation.orthanc_reference_id == OrthancReference.id).order_by(Curation.id).first()
+        cortes = cortes.filter(OrthancReference.enviado_por_id == so_de, OrthancReference.destino != DestinoImagem.ANALISE.value)
+    else:
+        cortes = cortes.filter(OrthancReference.destino == DestinoImagem.FILA.value)
+    com_ficha = cortes.join(Curation, Curation.orthanc_reference_id == OrthancReference.id).order_by(
+        (OrthancReference.id == imagem.id).desc(), Curation.status.in_(STATUS_EDITAVEIS).desc(), Curation.id,
+    ).first()
     return com_ficha or cortes.order_by(OrthancReference.id).first() or imagem
 
 

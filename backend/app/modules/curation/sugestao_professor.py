@@ -22,7 +22,7 @@ from sqlalchemy.sql import func
 from app.core.database import get_db
 from app.modules.auth import exigir_perfis
 from app.modules.curations import Curation, StatusCuradoria
-from app.modules.orthanc_references import DestinoImagem, OrthancReference
+from app.modules.orthanc_references import DestinoImagem, OrthancReference, filtro_exame_unico, propagar_ao_exame
 from app.modules.users import User, UserRole
 
 from .common import _buscar_ficha, _registrar_auditoria, _registrar_historico
@@ -39,6 +39,7 @@ def fila_do_professor(usuario: User = Depends(exigir_perfis(UserRole.professor))
         .filter(
             OrthancReference.enviado_por_id == usuario.id,
             OrthancReference.ativo.is_(True),
+            filtro_exame_unico(),  # a tomografia aparece uma vez, como na fila do curador (RDX-073)
             OrthancReference.destino != DestinoImagem.ANALISE.value,
             or_(
                 Curation.id.is_(None),
@@ -83,7 +84,7 @@ def enviar_sugestao(curation_id: int, usuario: User = Depends(exigir_perfis(User
                     db: Session = Depends(get_db)):
     ficha, ref = _rascunho(db, curation_id, usuario)
     ficha.sugestao_enviada_em = func.now()
-    ref.destino = DestinoImagem.FILA.value
+    propagar_ao_exame(db, ref, destino=DestinoImagem.FILA.value)
     _registrar_historico(db, ficha.id, usuario.id, "envio_ao_curador", ficha.status, ficha.status,
                          "Professor enviou a ficha preenchida ao curador.")
     _registrar_auditoria(db, usuario.id, "sugestao_professor_enviada", ficha.id, "sucesso",
@@ -96,7 +97,7 @@ def enviar_sugestao(curation_id: int, usuario: User = Depends(exigir_perfis(User
 def guardar_para_mim(curation_id: int, usuario: User = Depends(exigir_perfis(UserRole.professor)),
                      db: Session = Depends(get_db)):
     ficha, ref = _rascunho(db, curation_id, usuario)
-    ref.destino = DestinoImagem.PESSOAL.value
+    propagar_ao_exame(db, ref, destino=DestinoImagem.PESSOAL.value)
     _registrar_auditoria(db, usuario.id, "sugestao_professor_guardada", ficha.id, "sucesso",
                          f"Imagem {ref.id}: guardada em Minhas imagens com as marcacoes.")
     db.commit()
