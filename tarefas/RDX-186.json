@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "backlog",
+  "estado": "planejada",
   "depende_de": [],
   "criterios": [
     "O teste nao depende da velocidade da maquina e falha sem a mudanca do PR 758"
@@ -22,6 +22,11 @@
       "quando": "2026-12-27T22:33:50+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "criou a tarefa"
+    },
+    {
+      "quando": "2026-12-27T22:33:52+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "planejada: clara e com criterio; trava os proximos PRs"
     }
   ]
 }
