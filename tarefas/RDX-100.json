@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "16 dentes cabem num exame, e abrir um corte nao fica mais lento que hoje, com medicao antes e depois"
@@ -16,7 +16,7 @@
   "autorizacao": null,
   "pr": 749,
   "evidencias": [],
-  "proxima_acao": "",
+  "proxima_acao": "integrar com o sha revisado quando as 7 verificacoes ficarem verdes",
   "historico": [
     {
       "quando": "2026-12-24T10:43:18+00:00",
@@ -37,6 +37,11 @@
       "quando": "2026-12-27T12:48:32+00:00",
       "quem": "Rodada Radix 2026-12-27 04h",
       "o_que": "em_testes: PR 749; revisao separada aprovada"
+    },
+    {
+      "quando": "2026-12-27T12:48:54+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "em_revisao: revisao aprovada"
     }
   ]
 }
