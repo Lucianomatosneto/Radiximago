@@ -1,0 +1,27 @@
+{
+  "id": "RDX-179",
+  "titulo": "Dente abre em branco no 3D, com troca da cor do 3D",
+  "descricao": "Parte 1, item 3. Nos cortes continua a cor de destaque. O STL nao guarda cor. Pedido do Luciano de 27/12/2026 (teste dele na v209); texto completo no Projeto: claude/pedidos/PEDIDO_dente_3d_rapido_2026-12-27.md. O pacote tem de poder ser revertido por inteiro e nao mexe em pintura ja salva.",
+  "prioridade": "P3",
+  "categoria": "workstation",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "Estrutura do tipo Dente abre branca, com sombra, no 3D e na foto; da para trocar a cor do 3D; nos cortes nada muda"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-27T15:52:59+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
