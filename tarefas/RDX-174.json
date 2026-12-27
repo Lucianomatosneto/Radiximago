@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Em 10% a imagem por baixo continua nitida, com a mesma opacidade durante e depois, nos tres planos; medido no motor real",
@@ -16,7 +16,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 754,
-  "evidencias": [],
+  "evidencias": [
+    "PR 754: cor do ponto medida no motor real nos 3 planos, antes e depois da secao; 7 verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -73,6 +75,11 @@
       "quando": "2026-12-27T17:45:58+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "em_revisao: 3a revisao pedida"
+    },
+    {
+      "quando": "2026-12-27T18:37:17+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "concluida: integrado; falta publicar; sem migracao; recarregar a pagina ao publicar"
     }
   ]
 }
