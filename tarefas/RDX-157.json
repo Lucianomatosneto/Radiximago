@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 2,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "a pessoa desenha uma linha fechada em volta da estrutura (por exemplo, um circulo no axial); a linha vale entre os cortes do jeito que o Luciano decidir e aparece como limite nos tres planos",
@@ -15,9 +15,9 @@
     "em exame sintetico com cortical clara como a raiz (o da RDX-136), a semente em 3D com a linha em volta do dente nao pinta fora dela; coincidencia com o gabarito (Dice) medida com e sem a linha",
     "textos nos 4 idiomas, uso por teclado e leitor de tela, sem IA; se precisar de migracao do banco, ela so acrescenta e tem volta testada"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-27 04h",
+  "reservada_em": "2026-12-27T09:31:24+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -42,6 +42,11 @@
       "quando": "2026-12-26T09:06:10+00:00",
       "quem": "Rodada Radix 2026-12-26 04h",
       "o_que": "planejada: Analise do codigo feita, nada comecado. Pontos a cobrir alem das ferramentas da lista: propagar cria cortes direto pela API; a estrutura pode trocar de nome (RDX-086), ser apagada e recuperada inteira (RDX-156) e ser publicada no acervo, e a linha tem de acompanhar"
+    },
+    {
+      "quando": "2026-12-27T09:31:24+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
