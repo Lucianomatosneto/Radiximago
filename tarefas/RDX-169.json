@@ -1,0 +1,27 @@
+{
+  "id": "RDX-169",
+  "titulo": "Vigia: queda total depois de aviso aberto por banco ou imagens nao gera novo e-mail",
+  "descricao": "Achado da revisao do PR 747. O aviso e um so; se comecou por banco ou imagens e depois o site inteiro cai, o vigia so diz que o aviso ja esta aberto. Tambem: banco travado (sem responder) aparece como 'nao respondeu', e nao como erro 503; um limite curto de espera na rota resolve.",
+  "prioridade": "P3",
+  "categoria": "observacao",
+  "nivel": 1,
+  "estado": "backlog",
+  "depende_de": [],
+  "criterios": [
+    "piora da situacao gera um comentario no aviso (e-mail), uma vez so, com teste"
+  ],
+  "responsavel": null,
+  "reservada_em": null,
+  "tentativas": 0,
+  "autorizacao": null,
+  "pr": null,
+  "evidencias": [],
+  "proxima_acao": "",
+  "historico": [
+    {
+      "quando": "2026-12-27T11:42:02+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "criou a tarefa"
+    }
+  ]
+}
