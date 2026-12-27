@@ -21,5 +21,28 @@
       "Menor: tela guarda o corte pedido, e nao o da ficha."
     ],
     "quando": "2026-12-27T21:49:05+00:00"
+  },
+  {
+    "pr": 759,
+    "sha": "a689526056f4a6e7415415c21b3dc513b423ba2f",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Uma ficha por tomografia atendida, mas enviar ou guardar passou a mudar cortes de outra pessoa.",
+      "arquitetura": "Reaproveita funcoes existentes, que ignoram o dono, enquanto _item_do_exame o respeita.",
+      "seguranca": "Enviar podia tornar visivel a curadoria um corte so para mim de outra pessoa.",
+      "desempenho": "1 ou 2 consultas com LIMIT 1; propagacao como envios_router.",
+      "qualidade": "Clara; faltava dizer que alcanca outros donos.",
+      "testes": "7 dos novos falham sem a mudanca; faltava serie com donos diferentes.",
+      "regressoes": "281 do servidor e 114 de tela passam; tomografia podia sumir da lista do professor."
+    },
+    "achados": [
+      "Impede: enviar ou guardar muda cortes de outra pessoa na mesma serie.",
+      "Impede: lista do professor some com a tomografia se o 1o corte e alheio ou inativo.",
+      "Menor: envios_router propaga sem olhar dono (tarefa propria).",
+      "Menor: curador que chama a API num rascunho nao enviado vira curador dele (tarefa propria)."
+    ],
+    "quando": "2026-12-27T21:54:28+00:00"
   }
 ]
