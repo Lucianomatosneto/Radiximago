@@ -1,24 +1,27 @@
 // RDX-180: quem passa o corte ve a tinta junto com a imagem, e nao depois de a rede responder.
 import { expect, test } from '@playwright/test'
 import { responder } from './simular'
-import { abrirEstacao, LADO, png, TAMANHO, type P2d } from './apoio-pintura'
+import { abrirEstacao, png, TAMANHO, type P2d } from './apoio-pintura'
 
 test.use({ actionTimeout: 60_000, viewport: { width: 1278, height: 808 } })
-const REDE_MS = 700 // cada resposta, com o exame ainda baixando
-const espera = () => new Promise((ok) => setTimeout(ok, REDE_MS))
 
-test('a pintura do corte seguinte já está na tela, com o servidor lento', async ({ page }) => {
+test('a pintura do corte seguinte já está na tela, sem esperar nenhuma resposta do servidor', async ({ page }) => {
   const guardadas = await abrirEstacao(page)
-  const antigo = !!process.env.RDX180_ANTES // para medir como era
+  // sem relogio: a maquina do GitHub e lenta. As respostas ficam presas, e a tinta tem de aparecer assim mesmo
+  let soltar = () => {}
+  let presas: Promise<void> | null = null
+  let respondidas = 0
+  const prender = () => { presas = new Promise((ok) => { soltar = () => { presas = null; ok() } }) }
   await page.route('**/segmentacoes/ficha/101/estrutura-reslice**', async (r) => {
-    await espera()
+    await presas
     const q = new URL(r.request().url()).searchParams
     const [corte, n] = [Number(q.get('corte')), Number(q.get('vizinhos') ?? 0)]
     const imagem = png(...TAMANHO[q.get('plano') as P2d], [230, 159, 0])
-    if (antigo || !n) return responder(r, imagem)
-    return responder(r, { cortes: Array.from({ length: 2 * n + 1 }, (_, i) => ({ corte: corte - n + i, png: imagem.toString('base64') })) })
+    if (n) await responder(r, { cortes: Array.from({ length: 2 * n + 1 }, (_, i) => ({ corte: corte - n + i, png: imagem.toString('base64') })) })
+    else await responder(r, imagem)
+    respondidas += 1
   })
-  await page.route('**/reconstrucao/55/plano.png**', async (r) => { await espera(); return responder(r, png(...TAMANHO[new URL(r.request().url()).searchParams.get('plano') as P2d])) })
+  await page.route('**/reconstrucao/55/plano.png**', async (r) => { await presas; await responder(r, png(...TAMANHO[new URL(r.request().url()).searchParams.get('plano') as P2d])); respondidas += 1 })
   await page.getByRole('button', { name: 'Segmentar', exact: true }).click()
   await page.getByRole('button', { name: /^\+ Criar/ }).click()
   const camada = page.locator('[data-quadro-pintura="axial"]')
@@ -33,29 +36,18 @@ test('a pintura do corte seguinte já está na tela, com o servidor lento', asyn
   }).toPass()
   const secao = camada.locator('[data-camada-pintura] [data-secao]')
   await expect(secao).toHaveCount(1)
-  await page.waitForTimeout(3 * REDE_MS)
-  const tempos: number[] = []
+  /** a secao deste corte (e as dos lados) chegou: o proximo corte pode abrir com ela */
+  const parado = async () => { for (let antes = -1; antes !== respondidas;) { antes = respondidas; await page.waitForTimeout(1500) } }
+  await parado()
   for (let vez = 0; vez < 4; vez += 1) {
-    const ms = await page.evaluate(async () => {
-      const quadro = document.querySelector('[data-quadro-pintura="axial"]')!
-      const antes = quadro.querySelector('[data-camada-pintura]')
-      const t0 = performance.now()
-      quadro.parentElement!.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true }))
-      for (;;) {
-        await new Promise((ok) => requestAnimationFrame(ok))
-        const agora = quadro.querySelector('[data-camada-pintura]')
-        if (agora && agora !== antes && agora.querySelector('[data-secao]')) return performance.now() - t0
-        if (performance.now() - t0 > 20_000) return -1
-      }
-    })
-    tempos.push(Math.round(ms))
-    await page.waitForTimeout(4 * REDE_MS)
+    const corte = await camada.getAttribute('data-corte')
+    prender()
+    const antes = respondidas
+    await page.mouse.wheel(0, 100)
+    await expect.poll(async () => { const c = await camada.getAttribute('data-corte'); return c !== null && c !== corte }).toBe(true)
+    await expect(secao).toHaveCount(1)
+    expect(respondidas).toBe(antes)
+    soltar()
+    await parado()
   }
-  console.log(`troca de corte: ${tempos.join(', ')} ms`)
-  if (antigo) return
-  for (const ms of tempos) {
-    expect(ms).toBeGreaterThan(0)
-    expect(ms).toBeLessThan(REDE_MS) // sem esperar nenhuma resposta
-  }
-  expect(LADO).toBe(120)
 })
