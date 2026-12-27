@@ -1761,6 +1761,7 @@ export class Cena {
   /** "Apagar todas": so as medidas deste exame. As linhas de referencia e a barra
    *  de escala moram na mesma memoria do motor e continuam (N2-10 / RDX-032). */
   apagarMedidas() {
+    this.cancelarMedidaPendente() // pela metade, ela entraria no historico: o 1o desfazer nao mudaria nada (RDX-088)
     const h = this.historico()
     const uids = this.medidasDoExame().map((a) => a.annotationUID)
     h?.startGroupRecording()

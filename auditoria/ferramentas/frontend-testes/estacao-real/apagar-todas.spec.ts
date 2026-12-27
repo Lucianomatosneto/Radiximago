@@ -33,3 +33,30 @@ test('"Apagar todas" tira só as medidas', async ({ page }) => {
   await page.keyboard.press('Control+z') // e a medida volta
   await expect(medidas).toHaveCount(1)
 })
+
+test('RDX-088: com uma medida pela metade, um só desfazer traz de volta as medidas prontas', async ({ page }) => {
+  const erros: string[] = []
+  page.on('pageerror', (e) => erros.push(e.message))
+  await abrir(page)
+  await page.getByRole('group', { name: 'Funções do painel' }).getByRole('button', { name: 'Medidas' }).click()
+  const medidas = page.getByRole('textbox', { name: /^Nome da medida/ })
+  await page.keyboard.press('d')
+  for (const y of [0.3, 0.6]) {
+    await clicar(page, 0.3, y)
+    await clicar(page, 0.6, y)
+  }
+  await expect(medidas).toHaveCount(2)
+  await clicar(page, 0.3, 0.8) // a terceira, so com a primeira ponta
+  await page.getByRole('button', { name: 'Apagar todas' }).click()
+  await page.getByRole('button', { name: 'Clique de novo para apagar todas' }).click()
+  await expect(medidas).toHaveCount(0)
+  await page.keyboard.press('Control+z')
+  await expect(medidas).toHaveCount(2)
+  await page.waitForTimeout(800)
+  await expect(medidas).toHaveCount(2) // a incompleta nao volta
+  // e medir continua funcionando
+  await clicar(page, 0.35, 0.75)
+  await clicar(page, 0.65, 0.75)
+  await expect(medidas).toHaveCount(3)
+  expect(erros).toEqual([])
+})
