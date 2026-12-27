@@ -5,7 +5,7 @@
   "prioridade": "P1",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Em exame nao calibrado, o aviso aparece antes do download, com a opcao de calibrar; teste",
@@ -16,7 +16,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 753,
-  "evidencias": [],
+  "evidencias": [
+    "PR 753: aviso antes do download pelos dois caminhos, tamanho igual ao do arquivo no motor real; 7 verificacoes verdes"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -58,6 +60,11 @@
       "quando": "2026-12-27T16:43:18+00:00",
       "quem": "Rodada Radix 2026-12-27 11h",
       "o_que": "em_revisao: nova revisao pedida"
+    },
+    {
+      "quando": "2026-12-27T16:59:04+00:00",
+      "quem": "Rodada Radix 2026-12-27 11h",
+      "o_que": "concluida: integrado; falta publicar; sem migracao"
     }
   ]
 }
