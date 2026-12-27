@@ -50,5 +50,29 @@
       "Para a tela (RDX-157): apagar uma estrutura ainda sem pintura apaga a linha sem volta."
     ],
     "quando": "2026-12-27T08:58:53+00:00"
+  },
+  {
+    "pr": 743,
+    "sha": "cff95933efffc02b683834663b1e6d2076bc9f8d",
+    "autor": "Rodada Radix 2026-12-27 04h",
+    "revisor": "Agente revisor separado 2 (PR 743)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Os quatro critérios foram conferidos no código e por mutação: criar, alterar, lote, desfazer lote e publicar recusam ponto novo fora da linha (criar testado nos três planos); a linha acompanha trocar nome, apagar, recuperar e publicar; apagar o que está fora guarda sempre a versão anterior.",
+      "arquitetura": "A regra fica em segmentacoes_escudo.py e as rotas em segmentacoes_escudo_router.py, reaproveitando permissões, versões e fila por pessoa; o contorno pronto agora fica no objeto carregado do banco (contorno_pronto), sem memória entre pedidos, e test_14_2_2_sem_cache_de_dados_no_servidor passa.",
+      "seguranca": "Li as cinco rotas: usam as mesmas conferências da pintura (ver a ficha, plano pago na área pessoal, curadoria na da ficha), e retirar cada uma, ou o filtro de dono, derruba teste; duas sessões do banco não compartilham o contorno e nenhum ficou na memória depois dos pedidos.",
+      "desempenho": "Medido com linha de 400 pontos e 30 cortes de 1024 x 1024 num lote: cerca de 0,42 s com a linha e 0,34 s sem ela (6 repetições); o teste novo confirma que o contorno é calculado uma vez por pedido.",
+      "qualidade": "O contorno guardado é comparado pelo valor dos pontos e pelo tamanho: foi refeito certo depois de commit, de recarga do banco e de troca de tamanho; o SQLAlchemy não mapeia o atributo e não emitiu aviso.",
+      "testes": "De 26 mutações, 25 foram pegas por test_linha_escudo.py; a que passou foi tirar o tamanho da máscara da comparação, e o código atual está certo nesse ponto.",
+      "regressoes": "Suíte inteira do servidor: 1967 passaram e 21 foram pulados, sem falha; vitest da linha escudo 14 de 14 e tsc sem erro; a migração só cria uma tabela nova, e ida, volta e ida deram o mesmo esquema."
+    },
+    "achados": [
+      "Falta um teste com máscaras de tamanhos diferentes no mesmo pedido.",
+      "O contorno guardado só é refeito se a lista de pontos for trocada por outra, como o código faz hoje. Vale um comentário.",
+      "Só por leitura: um traço enviado no mesmo instante em que a linha é gravada pode ser conferido pela linha anterior; fica como pintura que já estava fora.",
+      "Mantidos de propósito: trocar o nome de um corte só não leva a linha, e máscara de outro tamanho é tratada como nova.",
+      "Para a tela (RDX-157): apagar uma estrutura ainda sem pintura apaga a linha sem volta; a tela precisa avisar."
+    ],
+    "quando": "2026-12-27T09:18:48+00:00"
   }
 ]
