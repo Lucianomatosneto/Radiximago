@@ -47,5 +47,28 @@
       "Aba fina pintada de proposito some."
     ],
     "quando": "2026-12-27T19:39:14+00:00"
+  },
+  {
+    "pr": 756,
+    "sha": "71e55689b652334b8a1a7f01df2ff365f6b2f505",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Bloqueios anteriores resolvidos, mas pontas de raiz pintadas no axial saem com 0,4 a 2,4 mm a menos em casos montados com as funcoes do servidor.",
+      "arquitetura": "O servidor marcar as sobras e a ideia certa.",
+      "seguranca": "Campo novo na mesma rota, depois das mesmas checagens.",
+      "desempenho": "Servidor bem (ate 1,2 s); tela ate 96 s em caso extremo, com a pagina presa.",
+      "qualidade": "A folga de 2 cortes vale tambem nos vaos entre cortes, ao contrario do que esta escrito.",
+      "testes": "142 do vitest, tsc, 47 do pytest e 4 da bancada passaram; falta o apice com vao entre cortes.",
+      "regressoes": "Pontas de raiz que apareciam deixam de aparecer."
+    },
+    "achados": [
+      "Impede: corte axial solto do apice apagado como farelo.",
+      "Impede: sagital que preenchia o vao tratado como sobra.",
+      "Impede: afirmacoes do PR que nao se confirmam.",
+      "Tempo da tela sem limite."
+    ],
+    "quando": "2026-12-27T20:06:20+00:00"
   }
 ]
