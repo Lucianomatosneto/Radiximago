@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [],
   "criterios": [
     "Em 1278 x 808 e 1278 x 987, o nome de um dente aparece inteiro na lista, com teste no motor real"
@@ -15,8 +15,10 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 750,
-  "evidencias": [],
-  "proxima_acao": "integrar com o sha revisado quando verde",
+  "evidencias": [
+    "PR 750: nome inteiro em 3 tamanhos de janela, no motor real; 7 verificacoes verdes"
+  ],
+  "proxima_acao": "",
   "historico": [
     {
       "quando": "2026-12-27T12:40:24+00:00",
@@ -42,6 +44,11 @@
       "quando": "2026-12-27T13:15:53+00:00",
       "quem": "Rodada Radix 2026-12-27 04h",
       "o_que": "em_revisao: revisao aprovada"
+    },
+    {
+      "quando": "2026-12-27T13:44:48+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "concluida: integrado; falta publicar; sem migracao"
     }
   ]
 }
