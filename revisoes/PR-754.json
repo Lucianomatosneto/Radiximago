@@ -22,5 +22,26 @@
       "Texto vazio no armazenamento vira 0%."
     ],
     "quando": "2026-12-27T17:19:00+00:00"
+  },
+  {
+    "pr": 754,
+    "sha": "8587aff9798128e3a552a2a8c2b1f07255c32454",
+    "autor": "Rodada Radix 2026-12-27 11h",
+    "revisor": "agente revisor separado",
+    "veredito": "reprovado",
+    "criterios": {
+      "requisitos": "Com uma estrutura, atendido nos tres planos; com duas sobrepostas, a ordem das camadas troca quando as secoes chegam (reproduzido).",
+      "arquitetura": "Um grupo por estrutura e a solucao certa; a ordem dos grupos nascia das secoes.",
+      "seguranca": "Sem mudanca de permissao, rota ou dado salvo.",
+      "desempenho": "Nenhum pedido novo; tempo nao medido.",
+      "qualidade": "H fora do ciclo de vida do pintor; valores estragados caem em 45%.",
+      "testes": "279 de tela, tsc e 8 da bancada passaram; falta a ordem de duas sobrepostas.",
+      "regressoes": "A troca de ordem nao existe em redesign-ui; H, 1o traco, Ctrl+Z, troca de nome e nomes repetidos conferidos."
+    },
+    "achados": [
+      "Impede: a ordem das estruturas sobrepostas depende da chegada das secoes.",
+      "H no meio de um traco, fora dos quadros, esconde o traco ate soltar."
+    ],
+    "quando": "2026-12-27T17:36:12+00:00"
   }
 ]
