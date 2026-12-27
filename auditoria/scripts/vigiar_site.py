@@ -6,7 +6,7 @@ GitHub, que manda e-mail ao responsavel. Quando volta, fecha o aviso e escreve
 nele. Assim chega um e-mail na queda e outro na volta, e nao um a cada
 conferencia.
 
-So le duas paginas publicas, sem login. Nao mexe na producao.
+So le tres enderecos publicos, sem login. Nao mexe na producao.
 
   python auditoria/scripts/vigiar_site.py --so-conferir   # so diz como esta
   python auditoria/scripts/vigiar_site.py                 # abre ou fecha o aviso
@@ -26,6 +26,11 @@ SITIOS = {
     "tela de entrada": "https://app.radiximago.com.br/login",
     "servidor": "https://api.radiximago.com.br/health",
 }
+# RDX-076: a pagina abre e o servidor responde mesmo com o banco ou as imagens parados. O servidor
+# diz so "inteiro" (200) ou "nao" (503), sem contar qual. Versao publicada antes disto responde
+# 404: ai este endereco nao entra na conta.
+GERAL = "banco e imagens"
+SITIOS[GERAL] = "https://api.radiximago.com.br/health/geral"
 TENTATIVAS = 4
 ESPERA_S = 75  # ~4 minutos no total: uma atualizacao ou um tropeco da internet nao vira aviso
 TITULO = "Radix fora do ar"
@@ -33,6 +38,7 @@ ROBO = "github-actions[bot]"
 RESPONSAVEL = "Lucianomatosneto"
 
 NO_AR, FORA, SEM_CERTEZA = "no ar", "fora do ar", "sem certeza"
+SEM_A_ROTA = (FORA, "respondeu erro 404")
 
 
 def conferir(url: str, abrir: Callable = urllib.request.urlopen) -> tuple[str, str]:
@@ -62,6 +68,9 @@ def situacao(sitios: dict[str, str], abrir: Callable = urllib.request.urlopen, e
         for nome, url in sitios.items():
             if resultado.get(nome, (FORA, ""))[0] != NO_AR:
                 resultado[nome] = conferir(url, abrir)
+        if resultado.get(GERAL) == SEM_A_ROTA:
+            del resultado[GERAL]
+            sitios = {nome: url for nome, url in sitios.items() if nome != GERAL}
         if all(estado == NO_AR for estado, _ in resultado.values()):
             break
     return resultado

@@ -30,6 +30,7 @@ PUBLICAS_APROVADAS = {
     ("POST", "/auth/reset-password"),
     # verificação de saúde do sistema
     ("GET", "/health"),
+    ("GET", "/health/geral"),  # só "ok" ou "erro", para o vigia (RDX-076)
     ("GET", "/health/database"),
     ("GET", "/health/orthanc"),
     # texto dos Termos de Uso (precisa ser lido antes do login)
