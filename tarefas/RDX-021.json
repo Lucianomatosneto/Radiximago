@@ -5,7 +5,7 @@
   "prioridade": "P2",
   "categoria": "backup",
   "nivel": 1,
-  "estado": "em_testes",
+  "estado": "em_revisao",
   "depende_de": [],
   "criterios": [
     "tres casos com teste"
@@ -14,7 +14,7 @@
   "reservada_em": null,
   "tentativas": 1,
   "autorizacao": null,
-  "pr": null,
+  "pr": 745,
   "evidencias": [],
   "proxima_acao": "",
   "historico": [
@@ -37,6 +37,11 @@
       "quando": "2026-12-27T11:02:17+00:00",
       "quem": "Rodada Radix 2026-12-27 04h",
       "o_que": "em_testes: pronto"
+    },
+    {
+      "quando": "2026-12-27T11:02:19+00:00",
+      "quem": "Rodada Radix 2026-12-27 04h",
+      "o_que": "em_revisao: PR 745"
     }
   ]
 }
