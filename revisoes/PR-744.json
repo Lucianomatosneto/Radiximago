@@ -49,5 +49,27 @@
       "Mantido de propósito: se o pedido de gravar a linha falhar, o desenho precisa ser refeito."
     ],
     "quando": "2026-12-27T10:46:25+00:00"
+  },
+  {
+    "pr": 744,
+    "sha": "2d20c8f4f62e2760833c0a9eb30810a868d8c7f0",
+    "autor": "Rodada Radix 2026-12-27 04h",
+    "revisor": "Agente revisor separado (PR 744)",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "Desta versão: nada muda para quem usa; o ensaio no motor real passou de novo, com a linha nos três planos, com zoom e em outro tamanho de janela, e segurando o pincel. Da revisão de 62cd86b2: sumiço da linha, traço preso e Esc no meio do desenho não se repetem.",
+      "arquitetura": "Desta versão: a pintura volta a ser gravada no navegador por uma função só (escrever), usada por guardar e por trocarGuardada. Da revisão anterior: contador de linhas igual ao que a carga da pintura já usava.",
+      "seguranca": "Desta versão: o teste que limita o que o navegador guarda passou sem ter sido alterado, e o rascunho trocado leva só os 8 campos autorizados. Da revisão anterior: nenhum acesso novo, e o servidor confere a linha.",
+      "desempenho": "Desta versão: mesma quantidade de gravações, sem custo novo. Da primeira revisão, em e69439d4: 0,12 ms por passo do pincel com máscara de 1024, em código que não mudou.",
+      "qualidade": "Desta versão: menos código e regra num lugar só; sem dono conhecido a fila continua sem guardar, e com o armazenamento cheio o desenho corrigido fica na memória e é enviado. Da revisão anterior: a recusa por linha desconhecida se resolve com aviso.",
+      "testes": "Desta versão: 37 testes do arquivo do servidor citado, 234 dos dois arquivos de pintura, tsc e o ensaio real passaram; nenhum teste foi afrouxado. Da revisão de 62cd86b2, não repetido: suíte de telas com 2895 testes e 15 de 21 mutações pegas.",
+      "regressoes": "Desta versão: conferidos rascunho de outra aba, armazenamento cheio, envio em andamento aceito e recusado, com o mesmo resultado esperado. Da revisão anterior: conflito, primeiro traço recusado, uso fora dos quadros e recusas seguidas sem laço."
+    },
+    "achados": [
+      "Menor: o ensaio não confere que a janela mudou mesmo de tamanho.",
+      "Menores da revisão anterior: ver a RDX-167.",
+      "Mantido de propósito: se o pedido de gravar a linha falhar, o desenho precisa ser refeito."
+    ],
+    "quando": "2026-12-27T10:57:47+00:00"
   }
 ]
