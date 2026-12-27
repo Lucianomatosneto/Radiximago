@@ -38,7 +38,6 @@ from app.modules.segmentacoes import (
     MAX_SEGMENTACOES_POR_FICHA,
     MascaraInvalida,
     SegmentacaoCuradoria,
-    mascara_e_pixels,
     mascara_para_exibir,
     pixels_pintados,
     sanitizar_mascara,
@@ -48,6 +47,7 @@ from app.modules.segmentacoes_apagadas import NaoCabe, apagar_estrutura, listar_
 from app.modules.segmentacoes_escudo import EscudoDaEstrutura, area_da_ficha, copiar_escudo, escudo_da_estrutura, esperar_a_vez
 from app.modules.segmentacoes_pessoais import (
     MAX_CORTES_PESSOAIS_POR_FICHA,
+    MAX_CORTES_POR_LOTE,
     MAX_SEGMENTACOES_PESSOAIS_POR_FICHA,
     SegmentacaoPessoal,
     minhas_neste_exame,
@@ -82,7 +82,6 @@ def _sanitizar(texto: str) -> tuple[bytes, int, int]:
 
 
 def _saida(s: SegmentacaoPessoal, ficha_id: int | None = None) -> dict:
-    mascara, pixels = mascara_e_pixels(s.mascara)
     return {
         "id": s.id,
         "curation_id": ficha_id or s.curation_id,
@@ -91,8 +90,8 @@ def _saida(s: SegmentacaoPessoal, ficha_id: int | None = None) -> dict:
         "cor": s.cor,
         "largura": s.largura,
         "altura": s.altura,
-        "mascara": mascara,
-        "pixels": pixels,  # 0 = criada e nunca pintada, ou toda apagada
+        "mascara": mascara_para_exibir(s.mascara),
+        "pixels": pixels_pintados(s.mascara),  # 0 = criada e nunca pintada, ou toda apagada
         "plano": s.plano,
         "corte": s.corte,
         "limiar_min": s.limiar_min,
@@ -197,7 +196,7 @@ class LoteEntrada(BaseModel):
     nome: Nome
     dente: Optional[int] = None
     cor: Cor
-    cortes: Annotated[list[CorteDoLote], Field(min_length=1, max_length=MAX_CORTES_PESSOAIS_POR_FICHA)]
+    cortes: Annotated[list[CorteDoLote], Field(min_length=1, max_length=MAX_CORTES_POR_LOTE)]
 
     _cor = field_validator("cor")(_validar_cor)
     _dente = field_validator("dente")(_validar_dente)
@@ -289,7 +288,7 @@ class CorteADesfazer(BaseModel):
 
 
 class DesfazerLote(BaseModel):
-    itens: Annotated[list[CorteADesfazer], Field(min_length=1, max_length=MAX_CORTES_PESSOAIS_POR_FICHA)]
+    itens: Annotated[list[CorteADesfazer], Field(min_length=1, max_length=MAX_CORTES_POR_LOTE)]
 
     @model_validator(mode="after")
     def _conferir(self):
