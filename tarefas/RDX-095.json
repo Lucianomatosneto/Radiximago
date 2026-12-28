@@ -5,7 +5,7 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "em_revisao",
+  "estado": "concluida",
   "depende_de": [
     "RDX-039"
   ],
@@ -17,7 +17,9 @@
   "tentativas": 1,
   "autorizacao": null,
   "pr": 769,
-  "evidencias": [],
+  "evidencias": [
+    "PR 769, sha 3cd0199b; 4 testes novos falham sem a mudanca, mais 1 na bancada em 390 x 844; revisao separada aprovada; suite de telas inteira do revisor: 3009 passaram"
+  ],
   "proxima_acao": "",
   "historico": [
     {
@@ -44,6 +46,11 @@
       "quando": "2026-12-28T06:08:07+00:00",
       "quem": "Rodada Radix 2026-12-28 01h",
       "o_que": "em_revisao: revisao separada pedida"
+    },
+    {
+      "quando": "2026-12-28T06:38:37+00:00",
+      "quem": "Rodada Radix 2026-12-28 01h",
+      "o_que": "concluida: integrado em redesign-ui; nao publicado"
     }
   ]
 }
