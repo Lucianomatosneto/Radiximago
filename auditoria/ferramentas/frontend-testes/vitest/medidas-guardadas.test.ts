@@ -277,6 +277,70 @@ describe('caderno', () => {
     expect(ultimaPessoaConfirmada()).toBeNull()
   })
 
+  // revisao do PR 782: a lista atrasada trazia de volta a pessoa de antes, e a medida ia para ela
+  it.each([['a lista saiu antes', true, 8], ['a lista saiu depois', false, 7]])('respostas fora de ordem, %s: vale o pedido que saiu por ultimo', async (_c, listaAntes, fica) => {
+    esquecerSessao()
+    const soltar: Record<string, () => void> = {}
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const r = await direto(url, init)
+      await new Promise<void>((ok) => { soltar[String(url).endsWith('/auth/me') ? 'sessao' : 'lista'] = ok })
+      return r
+    }))
+    const pedirLista = () => { servidor.autor_id = 7; cadernoDaSerie('1.2').abrir(vi.fn()) }
+    const pedirSessao = () => { servidor.autor_id = 8; void obterSessaoAtual() }
+    for (const f of listaAntes ? [pedirLista, pedirSessao] : [pedirSessao, pedirLista]) { f(); await passar() }
+    for (const f of listaAntes ? ['sessao', 'lista'] : ['lista', 'sessao']) { soltar[f](); await passar() } // o mais novo responde primeiro
+    expect(ultimaPessoaConfirmada()).toBe(fica)
+  })
+
+  it('a lista diz que a conta mudou: a resposta de "quem esta logado" de antes nao e reaproveitada', async () => {
+    esquecerSessao()
+    servidor.autor_id = 7
+    await obterSessaoAtual()
+    servidor.autor_id = 8
+    cadernoDaSerie('1.2').abrir(vi.fn())
+    await passar()
+    expect(await obterSessaoAtual()).toMatchObject({ sessao: { id: 8 } })
+  })
+
+  it('mediu e fechou antes de a primeira lista chegar, sem ninguem confirmado: tambem conta', async () => {
+    esquecerSessao()
+    const c = cadernoDaSerie('1.2')
+    const fechar = c.abrir(vi.fn())
+    c.mudar([m('a')])
+    fechar()
+    await passar()
+    expect([c.descartadas, uids(servidor.itens)]).toEqual([1, []])
+  })
+
+  it('a conta mudou em outra aba, e o que se mediu antes da lista sai da tela aberta: a tela diz', async () => {
+    esquecerSessao()
+    await obterSessaoAtual() // 7
+    await passar(3000)
+    servidor.autor_id = 8
+    const c = cadernoDaSerie('1.2')
+    c.abrir(vi.fn())
+    c.mudar([m('a')])
+    await passar()
+    expect([c.descartadas, uids(servidor.itens)]).toEqual([1, []])
+  })
+
+  it('medida de outra pessoa conhecida, de antes, sai em silencio', async () => {
+    await entrar(7)
+    const c = cadernoDaSerie('1.2')
+    servidor.falha = 'rede'
+    const fechar = c.abrir(vi.fn())
+    await passar()
+    c.mudar([m('da-ana')])
+    fechar()
+    await passar()
+    await entrar(8)
+    c.abrir(vi.fn())
+    await passar(6000)
+    expect([c.descartadas, uids(servidor.itens)]).toEqual([0, []])
+  })
+
   it('medida de quando nao se sabia quem era sai, e o caderno conta quantas, ate a pessoa ler', async () => {
     esquecerSessao()
     servidor.falha = 'rede'

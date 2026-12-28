@@ -2352,7 +2352,7 @@ it('RDX-192: medida que saiu da tela por não se saber de quem é: a tela diz, a
   caderno.descartadas = 2
   await abrir()
   await volumeChegou()
-  const aviso = await screen.findByText(/^2 medidas saíram da tela: sem conexão com o servidor/)
+  const aviso = await screen.findByText(/^2 medidas saíram da tela: não deu para confirmar quem mediu/)
   expect(aviso.closest('[role="alert"]')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Fechar o aviso' }))
   expect(screen.queryByText(/saíram da tela/)).toBeNull()

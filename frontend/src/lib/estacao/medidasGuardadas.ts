@@ -109,7 +109,7 @@ export class CadernoDeMedidas {
   estado: EstadoDasMedidas = 'abrindo'
   autor = ''
   salvaEm: Date | null = null
-  /** medidas que sairam da tela porque nao se sabe quem as fez: a tela diz (RDX-192) */
+  /** medidas que sairam da tela porque nao se confirmou quem as fez: a tela diz (RDX-192) */
   descartadas = 0
   /** de quem e a ultima lista confirmada (`base`) */
   private autorId = 0
@@ -272,7 +272,10 @@ export class CadernoDeMedidas {
     const daPessoa = this.donoDaTela ? this.donoDaTela === id : this.aoTrocar !== null
     const minhas = porUid(this.aConferir.filter((l) => l.dono === id).flatMap((l) => l.itens))
     if (daPessoa) naTela.forEach((m) => { minhas.delete(m.uid); minhas.set(m.uid, m) })
-    const semDono = porUid(this.aConferir.filter((l) => l.dono === 0).flatMap((l) => l.itens))
+    // a tela diz quantas sairam: as de dono desconhecido e as que a pessoa esta vendo agora. As de
+    // outra pessoa conhecida saem em silencio, para nao revelar que existem
+    const aDizer = porUid(this.aConferir.filter((l) => l.dono === 0).flatMap((l) => l.itens))
+    if (!daPessoa && (this.aoTrocar !== null || !this.donoDaTela)) naTela.forEach((m) => aDizer.set(m.uid, m))
     this.atual = [...minhas.values()]
     this.aConferir = []
     if (this.autorId !== id) this.base = null
@@ -284,7 +287,7 @@ export class CadernoDeMedidas {
       this.salvaEm = lista.salva_em ? new Date(lista.salva_em) : null
     }
     const ficaram = porUid(this.atual)
-    this.descartadas += [...semDono.keys()].filter((uid) => !ficaram.has(uid)).length
+    this.descartadas += [...aDizer.keys()].filter((uid) => !ficaram.has(uid)).length
     if (!mesmaLista(this.atual, naTela)) this.aoTrocar?.(this.atual)
   }
   /** a pessoa leu o aviso */

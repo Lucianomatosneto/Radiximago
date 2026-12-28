@@ -5385,7 +5385,7 @@
         "cheio": "Límite de 200 medidas por serie: las últimas no se guardaron. Borre algunas.",
         "soNaPagina": "En esta serie las medidas no quedan guardadas: desaparecen al cerrar la página."
       },
-      "descartadas": "{n, plural, one {1 medida salió de la pantalla} other {# medidas salieron de la pantalla}}: sin conexión con el servidor, no se pudo saber quién midió. Si hace falta, mida de nuevo.",
+      "descartadas": "{n, plural, one {1 medida salió de la pantalla} other {# medidas salieron de la pantalla}}: no se pudo confirmar quién midió. Si hace falta, mida de nuevo.",
       "salvoAs": "Medidas guardadas a las {hora, time, short}",
       "autor": "Solo usted ve estas medidas. Autor: {nome}.",
       "tentar": "Intentar de nuevo",

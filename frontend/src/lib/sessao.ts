@@ -79,17 +79,23 @@ let mudancas = 0
 let pessoaConfirmada: number | null = null
 /** id da ultima pessoa confirmada nesta pagina; null logo depois de entrar ou sem resposta nenhuma */
 export const ultimaPessoaConfirmada = () => pessoaConfirmada
+// as respostas podem chegar fora de ordem: vale a do pedido que SAIU por ultimo
+let pedidosFeitos = 0
+let anotadoAte = 0
 /**
  * Outra resposta do servidor tambem diz de quem e a sessao (a lista de medidas, RDX-192). Chamar
- * antes do pedido; a funcao devolvida anota a pessoa quando a resposta chega, a nao ser que a
- * sessao tenha mudado nesta pagina enquanto ela vinha.
+ * antes do pedido; a funcao devolvida anota a pessoa quando a resposta chega. Nao anota se um
+ * pedido mais novo ja respondeu, ou se a sessao mudou nesta pagina enquanto ela vinha.
  */
-export function anotarPessoaDaResposta(): (id: number) => void {
-  const daVez = mudancas
+export function anotarPessoaDaResposta(): (id: number) => boolean {
+  pedidosFeitos += 1
+  const este = pedidosFeitos
   return (id) => {
-    if (daVez !== mudancas) return
+    if (este <= anotadoAte) return false
+    anotadoAte = este
     if (ultimaValida?.resultado.estado === 'valida' && ultimaValida.resultado.sessao.id !== id) ultimaValida = null
     pessoaConfirmada = id
+    return true
   }
 }
 
@@ -97,11 +103,13 @@ export function obterSessaoAtual(): Promise<ResultadoSessao> {
   if (ultimaValida && Date.now() - ultimaValida.quando < VALE_MS) return Promise.resolve(ultimaValida.resultado)
   if (!perguntaNoAr) {
     const daVez = mudancas
+    const anotar = anotarPessoaDaResposta()
     const pergunta: Promise<ResultadoSessao> = perguntarSessao()
       .then((resultado) => {
         if (daVez === mudancas) {
-          ultimaValida = resultado.estado === 'valida' ? { quando: Date.now(), resultado } : null
-          if (resultado.estado === 'valida') pessoaConfirmada = resultado.sessao.id
+          // respondeu depois de um pedido mais novo: serve a quem perguntou, e nao fica guardada
+          const vale = resultado.estado === 'valida' && anotar(resultado.sessao.id)
+          ultimaValida = vale ? { quando: Date.now(), resultado } : null
         }
         return resultado
       })
@@ -121,6 +129,7 @@ export function esquecerSessao(): void {
   ultimaValida = null
   perguntaNoAr = null
   pessoaConfirmada = null
+  anotadoAte = pedidosFeitos
   mudancas += 1
 }
 

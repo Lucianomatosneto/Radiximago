@@ -5385,7 +5385,7 @@
         "cheio": "Limite de 200 mesures par série : les dernières n’ont pas été enregistrées. Supprimez-en quelques-unes.",
         "soNaPagina": "Dans cette série, les mesures ne sont pas conservées : elles disparaissent à la fermeture de la page."
       },
-      "descartadas": "{n, plural, one {1 mesure a été retirée de l’écran} other {# mesures ont été retirées de l’écran}} : sans connexion au serveur, impossible de savoir qui a mesuré. Si besoin, mesurez à nouveau.",
+      "descartadas": "{n, plural, one {1 mesure a été retirée de l’écran} other {# mesures ont été retirées de l’écran}} : impossible de confirmer qui a mesuré. Si besoin, mesurez à nouveau.",
       "salvoAs": "Mesures enregistrées à {hora, time, short}",
       "autor": "Vous seul voyez ces mesures. Auteur : {nome}.",
       "tentar": "Réessayer",
