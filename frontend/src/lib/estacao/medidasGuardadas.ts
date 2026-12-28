@@ -20,7 +20,7 @@
  *    com algo pendente pede confirmacao. Nada disto vai para o armazenamento do
  *    navegador (docs/SEGURANCA.md, ASVS 14.3.3).
  */
-import { obterSessaoAtual, ultimaPessoaConfirmada } from '../sessao'
+import { anotarPessoaDaResposta, obterSessaoAtual, ultimaPessoaConfirmada } from '../sessao'
 
 const API = process.env.NEXT_PUBLIC_API_URL
 
@@ -109,6 +109,8 @@ export class CadernoDeMedidas {
   estado: EstadoDasMedidas = 'abrindo'
   autor = ''
   salvaEm: Date | null = null
+  /** medidas que sairam da tela porque nao se sabe quem as fez: a tela diz (RDX-192) */
+  descartadas = 0
   /** de quem e a ultima lista confirmada (`base`) */
   private autorId = 0
   /** de quem e o que esta sendo medido nesta abertura; 0 = ainda nao se sabe (RDX-092) */
@@ -270,6 +272,7 @@ export class CadernoDeMedidas {
     const daPessoa = this.donoDaTela ? this.donoDaTela === id : this.aoTrocar !== null
     const minhas = porUid(this.aConferir.filter((l) => l.dono === id).flatMap((l) => l.itens))
     if (daPessoa) naTela.forEach((m) => { minhas.delete(m.uid); minhas.set(m.uid, m) })
+    const semDono = porUid(this.aConferir.filter((l) => l.dono === 0).flatMap((l) => l.itens))
     this.atual = [...minhas.values()]
     this.aConferir = []
     if (this.autorId !== id) this.base = null
@@ -280,11 +283,20 @@ export class CadernoDeMedidas {
       this.base = { itens: lista.itens, versao: lista.versao }
       this.salvaEm = lista.salva_em ? new Date(lista.salva_em) : null
     }
+    const ficaram = porUid(this.atual)
+    this.descartadas += [...semDono.keys()].filter((uid) => !ficaram.has(uid)).length
     if (!mesmaLista(this.atual, naTela)) this.aoTrocar?.(this.atual)
+  }
+  /** a pessoa leu o aviso */
+  esquecerDescartadas() {
+    this.descartadas = 0
+    this.ouvintes.forEach((f) => f())
   }
   private async buscarLista() {
     const daVez = this.aoTrocar
+    const anotar = anotarPessoaDaResposta()
     const l = await pedir<Lista>(encodeURIComponent(this.serie))
+    anotar(l.autor_id)
     // fecharam e reabriram enquanto a resposta vinha: ela pode ser da pessoa anterior
     if (daVez !== this.aoTrocar && this.aoTrocar) return
     this.precisaBuscar = false

@@ -2,7 +2,7 @@
 // RDX-036 (R-02): o caderno de medidas nunca perde nem apaga por engano. O
 // servidor aqui e de mentira, com a mesma regra do de verdade (409 se a versao mudou).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { esquecerSessao, obterSessaoAtual } from '../../../../frontend/src/lib/sessao'
+import { esquecerSessao, obterSessaoAtual, ultimaPessoaConfirmada } from '../../../../frontend/src/lib/sessao'
 import { cadernoDaSerie, esquecerCadernos, haMedidasSoNestaPagina, juntar, mesmaMedida, type MedidaGuardada } from '../../../../frontend/src/lib/estacao/medidasGuardadas'
 
 const m = (uid: string, x = 1, nome = ''): MedidaGuardada => ({
@@ -241,6 +241,61 @@ describe('caderno', () => {
     expect(aoTrocar.mock.calls.flatMap((x) => uids(x[0]))).not.toContain('da-ana')
     expect(uids(servidor.itens)).toEqual(['do-beto'])
     expect(JSON.stringify(servidor.corpos)).not.toContain('segredo')
+  })
+
+  // RDX-192: a conta mudou em outra aba, e esta pagina so soube pela lista de medidas
+  it('a lista diz quem esta com a sessao: o que for medido em seguida, com a lista falhando, e dela', async () => {
+    esquecerSessao()
+    servidor.falha = 0
+    servidor.autor_id = 7
+    await obterSessaoAtual()
+    await passar(3000)
+    servidor.autor_id = 8 // outra aba
+    const c = cadernoDaSerie('1.2')
+    c.abrir(vi.fn())()
+    await passar()
+    expect(ultimaPessoaConfirmada()).toBe(8)
+    servidor.falha = 'rede'
+    const aoTrocar = vi.fn()
+    c.abrir(aoTrocar)
+    await passar()
+    c.mudar([m('do-beto')])
+    servidor.falha = 0
+    await passar(6000)
+    expect(uids(servidor.itens)).toEqual(['do-beto'])
+    expect(aoTrocar.mock.calls.flatMap((x) => [x[0]]).some((l) => l.length === 0)).toBe(false) // nao saiu da tela
+    expect(c.descartadas).toBe(0)
+  })
+
+  it('entraram com outra conta nesta pagina enquanto a lista vinha: a resposta velha nao diz quem e', async () => {
+    esquecerSessao()
+    servidor.falha = 0
+    servidor.autor_id = 7
+    cadernoDaSerie('1.2').abrir(vi.fn())
+    esquecerSessao()
+    await passar()
+    expect(ultimaPessoaConfirmada()).toBeNull()
+  })
+
+  it('medida de quando nao se sabia quem era sai, e o caderno conta quantas, ate a pessoa ler', async () => {
+    esquecerSessao()
+    servidor.falha = 'rede'
+    const c = cadernoDaSerie('1.2')
+    const fechar = c.abrir(vi.fn())
+    await passar()
+    c.mudar([m('a'), m('b')])
+    fechar()
+    await passar()
+    servidor.falha = 0
+    const avisar = vi.fn()
+    c.ouvir(avisar)
+    c.abrir(vi.fn())
+    await passar(6000)
+    expect(c.descartadas).toBe(2)
+    expect(JSON.stringify(servidor.corpos)).not.toContain('"a"')
+    avisar.mockClear()
+    c.esquecerDescartadas()
+    expect([c.descartadas, avisar.mock.calls.length]).toEqual([0, 1])
   })
 
   /** a pessoa entrou nesta pagina: o servidor confirmou quem e */

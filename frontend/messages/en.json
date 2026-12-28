@@ -5385,6 +5385,7 @@
         "cheio": "Limit of 200 measurements per series: the latest ones were not saved. Delete some.",
         "soNaPagina": "Measurements on this series are not kept: they disappear when the page is closed."
       },
+      "descartadas": "{n, plural, one {1 measurement was removed from the screen} other {# measurements were removed from the screen}}: without a server connection, there was no way to know who took them. If needed, measure again.",
       "salvoAs": "Measurements saved at {hora, time, short}",
       "autor": "Only you can see these measurements. Author: {nome}.",
       "tentar": "Try again",

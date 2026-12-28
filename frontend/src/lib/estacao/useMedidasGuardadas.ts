@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from 'react'
 import type { Cena } from './cena'
 import { cadernoDaSerie, type CadernoDeMedidas, type EstadoDasMedidas, type MedidaGuardada } from './medidasGuardadas'
 
-export interface SituacaoDoCaderno { estado: EstadoDasMedidas; salvaEm: Date | null; autor: string }
+export interface SituacaoDoCaderno { estado: EstadoDasMedidas; salvaEm: Date | null; autor: string; descartadas: number }
 
 export function useMedidasGuardadas() {
   const [nomes, setNomes] = useState<Record<string, string>>({})
@@ -27,7 +27,7 @@ export function useMedidasGuardadas() {
     const caderno = cadernoDaSerie(serie)
     const este = { caderno, cena }
     aberto.current = este
-    const mostrar = () => setSituacao({ estado: caderno.estado, salvaEm: caderno.salvaEm, autor: caderno.autor })
+    const mostrar = () => setSituacao({ estado: caderno.estado, salvaEm: caderno.salvaEm, autor: caderno.autor, descartadas: caderno.descartadas })
     const parar = caderno.ouvir(mostrar)
     const fechar = caderno.abrir((itens: MedidaGuardada[]) => {
       // so os nomes desta lista: os de quem usou a pagina antes nao podem ficar

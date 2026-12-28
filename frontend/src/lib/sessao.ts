@@ -79,6 +79,19 @@ let mudancas = 0
 let pessoaConfirmada: number | null = null
 /** id da ultima pessoa confirmada nesta pagina; null logo depois de entrar ou sem resposta nenhuma */
 export const ultimaPessoaConfirmada = () => pessoaConfirmada
+/**
+ * Outra resposta do servidor tambem diz de quem e a sessao (a lista de medidas, RDX-192). Chamar
+ * antes do pedido; a funcao devolvida anota a pessoa quando a resposta chega, a nao ser que a
+ * sessao tenha mudado nesta pagina enquanto ela vinha.
+ */
+export function anotarPessoaDaResposta(): (id: number) => void {
+  const daVez = mudancas
+  return (id) => {
+    if (daVez !== mudancas) return
+    if (ultimaValida?.resultado.estado === 'valida' && ultimaValida.resultado.sessao.id !== id) ultimaValida = null
+    pessoaConfirmada = id
+  }
+}
 
 export function obterSessaoAtual(): Promise<ResultadoSessao> {
   if (ultimaValida && Date.now() - ultimaValida.quando < VALE_MS) return Promise.resolve(ultimaValida.resultado)

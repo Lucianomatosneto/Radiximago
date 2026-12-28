@@ -10,8 +10,17 @@ import type { SituacaoDoCaderno } from '../../lib/estacao/useMedidasGuardadas'
 export const MEDIDAS_NAO_SALVAS: EstadoDasMedidas[] = ['insistindo', 'erro', 'semLista', 'cheio']
 const BOTAO = 'rounded-lg border border-white/15 px-1.5 py-0.5 font-semibold text-slate-100 hover:border-white/40'
 
-export function AvisoDasMedidas({ situacao, aoTentar }: { situacao: SituacaoDoCaderno | null; aoTentar: () => void }) {
+export function AvisoDasMedidas({ situacao, aoTentar, aoLer }: { situacao: SituacaoDoCaderno | null; aoTentar: () => void; aoLer: () => void }) {
   const t = useTranslations('Estacao.medidasSalvas')
+  const fecharAviso = useTranslations('Comum')('fecharAviso')
+  if (situacao?.descartadas && !MEDIDAS_NAO_SALVAS.includes(situacao.estado)) {
+    return (
+      <div role="alert" className="absolute inset-x-0 bottom-10 z-20 mx-auto flex w-fit max-w-md items-center gap-3 rounded-xl border border-amber-300/40 bg-slate-950 px-4 py-2 text-xs text-amber-100">
+        <p>{t('descartadas', { n: situacao.descartadas })}</p>
+        <button type="button" onClick={aoLer} aria-label={fecharAviso} title={fecharAviso} className={`shrink-0 ${BOTAO}`}>✕</button>
+      </div>
+    )
+  }
   if (!situacao || !MEDIDAS_NAO_SALVAS.includes(situacao.estado)) return null
   return (
     <div role="alert" className="absolute inset-x-0 bottom-10 z-20 mx-auto flex w-fit max-w-md items-center gap-3 rounded-xl border border-amber-300/40 bg-slate-950 px-4 py-2 text-xs text-amber-100">
