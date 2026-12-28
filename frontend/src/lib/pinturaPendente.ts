@@ -539,6 +539,11 @@ export type FerramentaDeLote = 'semente' | 'dente'
 const lotesParados = new Map<string, number>()
 const chaveDoLote = (d: Ficha, quem: FerramentaDeLote) => `${chaveDaFicha(d)}|${quem}`
 const anotarPorFora = (d: Ficha, certo: boolean) => void gravadasPorFora.set(chaveDaFicha(d), { em: Date.now(), certo })
+/** sem `quem`, ninguem mais segura o lote: a falha vale ate a proxima gravacao */
+function anotarFalha(d: Ficha, quem?: FerramentaDeLote) {
+  if (quem) lotesParados.set(chaveDoLote(d, quem), Date.now())
+  else anotarPorFora(d, false)
+}
 /** gravou fora da fila, com os quadros ja atualizados (Propagar) */
 export function avisarGravadaPorFora(d: Ficha) {
   anotarPorFora(d, true)
@@ -554,16 +559,16 @@ export function gravadaPorFora(d: Ficha): { em: number; certo: boolean; parado?:
   return parados.length > 0 ? { em: Math.max(...parados), certo: false, parado: true } : gravadasPorFora.get(chaveDaFicha(d)) ?? null
 }
 /** varios cortes nao entraram, e nada chegou a ser enviado */
-export function avisarLoteNaoEnviado(d: Ficha, quem: FerramentaDeLote) {
-  lotesParados.set(chaveDoLote(d, quem), Date.now())
+export function avisarLoteNaoEnviado(d: Ficha, quem?: FerramentaDeLote) {
+  anotarFalha(d, quem)
   mudou()
 }
 /** RDX-042: varios cortes mudaram no servidor de uma vez: os quadros releem o exame.
  *  `certo` = false: falhou, ou a resposta se perdeu (e pode ter entrado); null: nada mudou.
- *  `quem`: a ferramenta que continua com o lote na tela se ele falhou */
+ *  `quem`: a ferramenta que gravou, se ela continua com o lote na tela */
 export function avisarLoteGravado(d: Ficha, certo: boolean | null, quem?: FerramentaDeLote) {
-  if (certo === false && quem) lotesParados.set(chaveDoLote(d, quem), Date.now())
-  else if (certo !== null) anotarPorFora(d, certo)
+  if (certo === false) anotarFalha(d, quem)
+  else if (certo) anotarPorFora(d, true)
   if (certo && quem) lotesParados.delete(chaveDoLote(d, quem))
   criadas += 1
   mudou()

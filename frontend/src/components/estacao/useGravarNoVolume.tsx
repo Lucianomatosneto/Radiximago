@@ -75,6 +75,14 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
   const agora = useRef({ conflitos, mudandoInteira, renomeando, gravandoEscudo })
   agora.current = { conflitos, mudandoInteira, renomeando, gravandoEscudo }
 
+  /** quantas vezes a pessoa largou o lote: se foi durante a gravacao, a falha ja nao e da ferramenta */
+  const largadas = useRef(0)
+  /** a pessoa largou o que nao entrou: o selo nao pode continuar dizendo "Nao foi salvo" */
+  const desistir = () => { largadas.current += 1; esquecerLoteParado({ ficha: curationId, camada: 'pessoal' }, quem) }
+  const aoFechar = useRef(desistir)
+  aoFechar.current = desistir
+  useEffect(() => () => aoFechar.current(), [])
+
   /** o traco que ainda esta a caminho do servidor chega antes; depois, `gravar` */
   async function comATelaParada(nome: string, gravar: (enviando: () => void) => Promise<void>, desfazendo = false): Promise<boolean> {
     if (agora.current.conflitos.length > 0) { setRecado({ texto: t('pendente.escolha') }); return false }
@@ -84,6 +92,7 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
     setFase('gravando')
     let soltar: (() => void) | undefined
     let enviou = false
+    const largadasAntes = largadas.current
     /** null = o servidor recusou, e tudo ficou como estava */
     let certo: boolean | null = false
     try {
@@ -101,10 +110,11 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
       // Tambem na falha: a resposta pode ter se perdido depois de gravar, e pintar sobre
       // o desenho velho apagaria o que entrou. Os quadros so voltam a aceitar traco
       // quando a lista nova chegar.
+      const dono = desfazendo || largadas.current !== largadasAntes ? undefined : quem
       if (enviou) {
         setApagada({ chave: chaveDaEstrutura(nome) }) // a secao dela nos outros planos tambem mudou
-        avisarLoteGravado({ ficha: curationId, camada: 'pessoal' }, certo, desfazendo ? undefined : quem)
-      } else if (!desfazendo && certo !== null) avisarLoteNaoEnviado({ ficha: curationId, camada: 'pessoal' }, quem) // falhou antes: sem rede, por exemplo
+        avisarLoteGravado({ ficha: curationId, camada: 'pessoal' }, certo, dono)
+      } else if (!desfazendo && certo !== null) avisarLoteNaoEnviado({ ficha: curationId, camada: 'pessoal' }, dono) // falhou antes: sem rede, por exemplo
       soltar?.()
       setFase('livre')
     }
@@ -260,11 +270,6 @@ export function useGravarNoVolume({ curationId, comum, quem }: { curationId: num
       {feito && <button type="button" onClick={() => void desfazer()} disabled={fase !== 'livre'} className="w-full rounded-lg border border-base-border px-2 py-1.5 font-semibold text-ink hover:border-brand-hover disabled:opacity-40">{t('sementes3d.desfazer', { nome: feito.nome, n: feito.itens.length })}</button>}
     </div>
   )
-
-  /** a pessoa largou o que nao entrou: o selo nao pode continuar dizendo "Nao foi salvo" */
-  const desistir = () => esquecerLoteParado({ ficha: curationId, camada: 'pessoal' }, quem)
-  // fechou a ferramenta: o lote que esperava foi junto
-  useEffect(() => () => esquecerLoteParado({ ficha: curationId, camada: 'pessoal' }, quem), [curationId, quem])
 
   return { fase, setFase, recado, setRecado, feito, setFeito, gravar, desistir, desfazer, resultado }
 }

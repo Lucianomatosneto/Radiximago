@@ -1121,6 +1121,23 @@ describe('no corte da tomografia', () => {
     }
   })
 
+  it('RDX-146: um traço que falhou passa na frente do "Salvando…" de propagar', async () => {
+    const usuario = userEvent.setup()
+    await montarNoCorte()
+    const selo = () => screen.queryByRole('group', { name: 'Estado do salvamento' })?.textContent ?? ''
+    const direto = globalThis.fetch
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => (init?.method === 'PATCH' ? new Response('{}', { status: 503 }) : direto(url, init)))
+    const camada = document.querySelector('[data-pintura]') as HTMLElement
+    fireEvent.pointerEnter(camada)
+    await usuario.click(ferramenta('Pincel'))
+    arrastar(camada, [[25, 15], [30, 20], [35, 25]])
+    await waitFor(() => expect(selo()).toMatch(/^Não foi salvo/), { timeout: 4000 })
+    fireEvent.click(screen.getByRole('button', { name: /Propagar/ }))
+    expect((screen.getByRole('button', { name: /Propagando/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect(selo()).toMatch(/^Não foi salvo/)
+    await screen.findByText(/propagada para/i, {}, { timeout: 4000 })
+  })
+
   it('RDX-027: a imagem de um vizinho falha no meio: diz o que falhou e quantos cortes já foram feitos', async () => {
     const usuario = userEvent.setup()
     const s = await montarNoCorte()
@@ -2048,6 +2065,25 @@ describe('nos quadros da Estação', () => {
       await waitFor(() => expect((within(aberta).getByRole('button', { name: 'Cancelar' }) as HTMLButtonElement).disabled).toBe(false))
       fireEvent.click(within(aberta).getByRole('button', { name: 'Cancelar' }))
       await waitFor(() => expect(selo()).toBe(antes))
+    })
+
+    it('RDX-146: a semente falhou e espera; um traço que grava depois não esconde isso', async () => {
+      const s = await marcarESementes({ 'POST /segmentacoes-pessoais/ficha/1/lote': { status: 422, corpo: { detail: 'Limite.' } } })
+      const selo = () => screen.queryByRole('group', { name: 'Estado do salvamento' })?.textContent ?? ''
+      clicarEm('Crescer em 3D')
+      const aberta = await screen.findByRole('group', { name: 'Prévia da estrutura em 3D' })
+      clicarEm('Aceitar')
+      await waitFor(() => expect(selo()).toBe('Não foi salvo.'))
+      await waitFor(() => expect((within(aberta).getByRole('button', { name: 'Cancelar' }) as HTMLButtonElement).disabled).toBe(false))
+      clicarEm(/^Pincel/)
+      tracar('axial', [[50, 20], [55, 20]])
+      tracar('axial', [[50, 24], [55, 24]])
+      await waitFor(() => expect(s.alteracoes().at(-1)!.metodo).toBe('PATCH'))
+      await act(async () => { await new Promise((ok) => setTimeout(ok, 50)) })
+      expect(selo()).toBe('Não foi salvo.')
+      clicarEm(/^Sementes/)
+      clicarEm('Cancelar')
+      await waitFor(() => expect(selo()).toMatch(/^Salvo às/))
     })
 
     it('RDX-146: "Desfazer" que desiste antes de enviar não muda o selo', async () => {

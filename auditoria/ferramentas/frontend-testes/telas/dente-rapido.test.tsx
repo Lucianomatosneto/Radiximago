@@ -437,6 +437,23 @@ describe('Dente rápido nas telas', () => {
     expect(lote()!.em).toBeGreaterThan(gravou.em)
   })
 
+  it.each([['trocou de estrutura', false], ['fechou a tela', true]])('RDX-146: %s com a gravação a caminho, e ela falha depois: o selo não fica preso', async (_c, fechou) => {
+    const s = abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': { status: 422, corpo: { detail: 'Não coube.' } } } })
+    let soltar!: () => void
+    const espera = new Promise<void>((ok) => { soltar = ok })
+    const direto = globalThis.fetch
+    let saiu = false
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => { if (init?.method === 'POST') { saiu = true; await espera } return direto(url, init) }))
+    for (const v of seis()) await clicar(v)
+    await waitFor(() => expect(saiu).toBe(true))
+    if (fechou) s.tela.unmount()
+    else act(() => comum.mudar('estrutura', { nome: 'Osso', dente: null, cor: '#ff0000' }, null))
+    await act(async () => { soltar(); await new Promise((ok) => setTimeout(ok, 100)) })
+    expect(lote()?.certo).toBe(false) // falhou, e a tela diz
+    act(() => avisarGravadaPorFora({ ficha: 1, camada: 'pessoal' }))
+    expect(lote()?.certo).toBe(true) // ninguem mais segura aquele lote: vale o que veio depois
+  })
+
   it('RDX-146: fechar as ferramentas larga o lote que não entrou', async () => {
     const s = abrir({ rotas: { 'POST /segmentacoes-pessoais/ficha/1/lote': { status: 422, corpo: { detail: 'Não coube.' } } } })
     for (const v of seis()) await clicar(v)
