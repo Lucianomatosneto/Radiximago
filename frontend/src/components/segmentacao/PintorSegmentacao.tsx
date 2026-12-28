@@ -658,8 +658,8 @@ function PintorSegmentacaoImpl({
   const [secoes, setSecoes] = useState<Record<string, string>>(quadro ? jaVieram : {})
   // RDX-209: pular para um corte distante esperava a lista e as secoes (0,7 s, as vezes 3 s), e parecia
   // que ele nao estava pintado. A lista do exame ja tem a pintura feita neste plano: aparece logo, ate a
-  // deste corte carregar. Com traco a caminho do servidor, a da lista esta velha
-  const [listaEmDia] = useState(() => !temPinturaACaminho({ ficha: curationId, camada: pessoal ? 'pessoal' : 'ficha' }))
+  // deste corte carregar. Com traco a caminho do servidor, ou gravacao em lote depois dela, a lista esta velha
+  const [listaEmDia] = useState(() => comum?.listaDe.gravacoes === contadorDeCriadas() && !temPinturaACaminho({ ficha: curationId, camada: pessoal ? 'pessoal' : 'ficha' }))
   const [buscandoSecoes, setBuscandoSecoes] = useState(false)
   const porConfirmar = useRef(new Set(Object.keys(secoes)))
   /** o servidor nao confirmou a que veio com o corte anterior: sai da tela */
@@ -828,6 +828,7 @@ function PintorSegmentacaoImpl({
         prontas.forEach((m, id) => { mascaras.current.set(id, m); escudo.mandadas.current.set(id, noServidor.get(id) ?? new Uint8Array(m)) })
         if (linhas) escudo.setEscudos(linhas)
         if (planoTc) setTodasTc(todas.filter((s) => !!s.plano))
+        if (planoTc && comum) comum.listaDe.gravacoes = criadasAntes
         setConhecido(true)
         setSegs(itens)
         itens.forEach((s) => desenhar(s.id)) // recarga: as folhas ja existem
@@ -2049,10 +2050,9 @@ function PintorSegmentacaoImpl({
   }
   if (quadro) for (const [chave, u] of Object.entries(secoes)) if (!ocultas.includes(chave) && gruposTc.some((g) => g.chave === chave)) tintaDe(chave).url = u
   if (!quadro && mostrarReslice) for (const { chave, url } of resliceUrls) if (!segs.some((s) => oculta(s) && chaveDaEstrutura(s.nome) === chave)) tintaDe(chave).url = url
-  if (quadro && carregando && listaEmDia) for (const s of todasTc) {
+  if (quadro && carregando && listaEmDia && !soBorda) for (const s of todasTc) {
     if (s.plano === planoTc && s.corte === corteNum && s.pixels !== 0 && !oculta(s) && !ocultas.includes(chaveDaEstrutura(s.nome))) tintaDe(chaveDaEstrutura(s.nome)).previa ??= s
   }
-  const semTintaAinda = !!quadro && gruposTc.some((g) => g.cortes > 0) && tintas.length === 0 && (carregando || buscandoSecoes)
   // a ordem nao pode depender de quando cada secao chega: embaixo, as que so tem secao; por cima, as deste corte
   tintas.sort((a, b) => a.chave.localeCompare(b.chave))
   for (const s of segs) {
@@ -2060,6 +2060,9 @@ function PintorSegmentacaoImpl({
     if (g.folhas.length === 0) tintas.push(...tintas.splice(tintas.indexOf(g), 1))
     g.folhas.push(s)
   }
+  /** a espera pela pintura, sem nenhuma tinta a vista: a pessoa pode achar que o corte nao esta pintado */
+  const semTintaAinda = !!quadro && !erroImagem && (carregando || buscandoSecoes) && gruposTc.some((g) => g.cortes > 0 && !ocultas.includes(g.chave))
+    && !tintas.some((g) => g.url || g.previa || g.folhas.some((s) => mascaras.current.get(s.id)?.includes(1)))
   const imagem = (
       <div
         ref={areaRef}
