@@ -1,0 +1,23 @@
+[
+  {
+    "pr": 766,
+    "sha": "c26fd10e245068f8d50bae85b62f06262e2f465c",
+    "autor": "Rodada Radix 2026-12-28 01h",
+    "revisor": "agente revisor separado",
+    "veredito": "aprovado",
+    "criterios": {
+      "requisitos": "enviar_sugestao passa a apagar a identificação do envio como decidir_analise; nas duas rotas o registro termina igual (motivo fila_curadoria, faixa etária, sexo e termo mantidos), conferido em execução. A extensão aos cortes irmãos segue a regra do cabeçalho de dados_paciente.py.",
+      "arquitetura": "Reaproveita anonimizar() e propagar_ao_exame(), que agora devolve os cortes alterados; os outros chamadores ignoram o retorno e não mudam.",
+      "seguranca": "Reduz a guarda de dado pessoal: só perdem a identificação os cortes que mudaram; os de outra pessoa ficam intactos e, na sugestão, também os que estão em análise ou têm outra ficha. Não abre acesso, e a auditoria não recebe conteúdo.",
+      "desempenho": "Uma consulta por exame, só com registros ainda identificados, em coluna indexada; não foi medido tempo.",
+      "qualidade": "Mudança pequena e clara, na mesma transação da troca de destino; sem registro para apagar, nada acontece.",
+      "testes": "O teste novo cobre sugestão, análise e retirada; falhou ao retirar a chamada em enviar_sugestao, ao voltar envios_router.py à versão anterior e ao alcançar o corte de outra pessoa.",
+      "regressoes": "Conferidos os usos de propagar_ao_exame (análise, devolução, retirada, ativação, guardar para mim); passaram os testes de envios, dados do paciente, sugestão do professor, grupos e exame de donos diferentes."
+    },
+    "achados": [
+      "Menor, anterior ao PR: ao devolver uma análise, o prazo de 30 dias recomeça só no corte escolhido, não nos irmãos; o efeito é apagar antes, não depois.",
+      "Menor: a correção não é retroativa; identificação de sugestões enviadas antes dela sai pela limpeza diária de 30 dias."
+    ],
+    "quando": "2026-12-28T05:32:15+00:00"
+  }
+]
