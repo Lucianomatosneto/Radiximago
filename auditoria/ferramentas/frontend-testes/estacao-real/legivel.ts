@@ -81,7 +81,7 @@ export async function ilegiveisNaFoto(page: Page, raiz: string) {
     return lista
   })
   if (textos.length === 0) return ['nenhum texto a vista: nada foi medido']
-  const semLetras = await page.addStyleTag({ content: '*, *::placeholder { color: transparent !important; text-shadow: none !important; caret-color: transparent !important } * { animation: none !important; transition: none !important }' })
+  const semLetras = await page.addStyleTag({ content: '*, *::placeholder { color: transparent !important; text-shadow: none !important; caret-color: transparent !important } * { animation: none !important; transition: none !important } section { transform: translateZ(0) }' }) // camada nova: o navegador desenha de novo, sem as letras
   // no GitHub, a tela grande demora a ser redesenhada, e a foto ainda saia com as letras
   await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))))
   await page.screenshot()

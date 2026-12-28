@@ -67,7 +67,8 @@ async function conferirLogin(page: Page, momento: string) {
     await page.locator('.tela-login section').evaluate((coluna, f) => { for (const e of [coluna, document.documentElement]) e.scrollTop = f ? e.scrollHeight : 0 }, fim)
     if (fim) await expect(page.locator('a[href="/conheca"]')).toBeInViewport({ ratio: 1 })
     await page.waitForTimeout(400) // a pagina para de rolar e o campo termina a transicao
-    expect.soft(await ilegiveisNaFoto(page, '.tela-login'), `${momento}, ${fim ? 'fim' : 'alto'} da página`).toEqual([])
+    // repete ate 20 s: no GitHub, na tela grande, as letras ainda saiam na foto. Defeito de verdade continua la
+    await expect.configure({ soft: true }).poll(() => ilegiveisNaFoto(page, '.tela-login'), { message: `${momento}, ${fim ? 'fim' : 'alto'} da página`, timeout: 20_000 }).toEqual([])
   }
 }
 async function entrar(page: Page) {
