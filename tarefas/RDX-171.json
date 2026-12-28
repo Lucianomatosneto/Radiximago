@@ -5,14 +5,14 @@
   "prioridade": "P3",
   "categoria": "workstation",
   "nivel": 1,
-  "estado": "planejada",
+  "estado": "em_desenvolvimento",
   "depende_de": [],
   "criterios": [
     "Nome longo aparece inteiro nas duas listas, com teste"
   ],
-  "responsavel": null,
-  "reservada_em": null,
-  "tentativas": 0,
+  "responsavel": "Rodada Radix 2026-12-28 06h",
+  "reservada_em": "2026-12-28T11:54:46+00:00",
+  "tentativas": 1,
   "autorizacao": null,
   "pr": null,
   "evidencias": [],
@@ -27,6 +27,11 @@
       "quando": "2026-12-28T11:54:43+00:00",
       "quem": "Rodada Radix 2026-12-28 06h",
       "o_que": "planejada: clara, nivel 1, com criterio"
+    },
+    {
+      "quando": "2026-12-28T11:54:46+00:00",
+      "quem": "Rodada Radix 2026-12-28 06h",
+      "o_que": "pegou a tarefa"
     }
   ]
 }
